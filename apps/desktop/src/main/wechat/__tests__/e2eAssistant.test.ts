@@ -57,7 +57,8 @@ describe("WeChat and the Assistant", { timeout: 30_000 }, () => {
     const work = await h.dispatch("修一下首页样式");
     h.finish(assistant, "已派给「修首页样式」会话（Garden），完成后告诉你。");
     const reply = await h.sent((text) => text.includes("修首页样式"));
-    expect(reply).toMatch(/^\*\*(Orchestrator|指挥中心)\*\*/);
+    // No heading: it reads like a message from a person.
+    expect(reply).not.toMatch(/Orchestrator|指挥中心/);
     expect(reply).toContain("已派给「修首页样式」会话（Garden）");
 
     // 3. The dispatched session's approval reaches WeChat as a card.
@@ -91,31 +92,56 @@ describe("WeChat and the Assistant", { timeout: 30_000 }, () => {
       "Garden 的「修首页样式」修好了，按钮间距统一成了 8px。",
     );
     const relayed = await h.sent((text) => text.includes("统一成了 8px"));
-    expect(relayed).toMatch(/^\*\*(Orchestrator|指挥中心)\*\*/);
+    expect(relayed).not.toMatch(/Orchestrator|指挥中心/);
     expect(h.assistantCalls).toHaveLength(1);
   });
 
-  it("sends a reply's blank-line parts as separate WeChat messages", async () => {
+  it("sends a reply as one message and an interim report as its own", async () => {
     const h = await harness();
     h.push("现在都在跑啥");
     await waitFor(() => h.assistantCalls.length === 1);
     const assistant = h.assistantSession();
     h.running(assistant);
     const before = h.texts().length;
+    h.emit({
+      type: "tool-start",
+      sessionId: assistant,
+      toolCallId: "call-1",
+      toolName: "report_progress",
+      payload: { content: "我看一下" },
+    });
+    await waitFor(() => h.texts().length >= before + 1);
+    expect(after(h, before)).toEqual(["我看一下"]);
     h.finish(
       assistant,
-      "博客的「修首页样式」还在跑\n\n别的都停了\n\n要我催一下吗？",
+      "博客的「修首页样式」还在跑\n别的都停了\n\n要我催一下吗？",
     );
-    await waitFor(() => h.texts().length >= before + 3);
+    await waitFor(() => h.texts().length >= before + 2);
     await h.settle();
-    const bubbles = after(h, before);
-    expect(bubbles).toHaveLength(3);
-    expect(bubbles[0]).toMatch(/^\*\*(Orchestrator|指挥中心)\*\*/);
-    expect(bubbles[0]).toContain("还在跑");
-    expect(bubbles[1]).toBe("别的都停了");
-    expect(bubbles[2]).toBe("要我催一下吗？");
-    // Nothing is left for .more.
-    expect(await h.say(".more")).not.toContain("别的都停了");
+    const sent = after(h, before);
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toMatch(/^博客的「修首页样式」还在跑/);
+    expect(sent[1]).toContain("要我催一下吗？");
+  });
+
+  it("drops an interim report the reply overtakes", async () => {
+    const h = await harness();
+    h.push("在吗");
+    await waitFor(() => h.assistantCalls.length === 1);
+    const assistant = h.assistantSession();
+    h.running(assistant);
+    const before = h.texts().length;
+    h.emit({
+      type: "tool-start",
+      sessionId: assistant,
+      toolCallId: "call-1",
+      toolName: "report_progress",
+      payload: { content: "我看一下" },
+    });
+    h.finish(assistant, "在");
+    await waitFor(() => h.texts().length >= before + 1);
+    await h.settle();
+    expect(after(h, before)).toEqual(["在"]);
   });
 
   it("takes 批准 NN as the bridge's own .y NN", async () => {

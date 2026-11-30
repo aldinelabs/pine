@@ -20,9 +20,7 @@ import {
   modeNumber,
   modeOfNumber,
   questionCardAnswerable,
-  ASSISTANT_BUBBLES_MAX,
   render,
-  renderAssistantBubbles,
   renderAssistantPages,
   renderDigest,
   renderLastPages,
@@ -382,7 +380,6 @@ const SAMPLES: { [K in ReplyId]: ReplyData[K] } = {
     current: false,
   },
   "T-FAILED": { at, error: "boom\nstack" },
-  "T-ASSISTANT": { text: "已派给「修首页」" },
   "T-ASSISTANT-FAILED": { error: "provider down" },
   "T-PROGRESS": { at, todos: { done: 1, total: 3 } },
   "T-AUTORUN": { name: "nightly", result: "ok" },
@@ -1746,42 +1743,25 @@ describe("costs", () => {
   });
 });
 
-describe("renderAssistantBubbles", () => {
-  it("splits at blank lines, heading only the first", () => {
-    const bubbles = renderAssistantBubbles(
+describe("renderAssistantPages", () => {
+  it("sends the reply as one message with no heading, like a person", () => {
+    const pages = renderAssistantPages(
       "zh",
-      "博客的「修首页样式」跑完了\n\n按钮间距统一成 8px\n\n\n要我顺手看下移动端吗？",
+      "博客的「修首页样式」跑完了\n按钮间距统一成 8px\n\n要我顺手看下移动端吗？",
     );
-    expect(bubbles).toEqual([
-      render("T-ASSISTANT", "zh", { text: "博客的「修首页样式」跑完了" }),
-      "按钮间距统一成 8px",
-      "要我顺手看下移动端吗？",
-    ]);
-    expect(bubbles?.[0]).toMatch(/^\*\*指挥中心\*\*/);
+    expect(pages).toHaveLength(1);
+    expect(pages[0]).toMatch(/^博客的「修首页样式」跑完了/);
+    expect(pages[0]).not.toContain("指挥中心");
+    expect(pages[0]).toContain("要我顺手看下移动端吗？");
   });
 
-  it("joins parts beyond the fourth into the last", () => {
-    const bubbles = renderAssistantBubbles("en", "a\n\nb\n\nc\n\nd\n\ne");
-    expect(bubbles).toHaveLength(ASSISTANT_BUBBLES_MAX);
-    expect(bubbles?.at(-1)).toBe("d\n\ne");
-  });
-
-  it("leaves one part, code blocks and oversized parts to the pages", () => {
-    expect(renderAssistantBubbles("en", "just one line")).toBeUndefined();
+  it("pages a long reply for `.more`", () => {
     expect(
-      renderAssistantBubbles(
-        "en",
-        "run this\n\n```sh\nnpm test\n\nnpm run build\n```",
-      ),
-    ).toBeUndefined();
-    expect(
-      renderAssistantBubbles("en", `short\n\n${"long ".repeat(500)}`),
-    ).toBeUndefined();
-    expect(renderAssistantPages("en", "just one line")).toHaveLength(1);
+      renderAssistantPages("en", "long ".repeat(800)).length,
+    ).toBeGreaterThan(1);
   });
 
-  it("neutralises dot commands in a bubble", () => {
-    const bubbles = renderAssistantBubbles("en", "done\n\n.y 12");
-    expect(bubbles?.[1]).not.toBe(".y 12");
+  it("neutralises dot commands", () => {
+    expect(renderAssistantPages("en", ".y 12")[0]).not.toMatch(/^\.y 12/);
   });
 });

@@ -7,6 +7,7 @@ import { Type, type Static } from "typebox";
 import {
   approvalModeWithin,
   DATETIME_TOOL_NAME,
+  REPORT_PROGRESS_TOOL_NAME,
   UI_PROJECT_CREATE_TOOL_NAME,
   UI_PROJECT_LIST_TOOL_NAME,
   UI_PROJECT_UPDATE_TOOL_NAME,
@@ -45,6 +46,7 @@ import {
 } from "../../shared/memory";
 import { sessionSearchQuery } from "../../shared/sessions";
 import { createDatetimeToolDefinition } from "../datetimeTool";
+import { createReportProgressToolDefinition } from "../reportProgressTool";
 import type {
   AgentHostRequest,
   AgentHostResponse,
@@ -82,6 +84,7 @@ export const ASSISTANT_TOOL_NAMES = [
   UI_PROJECT_UPDATE_TOOL_NAME,
   SETTINGS_READ_TOOL_NAME,
   DATETIME_TOOL_NAME,
+  REPORT_PROGRESS_TOOL_NAME,
   MEMORY_READ_TOOL_NAME,
   MEMORY_SAVE_TOOL_NAME,
   MEMORY_REMOVE_TOOL_NAME,
@@ -852,6 +855,7 @@ export function createAssistantToolDefinitions(
     ...projectTools,
     settingsTool,
     createDatetimeToolDefinition(),
+    createReportProgressToolDefinition(),
     ...context.memoryTools,
     createSubmitSessionSummaryToolDefinition(),
   ] as ToolDefinition[];

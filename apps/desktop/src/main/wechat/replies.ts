@@ -1044,59 +1044,15 @@ export function renderLastPages(
 }
 
 /**
- * The Assistant's reply as `T-ASSISTANT` pages: the first is pushed, the
- * rest wait for `.more`. Its words are display data like any agent reply;
- * nothing in them is ever read back as a command.
+ * The Assistant's reply as pages with no heading, like a message from a
+ * person: the first is pushed, the rest wait for `.more`. Its words are
+ * display data like any agent reply; nothing in them is ever read back as a
+ * command.
  */
 export function renderAssistantPages(lang: L, markdown: string): string[] {
   const text = agentMarkdown(markdown, lang, { choices: false });
   if (!text) return [];
-  return pagedText(
-    lang,
-    `**${pick(lang, "指挥中心", "Orchestrator")}**`,
-    text,
-    LAST_MAX_PAGES,
-  );
-}
-
-/** Most WeChat messages one Assistant reply goes out as. */
-export const ASSISTANT_BUBBLES_MAX = 4;
-
-/**
- * The Assistant's reply as separate WeChat messages, split at its blank
- * lines (docs: its WeChat replies are bubbles, at most four): the first
- * carries the `T-ASSISTANT` heading, parts beyond the fourth join the last.
- * Undefined when the reply is one part, holds a code block (a blank line
- * inside it is not a split) or has a part longer than one message: it goes
- * as `renderAssistantPages` instead.
- */
-export function renderAssistantBubbles(
-  lang: L,
-  markdown: string,
-): string[] | undefined {
-  if (markdown.includes("```") || markdown.includes("~~~")) return undefined;
-  const parts = markdown
-    .replace(/\r\n?/g, "\n")
-    .split(/\n[ \t]*\n/)
-    .map((part) => part.trim())
-    .filter((part) => part.length > 0);
-  if (parts.length < 2) return undefined;
-  const kept =
-    parts.length > ASSISTANT_BUBBLES_MAX
-      ? [
-          ...parts.slice(0, ASSISTANT_BUBBLES_MAX - 1),
-          parts.slice(ASSISTANT_BUBBLES_MAX - 1).join("\n\n"),
-        ]
-      : parts;
-  const bubbles: string[] = [];
-  for (const [index, part] of kept.entries()) {
-    const text = agentMarkdown(part, lang, { choices: false });
-    if (!text) continue;
-    const bubble = index === 0 ? render("T-ASSISTANT", lang, { text }) : text;
-    if (codePointLength(bubble) > REPLY_MAX) return undefined;
-    bubbles.push(bubble);
-  }
-  return bubbles.length >= 2 ? bubbles : undefined;
+  return pagedText(lang, undefined, text, LAST_MAX_PAGES);
 }
 
 /** The last TASK_OUTPUT_LINES lines of process output, at most TASK_OUTPUT_MAX code points. */
@@ -1429,8 +1385,6 @@ export interface ReplyData {
     current: boolean;
   };
   "T-FAILED": { at: SessionRef; error: string };
-  /** One page of the Assistant's reply; use `renderAssistantPages`. */
-  "T-ASSISTANT": { text: string; page?: PageInfo };
   "T-ASSISTANT-FAILED": { error: string };
   "T-PROGRESS": { at: SessionRef; todos?: { done: number; total: number } };
   "T-AUTORUN": { name: string; result: string };
@@ -2828,16 +2782,9 @@ const TEMPLATES: { [K in ReplyId]: Template<K> } = {
       quote(actions.join(" · ")),
     );
   },
-  "T-ASSISTANT": (lang, { text, page }) =>
-    blocks(
-      `**${pick(lang, "指挥中心", "Orchestrator")}**`,
-      text,
-      page ? pageFooter(lang, page) : undefined,
-    ),
   "T-ASSISTANT-FAILED": (lang, { error }) =>
     blocks(
-      `**${pick(lang, "指挥中心", "Orchestrator")}** · ${pick(lang, "出错了", "Failed")}`,
-      escapeInline(truncate(neutralise(error), 200)),
+      `${pick(lang, "没能回复：", "Couldn't reply: ")}${escapeInline(truncate(neutralise(error), 200))}`,
       quote(
         pick(
           lang,

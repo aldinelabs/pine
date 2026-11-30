@@ -1297,7 +1297,7 @@ the user opens themselves do not pulse.
     it back on), "Plain messages go to" ("Orchestrator" or "Current session":
     where a WeChat message that is not a dot command goes; the Orchestrator can
     start sessions in any project, relays their approval cards and tells the
-    user their results itself, its WeChat replies arriving as up to four short messages; the sessions it started push no results of their own, and `.u 9` takes over the session it last reported on; new connections start on Orchestrator, connections made before the
+    user their results itself, each WeChat reply arriving as one message with no heading, like a message from a person, and an interim update it gives while working arriving as a message of its own; the sessions it started push no results of their own, and `.u 9` takes over the session it last reported on; new connections start on Orchestrator, connections made before the
     Orchestrator existed stay on Current session and get a one-time note in
     WeChat; in WeChat `.u` talks to a session directly and `.home` (or 指挥中心; the older 指挥 and 助理 still work)
     goes back to the Orchestrator), "Default project" (projects or "No Project"), "Highest
