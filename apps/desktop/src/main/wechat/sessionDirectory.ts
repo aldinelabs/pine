@@ -16,7 +16,6 @@ import {
   type PineApprovalMode,
   type PineJsonValue,
   type PromptSessionResult,
-  REPORT_PROGRESS_TOOL_NAME,
   UI_PRESENT_FILE_TOOL_NAME,
   UI_SUBMIT_ARTIFACT_TOOL_NAME,
 } from "../../shared/agent";
@@ -471,8 +470,6 @@ export class SessionDirectory {
         obs.tasks = [...event.tasks];
         break;
       case "tool-start":
-        if (event.toolName === REPORT_PROGRESS_TOOL_NAME)
-          this.pushAssistantProgress(sessionId, obs, event.payload);
         if (
           EXTERNAL_CONTENT_TOOLS.has(event.toolName) ||
           isMcpToolName(event.toolName)
@@ -1016,35 +1013,6 @@ export class SessionDirectory {
     this.deps.outbound.push({
       key: `result:${sessionId}`,
       priority: 2,
-      text: first,
-      digest: { kind: "done", title: assistantLabel(lang) },
-    });
-  }
-
-  /**
-   * The Assistant's interim report in a turn WeChat is waiting on, as a
-   * message of its own before its reply. It shares the key of a session's
-   * progress push, so one the budget held back is withdrawn when the turn
-   * ends: the reply supersedes it.
-   */
-  private pushAssistantProgress(
-    sessionId: string,
-    obs: Observed,
-    payload: PineJsonValue | undefined,
-  ): void {
-    if (!obs.bridgeRun || this.trackedEntry(sessionId)?.origin !== "assistant")
-      return;
-    const content =
-      payload && typeof payload === "object" && !Array.isArray(payload)
-        ? payload.content
-        : undefined;
-    if (typeof content !== "string") return;
-    const lang = this.deps.lang();
-    const [first] = renderAssistantPages(lang, content);
-    if (first === undefined) return;
-    this.deps.outbound.push({
-      key: `progress:${sessionId}`,
-      priority: 3,
       text: first,
       digest: { kind: "done", title: assistantLabel(lang) },
     });

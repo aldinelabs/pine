@@ -143,7 +143,6 @@ describe("the Assistant's tools", () => {
       "ui_project_update",
       "settings_read",
       "datetime",
-      "report_progress",
       "memory_read",
       "memory_save",
       "memory_remove",
