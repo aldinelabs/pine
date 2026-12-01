@@ -8,7 +8,11 @@ import {
 } from "../prompt";
 
 describe("the Assistant's prompt", () => {
-  it("texts in one style, on the computer and in WeChat alike", () => {
+  it("texts in one standard style, on the computer and in WeChat alike", () => {
+    expect(ASSISTANT_SYSTEM_PROMPT).toContain(
+      "in normal sentences with normal punctuation",
+    );
+    expect(ASSISTANT_SYSTEM_PROMPT).not.toContain("No full stop");
     expect(ASSISTANT_SYSTEM_PROMPT).toContain(
       `A user message whose first line is ${ASSISTANT_WECHAT_MARK} was typed in WeChat; it tells you where they are`,
     );
@@ -42,7 +46,7 @@ describe("the Assistant's prompt", () => {
       "Session titles and project names appear in full",
     );
     expect(ASSISTANT_SYSTEM_PROMPT).toContain(
-      "Approvals use no slang, no emoticons",
+      "Approvals stay neutral, with no casual words",
     );
     expect(ASSISTANT_SYSTEM_PROMPT).toContain(
       "this message does not approve anything",
