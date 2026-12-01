@@ -2971,15 +2971,6 @@ export default {
     },
     typing: "入力中…",
     thinking: "考え中",
-    dispatch: {
-      dispatching: "依頼しています…",
-      dispatched: "依頼しました",
-      dispatchFailed: "依頼できませんでした",
-      finished: "完了しました",
-      failed: "失敗しました",
-      awaitingApproval: "承認を待っています",
-      stopped: "停止しました",
-    },
   },
   quickComposer: {
     permission: {

@@ -1,7 +1,7 @@
 import type { PineToolCall } from "@/shared/sessions";
 import type { PineTranscriptMessage } from "@/stores/session";
 import { isRunningTool } from "@/components/project/toolKinds";
-import { isDispatchToolCall } from "./dispatchEntry";
+import { STAY_QUIET_TOOL_NAME } from "@/shared/assistant";
 
 type ActivityMessage = Pick<
   PineTranscriptMessage,
@@ -22,23 +22,19 @@ export function isWrittenText(
 
 /**
  * Whether a message shows anything in the Orchestrator's conversation, which
- * leaves out thinking and tool calls (save its dispatch cards) and the text
- * still being typed.
+ * shows only its written replies: thinking, tool calls (dispatches
+ * included), reports and the text still being typed are left out, and the
+ * typing bubble notes them while they happen.
  */
-export function showsInAssistantView(
-  message: ActivityMessage & { id?: string },
-  /** Dispatches and reports drawn in a reply instead (see dispatchLayout). */
-  placed?: ReadonlySet<string>,
-): boolean {
+export function showsInAssistantView(message: ActivityMessage): boolean {
   if (message.role !== "assistant") return true;
   return message.blocks.some((block, index) => {
-    if (block.type === "thinking") return false;
-    if (block.type === "toolCall")
-      return (
-        isDispatchToolCall(block.toolCall) && !placed?.has(block.toolCall.id)
-      );
-    if (block.type === "sessionNotice")
-      return !(message.id !== undefined && placed?.has(message.id));
+    if (
+      block.type === "thinking" ||
+      block.type === "toolCall" ||
+      block.type === "sessionNotice"
+    )
+      return false;
     if (block.type === "text")
       return block.text.trim() !== "" && isWrittenText(message, index);
     return true;
@@ -49,30 +45,21 @@ export function showsInAssistantView(
  * Whether all a message shows in the Orchestrator's conversation is reply
  * bubbles, so it can join the bubbles of the messages around it.
  */
-export function showsOnlyReplies(
-  message: ActivityMessage & { id?: string },
-  placed?: ReadonlySet<string>,
-): boolean {
+export function showsOnlyReplies(message: ActivityMessage): boolean {
   if (message.role !== "assistant") return false;
   let replies = 0;
   for (const [index, block] of message.blocks.entries()) {
-    if (block.type === "thinking") continue;
+    if (
+      block.type === "thinking" ||
+      block.type === "toolCall" ||
+      block.type === "sessionNotice"
+    )
+      continue;
     if (block.type === "text") {
       if (block.text.trim() !== "" && isWrittenText(message, index))
         replies += 1;
       continue;
     }
-    if (block.type === "toolCall") {
-      if (isDispatchToolCall(block.toolCall) && !placed?.has(block.toolCall.id))
-        return false;
-      continue;
-    }
-    if (
-      block.type === "sessionNotice" &&
-      message.id !== undefined &&
-      placed?.has(message.id)
-    )
-      continue;
     return false;
   }
   return replies > 0;
@@ -85,6 +72,11 @@ export type AssistantActivityNote =
 export interface AssistantActivity {
   /** The typing bubble shows. */
   typing: boolean;
+  /**
+   * The turn ended without a message (the Orchestrator stayed quiet), so the
+   * typing bubble leaves the way it came rather than giving way to a reply.
+   */
+  quiet?: boolean;
   note?: AssistantActivityNote;
 }
 
@@ -101,6 +93,8 @@ function latestNote(
     if (message.role !== "assistant") return undefined;
     for (let index = message.blocks.length - 1; index >= 0; index -= 1) {
       const block = message.blocks[index];
+      // A report's notice starts a turn of its own.
+      if (block.type === "sessionNotice") return undefined;
       if (block.type === "toolCall")
         return { kind: "tool", toolCall: block.toolCall };
       if (block.type === "thinking") return { kind: "thinking" };
@@ -119,6 +113,13 @@ export function assistantActivity(
   messages: readonly ActivityMessage[],
   isRunning: boolean,
 ): AssistantActivity {
+  const note = latestNote(messages);
+  if (
+    note?.kind === "tool" &&
+    note.toolCall.name === STAY_QUIET_TOOL_NAME &&
+    note.toolCall.status !== "error"
+  )
+    return { typing: false, quiet: true };
   if (!isRunning) return { typing: false };
   const last = messages.at(-1);
   // A conversation's first message arrives just after its turn starts; the
@@ -133,6 +134,5 @@ export function assistantActivity(
     )
   )
     return { typing: false };
-  const note = latestNote(messages);
   return note ? { typing: true, note } : { typing: true };
 }

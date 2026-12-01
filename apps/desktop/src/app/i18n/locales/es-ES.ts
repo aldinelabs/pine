@@ -2998,15 +2998,6 @@ export default {
     },
     typing: "Escribiendo…",
     thinking: "Pensando",
-    dispatch: {
-      dispatching: "Encargando…",
-      dispatched: "Encargado",
-      dispatchFailed: "No se pudo encargar",
-      finished: "Terminado",
-      failed: "Falló",
-      awaitingApproval: "Esperando tu aprobación",
-      stopped: "Detenido",
-    },
   },
   quickComposer: {
     permission: {

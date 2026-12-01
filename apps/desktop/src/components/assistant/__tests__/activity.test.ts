@@ -127,7 +127,7 @@ describe("showsInAssistantView", () => {
           { type: "toolCall", toolCall: call("dispatch_task", "complete") },
         ],
       }),
-    ).toBe(true);
+    ).toBe(false);
   });
 });
 
@@ -166,7 +166,7 @@ describe("showsOnlyReplies", () => {
     );
   });
 
-  it("joins one whose report sits in a reply", () => {
+  it("joins one with a report, which shows nothing", () => {
     expect(
       showsOnlyReplies(
         written([
@@ -176,8 +176,33 @@ describe("showsOnlyReplies", () => {
           },
           { type: "text", text: "跑完了。" },
         ]),
-        new Set(["m"]),
       ),
     ).toBe(true);
+  });
+});
+
+describe("a turn kept quiet", () => {
+  const quietCall = (status: "running" | "complete" | "error") => ({
+    role: "assistant" as const,
+    status: "complete" as const,
+    blocks: [
+      {
+        type: "toolCall" as const,
+        toolCall: { id: "q", name: "stay_quiet", status, input: {} },
+      },
+    ],
+  });
+
+  it("ends the typing bubble as quiet", () => {
+    expect(assistantActivity([user, quietCall("complete")], true)).toEqual({
+      typing: false,
+      quiet: true,
+    });
+  });
+
+  it("keeps typing when staying quiet was refused", () => {
+    expect(assistantActivity([user, quietCall("error")], true).typing).toBe(
+      true,
+    );
   });
 });

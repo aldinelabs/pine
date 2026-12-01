@@ -2938,15 +2938,6 @@ export default {
     },
     typing: "Typing…",
     thinking: "Thinking",
-    dispatch: {
-      dispatching: "Dispatching…",
-      dispatched: "Dispatched",
-      dispatchFailed: "Could not dispatch",
-      finished: "Finished",
-      failed: "Failed",
-      awaitingApproval: "Waiting for your approval",
-      stopped: "Stopped",
-    },
   },
   quickComposer: {
     permission: {

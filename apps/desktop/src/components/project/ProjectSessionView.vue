@@ -14,10 +14,7 @@ import {
   showsOnlyReplies,
   type AssistantActivity,
 } from "@/components/assistant/activity";
-import {
-  dispatchLayout,
-  type DispatchLayout,
-} from "@/components/assistant/dispatchLayout";
+import { leaveTypingBubble } from "@/components/assistant/typingLeave";
 import { assistantViewKey } from "@/components/assistant/context";
 import { useAssistantEntry } from "@/composables/useAssistantEntry";
 import { ASSISTANT_COMPOSER_TARGET } from "@/shared/assistant";
@@ -302,11 +299,7 @@ function messageItemClass(
   index: number,
 ): string | undefined {
   const message = list[index];
-  if (
-    isAssistant.value &&
-    message &&
-    !showsInAssistantView(message, assistantDispatches.value.placed)
-  )
+  if (isAssistant.value && message && !showsInAssistantView(message))
     return EMPTY_MESSAGE_MARGIN_CLASS;
   if (
     isAssistant.value &&
@@ -317,13 +310,6 @@ function messageItemClass(
   return transcriptItemClass(list, index);
 }
 
-/** Where the Orchestrator's dispatches and reports show, in its replies. */
-const assistantDispatches = computed<DispatchLayout>(() =>
-  isAssistant.value
-    ? dispatchLayout(renderedMessages.value, isRunning.value)
-    : { pills: new Map(), placed: new Set() },
-);
-
 /**
  * Orchestrator messages that show only reply bubbles, next to one another,
  * join into one bubble shape: which of each one's ends meet a neighbour.
@@ -331,11 +317,10 @@ const assistantDispatches = computed<DispatchLayout>(() =>
 const assistantJoins = computed(() => {
   const rows = new Map<string, { top: boolean; bottom: boolean }>();
   if (!isAssistant.value) return { rows, typing: false };
-  const placed = assistantDispatches.value.placed;
   let previous: { id: string; replies: boolean } | undefined;
   for (const message of renderedMessages.value) {
-    if (!showsInAssistantView(message, placed)) continue;
-    const replies = showsOnlyReplies(message, placed);
+    if (!showsInAssistantView(message)) continue;
+    const replies = showsOnlyReplies(message);
     if (replies && previous?.replies) {
       rows.set(previous.id, {
         top: rows.get(previous.id)?.top ?? false,
@@ -356,25 +341,17 @@ const assistantJoins = computed(() => {
   return { rows, typing };
 });
 
-/** What of the dispatch layout a message row draws, for its memo. */
-function dispatchSignature(message: PineTranscriptMessage): string {
+/** The typing bubble going: backward when the turn stayed quiet. */
+function leaveTyping(element: Element, done: () => void): void {
+  if (assistantTyping.value.quiet) leaveTypingBubble(element, done);
+  else done();
+}
+
+/** How a message row joins the Orchestrator's replies, for its memo. */
+function joinSignature(message: PineTranscriptMessage): string {
   if (!isAssistant.value) return "";
-  const { pills, placed } = assistantDispatches.value;
-  const own = pills.get(message.id);
-  const placedHere = message.blocks
-    .map((block) =>
-      block.type === "toolCall" && placed.has(block.toolCall.id)
-        ? block.toolCall.id
-        : block.type === "sessionNotice" && placed.has(message.id)
-          ? message.id
-          : "",
-    )
-    .join(",");
-  return JSON.stringify([
-    own,
-    placedHere,
-    assistantJoins.value.rows.get(message.id),
-  ]);
+  const join = assistantJoins.value.rows.get(message.id);
+  return join ? `${join.top}:${join.bottom}` : "";
 }
 
 /** The Orchestrator typing, and what it is doing, while its turn runs. */
@@ -1120,7 +1097,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
                   message,
                   messageRenderSignature(message),
                   messageItemClass(renderedMessages, index),
-                  dispatchSignature(message),
+                  joinSignature(message),
                 ]"
                 :message-id="message.id"
                 :scroll-anchor="message.role === 'user'"
@@ -1133,8 +1110,6 @@ async function handleDrop(event: DragEvent): Promise<void> {
                   :reviewing-tool-call-ids="reviewingToolCallIds"
                   :awaiting-approval-tool-call-ids="awaitingApprovalToolCallIds"
                   :can-rewrite="!isRunning"
-                  :dispatch-pills="assistantDispatches.pills.get(message.id)"
-                  :placed-dispatches="assistantDispatches.placed"
                   :join-top="assistantJoins.rows.get(message.id)?.top"
                   :join-bottom="assistantJoins.rows.get(message.id)?.bottom"
                   :rewrite-message="
@@ -1142,24 +1117,29 @@ async function handleDrop(event: DragEvent): Promise<void> {
                   "
                 />
               </MessageScrollerItem>
-              <MessageScrollerItem
-                v-if="assistantTyping.typing"
-                data-slot="assistant-typing-item"
-                :class="assistantJoins.typing && JOINED_MESSAGE_MARGIN_CLASS"
-              >
-                <AssistantTypingBubble
-                  :join-top="assistantJoins.typing"
-                  :note="assistantTyping.note"
-                  :reviewing="
-                    !!assistantTypingToolCallId &&
-                    reviewingToolCallIds.has(assistantTypingToolCallId)
-                  "
-                  :awaiting-approval="
-                    !!assistantTypingToolCallId &&
-                    awaitingApprovalToolCallIds.has(assistantTypingToolCallId)
-                  "
-                />
-              </MessageScrollerItem>
+              <!-- A reply takes the typing bubble's place at once; a turn
+                   that stays quiet plays its arrival backward. -->
+              <Transition :css="false" @leave="leaveTyping">
+                <MessageScrollerItem
+                  v-if="assistantTyping.typing"
+                  data-slot="assistant-typing-item"
+                  :data-joined="assistantJoins.typing ? '' : undefined"
+                  :class="assistantJoins.typing && JOINED_MESSAGE_MARGIN_CLASS"
+                >
+                  <AssistantTypingBubble
+                    :join-top="assistantJoins.typing"
+                    :note="assistantTyping.note"
+                    :reviewing="
+                      !!assistantTypingToolCallId &&
+                      reviewingToolCallIds.has(assistantTypingToolCallId)
+                    "
+                    :awaiting-approval="
+                      !!assistantTypingToolCallId &&
+                      awaitingApprovalToolCallIds.has(assistantTypingToolCallId)
+                    "
+                  />
+                </MessageScrollerItem>
+              </Transition>
               <ProjectAwaitingResponseMarker
                 :waiting="awaitingFirstResponse"
                 :active="isActive"

@@ -3013,15 +3013,6 @@ export default {
     },
     typing: "Schreibt…",
     thinking: "Denkt nach",
-    dispatch: {
-      dispatching: "Wird übergeben…",
-      dispatched: "Übergeben",
-      dispatchFailed: "Konnte nicht übergeben werden",
-      finished: "Fertig",
-      failed: "Fehlgeschlagen",
-      awaitingApproval: "Wartet auf deine Freigabe",
-      stopped: "Angehalten",
-    },
   },
   quickComposer: {
     permission: {

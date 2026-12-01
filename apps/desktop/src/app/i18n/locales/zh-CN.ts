@@ -2837,15 +2837,6 @@ export default {
     },
     typing: "正在输入…",
     thinking: "正在思考",
-    dispatch: {
-      dispatching: "正在派活…",
-      dispatched: "已派出",
-      dispatchFailed: "未能派出",
-      finished: "已完成",
-      failed: "失败了",
-      awaitingApproval: "等待你的批准",
-      stopped: "已停止",
-    },
   },
   quickComposer: {
     permission: {

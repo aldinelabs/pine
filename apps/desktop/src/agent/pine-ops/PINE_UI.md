@@ -771,8 +771,9 @@ differences:
   Memory manager opened from its tab, and it reads the All projects notes too.
 - The conversation reads like a chat: the Orchestrator's replies sit in
   grey bubbles on the left, and the user's messages sit in dark (light, in
-  dark mode) bubbles on the right. Its dispatches and their reports show
-  inside its reply bubbles; its thinking and tool calls do not.
+  dark mode) bubbles on the right. Only its written replies show: its
+  thinking, tool calls, dispatches and the reports of dispatched sessions do
+  not, and the typing bubble notes them while they happen.
 - Replies the Orchestrator sends one after another, with nothing shown
   between them, join into one bubble shape: a thin seam and small corners
   where they meet. When a new reply joins one already shown, that bubble's
@@ -787,16 +788,14 @@ differences:
   appears once the first message is in place.
 - Each user message shows where it came from: "From desktop" or "From
   WeChat".
-- Each dispatch shows as a pill inset in a reply bubble, with its state
-  ("Dispatched", "Could not dispatch") and "Project › Session": at the top of
-  the reply that follows it, or at the bottom of the reply it came after when
-  nothing more was said. When a dispatched session finishes a turn, fails,
-  stops or waits for approval, a pill with that state ("Finished", "Failed",
-  "Stopped", "Waiting for your approval") sits at the top of the reply the
-  Orchestrator writes about it. While that reply is still being written, the
-  typing bubble notes the dispatch instead. A dispatch or report with no reply
-  to sit in shows as a card of its own. Clicking a pill or card that names a
-  session opens that session.
+- A report does not always get a reply. When a dispatched session reports,
+  the typing bubble shows while the Orchestrator decides; if the report needs
+  nothing from the user yet (for example, other sessions of the same request
+  are still running), it sends no message: no WeChat message, no desktop
+  notification, and the typing bubble leaves the way it came (sinking back
+  into the composer, or fading where it is when joined under a reply). The
+  Orchestrator tells the user about reports held this way the next time it
+  writes. When the user writes, the Orchestrator always answers.
 - Approvals the Orchestrator needs use the usual Approval required card; only
   the user can answer it. The Orchestrator asks this way before it sends to,
   stops or renames a session it did not dispatch, and before it runs an
