@@ -3251,6 +3251,9 @@ export default {
     enabled: "Enabled",
     runNow: "Run now",
     instructions: "Instructions",
+    orchestrator: "Tell the Orchestrator",
+    orchestratorDescription:
+      "After each run, the Orchestrator hears how it went and lets you know when it matters.",
     refresh: "Refresh",
     showNothingRuns: "Show runs with nothing new",
     markAllRead: "Mark all as read",

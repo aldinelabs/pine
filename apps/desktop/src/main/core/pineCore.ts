@@ -306,6 +306,11 @@ export class PineCore {
       fetch: (url, init) => host.fetch(url, init),
       ...(host.automationPower ? { power: host.automationPower } : {}),
       notify: (notification) => host.notifyAutomation?.(notification),
+      runFinished: (run) => {
+        void this.assistant.relayAutomationRun(run).catch((error: unknown) => {
+          console.error("Failed to tell the Orchestrator about a run.", error);
+        });
+      },
       changed: (event) => {
         host.automationsChanged?.(event);
         this.web.server.publish(AUTOMATIONS_CHANGED_CHANNEL, event);

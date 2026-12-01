@@ -3345,6 +3345,9 @@ export default {
     enabled: "Aktiviert",
     runNow: "Jetzt ausführen",
     instructions: "Anweisungen",
+    orchestrator: "Dirigent informieren",
+    orchestratorDescription:
+      "Nach jedem Lauf erfährt der Dirigent das Ergebnis und meldet sich, wenn es wichtig ist.",
     refresh: "Aktualisieren",
     showNothingRuns: "Ausführungen ohne Neues anzeigen",
     markAllRead: "Alle als gelesen markieren",

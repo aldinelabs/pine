@@ -3246,6 +3246,9 @@ export default {
     enabled: "사용",
     runNow: "지금 실행",
     instructions: "지시",
+    orchestrator: "지휘자에게 알리기",
+    orchestratorDescription:
+      "실행할 때마다 결과를 지휘자에게 전하고, 알릴 만할 때 지휘자가 알려 줍니다.",
     refresh: "새로고침",
     showNothingRuns: "새 내용이 없는 실행도 표시",
     markAllRead: "모두 읽음으로 표시",

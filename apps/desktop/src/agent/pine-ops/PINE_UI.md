@@ -1392,7 +1392,10 @@ the user opens themselves do not pulse.
   Found something, Nothing new, Failed; Refresh, Mark all as read, Show runs
   with nothing new; opening a run opens its session), Automations (each with
   its triggers and permissions, On/Off/Paused state, Run now, Edit
-  definition as JSON with Check, Delete) and Secrets (named values such as API
+  definition as JSON with Check, Delete, and a "Tell the Orchestrator"
+  switch, on by default: after each run that found something or failed,
+  the Orchestrator hears how it went and tells the user when it matters,
+  or keeps quiet when it does not) and Secrets (named values such as API
   tokens that automations may use, stored encrypted on this computer and
   changeable only in the desktop app). Manage with Pine starts an automation
   draft. Automations run only while Pine is open unless keeping Pine running

@@ -135,6 +135,12 @@ export interface AutomationServiceOptions {
   fetch(url: string, init?: RequestInit): Promise<Response>;
   power?: AutomationPowerEvents;
   notify?(notification: AutomationNotification): void;
+  /**
+   * A run ended that its automation tells the Orchestrator about: one with
+   * findings or that failed, and with `notify: "always"` one that found
+   * nothing too.
+   */
+  runFinished?(run: AutomationRunRecord): void;
   changed(event: AutomationsChangedEvent): void;
   /** A run's session appeared, finished or was removed from a project. */
   sessionsChanged?(projectId: string): void;
@@ -1416,12 +1422,29 @@ export class AutomationService {
     this.runs.delete(automationKey(armed.projectId, armed.id));
     this.options.sessionsChanged?.(armed.projectId);
     this.notifyRun(armed, record);
+    this.tellOrchestrator(armed, record);
     if (armed.state.consecutiveFailures >= MAX_CONSECUTIVE_FAILURES)
       await this.pause(armed, {
         code: "failures",
         count: armed.state.consecutiveFailures,
       });
     this.broadcast();
+  }
+
+  private tellOrchestrator(armed: Armed, record: AutomationRunRecord): void {
+    const delivery = armed.spec.delivery;
+    if (delivery.orchestrator === false) return;
+    if (
+      record.status !== "findings" &&
+      record.status !== "failed" &&
+      !(record.status === "nothing" && delivery.notify === "always")
+    )
+      return;
+    try {
+      this.options.runFinished?.(record);
+    } catch (error) {
+      console.error("Failed to tell the Orchestrator about a run.", error);
+    }
   }
 
   private notifyRun(armed: Armed, record: AutomationRunRecord): void {
@@ -1901,6 +1924,32 @@ export class AutomationService {
     await this.arm(record);
     this.broadcast();
     return { id: record.id, revision: record.revision };
+  }
+
+  /**
+   * Whether the automation tells the Orchestrator after each run. Only who
+   * hears about its runs changes, so it needs no approval.
+   */
+  async setOrchestrator(
+    projectId: string,
+    automationId: string,
+    enabled: boolean,
+  ): Promise<void> {
+    const armed = this.requireArmed(projectId, automationId);
+    if ((armed.record.spec.delivery.orchestrator !== false) === enabled) return;
+    const record: StoredAutomation = {
+      ...armed.record,
+      spec: {
+        ...armed.record.spec,
+        delivery: { ...armed.record.spec.delivery, orchestrator: enabled },
+      },
+      updatedAt: new Date().toISOString(),
+    };
+    await this.options.store.write(record, false);
+    // Its triggers are as they were, so it stays armed as it is.
+    armed.record = record;
+    armed.spec = fromStoredSpec(record.spec);
+    this.broadcast();
   }
 
   async setEnabled(

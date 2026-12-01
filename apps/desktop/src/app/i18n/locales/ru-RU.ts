@@ -3294,6 +3294,9 @@ export default {
     enabled: "Включена",
     runNow: "Запустить сейчас",
     instructions: "Инструкции",
+    orchestrator: "Сообщать Дирижёру",
+    orchestratorDescription:
+      "После каждого запуска Дирижёр узнаёт результат и сообщает вам, когда это важно.",
     refresh: "Обновить",
     showNothingRuns: "Показывать запуски без новостей",
     markAllRead: "Отметить всё прочитанным",

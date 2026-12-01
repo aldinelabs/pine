@@ -12,6 +12,8 @@ export const LIST_AUTOMATION_RUNS_CHANNEL = "automations:runs" as const;
 export const GET_AUTOMATION_RUN_CHANNEL = "automations:run" as const;
 export const SET_AUTOMATION_ENABLED_CHANNEL =
   "automations:set-enabled" as const;
+export const SET_AUTOMATION_ORCHESTRATOR_CHANNEL =
+  "automations:set-orchestrator" as const;
 export const RUN_AUTOMATION_NOW_CHANNEL = "automations:run-now" as const;
 export const DELETE_AUTOMATION_CHANNEL = "automations:delete" as const;
 export const MARK_AUTOMATION_RUNS_READ_CHANNEL =
@@ -137,6 +139,11 @@ export type AutomationNotify = "on-findings" | "always" | "never";
 
 export interface AutomationDelivery {
   notify: AutomationNotify;
+  /**
+   * Tell the Orchestrator how each run went, so it can let the user know
+   * when it matters. On when absent.
+   */
+  orchestrator?: boolean;
   outputs?: AutomationFolderGrant[];
 }
 
@@ -407,6 +414,11 @@ export interface SetAutomationEnabledRequest extends AutomationIdentityRequest {
   includeExisting?: boolean;
 }
 
+export interface SetAutomationOrchestratorRequest extends AutomationIdentityRequest {
+  /** Tell the Orchestrator after each run. */
+  enabled: boolean;
+}
+
 export interface MarkAutomationRunsReadRequest {
   runIds?: { projectId: string; automationId: string; runId: string }[];
   all?: boolean;
@@ -533,6 +545,9 @@ export interface PineAutomationsApi {
   run(request: AutomationRunIdentityRequest): Promise<AutomationRunDetail>;
   setEnabled(
     request: SetAutomationEnabledRequest,
+  ): Promise<{ updated: boolean }>;
+  setOrchestrator(
+    request: SetAutomationOrchestratorRequest,
   ): Promise<{ updated: boolean }>;
   runNow(request: AutomationIdentityRequest): Promise<{ started: boolean }>;
   delete(request: AutomationIdentityRequest): Promise<{ deleted: boolean }>;

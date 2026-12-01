@@ -122,6 +122,19 @@ async function setEnabled(enabled: boolean): Promise<void> {
   }
 }
 
+async function setOrchestrator(enabled: boolean): Promise<void> {
+  if (!detail.value) return;
+  try {
+    await window.pine.automations.setOrchestrator({
+      projectId: detail.value.projectId,
+      automationId: detail.value.id,
+      enabled,
+    });
+  } catch (cause) {
+    failed(cause);
+  }
+}
+
 async function runNow(): Promise<void> {
   if (!detail.value) return;
   try {
@@ -227,6 +240,22 @@ function pauseText(reason: AutomationPauseReason): string {
             </div>
           </div>
           <AutomationFactsList :facts="detail.facts" />
+          <Item variant="outline" size="sm">
+            <ItemContent>
+              <ItemTitle>{{ t("automations.orchestrator") }}</ItemTitle>
+              <ItemDescription>{{
+                t("automations.orchestratorDescription")
+              }}</ItemDescription>
+            </ItemContent>
+            <ItemActions>
+              <Switch
+                data-testid="automation-orchestrator"
+                :model-value="detail.spec.delivery.orchestrator !== false"
+                :aria-label="t('automations.orchestrator')"
+                @update:model-value="setOrchestrator"
+              />
+            </ItemActions>
+          </Item>
           <details class="text-sm">
             <summary class="cursor-pointer text-muted-foreground">
               {{ t("automations.instructions") }}

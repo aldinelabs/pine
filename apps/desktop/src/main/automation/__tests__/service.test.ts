@@ -25,6 +25,7 @@ let service: AutomationService;
 let locations: AgentSessionLocation[];
 let prompts: string[];
 let notifications: AutomationNotification[];
+let toldOrchestrator: { automationId: string; status: string }[];
 let finishRun: (sessionId: string, location: AgentSessionLocation) => void;
 
 function createService(agent?: Partial<AutomationAgentPort>) {
@@ -66,6 +67,7 @@ function createService(agent?: Partial<AutomationAgentPort>) {
     tinyFishApiKey: () => undefined,
     fetch: vi.fn(),
     notify: (notification) => notifications.push(notification),
+    runFinished: (run) => toldOrchestrator.push(run),
     changed: vi.fn(),
     locale: () => "en-US",
     mcpServers: () => Promise.resolve(["github"]),
@@ -104,6 +106,7 @@ beforeEach(async () => {
   locations = [];
   prompts = [];
   notifications = [];
+  toldOrchestrator = [];
   finishRun = (sessionId, location) => {
     void service
       .report(sessionId, {
@@ -261,6 +264,29 @@ describe("AutomationService approvals", () => {
 });
 
 describe("AutomationService runs", () => {
+  it("tells the Orchestrator about a run until that is switched off", async () => {
+    const id = await createApproved();
+    service.runNow(PROJECT_ID, id);
+    await vi.waitFor(() =>
+      expect(toldOrchestrator).toMatchObject([
+        { automationId: id, status: "findings" },
+      ]),
+    );
+
+    await service.setOrchestrator(PROJECT_ID, id, false);
+    expect((await service.get(PROJECT_ID, id)).spec.delivery.orchestrator).toBe(
+      false,
+    );
+    service.runNow(PROJECT_ID, id);
+    await vi.waitFor(async () =>
+      expect(await service.listRuns({ filter: "all" })).toHaveLength(2),
+    );
+    await vi.waitFor(async () =>
+      expect((await lastRun())?.status).toBe("findings"),
+    );
+    expect(toldOrchestrator).toHaveLength(1);
+  });
+
   it("runs the agent autonomously inside the approved envelope", async () => {
     const id = await createApproved();
     service.runNow(PROJECT_ID, id);

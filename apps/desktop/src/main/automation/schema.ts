@@ -188,6 +188,7 @@ export const AutomationSpecSchema = Type.Object(
           Type.Literal("always"),
           Type.Literal("never"),
         ]),
+        orchestrator: Type.Optional(Type.Boolean()),
         outputs: Type.Optional(Type.Array(folderGrant, { maxItems: 20 })),
       },
       { additionalProperties: false },
