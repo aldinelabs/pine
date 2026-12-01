@@ -2006,6 +2006,10 @@ export default {
           active: "Consultation de l’heure {count} fois",
           complete: "Heure consultée {count} fois",
         },
+        orchestrator: {
+          active: "Consultation de Pine {count} fois",
+          complete: "Pine consulté {count} fois",
+        },
         liveContext: {
           active: "Utilisation du contexte en direct {count} fois",
           complete: "Contexte en direct utilisé {count} fois",
@@ -2066,6 +2070,7 @@ export default {
         automation: "action d’automatisation",
         model: "consultation des modèles",
         datetime: "date et heure",
+        orchestrator: "action du Chef d’orchestre",
         liveContext: "contexte en direct",
         mcpConfig: "Configuration MCP",
         memory: "mémoire",
@@ -2317,6 +2322,28 @@ export default {
           running: "Consultation de la date et de l’heure",
           complete: "Date et heure consultées",
           error: "Impossible d’obtenir la date et l’heure",
+        },
+        orchestrator: {
+          overview: {
+            running: "Tour d’horizon de Pine",
+            complete: "Tour d’horizon de Pine fait",
+            error: "Impossible de faire le tour de Pine",
+          },
+          dispatch: {
+            running: "Envoi en cours",
+            complete: "Confié",
+            error: "Impossible de confier",
+          },
+          digest: {
+            running: "Consultation de l’avancement de la session",
+            complete: "Avancement de la session consulté",
+            error: "Impossible de consulter l’avancement de la session",
+          },
+          settings: {
+            running: "Lecture des réglages",
+            complete: "Réglages lus",
+            error: "Impossible de lire les réglages",
+          },
         },
         liveContext: {
           read: {
@@ -2980,6 +3007,7 @@ export default {
       wechat: "Depuis WeChat",
     },
     typing: "En train d’écrire…",
+    thinking: "Réflexion",
     dispatch: {
       dispatching: "Envoi en cours…",
       dispatched: "Confié",

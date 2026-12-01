@@ -1955,6 +1955,10 @@ export default {
           active: "시간을 {count}회 확인하는 중",
           complete: "시간을 {count}회 확인했습니다",
         },
+        orchestrator: {
+          active: "지휘 작업 {count}회 실행 중",
+          complete: "지휘 작업 {count}회 실행했습니다",
+        },
         liveContext: {
           active: "실시간 컨텍스트를 {count}회 사용하는 중",
           complete: "실시간 컨텍스트를 {count}회 사용했습니다",
@@ -2015,6 +2019,7 @@ export default {
         automation: "자동화 작업",
         model: "모델 조회",
         datetime: "날짜 및 시간",
+        orchestrator: "지휘 작업",
         liveContext: "실시간 컨텍스트",
         mcpConfig: "MCP 구성",
         memory: "메모리",
@@ -2262,6 +2267,28 @@ export default {
           running: "날짜와 시간을 가져오는 중",
           complete: "날짜와 시간을 가져왔습니다",
           error: "날짜와 시간을 가져오지 못했습니다",
+        },
+        orchestrator: {
+          overview: {
+            running: "Pine 상황을 살펴보는 중",
+            complete: "Pine 상황을 살펴봤습니다",
+            error: "Pine 상황을 살펴보지 못했습니다",
+          },
+          dispatch: {
+            running: "맡기는 중",
+            complete: "맡겼습니다",
+            error: "맡기지 못했습니다",
+          },
+          digest: {
+            running: "세션 진행 상황을 확인하는 중",
+            complete: "세션 진행 상황을 확인했습니다",
+            error: "세션 진행 상황을 확인하지 못했습니다",
+          },
+          settings: {
+            running: "설정을 확인하는 중",
+            complete: "설정을 확인했습니다",
+            error: "설정을 확인하지 못했습니다",
+          },
         },
         liveContext: {
           read: {
@@ -2899,6 +2926,7 @@ export default {
       wechat: "WeChat에서",
     },
     typing: "입력 중…",
+    thinking: "생각하는 중",
     dispatch: {
       dispatching: "맡기는 중…",
       dispatched: "맡김",

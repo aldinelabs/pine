@@ -1968,6 +1968,10 @@ export default {
           active: "Checking the time {count} times",
           complete: "Checked the time {count} times",
         },
+        orchestrator: {
+          active: "Using Pine {count} times",
+          complete: "Used Pine {count} times",
+        },
         liveContext: {
           active: "Using live context {count} times",
           complete: "Used live context {count} times",
@@ -2028,6 +2032,7 @@ export default {
         automation: "automation action",
         model: "model lookup",
         datetime: "date and time",
+        orchestrator: "Orchestrator action",
         liveContext: "live context",
         mcpConfig: "MCP configuration",
         memory: "memory",
@@ -2274,6 +2279,28 @@ export default {
           running: "Checking the date and time",
           complete: "Checked the date and time",
           error: "Couldn’t get the date and time",
+        },
+        orchestrator: {
+          overview: {
+            running: "Looking over Pine",
+            complete: "Looked over Pine",
+            error: "Couldn’t look over Pine",
+          },
+          dispatch: {
+            running: "Dispatching",
+            complete: "Dispatched",
+            error: "Couldn’t dispatch",
+          },
+          digest: {
+            running: "Catching up on a session",
+            complete: "Caught up on a session",
+            error: "Couldn’t catch up on the session",
+          },
+          settings: {
+            running: "Reading settings",
+            complete: "Read settings",
+            error: "Couldn’t read settings",
+          },
         },
         liveContext: {
           read: {
@@ -2905,6 +2932,7 @@ export default {
       wechat: "From WeChat",
     },
     typing: "Typing…",
+    thinking: "Thinking",
     dispatch: {
       dispatching: "Dispatching…",
       dispatched: "Dispatched",

@@ -771,11 +771,13 @@ differences:
   Memory manager opened from its tab, and it reads the All projects notes too.
 - The conversation reads like a chat: the Orchestrator's replies sit in
   grey bubbles on the left, and the user's messages sit in dark (light, in
-  dark mode) bubbles on the right. Its thinking, tool calls and dispatch
-  cards show as in any session.
-- A reply is not shown word by word: while the Orchestrator is writing it,
-  its bubble shows three animated typing dots, and once the reply is written
-  the bubble grows smoothly into the whole message.
+  dark mode) bubbles on the right. Its dispatch cards show in the
+  conversation; its thinking and tool calls do not.
+- While the Orchestrator works, a grey bubble at the end of the conversation
+  shows three animated typing dots, with a short note of what it is doing
+  ("Thinking", or the tool in use, such as "Looking over Pine" or
+  "Dispatching"). A reply is not shown word by word: once written, it grows
+  smoothly out of the typing dots into the whole message.
 - Each user message shows where it came from: "From desktop" or "From
   WeChat".
 - Each dispatch shows as a card with its state ("Dispatching…",

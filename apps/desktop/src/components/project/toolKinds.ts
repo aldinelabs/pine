@@ -16,6 +16,7 @@ import {
   FolderTreeIcon,
   GlobeIcon,
   HistoryIcon,
+  LayoutDashboardIcon,
   ListTodoIcon,
   MessagesSquareIcon,
   MonitorCogIcon,
@@ -24,8 +25,11 @@ import {
   PanelTopIcon,
   PlugIcon,
   PlusIcon,
+  ScrollTextIcon,
   SearchIcon,
+  SendIcon,
   ServerCogIcon,
+  SettingsIcon,
   SquarePenIcon,
   SquareTerminal,
   TextSearchIcon,
@@ -68,6 +72,12 @@ import {
 } from "@/shared/agent";
 import { ACTIVATE_AUTOMATION_AUTHORING_TOOL_NAME } from "@/shared/automation";
 import {
+  DISPATCH_TASK_TOOL_NAME,
+  PINE_OVERVIEW_TOOL_NAME,
+  SESSION_DIGEST_TOOL_NAME,
+  SETTINGS_READ_TOOL_NAME,
+} from "@/shared/assistant";
+import {
   MCP_CONFIG_LIST_TOOL_NAME,
   MCP_CONFIG_REMOVE_TOOL_NAME,
   MCP_CONFIG_SAVE_TOOL_NAME,
@@ -104,6 +114,7 @@ export type ToolKind =
   | "mcpConfig"
   | "memory"
   | "model"
+  | "orchestrator"
   | "presentFile"
   | "project"
   | "read"
@@ -135,6 +146,7 @@ export const TOOL_KIND_ICON: Record<ToolKind, Component> = {
   mcpConfig: ServerCogIcon,
   memory: BrainIcon,
   model: CpuIcon,
+  orchestrator: LayoutDashboardIcon,
   presentFile: EyeIcon,
   project: FolderInputIcon,
   read: FileTextIcon,
@@ -213,6 +225,7 @@ export const TOOL_KIND_ORDER: readonly ToolKind[] = [
   "skill",
   "automation",
   "model",
+  "orchestrator",
   "project",
   "session",
   "generic",
@@ -244,6 +257,34 @@ export function mediaOperationKey(name: string): MediaOperation | undefined {
   return MEDIA_OPERATION_KEYS[name.toLowerCase().split(/[.:/]/).at(-1) ?? name];
 }
 
+export type OrchestratorOperation =
+  "digest" | "dispatch" | "overview" | "settings";
+
+/** Icons shown for each of the Orchestrator's own tools. */
+export const ORCHESTRATOR_OPERATION_ICON: Record<
+  OrchestratorOperation,
+  Component
+> = {
+  digest: ScrollTextIcon,
+  dispatch: SendIcon,
+  overview: LayoutDashboardIcon,
+  settings: SettingsIcon,
+};
+
+const ORCHESTRATOR_OPERATION_KEYS: Record<string, OrchestratorOperation> = {
+  [PINE_OVERVIEW_TOOL_NAME]: "overview",
+  [DISPATCH_TASK_TOOL_NAME]: "dispatch",
+  [SESSION_DIGEST_TOOL_NAME]: "digest",
+  [SETTINGS_READ_TOOL_NAME]: "settings",
+};
+
+/** Which of the Orchestrator's own tools a call is, if it is one. */
+export function orchestratorOperation(
+  name: string,
+): OrchestratorOperation | undefined {
+  return ORCHESTRATOR_OPERATION_KEYS[normalizedName(name)];
+}
+
 /** Resolve the most specific icon for a tool call, including Skill operations. */
 export function toolIconForName(name: string): Component {
   if (normalizedName(name) === FFF_GREP_TOOL_NAME) return TextSearchIcon;
@@ -251,6 +292,8 @@ export function toolIconForName(name: string): Component {
     return FolderSearchIcon;
   if (normalizedName(name) === ACTIVATE_PINE_OPS_TOOL_NAME)
     return AppWindowIcon;
+  const orchestrator = orchestratorOperation(name);
+  if (orchestrator) return ORCHESTRATOR_OPERATION_ICON[orchestrator];
   const skillOperation = skillOperationKey(name);
   if (skillOperation) return SKILL_OPERATION_ICON[skillOperation];
   const mediaOperation = mediaOperationKey(name);
@@ -291,6 +334,7 @@ export function toolKind(name: string): ToolKind {
     normalized.startsWith("mcp__")
   )
     return "mcp";
+  if (orchestratorOperation(normalized)) return "orchestrator";
   if (normalized === UI_PRESENT_FILE_TOOL_NAME) return "presentFile";
   if (normalized === UI_SUBMIT_ARTIFACT_TOOL_NAME) return "submitArtifact";
   if (normalized === UI_WORKBENCH_STATE_TOOL_NAME) return "workbenchState";

@@ -68,6 +68,7 @@ import {
   mediaOperationKey,
   skillOperationKey,
   toolIconForName,
+  orchestratorOperation,
   toolKind,
 } from "./toolKinds";
 
@@ -84,6 +85,8 @@ const props = defineProps<{
   reviewing?: boolean;
   /** The call is waiting for the user's decision (Let Me Review mode). */
   awaitingApproval?: boolean;
+  /** Only the label's text, for the Orchestrator's typing bubble. */
+  labelOnly?: boolean;
   /** Open a project file in Pine when the tool view resolves to a file action. */
   openFile?: (
     path: string,
@@ -1262,6 +1265,23 @@ const presentation = computed(() => {
       after: "",
     };
   }
+  if (kind === "orchestrator") {
+    const tense = state === "running" || state === "error" ? state : "complete";
+    const operation = orchestratorOperation(props.toolCall.name) ?? "overview";
+    // A dispatch names the task it hands over.
+    const title =
+      operation === "dispatch" ? (firstString(input, ["title"]) ?? "") : "";
+    return {
+      before: t(`project.transcript.tools.orchestrator.${operation}.${tense}`),
+      operation: undefined,
+      separator: title ? " " : "",
+      target: title,
+      targetMono: false,
+      purpose: undefined,
+      faviconDataUrl: undefined,
+      after: "",
+    };
+  }
   if (kind === "datetime") {
     const tense = state === "running" || state === "error" ? state : "complete";
     const localIso = inputRecord(
@@ -1799,7 +1819,14 @@ const fullText = computed(() => {
 </script>
 
 <template>
+  <span
+    v-if="labelOnly"
+    data-slot="tool-call-label"
+    :class="isActive ? shimmerClass : undefined"
+    >{{ fullText }}</span
+  >
   <ProjectToolCallDialog
+    v-else
     v-slot="{ open }"
     :tool-call="toolCall"
     :reviewing="reviewing"

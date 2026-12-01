@@ -119,13 +119,25 @@ describe("ProjectTranscriptMessage", () => {
     ).toBe("secondary");
   });
 
-  it("shows the Orchestrator typing until a reply is written, then the whole reply", async () => {
+  it("leaves out the Orchestrator's thinking, tool calls and the text still being typed", async () => {
     const message = ref<PineTranscriptMessage>({
       createdAt: "2026-11-30T00:00:00.000Z",
       id: "reply",
       role: "assistant",
       status: "streaming",
-      blocks: [{ type: "text", text: "好，我" }],
+      blocks: [
+        { type: "thinking", thinking: "先看看状态" },
+        {
+          type: "toolCall",
+          toolCall: {
+            id: "overview",
+            name: "pine_overview",
+            status: "complete",
+            input: {},
+          },
+        },
+        { type: "text", text: "好，我" },
+      ],
     });
     const wrapper = mount(
       defineComponent({
@@ -140,30 +152,19 @@ describe("ProjectTranscriptMessage", () => {
       },
     );
 
-    const typing = wrapper.get('[data-testid="assistant-typing"]');
-    expect(typing.attributes("aria-label")).toBe("正在输入…");
-    expect(wrapper.text()).not.toContain("好，我");
+    expect(wrapper.findComponent(ProjectThinkingMarker).exists()).toBe(false);
+    expect(wrapper.findComponent(ProjectToolCallMarker).exists()).toBe(false);
+    expect(wrapper.find("[data-orchestrator-bubble]").exists()).toBe(false);
 
-    // A tool call after the text ends that reply while the turn goes on.
     message.value = {
       ...message.value,
+      status: "complete",
       blocks: [
+        ...message.value.blocks.slice(0, 2),
         { type: "text", text: "好，我去看看。" },
-        {
-          type: "toolCall",
-          toolCall: {
-            id: "call",
-            name: "pine_overview",
-            input: {},
-            status: "running",
-          },
-        },
       ],
     };
     await flushPromises();
-    expect(wrapper.find('[data-testid="assistant-typing"]').exists()).toBe(
-      false,
-    );
     expect(wrapper.get("[data-orchestrator-bubble]").text()).toContain(
       "好，我去看看。",
     );

@@ -1,31 +1,20 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createAppI18n } from "@/app/i18n";
 import AssistantReplyBubble from "../AssistantReplyBubble.vue";
 
 const EASING = { duration: 500, easing: "cubic-bezier(0.16, 1, 0.3, 1)" };
 
 afterEach(() => vi.restoreAllMocks());
 
-function mountBubble(typing: boolean) {
+function mountBubble(grow: boolean) {
   return mount(AssistantReplyBubble, {
-    props: { typing },
+    props: { grow },
     slots: { default: "好，结束了告诉你。" },
-    global: { plugins: [createAppI18n("zh-CN")] },
   });
 }
 
 describe("AssistantReplyBubble", () => {
-  it("shows three dots instead of a reply still being written", () => {
-    const wrapper = mountBubble(true);
-
-    const typing = wrapper.get('[data-testid="assistant-typing"]');
-    expect(typing.attributes("role")).toBe("status");
-    expect(typing.findAll(".assistant-typing-dot")).toHaveLength(3);
-    expect(wrapper.text()).not.toContain("好，结束了告诉你。");
-  });
-
-  it("grows from the dots to the written reply with the app's curve", async () => {
+  it("grows out of the typing dots with the app's curve", async () => {
     const sizes = [
       { width: 56, height: 40 },
       { width: 220, height: 64 },
@@ -42,14 +31,11 @@ describe("AssistantReplyBubble", () => {
         }) as unknown as Animation,
     );
     vi.spyOn(HTMLElement.prototype, "animate").mockImplementation(animate);
-    const wrapper = mountBubble(true);
 
-    await wrapper.setProps({ typing: false });
+    const wrapper = mountBubble(true);
     await flushPromises();
 
-    expect(wrapper.find('[data-testid="assistant-typing"]').exists()).toBe(
-      false,
-    );
+    expect(wrapper.find(".assistant-typing-dot").exists()).toBe(false);
     expect(wrapper.text()).toContain("好，结束了告诉你。");
     expect(animate).toHaveBeenCalledWith(
       [
@@ -65,10 +51,11 @@ describe("AssistantReplyBubble", () => {
     wrapper.unmount();
   });
 
-  it("shows a reply already written without growing it", () => {
+  it("shows a reply already written without growing it", async () => {
     const animate = vi.fn();
     vi.spyOn(HTMLElement.prototype, "animate").mockImplementation(animate);
     const wrapper = mountBubble(false);
+    await flushPromises();
 
     expect(wrapper.text()).toContain("好，结束了告诉你。");
     expect(animate).not.toHaveBeenCalled();

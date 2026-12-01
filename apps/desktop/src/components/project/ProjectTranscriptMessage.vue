@@ -482,13 +482,19 @@ onUnmounted(() => {
 });
 
 /**
- * The Orchestrator's reply text still being written. Its bubble shows it
- * typing rather than streaming the text; nothing fades in under the dots,
- * so a written reply renders as final at once.
+ * The Orchestrator's reply text still being written. The conversation's
+ * typing bubble stands in for it, so it shows nothing until written and then
+ * renders as final at once.
  */
 function replyTyping(item: Extract<RenderItem, { kind: "text" }>): boolean {
   return props.message.status !== "complete" && !item.followed;
 }
+/** Replies written before this row mounted show as they are; later ones grow in. */
+const repliesWrittenAtMount = new Set(
+  renderItems.value.flatMap((item) =>
+    item.kind === "text" && !replyTyping(item) ? [item.key] : [],
+  ),
+);
 
 /** Whether a text item's markdown segment renders as final. */
 function segmentFinal(
@@ -645,8 +651,19 @@ onUnmounted(stopObservingUserText);
            call that happens after body text appears after that text. -->
       <template v-if="!isUser">
         <template v-for="item in renderItems" :key="item.key">
+          <!-- The Orchestrator's conversation leaves its thinking and tool
+               calls out; its typing bubble notes them instead. -->
+          <template
+            v-if="
+              inAssistant &&
+              (item.kind === 'thinking' ||
+                item.kind === 'toolCall' ||
+                item.kind === 'toolRun' ||
+                (item.kind === 'text' && replyTyping(item)))
+            "
+          />
           <ProjectThinkingMarker
-            v-if="item.kind === 'thinking'"
+            v-else-if="item.kind === 'thinking'"
             :message="item.message"
             :has-response-after-thinking="item.hasResponseAfterThinking"
           />
@@ -708,14 +725,19 @@ onUnmounted(stopObservingUserText);
           />
           <!-- After the marker, outside the v-if chain above. -->
           <ProjectToolHints
-            v-if="item.kind === 'toolCall' || item.kind === 'toolRun'"
+            v-if="
+              !inAssistant &&
+              (item.kind === 'toolCall' || item.kind === 'toolRun')
+            "
             :tool-calls="
               item.kind === 'toolCall' ? [item.toolCall] : item.toolCalls
             "
           />
           <AssistantReplyBubble
-            v-else-if="item.kind === 'text' && inAssistant"
-            :typing="replyTyping(item)"
+            v-else-if="
+              item.kind === 'text' && inAssistant && !replyTyping(item)
+            "
+            :grow="!repliesWrittenAtMount.has(item.key)"
           >
             <ReuseReplyText :item="item" />
           </AssistantReplyBubble>
