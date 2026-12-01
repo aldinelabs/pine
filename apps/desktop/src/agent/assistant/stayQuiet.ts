@@ -83,13 +83,14 @@ export function createStayQuietToolDefinition(): ToolDefinition {
     name: STAY_QUIET_TOOL_NAME,
     label: "Stay Quiet",
     description:
-      "End this turn without messaging the user. Only for a turn a dispatched session's report started, when the report needs nothing from them yet, such as while other sessions of the same request still run. Call it alone and write nothing else this turn. Never for a turn the user started: answer them.",
+      "End this turn without messaging the user. Only for a turn a dispatched session's report started, when the report needs nothing from them yet, such as while other sessions of the same request still run. Call it in a step of its own, as the only tool call, after every other tool you called has returned; never beside another tool call. Write nothing else this turn. Never for a turn the user started: answer them.",
     parameters: Type.Object({}),
     executionMode: "sequential",
-    execute: async (_toolCallId, _params, _signal, _onUpdate, ctx) => {
-      const turn = quietTurnOf(ctx.sessionManager.getBranch() as QuietEntry[]);
-      if (turn.startedBy === "user") throw new Error(STAY_QUIET_REFUSED);
-      return {
+    execute: (_toolCallId, _params, _signal, _onUpdate, ctx) => {
+      const turn = quietTurnOf(ctx.sessionManager.getBranch());
+      if (turn.startedBy === "user")
+        return Promise.reject(new Error(STAY_QUIET_REFUSED));
+      return Promise.resolve({
         content: [
           {
             type: "text" as const,
@@ -98,7 +99,7 @@ export function createStayQuietToolDefinition(): ToolDefinition {
         ],
         details: { quiet: !turn.wrote },
         terminate: true,
-      };
+      });
     },
   });
 }
