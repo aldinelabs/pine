@@ -1080,7 +1080,7 @@ export class ProjectSessionService {
           `SELECT session_id, created_at, updated_at, title, preview,
                   message_count, orchestrator, NULL AS snippet
              FROM session_search
-            WHERE orchestrator = 0
+            WHERE orchestrator IS NOT 1
             ORDER BY updated_at DESC
             LIMIT ?`,
         )
@@ -1104,7 +1104,7 @@ export class ProjectSessionService {
                  FROM (
                    SELECT *, instr(lower(body), lower(?)) AS match_at
                      FROM session_search
-                    WHERE orchestrator = 0
+                    WHERE orchestrator IS NOT 1
                       AND (title LIKE '%' || ? || '%'
                        OR body LIKE '%' || ? || '%')
                  )
@@ -1127,7 +1127,7 @@ export class ProjectSessionService {
                       message_count, orchestrator,
                       snippet(session_search, 5, ?, ?, ' … ', 24) AS snippet
                  FROM session_search
-                WHERE session_search MATCH ? AND orchestrator = 0
+                WHERE session_search MATCH ? AND orchestrator IS NOT 1
                 ORDER BY bm25(session_search, 0, 0, 0, 0, 8, 1), updated_at DESC
                 LIMIT ?`,
             )

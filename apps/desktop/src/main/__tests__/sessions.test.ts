@@ -15,6 +15,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import os from "node:os";
+import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -429,6 +430,41 @@ describe("ProjectSessionService", () => {
           orchestrator: true,
         }),
       ]);
+    } finally {
+      await service.dispose();
+    }
+  });
+
+  it("lists sessions whose index row has no Orchestrator flag", async () => {
+    const rootPath = await createTemporaryProjectData();
+    const options = serviceOptions(rootPath);
+    await mkdir(options.cwd, { recursive: true });
+    const repository = createRepository(options.sessionsRoot);
+    const plain = await createSession(repository, options.cwd);
+    await appendMessage(plain, {
+      role: "user",
+      content: "Fix the homepage",
+      timestamp: Date.now(),
+    });
+    const indexing = await ProjectSessionService.create(options);
+    await indexing.search("");
+    await indexing.dispose();
+
+    // An older build that predates the column can fill a newer table while
+    // both run on one data directory, leaving the flag empty.
+    const database = new DatabaseSync(
+      path.join(options.cacheRoot, "session-search.sqlite"),
+    );
+    database.exec("UPDATE session_search SET orchestrator = NULL");
+    database.close();
+
+    const service = await ProjectSessionService.create(options);
+    try {
+      const listed = [expect.objectContaining({ id: plain.metadata.id })];
+      await expect(service.search("")).resolves.toEqual(listed);
+      await expect(service.search("ho")).resolves.toEqual(listed);
+      await expect(service.search("homepage")).resolves.toEqual(listed);
+      await expect(service.orchestratorSessions()).resolves.toEqual([]);
     } finally {
       await service.dispose();
     }
