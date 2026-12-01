@@ -4,7 +4,7 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PineAgentEvent } from "../../../shared/agent";
 import { PineAgentRuntime } from "../../runtime";
 import { ASSISTANT_SYSTEM_PROMPT, markWeChatMessage } from "../prompt";
@@ -12,6 +12,8 @@ import { ASSISTANT_TOOL_NAMES } from "../tools";
 import { MEMORY_SYSTEM_PROMPT } from "../../memory/prompt";
 import { serializeAttachmentMessage } from "../../../shared/attachments";
 import { assistantAttachmentId } from "../../../shared/assistant";
+import { ASSISTANT_IDLE_RESET_MS } from "../context";
+import { WECHAT_QUOTE_LABELS } from "../../../shared/wechatRemote";
 
 /**
  * The Assistant's conversation run end to end against a mock provider: what
@@ -425,5 +427,49 @@ describe("the Assistant's conversation", () => {
     await liveSession(runtime, created.session.id).prompt("hi");
 
     expect(await readdir(location.cwd)).toEqual([]);
+  });
+
+  it("starts a turn after a long absence with only the latest turns, and finds a quoted older one", async () => {
+    const provider = await mockProvider([]);
+    const runtime = testRuntime();
+    const location = await assistantLocation(provider.port);
+    const created = await runtime.createSession(location);
+    const session = liveSession(runtime, created.session.id) as TestSession & {
+      waitForIdle(): Promise<void>;
+    };
+    const send = async (message: string) => {
+      await runtime.prompt(created.session.id, message);
+      await session.waitForIdle();
+    };
+    const filler = "x".repeat(8_000);
+    await send(`Which course goes first? The Rust course. ${filler}`);
+    for (let turn = 1; turn < 6; turn += 1)
+      await send(`turn ${turn} ${filler}`);
+
+    const now = Date.now();
+    vi.spyOn(Date, "now").mockReturnValue(now + ASSISTANT_IDLE_RESET_MS + 1);
+    await send(
+      `why that one?\n${WECHAT_QUOTE_LABELS.en}\nWhich course goes first? The Rust course.`,
+    );
+
+    const last = provider.requests.at(-1)!;
+    const all = last.messages
+      .filter((message) => message.role !== "system")
+      .map((message) => text(message.content));
+    const before = all.slice(0, -1).join("\n");
+    // The first turn left the view; the latest ones stayed word for word.
+    expect(
+      all.filter((content) => content.includes(filler)).length,
+    ).toBeLessThan(6);
+    expect(all.some((content) => content.includes("turn 5"))).toBe(true);
+    expect(before).toContain("out of view");
+    expect(before).toContain("recall");
+    // The quote brought its source along.
+    const sources = all.find((content) =>
+      content.includes("<pine_quote_sources>"),
+    );
+    expect(sources).toContain(
+      "User: Which course goes first? The Rust course.",
+    );
   });
 });

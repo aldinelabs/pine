@@ -7,6 +7,7 @@ import { Type, type Static } from "typebox";
 import {
   approvalModeWithin,
   DATETIME_TOOL_NAME,
+  RECALL_TOOL_NAME,
   UI_PROJECT_CREATE_TOOL_NAME,
   UI_PROJECT_LIST_TOOL_NAME,
   UI_PROJECT_UPDATE_TOOL_NAME,
@@ -65,7 +66,8 @@ import {
  * user's apps. The list is the session's registry allowlist, the model's
  * tool list and the guard's allowlist at once, and it never changes, so the
  * cached prompt prefix never does either. `submit_session_summary` only
- * serves Pine's compaction and refuses every other call.
+ * serves Pine's compaction and refuses every other call. `recall` searches
+ * the Orchestrator's own conversation, including what is out of view.
  */
 export const ASSISTANT_TOOL_NAMES = [
   PINE_OVERVIEW_TOOL_NAME,
@@ -91,6 +93,7 @@ export const ASSISTANT_TOOL_NAMES = [
   MEMORY_SAVE_TOOL_NAME,
   MEMORY_REMOVE_TOOL_NAME,
   SUBMIT_SESSION_SUMMARY_TOOL_NAME,
+  RECALL_TOOL_NAME,
 ] as const;
 
 const ASSISTANT_TOOL_NAME_SET: ReadonlySet<string> = new Set(
@@ -929,8 +932,9 @@ export function createAssistantToolDefinitions(
     ...context.memoryTools,
     createSubmitSessionSummaryToolDefinition(),
   ] as ToolDefinition[];
-  // The allowlist and the registry must name the same tools in one order.
-  const names = tools.map((tool) => tool.name);
+  // The allowlist and the registry must name the same tools in one order;
+  // `recall` comes last, from the context extension (./context.ts).
+  const names = [...tools.map((tool) => tool.name), RECALL_TOOL_NAME];
   if (names.join() !== ASSISTANT_TOOL_NAMES.join())
     throw new Error(`Assistant tools out of sync: ${names.join(", ")}`);
   return tools;

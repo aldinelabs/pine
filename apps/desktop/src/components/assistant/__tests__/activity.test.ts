@@ -100,6 +100,18 @@ describe("assistantActivity", () => {
 });
 
 describe("showsInAssistantView", () => {
+  it("leaves out a compaction, which never shows in the Orchestrator's chat", () => {
+    expect(
+      showsInAssistantView({
+        role: "assistant",
+        status: "complete",
+        blocks: [
+          { type: "compaction", compaction: { id: "c1", status: "complete" } },
+        ],
+      }),
+    ).toBe(false);
+  });
+
   it("leaves out thinking, tool calls and text still being typed", () => {
     expect(showsInAssistantView(user)).toBe(true);
     expect(

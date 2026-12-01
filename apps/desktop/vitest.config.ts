@@ -4,6 +4,7 @@ import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 import { THIRD_PARTY_LICENSES_MODULE } from "./src/build/thirdPartyLicenses";
 import { fileViewerInternals } from "./vite.file-viewer-internals";
+import { renamePiVccRecallTool } from "./vite.pi-vcc-recall";
 import { vueCompiler } from "./vite.vue-compiler";
 
 /** Tests stub the About page's catalog; its collector has its own tests. */
@@ -20,7 +21,11 @@ function emptyThirdPartyLicenses(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [vue({ compiler: vueCompiler }), emptyThirdPartyLicenses()],
+  plugins: [
+    vue({ compiler: vueCompiler }),
+    emptyThirdPartyLicenses(),
+    renamePiVccRecallTool(),
+  ],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

@@ -778,6 +778,12 @@ differences:
   dark mode) bubbles on the right. Only its written replies show: its
   thinking, tool calls, dispatches and the reports of dispatched sessions do
   not, and the typing bubble notes them while they happen.
+- The conversation never needs clearing or compacting by hand. When the user
+  comes back after some hours, or the conversation has grown long, the
+  Orchestrator starts its next turn with only the latest messages in mind;
+  nothing is deleted, no compaction marker shows, and it looks up earlier
+  messages when they come up. Quoting an older message, on the desktop or in
+  WeChat, brings that message's context along.
 - It scrolls like a chat: it opens at the end, and a sent message joins
   the bottom of the conversation instead of moving to the top with empty
   room held below it.

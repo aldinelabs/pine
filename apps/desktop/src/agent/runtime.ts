@@ -336,6 +336,11 @@ import {
 import { configureContextCompactionSettings } from "./runtime/compaction-settings";
 import { createSemanticCompactionExtension } from "./runtime/semantic-compaction";
 import {
+  assistantResetDue,
+  createAssistantContextExtension,
+  keepAssistantCompactionOpen,
+} from "./assistant/context";
+import {
   AUTONOMOUS_JUDGE_SYSTEM_PROMPT,
   JUDGE_SYSTEM_PROMPT,
   approvalExplanationAudience,
@@ -688,6 +693,7 @@ export class PineAgentRuntime {
     live.promptChannel ??= channel;
     approvalMode ??= live.approvalMode;
     if (rewrite) await this.rewindToUserMessage(live, rewrite);
+    else await this.resetAssistantContextIfDue(live);
     live.locale = locale;
     this.setApprovalMode(live, live.automation ? "autonomous" : approvalMode);
     await live.attachedPaths.grant(attachedPaths);
@@ -1064,6 +1070,28 @@ export class PineAgentRuntime {
       this.options.emit({ type: "run-state", sessionId, state: "idle" });
     }
     return { aborted };
+  }
+
+  /**
+   * Before a turn of the Orchestrator's, once the user has been away a while
+   * or its context has grown, the older part of its conversation leaves the
+   * model's view (assistant/context.ts). A failure leaves the view as it was.
+   */
+  private async resetAssistantContextIfDue(
+    live: LiveAgentSession,
+  ): Promise<void> {
+    const { session } = live;
+    if (!live.orchestrator || !session.isIdle || session.isCompacting) return;
+    const due = assistantResetDue(session.sessionManager.getBranch(), {
+      now: Date.now(),
+      ...(session.model ? { contextWindow: session.model.contextWindow } : {}),
+    });
+    if (!due) return;
+    try {
+      await session.compact();
+    } catch (error) {
+      console.error("Failed to reset the Orchestrator's context.", error);
+    }
   }
 
   async compact(sessionId: string): Promise<{ compacted: boolean }> {
@@ -1703,6 +1731,9 @@ export class PineAgentRuntime {
       settingsManager,
       () => live.contextCompactionStrategy,
     );
+    // The Orchestrator's own handler picks where its view starts; Pi only
+    // has to find something to compact.
+    if (live.orchestrator) keepAssistantCompactionOpen(settingsManager);
     const computerUse = createComputerUseExtension({
       getApprovalMode: () => live.approvalMode,
       getGate: () => live.gate,
@@ -2417,14 +2448,9 @@ export class PineAgentRuntime {
             });
           },
         },
-        createSemanticCompactionExtension({
-          agentDir: location.agentDir,
-          isEnabled: () => live.contextCompactionRoute === "semantic",
-        }),
-        createSessionSummaryCompactionExtension({
-          getSession: () => live.session,
-          isEnabled: () => live.contextCompactionRoute === "model",
-        }),
+        // Its own compaction, whatever the route: a cut at a turn start
+        // and a pointer to recall instead of a summary.
+        createAssistantContextExtension(),
       ],
       // The ordinary memory guide, as of when the session opened.
       systemPromptOverride: () =>
@@ -2778,6 +2804,7 @@ export class PineAgentRuntime {
       await session.waitForIdle();
     }
     if (!this.liveSessions.has(sessionId)) return;
+    if (options.triggerTurn) await this.resetAssistantContextIfDue(live);
     const startsTurn = options.triggerTurn && session.isIdle;
     if (!startsTurn) {
       await session.sendCustomMessage<unknown>(message, {

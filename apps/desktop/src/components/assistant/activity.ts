@@ -24,7 +24,8 @@ export function isWrittenText(
  * Whether a message shows anything in the Orchestrator's conversation, which
  * shows only its written replies: thinking, tool calls (dispatches
  * included), reports and the text still being typed are left out, and the
- * typing bubble notes them while they happen.
+ * typing bubble notes them while they happen. Its compactions are left out
+ * too: the conversation reads as one, and recall reaches what left the view.
  */
 export function showsInAssistantView(message: ActivityMessage): boolean {
   if (message.role !== "assistant") return true;
@@ -32,7 +33,8 @@ export function showsInAssistantView(message: ActivityMessage): boolean {
     if (
       block.type === "thinking" ||
       block.type === "toolCall" ||
-      block.type === "sessionNotice"
+      block.type === "sessionNotice" ||
+      block.type === "compaction"
     )
       return false;
     if (block.type === "text")
@@ -52,7 +54,8 @@ export function showsOnlyReplies(message: ActivityMessage): boolean {
     if (
       block.type === "thinking" ||
       block.type === "toolCall" ||
-      block.type === "sessionNotice"
+      block.type === "sessionNotice" ||
+      block.type === "compaction"
     )
       continue;
     if (block.type === "text") {

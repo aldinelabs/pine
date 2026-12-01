@@ -116,12 +116,13 @@ function tool(name: string, ctx = context()) {
 }
 
 describe("the Assistant's tools", () => {
-  it("are exactly the allowlist, in its order", () => {
-    expect(
-      createAssistantToolDefinitions(context()).map(
+  it("are exactly the allowlist, in its order, with recall from the context extension", () => {
+    expect([
+      ...createAssistantToolDefinitions(context()).map(
         (definition) => definition.name,
       ),
-    ).toEqual([...ASSISTANT_TOOL_NAMES]);
+      "recall",
+    ]).toEqual([...ASSISTANT_TOOL_NAMES]);
   });
 
   it("are the allowlist: none opens a file, one only sends a session's to WeChat", () => {
@@ -149,6 +150,7 @@ describe("the Assistant's tools", () => {
       "memory_save",
       "memory_remove",
       "submit_session_summary",
+      "recall",
     ]);
   });
 
