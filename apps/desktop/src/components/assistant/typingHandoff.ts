@@ -1,26 +1,35 @@
 /**
- * The typing bubble's size as it goes, so the reply that takes its place
- * grows from exactly what was on screen rather than from bare dots.
+ * The typing bubble's size, kept current while it shows, so the reply that
+ * takes its place grows from exactly what was on screen rather than from
+ * bare dots, whichever of the two the renderer handles first.
  */
 export interface BubbleSize {
   width: number;
   height: number;
 }
 
-/** A size older than this belongs to an earlier turn. */
+/** A size left longer ago than this belongs to an earlier turn. */
 const HANDOFF_WINDOW_MS = 250;
 
-let last: { size: BubbleSize; at: number } | undefined;
+let size: BubbleSize | undefined;
+/** When the typing bubble went; undefined while it shows. */
+let leftAt: number | undefined;
 
-export function rememberTypingSize(size: BubbleSize): void {
-  last = { size, at: performance.now() };
+export function rememberTypingSize(next: BubbleSize): void {
+  size = next;
+  leftAt = undefined;
 }
 
-/** The size the typing bubble just left with, taken once. */
+export function typingBubbleLeft(): void {
+  leftAt = performance.now();
+}
+
+/** The typing bubble's size, while it shows or just after it went. */
 export function takeTypingSize(): BubbleSize | undefined {
-  const handoff = last;
-  last = undefined;
-  if (!handoff || performance.now() - handoff.at > HANDOFF_WINDOW_MS)
+  if (!size) return undefined;
+  if (leftAt !== undefined && performance.now() - leftAt > HANDOFF_WINDOW_MS)
     return undefined;
-  return handoff.size;
+  const taken = size;
+  size = undefined;
+  return taken;
 }
