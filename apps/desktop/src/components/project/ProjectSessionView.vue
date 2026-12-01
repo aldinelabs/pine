@@ -652,7 +652,11 @@ function submit(
 ): void {
   const holdView = options?.holdView === true && messages.value.length > 0;
   if (holdView) scroller.value?.holdViewForNextTurn?.();
-  else scroller.value?.revealNextTurn?.({ scrollToEnd: isRunning.value });
+  // The Orchestrator's chat has no anchors: a sent message shows at the end.
+  else
+    scroller.value?.revealNextTurn?.({
+      scrollToEnd: isRunning.value || isAssistant.value,
+    });
   const releaseHold = () => {
     if (holdView) scroller.value?.releaseTurnHold?.();
   };
@@ -999,7 +1003,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
     ref="scroller"
     auto-scroll
     :active="isShown"
-    default-scroll-position="last-anchor"
+    :default-scroll-position="isAssistant ? 'end' : 'last-anchor'"
     :scroll-previous-item-peek="64"
     :follow-animated="isRunning"
   >
@@ -1100,7 +1104,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
                   joinSignature(message),
                 ]"
                 :message-id="message.id"
-                :scroll-anchor="message.role === 'user'"
+                :scroll-anchor="!isAssistant && message.role === 'user'"
                 :class="messageItemClass(renderedMessages, index)"
               >
                 <ProjectTranscriptMessage
