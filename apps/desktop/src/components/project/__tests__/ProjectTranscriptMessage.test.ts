@@ -155,6 +155,8 @@ describe("ProjectTranscriptMessage", () => {
     expect(wrapper.findComponent(ProjectThinkingMarker).exists()).toBe(false);
     expect(wrapper.findComponent(ProjectToolCallMarker).exists()).toBe(false);
     expect(wrapper.find("[data-orchestrator-bubble]").exists()).toBe(false);
+    expect(wrapper.findComponent(MarkdownContent).exists()).toBe(false);
+    expect(wrapper.text()).not.toContain("好，我");
 
     message.value = {
       ...message.value,

@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
+import { useHeightGlide } from "@/composables/useHeightGlide";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import ProjectToolCallMarker from "@/components/project/ProjectToolCallMarker.vue";
 import type { AssistantActivityNote } from "./activity";
@@ -17,6 +19,8 @@ defineProps<{
 }>();
 
 const { t } = useI18n();
+// A note coming, going or changing glides the bubble's width.
+useHeightGlide(useTemplateRef("box"), useTemplateRef("line"), "width");
 </script>
 
 <template>
@@ -25,25 +29,30 @@ const { t } = useI18n();
       role="status"
       :aria-label="t('assistant.typing')"
       data-testid="assistant-typing"
-      class="flex items-center gap-2"
     >
-      <AssistantTypingDots />
-      <span
-        v-if="note"
-        data-slot="assistant-typing-note"
-        class="min-w-0 truncate text-xs text-muted-foreground"
-      >
-        <template v-if="note.kind === 'thinking'">{{
-          t("assistant.thinking")
-        }}</template>
-        <ProjectToolCallMarker
-          v-else
-          label-only
-          :tool-call="note.toolCall"
-          :reviewing="reviewing"
-          :awaiting-approval="awaitingApproval"
-        />
-      </span>
+      <!-- The line keeps its natural width, so the glide reads it while
+           the box is narrower; a note too long for the bubble is clipped. -->
+      <div ref="box" class="max-w-full overflow-hidden">
+        <div ref="line" class="flex w-max items-center gap-2">
+          <AssistantTypingDots />
+          <span
+            v-if="note"
+            data-slot="assistant-typing-note"
+            class="text-xs whitespace-nowrap text-muted-foreground"
+          >
+            <template v-if="note.kind === 'thinking'">{{
+              t("assistant.thinking")
+            }}</template>
+            <ProjectToolCallMarker
+              v-else
+              label-only
+              :tool-call="note.toolCall"
+              :reviewing="reviewing"
+              :awaiting-approval="awaitingApproval"
+            />
+          </span>
+        </div>
+      </div>
     </BubbleContent>
   </Bubble>
 </template>

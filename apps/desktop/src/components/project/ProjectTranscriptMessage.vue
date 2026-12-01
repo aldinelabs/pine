@@ -742,7 +742,7 @@ onUnmounted(stopObservingUserText);
             <ReuseReplyText :item="item" />
           </AssistantReplyBubble>
           <Bubble
-            v-else-if="item.kind === 'text'"
+            v-else-if="item.kind === 'text' && !inAssistant"
             class="w-full"
             variant="ghost"
           >
