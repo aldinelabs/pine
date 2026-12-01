@@ -2350,6 +2350,11 @@ export default {
             complete: "Einstellungen gelesen",
             error: "Einstellungen konnten nicht gelesen werden",
           },
+          quiet: {
+            running: "Entscheidet, sich noch nicht zu melden",
+            complete: "Meldet sich später",
+            error: "Muss zuerst antworten",
+          },
         },
         liveContext: {
           read: {

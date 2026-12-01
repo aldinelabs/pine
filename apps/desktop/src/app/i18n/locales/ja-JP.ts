@@ -2313,6 +2313,11 @@ export default {
             complete: "設定を確認しました",
             error: "設定を確認できませんでした",
           },
+          quiet: {
+            running: "今は知らせないことにしています",
+            complete: "今は知らせないことにしました",
+            error: "先に返信が必要です",
+          },
         },
         liveContext: {
           read: {

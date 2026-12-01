@@ -2206,6 +2206,11 @@ export default {
             complete: "已查看设置",
             error: "无法查看设置",
           },
+          quiet: {
+            running: "正在决定先不打扰你",
+            complete: "先不打扰你",
+            error: "需要先回复你",
+          },
         },
         liveContext: {
           read: {

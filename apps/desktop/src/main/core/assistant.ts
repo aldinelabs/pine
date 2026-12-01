@@ -170,6 +170,27 @@ function lastOf(
   return undefined;
 }
 
+/**
+ * What the Assistant wrote in its latest turn: text since the user's last
+ * message or the last report's notice, whichever came later. None when the
+ * turn stayed quiet.
+ */
+function replyOfLatestTurn(
+  messages: readonly PineTextMessage[],
+): string | undefined {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index];
+    if (!message || message.role === "user") return undefined;
+    if (message.blocks.some((block) => block.type === "sessionNotice"))
+      return undefined;
+    const text = messageText(
+      message.blocks.filter((block) => block.type === "text"),
+    );
+    if (text) return text;
+  }
+  return undefined;
+}
+
 function triggerWords(trigger: AutomationTriggerFact): string {
   switch (trigger.kind) {
     case "schedule":
@@ -913,9 +934,11 @@ export class AssistantService {
           TEMP,
           sessionId,
           undefined,
-          4,
+          8,
         );
-        reply = lastOf(page.messages, "assistant");
+        reply = replyOfLatestTurn(page.messages);
+        // It chose not to message the user: nothing to show either.
+        if (reply === undefined) return;
       } catch {
         // Fall back to the reminder's own words.
       }

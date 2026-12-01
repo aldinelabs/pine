@@ -129,6 +129,7 @@ describe("the Assistant's tools", () => {
       "pine_overview",
       "dispatch_task",
       "session_digest",
+      "stay_quiet",
       "ui_session_search",
       "ui_session_read",
       "ui_session_send",

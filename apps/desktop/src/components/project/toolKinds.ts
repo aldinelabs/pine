@@ -1,4 +1,5 @@
 import {
+  BellOffIcon,
   AppWindowIcon,
   AudioLinesIcon,
   BookOpenIcon,
@@ -76,6 +77,7 @@ import {
   PINE_OVERVIEW_TOOL_NAME,
   SESSION_DIGEST_TOOL_NAME,
   SETTINGS_READ_TOOL_NAME,
+  STAY_QUIET_TOOL_NAME,
 } from "@/shared/assistant";
 import {
   MCP_CONFIG_LIST_TOOL_NAME,
@@ -258,7 +260,7 @@ export function mediaOperationKey(name: string): MediaOperation | undefined {
 }
 
 export type OrchestratorOperation =
-  "digest" | "dispatch" | "overview" | "settings";
+  "digest" | "dispatch" | "overview" | "quiet" | "settings";
 
 /** Icons shown for each of the Orchestrator's own tools. */
 export const ORCHESTRATOR_OPERATION_ICON: Record<
@@ -268,6 +270,7 @@ export const ORCHESTRATOR_OPERATION_ICON: Record<
   digest: ScrollTextIcon,
   dispatch: SendIcon,
   overview: LayoutDashboardIcon,
+  quiet: BellOffIcon,
   settings: SettingsIcon,
 };
 
@@ -276,6 +279,7 @@ const ORCHESTRATOR_OPERATION_KEYS: Record<string, OrchestratorOperation> = {
   [DISPATCH_TASK_TOOL_NAME]: "dispatch",
   [SESSION_DIGEST_TOOL_NAME]: "digest",
   [SETTINGS_READ_TOOL_NAME]: "settings",
+  [STAY_QUIET_TOOL_NAME]: "quiet",
 };
 
 /** Which of the Orchestrator's own tools a call is, if it is one. */

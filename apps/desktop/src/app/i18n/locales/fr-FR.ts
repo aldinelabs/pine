@@ -2344,6 +2344,11 @@ export default {
             complete: "Réglages lus",
             error: "Impossible de lire les réglages",
           },
+          quiet: {
+            running: "Décide d’attendre avant d’écrire",
+            complete: "Attend avant d’écrire",
+            error: "Doit d’abord répondre",
+          },
         },
         liveContext: {
           read: {

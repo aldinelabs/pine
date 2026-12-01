@@ -2341,6 +2341,11 @@ export default {
             complete: "Configuración leída",
             error: "No se pudo leer la configuración",
           },
+          quiet: {
+            running: "Decidiendo esperar antes de escribir",
+            complete: "Esperará antes de escribir",
+            error: "Debe responder primero",
+          },
         },
         liveContext: {
           read: {
