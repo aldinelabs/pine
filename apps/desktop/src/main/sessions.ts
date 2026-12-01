@@ -62,10 +62,15 @@ import { replayTodoState } from "@pine/rpiv-todo";
 import { backgroundTaskNotificationTask } from "@pine/pi-background-tasks";
 
 const SEARCH_RESULT_LIMIT = 50;
-const SEARCH_INDEX_FILE = "session-search.sqlite";
 const SNIPPET_START = "\u0001";
 const SNIPPET_END = "\u0002";
 const SEARCH_INDEX_SCHEMA_VERSION = 4;
+/**
+ * Builds with different index schemas can share one data directory, at once
+ * or in turn. Each schema keeps its own file, so opening one build never
+ * drops the index another build filled and makes it parse every session again.
+ */
+export const SEARCH_INDEX_FILE = `session-search-v${SEARCH_INDEX_SCHEMA_VERSION}.sqlite`;
 const SESSION_HEADER_CHUNK_BYTES = 4_096;
 const SESSION_HEADER_READ_CONCURRENCY = 64;
 const SESSION_PARSE_CACHE_LIMIT = 4;

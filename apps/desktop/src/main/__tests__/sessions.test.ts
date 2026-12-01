@@ -27,7 +27,7 @@ import {
   type PineTextMessage,
   replySuggestionFromBranch,
 } from "../../shared/sessions";
-import { ProjectSessionService } from "../sessions";
+import { ProjectSessionService, SEARCH_INDEX_FILE } from "../sessions";
 import { serializeAttachmentMessage } from "../../shared/attachments";
 
 const temporaryDirectories: string[] = [];
@@ -490,7 +490,7 @@ describe("ProjectSessionService", () => {
     // An older build that predates the column can fill a newer table while
     // both run on one data directory, leaving the flag empty.
     const database = new DatabaseSync(
-      path.join(options.cacheRoot, "session-search.sqlite"),
+      path.join(options.cacheRoot, SEARCH_INDEX_FILE),
     );
     database.exec("UPDATE session_search SET orchestrator = NULL");
     database.close();
@@ -502,6 +502,46 @@ describe("ProjectSessionService", () => {
       await expect(service.search("ho")).resolves.toEqual(listed);
       await expect(service.search("homepage")).resolves.toEqual(listed);
       await expect(service.orchestratorSessions()).resolves.toEqual([]);
+    } finally {
+      await service.dispose();
+    }
+  });
+
+  it("keeps its index when a build with another schema opens the data", async () => {
+    const rootPath = await createTemporaryProjectData();
+    const options = serviceOptions(rootPath);
+    await mkdir(options.cwd, { recursive: true });
+    const repository = createRepository(options.sessionsRoot);
+    const plain = await createSession(repository, options.cwd);
+    await appendMessage(plain, {
+      role: "user",
+      content: "Fix the homepage",
+      timestamp: Date.now(),
+    });
+    const indexing = await ProjectSessionService.create(options);
+    await indexing.search("");
+    await indexing.dispose();
+
+    // A build with another index schema keeps its own file and leaves ours.
+    const otherBuild = new DatabaseSync(
+      path.join(options.cacheRoot, "session-search.sqlite"),
+    );
+    otherBuild.exec(
+      "CREATE TABLE IF NOT EXISTS session_search(x); PRAGMA user_version = 99;",
+    );
+    otherBuild.close();
+    const ours = new DatabaseSync(
+      path.join(options.cacheRoot, SEARCH_INDEX_FILE),
+    );
+    ours.exec("UPDATE session_search SET title = 'Kept row'");
+    ours.close();
+
+    const service = await ProjectSessionService.create(options);
+    try {
+      // A rebuilt index would read the title from the session file again.
+      await expect(service.search("")).resolves.toEqual([
+        expect.objectContaining({ id: plain.metadata.id, name: "Kept row" }),
+      ]);
     } finally {
       await service.dispose();
     }
