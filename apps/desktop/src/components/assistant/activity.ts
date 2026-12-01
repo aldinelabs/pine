@@ -47,10 +47,31 @@ export interface AssistantActivity {
 }
 
 /**
- * While the Orchestrator's turn runs it is typing, and the bubble notes what
- * it is doing now: thinking, or the tool it is using. A reply it has just
- * finished with nothing left to run ends the turn, so the bubble goes as the
- * reply appears rather than lingering under it.
+ * The latest step of the turn the bubble can name: thinking, or a tool call
+ * as it is now (running, then done). It stays until the next step replaces
+ * it, so a tool that finishes at once is still seen.
+ */
+function latestNote(
+  messages: readonly ActivityMessage[],
+): AssistantActivityNote | undefined {
+  for (let at = messages.length - 1; at >= 0; at -= 1) {
+    const message = messages[at];
+    if (message.role !== "assistant") return undefined;
+    for (let index = message.blocks.length - 1; index >= 0; index -= 1) {
+      const block = message.blocks[index];
+      if (block.type === "toolCall")
+        return { kind: "tool", toolCall: block.toolCall };
+      if (block.type === "thinking") return { kind: "thinking" };
+    }
+  }
+  return undefined;
+}
+
+/**
+ * While the Orchestrator's turn runs it is typing, and the bubble notes its
+ * latest step. A reply it has just finished with nothing left to run ends
+ * the turn, so the bubble goes as the reply appears rather than lingering
+ * under it.
  */
 export function assistantActivity(
   messages: readonly ActivityMessage[],
@@ -58,18 +79,15 @@ export function assistantActivity(
 ): AssistantActivity {
   if (!isRunning) return { typing: false };
   const last = messages.at(-1);
-  if (!last || last.role !== "assistant") return { typing: true };
-  for (let index = last.blocks.length - 1; index >= 0; index -= 1) {
-    const block = last.blocks[index];
-    if (block.type === "toolCall" && isRunningTool(block.toolCall))
-      return {
-        typing: true,
-        note: { kind: "tool", toolCall: block.toolCall },
-      };
-  }
-  const tail = last.blocks.at(-1);
-  if (last.status === "complete") return { typing: tail?.type !== "text" };
-  if (tail?.type === "thinking")
-    return { typing: true, note: { kind: "thinking" } };
-  return { typing: true };
+  if (
+    last?.role === "assistant" &&
+    last.status === "complete" &&
+    last.blocks.at(-1)?.type === "text" &&
+    !last.blocks.some(
+      (block) => block.type === "toolCall" && isRunningTool(block.toolCall),
+    )
+  )
+    return { typing: false };
+  const note = latestNote(messages);
+  return note ? { typing: true, note } : { typing: true };
 }

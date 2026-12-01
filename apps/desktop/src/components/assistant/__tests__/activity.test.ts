@@ -46,6 +46,38 @@ describe("assistantActivity", () => {
     });
   });
 
+  it("keeps the latest step until the next one replaces it", () => {
+    const done = call("pine_overview", "complete");
+    const used: Message = {
+      role: "assistant",
+      status: "complete",
+      blocks: [{ type: "toolCall", toolCall: done }],
+    };
+    // The tool finished at once and the next request has nothing yet.
+    const next: Message = {
+      role: "assistant",
+      status: "streaming",
+      blocks: [],
+    };
+    expect(assistantActivity([user, used, next], true)).toEqual({
+      typing: true,
+      note: { kind: "tool", toolCall: done },
+    });
+    // A reply being written does not clear it either.
+    const writing: Message = {
+      ...next,
+      blocks: [{ type: "text", text: "都没" }],
+    };
+    expect(assistantActivity([user, used, writing], true).note).toEqual({
+      kind: "tool",
+      toolCall: done,
+    });
+    // A new turn starts without one.
+    expect(assistantActivity([user, used, user], true)).toEqual({
+      typing: true,
+    });
+  });
+
   it("stops typing once a reply ends the turn", () => {
     const reply: Message = {
       role: "assistant",
