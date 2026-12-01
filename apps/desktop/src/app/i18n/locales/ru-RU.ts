@@ -2972,15 +2972,6 @@ export default {
     },
     typing: "Печатает…",
     thinking: "Думает",
-    dispatch: {
-      dispatching: "Поручается…",
-      dispatched: "Поручено",
-      dispatchFailed: "Не удалось поручить",
-      finished: "Готово",
-      failed: "Ошибка",
-      awaitingApproval: "Ждёт вашего одобрения",
-      stopped: "Остановлено",
-    },
   },
   quickComposer: {
     permission: {

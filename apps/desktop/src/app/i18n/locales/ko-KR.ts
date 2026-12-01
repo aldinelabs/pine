@@ -2932,15 +2932,6 @@ export default {
     },
     typing: "입력 중…",
     thinking: "생각하는 중",
-    dispatch: {
-      dispatching: "맡기는 중…",
-      dispatched: "맡김",
-      dispatchFailed: "맡기지 못함",
-      finished: "완료됨",
-      failed: "실패함",
-      awaitingApproval: "승인을 기다리는 중",
-      stopped: "중지됨",
-    },
   },
   quickComposer: {
     permission: {

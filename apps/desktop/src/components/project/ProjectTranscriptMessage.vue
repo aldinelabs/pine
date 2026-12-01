@@ -52,16 +52,9 @@ import { serializeQuoteMessage } from "@/shared/quotes";
 import ProjectAutomationRunMessage from "./ProjectAutomationRunMessage.vue";
 import ProjectBackgroundTaskMarker from "./ProjectBackgroundTaskMarker.vue";
 import ProjectRelaySource from "./ProjectRelaySource.vue";
-import AssistantDispatchCard from "@/components/assistant/AssistantDispatchCard.vue";
 import AssistantMessageSource from "@/components/assistant/AssistantMessageSource.vue";
 import AssistantReplyBubble from "@/components/assistant/AssistantReplyBubble.vue";
-import type { MessagePills } from "@/components/assistant/dispatchLayout";
 import { assistantViewKey } from "@/components/assistant/context";
-import {
-  dispatchEntryOfNotice,
-  dispatchEntryOfToolCall,
-  isDispatchToolCall,
-} from "@/components/assistant/dispatchEntry";
 import { readAssistantMessage } from "@/shared/assistant";
 import ProjectSessionNoticeMarker from "./ProjectSessionNoticeMarker.vue";
 import ProjectCompactionMarker from "./ProjectCompactionMarker.vue";
@@ -90,12 +83,6 @@ const props = defineProps<{
   /** Replaces this user message and continues the session from it. Resolves
    * false when the rewrite was not accepted. */
   rewriteMessage?: (messageId: string, message: string) => Promise<boolean>;
-  /** In the Orchestrator's conversation, the dispatches and reports drawn
-   * inside this message's reply bubbles. */
-  dispatchPills?: MessagePills;
-  /** Dispatch calls and reports drawn in a reply or held for one, which
-   * show no card of their own (see dispatchLayout). */
-  placedDispatches?: ReadonlySet<string>;
   /** Its first reply bubble joins the reply bubble above it. */
   joinTop?: boolean;
   /** Its last reply bubble joins the reply bubble below it. */
@@ -268,8 +255,6 @@ type RenderItem = { key: string } & (
     }
   | { kind: "toolCall"; toolCall: PineToolCall }
   | { kind: "toolRun"; toolCalls: PineToolCall[] }
-  /** The Assistant's dispatch_task call, as a card of its own. */
-  | { kind: "dispatch"; toolCall: PineToolCall }
   | {
       kind: "thinking";
       message: PineTranscriptMessage;
@@ -402,35 +387,12 @@ const renderItems = computed<RenderItem[]>(() => {
           item.type === "toolCall" ? item.toolCall : undefined,
         )
         .filter((item): item is PineToolCall => item !== undefined);
-      // In the Assistant's conversation each dispatch is a card of its own,
-      // between the runs of its other calls.
-      const runs: { key: string; calls: PineToolCall[] }[] = [];
-      let run: PineToolCall[] = [];
-      const flush = () => {
-        if (run.length) runs.push({ key: `${key}:${runs.length}`, calls: run });
-        run = [];
-      };
-      for (const call of calls) {
-        if (inAssistant && isDispatchToolCall(call)) {
-          flush();
-          items.push({
-            key: `${key}:dispatch:${call.id}`,
-            kind: "dispatch",
-            toolCall: call,
-          });
-        } else run.push(call);
-      }
-      flush();
-      for (const part of runs) {
-        // Without a dispatch the run keeps the key it always had.
-        const runKey = part.calls.length === calls.length ? key : part.key;
-        const toolCalls = stableToolCalls(runKey, part.calls);
-        // A single tool call renders in full instead of being folded away.
-        if (toolCalls.length === 1) {
-          items.push({ key: runKey, kind: "toolCall", toolCall: toolCalls[0] });
-        } else {
-          items.push({ key: runKey, kind: "toolRun", toolCalls });
-        }
+      const toolCalls = stableToolCalls(key, calls);
+      // A single tool call renders in full instead of being folded away.
+      if (toolCalls.length === 1) {
+        items.push({ key, kind: "toolCall", toolCall: toolCalls[0] });
+      } else {
+        items.push({ key, kind: "toolRun", toolCalls });
       }
     } else if (block.type === "text") {
       // Blank text (a progress report whose content has not arrived, or an
@@ -517,11 +479,7 @@ const replyJoins = computed(() => {
       item.kind === "toolCall" ||
       item.kind === "toolRun" ||
       (item.kind === "text" && replyTyping(item)) ||
-      (item.kind === "dispatch" &&
-        props.placedDispatches?.has(item.toolCall.id)) ||
-      (item.kind === "block" &&
-        item.block.type === "sessionNotice" &&
-        props.placedDispatches?.has(props.message.id))
+      (item.kind === "block" && item.block.type === "sessionNotice")
     )
       return [];
     return [{ key: item.key, reply: item.kind === "text" }];
@@ -540,13 +498,6 @@ const replyJoins = computed(() => {
   return joins;
 });
 
-/** The first and last reply bubbles, which hold its dispatch pills. */
-const replyBubbleKeys = computed(() => {
-  const keys = renderItems.value.flatMap((item) =>
-    item.kind === "text" && !replyTyping(item) ? [item.key] : [],
-  );
-  return { first: keys[0], last: keys.at(-1) };
-});
 /** Replies written before this row mounted show as they are; later ones grow in. */
 const repliesWrittenAtMount = new Set(
   renderItems.value.flatMap((item) =>
@@ -718,11 +669,7 @@ onUnmounted(stopObservingUserText);
                 item.kind === 'toolCall' ||
                 item.kind === 'toolRun' ||
                 (item.kind === 'text' && replyTyping(item)) ||
-                (item.kind === 'dispatch' &&
-                  placedDispatches?.has(item.toolCall.id)) ||
-                (item.kind === 'block' &&
-                  item.block.type === 'sessionNotice' &&
-                  placedDispatches?.has(message.id)))
+                (item.kind === 'block' && item.block.type === 'sessionNotice'))
             "
           />
           <ProjectThinkingMarker
@@ -748,18 +695,6 @@ onUnmounted(stopObservingUserText);
               item.kind === 'block' && item.block.type === 'backgroundTask'
             "
             :task="item.block.task"
-          />
-          <AssistantDispatchCard
-            v-else-if="
-              inAssistant &&
-              item.kind === 'block' &&
-              item.block.type === 'sessionNotice'
-            "
-            :entry="dispatchEntryOfNotice(item.block.notice)"
-          />
-          <AssistantDispatchCard
-            v-else-if="item.kind === 'dispatch'"
-            :entry="dispatchEntryOfToolCall(item.toolCall)"
           />
           <ProjectSessionNoticeMarker
             v-else-if="
@@ -805,23 +740,7 @@ onUnmounted(stopObservingUserText);
             :join-bottom="replyJoins.get(item.key)?.bottom"
             :class="replyJoins.get(item.key)?.inside && '-mt-2.5'"
           >
-            <template v-if="item.key === replyBubbleKeys.first">
-              <AssistantDispatchCard
-                v-for="pill in dispatchPills?.top ?? []"
-                :key="pill.key"
-                :entry="pill.entry"
-                inset="top"
-              />
-            </template>
             <ReuseReplyText :item="item" />
-            <template v-if="item.key === replyBubbleKeys.last">
-              <AssistantDispatchCard
-                v-for="pill in dispatchPills?.bottom ?? []"
-                :key="pill.key"
-                :entry="pill.entry"
-                inset="bottom"
-              />
-            </template>
           </AssistantReplyBubble>
           <Bubble
             v-else-if="item.kind === 'text' && !inAssistant"
