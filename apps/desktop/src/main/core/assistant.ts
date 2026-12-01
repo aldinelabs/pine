@@ -34,7 +34,6 @@ import {
   markWeChatMessage,
 } from "../../shared/assistant";
 import {
-  parseAttachmentMessage,
   serializeAttachmentMessage,
   type PineAttachment,
 } from "../../shared/attachments";
@@ -511,11 +510,11 @@ export class AssistantService {
       true,
     );
     const known = new Map<string, PineAttachment>();
+    // A user message's attachments come back as their own block.
     for (const message of page.outline ?? [])
       for (const block of message.blocks)
-        if (block.type === "text")
-          for (const attachment of parseAttachmentMessage(block.text)
-            .attachments)
+        if (block.type === "attachments")
+          for (const attachment of block.attachments)
             known.set(assistantAttachmentId(attachment), attachment);
     const unknown = wanted.filter((id) => !known.has(id));
     if (unknown.length > 0)

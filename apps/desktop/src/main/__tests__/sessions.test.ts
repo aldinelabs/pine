@@ -28,6 +28,7 @@ import {
   replySuggestionFromBranch,
 } from "../../shared/sessions";
 import { ProjectSessionService } from "../sessions";
+import { serializeAttachmentMessage } from "../../shared/attachments";
 
 const temporaryDirectories: string[] = [];
 
@@ -188,6 +189,42 @@ describe("ProjectSessionService", () => {
       await expect(service.search("Continued message")).resolves.toHaveLength(
         1,
       );
+    } finally {
+      await service.dispose();
+    }
+  });
+
+  it("keeps a user message's attachments in the outline", async () => {
+    const rootPath = await createTemporaryProjectData();
+    const options = serviceOptions(rootPath);
+    await mkdir(options.cwd, { recursive: true });
+    const manager = SessionManager.create(
+      options.cwd,
+      path.join(options.sessionsRoot, "attached"),
+    );
+    const attachment = {
+      name: "image.jpg",
+      path: path.join(rootPath, "attachments", "a.jpg"),
+      extension: "jpg",
+      kind: "file" as const,
+      size: 3,
+      modifiedAt: "2026-12-01T00:00:00.000Z",
+    };
+    manager.appendMessage({
+      role: "user",
+      content: serializeAttachmentMessage([attachment], "Which lamp is it?"),
+      timestamp: Date.now(),
+    });
+    manager.appendMessage(fauxAssistantMessage("Looking."));
+    const sessionId = manager.getSessionId();
+    const service = await ProjectSessionService.create(options);
+
+    try {
+      const page = await service.loadMessages(sessionId, undefined, 1, true);
+      expect(page.outline?.[0]?.blocks).toEqual([
+        { type: "attachments", attachments: [attachment] },
+        { type: "text", text: "Which lamp is it?" },
+      ]);
     } finally {
       await service.dispose();
     }

@@ -26,6 +26,7 @@ import type {
   PineTextMessage,
 } from "../../../shared/sessions";
 import { AssistantService } from "../assistant";
+import { parseMessageBlocks } from "../../../shared/sessions";
 import type { PineCore } from "../pineCore";
 
 const startBackgroundSession = vi.hoisted(() => vi.fn());
@@ -48,12 +49,13 @@ const BLOG = "44444444-4444-4444-8444-444444444444";
 
 const noProject = { id: TEMP, name: "No Project" } as unknown as PineProject;
 
+/** A user message as a transcript reads it back from the session file. */
 function userMessage(text: string): PineTextMessage {
   return {
     id: "u",
     role: "user",
     createdAt: "2026-11-24T00:00:00.000Z",
-    blocks: [{ type: "text", text }],
+    blocks: parseMessageBlocks({ role: "user", content: text }),
   } as unknown as PineTextMessage;
 }
 

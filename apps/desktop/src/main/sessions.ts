@@ -537,7 +537,15 @@ function outlineMessages(
     .filter(({ message }) => message.role === "user")
     .map(({ message }) => ({
       ...message,
-      blocks: message.blocks.filter((block) => block.type === "text"),
+      // Text, plus the quotes and attachments a user message split into:
+      // the outline names an attachment-only turn, and the Orchestrator
+      // finds the attachments it hands on here.
+      blocks: message.blocks.filter(
+        (block) =>
+          block.type === "text" ||
+          block.type === "quotes" ||
+          block.type === "attachments",
+      ),
     }));
 }
 
