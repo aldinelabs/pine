@@ -18,6 +18,8 @@ function call(name: string, status: PineToolCall["status"]): PineToolCall {
 describe("assistantActivity", () => {
   it("types while waiting for the first reply", () => {
     expect(assistantActivity([user], true)).toEqual({ typing: true });
+    // The first message of a conversation comes just after its turn starts.
+    expect(assistantActivity([], true)).toEqual({ typing: false });
     expect(assistantActivity([user], false)).toEqual({ typing: false });
   });
 
