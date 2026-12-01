@@ -204,6 +204,37 @@ describe("ProjectSessionView file drop", () => {
     expect(label().exists()).toBe(false);
   });
 
+  it("sets the Orchestrator and WeChat labels in one row, a dot between", async () => {
+    const { wrapper } = mountView();
+    await wrapper.setProps({ sessionId: "dispatched-session" });
+    const summary = {
+      id: "dispatched-session",
+      createdAt: "",
+      updatedAt: "",
+      messageCount: 0,
+      fromAssistant: true as const,
+    };
+    useSessionStore().stateFor("dispatched-session").summary = summary;
+    await flushPromises();
+    const row = () => wrapper.find('[data-slot="session-origins"]');
+    const dot = () => row().find('[data-slot="session-origin-separator"]');
+    expect(row().find('[data-slot="session-assistant-origin"]').exists()).toBe(
+      true,
+    );
+    expect(dot().exists()).toBe(false);
+    useSessionStore().stateFor("dispatched-session").summary = {
+      ...summary,
+      origin: "wechat",
+    };
+    await flushPromises();
+    expect(dot().exists()).toBe(true);
+    expect(
+      row()
+        .findAll(":scope > *")
+        .map((child) => child.text()),
+    ).toEqual(["由指挥中心派发", "·", "来自微信"]);
+  });
+
   it("reopens a historical presented file from the project temporary directory", async () => {
     const { wrapper } = mountView();
     const sessionId = "0198e338-fb55-7e18-a23e-a7028500f123";

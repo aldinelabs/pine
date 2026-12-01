@@ -824,7 +824,8 @@ differences:
   compaction marker, as in any session.
 
 A session the Orchestrator dispatched shows "Dispatched by the Orchestrator", with its network icon, at the
-top of its transcript; clicking it opens the Orchestrator's tab. Its first
+top of its transcript; clicking it opens the Orchestrator's tab. When it
+also has a WeChat label, the two sit in one row with a dot between them. Its first
 message shows only the task the Orchestrator handed over, and until the
 session is titled its tab and sidebar entry show that task.
 

@@ -1055,24 +1055,36 @@ async function handleDrop(event: DragEvent): Promise<void> {
               class="session-transcript-content mx-auto py-8"
               spacer-class="h-16"
             >
-              <button
-                v-if="isFromAssistant"
-                type="button"
-                data-slot="session-assistant-origin"
-                class="mx-auto flex cursor-pointer items-center justify-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
-                @click="openAssistant"
+              <div
+                v-if="isFromAssistant || weChatOriginLabel"
+                data-slot="session-origins"
+                class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-muted-foreground"
               >
-                <OrchestratorIcon class="size-3.5" aria-hidden="true" />
-                {{ t("sessions.dispatchedByAssistant") }}
-              </button>
-              <p
-                v-if="weChatOriginLabel"
-                data-slot="session-wechat-origin"
-                class="flex items-center justify-center gap-1.5 text-xs text-muted-foreground"
-              >
-                <MessageCircleIcon class="size-3.5" aria-hidden="true" />
-                {{ weChatOriginLabel }}
-              </p>
+                <button
+                  v-if="isFromAssistant"
+                  type="button"
+                  data-slot="session-assistant-origin"
+                  class="flex cursor-pointer items-center gap-1.5 hover:text-foreground"
+                  @click="openAssistant"
+                >
+                  <OrchestratorIcon class="size-3.5" aria-hidden="true" />
+                  {{ t("sessions.dispatchedByAssistant") }}
+                </button>
+                <span
+                  v-if="isFromAssistant && weChatOriginLabel"
+                  data-slot="session-origin-separator"
+                  aria-hidden="true"
+                  >·</span
+                >
+                <span
+                  v-if="weChatOriginLabel"
+                  data-slot="session-wechat-origin"
+                  class="flex items-center gap-1.5"
+                >
+                  <MessageCircleIcon class="size-3.5" aria-hidden="true" />
+                  {{ weChatOriginLabel }}
+                </span>
+              </div>
               <Empty v-if="showsWelcome">
                 <EmptyHeader>
                   <PineCharacter decorative size="lg" />
