@@ -2350,6 +2350,11 @@ export default {
             complete: "Einstellungen gelesen",
             error: "Einstellungen konnten nicht gelesen werden",
           },
+          file: {
+            running: "Sendet eine Datei an WeChat",
+            complete: "Datei an WeChat gesendet",
+            error: "Datei nicht gesendet",
+          },
           quiet: {
             running: "Entscheidet, sich noch nicht zu melden",
             complete: "Meldet sich später",

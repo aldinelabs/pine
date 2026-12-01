@@ -2210,6 +2210,11 @@ export default {
             complete: "已查看設定",
             error: "無法查看設定",
           },
+          file: {
+            running: "正在把檔案傳到微信",
+            complete: "已把檔案傳到微信",
+            error: "檔案沒能傳出",
+          },
           quiet: {
             running: "正在決定先不打擾你",
             complete: "先不打擾你",

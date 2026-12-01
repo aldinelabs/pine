@@ -746,7 +746,11 @@ differences:
   folder picker or @ mentions. The Orchestrator does not open attachments: it
   sees each one's name, type and size, and hands them to the session it
   dispatches, which can open them. Files sent from WeChat while plain text
-  goes to the Orchestrator are attached the same way. Its model and
+  goes to the Orchestrator are attached the same way. The other way, it can send
+  a file a session made to the user's WeChat, for example when they ask for
+  it there; this needs "Allow sending files to WeChat" on, and a file from a
+  session it did not dispatch is sent only after the user confirms on an
+  Approval required card. Its model and
   permission mode menus work as in any session and are kept with the
   conversation; YOLO is not offered. The permission mode is also the most
   any session the Orchestrator dispatches may use (WeChat's Highest mode can

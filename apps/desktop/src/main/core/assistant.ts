@@ -149,6 +149,18 @@ const OperationSchema = z.discriminatedUnion("op", [
     title: z.string().trim().min(1).max(200),
     confirmed: z.boolean(),
   }),
+  z.object({
+    op: z.literal("session-files"),
+    projectId: z.uuid(),
+    sessionId: z.uuid(),
+  }),
+  z.object({
+    op: z.literal("session-file-send"),
+    projectId: z.uuid(),
+    sessionId: z.uuid(),
+    file: z.string().trim().min(1).max(1000),
+    confirmed: z.boolean(),
+  }),
 ]);
 
 function truncate(text: string, max: number): string {
@@ -712,7 +724,9 @@ export class AssistantService {
       parsed.op === "session" ||
       parsed.op === "session-send" ||
       parsed.op === "session-stop" ||
-      parsed.op === "session-rename"
+      parsed.op === "session-rename" ||
+      parsed.op === "session-files" ||
+      parsed.op === "session-file-send"
     )
       return this.answerSession(requester, parsed, byId);
 
@@ -1162,6 +1176,14 @@ export class AssistantService {
           sessionId: string;
           title: string;
           confirmed: boolean;
+        }
+      | { op: "session-files"; projectId: string; sessionId: string }
+      | {
+          op: "session-file-send";
+          projectId: string;
+          sessionId: string;
+          file: string;
+          confirmed: boolean;
         },
     byId: ReadonlyMap<string, PineProject>,
   ): Promise<AssistantHostResult> {
@@ -1172,11 +1194,27 @@ export class AssistantService {
       parsed.sessionId,
     );
     if (parsed.op === "session") return { op: "session", session };
+    if (parsed.op === "session-files")
+      return {
+        op: "session-files",
+        files: await this.core.wechat.sessionFiles(
+          parsed.sessionId,
+          project.id,
+        ),
+      };
     // Only sessions it dispatched, or ones the user confirmed on a card.
     if (!session.dispatched && !parsed.confirmed)
       throw new Error(
         "That session was not dispatched by you; the user has to confirm acting on it.",
       );
+    if (parsed.op === "session-file-send") {
+      const sent = await this.core.wechat.sendSessionFile(
+        parsed.sessionId,
+        project.id,
+        parsed.file,
+      );
+      return { op: "session-file-send", ...sent };
+    }
     if (parsed.op === "session-rename") {
       const owner = await this.holdProject(project);
       await this.core.runtimes.renameSession(

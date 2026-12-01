@@ -2320,6 +2320,11 @@ export default {
             complete: "Настройки прочитаны",
             error: "Не удалось прочитать настройки",
           },
+          file: {
+            running: "Отправляет файл в WeChat",
+            complete: "Файл отправлен в WeChat",
+            error: "Не удалось отправить файл",
+          },
           quiet: {
             running: "Решает пока не писать",
             complete: "Пока не пишет",

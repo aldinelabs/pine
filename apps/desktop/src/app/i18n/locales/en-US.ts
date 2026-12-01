@@ -2301,6 +2301,11 @@ export default {
             complete: "Read settings",
             error: "Couldn’t read settings",
           },
+          file: {
+            running: "Sending a file to WeChat",
+            complete: "Sent a file to WeChat",
+            error: "Couldn’t send the file",
+          },
           quiet: {
             running: "Deciding to hold off",
             complete: "Held off for now",
