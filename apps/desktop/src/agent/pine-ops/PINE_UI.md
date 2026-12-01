@@ -771,8 +771,8 @@ differences:
   Memory manager opened from its tab, and it reads the All projects notes too.
 - The conversation reads like a chat: the Orchestrator's replies sit in
   grey bubbles on the left, and the user's messages sit in dark (light, in
-  dark mode) bubbles on the right. Its dispatch cards show in the
-  conversation; its thinking and tool calls do not.
+  dark mode) bubbles on the right. Its dispatches and their reports show
+  inside its reply bubbles; its thinking and tool calls do not.
 - While the Orchestrator works, a grey bubble at the end of the conversation
   (once the user's sent message has scrolled into place, rising up from the composer and fading in as that message did) shows three animated typing dots, with a short note of its latest step
   ("Thinking", or a tool such as "Looking over Pine", then "Looked over Pine"
@@ -782,11 +782,15 @@ differences:
   appears once the first message is in place.
 - Each user message shows where it came from: "From desktop" or "From
   WeChat".
-- Each dispatch shows as a card with its state ("Dispatching…",
-  "Dispatched", "Could not dispatch") and "Project › Session". When a
-  dispatched session finishes a turn, fails, stops or waits for approval, a
-  card with that state ("Finished", "Failed", "Stopped", "Waiting for your
-  approval") appears in the conversation. Clicking a card that names a
+- Each dispatch shows as a pill inset in a reply bubble, with its state
+  ("Dispatched", "Could not dispatch") and "Project › Session": at the top of
+  the reply that follows it, or at the bottom of the reply it came after when
+  nothing more was said. When a dispatched session finishes a turn, fails,
+  stops or waits for approval, a pill with that state ("Finished", "Failed",
+  "Stopped", "Waiting for your approval") sits at the top of the reply the
+  Orchestrator writes about it. While that reply is still being written, the
+  typing bubble notes the dispatch instead. A dispatch or report with no reply
+  to sit in shows as a card of its own. Clicking a pill or card that names a
   session opens that session.
 - Approvals the Orchestrator needs use the usual Approval required card; only
   the user can answer it. The Orchestrator asks this way before it sends to,

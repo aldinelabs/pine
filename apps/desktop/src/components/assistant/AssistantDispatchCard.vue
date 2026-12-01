@@ -20,8 +20,19 @@ import { useSessionStore } from "@/stores/session";
  * A session the Assistant dispatched, in its conversation: the dispatch
  * itself or what the session reported since, as "Project › Session". Once
  * the session exists the card opens it.
+ *
+ * As a pill it sits 7px inside its reply bubble's edges (the bubble's
+ * padding, less a negative margin), and its ends are concentric with the
+ * bubble's corners: 24px less 7px is the 17px of a 34px-tall pill.
  */
-const props = defineProps<{ entry: AssistantDispatchEntry }>();
+const props = defineProps<{
+  entry: AssistantDispatchEntry;
+  /**
+   * Inset at the top or bottom of the reply bubble it belongs to, as a
+   * one-line pill, rather than a card of its own.
+   */
+  inset?: "top" | "bottom";
+}>();
 
 const { t } = useI18n();
 const sessionStore = useSessionStore();
@@ -82,42 +93,56 @@ function open(): void {
     :type="canOpen ? 'button' : undefined"
     data-testid="assistant-dispatch-card"
     :data-state="entry.state"
-    class="flex w-full max-w-md items-center gap-3 rounded-2xl border bg-card px-3 py-2.5 text-left text-sm"
-    :class="canOpen && 'cursor-pointer transition-colors hover:bg-muted/60'"
+    :data-inset="inset"
+    class="flex items-center text-left"
+    :class="[
+      inset
+        ? '-mx-2 h-[34px] min-w-0 gap-1.5 rounded-full bg-background/70 px-3 text-xs dark:bg-background/40'
+        : 'w-full max-w-md gap-3 rounded-2xl border bg-card px-3 py-2.5 text-sm',
+      inset === 'top' && '-mt-1 mb-2',
+      inset === 'bottom' && 'mt-2 -mb-1',
+      canOpen &&
+        (inset
+          ? 'cursor-pointer transition-colors hover:bg-background'
+          : 'cursor-pointer transition-colors hover:bg-muted/60'),
+    ]"
     @click="open"
   >
     <Spinner
       v-if="entry.state === 'dispatching'"
-      class="size-4 shrink-0 text-muted-foreground"
+      class="shrink-0 size-4 [[data-inset]_&]:size-3.5 text-muted-foreground"
       aria-hidden="true"
     />
     <MessageSquareShareIcon
       v-else-if="entry.state === 'dispatched'"
-      class="size-4 shrink-0 text-muted-foreground"
+      class="shrink-0 size-4 [[data-inset]_&]:size-3.5 text-muted-foreground"
       aria-hidden="true"
     />
     <ShieldAlertIcon
       v-else-if="entry.state === 'awaiting-approval'"
-      class="size-4 shrink-0 text-warning"
+      class="shrink-0 size-4 [[data-inset]_&]:size-3.5 text-warning"
       aria-hidden="true"
     />
     <CircleXIcon
       v-else-if="entry.state === 'failed' || entry.state === 'dispatch-failed'"
-      class="size-4 shrink-0 text-destructive"
+      class="shrink-0 size-4 [[data-inset]_&]:size-3.5 text-destructive"
       aria-hidden="true"
     />
     <CircleStopIcon
       v-else-if="entry.state === 'stopped'"
-      class="size-4 shrink-0 text-muted-foreground"
+      class="shrink-0 size-4 [[data-inset]_&]:size-3.5 text-muted-foreground"
       aria-hidden="true"
     />
     <CircleCheckIcon
       v-else
-      class="size-4 shrink-0 text-muted-foreground"
+      class="shrink-0 size-4 [[data-inset]_&]:size-3.5 text-muted-foreground"
       aria-hidden="true"
     />
-    <span class="flex min-w-0 flex-1 flex-col">
-      <span class="text-xs text-muted-foreground">
+    <span
+      class="flex min-w-0 flex-1"
+      :class="inset ? 'items-center gap-1.5' : 'flex-col'"
+    >
+      <span class="shrink-0 text-xs text-muted-foreground">
         {{ t(LABEL_KEYS[entry.state]) }}
       </span>
       <span data-slot="dispatch-target" class="flex min-w-0 items-center gap-1">

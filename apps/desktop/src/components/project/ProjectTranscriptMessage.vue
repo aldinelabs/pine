@@ -55,6 +55,7 @@ import ProjectRelaySource from "./ProjectRelaySource.vue";
 import AssistantDispatchCard from "@/components/assistant/AssistantDispatchCard.vue";
 import AssistantMessageSource from "@/components/assistant/AssistantMessageSource.vue";
 import AssistantReplyBubble from "@/components/assistant/AssistantReplyBubble.vue";
+import type { MessagePills } from "@/components/assistant/dispatchLayout";
 import { assistantViewKey } from "@/components/assistant/context";
 import {
   dispatchEntryOfNotice,
@@ -89,6 +90,12 @@ const props = defineProps<{
   /** Replaces this user message and continues the session from it. Resolves
    * false when the rewrite was not accepted. */
   rewriteMessage?: (messageId: string, message: string) => Promise<boolean>;
+  /** In the Orchestrator's conversation, the dispatches and reports drawn
+   * inside this message's reply bubbles. */
+  dispatchPills?: MessagePills;
+  /** Dispatch calls and reports drawn in a reply or held for one, which
+   * show no card of their own (see dispatchLayout). */
+  placedDispatches?: ReadonlySet<string>;
 }>();
 
 const isUser = computed(() => props.message.role === "user");
@@ -489,6 +496,13 @@ onUnmounted(() => {
 function replyTyping(item: Extract<RenderItem, { kind: "text" }>): boolean {
   return props.message.status !== "complete" && !item.followed;
 }
+/** The first and last reply bubbles, which hold its dispatch pills. */
+const replyBubbleKeys = computed(() => {
+  const keys = renderItems.value.flatMap((item) =>
+    item.kind === "text" && !replyTyping(item) ? [item.key] : [],
+  );
+  return { first: keys[0], last: keys.at(-1) };
+});
 /** Replies written before this row mounted show as they are; later ones grow in. */
 const repliesWrittenAtMount = new Set(
   renderItems.value.flatMap((item) =>
@@ -659,7 +673,12 @@ onUnmounted(stopObservingUserText);
               (item.kind === 'thinking' ||
                 item.kind === 'toolCall' ||
                 item.kind === 'toolRun' ||
-                (item.kind === 'text' && replyTyping(item)))
+                (item.kind === 'text' && replyTyping(item)) ||
+                (item.kind === 'dispatch' &&
+                  placedDispatches?.has(item.toolCall.id)) ||
+                (item.kind === 'block' &&
+                  item.block.type === 'sessionNotice' &&
+                  placedDispatches?.has(message.id)))
             "
           />
           <ProjectThinkingMarker
@@ -739,7 +758,23 @@ onUnmounted(stopObservingUserText);
             "
             :grow="!repliesWrittenAtMount.has(item.key)"
           >
+            <template v-if="item.key === replyBubbleKeys.first">
+              <AssistantDispatchCard
+                v-for="pill in dispatchPills?.top ?? []"
+                :key="pill.key"
+                :entry="pill.entry"
+                inset="top"
+              />
+            </template>
             <ReuseReplyText :item="item" />
+            <template v-if="item.key === replyBubbleKeys.last">
+              <AssistantDispatchCard
+                v-for="pill in dispatchPills?.bottom ?? []"
+                :key="pill.key"
+                :entry="pill.entry"
+                inset="bottom"
+              />
+            </template>
           </AssistantReplyBubble>
           <Bubble
             v-else-if="item.kind === 'text' && !inAssistant"
