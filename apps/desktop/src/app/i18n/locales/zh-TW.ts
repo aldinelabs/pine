@@ -1881,6 +1881,10 @@ export default {
           active: "正在查看 {count} 次時間",
           complete: "查看了 {count} 次時間",
         },
+        orchestrator: {
+          active: "正在執行 {count} 項指揮操作",
+          complete: "執行了 {count} 項指揮操作",
+        },
         liveContext: {
           active: "正在使用 {count} 次即時上下文",
           complete: "使用了 {count} 次即時上下文",
@@ -1941,6 +1945,7 @@ export default {
         automation: "自動化操作",
         model: "模型查詢",
         datetime: "日期時間",
+        orchestrator: "指揮操作",
         liveContext: "即時上下文",
         mcpConfig: "MCP 設定",
         memory: "記憶",
@@ -2183,6 +2188,28 @@ export default {
           running: "正在取得日期和時間",
           complete: "已取得日期和時間",
           error: "無法取得日期和時間",
+        },
+        orchestrator: {
+          overview: {
+            running: "正在總覽 Pine 狀態",
+            complete: "已總覽 Pine 狀態",
+            error: "無法總覽 Pine 狀態",
+          },
+          dispatch: {
+            running: "正在派發",
+            complete: "已派發",
+            error: "無法派發",
+          },
+          digest: {
+            running: "正在了解會話進展",
+            complete: "已了解會話進展",
+            error: "無法了解會話進展",
+          },
+          settings: {
+            running: "正在查看設定",
+            complete: "已查看設定",
+            error: "無法查看設定",
+          },
         },
         liveContext: {
           read: {
@@ -2808,6 +2835,7 @@ export default {
       wechat: "來自微信",
     },
     typing: "正在輸入…",
+    thinking: "正在思考",
     dispatch: {
       dispatching: "正在派發…",
       dispatched: "已派出",

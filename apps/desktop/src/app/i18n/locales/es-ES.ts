@@ -2003,6 +2003,10 @@ export default {
           active: "Consultando la hora {count} veces",
           complete: "Hora consultada {count} veces",
         },
+        orchestrator: {
+          active: "Consultando Pine {count} veces",
+          complete: "Pine consultado {count} veces",
+        },
         liveContext: {
           active: "Usando el contexto en directo {count} veces",
           complete: "Contexto en directo usado {count} veces",
@@ -2063,6 +2067,7 @@ export default {
         automation: "acción de automatización",
         model: "consulta de modelos",
         datetime: "fecha y hora",
+        orchestrator: "acción del Director",
         liveContext: "contexto en directo",
         mcpConfig: "Configuración de MCP",
         memory: "memoria",
@@ -2314,6 +2319,28 @@ export default {
           running: "Consultando la fecha y la hora",
           complete: "Fecha y hora consultadas",
           error: "No se pudo obtener la fecha y la hora",
+        },
+        orchestrator: {
+          overview: {
+            running: "Revisando Pine",
+            complete: "Pine revisado",
+            error: "No se pudo revisar Pine",
+          },
+          dispatch: {
+            running: "Encargando",
+            complete: "Encargado",
+            error: "No se pudo encargar",
+          },
+          digest: {
+            running: "Consultando el avance de la sesión",
+            complete: "Avance de la sesión consultado",
+            error: "No se pudo consultar el avance de la sesión",
+          },
+          settings: {
+            running: "Leyendo la configuración",
+            complete: "Configuración leída",
+            error: "No se pudo leer la configuración",
+          },
         },
         liveContext: {
           read: {
@@ -2965,6 +2992,7 @@ export default {
       wechat: "Desde WeChat",
     },
     typing: "Escribiendo…",
+    thinking: "Pensando",
     dispatch: {
       dispatching: "Encargando…",
       dispatched: "Encargado",

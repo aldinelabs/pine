@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+import type { PineToolCall } from "@/shared/sessions";
+import type { PineTranscriptMessage } from "@/stores/session";
+import { assistantActivity, showsInAssistantView } from "../activity";
+
+type Message = Pick<PineTranscriptMessage, "role" | "status" | "blocks">;
+
+const user: Message = {
+  role: "user",
+  status: "complete",
+  blocks: [{ type: "text", text: "看看在跑什么" }],
+};
+
+function call(name: string, status: PineToolCall["status"]): PineToolCall {
+  return { id: name, name, status, input: {} };
+}
+
+describe("assistantActivity", () => {
+  it("types while waiting for the first reply", () => {
+    expect(assistantActivity([user], true)).toEqual({ typing: true });
+    expect(assistantActivity([user], false)).toEqual({ typing: false });
+  });
+
+  it("notes thinking, then the tool it is using", () => {
+    const thinking: Message = {
+      role: "assistant",
+      status: "streaming",
+      blocks: [{ type: "thinking", thinking: "…" }],
+    };
+    expect(assistantActivity([user, thinking], true).note).toEqual({
+      kind: "thinking",
+    });
+
+    const overview = call("pine_overview", "running");
+    const using: Message = {
+      role: "assistant",
+      status: "complete",
+      blocks: [
+        { type: "thinking", thinking: "…" },
+        { type: "toolCall", toolCall: overview },
+      ],
+    };
+    expect(assistantActivity([user, using], true)).toEqual({
+      typing: true,
+      note: { kind: "tool", toolCall: overview },
+    });
+  });
+
+  it("stops typing once a reply ends the turn", () => {
+    const reply: Message = {
+      role: "assistant",
+      status: "complete",
+      blocks: [{ type: "text", text: "都没在跑。" }],
+    };
+    expect(assistantActivity([user, reply], true)).toEqual({ typing: false });
+
+    const writing: Message = { ...reply, status: "streaming" };
+    expect(assistantActivity([user, writing], true)).toEqual({
+      typing: true,
+    });
+  });
+});
+
+describe("showsInAssistantView", () => {
+  it("leaves out thinking, tool calls and text still being typed", () => {
+    expect(showsInAssistantView(user)).toBe(true);
+    expect(
+      showsInAssistantView({
+        role: "assistant",
+        status: "complete",
+        blocks: [
+          { type: "thinking", thinking: "…" },
+          { type: "toolCall", toolCall: call("pine_overview", "complete") },
+        ],
+      }),
+    ).toBe(false);
+    expect(
+      showsInAssistantView({
+        role: "assistant",
+        status: "streaming",
+        blocks: [{ type: "text", text: "好，我" }],
+      }),
+    ).toBe(false);
+    expect(
+      showsInAssistantView({
+        role: "assistant",
+        status: "complete",
+        blocks: [
+          { type: "toolCall", toolCall: call("dispatch_task", "complete") },
+        ],
+      }),
+    ).toBe(true);
+  });
+});

@@ -7,6 +7,12 @@ import {
 } from "@/composables/useAttachmentDrop";
 import { FilesIcon, MessageCircleIcon } from "@lucide/vue";
 import OrchestratorIcon from "@/components/assistant/OrchestratorIcon.vue";
+import AssistantTypingBubble from "@/components/assistant/AssistantTypingBubble.vue";
+import {
+  assistantActivity,
+  showsInAssistantView,
+  type AssistantActivity,
+} from "@/components/assistant/activity";
 import { assistantViewKey } from "@/components/assistant/context";
 import { useAssistantEntry } from "@/composables/useAssistantEntry";
 import { ASSISTANT_COMPOSER_TARGET } from "@/shared/assistant";
@@ -82,6 +88,7 @@ import { toolFileRequest } from "./toolViewAdapter";
 import ProjectTranscriptOutline from "./ProjectTranscriptOutline.vue";
 import ProjectScrollToBottomButton from "./ProjectScrollToBottomButton.vue";
 import {
+  EMPTY_MESSAGE_MARGIN_CLASS,
   transcriptItemClass,
   transcriptMessageRenderSignature,
 } from "./transcriptLayout";
@@ -278,6 +285,32 @@ const renderedMessages = computed(
     const start = renderStart.value;
     return start > 0 ? messages.value.slice(start) : messages.value;
   },
+);
+
+/**
+ * In the Orchestrator's conversation a reply that shows nothing (only
+ * thinking and tool calls, or text still being typed) takes no room.
+ */
+function messageItemClass(
+  list: readonly PineTranscriptMessage[],
+  index: number,
+): string | undefined {
+  const message = list[index];
+  if (isAssistant.value && message && !showsInAssistantView(message))
+    return EMPTY_MESSAGE_MARGIN_CLASS;
+  return transcriptItemClass(list, index);
+}
+
+/** The Orchestrator typing, and what it is doing, while its turn runs. */
+const assistantTyping = computed<AssistantActivity>(() =>
+  isAssistant.value
+    ? assistantActivity(messages.value, isRunning.value)
+    : { typing: false },
+);
+const assistantTypingToolCallId = computed(() =>
+  assistantTyping.value.note?.kind === "tool"
+    ? assistantTyping.value.note.toolCall.id
+    : undefined,
 );
 
 function setWindowStart(index: number): void {
@@ -1010,11 +1043,11 @@ async function handleDrop(event: DragEvent): Promise<void> {
                 v-memo="[
                   message,
                   messageRenderSignature(message),
-                  transcriptItemClass(renderedMessages, index),
+                  messageItemClass(renderedMessages, index),
                 ]"
                 :message-id="message.id"
                 :scroll-anchor="message.role === 'user'"
-                :class="transcriptItemClass(renderedMessages, index)"
+                :class="messageItemClass(renderedMessages, index)"
               >
                 <ProjectTranscriptMessage
                   :message="message"
@@ -1025,6 +1058,22 @@ async function handleDrop(event: DragEvent): Promise<void> {
                   :can-rewrite="!isRunning"
                   :rewrite-message="
                     props.sessionId ? rewriteMessage : undefined
+                  "
+                />
+              </MessageScrollerItem>
+              <MessageScrollerItem
+                v-if="assistantTyping.typing"
+                data-slot="assistant-typing-item"
+              >
+                <AssistantTypingBubble
+                  :note="assistantTyping.note"
+                  :reviewing="
+                    !!assistantTypingToolCallId &&
+                    reviewingToolCallIds.has(assistantTypingToolCallId)
+                  "
+                  :awaiting-approval="
+                    !!assistantTypingToolCallId &&
+                    awaitingApprovalToolCallIds.has(assistantTypingToolCallId)
                   "
                 />
               </MessageScrollerItem>

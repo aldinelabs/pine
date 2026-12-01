@@ -2013,6 +2013,10 @@ export default {
           active: "Uhrzeit wird {count}-mal abgefragt",
           complete: "Uhrzeit {count}-mal abgefragt",
         },
+        orchestrator: {
+          active: "Pine wird {count}-mal genutzt",
+          complete: "Pine {count}-mal genutzt",
+        },
         liveContext: {
           active: "Live-Kontext wird {count}-mal verwendet",
           complete: "Live-Kontext {count}-mal verwendet",
@@ -2073,6 +2077,7 @@ export default {
         automation: "Automatisierungsaktion",
         model: "Modellabfrage",
         datetime: "Datum und Uhrzeit",
+        orchestrator: "Dirigenten-Aktion",
         liveContext: "Live-Kontext",
         mcpConfig: "MCP-Konfiguration",
         memory: "Gedächtnis",
@@ -2323,6 +2328,28 @@ export default {
           running: "Datum und Uhrzeit werden abgefragt",
           complete: "Datum und Uhrzeit abgefragt",
           error: "Datum und Uhrzeit konnten nicht abgefragt werden",
+        },
+        orchestrator: {
+          overview: {
+            running: "Pine wird überblickt",
+            complete: "Pine überblickt",
+            error: "Pine konnte nicht überblickt werden",
+          },
+          dispatch: {
+            running: "Wird übergeben",
+            complete: "Übergeben",
+            error: "Konnte nicht übergeben werden",
+          },
+          digest: {
+            running: "Stand der Sitzung wird abgefragt",
+            complete: "Stand der Sitzung abgefragt",
+            error: "Stand der Sitzung konnte nicht abgefragt werden",
+          },
+          settings: {
+            running: "Einstellungen werden gelesen",
+            complete: "Einstellungen gelesen",
+            error: "Einstellungen konnten nicht gelesen werden",
+          },
         },
         liveContext: {
           read: {
@@ -2980,6 +3007,7 @@ export default {
       wechat: "Aus WeChat",
     },
     typing: "Schreibt…",
+    thinking: "Denkt nach",
     dispatch: {
       dispatching: "Wird übergeben…",
       dispatched: "Übergeben",

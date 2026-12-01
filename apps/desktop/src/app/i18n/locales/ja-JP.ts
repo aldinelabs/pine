@@ -1978,6 +1978,10 @@ export default {
           active: "時刻を {count} 回確認中",
           complete: "時刻を {count} 回確認しました",
         },
+        orchestrator: {
+          active: "指揮操作を {count} 回実行中",
+          complete: "指揮操作を {count} 回実行しました",
+        },
         liveContext: {
           active: "ライブコンテキストを {count} 回使用中",
           complete: "ライブコンテキストを {count} 回使用しました",
@@ -2038,6 +2042,7 @@ export default {
         automation: "自動化の操作",
         model: "モデルの確認",
         datetime: "日時",
+        orchestrator: "指揮操作",
         liveContext: "ライブコンテキスト",
         mcpConfig: "MCP 設定",
         memory: "メモリ",
@@ -2286,6 +2291,28 @@ export default {
           running: "日時を取得中",
           complete: "日時を取得しました",
           error: "日時を取得できませんでした",
+        },
+        orchestrator: {
+          overview: {
+            running: "Pine の状況を確認中",
+            complete: "Pine の状況を確認しました",
+            error: "Pine の状況を確認できませんでした",
+          },
+          dispatch: {
+            running: "依頼中",
+            complete: "依頼しました",
+            error: "依頼できませんでした",
+          },
+          digest: {
+            running: "セッションの進捗を確認中",
+            complete: "セッションの進捗を確認しました",
+            error: "セッションの進捗を確認できませんでした",
+          },
+          settings: {
+            running: "設定を確認中",
+            complete: "設定を確認しました",
+            error: "設定を確認できませんでした",
+          },
         },
         liveContext: {
           read: {
@@ -2938,6 +2965,7 @@ export default {
       wechat: "WeChat から",
     },
     typing: "入力中…",
+    thinking: "考え中",
     dispatch: {
       dispatching: "依頼しています…",
       dispatched: "依頼しました",

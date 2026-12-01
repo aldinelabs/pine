@@ -1982,6 +1982,10 @@ export default {
           active: "Проверка времени: {count}",
           complete: "Время проверено: {count}",
         },
+        orchestrator: {
+          active: "Обращения к Pine: {count}",
+          complete: "Обращений к Pine: {count}",
+        },
         liveContext: {
           active: "Использование живого контекста: {count}",
           complete: "Живой контекст использован: {count}",
@@ -2042,6 +2046,7 @@ export default {
         automation: "действие автоматизации",
         model: "просмотр моделей",
         datetime: "дата и время",
+        orchestrator: "действие Дирижёра",
         liveContext: "живой контекст",
         mcpConfig: "Настройка MCP",
         memory: "память",
@@ -2293,6 +2298,28 @@ export default {
           running: "Получение даты и времени",
           complete: "Дата и время получены",
           error: "Не удалось получить дату и время",
+        },
+        orchestrator: {
+          overview: {
+            running: "Обзор Pine",
+            complete: "Обзор Pine готов",
+            error: "Не удалось сделать обзор Pine",
+          },
+          dispatch: {
+            running: "Поручается",
+            complete: "Поручено",
+            error: "Не удалось поручить",
+          },
+          digest: {
+            running: "Проверка хода сессии",
+            complete: "Ход сессии проверен",
+            error: "Не удалось проверить ход сессии",
+          },
+          settings: {
+            running: "Чтение настроек",
+            complete: "Настройки прочитаны",
+            error: "Не удалось прочитать настройки",
+          },
         },
         liveContext: {
           read: {
@@ -2939,6 +2966,7 @@ export default {
       wechat: "Из WeChat",
     },
     typing: "Печатает…",
+    thinking: "Думает",
     dispatch: {
       dispatching: "Поручается…",
       dispatched: "Поручено",
