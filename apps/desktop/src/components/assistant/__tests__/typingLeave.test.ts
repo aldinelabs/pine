@@ -55,7 +55,7 @@ describe("leaveTypingBubble", () => {
     expect(done).toHaveBeenCalledOnce();
   });
 
-  it("fades where it is when it was joined under a reply", () => {
+  it("sinks into the composer too when it was joined under a reply", () => {
     const animate = vi.fn(
       () =>
         Object.assign(new EventTarget(), {
@@ -70,7 +70,7 @@ describe("leaveTypingBubble", () => {
     expect(animate).toHaveBeenCalledWith(
       [
         { transform: "none", opacity: 1 },
-        { transform: "none", opacity: 0 },
+        { transform: "translateY(320px)", opacity: 0 },
       ],
       { ...OUT, fill: "forwards" },
     );
