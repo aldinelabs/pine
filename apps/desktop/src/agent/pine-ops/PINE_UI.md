@@ -774,7 +774,7 @@ differences:
   dark mode) bubbles on the right. Its dispatch cards show in the
   conversation; its thinking and tool calls do not.
 - While the Orchestrator works, a grey bubble at the end of the conversation
-  (once the user's sent message has scrolled into place, rising up from the composer as that message did) shows three animated typing dots, with a short note of its latest step
+  (once the user's sent message has scrolled into place, rising up from the composer and fading in as that message did) shows three animated typing dots, with a short note of its latest step
   ("Thinking", or a tool such as "Looking over Pine", then "Looked over Pine"
   once done) until the next step replaces it. A reply is not shown word by
   word: once written, it grows smoothly out of the typing bubble, note and
