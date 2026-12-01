@@ -2938,6 +2938,7 @@ export default {
       desktop: "С компьютера",
       wechat: "Из WeChat",
     },
+    typing: "Печатает…",
     dispatch: {
       dispatching: "Поручается…",
       dispatched: "Поручено",

@@ -119,6 +119,57 @@ describe("ProjectTranscriptMessage", () => {
     ).toBe("secondary");
   });
 
+  it("shows the Orchestrator typing until a reply is written, then the whole reply", async () => {
+    const message = ref<PineTranscriptMessage>({
+      createdAt: "2026-11-30T00:00:00.000Z",
+      id: "reply",
+      role: "assistant",
+      status: "streaming",
+      blocks: [{ type: "text", text: "好，我" }],
+    });
+    const wrapper = mount(
+      defineComponent({
+        setup: () => () =>
+          h(ProjectTranscriptMessage, { message: message.value }),
+      }),
+      {
+        global: {
+          plugins: [createAppI18n("zh-CN")],
+          provide: { [assistantViewKey as symbol]: true },
+        },
+      },
+    );
+
+    const typing = wrapper.get('[data-testid="assistant-typing"]');
+    expect(typing.attributes("aria-label")).toBe("正在输入…");
+    expect(wrapper.text()).not.toContain("好，我");
+
+    // A tool call after the text ends that reply while the turn goes on.
+    message.value = {
+      ...message.value,
+      blocks: [
+        { type: "text", text: "好，我去看看。" },
+        {
+          type: "toolCall",
+          toolCall: {
+            id: "call",
+            name: "pine_overview",
+            input: {},
+            status: "running",
+          },
+        },
+      ],
+    };
+    await flushPromises();
+    expect(wrapper.find('[data-testid="assistant-typing"]').exists()).toBe(
+      false,
+    );
+    expect(wrapper.get("[data-orchestrator-bubble]").text()).toContain(
+      "好，我去看看。",
+    );
+    wrapper.unmount();
+  });
+
   it.each(["text", "toolCall"] as const)(
     "folds live thinking when %s follows it",
     async (kind) => {

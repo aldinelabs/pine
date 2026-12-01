@@ -2937,6 +2937,7 @@ export default {
       desktop: "デスクトップから",
       wechat: "WeChat から",
     },
+    typing: "入力中…",
     dispatch: {
       dispatching: "依頼しています…",
       dispatched: "依頼しました",

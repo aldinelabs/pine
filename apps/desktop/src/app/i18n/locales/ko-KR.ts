@@ -2898,6 +2898,7 @@ export default {
       desktop: "데스크톱에서",
       wechat: "WeChat에서",
     },
+    typing: "입력 중…",
     dispatch: {
       dispatching: "맡기는 중…",
       dispatched: "맡김",
