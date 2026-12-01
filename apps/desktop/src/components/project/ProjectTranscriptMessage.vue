@@ -14,6 +14,7 @@ import {
   watch,
 } from "vue";
 import { useI18n } from "vue-i18n";
+import { createReusableTemplate } from "@vueuse/core";
 import { toast } from "vue-sonner";
 import IntelligentUiBlock from "@/components/intelligent-ui/IntelligentUiBlock.vue";
 import {
@@ -53,6 +54,7 @@ import ProjectBackgroundTaskMarker from "./ProjectBackgroundTaskMarker.vue";
 import ProjectRelaySource from "./ProjectRelaySource.vue";
 import AssistantDispatchCard from "@/components/assistant/AssistantDispatchCard.vue";
 import AssistantMessageSource from "@/components/assistant/AssistantMessageSource.vue";
+import AssistantReplyBubble from "@/components/assistant/AssistantReplyBubble.vue";
 import { assistantViewKey } from "@/components/assistant/context";
 import {
   dispatchEntryOfNotice,
@@ -479,6 +481,15 @@ onUnmounted(() => {
   settleTimers.clear();
 });
 
+/**
+ * The Orchestrator's reply text still being written. Its bubble shows it
+ * typing rather than streaming the text; nothing fades in under the dots,
+ * so a written reply renders as final at once.
+ */
+function replyTyping(item: Extract<RenderItem, { kind: "text" }>): boolean {
+  return props.message.status !== "complete" && !item.followed;
+}
+
 /** Whether a text item's markdown segment renders as final. */
 function segmentFinal(
   item: Extract<RenderItem, { kind: "text" }>,
@@ -486,10 +497,15 @@ function segmentFinal(
 ): boolean {
   return (
     props.message.status === "complete" ||
+    (inAssistant && item.followed) ||
     settledTextKeys.value.has(item.key) ||
     segmentIndex < item.segments.length - 1
   );
 }
+
+const [DefineReplyText, ReuseReplyText] = createReusableTemplate<{
+  item: Extract<RenderItem, { kind: "text" }>;
+}>();
 
 /**
  * Markdown segments seen streaming on this mount render block by block, so
@@ -505,6 +521,8 @@ const segmentBlocks = computed(() => {
   const blocks = new Map<string, readonly MarkdownBlockItem[]>();
   for (const item of renderItems.value) {
     if (item.kind !== "text") continue;
+    // Nobody sees a reply being typed, so it renders in one piece.
+    if (inAssistant) continue;
     item.segments.forEach((segment, segmentIndex) => {
       if (segment.kind !== "markdown") return;
       const key = `${item.key}:${segmentIndex}`;
@@ -571,7 +589,8 @@ onUnmounted(stopObservingUserText);
 <template>
   <Message ref="messageRoot" :align="isUser ? 'end' : 'start'">
     <!-- The Orchestrator's conversation reads like a chat: its replies come
-         in muted bubbles, the user's in primary bubbles. -->
+         in muted bubbles (AssistantReplyBubble), the user's in primary
+         bubbles. -->
     <MessageContent
       :class="
         cn(
@@ -580,6 +599,48 @@ onUnmounted(stopObservingUserText);
         )
       "
     >
+      <!-- A reply's text, inside the bubble the conversation draws it in. -->
+      <DefineReplyText v-slot="{ item }">
+        <!-- Interactive blocks render beside the markdown, not inside
+             it, so the markdown renderer's styles stay off them. -->
+        <template
+          v-for="(segment, segmentIndex) in item.segments"
+          :key="segmentIndex"
+        >
+          <template
+            v-if="
+              segment.kind === 'markdown' &&
+              segmentBlocks.has(`${item.key}:${segmentIndex}`)
+            "
+          >
+            <MarkdownContent
+              v-for="(block, blockIndex) in segmentBlocks.get(
+                `${item.key}:${segmentIndex}`,
+              )"
+              :key="block.key"
+              :source="block.source"
+              :final="block.final"
+              :flow-join="
+                markdownFlowJoin(
+                  blockIndex,
+                  segmentBlocks.get(`${item.key}:${segmentIndex}`)!.length,
+                )
+              "
+            />
+          </template>
+          <MarkdownContent
+            v-else-if="segment.kind === 'markdown'"
+            :source="segment.text"
+            :final="segmentFinal(item, segmentIndex)"
+          />
+          <IntelligentUiBlock
+            v-else
+            :code="segment.code"
+            :streaming="!segment.closed && message.status !== 'complete'"
+            :message-id="message.id"
+          />
+        </template>
+      </DefineReplyText>
       <!-- Non-user messages render blocks in their original order so a tool
            call that happens after body text appears after that text. -->
       <template v-if="!isUser">
@@ -652,62 +713,24 @@ onUnmounted(stopObservingUserText);
               item.kind === 'toolCall' ? [item.toolCall] : item.toolCalls
             "
           />
+          <AssistantReplyBubble
+            v-else-if="item.kind === 'text' && inAssistant"
+            :typing="replyTyping(item)"
+          >
+            <ReuseReplyText :item="item" />
+          </AssistantReplyBubble>
           <Bubble
             v-else-if="item.kind === 'text'"
-            :class="inAssistant ? 'max-w-[85%]' : 'w-full'"
-            :variant="inAssistant ? 'muted' : 'ghost'"
-            :data-orchestrator-bubble="inAssistant ? '' : undefined"
+            class="w-full"
+            variant="ghost"
           >
             <!-- BubbleContent clips overflow, and a card's ring is drawn 1px
                  outside its box: pad 1px per side and cancel it with a
                  negative margin so the ring is not cut off. -->
             <BubbleContent
-              :class="
-                inAssistant
-                  ? 'transcript-prose max-w-full'
-                  : 'transcript-prose -mx-px w-[calc(100%+2px)] max-w-none px-px!'
-              "
+              class="transcript-prose -mx-px w-[calc(100%+2px)] max-w-none px-px!"
             >
-              <!-- Interactive blocks render beside the markdown, not inside
-                   it, so the markdown renderer's styles stay off them. -->
-              <template
-                v-for="(segment, segmentIndex) in item.segments"
-                :key="segmentIndex"
-              >
-                <template
-                  v-if="
-                    segment.kind === 'markdown' &&
-                    segmentBlocks.has(`${item.key}:${segmentIndex}`)
-                  "
-                >
-                  <MarkdownContent
-                    v-for="(block, blockIndex) in segmentBlocks.get(
-                      `${item.key}:${segmentIndex}`,
-                    )"
-                    :key="block.key"
-                    :source="block.source"
-                    :final="block.final"
-                    :flow-join="
-                      markdownFlowJoin(
-                        blockIndex,
-                        segmentBlocks.get(`${item.key}:${segmentIndex}`)!
-                          .length,
-                      )
-                    "
-                  />
-                </template>
-                <MarkdownContent
-                  v-else-if="segment.kind === 'markdown'"
-                  :source="segment.text"
-                  :final="segmentFinal(item, segmentIndex)"
-                />
-                <IntelligentUiBlock
-                  v-else
-                  :code="segment.code"
-                  :streaming="!segment.closed && message.status !== 'complete'"
-                  :message-id="message.id"
-                />
-              </template>
+              <ReuseReplyText :item="item" />
             </BubbleContent>
           </Bubble>
         </template>

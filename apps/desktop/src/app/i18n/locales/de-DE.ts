@@ -2979,6 +2979,7 @@ export default {
       desktop: "Vom Desktop",
       wechat: "Aus WeChat",
     },
+    typing: "Schreibt…",
     dispatch: {
       dispatching: "Wird übergeben…",
       dispatched: "Übergeben",

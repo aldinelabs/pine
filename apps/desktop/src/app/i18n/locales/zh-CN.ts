@@ -2803,6 +2803,7 @@ export default {
       desktop: "来自桌面",
       wechat: "来自微信",
     },
+    typing: "正在输入…",
     dispatch: {
       dispatching: "正在派活…",
       dispatched: "已派出",

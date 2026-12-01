@@ -773,6 +773,9 @@ differences:
   grey bubbles on the left, and the user's messages sit in dark (light, in
   dark mode) bubbles on the right. Its thinking, tool calls and dispatch
   cards show as in any session.
+- A reply is not shown word by word: while the Orchestrator is writing it,
+  its bubble shows three animated typing dots, and once the reply is written
+  the bubble grows smoothly into the whole message.
 - Each user message shows where it came from: "From desktop" or "From
   WeChat".
 - Each dispatch shows as a card with its state ("Dispatching…",

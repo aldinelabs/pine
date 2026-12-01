@@ -2904,6 +2904,7 @@ export default {
       desktop: "From desktop",
       wechat: "From WeChat",
     },
+    typing: "Typing…",
     dispatch: {
       dispatching: "Dispatching…",
       dispatched: "Dispatched",

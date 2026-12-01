@@ -2964,6 +2964,7 @@ export default {
       desktop: "Desde el escritorio",
       wechat: "Desde WeChat",
     },
+    typing: "Escribiendo…",
     dispatch: {
       dispatching: "Encargando…",
       dispatched: "Encargado",

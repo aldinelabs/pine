@@ -2979,6 +2979,7 @@ export default {
       desktop: "Depuis l’ordinateur",
       wechat: "Depuis WeChat",
     },
+    typing: "En train d’écrire…",
     dispatch: {
       dispatching: "Envoi en cours…",
       dispatched: "Confié",
