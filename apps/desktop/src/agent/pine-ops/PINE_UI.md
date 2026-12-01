@@ -774,10 +774,11 @@ differences:
   dark mode) bubbles on the right. Its dispatch cards show in the
   conversation; its thinking and tool calls do not.
 - While the Orchestrator works, a grey bubble at the end of the conversation
-  shows three animated typing dots, with a short note of what it is doing
-  ("Thinking", or the tool in use, such as "Looking over Pine" or
-  "Dispatching"). A reply is not shown word by word: once written, it grows
-  smoothly out of the typing dots into the whole message.
+  shows three animated typing dots, with a short note of its latest step
+  ("Thinking", or a tool such as "Looking over Pine", then "Looked over Pine"
+  once done) until the next step replaces it. A reply is not shown word by
+  word: once written, it rises into place and grows smoothly out of the
+  typing dots into the whole message.
 - Each user message shows where it came from: "From desktop" or "From
   WeChat".
 - Each dispatch shows as a card with its state ("Dispatching…",
