@@ -11,6 +11,7 @@ import AssistantTypingBubble from "@/components/assistant/AssistantTypingBubble.
 import {
   assistantActivity,
   showsInAssistantView,
+  showsOnlyReplies,
   type AssistantActivity,
 } from "@/components/assistant/activity";
 import {
@@ -93,6 +94,7 @@ import ProjectTranscriptOutline from "./ProjectTranscriptOutline.vue";
 import ProjectScrollToBottomButton from "./ProjectScrollToBottomButton.vue";
 import {
   EMPTY_MESSAGE_MARGIN_CLASS,
+  JOINED_MESSAGE_MARGIN_CLASS,
   transcriptItemClass,
   transcriptMessageRenderSignature,
 } from "./transcriptLayout";
@@ -306,6 +308,8 @@ function messageItemClass(
     !showsInAssistantView(message, assistantDispatches.value.placed)
   )
     return EMPTY_MESSAGE_MARGIN_CLASS;
+  if (isAssistant.value && message && assistantJoins.value.get(message.id)?.top)
+    return JOINED_MESSAGE_MARGIN_CLASS;
   return transcriptItemClass(list, index);
 }
 
@@ -315,6 +319,30 @@ const assistantDispatches = computed<DispatchLayout>(() =>
     ? dispatchLayout(renderedMessages.value, isRunning.value)
     : { pills: new Map(), placed: new Set() },
 );
+
+/**
+ * Orchestrator messages that show only reply bubbles, next to one another,
+ * join into one bubble shape: which of each one's ends meet a neighbour.
+ */
+const assistantJoins = computed(() => {
+  const joins = new Map<string, { top: boolean; bottom: boolean }>();
+  if (!isAssistant.value) return joins;
+  const placed = assistantDispatches.value.placed;
+  let previous: { id: string; replies: boolean } | undefined;
+  for (const message of renderedMessages.value) {
+    if (!showsInAssistantView(message, placed)) continue;
+    const replies = showsOnlyReplies(message, placed);
+    if (replies && previous?.replies) {
+      joins.set(previous.id, {
+        top: joins.get(previous.id)?.top ?? false,
+        bottom: true,
+      });
+      joins.set(message.id, { top: true, bottom: false });
+    }
+    previous = { id: message.id, replies };
+  }
+  return joins;
+});
 
 /** What of the dispatch layout a message row draws, for its memo. */
 function dispatchSignature(message: PineTranscriptMessage): string {
@@ -330,7 +358,11 @@ function dispatchSignature(message: PineTranscriptMessage): string {
           : "",
     )
     .join(",");
-  return JSON.stringify([own, placedHere]);
+  return JSON.stringify([
+    own,
+    placedHere,
+    assistantJoins.value.get(message.id),
+  ]);
 }
 
 /** The Orchestrator typing, and what it is doing, while its turn runs. */
@@ -1091,6 +1123,8 @@ async function handleDrop(event: DragEvent): Promise<void> {
                   :can-rewrite="!isRunning"
                   :dispatch-pills="assistantDispatches.pills.get(message.id)"
                   :placed-dispatches="assistantDispatches.placed"
+                  :join-top="assistantJoins.get(message.id)?.top"
+                  :join-bottom="assistantJoins.get(message.id)?.bottom"
                   :rewrite-message="
                     props.sessionId ? rewriteMessage : undefined
                   "

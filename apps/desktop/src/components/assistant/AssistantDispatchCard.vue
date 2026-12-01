@@ -101,9 +101,11 @@ function open(): void {
         : 'w-full max-w-md gap-3 rounded-2xl border bg-card px-3 py-2.5 text-sm',
       inset === 'top' && '-mt-1 mb-2',
       inset === 'bottom' && 'mt-2 -mb-1',
+      inset &&
+        'transition-[border-radius,background-color] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none',
       canOpen &&
         (inset
-          ? 'cursor-pointer transition-colors hover:bg-background'
+          ? 'cursor-pointer hover:bg-background'
           : 'cursor-pointer transition-colors hover:bg-muted/60'),
     ]"
     @click="open"

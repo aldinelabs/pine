@@ -96,6 +96,10 @@ const props = defineProps<{
   /** Dispatch calls and reports drawn in a reply or held for one, which
    * show no card of their own (see dispatchLayout). */
   placedDispatches?: ReadonlySet<string>;
+  /** Its first reply bubble joins the reply bubble above it. */
+  joinTop?: boolean;
+  /** Its last reply bubble joins the reply bubble below it. */
+  joinBottom?: boolean;
 }>();
 
 const isUser = computed(() => props.message.role === "user");
@@ -496,6 +500,46 @@ onUnmounted(() => {
 function replyTyping(item: Extract<RenderItem, { kind: "text" }>): boolean {
   return props.message.status !== "complete" && !item.followed;
 }
+/**
+ * Which ends of each reply bubble meet another one: bubbles with nothing
+ * shown between them join, within the message and, at its ends, with the
+ * messages around it.
+ */
+const replyJoins = computed(() => {
+  const joins = new Map<
+    string,
+    { top: boolean; bottom: boolean; inside: boolean }
+  >();
+  if (!inAssistant) return joins;
+  const shown = renderItems.value.flatMap((item) => {
+    if (
+      item.kind === "thinking" ||
+      item.kind === "toolCall" ||
+      item.kind === "toolRun" ||
+      (item.kind === "text" && replyTyping(item)) ||
+      (item.kind === "dispatch" &&
+        props.placedDispatches?.has(item.toolCall.id)) ||
+      (item.kind === "block" &&
+        item.block.type === "sessionNotice" &&
+        props.placedDispatches?.has(props.message.id))
+    )
+      return [];
+    return [{ key: item.key, reply: item.kind === "text" }];
+  });
+  shown.forEach((item, index) => {
+    if (!item.reply) return;
+    const before = shown[index - 1];
+    const after = shown[index + 1];
+    joins.set(item.key, {
+      top: before ? before.reply : (props.joinTop ?? false),
+      bottom: after ? after.reply : (props.joinBottom ?? false),
+      // Joined to a bubble of its own message, across its 12px gap.
+      inside: before?.reply ?? false,
+    });
+  });
+  return joins;
+});
+
 /** The first and last reply bubbles, which hold its dispatch pills. */
 const replyBubbleKeys = computed(() => {
   const keys = renderItems.value.flatMap((item) =>
@@ -757,6 +801,9 @@ onUnmounted(stopObservingUserText);
               item.kind === 'text' && inAssistant && !replyTyping(item)
             "
             :grow="!repliesWrittenAtMount.has(item.key)"
+            :join-top="replyJoins.get(item.key)?.top"
+            :join-bottom="replyJoins.get(item.key)?.bottom"
+            :class="replyJoins.get(item.key)?.inside && '-mt-2.5'"
           >
             <template v-if="item.key === replyBubbleKeys.first">
               <AssistantDispatchCard

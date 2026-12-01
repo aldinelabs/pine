@@ -45,6 +45,39 @@ export function showsInAssistantView(
   });
 }
 
+/**
+ * Whether all a message shows in the Orchestrator's conversation is reply
+ * bubbles, so it can join the bubbles of the messages around it.
+ */
+export function showsOnlyReplies(
+  message: ActivityMessage & { id?: string },
+  placed?: ReadonlySet<string>,
+): boolean {
+  if (message.role !== "assistant") return false;
+  let replies = 0;
+  for (const [index, block] of message.blocks.entries()) {
+    if (block.type === "thinking") continue;
+    if (block.type === "text") {
+      if (block.text.trim() !== "" && isWrittenText(message, index))
+        replies += 1;
+      continue;
+    }
+    if (block.type === "toolCall") {
+      if (isDispatchToolCall(block.toolCall) && !placed?.has(block.toolCall.id))
+        return false;
+      continue;
+    }
+    if (
+      block.type === "sessionNotice" &&
+      message.id !== undefined &&
+      placed?.has(message.id)
+    )
+      continue;
+    return false;
+  }
+  return replies > 0;
+}
+
 /** What the Orchestrator's typing bubble says it is doing. */
 export type AssistantActivityNote =
   { kind: "thinking" } | { kind: "tool"; toolCall: PineToolCall };

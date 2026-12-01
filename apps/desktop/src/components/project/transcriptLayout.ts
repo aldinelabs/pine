@@ -42,6 +42,12 @@ export const TOOL_CALL_TURN_MARGIN_CLASS = "-mt-5";
  */
 export const EMPTY_MESSAGE_MARGIN_CLASS = "-mt-8";
 
+/**
+ * Cancels all but 2px of the MessageScrollerContent `gap-8` in front of an
+ * Orchestrator reply joined to the reply bubble above it.
+ */
+export const JOINED_MESSAGE_MARGIN_CLASS = "-mt-7.5";
+
 /** The spacing class of a transcript item, if it needs one. */
 export function transcriptItemClass(
   messages: readonly Pick<PineTranscriptMessage, "role" | "blocks">[],

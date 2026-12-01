@@ -27,7 +27,15 @@ import { takeTypingSize, type BubbleSize } from "./typingHandoff";
 const props = defineProps<{
   /** Grow out of the typing bubble when it appears. */
   grow?: boolean;
+  /** Joined to the reply bubble above: a 6px corner meets it. */
+  joinTop?: boolean;
+  /** Joined to the reply bubble below. */
+  joinBottom?: boolean;
 }>();
+
+/** The bubble's corner, and the small one where it joins another. */
+const CORNER = "1.5rem";
+const JOINED_CORNER = "0.375rem";
 
 const box = useTemplateRef<ComponentPublicInstance>("box");
 const body = useTemplateRef<HTMLElement>("body");
@@ -63,7 +71,10 @@ function onScreen(): BubbleSize | undefined {
 
 /** Shows `size` of a bubble laid out at `full`, from its top start corner. */
 function clipTo(size: BubbleSize, full: BubbleSize): string {
-  return `inset(0 ${full.width - size.width}px ${full.height - size.height}px 0 round 1.5rem)`;
+  const top = props.joinTop ? JOINED_CORNER : CORNER;
+  const bottom = props.joinBottom ? JOINED_CORNER : CORNER;
+  const round = top === bottom ? top : `${top} ${top} ${bottom} ${bottom}`;
+  return `inset(0 ${full.width - size.width}px ${full.height - size.height}px 0 round ${round})`;
 }
 
 function covers(size: BubbleSize, full: BubbleSize): boolean {
@@ -166,7 +177,12 @@ onBeforeUnmount(() => {
     :class="{ 'assistant-reply-new': grow }"
     data-orchestrator-bubble=""
   >
-    <BubbleContent ref="box" class="transcript-prose max-w-full">
+    <!-- Its corners ease between round and joined as replies arrive. -->
+    <BubbleContent
+      ref="box"
+      class="transcript-prose max-w-full transition-[border-radius] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
+      :class="[joinTop && 'rounded-t-md', joinBottom && 'rounded-b-md']"
+    >
       <AssistantTypingDots v-if="dots" />
       <div v-else ref="body">
         <slot />
