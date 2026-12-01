@@ -9,6 +9,41 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-01
+
+> **Highlights**: The new Orchestrator is one lasting conversation: tell it what you need and it hands the work to a session in the right project, follows up, and tells you when it's done or needs your call, from the desktop, the quick composer or WeChat. WeChat voice messages can be transcribed on this computer, and replying "批准 12" approves a card. The agent now decides on its own when to start sub-sessions.
+
+### Added
+
+#### Orchestrator
+
+- **Orchestrator**: A new Orchestrator entry sits at the top of the sidebar. Tell it what you need and it starts a session in the right project to do the work; when that session finishes a turn, fails or is stopped, the Orchestrator tells you what came of it. It never does the work itself. There is one Orchestrator conversation, and it appears in no session list or search.
+- **A conversation that reads like a chat**: The Orchestrator's replies sit in grey bubbles on the left and your messages on the right; while it thinks, uses tools or dispatches, a typing bubble shows its current step, and each reply appears whole once written. Every message shows "From desktop" or "From WeChat".
+- **No clearing needed**: When you come back after some hours or the conversation has grown long, the Orchestrator starts its next turn with only the latest messages in mind and looks up earlier ones when they come up; nothing is deleted. To start over, choose Clear conversation from the tab's More actions or the sidebar entry's right-click menu; the sessions it dispatched stay as ordinary sessions.
+- **Dispatched sessions are marked**: Sessions the Orchestrator dispatched show its network icon ("From Orchestrator") in the sidebar and on their tabs, and "Dispatched by the Orchestrator" at the top of the session leads back to it. They raise no completion sound or notification of their own; you hear their results from the Orchestrator. A session waiting for approval still shows its own approval card and notification.
+- **Only interrupts when it matters**: When a dispatched session reports and there is nothing you need to know yet (other sessions of the same request are still running, say), the Orchestrator sends nothing and tells you the next time it writes. When you write to it, it always answers.
+- **Attachments go to the dispatched session**: You can attach files, folders, sessions or pasted images to the Orchestrator, and it hands them to the session it dispatches.
+- **Manages more of Pine**: On request, the Orchestrator can also list automations, turn one off or run one now, list, create and rename projects, read settings, and list what is waiting for your approval. It asks on an approval card before it messages, stops or renames a session it did not dispatch, and before it runs an automation; turning automations on, deleting projects, changing settings and answering approvals stay with you.
+- **Automation results reach the Orchestrator**: Automations gain a "Tell the Orchestrator" switch, on by default: after each run that found something or failed, the Orchestrator hears how it went and tells you when it matters.
+- **Send to the Orchestrator from the quick composer**: The quick composer's project picker offers "Orchestrator"; the message goes to it with its attachments and captured context.
+- **Orchestrator guide**: The illustrated guides gain an "Orchestrator" page on handing off work, the marks on dispatched sessions, approvals, and what it can and cannot do.
+
+#### WeChat remote
+
+- **WeChat messages go to the Orchestrator**: Settings › WeChat remote gains "Plain messages go to", with "Orchestrator" or "Current session". With the Orchestrator, say what you need in WeChat and it dispatches the work, relays approval cards and reports results in short messages like a person would; in WeChat, `.u` talks to a session directly and `.home` (or `指挥中心`) goes back to the Orchestrator. New connections start with the Orchestrator; existing connections stay on Current session.
+- **The Orchestrator can send files to WeChat**: With "Allow sending files to WeChat" on, you can ask the Orchestrator to send a file a session made to your WeChat; a file from a session it did not dispatch is sent only after you confirm on an approval card.
+- **Approve by replying "批准 12"**: Replying just `批准 12` or `拒绝 12` (or `approve 12` / `reject 12`) in WeChat approves or rejects card 12, the same as `.y 12` / `.d 12`. Only a message that is exactly this counts, never a voice message, and the Orchestrator can never approve for you.
+- **WeChat voice transcribed on this computer**: A voice message that arrives without WeChat's own transcript is transcribed by Pine on this computer on macOS 26 or later and sent to the session as text; the reply starts with "(Transcribed on this computer)" and what was heard. When that is not possible, the reply asks you to type instead.
+
+### Changed
+
+- **The agent starts sub-sessions on its own**: For independent work that can run in parallel or a long side investigation, the agent starts sub-sessions without being asked; on a substantial task with Web search available, it also starts one background sub-session to research how others approach this kind of task while it keeps working. It does not start them for quick edits or simple questions.
+- **The approval model stops malformed commands**: A command that deletes, overwrites, moves or sends something is denied in every approval mode when its real target differs from its description (a path split by a space, or a variable that is unset or empty, say), with a reason naming the mismatch so the agent can fix it. The approval model also sees where a command runs: the OS, the shell, whether it is sandboxed and the working directory.
+
+### Fixed
+
+- With an OpenCode Go model, session titles, prompt rewrites, translations, reply suggestions, approval explanations and approval decisions failed for lack of a session ID; they now complete.
+
 ## [0.24.1] - 2026-11-24
 
 ### Added
