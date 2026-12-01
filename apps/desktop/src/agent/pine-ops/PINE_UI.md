@@ -778,6 +778,9 @@ differences:
   dark mode) bubbles on the right. Only its written replies show: its
   thinking, tool calls, dispatches and the reports of dispatched sessions do
   not, and the typing bubble notes them while they happen.
+- It scrolls like a chat: it opens at the end, and a sent message joins
+  the bottom of the conversation instead of moving to the top with empty
+  room held below it.
 - Replies the Orchestrator sends one after another, with nothing shown
   between them, join into one bubble shape: a thin seam and small corners
   where they meet. When a new reply joins one already shown, that bubble's
