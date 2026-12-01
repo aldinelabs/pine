@@ -45,6 +45,7 @@ import {
   type PineProject,
 } from "../../shared/projects";
 import {
+  dispatchedMessage,
   withoutRelayPrefix,
   type PineSessionNotice,
   type PineSessionSummary,
@@ -737,7 +738,7 @@ export class AssistantService {
         project,
         message: serializeAttachmentMessage(
           forwarded,
-          `[Dispatched by Pine's Orchestrator. Pine reports your reply to the Orchestrator each time you finish a turn, so end with what the user needs to know.]\n\n${parsed.message}`,
+          dispatchedMessage(parsed.message),
         ),
         approvalMode,
         locale: parsed.locale,
