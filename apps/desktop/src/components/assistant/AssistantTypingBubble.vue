@@ -13,7 +13,7 @@ import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import ProjectToolCallMarker from "@/components/project/ProjectToolCallMarker.vue";
 import type { AssistantActivityNote } from "./activity";
 import AssistantTypingDots from "./AssistantTypingDots.vue";
-import { rememberTypingSize } from "./typingHandoff";
+import { rememberTypingSize, typingBubbleLeft } from "./typingHandoff";
 
 /**
  * The Orchestrator typing, in place of its thinking and tool calls: three
@@ -85,17 +85,34 @@ onMounted(() => {
   frame = window.requestAnimationFrame(waitForScroll);
 });
 
-onBeforeUnmount(() => {
-  if (frame !== undefined) window.cancelAnimationFrame(frame);
-  // The reply taking its place grows from the size it leaves at.
-  const content = (
+// The reply taking its place grows from its size on screen.
+let sizeWatch: ResizeObserver | undefined;
+function content(): HTMLElement | null | undefined {
+  return (
     bubble.value?.$el as HTMLElement | undefined
   )?.querySelector<HTMLElement>('[data-testid="assistant-typing"]');
-  if (content)
+}
+function rememberSize(): void {
+  const element = content();
+  if (element)
     rememberTypingSize({
-      width: content.offsetWidth,
-      height: content.offsetHeight,
+      width: element.offsetWidth,
+      height: element.offsetHeight,
     });
+}
+onMounted(() => {
+  rememberSize();
+  const element = content();
+  if (!element || typeof ResizeObserver === "undefined") return;
+  sizeWatch = new ResizeObserver(rememberSize);
+  sizeWatch.observe(element);
+});
+
+onBeforeUnmount(() => {
+  if (frame !== undefined) window.cancelAnimationFrame(frame);
+  sizeWatch?.disconnect();
+  rememberSize();
+  typingBubbleLeft();
 });
 </script>
 
