@@ -13,6 +13,7 @@ import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import ProjectToolCallMarker from "@/components/project/ProjectToolCallMarker.vue";
 import type { AssistantActivityNote } from "./activity";
 import AssistantTypingDots from "./AssistantTypingDots.vue";
+import { rememberTypingSize } from "./typingHandoff";
 
 /**
  * The Orchestrator typing, in place of its thinking and tool calls: three
@@ -82,6 +83,15 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   if (frame !== undefined) window.cancelAnimationFrame(frame);
+  // The reply taking its place grows from the size it leaves at.
+  const content = (
+    bubble.value?.$el as HTMLElement | undefined
+  )?.querySelector<HTMLElement>('[data-testid="assistant-typing"]');
+  if (content)
+    rememberTypingSize({
+      width: content.offsetWidth,
+      height: content.offsetHeight,
+    });
 });
 </script>
 

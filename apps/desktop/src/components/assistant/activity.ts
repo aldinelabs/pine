@@ -79,8 +79,11 @@ export function assistantActivity(
 ): AssistantActivity {
   if (!isRunning) return { typing: false };
   const last = messages.at(-1);
+  // A conversation's first message arrives just after its turn starts; the
+  // bubble waits for it, or that message would push the bubble aside.
+  if (!last) return { typing: false };
   if (
-    last?.role === "assistant" &&
+    last.role === "assistant" &&
     last.status === "complete" &&
     last.blocks.at(-1)?.type === "text" &&
     !last.blocks.some(

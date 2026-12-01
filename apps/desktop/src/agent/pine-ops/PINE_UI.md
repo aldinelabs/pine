@@ -777,8 +777,9 @@ differences:
   (once the user's sent message has scrolled into place, rising up from the composer as that message did) shows three animated typing dots, with a short note of its latest step
   ("Thinking", or a tool such as "Looking over Pine", then "Looked over Pine"
   once done) until the next step replaces it. A reply is not shown word by
-  word: once written, it grows smoothly out of the typing dots into
-  the whole message.
+  word: once written, it grows smoothly out of the typing bubble, note and
+  all, into the whole message. In a new conversation the typing bubble
+  appears once the first message is in place.
 - Each user message shows where it came from: "From desktop" or "From
   WeChat".
 - Each dispatch shows as a card with its state ("Dispatching…",
