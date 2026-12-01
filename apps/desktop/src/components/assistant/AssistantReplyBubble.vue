@@ -160,7 +160,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <Bubble variant="muted" class="max-w-[85%]" data-orchestrator-bubble="">
+  <Bubble
+    variant="muted"
+    class="max-w-[85%]"
+    :class="{ 'assistant-reply-new': grow }"
+    data-orchestrator-bubble=""
+  >
     <BubbleContent ref="box" class="transcript-prose max-w-full">
       <AssistantTypingDots v-if="dots" />
       <div v-else ref="body">
@@ -169,3 +174,14 @@ onBeforeUnmount(() => {
     </BubbleContent>
   </Bubble>
 </template>
+
+<style scoped>
+/* A reply arrives whole rather than streamed, so the markdown's offscreen
+   estimate (600px tall until rendered) would be its first layout: the bubble
+   would glide toward it and the conversation would scroll for it, then snap
+   back. A new reply lays out at its real size from the start. */
+.assistant-reply-new :deep(.markdown-content .markdown-renderer) {
+  content-visibility: visible;
+  contain-intrinsic-size: none;
+}
+</style>
