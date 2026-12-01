@@ -21,10 +21,12 @@ import { rememberTypingSize, typingBubbleLeft } from "./typingHandoff";
  * uses elsewhere. Once the user's sent message has scrolled into place, it
  * rises from the composer as that message did, on the same curve and clock.
  */
-defineProps<{
+const props = defineProps<{
   note?: AssistantActivityNote;
   reviewing?: boolean;
   awaitingApproval?: boolean;
+  /** Joined under the reply bubble above it: it fades in where it is. */
+  joinTop?: boolean;
 }>();
 
 const { t } = useI18n();
@@ -40,6 +42,15 @@ let frame: number | undefined;
  * does through the conversation's bottom fade. */
 function rise(element: HTMLElement, composer: Element): void {
   element.style.visibility = "";
+  if (props.joinTop) {
+    element
+      .animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: DURATION_MS,
+        easing: EASE_OUT_EXPO,
+      })
+      .finished?.catch(() => {});
+    return;
+  }
   const distance =
     composer.getBoundingClientRect().top - element.getBoundingClientRect().top;
   if (distance <= 1) return;
@@ -118,7 +129,10 @@ onBeforeUnmount(() => {
 
 <template>
   <Bubble ref="bubble" variant="muted" class="max-w-[85%]">
+    <!-- Its corners ease between round and joined, as a reply's do. -->
     <BubbleContent
+      class="transition-[border-radius] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
+      :class="joinTop && 'rounded-t-md'"
       role="status"
       :aria-label="t('assistant.typing')"
       data-testid="assistant-typing"

@@ -308,7 +308,11 @@ function messageItemClass(
     !showsInAssistantView(message, assistantDispatches.value.placed)
   )
     return EMPTY_MESSAGE_MARGIN_CLASS;
-  if (isAssistant.value && message && assistantJoins.value.get(message.id)?.top)
+  if (
+    isAssistant.value &&
+    message &&
+    assistantJoins.value.rows.get(message.id)?.top
+  )
     return JOINED_MESSAGE_MARGIN_CLASS;
   return transcriptItemClass(list, index);
 }
@@ -325,23 +329,31 @@ const assistantDispatches = computed<DispatchLayout>(() =>
  * join into one bubble shape: which of each one's ends meet a neighbour.
  */
 const assistantJoins = computed(() => {
-  const joins = new Map<string, { top: boolean; bottom: boolean }>();
-  if (!isAssistant.value) return joins;
+  const rows = new Map<string, { top: boolean; bottom: boolean }>();
+  if (!isAssistant.value) return { rows, typing: false };
   const placed = assistantDispatches.value.placed;
   let previous: { id: string; replies: boolean } | undefined;
   for (const message of renderedMessages.value) {
     if (!showsInAssistantView(message, placed)) continue;
     const replies = showsOnlyReplies(message, placed);
     if (replies && previous?.replies) {
-      joins.set(previous.id, {
-        top: joins.get(previous.id)?.top ?? false,
+      rows.set(previous.id, {
+        top: rows.get(previous.id)?.top ?? false,
         bottom: true,
       });
-      joins.set(message.id, { top: true, bottom: false });
+      rows.set(message.id, { top: true, bottom: false });
     }
     previous = { id: message.id, replies };
   }
-  return joins;
+  // The typing bubble under a reply joins it too, so the reply that takes
+  // its place is already where it will stay.
+  const typing = assistantTyping.value.typing && !!previous?.replies;
+  if (typing && previous)
+    rows.set(previous.id, {
+      top: rows.get(previous.id)?.top ?? false,
+      bottom: true,
+    });
+  return { rows, typing };
 });
 
 /** What of the dispatch layout a message row draws, for its memo. */
@@ -361,7 +373,7 @@ function dispatchSignature(message: PineTranscriptMessage): string {
   return JSON.stringify([
     own,
     placedHere,
-    assistantJoins.value.get(message.id),
+    assistantJoins.value.rows.get(message.id),
   ]);
 }
 
@@ -1123,8 +1135,8 @@ async function handleDrop(event: DragEvent): Promise<void> {
                   :can-rewrite="!isRunning"
                   :dispatch-pills="assistantDispatches.pills.get(message.id)"
                   :placed-dispatches="assistantDispatches.placed"
-                  :join-top="assistantJoins.get(message.id)?.top"
-                  :join-bottom="assistantJoins.get(message.id)?.bottom"
+                  :join-top="assistantJoins.rows.get(message.id)?.top"
+                  :join-bottom="assistantJoins.rows.get(message.id)?.bottom"
                   :rewrite-message="
                     props.sessionId ? rewriteMessage : undefined
                   "
@@ -1133,8 +1145,10 @@ async function handleDrop(event: DragEvent): Promise<void> {
               <MessageScrollerItem
                 v-if="assistantTyping.typing"
                 data-slot="assistant-typing-item"
+                :class="assistantJoins.typing && JOINED_MESSAGE_MARGIN_CLASS"
               >
                 <AssistantTypingBubble
+                  :join-top="assistantJoins.typing"
                   :note="assistantTyping.note"
                   :reviewing="
                     !!assistantTypingToolCallId &&
