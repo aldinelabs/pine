@@ -15,23 +15,31 @@ import AssistantTypingDots from "./AssistantTypingDots.vue";
  * One of the Orchestrator's replies, as a chat bubble. A reply written while
  * the conversation is open grows out of the typing dots, as a message
  * arrives in a chat; one already written shows as it is.
+ *
+ * The bubble takes its final size in the layout at once and grows by
+ * clipping, so the reply never re-wraps while it grows. The markdown renders
+ * over a few frames, so the bubble follows its size as it settles rather than
+ * measuring it once.
  */
 const props = defineProps<{
   /** Grow out of the typing dots when it appears. */
   grow?: boolean;
 }>();
 
+interface Size {
+  width: number;
+  height: number;
+}
+
 const box = useTemplateRef<ComponentPublicInstance>("box");
 const body = useTemplateRef<HTMLElement>("body");
 /** Rendered for one layout only, to measure the dots the reply grows from. */
 const dots = ref(props.grow ?? false);
-let growing: Animation[] = [];
-
-function stopGrowing(): void {
-  for (const animation of growing) animation.cancel();
-  growing = [];
-  if (body.value) body.value.style.width = "";
-}
+/** The size the bubble shows once its glide ends. */
+let shown: Size | undefined;
+let glide: { animation: Animation; from: Size; to: Size } | undefined;
+let observer: ResizeObserver | undefined;
+let revealed = false;
 
 function prefersReducedMotion(): boolean {
   return (
@@ -39,36 +47,93 @@ function prefersReducedMotion(): boolean {
   );
 }
 
+function element(): HTMLElement | undefined {
+  return box.value?.$el as HTMLElement | undefined;
+}
+
+/** The size on screen now, partway through a glide. */
+function onScreen(): Size | undefined {
+  if (!glide) return shown;
+  const progress = glide.animation.effect?.getComputedTiming().progress;
+  if (progress === null || progress === undefined) return glide.to;
+  return {
+    width: glide.from.width + (glide.to.width - glide.from.width) * progress,
+    height:
+      glide.from.height + (glide.to.height - glide.from.height) * progress,
+  };
+}
+
+/** Shows `size` of a bubble laid out at `full`, from its top start corner. */
+function clipTo(size: Size, full: Size): string {
+  return `inset(0 ${full.width - size.width}px ${full.height - size.height}px 0 round 1.5rem)`;
+}
+
+function glideToLayout(): void {
+  const bubble = element();
+  if (!bubble) return;
+  const full = { width: bubble.offsetWidth, height: bubble.offsetHeight };
+  const current = onScreen();
+  shown = full;
+  if (!current) return;
+  // It only grows: a side that shrank snaps to its new length.
+  const from = {
+    width: Math.min(current.width, full.width),
+    height: Math.min(current.height, full.height),
+  };
+  if (from.width === full.width && from.height === full.height) return;
+  glide?.animation.cancel();
+  // Inline until the animation applies, so no frame shows the whole bubble.
+  bubble.style.clipPath = clipTo(from, full);
+  const animation = bubble.animate(
+    [{ clipPath: clipTo(from, full) }, { clipPath: clipTo(full, full) }],
+    { duration: DURATION_MS, easing: EASE_OUT_EXPO },
+  );
+  glide = { animation, from, to: full };
+  const settle = () => {
+    if (glide?.animation !== animation) return;
+    glide = undefined;
+    bubble.style.clipPath = "";
+  };
+  animation.addEventListener("finish", settle, { once: true });
+  // Cancelling rejects `finished`; a glide cut short needs no handling.
+  animation.finished?.catch(() => {});
+  if (!revealed && body.value) {
+    revealed = true;
+    body.value
+      .animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: DURATION_MS,
+        easing: EASE_OUT_EXPO,
+      })
+      .finished?.catch(() => {});
+  }
+}
+
 onMounted(async () => {
   if (!dots.value) return;
-  const element = box.value?.$el as HTMLElement | undefined;
+  const bubble = element();
   // Measured before the first paint, so the dots never show here.
-  const from = element?.getBoundingClientRect();
+  if (bubble)
+    shown = { width: bubble.offsetWidth, height: bubble.offsetHeight };
   dots.value = false;
+  if (
+    !bubble ||
+    typeof bubble.animate !== "function" ||
+    typeof ResizeObserver === "undefined" ||
+    prefersReducedMotion()
+  )
+    return;
+  // Clipped to the dots until the first glide takes over.
+  bubble.style.clipPath = "inset(0 100% 100% 0)";
   await nextTick();
-  const inner = body.value;
-  if (!element || !from || !inner) return;
-  if (typeof element.animate !== "function" || prefersReducedMotion()) return;
-  const to = element.getBoundingClientRect();
-  // The reply keeps its final line breaks while the bubble grows around it;
-  // BubbleContent clips what does not fit yet.
-  inner.style.width = `${inner.getBoundingClientRect().width}px`;
-  const options = { duration: DURATION_MS, easing: EASE_OUT_EXPO };
-  const grow = element.animate(
-    [
-      { width: `${from.width}px`, height: `${from.height}px` },
-      { width: `${to.width}px`, height: `${to.height}px` },
-    ],
-    options,
-  );
-  const reveal = inner.animate([{ opacity: 0 }, { opacity: 1 }], options);
-  growing = [grow, reveal];
-  // Cancelling rejects `finished`; a cancelled grow needs no handling.
-  for (const animation of growing) animation.finished?.catch(() => {});
-  grow.addEventListener("finish", stopGrowing, { once: true });
+  // ResizeObserver runs before paint, with the reply laid out.
+  observer = new ResizeObserver(glideToLayout);
+  observer.observe(bubble);
 });
 
-onBeforeUnmount(stopGrowing);
+onBeforeUnmount(() => {
+  observer?.disconnect();
+  glide?.animation.cancel();
+});
 </script>
 
 <template>

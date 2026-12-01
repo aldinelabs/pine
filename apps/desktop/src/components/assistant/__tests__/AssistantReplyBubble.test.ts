@@ -1,10 +1,44 @@
 import { flushPromises, mount } from "@vue/test-utils";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AssistantReplyBubble from "../AssistantReplyBubble.vue";
 
 const EASING = { duration: 500, easing: "cubic-bezier(0.16, 1, 0.3, 1)" };
 
-afterEach(() => vi.restoreAllMocks());
+let notify: () => void = () => {};
+let size = { width: 56, height: 40 };
+
+beforeEach(() => {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(callback: () => void) {
+        notify = callback;
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  size = { width: 56, height: 40 };
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(
+    () => size.width,
+  );
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
+    () => size.height,
+  );
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+function animation(progress: number | null = null): Animation {
+  return Object.assign(new EventTarget(), {
+    cancel: vi.fn(),
+    finished: Promise.resolve(),
+    effect: { getComputedTiming: () => ({ progress }) },
+  }) as unknown as Animation;
+}
 
 function mountBubble(grow: boolean) {
   return mount(AssistantReplyBubble, {
@@ -14,38 +48,36 @@ function mountBubble(grow: boolean) {
 }
 
 describe("AssistantReplyBubble", () => {
-  it("grows out of the typing dots with the app's curve", async () => {
-    const sizes = [
-      { width: 56, height: 40 },
-      { width: 220, height: 64 },
-      { width: 192, height: 44 },
-    ];
-    let measured = 0;
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-      () => ({ ...sizes[Math.min(measured++, 2)] }) as DOMRect,
-    );
-    const animate = vi.fn(
-      () =>
-        Object.assign(new EventTarget(), {
-          cancel: vi.fn(),
-        }) as unknown as Animation,
-    );
+  it("grows out of the typing dots, following the reply as it renders", async () => {
+    const animate = vi.fn(() => animation(0.5));
     vi.spyOn(HTMLElement.prototype, "animate").mockImplementation(animate);
-
     const wrapper = mountBubble(true);
     await flushPromises();
-
     expect(wrapper.find(".assistant-typing-dot").exists()).toBe(false);
     expect(wrapper.text()).toContain("好，结束了告诉你。");
+
+    size = { width: 120, height: 40 };
+    notify();
     expect(animate).toHaveBeenCalledWith(
       [
-        { width: "56px", height: "40px" },
-        { width: "220px", height: "64px" },
+        { clipPath: "inset(0 64px 0px 0 round 1.5rem)" },
+        { clipPath: "inset(0 0px 0px 0 round 1.5rem)" },
       ],
       EASING,
     );
     expect(animate).toHaveBeenCalledWith(
       [{ opacity: 0 }, { opacity: 1 }],
+      EASING,
+    );
+
+    // The markdown fills in: the glide carries on from the size on screen.
+    size = { width: 220, height: 64 };
+    notify();
+    expect(animate).toHaveBeenLastCalledWith(
+      [
+        { clipPath: "inset(0 132px 24px 0 round 1.5rem)" },
+        { clipPath: "inset(0 0px 0px 0 round 1.5rem)" },
+      ],
       EASING,
     );
     wrapper.unmount();
@@ -56,6 +88,7 @@ describe("AssistantReplyBubble", () => {
     vi.spyOn(HTMLElement.prototype, "animate").mockImplementation(animate);
     const wrapper = mountBubble(false);
     await flushPromises();
+    notify();
 
     expect(wrapper.text()).toContain("好，结束了告诉你。");
     expect(animate).not.toHaveBeenCalled();
