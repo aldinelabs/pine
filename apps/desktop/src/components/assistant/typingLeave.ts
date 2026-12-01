@@ -20,14 +20,13 @@ export function leaveTypingBubble(item: Element, done: () => void): void {
   const composer = row
     .closest(".session-layout")
     ?.querySelector('[data-slot="session-composer"]');
-  const sink =
-    composer
-      ? Math.max(
-          0,
-          composer.getBoundingClientRect().top -
-            bubble.getBoundingClientRect().top,
-        )
-      : 0;
+  const sink = composer
+    ? Math.max(
+        0,
+        composer.getBoundingClientRect().top -
+          bubble.getBoundingClientRect().top,
+      )
+    : 0;
   bubble
     .animate(
       [
