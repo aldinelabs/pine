@@ -26,9 +26,6 @@ const props = defineProps<{
   grow?: boolean;
 }>();
 
-/** How far below its place a reply starts as it appears. */
-const RISE_PX = 24;
-
 interface Size {
   width: number;
   height: number;
@@ -102,16 +99,11 @@ function glideToLayout(): void {
   animation.finished?.catch(() => {});
   if (!revealed && body.value) {
     revealed = true;
-    const options = { duration: DURATION_MS, easing: EASE_OUT_EXPO };
     body.value
-      .animate([{ opacity: 0 }, { opacity: 1 }], options)
-      .finished?.catch(() => {});
-    // It rises into place as it grows, as a sent message does.
-    bubble
-      .animate(
-        [{ transform: `translateY(${RISE_PX}px)` }, { transform: "none" }],
-        options,
-      )
+      .animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: DURATION_MS,
+        easing: EASE_OUT_EXPO,
+      })
       .finished?.catch(() => {});
   }
 }

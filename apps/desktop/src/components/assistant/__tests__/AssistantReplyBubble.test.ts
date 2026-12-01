@@ -48,7 +48,7 @@ function mountBubble(grow: boolean) {
 }
 
 describe("AssistantReplyBubble", () => {
-  it("rises and grows out of the typing dots, following the reply as it renders", async () => {
+  it("grows out of the typing dots, following the reply as it renders", async () => {
     const animate = vi.fn(() => animation(0.5));
     vi.spyOn(HTMLElement.prototype, "animate").mockImplementation(animate);
     const wrapper = mountBubble(true);
@@ -67,10 +67,6 @@ describe("AssistantReplyBubble", () => {
     );
     expect(animate).toHaveBeenCalledWith(
       [{ opacity: 0 }, { opacity: 1 }],
-      EASING,
-    );
-    expect(animate).toHaveBeenCalledWith(
-      [{ transform: "translateY(24px)" }, { transform: "none" }],
       EASING,
     );
 
