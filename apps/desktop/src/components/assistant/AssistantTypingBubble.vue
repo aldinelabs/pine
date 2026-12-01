@@ -1,8 +1,13 @@
 <script setup lang="ts">
-import { onMounted, useTemplateRef, type ComponentPublicInstance } from "vue";
+import {
+  onBeforeUnmount,
+  onMounted,
+  useTemplateRef,
+  type ComponentPublicInstance,
+} from "vue";
 import { useI18n } from "vue-i18n";
 import { useHeightGlide } from "@/composables/useHeightGlide";
-import { prefersReducedMotion } from "@/lib/animateScroll";
+import { isScrollAnimating, prefersReducedMotion } from "@/lib/animateScroll";
 import { DURATION_MS, EASE_OUT_EXPO } from "@/lib/motion";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import ProjectToolCallMarker from "@/components/project/ProjectToolCallMarker.vue";
@@ -12,8 +17,8 @@ import AssistantTypingDots from "./AssistantTypingDots.vue";
 /**
  * The Orchestrator typing, in place of its thinking and tool calls: three
  * dots, and a short note of what it is doing, in the words the tool's marker
- * uses elsewhere. It rises from the composer into place as the user's
- * message does when sent, on the same curve and clock as that scroll.
+ * uses elsewhere. Once the user's sent message has scrolled into place, it
+ * rises from the composer as that message did, on the same curve and clock.
  */
 defineProps<{
   note?: AssistantActivityNote;
@@ -26,6 +31,24 @@ const { t } = useI18n();
 useHeightGlide(useTemplateRef("box"), useTemplateRef("line"), "width");
 
 const bubble = useTemplateRef<ComponentPublicInstance>("bubble");
+/** Never waits longer than this for the sent message's scroll. */
+const SCROLL_WAIT_LIMIT_MS = 2000;
+let frame: number | undefined;
+
+/** Rises from the composer's top into place, as a sent message does. */
+function rise(element: HTMLElement, composer: Element): void {
+  element.style.visibility = "";
+  const distance =
+    composer.getBoundingClientRect().top - element.getBoundingClientRect().top;
+  if (distance <= 1) return;
+  element
+    .animate(
+      [{ transform: `translateY(${distance}px)` }, { transform: "none" }],
+      { duration: DURATION_MS, easing: EASE_OUT_EXPO },
+    )
+    .finished?.catch(() => {});
+}
+
 onMounted(() => {
   const element = bubble.value?.$el as HTMLElement | undefined;
   if (!element || typeof element.animate !== "function") return;
@@ -34,17 +57,31 @@ onMounted(() => {
     .closest(".session-layout")
     ?.querySelector('[data-slot="session-composer"]');
   if (!composer) return;
-  // Shown while the sent message still scrolls up, it rides that scroll;
-  // shown after it, it makes the same trip from the composer itself.
-  const rise =
-    composer.getBoundingClientRect().top - element.getBoundingClientRect().top;
-  if (rise <= 1) return;
-  element
-    .animate([{ transform: `translateY(${rise}px)` }, { transform: "none" }], {
-      duration: DURATION_MS,
-      easing: EASE_OUT_EXPO,
-    })
-    .finished?.catch(() => {});
+  const viewport = element.closest<HTMLElement>(
+    '[data-slot="message-scroller-viewport"]',
+  );
+  // The sent message scrolls up first; the bubble waits out of sight until
+  // that scroll ends, then makes its own trip, so the two never move at once.
+  // The scroll may start a frame after the bubble mounts, so it looks then.
+  element.style.visibility = "hidden";
+  const since = performance.now();
+  const waitForScroll = () => {
+    frame = undefined;
+    if (
+      viewport &&
+      isScrollAnimating(viewport) &&
+      performance.now() - since < SCROLL_WAIT_LIMIT_MS
+    ) {
+      frame = window.requestAnimationFrame(waitForScroll);
+      return;
+    }
+    rise(element, composer);
+  };
+  frame = window.requestAnimationFrame(waitForScroll);
+});
+
+onBeforeUnmount(() => {
+  if (frame !== undefined) window.cancelAnimationFrame(frame);
 });
 </script>
 
