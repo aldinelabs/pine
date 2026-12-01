@@ -13,6 +13,10 @@ import {
   showsInAssistantView,
   type AssistantActivity,
 } from "@/components/assistant/activity";
+import {
+  dispatchLayout,
+  type DispatchLayout,
+} from "@/components/assistant/dispatchLayout";
 import { assistantViewKey } from "@/components/assistant/context";
 import { useAssistantEntry } from "@/composables/useAssistantEntry";
 import { ASSISTANT_COMPOSER_TARGET } from "@/shared/assistant";
@@ -296,9 +300,37 @@ function messageItemClass(
   index: number,
 ): string | undefined {
   const message = list[index];
-  if (isAssistant.value && message && !showsInAssistantView(message))
+  if (
+    isAssistant.value &&
+    message &&
+    !showsInAssistantView(message, assistantDispatches.value.placed)
+  )
     return EMPTY_MESSAGE_MARGIN_CLASS;
   return transcriptItemClass(list, index);
+}
+
+/** Where the Orchestrator's dispatches and reports show, in its replies. */
+const assistantDispatches = computed<DispatchLayout>(() =>
+  isAssistant.value
+    ? dispatchLayout(renderedMessages.value, isRunning.value)
+    : { pills: new Map(), placed: new Set() },
+);
+
+/** What of the dispatch layout a message row draws, for its memo. */
+function dispatchSignature(message: PineTranscriptMessage): string {
+  if (!isAssistant.value) return "";
+  const { pills, placed } = assistantDispatches.value;
+  const own = pills.get(message.id);
+  const placedHere = message.blocks
+    .map((block) =>
+      block.type === "toolCall" && placed.has(block.toolCall.id)
+        ? block.toolCall.id
+        : block.type === "sessionNotice" && placed.has(message.id)
+          ? message.id
+          : "",
+    )
+    .join(",");
+  return JSON.stringify([own, placedHere]);
 }
 
 /** The Orchestrator typing, and what it is doing, while its turn runs. */
@@ -1044,6 +1076,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
                   message,
                   messageRenderSignature(message),
                   messageItemClass(renderedMessages, index),
+                  dispatchSignature(message),
                 ]"
                 :message-id="message.id"
                 :scroll-anchor="message.role === 'user'"
@@ -1056,6 +1089,8 @@ async function handleDrop(event: DragEvent): Promise<void> {
                   :reviewing-tool-call-ids="reviewingToolCallIds"
                   :awaiting-approval-tool-call-ids="awaitingApprovalToolCallIds"
                   :can-rewrite="!isRunning"
+                  :dispatch-pills="assistantDispatches.pills.get(message.id)"
+                  :placed-dispatches="assistantDispatches.placed"
                   :rewrite-message="
                     props.sessionId ? rewriteMessage : undefined
                   "

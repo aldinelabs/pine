@@ -25,11 +25,20 @@ export function isWrittenText(
  * leaves out thinking and tool calls (save its dispatch cards) and the text
  * still being typed.
  */
-export function showsInAssistantView(message: ActivityMessage): boolean {
+export function showsInAssistantView(
+  message: ActivityMessage & { id?: string },
+  /** Dispatches and reports drawn in a reply instead (see dispatchLayout). */
+  placed?: ReadonlySet<string>,
+): boolean {
   if (message.role !== "assistant") return true;
   return message.blocks.some((block, index) => {
     if (block.type === "thinking") return false;
-    if (block.type === "toolCall") return isDispatchToolCall(block.toolCall);
+    if (block.type === "toolCall")
+      return (
+        isDispatchToolCall(block.toolCall) && !placed?.has(block.toolCall.id)
+      );
+    if (block.type === "sessionNotice")
+      return !(message.id !== undefined && placed?.has(message.id));
     if (block.type === "text")
       return block.text.trim() !== "" && isWrittenText(message, index);
     return true;
