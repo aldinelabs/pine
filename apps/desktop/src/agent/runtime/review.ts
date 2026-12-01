@@ -1,4 +1,10 @@
-import type { Api, Model, ModelsApiStreamOptions } from "@earendil-works/pi-ai";
+import { randomUUID } from "node:crypto";
+import {
+  getOpenCodeSessionHeaders,
+  type Api,
+  type Model,
+  type ModelsApiStreamOptions,
+} from "@earendil-works/pi-ai";
 import type { GateTurnContext, JudgeRequest, JudgeRuling } from "../gate";
 import { REVIEW_FAILURE_MESSAGES } from "../../shared/approvalReasons";
 import type { PineUserProfile } from "../../shared/userProfile";
@@ -562,19 +568,27 @@ export function parseApprovalExplanations(
  * omitting options is the off state there (passing an effort would ENABLE
  * thinking); Responses-style APIs default to medium effort unless lowered;
  * Anthropic needs thinkingEnabled: false.
+ *
+ * These one-off calls (judge, titles, rewrites, translations, suggestions)
+ * belong to no conversation, but OpenCode rejects any request without an
+ * x-opencode-session header, so each call gets a throwaway id there. Only
+ * the header is set, not `sessionId`, so other providers keep routing these
+ * calls by prompt prefix instead of a random cache key.
  */
 export function judgeStreamOptions(
   model: Model<Api>,
   signal: AbortSignal,
 ): ModelsApiStreamOptions<Api> {
+  const headers = getOpenCodeSessionHeaders(model, randomUUID());
+  const base = headers ? { signal, headers } : { signal };
   switch (model.api) {
     case "anthropic-messages":
-      return { signal, thinkingEnabled: false };
+      return { ...base, thinkingEnabled: false };
     case "openai-responses":
     case "openai-codex-responses":
     case "azure-openai-responses":
-      return { signal, reasoningEffort: "minimal" };
+      return { ...base, reasoningEffort: "minimal" };
     default:
-      return { signal };
+      return base;
   }
 }

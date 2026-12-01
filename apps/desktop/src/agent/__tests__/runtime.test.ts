@@ -365,6 +365,38 @@ describe("judgeStreamOptions", () => {
       judgeStreamOptions(modelWithApi("openai-completions"), signal),
     ).toEqual({ signal });
   });
+
+  it("gives each OpenCode call its own throwaway session header", () => {
+    const opencode = (provider: string, baseUrl: string) =>
+      ({
+        api: "openai-completions",
+        provider,
+        baseUrl,
+      }) as unknown as Model<Api>;
+    const header = (model: Model<Api>) =>
+      judgeStreamOptions(model, signal).headers?.["x-opencode-session"];
+
+    const first = header(
+      opencode("opencode-go", "https://opencode.ai/zen/go/v1"),
+    );
+    const second = header(
+      opencode("opencode-go", "https://opencode.ai/zen/go/v1"),
+    );
+    expect(first).toMatch(/^[0-9a-f-]{36}$/);
+    expect(second).toMatch(/^[0-9a-f-]{36}$/);
+    expect(second).not.toBe(first);
+    // Custom providers that point at OpenCode need the header too.
+    expect(header(opencode("custom", "https://opencode.ai/zen/v1"))).toMatch(
+      /^[0-9a-f-]{36}$/,
+    );
+    // Nothing changes for other providers, and no random cache key is set.
+    const other = judgeStreamOptions(
+      opencode("openrouter", "https://openrouter.ai/api/v1"),
+      signal,
+    );
+    expect(other).toEqual({ signal });
+    expect(other.sessionId).toBeUndefined();
+  });
 });
 
 describe("normalizeGeneratedTitle", () => {
