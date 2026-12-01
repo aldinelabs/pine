@@ -3323,6 +3323,9 @@ export default {
     enabled: "Activada",
     runNow: "Ejecutar ahora",
     instructions: "Instrucciones",
+    orchestrator: "Avisar al Director",
+    orchestratorDescription:
+      "Tras cada ejecución, el Director conoce el resultado y te avisa cuando importa.",
     refresh: "Actualizar",
     showNothingRuns: "Mostrar ejecuciones sin novedades",
     markAllRead: "Marcar todo como leído",

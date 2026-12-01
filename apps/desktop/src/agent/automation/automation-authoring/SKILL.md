@@ -96,6 +96,11 @@ name you choose (lowercase-with-dashes). Only the user enters values.
   everything the run reads back.
 - `notify`: `on-findings` (default), `always`, or `never`. Failures always
   notify.
+- `orchestrator` (in `delivery`, default `true`): tells the Orchestrator
+  after each run that found something or failed, and with `notify` set to
+  `always` one that found nothing too, so it can tell the user when it
+  matters. Set `false` only when the user does not want it to hear about
+  this automation. The user can also switch it in the automation's details.
 - `maxRunsPerDay` (default 100) is a backstop: once reached, later triggers
   that day are skipped and the user is told once.
 - `outputs` are where results land. A run that neither calls

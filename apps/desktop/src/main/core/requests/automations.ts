@@ -16,6 +16,7 @@ import {
   RESPOND_AUTOMATION_APPROVAL_CHANNEL,
   RUN_AUTOMATION_NOW_CHANNEL,
   SET_AUTOMATION_ENABLED_CHANNEL,
+  SET_AUTOMATION_ORCHESTRATOR_CHANNEL,
   SET_AUTOMATION_SECRET_CHANNEL,
   type AutomationHostOperation,
   type AutomationSecretSummary,
@@ -108,6 +109,19 @@ export function registerAutomationRequests(core: PineCore): void {
     );
     return { updated: true };
   });
+
+  core.handle(
+    SET_AUTOMATION_ORCHESTRATOR_CHANNEL,
+    async (_context, request) => {
+      const parsed = identity.extend({ enabled: z.boolean() }).parse(request);
+      await core.automations.setOrchestrator(
+        parsed.projectId,
+        parsed.automationId,
+        parsed.enabled,
+      );
+      return { updated: true };
+    },
+  );
 
   core.handle(CHECK_AUTOMATION_CHANNEL, async (context, request) => {
     local(context.source, "Checking an automation");

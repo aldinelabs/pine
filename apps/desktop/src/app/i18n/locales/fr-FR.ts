@@ -3341,6 +3341,9 @@ export default {
     enabled: "Activée",
     runNow: "Exécuter maintenant",
     instructions: "Instructions",
+    orchestrator: "Prévenir le Chef d’orchestre",
+    orchestratorDescription:
+      "Après chaque exécution, le Chef d’orchestre apprend le résultat et vous prévient quand c’est utile.",
     refresh: "Actualiser",
     showNothingRuns: "Afficher les exécutions sans nouveauté",
     markAllRead: "Tout marquer comme lu",

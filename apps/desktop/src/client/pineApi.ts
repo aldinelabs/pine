@@ -30,6 +30,7 @@ import {
   RESPOND_AUTOMATION_APPROVAL_CHANNEL,
   RUN_AUTOMATION_NOW_CHANNEL,
   SET_AUTOMATION_ENABLED_CHANNEL,
+  SET_AUTOMATION_ORCHESTRATOR_CHANNEL,
   SET_AUTOMATION_SECRET_CHANNEL,
   type AutomationRevealEvent,
   type AutomationsChangedEvent,
@@ -401,6 +402,8 @@ function createAutomationsApi(transport: PineTransport): PineAutomationsApi {
     run: (request) => transport.invoke(GET_AUTOMATION_RUN_CHANNEL, request),
     setEnabled: (request) =>
       transport.invoke(SET_AUTOMATION_ENABLED_CHANNEL, request),
+    setOrchestrator: (request) =>
+      transport.invoke(SET_AUTOMATION_ORCHESTRATOR_CHANNEL, request),
     runNow: (request) => transport.invoke(RUN_AUTOMATION_NOW_CHANNEL, request),
     delete: (request) => transport.invoke(DELETE_AUTOMATION_CHANNEL, request),
     markRunsRead: (request) =>

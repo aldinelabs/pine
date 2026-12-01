@@ -3131,6 +3131,9 @@ export default {
     enabled: "已启用",
     runNow: "立即运行",
     instructions: "指令",
+    orchestrator: "通知指挥中心",
+    orchestratorDescription:
+      "每次运行后告诉指挥中心结果，由它在值得的时候告诉你。",
     refresh: "刷新",
     showNothingRuns: "显示没有新内容的运行",
     markAllRead: "全部标为已读",

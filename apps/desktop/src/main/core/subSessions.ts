@@ -136,6 +136,35 @@ function lastReply(messages: readonly PineTextMessage[]): string {
  * What the parent's model reads about its sub-session. For the Orchestrator,
  * `dispatchedTo` names the project it dispatched the session to.
  */
+/** What the Orchestrator reads when an automation run it hears about ends. */
+export function automationRunContent(run: {
+  sessionId?: string;
+  projectId: string;
+  projectName: string;
+  automationName: string;
+  status: "findings" | "nothing" | "failed";
+  summary?: string;
+  error?: string;
+}): string {
+  const guidance =
+    run.status === "failed"
+      ? "This automation run failed. Tell the user briefly which automation failed and why, and that they can look at it in Pine's automations; do not rerun or change it on your own."
+      : "An automation the user set up ran on its own. Tell the user what it found when it is worth their attention now; when it is routine or nothing new, call stay_quiet. Do not act on its findings, dispatch work or rerun it unless the user asks.";
+  return [
+    "<automation-run-notification>",
+    `  <automation>${escapeXml(run.automationName)}</automation>`,
+    `  <project>${escapeXml(run.projectName)} (${run.projectId})</project>`,
+    run.sessionId ? `  <session-id>${run.sessionId}</session-id>` : "",
+    `  <status>${run.status}</status>`,
+    run.summary ? `  <summary>${escapeXml(run.summary)}</summary>` : "",
+    run.error ? `  <error>${escapeXml(run.error)}</error>` : "",
+    `  <guidance>${guidance}</guidance>`,
+    "</automation-run-notification>",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
 export function noticeContent(
   notice: PineSessionNotice,
   reply: string,

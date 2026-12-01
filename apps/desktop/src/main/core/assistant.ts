@@ -63,6 +63,7 @@ import {
   startBackgroundSession,
 } from "./requests/sessions";
 import {
+  automationRunContent,
   childrenOf,
   messageText,
   parentOf,
@@ -845,6 +846,56 @@ export class AssistantService {
    * conversation and a desktop notification. An approval waits on its own
    * card instead.
    */
+  /**
+   * An automation run ended that its automation tells the Orchestrator
+   * about: it hears of it as of a dispatched session's report, and may tell
+   * the user or stay quiet. Nothing happens before the user has an
+   * Orchestrator conversation.
+   */
+  async relayAutomationRun(run: {
+    id: string;
+    projectId: string;
+    automationName: string;
+    status: string;
+    sessionId?: string;
+    report?: { summary: string };
+    error?: string;
+  }): Promise<void> {
+    if (
+      run.status !== "findings" &&
+      run.status !== "nothing" &&
+      run.status !== "failed"
+    )
+      return;
+    const thread = await this.thread();
+    if (!thread) return;
+    const project = await this.core.repository
+      .get(run.projectId)
+      .catch(() => undefined);
+    const projectName = isTemporaryWorkspace(run.projectId)
+      ? "No Project"
+      : (project?.name ?? "");
+    const notice: PineSessionNotice = {
+      sessionId: run.sessionId ?? run.id,
+      projectId: run.projectId,
+      state: run.status === "failed" ? "failed" : "finished",
+      title: run.automationName,
+    };
+    await this.relay(
+      thread,
+      notice,
+      automationRunContent({
+        ...(run.sessionId ? { sessionId: run.sessionId } : {}),
+        projectId: run.projectId,
+        projectName,
+        automationName: run.automationName,
+        status: run.status,
+        ...(run.report?.summary ? { summary: run.report.summary } : {}),
+        ...(run.error ? { error: run.error } : {}),
+      }),
+    );
+  }
+
   async relay(
     thread: string,
     notice: PineSessionNotice,

@@ -371,6 +371,37 @@ describe("the Assistant's dispatches", () => {
     );
   });
 
+  it("hears an automation's run as a report, once it has a conversation", async () => {
+    const { service, agentHost } = await fixture();
+    const run = {
+      id: "run-1",
+      projectId: BLOG,
+      automationName: "Daily digest",
+      status: "findings",
+      sessionId: "run-session",
+      report: { summary: "Three new posts." },
+    };
+
+    await service.relayAutomationRun(run);
+    expect(agentHost.notifySession).not.toHaveBeenCalled();
+
+    listOrchestratorSessions.mockResolvedValue([storedConversation]);
+    await service.relayAutomationRun({ ...run, status: "skipped" });
+    expect(agentHost.notifySession).not.toHaveBeenCalled();
+    await service.relayAutomationRun(run);
+    expect(agentHost.notifySession).toHaveBeenCalledExactlyOnceWith(
+      ASSISTANT_SESSION,
+      {
+        sessionId: "run-session",
+        projectId: BLOG,
+        state: "finished",
+        title: "Daily digest",
+      },
+      expect.stringContaining("<summary>Three new posts.</summary>"),
+      { triggerTurn: true },
+    );
+  });
+
   it("answers no session but the Assistant's", async () => {
     const { service } = await fixture();
 

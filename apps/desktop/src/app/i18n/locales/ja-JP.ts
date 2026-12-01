@@ -3292,6 +3292,9 @@ export default {
     enabled: "有効",
     runNow: "今すぐ実行",
     instructions: "指示",
+    orchestrator: "指揮者に知らせる",
+    orchestratorDescription:
+      "実行のたびに結果を指揮者に伝え、知らせるべきときに指揮者から連絡します。",
     refresh: "更新",
     showNothingRuns: "新しい内容がない実行も表示",
     markAllRead: "すべて既読にする",
