@@ -1074,9 +1074,10 @@ export function sessionSearchQuery(query: string): string {
 }
 
 /**
- * A message without the routing line Pine puts before a sub-session's first
- * message or a message relayed from another session; it is not what the
- * conversation is about, so titles and previews skip it.
+ * A message without the routing line Pine puts before a sub-session's or
+ * dispatched session's first message or a message relayed from another
+ * session; it is not what the conversation is about, so titles and previews
+ * skip it.
  */
 export function withoutRelayPrefix(text: string): string {
   return parseRelayPrefix(text).body;
@@ -1092,6 +1093,13 @@ export interface PineRelaySource {
 }
 
 const SUB_SESSION_PREFIX = /^\[Sub-session of ([^\s.\]]+)\.[^\]]*\]\s*/;
+/** The Orchestrator's dispatches; the session view says so on its own line. */
+const DISPATCHED_PREFIX = /^\[Dispatched by Pine's Orchestrator\.[^\]]*\]\s*/;
+
+/** The first message of a session the Orchestrator dispatched. */
+export function dispatchedMessage(message: string): string {
+  return `[Dispatched by Pine's Orchestrator. Pine reports your reply to the Orchestrator each time you finish a turn, so end with what the user needs to know.]\n\n${message}`;
+}
 const RELAYED_PREFIX =
   /^\[Message from session (?:"([^"\]]*)" )?\(([^)\]]+)\)\]\s*/;
 
@@ -1106,6 +1114,8 @@ export function parseRelayPrefix(text: string): {
       source: { kind: "parent", sessionId: started[1] },
       body: text.slice(started[0].length),
     };
+  const dispatched = DISPATCHED_PREFIX.exec(text);
+  if (dispatched) return { body: text.slice(dispatched[0].length) };
   const relayed = RELAYED_PREFIX.exec(text);
   if (relayed?.[2])
     return {
