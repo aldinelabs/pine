@@ -2289,6 +2289,11 @@ export default {
             complete: "설정을 확인했습니다",
             error: "설정을 확인하지 못했습니다",
           },
+          quiet: {
+            running: "지금은 알리지 않기로 하는 중",
+            complete: "지금은 알리지 않기로 함",
+            error: "먼저 답장해야 함",
+          },
         },
         liveContext: {
           read: {

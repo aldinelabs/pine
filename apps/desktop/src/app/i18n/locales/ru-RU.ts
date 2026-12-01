@@ -2320,6 +2320,11 @@ export default {
             complete: "Настройки прочитаны",
             error: "Не удалось прочитать настройки",
           },
+          quiet: {
+            running: "Решает пока не писать",
+            complete: "Пока не пишет",
+            error: "Сначала нужно ответить",
+          },
         },
         liveContext: {
           read: {

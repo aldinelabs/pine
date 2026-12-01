@@ -53,6 +53,11 @@ export const PINE_OVERVIEW_TOOL_NAME = "pine_overview" as const;
 export const DISPATCH_TASK_TOOL_NAME = "dispatch_task" as const;
 export const SESSION_DIGEST_TOOL_NAME = "session_digest" as const;
 export const SETTINGS_READ_TOOL_NAME = "settings_read" as const;
+/**
+ * Ends a turn a dispatched session's report started without messaging the
+ * user. Written text is always the message; this tool only means "none".
+ */
+export const STAY_QUIET_TOOL_NAME = "stay_quiet" as const;
 
 /** What a window needs to open the Assistant. */
 export interface AssistantState {

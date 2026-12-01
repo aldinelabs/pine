@@ -2301,6 +2301,11 @@ export default {
             complete: "Read settings",
             error: "Couldn’t read settings",
           },
+          quiet: {
+            running: "Deciding to hold off",
+            complete: "Held off for now",
+            error: "Needs to reply first",
+          },
         },
         liveContext: {
           read: {

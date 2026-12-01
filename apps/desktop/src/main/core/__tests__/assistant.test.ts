@@ -594,6 +594,38 @@ describe("the Assistant's desktop conversation", () => {
     expect(notify).toHaveBeenCalledOnce();
   });
 
+  it("shows nothing when the Orchestrator stayed quiet", async () => {
+    const { runtimes, service } = await fixture();
+    const notify = vi.fn();
+    service.notify = notify;
+    // An older reply, then the report whose turn wrote nothing.
+    runtimes.loadMessages.mockResolvedValueOnce({
+      hasMore: false,
+      messages: [
+        reply("首页已修好。"),
+        {
+          role: "assistant",
+          createdAt: "2026-11-24T00:00:01.000Z",
+          blocks: [
+            {
+              type: "sessionNotice",
+              notice: {
+                sessionId: DISPATCHED,
+                projectId: BLOG,
+                state: "finished",
+              },
+            },
+          ],
+        } as unknown as PineTextMessage,
+      ],
+    });
+
+    await service.relay(ASSISTANT_SESSION, notice("finished"), "d");
+    await service.turnEnded(ASSISTANT_SESSION, "idle");
+
+    expect(notify).not.toHaveBeenCalled();
+  });
+
   it("drops a deleted conversation's pending replies", async () => {
     const { service } = await fixture();
     const notify = vi.fn();

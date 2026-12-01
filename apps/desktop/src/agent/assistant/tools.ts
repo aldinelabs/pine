@@ -23,6 +23,7 @@ import {
   PINE_OVERVIEW_TOOL_NAME,
   SESSION_DIGEST_TOOL_NAME,
   SETTINGS_READ_TOOL_NAME,
+  STAY_QUIET_TOOL_NAME,
   type AssistantAutomationFact,
   type AssistantDigest,
   type AssistantHostOperation,
@@ -45,6 +46,7 @@ import {
 } from "../../shared/memory";
 import { sessionSearchQuery } from "../../shared/sessions";
 import { createDatetimeToolDefinition } from "../datetimeTool";
+import { createStayQuietToolDefinition } from "./stayQuiet";
 import type {
   AgentHostRequest,
   AgentHostResponse,
@@ -68,6 +70,7 @@ export const ASSISTANT_TOOL_NAMES = [
   PINE_OVERVIEW_TOOL_NAME,
   DISPATCH_TASK_TOOL_NAME,
   SESSION_DIGEST_TOOL_NAME,
+  STAY_QUIET_TOOL_NAME,
   UI_SESSION_SEARCH_TOOL_NAME,
   UI_SESSION_READ_TOOL_NAME,
   UI_SESSION_SEND_TOOL_NAME,
@@ -839,6 +842,7 @@ export function createAssistantToolDefinitions(
     overviewTool,
     dispatchTool,
     digestTool,
+    createStayQuietToolDefinition(),
     searchTool,
     readTool,
     sendTool,
