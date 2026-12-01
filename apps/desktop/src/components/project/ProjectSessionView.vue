@@ -1123,7 +1123,6 @@ async function handleDrop(event: DragEvent): Promise<void> {
                 <MessageScrollerItem
                   v-if="assistantTyping.typing"
                   data-slot="assistant-typing-item"
-                  :data-joined="assistantJoins.typing ? '' : undefined"
                   :class="assistantJoins.typing && JOINED_MESSAGE_MARGIN_CLASS"
                 >
                   <AssistantTypingBubble

@@ -780,20 +780,19 @@ differences:
   corners ease into the joined shape. The typing bubble joins a reply above
   it the same way, fading in under it rather than rising from the composer.
 - While the Orchestrator works, a grey bubble at the end of the conversation
-  (once the user's sent message has scrolled into place, rising up from the composer and fading in as that message did) shows three animated typing dots, with a short note of its latest step
+  (rising up from the composer and fading in along with the user's sent message) shows three animated typing dots, with a short note of its latest step
   ("Thinking", or a tool such as "Looking over Pine", then "Looked over Pine"
   once done) until the next step replaces it. A reply is not shown word by
   word: once written, it grows smoothly out of the typing bubble, note and
-  all, into the whole message. In a new conversation the typing bubble
-  appears once the first message is in place.
+  all, into the whole message.
 - Each user message shows where it came from: "From desktop" or "From
   WeChat".
 - A report does not always get a reply. When a dispatched session reports,
   the typing bubble shows while the Orchestrator decides; if the report needs
   nothing from the user yet (for example, other sessions of the same request
   are still running), it sends no message: no WeChat message, no desktop
-  notification, and the typing bubble leaves the way it came (sinking back
-  into the composer, or fading where it is when joined under a reply). The
+  notification, and the typing bubble sinks back into the composer as it
+  fades out. The
   Orchestrator tells the user about reports held this way the next time it
   writes. When the user writes, the Orchestrator always answers.
 - Approvals the Orchestrator needs use the usual Approval required card; only

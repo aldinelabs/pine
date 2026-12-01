@@ -4,12 +4,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
 import AssistantTypingBubble from "../AssistantTypingBubble.vue";
 
-const scrolling = vi.hoisted(() => ({ value: false }));
-vi.mock("@/lib/animateScroll", async (original) => ({
-  ...(await original<typeof import("@/lib/animateScroll")>()),
-  isScrollAnimating: () => scrolling.value,
-}));
-
 function mountBubble(
   props: InstanceType<typeof AssistantTypingBubble>["$props"],
 ) {
@@ -44,18 +38,12 @@ describe("AssistantTypingBubble", () => {
       () => ({ finished: Promise.resolve() }) as unknown as Animation,
     );
     vi.spyOn(HTMLElement.prototype, "animate").mockImplementation(animate);
-    const frames: FrameRequestCallback[] = [];
-    vi.spyOn(window, "requestAnimationFrame").mockImplementation((step) => {
-      frames.push(step);
-      return frames.length;
-    });
-    const nextFrame = () => frames.shift()?.(performance.now());
     const wrapper = mount(AssistantTypingBubble, {
       props,
       attachTo: host,
       global: { plugins: [createAppI18n("zh-CN"), createPinia()] },
     });
-    return { animate, nextFrame, wrapper };
+    return { animate, wrapper };
   }
 
   const RISE = [
@@ -66,17 +54,13 @@ describe("AssistantTypingBubble", () => {
     { duration: 500, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
   ];
 
-  it("rises from the composer into place, as a sent message does", () => {
-    scrolling.value = false;
-    const { animate, nextFrame } = setUpLayout();
-    nextFrame();
+  it("rises from the composer at once, along with the sent message", () => {
+    const { animate } = setUpLayout();
     expect(animate).toHaveBeenCalledWith(...RISE);
   });
 
   it("fades in where it is when joined under a reply", () => {
-    scrolling.value = false;
-    const { animate, nextFrame, wrapper } = setUpLayout({ joinTop: true });
-    nextFrame();
+    const { animate, wrapper } = setUpLayout({ joinTop: true });
     expect(animate).toHaveBeenCalledWith([{ opacity: 0 }, { opacity: 1 }], {
       duration: 500,
       easing: "cubic-bezier(0.16, 1, 0.3, 1)",
@@ -84,20 +68,6 @@ describe("AssistantTypingBubble", () => {
     expect(wrapper.get('[data-testid="assistant-typing"]').classes()).toContain(
       "rounded-t-md",
     );
-  });
-
-  it("waits out of sight until the sent message's scroll ends", () => {
-    scrolling.value = true;
-    const { animate, nextFrame, wrapper } = setUpLayout();
-    const bubble = wrapper.element as HTMLElement;
-    nextFrame();
-    nextFrame();
-    expect(animate).not.toHaveBeenCalled();
-    expect(bubble.style.visibility).toBe("hidden");
-    scrolling.value = false;
-    nextFrame();
-    expect(bubble.style.visibility).toBe("");
-    expect(animate).toHaveBeenCalledWith(...RISE);
   });
 
   it("shows three dots, with no note while it writes", () => {

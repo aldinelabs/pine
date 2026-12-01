@@ -2,13 +2,12 @@ import { prefersReducedMotion } from "@/lib/animateScroll";
 import { DURATION_MS, EASE_IN_EXPO } from "@/lib/motion";
 
 /**
- * The typing bubble's arrival played backward, for a turn that ends without
- * a message: one that rose from the composer sinks back into it as it
- * fades; one joined under a reply fades where it is. The room it took
- * closes over the same time, gap included, so nothing below or around it
- * jumps when it is gone.
+ * The typing bubble's rise played backward, for a turn that ends without a
+ * message: it sinks back into the composer as it fades, joined under a
+ * reply or not. The room it took closes over the same time, gap included,
+ * so nothing below or around it jumps when it is gone.
  *
- * `item` is the typing bubble's row; `data-joined` says how it came in.
+ * `item` is the typing bubble's row.
  */
 export function leaveTypingBubble(item: Element, done: () => void): void {
   const row = item as HTMLElement;
@@ -18,12 +17,11 @@ export function leaveTypingBubble(item: Element, done: () => void): void {
     return;
   }
   const timing = { duration: DURATION_MS, easing: EASE_IN_EXPO };
-  const joined = row.dataset.joined !== undefined;
   const composer = row
     .closest(".session-layout")
     ?.querySelector('[data-slot="session-composer"]');
   const sink =
-    !joined && composer
+    composer
       ? Math.max(
           0,
           composer.getBoundingClientRect().top -
