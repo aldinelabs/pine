@@ -65,9 +65,10 @@ export const GET_ASSISTANT_CHANNEL = "assistant:get" as const;
 /**
  * The first line Pine puts on a user message that came in through WeChat.
  * One thread holds both WeChat and desktop messages and the system prompt is
- * fixed, so the source travels with each message and the prompt's "Talking
- * to the user" rules pick the style by it. Unmarked messages are from Pine on
- * the computer. The desktop strips it and shows "From WeChat" instead.
+ * fixed, so the source travels with each message: it tells the Assistant
+ * where the user is, such as whether WeChat's commands apply; the reply style
+ * is the same either way. Unmarked messages are from Pine on the computer.
+ * The desktop strips it and shows "From WeChat" instead.
  */
 export const ASSISTANT_WECHAT_MARK = "[WeChat]";
 

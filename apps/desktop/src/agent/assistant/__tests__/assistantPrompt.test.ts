@@ -8,12 +8,14 @@ import {
 } from "../prompt";
 
 describe("the Assistant's prompt", () => {
-  it("chooses the reply style by the message's WeChat mark", () => {
+  it("texts in one style, on the computer and in WeChat alike", () => {
     expect(ASSISTANT_SYSTEM_PROMPT).toContain(
-      `A user message whose first line is ${ASSISTANT_WECHAT_MARK} was typed in WeChat`,
+      `A user message whose first line is ${ASSISTANT_WECHAT_MARK} was typed in WeChat; it tells you where they are`,
     );
-    expect(ASSISTANT_SYSTEM_PROMPT).toContain("### In WeChat");
-    expect(ASSISTANT_SYSTEM_PROMPT).toContain("### On the computer");
+    expect(ASSISTANT_SYSTEM_PROMPT).not.toContain("### In WeChat");
+    expect(ASSISTANT_SYSTEM_PROMPT).not.toContain("### On the computer");
+    // WeChat's emoticons show as text in Pine on the computer.
+    expect(ASSISTANT_SYSTEM_PROMPT).not.toContain("[捂脸]");
     expect(ASSISTANT_SYSTEM_PROMPT).not.toContain("${");
   });
 
