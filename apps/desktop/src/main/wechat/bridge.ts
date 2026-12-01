@@ -21,7 +21,14 @@ import type {
   ChannelState,
   MessageChannel,
 } from "./channel";
+import type { AssistantSessionFile } from "../../shared/assistant";
 import { AskBook } from "./asks";
+import {
+  NOT_LISTENING,
+  listSessionFiles,
+  sendSessionFile,
+  type AssistantFileDeps,
+} from "./assistantFiles";
 import { PRIORITY_MIN_REMAINING } from "./budget";
 import { InboundAttachments } from "./attachments";
 import { createClawBotChannels } from "./clawbotChannel";
@@ -413,6 +420,44 @@ export class WeChatBridge implements WeChatBridgeApi {
     const parts = this.parts;
     if (!parts || !this.isListening()) return false;
     return parts.outbound.remaining() >= PRIORITY_MIN_REMAINING[2];
+  }
+
+  /** The Orchestrator's way to a session's files, while WeChat is composed. */
+  private assistantFileDeps(): AssistantFileDeps {
+    const parts = this.parts;
+    if (!parts) throw new Error(NOT_LISTENING);
+    return {
+      listening: () => this.isListening(),
+      allowFileSending: () => this.store.secure().settings.allowFileSending,
+      files: (sessionId, projectId) =>
+        parts.sessions.files(sessionId, projectId),
+      sendFile: (file) => parts.outbound.sendFile(file),
+    };
+  }
+
+  /** A session's files, newest first, for the Orchestrator to pick from. */
+  sessionFiles(
+    sessionId: string,
+    projectId: string,
+  ): Promise<AssistantSessionFile[]> {
+    return listSessionFiles(this.assistantFileDeps(), sessionId, projectId);
+  }
+
+  /**
+   * The Orchestrator sends one of a session's files to WeChat, under the
+   * same switch and checks as `.o N`. Throws why it cannot.
+   */
+  sendSessionFile(
+    sessionId: string,
+    projectId: string,
+    file: string,
+  ): Promise<{ name: string; sizeBytes: number }> {
+    return sendSessionFile(
+      this.assistantFileDeps(),
+      sessionId,
+      projectId,
+      file,
+    );
   }
 
   /**

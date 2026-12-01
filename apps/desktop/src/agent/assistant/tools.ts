@@ -22,6 +22,7 @@ import {
   DISPATCH_TASK_TOOL_NAME,
   PINE_OVERVIEW_TOOL_NAME,
   SESSION_DIGEST_TOOL_NAME,
+  SEND_SESSION_FILE_TOOL_NAME,
   SETTINGS_READ_TOOL_NAME,
   STAY_QUIET_TOOL_NAME,
   type AssistantAutomationFact,
@@ -76,6 +77,7 @@ export const ASSISTANT_TOOL_NAMES = [
   UI_SESSION_SEND_TOOL_NAME,
   UI_SESSION_STOP_TOOL_NAME,
   UI_SESSION_RENAME_TOOL_NAME,
+  SEND_SESSION_FILE_TOOL_NAME,
   AUTOMATION_LIST_TOOL_NAME,
   AUTOMATION_GET_TOOL_NAME,
   AUTOMATION_SET_ENABLED_TOOL_NAME,
@@ -628,6 +630,73 @@ export function createAssistantToolDefinitions(
     },
   });
 
+  const fileParams = Type.Object({
+    ...sessionParams,
+    file: Type.Optional(
+      Type.String({
+        description:
+          "The file's name (or title) as listed. Omit it to list the session's files.",
+      }),
+    ),
+  });
+  const fileTool = defineTool({
+    name: SEND_SESSION_FILE_TOOL_NAME,
+    label: "Send Session File",
+    description:
+      "List the files a session made (without `file`), or send one of them to the user's WeChat. Use it when the user, in WeChat, wants a file a session made, or asked for the result as a file. Only that session's own files can be sent, and only while WeChat is connected and the user allows sending files to WeChat. A file from a session you did not dispatch is sent only after the user confirms on a card.",
+    parameters: fileParams,
+    prepareArguments: (args) => args as Static<typeof fileParams>,
+    executionMode: "sequential",
+    execute: async (toolCallId, params, signal) => {
+      const projectId = params.projectId.trim();
+      const sessionId = params.sessionId.trim();
+      const file = params.file?.trim();
+      if (!file) {
+        const { files } = await callAssistantHost(context, {
+          op: "session-files",
+          projectId,
+          sessionId,
+        });
+        return text(
+          files.length
+            ? [
+                "The session's files, newest first:",
+                ...files.map(
+                  (entry) =>
+                    `- ${entry.name}${entry.title ? ` (“${entry.title}”)` : ""}${entry.sizeBytes === undefined ? "; no longer on disk" : `; ${entry.sizeBytes} bytes`}`,
+                ),
+              ].join("\n")
+            : "That session has made no files.",
+          { files },
+        );
+      }
+      const checked = await confirmSession(
+        toolCallId,
+        SEND_SESSION_FILE_TOOL_NAME,
+        { projectId, sessionId },
+        {
+          subject: "Send a file from {session} to WeChat",
+          description: "Send a session's file to WeChat",
+          evidence: `File: ${file}`,
+        },
+        signal,
+      );
+      if ("declined" in checked)
+        return declined(checked.declined, "send the file");
+      const sent = await callAssistantHost(context, {
+        op: "session-file-send",
+        projectId: checked.session.projectId,
+        sessionId: checked.session.sessionId,
+        file,
+        confirmed: checked.confirmed,
+      });
+      return text(
+        `Sent ${sent.name} (${sent.sizeBytes} bytes) to the user's WeChat.`,
+        sent,
+      );
+    },
+  });
+
   const automationListParams = Type.Object({
     projectId: Type.Optional(
       Type.String({
@@ -848,6 +917,7 @@ export function createAssistantToolDefinitions(
     sendTool,
     stopTool,
     renameTool,
+    fileTool,
     automationListTool,
     automationGetTool,
     setEnabledTool,

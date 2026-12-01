@@ -2344,6 +2344,11 @@ export default {
             complete: "Réglages lus",
             error: "Impossible de lire les réglages",
           },
+          file: {
+            running: "Envoie un fichier sur WeChat",
+            complete: "Fichier envoyé sur WeChat",
+            error: "Impossible d’envoyer le fichier",
+          },
           quiet: {
             running: "Décide d’attendre avant d’écrire",
             complete: "Attend avant d’écrire",

@@ -2313,6 +2313,11 @@ export default {
             complete: "設定を確認しました",
             error: "設定を確認できませんでした",
           },
+          file: {
+            running: "ファイルを WeChat に送信中",
+            complete: "ファイルを WeChat に送信しました",
+            error: "ファイルを送信できませんでした",
+          },
           quiet: {
             running: "今は知らせないことにしています",
             complete: "今は知らせないことにしました",

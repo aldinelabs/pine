@@ -2341,6 +2341,11 @@ export default {
             complete: "Configuración leída",
             error: "No se pudo leer la configuración",
           },
+          file: {
+            running: "Enviando un archivo a WeChat",
+            complete: "Archivo enviado a WeChat",
+            error: "No se pudo enviar el archivo",
+          },
           quiet: {
             running: "Decidiendo esperar antes de escribir",
             complete: "Esperará antes de escribir",

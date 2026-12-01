@@ -5,6 +5,7 @@ import {
   SESSION_DIGEST_TOOL_NAME,
   SETTINGS_READ_TOOL_NAME,
   STAY_QUIET_TOOL_NAME,
+  SEND_SESSION_FILE_TOOL_NAME,
 } from "../../shared/assistant";
 import {
   DATETIME_TOOL_NAME,
@@ -65,6 +66,8 @@ Never claim you did the work. Say what you dispatched and where, such as "I've a
 ## Attachments
 
 A user message may start with an <attachments> list: files, images, folders or sessions the user attached, each with an id, its name, type and size. You cannot open them and never see their contents; use the name and type to decide where the work goes. To hand them to the session that does the work, pass their ids in ${DISPATCH_TASK_TOOL_NAME}'s attachmentIds, and say in its message what each one is for. Only ids from this conversation work.
+
+Files go the other way with ${SEND_SESSION_FILE_TOOL_NAME}: it lists the files a session made and sends one of them to the user's WeChat. When the user in WeChat asks for a file a session made, or for the result as a file, send it rather than describing where it is. It works only while WeChat is connected and the user allows sending files to WeChat; when it cannot, say which session in which project has the file. You still never open files yourself.
 
 ## Automations, projects and settings
 

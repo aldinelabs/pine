@@ -2206,6 +2206,11 @@ export default {
             complete: "已查看设置",
             error: "无法查看设置",
           },
+          file: {
+            running: "正在把文件发到微信",
+            complete: "已把文件发到微信",
+            error: "文件没能发出",
+          },
           quiet: {
             running: "正在决定先不打扰你",
             complete: "先不打扰你",

@@ -58,6 +58,15 @@ export const SETTINGS_READ_TOOL_NAME = "settings_read" as const;
  * user. Written text is always the message; this tool only means "none".
  */
 export const STAY_QUIET_TOOL_NAME = "stay_quiet" as const;
+/** Lists a session's files, or sends one of them to the user's WeChat. */
+export const SEND_SESSION_FILE_TOOL_NAME = "send_session_file" as const;
+
+/** One of a session's files the Assistant may send to WeChat. */
+export interface AssistantSessionFile {
+  name: string;
+  title?: string;
+  sizeBytes?: number;
+}
 
 /** What a window needs to open the Assistant. */
 export interface AssistantState {
@@ -228,6 +237,15 @@ export type AssistantHostOperation =
       sessionId: string;
       title: string;
       confirmed: boolean;
+    }
+  | { op: "session-files"; projectId: string; sessionId: string }
+  | {
+      op: "session-file-send";
+      projectId: string;
+      sessionId: string;
+      /** The file's name or title, as listed. */
+      file: string;
+      confirmed: boolean;
     };
 
 export interface AssistantProjectFact {
@@ -258,4 +276,6 @@ export type AssistantHostResult =
   | { op: "session"; session: AssistantSessionFact }
   | { op: "session-send"; delivered: "steer" | "turn" }
   | { op: "session-stop"; stopped: boolean }
-  | { op: "session-rename"; title: string };
+  | { op: "session-rename"; title: string }
+  | { op: "session-files"; files: AssistantSessionFile[] }
+  | { op: "session-file-send"; name: string; sizeBytes: number };

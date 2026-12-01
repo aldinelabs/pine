@@ -124,7 +124,7 @@ describe("the Assistant's tools", () => {
     ).toEqual([...ASSISTANT_TOOL_NAMES]);
   });
 
-  it("are the same list as before attachments: no file tool came with them", () => {
+  it("are the allowlist: none opens a file, one only sends a session's to WeChat", () => {
     expect([...ASSISTANT_TOOL_NAMES]).toEqual([
       "pine_overview",
       "dispatch_task",
@@ -135,6 +135,7 @@ describe("the Assistant's tools", () => {
       "ui_session_send",
       "ui_session_stop",
       "ui_session_rename",
+      "send_session_file",
       "automation_list",
       "automation_get",
       "automation_set_enabled",

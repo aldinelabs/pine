@@ -2289,6 +2289,11 @@ export default {
             complete: "설정을 확인했습니다",
             error: "설정을 확인하지 못했습니다",
           },
+          file: {
+            running: "WeChat으로 파일 보내는 중",
+            complete: "WeChat으로 파일을 보냄",
+            error: "파일을 보내지 못함",
+          },
           quiet: {
             running: "지금은 알리지 않기로 하는 중",
             complete: "지금은 알리지 않기로 함",
