@@ -36,7 +36,8 @@ const bubble = useTemplateRef<ComponentPublicInstance>("bubble");
 const SCROLL_WAIT_LIMIT_MS = 2000;
 let frame: number | undefined;
 
-/** Rises from the composer's top into place, as a sent message does. */
+/** Rises from the composer's top into place and fades in, as a sent message
+ * does through the conversation's bottom fade. */
 function rise(element: HTMLElement, composer: Element): void {
   element.style.visibility = "";
   const distance =
@@ -44,7 +45,10 @@ function rise(element: HTMLElement, composer: Element): void {
   if (distance <= 1) return;
   element
     .animate(
-      [{ transform: `translateY(${distance}px)` }, { transform: "none" }],
+      [
+        { transform: `translateY(${distance}px)`, opacity: 0 },
+        { transform: "none", opacity: 1 },
+      ],
       { duration: DURATION_MS, easing: EASE_OUT_EXPO },
     )
     .finished?.catch(() => {});

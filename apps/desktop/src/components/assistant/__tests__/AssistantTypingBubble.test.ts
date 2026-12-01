@@ -59,7 +59,10 @@ describe("AssistantTypingBubble", () => {
   }
 
   const RISE = [
-    [{ transform: "translateY(320px)" }, { transform: "none" }],
+    [
+      { transform: "translateY(320px)", opacity: 0 },
+      { transform: "none", opacity: 1 },
+    ],
     { duration: 500, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
   ];
 
