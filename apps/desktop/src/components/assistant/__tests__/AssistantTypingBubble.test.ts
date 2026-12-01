@@ -22,6 +22,8 @@ describe("AssistantTypingBubble", () => {
     expect(wrapper.find('[data-slot="assistant-typing-note"]').exists()).toBe(
       false,
     );
+    // It rises in as the turn starts.
+    expect(wrapper.classes()).toContain("assistant-typing-rise");
   });
 
   it("notes thinking and the tool in use in its marker's words", () => {

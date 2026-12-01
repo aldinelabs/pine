@@ -10,7 +10,8 @@ import AssistantTypingDots from "./AssistantTypingDots.vue";
 /**
  * The Orchestrator typing, in place of its thinking and tool calls: three
  * dots, and a short note of what it is doing, in the words the tool's marker
- * uses elsewhere.
+ * uses elsewhere. It rises in as the user's message is sent, the way the
+ * message itself rises into place.
  */
 defineProps<{
   note?: AssistantActivityNote;
@@ -24,7 +25,7 @@ useHeightGlide(useTemplateRef("box"), useTemplateRef("line"), "width");
 </script>
 
 <template>
-  <Bubble variant="muted" class="max-w-[85%]">
+  <Bubble variant="muted" class="assistant-typing-rise max-w-[85%]">
     <BubbleContent
       role="status"
       :aria-label="t('assistant.typing')"
@@ -56,3 +57,23 @@ useHeightGlide(useTemplateRef("box"), useTemplateRef("line"), "width");
     </BubbleContent>
   </Bubble>
 </template>
+
+<style scoped>
+.assistant-typing-rise {
+  /* The app's ease-out-expo and its 500ms; see lib/motion.ts. */
+  animation: assistant-typing-rise 500ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes assistant-typing-rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assistant-typing-rise {
+    animation: none;
+  }
+}
+</style>
