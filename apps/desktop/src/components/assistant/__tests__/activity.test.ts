@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { PineToolCall } from "@/shared/sessions";
 import type { PineTranscriptMessage } from "@/stores/session";
-import { assistantActivity, showsInAssistantView } from "../activity";
+import {
+  assistantActivity,
+  showsInAssistantView,
+  showsOnlyReplies,
+} from "../activity";
 
 type Message = Pick<PineTranscriptMessage, "role" | "status" | "blocks">;
 
@@ -123,6 +127,57 @@ describe("showsInAssistantView", () => {
           { type: "toolCall", toolCall: call("dispatch_task", "complete") },
         ],
       }),
+    ).toBe(true);
+  });
+});
+
+describe("showsOnlyReplies", () => {
+  const written = (blocks: PineTranscriptMessage["blocks"]) => ({
+    id: "m",
+    role: "assistant" as const,
+    status: "complete" as const,
+    blocks,
+  });
+
+  it("joins a message that shows reply text alone", () => {
+    expect(
+      showsOnlyReplies(
+        written([
+          { type: "thinking", thinking: "…" },
+          { type: "text", text: "好。" },
+        ]),
+      ),
+    ).toBe(true);
+  });
+
+  it("does not join one with a card of its own, or no reply", () => {
+    expect(
+      showsOnlyReplies(
+        written([
+          {
+            type: "sessionNotice",
+            notice: { sessionId: "s", projectId: "p", state: "finished" },
+          },
+        ]),
+      ),
+    ).toBe(false);
+    expect(showsOnlyReplies(written([{ type: "text", text: " " }]))).toBe(
+      false,
+    );
+  });
+
+  it("joins one whose report sits in a reply", () => {
+    expect(
+      showsOnlyReplies(
+        written([
+          {
+            type: "sessionNotice",
+            notice: { sessionId: "s", projectId: "p", state: "finished" },
+          },
+          { type: "text", text: "跑完了。" },
+        ]),
+        new Set(["m"]),
+      ),
     ).toBe(true);
   });
 });
