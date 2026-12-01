@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 describe("AssistantTypingBubble", () => {
-  function setUpLayout() {
+  function setUpLayout(props: { joinTop?: boolean } = {}) {
     const layout = document.createElement("div");
     layout.className = "session-layout";
     const viewport = document.createElement("div");
@@ -51,7 +51,7 @@ describe("AssistantTypingBubble", () => {
     });
     const nextFrame = () => frames.shift()?.(performance.now());
     const wrapper = mount(AssistantTypingBubble, {
-      props: {},
+      props,
       attachTo: host,
       global: { plugins: [createAppI18n("zh-CN"), createPinia()] },
     });
@@ -71,6 +71,19 @@ describe("AssistantTypingBubble", () => {
     const { animate, nextFrame } = setUpLayout();
     nextFrame();
     expect(animate).toHaveBeenCalledWith(...RISE);
+  });
+
+  it("fades in where it is when joined under a reply", () => {
+    scrolling.value = false;
+    const { animate, nextFrame, wrapper } = setUpLayout({ joinTop: true });
+    nextFrame();
+    expect(animate).toHaveBeenCalledWith([{ opacity: 0 }, { opacity: 1 }], {
+      duration: 500,
+      easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+    });
+    expect(wrapper.get('[data-testid="assistant-typing"]').classes()).toContain(
+      "rounded-t-md",
+    );
   });
 
   it("waits out of sight until the sent message's scroll ends", () => {

@@ -776,7 +776,8 @@ differences:
 - Replies the Orchestrator sends one after another, with nothing shown
   between them, join into one bubble shape: a thin seam and small corners
   where they meet. When a new reply joins one already shown, that bubble's
-  corners ease into the joined shape.
+  corners ease into the joined shape. The typing bubble joins a reply above
+  it the same way, fading in under it rather than rising from the composer.
 - While the Orchestrator works, a grey bubble at the end of the conversation
   (once the user's sent message has scrolled into place, rising up from the composer and fading in as that message did) shows three animated typing dots, with a short note of its latest step
   ("Thinking", or a tool such as "Looking over Pine", then "Looked over Pine"
