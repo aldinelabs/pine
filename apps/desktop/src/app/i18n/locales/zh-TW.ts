@@ -461,6 +461,8 @@ export default {
     currencyAuto: "跟隨系統（{currency}）",
     currencyDescription:
       "用於顯示對話花費與成本上限，依歐洲央行每日匯率換算；無法取得匯率時顯示美元。",
+    showCost: "顯示花費",
+    showCostDescription: "在輸入框左下方的上下文佔用旁顯示本次對話的花費",
     appearance: "配色模式",
     themeSystem: "跟隨系統",
     themeLight: "淺色",

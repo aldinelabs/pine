@@ -497,6 +497,9 @@ export default {
     currencyAuto: "システムに従う（{currency}）",
     currencyDescription:
       "会話のコストとコスト上限の表示に使います。欧州中央銀行の日次レートで換算し、取得できないときは米ドルで表示します。",
+    showCost: "コストを表示",
+    showCostDescription:
+      "入力欄左下のコンテキスト使用量の横に会話のコストを表示します",
     appearance: "カラーモード",
     themeSystem: "システム",
     themeLight: "ライト",

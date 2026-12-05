@@ -706,7 +706,8 @@ From top to bottom:
      window in use, followed by the conversation's cost so far (e.g.
      "10% | ¥0.63", with the bare currency symbol, "<¥0.01" for tiny amounts)
      once a priced model has
-     charged anything; models without pricing show no cost. It opens a
+     charged anything; models without pricing show no cost, and turning off
+     Show cost in Pine Settings › General hides it here. It opens a
      popover with a Context section (tokens used, context
      window, utilization, cache hit rate, Compact context now) and a Cost
      section (conversation cost, in the currency chosen in Pine Settings ›
@@ -1182,7 +1183,10 @@ the user opens themselves do not pulse.
 - Pine Settings, with sections (a phone shows the section list first):
   - General: language (dropdown), currency (follows the system region by
     default; used for cost and cost limits at the European Central Bank's daily
-    rate, US dollars when rates are unavailable), Guide buttons (on by
+    rate, US dollars when rates are unavailable), Show cost (on by default;
+    off hides the conversation cost beside Context usage at the bottom left
+    of the composer, in every open window; the Context usage popover still
+    shows it), Guide buttons (on by
     default; off hides every button and menu item that opens a guide, and
     the one-time tips, in every open window), One-time tips (shown while
     Guide buttons is on; Show again, enabled once a tip was dismissed,

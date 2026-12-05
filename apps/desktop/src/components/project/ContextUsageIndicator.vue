@@ -136,11 +136,13 @@ const costText = computed(() =>
 );
 
 /**
- * Session cost beside the percentage. Hidden while nothing has been charged:
+ * Session cost beside the percentage, unless turned off in Preferences.
+ * Hidden while nothing has been charged:
  * Pi reports 0 both before the first priced reply and for models without
  * pricing (local or custom models), and "$0.00" would read as "free".
  */
 const triggerCostText = computed(() => {
+  if (!appearanceStore.showCost) return null;
   const cost = usage.value?.cost ?? 0;
   if (!(cost > 0)) return null;
   // The footer is tight: the bare symbol ("¥") rather than "CN¥".

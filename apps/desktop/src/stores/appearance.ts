@@ -3,6 +3,7 @@ import {
   COMPOSER_GLOW_PREFERENCE_KEY,
   HELP_GUIDES_PREFERENCE_KEY,
   REPLY_SUGGESTIONS_PREFERENCE_KEY,
+  SHOW_COST_PREFERENCE_KEY,
 } from "@/shared/preferenceStorage";
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
@@ -36,6 +37,7 @@ export const INVERT_DOCUMENTS_STORAGE_KEY = "pine.invert-documents";
 export const COMPOSER_GLOW_STORAGE_KEY = COMPOSER_GLOW_PREFERENCE_KEY;
 export const REPLY_SUGGESTIONS_STORAGE_KEY = REPLY_SUGGESTIONS_PREFERENCE_KEY;
 export const HELP_GUIDES_STORAGE_KEY = HELP_GUIDES_PREFERENCE_KEY;
+export const SHOW_COST_STORAGE_KEY = SHOW_COST_PREFERENCE_KEY;
 
 export type ColorScheme = "light" | "dark";
 export type ThemePreference = "system" | ColorScheme;
@@ -168,6 +170,15 @@ function readStoredHelpGuides(): boolean {
   }
 }
 
+/** The cost beside the context usage shows unless the user turned it off. */
+function readStoredShowCost(): boolean {
+  try {
+    return preferenceStorage.getItem(SHOW_COST_STORAGE_KEY) !== "false";
+  } catch {
+    return true;
+  }
+}
+
 /** Reply suggestions are on unless the user turned them off. */
 function readStoredReplySuggestions(): boolean {
   try {
@@ -192,6 +203,7 @@ export const useAppearanceStore = defineStore("appearance", () => {
   const composerGlow = ref(readStoredComposerGlow());
   const helpGuides = ref(readStoredHelpGuides());
   const replySuggestions = ref(readStoredReplySuggestions());
+  const showCost = ref(readStoredShowCost());
   /** Whether previews that can invert their pages start inverted. */
   const invertsDocuments = computed(
     () => invertDocuments.value && colorScheme.value === "dark",
@@ -265,6 +277,9 @@ export const useAppearanceStore = defineStore("appearance", () => {
     });
     subscribePreference(REPLY_SUGGESTIONS_STORAGE_KEY, (value) => {
       replySuggestions.value = value !== "false";
+    });
+    subscribePreference(SHOW_COST_STORAGE_KEY, (value) => {
+      showCost.value = value !== "false";
     });
     if (supportsSidebarVibrancy.value) {
       migrateSidebarVibrancyOnce();
@@ -365,6 +380,19 @@ export const useAppearanceStore = defineStore("appearance", () => {
     }
   }
 
+  function setShowCost(enabled: boolean): void {
+    showCost.value = enabled;
+
+    try {
+      preferenceStorage.setItem(
+        SHOW_COST_STORAGE_KEY,
+        enabled ? "true" : "false",
+      );
+    } catch {
+      // The choice still applies for this session if storage is unavailable.
+    }
+  }
+
   function setReplySuggestions(enabled: boolean): void {
     replySuggestions.value = enabled;
 
@@ -386,6 +414,8 @@ export const useAppearanceStore = defineStore("appearance", () => {
     setHelpGuides,
     replySuggestions,
     setReplySuggestions,
+    showCost,
+    setShowCost,
     invertDocuments,
     invertsDocuments,
     setInvertDocuments,

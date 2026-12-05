@@ -483,6 +483,9 @@ export default {
     currencyAuto: "시스템 설정 따르기({currency})",
     currencyDescription:
       "대화 비용과 비용 한도를 표시하는 데 사용합니다. 유럽중앙은행의 일일 환율로 환산하며, 환율을 가져올 수 없으면 미국 달러로 표시합니다.",
+    showCost: "비용 표시",
+    showCostDescription:
+      "입력창 왼쪽 아래의 컨텍스트 사용량 옆에 대화 비용을 표시합니다",
     appearance: "색상 모드",
     themeSystem: "시스템",
     themeLight: "라이트",

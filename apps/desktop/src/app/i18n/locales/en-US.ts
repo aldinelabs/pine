@@ -488,6 +488,9 @@ export default {
     currencyAuto: "Follow system ({currency})",
     currencyDescription:
       "Used to show conversation cost and cost limits, converted at the European Central Bank's daily rate. Shows US dollars when rates are unavailable.",
+    showCost: "Show cost",
+    showCostDescription:
+      "Show the conversation's cost next to context usage at the bottom left of the text box",
     appearance: "Color mode",
     themeSystem: "System",
     themeLight: "Light",

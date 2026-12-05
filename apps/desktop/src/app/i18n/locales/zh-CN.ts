@@ -458,6 +458,8 @@ export default {
     currencyAuto: "跟随系统（{currency}）",
     currencyDescription:
       "用于显示对话花费和成本上限，按欧洲央行每日汇率换算；无法获取汇率时显示美元。",
+    showCost: "显示花费",
+    showCostDescription: "在输入框左下方的上下文占用旁显示本次对话的花费",
     appearance: "配色模式",
     themeSystem: "跟随系统",
     themeLight: "浅色",

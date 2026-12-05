@@ -6,6 +6,7 @@ import {
   PINE_COLOR_THEME_STORAGE_KEY,
   SIDEBAR_VIBRANCY_STORAGE_KEY,
   READING_FONT_STORAGE_KEY,
+  SHOW_COST_STORAGE_KEY,
   useAppearanceStore,
 } from "../appearance";
 
@@ -206,6 +207,17 @@ describe("appearance store", () => {
     expect(useAppearanceStore().composerGlow).toBe(false);
   });
 
+  it("shows the cost beside context usage unless turned off", () => {
+    const store = useAppearanceStore();
+    expect(store.showCost).toBe(true);
+
+    store.setShowCost(false);
+    expect(store.showCost).toBe(false);
+    expect(window.localStorage.getItem(SHOW_COST_STORAGE_KEY)).toBe("false");
+    setActivePinia(createPinia());
+    expect(useAppearanceStore().showCost).toBe(false);
+  });
+
   it("follows a working glow change made in another window", () => {
     type Listener = (key: string, value: string | null) => void;
     const listeners: Listener[] = [];
@@ -236,5 +248,10 @@ describe("appearance store", () => {
     expect(store.composerGlow).toBe(false);
     report(COMPOSER_GLOW_STORAGE_KEY, null);
     expect(store.composerGlow).toBe(true);
+
+    report(SHOW_COST_STORAGE_KEY, "false");
+    expect(store.showCost).toBe(false);
+    report(SHOW_COST_STORAGE_KEY, null);
+    expect(store.showCost).toBe(true);
   });
 });

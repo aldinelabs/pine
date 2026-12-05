@@ -495,6 +495,9 @@ export default {
     currencyAuto: "Suivre le système ({currency})",
     currencyDescription:
       "Sert à afficher le coût des conversations et les limites de coût, converti au taux quotidien de la BCE. Affiche des dollars américains si les taux sont indisponibles.",
+    showCost: "Afficher le coût",
+    showCostDescription:
+      "Affiche le coût de la conversation à côté de l’utilisation du contexte, en bas à gauche de la zone de texte",
     appearance: "Mode de couleur",
     themeSystem: "Système",
     themeLight: "Clair",

@@ -16,6 +16,8 @@ export const COMPOSER_GLOW_PREFERENCE_KEY = "pine.composer-glow";
 /** The composer suggesting a reply after the agent answers. */
 export const REPLY_SUGGESTIONS_PREFERENCE_KEY =
   "pine.composer-reply-suggestions";
+/** The session cost beside the composer's context usage. */
+export const SHOW_COST_PREFERENCE_KEY = "pine.show-cost";
 /** The buttons that open Pine's illustrated guides. */
 export const HELP_GUIDES_PREFERENCE_KEY = "pine.help-guides";
 /** The one-time hints the user has already dismissed. */
@@ -29,6 +31,7 @@ export const LIVE_PREFERENCE_KEYS: ReadonlySet<string> = new Set([
   COMPOSER_GLOW_PREFERENCE_KEY,
   REPLY_SUGGESTIONS_PREFERENCE_KEY,
   HELP_GUIDES_PREFERENCE_KEY,
+  SHOW_COST_PREFERENCE_KEY,
   FIRST_USE_HINTS_PREFERENCE_KEY,
 ]);
 export const MAX_PREFERENCE_KEY_LENGTH = 256;

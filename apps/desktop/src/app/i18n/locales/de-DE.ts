@@ -499,6 +499,9 @@ export default {
     currencyAuto: "System folgen ({currency})",
     currencyDescription:
       "Für die Anzeige von Gesprächskosten und Kostenlimits, umgerechnet zum Tageskurs der EZB. Ohne Kurse werden US-Dollar angezeigt.",
+    showCost: "Kosten anzeigen",
+    showCostDescription:
+      "Zeigt die Kosten des Gesprächs neben der Kontextauslastung unten links im Textfeld",
     appearance: "Farbmodus",
     themeSystem: "System",
     themeLight: "Hell",

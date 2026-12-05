@@ -2,6 +2,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
+import { useAppearanceStore } from "@/stores/appearance";
 import { useSessionStore } from "@/stores/session";
 import ContextUsageIndicator from "../ContextUsageIndicator.vue";
 
@@ -227,5 +228,25 @@ describe("ContextUsageIndicator", () => {
     expect(
       wrapper.find('[data-testid="context-usage-trigger-cost"]').exists(),
     ).toBe(false);
+  });
+
+  it("hides the cost beside the percentage when Show cost is off", async () => {
+    const { wrapper } = await mountWithCost(0.4249);
+    const appearanceStore = useAppearanceStore();
+    appearanceStore.setShowCost(false);
+    await flushPromises();
+    try {
+      const trigger = wrapper.get('[data-slot="context-usage-trigger"]');
+      expect(trigger.find('[data-slot="context-usage-cost"]').exists()).toBe(
+        false,
+      );
+      expect(trigger.attributes("aria-label")).toBe("Context usage, 10%");
+      // The popover still shows the conversation cost.
+      expect(wrapper.get('[data-testid="cost-section"]').text()).toContain(
+        "$0.42",
+      );
+    } finally {
+      appearanceStore.setShowCost(true);
+    }
   });
 });

@@ -1437,6 +1437,23 @@ defineExpose({ open });
 
                   <Field orientation="horizontal">
                     <div class="flex min-w-0 flex-1 flex-col gap-1">
+                      <FieldTitle id="pine-show-cost-setting">
+                        {{ t("preferences.showCost") }}
+                      </FieldTitle>
+                      <FieldDescription>
+                        {{ t("preferences.showCostDescription") }}
+                      </FieldDescription>
+                    </div>
+                    <Switch
+                      data-testid="pine-show-cost-toggle"
+                      :model-value="appearanceStore.showCost"
+                      aria-labelledby="pine-show-cost-setting"
+                      @update:model-value="appearanceStore.setShowCost"
+                    />
+                  </Field>
+
+                  <Field orientation="horizontal">
+                    <div class="flex min-w-0 flex-1 flex-col gap-1">
                       <FieldTitle id="pine-help-guides-setting">
                         {{ t("preferences.helpGuides") }}
                       </FieldTitle>
