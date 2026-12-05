@@ -214,6 +214,7 @@ export function createWebChannels(
     [models.SELECT_MODEL_CHANNEL, command("optional-session")],
     [models.SELECT_IMAGE_MODEL_CHANNEL, command("none")],
     [models.SELECT_VIDEO_MODEL_CHANNEL, command("none")],
+    [models.SELECT_DEFAULT_MODEL_CHANNEL, command("none")],
     [models.SELECT_UTILITY_MODEL_CHANNEL, command("none")],
     [models.SELECT_APPROVAL_MODEL_CHANNEL, command("none")],
     [models.SELECT_PROMPT_REWRITE_MODEL_CHANNEL, command("none")],

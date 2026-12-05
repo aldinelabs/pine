@@ -479,6 +479,7 @@ export default {
       system: "Система",
       theme: "Тема",
       reading: "Чтение",
+      defaultModel: "Модель по умолчанию",
       modelCatalog: "Каталог моделей",
       modelRoles: "Специализированные модели",
       harness: "Поведение",
@@ -574,6 +575,11 @@ export default {
     approvalModel: "Модель проверки разрешений",
     promptRewriteModel: "Модель оптимизации запросов",
     liveTranslationModel: "Модель синхронного перевода",
+    defaultModelUnset: "Не задана",
+    defaultModelUnsetDescription:
+      "Новые сеансы начинаются с модели, которую вы последней выбрали для нового сеанса",
+    defaultModelSetDescription: "Каждый новый сеанс начинается с этой модели",
+    clearDefaultModel: "Сбросить",
     selectUtilityModel: "Выбрать модель",
     noUtilityModelSelected: "Модель не выбрана",
     imageModel: "Модель генерации изображений",
@@ -3169,6 +3175,10 @@ export default {
     diagnosticLogging: {
       title: "Не удалось обновить настройки диагностического журнала",
       description: "Повторите попытку позже.",
+    },
+    defaultModel: {
+      title: "Не удалось обновить модель по умолчанию",
+      description: "Проверьте поставщика модели и повторите попытку",
     },
     utilityModel: {
       title: "Не удалось обновить вспомогательную модель",

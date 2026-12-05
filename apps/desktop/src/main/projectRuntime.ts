@@ -39,6 +39,7 @@ import type {
   SelectPromptRewriteModelRequest,
   SelectLiveTranslationModelRequest,
   SelectUtilityModelRequest,
+  SelectDefaultModelRequest,
   SelectImageModelRequest,
   SelectVideoModelRequest,
   UpdateCustomModelRequest,
@@ -1332,6 +1333,12 @@ export class ProjectRuntimeRegistry {
       request.thinkingLevel,
       request.sessionId,
     );
+  }
+
+  selectDefaultModel(
+    request: SelectDefaultModelRequest,
+  ): Promise<{ updated: boolean }> {
+    return this.agentHost.selectDefaultModel(this.agentDir, request.selection);
   }
 
   selectUtilityModel(

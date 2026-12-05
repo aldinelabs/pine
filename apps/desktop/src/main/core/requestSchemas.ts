@@ -414,6 +414,12 @@ export const SelectModelRequestSchema = z.object({
     "max",
   ]),
 });
+export const SelectDefaultModelRequestSchema = z.object({
+  selection: SelectModelRequestSchema.pick({
+    modelId: true,
+    providerId: true,
+  }).nullable(),
+});
 export const SelectUtilityModelRequestSchema = SelectModelRequestSchema.pick({
   modelId: true,
   providerId: true,

@@ -180,6 +180,7 @@ const {
   imageSelectedModel,
   videoProviderConfigured,
   videoSelectedModel,
+  defaultSelectedModel,
   utilitySelectedModel,
   approvalSelectedModel,
   promptRewriteSelectedModel,
@@ -193,6 +194,8 @@ let requestedSection: PreferenceSection | null = null;
 const isPhone = usePhoneLayout();
 const isSectionShown = ref(false);
 const showPage = useDialogPages();
+const isDefaultModelPickerOpen = ref(false);
+const isClearingDefaultModel = ref(false);
 const isUtilityModelPickerOpen = ref(false);
 const isApprovalModelPickerOpen = ref(false);
 const isPromptRewriteModelPickerOpen = ref(false);
@@ -517,6 +520,22 @@ function flushUserProfileSave(): Promise<void> {
   }
   if (!hasHydratedProfile.value) return profileSaveQueue;
   return enqueueUserProfileSave();
+}
+
+async function clearDefaultModel(): Promise<void> {
+  if (isClearingDefaultModel.value) return;
+  isClearingDefaultModel.value = true;
+  try {
+    await modelsStore.selectDefaultModel(null);
+  } catch (error) {
+    handleError(error, {
+      id: "preferences.default-model",
+      title: t("errors.defaultModel.title"),
+      description: t("errors.defaultModel.description"),
+    });
+  } finally {
+    isClearingDefaultModel.value = false;
+  }
 }
 
 async function refreshModelCatalog(): Promise<void> {
@@ -1825,6 +1844,55 @@ defineExpose({ open });
                 <FieldLegend
                   variant="label"
                   class="text-xs text-muted-foreground"
+                  >{{ t("preferences.groups.defaultModel") }}</FieldLegend
+                >
+                <FieldGroup>
+                  <Field orientation="responsive">
+                    <div class="flex min-w-0 flex-1 flex-col gap-1">
+                      <FieldTitle id="pine-default-model-setting">
+                        {{
+                          defaultSelectedModel?.name ??
+                          t("preferences.defaultModelUnset")
+                        }}
+                      </FieldTitle>
+                      <FieldDescription>
+                        {{
+                          defaultSelectedModel
+                            ? t("preferences.defaultModelSetDescription")
+                            : t("preferences.defaultModelUnsetDescription")
+                        }}
+                      </FieldDescription>
+                    </div>
+                    <div class="flex shrink-0 items-center gap-2">
+                      <Button
+                        v-if="defaultSelectedModel"
+                        data-testid="pine-default-model-clear-button"
+                        variant="ghost"
+                        size="sm"
+                        :disabled="isClearingDefaultModel"
+                        @click="clearDefaultModel"
+                      >
+                        {{ t("preferences.clearDefaultModel") }}
+                      </Button>
+                      <Button
+                        data-testid="pine-default-model-button"
+                        variant="outline"
+                        size="sm"
+                        @click="isDefaultModelPickerOpen = true"
+                      >
+                        {{ t("preferences.selectUtilityModel") }}
+                      </Button>
+                    </div>
+                  </Field>
+                </FieldGroup>
+              </FieldSet>
+
+              <FieldSeparator />
+
+              <FieldSet>
+                <FieldLegend
+                  variant="label"
+                  class="text-xs text-muted-foreground"
                   >{{ t("preferences.groups.modelCatalog") }}</FieldLegend
                 >
                 <FieldGroup>
@@ -2277,6 +2345,10 @@ defineExpose({ open });
     </DialogContent>
   </Dialog>
 
+  <ModelPickerDialog
+    v-model:open="isDefaultModelPickerOpen"
+    purpose="default"
+  />
   <ModelPickerDialog
     v-model:open="isUtilityModelPickerOpen"
     purpose="utility"

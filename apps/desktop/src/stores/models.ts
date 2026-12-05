@@ -111,6 +111,7 @@ export const useModelsStore = defineStore("models", () => {
   const models = computed(() => catalog.value.models);
   const providers = computed(() => catalog.value.providers);
   const selection = computed(() => catalog.value.selection);
+  const defaultSelection = computed(() => catalog.value.defaultSelection);
   const utilitySelection = computed(() => catalog.value.utilitySelection);
   const approvalSelection = computed(() => catalog.value.approvalSelection);
   const promptRewriteSelection = computed(
@@ -185,6 +186,45 @@ export const useModelsStore = defineStore("models", () => {
 
   function clearSessionSelections(): void {
     sessionSelections.value = {};
+  }
+
+  const defaultSelectedModel = computed(() => {
+    const selected = defaultSelection.value;
+    return selected
+      ? models.value.find(
+          (model) =>
+            model.providerId === selected.providerId &&
+            model.id === selected.modelId,
+        )
+      : undefined;
+  });
+
+  /**
+   * Points the composer of a session not yet started back at the default
+   * model, as the main process does once a new session exists. The thinking
+   * level stays as last picked when the default model supports it.
+   */
+  function restoreDefaultSelection(): void {
+    const model = defaultSelectedModel.value;
+    if (!model) return;
+    const current = selection.value;
+    if (
+      current?.providerId === model.providerId &&
+      current.modelId === model.id
+    )
+      return;
+    const thinkingLevel =
+      current && model.supportedThinkingLevels.includes(current.thinkingLevel)
+        ? current.thinkingLevel
+        : defaultThinkingLevel(model.supportedThinkingLevels);
+    catalog.value = {
+      ...catalog.value,
+      selection: {
+        providerId: model.providerId,
+        modelId: model.id,
+        thinkingLevel,
+      },
+    };
   }
 
   const utilitySelectedModel = computed(() => {
@@ -431,6 +471,26 @@ export const useModelsStore = defineStore("models", () => {
     await select(model, thinkingLevel, sessionId);
   }
 
+  /** Every new session starts on `model`; `null` goes back to the last pick. */
+  async function selectDefaultModel(
+    model: PineModelDescriptor | null,
+  ): Promise<void> {
+    await window.pine.selectDefaultModel({
+      selection: model
+        ? { providerId: model.providerId, modelId: model.id }
+        : null,
+    });
+    const next = { ...catalog.value };
+    if (model)
+      next.defaultSelection = {
+        providerId: model.providerId,
+        modelId: model.id,
+      };
+    else delete next.defaultSelection;
+    catalog.value = next;
+    restoreDefaultSelection();
+  }
+
   async function selectUtilityModel(model: PineModelDescriptor): Promise<void> {
     await window.pine.selectUtilityModel({
       providerId: model.providerId,
@@ -624,6 +684,7 @@ export const useModelsStore = defineStore("models", () => {
     select,
     selectImageModel,
     selectVideoModel,
+    selectDefaultModel,
     selectUtilityModel,
     selectApprovalModel,
     selectPromptRewriteModel,
@@ -638,6 +699,9 @@ export const useModelsStore = defineStore("models", () => {
     toggleFavorite,
     updateCustomModel,
     updateCustomProvider,
+    defaultSelectedModel,
+    defaultSelection,
+    restoreDefaultSelection,
     utilitySelectedModel,
     approvalSelectedModel,
     promptRewriteSelectedModel,

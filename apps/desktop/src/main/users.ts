@@ -46,6 +46,7 @@ const PI_MODEL_SETTINGS = [
 const PINE_MODEL_SETTINGS = [
   "imageModel",
   "videoModel",
+  "defaultSessionModel",
   "utilityModel",
   "approvalModel",
   "promptRewriteModel",

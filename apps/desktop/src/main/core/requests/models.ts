@@ -16,6 +16,7 @@ import {
   SELECT_PROMPT_REWRITE_MODEL_CHANNEL,
   SELECT_LIVE_TRANSLATION_MODEL_CHANNEL,
   SELECT_UTILITY_MODEL_CHANNEL,
+  SELECT_DEFAULT_MODEL_CHANNEL,
   UPDATE_CUSTOM_MODEL_CHANNEL,
   UPDATE_CUSTOM_PROVIDER_CHANNEL,
   type AddCustomModelRequest,
@@ -55,6 +56,7 @@ import {
   SuggestReplyRequestSchema,
   CancelReplySuggestionRequestSchema,
   SelectUtilityModelRequestSchema,
+  SelectDefaultModelRequestSchema,
   UpdateCustomModelRequestSchema,
   UpdateCustomProviderRequestSchema,
 } from "../requestSchemas";
@@ -203,6 +205,14 @@ export function registerModelRequests(core: PineCore): void {
       core.runtimes.selectModel(
         context.clientId,
         SelectModelRequestSchema.parse(request),
+      ),
+  );
+
+  core.handle(
+    SELECT_DEFAULT_MODEL_CHANNEL,
+    (_context, request: unknown): Promise<{ updated: boolean }> =>
+      core.runtimes.selectDefaultModel(
+        SelectDefaultModelRequestSchema.parse(request),
       ),
   );
 

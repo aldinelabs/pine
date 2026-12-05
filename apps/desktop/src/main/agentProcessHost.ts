@@ -38,6 +38,7 @@ import type {
   PinePromptRewriteModelSelection,
   PineLiveTranslationModelSelection,
   PineUtilityModelSelection,
+  PineDefaultModelSelection,
   ProviderLoginResult,
   UpdateCustomModelRequest,
   UpdateCustomProviderRequest,
@@ -186,6 +187,10 @@ export interface AgentHost {
     thinkingLevel: PineThinkingLevel,
     sessionId?: string,
   ): Promise<{ disposed: boolean }>;
+  selectDefaultModel(
+    agentDir: string,
+    selection: PineDefaultModelSelection | null,
+  ): Promise<{ updated: boolean }>;
   selectUtilityModel(
     agentDir: string,
     selection: PineUtilityModelSelection,
@@ -535,6 +540,17 @@ export class AgentProcessHost implements AgentHost {
       modelId,
       thinkingLevel,
       ...(sessionId ? { sessionId } : {}),
+    });
+  }
+
+  selectDefaultModel(
+    agentDir: string,
+    selection: PineDefaultModelSelection | null,
+  ): Promise<{ updated: boolean }> {
+    return this.request({
+      type: "models:select-default",
+      agentDir,
+      selection,
     });
   }
 

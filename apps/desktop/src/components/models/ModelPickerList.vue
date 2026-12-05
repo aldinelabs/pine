@@ -89,6 +89,7 @@ const props = withDefaults(
     favoriteKeys: readonly string[];
     purpose?:
       | "session"
+      | "default"
       | "utility"
       | "approval"
       | "promptRewrite"
@@ -526,15 +527,17 @@ onUnmounted(() => {
 
 function isSelected(model: PineModelDescriptor): boolean {
   const selected =
-    props.purpose === "utility"
-      ? modelsStore.utilitySelection
-      : props.purpose === "approval"
-        ? modelsStore.approvalSelection
-        : props.purpose === "promptRewrite"
-          ? modelsStore.promptRewriteSelection
-          : props.purpose === "liveTranslation"
-            ? modelsStore.liveTranslationSelection
-            : sessionSelection.value;
+    props.purpose === "default"
+      ? modelsStore.defaultSelection
+      : props.purpose === "utility"
+        ? modelsStore.utilitySelection
+        : props.purpose === "approval"
+          ? modelsStore.approvalSelection
+          : props.purpose === "promptRewrite"
+            ? modelsStore.promptRewriteSelection
+            : props.purpose === "liveTranslation"
+              ? modelsStore.liveTranslationSelection
+              : sessionSelection.value;
   return (
     selected?.providerId === model.providerId && selected.modelId === model.id
   );
@@ -835,7 +838,8 @@ function withSearchReset(action: () => void): void {
             <ModelCapabilities
               :model="row.model"
               :recommended="
-                purpose === 'session' && modelsStore.isRecommended(row.model)
+                (purpose === 'session' || purpose === 'default') &&
+                modelsStore.isRecommended(row.model)
               "
             />
             <Button

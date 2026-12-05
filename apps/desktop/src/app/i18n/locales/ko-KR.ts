@@ -472,6 +472,7 @@ export default {
       system: "시스템",
       theme: "테마",
       reading: "읽기",
+      defaultModel: "기본 모델",
       modelCatalog: "모델 카탈로그",
       modelRoles: "전용 모델",
       harness: "동작",
@@ -567,6 +568,11 @@ export default {
     approvalModel: "승인 검토 모델",
     promptRewriteModel: "프롬프트 최적화 모델",
     liveTranslationModel: "실시간 번역 모델",
+    defaultModelUnset: "지정 안 함",
+    defaultModelUnsetDescription:
+      "새 세션은 마지막으로 새 세션에서 선택한 모델로 시작합니다",
+    defaultModelSetDescription: "모든 새 세션이 이 모델로 시작합니다",
+    clearDefaultModel: "지정 해제",
     selectUtilityModel: "모델 선택",
     noUtilityModelSelected: "선택된 모델 없음",
     imageModel: "이미지 생성 모델",
@@ -3124,6 +3130,10 @@ export default {
     diagnosticLogging: {
       title: "진단 로그 설정을 업데이트할 수 없습니다",
       description: "나중에 다시 시도하세요.",
+    },
+    defaultModel: {
+      title: "기본 모델을 업데이트할 수 없습니다",
+      description: "모델 제공업체를 확인한 후 다시 시도하세요",
     },
     utilityModel: {
       title: "유틸리티 모델을 업데이트할 수 없습니다",

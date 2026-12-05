@@ -35,6 +35,7 @@ const props = withDefaults(
     open: boolean;
     purpose?:
       | "session"
+      | "default"
       | "utility"
       | "approval"
       | "promptRewrite"
@@ -192,7 +193,9 @@ async function handleCustomProviderSaved(): Promise<void> {
 
 async function selectModel(model: PineModelDescriptor): Promise<void> {
   try {
-    if (props.purpose === "utility") {
+    if (props.purpose === "default") {
+      await modelsStore.selectDefaultModel(model);
+    } else if (props.purpose === "utility") {
       await modelsStore.selectUtilityModel(model);
     } else if (props.purpose === "approval") {
       await modelsStore.selectApprovalModel(model);
@@ -206,6 +209,7 @@ async function selectModel(model: PineModelDescriptor): Promise<void> {
     emit("update:open", false);
   } catch (error) {
     if (
+      props.purpose !== "default" &&
       props.purpose !== "utility" &&
       props.purpose !== "approval" &&
       props.purpose !== "promptRewrite" &&
@@ -213,13 +217,15 @@ async function selectModel(model: PineModelDescriptor): Promise<void> {
     )
       throw error;
     const key =
-      props.purpose === "approval"
-        ? "approvalModel"
-        : props.purpose === "promptRewrite"
-          ? "promptRewriteModel"
-          : props.purpose === "liveTranslation"
-            ? "liveTranslationModel"
-            : "utilityModel";
+      props.purpose === "default"
+        ? "defaultModel"
+        : props.purpose === "approval"
+          ? "approvalModel"
+          : props.purpose === "promptRewrite"
+            ? "promptRewriteModel"
+            : props.purpose === "liveTranslation"
+              ? "liveTranslationModel"
+              : "utilityModel";
     handleError(error, {
       id: `preferences.${props.purpose}-model`,
       title: t(`errors.${key}.title`),

@@ -447,6 +447,7 @@ export default {
       system: "系统",
       theme: "主题",
       reading: "阅读",
+      defaultModel: "默认模型",
       modelCatalog: "模型目录",
       modelRoles: "专用模型",
       harness: "行为",
@@ -536,6 +537,10 @@ export default {
     approvalModel: "审批模型",
     promptRewriteModel: "指令优化模型",
     liveTranslationModel: "实时翻译模型",
+    defaultModelUnset: "不指定",
+    defaultModelUnsetDescription: "新会话沿用你上次为新会话选择的模型",
+    defaultModelSetDescription: "每个新会话都使用这个模型",
+    clearDefaultModel: "不指定",
     selectUtilityModel: "选择模型",
     noUtilityModelSelected: "未选择任何模型",
     imageModel: "图像生成模型",
@@ -3022,6 +3027,10 @@ export default {
     diagnosticLogging: {
       title: "无法更新诊断日志设置",
       description: "请稍后重试。",
+    },
+    defaultModel: {
+      title: "无法更新默认模型",
+      description: "请检查模型服务后重试",
     },
     utilityModel: {
       title: "无法更新专用模型",

@@ -66,6 +66,7 @@ import type {
   SelectPromptRewriteModelRequest,
   SelectLiveTranslationModelRequest,
   SelectUtilityModelRequest,
+  SelectDefaultModelRequest,
   UpdateCustomModelRequest,
   UpdateCustomProviderRequest,
 } from "./models";
@@ -653,6 +654,9 @@ export interface PineDesktopApi
     request: LogoutProviderRequest,
   ) => Promise<{ disposed: boolean }>;
   selectModel: (request: SelectModelRequest) => Promise<{ disposed: boolean }>;
+  selectDefaultModel: (
+    request: SelectDefaultModelRequest,
+  ) => Promise<{ updated: boolean }>;
   selectUtilityModel: (
     request: SelectUtilityModelRequest,
   ) => Promise<{ updated: boolean }>;

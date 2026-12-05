@@ -484,6 +484,7 @@ export default {
       system: "Système",
       theme: "Thème",
       reading: "Lecture",
+      defaultModel: "Modèle par défaut",
       modelCatalog: "Catalogue de modèles",
       modelRoles: "Modèles spécialisés",
       harness: "Comportement",
@@ -581,6 +582,12 @@ export default {
     approvalModel: "Modèle d'examen des approbations",
     promptRewriteModel: "Modèle d'optimisation des prompts",
     liveTranslationModel: "Modèle de traduction en direct",
+    defaultModelUnset: "Non défini",
+    defaultModelUnsetDescription:
+      "Les nouvelles sessions démarrent avec le dernier modèle choisi pour une nouvelle session",
+    defaultModelSetDescription:
+      "Chaque nouvelle session démarre avec ce modèle",
+    clearDefaultModel: "Retirer",
     selectUtilityModel: "Choisir un modèle",
     noUtilityModelSelected: "Aucun modèle sélectionné",
     imageModel: "Modèle de génération d'images",
@@ -3216,6 +3223,10 @@ export default {
       title:
         "Impossible de mettre à jour les réglages de journalisation de diagnostic",
       description: "Veuillez réessayer plus tard.",
+    },
+    defaultModel: {
+      title: "Impossible de mettre à jour le modèle par défaut",
+      description: "Vérifiez le fournisseur du modèle et réessayez",
     },
     utilityModel: {
       title: "Impossible de mettre à jour le modèle utilitaire",

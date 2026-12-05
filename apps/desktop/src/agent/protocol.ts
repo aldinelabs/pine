@@ -33,6 +33,7 @@ import type {
   PinePromptRewriteModelSelection,
   PineLiveTranslationModelSelection,
   PineUtilityModelSelection,
+  PineDefaultModelSelection,
   ProviderLoginResult,
   UpdateCustomModelRequest,
   UpdateCustomProviderRequest,
@@ -424,6 +425,12 @@ export type AgentWorkerRequest =
       providerId: string;
       sessionId?: string;
       thinkingLevel: PineThinkingLevel;
+    }
+  | {
+      id: string;
+      type: "models:select-default";
+      agentDir: string;
+      selection: PineDefaultModelSelection | null;
     }
   | {
       id: string;

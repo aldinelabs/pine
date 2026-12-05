@@ -55,6 +55,7 @@ beforeEach(() => {
       selectModel: vi.fn().mockResolvedValue(undefined),
       selectUtilityModel: vi.fn().mockResolvedValue({ updated: true }),
       selectApprovalModel: vi.fn().mockResolvedValue({ updated: true }),
+      selectDefaultModel: vi.fn().mockResolvedValue({ updated: true }),
     },
   });
 });
@@ -201,6 +202,66 @@ describe("models store lists", () => {
     });
     expect(store.selectedModel).toBe(alpha);
     expect(store.utilitySelectedModel).toBe(beta);
+  });
+
+  it("sets a default model that new sessions start on, and clears it", async () => {
+    const store = useModelsStore();
+    store.catalog = {
+      ...catalog,
+      selection: {
+        providerId: alpha.providerId,
+        modelId: alpha.id,
+        thinkingLevel: "high",
+      },
+    };
+
+    await store.selectDefaultModel(beta);
+
+    expect(window.pine.selectDefaultModel).toHaveBeenCalledWith({
+      selection: { providerId: beta.providerId, modelId: beta.id },
+    });
+    expect(store.defaultSelectedModel).toBe(beta);
+    // The composer of a session not yet started moves to the default too.
+    expect(store.selection).toEqual({
+      providerId: beta.providerId,
+      modelId: beta.id,
+      thinkingLevel: "high",
+    });
+
+    await store.selectDefaultModel(null);
+
+    expect(window.pine.selectDefaultModel).toHaveBeenLastCalledWith({
+      selection: null,
+    });
+    expect(store.defaultSelection).toBeUndefined();
+    expect(store.selectedModel).toBe(beta);
+  });
+
+  it("points a new session's composer back at the default model", async () => {
+    const store = useModelsStore();
+    store.catalog = {
+      ...catalog,
+      defaultSelection: { providerId: alpha.providerId, modelId: alpha.id },
+    };
+    await store.select(beta, "off");
+
+    store.restoreDefaultSelection();
+
+    expect(store.selection).toEqual({
+      providerId: alpha.providerId,
+      modelId: alpha.id,
+      thinkingLevel: "off",
+    });
+  });
+
+  it("leaves a new session's composer alone without a default model", async () => {
+    const store = useModelsStore();
+    store.catalog = catalog;
+    await store.select(beta);
+
+    store.restoreDefaultSelection();
+
+    expect(store.selectedModel).toBe(beta);
   });
 
   it("selects the approval model independently from the utility model", async () => {

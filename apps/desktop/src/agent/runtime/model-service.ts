@@ -23,6 +23,7 @@ import {
   type PineProviderAuthEvent,
   type PineThinkingLevel,
   type PineApprovalModelSelection,
+  type PineDefaultModelSelection,
   type PinePromptRewriteModelSelection,
   type PineLiveTranslationModelSelection,
   type PineUtilityModelSelection,
@@ -52,6 +53,7 @@ import {
 } from "../media/codex-images";
 import {
   readPineAgentSettings,
+  writeDefaultSessionModelSelection,
   writeImageModelSelection,
   writeVideoModelSelection,
   writeApprovalModelSelection,
@@ -213,6 +215,17 @@ export class PineModelService {
         ? utilitySelection
         : undefined;
 
+    const defaultSessionSelection = pineSettings.defaultSessionModel;
+    const validDefaultSessionSelection =
+      defaultSessionSelection &&
+      runtime.hasConfiguredAuth(defaultSessionSelection.providerId) &&
+      runtime.getModel(
+        defaultSessionSelection.providerId,
+        defaultSessionSelection.modelId,
+      )
+        ? defaultSessionSelection
+        : undefined;
+
     const approvalSelection = pineSettings.approvalModel;
     const validApprovalSelection =
       approvalSelection &&
@@ -278,6 +291,9 @@ export class PineModelService {
           ? { ...descriptor, source: "pi" as const }
           : descriptor;
       }),
+      ...(validDefaultSessionSelection
+        ? { defaultSelection: validDefaultSessionSelection }
+        : {}),
       ...(validUtilitySelection
         ? { utilitySelection: validUtilitySelection }
         : {}),
@@ -519,6 +535,65 @@ export class PineModelService {
       await settings.flush();
     }
     return { disposed: true };
+  }
+
+  /**
+   * Sets the model every new session starts on, or clears it (`null`) so new
+   * sessions keep starting on the last model picked for one.
+   */
+  async selectDefaultModel(
+    agentDir: string,
+    selection: PineDefaultModelSelection | null,
+  ): Promise<{ updated: boolean }> {
+    if (!selection) {
+      await writeDefaultSessionModelSelection(agentDir, undefined);
+      return { updated: true };
+    }
+    const runtime = await this.getModelRuntime(agentDir);
+    const model = runtime.getModel(selection.providerId, selection.modelId);
+    if (!model) throw new Error("Model not found.");
+    const available = await runtime.getAvailable(selection.providerId);
+    if (!available.some((candidate) => candidate.id === selection.modelId)) {
+      throw new Error("Configure this provider before selecting its model.");
+    }
+    await writeDefaultSessionModelSelection(agentDir, {
+      providerId: selection.providerId,
+      modelId: selection.modelId,
+    });
+    await this.restoreDefaultSessionModel(agentDir);
+    return { updated: true };
+  }
+
+  /**
+   * Points the next new session back at the default model, when one is set.
+   * A new session starts on Pi's saved model, which the composer of a session
+   * not yet started changes; once that session exists, the next one starts
+   * on the default again. The thinking level stays as last picked.
+   */
+  async restoreDefaultSessionModel(agentDir: string): Promise<void> {
+    const selection = (await readPineAgentSettings(agentDir))
+      .defaultSessionModel;
+    if (!selection) return;
+    const runtime = await this.getModelRuntime(agentDir);
+    if (
+      !runtime.hasConfiguredAuth(selection.providerId) ||
+      !runtime.getModel(selection.providerId, selection.modelId)
+    )
+      return;
+    const settings = SettingsManager.create(process.cwd(), agentDir, {
+      projectTrusted: false,
+    });
+    await settings.reload();
+    if (
+      settings.getDefaultProvider() === selection.providerId &&
+      settings.getDefaultModel() === selection.modelId
+    )
+      return;
+    settings.setDefaultModelAndProvider(
+      selection.providerId,
+      selection.modelId,
+    );
+    await settings.flush();
   }
 
   async selectUtilityModel(

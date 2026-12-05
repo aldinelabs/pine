@@ -154,6 +154,7 @@ import {
   SELECT_PROMPT_REWRITE_MODEL_CHANNEL,
   SELECT_LIVE_TRANSLATION_MODEL_CHANNEL,
   SELECT_UTILITY_MODEL_CHANNEL,
+  SELECT_DEFAULT_MODEL_CHANNEL,
   UPDATE_CUSTOM_MODEL_CHANNEL,
   UPDATE_CUSTOM_PROVIDER_CHANNEL,
   type DeleteCustomModelRequest,
@@ -177,6 +178,7 @@ import {
   type SelectPromptRewriteModelRequest,
   type SelectLiveTranslationModelRequest,
   type SelectUtilityModelRequest,
+  type SelectDefaultModelRequest,
 } from "../shared/models";
 import {
   REWRITE_PROMPT_CHANNEL,
@@ -805,6 +807,10 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
       request: SelectModelRequest,
     ): Promise<{ disposed: boolean }> =>
       transport.invoke(SELECT_MODEL_CHANNEL, request),
+    selectDefaultModel: (
+      request: SelectDefaultModelRequest,
+    ): Promise<{ updated: boolean }> =>
+      transport.invoke(SELECT_DEFAULT_MODEL_CHANNEL, request),
     selectUtilityModel: (
       request: SelectUtilityModelRequest,
     ): Promise<{ updated: boolean }> =>

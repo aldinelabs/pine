@@ -477,6 +477,7 @@ export default {
       system: "System",
       theme: "Theme",
       reading: "Reading",
+      defaultModel: "Default model",
       modelCatalog: "Model catalog",
       modelRoles: "Specialized models",
       harness: "Behavior",
@@ -572,6 +573,11 @@ export default {
     approvalModel: "Approval model",
     promptRewriteModel: "Prompt optimization model",
     liveTranslationModel: "Live translation model",
+    defaultModelUnset: "Not specified",
+    defaultModelUnsetDescription:
+      "New sessions start on the model you last picked for a new session",
+    defaultModelSetDescription: "Every new session starts on this model",
+    clearDefaultModel: "Clear",
     selectUtilityModel: "Choose model",
     noUtilityModelSelected: "No model selected",
     imageModel: "Image generation model",
@@ -3129,6 +3135,10 @@ export default {
     diagnosticLogging: {
       title: "Unable to update diagnostic logging settings",
       description: "Please try again later.",
+    },
+    defaultModel: {
+      title: "Unable to update default model",
+      description: "Check the model provider and try again",
     },
     utilityModel: {
       title: "Unable to update utility model",

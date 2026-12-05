@@ -1,0 +1,122 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import {
+  SettingsManager,
+  type ModelRuntime,
+} from "@earendil-works/pi-coding-agent";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { PineModelService } from "../model-service";
+import { readPineAgentSettings } from "../../pineSettings";
+
+vi.mock("../decisions-models", () => ({
+  decisionsModelDescriptors: vi.fn(() => Promise.resolve([])),
+}));
+vi.mock("../../media/video-models", () => ({
+  videoModelDescriptors: vi.fn(() => Promise.resolve([])),
+}));
+
+const MODELS = [
+  { provider: "provider", id: "alpha" },
+  { provider: "provider", id: "beta" },
+];
+
+let agentDir: string;
+let service: PineModelService;
+
+async function piDefault(): Promise<[string | undefined, string | undefined]> {
+  const settings = SettingsManager.create(process.cwd(), agentDir, {
+    projectTrusted: false,
+  });
+  await settings.reload();
+  return [settings.getDefaultProvider(), settings.getDefaultModel()];
+}
+
+async function pickForNextSession(modelId: string): Promise<void> {
+  const settings = SettingsManager.create(process.cwd(), agentDir, {
+    projectTrusted: false,
+  });
+  settings.setDefaultModelAndProvider("provider", modelId);
+  await settings.flush();
+}
+
+beforeEach(async () => {
+  agentDir = await mkdtemp(path.join(os.tmpdir(), "pine-default-model-"));
+  service = new PineModelService({
+    emit: vi.fn(),
+    getLiveSession: () => undefined,
+    getLiveSessions: () => [],
+    applyContextCompactionStrategy: vi.fn(),
+  });
+  vi.spyOn(service, "getModelRuntime").mockResolvedValue({
+    getModels: () => [],
+    getProviders: () => [],
+    hasConfiguredAuth: () => true,
+    getModel: (provider: string, id: string) =>
+      MODELS.find((model) => model.provider === provider && model.id === id),
+    getAvailable: (provider: string) =>
+      Promise.resolve(MODELS.filter((model) => model.provider === provider)),
+  } as unknown as ModelRuntime);
+});
+
+afterEach(async () => {
+  await rm(agentDir, { recursive: true, force: true });
+});
+
+it("starts the next session on the default model once it is set", async () => {
+  await pickForNextSession("alpha");
+
+  await service.selectDefaultModel(agentDir, {
+    providerId: "provider",
+    modelId: "beta",
+  });
+
+  expect(await readPineAgentSettings(agentDir)).toMatchObject({
+    defaultSessionModel: { providerId: "provider", modelId: "beta" },
+  });
+  expect(await piDefault()).toEqual(["provider", "beta"]);
+  expect((await service.getModelCatalog(agentDir)).defaultSelection).toEqual({
+    providerId: "provider",
+    modelId: "beta",
+  });
+});
+
+it("goes back to the default after a session started on another model", async () => {
+  await service.selectDefaultModel(agentDir, {
+    providerId: "provider",
+    modelId: "beta",
+  });
+  await pickForNextSession("alpha");
+
+  await service.restoreDefaultSessionModel(agentDir);
+
+  expect(await piDefault()).toEqual(["provider", "beta"]);
+});
+
+it("keeps the last pick once the default model is cleared", async () => {
+  await service.selectDefaultModel(agentDir, {
+    providerId: "provider",
+    modelId: "beta",
+  });
+  await service.selectDefaultModel(agentDir, null);
+  await pickForNextSession("alpha");
+
+  await service.restoreDefaultSessionModel(agentDir);
+
+  expect(
+    (await readPineAgentSettings(agentDir)).defaultSessionModel,
+  ).toBeUndefined();
+  expect(await piDefault()).toEqual(["provider", "alpha"]);
+  expect(
+    (await service.getModelCatalog(agentDir)).defaultSelection,
+  ).toBeUndefined();
+});
+
+it("rejects a model that does not exist", async () => {
+  await expect(
+    service.selectDefaultModel(agentDir, {
+      providerId: "provider",
+      modelId: "missing",
+    }),
+  ).rejects.toThrow("Model not found.");
+});

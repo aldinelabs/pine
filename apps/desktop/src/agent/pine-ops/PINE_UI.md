@@ -574,6 +574,8 @@ From top to bottom:
      menu's shortcut in beside its arrow. The Model control starts with the
      selected model's provider icon (e.g. OpenRouter), drawn in a single
      colour that matches the control's text.
+     A new session starts on the Default model from Models settings when
+     one is set, otherwise on the model last picked for a new session.
    - Narrow composer (a phone, a split or narrow window): the footer
      compacts step by step instead of letting controls overlap. The approval
      mode shows only its icon, then Context usage drops the session cost, the
@@ -1203,8 +1205,14 @@ the user opens themselves do not pulse.
     own messages, buttons, menus and the sidebar keep the interface font; it
     changes only how Pine looks, not how it writes), inverted documents in
     dark mode.
-  - Models: model catalog refresh; "Pi providers (CC Switch)" (desktop app
-    only): a "Use providers from Pi" switch, off by default, that adds the
+  - Models: first "Default model": "Not specified" by default, so a new
+    session starts on the model last picked for a new session. "Choose
+    model" sets one, and from then on every new session starts on it (the
+    Model menu of a new session can still change it for that session, and
+    the next new session starts on the default again); "Clear" goes back to
+    "Not specified". Then model catalog refresh; "Pi providers (CC
+    Switch)" (desktop app only): a "Use providers from Pi" switch, off by
+    default, that adds the
     providers in Pi's models.json (as set up in Pi or CC Switch), the file's
     path, how many providers were added and which were skipped and why, "Show
     in folder", "Choose folder…" and, after choosing one, "Use default

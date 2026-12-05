@@ -486,6 +486,7 @@ export default {
       system: "システム",
       theme: "テーマ",
       reading: "読みやすさ",
+      defaultModel: "デフォルトモデル",
       modelCatalog: "モデルカタログ",
       modelRoles: "専用モデル",
       harness: "動作",
@@ -581,6 +582,11 @@ export default {
     approvalModel: "承認レビュー用モデル",
     promptRewriteModel: "指示最適化モデル",
     liveTranslationModel: "ライブ翻訳モデル",
+    defaultModelUnset: "指定なし",
+    defaultModelUnsetDescription:
+      "新しいセッションは、前回新しいセッションで選んだモデルで始まります",
+    defaultModelSetDescription: "新しいセッションは常にこのモデルで始まります",
+    clearDefaultModel: "指定を解除",
     selectUtilityModel: "モデルを選択",
     noUtilityModelSelected: "モデルが選択されていません",
     imageModel: "画像生成モデル",
@@ -3167,6 +3173,10 @@ export default {
     diagnosticLogging: {
       title: "診断ログの設定を更新できません",
       description: "しばらくしてからもう一度お試しください。",
+    },
+    defaultModel: {
+      title: "デフォルトモデルを更新できません",
+      description: "モデルプロバイダーを確認して、もう一度お試しください",
     },
     utilityModel: {
       title: "ユーティリティモデルを更新できません",

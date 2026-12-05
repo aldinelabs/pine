@@ -30,6 +30,7 @@ export function createAgentHost(sessionSummary: PineSessionSummary): AgentHost {
     cancelProviderAuth: vi.fn().mockResolvedValue({ cancelled: true }),
     logoutProvider: vi.fn().mockResolvedValue({ disposed: true }),
     selectModel: vi.fn().mockResolvedValue({ disposed: true }),
+    selectDefaultModel: vi.fn().mockResolvedValue({ updated: true }),
     selectUtilityModel: vi.fn().mockResolvedValue({ updated: true }),
     selectApprovalModel: vi.fn().mockResolvedValue({ updated: true }),
     selectPromptRewriteModel: vi.fn().mockResolvedValue({ updated: true }),

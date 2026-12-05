@@ -10,6 +10,7 @@ import type {
   PineImageModelSelection,
   PineVideoModelSelection,
   PineApprovalModelSelection,
+  PineDefaultModelSelection,
   PinePromptRewriteModelSelection,
   PineLiveTranslationModelSelection,
   PineUtilityModelSelection,
@@ -64,6 +65,8 @@ export interface PineAgentSettings {
   contextCompactionRoute?: PineContextCompactionRoute;
   imageModel?: PineImageModelSelection;
   videoModel?: PineVideoModelSelection;
+  /** Settings › Models › Default model: every new session starts on it. */
+  defaultSessionModel?: PineDefaultModelSelection;
   utilityModel?: PineUtilityModelSelection;
   approvalModel?: PineApprovalModelSelection;
   promptRewriteModel?: PinePromptRewriteModelSelection;
@@ -209,6 +212,7 @@ export async function readPineAgentSettings(
     const settings = parsed as Record<string, unknown>;
     const imageModel = settings.imageModel;
     const videoModel = settings.videoModel;
+    const defaultSessionModel = settings.defaultSessionModel;
     const utilityModel = settings.utilityModel;
     const approvalModel = settings.approvalModel;
     const promptRewriteModel = settings.promptRewriteModel;
@@ -271,6 +275,7 @@ export async function readPineAgentSettings(
         : {}),
       ...(isModelSelection(imageModel) ? { imageModel } : {}),
       ...(isModelSelection(videoModel) ? { videoModel } : {}),
+      ...(isModelSelection(defaultSessionModel) ? { defaultSessionModel } : {}),
       ...(isModelSelection(utilityModel) ? { utilityModel } : {}),
       ...(isModelSelection(approvalModel) ? { approvalModel } : {}),
       ...(isModelSelection(promptRewriteModel) ? { promptRewriteModel } : {}),
@@ -300,6 +305,19 @@ export async function readPineAgentSettings(
     }
     return {};
   }
+}
+
+/** Saves the default model for new sessions; `undefined` clears it. */
+export async function writeDefaultSessionModelSelection(
+  agentDir: string,
+  defaultSessionModel: PineDefaultModelSelection | undefined,
+): Promise<void> {
+  await updatePineAgentSettingsFile(agentDir, (current) => {
+    const next = { ...current };
+    if (defaultSessionModel) next.defaultSessionModel = defaultSessionModel;
+    else delete next.defaultSessionModel;
+    return next;
+  });
 }
 
 export async function writeUtilityModelSelection(

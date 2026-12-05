@@ -9,6 +9,7 @@ export const DELETE_CUSTOM_PROVIDER_CHANNEL =
   "providers:delete-custom" as const;
 export const LOOKUP_MODEL_METADATA_CHANNEL = "models:lookup-metadata" as const;
 export const SELECT_MODEL_CHANNEL = "models:select" as const;
+export const SELECT_DEFAULT_MODEL_CHANNEL = "models:select-default" as const;
 export const SELECT_UTILITY_MODEL_CHANNEL = "models:select-utility" as const;
 export const SELECT_APPROVAL_MODEL_CHANNEL = "models:select-approval" as const;
 export const SELECT_PROMPT_REWRITE_MODEL_CHANNEL =
@@ -83,6 +84,8 @@ export type PineUtilityModelSelection = Pick<
   "modelId" | "providerId"
 >;
 export type PineApprovalModelSelection = PineUtilityModelSelection;
+/** The model every new session starts on; none means the last one picked. */
+export type PineDefaultModelSelection = PineUtilityModelSelection;
 /** The model that rewrites a composer prompt; falls back to the utility model. */
 export type PinePromptRewriteModelSelection = PineUtilityModelSelection;
 /** The model that translates Live Context; falls back to the utility model. */
@@ -159,6 +162,8 @@ export interface PineModelCatalog {
   /** Recommended video generation model IDs, filtered to `videoModels`. */
   recommendedVideoModelIds?: readonly string[];
   selection?: PineModelSelection;
+  /** Settings › Models › Default model; absent when not set. */
+  defaultSelection?: PineDefaultModelSelection;
   utilitySelection?: PineUtilityModelSelection;
   approvalSelection?: PineApprovalModelSelection;
   promptRewriteSelection?: PinePromptRewriteModelSelection;
@@ -293,6 +298,10 @@ export type SelectModelRequest = PineModelSelection & {
   /** Project that owns `sessionId`; required to resume it when not live. */
   projectId?: string;
 };
+/** `null` clears the default, so new sessions start on the last model picked. */
+export interface SelectDefaultModelRequest {
+  selection: PineDefaultModelSelection | null;
+}
 export type SelectUtilityModelRequest = PineUtilityModelSelection;
 export type SelectApprovalModelRequest = PineApprovalModelSelection;
 export type SelectPromptRewriteModelRequest = PinePromptRewriteModelSelection;

@@ -435,6 +435,61 @@ describe("PinePreferencesDialog", () => {
     expect(wrapper.text()).not.toContain("未选择任何模型");
   });
 
+  it("shows the default model and clears it back to not specified", async () => {
+    const { pinia, wrapper } = mountDialog();
+    const store = useModelsStore(pinia);
+    const selectDefaultModel = vi
+      .spyOn(store, "selectDefaultModel")
+      .mockResolvedValue();
+    store.catalog = {
+      models: [
+        {
+          api: "test",
+          contextWindow: 128_000,
+          id: "glm-4.5-air",
+          input: ["text"],
+          maxTokens: 8_192,
+          name: "GLM 4.5 Air",
+          providerId: "zai",
+          providerName: "Z.AI",
+          reasoning: false,
+          supportedThinkingLevels: ["off"],
+        },
+      ],
+      providers: [],
+      defaultSelection: { modelId: "glm-4.5-air", providerId: "zai" },
+    };
+    await openSection(wrapper, "模型");
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.text()).toContain("默认模型");
+    expect(wrapper.text()).toContain("GLM 4.5 Air");
+    expect(wrapper.text()).toContain("每个新会话都使用这个模型");
+
+    await wrapper
+      .get('[data-testid="pine-default-model-clear-button"]')
+      .trigger("click");
+
+    expect(selectDefaultModel).toHaveBeenCalledWith(null);
+  });
+
+  it("shows no default model as not specified", async () => {
+    const { wrapper } = mountDialog();
+    await openSection(wrapper, "模型");
+
+    expect(wrapper.text()).toContain("新会话沿用你上次为新会话选择的模型");
+    expect(
+      wrapper.find('[data-testid="pine-default-model-clear-button"]').exists(),
+    ).toBe(false);
+    const picker = wrapper
+      .findAll("[data-model-picker]")
+      .find((candidate) => candidate.attributes("data-purpose") === "default");
+    await wrapper
+      .get('[data-testid="pine-default-model-button"]')
+      .trigger("click");
+    expect(picker?.attributes("data-open")).toBe("true");
+  });
+
   it("shows the configured image model and opens the image picker", async () => {
     const { pinia, wrapper } = mountDialog();
     const imageModel = {

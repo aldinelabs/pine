@@ -1377,6 +1377,8 @@ export const useSessionStore = defineStore("session", () => {
           : {}),
       });
       sessionProjects.set(result.session.id, projectId);
+      // The next new session starts on the default model again, if one is set.
+      if (!sessionId) modelsStore.restoreDefaultSelection();
       if (!sessionId && pendingNewSessionLimit != null) {
         setCostLimit(result.session.id, pendingNewSessionLimit);
         pendingNewSessionLimit = null;

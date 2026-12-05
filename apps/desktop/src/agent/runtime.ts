@@ -71,6 +71,7 @@ import type {
   PinePromptRewriteModelSelection,
   PineLiveTranslationModelSelection,
   PineUtilityModelSelection,
+  PineDefaultModelSelection,
   ProviderLoginResult,
   UpdateCustomModelRequest,
   UpdateCustomProviderRequest,
@@ -586,7 +587,13 @@ export class PineAgentRuntime {
         });
       await saveEmptySession(manager);
     }
-    return this.registerSession(location, manager);
+    const result = await this.registerSession(location, manager);
+    // This session started on the model its composer picked; the next one
+    // starts on the default model again, when the user set one.
+    await this.modelService
+      .restoreDefaultSessionModel(location.agentDir)
+      .catch(() => undefined);
+    return result;
   }
 
   async openSession(
@@ -1427,6 +1434,13 @@ export class PineAgentRuntime {
       thinkingLevel,
       sessionId,
     );
+  }
+
+  selectDefaultModel(
+    agentDir: string,
+    selection: PineDefaultModelSelection | null,
+  ): Promise<{ updated: boolean }> {
+    return this.modelService.selectDefaultModel(agentDir, selection);
   }
 
   selectUtilityModel(

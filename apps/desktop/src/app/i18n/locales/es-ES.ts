@@ -485,6 +485,7 @@ export default {
       system: "Sistema",
       theme: "Tema",
       reading: "Lectura",
+      defaultModel: "Modelo predeterminado",
       modelCatalog: "Catálogo de modelos",
       modelRoles: "Modelos especializados",
       harness: "Comportamiento",
@@ -582,6 +583,11 @@ export default {
     approvalModel: "Modelo de revisión de aprobaciones",
     promptRewriteModel: "Modelo de optimización de prompts",
     liveTranslationModel: "Modelo de traducción en directo",
+    defaultModelUnset: "Sin especificar",
+    defaultModelUnsetDescription:
+      "Las sesiones nuevas empiezan con el último modelo que elegiste para una sesión nueva",
+    defaultModelSetDescription: "Cada sesión nueva empieza con este modelo",
+    clearDefaultModel: "Quitar",
     selectUtilityModel: "Elegir modelo",
     noUtilityModelSelected: "Ningún modelo seleccionado",
     imageModel: "Modelo de generación de imágenes",
@@ -3197,6 +3203,10 @@ export default {
     diagnosticLogging: {
       title: "No se pueden actualizar los ajustes del registro de diagnóstico",
       description: "Inténtalo de nuevo más tarde.",
+    },
+    defaultModel: {
+      title: "No se puede actualizar el modelo predeterminado",
+      description: "Revisa el proveedor del modelo e inténtalo de nuevo",
     },
     utilityModel: {
       title: "No se puede actualizar el modelo auxiliar",

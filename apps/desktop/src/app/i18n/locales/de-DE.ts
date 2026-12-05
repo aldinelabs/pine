@@ -488,6 +488,7 @@ export default {
       system: "System",
       theme: "Design",
       reading: "Lesen",
+      defaultModel: "Standardmodell",
       modelCatalog: "Modellkatalog",
       modelRoles: "Spezialisierte Modelle",
       harness: "Verhalten",
@@ -583,6 +584,11 @@ export default {
     approvalModel: "Modell für Freigabeprüfung",
     promptRewriteModel: "Modell für Prompt-Optimierung",
     liveTranslationModel: "Modell für Live-Übersetzung",
+    defaultModelUnset: "Nicht festgelegt",
+    defaultModelUnsetDescription:
+      "Neue Sitzungen starten mit dem Modell, das du zuletzt für eine neue Sitzung gewählt hast",
+    defaultModelSetDescription: "Jede neue Sitzung startet mit diesem Modell",
+    clearDefaultModel: "Zurücksetzen",
     selectUtilityModel: "Modell auswählen",
     noUtilityModelSelected: "Kein Modell ausgewählt",
     imageModel: "Modell für Bilderzeugung",
@@ -3217,6 +3223,10 @@ export default {
       title:
         "Einstellungen der Diagnoseprotokollierung konnten nicht aktualisiert werden",
       description: "Bitte versuchen Sie es später erneut.",
+    },
+    defaultModel: {
+      title: "Standardmodell kann nicht aktualisiert werden",
+      description: "Prüfe den Modellanbieter und versuche es erneut",
     },
     utilityModel: {
       title: "Hilfsmodell konnte nicht aktualisiert werden",

@@ -174,6 +174,12 @@ async function handleRequest(request: AgentWorkerRequest): Promise<void> {
         request.sessionId,
       );
       break;
+    case "models:select-default":
+      result = await runtime.selectDefaultModel(
+        request.agentDir,
+        request.selection,
+      );
+      break;
     case "models:select-utility":
       result = await runtime.selectUtilityModel(
         request.agentDir,
