@@ -479,7 +479,9 @@ const replyJoins = computed(() => {
       item.kind === "toolCall" ||
       item.kind === "toolRun" ||
       (item.kind === "text" && replyTyping(item)) ||
-      (item.kind === "block" && item.block.type === "sessionNotice")
+      (item.kind === "block" &&
+        (item.block.type === "sessionNotice" ||
+          item.block.type === "compaction"))
     )
       return [];
     return [{ key: item.key, reply: item.kind === "text" }];
@@ -661,7 +663,8 @@ onUnmounted(stopObservingUserText);
       <template v-if="!isUser">
         <template v-for="item in renderItems" :key="item.key">
           <!-- The Orchestrator's conversation leaves its thinking and tool
-               calls out; its typing bubble notes them instead. -->
+               calls out; its typing bubble notes them instead. Its
+               compactions stay out too, even in a message with a reply. -->
           <template
             v-if="
               inAssistant &&
@@ -669,7 +672,9 @@ onUnmounted(stopObservingUserText);
                 item.kind === 'toolCall' ||
                 item.kind === 'toolRun' ||
                 (item.kind === 'text' && replyTyping(item)) ||
-                (item.kind === 'block' && item.block.type === 'sessionNotice'))
+                (item.kind === 'block' &&
+                  (item.block.type === 'sessionNotice' ||
+                    item.block.type === 'compaction')))
             "
           />
           <ProjectThinkingMarker
@@ -759,8 +764,13 @@ onUnmounted(stopObservingUserText);
         </template>
       </template>
 
-      <!-- User attachments sit above and align with the secondary bubble. -->
+      <!-- User attachments sit above and align with the secondary bubble;
+           in the Orchestrator's chat, where it was written heads them all. -->
       <template v-else>
+        <AssistantMessageSource
+          v-if="!isEditing && 'messageSource' in relay && relay.messageSource"
+          :source="relay.messageSource"
+        />
         <ProjectAttachmentList
           v-if="attachments.length > 0"
           class="max-w-[80%] self-end py-0"
@@ -773,10 +783,6 @@ onUnmounted(stopObservingUserText);
           class="max-w-[80%] self-end py-0"
           :quotes="quotes"
           surface="message"
-        />
-        <AssistantMessageSource
-          v-if="!isEditing && 'messageSource' in relay && relay.messageSource"
-          :source="relay.messageSource"
         />
         <ProjectRelaySource
           v-if="!isEditing && !automationRun && relay.source"

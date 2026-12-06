@@ -801,8 +801,8 @@ differences:
   once done) until the next step replaces it. A reply is not shown word by
   word: once written, it grows smoothly out of the typing bubble, note and
   all, into the whole message.
-- Each user message shows where it came from: "From desktop" or "From
-  WeChat".
+- Each user message shows where it came from, "From desktop" or "From
+  WeChat", above the whole message, attachments included.
 - A report does not always get a reply. When a dispatched session reports,
   the typing bubble shows while the Orchestrator decides; if the report needs
   nothing from the user yet (for example, other sessions of the same request
@@ -823,8 +823,6 @@ differences:
   delete projects, change settings or answer approvals: for those it points
   the user to the place on the computer (for example More › Automations, or
   `.auto <name> on` in WeChat).
-- After compaction the earlier conversation stays readable above the
-  compaction marker, as in any session.
 
 A session the Orchestrator dispatched shows "Dispatched by the Orchestrator", with its network icon, at the
 top of its transcript; clicking it opens the Orchestrator's tab. When it

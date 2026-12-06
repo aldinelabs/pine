@@ -69,6 +69,31 @@ describe("ProjectTranscriptMessage", () => {
         .attributes("data-source"),
     ).toBe("desktop");
 
+    // The source heads the whole message, attachments included.
+    const withFile = mountInAssistant({
+      ...user("with-file", markWeChatMessage("转成 gif")),
+      blocks: [
+        {
+          type: "attachments",
+          attachments: [
+            {
+              extension: "mp4",
+              kind: "file",
+              modifiedAt: "2026-12-06T00:00:00.000Z",
+              name: "video.mp4",
+              path: "/tmp/video.mp4",
+              size: 1024,
+            },
+          ],
+        },
+        { type: "text", text: markWeChatMessage("转成 gif") },
+      ],
+    });
+    const html = withFile.html();
+    expect(html.indexOf('data-testid="assistant-message-source"')).toBeLessThan(
+      html.indexOf("video.mp4"),
+    );
+
     // Outside the Assistant a message shows as written.
     const elsewhere = mountMessage(user("elsewhere", "看看在跑什么"));
     expect(
@@ -626,6 +651,33 @@ describe("ProjectTranscriptMessage", () => {
 
     expect(wrapper.findComponent(ProjectCompactionMarker).exists()).toBe(true);
     expect(wrapper.text()).toContain("正在压缩上下文");
+  });
+
+  it("leaves a compaction out of the Orchestrator's chat, even beside a reply", () => {
+    const wrapper = mount(ProjectTranscriptMessage, {
+      props: {
+        message: {
+          createdAt: "2026-12-06T00:00:00.000Z",
+          id: "reply-then-compaction",
+          role: "assistant",
+          status: "complete",
+          blocks: [
+            { type: "text", text: "去睡吧。" },
+            {
+              type: "compaction",
+              compaction: { id: "compaction-1", status: "complete" },
+            },
+          ],
+        },
+      },
+      global: {
+        plugins: [createAppI18n("zh-CN")],
+        provide: { [assistantViewKey as symbol]: true },
+      },
+    });
+
+    expect(wrapper.text()).toContain("去睡吧。");
+    expect(wrapper.findComponent(ProjectCompactionMarker).exists()).toBe(false);
   });
 
   it("shows reply text between tool calls as prose that splits the run", () => {
