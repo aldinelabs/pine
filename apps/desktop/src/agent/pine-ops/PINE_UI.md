@@ -373,6 +373,9 @@ From top to bottom:
      while the agent runs rises from the composer into them and fades in,
      together with its Withdraw and Send now buttons, which sit below each
      message, aligned to the right, and wrap when needed.
+     After Send now, the message stays staged until the agent takes it: a
+     step already running (such as a tool call) finishes first, and until
+     then the message can still be withdrawn.
      Their attachments, quotes and text use the same layout as sent messages.
      When the agent consumes one, its complete content moves smoothly into
      the transcript and blends into the sent message without stretching text

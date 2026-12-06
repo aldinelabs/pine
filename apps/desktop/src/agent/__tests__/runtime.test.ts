@@ -2689,13 +2689,17 @@ describe("PineAgentRuntime", () => {
         expect(abort).toHaveBeenCalledWith(sessionId);
         expect(prompt.mock.calls[0]?.[0]).toBe("Send this now");
         // The other message is held out of the agent's queue, which would
-        // deliver it together with the new prompt, but stays visible.
+        // deliver it together with the new prompt, but stays visible. The
+        // sent one stays staged until the agent takes it.
         expect(live.session.getSteeringMessages()).toEqual([]);
         expect(stagedMessages()).toMatchObject({
-          messages: ["Keep this steering"],
+          messages: ["Send this now", "Keep this steering"],
         });
 
         takeMessage("Send this now");
+        expect(stagedMessages()).toMatchObject({
+          messages: ["Keep this steering"],
+        });
         expect(live.session.getSteeringMessages()).toEqual([]);
         startResponse();
         await vi.waitFor(() =>
@@ -2788,7 +2792,7 @@ describe("PineAgentRuntime", () => {
         await expect(
           runtime.dequeueSteering(sessionId, "Keep this steering"),
         ).resolves.toEqual({ message: "Keep this steering", removed: true });
-        expect(stagedMessages()).toMatchObject({ messages: [] });
+        expect(stagedMessages()).toMatchObject({ messages: ["Send this now"] });
         expect(live.session.getSteeringMessages()).toEqual([]);
       } finally {
         await dispose();
@@ -2808,6 +2812,72 @@ describe("PineAgentRuntime", () => {
           ),
         );
         expect(live.session.getSteeringMessages()).toEqual([]);
+      } finally {
+        await dispose();
+      }
+    });
+
+    it("keeps the message staged while the turn it interrupts stops", async () => {
+      const { runtime, dispose, sessionId, abort, prompt, stagedMessages } =
+        await setupSendNow();
+      try {
+        // A running tool finishes before the turn stops.
+        let stopped!: () => void;
+        abort.mockImplementation(
+          () =>
+            new Promise((resolve) => {
+              stopped = () => resolve({ aborted: true });
+            }),
+        );
+        const sending = runtime.sendSteeringNow(sessionId, "Send this now");
+        await vi.waitFor(() => expect(abort).toHaveBeenCalledTimes(1));
+        expect(stagedMessages()).toMatchObject({
+          messages: ["Send this now", "Keep this steering"],
+        });
+        // Clicking again neither interrupts again nor sends twice.
+        await expect(
+          runtime.sendSteeringNow(sessionId, "Send this now"),
+        ).resolves.toEqual({ sent: true });
+        expect(abort).toHaveBeenCalledTimes(1);
+
+        stopped();
+        await expect(sending).resolves.toEqual({ sent: true });
+        expect(prompt.mock.calls.map(([message]) => message)).toEqual([
+          "Send this now",
+        ]);
+      } finally {
+        await dispose();
+      }
+    });
+
+    it("lets the message be withdrawn while the turn stops", async () => {
+      const { runtime, dispose, sessionId, abort, prompt, stagedMessages } =
+        await setupSendNow();
+      try {
+        let stopped!: () => void;
+        abort.mockImplementation(
+          () =>
+            new Promise((resolve) => {
+              stopped = () => resolve({ aborted: true });
+            }),
+        );
+        const sending = runtime.sendSteeringNow(sessionId, "Send this now");
+        await vi.waitFor(() => expect(abort).toHaveBeenCalledTimes(1));
+        await expect(
+          runtime.dequeueSteering(sessionId, "Send this now"),
+        ).resolves.toEqual({ message: "Send this now", removed: true });
+        expect(stagedMessages()).toMatchObject({
+          messages: ["Keep this steering"],
+        });
+
+        stopped();
+        await expect(sending).resolves.toEqual({ sent: false });
+        expect(prompt.mock.calls.map(([message]) => message)).not.toContain(
+          "Send this now",
+        );
+        expect(stagedMessages()).toMatchObject({
+          messages: ["Keep this steering"],
+        });
       } finally {
         await dispose();
       }

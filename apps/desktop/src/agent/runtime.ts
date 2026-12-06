@@ -833,14 +833,25 @@ export class PineAgentRuntime {
   }
 
   private emitSteeringQueue(live: LiveAgentSession): void {
+    const waiting = [
+      ...live.session.getSteeringMessages(),
+      ...(live.sendNow?.held ?? []),
+      ...live.queuedCompactionPrompts.map(({ message }) => message),
+    ];
+    // A message being sent now stays staged until the agent takes it: the
+    // turn it interrupts can take a while to stop (a running tool finishes
+    // first), and until then the message has not been sent.
+    const sending =
+      live.sendNow && !live.sendNow.consumed && !live.sendNow.withdrawn
+        ? live.sendNow.target
+        : undefined;
     this.options.emit({
       type: "steering-queue",
       sessionId: live.session.sessionId,
-      messages: [
-        ...live.session.getSteeringMessages(),
-        ...(live.sendNow?.held ?? []),
-        ...live.queuedCompactionPrompts.map(({ message }) => message),
-      ],
+      messages:
+        sending !== undefined && !waiting.includes(sending)
+          ? [sending, ...waiting]
+          : waiting,
     });
   }
 
@@ -928,6 +939,17 @@ export class PineAgentRuntime {
     const live = this.getSession(sessionId);
     const steering = [...live.session.getSteeringMessages()];
     const index = steering.indexOf(message);
+    // A message on its way out, while the turn it interrupts stops, can
+    // still be taken back.
+    if (
+      live.sendNow?.target === message &&
+      !live.sendNow.armed &&
+      !live.sendNow.withdrawn
+    ) {
+      live.sendNow.withdrawn = true;
+      this.emitSteeringQueue(live);
+      return { message, removed: true };
+    }
     if (index < 0) {
       const heldIndex = live.sendNow?.held.indexOf(message) ?? -1;
       if (live.sendNow && heldIndex >= 0) {
@@ -967,15 +989,27 @@ export class PineAgentRuntime {
     message: string,
   ): Promise<{ sent: boolean }> {
     const live = this.getSession(sessionId);
+    // One message is already on its way while the turn stops: it goes
+    // first, and the others follow once that turn has ended.
+    if (live.sendNow && !live.sendNow.armed)
+      return { sent: live.sendNow.target === message };
     // A previous send-now still holding messages lets them go back first.
     await this.releaseHeldSteering(live);
     const queued = live.session.getSteeringMessages();
     if (!queued.includes(message)) return { sent: false };
 
-    const { steering, followUp } = live.session.clearQueue();
-    const held = [...steering];
+    const held = [...queued];
     held.splice(held.indexOf(message), 1);
-    live.sendNow = { target: message, held, armed: false, consumed: false };
+    // Set before the queue clears, so the message never leaves the staged
+    // list in between.
+    const sendNow: NonNullable<LiveAgentSession["sendNow"]> = {
+      target: message,
+      held,
+      armed: false,
+      consumed: false,
+    };
+    live.sendNow = sendNow;
+    const { followUp } = live.session.clearQueue();
     const restoreFollowUp = async () => {
       for (const queuedFollowUp of followUp)
         await live.session.followUp(queuedFollowUp);
@@ -990,19 +1024,24 @@ export class PineAgentRuntime {
     ) {
       // The message must be queued before the calls return.
       await live.session.steer(message);
-      live.sendNow.armed = true;
+      sendNow.armed = true;
       const promoted = activeCalls.filter(([toolCallId]) =>
         live.foregroundPromoter.promote(toolCallId),
       );
       if (promoted.length === activeCalls.length) return { sent: true };
       // Commands already moved stay in the background; interrupt the rest.
-      live.sendNow.armed = false;
+      sendNow.armed = false;
       live.session.clearQueue();
       await restoreFollowUp();
     }
 
     await this.abort(sessionId);
-    live.sendNow.armed = true;
+    if (sendNow.withdrawn) {
+      // Taken back while the turn stopped: the others go back in turn.
+      if (live.sendNow === sendNow) await this.releaseHeldSteering(live);
+      return { sent: false };
+    }
+    sendNow.armed = true;
     try {
       await this.prompt(
         sessionId,
@@ -1025,8 +1064,13 @@ export class PineAgentRuntime {
     if (!sendNow?.armed) return;
     if (event.type === "message_start") {
       const role = (event.message as { role?: string }).role;
-      if (role === "user" && userMessageText(event.message) === sendNow.target)
+      if (
+        role === "user" &&
+        userMessageText(event.message) === sendNow.target
+      ) {
         sendNow.consumed = true;
+        this.emitSteeringQueue(live);
+      }
       // The response is under way, well before the next steering boundary.
       else if (role === "assistant" && sendNow.consumed)
         void this.releaseHeldSteering(live);

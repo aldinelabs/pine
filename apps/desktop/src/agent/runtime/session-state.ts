@@ -155,6 +155,8 @@ export interface LiveAgentSession {
     /** Set once events for the sent message are expected. */
     armed: boolean;
     consumed: boolean;
+    /** Taken back by the user before it could be sent. */
+    withdrawn?: boolean;
   };
 }
 
