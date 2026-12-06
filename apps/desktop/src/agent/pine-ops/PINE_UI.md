@@ -803,6 +803,11 @@ differences:
   all, into the whole message.
 - Each user message shows where it came from, "From desktop" or "From
   WeChat", above the whole message, attachments included.
+- A message sent while the Orchestrator works (from the desktop or from
+  WeChat) waits above the composer in the user's own bubble color with a
+  dashed edge, under its "From desktop" or "From WeChat" label, with the
+  usual Withdraw and Send now buttons. Withdraw puts its text back in the
+  composer as a desktop message.
 - A report does not always get a reply. When a dispatched session reports,
   the typing bubble shows while the Orchestrator decides; if the report needs
   nothing from the user yet (for example, other sessions of the same request

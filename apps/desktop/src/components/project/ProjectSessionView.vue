@@ -17,7 +17,10 @@ import {
 import { leaveTypingBubble } from "@/components/assistant/typingLeave";
 import { assistantViewKey } from "@/components/assistant/context";
 import { useAssistantEntry } from "@/composables/useAssistantEntry";
-import { ASSISTANT_COMPOSER_TARGET } from "@/shared/assistant";
+import {
+  ASSISTANT_COMPOSER_TARGET,
+  readAssistantMessage,
+} from "@/shared/assistant";
 import { useEventListener } from "@vueuse/core";
 import {
   computed,
@@ -841,7 +844,12 @@ watch(
 
 function restoreComposerMessage(message: string): void {
   const parsed = parseAttachmentMessage(message);
-  draft.value = [parsed.prompt, draft.value]
+  // A WeChat message taken back into the Orchestrator's composer is the
+  // desktop's to send now: it leaves its WeChat mark behind.
+  const prompt = isAssistant.value
+    ? readAssistantMessage(parsed.prompt).text
+    : parsed.prompt;
+  draft.value = [prompt, draft.value]
     .filter((value) => value.trim())
     .join("\n\n");
   contentTabsStore.addAttachments(props.tabId, parsed.attachments);

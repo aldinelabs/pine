@@ -6,6 +6,8 @@ import {
   serializeAttachmentMessage,
   type PineAttachment,
 } from "@/shared/attachments";
+import { markWeChatMessage } from "@/shared/assistant";
+import { assistantViewKey } from "@/components/assistant/context";
 import ProjectStagedSteering from "../ProjectStagedSteering.vue";
 
 const wrappers: ReturnType<typeof mount>[] = [];
@@ -96,5 +98,40 @@ it("shows attachments of queued steering messages and opens them", async () => {
     expect(openAttachment).toHaveBeenCalledWith({
       path: "/Users/example/notes.md",
     }),
+  );
+});
+
+it("shows a staged message in the Orchestrator's chat like a sent one, without the WeChat mark", () => {
+  const mountIn = (inAssistant: boolean) => {
+    const wrapper = mount(ProjectStagedSteering, {
+      props: { steeringMessages: [markWeChatMessage("转好了吗？")] },
+      global: {
+        plugins: [createPinia(), createAppI18n("zh-CN")],
+        provide: { [assistantViewKey as symbol]: inAssistant },
+      },
+    });
+    wrappers.push(wrapper);
+    return wrapper.get('[data-slot="staged-steering-message"]');
+  };
+
+  const staged = mountIn(true);
+  expect(staged.text()).toContain("转好了吗？");
+  expect(staged.text()).not.toContain("[WeChat]");
+  expect(
+    staged
+      .get('[data-testid="assistant-message-source"]')
+      .attributes("data-source"),
+  ).toBe("wechat");
+  expect(staged.get('[data-slot="bubble"]').attributes("data-variant")).toBe(
+    "default",
+  );
+
+  // Other sessions keep the outline bubble and show no source.
+  const elsewhere = mountIn(false);
+  expect(
+    elsewhere.find('[data-testid="assistant-message-source"]').exists(),
+  ).toBe(false);
+  expect(elsewhere.get('[data-slot="bubble"]').attributes("data-variant")).toBe(
+    "outline",
   );
 });

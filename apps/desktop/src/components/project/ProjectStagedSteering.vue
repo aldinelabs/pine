@@ -2,11 +2,14 @@
 import FirstUseHint from "@/components/help/FirstUseHint.vue";
 import type { PineAttachment } from "@/shared/attachments";
 import { SendHorizontalIcon, Undo2Icon } from "@lucide/vue";
-import { computed } from "vue";
+import { computed, inject } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
 import { parseAttachmentMessage } from "@/shared/attachments";
 import { parseQuoteMessage } from "@/shared/quotes";
+import { readAssistantMessage } from "@/shared/assistant";
+import { assistantViewKey } from "@/components/assistant/context";
+import AssistantMessageSource from "@/components/assistant/AssistantMessageSource.vue";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -22,14 +25,24 @@ const emit = defineEmits<{
 }>();
 const { t } = useI18n();
 
+/**
+ * In the Orchestrator's chat a staged message reads like the user's sent
+ * ones: where it was written above it, without the WeChat mark, in the same
+ * bubble, dashed while it waits.
+ */
+const inAssistant = inject(assistantViewKey, false);
 const stagedSteeringMessages = computed(() =>
   props.steeringMessages.map((message) => {
     const parsed = parseAttachmentMessage(message);
+    const { quotes, prompt } = parseQuoteMessage(parsed.prompt);
+    const read = inAssistant ? readAssistantMessage(prompt) : undefined;
     return {
       message,
       attachments: parsed.attachments,
-      ...parseQuoteMessage(parsed.prompt),
-    };
+      quotes,
+      prompt: read?.text ?? prompt,
+      source: read ? (read.fromWeChat ? "wechat" : "desktop") : undefined,
+    } as const;
   }),
 );
 
@@ -62,6 +75,10 @@ async function openAttachment(attachment: PineAttachment): Promise<void> {
         data-steering-content
         class="flex w-full min-w-0 flex-col items-end gap-1.5 wrap-break-word"
       >
+        <AssistantMessageSource
+          v-if="steeringMessage.source"
+          :source="steeringMessage.source"
+        />
         <ProjectAttachmentList
           v-if="steeringMessage.attachments.length > 0"
           class="max-w-[80%] py-0"
@@ -75,8 +92,18 @@ async function openAttachment(attachment: PineAttachment): Promise<void> {
           :quotes="steeringMessage.quotes"
           surface="message"
         />
-        <Bubble v-if="steeringMessage.prompt" align="end" variant="outline">
-          <BubbleContent class="border-dashed">
+        <Bubble
+          v-if="steeringMessage.prompt"
+          align="end"
+          :variant="inAssistant ? 'default' : 'outline'"
+        >
+          <BubbleContent
+            :class="
+              inAssistant
+                ? 'border-dashed border-primary-foreground/40'
+                : 'border-dashed'
+            "
+          >
             <ScrollArea
               class="-me-3.5 [&>[data-slot=scroll-area-viewport]]:max-h-80 [&>[data-slot=scroll-area-viewport]]:scroll-fade-y"
             >
