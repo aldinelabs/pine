@@ -9,6 +9,20 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.25.1] - 2026-12-07
+
+### Added
+
+- **Show cost**: Preferences › General gains a "Show cost" switch, on by default; turn it off to hide the cost shown next to the context usage indicator at the bottom left of the composer.
+- **Default model**: Preferences › Models gains a Default model setting that picks a model from the model catalog for every new session. It is unset by default, and you can set it back to unset; while unset, new sessions pick their model as before.
+
+### Fixed
+
+- In the Orchestrator, the "From desktop" / "From WeChat" label sat below a message's attachments; it now heads the whole message.
+- In the Orchestrator, "Context compacted" markers appeared in the conversation; they are no longer shown there.
+- In the Orchestrator, messages waiting to be sent looked different from sent ones and showed a raw `[WeChat]` prefix; they now look like your sent messages with a dashed edge and their source label, and the prefix no longer appears, including when you withdraw a message back into the composer.
+- After clicking Send now on a waiting message while the agent was still busy, the message vanished from the waiting list but was not sent until later; it now stays in the list until the agent takes it, and can still be withdrawn until then.
+
 ## [0.25.0] - 2026-12-01
 
 > **Highlights**: The new Orchestrator is one lasting conversation: tell it what you need and it hands the work to a session in the right project, follows up, and tells you when it's done or needs your call, from the desktop, the quick composer or WeChat. WeChat voice messages can be transcribed on this computer, and replying "批准 12" approves a card. The agent now decides on its own when to start sub-sessions.
