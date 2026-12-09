@@ -5,3 +5,4 @@ node_modules
 out
 src/components/ui
 src/styles/shadcn-vue.css
+src/agent/skills/builtin/talk-like-a-human
