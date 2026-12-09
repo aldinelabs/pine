@@ -33,12 +33,12 @@ const scopeSchema = Type.Union(
   [Type.Literal("project"), Type.Literal("global")],
   {
     description:
-      "project: applies to this project and may be specific to it (in No Project, only to Pine's temporary workspace). global: applies to every project; phrase it so it is reusable anywhere.",
+      "project: the note applies to this project and may be specific to it; in No Project it applies only to Pine's temporary workspace. global: the note applies to every project, so phrase it to be reusable anywhere.",
   },
 );
 const nameSchema = Type.String({
   description:
-    "Short kebab-case name that identifies the note within its scope.",
+    "Short kebab-case name that identifies the note within its scope. Saving under an existing name replaces that note.",
   minLength: 1,
   maxLength: MEMORY_NAME_MAX_LENGTH,
   pattern: MEMORY_NAME_PATTERN,
@@ -53,7 +53,9 @@ function textResult(
 
 function assertEnabled(options: MemoryToolsOptions): void {
   if (!options.isEnabled())
-    throw new Error("Long-term memory is turned off in Pine's settings.");
+    throw new Error(
+      "Long-term memory is turned off in Pine's settings, so notes cannot be read or changed. Continue without memory; the user can turn it back on in Pine's settings.",
+    );
 }
 
 /**
@@ -109,7 +111,10 @@ async function reviewWrite(
     signal,
   });
   if (decision.kind === "deny")
-    throw new Error(decision.reason ?? "The memory change was denied.");
+    throw new Error(
+      decision.reason ??
+        "The user declined this memory change; the note was not changed.",
+    );
 }
 
 function listing(memories: readonly PineMemorySummary[]): string {
@@ -138,19 +143,19 @@ export function createMemoryToolDefinitions(
       name: nameSchema,
       description: Type.String({
         description:
-          "One line saying what the note holds. Future sessions see only this line until they read the note, so make it specific enough to tell when the note is relevant.",
+          "One line saying what the note holds. Future sessions see only this line until they read the note, so make it specific enough to tell when the note is relevant. The user also reads it in approval requests and Pine's memory manager: write it in the user's language, worded for the reader the user profile describes.",
         minLength: 1,
         maxLength: MEMORY_DESCRIPTION_MAX_LENGTH,
       }),
       content: Type.String({
         description:
-          "The note in Markdown: the fact, how you know it, and when it applies.",
+          "The note in Markdown: the fact, how you know it, and when it applies. The user can read it in approval requests and Pine's memory manager, so keep it plain enough for the reader the user profile describes.",
         minLength: 1,
         maxLength: MEMORY_CONTENT_MAX_LENGTH,
       }),
       verified: Type.Boolean({
         description:
-          "true if the user stated this or you checked it; false if it is an inference still to confirm.",
+          "true when the user stated the fact or you checked it; false when it is an inference still to confirm.",
       }),
     },
     { additionalProperties: false },
@@ -165,7 +170,7 @@ export function createMemoryToolDefinitions(
       name: MEMORY_READ_TOOL_NAME,
       label: "Read Memory",
       description:
-        "Read one long-term memory note by scope and name, or list every note when no name is given.",
+        "Read one long-term memory note's full text by name, or list every note when name is omitted. Without scope, the project note is tried before the global one.",
       promptSnippet:
         "Read the full text of a long-term memory note listed in the memory notice",
       parameters: readParams,
@@ -190,7 +195,7 @@ export function createMemoryToolDefinitions(
           );
         }
         throw new Error(
-          `There is no memory note named "${params.name}"${params.scope ? ` in ${params.scope} scope` : ""}.`,
+          `There is no memory note named "${params.name}"${params.scope ? ` in ${params.scope} scope` : ""}. Call ${MEMORY_READ_TOOL_NAME} without a name to list every note.`,
         );
       },
     }),
@@ -198,7 +203,7 @@ export function createMemoryToolDefinitions(
       name: MEMORY_SAVE_TOOL_NAME,
       label: "Save Memory",
       description:
-        "Save a long-term memory note that future sessions will see. Save only what will help in future, different conversations. Project notes may be specific to this project; phrase global notes at the level where they are reused. Saving under an existing name and scope replaces that note, which is how a note is corrected or a related fact merged in.",
+        "Save a long-term memory note that future sessions will see. Saving under an existing name and scope replaces that note; use this to correct a note or merge a related fact into it. Depending on the permission mode and scope, the user may need to approve the change first; the call waits for that decision.",
       promptSnippet:
         "Save a durable fact that future, different conversations would need and could not read from the project itself, in the scope where it applies",
       parameters: saveParams,
@@ -230,7 +235,7 @@ export function createMemoryToolDefinitions(
       name: MEMORY_REMOVE_TOOL_NAME,
       label: "Remove Memory",
       description:
-        "Delete a long-term memory note that is wrong, outdated, or no longer wanted.",
+        "Delete a long-term memory note that is wrong, outdated, or no longer wanted. Depending on the permission mode and scope, the user may need to approve the removal first.",
       parameters: removeParams,
       prepareArguments: (args) => args as Static<typeof removeParams>,
       executionMode: "sequential",
@@ -251,7 +256,7 @@ export function createMemoryToolDefinitions(
         );
         if (!removed)
           throw new Error(
-            `There is no memory note named "${params.name}" in ${params.scope} scope.`,
+            `There is no memory note named "${params.name}" in ${params.scope} scope. Call ${MEMORY_READ_TOOL_NAME} without a name to list every note.`,
           );
         return textResult(`Removed ${params.scope} memory "${params.name}".`, {
           removed: true,

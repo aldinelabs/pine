@@ -43,7 +43,7 @@ const getParams = Type.Object(
       Type.String({
         pattern: "^[\\w-]{1,256}$",
         description:
-          "Resume an existing job, without submitting or charging for a new generation. Omit to list this project's saved video jobs.",
+          "ID of a saved video job to check and, once it is complete, download. Checking never submits or charges for a new generation. Omit to list this project's saved video jobs.",
       }),
     ),
   },
@@ -101,7 +101,7 @@ export function createVideoTools(options: MediaGenerationToolOptions) {
     const key = (await options.resolveApiKey())?.trim();
     if (!key)
       throw new Error(
-        "Configure OpenRouter in Pine's model settings before generating videos.",
+        "Video generation is unavailable because OpenRouter is not configured. Ask the user to add an OpenRouter API key or sign in with OpenRouter in Pine's model settings, then try again.",
       );
     return key;
   };
@@ -143,7 +143,7 @@ export function createVideoTools(options: MediaGenerationToolOptions) {
       );
     }
     return result(
-      `Video ${job.id}: ${job.status}${job.error ? ` — ${job.error}` : ""}. ${job.status === "pending" || job.status === "in_progress" ? `Use ${GET_VIDEO_GENERATION_TOOL_NAME} with this job_id to continue; do not submit again.` : ""}`,
+      `Video ${job.id}: ${job.status}${job.error ? ` — ${job.error}` : ""}. ${job.status === "pending" || job.status === "in_progress" ? `Check it again with ${GET_VIDEO_GENERATION_TOOL_NAME} and this job_id; do not submit again.` : ""}`,
       { ...saved },
     );
   };
@@ -152,7 +152,7 @@ export function createVideoTools(options: MediaGenerationToolOptions) {
       name: GENERATE_VIDEO_TOOL_NAME,
       label: "Generate Video",
       description:
-        "Generate, edit, extend, or upscale one MP4 video using OpenRouter. Inspect list_video_models first. Uses the selected model, except previous_job_id keeps the original model. Supports first/last frames, image/audio/video references and provider-specific options. May cost money. Submits once, waits up to ten minutes, and saves the output. Interrupting stops local waiting, not cloud generation. Resume with get_video_generation; never resubmit an interrupted job.",
+        "Generate, edit, extend or upscale one MP4 video through OpenRouter, on the video model selected in Pine's settings; with previous_job_id, the original job's model is kept. Call list_video_models first to see what the model supports. The call submits one billable job, may cost money, and is reviewed like other privileged actions unless the permission mode is YOLO. It waits up to ten minutes for the result and saves the MP4. Interrupting it stops only the local wait, not the generation in the cloud: resume with get_video_generation and never submit an interrupted job again.",
       parameters: generateVideoParams,
       prepareArguments: (args) => args as Static<typeof generateVideoParams>,
       executionMode: "sequential",
@@ -166,11 +166,13 @@ export function createVideoTools(options: MediaGenerationToolOptions) {
           (await pollVideo(previous.id, { apiKey: key, signal })).status !==
             "completed"
         )
-          throw new Error("Only completed video jobs can be continued.");
+          throw new Error(
+            "previous_job_id must name a completed video job. Check its status with get_video_generation.",
+          );
         const modelId = previous?.model ?? (await options.videoModelId?.());
         if (!modelId)
           throw new Error(
-            "Choose a video generation model in Pine settings first.",
+            "Choose a video generation model in Pine settings first: no video model is selected. Ask the user to pick one, then try again.",
           );
         const models = await videoModelDescriptors(
           options.videoAgentDir ?? directory,
@@ -179,7 +181,7 @@ export function createVideoTools(options: MediaGenerationToolOptions) {
         const model = models.find((item) => item.id === modelId);
         if (!model)
           throw new Error(
-            "Selected video model is unavailable. Choose another in Pine settings.",
+            "The video model selected in Pine's settings is unavailable. Ask the user to choose another one there, then try again.",
           );
         validateVideoParameters(params, model);
         const requested =
@@ -192,11 +194,15 @@ export function createVideoTools(options: MediaGenerationToolOptions) {
           ),
         );
         if (path.extname(target).toLowerCase() !== ".mp4")
-          throw new Error("Video output_path must use the .mp4 extension.");
+          throw new Error(
+            "output_path must end in .mp4, because the video is saved as MP4.",
+          );
         if (options.getApprovalMode() !== "YOLO") {
           const gate = options.getGate();
           if (!gate)
-            throw new Error("Video generation requires an approval gate.");
+            throw new Error(
+              "Pine cannot ask for approval of video generation in this session, so nothing was submitted.",
+            );
           const decision = await gate.reviewPrivilegedCall({
             toolCallId,
             toolName: GENERATE_VIDEO_TOOL_NAME,
@@ -206,7 +212,10 @@ export function createVideoTools(options: MediaGenerationToolOptions) {
             signal,
           });
           if (decision.kind === "deny")
-            throw new Error(decision.reason ?? "Video generation denied.");
+            throw new Error(
+              decision.reason ??
+                "Video generation was denied; nothing was submitted.",
+            );
         }
         const body = await videoRequestBody(params, modelId, options, signal);
         signal?.throwIfAborted();
@@ -226,7 +235,7 @@ export function createVideoTools(options: MediaGenerationToolOptions) {
           intent.status = "submission_unknown";
           await save(intent);
           throw new Error(
-            `Video submission was not confirmed. It may already be billed; check OpenRouter activity before submitting again. Local request: ${intent.id}. ${error instanceof Error ? error.message : String(error)}`,
+            `Pine could not confirm the video submission, so it may already be billed. Do not submit again on your own; ask the user to check their OpenRouter activity first. Local request: ${intent.id}. ${error instanceof Error ? error.message : String(error)}`,
           );
         }
         const saved: SavedJob = { ...intent, ...job };
@@ -265,7 +274,7 @@ export function createVideoTools(options: MediaGenerationToolOptions) {
       name: LIST_VIDEO_MODELS_TOOL_NAME,
       label: "Inspect Video Models",
       description:
-        "Inspect OpenRouter video model capabilities and the model selected in Pine settings before generating. Lists supported frame types, durations, dimensions, audio/seed flags, upscaling controls, allowed provider passthrough keys and pricing. Missing capabilities are unknown, not guaranteed. Provider slug/nesting and reference/continuation support must follow provider documentation; the catalog does not describe all combinations.",
+        "List OpenRouter's video models with their capabilities, and the model selected in Pine's settings. Call it before generate_video. For each model it gives supported frame types, durations, resolutions, aspect ratios and sizes, whether audio and seed are supported, upscaling controls, allowed provider option keys, and pricing. A capability the catalog leaves out is unknown, not guaranteed either way. The catalog does not cover provider slugs and option nesting, or which providers accept references and continuation; those follow the provider's documentation.",
       parameters: Type.Object({}, { additionalProperties: false }),
       prepareArguments: () => ({}),
       executionMode: "sequential",
@@ -285,7 +294,7 @@ export function createVideoTools(options: MediaGenerationToolOptions) {
       name: GET_VIDEO_GENERATION_TOOL_NAME,
       label: "Check Video Generation",
       description:
-        "List saved video jobs for this project, or check and download one existing job by job_id. Does not submit a generation. Use after interruption, timeout, or restart. Pending jobs should be checked about every 30 seconds. Never automatically resubmit submission_unknown requests.",
+        "List this project's saved video jobs, or check one by job_id and download it once it is complete. It never submits a generation. Use it after an interruption, timeout or restart, and check a pending job about every 30 seconds. A job with status submission_unknown may already be billed: never submit it again on your own; tell the user and let them check their OpenRouter activity.",
       parameters: getParams,
       prepareArguments: (args) => args as Static<typeof getParams>,
       executionMode: "sequential",

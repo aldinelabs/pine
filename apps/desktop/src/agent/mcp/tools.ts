@@ -60,12 +60,12 @@ const scopeSchema = Type.Union(
   [Type.Literal("project"), Type.Literal("global")],
   {
     description:
-      '"project" for this project only (.mcp.json in its default folder), "global" for every project (~/.config/mcp/mcp.json).',
+      '"project": only this project uses the server (stored in .mcp.json in its default folder). "global": every project can use it (stored in ~/.config/mcp/mcp.json).',
   },
 );
 const nameSchema = Type.String({
   description:
-    "Server name: letters, digits, dot, underscore or hyphen, starting with a letter or digit.",
+    "Server name, unique within its scope: letters, digits, dot, underscore or hyphen, starting with a letter or digit.",
   minLength: 1,
   maxLength: 100,
   pattern: MCP_SERVER_NAME_PATTERN.source,
@@ -164,7 +164,10 @@ async function requireApproval(
 ): Promise<void> {
   const decision = await options.requestApproval(input);
   if (decision.kind === "deny")
-    throw new Error(decision.reason ?? "The user declined the MCP change.");
+    throw new Error(
+      decision.reason ??
+        "The user declined this MCP change; the configuration was not changed.",
+    );
 }
 
 function createDefinitions(
@@ -178,7 +181,7 @@ function createDefinitions(
       previousName: Type.Optional(
         Type.String({
           description:
-            "The server's current name when renaming it in the same scope.",
+            "The server's current name, when this save renames it within the same scope. Omit otherwise.",
           minLength: 1,
           maxLength: 100,
           pattern: MCP_SERVER_NAME_PATTERN.source,
@@ -186,7 +189,7 @@ function createDefinitions(
       ),
       definition: Type.Record(Type.String(), Type.Unknown(), {
         description:
-          "The complete server entry (the value under mcpServers.<name>), as described in the authoring instructions.",
+          "The complete server entry, the value under mcpServers.<name>, in the format the MCP authoring instructions describe. Put the name in the name parameter, not here.",
       }),
     },
     { additionalProperties: false },
@@ -205,9 +208,9 @@ function createDefinitions(
       name: ACTIVATE_MCP_AUTHORING_TOOL_NAME,
       label: "Activate MCP Authoring",
       description:
-        "Enable Pine's MCP configuration tools and load instructions on how Pine configures MCP servers. Use when the user wants to add, change, enable, disable or remove an MCP server, or connect Pine to a new tool or service through MCP.",
+        "Enable Pine's MCP configuration tools for this session and return the instructions for configuring MCP servers. Call it when the user wants to add, change, enable, disable or remove an MCP server, or to connect Pine to a new tool or service through MCP.",
       promptSnippet:
-        "Activate MCP configuration tools only when the user wants to add, change or remove MCP servers",
+        "Enable MCP configuration tools when the user wants to add, change or remove MCP servers",
       parameters: emptyParams,
       prepareArguments: () => ({}),
       executionMode: "sequential",
@@ -220,7 +223,7 @@ function createDefinitions(
       name: MCP_CONFIG_LIST_TOOL_NAME,
       label: "List MCP Servers",
       description:
-        "List the MCP servers Pine's settings manage in global and project scope, with their definitions (literal credentials redacted), config file paths and connection status.",
+        "List the MCP servers Pine manages in global and project scope, with their definitions, config file paths and connection status. Literal credentials in definitions are redacted.",
       parameters: emptyParams,
       prepareArguments: () => ({}),
       execute: async () => jsonResult(await options.call({ op: "list" })),
@@ -229,7 +232,7 @@ function createDefinitions(
       name: MCP_CONFIG_SAVE_TOOL_NAME,
       label: "Save MCP Server",
       description:
-        "Add an MCP server or replace one with the same name. The user approves it in every approval mode; the call waits for that decision. Pine reloads MCP connections after this response, so the server is usable from the next message.",
+        "Add an MCP server, or replace the one with the same name in the same scope. The user approves every save, in every permission mode, because a server runs a program or reaches a service with the user's credentials outside Pine's sandbox; the call waits for that decision. Pine reloads MCP connections after this run ends, so the server's tools are available from the user's next message.",
       parameters: saveParams,
       prepareArguments: (args) => args as Static<typeof saveParams>,
       executionMode: "sequential",
@@ -286,7 +289,7 @@ function createDefinitions(
       name: MCP_CONFIG_SET_ENABLED_TOOL_NAME,
       label: "Enable or Disable MCP Server",
       description:
-        "Disable an MCP server while keeping its definition, or enable it again. Enabling needs the user's approval.",
+        "Disable an MCP server while keeping its definition, or enable it again. Enabling needs the user's approval; the call waits for that decision. The change takes effect from the user's next message.",
       parameters: enableParams,
       prepareArguments: (args) => args as Static<typeof enableParams>,
       executionMode: "sequential",
@@ -322,7 +325,7 @@ function createDefinitions(
       name: MCP_CONFIG_REMOVE_TOOL_NAME,
       label: "Remove MCP Server",
       description:
-        "Remove an MCP server from Pine's configuration. Use only when the user asks.",
+        "Remove an MCP server's definition from Pine's configuration. Call it only when the user asks for the removal. The change takes effect from the user's next message.",
       parameters: removeParams,
       prepareArguments: (args) => args as Static<typeof removeParams>,
       executionMode: "sequential",

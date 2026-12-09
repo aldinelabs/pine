@@ -75,13 +75,17 @@ const IMAGE_FILE_EXTENSIONS: Record<string, string> = {
 
 const ACTIVATION_GUIDANCE = `Media generation is active for this session.
 
-For videos first call list_video_models to inspect the selected model and its capabilities. Call generate_video with a complete prompt, optional first_frame / last_frame images or frame_images, image/audio/video input_references, duration, resolution, aspect_ratio or size, generate_audio, seed, previous_job_id for continuation, upscale_factor/creativity for upscaling, and provider.options for model-specific controls. Use only capabilities the selected model supports. Frame images and general references are different modes; do not combine them. Provider option keys come from allowedPassthroughParameters, and their provider-specific nesting must follow the provider documentation. It uses the video model selected in Pine settings. After interruption or timeout, use get_video_generation to list saved jobs or resume by job_id; do not submit again. Stopping local waiting does not cancel cloud generation or billing. Save the MP4 in a shared folder and call ${UI_PRESENT_FILE_TOOL_NAME} to show it and, if it is a deliverable, submit it with ${UI_SUBMIT_ARTIFACT_TOOL_NAME}.
+## Videos
 
-Call ${GENERATE_IMAGE_TOOL_NAME} with a self-contained prompt: name the subject, its actions and setting, then the composition, medium or style, lighting, colour palette, and any text that must appear in the image. Write the prompt in the language the user is using unless the prompt itself benefits from another language. Prefer one clear image per call; ask for variants with separate calls instead of stacking contradictory instructions in one prompt. When the user attached reference images, pass their local paths from the <pine_attachments> block in input_references.
+- Call ${LIST_VIDEO_MODELS_TOOL_NAME} first to see the video model selected in Pine's settings and what it supports. ${GENERATE_VIDEO_TOOL_NAME} always runs on that model, except that previous_job_id continues on the original job's model.
+- Use only the capabilities the selected model lists. Exact first and last frames (first_frame and last_frame, or frame_images) and general input_references are different modes; do not combine them. Provider option keys come from the model's allowedPassthroughParameters, nested as the provider's documentation specifies.
+- After an interruption or timeout, call ${GET_VIDEO_GENERATION_TOOL_NAME} to list saved jobs or resume one by job_id instead of submitting again. Stopping the local wait does not cancel generation or billing in the cloud.
+- Save the MP4 in a folder shared with Pine, call ${UI_PRESENT_FILE_TOOL_NAME} to show it and, if it is a deliverable, submit it with ${UI_SUBMIT_ARTIFACT_TOOL_NAME}.
 
-The image model itself is a user preference: every call runs on the model the user picked in Pine's settings, and the tool has no model argument. Use parameters only for model-specific options the user asked for (for example size, quality, aspect ratio, or style).
+## Images
 
-Generated files are written to disk but never opened for the user, and the default output lands in this project's temporary directory, outside the folders the user shares with Pine. When the user should actually look at the image, put it somewhere they can reach first — pass an output_path inside a folder shared with Pine, or copy the generated file there with the shell — and then call ${UI_PRESENT_FILE_TOOL_NAME} on that path and, if it is a deliverable, submit it with ${UI_SUBMIT_ARTIFACT_TOOL_NAME}. Mention the path you kept.`;
+- Write the ${GENERATE_IMAGE_TOOL_NAME} prompt in the language the user is using unless another language serves the image better. Ask for variants with separate calls instead of stacking contradictory instructions in one prompt.
+- The image model is the user's choice: every call runs on the model they picked in Pine's settings, and ${GENERATE_IMAGE_TOOL_NAME} has no model argument. Use parameters only for model-specific options the user asked for.`;
 
 function textResult(
   text: string,
@@ -264,7 +268,7 @@ const generateImageParams = Type.Object(
         Type.Union([
           Type.String({
             description:
-              "A local image path from the current <pine_attachments> block, an HTTP(S) image URL, or a base64 data URL.",
+              "The exact local image path from the current <pine_attachments> block, an HTTP(S) image URL, or a base64 data URL.",
             maxLength: 4_096,
           }),
           Type.Object(
@@ -282,26 +286,26 @@ const generateImageParams = Type.Object(
         ]),
         {
           description:
-            "Reference images for image-to-image generation. Multiple references are sent in order; the selected model must accept image input.",
+            "Reference images for image-to-image generation, sent in the given order. Pass every intended reference here: describing an attached image in the prompt does not send it. The selected model must accept image input.",
         },
       ),
     ),
     prompt: Type.String({
       description:
-        "A complete, self-contained description of the image to create: subject, setting, composition, style or medium, lighting, palette, and any text that must appear.",
+        "A complete description of the image that works without the conversation: subject, setting, composition, style or medium, lighting, palette, and the exact text of anything that must appear in the image.",
       minLength: 1,
       maxLength: MAX_PROMPT_LENGTH,
     }),
     parameters: Type.Optional(
       Type.Record(Type.String(), Type.Unknown(), {
         description:
-          "Extra request fields for model-specific options, such as size, quality, aspect_ratio, n, background, or output_format. Passed through unchanged; models that do not support a field may ignore or reject it. model, prompt, messages, modalities, input_references, and stream cannot be overridden here.",
+          "Extra request fields for model-specific options, such as size, quality, aspect_ratio, n, background or output_format, passed through unchanged. A model that does not support a field may ignore or reject it. model, prompt, messages, modalities, input_references and stream cannot be set here.",
       }),
     ),
     output_path: Type.Optional(
       Type.String({
         description:
-          "File path for the generated image. A relative path resolves against the project root and must stay inside a folder shared with Pine; use this when the user should keep or open the image. Omit to save into this project's Pine temporary directory, which the user cannot browse from Pine. When several images are returned, later files get a numeric suffix.",
+          "Where to save the image; set it when the user should keep or open the image. A relative path resolves against the project root, and the path must be inside a folder shared with Pine. When omitted, the image goes to this project's Pine temporary directory, which does not appear in Pine's file tree and which the user cannot browse. When the model returns several images, later files get a numeric suffix.",
         maxLength: 4_096,
       }),
     ),
@@ -314,12 +318,12 @@ function createActivateTool(options: MediaGenerationToolOptions) {
     name: ACTIVATE_MEDIA_GENERATION_TOOL_NAME,
     label: "Activate Media Generation",
     description:
-      "Dynamically enable Pine's media generation tools for the current session. Call this before generating images or videos; the tools stay out of context until activation. Ask for image generation directly when the user asks for a picture, illustration, logo, mockup, or diagram rendered as an image.",
-    promptSnippet: "Activate image or video generation on demand",
-    promptGuidelines: [
-      `Call ${ACTIVATE_MEDIA_GENERATION_TOOL_NAME} once when the user asks for a picture, illustration, logo, mockup, or any other image, then call ${GENERATE_IMAGE_TOOL_NAME}. For a video or animation, activate and call generate_video instead.`,
-      `Skip activation for text-only work such as diagrams, charts, or icons that should be expressed as code.`,
-    ],
+      "Enable Pine's image and video generation tools for this session and return instructions for using them. Call it once when the user asks for a picture, illustration, logo, mockup, video, animation or any other image, including a diagram they want rendered as an image; then call " +
+      GENERATE_IMAGE_TOOL_NAME +
+      " for images or " +
+      GENERATE_VIDEO_TOOL_NAME +
+      " for videos. Do not call it for diagrams, charts or icons that are better made as code.",
+    promptSnippet: "Enable image and video generation when the user wants one",
     parameters: emptyParams,
     prepareArguments: () => ({}),
     executionMode: "sequential",
@@ -339,21 +343,13 @@ function createGenerateImageTool(options: MediaGenerationToolOptions) {
     name: GENERATE_IMAGE_TOOL_NAME,
     label: "Generate Image",
     description:
-      "Generate an image from a text prompt and optional reference images with the image model picked in Pine's settings, then save the result as a file. The file is not opened for the user: keep it in a folder shared with Pine and call " +
+      "Generate images from a text prompt and optional reference images with the image model the user picked in Pine's settings, and save them as files. The call sends the prompt to an outside service and may cost money or use the user's ChatGPT plan allowance, so it is reviewed like other privileged actions unless the permission mode is YOLO. Prefer one image per call and iterate on the prompt instead of asking for many unrelated images at once. Pine does not open the files, and generated images do not enter the conversation. When the user should look at an image, save it into a folder shared with Pine (see output_path), call " +
       UI_PRESENT_FILE_TOOL_NAME +
-      " if the user should see it, and " +
+      " on that path and, if it is a deliverable, submit it with " +
       UI_SUBMIT_ARTIFACT_TOOL_NAME +
-      " if it is a deliverable. Requires activate_media_generation first. This call reaches the network and may cost money, so it is reviewed like other privileged actions.",
+      "; opening a copy in the temporary directory needs an approval, so avoid it. Tell the user what you created and the path where you kept it.",
     promptSnippet:
-      "Generate images from a prompt with the image model picked in Pine's settings and save them as project files",
-    promptGuidelines: [
-      `Write ${GENERATE_IMAGE_TOOL_NAME} prompts that a reader could execute without seeing the conversation: describe the subject, setting, composition, style, lighting, and palette, and spell out text that must appear in the image.`,
-      `For image-to-image work, pass every intended reference in input_references. Use the exact local path from the current <pine_attachments> block, or an HTTP(S)/base64 data URL; do not describe an attached image and omit it from the request.`,
-      `Prefer one image per call and iterate on the prompt instead of asking for many unrelated images at once.`,
-      `Without output_path the image lands in this project's temporary directory, which never shows up in Pine's file tree and is not opened for the user.`,
-      `When the user should look at the image, write or copy it into a folder shared with Pine and call ${UI_PRESENT_FILE_TOOL_NAME} on that path (and, if it is a deliverable, submit it with ${UI_SUBMIT_ARTIFACT_TOOL_NAME}); opening the temporary copy needs an approval and is a poor default.`,
-      `Generated images do not enter the conversation as attachments: describe what you created and name the path you kept.`,
-    ],
+      "Generate images from a prompt with the image model the user picked and save them as files",
     parameters: generateImageParams,
     prepareArguments: (args) => args as Static<typeof generateImageParams>,
     executionMode: "sequential",
@@ -367,7 +363,7 @@ function createGenerateImageTool(options: MediaGenerationToolOptions) {
       const model = imageModel(selectedModelId, selectedProviderId);
       if (!model) {
         throw new Error(
-          `The image model "${selectedModelId}" from Pine's settings is not in Pine's image catalog. Ask the user to pick another image model in Pine's settings, then try again.`,
+          `The image model "${selectedModelId}" picked in Pine's settings is not in Pine's image catalog. Ask the user to pick another image model in Pine's settings, then try again.`,
         );
       }
       const subscription = usesChatGptSubscription(model);
@@ -387,7 +383,7 @@ function createGenerateImageTool(options: MediaGenerationToolOptions) {
         []) as ImageReferenceInput[];
       if (references.length > 0 && !model.input.includes("image")) {
         throw new Error(
-          `${model.name} does not accept image input. Pick an image model that lists image input, or remove input_references.`,
+          `${model.name} does not accept image input. Retry without input_references, or ask the user to pick an image model that accepts images in Pine's settings.`,
         );
       }
 
@@ -395,7 +391,7 @@ function createGenerateImageTool(options: MediaGenerationToolOptions) {
         const gate = options.getGate();
         if (!gate) {
           throw new Error(
-            "Image generation requires an approval gate in this mode.",
+            "Pine cannot ask for approval of image generation in this session, so no image was generated.",
           );
         }
         const decision = await gate.reviewPrivilegedCall({
@@ -411,7 +407,9 @@ function createGenerateImageTool(options: MediaGenerationToolOptions) {
           signal,
         });
         if (decision.kind === "deny") {
-          throw new Error(decision.reason ?? "Image generation was denied.");
+          throw new Error(
+            decision.reason ?? "Image generation was denied; nothing was sent.",
+          );
         }
       }
       if (signal?.aborted) throw new Error("aborted");
@@ -515,7 +513,7 @@ function createGenerateImageTool(options: MediaGenerationToolOptions) {
         `Generated ${files.length} image${files.length === 1 ? "" : "s"} with ${modelLabel}:`,
         list,
         ...(modelText ? [`\n${modelLabel} also returned:\n${modelText}`] : []),
-        `\nPine does not open generated images. To show one to the user, write or copy it into a folder shared with Pine and call ${UI_PRESENT_FILE_TOOL_NAME} on that path and, if it is a deliverable, submit it with ${UI_SUBMIT_ARTIFACT_TOOL_NAME}.`,
+        `\nPine does not open generated images. To show one to the user, save or copy it into a folder shared with Pine, call ${UI_PRESENT_FILE_TOOL_NAME} on that path and, if it is a deliverable, submit it with ${UI_SUBMIT_ARTIFACT_TOOL_NAME}.`,
       ]
         .filter(Boolean)
         .join("\n");

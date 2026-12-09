@@ -357,7 +357,8 @@ export class ComputerUseController {
     )) as McpToolResult;
     const content = normalizedContent(raw.content);
     if (raw.isError === true) {
-      const message = resultText(content) || `${name} failed.`;
+      const message =
+        resultText(content) || `${name} failed without a message.`;
       const hint = extensionDisconnectedHint(message);
       throw new Error(hint ? `${message}\n\n${hint}` : message);
     }
@@ -365,7 +366,7 @@ export class ComputerUseController {
       content:
         content.length > 0
           ? content
-          : [{ type: "text", text: `${name} completed without output.` }],
+          : [{ type: "text", text: `${name} finished without output.` }],
       details: { backend: "munim-computer-use", toolName: name },
     };
   }
@@ -379,7 +380,7 @@ export class ComputerUseController {
         content: [
           {
             type: "text",
-            text: "Pine Computer Use does not need a permission-request helper on this platform. Check the operating system's accessibility/input permissions if a tool reports an access error.",
+            text: "This platform has no permission request for Pine Computer Use. If a tool reports an access error, ask the user to check the operating system's accessibility and input permissions for Pine.",
           },
         ],
         details: { backend: "munim-computer-use" },
@@ -397,7 +398,12 @@ export class ComputerUseController {
     ]);
     return {
       content: [
-        { type: "text", text: output || "Permission request completed." },
+        {
+          type: "text",
+          text:
+            output ||
+            "The permission request finished without reporting the permissions' state.",
+        },
       ],
       details: { backend: "munim-computer-use" },
     };
@@ -425,8 +431,8 @@ export class ComputerUseController {
       );
     }
     const next = available
-      ? `The extension folder is now shown in the file manager. Guide the user to load it with Load unpacked as the Pine browser extension guide describes, without driving the browser yourself: ${this.extensionDirectory}`
-      : `This Pine build has no browser extension to load (${this.bundledExtensionDirectory} is missing); tell the user the installation looks incomplete.`;
+      ? `The extension folder is now shown in the file manager. Guide the user in words to load it with Load unpacked, as the Pine browser extension guide describes; do not drive the browser yourself. Folder: ${this.extensionDirectory}`
+      : `This Pine build has no browser extension to load (${this.bundledExtensionDirectory} is missing). Tell the user the installation looks incomplete and that reinstalling Pine should restore it.`;
     return {
       content: [
         {
@@ -501,7 +507,7 @@ export class ComputerUseController {
     signal?.throwIfAborted();
     if (generation !== this.taskGeneration) {
       throw new Error(
-        "Computer control authorization expired; retry the action.",
+        "Computer control authorization expired before the action ran, so it did not run. Retry it if the task still needs it.",
       );
     }
   }
@@ -527,7 +533,7 @@ export class ComputerUseController {
     const gate = this.options.getGate();
     if (!gate)
       throw new Error(
-        "Computer control is unavailable without an approval gate.",
+        "Pine cannot ask for approval of computer control in this session, so the action did not run.",
       );
     const generation = this.taskGeneration;
     const decision = await gate.reviewPrivilegedCall({
@@ -545,12 +551,14 @@ export class ComputerUseController {
       signal,
     });
     if (decision.kind === "deny") {
-      throw new Error(decision.reason ?? "This Computer Use call was denied.");
+      throw new Error(
+        decision.reason ?? "This Computer Use call was denied; it did not run.",
+      );
     }
     this.checkTask(generation, signal);
     if (mode !== this.options.getApprovalMode()) {
       throw new Error(
-        "Computer control authorization expired; retry the action.",
+        "Computer control authorization expired because the permission mode changed; the action did not run. Retry it to ask again under the new mode.",
       );
     }
     if (!setup) this.authorizedMode = mode;
@@ -568,7 +576,7 @@ export class ComputerUseController {
     const gate = this.options.getGate();
     if (!gate)
       throw new Error(
-        "Computer control is unavailable without an approval gate.",
+        "Pine cannot ask for approval of computer control in this session, so the action did not run.",
       );
     const generation = this.taskGeneration;
     const decision = await gate.reviewPrivilegedCall({
@@ -581,7 +589,10 @@ export class ComputerUseController {
       signal,
     });
     if (decision.kind === "deny") {
-      throw new Error(decision.reason ?? "This file attachment was denied.");
+      throw new Error(
+        decision.reason ??
+          "This file attachment was denied; no file was attached.",
+      );
     }
     this.checkTask(generation, signal);
   }
@@ -597,9 +608,9 @@ function createComputerUseToolDefinitions(
     name: ACTIVATE_COMPUTER_USE_TOOL_NAME,
     label: "Activate Computer Use",
     description:
-      "Dynamically enable Pine's desktop and browser interaction tools for the current session, and load their operating skill. Use only when the task requires a graphical interface and structured tools cannot do it.",
+      "Enable Pine's desktop and browser control tools for this session and return the instructions for using them, including the browser extension setup guide. Call it only when the task needs a graphical interface that file, shell, web or other structured tools cannot handle.",
     promptSnippet:
-      "Activate desktop/browser UI control on demand; the detailed tools and Computer Use skill stay out of context until activation",
+      "Enable desktop and browser control when a task needs a graphical interface that structured tools cannot handle",
     parameters: emptyParams,
     prepareArguments: () => ({}),
     executionMode: "sequential",
@@ -609,7 +620,7 @@ function createComputerUseToolDefinitions(
     name: REQUEST_COMPUTER_USE_PERMISSIONS_TOOL_NAME,
     label: "Request Computer Use Permissions",
     description:
-      "Ask macOS for the Accessibility and Screen Recording permissions required by Pine Computer Use, then report their current state. Use only after activation when a Computer Use tool reports missing permission.",
+      "Ask macOS for the Accessibility and Screen Recording permissions Pine Computer Use needs, then report their current state. Call it only when a Computer Use tool reports a missing permission. It needs its own approval, separate from computer control for the task.",
     parameters: emptyParams,
     prepareArguments: () => ({}),
     executionMode: "sequential",
@@ -620,7 +631,7 @@ function createComputerUseToolDefinitions(
     name: INSTALL_PINE_BROWSER_EXTENSION_TOOL_NAME,
     label: "Install Pine Browser Extension",
     description:
-      "Register Pine's Chrome Native Messaging host and show the extension folder to the user in the file manager. This changes user-level browser configuration; the user still loads the folder in Chrome themselves, guided by the Pine browser extension guide.",
+      "Register Pine's Chrome native-messaging host and show the browser extension folder to the user in the file manager. This changes the user's browser configuration and needs its own approval. The user then loads the folder in Chrome themselves, guided by you in words as the Pine browser extension guide describes.",
     parameters: emptyParams,
     prepareArguments: () => ({}),
     executionMode: "sequential",

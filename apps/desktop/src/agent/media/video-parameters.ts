@@ -8,7 +8,8 @@ import type { MediaGenerationToolOptions } from "./tools";
 const reference = Type.String({
   minLength: 1,
   maxLength: 150_000_000,
-  description: "Local path, HTTP(S) URL, or base64 data URL.",
+  description:
+    "A local file path, an HTTP(S) URL, or a base64 data URL. A relative path resolves against the project root.",
 });
 const url = Type.Object({ url: reference }, { additionalProperties: false });
 const image = Type.Object(
@@ -30,23 +31,65 @@ export const generateVideoParams = Type.Object(
         minLength: 1,
         maxLength: 8_000,
         description:
-          "Self-contained scene, motion, camera, lighting and sound. Omit only for models supporting input-only generation or upscaling.",
+          "A self-contained description of the scene, motion, camera, lighting and sound. Omit it only for models that support generating from input media alone, or for upscaling.",
       }),
     ),
-    duration: Type.Optional(Type.Integer({ minimum: 1 })),
-    resolution: Type.Optional(Type.String({ maxLength: 32 })),
-    aspect_ratio: Type.Optional(Type.String({ maxLength: 32 })),
+    duration: Type.Optional(
+      Type.Integer({
+        minimum: 1,
+        description:
+          "Length in seconds; one of the durations list_video_models gives for the model.",
+      }),
+    ),
+    resolution: Type.Optional(
+      Type.String({
+        maxLength: 32,
+        description:
+          "Output resolution, one of the values list_video_models gives for the model.",
+      }),
+    ),
+    aspect_ratio: Type.Optional(
+      Type.String({
+        maxLength: 32,
+        description:
+          "Aspect ratio, one of the values list_video_models gives for the model.",
+      }),
+    ),
     size: Type.Optional(
       Type.String({
         pattern: "^[1-9][0-9]*x[1-9][0-9]*$",
         description:
-          "Exact pixel dimensions; use instead of resolution/aspect_ratio.",
+          "Exact pixel dimensions as WIDTHxHEIGHT. Use it instead of resolution and aspect_ratio, not with them.",
       }),
     ),
-    generate_audio: Type.Optional(Type.Boolean()),
-    seed: Type.Optional(Type.Integer()),
-    first_frame: Type.Optional(reference),
-    last_frame: Type.Optional(reference),
+    generate_audio: Type.Optional(
+      Type.Boolean({
+        description:
+          "Whether the model also generates sound; only for models that support it.",
+      }),
+    ),
+    seed: Type.Optional(
+      Type.Integer({
+        description:
+          "Seed for reproducible output; only for models that support it.",
+      }),
+    ),
+    first_frame: Type.Optional(
+      Type.String({
+        minLength: 1,
+        maxLength: 150_000_000,
+        description:
+          "Image to use as the exact first frame: a local file path, an HTTP(S) URL, or a base64 data URL.",
+      }),
+    ),
+    last_frame: Type.Optional(
+      Type.String({
+        minLength: 1,
+        maxLength: 150_000_000,
+        description:
+          "Image to use as the exact last frame: a local file path, an HTTP(S) URL, or a base64 data URL.",
+      }),
+    ),
     frame_images: Type.Optional(
       Type.Array(
         Type.Object(
@@ -63,7 +106,7 @@ export const generateVideoParams = Type.Object(
         {
           maxItems: 2,
           description:
-            "OpenRouter frame format. Do not combine with first_frame/last_frame aliases or input_references.",
+            "Exact first and last frames in OpenRouter's format. Do not combine with first_frame, last_frame or input_references.",
         },
       ),
     ),
@@ -71,18 +114,29 @@ export const generateVideoParams = Type.Object(
       Type.Array(Type.Union([reference, image, audio, video]), {
         maxItems: 32,
         description:
-          "Reference assets in order. A plain string is an image. Audio/video references require provider support; unsupported providers may ignore them. Use frame_images for exact first/last frames instead.",
+          "Reference media, in order; a plain string is an image. Audio and video references work only where the provider supports them, and other providers may ignore them. For exact first or last frames, use first_frame, last_frame or frame_images instead.",
       }),
     ),
     previous_job_id: Type.Optional(
       Type.String({
         pattern: "^[\\w-]{1,256}$",
         description:
-          "Continue/edit a completed Pine video job. Reuses its model and endpoint; creates a new billable job.",
+          "ID of a completed Pine video job to continue or edit. The new job reuses that job's model and endpoint, and is billed as a new generation.",
       }),
     ),
-    upscale_factor: Type.Optional(Type.Number({ exclusiveMinimum: 0 })),
-    creativity: Type.Optional(Type.Integer()),
+    upscale_factor: Type.Optional(
+      Type.Number({
+        exclusiveMinimum: 0,
+        description:
+          "Upscaling factor, for upscaling models; allowed values come from list_video_models.",
+      }),
+    ),
+    creativity: Type.Optional(
+      Type.Integer({
+        description:
+          "How freely an upscaling model may change details; allowed values come from list_video_models.",
+      }),
+    ),
     provider: Type.Optional(
       Type.Object(
         {
@@ -96,7 +150,7 @@ export const generateVideoParams = Type.Object(
         {
           additionalProperties: false,
           description:
-            "OpenRouter provider.options keyed by provider slug. Only matched provider options apply. Consult list_video_models for allowed keys; use provider-specific nesting (e.g. google-vertex.parameters.negativePrompt). Local file references belong in frame_images/input_references.",
+            "OpenRouter provider.options, keyed by provider slug; only the options of the provider that serves the request apply. Allowed keys come from list_video_models, nested as the provider expects (e.g. google-vertex.parameters.negativePrompt). Put local file references in frame_images or input_references, not here.",
         },
       ),
     ),
@@ -105,7 +159,7 @@ export const generateVideoParams = Type.Object(
         minLength: 1,
         maxLength: 4096,
         description:
-          "MP4 destination in a shared folder; omit for Pine's temporary media directory.",
+          "Where to save the MP4, inside a folder shared with Pine; a relative path resolves against the project root. When omitted, the video goes to Pine's temporary media directory, which the user cannot browse from Pine.",
       }),
     ),
   },
@@ -136,7 +190,7 @@ export function validateVideoParameters(
     !params.input_references?.length &&
     !params.previous_job_id
   )
-    throw new Error("Provide a prompt or input media.");
+    throw new Error("Provide a prompt, input media, or previous_job_id.");
   if (params.size && (params.resolution || params.aspect_ratio))
     throw new Error("Use size or resolution/aspect_ratio, not both.");
   for (const [field, allowed, value] of [

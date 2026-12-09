@@ -40,7 +40,7 @@ describe("MEMORY_SYSTEM_PROMPT", () => {
     expect(notice).toContain("when in doubt, skip it or ask the user");
     expect(notice).toContain("Project notes hold what will matter again");
     expect(notice).toContain(
-      'global note local-debug-environment ("本机调试环境要点记录"), not wechat-debug-pitfalls',
+      "naming the environment or principle rather than the incident",
     );
     expect(notice).toContain("instead of adding a near-duplicate");
   });

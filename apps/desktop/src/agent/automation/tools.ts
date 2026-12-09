@@ -54,13 +54,13 @@ export interface AutomationAuthoringOptions {
 
 const emptyParams = Type.Object({}, { additionalProperties: false });
 const idSchema = Type.String({
-  description: "Automation id from automation_list.",
+  description: "The automation's id, as automation_list returns it.",
   minLength: 1,
   maxLength: 100,
 });
 const specSchema = Type.Unknown({
   description:
-    "The complete automation definition (version 1), as described in the authoring instructions.",
+    "The complete automation definition (version 1), in the format the automation authoring instructions describe.",
 });
 
 /** The instructions activation returns, also given by a session mutator. */
@@ -138,7 +138,8 @@ function createAuthoringDefinitions(
       id: idSchema,
       runId: Type.Optional(
         Type.String({
-          description: "One run to read in full.",
+          description:
+            "ID of one run to read in full: its events, report and transcript. Omit to read the automation itself.",
           maxLength: 100,
         }),
       ),
@@ -152,13 +153,13 @@ function createAuthoringDefinitions(
       dryRun: Type.Optional(
         Type.Boolean({
           description:
-            "Also run the detectors once against current data without starting the agent: lists matching files, runs the detection script, and evaluates when/payload. Nothing is recorded.",
+            "Also run the detectors once against current data, without starting the agent: list matching files, run the detection script, and evaluate when and payload. Nothing is recorded. A detection script can reach the network with the user's secrets, so unless the permission mode is YOLO, dry-running a definition with one needs approval.",
         }),
       ),
       sampleEvents: Type.Optional(
         Type.Array(Type.Unknown(), {
           description:
-            "Events to evaluate when/payload against instead of detecting.",
+            "Events to evaluate when and payload against, instead of detecting real ones. Needs no approval.",
           maxItems: 100,
         }),
       ),
@@ -171,7 +172,7 @@ function createAuthoringDefinitions(
       baseRevision: Type.Optional(
         Type.Integer({
           description:
-            "Required with id: the revision automation_get returned.",
+            "Required with id: the revision automation_get returned, so that a change made in the meantime is not overwritten.",
           minimum: 1,
         }),
       ),
@@ -179,7 +180,7 @@ function createAuthoringDefinitions(
       includeExisting: Type.Optional(
         Type.Boolean({
           description:
-            "New automations only: also process files and items that already exist. Ask the user; the default only reacts to later changes.",
+            "New automations only: also process the files and items that already exist. By default an automation reacts only to later changes; ask the user before setting this.",
         }),
       ),
     },
@@ -189,7 +190,12 @@ function createAuthoringDefinitions(
     {
       id: idSchema,
       enabled: Type.Boolean(),
-      includeExisting: Type.Optional(Type.Boolean()),
+      includeExisting: Type.Optional(
+        Type.Boolean({
+          description:
+            "When resuming: also process the files and items that already exist. By default a resumed automation starts from what is there now; ask the user before setting this.",
+        }),
+      ),
     },
     { additionalProperties: false },
   );
@@ -203,9 +209,9 @@ function createAuthoringDefinitions(
       name: ACTIVATE_AUTOMATION_AUTHORING_TOOL_NAME,
       label: "Activate Automation Authoring",
       description:
-        "Enable Pine's automation tools and load their instructions. Use when the user wants something to happen on a schedule, when files change, when the computer wakes, or when a website or feed has something new; or to inspect, change, pause or delete existing automations.",
+        "Enable Pine's automation tools for this session and return the instructions for writing automations. Call it when the user wants something to happen on a schedule, when files change, when the computer wakes, or when a website or feed has something new, or wants to inspect, change, pause or delete existing automations.",
       promptSnippet:
-        "Activate automation tools only when the user wants recurring or event-driven work, or asks about existing automations",
+        "Enable automation tools when the user wants recurring or event-driven work, or asks about existing automations",
       parameters: emptyParams,
       prepareArguments: () => ({}),
       executionMode: "sequential",
@@ -218,7 +224,7 @@ function createAuthoringDefinitions(
       name: AUTOMATION_LIST_TOOL_NAME,
       label: "List Automations",
       description:
-        "List this project's automations and the secret names the user has saved (never values).",
+        "List this project's automations and the names of the secrets the user has saved. Secret values are never returned.",
       parameters: emptyParams,
       prepareArguments: () => ({}),
       execute: async () => {
@@ -233,7 +239,7 @@ function createAuthoringDefinitions(
       name: AUTOMATION_GET_TOOL_NAME,
       label: "Get Automation",
       description:
-        "Read one automation's full definition, revision and recent runs, or one run's events, report and transcript.",
+        "Read one automation's full definition, revision and recent runs, or, with runId, one run's events, report and transcript.",
       parameters: getParams,
       prepareArguments: (args) => args as Static<typeof getParams>,
       execute: async (_toolCallId, params) => {
@@ -256,12 +262,12 @@ function createAuthoringDefinitions(
       name: AUTOMATION_CHECK_TOOL_NAME,
       label: "Check Automation",
       description:
-        "Validate a definition and optionally dry-run its detectors. Always check before automation_save, and fix every error it reports.",
+        "Validate an automation definition, and optionally dry-run its detectors, by passing spec or the id of a saved automation. Check every definition before automation_save and fix every error it reports.",
       parameters: checkParams,
       prepareArguments: (args) => args as Static<typeof checkParams>,
       execute: async (toolCallId, params, signal) => {
         if (params.spec === undefined && !params.id)
-          throw new Error("Pass spec or id.");
+          throw new Error("Pass spec, id, or both.");
         const result: Record<string, PineJsonValue> = {};
         if (params.spec !== undefined) {
           const validation = await options.call({
@@ -281,7 +287,10 @@ function createAuthoringDefinitions(
             !params.sampleEvents
           ) {
             const gate = options.getGate();
-            if (!gate) throw new Error("Dry runs need an approval gate.");
+            if (!gate)
+              throw new Error(
+                "Pine cannot ask for approval of the detection script in this session, so the dry run did not run. Use sampleEvents to test when and payload without it.",
+              );
             const decision = await gate.reviewPrivilegedCall({
               toolCallId,
               toolName: AUTOMATION_CHECK_TOOL_NAME,
@@ -291,7 +300,10 @@ function createAuthoringDefinitions(
               signal,
             });
             if (decision.kind === "deny")
-              throw new Error(decision.reason ?? "The dry run was denied.");
+              throw new Error(
+                decision.reason ??
+                  "The dry run was denied; the detection script did not run.",
+              );
           }
           result.dryRun = await options.call({
             op: "dry-run",
@@ -311,14 +323,14 @@ function createAuthoringDefinitions(
       name: AUTOMATION_SAVE_TOOL_NAME,
       label: "Save Automation",
       description:
-        "Create an automation, or replace one (with id and baseRevision). The user approves it on this computer before it is saved; the call waits for that decision. Without action.model a new automation runs on this conversation's current model and thinking level, and an update keeps its model; set action.model only when the user asks for a specific model, using ids from ui_list_models.",
+        "Create an automation, or replace one by passing id and baseRevision. The user approves it on this computer before it is saved; the call waits for that decision. Without action.model, a new automation runs on this conversation's current model and thinking level, and an update keeps its model. Set action.model only when the user asks for a specific model, using ids from ui_list_models.",
       parameters: saveParams,
       prepareArguments: (args) => args as Static<typeof saveParams>,
       executionMode: "sequential",
       execute: async (_toolCallId, params) => {
         if (params.id && params.baseRevision === undefined)
           throw new Error(
-            "Pass baseRevision from automation_get when updating.",
+            "Updating an automation needs baseRevision: call automation_get and pass the revision it returns.",
           );
         const previous = params.id
           ? (
@@ -362,7 +374,7 @@ function createAuthoringDefinitions(
       name: AUTOMATION_SET_ENABLED_TOOL_NAME,
       label: "Enable or Pause Automation",
       description:
-        "Pause or resume an automation. Resuming needs the user's approval on this computer.",
+        "Pause or resume an automation. Resuming needs the user's approval on this computer; the call waits for that decision.",
       parameters: enableParams,
       prepareArguments: (args) => args as Static<typeof enableParams>,
       executionMode: "sequential",
@@ -380,7 +392,7 @@ function createAuthoringDefinitions(
       name: AUTOMATION_RUN_NOW_TOOL_NAME,
       label: "Run Automation Now",
       description:
-        "Start one run of an enabled automation now, with no detected events. Returns immediately; read the result later with automation_get.",
+        "Start one run of an enabled automation now, with no detected events. It returns at once; read the run's result later with automation_get.",
       parameters: idParams,
       prepareArguments: (args) => args as Static<typeof idParams>,
       execute: async (_toolCallId, params) =>
@@ -390,7 +402,7 @@ function createAuthoringDefinitions(
       name: AUTOMATION_DELETE_TOOL_NAME,
       label: "Delete Automation",
       description:
-        "Delete an automation and its run history. The user confirms on this computer.",
+        "Delete an automation and its run history. The user confirms on this computer first; the call waits for that decision.",
       parameters: idParams,
       prepareArguments: (args) => args as Static<typeof idParams>,
       executionMode: "sequential",
@@ -429,24 +441,24 @@ export function createAutomationReportTool(
     {
       status: Type.Union([Type.Literal("findings"), Type.Literal("nothing")], {
         description:
-          '"findings" when there is something for the user; "nothing" when this run found nothing new.',
+          '"findings" when this run has something for the user; "nothing" when it found nothing new.',
       }),
       summary: Type.String({
         description:
-          "One to three short sentences for the user's notification and activity list. No secrets.",
+          "One to three short sentences for the user's notification and the automation's activity list, in the user's language and worded for the reader the user profile describes. Never include secret values.",
         minLength: 1,
         maxLength: 4_000,
       }),
       outputs: Type.Optional(
         Type.Array(Type.String({ maxLength: 4_096 }), {
-          description: "Paths of files this run created or updated.",
+          description: "Paths of the files this run created or updated.",
           maxItems: 50,
         }),
       ),
       cursor: Type.Optional(
         Type.Unknown({
           description:
-            "Small JSON the next run receives as state.cursor, such as the newest item you handled. Omit to keep the previous one.",
+            "Small JSON value the next run receives as state.cursor, recording where this run stopped, such as the newest item handled. Omit it to keep the previous cursor.",
         }),
       ),
     },
@@ -456,7 +468,7 @@ export function createAutomationReportTool(
     name: AUTOMATION_REPORT_TOOL_NAME,
     label: "Report Automation Result",
     description:
-      "Finish this automation run: record whether it found something and a short summary. Call exactly once, as the last step.",
+      "Finish this automation run by recording whether it found something, with a short summary for the user. Call it exactly once, as the last step.",
     parameters: params,
     prepareArguments: (args) => args as Static<typeof params>,
     executionMode: "sequential",

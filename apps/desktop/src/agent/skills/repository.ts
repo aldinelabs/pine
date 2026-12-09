@@ -567,7 +567,9 @@ export class PineSkillRepository {
     const resolved = this.requireCombinedSkill(name);
     const normalizedPath = normalizeResourcePath(resourcePath);
     if (normalizedPath === "SKILL.md") {
-      throw new Error("Use invoke_skill to load SKILL.md instructions.");
+      throw new Error(
+        "SKILL.md is not a bundled resource; load a skill's instructions with invoke_skill.",
+      );
     }
     const resources = await collectSkillResources(resolved.skill.baseDir);
     const resource = resources.find(
@@ -575,12 +577,12 @@ export class PineSkillRepository {
     );
     if (!resource) {
       throw new Error(
-        `Resource \"${resourcePath}\" was not found in skill \"${name}\".`,
+        `Resource \"${resourcePath}\" was not found in skill \"${name}\". Call list_skill_resources to see the skill's files.`,
       );
     }
     if ((resource.size ?? 0) > MAX_SKILL_RESOURCE_BYTES) {
       throw new Error(
-        `Skill resource \"${resourcePath}\" exceeds the ${MAX_SKILL_RESOURCE_BYTES}-byte limit.`,
+        `Skill resource \"${resourcePath}\" exceeds the ${MAX_SKILL_RESOURCE_BYTES}-byte limit for read_skill_resource; read it with your file or shell tools instead.`,
       );
     }
 
@@ -619,12 +621,12 @@ export class PineSkillRepository {
     const body = stripFrontmatter(content).trim();
     const resourceHint =
       (await collectSkillResources(resolved.skill.baseDir)).length > 0
-        ? "Use list_skill_resources and read_skill_resource to load bundled files when needed."
+        ? "This skill bundles supporting files: list them with list_skill_resources and read one with read_skill_resource when the instructions call for it."
         : "";
     const allowedToolsHint = resolved.skill.allowedTools
-      ? `The skill declares these pre-approved tools: ${resolved.skill.allowedTools}. Pine permissions and approval rules still apply.`
+      ? `The skill lists these tools as pre-approved: ${resolved.skill.allowedTools}. Pine's permission and approval rules still apply to them.`
       : "";
-    const block = `<skill name="${escapeXml(resolved.skill.name)}" scope="${resolved.scope}">\nReferences are relative to the skill root.\n${allowedToolsHint ? `${allowedToolsHint}\n` : ""}${resourceHint ? `${resourceHint}\n` : ""}\n${body}\n</skill>`;
+    const block = `<skill name="${escapeXml(resolved.skill.name)}" scope="${resolved.scope}">\nRelative paths in this skill refer to its directory.\n${allowedToolsHint ? `${allowedToolsHint}\n` : ""}${resourceHint ? `${resourceHint}\n` : ""}\n${body}\n</skill>`;
     const request = userRequest?.trim();
     return request ? `${block}\n\nUser: ${request}` : block;
   }
@@ -744,7 +746,7 @@ export class PineSkillRepository {
       ]),
       "</available_skills>",
     ];
-    return `The following skills provide specialized instructions. When a task matches, call invoke_skill with the exact skill name before proceeding; do not load instructions by reading skill files. Each location is the skill's actual SKILL.md path on disk, which may differ from other skill lists in this prompt; use it only when the user asks to open, inspect, or locate the file.\n\n${lines.join("\n")}`;
+    return `These skills hold specialized instructions for particular tasks. When a task matches a skill's description, call invoke_skill with its exact name before you start, rather than reading the skill file yourself. Each location is the skill's SKILL.md path on disk, which may differ from other skill lists you see; use it only when the user asks to open, inspect or locate the file.\n\n${lines.join("\n")}`;
   }
 
   private root(scope: PineSkillScope): string {

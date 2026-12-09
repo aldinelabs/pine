@@ -33,19 +33,23 @@ export interface SkillToolsOptions {
 }
 
 const emptyParams = Type.Object({}, { additionalProperties: false });
-const scopeSchema = Type.Union([
-  Type.Literal("project"),
-  Type.Literal("global"),
-]);
+const scopeSchema = Type.Union(
+  [Type.Literal("project"), Type.Literal("global")],
+  {
+    description:
+      '"project": the skill is available in this project only. "global": it is available in every project.',
+  },
+);
 const skillNameSchema = Type.String({
-  description: "Exact lowercase skill name from the available skill list.",
+  description:
+    "Exact skill name: lowercase letters, digits and single hyphens. For an existing skill, use the name from the available skill list.",
   minLength: 1,
   maxLength: 64,
   pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$",
 });
 const skillContentSchema = Type.String({
   description:
-    "Complete SKILL.md content, including YAML frontmatter with matching name and a specific description.",
+    "The complete SKILL.md content: YAML frontmatter whose name matches the name parameter and whose description says specifically when to use the skill, followed by the instructions.",
   minLength: 1,
   maxLength: 1_000_000,
 });
@@ -73,7 +77,10 @@ async function reviewMutation(
 ): Promise<void> {
   if (options.getApprovalMode() === "YOLO") return;
   const gate = options.getGate();
-  if (!gate) throw new Error("Skill changes require an approval gate.");
+  if (!gate)
+    throw new Error(
+      "Pine cannot ask the user to approve skill changes in this session, so the skill was not changed.",
+    );
   const decision = await gate.reviewPrivilegedCall({
     toolCallId,
     toolName,
@@ -87,7 +94,10 @@ async function reviewMutation(
     signal,
   });
   if (decision.kind === "deny") {
-    throw new Error(decision.reason ?? "The skill change was denied.");
+    throw new Error(
+      decision.reason ??
+        "The user declined this skill change; the skill was not changed.",
+    );
   }
 }
 
@@ -101,7 +111,7 @@ function createDefinitions(
       userRequest: Type.Optional(
         Type.String({
           description:
-            "Optional task-specific context to append after the skill instructions.",
+            "Task-specific context to append after the skill instructions, such as what the user asked for.",
           maxLength: 100_000,
         }),
       ),
@@ -116,12 +126,16 @@ function createDefinitions(
     {
       name: skillNameSchema,
       path: Type.String({
-        description: "Relative path inside the activated skill directory.",
+        description:
+          "Path of the file relative to the skill's directory, as list_skill_resources returns it.",
         minLength: 1,
         maxLength: 4_096,
       }),
       encoding: Type.Optional(
-        Type.Union([Type.Literal("utf8"), Type.Literal("base64")]),
+        Type.Union([Type.Literal("utf8"), Type.Literal("base64")], {
+          description:
+            '"utf8" (default) for text files, "base64" for binary files.',
+        }),
       ),
     },
     { additionalProperties: false },
@@ -144,9 +158,9 @@ function createDefinitions(
       name: INVOKE_SKILL_TOOL_NAME,
       label: "Invoke Skill",
       description:
-        "Load one available Pine skill by exact name and return its full instructions. Use this before acting whenever the task matches a skill in the available skill list.",
+        "Return the full instructions of one available Pine skill. Call it before acting whenever the task matches a skill in the available skill list.",
       promptSnippet:
-        "Load matching skill instructions on demand; only skill names and descriptions stay in the system prompt",
+        "Load a matching skill's full instructions on demand; only skill names and descriptions are listed up front",
       parameters: invokeParams,
       prepareArguments: (args) => args as Static<typeof invokeParams>,
       execute: async (_toolCallId, params) =>
@@ -159,9 +173,9 @@ function createDefinitions(
       name: ACTIVATE_SKILL_AUTHORING_TOOL_NAME,
       label: "Activate Skill Authoring",
       description:
-        "Dynamically enable Pine's skill creation, editing, and removal tools and load their authoring instructions. Use when the user asks to create, revise, or remove a reusable skill.",
+        "Enable Pine's tools for creating, editing and removing skills for this session, and return the skill authoring instructions. Call it when the user asks to create, revise or remove a reusable skill.",
       promptSnippet:
-        "Activate skill authoring tools only when reusable Pine skills need to be created, edited, or removed",
+        "Enable skill authoring tools when a reusable Pine skill needs to be created, edited or removed",
       parameters: emptyParams,
       prepareArguments: () => ({}),
       executionMode: "sequential",
@@ -178,9 +192,9 @@ function createDefinitions(
       name: LIST_SKILL_RESOURCES_TOOL_NAME,
       label: "List Skill Resources",
       description:
-        "List the files and directories bundled with an available skill. Use after invoke_skill when the skill references supporting files.",
+        "List the files and directories bundled with an available skill, with their sizes. Call it after invoke_skill when the skill refers to supporting files.",
       promptSnippet:
-        "Inspect a skill's bundled scripts, references, and assets without loading them all into context",
+        "List a skill's bundled scripts, references and assets without loading them into context",
       parameters: listResourcesParams,
       prepareArguments: (args) => args as Static<typeof listResourcesParams>,
       execute: async (_toolCallId, params) => {
@@ -199,9 +213,9 @@ function createDefinitions(
       name: READ_SKILL_RESOURCE_TOOL_NAME,
       label: "Read Skill Resource",
       description:
-        "Read one UTF-8 text or base64-encoded file bundled with an available skill by relative path.",
+        "Read one file bundled with an available skill, as UTF-8 text or base64. SKILL.md itself is loaded with invoke_skill.",
       promptSnippet:
-        "Load one referenced skill resource on demand instead of putting every bundled file into context",
+        "Read one bundled skill file on demand instead of loading every bundled file into context",
       parameters: readResourceParams,
       prepareArguments: (args) => args as Static<typeof readResourceParams>,
       execute: async (_toolCallId, params) => {
@@ -220,7 +234,7 @@ function createDefinitions(
       name: CREATE_SKILL_TOOL_NAME,
       label: "Create Skill",
       description:
-        "Create a new valid Pine skill in project or global scope. Project scope is preferred unless the user explicitly wants the skill everywhere.",
+        "Create a new Pine skill. Use project scope unless the user wants the skill in every project. Unless the permission mode is YOLO, the user approves the skill first; the call waits for that decision. The skill is available as soon as it is created.",
       parameters: writeParams,
       prepareArguments: (args) => args as Static<typeof writeParams>,
       executionMode: "sequential",
@@ -240,7 +254,7 @@ function createDefinitions(
           params.content,
         );
         return textResult(
-          `Created ${params.scope} skill \"${result.skill.name}\". It is available immediately. Skill directory: ${result.skillDirectory ?? "unavailable"}. Use write, edit, or bash with this directory to add bundled resources under scripts/, references/, or assets/.`,
+          `Created ${params.scope} skill \"${result.skill.name}\". It is available now. Skill directory: ${result.skillDirectory ?? "unavailable"}. To bundle supporting files, write them into scripts/, references/ or assets/ in that directory with your file or shell tools.`,
           {
             scope: params.scope,
             skill: result.skill,
@@ -253,7 +267,7 @@ function createDefinitions(
       name: EDIT_SKILL_TOOL_NAME,
       label: "Edit Skill",
       description:
-        "Replace the SKILL.md instructions for an existing Pine skill while preserving its other package files.",
+        "Replace the SKILL.md of an existing Pine skill, keeping its other bundled files. Unless the permission mode is YOLO, the user approves the change first; the call waits for that decision.",
       parameters: writeParams,
       prepareArguments: (args) => args as Static<typeof writeParams>,
       executionMode: "sequential",
@@ -273,7 +287,7 @@ function createDefinitions(
           params.content,
         );
         return textResult(
-          `Updated ${params.scope} skill \"${result.skill.name}\". The new instructions are available immediately. Skill directory: ${result.skillDirectory ?? "unavailable"}. Existing bundled resources were preserved.`,
+          `Updated ${params.scope} skill \"${result.skill.name}\". The new instructions are available now. Skill directory: ${result.skillDirectory ?? "unavailable"}. Its other bundled files were kept.`,
           {
             scope: params.scope,
             skill: result.skill,
@@ -286,7 +300,7 @@ function createDefinitions(
       name: REMOVE_SKILL_TOOL_NAME,
       label: "Remove Skill",
       description:
-        "Remove an existing Pine skill from discovery by moving its package into Pine's recoverable internal trash.",
+        "Remove a Pine skill so it is no longer offered, by moving its directory into Pine's internal trash, from which it can be recovered. Unless the permission mode is YOLO, the user approves the removal first.",
       parameters: removeParams,
       prepareArguments: (args) => args as Static<typeof removeParams>,
       executionMode: "sequential",
@@ -301,7 +315,7 @@ function createDefinitions(
         );
         await options.repository.remove(params.scope, params.name);
         return textResult(
-          `Removed ${params.scope} skill \"${params.name}\" from discovery. Its files remain in Pine's internal skill trash.`,
+          `Removed ${params.scope} skill \"${params.name}\". It is no longer offered; its files remain in Pine's internal skill trash.`,
           { removed: true, scope: params.scope, name: params.name },
         );
       },
