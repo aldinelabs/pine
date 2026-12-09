@@ -644,10 +644,6 @@ export default {
       "Pine da por hecho que tienes el archivo abierto junto al chat, señala secciones, párrafos o números de línea en lugar de repetirlos, te mantiene al tanto y te consulta antes de las decisiones clave.",
     userProfileWorkStyleTakeoverDescription:
       "Pine lleva la tarea por sí mismo y cita o resume las partes del archivo que comenta, para que entiendas sus conclusiones y cambios sin abrir el archivo.",
-    aldineMethodology: "Metodología Aldine",
-    aldineMethodologyDescription:
-      "Pine conversa como un interlocutor lúcido: franco, concreto y con pocas cortesías.",
-    beta: "Beta",
     interactiveAnswers: "Respuestas interactivas",
     interactiveAnswersDescription:
       "Permitir que Pine incluya listas de verificación, calculadoras, tablas y gráficos interactivos en sus respuestas cuando sea útil.",

@@ -16,10 +16,7 @@ import {
   writeLiveTranslationModelSelection,
   writeUtilityModelSelection,
 } from "../pineSettings";
-import {
-  createDefaultPineUserProfile,
-  type PineUserProfile,
-} from "../../shared/userProfile";
+import { createDefaultPineUserProfile } from "../../shared/userProfile";
 
 vi.mock("../runtime/decisions-models", () => ({
   decisionsModelDescriptors: vi.fn(() =>
@@ -421,7 +418,6 @@ describe("Pine agent settings", () => {
       pronouns: "custom",
       technicalBackground: "general-user",
       workStyle: "collaborate",
-      aldineMethodologyEnabled: true,
     });
 
     await expect(readPineAgentSettings(agentDir)).resolves.toEqual({
@@ -441,7 +437,6 @@ describe("Pine agent settings", () => {
         pronouns: "custom",
         technicalBackground: "general-user",
         workStyle: "collaborate",
-        aldineMethodologyEnabled: true,
       },
     });
   });
@@ -507,7 +502,6 @@ describe("Pine agent settings", () => {
       pronouns: "unspecified",
       technicalBackground: "general-user",
       workStyle: "takeover",
-      aldineMethodologyEnabled: true,
     });
   });
 
@@ -536,7 +530,6 @@ describe("Pine agent settings", () => {
       interimAnswersEnabled: true,
       pronouns: "unspecified",
       workStyle: "takeover",
-      aldineMethodologyEnabled: true,
     });
   });
 
@@ -567,7 +560,6 @@ describe("Pine agent settings", () => {
       interimAnswersEnabled: true,
       pronouns: "unspecified",
       workStyle: "takeover",
-      aldineMethodologyEnabled: true,
     });
   });
 
@@ -596,7 +588,6 @@ describe("Pine agent settings", () => {
       ...userProfile,
       interimAnswersEnabled: true,
       workStyle: "takeover",
-      aldineMethodologyEnabled: true,
     });
   });
 
@@ -635,31 +626,24 @@ describe("Pine agent settings", () => {
     );
   });
 
-  it("turns the Aldine methodology on unless the user switched it off", async () => {
+  it("drops the removed Aldine methodology setting", async () => {
     const agentDir = await mkdtemp(
       path.join(os.tmpdir(), "pine-agent-settings-methodology-"),
     );
     temporaryDirectories.push(agentDir);
-    const settingsPath = path.join(agentDir, "pine-settings.json");
-    const legacy: Partial<PineUserProfile> = createDefaultPineUserProfile();
-    delete legacy.aldineMethodologyEnabled;
-
-    await writeFile(settingsPath, JSON.stringify({ userProfile: legacy }));
-    expect(
-      (await readPineAgentSettings(agentDir)).userProfile
-        ?.aldineMethodologyEnabled,
-    ).toBe(true);
-
     await writeFile(
-      settingsPath,
+      path.join(agentDir, "pine-settings.json"),
       JSON.stringify({
-        userProfile: { ...legacy, aldineMethodologyEnabled: false },
+        userProfile: {
+          ...createDefaultPineUserProfile(),
+          nickname: "Kept",
+          aldineMethodologyEnabled: false,
+        },
       }),
     );
-    expect(
-      (await readPineAgentSettings(agentDir)).userProfile
-        ?.aldineMethodologyEnabled,
-    ).toBe(false);
+    const { userProfile } = await readPineAgentSettings(agentDir);
+    expect(userProfile?.nickname).toBe("Kept");
+    expect(userProfile).not.toHaveProperty("aldineMethodologyEnabled");
   });
 
   it("sanitises hand-edited custom pronouns on read", async () => {

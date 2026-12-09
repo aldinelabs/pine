@@ -709,34 +709,6 @@ describe("PinePreferencesDialog", () => {
     },
   );
 
-  it("edits the Aldine methodology on the user profile page", async () => {
-    installPineApi("linux");
-    getUserProfile.mockResolvedValue({
-      ...createDefaultPineUserProfile(),
-      nickname: "Existing user",
-    });
-    const { wrapper } = mountDialog();
-    await openSection(wrapper, "自定义");
-    expect(wrapper.text()).toContain("Aldine 方法论");
-    expect(wrapper.text()).toContain("坦诚、具体、少客套");
-    const toggle = wrapper.get(
-      '[data-testid="pine-aldine-methodology-toggle"]',
-    );
-    await vi.waitFor(() =>
-      expect(toggle.attributes("aria-checked")).toBe("true"),
-    );
-    await toggle.trigger("click");
-    await vi.waitFor(() =>
-      expect(setUserProfile).toHaveBeenCalledWith(
-        expect.objectContaining({
-          aldineMethodologyEnabled: false,
-          nickname: "Existing user",
-        }),
-      ),
-    );
-    wrapper.unmount();
-  });
-
   it.each([true, false])(
     "edits interim answers as an Agent switch (saved value: %s)",
     async (enabled) => {
@@ -833,7 +805,6 @@ describe("PinePreferencesDialog", () => {
         pronouns: "unspecified",
         technicalBackground: "professional-user",
         workStyle: "collaborate",
-        aldineMethodologyEnabled: true,
       }),
     );
 
@@ -854,7 +825,7 @@ describe("PinePreferencesDialog", () => {
     return select;
   }
 
-  it("puts the Aldine methodology first in the user profile", async () => {
+  it("puts the name field first in the user profile", async () => {
     installPineApi("linux");
     const { wrapper } = mountDialog();
     await openSection(wrapper, "自定义");
@@ -862,12 +833,8 @@ describe("PinePreferencesDialog", () => {
     const fields = wrapper
       .get('[data-testid="pine-user-profile-form"]')
       .findAll('[data-slot="field"]');
-    expect(
-      fields[0]
-        ?.find('[data-testid="pine-aldine-methodology-toggle"]')
-        .exists(),
-    ).toBe(true);
-    expect(fields[1]?.find("#pine-user-profile-nickname").exists()).toBe(true);
+    expect(fields[0]?.find("#pine-user-profile-nickname").exists()).toBe(true);
+    expect(wrapper.text()).not.toContain("Aldine");
   });
 
   it("edits pronouns in the user profile", async () => {

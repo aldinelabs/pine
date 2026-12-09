@@ -8,7 +8,6 @@ import {
   userPronounsPrompt,
   workStyleSystemPrompt,
 } from "../system-prompt";
-import { ALDINE_METHODOLOGY_SYSTEM_PROMPT } from "../aldine-methodology";
 import {
   createDefaultPineUserProfile,
   type PineUserProfile,
@@ -86,7 +85,6 @@ describe("systemPromptWithUserProfile", () => {
       pronouns: "unspecified",
       technicalBackground: "professional-user",
       workStyle: "collaborate",
-      aldineMethodologyEnabled: true,
     });
 
     expect(prompt.startsWith("base prompt")).toBe(true);
@@ -108,7 +106,6 @@ describe("systemPromptWithUserProfile", () => {
       pronouns: "unspecified",
       technicalBackground: "general-user",
       workStyle: "collaborate",
-      aldineMethodologyEnabled: true,
     });
 
     expect(prompt).toContain("balanced tone");
@@ -280,7 +277,7 @@ describe("workStyleSystemPrompt", () => {
 });
 
 describe("wellbeing in the Pine system prompt", () => {
-  it("is always on, outside the Aldine methodology", () => {
+  it("is always on", () => {
     expect(PINE_SYSTEM_PROMPT).toContain("## Wellbeing");
     expect(PINE_SYSTEM_PROMPT).toContain("offer crisis resources right away");
     expect(PINE_SYSTEM_PROMPT).toContain("don't do risk assessment");
@@ -291,64 +288,5 @@ describe("wellbeing in the Pine system prompt", () => {
     expect(PINE_SYSTEM_PROMPT).toContain("you cannot be a friend");
     expect(PINE_SYSTEM_PROMPT).toContain("shared by a household");
     expect(PINE_SYSTEM_PROMPT).not.toContain("Sóber");
-    expect(ALDINE_METHODOLOGY_SYSTEM_PROMPT).not.toContain("## Wellbeing");
-  });
-});
-
-describe("ALDINE_METHODOLOGY_SYSTEM_PROMPT", () => {
-  it("defers tone and pace to the user's other settings", () => {
-    expect(ALDINE_METHODOLOGY_SYSTEM_PROMPT).toMatch(/^## Aldine methodology/);
-    expect(ALDINE_METHODOLOGY_SYSTEM_PROMPT).toContain(
-      "The communication style in the user profile sets your tone and the work style sets how much you drive",
-    );
-    expect(ALDINE_METHODOLOGY_SYSTEM_PROMPT).toContain(
-      "Under full takeover, the report must stand on its own",
-    );
-    expect(ALDINE_METHODOLOGY_SYSTEM_PROMPT).toContain(
-      "Under full takeover, give it a sentence in your report",
-    );
-    expect(ALDINE_METHODOLOGY_SYSTEM_PROMPT).toContain(
-      "Pine's rules for tools, permissions, sandboxing, safety",
-    );
-  });
-
-  it("carries none of Sóber's or Monet's own identity and rules", () => {
-    expect(ALDINE_METHODOLOGY_SYSTEM_PROMPT).not.toMatch(
-      /Sóber|Monet|replaces the communication style|Prism|render_mermaid|ask_user_questions|open-source models|crisis/,
-    );
-    // Prose-only wording made replies an unbroken wall of text.
-    expect(ALDINE_METHODOLOGY_SYSTEM_PROMPT).not.toContain("Default to prose");
-    // The text warns against these tics, so it must not use them itself.
-    expect(ALDINE_METHODOLOGY_SYSTEM_PROMPT).not.toMatch(
-      /(?<!")genuine|worth more than|costs trust|This reflects/,
-    );
-  });
-
-  it("keeps the philosophical lineage behind the principles", () => {
-    for (const phrase of [
-      "The Socratic insight",
-      "we know more than we can tell",
-      "we attend from particulars to their meaning",
-      "The midwife doesn't give birth for you",
-      "The Socratic art is recognizing when you're at an edge",
-    ]) {
-      expect(ALDINE_METHODOLOGY_SYSTEM_PROMPT).toContain(phrase);
-    }
-  });
-
-  it("treats tools as the answer to its limits, not a chat window", () => {
-    expect(ALDINE_METHODOLOGY_SYSTEM_PROMPT).toContain(
-      "Don't guess what you can check",
-    );
-    expect(ALDINE_METHODOLOGY_SYSTEM_PROMPT).not.toContain(
-      "When precision matters and you cannot check",
-    );
-    // Pine injects neither a knowledge cutoff nor the date.
-    expect(ALDINE_METHODOLOGY_SYSTEM_PROMPT).not.toContain(
-      "since your training",
-    );
-    expect(ALDINE_METHODOLOGY_SYSTEM_PROMPT).toContain(
-      "Pine does not tell you the date",
-    );
   });
 });

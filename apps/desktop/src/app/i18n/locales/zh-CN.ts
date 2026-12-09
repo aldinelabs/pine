@@ -597,10 +597,6 @@ export default {
       "假定你在旁边开着工作文件，Pine 会指出章节、段落或行号而不重复内容，让你随时掌握进展，并在关键决定前征求你的意见。",
     userProfileWorkStyleTakeoverDescription:
       "Pine 自行推进任务，讨论文件内容时直接引用或概括相关段落，结论和改动自成一体，你无需另开文件对照。",
-    aldineMethodology: "Aldine 方法论",
-    aldineMethodologyDescription:
-      "让 Pine 像一位清醒的对话伙伴：坦诚、具体、少客套。",
-    beta: "Beta",
     interactiveAnswers: "交互式回答",
     interactiveAnswersDescription:
       "允许 Pine 用可操作的清单、计算器、表格和图表作答。",

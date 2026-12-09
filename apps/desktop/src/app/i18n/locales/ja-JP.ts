@@ -643,10 +643,6 @@ export default {
       "作業ファイルを横に開いている前提で、Pine は内容を繰り返さずにセクション・段落・行番号で場所を示し、進捗を共有しながら、重要な判断の前に確認します。",
     userProfileWorkStyleTakeoverDescription:
       "Pine が自らタスクを進め、ファイルの内容に触れるときは該当箇所を引用または要約します。結論や変更はそれだけで理解できるので、ファイルを横に開いて照らし合わせる必要はありません。",
-    aldineMethodology: "Aldine メソドロジー",
-    aldineMethodologyDescription:
-      "Pine が冷静な対話相手として話します。率直で具体的、社交辞令は控えめです。",
-    beta: "ベータ",
     interactiveAnswers: "インタラクティブな回答",
     interactiveAnswersDescription:
       "必要に応じて、回答に操作可能なチェックリスト、計算機、表、グラフを含めます。",

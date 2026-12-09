@@ -645,10 +645,6 @@ export default {
       "Pine geht davon aus, dass du die Datei neben dem Chat geöffnet hast, verweist auf Abschnitte, Absätze oder Zeilennummern, statt sie zu wiederholen, hält dich auf dem Laufenden und fragt vor wichtigen Entscheidungen nach.",
     userProfileWorkStyleTakeoverDescription:
       "Pine treibt die Aufgabe selbst voran und zitiert oder fasst die besprochenen Stellen einer Datei zusammen, sodass du Ergebnisse und Änderungen verstehst, ohne die Datei zu öffnen.",
-    aldineMethodology: "Aldine-Methodik",
-    aldineMethodologyDescription:
-      "Pine spricht wie ein nüchterner Gesprächspartner: offen, konkret und ohne Floskeln.",
-    beta: "Beta",
     interactiveAnswers: "Interaktive Antworten",
     interactiveAnswersDescription:
       "Pine darf bei Bedarf interaktive Checklisten, Rechner, Tabellen und Diagramme in Antworten einfügen.",

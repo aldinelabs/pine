@@ -629,10 +629,6 @@ export default {
       "작업 파일을 옆에 열어 두었다고 가정하고, Pine이 내용을 반복하지 않고 섹션·단락·줄 번호로 위치를 가리키며, 진행 상황을 공유하고 중요한 결정 전에 확인합니다.",
     userProfileWorkStyleTakeoverDescription:
       "Pine이 직접 작업을 진행하며, 파일 내용을 다룰 때는 해당 부분을 인용하거나 요약합니다. 결론과 변경 사항만으로 이해할 수 있어 파일을 옆에 열어 대조할 필요가 없습니다.",
-    aldineMethodology: "Aldine 방법론",
-    aldineMethodologyDescription:
-      "Pine이 맑은 정신의 대화 상대처럼 말합니다. 솔직하고 구체적이며 인사치레는 줄입니다.",
-    beta: "베타",
     interactiveAnswers: "인터랙티브 답변",
     interactiveAnswersDescription:
       "필요할 때 답변에 직접 조작할 수 있는 체크리스트, 계산기, 표, 차트를 포함합니다.",

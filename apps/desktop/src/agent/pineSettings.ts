@@ -125,7 +125,6 @@ function isPineUserProfile(value: unknown): value is PineUserProfile {
     typeof profile.interactiveAnswersEnabled === "boolean" &&
     typeof profile.interimAnswersEnabled === "boolean" &&
     typeof profile.monetMode === "boolean" &&
-    typeof profile.aldineMethodologyEnabled === "boolean" &&
     isPinePronouns(profile.pronouns) &&
     typeof profile.customPronouns === "string" &&
     isPineWorkStyle(profile.workStyle)
@@ -140,7 +139,9 @@ function migrateUserProfile(value: unknown): unknown {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return value;
   }
-  const profile = value as Record<string, unknown>;
+  const profile = { ...(value as Record<string, unknown>) };
+  // Belonged to a removed setting.
+  delete profile.aldineMethodologyEnabled;
   return {
     ...profile,
     ...(profile.communicationStyle === "monet"
@@ -156,9 +157,6 @@ function migrateUserProfile(value: unknown): unknown {
       ? { interimAnswersEnabled: true }
       : {}),
     ...(profile.monetMode === undefined ? { monetMode: false } : {}),
-    ...(typeof profile.aldineMethodologyEnabled === "boolean"
-      ? {}
-      : { aldineMethodologyEnabled: true }),
     // Coerced rather than only back-filled: a missing or invalid value must
     // never make the guard discard the rest of the profile.
     pronouns: isPinePronouns(profile.pronouns)

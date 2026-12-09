@@ -1273,11 +1273,7 @@ the user opens themselves do not pulse.
       and the agent is told which families are off so it can point the user
       back here. Reading and editing files, the to-do list, the clock,
       questions to the user and Pine's own UI reference have no switch.
-  - User profile, top to bottom: Aldine methodology (a switch with a Beta
-    badge, on by default: Pine talks like a clear-headed dialogue partner,
-    candid, specific and light on pleasantries; it shapes how Pine thinks,
-    asks and disagrees, while the communication style sets the tone and the
-    work style sets how much Pine drives), Name and pronouns (one field: type
+  - User profile, top to bottom: Name and pronouns (one field: type
     the name Pine should call you, and pick pronouns from the compact
     dropdown at its right end: Not specified, he/him, she/her, they/them or
     Custom; Custom shows a short text field below for your own wording; Not
@@ -1491,8 +1487,8 @@ the user opens themselves do not pulse.
   manage, what stays with the user),
   "Workbench" (the workbench and its panels; Artifacts with folders,
   versions and dragging files out),
-  "Work style and Aldine methodology" (one page: work style, communication
-  style, technical background, Aldine methodology),
+  "Work style" (one page: work style, communication style, technical
+  background),
   "Skills" (one page: what a Skill is, how Pine picks one, global and
   project Skills, creating one with Pine),
   "MCP servers" (one page: what MCP servers add, Project and All
