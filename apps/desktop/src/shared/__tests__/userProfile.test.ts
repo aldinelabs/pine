@@ -51,6 +51,12 @@ describe("work style in the user profile", () => {
   });
 });
 
+describe("Human-like replies in the user profile", () => {
+  it("is on by default", () => {
+    expect(createDefaultPineUserProfile().humanRepliesEnabled).toBe(true);
+  });
+});
+
 describe("sanitizeCustomPronouns", () => {
   it("trims the text", () => {
     expect(sanitizeCustomPronouns("  xe/xem  ")).toBe("xe/xem");

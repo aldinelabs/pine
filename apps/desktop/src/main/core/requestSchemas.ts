@@ -520,6 +520,7 @@ export const UserProfileSchema = z.object({
   communicationStyle: z.enum(["calm-professional", "neutral", "warm-friendly"]),
   customInstructions: z.string().max(20_000),
   customPronouns: z.string().max(1_000).transform(sanitizeCustomPronouns),
+  humanRepliesEnabled: z.boolean().default(true),
   interactiveAnswersEnabled: z.boolean(),
   interimAnswersEnabled: z.boolean().default(true),
   monetMode: z.boolean(),

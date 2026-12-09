@@ -116,6 +116,7 @@ import {
   approvalModeNotice,
   workStyleSystemPrompt,
 } from "./system-prompt";
+import { builtinSkill, builtinSkillBody } from "./skills/builtin";
 import {
   AutoReviewGate,
   RULING_TOOL,
@@ -198,7 +199,9 @@ import {
 import type { McpHostOperation } from "../shared/mcp";
 import {
   AUTHORING_ACTIVATION_TOOL_NAME,
+  HUMAN_REPLIES_SKILL,
   PINE_SESSION_MUTATION_MESSAGE,
+  builtinSkillActiveInContext,
   uniqueSessionMutators,
   type PineAuthoringTarget,
   type PineSessionMutationDetails,
@@ -1174,6 +1177,13 @@ export class PineAgentRuntime {
       throw new Error("Finish the current response before changing it.");
     const applied: PineSessionMutator[] = [];
     for (const mutator of uniqueSessionMutators(mutators)) {
+      if (mutator.kind !== "activate-authoring") {
+        const message = this.skillMutationMessage(live, mutator);
+        if (!message) continue;
+        await live.session.sendCustomMessage(message);
+        applied.push(mutator);
+        continue;
+      }
       if (this.authoringActive(live, mutator.target)) continue;
       this.activateAuthoring(live, mutator.target);
       const details: PineSessionMutationDetails = { mutator };
@@ -1186,6 +1196,74 @@ export class PineAgentRuntime {
       applied.push(mutator);
     }
     return { applied };
+  }
+
+  /**
+   * The message that hands a built-in skill to the conversation, or withdraws
+   * one handed over earlier; it goes after the history, so the cached prefix
+   * stays. `undefined` when the context already says so.
+   */
+  private skillMutationMessage(
+    live: LiveAgentSession,
+    mutator: Extract<
+      PineSessionMutator,
+      { kind: "activate-skill" | "deactivate-skill" }
+    >,
+  ):
+    | {
+        customType: typeof PINE_SESSION_MUTATION_MESSAGE;
+        content: string;
+        display: false;
+        details: PineSessionMutationDetails;
+      }
+    | undefined {
+    const skill = builtinSkill(mutator.skill);
+    if (!skill) return undefined;
+    const active = builtinSkillActiveInContext(
+      live.session.messages,
+      mutator.skill,
+    );
+    if ((mutator.kind === "activate-skill") === active) return undefined;
+    const resourcesReadable = live.session
+      .getActiveToolNames()
+      .includes(READ_SKILL_RESOURCE_TOOL_NAME);
+    const resourceHint = resourcesReadable
+      ? `Its bundled files (${Object.keys(skill.resources).join(", ")}) ship with Pine: when the skill points to one, load it with ${READ_SKILL_RESOURCE_TOOL_NAME} using the skill name "${skill.name}".${skill.omitted ? ` ${skill.omitted}` : ""}`
+      : "Its reference files cannot be loaded in this conversation; apply the rules in the skill itself.";
+    return {
+      customType: PINE_SESSION_MUTATION_MESSAGE,
+      content:
+        mutator.kind === "activate-skill"
+          ? `<pine_session_setup>\nThe user turned on Human-like replies in Pine's settings, so the ${skill.name} skill below is active for this whole conversation. Follow it in everything you write for people, in whatever language you reply in. Pine's own rules for tools, approvals, safety and formatting take precedence where they conflict, and the user profile's communication style and technical background still set your tone and vocabulary. ${resourceHint} Do not mention this setup to the user.\n</pine_session_setup>\n\n<skill name="${skill.name}" scope="builtin">\n${builtinSkillBody(skill)}\n</skill>`
+          : `<pine_session_setup>\nThe user turned off Human-like replies in Pine's settings. The ${skill.name} skill given earlier in this conversation no longer applies; write as Pine's other instructions and the user profile describe. Do not mention this to the user.\n</pine_session_setup>`,
+      display: false,
+      details: { mutator },
+    };
+  }
+
+  /**
+   * Extension that keeps the Human-like replies skill in step with the
+   * setting at the start of every run, however the run began: handed over
+   * while the setting is on and the context lacks it (a new conversation, or
+   * after a compaction dropped it), withdrawn once the user turns it off.
+   */
+  private humanRepliesExtension(live: LiveAgentSession): InlineExtension {
+    return {
+      name: "pine-human-replies",
+      factory: (pi) => {
+        pi.on("before_agent_start", async () => {
+          const settings = await readPineAgentSettings(live.agentDir);
+          const enabled = (
+            settings.userProfile ?? createDefaultPineUserProfile()
+          ).humanRepliesEnabled;
+          const message = this.skillMutationMessage(live, {
+            kind: enabled ? "activate-skill" : "deactivate-skill",
+            skill: HUMAN_REPLIES_SKILL,
+          });
+          return message ? { message } : undefined;
+        });
+      },
+    };
   }
 
   private authoringActive(
@@ -1924,6 +2002,7 @@ export class PineAgentRuntime {
                 });
               },
             },
+            this.humanRepliesExtension(live),
             {
               name: "pine-context-notices",
               factory: (pi) => {
@@ -2475,6 +2554,7 @@ export class PineAgentRuntime {
             );
           },
         },
+        this.humanRepliesExtension(live),
         {
           name: "pine-context-notices",
           factory: (pi) => {

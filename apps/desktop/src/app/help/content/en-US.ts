@@ -470,7 +470,7 @@ export default {
     ],
   },
   "work-style": {
-    title: "Work style",
+    title: "Work style and Human-like replies",
     summary: "Tune how Pine drives the work and how it talks to you.",
     steps: [
       {
@@ -481,6 +481,7 @@ export default {
         points: [
           "Work style: Full takeover (the default) lets Pine drive the task, make reasonable calls on its own and stop only where it matters; when it discusses a file it quotes or summarizes, so you needn't open the file alongside. Collaborate assumes you have the file open: Pine points to sections, paragraphs or line numbers, moves in followable steps and asks before key decisions.",
           "Communication style: Calm & professional, Neutral or Warm & friendly sets the tone. Technical background sets how much Pine explains and how much jargon it uses.",
+          'Human-like replies (Beta, on by default): Pine answers first and writes in plain, complete sentences. It leaves out stock disclaimers, piles of "might" and AI-sounding filler, still states real risks and what it didn\'t check, and replies to small talk like a friend. This applies to everything it writes for you, including documents, commit messages and code comments.',
         ],
         note: {
           tone: "tip",

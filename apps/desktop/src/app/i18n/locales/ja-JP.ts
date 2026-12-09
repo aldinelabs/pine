@@ -643,6 +643,10 @@ export default {
       "作業ファイルを横に開いている前提で、Pine は内容を繰り返さずにセクション・段落・行番号で場所を示し、進捗を共有しながら、重要な判断の前に確認します。",
     userProfileWorkStyleTakeoverDescription:
       "Pine が自らタスクを進め、ファイルの内容に触れるときは該当箇所を引用または要約します。結論や変更はそれだけで理解できるので、ファイルを横に開いて照らし合わせる必要はありません。",
+    humanReplies: "人間らしい返答",
+    humanRepliesDescription:
+      "Pine はまず答えを伝え、平易で完結した文で書きます。決まり文句の免責や過剰な予防線、AI らしい定型表現は使いません。",
+    beta: "ベータ",
     interactiveAnswers: "インタラクティブな回答",
     interactiveAnswersDescription:
       "必要に応じて、回答に操作可能なチェックリスト、計算機、表、グラフを含めます。",

@@ -645,6 +645,10 @@ export default {
       "Pine geht davon aus, dass du die Datei neben dem Chat geöffnet hast, verweist auf Abschnitte, Absätze oder Zeilennummern, statt sie zu wiederholen, hält dich auf dem Laufenden und fragt vor wichtigen Entscheidungen nach.",
     userProfileWorkStyleTakeoverDescription:
       "Pine treibt die Aufgabe selbst voran und zitiert oder fasst die besprochenen Stellen einer Datei zusammen, sodass du Ergebnisse und Änderungen verstehst, ohne die Datei zu öffnen.",
+    humanReplies: "Menschliche Antworten",
+    humanRepliesDescription:
+      "Pine nennt zuerst die Antwort und schreibt klare, vollständige Sätze – ohne Standard-Haftungshinweise, gestapelte Vorbehalte oder KI-typische Floskeln.",
+    beta: "Beta",
     interactiveAnswers: "Interaktive Antworten",
     interactiveAnswersDescription:
       "Pine darf bei Bedarf interaktive Checklisten, Rechner, Tabellen und Diagramme in Antworten einfügen.",

@@ -634,6 +634,10 @@ export default {
       "Pine assumes you have the file open beside the chat, points to sections, paragraphs or line numbers instead of repeating them, keeps you in the loop, and asks before key decisions.",
     userProfileWorkStyleTakeoverDescription:
       "Pine drives the task itself and quotes or summarizes the parts of a file it discusses, so you can follow its conclusions and changes without opening the file.",
+    humanReplies: "Human-like replies",
+    humanRepliesDescription:
+      "Pine answers first and writes in plain, complete sentences, without piles of caveats, stock disclaimers or AI-sounding filler.",
+    beta: "Beta",
     interactiveAnswers: "Interactive answers",
     interactiveAnswersDescription:
       "Allow Pine to include interactive checklists, calculators, tables, and charts in replies when useful.",

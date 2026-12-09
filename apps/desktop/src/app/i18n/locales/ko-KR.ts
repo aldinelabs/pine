@@ -629,6 +629,10 @@ export default {
       "작업 파일을 옆에 열어 두었다고 가정하고, Pine이 내용을 반복하지 않고 섹션·단락·줄 번호로 위치를 가리키며, 진행 상황을 공유하고 중요한 결정 전에 확인합니다.",
     userProfileWorkStyleTakeoverDescription:
       "Pine이 직접 작업을 진행하며, 파일 내용을 다룰 때는 해당 부분을 인용하거나 요약합니다. 결론과 변경 사항만으로 이해할 수 있어 파일을 옆에 열어 대조할 필요가 없습니다.",
+    humanReplies: "사람다운 답변 방식",
+    humanRepliesDescription:
+      "Pine이 답부터 말하고 쉽고 완결된 문장으로 씁니다. 틀에 박힌 면책 문구, 겹겹의 단서, AI 같은 상투적인 표현은 쓰지 않습니다.",
+    beta: "베타",
     interactiveAnswers: "인터랙티브 답변",
     interactiveAnswersDescription:
       "필요할 때 답변에 직접 조작할 수 있는 체크리스트, 계산기, 표, 차트를 포함합니다.",

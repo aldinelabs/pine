@@ -644,6 +644,10 @@ export default {
       "Pine suppose que vous avez le fichier ouvert à côté du chat, renvoie aux sections, paragraphes ou numéros de ligne au lieu de les répéter, vous tient informé et vous consulte avant les décisions importantes.",
     userProfileWorkStyleTakeoverDescription:
       "Pine mène la tâche lui-même et cite ou résume les passages du fichier dont il parle, pour que vous compreniez ses conclusions et modifications sans ouvrir le fichier.",
+    humanReplies: "Réponses plus humaines",
+    humanRepliesDescription:
+      "Pine donne d’abord la réponse et écrit des phrases simples et complètes, sans avertissements de principe, précautions empilées ni formules toutes faites d’IA.",
+    beta: "Bêta",
     interactiveAnswers: "Réponses interactives",
     interactiveAnswersDescription:
       "Autoriser Pine à inclure des listes à cocher, calculatrices, tableaux et graphiques interactifs dans ses réponses lorsque cela est utile.",

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isReactive, reactive } from "vue";
 import {
   PINE_SESSION_MUTATION_MESSAGE,
+  builtinSkillActiveInContext,
   isPineSessionMutator,
   sessionMutationToolCall,
   uniqueSessionMutators,
@@ -75,5 +76,54 @@ describe("session mutators", () => {
     expect(sessionMutationToolCall(other, "e1")).toBeUndefined();
     expect(transcriptRole(other)).toBeNull();
     expect(parseMessageBlocks(other)).toEqual([]);
+  });
+});
+
+describe("built-in skill mutators", () => {
+  const activate = {
+    kind: "activate-skill",
+    skill: "talk-like-a-human",
+  } as const;
+  const deactivate = {
+    kind: "deactivate-skill",
+    skill: "talk-like-a-human",
+  } as const;
+
+  it("accepts known built-in skills only", () => {
+    expect(isPineSessionMutator(activate)).toBe(true);
+    expect(isPineSessionMutator(deactivate)).toBe(true);
+    expect(
+      isPineSessionMutator({ kind: "activate-skill", skill: "other" }),
+    ).toBe(false);
+  });
+
+  it("copies skill mutators and drops repeats", () => {
+    const held = reactive([{ ...activate }, { ...mcp }, { ...activate }]);
+    const unique = uniqueSessionMutators(held);
+    expect(unique).toEqual([activate, mcp]);
+    expect(() => structuredClone(unique)).not.toThrow();
+  });
+
+  it("keeps skill mutations out of the transcript", () => {
+    const message = mutationMessage(activate);
+    expect(sessionMutationToolCall(message, "e1")).toBeUndefined();
+    expect(transcriptRole(message)).toBeNull();
+    expect(parseMessageBlocks(message)).toEqual([]);
+  });
+
+  it("follows the last skill mutation left in the context", () => {
+    expect(builtinSkillActiveInContext([], "talk-like-a-human")).toBe(false);
+    expect(
+      builtinSkillActiveInContext(
+        [mutationMessage(mcp), mutationMessage(activate)],
+        "talk-like-a-human",
+      ),
+    ).toBe(true);
+    expect(
+      builtinSkillActiveInContext(
+        [mutationMessage(activate), mutationMessage(deactivate)],
+        "talk-like-a-human",
+      ),
+    ).toBe(false);
   });
 });

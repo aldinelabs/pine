@@ -1505,11 +1505,13 @@ describe("PineAgentRuntime", () => {
       expect(firstContext).toContain("<mcp_authoring>");
       expect(firstContext).toContain("~/.config/mcp/mcp.json");
       expect(firstContext).toContain("Add the GitHub MCP server.");
+      // One authoring mutation; the Human-like replies skill adds its own.
       expect(
         session.messages.filter(
           (message) =>
             message.role === "custom" &&
-            message.customType === "pine.session-mutation",
+            message.customType === "pine.session-mutation" &&
+            JSON.stringify(message.content).includes("<mcp_authoring>"),
         ),
       ).toHaveLength(1);
     } finally {
@@ -2389,6 +2391,113 @@ describe("PineAgentRuntime", () => {
           .slice(requests[1].length)
           .filter((message) => message.includes(collaborate)),
       ).toEqual([]);
+    } finally {
+      await runtime.dispose();
+    }
+  });
+
+  it("hands the Human-like replies skill to each conversation while the setting is on", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "pine-agent-runtime-"));
+    temporaryDirectories.push(root);
+    const location = {
+      agentDir: path.join(root, "agent"),
+      cwd: path.join(root, "source"),
+      folders: [
+        { access: "read-write" as const, path: path.join(root, "source") },
+      ],
+      sessionsRoot: path.join(root, "sessions"),
+    };
+    await mkdir(location.cwd, { recursive: true });
+    await mkdir(location.agentDir, { recursive: true });
+    await writeFile(
+      path.join(location.agentDir, "models.json"),
+      JSON.stringify({
+        providers: {
+          verify: {
+            api: "openai-completions",
+            apiKey: "verify-key",
+            baseUrl: "http://127.0.0.1:1/v1",
+            models: [{ id: "tools", input: ["text"] }],
+          },
+        },
+      }),
+    );
+    await writeFile(
+      path.join(location.agentDir, "settings.json"),
+      JSON.stringify({ defaultProvider: "verify", defaultModel: "tools" }),
+    );
+    const runtime = new PineAgentRuntime({
+      emit: (event) => {
+        if (event.type !== "host-request") return;
+        runtime.resolveHostRequest(event.requestId, {
+          ok: false,
+          error: "Not available in this test.",
+        });
+      },
+    });
+    try {
+      const created = await runtime.createSession(location);
+      const { session } = (
+        runtime as unknown as {
+          liveSessions: Map<string, { session: AgentSession }>;
+        }
+      ).liveSessions.get(created.session.id)!;
+      const requests: string[][] = [];
+      session.agent.streamFunction = (model, context) => {
+        requests.push(
+          context.messages.map((message) => JSON.stringify(message)),
+        );
+        const response: AssistantMessage = {
+          ...assistantMessage(100, 0, 0),
+          api: model.api,
+          provider: model.provider,
+          model: model.id,
+          stopReason: "stop",
+          content: [{ type: "text", text: "Done." }],
+        };
+        const stream = createAssistantMessageEventStream();
+        stream.push({ type: "start", partial: response });
+        stream.push({ type: "done", reason: "stop", message: response });
+        stream.end();
+        return stream;
+      };
+      // As it appears inside a serialized message.
+      const encoded = (text: string) => JSON.stringify(text).slice(1, -1);
+      const skillOpening = encoded(
+        '<skill name="talk-like-a-human" scope="builtin">',
+      );
+      const count = (request: string[]) =>
+        request.join("").split(skillOpening).length - 1;
+
+      // On by default: given once, after the system prompt, not inside it.
+      await session.prompt("First.");
+      expect(requests[0][0]).not.toContain(skillOpening);
+      expect(count(requests[0])).toBe(1);
+      expect(requests[0].join("")).toContain(encoded("像人一样说话"));
+
+      // Already in the context: nothing new on the next run.
+      await session.prompt("Second.");
+      expect(requests[1].slice(0, requests[0].length)).toEqual(requests[0]);
+      expect(count(requests[1])).toBe(1);
+
+      // Turned off: withdrawn after the history, the prefix kept.
+      await writePineUserProfile(location.agentDir, {
+        ...createDefaultPineUserProfile(),
+        humanRepliesEnabled: false,
+      });
+      await session.prompt("Third.");
+      expect(requests[2].slice(0, requests[1].length)).toEqual(requests[1]);
+      expect(requests[2].slice(requests[1].length).join("")).toContain(
+        "turned off Human-like replies",
+      );
+
+      // Turned back on: handed over again.
+      await writePineUserProfile(
+        location.agentDir,
+        createDefaultPineUserProfile(),
+      );
+      await session.prompt("Fourth.");
+      expect(count(requests[3])).toBe(2);
     } finally {
       await runtime.dispose();
     }

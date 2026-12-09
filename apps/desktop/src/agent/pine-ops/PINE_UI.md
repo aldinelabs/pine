@@ -1273,7 +1273,15 @@ the user opens themselves do not pulse.
       and the agent is told which families are off so it can point the user
       back here. Reading and editing files, the to-do list, the clock,
       questions to the user and Pine's own UI reference have no switch.
-  - User profile, top to bottom: Name and pronouns (one field: type
+  - User profile, top to bottom: Human-like replies (a switch with a Beta
+    badge, on by default: Pine answers first and writes in plain, complete
+    sentences, without stock disclaimers, stacked hedges or AI-sounding
+    filler, while still stating real risks and what it didn't check; it
+    covers everything Pine writes for the user, from replies to documents,
+    commit messages and code comments; the communication style still sets
+    the tone and the technical background the vocabulary; nothing in the
+    conversation shows it, and a change applies from the next message),
+    Name and pronouns (one field: type
     the name Pine should call you, and pick pronouns from the compact
     dropdown at its right end: Not specified, he/him, she/her, they/them or
     Custom; Custom shows a short text field below for your own wording; Not
@@ -1487,8 +1495,8 @@ the user opens themselves do not pulse.
   manage, what stays with the user),
   "Workbench" (the workbench and its panels; Artifacts with folders,
   versions and dragging files out),
-  "Work style" (one page: work style, communication style, technical
-  background),
+  "Work style and Human-like replies" (one page: work style, communication
+  style, technical background, Human-like replies),
   "Skills" (one page: what a Skill is, how Pine picks one, global and
   project Skills, creating one with Pine),
   "MCP servers" (one page: what MCP servers add, Project and All

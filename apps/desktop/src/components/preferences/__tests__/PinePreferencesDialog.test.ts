@@ -797,6 +797,7 @@ describe("PinePreferencesDialog", () => {
         communicationStyle: "calm-professional",
         customInstructions: "先给出结论，再解释关键原因。",
         customPronouns: "",
+        humanRepliesEnabled: true,
         interactiveAnswersEnabled: true,
         interimAnswersEnabled: true,
         monetMode: false,
@@ -825,7 +826,7 @@ describe("PinePreferencesDialog", () => {
     return select;
   }
 
-  it("puts the name field first in the user profile", async () => {
+  it("puts Human-like replies first in the user profile", async () => {
     installPineApi("linux");
     const { wrapper } = mountDialog();
     await openSection(wrapper, "自定义");
@@ -833,8 +834,36 @@ describe("PinePreferencesDialog", () => {
     const fields = wrapper
       .get('[data-testid="pine-user-profile-form"]')
       .findAll('[data-slot="field"]');
-    expect(fields[0]?.find("#pine-user-profile-nickname").exists()).toBe(true);
+    expect(
+      fields[0]?.find('[data-testid="pine-human-replies-toggle"]').exists(),
+    ).toBe(true);
+    expect(fields[1]?.find("#pine-user-profile-nickname").exists()).toBe(true);
     expect(wrapper.text()).not.toContain("Aldine");
+  });
+
+  it("edits Human-like replies on the user profile page", async () => {
+    installPineApi("linux");
+    getUserProfile.mockResolvedValue({
+      ...createDefaultPineUserProfile(),
+      nickname: "Existing user",
+    });
+    const { wrapper } = mountDialog();
+    await openSection(wrapper, "自定义");
+    expect(wrapper.text()).toContain("人性化的回复方式");
+    const toggle = wrapper.get('[data-testid="pine-human-replies-toggle"]');
+    await vi.waitFor(() =>
+      expect(toggle.attributes("aria-checked")).toBe("true"),
+    );
+    await toggle.trigger("click");
+    await vi.waitFor(() =>
+      expect(setUserProfile).toHaveBeenCalledWith(
+        expect.objectContaining({
+          humanRepliesEnabled: false,
+          nickname: "Existing user",
+        }),
+      ),
+    );
+    wrapper.unmount();
   });
 
   it("edits pronouns in the user profile", async () => {
@@ -877,6 +906,7 @@ describe("PinePreferencesDialog", () => {
         expect.objectContaining({
           pronouns: "custom",
           customPronouns: "xe/xem",
+          humanRepliesEnabled: true,
         }),
       ),
     );
@@ -917,6 +947,7 @@ describe("PinePreferencesDialog", () => {
     getUserProfile.mockResolvedValue({
       ...createDefaultPineUserProfile(),
       customPronouns: "ze/zir",
+      humanRepliesEnabled: true,
       pronouns: "custom",
     });
     const host = document.createElement("div");
@@ -944,6 +975,7 @@ describe("PinePreferencesDialog", () => {
     getUserProfile.mockResolvedValue({
       ...createDefaultPineUserProfile(),
       customPronouns: "ze/zir",
+      humanRepliesEnabled: true,
       pronouns: "custom",
     });
     const { wrapper } = mountDialog();

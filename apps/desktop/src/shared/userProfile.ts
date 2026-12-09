@@ -34,6 +34,11 @@ export interface PineUserProfile {
   customInstructions: string;
   /** The user's own wording; only used while `pronouns` is "custom". */
   customPronouns: string;
+  /**
+   * Human-like replies (beta): plain, direct writing without hedging or AI
+   * tone, as a system prompt section.
+   */
+  humanRepliesEnabled: boolean;
   interactiveAnswersEnabled: boolean;
   /**
    * Lets the agent post interim answers while it keeps working; off removes
@@ -61,6 +66,7 @@ export function createDefaultPineUserProfile(): PineUserProfile {
     communicationStyle: "neutral",
     customInstructions: "",
     customPronouns: "",
+    humanRepliesEnabled: true,
     interactiveAnswersEnabled: true,
     interimAnswersEnabled: true,
     monetMode: false,
@@ -79,6 +85,7 @@ export function normalizePineUserProfile(
     communicationStyle: profile.communicationStyle,
     customInstructions: profile.customInstructions.trim(),
     customPronouns: sanitizeCustomPronouns(profile.customPronouns),
+    humanRepliesEnabled: profile.humanRepliesEnabled ?? true,
     interactiveAnswersEnabled: profile.interactiveAnswersEnabled ?? true,
     interimAnswersEnabled: profile.interimAnswersEnabled ?? true,
     monetMode: profile.monetMode,
