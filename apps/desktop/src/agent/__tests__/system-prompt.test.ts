@@ -23,6 +23,32 @@ describe("time rule", () => {
   });
 });
 
+describe("tooling rule", () => {
+  it("tells the model to ask before installing what the task needs instead of degrading it", () => {
+    expect(PINE_SYSTEM_PROMPT).toContain("Equip yourself for the work.");
+    expect(PINE_SYSTEM_PROMPT).toContain("Ask the user before installing it");
+    expect(PINE_SYSTEM_PROMPT).toContain("install it once they agree");
+    expect(PINE_SYSTEM_PROMPT).toContain(
+      "what the tool does, where it comes from, what it would improve in this task, and its side effects",
+    );
+    expect(PINE_SYSTEM_PROMPT).toContain(
+      "tell them what that costs the result",
+    );
+  });
+});
+
+describe("general-user research step", () => {
+  it("makes researching the domain's practices a visible first step", () => {
+    const prompt = systemPromptWithUserProfile("base prompt", {
+      ...createDefaultPineUserProfile(),
+      technicalBackground: "general-user",
+    });
+    expect(prompt).toContain("a visible first step");
+    expect(prompt).toContain("start a background research sub-session");
+    expect(prompt).toContain("what you found and how it shapes your plan");
+  });
+});
+
 describe("sub-session guidance", () => {
   const section = PINE_SYSTEM_PROMPT.slice(
     PINE_SYSTEM_PROMPT.indexOf("## Sub-sessions"),
