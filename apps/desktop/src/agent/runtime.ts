@@ -3270,9 +3270,12 @@ export class PineAgentRuntime {
     );
     if (!model) return undefined;
     const language = live.locale === "zh-CN" ? "Simplified Chinese" : "English";
+    const profile =
+      (await readPineAgentSettings(live.agentDir)).userProfile ??
+      createDefaultPineUserProfile();
     const signal = AbortSignal.timeout(JUDGE_TIMEOUT_MS);
     const context: Context = {
-      systemPrompt: `You explain a Pine automation to the person who must approve it. Write in ${language}, at most 120 words, plain prose without headings. Say when it runs, what it reads, what it changes or creates, which websites it contacts and which saved secrets it uses. ${previous ? "Start with what changes compared with the previous version. " : ""}Point out anything that could surprise the user: deleting or overwriting files, sending data to websites, privileged shell access, running very often. Describe only what the definition allows; do not reassure or recommend.`,
+      systemPrompt: `You explain a Pine automation to the person who must approve it. Write in ${language}, at most 120 words, as plain prose without headings. Say when it runs, what it reads, what it changes or creates, which websites it contacts, and which saved secrets it uses. ${previous ? "Start with what changes compared with the previous version. " : ""}Point out anything that could surprise the user: deleting or overwriting files, sending data to websites, running commands with full access to their computer, or running very often. Describe only what the definition allows, and do not reassure or recommend.\n\nReader: ${approvalExplanationAudience(profile, { includeNotes: true })}`,
       messages: [
         {
           role: "user",
@@ -3729,7 +3732,7 @@ export class PineAgentRuntime {
         AbortSignal.timeout(TITLE_TIMEOUT_MS),
       ]);
       const context: Context = {
-        systemPrompt: `Generate a concise, informative conversation title in ${language}. Capture the primary user goal or topic so the conversation is easy to recognize later. Prefer a short, natural phrase that preserves the complete meaning; do not sacrifice clarity or truncate key terms for brevity. Use at most ${MAX_GENERATED_TITLE_LENGTH} characters. Keep model names, product names, filenames, and technical terms when they are central to the topic. Omit incidental details and unnecessary URLs. Do not invent outcomes or use promotional wording. Call submit_title exactly once with { "title": string }; do not answer in plain text.`,
+        systemPrompt: `Write a title for the conversation below in ${language}, so the user can recognize it later in their list of conversations. Name the user's main goal or topic in a short, natural phrase of at most ${MAX_GENERATED_TITLE_LENGTH} characters that keeps its complete meaning; clarity matters more than brevity, so do not cut off key terms. Keep names of models, products and files and technical terms when they are central to the topic. Leave out incidental details, including URLs that are not central to the topic. Do not invent outcomes or use promotional wording. Call submit_title exactly once with { "title": string } instead of answering in plain text.`,
         messages: [
           {
             role: "user",

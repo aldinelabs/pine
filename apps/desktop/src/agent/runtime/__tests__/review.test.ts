@@ -166,7 +166,7 @@ describe("review prompts", () => {
       "or in English when there are none",
     );
     expect(approvalExplanationSystemPrompt("en-US")).toContain(
-      "you do not decide",
+      "You do not decide",
     );
   });
 
@@ -175,7 +175,7 @@ describe("review prompts", () => {
     expect(prompt).toContain("READER-LINE");
     expect(prompt).toContain("At most 3");
     expect(prompt).toContain("one short plain sentence");
-    expect(prompt).toContain("you do not decide");
+    expect(prompt).toContain("You do not decide");
     expect(prompt).toContain("or in English when there are none");
     expect(approvalExplanationSystemPrompt("en-US")).not.toContain("Reader:");
   });

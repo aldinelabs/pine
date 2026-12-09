@@ -40,7 +40,7 @@ export function createSubmitSessionSummaryToolDefinition() {
     name: SUBMIT_SESSION_SUMMARY_TOOL_NAME,
     label: "Submit Session Summary",
     description:
-      "Reserved for Pine's conversation compaction. Call it only when Pine explicitly asks you to summarize the conversation; at any other time it is unavailable and does nothing.",
+      "Submits the conversation summary that Pine asks for when it compacts the conversation. Call it only when Pine explicitly asks for that summary; at any other time the call is rejected and does nothing.",
     parameters: Type.Object(
       {
         summary: Type.String({

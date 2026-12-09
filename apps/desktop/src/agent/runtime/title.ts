@@ -5,7 +5,7 @@ export const MAX_GENERATED_TITLE_LENGTH = 60;
 export const TITLE_TOOL: Tool = {
   name: "submit_title",
   description:
-    "Submit a short, high-level conversation title. Call this exactly once and do not answer in plain text.",
+    "Submits a short, high-level conversation title. Call it exactly once instead of answering in plain text.",
   parameters: Type.Object(
     {
       title: Type.String({

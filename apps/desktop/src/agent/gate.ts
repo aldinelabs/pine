@@ -792,7 +792,7 @@ export class AutoReviewGate implements ToolGate {
 export const RULING_TOOL: Tool = {
   name: "submit_ruling",
   description:
-    "Submit one verdict for every reviewed tool call. Call this exactly once and do not answer in plain text.",
+    "Submits one verdict for every reviewed tool call. Call it exactly once instead of answering in plain text.",
   parameters: Type.Object({
     rulings: Type.Array(
       Type.Object({
@@ -812,7 +812,7 @@ export const RULING_TOOL: Tool = {
         ),
         reason: Type.String({
           description:
-            "Short explanation of this verdict. For deny, name a safer alternative. For needs_user, state the exact missing authorization or concrete risk Pine should show on the approval card; do not tell the agent to ask in prose. Write it in the same language as the user's messages.",
+            "Short reason for this verdict, in the language of the user's messages. For deny, name the safer alternative, or the exact mismatch for a malformed command. For needs_user, state the exact missing authorization or concrete risk; Pine shows the approval card, so do not tell the agent to ask in prose.",
         }),
         scope: Type.Optional(
           Type.Union([Type.Literal("once"), Type.Literal("session")], {
@@ -823,14 +823,14 @@ export const RULING_TOOL: Tool = {
         summary: Type.Optional(
           Type.String({
             description:
-              "Only for needs_user (omit otherwise). One short plain sentence saying what this exact call will do and to what (at most about 25 words, or 60 characters in Chinese/Japanese/Korean). Match the reader described in the instructions. Same language as the user's messages.",
+              "Only for needs_user; omit otherwise. One short plain sentence for the approval card saying what this exact call will do and to what, written as the instructions describe.",
           }),
         ),
         risks: Type.Optional(
           Type.Array(Type.String(), {
             maxItems: 3,
             description:
-              "Only for needs_user (omit otherwise). At most 3 short items, usually 1–2, each one concrete consequence the user cares about (what may be lost or overwritten, what cannot be undone, what leaves the computer and where it goes, what the user's instructions do not cover). One clause each, no technical mechanism, no generic warnings; omit risks that do not matter.",
+              "Only for needs_user; omit otherwise. Up to 3 concrete consequences for the approval card, written as the instructions describe.",
           }),
         ),
       }),
@@ -850,7 +850,7 @@ export const RULING_TOOL: Tool = {
 export const EXPLANATION_TOOL: Tool = {
   name: "submit_explanations",
   description:
-    "Submit one plain-language explanation for every listed tool call. Call this exactly once and do not answer in plain text.",
+    "Submits one plain-language explanation for every listed tool call. Call it exactly once instead of answering in plain text.",
   parameters: Type.Object({
     explanations: Type.Array(
       Type.Object({
@@ -859,12 +859,12 @@ export const EXPLANATION_TOOL: Tool = {
         }),
         summary: Type.String({
           description:
-            "One short plain sentence saying what this exact call will do and to what (at most about 25 words, or 60 characters in Chinese/Japanese/Korean). Match the reader described in the instructions.",
+            "One short plain sentence saying what this exact call will do and to what, written as the instructions describe.",
         }),
         risks: Type.Array(Type.String(), {
           maxItems: 3,
           description:
-            "At most 3 short items, usually 1–2, each one concrete consequence the user cares about (what may be lost or overwritten, what cannot be undone, what leaves the computer and where it goes, what the user's instructions do not cover). One clause each, no technical mechanism, no generic warnings; omit risks that do not matter.",
+            "Up to 3 concrete consequences the user cares about, written as the instructions describe.",
         }),
       }),
       {
@@ -886,7 +886,7 @@ export const AUTONOMOUS_RULING_TOOL: Tool = {
         verdict: Type.Union([Type.Literal("allow"), Type.Literal("deny")]),
         reason: Type.String({
           description:
-            "For denial, identify the specific doubt in the agent's rationale and what facts a revised rationale must establish. Do not propose an alternate operation.",
+            "For a denial, the specific doubt in the agent's rationale and the facts a revised rationale must establish, or the exact mismatch for a malformed command. Do not propose an alternative operation.",
         }),
         scope: Type.Optional(
           Type.Union([Type.Literal("once"), Type.Literal("session")]),
