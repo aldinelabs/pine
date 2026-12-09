@@ -150,7 +150,9 @@ describe("systemPromptWithUserProfile", () => {
 
     expect(general).toContain("- Writing for this user:");
     expect(general).toContain("describe the effect, not the mechanism");
-    expect(general).toContain("the description of each command you run");
+    expect(general).toContain(
+      "the description or purpose you give each command or tool call",
+    );
     expect(professional).not.toContain("Writing for this user");
   });
 
@@ -269,7 +271,7 @@ describe("permission modes", () => {
       PINE_SYSTEM_PROMPT.indexOf("## Local tools"),
     );
     expect(systemPromptForPlatform(PINE_SYSTEM_PROMPT, "win32")).toContain(
-      "call privileged_powershell directly",
+      "use privileged_powershell for every shell command",
     );
   });
 });
