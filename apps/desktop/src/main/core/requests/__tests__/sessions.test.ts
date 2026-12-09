@@ -999,7 +999,7 @@ describe("stopping a session", () => {
         op: "stop",
         sessionId: filedSession,
       }),
-    ).rejects.toThrow("Pass its projectId to stop it.");
+    ).rejects.toThrow("Pass its projectId from ui_session_search to stop it.");
     expect(abort).not.toHaveBeenCalled();
   });
 });

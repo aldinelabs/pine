@@ -265,6 +265,12 @@ describe("session tools", () => {
     );
   });
 
+  it("asks for titles worded for the reader the user profile describes", () => {
+    const { start, rename } = setup("YOLO");
+    expect(JSON.stringify(start.parameters)).toContain("user profile");
+    expect(JSON.stringify(rename.parameters)).toContain("user profile");
+  });
+
   it("invites background research and asks the model to keep working and verify", () => {
     const { description } = setup("YOLO").start;
     expect(description).toContain("Use it on your own judgment");
@@ -588,7 +594,7 @@ describe("session tools", () => {
     const result = await run(read, { sessionId: "s2", projectId: "p1" });
 
     expect(text(result)).toBe(
-      "Reading that session was not approved. Not needed.",
+      "Reading that session was not approved, so nothing was read. Not needed.",
     );
     expect(
       requestHost.mock.calls.some(
@@ -646,7 +652,7 @@ describe("session tools", () => {
     });
 
     expect(text(result)).toBe(
-      "Messaging that session was not approved. Ask first.",
+      "Messaging that session was not approved, so nothing was sent. Ask first.",
     );
     expect(
       requestHost.mock.calls.some(
@@ -770,7 +776,7 @@ describe("ui_session_stop", () => {
     );
     expect(stopCalls(requestHost)).toEqual([]);
     expect(text(result)).toBe(
-      "Stopping that session was not approved. Leave it.",
+      "Stopping that session was not approved; it keeps running. Leave it.",
     );
     expect(result.details).toMatchObject({ stopped: false, declined: true });
   });

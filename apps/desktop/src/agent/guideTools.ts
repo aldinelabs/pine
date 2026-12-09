@@ -97,7 +97,7 @@ const params = Type.Object({
     Type.Integer({
       minimum: 1,
       description:
-        "1-based step to open at; defaults to the first. Past the last step opens the last.",
+        "The 1-based step to open at; defaults to the first. Pick the step that answers the user's question. A number past the last step opens the last.",
     }),
   ),
 });
@@ -114,10 +114,10 @@ export function createGuideToolDefinitions(
     defineTool({
       name: UI_OPEN_GUIDE_TOOL_NAME,
       label: "Open Guide",
-      description: `Open one of Pine's illustrated guides over the user's window, the same dialog Pine's guide buttons open. It appears only while this conversation is on screen. Guides and their steps:\n${OUTLINE_TEXT}`,
+      description: `Open one of Pine's illustrated guides over the user's window, the same dialog Pine's guide buttons open. It appears only while this conversation is on screen. Use it when the user asks how a Pine feature that a guide covers works, seems confused by one, or asks for a tutorial. Still answer briefly in words: the guide adds pictures and does not replace your reply. Do not open a guide unprompted in the middle of other work, or open the same guide again in one conversation unless the user asks. Guides and their steps:\n${OUTLINE_TEXT}`,
       promptSnippet: `Use ${UI_OPEN_GUIDE_TOOL_NAME} when the user is unsure how a Pine feature works and one of the guides covers it`,
       promptGuidelines: [
-        `Open a guide when the user asks how something in Pine works, seems confused by approvals, context, models, reasoning effort, steering or project folders, or asks for a tutorial. Pick the step that answers the question. Still answer briefly in words; the guide adds the picture, it does not replace your reply.`,
+        `Open a guide when the user asks how something in Pine works, seems confused by approvals, context, models, reasoning effort, steering or project folders, or asks for a tutorial. Pick the step that answers the question. Still answer briefly in words: the guide adds the picture and does not replace your reply.`,
         `Do not open guides unprompted in the middle of other work, and do not open the same guide again in the same conversation unless the user asks.`,
       ],
       parameters: params,

@@ -51,7 +51,7 @@ async function findProject(
   );
   if (!project)
     throw new Error(
-      `No project has id ${projectId}. Call ${UI_PROJECT_LIST_TOOL_NAME} for the current list.`,
+      `No project has id ${projectId}. Call ${UI_PROJECT_LIST_TOOL_NAME} for the current list and pass one of its ids.`,
     );
   return project;
 }
@@ -87,11 +87,11 @@ const ACCENT_COLOR_LABELS: Record<ProjectColorThemeSetting, string> = {
 
 const iconSchema = stringEnum(PROJECT_ICONS, {
   description:
-    "Lucide icon shown for the project in the sidebar and pickers. Pine's default is inbox.",
+    "The Lucide icon shown for the project in the sidebar and pickers; Pine's default is inbox. Set it only when the user asks for an icon or asks you to choose one; then pick one that fits the project's purpose.",
 });
 const accentColorSchema = stringEnum(PROJECT_COLOR_THEME_SETTINGS, {
   description:
-    "The project's accent color. default follows Pine's default color theme from Settings > Appearance (shown as Pine Default); the other values give the project its own palette.",
+    "The project's accent color. default follows Pine's default color theme from Settings > Appearance (shown as Pine Default); the other values give the project its own palette. Set it only when the user asks for a color or asks you to choose one; then pick one that differs from the user's other projects.",
 });
 
 function checkedIcon(value: string | undefined): ProjectIcon | undefined {
@@ -117,7 +117,10 @@ function checkedAccentColor(
 const folderSchema = Type.Object({
   path: Type.String({ description: "Absolute path of an existing folder." }),
   readOnly: Type.Optional(
-    Type.Boolean({ description: "Pine may read but not change it." }),
+    Type.Boolean({
+      description:
+        "true: Pine may read the folder but not change it. Default false: read and write.",
+    }),
   ),
 });
 
@@ -161,11 +164,14 @@ export function createProjectToolDefinitions(
   context: PineProjectToolContext,
 ): ToolDefinition[] {
   const createParams = Type.Object({
-    name: Type.String(),
+    name: Type.String({
+      description:
+        "The project's name as the user sees it in the sidebar. Use the name the user gave; otherwise write it in the user's language and in words the reader described in the user profile would use.",
+    }),
     folders: Type.Array(folderSchema, {
       minItems: 1,
       description:
-        "The first folder that is not read-only becomes the project's working directory.",
+        "The project's folders. The first folder that is not read-only becomes the project's working directory.",
     }),
     icon: Type.Optional(iconSchema),
     accentColor: Type.Optional(accentColorSchema),
@@ -174,10 +180,10 @@ export function createProjectToolDefinitions(
     name: UI_PROJECT_CREATE_TOOL_NAME,
     label: "Create Project",
     description:
-      "Create a Pine project from folders on disk, optionally with an icon and accent color. Pine asks the user to confirm.",
+      "Create a Pine project from folders on disk, optionally with an icon and accent color. Pine asks the user to confirm every project change, so call it directly when the user asks for a project instead of asking in plain text first. You can set the icon and accent color yourself; do not send the user to Edit Project for that.",
     promptSnippet: `Use ${UI_PROJECT_CREATE_TOOL_NAME}, ${UI_PROJECT_UPDATE_TOOL_NAME} or ${UI_PROJECT_DELETE_TOOL_NAME} when the user asks to create, change or delete a Pine project, including its icon and accent color`,
     promptGuidelines: [
-      "Pine asks the user to confirm every project change; call the tool directly instead of asking in plain text first.",
+      "Pine asks the user to confirm every project change, so call the tool directly instead of asking in plain text first.",
       `You can set a project's icon and accent color yourself with these tools; do not send the user to Edit Project for that. When the user asks you to choose, pick an icon that fits the project's purpose and an accent color that differs from the other projects (see ${UI_PROJECT_LIST_TOOL_NAME}). Otherwise leave them out when creating a project.`,
     ],
     parameters: createParams,
@@ -185,7 +191,7 @@ export function createProjectToolDefinitions(
     executionMode: "sequential",
     execute: async (toolCallId, params, signal) => {
       const name = params.name.trim();
-      if (!name) throw new Error("The project needs a name.");
+      if (!name) throw new Error("The project needs a name. Pass one in name.");
       const folders = agentFolders(params.folders);
       const icon = checkedIcon(params.icon);
       const accentColor = checkedAccentColor(params.accentColor);
@@ -228,11 +234,23 @@ export function createProjectToolDefinitions(
   });
 
   const updateParams = Type.Object({
-    projectId: Type.String(),
-    name: Type.Optional(Type.String()),
-    addFolders: Type.Optional(Type.Array(folderSchema)),
+    projectId: Type.String({
+      description: `The project's id, from ${UI_PROJECT_LIST_TOOL_NAME}.`,
+    }),
+    name: Type.Optional(
+      Type.String({
+        description:
+          "The new name the user sees in the sidebar, written in the user's language and in words the reader described in the user profile would use, unless the user gave the name.",
+      }),
+    ),
+    addFolders: Type.Optional(
+      Type.Array(folderSchema, { description: "Folders to add." }),
+    ),
     removeFolders: Type.Optional(
-      Type.Array(Type.String(), { description: "Paths of folders to remove." }),
+      Type.Array(Type.String(), {
+        description:
+          "Paths of folders to remove from the project; the folders stay on disk.",
+      }),
     ),
     defaultFolder: Type.Optional(
       Type.String({
@@ -247,7 +265,7 @@ export function createProjectToolDefinitions(
     name: UI_PROJECT_UPDATE_TOOL_NAME,
     label: "Edit Project",
     description:
-      "Rename a Pine project, change its folders, or change its icon or accent color. Pine asks the user to confirm. Changing folders or the name restarts the project's sessions, so for this session's own project those changes apply after this reply ends; an icon or accent color change applies at once without restarting anything.",
+      "Rename a Pine project, change its folders, or change its icon or accent color. Pine asks the user to confirm. Changing the folders or the name restarts the project's sessions, so for this session's own project those changes apply after this reply ends; an icon or accent color change applies at once without restarting anything.",
     parameters: updateParams,
     prepareArguments: (args) => args as Static<typeof updateParams>,
     executionMode: "sequential",
@@ -295,7 +313,10 @@ export function createProjectToolDefinitions(
           ? `Accent color: ${ACCENT_COLOR_LABELS[project.accentColor]} → ${ACCENT_COLOR_LABELS[accentColor]}`
           : "",
       ].filter(Boolean);
-      if (!changes.length) throw new Error("Nothing to change.");
+      if (!changes.length)
+        throw new Error(
+          "Nothing to change: no value given differs from the project's current settings. Pass only what should change.",
+        );
       const decision = await context.requestApproval({
         toolCallId,
         toolName: UI_PROJECT_UPDATE_TOOL_NAME,
@@ -324,7 +345,7 @@ export function createProjectToolDefinitions(
             text:
               result.applied === "now"
                 ? `Saved project ${result.projectName}.`
-                : `Project ${result.projectName} will be saved when this reply ends, which restarts this session; finish the reply briefly.`,
+                : `Project ${result.projectName} will be saved when this reply ends, which restarts this session; finish the reply briefly without starting new work.`,
           },
         ],
         details: { done: true, ...result },
@@ -332,12 +353,16 @@ export function createProjectToolDefinitions(
     },
   });
 
-  const deleteParams = Type.Object({ projectId: Type.String() });
+  const deleteParams = Type.Object({
+    projectId: Type.String({
+      description: `The project's id, from ${UI_PROJECT_LIST_TOOL_NAME}.`,
+    }),
+  });
   const deleteTool = defineTool({
     name: UI_PROJECT_DELETE_TOOL_NAME,
     label: "Delete Project",
     description:
-      "Delete a Pine project and all of its sessions permanently. Its folders on disk are kept. Pine asks the user to confirm. This session's own project cannot be deleted.",
+      "Permanently delete a Pine project and all of its sessions. Its folders and files on disk are kept. Pine asks the user to confirm. This session's own project cannot be deleted.",
     parameters: deleteParams,
     prepareArguments: (args) => args as Static<typeof deleteParams>,
     executionMode: "sequential",

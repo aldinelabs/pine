@@ -80,10 +80,10 @@ export function isSideChatReadOnlyTool(toolName: string): boolean {
 }
 
 export const SIDE_CHAT_BLOCKED_TOOL_REASON =
-  "This is a read-only side chat. Tools that write files, run commands, change settings, or act outside the conversation are unavailable here. Answer with read-only tools (reading files, web search and fetch, listing) or from the conversation.";
+  "This tool is unavailable in a read-only side chat, which refuses tools that write files, run commands, change settings or act outside the conversation. Answer with read-only tools, such as reading files, web search and fetch, and listing, or from the conversation.";
 
 export const SIDE_CHAT_APPROVAL_REASON =
-  "This is a read-only side chat, which cannot ask the user for approval. Use read-only tools that need no approval, or answer from the conversation.";
+  "This call needs approval, and a read-only side chat cannot ask the user for it. Use read-only tools that need no approval, or answer from the conversation.";
 
 /** The passage a follow-up asks about, and who wrote it. */
 export interface SideChatPassage {
@@ -100,16 +100,16 @@ export function sideChatNotice(passage?: SideChatPassage): string {
         : "a message";
   return [
     "<system-reminder>",
-    "The user opened a side chat on this conversation to ask questions about it. Everything after this point happens only in the side chat: the main conversation does not see it and continues separately.",
+    "The user opened a side chat on this conversation to ask questions about it. Everything after this point happens only in the side chat; the main conversation does not see it and continues separately.",
     ...(passage
       ? [
-          `The user selected this passage from ${source} above and asks about it; their questions refer to it unless they say otherwise:`,
+          `The user selected this passage from ${source} above and is asking about it. Their questions refer to it unless they say otherwise:`,
           "<quoted_passage>",
           passage.quote,
           "</quoted_passage>",
         ]
       : []),
-    "In the side chat, call read-only tools only: reading files, web search and web fetch, and tools that list or inspect. Never write or edit files, run shell commands, change settings, or act outside the conversation; such calls fail. Do not continue the main task here. Answer the user's questions directly and concisely.",
+    "In the side chat, call only read-only tools: reading files, web search and web fetch, and tools that list or inspect. Calls that write or edit files, run shell commands, change settings or act outside the conversation are refused, so do not make them. Do not continue the main task here; answer the user's questions directly and concisely.",
     `Tools available here: ${[...SIDE_CHAT_READ_ONLY_TOOL_NAMES].join(", ")}.`,
     "</system-reminder>",
   ].join("\n");

@@ -27,7 +27,7 @@ export interface PineWorkbenchToolContext {
   sendCommand(toolCallId: string, command: WorkbenchCommand): void;
 }
 
-const PANEL_DESCRIPTIONS = `artifacts: the session's deliverables, files submitted with ${UI_SUBMIT_ARTIFACT_TOOL_NAME}; tasks: background processes started with bg_run, with their output; preview: the file last presented or picked from artifacts; files: the project's file tree`;
+const PANEL_DESCRIPTIONS = `artifacts: the session's deliverables, the files submitted with ${UI_SUBMIT_ARTIFACT_TOOL_NAME}; tasks: background processes started with bg_run, with their output (not the todo checklist); preview: the file last presented or picked from artifacts; files: the project's file tree`;
 
 // Spelled out rather than mapped so the schemas keep their literal types.
 function panelSchema(description: string) {
@@ -59,7 +59,9 @@ function slotSchema(position: WorkbenchPosition) {
       Type.Literal("files"),
       Type.Null(),
     ],
-    { description: `Panel for the ${position} card, or null for none.` },
+    {
+      description: `The panel for the ${position} card, or null for no ${position} card.`,
+    },
   );
 }
 
@@ -82,13 +84,13 @@ export function createWorkbenchToolDefinitions(
     name: UI_WORKBENCH_STATE_TOOL_NAME,
     label: "Read Workbench State",
     description:
-      "Read this conversation's current right sidebar layout, including changes the user made: whether it is open, whether it is currently visible, the top and bottom panels, and the top panel's height percentage. This reads UI state, not screenshots or panel contents. A background conversation can have an open layout that is not currently visible.",
-    promptSnippet: `Regularly use ${UI_WORKBENCH_STATE_TOOL_NAME} to check the right sidebar and proactively arrange it to make the current work and progress visible to the user`,
+      "Read the current layout of this conversation's workbench, the column beside the conversation, including changes the user made: whether it is open, whether it is on screen now, the panels in the top and bottom cards, and the top card's height as a percentage. It reads the layout only, not what the panels show. A conversation in the background can have an open workbench that is not on screen; do not tell the user its layout is in front of them then.",
+    promptSnippet: `Use ${UI_WORKBENCH_STATE_TOOL_NAME} to check the workbench, then arrange it so the user can see the current work and progress`,
     promptGuidelines: [
-      `For substantial work, check ${UI_WORKBENCH_STATE_TOOL_NAME} at the start, at meaningful phase changes, and before showing results. Read it again when the user may have changed the layout; do not assume your last command still describes the sidebar.`,
-      `Actively manage the right sidebar as a useful view of the work: show tasks while background commands or builds run, files while exploring a project, and artifacts or preview when a result is ready to inspect. Use ${UI_WORKBENCH_ARRANGE_TOOL_NAME} to place complementary panels together, and close irrelevant cards when focus shifts. Make useful changes directly without asking permission for routine layout adjustments.`,
-      `Keep the sidebar stable while it is still useful. Avoid polling after every tool call or repeatedly rearranging the same panels; honor an explicit user layout preference. Commands affect only this conversation, and a background conversation must not claim its layout is currently on screen.`,
-      `The tasks panel shows background processes from bg_run, not the todo checklist. Manage step-by-step progress with todo and keep its statuses truthful; opening tasks does not create or update todos.`,
+      `For substantial work, read ${UI_WORKBENCH_STATE_TOOL_NAME} at the start, at meaningful phase changes, and before showing results. Read it again when the user may have changed the layout, because your last command may no longer describe it.`,
+      `Keep the workbench a useful view of the work: show tasks while background commands or builds run, files while exploring a project, and artifacts or preview when a result is ready to inspect. Use ${UI_WORKBENCH_ARRANGE_TOOL_NAME} to place panels that belong together, and close cards that no longer matter when the focus shifts. Make routine layout changes directly, without asking.`,
+      `Keep the layout stable while it is still useful: do not read the state after every tool call or rearrange the same panels repeatedly, and keep a layout the user explicitly asked for. Commands affect only this conversation.`,
+      `The tasks panel shows background processes from bg_run, not the todo checklist. Track step-by-step progress with todo and keep its statuses truthful; opening tasks does not create or update todos.`,
     ],
     parameters: Type.Object({}),
     execute: async () => {
@@ -103,25 +105,25 @@ export function createWorkbenchToolDefinitions(
     panel: panelSchema(`The panel to show. ${PANEL_DESCRIPTIONS}.`),
     position: Type.Optional(
       positionSchema(
-        "Card to show it in. Without one, an already visible panel stays put and a new one takes the first free card, or replaces the bottom card.",
+        "The card to show it in. Without one, an already visible panel stays where it is, and a new one takes the first free card or else replaces the bottom card.",
       ),
     ),
     highlight: Type.Optional(
       Type.Boolean({
         description:
-          "Pulse the panel's card until the user looks at it. Open an already visible panel with this to point the user at it without moving anything.",
+          "Pulse the panel's card until the user looks at it. Pass it with an already visible panel to point the user at that panel without moving anything.",
       }),
     ),
   });
   const openTool = defineTool({
     name: UI_WORKBENCH_OPEN_TOOL_NAME,
     label: "Open Workbench Panel",
-    description: `Show a panel in the workbench, the column beside this conversation that stacks up to two cards. Opens the workbench if it is closed. Panels: ${PANEL_DESCRIPTIONS}.`,
-    promptSnippet: `Use ${UI_WORKBENCH_OPEN_TOOL_NAME} proactively to show useful background progress, project files, and results beside the conversation`,
+    description: `Show a panel in the workbench, the column beside this conversation that stacks up to two cards. Opens the workbench if it is closed. ${UI_PRESENT_FILE_TOOL_NAME} opens its own preview, so do not open a preview card for a file you present. Panels: ${PANEL_DESCRIPTIONS}.`,
+    promptSnippet: `Use ${UI_WORKBENCH_OPEN_TOOL_NAME} to show background progress, project files and results beside the conversation when they help the user follow the work`,
     promptGuidelines: [
       `${UI_PRESENT_FILE_TOOL_NAME} opens the requested sidebar or fullscreen preview itself; do not open a separate preview card for it.`,
-      `A card you open pulses on its own until the user looks at it. Pass highlight only to point at a panel that is already visible, such as output they should check in tasks.`,
-      `After checking ${UI_WORKBENCH_STATE_TOOL_NAME}, open panels that help the user follow the current phase of work. Preserve useful panels and respect explicit user preferences.`,
+      `A card you open pulses on its own until the user looks at it. Pass highlight only to point at a panel that is already visible, such as output in tasks the user should check.`,
+      `After reading ${UI_WORKBENCH_STATE_TOOL_NAME}, open the panels that help the user follow the current phase of the work. Keep panels that are still useful, and keep a layout the user explicitly asked for.`,
     ],
     parameters: openParams,
     prepareArguments: (args) => args as Static<typeof openParams>,
@@ -175,23 +177,23 @@ export function createWorkbenchToolDefinitions(
       Type.Number({
         minimum: WORKBENCH_MIN_SPLIT,
         maximum: WORKBENCH_MAX_SPLIT,
-        description: `Height of the top card as a percentage of the column, ${WORKBENCH_MIN_SPLIT}-${WORKBENCH_MAX_SPLIT}. Only used with two cards.`,
+        description: `Height of the top card as a percentage of the column, ${WORKBENCH_MIN_SPLIT}-${WORKBENCH_MAX_SPLIT}; used only with two cards. Omit it to keep the user's current sizing.`,
       }),
     ),
     highlight: Type.Optional(
       panelSchema(
-        "One of the arranged panels whose card should pulse until the user looks at it.",
+        "One of the arranged panels, whose card pulses until the user looks at it.",
       ),
     ),
   });
   const arrangeTool = defineTool({
     name: UI_WORKBENCH_ARRANGE_TOOL_NAME,
     label: "Arrange Workbench",
-    description: `Set both workbench cards and their split in one step, optionally highlighting one of them. A single panel fills the column; null for both closes the workbench. Panels: ${PANEL_DESCRIPTIONS}.`,
-    promptSnippet: `Use ${UI_WORKBENCH_ARRANGE_TOOL_NAME} to keep the right sidebar aligned with the work's current phase and visible results`,
+    description: `Set both workbench cards and their split in one step, optionally highlighting one of them. It replaces the current layout, so read ${UI_WORKBENCH_STATE_TOOL_NAME} first. A single panel fills the column; null for both closes the workbench. Panels: ${PANEL_DESCRIPTIONS}.`,
+    promptSnippet: `Use ${UI_WORKBENCH_ARRANGE_TOOL_NAME} to keep the workbench in step with the current phase of the work and its visible results`,
     promptGuidelines: [
-      `Choose panels based on real activity: tasks plus preview while a background process produces inspectable results, or files plus preview while browsing and editing. Do not claim progress merely because the layout changed.`,
-      `Read ${UI_WORKBENCH_STATE_TOOL_NAME} before replacing the current layout. Omit split to retain the user's sizing; set it when the content needs a different balance.`,
+      `Choose panels from what is actually happening: tasks with preview while a background process produces results to inspect, or files with preview while browsing and editing. A changed layout is not progress; do not report it as such.`,
+      `Read ${UI_WORKBENCH_STATE_TOOL_NAME} before replacing the current layout. Omit split to keep the user's sizing; set it when the content needs a different balance.`,
     ],
     parameters: arrangeParams,
     prepareArguments: (args) => args as Static<typeof arrangeParams>,

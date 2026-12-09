@@ -483,7 +483,9 @@ export async function answerSessionOperation(
       ? projects.filter((project) => project.id === parsed.projectId)
       : projects;
     if (parsed.projectId && scope.length === 0)
-      throw new Error("That project does not exist.");
+      throw new Error(
+        "That project does not exist. Call ui_project_list for the current projects.",
+      );
     const names = new Map(
       projects.map((project) => [project.id, projectName(project)]),
     );
@@ -528,7 +530,10 @@ export async function answerSessionOperation(
       parsed.projectId ??
       runtimes.projectOfLiveSession(requester.sessionId)?.id;
     const project = projects.find((candidate) => candidate.id === projectId);
-    if (!project) throw new Error("That project does not exist.");
+    if (!project)
+      throw new Error(
+        "That project does not exist. Call ui_project_list for the current projects.",
+      );
     return {
       op: "tree",
       tree: await sessionTree(
@@ -545,7 +550,10 @@ export async function answerSessionOperation(
     const project = projects.find(
       (candidate) => candidate.id === parsed.projectId,
     );
-    if (!project) throw new Error("That project does not exist.");
+    if (!project)
+      throw new Error(
+        "That project does not exist. Call ui_project_list for the current projects.",
+      );
     if (project.updatedAt !== parsed.revision)
       throw new Error(
         "The project's sessions changed since that tree was read. Read the tree again and redo the edits.",
@@ -565,12 +573,16 @@ export async function answerSessionOperation(
       const match = NEW_FOLDER_REFERENCE.exec(reference);
       const id = match ? created[Number(match[1]) - 1] : reference;
       if (!id || !groups.some((group) => group.id === id))
-        throw new Error(`No folder ${reference} in ${project.name}.`);
+        throw new Error(
+          `No folder ${reference} in ${project.name}. Call ui_session_tree for its folders.`,
+        );
       return id;
     };
     const session = (id: string): string => {
       if (!known.has(id))
-        throw new Error(`No session ${id} in ${projectName(project)}.`);
+        throw new Error(
+          `No session ${id} in ${projectName(project)}. Call ui_session_tree for its sessions.`,
+        );
       return id;
     };
     for (const edit of parsed.operations) {
@@ -636,7 +648,10 @@ export async function answerSessionOperation(
     const project = projects.find(
       (candidate) => candidate.id === parsed.projectId,
     );
-    if (!project) throw new Error("That project does not exist.");
+    if (!project)
+      throw new Error(
+        "That project does not exist. Call ui_project_list for the current projects.",
+      );
     const known = (
       await withAutomationRuns(
         core,
@@ -645,7 +660,7 @@ export async function answerSessionOperation(
     ).find((session) => session.id === parsed.sessionId);
     if (!known)
       throw new Error(
-        `No session ${parsed.sessionId} in ${projectName(project)}.`,
+        `No session ${parsed.sessionId} in ${projectName(project)}. Find the session and its projectId with ui_session_search.`,
       );
     const open = runtimes.liveSessionIdsOf(project.id).includes(known.id);
     if (parsed.op === "describe")
@@ -701,7 +716,10 @@ export async function answerSessionOperation(
     const project = projects.find(
       (candidate) => candidate.id === parsed.projectId,
     );
-    if (!project) throw new Error("That project does not exist.");
+    if (!project)
+      throw new Error(
+        "That project does not exist. Call ui_project_list for the current projects.",
+      );
     const known = (
       await withAutomationRuns(
         core,
@@ -710,7 +728,7 @@ export async function answerSessionOperation(
     ).find((session) => session.id === parsed.sessionId);
     if (!known)
       throw new Error(
-        `No session ${parsed.sessionId} in ${projectName(project)}.`,
+        `No session ${parsed.sessionId} in ${projectName(project)}. Find the session and its projectId with ui_session_search.`,
       );
     const owner = await holdProject(core, requester, project);
     return readSessionPage(core, owner, project.id, parsed, known.name);
@@ -723,14 +741,17 @@ export async function answerSessionOperation(
     const project = projects.find(
       (candidate) => candidate.id === parsed.projectId,
     );
-    if (!project) throw new Error("That project does not exist.");
+    if (!project)
+      throw new Error(
+        "That project does not exist. Call ui_project_list for the current projects.",
+      );
     const library = sessionLibrary(core);
     const known = (await listProjectSessions(project, library)).some(
       (session) => session.id === parsed.sessionId,
     );
     if (!known)
       throw new Error(
-        `No session ${parsed.sessionId} in ${projectName(project)}.`,
+        `No session ${parsed.sessionId} in ${projectName(project)}. Find the session and its projectId with ui_session_search.`,
       );
     const own = runtimes.projectOfLiveSession(requester.sessionId);
     const senderName = own
@@ -749,7 +770,10 @@ export async function answerSessionOperation(
     const project = projects.find(
       (candidate) => candidate.id === (parsed.projectId ?? ownProjectId),
     );
-    if (!project) throw new Error("That project does not exist.");
+    if (!project)
+      throw new Error(
+        "That project does not exist. Call ui_project_list for the current projects.",
+      );
     // Without a projectId, only this session's parent, sub-sessions and
     // siblings; the tool reviews all but its sub-sessions first.
     if (
@@ -757,14 +781,14 @@ export async function answerSessionOperation(
       !isRelative(project, requester.sessionId, parsed.sessionId)
     )
       throw new Error(
-        "That session is not this session's parent, sub-session or sibling. Pass its projectId to stop it.",
+        "That session is not this session's parent, sub-session or sibling. Pass its projectId from ui_session_search to stop it.",
       );
     const known = (
       await listProjectSessions(project, sessionLibrary(core))
     ).some((session) => session.id === parsed.sessionId);
     if (!known)
       throw new Error(
-        `No session ${parsed.sessionId} in ${projectName(project)}.`,
+        `No session ${parsed.sessionId} in ${projectName(project)}. Find the session and its projectId with ui_session_search.`,
       );
     if (core.sessionActivity(parsed.sessionId) === "idle")
       return { op: "stop", stopped: false };
@@ -847,7 +871,7 @@ export async function answerSessionOperation(
   if (!callerMode) throw new Error("The asking session is no longer open.");
   if (!approvalModeWithin(parsed.approvalMode, callerMode))
     throw new Error(
-      `A session in ${callerMode} cannot start one in ${parsed.approvalMode}.`,
+      `A session in ${callerMode} cannot start one in ${parsed.approvalMode}. Use ${callerMode} or a more supervised mode.`,
     );
   // The ceiling may have been lowered while a WeChat-started turn runs on in
   // its old mode; what it starts is held to the current ceiling.
@@ -855,13 +879,16 @@ export async function answerSessionOperation(
     const ceiling = core.wechat.status().settings.ceilingMode;
     if (!approvalModeWithin(parsed.approvalMode, ceiling))
       throw new Error(
-        `This session is driven from WeChat; WeChat's highest approval mode is ${ceiling}.`,
+        `This session is driven from WeChat; WeChat's highest approval mode is ${ceiling}. Start the session in ${ceiling} or a more supervised mode.`,
       );
   }
   const ownProjectId = runtimes.projectOfLiveSession(requester.sessionId)?.id;
   const projectId = parsed.projectId ?? ownProjectId;
   const project = projects.find((candidate) => candidate.id === projectId);
-  if (!project) throw new Error("That project does not exist.");
+  if (!project)
+    throw new Error(
+      "That project does not exist. Call ui_project_list for the current projects.",
+    );
   const own = projects.find((candidate) => candidate.id === ownProjectId);
   // A session the Orchestrator dispatched starts its own top-level siblings.
   const callerParent = own && localParentOf(own, requester.sessionId);
@@ -873,7 +900,9 @@ export async function answerSessionOperation(
   const parentSessionId =
     parsed.relation === "child" ? requester.sessionId : callerParent;
   if (parentSessionId && project.id !== ownProjectId)
-    throw new Error("A sub-session runs in its parent's project.");
+    throw new Error(
+      "A sub-session runs in its parent's project. Leave projectId out to start it in this project.",
+    );
   // A window may not start sessions in a project another window shows. An
   // interface that is not a window, such as WeChat, starts the session as the
   // window sharing its runtime, so that window keeps notifying for it.
@@ -902,7 +931,7 @@ export async function answerSessionOperation(
     ownerId,
     project,
     message: parentSessionId
-      ? `[Sub-session of ${parentSessionId}. Pine reports your reply to that session each time you finish a turn, so end with what it needs to know.]\n\n${parsed.message}`
+      ? `[Sub-session of ${parentSessionId}. Pine passes your reply to that session each time you finish a turn, so end each turn with what it needs to know.]\n\n${parsed.message}`
       : parsed.message,
     approvalMode: parsed.approvalMode,
     locale: parsed.locale,

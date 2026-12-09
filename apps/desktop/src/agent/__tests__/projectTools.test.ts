@@ -156,7 +156,7 @@ describe("project tools", () => {
 
     await expect(
       run(update, { projectId: "p-other", name: "Notes" }),
-    ).rejects.toThrow("Nothing to change.");
+    ).rejects.toThrow("Nothing to change");
     expect(requestApproval).not.toHaveBeenCalled();
   });
 
@@ -165,10 +165,10 @@ describe("project tools", () => {
 
     await expect(
       run(update, { projectId: "p-other", defaultFolder: "/notes/" }),
-    ).rejects.toThrow("Nothing to change.");
+    ).rejects.toThrow("Nothing to change");
     await expect(
       run(update, { projectId: "p-other", addFolders: [{ path: "/notes" }] }),
-    ).rejects.toThrow("Nothing to change.");
+    ).rejects.toThrow("Nothing to change");
     expect(requestApproval).not.toHaveBeenCalled();
   });
 
@@ -262,7 +262,7 @@ describe("project tools", () => {
         icon: "notebook-pen",
         accentColor: "blue",
       }),
-    ).rejects.toThrow("Nothing to change.");
+    ).rejects.toThrow("Nothing to change");
     expect(requestApproval).not.toHaveBeenCalled();
   });
 

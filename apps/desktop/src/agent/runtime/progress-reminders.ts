@@ -38,14 +38,14 @@ export function buildProgressReminder(state: TaskState): string | undefined {
   if (groups.inProgress.length > 0) {
     const active = taskRefs(groups.inProgress.map((task) => task.id));
     lines.push(
-      `If ${active} is finished and verified, mark it completed now and mark the next step in_progress; otherwise keep going. Revise or delete the remaining steps if the plan changed.`,
+      `If ${active} is finished and verified, mark it completed now and mark the next step in_progress; otherwise keep going. If the plan changed, revise or delete the remaining steps.`,
     );
   } else {
     const ready = selectReadyTasks(state).map((task) => task.id);
     lines.push(
       ready.length > 0
-        ? `No task is in_progress. Mark the step you are working on in_progress before continuing (ready now: ${taskRefs(ready)}). Mark steps that are already finished and verified completed.`
-        : "No task is in_progress. Mark the step you are working on in_progress before continuing, and mark steps that are already finished and verified completed.",
+        ? `No task is in_progress. Mark the step you are working on in_progress before continuing (ready now: ${taskRefs(ready)}), and mark steps that are already finished and verified as completed.`
+        : "No task is in_progress. Mark the step you are working on in_progress before continuing, and mark steps that are already finished and verified as completed.",
     );
   }
   lines.push(REMINDER_FOOTER);

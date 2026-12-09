@@ -258,7 +258,7 @@ const approvalModeSchema = Type.Union(
   ],
   {
     description:
-      "Approval mode of the new session; defaults to this session's. It cannot be less supervised than this session's mode (let-me-review < auto-approve < autonomous < YOLO).",
+      "The new session's approval mode; defaults to this session's. It cannot be less supervised than this session's mode, in the order let-me-review < auto-approve < autonomous < YOLO.",
   },
 );
 
@@ -273,18 +273,18 @@ export function createSessionToolDefinitions(
   const searchParams = Type.Object({
     query: Type.String({
       description:
-        'Words to find in session titles and messages. "*" lists the most recently updated sessions.',
+        'Words to find in session titles and message text. "*" lists the most recently updated sessions instead.',
     }),
     projectId: Type.Optional(
       Type.String({
-        description: `Only this project's sessions (id from ${UI_PROJECT_LIST_TOOL_NAME}); all projects when omitted.`,
+        description: `Search only this project's sessions; the id comes from ${UI_PROJECT_LIST_TOOL_NAME}. Omit it to search all projects.`,
       }),
     ),
     limit: Type.Optional(
       Type.Integer({
         minimum: 1,
         maximum: MAX_SEARCH_LIMIT,
-        description: `Most results to return, default ${DEFAULT_SEARCH_LIMIT}.`,
+        description: `Maximum number of results; default ${DEFAULT_SEARCH_LIMIT}.`,
       }),
     ),
   });
@@ -292,8 +292,8 @@ export function createSessionToolDefinitions(
     name: UI_SESSION_SEARCH_TOOL_NAME,
     label: "Search Sessions",
     description:
-      'Search the user\'s Pine sessions across projects by title and message text, newest first, with a matching snippet. Use "*" to list recent sessions.',
-    promptSnippet: `Use ${UI_SESSION_SEARCH_TOOL_NAME} when the user refers to an earlier conversation or asks what they worked on. When a new user message has nothing to do with this conversation and reads like a reply or instruction meant for another session (it answers a question this session never asked, or names work that happens elsewhere), check ${UI_SESSION_RELATIVES_TOOL_NAME} and recent sessions ("*") to find the one it fits, then forward it there with ${UI_SESSION_SEND_TOOL_NAME} and tell the user where it went. A message that merely starts a new topic is for this session`,
+      'Search the user\'s Pine sessions in all projects by title and message text. Returns matches newest first, each with its id, project and a matching snippet. Use it when the user refers to an earlier conversation or asks what they worked on; pass "*" to list the most recent sessions.',
+    promptSnippet: `Use ${UI_SESSION_SEARCH_TOOL_NAME} when the user refers to an earlier conversation or asks what they worked on. When a new user message has nothing to do with this conversation and reads like a reply or instruction meant for another session (it answers a question this session never asked, or names work that happens elsewhere), find the session it fits with ${UI_SESSION_RELATIVES_TOOL_NAME} and recent sessions ("*"), forward it there with ${UI_SESSION_SEND_TOOL_NAME}, and tell the user where it went. A message that only starts a new topic belongs to this session`,
     parameters: searchParams,
     prepareArguments: (args) => args as Static<typeof searchParams>,
     execute: async (_toolCallId, params) => {
@@ -325,28 +325,28 @@ export function createSessionToolDefinitions(
     title: Type.Optional(
       Type.String({
         description:
-          "A short sidebar title naming its task, in the user's language (a few words). Without one, it shows the first message until Pine titles it.",
+          "A short sidebar title of a few words that names the new session's task, so the user can tell sessions apart. Write it in the user's language and in words the reader described in the user profile would use. Without a title, the sidebar shows the first message until Pine titles the session.",
       }),
     ),
     message: Type.String({
       description:
-        "The new session's first message. It starts with no memory of this conversation, so include everything it needs.",
+        "The new session's first message. The new session has no memory of this conversation, so include everything it needs and say what to report back.",
     }),
     relation: Type.Optional(
       Type.Union([Type.Literal("child"), Type.Literal("sibling")], {
         description:
-          "child: a sub-session of this one, shown under it, that reports back each turn it finishes; the default for a top-level session. sibling: a separate session beside this one; for a sub-session, another sub-session of the same parent, and the only choice.",
+          "child: a sub-session of this one, shown under it in the sidebar, that reports back each time it finishes a turn; the default for a top-level session. sibling: a separate session beside this one. For a sub-session, sibling means another sub-session of the same parent, and it is the only choice.",
       }),
     ),
     projectId: Type.Optional(
       Type.String({
-        description: `For a top-level sibling, the project to run in (id from ${UI_PROJECT_LIST_TOOL_NAME}); sub-sessions always run in this session's project.`,
+        description: `For a top-level sibling: the project to run in, with the id from ${UI_PROJECT_LIST_TOOL_NAME}. Sub-sessions always run in this session's project.`,
       }),
     ),
     approvalMode: Type.Optional(approvalModeSchema),
     model: Type.Optional(
       Type.String({
-        description: `Only when the user explicitly asks for a lighter or a different model: the model it runs on, as providerId/modelId from ${UI_LIST_MODELS_TOOL_NAME} (a modelId alone works when only one provider has it). Leave it out otherwise, and the user's default model is used.`,
+        description: `Only when the user explicitly asks for a lighter or a different model: the model the new session runs on, as providerId/modelId from ${UI_LIST_MODELS_TOOL_NAME}. A modelId alone works when only one provider offers it. Leave it out otherwise, so the user's default model is used.`,
       }),
     ),
     thinkingLevel: Type.Optional(
@@ -354,7 +354,7 @@ export function createSessionToolDefinitions(
         THINKING_LEVELS.map((level) => Type.Literal(level)),
         {
           description:
-            "Only when the user explicitly asks for one: its thinking level, which must be one the model supports. Leave it out otherwise; with a model given, it defaults to this session's level, or the closest lower one the model has.",
+            "Only when the user explicitly asks for one: the new session's thinking level, which the model must support. Leave it out otherwise. When model is given without it, the new session keeps this session's level, or the closest lower level the model supports.",
         },
       ),
     ),
@@ -365,27 +365,30 @@ export function createSessionToolDefinitions(
     // Pine passes its own system prompt, so pi does not render promptSnippet
     // or promptGuidelines: the description has to carry the guidance.
     description: [
-      "Start a Pine session that works on its own in the background, beginning with the given message: by default a sub-session of this one, which works like a subagent and reports back each turn it finishes. Returns its id at once without waiting for it. Use it on your own judgment; the user does not need to ask.",
+      "Start a Pine session that works on its own in the background, beginning with the given message. By default it is a sub-session of this one: it works like a subagent, appears under this session in the sidebar, and reports back each time it finishes a turn. Returns the new session's id at once, without waiting for it. Use it on your own judgment when splitting the work gives a better or faster result; the user does not need to ask.",
       "",
       "Good uses:",
-      "- Parallel work: research questions that do not depend on each other, changes to separate files or modules, or broad searches across a large codebase or the web. Start them all in the same step, one call each.",
-      "- A long side investigation whose details would flood this conversation when only its conclusion matters here.",
-      "- Background research on a substantial task, when web_search is available: one sub-session that finds how others do this kind of task (established practices, references, prior art, pitfalls) and reports the useful findings with sources, while you start on the task yourself.",
+      "- Parallel work: pieces that need nothing from each other, such as separate research questions, changes to separate files or modules, or broad searches of a large codebase or the web. Start them all in the same step, one call each.",
+      "- A long side investigation whose details would crowd this conversation when only its conclusion matters here.",
+      "- Background research on a substantial task, when web_search is available: one sub-session that finds how others do this kind of task (established practices, references, prior art, common pitfalls) and reports the useful findings with sources, while you start on the task yourself.",
       "",
-      "Do the work directly here instead when it is quick or a single lookup, when its steps depend on each other and must run in order, or when splitting saves little time. Keep the count small, usually one to three. Start a separate top-level session only when the user asks for one.",
+      "Do the work directly here instead when it is quick or a single lookup, when its steps must run in order, or when splitting saves little time. Keep the count small, usually one to three. Start a separate top-level session only when the user asks for one.",
       "",
-      "- A sub-session has no memory of this conversation: its first message must include everything it needs and say what to report back.",
-      "- Give each a short title naming its task, so the user can tell them apart in the sidebar.",
-      `- Keep working here on what is left instead of waiting. Pine delivers a notice each time a sub-session finishes a turn or waits for approval; end your turn when nothing else is left, and do not poll or sleep to wait. Use ${UI_SESSION_READ_TOOL_NAME} for more of its messages and ${UI_SESSION_SEND_TOOL_NAME} to give it follow-up work.`,
-      "- Check what a sub-session reports against the files or sources before relying on it.",
-      `- Leave model and thinkingLevel out unless the user explicitly asks for a lighter or a different model or thinking level; then pick it from ${UI_LIST_MODELS_TOOL_NAME}.`,
+      "- A sub-session has no memory of this conversation, so its first message must include everything it needs and say what to report back.",
+      "- Give each sub-session a short title that names its task, so the user can tell them apart in the sidebar.",
+      `- Keep working here on what is left instead of waiting. Pine delivers a notice each time a sub-session finishes a turn or waits for approval, so do not poll or sleep to wait; end your turn when nothing else is left. Use ${UI_SESSION_READ_TOOL_NAME} for more of its messages and ${UI_SESSION_SEND_TOOL_NAME} to give it follow-up work.`,
+      "- A sub-session's report is a lead, not a verified fact. Check what a sub-session reports against the files or sources before relying on it.",
+      `- Leave model and thinkingLevel out unless the user explicitly asks for a lighter or a different model or thinking level; then pick one from ${UI_LIST_MODELS_TOOL_NAME}.`,
     ].join("\n"),
     parameters: newParams,
     prepareArguments: (args) => args as Static<typeof newParams>,
     executionMode: "sequential",
     execute: async (toolCallId, params, signal) => {
       const message = params.message.trim();
-      if (!message) throw new Error("The first message is empty.");
+      if (!message)
+        throw new Error(
+          "The first message is empty. Pass the task, with everything the new session needs, in message.",
+        );
       const callerMode = context.getApprovalMode();
       const approvalMode = params.approvalMode ?? callerMode;
       if (!approvalModeWithin(approvalMode, callerMode))
@@ -455,8 +458,8 @@ export function createSessionToolDefinitions(
           {
             type: "text" as const,
             text: result.parentSessionId
-              ? `Started sub-session ${result.sessionId} (${result.approvalMode}${on}). Pine tells ${isSubSession ? "the parent session" : "you"} when it finishes a turn or waits for approval; do not poll it.`
-              : `Started session ${result.sessionId} in ${result.projectName} (${result.approvalMode}${on}). It runs on its own; find it later with ${UI_SESSION_SEARCH_TOOL_NAME}.`,
+              ? `Started sub-session ${result.sessionId} (${result.approvalMode}${on}). Pine tells ${isSubSession ? "the parent session" : "you"} when it finishes a turn or waits for approval; do not poll it, and keep working on what is left here.`
+              : `Started session ${result.sessionId} in ${result.projectName} (${result.approvalMode}${on}). It runs on its own and does not report back; find it later with ${UI_SESSION_SEARCH_TOOL_NAME}.`,
           },
         ],
         details: { started: true, ...result, ...(model ? { model } : {}) },
@@ -467,21 +470,21 @@ export function createSessionToolDefinitions(
   const treeParams = Type.Object({
     projectId: Type.Optional(
       Type.String({
-        description: "Project to show; this session's project when omitted.",
+        description: "The project to show; defaults to this session's project.",
       }),
     ),
     limit: Type.Optional(
       Type.Integer({
         minimum: 1,
         maximum: MAX_SEARCH_LIMIT,
-        description: `Most sessions outside folders to list, default ${DEFAULT_SEARCH_LIMIT}.`,
+        description: `Maximum number of sessions outside folders to list, most recent first; default ${DEFAULT_SEARCH_LIMIT}.`,
       }),
     ),
   });
   const treeTool = defineTool({
     name: UI_SESSION_TREE_TOOL_NAME,
     label: "Show Session Folders",
-    description: `Show a project's session folders as the sidebar has them, with the sessions in each and the most recent ones outside folders. Returns the revision ${UI_SESSION_ORGANIZE_TOOL_NAME} needs.`,
+    description: `Show a project's session folders as the sidebar shows them, with the sessions in each folder and the most recent sessions outside folders. Returns the revision that ${UI_SESSION_ORGANIZE_TOOL_NAME} needs.`,
     parameters: treeParams,
     prepareArguments: (args) => args as Static<typeof treeParams>,
     execute: async (_toolCallId, params) => {
@@ -502,9 +505,11 @@ export function createSessionToolDefinitions(
   });
 
   const organizeParams = Type.Object({
-    projectId: Type.String(),
+    projectId: Type.String({
+      description: `The project whose folders and sessions to edit, as ${UI_SESSION_TREE_TOOL_NAME} shows it.`,
+    }),
     revision: Type.String({
-      description: `From ${UI_SESSION_TREE_TOOL_NAME}; edits are refused if the tree changed since.`,
+      description: `The revision from ${UI_SESSION_TREE_TOOL_NAME}. The edits are refused if the project's sessions changed since then; read the tree again and redo them.`,
     }),
     operations: Type.Array(
       Type.Object({
@@ -518,25 +523,30 @@ export function createSessionToolDefinitions(
         folderId: Type.Optional(
           Type.String({
             description:
-              'rename_folder, delete_folder, move. A folder created earlier in this call is "new:1", "new:2", …; for move, omit it to take the session out of its folder.',
+              'Needed by rename_folder and delete_folder; optional for move. A folder created earlier in this call is "new:1", "new:2", … in creation order. For move, omit it to take the session out of its folder.',
           }),
         ),
         sessionId: Type.Optional(
-          Type.String({ description: "move, rename_session." }),
+          Type.String({ description: "Needed by move and rename_session." }),
         ),
         name: Type.Optional(
           Type.String({
-            description: "create_folder, rename_folder, rename_session.",
+            description:
+              "Needed by create_folder, rename_folder and rename_session: the new folder or session name the user sees in the sidebar. Write it in the user's language and in words the reader described in the user profile would use.",
           }),
         ),
       }),
-      { minItems: 1, maxItems: 100, description: "Applied in order." },
+      {
+        minItems: 1,
+        maxItems: 100,
+        description: "The edits, applied in order.",
+      },
     ),
   });
   const organizeTool = defineTool({
     name: UI_SESSION_ORGANIZE_TOOL_NAME,
     label: "Organize Sessions",
-    description: `Edit one project's session folders and titles in one call: create, rename or delete folders (a deleted folder's sessions move back to the project), move sessions into or out of folders, and rename sessions the user asks about. Sessions stay in their project. Retitle this session with ${UI_SESSION_RENAME_TOOL_NAME} instead.`,
+    description: `Edit one project's session folders and session titles in one call: create, rename or delete folders, move sessions into or out of folders, and rename sessions the user asks about. Deleting a folder moves its sessions back to the project without deleting them. Sessions stay in their project. Use it when the user asks to tidy, file or rename their sessions, after reading the current layout with ${UI_SESSION_TREE_TOOL_NAME}. To retitle this session, use ${UI_SESSION_RENAME_TOOL_NAME} instead.`,
     promptSnippet: `Use ${UI_SESSION_TREE_TOOL_NAME} and then ${UI_SESSION_ORGANIZE_TOOL_NAME} when the user asks to tidy, file or rename their sessions`,
     parameters: organizeParams,
     prepareArguments: (args) => args as Static<typeof organizeParams>,
@@ -621,7 +631,7 @@ export function createSessionToolDefinitions(
   const renameParams = Type.Object({
     title: Type.String({
       description:
-        "What this session is working on now, in the user's language: a short, specific phrase of at most 60 characters.",
+        "What this session is working on now: a short, specific phrase of at most 60 characters that names the work, not the wording of the request. Write it in the user's language and in words the reader described in the user profile would use.",
     }),
   });
   const renameTool = defineTool({
@@ -631,9 +641,9 @@ export function createSessionToolDefinitions(
       "Set this session's title in the sidebar and tab to what it is working on now. If the user chose the current title themselves, Pine asks them before changing it.",
     promptSnippet: `Use ${UI_SESSION_RENAME_TOOL_NAME} to keep this session's title in step with the task it is working on`,
     promptGuidelines: [
-      `When the user's message starts a new task or moves to a different area, call ${UI_SESSION_RENAME_TOOL_NAME} once you understand what the new work is, if the current title no longer describes it. Name the work, not the request's wording.`,
-      `Do not retitle for follow-ups, corrections or steps within the same task, and at most once per new task. Pine titles a new session after its first exchange, so do not call ${UI_SESSION_RENAME_TOOL_NAME} in the first turn.`,
-      `Call it alongside other work without mentioning it in the reply. If it reports that the user will decide, do not suggest another title for the same task; if it reports that the user declined suggestions, leave the title alone for the rest of the session.`,
+      `When the user's message starts a new task or moves to a different area and the current title no longer describes the work, call ${UI_SESSION_RENAME_TOOL_NAME} once you understand what the new work is. Name the work, not the wording of the request.`,
+      `Retitle at most once per new task, and not for follow-ups, corrections or steps within the same task. Pine titles a new session after its first exchange, so do not call ${UI_SESSION_RENAME_TOOL_NAME} in the first turn.`,
+      `Call it alongside other work, without mentioning it in the reply. If it reports that the user will decide, do not suggest another title for the same task; if it reports that the user declined suggestions, leave the title alone for the rest of the session.`,
     ],
     parameters: renameParams,
     prepareArguments: (args) => args as Static<typeof renameParams>,
@@ -647,7 +657,7 @@ export function createSessionToolDefinitions(
             ? "The user asked for no title suggestions in this session; the title stays. Do not retitle this session again."
             : result.reason === "unchanged"
               ? "The title already says that."
-              : "The title is empty.";
+              : "The title is empty, so nothing changed. Pass a short phrase naming the work.";
       return Promise.resolve({
         content: [{ type: "text" as const, text }],
         details: result,
@@ -661,7 +671,7 @@ export function createSessionToolDefinitions(
     name: UI_SESSION_RELATIVES_TOOL_NAME,
     label: "List Related Sessions",
     description:
-      "List this session's parent, its sub-sessions and its siblings (the parent's other sub-sessions), with what each is doing now. Check here first when a user message seems meant for another session: these are read and messaged without review.",
+      "List this session's parent, its sub-sessions and its siblings (the parent's other sub-sessions), with what each is doing now. These sessions can be read and messaged without review, so check here first when a user message seems meant for another session.",
     parameters: Type.Object({}),
     execute: async () => {
       const result = await callSessionHost(context, { op: "relatives" });
@@ -696,19 +706,21 @@ export function createSessionToolDefinitions(
     }),
     projectId: Type.Optional(
       Type.String({
-        description: `The session's project, from ${UI_SESSION_SEARCH_TOOL_NAME}. Needed for a session that is not this one's parent, sub-session or sibling.`,
+        description: `The session's project id, from ${UI_SESSION_SEARCH_TOOL_NAME}. Needed for a session that is not this one's parent, sub-session or sibling.`,
       }),
     ),
     limit: Type.Optional(
       Type.Integer({
         minimum: 1,
         maximum: 50,
-        description: "Most recent messages to read, default 10.",
+        description:
+          "Maximum number of messages to read, counting back from the latest; default 10.",
       }),
     ),
     before: Type.Optional(
       Type.String({
-        description: "Cursor from an earlier read, for older messages.",
+        description:
+          "The cursor an earlier read returned, to read the messages before it.",
       }),
     ),
   });
@@ -716,8 +728,8 @@ export function createSessionToolDefinitions(
     name: UI_SESSION_READ_TOOL_NAME,
     label: "Read Session",
     description:
-      'Read the latest messages of a session, as text with tool calls named in brackets. This session\'s parent, sub-sessions and siblings are read directly, and so is a session the user attached: an entry of kind "session" in a <pine_attachments> block, whose session.sessionId and session.projectId you pass here (its path is not a file). Any other session (found with ' +
-      `${UI_SESSION_SEARCH_TOOL_NAME}, passing its projectId) is reviewed first, like other access beyond the current work: depending on the approval mode the user or the approval reviewer decides. Read another session only when the user's request needs it.`,
+      'Read the latest messages of a session, as text with tool calls named in brackets. Read without review: this session\'s parent, sub-sessions and siblings, and a session the user attached, which appears as an entry of kind "session" in a <pine_attachments> block (pass its session.sessionId and session.projectId here; its path is not a file). Any other session, found with ' +
+      `${UI_SESSION_SEARCH_TOOL_NAME}, needs its projectId and is reviewed first, like other access beyond the current work: the user or the approval reviewer decides, depending on the approval mode. Read another session only when the user's request needs it.`,
     parameters: readParams,
     prepareArguments: (args) => args as Static<typeof readParams>,
     executionMode: "sequential",
@@ -772,7 +784,7 @@ export function createSessionToolDefinitions(
                 content: [
                   {
                     type: "text" as const,
-                    text: `Reading that session was not approved.${decision.kind === "deny" && decision.reason ? ` ${decision.reason}` : ""}`,
+                    text: `Reading that session was not approved, so nothing was read.${decision.kind === "deny" && decision.reason ? ` ${decision.reason}` : ""}`,
                   },
                 ],
                 details: { sessionId, title: undefined },
@@ -804,7 +816,7 @@ export function createSessionToolDefinitions(
               body || "(no messages)",
               ...(result.olderCursor
                 ? [
-                    `Older messages: read again with before "${result.olderCursor}".`,
+                    `Older messages exist: read again with before "${result.olderCursor}".`,
                   ]
                 : []),
             ].join("\n\n"),
@@ -822,26 +834,27 @@ export function createSessionToolDefinitions(
     }),
     projectId: Type.Optional(
       Type.String({
-        description: `The session's project, from ${UI_SESSION_SEARCH_TOOL_NAME}. Needed for a session that is not this one's parent, sub-session or sibling.`,
+        description: `The session's project id, from ${UI_SESSION_SEARCH_TOOL_NAME}. Needed for a session that is not this one's parent, sub-session or sibling.`,
       }),
     ),
     message: Type.String({
       description:
-        "What to tell it. A running session reads it at its next step; an idle one starts a new turn.",
+        "What to tell the session. A running session reads it at its next step; an idle one starts a new turn with it.",
     }),
   });
   const sendTool = defineTool({
     name: UI_SESSION_SEND_TOOL_NAME,
     label: "Message Session",
     description:
-      "Send a message to another session, for example follow-up work for a sub-session. It is marked as coming from this session. This session's parent, sub-sessions and siblings are messaged directly; any other session (found with " +
-      `${UI_SESSION_SEARCH_TOOL_NAME}, passing its projectId) is reviewed first for every message: depending on the approval mode the user or the approval reviewer decides. When the user's message plainly belongs to another session rather than this conversation (after reading the likely one to confirm the fit), forward the user's words unchanged, say they come from the user, and tell the user where it went; when the fit is unclear, ask the user instead.`,
+      "Send a message to another session, such as follow-up work for a sub-session. The message is marked as coming from this session. This session's parent, sub-sessions and siblings are messaged without review; any other session, found with " +
+      `${UI_SESSION_SEARCH_TOOL_NAME}, needs its projectId, and every message to it is reviewed first: the user or the approval reviewer decides, depending on the approval mode. When a user message plainly belongs to another session rather than this conversation, read the likely session first to confirm the fit, then forward the user's words unchanged, say they come from the user, and tell the user where the message went. When the fit is unclear, ask the user instead.`,
     parameters: sendParams,
     prepareArguments: (args) => args as Static<typeof sendParams>,
     executionMode: "sequential",
     execute: async (toolCallId, params, signal) => {
       const message = params.message.trim();
-      if (!message) throw new Error("The message is empty.");
+      if (!message)
+        throw new Error("The message is empty. Pass what to tell the session.");
       const sessionId = params.sessionId.trim();
       const relatives = await callSessionHost(context, { op: "relatives" });
       const isRelative = [
@@ -882,7 +895,7 @@ export function createSessionToolDefinitions(
             content: [
               {
                 type: "text" as const,
-                text: `Messaging that session was not approved.${decision.kind === "deny" && decision.reason ? ` ${decision.reason}` : ""}`,
+                text: `Messaging that session was not approved, so nothing was sent.${decision.kind === "deny" && decision.reason ? ` ${decision.reason}` : ""}`,
               },
             ],
             details: { sessionId, delivered: undefined as SendDelivery },
@@ -913,11 +926,11 @@ export function createSessionToolDefinitions(
 
   const stopParams = Type.Object({
     sessionId: Type.String({
-      description: `The session to stop: a sub-session from ${UI_SESSION_RELATIVES_TOOL_NAME}, or another session from ${UI_SESSION_RELATIVES_TOOL_NAME} or ${UI_SESSION_SEARCH_TOOL_NAME}.`,
+      description: `The session to stop: one of this session's sub-sessions from ${UI_SESSION_RELATIVES_TOOL_NAME}, or another session from ${UI_SESSION_RELATIVES_TOOL_NAME} or ${UI_SESSION_SEARCH_TOOL_NAME}.`,
     }),
     projectId: Type.Optional(
       Type.String({
-        description: `The session's project, from ${UI_SESSION_SEARCH_TOOL_NAME}. Needed for a session that is not this one's parent, sub-session or sibling.`,
+        description: `The session's project id, from ${UI_SESSION_SEARCH_TOOL_NAME}. Needed for a session that is not this one's parent, sub-session or sibling.`,
       }),
     ),
   });
@@ -932,8 +945,8 @@ export function createSessionToolDefinitions(
     name: UI_SESSION_STOP_TOOL_NAME,
     label: "Stop Session",
     description:
-      "Stop another session's current turn, as the user's Stop button does; its pending approvals and questions end unanswered. The session stays in the sidebar with its messages and can be messaged again. This session's own sub-sessions are stopped directly; any other session is reviewed first: depending on the approval mode the user or the approval reviewer decides. " +
-      `Stop a sub-session that is off track, stuck or no longer needed rather than waiting for it; to redirect one without stopping, use ${UI_SESSION_SEND_TOOL_NAME}. This session cannot stop itself.`,
+      "Stop another session's current turn, as the user's Stop button does; its pending approvals and questions end unanswered. The session stays in the sidebar with its messages and can be messaged again. This session's own sub-sessions are stopped without review; stopping any other session is reviewed first, because it interrupts work the user may be following: the user or the approval reviewer decides, depending on the approval mode. " +
+      `Stop a sub-session that is off track, stuck or no longer needed instead of waiting for it; to redirect one without stopping it, use ${UI_SESSION_SEND_TOOL_NAME}. This session cannot stop itself.`,
     parameters: stopParams,
     prepareArguments: (args) => args as Static<typeof stopParams>,
     executionMode: "sequential",
@@ -1008,7 +1021,7 @@ export function createSessionToolDefinitions(
             content: [
               {
                 type: "text" as const,
-                text: `Stopping that session was not approved.${decision.kind === "deny" && decision.reason ? ` ${decision.reason}` : ""}`,
+                text: `Stopping that session was not approved; it keeps running.${decision.kind === "deny" && decision.reason ? ` ${decision.reason}` : ""}`,
               },
             ],
             details: {
@@ -1039,14 +1052,16 @@ export function createSessionToolDefinitions(
   });
 
   const deleteParams = Type.Object({
-    projectId: Type.String(),
-    sessionId: Type.String(),
+    projectId: Type.String({
+      description: `The session's project id, from ${UI_SESSION_SEARCH_TOOL_NAME} or ${UI_SESSION_TREE_TOOL_NAME}.`,
+    }),
+    sessionId: Type.String({ description: "The session to delete." }),
   });
   const deleteTool = defineTool({
     name: UI_SESSION_DELETE_TOOL_NAME,
     label: "Delete Session",
     description:
-      "Permanently delete one of the user's sessions. Pine asks the user to confirm every deletion. The current session cannot be deleted; a session open in a tab is stopped and its tab closes.",
+      "Permanently delete one of the user's sessions, together with its sub-sessions. Pine asks the user to confirm every deletion, whatever the approval mode. The current session cannot be deleted; a session open in a tab is stopped and its tab closes.",
     parameters: deleteParams,
     prepareArguments: (args) => args as Static<typeof deleteParams>,
     executionMode: "sequential",
