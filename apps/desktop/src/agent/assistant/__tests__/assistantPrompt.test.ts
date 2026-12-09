@@ -46,7 +46,7 @@ describe("the Assistant's prompt", () => {
       "Session titles and project names appear in full",
     );
     expect(ASSISTANT_SYSTEM_PROMPT).toContain(
-      "Approvals stay neutral, with no casual words",
+      "Approvals stay neutral, with no casual words that could read as a decision",
     );
     expect(ASSISTANT_SYSTEM_PROMPT).toContain(
       "this message does not approve anything",
@@ -67,6 +67,14 @@ describe("the prompt's tool notes", () => {
       "approval_respond",
     ])
       expect(ASSISTANT_SYSTEM_PROMPT).not.toContain(name);
+  });
+
+  it("describes reply qualities without sample dialogues", () => {
+    expect(ASSISTANT_SYSTEM_PROMPT).not.toContain("Examples (made up");
+    expect(ASSISTANT_SYSTEM_PROMPT).not.toContain("User: ");
+    expect(ASSISTANT_SYSTEM_PROMPT).toContain(
+      "Never claim or imply that you did the work",
+    );
   });
 
   it("sends what only the user may do to the computer", () => {

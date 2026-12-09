@@ -246,7 +246,7 @@ const approvalModeSchema = Type.Union(
   ],
   {
     description:
-      "Only when the user asks for one: the permission mode it runs in, no less supervised than yours. Yours when omitted.",
+      "The permission mode the session runs in. Omit it to use yours, which is the most a dispatched session may have. Pass a more supervised mode only when the user asks for one, such as when they want to review the session's actions themselves.",
   },
 );
 
@@ -880,7 +880,7 @@ export function createAssistantToolDefinitions(
           promptSnippet: undefined,
           promptGuidelines: undefined,
           description:
-            "Create a Pine project from folders on disk. Use only folders the user gave by full path in this conversation, or chose from the folders of their projects; never guess or make up a path. Pine asks the user to confirm on a card.",
+            "Create a Pine project from folders on disk. Use only folders the user gave by full path in this conversation, or chose from the folders of their projects; never guess or make up a path, and ask the user when you have none. Pine asks the user to confirm on a card.",
         },
       ];
     if (tool.name === UI_PROJECT_UPDATE_TOOL_NAME)
