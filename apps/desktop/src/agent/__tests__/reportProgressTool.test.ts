@@ -49,7 +49,7 @@ describe("createReportProgressToolDefinition", () => {
     expect(description).toMatch(
       /clearly marked as preliminary and still to be verified/,
     );
-    expect(description).toMatch(/latest Nobel Peace Prize/);
+    expect(description).not.toMatch(/Example:/);
   });
 
   it("keeps strongly time-sensitive questions as the exception", () => {
@@ -60,13 +60,13 @@ describe("createReportProgressToolDefinition", () => {
     expect(description).toMatch(/current events and news/);
     expect(description).toMatch(/prices/);
     expect(description).toMatch(/live data/);
-    expect(description).toMatch(/Look those up first/);
+    expect(description).toMatch(/look it up first/);
   });
 
   it("reports multi-part work part by part", () => {
     const { description } = createReportProgressToolDefinition();
     expect(description).toMatch(/report each part as soon as it is solved/);
-    expect(description).toMatch(/exam or worksheet/);
+    expect(description).toMatch(/several independent parts/);
   });
 
   it("still avoids duplicates and noise", () => {

@@ -19,19 +19,19 @@ const datetimeParams = Type.Object({
   timeZone: Type.Optional(
     Type.String({
       description:
-        "IANA time zone such as Asia/Shanghai or America/New_York. Defaults to this computer's time zone.",
+        "IANA time zone name, such as Asia/Shanghai. Defaults to this computer's time zone.",
     }),
   ),
   timestamp: Type.Optional(
     Type.Number({
       description:
-        "Unix time to describe, in seconds or milliseconds (values above 1e11 are milliseconds). Defaults to now.",
+        "Unix time to describe, in seconds or milliseconds (values above 1e11 are read as milliseconds). Defaults to now.",
     }),
   ),
   locale: Type.Optional(
     Type.String({
       description:
-        "BCP 47 locale such as zh-CN for the formatted strings. Defaults to this computer's locale.",
+        "BCP 47 locale tag for the formatted strings. Defaults to this computer's locale.",
     }),
   ),
 });
@@ -117,7 +117,7 @@ function resolveTimeZone(requested: string | undefined): string {
     }).resolvedOptions().timeZone;
   } catch {
     throw new Error(
-      `Unknown time zone "${zone}". Use an IANA name such as Asia/Shanghai.`,
+      `Unknown time zone "${zone}". Pass an IANA time zone name, or omit timeZone to use this computer's zone.`,
     );
   }
 }
@@ -128,7 +128,9 @@ function resolveLocale(requested: string | undefined): string {
   try {
     return Intl.DateTimeFormat.supportedLocalesOf(locale)[0] ?? "en-US";
   } catch {
-    throw new Error(`Invalid locale "${locale}". Use a tag such as zh-CN.`);
+    throw new Error(
+      `Invalid locale "${locale}". Pass a BCP 47 locale tag, or omit locale to use this computer's locale.`,
+    );
   }
 }
 
@@ -215,8 +217,8 @@ export function createDatetimeToolDefinition(
     name: DATETIME_TOOL_NAME,
     label: "Date and Time",
     description:
-      "Get the current date and time, or describe a given Unix timestamp: Unix seconds and milliseconds, UTC and local ISO 8601, RFC 2822, time zone name, abbreviation and UTC offset, DST state, local date and time, weekday, day of year, ISO week, and locale-formatted strings. Defaults to this computer's time zone; pass timeZone for another zone. Read-only, cheap, and safe to call as often as needed: during time-sensitive tasks (deadlines, elapsed time, scheduling, waiting, polling, timestamps in files or logs) call it again whenever the current time matters, instead of reusing an earlier result. Never estimate the current time from the number of conversation turns or steps, and never guess it from memory.",
-    promptSnippet: `Use ${DATETIME_TOOL_NAME} whenever the answer depends on the current date or time, or to convert a timestamp or time zone. Never guess the date from memory, and never estimate elapsed time from the number of turns or steps. In time-sensitive tasks call it frequently and re-check rather than trusting an earlier reading`,
+      "Get the current date and time, or describe a given Unix timestamp. Returns Unix seconds and milliseconds, UTC and local ISO 8601, RFC 2822, the time zone name, abbreviation, UTC offset and daylight saving state, the local date, time, weekday, day of year and ISO week, and locale-formatted strings. Uses this computer's time zone unless timeZone is given. Call it whenever an answer depends on the current date or time, or to convert a timestamp or time zone. It is read-only and cheap, so call it as often as needed: in time-sensitive work (deadlines, elapsed time, scheduling, waiting, polling, timestamps in files or logs), call it again each time the current time matters instead of reusing an earlier result, because time passes between steps. Never guess the current time from memory, and never estimate it from the number of conversation turns or steps.",
+    promptSnippet: `Get the current date and time, or convert a timestamp or time zone`,
     parameters: datetimeParams,
     prepareArguments: (args) => args as DatetimeParams,
     execute: (_toolCallId, params) => {

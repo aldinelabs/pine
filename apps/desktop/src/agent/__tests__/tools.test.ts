@@ -1006,12 +1006,10 @@ describeSandbox("createPineToolDefinitions", { timeout: 30_000 }, () => {
     expect(bash.description).toContain(
       "Reading or listing other external paths",
     );
-    expect(bash.promptSnippet).toContain(
-      "use privileged_bash directly to read or list",
-    );
     expect(privileged.description).toContain(
       "out-of-project filesystem access",
     );
+    expect(privileged.description).toContain("keep the command narrow");
     expect(privileged.description).toContain(
       "Every call requires a fresh approval",
     );
@@ -1960,7 +1958,7 @@ describeSandbox("createPineToolDefinitions", { timeout: 30_000 }, () => {
           undefined,
           undefined as never,
         ),
-      ).rejects.toThrow("without an approval gate");
+      ).rejects.toThrow("Pine cannot ask for approval");
     }
   });
 

@@ -429,10 +429,12 @@ export class BackgroundTaskRegistry {
     if (matches.length === 1 && onlyMatch) return onlyMatch;
     if (matches.length > 1) {
       throw new Error(
-        `Ambiguous task ID prefix "${id}": ${matches.map((task) => task.id).join(", ")}`,
+        `Ambiguous task ID prefix "${id}": ${matches.map((task) => task.id).join(", ")}. Use the full task ID.`,
       );
     }
-    throw new Error(`Unknown background task ID: ${id}`);
+    throw new Error(
+      `Unknown background task ID: ${id}. Call bg_status to list the tasks in this session.`,
+    );
   }
 
   private assertOpen(): void {

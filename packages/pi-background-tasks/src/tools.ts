@@ -19,37 +19,38 @@ export const BG_KILL_TOOL_LABEL = "Background Kill";
 export const BgRunParamsSchema = Type.Object({
   name: Type.String({
     description:
-      "Short human-readable task name shown in Pine's background task panel. Required; use 2-6 words, not the raw command. Write it in the same language the user is using.",
+      "Label for the task in Pine's background task panel, which the user sees: 2-6 words in the user's language that say what the task does, rather than the raw command.",
   }),
   command: Type.String({
-    description: "Shell command to start in the background",
+    description: "Shell command to run.",
   }),
   description: Type.Optional(
     Type.String({
-      description: "Optional longer human-readable context for the task",
+      description: "Longer context about what the task is for.",
     }),
   ),
   timeoutSeconds: Type.Optional(
     Type.Number({
-      description: "Optional timeout; task is failed and killed when exceeded",
+      description:
+        "Seconds the task may run; when exceeded, it is stopped and marked failed. Default: no limit.",
     }),
   ),
   notifyOnCompletion: Type.Optional(
     Type.Boolean({
       description:
-        "Whether to deliver the terminal notification. Default: true; disable only when deliberately taking over completion monitoring.",
+        "Send a <background-task-notification> when the task ends. Default: true. Set false only when you will monitor the task yourself with bg_status and bg_logs.",
     }),
   ),
   triggerOnCompletion: Type.Optional(
     Type.Boolean({
       description:
-        "Whether that notification should automatically trigger a follow-up agent turn. Default: true for bg_run; requires notifyOnCompletion.",
+        "Start a new agent turn when that notification arrives after your turn has ended. Default: true. Has no effect when notifyOnCompletion is false.",
     }),
   ),
   privileged: Type.Optional(
     Type.Boolean({
       description:
-        "Run with the user's native permissions, outside Pine's project sandbox. Default: false. Required for network access, local servers, and paths outside the shared project folders; every privileged launch is reviewed before it starts.",
+        "Run with the user's native permissions, outside Pine's project sandbox. Default: false. Needed for network access, local servers, and paths outside the shared project folders; a privileged launch goes through approval before it starts.",
     }),
   ),
 });
@@ -58,28 +59,30 @@ export const BgStatusParamsSchema = Type.Object({
   taskId: Type.Optional(
     Type.String({
       description:
-        "Optional task ID or unambiguous prefix. If omitted, all running/recent tasks are returned.",
+        "Task ID or an unambiguous prefix. Omit to list all running and recent tasks.",
     }),
   ),
 });
 
 export const BgLogsParamsSchema = Type.Object({
-  taskId: Type.String({ description: "Task ID or unambiguous prefix" }),
+  taskId: Type.String({ description: "Task ID or an unambiguous prefix." }),
   maxBytes: Type.Optional(
     Type.Number({
-      description: `Maximum bytes to return, capped at ${formatSize(MAX_LOG_BYTES)}. Default: ${formatSize(DEFAULT_LOG_BYTES)}.`,
+      description: `Maximum bytes to return, up to ${formatSize(MAX_LOG_BYTES)}. Default: ${formatSize(DEFAULT_LOG_BYTES)}. Ask for no more than you need, since the output enters your context.`,
     }),
   ),
   tail: Type.Optional(
     Type.Boolean({
       description:
-        "Read the tail of the log when true, head when false. Default: true.",
+        "Read the end of the output when true, the start when false. Default: true.",
     }),
   ),
 });
 
 export const BgKillParamsSchema = Type.Object({
-  taskId: Type.String({ description: "Task ID or unambiguous prefix to stop" }),
+  taskId: Type.String({
+    description: "Task ID or an unambiguous prefix of the task to stop.",
+  }),
 });
 
 export type BgRunParams = Static<typeof BgRunParamsSchema>;
@@ -117,49 +120,35 @@ export function prepareBgRunArguments(args: unknown): BgRunParams {
   return prepared;
 }
 
-export const BG_RUN_DESCRIPTION = `Start a named long-running shell command in the background and return immediately with a task ID and output path. By default, completed, failed, or killed terminal state is delivered automatically as <background-task-notification>: mid-turn before your next step if you are still working, otherwise as a new agent turn; do not sleep or poll merely to wait. Model-visible logs are bounded to ${formatSize(MAX_LOG_BYTES)}; the full output stays in the task's output file.`;
+export const BG_RUN_DESCRIPTION = `Start a shell command in the background and return at once with a task ID and output file. When the task completes, fails, or is stopped, a <background-task-notification> arrives on its own: during your turn if you are still working, otherwise as a new turn. So do not sleep or call bg_status or bg_logs to wait for it; continue with work that does not need the result, or end your turn. The notification is the task's final state; read bg_logs only when you need the output. Output shown to you is capped at ${formatSize(MAX_LOG_BYTES)}; the full output stays in the output file.`;
 
+/**
+ * Pine passes its own system prompt, so pi never renders the snippets and
+ * guidelines below. The descriptions carry all guidance; the guideline arrays
+ * stay empty and exported because the tool definitions still reference them.
+ */
 export const BG_RUN_PROMPT_SNIPPET =
-  "Start a named long-running shell command; default terminal notification wakes a follow-up turn, so yield instead of polling";
+  "Start a long-running shell command in the background";
 
-export const BG_RUN_PROMPT_GUIDELINES = [
-  "Use bg_run instead of bash for commands expected to run for a long time, such as test suites, dev servers, watchers, or builds.",
-  "When using bg_run, always set name to a concise 2-6 word human-readable label for the background task panel; do not use the raw command as the name unless it is already short and meaningful.",
-  "bg_run returns immediately. With notifyOnCompletion:true and triggerOnCompletion:true (both defaults), completed, failed, or killed terminal state is delivered as <background-task-notification>. It arrives mid-turn if you are still working, or automatically starts a new agent turn if you have ended yours. A mid-turn notification unrelated to your current step can be handled after finishing that step.",
-  "After a default bg_run launch, continue only independent useful work that does not merely wait for the task; otherwise briefly acknowledge it if useful, then end the current turn. Do not call sleep, bg_status, or bg_logs merely to wait; the terminal notification will wake you.",
-  "Treat <background-task-notification> as durable terminal truth. Do not call bg_status to reconfirm it; call bg_logs only when the task output is needed.",
-  "Use bg_status/bg_logs only when the user explicitly requests an update, automatic notification or wake-up was deliberately disabled, there is concrete evidence the task is hung, or a terminal notification arrived and output details are needed.",
-  "Do not set notifyOnCompletion:false or triggerOnCompletion:false unless intentionally opting out of automatic completion handling.",
-] as const;
+export const BG_RUN_PROMPT_GUIDELINES: readonly string[] = [];
 
 export const BG_STATUS_DESCRIPTION =
-  "Inspect one background task or list all running/recent background tasks. This is a point-in-time inspection tool, not a waiting primitive.";
+  "Show the state of one background task, or list the running and recent tasks in this session. Use it when the user asks for an update, when you turned off completion notifications, or when a task seems stuck. It reports a single moment and does not wait, so calling it repeatedly is not a way to wait for a task; a <background-task-notification> already gives the final state.";
 
 export const BG_STATUS_PROMPT_SNIPPET =
-  "Inspect point-in-time status for one or all background tasks; never poll it as a wait loop";
+  "Show the state of one or all background tasks";
 
-export const BG_STATUS_PROMPT_GUIDELINES = [
-  "Use bg_status for deliberate point-in-time inspection, not as a waiting primitive.",
-  "A running result is not an instruction to poll again. Do not repeatedly call bg_status while an automatic terminal notification is pending.",
-  "Use bg_status when the user explicitly requests an update, automatic completion handling was disabled, or concrete evidence suggests a task is hung; terminal notifications do not need reconfirmation.",
-] as const;
+export const BG_STATUS_PROMPT_GUIDELINES: readonly string[] = [];
 
-export const BG_LOGS_DESCRIPTION = `Read bounded output from a background task for deliberate inspection; this is not a waiting primitive. Output is capped at ${formatSize(MAX_LOG_BYTES)} for model safety and points to the full output file when truncated.`;
+export const BG_LOGS_DESCRIPTION = `Read the output of a background task, from the end by default. Use it when you need the output, such as after a notification reports a failure. It does not wait for the task, so do not call it repeatedly to watch for completion. Output is capped at ${formatSize(MAX_LOG_BYTES)}; when truncated, the result points to the full output file.`;
 
-export const BG_LOGS_PROMPT_SNIPPET =
-  "Read bounded task output when needed; never tail it repeatedly as a wait loop";
+export const BG_LOGS_PROMPT_SNIPPET = "Read the output of a background task";
 
-export const BG_LOGS_PROMPT_GUIDELINES = [
-  "Use bg_logs with a modest maxBytes value only when task output is needed, without flooding context.",
-  "Do not repeatedly call bg_logs to wait for completion while an automatic terminal notification is pending.",
-  "Use bg_status first only when a deliberate inspection requires the current task state; do not reconfirm a terminal notification.",
-] as const;
+export const BG_LOGS_PROMPT_GUIDELINES: readonly string[] = [];
 
 export const BG_KILL_DESCRIPTION =
-  "Stop a running background task by ID. Fails loudly if the task is unknown or already finished.";
+  "Stop a running background task. Use it when the user asks to stop a task or when you no longer need it. Fails if the task ID is unknown or the task has already ended.";
 
-export const BG_KILL_PROMPT_SNIPPET = "Stop a running background task by ID";
+export const BG_KILL_PROMPT_SNIPPET = "Stop a running background task";
 
-export const BG_KILL_PROMPT_GUIDELINES = [
-  "Use bg_kill when the user asks to stop a background task or when a bg_run command is no longer needed.",
-] as const;
+export const BG_KILL_PROMPT_GUIDELINES: readonly string[] = [];

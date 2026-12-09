@@ -120,7 +120,10 @@ import {
   BackgroundTaskRegistry,
   type BackgroundTaskRegistryOptions,
 } from "@pine/pi-background-tasks/registry";
-import { createBackgroundTaskToolDefinitions } from "./backgroundTaskTools";
+import {
+  APPROVAL_UNAVAILABLE_MESSAGE,
+  createBackgroundTaskToolDefinitions,
+} from "./backgroundTaskTools";
 import { createShellReviewEnvironment } from "./shell-review-environment";
 import {
   FOREGROUND_SOFT_LIMIT_SECONDS,
@@ -216,6 +219,10 @@ function createWriteOperations(
   };
 }
 
+/** Returned when a reviewer denies a call without giving a reason. */
+const CALL_DENIED_MESSAGE =
+  "This call was denied and did not run. Do not repeat it unchanged.";
+
 /**
  * Wrap a file-mutating tool with the approval gate: Let Me Review mode confirms before
  * every call, and an authorize denial (outside grants / read-only) escalates
@@ -237,7 +244,7 @@ function gateFileTool<TParams extends TSchema, TDetails, TState>(
       const gate = getGate();
       if (!gate) {
         if (getApprovalMode() === "let-me-review") {
-          throw new Error("Execution is unavailable without an approval gate.");
+          throw new Error(APPROVAL_UNAVAILABLE_MESSAGE);
         }
         return withFileExecutionSignal(signal, () =>
           tool.execute(toolCallId, params, signal, onUpdate, ctx),
@@ -252,7 +259,7 @@ function gateFileTool<TParams extends TSchema, TDetails, TState>(
         signal,
       });
       if (pre.kind === "deny") {
-        throw new Error(pre.reason ?? "This call was denied.");
+        throw new Error(pre.reason ?? CALL_DENIED_MESSAGE);
       }
       if (signal?.aborted) throw new Error("aborted");
       try {
@@ -606,20 +613,20 @@ export async function createPineToolDefinitions(
     // description streams in before the command and can render immediately.
     description: Type.String({
       description:
-        "A short, imperative description of what this command does, for the user reading the transcript. Word it for the reader the user profile describes: for a general user, say what it does for them in everyday words, without program names or command terms. Write this argument FIRST, before composing command, so readers see the intent while the call streams in. Write it in the same language the user is using in this conversation, not the model's preferred language.",
+        "What this command does, as a short imperative phrase. The user reads it in the transcript, so write it in the language the user is using and for the reader the user profile describes: for a general user, say what it does for them in everyday words, without program names or command terms. Write this argument first, before command, so the user sees the intent while the call streams in.",
     }),
     command: Type.String({
-      description: `${isWindows ? "PowerShell" : "Bash"} command to execute`,
+      description: `The ${isWindows ? "PowerShell" : "Bash"} command to run.`,
     }),
     timeout: Type.Optional(
       Type.Number({
-        description: `Optional hard limit in seconds; the command is killed when it is exceeded. Independently, a command still running after ${FOREGROUND_SOFT_LIMIT_SECONDS} seconds moves to the background, where the remaining limit still applies.`,
+        description: `Hard limit in seconds; the command is stopped when it runs longer. Separately, a command still running after ${FOREGROUND_SOFT_LIMIT_SECONDS} seconds moves to the background, where this limit still applies.`,
       }),
     ),
   });
-  const sandboxGuidance = ` Ordinary ${shellName} can read only shared project folders, user-attached files/directories, this project's temporary directory, and installed system/application/toolchain runtime files. Ancestor directories can be listed for toolchain discovery without granting access to sibling file contents. Reading or listing other external paths, private configs, and unrelated projects is blocked even in Auto Approve mode. Use ${privilegedShellName} directly for those external reads and explain the required access; each call requires approval. Writes are limited to read-write shared folders and this project's temporary directory. System temporary storage, network access, and local servers are blocked. Use ${privilegedShellName} with approval when native capabilities are needed. Some runtime-protected configuration files also require native approval.`;
+  const sandboxGuidance = ` It runs in Pine's project sandbox. It can read shared project folders, user-attached files and directories, this project's temporary directory, and installed system, application and toolchain runtime files; ancestor directories can be listed for toolchain discovery, which does not expose their other contents. It can write only to read-write shared folders and this project's temporary directory. Reading or listing other external paths (other folders, private configuration, unrelated projects), system temporary storage, network access, local servers, and some runtime-protected configuration files are blocked, in Auto Approve mode too. When a command needs any of these, call ${privilegedShellName} directly instead and explain the access it needs; each call needs approval.`;
   const backgroundGuidance = permissions?.backgroundTasks
-    ? ` A command still running after ${FOREGROUND_SOFT_LIMIT_SECONDS} seconds is not killed: it moves to the background and the call returns its task ID; its completion arrives as a background task notification.`
+    ? ` A command still running after ${FOREGROUND_SOFT_LIMIT_SECONDS} seconds keeps running in the background: the call returns its task ID, and its completion arrives later as a background task notification.`
     : "";
   const pineShellTool = defineTool({
     ...shellTool,
@@ -632,7 +639,7 @@ export async function createPineToolDefinitions(
       // redirected to the native shell instead of running here.
       if (getApprovalMode() === "YOLO") {
         throw new Error(
-          `Ordinary ${shellName} is disabled in YOLO mode; this command was not run and had no effects. Call ${privilegedShellName} with the same command and description instead, and use ${privilegedShellName} for every shell command while YOLO mode is active.`,
+          `Ordinary ${shellName} is disabled in YOLO mode; this command was not run and had no effects. Call ${privilegedShellName} with the same command and description, and use ${privilegedShellName} for every shell command while YOLO mode is active.`,
         );
       }
       const command = params.command;
@@ -642,7 +649,7 @@ export async function createPineToolDefinitions(
       // non-escalating authority boundary.
       const currentGate = getGate();
       if (getApprovalMode() === "let-me-review" && !currentGate) {
-        throw new Error("Execution is unavailable without an approval gate.");
+        throw new Error(APPROVAL_UNAVAILABLE_MESSAGE);
       }
       if (currentGate && getApprovalMode() === "let-me-review") {
         const pre = await currentGate.reviewBashCommand({
@@ -654,7 +661,7 @@ export async function createPineToolDefinitions(
           signal,
         });
         if (pre.kind === "deny") {
-          throw new Error(pre.reason ?? "This call was denied.");
+          throw new Error(pre.reason ?? CALL_DENIED_MESSAGE);
         }
       }
 
@@ -675,8 +682,8 @@ export async function createPineToolDefinitions(
         throw error;
       }
     },
-    description: `${shellTool.description}${sandboxGuidance} The shell is ${isWindows ? "PowerShell without a profile" : `${sandboxShell().kind} with no user startup files`}. The scratch directory is the project temporary directory, in the TMPDIR environment variable; Pine's workspace notice gives its absolute path. Keep diagnostic stderr visible. Explicitly describe what each command does in the description field, written first, in the same language as the user's messages.${backgroundGuidance}`,
-    promptSnippet: `${shellTool.promptSnippet}. Reads are restricted to shared folders, attachments, project temporary storage and runtime files; use ${privilegedShellName} directly to read or list other external paths, subject to approval. Use the project temporary directory for temporary files; always write description before command, in the user's language`,
+    description: `${shellTool.description}${sandboxGuidance} The shell is ${isWindows ? "PowerShell without a profile" : `${sandboxShell().kind} with no user startup files`}. The scratch directory is the project temporary directory, in the ${isWindows ? "PINE_TMPDIR" : "TMPDIR"} environment variable; Pine's workspace notice gives its absolute path. Keep diagnostic stderr visible, because it explains failures.${backgroundGuidance}`,
+    promptSnippet: `${shellTool.promptSnippet}. Runs in the project sandbox; use ${privilegedShellName} directly to read or list other external paths, subject to approval`,
   });
 
   const privilegedShellTool =
@@ -694,9 +701,7 @@ export async function createPineToolDefinitions(
             if (getApprovalMode() !== "YOLO") {
               const currentGate = getGate();
               if (!currentGate) {
-                throw new Error(
-                  "Privileged execution is unavailable without an approval gate.",
-                );
+                throw new Error(APPROVAL_UNAVAILABLE_MESSAGE);
               }
               const decision = await currentGate.reviewPrivilegedCall({
                 toolCallId,
@@ -734,8 +739,8 @@ export async function createPineToolDefinitions(
               throw error;
             }
           },
-          description: `Run a ${isWindows ? "PowerShell" : "shell"} command with the user's native permissions, outside Pine's project sandbox. Every call requires a fresh approval unless YOLO mode is active. Use it directly for out-of-project filesystem access, network access, system temporary storage, external writes, GUI application control, or another operation that ordinary ${shellName} explicitly reports was denied by the project sandbox. State the needed external access in description. Do not use it for normal project commands or ordinary command errors.${backgroundGuidance}`,
-          promptSnippet: `Use ${privilegedShellName} directly for app/GUI control, external process control, out-of-project filesystem access, or after ordinary ${shellName} explicitly says the project sandbox denied an operation. Calls receive a fresh review before native execution unless YOLO mode is active. State why native privileges are required in description before composing command.`,
+          description: `Run a ${isWindows ? "PowerShell" : "shell"} command with the user's native permissions, outside Pine's project sandbox. Call it directly when any part of a command needs out-of-project filesystem access (reads, listings or writes), system temporary storage, network access, a local server, GUI application or external process control, or an operation that ordinary ${shellName} reported the project sandbox denied. Do not use it for normal project commands or to get past ordinary command errors. Every call requires a fresh approval unless YOLO mode is active, so keep the command narrow and say in description which access outside the project it needs.${backgroundGuidance}`,
+          promptSnippet: `Run a command outside the project sandbox for external files, network, GUI or process control; each call needs approval unless YOLO mode is active`,
         })
       : null;
 
@@ -758,20 +763,20 @@ export async function createPineToolDefinitions(
     const params = Type.Object({
       path: Type.String({
         description:
-          "Path of the file to open for the user. A project-relative path is preferred; an absolute path is required for files outside the shared project folders.",
+          "File to show. Pass the project-relative path when the file has one; use an absolute path for files outside the shared project folders.",
       }),
       display: Type.Optional(
         Type.Union([Type.Literal("sidebar"), Type.Literal("fullscreen")], {
           default: "sidebar",
           description:
-            "Where to preview the file. sidebar (default) opens the compact right sidebar preview without leaving the conversation. fullscreen opens the full previewer in a main content tab and focuses it when this conversation is in the foreground; background conversations prepare the tab without taking focus.",
+            "Where to show the file. sidebar (default): the compact preview beside the conversation, for quick reference, progress, or comparing with the conversation. fullscreen: the full previewer in a main content tab, for a deliverable that needs space, zoom or detailed reading, or when the user asks for a full preview; it takes focus only when this conversation is in the foreground.",
         }),
       ),
       line: Type.Optional(
         Type.Integer({
           minimum: 1,
           description:
-            "Text files only: 1-based line to scroll into view. Defaults to the first highlighted line.",
+            "Text files only: 1-based line to scroll into view. Defaults to the first highlighted line; set it when the user should start somewhere else.",
         }),
       ),
       highlight_lines: Type.Optional(
@@ -792,7 +797,7 @@ export async function createPineToolDefinitions(
           {
             maxItems: MAX_FILE_REVEAL_HIGHLIGHTS,
             description:
-              "Text files only: line ranges to tint so the user finds the part you mean.",
+              "Text files only: line ranges to tint so the user finds the part you mean. Use it when you discuss specific lines, instead of quoting long passages.",
           },
         ),
       ),
@@ -800,15 +805,14 @@ export async function createPineToolDefinitions(
     return defineTool({
       name: UI_PRESENT_FILE_TOOL_NAME,
       label: "Present File",
-      description: `Show a file in the compact right sidebar preview or the full previewer in a main content tab. Supported previews include text and source code; Markdown, HTML and SVG; PDF and Office/OpenDocument files (Word, Excel, PowerPoint); CSV/TSV tables; images (e.g. PNG, JPEG, WebP, HEIC, TIFF, PSD); audio/video (e.g. MP3, WAV, MP4, WebM, subject to codec support); archives (e.g. ZIP, TAR, 7z); and specialized formats such as EPUB, email (EML/MSG), diagrams (Mermaid, draw.io, Excalidraw), XMind, Typst, 3D/CAD (GLB, OBJ, STL, STEP, DWG), geodata (GeoJSON, KML, GPX), fonts and datasets (SQLite, Parquet). These are examples, not an exhaustive list. Choose display based on how the user will inspect the file; sidebar is the default. For a text file you can scroll to a line and tint line ranges; the preview then shows the file's source, so Markdown and HTML appear as source rather than rendered. Use this when the user asks to see a file or when showing the file is clearer than describing it. Presenting a path outside the shared project folders and the user's attachments needs approval, because Pine must read that path to display it. Presenting does not add the file to the session's artifacts; register deliverables with ${UI_SUBMIT_ARTIFACT_TOOL_NAME} (present the most significant one in parallel). Use this tool alone for intermediate results, process views or comparisons.`,
-      promptSnippet: `Use ${UI_PRESENT_FILE_TOOL_NAME} proactively to show useful results, choosing sidebar for quick reference or fullscreen for detailed inspection`,
-      promptGuidelines: [
-        `Choose display="sidebar" for quick reference, intermediate progress, or comparing a file with the conversation. Choose display="fullscreen" for a deliverable that benefits from space, zoom, selection, or detailed reading, or when the user asks for a full preview. The full preview focuses a main content tab for the foreground conversation; background conversations must not take focus. Say what you presented and why rather than assuming the user read it.`,
-        `At meaningful milestones, present a real, readable intermediate result when it helps the user assess progress, and when deliverables are ready, submit them with ${UI_SUBMIT_ARTIFACT_TOOL_NAME} and present the most significant one. Do not manufacture progress files or repeatedly replace the preview just to appear active.`,
-        `Pass the file's project-relative path when it has one. Directories, missing files, and unsupported content are reported back to you.`,
-        `When you discuss specific lines of a text file, pass highlight_lines (and line if the first range is not where the user should start) instead of quoting long passages.`,
-        `Present only files that matter to the current request, and keep the preview stable while the user may be inspecting it.`,
-      ],
+      description: `Show a file to the user, in the compact preview beside the conversation or in the full previewer in a main content tab. Previews cover text and source code; Markdown, HTML and SVG; PDF and Office/OpenDocument files (Word, Excel, PowerPoint); CSV/TSV tables; images, including HEIC, TIFF and PSD; audio and video, subject to codec support; archives; and specialized formats including EPUB, email (EML/MSG), diagrams (Mermaid, draw.io, Excalidraw), XMind, Typst, 3D/CAD (GLB, OBJ, STL, STEP, DWG), geodata (GeoJSON, KML, GPX), fonts, and datasets (SQLite, Parquet). Other formats may work too; directories, missing files and unsupported content are reported back to you.
+
+Use it when the user asks to see a file, or when showing a file is clearer than describing it. At meaningful milestones, a real, readable intermediate result can help the user judge progress. Present only files that matter to the current request, do not make files or replace the preview just to look active, and keep the preview stable while the user may be reading it. Afterwards, say what you presented and why rather than assuming the user read it.
+
+For a text file you can scroll to a line and tint line ranges; the preview then shows the file's source, so Markdown and HTML appear as source rather than rendered.
+
+Presenting does not add the file to the session's artifacts. Submit deliverables with ${UI_SUBMIT_ARTIFACT_TOOL_NAME} and present the most significant one in the same step; use this tool alone for intermediate results, process views or comparisons. Presenting a path outside the shared project folders and the user's attachments needs approval, because Pine must read that path to display it.`,
+      promptSnippet: `Show a file in the workbench preview (sidebar) or a full preview tab (fullscreen)`,
       parameters: params,
       prepareArguments: (args) => args as Static<typeof params>,
       execute: async (toolCallId, inputParams, signal) => {
@@ -820,7 +824,9 @@ export async function createPineToolDefinitions(
         );
         const metadata = await stat(authorizedPath).catch(() => null);
         if (!metadata?.isFile()) {
-          throw new Error(`Expected a readable file, not: ${requested}`);
+          throw new Error(
+            `Expected a readable file, not: ${requested}. Check the path, or find the file first.`,
+          );
         }
         const { reveal, ignored } = await resolveFileReveal(
           authorizedPath,
@@ -1091,7 +1097,7 @@ export async function createPineToolDefinitions(
   return [
     {
       ...gatedReadTool,
-      description: `${gatedReadTool.description} Read shared project files and user attachments. To read files in other external folders, use ${privilegedShellName} with an explanation of the needed access; approval is required.`,
+      description: `${gatedReadTool.description} Reads shared project files and user attachments. To read a file in another folder, use ${privilegedShellName} and explain the access it needs; each call needs approval.`,
       promptSnippet: `${gatedReadTool.promptSnippet}. For files outside shared folders and user attachments, use ${privilegedShellName} subject to approval`,
     },
     ...gatedFffTools,

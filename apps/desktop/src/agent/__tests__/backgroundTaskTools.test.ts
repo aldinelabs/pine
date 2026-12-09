@@ -234,7 +234,7 @@ describe("bg_run", () => {
     const { call } = setup({ gate: null });
     await expect(
       call("bg_run", { name: "S", command: "serve", privileged: true }),
-    ).rejects.toThrow("without an approval gate");
+    ).rejects.toThrow("Pine cannot ask for approval");
   });
 
   it("runs everything natively in YOLO mode without review", async () => {

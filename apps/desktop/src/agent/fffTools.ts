@@ -213,7 +213,7 @@ const GLOB_CHARACTERS = /[*?[\]{}]/u;
 const findParams = Type.Object({
   query: Type.String({
     description:
-      'File name or path to look for. Typos and partial names are fine: "wrkspcTools" finds workspaceTools.ts. A glob such as "src/**/*.test.ts" lists every matching file instead of ranking fuzzy matches.',
+      "File name or path to look for; typos and partial names are fine. A query containing glob characters (* ? [ ] { }) lists every matching file instead of ranking fuzzy matches.",
   }),
   path: Type.Optional(
     Type.String({
@@ -233,13 +233,13 @@ const grepParams = Type.Object({
   pattern: Type.Optional(
     Type.String({
       description:
-        "Text to search for inside files. Literal by default; see mode. Give either pattern or patterns.",
+        "Text to search for inside files, read according to mode. Give either pattern or patterns.",
     }),
   ),
   patterns: Type.Optional(
     Type.Array(Type.String(), {
       description:
-        "Several literal strings; a line matching any of them is returned. One call replaces a run of separate searches, for example every name an identifier was renamed from.",
+        "Several literal strings searched in one call; a line matching any of them is returned. Use it instead of a run of separate searches. Plain mode only.",
     }),
   ),
   path: Type.Optional(
@@ -250,8 +250,7 @@ const grepParams = Type.Object({
   ),
   glob: Type.Optional(
     Type.String({
-      description:
-        'Only search files whose path matches this glob, for example "*.ts" or "src/**/*.vue".',
+      description: "Glob on the file path; only matching files are searched.",
     }),
   ),
   mode: Type.Optional(
@@ -259,7 +258,7 @@ const grepParams = Type.Object({
       [Type.Literal("plain"), Type.Literal("regex"), Type.Literal("fuzzy")],
       {
         description:
-          "plain: exact text (default). regex: a regular expression. fuzzy: tolerates typos and dropped characters; useful when the exact spelling is unknown.",
+          "plain: exact text (default). regex: a regular expression. fuzzy: tolerates typos and dropped characters, for when the exact spelling is unknown.",
       },
     ),
   ),
@@ -405,12 +404,12 @@ async function runGrep(
     throw new Error("Give either pattern or patterns, not both.");
   }
   if (!single && !patterns.length) {
-    throw new Error("pattern or patterns is required.");
+    throw new Error("Give pattern or patterns.");
   }
   const mode = params.mode ?? "plain";
   if (patterns.length && mode !== "plain") {
     throw new Error(
-      "patterns are literal strings; use one pattern for regex or fuzzy mode.",
+      "patterns only takes literal strings; use a single pattern for regex or fuzzy mode.",
     );
   }
 
@@ -507,12 +506,9 @@ export function createFffToolDefinitions(
     name: FFF_FIND_TOOL_NAME,
     label: "Find Files",
     description:
-      "Find files by name or path. Tolerates typos and partial names, ranks recently used and changed files first, respects .gitignore, and understands globs. Searches the working directory by default.",
+      "Find files by name or path. Tolerates typos and partial names, ranks recently used and changed files first, respects .gitignore, and understands globs. Searches the working directory unless path is given. Use it instead of ls or find in the shell to locate a file whose exact path you do not know.",
     promptSnippet:
       "Find files by name, partial name or glob (typo-tolerant, respects .gitignore)",
-    promptGuidelines: [
-      `Use ${FFF_FIND_TOOL_NAME} instead of ls or find in the shell to locate a file whose exact path is unknown.`,
-    ],
     parameters: findParams,
     prepareArguments: (args) => args as FffFindParams,
     execute: (_toolCallId, params) => runFind(pool, policy, params),
@@ -521,13 +517,9 @@ export function createFffToolDefinitions(
     name: FFF_GREP_TOOL_NAME,
     label: "Search Content",
     description:
-      "Search file contents. Literal text by default, with regular expression and typo-tolerant modes, several alternative strings in one call, optional context lines. Respects .gitignore and ranks recently used files first. Results are paginated: continue with the returned cursor.",
+      "Search file contents. Matches literal text by default, with regular expression and typo-tolerant modes, several alternative strings in one call, and optional context lines. Respects .gitignore and ranks recently used files first. Use it instead of grep or rg in the shell. Search for a bare identifier, not a sentence; pass patterns to look for several names in one call; narrow the search with path or glob rather than reading whole files to find something. Results are paginated: continue with the returned cursor.",
     promptSnippet:
       "Search file contents (literal, regex or typo-tolerant; several strings at once)",
-    promptGuidelines: [
-      `Use ${FFF_GREP_TOOL_NAME} instead of grep or rg in the shell. Search for a bare identifier, not a sentence; pass patterns to look for several names in one call.`,
-      `Narrow ${FFF_GREP_TOOL_NAME} with path or glob rather than reading whole files to find something.`,
-    ],
     parameters: grepParams,
     prepareArguments: (args) => args as FffGrepParams,
     execute: (_toolCallId, params) => runGrep(pool, policy, params),

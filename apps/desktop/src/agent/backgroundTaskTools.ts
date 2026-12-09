@@ -57,6 +57,10 @@ export interface BackgroundTaskToolOptions {
   describeEnvironment?: DescribeShellReviewEnvironment;
 }
 
+/** Returned when a call needs approval but the session has no way to ask. */
+export const APPROVAL_UNAVAILABLE_MESSAGE =
+  "Not run: this call needs approval, and Pine cannot ask for approval in this session. Continue without it, or tell the user what you could not do.";
+
 function textContent(text: string) {
   return [{ type: "text" as const, text }];
 }
@@ -74,18 +78,16 @@ export function createBackgroundTaskToolDefinitions(
     describeEnvironment,
   } = options;
   const sandboxGuidance = sandboxAvailable
-    ? ` Without privileged, the command runs in the same project sandbox as ordinary ${shellName}: it can read shared folders and runtime files, write only read-write shared folders and the project's temporary directory, and has no network access or local servers. Set privileged:true for dev servers, network access, or paths outside the sandbox; every privileged launch is reviewed before it starts unless YOLO mode is active.`
+    ? ` Without privileged, the command runs in the same project sandbox as ordinary ${shellName}: it can read shared folders and runtime files, write only to read-write shared folders and the project's temporary directory, and has no network access or local servers. Set privileged:true for dev servers, network access, or paths outside the sandbox; every privileged launch is reviewed before it starts unless YOLO mode is active.`
     : ` On this platform every background task runs with the user's native permissions, outside Pine's project sandbox, and is reviewed before it starts unless YOLO mode is active.`;
+  const shellGuidance = ` bg_run uses the same shell as ${shellName}. Use bg_run only for a command that should keep running while you continue; run short commands with ${shellName}.`;
 
   const runTool = defineTool({
     name: BG_RUN_TOOL_NAME,
     label: BG_RUN_TOOL_LABEL,
-    description: `${BG_RUN_DESCRIPTION}${sandboxGuidance}`,
+    description: `${BG_RUN_DESCRIPTION}${shellGuidance}${sandboxGuidance}`,
     promptSnippet: BG_RUN_PROMPT_SNIPPET,
-    promptGuidelines: [
-      ...BG_RUN_PROMPT_GUIDELINES,
-      `bg_run commands use the same shell as ${shellName}. Run short commands with ${shellName}; use bg_run only when the command should keep running while you continue.`,
-    ],
+    promptGuidelines: [...BG_RUN_PROMPT_GUIDELINES],
     parameters: BgRunParamsSchema,
     prepareArguments: (args) => prepareBgRunArguments(args),
     execute: async (toolCallId, inputParams, signal) => {
@@ -98,9 +100,7 @@ export function createBackgroundTaskToolDefinitions(
       if (privileged && approvalMode !== "YOLO") {
         const gate = getGate();
         if (!gate) {
-          throw new Error(
-            "Privileged execution is unavailable without an approval gate.",
-          );
+          throw new Error(APPROVAL_UNAVAILABLE_MESSAGE);
         }
         const decision = await gate.reviewPrivilegedCall({
           toolCallId,
@@ -122,7 +122,7 @@ export function createBackgroundTaskToolDefinitions(
       } else if (!privileged && approvalMode === "let-me-review") {
         const gate = getGate();
         if (!gate) {
-          throw new Error("Execution is unavailable without an approval gate.");
+          throw new Error(APPROVAL_UNAVAILABLE_MESSAGE);
         }
         const decision = await gate.reviewBashCommand({
           toolCallId,
@@ -135,7 +135,10 @@ export function createBackgroundTaskToolDefinitions(
           ...(signal ? { signal } : {}),
         });
         if (decision.kind === "deny") {
-          throw new Error(decision.reason ?? "This call was denied.");
+          throw new Error(
+            decision.reason ??
+              "This call was denied and did not run. Do not repeat it unchanged.",
+          );
         }
       }
       if (signal?.aborted) throw new Error("aborted");

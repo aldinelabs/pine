@@ -175,7 +175,7 @@ export function deriveCompletionDeliveryGuidance(
       text: [
         "Terminal notification: enabled.",
         "Automatic follow-up turn: enabled.",
-        "Next action: do not poll or sleep merely to wait; continue only independent useful work, otherwise end this turn and wait for <background-task-notification>.",
+        "Next: a <background-task-notification> arrives when the task ends. Continue with work that does not need its result, or end your turn; do not sleep or poll to wait.",
       ].join("\n"),
     };
   }
@@ -184,8 +184,8 @@ export function deriveCompletionDeliveryGuidance(
       mode: "notification-only",
       text: [
         "Terminal notification: enabled.",
-        "Automatic follow-up turn: disabled. The terminal notification will be delivered, but it will not start an agent turn.",
-        "Next action: automatic wake-up was explicitly disabled; use bg_status/bg_logs only when deliberate monitoring is required, without tight polling.",
+        "Automatic follow-up turn: disabled. The notification will arrive in the conversation but will not start a new turn.",
+        "Next: if you need the task's state before the notification arrives, check with bg_status or bg_logs at spaced intervals rather than in a tight loop.",
       ].join("\n"),
     };
   }
@@ -196,7 +196,7 @@ export function deriveCompletionDeliveryGuidance(
       triggerOnCompletion
         ? "Automatic follow-up turn: disabled because terminal notifications are disabled. triggerOnCompletion has no effect while notifyOnCompletion is false."
         : "Automatic follow-up turn: disabled.",
-      "Next action: completion delivery was explicitly disabled; use bg_status/bg_logs only for deliberate manual monitoring, without tight polling.",
+      "Next: no notification will arrive. Check on the task with bg_status or bg_logs when you need its state, at spaced intervals rather than in a tight loop.",
     ].join("\n"),
   };
 }
@@ -219,7 +219,7 @@ export function buildCompletionNotification(
       : `  <exit-code>${String(task.exitCode)}</exit-code>`;
   const error = task.error ? `  <error>${escapeXml(task.error)}</error>` : "";
   const guidance =
-    "Terminal state and output metadata are durable. Do not call bg_status to reconfirm; use bg_logs only if output is needed.";
+    "This is the task's final state, so bg_status would show nothing new. Read the output with bg_logs only if you need it.";
   const content = [
     "<background-task-notification>",
     `  <task-id>${task.id}</task-id>`,

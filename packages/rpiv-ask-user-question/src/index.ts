@@ -14,36 +14,38 @@ export const AskUserQuestionOptionSchema = Type.Object({
   label: Type.String({
     maxLength: MAX_LABEL_LENGTH,
     description:
-      "A concise 1-5 word label for this choice. Append (Recommended) to the first label when recommending it.",
+      "The choice in 1-5 words, as the user will read it. When you recommend a choice, put it first and end its label with (Recommended).",
   }),
   description: Type.String({
-    description: "What this choice means or the trade-off it carries.",
+    description:
+      "What picking this choice means for the user, or the trade-off it carries.",
   }),
   preview: Type.Optional(
     Type.String({
       description:
-        "Optional markdown preview for a concrete artifact. Use only for single-select questions.",
+        "Markdown preview of the concrete result this choice would produce. Only for single-select questions, and only when seeing the results side by side helps the user choose.",
     }),
   ),
 });
 
 export const AskUserQuestionSchema = Type.Object({
   question: Type.String({
-    description: "The complete, clear question to ask the user.",
+    description: "The full question, as the user will read it.",
   }),
   header: Type.String({
     maxLength: MAX_HEADER_LENGTH,
-    description: "A short label for the question, up to 16 characters.",
+    description: "Short title for the question, up to 16 characters.",
   }),
   options: Type.Array(AskUserQuestionOptionSchema, {
     minItems: MIN_OPTIONS,
     maxItems: MAX_OPTIONS,
-    description: "Two to four distinct authored choices.",
+    description: "Two to four distinct choices.",
   }),
   multiSelect: Type.Optional(
     Type.Boolean({
       default: false,
-      description: "Allow selecting more than one authored choice.",
+      description:
+        "Let the user pick more than one choice, for choices that do not exclude each other.",
     }),
   ),
 });
@@ -52,13 +54,13 @@ export const AskUserQuestionParamsSchema = Type.Object({
   questions: Type.Array(AskUserQuestionSchema, {
     minItems: 1,
     maxItems: MAX_QUESTIONS,
-    description: "One to four questions to ask in a single interruption.",
+    description: "One to four questions, shown together in one prompt.",
   }),
   timeout: Type.Optional(
     Type.Number({
       minimum: 1,
       maximum: MAX_TIMEOUT_SECONDS,
-      description: `Seconds to wait for a reply in Autonomous Work mode (1-${MAX_TIMEOUT_SECONDS}). Required in Autonomous Work mode; other modes ignore it and wait until the user responds.`,
+      description: `Seconds to wait for a reply (1-${MAX_TIMEOUT_SECONDS}). Required in Autonomous Work mode, where an unanswered prompt then returns a timeout and you continue on your own; other modes ignore it and wait until the user responds.`,
     }),
   ),
 });
@@ -106,18 +108,17 @@ export interface AskUserQuestionSubmission {
 export type AskUserQuestionValidation =
   { ok: true } | { ok: false; error: AskUserQuestionError; message: string };
 
+/**
+ * Pine passes its own system prompt, so pi never renders the snippet and
+ * guidelines. The description carries all guidance; the guideline array stays
+ * empty and exported because the tool definition still references it.
+ */
 export const ASK_USER_QUESTION_PROMPT_SNIPPET =
-  "Ask the user up to four structured questions (2-4 options each) when requirements are ambiguous";
+  "Ask the user multiple-choice questions and wait for the answers";
 
-export const ASK_USER_QUESTION_PROMPT_GUIDELINES = [
-  "Use ask_user_question when the request is underspecified and a concrete user decision is required. Group all clarifying questions into one invocation.",
-  'Each question must have 2-4 authored options with concise labels and descriptions. A custom-answer field is added automatically; do not author "Other" or "Type something." options.',
-  'Set multiSelect to true when multiple answers are valid. Put a recommended option first and append "(Recommended)" to its label.',
-  "Use preview only when concrete markdown artifacts materially help compare single-select options.",
-  `In Autonomous Work mode, timeout (seconds, 1-${MAX_TIMEOUT_SECONDS}) is required. If the user does not reply in time, decide how to continue from available information.`,
-] as const;
+export const ASK_USER_QUESTION_PROMPT_GUIDELINES: readonly string[] = [];
 
-export const ASK_USER_QUESTION_DESCRIPTION = `Ask the user one or more structured questions during execution when a preference, requirement, or implementation decision is needed. Ask 1-4 questions per call, with 2-4 options per question. Every option needs a concise label and a description of its meaning or trade-off. The user can always provide a custom answer. Use multiSelect for non-exclusive choices, and use markdown previews only for concrete single-select comparisons. Do not author reserved Other, Type something., or Next options. In Autonomous Work mode, timeout is required: it sets how many seconds (1-${MAX_TIMEOUT_SECONDS}) to wait before returning a user-response timeout.`;
+export const ASK_USER_QUESTION_DESCRIPTION = `Show the user one to four multiple-choice questions in one prompt and return their answers. Use it when you need a decision the user should make, such as a preference, a requirement, or a trade-off, and ask everything you currently need in one call rather than one question at a time. The user reads the questions, labels, and descriptions, so write them for the reader the user profile describes. For a general user, use everyday words without program names, technical terms, or abbreviations, and describe what each choice changes for them rather than how it works. Each question has two to four choices, each with a short label and a description. The user can always type their own answer, so do not add choices labelled Other, Type something., or Next.`;
 
 function normalizeLineTerminators(value: string): string {
   return value.replace(/\r\n/g, "\n").replace(/\r/g, "");
@@ -201,7 +202,7 @@ export function validateAskUserQuestion(
         return {
           ok: false,
           error: "reserved_label",
-          message: `Error: Option label is reserved (${RESERVED_LABELS.join(", ")})`,
+          message: `Error: Option label is reserved (${RESERVED_LABELS.join(", ")}). The user can always type their own answer, so leave that choice out.`,
         };
       }
       if (seenLabels.has(option.label)) {
@@ -298,7 +299,7 @@ export function buildAskUserQuestionToolResult(
           type: "text" as const,
           text: result.timedOut
             ? `User response timed out after ${result.timeoutSeconds} seconds. Continue using the information already available.`
-            : "User declined to answer questions",
+            : "The user closed the questions without answering. Continue with the information you have, or ask in your reply if you cannot proceed without an answer.",
         },
       ],
       details: result,

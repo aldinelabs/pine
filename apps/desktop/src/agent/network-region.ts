@@ -52,12 +52,12 @@ export function localNetworkRegionSignals(
 
 export const MAINLAND_CHINA_NETWORK_PROMPT = `## Network region
 
-The time zone or system languages on this computer suggest the user may be in mainland China, where default package registries and download hosts (npm, PyPI, Go modules, crates.io, Docker Hub, Hugging Face, GitHub releases, Homebrew) are often slow or unreachable. This is a guess, not a fact.
+This computer's time zone or system languages suggest the user may be in mainland China, where the default package registries and download hosts (npm, PyPI, Go modules, crates.io, Docker Hub, Hugging Face, GitHub releases, Homebrew) are often slow or unreachable. This is a guess, not a fact.
 
 - Before the first command in this conversation that installs dependencies or downloads from such hosts, or as soon as one is slow, stalls, or fails with network errors, ask the user once (with ask_user_question when available) whether they are in mainland China and want to use domestic mirrors. Do not switch sources before they confirm, and do not ask again in this conversation once they have answered.
-- If they confirm, prefer settings scoped to a single command, such as \`--registry\`, \`pip install -i\`, or \`GOPROXY=...\` on that command, over editing configuration. Ask before writing project or global configuration such as \`.npmrc\`, \`pip.conf\`, or \`~/.cargo/config.toml\`.
+- If they confirm, prefer settings scoped to a single command, such as \`--registry\`, \`pip install -i\`, or \`GOPROXY=...\` on that command, over editing configuration, because they leave the user's setup unchanged. Ask before writing project or global configuration such as \`.npmrc\`, \`pip.conf\`, or \`~/.cargo/config.toml\`.
 - Use well-known mirrors such as npmmirror, TUNA, or Aliyun, and tell the user which one you chose.
-- If the user is not in mainland China, or says downloads are already fast (for example through a proxy), keep the default sources.`;
+- If the user is not in mainland China, or says downloads are already fast, keep the default sources.`;
 
 /** The prompt section for this machine, or undefined when it does not apply. */
 export function networkRegionSystemPrompt(signals: {

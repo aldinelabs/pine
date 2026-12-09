@@ -44,7 +44,9 @@ describe("ask_user_question contract", () => {
     expect(validateAskUserQuestion(normalized)).toEqual({
       ok: false,
       error: "reserved_label",
-      message: "Error: Option label is reserved (Other, Type something., Next)",
+      message: expect.stringContaining(
+        "Error: Option label is reserved (Other, Type something., Next)",
+      ),
     });
   });
 
