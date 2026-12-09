@@ -606,7 +606,7 @@ export async function createPineToolDefinitions(
     // description streams in before the command and can render immediately.
     description: Type.String({
       description:
-        "A short, imperative description of what this command does, for the user reading the transcript. Write this argument FIRST, before composing command, so readers see the intent while the call streams in. Write it in the same language the user is using in this conversation, not the model's preferred language.",
+        "A short, imperative description of what this command does, for the user reading the transcript. Word it for the reader the user profile describes: for a general user, say what it does for them in everyday words, without program names or command terms. Write this argument FIRST, before composing command, so readers see the intent while the call streams in. Write it in the same language the user is using in this conversation, not the model's preferred language.",
     }),
     command: Type.String({
       description: `${isWindows ? "PowerShell" : "Bash"} command to execute`,

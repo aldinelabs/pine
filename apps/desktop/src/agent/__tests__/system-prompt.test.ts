@@ -137,6 +137,23 @@ describe("systemPromptWithUserProfile", () => {
     expect(prompt).toContain("balanced tone");
   });
 
+  it("describes how to write for a general user only", () => {
+    const profile = createDefaultPineUserProfile();
+    const general = systemPromptWithUserProfile("base prompt", {
+      ...profile,
+      technicalBackground: "general-user",
+    });
+    const professional = systemPromptWithUserProfile("base prompt", {
+      ...profile,
+      technicalBackground: "professional-user",
+    });
+
+    expect(general).toContain("- Writing for this user:");
+    expect(general).toContain("describe the effect, not the mechanism");
+    expect(general).toContain("the description of each command you run");
+    expect(professional).not.toContain("Writing for this user");
+  });
+
   it("keeps the communication style when the Monet font is on", () => {
     const profile = {
       ...createDefaultPineUserProfile(),

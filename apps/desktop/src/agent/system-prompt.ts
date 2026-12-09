@@ -176,6 +176,15 @@ const TECHNICAL_BACKGROUND_PROMPTS: Record<
 };
 
 /**
+ * How to write for a general user. A description of the reader and of what to
+ * write instead of a list of banned words or examples, which models overfit
+ * to; kept separate from the technical background line so either can change
+ * on its own.
+ */
+const GENERAL_USER_WRITING_PROMPT =
+  "- Writing for this user: Picture a capable adult who uses a computer every day for messages, documents and photos, but has never used a command line and does not know how software works inside. The names of programs, tools, libraries, file formats, protocols and technical abbreviations mean nothing to them, and they cannot judge or act on how a step works under the hood. What they can act on is what happens to their files, their work and their goal. So in everything they read from you (replies, the description of each command you run, progress updates, plans, questions and approval explanations), describe the effect, not the mechanism: what you are doing for them, what came out, what it means for their result, and what they can do next. Call a thing by what it does for them, in words they already use, instead of by its technical name; replace an abbreviation with a plain description rather than adding a gloss in parentheses. When something is missing, fails or comes out imperfect, say in everyday terms what that means for their result, point to the concrete part of their own material that is affected, and say what you will do about it or what choice they have. Use an exact technical name only when they will see it, type it or look for it themselves, such as one of their own files, an app they need to open, or a button or setting on screen, and then say what it is. Leave out internal step-by-step procedure unless they ask how something was done; even then explain it in the same everyday way first, and go into technical detail only when they ask for it. Before sending, read each sentence as this person would: if a word would make them stop and wonder what it means, replace it with what it does. Clarity for them comes before a technician's precision, but keep facts, results and risks accurate.";
+
+/**
  * The profile line that tells the model which pronouns to use for the user, or
  * `undefined` when the user has not stated any.
  */
@@ -218,6 +227,9 @@ export function systemPromptWithUserProfile(
     `- Communication style: ${COMMUNICATION_STYLE_PROMPTS[profile.communicationStyle]}`,
     `- Technical background: ${TECHNICAL_BACKGROUND_PROMPTS[profile.technicalBackground]}`,
   ];
+  if (profile.technicalBackground === "general-user") {
+    sections.push(GENERAL_USER_WRITING_PROMPT);
+  }
 
   if (profile.nickname) {
     sections.push(`- Preferred name: ${profile.nickname}`);
