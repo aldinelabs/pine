@@ -9,6 +9,20 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.25.2] - 2026-12-09
+
+### Added
+
+- **Human-like replies**: Settings › User profile gains a "Human-like replies" switch (Beta), on by default. Pine answers first and writes in plain, complete sentences, without piles of caveats, stock disclaimers or AI-sounding filler.
+
+### Changed
+
+- **Plainer words for general users**: With Technical background set to General user, Pine describes what it does and what came out in everyday words, in its replies and in the description shown for each command, instead of program names, abbreviations and internal steps.
+- **Asks to install what the work needs**: When a tool or package Pine lacks would give a clearly better or more complete result, it asks you before installing it, saying what it does, where it comes from, what it improves and what else it changes, instead of settling for a weaker or partial result.
+- **Researches before complex work**: With Technical background set to General user, Pine first looks up how people in the field usually do a complex task and tells you in a sentence or two what it found and how that shapes its plan.
+- **The Orchestrator talks like a secretary**: It reports the work as its own errand in a project and names a session only when you need to find it in Pine. For large or cross-project goals, it plans the steps, runs sessions in parallel, checks each result and keeps going over many rounds, writing to you at milestones, when it is done or when it needs your decision.
+- **Aldine methodology removed**: The Aldine methodology switch is gone from Settings › User profile; Human-like replies takes its place.
+
 ## [0.25.1] - 2026-12-07
 
 ### Added
