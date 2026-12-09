@@ -42,6 +42,10 @@
 - 想拿到新模型，升级依赖（更新 `bun.lock`）即可；不要重新引入从上游 `main` 回填目录或整包的机制（曾让 agent 静默丢失全部工具和 system prompt）。
 - `bun run verify:pi` 会用 mock provider 真跑一轮 agent 并断言请求里带 system prompt 和工具定义（需要绑定本地端口）；排查"agent 没有工具"这类问题时先跑它。
 
+## 提示词写法
+
+- 新增或修改发给模型的文本（系统提示词、工具与参数描述、Pine 通知与提醒、审查器和其他侧模型提示词）时遵循 `docs/prompt-writing.md`：固定文本保证前缀缓存稳定，写明理由、正面表述、不加示例、不用大写强调，一条规则只放在一处。
+
 ## Pine UI 参考（pine-ops）
 
 - `apps/desktop/src/agent/pine-ops/PINE_UI.md` 是 `activate_pine_ops` 工具交给智能体的 Pine 界面参考，智能体据此向用户解释界面、指出控件位置。它必须与应用的当前状态一致。
