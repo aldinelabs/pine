@@ -1098,7 +1098,7 @@ const DISPATCHED_PREFIX = /^\[Dispatched by Pine's Orchestrator\.[^\]]*\]\s*/;
 
 /** The first message of a session the Orchestrator dispatched. */
 export function dispatchedMessage(message: string): string {
-  return `[Dispatched by Pine's Orchestrator. Pine reports your reply to the Orchestrator each time you finish a turn, so end with what the user needs to know.]\n\n${message}`;
+  return `[Dispatched by Pine's Orchestrator. Pine reports your reply to the Orchestrator each time you finish a turn, so end with what you did, what is left and anything unverified.]\n\n${message}`;
 }
 const RELAYED_PREFIX =
   /^\[Message from session (?:"([^"\]]*)" )?\(([^)\]]+)\)\]\s*/;

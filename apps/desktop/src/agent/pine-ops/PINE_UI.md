@@ -769,7 +769,13 @@ differences:
   and its notes in Memory are kept. The tab stays open on the empty Orchestrator, and the next message starts
   a new conversation.
 - When a dispatched session finishes a turn, fails or is stopped, the
-  Orchestrator replies on its own and tells the user what came of it, where
+  Orchestrator reads the result and may carry the work on, with follow-ups
+  to that session or new sessions in the same or other projects, over many
+  rounds for large or cross-project work. It speaks of the work as its own
+  and names a session only when the user needs to find it (an approval, a
+  failure, a file, or when asked). It replies on its own once the work is
+  done, something failed or stopped, it reaches a milestone worth hearing, or
+  the user's call is needed, and tells the user what came of it, where
   the work was asked for: in WeChat for work asked in WeChat (or as a desktop
   notification when WeChat cannot take more messages now), otherwise in the
   conversation with a desktop notification. Dispatched sessions raise no

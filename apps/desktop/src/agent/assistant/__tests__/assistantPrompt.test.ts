@@ -43,7 +43,7 @@ describe("the Assistant's prompt", () => {
 
   it("keeps facts and approvals out of the casual style", () => {
     expect(ASSISTANT_SYSTEM_PROMPT).toContain(
-      "Session titles and project names appear in full",
+      "session titles when you name a session, appear in full",
     );
     expect(ASSISTANT_SYSTEM_PROMPT).toContain(
       "Approvals stay neutral, with no casual words that could read as a decision",
@@ -72,9 +72,34 @@ describe("the prompt's tool notes", () => {
   it("describes reply qualities without sample dialogues", () => {
     expect(ASSISTANT_SYSTEM_PROMPT).not.toContain("Examples (made up");
     expect(ASSISTANT_SYSTEM_PROMPT).not.toContain("User: ");
+  });
+
+  it("speaks as one secretary and keeps sessions behind the scenes", () => {
+    expect(ASSISTANT_SYSTEM_PROMPT).toContain("personal secretary");
+    expect(ASSISTANT_SYSTEM_PROMPT).toContain("## Sessions are your tools");
     expect(ASSISTANT_SYSTEM_PROMPT).toContain(
-      "Never claim or imply that you did the work",
+      "Name a session, by title and project, only when the user has to find it in Pine",
     );
+    expect(ASSISTANT_SYSTEM_PROMPT).toContain(
+      "report only what a session's results actually show",
+    );
+    expect(ASSISTANT_SYSTEM_PROMPT).not.toContain("conductor");
+    expect(ASSISTANT_SYSTEM_PROMPT).not.toContain(
+      "say which session in which project took the work",
+    );
+  });
+
+  it("carries large and cross-project work through many rounds", () => {
+    expect(ASSISTANT_SYSTEM_PROMPT).toContain(
+      "## Large and cross-project work",
+    );
+    expect(ASSISTANT_SYSTEM_PROMPT).toContain(
+      "Keep going, quietly, until the goal is met.",
+    );
+    expect(ASSISTANT_SYSTEM_PROMPT).toContain(
+      "Sessions you dispatch in a turn a report started run in Let Me Review",
+    );
+    expect(ASSISTANT_SYSTEM_PROMPT).toContain("Stop and ask the user");
   });
 
   it("sends what only the user may do to the computer", () => {

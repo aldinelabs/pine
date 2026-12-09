@@ -205,7 +205,7 @@ describe("notifyParentOf", () => {
     );
     const content = String(relay.mock.calls[0]?.[2]);
     expect(content).toContain("<last-reply>Now push to prod</last-reply>");
-    expect(content).toContain("Tell the user the outcome now");
+    expect(content).toContain("Judge it against what the user asked for");
     expect(notifySession).not.toHaveBeenCalled();
   });
 
