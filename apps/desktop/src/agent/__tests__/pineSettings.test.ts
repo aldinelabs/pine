@@ -15,6 +15,7 @@ import {
   writeApprovalModelSelection,
   writeLiveTranslationModelSelection,
   writeUtilityModelSelection,
+  writeModelThinkingLevel,
 } from "../pineSettings";
 import {
   createDefaultPineUserProfile,
@@ -210,6 +211,28 @@ describe("Pine agent settings", () => {
       JSON.stringify({ remoteKeepAwake: "yes" }),
     );
     await expect(readPineAgentSettings(agentDir)).resolves.toEqual({});
+  });
+
+  it("remembers the thinking level per model and drops unknown levels", async () => {
+    const agentDir = await mkdtemp(
+      path.join(os.tmpdir(), "pine-model-thinking-levels-"),
+    );
+    temporaryDirectories.push(agentDir);
+    await writeModelThinkingLevel(agentDir, "openrouter", "a/b", "high");
+    await writeModelThinkingLevel(agentDir, "openrouter", "c", "off");
+    await writeModelThinkingLevel(agentDir, "openrouter", "a/b", "low");
+    await expect(readPineAgentSettings(agentDir)).resolves.toEqual({
+      modelThinkingLevels: { openrouter: { "a/b": "low", c: "off" } },
+    });
+    await writeFile(
+      path.join(agentDir, "pine-settings.json"),
+      JSON.stringify({
+        modelThinkingLevels: { p: { m: "extreme", n: "max" }, q: "high" },
+      }),
+    );
+    await expect(readPineAgentSettings(agentDir)).resolves.toEqual({
+      modelThinkingLevels: { p: { n: "max" } },
+    });
   });
 
   it("persists the memory switch and drops a non-boolean value", async () => {

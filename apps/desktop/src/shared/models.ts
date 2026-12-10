@@ -35,6 +35,43 @@ export type PineCustomModelApi =
 export type PineThinkingLevel =
   "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
 
+const PINE_THINKING_LEVELS: readonly PineThinkingLevel[] = [
+  "off",
+  "minimal",
+  "low",
+  "medium",
+  "high",
+  "xhigh",
+  "max",
+];
+
+export function isPineThinkingLevel(
+  value: unknown,
+): value is PineThinkingLevel {
+  return PINE_THINKING_LEVELS.includes(value as PineThinkingLevel);
+}
+
+/**
+ * The thinking level the user last picked for each model, by provider ID and
+ * then model ID (a model ID can itself contain a slash).
+ */
+export type PineModelThinkingLevels = Readonly<
+  Record<string, Readonly<Record<string, PineThinkingLevel>>>
+>;
+
+/** The level last picked for `model`, when the model still supports it. */
+export function rememberedThinkingLevel(
+  levels: PineModelThinkingLevels | undefined,
+  model: Pick<PineModelDescriptor, "id" | "providerId"> & {
+    supportedThinkingLevels: readonly PineThinkingLevel[];
+  },
+): PineThinkingLevel | undefined {
+  const level = levels?.[model.providerId]?.[model.id];
+  return level && model.supportedThinkingLevels.includes(level)
+    ? level
+    : undefined;
+}
+
 export interface PineProviderAuthMethod {
   label: string;
   type: PineAuthType;
@@ -164,6 +201,8 @@ export interface PineModelCatalog {
   selection?: PineModelSelection;
   /** Settings › Models › Default model; absent when not set. */
   defaultSelection?: PineDefaultModelSelection;
+  /** The thinking level last picked for each model. */
+  modelThinkingLevels?: PineModelThinkingLevels;
   utilitySelection?: PineUtilityModelSelection;
   approvalSelection?: PineApprovalModelSelection;
   promptRewriteSelection?: PinePromptRewriteModelSelection;

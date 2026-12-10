@@ -96,6 +96,7 @@ import {
   sideChatsDirectory,
 } from "./sideChats";
 import { deleteLiveTranscript } from "./liveContext";
+import { writeModelThinkingLevel } from "../agent/pineSettings";
 import type {
   LiveTranslationRequest,
   LiveTranslationResult,
@@ -1326,13 +1327,22 @@ export class ProjectRuntimeRegistry {
         throw new Error("Session does not belong to this window.");
       await this.resume(webContentsId, projectId, request.sessionId);
     }
-    return this.agentHost.selectModel(
+    const result = await this.agentHost.selectModel(
       this.agentDir,
       request.providerId,
       request.modelId,
       request.thinkingLevel,
       request.sessionId,
     );
+    // A pick the user made, so switching back to this model restores it. The
+    // selection already applies when it cannot be remembered.
+    await writeModelThinkingLevel(
+      this.agentDir,
+      request.providerId,
+      request.modelId,
+      request.thinkingLevel,
+    ).catch(() => undefined);
+    return result;
   }
 
   selectDefaultModel(

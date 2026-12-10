@@ -17,6 +17,7 @@ import type {
   UpdateCustomModelRequest,
   UpdateCustomProviderRequest,
 } from "@/shared/models";
+import { rememberedThinkingLevel } from "@/shared/models";
 import { preferenceStorage } from "@/lib/preferenceStorage";
 
 interface ProviderLoginState {
@@ -201,8 +202,9 @@ export const useModelsStore = defineStore("models", () => {
 
   /**
    * Points the composer of a session not yet started back at the default
-   * model, as the main process does once a new session exists. The thinking
-   * level stays as last picked when the default model supports it.
+   * model, as the main process does once a new session exists, at the thinking
+   * level last picked for that model. Without one, the current level stays
+   * when the default model supports it.
    */
   function restoreDefaultSelection(): void {
     const model = defaultSelectedModel.value;
@@ -214,9 +216,10 @@ export const useModelsStore = defineStore("models", () => {
     )
       return;
     const thinkingLevel =
-      current && model.supportedThinkingLevels.includes(current.thinkingLevel)
+      rememberedThinkingLevel(catalog.value.modelThinkingLevels, model) ??
+      (current && model.supportedThinkingLevels.includes(current.thinkingLevel)
         ? current.thinkingLevel
-        : defaultThinkingLevel(model.supportedThinkingLevels);
+        : defaultThinkingLevel(model.supportedThinkingLevels));
     catalog.value = {
       ...catalog.value,
       selection: {
@@ -445,7 +448,9 @@ export const useModelsStore = defineStore("models", () => {
     sessionId?: string,
   ): Promise<void> {
     const nextThinkingLevel =
-      thinkingLevel ?? defaultThinkingLevel(model.supportedThinkingLevels);
+      thinkingLevel ??
+      rememberedThinkingLevel(catalog.value.modelThinkingLevels, model) ??
+      defaultThinkingLevel(model.supportedThinkingLevels);
     await window.pine.selectModel({
       providerId: model.providerId,
       modelId: model.id,
@@ -457,8 +462,21 @@ export const useModelsStore = defineStore("models", () => {
       modelId: model.id,
       thinkingLevel: nextThinkingLevel,
     };
+    // The main process remembers this level for the model; mirror it so the
+    // next switch back to the model restores it without a catalog reload.
+    const levels = catalog.value.modelThinkingLevels ?? {};
+    catalog.value = {
+      ...catalog.value,
+      ...(sessionId ? {} : { selection: nextSelection }),
+      modelThinkingLevels: {
+        ...levels,
+        [model.providerId]: {
+          ...levels[model.providerId],
+          [model.id]: nextThinkingLevel,
+        },
+      },
+    };
     if (sessionId) setSessionSelection(sessionId, nextSelection);
-    else catalog.value = { ...catalog.value, selection: nextSelection };
     recordRecent(model);
   }
 

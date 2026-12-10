@@ -164,6 +164,20 @@ describe(".model", () => {
     );
   });
 
+  it("switches to the effort last picked for that model", async () => {
+    const ctx = setup();
+    ctx.fake.core.runtimes.getModelCatalog.mockResolvedValue({
+      ...CATALOG,
+      modelThinkingLevels: { acme: { beta: "minimal" } },
+    });
+    await ctx.store.flush();
+    await run(ctx, ".m beta");
+    expect(ctx.fake.core.runtimes.selectModel).toHaveBeenCalledWith(
+      W,
+      expect.objectContaining({ modelId: "beta", thinkingLevel: "minimal" }),
+    );
+  });
+
   it("needs a current session to switch", async () => {
     const ctx = setup();
     await ctx.store.update((draft) => {

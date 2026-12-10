@@ -254,6 +254,60 @@ describe("models store lists", () => {
     });
   });
 
+  it("restores the thinking level last picked for a model on switching back", async () => {
+    const store = useModelsStore();
+    store.catalog = catalog;
+    await store.select(alpha, "off");
+    await store.select(beta, "high");
+
+    await store.select(alpha);
+
+    expect(window.pine.selectModel).toHaveBeenLastCalledWith({
+      providerId: alpha.providerId,
+      modelId: alpha.id,
+      thinkingLevel: "off",
+    });
+    expect(store.selection?.thinkingLevel).toBe("off");
+  });
+
+  it("restores a remembered level from the catalog for a conversation", async () => {
+    const store = useModelsStore();
+    store.catalog = {
+      ...catalog,
+      modelThinkingLevels: { provider: { beta: "off", alpha: "max" } },
+    };
+
+    await store.select(beta, undefined, "session-1");
+    await store.select(alpha, undefined, "session-1");
+
+    expect(window.pine.selectModel).toHaveBeenNthCalledWith(1, {
+      providerId: beta.providerId,
+      modelId: beta.id,
+      sessionId: "session-1",
+      thinkingLevel: "off",
+    });
+    // Alpha does not support "max", so it falls back to its usual default.
+    expect(store.selectionFor("session-1")?.thinkingLevel).toBe("high");
+  });
+
+  it("points a new session's composer at the default model's remembered level", async () => {
+    const store = useModelsStore();
+    store.catalog = {
+      ...catalog,
+      defaultSelection: { providerId: alpha.providerId, modelId: alpha.id },
+      modelThinkingLevels: { provider: { alpha: "high" } },
+    };
+    await store.select(beta, "off");
+
+    store.restoreDefaultSelection();
+
+    expect(store.selection).toEqual({
+      providerId: alpha.providerId,
+      modelId: alpha.id,
+      thinkingLevel: "high",
+    });
+  });
+
   it("leaves a new session's composer alone without a default model", async () => {
     const store = useModelsStore();
     store.catalog = catalog;

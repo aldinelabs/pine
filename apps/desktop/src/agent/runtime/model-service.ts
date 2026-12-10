@@ -22,6 +22,7 @@ import {
   type PineModelCatalog,
   type PineProviderAuthEvent,
   type PineThinkingLevel,
+  rememberedThinkingLevel,
   type PineApprovalModelSelection,
   type PineDefaultModelSelection,
   type PinePromptRewriteModelSelection,
@@ -293,6 +294,9 @@ export class PineModelService {
       }),
       ...(validDefaultSessionSelection
         ? { defaultSelection: validDefaultSessionSelection }
+        : {}),
+      ...(pineSettings.modelThinkingLevels
+        ? { modelThinkingLevels: pineSettings.modelThinkingLevels }
         : {}),
       ...(validUtilitySelection
         ? { utilitySelection: validUtilitySelection }
@@ -568,31 +572,42 @@ export class PineModelService {
    * Points the next new session back at the default model, when one is set.
    * A new session starts on Pi's saved model, which the composer of a session
    * not yet started changes; once that session exists, the next one starts
-   * on the default again. The thinking level stays as last picked.
+   * on the default again, at the thinking level last picked for that model
+   * (or the current level when none was picked yet).
    */
   async restoreDefaultSessionModel(agentDir: string): Promise<void> {
-    const selection = (await readPineAgentSettings(agentDir))
-      .defaultSessionModel;
+    const pineSettings = await readPineAgentSettings(agentDir);
+    const selection = pineSettings.defaultSessionModel;
     if (!selection) return;
     const runtime = await this.getModelRuntime(agentDir);
-    if (
-      !runtime.hasConfiguredAuth(selection.providerId) ||
-      !runtime.getModel(selection.providerId, selection.modelId)
-    )
-      return;
+    const model = runtime.getModel(selection.providerId, selection.modelId);
+    if (!runtime.hasConfiguredAuth(selection.providerId) || !model) return;
+    const thinkingLevel = rememberedThinkingLevel(
+      pineSettings.modelThinkingLevels,
+      {
+        providerId: selection.providerId,
+        id: selection.modelId,
+        supportedThinkingLevels: getSupportedThinkingLevels(model),
+      },
+    );
     const settings = SettingsManager.create(process.cwd(), agentDir, {
       projectTrusted: false,
     });
     await settings.reload();
-    if (
-      settings.getDefaultProvider() === selection.providerId &&
-      settings.getDefaultModel() === selection.modelId
-    )
-      return;
-    settings.setDefaultModelAndProvider(
-      selection.providerId,
-      selection.modelId,
-    );
+    const modelChanged =
+      settings.getDefaultProvider() !== selection.providerId ||
+      settings.getDefaultModel() !== selection.modelId;
+    const levelChanged =
+      thinkingLevel !== undefined &&
+      settings.getDefaultThinkingLevel() !== thinkingLevel;
+    if (!modelChanged && !levelChanged) return;
+    if (modelChanged)
+      settings.setDefaultModelAndProvider(
+        selection.providerId,
+        selection.modelId,
+      );
+    if (thinkingLevel && levelChanged)
+      settings.setDefaultThinkingLevel(thinkingLevel);
     await settings.flush();
   }
 

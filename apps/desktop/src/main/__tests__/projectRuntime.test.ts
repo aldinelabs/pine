@@ -21,6 +21,7 @@ import type {
 } from "../../shared/sessions";
 import { ProjectSessionService } from "../sessions";
 import { ProjectRuntimeRegistry } from "../projectRuntime";
+import { readPineAgentSettings } from "../../agent/pineSettings";
 import { TEMPORARY_WORKSPACE_PROJECT_ID } from "../../shared/projects";
 import { projectSessionDirectory } from "../../shared/sessionPaths";
 
@@ -870,6 +871,34 @@ describe("ProjectRuntimeRegistry", () => {
       );
     } finally {
       await registry.dispose(1);
+    }
+  });
+
+  it("remembers the thinking level picked for a model", async () => {
+    const agentHost = createAgentHost();
+    const agentDir = await mkdtemp(path.join(os.tmpdir(), "pine-agent-"));
+    const registry = new ProjectRuntimeRegistry(agentHost, agentDir);
+    const { dataRoot, project } = await createRuntimeFixture();
+
+    try {
+      await registry.open(1, project, {
+        attachmentsRoot: path.join(dataRoot, "attachments"),
+        cacheRoot: path.join(dataRoot, "cache"),
+        projectRoot: dataRoot,
+        sessionsRoot: path.join(dataRoot, "sessions"),
+      });
+      await registry.selectModel(1, {
+        providerId: "provider",
+        modelId: "model-b",
+        thinkingLevel: "high",
+      });
+
+      expect(
+        (await readPineAgentSettings(agentDir)).modelThinkingLevels,
+      ).toEqual({ provider: { "model-b": "high" } });
+    } finally {
+      await registry.dispose(1);
+      await rm(agentDir, { recursive: true, force: true });
     }
   });
 

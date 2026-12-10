@@ -600,7 +600,10 @@ From top to bottom:
      than one level. With Guide buttons on, it starts with "How models work",
      which opens the "Models and providers" guide, and, when the slider is
      shown, "How reasoning effort works", which opens the "Reasoning effort"
-     guide, above a divider.
+     guide, above a divider. Pine remembers the reasoning effort last picked
+     for each model: switching to a model, including a new session going
+     back to the default model, restores that effort; a model never picked
+     before starts on its usual default.
    - Sessions the agent starts: when asked, the agent can start a separate
      session that works in the background in this or another project. It
      appears in the left sidebar without opening a tab or changing the active

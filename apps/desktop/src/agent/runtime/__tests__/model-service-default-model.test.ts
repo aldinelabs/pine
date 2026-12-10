@@ -7,7 +7,10 @@ import {
 } from "@earendil-works/pi-coding-agent";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PineModelService } from "../model-service";
-import { readPineAgentSettings } from "../../pineSettings";
+import {
+  readPineAgentSettings,
+  writeModelThinkingLevel,
+} from "../../pineSettings";
 
 vi.mock("../decisions-models", () => ({
   decisionsModelDescriptors: vi.fn(() => Promise.resolve([])),
@@ -18,7 +21,7 @@ vi.mock("../../media/video-models", () => ({
 
 const MODELS = [
   { provider: "provider", id: "alpha" },
-  { provider: "provider", id: "beta" },
+  { provider: "provider", id: "beta", reasoning: true },
 ];
 
 let agentDir: string;
@@ -91,6 +94,27 @@ it("goes back to the default after a session started on another model", async ()
   await service.restoreDefaultSessionModel(agentDir);
 
   expect(await piDefault()).toEqual(["provider", "beta"]);
+});
+
+it("restores the thinking level last picked for the default model", async () => {
+  await service.selectDefaultModel(agentDir, {
+    providerId: "provider",
+    modelId: "beta",
+  });
+  await writeModelThinkingLevel(agentDir, "provider", "beta", "low");
+  await pickForNextSession("alpha");
+
+  await service.restoreDefaultSessionModel(agentDir);
+
+  const settings = SettingsManager.create(process.cwd(), agentDir, {
+    projectTrusted: false,
+  });
+  await settings.reload();
+  expect(await piDefault()).toEqual(["provider", "beta"]);
+  expect(settings.getDefaultThinkingLevel()).toBe("low");
+  expect((await service.getModelCatalog(agentDir)).modelThinkingLevels).toEqual(
+    { provider: { beta: "low" } },
+  );
 });
 
 it("keeps the last pick once the default model is cleared", async () => {

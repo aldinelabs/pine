@@ -15,6 +15,7 @@ import type {
   PineModelSelection,
   PineThinkingLevel,
 } from "../../../shared/models";
+import { rememberedThinkingLevel } from "../../../shared/models";
 import type { PineSessionSummary } from "../../../shared/sessions";
 import { WECHAT_CLIENT_ID } from "../../../shared/wechatRemote";
 import { RespondApprovalRequestSchema } from "../../core/requestSchemas";
@@ -402,10 +403,11 @@ async function model(
   if (await isViewOnly(ctx, current)) return viewRefusal(ctx, current);
   const selection = await selectionOf(ctx, current, catalog);
   const keep =
-    selection &&
+    rememberedThinkingLevel(catalog?.modelThinkingLevels, target) ??
+    (selection &&
     target.supportedThinkingLevels.includes(selection.thinkingLevel)
       ? selection.thinkingLevel
-      : defaultLevel(target);
+      : defaultLevel(target));
   await applyModel(ctx, current, target, keep);
   return reply(
     render("R-MODEL", ctx.lang, {

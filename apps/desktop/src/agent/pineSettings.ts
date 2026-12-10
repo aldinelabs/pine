@@ -14,7 +14,10 @@ import type {
   PinePromptRewriteModelSelection,
   PineLiveTranslationModelSelection,
   PineUtilityModelSelection,
+  PineModelThinkingLevels,
+  PineThinkingLevel,
 } from "../shared/models";
+import { isPineThinkingLevel } from "../shared/models";
 import {
   isPineAutoApprovalSettings,
   isPineCompletionSignalMode,
@@ -67,6 +70,8 @@ export interface PineAgentSettings {
   videoModel?: PineVideoModelSelection;
   /** Settings › Models › Default model: every new session starts on it. */
   defaultSessionModel?: PineDefaultModelSelection;
+  /** The thinking level last picked for each model, restored on switching. */
+  modelThinkingLevels?: PineModelThinkingLevels;
   utilityModel?: PineUtilityModelSelection;
   approvalModel?: PineApprovalModelSelection;
   promptRewriteModel?: PinePromptRewriteModelSelection;
@@ -104,6 +109,24 @@ function isModelSelection(
     typeof selection.modelId === "string" &&
     selection.modelId.length > 0
   );
+}
+
+function readModelThinkingLevels(
+  value: unknown,
+): PineModelThinkingLevels | undefined {
+  if (typeof value !== "object" || value === null || Array.isArray(value))
+    return undefined;
+  const levels: Record<string, Record<string, PineThinkingLevel>> = {};
+  for (const [providerId, models] of Object.entries(value)) {
+    if (typeof models !== "object" || models === null || Array.isArray(models))
+      continue;
+    const valid = Object.entries(models as Record<string, unknown>).filter(
+      (entry): entry is [string, PineThinkingLevel] =>
+        isPineThinkingLevel(entry[1]),
+    );
+    if (valid.length > 0) levels[providerId] = Object.fromEntries(valid);
+  }
+  return Object.keys(levels).length > 0 ? levels : undefined;
 }
 
 function isPineUserProfile(value: unknown): value is PineUserProfile {
@@ -215,6 +238,9 @@ export async function readPineAgentSettings(
     const imageModel = settings.imageModel;
     const videoModel = settings.videoModel;
     const defaultSessionModel = settings.defaultSessionModel;
+    const modelThinkingLevels = readModelThinkingLevels(
+      settings.modelThinkingLevels,
+    );
     const utilityModel = settings.utilityModel;
     const approvalModel = settings.approvalModel;
     const promptRewriteModel = settings.promptRewriteModel;
@@ -278,6 +304,7 @@ export async function readPineAgentSettings(
       ...(isModelSelection(imageModel) ? { imageModel } : {}),
       ...(isModelSelection(videoModel) ? { videoModel } : {}),
       ...(isModelSelection(defaultSessionModel) ? { defaultSessionModel } : {}),
+      ...(modelThinkingLevels ? { modelThinkingLevels } : {}),
       ...(isModelSelection(utilityModel) ? { utilityModel } : {}),
       ...(isModelSelection(approvalModel) ? { approvalModel } : {}),
       ...(isModelSelection(promptRewriteModel) ? { promptRewriteModel } : {}),
@@ -319,6 +346,25 @@ export async function writeDefaultSessionModelSelection(
     if (defaultSessionModel) next.defaultSessionModel = defaultSessionModel;
     else delete next.defaultSessionModel;
     return next;
+  });
+}
+
+/** Remembers `thinkingLevel` as the level last picked for this model. */
+export async function writeModelThinkingLevel(
+  agentDir: string,
+  providerId: string,
+  modelId: string,
+  thinkingLevel: PineThinkingLevel,
+): Promise<void> {
+  await updatePineAgentSettingsFile(agentDir, (current) => {
+    const levels = readModelThinkingLevels(current.modelThinkingLevels) ?? {};
+    return {
+      ...current,
+      modelThinkingLevels: {
+        ...levels,
+        [providerId]: { ...levels[providerId], [modelId]: thinkingLevel },
+      },
+    };
   });
 }
 
