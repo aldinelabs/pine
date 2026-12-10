@@ -1,0 +1,60 @@
+diff --git a/node_modules/pi-mcp-adapter/.bun-tag-4bfb6d2c9eea23e9 b/.bun-tag-4bfb6d2c9eea23e9
+new file mode 100644
+index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+diff --git a/mcp-panel.ts b/mcp-panel.ts
+index 72277fe96e7397e021eb46766d908a3ca01392be..17d673ece6676662e35c68960b6cf36fa60b9d60 100644
+--- a/mcp-panel.ts
++++ b/mcp-panel.ts
+@@ -130,7 +130,7 @@ class McpPanelView implements Component {
+     private readonly theme: McpPanelTheme,
+   ) {}
+ 
+-  render(width: number): string[] {
++  render(width: number): readonly string[] {
+     const panelWidth = Math.max(0, width);
+     const innerWidth = Math.max(0, panelWidth - 2);
+     const state = this.getState();
+@@ -1073,7 +1073,7 @@ class McpPanel {
+     };
+   }
+ 
+-  render(width: number): string[] {
++  render(width: number): readonly string[] {
+     return this.view.render(width);
+   }
+ 
+diff --git a/mcp-setup-panel.ts b/mcp-setup-panel.ts
+index c55511dbec286896305c96194b1e683018c5e14f..732a80aec53bf2a14a34e0d4275f643ce5f18bad 100644
+--- a/mcp-setup-panel.ts
++++ b/mcp-setup-panel.ts
+@@ -98,7 +98,7 @@ class McpSetupPanelView implements Component {
+     private readonly theme: McpPanelTheme,
+   ) {}
+ 
+-  render(width: number): string[] {
++  render(width: number): readonly string[] {
+     const panelWidth = Math.max(MIN_PANEL_WIDTH, width);
+     const innerWidth = panelWidth - 2;
+     const contentWidth = this.contentWidth(innerWidth);
+@@ -723,7 +723,7 @@ export class McpSetupPanel {
+     };
+   }
+ 
+-  render(width: number): string[] {
++  render(width: number): readonly string[] {
+     return this.view.render(width);
+   }
+ 
+diff --git a/tool-result-renderer.ts b/tool-result-renderer.ts
+index 1aae6e44e44fead81e7f538255e0dd0f86767085..84049b5b09091f10d1fe46c9008c04935e2bd02e 100644
+--- a/tool-result-renderer.ts
++++ b/tool-result-renderer.ts
+@@ -145,7 +145,7 @@ class CollapsibleText implements Component {
+     this.footerText = new Text(`${ellipsis}\n${expandHint}`, 0, 0);
+   }
+ 
+-  render(width: number): string[] {
++  render(width: number): readonly string[] {
+     if (this.expanded) {
+       return this.fullText.render(width);
+     }
