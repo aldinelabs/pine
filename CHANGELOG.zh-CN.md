@@ -8,6 +8,17 @@ English version: [CHANGELOG.md](./CHANGELOG.md).
 
 ## [Unreleased]
 
+## [0.25.3] - 2026-12-09
+
+### 新增
+
+- **按模型记住推理强度**：你在输入框里或在微信里用 `.model` 为某个模型选过的推理强度会被记住；切回这个模型，或新会话用回默认模型时，会沿用上次的强度。从没设置过的模型，或记下的强度已不再支持时，按原来的默认值开始。
+- **新模型**：模型列表新增 GPT-6.2 Sol 和 GPT-6.2 Astra（OpenAI API 与 ChatGPT 订阅）、Gemini 4 Carbon、Hydrogen 和 Neon、MiniMax-M4、GLM-5.4，以及 Qwen Token Plan 里的 Qwen4 Max 和 Kimi K3.1 Pro。
+
+### 变更
+
+- **下架一批旧模型**：Claude Sonnet 4.5、GPT-4、GPT-4 Turbo、o1、o1-pro、o3-mini、o4-mini 以及若干较早的 Mistral 和 Devstral 模型不再出现在模型列表里。
+
 ## [0.25.2] - 2026-12-09
 
 ### 新增

@@ -9,6 +9,17 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.25.3] - 2026-12-09
+
+### Added
+
+- **Reasoning effort remembered per model**: Pine remembers the reasoning effort you last picked for each model, in the composer or with `.model` in WeChat, and uses it again when you switch back to that model or a new session starts on your default model. A model you have never set, or whose remembered level it no longer supports, starts at the usual default.
+- **New models**: GPT-6.2 Sol and GPT-6.2 Astra (OpenAI API and ChatGPT subscription), Gemini 4 Carbon, Hydrogen and Neon, MiniMax-M4, GLM-5.4, and Qwen4 Max and Kimi K3.1 Pro in the Qwen Token Plan are now available in the model picker.
+
+### Changed
+
+- **Older models retired from the list**: Claude Sonnet 4.5, GPT-4, GPT-4 Turbo, o1, o1-pro, o3-mini, o4-mini and several older Mistral and Devstral models no longer appear in the model picker.
+
 ## [0.25.2] - 2026-12-09
 
 ### Added
