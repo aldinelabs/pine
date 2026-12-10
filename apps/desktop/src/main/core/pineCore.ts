@@ -282,6 +282,7 @@ export class PineCore {
             selection.modelId,
             thinkingLevel,
             sessionId,
+            true,
           );
         },
         prompt: async (sessionId, message, locale) => {

@@ -172,6 +172,7 @@ async function handleRequest(request: AgentWorkerRequest): Promise<void> {
         request.modelId,
         request.thinkingLevel,
         request.sessionId,
+        request.transient === true,
       );
       break;
     case "models:select-default":

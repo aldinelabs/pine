@@ -5,7 +5,7 @@ import {
   SettingsManager,
   type ModelRuntime,
 } from "@earendil-works/pi-coding-agent";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PineModelService } from "../model-service";
 import {
   readPineAgentSettings,
@@ -143,4 +143,77 @@ it("rejects a model that does not exist", async () => {
       modelId: "missing",
     }),
   ).rejects.toThrow("Model not found.");
+});
+
+describe("a pick in a running session", () => {
+  function serviceWithLiveSession(): {
+    service: PineModelService;
+    setModel: ReturnType<typeof vi.fn>;
+    setThinkingLevel: ReturnType<typeof vi.fn>;
+  } {
+    const setModel = vi.fn(() => Promise.resolve());
+    const setThinkingLevel = vi.fn();
+    const live = {
+      session: {
+        setModel,
+        setThinkingLevel,
+        settingsManager: { flush: vi.fn(() => Promise.resolve()) },
+      },
+    };
+    const liveService = new PineModelService({
+      emit: vi.fn(),
+      getLiveSession: () => live as never,
+      getLiveSessions: () => [],
+      applyContextCompactionStrategy: vi.fn(),
+    });
+    vi.spyOn(liveService, "getModelRuntime").mockImplementation(() =>
+      service.getModelRuntime(agentDir),
+    );
+    return { service: liveService, setModel, setThinkingLevel };
+  }
+
+  it("becomes the next session's model right away without a default", async () => {
+    const {
+      service: liveService,
+      setModel,
+      setThinkingLevel,
+    } = serviceWithLiveSession();
+
+    await liveService.selectModel(agentDir, "provider", "beta", "high", "s1");
+
+    expect(setModel).toHaveBeenCalledWith(MODELS[1], { persist: true });
+    expect(setThinkingLevel).toHaveBeenCalledWith("high", { persist: true });
+  });
+
+  it("leaves the default model in charge of new sessions", async () => {
+    await service.selectDefaultModel(agentDir, {
+      providerId: "provider",
+      modelId: "alpha",
+    });
+    const {
+      service: liveService,
+      setModel,
+      setThinkingLevel,
+    } = serviceWithLiveSession();
+
+    await liveService.selectModel(agentDir, "provider", "beta", "high", "s1");
+
+    expect(setModel).toHaveBeenCalledWith(MODELS[1], { persist: false });
+    expect(setThinkingLevel).toHaveBeenCalledWith("high", { persist: false });
+  });
+
+  it("leaves new sessions alone when an automation applies its model", async () => {
+    const { service: liveService, setModel } = serviceWithLiveSession();
+
+    await liveService.selectModel(
+      agentDir,
+      "provider",
+      "beta",
+      "high",
+      "s1",
+      true,
+    );
+
+    expect(setModel).toHaveBeenCalledWith(MODELS[1], { persist: false });
+  });
 });

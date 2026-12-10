@@ -462,12 +462,14 @@ export const useModelsStore = defineStore("models", () => {
       modelId: model.id,
       thinkingLevel: nextThinkingLevel,
     };
-    // The main process remembers this level for the model; mirror it so the
-    // next switch back to the model restores it without a catalog reload.
+    // The main process remembers this level for the model, and without a
+    // default model also makes a session's pick the one the next new session
+    // starts on; mirror both so they apply without a catalog reload.
     const levels = catalog.value.modelThinkingLevels ?? {};
+    const followsPick = !sessionId || !catalog.value.defaultSelection;
     catalog.value = {
       ...catalog.value,
-      ...(sessionId ? {} : { selection: nextSelection }),
+      ...(followsPick ? { selection: nextSelection } : {}),
       modelThinkingLevels: {
         ...levels,
         [model.providerId]: {

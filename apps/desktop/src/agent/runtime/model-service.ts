@@ -507,6 +507,7 @@ export class PineModelService {
     modelId: string,
     thinkingLevel: PineThinkingLevel,
     sessionId?: string,
+    transient = false,
   ): Promise<{ disposed: boolean }> {
     const runtime = await this.getModelRuntime(agentDir);
     const model = runtime.getModel(providerId, modelId);
@@ -523,8 +524,14 @@ export class PineModelService {
     const live = sessionId ? this.options.getLiveSession(sessionId) : undefined;
     if (sessionId && !live) throw new Error("Session is not active.");
     if (live) {
-      await live.session.setModel(model);
-      live.session.setThinkingLevel(normalizedThinkingLevel);
+      // The user's pick in a running session is also the model the next new
+      // session starts on, saved right away. A default model the user set
+      // keeps that role instead.
+      const persist =
+        !transient &&
+        !(await readPineAgentSettings(agentDir)).defaultSessionModel;
+      await live.session.setModel(model, { persist });
+      live.session.setThinkingLevel(normalizedThinkingLevel, { persist });
       this.options.applyContextCompactionStrategy(
         live,
         live.contextCompactionStrategy,

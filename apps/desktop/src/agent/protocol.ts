@@ -425,6 +425,8 @@ export type AgentWorkerRequest =
       providerId: string;
       sessionId?: string;
       thinkingLevel: PineThinkingLevel;
+      /** Not the user's pick, so new sessions do not start on it. */
+      transient?: true;
     }
   | {
       id: string;

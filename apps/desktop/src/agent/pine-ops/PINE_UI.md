@@ -578,7 +578,8 @@ From top to bottom:
      selected model's provider icon (e.g. OpenRouter), drawn in a single
      colour that matches the control's text.
      A new session starts on the Default model from Models settings when
-     one is set, otherwise on the model last picked for a new session.
+     one is set, otherwise on the model last picked in any Model menu (a
+     new session's or a running one's), remembered as soon as it is picked.
    - Narrow composer (a phone, a split or narrow window): the footer
      compacts step by step instead of letting controls overlap. The approval
      mode shows only its icon, then Context usage drops the session cost, the
@@ -1221,7 +1222,7 @@ the user opens themselves do not pulse.
     changes only how Pine looks, not how it writes), inverted documents in
     dark mode.
   - Models: first "Default model": "Not specified" by default, so a new
-    session starts on the model last picked for a new session. "Choose
+    session starts on the model last picked in any Model menu. "Choose
     model" sets one, and from then on every new session starts on it (the
     Model menu of a new session can still change it for that session, and
     the next new session starts on the default again); "Clear" goes back to

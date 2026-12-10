@@ -1547,6 +1547,7 @@ export class PineAgentRuntime {
     modelId: string,
     thinkingLevel: PineThinkingLevel,
     sessionId?: string,
+    transient = false,
   ): Promise<{ disposed: boolean }> {
     return this.modelService.selectModel(
       agentDir,
@@ -1554,6 +1555,7 @@ export class PineAgentRuntime {
       modelId,
       thinkingLevel,
       sessionId,
+      transient,
     );
   }
 

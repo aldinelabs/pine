@@ -186,6 +186,7 @@ export interface AgentHost {
     modelId: string,
     thinkingLevel: PineThinkingLevel,
     sessionId?: string,
+    transient?: boolean,
   ): Promise<{ disposed: boolean }>;
   selectDefaultModel(
     agentDir: string,
@@ -532,6 +533,7 @@ export class AgentProcessHost implements AgentHost {
     modelId: string,
     thinkingLevel: PineThinkingLevel,
     sessionId?: string,
+    transient = false,
   ): Promise<{ disposed: boolean }> {
     return this.request({
       type: "models:select",
@@ -540,6 +542,7 @@ export class AgentProcessHost implements AgentHost {
       modelId,
       thinkingLevel,
       ...(sessionId ? { sessionId } : {}),
+      ...(transient ? { transient: true as const } : {}),
     });
   }
 

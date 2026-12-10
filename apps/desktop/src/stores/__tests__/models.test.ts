@@ -91,10 +91,33 @@ describe("models store lists", () => {
     ).toEqual([pineModelKey(alpha)]);
   });
 
-  it("targets model changes to one conversation without changing defaults", async () => {
+  it("makes a conversation's pick the next new session's model without a default", async () => {
     const store = useModelsStore();
     store.catalog = {
       ...catalog,
+      selection: {
+        providerId: alpha.providerId,
+        modelId: alpha.id,
+        thinkingLevel: "high",
+      },
+    };
+
+    await store.select(beta, "off", "session-1");
+
+    expect(store.selection).toEqual({
+      providerId: beta.providerId,
+      modelId: beta.id,
+      thinkingLevel: "off",
+    });
+    expect(store.selectionFor("session-1")).toEqual(store.selection);
+    expect(store.recentModels).toEqual([beta]);
+  });
+
+  it("keeps a new session on the default model when a conversation picks another", async () => {
+    const store = useModelsStore();
+    store.catalog = {
+      ...catalog,
+      defaultSelection: { providerId: alpha.providerId, modelId: alpha.id },
       selection: {
         providerId: alpha.providerId,
         modelId: alpha.id,
