@@ -19,6 +19,10 @@ English version: [CHANGELOG.md](./CHANGELOG.md).
 
 - **下架一批旧模型**：Claude Sonnet 4.5、GPT-4、GPT-4 Turbo、o1、o1-pro、o3-mini、o4-mini 以及若干较早的 Mistral 和 Devstral 模型不再出现在模型列表里。
 
+### 修复
+
+- 没有设置默认模型时，在进行中会话的模型菜单里，或在微信里用 `.model` 选的模型现在会立即被记住，下一个新会话会用它开始，而不是回到更早选过的模型。
+
 ## [0.25.2] - 2026-12-09
 
 ### 新增

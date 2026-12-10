@@ -20,6 +20,10 @@ Every release section here has a matching section in the Chinese changelog.
 
 - **Older models retired from the list**: Claude Sonnet 4.5, GPT-4, GPT-4 Turbo, o1, o1-pro, o3-mini, o4-mini and several older Mistral and Devstral models no longer appear in the model picker.
 
+### Fixed
+
+- When no Default model is set, a model picked in a running session's Model menu, or with `.model` in WeChat, is now remembered right away, so the next new session starts on it instead of an older pick.
+
 ## [0.25.2] - 2026-12-09
 
 ### Added
