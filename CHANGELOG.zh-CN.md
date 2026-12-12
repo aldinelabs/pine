@@ -8,6 +8,16 @@ English version: [CHANGELOG.md](./CHANGELOG.md).
 
 ## [Unreleased]
 
+## [0.25.6] - 2026-12-12
+
+### 新增
+
+- **ChatGPT 订阅登录也能让 GPT-6.3 Astra 看视频**：Pine 会在你的电脑上把附加的视频（MP4、M4V、MOV、WebM）拆成画面和音轨，再交给 GPT-6.3 Astra，所以用 OpenAI 密钥或 ChatGPT 订阅都能让它看视频。它还可以只取视频里的一段再细看。这项能力在桌面应用中可用。
+
+### 修复
+
+- 给 GPT-6.3 Astra 发视频时，不会再报错“Hosted video preview cannot be combined with tools that require a client handoff”。
+
 ## [0.25.5] - 2026-12-11
 
 ### 新增

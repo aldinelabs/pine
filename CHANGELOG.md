@@ -9,6 +9,16 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.25.6] - 2026-12-12
+
+### Added
+
+- **GPT-6.3 Astra watches video with ChatGPT sign-in too**: Pine now turns an attached video (MP4, M4V, MOV, WebM) into frames and its soundtrack on your computer and sends those to GPT-6.3 Astra, so it watches video with an OpenAI key or a ChatGPT subscription. It can also look again at just one part of a video for more detail. This works in the desktop app.
+
+### Fixed
+
+- Sending a video to GPT-6.3 Astra no longer fails with "Hosted video preview cannot be combined with tools that require a client handoff".
+
 ## [0.25.5] - 2026-12-11
 
 ### Added
