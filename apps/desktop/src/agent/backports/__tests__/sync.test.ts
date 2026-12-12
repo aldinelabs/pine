@@ -46,7 +46,7 @@ describe("ModelBackportSync", () => {
     const predecessor = runtime.getModel("openai", "gpt-6.2-astra");
     expect(model).toMatchObject({
       name: "GPT-6.3 Astra",
-      contextWindow: 258_000,
+      contextWindow: 400_000,
       provider: "openai",
       api: "openai-responses",
       compat: predecessor?.compat,
@@ -55,7 +55,7 @@ describe("ModelBackportSync", () => {
     expect(nativeMediaSupport(model)).toEqual({ audio: true, video: true });
     expect(
       runtime.getModel("openrouter", "openai/gpt-6.3-astra"),
-    ).toMatchObject({ api: "openai-completions" });
+    ).toMatchObject({ api: "openai-completions", contextWindow: 1_050_000 });
   });
 
   it("lists gpt-6.3-astra for the ChatGPT sign-in without changing its auth", async () => {
@@ -74,7 +74,7 @@ describe("ModelBackportSync", () => {
     const predecessor = runtime.getModel("openai-codex", "gpt-6.2-astra");
     expect(model).toMatchObject({
       name: "GPT-6.3 Astra",
-      contextWindow: predecessor?.contextWindow,
+      contextWindow: 258_000,
       api: "openai-codex-responses",
       baseUrl: predecessor?.baseUrl,
       compat: predecessor?.compat,

@@ -34,23 +34,25 @@ export interface ModelBackport {
  * when pi-ai also sends its media natively; see docs/model-backports.md.
  */
 export const MODEL_BACKPORTS: readonly ModelBackport[] = [
+  // The same model takes a different context window on each platform: 400k
+  // through the OpenAI API, 258k with the ChatGPT sign-in, and the full
+  // 1,050,000 on OpenRouter.
   {
     provider: "openai",
     id: "gpt-6.3-astra",
     basedOn: "gpt-6.2-astra",
-    overrides: { name: "GPT-6.3 Astra", contextWindow: 258_000 },
+    overrides: { name: "GPT-6.3 Astra", contextWindow: 400_000 },
     media: { audio: true, video: true },
     source:
       "https://developers.openai.com/api/docs/models/gpt-6.3-astra (2026-12-11)",
   },
   {
-    // ChatGPT sign-in. Codex keeps the predecessor's 272k default context.
-    // Codex documents no Files API, so audio goes inline and video, which
-    // needs an uploaded file, stays off.
+    // ChatGPT sign-in. Codex documents no Files API, so audio goes inline
+    // and video, which needs an uploaded file, stays off.
     provider: "openai-codex",
     id: "gpt-6.3-astra",
     basedOn: "gpt-6.2-astra",
-    overrides: { name: "GPT-6.3 Astra" },
+    overrides: { name: "GPT-6.3 Astra", contextWindow: 258_000 },
     media: { audio: true, video: false },
     source:
       "https://learn.chatgpt.com/docs/models, https://learn.chatgpt.com/codex/pricing (2026-12-11)",
@@ -59,7 +61,7 @@ export const MODEL_BACKPORTS: readonly ModelBackport[] = [
     provider: "openrouter",
     id: "openai/gpt-6.3-astra",
     basedOn: "openai/gpt-6.2-astra",
-    overrides: { name: "OpenAI: GPT-6.3 Astra" },
+    overrides: { name: "OpenAI: GPT-6.3 Astra", contextWindow: 1_050_000 },
     source: "https://openrouter.ai/openai/gpt-6.3-astra (2026-12-11)",
   },
 ];
