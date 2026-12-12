@@ -52,7 +52,7 @@ describe("ModelBackportSync", () => {
       compat: predecessor?.compat,
       thinkingLevelMap: predecessor?.thinkingLevelMap,
     });
-    expect(nativeMediaSupport(model)).toEqual({ audio: true, video: true });
+    expect(nativeMediaSupport(model)).toEqual({ audio: true });
     expect(
       runtime.getModel("openrouter", "openai/gpt-6.3-astra"),
     ).toMatchObject({ api: "openai-completions", contextWindow: 1_050_000 });
@@ -79,7 +79,7 @@ describe("ModelBackportSync", () => {
       baseUrl: predecessor?.baseUrl,
       compat: predecessor?.compat,
     });
-    expect(nativeMediaSupport(model)).toEqual({ audio: true, video: false });
+    expect(nativeMediaSupport(model)).toEqual({ audio: true });
     expect(supportsFilesApi(model)).toBe(false);
     expect(runtime.hasConfiguredAuth("openai-codex")).toBe(false);
     expect(

@@ -2774,7 +2774,7 @@ export class PineAgentRuntime {
    * off and on again, the same switches then yield the same tool list.
    */
   /**
-   * Sends `read_media` attachments as the provider's own audio and video
+   * Sends `read_media` attachments as the provider's own audio
    * input; see {@link transformNativeMediaPayload}.
    */
   private async transformNativeMedia(

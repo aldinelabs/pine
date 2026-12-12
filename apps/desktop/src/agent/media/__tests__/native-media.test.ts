@@ -10,6 +10,7 @@ import { ModelBackportSync } from "../../backports/sync";
 import {
   createReadMediaTool,
   decodeMarker,
+  encodeMarker,
   NativeMediaUploads,
   READ_MEDIA_TOOL_NAME,
   transformNativeMediaPayload,
@@ -76,10 +77,16 @@ describe("read_media", () => {
       /read_media takes audio/,
     );
   });
+
+  it("refuses video", async () => {
+    await expect(readMedia("shot.mp4", Buffer.from("ftyp"))).rejects.toThrow(
+      /read_media takes audio/,
+    );
+  });
 });
 
 describe("transformNativeMediaPayload", () => {
-  const media = { audio: true, video: true };
+  const media = { audio: true };
 
   it("follows the tool output with an input_audio part", async () => {
     const { text, marker } = await readMedia("clip.wav", Buffer.from("RIFF"));
@@ -88,7 +95,7 @@ describe("transformNativeMediaPayload", () => {
       media,
       readFile: (target) => readFile(target),
       uploadFileId,
-    })) as { input: unknown[]; tools: unknown[] };
+    })) as { input: unknown[]; tools?: unknown };
 
     expect(uploadFileId).toHaveBeenCalledWith(marker, expect.any(Uint8Array));
     expect(result.input).toHaveLength(4);
@@ -104,7 +111,7 @@ describe("transformNativeMediaPayload", () => {
         { type: "input_audio", file_id: "file-audio" },
       ],
     });
-    expect(result.tools).toEqual([{ type: "video_read", execution: "server" }]);
+    expect(result.tools).toBeUndefined();
   });
 
   it("sends small audio inline when the upload fails", async () => {
@@ -120,25 +127,40 @@ describe("transformNativeMediaPayload", () => {
     });
   });
 
-  it("references video through the hosted video_read tool", async () => {
-    const { text } = await readMedia("shot.mp4", Buffer.from("ftyp"));
+  it("leaves function tools alone and never declares hosted video_read", async () => {
+    // The hosted video_read tool cannot be combined with function tools.
+    const { text } = await readMedia("clip.mp3", Buffer.from("ID3"));
+    const tools = [{ type: "function", name: "read" }];
     const result = (await transformNativeMediaPayload(
-      { ...payloadWith(text), tools: [{ type: "function", name: "read" }] },
+      { ...payloadWith(text), tools },
       {
         media,
         readFile: (target) => readFile(target),
-        uploadFileId: () => Promise.resolve("file-video"),
+        uploadFileId: () => Promise.resolve("file-audio"),
       },
-    )) as { input: { content?: unknown[] }[]; tools: unknown[] };
-    expect(result.input[3].content?.[1]).toEqual({
-      type: "input_video_reference",
-      execution: "server",
-      file_id: "file-video",
-    });
-    expect(result.tools).toEqual([
-      { type: "function", name: "read" },
-      { type: "video_read", execution: "server" },
-    ]);
+    )) as { tools: unknown[] };
+    expect(result.tools).toEqual(tools);
+  });
+
+  it("does not send video attached by an earlier version", async () => {
+    await writeFile(path.join(root, "shot.mp4"), Buffer.from("ftyp"));
+    const marker: NativeMediaMarker = {
+      kind: "video",
+      path: path.join(root, "shot.mp4"),
+      mimeType: "video/mp4",
+      sha256: createHash("sha256").update(Buffer.from("ftyp")).digest("hex"),
+      bytes: 4,
+    };
+    const uploadFileId = vi.fn();
+    const result = (await transformNativeMediaPayload(
+      payloadWith(`Attached shot.mp4.\n${encodeMarker(marker)}`),
+      { media, readFile: (target) => readFile(target), uploadFileId },
+    )) as { input: { output?: string }[]; tools?: unknown };
+    expect(uploadFileId).not.toHaveBeenCalled();
+    expect(result.input).toHaveLength(3);
+    expect(result.input[2].output).toMatch(/Video is not sent/);
+    expect(result.input[2].output).not.toContain("pine-native-media");
+    expect(result.tools).toBeUndefined();
   });
 
   it("tells the model when the file changed since it was attached", async () => {
@@ -158,7 +180,7 @@ describe("transformNativeMediaPayload", () => {
   it("sends audio inline when the provider has no Files API", async () => {
     const { text } = await readMedia("clip.m4a", Buffer.from("ftypM4A"));
     const result = (await transformNativeMediaPayload(payloadWith(text), {
-      media: { audio: true, video: false },
+      media: { audio: true },
       readFile: (target) => readFile(target),
     })) as { input: { content?: unknown[] }[]; tools?: unknown };
     expect(result.input[3].content?.[1]).toEqual({
@@ -180,7 +202,7 @@ describe("transformNativeMediaPayload", () => {
         ),
       ),
       {
-        media: { audio: true, video: false },
+        media: { audio: true },
         readFile: (target) =>
           Promise.resolve(target === marker.path ? large : new Uint8Array()),
       },
@@ -193,7 +215,7 @@ describe("transformNativeMediaPayload", () => {
     const { text } = await readMedia("clip.mp3", Buffer.from("ID3"));
     const payload = payloadWith(text, "bash");
     const result = await transformNativeMediaPayload(payload, {
-      media: { audio: true, video: false },
+      media: { audio: true },
       readFile: (target) => readFile(target),
       uploadFileId: vi.fn(),
     });
@@ -261,7 +283,7 @@ describe("transformNativeMediaPayload", () => {
         maxRetries: 0,
         onPayload: async (payload) => {
           captured = await transformNativeMediaPayload(payload, {
-            media: { audio: true, video: true },
+            media: { audio: true },
             readFile: (target) => readFile(target),
             uploadFileId: () => Promise.resolve("file-audio"),
           });
@@ -281,6 +303,9 @@ describe("transformNativeMediaPayload", () => {
         { type: "input_audio", file_id: "file-audio" },
       ],
     });
+    expect((captured as { tools?: unknown[] }).tools ?? []).not.toContainEqual(
+      expect.objectContaining({ type: "video_read" }),
+    );
   });
 });
 
@@ -357,7 +382,7 @@ describe("transformNativeMediaPayload on the ChatGPT sign-in", () => {
         transport: "sse",
         onPayload: async (payload: unknown) => {
           captured = await transformNativeMediaPayload(payload, {
-            media: { audio: true, video: false },
+            media: { audio: true },
             readFile: (target) => readFile(target),
           });
           return captured;
@@ -392,9 +417,9 @@ describe("transformNativeMediaPayload on the ChatGPT sign-in", () => {
 
 describe("NativeMediaUploads", () => {
   const marker: NativeMediaMarker = {
-    kind: "video",
-    path: "/tmp/shot.mp4",
-    mimeType: "video/mp4",
+    kind: "audio",
+    path: "/tmp/clip.mp3",
+    mimeType: "audio/mpeg",
     sha256: "abc",
     bytes: 4,
   };

@@ -6,9 +6,12 @@ import { Type, type Static } from "typebox";
 import type { NativeMediaSupport } from "../backports/catalog";
 
 /**
- * Native audio and video input for models whose API reads them (the OpenAI
- * Responses API's `input_audio` part and `video_read` tool, and Codex's
- * Responses route for inline audio).
+ * Native audio input for models whose API reads it: the `input_audio` part
+ * of the OpenAI Responses API and of Codex's Responses route.
+ *
+ * Video is not sent. The API's hosted `video_read` tool cannot be combined
+ * with function tools, which every Pine request carries, and its client mode
+ * would need Pine to answer the model's frame requests itself.
  *
  * pi-ai's messages only carry text and images, so `read_media` returns a
  * marker line and {@link transformNativeMediaPayload} turns it into the
@@ -18,6 +21,7 @@ import type { NativeMediaSupport } from "../backports/catalog";
 
 export const READ_MEDIA_TOOL_NAME = "read_media";
 
+/** `video` only appears in markers written by earlier versions. */
 export type NativeMediaKind = "audio" | "video";
 
 const AUDIO_MIME_TYPES: Record<string, string> = {
@@ -28,17 +32,8 @@ const AUDIO_MIME_TYPES: Record<string, string> = {
   wav: "audio/wav",
 };
 
-const VIDEO_MIME_TYPES: Record<string, string> = {
-  m4v: "video/mp4",
-  mov: "video/quicktime",
-  mp4: "video/mp4",
-  webm: "video/webm",
-};
-
 /** OpenAI's upload limit for one audio file. */
 export const MAX_AUDIO_BYTES = 100 * 1024 * 1024;
-/** OpenAI's Files API limit for one file. */
-export const MAX_VIDEO_BYTES = 512 * 1024 * 1024;
 /** Uploaded media expires on the provider after this long, and Pine uploads it again. */
 export const UPLOAD_TTL_SECONDS = 30 * 24 * 60 * 60;
 
@@ -52,15 +47,9 @@ export interface NativeMediaMarker {
   bytes: number;
 }
 
-export function nativeMediaKind(
-  filePath: string,
-): { kind: NativeMediaKind; mimeType: string } | undefined {
-  const extension = path.extname(filePath).slice(1).toLowerCase();
-  const audio = AUDIO_MIME_TYPES[extension];
-  if (audio) return { kind: "audio", mimeType: audio };
-  const video = VIDEO_MIME_TYPES[extension];
-  if (video) return { kind: "video", mimeType: video };
-  return undefined;
+/** MIME type of an audio file `read_media` takes, by extension. */
+export function nativeAudioMimeType(filePath: string): string | undefined {
+  return AUDIO_MIME_TYPES[path.extname(filePath).slice(1).toLowerCase()];
 }
 
 export function encodeMarker(marker: NativeMediaMarker): string {
@@ -105,7 +94,7 @@ function formatBytes(bytes: number): string {
 const readMediaParams = Type.Object({
   path: Type.String({
     description:
-      "Audio or video file to attach, relative to the working folder or absolute. Audio: .wav, .mp3, .m4a, .ogg, .oga. Video: .mp4, .m4v, .mov, .webm.",
+      "Audio file to attach, relative to the working folder or absolute: .wav, .mp3, .m4a, .ogg or .oga.",
   }),
 });
 
@@ -115,51 +104,49 @@ export interface ReadMediaToolOptions {
   authorizeRead(targetPath: string): Promise<string>;
 }
 
-/** The `read_media` tool; Pine only activates it for models with native media. */
+/** The `read_media` tool; Pine only activates it for models with native audio. */
 export function createReadMediaTool(options: ReadMediaToolOptions) {
   return defineTool({
     name: READ_MEDIA_TOOL_NAME,
     label: "Read Media",
     description:
-      "Attach an audio or video file so you can listen to it or watch it yourself, with its sound, instead of relying on a transcript or description. The file is sent to the model provider with your next request and stays in the conversation, so later turns can refer to it without attaching it again. Use it when the user shares or points to a recording or clip and the answer depends on what it sounds or looks like. Audio up to 20 minutes and 100 MiB; video up to 512 MiB. For images, use read.",
+      "Attach an audio file so you can listen to it yourself instead of relying on a transcript or description. The file is sent to the model provider with your next request and stays in the conversation, so later turns can refer to it without attaching it again. Use it when the user shares or points to a recording and the answer depends on what it sounds like. Audio up to 20 minutes and 100 MiB. For images, use read; you cannot watch video, so work from its file name and any transcript.",
     parameters: readMediaParams,
     prepareArguments: (args) => args as Static<typeof readMediaParams>,
     execute: async (_toolCallId, params) => {
       const requested = path.resolve(options.cwd, params.path.trim());
-      const type = nativeMediaKind(requested);
-      if (!type) {
+      const mimeType = nativeAudioMimeType(requested);
+      if (!mimeType) {
         throw new Error(
-          `read_media takes audio (.wav, .mp3, .m4a, .ogg, .oga) or video (.mp4, .m4v, .mov, .webm). For images use read; convert other formats first.`,
+          `read_media takes audio (.wav, .mp3, .m4a, .ogg, .oga). For images use read; convert other audio formats first.`,
         );
       }
       const target = await options.authorizeRead(requested);
       const info = await stat(target);
       if (!info.isFile()) throw new Error(`${params.path} is not a file.`);
-      const limit = type.kind === "audio" ? MAX_AUDIO_BYTES : MAX_VIDEO_BYTES;
       if (info.size === 0) throw new Error(`${params.path} is empty.`);
-      if (info.size > limit) {
+      if (info.size > MAX_AUDIO_BYTES) {
         throw new Error(
-          `${params.path} is ${formatBytes(info.size)}; the ${type.kind} limit is ${formatBytes(limit)}. Trim or compress it first.`,
+          `${params.path} is ${formatBytes(info.size)}; the audio limit is ${formatBytes(MAX_AUDIO_BYTES)}. Trim or compress it first.`,
         );
       }
       const bytes = await readFile(target);
       const marker: NativeMediaMarker = {
-        kind: type.kind,
+        kind: "audio",
         path: target,
-        mimeType: type.mimeType,
+        mimeType,
         sha256: sha256(bytes),
         bytes: bytes.byteLength,
       };
-      const verb = type.kind === "audio" ? "listen to" : "watch";
       return {
         content: [
           {
             type: "text" as const,
-            text: `Attached ${path.basename(target)} (${type.kind}, ${formatBytes(bytes.byteLength)}). It follows this result for you to ${verb}.\n${encodeMarker(marker)}`,
+            text: `Attached ${path.basename(target)} (audio, ${formatBytes(bytes.byteLength)}). It follows this result for you to listen to.\n${encodeMarker(marker)}`,
           },
         ],
         details: {
-          kind: type.kind,
+          kind: "audio",
           path: target,
           bytes: bytes.byteLength,
         },
@@ -256,9 +243,9 @@ export interface NativeMediaTransformOptions {
   media: NativeMediaSupport;
   readFile(filePath: string): Promise<Uint8Array>;
   /**
-   * Provider file id for this media; the transform falls back to inline audio
+   * Provider file id for this audio; the transform falls back to inline audio
    * when it fails. Leave it out for a provider without a Files API: audio is
-   * then sent inline and video, which needs a file id, is not sent.
+   * then sent inline.
    */
   uploadFileId?(marker: NativeMediaMarker, bytes: Uint8Array): Promise<string>;
 }
@@ -274,10 +261,8 @@ function isRecord(value: unknown): value is JsonRecord {
 
 /**
  * Rewrites a Responses API payload: every `read_media` output with a marker
- * is followed by a user item that carries the media itself, and the request
- * declares the hosted `video_read` tool when the model reads video, on every
- * request so the cached prefix does not change when a video first appears.
- * Returns undefined when nothing changed.
+ * is followed by a user item that carries the audio itself. Returns
+ * undefined when nothing changed.
  */
 export async function transformNativeMediaPayload(
   payload: unknown,
@@ -333,16 +318,8 @@ export async function transformNativeMediaPayload(
     });
   }
 
-  let tools = payload.tools;
-  if (options.media.video) {
-    const list = Array.isArray(tools) ? tools : [];
-    if (!list.some((tool) => isRecord(tool) && tool.type === "video_read")) {
-      tools = [...list, { type: "video_read", execution: "server" }];
-      changed = true;
-    }
-  }
   if (!changed) return undefined;
-  return { ...payload, input, ...(tools ? { tools } : {}) };
+  return { ...payload, input };
 }
 
 /** The media part for a marker, or a note for the model when it cannot be sent. */
@@ -350,8 +327,11 @@ async function mediaPart(
   marker: NativeMediaMarker,
   options: NativeMediaTransformOptions,
 ): Promise<JsonRecord | string> {
-  if (!options.media[marker.kind]) {
-    return `The current model cannot ${marker.kind === "audio" ? "listen to audio" : "watch video"}, so this file was not sent.`;
+  if (marker.kind !== "audio") {
+    return "Video is not sent to the model, so this file was not sent. Work from its file name and any transcript.";
+  }
+  if (!options.media.audio) {
+    return "The current model cannot listen to audio, so this file was not sent.";
   }
   let bytes: Uint8Array;
   try {
@@ -363,20 +343,16 @@ async function mediaPart(
     return "The file changed after it was attached, so it was not sent. Call read_media again to attach the current version.";
   }
   if (!options.uploadFileId) {
-    if (marker.kind === "audio" && bytes.byteLength <= MAX_INLINE_AUDIO_BYTES) {
+    if (bytes.byteLength <= MAX_INLINE_AUDIO_BYTES) {
       return inlineAudio(marker, bytes);
     }
-    return marker.kind === "audio"
-      ? `The file is ${formatBytes(bytes.byteLength)}; this provider takes audio up to ${formatBytes(MAX_INLINE_AUDIO_BYTES)}, so it was not sent. Trim or compress it, then call read_media again.`
-      : "This provider cannot receive video files, so it was not sent.";
+    return `The file is ${formatBytes(bytes.byteLength)}; this provider takes audio up to ${formatBytes(MAX_INLINE_AUDIO_BYTES)}, so it was not sent. Trim or compress it, then call read_media again.`;
   }
   try {
     const fileId = await options.uploadFileId(marker, bytes);
-    return marker.kind === "audio"
-      ? { type: "input_audio", file_id: fileId }
-      : { type: "input_video_reference", execution: "server", file_id: fileId };
+    return { type: "input_audio", file_id: fileId };
   } catch (error) {
-    if (marker.kind === "audio" && bytes.byteLength <= MAX_INLINE_AUDIO_BYTES) {
+    if (bytes.byteLength <= MAX_INLINE_AUDIO_BYTES) {
       return inlineAudio(marker, bytes);
     }
     const reason = error instanceof Error ? error.message : String(error);
