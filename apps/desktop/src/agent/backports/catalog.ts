@@ -1,0 +1,81 @@
+import type { AnyModel, Api, Model } from "@earendil-works/pi-ai";
+
+/**
+ * Media a model reads natively beyond pi-ai's `text` and `image` inputs.
+ * pi-ai's `Model.input` has no way to say this yet, so Pine keeps it here.
+ */
+export interface NativeMediaSupport {
+  audio: boolean;
+  video: boolean;
+}
+
+/**
+ * A model Pine lists before the pinned pi-ai release (or the pi.dev catalog)
+ * ships it. Each entry is derived from a predecessor that pi-ai already lists,
+ * so it inherits that model's compat flags, input limits and pricing shape,
+ * and only the fields that differ are written here.
+ */
+export interface ModelBackport {
+  provider: string;
+  id: string;
+  /** Model of the same provider whose catalog entry is the starting point. */
+  basedOn: string;
+  /** Fields that differ from {@link basedOn}. `id` and `provider` are set for you. */
+  overrides: Partial<Omit<Model<Api>, "id" | "provider">>;
+  /** Native media beyond pi-ai's inputs; only honored on `openai-responses`. */
+  media?: NativeMediaSupport;
+  /** Where the facts in `overrides` come from, for the next person who checks them. */
+  source: string;
+}
+
+/**
+ * Pine's backports. The catalog part retires itself at runtime once pi-ai or
+ * the pi.dev catalog lists the same provider and id. Remove an entry only
+ * when pi-ai also sends its media natively; see docs/model-backports.md.
+ */
+export const MODEL_BACKPORTS: readonly ModelBackport[] = [
+  {
+    provider: "openai",
+    id: "gpt-6.3-astra",
+    basedOn: "gpt-6.2-astra",
+    overrides: { name: "GPT-6.3 Astra", contextWindow: 258_000 },
+    media: { audio: true, video: true },
+    source:
+      "https://developers.openai.com/api/docs/models/gpt-6.3-astra (2026-12-11)",
+  },
+  {
+    provider: "openrouter",
+    id: "openai/gpt-6.3-astra",
+    basedOn: "openai/gpt-6.2-astra",
+    overrides: { name: "OpenAI: GPT-6.3 Astra" },
+    source: "https://openrouter.ai/openai/gpt-6.3-astra (2026-12-11)",
+  },
+];
+
+/** Builds the catalog entry of a backport from its predecessor. */
+export function deriveBackportModel(
+  backport: ModelBackport,
+  predecessor: AnyModel,
+): AnyModel {
+  return {
+    ...predecessor,
+    ...backport.overrides,
+    id: backport.id,
+    provider: backport.provider,
+  } as AnyModel;
+}
+
+/**
+ * Native audio and video support of a model, or undefined when it only reads
+ * what pi-ai's `Model.input` says. Only the OpenAI Responses API takes these
+ * parts, so the same id behind another API reports nothing.
+ */
+export function nativeMediaSupport(
+  model: Pick<Model<Api>, "provider" | "id" | "api"> | undefined,
+  backports: readonly ModelBackport[] = MODEL_BACKPORTS,
+): NativeMediaSupport | undefined {
+  if (!model || model.api !== "openai-responses") return undefined;
+  return backports.find(
+    (entry) => entry.provider === model.provider && entry.id === model.id,
+  )?.media;
+}

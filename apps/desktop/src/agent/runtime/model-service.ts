@@ -68,6 +68,7 @@ import { videoModelDescriptors } from "../media/video-models";
 import type { LiveAgentSession } from "./session-state";
 import type { PiProvidersStatus } from "../../shared/piProviders";
 import { PiProviderSync } from "./pi-provider-sync";
+import { ModelBackportSync } from "../backports/sync";
 
 interface PendingAuthPrompt {
   loginId: string;
@@ -89,6 +90,7 @@ export interface PineModelServiceOptions {
 export class PineModelService {
   private readonly modelRuntimes = new Map<string, Promise<ModelRuntime>>();
   private readonly piProviderSyncs = new Map<string, PiProviderSync>();
+  private readonly backportSyncs = new Map<string, ModelBackportSync>();
   private readonly loginControllers = new Map<string, AbortController>();
   private readonly pendingAuthPrompts = new Map<string, PendingAuthPrompt>();
 
@@ -107,11 +109,37 @@ export class PineModelService {
         this.piProviderSyncs.set(agentDir, sync);
         // Pi's providers are optional; a broken file never blocks Pine's own.
         await sync.sync().catch(() => undefined);
+        const backports = new ModelBackportSync(created);
+        this.backportSyncs.set(agentDir, backports);
+        this.syncBackports(agentDir);
         return created;
       });
       this.modelRuntimes.set(agentDir, runtime);
     }
     return runtime;
+  }
+
+  /**
+   * Refreshes the runtime's catalogs, then re-applies Pine's model backports,
+   * whose registered list would otherwise hide what the refresh changed.
+   */
+  private async refreshRuntime(
+    agentDir: string,
+    runtime: ModelRuntime,
+    options: Parameters<ModelRuntime["refresh"]>[0],
+  ): Promise<Awaited<ReturnType<ModelRuntime["refresh"]>>> {
+    const result = await runtime.refresh(options);
+    this.syncBackports(agentDir);
+    return result;
+  }
+
+  /** A broken backport never blocks the catalog pi-ai provides. */
+  private syncBackports(agentDir: string): void {
+    try {
+      this.backportSyncs.get(agentDir)?.sync();
+    } catch (error) {
+      console.warn("[pine] model backports were not applied", error);
+    }
   }
 
   /** What Pine reads from Pi's models.json; never includes keys. */
@@ -330,7 +358,7 @@ export class PineModelService {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15_000);
     try {
-      const result = await runtime.refresh({
+      const result = await this.refreshRuntime(agentDir, runtime, {
         allowNetwork: true,
         force: true,
         signal: controller.signal,
@@ -378,7 +406,7 @@ export class PineModelService {
       );
     }
     await writeCustomModel(agentDir, input);
-    await runtime.refresh({ allowNetwork: false });
+    await this.refreshRuntime(agentDir, runtime, { allowNetwork: false });
     const configError = runtime.getError();
     if (configError) throw new Error(configError);
     return this.getModelCatalog(agentDir);
@@ -395,7 +423,7 @@ export class PineModelService {
       );
     }
     await writeUpdatedCustomModel(agentDir, input);
-    await runtime.refresh({ allowNetwork: false });
+    await this.refreshRuntime(agentDir, runtime, { allowNetwork: false });
     const configError = runtime.getError();
     if (configError) throw new Error(configError);
     return this.getModelCatalog(agentDir);
@@ -407,7 +435,7 @@ export class PineModelService {
   ): Promise<PineModelCatalog> {
     const runtime = await this.getModelRuntime(agentDir);
     await removeCustomModel(agentDir, input);
-    await runtime.refresh({ allowNetwork: false });
+    await this.refreshRuntime(agentDir, runtime, { allowNetwork: false });
     const configError = runtime.getError();
     if (configError) throw new Error(configError);
     return this.getModelCatalog(agentDir);
@@ -419,7 +447,7 @@ export class PineModelService {
   ): Promise<PineModelCatalog> {
     const runtime = await this.getModelRuntime(agentDir);
     await writeUpdatedCustomProvider(agentDir, input);
-    await runtime.refresh({ allowNetwork: false });
+    await this.refreshRuntime(agentDir, runtime, { allowNetwork: false });
     const configError = runtime.getError();
     if (configError) throw new Error(configError);
     return this.getModelCatalog(agentDir);
@@ -431,7 +459,7 @@ export class PineModelService {
   ): Promise<PineModelCatalog> {
     const runtime = await this.getModelRuntime(agentDir);
     await removeCustomProvider(agentDir, input);
-    await runtime.refresh({ allowNetwork: false });
+    await this.refreshRuntime(agentDir, runtime, { allowNetwork: false });
     const configError = runtime.getError();
     if (configError) throw new Error(configError);
     return this.getModelCatalog(agentDir);
@@ -466,6 +494,8 @@ export class PineModelService {
         },
         prompt: (prompt) => this.waitForAuthPrompt(loginId, prompt),
       });
+      // A key can narrow a provider's catalog, as OpenRouter's does.
+      this.syncBackports(agentDir);
       return { credentialType: credential.type };
     } finally {
       this.loginControllers.delete(loginId);
@@ -498,6 +528,7 @@ export class PineModelService {
     providerId: string,
   ): Promise<{ disposed: boolean }> {
     await (await this.getModelRuntime(agentDir)).logout(providerId);
+    this.syncBackports(agentDir);
     return { disposed: true };
   }
 
