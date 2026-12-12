@@ -36,9 +36,14 @@ import {
   type InlineExtension,
   type ModelRuntime,
 } from "@earendil-works/pi-coding-agent";
-import { type AssistantMessage, type Context } from "@earendil-works/pi-ai";
+import {
+  type Api,
+  type AssistantMessage,
+  type Context,
+  type Model,
+} from "@earendil-works/pi-ai";
 import { randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   createMcpAdapter,
@@ -225,6 +230,11 @@ import {
 } from "../shared/automation";
 import { IMAGE_MODEL_PROVIDER_ID } from "./media/models";
 import { CHATGPT_AUTH_PROVIDER_ID } from "./media/codex-images";
+import {
+  NativeMediaUploads,
+  transformNativeMediaPayload,
+} from "./media/native-media";
+import { nativeMediaSupport } from "./backports/catalog";
 import { PineSkillRepository } from "./skills/repository";
 import { PineMemoryRepository } from "./memory/repository";
 import { MEMORY_SYSTEM_PROMPT, memoryNotice } from "./memory/prompt";
@@ -317,6 +327,7 @@ import {
   toolNamesForCompactionRoute,
   toolNamesForComputerUseState,
   toolNamesForMediaGenerationState,
+  toolNamesForNativeMedia,
   toolNamesForSkillAuthoringState,
   toolNamesForInterimAnswers,
   toolNamesForMemory,
@@ -509,6 +520,7 @@ const LIVE_CONTEXT_READ_TIMEOUT_MS = 10_000;
 const LIVE_CONTEXT_CAPTURE_TIMEOUT_MS = 15_000;
 export class PineAgentRuntime {
   private readonly liveSessions = new Map<string, LiveAgentSession>();
+  private readonly nativeMediaUploads = new Map<string, NativeMediaUploads>();
   private readonly replySuggestionRequests = new Map<string, AbortController>();
   private readonly pendingApprovals = new Map<string, PendingUserApproval>();
   private readonly pendingQuestionnaires = new Map<
@@ -1929,6 +1941,17 @@ export class PineAgentRuntime {
           additionalSkillPaths: piProjectSkillPaths(location.cwd),
           extensionFactories: [
             {
+              name: "pine-native-media",
+              factory: (pi) => {
+                // read_media follows the model, so switching models
+                // updates the tool set before the next request.
+                pi.on("model_select", () => this.syncActiveTools(live));
+                pi.on("before_provider_request", async (event, ctx) =>
+                  this.transformNativeMedia(live, event.payload, ctx.model),
+                );
+              },
+            },
+            {
               name: "pine-approval-mode",
               factory: (pi) => {
                 pi.on("before_agent_start", () => {
@@ -2750,6 +2773,47 @@ export class PineAgentRuntime {
    * of pi's, which appends newly active tools: after switching a tool group
    * off and on again, the same switches then yield the same tool list.
    */
+  /**
+   * Sends `read_media` attachments as the provider's own audio and video
+   * input; see {@link transformNativeMediaPayload}.
+   */
+  private async transformNativeMedia(
+    live: LiveAgentSession,
+    payload: unknown,
+    model: Model<Api> | undefined,
+  ): Promise<unknown> {
+    const media = nativeMediaSupport(model);
+    if (
+      !model ||
+      !media ||
+      (payload as { model?: unknown } | null)?.model !== model.id
+    ) {
+      return undefined;
+    }
+    const agentDir = live.agentDir;
+    const uploads =
+      this.nativeMediaUploads.get(agentDir) ??
+      new NativeMediaUploads(path.join(agentDir, "native-media-uploads.json"));
+    this.nativeMediaUploads.set(agentDir, uploads);
+    return transformNativeMediaPayload(payload, {
+      media,
+      readFile: (filePath) => readFile(filePath),
+      uploadFileId: async (marker, bytes) => {
+        const runtime = await this.getModelRuntime(agentDir);
+        const auth = (await runtime.getAuth(model))?.auth;
+        if (!auth?.apiKey) {
+          throw new Error(`No API key is configured for ${model.provider}.`);
+        }
+        return uploads.fileId({
+          baseUrl: model.baseUrl,
+          apiKey: auth.apiKey,
+          marker,
+          bytes,
+        });
+      },
+    });
+  }
+
   private syncActiveTools(
     live: LiveAgentSession,
     options: { canonicalOrder?: boolean } = {},
@@ -2806,7 +2870,10 @@ export class PineAgentRuntime {
           live.tinyFishApiKey !== undefined,
         );
     const filtered = toolNamesForToolGroups(
-      toolNamesForState,
+      toolNamesForNativeMedia(
+        toolNamesForState,
+        nativeMediaSupport(live.session.model) !== undefined,
+      ),
       live.toolGroups,
       mcpToolNames,
     );

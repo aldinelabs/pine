@@ -10,6 +10,7 @@ import {
   toolNamesForCompactionRoute,
   toolNamesForInterimAnswers,
   toolNamesForMemory,
+  toolNamesForNativeMedia,
   toolNamesForSubSession,
 } from "../session-state";
 
@@ -129,5 +130,13 @@ describe("sessionSummary", () => {
     };
     expect(sessionSummary(sessionWith([entry])).liveContext).toBe(true);
     expect(sessionSummary(sessionWith([])).liveContext).toBeUndefined();
+  });
+});
+
+describe("toolNamesForNativeMedia", () => {
+  it("offers read_media only to models that read media natively", () => {
+    const names = ["read", "read_media", "bash"];
+    expect(toolNamesForNativeMedia(names, true)).toEqual(names);
+    expect(toolNamesForNativeMedia(names, false)).toEqual(["read", "bash"]);
   });
 });

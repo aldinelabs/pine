@@ -1,3 +1,4 @@
+import { READ_MEDIA_TOOL_NAME } from "../media/native-media";
 import {
   approvalModeFromEntries,
   isLiveContextSession,
@@ -441,6 +442,16 @@ export function toolNamesForMediaGenerationState(
         name as (typeof MEDIA_GENERATION_DYNAMIC_TOOL_NAMES)[number],
       ),
   );
+}
+
+/** `read_media` is offered only while the session's model reads audio or video natively. */
+export function toolNamesForNativeMedia(
+  toolNames: readonly string[],
+  supported: boolean,
+): string[] {
+  return supported
+    ? [...toolNames]
+    : toolNames.filter((name) => name !== READ_MEDIA_TOOL_NAME);
 }
 
 export function textFromMessageContent(content: unknown): string {

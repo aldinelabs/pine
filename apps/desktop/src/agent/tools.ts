@@ -89,6 +89,7 @@ import type { ToolGate } from "./gate";
 import type { PineApprovalMode } from "../shared/agent";
 import type { PineImageModelSelection } from "../shared/models";
 import { resolveImageReference } from "./media/image-input";
+import { createReadMediaTool } from "./media/native-media";
 import {
   createTinyFishToolDefinitions,
   type TinyFishToolFactoryOptions,
@@ -1118,5 +1119,9 @@ Presenting does not add the file to the session's artifacts. Submit deliverables
     ...backgroundTaskTools,
     ...tinyFishTools,
     ...mediaTools,
+    createReadMediaTool({
+      cwd: location.cwd,
+      authorizeRead: (target) => policy.authorize(target, "read"),
+    }),
   ] as ToolDefinition[];
 }

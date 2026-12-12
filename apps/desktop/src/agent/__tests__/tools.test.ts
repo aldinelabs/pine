@@ -545,6 +545,7 @@ describeSandbox("createPineToolDefinitions", { timeout: 30_000 }, () => {
       "todo",
       "datetime",
       "report_progress",
+      "read_media",
     ]);
     const scratchDirectory = path.join(
       path.dirname(location.sessionsRoot),

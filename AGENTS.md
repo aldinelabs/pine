@@ -40,6 +40,7 @@
 
 - Pine 运行的 `@earendil-works/pi-*` 以 `bun.lock` 里解析出的 npm 发布版本为准，包括 `pi-ai` 自带的模型目录；不对 `node_modules` 做任何覆盖或回填，本地 `dev` / `build` 与 CI 打包都不改动已安装的包。
 - 想拿到新模型，升级依赖（更新 `bun.lock`）即可；不要重新引入从上游 `main` 回填目录或整包的机制（曾让 agent 静默丢失全部工具和 system prompt）。
+- pi-ai 发版前需要接入的新模型或新能力（如原生音频、视频），走 `docs/model-backports.md` 描述的 backport 层：只通过 pi 的公开 API 注册，pi-ai 带上同一模型后自动退出。
 - `bun run verify:pi` 会用 mock provider 真跑一轮 agent 并断言请求里带 system prompt 和工具定义（需要绑定本地端口）；排查"agent 没有工具"这类问题时先跑它。
 
 ## 提示词写法
