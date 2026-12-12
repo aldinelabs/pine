@@ -1,0 +1,65 @@
+name: prune-r2
+
+# Removes old installers from R2 without releasing, by the same rules the
+# release workflow applies after each release. Dry run lists only.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: List what would be removed without deleting anything.
+        required: true
+        type: boolean
+        default: true
+      keep_releases:
+        description: Number of newest releases/v*/ folders to keep.
+        required: true
+        type: string
+        default: "3"
+
+permissions:
+  contents: read
+
+# Shares the release group so pruning never overlaps a release upload.
+concurrency:
+  group: production-release
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    name: Prune old releases from R2
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Read R2 settings
+        id: r2
+        run: |
+          CONFIG=.pine/release.json
+          if [ "$(jq -r '.r2.enabled' "$CONFIG")" != "true" ]; then
+            echo "R2 is disabled in $CONFIG" >&2
+            exit 1
+          fi
+          PREFIX=$(jq -r '.r2.prefix // ""' "$CONFIG")
+          if [ -n "$PREFIX" ] && [ "${PREFIX%/}" = "$PREFIX" ]; then
+            PREFIX="${PREFIX}/"
+          fi
+          {
+            echo "account_id=$(jq -r '.r2.accountId' "$CONFIG")"
+            echo "bucket=$(jq -r '.r2.bucket' "$CONFIG")"
+            echo "prefix=$PREFIX"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Prune
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          R2_ACCOUNT_ID: ${{ steps.r2.outputs.account_id }}
+          R2_BUCKET: ${{ steps.r2.outputs.bucket }}
+          R2_PREFIX: ${{ steps.r2.outputs.prefix }}
+          KEEP_RELEASES: ${{ inputs.keep_releases }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: bash .github/scripts/prune-r2.sh

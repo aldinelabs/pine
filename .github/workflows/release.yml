@@ -232,7 +232,8 @@ jobs:
 
       # GitHub Releases keeps every version, so R2 only needs the recent ones.
       # Runs after the GitHub release exists; a failure here leaves extra
-      # objects behind and does not fail the release.
+      # objects behind and does not fail the release. prune-r2.yml runs the
+      # same script by hand.
       - name: Prune old releases from R2
         if: needs.precheck.outputs.r2_enabled == 'true'
         continue-on-error: true
@@ -245,33 +246,7 @@ jobs:
           R2_ACCOUNT_ID: ${{ needs.precheck.outputs.r2_account_id }}
           R2_BUCKET: ${{ needs.precheck.outputs.r2_bucket }}
           R2_PREFIX: ${{ needs.precheck.outputs.r2_prefix }}
-          VERSION: ${{ needs.precheck.outputs.version }}
+          EXPECTED_VERSION: ${{ needs.precheck.outputs.version }}
           KEEP_RELEASES: "3"
-        run: |
-          set -euo pipefail
-          ENDPOINT="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
-          VERSIONS=$(aws s3api list-objects-v2 \
-            --endpoint-url "$ENDPOINT" \
-            --bucket "$R2_BUCKET" \
-            --prefix "${R2_PREFIX}releases/v" \
-            --delimiter / \
-            --query 'CommonPrefixes[].Prefix' \
-            --output text \
-            | tr '\t' '\n' \
-            | sed -n "s|^${R2_PREFIX}releases/v\(.*\)/\$|\1|p" \
-            | sort -V)
-          if ! printf '%s\n' "$VERSIONS" | grep -Fxq "$VERSION"; then
-            echo "releases/v${VERSION}/ not found on R2; skipping prune" >&2
-            exit 1
-          fi
-          KEEP=$(printf '%s\n' "$VERSIONS" | tail -n "$KEEP_RELEASES")
-          for OLD in $(printf '%s\n' "$VERSIONS" | grep -Fxv -f <(printf '%s\n' "$KEEP" "$VERSION") || true); do
-            aws s3 rm "s3://${R2_BUCKET}/${R2_PREFIX}releases/v${OLD}/" \
-              --endpoint-url "$ENDPOINT" --recursive --only-show-errors
-            echo "removed: ${R2_PREFIX}releases/v${OLD}/"
-          done
-          # latest/win32-x64/RELEASES only lists the current full package.
-          WINDOWS_PACKAGE_NAME=$(basename "$(find release-assets -type f -name "*.nupkg" -print -quit)")
-          aws s3 rm "s3://${R2_BUCKET}/${R2_PREFIX}latest/win32-x64/" \
-            --endpoint-url "$ENDPOINT" --recursive \
-            --exclude "*" --include "*.nupkg" --exclude "$WINDOWS_PACKAGE_NAME"
+          DRY_RUN: "false"
+        run: bash .github/scripts/prune-r2.sh
