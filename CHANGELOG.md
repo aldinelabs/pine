@@ -9,6 +9,16 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.25.5] - 2026-12-11
+
+### Added
+
+- **GPT-6.3 Astra with ChatGPT sign-in**: Signed in with a ChatGPT subscription, GPT-6.3 Astra is now in the model picker and listens to attached audio up to 36 MiB itself. It does not watch video with this sign-in; use an OpenAI key for that.
+
+### Fixed
+
+- GPT-6.3 Astra now uses the context window of the platform it runs on: 400k through an OpenAI key and 1,050,000 on OpenRouter, instead of the smaller window shown before.
+
 ## [0.25.4] - 2026-12-11
 
 ### Added

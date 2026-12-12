@@ -8,6 +8,16 @@ English version: [CHANGELOG.md](./CHANGELOG.md).
 
 ## [Unreleased]
 
+## [0.25.5] - 2026-12-11
+
+### 新增
+
+- **ChatGPT 订阅登录可用 GPT-6.3 Astra**：用 ChatGPT 订阅登录时，模型列表里也有 GPT-6.3 Astra，它能自己听附加的音频（最大 36 MiB）。这种登录方式下不能看视频，看视频需要用 OpenAI 密钥。
+
+### 修复
+
+- GPT-6.3 Astra 现在按所在平台使用对应的上下文长度：用 OpenAI 密钥时为 400k，在 OpenRouter 上为 1,050,000，而不是之前显示的较小值。
+
 ## [0.25.4] - 2026-12-11
 
 ### 新增
