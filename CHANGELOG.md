@@ -9,6 +9,13 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.25.4] - 2026-12-11
+
+### Added
+
+- **GPT-6.3 Astra**: GPT-6.3 Astra is available in the model picker for OpenAI and OpenRouter.
+- **Listens to audio and watches video**: With GPT-6.3 Astra on an OpenAI key, Pine listens to attached audio (WAV, MP3, M4A, OGG) and watches attached video (MP4, MOV, WebM) itself, sound included; the file is uploaded to OpenAI for this. Other models keep working from the file's name and any transcript.
+
 ## [0.25.3] - 2026-12-09
 
 ### Added

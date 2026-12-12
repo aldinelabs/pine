@@ -8,6 +8,13 @@ English version: [CHANGELOG.md](./CHANGELOG.md).
 
 ## [Unreleased]
 
+## [0.25.4] - 2026-12-11
+
+### 新增
+
+- **GPT-6.3 Astra**：模型列表新增 GPT-6.3 Astra，可通过 OpenAI 和 OpenRouter 使用。
+- **能听音频、看视频**：使用 OpenAI 密钥接入的 GPT-6.3 Astra 时，Pine 会自己听附加的音频（WAV、MP3、M4A、OGG）、看附加的视频（MP4、MOV、WebM），包括其中的声音；文件会为此上传到 OpenAI。其他模型仍按文件名和已有的转写内容处理。
+
 ## [0.25.3] - 2026-12-09
 
 ### 新增
