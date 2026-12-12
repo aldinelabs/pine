@@ -22,7 +22,7 @@ export interface ModelBackport {
   basedOn: string;
   /** Fields that differ from {@link basedOn}. `id` and `provider` are set for you. */
   overrides: Partial<Omit<Model<Api>, "id" | "provider">>;
-  /** Native media beyond pi-ai's inputs; only honored on `openai-responses`. */
+  /** Native media beyond pi-ai's inputs; only honored on the Responses APIs. */
   media?: NativeMediaSupport;
   /** Where the facts in `overrides` come from, for the next person who checks them. */
   source: string;
@@ -42,6 +42,18 @@ export const MODEL_BACKPORTS: readonly ModelBackport[] = [
     media: { audio: true, video: true },
     source:
       "https://developers.openai.com/api/docs/models/gpt-6.3-astra (2026-12-11)",
+  },
+  {
+    // ChatGPT sign-in. Codex keeps the predecessor's 272k default context.
+    // Codex documents no Files API, so audio goes inline and video, which
+    // needs an uploaded file, stays off.
+    provider: "openai-codex",
+    id: "gpt-6.3-astra",
+    basedOn: "gpt-6.2-astra",
+    overrides: { name: "GPT-6.3 Astra" },
+    media: { audio: true, video: false },
+    source:
+      "https://learn.chatgpt.com/docs/models, https://learn.chatgpt.com/codex/pricing (2026-12-11)",
   },
   {
     provider: "openrouter",
@@ -65,17 +77,35 @@ export function deriveBackportModel(
   } as AnyModel;
 }
 
+/** APIs that take Responses-style media parts in their request payload. */
+const NATIVE_MEDIA_APIS = new Set<string>([
+  "openai-responses",
+  "openai-codex-responses",
+]);
+
 /**
  * Native audio and video support of a model, or undefined when it only reads
- * what pi-ai's `Model.input` says. Only the OpenAI Responses API takes these
- * parts, so the same id behind another API reports nothing.
+ * what pi-ai's `Model.input` says. Only the OpenAI Responses API and Codex's
+ * Responses route take these parts, so the same id behind another API
+ * reports nothing.
  */
 export function nativeMediaSupport(
   model: Pick<Model<Api>, "provider" | "id" | "api"> | undefined,
   backports: readonly ModelBackport[] = MODEL_BACKPORTS,
 ): NativeMediaSupport | undefined {
-  if (!model || model.api !== "openai-responses") return undefined;
+  if (!model || !NATIVE_MEDIA_APIS.has(model.api)) return undefined;
   return backports.find(
     (entry) => entry.provider === model.provider && entry.id === model.id,
   )?.media;
+}
+
+/**
+ * Whether media for this model can go through the OpenAI Files API at
+ * `<baseUrl>/files`. Codex's ChatGPT route has no such endpoint, so its
+ * audio is sent inline.
+ */
+export function supportsFilesApi(
+  model: Pick<Model<Api>, "api"> | undefined,
+): boolean {
+  return model?.api === "openai-responses";
 }

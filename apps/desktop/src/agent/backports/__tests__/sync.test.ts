@@ -3,7 +3,11 @@ import os from "node:os";
 import path from "node:path";
 import { ModelRuntime } from "@earendil-works/pi-coding-agent";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { MODEL_BACKPORTS, nativeMediaSupport } from "../catalog";
+import {
+  MODEL_BACKPORTS,
+  nativeMediaSupport,
+  supportsFilesApi,
+} from "../catalog";
 import { ModelBackportSync } from "../sync";
 
 let root: string;
@@ -52,6 +56,36 @@ describe("ModelBackportSync", () => {
     expect(
       runtime.getModel("openrouter", "openai/gpt-6.3-astra"),
     ).toMatchObject({ api: "openai-completions" });
+  });
+
+  it("lists gpt-6.3-astra for the ChatGPT sign-in without changing its auth", async () => {
+    const runtime = await createRuntime();
+    const before = runtime
+      .getAllModels("openai-codex")
+      .map((model) => model.id);
+    const loginBefore = runtime.getProvider("openai-codex")?.auth;
+
+    const result = new ModelBackportSync(runtime).sync();
+
+    expect(result.added).toContain("openai-codex/gpt-6.3-astra");
+    const after = runtime.getAllModels("openai-codex").map((model) => model.id);
+    expect(after).toEqual([...before, "gpt-6.3-astra"]);
+    const model = runtime.getModel("openai-codex", "gpt-6.3-astra");
+    const predecessor = runtime.getModel("openai-codex", "gpt-6.2-astra");
+    expect(model).toMatchObject({
+      name: "GPT-6.3 Astra",
+      contextWindow: predecessor?.contextWindow,
+      api: "openai-codex-responses",
+      baseUrl: predecessor?.baseUrl,
+      compat: predecessor?.compat,
+    });
+    expect(nativeMediaSupport(model)).toEqual({ audio: true, video: false });
+    expect(supportsFilesApi(model)).toBe(false);
+    expect(runtime.hasConfiguredAuth("openai-codex")).toBe(false);
+    expect(
+      Object.keys(runtime.getProvider("openai-codex")?.auth ?? {}),
+    ).toEqual(Object.keys(loginBefore ?? {}));
+    expect(await runtime.getAvailable("openai-codex")).toEqual([]);
   });
 
   it("is idempotent and keeps models.json edits made after the first sync", async () => {

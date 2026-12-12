@@ -20,7 +20,7 @@ pi-ai 发版之前，Pine 用这一层先接入新模型和 pi-ai 还不认识�
 
 ## 原生音频和视频
 
-pi-ai 的消息只有文本和图片，`Model.input` 也只能写 `text`、`image`，所以媒体能力记在 backport 的 `media` 字段里，并且只对 `openai-responses` 生效。
+pi-ai 的消息只有文本和图片，`Model.input` 也只能写 `text`、`image`，所以媒体能力记在 backport 的 `media` 字段里，并且只对 `openai-responses` 和 `openai-codex-responses`（ChatGPT 登录）生效。
 
 1. 当前模型支持原生媒体时才启用 `read_media`；切换模型（`model_select`）时同步工具集。
 2. `read_media` 校验文件夹权限和格式，返回一行带文件路径和 SHA-256 的标记，不返回文件内容，所以会话记录不会因此变大。
@@ -30,7 +30,14 @@ pi-ai 的消息只有文本和图片，`Model.input` 也只能写 `text`、`imag
 4. 支持视频的模型，每个请求都会在顶层 `tools` 里带上 `{"type": "video_read", "execution": "server"}`，这样第一次出现视频时缓存前缀不变。
 5. 文件已删除、内容已变化或无法上传时，改为在工具输出里告诉模型原因，不发送旧数据。
 
-接口依据：OpenAI 的 [GPT-6.3 Astra 模型页](https://developers.openai.com/api/docs/models/gpt-6.3-astra)、[音频理解](https://developers.openai.com/api/docs/guides/audio-understanding)、[视频理解](https://developers.openai.com/api/docs/guides/tools-video-understanding)。
+ChatGPT 登录（`openai-codex`）走 `chatgpt.com/backend-api/codex/responses`，Codex 没有公开的 Files API，所以不上传文件：
+
+- 音频直接用内联的 `audio_url` data URL 发送，超过 36 MiB 时在工具输出里告诉模型原因。
+- 视频必须先上传拿到 `file_id`，这条通道的 backport 因此把 `video` 设为 `false`，也不声明 `video_read`。
+
+Codex 文档写明 GPT-6.3 Astra 可以在 Codex 里用，也写了音频按秒计入额度，但没有写请求格式。内联音频沿用 Responses API 的格式，还没有用真实订阅验证。
+
+接口依据：Codex 的 [模型页](https://learn.chatgpt.com/docs/models)、[计价页](https://learn.chatgpt.com/codex/pricing)；OpenAI 的 [GPT-6.3 Astra 模型页](https://developers.openai.com/api/docs/models/gpt-6.3-astra)、[音频理解](https://developers.openai.com/api/docs/guides/audio-understanding)、[视频理解](https://developers.openai.com/api/docs/guides/tools-video-understanding)。
 
 ## 新增一个 backport
 

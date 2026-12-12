@@ -234,7 +234,7 @@ import {
   NativeMediaUploads,
   transformNativeMediaPayload,
 } from "./media/native-media";
-import { nativeMediaSupport } from "./backports/catalog";
+import { nativeMediaSupport, supportsFilesApi } from "./backports/catalog";
 import { PineSkillRepository } from "./skills/repository";
 import { PineMemoryRepository } from "./memory/repository";
 import { MEMORY_SYSTEM_PROMPT, memoryNotice } from "./memory/prompt";
@@ -2798,19 +2798,23 @@ export class PineAgentRuntime {
     return transformNativeMediaPayload(payload, {
       media,
       readFile: (filePath) => readFile(filePath),
-      uploadFileId: async (marker, bytes) => {
-        const runtime = await this.getModelRuntime(agentDir);
-        const auth = (await runtime.getAuth(model))?.auth;
-        if (!auth?.apiKey) {
-          throw new Error(`No API key is configured for ${model.provider}.`);
-        }
-        return uploads.fileId({
-          baseUrl: model.baseUrl,
-          apiKey: auth.apiKey,
-          marker,
-          bytes,
-        });
-      },
+      uploadFileId: !supportsFilesApi(model)
+        ? undefined
+        : async (marker, bytes) => {
+            const runtime = await this.getModelRuntime(agentDir);
+            const auth = (await runtime.getAuth(model))?.auth;
+            if (!auth?.apiKey) {
+              throw new Error(
+                `No API key is configured for ${model.provider}.`,
+              );
+            }
+            return uploads.fileId({
+              baseUrl: model.baseUrl,
+              apiKey: auth.apiKey,
+              marker,
+              bytes,
+            });
+          },
     });
   }
 

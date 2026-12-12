@@ -1,6 +1,9 @@
+import { createHash } from "node:crypto";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import type { Model } from "@earendil-works/pi-ai";
+import { stream as streamCodex } from "@earendil-works/pi-ai/api/openai-codex-responses";
 import { ModelRuntime } from "@earendil-works/pi-coding-agent";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ModelBackportSync } from "../../backports/sync";
@@ -152,6 +155,40 @@ describe("transformNativeMediaPayload", () => {
     expect(result.input[2].output).toMatch(/changed after it was attached/);
   });
 
+  it("sends audio inline when the provider has no Files API", async () => {
+    const { text } = await readMedia("clip.m4a", Buffer.from("ftypM4A"));
+    const result = (await transformNativeMediaPayload(payloadWith(text), {
+      media: { audio: true, video: false },
+      readFile: (target) => readFile(target),
+    })) as { input: { content?: unknown[] }[]; tools?: unknown };
+    expect(result.input[3].content?.[1]).toEqual({
+      type: "input_audio",
+      audio_url: `data:audio/mp4;base64,${Buffer.from("ftypM4A").toString("base64")}`,
+    });
+    expect(result.tools).toBeUndefined();
+  });
+
+  it("tells the model when audio is too large to send inline", async () => {
+    const { text, marker } = await readMedia("clip.wav", Buffer.from("RIFF"));
+    const large = new Uint8Array(37 * 1024 * 1024);
+    const hashed = decodeMarker(text)!;
+    const result = (await transformNativeMediaPayload(
+      payloadWith(
+        text.replace(
+          hashed.marker.sha256,
+          createHash("sha256").update(large).digest("hex"),
+        ),
+      ),
+      {
+        media: { audio: true, video: false },
+        readFile: (target) =>
+          Promise.resolve(target === marker.path ? large : new Uint8Array()),
+      },
+    )) as { input: { output?: string }[] };
+    expect(result.input).toHaveLength(3);
+    expect(result.input[2].output).toMatch(/takes audio up to 36\.0 MiB/);
+  });
+
   it("ignores markers outside read_media outputs", async () => {
     const { text } = await readMedia("clip.mp3", Buffer.from("ID3"));
     const payload = payloadWith(text, "bash");
@@ -244,6 +281,112 @@ describe("transformNativeMediaPayload", () => {
         { type: "input_audio", file_id: "file-audio" },
       ],
     });
+  });
+});
+
+describe("transformNativeMediaPayload on the ChatGPT sign-in", () => {
+  it("sends inline audio in a request pi-ai built for Codex", async () => {
+    const runtime = await ModelRuntime.create({
+      authPath: path.join(root, "auth.json"),
+      modelsPath: path.join(root, "models.json"),
+      modelsStorePath: path.join(root, "models-store.json"),
+      refreshOnCreate: false,
+    });
+    new ModelBackportSync(runtime).sync();
+    const model = runtime.getModel(
+      "openai-codex",
+      "gpt-6.3-astra",
+    )! as Model<"openai-codex-responses">;
+    const { text } = await readMedia("clip.mp3", Buffer.from("ID3"));
+    const claims = Buffer.from(
+      JSON.stringify({
+        "https://api.openai.com/auth": { chatgpt_account_id: "acct_test" },
+      }),
+    ).toString("base64url");
+    let captured: unknown;
+    // pi-ai's Codex stream, so no ChatGPT sign-in is needed to build the request.
+    await streamCodex(
+      { ...model, baseUrl: "http://127.0.0.1:9/backend-api" },
+      {
+        messages: [
+          { role: "user", content: "Listen to it", timestamp: 1 },
+          {
+            role: "assistant",
+            content: [
+              {
+                type: "toolCall",
+                id: "call_a|fc_1",
+                name: READ_MEDIA_TOOL_NAME,
+                arguments: { path: "clip.mp3" },
+              },
+            ],
+            api: model.api,
+            provider: model.provider,
+            model: model.id,
+            usage: {
+              input: 0,
+              output: 0,
+              cacheRead: 0,
+              cacheWrite: 0,
+              totalTokens: 0,
+              cost: {
+                input: 0,
+                output: 0,
+                cacheRead: 0,
+                cacheWrite: 0,
+                total: 0,
+              },
+            },
+            stopReason: "toolUse",
+            timestamp: 2,
+          },
+          {
+            role: "toolResult",
+            toolCallId: "call_a|fc_1",
+            toolName: READ_MEDIA_TOOL_NAME,
+            content: [{ type: "text", text }],
+            isError: false,
+            timestamp: 3,
+          },
+        ],
+      } as never,
+      {
+        // The Codex access token carries the ChatGPT account id.
+        apiKey: `e30.${claims}.sig`,
+        maxRetries: 0,
+        transport: "sse",
+        onPayload: async (payload: unknown) => {
+          captured = await transformNativeMediaPayload(payload, {
+            media: { audio: true, video: false },
+            readFile: (target) => readFile(target),
+          });
+          return captured;
+        },
+      } as never,
+    ).result();
+    const body = captured as {
+      model: string;
+      input: Record<string, unknown>[];
+      tools?: { type?: string }[];
+    };
+    expect(body.model).toBe("gpt-6.3-astra");
+    const output = body.input.findIndex(
+      (item) => item.type === "function_call_output",
+    );
+    expect(output).toBeGreaterThan(-1);
+    expect(body.input[output + 1]).toMatchObject({
+      role: "user",
+      content: [
+        { type: "input_text" },
+        {
+          type: "input_audio",
+          audio_url: `data:audio/mpeg;base64,${Buffer.from("ID3").toString("base64")}`,
+        },
+      ],
+    });
+    expect(body.tools ?? []).not.toContainEqual(
+      expect.objectContaining({ type: "video_read" }),
+    );
   });
 });
 

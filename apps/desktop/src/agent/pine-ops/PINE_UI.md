@@ -572,7 +572,9 @@ From top to bottom:
      With a model that hears and sees media natively (GPT-6.3 Astra with an
      OpenAI key), the agent listens to attached audio (WAV, MP3, M4A, OGG)
      and watches attached video (MP4, MOV, WebM) itself, sound included;
-     the file is uploaded to OpenAI for this. Other models work from the
+     the file is uploaded to OpenAI for this. With the ChatGPT sign-in
+     (OpenAI Codex), GPT-6.3 Astra listens to audio up to 36 MiB, sent with
+     the request, but does not watch video. Other models work from the
      file's name and any transcript instead.
    - Footer controls: project target ("Send to {name}", beside the action
      button in a new session), Model, Reasoning effort, approval mode, the

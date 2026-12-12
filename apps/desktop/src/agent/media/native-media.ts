@@ -7,7 +7,8 @@ import type { NativeMediaSupport } from "../backports/catalog";
 
 /**
  * Native audio and video input for models whose API reads them (the OpenAI
- * Responses API's `input_audio` part and `video_read` tool).
+ * Responses API's `input_audio` part and `video_read` tool, and Codex's
+ * Responses route for inline audio).
  *
  * pi-ai's messages only carry text and images, so `read_media` returns a
  * marker line and {@link transformNativeMediaPayload} turns it into the
@@ -254,8 +255,12 @@ export class NativeMediaUploads {
 export interface NativeMediaTransformOptions {
   media: NativeMediaSupport;
   readFile(filePath: string): Promise<Uint8Array>;
-  /** Provider file id for this media; the transform falls back to inline audio when it fails. */
-  uploadFileId(marker: NativeMediaMarker, bytes: Uint8Array): Promise<string>;
+  /**
+   * Provider file id for this media; the transform falls back to inline audio
+   * when it fails. Leave it out for a provider without a Files API: audio is
+   * then sent inline and video, which needs a file id, is not sent.
+   */
+  uploadFileId?(marker: NativeMediaMarker, bytes: Uint8Array): Promise<string>;
 }
 
 /** Inline audio data URLs are capped at 50 MiB including base64 overhead. */
@@ -357,6 +362,14 @@ async function mediaPart(
   if (sha256(bytes) !== marker.sha256) {
     return "The file changed after it was attached, so it was not sent. Call read_media again to attach the current version.";
   }
+  if (!options.uploadFileId) {
+    if (marker.kind === "audio" && bytes.byteLength <= MAX_INLINE_AUDIO_BYTES) {
+      return inlineAudio(marker, bytes);
+    }
+    return marker.kind === "audio"
+      ? `The file is ${formatBytes(bytes.byteLength)}; this provider takes audio up to ${formatBytes(MAX_INLINE_AUDIO_BYTES)}, so it was not sent. Trim or compress it, then call read_media again.`
+      : "This provider cannot receive video files, so it was not sent.";
+  }
   try {
     const fileId = await options.uploadFileId(marker, bytes);
     return marker.kind === "audio"
@@ -364,12 +377,16 @@ async function mediaPart(
       : { type: "input_video_reference", execution: "server", file_id: fileId };
   } catch (error) {
     if (marker.kind === "audio" && bytes.byteLength <= MAX_INLINE_AUDIO_BYTES) {
-      return {
-        type: "input_audio",
-        audio_url: `data:${marker.mimeType};base64,${Buffer.from(bytes).toString("base64")}`,
-      };
+      return inlineAudio(marker, bytes);
     }
     const reason = error instanceof Error ? error.message : String(error);
     return `The file could not be sent: ${reason}`;
   }
+}
+
+function inlineAudio(marker: NativeMediaMarker, bytes: Uint8Array): JsonRecord {
+  return {
+    type: "input_audio",
+    audio_url: `data:${marker.mimeType};base64,${Buffer.from(bytes).toString("base64")}`,
+  };
 }
