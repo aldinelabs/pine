@@ -87,6 +87,10 @@ import type {
 import type { McpHostOperation } from "../shared/mcp";
 import type { PiProvidersStatus } from "../shared/piProviders";
 import type { PineSessionMutator } from "../shared/sessionMutators";
+import type {
+  VideoDecodeRequest,
+  VideoDecodeResult,
+} from "../shared/videoDecode";
 import type { WorkbenchState } from "../shared/workbench";
 import type {
   BackgroundTaskResult,
@@ -183,7 +187,9 @@ export type AgentHostRequest =
   | { kind: "automation"; operation: AutomationHostOperation }
   | { kind: "mcp"; operation: McpHostOperation }
   /** Only the Assistant's own tools ask this; see shared/assistant.ts. */
-  | { kind: "assistant"; operation: AssistantHostOperation };
+  | { kind: "assistant"; operation: AssistantHostOperation }
+  /** Frames and soundtrack of a video for `read_media`; desktop only. */
+  | { kind: "video"; request: VideoDecodeRequest };
 
 export type AgentHostResponse =
   | { kind: "list-projects"; projects: AgentHostProject[] }
@@ -195,7 +201,8 @@ export type AgentHostResponse =
   | { kind: "project"; result: ProjectHostResult }
   | { kind: "automation"; result: PineJsonValue }
   | { kind: "mcp"; result: PineJsonValue }
-  | { kind: "assistant"; result: AssistantHostResult };
+  | { kind: "assistant"; result: AssistantHostResult }
+  | { kind: "video"; result: VideoDecodeResult };
 
 export type AgentHostReply =
   { ok: true; response: AgentHostResponse } | { ok: false; error: string };

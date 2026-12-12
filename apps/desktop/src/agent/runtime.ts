@@ -2363,6 +2363,15 @@ export class PineAgentRuntime {
                 ...input,
               }),
           },
+          decodeVideo: async (request) => {
+            const response = await this.requestHost(live, {
+              kind: "video",
+              request,
+            });
+            if (response.kind !== "video")
+              throw new Error("Pine returned an unexpected video result.");
+            return response.result;
+          },
           backgroundTasks: {
             onChange: () => this.scheduleBackgroundTasksEvent(live),
             sendCompletionNotification: (message, options) =>
@@ -2774,7 +2783,7 @@ export class PineAgentRuntime {
    * off and on again, the same switches then yield the same tool list.
    */
   /**
-   * Sends `read_media` attachments as the provider's own audio
+   * Sends `read_media` attachments as the provider's own audio and video
    * input; see {@link transformNativeMediaPayload}.
    */
   private async transformNativeMedia(

@@ -90,6 +90,10 @@ import type { PineApprovalMode } from "../shared/agent";
 import type { PineImageModelSelection } from "../shared/models";
 import { resolveImageReference } from "./media/image-input";
 import { createReadMediaTool } from "./media/native-media";
+import type {
+  VideoDecodeRequest,
+  VideoDecodeResult,
+} from "../shared/videoDecode";
 import {
   createTinyFishToolDefinitions,
   type TinyFishToolFactoryOptions,
@@ -330,6 +334,8 @@ export interface PineToolPermissionContext {
   sessions?: Omit<PineSessionToolContext, "getApprovalMode">;
   /** Gives the session `bg_run` and the other background task tools. */
   backgroundTasks?: PineBackgroundTaskContext;
+  /** Lets `read_media` read video; the desktop decodes it, the headless server cannot. */
+  decodeVideo?: (request: VideoDecodeRequest) => Promise<VideoDecodeResult>;
 }
 
 export interface PineBackgroundTaskContext {
@@ -1122,6 +1128,14 @@ Presenting does not add the file to the session's artifacts. Submit deliverables
     createReadMediaTool({
       cwd: location.cwd,
       authorizeRead: (target) => policy.authorize(target, "read"),
+      ...(permissions?.decodeVideo
+        ? { decodeVideo: permissions.decodeVideo }
+        : {}),
+      videoCacheDirectory: path.join(
+        location.agentDir,
+        "native-media",
+        "videos",
+      ),
     }),
   ] as ToolDefinition[];
 }

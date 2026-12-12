@@ -9,6 +9,7 @@ import type {
   SessionHostOperation,
 } from "./sessions";
 import type { PineSessionMutator } from "./sessionMutators";
+import type { VideoDecodeRequest } from "./videoDecode";
 import type { McpHostOperation, PineMcpChangeSummary } from "./mcp";
 import type {
   LiveContextCaptureSettings,
@@ -484,7 +485,8 @@ export type PineHostRequest =
   | { kind: "live-context"; operation: LiveContextHostOperation }
   | { kind: "automation"; operation: AutomationHostOperation }
   | { kind: "mcp"; operation: McpHostOperation }
-  | { kind: "assistant"; operation: AssistantHostOperation };
+  | { kind: "assistant"; operation: AssistantHostOperation }
+  | { kind: "video"; request: VideoDecodeRequest };
 
 /** Main asks only the session's owning window for its live layout. */
 export interface PineWorkbenchStateRequestEvent {

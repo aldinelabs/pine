@@ -1120,6 +1120,15 @@ export class PineCore {
                     };
           return { ok: true, response: { kind: "live-context", result } };
         }
+        if (event.request.kind === "video") {
+          if (!this.host.decodeVideo) {
+            throw new Error(
+              "Video can only be read in the Pine desktop app, not on this server.",
+            );
+          }
+          const result = await this.host.decodeVideo(event.request.request);
+          return { ok: true, response: { kind: "video", result } };
+        }
         if (event.request.kind === "workbench-state") {
           const state = await this.workbenchStateRequests.request(
             ownerId,

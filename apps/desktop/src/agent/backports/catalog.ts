@@ -3,11 +3,14 @@ import type { AnyModel, Api, Model } from "@earendil-works/pi-ai";
 /**
  * Media a model reads natively beyond pi-ai's `text` and `image` inputs.
  * pi-ai's `Model.input` has no way to say this yet, so Pine keeps it here.
- * Video is left out: the hosted `video_read` tool cannot be combined with
- * the function tools every Pine request carries.
  */
 export interface NativeMediaSupport {
   audio: boolean;
+  /**
+   * Video as Pine sends it: sampled frames as images plus the soundtrack as
+   * audio, so it also needs image input and `audio`.
+   */
+  video: boolean;
 }
 
 /**
@@ -43,7 +46,7 @@ export const MODEL_BACKPORTS: readonly ModelBackport[] = [
     id: "gpt-6.3-astra",
     basedOn: "gpt-6.2-astra",
     overrides: { name: "GPT-6.3 Astra", contextWindow: 400_000 },
-    media: { audio: true },
+    media: { audio: true, video: true },
     source:
       "https://developers.openai.com/api/docs/models/gpt-6.3-astra (2026-12-11)",
   },
@@ -54,7 +57,7 @@ export const MODEL_BACKPORTS: readonly ModelBackport[] = [
     id: "gpt-6.3-astra",
     basedOn: "gpt-6.2-astra",
     overrides: { name: "GPT-6.3 Astra", contextWindow: 258_000 },
-    media: { audio: true },
+    media: { audio: true, video: true },
     source:
       "https://learn.chatgpt.com/docs/models, https://learn.chatgpt.com/codex/pricing (2026-12-11)",
   },
@@ -87,7 +90,7 @@ const NATIVE_MEDIA_APIS = new Set<string>([
 ]);
 
 /**
- * Native audio support of a model, or undefined when it only reads
+ * Native audio and video support of a model, or undefined when it only reads
  * what pi-ai's `Model.input` says. Only the OpenAI Responses API and Codex's
  * Responses route take these parts, so the same id behind another API
  * reports nothing.

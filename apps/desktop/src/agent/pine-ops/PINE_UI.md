@@ -569,12 +569,15 @@ From top to bottom:
      in a sent message, clicking the chip opens that session in a tab. The
      agent reads an attached conversation with its session tools, without
      asking for approval.
-     With a model that hears audio natively (GPT-6.3 Astra), the agent
-     listens to attached audio (WAV, MP3, M4A, OGG) itself. With an OpenAI
-     key the file is uploaded to OpenAI; with the ChatGPT sign-in (OpenAI
-     Codex) audio up to 36 MiB is sent with the request. The agent does not
-     watch video; for video and with other models it works from the file's
-     name and any transcript instead.
+     With a model that hears and sees media natively (GPT-6.3 Astra), the
+     agent listens to attached audio (WAV, MP3, M4A, OGG) itself. With an
+     OpenAI key the file is uploaded to OpenAI; with the ChatGPT sign-in
+     (OpenAI Codex) audio up to 36 MiB is sent with the request. For an
+     attached video (MP4, MOV, WebM) Pine takes up to 32 frames, one per
+     second at most, plus the soundtrack, on this computer, and sends those;
+     the agent can ask for a shorter stretch to look more closely. Video
+     works in the desktop app only. Other models work from the file's name
+     and any transcript instead.
    - Footer controls: project target ("Send to {name}", beside the action
      button in a new session), Model, Reasoning effort, approval mode, the
      Optimize prompt button in a new session or Context usage once the

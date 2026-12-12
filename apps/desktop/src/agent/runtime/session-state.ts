@@ -444,7 +444,7 @@ export function toolNamesForMediaGenerationState(
   );
 }
 
-/** `read_media` is offered only while the session's model reads audio natively. */
+/** `read_media` is offered only while the session's model reads audio or video natively. */
 export function toolNamesForNativeMedia(
   toolNames: readonly string[],
   supported: boolean,

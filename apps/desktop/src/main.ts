@@ -40,6 +40,10 @@ import {
 } from "./shared/preferenceStorage";
 import { PROJECT_MEDIA_PROTOCOL } from "./shared/projectFiles";
 import {
+  createVideoDecoder,
+  VIDEO_DECODE_PROTOCOL,
+} from "./main/desktop/videoDecoder";
+import {
   LIBRARY_CHANGED_CHANNEL,
   SESSIONS_DELETED_CHANNEL,
 } from "./shared/projects";
@@ -223,6 +227,16 @@ protocol.registerSchemesAsPrivileged([
   {
     privileges: { standard: true, stream: true, supportFetchAPI: true },
     scheme: ATTACHMENT_IMAGE_PROTOCOL,
+  },
+  {
+    // Seeking and fetch need streaming; only the decoder's session serves it.
+    privileges: {
+      standard: true,
+      secure: true,
+      stream: true,
+      supportFetchAPI: true,
+    },
+    scheme: VIDEO_DECODE_PROTOCOL,
   },
 ]);
 
@@ -504,6 +518,7 @@ function desktopHost(dataDirectory: string): PineHost {
           window.webContents.send(SESSIONS_DELETED_CHANNEL, sessionIds);
     },
     observeAgentEvent: (event, ownerId) => attention.observe(event, ownerId),
+    decodeVideo: (request) => videoDecoder.decode(request),
     liveContext: async (target, operation) =>
       operation.op === "increment" || operation.op === "read"
         ? answerLiveContextOperation(
@@ -960,6 +975,7 @@ registerRemoteKeepAwakeIpc({
   controller: remoteKeepAwake,
   set: setRemoteKeepAwake,
 });
+const videoDecoder = createVideoDecoder();
 const liveContext = createLiveContext({
   projectRoot: (projectId) => {
     if (!core) throw new Error("Pine is still starting.");

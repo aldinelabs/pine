@@ -11,6 +11,10 @@ import type {
   WeChatNotification,
   WeChatStatus,
 } from "../../shared/wechatRemote";
+import type {
+  VideoDecodeRequest,
+  VideoDecodeResult,
+} from "../../shared/videoDecode";
 import type { AgentProcessFactory } from "../agentProcessHost";
 import type {
   AutomationNotification,
@@ -102,6 +106,11 @@ export interface PineHost {
     target: LiveContextTarget,
     operation: LiveContextHostOperation,
   ): Promise<LiveContextHostResult>;
+  /**
+   * Decodes a video into frames and its soundtrack for `read_media`.
+   * Desktop only: without it the agent cannot read video.
+   */
+  decodeVideo?(request: VideoDecodeRequest): Promise<VideoDecodeResult>;
   /** A person here can see and answer automation approvals (not on the headless server). */
   localAutomationApprovals?: boolean;
 }

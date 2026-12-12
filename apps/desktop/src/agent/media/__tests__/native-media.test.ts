@@ -15,7 +15,12 @@ import {
   READ_MEDIA_TOOL_NAME,
   transformNativeMediaPayload,
   type NativeMediaMarker,
+  type ReadMediaToolOptions,
 } from "../native-media";
+import type {
+  VideoDecodeRequest,
+  VideoDecodeResult,
+} from "../../../shared/videoDecode";
 
 let root: string;
 
@@ -27,21 +32,69 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true, maxRetries: 5 });
 });
 
-async function readMedia(fileName: string, bytes: Uint8Array) {
+async function readMedia(
+  fileName: string,
+  bytes: Uint8Array,
+  extra: {
+    decodeVideo?: ReadMediaToolOptions["decodeVideo"];
+    start_seconds?: number;
+    end_seconds?: number;
+  } = {},
+) {
   await writeFile(path.join(root, fileName), bytes);
   const tool = createReadMediaTool({
     cwd: root,
     authorizeRead: (target) => Promise.resolve(target),
+    ...(extra.decodeVideo ? { decodeVideo: extra.decodeVideo } : {}),
+    videoCacheDirectory: path.join(root, "video-cache"),
   });
   const result = await tool.execute(
     "call-1",
-    { path: fileName },
+    {
+      path: fileName,
+      ...(extra.start_seconds === undefined
+        ? {}
+        : { start_seconds: extra.start_seconds }),
+      ...(extra.end_seconds === undefined
+        ? {}
+        : { end_seconds: extra.end_seconds }),
+    },
     undefined,
     undefined,
     {} as never,
   );
   const text = (result.content[0] as { text: string }).text;
   return { text, marker: decodeMarker(text)!.marker };
+}
+
+const FRAME_A = Buffer.from("jpeg-frame-a");
+const FRAME_B = Buffer.from("jpeg-frame-b");
+
+/** Stands in for the desktop's Chromium decoder. */
+function fakeDecoder(withAudio = true) {
+  return vi.fn((request: VideoDecodeRequest): Promise<VideoDecodeResult> =>
+    Promise.resolve({
+      durationSeconds: 75,
+      width: 1280,
+      height: 720,
+      startSeconds: request.startSeconds,
+      endSeconds: request.endSeconds ?? 75,
+      frames: [
+        { timestampSeconds: 0.5, jpegBase64: FRAME_A.toString("base64") },
+        { timestampSeconds: 61.5, jpegBase64: FRAME_B.toString("base64") },
+      ],
+      ...(withAudio
+        ? {
+            audio: {
+              startSeconds: request.startSeconds,
+              endSeconds: request.endSeconds ?? 75,
+              sampleRate: 16_000,
+              pcm16Base64: Buffer.from([1, 0, 2, 0]).toString("base64"),
+            },
+          }
+        : {}),
+    }),
+  );
 }
 
 function payloadWith(output: string, name = READ_MEDIA_TOOL_NAME) {
@@ -78,15 +131,57 @@ describe("read_media", () => {
     );
   });
 
-  it("refuses video", async () => {
+  it("explains that video needs the desktop app when nothing can decode it", async () => {
     await expect(readMedia("shot.mp4", Buffer.from("ftyp"))).rejects.toThrow(
-      /read_media takes audio/,
+      /Pine desktop app/,
     );
+  });
+
+  it("decodes a video once and keeps only a marker in the result", async () => {
+    const decodeVideo = fakeDecoder();
+    const { text, marker } = await readMedia("shot.mp4", Buffer.from("ftyp"), {
+      decodeVideo,
+      start_seconds: 10,
+    });
+    expect(decodeVideo).toHaveBeenCalledWith({
+      path: path.join(root, "shot.mp4"),
+      startSeconds: 10,
+    });
+    expect(marker).toMatchObject({
+      kind: "video",
+      mimeType: "video/mp4",
+      bytes: 4,
+      manifest: expect.stringContaining(path.join(root, "video-cache")),
+    });
+    expect(text).toMatch(/1:15\.0 long, 1280×720/);
+    expect(text).toMatch(/2 frames from 0:10\.0 to 1:15\.0/);
+    expect(text).toMatch(/with its soundtrack/);
+    expect(text).not.toContain(FRAME_A.toString("base64"));
+  });
+
+  it("says when a video has no soundtrack", async () => {
+    const { text } = await readMedia("shot.webm", Buffer.from("webm"), {
+      decodeVideo: fakeDecoder(false),
+    });
+    expect(text).toMatch(/no soundtrack/);
+  });
+
+  it("rejects an empty range and ranges on audio", async () => {
+    await expect(
+      readMedia("shot.mp4", Buffer.from("ftyp"), {
+        decodeVideo: fakeDecoder(),
+        start_seconds: 5,
+        end_seconds: 5,
+      }),
+    ).rejects.toThrow(/greater than start_seconds/);
+    await expect(
+      readMedia("clip.mp3", Buffer.from("ID3"), { start_seconds: 1 }),
+    ).rejects.toThrow(/video only/);
   });
 });
 
 describe("transformNativeMediaPayload", () => {
-  const media = { audio: true };
+  const media = { audio: true, video: true };
 
   it("follows the tool output with an input_audio part", async () => {
     const { text, marker } = await readMedia("clip.wav", Buffer.from("RIFF"));
@@ -142,6 +237,78 @@ describe("transformNativeMediaPayload", () => {
     expect(result.tools).toEqual(tools);
   });
 
+  it("sends a video as timestamped frames followed by its soundtrack", async () => {
+    const { text } = await readMedia("shot.mp4", Buffer.from("ftyp"), {
+      decodeVideo: fakeDecoder(),
+    });
+    const uploadFileId = vi.fn(() => Promise.resolve("file-soundtrack"));
+    const options = {
+      media,
+      readFile: (target: string) => readFile(target),
+      uploadFileId,
+    };
+    const tools = [{ type: "function", name: "read" }];
+    const result = (await transformNativeMediaPayload(
+      { ...payloadWith(text), tools },
+      options,
+    )) as { input: { content?: unknown[]; output?: string }[]; tools: unknown };
+
+    expect(result.input[2].output).not.toContain("pine-native-media");
+    expect(result.input[3].content).toEqual([
+      { type: "input_text", text: expect.stringContaining("shot.mp4") },
+      { type: "input_text", text: "0:00.5" },
+      {
+        type: "input_image",
+        image_url: `data:image/jpeg;base64,${FRAME_A.toString("base64")}`,
+      },
+      { type: "input_text", text: "1:01.5" },
+      {
+        type: "input_image",
+        image_url: `data:image/jpeg;base64,${FRAME_B.toString("base64")}`,
+      },
+      { type: "input_text", text: "Soundtrack from 0:00.0 to 1:15.0:" },
+      { type: "input_audio", file_id: "file-soundtrack" },
+    ]);
+    expect(uploadFileId).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "audio", mimeType: "audio/wav" }),
+      expect.any(Uint8Array),
+    );
+    // The hosted video_read tool cannot be combined with function tools.
+    expect(result.tools).toEqual(tools);
+    // Rebuilt from stored files, so the cached prefix is the same next time.
+    expect(
+      await transformNativeMediaPayload(
+        { ...payloadWith(text), tools },
+        options,
+      ),
+    ).toEqual(result);
+  });
+
+  it("tells the model when the decoded frames are gone", async () => {
+    const { text, marker } = await readMedia("shot.mp4", Buffer.from("ftyp"), {
+      decodeVideo: fakeDecoder(),
+    });
+    await rm(path.dirname(marker.manifest!), { recursive: true });
+    const result = (await transformNativeMediaPayload(payloadWith(text), {
+      media,
+      readFile: (target) => readFile(target),
+    })) as { input: { output?: string }[] };
+    expect(result.input).toHaveLength(3);
+    expect(result.input[2].output).toMatch(/no longer available/);
+  });
+
+  it("does not send video to a model that cannot see it", async () => {
+    const { text } = await readMedia("shot.mp4", Buffer.from("ftyp"), {
+      decodeVideo: fakeDecoder(),
+    });
+    const result = (await transformNativeMediaPayload(payloadWith(text), {
+      media: { audio: true, video: false },
+      readFile: (target) => readFile(target),
+    })) as { input: { output?: string }[] };
+    expect(result.input).toHaveLength(3);
+    expect(result.input[2].output).toMatch(/cannot see video/);
+  });
+
   it("does not send video attached by an earlier version", async () => {
     await writeFile(path.join(root, "shot.mp4"), Buffer.from("ftyp"));
     const marker: NativeMediaMarker = {
@@ -158,7 +325,7 @@ describe("transformNativeMediaPayload", () => {
     )) as { input: { output?: string }[]; tools?: unknown };
     expect(uploadFileId).not.toHaveBeenCalled();
     expect(result.input).toHaveLength(3);
-    expect(result.input[2].output).toMatch(/Video is not sent/);
+    expect(result.input[2].output).toMatch(/earlier version of Pine/);
     expect(result.input[2].output).not.toContain("pine-native-media");
     expect(result.tools).toBeUndefined();
   });
@@ -180,7 +347,7 @@ describe("transformNativeMediaPayload", () => {
   it("sends audio inline when the provider has no Files API", async () => {
     const { text } = await readMedia("clip.m4a", Buffer.from("ftypM4A"));
     const result = (await transformNativeMediaPayload(payloadWith(text), {
-      media: { audio: true },
+      media: { audio: true, video: true },
       readFile: (target) => readFile(target),
     })) as { input: { content?: unknown[] }[]; tools?: unknown };
     expect(result.input[3].content?.[1]).toEqual({
@@ -202,7 +369,7 @@ describe("transformNativeMediaPayload", () => {
         ),
       ),
       {
-        media: { audio: true },
+        media: { audio: true, video: true },
         readFile: (target) =>
           Promise.resolve(target === marker.path ? large : new Uint8Array()),
       },
@@ -215,7 +382,7 @@ describe("transformNativeMediaPayload", () => {
     const { text } = await readMedia("clip.mp3", Buffer.from("ID3"));
     const payload = payloadWith(text, "bash");
     const result = await transformNativeMediaPayload(payload, {
-      media: { audio: true },
+      media: { audio: true, video: true },
       readFile: (target) => readFile(target),
       uploadFileId: vi.fn(),
     });
@@ -283,7 +450,7 @@ describe("transformNativeMediaPayload", () => {
         maxRetries: 0,
         onPayload: async (payload) => {
           captured = await transformNativeMediaPayload(payload, {
-            media: { audio: true },
+            media: { audio: true, video: true },
             readFile: (target) => readFile(target),
             uploadFileId: () => Promise.resolve("file-audio"),
           });
@@ -382,7 +549,7 @@ describe("transformNativeMediaPayload on the ChatGPT sign-in", () => {
         transport: "sse",
         onPayload: async (payload: unknown) => {
           captured = await transformNativeMediaPayload(payload, {
-            media: { audio: true },
+            media: { audio: true, video: true },
             readFile: (target) => readFile(target),
           });
           return captured;
