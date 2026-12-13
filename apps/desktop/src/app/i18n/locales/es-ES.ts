@@ -58,6 +58,8 @@ export default {
       "Tras confirmar, esta URL se abrirá en tu navegador predeterminado:",
     openExternalLink: "Abrir enlace",
     externalLinkOpenFailed: "No se pudo abrir el enlace en el navegador.",
+    fileLinkOpenFailed:
+      "No se pudo abrir este archivo. Puede que esté fuera de las carpetas del proyecto.",
     imageViewer: {
       open: "Ver {name} ampliada",
       untitled: "Imagen",

@@ -58,6 +58,8 @@ export default {
       "После подтверждения этот URL откроется в браузере по умолчанию:",
     openExternalLink: "Открыть ссылку",
     externalLinkOpenFailed: "Не удалось открыть ссылку в браузере.",
+    fileLinkOpenFailed:
+      "Не удалось открыть этот файл. Возможно, он находится вне папок проекта.",
     imageViewer: {
       open: "Открыть {name} крупнее",
       untitled: "Изображение",

@@ -90,6 +90,7 @@ import { useSideChatStore } from "@/stores/sideChat";
 import type { PineToolCall } from "@/shared/sessions";
 import type { PineAuthoringTarget } from "@/shared/sessionMutators";
 import { toolFileRequest } from "./toolViewAdapter";
+import { markdownFileLinkOpener } from "@/components/markdown/fileLink";
 import ProjectTranscriptOutline from "./ProjectTranscriptOutline.vue";
 import ProjectScrollToBottomButton from "./ProjectScrollToBottomButton.vue";
 import {
@@ -220,6 +221,17 @@ async function openToolFile(
   );
   return true;
 }
+// A file link in a reply opens in the file preview, from a path inside one
+// of the project's folders; relative paths resolve against its default folder.
+provide(markdownFileLinkOpener, (path) => {
+  const request = toolFileRequest(
+    path,
+    projectStore.projectById(props.projectId),
+  );
+  if (!request) return false;
+  tabNavigation.openFile(request, { preview: true });
+  return true;
+});
 // A retained tab always observes its own session, including background events.
 const tabState = computed(() =>
   props.sessionId ? sessionStore.stateFor(props.sessionId) : null,

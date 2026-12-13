@@ -261,7 +261,12 @@ From top to bottom:
 1. Transcript. Empty sessions show "Dare the impossible". Otherwise it lists
    messages in order:
    - user messages, with Copy message and Edit message (editing resends);
-   - assistant replies, with reasoning markers ("Thinking…", "Thought for …");
+   - assistant replies, with reasoning markers ("Thinking…", "Thought for …").
+     Clicking a web link in a reply asks "Open external link?" before it
+     opens in the browser. A link that names a file path (relative to the
+     project's default folder, absolute, or a file: URL) instead opens that
+     file in the workbench preview; one outside the project's folders shows
+     "Couldn't open this file. It may be outside the project's folders.";
      consecutive reasoning summaries share one marker, and empty reasoning
      payloads do not add markers. Reasoning separated by a reply or tool call
      has its own expandable content and live timing. A reasoning panel opens

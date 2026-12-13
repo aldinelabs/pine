@@ -57,6 +57,7 @@ export default {
     externalLinkDescription: "确认后将在默认浏览器中打开以下 URL：",
     openExternalLink: "打开链接",
     externalLinkOpenFailed: "无法在浏览器中打开该链接。",
+    fileLinkOpenFailed: "无法打开该文件，它可能不在项目文件夹内。",
     imageViewer: {
       open: "放大查看 {name}",
       untitled: "图片",

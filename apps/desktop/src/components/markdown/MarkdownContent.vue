@@ -63,6 +63,7 @@ function preloadImageViewer(immediate = false): void {
 <script setup lang="ts">
 import {
   computed,
+  inject,
   markRaw,
   provide,
   ref,
@@ -70,6 +71,12 @@ import {
   useTemplateRef,
   type Component,
 } from "vue";
+import {
+  markdownFileLinkOpener,
+  markdownFileLinkPath,
+  type MarkdownFileLinkOpener,
+  mayBeWebHost,
+} from "./fileLink";
 import { storeToRefs } from "pinia";
 import MarkdownRender from "markstream-vue";
 import type { BaseNode } from "markstream-vue";
@@ -236,6 +243,7 @@ const pendingExternalUrl = ref<string>();
 // one and keep it afterwards so its close animation and later opens behave
 // as before.
 const hasOpenedExternalLinkDialog = ref(false);
+const openFileLink = inject(markdownFileLinkOpener, undefined);
 
 function normalizeExternalUrl(link: Element): string | undefined {
   const rawHref = link.getAttribute("href")?.trim();
@@ -278,11 +286,46 @@ function handleMarkdownClick(event: MouseEvent): void {
   if (!link) return;
 
   event.preventDefault();
+  const href = link.getAttribute("href") ?? "";
+  const filePath = openFileLink ? markdownFileLinkPath(href) : undefined;
+  if (filePath !== undefined && openFileLink) {
+    void openLinkedFile(openFileLink, filePath, href, link);
+    return;
+  }
+  confirmExternalUrl(link);
+}
+
+function confirmExternalUrl(link: Element): void {
   const url = normalizeExternalUrl(link);
   if (!url) return;
 
   hasOpenedExternalLinkDialog.value = true;
   pendingExternalUrl.value = url;
+}
+
+/**
+ * Opens a link that names a file in the preview beside the conversation. A
+ * bare host name it cannot open (`example.com`) still goes through the
+ * external-link confirmation.
+ */
+async function openLinkedFile(
+  open: MarkdownFileLinkOpener,
+  path: string,
+  href: string,
+  link: Element,
+): Promise<void> {
+  let opened = false;
+  try {
+    opened = await open(path);
+  } catch {
+    opened = false;
+  }
+  if (opened) return;
+  if (mayBeWebHost(href)) {
+    confirmExternalUrl(link);
+    return;
+  }
+  toast.error(t("markdown.fileLinkOpenFailed"));
 }
 
 function handleExternalLinkDialogOpenChanged(open: boolean): void {

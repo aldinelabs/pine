@@ -57,6 +57,7 @@ export default {
     externalLinkDescription: "確認後將在預設瀏覽器中開啟以下 URL：",
     openExternalLink: "開啟連結",
     externalLinkOpenFailed: "無法在瀏覽器中開啟該連結。",
+    fileLinkOpenFailed: "無法開啟該檔案，它可能不在專案資料夾內。",
     imageViewer: {
       open: "放大檢視 {name}",
       untitled: "圖片",

@@ -58,6 +58,8 @@ export default {
       "Nach der Bestätigung wird diese URL in Ihrem Standardbrowser geöffnet:",
     openExternalLink: "Link öffnen",
     externalLinkOpenFailed: "Der Link konnte nicht im Browser geöffnet werden.",
+    fileLinkOpenFailed:
+      "Diese Datei konnte nicht geöffnet werden. Sie liegt möglicherweise außerhalb der Projektordner.",
     imageViewer: {
       open: "{name} vergrößert anzeigen",
       untitled: "Bild",

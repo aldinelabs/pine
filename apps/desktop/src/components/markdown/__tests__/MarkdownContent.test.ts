@@ -12,6 +12,7 @@ import MarkdownContent from "../MarkdownContent.vue";
 import MarkdownTable from "../MarkdownTable.vue";
 import markdownComponentSource from "../MarkdownContent.vue?raw";
 import { configurePineMarkdown } from "../configureMarkdown";
+import { markdownFileLinkOpener } from "../fileLink";
 
 const passthroughStub = { template: "<div><slot /></div>" };
 const alertDialogStub = {
@@ -410,6 +411,69 @@ describe("MarkdownContent", () => {
     await wrapper.get('[data-testid="confirm-external-link"]').trigger("click");
 
     expect(openExternalUrl).toHaveBeenCalledWith("https://example.com/docs");
+    wrapper.unmount();
+  });
+
+  it("opens a file link in the preview instead of asking to open a URL", async () => {
+    const openExternalUrl = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(window, "pine", {
+      configurable: true,
+      value: { openExternalUrl },
+    });
+    const openFile = vi.fn().mockReturnValue(true);
+    const wrapper = mount(MarkdownContent, {
+      props: {
+        source: "[zip](cct208/Final%20Exam/CCT208%20Weeks%206%20and%208.zip)",
+        final: true,
+      },
+      global: {
+        plugins: [createAppI18n("zh-CN")],
+        provide: { [markdownFileLinkOpener as symbol]: openFile },
+      },
+    });
+
+    await wrapper.get("a").trigger("click");
+    await flushPromises();
+
+    expect(openFile).toHaveBeenCalledExactlyOnceWith(
+      "cct208/Final Exam/CCT208 Weeks 6 and 8.zip",
+    );
+    expect(openExternalUrl).not.toHaveBeenCalled();
+    expect(wrapper.find('[role="alertdialog"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("keeps web links external when a file opener is provided", async () => {
+    Object.defineProperty(window, "pine", {
+      configurable: true,
+      value: { openExternalUrl: vi.fn() },
+    });
+    const openFile = vi.fn().mockReturnValue(true);
+    const wrapper = mount(MarkdownContent, {
+      props: { source: "[Docs](https://example.com/docs)", final: true },
+      global: {
+        plugins: [createAppI18n("zh-CN")],
+        provide: { [markdownFileLinkOpener as symbol]: openFile },
+        stubs: {
+          AlertDialog: alertDialogStub,
+          AlertDialogAction: alertDialogActionStub,
+          AlertDialogCancel: alertDialogCancelStub,
+          AlertDialogContent: passthroughStub,
+          AlertDialogDescription: passthroughStub,
+          AlertDialogFooter: passthroughStub,
+          AlertDialogHeader: passthroughStub,
+          AlertDialogTitle: passthroughStub,
+        },
+      },
+    });
+
+    await wrapper.get("a").trigger("click");
+    await flushPromises();
+
+    expect(openFile).not.toHaveBeenCalled();
+    expect(wrapper.get("[data-alert-dialog]").attributes("data-open")).toBe(
+      "true",
+    );
     wrapper.unmount();
   });
 

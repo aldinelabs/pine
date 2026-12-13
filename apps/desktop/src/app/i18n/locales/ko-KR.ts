@@ -57,6 +57,8 @@ export default {
     externalLinkDescription: "확인하면 다음 URL이 기본 브라우저에서 열립니다:",
     openExternalLink: "링크 열기",
     externalLinkOpenFailed: "브라우저에서 링크를 열 수 없습니다.",
+    fileLinkOpenFailed:
+      "이 파일을 열 수 없습니다. 프로젝트 폴더 밖에 있을 수 있습니다.",
     imageViewer: {
       open: "{name} 크게 보기",
       untitled: "이미지",

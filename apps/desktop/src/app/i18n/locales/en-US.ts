@@ -58,6 +58,8 @@ export default {
       "After you confirm, this URL will open in your default browser:",
     openExternalLink: "Open link",
     externalLinkOpenFailed: "Could not open the link in your browser.",
+    fileLinkOpenFailed:
+      "Couldn’t open this file. It may be outside the project’s folders.",
     imageViewer: {
       open: "View {name} larger",
       untitled: "Image",

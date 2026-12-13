@@ -59,6 +59,8 @@ export default {
     openExternalLink: "Ouvrir le lien",
     externalLinkOpenFailed:
       "Impossible d'ouvrir le lien dans votre navigateur.",
+    fileLinkOpenFailed:
+      "Impossible d’ouvrir ce fichier. Il se trouve peut-être en dehors des dossiers du projet.",
     imageViewer: {
       open: "Agrandir {name}",
       untitled: "Image",

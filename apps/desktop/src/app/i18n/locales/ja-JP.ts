@@ -58,6 +58,8 @@ export default {
       "確認すると、次の URL が既定のブラウザで開きます：",
     openExternalLink: "リンクを開く",
     externalLinkOpenFailed: "ブラウザでリンクを開けませんでした。",
+    fileLinkOpenFailed:
+      "このファイルを開けませんでした。プロジェクトのフォルダ外にある可能性があります。",
     imageViewer: {
       open: "{name} を拡大表示",
       untitled: "画像",
