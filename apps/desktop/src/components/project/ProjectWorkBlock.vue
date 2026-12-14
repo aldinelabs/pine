@@ -28,7 +28,7 @@ import {
 import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
 import { Spinner } from "@/components/ui/spinner";
 import { prefersReducedMotion } from "@/lib/animateScroll";
-import { EASE_OUT_EXPO } from "@/lib/motion";
+import { DURATION_MS, EASE_OUT_EXPO } from "@/lib/motion";
 import type { PineToolCall } from "@/shared/sessions";
 import ProjectThinkingLine from "./ProjectThinkingLine.vue";
 import ProjectToolCallMarker from "./ProjectToolCallMarker.vue";
@@ -187,7 +187,6 @@ const lineBlocks = computed(() => {
   );
 });
 
-const LINE_FADE_MS = 300;
 /**
  * How the second line goes. While the block works, it fades out for the
  * next text. When the final answer ends the block, it goes at once: the
@@ -204,8 +203,8 @@ function leaveLine(element: Element, done: () => void): void {
   if (props.segment.live) {
     node
       .animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: LINE_FADE_MS,
-        easing: "ease-out",
+        duration: DURATION_MS,
+        easing: EASE_OUT_EXPO,
       })
       .finished.then(done, done);
     return;
@@ -222,7 +221,7 @@ function leaveLine(element: Element, done: () => void): void {
         { opacity: 1, height: `${node.offsetHeight}px`, marginTop },
         { opacity: 0, height: "0px", marginTop: "0px" },
       ],
-      { duration: LINE_FADE_MS, easing: EASE_OUT_EXPO },
+      { duration: DURATION_MS, easing: EASE_OUT_EXPO },
     )
     .finished.then(done, done);
 }
@@ -404,7 +403,7 @@ function toggleExpanded(): void {
          leaveLine for how the line goes when the block ends). -->
     <Transition
       mode="out-in"
-      enter-active-class="transition-opacity duration-300 ease-out motion-reduce:transition-none"
+      enter-active-class="transition-opacity duration-500 ease-out-expo motion-reduce:transition-none"
       enter-from-class="opacity-0"
       @leave="leaveLine"
     >
