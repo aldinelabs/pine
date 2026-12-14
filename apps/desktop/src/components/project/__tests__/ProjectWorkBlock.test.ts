@@ -28,11 +28,16 @@ describe("ProjectWorkBlock", () => {
       key: "a1:0",
       live: true,
       entries: [{ kind: "tool", key: "a1:0", toolCall: read }],
-      activity: { kind: "thinking", key: "a1:1" },
+      activity: {
+        kind: "thinking",
+        key: "a1:1",
+        active: true,
+        startedAt: Date.now() - 2_500,
+      },
       note: { kind: "text", key: "a1:2", text: "Checking the entry point." },
     });
     expect(wrapper.get('[data-slot="work-block-label"]').text()).toBe(
-      "Thinking",
+      "Thinking (2.5s)",
     );
     expect(wrapper.get('[data-slot="work-block-note"]').text()).toContain(
       "Checking the entry point.",

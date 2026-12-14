@@ -28,6 +28,7 @@ import { Spinner } from "@/components/ui/spinner";
 import type { PineToolCall } from "@/shared/sessions";
 import ProjectThinkingLine from "./ProjectThinkingLine.vue";
 import ProjectToolCallMarker from "./ProjectToolCallMarker.vue";
+import ProjectWorkThinkingLabel from "./ProjectWorkThinkingLabel.vue";
 import type { WorkSegment } from "./standardTranscript";
 import {
   countToolKinds,
@@ -221,9 +222,12 @@ function toggleExpanded(): void {
               awaitingApprovalToolCallIds?.has(activityToolCall.id) ?? false
             "
           />
-          <span v-else-if="activity?.kind === 'thinking'" class="shimmer">{{
-            t("project.transcript.workBlock.thinking")
-          }}</span>
+          <ProjectWorkThinkingLabel
+            v-else-if="activity?.kind === 'thinking'"
+            :active="activity.active"
+            :started-at="activity.startedAt"
+            :duration-ms="activity.durationMs"
+          />
           <span v-else-if="activity?.kind === 'writing'" class="shimmer">{{
             t("project.transcript.workBlock.writing")
           }}</span>

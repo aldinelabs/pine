@@ -295,8 +295,10 @@ From top to bottom:
      tool call groups and in-between reply text described here (which is
      the Verbose style). While the turn works, the block is two lines: the
      first names the latest step (the tool call as its marker words it,
-     "Thinking", "Writing" while text that may be the final answer is being
-     written, or "Working") and switches at once as each new step starts;
+     "Thinking (…)" with the running time as the reasoning markers show
+     it, then "Thought for …" once it ends, "Writing" while text that may
+     be the final answer is being written, or "Working") and switches at
+     once as each new step starts;
      the second shows the latest text the agent wrote between steps, in the
      same size as a reply but grey, fading out as a newer one fades in. Tool
      calls and reasoning do not stream: a tool call appears once its

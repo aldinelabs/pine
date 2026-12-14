@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { useFlipFollowScroll } from "@/composables/useFlipFollowScroll";
 import { useMountedWhileOpen } from "@/composables/useMountedWhileOpen";
+import {
+  nextElapsedTickDelay,
+  useThinkingDuration,
+} from "@/composables/useThinkingDuration";
 import { ChevronRightIcon } from "@lucide/vue";
 import {
   computed,
@@ -31,7 +35,7 @@ const props = withDefaults(
   }>(),
   { hasResponseAfterThinking: undefined },
 );
-const { locale, t } = useI18n();
+const { t } = useI18n();
 const contentId = useId();
 const thinkingContent = useTemplateRef<HTMLElement>("thinkingContent");
 const thinkingBody = useTemplateRef<HTMLElement>("thinkingBody");
@@ -246,37 +250,7 @@ const hasResponseAfterThinking = computed(
     props.message.blocks.some((block) => block.type !== "thinking"),
 );
 
-/** One decimal is shown below this; whole seconds from here on. */
-const FRACTIONAL_SECONDS_UNTIL_MS = 10_000;
-const ELAPSED_TICK_MS = 250;
-const secondsFormat = computed(
-  () =>
-    new Intl.NumberFormat(locale.value, {
-      minimumFractionDigits: 1,
-      maximumFractionDigits: 1,
-    }),
-);
-const integerFormat = computed(() => new Intl.NumberFormat(locale.value));
-
-function formatDuration(durationMs?: number): string | undefined {
-  if (durationMs === undefined) return undefined;
-  if (durationMs < 1_000) {
-    return t("project.transcript.thinkingDuration.lessThanSecond");
-  }
-  const totalSeconds = Math.max(1, Math.round(durationMs / 1_000));
-  if (totalSeconds < 60) {
-    return t("project.transcript.thinkingDuration.seconds", {
-      value:
-        durationMs < FRACTIONAL_SECONDS_UNTIL_MS
-          ? secondsFormat.value.format(durationMs / 1_000)
-          : integerFormat.value.format(totalSeconds),
-    });
-  }
-  return t("project.transcript.thinkingDuration.minutes", {
-    minutes: integerFormat.value.format(Math.floor(totalSeconds / 60)),
-    seconds: integerFormat.value.format(totalSeconds % 60),
-  });
-}
+const { formatDuration } = useThinkingDuration();
 
 const elapsedDurationMs = computed(() =>
   Math.max(0, now.value - (props.message.thinkingStartedAt ?? now.value)),
@@ -301,22 +275,11 @@ function stopElapsedTimer(): void {
   elapsedTimer = undefined;
 }
 
-/**
- * Delay until the label can next change: a quarter second while a decimal is
- * shown, then the next half-second boundary, where the rounded whole second
- * flips. Ticking faster than the label changes only re-renders it.
- */
-function nextElapsedTickDelay(): number {
-  const elapsed = elapsedDurationMs.value;
-  if (elapsed < FRACTIONAL_SECONDS_UNTIL_MS) return ELAPSED_TICK_MS;
-  return 1_000 - ((elapsed - 500) % 1_000) + 1;
-}
-
 function scheduleElapsedTick(): void {
   elapsedTimer = window.setTimeout(() => {
     now.value = Date.now();
     scheduleElapsedTick();
-  }, nextElapsedTickDelay());
+  }, nextElapsedTickDelay(elapsedDurationMs.value));
 }
 
 function syncElapsedTimer(streaming: boolean): void {

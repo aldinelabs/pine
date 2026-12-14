@@ -18,7 +18,7 @@ import type { PineTranscriptMessage } from "@/stores/session";
 
 type LayoutMessage = Pick<
   PineTranscriptMessage,
-  "id" | "role" | "status" | "blocks"
+  "id" | "role" | "status" | "blocks" | "thinkingBlocks"
 >;
 
 export type WorkEntry =
@@ -29,7 +29,14 @@ export type WorkEntry =
 /** What the work block's first line names while the turn runs. */
 export type WorkActivity =
   | { kind: "tool"; key: string; toolCall: PineToolCall }
-  | { kind: "thinking"; key: string }
+  | {
+      kind: "thinking";
+      key: string;
+      /** Still being written. */
+      active: boolean;
+      startedAt?: number;
+      durationMs?: number;
+    }
   /** Text is being written that may be the final answer. */
   | { kind: "writing"; key: string }
   /** A step has started but cannot be named yet. */
@@ -127,7 +134,16 @@ export function layoutStandardTurn(
         case "thinking": {
           if (!block.thinking.trim()) return;
           const draft = segment(message, index);
-          draft.activity = { kind: "thinking", key };
+          const timing = message.thinkingBlocks?.[index];
+          draft.activity = {
+            kind: "thinking",
+            key,
+            active: tail,
+            ...(timing ? { startedAt: timing.startedAt } : {}),
+            ...(timing?.durationMs !== undefined
+              ? { durationMs: timing.durationMs }
+              : {}),
+          };
           if (!tail)
             draft.entries.push({
               kind: "thinking",
@@ -218,7 +234,16 @@ function sameEntry(a: WorkEntry, b: WorkEntry): boolean {
 function sameActivity(a?: WorkActivity, b?: WorkActivity): boolean {
   if (!a || !b) return a === b;
   if (a.kind !== b.kind || a.key !== b.key) return false;
-  return a.kind !== "tool" || a.toolCall === (b as typeof a).toolCall;
+  if (a.kind === "tool") return a.toolCall === (b as typeof a).toolCall;
+  if (a.kind === "thinking") {
+    const other = b as typeof a;
+    return (
+      a.active === other.active &&
+      a.startedAt === other.startedAt &&
+      a.durationMs === other.durationMs
+    );
+  }
+  return true;
 }
 
 function sameText(a?: WorkEntry, b?: WorkEntry): boolean {
