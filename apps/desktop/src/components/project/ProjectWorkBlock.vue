@@ -200,10 +200,12 @@ function toggleExpanded(): void {
       :aria-hidden="!isExpanded"
     >
       <div class="min-h-0 overflow-hidden">
+        <!-- Rows keep their height and the panel scrolls: markers set a
+             min height, so a flex row would otherwise shrink to fit. -->
         <div
           v-if="isContentMounted"
           ref="panel"
-          class="scroll-fade-y mt-2 flex max-h-72 flex-col gap-1 overflow-y-auto overscroll-contain pr-1.5 pl-6"
+          class="scroll-fade-y mt-2 flex max-h-72 flex-col gap-1 overflow-y-auto overscroll-contain pr-1.5 pl-6 *:shrink-0"
           @scroll.passive="handlePanelScroll"
         >
           <template v-for="entry in segment.entries" :key="entry.key">
