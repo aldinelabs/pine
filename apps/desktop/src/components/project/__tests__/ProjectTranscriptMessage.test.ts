@@ -1101,6 +1101,38 @@ describe("ProjectTranscriptMessage", () => {
     expect(wrapper.text()).toContain("The answer.");
   });
 
+  it("keeps the full gap above a work block after a report", () => {
+    const message: PineTranscriptMessage = {
+      createdAt: "2026-12-14T00:00:00.000Z",
+      id: "assistant-blocks",
+      role: "assistant",
+      status: "complete",
+      blocks: [
+        {
+          type: "toolCall",
+          toolCall: { id: "t1", name: "read", status: "complete" },
+        },
+        { type: "text", text: "Halfway.", report: true },
+        {
+          type: "toolCall",
+          toolCall: { id: "t2", name: "read", status: "complete" },
+        },
+        { type: "text", text: "Done." },
+      ],
+    };
+    const wrapper = mount(ProjectTranscriptMessage, {
+      props: {
+        message,
+        standardItems: layoutStandardTurn([message], false).get(message.id),
+      },
+      global: { plugins: [createAppI18n("zh-CN")] },
+    });
+    const blocks = wrapper.findAllComponents(ProjectWorkBlock);
+    expect(blocks).toHaveLength(2);
+    expect(blocks[0].classes()).not.toContain("mt-5");
+    expect(blocks[1].classes()).toContain("mt-5");
+  });
+
   it("marks a progress report's text", () => {
     expect(
       parseContentBlocks([

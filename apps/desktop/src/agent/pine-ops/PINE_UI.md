@@ -311,7 +311,9 @@ From top to bottom:
      reasoning run as one line cut off at the end (clicking it opens a
      "Reasoning" dialog with the whole run), and the text written between
      steps. An interim answer stays in the transcript as reply text, and the
-     work after it starts a new work block below it. Errors, stops,
+     work after it starts a new work block below it. Each work block has
+     the wider gap of a new reply above it, and what follows it in the turn
+     sits close under it. Errors, stops,
      compactions and sub-session reports show as in Verbose;
    - for a session started from WeChat or sent a message from WeChat, a small
      "From WeChat" or "Used from WeChat" label above the first message;

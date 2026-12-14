@@ -711,8 +711,11 @@ onUnmounted(stopObservingUserText);
                     item.block.type === 'compaction')))
             "
           />
+          <!-- A work block after other content keeps the transcript's full
+               gap above it (gap-3 + mt-5), as one starting a row does. -->
           <ProjectWorkBlock
             v-else-if="item.kind === 'work'"
+            :class="item !== shownItems[0] && 'mt-5'"
             :segment="item.segment"
             :reviewing-tool-call-ids="reviewingToolCallIds"
             :awaiting-approval-tool-call-ids="awaitingApprovalToolCallIds"

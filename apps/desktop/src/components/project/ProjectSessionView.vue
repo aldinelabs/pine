@@ -339,10 +339,11 @@ function messageItemClass(
   const message = list[index];
   const standard = message ? standardItemsOf(message) : undefined;
   if (standard) {
-    // A message whose work another message's block shows takes no room;
-    // the rest of a turn keeps the in-turn spacing.
+    // A message whose work another message's block shows takes no room. A
+    // work block keeps the full gap above it, so each block reads as a part
+    // of its own; what follows a block in the turn stays close under it.
     if (standard.length === 0) return EMPTY_MESSAGE_MARGIN_CLASS;
-    return list[index - 1]?.role === "assistant"
+    return standard[0].kind !== "work" && list[index - 1]?.role === "assistant"
       ? TOOL_CALL_TURN_MARGIN_CLASS
       : undefined;
   }
