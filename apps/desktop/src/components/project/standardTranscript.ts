@@ -30,7 +30,13 @@ export type WorkEntry =
       /** How long the model thought, when recorded. */
       durationMs?: number;
     }
-  | { kind: "text"; key: string; text: string };
+  | {
+      kind: "text";
+      key: string;
+      text: string;
+      /** The message it is in, which keeps its interactive blocks' state. */
+      messageId?: string;
+    };
 
 /** What the work block's first line names while the turn runs. */
 export type WorkActivity =
@@ -208,7 +214,12 @@ export function layoutStandardTurn(
             (messageIndex === lastWork[0] && index > lastWork[1]);
           if (!afterLastWork) {
             const draft = segment(message, index);
-            const entry = { kind: "text" as const, key, text: block.text };
+            const entry = {
+              kind: "text" as const,
+              key,
+              text: block.text,
+              messageId: message.id,
+            };
             draft.entries.push(entry);
             draft.note = entry;
             return;
@@ -220,7 +231,7 @@ export function layoutStandardTurn(
             open.activity = { kind: "writing", key };
             open.draft = open.draft
               ? { ...open.draft, text: `${open.draft.text}\n\n${block.text}` }
-              : { kind: "text", key, text: block.text };
+              : { kind: "text", key, text: block.text, messageId: message.id };
             return;
           }
           return shown(message, index);

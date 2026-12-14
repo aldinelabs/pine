@@ -4,6 +4,7 @@ import { createPinia } from "pinia";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
 import type { PineToolCall } from "@/shared/sessions";
+import IntelligentUiBlock from "@/components/intelligent-ui/IntelligentUiBlock.vue";
 import ProjectWorkBlock from "../ProjectWorkBlock.vue";
 import type { WorkSegment } from "../standardTranscript";
 
@@ -266,6 +267,28 @@ describe("ProjectWorkBlock", () => {
     expect(header.get('[data-slot="tool-call-label"]').classes()).toContain(
       "text-warning",
     );
+    wrapper.unmount();
+  });
+
+  it("renders an interface block in the text being written", () => {
+    const draft = {
+      kind: "text" as const,
+      key: "a1:1",
+      messageId: "a1",
+      text: 'Here:\n\n```openui\nroot = Text("Hi")\n',
+    };
+    const wrapper = mountBlock({
+      key: "a1:0",
+      live: true,
+      entries: [{ kind: "tool", key: "a1:0", toolCall: read }],
+      activity: { kind: "writing", key: "a1:1" },
+      draft,
+    });
+    const block = wrapper
+      .get('[data-slot="work-block-note"]')
+      .findComponent(IntelligentUiBlock);
+    expect(block.exists()).toBe(true);
+    expect(block.props()).toMatchObject({ streaming: true, messageId: "a1" });
     wrapper.unmount();
   });
 });

@@ -18,13 +18,7 @@ import {
   type Component,
 } from "vue";
 import { useI18n } from "vue-i18n";
-import MarkdownContent from "@/components/markdown/MarkdownContent.vue";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
-import {
-  createMarkdownBlockView,
-  markdownFlowJoin,
-  type MarkdownBlockView,
-} from "@/lib/markdownBlockView";
 import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
 import { Spinner } from "@/components/ui/spinner";
 import { prefersReducedMotion } from "@/lib/animateScroll";
@@ -33,6 +27,7 @@ import { useThinkingDuration } from "@/composables/useThinkingDuration";
 import type { PineToolCall } from "@/shared/sessions";
 import ProjectThinkingLine from "./ProjectThinkingLine.vue";
 import ProjectToolCallMarker from "./ProjectToolCallMarker.vue";
+import ProjectWorkText from "./ProjectWorkText.vue";
 import ProjectWorkThinkingLabel from "./ProjectWorkThinkingLabel.vue";
 import type { WorkSegment } from "./standardTranscript";
 import {
@@ -170,7 +165,12 @@ const line = computed(() => {
   if (!props.segment.live) return undefined;
   const text = props.segment.draft ?? props.segment.note;
   if (!text) return undefined;
-  return { key: text.key, text: text.text, streaming: !!props.segment.draft };
+  return {
+    key: text.key,
+    text: text.text,
+    messageId: text.messageId,
+    streaming: !!props.segment.draft,
+  };
 });
 /**
  * Text that stops streaming in front of the reader keeps its streaming
@@ -194,19 +194,12 @@ watch(
 );
 onBeforeUnmount(() => clearTimeout(settleTimer));
 
-/** Rendered block by block, so a flush re-renders only the block being
- * written; one view per text, kept as it turns from draft to note. */
-let lineView: { key: string; view: MarkdownBlockView } | undefined;
-const lineBlocks = computed(() => {
-  const current = line.value;
-  if (!current) return [];
-  if (lineView?.key !== current.key)
-    lineView = { key: current.key, view: createMarkdownBlockView() };
-  return lineView.view(
-    current.text,
-    !current.streaming && settlingKey.value !== current.key,
-  );
-});
+/** Whether the second line renders as still being written. */
+const lineStreaming = computed(
+  () =>
+    !!line.value &&
+    (line.value.streaming || settlingKey.value === line.value.key),
+);
 
 /**
  * How the second line goes. While the block works, it fades out for the
@@ -415,7 +408,11 @@ function toggleExpanded(): void {
               data-slot="work-block-text"
               class="work-block-step-text transcript-prose py-1"
             >
-              <MarkdownContent :source="entry.text" final />
+              <ProjectWorkText
+                :text="entry.text"
+                :streaming="false"
+                :message-id="entry.messageId"
+              />
             </div>
           </template>
         </div>
@@ -442,12 +439,10 @@ function toggleExpanded(): void {
         <BubbleContent
           class="transcript-prose -mx-px w-[calc(100%+2px)] max-w-none px-px!"
         >
-          <MarkdownContent
-            v-for="(block, index) in lineBlocks"
-            :key="block.key"
-            :source="block.source"
-            :final="block.final"
-            :flow-join="markdownFlowJoin(index, lineBlocks.length)"
+          <ProjectWorkText
+            :text="line.text"
+            :streaming="lineStreaming"
+            :message-id="line.messageId"
           />
         </BubbleContent>
       </Bubble>

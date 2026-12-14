@@ -302,7 +302,8 @@ From top to bottom:
      each new step starts. While the agent is thinking, "Thinking (…)" is
      followed by its latest finished reasoning paragraph, cut off at the end
      of the line, so it stays one paragraph behind. The second line shows
-     the latest text the agent wrote between steps, looking like reply text,
+     the latest text the agent wrote between steps, looking like reply text
+     (interactive interface blocks in it render live, as in a reply),
      fading out as a newer one fades in. Tool calls and reasoning do not
      stream: a tool call appears once its parameters are complete, a
      reasoning run once it has ended. Text written after the latest step
