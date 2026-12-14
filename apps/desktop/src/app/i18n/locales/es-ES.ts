@@ -499,6 +499,11 @@ export default {
     currencyAuto: "Seguir el sistema ({currency})",
     currencyDescription:
       "Se usa para mostrar el coste de las conversaciones y los límites de coste, convertido al tipo diario del BCE. Muestra dólares estadounidenses si no hay tipos disponibles.",
+    transcriptMode: "Estilo de la conversación",
+    transcriptModeDescription:
+      "Estándar agrupa el trabajo del agente antes de cada respuesta en un resumen en vivo; Detallado muestra cada paso a medida que ocurre",
+    transcriptModeStandard: "Estándar",
+    transcriptModeVerbose: "Detallado",
     showCost: "Mostrar coste",
     showCostDescription:
       "Muestra el coste de la conversación junto al uso del contexto, abajo a la izquierda del cuadro de texto",
@@ -1909,6 +1914,14 @@ export default {
       thinkingActive: "Pensando ({duration})",
       thinkingComplete: "Pensó durante {duration}",
       thinkingCompleteWithoutDuration: "Pensó",
+      workBlock: {
+        thinking: "Pensando",
+        writing: "Escribiendo",
+        working: "Trabajando",
+        done: "Listo",
+        thinkingDialogDescription:
+          "El razonamiento completo del modelo en este paso",
+      },
       thinkingDuration: {
         lessThanSecond: "<1 s",
         minutes: "{minutes} min {seconds} s",

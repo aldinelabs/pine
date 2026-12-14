@@ -460,6 +460,11 @@ export default {
     currencyAuto: "跟随系统（{currency}）",
     currencyDescription:
       "用于显示对话花费和成本上限，按欧洲央行每日汇率换算；无法获取汇率时显示美元。",
+    transcriptMode: "对话显示方式",
+    transcriptModeDescription:
+      "标准：把智能体在回答前的工作收进一个实时摘要；详细：逐步显示每个步骤",
+    transcriptModeStandard: "标准",
+    transcriptModeVerbose: "详细",
     showCost: "显示花费",
     showCostDescription: "在输入框左下方的上下文占用旁显示本次对话的花费",
     appearance: "配色模式",
@@ -1780,6 +1785,13 @@ export default {
       thinkingActive: "正在思考（{duration}）",
       thinkingComplete: "已思考 {duration}",
       thinkingCompleteWithoutDuration: "已思考",
+      workBlock: {
+        thinking: "思考中",
+        writing: "正在撰写",
+        working: "工作中",
+        done: "已完成",
+        thinkingDialogDescription: "模型这一步的完整思考过程",
+      },
       thinkingDuration: {
         lessThanSecond: "不到 1 秒",
         minutes: "{minutes} 分 {seconds} 秒",

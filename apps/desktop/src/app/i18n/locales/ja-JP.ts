@@ -500,6 +500,11 @@ export default {
     currencyAuto: "システムに従う（{currency}）",
     currencyDescription:
       "会話のコストとコスト上限の表示に使います。欧州中央銀行の日次レートで換算し、取得できないときは米ドルで表示します。",
+    transcriptMode: "会話の表示方法",
+    transcriptModeDescription:
+      "標準：回答までのエージェントの作業を1つのライブ要約にまとめます。詳細：すべてのステップを順に表示します",
+    transcriptModeStandard: "標準",
+    transcriptModeVerbose: "詳細",
     showCost: "コストを表示",
     showCostDescription:
       "入力欄左下のコンテキスト使用量の横に会話のコストを表示します",
@@ -1884,6 +1889,13 @@ export default {
       thinkingActive: "考え中（{duration}）",
       thinkingComplete: "{duration} 考えました",
       thinkingCompleteWithoutDuration: "考えました",
+      workBlock: {
+        thinking: "考え中",
+        writing: "執筆中",
+        working: "作業中",
+        done: "完了",
+        thinkingDialogDescription: "このステップでのモデルの思考の全文",
+      },
       thinkingDuration: {
         lessThanSecond: "1 秒未満",
         minutes: "{minutes} 分 {seconds} 秒",

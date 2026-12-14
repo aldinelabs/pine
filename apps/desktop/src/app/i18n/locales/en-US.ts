@@ -491,6 +491,11 @@ export default {
     currencyAuto: "Follow system ({currency})",
     currencyDescription:
       "Used to show conversation cost and cost limits, converted at the European Central Bank's daily rate. Shows US dollars when rates are unavailable.",
+    transcriptMode: "Transcript style",
+    transcriptModeDescription:
+      "Standard folds the agent's work before each answer into a live summary; Verbose shows every step as it happens",
+    transcriptModeStandard: "Standard",
+    transcriptModeVerbose: "Verbose",
     showCost: "Show cost",
     showCostDescription:
       "Show the conversation's cost next to context usage at the bottom left of the text box",
@@ -1874,6 +1879,13 @@ export default {
       thinkingActive: "Thinking ({duration})",
       thinkingComplete: "Thought for {duration}",
       thinkingCompleteWithoutDuration: "Thought",
+      workBlock: {
+        thinking: "Thinking",
+        writing: "Writing",
+        working: "Working",
+        done: "Worked",
+        thinkingDialogDescription: "The model's full reasoning for this step",
+      },
       thinkingDuration: {
         lessThanSecond: "<1s",
         minutes: "{minutes}m {seconds}s",

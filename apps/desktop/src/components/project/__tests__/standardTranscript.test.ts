@@ -1,0 +1,162 @@
+import { describe, expect, it } from "vitest";
+import type { PineContentBlock, PineToolCall } from "@/shared/sessions";
+import type { PineTranscriptMessage } from "@/stores/session";
+import {
+  createStandardTranscriptLayout,
+  layoutStandardTurn,
+  standardItemsSignature,
+  type StandardItem,
+} from "../standardTranscript";
+
+function assistant(
+  id: string,
+  blocks: PineContentBlock[],
+  status: PineTranscriptMessage["status"] = "complete",
+): PineTranscriptMessage {
+  return { createdAt: "", id, role: "assistant", status, blocks };
+}
+
+function user(id: string): PineTranscriptMessage {
+  return {
+    createdAt: "",
+    id,
+    role: "user",
+    status: "complete",
+    blocks: [{ type: "text", text: "hi" }],
+  };
+}
+
+function tool(
+  id: string,
+  status: PineToolCall["status"] = "complete",
+): PineContentBlock {
+  return {
+    type: "toolCall",
+    toolCall: { id, name: "read", status, input: { path: `/${id}.ts` } },
+  };
+}
+
+function work(items: readonly StandardItem[] | undefined) {
+  const item = items?.find((entry) => entry.kind === "work");
+  if (item?.kind !== "work") throw new Error("no work block");
+  return item.segment;
+}
+
+describe("layoutStandardTurn", () => {
+  it("folds a finished turn's work into one block before its answer", () => {
+    const turn = [
+      assistant("a1", [
+        { type: "thinking", thinking: "Plan" },
+        { type: "text", text: "Looking." },
+        tool("t1"),
+      ]),
+      assistant("a2", [tool("t2"), { type: "text", text: "Done." }]),
+    ];
+    const items = layoutStandardTurn(turn, false);
+    const segment = work(items.get("a1"));
+    expect(segment.live).toBe(false);
+    expect(segment.entries.map((entry) => entry.kind)).toEqual([
+      "thinking",
+      "text",
+      "tool",
+      "tool",
+    ]);
+    expect(segment.activity).toBeUndefined();
+    expect(items.get("a2")).toEqual([
+      { kind: "block", key: "text:1", index: 1 },
+    ]);
+  });
+
+  it("names the latest step and the latest text while the turn works", () => {
+    const turn = [
+      assistant("a1", [
+        { type: "text", text: "First." },
+        tool("t1"),
+        { type: "text", text: "Second." },
+        tool("t2", "running"),
+      ]),
+    ];
+    const segment = work(layoutStandardTurn(turn, true).get("a1"));
+    expect(segment.live).toBe(true);
+    expect(segment.activity).toMatchObject({ kind: "tool", key: "a1:3" });
+    expect(segment.note).toMatchObject({ text: "Second." });
+  });
+
+  it("leaves out a tool call until its arguments are complete", () => {
+    const turn = [
+      assistant(
+        "a1",
+        [tool("t1", "running"), tool("t2", "pending")],
+        "streaming",
+      ),
+    ];
+    const segment = work(layoutStandardTurn(turn, true).get("a1"));
+    expect(segment.entries).toHaveLength(1);
+    expect(segment.activity).toMatchObject({ kind: "tool", key: "a1:0" });
+  });
+
+  it("holds text being written until the message says what it is", () => {
+    const turn = [
+      assistant("a1", [tool("t1")]),
+      assistant("a2", [{ type: "text", text: "The answ" }], "streaming"),
+    ];
+    const items = layoutStandardTurn(turn, true);
+    expect(work(items.get("a1")).activity).toMatchObject({ kind: "writing" });
+    expect(items.get("a2")).toEqual([]);
+  });
+
+  it("shows thinking only once it has ended", () => {
+    const turn = [
+      assistant("a1", [{ type: "thinking", thinking: "Hmm" }], "streaming"),
+    ];
+    const segment = work(layoutStandardTurn(turn, true).get("a1"));
+    expect(segment.entries).toEqual([]);
+    expect(segment.activity).toMatchObject({ kind: "thinking" });
+  });
+
+  it("keeps a progress report and starts a new block after it", () => {
+    const turn = [
+      assistant("a1", [
+        tool("t1"),
+        { type: "text", text: "Found it.", report: true },
+        tool("t2", "running"),
+      ]),
+    ];
+    const items = layoutStandardTurn(turn, true).get("a1")!;
+    expect(items.map((item) => item.kind)).toEqual(["work", "block", "work"]);
+    expect(items[0].kind === "work" && items[0].segment.live).toBe(false);
+    expect(items[2].kind === "work" && items[2].segment.live).toBe(true);
+  });
+});
+
+describe("createStandardTranscriptLayout", () => {
+  it("keeps the same items for turns that did not change", () => {
+    const layout = createStandardTranscriptLayout();
+    const first = [user("u1"), assistant("a1", [tool("t1")])];
+    const before = layout(first, true);
+    const next = [
+      ...first.slice(0, 1),
+      first[1],
+      user("u2"),
+      assistant("a2", [tool("t2", "running")]),
+    ];
+    const after = layout(next, true);
+    // a1's turn was live and now is not: laid out again, but shows the same.
+    expect(work(after.get("a1")).live).toBe(false);
+    const again = layout(next, true);
+    expect(again.get("a1")).toBe(after.get("a1"));
+    expect(again.get("a2")).toBe(after.get("a2"));
+    expect(before.has("u1")).toBe(false);
+  });
+
+  it("signs the review state of the calls a block shows", () => {
+    const layout = createStandardTranscriptLayout();
+    const items = layout(
+      [assistant("a1", [tool("t1")]), assistant("a2", [tool("t2")])],
+      false,
+    );
+    expect(
+      standardItemsSignature(items.get("a1"), new Set(["t2"]), new Set()),
+    ).toBe("r:t2\n");
+  });
+});

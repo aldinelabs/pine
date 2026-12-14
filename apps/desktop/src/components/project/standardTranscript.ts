@@ -1,0 +1,311 @@
+import type { PineToolCall } from "@/shared/sessions";
+import type { PineTranscriptMessage } from "@/stores/session";
+
+/**
+ * The standard transcript folds an assistant turn's work (thinking, tool
+ * calls and the text written between them) into work blocks, and shows only
+ * the final answer, progress reports and terminal markers as they are.
+ *
+ * A work block reads as two lines while the turn runs: the latest step, and
+ * the latest text the model wrote between steps. Nothing in it streams: a
+ * tool call joins once its arguments are complete, a thinking run once it
+ * has ended, and text once the model has moved on to more work. A progress
+ * report stays in the transcript and the work after it starts a new block.
+ */
+
+type LayoutMessage = Pick<
+  PineTranscriptMessage,
+  "id" | "role" | "status" | "blocks"
+>;
+
+export type WorkEntry =
+  | { kind: "tool"; key: string; toolCall: PineToolCall }
+  | { kind: "thinking"; key: string; thinking: string }
+  | { kind: "text"; key: string; text: string };
+
+/** What the work block's first line names while the turn runs. */
+export type WorkActivity =
+  | { kind: "tool"; key: string; toolCall: PineToolCall }
+  | { kind: "thinking"; key: string }
+  /** Text is being written that may be the final answer. */
+  | { kind: "writing"; key: string }
+  /** A step has started but cannot be named yet. */
+  | { kind: "working"; key: string };
+
+export interface WorkSegment {
+  key: string;
+  /** Finished steps, in the order they happened. */
+  entries: readonly WorkEntry[];
+  /** The turn is still working in this block. */
+  live: boolean;
+  /** The latest step, while live. */
+  activity?: WorkActivity;
+  /** The latest text written between steps, while live. */
+  note?: Extract<WorkEntry, { kind: "text" }>;
+}
+
+export type StandardItem =
+  | { kind: "work"; key: string; segment: WorkSegment }
+  /** A block of the message rendered as the verbose transcript does. */
+  | { kind: "block"; key: string; index: number };
+
+const NO_ITEMS: readonly StandardItem[] = [];
+
+function sameItems<T>(a: readonly T[], b: readonly T[]): boolean {
+  return a.length === b.length && a.every((item, index) => item === b[index]);
+}
+
+function isWorkBlock(block: LayoutMessage["blocks"][number]): boolean {
+  return (
+    block.type === "toolCall" ||
+    (block.type === "thinking" && block.thinking.trim() !== "")
+  );
+}
+
+interface DraftSegment {
+  key: string;
+  entries: WorkEntry[];
+  activity?: WorkActivity;
+  note?: Extract<WorkEntry, { kind: "text" }>;
+}
+
+/**
+ * Lays out one assistant turn: the items each of its messages shows. A work
+ * block is shown by the message its first step is in, and gathers the steps
+ * of the messages after it until something that is shown as is.
+ */
+export function layoutStandardTurn(
+  turn: readonly LayoutMessage[],
+  live: boolean,
+): Map<string, StandardItem[]> {
+  // Work blocks are placed as drafts and filled in once the turn is read.
+  type Placed =
+    Extract<StandardItem, { kind: "block" }> | { kind: "draft"; key: string };
+  const items = new Map<string, Placed[]>();
+  const drafts = new Map<string, DraftSegment>();
+  for (const message of turn) items.set(message.id, []);
+
+  // The last step of the turn: text after it is the final answer.
+  let lastWork: [number, number] = [-1, -1];
+  turn.forEach((message, messageIndex) => {
+    message.blocks.forEach((block, index) => {
+      if (isWorkBlock(block)) lastWork = [messageIndex, index];
+    });
+  });
+
+  let open: DraftSegment | undefined;
+  function segment(message: LayoutMessage, index: number): DraftSegment {
+    if (open) return open;
+    const key = `${message.id}:${index}`;
+    open = { key, entries: [] };
+    drafts.set(key, open);
+    items.get(message.id)!.push({ kind: "draft", key });
+    return open;
+  }
+  function shown(message: LayoutMessage, index: number): void {
+    open = undefined;
+    items.get(message.id)!.push({
+      kind: "block",
+      key: `${message.blocks[index].type}:${index}`,
+      index,
+    });
+  }
+
+  turn.forEach((message, messageIndex) => {
+    const streaming = message.status === "streaming";
+    message.blocks.forEach((block, index) => {
+      const key = `${message.id}:${index}`;
+      const tail = streaming && index === message.blocks.length - 1;
+      switch (block.type) {
+        case "thinking": {
+          if (!block.thinking.trim()) return;
+          const draft = segment(message, index);
+          draft.activity = { kind: "thinking", key };
+          if (!tail)
+            draft.entries.push({
+              kind: "thinking",
+              key,
+              thinking: block.thinking,
+            });
+          return;
+        }
+        case "toolCall": {
+          const draft = segment(message, index);
+          // Arguments still arriving: the call joins once they are complete.
+          if (tail && block.toolCall.status === "pending") {
+            draft.activity ??= { kind: "working", key };
+            return;
+          }
+          const entry = {
+            kind: "tool" as const,
+            key,
+            toolCall: block.toolCall,
+          };
+          draft.entries.push(entry);
+          draft.activity = entry;
+          return;
+        }
+        case "text": {
+          if (!block.text.trim()) return;
+          if (block.report) return shown(message, index);
+          const afterLastWork =
+            messageIndex > lastWork[0] ||
+            (messageIndex === lastWork[0] && index > lastWork[1]);
+          if (!afterLastWork) {
+            const draft = segment(message, index);
+            const entry = { kind: "text" as const, key, text: block.text };
+            draft.entries.push(entry);
+            draft.note = entry;
+            return;
+          }
+          // It may be the final answer or text before more work; it shows
+          // once the message ends and says which.
+          if (live && streaming) {
+            segment(message, index).activity = { kind: "writing", key };
+            return;
+          }
+          return shown(message, index);
+        }
+        default:
+          return shown(message, index);
+      }
+    });
+  });
+
+  const liveKey = live ? open?.key : undefined;
+  const laidOut = new Map<string, StandardItem[]>();
+  for (const [id, list] of items) {
+    const kept = list.flatMap((item): StandardItem[] => {
+      if (item.kind !== "draft") return [item];
+      const draft = drafts.get(item.key)!;
+      const isLive = draft.key === liveKey;
+      if (!isLive && draft.entries.length === 0) return [];
+      const segment: WorkSegment = isLive
+        ? {
+            key: draft.key,
+            entries: draft.entries,
+            live: true,
+            activity: draft.activity ?? { kind: "working", key: draft.key },
+            ...(draft.note ? { note: draft.note } : {}),
+          }
+        : { key: draft.key, entries: draft.entries, live: false };
+      return [{ kind: "work", key: item.key, segment }];
+    });
+    laidOut.set(id, kept);
+  }
+  return laidOut;
+}
+
+function sameEntry(a: WorkEntry, b: WorkEntry): boolean {
+  if (a.kind !== b.kind || a.key !== b.key) return false;
+  if (a.kind === "tool") return a.toolCall === (b as typeof a).toolCall;
+  if (a.kind === "thinking") return a.thinking === (b as typeof a).thinking;
+  return a.text === (b as typeof a).text;
+}
+
+function sameActivity(a?: WorkActivity, b?: WorkActivity): boolean {
+  if (!a || !b) return a === b;
+  if (a.kind !== b.kind || a.key !== b.key) return false;
+  return a.kind !== "tool" || a.toolCall === (b as typeof a).toolCall;
+}
+
+function sameSegment(a: WorkSegment, b: WorkSegment): boolean {
+  return (
+    a.key === b.key &&
+    a.live === b.live &&
+    a.entries.length === b.entries.length &&
+    a.entries.every((entry, index) => sameEntry(entry, b.entries[index])) &&
+    sameActivity(a.activity, b.activity) &&
+    (a.note === b.note || (!!a.note && !!b.note && sameEntry(a.note, b.note)))
+  );
+}
+
+/** The previous items while they show the same, so a row keeps its memo. */
+function reuse(
+  previous: readonly StandardItem[] | undefined,
+  next: StandardItem[],
+): readonly StandardItem[] {
+  if (next.length === 0) return NO_ITEMS;
+  if (!previous || previous.length !== next.length) return next;
+  const same = next.every((item, index) => {
+    const before = previous[index];
+    if (item.kind !== before.kind || item.key !== before.key) return false;
+    if (item.kind === "block")
+      return item.index === (before as typeof item).index;
+    return sameSegment(item.segment, (before as typeof item).segment);
+  });
+  return same ? previous : next;
+}
+
+/**
+ * The standard layout of a transcript: the items each assistant message
+ * shows. Turns whose messages are unchanged are not laid out again, and a
+ * message's items stay the same array while it shows the same, so a running
+ * turn re-renders only the rows it changes.
+ */
+export function createStandardTranscriptLayout(): (
+  messages: readonly LayoutMessage[],
+  isRunning: boolean,
+) => ReadonlyMap<string, readonly StandardItem[]> {
+  let turns = new Map<
+    string,
+    { messages: readonly LayoutMessage[]; live: boolean }
+  >();
+  let shown = new Map<string, readonly StandardItem[]>();
+  return (messages, isRunning) => {
+    const nextTurns = new Map<
+      string,
+      { messages: readonly LayoutMessage[]; live: boolean }
+    >();
+    const nextShown = new Map<string, readonly StandardItem[]>();
+    let start = 0;
+    while (start < messages.length) {
+      if (messages[start].role !== "assistant") {
+        start += 1;
+        continue;
+      }
+      let end = start;
+      while (end < messages.length && messages[end].role === "assistant")
+        end += 1;
+      const turn = messages.slice(start, end);
+      const live = isRunning && end === messages.length;
+      const key = turn[0].id;
+      const cached = turns.get(key);
+      if (cached && cached.live === live && sameItems(cached.messages, turn)) {
+        for (const message of turn)
+          nextShown.set(message.id, shown.get(message.id) ?? NO_ITEMS);
+      } else {
+        for (const [id, list] of layoutStandardTurn(turn, live))
+          nextShown.set(id, reuse(shown.get(id), list));
+      }
+      nextTurns.set(key, { messages: turn, live });
+      start = end;
+    }
+    turns = nextTurns;
+    shown = nextShown;
+    return nextShown;
+  };
+}
+
+/**
+ * The review and approval state of the tool calls a message's work blocks
+ * show, for its `v-memo`: a block shows calls of later messages too.
+ */
+export function standardItemsSignature(
+  items: readonly StandardItem[] | undefined,
+  reviewing: ReadonlySet<string>,
+  awaitingApproval: ReadonlySet<string>,
+): string {
+  if (!items) return "";
+  let signature = "";
+  for (const item of items) {
+    if (item.kind !== "work") continue;
+    for (const entry of item.segment.entries) {
+      if (entry.kind !== "tool") continue;
+      const id = entry.toolCall.id;
+      if (reviewing.has(id)) signature += `r:${id}\n`;
+      if (awaitingApproval.has(id)) signature += `a:${id}\n`;
+    }
+  }
+  return signature;
+}

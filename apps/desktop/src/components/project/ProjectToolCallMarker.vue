@@ -81,6 +81,9 @@ const props = defineProps<{
   /** Nested rows repeat the folded header's kind icons, so they fall back
    * to a plain check once the call succeeds. */
   nested?: boolean;
+  /** A nested row that keeps its kind icon once the call succeeds, where no
+   * header above it shows the icons. */
+  kindIcon?: boolean;
   /** The call is being held by the auto-reviewer (auto-approve). */
   reviewing?: boolean;
   /** The call is waiting for the user's decision (Let Me Review mode). */
@@ -1854,7 +1857,7 @@ const fullText = computed(() => {
           v-else-if="toolCall.status === 'error'"
           class="text-destructive"
         />
-        <CheckIcon v-else-if="props.nested" />
+        <CheckIcon v-else-if="props.nested && !props.kindIcon" />
         <component :is="kindIcon" v-else />
       </MarkerIcon>
       <MarkerContent

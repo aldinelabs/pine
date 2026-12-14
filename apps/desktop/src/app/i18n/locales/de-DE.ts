@@ -502,6 +502,11 @@ export default {
     currencyAuto: "System folgen ({currency})",
     currencyDescription:
       "Für die Anzeige von Gesprächskosten und Kostenlimits, umgerechnet zum Tageskurs der EZB. Ohne Kurse werden US-Dollar angezeigt.",
+    transcriptMode: "Verlaufsansicht",
+    transcriptModeDescription:
+      "Standard fasst die Arbeit des Agenten vor jeder Antwort in einer Live-Zusammenfassung zusammen; Ausführlich zeigt jeden Schritt, sobald er passiert",
+    transcriptModeStandard: "Standard",
+    transcriptModeVerbose: "Ausführlich",
     showCost: "Kosten anzeigen",
     showCostDescription:
       "Zeigt die Kosten des Gesprächs neben der Kontextauslastung unten links im Textfeld",
@@ -1919,6 +1924,14 @@ export default {
       thinkingActive: "Denkt nach ({duration})",
       thinkingComplete: "Nachgedacht: {duration}",
       thinkingCompleteWithoutDuration: "Nachgedacht",
+      workBlock: {
+        thinking: "Denkt nach",
+        writing: "Schreibt",
+        working: "Arbeitet",
+        done: "Erledigt",
+        thinkingDialogDescription:
+          "Die vollständigen Überlegungen des Modells zu diesem Schritt",
+      },
       thinkingDuration: {
         lessThanSecond: "<1 s",
         minutes: "{minutes} min {seconds} s",

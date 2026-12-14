@@ -289,6 +289,28 @@ From top to bottom:
      and never asks for approval; further reasoning, tool calls and the final
      reply follow below it. Sub-sessions and automation runs do not post
      interim answers;
+   - standard transcript: with Transcript style set to Standard in Pine
+     Settings › Appearance, everything an assistant turn does before its
+     final answer folds into one work block instead of the reasoning markers,
+     tool call groups and in-between reply text described here (which is
+     the Verbose style). While the turn works, the block is two lines: the
+     first names the latest step (the tool call as its marker words it,
+     "Thinking", "Writing" while text that may be the final answer is being
+     written, or "Working") and changes as each new step starts; the second
+     shows the latest text the agent wrote between steps, fading out as a
+     newer one fades in. Nothing in the block streams: a tool call appears
+     once its parameters are complete, a reasoning run once it has ended,
+     and text once the agent moves on to more work; the final answer appears
+     once it is written. When the turn is done the first line becomes a
+     summary of the steps (for example "Read 3 files, ran 2 commands") and
+     the second line goes away. Clicking the first line opens the block's
+     steps in order, in a panel of limited height that scrolls: tool calls
+     with their kind icons (clicking one opens Tool call details), each
+     reasoning run as one line cut off at the end (clicking it opens a
+     "Reasoning" dialog with the whole run), and the text written between
+     steps. An interim answer stays in the transcript as reply text, and the
+     work after it starts a new work block below it. Errors, stops,
+     compactions and sub-session reports show as in Verbose;
    - for a session started from WeChat or sent a message from WeChat, a small
      "From WeChat" or "Used from WeChat" label above the first message;
    - for an automation run, a card at the top with the automation's name,
@@ -1237,8 +1259,11 @@ the user opens themselves do not pulse.
     (a switch, off by default: a serif reading font for assistant replies,
     session titles, headings, input placeholders and the model picker; your
     own messages, buttons, menus and the sidebar keep the interface font; it
-    changes only how Pine looks, not how it writes), inverted documents in
-    dark mode.
+    changes only how Pine looks, not how it writes), and under Reading:
+    Transcript style (Standard or Verbose; Verbose by default, see the
+    standard transcript under the session transcript; applies to every open
+    window; the Orchestrator's conversation is not affected) and inverted
+    documents in dark mode.
   - Models: first "Default model": "Not specified" by default, so a new
     session starts on the model last picked in any Model menu. "Choose
     model" sets one, and from then on every new session starts on it (the

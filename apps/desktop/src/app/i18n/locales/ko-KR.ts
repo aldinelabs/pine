@@ -486,6 +486,11 @@ export default {
     currencyAuto: "시스템 설정 따르기({currency})",
     currencyDescription:
       "대화 비용과 비용 한도를 표시하는 데 사용합니다. 유럽중앙은행의 일일 환율로 환산하며, 환율을 가져올 수 없으면 미국 달러로 표시합니다.",
+    transcriptMode: "대화 표시 방식",
+    transcriptModeDescription:
+      "표준: 답변 전까지 에이전트의 작업을 하나의 실시간 요약으로 묶습니다. 자세히: 모든 단계를 진행되는 대로 보여 줍니다",
+    transcriptModeStandard: "표준",
+    transcriptModeVerbose: "자세히",
     showCost: "비용 표시",
     showCostDescription:
       "입력창 왼쪽 아래의 컨텍스트 사용량 옆에 대화 비용을 표시합니다",
@@ -1861,6 +1866,13 @@ export default {
       thinkingActive: "생각하는 중({duration})",
       thinkingComplete: "{duration} 동안 생각함",
       thinkingCompleteWithoutDuration: "생각함",
+      workBlock: {
+        thinking: "생각 중",
+        writing: "작성 중",
+        working: "작업 중",
+        done: "완료",
+        thinkingDialogDescription: "이 단계에서 모델이 한 생각 전체",
+      },
       thinkingDuration: {
         lessThanSecond: "1초 미만",
         minutes: "{minutes}분 {seconds}초",

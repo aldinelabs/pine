@@ -71,6 +71,7 @@ import { useToolActivityExpansion } from "@/composables/useToolActivityExpansion
 import { useSteeringMessageTransition } from "@/composables/useSteeringMessageTransition";
 import { isOrchestratorTab, useContentTabsStore } from "@/stores/contentTabs";
 import { useProjectStore } from "@/stores/project";
+import { useAppearanceStore } from "@/stores/appearance";
 import { useQuickComposerHandoffStore } from "@/stores/quickComposerHandoff";
 import { useSessionStore, type PineTranscriptMessage } from "@/stores/session";
 import ProjectAwaitingResponseMarker from "./ProjectAwaitingResponseMarker.vue";
@@ -94,8 +95,14 @@ import { markdownFileLinkOpener } from "@/components/markdown/fileLink";
 import ProjectTranscriptOutline from "./ProjectTranscriptOutline.vue";
 import ProjectScrollToBottomButton from "./ProjectScrollToBottomButton.vue";
 import {
+  createStandardTranscriptLayout,
+  standardItemsSignature,
+  type StandardItem,
+} from "./standardTranscript";
+import {
   EMPTY_MESSAGE_MARGIN_CLASS,
   JOINED_MESSAGE_MARGIN_CLASS,
+  TOOL_CALL_TURN_MARGIN_CLASS,
   transcriptItemClass,
   transcriptMessageRenderSignature,
 } from "./transcriptLayout";
@@ -305,6 +312,22 @@ const renderedMessages = computed(
   },
 );
 
+const appearanceStore = useAppearanceStore();
+/** The standard transcript folds each turn's work into work blocks. */
+const layoutStandardTranscript = createStandardTranscriptLayout();
+const standardItems = computed(
+  (): ReadonlyMap<string, readonly StandardItem[]> | undefined =>
+    !isAssistant.value && appearanceStore.transcriptMode === "standard"
+      ? layoutStandardTranscript(renderedMessages.value, isRunning.value)
+      : undefined,
+);
+/** Only assistant messages have items; the verbose transcript reads no message. */
+function standardItemsOf(
+  message: PineTranscriptMessage,
+): readonly StandardItem[] | undefined {
+  return standardItems.value?.get(message.id);
+}
+
 /**
  * In the Orchestrator's conversation a reply that shows nothing (only
  * thinking and tool calls, or text still being typed) takes no room.
@@ -314,6 +337,15 @@ function messageItemClass(
   index: number,
 ): string | undefined {
   const message = list[index];
+  const standard = message ? standardItemsOf(message) : undefined;
+  if (standard) {
+    // A message whose work another message's block shows takes no room;
+    // the rest of a turn keeps the in-turn spacing.
+    if (standard.length === 0) return EMPTY_MESSAGE_MARGIN_CLASS;
+    return list[index - 1]?.role === "assistant"
+      ? TOOL_CALL_TURN_MARGIN_CLASS
+      : undefined;
+  }
   if (isAssistant.value && message && !showsInAssistantView(message))
     return EMPTY_MESSAGE_MARGIN_CLASS;
   if (
@@ -609,6 +641,13 @@ const expandedToolRuns = useToolActivityExpansion({
 
 /** Per-message `v-memo` key: only the transcript state a message reads. */
 function messageRenderSignature(message: PineTranscriptMessage): string {
+  const standard = standardItemsOf(message);
+  if (standard)
+    return standardItemsSignature(
+      standard,
+      reviewingToolCallIds.value,
+      awaitingApprovalToolCallIds.value,
+    );
   return transcriptMessageRenderSignature(message, {
     expandedToolRuns: expandedToolRuns.value,
     reviewingToolCallIds: reviewingToolCallIds.value,
@@ -1137,6 +1176,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
                   messageRenderSignature(message),
                   messageItemClass(renderedMessages, index),
                   joinSignature(message),
+                  standardItemsOf(message),
                 ]"
                 :message-id="message.id"
                 :scroll-anchor="!isAssistant && message.role === 'user'"
@@ -1151,6 +1191,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
                   :can-rewrite="!isRunning"
                   :join-top="assistantJoins.rows.get(message.id)?.top"
                   :join-bottom="assistantJoins.rows.get(message.id)?.bottom"
+                  :standard-items="standardItemsOf(message)"
                   :rewrite-message="
                     props.sessionId ? rewriteMessage : undefined
                   "

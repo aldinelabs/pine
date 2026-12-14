@@ -493,6 +493,11 @@ export default {
     currencyAuto: "Как в системе ({currency})",
     currencyDescription:
       "Используется для стоимости диалога и лимитов стоимости по дневному курсу ЕЦБ. Если курсы недоступны, показываются доллары США.",
+    transcriptMode: "Вид переписки",
+    transcriptModeDescription:
+      "Стандартный собирает работу агента до ответа в одну живую сводку; Подробный показывает каждый шаг по мере выполнения",
+    transcriptModeStandard: "Стандартный",
+    transcriptModeVerbose: "Подробный",
     showCost: "Показывать стоимость",
     showCostDescription:
       "Показывает стоимость диалога рядом с использованием контекста в левом нижнем углу поля ввода",
@@ -1888,6 +1893,13 @@ export default {
       thinkingActive: "Думает ({duration})",
       thinkingComplete: "Думал {duration}",
       thinkingCompleteWithoutDuration: "Думал",
+      workBlock: {
+        thinking: "Думает",
+        writing: "Пишет",
+        working: "Работает",
+        done: "Готово",
+        thinkingDialogDescription: "Полные рассуждения модели на этом шаге",
+      },
       thinkingDuration: {
         lessThanSecond: "<1 с",
         minutes: "{minutes} мин {seconds} с",

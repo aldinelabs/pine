@@ -4,6 +4,7 @@ import {
   HELP_GUIDES_PREFERENCE_KEY,
   REPLY_SUGGESTIONS_PREFERENCE_KEY,
   SHOW_COST_PREFERENCE_KEY,
+  TRANSCRIPT_MODE_PREFERENCE_KEY,
 } from "@/shared/preferenceStorage";
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
@@ -38,6 +39,18 @@ export const COMPOSER_GLOW_STORAGE_KEY = COMPOSER_GLOW_PREFERENCE_KEY;
 export const REPLY_SUGGESTIONS_STORAGE_KEY = REPLY_SUGGESTIONS_PREFERENCE_KEY;
 export const HELP_GUIDES_STORAGE_KEY = HELP_GUIDES_PREFERENCE_KEY;
 export const SHOW_COST_STORAGE_KEY = SHOW_COST_PREFERENCE_KEY;
+export const TRANSCRIPT_MODE_STORAGE_KEY = TRANSCRIPT_MODE_PREFERENCE_KEY;
+
+/**
+ * How the transcript shows the agent's work. Verbose shows every thinking
+ * run, tool call and reply text as it streams; standard folds the work before
+ * the final answer into one block.
+ */
+export type TranscriptMode = "verbose" | "standard";
+
+function parseTranscriptMode(value: string | null): TranscriptMode {
+  return value === "standard" ? "standard" : "verbose";
+}
 
 export type ColorScheme = "light" | "dark";
 export type ThemePreference = "system" | ColorScheme;
@@ -179,6 +192,16 @@ function readStoredShowCost(): boolean {
   }
 }
 
+function readStoredTranscriptMode(): TranscriptMode {
+  try {
+    return parseTranscriptMode(
+      preferenceStorage.getItem(TRANSCRIPT_MODE_STORAGE_KEY),
+    );
+  } catch {
+    return "verbose";
+  }
+}
+
 /** Reply suggestions are on unless the user turned them off. */
 function readStoredReplySuggestions(): boolean {
   try {
@@ -204,6 +227,7 @@ export const useAppearanceStore = defineStore("appearance", () => {
   const helpGuides = ref(readStoredHelpGuides());
   const replySuggestions = ref(readStoredReplySuggestions());
   const showCost = ref(readStoredShowCost());
+  const transcriptMode = ref<TranscriptMode>(readStoredTranscriptMode());
   /** Whether previews that can invert their pages start inverted. */
   const invertsDocuments = computed(
     () => invertDocuments.value && colorScheme.value === "dark",
@@ -280,6 +304,9 @@ export const useAppearanceStore = defineStore("appearance", () => {
     });
     subscribePreference(SHOW_COST_STORAGE_KEY, (value) => {
       showCost.value = value !== "false";
+    });
+    subscribePreference(TRANSCRIPT_MODE_STORAGE_KEY, (value) => {
+      transcriptMode.value = parseTranscriptMode(value);
     });
     if (supportsSidebarVibrancy.value) {
       migrateSidebarVibrancyOnce();
@@ -393,6 +420,16 @@ export const useAppearanceStore = defineStore("appearance", () => {
     }
   }
 
+  function setTranscriptMode(mode: TranscriptMode): void {
+    transcriptMode.value = mode;
+
+    try {
+      preferenceStorage.setItem(TRANSCRIPT_MODE_STORAGE_KEY, mode);
+    } catch {
+      // The choice still applies for this session if storage is unavailable.
+    }
+  }
+
   function setReplySuggestions(enabled: boolean): void {
     replySuggestions.value = enabled;
 
@@ -416,6 +453,8 @@ export const useAppearanceStore = defineStore("appearance", () => {
     setReplySuggestions,
     showCost,
     setShowCost,
+    transcriptMode,
+    setTranscriptMode,
     invertDocuments,
     invertsDocuments,
     setInvertDocuments,

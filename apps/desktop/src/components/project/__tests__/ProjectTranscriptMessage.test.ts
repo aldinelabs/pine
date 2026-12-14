@@ -11,6 +11,8 @@ import ProjectThinkingMarker from "../ProjectThinkingMarker.vue";
 import ProjectTranscriptMessage from "../ProjectTranscriptMessage.vue";
 import ProjectToolCallGroup from "../ProjectToolCallGroup.vue";
 import ProjectToolCallMarker from "../ProjectToolCallMarker.vue";
+import ProjectWorkBlock from "../ProjectWorkBlock.vue";
+import { layoutStandardTurn } from "../standardTranscript";
 import MarkdownContent from "@/components/markdown/MarkdownContent.vue";
 import IntelligentUiBlock from "@/components/intelligent-ui/IntelligentUiBlock.vue";
 import { parseContentBlocks } from "@/shared/sessions";
@@ -1070,5 +1072,45 @@ describe("ProjectTranscriptMessage", () => {
     } finally {
       heights.mockRestore();
     }
+  });
+
+  it("folds the work into a work block in the standard transcript", () => {
+    const message: PineTranscriptMessage = {
+      createdAt: "2026-12-14T00:00:00.000Z",
+      id: "assistant-standard",
+      role: "assistant",
+      status: "complete",
+      blocks: [
+        { type: "thinking", thinking: "Plan" },
+        {
+          type: "toolCall",
+          toolCall: { id: "t1", name: "read", status: "complete" },
+        },
+        { type: "text", text: "The answer." },
+      ],
+    };
+    const wrapper = mount(ProjectTranscriptMessage, {
+      props: {
+        message,
+        standardItems: layoutStandardTurn([message], false).get(message.id),
+      },
+      global: { plugins: [createAppI18n("zh-CN")] },
+    });
+    expect(wrapper.findAllComponents(ProjectWorkBlock)).toHaveLength(1);
+    expect(wrapper.findComponent(ProjectThinkingMarker).exists()).toBe(false);
+    expect(wrapper.text()).toContain("The answer.");
+  });
+
+  it("marks a progress report's text", () => {
+    expect(
+      parseContentBlocks([
+        {
+          type: "toolCall",
+          id: "r1",
+          name: "report_progress",
+          arguments: { content: "Halfway." },
+        },
+      ]),
+    ).toEqual([{ type: "text", text: "Halfway.", report: true }]);
   });
 });

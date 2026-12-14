@@ -998,6 +998,11 @@ function updateTheme(value: unknown): void {
   appearanceStore.setThemePreference(value);
 }
 
+function updateTranscriptMode(value: unknown): void {
+  if (value === "standard" || value === "verbose")
+    appearanceStore.setTranscriptMode(value);
+}
+
 function updatePineColorTheme(value: unknown): void {
   if (typeof value !== "string" || !isProjectColorTheme(value)) return;
   appearanceStore.setPineColorTheme(value);
@@ -1818,6 +1823,33 @@ defineExpose({ open });
                   >{{ t("preferences.groups.reading") }}</FieldLegend
                 >
                 <FieldGroup>
+                  <Field orientation="responsive">
+                    <div class="flex min-w-0 flex-1 flex-col gap-1">
+                      <FieldTitle id="pine-transcript-mode-setting">
+                        {{ t("preferences.transcriptMode") }}
+                      </FieldTitle>
+                      <FieldDescription>
+                        {{ t("preferences.transcriptModeDescription") }}
+                      </FieldDescription>
+                    </div>
+                    <ToggleGroup
+                      type="single"
+                      variant="outline"
+                      size="sm"
+                      data-testid="pine-transcript-mode-toggle"
+                      :model-value="appearanceStore.transcriptMode"
+                      aria-labelledby="pine-transcript-mode-setting"
+                      @update:model-value="updateTranscriptMode"
+                    >
+                      <ToggleGroupItem value="standard">
+                        {{ t("preferences.transcriptModeStandard") }}
+                      </ToggleGroupItem>
+                      <ToggleGroupItem value="verbose">
+                        {{ t("preferences.transcriptModeVerbose") }}
+                      </ToggleGroupItem>
+                    </ToggleGroup>
+                  </Field>
+
                   <Field orientation="horizontal">
                     <div class="flex min-w-0 flex-1 flex-col gap-1">
                       <FieldTitle id="pine-invert-documents-setting">

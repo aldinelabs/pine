@@ -64,6 +64,8 @@ import ProjectThinkingMarker from "./ProjectThinkingMarker.vue";
 import ProjectToolCallGroup from "./ProjectToolCallGroup.vue";
 import ProjectToolCallMarker from "./ProjectToolCallMarker.vue";
 import ProjectToolHints from "./ProjectToolHints.vue";
+import ProjectWorkBlock from "./ProjectWorkBlock.vue";
+import type { StandardItem, WorkSegment } from "./standardTranscript";
 
 const props = defineProps<{
   message: PineTranscriptMessage;
@@ -87,6 +89,9 @@ const props = defineProps<{
   joinTop?: boolean;
   /** Its last reply bubble joins the reply bubble below it. */
   joinBottom?: boolean;
+  /** The standard transcript's layout of this assistant message; absent,
+   * it shows every block (the verbose transcript). */
+  standardItems?: readonly StandardItem[];
 }>();
 
 const isUser = computed(() => props.message.role === "user");
@@ -260,6 +265,7 @@ type RenderItem = { key: string } & (
       message: PineTranscriptMessage;
       hasResponseAfterThinking: boolean;
     }
+  | { kind: "work"; segment: WorkSegment }
 );
 
 /**
@@ -415,6 +421,34 @@ const renderItems = computed<RenderItem[]>(() => {
 });
 
 /**
+ * The standard transcript's items: its work blocks, and the blocks it shows
+ * as they are (final text, progress reports, terminal markers).
+ */
+const shownItems = computed<RenderItem[]>(() => {
+  const standard = props.standardItems;
+  if (!standard || isUser.value || inAssistant) return renderItems.value;
+  const blocks = props.message.blocks;
+  return standard.flatMap((item): RenderItem[] => {
+    if (item.kind === "work")
+      return [{ key: item.key, kind: "work", segment: item.segment }];
+    const block = blocks[item.index];
+    if (!block) return [];
+    if (block.type !== "text") return [{ key: item.key, kind: "block", block }];
+    const segments = blockSegments(block);
+    return segments.length > 0
+      ? [
+          {
+            key: item.key,
+            kind: "text",
+            segments,
+            followed: item.index < blocks.length - 1,
+          },
+        ]
+      : [];
+  });
+});
+
+/**
  * A text block that another block follows has ended and renders as final
  * (no fade, settled layout) while the message still streams. A block that
  * ends in front of the reader keeps streaming mode until its last fade has
@@ -425,7 +459,7 @@ const SETTLE_AFTER_END_MS = 1_000;
 const endedTextKeys = computed(() =>
   isUser.value || props.message.status === "complete"
     ? ""
-    : renderItems.value
+    : shownItems.value
         .flatMap((item) =>
           item.kind === "text" && item.followed ? [item.key] : [],
         )
@@ -536,7 +570,7 @@ const [DefineReplyText, ReuseReplyText] = createReusableTemplate<{
 const markdownBlockViews = new Map<string, MarkdownBlockView | null>();
 const segmentBlocks = computed(() => {
   const blocks = new Map<string, readonly MarkdownBlockItem[]>();
-  for (const item of renderItems.value) {
+  for (const item of shownItems.value) {
     if (item.kind !== "text") continue;
     // Nobody sees a reply being typed, so it renders in one piece.
     if (inAssistant) continue;
@@ -661,7 +695,7 @@ onUnmounted(stopObservingUserText);
       <!-- Non-user messages render blocks in their original order so a tool
            call that happens after body text appears after that text. -->
       <template v-if="!isUser">
-        <template v-for="item in renderItems" :key="item.key">
+        <template v-for="item in shownItems" :key="item.key">
           <!-- The Orchestrator's conversation leaves its thinking and tool
                calls out; its typing bubble notes them instead. Its
                compactions stay out too, even in a message with a reply. -->
@@ -676,6 +710,13 @@ onUnmounted(stopObservingUserText);
                   (item.block.type === 'sessionNotice' ||
                     item.block.type === 'compaction')))
             "
+          />
+          <ProjectWorkBlock
+            v-else-if="item.kind === 'work'"
+            :segment="item.segment"
+            :reviewing-tool-call-ids="reviewingToolCallIds"
+            :awaiting-approval-tool-call-ids="awaitingApprovalToolCallIds"
+            :open-file="openFile"
           />
           <ProjectThinkingMarker
             v-else-if="item.kind === 'thinking'"

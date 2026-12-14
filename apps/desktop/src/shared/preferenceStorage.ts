@@ -18,6 +18,8 @@ export const REPLY_SUGGESTIONS_PREFERENCE_KEY =
   "pine.composer-reply-suggestions";
 /** The session cost beside the composer's context usage. */
 export const SHOW_COST_PREFERENCE_KEY = "pine.show-cost";
+/** How the transcript shows the agent's work: "verbose" or "standard". */
+export const TRANSCRIPT_MODE_PREFERENCE_KEY = "pine.transcript-mode";
 /** The buttons that open Pine's illustrated guides. */
 export const HELP_GUIDES_PREFERENCE_KEY = "pine.help-guides";
 /** The one-time hints the user has already dismissed. */
@@ -32,6 +34,7 @@ export const LIVE_PREFERENCE_KEYS: ReadonlySet<string> = new Set([
   REPLY_SUGGESTIONS_PREFERENCE_KEY,
   HELP_GUIDES_PREFERENCE_KEY,
   SHOW_COST_PREFERENCE_KEY,
+  TRANSCRIPT_MODE_PREFERENCE_KEY,
   FIRST_USE_HINTS_PREFERENCE_KEY,
 ]);
 export const MAX_PREFERENCE_KEY_LENGTH = 256;

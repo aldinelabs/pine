@@ -1,0 +1,71 @@
+import { flushPromises, mount } from "@vue/test-utils";
+import { FileTextIcon, BrainIcon, CheckIcon } from "@lucide/vue";
+import { createPinia } from "pinia";
+import { describe, expect, it } from "vitest";
+import { createAppI18n } from "@/app/i18n";
+import type { PineToolCall } from "@/shared/sessions";
+import ProjectWorkBlock from "../ProjectWorkBlock.vue";
+import type { WorkSegment } from "../standardTranscript";
+
+const read: PineToolCall = {
+  id: "t1",
+  name: "read",
+  status: "complete",
+  input: { path: "/project/src/main.ts" },
+};
+
+function mountBlock(segment: WorkSegment) {
+  return mount(ProjectWorkBlock, {
+    props: { segment },
+    global: { plugins: [createAppI18n("en-US"), createPinia()] },
+    attachTo: document.body,
+  });
+}
+
+describe("ProjectWorkBlock", () => {
+  it("shows the latest step and the latest text while live", () => {
+    const wrapper = mountBlock({
+      key: "a1:0",
+      live: true,
+      entries: [{ kind: "tool", key: "a1:0", toolCall: read }],
+      activity: { kind: "thinking", key: "a1:1" },
+      note: { kind: "text", key: "a1:2", text: "Checking the entry point." },
+    });
+    expect(wrapper.get('[data-slot="work-block-label"]').text()).toBe(
+      "Thinking",
+    );
+    expect(wrapper.get('[data-slot="work-block-note"]').text()).toContain(
+      "Checking the entry point.",
+    );
+    wrapper.unmount();
+  });
+
+  it("summarizes its steps once done and lists them with their icons", async () => {
+    const wrapper = mountBlock({
+      key: "a1:0",
+      live: false,
+      entries: [
+        { kind: "thinking", key: "a1:0", thinking: "**Plan** the read" },
+        { kind: "tool", key: "a1:1", toolCall: read },
+      ],
+    });
+    expect(wrapper.find('[data-slot="work-block-note"]').exists()).toBe(false);
+    expect(wrapper.get('[data-slot="work-block-label"]').text()).toBe(
+      "Read 1 files",
+    );
+    await wrapper.get('[data-slot="work-block-header"]').trigger("click");
+    await flushPromises();
+    const steps = wrapper.get('[data-slot="work-block-steps"]');
+    expect(steps.findComponent(FileTextIcon).exists()).toBe(true);
+    expect(steps.findComponent(CheckIcon).exists()).toBe(false);
+    const thinking = steps.get('[data-slot="work-thinking-line"]');
+    expect(thinking.findComponent(BrainIcon).exists()).toBe(true);
+    expect(thinking.text()).toBe("Plan the read");
+    await thinking.trigger("click");
+    await flushPromises();
+    expect(
+      document.body.querySelector('[data-testid="work-thinking-dialog"]'),
+    ).not.toBeNull();
+    wrapper.unmount();
+  });
+});
