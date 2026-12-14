@@ -37,6 +37,9 @@ describe("ProjectWorkBlock", () => {
     expect(wrapper.get('[data-slot="work-block-note"]').text()).toContain(
       "Checking the entry point.",
     );
+    expect(
+      wrapper.get('[data-slot="work-block-note"]').attributes("data-muted"),
+    ).toBe("true");
     wrapper.unmount();
   });
 
@@ -66,6 +69,35 @@ describe("ProjectWorkBlock", () => {
     expect(
       document.body.querySelector('[data-testid="work-thinking-dialog"]'),
     ).not.toBeNull();
+    wrapper.unmount();
+  });
+
+  it("streams the text being written in the reply's color, then greys it in place", async () => {
+    const draft = { kind: "text" as const, key: "a1:1", text: "Maybe" };
+    const wrapper = mountBlock({
+      key: "a1:0",
+      live: true,
+      entries: [{ kind: "tool", key: "a1:0", toolCall: read }],
+      activity: { kind: "writing", key: "a1:1" },
+      draft,
+    });
+    const note = wrapper.get('[data-slot="work-block-note"]');
+    expect(note.attributes("data-muted")).toBeUndefined();
+    await wrapper.setProps({
+      segment: {
+        key: "a1:0",
+        live: true,
+        entries: [
+          { kind: "tool", key: "a1:0", toolCall: read },
+          { ...draft, text: "Maybe not." },
+        ],
+        activity: { kind: "tool", key: "a1:2", toolCall: read },
+        note: { ...draft, text: "Maybe not." },
+      },
+    });
+    const muted = wrapper.get('[data-slot="work-block-note"]');
+    expect(muted.element).toBe(note.element);
+    expect(muted.attributes("data-muted")).toBe("true");
     wrapper.unmount();
   });
 });

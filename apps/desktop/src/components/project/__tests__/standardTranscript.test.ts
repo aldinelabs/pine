@@ -95,7 +95,7 @@ describe("layoutStandardTurn", () => {
     expect(segment.activity).toMatchObject({ kind: "tool", key: "a1:0" });
   });
 
-  it("streams text after the last step as the answer while the block stays live", () => {
+  it("streams text after the last step in the live block", () => {
     const turn = [
       assistant("a1", [tool("t1")]),
       assistant("a2", [{ type: "text", text: "The answ" }], "streaming"),
@@ -104,6 +104,17 @@ describe("layoutStandardTurn", () => {
     const segment = work(items.get("a1"));
     expect(segment.live).toBe(true);
     expect(segment.activity).toMatchObject({ kind: "writing" });
+    expect(segment.draft).toMatchObject({ key: "a2:0", text: "The answ" });
+    expect(items.get("a2")).toEqual([]);
+  });
+
+  it("shows the written answer below the block once the message ends", () => {
+    const turn = [
+      assistant("a1", [tool("t1")]),
+      assistant("a2", [{ type: "text", text: "The answer." }]),
+    ];
+    const items = layoutStandardTurn(turn, true);
+    expect(work(items.get("a1")).live).toBe(false);
     expect(items.get("a2")).toEqual([
       { kind: "block", key: "text:0", index: 0 },
     ]);
@@ -119,9 +130,10 @@ describe("layoutStandardTurn", () => {
       ),
     ];
     const items = layoutStandardTurn(turn, true);
-    expect(work(items.get("a1")).note).toMatchObject({
-      text: "Checking more.",
-    });
+    const segment = work(items.get("a1"));
+    // The note keeps the key the text had while it streamed.
+    expect(segment.note).toMatchObject({ key: "a2:0", text: "Checking more." });
+    expect(segment.draft).toBeUndefined();
     expect(items.get("a2")).toEqual([]);
   });
 

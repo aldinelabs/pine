@@ -296,13 +296,14 @@ From top to bottom:
      the Verbose style). While the turn works, the block is two lines: the
      first names the latest step (the tool call as its marker words it,
      "Thinking", "Writing" while text that may be the final answer is being
-     written, or "Working") and changes as each new step starts; the second
-     shows the latest text the agent wrote between steps, fading out as a
-     newer one fades in. Nothing in the block streams: a tool call appears
-     once its parameters are complete, a reasoning run once it has ended,
-     and text once the agent moves on to more work. Text written after the
-     latest step streams in below the block like a reply; if the agent then
-     goes on working, it moves into the block's second line. When the turn is done the first line becomes a
+     written, or "Working") and switches at once as each new step starts;
+     the second shows the latest text the agent wrote between steps, in the
+     same size as a reply but grey, fading out as a newer one fades in. Tool
+     calls and reasoning do not stream: a tool call appears once its
+     parameters are complete, a reasoning run once it has ended. Text written
+     after the latest step streams into the second line in the reply's
+     color; if the agent then goes on working, it fades to grey where it is,
+     and if it is the final answer it stays where it is as the reply. When the turn is done the first line becomes a
      summary of the steps (for example "Read 3 files, ran 2 commands") and
      the second line goes away. Clicking the first line opens the block's
      steps in order, in a panel of limited height that scrolls: tool calls

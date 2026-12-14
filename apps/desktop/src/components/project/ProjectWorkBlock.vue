@@ -9,6 +9,12 @@ import {
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import MarkdownContent from "@/components/markdown/MarkdownContent.vue";
+import { Bubble, BubbleContent } from "@/components/ui/bubble";
+import {
+  createMarkdownBlockView,
+  markdownFlowJoin,
+  type MarkdownBlockView,
+} from "@/lib/markdownBlockView";
 import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
 import { Spinner } from "@/components/ui/spinner";
 import type { PineToolCall } from "@/shared/sessions";
@@ -82,6 +88,24 @@ const activityIcon = computed(() => {
   if (current.kind === "thinking") return BrainIcon;
   if (current.kind === "writing") return PenLineIcon;
   return undefined;
+});
+
+/** The second line: the text being written, or else the latest note. */
+const line = computed(() => {
+  if (!props.segment.live) return undefined;
+  const text = props.segment.draft ?? props.segment.note;
+  if (!text) return undefined;
+  return { key: text.key, text: text.text, streaming: !!props.segment.draft };
+});
+/** Rendered block by block, so a flush re-renders only the block being
+ * written; one view per text, kept as it turns from draft to note. */
+let lineView: { key: string; view: MarkdownBlockView } | undefined;
+const lineBlocks = computed(() => {
+  const current = line.value;
+  if (!current) return [];
+  if (lineView?.key !== current.key)
+    lineView = { key: current.key, view: createMarkdownBlockView() };
+  return lineView.view(current.text, !current.streaming);
 });
 
 const panel = useTemplateRef<HTMLElement>("panel");
@@ -224,23 +248,55 @@ function toggleExpanded(): void {
       </div>
     </div>
 
-    <!-- What the model last wrote between steps; a newer text fades in as
-         the older one fades out. -->
+    <!-- What the model last wrote between steps, read as a reply. Text
+         still being written streams here in the reply's color; once the
+         model works on, the same text fades to grey where it is. A newer
+         text fades in as the older one fades out. When the block is done
+         the line goes at once: the final answer takes its place below. -->
     <Transition
+      :css="segment.live"
       mode="out-in"
       enter-active-class="transition-opacity duration-300 ease-out motion-reduce:transition-none"
       leave-active-class="transition-opacity duration-300 ease-out motion-reduce:transition-none"
       enter-from-class="opacity-0"
       leave-to-class="opacity-0"
     >
-      <div
-        v-if="segment.live && segment.note"
-        :key="segment.note.key"
+      <Bubble
+        v-if="line"
+        :key="line.key"
         data-slot="work-block-note"
-        class="mt-3 max-h-24 overflow-hidden text-sm text-muted-foreground"
+        :data-muted="line.streaming ? undefined : 'true'"
+        class="work-block-note mt-3 w-full"
+        variant="ghost"
       >
-        <MarkdownContent :source="segment.note.text" final compact />
-      </div>
+        <BubbleContent
+          class="transcript-prose -mx-px w-[calc(100%+2px)] max-w-none px-px!"
+        >
+          <MarkdownContent
+            v-for="(block, index) in lineBlocks"
+            :key="block.key"
+            :source="block.source"
+            :final="block.final"
+            :flow-join="markdownFlowJoin(index, lineBlocks.length)"
+          />
+        </BubbleContent>
+      </Bubble>
     </Transition>
   </div>
 </template>
+
+<style scoped>
+/* The reply's color, set on markstream's own container; a note fades to the
+   muted grey in place. */
+.work-block-note :deep(.markstream-vue) {
+  transition: color 300ms ease-out;
+}
+.work-block-note[data-muted] :deep(.markstream-vue) {
+  color: var(--muted-foreground);
+}
+@media (prefers-reduced-motion: reduce) {
+  .work-block-note :deep(.markstream-vue) {
+    transition: none;
+  }
+}
+</style>

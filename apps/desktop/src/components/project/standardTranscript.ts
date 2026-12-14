@@ -10,9 +10,10 @@ import type { PineTranscriptMessage } from "@/stores/session";
  * the latest text the model wrote between steps. Nothing in it streams: a
  * tool call joins once its arguments are complete, a thinking run once it
  * has ended, and text once the model has moved on to more work. Text after
- * the last step streams below the block as the final answer would; if more
- * work follows, it moves into the block. A progress report stays in the
- * transcript and the work after it starts a new block.
+ * the last step streams in the block's second line as the answer does; if
+ * more work follows it stays there, and if it is the final answer it takes
+ * the same place below the block once written. A progress report stays in
+ * the transcript and the work after it starts a new block.
  */
 
 type LayoutMessage = Pick<
@@ -44,6 +45,9 @@ export interface WorkSegment {
   activity?: WorkActivity;
   /** The latest text written between steps, while live. */
   note?: Extract<WorkEntry, { kind: "text" }>;
+  /** Text after the last step still being written, while live: it may be
+   * the final answer or text before more work. */
+  draft?: Extract<WorkEntry, { kind: "text" }>;
 }
 
 export type StandardItem =
@@ -69,6 +73,7 @@ interface DraftSegment {
   entries: WorkEntry[];
   activity?: WorkActivity;
   note?: Extract<WorkEntry, { kind: "text" }>;
+  draft?: Extract<WorkEntry, { kind: "text" }>;
 }
 
 /**
@@ -161,13 +166,13 @@ export function layoutStandardTurn(
             return;
           }
           // It may be the final answer or text before more work: it streams
-          // as the answer, and the block stays open until the message ends
-          // and says which.
+          // in the block, which stays open until the message ends and says
+          // which. Its key is the one it keeps as a note.
           if (live && streaming && open) {
             open.activity = { kind: "writing", key };
-            items
-              .get(message.id)!
-              .push({ kind: "block", key: `text:${index}`, index });
+            open.draft = open.draft
+              ? { ...open.draft, text: `${open.draft.text}\n\n${block.text}` }
+              : { kind: "text", key, text: block.text };
             return;
           }
           return shown(message, index);
@@ -193,6 +198,7 @@ export function layoutStandardTurn(
             live: true,
             activity: draft.activity ?? { kind: "working", key: draft.key },
             ...(draft.note ? { note: draft.note } : {}),
+            ...(draft.draft ? { draft: draft.draft } : {}),
           }
         : { key: draft.key, entries: draft.entries, live: false };
       return [{ kind: "work", key: item.key, segment }];
@@ -215,6 +221,10 @@ function sameActivity(a?: WorkActivity, b?: WorkActivity): boolean {
   return a.kind !== "tool" || a.toolCall === (b as typeof a).toolCall;
 }
 
+function sameText(a?: WorkEntry, b?: WorkEntry): boolean {
+  return a === b || (!!a && !!b && sameEntry(a, b));
+}
+
 function sameSegment(a: WorkSegment, b: WorkSegment): boolean {
   return (
     a.key === b.key &&
@@ -222,7 +232,8 @@ function sameSegment(a: WorkSegment, b: WorkSegment): boolean {
     a.entries.length === b.entries.length &&
     a.entries.every((entry, index) => sameEntry(entry, b.entries[index])) &&
     sameActivity(a.activity, b.activity) &&
-    (a.note === b.note || (!!a.note && !!b.note && sameEntry(a.note, b.note)))
+    sameText(a.note, b.note) &&
+    sameText(a.draft, b.draft)
   );
 }
 
