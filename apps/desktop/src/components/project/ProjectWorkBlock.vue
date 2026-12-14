@@ -2,6 +2,7 @@
 import { useMountedWhileOpen } from "@/composables/useMountedWhileOpen";
 import {
   BrainIcon,
+  CheckIcon,
   ChevronRightIcon,
   PenLineIcon,
   ShieldBanIcon,
@@ -98,6 +99,10 @@ const summaryLabel = computed(() => {
     return t("project.transcript.thinkingCompleteWithoutDuration");
   return t("project.transcript.workBlock.done");
 });
+/** The summary names no tool and no thinking: it only says it is done. */
+const summaryIsDone = computed(() =>
+  props.segment.entries.every((entry) => entry.kind === "text"),
+);
 
 const activity = computed(() =>
   props.segment.live ? props.segment.activity : undefined,
@@ -226,6 +231,9 @@ function toggleExpanded(): void {
             aria-hidden="true"
           />
         </span>
+        <MarkerIcon v-if="!activity && summaryIsDone">
+          <CheckIcon />
+        </MarkerIcon>
         <MarkerIcon v-if="activity">
           <component
             :is="activityIcon"

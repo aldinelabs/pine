@@ -127,4 +127,16 @@ describe("ProjectWorkBlock", () => {
     ).toBe(false);
     wrapper.unmount();
   });
+
+  it("marks a block that only wrote text as done with a check", () => {
+    const wrapper = mountBlock({
+      key: "a1:0",
+      live: false,
+      entries: [{ kind: "text", key: "a1:0", text: "Looking." }],
+    });
+    const header = wrapper.get('[data-slot="work-block-header"]');
+    expect(header.text()).toContain("Worked");
+    expect(header.findComponent(CheckIcon).exists()).toBe(true);
+    wrapper.unmount();
+  });
 });
