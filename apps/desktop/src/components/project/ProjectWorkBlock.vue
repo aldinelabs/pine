@@ -307,12 +307,14 @@ function toggleExpanded(): void {
               v-else-if="entry.kind === 'thinking'"
               :thinking="entry.thinking"
             />
+            <!-- In the reply's size, grey as the second line's notes. -->
             <div
               v-else
               data-slot="work-block-text"
-              class="py-1 text-sm text-muted-foreground"
+              data-muted="true"
+              class="work-block-note transcript-prose py-1"
             >
-              <MarkdownContent :source="entry.text" final compact />
+              <MarkdownContent :source="entry.text" final />
             </div>
           </template>
         </div>
