@@ -18,12 +18,18 @@ import type { PineTranscriptMessage } from "@/stores/session";
 
 type LayoutMessage = Pick<
   PineTranscriptMessage,
-  "id" | "role" | "status" | "blocks" | "thinkingBlocks"
+  "id" | "role" | "status" | "blocks" | "thinkingBlocks" | "thinkingDurationMs"
 >;
 
 export type WorkEntry =
   | { kind: "tool"; key: string; toolCall: PineToolCall }
-  | { kind: "thinking"; key: string; thinking: string }
+  | {
+      kind: "thinking";
+      key: string;
+      thinking: string;
+      /** How long the model thought, when recorded. */
+      durationMs?: number;
+    }
   | { kind: "text"; key: string; text: string };
 
 /** What the work block's first line names while the turn runs. */
@@ -78,6 +84,12 @@ function isWorkBlock(block: LayoutMessage["blocks"][number]): boolean {
     block.type === "toolCall" ||
     (block.type === "text" && block.report === true) ||
     (block.type === "thinking" && block.thinking.trim() !== "")
+  );
+}
+
+function firstThinkingIndex(message: LayoutMessage): number {
+  return message.blocks.findIndex(
+    (block) => block.type === "thinking" && block.thinking.trim() !== "",
   );
 }
 
@@ -152,11 +164,20 @@ export function layoutStandardTurn(
               ? { durationMs: timing.durationMs }
               : {}),
           };
+          // History records one time per message: it goes on the
+          // message's first thinking run, so a block's total adds up.
+          const durationMs =
+            timing?.durationMs ??
+            (message.thinkingBlocks === undefined &&
+            index === firstThinkingIndex(message)
+              ? message.thinkingDurationMs
+              : undefined);
           if (!tail)
             draft.entries.push({
               kind: "thinking",
               key,
               thinking: block.thinking,
+              ...(durationMs !== undefined ? { durationMs } : {}),
             });
           return;
         }
@@ -243,7 +264,11 @@ export function layoutStandardTurn(
 function sameEntry(a: WorkEntry, b: WorkEntry): boolean {
   if (a.kind !== b.kind || a.key !== b.key) return false;
   if (a.kind === "tool") return a.toolCall === (b as typeof a).toolCall;
-  if (a.kind === "thinking") return a.thinking === (b as typeof a).thinking;
+  if (a.kind === "thinking")
+    return (
+      a.thinking === (b as typeof a).thinking &&
+      a.durationMs === (b as typeof a).durationMs
+    );
   return a.text === (b as typeof a).text;
 }
 

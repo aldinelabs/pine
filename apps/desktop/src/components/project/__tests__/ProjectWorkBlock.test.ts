@@ -198,4 +198,22 @@ describe("ProjectWorkBlock", () => {
     );
     wrapper.unmount();
   });
+
+  it("sums a thinking-only block's time behind a brain icon", () => {
+    const wrapper = mountBlock({
+      key: "a1:0",
+      live: false,
+      entries: [
+        { kind: "thinking", key: "a1:0", thinking: "One", durationMs: 1_200 },
+        { kind: "text", key: "a1:1", text: "Hm." },
+        { kind: "thinking", key: "a1:2", thinking: "Two", durationMs: 800 },
+      ],
+    });
+    const header = wrapper.get('[data-slot="work-block-header"]');
+    expect(header.get('[data-slot="work-block-label"]').text()).toBe(
+      "Thought for 2.0s",
+    );
+    expect(header.findComponent(BrainIcon).exists()).toBe(true);
+    wrapper.unmount();
+  });
 });

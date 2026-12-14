@@ -203,6 +203,23 @@ describe("layoutStandardTurn", () => {
     expect(segment.note).toMatchObject({ key: "a2:0", text: "Half done." });
     expect(segment.draft).toBeUndefined();
   });
+
+  it("gives history's thinking time to the message's first thinking run", () => {
+    const message = {
+      ...assistant("a1", [
+        { type: "thinking", thinking: "First" },
+        tool("t1"),
+        { type: "thinking", thinking: "Second" },
+      ]),
+      thinkingDurationMs: 3_000,
+    };
+    const segment = work(layoutStandardTurn([message], false).get("a1"));
+    expect(
+      segment.entries.flatMap((entry) =>
+        entry.kind === "thinking" ? [entry.durationMs] : [],
+      ),
+    ).toEqual([3_000, undefined]);
+  });
 });
 
 describe("createStandardTranscriptLayout", () => {

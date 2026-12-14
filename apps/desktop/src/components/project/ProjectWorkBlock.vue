@@ -29,6 +29,7 @@ import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
 import { Spinner } from "@/components/ui/spinner";
 import { prefersReducedMotion } from "@/lib/animateScroll";
 import { DURATION_MS, EASE_OUT_EXPO } from "@/lib/motion";
+import { useThinkingDuration } from "@/composables/useThinkingDuration";
 import type { PineToolCall } from "@/shared/sessions";
 import ProjectThinkingLine from "./ProjectThinkingLine.vue";
 import ProjectToolCallMarker from "./ProjectToolCallMarker.vue";
@@ -97,10 +98,30 @@ const summaryLabel = computed(() => {
   });
   if (parts.length > 0)
     return parts.join(locale.value.startsWith("zh") ? "，" : ", ");
-  if (props.segment.entries.some((entry) => entry.kind === "thinking"))
-    return t("project.transcript.thinkingCompleteWithoutDuration");
+  if (thoughtOnly.value) {
+    const duration = formatDuration(thoughtMs.value);
+    return duration
+      ? t("project.transcript.thinkingComplete", { duration })
+      : t("project.transcript.thinkingCompleteWithoutDuration");
+  }
   return t("project.transcript.workBlock.done");
 });
+/** The block only thought (and wrote): its summary is how long. */
+const thoughtOnly = computed(
+  () =>
+    toolCalls.value.length === 0 &&
+    props.segment.entries.some((entry) => entry.kind === "thinking"),
+);
+/** Its thinking time, when any run of it was timed. */
+const thoughtMs = computed(() => {
+  let total: number | undefined;
+  for (const entry of props.segment.entries)
+    if (entry.kind === "thinking" && entry.durationMs !== undefined)
+      total = (total ?? 0) + entry.durationMs;
+  return total;
+});
+const { formatDuration } = useThinkingDuration();
+
 /** The summary names no tool and no thinking: it only says it is done. */
 const summaryIsDone = computed(() =>
   props.segment.entries.every((entry) => entry.kind === "text"),
@@ -296,6 +317,9 @@ function toggleExpanded(): void {
       <span class="flex max-w-full min-w-0 items-center gap-2">
         <MarkerIcon v-if="!activity && summaryIsDone">
           <CheckIcon />
+        </MarkerIcon>
+        <MarkerIcon v-else-if="!activity && thoughtOnly">
+          <BrainIcon />
         </MarkerIcon>
         <MarkerIcon v-if="activity">
           <component
