@@ -44,6 +44,14 @@ use crate::bridge_diag::{self, OwnerRecord};
 
 /// Timeout for extension replies; a stuck call must not wedge a turn.
 const CALL_TIMEOUT: Duration = Duration::from_secs(20);
+/// How long a call made while the bridge is starting up waits for the
+/// extension to connect before it is answered with the startup error (#91).
+const STARTUP_WAIT: Duration = Duration::from_secs(10);
+const STARTUP_GRACE: Duration = Duration::from_secs(bridge_diag::STARTUP_GRACE_SECS);
+/// Tabs survive a server restart, but the session that opened them does not.
+const TABS_AFTER_RESTART: &str = "If this server or the bridge owner restarted, tabs opened before it are still \
+     open but may no longer belong to this session: browser_list_tabs with all=true lists them, and \
+     browser_use_tab takes one back instead of opening the page again";
 
 fn new_browser_client_id() -> String {
     use std::time::{SystemTime, UNIX_EPOCH};
@@ -211,6 +219,17 @@ struct Hub {
     peer_endpoint: AtomicBool,
     /// Not yet joined: why the last attempt to reach the owner failed.
     join_error: Mutex<Option<String>>,
+    /// When this server started its owner election; never for a hub that
+    /// runs none (tests), which has no link to wait for.
+    started: Mutex<Option<Instant>>,
+    /// Peer: the owner it reaches Chrome through, when its record said.
+    owner_pid: Mutex<Option<u32>>,
+    /// Peer: when its owner exited, and which pid that was, until this server
+    /// joins the next owner or takes the bridge itself (#116).
+    owner_left: Mutex<Option<(Instant, Option<u32>)>>,
+    /// Counts the links to Chrome this server has had, so a call can wait for
+    /// a new one rather than the one that just failed it.
+    links: AtomicU64,
 }
 
 impl Hub {
@@ -225,7 +244,45 @@ impl Hub {
             host: Mutex::new(HostHistory::default()),
             peer_endpoint: AtomicBool::new(false),
             join_error: Mutex::new(None),
+            started: Mutex::new(None),
+            owner_pid: Mutex::new(None),
+            owner_left: Mutex::new(None),
+            links: AtomicU64::new(0),
         })
+    }
+
+    /// Peer: the owner it reached Chrome through exited this long ago (and
+    /// which pid that was), and this server has neither joined the next owner
+    /// nor taken the bridge yet. Survivors re-elect within a second and Chrome
+    /// reconnects within seconds more, so nothing is wrong in this window.
+    fn handing_over(&self) -> Option<(Duration, Option<u32>)> {
+        let (at, pid) = (*lock(&self.owner_left))?;
+        let since = at.elapsed();
+        (since < STARTUP_GRACE && !self.connected()).then_some((since, pid))
+    }
+
+    /// Owner: how long ago it took the bridge, while Chrome has not connected
+    /// to it yet and it is recent enough that the extension's own retries
+    /// have not run out. Nothing is wrong in that window (#91).
+    fn starting_up(&self) -> Option<Duration> {
+        let since = (*lock(&self.owned_since))?.elapsed();
+        (since < STARTUP_GRACE && lock(&self.host).connections == 0).then_some(since)
+    }
+
+    /// A call that finds no link while this server is starting up waits a
+    /// little for one, so the first call after a restart does not fail on a
+    /// connection that is a few seconds away.
+    /// The same holds right after the owner exits: a call made while the
+    /// bridge changes hands waits for the next owner instead of failing (#116).
+    fn await_startup(&self) {
+        let fresh = if self.owns_bridge() {
+            self.starting_up().is_some()
+        } else {
+            lock(&self.started).is_some_and(|at| at.elapsed() < STARTUP_GRACE) || self.handing_over().is_some()
+        };
+        if fresh {
+            wait_until(STARTUP_WAIT, || self.connected());
+        }
     }
 
     fn connected(&self) -> bool {
@@ -233,23 +290,83 @@ impl Hub {
             || self.extension.lock().is_ok_and(|guard| guard.is_some())
     }
 
+    fn has_rpc(&self) -> bool {
+        self.rpc.lock().is_ok_and(|guard| guard.is_some())
+    }
+
+    /// A new link to Chrome is up: this peer joined an owner, or Chrome's
+    /// native host connected to this owner.
+    fn link_up(&self) {
+        self.links.fetch_add(1, Ordering::Relaxed);
+    }
+
     fn call(&self, command: &str, params: Value, timeout: Duration) -> Result<Value, CallError> {
-        if self.rpc.lock().is_ok_and(|guard| guard.is_some()) {
-            // The owner applies its own timeout first; wait a little longer so
-            // its error, which says what actually went wrong, reaches us.
-            return self.send(&self.rpc, &self.rpc_pending, command, params, timeout + Duration::from_secs(5),
-                Link::OwnerGone);
+        if !self.has_rpc() {
+            return self.direct_call(command, params, timeout);
+        }
+        let link = self.links.load(Ordering::Relaxed);
+        match self.call_owner(command, params.clone(), timeout) {
+            // The owner never got the request: it had exited, or its end was
+            // closing. Nothing ran, so send it on to the next owner (#116).
+            Err(_undelivered) => {
+                self.await_new_link(link);
+                self.call_after_handover(command, params, timeout)
+            }
+            // The owner took the request and exited before answering, so it
+            // may have reached Chrome. A call that only looks is sent again
+            // once the bridge is back; anything else is reported, but only
+            // after the bridge is back, so the check it asks for works (#116).
+            Ok(Err(CallError::Link(Link::OwnerGone))) => {
+                self.await_new_link(link);
+                if safe_to_repeat(command) && self.connected() {
+                    return self.call_after_handover(command, params, timeout);
+                }
+                Err(CallError::Link(Link::OwnerGone))
+            }
+            Ok(outcome) => outcome,
+        }
+    }
+
+    /// Peer: one request to the owner, or the link error if it was never sent.
+    fn call_owner(&self, command: &str, params: Value, timeout: Duration) -> Result<Result<Value, CallError>, Link> {
+        // The owner applies its own timeout first; wait a little longer so
+        // its error, which says what actually went wrong, reaches us.
+        self.try_send(&self.rpc, &self.rpc_pending, command, params, timeout + Duration::from_secs(5),
+            Some(timeout), Link::OwnerGone)
+    }
+
+    /// A call sent again after the owner left: through whichever link this
+    /// server has now, once, with no further retry.
+    fn call_after_handover(&self, command: &str, params: Value, timeout: Duration) -> Result<Value, CallError> {
+        if self.has_rpc() {
+            return self.call_owner(command, params, timeout).unwrap_or_else(|link| Err(CallError::Link(link)));
         }
         self.direct_call(command, params, timeout)
     }
 
+    /// Wait, within STARTUP_WAIT, for a link other than the one numbered
+    /// `before` to come up.
+    fn await_new_link(&self, before: u64) {
+        wait_until(STARTUP_WAIT, || self.connected() && self.links.load(Ordering::Relaxed) != before);
+    }
+
     fn direct_call(&self, command: &str, params: Value, timeout: Duration) -> Result<Value, CallError> {
-        self.send(&self.extension, &self.pending, command, params, timeout, Link::NoHost)
+        let mut timeout = timeout;
+        // A peer's call reaching an owner that only just took the bridge waits
+        // for Chrome, within the call's own time, so the peer's wait holds.
+        if lock(&self.extension).is_none() && self.starting_up().is_some() {
+            let waited = wait_until(STARTUP_WAIT.min(timeout / 2), || lock(&self.extension).is_some());
+            timeout = timeout.saturating_sub(waited);
+        }
+        self.send(&self.extension, &self.pending, command, params, timeout, None, Link::NoHost)
     }
 
     /// Write one request to `writer` and wait for the reply routed to its id.
     /// Readers clear the writer before failing `pending`, so a request either
     /// sees no writer or is failed by the drain; it is never stranded.
+    /// `owner_wait` goes to a bridge owner with a peer's request: how long the
+    /// owner should wait for the extension on the peer's behalf (#103).
+    #[allow(clippy::too_many_arguments)]
     fn send(
         &self,
         writer: &Mutex<Option<SendHalf>>,
@@ -257,12 +374,33 @@ impl Hub {
         command: &str,
         params: Value,
         timeout: Duration,
+        owner_wait: Option<Duration>,
         gone: Link,
     ) -> Result<Value, CallError> {
+        self.try_send(writer, pending, command, params, timeout, owner_wait, gone)
+            .unwrap_or_else(|link| Err(CallError::Link(link)))
+    }
+
+    /// `send`, with a request that was never written kept apart (the outer
+    /// error): only that one is certain not to have reached Chrome.
+    #[allow(clippy::too_many_arguments)]
+    fn try_send(
+        &self,
+        writer: &Mutex<Option<SendHalf>>,
+        pending: &Mutex<HashMap<u64, Waiter>>,
+        command: &str,
+        params: Value,
+        timeout: Duration,
+        owner_wait: Option<Duration>,
+        gone: Link,
+    ) -> Result<Result<Value, CallError>, Link> {
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
         let (waiter, reply) = sync_channel(1);
         lock(pending).insert(id, waiter);
-        let request = json!({ "id": id, "command": command, "params": params });
+        let mut request = json!({ "id": id, "command": command, "params": params });
+        if let Some(wait) = owner_wait {
+            request["timeoutMs"] = json!(u64::try_from(wait.as_millis()).unwrap_or(u64::MAX));
+        }
         let written = {
             let mut guard = lock(writer);
             match guard.as_mut() {
@@ -274,15 +412,15 @@ impl Hub {
         };
         if let Err(link) = written {
             lock(pending).remove(&id);
-            return Err(CallError::Link(link));
+            return Err(link);
         }
-        match reply.recv_timeout(timeout) {
+        Ok(match reply.recv_timeout(timeout) {
             Ok(outcome) => outcome,
             Err(_) => {
                 lock(pending).remove(&id);
-                Err(CallError::Timeout(format!("browser_{command} timed out waiting for the extension")))
+                Err(CallError::Timeout(timeout_message(command, timeout)))
             }
-        }
+        })
     }
 
     fn owns_bridge(&self) -> bool {
@@ -301,6 +439,7 @@ impl Hub {
             extension_connected: lock(&self.extension).is_some(),
             host_connections: lock(&self.host).connections,
             peer_endpoint: self.peer_endpoint.load(Ordering::Relaxed),
+            context: bridge_diag::this_context(),
         }
     }
 
@@ -344,6 +483,24 @@ impl Hub {
         };
         let me = std::process::id();
         let (what, next) = match &link {
+            // #118: Chrome closed is not a broken bridge.
+            Link::NoHost if self.owns_bridge() && browser_closed() => (
+                format!("this MCP server (pid {me}) owns the browser bridge, but {BROWSER_CLOSED}"),
+                format!("{OPEN_CHROME}. {DESKTOP_MEANWHILE}"),
+            ),
+            Link::NoHost if self.starting_up().is_some() => (
+                format!(
+                    "this MCP server (pid {me}) took the browser bridge {} ago, and Chrome's extension has not \
+                     connected to it yet",
+                    ago(self.starting_up().unwrap_or_default())
+                ),
+                format!(
+                    "this is expected right after a server starts or restarts: the extension reconnects on its own, \
+                     at the latest about a minute after the bridge changed hands. Wait 30 seconds and retry; \
+                     browser_list_tabs shows when it is back. Do not end processes or reload the extension for \
+                     this. If it still fails after a minute, {CHECK_HOST}. {TABS_AFTER_RESTART}. {DESKTOP_MEANWHILE}"
+                ),
+            ),
             Link::NoHost if self.owns_bridge() => {
                 let what = format!(
                     "this MCP server (pid {me}) owns the browser bridge, but Chrome's native host is not connected \
@@ -353,13 +510,29 @@ impl Hub {
                 let next = match extension_problem() {
                     Some((said, step)) => format!("{said}, so {step}. {CHECK_HOST}. {DESKTOP_MEANWHILE}"),
                     None => format!(
-                        "the extension is installed, so Chrome reconnects within a minute on its own, and reloading \
-                         it at chrome://extensions reconnects at once. {CHECK_HOST}. {DESKTOP_MEANWHILE}"
+                        "{PROFILE_CHOOSER}. Otherwise the extension is installed, so Chrome reconnects within a \
+                         minute on its own, and reloading it at chrome://extensions reconnects at once. {CHECK_HOST}. \
+                         {DESKTOP_MEANWHILE}"
                     ),
                 };
                 (what, next)
             }
-            Link::NoHost => self.not_joined(),
+            Link::NoHost => match self.handing_over() {
+                Some((since, left)) => (
+                    format!(
+                        "this MCP server (pid {me}) reached Chrome through another MCP server{} that owned the \
+                         browser bridge, and that server exited {} ago. The bridge is changing hands: the MCP \
+                         servers still running elect a new owner, and Chrome's extension reconnects to it",
+                        left.map(|pid| format!(" (pid {pid})")).unwrap_or_default(),
+                        ago(since)
+                    ),
+                    format!(
+                        "this is expected and settles on its own within seconds, so {HANDOVER_RETRY}. If it still \
+                         fails after a minute, {CHECK_HOST}. {DESKTOP_MEANWHILE}"
+                    ),
+                ),
+                None => self.not_joined(),
+            },
             Link::HostDropped => (
                 format!(
                     "Chrome's native host disconnected from this MCP server (pid {me}), which owns the browser \
@@ -372,16 +545,42 @@ impl Hub {
                 format!("this MCP server (pid {me}) could not pass the call on toward Chrome: {error}"),
                 format!("{RETRY_ONCE}. If it keeps failing, {CHECK_HOST}"),
             ),
-            Link::OwnerGone => (
-                format!(
-                    "this MCP server (pid {me}) reaches Chrome through another MCP server that owned the browser \
-                     bridge, and that server exited"
-                ),
-                format!(
-                    "this server takes over the bridge within a couple of seconds and the extension reconnects to \
-                     it within seconds more, so {RETRY_ONCE}"
-                ),
-            ),
+            Link::OwnerGone => {
+                let left = (*lock(&self.owner_left)).and_then(|(_, pid)| pid);
+                let what = format!(
+                    "this MCP server (pid {me}) reached Chrome through another MCP server{} that owned the browser \
+                     bridge, and that server exited while the call was waiting for Chrome",
+                    left.map(|pid| format!(" (pid {pid})")).unwrap_or_default()
+                );
+                // `call` waits for the next link before it reports this.
+                let now = if self.owns_bridge() {
+                    Some("this server has taken the bridge over".to_string())
+                } else {
+                    (*lock(&self.owner_pid)).map(|pid| format!("this server now reaches Chrome through pid {pid}"))
+                };
+                if self.connected() {
+                    (
+                        format!("{what}. The bridge is back: {}", now.unwrap_or_else(|| "this server has joined \
+                             the next owner".into())),
+                        "the interrupted action may or may not have happened. Check with browser_snapshot (the \
+                         bridge answers again) before repeating anything that is not safe to repeat. Do not end \
+                         processes or reload the extension for this"
+                            .to_string(),
+                    )
+                } else {
+                    (
+                        format!(
+                            "{what}. The bridge is changing hands: the MCP servers still running elect a new owner, \
+                             and Chrome's extension reconnects to it"
+                        ),
+                        format!(
+                            "this is expected and settles on its own within seconds, so {HANDOVER_RETRY}. The \
+                             interrupted action may or may not have happened: check with browser_snapshot before \
+                             repeating anything that is not safe to repeat"
+                        ),
+                    )
+                }
+            }
             Link::Owner { kind, pid, version, detail } => {
                 let owner = pid.map_or_else(|| "another MCP server".to_string(), |pid| format!("pid {pid}"));
                 let build = match version {
@@ -395,12 +594,29 @@ impl Hub {
                      which reports: {detail}"
                 );
                 let stale = format!(
-                    "the bridge owner has no connection from Chrome. If {owner} is a stale MCP server, one from \
-                     another build, or one running in a sandbox Chrome cannot reach, ending it lets a working \
+                    "the bridge owner has no connection from Chrome. {PROFILE_CHOOSER}. If {owner} is a stale MCP \
+                     server, one from another build, or one running in a sandbox Chrome cannot reach, ending it lets a working \
                      server take over the bridge; otherwise reload the extension at chrome://extensions. \
                      {CHECK_HOST}. {DESKTOP_MEANWHILE}"
                 );
+                // The owner's record says when it took the bridge.
+                let owner_starting = pid.and_then(|pid| {
+                    bridge_diag::read_owner_record()
+                        .filter(|record| u64::from(record.pid) == pid)
+                        .and_then(|record| record.starting_up())
+                });
                 let next = match kind.as_str() {
+                    "no_host" | "unknown" if browser_closed() => format!(
+                        "{BROWSER_CLOSED}: {owner} has no connection from Chrome because Chrome is not open. \
+                         {OPEN_CHROME}. {DESKTOP_MEANWHILE}"
+                    ),
+                    "no_host" if owner_starting.is_some() => format!(
+                        "{owner} took the bridge {} ago, and that is expected right after a server starts or \
+                         restarts: the extension reconnects to it on its own, at the latest about a minute after the \
+                         bridge changed hands. Wait 30 seconds and retry; do not end {owner} or reload the extension \
+                         for this. If it still fails after a minute: {stale} {TABS_AFTER_RESTART}",
+                        bridge_diag::ago_secs(owner_starting.unwrap_or_default())
+                    ),
                     "no_host" => match extension_problem() {
                         Some((said, step)) => format!("{said}, so {step}. Then: {stale}"),
                         None => stale,
@@ -442,8 +658,8 @@ impl Hub {
                     let listed: Vec<String> =
                         servers.iter().take(6).map(|server| format!("pid {} ({})", server.pid, server.exe)).collect();
                     format!(
-                        "its owner did not record itself (servers before 0.7.3 do not); the other \
-                         munim-computer-use processes running now, one of which is probably the owner: {}",
+                        "its owner left no record this server can read (servers before 0.7.3 write none); the \
+                         other munim-computer-use processes running now, one of which is probably the owner: {}",
                         listed.join(", ")
                     )
                 }
@@ -465,10 +681,12 @@ impl Hub {
         }
         let denied = why.contains("different security contexts");
         match &owner {
-            Some(record) if denied => steps.push(format!(
-                "start this MCP server and pid {} from the same context so they can share the bridge, or end pid {} \
-                 (it is munim-computer-use) so this server can take the bridge over",
-                record.pid, record.pid
+            Some(record) if denied => steps.push(denied_step(record)),
+            Some(record) if record.starting_up().is_some() => steps.push(format!(
+                "pid {} took the bridge {} ago, which is expected to settle on its own within a minute; retry in \
+                 30 seconds before ending anything",
+                record.pid,
+                bridge_diag::ago_secs(record.starting_up().unwrap_or_default())
             )),
             Some(record) if !record.extension_connected => steps.push(format!(
                 "end pid {} if it is a stale or sandboxed server; this server then takes the bridge over",
@@ -478,6 +696,13 @@ impl Hub {
                 "retry in a few seconds; if it keeps failing, end pid {} so this server can take the bridge over",
                 record.pid
             )),
+            None if denied && holder.contains("probably the owner") => steps.push(
+                "one of the processes above runs elevated (as administrator) or sandboxed, and if it is a build \
+                 before 0.14.2 it lets only processes in that same context join. Ending it, or updating the app \
+                 that started it to munim-computer-use 0.14.2 or later, lets this server take the bridge over; this \
+                 server retries every 2 seconds, so the next browser call after that works"
+                    .into(),
+            ),
             None if holder.contains("probably the owner") => steps.push(
                 "if one of the processes above is a stale or older server, ending it lets this server take the \
                  bridge over; otherwise retry in a few seconds"
@@ -498,6 +723,35 @@ impl Hub {
     }
 }
 
+/// What to do when the owner's endpoint refused this server, given what the
+/// owner says about itself (#84).
+fn denied_step(record: &OwnerRecord) -> String {
+    let pid = record.pid;
+    let then = "this server retries every 2 seconds, so the next browser call after that works";
+    if record.admits_any_context() {
+        // 0.14.2+ opens its endpoints to every process of its user, so a
+        // refusal means a real boundary: a sandbox or another account.
+        let context = if record.context.is_empty() { "in another sandbox or account".into() } else { record.context.clone() };
+        format!(
+            "pid {pid} runs {context}, and this server is outside it. Start both MCP servers as the same \
+             unsandboxed user, or end pid {pid} (it is munim-computer-use) so this server can take the bridge \
+             over; {then}"
+        )
+    } else {
+        let context = if record.context.is_empty() {
+            "elevated (as administrator) or sandboxed".to_string()
+        } else {
+            record.context.clone()
+        };
+        format!(
+            "pid {pid} is munim-computer-use {}, which lets only processes in its own security context join, and it \
+             probably runs {context}. Ending pid {pid}, or updating the app that started it to munim-computer-use \
+             0.14.2 or later, lets this server take the bridge over; {then}",
+            record.version
+        )
+    }
+}
+
 fn capitalised(text: &str) -> String {
     let mut chars = text.chars();
     chars.next().map_or_else(String::new, |first| first.to_uppercase().chain(chars).collect())
@@ -510,11 +764,47 @@ fn extension_problem() -> Option<(String, String)> {
     bridge_diag::Presence::look(&id).problem(&id)
 }
 
+#[cfg(test)]
+thread_local! {
+    static TEST_BROWSER_CLOSED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// No Chromium browser runs here at all, so there is no extension to connect:
+/// the step is to open Chrome, not to end processes or reload the extension
+/// (#118). False when the process list cannot be read.
+fn browser_closed() -> bool {
+    #[cfg(test)]
+    {
+        TEST_BROWSER_CLOSED.with(std::cell::Cell::get)
+    }
+    #[cfg(not(test))]
+    {
+        bridge_diag::browser_running() == Some(false)
+    }
+}
+
+const BROWSER_CLOSED: &str = "no Chrome (or other Chromium browser) is running on this computer, as far as this \
+     server can see, so no extension is there to connect. Nothing is broken";
+const OPEN_CHROME: &str = "open Chrome, for example launch_app \"Google Chrome\". If it shows the \"Who's using \
+     Chrome?\" profile chooser, choose the profile that has the extension (get_app_state on that window, then click \
+     the profile): the extension connects within seconds of its profile opening, then retry. Do not end processes \
+     or reload the extension for this";
+const PROFILE_CHOOSER: &str = "If Chrome shows only its \"Who's using Chrome?\" profile chooser, no profile is open \
+     yet, so the extension is not running: choose the profile that has the extension (get_app_state on that window, \
+     then click it) and retry before anything else";
 const CHECK_HOST: &str =
     "`munim-computer-use check-native-host` in the user's own terminal shows which step Chrome fails at";
 const DESKTOP_MEANWHILE: &str =
     "The desktop tools still work meanwhile: get_app_state on the browser window, then click";
-const RETRY_ONCE: &str = "retry once in a few seconds (browser_list_tabs with the same session_id shows the link is \
+const HANDOVER_RETRY: &str = "retry in a few seconds (browser_list_tabs with the same session_id shows when the \
+     bridge is back). Do not end processes or reload the extension for this: the tabs this server opened stay open \
+     and stay its own";
+/// Browser commands that only look, so one the bridge lost on the way can be
+/// sent again without doing anything twice (#116).
+fn safe_to_repeat(command: &str) -> bool {
+    matches!(command, "list_tabs" | "snapshot" | "read" | "screenshot" | "page_errors")
+}
+const RETRY_ONCE: &str ="retry once in a few seconds (browser_list_tabs with the same session_id shows the link is \
      back). The interrupted action may or may not have happened: check with browser_snapshot before repeating \
      anything that is not safe to repeat";
 
@@ -526,6 +816,15 @@ fn ago(elapsed: Duration) -> String {
         90..5400 => format!("{}m", seconds / 60),
         _ => format!("{}h", seconds / 3600),
     }
+}
+
+/// Poll `ready` until it holds or `limit` passes; how long that took.
+fn wait_until(limit: Duration, ready: impl Fn() -> bool) -> Duration {
+    let start = Instant::now();
+    while !ready() && start.elapsed() < limit {
+        std::thread::sleep(Duration::from_millis(200));
+    }
+    start.elapsed()
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -640,6 +939,9 @@ impl BrowserBridge {
             check_upload_paths(args)?;
         }
         if !self.connected() {
+            self.hub.await_startup();
+        }
+        if !self.connected() {
             return Err(self.hub.explain(command, args, CallError::Link(Link::NoHost)));
         }
 
@@ -670,6 +972,12 @@ impl BrowserBridge {
     /// for select_tab / close_tab when `tab_id` was omitted.
     fn params_for(&mut self, command: &str, args: &Value) -> Result<Value, String> {
         let mut params = normalise(command, args);
+        if command == "request_credentials" {
+            let fields = credential_fields(args, &crate::identity::get().secret_file_dirs)?;
+            if let Some(map) = params.as_object_mut() {
+                map.insert("fields".into(), fields);
+            }
+        }
         if matches!(command, "select_tab" | "close_tab") {
             let needs_tab = params
                 .get("tabId")
@@ -764,8 +1072,33 @@ fn unlink_stale_bridge_socket(path: &std::path::Path) {
     }
 }
 
+/// The socket file to remove when the owner lets go, and for the bridge
+/// socket the election lock, released only after the file is gone.
 #[cfg(unix)]
-struct BridgeSocketCleanup(std::path::PathBuf);
+struct BridgeSocketCleanup(std::path::PathBuf, #[allow(dead_code)] Option<std::fs::File>);
+
+/// The owner election lock beside the bridge socket, as the macOS server
+/// takes it: whoever holds it owns the bridge, and the OS releases it when
+/// that process dies. Without it every survivor of an exited owner probed the
+/// socket by connecting to it, and the new owner took each probe for Chrome's
+/// native host: it counted a host connection, which ended its wait for the
+/// real one, and failed the calls waiting on it (#116).
+#[cfg(unix)]
+fn take_bridge_lock(path: &std::path::Path) -> Option<std::fs::File> {
+    use std::os::unix::fs::OpenOptionsExt;
+    use std::os::unix::io::AsRawFd;
+    let mut name = path.as_os_str().to_owned();
+    name.push(".lock");
+    let file = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .mode(0o600)
+        .open(&name)
+        .ok()?;
+    (unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0).then_some(file)
+}
 
 /// Named pipes vanish with their process; nothing to clean up.
 #[cfg(windows)]
@@ -789,8 +1122,12 @@ fn bind_bridge() -> Option<(interprocess::local_socket::Listener, Option<BridgeS
     #[cfg(unix)]
     {
         let path = bridge_socket_path()?;
+        // A live owner holds the lock: nothing to probe, and nothing bound.
+        let lock = take_bridge_lock(&path)?;
         // Create-first: never unlink based on a probe that can race another
         // server binding between `bridge_socket_is_live` and `remove_file`.
+        // With the lock held, only an owner from before 0.17.1, which takes
+        // no lock, can still be behind a socket file that answers.
         let listener = ListenerOptions::new().name(endpoint_name(&path).ok()?).create_sync().ok().or_else(|| {
             unlink_stale_bridge_socket(&path);
             ListenerOptions::new().name(endpoint_name(&path).ok()?).create_sync().ok()
@@ -800,12 +1137,44 @@ fn bind_bridge() -> Option<(interprocess::local_socket::Listener, Option<BridgeS
             eprintln!("munim-computer-use: bridge socket chmod failed: {error}");
             return None;
         }
-        Some((listener, Some(BridgeSocketCleanup(path))))
+        Some((listener, Some(BridgeSocketCleanup(path, Some(lock)))))
     }
     #[cfg(windows)]
     {
         let name = bridge_pipe_name().to_ns_name::<GenericNamespaced>().ok()?;
-        ListenerOptions::new().name(name).create_sync().ok().map(|listener| (listener, None))
+        with_pipe_security(ListenerOptions::new().name(name)).create_sync().ok().map(|listener| (listener, None))
+    }
+}
+
+/// The access list both bridge pipes are created with: SYSTEM and this user,
+/// whatever the token (#84). The default list names the creator's token owner,
+/// which for an elevated server is the Administrators group, so an ordinary
+/// MCP server or Chrome's native host of the same user got "Access is denied"
+/// and the browser was unreachable until the elevated server exited. Other
+/// users and the network stay out (the pipe also rejects remote clients).
+#[cfg(windows)]
+fn pipe_security_sddl() -> Option<String> {
+    static SDDL: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    SDDL.get_or_init(|| {
+        let sid = crate::platform::session::user_sid_string();
+        if sid.is_none() {
+            eprintln!("munim-computer-use: could not read this user's SID; the bridge keeps the default pipe access");
+        }
+        sid.map(|sid| format!("D:P(A;;GA;;;SY)(A;;GA;;;{sid})"))
+    })
+    .clone()
+}
+
+#[cfg(windows)]
+fn with_pipe_security(options: ListenerOptions<'_>) -> ListenerOptions<'_> {
+    use interprocess::os::windows::local_socket::ListenerOptionsExt;
+    use interprocess::os::windows::security_descriptor::SecurityDescriptor;
+    let descriptor = pipe_security_sddl()
+        .and_then(|sddl| widestring::U16CString::from_str(sddl).ok())
+        .and_then(|sddl| SecurityDescriptor::deserialize(&sddl).ok());
+    match descriptor {
+        Some(descriptor) => options.security_descriptor(descriptor),
+        None => options,
     }
 }
 
@@ -827,12 +1196,12 @@ fn bind_rpc() -> Option<(interprocess::local_socket::Listener, Option<BridgeSock
         let listener = ListenerOptions::new().name(endpoint_name(&path).ok()?).create_sync().ok()?;
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).ok()?;
-        Some((listener, Some(BridgeSocketCleanup(path))))
+        Some((listener, Some(BridgeSocketCleanup(path, None))))
     }
     #[cfg(windows)]
     {
         let name = format!("{}.rpc", bridge_pipe_name()).to_ns_name::<GenericNamespaced>().ok()?;
-        ListenerOptions::new().name(name).create_sync().ok().map(|listener| (listener, None))
+        with_pipe_security(ListenerOptions::new().name(name)).create_sync().ok().map(|listener| (listener, None))
     }
 }
 
@@ -857,6 +1226,7 @@ pub(crate) fn connect_rpc() -> std::io::Result<Stream> {
 /// every MCP process gets the browser, each with its own tabs. When the owner
 /// exits its peers lose the RPC link and run the election again.
 fn run_bridge(hub: &Arc<Hub>) {
+    lock(&hub.started).get_or_insert_with(Instant::now);
     loop {
         if let Some((listener, _cleanup)) = bind_bridge() {
             *lock(&hub.owned_since) = Some(Instant::now());
@@ -873,22 +1243,38 @@ fn run_bridge(hub: &Arc<Hub>) {
         }
         if let Ok(stream) = joined {
             *lock(&hub.join_error) = None;
-            let (recv, send) = stream.split();
-            *lock(&hub.rpc) = Some(send);
-            for line in BufReader::new(recv).lines() {
-                let Ok(line) = line else { break };
-                route(&hub.rpc_pending, &line, true);
-            }
-            drop_connection(&hub.rpc, &hub.rpc_pending, &Link::OwnerGone);
-            // The owner went away. Give another survivor a moment to bind,
-            // then take over ourselves if nobody did.
-            std::thread::sleep(Duration::from_secs(1));
+            let owner = bridge_diag::read_owner_record().map(|record| record.pid).filter(|&pid| pid != std::process::id());
+            follow_owner(hub, stream, owner);
+            // The owner went away. Every survivor runs the election again at
+            // once; the OS lets exactly one bind, and the rest join it.
             continue;
         }
         // An owner is starting up, or one without the peer endpoint (an older
         // build) holds the bridge; accessibility tools still work meanwhile.
-        std::thread::sleep(Duration::from_secs(2));
+        // Right after an owner left, look again soon: the next owner opens its
+        // peer endpoint a moment after it binds, and calls are waiting (#116).
+        std::thread::sleep(if hub.handing_over().is_some() { HANDOVER_POLL } else { Duration::from_secs(2) });
     }
+}
+
+/// How often a peer whose owner just left runs the election again.
+const HANDOVER_POLL: Duration = Duration::from_millis(250);
+
+/// Peer: route the owner's replies until it closes the link, then mark the
+/// handover so calls made meanwhile wait for the next owner (#116).
+fn follow_owner(hub: &Hub, stream: Stream, owner: Option<u32>) {
+    let (recv, send) = stream.split();
+    *lock(&hub.owner_pid) = owner;
+    *lock(&hub.rpc) = Some(send);
+    hub.link_up();
+    for line in BufReader::new(recv).lines() {
+        let Ok(line) = line else { break };
+        route(&hub.rpc_pending, &line, true);
+    }
+    // Marked before the waiting calls are woken, so they see the handover.
+    *lock(&hub.owner_left) = Some((Instant::now(), owner));
+    *lock(&hub.owner_pid) = None;
+    drop_connection(&hub.rpc, &hub.rpc_pending, &Link::OwnerGone);
 }
 
 fn accept_loop(listener: &interprocess::local_socket::Listener, mut on_stream: impl FnMut(Stream)) {
@@ -941,6 +1327,7 @@ fn serve_extension(hub: &Arc<Hub>, listener: &interprocess::local_socket::Listen
     accept_loop(listener, |stream| {
         let (recv, send) = stream.split();
         *lock(&hub.extension) = Some(send);
+        hub.link_up();
         {
             let mut host = lock(&hub.host);
             host.connections += 1;
@@ -1001,7 +1388,9 @@ fn serve_peer(hub: &Hub, stream: Stream) {
                 };
                 params["clientId"] = json!(client_id);
                 client_ids.insert(client_id);
-                match hub.direct_call(command, params, CALL_TIMEOUT) {
+                // A peer says how long its call may take: a credential prompt
+                // waits minutes for the user, not the 20 s of a click (#103).
+                match hub.direct_call(command, params, peer_timeout(&request)) {
                     Ok(result) => json!({ "id": id, "ok": true, "result": result }),
                     // Say which link failed and who we are, so the peer can tell
                     // the user which server to look at (#28).
@@ -1025,6 +1414,45 @@ fn serve_peer(hub: &Hub, stream: Stream) {
     for client_id in client_ids {
         let _ = hub.direct_call("close_client_tabs", json!({ "clientId": client_id }), Duration::from_secs(2));
     }
+}
+
+/// How long an owner waits for the extension on a peer's behalf: what the peer
+/// asked for, within bounds. Older peers send nothing and get the plain
+/// command time.
+fn peer_timeout(request: &Value) -> Duration {
+    request
+        .get("timeoutMs")
+        .and_then(Value::as_u64)
+        .map_or(CALL_TIMEOUT, |ms| Duration::from_millis(ms).clamp(CALL_TIMEOUT, MAX_PEER_TIMEOUT))
+}
+
+/// The longest any browser call waits: a credential prompt at its cap, plus
+/// the headroom `call_timeout` adds, with room to spare.
+const MAX_PEER_TIMEOUT: Duration = Duration::from_secs(CREDENTIAL_MAX_WAIT_SECS + 120);
+
+/// A call the extension took but did not answer in time. The link to Chrome was
+/// up when it was sent, so this is not a disconnect; say so, say what it means
+/// for a prompt, and say what to do (#103).
+fn timeout_message(command: &str, waited: Duration) -> String {
+    let mut message = format!(
+        "browser_{command} got no reply from Chrome's extension within {} s. The link to Chrome was up when the \
+         call was sent, so the extension, or the page it was working on, did not answer in time",
+        waited.as_secs()
+    );
+    if command == "request_credentials" {
+        message.push_str(
+            ". This is not the user's answer: a user who does not answer within timeout_seconds gets a reply \
+             that says so. The prompt may have been shown and may still be open in Chrome, and if the user fills \
+             it the fields are still filled, so check the page with browser_snapshot before asking again",
+        );
+    }
+    message.push_str(
+        ".\nnext: calls with the same session_id run in order in the extension and wait behind this one, so use \
+         another session_id for other work meanwhile. Retry once; browser_list_tabs shows whether the extension \
+         answers at all. If browser calls keep timing out, reload the extension at chrome://extensions or \
+         restart Chrome.",
+    );
+    message
 }
 
 /// Default wait for a user answering browser_request_credentials, and the cap.
@@ -1151,6 +1579,20 @@ fn describe(command: &str, result: &Value, args: &Value) -> String {
                 .and_then(Value::as_i64)
                 .or_else(|| args.get("tab_id").and_then(Value::as_i64))
                 .unwrap_or(-1);
+            // #106: held under this session_id by another server process.
+            if result.get("takenBack").and_then(Value::as_bool) == Some(true) {
+                let from = result.get("from").and_then(Value::as_str).unwrap_or("another MCP server process");
+                let then = if result.get("adopted").and_then(Value::as_bool) == Some(true) {
+                    "It is still the user's tab: call browser_release_tab when done, and never browser_close_tab it."
+                } else {
+                    "It is this server's own tab again, in its tab group."
+                };
+                return format!(
+                    "took tab {tab} back from {from}, an earlier server with this session_id — {}  [{}]. {then}",
+                    result.get("title").and_then(Value::as_str).unwrap_or(""),
+                    result.get("url").and_then(Value::as_str).unwrap_or("")
+                );
+            }
             if result.get("adopted").and_then(Value::as_bool) != Some(true) {
                 return format!("tab {tab} was already the agent's — nothing to take over");
             }
@@ -1167,7 +1609,15 @@ fn describe(command: &str, result: &Value, args: &Value) -> String {
                 .and_then(Value::as_i64)
                 .or_else(|| args.get("tab_id").and_then(Value::as_i64))
                 .unwrap_or(-1);
-            format!("released tab {tab} back to the user")
+            if result.get("handedOff").and_then(Value::as_bool) == Some(true) {
+                format!(
+                    "handed tab {tab} to the user: it left the agent's tab group and stays open as their tab, so no \
+                     cleanup closes it, including the one when this MCP server exits. browser_use_tab takes it over \
+                     again if needed"
+                )
+            } else {
+                format!("released tab {tab} back to the user")
+            }
         }
         "snapshot" => format!("{}{}", describe_readiness(result), describe_snapshot(result)),
         "read" => describe_read(result),
@@ -1390,16 +1840,26 @@ fn check_upload_paths(args: &Value) -> Result<(), String> {
 }
 
 /// What browser_upload_file left in the input: the files it holds, read back
-/// from the page, and whether the page saw them arrive. Staging is not
-/// sending, so the reply says the site has not received them. Worded as the
-/// macOS server words it.
+/// from the page, and whether the page saw them arrive. A page can act on its
+/// change event at once: sites that upload as soon as files are picked read
+/// them in the handler and then empty or replace the input, so an input that
+/// holds nothing afterwards is not a failed attach, and the reply never
+/// claims the site has not received them. Worded as the macOS server words it.
 fn describe_upload(tab: i64, result: &Value, args: &Value) -> String {
+    let names = |key: &str| -> Vec<&str> {
+        result
+            .get(key)
+            .and_then(Value::as_array)
+            .map(|files| files.iter().filter_map(Value::as_str).collect())
+            .unwrap_or_default()
+    };
     let target = result.get("target").and_then(Value::as_str).unwrap_or("the file input");
-    let files: Vec<&str> = result
-        .get("files")
-        .and_then(Value::as_array)
-        .map(|files| files.iter().filter_map(Value::as_str).collect())
-        .unwrap_or_default();
+    let held = names("files");
+    let received = names("received");
+    let taken = result.get("taken").and_then(Value::as_str).filter(|_| !received.is_empty());
+    // What the page got: the files in its events when it took them away,
+    // otherwise what the input holds.
+    let files = if taken.is_some() { &received } else { &held };
     let sent = args.get("paths").and_then(Value::as_array).map_or(0, Vec::len);
     let mut line = format!(
         "attached {} file{} to {target} in tab {tab}",
@@ -1410,17 +1870,35 @@ fn describe_upload(tab: i64, result: &Value, args: &Value) -> String {
         line.push_str(&format!(": {}", files.join(", ")));
     }
     if files.len() != sent {
-        line.push_str(&format!(" — but {sent} were sent, so the input does not hold what was asked"));
+        line.push_str(&format!(" — but {sent} were sent, so the page did not get what was asked"));
     }
-    line.push_str(if result.pointer("/events/change").and_then(Value::as_bool) == Some(true) {
-        " — the page got its change event"
+    if let Some(taken) = taken {
+        line.push_str(if taken == "replaced" {
+            " — the page took them in its change event and then replaced the input with a new one"
+        } else {
+            " — the page took them in its change event and then emptied the input"
+        });
+        line.push_str(
+            ", as sites that upload as soon as files are picked do, so the upload has most likely started. \
+             No form was submitted. Do not attach them again: check the page for the upload's progress or result \
+             (a thumbnail, a file name, a link in the text) first.",
+        );
+        return line;
+    }
+    if result.pointer("/events/change").and_then(Value::as_bool) == Some(true) {
+        line.push_str(
+            " — the page got its change event. No form was submitted. The files are in the input, but a site \
+             that uploads as soon as files are picked may already be sending them, so check the page before \
+             attaching again. Submit the form or press the page's upload button yourself when that is wanted, \
+             then check the page.",
+        );
     } else {
-        " — the page got no change event, so it may not have noticed them"
-    });
-    line.push_str(
-        ". Nothing was submitted: the files are staged in the input, and the site has not received them. \
-         Submit the form or press the page's upload button yourself when that is wanted, then check the page.",
-    );
+        line.push_str(
+            " — the page got no change event, so it may not have noticed them. No form was submitted: the files \
+             are only staged in the input. Submit the form or press the page's upload button yourself when that \
+             is wanted, then check the page.",
+        );
+    }
     line
 }
 
@@ -1575,6 +2053,99 @@ fn describe_read(result: &Value) -> String {
     out
 }
 
+/// Largest value_file read: a secret, not a document.
+const SECRET_FILE_MAX_BYTES: u64 = 8192;
+
+/// The request_credentials fields as the extension gets them: rebuilt rather
+/// than passed through, so only a value read here from an allowed secret file
+/// ever reaches the extension as a field's value.
+fn credential_fields(args: &Value, allowed: &[std::path::PathBuf]) -> Result<Value, String> {
+    let Some(given) = args.get("fields").and_then(Value::as_array) else {
+        return Ok(args.get("fields").cloned().unwrap_or(Value::Null));
+    };
+    let with_file = given.iter().filter(|field| field.get("value_file").is_some()).count();
+    if with_file != 0 && with_file != given.len() {
+        return Err("give value_file on every field or on none; the rest would need Chrome's prompt as well".into());
+    }
+    let mut out = Vec::new();
+    for field in given {
+        let mut entry = serde_json::Map::new();
+        for key in ["index", "kind"] {
+            if let Some(value) = field.get(key) {
+                entry.insert(key.into(), value.clone());
+            }
+        }
+        if let Some(file) = field.get("value_file") {
+            let path = file.as_str().ok_or("value_file must be a string path")?;
+            entry.insert("value".into(), Value::String(read_secret_file(path, allowed)?));
+        }
+        out.push(Value::Object(entry));
+    }
+    Ok(Value::Array(out))
+}
+
+/// Read a field's value_file, only from inside the identity's secretFileDirs.
+/// Errors name the path, never anything read from it.
+fn read_secret_file(path: &str, allowed: &[std::path::PathBuf]) -> Result<String, String> {
+    if allowed.is_empty() {
+        return Err("value_file is not available: the host app did not give this server a folder of secret files \
+                    (secretFileDirs). Omit value_file to ask the user in Chrome's prompt"
+            .into());
+    }
+    let given = std::path::Path::new(path);
+    if !given.is_absolute() {
+        return Err(format!("value_file must be an absolute path: {path}"));
+    }
+    let resolved = std::fs::canonicalize(given)
+        .map_err(|_| format!("value_file {path} does not exist or is not a regular file (it may have expired)"))?;
+    let inside = allowed
+        .iter()
+        .filter_map(|dir| std::fs::canonicalize(dir).ok())
+        .any(|root| resolved.starts_with(&root) && resolved != root);
+    if !inside {
+        return Err(format!(
+            "value_file {path} is outside the folders the host app allows for secrets; only files its own secret prompt wrote can be used"
+        ));
+    }
+    let meta = std::fs::metadata(&resolved)
+        .map_err(|_| format!("value_file {path} does not exist or is not a regular file (it may have expired)"))?;
+    if !meta.is_file() {
+        return Err(format!("value_file {path} does not exist or is not a regular file (it may have expired)"));
+    }
+    if meta.len() > SECRET_FILE_MAX_BYTES {
+        return Err(format!("value_file {path} is larger than {SECRET_FILE_MAX_BYTES} bytes; it is not a secret value"));
+    }
+    let bytes = std::fs::read(&resolved).map_err(|_| format!("value_file {path} could not be read"))?;
+    let mut value = String::from_utf8(bytes).map_err(|_| format!("value_file {path} could not be read as text"))?;
+    if value.ends_with("\r\n") {
+        value.truncate(value.len() - 2);
+    } else if value.ends_with('\n') {
+        value.truncate(value.len() - 1);
+    }
+    Ok(value)
+}
+
+/// The prompt closed without an answer because the page made it moot.
+fn describe_moot_credentials(moot: &str, origin: &str, tab: i64) -> String {
+    let what = match moot {
+        "filled-on-page" => format!(
+            "the user filled the fields on the page in tab {tab} themselves (or a password manager did), so the prompt closed"
+        ),
+        "navigated" => format!(
+            "the page in tab {tab} moved on while the prompt was open (the user may have signed in themselves), so the prompt closed"
+        ),
+        "fields-gone" => format!("the fields left the page in tab {tab} while the prompt was open, so the prompt closed"),
+        "tab-closed" => {
+            return format!("tab {tab} was closed while the sign-in prompt for {origin} was open; nothing was filled")
+        }
+        _ => "the sign-in prompt closed without an answer".to_string(),
+    };
+    format!(
+        "{what} on {origin}; the values are not shown to you. Do not ask again for these fields: call browser_snapshot \
+         to see where the page is, and submit the form yourself only if it is still waiting."
+    )
+}
+
 /// browser_request_credentials: what happened, never what was typed.
 fn describe_credentials(result: &Value, args: &Value) -> String {
     let origin = result.get("origin").and_then(Value::as_str).unwrap_or("the site");
@@ -1587,6 +2158,10 @@ fn describe_credentials(result: &Value, args: &Value) -> String {
     if let Some(reason) = result.get("failed").and_then(Value::as_str) {
         return format!("error: could not show the sign-in prompt: {reason}");
     }
+    if let Some(moot) = result.get("moot").and_then(Value::as_str) {
+        let tab = args.get("tab_id").and_then(Value::as_i64).unwrap_or(-1);
+        return describe_moot_credentials(moot, origin, tab);
+    }
     let ids = |key: &str| -> Vec<String> {
         result
             .get(key)
@@ -1596,8 +2171,13 @@ fn describe_credentials(result: &Value, args: &Value) -> String {
     };
     let (filled, missing) = (ids("filled"), ids("missing"));
     let tab = args.get("tab_id").and_then(Value::as_i64).unwrap_or(-1);
+    let who = if result.get("fromHost").and_then(Value::as_bool) == Some(true) {
+        "the host app's secret prompt filled"
+    } else {
+        "the user filled"
+    };
     let mut line = format!(
-        "the user filled {} field{} on {origin} in tab {tab} (index {}); the values are not shown to you. Submit the form yourself, for example by clicking its sign-in button.",
+        "{who} {} field{} on {origin} in tab {tab} (index {}); the values are not shown to you. Submit the form yourself, for example by clicking its sign-in button.",
         filled.len(),
         if filled.len() == 1 { "" } else { "s" },
         filled.join(", ")
@@ -1609,6 +2189,30 @@ fn describe_credentials(result: &Value, args: &Value) -> String {
 }
 
 fn describe_tabs(result: &Value) -> String {
+    let mut text = describe_open_tabs(result);
+    // #93: which agent tabs went away lately, who closed each and why.
+    let closed = result.get("recentlyClosed").and_then(Value::as_array).cloned().unwrap_or_default();
+    if !closed.is_empty() {
+        text.push_str("\nagent tabs closed in the last hour (newest first):");
+        for entry in closed {
+            let title = entry.get("title").and_then(Value::as_str).unwrap_or("");
+            let url = entry.get("url").and_then(Value::as_str).unwrap_or("");
+            let page = match (title.is_empty(), url.is_empty()) {
+                (true, true) => String::new(),
+                (false, true) => format!("  {title}"),
+                (_, false) => format!("  {title}  [{url}]"),
+            };
+            text.push_str(&format!(
+                "\n  tab_id={}{page} — {}",
+                entry.get("tabId").and_then(Value::as_i64).unwrap_or(-1),
+                entry.get("description").and_then(Value::as_str).unwrap_or("closed")
+            ));
+        }
+    }
+    text
+}
+
+fn describe_open_tabs(result: &Value) -> String {
     let tabs = result.get("tabs").and_then(Value::as_array).cloned().unwrap_or_default();
     let every_tab = result.get("scope").and_then(Value::as_str) == Some("all");
     if tabs.is_empty() {
@@ -1643,6 +2247,8 @@ fn describe_tabs(result: &Value) -> String {
                 "  (agent is driving this — the user's tab)"
             } else if flag("owned") == Some(true) {
                 "  (agent's own tab)"
+            } else if flag("sameSession") == Some(true) {
+                "  (held by another server process with this session_id — browser_use_tab takes it back)"
             } else if flag("otherAgent") == Some(true) {
                 "  (another agent's tab)"
             } else if flag("attachable") == Some(false) {
@@ -1861,6 +2467,9 @@ fn describe_snapshot(result: &Value) -> String {
 ///
 /// Chrome frames each message with a 4-byte native-endian length; the socket
 /// side is newline-delimited JSON, which keeps the server's reader trivial.
+/// How long Chrome's native host waits for a bridge to connect to.
+const HOST_CONNECT_WAIT: Duration = Duration::from_secs(3);
+
 pub fn run_native_host() -> std::io::Result<()> {
     #[cfg(unix)]
     let path = bridge_socket_path().ok_or_else(|| {
@@ -1869,13 +2478,27 @@ pub fn run_native_host() -> std::io::Result<()> {
             "no safe bridge socket path (HOME/XDG_RUNTIME_DIR unset or chmod failed)",
         )
     })?;
-    #[cfg(unix)]
-    let name = path.as_os_str().to_fs_name::<GenericFilePath>()?;
     #[cfg(windows)]
     let pipe = bridge_pipe_name();
-    #[cfg(windows)]
-    let name = pipe.to_ns_name::<GenericNamespaced>()?;
-    let stream = Stream::connect(name)?;
+    let connect = || {
+        #[cfg(unix)]
+        let name = path.as_os_str().to_fs_name::<GenericFilePath>()?;
+        #[cfg(windows)]
+        let name = pipe.as_str().to_ns_name::<GenericNamespaced>()?;
+        Stream::connect(name)
+    };
+    // Chrome starts this host again a second after the last one ended, which
+    // is often before the MCP servers left behind by an exited bridge owner
+    // have bound the bridge again. Failing at once would push Chrome's next
+    // try seconds further out, so wait for the next owner a moment (#116).
+    let started = Instant::now();
+    let stream = loop {
+        match connect() {
+            Ok(stream) => break stream,
+            Err(_) if started.elapsed() < HOST_CONNECT_WAIT => std::thread::sleep(Duration::from_millis(100)),
+            Err(error) => return Err(error),
+        }
+    };
     let (recv, mut writer) = stream.split();
 
     // Server → Chrome.
@@ -1925,7 +2548,9 @@ pub fn run_native_host() -> std::io::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{BrowserBridge, CallError, Hub, Link, call_timeout, check_upload_paths, describe, describe_browser_screenshot, describe_snapshot, describe_tabs, drop_connection, normalise, route};
+    use super::{CALL_TIMEOUT, MAX_PEER_TIMEOUT, OwnerRecord, VERSION, bridge_diag, peer_timeout, timeout_message};
+    use super::{BrowserBridge, CallError, Hub, Link, call_timeout, denied_step, check_upload_paths, credential_fields, describe, describe_browser_screenshot, describe_snapshot, describe_tabs, drop_connection, normalise, route};
+    use interprocess::local_socket::traits::{Listener as _, Stream as _};
     use std::time::Instant;
     use serde_json::json;
     use std::time::Duration;
@@ -1994,6 +2619,47 @@ mod tests {
         assert!(cancelled.contains("cancelled"), "{cancelled}");
         let timed_out = describe("request_credentials", &json!({ "origin": "https://a.example", "timedOut": true }), &args);
         assert!(timed_out.contains("did not answer"), "{timed_out}");
+        // The user typed into the page instead: the prompt closed, don't ask again.
+        let moot = describe("request_credentials", &json!({ "origin": "https://a.example", "moot": "filled-on-page" }), &args);
+        assert!(moot.contains("filled the fields on the page"), "{moot}");
+        assert!(moot.contains("Do not ask again"), "{moot}");
+        let host = describe("request_credentials", &json!({ "origin": "https://a.example", "filled": [2], "missing": [], "fromHost": true }), &args);
+        assert!(host.starts_with("the host app's secret prompt filled 1 field"), "{host}");
+    }
+
+    #[test]
+    fn value_file_reads_only_inside_the_host_secret_folders() {
+        let root = std::env::temp_dir().join(format!("cu-secret-files-{}", std::process::id()));
+        let allowed = root.join("files");
+        let outside = root.join("elsewhere");
+        std::fs::create_dir_all(&allowed).unwrap();
+        std::fs::create_dir_all(&outside).unwrap();
+        let good = allowed.join("code");
+        std::fs::write(&good, "481516\n").unwrap();
+        let stray = outside.join("id_rsa");
+        std::fs::write(&stray, "PRIVATE").unwrap();
+        let dirs = vec![allowed.clone()];
+        let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
+
+        let fields = credential_fields(&json!({ "fields": [{ "index": 3, "value_file": path(&good), "extra": 1 }] }), &dirs).unwrap();
+        assert_eq!(fields, json!([{ "index": 3, "value": "481516" }]), "trailing newline dropped, unknown keys not passed on");
+
+        let refused = credential_fields(&json!({ "fields": [{ "index": 3, "value_file": path(&stray) }] }), &dirs).unwrap_err();
+        assert!(refused.contains("outside the folders"), "{refused}");
+        assert!(!refused.contains("PRIVATE"));
+        // A `..` escape resolves outside too.
+        let dotdot = allowed.join("..").join("elsewhere").join("id_rsa");
+        assert!(credential_fields(&json!({ "fields": [{ "index": 3, "value_file": path(&dotdot) }] }), &dirs).is_err());
+        // No folders configured: no file is read at all.
+        let none = credential_fields(&json!({ "fields": [{ "index": 3, "value_file": path(&good) }] }), &[]).unwrap_err();
+        assert!(none.contains("not available"), "{none}");
+        // All or none.
+        let mixed = credential_fields(&json!({ "fields": [{ "index": 1 }, { "index": 3, "value_file": path(&good) }] }), &dirs).unwrap_err();
+        assert!(mixed.contains("every field or on none"), "{mixed}");
+        // Without value_file the model cannot smuggle a value of its own through.
+        let plain = credential_fields(&json!({ "fields": [{ "index": 1, "kind": "code", "value": "x" }] }), &dirs).unwrap();
+        assert_eq!(plain, json!([{ "index": 1, "kind": "code" }]));
+        std::fs::remove_dir_all(&root).ok();
     }
 
     #[test]
@@ -2075,6 +2741,172 @@ mod tests {
         assert!(call_timeout("navigate", &json!({ "return_state": true }), false) > Duration::from_secs(20));
     }
 
+    // #103: an owner waited only 20 s on a peer's credential prompt, so the
+    // agent was told it timed out while the prompt was still open.
+    #[test]
+    fn an_owner_waits_as_long_as_the_peer_asked() {
+        let longest = call_timeout("request_credentials", &json!({ "timeout_seconds": 600, "return_state": true }), true);
+        let asked = json!({ "id": 1, "command": "request_credentials", "timeoutMs": longest.as_millis() as u64 });
+        assert_eq!(peer_timeout(&asked), longest);
+        assert!(longest <= MAX_PEER_TIMEOUT);
+        assert_eq!(peer_timeout(&json!({ "id": 1, "command": "click" })), CALL_TIMEOUT);
+        assert_eq!(peer_timeout(&json!({ "timeoutMs": 5 })), CALL_TIMEOUT);
+        assert_eq!(peer_timeout(&json!({ "timeoutMs": u64::MAX })), MAX_PEER_TIMEOUT);
+    }
+
+    #[test]
+    fn a_timeout_says_it_was_not_the_users_answer_and_what_to_do() {
+        let credentials = timeout_message("request_credentials", Duration::from_secs(615));
+        assert!(credentials.contains("within 615 s"), "{credentials}");
+        assert!(credentials.contains("not the user's answer"), "{credentials}");
+        assert!(credentials.contains("may still be open in Chrome"), "{credentials}");
+        assert!(credentials.contains("chrome://extensions"), "{credentials}");
+        let click = timeout_message("click", Duration::from_secs(20));
+        assert!(!click.contains("user's answer"), "{click}");
+        assert!(click.contains("another session_id"), "{click}");
+    }
+
+    /// A connected local socket pair: (the peer's end, the owner's end).
+    fn socket_pair() -> (super::Stream, super::Stream) {
+        use super::ListenerOptions;
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static NEXT: AtomicU32 = AtomicU32::new(0);
+        let unique = format!("munim-cu-test-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed));
+        #[cfg(windows)]
+        let name = || unique.as_str().to_ns_name::<super::GenericNamespaced>().unwrap();
+        #[cfg(unix)]
+        let path = std::env::temp_dir().join(format!("{unique}.sock"));
+        #[cfg(unix)]
+        let name = || path.as_os_str().to_fs_name::<super::GenericFilePath>().unwrap();
+        #[cfg(windows)]
+        use super::ToNsName as _;
+        #[cfg(unix)]
+        use super::ToFsName as _;
+        let listener = ListenerOptions::new().name(name()).create_sync().unwrap();
+        let near = super::Stream::connect(name()).unwrap();
+        let far = listener.accept().unwrap();
+        #[cfg(unix)]
+        let _ = std::fs::remove_file(&path);
+        (near, far)
+    }
+
+    /// Join `hub` to a fake owner, as `run_bridge` does, on a thread.
+    fn join_owner(hub: &std::sync::Arc<Hub>, owner: u32) -> (super::Stream, std::thread::JoinHandle<()>) {
+        let (near, far) = socket_pair();
+        let peer = std::sync::Arc::clone(hub);
+        let follower = std::thread::spawn(move || super::follow_owner(&peer, near, Some(owner)));
+        super::wait_until(Duration::from_secs(5), || hub.has_rpc());
+        (far, follower)
+    }
+
+    /// The fake owner reads one request line.
+    fn read_request(reader: &mut impl std::io::BufRead) -> serde_json::Value {
+        let mut line = String::new();
+        reader.read_line(&mut line).unwrap();
+        serde_json::from_str(&line).unwrap()
+    }
+
+    // #116: the owner exits while a look is on its way; the look is sent to
+    // the next owner instead of failing.
+    #[test]
+    fn a_look_cut_off_by_the_owner_exiting_is_answered_by_the_next_owner() {
+        use std::io::{BufReader, Write};
+        let hub = Hub::new();
+        let (first, follower) = join_owner(&hub, 4242);
+        let peer = std::sync::Arc::clone(&hub);
+        let owners = std::thread::spawn(move || {
+            // The first owner takes the request and exits without answering.
+            let (recv, send) = first.split();
+            let mut reader = BufReader::new(recv);
+            let taken = read_request(&mut reader);
+            drop((reader, send));
+            follower.join().unwrap();
+            assert!(peer.handing_over().is_some(), "the peer knows the bridge is changing hands");
+            // The next owner comes up a moment later and answers.
+            std::thread::sleep(Duration::from_millis(300));
+            let (next, follower) = join_owner(&peer, 5151);
+            let (recv, mut send) = next.split();
+            let mut reader = BufReader::new(recv);
+            let resent = read_request(&mut reader);
+            writeln!(send, "{}", json!({ "id": resent["id"], "ok": true, "result": { "tabs": [] } })).unwrap();
+            (taken, resent, reader, send, follower)
+        });
+        let started = Instant::now();
+        let result = hub.call("list_tabs", json!({ "clientId": "c1" }), Duration::from_secs(5));
+        assert_eq!(result.unwrap(), json!({ "tabs": [] }));
+        assert!(started.elapsed() < Duration::from_secs(5), "{:?}", started.elapsed());
+        // Bound whole: the next owner's end stays open until the checks are done.
+        let (taken, resent, _reader, _send, _follower) = owners.join().unwrap();
+        assert_eq!(taken["command"], "list_tabs");
+        assert_eq!(resent["command"], "list_tabs");
+        assert_eq!(resent["params"]["clientId"], "c1");
+        assert!(hub.handing_over().is_none());
+    }
+
+    // #116: an action the owner may have passed on is never sent twice; the
+    // error waits for the bridge to come back, so the check it asks for works.
+    #[test]
+    fn an_action_cut_off_by_the_owner_exiting_is_reported_once_the_bridge_is_back() {
+        use std::io::BufReader;
+        let hub = Hub::new();
+        let (first, follower) = join_owner(&hub, 4242);
+        let peer = std::sync::Arc::clone(&hub);
+        let owners = std::thread::spawn(move || {
+            let (recv, send) = first.split();
+            let mut reader = BufReader::new(recv);
+            let taken = read_request(&mut reader);
+            drop((reader, send));
+            follower.join().unwrap();
+            std::thread::sleep(Duration::from_millis(300));
+            // The next owner never answers: a click sent to it again would
+            // end in a timeout, not in the owner-gone error.
+            let (next, follower) = join_owner(&peer, 5151);
+            (taken, next, follower)
+        });
+        let error = hub.call("click", json!({}), Duration::from_secs(2)).unwrap_err();
+        assert!(matches!(error, CallError::Link(Link::OwnerGone)), "{error:?}");
+        let message = hub.explain("click", &json!({}), error);
+        assert!(message.contains("another MCP server (pid 4242)"), "{message}");
+        assert!(message.contains("The bridge is back: this server now reaches Chrome through pid 5151"), "{message}");
+        assert!(message.contains("may or may not have happened") && message.contains("browser_snapshot"), "{message}");
+        assert!(message.contains("Do not end processes"), "{message}");
+        let (taken, ..) = owners.join().unwrap();
+        assert_eq!(taken["command"], "click");
+    }
+
+    // #116: a call made while the bridge changes hands waits for it, and one
+    // that still finds no link says so instead of listing processes to end.
+    #[test]
+    fn a_call_during_a_handover_waits_and_says_to_retry_not_to_end_anything() {
+        let hub = Hub::new();
+        *super::lock(&hub.owner_left) = Some((Instant::now() - Duration::from_secs(3), Some(4242)));
+        let error = hub.explain("screenshot", &json!({ "session_id": "s1" }), CallError::Link(Link::NoHost));
+        assert!(error.contains("through another MCP server (pid 4242) that owned the browser bridge"), "{error}");
+        assert!(error.contains("exited 3s ago. The bridge is changing hands"), "{error}");
+        assert!(error.contains("retry in a few seconds") && error.contains("Do not end processes"), "{error}");
+        assert!(!error.contains("end pid") && !error.contains("left no record"), "{error}");
+
+        let peer = std::sync::Arc::clone(&hub);
+        let joiner = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(500));
+            join_owner(&peer, 5151)
+        });
+        let started = Instant::now();
+        hub.await_startup();
+        let waited = started.elapsed();
+        assert!(hub.connected(), "waited {waited:?} without a link");
+        assert!(waited >= Duration::from_millis(400) && waited < Duration::from_secs(5), "{waited:?}");
+        drop(joiner.join().unwrap());
+
+        // Long after the owner left, it is no longer a handover.
+        let hub = Hub::new();
+        *super::lock(&hub.owner_left) = Some((Instant::now() - Duration::from_secs(300), Some(4242)));
+        assert!(hub.handing_over().is_none());
+        let started = Instant::now();
+        hub.await_startup();
+        assert!(started.elapsed() < Duration::from_millis(100));
+    }
+
     #[test]
     fn an_unconnected_bridge_points_at_the_working_alternative() {
         let mut bridge = BrowserBridge::inert();
@@ -2082,6 +2914,43 @@ mod tests {
 
         assert!(error.contains("browser_open_tab"), "names the tool: {error}");
         assert!(error.contains("get_app_state"), "offers a path: {error}");
+    }
+
+    // #84: an owner that refused this server is named with its context, and
+    // an older one is told apart from a real sandbox boundary.
+    #[test]
+    fn a_refusing_owner_says_whether_ending_or_updating_it_helps() {
+        let old = crate::bridge_diag::OwnerRecord {
+            pid: 47748,
+            version: "0.14.1".into(),
+            exe: String::new(),
+            started_unix: 0,
+            extension_connected: false,
+            host_connections: 0,
+            peer_endpoint: true,
+            context: String::new(),
+        };
+        let step = denied_step(&old);
+        assert!(step.contains("munim-computer-use 0.14.1") && step.contains("0.14.2 or later"), "{step}");
+        assert!(step.contains("elevated (as administrator) or sandboxed"), "{step}");
+        assert!(step.contains("Ending pid 47748") && step.contains("retries every 2 seconds"), "{step}");
+
+        let sandboxed = crate::bridge_diag::OwnerRecord {
+            version: "0.14.2".into(),
+            context: "with a restricted (sandboxed) token".into(),
+            ..old
+        };
+        let step = denied_step(&sandboxed);
+        assert!(step.contains("pid 47748 runs with a restricted (sandboxed) token"), "{step}");
+        assert!(!step.contains("0.14.2 or later"), "an up-to-date owner is not told to update: {step}");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn the_bridge_pipes_admit_this_user_whatever_its_elevation() {
+        let sddl = super::pipe_security_sddl().expect("this user's SID");
+        assert!(sddl.starts_with("D:P(A;;GA;;;SY)(A;;GA;;;S-1-"), "{sddl}");
+        assert!(!sddl.contains(";BA)") && !sddl.contains(";WD)"), "no group or everyone entries: {sddl}");
     }
 
     // #28: the owner of the bridge says so, and how long Chrome has been away.
@@ -2105,6 +2974,60 @@ mod tests {
         assert!(!error.contains("session_id"), "no session, no session note: {error}");
     }
 
+    // #91: just after taking the bridge, a missing extension is expected, and
+    // the reply says to wait, not to end processes or reload the extension.
+    #[test]
+    fn a_fresh_owner_without_a_native_host_says_to_wait_not_to_end_anything() {
+        let hub = Hub::new();
+        *super::lock(&hub.owned_since) = Some(Instant::now() - Duration::from_secs(14));
+        let error = hub.explain("snapshot", &json!({}), CallError::Link(Link::NoHost));
+        assert!(error.contains("took the browser bridge 14s ago, and Chrome's extension has not connected"), "{error}");
+        assert!(error.contains("Wait 30 seconds and retry"), "{error}");
+        assert!(error.contains("Do not end processes or reload the extension"), "{error}");
+        assert!(error.contains("browser_list_tabs with all=true") && error.contains("browser_use_tab"), "{error}");
+        // Once Chrome has connected, a later loss is not startup any more.
+        super::lock(&hub.host).connections = 1;
+        assert!(hub.starting_up().is_none());
+        // Nor is an owner past the grace period.
+        super::lock(&hub.host).connections = 0;
+        *super::lock(&hub.owned_since) = Some(Instant::now() - Duration::from_secs(300));
+        assert!(hub.starting_up().is_none());
+    }
+
+    #[test]
+    fn a_peer_call_to_a_fresh_owner_waits_for_chrome_within_its_own_time() {
+        let hub = Hub::new();
+        *super::lock(&hub.owned_since) = Some(Instant::now());
+        let started = Instant::now();
+        let error = hub.direct_call("snapshot", json!({}), Duration::from_secs(2)).unwrap_err();
+        let waited = started.elapsed();
+        assert!(matches!(error, CallError::Link(Link::NoHost)));
+        assert!(waited >= Duration::from_millis(900) && waited < Duration::from_secs(3), "{waited:?}");
+        // A settled owner answers at once.
+        *super::lock(&hub.owned_since) = Some(Instant::now() - Duration::from_secs(300));
+        let started = Instant::now();
+        let _ = hub.direct_call("snapshot", json!({}), Duration::from_secs(2));
+        assert!(started.elapsed() < Duration::from_millis(500));
+    }
+
+    #[test]
+    fn an_owner_record_is_starting_up_only_while_fresh_and_unconnected() {
+        let record = |age: u64, connected: bool, connections: u32| OwnerRecord {
+            pid: 1,
+            version: VERSION.into(),
+            exe: String::new(),
+            started_unix: bridge_diag::unix_now() - age,
+            extension_connected: connected,
+            host_connections: connections,
+            peer_endpoint: true,
+            context: String::new(),
+        };
+        assert_eq!(record(14, false, 0).starting_up(), Some(14));
+        assert_eq!(record(300, false, 0).starting_up(), None);
+        assert_eq!(record(14, true, 1).starting_up(), None);
+        assert_eq!(record(14, false, 2).starting_up(), None);
+    }
+
     // #28: the reported case — a peer whose owner has no extension connection.
     #[test]
     fn a_peer_names_the_bridge_owner_that_cannot_reach_chrome() {
@@ -2123,6 +3046,39 @@ mod tests {
         assert!(error.contains("none has connected since it took the bridge 2h ago"), "{error}");
         assert!(error.contains("If pid 4242 is a stale MCP server"), "{error}");
         assert!(error.contains("session_id \"s1\" is not the cause"), "{error}");
+        // #118: Chrome may only be at its profile chooser; that comes first.
+        let chooser = error.find("Who's using Chrome?").expect("profile chooser step");
+        assert!(chooser < error.find("is a stale MCP server").unwrap(), "{error}");
+    }
+
+    // #118: with Chrome closed, a missing native host is not a broken bridge,
+    // and the step is to open Chrome, not to end processes or reload anything.
+    #[test]
+    fn chrome_closed_says_open_chrome_not_end_processes() {
+        super::TEST_BROWSER_CLOSED.with(|closed| closed.set(true));
+        let hub = Hub::new();
+        *super::lock(&hub.owned_since) = Some(Instant::now() - Duration::from_secs(300));
+        let error = hub.explain("list_tabs", &json!({}), CallError::Link(Link::NoHost));
+        assert!(error.contains("no Chrome (or other Chromium browser) is running"), "{error}");
+        assert!(error.contains("launch_app \"Google Chrome\"") && error.contains("Who's using Chrome?"), "{error}");
+        assert!(error.contains("Do not end processes or reload the extension"), "{error}");
+        assert!(!error.contains("chrome://extensions") && !error.contains("stale"), "{error}");
+
+        // The same through a peer, whose owner reports no native host.
+        let peer = Hub::new();
+        let (waiter, reply) = std::sync::mpsc::sync_channel(1);
+        super::lock(&peer.rpc_pending).insert(4, waiter);
+        let line = json!({
+            "id": 4,
+            "ok": false,
+            "error": "Chrome's native host is not connected to it — none has connected since it took the bridge 9m ago",
+            "link": { "kind": "no_host", "pid": 2784, "version": VERSION },
+        });
+        route(&peer.rpc_pending, &line.to_string(), true);
+        let error = peer.explain("open_tab", &json!({}), reply.recv().unwrap().unwrap_err());
+        assert!(error.contains("pid 2784 has no connection from Chrome because Chrome is not open"), "{error}");
+        assert!(!error.contains("ending it") && !error.contains("chrome://extensions"), "{error}");
+        super::TEST_BROWSER_CLOSED.with(|closed| closed.set(false));
     }
 
     #[test]
@@ -2214,10 +3170,16 @@ mod tests {
                 { "tabId": 3, "title": "Checkout", "url": "https://shop", "owned": true,
                   "adopted": true, "otherAgent": false, "attachable": true },
                 { "tabId": 4, "title": "Settings", "url": "chrome://settings", "owned": false,
-                  "adopted": false, "otherAgent": false, "attachable": false }
+                  "adopted": false, "otherAgent": false, "attachable": false },
+                { "tabId": 5, "title": "Mail", "url": "https://mail2", "owned": false,
+                  "adopted": false, "otherAgent": true, "sameSession": true, "attachable": true },
+                { "tabId": 6, "title": "Bank", "url": "https://bank", "owned": false,
+                  "adopted": false, "otherAgent": true, "sameSession": false, "attachable": true }
             ]
         }));
-        assert!(rendered.contains("every Chrome tab (4 tabs)"), "{rendered}");
+        assert!(rendered.contains("every Chrome tab (6 tabs)"), "{rendered}");
+        assert!(rendered.contains("tab_id=5  Mail  [https://mail2]  (held by another server process with this session_id"), "{rendered}");
+        assert!(rendered.contains("tab_id=6  Bank  [https://bank]  (another agent's tab)"), "{rendered}");
         assert!(rendered.contains("browser_use_tab to drive it"), "{rendered}");
         assert!(rendered.contains("(agent's own tab)"), "{rendered}");
         assert!(rendered.contains("agent is driving this"), "{rendered}");
@@ -2232,6 +3194,39 @@ mod tests {
         }));
         assert!(rendered.starts_with("agent tab group"), "{rendered}");
         assert!(!rendered.contains("browser_use_tab"), "{rendered}");
+    }
+
+    // #93: a tab that vanished is explained by who closed it.
+    #[test]
+    fn tab_lists_name_recently_closed_agent_tabs_and_who_closed_them() {
+        let rendered = describe_tabs(&json!({
+            "scope": "agent",
+            "tabs": [],
+            "recentlyClosed": [
+                { "tabId": 12, "title": "Quiz attempt", "url": "https://lms.example/quiz", "reason": "server_exit",
+                  "description": "closed by the cleanup of MCP server pid 4242, which ran when that MCP server exited, 3m ago" },
+                { "tabId": 13, "title": "", "url": "", "reason": "outside",
+                  "description": "closed outside the agent (by the user, by the page itself, or by Chrome), 1m ago" }
+            ]
+        }));
+        assert!(rendered.starts_with("the agent has no tabs open yet"), "{rendered}");
+        assert!(rendered.contains("agent tabs closed in the last hour (newest first):"), "{rendered}");
+        assert!(
+            rendered.contains("  tab_id=12  Quiz attempt  [https://lms.example/quiz] — closed by the cleanup of MCP server pid 4242"),
+            "{rendered}"
+        );
+        assert!(rendered.contains("  tab_id=13 — closed outside the agent"), "{rendered}");
+        assert!(!describe_tabs(&json!({ "tabs": [] })).contains("closed in the last hour"));
+    }
+
+    #[test]
+    fn releasing_a_tab_the_agent_opened_says_it_was_handed_off() {
+        let args = json!({ "tab_id": 7 });
+        let handed = describe("release_tab", &json!({ "released": 7, "handedOff": true }), &args);
+        assert!(handed.starts_with("handed tab 7 to the user"), "{handed}");
+        assert!(handed.contains("when this MCP server exits"), "{handed}");
+        let adopted = describe("release_tab", &json!({ "released": 7, "handedOff": false }), &args);
+        assert_eq!(adopted, "released tab 7 back to the user");
     }
 
     #[test]
@@ -2250,6 +3245,25 @@ mod tests {
         assert!(rendered.contains("now driving the user's tab 9"), "{rendered}");
         assert!(rendered.contains("browser_release_tab"), "{rendered}");
         assert!(rendered.contains("never browser_close_tab"), "{rendered}");
+    }
+
+    // #106: a restarted server takes its session's tabs back.
+    #[test]
+    fn taking_a_tab_back_from_an_earlier_server_says_whose_it_is_now() {
+        let rendered = describe(
+            "use_tab",
+            &json!({ "tabId": 9, "title": "Checkout", "url": "https://shop", "adopted": true,
+                     "takenBack": true, "from": "MCP server pid 1111, session_id \"s1\"" }),
+            &json!({ "tab_id": 9 }),
+        );
+        assert!(rendered.contains("took tab 9 back from MCP server pid 1111"), "{rendered}");
+        assert!(rendered.contains("never browser_close_tab"), "{rendered}");
+        let rendered = describe(
+            "use_tab",
+            &json!({ "tabId": 9, "adopted": false, "takenBack": true, "from": "MCP server pid 1111" }),
+            &json!({ "tab_id": 9 }),
+        );
+        assert!(rendered.contains("this server's own tab again"), "{rendered}");
     }
 
     #[test]
@@ -2535,15 +3549,16 @@ mod tests {
         let text = describe(
             "upload_file",
             &json!({ "attached": true, "target": "[4] input[file] \"Attachments\"", "files": ["a.txt", "b.png"], "count": 2,
-                     "events": { "input": true, "change": true } }),
+                     "received": ["a.txt", "b.png"], "taken": null, "events": { "input": true, "change": true } }),
             &args,
         );
         assert!(
             text.starts_with("attached 2 files to [4] input[file] \"Attachments\" in tab 9: a.txt, b.png — the page got its change event."),
             "{text}"
         );
-        assert!(text.contains("Nothing was submitted"), "{text}");
-        assert!(text.contains("the site has not received them"), "{text}");
+        assert!(text.contains("No form was submitted"), "{text}");
+        assert!(text.contains("may already be sending them"), "{text}");
+        assert!(!text.contains("has not received"), "{text}");
         let quiet = describe(
             "upload_file",
             &json!({ "target": "[4] input[file]", "files": ["a.txt"], "events": { "input": false, "change": false } }),
@@ -2551,6 +3566,7 @@ mod tests {
         );
         assert!(quiet.starts_with("attached 1 file to [4] input[file] in tab 9: a.txt — but 2 were sent"), "{quiet}");
         assert!(quiet.contains("the page got no change event"), "{quiet}");
+        assert!(quiet.contains("only staged in the input"), "{quiet}");
         // return_state appends the page after the action, like every action.
         let with_state = describe(
             "upload_file",
@@ -2560,6 +3576,42 @@ mod tests {
             &args,
         );
         assert!(with_state.contains("page after the action"), "{with_state}");
+    }
+
+    #[test]
+    fn upload_to_a_page_that_takes_the_files_at_once_is_not_reported_as_failed() {
+        // #89: GitHub's comment box reads the files in its change handler,
+        // starts uploading them and empties the input.
+        let args = json!({ "tab_id": 9, "index": 4, "paths": ["C:\\a.png", "C:\\b.png"] });
+        let cleared = describe(
+            "upload_file",
+            &json!({ "target": "[4] input[file]", "files": [], "count": 0, "received": ["a.png", "b.png"], "taken": "cleared",
+                     "events": { "input": true, "change": true } }),
+            &args,
+        );
+        assert!(
+            cleared.starts_with("attached 2 files to [4] input[file] in tab 9: a.png, b.png — the page took them in its change event and then emptied the input"),
+            "{cleared}"
+        );
+        assert!(!cleared.contains("were sent"), "{cleared}");
+        assert!(!cleared.contains("has not received"), "{cleared}");
+        assert!(cleared.contains("upload has most likely started"), "{cleared}");
+        assert!(cleared.contains("Do not attach them again"), "{cleared}");
+        let replaced = describe(
+            "upload_file",
+            &json!({ "target": "[4] input[file]", "files": [], "received": ["a.png", "b.png"], "taken": "replaced",
+                     "events": { "change": true } }),
+            &args,
+        );
+        assert!(replaced.contains("then replaced the input with a new one"), "{replaced}");
+        // An extension too old to report what the page received keeps the
+        // plain count.
+        let old = describe(
+            "upload_file",
+            &json!({ "target": "[4] input[file]", "files": [], "events": { "change": true } }),
+            &args,
+        );
+        assert!(old.starts_with("attached 0 files to [4] input[file] in tab 9 — but 2 were sent"), "{old}");
     }
 
     #[test]

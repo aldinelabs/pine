@@ -713,8 +713,12 @@ From top to bottom:
      (YOLO excepted). When the agent needs a sign-in in a Pine browser tab, a
      small Chrome window naming the site asks the user for the credentials;
      what the user types goes straight into the page and is never shown to the
-     agent. A previously registered Pine browser extension is re-pointed at the
-     current Pine app automatically when Computer Use starts. The extension is
+     agent. If the user signs in on the page itself instead, or the page moves
+     on, that window closes by itself. Pine's browser tabs sit in a Pine tab
+     group and close when the session ends; the agent can hand one the user
+     should keep over to the user, which moves it out of the group and leaves
+     it open. A previously registered Pine browser extension is re-pointed at
+     the current Pine app automatically when Computer Use starts. The extension is
      not installed by the agent: after its separately approved setup step,
      Pine shows the extension folder in Finder (File Explorer on Windows) and
      the agent tells the user how to load it from `chrome://extensions` with

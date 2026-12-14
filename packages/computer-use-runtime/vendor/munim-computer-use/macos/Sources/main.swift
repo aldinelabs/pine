@@ -1090,6 +1090,115 @@ func typeText(_ text: String, pid: pid_t) {
     synthesizeTypedText(text) { post($0, to: pid) }
 }
 
+/// What an accessibility insert did.
+enum AXInsert {
+    /// The field reads exactly as the insert should have left it.
+    case inserted
+    /// The field changed, but not to the text plus what was there (a
+    /// formatter, or the app rewrote it). The text went in: do not retype.
+    case changedDifferently
+    /// Not attempted, or the field is confirmed unchanged: keys may follow
+    /// without typing anything twice.
+    case notApplied
+    /// Sent, but the app did not confirm it (it did not answer in time, or
+    /// its value could not be read back). It may still land, so typing it
+    /// again could double it.
+    case unconfirmed(String)
+}
+
+/// Insert `text` at the caret of a native text field through accessibility,
+/// without lending the app keyboard focus. Keys need the focus loan, and
+/// while it lasts the person's own typing elsewhere is held (see
+/// UserKeyHold); this path never touches their keyboard. The text goes in
+/// literally: no smart-quote substitution or autocomplete that keys might
+/// set off, and the app's change notifications fire as for an edit.
+///
+/// Only for plain text into AppKit and SwiftUI fields and text views: web
+/// content and Electron (a page's scripts would not see the change; WebKit
+/// even reports success without changing the field), text with a line break
+/// or tab (a key there submits or moves focus, which an insert would not),
+/// and fields that will not say their contents (nothing to check against)
+/// all go through keys instead. Keys follow only when the field is confirmed
+/// unchanged, so nothing is typed twice.
+func insertTextWithoutFocus(_ text: String, into element: AXUIElement) -> AXInsert {
+    if envFlagDisabled("AX_TYPING") { return .notApplied }
+    // isNewline, not "\n"/"\r": Swift reads "\r\n" as one Character.
+    guard !text.isEmpty, !text.contains(where: { $0.isNewline || $0 == "\t" }) else { return .notApplied }
+    // A hung app would otherwise hold each call for the system's ~6 s.
+    AXUIElementSetMessagingTimeout(element, 1.5)
+    defer { AXUIElementSetMessagingTimeout(element, 0) }
+    // Search fields are AXTextField with a subrole.
+    let role = axString(element, kAXRoleAttribute as String) ?? ""
+    guard ["AXTextField", "AXTextArea", "AXComboBox"].contains(role),
+          axString(element, kAXSubroleAttribute as String) != "AXSecureTextField",
+          !isInWebContent(element)
+    else { return .notApplied }
+    // The field's text as it is, "" included (axString reads "" as nothing).
+    let value = { axCopy(element, kAXValueAttribute as String) as? String }
+    var settable: DarwinBoolean = false
+    guard AXUIElementIsAttributeSettable(element, kAXSelectedTextAttribute as CFString, &settable) == .success,
+          settable.boolValue,
+          let before = value(),
+          let rangeValue = axCopy(element, kAXSelectedTextRangeAttribute as String),
+          CFGetTypeID(rangeValue) == AXValueGetTypeID()
+    else { return .notApplied }
+    var range = CFRange()
+    guard AXValueGetValue(rangeValue as! AXValue, .cfRange, &range) else { return .notApplied }
+    let original = before as NSString
+    guard range.location >= 0, range.length >= 0, range.location + range.length <= original.length
+    else { return .notApplied }
+    let expected = original.replacingCharacters(in: NSRange(location: range.location, length: range.length), with: text)
+    let set = AXUIElementSetAttributeValue(element, kAXSelectedTextAttribute as CFString, text as CFString)
+    // A timed-out request is often still carried out once the app gets to it.
+    let timedOut = set == .cannotComplete
+    // Some fields apply the change a beat later; read back for up to ~0.5 s.
+    var read: String?
+    for attempt in 0..<10 {
+        if attempt > 0 { usleep(50_000) }
+        guard let after = value() else { continue }
+        read = after
+        if after == expected { break }
+        if after != before { break }
+        // An app that refused outright has changed nothing: stop early.
+        if set != .success && !timedOut { break }
+    }
+    guard let after = read else {
+        return .unconfirmed(timedOut ? "the app did not answer in time" : "its contents could not be read back")
+    }
+    if after == before {
+        // Unchanged. After a refusal, or a success the app ignored (WebKit
+        // does that), keys are safe; a timed-out request may still land.
+        return timedOut ? .unconfirmed("the app did not answer in time") : .notApplied
+    }
+    guard after == expected else { return .changedDifferently }
+    // Keys leave the caret after what they typed; make sure the insert did
+    // too, so the next call appends instead of landing before it or
+    // replacing a selection.
+    let caret = range.location + (text as NSString).length
+    var now = CFRange()
+    if let current = axCopy(element, kAXSelectedTextRangeAttribute as String),
+       CFGetTypeID(current) == AXValueGetTypeID(),
+       AXValueGetValue(current as! AXValue, .cfRange, &now),
+       now.location == caret, now.length == 0
+    {
+        return .inserted
+    }
+    var want = CFRange(location: caret, length: 0)
+    if let target = AXValueCreate(.cfRange, &want) {
+        AXUIElementSetAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, target)
+    }
+    return .inserted
+}
+
+/// The element that would take typed text in `pid`: its focused element,
+/// which an app keeps while it is in the background.
+func focusedTextTarget(pid: pid_t) -> AXUIElement? {
+    let app = AXUIElementCreateApplication(pid)
+    // A hung app would otherwise hold the call for the system's ~6 s.
+    AXUIElementSetMessagingTimeout(app, 1.5)
+    return axElement(app, kAXFocusedUIElementAttribute as String)
+}
+
 extension Array {
     func chunked(into size: Int) -> [[Element]] {
         stride(from: 0, to: count, by: size).map { Array(self[$0..<Swift.min($0 + size, count)]) }
@@ -1738,6 +1847,30 @@ func toolTypeText(_ args: [String: Any]) -> String {
         pid: pid, window: element.flatMap { axElement($0, kAXWindowAttribute as String) })
     {
         return "error: cannot type: \(refusal)"
+    }
+    // Without element_id the text goes to the app's focused element. A
+    // password field there is refused as one named by element_id is.
+    // Text found by OCR was clicked rather than focused, and accessibility
+    // focus need not follow such a click: keys go where the app's own focus
+    // is, so that path stays on keys.
+    let focused = element == nil && textPid == nil ? focusedTextTarget(pid: pid) : nil
+    if let focused, let refusal = refuseSecureFieldInput(focused, "the focused field") { return refusal }
+    // Native fields take the text through accessibility, which needs no
+    // keyboard focus: the person can keep typing in their own window.
+    if textPid == nil, let field = element ?? focused, pidOf(field) == pid {
+        let untouched = "accessibility insert, keyboard focus untouched"
+        switch insertTextWithoutFocus(text, into: field) {
+        case .inserted:
+            return "typed \(text.count) characters (\(untouched))"
+        case .changedDifferently:
+            return "typed \(text.count) characters (\(untouched)), but the field now reads differently from its "
+                + "old text plus these (a formatter or the app changed it) — check it with get_app_state"
+        case .unconfirmed(let why):
+            return "sent \(text.count) characters as an accessibility insert, but \(why), so it is not confirmed "
+                + "and was not typed again — check the field with get_app_state before retrying, which could type it twice"
+        case .notApplied:
+            break
+        }
     }
     withKeyboardFocus(pid: pid, window: element.flatMap { axElement($0, kAXWindowAttribute as String) },
                       keys: text.count) {
@@ -2746,7 +2879,10 @@ func toolDrag(_ args: [String: Any]) -> String {
 
 /// Refuse to write into a macOS password field unless explicitly allowed.
 ///
-/// `AXSecureTextField` is the role AppKit gives password inputs. Driving one
+/// Password inputs are `AXTextField` with the `AXSecureTextField` subrole
+/// (AppKit, SwiftUI and web pages alike); the role is checked too, for any
+/// app that reports it there. Checking the role alone matched none of them,
+/// so password fields took typed text. Driving one
 /// from an agent means a credential is being produced by a model and typed
 /// somewhere the user cannot see it echoed, and the transcript may keep it —
 /// so the default is to stop and let the human type it. Operator-style agents
@@ -2757,7 +2893,9 @@ func refuseSecureFieldInput(_ element: AXUIElement, _ id: String) -> String? {
     if Identity.current.tunable("ALLOW_SECURE_FIELD_INPUT") == "1" {
         return nil
     }
-    guard axString(element, kAXRoleAttribute as String) == "AXSecureTextField" else { return nil }
+    guard axString(element, kAXRoleAttribute as String) == "AXSecureTextField"
+        || axString(element, kAXSubroleAttribute as String) == "AXSecureTextField"
+    else { return nil }
 
     // Hand back rather than just refusing. Operator-class agents solve password
     // prompts by pausing and giving the human the keyboard — the credential is
@@ -3808,9 +3946,11 @@ func describeCredentials(_ payload: [String: Any], tabId: Int) -> String {
         return "the user cancelled the sign-in prompt for \(origin); nothing was filled"
     }
     if let reason = payload["failed"] as? String { return "error: could not show the sign-in prompt: \(reason)" }
+    if let moot = payload["moot"] as? String { return describeMootCredentials(moot, origin: origin, tabId: tabId) }
     let filled = (payload["filled"] as? [Int] ?? []).map(String.init)
     let missing = (payload["missing"] as? [Int] ?? []).map(String.init)
-    var line = "the user filled \(filled.count) field\(filled.count == 1 ? "" : "s") on \(origin) in tab \(tabId) "
+    let who = payload["fromHost"] as? Bool == true ? "the host app's secret prompt filled" : "the user filled"
+    var line = "\(who) \(filled.count) field\(filled.count == 1 ? "" : "s") on \(origin) in tab \(tabId) "
         + "(index \(filled.joined(separator: ", "))); the values are not shown to you. "
         + "Submit the form yourself, for example by clicking its sign-in button."
     if !missing.isEmpty {
@@ -3819,10 +3959,81 @@ func describeCredentials(_ payload: [String: Any], tabId: Int) -> String {
     return line
 }
 
+/// The prompt closed without an answer because the page made it moot.
+func describeMootCredentials(_ moot: String, origin: String, tabId: Int) -> String {
+    let what: String
+    switch moot {
+    case "filled-on-page":
+        what = "the user filled the fields on the page in tab \(tabId) themselves (or a password manager did), so the prompt closed"
+    case "navigated":
+        what = "the page in tab \(tabId) moved on while the prompt was open (the user may have signed in themselves), so the prompt closed"
+    case "fields-gone":
+        what = "the fields left the page in tab \(tabId) while the prompt was open, so the prompt closed"
+    case "tab-closed":
+        return "tab \(tabId) was closed while the sign-in prompt for \(origin) was open; nothing was filled"
+    default:
+        what = "the sign-in prompt closed without an answer"
+    }
+    return "\(what) on \(origin); the values are not shown to you. Do not ask again for these fields: "
+        + "call browser_snapshot to see where the page is, and submit the form yourself only if it is still waiting."
+}
+
+/// Largest value_file read: a secret, not a document.
+let secretFileMaxBytes = 8192
+
+/// Read a field's value_file, only from inside the identity's secretFileDirs.
+/// Errors name the path, never anything read from it.
+func readSecretFile(_ path: String, allowed: [String]) -> Result<String, String> {
+    guard !allowed.isEmpty else {
+        return .failure("value_file is not available: the host app did not give this server a folder of secret files (secretFileDirs). Omit value_file to ask the user in Chrome's prompt")
+    }
+    guard path.hasPrefix("/") else { return .failure("value_file must be an absolute path: \(path)") }
+    let resolved = URL(fileURLWithPath: path).resolvingSymlinksInPath().standardizedFileURL.path
+    let inside = allowed.contains { dir in
+        let root = URL(fileURLWithPath: dir).resolvingSymlinksInPath().standardizedFileURL.path
+        return resolved.hasPrefix(root.hasSuffix("/") ? root : root + "/")
+    }
+    guard inside else {
+        return .failure("value_file \(path) is outside the folders the host app allows for secrets; only files its own secret prompt wrote can be used")
+    }
+    guard let attributes = try? FileManager.default.attributesOfItem(atPath: resolved),
+          attributes[.type] as? FileAttributeType == .typeRegular
+    else { return .failure("value_file \(path) does not exist or is not a regular file (it may have expired)") }
+    if let size = attributes[.size] as? Int, size > secretFileMaxBytes {
+        return .failure("value_file \(path) is larger than \(secretFileMaxBytes) bytes; it is not a secret value")
+    }
+    guard let data = FileManager.default.contents(atPath: resolved), let text = String(data: data, encoding: .utf8) else {
+        return .failure("value_file \(path) could not be read as text")
+    }
+    var value = text
+    if value.hasSuffix("\r\n") { value.removeLast(2) } else if value.hasSuffix("\n") { value.removeLast() }
+    return .success(value)
+}
+
 func toolBrowserRequestCredentials(_ args: [String: Any]) -> String {
     guard let tabId = args["tab_id"] as? Int else { return "error: missing required argument 'tab_id'" }
-    guard let fields = args["fields"] as? [[String: Any]] else {
+    guard let given = args["fields"] as? [[String: Any]] else {
         return "error: missing required argument 'fields' — list the inputs by browser_snapshot index"
+    }
+    // Rebuilt rather than passed through, so only a value read here from an
+    // allowed secret file ever reaches the extension as a field's value.
+    let withFile = given.filter { $0["value_file"] != nil }.count
+    if withFile != 0 && withFile != given.count {
+        return "error: give value_file on every field or on none; the rest would need Chrome's prompt as well"
+    }
+    var fields: [[String: Any]] = []
+    for field in given {
+        var out: [String: Any] = [:]
+        if let index = field["index"] { out["index"] = index }
+        if let kind = field["kind"] { out["kind"] = kind }
+        if let file = field["value_file"] {
+            guard let path = file as? String else { return "error: value_file must be a string path" }
+            switch readSecretFile(path, allowed: Identity.current.secretFileDirs) {
+            case .success(let value): out["value"] = value
+            case .failure(let message): return "error: \(message)"
+            }
+        }
+        fields.append(out)
     }
     var params: [String: Any] = ["tabId": tabId, "fields": fields]
     if let reason = args["reason"] as? String { params["reason"] = reason }
@@ -4029,18 +4240,41 @@ func toolBrowserUploadFile(_ args: [String: Any]) -> String {
 }
 
 /// What browser_upload_file left in the input: the files it holds, read back
-/// from the page, and whether the page saw them arrive. Staging is not
-/// sending, so the reply says the site has not received them.
+/// from the page, and whether the page saw them arrive. A page can act on its
+/// change event at once: sites that upload as soon as files are picked read
+/// them in the handler and then empty or replace the input, so an input that
+/// holds nothing afterwards is not a failed attach, and the reply never
+/// claims the site has not received them.
 func describeUpload(_ payload: [String: Any], tabId: Int, sent: Int) -> String {
     let target = payload["target"] as? String ?? "the file input"
-    let files = (payload["files"] as? [Any] ?? []).compactMap { $0 as? String }
+    let held = (payload["files"] as? [Any] ?? []).compactMap { $0 as? String }
+    let received = (payload["received"] as? [Any] ?? []).compactMap { $0 as? String }
+    let taken = received.isEmpty ? nil : payload["taken"] as? String
+    // What the page got: the files in its events when it took them away,
+    // otherwise what the input holds.
+    let files = taken != nil ? received : held
     var line = "attached \(files.count) file\(files.count == 1 ? "" : "s") to \(target) in tab \(tabId)"
     if !files.isEmpty { line += ": " + files.joined(separator: ", ") }
-    if files.count != sent { line += " — but \(sent) were sent, so the input does not hold what was asked" }
-    let change = (payload["events"] as? [String: Any])?["change"] as? Bool == true
-    line += change ? " — the page got its change event" : " — the page got no change event, so it may not have noticed them"
-    line += ". Nothing was submitted: the files are staged in the input, and the site has not received them. "
-        + "Submit the form or press the page's upload button yourself when that is wanted, then check the page."
+    if files.count != sent { line += " — but \(sent) were sent, so the page did not get what was asked" }
+    if let taken {
+        line += taken == "replaced"
+            ? " — the page took them in its change event and then replaced the input with a new one"
+            : " — the page took them in its change event and then emptied the input"
+        line += ", as sites that upload as soon as files are picked do, so the upload has most likely started. "
+            + "No form was submitted. Do not attach them again: check the page for the upload's progress or result "
+            + "(a thumbnail, a file name, a link in the text) first."
+        return line
+    }
+    if (payload["events"] as? [String: Any])?["change"] as? Bool == true {
+        line += " — the page got its change event. No form was submitted. The files are in the input, but a site "
+            + "that uploads as soon as files are picked may already be sending them, so check the page before "
+            + "attaching again. Submit the form or press the page's upload button yourself when that is wanted, "
+            + "then check the page."
+    } else {
+        line += " — the page got no change event, so it may not have noticed them. No form was submitted: the files "
+            + "are only staged in the input. Submit the form or press the page's upload button yourself when that "
+            + "is wanted, then check the page."
+    }
     return line
 }
 
@@ -4135,6 +4369,14 @@ func toolBrowserUseTab(_ args: [String: Any]) -> String {
         let title = payload["title"] as? String ?? ""
         let url = payload["url"] as? String ?? ""
         let adopted = payload["adopted"] as? Bool ?? false
+        // #106: held under this session_id by another server process.
+        if payload["takenBack"] as? Bool == true {
+            let from = payload["from"] as? String ?? "another MCP server process"
+            let then = adopted
+                ? "It is still the user's tab: call browser_release_tab when done, and never browser_close_tab it."
+                : "It is this server's own tab again, in its tab group."
+            return "took tab \(tabId) back from \(from), an earlier server with this session_id — \(title)  [\(url)]. \(then)"
+        }
         if !adopted {
             return "tab \(tabId) was already the agent's — nothing to take over"
         }
@@ -4148,12 +4390,33 @@ func toolBrowserReleaseTab(_ args: [String: Any]) -> String {
     guard BrowserBridge.shared.isConnected else {
         return "error: the Pine Computer Use Chrome extension is not connected"
     }
-    return bridgeText(browserSessionCall("release_tab", ["tabId": tabId], args: args)) { _ in
-        "released tab \(tabId) back to the user"
+    return bridgeText(browserSessionCall("release_tab", ["tabId": tabId], args: args)) { payload in
+        if payload["handedOff"] as? Bool == true {
+            return "handed tab \(tabId) to the user: it left the agent's tab group and stays open as their tab, so no "
+                + "cleanup closes it, including the one when this MCP server exits. browser_use_tab takes it over "
+                + "again if needed"
+        }
+        return "released tab \(tabId) back to the user"
     }
 }
 
 func describeTabs(_ payload: [String: Any]) -> String {
+    var text = describeOpenTabs(payload)
+    // #93: which agent tabs went away lately, who closed each and why.
+    let closed = payload["recentlyClosed"] as? [[String: Any]] ?? []
+    if !closed.isEmpty {
+        text += "\nagent tabs closed in the last hour (newest first):"
+        for entry in closed {
+            let title = entry["title"] as? String ?? ""
+            let url = entry["url"] as? String ?? ""
+            let page = url.isEmpty ? (title.isEmpty ? "" : "  \(title)") : "  \(title)  [\(url)]"
+            text += "\n  tab_id=\(entry["tabId"] as? Int ?? -1)\(page) — \(entry["description"] as? String ?? "closed")"
+        }
+    }
+    return text
+}
+
+func describeOpenTabs(_ payload: [String: Any]) -> String {
     let tabs = payload["tabs"] as? [[String: Any]] ?? []
     let everyTab = (payload["scope"] as? String) == "all"
     if tabs.isEmpty {
@@ -4171,6 +4434,8 @@ func describeTabs(_ payload: [String: Any]) -> String {
                 line += "  (agent is driving this — the user's tab)"
             } else if tab["owned"] as? Bool == true {
                 line += "  (agent's own tab)"
+            } else if tab["sameSession"] as? Bool == true {
+                line += "  (held by another server process with this session_id — browser_use_tab takes it back)"
             } else if tab["otherAgent"] as? Bool == true {
                 line += "  (another agent's tab)"
             } else if tab["attachable"] as? Bool == false {
@@ -4842,7 +5107,7 @@ let toolDefs: [[String: Any]] = [
     ],
     [
         "name": "browser_open_tab",
-        "description": "Open a URL in a new background tab inside the agent's own labelled tab group in the user's signed-in Chrome, and return its tab_id for browser_snapshot, browser_click, browser_type and browser_navigate. The tab opens in the background, so the user's browsing is not interrupted. Use browser_use_tab instead when the user already has the page open and signed in. Requires the Computer Use Chrome extension; a limited fallback mode applies without it.",
+        "description": "Open a URL in a new background tab inside the agent's own labelled tab group in the user's signed-in Chrome, and return its tab_id for browser_snapshot, browser_click, browser_type and browser_navigate. The tab opens in the background, so the user's browsing is not interrupted. Use browser_use_tab instead when the user already has the page open and signed in. The agent's tabs close when this MCP server exits; hand one the user should keep to them with browser_release_tab. Requires the Computer Use Chrome extension; a limited fallback mode applies without it.",
         "inputSchema": [
             "type": "object",
             "properties": [
@@ -4868,7 +5133,7 @@ let toolDefs: [[String: Any]] = [
     ],
     [
         "name": "browser_list_tabs",
-        "description": "List the tabs in the agent's own Chrome tab group, marking the active one, with the tab_id each other browser tool needs. Pass all=true to see every tab open in the browser, including the user's, so you can pick one to drive with browser_use_tab. Read-only.",
+        "description": "List the tabs in the agent's own Chrome tab group, marking the active one, with the tab_id each other browser tool needs. Pass all=true to see every tab open in the browser, including the user's, so you can pick one to drive with browser_use_tab. It also lists the agent tabs closed in the last hour, with who closed each one and why. Read-only.",
         "inputSchema": [
             "type": "object",
             "properties": [
@@ -4894,7 +5159,7 @@ let toolDefs: [[String: Any]] = [
     ],
     [
         "name": "browser_use_tab",
-        "description": "Take over a tab the user already has open, instead of opening a new one. Use this when the page is already signed in or mid-flow — a checkout, a draft, a dashboard behind SSO — and re-opening the URL would lose that state. Find the tab_id with browser_list_tabs all=true. The tab stays exactly where it is in the user's window; it is not moved into the agent's group, not activated, and not reloaded. It is never closed by cleanup — call browser_release_tab to hand it back. Ask the user before taking over a tab they are actively working in.",
+        "description": "Take over a tab the user already has open, instead of opening a new one. Use this when the page is already signed in or mid-flow — a checkout, a draft, a dashboard behind SSO — and re-opening the URL would lose that state. Find the tab_id with browser_list_tabs all=true. The tab stays exactly where it is in the user's window; it is not moved into the agent's group, not activated, and not reloaded. It is never closed by cleanup — call browser_release_tab to hand it back. Ask the user before taking over a tab they are actively working in. It also takes back a tab still held under the same session_id by an earlier MCP server process, for instance after an interrupted call restarted this server.",
         "inputSchema": [
             "type": "object",
             "properties": [
@@ -4921,7 +5186,7 @@ let toolDefs: [[String: Any]] = [
     ],
     [
         "name": "browser_release_tab",
-        "description": "Hand a tab taken over with browser_use_tab back to the user: the agent stops driving it and the page is left exactly as it is. Call it as soon as you are done with an adopted tab. Use browser_close_tab for tabs the agent opened itself.",
+        "description": "Hand one of the agent's tabs to the user. A tab taken over with browser_use_tab goes back as it was: the agent stops driving it and the page is left exactly as it is; call this as soon as you are done with it. A tab the agent opened is handed off: it leaves the agent's tab group and stays open where it is, as the user's tab, so no cleanup closes it — not browser_close_all_tabs, and not the cleanup that runs when this MCP server exits. Hand off a tab the user will keep working in (a form the agent filled in, a draft, a page they asked to see); the agent can take it over again later with browser_use_tab.",
         "inputSchema": [
             "type": "object",
             "properties": [
@@ -5439,7 +5704,7 @@ let toolDefs: [[String: Any]] = [
     ],
     [
         "name": "browser_upload_file",
-        "description": "Attach local files to a file input in one of the agent's tabs, by its browser_snapshot index, as if the user had picked them: Chrome sets the input's files and the page gets its usual input and change events. No file picker opens, the tab is not selected or raised, and no keyboard or mouse input is used. Snapshots list file inputs as input[file], including ones a page hides behind a styled upload button; the index of a label for one works too, and any other element is refused. Paths are absolute paths of regular files on the computer running Chrome and this server, which may not be the machine you run on; each is checked before anything is sent. Several paths need an input that takes several files (multiple). This only stages the files in the input: it never submits the form, and the site has not received them until the page shows it has. Submit or press the page's upload button yourself when the user wants that, then check the page. The reply names the files the input now holds. Never click a file input or its upload button to open the picker: the native dialog cannot be driven from here.",
+        "description": "Attach local files to a file input in one of the agent's tabs, by its browser_snapshot index, as if the user had picked them: Chrome sets the input's files and the page gets its usual input and change events. No file picker opens, the tab is not selected or raised, and no keyboard or mouse input is used. Snapshots list file inputs as input[file], including ones a page hides behind a styled upload button; the index of a label for one works too, and any other element is refused. Paths are absolute paths of regular files on the computer running Chrome and this server, which may not be the machine you run on; each is checked before anything is sent. Several paths need an input that takes several files (multiple). It never submits a form, but the page gets its change event, and many sites start uploading on it at once and then empty or replace the input; the reply names the files the page got and says when it took them that way. Check the page's own upload state before submitting or attaching again, so nothing is uploaded twice. Where the page waits for it, submit or press its upload button yourself when the user wants that, then check the page. Never click a file input or its upload button to open the picker: the native dialog cannot be driven from here.",
         "inputSchema": [
             "type": "object",
             "properties": [
@@ -5495,7 +5760,7 @@ let toolDefs: [[String: Any]] = [
     ],
     [
         "name": "browser_request_credentials",
-        "description": "Ask the user to sign in on the page in one of the agent's tabs without the values passing through you. Chrome shows the user a small window naming the site's real origin, with one field per input you list; what they type goes straight into those inputs and is never returned to you. Use it for passwords, verification codes and any secret instead of browser_type, and never ask the user to paste a secret into the conversation. Take the input indices from browser_snapshot (password inputs show as input[password]), then click the page's sign-in button yourself. Waits until the user answers, cancels, or the time runs out.",
+        "description": "Ask the user to sign in on the page in one of the agent's tabs without the values passing through you. Chrome shows the user a small window naming the site's real origin, with one field per input you list; what they type goes straight into those inputs and is never returned to you. Use it for passwords, verification codes and any secret instead of browser_type, and never ask the user to paste a secret into the conversation. Take the input indices from browser_snapshot (password inputs show as input[password]), then click the page's sign-in button yourself. Waits until the user answers, cancels, or the time runs out; if the user types into the page's own fields instead, or the page moves on, the window closes by itself and the reply says so, so do not ask again for the same fields. If your host app has its own private secret prompt that writes the answer to a file, ask there and pass each file as value_file instead: the server reads it and fills the field with no window in Chrome, and the value still never reaches you.",
         "inputSchema": [
             "type": "object",
             "properties": [
@@ -5523,6 +5788,10 @@ let toolDefs: [[String: Any]] = [
                                 "type": "string",
                                 "enum": ["username", "email", "password", "code", "text"],
                                 "description": "What the user is asked for; inferred from the input's type when omitted",
+                            ],
+                            "value_file": [
+                                "type": "string",
+                                "description": "Absolute path of a file holding this field's value, written by the host app's own secret prompt. Read by the server and never shown to you; accepted only inside the folders the host app allows, so a path from anywhere else is refused. Give it on every field or on none.",
                             ],
                         ],
                         "required": ["index"],
@@ -5647,7 +5916,7 @@ let toolDefs: [[String: Any]] = [
     ],
     [
         "name": "browser_close_all_tabs",
-        "description": "Close every tab the agent opened, including tabs its clicks opened, and remove its tab group. Tabs taken over with browser_use_tab are released back to the user, not closed. Call this when finished with the browser so no empty group is left in the user's tab strip. The MCP process also runs this automatically when the Computer Use session ends. Unsaved state in the agent's tabs is lost.",
+        "description": "Close every tab the agent opened, including tabs its clicks opened, and remove its tab group. Tabs taken over with browser_use_tab are released back to the user, not closed. Call this when finished with the browser so no empty group is left in the user's tab strip. The MCP process also runs this automatically when the Computer Use session ends, so hand a tab the user should keep to them with browser_release_tab first. Unsaved state in the agent's tabs is lost.",
         "inputSchema": [
             "type": "object",
             "properties": [
@@ -5732,7 +6001,7 @@ func advertisedToolDefs() -> [[String: Any]] {
 
 // MARK: - Server identity
 
-let serverVersion = "0.14.1"
+let serverVersion = "0.17.2"
 /// Who this server is, as `initialize` and every modern result say it.
 let serverInfo: [String: Any] = [
     "name": "mt-desktop",

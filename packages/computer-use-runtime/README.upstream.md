@@ -153,64 +153,62 @@ The chart counts the table above (`n/a` cells are left out), so it shares the ta
 
 ## Benchmarks
 
-Reading a window is the step an agent repeats most, so every server we could run reads the same file manager window on each system as the folder grows from 100 to 20,000 files: File Explorer on Windows, Finder on macOS and Thunar on Linux. Each one ran its latest release on 4 November 2026. munim-computer-use is the fastest at every folder size on all three, and returns the fewest tokens on all three.
+Reading a window is the step an agent repeats most, so every server we could run reads the same file manager window on each system as the folder grows from 100 to 20,000 files: File Explorer on Windows, Finder on macOS and Thunar on Linux. Each one ran its latest release on 3 December 2026. munim-computer-use is the fastest at every folder size on all three, and of the servers whose read lists the files, it returns the fewest tokens on all three.
 
 ### Windows 11 · File Explorer
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./.github/resources/chart-scale-dark.svg">
-  <img alt="Five servers reading File Explorer with 100 to 20,000 files on Windows 11. Time per read: munim-computer-use 0.10.0 about 0.12 s, Cua Driver about 0.16 s, computer-use-mcp (zavora) about 0.42 s, open-computer-use about 3.1 s, Windows-MCP 0.8.8 about 15.5 s. Tokens per read: munim about 2.0K, Cua Driver and Windows-MCP about 3.9K, open-computer-use about 4.9K, zavora about 9.3K." src="./.github/resources/chart-scale-light.svg" width="820">
+  <img alt="Five servers reading File Explorer with 100 to 20,000 files on Windows 11. Time per read: munim-computer-use 0.16.5 about 0.13 s, Cua Driver 0.20 to 0.23 s, Windows-MCP about 0.29 s without the file list, computer-use-mcp (zavora) about 0.6 s, open-computer-use about 4 s. Tokens per read: Windows-MCP about 1.0K with no files listed, munim about 2.9K, Cua Driver about 5.9K, open-computer-use about 8.8K, zavora about 12.5K." src="./.github/resources/chart-scale-light.svg" width="820">
 </picture>
 
 | Server | Read tool | 100 files | 1,000 | 5,000 | 20,000 | Tokens per read (≈) | Files listed |
 | ------ | --------- | --------- | ----- | ----- | ------ | ------------------- | ------------ |
-| **munim-computer-use 0.10.0** | `get_app_state` | **0.12 s** | **0.12 s** | **0.13 s** | **0.12 s** | **2.0K** | 16 |
-| munim-computer-use 0.9.3 | `get_app_state` | 0.12 s | 0.12 s | 0.13 s | 0.13 s | 2.0K | 16 |
-| Cua Driver 0.38.0 | `get_window_state`, `include_screenshot: false` | 0.15 s | 0.16 s | 0.15 s | 0.16 s | 3.9K | 17 |
-| Windows-MCP 0.8.8 | `Snapshot` | 15.37 s | 15.71 s | 15.24 s | 15.59 s | 1.2–3.9K | 0 |
-| computer-use-mcp 7.8.0 (zavora) | `get_ui_tree` (`COMPUTER_USE_PROFILE=full`) | 0.44 s | 0.40 s | 0.43 s | 0.40 s | 9.3–9.4K | 17 |
-| open-computer-use 1.1.3 | `get_app_state`, `include_screenshot: false` | 3.09 s | 2.96 s | 3.23 s | 3.22 s | 4.9K | 17 |
+| **munim-computer-use 0.16.5** | `get_app_state` | **0.13 s** | **0.13 s** | **0.13 s** | **0.13 s** | **2.9–3.0K** | 31 |
+| munim-computer-use 0.16.4 | `get_app_state` | 0.17 s | 0.17 s | 0.16 s | 0.15 s | 2.9–3.0K | 31 |
+| Cua Driver 0.73.0 | `get_window_state`, `include_screenshot: false` | 0.20 s | 0.23 s | 0.22 s | 0.20 s | 5.9K | 31 |
+| Windows-MCP 0.9.1 | `Snapshot` | 0.29 s | 0.30 s | 0.29 s | 0.27 s | 1.0K | 0 |
+| computer-use-mcp 7.8.0 (zavora) | `get_ui_tree` (`COMPUTER_USE_PROFILE=full`) | 0.67 s | 0.66 s | 0.62 s | 0.59 s | 12.5K | 31 |
+| open-computer-use 1.1.6 | `get_app_state`, `include_screenshot: false` | 4.51 s | 4.34 s | 4.06 s | 3.81 s | 8.8K | 31 |
 
-Windows-MCP 0.8.8 takes about 15 s per `Snapshot` on this PC, where 0.8.5 took 0.7 s on the same windows the same day (and in our 27 October run), so the slowdown is in that release. At 1,000 files its last read left the File Explorer window out (1.2K tokens, no files). munim lists 16 rows and the others 17: munim's on-screen check leaves out the row at the bottom edge of the list.
+A Windows 11 laptop (Ryzen 9 5900HX, build 26200). 0.16.5 reads through the `CUIAutomation8` client instead of the Windows 7 `CUIAutomation`; the one request that fetches the window's tree is nearly all of a read, and it is about a fifth faster that way. On a second Windows 11 PC (Core i5-1250P, build 26200), measured the same way, 0.16.5 read in 0.10–0.12 s, 0.16.4 in 0.13–0.18 s and Cua Driver 0.73.0 in 0.12–0.18 s. Windows-MCP 0.9.1 is much faster than 0.8.8 was (about 15 s), but its `Snapshot` leaves the File Explorer window out: no file is listed at any size.
 
 ### macOS 27 · Finder
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./.github/resources/chart-scale-macos-dark.svg">
-  <img alt="Five servers reading a Finder list view with 100 to 20,000 files on macOS 27. Time per read: munim-computer-use 0.10.0 0.04 to 0.10 s, Cua Driver about 0.3 s, open-computer-use 0.13 s growing to 3.6 s, zavora about 1.2 s, MacOS-MCP 0.36 s growing to 74 s. Tokens per read: munim about 1.0K, open-computer-use about 1.1K, Cua Driver about 2.4K, MacOS-MCP 2.6 to 17K, zavora about 22K." src="./.github/resources/chart-scale-macos-light.svg" width="820">
+  <img alt="Five servers reading a Finder list view with 100 to 20,000 files on macOS 27. Time per read: munim-computer-use 0.16.4 0.04 to 0.12 s, Cua Driver 0.11 to 0.20 s, zavora about 1.0 to 1.1 s, open-computer-use 1.3 s growing to 18 s, MacOS-MCP 1.6 s growing to 64 s. Tokens per read: munim about 1.0K, MacOS-MCP 1.2 to 2.8K with no files listed, Cua Driver about 2.3K, open-computer-use 2.4 to 20K, zavora about 22K." src="./.github/resources/chart-scale-macos-light.svg" width="820">
 </picture>
 
 | Server | Read tool | 100 files | 1,000 | 5,000 | 20,000 | Tokens per read (≈) | Files listed |
 | ------ | --------- | --------- | ----- | ----- | ------ | ------------------- | ------------ |
-| **munim-computer-use 0.10.0** | `get_app_state`, `window: 0` | **0.04 s** | **0.05 s** | **0.06 s** | **0.10 s** | **1.0K** | 18 |
-| munim-computer-use 0.9.3 | `get_app_state`, `window: 0` | 0.04 s | 0.05 s | 0.06 s | 0.10 s | 2.3–2.4K | 18 |
-| Cua Driver 0.38.0 | `get_window_state`, `include_screenshot: false` | 0.29 s | 0.29 s | 0.30 s | 0.35 s | 2.4K | 13 |
-| computer-use-mcp 7.8.0 (zavora) | `get_ui_tree` (`COMPUTER_USE_PROFILE=full`) | 1.16 s | 1.18 s | 1.16 s | 1.17 s | 22.4K | 38 |
-| open-computer-use 1.1.3 | `get_app_state`, `include_screenshot: false` | 0.13 s | 0.30 s | 0.98 s | 3.59 s | 1.1K | 20 |
-| MacOS-MCP 0.4.7 | `Snapshot`, `use_vision: false` | 0.36 s | 2.26 s | 8.63 s | 73.91 s | 2.6–17.3K | 18 |
+| **munim-computer-use 0.16.4** | `get_app_state`, `window: 0` | **0.04 s** | **0.05 s** | **0.06 s** | **0.12 s** | **1.0K** | 18 |
+| Cua Driver 0.73.0 | `get_window_state`, `include_screenshot: false` | 0.11 s | 0.11 s | 0.12 s | 0.20 s | 2.3K | 6 |
+| computer-use-mcp 7.8.0 (zavora) | `get_ui_tree` (`COMPUTER_USE_PROFILE=full`) | 1.01 s | 1.01 s | 1.05 s | 1.12 s | 22.4K | 38 |
+| open-computer-use 1.1.6 | `get_app_state`, `include_screenshot: false` | 1.30 s | 11.92 s | 18.38 s | 15.02 s | 2.4–20.2K | 951 |
+| MacOS-MCP 0.4.7 | `Snapshot`, `use_vision: false` | 1.59 s | 1.91 s | 13.89 s | 63.61 s | 1.2–2.8K | 0 |
 
-A MacBook Air (M1) on macOS 27.2. munim reads one window here (`window: 0`), as the others do; without it, `get_app_state` lists every Finder window. Cua Driver ran with `mcp --direct` and open-computer-use with `OPEN_COMPUTER_USE_DISABLE_APP_AGENT_PROXY=1`, their documented switches for running inside the process that holds the permissions, since their own apps had none on this Mac. Cua Driver's read stops at 99 elements, which leaves out part of the file list; zavora lists rows scrolled out of view too. MacOS-MCP's reads swing between about 0.3 s and 17 s at 5,000 files and take over a minute at 20,000.
+A MacBook Air (M1) on macOS 27.2.1. 0.16.5 changes only the Windows backend, so 0.16.4 is the version measured here. munim reads one window here (`window: 0`), as the others do; without it, `get_app_state` lists every Finder window. Cua Driver ran with `mcp --direct` and open-computer-use with `OPEN_COMPUTER_USE_DISABLE_APP_AGENT_PROXY=1`, their documented switches for running inside the process that holds the permissions. Cua Driver's read lists 6 of the 18 files in view; zavora and open-computer-use list rows scrolled out of view too. open-computer-use and MacOS-MCP are 10 to 500 times slower, so they were timed one server at a time (the method below, without the turn-taking); MacOS-MCP's reads listed no files this time.
 
 ### Linux · Thunar
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./.github/resources/chart-scale-linux-dark.svg">
-  <img alt="Four servers reading Thunar's details view with 100 to 20,000 files on Linux. Time per read: munim-computer-use 0.10.0 about 0.2 s, Cua Driver 0.29 to 0.66 s, zavora about 0.9 s, open-computer-use 1.6 s growing to 12.9 s. Tokens per read: munim about 1.2K, Cua Driver 2.3 to 5.7K, zavora about 29K, open-computer-use 26 to 43K." src="./.github/resources/chart-scale-linux-light.svg" width="820">
+  <img alt="Four servers reading Thunar's details view with 100 to 20,000 files on Linux. Time per read: munim-computer-use 0.16.4 0.25 to 0.34 s, Cua Driver 0.32 to 0.82 s, zavora about 1.1 s, open-computer-use 4.5 s growing to 11 s. Tokens per read: munim about 1.3K, Cua Driver 2.4 to 5.7K, zavora about 29K, open-computer-use 26 to 44K." src="./.github/resources/chart-scale-linux-light.svg" width="820">
 </picture>
 
 | Server | Read tool | 100 files | 1,000 | 5,000 | 20,000 | Tokens per read (≈) | Files listed |
 | ------ | --------- | --------- | ----- | ----- | ------ | ------------------- | ------------ |
-| **munim-computer-use 0.10.0** | `get_app_state` | **0.19 s** | **0.20 s** | **0.24 s** | **0.23 s** | **1.2K** | 33 |
-| munim-computer-use 0.9.3 | `get_app_state` | 0.51 s | 0.52 s | 0.55 s | 0.20 s | 0.4–1.9K | 33 |
-| Cua Driver 0.38.0 | `get_window_state`, `include_screenshot: false` | 0.66 s | 0.30 s | 0.29 s | 0.29 s | 2.3–5.7K | 0 |
-| computer-use-mcp 7.8.0 (zavora) | `get_ui_tree` (`COMPUTER_USE_PROFILE=full`) | 0.85 s | 0.91 s | 0.88 s | 0.86 s | 28.6K | 0 |
-| open-computer-use 1.1.3 | `get_app_state`, `include_screenshot: false` | 1.58 s | 2.89 s | 4.93 s | 12.90 s | 26.0–42.7K | 175 |
+| **munim-computer-use 0.16.4** | `get_app_state` | **0.25 s** | **0.25 s** | **0.34 s** | **0.27 s** | **1.3K** | 33 |
+| Cua Driver 0.73.0 | `get_window_state`, `include_screenshot: false` | 0.82 s | 0.34 s | 0.38 s | 0.32 s | 2.4–5.7K | 0 |
+| computer-use-mcp 7.8.0 (zavora) | `get_ui_tree` (`COMPUTER_USE_PROFILE=full`) | 1.16 s | 1.09 s | 1.15 s | 1.06 s | 28.6K | 0 |
+| open-computer-use 1.1.6 | `get_app_state`, `include_screenshot: false` | 4.55 s | 10.29 s | 11.06 s | 9.88 s | 26.1–44.0K | 33 |
 
-Ubuntu in WSL 2 on the same laptop, X11 (Xvfb, 1920×1080) with bspwm and AT-SPI. Thunar's default icon view tells assistive technology nothing about its files, so every server read its details view. Only munim lists exactly the 33 rows in view: Cua Driver's read listed files only at 100 files, zavora's tree lists none of them, and open-computer-use lists every row it has, in or out of view, and timed out at 20,000 files on some calls. munim 0.9.3 read nothing of the 20,000-file folder, because AT-SPI refuses to hand over more than 65,536 children at once; 0.10.0 walks such a list by index.
+Ubuntu in WSL 2 on the Windows laptop above, X11 (Xvfb, 1920×1080) with bspwm and AT-SPI. Thunar's default icon view tells assistive technology nothing about its files, so every server read its details view. 0.16.5 changes only the Windows backend, so 0.16.4 is the version measured here. Cua Driver's read lists files only at 100 files (24 of them), and zavora's tree lists none of them.
 
 ### How it was measured
 
-For each folder size a fresh file manager window was opened in front and every server was started once, called over stdio with its own read tool (text only where the tool has a switch for it), one warm-up call dropped, then 5 timed calls; the whole run was done twice, so each time is the median of 10. Tokens are estimates at 4 characters per token. "Files listed" counts the folder's file names in the 1,000-file read. [Terminator](https://github.com/mediar-ai/terminator) was left out: its `get_window_tree` picks the first `explorer` process, which is the taskbar, and it takes no pid. The scripts are in a scratch kit, not this repository; ask in an issue if you want them.
+The machines are shared and often busy, so a server timed alone could look slow or fast depending on what else ran at that moment. For each folder size a fresh file manager window was opened in front and every server was started once and kept running, called over stdio with its own read tool (text only where the tool has a switch for it). After one warm-up call each, the servers took turns: each pass calls every server once, in a newly shuffled order, so a busy moment lands on all of them alike. Each time is the median of 12 passes (10 on Linux), and the CPU load was logged with every pass. Tokens are estimates at 4 characters per token. "Files listed" counts the folder's file names in the 1,000-file read. [Terminator](https://github.com/mediar-ai/terminator) was left out: its `get_window_tree` picks the first `explorer` process, which is the taskbar, and it takes no pid. The scripts are in a scratch kit, not this repository; ask in an issue if you want them.
 
 ### Acting
 
@@ -218,8 +216,8 @@ On the same Windows PC: the five clicks of 1 + 2 = on Calculator (clear, 1, +, 2
 
 | Server                        | Five clicks | Per click  |
 | ----------------------------- | ----------- | ---------- |
-| **munim-computer-use 0.10.0** | **1.70 s**  | **0.34 s** |
-| Cua Driver 0.38.0             | 2.31 s      | 0.46 s     |
+| **munim-computer-use 0.16.5** | **1.74 s**  | **0.35 s** |
+| Cua Driver 0.73.0             | 2.13 s      | 0.43 s     |
 
 Most of a click is the agent pointer flying to the target so you can see where the agent acts. `run_steps` sends all five in one call.
 
@@ -230,7 +228,7 @@ Most of a click is the agent pointer flying to the target so you can see where t
   <img alt="get_app_state on the same File Explorer window in every Windows release: about 0.4 s and 2.5K tokens from 0.2.0 through 0.6.1, about 0.25 s and 1.9K tokens from 0.7.0, and 0.16 s in 0.8.0; Windows-MCP 0.8.5 took 0.75 s and about 3.7K tokens" src="./.github/resources/chart-history-light.svg" width="820">
 </picture>
 
-The same window read by every Windows release, from the release binaries, in two rounds of all 17 with Windows-MCP in each round, plus 0.8.0 measured against 0.7.3 the same way, on 27 October 2026 (an earlier run than the ones above, so the times differ a little; Windows reads have not changed since 0.8.0, and 0.9.3 and 0.10.0 measured alike above). 0.7.0 is where `get_app_state` started reading only what is on screen and fetching each element's attributes in one request; 0.8.0 fetches the whole window in one request instead of one per element, with the same output.
+The same window read by every Windows release, from the release binaries, in two rounds of all 17 with Windows-MCP in each round, plus 0.8.0 measured against 0.7.3 the same way, on 27 October 2026 (an earlier run than the ones above, on a smaller window, so the times differ; Windows reads did not change from 0.8.0 to 0.16.4, and 0.16.5 is the next step, above). 0.7.0 is where `get_app_state` started reading only what is on screen and fetching each element's attributes in one request; 0.8.0 fetches the whole window in one request instead of one per element, with the same output.
 
 <details>
 <summary>The numbers</summary>
@@ -264,7 +262,7 @@ The same window read by every Windows release, from the release binaries, in two
 ## Why it works well
 
 - **Accessibility first, pixels second.** `get_app_state` returns the app's accessibility tree with stable element ids, so the agent presses _the button_ instead of guessing at a coordinate. It costs a fraction of the tokens of a screenshot and it is what scores highest on OSWorld-style tasks. Screenshots are for verifying and for content the tree cannot describe.
-- **What is on screen, fast.** `get_app_state` lists what is in view: a list or table gives its visible rows, and anything scrolled away is skipped and counted (`offscreen: true` lists it too). Attributes are read in one request per element, and on Windows the whole window comes back in a single request. Rows of a list print one to a line. A Finder window reads in about 0.05 s, File Explorer in about 0.12 s and Thunar in about 0.2 s, faster than any other server we measured on each system (see [Benchmarks](#benchmarks)).
+- **What is on screen, fast.** `get_app_state` lists what is in view: a list or table gives its visible rows, and anything scrolled away is skipped and counted (`offscreen: true` lists it too). Attributes are read in one request per element, and on Windows the whole window comes back in a single request. Rows of a list print one to a line. A Finder window reads in about 0.05 s, File Explorer in about 0.13 s and Thunar in about 0.25 s, faster than any other server we measured on each system (see [Benchmarks](#benchmarks)).
 - **Dialogs first.** While a sheet, alert or popover blocks a window, only its controls are listed, with a note saying so, so the agent answers the dialog instead of clicking behind it.
 - **Electron and Chromium apps (macOS).** Slack, VS Code, Discord and other Chromium-based apps expose their tree only to a client that asks; `get_app_state` asks, and says so while a background app is still building it.
 - **Text the tree cannot describe.** When an app exposes no labelled controls, its window is read with on-device OCR (Apple Vision on macOS, Windows OCR on Windows) and the text is listed with ids that `click`, `hover`, `right_click` and `drag` accept. The image never leaves the machine. `ocr: "always"` or `"never"` overrides it.
@@ -275,8 +273,9 @@ The same window read by every Windows release, from the release binaries, in two
 - **Coordinates that land.** Every screenshot and zoom carries its screen origin and pixels-per-point. `zoom` captures any region at full physical resolution.
 - **Your browser, your logins.** The Chrome extension gives the agent its own labelled tab group in your signed-in Chrome, and leaves your tabs alone unless you point it at one.
 - **Or the tab you already have open.** `browser_list_tabs all=true` shows every tab in the browser and `browser_use_tab` takes one over in place — useful when the page is already signed in or mid-flow and re-opening the URL would throw that away. An adopted tab is not moved into the agent's group, not activated and not reloaded; cleanup releases it rather than closing it, and `browser_release_tab` hands it back early.
+- **Hand a tab to the user.** Cleanup, including the one a server runs when it exits, closes the tabs the agent opened. To keep one, such as a form the agent filled in or a page the user asked to see, `browser_release_tab` hands it off: it leaves the agent's group, stays open where it is, and becomes the user's tab. When an agent tab does go away, `browser_list_tabs` lists it for the next hour with who closed it and why (`browser_close_tab`, `browser_close_all_tabs`, a server's exit cleanup, or the user or the page), and so does the error from any call that names it.
 - **Tabs the agent's clicks open are the agent's too.** A `target=_blank` link or popup opened by an agent click or key press within 10 seconds joins that task's tabs and group, and its cleanup closes it. A tab opened from an agent tab without a recent agent action stays yours.
-- **Parallel tasks, one extension.** Every MCP process gets its own tab group, and one process can run several tasks by passing a stable `session_id` on its browser calls. A task cannot drive or adopt another task's tabs, and cleanup (including a process exiting) closes only its own. Any number of MCP processes share the one extension: the first owns it and the rest go through it, and if the owner exits another takes over without closing anyone's tabs. Tasks share Chrome's cookies and logins, and desktop apps and the clipboard are not isolated.
+- **Parallel tasks, one extension.** Every MCP process gets its own tab group, and one process can run several tasks by passing a stable `session_id` on its browser calls. A task cannot drive or adopt another task's tabs, and cleanup (including a process exiting) closes only its own. Any number of MCP processes share the one extension: the first owns it and the rest go through it, and if the owner exits another takes over without closing anyone's tabs. Browser calls made during that handover wait the few seconds it takes instead of failing, and a read cut off by the owner's exit is sent again to the new owner. Tasks share Chrome's cookies and logins, and desktop apps and the clipboard are not isolated.
 - **Model-agnostic.** No vision model is required for interaction; local models work too.
 - **Look → act → verify.** `hover` for mouse-over menus, `wait` for loads, `query` to find a control by label without reading a whole tree.
 - **Act and look in one call.** Pass `return_state: true` to any action (`click`, `type_text`, `set_value`, `browser_click`, `browser_navigate`, …) and the result carries the app's fresh accessibility tree, or the page's current snapshot. Browser actions report readiness separately: a loaded tab is not proof that delayed SPA UI has rendered. Use `wait_for_selector` for an expected visible element (see below). `state_query` narrows the desktop tree the same way `query` does.
@@ -286,7 +285,7 @@ The same window read by every Windows release, from the release binaries, in two
 - **See a tab without taking your window.** `browser_screenshot` captures what one of the agent's tabs shows, frames included, while it stays in the background: the tab is not selected, its window is not raised and the screen is not captured, so you keep working in your own tab. `browser_select_tab bring_to_front=true` is the only browser call that takes your window, and it is a last resort.
 - **JavaScript dialogs, answered on purpose.** When a page opens an alert, confirm or prompt, `browser_snapshot` shows its type, message and id, and other commands on that tab say a dialog is open instead of timing out. `browser_handle_dialog` accepts or dismisses it, with text for a prompt, in a background tab without the keyboard. A dialog that replaced the one the agent read is refused, and a dialog never counts as an answer on its own.
 - **Why a page is broken.** `browser_page_errors` lists the uncaught exceptions and console errors a tab's page has logged since it loaded (as far as Chrome keeps them), and the requests that failed (network errors and HTTP 400 or above) since the agent attached, the latest 50, with URLs stripped of query strings and fragments. Exceptions and console errors are read from Chrome's own record during the call, so the DevTools Runtime domain, which bot checks on signed-in sites look for, is not left on in between. Headers, cookies and bodies are never read, and the tab is not reloaded or shown.
-- **Passwords stay out of the conversation.** `browser_request_credentials` asks the user to sign in in a small Chrome window that shows the site's real origin. What they type goes straight into the page's fields and is never returned to the model. `browser_snapshot` never shows a password field's value, and on the desktop, typing into password fields is refused by default.
+- **Passwords stay out of the conversation.** `browser_request_credentials` asks the user to sign in in a small Chrome window that shows the site's real origin. What they type goes straight into the page's fields and is never returned to the model. If they type into the site itself instead, or the page moves on, the window closes by itself and the agent is told not to ask again. A host app with its own private secret prompt (MT Code's in-thread card, for example) can ask there and pass the file it writes as `value_file`: the field is filled with no Chrome window, and only from folders the host lists in `secretFileDirs`. `browser_snapshot` never shows a password field's value, and on the desktop, typing into password fields is refused by default.
 - **Start the app it needs.** `launch_app` opens an installed app that is not running, by the name the system lists it under (Start menu, app launcher or Applications; "calc" is enough for Calculator) or its id, and waits for its first window, then names the running app and pid to read. A running app is reported instead of started twice, several matches are listed instead of guessed, and the user's app rules apply. macOS opens it without bringing it to the front.
 - **Dropdowns and hover menus in a page.** Chrome draws a native `<select>`'s dropdown outside the page, where no snapshot or click reaches it, so `browser_select_option` chooses by option value or visible label instead: the selection changes and the page gets its `input` and `change` events, in a background tab, and a missing or disabled option changes nothing and lists the options. Snapshots show each select's current choice (`select "Size" ("Medium" selected of 4 options)`). `browser_hover` rests the agent's pointer on an element to open a menu or tooltip that appears on hover, with real pointer movement, so CSS `:hover` menus open too; nothing is pressed.
 - **Current MCP, old clients too.** Both servers speak the stateless [2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) revision (per-request `_meta`, `server/discover`, `resultType`, cacheable `tools/list`) and the handshake revisions from 2024-11-05 to 2025-11-25, choosing per request, so an older client keeps working unchanged. Tools carry titles and read-only/destructive/idempotent hints.
@@ -359,7 +358,7 @@ The desktop `press_key` and `type_text` go to whichever Chrome window is in fron
 
 ### Typing alongside the user
 
-The person at the computer can keep typing in their own windows while the agent types elsewhere. Browser tools never touch the OS keyboard. On the desktop, delivering keys or a click to a background app lends that app keyboard focus for the length of the action. On macOS, keys the person presses during that moment are held in a short-lived session event tap and replayed, in order, to their own window once it has focus again (set `MUNIM_COMPUTER_USE_HOLD_USER_KEYS=0` to turn this off). Windows holds and replays them the same way. A desktop `click` by `element_id` that has to use a position checks it with the app's own hit test first, and fails instead of clicking whatever else is there.
+The person at the computer can keep typing in their own windows while the agent types elsewhere. Browser tools never touch the OS keyboard. On macOS, `type_text` into a native text field or text view (AppKit or SwiftUI) inserts the text through accessibility, which needs no keyboard focus at all: nothing is lent, nothing of the person's is held, and the call reads the field back to confirm the text went in. The text goes in literally, without the smart quotes or autocomplete that keys could set off. Web content, Electron apps, terminals, text containing a line break or tab, and fields that refuse the insert still go as keys; keys follow only when the field is confirmed unchanged, so nothing is typed twice (`COMPUTER_USE_AX_TYPING=0` sends everything as keys). On the desktop, delivering keys or a click to a background app lends that app keyboard focus for the length of the action. On macOS, keys the person presses during that moment are held in a short-lived session event tap and replayed, in order, to their own window once it has focus again (set `MUNIM_COMPUTER_USE_HOLD_USER_KEYS=0` to turn this off). Windows holds and replays them the same way. A desktop `click` by `element_id` that has to use a position checks it with the app's own hit test first, and fails instead of clicking whatever else is there.
 
 ### Browser readiness and safe re-observation
 
@@ -498,6 +497,9 @@ node scripts/snapshot-dom.test.mjs --chrome <Chrome for Testing binary>
 node scripts/e2e-browser.mjs --server <munim-computer-use binary> --chrome <Chrome for Testing binary>
 ```
 
+The prompt suite optionally accepts `--language-model <model.tflite>` to check
+Chrome's actual classifier. See the [Italian detection investigation](docs/troubleshooting/prompt-language-detection.md).
+
 ### Chrome extension (optional)
 
 1. `chrome://extensions` → Developer mode → **Load unpacked** → select `chrome-extension/`.
@@ -520,6 +522,7 @@ Some agents run their commands in a sandbox: a restricted or low-integrity token
 | `COMPUTER_USE_AGENT_CURSOR_TASK_FADE_SECS` | How long the pointer stays after the last tool call (default 8) |
 | `COMPUTER_USE_ALLOW_SECURE_FIELD_INPUT=1`  | Allow typing into password fields (refused by default)          |
 | `COMPUTER_USE_REMOTE_CONTROL=1`            | Remote-desktop mode: input takes over the real pointer          |
+| `COMPUTER_USE_AX_TYPING=0`                 | macOS: type every `type_text` as keys, never as an accessibility insert |
 | `COMPUTER_USE_PARK_WINDOWS=0`              | macOS: do not move minimized or hidden windows to an invisible display to act on them |
 | `COMPUTER_USE_POLICY=<file>`               | Where to read the [app and site policy](#apps-and-sites-the-agent-may-use) (default `policy.json` in the support directory) |
 
@@ -566,6 +569,7 @@ An app can ship this binary inside its own bundle and run it under its own ident
 | `envPrefix`                                | none                                                               | Tunables are read as `<prefix>BROWSER`, `<prefix>AGENT_CURSOR`, … before `COMPUTER_USE_*`           |
 | `agentCursorName` / `agentCursorBundleId`  | `MunimAgentCursor` / `com.munimtech.computer-use.agent-cursor`     | The pointer overlay's app, executable and window-class name, and its macOS bundle id                 |
 | `historyDir`                               | none                                                               | Default `--root` for `computer-history`                                                              |
+| `secretFileDirs`                           | none                                                               | Folders `browser_request_credentials` may read a field's `value_file` from: where the host app's own secret prompt writes answers. With none, no file is read. Env: `COMPUTER_USE_SECRET_FILE_DIRS` (a path list) |
 | `nativeHostNames` / `extensionIds`         | `com.munimtech.computer_use.desktop`, `com.munim.mtcode.desktop` / `kgdolgnijopbghhomnblabjkmjhnoage` | What `install-native-host` registers, and for which extension. The first name is this identity's own; later ones are aliases, written only if no other installed app owns them |
 
 Each of `supportDir`, `bridgeSocket`, `envPrefix`, `agentCursorName`, `agentCursorBundleId` and `historyDir` can also be overridden by `COMPUTER_USE_<SNAKE_CASE>` (for example `COMPUTER_USE_SUPPORT_DIR`), which wins over the profile. `munim-computer-use identity` prints the resolved values.

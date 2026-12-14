@@ -23,6 +23,10 @@ pub struct OwnerRecord {
     pub extension_connected: bool,
     pub host_connections: u32,
     pub peer_endpoint: bool,
+    /// How the owner's token differs from an ordinary process of the user
+    /// (`elevated (as administrator)`, a sandbox); empty when it does not, or
+    /// from servers before 0.14.2, which do not say.
+    pub context: String,
 }
 
 impl OwnerRecord {
@@ -35,6 +39,7 @@ impl OwnerRecord {
             "extensionConnected": self.extension_connected,
             "hostConnections": self.host_connections,
             "peerEndpoint": self.peer_endpoint,
+            "context": self.context,
         })
     }
 
@@ -51,6 +56,7 @@ impl OwnerRecord {
                 .and_then(|count| u32::try_from(count).ok())
                 .unwrap_or(0),
             peer_endpoint: value.get("peerEndpoint").and_then(Value::as_bool).unwrap_or(true),
+            context: value.get("context").and_then(Value::as_str).unwrap_or_default().to_string(),
         })
     }
 
@@ -61,7 +67,24 @@ impl OwnerRecord {
             _ => String::new(),
         };
         let exe = if self.exe.is_empty() { String::new() } else { format!(", {}", self.exe) };
-        format!("pid {} (munim-computer-use {}{exe}{started})", self.pid, self.version)
+        let context = if self.context.is_empty() { String::new() } else { format!(", running {}", self.context) };
+        format!("pid {} (munim-computer-use {}{exe}{started}{context})", self.pid, self.version)
+    }
+
+    /// Whether this owner opens the bridge to every process of its user,
+    /// whatever their elevation: 0.14.2 and later do (#84). Before, an
+    /// elevated owner's endpoints admitted only other elevated processes.
+    pub fn admits_any_context(&self) -> bool {
+        version_at_least(&self.version, (0, 14, 2))
+    }
+
+    /// Seconds since this owner took the bridge, while it is new enough that
+    /// the extension may simply not have reconnected to it yet (#91).
+    pub fn starting_up(&self) -> Option<u64> {
+        if self.extension_connected || self.host_connections > 0 || self.started_unix == 0 {
+            return None;
+        }
+        unix_now().checked_sub(self.started_unix).filter(|&seconds| seconds < STARTUP_GRACE_SECS)
     }
 
     /// Whether the extension is connected to this owner, in words.
@@ -76,6 +99,37 @@ impl OwnerRecord {
         }
     }
 }
+
+/// `0.14.2` ≥ `(0, 14, 2)`; anything unreadable counts as older.
+pub fn version_at_least(version: &str, wanted: (u64, u64, u64)) -> bool {
+    let mut parts = version.split(['.', '-', '+']).map(|part| part.parse::<u64>().ok());
+    match (parts.next().flatten(), parts.next().flatten(), parts.next().flatten()) {
+        (Some(major), Some(minor), Some(patch)) => (major, minor, patch) >= wanted,
+        _ => false,
+    }
+}
+
+/// This process's token context, as the owner record says it (#84).
+pub fn this_context() -> String {
+    static CONTEXT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    CONTEXT
+        .get_or_init(|| {
+            #[cfg(windows)]
+            {
+                crate::platform::session::token_context().unwrap_or_default()
+            }
+            #[cfg(not(windows))]
+            {
+                String::new()
+            }
+        })
+        .clone()
+}
+
+/// How long after a server takes the bridge a missing extension connection is
+/// expected rather than a fault: the extension retries a few times at once,
+/// then on a one-minute alarm, so it can take up to a minute to arrive (#91).
+pub const STARTUP_GRACE_SECS: u64 = 75;
 
 pub fn unix_now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|elapsed| elapsed.as_secs()).unwrap_or(0)
@@ -117,8 +171,16 @@ pub fn read_owner_record() -> Option<OwnerRecord> {
     if record.pid == std::process::id() {
         return Some(record);
     }
-    let exe = process_exe(record.pid)?;
-    (record.exe.is_empty() || same_path(&exe, Path::new(&record.exe))).then_some(record)
+    match process_exe(record.pid) {
+        Some(exe) => (record.exe.is_empty() || same_path(&exe, Path::new(&record.exe))).then_some(record),
+        // An owner elevated or sandboxed away from this process may refuse to
+        // be opened (#84). A live munim-computer-use under that pid is still
+        // the owner that wrote the record, not one too old to write it.
+        None => processes()
+            .iter()
+            .any(|process| process.pid == record.pid && is_server_image(&process.name))
+            .then_some(record),
+    }
 }
 
 fn same_path(a: &Path, b: &Path) -> bool {
@@ -172,11 +234,10 @@ pub struct Server {
 pub fn running_servers() -> Vec<Server> {
     let me = std::process::id();
     let all = processes();
-    let name_of = |pid: u32| all.iter().find(|process| process.pid == pid).map(|process| process.name.as_str());
     let mut servers: Vec<Server> = all
         .iter()
         .filter(|process| process.pid != me && is_server_image(&process.name))
-        .filter(|process| !name_of(process.parent).is_some_and(is_browser_image))
+        .filter(|process| !started_by_browser(&all, process))
         .map(|process| Server {
             pid: process.pid,
             exe: process_exe(process.pid).map_or_else(|| process.name.clone(), |path| path.to_string_lossy().into_owned()),
@@ -184,6 +245,39 @@ pub fn running_servers() -> Vec<Server> {
         .collect();
     servers.sort_by_key(|server| server.pid);
     servers
+}
+
+/// Whether a browser started `process`: a relay Chrome runs for its extension,
+/// not an MCP server. On Windows Chrome runs the host through
+/// `cmd.exe /d /s /c "native-host.cmd …"`, so the relay's parent is cmd and
+/// its grandparent the browser; counting those as servers listed every relay
+/// as a possible bridge owner (#116).
+fn started_by_browser(all: &[Process], process: &Process) -> bool {
+    let find = |pid: u32| all.iter().find(|candidate| candidate.pid == pid);
+    let Some(parent) = find(process.parent) else { return false };
+    if is_browser_image(&parent.name) {
+        return true;
+    }
+    parent.name.eq_ignore_ascii_case("cmd.exe")
+        && parent.parent != parent.pid
+        && find(parent.parent).is_some_and(|grandparent| is_browser_image(&grandparent.name))
+}
+
+/// Whether a Chromium browser (Chrome, Edge, Brave, Chromium) runs on this
+/// computer, as far as this process can see; `None` when the process list
+/// could not be read. With none running there is no extension to connect, so a
+/// missing native host means "open Chrome", not a broken bridge (#118).
+pub fn browser_running() -> Option<bool> {
+    let all = processes();
+    if all.is_empty() {
+        return None;
+    }
+    Some(all.iter().any(|process| is_browser_process(&process.name)))
+}
+
+/// A browser itself, not the `chrome_proxy` stub an installed web app runs.
+fn is_browser_process(name: &str) -> bool {
+    is_browser_image(name) && !name.to_ascii_lowercase().starts_with("chrome_proxy")
 }
 
 fn is_server_image(name: &str) -> bool {
@@ -421,6 +515,29 @@ fn user_data_dirs() -> Vec<(&'static str, PathBuf)> {
 mod tests {
     use super::*;
 
+    // #116: on Windows Chrome runs its relay through cmd.exe, and the relays
+    // were listed as servers that might own the bridge.
+    #[test]
+    fn relays_chrome_starts_are_not_servers_even_through_cmd() {
+        let process = |pid: u32, parent: u32, name: &str| Process { pid, parent, name: name.into() };
+        let all = vec![
+            process(1, 0, "chrome.exe"),
+            process(2, 1, "munim-computer-use.exe"),
+            process(3, 1, "cmd.exe"),
+            process(4, 3, "munim-computer-use.exe"),
+            process(5, 0, "claude.exe"),
+            process(6, 5, "munim-computer-use.exe"),
+            process(7, 5, "cmd.exe"),
+            process(8, 7, "munim-computer-use.exe"),
+            // A cmd.exe whose recorded parent is itself (a reused pid).
+            process(9, 9, "cmd.exe"),
+            process(10, 9, "munim-computer-use.exe"),
+        ];
+        let browser_started: Vec<u32> =
+            all.iter().filter(|p| started_by_browser(&all, p)).map(|p| p.pid).collect();
+        assert_eq!(browser_started, vec![2, 3, 4]);
+    }
+
     #[test]
     fn an_owner_record_round_trips_and_reads_at_a_glance() {
         let record = OwnerRecord {
@@ -431,6 +548,7 @@ mod tests {
             extension_connected: false,
             host_connections: 0,
             peer_endpoint: true,
+            context: String::new(),
         };
         assert_eq!(OwnerRecord::from_json(&record.to_json()), Some(record.clone()));
         assert_eq!(
@@ -438,6 +556,22 @@ mod tests {
             r"pid 4242 (munim-computer-use 0.7.3, C:\tools\munim-computer-use.exe, started 3h ago)"
         );
         assert!(record.extension_state().contains("no connection from the extension since it started"));
+        assert!(!record.admits_any_context(), "0.7.3 opened the bridge to its own security context only");
+
+        let elevated = OwnerRecord { version: "0.14.2".into(), context: "elevated (as administrator)".into(), ..record };
+        assert_eq!(OwnerRecord::from_json(&elevated.to_json()), Some(elevated.clone()));
+        assert!(elevated.describe().ends_with("started 3h ago, running elevated (as administrator))"), "{}", elevated.describe());
+        assert!(elevated.admits_any_context());
+    }
+
+    #[test]
+    fn versions_compare_numerically() {
+        assert!(version_at_least("0.14.2", (0, 14, 2)));
+        assert!(version_at_least("0.15.0", (0, 14, 2)));
+        assert!(version_at_least("1.0.0-beta.1", (0, 14, 2)));
+        assert!(!version_at_least("0.14.1", (0, 14, 2)));
+        assert!(!version_at_least("0.9.10", (0, 14, 2)));
+        assert!(!version_at_least("?", (0, 14, 2)));
     }
 
     #[test]
@@ -490,5 +624,8 @@ mod tests {
         assert!(is_server_image("munim-computer-use.exe") && is_server_image("MUNIM-COMPUTER-USE.EXE"));
         assert!(!is_server_image("munim-computer-use-helper.exe"));
         assert!(is_browser_image("chrome.exe") && is_browser_image("msedge.exe") && !is_browser_image("node.exe"));
+        // #118: an installed web app's stub does not mean Chrome is open.
+        assert!(is_browser_process("chrome.exe") && is_browser_process("chrome") && is_browser_process("brave"));
+        assert!(!is_browser_process("chrome_proxy.exe") && !is_browser_process("munim-computer-use.exe"));
     }
 }

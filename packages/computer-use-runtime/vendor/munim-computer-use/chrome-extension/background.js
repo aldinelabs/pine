@@ -188,8 +188,138 @@ async function restoreOwnedState() {
 }
 
 function ensureStateReady() {
-  if (!stateReady) stateReady = restoreOwnedState();
+  if (!stateReady) stateReady = restoreOwnedState().then(restoreClosedLog);
   return stateReady;
+}
+
+// ── closure provenance (#93) ────────────────────────────────────────────────
+//
+// An agent tab can go away in four ways: browser_close_tab, close_all_tabs,
+// the cleanup its MCP server runs when it exits or loses the bridge, or
+// something outside the agent (the user, the page, Chrome). Each closure of
+// an agent tab is logged with who closed it and why, so a tab that vanished
+// between turns is explained instead of guessed at. The log lives in session
+// storage, like ownership, so it survives the service worker sleeping.
+
+const CLOSED_LOG_KEY = "closedTabs";
+const CLOSED_LOG_LIMIT = 50;
+/** list_tabs shows closures from this long ago at most. */
+const CLOSED_SHOWN_MS = 60 * 60_000;
+/**
+ * @typedef {{ tabId: number, title: string, url: string, at: number, reason: string,
+ *   processId: string|null, sessionId: string|null }} ClosedTab
+ * @type {ClosedTab[]}
+ */
+let closedLog = [];
+
+async function restoreClosedLog() {
+  try {
+    const stored = await chrome.storage.session.get(CLOSED_LOG_KEY);
+    const entries = stored?.[CLOSED_LOG_KEY];
+    if (Array.isArray(entries)) closedLog = entries.filter((entry) => typeof entry?.tabId === "number");
+  } catch {
+    // No storage: the log starts empty.
+  }
+}
+
+/// Log that one of a client's tabs is being closed, and why. Called before
+/// the tab is removed, while its title and address can still be read.
+async function noteClosed(clientId, tabId, reason, tab = null) {
+  const state = clients.get(clientId);
+  let info = tab;
+  if (!info) info = await chrome.tabs.get(tabId).catch(() => null);
+  closedLog.push({
+    tabId,
+    title: String(info?.title || "").slice(0, 80),
+    url: String(info?.url || "").slice(0, 200),
+    at: Date.now(),
+    reason,
+    processId: state?.processId ?? clientId,
+    sessionId: state?.sessionId ?? null,
+  });
+  if (closedLog.length > CLOSED_LOG_LIMIT) closedLog = closedLog.slice(-CLOSED_LOG_LIMIT);
+  try {
+    await chrome.storage.session.set({ [CLOSED_LOG_KEY]: closedLog });
+  } catch {
+    // The log still holds it in memory.
+  }
+}
+
+/// `MCP server pid 4242, session_id "s1"`: the process id the servers send is
+/// `mcp-<nanos>-<pid>`, and an embedder's own id is named as it is.
+function closerName(entry) {
+  const pid = /^mcp-\d+-(\d+)$/.exec(String(entry.processId || ""))?.[1];
+  const server = pid ? `MCP server pid ${pid}` : `MCP client ${entry.processId || "unknown"}`;
+  return entry.sessionId ? `${server}, session_id "${entry.sessionId}"` : server;
+}
+
+function closedAgo(at) {
+  const seconds = Math.max(0, Math.round((Date.now() - at) / 1000));
+  if (seconds < 90) return `${seconds}s`;
+  if (seconds < 5400) return `${Math.round(seconds / 60)}m`;
+  return `${Math.round(seconds / 3600)}h`;
+}
+
+/// How one logged closure happened, in words.
+function describeClosed(entry) {
+  const who = closerName(entry);
+  const how = {
+    close_tab: `closed by browser_close_tab from ${who}`,
+    close_all_tabs: `closed by browser_close_all_tabs from ${who}`,
+    server_exit: `closed by the cleanup of ${who}, which ran when that MCP server exited or lost its link to ` +
+      "the browser bridge: a server's cleanup closes every tab it opened that was not handed to the user with " +
+      "browser_release_tab",
+    outside: `closed outside the agent (by the user, by the page itself, or by Chrome) while ${who} owned it`,
+  }[entry.reason] ?? `closed (${entry.reason}) while ${who} owned it`;
+  return `${how}, ${closedAgo(entry.at)} ago`;
+}
+
+/// Why a tab id names none of this agent's tabs: held under this task's
+/// session_id by another server process, or the closure, when one was logged.
+function notOwnedError(tabId, clientId = undefined) {
+  const twin = clientId === undefined ? null : sameSessionHolder(clientId, tabId);
+  if (twin) {
+    return new Error(
+      `tab ${tabId} is not one of this agent's tabs — it is held by ${closerName(twin.state)}, another MCP ` +
+        "server process with this same session_id (a server was restarted, or a call to it was interrupted and " +
+        `a new server started). browser_use_tab with tab_id ${tabId} takes it over for this server`,
+    );
+  }
+  const entry = closedLog.findLast((logged) => logged.tabId === tabId);
+  const why = entry ? ` — it was ${describeClosed(entry)}` : "";
+  return new Error(`tab ${tabId} is not one of this agent's tabs${why}`);
+}
+
+/// The client holding a tab for the same task in another MCP server process:
+/// same session_id, another process id. An MCP server that is restarted (an
+/// interrupted tool call, a harness reload) comes back with a new process id
+/// and the same session_id, and its tabs are still held under the old id,
+/// which may never send anything again (#106). Without a session_id there is
+/// nothing to tell the task by, so only explicit sessions match.
+function sameSessionHolder(clientId, tabId) {
+  const holder = tabOwner.get(tabId);
+  if (holder === undefined || holder === clientId) return null;
+  const mine = clients.get(clientId);
+  const theirs = clients.get(holder);
+  if (!mine?.sessionId || !theirs?.sessionId || theirs.sessionId !== mine.sessionId) return null;
+  if ((theirs.processId ?? holder) === (mine.processId ?? clientId)) return null;
+  return { holder, state: theirs };
+}
+
+/// The most recent closures, newest first, as list_tabs reports them.
+function recentClosures() {
+  const since = Date.now() - CLOSED_SHOWN_MS;
+  return closedLog
+    .filter((entry) => entry.at >= since)
+    .slice(-10)
+    .reverse()
+    .map((entry) => ({
+      tabId: entry.tabId,
+      title: entry.title,
+      url: entry.url,
+      reason: entry.reason,
+      description: describeClosed(entry),
+    }));
 }
 
 // ── native messaging ────────────────────────────────────────────────────────
@@ -340,14 +470,39 @@ async function normalWindowFor(clientId) {
   }
 }
 
+/// Whether this profile has a normal browser window open. Chrome can run this
+/// extension with none: every window closed while Chrome stays in the
+/// background, or only the "Who's using Chrome?" profile chooser showing.
+async function hasNormalWindow() {
+  try {
+    return (await chrome.windows.getAll({ windowTypes: ["normal"] })).length > 0;
+  } catch {
+    return true; // Unknown: let tabs.create say what is wrong.
+  }
+}
+
 async function openTab(clientId, url) {
   const windowId = await normalWindowFor(clientId);
-  // active:false is the whole point — the user stays on whatever they were doing.
-  const created = await chrome.tabs.create({
-    url: url || "about:blank",
-    active: false,
-    ...(windowId !== null ? { windowId } : {}),
-  });
+  let created;
+  let windowNote = null;
+  if (windowId === null && !(await hasNormalWindow())) {
+    // tabs.create would fail with a bare "No current window" (#118). The
+    // agent asked for a tab in this profile, so give it a window of its own,
+    // left unfocused so the user's foreground app keeps the keyboard.
+    const win = await chrome.windows.create({ url: url || "about:blank", focused: false, type: "normal" });
+    created = win.tabs?.[0] ?? (await chrome.tabs.query({ windowId: win.id }))[0];
+    if (!created) throw new Error(`Chrome opened window ${win.id} for the tab but reports no tab in it`);
+    windowNote =
+      `this Chrome profile had no browser window open (Chrome was running in the background, or only its ` +
+      `"Who's using Chrome?" profile chooser was showing), so a new window was opened for the tab`;
+  } else {
+    // active:false is the whole point — the user stays on whatever they were doing.
+    created = await chrome.tabs.create({
+      url: url || "about:blank",
+      active: false,
+      ...(windowId !== null ? { windowId } : {}),
+    });
+  }
   // The tab exists from here on: own it before anything else can fail, so a
   // failure below still leaves it the task's, closed with the task's cleanup.
   const state = clientState(clientId);
@@ -374,7 +529,15 @@ async function openTab(clientId, url) {
       `the tab is open, but Chrome would not add it to the agent's tab group ` +
       `(${error?.message || error}). It is still this task's tab and is closed with it`;
   }
-  return { tabId: tab.id, url: tab.url, title: tab.title, clientId, ...(note ? { grouped: false, note } : {}) };
+  const notes = [windowNote, note].filter(Boolean).join(". ");
+  return {
+    tabId: tab.id,
+    url: tab.url,
+    title: tab.title,
+    clientId,
+    ...(note ? { grouped: false } : {}),
+    ...(notes ? { note: notes } : {}),
+  };
 }
 
 /// Pages replace their favicon on load (Spotify, YouTube, …). Re-apply the
@@ -454,10 +617,12 @@ async function listTabs(clientId, all = false) {
         adopted: state.adopted.has(tab.id),
         // A tab held by a peer MCP client is not ours to take.
         otherAgent: owner !== undefined && owner !== clientId,
+        // ...unless that client is this task in another server process (#106).
+        sameSession: sameSessionHolder(clientId, tab.id) !== null,
         attachable: isAttachable(tab.url),
       });
     }
-    return { groupId: state.groupId, tabs: out, clientId, scope: "all" };
+    return { groupId: state.groupId, tabs: out, clientId, scope: "all", recentlyClosed: recentClosures() };
   }
   // Snapshot first: the loop drops ids for tabs the user closed behind us.
   const known = Array.from(state.tabs);
@@ -476,7 +641,7 @@ async function listTabs(clientId, all = false) {
       forgetTab(clientId, tabId);
     }
   }
-  return { groupId: state.groupId, tabs: out, clientId, scope: "agent" };
+  return { groupId: state.groupId, tabs: out, clientId, scope: "agent", recentlyClosed: recentClosures() };
 }
 
 /// Chrome refuses a debugger attach on its own pages and on the Web Store, so
@@ -516,8 +681,26 @@ async function adoptTab(clientId, tabId) {
     throw new Error(`Chrome does not allow automating ${tab.url || "that page"}`);
   }
   const owner = tabOwner.get(tabId);
+  let takenFrom = null;
   if (owner !== undefined && owner !== clientId) {
-    throw new Error(`tab ${tabId} is already being used by another agent`);
+    const twin = sameSessionHolder(clientId, tabId);
+    if (!twin) {
+      const holder = clients.get(owner);
+      const who = holder ? ` (${closerName(holder)})` : "";
+      throw new Error(`tab ${tabId} is already being used by another agent${who}`);
+    }
+    // A server with this session_id that is still mid-command is alive and
+    // driving the tab; taking it now would put two drivers on one page.
+    const busy = running.get(owner);
+    if (busy) {
+      throw new Error(
+        `tab ${tabId} is held by ${closerName(twin.state)}, another MCP server process with this session_id, ` +
+          `and its ${busy.command} is still running (${Math.round((Date.now() - busy.since) / 1000)} s). ` +
+          "Call browser_use_tab again once that call returns or times out",
+      );
+    }
+    takenFrom = closerName(twin.state);
+    await takeOver(clientId, owner, tabId);
   }
   const state = clientState(clientId);
   const alreadyOwned = state.tabs.has(tabId);
@@ -537,31 +720,66 @@ async function adoptTab(clientId, tabId) {
     windowId: tab.windowId,
     adopted: state.adopted.has(tabId),
     clientId,
+    ...(takenFrom ? { takenBack: true, from: takenFrom } : {}),
   };
 }
 
-/// Hand an adopted tab back to the user: detach the debugger, clear the agent
-/// cursor, restore the favicon we replaced. The tab itself is left alone.
+/// Move one tab from another process's client for the same task to this one
+/// (#106). A tab that was the user's stays the user's (released on cleanup,
+/// never closed); one an agent opened joins this client's group and closes
+/// with its cleanup. The previous holder's cleanup no longer touches it.
+async function takeOver(clientId, previousId, tabId) {
+  const previous = clients.get(previousId);
+  const wasAdopted = previous?.adopted.has(tabId) ?? false;
+  previous?.tabs.delete(tabId);
+  previous?.adopted.delete(tabId);
+  const state = clientState(clientId);
+  state.tabs.add(tabId);
+  if (wasAdopted) state.adopted.add(tabId);
+  tabOwner.set(tabId, clientId);
+  if (previous && previous.tabs.size === 0) {
+    // Its group empties as the tab moves, and Chrome drops an empty group.
+    if (!wasAdopted) previous.groupId = null;
+    if (previous.groupId === null) clients.delete(previousId);
+  }
+  if (!wasAdopted) {
+    try {
+      await ensureGroup(clientId, tabId);
+    } catch {
+      // A window that refuses groups (#59): the tab is still this task's.
+    }
+  }
+  await persistOwnedState();
+}
+
+/// Hand one of the agent's tabs to the user: detach the debugger, clear the
+/// agent cursor, restore the favicon we replaced. An adopted tab goes back as
+/// it was. A tab the agent opened is handed off (#93): it leaves the agent's
+/// group and stays open where it is, the user's tab from now on, so no
+/// cleanup closes it, not even the one that runs when the MCP server exits.
 async function releaseTab(clientId, tabId) {
   const state = clientState(clientId);
-  if (!state.adopted.has(tabId)) {
-    if (state.tabs.has(tabId)) {
-      throw new Error(`tab ${tabId} was opened by the agent — close it with close_tab`);
-    }
-    throw new Error(`tab ${tabId} is not one of this agent's tabs`);
-  }
+  if (!state.tabs.has(tabId)) throw notOwnedError(tabId, clientId);
+  const handedOff = !state.adopted.has(tabId);
   await hideCursor(tabId);
   await detachTab(tabId);
   await unmarkTab(tabId);
+  if (handedOff) {
+    try {
+      await chrome.tabs.ungroup([tabId]);
+    } catch {
+      // Not in a group (a popup window), or already gone.
+    }
+  }
   forgetTab(clientId, tabId);
   if (state.tabs.size === 0 && state.groupId === null) clients.delete(clientId);
   await persistOwnedState();
-  return { released: tabId, clientId };
+  return { released: tabId, clientId, handedOff };
 }
 
 /// Close a captured set of one client's agent tabs. Only mutates that client's
 /// ownership so a peer MCP client's tabs survive.
-async function closeOwnedTabs(clientId, ids, expectedGroupId) {
+async function closeOwnedTabs(clientId, ids, expectedGroupId, reason = "close_all_tabs") {
   const state = clients.get(clientId);
   let released = 0;
   let closed = 0;
@@ -578,6 +796,7 @@ async function closeOwnedTabs(clientId, ids, expectedGroupId) {
       continue;
     }
     closed += 1;
+    await noteClosed(clientId, id, reason);
     if (state) state.tabs.delete(id);
     tabOwner.delete(id);
     attached.delete(id);
@@ -614,15 +833,13 @@ async function closeOwnedTabs(clientId, ids, expectedGroupId) {
   return { closed, released, clientId };
 }
 
-async function closeAllTabs(clientId) {
+async function closeAllTabs(clientId, reason = "close_all_tabs") {
   const state = clientState(clientId);
-  return closeOwnedTabs(clientId, Array.from(state.tabs), state.groupId);
+  return closeOwnedTabs(clientId, Array.from(state.tabs), state.groupId, reason);
 }
 
 function assertOwned(clientId, tabId) {
-  if (tabOwner.get(tabId) !== clientId) {
-    throw new Error(`tab ${tabId} is not one of this agent's tabs`);
-  }
+  if (tabOwner.get(tabId) !== clientId) throw notOwnedError(tabId, clientId);
 }
 
 // ── DevTools protocol ───────────────────────────────────────────────────────
@@ -1470,7 +1687,8 @@ async function send(tabId, method, params = {}, session = undefined) {
     throw new Error(
       `${what}${state}. ` +
         "Whether the action took effect is unknown, so it was not retried: look at the page " +
-        "(browser_snapshot or browser_read) before doing it again. Many open tabs can starve " +
+        "before doing it again (browser_screenshot still takes a frame while the page does not answer; " +
+        "browser_snapshot and browser_read need it to answer). Many open tabs can starve " +
         "Chrome of memory; close finished ones. A JavaScript dialog that opened before the agent attached " +
         "to the tab also pauses the page without being reported; only the user can answer it in Chrome.",
     );
@@ -2604,8 +2822,20 @@ async function clickElement(tabId, index, access) {
     try {
       // Hover first and check it reached the element: a press at a point the
       // page reads differently (zoom, a layout shift) would hit something else.
-      await send(tabId, "Input.dispatchMouseEvent", { type: "mouseMoved", x, y, button: "none", buttons: 0, pointerType: "mouse" });
-      if ((await hoverSeen(tabId, frame, "click failed")).hover) {
+      const move = (at) =>
+        send(tabId, "Input.dispatchMouseEvent", { type: "mouseMoved", ...at, button: "none", buttons: 0, pointerType: "mouse" });
+      await move({ x, y });
+      let hovered = (await hoverSeen(tabId, frame, "click failed")).hover;
+      if (!hovered) {
+        // Chrome 159 (Linux, background tab) sometimes never delivers the
+        // first move into a frame from another site, whatever the wait. A
+        // nudge and a move back reach it; the probe only counts moves that
+        // land on the element, so one that hits something else still refuses.
+        await move({ x: x + 1, y });
+        await move({ x, y });
+        hovered = (await hoverSeen(tabId, frame, "click failed")).hover;
+      }
+      if (hovered) {
         const press = { x, y, button: "left", clickCount: 1, pointerType: "mouse" };
         try {
           await send(tabId, "Input.dispatchMouseEvent", { type: "mousePressed", ...press, buttons: 1 });
@@ -3169,6 +3399,10 @@ const FILL_PREPARE_JS = (index) => `(() => {
   if (active !== el && !(el.contains(active))) return { ok: false, reason: 'element ${index} would not take focus' };
   const value = () => field ? el.value : el.innerText;
   el.__cuFillBefore = value();
+  // The check reads this element back rather than looking the index up again:
+  // an inline editor (a title that turns back into a plain span once it gets
+  // input) no longer resolves as a text field, though the text is in it.
+  globalThis.__cuFillTarget = { index: ${index}, el, field };
   // Whether Chrome's input reaches the field at all. A page that receives it
   // and refuses or reshapes it has decided; one it never reached has not.
   el.__cuFillSeen?.done();
@@ -3202,21 +3436,33 @@ const FILL_PREPARE_JS = (index) => `(() => {
 /// got the input and refused or reshaped it is left as it decided. Only a non-secret value comes back, and only
 /// when it differs from what was asked for.
 const FILL_CHECK_JS = (index, expected, force) => `(() => {
-  const dom = (${pageDomInPage.toString()})();
-  const target = (${fillTargetInPage.toString()})(${index}, dom);
-  if (!target.el) return { ok: false, reason: target.reason };
+  const saved = globalThis.__cuFillTarget;
+  delete globalThis.__cuFillTarget;
+  let target = saved?.index === ${index} && saved.el.isConnected ? saved : null;
+  if (!target) {
+    const dom = (${pageDomInPage.toString()})();
+    target = (${fillTargetInPage.toString()})(${index}, dom);
+  }
+  const prepared = saved?.el || target.el;
+  const seen = prepared?.__cuFillSeen;
+  const reached = seen?.reached === true;
+  const before = prepared?.__cuFillBefore;
+  seen?.done();
+  if (prepared) {
+    delete prepared.__cuFillSeen;
+    delete prepared.__cuFillBefore;
+  }
+  // The page replaced the element after the text reached it: that is input
+  // taken, not a failure, though what the field holds now cannot be read.
+  if (!target.el) return reached ? { ok: true, gone: true } : { ok: false, reason: target.reason };
   const { el, field } = target;
   const expected = ${JSON.stringify(expected)};
   const value = () => field ? el.value : el.innerText;
   // innerText renders block breaks and trailing newlines its own way.
   const norm = (text) => field ? text : text.replace(/\\s+/g, ' ').trim();
-  const before = el.__cuFillBefore;
-  const reached = el.__cuFillSeen?.reached === true;
-  el.__cuFillSeen?.done();
-  delete el.__cuFillSeen;
-  delete el.__cuFillBefore;
   let fallback = false;
-  if (${force} && norm(value()) !== norm(expected) && value() === before && !reached) {
+  const editable = field || el.isContentEditable;
+  if (${force} && editable && norm(value()) !== norm(expected) && value() === before && !reached) {
     if (field) {
       const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value')?.set;
       if (setter) setter.call(el, expected); else el.value = expected;
@@ -3261,6 +3507,16 @@ async function fillElement(tabId, index, text, access) {
   const check = await evaluateValue(tabId, FILL_CHECK_JS(index, text, true), "fill failed", frame);
   if (!check.ok) throw new Error(check.reason || "fill failed");
   await markTab(tabId);
+  if (check.gone) {
+    return {
+      filled: true,
+      target: describeTarget(index, found) + (frame ? ` in frame "${frame.name || "frame"}"` : ""),
+      length: [...text].length,
+      matches: null,
+      note: "the text reached the field, then the page replaced the element, so its value could not be read back — " +
+        "call browser_snapshot to see what it shows before filling again",
+    };
+  }
   return {
     filled: true,
     target: describeTarget(index, found) + (frame ? ` in frame "${frame.name || "frame"}"` : ""),
@@ -3505,9 +3761,15 @@ async function screenshot(tabId, { format = "png", quality, maxWidth } = {}) {
     throw new Error("max_width must be a whole number of pixels (0 keeps full resolution)");
   }
   const limit = Math.min(maxWidth ?? SCREENSHOT_MAX_WIDTH, 8000);
-  const view = (await evaluateValue(tabId,
-    "({ width: innerWidth, height: innerHeight, x: scrollX, y: scrollY, dpr: devicePixelRatio, shown: document.visibilityState === 'visible' })",
-    "could not measure the page"));
+  let view;
+  try {
+    view = await evaluateValue(tabId,
+      "({ width: innerWidth, height: innerHeight, x: scrollX, y: scrollY, dpr: devicePixelRatio, shown: document.visibilityState === 'visible' })",
+      "could not measure the page");
+  } catch (error) {
+    if (!/^Runtime\.evaluate (timed out|was stopped)/.test(error?.message || "")) throw error;
+    return screenshotUnanswered(tabId, { format, quality, limit });
+  }
   if (!(view.width > 0 && view.height > 0)) throw new Error("the page has no size to capture");
   // Chrome captures device pixels; scale so the image is at most `limit` wide.
   const deviceWidth = view.width * (view.dpr || 1);
@@ -3546,6 +3808,134 @@ async function screenshot(tabId, { format = "png", quality, maxWidth } = {}) {
     scrollY: Math.round(view.y),
     ...(view.shown ? {} : { note: NOT_DRAWN_NOTE }),
   };
+}
+
+/** How long copying the shown tab from its window may take. */
+const WINDOW_CAPTURE_TIMEOUT_MS = 3000;
+
+/**
+ * A screenshot of a page that does not answer (#100): its renderer is stuck
+ * in a script, or busy loading. It cannot be measured, but a picture is what
+ * tells a hung page from a dialog or a slow load, and snapshots and reads
+ * time out the same way, so this is the one look the agent gets. Nothing here
+ * runs in the page. When the tab is the one its window already shows, Chrome
+ * copies it from the window (captureVisibleTab never selects a tab or raises a
+ * window, and covers only the tab in front); otherwise, or when that fails,
+ * the tab is captured as usual but without the clip, which needs the page's
+ * measurements. The page's size then comes from Chrome's tab and zoom, and the
+ * image's from its own header.
+ */
+async function screenshotUnanswered(tabId, { format, quality, limit }) {
+  const tab = await withDeadline(chrome.tabs.get(tabId), "tab lookup").catch(() => null);
+  const state = tab
+    ? ` (Chrome reports the tab ${tab.discarded ? "discarded" : tab.frozen ? "frozen" : tab.status || "open"})`
+    : "";
+  const options = { format, ...(format === "jpeg" ? { quality: quality ?? SCREENSHOT_QUALITY } : {}) };
+  const failures = [];
+  let data = null;
+  let via = "";
+  if (tab?.active) {
+    try {
+      const url = await withDeadline(chrome.tabs.captureVisibleTab(tab.windowId, options), "copying it from its window",
+        WINDOW_CAPTURE_TIMEOUT_MS);
+      data = String(url || "").replace(/^data:[^,]*,/, "") || null;
+      via = "copied from its Chrome window";
+      if (!data) failures.push("its window gave no image");
+    } catch (error) {
+      failures.push(error?.message || "copying it from its window failed");
+    }
+  } else {
+    failures.push("it is not the tab its window shows, so it cannot be copied from the window without selecting it");
+  }
+  if (!data) {
+    const cast = await send(tabId, "Page.startScreencast", SCREENCAST_HOLD).then(() => true, () => false);
+    try {
+      data = (await send(tabId, "Page.captureScreenshot", options))?.data || null;
+      via = "the last frame Chrome drew of it";
+      if (!data) failures.push("Chrome had no frame of it");
+    } catch (error) {
+      failures.push(/^Page\.captureScreenshot timed out/.test(error?.message || "")
+        ? `Chrome handed back no frame within ${DEBUGGER_TIMEOUT_MS / 1000} s`
+        : (error?.message || "Chrome could not capture it").split(". ")[0]);
+    } finally {
+      // Not awaited: a page that does not answer may hold this up too.
+      if (cast) send(tabId, "Page.stopScreencast").catch(() => {});
+    }
+  }
+  if (!data) {
+    throw new Error(
+      `The page in tab ${tabId} is not answering: it ran no script within ${DEBUGGER_TIMEOUT_MS / 1000} s${state}, ` +
+        `and no picture of it could be taken either (${failures.join("; ")}). browser_snapshot, browser_read and ` +
+        "anything that acts on the page need it to answer, so they time out the same way until it does. Its renderer " +
+        "may be stuck in a script or still starting a load. browser_list_tabs and browser_page_errors read Chrome's " +
+        "side and still work. Wait and try again, or open the address in a new tab; tabs of one site can share a stuck " +
+        "renderer, which closing them frees. A JavaScript dialog that opened before the agent attached to the tab also " +
+        "stops the page; only the user can answer it in Chrome.",
+    );
+  }
+  const mimeType = format === "jpeg" ? "image/jpeg" : "image/png";
+  let size = imageSize(data);
+  if (limit > 0 && size && size.width > limit) {
+    const scaled = await scaleImage(data, mimeType, limit / size.width, options.quality).catch(() => null);
+    if (scaled) ({ data, size } = scaled);
+  }
+  const zoom = (await withDeadline(chrome.tabs.getZoom(tabId), "zoom lookup").catch(() => 1)) || 1;
+  const page = tab?.width > 0 && tab?.height > 0 ? { cssWidth: tab.width / zoom, cssHeight: tab.height / zoom } : {};
+  return {
+    data,
+    mimeType,
+    ...(size ? { width: size.width, height: size.height } : {}),
+    ...page,
+    note:
+      `the page did not answer within ${DEBUGGER_TIMEOUT_MS / 1000} s${state}, so this picture is ${via}, taken ` +
+      "without it: the page size is Chrome's size for the tab and the scroll position is unknown. browser_snapshot, " +
+      "browser_read and anything that acts on the page need it to answer and will time out until it does.",
+  };
+}
+
+/// An image's size in pixels from its PNG or JPEG header, or null.
+function imageSize(base64) {
+  let bytes;
+  try {
+    bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  } catch {
+    return null;
+  }
+  const at = (i) => (bytes[i] << 8) | bytes[i + 1];
+  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes.length >= 24) {
+    const word = (i) => ((bytes[i] << 24) >>> 0) + (at(i + 1) << 8) + bytes[i + 3];
+    return { width: word(16), height: word(20) };
+  }
+  if (bytes[0] === 0xff && bytes[1] === 0xd8) {
+    for (let i = 2; i + 9 < bytes.length;) {
+      if (bytes[i] !== 0xff) return null;
+      const marker = bytes[i + 1];
+      if (marker === 0xff) { i += 1; continue; }
+      // Start-of-frame markers carry the size; C4, C8 and CC are not frames.
+      if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+        return { width: at(i + 7), height: at(i + 5) };
+      }
+      i += 2 + at(i + 2);
+    }
+  }
+  return null;
+}
+
+/// The image scaled by `factor`, where the worker can draw (OffscreenCanvas);
+/// null where it cannot, and the caller keeps the full image.
+async function scaleImage(base64, mimeType, factor, quality) {
+  if (typeof OffscreenCanvas !== "function" || typeof createImageBitmap !== "function") return null;
+  const source = await createImageBitmap(new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], { type: mimeType }));
+  const width = Math.max(1, Math.round(source.width * factor));
+  const height = Math.max(1, Math.round(source.height * factor));
+  const canvas = new OffscreenCanvas(width, height);
+  canvas.getContext("2d").drawImage(source, 0, 0, width, height);
+  source.close?.();
+  const blob = await canvas.convertToBlob({ type: mimeType, ...(mimeType === "image/jpeg" ? { quality: (quality ?? SCREENSHOT_QUALITY) / 100 } : {}) });
+  const out = new Uint8Array(await blob.arrayBuffer());
+  let binary = "";
+  for (let i = 0; i < out.length; i += 0x8000) binary += String.fromCharCode(...out.subarray(i, i + 0x8000));
+  return { data: btoa(binary), size: { width, height } };
 }
 
 // ── attaching files ─────────────────────────────────────────────────────────
@@ -3592,19 +3982,36 @@ const UPLOAD_TARGET_JS = (index) => `(() => {
 
 /// Called on the input (`this`): what it is, and a watch for the input and
 /// change events Chrome fires when its files are set, so the reply can say
-/// whether the page saw them.
+/// whether the page saw them. The watch also notes the files the input held
+/// when each event fired: sites that upload as soon as files are picked
+/// (GitHub's comment box) read them in their handler and then empty or
+/// replace the input, so what it holds afterwards is not what the page got.
+/// It listens on the window in the capture phase, ahead of the page's own
+/// handlers, so it sees the files before a handler takes them away.
 function fileInputInfoInPage() {
   const el = this;
   const target = el.__cuUploadTarget || { via: "input", label: "" };
   delete el.__cuUploadTarget;
   el.__cuUploadSeen?.done();
-  const seen = { input: false, change: false };
-  const listener = (e) => { if (e.target === el) seen[e.type] = true; };
-  el.addEventListener("input", listener, true);
-  el.addEventListener("change", listener, true);
+  const seen = { input: false, change: false, received: null };
+  const listener = (e) => {
+    if (e.target !== el) return;
+    seen[e.type] = true;
+    const names = Array.from(el.files || [], (file) => file.name);
+    if (seen.received === null || names.length > seen.received.length) seen.received = names;
+  };
+  // The input itself too: from inside a shadow root the window sees the
+  // event retargeted to the host.
+  const win = el.ownerDocument?.defaultView || window;
+  for (const node of [win, el]) {
+    node.addEventListener("input", listener, true);
+    node.addEventListener("change", listener, true);
+  }
   seen.done = () => {
-    el.removeEventListener("input", listener, true);
-    el.removeEventListener("change", listener, true);
+    for (const node of [win, el]) {
+      node.removeEventListener("input", listener, true);
+      node.removeEventListener("change", listener, true);
+    }
   };
   el.__cuUploadSeen = seen;
   return {
@@ -3617,7 +4024,9 @@ function fileInputInfoInPage() {
 }
 
 /// Called on the input after its files were set: what it holds now, read
-/// back from the input rather than assumed, and the events the page got.
+/// back from the input rather than assumed, the events the page got, the
+/// files it held when they fired, and whether the page has since taken the
+/// input out of the document (replaced it with a fresh one).
 function fileInputFilesInPage() {
   const el = this;
   const seen = el.__cuUploadSeen;
@@ -3627,6 +4036,8 @@ function fileInputFilesInPage() {
     names: Array.from(el.files || [], (file) => file.name),
     input: seen?.input === true,
     change: seen?.change === true,
+    received: Array.isArray(seen?.received) ? seen.received : [],
+    connected: el.isConnected,
   };
 }
 
@@ -3682,11 +4093,23 @@ async function uploadFiles(tabId, index, paths, access) {
     await send(tabId, "DOM.setFileInputFiles", { files: paths, objectId: handle.objectId }, session);
     const after = await call(fileInputFilesInPage);
     await markTab(tabId);
+    const files = after.names || [];
+    const received = Array.isArray(after.received) ? after.received : [];
+    // The page got files in its events and then emptied the input or swapped
+    // it for a new one: what sites that upload at once do. The files went to
+    // the page's handler, and an upload has likely started. A replaced input
+    // can still hold its files, out of the document where nothing reads them.
+    const taken = received.length === 0 ? null
+      : after.connected === false ? "replaced"
+      : received.length > files.length ? "cleared"
+      : null;
     return {
       attached: true,
       target,
-      files: after.names || [],
-      count: (after.names || []).length,
+      files,
+      count: files.length,
+      received,
+      taken,
       events: { input: after.input === true, change: after.change === true },
     };
   } finally {
@@ -4287,7 +4710,7 @@ async function checkSite(clientId, url, rules, action) {
     throw new Error(`${origin} is blocked by the user's Computer Use policy — do not try to reach it another way`);
   }
   if (approvedOrigins.get(clientId)?.has(origin)) return;
-  const answer = await askUser({ kind: "approve", origin, action });
+  const answer = await askUser({ kind: "approve", origin, action }, PROMPT_TIMEOUT_MS, clientId);
   if (answer.approved !== true) {
     throw new Error(
       answer.timedOut
@@ -4333,17 +4756,47 @@ function finishPrompt(id, answer) {
   if (!entry) return;
   prompts.delete(id);
   clearTimeout(entry.timer);
+  clearInterval(entry.watcher);
   if (entry.windowId !== null) chrome.windows?.remove(entry.windowId).catch(() => {});
   entry.resolve(answer);
 }
 
-async function askUser(spec, timeoutMs = PROMPT_TIMEOUT_MS) {
+/** How often an open prompt checks whether the page has made it moot. */
+const PROMPT_WATCH_MS = 1000;
+
+/**
+ * Show a prompt and wait for the user. `watch`, when given, runs about once a
+ * second while the prompt is open; an answer it returns closes the window and
+ * settles the prompt, so a prompt the user has made moot some other way (they
+ * typed into the page itself, or the page moved on) does not hang on screen
+ * and hold the task until it times out.
+ */
+async function askUser(spec, timeoutMs = PROMPT_TIMEOUT_MS, clientId = undefined, watch = undefined) {
   const id = String(nextPromptId++);
+  // While the user has the prompt, the task's queue is held on purpose; mark
+  // the running command so a call queued behind it can say so (#103).
+  const holder = clientId === undefined ? undefined : running.get(clientId);
+  if (holder) holder.promptSince = Date.now();
   const answer = new Promise((resolve) => {
     prompts.set(id, { spec, resolve, windowId: null, timer: null });
   });
   const entry = prompts.get(id);
   entry.timer = setTimeout(() => finishPrompt(id, { timedOut: true }), timeoutMs);
+  if (typeof watch === "function") {
+    let busy = false;
+    entry.watcher = setInterval(async () => {
+      if (busy || !prompts.has(id)) return;
+      busy = true;
+      try {
+        const settled = await watch();
+        if (settled) finishPrompt(id, settled);
+      } catch {
+        // A failed check is not an answer; the next tick tries again.
+      } finally {
+        busy = false;
+      }
+    }, PROMPT_WATCH_MS);
+  }
   try {
     // A first guess; the page grows its window to fit once it has rendered.
     const height = spec.kind === "credentials" ? 330 + 64 * (spec.fields?.length ?? 1) : 300;
@@ -4359,7 +4812,7 @@ async function askUser(spec, timeoutMs = PROMPT_TIMEOUT_MS) {
   } catch (error) {
     finishPrompt(id, { failed: String(error?.message ?? error) });
   }
-  return answer;
+  return holder ? answer.finally(() => { delete holder.promptSince; }) : answer;
 }
 
 chrome.windows?.onRemoved?.addListener((windowId) => {
@@ -4438,6 +4891,73 @@ function fillFieldsInPage(entries, dom) {
   return { filled, missing };
 }
 
+/**
+ * A fingerprint of each snapshot element's current value, inside the page:
+ * "" for empty, otherwise its length and a hash, so the worker can tell that a
+ * field changed without the value itself ever leaving the page. null when the
+ * element is gone.
+ */
+function fieldMarksInPage(indices, dom) {
+  return indices.map((index) => {
+    const el = dom.byIndex(index);
+    if (!el || !el.isConnected) return null;
+    const value = el.tagName === "INPUT" || el.tagName === "TEXTAREA" ? el.value : el.textContent ?? "";
+    if (!value) return "";
+    let hash = 0x811c9dc5;
+    for (let i = 0; i < value.length; i++) hash = Math.imul(hash ^ value.charCodeAt(i), 0x01000193) >>> 0;
+    return `${value.length}:${hash.toString(36)}`;
+  });
+}
+
+async function fieldMarks(tabId, indices) {
+  const res = await send(tabId, "Runtime.evaluate", {
+    expression: `(${fieldMarksInPage.toString()})(${JSON.stringify(indices)}, (${pageDomInPage.toString()})())`,
+    returnByValue: true,
+  });
+  if (res?.exceptionDetails || !Array.isArray(res?.result?.value)) throw new Error("could not read the fields");
+  return res.result.value;
+}
+
+const withoutHash = (url) => String(url || "").split("#")[0];
+
+/**
+ * Whether an open sign-in prompt has become moot without the user answering
+ * it: they typed into the page's own fields instead (or a password manager
+ * did), the page moved on (signed in, or went somewhere else), or the tab is
+ * gone. Each field must hold a value and at least one must differ from when
+ * the prompt opened, so a field the site prefilled does not count as the
+ * user's answer.
+ */
+function credentialWatch(tabId, indices, baseline, startUrl) {
+  return async () => {
+    let tab;
+    try {
+      tab = await chrome.tabs.get(tabId);
+    } catch {
+      return { moot: "tab-closed" };
+    }
+    if (withoutHash(tab.url) !== withoutHash(startUrl)) return { moot: "navigated" };
+    const marks = await fieldMarks(tabId, indices);
+    if (marks.every((mark) => mark === null)) return { moot: "fields-gone" };
+    const filled = marks.every((mark) => typeof mark === "string" && mark !== "");
+    if (filled && marks.some((mark, i) => mark !== baseline[i])) return { moot: "filled-on-page" };
+    return null;
+  };
+}
+
+/** Fill sign-in fields with values the model never sees, and report which landed. */
+async function fillCredentialFields(tabId, origin, entries) {
+  const res = await send(tabId, "Runtime.evaluate", {
+    expression: `(${fillFieldsInPage.toString()})(${JSON.stringify(entries)}, (${pageDomInPage.toString()})())`,
+    returnByValue: true,
+    userGesture: true,
+  });
+  if (res?.exceptionDetails) throw new Error("could not fill the fields");
+  await markTab(tabId);
+  const outcome = res.result.value || { filled: [], missing: [] };
+  return { origin, filled: outcome.filled, missing: outcome.missing };
+}
+
 const CREDENTIAL_KINDS = ["username", "email", "password", "code", "text"];
 const CREDENTIAL_TIMEOUT_MS = 180000;
 const CREDENTIAL_MAX_TIMEOUT_MS = 600000;
@@ -4487,11 +5007,31 @@ async function requestCredentials(clientId, p) {
       return { index: field.index, kind, label: page.label, pageType: page.type };
     }),
   };
+  // The host app already asked the user in its own private prompt (MT Code's
+  // in-thread secret card, say) and the server read the answers from the files
+  // it wrote. Asking again in Chrome would show the user a second prompt.
+  const given = fields.filter((field) => typeof field.value === "string");
+  if (given.length) {
+    if (given.length !== fields.length) {
+      throw new Error("give value_file on every field or on none; the rest would need Chrome's prompt as well");
+    }
+    const entries = fields.map((field) => ({ index: field.index, value: field.value }));
+    return { ...(await fillCredentialFields(p.tabId, spec.origin, entries)), fromHost: true };
+  }
   const timeout = Math.min(
     Math.max(Number.isFinite(p.timeoutMs) ? p.timeoutMs : CREDENTIAL_TIMEOUT_MS, 10000),
     CREDENTIAL_MAX_TIMEOUT_MS,
   );
-  const answer = await askUser(spec, timeout);
+  // If the user types into the page instead of the prompt, or the page moves
+  // on, the prompt closes itself rather than waiting out the timeout.
+  let watch;
+  try {
+    watch = credentialWatch(p.tabId, indices, await fieldMarks(p.tabId, indices), url);
+  } catch {
+    watch = undefined;
+  }
+  const answer = await askUser(spec, timeout, clientId, watch);
+  if (typeof answer.moot === "string") return { origin: spec.origin, moot: answer.moot };
   if (answer.approved !== true) {
     return {
       origin: spec.origin,
@@ -4508,15 +5048,7 @@ async function requestCredentials(clientId, p) {
   const entries = spec.fields
     .filter((field) => typeof answer.values[field.index] === "string")
     .map((field) => ({ index: field.index, value: answer.values[field.index] }));
-  const res = await send(p.tabId, "Runtime.evaluate", {
-    expression: `(${fillFieldsInPage.toString()})(${JSON.stringify(entries)}, (${pageDomInPage.toString()})())`,
-    returnByValue: true,
-    userGesture: true,
-  });
-  if (res?.exceptionDetails) throw new Error("could not fill the fields");
-  await markTab(p.tabId);
-  const outcome = res.result.value || { filled: [], missing: [] };
-  return { origin: spec.origin, filled: outcome.filled, missing: outcome.missing };
+  return fillCredentialFields(p.tabId, spec.origin, entries);
 }
 
 // ── dispatch ────────────────────────────────────────────────────────────────
@@ -4572,9 +5104,10 @@ const handlers = {
     // Closing a tab the user opened would destroy their work, so an adopted tab
     // is released instead. The reply says which happened.
     if (clientState(clientId).adopted.has(p.tabId)) return releaseTab(clientId, p.tabId);
-    await chrome.tabs.remove(p.tabId);
+    await noteClosed(clientId, p.tabId, "close_tab");
     forgetTab(clientId, p.tabId);
     await persistOwnedState();
+    await chrome.tabs.remove(p.tabId);
     return { closed: p.tabId };
   },
   navigate: async (p) => {
@@ -4705,7 +5238,7 @@ async function handleCommand(msg, replyPort) {
       const keys = new Set([...clients.keys(), ...commandQueues.keys()]);
       const owned = [...keys].filter((key) => key === processId ||
         clients.get(key)?.processId === processId);
-      const results = await Promise.all(owned.map((key) => enqueue(key, () => closeAllTabs(key))));
+      const results = await Promise.all(owned.map((key) => enqueue(key, () => closeAllTabs(key, "server_exit"))));
       return reply(replyPort, id, { closed: results.reduce((n, r) => n + r.closed, 0),
         released: results.reduce((n, r) => n + r.released, 0) });
     }
@@ -4722,6 +5255,15 @@ async function handleCommand(msg, replyPort) {
     // turn, minutes of identical timeouts with no cause given (#56). Say which
     // command holds the task instead, at once.
     const busy = running.get(clientId);
+    // Behind a prompt the user has not answered yet, this call would wait for
+    // the user and then time out with no cause given (#103).
+    if (busy?.promptSince !== undefined) {
+      throw new Error(
+        `not started: this task's earlier ${busy.command} is waiting for the user to answer its prompt in ` +
+          `Chrome (open ${Math.round((Date.now() - busy.promptSince) / 1000)} s), and the task's calls run in ` +
+          "order. Wait for that call to return, or use another session_id for other work meanwhile",
+      );
+    }
     if (busy && Date.now() - busy.since > STUCK_COMMAND_MS && prompts.size === 0) {
       throw new Error(
         `not started: this task's earlier ${busy.command} has been waiting on Chrome for ` +
@@ -4758,6 +5300,12 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   forgetFrames(tabId);
   if (!tabOwner.has(tabId) && !attached.has(tabId)) return;
   const clientId = tabOwner.get(tabId);
+  // The agent's own closes forget the tab first, so an owned tab that goes
+  // here was closed by the user, the page or Chrome. Its title and address
+  // are gone with it. An adopted tab was the user's to close.
+  if (clientId && !clients.get(clientId)?.adopted.has(tabId)) {
+    void noteClosed(clientId, tabId, "outside", { title: "", url: "" });
+  }
   if (clientId) {
     const state = clients.get(clientId);
     state?.tabs.delete(tabId);

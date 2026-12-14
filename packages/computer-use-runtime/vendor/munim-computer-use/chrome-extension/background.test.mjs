@@ -46,6 +46,9 @@ let pageEval = () => ({ result: { value: {} } });
 /** Window types by id (normal unless listed), the window new tabs land in, and a grouping failure to play. */
 const windowTypes = new Map();
 let createInWindow = 1;
+/** #118: Chrome runs the extension with no normal window open (profile chooser only). */
+let noNormalWindow = false;
+const normalWindowsOpened = [];
 let groupFailure = null;
 let connects = 0;
 let sent = [];
@@ -163,6 +166,13 @@ const chrome = {
   },
   windows: {
     create: async (options) => {
+      // #118: a normal window opened for a tab when the profile had none.
+      if (options.type === "normal") {
+        const id = 800 + normalWindowsOpened.length;
+        const tab = Object.assign(makeTab({ url: options.url }), { windowId: id });
+        normalWindowsOpened.push({ id, ...options });
+        return { id, type: "normal", tabs: [tab] };
+      }
       const win = { id: 900 + openedWindows.length, ...options };
       openedWindows.push(win);
       return win;
@@ -171,7 +181,11 @@ const chrome = {
       closedWindows.push(id);
     },
     get: async (id) => ({ id, type: windowTypes.get(id) ?? "normal" }),
-    getLastFocused: async () => ({ id: 1, type: "normal" }),
+    getLastFocused: async () => {
+      if (noNormalWindow) throw new Error("No last-focused window");
+      return { id: 1, type: "normal" };
+    },
+    getAll: async () => (noNormalWindow ? [] : [{ id: 1, type: "normal" }]),
     onRemoved: { addListener: (fn) => { windowRemovedListener = fn; } },
   },
   scripting: {
@@ -352,9 +366,60 @@ test("cleanup closes the agent's tabs and releases the user's", async () => {
   assert.ok(tabs.has(userTab.id));
 });
 
-test("release_tab points agent-created tabs at close_tab", async () => {
-  const own = await call("open_tab", { url: "https://example.org" });
-  assert.match(await refuses("release_tab", { tabId: own.tabId }), /close it with close_tab/);
+// #93: a tab the agent opened can be handed to the user, and then no
+// cleanup closes it, not even the one its MCP server runs on exit.
+test("release_tab hands a tab the agent opened to the user, out of the group and safe from cleanup", async () => {
+  const own = await call("open_tab", { url: "https://example.org", clientId: "handoff-proc", sessionId: "h1" });
+  assert.notEqual(tabs.get(own.tabId).groupId, -1);
+  const released = await call("release_tab", { tabId: own.tabId, clientId: "handoff-proc", sessionId: "h1" });
+  assert.equal(released.released, own.tabId);
+  assert.equal(released.handedOff, true);
+  assert.equal(tabs.get(own.tabId).groupId, -1, "it leaves the agent's group");
+  assert.ok(executed.some((call) => call.tabId === own.tabId && call.fn === "restoreFavicon"));
+  await call("close_client_tabs", { clientId: "handoff-proc" });
+  assert.ok(tabs.has(own.tabId), "the server's exit cleanup left the handed-off tab open");
+  assert.ok(!removed.includes(own.tabId));
+  // It is the user's now: an agent can take it over again like any user tab.
+  const again = await call("use_tab", { tabId: own.tabId, clientId: "handoff-proc2" });
+  assert.equal(again.adopted, true);
+  await call("release_tab", { tabId: own.tabId, clientId: "handoff-proc2" });
+  await chrome.tabs.remove(own.tabId);
+});
+
+test("a tab closed by a server's exit cleanup says so when it is used or listed", async () => {
+  const tab = await call("open_tab", { url: "https://lms.example/quiz", clientId: "mcp-1764300000000000000-4242", sessionId: "quiz" });
+  tabs.get(tab.tabId).title = "Quiz attempt";
+  await call("close_client_tabs", { clientId: "mcp-1764300000000000000-4242" });
+  assert.ok(!tabs.has(tab.tabId));
+  const error = await refuses("snapshot", { tabId: tab.tabId, clientId: "mcp-1764300000000000000-4242", sessionId: "quiz" });
+  assert.match(error, new RegExp(`tab ${tab.tabId} is not one of this agent's tabs — it was closed by the cleanup of MCP server pid 4242, session_id "quiz", which ran when that MCP server exited`));
+  assert.match(error, /browser_release_tab/);
+  const listed = await call("list_tabs", { all: true, clientId: "someone-new" });
+  const entry = listed.recentlyClosed.find((closed) => closed.tabId === tab.tabId);
+  assert.equal(entry.reason, "server_exit");
+  assert.equal(entry.title, "Quiz attempt");
+  assert.equal(entry.url, "https://lms.example/quiz");
+  assert.match(entry.description, /MCP server pid 4242/);
+});
+
+test("closures by close_tab, close_all_tabs and the user are each told apart", async () => {
+  const one = await call("open_tab", { url: "https://one.example", sessionId: "why" });
+  await call("close_tab", { tabId: one.tabId, sessionId: "why" });
+  assert.match(await refuses("snapshot", { tabId: one.tabId, sessionId: "why" }), /closed by browser_close_tab from MCP client .*session_id "why"/);
+  const two = await call("open_tab", { url: "https://two.example", sessionId: "why" });
+  await call("close_all_tabs", { sessionId: "why" });
+  assert.match(await refuses("snapshot", { tabId: two.tabId, sessionId: "why" }), /closed by browser_close_all_tabs/);
+  const three = await call("open_tab", { url: "https://three.example", sessionId: "why" });
+  // The user closes it: Chrome removes it and fires onRemoved.
+  tabs.delete(three.tabId);
+  tabRemovedListener(three.tabId);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.match(await refuses("snapshot", { tabId: three.tabId, sessionId: "why" }), /closed outside the agent \(by the user, by the page itself, or by Chrome\)/);
+  // Each closure is logged once.
+  const listed = await call("list_tabs", { sessionId: "why" });
+  for (const id of [one.tabId, two.tabId, three.tabId]) {
+    assert.equal(listed.recentlyClosed.filter((closed) => closed.tabId === id).length, 1, `tab ${id}`);
+  }
 });
 
 // ── concurrent tasks ────────────────────────────────────────────────────────
@@ -399,6 +464,73 @@ test("process cleanup closes all of its sessions and none of a peer's", async ()
   assert.ok(tabs.has(b1.tabId), "same session id in another process is a different task");
   await call("close_client_tabs", { clientId: "procB" });
   assert.ok(!tabs.has(b1.tabId));
+});
+
+// #106: an interrupted call can leave the task's MCP server replaced by a new
+// process with the same session_id, while the old one never cleans up.
+test("a restarted server with the same session_id takes its tabs back with use_tab", async () => {
+  const old = { clientId: "mcp-1764300000000000000-1111", sessionId: "s106" };
+  const fresh = { clientId: "mcp-1764300000000000001-2222", sessionId: "s106" };
+  const own = await call("open_tab", { url: "https://own.example", ...old });
+  const user = makeTab({ url: "https://user.example" });
+  await call("use_tab", { tabId: user.id, ...old });
+  // The old process is gone without its cleanup; the new one says who has the tab and how to get it.
+  const error = await refuses("snapshot", { tabId: user.id, ...fresh });
+  assert.match(error, /held by MCP server pid 1111, session_id "s106", another MCP server process with this same session_id/);
+  assert.match(error, new RegExp(`browser_use_tab with tab_id ${user.id}`));
+  const listed = await call("list_tabs", { all: true, ...fresh });
+  const row = listed.tabs.find((tab) => tab.tabId === user.id);
+  assert.equal(row.sameSession, true);
+  assert.equal(row.owned, false);
+  // Taking the user's tab back keeps it the user's: released on cleanup, never closed.
+  const back = await call("use_tab", { tabId: user.id, ...fresh });
+  assert.equal(back.takenBack, true);
+  assert.equal(back.adopted, true);
+  assert.match(back.from, /pid 1111/);
+  await call("snapshot", { tabId: user.id, ...fresh });
+  // The tab the old server opened comes back as this server's own, in its group.
+  const mine = await call("use_tab", { tabId: own.tabId, ...fresh });
+  assert.equal(mine.takenBack, true);
+  assert.equal(mine.adopted, false);
+  const group = tabs.get(own.tabId).groupId;
+  assert.notEqual(group, -1);
+  assert.equal(groups.get(group).title, "MT Code · s106");
+  // The old process's late cleanup no longer touches either tab.
+  await call("close_client_tabs", { clientId: old.clientId });
+  assert.ok(tabs.has(own.tabId));
+  assert.ok(tabs.has(user.id));
+  // The new server's cleanup closes the one it now owns and hands the user's back.
+  const cleaned = await call("close_client_tabs", { clientId: fresh.clientId });
+  assert.equal(cleaned.closed, 1);
+  assert.equal(cleaned.released, 1);
+  assert.ok(!tabs.has(own.tabId));
+  assert.ok(tabs.has(user.id));
+});
+
+test("another session's tab, or a same-session tab without a session_id, is still not taken", async () => {
+  const held = await call("open_tab", { url: "https://held.example", clientId: "procE", sessionId: "e1" });
+  const other = await refuses("use_tab", { tabId: held.tabId, clientId: "procF", sessionId: "e2" });
+  assert.match(other, /already being used by another agent \(MCP client procE, session_id "e1"\)/);
+  assert.match(await refuses("use_tab", { tabId: held.tabId, clientId: "procF" }), /another agent/);
+  const listed = await call("list_tabs", { all: true, clientId: "procF", sessionId: "e2" });
+  assert.equal(listed.tabs.find((tab) => tab.tabId === held.tabId).sameSession, false);
+  await call("close_client_tabs", { clientId: "procE" });
+});
+
+test("a same-session tab whose holder is mid-command is not taken from under it", async () => {
+  const held = await call("open_tab", { url: "https://busy.example", clientId: "procG", sessionId: "g" });
+  const hold = { command: "click", since: Date.now() - 3000 };
+  vm.runInContext("running", extensionContext).set(JSON.stringify(["procG", "g"]), hold);
+  try {
+    const error = await refuses("use_tab", { tabId: held.tabId, clientId: "procH", sessionId: "g" });
+    assert.match(error, /its click is still running \(3 s\)/);
+  } finally {
+    vm.runInContext("running", extensionContext).delete(JSON.stringify(["procG", "g"]));
+  }
+  const back = await call("use_tab", { tabId: held.tabId, clientId: "procH", sessionId: "g" });
+  assert.equal(back.takenBack, true);
+  await call("close_client_tabs", { clientId: "procH" });
+  assert.ok(!tabs.has(held.tabId));
 });
 
 test("process cleanup also catches an open still waiting in its queue", async () => {
@@ -758,8 +890,11 @@ test("a click index that is not a plain number never reaches the page as script"
  * real input sent and whether the press was played as page events.
  */
 function playClick({ found, hover = true, press = true, gone = false }) {
-  const log = { input: [], pageEvents: 0 };
+  const log = { input: [], pageEvents: 0, hoverChecks: 0 };
   let probes = 0;
+  // `hover` may list what each hover check sees, in turn.
+  const hovers = Array.isArray(hover) ? hover : [hover];
+  const hoverNow = () => hovers[Math.min(log.hoverChecks - 1, hovers.length - 1)];
   pageEval = (method, params) => {
     if (method === "Input.dispatchMouseEvent") {
       log.input.push(params.type);
@@ -768,12 +903,13 @@ function playClick({ found, hover = true, press = true, gone = false }) {
     const expression = params.expression ?? "";
     if (expression.includes("scrollIntoView")) return { result: { value: { ok: true, tag: "div", label: "More", x: 5, y: 6, ...found } } };
     if (expression.includes("window.__cuClickProbe")) {
-      probes += 1;
-      if (probes === 1) {
-        log.hoverAwaited = params.awaitPromise === true && expression.includes("probe.seen.hover");
-        return { result: { value: { hover } } };
+      if (expression.includes("probe.seen.hover")) {
+        log.hoverChecks += 1;
+        log.hoverAwaited = params.awaitPromise === true;
+        return { result: { value: { hover: hoverNow() } } };
       }
-      return { result: { value: gone && probes === 2 ? { gone: true } : { hover, press } } };
+      probes += 1;
+      return { result: { value: gone && probes === 1 ? { gone: true } : { hover: hoverNow(), press } } };
     }
     if (expression.includes("'pointerdown'")) {
       log.pageEvents += 1;
@@ -808,8 +944,21 @@ test("a click in a background tab plays the press as page events", async () => {
 test("a hover that lands elsewhere never presses there, nor plays page events", async () => {
   const log = playClick({ found: { reachable: true }, hover: false });
   assert.match(await refuses("click", { tabId: pageTab, index: 4 }), /not clicked: \[4\] div "More" moved before it could be pressed.*Nothing was pressed/);
-  assert.deepEqual(log.input, ["mouseMoved"]);
+  assert.deepEqual(log.input, ["mouseMoved", "mouseMoved", "mouseMoved"], "one nudge, then no press");
+  assert.equal(log.hoverChecks, 2);
   assert.equal(log.pageEvents, 0);
+  pageEval = () => ({ result: { value: {} } });
+});
+
+// Chrome 159 on Linux dropped the first move into a cross-site frame in a
+// background tab, and every click there was refused as "moved".
+test("a first move Chrome does not deliver is nudged once, then pressed for real", async () => {
+  const log = playClick({ found: { reachable: true }, hover: [false, true] });
+  const result = await callAndWait("click", { tabId: pageTab, index: 4 });
+  assert.deepEqual(log.input, ["mouseMoved", "mouseMoved", "mouseMoved", "mousePressed", "mouseReleased"]);
+  assert.equal(log.hoverChecks, 2);
+  assert.equal(log.pageEvents, 0);
+  assert.equal(result.route, "input");
   pageEval = () => ({ result: { value: {} } });
 });
 
@@ -1089,6 +1238,128 @@ test("closing the sign-in window cancels without filling", async () => {
   pageEval = () => ({ result: { value: {} } });
 });
 
+// #103: a call behind the task's open credential prompt says so at once,
+// instead of waiting on the user and timing out with no cause given.
+test("a call behind an open credential prompt fails fast and says the user has the prompt", async () => {
+  pageEval = (method, params) =>
+    (params.expression ?? "").includes("describeFieldsInPage")
+      ? { result: { value: [{ index: 2, found: true, editable: true, type: "password", label: "" }] } }
+      : { result: { value: {} } };
+  const before = openedWindows.length;
+  const result = await callAndWait("request_credentials", { tabId: pageTab, fields: [{ index: 2 }] }, async () => {
+    await nextPrompt(before + 1);
+    const error = await refuses("select_tab", { tabId: pageTab });
+    assert.match(error, /not started: this task's earlier request_credentials is waiting for the user to answer its prompt/);
+    assert.match(error, /another session_id/);
+    // Another task is not held up.
+    assert.ok(Array.isArray((await call("list_tabs", { sessionId: "elsewhere" })).tabs));
+    windowRemovedListener(openedWindows[before].id);
+  });
+  assert.equal(result.cancelled, true);
+  // Once the prompt is answered, the task takes calls again.
+  assert.ok(Array.isArray((await callAndWait("list_tabs", {})).tabs));
+  pageEval = () => ({ result: { value: {} } });
+});
+
+// The user typed the code into the page itself instead of the prompt: the
+// prompt closes on its own and the call returns, instead of hanging on screen
+// and holding the task until it times out.
+test("a sign-in prompt closes itself when the user fills the page's own field", async () => {
+  let marks = [""];
+  pageEval = (method, params) => {
+    const expression = params.expression ?? "";
+    if (expression.includes("describeFieldsInPage")) {
+      return { result: { value: [{ index: 2, found: true, editable: true, type: "text", label: "Code" }] } };
+    }
+    if (expression.includes("fieldMarksInPage")) return { result: { value: marks } };
+    if (expression.includes("fillFieldsInPage")) throw new Error("nothing may be filled");
+    return { result: { value: {} } };
+  };
+  const before = openedWindows.length;
+  const closedBefore = closedWindows.length;
+  const result = await callAndWait("request_credentials", { tabId: pageTab, fields: [{ index: 2, kind: "code" }] }, async () => {
+    await nextPrompt(before + 1);
+    await new Promise((resume) => setTimeout(resume, 1200));
+    assert.equal(closedWindows.length, closedBefore, "an untouched field keeps the prompt open");
+    marks = ["6:abc"];
+  });
+  assert.equal(result.moot, "filled-on-page");
+  assert.equal(result.filled, undefined);
+  assert.ok(closedWindows.includes(openedWindows[before].id), "the prompt window was closed");
+  // The task takes calls again at once.
+  assert.ok(Array.isArray((await callAndWait("list_tabs", {})).tabs));
+  pageEval = () => ({ result: { value: {} } });
+});
+
+test("a sign-in prompt closes itself when the page moves on, but not for a prefilled field", async () => {
+  // Email prefilled by the site, password empty: neither alone answers it.
+  pageEval = (method, params) => {
+    const expression = params.expression ?? "";
+    if (expression.includes("describeFieldsInPage")) {
+      return { result: { value: [
+        { index: 1, found: true, editable: true, type: "email", label: "Email" },
+        { index: 2, found: true, editable: true, type: "password", label: "Password" },
+      ] } };
+    }
+    if (expression.includes("fieldMarksInPage")) return { result: { value: ["9:x", ""] } };
+    return { result: { value: {} } };
+  };
+  const tab = await chrome.tabs.get(pageTab);
+  const startUrl = tab.url;
+  const before = openedWindows.length;
+  const result = await callAndWait("request_credentials", { tabId: pageTab, fields: [{ index: 1 }, { index: 2 }] }, async () => {
+    await nextPrompt(before + 1);
+    await new Promise((resume) => setTimeout(resume, 1200));
+    assert.ok(!closedWindows.includes(openedWindows[before].id), "a prefilled field is not the user's answer");
+    tab.url = startUrl + "#step"; // a hash change is not leaving the page
+    await new Promise((resume) => setTimeout(resume, 1100));
+    assert.ok(!closedWindows.includes(openedWindows[before].id));
+    tab.url = "https://shop.example/account";
+  });
+  tab.url = startUrl;
+  assert.equal(result.moot, "navigated");
+  pageEval = () => ({ result: { value: {} } });
+});
+
+// Hosts with their own private secret prompt (MT Code's in-thread card) pass
+// the answers the server read from their files: no second prompt in Chrome.
+test("credentials the host already collected fill the page without a prompt", async () => {
+  const secret = "481516";
+  let filledExpression = "";
+  pageEval = (method, params) => {
+    const expression = params.expression ?? "";
+    if (expression.includes("describeFieldsInPage")) {
+      return { result: { value: [{ index: 2, found: true, editable: true, type: "text", label: "Code" }] } };
+    }
+    if (expression.includes("fillFieldsInPage")) {
+      filledExpression = expression;
+      return { result: { value: { filled: [2], missing: [] } } };
+    }
+    return { result: { value: {} } };
+  };
+  const before = openedWindows.length;
+  const result = await callAndWait("request_credentials", { tabId: pageTab, fields: [{ index: 2, value: secret }] });
+  assert.equal(openedWindows.length, before, "no prompt window");
+  assert.equal(result.fromHost, true);
+  assert.deepEqual([...result.filled], [2]);
+  assert.ok(filledExpression.includes(secret));
+  assert.ok(!JSON.stringify(result).includes(secret), "the value did not come back");
+  pageEval = () => ({ result: { value: {} } });
+});
+
+test("credentials refuse host values on only some fields", async () => {
+  pageEval = (method, params) =>
+    (params.expression ?? "").includes("describeFieldsInPage")
+      ? { result: { value: [
+          { index: 1, found: true, editable: true, type: "email", label: "" },
+          { index: 2, found: true, editable: true, type: "password", label: "" },
+        ] } }
+      : { result: { value: {} } };
+  const error = await refuses("request_credentials", { tabId: pageTab, fields: [{ index: 1, value: "a@b" }, { index: 2 }] });
+  assert.match(error, /every field or on none/);
+  pageEval = () => ({ result: { value: {} } });
+});
+
 test("credentials refuse an index that is not a text field", async () => {
   pageEval = (method, params) =>
     (params.expression ?? "").includes("describeFieldsInPage")
@@ -1304,6 +1575,31 @@ test("a tab captured into an app window is moved back and grouped", async () => 
     createInWindow = 1;
     await call("close_all_tabs", { sessionId: "pwa" });
   }
+});
+
+// #118: with only the profile chooser showing, Chrome runs the extension with
+// no window, and tabs.create failed with a bare "No current window".
+test("open_tab with no browser window open opens one, unfocused, and says so", async () => {
+  noNormalWindow = true;
+  try {
+    const opened = await call("open_tab", { url: "https://example.com/start", sessionId: "nowindow" });
+    assert.equal(normalWindowsOpened.length, 1, "one window opened");
+    assert.equal(normalWindowsOpened[0].focused, false, "without taking focus");
+    assert.equal(normalWindowsOpened[0].url, "https://example.com/start");
+    assert.equal(tabs.get(opened.tabId).windowId, normalWindowsOpened[0].id);
+    assert.match(opened.note, /had no browser window open .*profile chooser.*a new window was opened/);
+    assert.notEqual(tabs.get(opened.tabId).groupId, -1, "grouped like any agent tab");
+    const listed = await call("list_tabs", { sessionId: "nowindow" });
+    assert.ok(listed.tabs.some((tab) => tab.tabId === opened.tabId || tab.id === opened.tabId), "it is the task's tab");
+  } finally {
+    noNormalWindow = false;
+    await call("close_all_tabs", { sessionId: "nowindow" });
+  }
+  // With a window open, nothing new is opened.
+  const again = await call("open_tab", { url: "https://example.com", sessionId: "withwindow" });
+  assert.equal(normalWindowsOpened.length, 1);
+  assert.equal(again.note, undefined);
+  await call("close_all_tabs", { sessionId: "withwindow" });
 });
 
 test("a tab Chrome will not group still opens, is reported, and is the task's (#59)", async () => {
@@ -1588,6 +1884,25 @@ test("fill says what a field holds when the page limited the text", async () => 
   }
 });
 
+test("fill succeeds, with a note, when the page replaced the field after the text reached it", async () => {
+  const tab = (await call("open_tab", { url: "https://notes.example/recording", sessionId: "fill5" })).tabId;
+  pageEval = (method, params) => {
+    const expression = params.expression ?? "";
+    if (expression.includes("__cuFillBefore = value()")) return { result: { value: { ok: true, tag: "span", label: "Recording title" } } };
+    if (expression.includes("const expected =")) return { result: { value: { ok: true, gone: true } } };
+    return { result: { value: {} } };
+  };
+  try {
+    const result = await callAndWait("fill", { tabId: tab, index: 65, text: "New title", sessionId: "fill5" });
+    assert.equal(result.filled, true);
+    assert.equal(result.matches, null);
+    assert.match(result.note, /replaced the element/);
+  } finally {
+    pageEval = () => ({ result: { value: {} } });
+    await call("close_all_tabs", { sessionId: "fill5" });
+  }
+});
+
 test("fill refuses an index that is not a plain number before anything reaches the page", async () => {
   const tab = (await call("open_tab", { url: "https://console.example/listing", sessionId: "fill3" })).tabId;
   const expressions = [];
@@ -1679,7 +1994,7 @@ test("hover moves a real pointer onto the element and presses nothing", async ()
 });
 
 /** A page with one file input at index 3, recording the DevTools calls an upload makes. */
-function playFileInput({ multiple = false, via = "input", label = "Attachments", names } = {}) {
+function playFileInput({ multiple = false, via = "input", label = "Attachments", names, received, connected = true } = {}) {
   const calls = [];
   pageEval = (method, params) => {
     calls.push([method, params]);
@@ -1692,7 +2007,8 @@ function playFileInput({ multiple = false, via = "input", label = "Attachments",
     if (method === "Runtime.callFunctionOn" && params.functionDeclaration.startsWith("function fileInputFilesInPage")) {
       const set = calls.find(([name]) => name === "DOM.setFileInputFiles");
       const files = names ?? (set ? set[1].files.map((file) => file.split("/").pop()) : []);
-      return { result: { value: { names: files, input: !!set, change: !!set } } };
+      const got = received ?? (set ? set[1].files.map((file) => file.split("/").pop()) : []);
+      return { result: { value: { names: files, input: !!set, change: !!set, received: got, connected } } };
     }
     return { result: { value: {} } };
   };
@@ -1717,6 +2033,30 @@ test("upload_file sets the files on the input by its handle and reads back what 
   } finally {
     pageEval = () => ({ result: { value: {} } });
     await call("close_all_tabs", { sessionId: "up1" });
+  }
+});
+
+test("upload_file tells a page that took the files and emptied or replaced the input from a failed attach (#89)", async () => {
+  const tab = (await call("open_tab", { url: "https://github.example/pull/1", sessionId: "up5" })).tabId;
+  try {
+    playFileInput({ multiple: true, names: [] });
+    const cleared = await callAndWait("upload_file", { tabId: tab, index: 3, paths: ["/a/one.png", "/a/two.png"], sessionId: "up5" });
+    assert.deepEqual(cleared.files, []);
+    assert.deepEqual(cleared.received, ["one.png", "two.png"]);
+    assert.equal(cleared.taken, "cleared");
+    // A replaced input is out of the document, still holding its file.
+    playFileInput({ multiple: true, connected: false });
+    const replaced = await callAndWait("upload_file", { tabId: tab, index: 3, paths: ["/a/one.png"], sessionId: "up5" });
+    assert.equal(replaced.taken, "replaced");
+    assert.deepEqual(replaced.received, ["one.png"]);
+    // An input that still holds what it got was not taken.
+    playFileInput({ multiple: true });
+    const kept = await callAndWait("upload_file", { tabId: tab, index: 3, paths: ["/a/one.png"], sessionId: "up5" });
+    assert.equal(kept.taken, null);
+    assert.deepEqual(kept.files, ["one.png"]);
+  } finally {
+    pageEval = () => ({ result: { value: {} } });
+    await call("close_all_tabs", { sessionId: "up5" });
   }
 });
 
@@ -2489,6 +2829,156 @@ test("a screenshot that times out names the cause and ends its screencast", asyn
     extensionContext.clearTimeout = realClear;
     pageEval = () => ({ result: { value: {} } });
     await call("close_all_tabs", { sessionId: "shot2" });
+  }
+});
+
+// #100: a page that does not answer still gets a picture, taken without
+// running anything in it, and a failure that does not send the agent back to
+// tools that time out the same way.
+const PNG_1920x1080 = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52,
+  0, 0, 0x07, 0x80, 0, 0, 0x04, 0x38, 8, 2, 0, 0, 0]).toString("base64");
+const JPEG_800x600 = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 11, 8, 0x02, 0x58, 0x03, 0x20, 3, 0, 0, 0]).toString("base64");
+
+/// Run `body` with the 6 s DevTools deadlines held, and `fire` to expire the
+/// ones pending once `ready()` is true.
+async function withHeldDeadlines(body) {
+  const realSet = extensionContext.setTimeout;
+  const realClear = extensionContext.clearTimeout;
+  const deadlines = new Set();
+  extensionContext.setTimeout = (fn, ms, ...rest) => {
+    if (ms !== 6000) return realSet(fn, ms, ...rest);
+    const timer = { fn };
+    deadlines.add(timer);
+    return timer;
+  };
+  extensionContext.clearTimeout = (timer) => { if (!deadlines.delete(timer)) realClear(timer); };
+  const fire = async (ready) => {
+    for (let n = 0; n < 200 && !ready(); n++) await new Promise((resolve) => setImmediate(resolve));
+    assert.ok(ready(), "the call is waiting on the page");
+    for (const timer of [...deadlines]) timer.fn();
+  };
+  try {
+    await body(fire);
+  } finally {
+    extensionContext.setTimeout = realSet;
+    extensionContext.clearTimeout = realClear;
+    pageEval = () => ({ result: { value: {} } });
+  }
+}
+
+test("a page that does not answer is copied from its window when it is the tab shown", async () => {
+  const tab = (await call("open_tab", { url: "https://search.example/console", sessionId: "shot3" })).tabId;
+  await call("snapshot", { tabId: tab, sessionId: "shot3" });
+  Object.assign(tabs.get(tab), { active: true, status: "loading", width: 1280, height: 720 });
+  const captures = [];
+  chrome.tabs.captureVisibleTab = async (windowId, options) => {
+    captures.push([windowId, options]);
+    return `data:image/png;base64,${PNG_1920x1080}`;
+  };
+  chrome.tabs.getZoom = async () => 1.5;
+  const sent = [];
+  let measuring = false;
+  try {
+    await withHeldDeadlines(async (fire) => {
+      pageEval = (method, params) => {
+        sent.push(method);
+        if ((params.expression ?? "").includes("devicePixelRatio")) {
+          measuring = true;
+          return new Promise(() => {});
+        }
+        return { result: { value: {} } };
+      };
+      const shot = call("screenshot", { tabId: tab, maxWidth: 0, sessionId: "shot3" });
+      await fire(() => measuring);
+      const result = await shot;
+      assert.equal(result.data, PNG_1920x1080);
+      assert.equal(result.mimeType, "image/png");
+      assert.equal(result.width, 1920);
+      assert.equal(result.height, 1080);
+      assert.equal(result.cssWidth, 1280 / 1.5, "Chrome's tab size, in the page's zoomed CSS pixels");
+      assert.equal(result.cssHeight, 720 / 1.5);
+      assert.match(result.note, /did not answer within 6 s \(Chrome reports the tab loading\)/);
+      assert.match(result.note, /copied from its Chrome window/);
+      assert.equal(JSON.stringify(captures), JSON.stringify([[1, { format: "png" }]]));
+      assert.ok(!sent.includes("Page.captureScreenshot"), "the window copy was enough");
+    });
+  } finally {
+    delete chrome.tabs.captureVisibleTab;
+    delete chrome.tabs.getZoom;
+    await call("close_all_tabs", { sessionId: "shot3" });
+  }
+});
+
+test("a background page that does not answer is captured without the clip that needs it", async () => {
+  const tab = (await call("open_tab", { url: "https://search.example/report", sessionId: "shot4" })).tabId;
+  await call("snapshot", { tabId: tab, sessionId: "shot4" });
+  Object.assign(tabs.get(tab), { status: "loading", width: 1000, height: 700 });
+  chrome.tabs.captureVisibleTab = async () => { throw new Error("must not copy a tab its window does not show"); };
+  chrome.tabs.getZoom = async () => 1;
+  const sent = [];
+  let measuring = false;
+  try {
+    await withHeldDeadlines(async (fire) => {
+      pageEval = (method, params) => {
+        sent.push([method, params]);
+        if ((params.expression ?? "").includes("devicePixelRatio")) {
+          measuring = true;
+          return new Promise(() => {});
+        }
+        if (method === "Page.captureScreenshot") return { data: JPEG_800x600 };
+        return { result: { value: {} } };
+      };
+      const shot = call("screenshot", { tabId: tab, format: "jpeg", sessionId: "shot4" });
+      await fire(() => measuring);
+      const result = await shot;
+      assert.equal(result.data, JPEG_800x600);
+      assert.equal(result.width, 800);
+      assert.equal(result.height, 600);
+      assert.equal(result.cssWidth, 1000);
+      assert.match(result.note, /the last frame Chrome drew of it/);
+      const capture = sent.find(([method]) => method === "Page.captureScreenshot")[1];
+      assert.equal(JSON.stringify(capture), JSON.stringify({ format: "jpeg", quality: 55 }));
+      assert.ok(sent.some(([method]) => method === "Page.startScreencast"), "the tab is held drawn");
+    });
+  } finally {
+    delete chrome.tabs.captureVisibleTab;
+    delete chrome.tabs.getZoom;
+    await call("close_all_tabs", { sessionId: "shot4" });
+  }
+});
+
+test("a page that does not answer and gives no frame says so without pointing at tools that time out too", async () => {
+  const tab = (await call("open_tab", { url: "https://search.example/stuck", sessionId: "shot5" })).tabId;
+  await call("snapshot", { tabId: tab, sessionId: "shot5" });
+  Object.assign(tabs.get(tab), { status: "loading" });
+  let measuring = false;
+  let capturing = false;
+  try {
+    await withHeldDeadlines(async (fire) => {
+      pageEval = (method, params) => {
+        if ((params.expression ?? "").includes("devicePixelRatio")) {
+          measuring = true;
+          return new Promise(() => {});
+        }
+        if (method === "Page.captureScreenshot") {
+          capturing = true;
+          return new Promise(() => {});
+        }
+        return { result: { value: {} } };
+      };
+      const failure = refuses("screenshot", { tabId: tab, sessionId: "shot5" });
+      await fire(() => measuring);
+      await fire(() => capturing);
+      const message = await failure;
+      assert.match(message, /The page in tab \d+ is not answering: it ran no script within 6 s \(Chrome reports the tab loading\)/);
+      assert.match(message, /not the tab its window shows/);
+      assert.match(message, /Chrome handed back no frame within 6 s/);
+      assert.match(message, /browser_snapshot, browser_read and anything that acts on the page need it to answer/);
+      assert.doesNotMatch(message, /need no frame and still work/);
+      assert.doesNotMatch(message, /Whether the action took effect is unknown/);
+    });
+  } finally {
+    await call("close_all_tabs", { sessionId: "shot5" });
   }
 });
 

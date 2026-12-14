@@ -1219,7 +1219,7 @@ dependencies = [
 
 [[package]]
 name = "munim-computer-use-native"
-version = "0.14.1"
+version = "0.17.2"
 dependencies = [
  "arboard",
  "atspi",
@@ -1233,6 +1233,7 @@ dependencies = [
  "serde",
  "serde_json",
  "uiautomation",
+ "widestring",
  "windows",
  "windows-service",
  "x11rb 0.14.0",

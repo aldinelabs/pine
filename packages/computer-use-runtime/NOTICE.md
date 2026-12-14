@@ -2,7 +2,7 @@
 
 Pine Computer Use includes a modified copy of
 [`munim-computer-use`](https://github.com/munimtechnologies/munim-computer-use)
-version 0.14.1, commit `e9304ae` (tag `v0.14.1`).
+version 0.17.2, commit `a41b6d2` (tag `v0.17.2`).
 
 Copyright 2026 Munim, Inc. The upstream work is licensed under the Apache
 License 2.0; see `LICENSE.upstream`.
@@ -22,7 +22,9 @@ Pine's source modifications are limited to branding:
   olive palette across native overlays and the browser page overlay (whose
   element id is Pine's own);
 - error messages the agent reads name the Pine Computer Use extension and
-  point to Pine's `install_pine_browser_extension` tool;
+  point to Pine's `install_pine_browser_extension` tool, and the
+  `browser_request_credentials` description no longer cites another host
+  app's secret prompt as an example;
 - build and packaging scripts place the native server and extension inside the
   Pine application instead of downloading a release binary at runtime.
 

@@ -1,7 +1,7 @@
 # @pine/computer-use-runtime
 
 Native Computer Use sidecar and Chrome extension used by Pine. The native code
-is vendored from Munim Computer Use v0.14.1 and built locally; Pine never invokes
+is vendored from Munim Computer Use v0.17.2 and built locally; Pine never invokes
 the upstream npm launcher's runtime download path.
 
 Run `bun run build` to create the platform-specific `pine-computer-use/`

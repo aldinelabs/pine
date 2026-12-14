@@ -1,6 +1,6 @@
 [package]
 name = "munim-computer-use-native"
-version = "0.14.1"
+version = "0.17.2"
 edition = "2024"
 license = "Apache-2.0"
 publish = false
@@ -35,6 +35,8 @@ jpeg-encoder = { version = "0.7.1", features = ["simd"] }
 uiautomation = "0.25.1"
 # The LocalSystem service behind secure-desktop capture (secure_desktop.rs).
 windows-service = "0.8.1"
+# The bridge pipes' access list, as interprocess takes it (browser.rs, #84).
+widestring = "1.2.1"
 windows = { version = "0.62.2", features = [
   "Win32_Foundation",
   "Win32_UI_Input_KeyboardAndMouse",
@@ -64,8 +66,10 @@ windows = { version = "0.62.2", features = [
   "Win32_System_RemoteDesktop",
   "Win32_System_StationsAndDesktops",
   "Win32_System_Pipes",
-  # return_state settles on the app's WinEvents (settle.rs).
+  # return_state settles on the app's WinEvents (settle.rs), and the
+  # CUIAutomation8 client (platform/windows.rs).
   "Win32_UI_Accessibility",
+  "Win32_System_Com",
   # On-screen text for apps that expose little to UI Automation (platform/ocr.rs).
   "Foundation",
   "Graphics_Imaging",
