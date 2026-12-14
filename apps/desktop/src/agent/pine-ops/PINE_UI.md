@@ -293,33 +293,32 @@ From top to bottom:
      Settings › Appearance, everything an assistant turn does before its
      final answer folds into one work block instead of the reasoning markers,
      tool call groups and in-between reply text described here (which is
-     the Verbose style). While the turn works, the block is two lines: the
+     the Verbose style). While the turn works, the block is two lines. The
      first names the latest step (the tool call as its marker words it,
-     "Thinking (…)" with the running time as the reasoning markers show
-     it, then "Thought for …" once it ends, "Writing" while text that may
-     be the final answer is being written, or "Working") and switches at
-     once as each new step starts;
-     the second shows the latest text the agent wrote between steps, in the
-     same size as a reply but grey, fading out as a newer one fades in.
-     While the agent is thinking, the first line follows "Thinking (…)"
-     with its latest finished reasoning paragraph, cut off at the end of
-     the line, so it stays one paragraph behind. Tool
-     calls and reasoning do not stream: a tool call appears once its
-     parameters are complete, a reasoning run once it has ended. Text written
-     after the latest step streams into the second line in the reply's
-     color; if the agent then goes on working, it fades to grey where it is,
-     and if it is the final answer it stays where it is as the reply. When the turn is done the first line becomes the
-     icons of the tools it used (each tool's icon once) and a summary of
-     the steps (for example "Read 3 files, ran 2 commands"), or a check and "Worked" when it only wrote text and
-     the second line goes away. Clicking the first line opens the block's
-     steps in order, in a panel of limited height that scrolls: tool calls
-     with their kind icons (clicking one opens Tool call details), each
-     reasoning run as one line cut off at the end (clicking it opens a
-     "Reasoning" dialog with the whole run), and the text written between
-     steps. An interim answer stays in the transcript as reply text, and the
-     work after it starts a new work block below it. Each work block has
-     the wider gap of a new reply above it, and what follows it in the turn
-     sits close under it. Errors, stops,
+     "Thinking (…)" with the running time as the reasoning markers show it,
+     then "Thought for …" once it ends, "Writing" while text that may be the
+     final answer is being written, or "Working") and switches at once as
+     each new step starts. While the agent is thinking, "Thinking (…)" is
+     followed by its latest finished reasoning paragraph, cut off at the end
+     of the line, so it stays one paragraph behind. The second line shows
+     the latest text the agent wrote between steps, looking like reply text,
+     fading out as a newer one fades in. Tool calls and reasoning do not
+     stream: a tool call appears once its parameters are complete, a
+     reasoning run once it has ended. Text written after the latest step
+     streams into the second line; if the agent then goes on working it
+     stays there, and if it is the final answer it stays where it is as the
+     reply. When the turn is done the first line becomes the icons of the
+     tools it used (each tool's icon once) and a summary of the steps (for
+     example "Read 3 files, ran 2 commands"), or a check and "Worked" when
+     it only wrote text, and the second line goes away. Clicking the first
+     line opens the block's steps in order, in a panel of limited height
+     that scrolls: tool calls with their kind icons (clicking one opens Tool
+     call details), each reasoning run as one line cut off at the end
+     (clicking it opens a "Reasoning" dialog with the whole run), and the
+     text written between steps in grey. An interim answer stays in the
+     transcript as reply text, and the work after it starts a new work block
+     below it. Each work block has the wider gap of a new reply above it,
+     and what follows it in the turn sits close under it. Errors, stops,
      compactions and sub-session reports show as in Verbose;
    - for a session started from WeChat or sent a message from WeChat, a small
      "From WeChat" or "Used from WeChat" label above the first message;

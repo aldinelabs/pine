@@ -343,12 +343,11 @@ function toggleExpanded(): void {
               v-else-if="entry.kind === 'thinking'"
               :thinking="entry.thinking"
             />
-            <!-- In the reply's size, grey as the second line's notes. -->
+            <!-- In the reply's size, grey among the step markers. -->
             <div
               v-else
               data-slot="work-block-text"
-              data-muted="true"
-              class="work-block-note transcript-prose py-1"
+              class="work-block-step-text transcript-prose py-1"
             >
               <MarkdownContent :source="entry.text" final />
             </div>
@@ -358,10 +357,10 @@ function toggleExpanded(): void {
     </div>
 
     <!-- What the model last wrote between steps, read as a reply. Text
-         still being written streams here in the reply's color; once the
-         model works on, the same text fades to grey where it is. A newer
-         text fades in as the older one fades out. When the block is done
-         the line goes at once: the final answer takes its place below. -->
+         still being written streams here; once the model works on, it stays
+         where it is. A newer text fades in as the older one fades out. When
+         the block is done the line goes at once: the final answer takes its
+         place below. -->
     <Transition
       :css="segment.live"
       mode="out-in"
@@ -374,8 +373,7 @@ function toggleExpanded(): void {
         v-if="line"
         :key="line.key"
         data-slot="work-block-note"
-        :data-muted="line.streaming ? undefined : 'true'"
-        class="work-block-note mt-3 w-full"
+        class="mt-3 w-full"
         variant="ghost"
       >
         <BubbleContent
@@ -395,17 +393,8 @@ function toggleExpanded(): void {
 </template>
 
 <style scoped>
-/* The reply's color, set on markstream's own container; a note fades to the
-   muted grey in place. */
-.work-block-note :deep(.markstream-vue) {
-  transition: color 300ms ease-out;
-}
-.work-block-note[data-muted] :deep(.markstream-vue) {
+/* markstream sets the reply's color on its own container. */
+.work-block-step-text :deep(.markstream-vue) {
   color: var(--muted-foreground);
-}
-@media (prefers-reduced-motion: reduce) {
-  .work-block-note :deep(.markstream-vue) {
-    transition: none;
-  }
 }
 </style>

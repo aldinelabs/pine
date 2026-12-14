@@ -44,9 +44,6 @@ describe("ProjectWorkBlock", () => {
     expect(wrapper.get('[data-slot="work-block-note"]').text()).toContain(
       "Checking the entry point.",
     );
-    expect(
-      wrapper.get('[data-slot="work-block-note"]').attributes("data-muted"),
-    ).toBe("true");
     wrapper.unmount();
   });
 
@@ -86,7 +83,7 @@ describe("ProjectWorkBlock", () => {
     wrapper.unmount();
   });
 
-  it("streams the text being written in the reply's color, then greys it in place", async () => {
+  it("keeps the text being written in place once the model works on", async () => {
     vi.useFakeTimers();
     const draft = { kind: "text" as const, key: "a1:1", text: "Maybe" };
     const wrapper = mountBlock({
@@ -97,7 +94,6 @@ describe("ProjectWorkBlock", () => {
       draft,
     });
     const note = wrapper.get('[data-slot="work-block-note"]');
-    expect(note.attributes("data-muted")).toBeUndefined();
     await wrapper.setProps({
       segment: {
         key: "a1:0",
@@ -112,7 +108,6 @@ describe("ProjectWorkBlock", () => {
     });
     const muted = wrapper.get('[data-slot="work-block-note"]');
     expect(muted.element).toBe(note.element);
-    expect(muted.attributes("data-muted")).toBe("true");
     // It keeps its streaming render until its last fade has played.
     expect(
       muted.find('.markdown-content[data-streaming="true"]').exists(),
