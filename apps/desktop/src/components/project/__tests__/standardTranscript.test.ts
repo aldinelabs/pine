@@ -95,13 +95,33 @@ describe("layoutStandardTurn", () => {
     expect(segment.activity).toMatchObject({ kind: "tool", key: "a1:0" });
   });
 
-  it("holds text being written until the message says what it is", () => {
+  it("streams text after the last step as the answer while the block stays live", () => {
     const turn = [
       assistant("a1", [tool("t1")]),
       assistant("a2", [{ type: "text", text: "The answ" }], "streaming"),
     ];
     const items = layoutStandardTurn(turn, true);
-    expect(work(items.get("a1")).activity).toMatchObject({ kind: "writing" });
+    const segment = work(items.get("a1"));
+    expect(segment.live).toBe(true);
+    expect(segment.activity).toMatchObject({ kind: "writing" });
+    expect(items.get("a2")).toEqual([
+      { kind: "block", key: "text:0", index: 0 },
+    ]);
+  });
+
+  it("moves streamed text into the block once more work follows", () => {
+    const turn = [
+      assistant("a1", [tool("t1")]),
+      assistant(
+        "a2",
+        [{ type: "text", text: "Checking more." }, tool("t2", "pending")],
+        "streaming",
+      ),
+    ];
+    const items = layoutStandardTurn(turn, true);
+    expect(work(items.get("a1")).note).toMatchObject({
+      text: "Checking more.",
+    });
     expect(items.get("a2")).toEqual([]);
   });
 

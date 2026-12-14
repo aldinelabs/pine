@@ -9,8 +9,10 @@ import type { PineTranscriptMessage } from "@/stores/session";
  * A work block reads as two lines while the turn runs: the latest step, and
  * the latest text the model wrote between steps. Nothing in it streams: a
  * tool call joins once its arguments are complete, a thinking run once it
- * has ended, and text once the model has moved on to more work. A progress
- * report stays in the transcript and the work after it starts a new block.
+ * has ended, and text once the model has moved on to more work. Text after
+ * the last step streams below the block as the final answer would; if more
+ * work follows, it moves into the block. A progress report stays in the
+ * transcript and the work after it starts a new block.
  */
 
 type LayoutMessage = Pick<
@@ -158,10 +160,14 @@ export function layoutStandardTurn(
             draft.note = entry;
             return;
           }
-          // It may be the final answer or text before more work; it shows
-          // once the message ends and says which.
-          if (live && streaming) {
-            segment(message, index).activity = { kind: "writing", key };
+          // It may be the final answer or text before more work: it streams
+          // as the answer, and the block stays open until the message ends
+          // and says which.
+          if (live && streaming && open) {
+            open.activity = { kind: "writing", key };
+            items
+              .get(message.id)!
+              .push({ kind: "block", key: `text:${index}`, index });
             return;
           }
           return shown(message, index);

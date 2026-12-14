@@ -300,8 +300,9 @@ From top to bottom:
      shows the latest text the agent wrote between steps, fading out as a
      newer one fades in. Nothing in the block streams: a tool call appears
      once its parameters are complete, a reasoning run once it has ended,
-     and text once the agent moves on to more work; the final answer appears
-     once it is written. When the turn is done the first line becomes a
+     and text once the agent moves on to more work. Text written after the
+     latest step streams in below the block like a reply; if the agent then
+     goes on working, it moves into the block's second line. When the turn is done the first line becomes a
      summary of the steps (for example "Read 3 files, ran 2 commands") and
      the second line goes away. Clicking the first line opens the block's
      steps in order, in a panel of limited height that scrolls: tool calls
