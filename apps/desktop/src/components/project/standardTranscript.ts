@@ -279,53 +279,92 @@ function reuse(
   return same ? previous : next;
 }
 
+/** What the standard transcript shows for one assistant message. */
+export interface StandardRow {
+  items: readonly StandardItem[];
+  /** An earlier message of its turn comes before it. */
+  followsAssistant: boolean;
+}
+
 /**
- * The standard layout of a transcript: the items each assistant message
- * shows. Turns whose messages are unchanged are not laid out again, and a
- * message's items stay the same array while it shows the same, so a running
- * turn re-renders only the rows it changes.
+ * The standard layout of a transcript: what each assistant message shows,
+ * by message object. Turns whose messages are unchanged are not laid out
+ * again, and a message's row stays the same object while it shows the same,
+ * so a running turn re-renders only the rows it changes. The store replaces
+ * a message object whenever it changes, so each object's id and role are
+ * read once: history costs nothing per update.
  */
 export function createStandardTranscriptLayout(): (
   messages: readonly LayoutMessage[],
   isRunning: boolean,
-) => ReadonlyMap<string, readonly StandardItem[]> {
+) => ReadonlyMap<object, StandardRow> {
+  const identities = new WeakMap<object, { id: string; role: string }>();
+  function identity(message: LayoutMessage): { id: string; role: string } {
+    let known = identities.get(message);
+    if (!known) {
+      known = { id: message.id, role: message.role };
+      identities.set(message, known);
+    }
+    return known;
+  }
   let turns = new Map<
     string,
     { messages: readonly LayoutMessage[]; live: boolean }
   >();
   let shown = new Map<string, readonly StandardItem[]>();
+  let rows = new Map<object, StandardRow>();
   return (messages, isRunning) => {
     const nextTurns = new Map<
       string,
       { messages: readonly LayoutMessage[]; live: boolean }
     >();
     const nextShown = new Map<string, readonly StandardItem[]>();
+    const nextRows = new Map<object, StandardRow>();
     let start = 0;
     while (start < messages.length) {
-      if (messages[start].role !== "assistant") {
+      if (identity(messages[start]).role !== "assistant") {
         start += 1;
         continue;
       }
       let end = start;
-      while (end < messages.length && messages[end].role === "assistant")
+      while (
+        end < messages.length &&
+        identity(messages[end]).role === "assistant"
+      )
         end += 1;
       const turn = messages.slice(start, end);
       const live = isRunning && end === messages.length;
-      const key = turn[0].id;
+      const key = identity(turn[0]).id;
       const cached = turns.get(key);
       if (cached && cached.live === live && sameItems(cached.messages, turn)) {
-        for (const message of turn)
-          nextShown.set(message.id, shown.get(message.id) ?? NO_ITEMS);
+        for (const message of turn) {
+          const { id } = identity(message);
+          nextShown.set(id, shown.get(id) ?? NO_ITEMS);
+        }
       } else {
         for (const [id, list] of layoutStandardTurn(turn, live))
           nextShown.set(id, reuse(shown.get(id), list));
       }
+      turn.forEach((message, index) => {
+        const items = nextShown.get(identity(message).id) ?? NO_ITEMS;
+        const followsAssistant = index > 0;
+        const previous = rows.get(message);
+        nextRows.set(
+          message,
+          previous &&
+            previous.items === items &&
+            previous.followsAssistant === followsAssistant
+            ? previous
+            : { items, followsAssistant },
+        );
+      });
       nextTurns.set(key, { messages: turn, live });
       start = end;
     }
     turns = nextTurns;
     shown = nextShown;
-    return nextShown;
+    rows = nextRows;
+    return nextRows;
   };
 }
 

@@ -162,33 +162,36 @@ describe("layoutStandardTurn", () => {
 });
 
 describe("createStandardTranscriptLayout", () => {
-  it("keeps the same items for turns that did not change", () => {
+  it("keeps the same rows for turns that did not change", () => {
     const layout = createStandardTranscriptLayout();
-    const first = [user("u1"), assistant("a1", [tool("t1")])];
-    const before = layout(first, true);
-    const next = [
-      ...first.slice(0, 1),
-      first[1],
-      user("u2"),
-      assistant("a2", [tool("t2", "running")]),
-    ];
+    const u1 = user("u1");
+    const a1 = assistant("a1", [tool("t1")]);
+    const before = layout([u1, a1], true);
+    expect(before.has(u1)).toBe(false);
+    const next = [u1, a1, user("u2"), assistant("a2", [tool("t2", "running")])];
     const after = layout(next, true);
-    // a1's turn was live and now is not: laid out again, but shows the same.
-    expect(work(after.get("a1")).live).toBe(false);
+    // a1's turn was live and now is not: laid out again.
+    expect(work(after.get(a1)?.items).live).toBe(false);
     const again = layout(next, true);
-    expect(again.get("a1")).toBe(after.get("a1"));
-    expect(again.get("a2")).toBe(after.get("a2"));
-    expect(before.has("u1")).toBe(false);
+    expect(again.get(a1)).toBe(after.get(a1));
+    expect(again.get(next[3])).toBe(after.get(next[3]));
+  });
+
+  it("notes which rows follow a message of their turn", () => {
+    const layout = createStandardTranscriptLayout();
+    const a1 = assistant("a1", [tool("t1")]);
+    const a2 = assistant("a2", [{ type: "text", text: "Done." }]);
+    const rows = layout([user("u1"), a1, a2], false);
+    expect(rows.get(a1)?.followsAssistant).toBe(false);
+    expect(rows.get(a2)?.followsAssistant).toBe(true);
   });
 
   it("signs the review state of the calls a block shows", () => {
     const layout = createStandardTranscriptLayout();
-    const items = layout(
-      [assistant("a1", [tool("t1")]), assistant("a2", [tool("t2")])],
-      false,
-    );
+    const a1 = assistant("a1", [tool("t1")]);
+    const rows = layout([a1, assistant("a2", [tool("t2")])], false);
     expect(
-      standardItemsSignature(items.get("a1"), new Set(["t2"]), new Set()),
+      standardItemsSignature(rows.get(a1)?.items, new Set(["t2"]), new Set()),
     ).toBe("r:t2\n");
   });
 });

@@ -98,6 +98,7 @@ import {
   createStandardTranscriptLayout,
   standardItemsSignature,
   type StandardItem,
+  type StandardRow,
 } from "./standardTranscript";
 import {
   EMPTY_MESSAGE_MARGIN_CLASS,
@@ -315,17 +316,17 @@ const renderedMessages = computed(
 const appearanceStore = useAppearanceStore();
 /** The standard transcript folds each turn's work into work blocks. */
 const layoutStandardTranscript = createStandardTranscriptLayout();
-const standardItems = computed(
-  (): ReadonlyMap<string, readonly StandardItem[]> | undefined =>
+const standardRows = computed(
+  (): ReadonlyMap<object, StandardRow> | undefined =>
     !isAssistant.value && appearanceStore.transcriptMode === "standard"
       ? layoutStandardTranscript(renderedMessages.value, isRunning.value)
       : undefined,
 );
-/** Only assistant messages have items; the verbose transcript reads no message. */
+/** Only assistant messages have items; looking them up reads no message. */
 function standardItemsOf(
   message: PineTranscriptMessage,
 ): readonly StandardItem[] | undefined {
-  return standardItems.value?.get(message.id);
+  return standardRows.value?.get(message)?.items;
 }
 
 /**
@@ -337,13 +338,14 @@ function messageItemClass(
   index: number,
 ): string | undefined {
   const message = list[index];
-  const standard = message ? standardItemsOf(message) : undefined;
-  if (standard) {
+  const row = message ? standardRows.value?.get(message) : undefined;
+  if (row) {
+    const standard = row.items;
     // A message whose work another message's block shows takes no room. A
     // work block keeps the full gap above it, so each block reads as a part
     // of its own; what follows a block in the turn stays close under it.
     if (standard.length === 0) return EMPTY_MESSAGE_MARGIN_CLASS;
-    return standard[0].kind !== "work" && list[index - 1]?.role === "assistant"
+    return standard[0].kind !== "work" && row.followsAssistant
       ? TOOL_CALL_TURN_MARGIN_CLASS
       : undefined;
   }
