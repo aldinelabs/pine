@@ -208,29 +208,31 @@ function toggleExpanded(): void {
       as="button"
       type="button"
       data-slot="work-block-header"
-      class="w-fit max-w-full cursor-pointer rounded-sm select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+      class="w-fit max-w-full flex-wrap gap-y-1 cursor-pointer rounded-sm select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
       :aria-controls="contentId"
       :aria-expanded="isExpanded"
       @click="toggleExpanded"
     >
+      <!-- Once done, the icons of its tool calls lead the summary, as a
+           folded tool group's do. Too long for one line, the label and its
+           chevron wrap below the icons first (a wrapping row measures them
+           at full width), and only then cut the label off at the end. -->
+      <span
+        v-if="!activity && summaryIcons.length > 0"
+        class="flex shrink-0 items-center gap-1"
+        data-tool-icons
+      >
+        <component
+          :is="icon.component"
+          v-for="icon in summaryIcons"
+          :key="icon.key"
+          class="size-4"
+          :class="icon.denied && 'text-warning'"
+          aria-hidden="true"
+        />
+      </span>
       <!-- The latest step replaces the line at once. -->
-      <span class="flex min-w-0 items-center gap-2">
-        <!-- Once done, the icons of its tool calls lead the summary, as a
-             folded tool group's do. -->
-        <span
-          v-if="!activity && summaryIcons.length > 0"
-          class="flex shrink-0 items-center gap-1"
-          data-tool-icons
-        >
-          <component
-            :is="icon.component"
-            v-for="icon in summaryIcons"
-            :key="icon.key"
-            class="size-4"
-            :class="icon.denied && 'text-warning'"
-            aria-hidden="true"
-          />
-        </span>
+      <span class="flex max-w-full min-w-0 items-center gap-2">
         <MarkerIcon v-if="!activity && summaryIsDone">
           <CheckIcon />
         </MarkerIcon>
@@ -270,14 +272,13 @@ function toggleExpanded(): void {
           }}</span>
           <template v-else>{{ summaryLabel }}</template>
         </MarkerContent>
+        <MarkerIcon>
+          <ChevronRightIcon
+            class="transition-transform duration-500 ease-out motion-reduce:transition-none"
+            :class="isExpanded && 'rotate-90'"
+          />
+        </MarkerIcon>
       </span>
-
-      <MarkerIcon>
-        <ChevronRightIcon
-          class="transition-transform duration-500 ease-out motion-reduce:transition-none"
-          :class="isExpanded && 'rotate-90'"
-        />
-      </MarkerIcon>
     </Marker>
 
     <div
