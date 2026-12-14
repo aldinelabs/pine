@@ -163,6 +163,46 @@ describe("layoutStandardTurn", () => {
     expect(items[0].kind === "work" && items[0].segment.live).toBe(false);
     expect(items[2].kind === "work" && items[2].segment.live).toBe(true);
   });
+
+  it("keeps text before a report in the block, which the report closes", () => {
+    const turn = [
+      assistant("a1", [tool("t1")]),
+      assistant(
+        "a2",
+        [
+          { type: "text", text: "Half done." },
+          { type: "text", text: "So far: 3.", report: true },
+        ],
+        "streaming",
+      ),
+    ];
+    const items = layoutStandardTurn(turn, true);
+    const segment = work(items.get("a1"));
+    expect(segment.live).toBe(false);
+    expect(segment.closedByReport).toBe(true);
+    expect(segment.entries.at(-1)).toMatchObject({ text: "Half done." });
+    expect(items.get("a2")).toEqual([
+      { kind: "block", key: "text:1", index: 1 },
+    ]);
+  });
+
+  it("keeps the text as a note while the report has no content yet", () => {
+    const turn = [
+      assistant("a1", [tool("t1")]),
+      assistant(
+        "a2",
+        [
+          { type: "text", text: "Half done." },
+          { type: "text", text: "", report: true },
+        ],
+        "streaming",
+      ),
+    ];
+    const segment = work(layoutStandardTurn(turn, true).get("a1"));
+    expect(segment.live).toBe(true);
+    expect(segment.note).toMatchObject({ key: "a2:0", text: "Half done." });
+    expect(segment.draft).toBeUndefined();
+  });
 });
 
 describe("createStandardTranscriptLayout", () => {

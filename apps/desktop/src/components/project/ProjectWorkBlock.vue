@@ -27,6 +27,8 @@ import {
 } from "@/lib/markdownBlockView";
 import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
 import { Spinner } from "@/components/ui/spinner";
+import { prefersReducedMotion } from "@/lib/animateScroll";
+import { EASE_OUT_EXPO } from "@/lib/motion";
 import type { PineToolCall } from "@/shared/sessions";
 import ProjectThinkingLine from "./ProjectThinkingLine.vue";
 import ProjectToolCallMarker from "./ProjectToolCallMarker.vue";
@@ -184,6 +186,46 @@ const lineBlocks = computed(() => {
     !current.streaming && settlingKey.value !== current.key,
   );
 });
+
+const LINE_FADE_MS = 300;
+/**
+ * How the second line goes. While the block works, it fades out for the
+ * next text. When the final answer ends the block, it goes at once: the
+ * answer takes its place. When a progress report ends it, the report is
+ * already right below, so the line fades out as its height closes and the
+ * report moves up into its place.
+ */
+function leaveLine(element: Element, done: () => void): void {
+  const node = element as HTMLElement;
+  if (prefersReducedMotion() || typeof node.animate !== "function") {
+    done();
+    return;
+  }
+  if (props.segment.live) {
+    node
+      .animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: LINE_FADE_MS,
+        easing: "ease-out",
+      })
+      .finished.then(done, done);
+    return;
+  }
+  if (!props.segment.closedByReport) {
+    done();
+    return;
+  }
+  const { marginTop } = getComputedStyle(node);
+  node.style.overflow = "hidden";
+  node
+    .animate(
+      [
+        { opacity: 1, height: `${node.offsetHeight}px`, marginTop },
+        { opacity: 0, height: "0px", marginTop: "0px" },
+      ],
+      { duration: LINE_FADE_MS, easing: EASE_OUT_EXPO },
+    )
+    .finished.then(done, done);
+}
 
 const panel = useTemplateRef<HTMLElement>("panel");
 /** The panel follows new steps while the reader is at its end. */
@@ -358,16 +400,13 @@ function toggleExpanded(): void {
 
     <!-- What the model last wrote between steps, read as a reply. Text
          still being written streams here; once the model works on, it stays
-         where it is. A newer text fades in as the older one fades out. When
-         the block is done the line goes at once: the final answer takes its
-         place below. -->
+         where it is. A newer text fades in as the older one fades out (see
+         leaveLine for how the line goes when the block ends). -->
     <Transition
-      :css="segment.live"
       mode="out-in"
       enter-active-class="transition-opacity duration-300 ease-out motion-reduce:transition-none"
-      leave-active-class="transition-opacity duration-300 ease-out motion-reduce:transition-none"
       enter-from-class="opacity-0"
-      leave-to-class="opacity-0"
+      @leave="leaveLine"
     >
       <Bubble
         v-if="line"

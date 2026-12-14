@@ -57,6 +57,8 @@ export interface WorkSegment {
   /** Text after the last step still being written, while live: it may be
    * the final answer or text before more work. */
   draft?: Extract<WorkEntry, { kind: "text" }>;
+  /** A progress report ended it, and shows right below it. */
+  closedByReport?: true;
 }
 
 export type StandardItem =
@@ -70,9 +72,11 @@ function sameItems<T>(a: readonly T[], b: readonly T[]): boolean {
   return a.length === b.length && a.every((item, index) => item === b[index]);
 }
 
+/** A step, or a progress report: text before either is not the answer. */
 function isWorkBlock(block: LayoutMessage["blocks"][number]): boolean {
   return (
     block.type === "toolCall" ||
+    (block.type === "text" && block.report === true) ||
     (block.type === "thinking" && block.thinking.trim() !== "")
   );
 }
@@ -83,6 +87,7 @@ interface DraftSegment {
   activity?: WorkActivity;
   note?: Extract<WorkEntry, { kind: "text" }>;
   draft?: Extract<WorkEntry, { kind: "text" }>;
+  closedByReport?: true;
 }
 
 /**
@@ -173,7 +178,10 @@ export function layoutStandardTurn(
         }
         case "text": {
           if (!block.text.trim()) return;
-          if (block.report) return shown(message, index);
+          if (block.report) {
+            if (open) open.closedByReport = true;
+            return shown(message, index);
+          }
           const afterLastWork =
             messageIndex > lastWork[0] ||
             (messageIndex === lastWork[0] && index > lastWork[1]);
@@ -219,7 +227,12 @@ export function layoutStandardTurn(
             ...(draft.note ? { note: draft.note } : {}),
             ...(draft.draft ? { draft: draft.draft } : {}),
           }
-        : { key: draft.key, entries: draft.entries, live: false };
+        : {
+            key: draft.key,
+            entries: draft.entries,
+            live: false,
+            ...(draft.closedByReport ? { closedByReport: true as const } : {}),
+          };
       return [{ kind: "work", key: item.key, segment }];
     });
     laidOut.set(id, kept);
@@ -258,6 +271,7 @@ function sameSegment(a: WorkSegment, b: WorkSegment): boolean {
   return (
     a.key === b.key &&
     a.live === b.live &&
+    a.closedByReport === b.closedByReport &&
     a.entries.length === b.entries.length &&
     a.entries.every((entry, index) => sameEntry(entry, b.entries[index])) &&
     sameActivity(a.activity, b.activity) &&
