@@ -132,55 +132,42 @@ function toggleExpanded(): void {
       :aria-expanded="isExpanded"
       @click="toggleExpanded"
     >
-      <!-- The latest step takes the line's place as it comes. -->
-      <Transition
-        mode="out-in"
-        enter-active-class="transition-opacity duration-200 ease-out motion-reduce:transition-none"
-        leave-active-class="transition-opacity duration-150 ease-out motion-reduce:transition-none"
-        enter-from-class="opacity-0"
-        leave-to-class="opacity-0"
-      >
-        <span
-          :key="activity?.key ?? 'summary'"
-          class="flex min-w-0 items-center gap-2"
-        >
-          <MarkerIcon v-if="activity">
-            <component
-              :is="activityIcon"
-              v-if="activityIcon"
-              :class="
-                activityToolCall &&
-                isDeniedTool(activityToolCall) &&
-                'text-warning'
-              "
-            />
-            <Spinner v-else />
-          </MarkerIcon>
-          <MarkerContent class="truncate" data-slot="work-block-label">
-            <ProjectToolCallMarker
-              v-if="activityToolCall"
-              label-only
-              :tool-call="activityToolCall"
-              :reviewing="
-                reviewingToolCallIds?.has(activityToolCall.id) ?? false
-              "
-              :awaiting-approval="
-                awaitingApprovalToolCallIds?.has(activityToolCall.id) ?? false
-              "
-            />
-            <span v-else-if="activity?.kind === 'thinking'" class="shimmer">{{
-              t("project.transcript.workBlock.thinking")
-            }}</span>
-            <span v-else-if="activity?.kind === 'writing'" class="shimmer">{{
-              t("project.transcript.workBlock.writing")
-            }}</span>
-            <span v-else-if="activity" class="shimmer">{{
-              t("project.transcript.workBlock.working")
-            }}</span>
-            <template v-else>{{ summaryLabel }}</template>
-          </MarkerContent>
-        </span>
-      </Transition>
+      <!-- The latest step replaces the line at once. -->
+      <span class="flex min-w-0 items-center gap-2">
+        <MarkerIcon v-if="activity">
+          <component
+            :is="activityIcon"
+            v-if="activityIcon"
+            :class="
+              activityToolCall &&
+              isDeniedTool(activityToolCall) &&
+              'text-warning'
+            "
+          />
+          <Spinner v-else />
+        </MarkerIcon>
+        <MarkerContent class="truncate" data-slot="work-block-label">
+          <ProjectToolCallMarker
+            v-if="activityToolCall"
+            label-only
+            :tool-call="activityToolCall"
+            :reviewing="reviewingToolCallIds?.has(activityToolCall.id) ?? false"
+            :awaiting-approval="
+              awaitingApprovalToolCallIds?.has(activityToolCall.id) ?? false
+            "
+          />
+          <span v-else-if="activity?.kind === 'thinking'" class="shimmer">{{
+            t("project.transcript.workBlock.thinking")
+          }}</span>
+          <span v-else-if="activity?.kind === 'writing'" class="shimmer">{{
+            t("project.transcript.workBlock.writing")
+          }}</span>
+          <span v-else-if="activity" class="shimmer">{{
+            t("project.transcript.workBlock.working")
+          }}</span>
+          <template v-else>{{ summaryLabel }}</template>
+        </MarkerContent>
+      </span>
 
       <MarkerIcon>
         <ChevronRightIcon
