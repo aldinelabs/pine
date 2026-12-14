@@ -784,7 +784,9 @@ describe("ProjectToolCallDialog", () => {
     });
 
     const content = wrapper.get('[data-slot="marker-content"]');
-    expect(content.text()).toContain("GPT-6 Astra System Card…");
+    expect(content.text()).toContain(
+      "GPT-6 Astra System Card - OpenAI Deployment Safety Hub",
+    );
     expect(content.text()).not.toContain(
       "https://deploymentsafety.openai.com/gpt-6-astra",
     );
@@ -827,7 +829,9 @@ describe("ProjectToolCallDialog", () => {
     });
 
     const content = wrapper.get('[data-slot="marker-content"]');
-    expect(content.text()).toContain("GPT-6 Astra System Card…");
+    expect(content.text()).toContain(
+      "GPT-6 Astra System Card - OpenAI Deployment Safety Hub",
+    );
     expect(content.text()).not.toContain("https://deploymentsafety.openai.com");
     wrapper.unmount();
   });

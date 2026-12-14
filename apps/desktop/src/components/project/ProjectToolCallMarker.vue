@@ -106,7 +106,6 @@ const [DefineLabel, ReuseLabel] = createReusableTemplate();
 const projectStore = getActivePinia() ? useProjectStore() : null;
 const sessionStore = getActivePinia() ? useSessionStore() : null;
 const projectDisplayName = useProjectDisplayName();
-const MAX_WEB_PAGE_TITLE_LENGTH = 24;
 
 function normalizedToolName(name: string): string {
   return currentToolName(name.toLowerCase().split(/[.:/]/).at(-1) ?? name);
@@ -511,6 +510,11 @@ function compactInline(value: string, maxLength = 80): string {
     : normalized;
 }
 
+/** One line, whole: a page title is cut only where the marker runs out. */
+function singleLine(value: string): string {
+  return value.replaceAll(/\s+/g, " ").trim();
+}
+
 function filename(value: string): string {
   return value.split(/[\\/]/).filter(Boolean).at(-1) ?? value;
 }
@@ -602,7 +606,7 @@ function pageTitleFromTinyFishText(output: unknown): string | undefined {
   try {
     const title = JSON.parse(`"${titleMatch[1]}"`) as unknown;
     return typeof title === "string" && title.trim()
-      ? compactInline(title, MAX_WEB_PAGE_TITLE_LENGTH)
+      ? singleLine(title)
       : undefined;
   } catch {
     return undefined;
@@ -613,7 +617,7 @@ function webFetchPageTitle(output: unknown): string | undefined {
   const details = inputRecord(inputRecord(output).details);
   const detailTitle = firstString(details, ["pageTitle"]);
   if (detailTitle) {
-    return compactInline(detailTitle, MAX_WEB_PAGE_TITLE_LENGTH);
+    return singleLine(detailTitle);
   }
 
   const response = tinyFishResponseFromOutput(output);
@@ -626,9 +630,7 @@ function webFetchPageTitle(output: unknown): string | undefined {
       )
     : undefined;
   const title = firstResult && firstString(firstResult, ["title"]);
-  return title
-    ? compactInline(title, MAX_WEB_PAGE_TITLE_LENGTH)
-    : pageTitleFromTinyFishText(output);
+  return title ? singleLine(title) : pageTitleFromTinyFishText(output);
 }
 
 function webFetchFaviconDataUrl(output: unknown): string | undefined {
