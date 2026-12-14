@@ -1,5 +1,5 @@
 import { flushPromises, mount } from "@vue/test-utils";
-import { FileTextIcon, BrainIcon, CheckIcon } from "@lucide/vue";
+import { BrainIcon, CheckIcon, FileTextIcon, ShieldBanIcon } from "@lucide/vue";
 import { createPinia } from "pinia";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
@@ -227,6 +227,45 @@ describe("ProjectWorkBlock", () => {
     const label = wrapper.get('[data-slot="work-block-label"]');
     expect(label.find("code").exists()).toBe(true);
     expect(label.get("code").text()).toContain("main.ts");
+    wrapper.unmount();
+  });
+
+  it("shimmers the line in the gate's tone while a call is held", () => {
+    const wrapper = mount(ProjectWorkBlock, {
+      props: {
+        segment: {
+          key: "a1:0",
+          live: true,
+          entries: [{ kind: "tool", key: "a1:0", toolCall: read }],
+          activity: { kind: "tool", key: "a1:0", toolCall: read },
+        },
+        awaitingApprovalToolCallIds: new Set(["t1"]),
+      },
+      global: { plugins: [createAppI18n("en-US"), createPinia()] },
+    });
+    expect(wrapper.get('[data-slot="tool-call-label"]').classes()).toContain(
+      "shimmer-color-warning",
+    );
+    wrapper.unmount();
+  });
+
+  it("marks a denied call with the warning icon and tone", () => {
+    const denied: PineToolCall = {
+      ...read,
+      status: "error",
+      approval: { state: "denied", decidedBy: "user" },
+    };
+    const wrapper = mountBlock({
+      key: "a1:0",
+      live: true,
+      entries: [{ kind: "tool", key: "a1:0", toolCall: denied }],
+      activity: { kind: "tool", key: "a1:0", toolCall: denied },
+    });
+    const header = wrapper.get('[data-slot="work-block-header"]');
+    expect(header.findComponent(ShieldBanIcon).exists()).toBe(true);
+    expect(header.get('[data-slot="tool-call-label"]').classes()).toContain(
+      "text-warning",
+    );
     wrapper.unmount();
   });
 });
