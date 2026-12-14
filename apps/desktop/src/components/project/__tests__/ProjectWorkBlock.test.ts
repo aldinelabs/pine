@@ -56,6 +56,12 @@ describe("ProjectWorkBlock", () => {
     expect(wrapper.get('[data-slot="work-block-label"]').text()).toBe(
       "Read 1 files",
     );
+    expect(
+      wrapper
+        .get('[data-slot="work-block-header"] [data-tool-icons]')
+        .findComponent(FileTextIcon)
+        .exists(),
+    ).toBe(true);
     await wrapper.get('[data-slot="work-block-header"]').trigger("click");
     await flushPromises();
     const steps = wrapper.get('[data-slot="work-block-steps"]');

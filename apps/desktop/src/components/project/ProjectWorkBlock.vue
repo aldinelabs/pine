@@ -158,6 +158,26 @@ function toggleExpanded(): void {
     >
       <!-- The latest step replaces the line at once. -->
       <span class="flex min-w-0 items-center gap-2">
+        <!-- Once done, the icons of its tool calls lead the summary, as a
+             folded tool group's do. -->
+        <span
+          v-if="!activity && toolCalls.length > 0"
+          class="flex shrink-0 items-center gap-1"
+          data-tool-icons
+        >
+          <component
+            :is="
+              isDeniedTool(toolCall)
+                ? ShieldBanIcon
+                : toolIconForName(toolCall.name)
+            "
+            v-for="toolCall in toolCalls"
+            :key="toolCall.id"
+            class="size-4"
+            :class="isDeniedTool(toolCall) && 'text-warning'"
+            aria-hidden="true"
+          />
+        </span>
         <MarkerIcon v-if="activity">
           <component
             :is="activityIcon"
