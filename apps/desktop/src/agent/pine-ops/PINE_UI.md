@@ -304,7 +304,8 @@ From top to bottom:
      after the latest step streams into the second line in the reply's
      color; if the agent then goes on working, it fades to grey where it is,
      and if it is the final answer it stays where it is as the reply. When the turn is done the first line becomes the
-     icons of its tool calls and a summary of the steps (for example "Read 3 files, ran 2 commands") and
+     icons of the tools it used (each tool's icon once) and a summary of
+     the steps (for example "Read 3 files, ran 2 commands") and
      the second line goes away. Clicking the first line opens the block's
      steps in order, in a panel of limited height that scrolls: tool calls
      with their kind icons (clicking one opens Tool call details), each

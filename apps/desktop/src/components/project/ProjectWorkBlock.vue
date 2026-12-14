@@ -6,7 +6,15 @@ import {
   PenLineIcon,
   ShieldBanIcon,
 } from "@lucide/vue";
-import { computed, nextTick, ref, useId, useTemplateRef, watch } from "vue";
+import {
+  computed,
+  nextTick,
+  ref,
+  useId,
+  useTemplateRef,
+  watch,
+  type Component,
+} from "vue";
 import { useI18n } from "vue-i18n";
 import MarkdownContent from "@/components/markdown/MarkdownContent.vue";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
@@ -56,6 +64,23 @@ const toolCalls = computed(() =>
     entry.kind === "tool" ? [entry.toolCall] : [],
   ),
 );
+
+/**
+ * The summary's icons, in the order its tool calls first used them: a tool
+ * used several times shows its icon once.
+ */
+const summaryIcons = computed(() => {
+  const icons: { key: string; component: Component; denied: boolean }[] = [];
+  const seen = new Set<Component>();
+  for (const toolCall of toolCalls.value) {
+    const denied = isDeniedTool(toolCall);
+    const component = denied ? ShieldBanIcon : toolIconForName(toolCall.name);
+    if (seen.has(component)) continue;
+    seen.add(component);
+    icons.push({ key: toolCall.id, component, denied });
+  }
+  return icons;
+});
 
 /** Its steps by kind, as a folded tool group names them. */
 const summaryLabel = computed(() => {
@@ -161,20 +186,16 @@ function toggleExpanded(): void {
         <!-- Once done, the icons of its tool calls lead the summary, as a
              folded tool group's do. -->
         <span
-          v-if="!activity && toolCalls.length > 0"
+          v-if="!activity && summaryIcons.length > 0"
           class="flex shrink-0 items-center gap-1"
           data-tool-icons
         >
           <component
-            :is="
-              isDeniedTool(toolCall)
-                ? ShieldBanIcon
-                : toolIconForName(toolCall.name)
-            "
-            v-for="toolCall in toolCalls"
-            :key="toolCall.id"
+            :is="icon.component"
+            v-for="icon in summaryIcons"
+            :key="icon.key"
             class="size-4"
-            :class="isDeniedTool(toolCall) && 'text-warning'"
+            :class="icon.denied && 'text-warning'"
             aria-hidden="true"
           />
         </span>

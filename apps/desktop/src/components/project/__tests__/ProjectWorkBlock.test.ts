@@ -50,18 +50,19 @@ describe("ProjectWorkBlock", () => {
       entries: [
         { kind: "thinking", key: "a1:0", thinking: "**Plan** the read" },
         { kind: "tool", key: "a1:1", toolCall: read },
+        { kind: "tool", key: "a1:2", toolCall: { ...read, id: "t2" } },
       ],
     });
     expect(wrapper.find('[data-slot="work-block-note"]').exists()).toBe(false);
     expect(wrapper.get('[data-slot="work-block-label"]').text()).toBe(
-      "Read 1 files",
+      "Read 2 files",
     );
+    // Two reads show the read icon once.
     expect(
       wrapper
         .get('[data-slot="work-block-header"] [data-tool-icons]')
-        .findComponent(FileTextIcon)
-        .exists(),
-    ).toBe(true);
+        .findAllComponents(FileTextIcon),
+    ).toHaveLength(1);
     await wrapper.get('[data-slot="work-block-header"]').trigger("click");
     await flushPromises();
     const steps = wrapper.get('[data-slot="work-block-steps"]');
