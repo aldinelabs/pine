@@ -1933,7 +1933,6 @@ export default {
           "Die vollständigen Überlegungen des Modells zu diesem Schritt",
       },
       thinkingDuration: {
-        lessThanSecond: "<1 s",
         minutes: "{minutes} min {seconds} s",
         seconds: "{value} s",
       },

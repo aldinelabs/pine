@@ -1897,7 +1897,6 @@ export default {
         thinkingDialogDescription: "このステップでのモデルの思考の全文",
       },
       thinkingDuration: {
-        lessThanSecond: "1 秒未満",
         minutes: "{minutes} 分 {seconds} 秒",
         seconds: "{value} 秒",
       },

@@ -1887,7 +1887,6 @@ export default {
         thinkingDialogDescription: "The model's full reasoning for this step",
       },
       thinkingDuration: {
-        lessThanSecond: "<1s",
         minutes: "{minutes}m {seconds}s",
         seconds: "{value}s",
       },

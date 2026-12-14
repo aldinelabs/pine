@@ -1923,7 +1923,6 @@ export default {
           "El razonamiento completo del modelo en este paso",
       },
       thinkingDuration: {
-        lessThanSecond: "<1 s",
         minutes: "{minutes} min {seconds} s",
         seconds: "{value} s",
       },

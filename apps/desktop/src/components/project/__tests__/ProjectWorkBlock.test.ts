@@ -179,4 +179,23 @@ describe("ProjectWorkBlock", () => {
     );
     wrapper.unmount();
   });
+
+  it("times thinking under a second in tenths", () => {
+    const wrapper = mountBlock({
+      key: "a1:0",
+      live: true,
+      entries: [{ kind: "thinking", key: "a1:0", thinking: "Quick" }],
+      activity: {
+        kind: "thinking",
+        key: "a1:0",
+        active: false,
+        startedAt: 0,
+        durationMs: 400,
+      },
+    });
+    expect(wrapper.get('[data-slot="work-thinking-label"]').text()).toBe(
+      "Thought for 0.4s",
+    );
+    wrapper.unmount();
+  });
 });

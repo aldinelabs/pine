@@ -1927,7 +1927,6 @@ export default {
           "Le raisonnement complet du modèle pour cette étape",
       },
       thinkingDuration: {
-        lessThanSecond: "<1 s",
         minutes: "{minutes} min {seconds} s",
         seconds: "{value} s",
       },

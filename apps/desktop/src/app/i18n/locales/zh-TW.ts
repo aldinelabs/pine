@@ -1797,7 +1797,6 @@ export default {
         thinkingDialogDescription: "模型這一步的完整思考過程",
       },
       thinkingDuration: {
-        lessThanSecond: "不到 1 秒",
         minutes: "{minutes} 分 {seconds} 秒",
         seconds: "{value} 秒",
       },

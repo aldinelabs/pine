@@ -1874,7 +1874,6 @@ export default {
         thinkingDialogDescription: "이 단계에서 모델이 한 생각 전체",
       },
       thinkingDuration: {
-        lessThanSecond: "1초 미만",
         minutes: "{minutes}분 {seconds}초",
         seconds: "{value}초",
       },

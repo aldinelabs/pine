@@ -1901,7 +1901,6 @@ export default {
         thinkingDialogDescription: "Полные рассуждения модели на этом шаге",
       },
       thinkingDuration: {
-        lessThanSecond: "<1 с",
         minutes: "{minutes} мин {seconds} с",
         seconds: "{value} с",
       },

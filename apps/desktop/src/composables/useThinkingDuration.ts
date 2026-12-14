@@ -32,10 +32,8 @@ export function useThinkingDuration(): {
 
   function formatDuration(durationMs?: number): string | undefined {
     if (durationMs === undefined) return undefined;
-    if (durationMs < 1_000) {
-      return t("project.transcript.thinkingDuration.lessThanSecond");
-    }
-    const totalSeconds = Math.max(1, Math.round(durationMs / 1_000));
+    // Under a second reads as tenths too, like the rest of the first ten.
+    const totalSeconds = Math.round(durationMs / 1_000);
     if (totalSeconds < 60) {
       return t("project.transcript.thinkingDuration.seconds", {
         value:
