@@ -1267,7 +1267,7 @@ the user opens themselves do not pulse.
     session titles, headings, input placeholders and the model picker; your
     own messages, buttons, menus and the sidebar keep the interface font; it
     changes only how Pine looks, not how it writes), and under Reading:
-    Transcript style (Standard or Verbose; Verbose by default, see the
+    Transcript style (Standard or Verbose; Standard by default, see the
     standard transcript under the session transcript; applies to every open
     window; the Orchestrator's conversation is not affected) and inverted
     documents in dark mode.

@@ -48,8 +48,9 @@ export const TRANSCRIPT_MODE_STORAGE_KEY = TRANSCRIPT_MODE_PREFERENCE_KEY;
  */
 export type TranscriptMode = "verbose" | "standard";
 
+/** Standard unless the user chose verbose. */
 function parseTranscriptMode(value: string | null): TranscriptMode {
-  return value === "standard" ? "standard" : "verbose";
+  return value === "verbose" ? "verbose" : "standard";
 }
 
 export type ColorScheme = "light" | "dark";
@@ -198,7 +199,7 @@ function readStoredTranscriptMode(): TranscriptMode {
       preferenceStorage.getItem(TRANSCRIPT_MODE_STORAGE_KEY),
     );
   } catch {
-    return "verbose";
+    return "standard";
   }
 }
 
