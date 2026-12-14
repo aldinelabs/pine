@@ -83,7 +83,7 @@ describe("progress reports", () => {
       ]),
     ).toEqual([
       { type: "thinking", thinking: "Answer first, then check." },
-      { type: "text", text: "Probably the cache." },
+      { type: "text", text: "Probably the cache.", report: true },
       {
         type: "toolCall",
         toolCall: {
@@ -103,7 +103,7 @@ describe("progress reports", () => {
         { type: "text", text: "Final answer." },
       ]),
     ).toEqual([
-      { type: "text", text: "" },
+      { type: "text", text: "", report: true },
       { type: "text", text: "Final answer." },
     ]);
   });
@@ -123,7 +123,10 @@ describe("progress reports", () => {
         stopReason: "aborted",
         errorMessage: "Request was aborted",
       }),
-    ).toEqual([{ type: "text", text: "Probably the ca" }, { type: "stopped" }]);
+    ).toEqual([
+      { type: "text", text: "Probably the ca", report: true },
+      { type: "stopped" },
+    ]);
   });
 });
 

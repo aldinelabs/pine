@@ -984,7 +984,11 @@ describe("ProjectSessionService", () => {
         [{ type: "text", text: "Why is the build slow?" }],
         [
           { type: "text", text: "Let me check." },
-          { type: "text", text: "Probably the zanzibar cache." },
+          {
+            type: "text",
+            text: "Probably the zanzibar cache.",
+            report: true,
+          },
         ],
         [{ type: "text", text: "Confirmed." }],
       ]);

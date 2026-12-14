@@ -1439,7 +1439,7 @@ describe("session store", () => {
         name: "report_progress",
       },
     ]);
-    expect(blocks()).toEqual([{ type: "text", text: "" }]);
+    expect(blocks()).toEqual([{ type: "text", text: "", report: true }]);
 
     update([
       {
@@ -1449,7 +1449,9 @@ describe("session store", () => {
         input: { content: "Probably" },
       },
     ]);
-    expect(blocks()).toEqual([{ type: "text", text: "Probably" }]);
+    expect(blocks()).toEqual([
+      { type: "text", text: "Probably", report: true },
+    ]);
 
     update([
       {
@@ -1459,7 +1461,9 @@ describe("session store", () => {
         input: { content: "Probably the cache." },
       },
     ]);
-    expect(blocks()).toEqual([{ type: "text", text: "Probably the cache." }]);
+    expect(blocks()).toEqual([
+      { type: "text", text: "Probably the cache.", report: true },
+    ]);
 
     // Previews without usable content never shrink what is already shown.
     update([
@@ -1472,7 +1476,9 @@ describe("session store", () => {
         name: "report_progress",
       },
     ]);
-    expect(blocks()).toEqual([{ type: "text", text: "Probably the cache." }]);
+    expect(blocks()).toEqual([
+      { type: "text", text: "Probably the cache.", report: true },
+    ]);
 
     // A parallel call in the same message stays a tool call.
     update([
@@ -1492,7 +1498,7 @@ describe("session store", () => {
       },
     ]);
     const streamed = [
-      { type: "text", text: "Probably the cache. Checking." },
+      { type: "text", text: "Probably the cache. Checking.", report: true },
       {
         type: "toolCall",
         toolCall: expect.objectContaining({ id: "call-bash", name: "bash" }),

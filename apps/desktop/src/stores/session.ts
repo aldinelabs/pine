@@ -364,6 +364,7 @@ function progressReportBlock(
   return {
     type: "text",
     text: report || (current?.type === "text" ? current.text : ""),
+    report: true,
   };
 }
 
@@ -443,7 +444,11 @@ function applyAssistantMessageUpdates(
             update.input,
           );
           if (report) {
-            blocks[update.contentIndex] = { type: "text", text: report };
+            blocks[update.contentIndex] = {
+              type: "text",
+              text: report,
+              report: true,
+            };
           }
         }
         break;

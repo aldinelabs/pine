@@ -523,7 +523,8 @@ export interface PineSessionError {
 }
 
 export type PineContentBlock =
-  | { type: "text"; text: string }
+  /** `report` marks the text of a `report_progress` call. */
+  | { type: "text"; text: string; report?: true }
   | { type: "attachments"; attachments: PineAttachment[] }
   /** Passages the user quoted from the conversation. */
   | { type: "quotes"; quotes: PineQuote[] }
@@ -594,7 +595,8 @@ export function parseContentBlocks(content: unknown): PineContentBlock[] {
       // A progress report is reply text. The swap stays one block per content
       // index, which thinking timing and render keys rely on.
       const report = progressReportText(part.name, part.arguments);
-      if (report !== undefined) return [{ type: "text", text: report }];
+      if (report !== undefined)
+        return [{ type: "text", text: report, report: true }];
       return [
         {
           type: "toolCall",

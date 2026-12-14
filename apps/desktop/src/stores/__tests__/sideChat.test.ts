@@ -196,7 +196,7 @@ describe("side chat store", () => {
 
     expect(transcript).toHaveLength(1);
     expect(transcript[0]?.blocks).toEqual([
-      { type: "text", text: "Probably the cache." },
+      { type: "text", text: "Probably the cache.", report: true },
     ]);
   });
 });
