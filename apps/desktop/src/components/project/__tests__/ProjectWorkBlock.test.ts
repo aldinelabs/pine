@@ -140,7 +140,7 @@ describe("ProjectWorkBlock", () => {
     wrapper.unmount();
   });
 
-  it("shows the latest finished thinking paragraph in place of the note", () => {
+  it("shows the latest finished thinking paragraph after the timer", () => {
     const wrapper = mountBlock({
       key: "a1:0",
       live: true,
@@ -149,18 +149,25 @@ describe("ProjectWorkBlock", () => {
         kind: "thinking",
         key: "a1:2",
         active: true,
+        startedAt: Date.now() - 2_500,
         text: "**Plan**\n\nFinished   paragraph\nhere\n\nStill writ",
       },
       note: { kind: "text", key: "a1:1", text: "Checking." },
     });
-    expect(wrapper.find('[data-slot="work-block-note"]').exists()).toBe(false);
-    expect(wrapper.get('[data-slot="work-thinking-ticker"]').text()).toBe(
+    const label = wrapper.get('[data-slot="work-block-label"]');
+    expect(label.get('[data-slot="work-thinking-label"]').text()).toBe(
+      "Thinking (2.5s)",
+    );
+    expect(label.get('[data-slot="work-thinking-paragraph"]').text()).toBe(
       "Finished paragraph here",
+    );
+    expect(wrapper.get('[data-slot="work-block-note"]').text()).toContain(
+      "Checking.",
     );
     wrapper.unmount();
   });
 
-  it("keeps the note until a thinking paragraph is finished", () => {
+  it("shows no paragraph until one is finished", () => {
     const wrapper = mountBlock({
       key: "a1:0",
       live: true,
@@ -171,13 +178,9 @@ describe("ProjectWorkBlock", () => {
         active: true,
         text: "Still writing the first",
       },
-      note: { kind: "text", key: "a1:1", text: "Checking." },
     });
-    expect(wrapper.find('[data-slot="work-thinking-ticker"]').exists()).toBe(
+    expect(wrapper.find('[data-slot="work-thinking-paragraph"]').exists()).toBe(
       false,
-    );
-    expect(wrapper.get('[data-slot="work-block-note"]').text()).toContain(
-      "Checking.",
     );
     wrapper.unmount();
   });

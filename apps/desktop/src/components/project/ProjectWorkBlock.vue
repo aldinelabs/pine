@@ -31,7 +31,6 @@ import type { PineToolCall } from "@/shared/sessions";
 import ProjectThinkingLine from "./ProjectThinkingLine.vue";
 import ProjectToolCallMarker from "./ProjectToolCallMarker.vue";
 import ProjectWorkThinkingLabel from "./ProjectWorkThinkingLabel.vue";
-import ProjectWorkThinkingTicker from "./ProjectWorkThinkingTicker.vue";
 import type { WorkSegment } from "./standardTranscript";
 import {
   countToolKinds,
@@ -124,10 +123,9 @@ const activityIcon = computed(() => {
 });
 
 /**
- * Thinking being written, shown on the second line while it lasts: its
- * latest finished paragraph, so the line keeps one paragraph behind and
- * never shows one still being written. Until a paragraph is finished the
- * line keeps the latest note.
+ * The latest finished paragraph of the thinking being written, on one line
+ * after the first line's timer: it keeps one paragraph behind and never
+ * shows one still being written.
  */
 const thinkingText = computed(() => {
   const current = props.segment.live ? props.segment.activity : undefined;
@@ -136,13 +134,17 @@ const thinkingText = computed(() => {
   const paragraphs = current.text.split(/\n\s*\n/);
   // The last part is the paragraph still being written.
   for (let index = paragraphs.length - 2; index >= 0; index -= 1)
-    if (paragraphs[index].trim()) return paragraphs[index];
+    if (paragraphs[index].trim())
+      return paragraphs[index]
+        .replace(/[*_`#>~]+/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
   return undefined;
 });
 
 /** The second line: the text being written, or else the latest note. */
 const line = computed(() => {
-  if (!props.segment.live || thinkingText.value) return undefined;
+  if (!props.segment.live) return undefined;
   const text = props.segment.draft ?? props.segment.note;
   if (!text) return undefined;
   return { key: text.key, text: text.text, streaming: !!props.segment.draft };
@@ -276,12 +278,19 @@ function toggleExpanded(): void {
               awaitingApprovalToolCallIds?.has(activityToolCall.id) ?? false
             "
           />
-          <ProjectWorkThinkingLabel
-            v-else-if="activity?.kind === 'thinking'"
-            :active="activity.active"
-            :started-at="activity.startedAt"
-            :duration-ms="activity.durationMs"
-          />
+          <template v-else-if="activity?.kind === 'thinking'">
+            <ProjectWorkThinkingLabel
+              :active="activity.active"
+              :started-at="activity.startedAt"
+              :duration-ms="activity.durationMs"
+            />
+            <span
+              v-if="thinkingText"
+              data-slot="work-thinking-paragraph"
+              class="ml-2"
+              >{{ thinkingText }}</span
+            >
+          </template>
           <span v-else-if="activity?.kind === 'writing'" class="shimmer">{{
             t("project.transcript.workBlock.writing")
           }}</span>
@@ -361,14 +370,8 @@ function toggleExpanded(): void {
       enter-from-class="opacity-0"
       leave-to-class="opacity-0"
     >
-      <ProjectWorkThinkingTicker
-        v-if="thinkingText"
-        key="thinking"
-        class="mt-3"
-        :text="thinkingText"
-      />
       <Bubble
-        v-else-if="line"
+        v-if="line"
         :key="line.key"
         data-slot="work-block-note"
         :data-muted="line.streaming ? undefined : 'true'"

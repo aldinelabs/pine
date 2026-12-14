@@ -301,10 +301,9 @@ From top to bottom:
      once as each new step starts;
      the second shows the latest text the agent wrote between steps, in the
      same size as a reply but grey, fading out as a newer one fades in.
-     While the agent is thinking, the second line instead shows its latest
-     finished reasoning paragraph, on one grey line cut off at the end, so
-     it stays one paragraph behind; until a paragraph is finished, and once
-     the thinking ends, it shows the latest text. Tool
+     While the agent is thinking, the first line follows "Thinking (…)"
+     with its latest finished reasoning paragraph, cut off at the end of
+     the line, so it stays one paragraph behind. Tool
      calls and reasoning do not stream: a tool call appears once its
      parameters are complete, a reasoning run once it has ended. Text written
      after the latest step streams into the second line in the reply's
