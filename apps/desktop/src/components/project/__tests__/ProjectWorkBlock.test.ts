@@ -140,7 +140,7 @@ describe("ProjectWorkBlock", () => {
     wrapper.unmount();
   });
 
-  it("streams thinking on one line in place of the note", () => {
+  it("shows the start of the paragraph being thought in place of the note", () => {
     const wrapper = mountBlock({
       key: "a1:0",
       live: true,
@@ -149,13 +149,13 @@ describe("ProjectWorkBlock", () => {
         kind: "thinking",
         key: "a1:2",
         active: true,
-        text: "First line\n\n- second   line",
+        text: "**Plan**\n\nSecond   paragraph\nstill going",
       },
       note: { kind: "text", key: "a1:1", text: "Checking." },
     });
     expect(wrapper.find('[data-slot="work-block-note"]').exists()).toBe(false);
     expect(wrapper.get('[data-slot="work-thinking-ticker"]').text()).toBe(
-      "First line - second line",
+      "Second paragraph still going",
     );
     wrapper.unmount();
   });
