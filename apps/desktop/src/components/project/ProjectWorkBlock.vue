@@ -9,6 +9,7 @@ import {
 import {
   computed,
   nextTick,
+  onBeforeUnmount,
   ref,
   useId,
   useTemplateRef,
@@ -123,6 +124,28 @@ const line = computed(() => {
   if (!text) return undefined;
   return { key: text.key, text: text.text, streaming: !!props.segment.draft };
 });
+/**
+ * Text that stops streaming in front of the reader keeps its streaming
+ * render until its last fade has played, as the verbose transcript's text
+ * does: switching at once re-lays it out while the transcript follows the
+ * bottom. Text that was a note from the start renders as final at once.
+ */
+const SETTLE_AFTER_END_MS = 1_000;
+const settlingKey = ref<string>();
+let settleTimer: ReturnType<typeof setTimeout> | undefined;
+watch(
+  () => [line.value?.key, line.value?.streaming] as const,
+  ([key, streaming], [previousKey, wasStreaming]) => {
+    if (!key || streaming || !wasStreaming || key !== previousKey) return;
+    clearTimeout(settleTimer);
+    settlingKey.value = key;
+    settleTimer = setTimeout(() => {
+      settlingKey.value = undefined;
+    }, SETTLE_AFTER_END_MS);
+  },
+);
+onBeforeUnmount(() => clearTimeout(settleTimer));
+
 /** Rendered block by block, so a flush re-renders only the block being
  * written; one view per text, kept as it turns from draft to note. */
 let lineView: { key: string; view: MarkdownBlockView } | undefined;
@@ -131,7 +154,10 @@ const lineBlocks = computed(() => {
   if (!current) return [];
   if (lineView?.key !== current.key)
     lineView = { key: current.key, view: createMarkdownBlockView() };
-  return lineView.view(current.text, !current.streaming);
+  return lineView.view(
+    current.text,
+    !current.streaming && settlingKey.value !== current.key,
+  );
 });
 
 const panel = useTemplateRef<HTMLElement>("panel");

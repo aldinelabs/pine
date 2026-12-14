@@ -1,7 +1,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { FileTextIcon, BrainIcon, CheckIcon } from "@lucide/vue";
 import { createPinia } from "pinia";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
 import type { PineToolCall } from "@/shared/sessions";
 import ProjectWorkBlock from "../ProjectWorkBlock.vue";
@@ -23,6 +23,8 @@ function mountBlock(segment: WorkSegment) {
 }
 
 describe("ProjectWorkBlock", () => {
+  afterEach(() => vi.useRealTimers());
+
   it("shows the latest step and the latest text while live", () => {
     const wrapper = mountBlock({
       key: "a1:0",
@@ -85,6 +87,7 @@ describe("ProjectWorkBlock", () => {
   });
 
   it("streams the text being written in the reply's color, then greys it in place", async () => {
+    vi.useFakeTimers();
     const draft = { kind: "text" as const, key: "a1:1", text: "Maybe" };
     const wrapper = mountBlock({
       key: "a1:0",
@@ -110,6 +113,18 @@ describe("ProjectWorkBlock", () => {
     const muted = wrapper.get('[data-slot="work-block-note"]');
     expect(muted.element).toBe(note.element);
     expect(muted.attributes("data-muted")).toBe("true");
+    // It keeps its streaming render until its last fade has played.
+    expect(
+      muted.find('.markdown-content[data-streaming="true"]').exists(),
+    ).toBe(true);
+    vi.advanceTimersByTime(1_000);
+    await flushPromises();
+    expect(
+      wrapper
+        .get('[data-slot="work-block-note"]')
+        .find('.markdown-content[data-streaming="true"]')
+        .exists(),
+    ).toBe(false);
     wrapper.unmount();
   });
 });
