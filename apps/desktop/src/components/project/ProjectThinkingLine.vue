@@ -46,7 +46,7 @@ const line = computed(() =>
   <Dialog v-model:open="open">
     <DialogContent
       :class="[
-        'flex max-h-[85dvh] flex-col overflow-hidden sm:max-w-2xl',
+        'flex h-[70dvh] flex-col overflow-hidden sm:max-w-2xl',
         PHONE_FULLSCREEN_DIALOG,
       ]"
       data-testid="work-thinking-dialog"
@@ -57,7 +57,7 @@ const line = computed(() =>
           t("project.transcript.workBlock.thinkingDialogDescription")
         }}</DialogDescription>
       </DialogHeader>
-      <DialogScrollArea class="flex-1">
+      <DialogScrollArea class="flex-1" viewport-class="scroll-fade-y">
         <MarkdownContent
           :source="thinking"
           final
