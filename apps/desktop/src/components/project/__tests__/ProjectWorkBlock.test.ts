@@ -139,4 +139,24 @@ describe("ProjectWorkBlock", () => {
     expect(header.findComponent(CheckIcon).exists()).toBe(true);
     wrapper.unmount();
   });
+
+  it("streams thinking on one line in place of the note", () => {
+    const wrapper = mountBlock({
+      key: "a1:0",
+      live: true,
+      entries: [{ kind: "tool", key: "a1:0", toolCall: read }],
+      activity: {
+        kind: "thinking",
+        key: "a1:2",
+        active: true,
+        text: "First line\n\n- second   line",
+      },
+      note: { kind: "text", key: "a1:1", text: "Checking." },
+    });
+    expect(wrapper.find('[data-slot="work-block-note"]').exists()).toBe(false);
+    expect(wrapper.get('[data-slot="work-thinking-ticker"]').text()).toBe(
+      "First line - second line",
+    );
+    wrapper.unmount();
+  });
 });

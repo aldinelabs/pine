@@ -31,6 +31,7 @@ import type { PineToolCall } from "@/shared/sessions";
 import ProjectThinkingLine from "./ProjectThinkingLine.vue";
 import ProjectToolCallMarker from "./ProjectToolCallMarker.vue";
 import ProjectWorkThinkingLabel from "./ProjectWorkThinkingLabel.vue";
+import ProjectWorkThinkingTicker from "./ProjectWorkThinkingTicker.vue";
 import type { WorkSegment } from "./standardTranscript";
 import {
   countToolKinds,
@@ -122,9 +123,17 @@ const activityIcon = computed(() => {
   return undefined;
 });
 
+/** Thinking being written, shown on the second line while it lasts. */
+const thinkingText = computed(() => {
+  const current = props.segment.live ? props.segment.activity : undefined;
+  return current?.kind === "thinking" && current.active && current.text
+    ? current.text
+    : undefined;
+});
+
 /** The second line: the text being written, or else the latest note. */
 const line = computed(() => {
-  if (!props.segment.live) return undefined;
+  if (!props.segment.live || thinkingText.value) return undefined;
   const text = props.segment.draft ?? props.segment.note;
   if (!text) return undefined;
   return { key: text.key, text: text.text, streaming: !!props.segment.draft };
@@ -343,8 +352,14 @@ function toggleExpanded(): void {
       enter-from-class="opacity-0"
       leave-to-class="opacity-0"
     >
+      <ProjectWorkThinkingTicker
+        v-if="thinkingText"
+        key="thinking"
+        class="mt-3"
+        :text="thinkingText"
+      />
       <Bubble
-        v-if="line"
+        v-else-if="line"
         :key="line.key"
         data-slot="work-block-note"
         :data-muted="line.streaming ? undefined : 'true'"

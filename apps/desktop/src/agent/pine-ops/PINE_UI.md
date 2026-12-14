@@ -300,7 +300,11 @@ From top to bottom:
      be the final answer is being written, or "Working") and switches at
      once as each new step starts;
      the second shows the latest text the agent wrote between steps, in the
-     same size as a reply but grey, fading out as a newer one fades in. Tool
+     same size as a reply but grey, fading out as a newer one fades in.
+     While the agent is thinking, the second line instead shows its
+     reasoning as it is written, on one grey line with line breaks read as
+     spaces, gliding left to keep the newest words in view; the latest text
+     comes back once the thinking ends. Tool
      calls and reasoning do not stream: a tool call appears once its
      parameters are complete, a reasoning run once it has ended. Text written
      after the latest step streams into the second line in the reply's

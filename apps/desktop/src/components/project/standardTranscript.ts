@@ -34,6 +34,8 @@ export type WorkActivity =
       key: string;
       /** Still being written. */
       active: boolean;
+      /** The text so far, while it is being written. */
+      text?: string;
       startedAt?: number;
       durationMs?: number;
     }
@@ -139,6 +141,7 @@ export function layoutStandardTurn(
             kind: "thinking",
             key,
             active: tail,
+            ...(tail ? { text: block.thinking } : {}),
             ...(timing ? { startedAt: timing.startedAt } : {}),
             ...(timing?.durationMs !== undefined
               ? { durationMs: timing.durationMs }
@@ -239,6 +242,7 @@ function sameActivity(a?: WorkActivity, b?: WorkActivity): boolean {
     const other = b as typeof a;
     return (
       a.active === other.active &&
+      a.text === other.text &&
       a.startedAt === other.startedAt &&
       a.durationMs === other.durationMs
     );

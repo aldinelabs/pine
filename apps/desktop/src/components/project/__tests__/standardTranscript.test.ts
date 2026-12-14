@@ -143,7 +143,11 @@ describe("layoutStandardTurn", () => {
     ];
     const segment = work(layoutStandardTurn(turn, true).get("a1"));
     expect(segment.entries).toEqual([]);
-    expect(segment.activity).toMatchObject({ kind: "thinking" });
+    expect(segment.activity).toMatchObject({
+      kind: "thinking",
+      active: true,
+      text: "Hmm",
+    });
   });
 
   it("keeps a progress report and starts a new block after it", () => {
