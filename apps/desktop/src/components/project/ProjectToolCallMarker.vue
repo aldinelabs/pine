@@ -8,6 +8,7 @@ import {
   ShieldBanIcon,
 } from "@lucide/vue";
 import { getActivePinia } from "pinia";
+import { createReusableTemplate } from "@vueuse/core";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
@@ -90,6 +91,9 @@ const props = defineProps<{
   awaitingApproval?: boolean;
   /** Only the label's text, for the Orchestrator's typing bubble. */
   labelOnly?: boolean;
+  /** With labelOnly: the label's parts styled as the marker shows them
+   * (operation, monospace target, favicon, edit counts), for one line. */
+  styled?: boolean;
   /** Open a project file in Pine when the tool view resolves to a file action. */
   openFile?: (
     path: string,
@@ -97,6 +101,7 @@ const props = defineProps<{
   ) => boolean | Promise<boolean>;
 }>();
 const { t, locale } = useI18n();
+const [DefineLabel, ReuseLabel] = createReusableTemplate();
 // Markers also render outside the app shell (dialogs, previews) without Pinia.
 const projectStore = getActivePinia() ? useProjectStore() : null;
 const sessionStore = getActivePinia() ? useSessionStore() : null;
@@ -1822,8 +1827,85 @@ const fullText = computed(() => {
 </script>
 
 <template>
+  <!-- The label's parts, styled: the marker's content and the styled
+       label-only line share them. -->
+  <DefineLabel>
+    <span v-if="presentation.before">{{ presentation.before }}</span>
+    <span v-if="presentation.operation" class="font-medium"
+      >{{ presentation.operation }}{{ presentation.separator }}</span
+    >
+    <img
+      v-if="presentation.faviconDataUrl && !faviconError"
+      data-tool-favicon
+      aria-hidden="true"
+      alt=""
+      :src="presentation.faviconDataUrl"
+      class="ml-0.5 mr-1.5 inline-block size-4 shrink-0 rounded-sm object-contain align-[-0.2em]"
+      @error="faviconError = true"
+    />
+    <span
+      v-if="
+        !presentation.operation &&
+        presentation.separator === ' ' &&
+        presentation.target
+      "
+      aria-hidden="true"
+      data-tool-target-separator
+      >{{ presentation.separator }}</span
+    >
+    <code
+      v-if="presentation.target && presentation.targetMono"
+      class="font-mono text-sm font-normal"
+      >{{ presentation.target }}</code
+    ><span v-else-if="presentation.target" class="text-sm font-normal">{{
+      presentation.target
+    }}</span
+    ><span
+      v-if="presentation.purpose"
+      data-tool-purpose
+      class="ml-1 font-semibold"
+      >{{ presentation.purpose }}</span
+    ><span
+      v-if="editDiffCount && !isDenied"
+      data-edit-diff
+      class="ml-1 inline-flex gap-1"
+      ><span
+        class="font-mono text-xs font-normal text-emerald-600 dark:text-emerald-400"
+        >+{{ editDiffCount.added }}</span
+      >
+      <span class="font-mono text-xs font-normal text-destructive"
+        >-{{ editDiffCount.removed }}</span
+      ></span
+    ><span
+      v-if="writeLineCount && !isDenied"
+      data-write-lines
+      class="ml-1 font-mono text-sm font-normal text-emerald-600 dark:text-emerald-400"
+      >{{
+        t("project.transcript.tools.writeLines", { count: writeLineCount })
+      }}</span
+    ><span v-if="presentation.after">{{ presentation.after }}</span
+    ><span
+      v-if="isStopped"
+      data-tool-stopped
+      class="text-sm font-normal text-muted-foreground"
+      >{{ " · "
+      }}{{ t("project.transcript.toolDetails.statuses.stopped") }}</span
+    >
+  </DefineLabel>
   <span
-    v-if="labelOnly"
+    v-if="labelOnly && styled"
+    data-slot="tool-call-label"
+    :class="
+      isDenied
+        ? 'text-warning'
+        : isActive
+          ? shimmerClass
+          : toolCall.status === 'error' && !isStopped && 'text-destructive'
+    "
+    ><ReuseLabel
+  /></span>
+  <span
+    v-else-if="labelOnly"
     data-slot="tool-call-label"
     :class="isActive ? shimmerClass : undefined"
     >{{ fullText }}</span
@@ -1871,67 +1953,7 @@ const fullText = computed(() => {
         "
         :title="fullText"
       >
-        <span v-if="presentation.before">{{ presentation.before }}</span>
-        <span v-if="presentation.operation" class="font-medium"
-          >{{ presentation.operation }}{{ presentation.separator }}</span
-        >
-        <img
-          v-if="presentation.faviconDataUrl && !faviconError"
-          data-tool-favicon
-          aria-hidden="true"
-          alt=""
-          :src="presentation.faviconDataUrl"
-          class="ml-0.5 mr-1.5 inline-block size-4 shrink-0 rounded-sm object-contain align-[-0.2em]"
-          @error="faviconError = true"
-        />
-        <span
-          v-if="
-            !presentation.operation &&
-            presentation.separator === ' ' &&
-            presentation.target
-          "
-          aria-hidden="true"
-          data-tool-target-separator
-          >{{ presentation.separator }}</span
-        >
-        <code
-          v-if="presentation.target && presentation.targetMono"
-          class="font-mono text-sm font-normal"
-          >{{ presentation.target }}</code
-        ><span v-else-if="presentation.target" class="text-sm font-normal">{{
-          presentation.target
-        }}</span
-        ><span
-          v-if="presentation.purpose"
-          data-tool-purpose
-          class="ml-1 font-semibold"
-          >{{ presentation.purpose }}</span
-        ><span
-          v-if="editDiffCount && !isDenied"
-          data-edit-diff
-          class="ml-1 inline-flex gap-1"
-          ><span
-            class="font-mono text-xs font-normal text-emerald-600 dark:text-emerald-400"
-            >+{{ editDiffCount.added }}</span
-          >
-          <span class="font-mono text-xs font-normal text-destructive"
-            >-{{ editDiffCount.removed }}</span
-          ></span
-        ><span
-          v-if="writeLineCount && !isDenied"
-          data-write-lines
-          class="ml-1 font-mono text-sm font-normal text-emerald-600 dark:text-emerald-400"
-          >{{
-            t("project.transcript.tools.writeLines", { count: writeLineCount })
-          }}</span
-        ><span v-if="presentation.after">{{ presentation.after }}</span
-        ><span
-          v-if="isStopped"
-          data-tool-stopped
-          class="text-sm font-normal text-muted-foreground"
-          >{{ " · "
-          }}{{ t("project.transcript.toolDetails.statuses.stopped") }}</span
-        >
+        <ReuseLabel />
       </MarkerContent>
     </Marker>
   </ProjectToolCallDialog>

@@ -337,6 +337,7 @@ function toggleExpanded(): void {
           <ProjectToolCallMarker
             v-if="activityToolCall"
             label-only
+            styled
             :tool-call="activityToolCall"
             :reviewing="reviewingToolCallIds?.has(activityToolCall.id) ?? false"
             :awaiting-approval="

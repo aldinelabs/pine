@@ -216,4 +216,17 @@ describe("ProjectWorkBlock", () => {
     expect(header.findComponent(BrainIcon).exists()).toBe(true);
     wrapper.unmount();
   });
+
+  it("styles the latest tool call's label as its marker does", () => {
+    const wrapper = mountBlock({
+      key: "a1:0",
+      live: true,
+      entries: [{ kind: "tool", key: "a1:0", toolCall: read }],
+      activity: { kind: "tool", key: "a1:0", toolCall: read },
+    });
+    const label = wrapper.get('[data-slot="work-block-label"]');
+    expect(label.find("code").exists()).toBe(true);
+    expect(label.get("code").text()).toContain("main.ts");
+    wrapper.unmount();
+  });
 });

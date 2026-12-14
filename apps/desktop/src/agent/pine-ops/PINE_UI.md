@@ -294,7 +294,8 @@ From top to bottom:
      final answer folds into one work block instead of the reasoning markers,
      tool call groups and in-between reply text described here (which is
      the Verbose style). While the turn works, the block is two lines. The
-     first names the latest step (the tool call as its marker words it,
+     first names the latest step (the tool call as its marker words and
+     styles it, with file names and commands in monospace,
      "Thinking (…)" with the running time as the reasoning markers show it,
      then "Thought for …" once it ends, "Writing" while text that may be the
      final answer is being written, or "Working") and switches at once as
