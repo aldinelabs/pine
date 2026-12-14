@@ -2,24 +2,17 @@
 import { computed } from "vue";
 
 /**
- * Thinking as it is written, on one line: the start of the paragraph being
- * written, cut off at the end, holding still until the next paragraph
- * begins. Line breaks within a paragraph read as spaces.
+ * A finished thinking paragraph on one line, cut off at the end. Line
+ * breaks within it read as spaces.
  */
 const props = defineProps<{ text: string }>();
 
-const line = computed(() => {
-  const paragraphs = props.text
-    .split(/\n\s*\n/)
-    .map((paragraph) =>
-      paragraph
-        .replace(/[*_`#>~]+/g, "")
-        .replace(/\s+/g, " ")
-        .trim(),
-    )
-    .filter(Boolean);
-  return paragraphs.at(-1) ?? "";
-});
+const line = computed(() =>
+  props.text
+    .replace(/[*_`#>~]+/g, "")
+    .replace(/\s+/g, " ")
+    .trim(),
+);
 </script>
 
 <template>

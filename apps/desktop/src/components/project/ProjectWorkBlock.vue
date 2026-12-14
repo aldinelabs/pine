@@ -123,12 +123,21 @@ const activityIcon = computed(() => {
   return undefined;
 });
 
-/** Thinking being written, shown on the second line while it lasts. */
+/**
+ * Thinking being written, shown on the second line while it lasts: its
+ * latest finished paragraph, so the line keeps one paragraph behind and
+ * never shows one still being written. Until a paragraph is finished the
+ * line keeps the latest note.
+ */
 const thinkingText = computed(() => {
   const current = props.segment.live ? props.segment.activity : undefined;
-  return current?.kind === "thinking" && current.active && current.text
-    ? current.text
-    : undefined;
+  if (current?.kind !== "thinking" || !current.active || !current.text)
+    return undefined;
+  const paragraphs = current.text.split(/\n\s*\n/);
+  // The last part is the paragraph still being written.
+  for (let index = paragraphs.length - 2; index >= 0; index -= 1)
+    if (paragraphs[index].trim()) return paragraphs[index];
+  return undefined;
 });
 
 /** The second line: the text being written, or else the latest note. */
