@@ -1,0 +1,171 @@
+import { computed, onBeforeUnmount, ref, watch, type Ref } from "vue";
+import { useFlipFollowScroll } from "@/composables/useFlipFollowScroll";
+
+/** Scroll position past which an edge counts as scrollable (fade shown). */
+const FADE_EDGE_THRESHOLD = 1;
+/** Within this distance of the end the panel follows again. */
+const NEAR_END_PX = 24;
+
+export interface FollowingPanelOptions {
+  /** The scrolling element. It has no vertical padding. */
+  panel: Readonly<Ref<HTMLElement | null>>;
+  /** Its only child, whose height is the content's. */
+  body: Readonly<Ref<HTMLElement | null>>;
+  expanded: Readonly<Ref<boolean>>;
+  /** Content is still being added at the end. */
+  live: Readonly<Ref<boolean>>;
+}
+
+/**
+ * A panel of limited height that glides to its newest content while `live`,
+ * until the reader scrolls up in it; back at the end, it follows again. Pair
+ * it with the `following-panel-fade` class and `data-scrollable`.
+ */
+export function useFollowingPanel({
+  panel,
+  body,
+  expanded,
+  live,
+}: FollowingPanelOptions) {
+  const isFollowing = ref(true);
+  let hasUserIntent = false;
+  /** Panel scroll range, measured after layout by the resize observer. */
+  let range: number | undefined;
+  /** The end the panel was last sent to, so a repeat report does nothing. */
+  let lastPinTarget: number | undefined;
+  /** The panel was just opened: its next size report glides it to the end. */
+  let pendingOpenPin = false;
+  /** Glides the body on the compositor; the panel scrolls once per update. */
+  const glide = useFlipFollowScroll({
+    scroller: () => panel.value,
+    content: () => body.value,
+  });
+  let observer: ResizeObserver | undefined;
+  const hasHiddenContentAbove = ref(false);
+  const hasHiddenContentBelow = ref(false);
+
+  /** Records which edges hide content; the fade attribute follows from it. */
+  function updateScrollEdges(scrollTop: number, maxTop: number): void {
+    const above = scrollTop > FADE_EDGE_THRESHOLD;
+    const below = maxTop - scrollTop > FADE_EDGE_THRESHOLD;
+    if (hasHiddenContentAbove.value !== above)
+      hasHiddenContentAbove.value = above;
+    if (hasHiddenContentBelow.value !== below)
+      hasHiddenContentBelow.value = below;
+  }
+
+  /**
+   * While following, the end is never faded: the newest line sits at the
+   * bottom edge and must stay readable. Content that grows below the edge
+   * before the panel glides to it would otherwise flicker the fade on with
+   * every update.
+   */
+  const scrollableAttr = computed(() => {
+    const below =
+      hasHiddenContentBelow.value && !(live.value && isFollowing.value);
+    const edges = [
+      hasHiddenContentAbove.value && "start",
+      below && "end",
+    ].filter(Boolean);
+    return edges.length > 0 ? edges.join(" ") : undefined;
+  });
+
+  /**
+   * Runs after layout whenever the content grows or reflows, so the
+   * measurements here force no extra layout. While following (and once after
+   * opening) the panel glides to the end: one scroll write and one compositor
+   * animation per update, nothing per frame.
+   */
+  function handleBodyResize(): void {
+    if (!panel.value || !body.value) return;
+    // The body's layout height ignores the glide's transform, which a
+    // scrollHeight read would include.
+    const target = Math.max(
+      0,
+      body.value.offsetHeight - panel.value.clientHeight,
+    );
+    range = target;
+    updateScrollEdges(panel.value.scrollTop, target);
+    if (!expanded.value) return;
+    const pin = pendingOpenPin || (live.value && isFollowing.value);
+    if (!pin || target === lastPinTarget) return;
+    pendingOpenPin = false;
+    lastPinTarget = target;
+    glide.glideTo(target);
+  }
+
+  /** Follow the end again, as before the reader scrolled. */
+  function resume(): void {
+    isFollowing.value = true;
+  }
+
+  /** The next size report (the first one after mounting) glides to the end. */
+  function pinOnNextResize(): void {
+    pendingOpenPin = true;
+    lastPinTarget = undefined;
+  }
+
+  /** The reader opened the panel: glide to the end and follow it. */
+  function openAtEnd(): void {
+    resume();
+    pinOnNextResize();
+    // Reopened before the fold finished: the body never left, so no size
+    // report follows; the last measured range still holds.
+    if (range === undefined) return;
+    pendingOpenPin = false;
+    lastPinTarget = range;
+    glide.glideTo(range);
+  }
+
+  function handleScroll(event: Event): void {
+    const element = event.currentTarget as HTMLElement;
+    // The range comes from the last resize report; only the position is read.
+    const maxTop =
+      range ?? Math.max(0, element.scrollHeight - element.clientHeight);
+    const scrollTop = element.scrollTop;
+    updateScrollEdges(scrollTop, maxTop);
+    if (maxTop - scrollTop <= NEAR_END_PX) isFollowing.value = true;
+    else if (hasUserIntent) isFollowing.value = false;
+    hasUserIntent = false;
+  }
+
+  /** The user takes over: a running glide stops where it shows. */
+  function markUserIntent(): void {
+    hasUserIntent = true;
+    glide.interrupt();
+  }
+
+  watch(expanded, (open) => {
+    if (!open) glide.interrupt();
+  });
+  watch(
+    body,
+    (element, previous) => {
+      if (previous) observer?.unobserve(previous);
+      if (!element) {
+        // The panel unmounted on collapse; it remeasures when it mounts again.
+        glide.cancel();
+        range = undefined;
+        lastPinTarget = undefined;
+        return;
+      }
+      if (typeof ResizeObserver === "undefined") return;
+      observer ??= new ResizeObserver(handleBodyResize);
+      observer.observe(element);
+    },
+    { immediate: true },
+  );
+  onBeforeUnmount(() => {
+    observer?.disconnect();
+    observer = undefined;
+  });
+
+  return {
+    scrollableAttr,
+    handleScroll,
+    markUserIntent,
+    openAtEnd,
+    pinOnNextResize,
+    resume,
+  };
+}

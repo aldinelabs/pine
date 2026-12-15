@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useFlipFollowScroll } from "@/composables/useFlipFollowScroll";
+import { useFollowingPanel } from "@/composables/useFollowingPanel";
 import { useMountedWhileOpen } from "@/composables/useMountedWhileOpen";
 import {
   nextElapsedTickDelay,
@@ -43,27 +43,8 @@ const scroller = useOptionalMessageScrollerContext();
 const isExpanded = ref(false);
 /** Matches the 500ms grid-rows collapse transition below. */
 const isContentMounted = useMountedWhileOpen(isExpanded, 500);
-const isFollowingThinking = ref(true);
-const hasThinkingUserScrollIntent = ref(false);
 const now = ref(Date.now());
 let elapsedTimer: number | undefined;
-/** Panel scroll range, measured after layout by the resize observer. */
-let panelMetrics: { range: number } | undefined;
-/** The bottom the panel was last sent to, so a repeat report does nothing. */
-let lastPinTarget: number | undefined;
-/** The panel was just opened: its next size report glides it to the bottom. */
-let pendingOpenPin = false;
-/** Glides the body on the compositor; the panel scrolls once per update. */
-const follow = useFlipFollowScroll({
-  scroller: () => thinkingContent.value,
-  content: () => thinkingBody.value,
-});
-let bodyObserver: ResizeObserver | undefined;
-/** Scroll position past which an edge counts as scrollable (fade shown). */
-const FADE_EDGE_THRESHOLD = 1;
-const hasHiddenContentAbove = ref(false);
-const hasHiddenContentBelow = ref(false);
-
 const isStreaming = computed(
   () => props.message.thinkingStatus === "streaming",
 );
@@ -289,100 +270,18 @@ function syncElapsedTimer(streaming: boolean): void {
   scheduleElapsedTick();
 }
 
-/** Records which edges hide content; the fade attribute follows from it. */
-function updateScrollEdges(scrollTop: number, maxTop: number): void {
-  const above = scrollTop > FADE_EDGE_THRESHOLD;
-  const below = maxTop - scrollTop > FADE_EDGE_THRESHOLD;
-  if (hasHiddenContentAbove.value !== above)
-    hasHiddenContentAbove.value = above;
-  if (hasHiddenContentBelow.value !== below)
-    hasHiddenContentBelow.value = below;
-}
-
-/**
- * While following the stream the bottom is never faded: the newest line sits
- * at the bottom edge and must stay readable. Text that grows below the edge
- * before the panel glides to it would otherwise flicker the fade on with
- * every update.
- */
-const scrollableAttr = computed(() => {
-  const below =
-    hasHiddenContentBelow.value &&
-    !(isStreaming.value && isFollowingThinking.value);
-  const edges = [hasHiddenContentAbove.value && "start", below && "end"].filter(
-    Boolean,
-  );
-  return edges.length > 0 ? edges.join(" ") : undefined;
+/** While thinking streams, the open panel glides to its newest line. */
+const follow = useFollowingPanel({
+  panel: thinkingContent,
+  body: thinkingBody,
+  expanded: isExpanded,
+  live: isStreaming,
 });
-
-/**
- * Runs after layout whenever the rendered thinking grows or reflows, so the
- * measurements here force no extra layout. While following the stream (and
- * once after opening) the panel glides to the newest line: one scroll write
- * and one compositor animation per update (at most four a second), nothing
- * per frame.
- */
-function handleThinkingBodyResize(): void {
-  const content = thinkingContent.value;
-  const body = thinkingBody.value;
-  if (!content || !body) return;
-  // The body's layout height ignores the glide's transform, which a
-  // scrollHeight read would include. The panel has no vertical padding; any
-  // added later belongs in this range.
-  const target = Math.max(0, body.offsetHeight - content.clientHeight);
-  panelMetrics = { range: target };
-  updateScrollEdges(content.scrollTop, target);
-  if (!isExpanded.value) return;
-  const pin =
-    pendingOpenPin || (isStreaming.value && isFollowingThinking.value);
-  if (!pin || target === lastPinTarget) return;
-  pendingOpenPin = false;
-  lastPinTarget = target;
-  follow.glideTo(target);
-}
-
-/** The next size report (the first one after mounting) glides to the end. */
-function pinOnOpen(): void {
-  pendingOpenPin = true;
-  lastPinTarget = undefined;
-}
+const scrollableAttr = follow.scrollableAttr;
 
 function toggleExpanded(): void {
   isExpanded.value = !isExpanded.value;
-  if (!isExpanded.value) return;
-  isFollowingThinking.value = true;
-  pinOnOpen();
-  // Reopened before the fold finished: the body never left, so no size
-  // report follows; the last measured range still holds.
-  if (panelMetrics) {
-    pendingOpenPin = false;
-    lastPinTarget = panelMetrics.range;
-    follow.glideTo(panelMetrics.range);
-  }
-}
-
-function handleThinkingScroll(event: Event): void {
-  const content = event.currentTarget as HTMLElement;
-  // The range comes from the last resize report; only the position is read.
-  const maxTop =
-    panelMetrics?.range ??
-    Math.max(0, content.scrollHeight - content.clientHeight);
-  const scrollTop = content.scrollTop;
-  updateScrollEdges(scrollTop, maxTop);
-  const nearBottom = maxTop - scrollTop <= 24;
-  if (nearBottom) {
-    isFollowingThinking.value = true;
-    hasThinkingUserScrollIntent.value = false;
-    return;
-  }
-  if (hasThinkingUserScrollIntent.value) isFollowingThinking.value = false;
-  hasThinkingUserScrollIntent.value = false;
-}
-
-/** The user takes over: a running glide stops where it shows. */
-function markThinkingUserScrollIntent(): void {
-  hasThinkingUserScrollIntent.value = true;
-  follow.interrupt();
+  if (isExpanded.value) follow.openAtEnd();
 }
 
 watch(
@@ -403,7 +302,7 @@ watch(
     const thinkingStarted = hasThinking && !previous?.[1];
     if (messageChanged) {
       isExpanded.value = false;
-      isFollowingThinking.value = true;
+      follow.resume();
       if (previous) resetBlockView();
     }
     // The conversation follows the fold like any other resize; no room is
@@ -414,8 +313,8 @@ watch(
     }
     if (isStreaming.value && (messageChanged || thinkingStarted)) {
       isExpanded.value = true;
-      isFollowingThinking.value = true;
-      pinOnOpen();
+      follow.resume();
+      follow.pinOnNextResize();
       void nextTick(() => {
         scroller?.followStreamingContent();
       });
@@ -432,34 +331,14 @@ watch(
   },
   { immediate: true },
 );
-watch(isExpanded, (expanded) => {
-  if (!expanded) follow.interrupt();
+// A later mount starts over: the block view again while thinking streams, the
+// single render once it is done.
+watch(thinkingBody, (body, previous) => {
+  if (!body && previous) resetBlockView();
 });
-watch(
-  thinkingBody,
-  (body, previous) => {
-    if (previous) bodyObserver?.unobserve(previous);
-    if (!body) {
-      // The panel unmounted on collapse; it remeasures when it mounts again.
-      follow.cancel();
-      panelMetrics = undefined;
-      lastPinTarget = undefined;
-      // A later mount starts over: the block view again while thinking
-      // streams, the single render once it is done.
-      if (previous) resetBlockView();
-      return;
-    }
-    if (typeof ResizeObserver === "undefined") return;
-    bodyObserver ??= new ResizeObserver(handleThinkingBodyResize);
-    bodyObserver.observe(body);
-  },
-  { immediate: true },
-);
 onBeforeUnmount(() => {
   stopElapsedTimer();
   cancelThinkingUpdate();
-  bodyObserver?.disconnect();
-  bodyObserver = undefined;
 });
 </script>
 
@@ -497,11 +376,11 @@ onBeforeUnmount(() => {
           ref="thinkingContent"
           data-thinking-content
           :data-scrollable="scrollableAttr"
-          class="thinking-scroll-fade no-scrollbar mt-3 max-h-64 overflow-y-auto overscroll-contain pl-6 pr-3 text-sm text-muted-foreground"
-          @scroll.passive="handleThinkingScroll"
-          @wheel.passive="markThinkingUserScrollIntent"
-          @touchstart.passive="markThinkingUserScrollIntent"
-          @pointerdown.passive="markThinkingUserScrollIntent"
+          class="following-panel-fade no-scrollbar mt-3 max-h-64 overflow-y-auto overscroll-contain pl-6 pr-3 text-sm text-muted-foreground"
+          @scroll.passive="follow.handleScroll"
+          @wheel.passive="follow.markUserIntent"
+          @touchstart.passive="follow.markUserIntent"
+          @pointerdown.passive="follow.markUserIntent"
         >
           <!-- Thinking renders through the same markdown pipeline as the
                message body (reasoning carries lists/code/math too); the
@@ -534,51 +413,3 @@ onBeforeUnmount(() => {
     </div>
   </div>
 </template>
-
-<style scoped>
-/*
- * Edge fades keyed to the panel's scroll state, as the transcript viewport
- * does (`.message-scroller-fade`), instead of shadcn's scroll-fade utility.
- * That one animates registered properties on a scroll timeline, which cannot
- * run on the compositor: every frame of the follow glide waited on a
- * main-thread style recalc and a mask repaint. Here the mask changes only
- * when an edge is crossed, with a short transition. The fade length matches
- * the utility's default.
- */
-.thinking-scroll-fade {
-  --_fade-size: min(12%, calc(var(--spacing) * 10));
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent 0,
-    #000 var(--scroll-fade-t, 0px),
-    #000 calc(100% - var(--scroll-fade-b, 0px)),
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0,
-    #000 var(--scroll-fade-t, 0px),
-    #000 calc(100% - var(--scroll-fade-b, 0px)),
-    transparent 100%
-  );
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  transition:
-    --scroll-fade-t 200ms ease-out,
-    --scroll-fade-b 200ms ease-out;
-}
-
-.thinking-scroll-fade[data-scrollable~="start"] {
-  --scroll-fade-t: var(--_fade-size);
-}
-
-.thinking-scroll-fade[data-scrollable~="end"] {
-  --scroll-fade-b: var(--_fade-size);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .thinking-scroll-fade {
-    transition: none;
-  }
-}
-</style>

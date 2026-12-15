@@ -1289,3 +1289,50 @@ html.sidebar-vibrancy
   text-decoration: underline 2px solid var(--annotation);
   text-underline-offset: 3px;
 }
+
+/*
+ * Edge fades of a panel that follows its end (useFollowingPanel), keyed to
+ * its scroll state as the transcript viewport's are
+ * (`.message-scroller-fade`), instead of shadcn's scroll-fade utility. That
+ * one animates registered properties on a scroll timeline, which cannot
+ * run on the compositor: every frame of the follow glide waited on a
+ * main-thread style recalc and a mask repaint. Here the mask changes only
+ * when an edge is crossed, with a short transition. The fade length matches
+ * the utility's default.
+ */
+.following-panel-fade {
+  --_fade-size: min(12%, calc(var(--spacing) * 10));
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--scroll-fade-t, 0px),
+    #000 calc(100% - var(--scroll-fade-b, 0px)),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--scroll-fade-t, 0px),
+    #000 calc(100% - var(--scroll-fade-b, 0px)),
+    transparent 100%
+  );
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  transition:
+    --scroll-fade-t 200ms ease-out,
+    --scroll-fade-b 200ms ease-out;
+}
+
+.following-panel-fade[data-scrollable~="start"] {
+  --scroll-fade-t: var(--_fade-size);
+}
+
+.following-panel-fade[data-scrollable~="end"] {
+  --scroll-fade-b: var(--_fade-size);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .following-panel-fade {
+    transition: none;
+  }
+}
