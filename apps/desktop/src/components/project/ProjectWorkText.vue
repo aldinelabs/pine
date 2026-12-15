@@ -21,6 +21,8 @@ const props = defineProps<{
   /** Still being written, or settling after it was. */
   streaming: boolean;
   messageId?: string;
+  /** Laid out at its real height even while offscreen (see MarkdownContent). */
+  measured?: boolean;
 }>();
 
 const segments = computed(() => splitTranscriptText(props.text));
@@ -54,10 +56,16 @@ const rendered = computed(() =>
           :key="block.key"
           :source="block.source"
           :final="block.final"
+          :measured="measured"
           :flow-join="markdownFlowJoin(blockIndex, item.blocks.length)"
         />
       </template>
-      <MarkdownContent v-else :source="item.segment.text" :final="!streaming" />
+      <MarkdownContent
+        v-else
+        :source="item.segment.text"
+        :final="!streaming"
+        :measured="measured"
+      />
     </template>
     <IntelligentUiBlock
       v-else

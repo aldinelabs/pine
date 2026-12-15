@@ -13,6 +13,7 @@ import {
   computed,
   nextTick,
   onBeforeUnmount,
+  onMounted,
   ref,
   useId,
   useTemplateRef,
@@ -48,6 +49,13 @@ import {
  */
 const props = defineProps<{
   segment: WorkSegment;
+  /**
+   * The block takes in text that was already showing as a reply: its first
+   * line then unfolds above that text instead of pushing it down at once.
+   * `gap` is the extra room the block has above it, which the text had not.
+   * Read when the block mounts.
+   */
+  unfold?: { gap: boolean };
   /** Tool calls held by the auto-reviewer (auto-approve mode). */
   reviewingToolCallIds?: ReadonlySet<string>;
   /** Tool calls waiting for the user's decision (Let Me Review mode). */
@@ -281,6 +289,61 @@ function leaveLine(element: Element, done: () => void): void {
     .finished.then(done, done);
 }
 
+const root = useTemplateRef<HTMLElement>("root");
+/** The room above a block that follows other content (see the transcript). */
+const BLOCK_GAP_PX = 20;
+
+/**
+ * Unfolds the first line above text that was already showing, as one-time
+ * hints unfold: its height and the gaps around it grow while it fades in, so
+ * the text glides down to its place.
+ */
+onMounted(() => {
+  const block = root.value;
+  const header = block?.querySelector<HTMLElement>(
+    '[data-slot="work-block-header"]',
+  );
+  if (!props.unfold || !block || !header) return;
+  if (prefersReducedMotion() || typeof header.animate !== "function") return;
+  const note = block.querySelector<HTMLElement>(
+    '[data-slot="work-block-note"]',
+  );
+  // Every value is read before the animations start: one layout.
+  const height = header.offsetHeight;
+  const noteGap = note
+    ? Number.parseFloat(getComputedStyle(note).marginTop)
+    : 0;
+  const blockGap = Number.parseFloat(getComputedStyle(block).marginTop) || 0;
+  const timing = { duration: DURATION_MS, easing: EASE_OUT_EXPO };
+  header.animate(
+    [
+      {
+        height: "0px",
+        minHeight: "0px",
+        marginBottom: `${-(noteGap || 0)}px`,
+        opacity: 0,
+        overflow: "hidden",
+      },
+      {
+        height: `${height}px`,
+        minHeight: "0px",
+        marginBottom: "0px",
+        opacity: 1,
+        overflow: "hidden",
+      },
+    ],
+    timing,
+  );
+  if (props.unfold.gap)
+    block.animate(
+      [
+        { marginTop: `${blockGap - BLOCK_GAP_PX}px` },
+        { marginTop: `${blockGap}px` },
+      ],
+      timing,
+    );
+});
+
 const panel = useTemplateRef<HTMLElement>("panel");
 /** The panel follows new steps while the reader is at its end. */
 let followsEnd = true;
@@ -316,6 +379,7 @@ function toggleExpanded(): void {
 
 <template>
   <div
+    ref="root"
     data-slot="work-block"
     :data-live="segment.live ? 'true' : undefined"
     class="group/work-block flex flex-col"
@@ -519,6 +583,7 @@ function toggleExpanded(): void {
           <ProjectWorkText
             :text="line.text"
             :streaming="lineStreaming"
+            measured
             :message-id="line.messageId"
           />
         </BubbleContent>

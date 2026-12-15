@@ -314,7 +314,9 @@ From top to bottom:
      (interactive interface blocks in it render live, as in a reply),
      fading out as a newer one fades in. Tool calls and reasoning do not
      stream: a tool call appears once its parameters are complete, a
-     reasoning run once it has ended. Text written after the latest step
+     reasoning run once it has ended. When a turn starts with text and then
+     calls a tool, the block's first line unfolds smoothly above that text.
+     Text written after the latest step
      streams into the second line; if the agent then goes on working it
      stays there, and if it is the final answer it stays where it is as the
      reply. When the turn is done the first line becomes the icons of the

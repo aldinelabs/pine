@@ -8,11 +8,11 @@ import type { PineTranscriptMessage } from "@/stores/session";
 import ProjectCompactionMarker from "../ProjectCompactionMarker.vue";
 import ProjectErrorMarker from "../ProjectErrorMarker.vue";
 import ProjectThinkingMarker from "../ProjectThinkingMarker.vue";
+import ProjectWorkBlock from "../ProjectWorkBlock.vue";
 import type { StandardItem } from "../standardTranscript";
 import ProjectTranscriptMessage from "../ProjectTranscriptMessage.vue";
 import ProjectToolCallGroup from "../ProjectToolCallGroup.vue";
 import ProjectToolCallMarker from "../ProjectToolCallMarker.vue";
-import ProjectWorkBlock from "../ProjectWorkBlock.vue";
 import { layoutStandardTurn } from "../standardTranscript";
 import MarkdownContent from "@/components/markdown/MarkdownContent.vue";
 import IntelligentUiBlock from "@/components/intelligent-ui/IntelligentUiBlock.vue";
@@ -27,6 +27,7 @@ function mountMessage(
     canRewrite?: boolean;
     rewriteMessage?: (messageId: string, message: string) => Promise<boolean>;
     standardItems?: readonly StandardItem[];
+    followsAssistant?: boolean;
   } = {},
 ) {
   return mount(ProjectTranscriptMessage, {
@@ -1002,6 +1003,45 @@ describe("ProjectTranscriptMessage", () => {
     expect(
       wrapper.get('[data-slot="inline-citation"]').attributes("href"),
     ).toBe("https://example.com/a");
+  });
+
+  it("unfolds a work block only above text that was already showing", async () => {
+    const message: PineTranscriptMessage = {
+      createdAt: "2026-12-15T00:00:00.000Z",
+      id: "assistant-text-first",
+      role: "assistant",
+      status: "streaming",
+      blocks: [{ type: "text", text: "Let me look." }],
+    };
+    const shown: StandardItem[] = [{ kind: "block", key: "text:0", index: 0 }];
+    const key = `${message.id}:0`;
+    const note = { kind: "text" as const, key, text: "Let me look." };
+    const work: StandardItem[] = [
+      {
+        kind: "work",
+        key,
+        segment: {
+          key,
+          live: true,
+          entries: [note],
+          note,
+          activity: { kind: "working", key: `${message.id}:1` },
+        },
+      },
+    ];
+    const live = mountMessage(message, {
+      standardItems: shown,
+      followsAssistant: true,
+    });
+    await live.setProps({ standardItems: work });
+    expect(live.findComponent(ProjectWorkBlock).props("unfold")).toEqual({
+      gap: true,
+    });
+    // Opening a conversation that is already working plays nothing.
+    const opened = mountMessage(message, { standardItems: work });
+    expect(
+      opened.findComponent(ProjectWorkBlock).props("unfold"),
+    ).toBeUndefined();
   });
 
   it("lays out an answer written in front of the reader at its real height", async () => {

@@ -2,6 +2,8 @@
  * Real-browser check that the transcript stays at the live end when a reply
  * finishes: in the standard transcript the answer then moves from the work
  * block's second line to a row of its own.
+ * Also checks that a work block taking in text already shown unfolds its
+ * first line above it over several frames.
  * Run with: node apps/desktop/scripts/verify-reply-finish.mjs [--frames]
  */
 import assert from "node:assert/strict";
@@ -65,6 +67,23 @@ for (const standard of [true, false])
           follow,
           code: true,
         });
+// Text first, then a tool call: the text moves into a work block.
+for (const paragraphs of [1, 12])
+  for (const follow of [false, true])
+    SCENARIOS.push({ standard: true, paragraphs, follow, toolAfter: true });
+
+/** The first line grows over several frames and never shrinks. */
+function unfolds(heights) {
+  const full = heights.at(-1);
+  const growing = heights.filter((height) => height < full - 0.5);
+  return (
+    full > 0 &&
+    growing.length >= 5 &&
+    heights.every(
+      (height, index) => index === 0 || height >= heights[index - 1],
+    )
+  );
+}
 
 let failed = 0;
 try {
@@ -91,6 +110,7 @@ try {
     const ok =
       jumped <= 48 &&
       resized <= 48 &&
+      (!options.toolAfter || unfolds(after.map(({ header }) => header))) &&
       (!before.following || (last.following && last.distanceToEnd <= 1));
     if (!ok) failed += 1;
     console.log(
@@ -107,6 +127,7 @@ try {
           s.top,
           s.height,
           s.following,
+          s.header,
         );
   }
 } finally {

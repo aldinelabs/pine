@@ -1192,6 +1192,9 @@ async function handleDrop(event: DragEvent): Promise<void> {
                   :join-top="assistantJoins.rows.get(message.id)?.top"
                   :join-bottom="assistantJoins.rows.get(message.id)?.bottom"
                   :standard-items="standardItemsOf(message)"
+                  :follows-assistant="
+                    standardRows?.get(message)?.followsAssistant
+                  "
                   :rewrite-message="
                     props.sessionId ? rewriteMessage : undefined
                   "

@@ -40,6 +40,9 @@ interface Options {
   /** The answer is in the tool call's message, not one of its own. */
   sameMessage?: boolean;
   code?: boolean;
+  /** The turn starts with the text and then calls a tool, instead of ending:
+   * the text becomes the second line of a work block that appears above it. */
+  toolAfter?: boolean;
 }
 
 const standard = ref(true);
@@ -95,6 +98,10 @@ function sample(phase: string) {
     distanceToEnd:
       viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop,
     following: scroller.followingBottom.value,
+    header:
+      document
+        .querySelector('[data-slot="work-block-header"]')
+        ?.getBoundingClientRect().height ?? 0,
   };
 }
 
@@ -120,16 +127,17 @@ async function run(options: Options) {
       input: { path: "/tmp/file.ts" },
     },
   };
-  const id = options.sameMessage ? "a1" : "a2";
+  const id = options.sameMessage || options.toolAfter ? "a1" : "a2";
   const before = options.sameMessage ? [tool] : [];
-  put(
-    message(
-      "a1",
-      "assistant",
-      [tool],
-      options.sameMessage ? "streaming" : "complete",
-    ),
-  );
+  if (!options.toolAfter)
+    put(
+      message(
+        "a1",
+        "assistant",
+        [tool],
+        options.sameMessage ? "streaming" : "complete",
+      ),
+    );
   await sleep(200);
   if (options.follow) scroller.scrollToEnd();
 
@@ -160,7 +168,14 @@ async function run(options: Options) {
   }
   await sleep(700);
   phase = "ended";
-  put(message(id, "assistant", [...before, { type: "text", text: answer }]));
+  const text = { type: "text" as const, text: answer };
+  if (options.toolAfter) {
+    put(message(id, "assistant", [text, tool], "streaming"));
+    await sleep(1_200);
+    cancelAnimationFrame(frame);
+    return samples;
+  }
+  put(message(id, "assistant", [...before, text]));
   await sleep(30);
   phase = "idle";
   running.value = false;
@@ -200,6 +215,7 @@ onMounted(() => {
               <ProjectTranscriptMessage
                 :message="item"
                 :standard-items="rows?.get(item)?.items"
+                :follows-assistant="rows?.get(item)?.followsAssistant"
               />
             </MessageScrollerItem>
           </MessageScrollerContent>

@@ -92,6 +92,8 @@ const props = defineProps<{
   /** The standard transcript's layout of this assistant message; absent,
    * it shows every block (the verbose transcript). */
   standardItems?: readonly StandardItem[];
+  /** An earlier message of its turn comes before it. */
+  followsAssistant?: boolean;
 }>();
 
 const isUser = computed(() => props.message.role === "user");
@@ -449,6 +451,31 @@ const shownItems = computed<RenderItem[]>(() => {
 });
 
 /**
+ * Text blocks this row has shown as reply text. When the model works on after
+ * one, the standard transcript takes it into a work block, whose first line
+ * then unfolds above it.
+ */
+const shownTexts = new Set<string>();
+watch(
+  shownItems,
+  (items) => {
+    for (const item of items)
+      if (item.kind === "text") shownTexts.add(item.key);
+  },
+  { immediate: true, flush: "post" },
+);
+function workUnfold(
+  item: Extract<RenderItem, { kind: "work" }>,
+): { gap: boolean } | undefined {
+  const first = item.segment.entries[0];
+  if (!item.segment.live || first?.kind !== "text") return undefined;
+  const index = first.key.slice(props.message.id.length + 1);
+  return shownTexts.has(`text:${index}`)
+    ? { gap: item !== shownItems.value[0] || props.followsAssistant === true }
+    : undefined;
+}
+
+/**
  * A text block that another block follows has ended and renders as final
  * (no fade, settled layout) while the message still streams. A block that
  * ends in front of the reader keeps streaming mode until its last fade has
@@ -735,6 +762,7 @@ onUnmounted(stopObservingUserText);
             v-else-if="item.kind === 'work'"
             :class="item !== shownItems[0] && 'mt-5'"
             :segment="item.segment"
+            :unfold="workUnfold(item)"
             :reviewing-tool-call-ids="reviewingToolCallIds"
             :awaiting-approval-tool-call-ids="awaitingApprovalToolCallIds"
             :open-file="openFile"

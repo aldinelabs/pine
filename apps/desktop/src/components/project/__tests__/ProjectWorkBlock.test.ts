@@ -155,6 +155,49 @@ describe("ProjectWorkBlock", () => {
     wrapper.unmount();
   });
 
+  it("unfolds its first line above text that was already showing", () => {
+    const animate = vi.fn();
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    // The test DOM may lack it, so it is defined rather than spied on.
+    const original = Object.getOwnPropertyDescriptor(
+      HTMLElement.prototype,
+      "animate",
+    );
+    Object.defineProperty(HTMLElement.prototype, "animate", {
+      configurable: true,
+      value: animate,
+    });
+    const note = { kind: "text" as const, key: "a1:0", text: "Looking." };
+    const segment: WorkSegment = {
+      key: "a1:0",
+      live: true,
+      entries: [note],
+      note,
+      activity: { kind: "working", key: "a1:1" },
+    };
+    mountBlock(segment).unmount();
+    expect(animate).not.toHaveBeenCalled();
+    const wrapper = mount(ProjectWorkBlock, {
+      props: { segment, unfold: { gap: true } },
+      global: { plugins: [createAppI18n("en-US"), createPinia()] },
+      attachTo: document.body,
+    });
+    // The line itself, and the gap above the block.
+    expect(animate.mock.contexts).toEqual([
+      wrapper.get('[data-slot="work-block-header"]').element,
+      wrapper.get('[data-slot="work-block"]').element,
+    ]);
+    expect(animate.mock.calls[0][0][0]).toMatchObject({
+      height: "0px",
+      opacity: 0,
+    });
+    wrapper.unmount();
+    if (original)
+      Object.defineProperty(HTMLElement.prototype, "animate", original);
+    else Reflect.deleteProperty(HTMLElement.prototype, "animate");
+    vi.unstubAllGlobals();
+  });
+
   it("keeps its second line in place when a steering message cuts in", async () => {
     const note = { kind: "text" as const, key: "a1:0", text: "Looking." };
     const step = { kind: "tool" as const, key: "a1:1", toolCall: read };
