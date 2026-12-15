@@ -1044,6 +1044,56 @@ describe("ProjectTranscriptMessage", () => {
     ).toBeUndefined();
   });
 
+  it("shows a tool's one-time hint below the work block once it is done", async () => {
+    window.localStorage.clear();
+    const message: PineTranscriptMessage = {
+      createdAt: "2026-12-15T00:00:00.000Z",
+      id: "assistant-hints",
+      role: "assistant",
+      status: "complete",
+      blocks: [],
+    };
+    const key = `${message.id}:0`;
+    const items = (status: "running" | "complete"): StandardItem[] => {
+      const entry = {
+        kind: "tool" as const,
+        key,
+        toolCall: { id: "save", name: "memory_save", status, input: {} },
+      };
+      return [
+        {
+          kind: "work",
+          key,
+          segment: { key, live: true, entries: [entry], activity: entry },
+        },
+      ];
+    };
+    const wrapper = mountMessage(message, { standardItems: items("running") });
+    const hint = () => wrapper.find('[data-slot="first-use-hint"]');
+    expect(hint().exists()).toBe(false);
+
+    await wrapper.setProps({ standardItems: items("complete") });
+    expect(hint().attributes("data-hint")).toBe("memory-saved");
+    // Below the block, not among the steps it folds away.
+    const block = wrapper.get('[data-slot="work-block"]').element;
+    expect(block.contains(hint().element)).toBe(false);
+    expect(
+      block.compareDocumentPosition(hint().element) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    await wrapper
+      .get('[data-testid="first-use-hint-dismiss"]')
+      .trigger("click");
+    await flushPromises();
+    expect(hint().exists()).toBe(false);
+    wrapper.unmount();
+    const again = mountMessage(message, { standardItems: items("complete") });
+    expect(again.find('[data-slot="first-use-hint"]').exists()).toBe(false);
+    again.unmount();
+    window.localStorage.clear();
+  });
+
   it("lays out an answer written in front of the reader at its real height", async () => {
     const written: PineTranscriptMessage = {
       createdAt: "2026-12-15T00:00:00.000Z",

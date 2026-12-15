@@ -450,6 +450,17 @@ const shownItems = computed<RenderItem[]>(() => {
   });
 });
 
+/** The tool calls an item stands for, whose one-time hints show below it. */
+function hintToolCalls(
+  item: Extract<RenderItem, { kind: "toolCall" | "toolRun" | "work" }>,
+): readonly PineToolCall[] {
+  if (item.kind === "toolCall") return [item.toolCall];
+  if (item.kind === "toolRun") return item.toolCalls;
+  return item.segment.entries.flatMap((entry) =>
+    entry.kind === "tool" ? [entry.toolCall] : [],
+  );
+}
+
 /**
  * Text blocks this row has shown as reply text. When the model works on after
  * one, the standard transcript takes it into a work block, whose first line
@@ -816,15 +827,16 @@ onUnmounted(stopObservingUserText);
             :awaiting-approval-tool-call-ids="awaitingApprovalToolCallIds"
             :open-file="openFile"
           />
-          <!-- After the marker, outside the v-if chain above. -->
+          <!-- After the marker or work block, outside the v-if chain above:
+               a folded block's hints stay in sight. -->
           <ProjectToolHints
             v-if="
               !inAssistant &&
-              (item.kind === 'toolCall' || item.kind === 'toolRun')
+              (item.kind === 'toolCall' ||
+                item.kind === 'toolRun' ||
+                item.kind === 'work')
             "
-            :tool-calls="
-              item.kind === 'toolCall' ? [item.toolCall] : item.toolCalls
-            "
+            :tool-calls="hintToolCalls(item)"
           />
           <AssistantReplyBubble
             v-else-if="

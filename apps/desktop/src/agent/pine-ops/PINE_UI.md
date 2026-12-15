@@ -81,7 +81,8 @@ click.
     "Automations");
   - below a finished tool call or folded run that saved a memory note
     ("Memory"), used a Skill ("Skills") or called an MCP tool ("MCP
-    servers");
+    servers"); in the standard transcript, below the work block with that
+    call, whether the block is open or not;
   - below a "Stopped" marker ("Stopped. Changes so far are kept; just say
     what's next."; the stopping step of "Steering and stopping");
   - below staged steering messages while they wait (the steering step).
