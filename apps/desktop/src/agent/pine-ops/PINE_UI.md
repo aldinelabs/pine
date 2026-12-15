@@ -279,7 +279,10 @@ From top to bottom:
      timing.
      Web sources appear as inline
      citation cards (hover for title and URL, click to open). Source definitions
-     are not repeated below the message and do not leave a trailing blank gap;
+     are not repeated below the message and do not leave a trailing blank gap.
+     A citation appears once its source has been written (sources come at the
+     end of a reply), and a citation whose source is never written does not
+     show;
    - interim answers: when Interim answers is enabled in Pine Settings › Agent
      (the default), the agent may post a preliminary answer before slow work
      such as a web search, or post each part of a multi-part request as soon

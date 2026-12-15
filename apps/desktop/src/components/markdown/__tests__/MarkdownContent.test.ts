@@ -611,11 +611,21 @@ describe("MarkdownContent", () => {
     wrapper.unmount();
   });
 
-  it("keeps adjacent markers without definitions as written", async () => {
-    const wrapper = mountMarkdown("现象。[^1][^2] and x^2^");
+  it("hides markers until their definitions arrive", async () => {
+    const wrapper = mountMarkdown({
+      source: "现象。[^1][^2] and x^2^ `[^3]`, more[^",
+      final: false,
+    });
     await flushPromises();
-    expect(wrapper.get("p").text()).toBe("现象。[^1][^2] and x2");
+    expect(wrapper.get("p").text()).toBe("现象。 and x2 [^3], more");
     expect(wrapper.findAll("sup").map((sup) => sup.text())).toEqual(["2"]);
+
+    await wrapper.setProps({
+      source: "现象。[^1][^2]\n\n[^1]: https://example.com\n",
+    });
+    await flushPromises();
+    expect(wrapper.get("p").text()).toContain("example.com");
+    expect(wrapper.get("p").text()).not.toContain("[^2]");
     wrapper.unmount();
   });
 

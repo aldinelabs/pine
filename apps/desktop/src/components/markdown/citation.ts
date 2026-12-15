@@ -110,6 +110,51 @@ export function withoutPendingFootnoteDefinitions(source: string): string {
   return kept.join("\n");
 }
 
+/** Any footnote definition's id, a web source or not. */
+const DEFINITION_ID = /^[ ]{0,3}\[\^([^\]\s]+)\]:/gmu;
+
+/** A footnote marker, or an inline code span to leave alone. */
+const MARKER_OR_CODE = /(`+)[^`]*?\1|\[\^([^\]\s]+)\](?!:)/gu;
+/** A marker still being written at the end of the streaming text. */
+const PARTIAL_MARKER = /\[\^[^\]\s]*$/u;
+
+/**
+ * The source without footnote markers that have no definition in it. Models
+ * define their sources at the end of a reply, so while it streams (and in a
+ * block rendered before the definitions arrive) a marker would show as raw
+ * `[^1]`; it shows as a citation once its definition is there. Code keeps
+ * its text.
+ */
+export function withoutUndefinedFootnoteMarkers(
+  source: string,
+  streaming: boolean,
+): string {
+  if (!source.includes("[^")) return source;
+  const defined = new Set(
+    Array.from(source.matchAll(DEFINITION_ID), (match) => match[1]),
+  );
+  const lines = source.split("\n");
+  let fence: string | undefined;
+  const kept = lines.map((line) => {
+    const marker = /^[ ]{0,3}(`{3,}|~{3,})/u.exec(line)?.[1];
+    if (fence) {
+      if (marker?.[0] === fence[0] && marker.length >= fence.length)
+        fence = undefined;
+      return line;
+    }
+    if (marker) {
+      fence = marker;
+      return line;
+    }
+    if (!line.includes("[^")) return line;
+    return line.replace(MARKER_OR_CODE, (match, code, id) =>
+      code || defined.has(id) ? match : "",
+    );
+  });
+  const text = kept.join("\n");
+  return streaming && !fence ? text.replace(PARTIAL_MARKER, "") : text;
+}
+
 function sameCitation(
   left: MarkdownCitation,
   right: MarkdownCitation,

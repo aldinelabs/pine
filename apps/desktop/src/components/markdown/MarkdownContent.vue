@@ -88,6 +88,7 @@ import {
   markdownCitations,
   parseMarkdownCitations,
   withoutPendingFootnoteDefinitions,
+  withoutUndefinedFootnoteMarkers,
   shareMarkdownCitations,
   type MarkdownCitations,
 } from "./citation";
@@ -234,7 +235,9 @@ const visibleSource = computed(() =>
     : props.source,
 );
 const renderedSource = computed(() =>
-  escapeProseDollarDelimiters(visibleSource.value),
+  escapeProseDollarDelimiters(
+    withoutUndefinedFootnoteMarkers(visibleSource.value, props.final === false),
+  ),
 );
 const markdownParseOptions = { streamParse: "auto" } as const;
 const { t } = useI18n();
