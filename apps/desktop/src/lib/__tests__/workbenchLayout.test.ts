@@ -54,11 +54,17 @@ describe("workbench layout", () => {
       top: "preview",
       bottom: null,
     });
-    // The last card is kept for the next time the workbench opens.
-    expect(closePanel(single, "artifacts")).toMatchObject({
-      open: false,
-      top: "artifacts",
-    });
+    // Closing the last card leaves the default cards for the next opening.
+    expect(closePanel({ ...single, top: "tasks", split: 70 }, "tasks")).toEqual(
+      DEFAULT_WORKBENCH_LAYOUT,
+    );
+    const preview = { target: { source: "presented", path: "/tmp/a.pdf" } };
+    expect(
+      closePanel(
+        { ...single, top: "preview", preview } as WorkbenchLayout,
+        "preview",
+      ),
+    ).toEqual({ ...DEFAULT_WORKBENCH_LAYOUT, preview });
     expect(closePanel(both)).toMatchObject({ open: false, top: "artifacts" });
     expect(closePanel(single, "preview")).toBe(single);
   });

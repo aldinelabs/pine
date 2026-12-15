@@ -221,6 +221,36 @@ it("never keeps the side chat as the card to reopen", () => {
   expect(store.activeLayout.top).not.toBe("side-chat");
 });
 
+it("reopens with the default cards after the last card closed", () => {
+  const store = useWorkbenchStore();
+  store.apply(DRAFT_WORKBENCH_KEY, {
+    kind: "arrange",
+    top: "tasks",
+    bottom: null,
+    split: 70,
+  });
+  store.closeCard("tasks");
+  expect(store.activeLayout.open).toBe(false);
+
+  store.toggle();
+  expect(store.activeLayout).toMatchObject({
+    open: true,
+    top: "artifacts",
+    bottom: "preview",
+    split: 50,
+  });
+
+  // Collapsing with the toggle keeps the cards as they were.
+  store.showPanel("bottom", "tasks");
+  store.toggle();
+  store.toggle();
+  expect(store.activeLayout).toMatchObject({
+    open: true,
+    top: "artifacts",
+    bottom: "tasks",
+  });
+});
+
 it("starts a new conversation without the side chat of the one it leaves", () => {
   const store = useWorkbenchStore();
   const sessionStore = useSessionStore();

@@ -101,8 +101,11 @@ export function closePanel(
   const position = panelPosition(layout, panel);
   if (!position) return layout;
   const next = normalize({ ...layout, [position]: null });
-  // The workbench keeps its last card for the next time it opens.
-  return next.top ? next : { ...next, top: panel, open: false };
+  // Closing the last card collapses the workbench; it opens next time with
+  // the default cards, still holding the file it previewed.
+  return next.top
+    ? next
+    : { ...DEFAULT_WORKBENCH_LAYOUT, preview: layout.preview };
 }
 
 export function setWorkbenchOpen(

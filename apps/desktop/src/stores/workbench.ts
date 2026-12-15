@@ -346,14 +346,7 @@ export const useWorkbenchStore = defineStore("workbench", () => {
       setOpen(false);
       return;
     }
-    update(activeKey.value, (layout) => {
-      const next = closePanel(layout, panel);
-      // Closing the last card keeps it as the one to reopen, but never the
-      // side chat card; one that moves up into the top card stays.
-      return !next.open && next.top === SIDE_CHAT_PANEL
-        ? { ...next, top: DEFAULT_WORKBENCH_LAYOUT.top }
-        : next;
-    });
+    update(activeKey.value, (layout) => closePanel(layout, panel));
   }
 
   /** Shows the side chat card on top, above what the column showed first. */
