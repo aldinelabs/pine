@@ -327,8 +327,10 @@ From top to bottom:
      last text written before it. Clicking the first line opens the block's steps in order, in a panel of limited height
      that scrolls: tool calls with their kind icons (clicking one opens Tool
      call details), each reasoning run as one line without an icon (its text
-     lined up with the tools' text), cut off at the end (clicking it opens a "Reasoning" dialog with the whole run), and the
-     text written between steps in grey. An interim answer stays in the
+     lined up with the tools' text), cut off at the end (clicking it opens
+     a "Reasoning" dialog with the whole run), and the text written between
+     steps in grey behind a message icon, also lined up with the tools'
+     text. An interim answer stays in the
      transcript as reply text, and the work after it starts a new work block
      below it. An interim answer streams in right below its block; the
      block's second line then fades out as the answer moves up into its

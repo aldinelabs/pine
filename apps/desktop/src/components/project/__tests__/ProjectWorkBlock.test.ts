@@ -1,5 +1,11 @@
 import { flushPromises, mount } from "@vue/test-utils";
-import { BrainIcon, CheckIcon, FileTextIcon, ShieldBanIcon } from "@lucide/vue";
+import {
+  BrainIcon,
+  CheckIcon,
+  FileTextIcon,
+  MessageSquareTextIcon,
+  ShieldBanIcon,
+} from "@lucide/vue";
 import { createPinia } from "pinia";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
@@ -86,6 +92,23 @@ describe("ProjectWorkBlock", () => {
     expect(
       document.body.querySelector('[data-testid="work-thinking-dialog"]'),
     ).not.toBeNull();
+    wrapper.unmount();
+  });
+
+  it("lists the text written between steps behind a message icon", async () => {
+    const wrapper = mountBlock({
+      key: "a1:0",
+      live: false,
+      entries: [
+        { kind: "text", key: "a1:0", text: "Looking." },
+        { kind: "tool", key: "a1:1", toolCall: read },
+      ],
+    });
+    await wrapper.get('[data-slot="work-block-header"]').trigger("click");
+    await flushPromises();
+    const text = wrapper.get('[data-slot="work-block-text"]');
+    expect(text.findComponent(MessageSquareTextIcon).exists()).toBe(true);
+    expect(text.text()).toBe("Looking.");
     wrapper.unmount();
   });
 

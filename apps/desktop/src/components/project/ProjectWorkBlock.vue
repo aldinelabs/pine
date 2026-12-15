@@ -4,6 +4,7 @@ import {
   BrainIcon,
   CheckIcon,
   ChevronRightIcon,
+  MessageSquareTextIcon,
   PenLineIcon,
   ShieldBanIcon,
 } from "@lucide/vue";
@@ -422,17 +423,27 @@ function toggleExpanded(): void {
               v-else-if="entry.kind === 'thinking'"
               :thinking="entry.thinking"
             />
-            <!-- In the reply's size, grey among the step markers. -->
+            <!-- In the reply's size, grey among the step markers, with its
+                 icon and text in their columns. The icon's box is as tall
+                 as a line of the text, so it centers on the first one. -->
             <div
               v-else
               data-slot="work-block-text"
-              class="work-block-step-text transcript-prose py-1"
+              class="flex gap-2 py-1 text-muted-foreground"
             >
-              <ProjectWorkText
-                :text="entry.text"
-                :streaming="false"
-                :message-id="entry.messageId"
-              />
+              <span
+                class="flex h-[1lh] shrink-0 items-center text-sm/[1.75]"
+                aria-hidden="true"
+              >
+                <MessageSquareTextIcon class="size-4" />
+              </span>
+              <div class="work-block-step-text transcript-prose min-w-0 flex-1">
+                <ProjectWorkText
+                  :text="entry.text"
+                  :streaming="false"
+                  :message-id="entry.messageId"
+                />
+              </div>
             </div>
           </template>
         </div>
