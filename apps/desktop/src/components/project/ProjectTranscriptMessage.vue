@@ -564,8 +564,9 @@ const [DefineReplyText, ReuseReplyText] = createReusableTemplate<{
  * reply. A segment stays in blocks until the row unmounts, so finishing
  * re-lays nothing out; a reply already finished when the row mounts renders
  * in one piece. `flow-join` collapses the blocks' margins as one render does.
- * A segment with footnotes or link reference definitions resolves them
- * across blocks, so it renders in one piece from then on.
+ * Web-source citations stay in blocks (see markdownBlockView); a segment with
+ * other footnotes or link reference definitions resolves them across blocks,
+ * so it renders in one piece from then on.
  */
 const markdownBlockViews = new Map<string, MarkdownBlockView | null>();
 const segmentBlocks = computed(() => {

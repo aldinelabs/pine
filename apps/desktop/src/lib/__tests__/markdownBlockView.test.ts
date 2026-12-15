@@ -96,8 +96,20 @@ describe("markdownFlowJoin", () => {
 });
 
 describe("hasDocumentLevelDefinitions", () => {
-  it("finds footnotes and link reference definitions", () => {
-    expect(hasDocumentLevelDefinitions("See this[^1].")).toBe(true);
+  it("finds link reference definitions and footnotes other than web sources", () => {
+    expect(hasDocumentLevelDefinitions("See this[^1].")).toBe(false);
+    expect(
+      hasDocumentLevelDefinitions(
+        "See this[^1].\n\n[^1]: [A](https://a.com)\n",
+      ),
+    ).toBe(false);
+    expect(
+      hasDocumentLevelDefinitions("See this[^1].\n\n[^1]: A plain note\n"),
+    ).toBe(true);
+    // Judged once the definition is finished.
+    expect(hasDocumentLevelDefinitions("See this[^1].\n\n[^1]: A plain")).toBe(
+      false,
+    );
     expect(
       hasDocumentLevelDefinitions("A [link][ref].\n\n[ref]: https://a.b"),
     ).toBe(true);
@@ -105,5 +117,41 @@ describe("hasDocumentLevelDefinitions", () => {
       hasDocumentLevelDefinitions("A [link](https://a.b) and `[x]`."),
     ).toBe(false);
     expect(hasDocumentLevelDefinitions("- [x] Done\n- [ ] Todo")).toBe(false);
+  });
+});
+
+describe("citations in blocks", () => {
+  const text = [
+    "First claim[^1].",
+    "",
+    "Second paragraph.",
+    "",
+    "Third claim[^2].",
+    "",
+    "[^1]: [A](https://a.com)",
+    "[^2]: https://b.com",
+    "",
+  ].join("\n");
+
+  it("carries each block's sources and leaves out the definitions", () => {
+    const view = createMarkdownBlockView();
+    expect(view(text, true).map((item) => item.source)).toEqual([
+      "First claim[^1].\n\n[^1]: [A](https://a.com)\n",
+      "Second paragraph.",
+      "Third claim[^2].\n\n[^2]: https://b.com\n",
+    ]);
+  });
+
+  it("re-renders only the blocks that cite a source when it arrives", () => {
+    const view = createMarkdownBlockView();
+    view(text.slice(0, text.indexOf("[^1]: ")), false);
+    const first = view(text.slice(0, text.indexOf("[^2]: ")), false);
+    expect(first[0].source).toContain("https://a.com");
+    expect(first[2].source).toBe("Third claim[^2].");
+    const second = view(text, false);
+    expect(second[0]).toBe(first[0]);
+    expect(second[1]).toBe(first[1]);
+    expect(second[2].source).toContain("https://b.com");
+    expect(view(text, false)).toBe(second);
   });
 });

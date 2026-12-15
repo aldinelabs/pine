@@ -975,7 +975,7 @@ describe("ProjectTranscriptMessage", () => {
     expect(wrapper.findComponent(IntelligentUiBlock).exists()).toBe(true);
   });
 
-  it("renders a streaming reply with citations in one piece", async () => {
+  it("keeps a streaming reply with web citations in blocks", async () => {
     const base: PineTranscriptMessage = {
       createdAt: "2026-11-13T00:00:00.000Z",
       id: "assistant-citations",
@@ -990,10 +990,16 @@ describe("ProjectTranscriptMessage", () => {
     await wrapper.setProps({
       message: { ...base, blocks: [{ type: "text", text }] },
     });
-    // A reference resolves only against definitions in the same render.
+    // The citing block carries its source; the definitions are left out.
     const renders = wrapper.findAllComponents(MarkdownContent);
-    expect(renders).toHaveLength(1);
-    expect(renders[0].props("source")).toBe(text);
+    expect(renders.map((render) => render.props("source"))).toEqual([
+      "Intro.",
+      "More, see this[^1].\n\n[^1]: https://example.com/a\n",
+    ]);
+    await flushPromises();
+    expect(
+      wrapper.get('[data-slot="inline-citation"]').attributes("href"),
+    ).toBe("https://example.com/a");
   });
 
   it("keeps the thinking marker's message while later blocks stream", async () => {

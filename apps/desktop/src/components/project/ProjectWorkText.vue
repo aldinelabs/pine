@@ -29,8 +29,8 @@ const segments = computed(() => splitTranscriptText(props.text));
 const views = new Map<number, MarkdownBlockView | null>();
 function blocks(index: number, text: string) {
   let view = views.get(index);
-  // Footnotes and link definitions resolve across blocks: from the moment
-  // a segment has them, it renders in one piece.
+  // Footnotes other than web sources, and link definitions, resolve across
+  // blocks: from the moment a segment has them, it renders in one piece.
   if (view !== null && hasDocumentLevelDefinitions(text)) view = null;
   else if (view === undefined) view = createMarkdownBlockView();
   views.set(index, view);

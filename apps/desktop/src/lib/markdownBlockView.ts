@@ -10,7 +10,13 @@
  *
  * A completed block turns `final` one build after it completed, so the fade
  * of the delta that ended it is not cut short by the switch.
+ *
+ * Web-source citations stay in blocks too. Their definitions come at the end
+ * of a reply and render hidden, so each block that cites a source carries the
+ * definitions it uses, and the blocks of definitions themselves are left out:
+ * when the sources arrive, only the blocks that cite them render again.
  */
+import { parseMarkdownCitations } from "@/components/markdown/citation";
 import {
   advanceThinkingSegment,
   thinkingSegmentBlock,
@@ -80,20 +86,83 @@ export function createMarkdownBlockView(): MarkdownBlockView {
     }
     completedAt.length = Math.min(completedAt.length, lastIndex);
     completeItems.length = Math.min(completeItems.length, lastIndex);
-    last = { text, final, items };
-    return items;
+    const shown = withCitationDefinitions(items, text, final);
+    last = { text, final, items: shown };
+    return shown;
   };
+}
+
+/** A line that starts a footnote definition, complete or still streaming in. */
+const DEFINITION_LINE = /^ {0,3}\[\^[^\]\s]*(?:\](?::.*)?)?$/u;
+/** A footnote marker (not a definition) and its id. */
+const MARKER = /\[\^([^\]\s]+)\](?!:)/gu;
+/** What each block, by its item, carried last: kept while it is the same. */
+const carried = new WeakMap<
+  MarkdownBlockItem,
+  { suffix: string; item: MarkdownBlockItem }
+>();
+
+/** The finished web-source definition lines of a text, by footnote id. */
+function citationDefinitions(
+  text: string,
+  final: boolean,
+): Map<string, string> {
+  const lines = text.split("\n");
+  const definitions = new Map<string, string>();
+  lines.forEach((line, index) => {
+    if (!final && index === lines.length - 1) return;
+    const [id] = parseMarkdownCitations(line).keys();
+    if (id !== undefined) definitions.set(id, line.trim());
+  });
+  return definitions;
+}
+
+function withCitationDefinitions(
+  items: readonly MarkdownBlockItem[],
+  text: string,
+  final: boolean,
+): readonly MarkdownBlockItem[] {
+  if (!text.includes("[^")) return items;
+  const definitions = citationDefinitions(text, final);
+  return items.flatMap((item) => {
+    const lines = item.source.split("\n").filter((line) => line.trim());
+    if (lines.length > 0 && lines.every((line) => DEFINITION_LINE.test(line)))
+      return [];
+    const used = new Set<string>();
+    for (const [, id] of item.source.matchAll(MARKER))
+      if (definitions.has(id)) used.add(id);
+    if (used.size === 0) return [item];
+    // A finished line: a streaming render keeps it.
+    const suffix = `\n\n${[...used].map((id) => definitions.get(id)).join("\n")}\n`;
+    const previous = carried.get(item);
+    if (previous?.suffix === suffix) return [previous.item];
+    const next = { ...item, source: item.source + suffix };
+    carried.set(item, { suffix, item: next });
+    return [next];
+  });
 }
 
 const LINK_REFERENCE_DEFINITION = /^ {0,3}\[[^\]\n]+\]:/mu;
 
 /**
- * Whether the text uses Markdown that resolves across the whole document:
- * footnotes (`[^id]` and their definitions) or link reference definitions.
- * Split into blocks, a reference would no longer find its definition.
+ * Whether the text uses Markdown that resolves across the whole document and
+ * that blocks cannot carry: link reference definitions, or a footnote whose
+ * finished definition is not one web source (such a footnote shows, numbered,
+ * at the end). Split into blocks, it would no longer find its definition.
  */
 export function hasDocumentLevelDefinitions(text: string): boolean {
-  return text.includes("[^") || LINK_REFERENCE_DEFINITION.test(text);
+  if (!LINK_REFERENCE_DEFINITION.test(text)) return false;
+  const lines = text.split("\n");
+  return lines.some((line, index) => {
+    if (!LINK_REFERENCE_DEFINITION.test(line)) return false;
+    if (!/^ {0,3}\[\^/u.test(line)) return true;
+    // A definition still being written is judged once it is finished.
+    if (index === lines.length - 1) return false;
+    const next = lines[index + 1];
+    return (
+      parseMarkdownCitations(line).size === 0 || /^(?: {4}|\t)/u.test(next)
+    );
+  });
 }
 
 /** Which neighbouring renders block `index` of `count` continues the flow of. */
