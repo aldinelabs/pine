@@ -2,6 +2,7 @@
 import { createReusableTemplate } from "@vueuse/core";
 import { useFollowingPanel } from "@/composables/useFollowingPanel";
 import { useFitsWidth } from "@/composables/useFitsWidth";
+import { useLineSwap } from "@/composables/useLineSwap";
 import { useMountedWhileOpen } from "@/composables/useMountedWhileOpen";
 import {
   BrainIcon,
@@ -20,6 +21,7 @@ import {
   useTemplateRef,
   watch,
   type Component,
+  type ComponentPublicInstance,
 } from "vue";
 import { useI18n } from "vue-i18n";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
@@ -370,6 +372,27 @@ const currentStep = computed(() => {
   return current.kind === "thinking" && current.active ? "thinking" : "working";
 });
 
+/**
+ * Every step shows at once, however fast they come: its icon and label
+ * crossfade with the last one's and the chevron glides to its new place. An
+ * icon two steps share stays.
+ */
+const header = useTemplateRef<ComponentPublicInstance>("header");
+const headerLine = computed(
+  () => (header.value?.$el as HTMLElement | undefined) ?? null,
+);
+const chevron = useTemplateRef<HTMLElement>("chevron");
+const swap = useLineSwap({ line: headerLine, tail: chevron, active: isLive });
+const labelKey = computed(() =>
+  activity.value ? `${activity.value.kind}:${activity.value.key}` : "summary",
+);
+const iconKeys = new Map<Component | undefined, number>();
+const iconKey = computed(() => {
+  const icon = activityIcon.value;
+  if (!iconKeys.has(icon)) iconKeys.set(icon, iconKeys.size);
+  return iconKeys.get(icon);
+});
+
 function toggleExpanded(): void {
   isExpanded.value = !isExpanded.value;
   if (isExpanded.value && isLive.value) follow.openAtEnd();
@@ -427,6 +450,7 @@ const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
       </span>
     </div>
     <Marker
+      ref="header"
       as="button"
       type="button"
       data-slot="work-block-header"
@@ -440,21 +464,22 @@ const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
            for one line, the label and its chevron wrap below the icons first
            (a wrapping row measures them at full width), and only then cut
            the label off at the end. -->
-      <span
-        v-if="!activity && summaryIcons.length > 0"
-        class="flex shrink-0 items-center gap-1"
-        data-tool-icons
-      >
-        <component
-          :is="icon.component"
-          v-for="icon in summaryIcons"
-          :key="icon.key"
-          class="size-4"
-          :class="icon.denied && 'text-warning'"
-          aria-hidden="true"
-        />
-      </span>
-      <!-- The latest step replaces the line at once. -->
+      <Transition :css="false" @enter="swap.onEnter">
+        <span
+          v-if="!activity && summaryIcons.length > 0"
+          class="flex shrink-0 items-center gap-1"
+          data-tool-icons
+        >
+          <component
+            :is="icon.component"
+            v-for="icon in summaryIcons"
+            :key="icon.key"
+            class="size-4"
+            :class="icon.denied && 'text-warning'"
+            aria-hidden="true"
+          />
+        </span>
+      </Transition>
       <span class="flex max-w-full min-w-0 items-center gap-2">
         <MarkerIcon v-if="!activity && summaryIsDone">
           <CheckIcon />
@@ -462,44 +487,57 @@ const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
         <MarkerIcon v-else-if="!activity && thoughtOnly">
           <BrainIcon />
         </MarkerIcon>
-        <MarkerIcon v-if="activity">
-          <component
-            :is="activityIcon"
-            v-if="activityIcon"
-            :class="
-              activityToolCall &&
-              isDeniedTool(activityToolCall) &&
-              'text-warning'
-            "
-          />
-          <Spinner v-else />
-        </MarkerIcon>
-        <MarkerContent class="truncate" data-slot="work-block-label">
-          <ProjectToolCallMarker
-            v-if="activityToolCall"
-            label-only
-            styled
-            :tool-call="activityToolCall"
-            :reviewing="reviewingToolCallIds?.has(activityToolCall.id) ?? false"
-            :awaiting-approval="
-              awaitingApprovalToolCallIds?.has(activityToolCall.id) ?? false
-            "
-          />
-          <ReuseCurrentLabel v-else-if="activity" />
-          <template v-else>{{ shownSummary }}</template>
-        </MarkerContent>
+        <Transition :css="false" @enter="swap.onEnter" @leave="swap.onLeave">
+          <MarkerIcon v-if="activity" :key="iconKey" data-swap="icon">
+            <component
+              :is="activityIcon"
+              v-if="activityIcon"
+              :class="
+                activityToolCall &&
+                isDeniedTool(activityToolCall) &&
+                'text-warning'
+              "
+            />
+            <Spinner v-else />
+          </MarkerIcon>
+        </Transition>
+        <Transition :css="false" @enter="swap.onEnter" @leave="swap.onLeave">
+          <MarkerContent
+            :key="labelKey"
+            class="truncate"
+            data-slot="work-block-label"
+            data-swap="label"
+          >
+            <ProjectToolCallMarker
+              v-if="activityToolCall"
+              label-only
+              styled
+              :tool-call="activityToolCall"
+              :reviewing="
+                reviewingToolCallIds?.has(activityToolCall.id) ?? false
+              "
+              :awaiting-approval="
+                awaitingApprovalToolCallIds?.has(activityToolCall.id) ?? false
+              "
+            />
+            <ReuseCurrentLabel v-else-if="activity" />
+            <template v-else>{{ shownSummary }}</template>
+          </MarkerContent>
+        </Transition>
         <Badge
           v-if="activityFailed"
           variant="destructive"
           data-slot="work-block-failed"
           >{{ t("project.transcript.workBlock.failed") }}</Badge
         >
-        <MarkerIcon>
-          <ChevronRightIcon
-            class="transition-transform duration-500 ease-out motion-reduce:transition-none"
-            :class="isExpanded && 'rotate-90'"
-          />
-        </MarkerIcon>
+        <span ref="chevron" class="shrink-0">
+          <MarkerIcon>
+            <ChevronRightIcon
+              class="transition-transform duration-500 ease-out motion-reduce:transition-none"
+              :class="isExpanded && 'rotate-90'"
+            />
+          </MarkerIcon>
+        </span>
       </span>
     </Marker>
 
