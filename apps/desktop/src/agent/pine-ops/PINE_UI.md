@@ -312,7 +312,12 @@ From top to bottom:
      of the line, so it stays one paragraph behind. The second line shows
      the latest text the agent wrote between steps, looking like reply text
      (interactive interface blocks in it render live, as in a reply),
-     fading out as a newer one fades in. Tool calls and reasoning do not
+     fading out as a newer one fades in. A background process that ends is
+     a step too: "Background process … completed" (or failed, or was
+     stopped) on the first line, then "… background processes ended" in the
+     summary, or that process's own line when nothing else was done. If it
+     wakes the agent after an answer, the answer stays and the new work gets
+     its own block below. Tool calls and reasoning do not
      stream: a tool call appears once its parameters are complete, a
      reasoning run once it has ended. Text written after the latest step
      streams into the second line; if the agent then goes on working it
@@ -326,7 +331,8 @@ From top to bottom:
      answered, the block above that message keeps its second line, with the
      last text written before it. Clicking the first line opens the block's steps in order, in a panel of limited height
      that scrolls: tool calls with their kind icons (clicking one opens Tool
-     call details), each reasoning run as one line without an icon (its text
+     call details), ended background processes (clicking one still listed in
+     this session opens its details), each reasoning run as one line without an icon (its text
      lined up with the tools' text), cut off at the end (clicking it opens
      a "Reasoning" dialog with the whole run), and the text written between
      steps in grey behind a message icon, also lined up with the tools'

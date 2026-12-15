@@ -1860,6 +1860,7 @@ export default {
       thinkingCompleteWithoutDuration: "생각함",
       workBlock: {
         failed: "실패",
+        processesEnded: "백그라운드 프로세스 {count}개 종료됨",
         thinking: "생각 중",
         writing: "작성 중",
         working: "작업 중",

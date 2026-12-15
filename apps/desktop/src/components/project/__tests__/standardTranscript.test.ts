@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { BackgroundTaskSnapshot } from "@pine/pi-background-tasks";
 import type { PineContentBlock, PineToolCall } from "@/shared/sessions";
 import type { PineTranscriptMessage } from "@/stores/session";
 import {
@@ -35,6 +36,12 @@ function tool(
     toolCall: { id, name: "read", status, input: { path: `/${id}.ts` } },
   };
 }
+
+const task = {
+  id: "b1",
+  name: "Watch build",
+  status: "completed",
+} as BackgroundTaskSnapshot;
 
 function work(items: readonly StandardItem[] | undefined) {
   const item = items?.find((entry) => entry.kind === "work");
@@ -115,6 +122,52 @@ describe("layoutStandardTurn", () => {
         work(layoutStandardTurn(turn, false).get("a1")).note,
       ).toBeUndefined();
     }
+  });
+
+  it("takes in a background process that ends, and keeps the text", () => {
+    const turn = [
+      assistant("a1", [{ type: "text", text: "Waiting." }, tool("t1")]),
+      assistant("n1", [{ type: "backgroundTask", task }]),
+    ];
+    const items = layoutStandardTurn(turn, true);
+    const segment = work(items.get("a1"));
+    expect(segment.entries.map((entry) => entry.kind)).toEqual([
+      "text",
+      "tool",
+      "task",
+    ]);
+    expect(segment.activity).toMatchObject({ kind: "task", task });
+    expect(segment.note?.text).toBe("Waiting.");
+    expect(items.get("n1")).toEqual([]);
+  });
+
+  it.each<[string, PineContentBlock]>([
+    ["background process", { type: "backgroundTask", task }],
+    [
+      "sub-session",
+      {
+        type: "sessionNotice",
+        notice: { sessionId: "s1", projectId: "p", state: "finished" },
+      },
+    ],
+  ])("keeps an answer shown when a %s wakes the agent again", (_, notice) => {
+    const turn = [
+      assistant("a1", [tool("t1")]),
+      assistant("a2", [
+        { type: "thinking", thinking: "Sum up" },
+        { type: "text", text: "Started it." },
+      ]),
+      assistant("n1", [notice]),
+      assistant("a3", [tool("t2", "running")], "streaming"),
+    ];
+    const items = layoutStandardTurn(turn, true);
+    expect(items.get("a2")).toEqual([
+      { kind: "block", key: "text:1", index: 1 },
+    ]);
+    expect(work(items.get("a1")).live).toBe(false);
+    const next = work([...items.get("n1")!, ...items.get("a3")!]);
+    expect(next.live).toBe(true);
+    expect(next.entries.at(-1)).toMatchObject({ kind: "tool", key: "a3:0" });
   });
 
   it("leaves out a tool call until its arguments are complete", () => {

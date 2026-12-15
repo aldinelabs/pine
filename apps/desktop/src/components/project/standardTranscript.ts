@@ -1,9 +1,11 @@
+import type { BackgroundTaskSnapshot } from "@pine/pi-background-tasks";
 import type { PineToolCall } from "@/shared/sessions";
 import type { PineTranscriptMessage } from "@/stores/session";
 
 /**
  * The standard transcript folds an assistant turn's work (thinking, tool
- * calls and the text written between them) into work blocks, and shows only
+ * calls, the notices of background processes that ended and the text written
+ * between them) into work blocks, and shows only
  * the final answer, progress reports and terminal markers as they are.
  *
  * A work block reads as two lines while the turn runs: the latest step, and
@@ -25,6 +27,8 @@ type LayoutMessage = Pick<
 
 export type WorkEntry =
   | { kind: "tool"; key: string; toolCall: PineToolCall }
+  /** A background process that ended. */
+  | { kind: "task"; key: string; task: BackgroundTaskSnapshot }
   | {
       kind: "thinking";
       key: string;
@@ -43,6 +47,7 @@ export type WorkEntry =
 /** What the work block's first line names while the turn runs. */
 export type WorkActivity =
   | { kind: "tool"; key: string; toolCall: PineToolCall }
+  | { kind: "task"; key: string; task: BackgroundTaskSnapshot }
   | {
       kind: "thinking";
       key: string;
@@ -91,6 +96,7 @@ function sameItems<T>(a: readonly T[], b: readonly T[]): boolean {
 function isWorkBlock(block: LayoutMessage["blocks"][number]): boolean {
   return (
     block.type === "toolCall" ||
+    block.type === "backgroundTask" ||
     (block.type === "text" && block.report === true) ||
     (block.type === "thinking" && block.thinking.trim() !== "")
   );
@@ -99,6 +105,33 @@ function isWorkBlock(block: LayoutMessage["blocks"][number]): boolean {
 function firstThinkingIndex(message: LayoutMessage): number {
   return message.blocks.findIndex(
     (block) => block.type === "thinking" && block.thinking.trim() !== "",
+  );
+}
+
+function lastWorkIndex(message: LayoutMessage): number {
+  return message.blocks.reduce(
+    (last, block, index) => (isWorkBlock(block) ? index : last),
+    -1,
+  );
+}
+
+/**
+ * Whether the model had answered when a notice came: a message that calls no
+ * tool ends its run, and the notice of a background process or sub-session
+ * then woke the model again. The work it goes on with is not part of that
+ * answer's, which stays shown.
+ */
+function answersBeforeNotice(
+  message: LayoutMessage,
+  next: LayoutMessage | undefined,
+): boolean {
+  const notice = next?.blocks[0]?.type;
+  return (
+    (notice === "backgroundTask" || notice === "sessionNotice") &&
+    !message.blocks.some(
+      (block) =>
+        block.type === "toolCall" || (block.type === "text" && block.report),
+    )
   );
 }
 
@@ -128,12 +161,11 @@ export function layoutStandardTurn(
   for (const message of turn) items.set(message.id, []);
 
   // The last step of the turn: text after it is the final answer.
-  let lastWork: [number, number] = [-1, -1];
-  turn.forEach((message, messageIndex) => {
-    message.blocks.forEach((block, index) => {
-      if (isWorkBlock(block)) lastWork = [messageIndex, index];
-    });
-  });
+  const lastWork = turn.map(lastWorkIndex);
+  const lastWorkMessage = lastWork.reduce(
+    (last, index, messageIndex) => (index === -1 ? last : messageIndex),
+    -1,
+  );
 
   let open: DraftSegment | undefined;
   function segment(message: LayoutMessage, index: number): DraftSegment {
@@ -206,6 +238,13 @@ export function layoutStandardTurn(
           draft.activity = entry;
           return;
         }
+        case "backgroundTask": {
+          const draft = segment(message, index);
+          const entry = { kind: "task" as const, key, task: block.task };
+          draft.entries.push(entry);
+          draft.activity = entry;
+          return;
+        }
         case "text": {
           if (!block.text.trim()) return;
           if (block.report) {
@@ -213,8 +252,9 @@ export function layoutStandardTurn(
             return shown(message, index);
           }
           const afterLastWork =
-            messageIndex > lastWork[0] ||
-            (messageIndex === lastWork[0] && index > lastWork[1]);
+            index > lastWork[messageIndex] &&
+            (messageIndex >= lastWorkMessage ||
+              answersBeforeNotice(message, turn[messageIndex + 1]));
           if (!afterLastWork) {
             const draft = segment(message, index);
             const entry = {
@@ -284,6 +324,7 @@ export function layoutStandardTurn(
 function sameEntry(a: WorkEntry, b: WorkEntry): boolean {
   if (a.kind !== b.kind || a.key !== b.key) return false;
   if (a.kind === "tool") return a.toolCall === (b as typeof a).toolCall;
+  if (a.kind === "task") return a.task === (b as typeof a).task;
   if (a.kind === "thinking")
     return (
       a.thinking === (b as typeof a).thinking &&
@@ -296,6 +337,7 @@ function sameActivity(a?: WorkActivity, b?: WorkActivity): boolean {
   if (!a || !b) return a === b;
   if (a.kind !== b.kind || a.key !== b.key) return false;
   if (a.kind === "tool") return a.toolCall === (b as typeof a).toolCall;
+  if (a.kind === "task") return a.task === (b as typeof a).task;
   if (a.kind === "thinking") {
     const other = b as typeof a;
     return (

@@ -6,9 +6,13 @@ import type { BackgroundTaskSnapshot } from "@pine/pi-background-tasks";
 import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
 import { Spinner } from "@/components/ui/spinner";
 import { useBackgroundTasksStore } from "@/stores/backgroundTasks";
+import { TOOL_KIND_ICON } from "./toolKinds";
 
 const props = defineProps<{
   task: BackgroundTaskSnapshot;
+  /** A row among the steps of a work block: it has their spacing, and shows
+   * the kind icon instead of a check, as they do. */
+  nested?: boolean;
 }>();
 
 const { t } = useI18n();
@@ -30,16 +34,30 @@ const isInspectable = computed(() =>
     :type="isInspectable ? 'button' : undefined"
     data-testid="project-background-task-marker"
     :data-status="task.status"
-    :class="isInspectable && 'cursor-pointer text-left hover:text-foreground'"
+    :class="[
+      nested && '-mx-1.5 w-[calc(100%+0.75rem)] rounded-md px-1.5 py-1',
+      isInspectable &&
+        (nested
+          ? 'cursor-pointer transition-colors hover:bg-muted/60 active:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none'
+          : 'cursor-pointer text-left hover:text-foreground'),
+    ]"
     @click="isInspectable && backgroundTasks.inspect(task.id)"
   >
     <MarkerIcon>
       <Spinner v-if="task.status === 'running'" />
-      <CheckIcon v-else-if="task.status === 'completed'" />
+      <component
+        :is="nested ? TOOL_KIND_ICON.background : CheckIcon"
+        v-else-if="task.status === 'completed'"
+      />
       <CircleStopIcon v-else-if="task.status === 'killed'" />
       <CircleXIcon v-else class="text-destructive" />
     </MarkerIcon>
-    <MarkerContent :class="task.status === 'failed' && 'text-destructive'">
+    <MarkerContent
+      :class="[
+        nested && 'truncate',
+        task.status === 'failed' && 'text-destructive',
+      ]"
+    >
       {{ label }}
       <span v-if="task.error" class="text-muted-foreground">
         · {{ task.error }}
