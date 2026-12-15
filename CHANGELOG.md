@@ -9,6 +9,37 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-14
+
+> **Highlights**: Conversations now use a Standard transcript that folds the agent's work before each answer into one live summary; the step-by-step view stays available as Verbose. File paths linked in replies open in the workbench preview, and Computer Use can leave a browser tab open for you.
+
+### Added
+
+- **Standard transcript**: The agent's work before its answer now folds into one block that shows its latest step and latest note as it works, then a summary such as "Read 3 files, ran 2 commands". Click it to see every step in order. This is the new default; to see each step as it happens, as before, set Transcript style to Verbose in Settings › Appearance.
+- **File links open in Pine**: Clicking a link to a file path in a reply opens that file in the workbench preview, instead of asking to open a web address that doesn't exist.
+- **Computer Use can leave a tab for you**: The agent can hand you a browser tab it opened, such as a form it filled in, so the tab stays open after the session ends instead of closing with the others.
+- **GPT-6.3 Astra on more services**: GPT-6.3 Astra is now also in the model picker for Azure, Vercel AI Gateway and OpenCode Zen.
+
+### Changed
+
+- **One reply suggestion at a time**: Pine now suggests a single next message instead of up to three, and suggests nothing when a suggestion wouldn't help or only you would know the answer. `↑` / `↓` no longer switch between suggestions.
+- **Sub-sessions shown five at a time**: A session in the sidebar lists its five most recent sub-sessions, with Show more to reveal five more.
+- **Version opens About**: Clicking Pine's version above the workbench opens Settings › About and checks for updates there, instead of opening the releases page in your browser.
+- **Workbench starts fresh**: A new conversation starts with the workbench closed, even if it was open in the session you came from. After you close its last card, the workbench reopens with Artifacts and Preview rather than the card you closed.
+- **Shorter todo card**: The todo card shows one line per task, without the description under the task in progress. All todos still shows it.
+- **Typing without taking your keyboard**: On macOS, Computer Use enters text into most native text fields without taking keyboard focus, so you can keep typing in your own window.
+- **GPT-6.3 Astra context window**: GPT-6.3 Astra now has a 272k context window both with an OpenAI key (previously 400k) and with ChatGPT sign-in (previously 258k). On OpenRouter it stays at 1,050,000.
+- **Human-like replies removed**: The Human-like replies switch is gone from Settings › User profile, and Pine no longer applies that writing style. Communication style and Technical background still apply.
+
+### Fixed
+
+- On macOS, Computer Use could type into password fields; it now refuses and leaves the password to you.
+- When Computer Use asked you to sign in to a site in a small window and you signed in on the page itself, the window stayed open; it now closes by itself.
+- While a reply with web sources was being written, its citations showed as raw marks such as `[^1]`, and the conversation could jump when the sources arrived. Citations now appear once their source is ready, and the scroll position holds.
+- Titles of web pages the agent read were cut off after 24 characters even when there was room; they now use the space available.
+- The focus or selection outline of buttons and other controls in interactive replies was cut off at the edges.
+- With a Qwen Token Plan, reasoning could not be turned off for Qwen3.8, DeepSeek V4 and Kimi K3.1 Pro; the Reasoning effort slider now offers Off for them.
+
 ## [0.25.6] - 2026-12-12
 
 ### Added
