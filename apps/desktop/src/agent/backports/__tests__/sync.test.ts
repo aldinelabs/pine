@@ -32,60 +32,97 @@ async function createRuntime(modelsJson?: unknown) {
 }
 
 describe("ModelBackportSync", () => {
-  it("lists gpt-6.3-astra next to the provider's own models", async () => {
+  it("lists a missing backport next to the provider's own models", async () => {
     const runtime = await createRuntime();
     const before = runtime.getAllModels("openai").map((model) => model.id);
-    expect(before).not.toContain("gpt-6.3-astra");
+    expect(before).not.toContain("gpt-next");
 
-    const result = new ModelBackportSync(runtime).sync();
+    const result = new ModelBackportSync(runtime, [
+      {
+        provider: "openai",
+        id: "gpt-next",
+        basedOn: "gpt-6.3-astra",
+        overrides: { name: "GPT Next", contextWindow: 400_000 },
+        media: { audio: true, video: true },
+        source: "test",
+      },
+    ]).sync();
 
-    expect(result.added).toContain("openai/gpt-6.3-astra");
+    expect(result.added).toEqual(["openai/gpt-next"]);
     const after = runtime.getAllModels("openai").map((model) => model.id);
-    expect(after).toEqual([...before, "gpt-6.3-astra"]);
-    const model = runtime.getModel("openai", "gpt-6.3-astra");
-    const predecessor = runtime.getModel("openai", "gpt-6.2-astra");
-    expect(model).toMatchObject({
-      name: "GPT-6.3 Astra",
+    expect(after).toEqual([...before, "gpt-next"]);
+    const predecessor = runtime.getModel("openai", "gpt-6.3-astra");
+    expect(runtime.getModel("openai", "gpt-next")).toMatchObject({
+      name: "GPT Next",
       contextWindow: 400_000,
       provider: "openai",
       api: "openai-responses",
       compat: predecessor?.compat,
       thinkingLevelMap: predecessor?.thinkingLevelMap,
     });
-    expect(nativeMediaSupport(model)).toEqual({ audio: true, video: true });
-    expect(
-      runtime.getModel("openrouter", "openai/gpt-6.3-astra"),
-    ).toMatchObject({ api: "openai-completions", contextWindow: 1_050_000 });
   });
 
-  it("lists gpt-6.3-astra for the ChatGPT sign-in without changing its auth", async () => {
+  it("adds a ChatGPT sign-in backport without changing its auth", async () => {
     const runtime = await createRuntime();
     const before = runtime
       .getAllModels("openai-codex")
       .map((model) => model.id);
     const loginBefore = runtime.getProvider("openai-codex")?.auth;
 
-    const result = new ModelBackportSync(runtime).sync();
+    const result = new ModelBackportSync(runtime, [
+      {
+        provider: "openai-codex",
+        id: "gpt-next",
+        basedOn: "gpt-6.3-astra",
+        overrides: { name: "GPT Next" },
+        source: "test",
+      },
+    ]).sync();
 
-    expect(result.added).toContain("openai-codex/gpt-6.3-astra");
+    expect(result.added).toEqual(["openai-codex/gpt-next"]);
     const after = runtime.getAllModels("openai-codex").map((model) => model.id);
-    expect(after).toEqual([...before, "gpt-6.3-astra"]);
-    const model = runtime.getModel("openai-codex", "gpt-6.3-astra");
-    const predecessor = runtime.getModel("openai-codex", "gpt-6.2-astra");
-    expect(model).toMatchObject({
-      name: "GPT-6.3 Astra",
-      contextWindow: 258_000,
+    expect(after).toEqual([...before, "gpt-next"]);
+    const predecessor = runtime.getModel("openai-codex", "gpt-6.3-astra");
+    expect(runtime.getModel("openai-codex", "gpt-next")).toMatchObject({
       api: "openai-codex-responses",
       baseUrl: predecessor?.baseUrl,
       compat: predecessor?.compat,
     });
-    expect(nativeMediaSupport(model)).toEqual({ audio: true, video: true });
-    expect(supportsFilesApi(model)).toBe(false);
     expect(runtime.hasConfiguredAuth("openai-codex")).toBe(false);
     expect(
       Object.keys(runtime.getProvider("openai-codex")?.auth ?? {}),
     ).toEqual(Object.keys(loginBefore ?? {}));
     expect(await runtime.getAvailable("openai-codex")).toEqual([]);
+  });
+
+  it("leaves gpt-6.3-astra to pi-ai and keeps its native media", async () => {
+    const runtime = await createRuntime();
+
+    const result = new ModelBackportSync(runtime).sync();
+
+    expect(result).toEqual({
+      added: [],
+      upstream: [
+        "openai/gpt-6.3-astra",
+        "openai-codex/gpt-6.3-astra",
+        "openrouter/openai/gpt-6.3-astra",
+      ],
+      skipped: [],
+    });
+    for (const provider of ["openai", "openai-codex", "openrouter"]) {
+      expect(runtime.getRegisteredProviderConfig(provider)).toBeUndefined();
+    }
+    const openai = runtime.getModel("openai", "gpt-6.3-astra");
+    expect(nativeMediaSupport(openai)).toEqual({ audio: true, video: true });
+    expect(supportsFilesApi(openai)).toBe(true);
+    const codex = runtime.getModel("openai-codex", "gpt-6.3-astra");
+    expect(nativeMediaSupport(codex)).toEqual({ audio: true, video: true });
+    expect(supportsFilesApi(codex)).toBe(false);
+    expect(
+      nativeMediaSupport(
+        runtime.getModel("openrouter", "openai/gpt-6.3-astra"),
+      ),
+    ).toBeUndefined();
   });
 
   it("is idempotent and keeps models.json edits made after the first sync", async () => {
