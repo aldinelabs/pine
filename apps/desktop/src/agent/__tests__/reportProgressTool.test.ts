@@ -39,12 +39,12 @@ describe("createReportProgressToolDefinition", () => {
     expect(description).toMatch(/in one of the two, never both/);
   });
 
-  it("names the points during the work that call for a report", () => {
+  it("asks for key steps during the work, not routine ones", () => {
     const { description } = createReportProgressToolDefinition();
-    expect(description).toMatch(/reach an initial conclusion/);
-    expect(description).toMatch(/find the cause of a problem/);
-    expect(description).toMatch(/finish an independent part/);
-    expect(description).toMatch(/changes its direction/);
+    expect(description).toMatch(/report its key steps/);
+    expect(description).toMatch(/the user should know about/);
+    expect(description).toMatch(/whether the user would want to know it now/);
+    expect(description).toMatch(/Routine steps need no report/);
   });
 
   // Knowledge the model already has is worth showing before a slow lookup.
@@ -73,7 +73,7 @@ describe("createReportProgressToolDefinition", () => {
 
   it("reports multi-part work part by part", () => {
     const { description } = createReportProgressToolDefinition();
-    expect(description).toMatch(/each solved part is such a point/);
+    expect(description).toMatch(/report solved parts as you go/);
     expect(description).toMatch(/several independent parts/);
   });
 
@@ -82,7 +82,7 @@ describe("createReportProgressToolDefinition", () => {
     expect(description).toMatch(/Every report brings the user something new/);
     expect(description).toMatch(/instead of repeating them word for word/);
     expect(description).toMatch(
-      /when you can give the complete answer right away without slow work, answer directly/,
+      /When you can give the complete answer right away without slow work, answer directly/,
     );
   });
 
