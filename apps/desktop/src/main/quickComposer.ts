@@ -149,9 +149,13 @@ export interface QuickComposerWindows {
   windowCornerRadius?: (window: BrowserWindow) => number | undefined;
   /**
    * The window that already holds a project, which a message for it goes
-   * to instead of a new window; null when none does.
+   * to instead of a new window; null when none does. One sent in the
+   * background goes to any open window, so no hidden ones pile up.
    */
-  ownerWindow?: (projectId: string) => BrowserWindow | null;
+  ownerWindow?: (
+    projectId: string,
+    background: boolean,
+  ) => BrowserWindow | null;
   /** Gives a message to a window that holds its project. */
   deliver?: (window: BrowserWindow, handoff: QuickComposerHandoff) => void;
   /**
@@ -352,7 +356,7 @@ export class QuickComposerController {
     // Sent context belongs to the session now; unsent goes when it hides.
     if (handoff.context.length > 0) this.context = null;
     // A project lives in one window; its message goes there.
-    const owner = this.windows.ownerWindow?.(request.projectId);
+    const owner = this.windows.ownerWindow?.(request.projectId, false);
     if (owner && this.windows.deliver) {
       this.deliverTo(owner, handoff, this.windows.deliver);
       return null;
@@ -383,8 +387,8 @@ export class QuickComposerController {
 
   /**
    * Hides the panel at once and has the conversation start out of sight:
-   * in the window that holds the project, or in the prepared window, which
-   * stays hidden. Context still being captured is waited for, since the
+   * in a window Pine already has, or, when there is none, in the prepared
+   * window, which stays hidden. Context still being captured is waited for, since the
    * user saw its place and kept it.
    */
   private submitInBackground(
@@ -400,7 +404,7 @@ export class QuickComposerController {
       request.withContext && !ready ? this.startCapture() : null;
     // Taken over here, so the panel's own handling leaves it alone.
     if (capturing) this.inFlight = null;
-    const owner = this.windows.ownerWindow?.(request.projectId);
+    const owner = this.windows.ownerWindow?.(request.projectId, true);
     const deliver = this.windows.deliver;
     // Taken now, so the next showing prepares a window of its own.
     const target = owner && deliver ? null : this.prepare(panel.getBounds());

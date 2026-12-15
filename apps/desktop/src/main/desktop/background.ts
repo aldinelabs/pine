@@ -22,6 +22,11 @@ interface DesktopBackgroundOptions {
   iconDirectory: string;
   /** Pine's own windows, without the quick composer's. */
   appWindows(): BrowserWindow[];
+  /**
+   * Whether a window may close for real while another is put away: one the
+   * quick composer opened, with none of its sessions working.
+   */
+  canDiscard(window: BrowserWindow): boolean;
   /** Shows Pine's windows, opening one when there is none. */
   open(): void;
   quit(): void;
@@ -47,6 +52,10 @@ interface DesktopBackgroundOptions {
 export class DesktopBackground {
   private tray: Tray | null = null;
   private quitting = false;
+  /** Windows closing put away, the first one first. */
+  private readonly concealed = new Set<BrowserWindow>();
+  /** Put-away windows being closed for real. */
+  private readonly discarded = new WeakSet<BrowserWindow>();
 
   constructor(private readonly options: DesktopBackgroundOptions) {
     nativeTheme.on("updated", () => this.refreshIcon());
@@ -93,6 +102,7 @@ export class DesktopBackground {
       // quitting cancels the quit, leaving Pine running in the tray.
       if (
         isAuxiliary() ||
+        this.discarded.has(window) ||
         !shouldHideOnClose({
           active: this.active,
           quitting: this.quitting,
@@ -100,21 +110,56 @@ export class DesktopBackground {
         })
       )
         return;
+      // Another window is already put away to come back to, so a quick
+      // composer's does not pile up beside it.
+      if (
+        this.concealedWindows().some((other) => other !== window) &&
+        this.options.canDiscard(window)
+      )
+        return;
       event.preventDefault();
       this.hide(window);
     });
     // Windows closes every window at logoff; hiding would hold it up.
     window.on("session-end", () => this.markQuitting());
+    window.once("closed", () => this.concealed.delete(window));
   }
 
-  /** Brings back what hiding put away. */
+  /**
+   * Brings back what hiding put away. Quick composer windows put away while
+   * their sessions worked, and done by now, are closed for real instead when
+   * another window comes back; their sessions stay in the list.
+   */
   showHiddenWindows(): boolean {
+    const concealed = this.concealedWindows();
+    const main =
+      concealed.find((window) => !this.options.canDiscard(window)) ??
+      concealed[0];
+    for (const window of concealed) {
+      if (window === main || !this.options.canDiscard(window)) continue;
+      this.discarded.add(window);
+      window.close();
+    }
     const hidden = this.options
       .appWindows()
-      .filter((window) => !window.isVisible() && !window.isMinimized());
+      .filter(
+        (window) =>
+          !this.discarded.has(window) &&
+          !window.isVisible() &&
+          !window.isMinimized(),
+      );
     for (const window of hidden) window.show();
-    if (hidden.length > 0) hidden[hidden.length - 1]?.focus();
+    this.concealed.clear();
+    (main ?? hidden.at(-1))?.focus();
     return hidden.length > 0;
+  }
+
+  /** What closing put away and nothing has shown again since. */
+  private concealedWindows(): BrowserWindow[] {
+    for (const window of this.concealed)
+      if (window.isDestroyed() || window.isVisible())
+        this.concealed.delete(window);
+    return [...this.concealed];
   }
 
   /** The windows a person can see, not the ones hiding in the tray. */
@@ -134,6 +179,9 @@ export class DesktopBackground {
       // The Dock icon stays: Pine is still running, and clicking it reopens
       // the window.
       window.hide();
+      // Added anew, so a window closed again goes to the end.
+      this.concealed.delete(window);
+      this.concealed.add(window);
     };
     // Hiding a native fullscreen window leaves its Space behind.
     if (window.isFullScreen()) {

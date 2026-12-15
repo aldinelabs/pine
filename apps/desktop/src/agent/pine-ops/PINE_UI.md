@@ -1636,7 +1636,9 @@ the sidebar of every Pine window at once, while Pine is still answering.
 Control+Enter (Alt+Enter on Windows and
 Linux) sends it in the background instead: the composer disappears at once, no
 window comes forward, and on macOS the Dock icon bounces once to confirm it was
-sent. Context still being captured is waited for and sent
+sent. The conversation opens in a new tab of a Pine window that is already open,
+also a closed one kept in the background; only without any does a new window
+take it, out of sight. Context still being captured is waited for and sent
 along. When Pine has answered, a system notification titled with the
 conversation shows the start of the reply (or says the answer could not be
 finished); clicking it opens Pine at that conversation. This notification comes
@@ -1648,7 +1650,9 @@ background" with its keys when shortcut hints are on.
 
 With "Keep running in the background" on, closing the last window keeps Pine in
 the menu bar (macOS) or notification area (Windows). On macOS the Dock icon and
-its running dot stay as well; clicking the Dock icon reopens the window. The
+its running dot stay as well; clicking the Dock icon reopens the window. A
+window the quick composer opened does not come back beside it once closed,
+unless its conversation is still working; the conversation stays in the sidebar. The
 tray menu has Open Pine,
 Quick composer, with more than one user a "Switch User" list of every user
 (the current one checked; picking another restarts Pine as them), switches

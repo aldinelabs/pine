@@ -695,6 +695,20 @@ export class PineCore {
   }
 
   /**
+   * Whether closing this window would cut off work of its sessions, of which
+   * `listening` is the one Live Context captures into, if any.
+   */
+  clientHasWork(clientId: number, listening?: string): boolean {
+    return [
+      ...this.runningSessions,
+      ...this.sessionsWithRunningTasks,
+      ...(listening ? [listening] : []),
+    ].some((sessionId) =>
+      this.runtimes.clientsOfSession(sessionId).includes(clientId),
+    );
+  }
+
+  /**
    * Runs another session's `ui_session_stop` of `sessionId`. Any abort that
    * does not come through here counts as the user's.
    */

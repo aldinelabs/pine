@@ -328,6 +328,7 @@ const quickComposer = new DesktopQuickComposer({
   core: () => core,
   windows,
   windowForClient: windowForWebContentsId,
+  appWindows: () => appWindows(),
   focus: focusWindow,
   watchReply: (sessionId) => attention.watchReply(sessionId),
 });
@@ -340,6 +341,9 @@ const trayIconDirectory = app.isPackaged
 const background = new DesktopBackground({
   iconDirectory: trayIconDirectory,
   appWindows: () => appWindows(),
+  canDiscard: (window) =>
+    quickComposer.hasOpened(window) &&
+    !core?.clientHasWork(window.webContents.id, liveContext.status().sessionId),
   open: () => openPine(),
   quit: () => app.quit(),
   toggleQuickComposer: () => quickComposer.controller.toggle(),

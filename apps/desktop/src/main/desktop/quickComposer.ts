@@ -67,6 +67,8 @@ interface DesktopQuickComposerOptions {
   core: () => PineCore | null;
   windows: DesktopWindows;
   windowForClient(clientId: number): BrowserWindow | undefined;
+  /** Pine's own windows, hidden ones included. */
+  appWindows(): BrowserWindow[];
   focus(window: BrowserWindow): void;
   /** Notifies with the session's answer once it finishes. */
   watchReply(sessionId: string): void;
@@ -76,6 +78,8 @@ interface DesktopQuickComposerOptions {
 export class DesktopQuickComposer {
   readonly controller: QuickComposerController;
   private enabled = DEFAULT_QUICK_COMPOSER_ENABLED;
+  /** Windows opened to continue a message, also once they are the user's. */
+  private readonly opened = new WeakSet<BrowserWindow>();
 
   constructor(private readonly options: DesktopQuickComposerOptions) {
     const { windows } = options;
@@ -87,37 +91,18 @@ export class DesktopQuickComposer {
       // The system's own opening animation would play over the glass.
       setPresenting: (window, presenting) =>
         setWindowAnimates(window, !presenting),
-      ownerWindow: (projectId) => {
-        const { runtimes } = this.requireCore();
-        // The Assistant's message goes to the window running its conversation.
-        if (projectId === ASSISTANT_COMPOSER_TARGET) {
-          const live = runtimes
-            .liveSessionIdsOf(TEMPORARY_WORKSPACE_PROJECT_ID)
-            .find((id) => runtimes.summaryOfLiveSession(id)?.orchestrator);
-          const ownerId =
-            live === undefined
-              ? undefined
-              : runtimes
-                  .clientsOfSession(live)
-                  .find((id) => !isVirtualClient(id));
-          return (
-            (ownerId !== undefined && options.windowForClient(ownerId)) || null
-          );
-        }
-        // Every window holds the temporary workspace; a new one takes it.
-        if (isTemporaryWorkspace(projectId)) return null;
-        const ownerId = runtimes.ownerOfProject(projectId);
-        return (
-          (ownerId !== undefined && options.windowForClient(ownerId)) || null
-        );
-      },
+      ownerWindow: (projectId, background) =>
+        this.holderOf(projectId) ?? (background ? this.openWindow() : null),
       deliver: (window, handoff) => {
         window.webContents.send(DELIVER_QUICK_COMPOSER_CHANNEL, handoff);
         // One sent in the background leaves the window where it is.
         if (!handoff.background) options.focus(window);
       },
-      createHandoffWindow: (bounds) =>
-        windows.create({ bounds, quickComposerHandoff: true }),
+      createHandoffWindow: (bounds) => {
+        const window = windows.create({ bounds, quickComposerHandoff: true });
+        this.opened.add(window);
+        return window;
+      },
       captureContext: () => {
         const app = frontmostApp();
         const root = options.core()?.projectsRoot;
@@ -150,6 +135,11 @@ export class DesktopQuickComposer {
   /** Whether a window belongs to the composer rather than to the user. */
   isAuxiliary(window: BrowserWindow): boolean {
     return this.controller.isAuxiliary(window);
+  }
+
+  /** Whether a message sent from the composer opened this window. */
+  hasOpened(window: BrowserWindow): boolean {
+    return this.opened.has(window);
   }
 
   dispose(): void {
@@ -254,6 +244,51 @@ export class DesktopQuickComposer {
           QuickComposerRectSchema.parse(rect),
         );
       },
+    );
+  }
+
+  /** The window that already holds a project, if one does. */
+  private holderOf(projectId: string): BrowserWindow | null {
+    const { runtimes } = this.requireCore();
+    const windowOf = (clientId: number | undefined) =>
+      (clientId !== undefined && this.options.windowForClient(clientId)) ||
+      null;
+    // The Assistant's message goes to the window running its conversation.
+    if (projectId === ASSISTANT_COMPOSER_TARGET) {
+      const live = runtimes
+        .liveSessionIdsOf(TEMPORARY_WORKSPACE_PROJECT_ID)
+        .find((id) => runtimes.summaryOfLiveSession(id)?.orchestrator);
+      const ownerId =
+        live === undefined
+          ? undefined
+          : runtimes.clientsOfSession(live).find((id) => !isVirtualClient(id));
+      return windowOf(ownerId);
+    }
+    // Every window holds the temporary workspace; a new one takes it.
+    if (isTemporaryWorkspace(projectId)) return null;
+    const ownerId = runtimes.ownerOfProject(projectId);
+    return windowOf(ownerId);
+  }
+
+  /**
+   * An open window that can take a message sent in the background: the one in
+   * use, else one on screen, else a hidden one. A window holds a project only
+   * once its page has loaded, and an earlier page would miss the message.
+   */
+  private openWindow(): BrowserWindow | null {
+    const { runtimes } = this.requireCore();
+    const ready = this.options
+      .appWindows()
+      .filter(
+        (window) =>
+          !window.isDestroyed() &&
+          runtimes.projectIdsOf(window.webContents.id).length > 0,
+      );
+    return (
+      ready.find((window) => window.isFocused()) ??
+      ready.find((window) => window.isVisible()) ??
+      ready[0] ??
+      null
     );
   }
 

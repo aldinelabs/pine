@@ -42,11 +42,16 @@ class FakeWindow extends EventEmitter {
   isMinimized = () => false;
   isDestroyed = () => false;
   isFullScreen = () => false;
+  show = vi.fn(() => {
+    this.visible = true;
+  });
+  focus = vi.fn();
 
   /** Emits `close` the way Electron does; true when the close went ahead. */
   close(): boolean {
     let prevented = false;
     this.emit("close", { preventDefault: () => (prevented = true) });
+    if (!prevented) this.emit("closed");
     return !prevented;
   }
 }
@@ -66,11 +71,14 @@ const idle: TrayState = {
 function setup(platform = "darwin", state: TrayState = idle) {
   Object.defineProperty(process, "platform", { value: platform });
   const windows: FakeWindow[] = [];
+  /** Windows the quick composer opened, with none of their sessions working. */
+  const discardable = new Set<unknown>();
   const toggleWeChat = vi.fn();
   const toggleKeepAwake = vi.fn();
   const background = new DesktopBackground({
     iconDirectory: "/icons",
     appWindows: () => windows as unknown as BrowserWindow[],
+    canDiscard: (window) => discardable.has(window),
     open: vi.fn(),
     quit: vi.fn(),
     toggleQuickComposer: vi.fn(),
@@ -85,10 +93,13 @@ function setup(platform = "darwin", state: TrayState = idle) {
   const add = (auxiliary = false) => {
     const window = new FakeWindow();
     if (!auxiliary) windows.push(window);
+    window.once("closed", () => {
+      if (windows.includes(window)) windows.splice(windows.indexOf(window), 1);
+    });
     background.watch(window as unknown as BrowserWindow, () => auxiliary);
     return window;
   };
-  return { background, add, toggleWeChat, toggleKeepAwake };
+  return { background, add, discardable, toggleWeChat, toggleKeepAwake };
 }
 
 /** Opens the tray menu as a right click does and returns its items. */
@@ -162,6 +173,65 @@ describe("closing windows with Pine in the tray", () => {
     background.start(false);
 
     expect(add().close()).toBe(true);
+  });
+});
+
+describe("quick composer windows with Pine in the tray", () => {
+  it("close for real once another window is put away", () => {
+    const { background, add, discardable } = setup();
+    background.start(true);
+    const main = add();
+    main.close();
+    for (let asked = 0; asked < 3; asked += 1) {
+      const quick = add();
+      discardable.add(quick);
+      expect(quick.close()).toBe(true);
+      expect(quick.hide).not.toHaveBeenCalled();
+    }
+
+    expect(background.showHiddenWindows()).toBe(true);
+    expect(background.visibleWindows()).toEqual([main]);
+  });
+
+  it("stay while working, and are gone when Pine comes back after that", () => {
+    const { background, add, discardable } = setup();
+    background.start(true);
+    const main = add();
+    main.close();
+    const done = add();
+    expect(done.close()).toBe(false);
+    const working = add();
+    expect(working.close()).toBe(false);
+    discardable.add(done);
+
+    background.showHiddenWindows();
+    expect(done.show).not.toHaveBeenCalled();
+    expect(background.visibleWindows()).toEqual([main, working]);
+    expect(main.focus).toHaveBeenCalledOnce();
+  });
+
+  it("hide like any window when there is no other to come back to", () => {
+    const { background, add, discardable } = setup();
+    background.start(true);
+    const quick = add();
+    discardable.add(quick);
+
+    expect(quick.close()).toBe(false);
+    background.showHiddenWindows();
+    expect(background.visibleWindows()).toEqual([quick]);
+  });
+
+  it("never take the place of an ordinary window closed later", () => {
+    const { background, add, discardable } = setup();
+    background.start(true);
+    const quick = add();
+    discardable.add(quick);
+    quick.close();
+    const main = add();
+    expect(main.close()).toBe(false);
+
+    background.showHiddenWindows();
+    expect(background.visibleWindows()).toEqual([main]);
   });
 });
 
