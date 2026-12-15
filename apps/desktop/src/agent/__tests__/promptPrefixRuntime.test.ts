@@ -38,9 +38,12 @@ async function mockProvider(): Promise<{
 }> {
   const requests: ProviderRequest[] = [];
   const server = http.createServer((request, response) => {
+    // Decode the stream as a whole: a character split between two chunks
+    // would otherwise turn into replacement characters.
+    request.setEncoding("utf8");
     let body = "";
-    request.on("data", (chunk: Buffer) => {
-      body += chunk.toString();
+    request.on("data", (chunk: string) => {
+      body += chunk;
     });
     request.on("end", () => {
       const payload = JSON.parse(body) as ProviderRequest;
