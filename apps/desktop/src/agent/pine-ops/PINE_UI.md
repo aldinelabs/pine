@@ -1631,7 +1631,9 @@ name fill it in once ready. The × button at the strip's right end, or Backspace
 or \ in an empty message, removes it, also while it is still a placeholder;
 what was being captured is then thrown away. Files, pasted images and long
 pasted text can be attached before the conversation opens in a window. Enter
-opens the conversation in a window. Control+Enter (Alt+Enter on Windows and
+opens the conversation in a window. However it is sent, a new conversation joins
+the sidebar of every Pine window at once, while Pine is still answering.
+Control+Enter (Alt+Enter on Windows and
 Linux) sends it in the background instead: the composer disappears at once, no
 window comes forward, and on macOS the Dock icon bounces once to confirm it was
 sent. Context still being captured is waited for and sent

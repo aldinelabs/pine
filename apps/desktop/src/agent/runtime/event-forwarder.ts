@@ -213,6 +213,11 @@ export class PineAgentEventForwarder {
               event.message.role === "assistant" ? event.message : undefined,
             ),
           );
+          // Pi reports no entry for an ordinary message, and saves this one
+          // right after this event. Once it has, a new session is on disk, so
+          // other windows can list it while its first reply is still running.
+          if (event.message.role === "user")
+            queueMicrotask(() => this.emitSessionSummary(session, false));
         }
         break;
       }

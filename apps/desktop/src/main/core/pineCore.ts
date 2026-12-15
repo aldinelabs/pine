@@ -909,8 +909,9 @@ export class PineCore {
     }
     this.sendSessionEvent(ownerId, agentEvent);
     // A new session, a new title, or a finished run moves it in every list.
-    // The agent sends `session-updated` per appended entry, so those are
-    // throttled per window; a finished run sends what is pending at once.
+    // The agent sends `session-updated` once a user message is saved and for
+    // other entries Pi reports, so those are throttled per window; a finished
+    // run sends what is pending at once.
     if (agentEvent.type === "session-updated")
       this.sessionListChanges.notify(ownerId);
     else if (finished && !this.sessionListChanges.flush(ownerId))

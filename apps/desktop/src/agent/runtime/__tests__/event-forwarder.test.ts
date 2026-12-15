@@ -68,6 +68,41 @@ function end(text: string, toolCallId = "call-1") {
   };
 }
 
+describe("PineAgentEventForwarder session summary", () => {
+  it("goes out once a user message is saved, before any reply", async () => {
+    const entries: unknown[] = [];
+    const session = {
+      sessionId: SESSION_ID,
+      sessionManager: {
+        getHeader: () => ({ timestamp: "2026-01-01T00:00:00.000Z" }),
+        getEntries: () => entries,
+        getBranch: () => entries,
+      },
+    } as unknown as AgentSession;
+    const { emitted, forwarder } = createForwarder();
+    const message = { role: "user", content: "Hello", timestamp: 1 };
+
+    forwarder.forward(session, {
+      type: "message_end",
+      message,
+    } as AgentSessionEvent);
+    // Pi saves the message right after its listeners ran.
+    entries.push({
+      type: "message",
+      id: "entry-1",
+      timestamp: "2026-01-01T00:00:01.000Z",
+      message,
+    });
+    expect(emitted.map((event) => event.type)).toEqual(["message-end"]);
+
+    await Promise.resolve();
+    expect(emitted.at(-1)).toMatchObject({
+      type: "session-updated",
+      summary: { id: SESSION_ID, messageCount: 1 },
+    });
+  });
+});
+
 describe("PineAgentEventForwarder tool output", () => {
   beforeEach(() => {
     vi.useFakeTimers();
