@@ -50,10 +50,17 @@ export const OWNER_ID = "mock-user@im.wechat";
 export const BOT_ID = "0123456789abcdef@im.bot";
 export const WINDOW_ID = 1;
 
+/**
+ * How long a wait lasts before it fails. Generous, because a full test run
+ * keeps every core busy and replies wait out the merge window; a wait that
+ * succeeds returns as soon as its condition holds.
+ */
+const WAIT_MS = 15_000;
+
 /** Polls until `check` returns a value other than undefined / false. */
 export async function waitFor<T>(
   check: () => T | undefined | false,
-  timeoutMs = 8000,
+  timeoutMs = WAIT_MS,
   what = "condition",
 ): Promise<T> {
   const deadline = Date.now() + timeoutMs;
@@ -189,6 +196,13 @@ export interface Harness {
   createdSession(index?: number): string;
   /** With `assistant`: every message WeChat sent it. */
   assistantCalls: AssistantCall[];
+  /**
+   * With `assistant`: waits until it has taken `count` messages and the
+   * bridge follows its conversation, so its replies and the sessions it
+   * dispatches reach WeChat. `assistantCalls` grows as a message arrives,
+   * before either holds.
+   */
+  assistantTook(count: number): Promise<void>;
   /** With `assistant`: its conversation, once started. */
   assistantSession(): string;
   /**
@@ -327,6 +341,7 @@ export async function createHarness(
   };
 
   const assistantCalls: AssistantCall[] = [];
+  let assistantTaken = reuse?.assistantCalls.length ?? 0;
   let assistantSessionId = reuse?.assistantCalls.length
     ? reuse.assistantSession()
     : undefined;
@@ -371,6 +386,7 @@ export async function createHarness(
           { focus: false },
         );
         assistantSessionId = result.session.id;
+        assistantTaken += 1;
         return {
           sessionId: assistantSessionId,
           projectId: TEMPORARY_WORKSPACE_PROJECT_ID,
@@ -437,7 +453,7 @@ export async function createHarness(
     mock.sent.flatMap((entry) =>
       entry.text === undefined ? [] : [entry.text],
     );
-  const sent = (match: (text: string) => boolean, timeoutMs = 8000) =>
+  const sent = (match: (text: string) => boolean, timeoutMs = WAIT_MS) =>
     waitFor(() => texts().find(match), timeoutMs, "a matching WeChat message");
 
   const emit = (event: PineAgentEvent) => {
@@ -483,7 +499,7 @@ export async function createHarness(
       mock.pushUserText(text, overrides);
       await waitFor(
         () => mock.sent.length > before,
-        8000,
+        WAIT_MS,
         `a reply to ${JSON.stringify(text)}`,
       );
       return mock.sent[before]?.text ?? "";
@@ -497,14 +513,14 @@ export async function createHarness(
       await bridge.startBinding();
       await waitFor(
         () => bridge.status().binding?.phase === "qr",
-        8000,
+        WAIT_MS,
         "the QR code",
       );
       mock.qr.scan();
       mock.qr.confirm();
       await waitFor(
         () => bridge.status().binding?.phase === "pairing",
-        8000,
+        WAIT_MS,
         "the pairing phase",
       );
       mock.pushUserText(".");
@@ -544,6 +560,17 @@ export async function createHarness(
       return requestId;
     },
     assistantCalls,
+    async assistantTook(count) {
+      await waitFor(
+        () =>
+          assistantTaken >= count &&
+          bridge.state
+            .get()
+            .tracked.some((entry) => entry.sessionId === assistantSessionId),
+        WAIT_MS,
+        `the Assistant to take message ${count}`,
+      );
+    },
     assistantSession() {
       if (!assistantSessionId)
         throw new Error("the Assistant has no conversation");
@@ -564,7 +591,8 @@ export async function createHarness(
       await registry.dispose(WINDOW_ID).catch(() => undefined);
       if (!reuse) {
         await mock.close();
-        await rm(root, { recursive: true, force: true });
+        // The bridge's last writes may still be landing in the folder.
+        await rm(root, { recursive: true, force: true, maxRetries: 5 });
       }
     },
   };

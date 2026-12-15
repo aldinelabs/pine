@@ -34,14 +34,14 @@ function after(h: Harness, from: number): string[] {
   return h.texts().slice(from);
 }
 
-describe("WeChat and the Assistant", { timeout: 30_000 }, () => {
+describe("WeChat and the Assistant", { timeout: 60_000 }, () => {
   it("dispatches from plain text, carries the card, takes .y and relays the result", async () => {
     const h = await harness();
 
     // 1. Plain text goes to the Assistant, word for word, and nowhere else.
     const before = h.texts().length;
     h.push("帮我在博客项目里修一下首页样式");
-    await waitFor(() => h.assistantCalls.length === 1);
+    await h.assistantTook(1);
     expect(h.assistantCalls[0]).toEqual({
       message: "帮我在博客项目里修一下首页样式",
       ceiling: "auto-approve",
@@ -99,7 +99,7 @@ describe("WeChat and the Assistant", { timeout: 30_000 }, () => {
   it("sends a reply as one message", async () => {
     const h = await harness();
     h.push("现在都在跑啥");
-    await waitFor(() => h.assistantCalls.length === 1);
+    await h.assistantTook(1);
     const assistant = h.assistantSession();
     h.running(assistant);
     const before = h.texts().length;
@@ -118,7 +118,7 @@ describe("WeChat and the Assistant", { timeout: 30_000 }, () => {
   it("takes 批准 NN as the bridge's own .y NN", async () => {
     const h = await harness();
     h.push("修首页");
-    await waitFor(() => h.assistantCalls.length === 1);
+    await h.assistantTook(1);
     const work = await h.dispatch("修首页");
     h.running(work);
     const requestId = h.approval(work, { subject: "git push" });
@@ -135,7 +135,7 @@ describe("WeChat and the Assistant", { timeout: 30_000 }, () => {
   it("talks to a session directly after .u and goes back with .home", async () => {
     const h = await harness();
     h.push("修首页");
-    await waitFor(() => h.assistantCalls.length === 1);
+    await h.assistantTook(1);
     const work = await h.dispatch("修首页");
     h.running(work);
     h.finish(work, "修好了");
@@ -162,7 +162,7 @@ describe("WeChat and the Assistant", { timeout: 30_000 }, () => {
     const home = await h.say(".home");
     expect(home).toMatch(/Orchestrator|指挥中心/);
     h.push("现在都在跑什么？");
-    await waitFor(() => h.assistantCalls.length === 2);
+    await h.assistantTook(2);
     expect(h.assistantCalls[1]?.message).toBe("现在都在跑什么？");
   });
 
@@ -171,7 +171,7 @@ describe("WeChat and the Assistant", { timeout: 30_000 }, () => {
     const item = h.mock.hostMedia("file", Buffer.from("季度数据"), "q3.csv");
     await h.say("", { item_list: [item] });
     h.push("把这份表格交给数据项目分析");
-    await waitFor(() => h.assistantCalls.length === 1);
+    await h.assistantTook(1);
 
     const call = h.assistantCalls[0];
     expect(call?.message).toBe("把这份表格交给数据项目分析");
@@ -186,7 +186,7 @@ describe("WeChat and the Assistant", { timeout: 30_000 }, () => {
     expect(await readFile(file?.path ?? "", "utf8")).toBe("季度数据");
     // Taken: the next message carries none.
     h.push("还有别的吗？");
-    await waitFor(() => h.assistantCalls.length === 2);
+    await h.assistantTook(2);
     expect(h.assistantCalls[1]?.attachments).toBeUndefined();
   });
 
@@ -200,7 +200,7 @@ describe("WeChat and the Assistant", { timeout: 30_000 }, () => {
 
 describe(
   "a WeChat remote set up before the Assistant",
-  { timeout: 30_000 },
+  { timeout: 60_000 },
   () => {
     it("keeps plain text on the current session and says so once", async () => {
       const first = await createHarness({ assistant: true });
