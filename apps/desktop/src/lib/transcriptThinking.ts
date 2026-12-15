@@ -8,6 +8,12 @@ export interface ThinkingBlockState {
   durationMs?: number;
 }
 
+/**
+ * The timing of a message's thinking blocks after a batch of updates. A block
+ * ends with its `thinking-end`, or as soon as text or a tool call follows it:
+ * pi's chat-completions provider sends every end only once the whole message
+ * has streamed. An ended block keeps its time, whatever arrives for it later.
+ */
 export function updateThinkingBlocks(
   blocks: readonly PineContentBlock[],
   previous: Readonly<Record<number, ThinkingBlockState>> = {},
@@ -24,6 +30,7 @@ export function updateThinkingBlocks(
     ) {
       continue;
     }
+    if (next[update.contentIndex]?.status === "complete") continue;
     const startedAt = next[update.contentIndex]?.startedAt ?? now;
     next[update.contentIndex] =
       update.type === "thinking-end"
@@ -35,6 +42,11 @@ export function updateThinkingBlocks(
         : { status: "streaming", startedAt };
   }
 
+  const lastOutput = blocks.reduce(
+    (last, block, index) =>
+      block.type === "text" || block.type === "toolCall" ? index : last,
+    -1,
+  );
   return Object.fromEntries(
     blocks.flatMap((block, index) => {
       if (block.type !== "thinking") return [];
@@ -42,7 +54,7 @@ export function updateThinkingBlocks(
       return [
         [
           index,
-          ended && state.status === "streaming"
+          (ended || index < lastOutput) && state.status === "streaming"
             ? {
                 ...state,
                 status: "complete",

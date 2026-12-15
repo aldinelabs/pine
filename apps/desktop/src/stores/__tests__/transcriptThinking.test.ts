@@ -171,3 +171,39 @@ it("keeps timing stable while later response text streams", () => {
   expect(message.thinkingStatus).toBe("complete");
   expect(message.thinkingDurationMs).toBe(1_000);
 });
+
+it.each<[string, PineAssistantMessageUpdate]>([
+  ["text", { type: "text-start", contentIndex: 1, text: "Response" }],
+  [
+    "a tool call",
+    { type: "tool-call-start", contentIndex: 1, id: "t1", name: "read" },
+  ],
+])("ends thinking once %s follows, before its end arrives", (_, output) => {
+  let message = update(
+    [{ type: "thinking-start", contentIndex: 0, thinking: "First" }],
+    undefined,
+    1_000,
+  );
+  message = update([output], message, 3_000);
+  expect(message.thinkingStatus).toBe("complete");
+  expect(message.thinkingDurationMs).toBe(2_000);
+
+  // Neither more thinking in the same block nor its late end changes it.
+  message = update(
+    [{ type: "thinking-delta", contentIndex: 0, delta: " more" }],
+    message,
+    6_000,
+  );
+  message = update(
+    [{ type: "thinking-end", contentIndex: 0, thinking: "First more" }],
+    message,
+    9_000,
+  );
+  expect(message.blocks[0]).toEqual({
+    type: "thinking",
+    thinking: "First more",
+  });
+  expect(message.thinkingBlocks).toEqual({
+    0: { status: "complete", startedAt: 1_000, durationMs: 2_000 },
+  });
+});
