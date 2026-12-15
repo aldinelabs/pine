@@ -47,12 +47,23 @@ describe("createReportProgressToolDefinition", () => {
     expect(description).toMatch(/Routine steps need no report/);
   });
 
+  // The user learns how a task will be done before they start waiting.
+  it("opens a task with one report of the approach", () => {
+    const { description } = createReportProgressToolDefinition();
+    expect(description).toMatch(/always open the turn with a report/);
+    expect(description).toMatch(/in your first step/);
+    expect(description).toMatch(/rough plan, the boundaries/);
+    expect(description).toMatch(/the principles that guide your choices/);
+    expect(description).toMatch(/an outline, not a list of steps/);
+    expect(description).toMatch(/One opening report is enough/);
+  });
+
   // Knowledge the model already has is worth showing before a slow lookup.
   it("asks for a preliminary answer before slow work", () => {
     const { description } = createReportProgressToolDefinition();
-    expect(description).toMatch(/Before slow work/);
+    expect(description).toMatch(/a question that needs slow work/);
     expect(description).toMatch(
-      /post a brief preliminary answer from what you already know/,
+      /open instead with a brief preliminary answer from what you already know/,
     );
     expect(description).toMatch(
       /clearly marked as preliminary and still to be verified/,
@@ -68,7 +79,7 @@ describe("createReportProgressToolDefinition", () => {
     expect(description).toMatch(/current events and news/);
     expect(description).toMatch(/prices/);
     expect(description).toMatch(/live data/);
-    expect(description).toMatch(/look it up first/);
+    expect(description).toMatch(/look it up before giving any answer/);
   });
 
   it("reports multi-part work part by part", () => {
@@ -82,7 +93,7 @@ describe("createReportProgressToolDefinition", () => {
     expect(description).toMatch(/Every report brings the user something new/);
     expect(description).toMatch(/instead of repeating them word for word/);
     expect(description).toMatch(
-      /When you can give the complete answer right away without slow work, answer directly/,
+      /When you can give the complete answer right away, with no tool calls or other slow work, answer directly/,
     );
   });
 

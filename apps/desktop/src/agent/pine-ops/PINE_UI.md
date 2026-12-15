@@ -287,12 +287,15 @@ From top to bottom:
      end of a reply), and a citation whose source is never written does not
      show;
    - interim answers: when Interim answers is enabled in Pine Settings › Agent
-     (the default), the agent may post a preliminary answer before slow work
-     such as a web search, or post key steps along the way, such as an initial
-     conclusion, the cause of a problem, a finished part or a finding that
-     changes the direction of the work, and keep working in the same turn. It
-     appears as ordinary reply text, streams in like a reply, and can be selected,
-     quoted, searched and exported like one. It is not shown as a tool call
+     (the default), the agent opens its work on a task with a short paragraph
+     on its approach: the rough plan and the boundaries and principles it will
+     follow. For a question that needs slow work such as a web search, it may
+     open with a preliminary answer instead. It may also post key steps along
+     the way, such as an initial conclusion, the cause of a problem, a finished
+     part or a finding that changes the direction of the work, and keep working
+     in the same turn. An interim answer appears as ordinary reply text,
+     streams in like a reply, and can be selected, quoted, searched and
+     exported like one. It is not shown as a tool call
      and never asks for approval; further reasoning, tool calls and the final
      reply follow below it. Sub-sessions and automation runs do not post
      interim answers;

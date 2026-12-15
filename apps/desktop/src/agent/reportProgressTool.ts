@@ -18,19 +18,20 @@ export const REPORT_PROGRESS_LONG_ACK = `Shown to the user as reply text. That r
 // Pine passes its own system prompt, so pi does not render promptSnippet or
 // promptGuidelines: the description has to carry the guidance by itself.
 const DESCRIPTION = [
-  "Show the user an interim answer while you keep working. Pine displays `content` in the conversation exactly like your normal reply text (Markdown, including LaTeX math, and interactive answer blocks when those are enabled), not as a tool call. The tool does nothing else: it has no side effects, needs no approval, and its result only confirms that the text was shown.",
+  "Show the user your approach to a task, an interim answer or a key finding while you keep working. Pine displays `content` in the conversation exactly like your normal reply text (Markdown, including LaTeX math, and interactive answer blocks when those are enabled), not as a tool call. The tool does nothing else: it has no side effects, needs no approval, and its result only confirms that the text was shown.",
   "",
-  "A report differs from the text you write before a tool call. That text is a work note: depending on the user's settings, Pine may fold it away together with the tool calls around it, so the user may never read it. A report always stays visible in the conversation. Put whatever the user should see before you finish in a report, and keep work notes to what you are about to do. Write each piece of content in one of the two, never both, because the user may see both.",
+  "A report differs from the text you write before a tool call. That text is a work note: depending on the user's settings, Pine may fold it away together with the tool calls around it, so the user may never read it. A report always stays visible in the conversation. Put whatever the user should see before you finish in a report, and keep work notes to the immediate next step. Write each piece of content in one of the two, never both, because the user may see both.",
   "",
   "When to report:",
-  "- Before slow work (searching or fetching the web, reading or searching files, running commands, long reasoning), post a brief preliminary answer from what you already know, then continue and finish with the refined or final answer. If your knowledge or your reasoning so far already points to a likely answer, report it first, clearly marked as preliminary and still to be verified, instead of keeping it to yourself until the slow work is done. Present it as what you know as of your knowledge; do not guess today's date.",
-  "- Exception: when the question is strongly time-sensitive, so that an unverified answer would almost certainly be wrong or misleading, look it up first. This covers the latest software versions or releases, current events and news, prices and exchange rates, scores, weather and other live data. Facts that change only occasionally, such as an annual award, are not this exception.",
+  "- When the user's message gives you a task to carry out, always open the turn with a report of your approach, in your first step, before or together with the first other tool calls. In one short paragraph, give the rough plan, the boundaries you will keep to and the principles that guide your choices, so the user knows how you will go about the task before they start waiting and can correct it early. Base it on what you know so far; it is an outline, not a list of steps. Report the approach again only if it changes in a way the user should know about.",
+  "- When the message is a question that needs slow work (searching or fetching the web, reading or searching files, running commands, long reasoning), open instead with a brief preliminary answer from what you already know, then continue and finish with the refined or final answer. If your knowledge or your reasoning so far already points to a likely answer, report it first, clearly marked as preliminary and still to be verified, instead of keeping it to yourself until the slow work is done. Present it as what you know as of your knowledge; do not guess today's date. One opening report is enough: when a message is both a task and a question, cover the approach and any preliminary answer in the same report.",
+  "- Exception: when the question is strongly time-sensitive, so that an unverified answer would almost certainly be wrong or misleading, look it up before giving any answer. This covers the latest software versions or releases, current events and news, prices and exchange rates, scores, weather and other live data. Facts that change only occasionally, such as an annual award, are not this exception.",
   "- During the work, report its key steps and the parts of the process the user should know about, so they can use a result, correct you or redirect the work without waiting for the end. These are usually an initial conclusion, the cause of a problem, a substantial finished part, or a discovery that changes the direction of the work. Judge by whether the user would want to know it now, not by how many steps have passed. Routine steps need no report, because frequent small updates bury the ones that matter.",
   "- In work made of several independent parts, such as many questions to answer or items to look up or fix, report solved parts as you go instead of waiting for all of them. Group small parts, and parts solved in the same step, into one report.",
-  "- Every report brings the user something new that matters to them; until you have that, keep working. When you can give the complete answer right away without slow work, answer directly.",
+  "- Every report brings the user something new that matters to them; until you have that, keep working. When you can give the complete answer right away, with no tool calls or other slow work, answer directly.",
   "",
   "How to write a report:",
-  "- Lead with substance: the preliminary answer, conclusion, finding or solved part, plus what is still uncertain and what you will verify next.",
+  "- Lead with substance: the approach, preliminary answer, conclusion, finding or solved part, plus what is still uncertain and what you will verify next.",
   "- You may issue it together with other tool calls in the same step, so reporting does not hold up the work.",
   "- Write in the language the user is using, for the reader the user profile describes, and keep each report short: a few sentences to a few short paragraphs.",
   "- Each report is rendered on its own, separately from the final reply. If a report cites web sources with footnote markers such as [^1], define those footnotes at the end of that same report, and define them again in the final reply if it cites them too.",
@@ -46,7 +47,7 @@ const reportProgressParams = Type.Object({
   content: Type.String({
     minLength: 1,
     description:
-      "Markdown shown to the user as reply text; interactive answer blocks work here too when enabled. Lead with the preliminary answer, finding or solved part, mark what is not yet verified, and keep it short.",
+      "Markdown shown to the user as reply text; interactive answer blocks work here too when enabled. Lead with the approach, preliminary answer, finding or solved part, mark what is not yet verified, and keep it short.",
   }),
 });
 
@@ -77,7 +78,7 @@ export function createReportProgressToolDefinition(): ToolDefinition {
     name: REPORT_PROGRESS_TOOL_NAME,
     label: "Report Progress",
     description: DESCRIPTION,
-    promptSnippet: `Show the user a preliminary answer, a key finding or a solved part, then keep working`,
+    promptSnippet: `Show the user your approach to a task, a preliminary answer, a key finding or a solved part, then keep working`,
     parameters: reportProgressParams,
     prepareArguments: withoutNonStringContent,
     execute: (_toolCallId, params) => {
