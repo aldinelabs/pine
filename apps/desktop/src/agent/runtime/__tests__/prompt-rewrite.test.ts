@@ -127,6 +127,10 @@ describe("prompt rewrite", () => {
     expect(REPLY_SUGGESTION_COUNT).toBe(3);
     expect(REPLY_SUGGESTION_SYSTEM_PROMPT).toContain("up to 3");
     expect(REPLY_SUGGESTION_SYSTEM_PROMPT).toContain("<reply>");
+    // Open-ended answers only the user knows are left to the user.
+    expect(REPLY_SUGGESTION_SYSTEM_PROMPT).toContain(
+      "leave it to them rather than guessing it",
+    );
     // Nothing per request in the system prompt, so it stays cacheable.
     expect(replySuggestionContext({ conversation: [] }).systemPrompt).toBe(
       replySuggestionContext({
