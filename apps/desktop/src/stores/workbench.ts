@@ -139,9 +139,21 @@ export const useWorkbenchStore = defineStore("workbench", () => {
   /** The file tab that last left the front. */
   const departedFile = ref<string>();
 
+  /**
+   * The session whose workbench shows. While the next session resumes, it
+   * stays the one being left: falling back to the new conversation's closed
+   * workbench would fold the column in and out again on every switch.
+   */
+  const sessionKey = computed<string>(
+    (previous) =>
+      sessionStore.activeSession?.id ??
+      (sessionStore.isResuming ? previous : undefined) ??
+      DRAFT_WORKBENCH_KEY,
+  );
+
   const activeKey = computed(() => {
     if (activeFile.value) return `${FILE_KEY_PREFIX}${activeFile.value.tabId}`;
-    const session = sessionStore.activeSession?.id ?? DRAFT_WORKBENCH_KEY;
+    const session = sessionKey.value;
     // Leaving a file tab for another session's tab, the column keeps the
     // file's state until that session becomes the active one; falling back
     // to the session still active would flash its column open or shut.
@@ -156,7 +168,7 @@ export const useWorkbenchStore = defineStore("workbench", () => {
 
   // Whatever session becomes active next ends the wait, a failed resume too.
   watch(
-    () => sessionStore.activeSession?.id,
+    sessionKey,
     () => {
       departedFile.value = undefined;
       leftTabless.value = false;
@@ -203,8 +215,7 @@ export const useWorkbenchStore = defineStore("workbench", () => {
     const waiting =
       leftTabless.value &&
       typeof frontSession.value === "string" &&
-      frontSession.value !==
-        (sessionStore.activeSession?.id ?? DRAFT_WORKBENCH_KEY);
+      frontSession.value !== sessionKey.value;
     return isTabless.value || waiting ? { ...layout, open: false } : layout;
   });
 
@@ -235,13 +246,26 @@ export const useWorkbenchStore = defineStore("workbench", () => {
       : next;
   }
 
+  /** The session coming to the front had to be resumed first. */
+  let resumed = false;
+  watch(
+    () => sessionStore.isResuming,
+    (resuming) => {
+      if (resuming) resumed = true;
+    },
+    { flush: "sync" },
+  );
+
   // A new conversation starts collapsed, with the arrangement of the session
-  // the user just left, not the file it previewed or its side chat.
+  // the user just left, not the file it previewed or its side chat. So does a
+  // resumed session that has no layout of its own.
   watch(
     activeKey,
     (key, previous) => {
+      const wasResumed = resumed;
+      resumed = false;
       if (
-        key !== DRAFT_WORKBENCH_KEY ||
+        (key !== DRAFT_WORKBENCH_KEY && !wasResumed) ||
         previous === DRAFT_WORKBENCH_KEY ||
         previous.startsWith(FILE_KEY_PREFIX)
       )

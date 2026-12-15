@@ -952,6 +952,10 @@ export const useSessionStore = defineStore("session", () => {
     });
   }
   const activeSession = projection("summary");
+  /** The session in front is still being resumed; `activeSession` is null. */
+  const isResuming = computed(
+    () => currentSessionId.value !== null && activeSession.value === null,
+  );
   const messages = projection("messages");
   const outlineMessages = projection("outlineMessages");
   const isLoadingMessages = projection("isLoadingMessages");
@@ -2548,6 +2552,7 @@ export const useSessionStore = defineStore("session", () => {
     hasEarlierMessages,
     hiddenCompletedTodoIds,
     isLoadingMessages,
+    isResuming,
     isRunning,
     isSearching,
     loadRecent,

@@ -1,5 +1,5 @@
 import { createPinia, setActivePinia } from "pinia";
-import { beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { watch } from "vue";
 import {
   DRAFT_WORKBENCH_KEY,
@@ -14,6 +14,40 @@ beforeEach(() => {
   window.localStorage.clear();
   setActivePinia(createPinia());
 });
+
+afterEach(() => {
+  Reflect.deleteProperty(window, "pine");
+});
+
+/** Holds each session's resume until the returned function is called. */
+function holdResumes(): (sessionId: string) => void {
+  const pending = new Map<string, (result: unknown) => void>();
+  Object.defineProperty(window, "pine", {
+    configurable: true,
+    value: {
+      loadSessionMessages: vi
+        .fn()
+        .mockResolvedValue({ hasMore: false, messages: [] }),
+      resumeSession: vi.fn(
+        ({ sessionId }: { sessionId: string }) =>
+          new Promise((resolve) => pending.set(sessionId, resolve)),
+      ),
+    },
+  });
+  return (sessionId) =>
+    pending.get(sessionId)?.({ session: { id: sessionId } });
+}
+
+/** Records every change of the column, even within one tick. */
+function recordOpen(store: ReturnType<typeof useWorkbenchStore>): boolean[] {
+  const changes: boolean[] = [];
+  watch(
+    () => store.activeLayout.open,
+    (open) => changes.push(open),
+    { flush: "sync" },
+  );
+  return changes;
+}
 
 it("starts closed and toggles the active session's workbench", () => {
   const store = useWorkbenchStore();
@@ -413,4 +447,80 @@ it("restores a tab's own column when it reopens from no tabs", () => {
   // Later switches between session tabs are not held closed.
   store.setFrontSession("session-b");
   expect(store.activeLayout.open).toBe(true);
+});
+
+it.each([
+  { from: true, to: true, changes: [] },
+  { from: true, to: false, changes: [false] },
+  { from: false, to: true, changes: [true] },
+  { from: false, to: false, changes: [] },
+])(
+  "moves the column at most once while a session resumes ($from to $to)",
+  async ({ from, to, changes }) => {
+    const finishResume = holdResumes();
+    const store = useWorkbenchStore();
+    const sessionStore = useSessionStore();
+    store.setOpen(from, "session-a");
+    store.setOpen(to, "session-b");
+    const first = sessionStore.resume("project", "session-a");
+    finishResume("session-a");
+    await first;
+    expect(store.activeLayout.open).toBe(from);
+
+    const recorded = recordOpen(store);
+    store.setFrontSession("session-b");
+    const second = sessionStore.resume("project", "session-b");
+    expect(sessionStore.isResuming).toBe(true);
+    expect(store.activeKey).toBe("session-a");
+    expect(recorded).toEqual([]);
+
+    finishResume("session-b");
+    await second;
+    expect(store.activeKey).toBe("session-b");
+    expect(recorded).toEqual(changes);
+  },
+);
+
+it("keeps a file tab's column until the next session has resumed", async () => {
+  const finishResume = holdResumes();
+  const store = useWorkbenchStore();
+  const sessionStore = useSessionStore();
+  store.setOpen(false, "session-a");
+  store.setOpen(true, "session-b");
+  const first = sessionStore.resume("project", "session-a");
+  finishResume("session-a");
+  await first;
+  store.setFrontSession(undefined);
+  store.showFile("file-1", { comments: false, commentCount: 0 });
+  store.toggle();
+
+  const recorded = recordOpen(store);
+  store.setFrontSession("session-b");
+  store.showFile("file-1", undefined);
+  const second = sessionStore.resume("project", "session-b");
+  expect(store.activeKey).toBe("file:file-1");
+  finishResume("session-b");
+  await second;
+
+  expect(store.activeKey).toBe("session-b");
+  expect(recorded).toEqual([]);
+});
+
+it("collapses for a resumed session that was never arranged", async () => {
+  const finishResume = holdResumes();
+  const store = useWorkbenchStore();
+  const sessionStore = useSessionStore();
+  store.setOpen(true);
+  const first = sessionStore.resume("project", "session-a");
+  finishResume("session-a");
+  await first;
+  store.showPanel("top", "tasks");
+
+  const recorded = recordOpen(store);
+  const second = sessionStore.resume("project", "session-b");
+  finishResume("session-b");
+  await second;
+
+  expect(recorded).toEqual([false]);
+  expect(store.activeLayout).toMatchObject({ open: false, top: "tasks" });
 });
