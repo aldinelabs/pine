@@ -7,10 +7,9 @@ import {
 import { Type, type Static } from "typebox";
 import type { PineApprovalMode } from "../../shared/agent";
 import { ACTIVATE_SKILL_AUTHORING_TOOL_NAME } from "../../shared/sessionMutators";
-import type { PineSkillResource, PineSkillScope } from "../../shared/skills";
+import type { PineSkillScope } from "../../shared/skills";
 import type { ToolGate } from "../gate";
 import AUTHORING_SKILL from "./skill-authoring/SKILL.md?raw";
-import { builtinSkill } from "./builtin";
 import { PineSkillRepository } from "./repository";
 
 export const INVOKE_SKILL_TOOL_NAME = "invoke_skill";
@@ -58,54 +57,6 @@ const skillContentSchema = Type.String({
 /** The instructions activation returns, also given by a session mutator. */
 export function skillAuthoringInstructions(): string {
   return `<skill_authoring>\n${AUTHORING_SKILL.trim()}\n</skill_authoring>\n\nPine skill authoring is active for this session.`;
-}
-
-/**
- * A built-in skill's files when no skill of that name is installed; an
- * installed skill of the same name keeps precedence.
- */
-export async function listSkillResources(
-  repository: PineSkillRepository,
-  name: string,
-): Promise<{ resources: PineSkillResource[] }> {
-  try {
-    return await repository.listResources(name);
-  } catch (error) {
-    const builtin = builtinSkill(name);
-    if (!builtin) throw error;
-    return {
-      resources: Object.entries(builtin.resources).map(([path, content]) => ({
-        kind: "file" as const,
-        path,
-        size: new TextEncoder().encode(content).byteLength,
-      })),
-    };
-  }
-}
-
-export async function readSkillResource(
-  repository: PineSkillRepository,
-  name: string,
-  resourcePath: string,
-  encoding: "base64" | "utf8" | undefined,
-): Promise<{ content: string; encoding: "base64" | "utf8" }> {
-  try {
-    return await repository.readResource(name, resourcePath, encoding);
-  } catch (error) {
-    const builtin = builtinSkill(name);
-    if (!builtin) throw error;
-    const path = resourcePath.replace(/^\.\//, "");
-    const content = Object.hasOwn(builtin.resources, path)
-      ? builtin.resources[path]
-      : undefined;
-    if (content === undefined)
-      throw new Error(
-        `Resource "${resourcePath}" was not found in skill "${name}".`,
-      );
-    return encoding === "base64"
-      ? { content: Buffer.from(content).toString("base64"), encoding }
-      : { content, encoding: "utf8" };
-  }
 }
 
 function textResult(
@@ -247,17 +198,14 @@ function createDefinitions(
       parameters: listResourcesParams,
       prepareArguments: (args) => args as Static<typeof listResourcesParams>,
       execute: async (_toolCallId, params) => {
-        const result = await listSkillResources(
-          options.repository,
-          params.name,
-        );
+        const result = await options.repository.listResources(params.name);
         const lines = result.resources.map(
           (resource) =>
             `- ${resource.path} (${resource.kind}${resource.size === undefined ? "" : `, ${resource.size} bytes`})`,
         );
         return textResult(
           `<skill_resources name="${params.name}">\n${lines.join("\n")}\n</skill_resources>`,
-          result,
+          result as unknown as Record<string, unknown>,
         );
       },
     }),
@@ -271,15 +219,14 @@ function createDefinitions(
       parameters: readResourceParams,
       prepareArguments: (args) => args as Static<typeof readResourceParams>,
       execute: async (_toolCallId, params) => {
-        const result = await readSkillResource(
-          options.repository,
+        const result = await options.repository.readResource(
           params.name,
           params.path,
           params.encoding,
         );
         return textResult(
           `<skill_resource name="${params.name}" path="${params.path}" encoding="${result.encoding}">\n${result.content}\n</skill_resource>`,
-          result,
+          result as unknown as Record<string, unknown>,
         );
       },
     }),

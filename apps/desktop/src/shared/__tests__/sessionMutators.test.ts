@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { isReactive, reactive } from "vue";
 import {
   PINE_SESSION_MUTATION_MESSAGE,
-  builtinSkillActiveInContext,
   isPineSessionMutator,
+  isRetiredSkillMutation,
   sessionMutationToolCall,
   uniqueSessionMutators,
 } from "../sessionMutators";
@@ -79,51 +79,29 @@ describe("session mutators", () => {
   });
 });
 
-describe("built-in skill mutators", () => {
-  const activate = {
+describe("retired skill mutations", () => {
+  const retired = mutationMessage({
     kind: "activate-skill",
     skill: "talk-like-a-human",
-  } as const;
-  const deactivate = {
-    kind: "deactivate-skill",
-    skill: "talk-like-a-human",
-  } as const;
+  });
 
-  it("accepts known built-in skills only", () => {
-    expect(isPineSessionMutator(activate)).toBe(true);
-    expect(isPineSessionMutator(deactivate)).toBe(true);
+  it("recognises the removed Human-like replies skill mutations", () => {
+    expect(isRetiredSkillMutation(retired)).toBe(true);
     expect(
-      isPineSessionMutator({ kind: "activate-skill", skill: "other" }),
-    ).toBe(false);
-  });
-
-  it("copies skill mutators and drops repeats", () => {
-    const held = reactive([{ ...activate }, { ...mcp }, { ...activate }]);
-    const unique = uniqueSessionMutators(held);
-    expect(unique).toEqual([activate, mcp]);
-    expect(() => structuredClone(unique)).not.toThrow();
-  });
-
-  it("keeps skill mutations out of the transcript", () => {
-    const message = mutationMessage(activate);
-    expect(sessionMutationToolCall(message, "e1")).toBeUndefined();
-    expect(transcriptRole(message)).toBeNull();
-    expect(parseMessageBlocks(message)).toEqual([]);
-  });
-
-  it("follows the last skill mutation left in the context", () => {
-    expect(builtinSkillActiveInContext([], "talk-like-a-human")).toBe(false);
-    expect(
-      builtinSkillActiveInContext(
-        [mutationMessage(mcp), mutationMessage(activate)],
-        "talk-like-a-human",
+      isRetiredSkillMutation(
+        mutationMessage({
+          kind: "deactivate-skill",
+          skill: "talk-like-a-human",
+        }),
       ),
     ).toBe(true);
-    expect(
-      builtinSkillActiveInContext(
-        [mutationMessage(activate), mutationMessage(deactivate)],
-        "talk-like-a-human",
-      ),
-    ).toBe(false);
+    expect(isRetiredSkillMutation(mutationMessage(mcp))).toBe(false);
+    expect(isRetiredSkillMutation({ role: "user", content: "x" })).toBe(false);
+  });
+
+  it("keeps them out of the transcript", () => {
+    expect(sessionMutationToolCall(retired, "e1")).toBeUndefined();
+    expect(transcriptRole(retired)).toBeNull();
+    expect(parseMessageBlocks(retired)).toEqual([]);
   });
 });

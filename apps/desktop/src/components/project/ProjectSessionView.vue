@@ -688,10 +688,7 @@ function removeDraftAuthoring(target: PineAuthoringTarget): void {
     props.tabId,
     contentTabsStore
       .mutatorsFor(props.tabId)
-      .filter(
-        (mutator) =>
-          mutator.kind !== "activate-authoring" || mutator.target !== target,
-      ),
+      .filter((mutator) => mutator.target !== target),
   );
 }
 

@@ -1505,7 +1505,6 @@ describe("PineAgentRuntime", () => {
       expect(firstContext).toContain("<mcp_authoring>");
       expect(firstContext).toContain("~/.config/mcp/mcp.json");
       expect(firstContext).toContain("Add the GitHub MCP server.");
-      // One authoring mutation; the Human-like replies skill adds its own.
       expect(
         session.messages.filter(
           (message) =>
@@ -2396,7 +2395,7 @@ describe("PineAgentRuntime", () => {
     }
   });
 
-  it("hands the Human-like replies skill to each conversation while the setting is on", async () => {
+  it("leaves the removed Human-like replies skill out of saved conversations", async () => {
     const root = await mkdtemp(path.join(os.tmpdir(), "pine-agent-runtime-"));
     temporaryDirectories.push(root);
     const location = {
@@ -2461,43 +2460,24 @@ describe("PineAgentRuntime", () => {
         stream.end();
         return stream;
       };
-      // As it appears inside a serialized message.
-      const encoded = (text: string) => JSON.stringify(text).slice(1, -1);
-      const skillOpening = encoded(
-        '<skill name="talk-like-a-human" scope="builtin">',
-      );
-      const count = (request: string[]) =>
-        request.join("").split(skillOpening).length - 1;
-
-      // On by default: given once, after the system prompt, not inside it.
-      await session.prompt("First.");
-      expect(requests[0][0]).not.toContain(skillOpening);
-      expect(count(requests[0])).toBe(1);
-      expect(requests[0].join("")).toContain(encoded("像人一样说话"));
-
-      // Already in the context: nothing new on the next run.
-      await session.prompt("Second.");
-      expect(requests[1].slice(0, requests[0].length)).toEqual(requests[0]);
-      expect(count(requests[1])).toBe(1);
-
-      // Turned off: withdrawn after the history, the prefix kept.
-      await writePineUserProfile(location.agentDir, {
-        ...createDefaultPineUserProfile(),
-        humanRepliesEnabled: false,
+      // As saved by a version that still had the setting.
+      await session.sendCustomMessage({
+        customType: "pine.session-mutation",
+        content: "<retired-skill-marker>",
+        display: false,
+        details: {
+          mutator: { kind: "activate-skill", skill: "talk-like-a-human" },
+        },
       });
-      await session.prompt("Third.");
-      expect(requests[2].slice(0, requests[1].length)).toEqual(requests[1]);
-      expect(requests[2].slice(requests[1].length).join("")).toContain(
-        "turned off Human-like replies",
-      );
 
-      // Turned back on: handed over again.
-      await writePineUserProfile(
-        location.agentDir,
-        createDefaultPineUserProfile(),
-      );
-      await session.prompt("Fourth.");
-      expect(count(requests[3])).toBe(2);
+      await session.prompt("First.");
+      expect(
+        session.messages.some((message) =>
+          JSON.stringify(message).includes("<retired-skill-marker>"),
+        ),
+      ).toBe(true);
+      expect(requests[0].join("")).not.toContain("<retired-skill-marker>");
+      expect(requests[0].join("")).toContain("First.");
     } finally {
       await runtime.dispose();
     }

@@ -66,7 +66,7 @@ const GUIDE_OUTLINES: Record<HelpTopicId, readonly string[]> = {
     "Artifacts: deliverables, folders, versions, dragging out",
   ],
   "work-style": [
-    "work style (Full takeover, Collaborate), communication style, technical background, Human-like replies",
+    "work style (Full takeover, Collaborate), communication style, technical background",
   ],
   skills: [
     "what a Skill is, how Pine picks one, global and project Skills, creating one with Pine",

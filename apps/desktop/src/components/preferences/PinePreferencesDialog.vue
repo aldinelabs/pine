@@ -52,7 +52,6 @@ import ProjectManagementSettings from "./ProjectManagementSettings.vue";
 import UsersSettings from "./UsersSettings.vue";
 import ModelPickerDialog from "@/components/models/ModelPickerDialog.vue";
 import HelpHint from "@/components/help/HelpHint.vue";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -439,8 +438,7 @@ function userProfilesEqual(a: PineUserProfile, b: PineUserProfile): boolean {
     a.technicalBackground === b.technicalBackground &&
     a.interactiveAnswersEnabled === b.interactiveAnswersEnabled &&
     a.interimAnswersEnabled === b.interimAnswersEnabled &&
-    a.workStyle === b.workStyle &&
-    a.humanRepliesEnabled === b.humanRepliesEnabled
+    a.workStyle === b.workStyle
   );
 }
 
@@ -1162,30 +1160,6 @@ defineExpose({ open });
             class="min-h-0 flex-1 [&_[data-slot=scroll-area-viewport]]:scroll-fade"
           >
             <FieldGroup class="gap-5 p-6 max-sm:px-4">
-              <Field orientation="horizontal">
-                <div class="flex min-w-0 flex-1 flex-col gap-1">
-                  <FieldTitle id="pine-human-replies-setting">
-                    {{ t("preferences.humanReplies") }}
-                    <Badge
-                      variant="outline"
-                      class="text-muted-foreground px-1.5 tracking-wide uppercase"
-                    >
-                      {{ t("preferences.beta") }}
-                    </Badge>
-                  </FieldTitle>
-                  <FieldDescription id="pine-human-replies-description">
-                    {{ t("preferences.humanRepliesDescription") }}
-                  </FieldDescription>
-                </div>
-                <Switch
-                  v-model="profileDraft.humanRepliesEnabled"
-                  data-testid="pine-human-replies-toggle"
-                  :disabled="!hasHydratedProfile"
-                  aria-labelledby="pine-human-replies-setting"
-                  aria-describedby="pine-human-replies-description"
-                />
-              </Field>
-
               <Field>
                 <FieldLabel for="pine-user-profile-nickname">
                   {{ t("preferences.userProfileAddressLabel") }}
