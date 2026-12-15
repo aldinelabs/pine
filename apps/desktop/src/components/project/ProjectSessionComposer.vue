@@ -84,7 +84,6 @@ import {
 } from "@/components/ui/tooltip";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { useCollapseTransition } from "@/composables/useCollapseTransition";
-import { DURATION_MS, EASE_OUT_EXPO } from "@/lib/motion";
 import { useModifierHold } from "@/composables/useModifierHold";
 import ProjectComposerOptimizeButton from "@/components/project/ProjectComposerOptimizeButton.vue";
 import ComposerKeycap from "@/components/project/ComposerKeycap.vue";
@@ -95,6 +94,7 @@ import {
   PopoverContent,
 } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
+import { Spinner } from "@/components/ui/spinner";
 import { useDraftProjectOpener } from "@/composables/useDraftProjectOpener";
 import { useProjectDisplayName } from "@/composables/useProjectDisplayName";
 import { projectIconComponent } from "@/lib/projectIcons";
@@ -826,24 +826,14 @@ async function rewritePrompt(): Promise<void> {
  * it in and uses it up. Typing hides it without using it up, so emptying the
  * box shows it again until the next run.
  *
- * The model offers a few alternatives in one request. They stream in: the
- * first replaces the placeholder as soon as it is complete, the others join
- * as they finish, and ↑/↓ in the empty box steps through them, stopping at
- * the first and last rather than wrapping, so the cap's ↑ and ↓ show only
- * where there is one to step to.
- *
  * Only a suggestion that arrives over a visible placeholder fades: the
  * placeholder fades out, then the suggestion fades in. When it comes back
  * after typing, the placeholder was hidden by the text, so the suggestion
  * returns at once and the placeholder never shows in between.
  */
-const replySuggestions = ref<string[]>([]);
-const replySuggestionIndex = ref(0);
-/** False while alternatives are still streaming in. */
-const replySuggestionsComplete = ref(true);
-const replySuggestion = computed(
-  () => replySuggestions.value[replySuggestionIndex.value] ?? "",
-);
+const replySuggestion = ref("");
+/** True while the model is still writing the suggestion. */
+const replySuggestionPending = ref(false);
 let suggestionRun = 0;
 // v-model holds back the text while an input method composes it, so the
 // composition itself has to hide the suggestion.
@@ -858,10 +848,38 @@ const showsReplySuggestion = computed(
     !isMentioning.value &&
     !committingProject.value,
 );
+/*
+ * While the suggestion is being written, a small loader fades in just after
+ * the placeholder, and fades out as the suggestion arrives or the model
+ * stays silent. Typing hides it like the suggestion.
+ */
+const showsReplySuggestionLoader = computed(
+  () =>
+    replySuggestionPending.value &&
+    !replySuggestion.value &&
+    message.value === "" &&
+    !isComposingText.value &&
+    !props.isRunning &&
+    !isRewriting.value &&
+    !isMentioning.value &&
+    !committingProject.value,
+);
+const composerPlaceholder = computed(() =>
+  committingProject.value
+    ? ""
+    : isMentioning.value
+      ? t("project.composer.chooseProjectPlaceholder")
+      : props.isRunning
+        ? t("project.composer.steeringPlaceholder")
+        : props.assistant
+          ? t("assistant.placeholder")
+          : props.sessionId
+            ? t("project.composer.placeholder")
+            : t("project.composer.draftPlaceholder"),
+);
 const replySuggestionId = `${messageId}-suggestion`;
 const replySuggestionFades = ref(false);
 watch(replySuggestion, (suggestion, previous) => {
-  // Stepping to another alternative is not an arrival.
   if (previous) return;
   replySuggestionFades.value =
     suggestion.length > 0 && message.value === "" && !isComposingText.value;
@@ -869,99 +887,14 @@ watch(replySuggestion, (suggestion, previous) => {
 watch(showsReplySuggestion, (shows) => {
   if (!shows) replySuggestionFades.value = false;
 });
-/**
- * "2/3" once every alternative is in, "2" while more may come. A lone
- * suggestion shows no count even while others may follow, so the cap starts
- * as a plain "Tab" and only widens once a second one is really there,
- * rather than widening early and shrinking back if no other comes.
- */
-const replySuggestionPosition = computed(() => {
-  const count = replySuggestions.value.length;
-  if (count < 2) return "";
-  const position = replySuggestionIndex.value + 1;
-  return replySuggestionsComplete.value
-    ? `${position}/${count}`
-    : `${position}`;
-});
-
-/** Whether ↑/↓ have an alternative to step to; their hints follow. */
-const replySuggestionHasPrevious = computed(
-  () => replySuggestionIndex.value > 0,
-);
-const replySuggestionHasNext = computed(
-  () => replySuggestionIndex.value < replySuggestions.value.length - 1,
-);
-/*
- * Only the reachable ↑ and ↓ take room in the cap: their room eases open or
- * shut while the glyph blurs in or out. They animate only once the
- * alternatives have mounted, so the first state shows at once.
- */
-const replySuggestionArrows = ref<HTMLElement | null>(null);
-watch(
-  replySuggestionArrows,
-  (arrows, _previous, onCleanup) => {
-    if (!arrows) return;
-    const frame = requestAnimationFrame(() =>
-      arrows.setAttribute("data-swap-ready", ""),
-    );
-    onCleanup(() => cancelAnimationFrame(frame));
-  },
-  { flush: "post" },
-);
 
 /*
- * The count makes room beside Tab and blurs in, and eases to its new width
- * as "1" becomes "1/3", so the keycap grows rather than jumps.
- */
-const prefersReducedMotion = () =>
-  window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-const countRoom = useCollapseTransition("width");
-const replySuggestionCountTransition = {
-  onEnter: (element: Element, done: () => void) =>
-    prefersReducedMotion() ? done() : countRoom.onEnter(element, done),
-  onLeave: (element: Element, done: () => void) =>
-    prefersReducedMotion() ? done() : countRoom.onLeave(element, done),
-};
-const replySuggestionCount = ref<HTMLElement | null>(null);
-let countWidth = 0;
-let countElement: HTMLElement | null = null;
-watch(
-  () => replySuggestionPosition.value,
-  () => {
-    countElement = replySuggestionCount.value;
-    countWidth = countElement?.getBoundingClientRect().width ?? 0;
-  },
-  { flush: "pre" },
-);
-watch(
-  () => replySuggestionPosition.value,
-  () => {
-    const element = replySuggestionCount.value;
-    // A newly shown cap (another conversation's set) starts as it is.
-    if (
-      !element ||
-      element !== countElement ||
-      !countWidth ||
-      typeof element.animate !== "function"
-    )
-      return;
-    const width = element.getBoundingClientRect().width;
-    if (Math.abs(width - countWidth) < 0.5 || prefersReducedMotion()) return;
-    element.animate([{ width: `${countWidth}px` }, { width: `${width}px` }], {
-      duration: DURATION_MS,
-      easing: EASE_OUT_EXPO,
-    });
-  },
-  { flush: "post" },
-);
-
-/*
- * The unused alternatives are kept with the session, tied to the assistant
- * message they answer, so reopening the session shows them again without
+ * The unused suggestion is kept with the session, tied to the assistant
+ * message it answers, so reopening the session shows it again without
  * asking the model. Sending, a newer turn, a rewind or a compaction makes
- * the kept ones stale on their own; Tab and turning suggestions off drop
- * them. Only the first kept value after the session opens is restored:
- * once this composer has asked for, used or dropped one, it decides.
+ * the kept one stale on its own; Tab and turning suggestions off drop it.
+ * Only the first kept value after the session opens is restored: once this
+ * composer has asked for, used or dropped one, it decides.
  */
 const keptReplySuggestion = computed(() =>
   props.sessionId && appearanceStore.replySuggestions
@@ -970,54 +903,36 @@ const keptReplySuggestion = computed(() =>
 );
 let replySuggestionSettled = false;
 /**
- * Bumped when a kept set is restored, so its suggestion and cap show anew
- * in their final state rather than animating from the set shown before
- * (switching conversations in the same tab clears and restores at once).
+ * Bumped when a kept suggestion is restored, so it shows anew rather than
+ * animating from the one shown before (switching conversations in the same
+ * tab clears and restores at once).
  */
 const replySuggestionSet = ref(0);
-
-function showReplySuggestions(alternatives: readonly string[]): void {
-  const shown = replySuggestion.value;
-  replySuggestions.value = [...alternatives];
-  // Stay on the shown alternative if it is still there.
-  const index = shown ? alternatives.indexOf(shown) : -1;
-  replySuggestionIndex.value = index < 0 ? 0 : index;
-}
 
 function restoreReplySuggestion(): void {
   const kept = keptReplySuggestion.value;
   if (
     replySuggestionSettled ||
     props.isRunning ||
-    replySuggestions.value.length ||
+    replySuggestion.value ||
     !kept?.alternatives.length
   )
     return;
   replySuggestionSettled = true;
   replySuggestionSet.value++;
   replySuggestionFades.value = false;
-  replySuggestionsComplete.value = true;
-  replySuggestions.value = [...kept.alternatives];
-  replySuggestionIndex.value = Math.min(
-    Math.max(kept.index, 0),
-    kept.alternatives.length - 1,
-  );
+  // Sessions from versions that offered several keep the one last shown.
+  replySuggestion.value =
+    kept.alternatives[kept.index] ?? kept.alternatives[0] ?? "";
 }
 
-let keepIndexTimer: ReturnType<typeof setTimeout> | undefined;
-
 function keepReplySuggestion(drop = false): void {
-  clearTimeout(keepIndexTimer);
-  keepIndexTimer = undefined;
   const sessionId = props.sessionId;
   if (!sessionId) return;
   const suggestion =
-    drop || !replySuggestions.value.length
+    drop || !replySuggestion.value
       ? null
-      : {
-          alternatives: [...replySuggestions.value],
-          index: replySuggestionIndex.value,
-        };
+      : { alternatives: [replySuggestion.value], index: 0 };
   useSessionStore()
     .setReplySuggestion(sessionId, suggestion)
     .catch(() => {
@@ -1025,10 +940,11 @@ function keepReplySuggestion(drop = false): void {
     });
 }
 
-/** The request still streaming alternatives, so it can be stopped. */
+/** The request still streaming the suggestion, so it can be stopped. */
 let streamingRequestId: string | undefined;
 
 function stopReplySuggestionStream(): void {
+  replySuggestionPending.value = false;
   const requestId = streamingRequestId;
   streamingRequestId = undefined;
   if (requestId)
@@ -1041,9 +957,7 @@ async function requestReplySuggestion(): Promise<void> {
   stopReplySuggestionStream();
   const run = ++suggestionRun;
   replySuggestionSettled = true;
-  replySuggestions.value = [];
-  replySuggestionIndex.value = 0;
-  replySuggestionsComplete.value = true;
+  replySuggestion.value = "";
   const sessionId = props.sessionId;
   if (!sessionId || !appearanceStore.replySuggestions) return;
   const context = conversationContext();
@@ -1051,14 +965,15 @@ async function requestReplySuggestion(): Promise<void> {
   const requestId = `${Math.random().toString(36).slice(2)}-${run}`;
   const current = () => run === suggestionRun && !props.isRunning;
   streamingRequestId = requestId;
-  replySuggestionsComplete.value = false;
+  replySuggestionPending.value = true;
   const stopListening = onSessionEvent((event) => {
     if (
       event.type === "reply-suggestions" &&
       event.requestId === requestId &&
-      current()
+      current() &&
+      event.suggestions[0]
     )
-      showReplySuggestions(event.suggestions);
+      replySuggestion.value = event.suggestions[0];
   });
   try {
     const { suggestions } = await window.pine.suggestReply({
@@ -1066,45 +981,27 @@ async function requestReplySuggestion(): Promise<void> {
       sessionId,
       requestId,
     });
-    if (current()) showReplySuggestions(suggestions);
+    if (current() && suggestions[0]) replySuggestion.value = suggestions[0];
   } catch {
-    // A suggestion is optional; whatever streamed in already stays.
+    // A suggestion is optional; one that streamed in already stays.
   } finally {
     stopListening();
-    if (streamingRequestId === requestId) streamingRequestId = undefined;
-    if (run === suggestionRun) {
-      replySuggestionsComplete.value = true;
-      if (replySuggestions.value.length && !props.isRunning)
-        keepReplySuggestion();
+    if (streamingRequestId === requestId) {
+      streamingRequestId = undefined;
+      replySuggestionPending.value = false;
     }
+    if (run === suggestionRun && replySuggestion.value && !props.isRunning)
+      keepReplySuggestion();
   }
 }
 
 function clearReplySuggestion(): void {
   stopReplySuggestionStream();
   suggestionRun++;
-  replySuggestions.value = [];
-  replySuggestionIndex.value = 0;
-  replySuggestionsComplete.value = true;
+  replySuggestion.value = "";
 }
 
-/**
- * Steps through the alternatives with ↑/↓, stopping at either end; false
- * when there is none that way, so the key keeps its usual meaning.
- */
-function stepReplySuggestion(step: 1 | -1): boolean {
-  if (!(step > 0 ? replySuggestionHasNext : replySuggestionHasPrevious).value)
-    return false;
-  replySuggestionIndex.value += step;
-  // Only a finished set is kept; a still-streaming one is kept when done.
-  if (replySuggestionsComplete.value) {
-    clearTimeout(keepIndexTimer);
-    keepIndexTimer = setTimeout(() => keepReplySuggestion(), 800);
-  }
-  return true;
-}
-
-// Typing stops the stream; what is complete stays for an emptied box.
+// Typing stops the stream; a suggestion already in stays for an emptied box.
 watch(message, (text) => {
   if (text) stopReplySuggestionStream();
 });
@@ -1118,7 +1015,6 @@ watch(
 watch(
   () => props.sessionId,
   () => {
-    if (keepIndexTimer) keepReplySuggestion();
     clearReplySuggestion();
     replySuggestionSettled = false;
     restoreReplySuggestion();
@@ -1135,7 +1031,6 @@ watch(
   },
 );
 onBeforeUnmount(() => {
-  if (keepIndexTimer) keepReplySuggestion();
   stopReplySuggestionStream();
 });
 
@@ -1411,21 +1306,6 @@ function handleKeydown(event: KeyboardEvent): void {
     acceptReplySuggestion();
     return;
   }
-  // ↑/↓ step through the alternatives only while one shows: the box is
-  // empty, nothing is being composed and no project chooser is open.
-  if (
-    (event.key === "ArrowUp" || event.key === "ArrowDown") &&
-    showsReplySuggestion.value &&
-    !event.shiftKey &&
-    !event.altKey &&
-    !event.metaKey &&
-    !event.ctrlKey &&
-    !event.isComposing &&
-    stepReplySuggestion(event.key === "ArrowDown" ? 1 : -1)
-  ) {
-    event.preventDefault();
-    return;
-  }
   if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
 
   event.preventDefault();
@@ -1674,19 +1554,7 @@ function handleRootSubmit(event: Event): void {
                     showsReplySuggestion ? replySuggestionId : undefined
                   "
                   class="session-composer-input w-full min-w-0 scroll-fade-y max-h-48 min-h-[var(--session-composer-control-height)] overflow-y-auto overscroll-contain pt-3.5 pb-3.5 text-sm leading-5"
-                  :placeholder="
-                    committingProject
-                      ? ''
-                      : isMentioning
-                        ? t('project.composer.chooseProjectPlaceholder')
-                        : props.isRunning
-                          ? t('project.composer.steeringPlaceholder')
-                          : props.assistant
-                            ? t('assistant.placeholder')
-                            : props.sessionId
-                              ? t('project.composer.placeholder')
-                              : t('project.composer.draftPlaceholder')
-                  "
+                  :placeholder="composerPlaceholder"
                   @focus="isInputFocused = true"
                   @blur="isInputFocused = false"
                   @keydown="handleKeydown"
@@ -1694,6 +1562,21 @@ function handleRootSubmit(event: Event): void {
                   @compositionstart="isComposingText = true"
                   @compositionend="isComposingText = false"
                 />
+                <!-- The loader sits just after the placeholder's text, laid
+                     out like the suggestion so both line up. -->
+                <Transition name="session-composer-suggestion-loader">
+                  <div
+                    v-if="showsReplySuggestionLoader"
+                    data-slot="reply-suggestion-loader"
+                    aria-hidden="true"
+                    class="session-composer-suggestion pointer-events-none absolute inset-x-0 top-0 flex items-center gap-2 pt-3.5 text-sm leading-5 text-muted-foreground"
+                  >
+                    <span class="invisible min-w-0 truncate">{{
+                      composerPlaceholder
+                    }}</span>
+                    <Spinner class="size-3.5 shrink-0" aria-hidden="true" />
+                  </div>
+                </Transition>
                 <!-- Arriving over the placeholder, it fades in once the
                      placeholder has faded out; coming back after typing, it
                      shows at once. Same place, same colour. -->
@@ -1710,95 +1593,13 @@ function handleRootSubmit(event: Event): void {
                     <span class="min-w-0 truncate" aria-hidden="true">{{
                       replySuggestion
                     }}</span>
-                    <!-- One keycap: "Tab", then, with several alternatives,
-                         "2/3 ↑↓" ("2 ↑↓" while more stream in) behind a
-                         hairline; ↑ and ↓ show only where there is an
-                         alternative that way. → also takes the suggestion,
-                         without a hint. -->
+                    <!-- → also takes the suggestion, without a hint. -->
                     <ComposerKeycap data-slot="reply-suggestion-key">
                       <kbd class="font-sans">Tab</kbd>
-                      <Transition
-                        :css="false"
-                        @enter="replySuggestionCountTransition.onEnter"
-                        @leave="replySuggestionCountTransition.onLeave"
-                      >
-                        <span
-                          v-if="replySuggestionPosition"
-                          data-slot="reply-suggestion-alternatives"
-                          class="inline-flex shrink-0 items-center"
-                        >
-                          <span class="me-1.5 h-3 w-px bg-foreground/15" />
-                          <span
-                            ref="replySuggestionCount"
-                            data-slot="reply-suggestion-position"
-                            class="inline-block overflow-hidden text-center whitespace-nowrap tabular-nums"
-                            >{{ replySuggestionPosition }}</span
-                          >
-                          <span
-                            ref="replySuggestionArrows"
-                            class="session-composer-suggestion-arrows"
-                            :data-hidden="
-                              replySuggestionHasPrevious ||
-                              replySuggestionHasNext
-                                ? undefined
-                                : ''
-                            "
-                          >
-                            <span class="session-composer-suggestion-clip">
-                              <kbd
-                                data-slot="reply-suggestion-arrows"
-                                class="inline-flex ps-1.5 font-sans"
-                              >
-                                <span
-                                  data-slot="reply-suggestion-previous"
-                                  class="session-composer-suggestion-arrow"
-                                  :data-hidden="
-                                    replySuggestionHasPrevious ? undefined : ''
-                                  "
-                                  ><span
-                                    class="session-composer-suggestion-clip"
-                                    ><span
-                                      class="session-composer-suggestion-glyph"
-                                      >↑</span
-                                    ></span
-                                  ></span
-                                ><span
-                                  data-slot="reply-suggestion-next"
-                                  class="session-composer-suggestion-arrow"
-                                  :data-hidden="
-                                    replySuggestionHasNext ? undefined : ''
-                                  "
-                                  ><span
-                                    class="session-composer-suggestion-clip"
-                                    ><span
-                                      class="session-composer-suggestion-glyph"
-                                      >↓</span
-                                    ></span
-                                  ></span
-                                >
-                              </kbd>
-                            </span>
-                          </span>
-                        </span>
-                      </Transition>
                     </ComposerKeycap>
                     <span :id="replySuggestionId" class="sr-only">
                       {{ replySuggestion }} —
                       {{ t("project.composer.acceptReplySuggestion") }}
-                      <template v-if="replySuggestionPosition">
-                        —
-                        {{
-                          replySuggestionsComplete
-                            ? t("project.composer.replySuggestionAlternative", {
-                                position: replySuggestionIndex + 1,
-                                count: replySuggestions.length,
-                              })
-                            : t(
-                                "project.composer.replySuggestionAlternativeStreaming",
-                                { position: replySuggestionIndex + 1 },
-                              )
-                        }}
-                      </template>
                     </span>
                   </div>
                 </Transition>
@@ -2336,88 +2137,21 @@ function handleRootSubmit(event: Event): void {
   opacity: 0;
 }
 
-/* Only the reachable ↑ and ↓ take room. Each one's slot eases its width
-   open or shut (0fr ↔ 1fr) on the app's expo curve while its glyph blurs
-   and scales in or out in place, like Optimize prompt's keys; with neither
-   reachable the whole arrow part, its leading space included, folds away.
-   The cap grows and shrinks at its end, so its start never moves. Only
-   once mounted, so the first state shows at once. */
-.session-composer-suggestion-arrows,
-.session-composer-suggestion-arrow {
-  display: inline-grid;
-  grid-template-columns: 1fr;
+.session-composer-suggestion-loader-enter-active,
+.session-composer-suggestion-loader-leave-active {
+  transition: opacity 300ms ease-out;
 }
 
-.session-composer-suggestion-arrows[data-hidden],
-.session-composer-suggestion-arrow[data-hidden] {
-  grid-template-columns: 0fr;
-}
-
-.session-composer-suggestion-clip {
-  display: inline-flex;
-  min-width: 0;
-  overflow: hidden;
-}
-
-.session-composer-suggestion-glyph {
-  display: inline-block;
-  opacity: 1;
-  filter: none;
-  scale: 1;
-}
-
-.session-composer-suggestion-arrow[data-hidden]
-  .session-composer-suggestion-glyph {
+.session-composer-suggestion-loader-enter-from,
+.session-composer-suggestion-loader-leave-to {
   opacity: 0;
-  filter: blur(3px);
-  scale: 0.9;
-}
-
-/* In: the room opens at once and the glyph sharpens into it. */
-.session-composer-suggestion-arrows[data-swap-ready],
-.session-composer-suggestion-arrows[data-swap-ready]
-  .session-composer-suggestion-arrow {
-  transition: grid-template-columns 500ms var(--ease-out-expo);
-}
-
-.session-composer-suggestion-arrows[data-swap-ready]
-  .session-composer-suggestion-glyph {
-  transition:
-    opacity 220ms ease-out 100ms,
-    filter 300ms ease-out 100ms,
-    scale 500ms var(--ease-out-expo) 100ms;
-}
-
-/* Out: the glyph fades first, then its room closes. */
-.session-composer-suggestion-arrows[data-swap-ready][data-hidden],
-.session-composer-suggestion-arrows[data-swap-ready]
-  .session-composer-suggestion-arrow[data-hidden] {
-  transition: grid-template-columns 500ms var(--ease-out-expo) 60ms;
-}
-
-.session-composer-suggestion-arrows[data-swap-ready]
-  .session-composer-suggestion-arrow[data-hidden]
-  .session-composer-suggestion-glyph {
-  transition:
-    opacity 100ms ease-out,
-    filter 100ms ease-out,
-    scale 100ms ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .session-composer-suggestion-arrows[data-swap-ready],
-  .session-composer-suggestion-arrows[data-swap-ready]
-    .session-composer-suggestion-arrow,
-  .session-composer-suggestion-arrows[data-swap-ready]
-    .session-composer-suggestion-glyph,
-  .session-composer-suggestion-arrows[data-swap-ready][data-hidden],
-  .session-composer-suggestion-arrows[data-swap-ready]
-    .session-composer-suggestion-arrow[data-hidden],
-  .session-composer-suggestion-arrows[data-swap-ready]
-    .session-composer-suggestion-arrow[data-hidden]
-    .session-composer-suggestion-glyph,
   .session-composer-input--suggestion-fades::placeholder,
-  .session-composer-suggestion-enter-active {
+  .session-composer-suggestion-enter-active,
+  .session-composer-suggestion-loader-enter-active,
+  .session-composer-suggestion-loader-leave-active {
     transition: none;
   }
 }

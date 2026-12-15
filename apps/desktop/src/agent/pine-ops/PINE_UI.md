@@ -572,33 +572,22 @@ From top to bottom:
      response waits until it is done. Attachments and quotes are
      kept as they are.
    - Reply suggestion: when the agent finishes answering in a session, the
-     prompt optimization model suggests up to three different next messages
-     the user might send, most likely first. As soon as the first is
-     written, it fades in where the placeholder was (after the placeholder
-     fades out), in the same grey, followed by a single key cap; the others
-     join as they are written. With one suggestion, including while more
-     may still come, the cap reads "Tab", also when a conversation is
-     reopened or switched to.
-     With several, the cap widens to read "Tab | 2/3 ↑↓", with the shown
-     one's number ("Tab | 1 ↓" while more may still come); the count
-     slides in and grows smoothly as suggestions arrive. In the empty,
-     focused text box, ↑ and ↓ switch to the previous and next suggestion,
-     stopping at the first and last (no wrapping around). The cap's ↑ shows
-     only when there is a previous suggestion and its ↓ only when there is a
-     next one, so the first shows just ↓ and the last just ↑; the cap
-     smoothly widens or narrows at its end as an arrow fades in or out. Tab
-     (or →, which has no hint) puts the shown suggestion in the text box and
-     uses them all up. Any typing, including text an input method is still
-     composing, replaces it at once and stops further suggestions from
-     arriving; if the text box is emptied without using it, the same
-     suggestion comes back at once, without the placeholder showing in
-     between, until a new run starts. If generating fails partway, the
-     suggestions written so far stay. Unused suggestions are kept with the
-     conversation: closing its tab or quitting Pine and reopening it later
-     shows them again, at the one that was showing, until the user sends a
-     message, uses one with Tab or →, or the conversation changes (a newer
-     reply, a rewind or a compaction). They can be turned off with Reply
-     suggestions in Pine Settings › Agent.
+     prompt optimization model suggests the next message the user might
+     send, or stays silent when a suggestion would not help. While it is
+     being written, a small spinner fades in just after the placeholder
+     text and fades out when it is done. As soon as the suggestion is
+     written, it fades in where the placeholder was
+     (after the placeholder fades out), in the same grey, followed by a
+     "Tab" key cap. Tab (or →, which has no hint) puts the suggestion in the
+     text box and uses it up. Any typing, including text an input method is
+     still composing, replaces it at once and stops it from arriving; if the text box is emptied
+     without using it, the same suggestion comes back at once, without the
+     placeholder showing in between, until a new run starts. An unused
+     suggestion is kept with the conversation: closing its tab or quitting
+     Pine and reopening it later shows it again, until the user sends a
+     message, uses it with Tab or →, or the conversation changes (a newer
+     reply, a rewind or a compaction). Suggestions can be turned off with
+     Reply suggestions in Pine Settings › Agent.
    - While the agent is working, a thin light runs clockwise along the text
      box's border, in the project's accent color (or, with "Pine Default",
      the Pine default color theme from Appearance settings; grey for
@@ -1673,8 +1662,6 @@ and Quit Pine. Quitting from the menu is the way to stop automations, Remote Con
 - Mod+I: open the composer's model menu (outside other text fields)
 - Tab or → in an empty composer showing a reply suggestion: use the
   suggestion
-- ↑/↓ in an empty composer showing several reply suggestions: show the
-  previous/next suggestion (stops at the first and last)
 - Composer text box: Enter sends and scrolls the conversation smoothly to
   the new message; Option+Enter (Alt+Enter) sends without moving the
   conversation; Shift+Enter starts a new line

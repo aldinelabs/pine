@@ -2011,57 +2011,7 @@ describe("ProjectSessionComposer", () => {
     wrapper.unmount();
   });
 
-  describe("reply alternatives", () => {
-    function keycap(wrapper: ReturnType<typeof mountComposer>): string {
-      const cap = wrapper.find('[data-slot="reply-suggestion-key"]');
-      if (!cap.exists()) return "";
-      // One capsule whose keys stay <kbd> segments.
-      return cap
-        .findAll(
-          'kbd:not([data-slot="reply-suggestion-arrows"]), [data-slot="reply-suggestion-position"], [data-slot="reply-suggestion-arrows"]',
-        )
-        .map((segment) =>
-          segment.attributes("data-slot") === "reply-suggestion-arrows"
-            ? arrows(wrapper)
-            : segment.text(),
-        )
-        .filter(Boolean)
-        .join(" ");
-    }
-
-    /** Whether the whole ↑/↓ part is folded away. */
-    function arrowRoomHidden(wrapper: ReturnType<typeof mountComposer>) {
-      return (
-        wrapper
-          .get(".session-composer-suggestion-arrows")
-          .attributes("data-hidden") !== undefined
-      );
-    }
-
-    /** The ↑/↓ hints that show, e.g. "↓" at the first alternative. */
-    function arrows(wrapper: ReturnType<typeof mountComposer>): string {
-      return wrapper
-        .findAll('[data-slot="reply-suggestion-arrows"] > span')
-        .filter((arrow) => arrow.attributes("data-hidden") === undefined)
-        .map((arrow) => arrow.text())
-        .join("");
-    }
-
-    it("shows the count inside the Tab keycap, behind a hairline", async () => {
-      const c = await streamingComposer();
-      await c.finish(["一", "二", "三"]);
-      const cap = c.wrapper.get('[data-slot="reply-suggestion-key"]');
-      expect(cap.findAll("kbd").map((key) => key.text())).toEqual([
-        "Tab",
-        "↑↓",
-      ]);
-      expect(cap.findAll('[data-slot="kbd"]')).toHaveLength(0);
-      expect(
-        c.wrapper.findAll('[data-slot="reply-suggestion"] > [aria-hidden]'),
-      ).toHaveLength(2);
-      c.wrapper.unmount();
-    });
-
+  describe("streamed reply suggestion", () => {
     const conversation = [
       {
         id: "m1",
@@ -2132,15 +2082,15 @@ describe("ProjectSessionComposer", () => {
       };
       const shown = () =>
         wrapper.find('[data-slot="reply-suggestion"] span').text();
-      // The keycap's segments as read: "Tab", or "Tab 2/3 ↑↓".
-      const badge = () => keycap(wrapper);
+      const loading = () =>
+        wrapper.find('[data-slot="reply-suggestion-loader"]').exists();
       return {
         wrapper,
         textarea,
         stream,
         press,
         shown,
-        badge,
+        loading,
         keep,
         requestId,
         cancelReplySuggestion,
@@ -2155,129 +2105,102 @@ describe("ProjectSessionComposer", () => {
       };
     }
 
-    it("streams alternatives in and steps through them with the arrows", async () => {
+    it("shows a loader while writing, then the suggestion, and Tab uses it", async () => {
       const c = await streamingComposer();
-      // Nothing until the first alternative is complete.
       expect(c.wrapper.find('[data-slot="reply-suggestion"]').exists()).toBe(
         false,
       );
+      expect(c.loading()).toBe(true);
+      // Another request's suggestion is not ours.
+      await c.stream(["别的"], "other");
+      expect(c.loading()).toBe(true);
       await c.stream(["按日期排序"]);
       expect(c.shown()).toBe("按日期排序");
-      // One so far: a plain "Tab", as if it stays the only one.
-      expect(c.badge()).toBe("Tab");
-      // Another request's alternatives are not ours.
-      await c.stream(["别的"], "other");
-      await c.stream(["按日期排序", "按名称排序"]);
-      expect(c.shown()).toBe("按日期排序");
-      expect(c.badge()).toBe("Tab 1 ↓");
-      expect(arrowRoomHidden(c.wrapper)).toBe(false);
-      expect(await c.press("ArrowUp")).toBe(false);
-      expect(await c.press("ArrowDown")).toBe(true);
-      expect(c.shown()).toBe("按名称排序");
-      expect(c.badge()).toBe("Tab 2 ↑");
+      expect(c.loading()).toBe(false);
+      const cap = c.wrapper.get('[data-slot="reply-suggestion-key"]');
+      expect(cap.findAll("kbd").map((key) => key.text())).toEqual(["Tab"]);
 
-      await c.finish(["按日期排序", "按名称排序", "先别动"]);
-      // The shown alternative stays put as the set completes.
-      expect(c.shown()).toBe("按名称排序");
-      expect(c.badge()).toBe("Tab 2/3 ↑↓");
+      await c.finish(["按日期排序"]);
       expect(c.keep).toHaveBeenLastCalledWith("session-1", {
-        alternatives: ["按日期排序", "按名称排序", "先别动"],
-        index: 1,
+        alternatives: ["按日期排序"],
+        index: 0,
       });
-      // The ends stop rather than wrap, and the arrows say so.
-      expect(await c.press("ArrowDown")).toBe(true);
-      expect(c.badge()).toBe("Tab 3/3 ↑");
+      // ↑/↓ keep their usual meaning.
       expect(await c.press("ArrowDown")).toBe(false);
-      expect(c.shown()).toBe("先别动");
-
-      // Tab takes the shown alternative and uses them all up.
+      expect(await c.press("ArrowUp")).toBe(false);
       await c.press("Tab");
-      expect((c.textarea.element as HTMLTextAreaElement).value).toBe("先别动");
+      expect((c.textarea.element as HTMLTextAreaElement).value).toBe(
+        "按日期排序",
+      );
       expect(c.keep).toHaveBeenLastCalledWith("session-1", null);
       c.wrapper.unmount();
     });
 
-    it("keeps the arrows for the text box and other keys otherwise", async () => {
+    it("drops the loader and shows nothing when the model stays silent", async () => {
       const c = await streamingComposer();
-      await c.finish(["一", "二"]);
-      expect(await c.press("ArrowUp", { shiftKey: true })).toBe(false);
-      expect(await c.press("ArrowDown", { metaKey: true })).toBe(false);
-      expect(await c.press("ArrowDown", { altKey: true })).toBe(false);
-      expect(await c.press("ArrowDown", { isComposing: true })).toBe(false);
-      expect(c.shown()).toBe("一");
-      // With text in the box the arrows move the caret as usual.
-      await c.textarea.setValue("自己写");
-      expect(await c.press("ArrowUp")).toBe(false);
-      await c.textarea.setValue("");
-      expect(c.shown()).toBe("一");
-      c.wrapper.unmount();
-    });
-
-    it("hides the badge for a single alternative", async () => {
-      const c = await streamingComposer();
-      // Streaming in, a lone one already reads as the single state, so the
-      // cap never widens and shrinks back when no other comes.
-      await c.stream(["只有一个"]);
-      expect(c.badge()).toBe("Tab");
-      expect(
-        c.wrapper.find('[data-slot="reply-suggestion-alternatives"]').exists(),
-      ).toBe(false);
-      await c.finish(["只有一个"]);
-      expect(c.shown()).toBe("只有一个");
-      expect(c.badge()).toBe("Tab");
-      expect(await c.press("ArrowDown")).toBe(false);
-      expect(await c.press("ArrowUp")).toBe(false);
+      expect(c.loading()).toBe(true);
+      await c.finish([]);
+      expect(c.loading()).toBe(false);
+      expect(c.wrapper.find('[data-slot="reply-suggestion"]').exists()).toBe(
+        false,
+      );
+      expect(c.keep).not.toHaveBeenCalled();
       c.wrapper.unmount();
     });
 
     it("takes the suggestion with → from an empty box", async () => {
       const c = await streamingComposer();
-      await c.finish(["一", "二"]);
+      await c.finish(["一"]);
       expect(await c.press("ArrowRight", { shiftKey: true })).toBe(false);
       expect(await c.press("ArrowRight", { metaKey: true })).toBe(false);
       expect(await c.press("ArrowRight", { altKey: true })).toBe(false);
       expect(await c.press("ArrowRight", { ctrlKey: true })).toBe(false);
       expect(await c.press("ArrowRight", { isComposing: true })).toBe(false);
       expect(c.shown()).toBe("一");
-      await c.press("ArrowDown");
       expect(await c.press("ArrowRight")).toBe(true);
-      expect((c.textarea.element as HTMLTextAreaElement).value).toBe("二");
+      expect((c.textarea.element as HTMLTextAreaElement).value).toBe("一");
       expect(c.keep).toHaveBeenLastCalledWith("session-1", null);
       // With text in the box → moves the caret as usual.
       const textarea = c.textarea.element as HTMLTextAreaElement;
       textarea.setSelectionRange(0, 0);
       expect(await c.press("ArrowRight")).toBe(false);
-      expect(textarea.value).toBe("二");
+      expect(textarea.value).toBe("一");
       c.wrapper.unmount();
     });
 
-    it("stops the stream on typing and keeps what was complete", async () => {
+    it("stops the stream and the loader on typing", async () => {
       const c = await streamingComposer();
-      await c.stream(["一", "二"]);
-      await c.press("ArrowDown");
       await c.textarea.setValue("我");
+      expect(c.loading()).toBe(false);
       expect(c.cancelReplySuggestion).toHaveBeenCalledWith({
         requestId: c.requestId,
       });
-      await c.finish(["一", "二"]);
       await c.textarea.setValue("");
-      // Back to the alternative that showed, at once.
-      expect(c.shown()).toBe("二");
-      expect(c.badge()).toBe("Tab 2/2 ↑");
+      expect(c.loading()).toBe(false);
+      c.wrapper.unmount();
+    });
+
+    it("brings a complete suggestion back at once after typing", async () => {
+      const c = await streamingComposer();
+      await c.stream(["一"]);
+      await c.textarea.setValue("我");
+      await c.finish(["一"]);
+      await c.textarea.setValue("");
+      expect(c.shown()).toBe("一");
       expect(c.textarea.classes()).not.toContain(
         "session-composer-input--suggestion-fades",
       );
       c.wrapper.unmount();
     });
 
-    it("keeps completed alternatives when generation fails midway", async () => {
+    it("keeps a complete suggestion when generation then fails", async () => {
       const c = await streamingComposer();
-      await c.stream(["一", "二"]);
+      await c.stream(["一"]);
       await c.fail();
       expect(c.shown()).toBe("一");
-      expect(c.badge()).toBe("Tab 1/2 ↓");
+      expect(c.loading()).toBe(false);
       expect(c.keep).toHaveBeenLastCalledWith("session-1", {
-        alternatives: ["一", "二"],
+        alternatives: ["一"],
         index: 0,
       });
       c.wrapper.unmount();
@@ -2285,102 +2208,30 @@ describe("ProjectSessionComposer", () => {
 
     it("stops the stream when a message is sent or the session changes", async () => {
       const sent = await streamingComposer();
-      await sent.stream(["一"]);
       await sent.wrapper.setProps({ isRunning: true });
       expect(sent.cancelReplySuggestion).toHaveBeenCalledWith({
         requestId: sent.requestId,
       });
-      await sent.finish(["一", "二"]);
+      await sent.finish(["一"]);
       expect(sent.wrapper.find('[data-slot="reply-suggestion"]').exists()).toBe(
         false,
       );
       sent.wrapper.unmount();
 
       const switched = await streamingComposer();
-      await switched.stream(["一"]);
       await switched.wrapper.setProps({ sessionId: "session-2" });
       expect(switched.cancelReplySuggestion).toHaveBeenCalledWith({
         requestId: switched.requestId,
       });
-      await switched.stream(["一", "二"]);
+      expect(switched.loading()).toBe(false);
+      await switched.stream(["一"]);
       expect(
         switched.wrapper.find('[data-slot="reply-suggestion"]').exists(),
       ).toBe(false);
       switched.wrapper.unmount();
     });
 
-    it("keeps the shown alternative a moment after stepping", async () => {
-      vi.useFakeTimers();
-      try {
-        const c = await streamingComposer();
-        await c.finish(["一", "二", "三"]);
-        await c.press("ArrowDown");
-        await c.press("ArrowDown");
-        expect(c.keep).toHaveBeenCalledTimes(1);
-        vi.advanceTimersByTime(800);
-        expect(c.keep).toHaveBeenCalledTimes(2);
-        expect(c.keep).toHaveBeenLastCalledWith("session-1", {
-          alternatives: ["一", "二", "三"],
-          index: 2,
-        });
-        c.wrapper.unmount();
-      } finally {
-        vi.useRealTimers();
-      }
-    });
-
-    it("shows a reopened conversation's cap in its final state at once", async () => {
-      const kept: Record<string, { alternatives: string[]; index: number }> = {
-        "session-1": { alternatives: ["一", "二", "三"], index: 0 },
-        "session-2": { alternatives: ["只有一个"], index: 0 },
-        "session-3": { alternatives: ["甲", "乙", "丙"], index: 2 },
-      };
-      const animate = vi.fn();
-      Element.prototype.animate = animate;
-      const wrapper = mountComposer(
-        { sessionId: "session-0", isRunning: false },
-        "high",
-        "zh-CN",
-        { suggestReply: vi.fn() },
-      );
-      vi.spyOn(useSessionStore(), "replySuggestionFor").mockImplementation(
-        (sessionId: string) => kept[sessionId],
-      );
-      await wrapper.setProps({ sessionId: "session-1" });
-      const suggestion = () => wrapper.get('[data-slot="reply-suggestion"]');
-      const room = () => wrapper.get(".session-composer-suggestion-arrows");
-      // Shown with three: only ↓, and nothing armed to animate until it
-      // has rendered once.
-      expect(keycap(wrapper)).toBe("Tab 1/3 ↓");
-      expect(room().attributes("data-swap-ready")).toBeUndefined();
-      await flushPromises();
-
-      // Another conversation in the same tab shows anew, not as a change.
-      const first = suggestion().element;
-      await wrapper.setProps({ sessionId: "session-2" });
-      await flushPromises();
-      expect(suggestion().element).not.toBe(first);
-      expect(keycap(wrapper)).toBe("Tab");
-      expect(
-        wrapper.find('[data-slot="reply-suggestion-alternatives"]').exists(),
-      ).toBe(false);
-
-      // Even from one set with arrows to another: a new cap, not armed yet.
-      await wrapper.setProps({ sessionId: "session-1" });
-      await flushPromises();
-      const armed = room().element;
-      expect(armed.hasAttribute("data-swap-ready")).toBe(true);
-      await wrapper.setProps({ sessionId: "session-3" });
-      expect(keycap(wrapper)).toBe("Tab 3/3 ↑");
-      expect(room().element).not.toBe(armed);
-      expect(room().attributes("data-swap-ready")).toBeUndefined();
-      await flushPromises();
-      expect(animate).not.toHaveBeenCalled();
-      delete (Element.prototype as Partial<Element>).animate;
-      wrapper.unmount();
-    });
-
-    it("restores kept alternatives at the one that showed", async () => {
+    it("restores the one that showed from a session kept with several", async () => {
       const suggestReply = vi.fn();
       const wrapper = mountComposer(
         { sessionId: "session-1", isRunning: false },
@@ -2398,7 +2249,8 @@ describe("ProjectSessionComposer", () => {
       expect(wrapper.get('[data-slot="reply-suggestion"] span').text()).toBe(
         "二",
       );
-      expect(keycap(wrapper)).toBe("Tab 2/2 ↑");
+      const cap = wrapper.get('[data-slot="reply-suggestion-key"]');
+      expect(cap.text()).toBe("Tab");
       expect(suggestReply).not.toHaveBeenCalled();
       wrapper.unmount();
     });

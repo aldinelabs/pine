@@ -7,7 +7,6 @@ import {
   REPLY_SUGGESTION_SYSTEM_PROMPT,
   replySuggestionContext,
   collectReplySuggestions,
-  REPLY_SUGGESTION_COUNT,
   ReplySuggestionStream,
   rewrittenPromptFromAssistantMessage,
 } from "../prompt-rewrite";
@@ -123,10 +122,10 @@ describe("prompt rewrite", () => {
     );
   });
 
-  it("asks for a fixed number of distinct alternatives in a stable prompt", () => {
-    expect(REPLY_SUGGESTION_COUNT).toBe(3);
-    expect(REPLY_SUGGESTION_SYSTEM_PROMPT).toContain("up to 3");
+  it("asks for one message, or silence, in a stable prompt", () => {
+    expect(REPLY_SUGGESTION_SYSTEM_PROMPT).toContain("Write one next message");
     expect(REPLY_SUGGESTION_SYSTEM_PROMPT).toContain("<reply>");
+    expect(REPLY_SUGGESTION_SYSTEM_PROMPT).toContain("<silent/>");
     // Open-ended answers only the user knows are left to the user.
     expect(REPLY_SUGGESTION_SYSTEM_PROMPT).toContain(
       "leave it to them rather than guessing it",
@@ -196,6 +195,13 @@ describe("ReplySuggestionStream", () => {
       "Rename the files",
       "Delete the drafts",
     ]);
+  });
+
+  it("offers nothing when the model stays silent", () => {
+    const stream = new ReplySuggestionStream(1, 200);
+    stream.push("<silent/>");
+    expect(stream.finish(true)).toBe(false);
+    expect(stream.suggestions).toEqual([]);
   });
 
   it("finishes a closed reply's unclosed last tag or untagged lines", () => {

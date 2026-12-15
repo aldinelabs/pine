@@ -375,7 +375,6 @@ import {
   REPLY_SUGGESTION_MAX_TOKENS,
   REPLY_SUGGESTION_TIMEOUT_MS,
   replySuggestionContext,
-  REPLY_SUGGESTION_COUNT,
   collectReplySuggestions,
   rewrittenPromptFromAssistantMessage,
 } from "./runtime/prompt-rewrite";
@@ -1698,9 +1697,9 @@ export class PineAgentRuntime {
    * when no model is set up or the model has nothing to suggest.
    */
   /**
-   * Asks the prompt rewrite model for a few distinct next messages. Each
-   * alternative is read as soon as its tag closes and, with a stream target,
-   * sent to the session at once. A failure or a cancel keeps what is done.
+   * Asks the prompt rewrite model for the user's likely next message. It is
+   * read as soon as its tag closes and, with a stream target, sent to the
+   * session at once. A failure or a cancel keeps what is done.
    */
   async suggestReply(
     agentDir: string,
@@ -1732,7 +1731,7 @@ export class PineAgentRuntime {
       const suggestions = await collectReplySuggestions(
         modelRuntime.stream(model, replySuggestionContext(context), options),
         {
-          maxItems: REPLY_SUGGESTION_COUNT,
+          maxItems: 1,
           maxLength: MAX_REPLY_SUGGESTION_LENGTH,
           cancelled: () => cancel.signal.aborted,
           onProgress: (suggestions) => {

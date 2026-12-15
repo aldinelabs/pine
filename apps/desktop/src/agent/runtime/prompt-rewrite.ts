@@ -151,18 +151,17 @@ export const REPLY_SUGGESTION_TIMEOUT_MS = 30_000;
 export const REPLY_SUGGESTION_MAX_TOKENS = 1_024;
 
 const SUGGESTION_TAG = "reply";
-
-/** How many alternatives one suggestion request asks for. */
-export const REPLY_SUGGESTION_COUNT = 3;
+/** What the model writes to suggest nothing. */
+const SILENT_MARK = "<silent/>";
 
 /**
  * Predicts the user's next message to Pine's agent from the conversation so
  * far, so the composer can offer it as a suggestion to accept with Tab. The
  * prompt never varies, so providers can cache it.
  */
-export const REPLY_SUGGESTION_SYSTEM_PROMPT = `You suggest what the user will most likely send next to Pine, an AI agent working on their computer, given the conversation so far. Offer up to ${REPLY_SUGGESTION_COUNT} different next messages, most likely first. Write each as the user, in the language the user writes in, as one short sentence. Make them differ in intent, such as going on, changing course or asking about something, rather than rewording one idea. If the agent asked a question or offered options, answer it the way the user most plausibly would first. When the answer is open-ended content only the user knows, such as their own circumstances, figures, details or opinions, leave it to them rather than guessing it, because invented specifics are wrong and have to be deleted; suggest a message that leads into that answer without filling it in, or one with another intent. If no next message is sensible, reply with nothing.
+export const REPLY_SUGGESTION_SYSTEM_PROMPT = `You suggest what the user will most likely send next to Pine, an AI agent working on their computer, given the conversation so far. Write one next message as the user, in the language the user writes in, as one short sentence. If the agent asked a question or offered options, answer it the way the user most plausibly would. When the answer is open-ended content only the user knows, such as their own circumstances, figures, details or opinions, leave it to them rather than guessing it, because invented specifics are wrong and have to be deleted; suggest a message that leads into that answer without filling it in, or stay silent. Stay silent whenever a suggestion would not save the user effort, such as when the next message is unclear or could only be a guess, because a wrong suggestion distracts more than none.
 
-Put each message on its own line, wrapped in <${SUGGESTION_TAG}> and </${SUGGESTION_TAG}>, and write nothing else.`;
+Wrap the message in <${SUGGESTION_TAG}> and </${SUGGESTION_TAG}>. To stay silent, write only ${SILENT_MARK}. Write nothing else.`;
 
 export function replySuggestionContext(context: PromptRewriteContext): Context {
   const background = promptRewriteBackground(context);
@@ -246,7 +245,7 @@ export class ReplySuggestionStream {
    * unclosed last tag, or, without any tags, offer its lines.
    */
   finish(complete: boolean): boolean {
-    if (!complete) return false;
+    if (!complete || this.text.includes(SILENT_MARK)) return false;
     if (this.pending.startsWith(OPEN_TAG))
       return this.add(this.pending.slice(OPEN_TAG.length));
     if (this.text.includes(OPEN_TAG)) return false;
