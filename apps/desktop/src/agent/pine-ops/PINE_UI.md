@@ -312,12 +312,7 @@ From top to bottom:
      of the line, so it stays one paragraph behind. The second line shows
      the latest text the agent wrote between steps, looking like reply text
      (interactive interface blocks in it render live, as in a reply),
-     fading out as a newer one fades in. A background process that ends is
-     a step too: "Background process … completed" (or failed, or was
-     stopped) on the first line, then "… background processes ended" in the
-     summary, or that process's own line when nothing else was done. If it
-     wakes the agent after an answer, the answer stays and the new work gets
-     its own block below. Tool calls and reasoning do not
+     fading out as a newer one fades in. Tool calls and reasoning do not
      stream: a tool call appears once its parameters are complete, a
      reasoning run once it has ended. Text written after the latest step
      streams into the second line; if the agent then goes on working it
@@ -329,10 +324,13 @@ From top to bottom:
      "Worked" when it only wrote text, and the second line goes away. If a
      message sent while the agent works (steering) arrives before it has
      answered, the block above that message keeps its second line, with the
-     last text written before it. Clicking the first line opens the block's steps in order, in a panel of limited height
+     last text written before it. The marker of a background process that
+     ended or of a sub-session's report stays on a line of its own as in
+     Verbose, and does the same: the block above it keeps its second line,
+     or the answer above it stays, and the work after it starts a new work
+     block below. Clicking the first line opens the block's steps in order, in a panel of limited height
      that scrolls: tool calls with their kind icons (clicking one opens Tool
-     call details), ended background processes (clicking one still listed in
-     this session opens its details), each reasoning run as one line without an icon (its text
+     call details), each reasoning run as one line without an icon (its text
      lined up with the tools' text), cut off at the end (clicking it opens
      a "Reasoning" dialog with the whole run), and the text written between
      steps in grey behind a message icon, also lined up with the tools'
@@ -341,8 +339,8 @@ From top to bottom:
      below it. An interim answer streams in right below its block; the
      block's second line then fades out as the answer moves up into its
      place. Each work block has the wider gap of a new reply above it,
-     and what follows it in the turn sits close under it. Errors, stops,
-     compactions and sub-session reports show as in Verbose;
+     and what follows it in the turn sits close under it. Errors, stops
+     and compactions show as in Verbose;
    - for a session started from WeChat or sent a message from WeChat, a small
      "From WeChat" or "Used from WeChat" label above the first message;
    - for an automation run, a card at the top with the automation's name,

@@ -26,9 +26,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { prefersReducedMotion } from "@/lib/animateScroll";
 import { DURATION_MS, EASE_OUT_EXPO } from "@/lib/motion";
 import { useThinkingDuration } from "@/composables/useThinkingDuration";
-import type { BackgroundTaskSnapshot } from "@pine/pi-background-tasks";
 import type { PineToolCall } from "@/shared/sessions";
-import ProjectBackgroundTaskMarker from "./ProjectBackgroundTaskMarker.vue";
 import ProjectThinkingLine from "./ProjectThinkingLine.vue";
 import ProjectToolCallMarker from "./ProjectToolCallMarker.vue";
 import ProjectWorkText from "./ProjectWorkText.vue";
@@ -37,7 +35,6 @@ import type { WorkSegment } from "./standardTranscript";
 import {
   countToolKinds,
   isDeniedTool,
-  TOOL_KIND_ICON,
   TOOL_KIND_ORDER,
   toolIconForName,
 } from "./toolKinds";
@@ -46,7 +43,7 @@ import {
  * The standard transcript's work block (see standardTranscript.ts): while
  * the turn works, one line naming its latest step and one with the latest
  * text it wrote between steps; once it is done, a summary of its steps (and
- * still that text, when a steering message cut the work off). It opens into every step in order, in a panel of its own height that scrolls.
+ * still that text, when a steering message or a notice cut the work off). It opens into every step in order, in a panel of its own height that scrolls.
  */
 const props = defineProps<{
   segment: WorkSegment;
@@ -71,18 +68,6 @@ const toolCalls = computed(() =>
   ),
 );
 
-/** The background processes that ended during it. */
-const endedTasks = computed(() =>
-  props.segment.entries.flatMap((entry) =>
-    entry.kind === "task" ? [entry.task] : [],
-  ),
-);
-function taskLabel(task: BackgroundTaskSnapshot): string {
-  return t(`project.transcript.backgroundTask.${task.status}`, {
-    name: task.name,
-  });
-}
-
 /**
  * The summary's icons, in the order its tool calls first used them: a tool
  * used several times shows its icon once.
@@ -90,17 +75,12 @@ function taskLabel(task: BackgroundTaskSnapshot): string {
 const summaryIcons = computed(() => {
   const icons: { key: string; component: Component; denied: boolean }[] = [];
   const seen = new Set<Component>();
-  for (const entry of props.segment.entries) {
-    if (entry.kind !== "tool" && entry.kind !== "task") continue;
-    const denied = entry.kind === "tool" && isDeniedTool(entry.toolCall);
-    const component = denied
-      ? ShieldBanIcon
-      : entry.kind === "tool"
-        ? toolIconForName(entry.toolCall.name)
-        : TOOL_KIND_ICON.background;
+  for (const toolCall of toolCalls.value) {
+    const denied = isDeniedTool(toolCall);
+    const component = denied ? ShieldBanIcon : toolIconForName(toolCall.name);
     if (seen.has(component)) continue;
     seen.add(component);
-    icons.push({ key: entry.key, component, denied });
+    icons.push({ key: toolCall.id, component, denied });
   }
   return icons;
 });
@@ -113,13 +93,6 @@ const summaryLabel = computed(() => {
     if (!count) return [];
     return [t(`project.transcript.toolSteps.${kind}.complete`, { count })];
   });
-  const ended = endedTasks.value;
-  // On its own, the summary says which process ended and how.
-  if (parts.length === 0 && ended.length === 1) return taskLabel(ended[0]);
-  if (ended.length > 0)
-    parts.push(
-      t("project.transcript.workBlock.processesEnded", { count: ended.length }),
-    );
   if (parts.length > 0)
     return parts.join(locale.value.startsWith("zh") ? "，" : ", ");
   if (thoughtOnly.value) {
@@ -134,7 +107,6 @@ const summaryLabel = computed(() => {
 const thoughtOnly = computed(
   () =>
     toolCalls.value.length === 0 &&
-    endedTasks.value.length === 0 &&
     props.segment.entries.some((entry) => entry.kind === "thinking"),
 );
 /** Its thinking time, when any run of it was timed. */
@@ -176,7 +148,6 @@ const activityIcon = computed(() => {
     return isDeniedTool(current.toolCall)
       ? ShieldBanIcon
       : toolIconForName(current.toolCall.name);
-  if (current.kind === "task") return TOOL_KIND_ICON.background;
   if (current.kind === "thinking") return BrainIcon;
   if (current.kind === "writing") return PenLineIcon;
   return undefined;
@@ -204,7 +175,8 @@ const thinkingText = computed(() => {
 
 /**
  * The second line: the text being written, or else the latest note. A block
- * a steering message cut off keeps its note; any other ended block has none.
+ * a steering message or a notice cut off keeps its note; any other ended
+ * block has none.
  */
 const line = computed(() => {
   const text = props.segment.draft ?? props.segment.note;
@@ -381,9 +353,6 @@ function toggleExpanded(): void {
               awaitingApprovalToolCallIds?.has(activityToolCall.id) ?? false
             "
           />
-          <template v-else-if="activity?.kind === 'task'">{{
-            taskLabel(activity.task)
-          }}</template>
           <template v-else-if="activity?.kind === 'thinking'">
             <ProjectWorkThinkingLabel
               :active="activity.active"
@@ -450,11 +419,6 @@ function toggleExpanded(): void {
                 awaitingApprovalToolCallIds?.has(entry.toolCall.id) ?? false
               "
               :open-file="openFile"
-            />
-            <ProjectBackgroundTaskMarker
-              v-else-if="entry.kind === 'task'"
-              nested
-              :task="entry.task"
             />
             <ProjectThinkingLine
               v-else-if="entry.kind === 'thinking'"

@@ -1918,7 +1918,6 @@ export default {
       thinkingCompleteWithoutDuration: "Nachgedacht",
       workBlock: {
         failed: "Fehlgeschlagen",
-        processesEnded: "{count} Hintergrundprozesse beendet",
         thinking: "Denkt nach",
         writing: "Schreibt",
         working: "Arbeitet",

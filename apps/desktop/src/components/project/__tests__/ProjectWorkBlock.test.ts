@@ -5,12 +5,10 @@ import {
   FileTextIcon,
   MessageSquareTextIcon,
   ShieldBanIcon,
-  WorkflowIcon,
 } from "@lucide/vue";
 import { createPinia } from "pinia";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
-import type { BackgroundTaskSnapshot } from "@pine/pi-background-tasks";
 import type { PineToolCall } from "@/shared/sessions";
 import IntelligentUiBlock from "@/components/intelligent-ui/IntelligentUiBlock.vue";
 import ProjectWorkBlock from "../ProjectWorkBlock.vue";
@@ -94,45 +92,6 @@ describe("ProjectWorkBlock", () => {
     expect(
       document.body.querySelector('[data-testid="work-thinking-dialog"]'),
     ).not.toBeNull();
-    wrapper.unmount();
-  });
-
-  it("counts ended background processes in and lists them", async () => {
-    const entry = {
-      kind: "task" as const,
-      key: "n1:0",
-      task: {
-        id: "b1",
-        name: "Watch build",
-        status: "completed",
-      } as BackgroundTaskSnapshot,
-    };
-    const wrapper = mountBlock({
-      key: "a1:0",
-      live: true,
-      entries: [entry],
-      activity: entry,
-    });
-    const label = () => wrapper.get('[data-slot="work-block-label"]').text();
-    expect(label()).toBe("Background process Watch build completed");
-    await wrapper.setProps({
-      segment: { key: "a1:0", live: false, entries: [entry] },
-    });
-    expect(label()).toBe("Background process Watch build completed");
-    await wrapper.setProps({
-      segment: {
-        key: "a1:0",
-        live: false,
-        entries: [{ kind: "tool", key: "a1:0", toolCall: read }, entry],
-      },
-    });
-    expect(label()).toBe("Read 1 files, 1 background processes ended");
-    await wrapper.get('[data-slot="work-block-header"]').trigger("click");
-    await flushPromises();
-    const row = wrapper.get('[data-testid="project-background-task-marker"]');
-    expect(row.text()).toBe("Background process Watch build completed");
-    expect(row.findComponent(WorkflowIcon).exists()).toBe(true);
-    expect(row.findComponent(CheckIcon).exists()).toBe(false);
     wrapper.unmount();
   });
 

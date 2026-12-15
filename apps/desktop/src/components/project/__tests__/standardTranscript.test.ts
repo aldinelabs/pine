@@ -37,11 +37,26 @@ function tool(
   };
 }
 
-const task = {
-  id: "b1",
-  name: "Watch build",
-  status: "completed",
-} as BackgroundTaskSnapshot;
+const notices: [string, PineContentBlock][] = [
+  [
+    "background process",
+    {
+      type: "backgroundTask",
+      task: {
+        id: "b1",
+        name: "Watch build",
+        status: "completed",
+      } as BackgroundTaskSnapshot,
+    },
+  ],
+  [
+    "sub-session",
+    {
+      type: "sessionNotice",
+      notice: { sessionId: "s1", projectId: "p", state: "finished" },
+    },
+  ],
+];
 
 function work(items: readonly StandardItem[] | undefined) {
   const item = items?.find((entry) => entry.kind === "work");
@@ -124,51 +139,51 @@ describe("layoutStandardTurn", () => {
     }
   });
 
-  it("takes in a background process that ends, and keeps the text", () => {
-    const turn = [
-      assistant("a1", [{ type: "text", text: "Waiting." }, tool("t1")]),
-      assistant("n1", [{ type: "backgroundTask", task }]),
-    ];
-    const items = layoutStandardTurn(turn, true);
-    const segment = work(items.get("a1"));
-    expect(segment.entries.map((entry) => entry.kind)).toEqual([
-      "text",
-      "tool",
-      "task",
-    ]);
-    expect(segment.activity).toMatchObject({ kind: "task", task });
-    expect(segment.note?.text).toBe("Waiting.");
-    expect(items.get("n1")).toEqual([]);
-  });
+  it.each(notices)(
+    "shows a %s notice on its own and keeps the text above it",
+    (_, notice) => {
+      const turn = [
+        assistant("a1", [{ type: "text", text: "Waiting." }, tool("t1")]),
+        assistant("n1", [notice]),
+      ];
+      const cutOff = layoutStandardTurn(turn, true);
+      expect(work(cutOff.get("a1"))).toMatchObject({
+        live: false,
+        note: { key: "a1:0", text: "Waiting." },
+      });
+      expect(cutOff.get("n1")).toEqual([
+        { kind: "block", key: `${notice.type}:0`, index: 0 },
+      ]);
 
-  it.each<[string, PineContentBlock]>([
-    ["background process", { type: "backgroundTask", task }],
-    [
-      "sub-session",
-      {
-        type: "sessionNotice",
-        notice: { sessionId: "s1", projectId: "p", state: "finished" },
-      },
-    ],
-  ])("keeps an answer shown when a %s wakes the agent again", (_, notice) => {
-    const turn = [
-      assistant("a1", [tool("t1")]),
-      assistant("a2", [
-        { type: "thinking", thinking: "Sum up" },
-        { type: "text", text: "Started it." },
-      ]),
-      assistant("n1", [notice]),
-      assistant("a3", [tool("t2", "running")], "streaming"),
-    ];
-    const items = layoutStandardTurn(turn, true);
-    expect(items.get("a2")).toEqual([
-      { kind: "block", key: "text:1", index: 1 },
-    ]);
-    expect(work(items.get("a1")).live).toBe(false);
-    const next = work([...items.get("n1")!, ...items.get("a3")!]);
-    expect(next.live).toBe(true);
-    expect(next.entries.at(-1)).toMatchObject({ kind: "tool", key: "a3:0" });
-  });
+      // The work after it has its own block, and the text stays once done.
+      turn.push(assistant("a2", [tool("t2"), { type: "text", text: "Done." }]));
+      const done = layoutStandardTurn(turn, false);
+      expect(work(done.get("a1")).note?.text).toBe("Waiting.");
+      expect(work(done.get("a2")).entries).toHaveLength(1);
+      expect(work(done.get("a2")).note).toBeUndefined();
+    },
+  );
+
+  it.each(notices)(
+    "keeps an answer shown when a %s notice wakes the agent again",
+    (_, notice) => {
+      const turn = [
+        assistant("a1", [tool("t1")]),
+        assistant("a2", [
+          { type: "thinking", thinking: "Sum up" },
+          { type: "text", text: "Started it." },
+        ]),
+        assistant("n1", [notice]),
+        assistant("a3", [tool("t2", "running")], "streaming"),
+      ];
+      const items = layoutStandardTurn(turn, true);
+      expect(items.get("a2")).toEqual([
+        { kind: "block", key: "text:1", index: 1 },
+      ]);
+      expect(work(items.get("a1")).live).toBe(false);
+      expect(work(items.get("a3")).live).toBe(true);
+    },
+  );
 
   it("leaves out a tool call until its arguments are complete", () => {
     const turn = [

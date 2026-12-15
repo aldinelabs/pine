@@ -1887,7 +1887,6 @@ export default {
       thinkingCompleteWithoutDuration: "Думал",
       workBlock: {
         failed: "Ошибка",
-        processesEnded: "Завершено фоновых процессов: {count}",
         thinking: "Думает",
         writing: "Пишет",
         working: "Работает",

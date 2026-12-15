@@ -1779,7 +1779,6 @@ export default {
       thinkingCompleteWithoutDuration: "已思考",
       workBlock: {
         failed: "失败",
-        processesEnded: "{count} 个后台进程已结束",
         thinking: "思考中",
         writing: "正在撰写",
         working: "工作中",

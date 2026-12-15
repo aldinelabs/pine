@@ -1,11 +1,9 @@
-import type { BackgroundTaskSnapshot } from "@pine/pi-background-tasks";
 import type { PineToolCall } from "@/shared/sessions";
 import type { PineTranscriptMessage } from "@/stores/session";
 
 /**
  * The standard transcript folds an assistant turn's work (thinking, tool
- * calls, the notices of background processes that ended and the text written
- * between them) into work blocks, and shows only
+ * calls and the text written between them) into work blocks, and shows only
  * the final answer, progress reports and terminal markers as they are.
  *
  * A work block reads as two lines while the turn runs: the latest step, and
@@ -17,7 +15,9 @@ import type { PineTranscriptMessage } from "@/stores/session";
  * the same place below the block once written. A progress report stays in
  * the transcript and the work after it starts a new block. A turn that ends
  * in its work, with no answer after it, keeps the latest text shown: a
- * steering message ends one that way.
+ * steering message ends one that way. So does the notice of a background
+ * process or sub-session, which stays in the transcript between the work
+ * before it and a new block for the work after it.
  */
 
 type LayoutMessage = Pick<
@@ -27,8 +27,6 @@ type LayoutMessage = Pick<
 
 export type WorkEntry =
   | { kind: "tool"; key: string; toolCall: PineToolCall }
-  /** A background process that ended. */
-  | { kind: "task"; key: string; task: BackgroundTaskSnapshot }
   | {
       kind: "thinking";
       key: string;
@@ -47,7 +45,6 @@ export type WorkEntry =
 /** What the work block's first line names while the turn runs. */
 export type WorkActivity =
   | { kind: "tool"; key: string; toolCall: PineToolCall }
-  | { kind: "task"; key: string; task: BackgroundTaskSnapshot }
   | {
       kind: "thinking";
       key: string;
@@ -71,8 +68,8 @@ export interface WorkSegment {
   live: boolean;
   /** The latest step, while live. */
   activity?: WorkActivity;
-  /** The latest text written between steps, while live or when the turn
-   * ended in this block (a steering message cut in). */
+  /** The latest text written between steps, while live or when the block was
+   * cut off: a steering message or a notice came in. */
   note?: Extract<WorkEntry, { kind: "text" }>;
   /** Text after the last step still being written, while live: it may be
    * the final answer or text before more work. */
@@ -96,7 +93,6 @@ function sameItems<T>(a: readonly T[], b: readonly T[]): boolean {
 function isWorkBlock(block: LayoutMessage["blocks"][number]): boolean {
   return (
     block.type === "toolCall" ||
-    block.type === "backgroundTask" ||
     (block.type === "text" && block.report === true) ||
     (block.type === "thinking" && block.thinking.trim() !== "")
   );
@@ -142,6 +138,8 @@ interface DraftSegment {
   note?: Extract<WorkEntry, { kind: "text" }>;
   draft?: Extract<WorkEntry, { kind: "text" }>;
   closedByReport?: true;
+  /** The notice of a background process or sub-session ended it. */
+  closedByNotice?: true;
 }
 
 /**
@@ -238,13 +236,6 @@ export function layoutStandardTurn(
           draft.activity = entry;
           return;
         }
-        case "backgroundTask": {
-          const draft = segment(message, index);
-          const entry = { kind: "task" as const, key, task: block.task };
-          draft.entries.push(entry);
-          draft.activity = entry;
-          return;
-        }
         case "text": {
           if (!block.text.trim()) return;
           if (block.report) {
@@ -279,6 +270,10 @@ export function layoutStandardTurn(
           }
           return shown(message, index);
         }
+        case "backgroundTask":
+        case "sessionNotice":
+          if (open) open.closedByNotice = true;
+          return shown(message, index);
         default:
           return shown(message, index);
       }
@@ -309,7 +304,7 @@ export function layoutStandardTurn(
             key: draft.key,
             entries: draft.entries,
             live: false,
-            ...(draft.key === lastKey && draft.note
+            ...((draft.key === lastKey || draft.closedByNotice) && draft.note
               ? { note: draft.note }
               : {}),
             ...(draft.closedByReport ? { closedByReport: true as const } : {}),
@@ -324,7 +319,6 @@ export function layoutStandardTurn(
 function sameEntry(a: WorkEntry, b: WorkEntry): boolean {
   if (a.kind !== b.kind || a.key !== b.key) return false;
   if (a.kind === "tool") return a.toolCall === (b as typeof a).toolCall;
-  if (a.kind === "task") return a.task === (b as typeof a).task;
   if (a.kind === "thinking")
     return (
       a.thinking === (b as typeof a).thinking &&
@@ -337,7 +331,6 @@ function sameActivity(a?: WorkActivity, b?: WorkActivity): boolean {
   if (!a || !b) return a === b;
   if (a.kind !== b.kind || a.key !== b.key) return false;
   if (a.kind === "tool") return a.toolCall === (b as typeof a).toolCall;
-  if (a.kind === "task") return a.task === (b as typeof a).task;
   if (a.kind === "thinking") {
     const other = b as typeof a;
     return (

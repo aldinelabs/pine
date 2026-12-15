@@ -1912,7 +1912,6 @@ export default {
       thinkingCompleteWithoutDuration: "A réfléchi",
       workBlock: {
         failed: "Échec",
-        processesEnded: "{count} processus en arrière-plan terminés",
         thinking: "Réflexion",
         writing: "Rédaction",
         working: "Travail en cours",
