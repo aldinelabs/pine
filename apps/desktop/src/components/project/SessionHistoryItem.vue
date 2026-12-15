@@ -26,8 +26,10 @@ const props = withDefaults(
     title: string;
     /** 1 for a sub-session, shown under the session that started it. */
     depth?: number;
-    /** Sub-sessions shown under this row when it is expanded. */
+    /** All sub-sessions of this row, listed or behind Show more. */
     subSessionCount?: number;
+    /** Sub-sessions listed under this row when expanded; all by default. */
+    shownSubSessionCount?: number;
     expanded?: boolean;
     /** Folding in as it appears in the list, or out as it leaves it. */
     motion?: "enter" | "leave";
@@ -272,8 +274,8 @@ const emit = defineEmits<{
          row's highlight, which reaches back over the indent. -->
     <SessionStatusIndicator :status="status" />
     <!--
-      Tree line from the parent down to its last sub-session, centred under
-      the parent's first character (12px padding + half a 14px glyph). One
+      Tree line from the parent down to its last listed sub-session, centred
+      under the parent's first character (12px padding + half a 14px glyph). One
       element, so it stays whole while rows fold in or out: its height
       follows them on the same curve. It starts at the first sub-session's
       top edge, past the 4px gap; each row is 28px plus that gap, and the
@@ -285,7 +287,9 @@ const emit = defineEmits<{
       aria-hidden="true"
       class="session-tree-line pointer-events-none absolute start-[18.5px] top-[calc(100%+0.25rem)] z-10 w-2.5 rounded-es-lg border-s border-b border-muted-foreground/40"
       :style="{
-        height: expanded ? `calc(${subSessionCount} * 2rem - 1.125rem)` : '0px',
+        height: expanded
+          ? `calc(${shownSubSessionCount ?? subSessionCount} * 2rem - 1.125rem)`
+          : '0px',
         opacity: expanded ? 1 : 0,
       }"
     />

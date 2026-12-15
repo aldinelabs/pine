@@ -182,7 +182,7 @@ const projectGroups = computed(() => {
         );
         const hasMore = shown.length < children.length;
         return [
-          row,
+          { ...row, shownSubSessionCount: shown.length },
           ...shown.map((child, index) => ({
             session: child,
             depth: 1,
@@ -346,6 +346,8 @@ interface SessionRow {
   /** 1 for a sub-session under the session that started it. */
   depth: number;
   subSessionCount: number;
+  /** How many of them are listed below while the parent is expanded. */
+  shownSubSessionCount?: number;
   /** The last sub-session under its parent, where the one-time hint goes. */
   lastSubSession?: boolean;
   /** The parent whose further sub-sessions a Show more row below reveals. */
@@ -1024,6 +1026,7 @@ function drop(event: DragEvent, projectId: string, groupId: string | null) {
                                   session,
                                   depth,
                                   subSessionCount,
+                                  shownSubSessionCount,
                                   lastSubSession,
                                   moreSubSessionsOf,
                                   motion,
@@ -1034,6 +1037,9 @@ function drop(event: DragEvent, projectId: string, groupId: string | null) {
                                   :groups="depth ? [] : group.groups"
                                   :depth="depth"
                                   :sub-session-count="subSessionCount"
+                                  :shown-sub-session-count="
+                                    shownSubSessionCount
+                                  "
                                   :motion="motion"
                                   :expanded="historyStore.isOpen(session.id)"
                                   @toggle="
@@ -1116,6 +1122,7 @@ function drop(event: DragEvent, projectId: string, groupId: string | null) {
                           session,
                           depth,
                           subSessionCount,
+                          shownSubSessionCount,
                           lastSubSession,
                           moreSubSessionsOf,
                           motion,
@@ -1126,6 +1133,7 @@ function drop(event: DragEvent, projectId: string, groupId: string | null) {
                           :groups="depth ? [] : group.groups"
                           :depth="depth"
                           :sub-session-count="subSessionCount"
+                          :shown-sub-session-count="shownSubSessionCount"
                           :motion="motion"
                           :expanded="historyStore.isOpen(session.id)"
                           @toggle="

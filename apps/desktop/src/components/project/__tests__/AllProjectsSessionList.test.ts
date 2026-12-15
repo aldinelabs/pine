@@ -380,6 +380,46 @@ describe("AllProjectsSessionList", () => {
     wrapper.unmount();
   });
 
+  it.each([
+    ["in the project", []],
+    ["in a folder", [{ id: "group", name: "Folder", sessionIds: ["parent"] }]],
+  ])(
+    "ends the tree line at the last listed sub-session %s",
+    async (_place, sessionGroups) => {
+      const parent = { ...sessions[0], id: "parent" };
+      const children = Array.from({ length: 12 }, (_, index) => ({
+        ...sessions[0],
+        id: `child-${index}`,
+      }));
+      const withChildren = {
+        ...pine,
+        sessionGroups,
+        sessionParents: Object.fromEntries(
+          children.map((child) => [child.id, parent.id]),
+        ),
+      };
+      const { wrapper, router } = await mountList({
+        projects: [noProject, withChildren],
+        sessions: [parent, ...children],
+      });
+      const lineHeight = () =>
+        wrapper.get<HTMLElement>('[data-slot="session-tree-line"]').element
+          .style.height;
+      expect(lineHeight()).toBe("calc(5 * 2rem - 1.125rem)");
+      await wrapper
+        .get(`[data-sub-sessions-show-more="${parent.id}"]`)
+        .trigger("click");
+      expect(lineHeight()).toBe("calc(10 * 2rem - 1.125rem)");
+
+      // The open sub-session is listed past the limit, so the line reaches it.
+      const tab = useContentTabsStore().openSession(children[11], pine.id);
+      await router.push({ query: { tab: tab.id } });
+      await flushPromises();
+      expect(lineHeight()).toBe("calc(11 * 2rem - 1.125rem)");
+      wrapper.unmount();
+    },
+  );
+
   it("reveals an older active session when returning through a tab", async () => {
     const many = Array.from({ length: 8 }, (_, index) => ({
       ...sessions[0],
