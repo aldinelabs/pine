@@ -74,10 +74,9 @@ describe("ProjectWorkBlock", () => {
     expect(steps.findComponent(FileTextIcon).exists()).toBe(true);
     expect(steps.findComponent(CheckIcon).exists()).toBe(false);
     const thinking = steps.get('[data-slot="work-thinking-line"]');
-    expect(thinking.findComponent(BrainIcon).exists()).toBe(true);
+    // No icon, so thoughts read apart from the tool rows' kind icons.
+    expect(thinking.find("svg").exists()).toBe(false);
     expect(thinking.text()).toBe("Plan the read");
-    // A step dimmer than the tool rows, so thoughts read apart from them.
-    expect(thinking.classes()).toContain("text-muted-foreground/60");
     await thinking.trigger("click");
     await flushPromises();
     expect(

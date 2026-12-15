@@ -324,8 +324,8 @@ From top to bottom:
      "Worked" when it only wrote text, and the second line goes away. Clicking the first
      line opens the block's steps in order, in a panel of limited height
      that scrolls: tool calls with their kind icons (clicking one opens Tool
-     call details), each reasoning run as one dimmer line cut off at the end, so
-     thoughts read apart from tool steps (clicking it opens a "Reasoning" dialog with the whole run), and the
+     call details), each reasoning run as one line without an icon, cut off at
+     the end (clicking it opens a "Reasoning" dialog with the whole run), and the
      text written between steps in grey. An interim answer stays in the
      transcript as reply text, and the work after it starts a new work block
      below it. An interim answer streams in right below its block; the
