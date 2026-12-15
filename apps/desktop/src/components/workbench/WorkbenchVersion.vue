@@ -4,16 +4,17 @@ import { storeToRefs } from "pinia";
 import { onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { Button } from "@/components/ui/button";
-import { PINE_RELEASES_URL } from "@/shared/window";
 import { useUpdaterStore } from "@/stores/updater";
 
 /**
- * Pine's version in the workbench title bar; it opens the release notes.
- * While an update is available it says so instead and opens the update.
+ * Pine's version in the workbench title bar; it asks for Settings › About,
+ * which checks for updates as it opens. While an update is available it says
+ * so instead and opens the update.
  * The trailing title bar controls slide across it for 500ms as the workbench
  * toggles, so it fades in once they have passed and is gone before they
  * reach it on the way back.
  */
+const emit = defineEmits<{ openAbout: [] }>();
 const { t } = useI18n();
 const updater = useUpdaterStore();
 const { isAvailable } = storeToRefs(updater);
@@ -33,7 +34,8 @@ function onClick(): void {
     void updater.openDialog();
     return;
   }
-  void window.pine.openExternalUrl(PINE_RELEASES_URL);
+  updater.requestAboutCheck();
+  emit("openAbout");
 }
 </script>
 

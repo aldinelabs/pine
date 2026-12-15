@@ -55,6 +55,8 @@ interface StackCard {
  * places them and whose `flex-grow` sizes them, so adding, closing, and
  * resizing cards animates without moving any card's DOM.
  */
+/** Pine's version asks for Settings › About, which the window owns. */
+const emit = defineEmits<{ openAbout: [] }>();
 const { t } = useI18n();
 const workbench = useWorkbenchStore();
 const layout = computed(() => workbench.activeLayout);
@@ -325,7 +327,7 @@ function resizeWithKeyboard(event: KeyboardEvent): void {
       data-slot="workbench-titlebar"
       class="window-drag flex h-[var(--window-titlebar-height)] shrink-0 items-center pr-3"
     >
-      <WorkbenchVersion />
+      <WorkbenchVersion @open-about="emit('openAbout')" />
       <SwitchComputerButton />
     </div>
     <div class="flex min-h-0 flex-1 flex-col pr-3 pb-3">

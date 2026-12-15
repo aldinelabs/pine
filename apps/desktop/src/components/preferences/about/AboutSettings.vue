@@ -11,7 +11,14 @@ import {
   SearchIcon,
 } from "@lucide/vue";
 import { storeToRefs } from "pinia";
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+} from "vue";
 import { I18nT, useI18n } from "vue-i18n";
 import pineAppIcon from "../../../../resources/icon.png";
 import aldineOnDark from "@/assets/aldine/aldine-horizontal-on-dark.svg";
@@ -67,7 +74,7 @@ const PINE_COPYRIGHT = "© 2026 Aldine Labs";
 
 const { locale, t } = useI18n();
 const updater = useUpdaterStore();
-const { checkFailed, isChecking } = storeToRefs(updater);
+const { checkFailed, isAboutCheckRequested, isChecking } = storeToRefs(updater);
 const canCheckForUpdates = typeof window.pine?.checkForUpdate === "function";
 
 const pineVersion = ref<string | null>(null);
@@ -183,6 +190,16 @@ async function checkForUpdates(): Promise<void> {
     );
   }
 }
+
+// The title bar version opens this page to check for updates right away.
+watch(
+  isAboutCheckRequested,
+  (requested) => {
+    if (requested && updater.takeAboutCheckRequest() && canCheckForUpdates)
+      void checkForUpdates();
+  },
+  { immediate: true },
+);
 
 onBeforeUnmount(() => {
   isUnmounted = true;

@@ -1213,7 +1213,9 @@ than the card that was closed. Collapsing it any other way keeps its cards. The 
   first). Questions can be edited and resent. It needs a session with at least
   one message.
 
-The footer shows Pine's version.
+Above the cards, the workbench's title bar shows Pine's version ("Version
+X.Y.Z"); clicking it opens Pine Settings › About and checks for updates there.
+While an update is available it shows the update notice instead.
 
 #### Artifact versions
 

@@ -18,6 +18,9 @@ export const useUpdaterStore = defineStore("updater", () => {
   // Whether the latest check could not reach the release feed.
   const checkFailed = ref(false);
   let pendingCheck: Promise<void> | undefined;
+  // Settings › About runs its own check once it shows, so the result appears
+  // there; the title bar version asks for that before opening it.
+  const isAboutCheckRequested = ref(false);
 
   function check(): Promise<void> {
     if (pendingCheck) return pendingCheck;
@@ -56,6 +59,17 @@ export const useUpdaterStore = defineStore("updater", () => {
       }
     })();
     return pendingCheck;
+  }
+
+  function requestAboutCheck(): void {
+    isAboutCheckRequested.value = true;
+  }
+
+  /** Whether Settings › About should check now; answers yes once. */
+  function takeAboutCheckRequest(): boolean {
+    const requested = isAboutCheckRequested.value;
+    isAboutCheckRequested.value = false;
+    return requested;
   }
 
   async function openDialog(): Promise<void> {
@@ -114,12 +128,15 @@ export const useUpdaterStore = defineStore("updater", () => {
     error,
     initialize,
     install,
+    isAboutCheckRequested,
     isAvailable,
     isChecking,
     isDialogOpen,
     openDialog,
     phase,
     progress,
+    requestAboutCheck,
+    takeAboutCheckRequest,
     update,
   };
 });

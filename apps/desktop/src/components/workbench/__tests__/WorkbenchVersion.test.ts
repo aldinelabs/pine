@@ -2,7 +2,6 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
-import { PINE_RELEASES_URL } from "@/shared/window";
 import { useUpdaterStore } from "@/stores/updater";
 import WorkbenchVersion from "../WorkbenchVersion.vue";
 
@@ -20,13 +19,16 @@ function mountVersion() {
   });
 }
 
-it("shows the version and opens the releases on click", async () => {
+it("shows the version and asks for About with an update check on click", async () => {
+  const updater = useUpdaterStore();
   const wrapper = mountVersion();
   await flushPromises();
   const version = wrapper.get('[data-testid="pine-version"]');
   expect(version.text()).toBe("版本 0.1.0");
   await version.trigger("click");
-  expect(window.pine.openExternalUrl).toHaveBeenCalledWith(PINE_RELEASES_URL);
+  expect(wrapper.emitted("openAbout")).toHaveLength(1);
+  expect(updater.isAboutCheckRequested).toBe(true);
+  expect(window.pine.openExternalUrl).not.toHaveBeenCalled();
   wrapper.unmount();
 });
 
@@ -63,5 +65,6 @@ it("shows the update notice in place of the version and opens the update", async
   expect(updater.update?.version).toBe("3.0.0");
   expect(updater.isDialogOpen).toBe(true);
   expect(window.pine.openExternalUrl).not.toHaveBeenCalled();
+  expect(wrapper.emitted("openAbout")).toBeUndefined();
   wrapper.unmount();
 });

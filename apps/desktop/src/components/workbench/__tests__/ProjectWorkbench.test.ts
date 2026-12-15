@@ -233,3 +233,12 @@ it("hides the width handle in the mobile overlay and restores it on desktop", as
   expect(wrapper.find("workbench-resize-handle-stub").exists()).toBe(true);
   wrapper.unmount();
 });
+
+it("passes on the version's request for Settings › About", async () => {
+  const wrapper = mountWorkbench();
+  await settle();
+
+  wrapper.findComponent({ name: "WorkbenchVersion" }).vm.$emit("openAbout");
+
+  expect(wrapper.emitted("openAbout")).toHaveLength(1);
+});

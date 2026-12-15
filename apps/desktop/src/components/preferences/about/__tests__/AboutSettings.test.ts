@@ -129,6 +129,23 @@ it("says Pine is up to date after a check finds nothing", async () => {
   );
 });
 
+it("checks for updates as it opens when the title bar version asked", async () => {
+  useUpdaterStore().requestAboutCheck();
+  const wrapper = await mountAbout();
+
+  expect(checkForUpdate).toHaveBeenCalledOnce();
+  expect(useUpdaterStore().isAboutCheckRequested).toBe(false);
+  expect(wrapper.get('[data-testid="pine-about-update-result"]').text()).toBe(
+    "Pine is up to date.",
+  );
+});
+
+it("does not check for updates when opened on its own", async () => {
+  await mountAbout();
+
+  expect(checkForUpdate).not.toHaveBeenCalled();
+});
+
 it('fades "Pine is up to date." out after five seconds', async () => {
   const wrapper = await mountAbout();
   vi.useFakeTimers();

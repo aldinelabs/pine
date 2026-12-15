@@ -457,7 +457,7 @@ onKeyStroke(Object.keys(sidebarShortcuts), (event) => {
       }"
       :open="workbench.displayedOpen"
     >
-      <ProjectWorkbench />
+      <ProjectWorkbench @open-about="preferencesDialog?.open('about')" />
     </SidebarProvider>
 
     <!-- Electron applies overlapping drag/no-drag regions in DOM order.
