@@ -41,8 +41,8 @@ import {
 /**
  * The standard transcript's work block (see standardTranscript.ts): while
  * the turn works, one line naming its latest step and one with the latest
- * text it wrote between steps; once it is done, a summary of its steps. It
- * opens into every step in order, in a panel of its own height that scrolls.
+ * text it wrote between steps; once it is done, a summary of its steps (and
+ * still that text, when a steering message cut the work off). It opens into every step in order, in a panel of its own height that scrolls.
  */
 const props = defineProps<{
   segment: WorkSegment;
@@ -172,9 +172,11 @@ const thinkingText = computed(() => {
   return undefined;
 });
 
-/** The second line: the text being written, or else the latest note. */
+/**
+ * The second line: the text being written, or else the latest note. A block
+ * a steering message cut off keeps its note; any other ended block has none.
+ */
 const line = computed(() => {
-  if (!props.segment.live) return undefined;
   const text = props.segment.draft ?? props.segment.note;
   if (!text) return undefined;
   return {

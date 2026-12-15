@@ -82,6 +82,41 @@ describe("layoutStandardTurn", () => {
     expect(segment.note).toMatchObject({ text: "Second." });
   });
 
+  it("keeps the latest text when a steering message cuts the work off", () => {
+    const layout = createStandardTranscriptLayout();
+    const before = assistant("a1", [
+      { type: "text", text: "First." },
+      tool("t1"),
+      { type: "text", text: "Second." },
+      tool("t2"),
+    ]);
+    expect(work(layout([before], true).get(before)?.items).note?.text).toBe(
+      "Second.",
+    );
+    const after = assistant("a2", [tool("t3", "running")], "streaming");
+    const rows = layout([before, user("u2"), after], true);
+    const segment = work(rows.get(before)?.items);
+    expect(segment.live).toBe(false);
+    expect(segment.note).toMatchObject({ key: "a1:2", text: "Second." });
+    expect(work(rows.get(after)?.items).note).toBeUndefined();
+  });
+
+  it("drops the latest text once an answer or a stop ends the work", () => {
+    const steps: PineContentBlock[] = [
+      { type: "text", text: "Looking." },
+      tool("t1"),
+    ];
+    for (const end of [
+      { type: "text", text: "Done." },
+      { type: "error", error: { message: "Failed" } },
+    ] satisfies PineContentBlock[]) {
+      const turn = [assistant("a1", [...steps, end])];
+      expect(
+        work(layoutStandardTurn(turn, false).get("a1")).note,
+      ).toBeUndefined();
+    }
+  });
+
   it("leaves out a tool call until its arguments are complete", () => {
     const turn = [
       assistant(

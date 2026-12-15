@@ -321,8 +321,10 @@ From top to bottom:
      tools it used (each tool's icon once) and a summary of the steps (for
      example "Read 3 files, ran 2 commands"), a brain icon and "Thought for …"
      (its total thinking time) when it only thought, or a check and
-     "Worked" when it only wrote text, and the second line goes away. Clicking the first
-     line opens the block's steps in order, in a panel of limited height
+     "Worked" when it only wrote text, and the second line goes away. If a
+     message sent while the agent works (steering) arrives before it has
+     answered, the block above that message keeps its second line, with the
+     last text written before it. Clicking the first line opens the block's steps in order, in a panel of limited height
      that scrolls: tool calls with their kind icons (clicking one opens Tool
      call details), each reasoning run as one line without an icon (its text
      lined up with the tools' text), cut off at the end (clicking it opens a "Reasoning" dialog with the whole run), and the

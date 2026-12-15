@@ -13,7 +13,9 @@ import type { PineTranscriptMessage } from "@/stores/session";
  * the last step streams in the block's second line as the answer does; if
  * more work follows it stays there, and if it is the final answer it takes
  * the same place below the block once written. A progress report stays in
- * the transcript and the work after it starts a new block.
+ * the transcript and the work after it starts a new block. A turn that ends
+ * in its work, with no answer after it, keeps the latest text shown: a
+ * steering message ends one that way.
  */
 
 type LayoutMessage = Pick<
@@ -64,7 +66,8 @@ export interface WorkSegment {
   live: boolean;
   /** The latest step, while live. */
   activity?: WorkActivity;
-  /** The latest text written between steps, while live. */
+  /** The latest text written between steps, while live or when the turn
+   * ended in this block (a steering message cut in). */
   note?: Extract<WorkEntry, { kind: "text" }>;
   /** Text after the last step still being written, while live: it may be
    * the final answer or text before more work. */
@@ -242,7 +245,10 @@ export function layoutStandardTurn(
     });
   });
 
-  const liveKey = live ? open?.key : undefined;
+  // Nothing shown as is closed this block: not an answer, a report, nor the
+  // marker of a stop or an error.
+  const lastKey = open?.key;
+  const liveKey = live ? lastKey : undefined;
   const laidOut = new Map<string, StandardItem[]>();
   for (const [id, list] of items) {
     const kept = list.flatMap((item): StandardItem[] => {
@@ -263,6 +269,9 @@ export function layoutStandardTurn(
             key: draft.key,
             entries: draft.entries,
             live: false,
+            ...(draft.key === lastKey && draft.note
+              ? { note: draft.note }
+              : {}),
             ...(draft.closedByReport ? { closedByReport: true as const } : {}),
           };
       return [{ kind: "work", key: item.key, segment }];

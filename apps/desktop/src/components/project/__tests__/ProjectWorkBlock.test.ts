@@ -89,6 +89,31 @@ describe("ProjectWorkBlock", () => {
     wrapper.unmount();
   });
 
+  it("keeps its second line in place when a steering message cuts in", async () => {
+    const note = { kind: "text" as const, key: "a1:0", text: "Looking." };
+    const step = { kind: "tool" as const, key: "a1:1", toolCall: read };
+    const entries = [note, step];
+    const wrapper = mountBlock({
+      key: "a1:0",
+      live: true,
+      entries,
+      activity: step,
+      note,
+    });
+    const line = wrapper.get('[data-slot="work-block-note"]').element;
+    await wrapper.setProps({
+      segment: { key: "a1:0", live: false, entries, note },
+    });
+    await flushPromises();
+    expect(wrapper.get('[data-slot="work-block-note"]').element).toBe(line);
+    expect(line.textContent).toContain("Looking.");
+    // The first line is the summary now.
+    expect(
+      wrapper.get('[data-slot="work-block"]').attributes("data-live"),
+    ).toBeUndefined();
+    wrapper.unmount();
+  });
+
   it("keeps the text being written in place once the model works on", async () => {
     vi.useFakeTimers();
     const draft = { kind: "text" as const, key: "a1:1", text: "Maybe" };
