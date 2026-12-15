@@ -196,12 +196,15 @@ Session list, one collapsible group per project:
   session already open, or the Right and Left arrow keys while the row has
   focus, also do this); sub-sessions are indented
   one level under their parent, joined to it by a tree line, and open like
-  any session. Right-click for Rename conversation,
+  any session. A parent shows its five most recent sub-sessions, with a Show
+  more row under them that reveals five more; collapsing and expanding the
+  parent goes back to five. Right-click for Rename conversation,
   Export conversation (Markdown), Move to folder / Remove from folder, and
   Delete conversation (permanent). Deleting a session also deletes its
   sub-sessions, and the confirmation says how many ("Sub-sessions deleted with
   it: {count}.").
-- Show more: reveals older sessions of the project.
+- Show more: reveals five more older sessions of the project; collapsing and
+  expanding the project goes back to five.
 
 Footer (only with more than one user): the current user's avatar and name.
 Clicking it opens a menu headed "Using Pine as {name}" that lists the other

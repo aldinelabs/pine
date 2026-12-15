@@ -175,13 +175,21 @@ const projectGroups = computed(() => {
           subSessionCount: children.length,
         };
         if (!children.length || !historyStore.isOpen(session.id)) return [row];
+        // Sub-sessions page like a project's sessions, keeping the open one.
+        const limit = historyStore.visibleCount(session.id);
+        const shown = children.filter(
+          (child, index) => index < limit || child.id === activeSessionId.value,
+        );
+        const hasMore = shown.length < children.length;
         return [
           row,
-          ...children.map((child, index) => ({
+          ...shown.map((child, index) => ({
             session: child,
             depth: 1,
             subSessionCount: 0,
-            lastSubSession: index === children.length - 1,
+            lastSubSession: index === shown.length - 1,
+            moreSubSessionsOf:
+              hasMore && index === shown.length - 1 ? session.id : undefined,
           })),
         ];
       });
@@ -340,6 +348,8 @@ interface SessionRow {
   subSessionCount: number;
   /** The last sub-session under its parent, where the one-time hint goes. */
   lastSubSession?: boolean;
+  /** The parent whose further sub-sessions a Show more row below reveals. */
+  moreSubSessionsOf?: string;
 }
 
 /** A sub-session's parent in its project; the Orchestrator's are elsewhere. */
@@ -1015,6 +1025,7 @@ function drop(event: DragEvent, projectId: string, groupId: string | null) {
                                   depth,
                                   subSessionCount,
                                   lastSubSession,
+                                  moreSubSessionsOf,
                                   motion,
                                 } in displayRows(folder.group.id, folder.rows)"
                                 :key="session.id"
@@ -1057,6 +1068,25 @@ function drop(event: DragEvent, projectId: string, groupId: string | null) {
                                   "
                                 />
                                 <SidebarMenuSubItem
+                                  v-if="moreSubSessionsOf && motion !== 'leave'"
+                                >
+                                  <SidebarMenuSubButton
+                                    as="button"
+                                    :class="[
+                                      SESSION_TREE_ROW_CLASS,
+                                      'ps-15 text-muted-foreground',
+                                    ]"
+                                    :data-sub-sessions-show-more="
+                                      moreSubSessionsOf
+                                    "
+                                    @click="
+                                      historyStore.showMore(moreSubSessionsOf)
+                                    "
+                                  >
+                                    <span>{{ t("sessions.showMore") }}</span>
+                                  </SidebarMenuSubButton>
+                                </SidebarMenuSubItem>
+                                <SidebarMenuSubItem
                                   v-if="lastSubSession && motion !== 'leave'"
                                   data-slot="sub-sessions-hint"
                                 >
@@ -1087,6 +1117,7 @@ function drop(event: DragEvent, projectId: string, groupId: string | null) {
                           depth,
                           subSessionCount,
                           lastSubSession,
+                          moreSubSessionsOf,
                           motion,
                         } in displayRows(group.project.id, group.visible)"
                         :key="session.id"
@@ -1128,6 +1159,21 @@ function drop(event: DragEvent, projectId: string, groupId: string | null) {
                             })
                           "
                         />
+                        <SidebarMenuSubItem
+                          v-if="moreSubSessionsOf && motion !== 'leave'"
+                        >
+                          <SidebarMenuSubButton
+                            as="button"
+                            :class="[
+                              SESSION_TREE_ROW_CLASS,
+                              'ps-15 text-muted-foreground',
+                            ]"
+                            :data-sub-sessions-show-more="moreSubSessionsOf"
+                            @click="historyStore.showMore(moreSubSessionsOf)"
+                          >
+                            <span>{{ t("sessions.showMore") }}</span>
+                          </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
                         <SidebarMenuSubItem
                           v-if="lastSubSession && motion !== 'leave'"
                           data-slot="sub-sessions-hint"

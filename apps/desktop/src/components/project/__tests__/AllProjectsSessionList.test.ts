@@ -341,6 +341,45 @@ describe("AllProjectsSessionList", () => {
     wrapper.unmount();
   });
 
+  it("shows five sub-sessions per parent, then more, and resets on reopening", async () => {
+    const parent = { ...sessions[0], id: "parent" };
+    const children = Array.from({ length: 12 }, (_, index) => ({
+      ...sessions[0],
+      id: `child-${index}`,
+    }));
+    const withChildren = {
+      ...pine,
+      sessionParents: Object.fromEntries(
+        children.map((child) => [child.id, parent.id]),
+      ),
+    };
+    const { wrapper } = await mountList({
+      projects: [noProject, withChildren],
+      sessions: [parent, ...children],
+    });
+    const subRows = () => wrapper.findAll("[data-sub-session]");
+    const showMore = () =>
+      wrapper.get(`[data-sub-sessions-show-more="${parent.id}"]`);
+    expect(subRows()).toHaveLength(5);
+    await showMore().trigger("click");
+    expect(subRows()).toHaveLength(10);
+    await showMore().trigger("click");
+    expect(subRows()).toHaveLength(12);
+    expect(wrapper.find("[data-sub-sessions-show-more]").exists()).toBe(false);
+
+    const historyStore = useSessionHistoryStore();
+    historyStore.setOpen(parent.id, false);
+    await flushPromises();
+    expect(subRows()).toHaveLength(0);
+    historyStore.setOpen(parent.id, true);
+    await flushPromises();
+    expect(subRows()).toHaveLength(5);
+    expect(
+      wrapper.find(`[data-sub-sessions-show-more="${parent.id}"]`).exists(),
+    ).toBe(true);
+    wrapper.unmount();
+  });
+
   it("reveals an older active session when returning through a tab", async () => {
     const many = Array.from({ length: 8 }, (_, index) => ({
       ...sessions[0],
