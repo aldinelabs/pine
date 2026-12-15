@@ -10,14 +10,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Marker, MarkerContent } from "@/components/ui/marker";
+import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
 import { PHONE_FULLSCREEN_DIALOG } from "@/lib/dialogLayout";
 
 /**
  * One finished thinking run in a work block: a single line of its text,
- * cut off at the end, that opens the whole run in a dialog. It has no
+ * cut off at the end, that opens the whole run in a dialog. It shows no
  * icon, so among the tool steps, each led by its kind icon, the model's own
- * thoughts read apart from what it did.
+ * thoughts read apart from what it did; an empty icon slot keeps its text in
+ * line with theirs.
  */
 const props = defineProps<{ thinking: string }>();
 const { t } = useI18n();
@@ -41,6 +42,7 @@ const line = computed(() =>
     :title="line"
     @click="open = true"
   >
+    <MarkerIcon data-slot="work-thinking-icon-slot" />
     <MarkerContent class="truncate">{{ line }}</MarkerContent>
   </Marker>
   <Dialog v-model:open="open">

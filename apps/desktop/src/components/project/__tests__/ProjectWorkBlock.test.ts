@@ -74,8 +74,12 @@ describe("ProjectWorkBlock", () => {
     expect(steps.findComponent(FileTextIcon).exists()).toBe(true);
     expect(steps.findComponent(CheckIcon).exists()).toBe(false);
     const thinking = steps.get('[data-slot="work-thinking-line"]');
-    // No icon, so thoughts read apart from the tool rows' kind icons.
+    // No icon, so thoughts read apart from the tool rows' kind icons, but an
+    // empty slot keeps the text in line with theirs.
     expect(thinking.find("svg").exists()).toBe(false);
+    expect(
+      thinking.get('[data-slot="work-thinking-icon-slot"]').element.children,
+    ).toHaveLength(0);
     expect(thinking.text()).toBe("Plan the read");
     await thinking.trigger("click");
     await flushPromises();
