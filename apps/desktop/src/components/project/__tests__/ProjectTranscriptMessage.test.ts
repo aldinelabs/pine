@@ -8,6 +8,7 @@ import type { PineTranscriptMessage } from "@/stores/session";
 import ProjectCompactionMarker from "../ProjectCompactionMarker.vue";
 import ProjectErrorMarker from "../ProjectErrorMarker.vue";
 import ProjectThinkingMarker from "../ProjectThinkingMarker.vue";
+import type { StandardItem } from "../standardTranscript";
 import ProjectTranscriptMessage from "../ProjectTranscriptMessage.vue";
 import ProjectToolCallGroup from "../ProjectToolCallGroup.vue";
 import ProjectToolCallMarker from "../ProjectToolCallMarker.vue";
@@ -25,6 +26,7 @@ function mountMessage(
   props: {
     canRewrite?: boolean;
     rewriteMessage?: (messageId: string, message: string) => Promise<boolean>;
+    standardItems?: readonly StandardItem[];
   } = {},
 ) {
   return mount(ProjectTranscriptMessage, {
@@ -1000,6 +1002,34 @@ describe("ProjectTranscriptMessage", () => {
     expect(
       wrapper.get('[data-slot="inline-citation"]').attributes("href"),
     ).toBe("https://example.com/a");
+  });
+
+  it("lays out an answer written in front of the reader at its real height", async () => {
+    const written: PineTranscriptMessage = {
+      createdAt: "2026-12-15T00:00:00.000Z",
+      id: "assistant-answer",
+      role: "assistant",
+      status: "complete",
+      blocks: [{ type: "text", text: "The answer." }],
+    };
+    // The standard transcript shows the answer here only once it is written.
+    const live = mountMessage(
+      { ...written, status: "streaming" },
+      {
+        standardItems: [],
+      },
+    );
+    expect(live.findComponent(MarkdownContent).exists()).toBe(false);
+    await live.setProps({
+      message: written,
+      standardItems: [{ kind: "block", key: "text:0", index: 0 }],
+    });
+    expect(live.findComponent(MarkdownContent).props("measured")).toBe(true);
+    // History keeps the estimate, so offscreen replies cost no layout.
+    const history = mountMessage(written);
+    expect(history.findComponent(MarkdownContent).props("measured")).toBe(
+      false,
+    );
   });
 
   it("keeps the thinking marker's message while later blocks stream", async () => {

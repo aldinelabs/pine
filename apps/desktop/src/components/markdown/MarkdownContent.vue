@@ -115,6 +115,12 @@ const props = defineProps<{
   source: string;
   /** True once the stream has completed (message finished). */
   final?: boolean;
+  /**
+   * Laid out at its real height even while offscreen, instead of at an
+   * estimate until first shown: for a reply the reader is following, whose
+   * view would move with the estimate.
+   */
+  measured?: boolean;
   /** Preparsed file preview nodes carrying source line metadata. */
   nodes?: BaseNode[];
   /** Owner-scoped file preview URL; chat has no base document. */
@@ -354,6 +360,7 @@ async function confirmExternalLink(): Promise<void> {
     class="markdown-content"
     data-slot="markdown-content"
     :data-streaming="final === false ? 'true' : undefined"
+    :data-measured="measured ? 'true' : undefined"
     :data-compact="compact ? 'true' : undefined"
     :data-flow-join="flowJoinAttr"
     @click="handleMarkdownClick"
@@ -451,8 +458,9 @@ async function confirmExternalLink(): Promise<void> {
 
 /* The actively streaming renderer keeps full layout: its height changes on
    every flush, and a stale intrinsic placeholder would fight the transcript's
-   scroll following. */
-.markdown-content[data-streaming] :deep(.markdown-renderer) {
+   scroll following. So does one that must not be estimated (`measured`). */
+.markdown-content[data-streaming] :deep(.markdown-renderer),
+.markdown-content[data-measured] :deep(.markdown-renderer) {
   content-visibility: visible;
   contain-intrinsic-size: none;
 }

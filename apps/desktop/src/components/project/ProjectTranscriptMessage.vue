@@ -559,6 +559,21 @@ const [DefineReplyText, ReuseReplyText] = createReusableTemplate<{
 }>();
 
 /**
+ * The message was written while this row was mounted. The standard transcript
+ * shows its answer here only once written, until then in a work block above:
+ * the row appears below the fold, and an estimated height there would shrink
+ * the transcript for a frame and throw the view up to the answer's top.
+ */
+const writtenHere = ref(props.message.status === "streaming");
+watch(
+  () => props.message.status,
+  (status) => {
+    if (status === "streaming") writtenHere.value = true;
+  },
+  { flush: "sync" },
+);
+
+/**
  * Markdown segments seen streaming on this mount render block by block, so
  * a flush re-renders only the block being written instead of the whole
  * reply. A segment stays in blocks until the row unmounts, so finishing
@@ -672,6 +687,7 @@ onUnmounted(stopObservingUserText);
               :key="block.key"
               :source="block.source"
               :final="block.final"
+              :measured="writtenHere"
               :flow-join="
                 markdownFlowJoin(
                   blockIndex,
@@ -684,6 +700,7 @@ onUnmounted(stopObservingUserText);
             v-else-if="segment.kind === 'markdown'"
             :source="segment.text"
             :final="segmentFinal(item, segmentIndex)"
+            :measured="writtenHere"
           />
           <IntelligentUiBlock
             v-else
