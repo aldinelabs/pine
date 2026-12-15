@@ -50,7 +50,9 @@ describe("createReportProgressToolDefinition", () => {
   // The user learns how a task will be done before they start waiting.
   it("opens a task with one report of the approach", () => {
     const { description } = createReportProgressToolDefinition();
-    expect(description).toMatch(/always open the turn with a report/);
+    expect(description).toMatch(
+      /always open the turn by calling report_progress with your approach/,
+    );
     expect(description).toMatch(/in your first step/);
     expect(description).toMatch(/rough plan, the boundaries/);
     expect(description).toMatch(/the principles that guide your choices/);

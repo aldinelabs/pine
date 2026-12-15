@@ -40,13 +40,15 @@ describe("tooling rule", () => {
 describe("progress rule", () => {
   // Sub-sessions and sessions with interim answers switched off get the same
   // fixed text without the tool.
-  it("asks for key steps during long work, with or without report_progress", () => {
+  it("asks for the approach and key steps, with or without report_progress", () => {
     expect(PINE_SYSTEM_PROMPT).toContain(
-      "Keep the user informed during long work.",
+      "Keep the user informed while you work.",
     );
-    expect(PINE_SYSTEM_PROMPT).toContain("When you have report_progress");
     expect(PINE_SYSTEM_PROMPT).toContain(
-      "otherwise, put that in your final reply",
+      "When you have report_progress, use it for your approach at the start of a task",
+    );
+    expect(PINE_SYSTEM_PROMPT).toContain(
+      "otherwise, put what they should know in your final reply",
     );
   });
 });
