@@ -178,11 +178,6 @@ export function useRunAction(): (label: string, action: unknown) => void {
       }
     }
     if (form && sendsMessage(plan) && !form.validateForm()) return;
-    // The runtime accepts a plan here although its declared type is narrower.
-    triggerAction(
-      label,
-      undefined,
-      plan as Parameters<typeof triggerAction>[2],
-    );
+    void triggerAction(label, undefined, plan);
   };
 }
