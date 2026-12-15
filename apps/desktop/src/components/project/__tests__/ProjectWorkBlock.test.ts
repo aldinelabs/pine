@@ -198,6 +198,49 @@ describe("ProjectWorkBlock", () => {
     vi.unstubAllGlobals();
   });
 
+  it("ends the open panel with what is going on while it works", async () => {
+    const step = { kind: "tool" as const, key: "a1:0", toolCall: read };
+    const running = {
+      ...step,
+      key: "a1:1",
+      toolCall: { ...read, id: "t2", status: "running" as const },
+    };
+    const segment = (
+      entries: WorkSegment["entries"],
+      activity?: WorkSegment["activity"],
+    ): { segment: WorkSegment } => ({
+      segment: { key: "a1:0", live: !!activity, entries, activity },
+    });
+    const wrapper = mountBlock(segment([step], step).segment);
+    await wrapper.get('[data-slot="work-block-header"]').trigger("click");
+    await flushPromises();
+    const current = () =>
+      wrapper.find(
+        '[data-slot="work-block-panel"] [data-slot="work-block-current"]',
+      );
+    // Between steps.
+    expect(current().text()).toBe("Working");
+    await wrapper.setProps(
+      segment([step], {
+        kind: "thinking",
+        key: "a1:1",
+        active: true,
+        text: "Read it first.\n\nThen",
+        startedAt: Date.now() - 2_500,
+      }),
+    );
+    expect(current().text()).toContain("Thinking (2.5s)");
+    expect(current().text()).toContain("Read it first.");
+    await wrapper.setProps(segment([step], { kind: "writing", key: "a1:1" }));
+    expect(current().text()).toBe("Writing");
+    // A running tool call is itself the last step.
+    await wrapper.setProps(segment([step, running], running));
+    expect(current().exists()).toBe(false);
+    await wrapper.setProps(segment([step]));
+    expect(current().exists()).toBe(false);
+    wrapper.unmount();
+  });
+
   it("keeps its second line in place when a steering message cuts in", async () => {
     const note = { kind: "text" as const, key: "a1:0", text: "Looking." };
     const step = { kind: "tool" as const, key: "a1:1", toolCall: read };

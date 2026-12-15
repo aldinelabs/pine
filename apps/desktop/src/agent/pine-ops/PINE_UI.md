@@ -338,7 +338,11 @@ From top to bottom:
      lined up with the tools' text), cut off at the end (clicking it opens
      a "Reasoning" dialog with the whole run), and the text written between
      steps in grey behind a message icon, also lined up with the tools'
-     text. An interim answer stays in the
+     text. While the turn works, the open panel scrolls smoothly to each
+     new step, until the user scrolls up in it (back at the bottom, it
+     follows again), and its last row says what is going on now: the running
+     tool call, "Thinking (…)" with its latest finished paragraph, "Writing",
+     or "Working" between steps. An interim answer stays in the
      transcript as reply text, and the work after it starts a new work block
      below it. An interim answer streams in right below its block; the
      block's second line then fades out as the answer moves up into its

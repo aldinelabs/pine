@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { createReusableTemplate } from "@vueuse/core";
+import { useFollowingPanel } from "@/composables/useFollowingPanel";
 import { useFitsWidth } from "@/composables/useFitsWidth";
 import { useMountedWhileOpen } from "@/composables/useMountedWhileOpen";
 import {
@@ -11,7 +13,6 @@ import {
 } from "@lucide/vue";
 import {
   computed,
-  nextTick,
   onBeforeUnmount,
   onMounted,
   ref,
@@ -37,6 +38,7 @@ import type { WorkSegment } from "./standardTranscript";
 import {
   countToolKinds,
   isDeniedTool,
+  isRunningTool,
   TOOL_KIND_ORDER,
   toolIconForName,
 } from "./toolKinds";
@@ -345,36 +347,34 @@ onMounted(() => {
 });
 
 const panel = useTemplateRef<HTMLElement>("panel");
-/** The panel follows new steps while the reader is at its end. */
-let followsEnd = true;
-function handlePanelScroll(): void {
-  const element = panel.value;
-  if (!element) return;
-  followsEnd =
-    element.scrollHeight - element.scrollTop - element.clientHeight < 4;
-}
-async function scrollPanelToEnd(): Promise<void> {
-  await nextTick();
-  const element = panel.value;
-  if (element) element.scrollTop = element.scrollHeight;
-}
-watch(
-  () => props.segment.entries.length,
-  () => {
-    if (isExpanded.value && props.segment.live && followsEnd)
-      void scrollPanelToEnd();
-  },
-);
-watch(isExpanded, (expanded) => {
-  if (expanded && props.segment.live) {
-    followsEnd = true;
-    void scrollPanelToEnd();
-  }
+const panelBody = useTemplateRef<HTMLElement>("panelBody");
+const isLive = computed(() => props.segment.live);
+/** While the block works, the open panel glides to its newest step. */
+const follow = useFollowingPanel({
+  panel,
+  body: panelBody,
+  expanded: isExpanded,
+  live: isLive,
+});
+const scrollableAttr = follow.scrollableAttr;
+
+/**
+ * What the panel's last row says is going on now. A running tool call is
+ * already the last step, so it needs no such row; between steps the row stays
+ * as "Working", so the list does not shrink and grow again.
+ */
+const currentStep = computed(() => {
+  const current = activity.value;
+  if (!current || toolCalls.value.some(isRunningTool)) return undefined;
+  if (current.kind === "writing") return "writing";
+  return current.kind === "thinking" && current.active ? "thinking" : "working";
 });
 
 function toggleExpanded(): void {
   isExpanded.value = !isExpanded.value;
+  if (isExpanded.value && isLive.value) follow.openAtEnd();
 }
+const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
 </script>
 
 <template>
@@ -384,6 +384,29 @@ function toggleExpanded(): void {
     :data-live="segment.live ? 'true' : undefined"
     class="group/work-block flex flex-col"
   >
+    <!-- What goes on now, other than a tool call: the first line and the open
+       panel's last row both say it. -->
+    <DefineCurrentLabel>
+      <template v-if="activity?.kind === 'thinking'">
+        <ProjectWorkThinkingLabel
+          :active="activity.active"
+          :started-at="activity.startedAt"
+          :duration-ms="activity.durationMs"
+        />
+        <span
+          v-if="thinkingText"
+          data-slot="work-thinking-paragraph"
+          class="ml-2"
+          >{{ thinkingText }}</span
+        >
+      </template>
+      <span v-else-if="activity?.kind === 'writing'" class="shimmer">{{
+        t("project.transcript.workBlock.writing")
+      }}</span>
+      <span v-else-if="activity" class="shimmer">{{
+        t("project.transcript.workBlock.working")
+      }}</span>
+    </DefineCurrentLabel>
     <!-- The full summary line as the header below lays it out (icons, label,
          chevron), only to measure it. -->
     <div
@@ -462,25 +485,7 @@ function toggleExpanded(): void {
               awaitingApprovalToolCallIds?.has(activityToolCall.id) ?? false
             "
           />
-          <template v-else-if="activity?.kind === 'thinking'">
-            <ProjectWorkThinkingLabel
-              :active="activity.active"
-              :started-at="activity.startedAt"
-              :duration-ms="activity.durationMs"
-            />
-            <span
-              v-if="thinkingText"
-              data-slot="work-thinking-paragraph"
-              class="ml-2"
-              >{{ thinkingText }}</span
-            >
-          </template>
-          <span v-else-if="activity?.kind === 'writing'" class="shimmer">{{
-            t("project.transcript.workBlock.writing")
-          }}</span>
-          <span v-else-if="activity" class="shimmer">{{
-            t("project.transcript.workBlock.working")
-          }}</span>
+          <ReuseCurrentLabel v-else-if="activity" />
           <template v-else>{{ shownSummary }}</template>
         </MarkerContent>
         <Badge
@@ -508,54 +513,82 @@ function toggleExpanded(): void {
       :aria-hidden="!isExpanded"
     >
       <div class="min-h-0 overflow-hidden">
-        <!-- Rows keep their height and the panel scrolls: markers set a
-             min height, so a flex row would otherwise shrink to fit. -->
         <div
           v-if="isContentMounted"
           ref="panel"
-          class="scroll-fade-y mt-2 flex max-h-72 flex-col gap-1 overflow-y-auto overscroll-contain pr-1.5 pl-6 *:shrink-0"
-          @scroll.passive="handlePanelScroll"
+          data-slot="work-block-panel"
+          :data-scrollable="scrollableAttr"
+          class="following-panel-fade mt-2 max-h-72 overflow-y-auto overscroll-contain pr-1.5 pl-6"
+          @scroll.passive="follow.handleScroll"
+          @wheel.passive="follow.markUserIntent"
+          @touchstart.passive="follow.markUserIntent"
+          @pointerdown.passive="follow.markUserIntent"
+          @keydown.passive="follow.markUserIntent"
         >
-          <template v-for="entry in segment.entries" :key="entry.key">
-            <ProjectToolCallMarker
-              v-if="entry.kind === 'tool'"
-              :tool-call="entry.toolCall"
-              :context-tool-calls="toolCalls"
-              nested
-              kind-icon
-              :reviewing="reviewingToolCallIds?.has(entry.toolCall.id) ?? false"
-              :awaiting-approval="
-                awaitingApprovalToolCallIds?.has(entry.toolCall.id) ?? false
-              "
-              :open-file="openFile"
-            />
-            <ProjectThinkingLine
-              v-else-if="entry.kind === 'thinking'"
-              :thinking="entry.thinking"
-            />
-            <!-- In the reply's size, grey among the step markers, with its
+          <div ref="panelBody" class="flex flex-col gap-1">
+            <template v-for="entry in segment.entries" :key="entry.key">
+              <ProjectToolCallMarker
+                v-if="entry.kind === 'tool'"
+                :tool-call="entry.toolCall"
+                :context-tool-calls="toolCalls"
+                nested
+                kind-icon
+                :reviewing="
+                  reviewingToolCallIds?.has(entry.toolCall.id) ?? false
+                "
+                :awaiting-approval="
+                  awaitingApprovalToolCallIds?.has(entry.toolCall.id) ?? false
+                "
+                :open-file="openFile"
+              />
+              <ProjectThinkingLine
+                v-else-if="entry.kind === 'thinking'"
+                :thinking="entry.thinking"
+              />
+              <!-- In the reply's size, grey among the step markers, with its
                  icon and text in their columns. The icon's box is as tall
                  as a line of the text, so it centers on the first one. -->
-            <div
-              v-else
-              data-slot="work-block-text"
-              class="flex gap-2 py-1 text-muted-foreground"
-            >
-              <span
-                class="flex h-[1lh] shrink-0 items-center text-sm/[1.75]"
-                aria-hidden="true"
+              <div
+                v-else
+                data-slot="work-block-text"
+                class="flex gap-2 py-1 text-muted-foreground"
               >
-                <MessageSquareTextIcon class="size-4" />
-              </span>
-              <div class="work-block-step-text transcript-prose min-w-0 flex-1">
-                <ProjectWorkText
-                  :text="entry.text"
-                  :streaming="false"
-                  :message-id="entry.messageId"
-                />
+                <span
+                  class="flex h-[1lh] shrink-0 items-center text-sm/[1.75]"
+                  aria-hidden="true"
+                >
+                  <MessageSquareTextIcon class="size-4" />
+                </span>
+                <div
+                  class="work-block-step-text transcript-prose min-w-0 flex-1"
+                >
+                  <ProjectWorkText
+                    :text="entry.text"
+                    :streaming="false"
+                    :message-id="entry.messageId"
+                  />
+                </div>
               </div>
-            </div>
-          </template>
+            </template>
+            <!-- In the steps' columns; thinking has no icon, as a finished run
+               has none. -->
+            <Marker
+              v-if="currentStep"
+              data-slot="work-block-current"
+              class="py-1"
+            >
+              <MarkerIcon>
+                <PenLineIcon v-if="currentStep === 'writing'" />
+                <Spinner v-else-if="currentStep === 'working'" />
+              </MarkerIcon>
+              <MarkerContent class="truncate">
+                <span v-if="currentStep === 'working'" class="shimmer">{{
+                  t("project.transcript.workBlock.working")
+                }}</span>
+                <ReuseCurrentLabel v-else />
+              </MarkerContent>
+            </Marker>
+          </div>
         </div>
       </div>
     </div>
