@@ -1915,6 +1915,7 @@ export default {
         steps: "{count} étapes effectuées",
         thinking: "Réflexion",
         writing: "Rédaction",
+        preparing: "Préparation d’un appel d’outil",
         working: "Travail en cours",
         done: "Terminé",
         thinkingDialogDescription:

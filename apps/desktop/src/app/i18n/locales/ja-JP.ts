@@ -1887,6 +1887,7 @@ export default {
         steps: "{count} 件の操作を実行しました",
         thinking: "考え中",
         writing: "執筆中",
+        preparing: "ツール呼び出しを準備中",
         working: "作業中",
         done: "完了",
         thinkingDialogDescription: "このステップでのモデルの思考の全文",

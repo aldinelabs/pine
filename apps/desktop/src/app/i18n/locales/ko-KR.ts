@@ -1863,6 +1863,7 @@ export default {
         steps: "작업 {count}단계 수행함",
         thinking: "생각 중",
         writing: "작성 중",
+        preparing: "도구 호출 준비 중",
         working: "작업 중",
         done: "완료",
         thinkingDialogDescription: "이 단계에서 모델이 한 생각 전체",

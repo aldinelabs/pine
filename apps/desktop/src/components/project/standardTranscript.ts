@@ -57,6 +57,8 @@ export type WorkActivity =
     }
   /** Text is being written that may be the final answer. */
   | { kind: "writing"; key: string }
+  /** The arguments of a tool call are being written. */
+  | { kind: "preparing"; key: string }
   /** A step has started but cannot be named yet. */
   | { kind: "working"; key: string };
 
@@ -224,7 +226,7 @@ export function layoutStandardTurn(
           const draft = segment(message, index);
           // Arguments still arriving: the call joins once they are complete.
           if (tail && block.toolCall.status === "pending") {
-            draft.activity ??= { kind: "working", key };
+            draft.activity = { kind: "preparing", key };
             return;
           }
           const entry = {

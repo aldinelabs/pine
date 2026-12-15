@@ -362,11 +362,13 @@ const scrollableAttr = follow.scrollableAttr;
 
 /**
  * What the panel's last row says is going on now. A running tool call is
- * already the last step, so it needs no such row; between steps the row stays
+ * already the last step, so it needs no such row, unless the next call is
+ * being written; between steps the row stays
  * as "Working", so the list does not shrink and grow again.
  */
 const currentStep = computed(() => {
   const current = activity.value;
+  if (current?.kind === "preparing") return "preparing";
   if (!current || toolCalls.value.some(isRunningTool)) return undefined;
   if (current.kind === "writing") return "writing";
   return current.kind === "thinking" && current.active ? "thinking" : "working";
@@ -439,6 +441,9 @@ const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
       </template>
       <span v-else-if="activity?.kind === 'writing'" class="shimmer">{{
         t("project.transcript.workBlock.writing")
+      }}</span>
+      <span v-else-if="activity?.kind === 'preparing'" class="shimmer">{{
+        t("project.transcript.workBlock.preparing")
       }}</span>
       <span v-else-if="activity" class="shimmer">{{
         t("project.transcript.workBlock.working")
@@ -630,7 +635,7 @@ const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
             >
               <MarkerIcon>
                 <PenLineIcon v-if="currentStep === 'writing'" />
-                <Spinner v-else-if="currentStep === 'working'" />
+                <Spinner v-else-if="currentStep !== 'thinking'" />
               </MarkerIcon>
               <MarkerContent class="truncate">
                 <span v-if="currentStep === 'working'" class="shimmer">{{

@@ -233,6 +233,14 @@ describe("ProjectWorkBlock", () => {
     expect(current().text()).toContain("Read it first.");
     await wrapper.setProps(segment([step], { kind: "writing", key: "a1:1" }));
     expect(current().text()).toBe("Writing");
+    // Also while an earlier call of the same message waits to run.
+    await wrapper.setProps(
+      segment([step, running], { kind: "preparing", key: "a1:2" }),
+    );
+    expect(current().text()).toBe("Preparing a tool call");
+    expect(wrapper.get('[data-slot="work-block-label"]').text()).toBe(
+      "Preparing a tool call",
+    );
     // A running tool call is itself the last step.
     await wrapper.setProps(segment([step, running], running));
     expect(current().exists()).toBe(false);

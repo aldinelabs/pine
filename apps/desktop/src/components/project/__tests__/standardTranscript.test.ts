@@ -195,7 +195,21 @@ describe("layoutStandardTurn", () => {
     ];
     const segment = work(layoutStandardTurn(turn, true).get("a1"));
     expect(segment.entries).toHaveLength(1);
-    expect(segment.activity).toMatchObject({ kind: "tool", key: "a1:0" });
+    expect(segment.activity).toEqual({ kind: "preparing", key: "a1:1" });
+  });
+
+  it("says a tool call is being written, not the thinking before it", () => {
+    const blocks = [
+      { type: "thinking" as const, thinking: "Hmm" },
+      tool("t1", "pending"),
+    ];
+    const activity = (status: "streaming" | "complete") =>
+      work(
+        layoutStandardTurn([assistant("a1", blocks, status)], true).get("a1"),
+      ).activity;
+    expect(activity("streaming")).toEqual({ kind: "preparing", key: "a1:1" });
+    // Once written, the call itself is the step.
+    expect(activity("complete")).toMatchObject({ kind: "tool", key: "a1:1" });
   });
 
   it("streams text after the last step in the live block", () => {

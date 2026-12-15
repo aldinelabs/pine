@@ -1782,6 +1782,7 @@ export default {
         steps: "执行了 {count} 步操作",
         thinking: "思考中",
         writing: "正在撰写",
+        preparing: "正在准备工具调用",
         working: "工作中",
         done: "已完成",
         thinkingDialogDescription: "模型这一步的完整思考过程",

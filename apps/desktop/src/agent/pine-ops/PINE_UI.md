@@ -305,8 +305,8 @@ From top to bottom:
      styles it, with file names and commands in monospace,
      "Thinking (…)" with the running time as the reasoning markers show it,
      then "Thought for …" once it ends, "Writing" while text that may be the
-     final answer is being written, or "Working" while a tool call is
-     still being written as the block's first step) and switches as each
+     final answer is being written, or "Preparing a tool call" while the
+     agent is still writing a tool call's arguments) and switches as each
      new step starts, the whole line, arrow included, crossfading in
      place; a failed tool call shows a red "Failed" badge
      before the arrow. While the agent is thinking, "Thinking (…)" is
@@ -344,7 +344,7 @@ From top to bottom:
      new step, until the user scrolls up in it (back at the bottom, it
      follows again), and its last row says what is going on now: the running
      tool call, "Thinking (…)" with its latest finished paragraph, "Writing",
-     or "Working" between steps. An interim answer stays in the
+     "Preparing a tool call", or "Working" between steps. An interim answer stays in the
      transcript as reply text, and the work after it starts a new work block
      below it. An interim answer streams in right below its block; the
      block's second line then fades out as the answer moves up into its

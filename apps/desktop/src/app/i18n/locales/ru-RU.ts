@@ -1890,6 +1890,7 @@ export default {
         steps: "Выполнено действий: {count}",
         thinking: "Думает",
         writing: "Пишет",
+        preparing: "Готовит вызов инструмента",
         working: "Работает",
         done: "Готово",
         thinkingDialogDescription: "Полные рассуждения модели на этом шаге",

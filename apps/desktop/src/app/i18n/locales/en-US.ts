@@ -1876,6 +1876,7 @@ export default {
         steps: "Took {count} steps",
         thinking: "Thinking",
         writing: "Writing",
+        preparing: "Preparing a tool call",
         working: "Working",
         done: "Worked",
         thinkingDialogDescription: "The model's full reasoning for this step",
