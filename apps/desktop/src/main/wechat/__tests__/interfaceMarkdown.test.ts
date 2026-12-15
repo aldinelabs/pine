@@ -88,6 +88,20 @@ describe("static elements", () => {
     );
   });
 
+  it("renders a block saved from 0.4 without a root statement", () => {
+    const text = wechat('main = Card([t], "Saved plan")\nt = Text("Day one")');
+    expect(text).toContain("**Saved plan**");
+    expect(text).toContain("Day one");
+  });
+
+  it("renders the branch a ternary root picks", () => {
+    const text = wechat(
+      '$tab = "a"\nroot = $tab == "a" ? first : second\nfirst = Text("First")\nsecond = Text("Second")',
+    );
+    expect(text).toContain("First");
+    expect(text).not.toContain("Second");
+  });
+
   it("renders lists, badges, stats, callouts and progress", () => {
     const text = wechat(
       [

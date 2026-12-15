@@ -15,11 +15,13 @@ function formatValue(value: unknown): string | undefined {
 
 /**
  * The message a @ToAssistant step sends: its own text, then the block's
- * current values so the agent sees what the user chose.
+ * current values so the agent sees what the user chose, and the step's
+ * optional context, which the agent attached for itself.
  */
 export function interactionMessage(
   message: string,
   state: Record<string, unknown>,
+  context?: unknown,
 ): string {
   const text = message.trim();
   const values = Object.entries(state).flatMap(([name, value]) => {
@@ -28,6 +30,11 @@ export function interactionMessage(
       ? []
       : [`${name.replace(/^\$/u, "")}: ${formatted}`];
   });
+  if (context !== undefined && context !== null && context !== "") {
+    const extra =
+      typeof context === "string" ? context : JSON.stringify(context);
+    values.push(`context: ${extra}`);
+  }
   if (!text || values.length === 0) return text;
   return `${text}\n\n(${values.join("; ")})`;
 }

@@ -27,7 +27,7 @@ import { chartAxes, chartSeriesKeys } from "../../shared/intelligentUiChart";
 import {
   createParser,
   evaluate,
-  evaluateElementProps,
+  evaluateRoot,
   type ElementNode,
   type Library,
   type Parser,
@@ -36,6 +36,7 @@ import {
   INTELLIGENT_UI_FENCE_LANGUAGE,
   createIntelligentUiLibrary,
   intelligentUiOptions,
+  withLegacyRoot,
 } from "../../shared/intelligentUi";
 import { interactionMessage } from "../../shared/intelligentUiMessage";
 import { FENCE, OPENUI_PLACEHOLDER, cleanInline, neutralise } from "./text";
@@ -322,6 +323,7 @@ class Converter {
         targets?: unknown;
         valueAST?: unknown;
         message?: unknown;
+        context?: unknown;
       };
       if (step.type === "set" && typeof step.target === "string") {
         try {
@@ -338,7 +340,7 @@ class Converter {
             values[target] = this.state[target] ?? null;
       } else if (step.type === "continue_conversation") {
         const text = typeof step.message === "string" ? step.message : "";
-        return interactionMessage(text, values) || undefined;
+        return interactionMessage(text, values, step.context) || undefined;
       }
     }
     return undefined;
@@ -877,18 +879,16 @@ export function interfaceBlockMarkdown(
   let state: Record<string, unknown>;
   try {
     const { library, parser } = interfaceParser();
-    const parsed = parser.parse(code);
+    const parsed = parser.parse(withLegacyRoot(code));
     state = parsed.stateDeclarations;
-    root = parsed.root
-      ? evaluateElementProps(parsed.root, {
-          ctx: {
-            getState: (name) => state[name],
-            resolveRef: () => null,
-          },
-          library,
-          store: null,
-        })
-      : null;
+    root = evaluateRoot(parsed, {
+      ctx: {
+        getState: (name) => state[name],
+        resolveRef: () => null,
+      },
+      library,
+      store: null,
+    });
   } catch {
     return undefined;
   }

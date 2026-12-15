@@ -19,7 +19,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import DialogScrollArea from "@/components/dialogs/DialogScrollArea.vue";
-import { INTELLIGENT_UI_FENCE_LANGUAGE } from "@/shared/intelligentUi";
+import {
+  INTELLIGENT_UI_FENCE_LANGUAGE,
+  withLegacyRoot,
+} from "@/shared/intelligentUi";
 import CodeBlock from "@/components/markdown/CodeBlock.vue";
 import { intelligentUiHostKey, isWebUrl, iuiOpenUrlKey } from "./context";
 import {
@@ -54,9 +57,14 @@ function handleStateUpdate(next: Record<string, unknown>): void {
   writeBlockState(stateKey.value, next);
 }
 
+/** Blocks saved from OpenUI Lang 0.4 replies render as they did. */
+const response = computed(() => withLegacyRoot(props.code));
+
 const hasRoot = ref(false);
 function handleParseResult(result: ParseResult | null): void {
-  hasRoot.value = Boolean(result?.root);
+  // A ternary root (`root = $tab == "a" ? a : b`) has no element until it
+  // is evaluated, but still renders.
+  hasRoot.value = Boolean(result?.root ?? result?.rootExpression);
 }
 /** Show the source instead of an empty block when nothing renders. */
 const showSource = computed(() => !props.streaming && !hasRoot.value);
@@ -68,6 +76,7 @@ function handleAction(event: ActionEvent): void {
     const message = interactionMessage(
       event.humanFriendlyMessage,
       event.formState ?? {},
+      event.params?.context,
     );
     if (!message) return;
     if (!host) {
@@ -114,7 +123,7 @@ async function openPendingUrl(): Promise<void> {
     class="intelligent-ui-block my-6 min-w-0 font-sans text-sm first:mt-0 last:mb-0"
   >
     <Renderer
-      :response="props.code"
+      :response="response"
       :library="intelligentUiLibrary"
       :is-streaming="props.streaming"
       :initial-state="initialState"

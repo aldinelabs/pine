@@ -12,6 +12,15 @@ describe("interactionMessage", () => {
     );
   });
 
+  it("appends a step's context after the values", () => {
+    expect(
+      interactionMessage("Show details", { $pace: "Relaxed" }, { orderId: 42 }),
+    ).toBe('Show details\n\n(pace: Relaxed; context: {"orderId":42})');
+    expect(interactionMessage("Open", {}, "order 42")).toBe(
+      "Open\n\n(context: order 42)",
+    );
+  });
+
   it("appends the block's current values", () => {
     expect(
       interactionMessage("Tailor my trip", {

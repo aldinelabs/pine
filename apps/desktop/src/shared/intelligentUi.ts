@@ -2,7 +2,10 @@ import {
   createLibrary,
   defineComponent,
   markReactive,
+  parseExpression,
+  split,
   tagSchemaId,
+  tokenize,
   type DefinedComponent,
   type Library,
 } from "@openuidev/lang-core";
@@ -508,6 +511,9 @@ const componentGroups = [
   { name: "Interactive", components: ["Flashcard", "Celebration"] },
 ];
 
+/** The component a block starts from. */
+const INTELLIGENT_UI_ROOT = "Stack";
+
 /** Stand-in renderer for prompt generation, where nothing renders. */
 const NO_RENDERER = { name: "IntelligentUiPromptOnly" };
 
@@ -528,7 +534,48 @@ export function createIntelligentUiLibrary<C>(
       component: renderers?.[name] ?? (NO_RENDERER as C),
     }),
   );
-  return createLibrary<C>({ root: "Stack", components, componentGroups });
+  return createLibrary<C>({
+    root: INTELLIGENT_UI_ROOT,
+    components,
+    componentGroups,
+  });
+}
+
+/**
+ * A block as OpenUI Lang 1.x reads it. Replies written for 0.4 may lack a
+ * `root` statement: 0.4 then started from a statement named after the root
+ * component, else the first statement calling it, else the first component
+ * statement, else the first statement. 1.x keeps only the second rule, so
+ * such a block gets a `root` statement pointing where 0.4 started, and
+ * saved replies render as they did.
+ */
+export function withLegacyRoot(code: string): string {
+  if (/^root\s*=/mu.test(code)) return code;
+  let statements: { id: string; component?: string }[];
+  try {
+    statements = split(tokenize(code))
+      .filter((statement) => !statement.id.startsWith("$"))
+      .map((statement) => {
+        const expr = parseExpression(statement.tokens);
+        return {
+          id: statement.id,
+          component:
+            expr.k === "Comp" && Object.hasOwn(intelligentUiSchemas, expr.name)
+              ? expr.name
+              : undefined,
+        };
+      });
+  } catch {
+    return code;
+  }
+  const named = statements.find((s) => s.id === INTELLIGENT_UI_ROOT);
+  // Without one, 1.x starts from the first Stack call, as 0.4 did.
+  if (!named && statements.some((s) => s.component === INTELLIGENT_UI_ROOT))
+    return code;
+  const entry =
+    named ?? statements.find((s) => s.component !== undefined) ?? statements[0];
+  if (!entry) return code;
+  return `${code.replace(/\s*$/u, "")}\nroot = ${entry.id}\n`;
 }
 
 const exampleChecklist = `root = Card([progress, items, ask], "Weekend packing", "Tick items as you pack.")
@@ -613,11 +660,7 @@ export function intelligentUiSystemPrompt(): string {
     ],
     bindings: true,
   });
-  const nested = generated
-    .trim()
-    .replace(/^## /gm, "### ")
-    // The built-in function examples assume a Col component; ours is Stack.
-    .replaceAll('Col("Actions", ', "Stack(");
+  const nested = generated.trim().replace(/^## /gm, "### ");
   cachedSystemPrompt = `${PREAMBLE}\n\n${nested}`;
   return cachedSystemPrompt;
 }

@@ -98,6 +98,44 @@ describe("IntelligentUiBlock", () => {
     );
   });
 
+  it("sends a @ToAssistant context with the message", async () => {
+    const send = vi.fn();
+    const wrapper = mountBlock(
+      'root = Stack([Button("Details", @ToAssistant("Show details", {orderId: 42}))])',
+      { send },
+    );
+    await flushPromises();
+    await buttonNamed(wrapper, "Details").trigger("click");
+
+    expect(send).toHaveBeenCalledWith(
+      'Show details\n\n(context: {"orderId":42})',
+    );
+  });
+
+  it("renders a block saved from 0.4 without a root statement", async () => {
+    const wrapper = mountBlock(
+      'main = Card([t], "Saved plan")\nt = Text("Day one")',
+    );
+    await flushPromises();
+
+    expect(wrapper.find('[data-iui="card"]').text()).toContain("Saved plan");
+    expect(
+      wrapper.find('[data-slot="intelligent-ui-block"]').attributes("style"),
+    ).toBeUndefined();
+  });
+
+  it("renders a root chosen by a ternary", async () => {
+    const wrapper = mountBlock(
+      '$tab = "a"\nroot = $tab == "a" ? first : second\nfirst = Card([Text("First")])\nsecond = Card([Text("Second")])',
+    );
+    await flushPromises();
+
+    expect(wrapper.find('[data-iui="card"]').text()).toContain("First");
+    expect(
+      wrapper.find('[data-slot="intelligent-ui-block"]').attributes("style"),
+    ).toBeUndefined();
+  });
+
   it("disables inputs while the fence is still streaming", async () => {
     const wrapper = mountBlock(checklist, { streaming: true });
     await flushPromises();

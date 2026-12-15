@@ -5,6 +5,7 @@ import {
   createIntelligentUiLibrary,
   intelligentUiSchemas,
   intelligentUiSystemPrompt,
+  withLegacyRoot,
 } from "../intelligentUi";
 
 function examplesFrom(prompt: string): string[] {
@@ -66,5 +67,42 @@ describe("intelligentUiSystemPrompt", () => {
         'root = Chart("bar", [{species: "人", 全脑: 86}], "species", ["全脑"])',
       ).root?.props.data,
     ).not.toEqual([{ species: "人", 全脑: 86 }]);
+  });
+});
+
+describe("withLegacyRoot", () => {
+  const library = createIntelligentUiLibrary();
+  const parser = createParser(library.toJSONSchema(), library.root);
+
+  it("leaves a block with a root statement as written", () => {
+    const code = 'root = Card([t])\nt = Text("hi")';
+    expect(withLegacyRoot(code)).toBe(code);
+  });
+
+  it("leaves a block whose first Stack call 1.x already starts from", () => {
+    const code = 'intro = Text("hi")\nmain = Stack([intro])';
+    expect(withLegacyRoot(code)).toBe(code);
+  });
+
+  it("starts a 0.4 block without root from its first component", () => {
+    const code = '$open = false\nmain = Card([t], "Plan")\nt = Text("hi")';
+    const result = parser.parse(withLegacyRoot(code));
+
+    expect(result.root?.typeName).toBe("Card");
+    expect(result.meta.errors).toEqual([]);
+  });
+
+  it("prefers a statement named after the root component, as 0.4 did", () => {
+    const code =
+      'main = Stack([a])\na = Text("a")\nStack = Card([b])\nb = Text("b")';
+    const result = parser.parse(withLegacyRoot(code));
+
+    expect(result.root?.typeName).toBe("Card");
+  });
+
+  it("leaves text that is not OpenUI Lang alone", () => {
+    expect(withLegacyRoot("this is not openui lang")).toBe(
+      "this is not openui lang",
+    );
   });
 });
