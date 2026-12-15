@@ -9,6 +9,19 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.26.2] - 2026-12-15
+
+### Changed
+
+- **Hear the approach first**: With Interim answers on, when you give the agent a task, it now aims to start with a short note on its rough plan and the limits and principles it will follow, so you can correct it early. Along the way it aims to report key steps, such as the cause of a problem or a finding that changes direction, rather than routine ones.
+- **Follow open work as it happens**: In the Standard transcript, when you open the agent's work while it is still going, the list now scrolls smoothly to each new step, and its last row shows what is happening now. Scroll up in it to stop following; scroll back to the bottom to resume.
+- **Smoother step changes**: In the Standard transcript, the line showing the agent's current step now crossfades from one step to the next instead of switching abruptly.
+
+### Fixed
+
+- In the Standard transcript, while the agent was preparing a tool call, the current step still named the one before it, such as "Thought for 3s"; it now says "Preparing a tool call".
+- In the Standard transcript, the one-time hints that introduce Memory, Skills and MCP tools after the agent first uses them did not appear; they now show below the agent's work.
+
 ## [0.26.1] - 2026-12-15
 
 ### Changed
