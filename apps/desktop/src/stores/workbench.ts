@@ -48,7 +48,12 @@ function readLayouts(): Map<string, WorkbenchLayout> {
     if (typeof value !== "object" || value === null) return layouts;
     for (const [key, stored] of Object.entries(value)) {
       const layout = parseWorkbenchLayout(stored);
-      if (layout) layouts.set(key, layout);
+      // A new conversation starts collapsed, the one left from last time too.
+      if (layout)
+        layouts.set(
+          key,
+          key === DRAFT_WORKBENCH_KEY ? { ...layout, open: false } : layout,
+        );
     }
   } catch {
     // Corrupt or unavailable storage falls back to the default layout.
@@ -230,8 +235,8 @@ export const useWorkbenchStore = defineStore("workbench", () => {
       : next;
   }
 
-  // A new conversation starts from the arrangement of the session the user
-  // just left, not the file it previewed or its side chat.
+  // A new conversation starts collapsed, with the arrangement of the session
+  // the user just left, not the file it previewed or its side chat.
   watch(
     activeKey,
     (key, previous) => {
@@ -244,6 +249,7 @@ export const useWorkbenchStore = defineStore("workbench", () => {
       layouts.delete(DRAFT_WORKBENCH_KEY);
       layouts.set(DRAFT_WORKBENCH_KEY, {
         ...withoutSideChat(layoutFor(previous)),
+        open: false,
         preview: null,
       });
       highlights.delete(DRAFT_WORKBENCH_KEY);

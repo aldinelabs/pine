@@ -53,7 +53,7 @@ it("keeps each session's layout apart and lets new sessions inherit the draft's"
   expect(store.layoutFor(DRAFT_WORKBENCH_KEY).top).toBe("preview");
 });
 
-it("starts a new conversation from the layout of the session it leaves", () => {
+it("starts a new conversation collapsed, with the layout of the session it leaves", () => {
   const store = useWorkbenchStore();
   const sessionStore = useSessionStore();
   store.apply("session-1", {
@@ -71,7 +71,7 @@ it("starts a new conversation from the layout of the session it leaves", () => {
 
   expect(store.activeKey).toBe(DRAFT_WORKBENCH_KEY);
   expect(store.activeLayout).toMatchObject({
-    open: true,
+    open: false,
     top: "tasks",
     bottom: "preview",
     split: 70,
@@ -79,7 +79,7 @@ it("starts a new conversation from the layout of the session it leaves", () => {
   });
 });
 
-it("remembers layouts across stores", () => {
+it("remembers layouts across stores, a new conversation's collapsed", () => {
   const store = useWorkbenchStore();
   store.setOpen(true);
   store.setSplit(65);
@@ -89,7 +89,7 @@ it("remembers layouts across stores", () => {
 
   setActivePinia(createPinia());
   expect(useWorkbenchStore().activeLayout).toMatchObject({
-    open: true,
+    open: false,
     split: 65,
   });
 });
@@ -234,7 +234,7 @@ it("starts a new conversation without the side chat of the one it leaves", () =>
 
   sessionStore.activeSession = null;
   expect(store.activeLayout).toMatchObject({
-    open: true,
+    open: false,
     top: "artifacts",
     bottom: null,
   });
@@ -243,7 +243,7 @@ it("starts a new conversation without the side chat of the one it leaves", () =>
   store.closeCard("artifacts");
   store.showSideChat();
   sessionStore.activeSession = null;
-  expect(store.activeLayout.open).toBe(true);
+  expect(store.activeLayout.open).toBe(false);
   expect(store.activeLayout.top).not.toBe("side-chat");
 });
 

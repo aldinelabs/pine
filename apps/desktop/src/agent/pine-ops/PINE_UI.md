@@ -915,7 +915,9 @@ footer's Comments button (Details for files that cannot take comments; with
 the number of comments when there are any), the title bar's workbench button
 and Mod+Alt+B open and close it, and the X on either card closes it. Each
 file tab remembers whether it is open until the tab closes; switching to a
-session tab brings back that session's own workbench. While a file tab shows
+session tab brings back that session's own workbench. A new conversation
+starts with the workbench closed, keeping the card arrangement of the session
+it was started from. While a file tab shows
 a kept version (see Artifact versions) it has no cards of its own: the
 footer's Comments / Details button is hidden, the sidebar shows the
 session's workbench as it was, and the footer's left side reads the file's
