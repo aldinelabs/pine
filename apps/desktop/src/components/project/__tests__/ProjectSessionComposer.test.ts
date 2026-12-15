@@ -641,7 +641,7 @@ describe("ProjectSessionComposer", () => {
     expect(
       document.querySelector('[data-slot="reasoning-effort-tooltip"]')
         ?.textContent,
-    ).toContain("“最大”推理强度");
+    ).toContain("可能带来额外收益");
 
     wrapper.unmount();
   });

@@ -757,7 +757,7 @@ export default {
       max: "Maximum",
     },
     thinkingLevelWarnings: {
-      max: '"Maximum" reasoning may take longer and cost more, while often providing no meaningful improvement.',
+      max: "May bring additional gains, but greatly increases task cost and time.",
       off: "Modern models achieve their best performance in Pine with reasoning enabled. We do not recommend disabling reasoning for any model.",
     },
   },

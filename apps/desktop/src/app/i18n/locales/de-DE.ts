@@ -772,7 +772,7 @@ export default {
       max: "Maximum",
     },
     thinkingLevelWarnings: {
-      max: "Die Denkstufe „Maximum“ kann länger dauern und mehr kosten, ohne oft eine spürbare Verbesserung zu bringen.",
+      max: "Kann zusätzlichen Nutzen bringen, erhöht aber Kosten und Dauer der Aufgabe deutlich.",
       off: "Moderne Modelle erreichen in Pine ihre beste Leistung mit aktiviertem Denken. Wir raten bei keinem Modell davon ab, das Denken zu deaktivieren.",
     },
   },

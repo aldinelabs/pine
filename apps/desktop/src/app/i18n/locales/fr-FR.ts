@@ -770,7 +770,7 @@ export default {
       max: "Maximum",
     },
     thinkingLevelWarnings: {
-      max: "Le raisonnement « Maximum » peut prendre plus de temps et coûter plus cher, sans apporter d'amélioration notable.",
+      max: "Peut apporter des gains supplémentaires, mais augmente fortement le coût et la durée de la tâche.",
       off: "Les modèles récents donnent leurs meilleures performances dans Pine avec le raisonnement activé. Nous déconseillons de le désactiver, quel que soit le modèle.",
     },
   },
