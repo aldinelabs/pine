@@ -88,7 +88,7 @@ afterEach(() => {
   for (const wrapper of wrappers.splice(0)) wrapper.unmount();
 });
 
-it("shows a short todo list in full, with what the active task is doing", () => {
+it("shows a short todo list in full, one line per task", () => {
   const wrapper = mountCard({
     nextId: 4,
     tasks: [
@@ -107,13 +107,13 @@ it("shows a short todo list in full, with what the active task is doing", () => 
     wrapper
       .findAll("[data-testid=project-todo-detail]")
       .map((detail) => detail.text()),
-  ).toEqual(["Writing task 2"]);
-  // Nodes sit on each row's first line, below the taller active row.
+  ).toEqual([]);
+  // Every row is one line, so nodes sit at even steps.
   expect(
     wrapper
       .findAll("[data-testid=project-todo-node]")
       .map((node) => node.attributes("cy") ?? node.attributes("transform")),
-  ).toEqual(["12", "translate(5.5 36)", "76"]);
+  ).toEqual(["12", "translate(5.5 36)", "60"]);
   expect(
     wrapper.find("[data-testid=project-background-task-summary]").exists(),
   ).toBe(false);

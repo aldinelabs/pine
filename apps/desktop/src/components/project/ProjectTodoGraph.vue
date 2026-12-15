@@ -27,10 +27,11 @@ const NODE_RADIUS = 4;
 const SPINNER_RADIUS = 4.5;
 const CURVE = 8;
 /**
- * A row is an `h-6` line; the task in progress adds an `h-4` line for what it
- * is doing. Fixed heights let the node centres be computed, not measured.
+ * A card row is a single `h-6` line, so the node centres are computed, not
+ * measured.
  */
 const ROW_HEIGHT = 24;
+/** Estimated height of a progress label in the full list, before measuring. */
 const DETAIL_HEIGHT = 16;
 
 const layout = computed(() => layoutTodoGraph(props.tasks));
@@ -60,9 +61,9 @@ watch(
   { immediate: true, deep: true },
 );
 
-/** What the task in progress is doing, under its subject. */
+/** The full list shows each task's progress label under its subject. */
 function detail(task: Task): string | null {
-  if (!props.detailed && task.status !== "in_progress") return null;
+  if (!props.detailed) return null;
   return task.activeForm ? sanitizeTaskText(task.activeForm) : null;
 }
 
@@ -71,12 +72,12 @@ const offsets = computed(() => {
   const result = [0];
   for (const row of layout.value.rows) {
     const top = result.at(-1) ?? 0;
-    const fallback = ROW_HEIGHT + (detail(row.task) ? DETAIL_HEIGHT : 0);
     result.push(
       top +
         (props.detailed
-          ? (measuredHeights.value[row.task.id] ?? fallback + 24)
-          : fallback),
+          ? (measuredHeights.value[row.task.id] ??
+            ROW_HEIGHT * 2 + (detail(row.task) ? DETAIL_HEIGHT : 0))
+          : ROW_HEIGHT),
     );
   }
   return result;
@@ -224,14 +225,7 @@ function edgePath(edge: TodoGraphEdge): string {
         <span
           v-if="detail(row.task)"
           data-testid="project-todo-detail"
-          :class="
-            cn(
-              'text-muted-foreground',
-              detailed
-                ? 'text-sm whitespace-pre-wrap wrap-anywhere'
-                : 'h-4 truncate text-xs leading-4',
-            )
-          "
+          class="text-muted-foreground text-sm whitespace-pre-wrap wrap-anywhere"
         >
           {{ detail(row.task) }}
         </span>
