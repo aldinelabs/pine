@@ -33,9 +33,14 @@ describe("createReportProgressToolDefinition", () => {
   // one shows it: the description is fixed, so it has to hold for both.
   it("tells a report apart from the text before a tool call", () => {
     const { description } = createReportProgressToolDefinition();
-    expect(description).toMatch(/depending on the user's settings/);
-    expect(description).toMatch(/may fold it away/);
-    expect(description).toMatch(/A report always stays visible/);
+    expect(description).toMatch(
+      /In the standard transcript style, the default/,
+    );
+    expect(description).toMatch(/Each new passage replaces the previous one/);
+    expect(description).toMatch(/A report stays in the conversation/);
+    expect(description).toMatch(/In the verbose style, both stay in view/);
+    expect(description).toMatch(/review or look back on/);
+    expect(description).toMatch(/passing progress notes and small findings/);
     expect(description).toMatch(/in one of the two, never both/);
   });
 
