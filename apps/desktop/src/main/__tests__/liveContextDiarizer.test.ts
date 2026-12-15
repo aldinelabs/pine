@@ -5,7 +5,10 @@ import {
   encodeFloat16,
   normalize,
   SourceDiarizer,
+  type DiarizerEmbeddingInput,
   type DiarizerOptions,
+  type DiarizerSegmentInput,
+  type DiarizerWindowInput,
 } from "../liveContextDiarizer";
 
 /**
@@ -575,30 +578,74 @@ describe("Live Context speaker clustering", () => {
     const turns = conversation(
       alternating(people, 180, () => 3 + rng.uniform() * 12),
     );
-    const diarizer = new SourceDiarizer("system");
-    const times: number[] = [];
-    let last = performance.now();
+    // Record what each step hands the diarizer, then replay it.
+    type Call =
+      | ["window", DiarizerWindowInput]
+      | ["embedding", DiarizerEmbeddingInput]
+      | ["segment", DiarizerSegmentInput]
+      | ["drain"];
+    const recorded: Call[][] = [];
+    const record = (call: Call) => recorded.at(-1)?.push(call);
     simulate(turns, {
-      diarizer,
-      onStep: () => {
-        const now = performance.now();
-        times.push(now - last);
-        last = now;
-      },
+      diarizer: {
+        window: (input: DiarizerWindowInput) => record(["window", input]),
+        embedding: (input: DiarizerEmbeddingInput) =>
+          record(["embedding", input]),
+        segment: (input: DiarizerSegmentInput) => record(["segment", input]),
+        drain: () => record(["drain"]),
+      } as unknown as SourceDiarizer,
+      onStep: () => recorded.push([]),
     });
+    const play = (diarizer: SourceDiarizer, step: number) => {
+      for (const call of recorded[step] ?? []) {
+        if (call[0] === "window") diarizer.window(call[1]);
+        else if (call[0] === "embedding") diarizer.embedding(call[1]);
+        else if (call[0] === "segment") diarizer.segment(call[1]);
+        else diarizer.drain();
+      }
+    };
+    const timed = (diarizer: SourceDiarizer, step: number) => {
+      const started = performance.now();
+      play(diarizer, step);
+      return performance.now() - started;
+    };
+
+    // The last 1000 steps of the session against steps 100 to 1100 of a
+    // fresh one, one step of each in turn. A full test run moves this
+    // process between fast and slow cores and shares them with others;
+    // alternating steps meet the same conditions, so only the cost the
+    // session itself adds tells them apart.
+    const diarizer = new SourceDiarizer("system");
+    const fresh = new SourceDiarizer("system");
+    const late: number[] = [];
+    const early: number[] = [];
+    const lateStart = recorded.length - 1000;
+    for (let step = 0; step < lateStart; step += 1) play(diarizer, step);
+    for (let step = 0; step < 100; step += 1) play(fresh, step);
+    for (let step = 0; step < 1000; step += 1) {
+      late.push(timed(diarizer, lateStart + step));
+      early.push(timed(fresh, 100 + step));
+    }
+    const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
+    // The cheapest of ten runs of 100 step pairs: a pause (garbage
+    // collection, a preempted core) slows one side of some runs.
+    const ratio = Math.min(
+      ...Array.from({ length: 10 }, (_, run) => {
+        const from = run * 100;
+        return (
+          sum(late.slice(from, from + 100)) / sum(early.slice(from, from + 100))
+        );
+      }),
+    );
     const started = performance.now();
     diarizer.finish();
     const finalPass = performance.now() - started;
-    const mean = (list: number[]) =>
-      list.reduce((a, b) => a + b, 0) / list.length;
-    const early = mean(times.slice(100, 1100));
-    const late = mean(times.slice(-1000));
     // Per-step cost does not grow with the session.
-    expect(late).toBeLessThan(Math.max(0.5, early * 3));
+    expect(ratio).toBeLessThan(3);
     expect(diarizer.speakerCount).toBe(3);
     expect(finalPass).toBeLessThan(5000);
     if (process.env.PINE_DIARIZER_REPORT)
-      console.info("3 h", { early, late, finalPass, ...diarizer.stats });
+      console.info("3 h", { ratio, finalPass, ...diarizer.stats });
   }, 60_000);
 
   it("respects the user's names and merges in the final pass", () => {
