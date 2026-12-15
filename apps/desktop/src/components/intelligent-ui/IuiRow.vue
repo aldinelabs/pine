@@ -18,7 +18,8 @@ const classes = computed(() => {
     pick(JUSTIFY, justify),
     // Buttons and badges cannot shrink: wrap them by default, and scroll a
     // row asked not to wrap, so neither runs past the message column.
-    wrap === false ? "overflow-x-auto" : "flex-wrap",
+    // A scrolling row keeps room for its children's rings inside its edges.
+    wrap === false ? "-m-1 overflow-x-auto p-1" : "flex-wrap",
   );
 });
 </script>

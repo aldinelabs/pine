@@ -437,7 +437,7 @@ function toggleExpanded(): void {
         variant="ghost"
       >
         <BubbleContent
-          class="transcript-prose -mx-px w-[calc(100%+2px)] max-w-none px-px!"
+          class="transcript-prose -mx-px w-[calc(100%+2px)] max-w-none px-px! flow-root overflow-clip [overflow-clip-margin:4px]"
         >
           <ProjectWorkText
             :text="line.text"

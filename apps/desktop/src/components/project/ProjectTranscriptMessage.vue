@@ -800,8 +800,10 @@ onUnmounted(stopObservingUserText);
             <!-- BubbleContent clips overflow, and a card's ring is drawn 1px
                  outside its box: pad 1px per side and cancel it with a
                  negative margin so the ring is not cut off. -->
+            <!-- Clipped 4px out, so a focus or selection ring at the reply's
+                 edge (an interface block's control) is not cut off. -->
             <BubbleContent
-              class="transcript-prose -mx-px w-[calc(100%+2px)] max-w-none px-px!"
+              class="transcript-prose -mx-px w-[calc(100%+2px)] max-w-none px-px! flow-root overflow-clip [overflow-clip-margin:4px]"
             >
               <ReuseReplyText :item="item" />
             </BubbleContent>

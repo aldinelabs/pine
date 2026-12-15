@@ -19,7 +19,8 @@ const classes = computed(() => {
     pick(JUSTIFY, justify),
     // A row wraps by default, as Row does; one asked not to wrap scrolls.
     row && ROW_IMAGES,
-    row && (wrap === false ? "overflow-x-auto" : "flex-wrap"),
+    // A scrolling row keeps room for its children's rings inside its edges.
+    row && (wrap === false ? "-m-1 overflow-x-auto p-1" : "flex-wrap"),
     !row && wrap && "flex-wrap",
   );
 });

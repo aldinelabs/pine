@@ -30,7 +30,8 @@ const classes = computed(() => {
   const row = direction === "row";
   const filled = background !== undefined && background !== "none";
   return cn(
-    "flex min-w-0 overflow-hidden",
+    // Clipped 4px out, so a child's focus or selection ring is not cut off.
+    "flex min-w-0 overflow-clip [overflow-clip-margin:4px]",
     row ? "flex-row" : "flex-col",
     pick(GAP, gap) ?? GAP.sm,
     pick(ALIGN, align) ?? (row ? ALIGN.center : ALIGN.stretch),
