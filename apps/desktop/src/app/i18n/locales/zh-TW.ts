@@ -1786,6 +1786,7 @@ export default {
       thinkingComplete: "已思考 {duration}",
       thinkingCompleteWithoutDuration: "已思考",
       workBlock: {
+        failed: "失敗",
         thinking: "思考中",
         writing: "正在撰寫",
         working: "工作中",

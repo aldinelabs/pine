@@ -1890,6 +1890,7 @@ export default {
       thinkingComplete: "Думал {duration}",
       thinkingCompleteWithoutDuration: "Думал",
       workBlock: {
+        failed: "Ошибка",
         thinking: "Думает",
         writing: "Пишет",
         working: "Работает",

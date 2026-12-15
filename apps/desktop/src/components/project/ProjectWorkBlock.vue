@@ -20,6 +20,7 @@ import {
 import { useI18n } from "vue-i18n";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
+import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { prefersReducedMotion } from "@/lib/animateScroll";
 import { DURATION_MS, EASE_OUT_EXPO } from "@/lib/motion";
@@ -125,6 +126,17 @@ const summaryIsDone = computed(() =>
 const activity = computed(() =>
   props.segment.live ? props.segment.activity : undefined,
 );
+/** The latest step is a tool call that failed (not denied or stopped). */
+const activityFailed = computed(() => {
+  const toolCall = activityToolCall.value;
+  return (
+    !!toolCall &&
+    toolCall.status === "error" &&
+    !toolCall.stopped &&
+    !isDeniedTool(toolCall)
+  );
+});
+
 const activityToolCall = computed(() =>
   activity.value?.kind === "tool" ? activity.value.toolCall : undefined,
 );
@@ -358,6 +370,12 @@ function toggleExpanded(): void {
           }}</span>
           <template v-else>{{ summaryLabel }}</template>
         </MarkerContent>
+        <Badge
+          v-if="activityFailed"
+          variant="destructive"
+          data-slot="work-block-failed"
+          >{{ t("project.transcript.workBlock.failed") }}</Badge
+        >
         <MarkerIcon>
           <ChevronRightIcon
             class="transition-transform duration-500 ease-out motion-reduce:transition-none"

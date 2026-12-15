@@ -92,7 +92,8 @@ const props = defineProps<{
   /** Only the label's text, for the Orchestrator's typing bubble. */
   labelOnly?: boolean;
   /** With labelOnly: the label's parts styled as the marker shows them
-   * (operation, monospace target, favicon, edit counts), for one line. */
+   * (operation, monospace target, favicon, edit counts), for one line. A
+   * failure is not tinted: the line around it marks it. */
   styled?: boolean;
   /** Open a project file in Pine when the tool view resolves to a file action. */
   openFile?: (
@@ -1897,13 +1898,7 @@ const fullText = computed(() => {
   <span
     v-if="labelOnly && styled"
     data-slot="tool-call-label"
-    :class="
-      isDenied
-        ? 'text-warning'
-        : isActive
-          ? shimmerClass
-          : toolCall.status === 'error' && !isStopped && 'text-destructive'
-    "
+    :class="isDenied ? 'text-warning' : isActive ? shimmerClass : undefined"
     ><ReuseLabel
   /></span>
   <span

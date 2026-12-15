@@ -1887,6 +1887,7 @@ export default {
       thinkingComplete: "{duration} 考えました",
       thinkingCompleteWithoutDuration: "考えました",
       workBlock: {
+        failed: "失敗",
         thinking: "考え中",
         writing: "執筆中",
         working: "作業中",

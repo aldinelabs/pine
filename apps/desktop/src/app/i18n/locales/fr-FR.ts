@@ -1915,6 +1915,7 @@ export default {
       thinkingComplete: "A réfléchi pendant {duration}",
       thinkingCompleteWithoutDuration: "A réfléchi",
       workBlock: {
+        failed: "Échec",
         thinking: "Réflexion",
         writing: "Rédaction",
         working: "Travail en cours",

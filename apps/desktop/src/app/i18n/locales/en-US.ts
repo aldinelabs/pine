@@ -1876,6 +1876,7 @@ export default {
       thinkingComplete: "Thought for {duration}",
       thinkingCompleteWithoutDuration: "Thought",
       workBlock: {
+        failed: "Failed",
         thinking: "Thinking",
         writing: "Writing",
         working: "Working",

@@ -1911,6 +1911,7 @@ export default {
       thinkingComplete: "Pensó durante {duration}",
       thinkingCompleteWithoutDuration: "Pensó",
       workBlock: {
+        failed: "Error",
         thinking: "Pensando",
         writing: "Escribiendo",
         working: "Trabajando",

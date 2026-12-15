@@ -291,4 +291,20 @@ describe("ProjectWorkBlock", () => {
     expect(block.props()).toMatchObject({ streaming: true, messageId: "a1" });
     wrapper.unmount();
   });
+
+  it("marks a failed call with a badge instead of a red label", () => {
+    const failed: PineToolCall = { ...read, status: "error" };
+    const wrapper = mountBlock({
+      key: "a1:0",
+      live: true,
+      entries: [{ kind: "tool", key: "a1:0", toolCall: failed }],
+      activity: { kind: "tool", key: "a1:0", toolCall: failed },
+    });
+    const header = wrapper.get('[data-slot="work-block-header"]');
+    expect(header.get('[data-slot="work-block-failed"]').text()).toBe("Failed");
+    expect(header.get('[data-slot="tool-call-label"]').classes()).not.toContain(
+      "text-destructive",
+    );
+    wrapper.unmount();
+  });
 });

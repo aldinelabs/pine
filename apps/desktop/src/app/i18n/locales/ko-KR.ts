@@ -1863,6 +1863,7 @@ export default {
       thinkingComplete: "{duration} 동안 생각함",
       thinkingCompleteWithoutDuration: "생각함",
       workBlock: {
+        failed: "실패",
         thinking: "생각 중",
         writing: "작성 중",
         working: "작업 중",

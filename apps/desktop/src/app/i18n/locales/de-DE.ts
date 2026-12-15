@@ -1921,6 +1921,7 @@ export default {
       thinkingComplete: "Nachgedacht: {duration}",
       thinkingCompleteWithoutDuration: "Nachgedacht",
       workBlock: {
+        failed: "Fehlgeschlagen",
         thinking: "Denkt nach",
         writing: "Schreibt",
         working: "Arbeitet",

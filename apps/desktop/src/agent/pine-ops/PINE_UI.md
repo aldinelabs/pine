@@ -304,8 +304,10 @@ From top to bottom:
      styles it, with file names and commands in monospace,
      "Thinking (…)" with the running time as the reasoning markers show it,
      then "Thought for …" once it ends, "Writing" while text that may be the
-     final answer is being written, or "Working") and switches at once as
-     each new step starts. While the agent is thinking, "Thinking (…)" is
+     final answer is being written, or "Working" while a tool call is
+     still being written as the block's first step) and switches at once as
+     each new step starts; a failed tool call shows a red "Failed" badge
+     before the arrow. While the agent is thinking, "Thinking (…)" is
      followed by its latest finished reasoning paragraph, cut off at the end
      of the line, so it stays one paragraph behind. The second line shows
      the latest text the agent wrote between steps, looking like reply text
