@@ -37,6 +37,20 @@ describe("tooling rule", () => {
   });
 });
 
+describe("progress rule", () => {
+  // Sub-sessions and sessions with interim answers switched off get the same
+  // fixed text without the tool.
+  it("asks for results during long work, with or without report_progress", () => {
+    expect(PINE_SYSTEM_PROMPT).toContain(
+      "Keep the user informed during long work.",
+    );
+    expect(PINE_SYSTEM_PROMPT).toContain("When you have report_progress");
+    expect(PINE_SYSTEM_PROMPT).toContain(
+      "otherwise, put those results in your final reply",
+    );
+  });
+});
+
 describe("general-user research step", () => {
   it("makes researching the domain's practices a visible first step", () => {
     const prompt = systemPromptWithUserProfile("base prompt", {

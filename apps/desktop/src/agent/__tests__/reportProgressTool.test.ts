@@ -29,14 +29,22 @@ function validate(args: unknown) {
 }
 
 describe("createReportProgressToolDefinition", () => {
-  // Reply text before a tool call is already on screen; a model that also
-  // reports it would show the user the same passage twice in a row.
-  it("tells the model not to repeat its own preamble in a report", () => {
+  // The standard transcript folds text before a tool call away, the verbose
+  // one shows it: the description is fixed, so it has to hold for both.
+  it("tells a report apart from the text before a tool call", () => {
     const { description } = createReportProgressToolDefinition();
-    expect(description).toMatch(
-      /Reply text you write before a tool call is shown to the user as well/,
-    );
-    expect(description).toMatch(/never both in the same step/);
+    expect(description).toMatch(/depending on the user's settings/);
+    expect(description).toMatch(/may fold it away/);
+    expect(description).toMatch(/A report always stays visible/);
+    expect(description).toMatch(/in one of the two, never both/);
+  });
+
+  it("names the points during the work that call for a report", () => {
+    const { description } = createReportProgressToolDefinition();
+    expect(description).toMatch(/reach an initial conclusion/);
+    expect(description).toMatch(/find the cause of a problem/);
+    expect(description).toMatch(/finish an independent part/);
+    expect(description).toMatch(/changes its direction/);
   });
 
   // Knowledge the model already has is worth showing before a slow lookup.
@@ -65,16 +73,16 @@ describe("createReportProgressToolDefinition", () => {
 
   it("reports multi-part work part by part", () => {
     const { description } = createReportProgressToolDefinition();
-    expect(description).toMatch(/report each part as soon as it is solved/);
+    expect(description).toMatch(/each solved part is such a point/);
     expect(description).toMatch(/several independent parts/);
   });
 
   it("still avoids duplicates and noise", () => {
     const { description } = createReportProgressToolDefinition();
-    expect(description).toMatch(/never both in the same step/);
+    expect(description).toMatch(/Every report brings the user something new/);
     expect(description).toMatch(/instead of repeating them word for word/);
     expect(description).toMatch(
-      /Skip it when you can give the complete answer right away/,
+      /when you can give the complete answer right away without slow work, answer directly/,
     );
   });
 

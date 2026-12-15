@@ -288,8 +288,9 @@ From top to bottom:
      show;
    - interim answers: when Interim answers is enabled in Pine Settings › Agent
      (the default), the agent may post a preliminary answer before slow work
-     such as a web search, or post each part of a multi-part request as soon
-     as it is solved, and keep working in the same turn. It appears as
+     such as a web search, or post a conclusion, the cause of a problem, a
+     finished part or a finding that changes the direction of the work as soon
+     as it has it, and keep working in the same turn. It appears as
      ordinary reply text, streams in like a reply, and can be selected,
      quoted, searched and exported like one. It is not shown as a tool call
      and never asks for approval; further reasoning, tool calls and the final
