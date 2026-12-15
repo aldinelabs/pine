@@ -16,7 +16,9 @@ import { PHONE_FULLSCREEN_DIALOG } from "@/lib/dialogLayout";
 
 /**
  * One finished thinking run in a work block: a single line of its text,
- * cut off at the end, that opens the whole run in a dialog.
+ * cut off at the end, that opens the whole run in a dialog. It is a step
+ * dimmer than the tool steps around it, so the model's own thoughts read
+ * apart from what it did; pointing at it brings it up to their tone.
  */
 const props = defineProps<{ thinking: string }>();
 const { t } = useI18n();
@@ -36,7 +38,7 @@ const line = computed(() =>
     as="button"
     type="button"
     data-slot="work-thinking-line"
-    class="-mx-1.5 w-[calc(100%+0.75rem)] cursor-pointer rounded-md px-1.5 py-1 transition-colors hover:bg-muted/60 active:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+    class="-mx-1.5 w-[calc(100%+0.75rem)] cursor-pointer rounded-md px-1.5 py-1 text-muted-foreground/60 transition-colors hover:bg-muted/60 hover:text-muted-foreground focus-visible:text-muted-foreground active:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
     :title="line"
     @click="open = true"
   >

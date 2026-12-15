@@ -76,6 +76,8 @@ describe("ProjectWorkBlock", () => {
     const thinking = steps.get('[data-slot="work-thinking-line"]');
     expect(thinking.findComponent(BrainIcon).exists()).toBe(true);
     expect(thinking.text()).toBe("Plan the read");
+    // A step dimmer than the tool rows, so thoughts read apart from them.
+    expect(thinking.classes()).toContain("text-muted-foreground/60");
     await thinking.trigger("click");
     await flushPromises();
     expect(
