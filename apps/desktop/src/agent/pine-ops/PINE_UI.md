@@ -576,9 +576,8 @@ From top to bottom:
      kept as they are.
    - Reply suggestion: when the agent finishes answering in a session, the
      prompt optimization model suggests the next message the user might
-     send, or stays silent when a suggestion would not help. While it is
-     being written, a small spinner fades in just after the placeholder
-     text and fades out when it is done. As soon as the suggestion is
+     send, or stays silent when a suggestion would not help. Nothing shows
+     while it is being written. As soon as the suggestion is
      written, it fades in where the placeholder was
      (after the placeholder fades out), in the same grey, followed by a
      "Tab" key cap. Tab (or →, which has no hint) puts the suggestion in the

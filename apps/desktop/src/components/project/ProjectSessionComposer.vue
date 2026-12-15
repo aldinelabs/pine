@@ -94,7 +94,6 @@ import {
   PopoverContent,
 } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
-import { Spinner } from "@/components/ui/spinner";
 import { useDraftProjectOpener } from "@/composables/useDraftProjectOpener";
 import { useProjectDisplayName } from "@/composables/useProjectDisplayName";
 import { projectIconComponent } from "@/lib/projectIcons";
@@ -832,8 +831,6 @@ async function rewritePrompt(): Promise<void> {
  * returns at once and the placeholder never shows in between.
  */
 const replySuggestion = ref("");
-/** True while the model is still writing the suggestion. */
-const replySuggestionPending = ref(false);
 let suggestionRun = 0;
 // v-model holds back the text while an input method composes it, so the
 // composition itself has to hide the suggestion.
@@ -841,22 +838,6 @@ const isComposingText = ref(false);
 const showsReplySuggestion = computed(
   () =>
     replySuggestion.value.length > 0 &&
-    message.value === "" &&
-    !isComposingText.value &&
-    !props.isRunning &&
-    !isRewriting.value &&
-    !isMentioning.value &&
-    !committingProject.value,
-);
-/*
- * While the suggestion is being written, a small loader fades in just after
- * the placeholder, and fades out as the suggestion arrives or the model
- * stays silent. Typing hides it like the suggestion.
- */
-const showsReplySuggestionLoader = computed(
-  () =>
-    replySuggestionPending.value &&
-    !replySuggestion.value &&
     message.value === "" &&
     !isComposingText.value &&
     !props.isRunning &&
@@ -944,7 +925,6 @@ function keepReplySuggestion(drop = false): void {
 let streamingRequestId: string | undefined;
 
 function stopReplySuggestionStream(): void {
-  replySuggestionPending.value = false;
   const requestId = streamingRequestId;
   streamingRequestId = undefined;
   if (requestId)
@@ -965,7 +945,6 @@ async function requestReplySuggestion(): Promise<void> {
   const requestId = `${Math.random().toString(36).slice(2)}-${run}`;
   const current = () => run === suggestionRun && !props.isRunning;
   streamingRequestId = requestId;
-  replySuggestionPending.value = true;
   const stopListening = onSessionEvent((event) => {
     if (
       event.type === "reply-suggestions" &&
@@ -986,10 +965,7 @@ async function requestReplySuggestion(): Promise<void> {
     // A suggestion is optional; one that streamed in already stays.
   } finally {
     stopListening();
-    if (streamingRequestId === requestId) {
-      streamingRequestId = undefined;
-      replySuggestionPending.value = false;
-    }
+    if (streamingRequestId === requestId) streamingRequestId = undefined;
     if (run === suggestionRun && replySuggestion.value && !props.isRunning)
       keepReplySuggestion();
   }
@@ -1562,21 +1538,6 @@ function handleRootSubmit(event: Event): void {
                   @compositionstart="isComposingText = true"
                   @compositionend="isComposingText = false"
                 />
-                <!-- The loader sits just after the placeholder's text, laid
-                     out like the suggestion so both line up. -->
-                <Transition name="session-composer-suggestion-loader">
-                  <div
-                    v-if="showsReplySuggestionLoader"
-                    data-slot="reply-suggestion-loader"
-                    aria-hidden="true"
-                    class="session-composer-suggestion pointer-events-none absolute inset-x-0 top-0 flex items-center gap-2 pt-3.5 text-sm leading-5 text-muted-foreground"
-                  >
-                    <span class="invisible min-w-0 truncate">{{
-                      composerPlaceholder
-                    }}</span>
-                    <Spinner class="size-3.5 shrink-0" aria-hidden="true" />
-                  </div>
-                </Transition>
                 <!-- Arriving over the placeholder, it fades in once the
                      placeholder has faded out; coming back after typing, it
                      shows at once. Same place, same colour. -->
@@ -2137,21 +2098,9 @@ function handleRootSubmit(event: Event): void {
   opacity: 0;
 }
 
-.session-composer-suggestion-loader-enter-active,
-.session-composer-suggestion-loader-leave-active {
-  transition: opacity 300ms ease-out;
-}
-
-.session-composer-suggestion-loader-enter-from,
-.session-composer-suggestion-loader-leave-to {
-  opacity: 0;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .session-composer-input--suggestion-fades::placeholder,
-  .session-composer-suggestion-enter-active,
-  .session-composer-suggestion-loader-enter-active,
-  .session-composer-suggestion-loader-leave-active {
+  .session-composer-suggestion-enter-active {
     transition: none;
   }
 }

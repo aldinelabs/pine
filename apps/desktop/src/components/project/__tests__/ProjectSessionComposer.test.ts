@@ -2082,15 +2082,12 @@ describe("ProjectSessionComposer", () => {
       };
       const shown = () =>
         wrapper.find('[data-slot="reply-suggestion"] span').text();
-      const loading = () =>
-        wrapper.find('[data-slot="reply-suggestion-loader"]').exists();
       return {
         wrapper,
         textarea,
         stream,
         press,
         shown,
-        loading,
         keep,
         requestId,
         cancelReplySuggestion,
@@ -2105,18 +2102,15 @@ describe("ProjectSessionComposer", () => {
       };
     }
 
-    it("shows a loader while writing, then the suggestion, and Tab uses it", async () => {
+    it("shows the suggestion once written, and Tab uses it", async () => {
       const c = await streamingComposer();
       expect(c.wrapper.find('[data-slot="reply-suggestion"]').exists()).toBe(
         false,
       );
-      expect(c.loading()).toBe(true);
       // Another request's suggestion is not ours.
       await c.stream(["别的"], "other");
-      expect(c.loading()).toBe(true);
       await c.stream(["按日期排序"]);
       expect(c.shown()).toBe("按日期排序");
-      expect(c.loading()).toBe(false);
       const cap = c.wrapper.get('[data-slot="reply-suggestion-key"]');
       expect(cap.findAll("kbd").map((key) => key.text())).toEqual(["Tab"]);
 
@@ -2136,11 +2130,9 @@ describe("ProjectSessionComposer", () => {
       c.wrapper.unmount();
     });
 
-    it("drops the loader and shows nothing when the model stays silent", async () => {
+    it("shows nothing when the model stays silent", async () => {
       const c = await streamingComposer();
-      expect(c.loading()).toBe(true);
       await c.finish([]);
-      expect(c.loading()).toBe(false);
       expect(c.wrapper.find('[data-slot="reply-suggestion"]').exists()).toBe(
         false,
       );
@@ -2168,15 +2160,13 @@ describe("ProjectSessionComposer", () => {
       c.wrapper.unmount();
     });
 
-    it("stops the stream and the loader on typing", async () => {
+    it("stops the stream on typing", async () => {
       const c = await streamingComposer();
       await c.textarea.setValue("我");
-      expect(c.loading()).toBe(false);
       expect(c.cancelReplySuggestion).toHaveBeenCalledWith({
         requestId: c.requestId,
       });
       await c.textarea.setValue("");
-      expect(c.loading()).toBe(false);
       c.wrapper.unmount();
     });
 
@@ -2198,7 +2188,6 @@ describe("ProjectSessionComposer", () => {
       await c.stream(["一"]);
       await c.fail();
       expect(c.shown()).toBe("一");
-      expect(c.loading()).toBe(false);
       expect(c.keep).toHaveBeenLastCalledWith("session-1", {
         alternatives: ["一"],
         index: 0,
@@ -2223,7 +2212,6 @@ describe("ProjectSessionComposer", () => {
       expect(switched.cancelReplySuggestion).toHaveBeenCalledWith({
         requestId: switched.requestId,
       });
-      expect(switched.loading()).toBe(false);
       await switched.stream(["一"]);
       expect(
         switched.wrapper.find('[data-slot="reply-suggestion"]').exists(),
