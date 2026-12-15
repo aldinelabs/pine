@@ -1887,6 +1887,7 @@ export default {
       thinkingCompleteWithoutDuration: "Думал",
       workBlock: {
         failed: "Ошибка",
+        steps: "Выполнено действий: {count}",
         thinking: "Думает",
         writing: "Пишет",
         working: "Работает",

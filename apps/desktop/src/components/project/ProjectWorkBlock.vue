@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFitsWidth } from "@/composables/useFitsWidth";
 import { useMountedWhileOpen } from "@/composables/useMountedWhileOpen";
 import {
   BrainIcon,
@@ -86,13 +87,16 @@ const summaryIcons = computed(() => {
 });
 
 /** Its steps by kind, as a folded tool group names them. */
-const summaryLabel = computed(() => {
+const summaryParts = computed(() => {
   const counts = countToolKinds(toolCalls.value);
-  const parts = TOOL_KIND_ORDER.flatMap((kind): string[] => {
+  return TOOL_KIND_ORDER.flatMap((kind): string[] => {
     const count = counts.get(kind);
     if (!count) return [];
     return [t(`project.transcript.toolSteps.${kind}.complete`, { count })];
   });
+});
+const summaryLabel = computed(() => {
+  const parts = summaryParts.value;
   if (parts.length > 0)
     return parts.join(locale.value.startsWith("zh") ? "，" : ", ");
   if (thoughtOnly.value) {
@@ -126,6 +130,27 @@ const summaryIsDone = computed(() =>
 
 const activity = computed(() =>
   props.segment.live ? props.segment.activity : undefined,
+);
+
+/**
+ * A summary of several kinds of steps that does not fit on one line only
+ * says how many steps there were. An unseen copy of the full line, at its
+ * natural width, tells whether it fits.
+ */
+const canCompact = computed(
+  () => !activity.value && summaryParts.value.length > 1,
+);
+const summaryRoom = useTemplateRef<HTMLElement>("summaryRoom");
+const fullSummary = useTemplateRef<HTMLElement>("fullSummary");
+const summaryFits = useFitsWidth(
+  summaryRoom,
+  fullSummary,
+  () => `${summaryIcons.value.length}:${summaryLabel.value}`,
+);
+const shownSummary = computed(() =>
+  canCompact.value && !summaryFits.value
+    ? t("project.transcript.workBlock.steps", { count: toolCalls.value.length })
+    : summaryLabel.value,
 );
 /** The latest step is a tool call that failed (not denied or stopped). */
 const activityFailed = computed(() => {
@@ -295,6 +320,25 @@ function toggleExpanded(): void {
     :data-live="segment.live ? 'true' : undefined"
     class="group/work-block flex flex-col"
   >
+    <!-- The full summary line as the header below lays it out (icons, label,
+         chevron), only to measure it. -->
+    <div
+      v-if="canCompact"
+      ref="summaryRoom"
+      class="invisible relative h-0 overflow-hidden"
+      aria-hidden="true"
+    >
+      <span
+        ref="fullSummary"
+        class="absolute flex w-max items-center gap-2 text-sm"
+      >
+        <span class="flex gap-1">
+          <span v-for="icon in summaryIcons" :key="icon.key" class="size-4" />
+        </span>
+        <span>{{ summaryLabel }}</span>
+        <span class="size-4" />
+      </span>
+    </div>
     <Marker
       as="button"
       type="button"
@@ -305,9 +349,10 @@ function toggleExpanded(): void {
       @click="toggleExpanded"
     >
       <!-- Once done, the icons of its tool calls lead the summary, as a
-           folded tool group's do. Too long for one line, the label and its
-           chevron wrap below the icons first (a wrapping row measures them
-           at full width), and only then cut the label off at the end. -->
+           folded tool group's do. When even the compact label is too long
+           for one line, the label and its chevron wrap below the icons first
+           (a wrapping row measures them at full width), and only then cut
+           the label off at the end. -->
       <span
         v-if="!activity && summaryIcons.length > 0"
         class="flex shrink-0 items-center gap-1"
@@ -372,7 +417,7 @@ function toggleExpanded(): void {
           <span v-else-if="activity" class="shimmer">{{
             t("project.transcript.workBlock.working")
           }}</span>
-          <template v-else>{{ summaryLabel }}</template>
+          <template v-else>{{ shownSummary }}</template>
         </MarkerContent>
         <Badge
           v-if="activityFailed"

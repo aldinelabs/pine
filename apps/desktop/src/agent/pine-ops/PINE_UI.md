@@ -319,7 +319,9 @@ From top to bottom:
      stays there, and if it is the final answer it stays where it is as the
      reply. When the turn is done the first line becomes the icons of the
      tools it used (each tool's icon once) and a summary of the steps (for
-     example "Read 3 files, ran 2 commands"), a brain icon and "Thought for …"
+     example "Read 3 files, ran 2 commands"; when that does not fit on one
+     line, only how many, such as "Took 24 steps", and when even that does
+     not fit, it goes on a second line below the icons), a brain icon and "Thought for …"
      (its total thinking time) when it only thought, or a check and
      "Worked" when it only wrote text, and the second line goes away. If a
      message sent while the agent works (steering) arrives before it has

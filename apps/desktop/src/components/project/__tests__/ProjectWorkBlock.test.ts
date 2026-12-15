@@ -95,6 +95,49 @@ describe("ProjectWorkBlock", () => {
     wrapper.unmount();
   });
 
+  it("only counts its steps when the summary does not fit on one line", async () => {
+    let room = 100;
+    const rect = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        return {
+          width: this.classList.contains("w-max") ? 300 : room,
+        } as DOMRect;
+      });
+    const rects = vi
+      .spyOn(HTMLElement.prototype, "getClientRects")
+      .mockReturnValue([{}] as unknown as DOMRectList);
+    const entries = [
+      { kind: "tool" as const, key: "a1:0", toolCall: read },
+      {
+        kind: "tool" as const,
+        key: "a1:1",
+        toolCall: { ...read, id: "t2", name: "bash", input: { command: "ls" } },
+      },
+    ];
+    const wrapper = mountBlock({ key: "a1:0", live: false, entries });
+    await flushPromises();
+    const label = () => wrapper.get('[data-slot="work-block-label"]').text();
+    expect(label()).toBe("Took 2 steps");
+    // With room for the full summary, it comes back.
+    room = 400;
+    await wrapper.setProps({
+      segment: {
+        key: "a1:0",
+        live: false,
+        entries: [
+          ...entries,
+          { kind: "tool", key: "a1:2", toolCall: { ...read, id: "t3" } },
+        ],
+      },
+    });
+    await flushPromises();
+    expect(label()).toBe("Read 2 files, Ran 1 commands");
+    rect.mockRestore();
+    rects.mockRestore();
+    wrapper.unmount();
+  });
+
   it("lists the text written between steps behind a message icon", async () => {
     const wrapper = mountBlock({
       key: "a1:0",

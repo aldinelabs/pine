@@ -1860,6 +1860,7 @@ export default {
       thinkingCompleteWithoutDuration: "생각함",
       workBlock: {
         failed: "실패",
+        steps: "작업 {count}단계 수행함",
         thinking: "생각 중",
         writing: "작성 중",
         working: "작업 중",

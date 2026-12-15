@@ -1908,6 +1908,7 @@ export default {
       thinkingCompleteWithoutDuration: "Pensó",
       workBlock: {
         failed: "Error",
+        steps: "Realizó {count} pasos",
         thinking: "Pensando",
         writing: "Escribiendo",
         working: "Trabajando",

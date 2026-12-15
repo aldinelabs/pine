@@ -1873,6 +1873,7 @@ export default {
       thinkingCompleteWithoutDuration: "Thought",
       workBlock: {
         failed: "Failed",
+        steps: "Took {count} steps",
         thinking: "Thinking",
         writing: "Writing",
         working: "Working",

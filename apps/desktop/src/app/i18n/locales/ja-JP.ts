@@ -1884,6 +1884,7 @@ export default {
       thinkingCompleteWithoutDuration: "考えました",
       workBlock: {
         failed: "失敗",
+        steps: "{count} 件の操作を実行しました",
         thinking: "考え中",
         writing: "執筆中",
         working: "作業中",

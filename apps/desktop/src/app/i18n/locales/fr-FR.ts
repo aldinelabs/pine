@@ -1912,6 +1912,7 @@ export default {
       thinkingCompleteWithoutDuration: "A réfléchi",
       workBlock: {
         failed: "Échec",
+        steps: "{count} étapes effectuées",
         thinking: "Réflexion",
         writing: "Rédaction",
         working: "Travail en cours",
