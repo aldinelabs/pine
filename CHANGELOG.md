@@ -9,6 +9,21 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.26.1] - 2026-12-15
+
+### Changed
+
+- **Shorter summaries in the Standard transcript**: When the summary of the agent's finished work is too long for one line, it now says only how many steps it took, such as "Took 24 steps", instead of wrapping onto a second line.
+- **Notes easier to tell from steps**: When you open the agent's work in the Standard transcript, the text it wrote between steps now has a message icon and lines up with the steps around it.
+- **Smoother start of work**: In the Standard transcript, when the agent writes something first and then starts using tools, the line showing its current step now unfolds above that text instead of pushing it down at once.
+
+### Fixed
+
+- In the Standard transcript, the agent's latest note disappeared when you sent a message while it was working, or when a background process ended or a sub-session reported back; it now stays in view.
+- In the Standard transcript, an answer was folded into the agent's work when a background process or sub-session finished afterwards and the agent carried on; the answer now stays shown.
+- In the Standard transcript, the view could jump up to the start of a long reply as it finished, and the conversation stopped following new content; it now stays at the end.
+- With some model services, the thinking time was missing until the whole reply was written, and then included the time spent writing it; it now appears as soon as thinking ends and counts only the thinking.
+
 ## [0.26.0] - 2026-12-14
 
 > **Highlights**: Conversations now use a Standard transcript that folds the agent's work before each answer into one live summary; the step-by-step view stays available as Verbose. File paths linked in replies open in the workbench preview, and Computer Use can leave a browser tab open for you.
