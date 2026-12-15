@@ -14,10 +14,9 @@ const Line = defineComponent({
   props: { label: { type: String, required: true } },
   setup() {
     const line = useTemplateRef<HTMLElement>("line");
-    const tail = useTemplateRef<HTMLElement>("tail");
-    return useLineSwap({ line, tail, active: ref(true) });
+    return useLineSwap({ line, active: ref(true) });
   },
-  template: `<p ref="line"><Transition :css="false" @enter="onEnter" @leave="onLeave"><b :key="label" data-swap="label">{{ label }}</b></Transition><i ref="tail" /></p>`,
+  template: `<p ref="line"><Transition :css="false" @enter="onEnter" @leave="onLeave"><b :key="label" data-swap="label">{{ label }}</b></Transition></p>`,
 });
 
 /** With the real Transition, which the test utils stub by default. */
@@ -48,11 +47,7 @@ describe("useLineSwap", () => {
         ...descriptor,
       });
     define("offsetTop", { get: () => 0 });
-    define("offsetLeft", {
-      get(this: HTMLElement) {
-        return this.tagName === "I" ? labelWidth : 0;
-      },
-    });
+    define("offsetLeft", { get: () => 24 });
     define("offsetWidth", { get: () => labelWidth });
     define("animate", {
       value(this: HTMLElement, keyframes: Keyframe[]) {
@@ -69,7 +64,7 @@ describe("useLineSwap", () => {
       Reflect.deleteProperty(HTMLElement.prototype, name);
   });
 
-  it("pins the old label where it showed and glides the tail", async () => {
+  it("pins the old label where it showed while the new one fades in", async () => {
     labelWidth = 80;
     const wrapper = mountLine();
     await flushPromises();
@@ -81,15 +76,21 @@ describe("useLineSwap", () => {
     const [old, next] = wrapper.findAll("b");
     expect(old.text()).toBe("One");
     expect(old.attributes("style")).toContain("position: absolute");
+    expect(old.attributes("style")).toContain("left: 24px");
     expect(old.attributes("style")).toContain("width: 80px");
     expect(next.text()).toBe("Two");
     expect(next.attributes("style")).toBeUndefined();
 
-    labelWidth = 200;
-    resize();
-    const glide = animations.at(-1)!;
-    expect(glide.element.tagName).toBe("I");
-    expect(glide.keyframes[0]).toEqual({ transform: "translateX(-120px)" });
+    // The old one starts from the opacity it shows, so it has no start frame.
+    expect(
+      animations.map(({ element, keyframes }) => [
+        element.textContent,
+        keyframes,
+      ]),
+    ).toEqual([
+      ["One", [{ opacity: 0 }]],
+      ["Two", [{ opacity: 0 }, { opacity: 1 }]],
+    ]);
 
     for (const animation of animations) animation.end();
     await flushPromises();

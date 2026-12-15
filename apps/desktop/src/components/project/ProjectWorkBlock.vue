@@ -373,19 +373,33 @@ const currentStep = computed(() => {
 });
 
 /**
- * Every step shows at once, however fast they come: its icon and label
- * crossfade with the last one's and the chevron glides to its new place. An
- * icon two steps share stays.
+ * Every step shows at once, however fast they come: its icon, and its label
+ * with the chevron after it, crossfade with the last one's. An icon two steps
+ * share stays.
  */
 const header = useTemplateRef<ComponentPublicInstance>("header");
 const headerLine = computed(
   () => (header.value?.$el as HTMLElement | undefined) ?? null,
 );
-const chevron = useTemplateRef<HTMLElement>("chevron");
-const swap = useLineSwap({ line: headerLine, tail: chevron, active: isLive });
-const labelKey = computed(() =>
-  activity.value ? `${activity.value.kind}:${activity.value.key}` : "summary",
-);
+const swap = useLineSwap({ line: headerLine, active: isLive });
+/**
+ * Changes with the step and with whatever else rewords its label, which would
+ * otherwise move the chevron in one jump; a running timer does not.
+ */
+const labelKey = computed(() => {
+  const current = activity.value;
+  if (!current) return "summary";
+  let wording = "";
+  if (current.kind === "tool")
+    wording = isRunningTool(current.toolCall)
+      ? "running"
+      : isDeniedTool(current.toolCall)
+        ? "denied"
+        : current.toolCall.status;
+  else if (current.kind === "thinking")
+    wording = current.active ? `active:${thinkingText.value ?? ""}` : "ended";
+  return `${current.kind}:${current.key}:${wording}`;
+});
 const iconKeys = new Map<Component | undefined, number>();
 const iconKey = computed(() => {
   const icon = activityIcon.value;
@@ -502,42 +516,41 @@ const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
           </MarkerIcon>
         </Transition>
         <Transition :css="false" @enter="swap.onEnter" @leave="swap.onLeave">
-          <MarkerContent
+          <span
             :key="labelKey"
-            class="truncate"
-            data-slot="work-block-label"
+            class="flex min-w-0 items-center gap-2"
             data-swap="label"
           >
-            <ProjectToolCallMarker
-              v-if="activityToolCall"
-              label-only
-              styled
-              :tool-call="activityToolCall"
-              :reviewing="
-                reviewingToolCallIds?.has(activityToolCall.id) ?? false
-              "
-              :awaiting-approval="
-                awaitingApprovalToolCallIds?.has(activityToolCall.id) ?? false
-              "
-            />
-            <ReuseCurrentLabel v-else-if="activity" />
-            <template v-else>{{ shownSummary }}</template>
-          </MarkerContent>
+            <MarkerContent class="truncate" data-slot="work-block-label">
+              <ProjectToolCallMarker
+                v-if="activityToolCall"
+                label-only
+                styled
+                :tool-call="activityToolCall"
+                :reviewing="
+                  reviewingToolCallIds?.has(activityToolCall.id) ?? false
+                "
+                :awaiting-approval="
+                  awaitingApprovalToolCallIds?.has(activityToolCall.id) ?? false
+                "
+              />
+              <ReuseCurrentLabel v-else-if="activity" />
+              <template v-else>{{ shownSummary }}</template>
+            </MarkerContent>
+            <Badge
+              v-if="activityFailed"
+              variant="destructive"
+              data-slot="work-block-failed"
+              >{{ t("project.transcript.workBlock.failed") }}</Badge
+            >
+            <MarkerIcon>
+              <ChevronRightIcon
+                class="transition-transform duration-500 ease-out motion-reduce:transition-none"
+                :class="isExpanded && 'rotate-90'"
+              />
+            </MarkerIcon>
+          </span>
         </Transition>
-        <Badge
-          v-if="activityFailed"
-          variant="destructive"
-          data-slot="work-block-failed"
-          >{{ t("project.transcript.workBlock.failed") }}</Badge
-        >
-        <span ref="chevron" class="shrink-0">
-          <MarkerIcon>
-            <ChevronRightIcon
-              class="transition-transform duration-500 ease-out motion-reduce:transition-none"
-              :class="isExpanded && 'rotate-90'"
-            />
-          </MarkerIcon>
-        </span>
       </span>
     </Marker>
 

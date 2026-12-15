@@ -307,8 +307,8 @@ From top to bottom:
      then "Thought for …" once it ends, "Writing" while text that may be the
      final answer is being written, or "Working" while a tool call is
      still being written as the block's first step) and switches as each
-     new step starts, crossfading in place while the arrow glides to its
-     new position; a failed tool call shows a red "Failed" badge
+     new step starts, the whole line, arrow included, crossfading in
+     place; a failed tool call shows a red "Failed" badge
      before the arrow. While the agent is thinking, "Thinking (…)" is
      followed by its latest finished reasoning paragraph, cut off at the end
      of the line, so it stays one paragraph behind. The second line shows
