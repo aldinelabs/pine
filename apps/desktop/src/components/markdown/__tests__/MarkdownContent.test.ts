@@ -611,6 +611,14 @@ describe("MarkdownContent", () => {
     wrapper.unmount();
   });
 
+  it("keeps adjacent markers without definitions as written", async () => {
+    const wrapper = mountMarkdown("现象。[^1][^2] and x^2^");
+    await flushPromises();
+    expect(wrapper.get("p").text()).toBe("现象。[^1][^2] and x2");
+    expect(wrapper.findAll("sup").map((sup) => sup.text())).toEqual(["2"]);
+    wrapper.unmount();
+  });
+
   it("shows a streaming definition only once it is a finished web source", async () => {
     const wrapper = mountMarkdown({
       source: "Claim[^1] and a note[^2].\n\n[^1]: https://exa",

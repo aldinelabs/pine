@@ -85,5 +85,23 @@ export function configurePineMarkdown(md: MarkdownIt): MarkdownIt {
       return true;
     },
   );
+  // A footnote marker whose definition is not in the source (still to
+  // stream in, or never written) is left as text by the footnote rule. Its
+  // caret would then open a superscript that runs to the next marker's
+  // caret, turning `[^1][^2]` into "[", a raised "1][" and "2]". A caret in
+  // that marker shape stays text, so the marker reads as written.
+  md.inline.ruler.before(
+    "emphasis",
+    "pine_footnote_marker_caret",
+    (state: InlineImageState, silent: boolean) => {
+      if (state.src[state.pos] !== "^" || state.src[state.pos - 1] !== "[")
+        return false;
+      if (!/^\^[^\]\s]+\]/u.test(state.src.slice(state.pos, state.posMax)))
+        return false;
+      if (!silent) state.push("text", "", 0).content = "^";
+      state.pos += 1;
+      return true;
+    },
+  );
   return md;
 }
