@@ -8,7 +8,7 @@ Run `bun run build` to create the platform-specific `pine-computer-use/`
 bundle consumed by Electron Forge. The bundle contains the native executable,
 the Pine-branded unpacked Chrome extension, and the upstream license/notice.
 
-See `NOTICE.md`, `LICENSE.upstream`, and `README.upstream.md` for attribution and
+See `NOTICE.md`, `LICENSE.upstream`, `LICENSE.cua`, and `README.upstream.md` for attribution and
 upstream documentation.
 
 Pine's identity for the native runtime (support directory name, native host,

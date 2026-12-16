@@ -432,27 +432,30 @@ enum SkyLight {
     /// Make the target window able to accept routed input without raising it or
     /// switching Spaces. Deliberately skips SLPSSetFrontProcessWithOptions —
     /// omitting it keeps Chromium's user-activation gate open.
+    ///
+    /// The record goes to the target only: it makes that app's AppKit count
+    /// itself active, while WindowServer keeps the user's app in front and the
+    /// keyboard with it. Telling the user's app that it lost focus as well, as
+    /// this once did, made their window go inactive for every action (changed
+    /// after https://github.com/trycua/cua/pull/4943).
     @discardableResult
     static func activateWithoutRaise(pid: pid_t, wid: UInt32) -> Bool {
-        guard let post = postEventRecord, let front = getFrontProcess, let forPID = getProcessForPID
-        else { return false }
-
+        guard let post = postEventRecord, let forPID = getProcessForPID else { return false }
         // PSNs are 8 raw bytes here, not the Swift struct's layout guarantees.
-        var previous = [UInt8](repeating: 0, count: 8)
         var target = [UInt8](repeating: 0, count: 8)
-        let gotPrevious = previous.withUnsafeMutableBufferPointer {
-            front(UnsafeMutableRawPointer($0.baseAddress!)) == 0
-        }
-        guard gotPrevious else { return false }
-
         var psn = ProcessSerialNumber()
         guard forPID(pid, &psn) == 0 else { return false }
         withUnsafeBytes(of: &psn) { raw in for i in 0..<8 { target[i] = raw[i] } }
-
-        // defocus the outgoing front process, then focus the target
-        let defocused = postFocusRecord(post, psn: &previous, wid: wid, focus: false)
-        let focused = postFocusRecord(post, psn: &target, wid: wid, focus: true)
-        return defocused && focused
+        // The app may still count itself active from the last action, with
+        // another of its windows key. Move key status over inside the app; it
+        // can drop the second record while it is handling the first.
+        if let window = axElement(AXUIElementCreateApplication(pid), kAXFocusedWindowAttribute as String),
+           let current = windowID(window), current != wid,
+           postFocusRecord(post, psn: &target, wid: current, focus: false)
+        {
+            usleep(120_000)
+        }
+        return postFocusRecord(post, psn: &target, wid: wid, focus: true)
     }
 
     /// One focus-change event record: 0x01 focuses `wid` in the process, 0x02 defocuses it.
@@ -488,17 +491,21 @@ enum SkyLight {
         return (psn, pid, wid)
     }
 
-    /// `activateWithoutRaise` for the length of one action. Routed input needs
-    /// the target focused, but that focus takes the user's keyboard with it, so
-    /// this waits for a pause in their typing first and the returned loan hands
-    /// their window its focus back. Nil when the target cannot be activated.
+    /// `activateWithoutRaise` for one action. The user's window normally keeps
+    /// the keyboard throughout, but the target may take it in answer to the
+    /// action (it opens a menu, or brings itself to the front), so this waits
+    /// for a pause in their typing first, and the returned loan sorts out the
+    /// keyboard afterwards. Nil when the target cannot be activated.
     static func borrowFocus(pid: pid_t, wid: UInt32) -> FocusLoan? {
         waitForUserPause()
         let user = userFocus()
-        // Keys the person presses while their focus is lent out are held and
-        // given back to their window (see UserKeyHold). Nothing to hold when
-        // the agent works in the window they are already in.
-        let hold = user.flatMap { $0.wid == wid ? nil : UserKeyHold.start() }
+        // The agent works in the window the user is already in: it is active,
+        // and there is nothing to hold or hand back.
+        if let user, user.wid == wid { return FocusLoan(pid: pid, wid: wid, user: user, hold: nil) }
+        KeyFocusGuard.shared.protect(pid)
+        // Keys the person presses meanwhile are held and given back to their
+        // window, in case the target takes the keyboard (see UserKeyHold).
+        let hold = user == nil ? nil : UserKeyHold.start()
         guard activateWithoutRaise(pid: pid, wid: wid) else {
             hold?.finish(replay: true)
             return nil
@@ -507,40 +514,52 @@ enum SkyLight {
     }
 }
 
-/// Focus lent to the agent's window by `SkyLight.borrowFocus`.
+/// One action in the agent's window, started by `SkyLight.borrowFocus`.
 struct FocusLoan {
     let pid: pid_t
     let wid: UInt32
     let user: (psn: [UInt8], pid: pid_t, wid: UInt32)?
-    /// The person's keys held while the agent has their focus.
+    /// The person's keys held during the action.
     let hold: UserKeyHold?
 
-    /// Give the user's window its keyboard focus back, once the target has
-    /// taken the routed events. Kept with the agent when there was nothing to
-    /// return to, when the user was in that very window, or when the action
-    /// opened a menu: an app closes its menus as soon as it loses focus.
+    /// End the action: see that the user's window has the keyboard, then let
+    /// their held keys through.
+    ///
+    /// The target is left believing it is active. Telling it otherwise right
+    /// after a click closed whatever the click had opened and an app closes on
+    /// losing focus, and cut short an app that was slow to react.
     func giveBack(afterKeys keys: Int = 0) {
-        // Held keys go back to the person's window once it has focus again;
-        // when the agent's window keeps focus (a menu it opened), replaying
-        // them would type into that menu, so they are dropped instead.
-        let returned = giveFocusBack(afterKeys: keys)
-        hold?.finish(replay: returned)
+        guard let user, user.wid != wid else {
+            hold?.finish(replay: true)
+            return
+        }
+        // Posted keys are handled after they are posted; hold the user's own
+        // until the app has had time for them.
+        usleep(useconds_t(min(60 + keys * 2, 1500)) * 1000)
+        // A menu the action opens takes the keyboard until the guard, armed
+        // again here in case the action was long, has released it.
+        KeyFocusGuard.shared.protect(pid)
+        if SkyLight.keyFocusPid() == pid {
+            _ = waitUntil(0.25) { SkyLight.keyFocusPid() != pid }
+        }
+        hold?.finish(replay: settleKeyboard(user))
     }
 
-    private func giveFocusBack(afterKeys keys: Int) -> Bool {
-        guard let user, user.wid != wid, let post = SkyLight.postEventRecord,
-              let forPID = SkyLight.getProcessForPID
-        else { return false }
-        // Posted keys are handled after they are posted; let the app finish
-        // them while it still has focus.
-        usleep(useconds_t(min(60 + keys * 2, 1500)) * 1000)
-        // A click's menu opens a moment after the click, so look a few times.
-        for attempt in 0..<(keys == 0 ? 8 : 1) {
-            if attempt > 0 { usleep(15_000) }
-            if menuOpen(in: pid) { return false }
-        }
+    /// Give the user's window its focus back if the keyboard left it, and
+    /// return whether their held keys may follow: not while the agent's app has
+    /// the keyboard, where they would be typed into it.
+    private func settleKeyboard(_ user: (psn: [UInt8], pid: pid_t, wid: UInt32)) -> Bool {
+        guard let holder = SkyLight.keyFocusPid() else { return !menuOpen(in: pid) }
+        if holder == user.pid { return true }
+        // The target came to the front, or the user switched apps: their old
+        // window is not the one to focus.
+        guard SkyLight.frontPid() == user.pid else { return holder != pid }
+        // A menu the guard could not release closes as soon as its app loses
+        // focus, so it keeps the keyboard.
+        if menuOpen(in: pid) { return false }
+        guard let post = SkyLight.postEventRecord, let forPID = SkyLight.getProcessForPID else { return holder != pid }
         var psn = ProcessSerialNumber()
-        guard forPID(pid, &psn) == 0 else { return false }
+        guard forPID(pid, &psn) == 0 else { return holder != pid }
         var target = [UInt8](repeating: 0, count: 8)
         withUnsafeBytes(of: &psn) { raw in for i in 0..<8 { target[i] = raw[i] } }
         var theirs = user.psn
@@ -579,11 +598,12 @@ extension SkyLight {
     /// Stamp the window-routing fields and deliver the event.
     static func postMouse(
         _ event: CGEvent, pid: pid_t, wid: UInt32, windowOrigin: CGPoint,
-        screen: CGPoint, clickState: Int64, button: Int64, subtype: Int64, gestureTime: Int64
+        screen: CGPoint, clickState: Int64, button: Int64, subtype: Int64, gestureTime: Int64,
+        windowPoint: CGPoint? = nil
     ) {
         guard let setField = setIntField, let setWindowLocation else { return }
         let ptr = Unmanaged.passUnretained(event).toOpaque()
-        setWindowLocation(ptr, CGPoint(x: screen.x - windowOrigin.x, y: screen.y - windowOrigin.y))
+        setWindowLocation(ptr, windowPoint ?? CGPoint(x: screen.x - windowOrigin.x, y: screen.y - windowOrigin.y))
         let w = Int64(wid)
         setField(ptr, 1, clickState)   // click state
         setField(ptr, 3, button)       // button number
@@ -905,6 +925,10 @@ func backgroundClick(_ target: WindowTarget, at point: CGPoint, clickCount: Int)
                            screen: point, clickState: 0, button: 0, subtype: 3, gestureTime: time)
     }
     usleep(12_000)
+    // In the window the user is working in, the app is active already.
+    if loan.user?.wid != target.wid, isChromiumApp(target.pid) {
+        primeChromium(target, source: src, time: time)
+    }
     var delivered = false
     guard clickCount > 0 else { return false }
     for i in 1...clickCount {
@@ -922,6 +946,26 @@ func backgroundClick(_ target: WindowTarget, at point: CGPoint, clickCount: Int)
         if i < clickCount { usleep(80_000) }
     }
     return delivered
+}
+
+/// Chromium takes a click in a background window only after an earlier press
+/// has made it count the user as active, so send it one that lands on nothing
+/// first. The recipe is cua-driver's. Its window point is far outside rather
+/// than (-1, -1): macOS 27 reads that as the window's resize edge and repeats
+/// the press half a second later (https://github.com/trycua/cua/pull/9358).
+/// Other apps do not need it, and a press outside can close their popovers.
+func primeChromium(_ target: WindowTarget, source: CGEventSource?, time: Int64) {
+    let outside = CGPoint(x: -1, y: -1)
+    for type in [CGEventType.leftMouseDown, .leftMouseUp] {
+        guard let event = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: outside, mouseButton: .left)
+        else { return }
+        SkyLight.postMouse(event, pid: target.pid, wid: target.wid, windowOrigin: target.origin,
+                           screen: outside, clickState: 1, button: 0, subtype: 3, gestureTime: time,
+                           windowPoint: CGPoint(x: -10_000, y: -10_000))
+        usleep(1_000)
+    }
+    // Far enough apart for Chromium to see two gestures.
+    usleep(100_000)
 }
 
 func backgroundScroll(_ target: WindowTarget, at point: CGPoint, dx: Int32, dy: Int32, steps: Int) -> Bool {
@@ -1706,6 +1750,8 @@ func toolClick(_ args: [String: Any]) -> String {
             )
         }
         if axActions(el).contains(kAXPressAction as String), clickCount == 1, !isInWebContent(el) {
+            // The press may open a menu, which would take the user's keyboard.
+            if let pid = pidOf(el) { KeyFocusGuard.shared.protect(pid) }
             if AXUIElementPerformAction(el, kAXPressAction as CFString) == .success {
                 let label = axString(el, kAXTitleAttribute as String) ?? axString(el, kAXDescriptionAttribute as String) ?? id
                 return "pressed \(id) \"\(label)\" via AXPress"
@@ -2062,6 +2108,7 @@ func toolActivateApp(_ args: [String: Any]) -> String {
     }
     // Requests are handled off the main thread; NSRunningApplication.activate is
     // AppKit and belongs on main.
+    KeyFocusGuard.shared.standDown()
     DispatchQueue.main.sync { resolved.app.activate(options: []) }
     usleep(250_000)
     return "activated \(resolved.app.localizedName ?? query) (pid \(resolved.app.processIdentifier))"
@@ -2736,6 +2783,7 @@ func toolRightClick(_ args: [String: Any]) -> String {
         return "right-clicked at (\(Int(point.x)), \(Int(point.y))) in background"
     }
     // The accessibility way to open a context menu, with no pointer at all.
+    if let pid = element.flatMap({ pidOf($0) }) { KeyFocusGuard.shared.protect(pid) }
     if let element, axActions(element).contains(kAXShowMenuAction as String),
        AXUIElementPerformAction(element, kAXShowMenuAction as CFString) == .success
     {
@@ -2921,7 +2969,10 @@ func refuseSecureFieldInput(_ element: AXUIElement, _ id: String) -> String? {
     if let pid = pidOf(element),
         let app = NSRunningApplication(processIdentifier: pid)
     {
-        if raise { DispatchQueue.main.sync { app.activate(options: []) } }
+        if raise {
+            KeyFocusGuard.shared.standDown()
+            DispatchQueue.main.sync { app.activate(options: []) }
+        }
         handedBackTo = app.localizedName ?? handedBackTo
     }
     return "handed control to the user: \(id) is a password field, so it was focused in "

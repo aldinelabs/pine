@@ -140,6 +140,10 @@ cpSync(
   path.join(packageRoot, "LICENSE.upstream"),
   path.join(outputRoot, "LICENSE.munim"),
 );
+cpSync(
+  path.join(packageRoot, "LICENSE.cua"),
+  path.join(outputRoot, "LICENSE.cua"),
+);
 cpSync(path.join(packageRoot, "NOTICE.md"), path.join(outputRoot, "NOTICE.md"));
 
 console.log(

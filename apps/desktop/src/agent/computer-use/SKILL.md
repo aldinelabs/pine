@@ -26,11 +26,11 @@ same task more reliably.
 5. Use `wait` after navigation, animation, or launching an app. Never infer that
    a click succeeded from the call alone.
 6. Keep the user's focus undisturbed. Coordinate clicks, right-clicks, hovers,
-   scrolls, drags and most key presses in a desktop app take keyboard focus
-   from the user's window for a moment, which the user sees as flicker. When
-   either would do the step, choose one that leaves focus alone: `click` with
-   an `element_id`, `set_value`, `select_text`, or the `browser_*` tools for a
-   Pine-owned tab.
+   scrolls, drags and most key presses in a desktop app delay what the user
+   types meanwhile, and one that opens a menu can take their keyboard. When
+   either would do the step, choose one that leaves the keyboard alone: `click`
+   with an `element_id`, `set_value`, `select_text`, or the `browser_*` tools
+   for a Pine-owned tab.
    Read the clipboard with `clipboard_read` only for text that was deliberately
    copied for the task.
 
