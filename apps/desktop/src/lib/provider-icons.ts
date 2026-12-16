@@ -42,6 +42,7 @@ import xiaomiMimoIcon from "@lobehub/icons-static-svg/icons/xiaomimimo.svg";
 import zhipuIcon from "@lobehub/icons-static-svg/icons/zhipu-color.svg";
 import antgroupMonoIcon from "@lobehub/icons-static-svg/icons/antgroup.svg";
 import azureMonoIcon from "@lobehub/icons-static-svg/icons/azure.svg";
+import basetenIcon from "@lobehub/icons-static-svg/icons/baseten.svg";
 import bedrockMonoIcon from "@lobehub/icons-static-svg/icons/bedrock.svg";
 import cerebrasMonoIcon from "@lobehub/icons-static-svg/icons/cerebras.svg";
 import cloudflareMonoIcon from "@lobehub/icons-static-svg/icons/cloudflare.svg";
@@ -55,6 +56,7 @@ import minimaxMonoIcon from "@lobehub/icons-static-svg/icons/minimax.svg";
 import mistralMonoIcon from "@lobehub/icons-static-svg/icons/mistral.svg";
 import nvidiaMonoIcon from "@lobehub/icons-static-svg/icons/nvidia.svg";
 import openrouterMonoIcon from "@lobehub/icons-static-svg/icons/openrouter.svg";
+import qwenMonoIcon from "@lobehub/icons-static-svg/icons/qwen.svg";
 import togetherMonoIcon from "@lobehub/icons-static-svg/icons/together.svg";
 import vertexaiMonoIcon from "@lobehub/icons-static-svg/icons/vertexai.svg";
 import workersaiMonoIcon from "@lobehub/icons-static-svg/icons/workersai.svg";
@@ -89,11 +91,12 @@ const PROVIDER_ICONS = {
   microsoft: { src: microsoftIcon },
   nova: { src: novaIcon },
   perplexity: { src: perplexityIcon },
-  qwen: { src: qwenIcon },
+  qwen: { monoSrc: qwenMonoIcon, src: qwenIcon },
   stepfun: { src: stepfunIcon },
   antgroup: { monoSrc: antgroupMonoIcon, src: antGroupIcon },
   anthropic: { monochrome: true, src: anthropicIcon },
   azure: { monoSrc: azureMonoIcon, src: azureIcon },
+  baseten: { monochrome: true, src: basetenIcon },
   bedrock: { monoSrc: bedrockMonoIcon, src: amazonBedrockIcon },
   cerebras: { monoSrc: cerebrasMonoIcon, src: cerebrasIcon },
   cloudflare: { monoSrc: cloudflareMonoIcon, src: cloudflareIcon },
@@ -131,6 +134,7 @@ const PROVIDER_ALIASES: Readonly<Record<string, ProviderIconId>> = {
   azureopenai: "azure",
   azureopenairesponses: "azure",
   bedrock: "bedrock",
+  baseten: "baseten",
   cerebras: "cerebras",
   cloudflare: "cloudflare",
   cloudflareaigateway: "cloudflare",
@@ -159,6 +163,10 @@ const PROVIDER_ALIASES: Readonly<Record<string, ProviderIconId>> = {
   opencode: "opencode",
   opencodego: "opencode",
   openrouter: "openrouter",
+  qwentokenplan: "qwen",
+  qwentokenplancn: "qwen",
+  qwentokenplanindividual: "qwen",
+  qwentokenplanindividualcn: "qwen",
   together: "together",
   togetherai: "together",
   vercel: "vercel",

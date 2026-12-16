@@ -141,6 +141,7 @@ describe("monoIconSource", () => {
     for (const provider of [
       "amazon-bedrock",
       "azure-openai-responses",
+      "baseten",
       "deepseek",
       "google",
       "google-vertex",
@@ -149,6 +150,10 @@ describe("monoIconSource", () => {
       "minimax",
       "mistral",
       "openrouter",
+      "qwen-token-plan",
+      "qwen-token-plan-cn",
+      "qwen-token-plan-individual",
+      "qwen-token-plan-individual-cn",
       "zai",
     ]) {
       const icon = resolveProviderIcon(provider);
