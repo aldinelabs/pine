@@ -72,8 +72,11 @@ import { ModelBackportSync } from "../backports/sync";
 import { fetchOctavoUsage, OCTAVO_BASE_URL, octavoProvider } from "../octavo";
 import {
   OCTAVO_PROVIDER_ID,
+  type DiscoverOctavoModelsResult,
   type OctavoUsageResult,
 } from "../../shared/octavo";
+
+const OCTAVO_MODELS_FRESH_FOR_MS = 60_000;
 
 interface PendingAuthPrompt {
   loginId: string;
@@ -96,6 +99,10 @@ export class PineModelService {
   private readonly modelRuntimes = new Map<string, Promise<ModelRuntime>>();
   private readonly piProviderSyncs = new Map<string, PiProviderSync>();
   private readonly backportSyncs = new Map<string, ModelBackportSync>();
+  private readonly octavoChecks = new WeakMap<
+    ModelRuntime,
+    { at: number; done: Promise<void> }
+  >();
   private readonly loginControllers = new Map<string, AbortController>();
   private readonly pendingAuthPrompts = new Map<string, PendingAuthPrompt>();
 
@@ -157,8 +164,9 @@ export class PineModelService {
   private async addOctavo(runtime: ModelRuntime): Promise<void> {
     runtime.registerNativeProvider(
       octavoProvider({
+        find: (providerId, modelId) => runtime.getModel(providerId, modelId),
         // The backports are part of OpenAI's list by now.
-        findModelByName: (name) =>
+        findByName: (name) =>
           runtime.getModels("openai").find((model) => model.name === name),
       }),
     );
@@ -171,8 +179,34 @@ export class PineModelService {
     if (runtime.getModels(OCTAVO_PROVIDER_ID).length === 0) await refreshed;
   }
 
+  /**
+   * Looks for models added to or removed from the user's key, unless Pine
+   * looked moments ago; a check already under way is shared.
+   */
+  async discoverOctavoModels(
+    agentDir: string,
+  ): Promise<DiscoverOctavoModelsResult> {
+    const runtime = await this.getModelRuntime(agentDir);
+    if (!runtime.hasConfiguredAuth(OCTAVO_PROVIDER_ID)) {
+      return { connected: false };
+    }
+    const check = this.octavoChecks.get(runtime);
+    if (!check || Date.now() - check.at >= OCTAVO_MODELS_FRESH_FOR_MS) {
+      await this.refreshOctavoModels(runtime);
+    } else {
+      await check.done;
+    }
+    return { connected: true };
+  }
+
+  private refreshOctavoModels(runtime: ModelRuntime): Promise<void> {
+    const done = this.readOctavoModels(runtime);
+    this.octavoChecks.set(runtime, { at: Date.now(), done });
+    return done;
+  }
+
   /** Keeps the known models when Octavo cannot be reached. */
-  private async refreshOctavoModels(runtime: ModelRuntime): Promise<void> {
+  private async readOctavoModels(runtime: ModelRuntime): Promise<void> {
     const result = await runtime
       .refresh({ providers: [OCTAVO_PROVIDER_ID], force: true })
       .catch((error: unknown) => ({

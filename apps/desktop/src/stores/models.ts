@@ -18,6 +18,7 @@ import type {
   UpdateCustomProviderRequest,
 } from "@/shared/models";
 import { rememberedThinkingLevel } from "@/shared/models";
+import { OCTAVO_PROVIDER_ID } from "@/shared/octavo";
 import { preferenceStorage } from "@/lib/preferenceStorage";
 
 interface ProviderLoginState {
@@ -400,7 +401,25 @@ export const useModelsStore = defineStore("models", () => {
     });
   }
 
+  /** Shows the known catalog at once, then Octavo's current model list. */
   async function load(): Promise<void> {
+    await loadCatalog();
+    void discoverOctavoModels();
+  }
+
+  /** The known models stay when Octavo cannot be reached. */
+  async function discoverOctavoModels(): Promise<void> {
+    const octavo = providers.value.find(({ id }) => id === OCTAVO_PROVIDER_ID);
+    if (!octavo?.configured) return;
+    try {
+      const { connected } = await window.pine.discoverOctavoModels();
+      if (connected) await loadCatalog();
+    } catch {
+      // The next time a model list opens, Pine looks again.
+    }
+  }
+
+  async function loadCatalog(): Promise<void> {
     isLoading.value = true;
     try {
       const nextCatalog = await window.pine.getModelCatalog();

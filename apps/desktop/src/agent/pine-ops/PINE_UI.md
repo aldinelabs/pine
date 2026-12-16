@@ -1346,6 +1346,10 @@ the user opens themselves do not pulse.
     does not mean the limit is used up. A key that Octavo rejects says so
     and needs "Replace key". Octavo is also in the model picker's provider
     list, and its models appear in every model picker for chat models.
+    Models added to or removed from the key show up by themselves: Pine
+    looks again when it starts and when a model picker or Settings opens.
+    Context window, thinking levels, image input and prices come from Octavo
+    and Pi's model catalog.
   - Agent, in two titled groups:
     - Behavior: Interactive answers switch (enabled by default;
       in WeChat an interactive answer arrives as text, lists and tables; its

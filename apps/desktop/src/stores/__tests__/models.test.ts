@@ -436,3 +436,31 @@ describe("session model selections", () => {
     expect(store.selectionFor("session")).toBeUndefined();
   });
 });
+
+it("shows the known catalog first, then Octavo's current model list", async () => {
+  const octavo = (...ids: string[]): PineModelCatalog => ({
+    models: ids.map((id) => ({ ...alpha, id, providerId: "octavo" })),
+    providers: [{ ...catalog.providers[0], id: "octavo", name: "Octavo" }],
+  });
+  let discover!: (result: { connected: boolean }) => void;
+  const discovered = new Promise<{ connected: boolean }>(
+    (resolve) => (discover = resolve),
+  );
+  const getModelCatalog = vi
+    .fn()
+    .mockResolvedValueOnce(octavo("old"))
+    .mockResolvedValue(octavo("old", "new"));
+  Object.assign(window.pine, {
+    getModelCatalog,
+    discoverOctavoModels: () => discovered,
+  });
+  const store = useModelsStore();
+
+  await store.load();
+  expect(store.models.map(({ id }) => id)).toEqual(["old"]);
+  discover({ connected: true });
+  await vi.waitFor(() =>
+    expect(store.models.map(({ id }) => id)).toEqual(["old", "new"]),
+  );
+  expect(getModelCatalog).toHaveBeenCalledTimes(2);
+});

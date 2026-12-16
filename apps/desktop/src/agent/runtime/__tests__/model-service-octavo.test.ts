@@ -16,6 +16,7 @@ vi.mock("../../media/video-models", () => ({
 const KEY = "sk-octavo-test";
 const FISH = "大肥鱼 V4.1 极速版";
 const MODELS_URL = "https://api.aldine.cn/octavo/v1/models";
+const DETAILS_URL = "https://api.aldine.cn/octavo/v1/model/info";
 const INFO_URL = "https://api.aldine.cn/octavo/key/info";
 const CHAT_URL = "https://api.aldine.cn/octavo/v1/chat/completions";
 
@@ -87,6 +88,8 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  // Let a check still under way finish against the stub, not the network.
+  await service.discoverOctavoModels(agentDir);
   service.dispose();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -136,7 +139,7 @@ describe("Octavo models", () => {
       contextWindow: 128_000,
     });
     expect(new Set(requests.map(({ url }) => url))).toEqual(
-      new Set([MODELS_URL]),
+      new Set([MODELS_URL, DETAILS_URL]),
     );
     expect(
       requests.every(({ authorization }) => authorization === `Bearer ${KEY}`),
@@ -166,6 +169,67 @@ describe("Octavo models", () => {
     respond = () => json({}, 502);
     service = createService(KEY);
     expect(await octavoModels()).toHaveLength(2);
+  });
+
+  it("finds models added to or removed from the key while running", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      await saveKey();
+      expect(await octavoModels()).toHaveLength(2);
+      respond = () => modelList(FISH, "GPT-6 Luna");
+      await service.discoverOctavoModels(agentDir);
+      expect((await octavoModels()).map((model) => model.id)).toContain(
+        "GPT-6.3 Astra",
+      );
+      vi.setSystemTime(Date.now() + 61_000);
+      expect(await service.discoverOctavoModels(agentDir)).toEqual({
+        connected: true,
+      });
+      expect((await octavoModels()).map((model) => model.id)).toEqual([
+        FISH,
+        "GPT-6 Luna",
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("takes each model's parameters from Octavo's own description", async () => {
+    await saveKey();
+    let detailsStatus = 200;
+    respond = (url) =>
+      url === DETAILS_URL
+        ? json(
+            {
+              data: [
+                {
+                  model_name: FISH,
+                  litellm_params: { model: "deepseek/deepseek-flash" },
+                  model_info: { mode: "chat", supports_reasoning: true },
+                },
+                {
+                  model_name: "drawing",
+                  model_info: { mode: "image_generation" },
+                },
+              ],
+            },
+            detailsStatus,
+          )
+        : modelList(FISH, "drawing");
+    const expected = {
+      id: FISH,
+      name: FISH,
+      reasoning: true,
+      contextWindow: 1_000_000,
+      input: ["text", "image"],
+      supportedThinkingLevels: ["off", "low", "high", "max"],
+    };
+    expect(await octavoModels()).toMatchObject([expected]);
+
+    // A hiccup of the description keeps what it said before.
+    detailsStatus = 502;
+    await service.refreshModelCatalog(agentDir).catch(() => undefined);
+    expect((await octavoModels())[0]).toMatchObject(expected);
   });
 
   it("stays a built-in service when a model is added to it by hand", async () => {

@@ -2,6 +2,12 @@
 export const OCTAVO_PROVIDER_ID = "octavo";
 
 export const GET_OCTAVO_USAGE_CHANNEL = "octavo:usage" as const;
+export const DISCOVER_OCTAVO_MODELS_CHANNEL = "octavo:discover-models" as const;
+
+/** `connected` is false without a key, so there is no list to read again. */
+export interface DiscoverOctavoModelsResult {
+  connected: boolean;
+}
 
 /** What one Octavo key has used and may use; amounts are in US dollars. */
 export interface OctavoUsage {

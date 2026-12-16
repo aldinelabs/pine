@@ -22,6 +22,7 @@ export function createAgentHost(sessionSummary: PineSessionSummary): AgentHost {
     getModelCatalog: vi.fn().mockResolvedValue({ models: [], providers: [] }),
     getPiProvidersStatus: vi.fn(),
     syncPiProviders: vi.fn(),
+    discoverOctavoModels: vi.fn().mockResolvedValue({ connected: false }),
     getOctavoUsage: vi.fn().mockResolvedValue({ status: "not-connected" }),
     refreshModelCatalog: vi
       .fn()

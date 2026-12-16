@@ -9,7 +9,10 @@ import type {
 } from "../shared/liveTranslation";
 import { randomUUID } from "node:crypto";
 import type { PiProvidersStatus } from "../shared/piProviders";
-import type { OctavoUsageResult } from "../shared/octavo";
+import type {
+  DiscoverOctavoModelsResult,
+  OctavoUsageResult,
+} from "../shared/octavo";
 import type { McpStatusSnapshot } from "pi-mcp-adapter";
 import type {
   BackgroundTaskResult,
@@ -148,6 +151,7 @@ export interface AgentHost {
   getPiProvidersStatus(agentDir: string): Promise<PiProvidersStatus>;
   syncPiProviders(agentDir: string): Promise<PiProvidersStatus>;
   getOctavoUsage(agentDir: string): Promise<OctavoUsageResult>;
+  discoverOctavoModels(agentDir: string): Promise<DiscoverOctavoModelsResult>;
   addCustomModel(
     agentDir: string,
     request: AddCustomModelRequest,
@@ -449,6 +453,10 @@ export class AgentProcessHost implements AgentHost {
 
   getPiProvidersStatus(agentDir: string): Promise<PiProvidersStatus> {
     return this.request({ type: "pi-providers:status", agentDir });
+  }
+
+  discoverOctavoModels(agentDir: string): Promise<DiscoverOctavoModelsResult> {
+    return this.request({ type: "octavo:discover-models", agentDir });
   }
 
   getOctavoUsage(agentDir: string): Promise<OctavoUsageResult> {
