@@ -237,7 +237,7 @@ function modelRowText(model: { id: string; name: string }): string {
   return `${model.name}${model.id}`;
 }
 
-/** Pine's own service leads the provider list, set apart by a border. */
+/** Aldine's own service leads the provider list, set apart by a border. */
 function isFeatured(provider: PineProviderDescriptor): boolean {
   return provider.id === OCTAVO_PROVIDER_ID;
 }

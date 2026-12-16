@@ -186,8 +186,7 @@ export default {
         "이 기기는 지금 연결이 끊기며, 다시 연결하려면 다시 페어링해야 합니다.",
     },
     octavo: {
-      description:
-        "Pine의 공식 추론 서비스입니다. Octavo 키를 추가하면 Pine에서 해당 모델을 사용할 수 있습니다.",
+      description: "Aldine의 공식 추론 서비스로, 현재 비공개 테스트 중입니다.",
       connected:
         "연결되었습니다. 모델 메뉴에서 Octavo 모델을 선택할 수 있습니다.",
       connect: "키 추가",

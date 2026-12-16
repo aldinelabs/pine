@@ -177,8 +177,7 @@ export default {
       removeDescription: "這臺裝置會立即斷開，需要重新配對才能再次連線。",
     },
     octavo: {
-      description:
-        "Pine 官方推理服務。新增你的 Octavo 金鑰，即可在 Pine 中使用其中的模型。",
+      description: "Aldine 官方推理服務，目前處於封閉測試階段。",
       connected: "已連接。可在模型選單中選擇 Octavo 的模型。",
       connect: "新增金鑰",
       replaceKey: "更換金鑰",

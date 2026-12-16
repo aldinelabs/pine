@@ -1,4 +1,4 @@
-/** Octavo is Pine's own inference service: an OpenAI-compatible gateway. */
+/** Octavo is Aldine's inference service: an OpenAI-compatible gateway. */
 export const OCTAVO_PROVIDER_ID = "octavo";
 export const OCTAVO_PROVIDER_NAME = "Octavo by Aldine";
 

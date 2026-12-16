@@ -190,7 +190,7 @@ export default {
     },
     octavo: {
       description:
-        "Le service d’inférence de Pine. Ajoutez votre clé Octavo pour utiliser ses modèles dans Pine.",
+        "Le service d’inférence officiel d’Aldine, actuellement en bêta fermée.",
       connected:
         "Connecté. Les modèles d’Octavo se trouvent dans le menu des modèles.",
       connect: "Ajouter une clé",

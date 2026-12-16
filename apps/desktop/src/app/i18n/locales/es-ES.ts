@@ -191,7 +191,7 @@ export default {
     },
     octavo: {
       description:
-        "El servicio de inferencia propio de Pine. Añade tu clave de Octavo para usar sus modelos en Pine.",
+        "El servicio de inferencia oficial de Aldine, actualmente en beta cerrada.",
       connected:
         "Conectado. Los modelos de Octavo están en el menú de modelos.",
       connect: "Añadir clave",

@@ -191,7 +191,7 @@ export default {
     },
     octavo: {
       description:
-        "Der eigene Inferenzdienst von Pine. Füge deinen Octavo-Schlüssel hinzu, um die Modelle in Pine zu nutzen.",
+        "Der offizielle Inferenzdienst von Aldine, derzeit in der geschlossenen Beta.",
       connected: "Verbunden. Die Modelle von Octavo findest du im Modellmenü.",
       connect: "Schlüssel hinzufügen",
       replaceKey: "Schlüssel ersetzen",

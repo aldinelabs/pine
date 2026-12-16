@@ -191,7 +191,7 @@ export default {
     },
     octavo: {
       description:
-        "Pine 公式の推論サービスです。Octavo のキーを追加すると、そのモデルを Pine で使えます。",
+        "Aldine 公式の推論サービスです。現在クローズドベータ中です。",
       connected: "接続済みです。Octavo のモデルはモデルメニューで選べます。",
       connect: "キーを追加",
       replaceKey: "キーを変更",

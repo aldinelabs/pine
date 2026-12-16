@@ -187,7 +187,7 @@ export default {
     },
     octavo: {
       description:
-        "Pine's own inference service. Add your Octavo key to use its models in Pine.",
+        "Aldine's official inference service, currently in closed beta.",
       connected: "Connected. Octavo's models are in the model menu.",
       connect: "Add key",
       replaceKey: "Replace key",
