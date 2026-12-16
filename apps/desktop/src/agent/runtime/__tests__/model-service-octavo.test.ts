@@ -23,8 +23,12 @@ const CHAT_URL = "https://api.aldine.cn/octavo/v1/chat/completions";
 let agentDir: string;
 let service: PineModelService;
 let respond: (url: string, init?: RequestInit) => Response;
-const requests: { url: string; authorization: string | null; body?: string }[] =
-  [];
+const requests: {
+  url: string;
+  authorization: string | null;
+  session: string | null;
+  body?: string;
+}[] = [];
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -70,11 +74,11 @@ beforeEach(async () => {
     vi.fn((input: string | URL | Request, init?: RequestInit) => {
       const request = input instanceof Request ? input : undefined;
       const url = input instanceof Request ? input.url : input.toString();
+      const headers = new Headers(init?.headers ?? request?.headers);
       requests.push({
         url,
-        authorization: new Headers(init?.headers ?? request?.headers).get(
-          "authorization",
-        ),
+        authorization: headers.get("authorization"),
+        session: headers.get("x-litellm-session-id"),
         ...(typeof init?.body === "string" ? { body: init.body } : {}),
       });
       return Promise.resolve(respond(url, init));
@@ -279,6 +283,32 @@ describe("Octavo models", () => {
       stream: true,
       messages: [{ role: "system" }, { role: "user" }],
     });
+  });
+
+  it("names the conversation on every chat request", async () => {
+    await saveKey();
+    const runtime = await service.getModelRuntime(agentDir);
+    const model = runtime.getModel("octavo", FISH)!;
+    const context = {
+      messages: [{ role: "user" as const, content: "Hi", timestamp: 1 }],
+    };
+    respond = () =>
+      new Response("data: [DONE]\n\n", {
+        headers: { "content-type": "text/event-stream" },
+      });
+    await runtime.completeSimple(model, context, { sessionId: "chat-1" });
+    await runtime.completeSimple(model, context, { sessionId: "chat-1" });
+    // One-off calls, such as titles, go through either entry point.
+    await runtime.completeSimple(model, context);
+    await runtime.complete(model, context);
+
+    const sessions = requests
+      .filter(({ url }) => url === CHAT_URL)
+      .map(({ session }) => session);
+    expect(sessions.slice(0, 2)).toEqual(["chat-1", "chat-1"]);
+    expect(sessions[2]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(sessions[3]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(sessions[3]).not.toBe(sessions[2]);
   });
 });
 

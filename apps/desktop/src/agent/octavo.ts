@@ -1,8 +1,11 @@
+import { randomUUID } from "node:crypto";
 import {
   createProvider,
   type ApiKeyAuth,
   type Model,
   type Provider,
+  type ProviderStreams,
+  type StreamOptions,
 } from "@earendil-works/pi-ai";
 import { openAICompletionsApi } from "@earendil-works/pi-ai/api/openai-completions.lazy";
 import {
@@ -22,6 +25,7 @@ const OCTAVO_URL = "https://api.aldine.cn/octavo";
 export const OCTAVO_BASE_URL = `${OCTAVO_URL}/v1`;
 const OCTAVO_KEY_INFO_URL = `${OCTAVO_URL}/key/info`;
 const REQUEST_TIMEOUT_MS = 10_000;
+const SESSION_HEADER = "x-litellm-session-id";
 
 class OctavoHttpError extends Error {
   constructor(readonly status: number) {
@@ -42,7 +46,7 @@ export function octavoProvider(
     baseUrl: OCTAVO_BASE_URL,
     auth: { apiKey: octavoKeyAuth },
     models: [],
-    api: openAICompletionsApi(),
+    api: withSessionHeader(openAICompletionsApi()),
     fetchModels: async ({ credential, baseUrl, signal, stored }) => {
       const key =
         credential?.type === "api_key" ? credential.key?.trim() : undefined;
@@ -70,6 +74,30 @@ export function octavoProvider(
       });
     },
   });
+}
+
+/**
+ * Octavo routes a conversation's requests by this header. A one-off call such
+ * as a title belongs to no conversation, so it gets an id of its own.
+ */
+function withSessionHeader(streams: ProviderStreams): ProviderStreams {
+  const headersFor = (options?: StreamOptions) => ({
+    [SESSION_HEADER]: options?.sessionId ?? randomUUID(),
+    ...options?.headers,
+  });
+  return {
+    ...streams,
+    stream: (model, context, options) =>
+      streams.stream(model, context, {
+        ...options,
+        headers: headersFor(options),
+      }),
+    streamSimple: (model, context, options) =>
+      streams.streamSimple(model, context, {
+        ...options,
+        headers: headersFor(options),
+      }),
+  };
 }
 
 const octavoKeyAuth: ApiKeyAuth = {
