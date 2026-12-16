@@ -29,6 +29,7 @@ import type {
   PineModelDescriptor,
   PineProviderDescriptor,
 } from "@/shared/models";
+import { OCTAVO_PROVIDER_ID } from "@/shared/octavo";
 import { useAutoApprovalStore } from "@/stores/autoApproval";
 import { pineModelKey, useModelsStore } from "@/stores/models";
 import ModelCapabilities from "./ModelCapabilities.vue";
@@ -72,6 +73,8 @@ const ROW_HEIGHT = {
   heading: 28,
   model: 50,
   provider: 50,
+  /** A provider row plus 4px clear above and below its border. */
+  featuredProvider: 58,
   separator: 9,
 } as const;
 
@@ -234,6 +237,11 @@ function modelRowText(model: { id: string; name: string }): string {
   return `${model.name}${model.id}`;
 }
 
+/** Pine's own service leads the provider list, set apart by a border. */
+function isFeatured(provider: PineProviderDescriptor): boolean {
+  return provider.id === OCTAVO_PROVIDER_ID;
+}
+
 function providerRowText(provider: PineProviderDescriptor): string {
   return `${provider.name}${provider.id}`;
 }
@@ -278,9 +286,13 @@ const rows = computed<PickerRow[]>(() => {
       });
     }
 
-    const providers = modelsStore.providers.filter((provider) =>
+    const matches = modelsStore.providers.filter((provider) =>
       includes(providerRowText(provider)),
     );
+    const providers = [
+      ...matches.filter(isFeatured),
+      ...matches.filter((provider) => !isFeatured(provider)),
+    ];
     if (providers.length > 0) {
       result.push(
         {
@@ -291,7 +303,9 @@ const rows = computed<PickerRow[]>(() => {
           text: t("providers.picker.all"),
         },
         ...providers.map((provider): PickerRow => ({
-          height: ROW_HEIGHT.provider,
+          height: isFeatured(provider)
+            ? ROW_HEIGHT.featuredProvider
+            : ROW_HEIGHT.provider,
           id: rowId("provider", provider.id),
           kind: "provider",
           provider,
@@ -708,7 +722,14 @@ function withSearchReset(action: () => void): void {
 
         <ListboxItem
           v-else-if="row.kind === 'provider'"
-          :class="ROW_CLASS"
+          :class="
+            cn(
+              ROW_CLASS,
+              isFeatured(row.provider) &&
+                'my-1 h-[calc(100%-0.5rem)] border border-primary/50 px-[7px]',
+            )
+          "
+          :data-featured="isFeatured(row.provider) || undefined"
           data-picker-row="provider"
           :data-value="`${row.provider.name} ${row.provider.id}`"
           :disabled="

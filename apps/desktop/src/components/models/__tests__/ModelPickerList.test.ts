@@ -102,18 +102,22 @@ const catalog: PineModelCatalog = {
 
 type Purpose = "session" | "image" | "video";
 
-function mountList(purpose: Purpose = "session") {
+function mountList(
+  purpose: Purpose = "session",
+  view: "models" | "providers" = "models",
+  shown: PineModelCatalog = catalog,
+) {
   const pinia = createPinia();
   setActivePinia(pinia);
-  useModelsStore().catalog = catalog;
+  useModelsStore().catalog = shown;
 
   const Host = defineComponent({
     components: { Command, CommandInput, ModelPickerList },
-    setup: () => ({ purpose }),
+    setup: () => ({ purpose, view }),
     template: `
       <Command>
         <CommandInput placeholder="search" />
-        <ModelPickerList :favorite-keys="[]" :purpose="purpose" view="models" />
+        <ModelPickerList :favorite-keys="[]" :purpose="purpose" :view="view" />
       </Command>
     `,
   });
@@ -230,5 +234,30 @@ describe("ModelPickerList", () => {
     expect(mediaRowValues(wrapper, "video")).toEqual([
       "OpenRouter Video A vendor/video-a",
     ]);
+  });
+
+  it("puts Octavo first among the providers and sets it apart", () => {
+    const wrapper = mountList("session", "providers", {
+      ...catalog,
+      providers: [
+        ...catalog.providers,
+        { ...catalog.providers[2], id: "octavo", name: "Octavo" },
+      ],
+    });
+    expect(
+      wrapper
+        .findAll("[data-picker-row=provider]")
+        .map((row) => row.attributes("data-value")),
+    ).toEqual([
+      "Octavo octavo",
+      "Z.AI zai",
+      "Anthropic anthropic",
+      "Google google",
+    ]);
+    expect(
+      wrapper
+        .findAll("[data-featured]")
+        .map((row) => row.attributes("data-value")),
+    ).toEqual(["Octavo octavo"]);
   });
 });
