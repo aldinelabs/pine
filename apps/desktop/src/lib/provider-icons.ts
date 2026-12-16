@@ -50,6 +50,7 @@ import fireworksMonoIcon from "@lobehub/icons-static-svg/icons/fireworks.svg";
 import googleMonoIcon from "@lobehub/icons-static-svg/icons/google.svg";
 import huggingfaceMonoIcon from "@lobehub/icons-static-svg/icons/huggingface.svg";
 import kimiMonoIcon from "@lobehub/icons-static-svg/icons/kimi.svg";
+import metaMonoIcon from "@lobehub/icons-static-svg/icons/meta.svg";
 import minimaxMonoIcon from "@lobehub/icons-static-svg/icons/minimax.svg";
 import mistralMonoIcon from "@lobehub/icons-static-svg/icons/mistral.svg";
 import nvidiaMonoIcon from "@lobehub/icons-static-svg/icons/nvidia.svg";
@@ -84,7 +85,7 @@ const PROVIDER_ICONS = {
   hunyuan: { src: hunyuanIcon },
   ibm: { monochrome: true, src: ibmIcon },
   kling: { src: klingIcon },
-  meta: { src: metaIcon },
+  meta: { monoSrc: metaMonoIcon, src: metaIcon },
   microsoft: { src: microsoftIcon },
   nova: { src: novaIcon },
   perplexity: { src: perplexityIcon },
@@ -143,6 +144,7 @@ const PROVIDER_ALIASES: Readonly<Record<string, ProviderIconId>> = {
   huggingface: "huggingface",
   kimi: "kimi",
   kimicoding: "kimi",
+  meta: "meta",
   minimax: "minimax",
   minimaxcn: "minimax",
   mistral: "mistral",
@@ -207,7 +209,6 @@ const VENDOR_ALIASES: Readonly<Record<string, ProviderIconId>> = {
   ibm: "ibm",
   ibmgranite: "ibm",
   kwaivgi: "kling",
-  meta: "meta",
   metallama: "meta",
   microsoft: "microsoft",
   mistralai: "mistral",
@@ -231,7 +232,7 @@ const MODEL_NAME_PATTERNS: readonly (readonly [RegExp, ProviderIconId])[] = [
   [/^(glm|chatglm|cogview|cogvideo)/, "zhipu"],
   [/^(minimax|abab|hailuo)/, "minimax"],
   [/^(doubao|seed)/, "bytedance"],
-  [/^(llama|meta-llama)/, "meta"],
+  [/^(llama|meta-llama|muse)/, "meta"],
   [
     /^(mistral|mixtral|codestral|devstral|magistral|ministral|pixtral)/,
     "mistral",

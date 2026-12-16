@@ -68,6 +68,15 @@ describe("resolveModelIcon", () => {
     );
   });
 
+  it.each(["muse-ember-1.0", "accounts/fireworks/models/muse-spark-open"])(
+    "recognizes %s as a Meta model",
+    (id) => {
+      expect(resolveModelIcon({ id, providerId: "custom-proxy" })).toBe(
+        vendorIcon("meta"),
+      );
+    },
+  );
+
   it("recognizes Tencent Hunyuan bare IDs", () => {
     const hy = resolveModelIcon({ id: "hy4-flash", providerId: "x" });
     expect(hy).toBeDefined();
@@ -103,6 +112,10 @@ describe("resolveModelIcon", () => {
   });
 });
 
+it("has an icon for Meta as a provider", () => {
+  expect(resolveProviderIcon("meta", "Meta")?.src).toContain("meta");
+});
+
 it("draws Octavo with the Aldine symbol", () => {
   const icon = resolveProviderIcon("octavo", "Octavo");
   expect(icon?.src).toContain("aldine");
@@ -132,6 +145,7 @@ describe("monoIconSource", () => {
       "google",
       "google-vertex",
       "kimi-coding",
+      "meta",
       "minimax",
       "mistral",
       "openrouter",
