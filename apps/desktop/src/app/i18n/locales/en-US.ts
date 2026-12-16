@@ -185,6 +185,38 @@ export default {
       removeDescription:
         "This device disconnects now and must pair again to reconnect.",
     },
+    octavo: {
+      description:
+        "Pine's own inference service. Add your Octavo key to use its models in Pine.",
+      connected: "Connected. Octavo's models are in the model menu.",
+      connect: "Add key",
+      replaceKey: "Replace key",
+      keyGroup: "Key",
+      keyUnnamed: "Octavo key",
+      usageGroup: "Usage",
+      used: "Used",
+      remaining: "Remaining",
+      noLimit: "No limit",
+      limitReached: "This key has used up its limit.",
+      reset: "Next reset",
+      resetsOn: "Resets {date}",
+      every: "every {period}",
+      rateLimits: "Rate limits",
+      requestsPerMinute: "{count} requests per minute",
+      tokensPerMinute: "{count} tokens per minute",
+      modelsGroup: "Available models",
+      noModels:
+        "No models yet. Refresh the model catalog in Settings › Models to check again.",
+      refresh: "Refresh",
+      updatedAt: "Updated {time}",
+      problem: {
+        "invalid-key":
+          "Octavo no longer accepts this key. Replace it to keep using its models.",
+        "not-allowed":
+          "This key cannot read its own usage. Ask whoever issued it to allow that.",
+        unavailable: "Usage is unavailable right now.",
+      },
+    },
     piProviders: {
       group: "Pi providers (CC Switch)",
       title: "Use providers from Pi",
@@ -432,6 +464,7 @@ export default {
       general: "General",
       appearance: "Appearance",
       models: "Models",
+      octavo: "Octavo",
       agent: "Agent",
       personalization: "User profile",
       projects: "Projects",
@@ -1723,6 +1756,7 @@ export default {
         yoloConfirmAction: "Enable",
       },
       contextUsage: {
+        octavo: "Octavo usage",
         label: "Context usage",
         usedTokens: "Tokens used",
         contextWindow: "Context window",

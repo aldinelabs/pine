@@ -126,6 +126,9 @@ async function handleRequest(request: AgentWorkerRequest): Promise<void> {
     case "pi-providers:sync":
       result = await runtime.syncPiProviders(request.agentDir);
       break;
+    case "octavo:usage":
+      result = await runtime.getOctavoUsage(request.agentDir);
+      break;
     case "models:add-custom":
       result = await runtime.addCustomModel(request.agentDir, request);
       break;

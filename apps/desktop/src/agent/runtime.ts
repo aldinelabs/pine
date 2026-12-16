@@ -25,6 +25,7 @@ import {
   type SessionRenamer,
 } from "../shared/sessions";
 import type { PiProvidersStatus } from "../shared/piProviders";
+import type { OctavoUsageResult } from "../shared/octavo";
 import {
   createAgentSession,
   DefaultResourceLoader,
@@ -1421,6 +1422,10 @@ export class PineAgentRuntime {
 
   getPiProvidersStatus(agentDir: string): Promise<PiProvidersStatus> {
     return this.modelService.getPiProvidersStatus(agentDir);
+  }
+
+  getOctavoUsage(agentDir: string): Promise<OctavoUsageResult> {
+    return this.modelService.getOctavoUsage(agentDir);
   }
 
   syncPiProviders(agentDir: string): Promise<PiProvidersStatus> {

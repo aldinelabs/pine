@@ -187,6 +187,38 @@ export default {
       removeDescription:
         "Устройство будет отключено сейчас, и для повторного подключения его придётся привязать заново.",
     },
+    octavo: {
+      description:
+        "Собственный сервис инференса Pine. Добавьте ключ Octavo, чтобы использовать его модели в Pine.",
+      connected: "Подключено. Модели Octavo доступны в меню моделей.",
+      connect: "Добавить ключ",
+      replaceKey: "Заменить ключ",
+      keyGroup: "Ключ",
+      keyUnnamed: "Ключ Octavo",
+      usageGroup: "Использование",
+      used: "Использовано",
+      remaining: "Осталось",
+      noLimit: "Без лимита",
+      limitReached: "Лимит этого ключа исчерпан.",
+      reset: "Следующий сброс",
+      resetsOn: "Сброс {date}",
+      every: "период: {period}",
+      rateLimits: "Ограничения частоты",
+      requestsPerMinute: "Запросов в минуту: {count}",
+      tokensPerMinute: "Токенов в минуту: {count}",
+      modelsGroup: "Доступные модели",
+      noModels:
+        "Моделей пока нет. Обновите каталог в разделе «Настройки › Модели».",
+      refresh: "Обновить",
+      updatedAt: "Обновлено в {time}",
+      problem: {
+        "invalid-key":
+          "Octavo больше не принимает этот ключ. Замените его, чтобы и дальше использовать модели.",
+        "not-allowed":
+          "Этому ключу нельзя запрашивать собственное использование. Попросите того, кто его выдал, разрешить это.",
+        unavailable: "Данные об использовании сейчас недоступны.",
+      },
+    },
     piProviders: {
       group: "Провайдеры Pi (CC Switch)",
       title: "Использовать провайдеров из Pi",
@@ -433,6 +465,7 @@ export default {
       general: "Основные",
       appearance: "Оформление",
       models: "Модели",
+      octavo: "Octavo",
       agent: "Агент",
       personalization: "Профиль пользователя",
       projects: "Проекты",
@@ -1736,6 +1769,7 @@ export default {
         yoloConfirmAction: "Включить",
       },
       contextUsage: {
+        octavo: "Использование Octavo",
         label: "Использование контекста",
         usedTokens: "Использовано токенов",
         contextWindow: "Окно контекста",

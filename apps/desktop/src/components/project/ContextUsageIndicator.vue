@@ -14,14 +14,18 @@ import {
 } from "@/components/ui/popover";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { formatTokenCount } from "@/lib/format-token-count";
+import { OCTAVO_PROVIDER_ID } from "@/shared/octavo";
 import { useAppearanceStore } from "@/stores/appearance";
 import { useCurrencyStore } from "@/stores/currency";
+import { useModelsStore } from "@/stores/models";
+import { useOctavoStore } from "@/stores/octavo";
 import { useSessionStore } from "@/stores/session";
 
-const { t } = useI18n();
+const { locale, t } = useI18n();
 const sessionStore = useSessionStore();
 const { activeSession, contextUsage: usage } = storeToRefs(sessionStore);
 const currencyStore = useCurrencyStore();
@@ -34,6 +38,28 @@ const DIVIDER_CLASS =
 const isOpen = ref(false);
 
 onMounted(() => void currencyStore.load());
+
+const modelsStore = useModelsStore();
+const octavoStore = useOctavoStore();
+/** Octavo's limit only concerns a conversation that spends from it. */
+const usesOctavo = computed(
+  () =>
+    modelsStore.selectionFor(activeSession.value?.id)?.providerId ===
+    OCTAVO_PROVIDER_ID,
+);
+watch([isOpen, usesOctavo], ([open, octavo]) => {
+  if (open && octavo) void octavoStore.load();
+});
+
+const octavoResetText = computed(() => {
+  const resetAt = octavoStore.usage?.resetAt;
+  if (!resetAt) return null;
+  return t("preferences.octavo.resetsOn", {
+    date: new Intl.DateTimeFormat(locale.value, { dateStyle: "medium" }).format(
+      new Date(resetAt),
+    ),
+  });
+});
 
 const RING_RADIUS = 8;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
@@ -411,6 +437,61 @@ async function compactContext(): Promise<void> {
           </div>
         </div>
       </Field>
+
+      <template v-if="usesOctavo">
+        <Separator :class="DIVIDER_CLASS" />
+
+        <Field data-testid="octavo-section" class="gap-2 p-2.5">
+          <div class="flex items-baseline justify-between gap-4">
+            <FieldTitle>
+              {{ t("project.composer.contextUsage.octavo") }}
+            </FieldTitle>
+            <span
+              v-if="octavoStore.usage"
+              data-testid="octavo-usage-amount"
+              class="font-medium tabular-nums"
+              :class="octavoStore.isLimitReached ? 'text-destructive' : ''"
+            >
+              {{ currencyStore.format(octavoStore.usage.spent, 2) }}
+              <span class="text-muted-foreground font-normal">
+                /
+                {{
+                  octavoStore.usage.limit == null
+                    ? t("preferences.octavo.noLimit")
+                    : currencyStore.format(octavoStore.usage.limit, 2)
+                }}
+              </span>
+            </span>
+            <Skeleton v-else-if="!octavoStore.problem" class="h-5 w-24" />
+          </div>
+          <template v-if="octavoStore.usage">
+            <Progress
+              v-if="octavoStore.usedPercent != null"
+              :model-value="octavoStore.usedPercent"
+              :class="[
+                'h-1.5',
+                octavoStore.isLimitReached
+                  ? '[&_[data-slot=progress-indicator]]:bg-destructive'
+                  : '',
+              ]"
+            />
+            <p v-if="octavoResetText" class="text-muted-foreground text-sm">
+              {{ octavoResetText }}
+            </p>
+          </template>
+          <template v-else-if="!octavoStore.problem">
+            <Skeleton class="h-1.5 w-full" />
+            <Skeleton class="h-5 w-32" />
+          </template>
+          <p
+            v-if="octavoStore.problem"
+            data-testid="octavo-usage-problem"
+            class="text-muted-foreground text-sm"
+          >
+            {{ t(`preferences.octavo.problem.${octavoStore.problem}`) }}
+          </p>
+        </Field>
+      </template>
     </PopoverContent>
   </Popover>
 </template>

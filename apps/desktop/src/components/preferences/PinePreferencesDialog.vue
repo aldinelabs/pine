@@ -9,6 +9,7 @@ import {
   ChevronRightIcon,
   BotIcon,
   FolderKanbanIcon,
+  GaugeIcon,
   InfoIcon,
   MonitorSmartphoneIcon,
   SettingsIcon,
@@ -46,6 +47,7 @@ import AutoApprovalSettings from "./AutoApprovalSettings.vue";
 import DecisionsModelSettings from "./DecisionsModelSettings.vue";
 import MemoryEnabledSetting from "./MemoryEnabledSetting.vue";
 import ToolGroupSettings from "./ToolGroupSettings.vue";
+import OctavoSettings from "./OctavoSettings.vue";
 import PiProvidersSettings from "./PiProvidersSettings.vue";
 import AboutSettings from "./about/AboutSettings.vue";
 import ProjectManagementSettings from "./ProjectManagementSettings.vue";
@@ -145,6 +147,7 @@ type PreferenceSection =
   | "general"
   | "appearance"
   | "models"
+  | "octavo"
   | "agent"
   | "personalization"
   | "users"
@@ -318,6 +321,11 @@ const sections = computed<
     icon: SparklesIcon,
     id: "models",
     label: t("preferences.sections.models"),
+  },
+  {
+    icon: GaugeIcon,
+    id: "octavo",
+    label: t("preferences.sections.octavo"),
   },
   {
     icon: BotIcon,
@@ -2087,6 +2095,9 @@ defineExpose({ open });
                 </FieldGroup>
               </FieldSet>
             </FieldGroup>
+          </div>
+          <div v-else-if="activeSection === 'octavo'" class="p-6 max-sm:px-4">
+            <OctavoSettings />
           </div>
           <div v-else-if="activeSection === 'agent'" class="p-6 max-sm:px-4">
             <FieldGroup>

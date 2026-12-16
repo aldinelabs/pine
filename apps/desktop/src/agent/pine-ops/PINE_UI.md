@@ -797,7 +797,10 @@ From top to bottom:
      stops the running session and blocks new prompts until the limit is raised
      or cleared; it can be set before a session starts. The notice that says
      so has "Learn why" (with Guide buttons on), which opens the tokens and
-     cost step of "Context and tokens".
+     cost step of "Context and tokens". While the conversation's model comes
+     from Octavo, an "Octavo usage" section follows: what the Octavo key has
+     used / its limit (or "No limit"), a bar, and the date it resets. It
+     counts everything the key was used for, not just this conversation.
      With Guide buttons on, the popover starts with an item above a divider,
      "How context works", which closes it and opens the "Context and tokens"
      guide.
@@ -1333,6 +1336,16 @@ the user opens themselves do not pulse.
     image model itself and the agent's result names the one it used; the
     approval card for such a call says "on the ChatGPT subscription"), video
     generation model, Decisions model.
+  - Octavo: Pine's own inference service. "Add key" asks for the user's
+    Octavo key, which is checked before it is saved; afterwards the page has
+    "Replace key" and "Disconnect Octavo", the key's name, Usage (used / limit
+    with a bar, remaining or "No limit", next reset and how often it resets,
+    rate limits when the key has any, when it was last updated, Refresh) and
+    Available models. Amounts are in the currency chosen in General. When
+    usage cannot be read the last figures stay with a note beside them; it
+    does not mean the limit is used up. A key that Octavo rejects says so
+    and needs "Replace key". Octavo is also in the model picker's provider
+    list, and its models appear in every model picker for chat models.
   - Agent, in two titled groups:
     - Behavior: Interactive answers switch (enabled by default;
       in WeChat an interactive answer arrives as text, lists and tables; its

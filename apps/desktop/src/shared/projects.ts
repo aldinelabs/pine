@@ -1,3 +1,4 @@
+import type { OctavoUsageResult } from "./octavo";
 import type { AssistantState } from "./assistant";
 import type { PineSideChatApi } from "./sideChats";
 import type { PineAutomationsApi } from "./automation";
@@ -574,6 +575,7 @@ export interface PineDesktopApi
   }) => Promise<MemoryEnabledResult>;
   getModelCatalog: () => Promise<PineModelCatalog>;
   refreshModelCatalog: () => Promise<PineModelCatalog>;
+  getOctavoUsage: () => Promise<OctavoUsageResult>;
   lookupModelMetadata: (
     request: LookupModelMetadataRequest,
   ) => Promise<PineModelMetadata>;

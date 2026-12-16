@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
 import { useAppearanceStore } from "@/stores/appearance";
+import { useModelsStore } from "@/stores/models";
 import { useSessionStore } from "@/stores/session";
 import ContextUsageIndicator from "../ContextUsageIndicator.vue";
 
@@ -248,5 +249,36 @@ describe("ContextUsageIndicator", () => {
     } finally {
       appearanceStore.setShowCost(true);
     }
+  });
+
+  it("shows the Octavo limit only while the conversation uses Octavo", async () => {
+    const { wrapper } = await mountWithCost(0.25);
+    const getOctavoUsage = vi.fn().mockResolvedValue({
+      status: "ready",
+      usage: { spent: 12.5, limit: 50, resetAt: "2027-01-15T12:00:00.000Z" },
+    });
+    Object.assign(window.pine, { getOctavoUsage });
+    const select = (providerId: string) =>
+      useModelsStore().setSessionSelection("session-cost", {
+        providerId,
+        modelId: "GPT-6.3 Astra",
+        thinkingLevel: "high",
+      });
+
+    select("openai");
+    (wrapper.vm as unknown as { isOpen: boolean }).isOpen = true;
+    await flushPromises();
+    expect(wrapper.find('[data-testid="octavo-section"]').exists()).toBe(false);
+    expect(getOctavoUsage).not.toHaveBeenCalled();
+
+    select("octavo");
+    await flushPromises();
+    expect(getOctavoUsage).toHaveBeenCalledOnce();
+    expect(wrapper.get('[data-testid="octavo-usage-amount"]').text()).toMatch(
+      /\$12\.50\s*\/\s*\$50\.00/,
+    );
+    expect(wrapper.get('[data-testid="octavo-section"]').text()).toContain(
+      "Resets Jan 15, 2027",
+    );
   });
 });

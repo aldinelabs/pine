@@ -19,6 +19,7 @@ import {
   SUGGEST_REPLY_CHANNEL,
   CANCEL_REPLY_SUGGESTION_CHANNEL,
 } from "../shared/promptRewrite";
+import { GET_OCTAVO_USAGE_CHANNEL } from "../shared/octavo";
 import { GET_APP_VERSION_CHANNEL } from "../shared/window";
 import {
   GET_USER_PROFILE_CHANNEL,
@@ -210,6 +211,7 @@ export function createWebChannels(
 
     [models.GET_MODEL_CATALOG_CHANNEL, query("none")],
     [models.REFRESH_MODEL_CATALOG_CHANNEL, query("none")],
+    [GET_OCTAVO_USAGE_CHANNEL, query("none")],
     [models.LOOKUP_MODEL_METADATA_CHANNEL, query("none")],
     [models.SELECT_MODEL_CHANNEL, command("optional-session")],
     [models.SELECT_IMAGE_MODEL_CHANNEL, command("none")],

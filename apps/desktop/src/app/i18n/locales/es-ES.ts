@@ -189,6 +189,39 @@ export default {
       removeDescription:
         "Este dispositivo se desconecta ahora y deberá vincularse de nuevo para volver a conectarse.",
     },
+    octavo: {
+      description:
+        "El servicio de inferencia propio de Pine. Añade tu clave de Octavo para usar sus modelos en Pine.",
+      connected:
+        "Conectado. Los modelos de Octavo están en el menú de modelos.",
+      connect: "Añadir clave",
+      replaceKey: "Reemplazar clave",
+      keyGroup: "Clave",
+      keyUnnamed: "Clave de Octavo",
+      usageGroup: "Uso",
+      used: "Usado",
+      remaining: "Restante",
+      noLimit: "Sin límite",
+      limitReached: "Esta clave ha agotado su límite.",
+      reset: "Próximo reinicio",
+      resetsOn: "Se reinicia el {date}",
+      every: "cada {period}",
+      rateLimits: "Límites de frecuencia",
+      requestsPerMinute: "{count} solicitudes por minuto",
+      tokensPerMinute: "{count} tokens por minuto",
+      modelsGroup: "Modelos disponibles",
+      noModels:
+        "Aún no hay modelos. Actualiza el catálogo en Ajustes › Modelos.",
+      refresh: "Actualizar",
+      updatedAt: "Actualizado a las {time}",
+      problem: {
+        "invalid-key":
+          "Octavo ya no acepta esta clave. Reemplázala para seguir usando sus modelos.",
+        "not-allowed":
+          "Esta clave no puede consultar su propio uso. Pide a quien la emitió que lo permita.",
+        unavailable: "El uso no está disponible en este momento.",
+      },
+    },
     piProviders: {
       group: "Proveedores de Pi (CC Switch)",
       title: "Usar proveedores de Pi",
@@ -439,6 +472,7 @@ export default {
       general: "General",
       appearance: "Apariencia",
       models: "Modelos",
+      octavo: "Octavo",
       agent: "Agente",
       personalization: "Perfil de usuario",
       projects: "Proyectos",
@@ -1754,6 +1788,7 @@ export default {
         yoloConfirmAction: "Activar",
       },
       contextUsage: {
+        octavo: "Uso de Octavo",
         label: "Uso del contexto",
         usedTokens: "Tokens usados",
         contextWindow: "Ventana de contexto",

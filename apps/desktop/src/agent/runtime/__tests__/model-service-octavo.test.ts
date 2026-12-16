@@ -1,0 +1,291 @@
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { ModelRuntime } from "@earendil-works/pi-coding-agent";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { PineProviderAuthEvent } from "../../../shared/models";
+import { PineModelService } from "../model-service";
+
+vi.mock("../decisions-models", () => ({
+  decisionsModelDescriptors: vi.fn(() => Promise.resolve([])),
+}));
+vi.mock("../../media/video-models", () => ({
+  videoModelDescriptors: vi.fn(() => Promise.resolve([])),
+}));
+
+const KEY = "sk-octavo-test";
+const FISH = "大肥鱼 V4.1 极速版";
+const MODELS_URL = "https://api.aldine.cn/octavo/v1/models";
+const INFO_URL = "https://api.aldine.cn/octavo/key/info";
+const CHAT_URL = "https://api.aldine.cn/octavo/v1/chat/completions";
+
+let agentDir: string;
+let service: PineModelService;
+let respond: (url: string, init?: RequestInit) => Response;
+const requests: { url: string; authorization: string | null; body?: string }[] =
+  [];
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+const modelList = (...ids: string[]) =>
+  json({ data: ids.map((id) => ({ id })) });
+
+function createService(key: string): PineModelService {
+  const created: PineModelService = new PineModelService({
+    emit: (event) => {
+      const auth = event as PineProviderAuthEvent;
+      if (auth.type !== "provider-auth-prompt") return;
+      queueMicrotask(() =>
+        created.respondToProviderAuth(auth.loginId, auth.promptId, key),
+      );
+    },
+    getLiveSession: () => undefined,
+    getLiveSessions: () => [],
+    applyContextCompactionStrategy: vi.fn(),
+  });
+  return created;
+}
+
+const saveKey = () =>
+  writeFile(
+    path.join(agentDir, "auth.json"),
+    JSON.stringify({ octavo: { type: "api_key", key: KEY } }),
+  );
+
+const octavoModels = async () =>
+  (await service.getModelCatalog(agentDir)).models.filter(
+    (model) => model.providerId === "octavo",
+  );
+
+beforeEach(async () => {
+  agentDir = await mkdtemp(path.join(os.tmpdir(), "pine-octavo-"));
+  requests.length = 0;
+  respond = () => modelList("GPT-6.3 Astra", FISH);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: string | URL | Request, init?: RequestInit) => {
+      const request = input instanceof Request ? input : undefined;
+      const url = input instanceof Request ? input.url : input.toString();
+      requests.push({
+        url,
+        authorization: new Headers(init?.headers ?? request?.headers).get(
+          "authorization",
+        ),
+        ...(typeof init?.body === "string" ? { body: init.body } : {}),
+      });
+      return Promise.resolve(respond(url, init));
+    }),
+  );
+  const create = ModelRuntime.create.bind(ModelRuntime);
+  vi.spyOn(ModelRuntime, "create").mockImplementation((options) =>
+    create({ ...options, allowModelNetwork: false }),
+  );
+  service = createService(` ${KEY}\n`);
+});
+
+afterEach(async () => {
+  service.dispose();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  await rm(agentDir, {
+    recursive: true,
+    force: true,
+    maxRetries: 10,
+    retryDelay: 50,
+  });
+});
+
+describe("Octavo models", () => {
+  it("offers Octavo without contacting it before there is a key", async () => {
+    const catalog = await service.getModelCatalog(agentDir);
+    expect(
+      catalog.providers.find((provider) => provider.id === "octavo"),
+    ).toMatchObject({
+      name: "Octavo",
+      configured: false,
+      isCustom: false,
+      authMethods: [{ type: "api_key" }],
+    });
+    expect(requests).toEqual([]);
+    expect(await service.getOctavoUsage(agentDir)).toEqual({
+      status: "not-connected",
+    });
+    expect(requests).toEqual([]);
+  });
+
+  it("saves an accepted key and lists its models under their own names", async () => {
+    await service.loginProvider(agentDir, "login", "octavo", "api_key");
+    const auth = JSON.parse(
+      await readFile(path.join(agentDir, "auth.json"), "utf8"),
+    ) as Record<string, { key: string }>;
+    expect(auth.octavo.key).toBe(KEY);
+
+    const models = await octavoModels();
+    expect(models.map((model) => model.id)).toEqual(["GPT-6.3 Astra", FISH]);
+    // A name Pine knows brings its limits; any other stays on plain defaults.
+    expect(models[0]).toMatchObject({ reasoning: true });
+    expect(models[0].contextWindow).toBeGreaterThan(128_000);
+    expect(models[0].input).toContain("image");
+    expect(models[1]).toMatchObject({
+      name: FISH,
+      reasoning: false,
+      input: ["text"],
+      contextWindow: 128_000,
+    });
+    expect(new Set(requests.map(({ url }) => url))).toEqual(
+      new Set([MODELS_URL]),
+    );
+    expect(
+      requests.every(({ authorization }) => authorization === `Bearer ${KEY}`),
+    ).toBe(true);
+    expect(
+      JSON.stringify(await service.getModelCatalog(agentDir)),
+    ).not.toContain(KEY);
+  });
+
+  it("does not save a key Octavo rejects", async () => {
+    respond = () => json({ error: {} }, 401);
+    await expect(
+      service.loginProvider(agentDir, "login", "octavo", "api_key"),
+    ).rejects.toThrow("did not accept this key");
+    const catalog = await service.getModelCatalog(agentDir);
+    expect(
+      catalog.providers.find((provider) => provider.id === "octavo")
+        ?.configured,
+    ).toBe(false);
+  });
+
+  it("keeps the last models when Octavo is out of reach at startup", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    await saveKey();
+    expect(await octavoModels()).toHaveLength(2);
+    service.dispose();
+    respond = () => json({}, 502);
+    service = createService(KEY);
+    expect(await octavoModels()).toHaveLength(2);
+  });
+
+  it("stays a built-in service when a model is added to it by hand", async () => {
+    await saveKey();
+    await service.addCustomModel(agentDir, {
+      providerMode: "existing",
+      providerId: "octavo",
+      modelId: "Extra",
+      contextWindow: 64_000,
+      maxTokens: 8_000,
+      thinkingLevels: ["off"],
+      vision: false,
+    });
+    const catalog = await service.getModelCatalog(agentDir);
+    expect(
+      catalog.providers.find((provider) => provider.id === "octavo"),
+    ).toMatchObject({ isCustom: false, configured: true });
+    expect((await octavoModels()).map((model) => model.id)).toContain("Extra");
+  });
+
+  it("streams chat completions with the model name unchanged", async () => {
+    await saveKey();
+    const runtime = await service.getModelRuntime(agentDir);
+    const model = runtime.getModel("octavo", FISH);
+    const chunk = (delta: object, finish: string | null) =>
+      `data: ${JSON.stringify({
+        id: "1",
+        object: "chat.completion.chunk",
+        created: 1,
+        model: FISH,
+        choices: [{ index: 0, delta, finish_reason: finish }],
+      })}\n\n`;
+    respond = () =>
+      new Response(
+        `${chunk({ role: "assistant", content: "你好" }, null)}${chunk({}, "stop")}data: [DONE]\n\n`,
+        { headers: { "content-type": "text/event-stream" } },
+      );
+    const message = await runtime.completeSimple(model!, {
+      systemPrompt: "Be brief.",
+      messages: [{ role: "user", content: "Hi", timestamp: 1 }],
+    });
+    expect(message.content).toMatchObject([{ type: "text", text: "你好" }]);
+    const chat = requests.find(({ url }) => url === CHAT_URL);
+    expect(chat?.authorization).toBe(`Bearer ${KEY}`);
+    expect(JSON.parse(chat?.body ?? "{}")).toMatchObject({
+      model: FISH,
+      stream: true,
+      messages: [{ role: "system" }, { role: "user" }],
+    });
+  });
+});
+
+describe("Octavo usage", () => {
+  const usageWith = async (response: () => Response) => {
+    await saveKey();
+    respond = (url) => (url === INFO_URL ? response() : modelList(FISH));
+    return service.getOctavoUsage(agentDir);
+  };
+
+  it("reads the key's own figures", async () => {
+    const info = {
+      key_alias: "demo",
+      spend: 12.5,
+      max_budget: 50,
+      budget_duration: "30d",
+      budget_reset_at: "2027-01-01T00:00:00+00:00",
+      rpm_limit: 60,
+      tpm_limit: null,
+    };
+    expect(await usageWith(() => json({ key: "hashed", info }))).toEqual({
+      status: "ready",
+      usage: {
+        keyName: "demo",
+        spent: 12.5,
+        limit: 50,
+        resetPeriod: "30d",
+        resetAt: "2027-01-01T00:00:00.000Z",
+        requestsPerMinute: 60,
+      },
+    });
+    expect(requests.find(({ url }) => url === INFO_URL)?.authorization).toBe(
+      `Bearer ${KEY}`,
+    );
+  });
+
+  it("reports no limit as null", async () => {
+    expect(
+      await usageWith(() => json({ info: { spend: 1, max_budget: null } })),
+    ).toEqual({ status: "ready", usage: { spent: 1, limit: null } });
+  });
+
+  it.each([
+    [() => json({}, 401), "invalid-key"],
+    [() => json({}, 403), "not-allowed"],
+    [() => json({}, 502), "unavailable"],
+    [() => json({ info: { max_budget: 50 } }), "unavailable"],
+  ] as const)(
+    "never turns a failure into figures (%#)",
+    async (response, problem) => {
+      expect(await usageWith(response)).toEqual({ status: "failed", problem });
+    },
+  );
+
+  it("does not send another server's key to Octavo", async () => {
+    await writeFile(
+      path.join(agentDir, "models.json"),
+      JSON.stringify({
+        providers: {
+          octavo: {
+            baseUrl: "https://elsewhere.test/v1",
+            api: "openai-completions",
+            apiKey: "sk-elsewhere",
+            models: [{ id: "other" }],
+          },
+        },
+      }),
+    );
+    expect(await service.getOctavoUsage(agentDir)).toEqual({
+      status: "not-connected",
+    });
+    expect(requests.some(({ url }) => url.includes("aldine.cn"))).toBe(false);
+  });
+});

@@ -6,6 +6,7 @@ import type {
   FilePreviewTarget,
 } from "../shared/projectFiles";
 import type { PiProvidersStatus } from "../shared/piProviders";
+import type { OctavoUsageResult } from "../shared/octavo";
 import {
   isTemporaryWorkspace,
   PROJECT_MEMORY_DIRECTORY,
@@ -1258,6 +1259,10 @@ export class ProjectRuntimeRegistry {
 
   getPiProvidersStatus(): Promise<PiProvidersStatus> {
     return this.agentHost.getPiProvidersStatus(this.agentDir);
+  }
+
+  getOctavoUsage(): Promise<OctavoUsageResult> {
+    return this.agentHost.getOctavoUsage(this.agentDir);
   }
 
   syncPiProviders(): Promise<PiProvidersStatus> {

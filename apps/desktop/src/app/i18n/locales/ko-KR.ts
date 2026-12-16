@@ -185,6 +185,39 @@ export default {
       removeDescription:
         "이 기기는 지금 연결이 끊기며, 다시 연결하려면 다시 페어링해야 합니다.",
     },
+    octavo: {
+      description:
+        "Pine의 공식 추론 서비스입니다. Octavo 키를 추가하면 Pine에서 해당 모델을 사용할 수 있습니다.",
+      connected:
+        "연결되었습니다. 모델 메뉴에서 Octavo 모델을 선택할 수 있습니다.",
+      connect: "키 추가",
+      replaceKey: "키 변경",
+      keyGroup: "키",
+      keyUnnamed: "Octavo 키",
+      usageGroup: "사용량",
+      used: "사용함",
+      remaining: "남음",
+      noLimit: "한도 없음",
+      limitReached: "이 키의 한도를 모두 사용했습니다.",
+      reset: "다음 초기화",
+      resetsOn: "{date} 초기화",
+      every: "{period}마다",
+      rateLimits: "속도 제한",
+      requestsPerMinute: "분당 요청 {count}회",
+      tokensPerMinute: "분당 토큰 {count}개",
+      modelsGroup: "사용 가능한 모델",
+      noModels:
+        "아직 모델이 없습니다. 설정 › 모델에서 모델 카탈로그를 새로 고치세요.",
+      refresh: "새로 고침",
+      updatedAt: "{time}에 업데이트됨",
+      problem: {
+        "invalid-key":
+          "Octavo가 이 키를 더 이상 허용하지 않습니다. 계속 사용하려면 키를 변경하세요.",
+        "not-allowed":
+          "이 키로는 자체 사용량을 확인할 수 없습니다. 발급한 사람에게 허용을 요청하세요.",
+        unavailable: "지금은 사용량을 가져올 수 없습니다.",
+      },
+    },
     piProviders: {
       group: "Pi 제공자(CC Switch)",
       title: "Pi의 제공자 사용",
@@ -427,6 +460,7 @@ export default {
       general: "일반",
       appearance: "화면 모양",
       models: "모델",
+      octavo: "Octavo",
       agent: "에이전트",
       personalization: "사용자 프로필",
       projects: "프로젝트",
@@ -1712,6 +1746,7 @@ export default {
         yoloConfirmAction: "켜기",
       },
       contextUsage: {
+        octavo: "Octavo 사용량",
         label: "컨텍스트 사용량",
         usedTokens: "사용한 토큰",
         contextWindow: "컨텍스트 윈도우",

@@ -69,6 +69,11 @@ import type { LiveAgentSession } from "./session-state";
 import type { PiProvidersStatus } from "../../shared/piProviders";
 import { PiProviderSync } from "./pi-provider-sync";
 import { ModelBackportSync } from "../backports/sync";
+import { fetchOctavoUsage, OCTAVO_BASE_URL, octavoProvider } from "../octavo";
+import {
+  OCTAVO_PROVIDER_ID,
+  type OctavoUsageResult,
+} from "../../shared/octavo";
 
 interface PendingAuthPrompt {
   loginId: string;
@@ -112,6 +117,9 @@ export class PineModelService {
         const backports = new ModelBackportSync(created);
         this.backportSyncs.set(agentDir, backports);
         this.syncBackports(agentDir);
+        await this.addOctavo(created).catch((error: unknown) =>
+          console.warn("[pine] Octavo was not added", error),
+        );
         return created;
       });
       this.modelRuntimes.set(agentDir, runtime);
@@ -140,6 +148,53 @@ export class PineModelService {
     } catch (error) {
       console.warn("[pine] model backports were not applied", error);
     }
+  }
+
+  /**
+   * Lists Octavo with the models its key was last offered. The list is checked
+   * again in the background; only a key without any waits for the answer.
+   */
+  private async addOctavo(runtime: ModelRuntime): Promise<void> {
+    runtime.registerNativeProvider(
+      octavoProvider({
+        // The backports are part of OpenAI's list by now.
+        findModelByName: (name) =>
+          runtime.getModels("openai").find((model) => model.name === name),
+      }),
+    );
+    await runtime.refresh({
+      allowNetwork: false,
+      providers: [OCTAVO_PROVIDER_ID],
+    });
+    if (!runtime.hasConfiguredAuth(OCTAVO_PROVIDER_ID)) return;
+    const refreshed = this.refreshOctavoModels(runtime);
+    if (runtime.getModels(OCTAVO_PROVIDER_ID).length === 0) await refreshed;
+  }
+
+  /** Keeps the known models when Octavo cannot be reached. */
+  private async refreshOctavoModels(runtime: ModelRuntime): Promise<void> {
+    const result = await runtime
+      .refresh({ providers: [OCTAVO_PROVIDER_ID], force: true })
+      .catch((error: unknown) => ({
+        errors: new Map([[OCTAVO_PROVIDER_ID, error]]),
+      }));
+    const error = result.errors.get(OCTAVO_PROVIDER_ID);
+    if (error) console.warn("[pine] Octavo models were not refreshed", error);
+  }
+
+  async getOctavoUsage(agentDir: string): Promise<OctavoUsageResult> {
+    const runtime = await this.getModelRuntime(agentDir);
+    const resolved = await runtime.getAuth(OCTAVO_PROVIDER_ID);
+    const key = resolved?.auth.apiKey;
+    // A models.json entry can point this id at another server, whose key must
+    // not be sent to Octavo.
+    const baseUrl =
+      resolved?.auth.baseUrl ??
+      runtime.getProvider(OCTAVO_PROVIDER_ID)?.baseUrl;
+    if (!key || baseUrl?.replace(/\/+$/, "") !== OCTAVO_BASE_URL) {
+      return { status: "not-connected" };
+    }
+    return fetchOctavoUsage(key);
   }
 
   /** What Pine reads from Pi's models.json; never includes keys. */
@@ -175,7 +230,11 @@ export class PineModelService {
     const providers = runtime.getProviders().map((provider) => {
       const status = runtime.getProviderAuthStatus(provider.id);
       const config = customModelsFile.providers[provider.id];
-      const isCustom = isCustomProviderId(provider.id) && config !== undefined;
+      const isCustom =
+        isCustomProviderId(provider.id) &&
+        config !== undefined &&
+        // Models added to Octavo by hand do not make it a custom provider.
+        (provider.id !== OCTAVO_PROVIDER_ID || config.baseUrl !== undefined);
       const fromPi = this.isPiProvider(agentDir, provider.id);
       // Keys for Pi's providers are managed in Pi or CC Switch, not here.
       const authMethods = [];
@@ -496,6 +555,9 @@ export class PineModelService {
       });
       // A key can narrow a provider's catalog, as OpenRouter's does.
       this.syncBackports(agentDir);
+      if (providerId === OCTAVO_PROVIDER_ID) {
+        await this.refreshOctavoModels(runtime);
+      }
       return { credentialType: credential.type };
     } finally {
       this.loginControllers.delete(loginId);

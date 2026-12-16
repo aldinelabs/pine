@@ -1,3 +1,7 @@
+import {
+  GET_OCTAVO_USAGE_CHANNEL,
+  type OctavoUsageResult,
+} from "../shared/octavo";
 import type { PineAgentEvent } from "../shared/agent";
 import {
   GET_ASSISTANT_CHANNEL,
@@ -626,6 +630,8 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
       transport.invoke(GET_MODEL_CATALOG_CHANNEL),
     refreshModelCatalog: (): Promise<PineModelCatalog> =>
       transport.invoke(REFRESH_MODEL_CATALOG_CHANNEL),
+    getOctavoUsage: (): Promise<OctavoUsageResult> =>
+      transport.invoke(GET_OCTAVO_USAGE_CHANNEL),
     lookupModelMetadata: (
       request: LookupModelMetadataRequest,
     ): Promise<PineModelMetadata> =>

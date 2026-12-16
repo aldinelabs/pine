@@ -189,6 +189,38 @@ export default {
       removeDescription:
         "Dieses Gerät wird sofort getrennt und muss erneut gekoppelt werden, um sich wieder zu verbinden.",
     },
+    octavo: {
+      description:
+        "Der eigene Inferenzdienst von Pine. Füge deinen Octavo-Schlüssel hinzu, um die Modelle in Pine zu nutzen.",
+      connected: "Verbunden. Die Modelle von Octavo findest du im Modellmenü.",
+      connect: "Schlüssel hinzufügen",
+      replaceKey: "Schlüssel ersetzen",
+      keyGroup: "Schlüssel",
+      keyUnnamed: "Octavo-Schlüssel",
+      usageGroup: "Nutzung",
+      used: "Verbraucht",
+      remaining: "Verbleibend",
+      noLimit: "Kein Limit",
+      limitReached: "Das Limit dieses Schlüssels ist aufgebraucht.",
+      reset: "Nächste Zurücksetzung",
+      resetsOn: "Wird am {date} zurückgesetzt",
+      every: "alle {period}",
+      rateLimits: "Ratenlimits",
+      requestsPerMinute: "{count} Anfragen pro Minute",
+      tokensPerMinute: "{count} Token pro Minute",
+      modelsGroup: "Verfügbare Modelle",
+      noModels:
+        "Noch keine Modelle. Aktualisiere den Modellkatalog unter Einstellungen › Modelle.",
+      refresh: "Aktualisieren",
+      updatedAt: "Aktualisiert um {time}",
+      problem: {
+        "invalid-key":
+          "Octavo akzeptiert diesen Schlüssel nicht mehr. Ersetze ihn, um die Modelle weiter zu nutzen.",
+        "not-allowed":
+          "Dieser Schlüssel darf seine eigene Nutzung nicht abfragen. Bitte die ausstellende Person, das zu erlauben.",
+        unavailable: "Die Nutzung ist gerade nicht verfügbar.",
+      },
+    },
     piProviders: {
       group: "Pi-Anbieter (CC Switch)",
       title: "Anbieter aus Pi verwenden",
@@ -442,6 +474,7 @@ export default {
       general: "Allgemein",
       appearance: "Darstellung",
       models: "Modelle",
+      octavo: "Octavo",
       agent: "Agent",
       personalization: "Benutzerprofil",
       projects: "Projekte",
@@ -1763,6 +1796,7 @@ export default {
         yoloConfirmAction: "Aktivieren",
       },
       contextUsage: {
+        octavo: "Octavo-Nutzung",
         label: "Kontextauslastung",
         usedTokens: "Verbrauchte Token",
         contextWindow: "Kontextfenster",
