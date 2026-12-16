@@ -9,6 +9,23 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-15
+
+> **Highlights**: Pine can now connect to Octavo, Aldine's official inference service, currently in closed beta and available with an Octavo key.
+
+### Added
+
+- **Octavo by Aldine**: Add your Octavo key in Settings › Octavo, and the models it offers appear in the model picker; models later added to or removed from the key update by themselves. The Settings page shows what the key has used, its limit and when it resets, and the context usage popover shows the same usage while a conversation runs on an Octavo model. Octavo is in closed beta, so you need a key to use it.
+
+### Fixed
+
+- The cost and context usage shown for a conversation lagged one model call behind; they now include the latest reply.
+- A conversation started from the quick composer was missing from the main window's sidebar until its first reply finished; new conversations now appear in every Pine window as soon as they are sent.
+- Clicking the Dock icon on macOS could bring up a pile of windows left behind by the quick composer; messages sent in the background now use a window Pine already has, and quick composer windows you close no longer come back unless their conversation is still working.
+- When you switched to a conversation that took a moment to load, the workbench could fold away and open again; it now stays still until the conversation is ready.
+- In the sidebar, the line joining a session to its sub-sessions ran past the last one listed when there were more than five; it now ends there.
+- Meta, Qwen Token Plan and Baseten, and Meta's Muse models, had no icons of their own in the model picker; they now do.
+
 ## [0.26.2] - 2026-12-15
 
 ### Changed
