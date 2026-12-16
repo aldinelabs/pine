@@ -99,7 +99,7 @@ export function fileUploadPathsForCall(
 }
 
 /** The vendored Munim Computer Use release; see packages/computer-use-runtime/NOTICE.md. */
-export const MUNIM_COMPUTER_USE_VERSION = "0.14.1";
+export const MUNIM_COMPUTER_USE_VERSION = "0.17.2";
 
 const nativeSpecs = toolSpecs as ComputerUseToolSpec[];
 export const MUNIM_COMPUTER_USE_TOOL_NAMES = nativeSpecs.map(
