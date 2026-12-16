@@ -103,6 +103,13 @@ describe("resolveModelIcon", () => {
   });
 });
 
+it("draws Octavo with the Aldine symbol", () => {
+  const icon = resolveProviderIcon("octavo", "Octavo");
+  expect(icon?.src).toContain("aldine");
+  // One colour, so it inverts on dark surfaces and can follow the text.
+  expect(icon?.monochrome).toBe(true);
+});
+
 describe("monoIconSource", () => {
   it("uses the single-colour variant of a colour icon", () => {
     const openRouter = resolveProviderIcon("openrouter");

@@ -58,6 +58,7 @@ import togetherMonoIcon from "@lobehub/icons-static-svg/icons/together.svg";
 import vertexaiMonoIcon from "@lobehub/icons-static-svg/icons/vertexai.svg";
 import workersaiMonoIcon from "@lobehub/icons-static-svg/icons/workersai.svg";
 import zhipuMonoIcon from "@lobehub/icons-static-svg/icons/zhipu.svg";
+import aldineIcon from "@/assets/aldine/aldine-symbol.svg";
 
 export interface ProviderIconDefinition {
   /** `src` is single-colour (black) and needs inverting on dark surfaces. */
@@ -74,6 +75,7 @@ export function monoIconSource(icon: ProviderIconDefinition): string {
 
 const PROVIDER_ICONS = {
   ai21: { monochrome: true, src: ai21Icon },
+  aldine: { monochrome: true, src: aldineIcon },
   alibaba: { src: alibabaIcon },
   baidu: { src: baiduIcon },
   bfl: { monochrome: true, src: bflIcon },
@@ -148,6 +150,8 @@ const PROVIDER_ALIASES: Readonly<Record<string, ProviderIconId>> = {
   moonshotai: "moonshot",
   moonshotaicn: "moonshot",
   nvidia: "nvidia",
+  // Aldine's own service carries its maker's symbol.
+  octavo: "aldine",
   openai: "openai",
   openaicodex: "openai",
   opencode: "opencode",
