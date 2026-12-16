@@ -331,9 +331,10 @@ func truncate(_ s: String, _ n: Int) -> String {
 //      until its AppKit-active state is flipped, which is done without raising
 //      the window or switching Spaces.
 //
-// Delivery goes through both SLEventPostToPid (reaches Chromium/Catalyst, which
-// ignore the public path because it skips the activity-monitor tickle) and
-// CGEvent.postToPid (lands on AppKit targets where the SkyLight path drops).
+// Before macOS 27, delivery goes through both SLEventPostToPid (reaches
+// Chromium/Catalyst, which ignore the public path because it skips the
+// activity-monitor tickle) and CGEvent.postToPid (lands on AppKit targets where
+// the SkyLight path drops). See `SkyLight.deliver` for macOS 27.
 //
 // Ported from trycua/cua's cua-driver, which in turn takes focus-without-raise
 // from yabai. These are private SPIs resolved by dlsym: if any fail to resolve
@@ -575,12 +576,12 @@ func waitForUserPause() {
 
 extension SkyLight {
 
-    /// Stamp the window-routing fields and deliver down both paths.
+    /// Stamp the window-routing fields and deliver the event.
     static func postMouse(
         _ event: CGEvent, pid: pid_t, wid: UInt32, windowOrigin: CGPoint,
-        screen: CGPoint, clickState: Int64, button: Int64, subtype: Int64, groupID: Int64
+        screen: CGPoint, clickState: Int64, button: Int64, subtype: Int64, gestureTime: Int64
     ) {
-        guard let post = postToPid, let setField = setIntField, let setWindowLocation else { return }
+        guard let setField = setIntField, let setWindowLocation else { return }
         let ptr = Unmanaged.passUnretained(event).toOpaque()
         setWindowLocation(ptr, CGPoint(x: screen.x - windowOrigin.x, y: screen.y - windowOrigin.y))
         let w = Int64(wid)
@@ -588,12 +589,29 @@ extension SkyLight {
         setField(ptr, 3, button)       // button number
         setField(ptr, 7, subtype)      // subtype: 3 touch for clicks, 0 for drags
         setField(ptr, 51, w)           // window number
-        setField(ptr, 58, groupID)     // click-group id, coalesces the gesture
+        setField(ptr, 58, gestureTime) // timestamp, shared by the gesture
         setField(ptr, 91, w)           // window under mouse pointer
         setField(ptr, 92, w)           // ...that can handle this event
         setField(ptr, 40, Int64(pid))  // target pid (Chromium synthetic filter)
-        post(pid, ptr)
+        deliver(event, to: pid)
+    }
+
+    /// Send a window-stamped event to `pid` so that it arrives once. Before
+    /// macOS 27 both routes are used, because each reached only some apps.
+    /// From macOS 27 either route reaches the process, and using both
+    /// delivered every press and wheel step twice.
+    static func deliver(_ event: CGEvent, to pid: pid_t) {
+        guard let post = postToPid else { return event.postToPid(pid) }
+        post(pid, Unmanaged.passUnretained(event).toOpaque())
+        if #available(macOS 27, *) { return }
         event.postToPid(pid)
+    }
+
+    /// The value for field 58, which is the event's timestamp: nanoseconds on
+    /// the clock `NSEvent.timestamp` reads. Every event of one gesture shares
+    /// it. A small counter here made each click look as old as the last boot.
+    static func gestureTime() -> Int64 {
+        Int64(clock_gettime_nsec_np(CLOCK_UPTIME_RAW))
     }
 }
 
@@ -868,8 +886,6 @@ func checkedToggle(_ element: AXUIElement, id: String, before: Int?, at point: C
     return "clicked \(id) at (\(Int(point.x)), \(Int(point.y))) — it is now \(word(after))"
 }
 
-var clickGroupCounter: Int64 = 0x4000
-
 /// Background click. Returns false if the SkyLight path is unavailable, so the
 /// caller can fall back to the cursor-moving global tap.
 func backgroundClick(_ target: WindowTarget, at point: CGPoint, clickCount: Int) -> Bool {
@@ -879,15 +895,14 @@ func backgroundClick(_ target: WindowTarget, at point: CGPoint, clickCount: Int)
     defer { loan.giveBack() }
     usleep(80_000)
 
-    clickGroupCounter += 1
-    let group = clickGroupCounter
+    let time = SkyLight.gestureTime()
     let src = agentEventSource()
 
     // A background window has stale cursor-tracking state, so a bare mouseDown
     // hit-tests "outside" the control and never fires.
     if let move = CGEvent(mouseEventSource: src, mouseType: .mouseMoved, mouseCursorPosition: point, mouseButton: .left) {
         SkyLight.postMouse(move, pid: target.pid, wid: target.wid, windowOrigin: target.origin,
-                           screen: point, clickState: 0, button: 0, subtype: 3, groupID: group)
+                           screen: point, clickState: 0, button: 0, subtype: 3, gestureTime: time)
     }
     usleep(12_000)
     var delivered = false
@@ -895,13 +910,13 @@ func backgroundClick(_ target: WindowTarget, at point: CGPoint, clickCount: Int)
     for i in 1...clickCount {
         if let down = CGEvent(mouseEventSource: src, mouseType: .leftMouseDown, mouseCursorPosition: point, mouseButton: .left) {
             SkyLight.postMouse(down, pid: target.pid, wid: target.wid, windowOrigin: target.origin,
-                               screen: point, clickState: Int64(i), button: 0, subtype: 3, groupID: group)
+                               screen: point, clickState: Int64(i), button: 0, subtype: 3, gestureTime: time)
             delivered = true
         }
         usleep(28_000)
         if let up = CGEvent(mouseEventSource: src, mouseType: .leftMouseUp, mouseCursorPosition: point, mouseButton: .left) {
             SkyLight.postMouse(up, pid: target.pid, wid: target.wid, windowOrigin: target.origin,
-                               screen: point, clickState: Int64(i), button: 0, subtype: 3, groupID: group)
+                               screen: point, clickState: Int64(i), button: 0, subtype: 3, gestureTime: time)
             delivered = true
         }
         if i < clickCount { usleep(80_000) }
@@ -910,22 +925,21 @@ func backgroundClick(_ target: WindowTarget, at point: CGPoint, clickCount: Int)
 }
 
 func backgroundScroll(_ target: WindowTarget, at point: CGPoint, dx: Int32, dy: Int32, steps: Int) -> Bool {
-    guard SkyLight.available, let post = SkyLight.postToPid, let setField = SkyLight.setIntField,
+    guard SkyLight.available, let setField = SkyLight.setIntField,
           let setWindowLocation = SkyLight.setWindowLocation
     else { return false }
     CursorOverlay.shared.show(at: point)
     guard let loan = SkyLight.borrowFocus(pid: target.pid, wid: target.wid) else { return false }
     defer { loan.giveBack() }
     usleep(80_000)
-    clickGroupCounter += 1
-    let group = clickGroupCounter
+    let time = SkyLight.gestureTime()
 
     // Prime the window's hit-test location. A background window keeps a stale
     // one, and the wheel then lands on nothing even though it is delivered.
     if let move = CGEvent(mouseEventSource: agentEventSource(),
                           mouseType: .mouseMoved, mouseCursorPosition: point, mouseButton: .left) {
         SkyLight.postMouse(move, pid: target.pid, wid: target.wid, windowOrigin: target.origin,
-                           screen: point, clickState: 0, button: 0, subtype: 3, groupID: group)
+                           screen: point, clickState: 0, button: 0, subtype: 3, gestureTime: time)
     }
     usleep(12_000)
 
@@ -947,8 +961,7 @@ func backgroundScroll(_ target: WindowTarget, at point: CGPoint, dx: Int32, dy: 
         setField(ptr, 91, w)
         setField(ptr, 92, w)
         setField(ptr, 40, Int64(target.pid))
-        post(target.pid, ptr)
-        wheel.postToPid(target.pid)
+        SkyLight.deliver(wheel, to: target.pid)
         delivered += 1
         usleep(30_000)
     }
@@ -961,26 +974,25 @@ func backgroundRightClick(_ target: WindowTarget, at point: CGPoint) -> Bool {
     guard let loan = SkyLight.borrowFocus(pid: target.pid, wid: target.wid) else { return false }
     defer { loan.giveBack() }
     usleep(80_000)
-    clickGroupCounter += 1
-    let group = clickGroupCounter
+    let time = SkyLight.gestureTime()
     let src = agentEventSource()
     // Prime hit-testing the same way left-click and scroll do; a bare
     // rightMouseDown against a background window often lands outside the control.
     if let moved = CGEvent(mouseEventSource: src, mouseType: .mouseMoved, mouseCursorPosition: point, mouseButton: .left) {
         SkyLight.postMouse(moved, pid: target.pid, wid: target.wid, windowOrigin: target.origin,
-                           screen: point, clickState: 0, button: 0, subtype: 3, groupID: group)
+                           screen: point, clickState: 0, button: 0, subtype: 3, gestureTime: time)
     }
     usleep(12_000)
     var delivered = false
     if let down = CGEvent(mouseEventSource: src, mouseType: .rightMouseDown, mouseCursorPosition: point, mouseButton: .right) {
         SkyLight.postMouse(down, pid: target.pid, wid: target.wid, windowOrigin: target.origin,
-                           screen: point, clickState: 1, button: 1, subtype: 3, groupID: group)
+                           screen: point, clickState: 1, button: 1, subtype: 3, gestureTime: time)
         delivered = true
     }
     usleep(28_000)
     if let up = CGEvent(mouseEventSource: src, mouseType: .rightMouseUp, mouseCursorPosition: point, mouseButton: .right) {
         SkyLight.postMouse(up, pid: target.pid, wid: target.wid, windowOrigin: target.origin,
-                           screen: point, clickState: 1, button: 1, subtype: 3, groupID: group)
+                           screen: point, clickState: 1, button: 1, subtype: 3, gestureTime: time)
         delivered = true
     }
     return delivered
@@ -1000,8 +1012,7 @@ func backgroundDrag(_ target: WindowTarget, from start: CGPoint, to end: CGPoint
     guard let loan = SkyLight.borrowFocus(pid: target.pid, wid: target.wid) else { return false }
     defer { loan.giveBack() }
     usleep(80_000)
-    clickGroupCounter += 1
-    let group = clickGroupCounter
+    let time = SkyLight.gestureTime()
     let src = agentEventSource()
     var delivered = false
 
@@ -1009,7 +1020,7 @@ func backgroundDrag(_ target: WindowTarget, from start: CGPoint, to end: CGPoint
         guard let e = CGEvent(mouseEventSource: src, mouseType: type, mouseCursorPosition: point, mouseButton: .left)
         else { return }
         SkyLight.postMouse(e, pid: target.pid, wid: target.wid, windowOrigin: target.origin,
-                           screen: point, clickState: clickState, button: 0, subtype: subtype, groupID: group)
+                           screen: point, clickState: clickState, button: 0, subtype: subtype, gestureTime: time)
         delivered = true
     }
 
@@ -2748,13 +2759,12 @@ func backgroundHover(_ target: WindowTarget, at point: CGPoint) -> Bool {
     guard let loan = SkyLight.borrowFocus(pid: target.pid, wid: target.wid) else { return false }
     defer { loan.giveBack() }
     usleep(60_000)
-    clickGroupCounter += 1
     let src = agentEventSource()
     guard let move = CGEvent(mouseEventSource: src, mouseType: .mouseMoved,
                              mouseCursorPosition: point, mouseButton: .left)
     else { return false }
     SkyLight.postMouse(move, pid: target.pid, wid: target.wid, windowOrigin: target.origin,
-                       screen: point, clickState: 0, button: 0, subtype: 3, groupID: clickGroupCounter)
+                       screen: point, clickState: 0, button: 0, subtype: 3, gestureTime: SkyLight.gestureTime())
     return true
 }
 

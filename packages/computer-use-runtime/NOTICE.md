@@ -15,7 +15,7 @@ install on the same machine is never shared. The browser extension is built
 with upstream's `scripts/build-extension.mjs` under Pine's name, tab-group
 title and stable extension key.
 
-Pine's source modifications are limited to branding:
+Pine's source modifications are branding and one input fix:
 
 - the Chrome extension uses Pine artwork;
 - the agent pointer keeps Munim's geometry and motion but uses Pine's warm
@@ -25,6 +25,11 @@ Pine's source modifications are limited to branding:
   point to Pine's `install_pine_browser_extension` tool, and the
   `browser_request_credentials` description no longer cites another host
   app's secret prompt as an example;
+- on macOS 27 and later, pointer and scroll events sent to a background window
+  use one delivery route instead of two, which delivered each event twice, and
+  on every macOS version pointer events carry the time of the gesture instead
+  of a small counter (`SkyLight.deliver` and `SkyLight.gestureTime` in
+  `macos/Sources/main.swift`);
 - build and packaging scripts place the native server and extension inside the
   Pine application instead of downloading a release binary at runtime.
 
