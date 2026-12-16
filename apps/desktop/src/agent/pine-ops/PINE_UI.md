@@ -1344,9 +1344,10 @@ the user opens themselves do not pulse.
     Available models. Amounts are in the currency chosen in General. When
     usage cannot be read the last figures stay with a note beside them; it
     does not mean the limit is used up. A key that Octavo rejects says so
-    and needs "Replace key". Octavo is also the first entry of the model
-    picker's provider list, set apart by a border and carrying
-    the Aldine symbol as its icon, and its models appear in every model picker for chat models.
+    and needs "Replace key". The model picker names it "Octavo by
+    Aldine": the first entry of the provider list, set apart by a border and
+    carrying the Aldine symbol as its icon. Its models appear in every model
+    picker for chat models.
     Models added to or removed from the key show up by themselves: Pine
     looks again when it starts and when a model picker or Settings opens.
     Context window, thinking levels, image input and prices come from Octavo

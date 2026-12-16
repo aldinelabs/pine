@@ -107,7 +107,7 @@ describe("Octavo models", () => {
     expect(
       catalog.providers.find((provider) => provider.id === "octavo"),
     ).toMatchObject({
-      name: "Octavo",
+      name: "Octavo by Aldine",
       configured: false,
       isCustom: false,
       authMethods: [{ type: "api_key" }],

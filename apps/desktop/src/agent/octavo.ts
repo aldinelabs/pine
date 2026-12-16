@@ -7,6 +7,7 @@ import {
 import { openAICompletionsApi } from "@earendil-works/pi-ai/api/openai-completions.lazy";
 import {
   OCTAVO_PROVIDER_ID,
+  OCTAVO_PROVIDER_NAME,
   type OctavoUsage,
   type OctavoUsageResult,
 } from "../shared/octavo";
@@ -37,7 +38,7 @@ export function octavoProvider(
 ): Provider<"openai-completions"> {
   return createProvider({
     id: OCTAVO_PROVIDER_ID,
-    name: "Octavo",
+    name: OCTAVO_PROVIDER_NAME,
     baseUrl: OCTAVO_BASE_URL,
     auth: { apiKey: octavoKeyAuth },
     models: [],

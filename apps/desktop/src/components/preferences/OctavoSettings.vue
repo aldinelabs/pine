@@ -28,7 +28,7 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { formatOctavoPeriod } from "@/lib/octavoPeriod";
-import { OCTAVO_PROVIDER_ID } from "@/shared/octavo";
+import { OCTAVO_PROVIDER_ID, OCTAVO_PROVIDER_NAME } from "@/shared/octavo";
 import { useCurrencyStore } from "@/stores/currency";
 import { useModelsStore } from "@/stores/models";
 import { useOctavoStore } from "@/stores/octavo";
@@ -43,7 +43,9 @@ const isDisconnecting = ref(false);
 
 const provider = computed(() => octavoStore.provider);
 const usage = computed(() => octavoStore.usage);
-const providerName = computed(() => provider.value?.name ?? "Octavo");
+const providerName = computed(
+  () => provider.value?.name ?? OCTAVO_PROVIDER_NAME,
+);
 const models = computed(() =>
   modelsStore.models.filter((model) => model.providerId === OCTAVO_PROVIDER_ID),
 );
@@ -166,7 +168,8 @@ async function disconnect(): Promise<void> {
             size="sm"
             @click="isDisconnectOpen = true"
           >
-            {{ t("providers.disconnect", { provider: providerName }) }}
+            <!-- The page is Octavo's own, so the short name leaves room. -->
+            {{ t("providers.disconnect", { provider: "Octavo" }) }}
           </Button>
           <Button
             data-testid="octavo-connect"
