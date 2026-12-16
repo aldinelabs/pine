@@ -1,5 +1,4 @@
 import type { AgentSessionEvent } from "@earendil-works/pi-coding-agent";
-import type { AssistantMessage } from "@earendil-works/pi-ai";
 import { randomUUID } from "node:crypto";
 import {
   isSandboxDeniedPayload,
@@ -7,10 +6,7 @@ import {
   type PineAssistantMessageUpdate,
   type PineJsonValue,
 } from "../../shared/agent";
-import type {
-  PineApprovalDecision,
-  PineContextUsage,
-} from "../../shared/sessions";
+import type { PineApprovalDecision } from "../../shared/sessions";
 import type { AgentSession } from "@earendil-works/pi-coding-agent";
 import { toPineJsonValue } from "../protocol";
 import {
@@ -95,14 +91,7 @@ export interface PineAgentEventForwarderOptions {
   /** Persists that the user's stop ended a tool call. */
   recordStoppedToolCall?: (live: LiveAgentSession, toolCallId: string) => void;
   generateInitialTitle: (live: LiveAgentSession) => Promise<void>;
-  getContextUsage: (
-    session: AgentSession,
-    currentAssistantMessage?: AssistantMessage,
-  ) => PineContextUsage | undefined;
-  emitContextUsage: (
-    session: AgentSession,
-    contextUsage?: PineContextUsage,
-  ) => void;
+  emitContextUsage: (session: AgentSession) => void;
 }
 
 /** Converts Pi session events into renderer events and batches streamed deltas. */
@@ -206,18 +195,15 @@ export class PineAgentEventForwarder {
           });
         }
         if (event.type === "message_end") {
-          this.options.emitContextUsage(
-            session,
-            this.options.getContextUsage(
-              session,
-              event.message.role === "assistant" ? event.message : undefined,
-            ),
-          );
+          const isUserMessage = event.message.role === "user";
           // Pi reports no entry for an ordinary message, and saves this one
-          // right after this event. Once it has, a new session is on disk, so
+          // right after this event. Only then do the session's totals include
+          // its cost and tokens. A new session is also on disk by then, so
           // other windows can list it while its first reply is still running.
-          if (event.message.role === "user")
-            queueMicrotask(() => this.emitSessionSummary(session, false));
+          queueMicrotask(() => {
+            this.options.emitContextUsage(session);
+            if (isUserMessage) this.emitSessionSummary(session, false);
+          });
         }
         break;
       }

@@ -4,14 +4,9 @@ import type { SessionEntry } from "@earendil-works/pi-coding-agent";
 export const RECOMMENDED_COMPACTION_CONTEXT_RATIO = 0.8;
 export const RECOMMENDED_COMPACTION_HARD_LIMIT = 400_000;
 
-/**
- * Returns the cache hit rate for the latest assistant request in the session.
- * The active assistant message is accepted separately because Pi emits
- * message_end before persisting that message to SessionManager.
- */
+/** Returns the cache hit rate for the latest assistant request in the session. */
 export function getLatestCacheHitRate(
   entries: readonly SessionEntry[],
-  currentAssistantMessage?: AssistantMessage,
 ): number | null {
   let latestCacheHitRate: number | undefined;
 
@@ -20,10 +15,6 @@ export function getLatestCacheHitRate(
       continue;
     }
     latestCacheHitRate = cacheHitRateForMessage(entry.message);
-  }
-
-  if (currentAssistantMessage) {
-    latestCacheHitRate = cacheHitRateForMessage(currentAssistantMessage);
   }
 
   return latestCacheHitRate ?? null;

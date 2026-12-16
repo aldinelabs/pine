@@ -573,10 +573,7 @@ export class PineAgentRuntime {
           { toolCallId },
         ),
       generateInitialTitle: (live) => this.generateInitialTitle(live),
-      getContextUsage: (session, message) =>
-        this.getContextUsage(session, message),
-      emitContextUsage: (session, usage) =>
-        this.emitContextUsage(session, usage),
+      emitContextUsage: (session) => this.emitContextUsage(session),
     });
   }
 
@@ -3915,31 +3912,21 @@ export class PineAgentRuntime {
 
   /** Pushes the live context usage estimate so the renderer's composer
    * indicator stays current without polling. */
-  private getContextUsage(
-    session: AgentSession,
-    currentAssistantMessage?: AssistantMessage,
-  ): PineContextUsage | undefined {
+  private getContextUsage(session: AgentSession): PineContextUsage | undefined {
     // The stats already carry the context usage; asking for it separately
     // would project the whole session a second time.
     const stats = session.getSessionStats();
     const usage = stats.contextUsage;
     if (!usage) return undefined;
-    const currentCacheUsage = currentAssistantMessage?.usage;
     const hasCacheUsage =
-      stats.tokens.cacheRead > 0 ||
-      stats.tokens.cacheWrite > 0 ||
-      (currentCacheUsage !== undefined &&
-        (currentCacheUsage.cacheRead > 0 || currentCacheUsage.cacheWrite > 0));
+      stats.tokens.cacheRead > 0 || stats.tokens.cacheWrite > 0;
     return {
       tokens: usage.tokens,
       contextWindow: usage.contextWindow,
       percent: usage.percent,
       cost: stats.cost,
       cacheHitRate: hasCacheUsage
-        ? getLatestCacheHitRate(
-            session.sessionManager.getEntries(),
-            currentAssistantMessage,
-          )
+        ? getLatestCacheHitRate(session.sessionManager.getEntries())
         : null,
     };
   }

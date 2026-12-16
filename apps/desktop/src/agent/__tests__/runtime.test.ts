@@ -92,7 +92,7 @@ function assistantMessage(
 }
 
 describe("getLatestCacheHitRate", () => {
-  it("uses the latest assistant request and accepts an unpersisted message", () => {
+  it("uses the latest assistant request", () => {
     const entries: SessionEntry[] = [
       {
         type: "message",
@@ -102,10 +102,16 @@ describe("getLatestCacheHitRate", () => {
         message: assistantMessage(100, 300, 100),
       },
     ];
-    const current = assistantMessage(100, 700, 100);
-
     expect(getLatestCacheHitRate(entries)).toBeCloseTo(60);
-    expect(getLatestCacheHitRate(entries, current)).toBeCloseTo(77.8, 1);
+
+    entries.push({
+      type: "message",
+      id: "assistant-2",
+      parentId: "assistant-1",
+      timestamp: new Date().toISOString(),
+      message: assistantMessage(100, 700, 100),
+    });
+    expect(getLatestCacheHitRate(entries)).toBeCloseTo(77.8, 1);
   });
 
   it("returns null when no assistant request has usable prompt tokens", () => {

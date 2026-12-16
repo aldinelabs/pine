@@ -24,7 +24,6 @@ function createForwarder() {
     emitSteeringQueue: vi.fn(),
     recordApprovalDecision: vi.fn(),
     generateInitialTitle: vi.fn(() => Promise.resolve()),
-    getContextUsage: vi.fn(() => undefined),
     emitContextUsage,
   });
   return {
@@ -259,7 +258,7 @@ describe("PineAgentEventForwarder tool output", () => {
 });
 
 describe("PineAgentEventForwarder tool result messages", () => {
-  it("does not send message events for a tool result but still tracks it", () => {
+  it("does not send message events for a tool result but still tracks it", async () => {
     const { forward, forwarder, emitted, emitContextUsage } = createForwarder();
     const toolResult = {
       role: "toolResult",
@@ -274,6 +273,7 @@ describe("PineAgentEventForwarder tool result messages", () => {
     forward({ type: "message_end", message: toolResult });
 
     expect(emitted).toEqual([]);
+    await Promise.resolve();
     expect(emitContextUsage).toHaveBeenCalledTimes(1);
     // The runtime can still map an id back to the message.
     const ids = [
@@ -289,6 +289,29 @@ describe("PineAgentEventForwarder tool result messages", () => {
     expect(forwarder.streamedMessage(SESSION_ID, ids[0] ?? "")).toBe(
       toolResult,
     );
+  });
+});
+
+describe("PineAgentEventForwarder context usage", () => {
+  it("counts a reply's cost once Pi has saved it", async () => {
+    const { forward, emitContextUsage } = createForwarder();
+    const saved: { cost: number }[] = [];
+    const reported: number[] = [];
+    emitContextUsage.mockImplementation(() => {
+      reported.push(saved.reduce((total, { cost }) => total + cost, 0));
+    });
+    // Pi announces the message, then saves it in the same step.
+    const finish = (cost: number) => {
+      forward({ type: "message_end", message: { role: "assistant" } });
+      saved.push({ cost });
+    };
+
+    finish(1);
+    await Promise.resolve();
+    finish(2);
+    await Promise.resolve();
+
+    expect(reported).toEqual([1, 3]);
   });
 });
 
@@ -318,7 +341,6 @@ describe("PineAgentEventForwarder session summaries", () => {
       emitSteeringQueue: vi.fn(),
       recordApprovalDecision: vi.fn(),
       generateInitialTitle: vi.fn(() => Promise.resolve()),
-      getContextUsage: vi.fn(() => undefined),
       emitContextUsage: vi.fn(),
     });
     const forward = (type: string) => {
@@ -411,7 +433,6 @@ describe("PineAgentEventForwarder stopped tool calls", () => {
       recordApprovalDecision: vi.fn(),
       recordStoppedToolCall,
       generateInitialTitle: vi.fn(() => Promise.resolve()),
-      getContextUsage: vi.fn(() => undefined),
       emitContextUsage: vi.fn(),
     });
     const finish = (toolCallId: string, isError: boolean) => {

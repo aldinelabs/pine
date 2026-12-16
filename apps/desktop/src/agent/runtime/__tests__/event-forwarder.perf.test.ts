@@ -82,7 +82,6 @@ function createForwarder() {
     emitSteeringQueue: vi.fn(),
     recordApprovalDecision: vi.fn(),
     generateInitialTitle: vi.fn(() => Promise.resolve()),
-    getContextUsage: vi.fn(() => undefined),
     emitContextUsage,
   });
 
@@ -355,7 +354,7 @@ describe("agent event forwarder streaming cost", () => {
     expect(largest).toBeLessThanOrEqual(tail.length * 1.1);
   });
 
-  it("[E4] does not forward message events for a toolResult message", () => {
+  it("[E4] does not forward message events for a toolResult message", async () => {
     const { emitted, emitContextUsage, forward, ofType } = createForwarder();
     const toolCallId = "call-1";
     const assistant = assistantPartial([
@@ -424,6 +423,7 @@ describe("agent event forwarder streaming cost", () => {
       "message-end",
     ]);
     // Context usage is still reported after the tool result lands.
+    await Promise.resolve();
     expect(emitContextUsage).toHaveBeenCalledTimes(2);
     expect(forToolResult).toHaveLength(0);
     expect(resultCopies).toHaveLength(1);
