@@ -2979,7 +2979,12 @@ describe("PineAgentRuntime", () => {
       sessionsRoot: path.join(root, "sessions"),
     };
     await mkdir(location.cwd, { recursive: true });
-    const runtime = new PineAgentRuntime({ emit: () => undefined });
+    const queues: (readonly string[])[] = [];
+    const runtime = new PineAgentRuntime({
+      emit: (event) => {
+        if (event.type === "steering-queue") queues.push(event.messages);
+      },
+    });
 
     try {
       const created = await runtime.createSession(location);
@@ -2994,12 +2999,15 @@ describe("PineAgentRuntime", () => {
       await agentSession?.steer("Restore this steering");
       await agentSession?.followUp("Keep this follow-up");
 
+      queues.length = 0;
       await expect(
         runtime.dequeueSteering(created.session.id, "Restore this steering"),
       ).resolves.toEqual({
         message: "Restore this steering",
         removed: true,
       });
+      // The queue is taken apart to remove one; only the result is reported.
+      expect(queues).toEqual([["Keep this steering"]]);
       expect(agentSession?.getSteeringMessages()).toEqual([
         "Keep this steering",
       ]);

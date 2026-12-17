@@ -570,7 +570,9 @@ export class PineAgentRuntime {
       emit: options.emit,
       getLiveSession: (sessionId) => this.liveSessions.get(sessionId),
       getSession: (sessionId) => this.getSession(sessionId),
-      emitSteeringQueue: (live) => this.emitSteeringQueue(live),
+      emitSteeringQueue: (live) => {
+        if (!live.rebuildingSteeringQueue) this.emitSteeringQueue(live);
+      },
       recordApprovalDecision: (live, decision) =>
         this.recordApprovalDecision(live, decision),
       recordStoppedToolCall: (live, toolCallId) =>
@@ -1019,10 +1021,15 @@ export class PineAgentRuntime {
 
     const followUp = [...live.session.getFollowUpMessages()];
     const [removed] = steering.splice(index, 1);
-    live.session.clearQueue();
-    for (const queued of steering) await live.session.steer(queued);
-    for (const queued of followUp) await live.session.followUp(queued);
-    this.emitSteeringQueue(live);
+    live.rebuildingSteeringQueue = true;
+    try {
+      live.session.clearQueue();
+      for (const queued of steering) await live.session.steer(queued);
+      for (const queued of followUp) await live.session.followUp(queued);
+    } finally {
+      live.rebuildingSteeringQueue = false;
+      this.emitSteeringQueue(live);
+    }
     return { message: removed, removed: true };
   }
 
@@ -1137,6 +1144,7 @@ export class PineAgentRuntime {
     const sendNow = live.sendNow;
     if (!sendNow) return;
     live.sendNow = undefined;
+    live.rebuildingSteeringQueue = true;
     for (const message of sendNow.held) {
       // A finished run cannot take steering; submit what is left in turn.
       if (runEnded || live.session.isIdle) {
@@ -1157,6 +1165,7 @@ export class PineAgentRuntime {
         });
       }
     }
+    live.rebuildingSteeringQueue = false;
     this.emitSteeringQueue(live);
     if (live.queuedCompactionPrompts.length > 0)
       this.resumeQueuedMessagesWhenIdle(live);

@@ -159,6 +159,11 @@ export interface LiveAgentSession {
     /** Taken back by the user before it could be sent. */
     withdrawn?: boolean;
   };
+  /**
+   * The steering queue is being taken apart and put back; its states in
+   * between are not the user's staged messages and are not reported.
+   */
+  rebuildingSteeringQueue?: boolean;
 }
 
 export interface PineAgentRuntimeOptions {
