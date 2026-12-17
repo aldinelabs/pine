@@ -12,7 +12,10 @@ const SESSION_ID = "session-1";
 
 function createForwarder() {
   const emitted: PineAgentEvent[] = [];
-  const session = { sessionId: SESSION_ID } as unknown as AgentSession;
+  const session = {
+    sessionId: SESSION_ID,
+    sessionManager: { getBranch: () => [] },
+  } as unknown as AgentSession;
   const live = { session } as unknown as LiveAgentSession;
   const emitContextUsage = vi.fn();
   const forwarder = new PineAgentEventForwarder({
@@ -30,6 +33,7 @@ function createForwarder() {
     emitted,
     emitContextUsage,
     forwarder,
+    session,
     forward: (event: unknown) => {
       forwarder.forward(session, event as AgentSessionEvent);
     },
@@ -156,6 +160,29 @@ describe("PineAgentEventForwarder tool output", () => {
     vi.advanceTimersByTime(1_000);
 
     expect(trace()).toEqual(["update:a", "update:ab", "session-error"]);
+  });
+
+  it("marks the error after exhausted retries as retryable", () => {
+    const { emitted, forward, session } = createForwarder();
+    const failed = {
+      type: "message",
+      id: "a1",
+      message: { role: "assistant", stopReason: "error" },
+    };
+    vi.spyOn(session.sessionManager, "getBranch").mockReturnValue([
+      failed,
+    ] as never);
+
+    forward({
+      type: "auto_retry_end",
+      success: false,
+      attempt: 3,
+      finalError: "Overloaded",
+    });
+
+    expect(emitted).toEqual([
+      expect.objectContaining({ type: "session-error", retryable: true }),
+    ]);
   });
 
   it("coalesces each tool call on its own", () => {

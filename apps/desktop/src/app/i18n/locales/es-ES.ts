@@ -1923,6 +1923,8 @@ export default {
       copyMessage: "Copiar mensaje",
       copyMessageFailed: "No se pudo copiar el mensaje",
       editMessage: "Editar mensaje",
+      retry: "Reintentar",
+      retryFailed: "No se pudo reintentar",
       editMessageFailed: "No se pudo reenviar el mensaje editado",
       editMessageLabel: "Mensaje editado",
       sendEditedMessage: "Enviar",

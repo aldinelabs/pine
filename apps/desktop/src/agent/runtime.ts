@@ -214,6 +214,12 @@ import {
   type PineSessionMutationDetails,
   type PineSessionMutator,
 } from "../shared/sessionMutators";
+import {
+  failedResponseEntry,
+  isRetryMessage,
+  omitFailedResponse,
+  PINE_RETRY_MESSAGE,
+} from "./runtime/retry";
 import { createProgressRemindersExtension } from "./runtime/progress-reminders";
 import { createArtifactRemindersExtension } from "./runtime/artifact-reminders";
 import {
@@ -772,12 +778,7 @@ export class PineAgentRuntime {
             return;
           }
           const errorMessage = toErrorMessage(error);
-          this.options.emit({
-            type: "session-error",
-            sessionId,
-            errorId: randomUUID(),
-            message: errorMessage,
-          });
+          this.emitSessionError(live.session, errorMessage);
           this.options.emit({
             type: "run-state",
             sessionId,
@@ -794,6 +795,54 @@ export class PineAgentRuntime {
             this.options.emit({ type: "run-state", sessionId, state: "idle" });
           }
         });
+    });
+  }
+
+  /**
+   * Repeat the model request a run failed on. The failed response leaves the
+   * model's context and nothing takes its place, so finished tool calls keep
+   * their results and the request matches the cached one.
+   */
+  retry(
+    sessionId: string,
+    approvalMode?: PineApprovalMode,
+    locale: "en-US" | "zh-CN" = "en-US",
+    channel?: PinePromptChannel,
+  ): AgentWorkerPromptResult {
+    const live = this.getSession(sessionId);
+    const { session } = live;
+    if (!session.isIdle || live.resumingCompactionPrompts)
+      throw new Error("Wait for the current response to finish.");
+    if (!omitFailedResponse(session))
+      throw new Error("The last response did not fail.");
+    live.promptChannel ??= channel;
+    live.locale = locale;
+    this.setApprovalMode(
+      live,
+      live.automation ? "autonomous" : (approvalMode ?? live.approvalMode),
+    );
+    this.startCustomMessageTurn(live, {
+      customType: PINE_RETRY_MESSAGE,
+      content: "",
+      display: false,
+    });
+    return {
+      accepted: true,
+      session: sessionSummary(session),
+      ...(session.sessionFile ? { sessionFile: session.sessionFile } : {}),
+    };
+  }
+
+  /** Reports an error to the transcript and whether a retry can follow it. */
+  private emitSessionError(session: AgentSession, message: string): void {
+    this.options.emit({
+      type: "session-error",
+      sessionId: session.sessionId,
+      errorId: randomUUID(),
+      message,
+      ...(failedResponseEntry(session.sessionManager.getBranch())
+        ? { retryable: true }
+        : {}),
     });
   }
 
@@ -903,12 +952,7 @@ export class PineAgentRuntime {
             });
           } catch (error) {
             const errorMessage = toErrorMessage(error);
-            this.options.emit({
-              type: "session-error",
-              sessionId,
-              errorId: randomUUID(),
-              message: errorMessage,
-            });
+            this.emitSessionError(live.session, errorMessage);
             this.options.emit({
               type: "run-state",
               sessionId,
@@ -919,12 +963,7 @@ export class PineAgentRuntime {
         }
       } catch (error) {
         const errorMessage = toErrorMessage(error);
-        this.options.emit({
-          type: "session-error",
-          sessionId,
-          errorId: randomUUID(),
-          message: errorMessage,
-        });
+        this.emitSessionError(live.session, errorMessage);
         this.options.emit({
           type: "run-state",
           sessionId,
@@ -1202,19 +1241,20 @@ export class PineAgentRuntime {
   }
 
   /**
-   * Extension that leaves the removed Human-like replies skill out of the
-   * model's context, for conversations saved while the setting existed.
+   * Extension that leaves out of the model's context what a saved session
+   * holds only for Pine: the messages that started a retry, and the removed
+   * Human-like replies skill of conversations saved while it existed.
    */
-  private retiredSkillsExtension(): InlineExtension {
+  private hiddenMessagesExtension(): InlineExtension {
+    const isHidden = (message: unknown) =>
+      isRetryMessage(message) || isRetiredSkillMutation(message);
     return {
-      name: "pine-retired-skills",
+      name: "pine-hidden-messages",
       factory: (pi) => {
         pi.on("context", (event) => {
-          if (!event.messages.some(isRetiredSkillMutation)) return undefined;
+          if (!event.messages.some(isHidden)) return undefined;
           return {
-            messages: event.messages.filter(
-              (message) => !isRetiredSkillMutation(message),
-            ),
+            messages: event.messages.filter((message) => !isHidden(message)),
           };
         });
       },
@@ -1253,12 +1293,7 @@ export class PineAgentRuntime {
           await live.session.compact();
         } catch (error) {
           // The activation was already agreed to, so it still goes ahead.
-          this.options.emit({
-            type: "session-error",
-            sessionId: live.session.sessionId,
-            errorId: randomUUID(),
-            message: toErrorMessage(error),
-          });
+          this.emitSessionError(live.session, toErrorMessage(error));
         }
         const resumeNotice =
           live.locale === "zh-CN"
@@ -1274,12 +1309,7 @@ export class PineAgentRuntime {
         );
       } catch (error) {
         live.preapprovedActivations.delete(toolName);
-        this.options.emit({
-          type: "session-error",
-          sessionId: live.session.sessionId,
-          errorId: randomUUID(),
-          message: toErrorMessage(error),
-        });
+        this.emitSessionError(live.session, toErrorMessage(error));
       }
     })();
   }
@@ -1978,7 +2008,7 @@ export class PineAgentRuntime {
                 });
               },
             },
-            this.retiredSkillsExtension(),
+            this.hiddenMessagesExtension(),
             {
               name: "pine-context-notices",
               factory: (pi) => {
@@ -2539,7 +2569,7 @@ export class PineAgentRuntime {
             );
           },
         },
-        this.retiredSkillsExtension(),
+        this.hiddenMessagesExtension(),
         {
           name: "pine-context-notices",
           factory: (pi) => {
@@ -2979,6 +3009,16 @@ export class PineAgentRuntime {
       });
       return;
     }
+    this.startCustomMessageTurn(live, message);
+  }
+
+  /** Start a turn outside `prompt` on an idle session, with its run state. */
+  private startCustomMessageTurn(
+    live: LiveAgentSession,
+    message: Parameters<AgentSession["sendCustomMessage"]>[0],
+  ): void {
+    const { session } = live;
+    const { sessionId } = session;
     live.computerUseController?.resetTaskAuthorization();
     live.gate?.resetTurn();
     live.mcpScriptApprovals.clear();
@@ -2990,12 +3030,7 @@ export class PineAgentRuntime {
       })
       .catch((error: unknown) => {
         const errorMessage = toErrorMessage(error);
-        this.options.emit({
-          type: "session-error",
-          sessionId,
-          errorId: randomUUID(),
-          message: errorMessage,
-        });
+        this.emitSessionError(session, errorMessage);
         this.options.emit({
           type: "run-state",
           sessionId,

@@ -1388,7 +1388,7 @@ describe("ProjectSessionService", () => {
             blocks: [
               {
                 type: "error",
-                error: { message: "Provider request failed" },
+                error: { message: "Provider request failed", retryable: true },
               },
             ],
           }),

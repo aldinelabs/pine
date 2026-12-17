@@ -270,6 +270,15 @@ export type AgentWorkerRequest =
     }
   | {
       id: string;
+      /** Repeats the model request the session's last run failed on. */
+      type: "session:retry";
+      sessionId: string;
+      locale: "en-US" | "zh-CN";
+      approvalMode?: PineApprovalMode;
+      channel?: PinePromptChannel;
+    }
+  | {
+      id: string;
       type: "session:mutate";
       sessionId: string;
       mutators: PineSessionMutator[];

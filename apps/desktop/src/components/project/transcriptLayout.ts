@@ -65,6 +65,27 @@ export function transcriptItemClass(
     : undefined;
 }
 
+/**
+ * The message whose error offers Retry: the transcript's last one, once
+ * nothing runs any more. Compressing the conversation after the failure
+ * leaves the failed request to repeat, so its marker is passed over.
+ */
+export function retryableErrorMessage<
+  T extends Pick<PineTranscriptMessage, "role" | "blocks">,
+>(messages: readonly T[], isRunning: boolean): T | undefined {
+  if (isRunning) return undefined;
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index];
+    if (!message || message.role === "user") return undefined;
+    if (message.blocks.every(({ type }) => type === "compaction")) continue;
+    const block = message.blocks.at(-1);
+    return block?.type === "error" && block.error.retryable
+      ? message
+      : undefined;
+  }
+  return undefined;
+}
+
 export interface TranscriptRenderState {
   expandedToolRuns: ReadonlySet<string>;
   reviewingToolCallIds: ReadonlySet<string>;

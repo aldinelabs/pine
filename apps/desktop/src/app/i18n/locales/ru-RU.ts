@@ -1901,6 +1901,8 @@ export default {
       copyMessage: "Копировать сообщение",
       copyMessageFailed: "Не удалось скопировать сообщение",
       editMessage: "Изменить сообщение",
+      retry: "Повторить",
+      retryFailed: "Не удалось повторить",
       editMessageFailed: "Не удалось повторно отправить изменённое сообщение",
       editMessageLabel: "Изменённое сообщение",
       sendEditedMessage: "Отправить",

@@ -96,6 +96,7 @@ export const ACTIVATE_PINE_OPS_TOOL_NAME = "activate_pine_ops" as const;
 export const RECALL_TOOL_NAME = "recall" as const;
 
 export const PROMPT_SESSION_CHANNEL = "sessions:prompt" as const;
+export const RETRY_SESSION_CHANNEL = "sessions:retry" as const;
 export const ABORT_SESSION_CHANNEL = "sessions:abort" as const;
 export const COMPACT_SESSION_CHANNEL = "sessions:compact" as const;
 export const DEQUEUE_STEERING_CHANNEL = "sessions:dequeue-steering" as const;
@@ -286,6 +287,8 @@ export type PineAgentEvent =
       sessionId: string;
       errorId: string;
       message: string;
+      /** The last model request failed, so a retry can repeat it. */
+      retryable?: true;
     }
   | {
       type: "message-start" | "message-end";
@@ -575,6 +578,14 @@ export interface PromptSessionRequest {
 export interface PromptSessionResult {
   accepted: boolean;
   session: PineSessionSummary;
+}
+
+/** Repeat the model request a session's last run failed on. */
+export interface RetrySessionRequest {
+  projectId: string;
+  sessionId: string;
+  locale?: "en-US" | "zh-CN";
+  approvalMode?: PineApprovalMode;
 }
 
 export interface AbortSessionResult {

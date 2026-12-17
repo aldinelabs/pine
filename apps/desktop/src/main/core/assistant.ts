@@ -8,6 +8,7 @@ import {
   type PineApprovalMode,
   type PromptSessionRequest,
   type PromptSessionResult,
+  type RetrySessionRequest,
 } from "../../shared/agent";
 import type {
   AutomationSummary,
@@ -446,6 +447,26 @@ export class AssistantService {
         ...(thread && request.rewrite ? { rewrite: request.rewrite } : {}),
       },
       sender === clientId ? options : { ...options, focus: false },
+    );
+  }
+
+  /**
+   * Repeats the request the conversation's last turn failed on. It is still
+   * that turn, so the limit its source set stays.
+   */
+  async retry(
+    clientId: number,
+    request: RetrySessionRequest,
+  ): Promise<PromptSessionResult> {
+    const sender = await this.clientFor(clientId, request.sessionId);
+    const approvalMode = await this.threadMode(
+      request.sessionId,
+      request.approvalMode,
+    );
+    return this.core.runtimes.retry(
+      sender,
+      { ...request, approvalMode },
+      { focus: sender === clientId },
     );
   }
 

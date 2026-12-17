@@ -123,6 +123,12 @@ export interface AgentHost {
     rewrite?: PineMessageRewriteTarget,
     channel?: PinePromptChannel,
   ): Promise<AgentWorkerPromptResult>;
+  retry(
+    sessionId: string,
+    approvalMode: PineApprovalMode,
+    locale: "en-US" | "zh-CN",
+    channel?: PinePromptChannel,
+  ): Promise<AgentWorkerPromptResult>;
   renameSession(
     sessionId: string,
     name: string,
@@ -346,6 +352,21 @@ export class AgentProcessHost implements AgentHost {
       ...(approvalMode ? { approvalMode } : {}),
       locale,
       ...(rewrite ? { rewrite } : {}),
+      ...(channel ? { channel } : {}),
+    });
+  }
+
+  retry(
+    sessionId: string,
+    approvalMode: PineApprovalMode,
+    locale: "en-US" | "zh-CN",
+    channel?: PinePromptChannel,
+  ): Promise<AgentWorkerPromptResult> {
+    return this.request({
+      type: "session:retry",
+      sessionId,
+      approvalMode,
+      locale,
       ...(channel ? { channel } : {}),
     });
   }

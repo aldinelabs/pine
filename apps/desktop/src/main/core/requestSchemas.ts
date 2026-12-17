@@ -272,6 +272,12 @@ export const PromptSessionRequestSchema = z.object({
     .max(8)
     .optional(),
 });
+export const RetrySessionRequestSchema = ProjectSessionRequestSchema.extend({
+  locale: z.enum(["en-US", "zh-CN"]).default("en-US"),
+  approvalMode: z
+    .enum(["let-me-review", "auto-approve", "autonomous", "YOLO"])
+    .optional(),
+});
 export const DequeueSteeringRequestSchema = SessionIdRequestSchema.extend({
   message: z.string().min(1).max(100_000),
 });

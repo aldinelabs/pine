@@ -1338,6 +1338,51 @@ describe("ProjectRuntimeRegistry", () => {
     expect(disposeSession).toHaveBeenCalledTimes(2);
   });
 
+  it("opens a closed session to retry its failed run", async () => {
+    const host = createAgentHost();
+    const openSession = vi
+      .spyOn(host, "openSession")
+      .mockResolvedValue({ session: sessionSummary });
+    const retry = vi
+      .spyOn(host, "retry")
+      .mockResolvedValue({ accepted: true, session: sessionSummary });
+    const registry = new ProjectRuntimeRegistry(host, "/pine/agent");
+    const { dataRoot, project } = await createRuntimeFixture();
+    await registry.open(1, project, {
+      attachmentsRoot: path.join(dataRoot, "attachments"),
+      cacheRoot: path.join(dataRoot, "cache"),
+      projectRoot: dataRoot,
+      sessionsRoot: path.join(dataRoot, "sessions"),
+    });
+    vi.spyOn(
+      ProjectSessionService.prototype,
+      "describeSession",
+    ).mockResolvedValue({
+      sessionFile: "/tmp/session.jsonl",
+      summary: sessionSummary,
+    });
+    try {
+      await registry.retry(1, {
+        projectId: project.id,
+        sessionId: sessionSummary.id,
+        approvalMode: "let-me-review",
+        locale: "zh-CN",
+      });
+      expect(openSession).toHaveBeenCalledOnce();
+      expect(retry).toHaveBeenCalledWith(
+        sessionSummary.id,
+        "let-me-review",
+        "zh-CN",
+        undefined,
+      );
+      expect(registry.approvalModeOfLiveSession(sessionSummary.id)).toBe(
+        "let-me-review",
+      );
+    } finally {
+      await registry.dispose(1);
+    }
+  });
+
   it("coalesces concurrent opens and releases a late open when the project closes", async () => {
     const host = createAgentHost();
     const disposeSession = vi.spyOn(host, "disposeSession");

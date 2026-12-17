@@ -1927,6 +1927,8 @@ export default {
       copyMessage: "Copier le message",
       copyMessageFailed: "Impossible de copier le message",
       editMessage: "Modifier le message",
+      retry: "Réessayer",
+      retryFailed: "Impossible de réessayer",
       editMessageFailed: "Impossible de renvoyer le message modifié",
       editMessageLabel: "Message modifié",
       sendEditedMessage: "Envoyer",

@@ -862,6 +862,48 @@ describe("session store", () => {
     expect(store.isRunning).toBe(false);
   });
 
+  it("retries a failed run without changing the transcript", async () => {
+    const retrySession = vi
+      .fn()
+      .mockResolvedValueOnce({ accepted: true, session })
+      .mockRejectedValueOnce(new Error("busy"));
+    Object.defineProperty(window, "pine", {
+      configurable: true,
+      value: {
+        loadSessionMessages: vi.fn().mockResolvedValue({
+          hasMore: false,
+          messages: [
+            {
+              createdAt: "2026-10-02T00:00:00.000Z",
+              id: "a1",
+              role: "assistant",
+              blocks: [
+                { type: "error", error: { message: "401", retryable: true } },
+              ],
+            },
+          ],
+        }),
+        resumeSession: vi.fn().mockResolvedValue({ session }),
+        retrySession,
+      },
+    });
+    const store = useSessionStore();
+    await store.resume(PROJECT_ID, session.id);
+
+    await store.retry(session.id, "auto-approve");
+    expect(retrySession).toHaveBeenCalledWith({
+      approvalMode: "auto-approve",
+      locale: "en-US",
+      projectId: PROJECT_ID,
+      sessionId: session.id,
+    });
+    expect(store.isRunning).toBe(true);
+    expect(store.messages.map((message) => message.id)).toEqual(["a1"]);
+
+    await expect(store.retry(session.id)).rejects.toThrow("busy");
+    expect(store.isRunning).toBe(false);
+  });
+
   it("queues steering on the active session and exposes pi queue updates", async () => {
     let listener: ((event: PineAgentEvent) => void) | undefined;
     const promptSession = vi.fn().mockResolvedValue({ session });
@@ -1131,15 +1173,36 @@ describe("session store", () => {
       errorId: "compaction-error",
       message: "Compaction failed",
     });
+    listener?.({
+      type: "session-error",
+      sessionId: session.id,
+      errorId: "retries-failed",
+      message: "Retry failed",
+      retryable: true,
+    });
 
     expect(store.messages).toEqual([
       expect.objectContaining({
         id: "model-error",
-        blocks: [{ type: "error", error: { message: "Rate limit exceeded" } }],
+        blocks: [
+          {
+            type: "error",
+            error: { message: "Rate limit exceeded", retryable: true },
+          },
+        ],
       }),
       expect.objectContaining({
         id: "error-compaction-error",
         blocks: [{ type: "error", error: { message: "Compaction failed" } }],
+      }),
+      expect.objectContaining({
+        id: "error-retries-failed",
+        blocks: [
+          {
+            type: "error",
+            error: { message: "Retry failed", retryable: true },
+          },
+        ],
       }),
     ]);
   });

@@ -25,6 +25,7 @@ function mountMessage(
   message: PineTranscriptMessage,
   props: {
     canRewrite?: boolean;
+    retry?: () => void;
     rewriteMessage?: (messageId: string, message: string) => Promise<boolean>;
     standardItems?: readonly StandardItem[];
     followsAssistant?: boolean;
@@ -638,6 +639,27 @@ describe("ProjectTranscriptMessage", () => {
     expect(marker.get('[data-slot="marker-content"]').text()).toBe(
       "错误: Provider request failed",
     );
+    expect(wrapper.find("button").exists()).toBe(false);
+  });
+
+  it("offers a retry below an error that can be retried", async () => {
+    const retry = vi.fn();
+    const wrapper = mountMessage(
+      {
+        createdAt: "2026-08-26T00:00:00.000Z",
+        id: "assistant-error",
+        role: "assistant",
+        status: "complete",
+        blocks: [
+          { type: "error", error: { message: "Failed", retryable: true } },
+        ],
+      },
+      { retry },
+    );
+    const button = wrapper.get("button");
+    expect(button.text()).toBe("重试");
+    await button.trigger("click");
+    expect(retry).toHaveBeenCalledOnce();
   });
 
   it("renders compaction markers in the assistant transcript", () => {

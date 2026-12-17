@@ -450,6 +450,43 @@ describe("ProjectSessionView file drop", () => {
     wrapper.unmount();
   });
 
+  it("offers a retry on the last error only while nothing runs", async () => {
+    const { wrapper } = mountView();
+    const sessionStore = useSessionStore();
+    const retry = vi.spyOn(sessionStore, "retry").mockResolvedValue();
+    const state = sessionStore.stateFor("session-a");
+    await wrapper.setProps({ sessionId: "session-a" });
+    state.messages = ["first", "last"].map((id) => ({
+      id,
+      createdAt: "2026-09-03T00:00:00Z",
+      role: "assistant" as const,
+      status: "complete" as const,
+      blocks: [
+        {
+          type: "error" as const,
+          error: { message: "Overloaded", retryable: true as const },
+        },
+      ],
+    }));
+    state.isRunning = true;
+    await flushPromises();
+    const retries = () =>
+      wrapper
+        .findAllComponents({ name: "ProjectTranscriptMessage" })
+        .map((row) => row.props("retry") as (() => void) | undefined);
+    expect(retries()).toEqual([undefined, undefined]);
+
+    state.isRunning = false;
+    await flushPromises();
+    expect(retries()).toEqual([undefined, expect.any(Function)]);
+    const click = retries()[1];
+    click?.();
+    click?.();
+    await flushPromises();
+    expect(retry).toHaveBeenCalledOnce();
+    expect(retry).toHaveBeenCalledWith("session-a", expect.any(String));
+  });
+
   it("shows a loading indicator while earlier messages are fetched", async () => {
     const { wrapper } = mountView();
     const sessionStore = useSessionStore().stateFor("session-a");

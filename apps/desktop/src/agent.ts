@@ -38,6 +38,14 @@ async function handleRequest(request: AgentWorkerRequest): Promise<void> {
         request.channel,
       );
       break;
+    case "session:retry":
+      result = runtime.retry(
+        request.sessionId,
+        request.approvalMode,
+        request.locale,
+        request.channel,
+      );
+      break;
     case "session:mutate":
       result = await runtime.mutateSession(request.sessionId, request.mutators);
       break;

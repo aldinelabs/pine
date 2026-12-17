@@ -62,6 +62,7 @@ import {
 } from "../shared/mcp";
 import {
   ABORT_SESSION_CHANNEL,
+  RETRY_SESSION_CHANNEL,
   COMPACT_SESSION_CHANNEL,
   APPROVAL_RESPONSE_CHANNEL,
   QUESTIONNAIRE_RESPONSE_CHANNEL,
@@ -71,6 +72,7 @@ import {
   SET_APPROVAL_MODE_CHANNEL,
   SESSION_EVENT_CHANNEL,
   type AbortSessionResult,
+  type RetrySessionRequest,
   type SessionControlRequest,
   type CompactSessionResult,
   type DequeueSteeringRequest,
@@ -898,6 +900,10 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
       request: PromptSessionRequest,
     ): Promise<PromptSessionResult> =>
       transport.invoke(PROMPT_SESSION_CHANNEL, request),
+    retrySession: (
+      request: RetrySessionRequest,
+    ): Promise<PromptSessionResult> =>
+      transport.invoke(RETRY_SESSION_CHANNEL, request),
     resumeSession: (
       request: ResumeSessionRequest,
     ): Promise<ResumeSessionResult> =>

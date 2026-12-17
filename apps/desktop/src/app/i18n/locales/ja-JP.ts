@@ -1897,6 +1897,8 @@ export default {
       copyMessage: "メッセージをコピー",
       copyMessageFailed: "メッセージをコピーできませんでした",
       editMessage: "メッセージを編集",
+      retry: "再試行",
+      retryFailed: "再試行できませんでした",
       editMessageFailed: "編集したメッセージを再送信できませんでした",
       editMessageLabel: "編集したメッセージ",
       sendEditedMessage: "送信",

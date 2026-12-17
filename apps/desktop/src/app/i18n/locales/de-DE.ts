@@ -1930,6 +1930,8 @@ export default {
       copyMessage: "Nachricht kopieren",
       copyMessageFailed: "Die Nachricht konnte nicht kopiert werden",
       editMessage: "Nachricht bearbeiten",
+      retry: "Erneut versuchen",
+      retryFailed: "Erneuter Versuch nicht möglich",
       editMessageFailed:
         "Die bearbeitete Nachricht konnte nicht erneut gesendet werden",
       editMessageLabel: "Bearbeitete Nachricht",

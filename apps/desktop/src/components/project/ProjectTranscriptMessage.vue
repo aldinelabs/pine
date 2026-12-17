@@ -85,6 +85,8 @@ const props = defineProps<{
   /** Replaces this user message and continues the session from it. Resolves
    * false when the rewrite was not accepted. */
   rewriteMessage?: (messageId: string, message: string) => Promise<boolean>;
+  /** Repeats the request this message's error ended. */
+  retry?: () => void;
   /** Its first reply bubble joins the reply bubble above it. */
   joinTop?: boolean;
   /** Its last reply bubble joins the reply bubble below it. */
@@ -786,6 +788,7 @@ onUnmounted(stopObservingUserText);
           <ProjectErrorMarker
             v-else-if="item.kind === 'block' && item.block.type === 'error'"
             :error="item.block.error"
+            :retry="retry"
           />
           <ProjectStoppedMarker
             v-else-if="item.kind === 'block' && item.block.type === 'stopped'"

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   collapsesTranscriptGap,
   EMPTY_MESSAGE_MARGIN_CLASS,
+  retryableErrorMessage,
   TOOL_CALL_TURN_MARGIN_CLASS,
   transcriptItemClass,
   transcriptMessageRenderSignature,
@@ -22,6 +23,35 @@ function assistant(blocks: PineContentBlock[]): TranscriptMessage {
 function user(): TranscriptMessage {
   return { role: "user", blocks: [] };
 }
+
+describe("retryableErrorMessage", () => {
+  const failed = assistant([
+    { type: "error", error: { message: "401", retryable: true } },
+  ]);
+  const compaction = assistant([
+    { type: "compaction", compaction: { id: "c1", status: "complete" } },
+  ]);
+
+  it("is the last message when it ends in a failed request", () => {
+    const earlier = { ...failed };
+    expect(retryableErrorMessage([user(), earlier, failed], false)).toBe(
+      failed,
+    );
+    expect(retryableErrorMessage([failed, compaction], false)).toBe(failed);
+  });
+
+  it("is absent while running, after a later message and for other errors", () => {
+    expect(retryableErrorMessage([failed], true)).toBeUndefined();
+    expect(retryableErrorMessage([failed, user()], false)).toBeUndefined();
+    expect(
+      retryableErrorMessage(
+        [assistant([{ type: "error", error: { message: "Cut off" } }])],
+        false,
+      ),
+    ).toBeUndefined();
+    expect(retryableErrorMessage([], false)).toBeUndefined();
+  });
+});
 
 describe("collapsesTranscriptGap", () => {
   it("collapses a tool-call-only turn following an assistant turn", () => {

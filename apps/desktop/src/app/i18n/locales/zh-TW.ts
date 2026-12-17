@@ -1795,6 +1795,8 @@ export default {
       copyMessage: "複製訊息",
       copyMessageFailed: "無法複製訊息",
       editMessage: "編輯訊息",
+      retry: "重試",
+      retryFailed: "無法重試",
       editMessageFailed: "無法重新傳送編輯後的訊息",
       editMessageLabel: "編輯後的訊息",
       sendEditedMessage: "傳送",

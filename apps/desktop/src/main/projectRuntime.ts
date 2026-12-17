@@ -27,6 +27,7 @@ import type {
   PinePromptChannel,
   PromptSessionRequest,
   PromptSessionResult,
+  RetrySessionRequest,
   RespondApprovalRequest,
   RespondQuestionnaireRequest,
 } from "../shared/agent";
@@ -1191,6 +1192,39 @@ export class ProjectRuntimeRegistry {
             ...(request.locale ? ([request.locale] as const) : []),
           );
     const live = runtime.liveSessions.get(result.session.id);
+    if (live) {
+      live.summary = result.session;
+      live.approvalMode = approvalMode;
+    }
+    return { accepted: result.accepted, session: result.session };
+  }
+
+  /** Repeat the model request a session's last run failed on. */
+  async retry(
+    webContentsId: number,
+    request: RetrySessionRequest,
+    { focus = true }: { focus?: boolean } = {},
+  ): Promise<PromptSessionResult> {
+    const { projectId, sessionId } = request;
+    const runtime = this.get(webContentsId, projectId);
+    const { session } = await this.resume(webContentsId, projectId, sessionId, {
+      focus,
+    });
+    if (!this.isCurrent(webContentsId, runtime))
+      throw new Error("The project closed before retrying.");
+    const controlled = runtime.liveSessions.get(sessionId);
+    if (controlled) controlled.controllerId = webContentsId;
+    const approvalMode =
+      request.approvalMode ?? session.approvalMode ?? "auto-approve";
+    const result = await this.agentHost.retry(
+      sessionId,
+      approvalMode,
+      request.locale ?? "en-US",
+      webContentsId === WECHAT_CLIENT_ID || this.isWeChatSession(sessionId)
+        ? "wechat"
+        : undefined,
+    );
+    const live = runtime.liveSessions.get(sessionId);
     if (live) {
       live.summary = result.session;
       live.approvalMode = approvalMode;

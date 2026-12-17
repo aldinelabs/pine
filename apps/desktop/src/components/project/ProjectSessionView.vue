@@ -105,6 +105,7 @@ import {
   JOINED_MESSAGE_MARGIN_CLASS,
   TOOL_CALL_TURN_MARGIN_CLASS,
   transcriptItemClass,
+  retryableErrorMessage,
   transcriptMessageRenderSignature,
 } from "./transcriptLayout";
 
@@ -812,6 +813,31 @@ async function rewriteMessage(
   }
 }
 
+/** The message whose error offers Retry, if the session stopped on one. */
+const retryMessage = computed(() =>
+  props.sessionId
+    ? retryableErrorMessage(renderedMessages.value, isRunning.value)
+    : undefined,
+);
+
+async function retryFailedRun(): Promise<void> {
+  const sessionId = props.sessionId;
+  if (!sessionId || isRunning.value) return;
+  // The new attempt appears below the error, at the end of the transcript.
+  scroller.value?.revealNextTurn?.({ scrollToEnd: true });
+  // Hides the button at once, so a second click cannot start another retry.
+  isSubmitting.value = true;
+  try {
+    const { opened } = await projectStore.ensureOpen(props.projectId);
+    if (!opened) throw new Error("The project is open elsewhere.");
+    await sessionStore.retry(sessionId, approvalMode.value);
+  } catch {
+    toast.error(t("project.transcript.retryFailed"));
+  } finally {
+    isSubmitting.value = false;
+  }
+}
+
 /** A draft may still change the project its first message goes to. */
 function selectDraftProject(projectId: string): void {
   if (props.sessionId || isRunning.value) return;
@@ -1177,6 +1203,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
                   messageItemClass(renderedMessages, index),
                   joinSignature(message),
                   standardItemsOf(message),
+                  message === retryMessage,
                 ]"
                 :message-id="message.id"
                 :scroll-anchor="!isAssistant && message.role === 'user'"
@@ -1189,6 +1216,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
                   :reviewing-tool-call-ids="reviewingToolCallIds"
                   :awaiting-approval-tool-call-ids="awaitingApprovalToolCallIds"
                   :can-rewrite="!isRunning"
+                  :retry="message === retryMessage ? retryFailedRun : undefined"
                   :join-top="assistantJoins.rows.get(message.id)?.top"
                   :join-bottom="assistantJoins.rows.get(message.id)?.bottom"
                   :standard-items="standardItemsOf(message)"

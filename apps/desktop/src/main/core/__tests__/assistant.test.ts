@@ -135,6 +135,9 @@ async function fixture() {
     prompt: vi.fn(() =>
       Promise.resolve({ accepted: true, session: { id: ASSISTANT_SESSION } }),
     ),
+    retry: vi.fn(() =>
+      Promise.resolve({ accepted: true, session: { id: ASSISTANT_SESSION } }),
+    ),
     setApprovalMode: vi.fn(() => Promise.resolve({ updated: true })),
     selectModel: vi.fn(() => Promise.resolve({ disposed: false })),
     getModelCatalog: vi.fn(() =>
@@ -510,6 +513,20 @@ describe("the Assistant's conversation", () => {
 });
 
 describe("the Assistant's desktop conversation", () => {
+  it("retries a failed turn through the client holding it, never in YOLO", async () => {
+    const { service, runtimes, live } = await fixture();
+    live.set(ASSISTANT_SESSION, [9]);
+    const request = { projectId: TEMP, sessionId: ASSISTANT_SESSION };
+
+    await service.retry(7, { ...request, approvalMode: "YOLO" });
+
+    expect(runtimes.retry).toHaveBeenCalledWith(
+      9,
+      { ...request, approvalMode: "autonomous" },
+      { focus: false },
+    );
+  });
+
   it("starts its conversation like any session, in No Project and the composer's mode", async () => {
     const { service, runtimes } = await fixture();
 

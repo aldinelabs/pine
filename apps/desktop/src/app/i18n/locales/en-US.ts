@@ -1887,6 +1887,8 @@ export default {
       copyMessage: "Copy message",
       copyMessageFailed: "Couldn’t copy the message",
       editMessage: "Edit message",
+      retry: "Retry",
+      retryFailed: "Couldn’t retry",
       editMessageFailed: "Couldn’t resend the edited message",
       editMessageLabel: "Edited message",
       sendEditedMessage: "Send",

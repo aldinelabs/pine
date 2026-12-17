@@ -8,6 +8,7 @@ export function createAgentHost(sessionSummary: PineSessionSummary): AgentHost {
     compact: vi.fn().mockResolvedValue({ compacted: true }),
     dequeueSteering: vi.fn().mockResolvedValue({ removed: false }),
     sendSteeringNow: vi.fn().mockResolvedValue({ sent: false }),
+    retry: vi.fn(),
     createSession: vi.fn().mockResolvedValue({ session: sessionSummary }),
     disposeSession: vi.fn().mockResolvedValue({ disposed: true }),
     addCustomModel: vi.fn().mockResolvedValue({ models: [], providers: [] }),

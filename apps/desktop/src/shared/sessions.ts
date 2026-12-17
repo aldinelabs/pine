@@ -520,6 +520,8 @@ export function sessionNoticeOf(
 
 export interface PineSessionError {
   message: string;
+  /** The model request failed, so the session can repeat it. */
+  retryable?: true;
 }
 
 export type PineContentBlock =
@@ -694,6 +696,7 @@ export function parseMessageBlocks(message: unknown): PineContentBlock[] {
           typeof record.errorMessage === "string" && record.errorMessage.trim()
             ? record.errorMessage
             : "Unknown error",
+        retryable: true,
       },
     });
   } else if (record.stopReason === "length") {

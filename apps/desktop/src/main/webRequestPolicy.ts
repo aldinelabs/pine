@@ -184,6 +184,7 @@ export function createWebChannels(
         },
       }),
     ],
+    [agent.RETRY_SESSION_CHANNEL, command("project")],
     [agent.ABORT_SESSION_CHANNEL, command("session")],
     [sideChats.LIST_SIDE_CHATS_CHANNEL, query("project")],
     [sideChats.OPEN_SIDE_CHAT_CHANNEL, command("project")],

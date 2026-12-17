@@ -408,7 +408,15 @@ From top to bottom:
      details, which list them under "Submitted files" (title and
      description); clicking one opens it the same way;
    - markers for context compaction, errors, stopped responses and background
-     process events;
+     process events. When a response ends on a model or provider error,
+     including after automatic retries ran out, the last error has a Retry
+     button below it. Retry repeats the failed request and continues below the
+     error: no message is added, and tool calls that finished keep their
+     results and do not run again. It uses the model and approval mode now
+     chosen in the composer. The button is hidden while Pine works or retries
+     on its own, and is still there when the conversation is reopened. The
+     notice that a response reached the maximum output length has no Retry,
+     and neither do errors in side chats;
    - a temporary "Pine is still waiting for the model provider to respond. …"
      note where the reply will appear, when about five seconds pass after a
      message is sent without any reply, reasoning or tool call arriving. Its

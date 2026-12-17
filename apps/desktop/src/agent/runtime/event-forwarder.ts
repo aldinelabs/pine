@@ -13,6 +13,7 @@ import {
   AssistantMessageUpdateCompactor,
   coalesceAssistantMessageUpdates,
 } from "../messageStream";
+import { failedResponseEntry } from "./retry";
 import { sessionSummary } from "./session-state";
 import type { LiveAgentSession } from "./session-state";
 
@@ -308,6 +309,7 @@ export class PineAgentEventForwarder {
             sessionId,
             errorId: randomUUID(),
             message: event.errorMessage,
+            ...retryableField(session),
           });
         }
         this.options.emitContextUsage(session);
@@ -326,6 +328,7 @@ export class PineAgentEventForwarder {
             sessionId,
             errorId: randomUUID(),
             message: `Retry failed after ${event.attempt} attempts: ${event.finalError ?? "Unknown error"}`,
+            ...retryableField(session),
           });
         }
         break;
@@ -474,6 +477,13 @@ export class PineAgentEventForwarder {
     clearTimeout(pending.timer);
     this.pendingMessageUpdates.delete(sessionId);
   }
+}
+
+/** Marks an error that follows a failed response, which a retry repeats. */
+function retryableField(session: AgentSession): { retryable?: true } {
+  return failedResponseEntry(session.sessionManager.getBranch())
+    ? { retryable: true }
+    : {};
 }
 
 /** The JSON of a tool update payload, or undefined when it has none. */

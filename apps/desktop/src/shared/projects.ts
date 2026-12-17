@@ -10,6 +10,7 @@ import type {
 } from "./backgroundTasks";
 import type {
   AbortSessionResult,
+  RetrySessionRequest,
   SessionControlRequest,
   CompactSessionResult,
   DequeueSteeringRequest,
@@ -702,6 +703,7 @@ export interface PineDesktopApi
   promptSession: (
     request: PromptSessionRequest,
   ) => Promise<PromptSessionResult>;
+  retrySession: (request: RetrySessionRequest) => Promise<PromptSessionResult>;
   resumeSession: (
     request: ResumeSessionRequest,
   ) => Promise<ResumeSessionResult>;

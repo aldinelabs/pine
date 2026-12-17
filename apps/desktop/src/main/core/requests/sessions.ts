@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { sessionAttachment } from "../../../shared/attachments";
 import {
   ABORT_SESSION_CHANNEL,
+  RETRY_SESSION_CHANNEL,
   APPROVAL_RESPONSE_CHANNEL,
   COMPACT_SESSION_CHANNEL,
   DEQUEUE_STEERING_CHANNEL,
@@ -98,6 +99,7 @@ import {
   RespondQuestionnaireRequestSchema,
   SearchAllSessionsRequestSchema,
   SearchSessionsRequestSchema,
+  RetrySessionRequestSchema,
   SessionIdRequestSchema,
   SetApprovalModeRequestSchema,
 } from "../requestSchemas";
@@ -1137,6 +1139,23 @@ export function registerSessionRequests(core: PineCore): void {
           parsed.target.sessionId,
         );
       return runtimes.prompt(context.clientId, parsed);
+    },
+  );
+
+  core.handle(
+    RETRY_SESSION_CHANNEL,
+    async (context, request: unknown): Promise<PromptSessionResult> => {
+      const parsed = RetrySessionRequestSchema.parse(request);
+      if (
+        await core.assistant.isConversation(parsed.sessionId, parsed.projectId)
+      )
+        return core.assistant.retry(context.clientId, parsed);
+      // Like writing in it, a retry makes a finished run an ordinary session.
+      await core.automations.claimRunSession(
+        parsed.projectId,
+        parsed.sessionId,
+      );
+      return runtimes.retry(context.clientId, parsed);
     },
   );
 

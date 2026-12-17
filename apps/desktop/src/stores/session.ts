@@ -1503,6 +1503,37 @@ export const useSessionStore = defineStore("session", () => {
     }
   }
 
+  /**
+   * Repeat the model request the session's last run failed on. Nothing is
+   * sent or removed: the transcript goes on below the error.
+   */
+  async function retry(
+    sessionId: string,
+    approvalMode?: PineApprovalMode,
+  ): Promise<void> {
+    if (isCostLimitReached(sessionId))
+      throw new Error(
+        localeMessages[currentAppLocale()].project.composer.contextUsage
+          .limitReachedPrompt,
+      );
+    const state = stateFor(sessionId);
+    const projectId = requireProjectOf(sessionId);
+    state.isRunning = true;
+    try {
+      await window.pine.retrySession({
+        locale: agentLocale(currentAppLocale()),
+        projectId,
+        sessionId,
+        ...(approvalMode ? { approvalMode } : {}),
+      });
+      // Like replying, this makes an automation run an ordinary conversation.
+      forgetAutomationRun(projectId, sessionId);
+    } catch (error) {
+      state.isRunning = false;
+      throw error;
+    }
+  }
+
   async function steer(
     message: string,
     approvalMode?: PineApprovalMode,
@@ -1939,7 +1970,15 @@ export const useSessionStore = defineStore("session", () => {
         id: `error-${event.errorId}`,
         role: "assistant",
         status: "complete",
-        blocks: [{ type: "error", error: { message: event.message } }],
+        blocks: [
+          {
+            type: "error",
+            error: {
+              message: event.message,
+              ...(event.retryable ? { retryable: true as const } : {}),
+            },
+          },
+        ],
       });
       return;
     }
@@ -2574,6 +2613,7 @@ export const useSessionStore = defineStore("session", () => {
     resume,
     reviewingToolCallIds,
     rewrite,
+    retry,
     search,
     searchResults,
     setApprovalMode,

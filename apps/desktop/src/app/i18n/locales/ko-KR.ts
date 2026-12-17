@@ -1874,6 +1874,8 @@ export default {
       copyMessage: "메시지 복사",
       copyMessageFailed: "메시지를 복사할 수 없습니다",
       editMessage: "메시지 편집",
+      retry: "다시 시도",
+      retryFailed: "다시 시도할 수 없습니다",
       editMessageFailed: "편집한 메시지를 다시 보낼 수 없습니다",
       editMessageLabel: "편집한 메시지",
       sendEditedMessage: "보내기",

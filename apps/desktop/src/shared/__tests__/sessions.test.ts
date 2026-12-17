@@ -41,9 +41,22 @@ describe("parseMessageBlocks", () => {
     ).toEqual([
       {
         type: "error",
-        error: { message: "The operation was aborted due to timeout" },
+        error: {
+          message: "The operation was aborted due to timeout",
+          retryable: true,
+        },
       },
     ]);
+  });
+
+  it("offers no retry for a response that reached the output limit", () => {
+    const [, block] = parseMessageBlocks({
+      role: "assistant",
+      content: [{ type: "text", text: "Cut off" }],
+      stopReason: "length",
+    });
+    expect(block).toMatchObject({ type: "error" });
+    expect(block).not.toHaveProperty("error.retryable");
   });
 });
 
