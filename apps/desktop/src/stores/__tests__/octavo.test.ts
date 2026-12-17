@@ -71,3 +71,23 @@ it("ignores an answer for a key that was replaced meanwhile", async () => {
   expect(store.usage).toBeNull();
   expect(store.isLoading).toBe(false);
 });
+
+it("tells a key limited only by model from one without any limit", async () => {
+  const store = useOctavoStore();
+  const modelBudgets = [{ model: "a", limit: 5, spent: 5, remaining: 0 }];
+  const load = async (limit: number | null, budgets?: typeof modelBudgets) => {
+    getOctavoUsage.mockResolvedValueOnce({
+      status: "ready",
+      usage: { spent: 5, limit, modelBudgets: budgets },
+    });
+    await store.load({ force: true });
+    return store.hasOnlyModelBudgets;
+  };
+  expect(store.hasOnlyModelBudgets).toBe(false);
+  expect(await load(null)).toBe(false);
+  expect(await load(50, modelBudgets)).toBe(false);
+  expect(await load(null, modelBudgets)).toBe(true);
+  // One model's limit says nothing about the key as a whole.
+  expect(store.usedPercent).toBeNull();
+  expect(store.isLimitReached).toBe(false);
+});

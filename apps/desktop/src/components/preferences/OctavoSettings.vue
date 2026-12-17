@@ -31,7 +31,7 @@ import { formatOctavoPeriod } from "@/lib/octavoPeriod";
 import { OCTAVO_PROVIDER_ID, OCTAVO_PROVIDER_NAME } from "@/shared/octavo";
 import { useCurrencyStore } from "@/stores/currency";
 import { useModelsStore } from "@/stores/models";
-import { useOctavoStore } from "@/stores/octavo";
+import { octavoUsedPercent, useOctavoStore } from "@/stores/octavo";
 
 const { locale, t } = useI18n();
 const modelsStore = useModelsStore();
@@ -53,29 +53,66 @@ const models = computed(() =>
 const remainingText = computed(() => {
   const current = usage.value;
   if (!current) return "";
-  return current.limit == null
-    ? t("preferences.octavo.noLimit")
-    : currencyStore.format(Math.max(0, current.limit - current.spent), 2);
+  if (current.limit != null) {
+    return currencyStore.format(Math.max(0, current.limit - current.spent), 2);
+  }
+  return octavoStore.hasOnlyModelBudgets
+    ? t("preferences.octavo.noTotalLimit")
+    : t("preferences.octavo.noLimit");
 });
 
 const resetText = computed(() => {
   const current = usage.value;
   if (!current) return null;
-  const date = current.resetAt
-    ? new Intl.DateTimeFormat(locale.value, {
-        dateStyle: "medium",
-        timeStyle: "short",
-      }).format(new Date(current.resetAt))
-    : undefined;
-  const period = current.resetPeriod
-    ? formatOctavoPeriod(current.resetPeriod, locale.value)
-    : undefined;
+  if (octavoStore.hasOnlyModelBudgets) {
+    return t("preferences.octavo.resetsByModel");
+  }
   return (
-    [date, period ? t("preferences.octavo.every", { period }) : undefined]
+    [formatResetTime(current.resetAt), formatPeriod(current.resetPeriod)]
       .filter(Boolean)
       .join(" · ") || null
   );
 });
+
+const modelBudgets = computed(() =>
+  (usage.value?.modelBudgets ?? []).map((budget) => {
+    const usedPercent = octavoUsedPercent(budget.spent, budget.limit);
+    const resetTime = formatResetTime(budget.resetAt);
+    return {
+      model: budget.model,
+      usedPercent,
+      isLimitReached: usedPercent >= 100,
+      remaining: t("preferences.octavo.remainingAmount", {
+        amount: currencyStore.format(budget.remaining, 2),
+      }),
+      details: [
+        `${currencyStore.format(budget.spent, 2)} / ${currencyStore.format(budget.limit, 2)}`,
+        formatPeriod(budget.resetPeriod),
+        resetTime
+          ? t("preferences.octavo.resetsOn", { date: resetTime })
+          : undefined,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    };
+  }),
+);
+
+function formatResetTime(resetAt: string | undefined): string | undefined {
+  return resetAt
+    ? new Intl.DateTimeFormat(locale.value, {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }).format(new Date(resetAt))
+    : undefined;
+}
+
+function formatPeriod(resetPeriod: string | undefined): string | undefined {
+  const period = resetPeriod
+    ? formatOctavoPeriod(resetPeriod, locale.value)
+    : undefined;
+  return period ? t("preferences.octavo.every", { period }) : undefined;
+}
 
 const rateLimitText = computed(() => {
   const format = new Intl.NumberFormat(locale.value);
@@ -228,7 +265,10 @@ async function disconnect(): Promise<void> {
                 <dt class="text-muted-foreground">
                   {{ t("preferences.octavo.remaining") }}
                 </dt>
-                <dd data-testid="octavo-remaining" class="tabular-nums">
+                <dd
+                  data-testid="octavo-remaining"
+                  class="text-right tabular-nums"
+                >
                   {{ remainingText }}
                 </dd>
               </div>
@@ -256,6 +296,43 @@ async function disconnect(): Promise<void> {
             <FieldDescription v-if="octavoStore.isLimitReached">
               {{ t("preferences.octavo.limitReached") }}
             </FieldDescription>
+            <div
+              v-if="modelBudgets.length > 0"
+              data-testid="octavo-model-budgets"
+              class="flex flex-col gap-3"
+            >
+              <FieldTitle>{{ t("preferences.octavo.modelLimits") }}</FieldTitle>
+              <ul class="flex flex-col gap-4">
+                <li
+                  v-for="budget in modelBudgets"
+                  :key="budget.model"
+                  class="flex flex-col gap-1.5 text-sm"
+                >
+                  <div class="flex items-baseline justify-between gap-4">
+                    <span class="min-w-0 break-words">{{ budget.model }}</span>
+                    <span
+                      class="shrink-0 tabular-nums"
+                      :class="budget.isLimitReached ? 'text-destructive' : ''"
+                    >
+                      {{ budget.remaining }}
+                    </span>
+                  </div>
+                  <Progress
+                    :model-value="budget.usedPercent"
+                    :aria-label="budget.model"
+                    class="h-1.5"
+                    :class="
+                      budget.isLimitReached
+                        ? '[&_[data-slot=progress-indicator]]:bg-destructive'
+                        : ''
+                    "
+                  />
+                  <FieldDescription class="tabular-nums">
+                    {{ budget.details }}
+                  </FieldDescription>
+                </li>
+              </ul>
+            </div>
           </template>
           <template v-else-if="!octavoStore.problem">
             <div class="flex flex-col gap-2">

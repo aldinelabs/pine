@@ -351,6 +351,78 @@ describe("Octavo usage", () => {
     ).toEqual({ status: "ready", usage: { spent: 1, limit: null } });
   });
 
+  it("reads the limits single models have, in Octavo's order", async () => {
+    const info = {
+      spend: 3,
+      max_budget: null,
+      model_max_budget: {
+        "model-b": { max_budget: 10, budget_duration: "30d" },
+        "model-a": { max_budget: 5, budget_duration: "7d" },
+        "model-c": { budget_duration: "30d" },
+      },
+      model_max_budget_usage: {
+        "model-d": { current_spend: 4, budget_limit: 2 },
+        "model-b": {
+          current_spend: 0.1,
+          budget_limit: 0.3,
+          time_period: "1d",
+          budget_reset_at: "2027-01-15T09:36:03.789000+00:00",
+        },
+      },
+    };
+    expect(await usageWith(() => json({ info }))).toEqual({
+      status: "ready",
+      usage: {
+        spent: 3,
+        limit: null,
+        modelBudgets: [
+          {
+            model: "model-b",
+            limit: 0.3,
+            spent: 0.1,
+            remaining: 0.2,
+            resetPeriod: "1d",
+            resetAt: "2027-01-15T09:36:03.789Z",
+          },
+          {
+            model: "model-a",
+            limit: 5,
+            spent: 0,
+            remaining: 5,
+            resetPeriod: "7d",
+          },
+          { model: "model-d", limit: 2, spent: 4, remaining: 0 },
+        ],
+      },
+    });
+  });
+
+  it.each([
+    {},
+    { model_max_budget: {}, model_max_budget_usage: {} },
+    { model_max_budget: null, model_max_budget_usage: null },
+    { model_max_budget: [1], model_max_budget_usage: "none" },
+    { model_max_budget: { a: null, b: { max_budget: "5" } } },
+  ])(
+    "keeps the key's own figures when no model has a limit (%#)",
+    async (extra) => {
+      const info = { spend: 1, max_budget: 50, ...extra };
+      const result = await usageWith(() => json({ info }));
+      expect(result).toStrictEqual({
+        status: "ready",
+        usage: { spent: 1, limit: 50 },
+      });
+    },
+  );
+
+  it("does not let a model's limit stand in for missing figures", async () => {
+    const info = { model_max_budget: { a: { max_budget: 5 } } };
+    expect(await usageWith(() => json({ info }))).toEqual({
+      status: "failed",
+      problem: "unavailable",
+    });
+  });
+
   it.each([
     [() => json({}, 401), "invalid-key"],
     [() => json({}, 403), "not-allowed"],

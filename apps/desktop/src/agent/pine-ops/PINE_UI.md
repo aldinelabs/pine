@@ -1341,7 +1341,12 @@ the user opens themselves do not pulse.
     "Replace key" and "Disconnect Octavo", the key's name, Usage (used / limit
     with a bar, remaining or "No limit", next reset and how often it resets,
     rate limits when the key has any, when it was last updated, Refresh) and
-    Available models. Amounts are in the currency chosen in General. When
+    Available models. When Octavo limits single models of the key, Usage also
+    has "Limits by model": each such model with what is left, a bar, used /
+    limit, how often it resets and the next reset; a model not listed has no
+    limit of its own. If the key has only such limits, Remaining says "No total
+    limit; see the limits by model below" and Next reset says "Resets by
+    model". Amounts are in the currency chosen in General. When
     usage cannot be read the last figures stay with a note beside them; it
     does not mean the limit is used up. A key that Octavo rejects says so
     and needs "Replace key". The model picker names it "Octavo by

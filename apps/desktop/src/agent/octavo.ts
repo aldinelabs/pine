@@ -11,6 +11,7 @@ import { openAICompletionsApi } from "@earendil-works/pi-ai/api/openai-completio
 import {
   OCTAVO_PROVIDER_ID,
   OCTAVO_PROVIDER_NAME,
+  type OctavoModelBudget,
   type OctavoUsage,
   type OctavoUsageResult,
 } from "../shared/octavo";
@@ -228,12 +229,10 @@ function parseUsage(body: unknown): OctavoUsage | undefined {
   const limit = info.max_budget == null ? null : amount(info.max_budget);
   // A missing figure must not read as "nothing used" or "no limit".
   if (spent === undefined || limit === undefined) return undefined;
-  const resetAt =
-    typeof info.budget_reset_at === "string"
-      ? new Date(info.budget_reset_at)
-      : undefined;
+  const resetAt = isoTime(info.budget_reset_at);
   const requestsPerMinute = amount(info.rpm_limit);
   const tokensPerMinute = amount(info.tpm_limit);
+  const modelBudgets = parseModelBudgets(info);
   return {
     ...(typeof info.key_alias === "string" && info.key_alias
       ? { keyName: info.key_alias }
@@ -243,12 +242,51 @@ function parseUsage(body: unknown): OctavoUsage | undefined {
     ...(typeof info.budget_duration === "string" && info.budget_duration
       ? { resetPeriod: info.budget_duration }
       : {}),
-    ...(resetAt && !Number.isNaN(resetAt.getTime())
-      ? { resetAt: resetAt.toISOString() }
-      : {}),
+    ...(resetAt ? { resetAt } : {}),
     ...(requestsPerMinute === undefined ? {} : { requestsPerMinute }),
     ...(tokensPerMinute === undefined ? {} : { tokensPerMinute }),
+    ...(modelBudgets.length > 0 ? { modelBudgets } : {}),
   };
+}
+
+/**
+ * The limits single models have. They come beside the key's own limit, so
+ * anything missing or malformed here is left out and never fails the usage.
+ */
+function parseModelBudgets(info: Record<string, unknown>): OctavoModelBudget[] {
+  const limits = isRecord(info.model_max_budget) ? info.model_max_budget : {};
+  const usage = isRecord(info.model_max_budget_usage)
+    ? info.model_max_budget_usage
+    : {};
+  const models = new Set([...Object.keys(limits), ...Object.keys(usage)]);
+  return [...models].flatMap((model) => {
+    const config = isRecord(limits[model]) ? limits[model] : {};
+    const used = isRecord(usage[model]) ? usage[model] : {};
+    const limit = amount(used.budget_limit) ?? amount(config.max_budget);
+    if (limit === undefined) return [];
+    // Octavo lists no usage for a model the key has not called yet.
+    const spent = amount(used.current_spend) ?? 0;
+    const resetPeriod = text(used.time_period) ?? text(config.budget_duration);
+    const resetAt = isoTime(used.budget_reset_at);
+    return {
+      model,
+      limit,
+      spent,
+      remaining: Math.max(0, Math.round((limit - spent) * 1e6) / 1e6),
+      ...(resetPeriod ? { resetPeriod } : {}),
+      ...(resetAt ? { resetAt } : {}),
+    };
+  });
+}
+
+function text(value: unknown): string | undefined {
+  return typeof value === "string" && value ? value : undefined;
+}
+
+function isoTime(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const time = new Date(value);
+  return Number.isNaN(time.getTime()) ? undefined : time.toISOString();
 }
 
 function amount(value: unknown): number | undefined {

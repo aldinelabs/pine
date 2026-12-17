@@ -10,6 +10,11 @@ import { useModelsStore } from "@/stores/models";
 /** Octavo settles spending with a delay, so asking more often tells nothing. */
 const FRESH_FOR_MS = 30_000;
 
+/** 0–100 share of a limit used; a limit of zero is used up from the start. */
+export function octavoUsedPercent(spent: number, limit: number): number {
+  return limit === 0 ? 100 : Math.min(100, (spent / limit) * 100);
+}
+
 /** The connected Octavo key's usage, as Octavo last reported it. */
 export const useOctavoStore = defineStore("octavo", () => {
   const modelsStore = useModelsStore();
@@ -27,11 +32,16 @@ export const useOctavoStore = defineStore("octavo", () => {
   const usedPercent = computed(() => {
     const current = usage.value;
     if (!current || current.limit == null) return null;
-    if (current.limit === 0) return 100;
-    return Math.min(100, (current.spent / current.limit) * 100);
+    return octavoUsedPercent(current.spent, current.limit);
   });
   const isLimitReached = computed(
     () => usedPercent.value != null && usedPercent.value >= 100,
+  );
+  /** The key has no limit of its own, but some of its models do. */
+  const hasOnlyModelBudgets = computed(
+    () =>
+      usage.value?.limit === null &&
+      (usage.value.modelBudgets?.length ?? 0) > 0,
   );
 
   /**
@@ -85,6 +95,7 @@ export const useOctavoStore = defineStore("octavo", () => {
     isLoading,
     usedPercent,
     isLimitReached,
+    hasOnlyModelBudgets,
     load,
     reset,
   };

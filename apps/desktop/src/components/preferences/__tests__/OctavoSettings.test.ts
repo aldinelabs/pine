@@ -76,6 +76,9 @@ it("shows usage, the limit, the reset and the key's models", async () => {
   expect(text("octavo-reset")).toContain("2027");
   expect(text("octavo-reset")).toContain("every 30 days");
   expect(text("octavo-models")).toBe("GPT-6.3 Astra");
+  expect(wrapper.find('[data-testid="octavo-model-budgets"]').exists()).toBe(
+    false,
+  );
 });
 
 it("says there is no limit rather than showing zero", async () => {
@@ -89,6 +92,7 @@ it("says there is no limit rather than showing zero", async () => {
     "No limit",
   );
   expect(wrapper.find('[data-slot="progress"]').exists()).toBe(false);
+  expect(wrapper.find('[data-testid="octavo-reset"]').exists()).toBe(false);
 });
 
 it("explains a failed read without inventing a balance", async () => {
@@ -102,4 +106,65 @@ it("explains a failed read without inventing a balance", async () => {
     "cannot read its own usage",
   );
   expect(wrapper.find('[data-testid="octavo-used"]').exists()).toBe(false);
+});
+
+const modelBudgets = [
+  {
+    model: "model-b",
+    limit: 10,
+    spent: 2.5,
+    remaining: 7.5,
+    resetPeriod: "30d",
+    resetAt: "2027-01-15T12:00:00.000Z",
+  },
+  { model: "model-a", limit: 5, spent: 5, remaining: 0 },
+];
+
+it("points to the limits by model when the key has no total limit", async () => {
+  getOctavoUsage.mockResolvedValue({
+    status: "ready",
+    usage: { spent: 7.5, limit: null, modelBudgets },
+  });
+  const wrapper = mountSettings(true);
+  await flushPromises();
+  const text = (id: string) => wrapper.get(`[data-testid="${id}"]`).text();
+  expect(text("octavo-used")).toBe("$7.50");
+  expect(text("octavo-remaining")).toBe(
+    "No total limit; see the limits by model below",
+  );
+  expect(text("octavo-reset")).toBe("Resets by model");
+
+  const rows = wrapper.findAll('[data-testid="octavo-model-budgets"] li');
+  expect(rows).toHaveLength(2);
+  expect(rows[0].text()).toContain("model-b");
+  expect(rows[0].text()).toContain("$7.50 left");
+  expect(rows[0].text()).toMatch(
+    /\$2\.50 \/ \$10\.00 · every 30 days · Resets .*2027/,
+  );
+  expect(rows[0].find(".text-destructive").exists()).toBe(false);
+  expect(rows[1].text()).toContain("$0.00 left");
+  expect(rows[1].get("p").text()).toBe("$5.00 / $5.00");
+  expect(rows[1].find(".text-destructive").exists()).toBe(true);
+  expect(wrapper.findAll('[data-slot="progress"]')).toHaveLength(2);
+});
+
+it("keeps the total above the limits by model when the key has both", async () => {
+  getOctavoUsage.mockResolvedValue({
+    status: "ready",
+    usage: {
+      spent: 12.5,
+      limit: 50,
+      resetPeriod: "30d",
+      resetAt: "2027-01-15T12:00:00.000Z",
+      modelBudgets,
+    },
+  });
+  const wrapper = mountSettings(true);
+  await flushPromises();
+  const text = (id: string) => wrapper.get(`[data-testid="${id}"]`).text();
+  expect(text("octavo-used")).toMatch(/\$12\.50\s*\/ \$50\.00/);
+  expect(text("octavo-remaining")).toBe("$37.50");
+  expect(text("octavo-reset")).toContain("every 30 days");
+  expect(wrapper.findAll('[data-slot="progress"]')).toHaveLength(3);
+  expect(text("octavo-model-budgets")).toContain("Limits by model");
 });
