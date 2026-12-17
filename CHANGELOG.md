@@ -9,6 +9,33 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-17
+
+> **Highlights**: Speak to Pine with the new microphone button on macOS 26 or later, pin conversations to the top of the sidebar, and retry a response that ended on an error with one click.
+
+### Added
+
+- **Dictation**: On macOS 26 or later, the composer has a microphone button. Click it or press `⌘ + D` and what you say is transcribed on your Mac and appears at the cursor as you speak; words that may still change are grey until they settle. The microphone takes the place of the Send button, so press `Enter` to send. Dictation uses Pine's interface language and is not available in Russian; on other systems the Send button stays.
+- **Pinned conversations**: Right-click a conversation in the sidebar and choose Pin conversation to keep it in a Pinned group above all projects, with the latest pin first. Its sub-sessions come along.
+- **Retry after an error**: When a response ends on a model or provider error, a Retry button below the error repeats the failed request. It adds no new message, and tool calls that already finished do not run again.
+- **Octavo limits by model**: When an Octavo key has limits for single models, Settings › Octavo lists each one with what is left and when it resets. The context usage popover shows the limit of the model you are using and opens the full list.
+- **Shortcut for choosing a project**: Press `⌘/Ctrl + .` in a new conversation to open its project menu.
+
+### Changed
+
+- **More detail in the conversation outline**: The outline at the right edge of a conversation now shows, for each of your messages, the icons of the tools used and the start of the reply, not just the message.
+- **Steadier staged messages**: When you send several messages while the agent is working, the ones waiting above the composer now glide into place as others are added, withdrawn or sent, instead of jumping.
+
+### Fixed
+
+- On macOS, when Computer Use clicked, scrolled or typed in a background app, the window you were working in could flicker as if it had lost focus. Pine no longer tells your app that it lost focus, and tries to hand the keyboard back if the background app takes it.
+- On macOS 27, a click or scroll by Computer Use in a background window could arrive twice, so a switch could flip and flip straight back; Pine now sends each one only once.
+- In long conversations, the Artifacts panel left out files submitted before the messages that were loaded; it now lists files from the whole conversation.
+- Loading earlier messages in a long conversation could put the conversation outline out of order.
+- Withdrawing one of several messages waiting above the composer could make the others vanish for a moment and come back one by one.
+- Dropping a folder back where it was in the file tree could show an error; it now does nothing.
+- When sub-sessions or projects were folded or unfolded in the sidebar, the status marks beside the conversations popped in and out; they now move with their rows.
+
 ## [0.27.0] - 2026-12-15
 
 > **Highlights**: Pine can now connect to Octavo, Aldine's official inference service, currently in closed beta and available with an Octavo key.
