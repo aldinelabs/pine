@@ -485,6 +485,49 @@ describe("session store", () => {
     ]);
   });
 
+  it("hands artifacts over to their messages as earlier pages load", async () => {
+    const messages = ["one", "two", "three"].map((id) => ({
+      id,
+      blocks: [],
+      createdAt: "2026-01-01T00:00:00.000Z",
+      role: "assistant" as const,
+    }));
+    const artifactsOf = (messageId: string) => ({
+      messageId,
+      submitted: [
+        { toolCallId: messageId, path: `/${messageId}.md`, submitted: true },
+      ],
+      legacy: [],
+      hasSubmission: true,
+    });
+    Object.defineProperty(window, "pine", {
+      configurable: true,
+      value: {
+        loadSessionMessages: vi
+          .fn()
+          .mockResolvedValueOnce({
+            hasMore: true,
+            messages: [messages[2]],
+            nextBefore: "three",
+            earlierArtifacts: [artifactsOf("one"), artifactsOf("two")],
+          })
+          .mockResolvedValueOnce({
+            hasMore: true,
+            messages: [messages[1]],
+            nextBefore: "two",
+          }),
+        resumeSession: vi.fn().mockResolvedValue({ session }),
+      },
+    });
+    const store = useSessionStore();
+    await store.resume(PROJECT_ID, session.id);
+    expect(store.earlierArtifacts).toHaveLength(2);
+
+    await store.loadEarlierMessages(session.id);
+
+    expect(store.earlierArtifacts).toEqual([artifactsOf("one")]);
+  });
+
   it("keeps the indexed title when the live resume summary omits it", async () => {
     const liveSession = { ...session };
     delete liveSession.name;

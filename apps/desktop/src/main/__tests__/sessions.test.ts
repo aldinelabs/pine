@@ -1074,6 +1074,32 @@ describe("ProjectSessionService", () => {
         [{ toolCallId: "present-ok", path: presentedPath, submitted: false }],
       );
       await expect(service.listArtifacts("missing")).resolves.toEqual([]);
+
+      // The first page brings the artifacts of the messages before it.
+      await appendMessage(session, fauxAssistantMessage("Later."));
+      const first = await service.loadMessages(
+        session.metadata.id,
+        undefined,
+        1,
+        true,
+      );
+      expect(first.earlierArtifacts).toEqual([
+        {
+          messageId: expect.any(String),
+          submitted: [],
+          legacy: [
+            { toolCallId: "present-ok", path: presentedPath, submitted: false },
+          ],
+          hasSubmission: false,
+        },
+      ]);
+      const whole = await service.loadMessages(
+        session.metadata.id,
+        undefined,
+        50,
+        true,
+      );
+      expect(whole.earlierArtifacts).toEqual([]);
     } finally {
       await service.dispose();
     }

@@ -28,6 +28,7 @@ import type {
   TitleSuggestionReply,
 } from "@/shared/sessions";
 import type { PineTurnOutline } from "@/shared/turnOutline";
+import type { MessageArtifacts } from "@/shared/artifacts";
 import { attachmentMessagePreview } from "@/shared/attachments";
 import { reviewFailureCode } from "@/shared/approvalReasons";
 import type { PineMcpChangeSummary } from "@/shared/mcp";
@@ -639,6 +640,8 @@ function createSessionState() {
   const outlineTurns = shallowRef<Readonly<Record<string, PineTurnOutline>>>(
     {},
   );
+  /** The artifacts of the messages before the loaded ones, oldest first. */
+  const earlierArtifacts = shallowRef<readonly MessageArtifacts[]>([]);
   const isLoadingMessages = ref(false);
   const isRunning = ref(false);
   const contextUsage = ref<PineContextUsage | null>(null);
@@ -877,6 +880,7 @@ function createSessionState() {
     userMessages,
     outlineMessages,
     outlineTurns,
+    earlierArtifacts,
     isLoadingMessages,
     isRunning,
     contextUsage,
@@ -964,6 +968,7 @@ export const useSessionStore = defineStore("session", () => {
   );
   const messages = projection("messages");
   const outlineMessages = projection("outlineMessages");
+  const earlierArtifacts = projection("earlierArtifacts");
   const isLoadingMessages = projection("isLoadingMessages");
   const isRunning = projection("isRunning");
   const contextUsage = projection("contextUsage");
@@ -1283,6 +1288,7 @@ export const useSessionStore = defineStore("session", () => {
       state.outlineMessages,
     );
     state.outlineTurns = result.outlineTurns ?? {};
+    state.earlierArtifacts = result.earlierArtifacts ?? [];
     // A live todo result that arrived during the load is newer.
     if (result.todos && !state.todos) state.setTodos(result.todos);
     state.hasEarlierMessages = result.hasMore;
@@ -1332,6 +1338,10 @@ export const useSessionStore = defineStore("session", () => {
         limit: 50,
       });
       state.messages = mergeHistory(result.messages, state.messages);
+      // The loaded messages list their own artifacts from now on.
+      state.earlierArtifacts = state.earlierArtifacts.filter(
+        ({ messageId }) => state.indexOfMessage(messageId) < 0,
+      );
       // The outline already lists every turn; a page must not move its own
       // ones to the front.
       const outlined = new Set(state.outlineMessages.map(({ id }) => id));
@@ -2609,6 +2619,7 @@ export const useSessionStore = defineStore("session", () => {
     loadEarlierMessages,
     messages,
     outlineMessages,
+    earlierArtifacts,
     pendingApprovals,
     pendingQuestionnaires,
     createLiveContextSession,

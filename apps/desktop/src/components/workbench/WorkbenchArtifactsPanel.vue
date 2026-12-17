@@ -59,7 +59,7 @@ import {
 import { useContentTabNavigation } from "@/composables/useContentTabNavigation";
 import { useListFold } from "@/composables/useListFold";
 import { useProjectFileChanges } from "@/composables/useProjectFileChanges";
-import { messageArtifacts } from "@/composables/useSubmittedArtifacts";
+import { useArtifactChunks } from "@/composables/useSubmittedArtifacts";
 import { fileIcon } from "@/lib/fileIcon";
 import { dragFileTarget, startNativeFileDrag } from "@/lib/projectFileDrag";
 import {
@@ -111,15 +111,15 @@ const contentTabs = useContentTabsStore();
 const workbench = useWorkbenchStore();
 const navigation = useContentTabNavigation();
 const { emitProjectFilesChanged } = useProjectFileChanges();
-const { messages, activeSession, isLoadingMessages } =
-  storeToRefs(sessionStore);
+const { activeSession, isLoadingMessages } = storeToRefs(sessionStore);
+const chunks = useArtifactChunks();
 
 /**
  * The session's artifacts, newest first, each path once: the files the agent
  * submitted, or the files it presented in a session from before submitting.
  */
 const artifacts = computed<Artifact[]>((previous) => {
-  const next = collectArtifacts(messages.value.map(messageArtifacts))
+  const next = collectArtifacts(chunks.value)
     .map((artifact) => ({
       ...artifact,
       key: artifact.submitted
@@ -368,8 +368,8 @@ const versions = useArtifactVersionStore();
 /** Kept versions per submitted path: its submissions that recorded a copy. */
 const versionCounts = computed(() => {
   const counts = new Map<string, number>();
-  for (const message of messages.value)
-    for (const artifact of messageArtifacts(message).submitted)
+  for (const { submitted } of chunks.value)
+    for (const artifact of submitted)
       if (artifact.snapshot)
         counts.set(artifact.path, (counts.get(artifact.path) ?? 0) + 1);
   return counts;

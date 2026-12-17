@@ -2,7 +2,7 @@ import {
   UI_PRESENT_FILE_TOOL_NAME,
   UI_SUBMIT_ARTIFACT_TOOL_NAME,
 } from "./agent";
-import type { PineToolCall } from "./sessions";
+import type { PineContentBlock, PineToolCall } from "./sessions";
 
 /**
  * A session artifact: a deliverable the agent submitted with
@@ -158,15 +158,28 @@ export function artifactsOfCalls(calls: Iterable<PineToolCall>): CallArtifacts {
   return { submitted, legacy, hasSubmission };
 }
 
+/** The artifacts of one message's blocks. */
+export function artifactsOfBlocks(
+  blocks: readonly PineContentBlock[],
+): CallArtifacts {
+  return artifactsOfCalls(
+    blocks.flatMap((block) =>
+      block.type === "toolCall" ? [block.toolCall] : [],
+    ),
+  );
+}
+
+/** The artifacts of one message of the transcript that is not loaded. */
+export interface MessageArtifacts extends CallArtifacts {
+  messageId: string;
+}
+
 /**
  * The session's artifacts, newest first and one per path. A resubmission
  * without a folder stays in the folder it was filed under. Once any submission
  * exists only submitted files count; otherwise presentations recorded before
  * `ui_submit_artifact` existed do, so older sessions keep their list.
- *
- * The renderer passes only the loaded transcript pages: a session continued
- * across the upgrade whose submissions are all in unloaded pages lists its
- * pre-upgrade presentations until those pages load.
+ * The chunks cover the whole transcript, oldest first.
  */
 export function collectArtifacts(
   chunks: Iterable<CallArtifacts>,

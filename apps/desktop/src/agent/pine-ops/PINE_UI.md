@@ -1089,7 +1089,8 @@ it opens it shows the default cards (Artifacts on top, Preview below) rather
 than the card that was closed. Collapsing it any other way keeps its cards. The panels are:
 
 - Artifacts: the session's deliverables, the files the agent submitted as
-  results (newest first, each file once, with the agent's title and a one-line
+  results anywhere in the conversation, also before the messages that are
+  loaded (newest first, each file once, with the agent's title and a one-line
   description when given); Preview in workbench. Files the agent only
   presents (to show progress or comparisons) are not listed. Conversations
   from before this feature list the files the agent presented.

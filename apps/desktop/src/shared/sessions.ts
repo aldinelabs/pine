@@ -8,6 +8,7 @@ import { parseAttachmentMessage, type PineAttachment } from "./attachments";
 import { parseQuoteMessage, type PineQuote } from "./quotes";
 import type { PineModelSelection } from "./models";
 import { sessionMutationToolCall } from "./sessionMutators";
+import type { MessageArtifacts } from "./artifacts";
 import type { PineTurnOutline } from "./turnOutline";
 import type { TaskState } from "@pine/rpiv-todo";
 import {
@@ -863,6 +864,12 @@ export interface LoadSessionMessagesResult {
   outline?: PineTextMessage[];
   /** What came of each of them, by its id; sent with `outline`. */
   outlineTurns?: Record<string, PineTurnOutline>;
+  /**
+   * The artifacts of the messages before this page, oldest first, sent with
+   * the first page because earlier pages may never be loaded. Messages
+   * without any are left out.
+   */
+  earlierArtifacts?: MessageArtifacts[];
   /**
    * The model's task list replayed from the whole session, sent with the
    * first page because earlier pages may never be loaded.

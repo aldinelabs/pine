@@ -45,9 +45,10 @@ import {
   UI_SUBMIT_ARTIFACT_TOOL_NAME,
 } from "../shared/agent";
 import {
-  artifactsOfCalls,
+  artifactsOfBlocks,
   collectArtifacts,
   submittedArtifactsOfCall,
+  type MessageArtifacts,
   type SessionArtifact,
 } from "../shared/artifacts";
 import { formatSessionAsMarkdown } from "../shared/sessionExport";
@@ -555,6 +556,18 @@ function outlineMessages(
     }));
 }
 
+/** What each of these messages added to the artifacts, if anything. */
+function messageArtifacts(
+  messages: readonly IndexedTextMessage[],
+): MessageArtifacts[] {
+  return messages.flatMap(({ message }) => {
+    const found = artifactsOfBlocks(message.blocks);
+    return found.submitted.length > 0 || found.legacy.length > 0
+      ? [{ messageId: message.id, ...found }]
+      : [];
+  });
+}
+
 /**
  * A validated, opened session file. The branch and its messages are derived
  * once per parse; callers treat all of it as read-only.
@@ -895,6 +908,7 @@ export class ProjectSessionService {
               outlineTurns: outlineTurns(
                 messages.map(({ message }) => message),
               ),
+              earlierArtifacts: messageArtifacts(messages.slice(0, start)),
               todos: replayTodoState(entries),
             }
           : {}),
@@ -948,11 +962,7 @@ export class ProjectSessionService {
     return this.withSession(metadata, (session) =>
       collectArtifacts(
         indexedTextMessages(session.getEntries()).map(({ message }) =>
-          artifactsOfCalls(
-            message.blocks.flatMap((block) =>
-              block.type === "toolCall" ? [block.toolCall] : [],
-            ),
-          ),
+          artifactsOfBlocks(message.blocks),
         ),
       ),
     );

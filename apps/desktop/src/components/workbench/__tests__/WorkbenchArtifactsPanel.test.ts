@@ -8,6 +8,7 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { PROJECT_ENTRY_DRAG_TYPE } from "@/lib/projectFileDrag";
 import { UI_PRESENT_FILE_TOOL_NAME } from "@/shared/agent";
+import { artifactsOfCalls } from "@/shared/artifacts";
 import type { FilePreviewTarget } from "@/shared/projectFiles";
 import type { PineToolCall } from "@/shared/sessions";
 import { showProject } from "@/stores/__tests__/showProject";
@@ -610,5 +611,35 @@ describe("WorkbenchArtifactsPanel", () => {
         item.textContent?.includes("版本历史"),
       ),
     ).toBe(false);
+  });
+
+  it("lists the files of messages that are not loaded, with their versions and folder", async () => {
+    const path = "/project/out/report.md";
+    const file = { path, snapshot: storedSnapshot };
+    const { wrapper } = mountPanel(projectTarget, "read-write", [
+      [submission("s3", [file])],
+    ]);
+    const session = useSessionStore();
+    const earlier = (messageId: string, call: PineToolCall) => ({
+      messageId,
+      ...artifactsOfCalls([call]),
+    });
+    session.earlierArtifacts = [
+      earlier("m-old-1", legacyPresentation),
+      earlier("m-old-2", submission("s1", [{ path: "/project/out/first.md" }])),
+      earlier("m-old-3", submission("s2", [{ ...file, folder: "Reports" }])),
+    ];
+    await flushPromises();
+
+    expect(
+      wrapper.get('[data-testid="workbench-artifact-folder-name"]').text(),
+    ).toBe("Reports");
+    const rows = rowTexts(wrapper);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toContain("report.md");
+    expect(rows[1]).toContain("first.md");
+    expect(
+      wrapper.get('[data-testid="workbench-artifact-version-count"]').text(),
+    ).toContain("2");
   });
 });
