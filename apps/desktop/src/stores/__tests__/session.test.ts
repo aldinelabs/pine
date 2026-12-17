@@ -441,6 +441,46 @@ describe("session store", () => {
     ]);
   });
 
+  it("keeps the outline in order as earlier pages load", async () => {
+    const turns = ["one", "two", "three", "four"].map((id) => ({
+      id,
+      blocks: [],
+      createdAt: "2026-01-01T00:00:00.000Z",
+      role: "user" as const,
+    }));
+    Object.defineProperty(window, "pine", {
+      configurable: true,
+      value: {
+        loadSessionMessages: vi
+          .fn()
+          .mockResolvedValueOnce({
+            hasMore: true,
+            messages: [turns[3]],
+            nextBefore: "four",
+            outline: turns,
+          })
+          .mockResolvedValueOnce({
+            hasMore: true,
+            messages: [turns[2]],
+            nextBefore: "three",
+          }),
+        resumeSession: vi.fn().mockResolvedValue({ session }),
+      },
+    });
+    const store = useSessionStore();
+    await store.resume(PROJECT_ID, session.id);
+
+    await store.loadEarlierMessages(session.id);
+
+    expect(store.messages.map(({ id }) => id)).toEqual(["three", "four"]);
+    expect(store.outlineMessages.map(({ id }) => id)).toEqual([
+      "one",
+      "two",
+      "three",
+      "four",
+    ]);
+  });
+
   it("keeps the indexed title when the live resume summary omits it", async () => {
     const liveSession = { ...session };
     delete liveSession.name;

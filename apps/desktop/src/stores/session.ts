@@ -1325,10 +1325,14 @@ export const useSessionStore = defineStore("session", () => {
         limit: 50,
       });
       state.messages = mergeHistory(result.messages, state.messages);
-      state.outlineMessages = mergeHistory(
-        result.messages,
-        state.outlineMessages,
+      // The outline already lists every turn; a page must not move its own
+      // ones to the front.
+      const outlined = new Set(state.outlineMessages.map(({ id }) => id));
+      const missing = result.messages.filter(
+        ({ id, role }) => role === "user" && !outlined.has(id),
       );
+      if (missing.length > 0)
+        state.outlineMessages = mergeHistory(missing, state.outlineMessages);
       state.hasEarlierMessages = result.hasMore;
       state.nextBefore = result.nextBefore;
     })();
