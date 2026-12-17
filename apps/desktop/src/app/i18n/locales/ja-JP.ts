@@ -209,6 +209,7 @@ export default {
       every: "{period}ごと",
       resetsByModel: "モデルごとにリセット",
       modelLimits: "モデル別の上限",
+      wholeKey: "キー全体",
       rateLimits: "レート制限",
       requestsPerMinute: "1 分あたり {count} リクエスト",
       tokensPerMinute: "1 分あたり {count} トークン",

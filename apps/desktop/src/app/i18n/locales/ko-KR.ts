@@ -205,6 +205,7 @@ export default {
       every: "{period}마다",
       resetsByModel: "모델별로 초기화",
       modelLimits: "모델별 한도",
+      wholeKey: "키 전체",
       rateLimits: "속도 제한",
       requestsPerMinute: "분당 요청 {count}회",
       tokensPerMinute: "분당 토큰 {count}개",

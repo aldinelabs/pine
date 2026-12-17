@@ -3,6 +3,7 @@ import { ChevronRightIcon } from "@lucide/vue";
 import { useTimeoutFn } from "@vueuse/core";
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
+import OctavoBudgetRow from "@/components/octavo/OctavoBudgetRow.vue";
 import OctavoModelBudgetList from "@/components/octavo/OctavoModelBudgetList.vue";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,7 +20,11 @@ import type { OctavoModelBudget } from "@/shared/octavo";
  * where there is no hover. It is a popover because a real submenu only works
  * inside a menu.
  */
-defineProps<{ budgets: OctavoModelBudget[] }>();
+defineProps<{
+  budgets: OctavoModelBudget[];
+  /** The key's own limit, where the row shows a model's instead. */
+  total?: Omit<OctavoModelBudget, "model">;
+}>();
 
 const { t } = useI18n();
 const isPhone = usePhoneLayout();
@@ -119,6 +124,13 @@ function keepFocus(event: Event): void {
         :aria-label="t('preferences.octavo.modelLimits')"
         class="min-h-0 overflow-y-auto p-4 outline-hidden"
       >
+        <OctavoBudgetRow
+          v-if="total"
+          data-testid="octavo-total-budget"
+          class="mb-4"
+          :name="t('preferences.octavo.wholeKey')"
+          :budget="total"
+        />
         <OctavoModelBudgetList :budgets="budgets" />
       </div>
     </PopoverContent>

@@ -207,6 +207,7 @@ export default {
       every: "период: {period}",
       resetsByModel: "Отдельно для каждой модели",
       modelLimits: "Лимиты по моделям",
+      wholeKey: "Весь ключ",
       rateLimits: "Ограничения частоты",
       requestsPerMinute: "Запросов в минуту: {count}",
       tokensPerMinute: "Токенов в минуту: {count}",

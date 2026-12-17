@@ -210,6 +210,7 @@ export default {
       every: "cada {period}",
       resetsByModel: "Según el modelo",
       modelLimits: "Límites por modelo",
+      wholeKey: "Toda la clave",
       rateLimits: "Límites de frecuencia",
       requestsPerMinute: "{count} solicitudes por minuto",
       tokensPerMinute: "{count} tokens por minuto",

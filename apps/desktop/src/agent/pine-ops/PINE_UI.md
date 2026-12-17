@@ -809,12 +809,16 @@ From top to bottom:
      from Octavo, an "Octavo usage" section follows: what the Octavo key has
      used / its limit (or "No limit"), a bar, and the date it resets. It
      counts everything the key was used for, not just this conversation.
-     When Octavo limits single models of the key, that row has an arrow and
+     When the conversation's model has a limit of its own, the section shows
+     that model's used / limit, bar and reset date instead, with the model's
+     name below the bar; if the key's own limit is used up, it shows the key's.
+     When Octavo limits single models of the key, the row has an arrow and
      opens "Limits by model" beside it (above it on a phone): the same list
-     as in Settings › Octavo. Resting the mouse on the row opens it, as do a
-     click or tap, Enter and Space; Esc closes it. If the key has only such
-     limits, the row shows just the amount used, without "No limit", a bar or
-     a reset date.
+     as in Settings › Octavo, below "Whole key" with the key's own limit when
+     the section shows a model's. Resting the mouse on the row opens it, as do
+     a click or tap, Enter and Space; Esc closes it. If the key has only
+     limits by model and the conversation's model has none, the row shows just
+     what the key has used, without "No limit", a bar or a reset date.
      With Guide buttons on, the popover starts with an item above a divider,
      "How context works", which closes it and opens the "Context and tokens"
      guide.

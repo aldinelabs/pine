@@ -104,3 +104,13 @@ it.each([
   await press();
   expect(trigger().attributes("aria-expanded")).toBe("false");
 });
+
+it("puts the key's own limit above the limits by model", async () => {
+  await wrapper.setProps({ total: { limit: 50, spent: 20, remaining: 30 } });
+  await trigger().trigger("click", { detail: 0 });
+  await wait(0);
+  const total = document.querySelector('[data-testid="octavo-total-budget"]');
+  expect(total?.textContent).toContain("Whole key");
+  expect(total?.textContent).toContain("$30.00 left");
+  expect(total?.textContent).toContain("$20.00 / $50.00");
+});

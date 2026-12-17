@@ -23,7 +23,7 @@ import { OCTAVO_PROVIDER_ID } from "@/shared/octavo";
 import { useAppearanceStore } from "@/stores/appearance";
 import { useCurrencyStore } from "@/stores/currency";
 import { useModelsStore } from "@/stores/models";
-import { useOctavoStore } from "@/stores/octavo";
+import { octavoUsedPercent, useOctavoStore } from "@/stores/octavo";
 import { useSessionStore } from "@/stores/session";
 
 const { locale, t } = useI18n();
@@ -57,15 +57,54 @@ const octavoModelBudgets = computed(
   () => octavoStore.usage?.modelBudgets ?? [],
 );
 
-const octavoResetText = computed(() => {
-  const resetAt = octavoStore.usage?.resetAt;
-  // Without a total limit that date resets nothing the popover shows.
-  if (!resetAt || octavoStore.hasOnlyModelBudgets) return null;
-  return t("preferences.octavo.resetsOn", {
-    date: new Intl.DateTimeFormat(locale.value, { dateStyle: "medium" }).format(
-      new Date(resetAt),
-    ),
-  });
+/**
+ * The limit of the model this conversation uses. Once the key's own limit is
+ * used up that one stops every model, so it is shown instead.
+ */
+const octavoCurrentBudget = computed(() => {
+  if (octavoStore.isLimitReached) return undefined;
+  const modelId = modelsStore.selectionFor(activeSession.value?.id)?.modelId;
+  return octavoModelBudgets.value.find(({ model }) => model === modelId);
+});
+
+/** What the row shows; the amount used and the limit are of the same thing. */
+const octavoFigures = computed(() => {
+  const current = octavoStore.usage;
+  if (!current) return null;
+  const { spent, limit, resetAt } = octavoCurrentBudget.value ?? current;
+  const usedPercent = limit == null ? null : octavoUsedPercent(spent, limit);
+  const details = [
+    octavoCurrentBudget.value?.model,
+    // Without a total limit the key's date resets nothing shown here.
+    resetAt && !(limit == null && octavoStore.hasOnlyModelBudgets)
+      ? t("preferences.octavo.resetsOn", {
+          date: new Intl.DateTimeFormat(locale.value, {
+            dateStyle: "medium",
+          }).format(new Date(resetAt)),
+        })
+      : undefined,
+  ];
+  return {
+    spent,
+    limit,
+    usedPercent,
+    isLimitReached: usedPercent != null && usedPercent >= 100,
+    details: details.filter(Boolean).join(" · "),
+  };
+});
+
+/** The key's own limit, for the submenu while the row shows a model's. */
+const octavoTotal = computed(() => {
+  const current = octavoStore.usage;
+  if (!octavoCurrentBudget.value || current?.limit == null) return undefined;
+  const { spent, limit, resetPeriod, resetAt } = current;
+  return {
+    spent,
+    limit,
+    remaining: Math.max(0, limit - spent),
+    resetPeriod,
+    resetAt,
+  };
 });
 
 const RING_RADIUS = 8;
@@ -453,7 +492,7 @@ async function compactContext(): Promise<void> {
             :is="octavoModelBudgets.length > 0 ? OctavoModelBudgetMenu : 'div'"
             v-bind="
               octavoModelBudgets.length > 0
-                ? { budgets: octavoModelBudgets }
+                ? { budgets: octavoModelBudgets, total: octavoTotal }
                 : { class: 'flex items-baseline justify-between gap-4' }
             "
           >
@@ -461,39 +500,46 @@ async function compactContext(): Promise<void> {
               {{ t("project.composer.contextUsage.octavo") }}
             </FieldTitle>
             <span
-              v-if="octavoStore.usage"
+              v-if="octavoFigures"
               data-testid="octavo-usage-amount"
               class="font-medium tabular-nums"
-              :class="octavoStore.isLimitReached ? 'text-destructive' : ''"
+              :class="octavoFigures.isLimitReached ? 'text-destructive' : ''"
             >
-              {{ currencyStore.format(octavoStore.usage.spent, 2) }}
+              {{ currencyStore.format(octavoFigures.spent, 2) }}
               <span
-                v-if="!octavoStore.hasOnlyModelBudgets"
+                v-if="
+                  octavoFigures.limit != null ||
+                  !octavoStore.hasOnlyModelBudgets
+                "
                 class="text-muted-foreground font-normal"
               >
                 /
                 {{
-                  octavoStore.usage.limit == null
+                  octavoFigures.limit == null
                     ? t("preferences.octavo.noLimit")
-                    : currencyStore.format(octavoStore.usage.limit, 2)
+                    : currencyStore.format(octavoFigures.limit, 2)
                 }}
               </span>
             </span>
             <Skeleton v-else-if="!octavoStore.problem" class="h-5 w-24" />
           </component>
-          <template v-if="octavoStore.usage">
+          <template v-if="octavoFigures">
             <Progress
-              v-if="octavoStore.usedPercent != null"
-              :model-value="octavoStore.usedPercent"
+              v-if="octavoFigures.usedPercent != null"
+              :model-value="octavoFigures.usedPercent"
               :class="[
                 'h-1.5',
-                octavoStore.isLimitReached
+                octavoFigures.isLimitReached
                   ? '[&_[data-slot=progress-indicator]]:bg-destructive'
                   : '',
               ]"
             />
-            <p v-if="octavoResetText" class="text-muted-foreground text-sm">
-              {{ octavoResetText }}
+            <p
+              v-if="octavoFigures.details"
+              data-testid="octavo-usage-details"
+              class="text-muted-foreground text-sm break-words"
+            >
+              {{ octavoFigures.details }}
             </p>
           </template>
           <template v-else-if="!octavoStore.problem">
