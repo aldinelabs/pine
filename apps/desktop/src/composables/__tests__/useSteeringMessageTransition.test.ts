@@ -35,6 +35,42 @@ const attachment: PineAttachment = {
 };
 let frames: Map<number, FrameRequestCallback>;
 let reduced = false;
+/** The staged previews animate on the compositor; records what they play. */
+interface Played {
+  element: HTMLElement;
+  keyframes: Keyframe[];
+  options: KeyframeAnimationOptions;
+  cancelled: boolean;
+  finish: () => void;
+}
+let played: Played[];
+let observers: Set<() => void>;
+/** Runs the resize observers, as the browser does before it paints. */
+async function layout() {
+  await flushPromises();
+  for (const report of [...observers]) report();
+}
+const running = (element: HTMLElement, property: "opacity" | "transform") =>
+  played.filter(
+    (animation) =>
+      animation.element === element &&
+      !animation.cancelled &&
+      property in animation.keyframes[0],
+  );
+/** How far from its place each running glide starts, by the preview's text. */
+const glides = () =>
+  Object.fromEntries(
+    [
+      ...document.querySelectorAll<HTMLElement>(
+        '[data-slot="staged-steering-message"]',
+      ),
+    ].flatMap((row) =>
+      running(row, "transform").map((animation) => [
+        row.querySelector(".whitespace-pre-wrap")!.textContent.trim(),
+        animation.keyframes[0].transform,
+      ]),
+    ),
+  );
 function message(id: string, text: string): PineTranscriptMessage {
   return {
     id,
@@ -49,12 +85,13 @@ function setup(queueValues = ["Queued message"]) {
   const messages: Ref<PineTranscriptMessage[]> = ref([]);
   const active = ref(true);
   const sessionId = ref<string | undefined>("session");
+  let transition!: ReturnType<typeof useSteeringMessageTransition>;
   const wrapper = mount(
     defineComponent({
       components: { ProjectStagedSteering, ProjectTranscriptMessage },
       setup() {
         const container = ref<HTMLElement | null>(null);
-        useSteeringMessageTransition({
+        transition = useSteeringMessageTransition({
           container,
           queue,
           messages,
@@ -78,7 +115,7 @@ function setup(queueValues = ["Queued message"]) {
     },
   );
   wrappers.push(wrapper);
-  return { wrapper, queue, messages, active, sessionId };
+  return { wrapper, queue, messages, active, sessionId, transition };
 }
 function frame(time: number) {
   const pending = [...frames.values()];
@@ -95,6 +132,47 @@ beforeEach(() => {
     return id;
   });
   vi.stubGlobal("cancelAnimationFrame", (id: number) => frames.delete(id));
+  played = [];
+  observers = new Set();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      private readonly report: () => void;
+      constructor(callback: () => void) {
+        this.report = () => callback();
+      }
+      observe() {
+        observers.add(this.report);
+      }
+      unobserve() {}
+      disconnect() {
+        observers.delete(this.report);
+      }
+    },
+  );
+  Object.defineProperty(HTMLElement.prototype, "animate", {
+    configurable: true,
+    value(
+      this: HTMLElement,
+      keyframes: Keyframe[],
+      options: KeyframeAnimationOptions,
+    ) {
+      const target = new EventTarget();
+      const entry: Played = {
+        element: this,
+        keyframes,
+        options,
+        cancelled: false,
+        finish: () => target.dispatchEvent(new Event("finish")),
+      };
+      played.push(entry);
+      return Object.assign(target, {
+        cancel: () => {
+          entry.cancelled = true;
+        },
+      });
+    },
+  });
   vi.stubGlobal("matchMedia", () => ({ matches: reduced }));
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
     function (this: HTMLElement) {
@@ -111,6 +189,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.useRealTimers();
+  Reflect.deleteProperty(HTMLElement.prototype, "animate");
 });
 
 it("flies a consumed queue bubble into its destination across separate IPC batches", async () => {
@@ -386,76 +465,163 @@ it("reveals a normally sent message from the composer, without a flight overlay"
   expect(target.element.style.transform).toBe("");
 });
 
+const PREVIEW = '[data-slot="staged-steering-message"]';
+const LIST = '[data-slot="staged-steering-messages"]';
+
+/**
+ * Lays the previews out above a composer at 700, 80px each, bottom-aligned
+ * as the transcript's tail holds them; `shown` adds what is still gliding.
+ */
+function stackPreviews() {
+  const shown = new Map<Element, number>();
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: HTMLElement) {
+      const rows = [...document.querySelectorAll(PREVIEW)];
+      if (this.matches(LIST))
+        return new DOMRect(200, 600 - rows.length * 80, 100, rows.length * 80);
+      const index = rows.indexOf(this);
+      return index < 0
+        ? new DOMRect(200, 700, 100, 40)
+        : new DOMRect(
+            200,
+            600 - (rows.length - index) * 80 + (shown.get(this) ?? 0),
+            100,
+            80,
+          );
+    },
+  );
+  return shown;
+}
+
 it("raises a message sent while the agent runs from the composer into the staged previews", async () => {
+  stackPreviews();
   const { wrapper, queue } = setup([]);
   await flushPromises();
   queue.value = ["Steer this way"];
-  await flushPromises();
-  // The bubble and its actions rise together.
-  const preview = wrapper.get<HTMLElement>(
-    '[data-slot="staged-steering-message"]',
-  );
+  await layout();
+  // The bubble and its actions rise together, from the composer's top.
+  const preview = wrapper.get<HTMLElement>(PREVIEW);
   expect(preview.find('[data-slot="staged-steering-actions"]').exists()).toBe(
     true,
   );
-  expect(preview.element.style.opacity).toBe("0");
-  // The composer sits at the same height as the preview in this layout; the
-  // vertical offset is what the preview travels.
-  expect(preview.element.style.transform).toBe("translate(0px, 0px)");
-  frame(0);
-  frame(250);
-  expect(Number(preview.element.style.opacity)).toBeGreaterThan(0);
-  frame(500);
-  expect(preview.element.style.opacity).toBe("");
-  expect(preview.element.style.transform).toBe("");
+  expect(glides()).toEqual({ "Steer this way": "translateY(180px)" });
+  expect(running(preview.element, "opacity")).toHaveLength(1);
 });
 
-it("rises the preview from the composer's position", async () => {
-  const { wrapper, queue } = setup([]);
+it("glides the staged previews out of the way of a new one", async () => {
+  stackPreviews();
+  const { wrapper, queue } = setup(["Alpha"]);
   await flushPromises();
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-    function (this: HTMLElement) {
-      return this.matches('[data-slot="session-composer"]')
-        ? new DOMRect(200, 700, 100, 40)
-        : new DOMRect(200, 600, 100, 40);
-    },
-  );
-  queue.value = ["Steer this way"];
+  const alpha = wrapper.get(PREVIEW).element;
+  queue.value = ["Alpha", "Beta"];
+  await layout();
+  expect(wrapper.findAll(PREVIEW)[0].element).toBe(alpha);
+  expect(glides()).toEqual({
+    Alpha: "translateY(80px)",
+    Beta: "translateY(180px)",
+  });
+});
+
+it("glides the previews that stay together when one is withdrawn", async () => {
+  stackPreviews();
+  const { wrapper, queue } = setup(["Alpha", "Beta", "Gamma"]);
   await flushPromises();
-  const preview = wrapper.get<HTMLElement>(
-    '[data-slot="staged-steering-message"]',
-  );
-  expect(preview.element.style.transform).toBe("translate(0px, 100px)");
+  const [alpha, , gamma] = wrapper.findAll(PREVIEW).map((row) => row.element);
+  queue.value = ["Alpha", "Gamma"];
+  await layout();
+  expect(wrapper.findAll(PREVIEW).map((row) => row.element)).toEqual([
+    alpha,
+    gamma,
+  ]);
+  // The last one holds its place above the composer, so only the first moves.
+  expect(glides()).toEqual({ Alpha: "translateY(-80px)" });
+  expect(played.some(({ keyframes }) => "opacity" in keyframes[0])).toBe(false);
+
+  // The list shrank under it: its clip reaches back over the way it takes.
+  const list = wrapper.get<HTMLElement>(LIST).element;
+  expect(list.style.paddingTop).toBe("80px");
+  expect(list.style.marginTop).toBe("-80px");
+  played.at(-1)!.finish();
+  expect(list.style.paddingTop).toBe("");
+  expect(list.style.marginTop).toBe("");
+});
+
+it("carries a glide on from the place on screen when the queue changes again", async () => {
+  const shown = stackPreviews();
+  const { wrapper, queue } = setup(["Alpha"]);
+  await flushPromises();
+  queue.value = ["Alpha", "Beta"];
+  await layout();
+  // Alpha still has 30px of its way to go when Beta is withdrawn.
+  const alpha = wrapper.get<HTMLElement>(PREVIEW).element;
+  shown.set(alpha, 30);
+  queue.value = ["Alpha"];
+  await flushPromises();
+  shown.clear();
+  await layout();
+  expect(running(alpha, "transform")).toHaveLength(1);
+  expect(glides()).toEqual({ Alpha: "translateY(-50px)" });
+});
+
+it("holds the previews while the composer shrinks ahead of the new message", async () => {
+  const shown = stackPreviews();
+  const { wrapper, queue, transition } = setup(["Alpha"]);
+  await flushPromises();
+  const alpha = wrapper.get<HTMLElement>(PREVIEW).element;
+  // Before: everything 60px higher, above a taller composer.
+  shown.set(alpha, -60);
+  transition.glideStaged({ hold: true });
+  shown.clear();
+  await layout();
+  expect(glides()).toEqual({ Alpha: "translateY(-60px)" });
+  const [held] = running(alpha, "transform");
+  expect(held.options.delay).toBeGreaterThan(0);
+  expect(held.options.fill).toBe("backwards");
+
+  shown.set(alpha, -60);
+  queue.value = ["Alpha", "Beta"];
+  await flushPromises();
+  shown.clear();
+  await layout();
+  expect(glides().Alpha).toBe("translateY(20px)");
+  expect(running(alpha, "transform")[0].options.delay).toBe(0);
+});
+
+it("moves the previews at once with reduced motion", async () => {
+  reduced = true;
+  stackPreviews();
+  const { queue } = setup(["Alpha"]);
+  await flushPromises();
+  queue.value = ["Alpha", "Beta"];
+  await layout();
+  expect(played).toEqual([]);
 });
 
 it("does not raise previews that were already queued when a session opens or returns", async () => {
-  const { wrapper, active, sessionId, queue } = setup(["Already queued"]);
-  await flushPromises();
-  const preview = () =>
-    wrapper.get<HTMLElement>('[data-slot="staged-steering-message"]');
-  expect(preview().element.style.opacity).toBe("");
+  const { active, sessionId, queue } = setup(["Already queued"]);
+  await layout();
+  expect(played).toEqual([]);
 
   active.value = false;
   await flushPromises();
   active.value = true;
-  await flushPromises();
-  expect(preview().element.style.opacity).toBe("");
+  await layout();
+  expect(played).toEqual([]);
 
   sessionId.value = "other";
   queue.value = ["Another session's queue"];
-  await flushPromises();
-  expect(preview().element.style.opacity).toBe("");
+  await layout();
+  expect(played).toEqual([]);
 });
 
 it("flies a preview consumed while it is still rising without its arrival styles", async () => {
   const { wrapper, queue, messages } = setup([]);
   await flushPromises();
   queue.value = ["Quick steer"];
-  await flushPromises();
+  await layout();
   expect(
-    wrapper.get<HTMLElement>('[data-slot="staged-steering-message"]').element
-      .style.opacity,
-  ).toBe("0");
+    running(wrapper.get<HTMLElement>(PREVIEW).element, "opacity"),
+  ).toHaveLength(1);
   queue.value = [];
   messages.value = [message("user-1", "Quick steer")];
   await flushPromises();

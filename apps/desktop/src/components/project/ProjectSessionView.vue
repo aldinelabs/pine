@@ -559,7 +559,7 @@ const quotes = computed<PineQuote[]>({
 });
 const transcriptRegion = useTemplateRef<HTMLElement>("transcriptRegion");
 const sessionLayout = useTemplateRef<HTMLElement>("sessionLayout");
-useSteeringMessageTransition({
+const { glideStaged } = useSteeringMessageTransition({
   container: sessionLayout,
   queue: steeringMessages,
   // The transcript as rendered, not the outline: only this list says which
@@ -733,7 +733,11 @@ function submit(
     if (holdView) scroller.value?.releaseTurnHold?.();
   };
   if (isRunning.value) {
-    if (!options?.keepDraft) draft.value = "";
+    if (!options?.keepDraft) {
+      // The composer shrinks before the message is staged.
+      glideStaged({ hold: true });
+      draft.value = "";
+    }
     void sessionStore
       .steer(message, approvalMode.value, props.sessionId ?? null)
       .catch(() => {
@@ -956,6 +960,7 @@ async function withdrawSteering(message: string): Promise<void> {
       props.sessionId ?? null,
     );
     if (!restored) return;
+    glideStaged();
     restoreComposerMessage(restored);
   } catch {
     toast.error(t("project.composer.withdrawSteeringFailed"));

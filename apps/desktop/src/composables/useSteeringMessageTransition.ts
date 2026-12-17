@@ -1,5 +1,6 @@
 import { nextTick, onScopeDispose, watch, type Ref } from "vue";
 import { easeOutExpo } from "@/lib/animateScroll";
+import { matchQueue } from "@/lib/matchQueue";
 import { DURATION_MS } from "@/lib/motion";
 import {
   parseAttachmentMessage,
@@ -8,6 +9,7 @@ import {
 import { parseQuoteMessage, serializeQuoteMessage } from "@/shared/quotes";
 import { contentBlocksToText } from "@/shared/sessions";
 import type { PineTranscriptMessage } from "@/stores/session";
+import { createStagedSteeringFlip } from "./stagedSteeringFlip";
 
 interface Snapshot {
   rect: DOMRect;
@@ -17,8 +19,6 @@ interface Entry {
   message: string;
   snapshot?: Snapshot;
   consumed?: boolean;
-  /** Stops the preview's own arrival, while it is still playing. */
-  cancelReveal?: () => void;
 }
 
 /** Becomes visible only once the copy is most of the way there, so the dashed
@@ -376,7 +376,15 @@ export function useSteeringMessageTransition(options: {
   userMessages: Ref<readonly PineTranscriptMessage[]>;
   active: Ref<boolean>;
   sessionId: Ref<string | undefined>;
-}): void {
+}): {
+  /**
+   * The composer is about to change height with messages staged above it, as
+   * a message is sent or taken back: they glide instead of jumping with it.
+   * `hold` when the queue is about to change too (see `GlideOptions`).
+   */
+  glideStaged: (options?: { hold?: boolean }) => void;
+} {
+  const staged = createStagedSteeringFlip(() => options.container.value);
   let queued: Entry[] = [];
   const pending: Entry[] = [];
   const cancellations = new Set<() => void>();
@@ -401,6 +409,7 @@ export function useSteeringMessageTransition(options: {
     clearTimeout(expiry);
     for (const cancel of cancellations) cancel();
     cancellations.clear();
+    staged.cancel();
   }
   let reducedMotion: MediaQueryList | undefined;
   function prefersReducedMotion(): boolean {
@@ -451,45 +460,31 @@ export function useSteeringMessageTransition(options: {
           entry.snapshot = { rect, content };
         }
       });
-      const unused = [...queued];
-      const added: Entry[] = [];
-      queued = queue.map((message) => {
-        const index = unused.findIndex((entry) => entry.message === message);
-        if (index >= 0) return unused.splice(index, 1)[0];
-        const entry: Entry = { message };
-        added.push(entry);
-        return entry;
-      });
-      for (const entry of unused) entry.cancelReveal?.();
+      const matched = matchQueue(queued, queue);
+      const unused = queued.filter((entry) => !matched.includes(entry));
+      const next = matched.map(
+        (entry, index): Entry => entry ?? { message: queue[index] },
+      );
+      const requeued =
+        next.length !== queued.length ||
+        next.some((entry, index) => entry !== queued[index]);
+      queued = next;
+      const newUsers = structureChanged
+        ? newUserMessages(userMessages, oldUserMessages)
+        : [];
       // A message sent while the agent runs rises from the composer into the
       // staged previews, as a normally sent message rises into the transcript.
-      // The whole row rises, so its actions travel with the bubble.
-      if (lastGeneration === generation) {
-        for (const entry of added) {
-          const currentGeneration = generation;
-          void nextTick(() => {
-            if (generation !== currentGeneration) return;
-            const resolveTarget = () => {
-              const index = queued.indexOf(entry);
-              return index < 0
-                ? null
-                : (options.container.value?.querySelectorAll<HTMLElement>(
-                    '[data-slot="staged-steering-message"]',
-                  )[index] ?? null);
-            };
-            const cancel = revealMessage(
-              resolveTarget,
-              () => composerOrigin(options.container.value),
-              () => {
-                cancellations.delete(cancel);
-                if (entry.cancelReveal === cancel) delete entry.cancelReveal;
-              },
-            );
-            entry.cancelReveal = cancel;
-            cancellations.add(cancel);
-          });
-        }
-      }
+      // The whole row rises, so its actions travel with the bubble, and the
+      // others glide out of its way. They glide too when one leaves, and when
+      // a new turn scrolls the transcript they wait below.
+      if (
+        lastGeneration === generation &&
+        (requeued || (queued.length > 0 && newUsers.length > 0))
+      )
+        staged.glide({
+          origin: () => composerOrigin(options.container.value),
+          withScroll: newUsers.length > 0,
+        });
       lastGeneration = generation;
       pending.push(
         ...unused.filter((entry) => !entry.consumed && entry.snapshot),
@@ -524,7 +519,7 @@ export function useSteeringMessageTransition(options: {
       // also append into an empty list, so a batch is never an arrival.
       const arrived = appended.length === 1 ? appended : [];
       const flown = new Set<PineTranscriptMessage>();
-      for (const message of newUserMessages(userMessages, oldUserMessages)) {
+      for (const message of newUsers) {
         const source = transcriptSource(message);
         const entry = [...pending, ...queued].find(
           (entry) =>
@@ -571,4 +566,9 @@ export function useSteeringMessageTransition(options: {
     { immediate: true, flush: "pre" },
   );
   onScopeDispose(reset);
+  return {
+    glideStaged: (glide) => {
+      if (options.active.value && queued.length > 0) staged.glide(glide);
+    },
+  };
 }

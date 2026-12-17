@@ -459,7 +459,9 @@ From top to bottom:
    - Staged steering messages sit above the status cards. A message sent
      while the agent runs rises from the composer into them and fades in,
      together with its Withdraw and Send now buttons, which sit below each
-     message, aligned to the right, and wrap when needed.
+     message, aligned to the right, and wrap when needed. The messages
+     already staged glide to make room for it, and glide together again when
+     one is withdrawn or sent. A new message scrolls a full list to its end.
      After Send now, the message stays staged until the agent takes it: a
      step already running (such as a tool call) finishes first, and until
      then the message can still be withdrawn.

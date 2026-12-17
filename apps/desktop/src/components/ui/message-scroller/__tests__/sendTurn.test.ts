@@ -24,12 +24,18 @@ function row(top: () => number, height: () => number, id?: string) {
  * message id that stays after the last message (like the waiting-for-reply
  * note). The reader has scrolled up to the top.
  */
-function createTranscript({ atEnd = false }: { atEnd?: boolean } = {}) {
+function createTranscript({
+  atEnd = false,
+  followAnimated = false,
+}: { atEnd?: boolean; followAnimated?: boolean } = {}) {
   let engine!: ReturnType<typeof provideMessageScroller>;
   const wrapper = mount(
     defineComponent({
       setup() {
-        engine = provideMessageScroller({ autoScroll: true });
+        engine = provideMessageScroller({
+          autoScroll: true,
+          followAnimated,
+        });
         return () => null;
       },
     }),
@@ -184,7 +190,7 @@ it("shows the scroll-to-end state away from the bottom and follows again from it
 });
 
 it("pins the tail only once a smooth scroll to the end arrives", async () => {
-  const transcript = createTranscript();
+  const transcript = createTranscript({ followAnimated: true });
   let animating = false;
   vi.mocked(animateScrollTop).mockImplementation(() => {
     animating = true;
@@ -197,6 +203,11 @@ it("pins the tail only once a smooth scroll to the end arrives", async () => {
   await frame();
   // Following already, but the tail stays in flow while the view travels.
   expect(transcript.context.isFollowingBottom()).toBe(true);
+  expect(transcript.context.tailPinned.value).toBe(false);
+
+  // Another staged message moves the end while the view is on its way.
+  transcript.context.handleResize();
+  await frame();
   expect(transcript.context.tailPinned.value).toBe(false);
 
   transcript.viewport.scrollTop = 2000 - 500;

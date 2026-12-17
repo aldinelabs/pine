@@ -101,6 +101,7 @@ const activeAnimations = new WeakMap<
   HTMLElement,
   {
     target: number;
+    startTime: number;
     cancel: CancelAnimation;
     retargetAnchor: (top: number) => void;
   }
@@ -181,6 +182,7 @@ export function animateScrollTop(
     get target() {
       return target;
     },
+    startTime,
     cancel: cleanup,
     retargetAnchor(next) {
       const delta = next - target;
@@ -195,6 +197,11 @@ export function animateScrollTop(
   frame = window.requestAnimationFrame(step);
 
   return cleanup;
+}
+
+/** When the tween moving the element began, for motion that runs along. */
+export function scrollAnimationStart(element: HTMLElement): number | undefined {
+  return activeAnimations.get(element)?.startTime;
 }
 
 /** Whether a tween started by animateScrollTop is still moving the element. */

@@ -7,6 +7,7 @@ import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
 import { parseAttachmentMessage } from "@/shared/attachments";
 import { parseQuoteMessage } from "@/shared/quotes";
+import { matchQueue } from "@/lib/matchQueue";
 import { readAssistantMessage } from "@/shared/assistant";
 import { assistantViewKey } from "@/components/assistant/context";
 import AssistantMessageSource from "@/components/assistant/AssistantMessageSource.vue";
@@ -31,12 +32,21 @@ const { t } = useI18n();
  * bubble, dashed while it waits.
  */
 const inAssistant = inject(assistantViewKey, false);
+/** A staged message keeps its element while others come and go around it. */
+let lastKey = 0;
+const keyedMessages = computed<{ message: string; key: number }[]>((previous) =>
+  matchQueue(previous ?? [], props.steeringMessages).map(
+    (item, index) =>
+      item ?? { message: props.steeringMessages[index], key: ++lastKey },
+  ),
+);
 const stagedSteeringMessages = computed(() =>
-  props.steeringMessages.map((message) => {
+  keyedMessages.value.map(({ message, key }) => {
     const parsed = parseAttachmentMessage(message);
     const { quotes, prompt } = parseQuoteMessage(parsed.prompt);
     const read = inAssistant ? readAssistantMessage(prompt) : undefined;
     return {
+      key,
       message,
       attachments: parsed.attachments,
       quotes,
@@ -66,8 +76,8 @@ async function openAttachment(attachment: PineAttachment): Promise<void> {
     class="scroll-fade-y no-scrollbar pointer-events-auto mt-8 flex max-h-64 flex-col items-end gap-2 overflow-y-auto overscroll-contain"
   >
     <div
-      v-for="(steeringMessage, index) in stagedSteeringMessages"
-      :key="`${steeringMessage.message}-${index}`"
+      v-for="steeringMessage in stagedSteeringMessages"
+      :key="steeringMessage.key"
       data-slot="staged-steering-message"
       class="flex w-full min-w-0 flex-col items-end gap-1"
     >

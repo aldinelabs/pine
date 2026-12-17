@@ -58,6 +58,19 @@ it("renders queued steering as a withdrawable dashed user bubble", async () => {
   expect(wrapper.emitted("withdrawSteering")).toEqual([["改用更小的接口"]]);
 });
 
+it("keeps the elements of the messages that stay when one leaves", async () => {
+  const wrapper = mountSteering(["甲", "乙", "丙"]);
+  const rows = () =>
+    wrapper
+      .findAll('[data-slot="staged-steering-message"]')
+      .map((row) => row.element);
+  const [, second, third] = rows();
+  await wrapper.setProps({ steeringMessages: ["乙", "丙"] });
+  expect(rows()).toEqual([second, third]);
+  await wrapper.setProps({ steeringMessages: ["乙", "丙", "乙"] });
+  expect(rows().slice(0, 2)).toEqual([second, third]);
+});
+
 it("labels the staged message actions and sends one now", async () => {
   const wrapper = mountSteering(["改用更小的接口"]);
   const staged = wrapper.get('[data-slot="staged-steering-message"]');

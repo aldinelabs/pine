@@ -1074,9 +1074,10 @@ function createEngine(props: MessageScrollerProviderProps) {
     // message.
     streamingTurn = null;
     // A smooth trip from further up leaves the tail in flow until it lands,
-    // so it arrives with the transcript rather than at the click.
+    // so it arrives with the transcript rather than at the click. Content that
+    // grows on the way only moves the end of the same trip.
     arrivingAtEnd =
-      behavior === "smooth" &&
+      (behavior === "smooth" || (animated && arrivingAtEnd)) &&
       !prefersReducedMotion() &&
       maxScrollTop(viewport) - viewport.scrollTop > SCROLL_EPSILON;
     arrivalStarted = false;
