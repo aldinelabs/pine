@@ -1810,6 +1810,7 @@ export default {
       scrollToBottom: "滚动到底部",
       outline: "对话大纲",
       outlineAttachments: "[附件]",
+      outlineInteractive: "[交互内容]",
       outlineEmpty: "发送消息后，回合会显示在这里。",
       thinking: "思考过程",
       thinkingActive: "正在思考（{duration}）",

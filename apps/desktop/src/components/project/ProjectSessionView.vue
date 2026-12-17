@@ -93,6 +93,7 @@ import type { PineAuthoringTarget } from "@/shared/sessionMutators";
 import { toolFileRequest } from "./toolViewAdapter";
 import { markdownFileLinkOpener } from "@/components/markdown/fileLink";
 import ProjectTranscriptOutline from "./ProjectTranscriptOutline.vue";
+import { createTurnOutlines, type TurnOutline } from "./transcriptOutline";
 import ProjectScrollToBottomButton from "./ProjectScrollToBottomButton.vue";
 import {
   createStandardTranscriptLayout,
@@ -475,6 +476,19 @@ const transcriptTurns = computed((previous?: PineTranscriptMessage[]) => {
     ? previous
     : next;
 });
+const readTurnOutlines = createTurnOutlines();
+/** Read only while the outline is open, so a closed one costs nothing. */
+const turnOutlines = computed(() =>
+  readTurnOutlines({
+    turns: transcriptTurns.value,
+    messages: messages.value,
+    saved: tabState.value?.outlineTurns ?? {},
+    isRunning: isRunning.value,
+  }),
+);
+function getTurnOutlines(): ReadonlyMap<string, TurnOutline> {
+  return turnOutlines.value;
+}
 const pendingApprovals = computed(() => tabState.value?.pendingApprovals ?? []);
 const pendingQuestionnaires = computed(
   () => tabState.value?.pendingQuestionnaires ?? [],
@@ -1284,6 +1298,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
 
         <ProjectTranscriptOutline
           :turns="transcriptTurns"
+          :read-outlines="getTurnOutlines"
           :ensure-message-loaded="ensureTranscriptMessageLoaded"
           @navigation-state-change="isTranscriptNavigationActive = $event"
         />

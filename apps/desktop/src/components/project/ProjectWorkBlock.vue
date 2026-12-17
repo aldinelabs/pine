@@ -34,6 +34,7 @@ import { useThinkingDuration } from "@/composables/useThinkingDuration";
 import type { PineToolCall } from "@/shared/sessions";
 import ProjectThinkingLine from "./ProjectThinkingLine.vue";
 import ProjectToolCallMarker from "./ProjectToolCallMarker.vue";
+import ProjectToolIcons from "./ProjectToolIcons.vue";
 import ProjectWorkText from "./ProjectWorkText.vue";
 import ProjectWorkThinkingLabel from "./ProjectWorkThinkingLabel.vue";
 import type { WorkSegment } from "./standardTranscript";
@@ -43,6 +44,7 @@ import {
   isRunningTool,
   TOOL_KIND_ORDER,
   toolIconForName,
+  toolIcons,
 } from "./toolKinds";
 
 /**
@@ -81,22 +83,15 @@ const toolCalls = computed(() =>
   ),
 );
 
-/**
- * The summary's icons, in the order its tool calls first used them: a tool
- * used several times shows its icon once.
- */
-const summaryIcons = computed(() => {
-  const icons: { key: string; component: Component; denied: boolean }[] = [];
-  const seen = new Set<Component>();
-  for (const toolCall of toolCalls.value) {
-    const denied = isDeniedTool(toolCall);
-    const component = denied ? ShieldBanIcon : toolIconForName(toolCall.name);
-    if (seen.has(component)) continue;
-    seen.add(component);
-    icons.push({ key: toolCall.id, component, denied });
-  }
-  return icons;
-});
+/** The summary's icons. */
+const summaryIcons = computed(() =>
+  toolIcons(
+    toolCalls.value.map((toolCall) => ({
+      name: toolCall.name,
+      denied: isDeniedTool(toolCall),
+    })),
+  ),
+);
 
 /** Its steps by kind, as a folded tool group names them. */
 const summaryParts = computed(() => {
@@ -484,20 +479,10 @@ const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
            (a wrapping row measures them at full width), and only then cut
            the label off at the end. -->
       <Transition :css="false" @enter="swap.onEnter">
-        <span
+        <ProjectToolIcons
           v-if="!activity && summaryIcons.length > 0"
-          class="flex shrink-0 items-center gap-1"
-          data-tool-icons
-        >
-          <component
-            :is="icon.component"
-            v-for="icon in summaryIcons"
-            :key="icon.key"
-            class="size-4"
-            :class="icon.denied && 'text-warning'"
-            aria-hidden="true"
-          />
-        </span>
+          :icons="summaryIcons"
+        />
       </Transition>
       <span class="flex max-w-full min-w-0 items-center gap-2">
         <MarkerIcon v-if="!activity && summaryIsDone">

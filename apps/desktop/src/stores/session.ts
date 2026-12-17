@@ -27,6 +27,7 @@ import type {
   SessionSearchResult,
   TitleSuggestionReply,
 } from "@/shared/sessions";
+import type { PineTurnOutline } from "@/shared/turnOutline";
 import { attachmentMessagePreview } from "@/shared/attachments";
 import { reviewFailureCode } from "@/shared/approvalReasons";
 import type { PineMcpChangeSummary } from "@/shared/mcp";
@@ -634,6 +635,10 @@ function createSessionState() {
   const userMessageList = shallowRef<readonly PineTranscriptMessage[]>([]);
   const userMessages = computed(() => userMessageList.value);
   const outlineMessages = shallowRef<PineTranscriptMessage[]>([]);
+  /** What the saved session said of each turn when its history was loaded. */
+  const outlineTurns = shallowRef<Readonly<Record<string, PineTurnOutline>>>(
+    {},
+  );
   const isLoadingMessages = ref(false);
   const isRunning = ref(false);
   const contextUsage = ref<PineContextUsage | null>(null);
@@ -871,6 +876,7 @@ function createSessionState() {
     structureVersion,
     userMessages,
     outlineMessages,
+    outlineTurns,
     isLoadingMessages,
     isRunning,
     contextUsage,
@@ -1276,6 +1282,7 @@ export const useSessionStore = defineStore("session", () => {
       result.outline ?? result.messages,
       state.outlineMessages,
     );
+    state.outlineTurns = result.outlineTurns ?? {};
     // A live todo result that arrived during the load is newer.
     if (result.todos && !state.todos) state.setTodos(result.todos);
     state.hasEarlierMessages = result.hasMore;

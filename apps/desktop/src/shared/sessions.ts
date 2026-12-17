@@ -8,6 +8,7 @@ import { parseAttachmentMessage, type PineAttachment } from "./attachments";
 import { parseQuoteMessage, type PineQuote } from "./quotes";
 import type { PineModelSelection } from "./models";
 import { sessionMutationToolCall } from "./sessionMutators";
+import type { PineTurnOutline } from "./turnOutline";
 import type { TaskState } from "@pine/rpiv-todo";
 import {
   backgroundTaskNotificationTask,
@@ -860,6 +861,8 @@ export interface LoadSessionMessagesResult {
   nextBefore?: string;
   /** All user turns, kept separate from the paginated transcript body. */
   outline?: PineTextMessage[];
+  /** What came of each of them, by its id; sent with `outline`. */
+  outlineTurns?: Record<string, PineTurnOutline>;
   /**
    * The model's task list replayed from the whole session, sent with the
    * first page because earlier pages may never be loaded.

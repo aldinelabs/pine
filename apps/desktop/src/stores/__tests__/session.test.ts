@@ -424,6 +424,7 @@ describe("session store", () => {
           messages: [newerMessage],
           nextBefore: "newer-message",
           outline: [earlierTurn, currentTurn],
+          outlineTurns: { "earlier-turn": { tools: [], reply: "Done" } },
         }),
         resumeSession: vi.fn().mockResolvedValue({ session }),
       },
@@ -439,6 +440,9 @@ describe("session store", () => {
       "earlier-turn",
       "current-turn",
     ]);
+    expect(store.stateFor(session.id).outlineTurns).toEqual({
+      "earlier-turn": { tools: [], reply: "Done" },
+    });
   });
 
   it("keeps the outline in order as earlier pages load", async () => {

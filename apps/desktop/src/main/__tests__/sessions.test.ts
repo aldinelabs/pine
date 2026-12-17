@@ -225,6 +225,9 @@ describe("ProjectSessionService", () => {
         { type: "attachments", attachments: [attachment] },
         { type: "text", text: "Which lamp is it?" },
       ]);
+      expect(page.outlineTurns).toEqual({
+        [page.outline![0].id]: { tools: [], reply: "Looking." },
+      });
     } finally {
       await service.dispose();
     }

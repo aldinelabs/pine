@@ -1894,6 +1894,7 @@ export default {
       scrollToBottom: "맨 아래로 스크롤",
       outline: "대화 개요",
       outlineAttachments: "[첨부 파일]",
+      outlineInteractive: "[대화형 콘텐츠]",
       outlineEmpty: "메시지를 보내면 내 발언이 여기에 표시됩니다.",
       thinking: "추론",
       thinkingActive: "생각하는 중({duration})",

@@ -21,6 +21,7 @@ import { mkdir, open, readdir, readFile, stat, unlink } from "node:fs/promises";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import sanitizeFilename from "sanitize-filename";
+import { outlineTurns } from "../shared/turnOutline";
 import type {
   LoadSessionMessagesResult,
   PineContentBlock,
@@ -891,6 +892,9 @@ export class ProjectSessionService {
         ...(includeOutline
           ? {
               outline: outlineMessages(messages),
+              outlineTurns: outlineTurns(
+                messages.map(({ message }) => message),
+              ),
               todos: replayTodoState(entries),
             }
           : {}),

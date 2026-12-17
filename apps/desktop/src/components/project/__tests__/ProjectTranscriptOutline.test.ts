@@ -1,5 +1,5 @@
 import { mount } from "@vue/test-utils";
-import { defineComponent, h, nextTick, ref, type ShallowRef } from "vue";
+import { defineComponent, h, nextTick, ref } from "vue";
 import { describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
 import MessageScrollerContent from "@/components/ui/message-scroller/MessageScrollerContent.vue";
@@ -7,7 +7,21 @@ import MessageScrollerItem from "@/components/ui/message-scroller/MessageScrolle
 import MessageScrollerViewport from "@/components/ui/message-scroller/MessageScrollerViewport.vue";
 import { provideMessageScroller } from "@/components/ui/message-scroller/useMessageScroller";
 import type { PineTranscriptMessage } from "@/stores/session";
+import type { TurnOutline } from "../transcriptOutline";
 import ProjectTranscriptOutline from "../ProjectTranscriptOutline.vue";
+
+// happy-dom has no layout, so the real virtualizer would mount no item.
+vi.mock("@tanstack/vue-virtual", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@tanstack/vue-virtual")>();
+  const { withAllRows } =
+    await import("@/components/models/__tests__/helpers/virtualRows");
+  return {
+    ...actual,
+    useVirtualizer: withAllRows(actual.useVirtualizer),
+  };
+});
+
+const readOutlines = (): ReadonlyMap<string, TurnOutline> => new Map();
 
 function turn(id: string): PineTranscriptMessage {
   return {
@@ -37,18 +51,11 @@ describe("ProjectTranscriptOutline navigation", () => {
     const scrollResults: boolean[] = [];
     const scrollToMessage = vi.fn();
     let internalScrollToEnd: (() => boolean) | undefined;
-    let visibilityRef:
-      | ShallowRef<{
-          currentAnchorId: string | null;
-          visibleMessageIds: string[];
-        }>
-      | undefined;
     const wrapper = mount(
       defineComponent({
         setup() {
           const engine = provideMessageScroller({ autoScroll: false });
           internalScrollToEnd = engine.context.scrollToEnd;
-          visibilityRef = engine.context.visibility;
           const originalScrollToMessage = engine.context.scrollToMessage;
           engine.context.scrollToMessage = (messageId, options) => {
             scrollToMessage(messageId, options);
@@ -75,7 +82,11 @@ describe("ProjectTranscriptOutline navigation", () => {
                       ),
                   }),
               }),
-              h(ProjectTranscriptOutline, { turns, ensureMessageLoaded }),
+              h(ProjectTranscriptOutline, {
+                turns,
+                ensureMessageLoaded,
+                readOutlines,
+              }),
             ]);
         },
       }),
@@ -83,10 +94,7 @@ describe("ProjectTranscriptOutline navigation", () => {
         global: {
           plugins: [createAppI18n("en-US")],
           stubs: {
-            HoverCard: {
-              template:
-                '<div><button data-slot="open-outline" @click="$emit(\'update:open\', true)" /><slot /></div>',
-            },
+            HoverCard: { template: "<div><slot /></div>" },
             HoverCardTrigger: { template: "<div><slot /></div>" },
             HoverCardContent: { template: "<div><slot /></div>" },
           },
@@ -108,25 +116,6 @@ describe("ProjectTranscriptOutline navigation", () => {
     await nextTick();
     expect(scrollToMessage).toHaveBeenCalledTimes(1);
     expect(scrollResults).toEqual([true]);
-
-    visibilityRef!.value = {
-      currentAnchorId: "newest",
-      visibleMessageIds: ["newest"],
-    };
-    await nextTick();
-    const menu = wrapper.get('[data-slot="project-transcript-outline-menu"]');
-    const newestItem = menu.findAll("button")[2];
-    Object.defineProperty(menu.element, "clientHeight", { value: 100 });
-    vi.spyOn(menu.element, "getBoundingClientRect").mockReturnValue({
-      top: 0,
-    } as DOMRect);
-    vi.spyOn(newestItem.element, "getBoundingClientRect").mockReturnValue({
-      top: 200,
-      height: 20,
-    } as DOMRect);
-    await wrapper.get('[data-slot="open-outline"]').trigger("click");
-    await nextTick();
-    expect(menu.element.scrollTop).toBe(160);
 
     await wrapper
       .get('[data-slot="project-transcript-outline-menu"] button')
@@ -165,6 +154,7 @@ describe("ProjectTranscriptOutline navigation", () => {
           return () =>
             h(ProjectTranscriptOutline, {
               turns: [turn("a"), attachmentTurn, turn("b")],
+              readOutlines,
             });
         },
       }),

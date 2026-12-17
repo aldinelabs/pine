@@ -1943,6 +1943,7 @@ export default {
       scrollToBottom: "Desplazarse hasta abajo",
       outline: "Esquema de la conversación",
       outlineAttachments: "[Adjunto]",
+      outlineInteractive: "[Contenido interactivo]",
       outlineEmpty: "Tus turnos aparecerán aquí después de enviar un mensaje.",
       thinking: "Razonamiento",
       thinkingActive: "Pensando ({duration})",

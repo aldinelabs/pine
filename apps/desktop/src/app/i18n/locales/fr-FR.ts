@@ -1947,6 +1947,7 @@ export default {
       scrollToBottom: "Défiler jusqu’en bas",
       outline: "Plan de la conversation",
       outlineAttachments: "[Pièce jointe]",
+      outlineInteractive: "[Contenu interactif]",
       outlineEmpty:
         "Vos tours de parole apparaîtront ici après l'envoi d'un message.",
       thinking: "Raisonnement",

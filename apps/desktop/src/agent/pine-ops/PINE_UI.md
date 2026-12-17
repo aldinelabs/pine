@@ -442,7 +442,15 @@ From top to bottom:
      with the reason (for example the file is outside the project's
      folders) and its path, also shown on hover.
      "Load earlier messages" appears at the top of long sessions. The
-     Conversation outline lists the user's turns for quick jumping.
+     Conversation outline, the short bars at the right edge of a conversation
+     with at least three user messages, opens on hover and lists the user's
+     turns for quick jumping; the one being read is shaded. Each has up to
+     three lines: the message, the icons of the tools used in that turn
+     (each once, a warning-colored shield for a denied call) and the start
+     of the last reply text. A turn that used no tools or ended without a
+     reply leaves that line out. The running turn says "Working" until it
+     has written something, then shows its latest text so far. A reply that
+     is only an interactive block reads "[Interactive content]".
      Selecting text in the transcript shows a popover with Quote (adds it to
      the composer) and Follow up (opens a follow-up side chat on the passage).
      Follow up is unavailable while a reply is running, in a session with no

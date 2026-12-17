@@ -1951,6 +1951,7 @@ export default {
       scrollToBottom: "Nach unten scrollen",
       outline: "Gliederung der Unterhaltung",
       outlineAttachments: "[Anhang]",
+      outlineInteractive: "[Interaktiver Inhalt]",
       outlineEmpty:
         "Ihre Beiträge erscheinen hier, sobald Sie eine Nachricht senden.",
       thinking: "Denkprozess",

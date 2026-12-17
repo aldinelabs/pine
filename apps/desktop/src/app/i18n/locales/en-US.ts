@@ -1907,6 +1907,7 @@ export default {
       scrollToBottom: "Scroll to bottom",
       outline: "Conversation outline",
       outlineAttachments: "[Attachment]",
+      outlineInteractive: "[Interactive content]",
       outlineEmpty: "Your turns will appear here after you send a message.",
       thinking: "Reasoning",
       thinkingActive: "Thinking ({duration})",

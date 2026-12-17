@@ -1814,6 +1814,7 @@ export default {
       scrollToBottom: "捲動到底部",
       outline: "對話大綱",
       outlineAttachments: "[附件]",
+      outlineInteractive: "[互動內容]",
       outlineEmpty: "傳送訊息後，回合會顯示在這裡。",
       thinking: "思考過程",
       thinkingActive: "正在思考（{duration}）",

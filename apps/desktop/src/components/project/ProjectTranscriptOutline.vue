@@ -1,12 +1,5 @@
 <script setup lang="ts">
-import {
-  computed,
-  nextTick,
-  onBeforeUnmount,
-  ref,
-  useTemplateRef,
-  watch,
-} from "vue";
+import { computed, nextTick, onBeforeUnmount } from "vue";
 import { useI18n } from "vue-i18n";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,12 +14,16 @@ import {
 import { useMessageScrollerContext } from "@/components/ui/message-scroller/useMessageScroller";
 import { cn } from "@/lib/utils";
 import type { PineTranscriptMessage } from "@/stores/session";
+import ProjectTranscriptOutlineList from "./ProjectTranscriptOutlineList.vue";
+import type { TurnOutline } from "./transcriptOutline";
 
 type EnsureMessageLoaded = (messageId: string) => Promise<void> | void;
 
 const props = defineProps<{
   ensureMessageLoaded?: EnsureMessageLoaded;
   turns: PineTranscriptMessage[];
+  /** What came of each turn; called only while the list is open. */
+  readOutlines: () => ReadonlyMap<string, TurnOutline>;
 }>();
 const emit = defineEmits<{
   navigationStateChange: [active: boolean];
@@ -38,8 +35,6 @@ const { t } = useI18n();
 const { scrollToMessage, setProgrammaticScroll } = useMessageScroller();
 const { userScrollRevision } = useMessageScrollerContext();
 const visibility = useMessageScrollerVisibility();
-const isOutlineOpen = ref(false);
-const outlineMenu = useTemplateRef<HTMLElement>("outlineMenu");
 let navigationRequest = 0;
 onBeforeUnmount(() => {
   navigationRequest += 1;
@@ -62,37 +57,6 @@ const activeMarkerIndex = computed(() => {
       (markerCount.value - 1),
   );
 });
-
-watch(isOutlineOpen, async (open) => {
-  if (!open) return;
-  await nextTick();
-  const menu = outlineMenu.value;
-  const activeIndex = activeTurnIndex.value;
-  const activeItem = menu?.children.item(activeIndex);
-  if (!menu || !(activeItem instanceof HTMLElement)) return;
-  const menuRect = menu.getBoundingClientRect();
-  const itemRect = activeItem.getBoundingClientRect();
-  menu.scrollTop +=
-    itemRect.top - menuRect.top - (menu.clientHeight - itemRect.height) / 2;
-});
-
-function excerpt(text: string): string {
-  return text.replace(/\s+/g, " ").trim();
-}
-
-function messageExcerpt(message: PineTranscriptMessage): string {
-  const text = excerpt(
-    message.blocks
-      .map((block) => (block.type === "text" ? block.text : ""))
-      .join("\n"),
-  );
-  if (text) return text;
-  const quote = message.blocks.find((block) => block.type === "quotes");
-  if (quote?.type === "quotes") return excerpt(quote.quotes[0]?.text ?? "");
-  return message.blocks.some((block) => block.type === "attachments")
-    ? t("project.transcript.outlineAttachments")
-    : "";
-}
 
 async function scrollToTurn(messageId: string): Promise<void> {
   const request = ++navigationRequest;
@@ -124,11 +88,7 @@ async function scrollToTurn(messageId: string): Promise<void> {
     v-if="props.turns.length >= minimumTurnCount"
     class="absolute right-0 top-1/2 z-10 hidden -translate-y-1/2 sm:block"
   >
-    <HoverCard
-      v-model:open="isOutlineOpen"
-      :open-delay="120"
-      :close-delay="120"
-    >
+    <HoverCard :open-delay="120" :close-delay="120">
       <HoverCardTrigger as-child>
         <Button
           variant="ghost"
@@ -153,32 +113,14 @@ async function scrollToTurn(messageId: string): Promise<void> {
         side="left"
         align="center"
         :side-offset="8"
-        class="p-1.5"
+        class="w-80 p-1.5"
       >
-        <nav
-          ref="outlineMenu"
-          data-slot="project-transcript-outline-menu"
-          class="scroll-fade no-scrollbar flex max-h-80 flex-col gap-0.5 overflow-y-auto [overflow-anchor:none]"
-          :aria-label="t('project.transcript.outline')"
-        >
-          <Button
-            v-for="message in props.turns"
-            :key="message.id"
-            class="w-full min-w-0 justify-start"
-            :variant="
-              visibility.currentAnchorId === message.id ? 'secondary' : 'ghost'
-            "
-            size="sm"
-            :aria-current="
-              visibility.currentAnchorId === message.id ? 'location' : undefined
-            "
-            @click="scrollToTurn(message.id)"
-          >
-            <span class="min-w-0 truncate">
-              {{ messageExcerpt(message) }}
-            </span>
-          </Button>
-        </nav>
+        <ProjectTranscriptOutlineList
+          :turns="props.turns"
+          :read-outlines="props.readOutlines"
+          :active-id="visibility.currentAnchorId"
+          @select="scrollToTurn"
+        />
       </HoverCardContent>
     </HoverCard>
   </div>

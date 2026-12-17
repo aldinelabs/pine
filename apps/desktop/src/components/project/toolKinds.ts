@@ -32,6 +32,7 @@ import {
   SendIcon,
   ServerCogIcon,
   SettingsIcon,
+  ShieldBanIcon,
   SquarePenIcon,
   SquareTerminal,
   TextSearchIcon,
@@ -307,6 +308,30 @@ export function toolIconForName(name: string): Component {
   const mediaOperation = mediaOperationKey(name);
   if (mediaOperation) return MEDIA_OPERATION_ICON[mediaOperation];
   return TOOL_KIND_ICON[toolKind(name)];
+}
+
+export interface ToolIcon {
+  key: string;
+  component: Component;
+  denied: boolean;
+}
+
+/**
+ * The icons that sum up a run of tool calls, in the order the calls first
+ * used them: a tool used several times shows its icon once.
+ */
+export function toolIcons(
+  tools: readonly { name: string; denied?: boolean }[],
+): ToolIcon[] {
+  const icons: ToolIcon[] = [];
+  const seen = new Set<Component>();
+  for (const { name, denied = false } of tools) {
+    const component = denied ? ShieldBanIcon : toolIconForName(name);
+    if (seen.has(component)) continue;
+    seen.add(component);
+    icons.push({ key: denied ? "denied" : name, component, denied });
+  }
+  return icons;
 }
 
 const PROJECT_TOOL_NAMES = [

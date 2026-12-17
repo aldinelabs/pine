@@ -1921,6 +1921,7 @@ export default {
       scrollToBottom: "Прокрутить вниз",
       outline: "Структура разговора",
       outlineAttachments: "[Вложение]",
+      outlineInteractive: "[Интерактивный контент]",
       outlineEmpty: "Ваши реплики появятся здесь после отправки сообщения.",
       thinking: "Рассуждения",
       thinkingActive: "Думает ({duration})",

@@ -1917,6 +1917,7 @@ export default {
       scrollToBottom: "一番下までスクロール",
       outline: "会話のアウトライン",
       outlineAttachments: "[添付ファイル]",
+      outlineInteractive: "[インタラクティブな内容]",
       outlineEmpty:
         "メッセージを送信すると、あなたの発言がここに表示されます。",
       thinking: "推論",
