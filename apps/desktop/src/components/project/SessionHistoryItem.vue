@@ -120,12 +120,16 @@ const FOLDED = { maxHeight: "0px", opacity: 0, marginTop: "-0.25rem" };
 const UNFOLDED = { maxHeight: "1.75rem", opacity: 1, marginTop: "0px" };
 let folding: Animation | undefined;
 
-/** Folds the row's height (and the 4px gap above it) so rows below follow. */
+/**
+ * Folds the row's height (and the 4px gap above it) so rows below follow.
+ * Clips downward only: the status mark and the highlight reach out over the
+ * indent, and `overflow: hidden` would cut them off until the fold ends.
+ */
 function fold(motion: "enter" | "leave") {
   const element = row.value?.$el;
   if (!element?.animate) return;
   folding?.cancel();
-  element.style.overflow = "hidden";
+  element.style.overflowY = "clip";
   folding = element.animate(
     motion === "enter" ? [FOLDED, UNFOLDED] : [UNFOLDED, FOLDED],
     {
@@ -136,7 +140,7 @@ function fold(motion: "enter" | "leave") {
   );
   if (motion === "enter")
     folding.onfinish = () => {
-      element.style.overflow = "";
+      element.style.overflowY = "";
     };
 }
 

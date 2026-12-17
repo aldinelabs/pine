@@ -1,6 +1,6 @@
 import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
 import type { ProjectSessionSearchResult } from "@/shared/sessions";
 import { useSessionStore } from "@/stores/session";
@@ -235,6 +235,38 @@ describe("SessionHistoryItem", () => {
     await row.trigger("click");
     expect(wrapper.emitted("open")).toHaveLength(1);
     expect(wrapper.emitted("toggle")).toHaveLength(1);
+  });
+
+  it("keeps the status mark beside the row in view while it folds", async () => {
+    const animation = { cancel: vi.fn(), onfinish: undefined as unknown };
+    const animate = vi.fn(() => animation);
+    const original = Object.getOwnPropertyDescriptor(
+      HTMLElement.prototype,
+      "animate",
+    );
+    Object.defineProperty(HTMLElement.prototype, "animate", {
+      configurable: true,
+      value: animate,
+    });
+    try {
+      const wrapper = mountItem(session, { depth: 1, motion: "enter" });
+      const style = (wrapper.element as HTMLElement).style;
+      expect(animate).toHaveBeenCalledTimes(1);
+      // The mark sits outside the row's box; only the height may be clipped.
+      expect(style.overflowY).toBe("clip");
+      expect(style.overflowX).toBe("");
+      (animation.onfinish as () => void)();
+      expect(style.overflowY).toBe("");
+
+      await wrapper.setProps({ motion: "leave" });
+      expect(animate).toHaveBeenCalledTimes(2);
+      expect(style.overflowY).toBe("clip");
+      expect(style.overflowX).toBe("");
+    } finally {
+      if (original)
+        Object.defineProperty(HTMLElement.prototype, "animate", original);
+      else Reflect.deleteProperty(HTMLElement.prototype, "animate");
+    }
   });
 
   it("makes a row folding out of the list unreachable", async () => {

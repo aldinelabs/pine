@@ -6,8 +6,9 @@ import { EASE_OUT_EXPO } from "@/lib/motion";
  * a spinning arc while it runs, a dot while it has output the user has not
  * seen, and a breathing amber dot while it waits on the user (an approval or
  * an answer). One circle draws every state, so one morphs into the next:
- * finishing or stopping for the user contracts the arc into the dot. Purely
- * visual: the row carries the words.
+ * finishing or stopping for the user contracts the arc into the dot. Centred
+ * on the 28px row by a fixed offset, so it stays beside the title while the
+ * row folds. Purely visual: the row carries the words.
  */
 defineProps<{
   status: "approval" | "answer" | "running" | "unread" | "idle";
@@ -21,7 +22,7 @@ const MORPH_DURATION = "350ms";
     data-slot="session-status"
     :data-status="status"
     aria-hidden="true"
-    class="session-status pointer-events-none absolute -start-2.5 top-1/2 flex size-3 -translate-y-1/2 text-sidebar-primary"
+    class="session-status pointer-events-none absolute -start-2.5 top-3.5 flex size-3 -translate-y-1/2 text-sidebar-primary"
   >
     <svg
       viewBox="0 0 12 12"
