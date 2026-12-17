@@ -610,6 +610,30 @@ describe("ProjectFileTree", () => {
     });
   });
 
+  it("ignores a folder put back down on itself or inside itself", async () => {
+    const { wrapper, operateProjectFile } = mountTree();
+    await expandRoot(wrapper);
+    const docs = wrapper.get('[data-path="docs"]');
+    // The desktop's native drag carries the row as a plain file path.
+    for (const dragged of ["/project/docs", "/project"]) {
+      window.pine.getPathForFile = () => dragged;
+      await docs.trigger("drop", {
+        dataTransfer: { types: ["Files"], files: [new File([], "docs")] },
+      });
+      await flushPromises();
+    }
+    expect(operateProjectFile).not.toHaveBeenCalled();
+    expect(docs.attributes("aria-expanded")).toBe("false");
+
+    // A sibling whose name only starts the same still moves.
+    window.pine.getPathForFile = () => "/project/doc";
+    await docs.trigger("drop", {
+      dataTransfer: { types: ["Files"], files: [new File([], "doc")] },
+    });
+    await flushPromises();
+    expect(operateProjectFile).toHaveBeenCalledOnce();
+  });
+
   it("opens the shadcn menu and renames through the name dialog", async () => {
     const { wrapper, folderId, operateProjectFile } = mountTree();
     await expandRoot(wrapper);

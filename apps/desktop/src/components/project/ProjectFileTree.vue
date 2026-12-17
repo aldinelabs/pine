@@ -678,6 +678,21 @@ function dragOver(event: DragEvent, node: ProjectTreeNode): void {
   dropTarget.value = allowed ? nodeKey(node) : undefined;
 }
 
+function absolutePath(node: ProjectTreeNode): string {
+  const root = activeProject.value?.folders.find(
+    (folder) => folder.id === node.folderId,
+  )?.path;
+  return root && node.relativePath
+    ? `${root}/${node.relativePath}`
+    : root || "";
+}
+
+/** Whether a path is the folder or lies below it, on either separator. */
+function isInside(path: string, folder: string): boolean {
+  const normalize = (value: string) => `${value.replace(/[\\/]+/g, "/")}/`;
+  return normalize(path).startsWith(normalize(folder));
+}
+
 async function drop(event: DragEvent, node: ProjectTreeNode): Promise<void> {
   if (!containsFileDrag(event.dataTransfer)) return;
   event.preventDefault();
@@ -705,7 +720,12 @@ async function drop(event: DragEvent, node: ProjectTreeNode): Promise<void> {
         ),
     );
     if (dragged && !sources?.length) return;
-    const paths = sources ? [] : externalFilePaths(event.dataTransfer);
+    // A native drag of a row arrives as a plain path, so it is checked here too.
+    const paths = sources
+      ? []
+      : externalFilePaths(event.dataTransfer).filter(
+          (path) => !isInside(absolutePath(node), path),
+        );
     if (!sources && !paths.length) return;
     if (!expanded.value.includes(nodeKey(node)))
       expanded.value = [...expanded.value, nodeKey(node)];

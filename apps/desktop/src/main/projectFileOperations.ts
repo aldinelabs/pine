@@ -259,9 +259,9 @@ export async function operateProjectFile(
     const metadata = await lstat(source);
     if (!metadata.isDirectory() && !metadata.isFile())
       throw new Error("Only files and folders can be moved.");
+    // A folder put back down on itself, or on one of its own subfolders, stays.
+    if (contains(source, resolvedTarget)) continue;
     await assertWritable(folders, source, true);
-    if (contains(source, resolvedTarget))
-      throw new Error("Cannot move a folder into itself.");
     const destination = path.join(resolvedTarget, path.basename(source));
     if (source === destination) continue;
     await assertWritable(folders, destination);

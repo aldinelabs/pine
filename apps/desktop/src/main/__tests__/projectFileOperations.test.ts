@@ -215,7 +215,30 @@ describe("project file operations", () => {
     ).resolves.toBe(path.join(readonly.path, "notes"));
   });
 
-  it("rejects root deletion, self moves, traversal and symlink escapes", async () => {
+  it.each(["docs", "docs/child"])(
+    "leaves a folder where it is when it is dropped on %s",
+    async (target) => {
+      const root = await folder();
+      await mkdir(path.join(root.path, "docs/child"), { recursive: true });
+      for (const operation of [
+        { action: "move" as const, sources: [ref(root, "docs")] },
+        {
+          action: "move-external" as const,
+          paths: [path.join(root.path, "docs")],
+        },
+      ])
+        await operateProjectFile(
+          [root],
+          { ...operation, target: ref(root, target) },
+          native,
+        );
+      expect(
+        (await stat(path.join(root.path, "docs/child"))).isDirectory(),
+      ).toBe(true);
+    },
+  );
+
+  it("rejects root deletion, traversal and symlink escapes", async () => {
     const root = await folder();
     const outside = await folder();
     await mkdir(path.join(root.path, "docs"));
@@ -228,17 +251,6 @@ describe("project file operations", () => {
         native,
       ),
     ).rejects.toThrow("project root");
-    await expect(
-      operateProjectFile(
-        [root],
-        {
-          action: "move",
-          target: ref(root, "docs/child"),
-          sources: [ref(root, "docs")],
-        },
-        native,
-      ),
-    ).rejects.toThrow("itself");
     await expect(
       operateProjectFile(
         [root],
