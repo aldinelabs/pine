@@ -264,6 +264,7 @@ const messageId = useId();
 const isModelPickerOpen = ref(false);
 const isApprovalMenuOpen = ref(false);
 const isModelMenuOpen = ref(false);
+const isProjectMenuOpen = ref(false);
 const isSessionPickerOpen = ref(false);
 const isYoloConfirmationOpen = ref(false);
 const attachments = defineModel<PineAttachment[]>("attachments", {
@@ -429,11 +430,13 @@ useEventListener(window, "keydown", (event: KeyboardEvent) => {
   focus();
 });
 
-// ⌘R / Ctrl+R opens the approval mode menu and ⌘I / Ctrl+I the model menu.
+// ⌘R / Ctrl+R opens the approval mode menu, ⌘I / Ctrl+I the model menu and
+// ⌘. / Ctrl+. a draft's project menu.
 // The main process keeps the menu's reload accelerator off plain ⌘R.
 const menuShortcuts: Record<string, Ref<boolean>> = {
   r: isApprovalMenuOpen,
   i: isModelMenuOpen,
+  ".": isProjectMenuOpen,
 };
 /** Text fields outside the composer keep ⌘R / ⌘I to themselves. */
 function isOtherTextField(target: EventTarget | null): boolean {
@@ -462,6 +465,7 @@ useEventListener(window, "keydown", (event: KeyboardEvent) => {
   const menu = menuShortcuts[event.key.toLowerCase()];
   if (
     !menu ||
+    (event.key === "." && !showsProjectPicker.value) ||
     !props.isActive ||
     !(event.metaKey || event.ctrlKey) ||
     event.shiftKey ||
@@ -501,6 +505,15 @@ const canMention = computed(
     !props.sessionId &&
     !props.isRunning &&
     !hasPendingInterruption.value,
+);
+/** A draft chooses its project beside Send, except while naming one. */
+const showsProjectPicker = computed(
+  () =>
+    !props.assistant &&
+    !props.sessionId &&
+    !props.isRunning &&
+    !isMentioning.value &&
+    !committingProject.value,
 );
 const projectMatches = computed(() =>
   projectNameMatches(
@@ -1584,20 +1597,33 @@ function handleRootSubmit(event: Event): void {
                 />
                 <!-- A draft still chooses its project right beside Send. -->
                 <ProjectTargetPicker
-                  v-if="
-                    !props.assistant &&
-                    !props.sessionId &&
-                    !props.isRunning &&
-                    !isMentioning &&
-                    !committingProject
-                  "
+                  v-if="showsProjectPicker"
+                  v-model:open="isProjectMenuOpen"
                   :project-id="props.projectId"
                   :allow-assistant="props.assistantTarget"
                   :transition-name="
                     isMovingProject ? PROJECT_MOVE_TRANSITION_NAME : undefined
                   "
                   @select="emit('selectProject', $event)"
-                />
+                >
+                  <template #shortcut>
+                    <Transition
+                      :css="false"
+                      @enter="menuShortcutTransition.onEnter"
+                      @leave="menuShortcutTransition.onLeave"
+                    >
+                      <KbdGroup
+                        v-if="modifierHeld"
+                        data-slot="project-menu-shortcut"
+                        class="shrink-0"
+                        aria-hidden="true"
+                      >
+                        <Kbd>{{ modifierLabel }}</Kbd>
+                        <Kbd>.</Kbd>
+                      </KbdGroup>
+                    </Transition>
+                  </template>
+                </ProjectTargetPicker>
                 <Tooltip>
                   <TooltipTrigger as-child>
                     <InputGroupButton

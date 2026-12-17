@@ -450,6 +450,30 @@ describe("ProjectSessionComposer", () => {
     wrapper.unmount();
   });
 
+  it("opens a draft's project menu with Cmd+. and leaves it alone in a session", async () => {
+    const wrapper = mountComposer({ isActive: true });
+    const press = async () => {
+      const event = new KeyboardEvent("keydown", {
+        key: ".",
+        metaKey: true,
+        cancelable: true,
+      });
+      window.dispatchEvent(event);
+      await flushPromises();
+      return event.defaultPrevented;
+    };
+
+    await wrapper.setProps({ sessionId: "session-1" });
+    expect(await press()).toBe(false);
+    await wrapper.setProps({ sessionId: undefined });
+    const trigger = wrapper.get('[data-slot="project-target-trigger"]');
+    expect(trigger.attributes("aria-expanded")).toBe("false");
+
+    expect(await press()).toBe(true);
+    expect(trigger.attributes("aria-expanded")).toBe("true");
+    wrapper.unmount();
+  });
+
   it("gives the Assistant the normal model and mode menus, without YOLO", async () => {
     const wrapper = mountComposer(
       {
@@ -520,6 +544,9 @@ describe("ProjectSessionComposer", () => {
       "⌘R",
     );
     expect(wrapper.get('[data-slot="model-menu-shortcut"]').text()).toBe("⌘I");
+    expect(wrapper.get('[data-slot="project-menu-shortcut"]').text()).toBe(
+      "⌘.",
+    );
     window.dispatchEvent(new KeyboardEvent("keyup", { key: "Meta" }));
     await nextTick();
     expect(wrapper.find('[data-slot="model-menu-shortcut"]').exists()).toBe(

@@ -37,6 +37,9 @@ const props = defineProps<{
   allowAssistant?: boolean;
 }>();
 const emit = defineEmits<{ select: [projectId: string] }>();
+const isOpen = defineModel<boolean>("open", { default: false });
+/** The menu's keyboard shortcut, shown beside its arrow. */
+defineSlots<{ shortcut?: () => unknown }>();
 
 const { t } = useI18n();
 const projectStore = useProjectStore();
@@ -70,7 +73,7 @@ function created(project: PineProject): void {
 </script>
 
 <template>
-  <DropdownMenu>
+  <DropdownMenu v-model:open="isOpen">
     <DropdownMenuTrigger as-child>
       <InputGroupButton
         data-slot="project-target-trigger"
@@ -91,6 +94,7 @@ function created(project: PineProject): void {
           data-icon="inline-start"
         />
         <span class="truncate">{{ selectedName }}</span>
+        <slot name="shortcut" />
         <ChevronDownIcon data-icon="inline-end" />
       </InputGroupButton>
     </DropdownMenuTrigger>

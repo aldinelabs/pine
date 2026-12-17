@@ -660,8 +660,9 @@ From top to bottom:
      button in a new session), Model, Reasoning effort, approval mode, the
      Optimize prompt button in a new session or Context usage once the
      session has started, and the action button. Mod+R opens the approval
-     mode menu and Mod+I the model menu; holding Cmd/Ctrl slides each
-     menu's shortcut in beside its arrow. The Model control starts with the
+     mode menu, Mod+I the model menu and Mod+. the project target menu of a
+     new session; holding Cmd/Ctrl slides each menu's shortcut in beside its
+     arrow. The Model control starts with the
      selected model's provider icon (e.g. OpenRouter), drawn in a single
      colour that matches the control's text.
      A new session starts on the Default model from Models settings when
@@ -1740,6 +1741,7 @@ and Quit Pine. Quitting from the menu is the way to stop automations, Remote Con
 - Mod+R: open the composer's approval mode menu (outside other text
   fields)
 - Mod+I: open the composer's model menu (outside other text fields)
+- Mod+.: open a new session's project target menu (outside other text fields)
 - Tab or → in an empty composer showing a reply suggestion: use the
   suggestion
 - Composer text box: Enter sends and scrolls the conversation smoothly to
