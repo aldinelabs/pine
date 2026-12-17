@@ -10,6 +10,7 @@ import {
   OPEN_PROJECT_CHANNEL,
   PROJECT_STORAGE_CHANNEL,
   UPDATE_PROJECT_CHANNEL,
+  SET_SESSION_PINNED_CHANNEL,
   UPDATE_PROJECT_SESSION_GROUPS_CHANNEL,
   changesProjectRuntime,
   isTemporaryWorkspace,
@@ -40,6 +41,7 @@ import {
   ProjectIdRequestSchema,
   ProjectMutationSchema,
   UpdateProjectRequestSchema,
+  SetSessionPinnedRequestSchema,
   UpdateProjectSessionGroupsRequestSchema,
 } from "../requestSchemas";
 
@@ -458,6 +460,22 @@ export function registerProjectRequests(core: PineCore): void {
       const { id, sessionGroups } =
         UpdateProjectSessionGroupsRequestSchema.parse(request);
       const project = await repository.updateSessionGroups(id, sessionGroups);
+      core.notifyLibraryChanged("projects", context.clientId);
+      return { project };
+    },
+  );
+
+  core.handle(
+    SET_SESSION_PINNED_CHANNEL,
+    async (context, request: unknown): Promise<ProjectResult> => {
+      const { id, sessionId, pinned } =
+        SetSessionPinnedRequestSchema.parse(request);
+      const project = await repository.updatePinnedSessions(id, (pins) => {
+        if (!pinned) delete pins[sessionId];
+        // Pinning again keeps its place.
+        else pins[sessionId] ??= new Date().toISOString();
+        return pins;
+      });
       core.notifyLibraryChanged("projects", context.clientId);
       return { project };
     },

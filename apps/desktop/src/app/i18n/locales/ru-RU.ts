@@ -1069,6 +1069,9 @@ export default {
     groupNameLabel: "Название папки",
     groupNamePlaceholder: "например, Планирование продукта",
     emptyGroup: "В этой папке нет разговоров",
+    pinned: "Закреплённые",
+    pinAction: "Закрепить разговор",
+    unpinAction: "Открепить разговор",
     moveToGroupAction: "Переместить в папку",
     removeFromGroupAction: "Убрать из папки",
     renameAction: "Переименовать разговор",
@@ -3324,6 +3327,10 @@ export default {
     },
     sessionRename: {
       title: "Не удалось переименовать разговор",
+      description: "Повторите попытку через минуту",
+    },
+    sessionPin: {
+      title: "Не удалось изменить закрепление",
       description: "Повторите попытку через минуту",
     },
     projectFiles: {

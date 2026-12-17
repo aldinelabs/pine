@@ -1082,6 +1082,9 @@ export default {
     groupNameLabel: "Nom du dossier",
     groupNamePlaceholder: "p. ex. Planification produit",
     emptyGroup: "Aucune conversation dans ce dossier",
+    pinned: "Épinglées",
+    pinAction: "Épingler la conversation",
+    unpinAction: "Désépingler la conversation",
     moveToGroupAction: "Déplacer vers un dossier",
     removeFromGroupAction: "Retirer du dossier",
     renameAction: "Renommer la conversation",
@@ -3375,6 +3378,10 @@ export default {
     },
     sessionRename: {
       title: "Impossible de renommer la conversation",
+      description: "Réessayez dans un instant",
+    },
+    sessionPin: {
+      title: "Impossible de modifier l’épinglage",
       description: "Réessayez dans un instant",
     },
     projectFiles: {

@@ -142,6 +142,26 @@ describe("ProjectRepository", () => {
     expect(unlinked.sessionParentProjects).toBeUndefined();
   });
 
+  it("keeps pins through other changes without touching updatedAt", async () => {
+    const userData = await createTemporaryDirectory("pine-user-data-");
+    const repository = new ProjectRepository(path.join(userData, "projects"));
+    const id = TEMPORARY_WORKSPACE_PROJECT_ID;
+    const session = "22222222-2222-4222-8222-222222222222";
+    const pinnedSessions = { [session]: "2026-12-17T00:00:00.000Z" };
+    const { updatedAt } = await repository.get(id);
+
+    await repository.updatePinnedSessions(id, () => pinnedSessions);
+    await expect(repository.get(id)).resolves.toMatchObject({
+      pinnedSessions,
+      updatedAt,
+    });
+    await repository.updateSessionGroups(id, []);
+    await expect(repository.get(id)).resolves.toMatchObject({ pinnedSessions });
+
+    await repository.updatePinnedSessions(id, () => ({}));
+    expect((await repository.get(id)).pinnedSessions).toBeUndefined();
+  });
+
   it("rejects duplicate and nested project folders", async () => {
     const userData = await createTemporaryDirectory("pine-user-data-");
     const folderPath = await createTemporaryDirectory("pine-project-folder-");

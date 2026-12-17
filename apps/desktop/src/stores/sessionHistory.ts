@@ -3,6 +3,8 @@ import { ref } from "vue";
 import { preferenceStorage } from "@/lib/preferenceStorage";
 
 export const SESSION_HISTORY_STORAGE_KEY = "pine.session-history.collapsed.v1";
+/** The Pinned group, kept among the projects and folders by this id. */
+export const PINNED_SESSIONS_LIST_ID = "pinned";
 const PAGE_SIZE = 5;
 
 function readCollapsed(): Set<string> {

@@ -7,6 +7,8 @@ import {
   FolderPlus,
   FolderX,
   Pencil,
+  Pin,
+  PinOff,
   Trash2,
 } from "@lucide/vue";
 import {
@@ -22,12 +24,18 @@ import {
 import type { PineSessionGroup } from "@/shared/projects";
 import type { PineSessionSummary } from "@/shared/sessions";
 
-const props = defineProps<{
-  groups: PineSessionGroup[];
-  session: PineSessionSummary;
-}>();
+const props = withDefaults(
+  defineProps<{
+    groups: PineSessionGroup[];
+    session: PineSessionSummary;
+    /** Whether it is pinned; left out for a sub-session, which follows its parent. */
+    pinned?: boolean;
+  }>(),
+  { pinned: undefined },
+);
 
 const emit = defineEmits<{
+  pin: [pinned: boolean];
   rename: [];
   export: [];
   move: [groupId: string | null];
@@ -88,6 +96,15 @@ onUnmounted(clearGroupSubmenuCloseTimer);
     </ContextMenuTrigger>
     <ContextMenuContent>
       <ContextMenuGroup>
+        <ContextMenuItem
+          v-if="props.pinned !== undefined"
+          data-session-action="pin"
+          @select="emit('pin', !props.pinned)"
+        >
+          <PinOff v-if="props.pinned" aria-hidden="true" />
+          <Pin v-else aria-hidden="true" />
+          {{ t(props.pinned ? "sessions.unpinAction" : "sessions.pinAction") }}
+        </ContextMenuItem>
         <ContextMenuItem @select="emit('rename')">
           <Pencil aria-hidden="true" />
           {{ t("sessions.renameAction") }}

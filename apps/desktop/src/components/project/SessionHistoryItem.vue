@@ -24,6 +24,10 @@ const props = withDefaults(
     isActive: boolean;
     session: ProjectSessionSearchResult;
     title: string;
+    /** Listed under Pinned. */
+    pinned?: boolean;
+    /** Added to the tooltip where the list does not name the project. */
+    projectName?: string;
     /** 1 for a sub-session, shown under the session that started it. */
     depth?: number;
     /** All sub-sessions of this row, listed or behind Show more. */
@@ -167,6 +171,7 @@ function onClick() {
 
 const emit = defineEmits<{
   open: [];
+  pin: [pinned: boolean];
   rename: [];
   export: [];
   move: [groupId: string | null];
@@ -186,6 +191,8 @@ const emit = defineEmits<{
     <SessionContextMenu
       :groups="groups"
       :session="session"
+      :pinned="depth > 0 ? undefined : pinned"
+      @pin="emit('pin', $event)"
       @rename="emit('rename')"
       @export="emit('export')"
       @move="emit('move', $event)"
@@ -200,7 +207,7 @@ const emit = defineEmits<{
         :data-project-id="session.projectId"
         :draggable="true"
         :is-active="isActive"
-        :title="title"
+        :title="projectName ? `${title} · ${projectName}` : title"
         @click="onClick"
         @keydown="onKeydown"
       >

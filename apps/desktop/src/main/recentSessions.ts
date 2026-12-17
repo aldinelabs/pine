@@ -88,15 +88,24 @@ async function searchEveryProject(
   query: string,
   sources: RecentSessionSources,
   perProjectLimit: number,
+  /** Sessions listed past the limit too. */
+  keep: (project: PineProject, sessionId: string) => boolean = () => false,
 ): Promise<ProjectSessionSearchResult[]> {
   const lists = await Promise.all(
     // One unreadable project must not hide the others.
     projects.map((project) =>
-      searchSessionsOf(project, query, sources).catch(() => []),
+      searchSessionsOf(project, query, sources)
+        .then((sessions) =>
+          sessions.filter(
+            (session, index) =>
+              index < perProjectLimit || keep(project, session.id),
+          ),
+        )
+        .catch(() => []),
     ),
   );
   return lists
-    .flatMap((sessions) => sessions.slice(0, perProjectLimit))
+    .flat()
     .sort(
       (left, right) =>
         new Date(right.updatedAt).getTime() -
@@ -104,13 +113,23 @@ async function searchEveryProject(
     );
 }
 
-/** Recent history per project, newest first without starving quieter projects. */
+/** Pinned, or a sub-session listed under a pinned session. */
+function isPinned(project: PineProject, sessionId: string): boolean {
+  const pins = project.pinnedSessions;
+  const parent = project.sessionParents?.[sessionId];
+  return Boolean(pins?.[sessionId] || (parent && pins?.[parent]));
+}
+
+/**
+ * Recent history per project, newest first without starving quieter projects.
+ * Pinned sessions are always listed, however old.
+ */
 export function listAllRecentSessions(
   projects: readonly PineProject[],
   sources: RecentSessionSources,
   limit = PROJECT_RECENT_SESSIONS_LIMIT,
 ): Promise<ProjectSessionSearchResult[]> {
-  return searchEveryProject(projects, "", sources, limit);
+  return searchEveryProject(projects, "", sources, limit, isPinned);
 }
 
 /** Sessions of every project matching `query`, newest first. */

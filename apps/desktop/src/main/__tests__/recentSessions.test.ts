@@ -72,6 +72,35 @@ describe("listAllRecentSessions", () => {
   });
 });
 
+describe("listAllRecentSessions with pins", () => {
+  it("lists pinned sessions and their sub-sessions past the limit", async () => {
+    const a = service(() =>
+      Promise.resolve(
+        ["new", "old", "pinned", "child", "older"].map((id, index) =>
+          session(id, `2026-10-0${9 - index}T00:00:00Z`),
+        ),
+      ),
+    );
+    const result = await listAllRecentSessions(
+      [
+        {
+          ...project("a"),
+          pinnedSessions: { pinned: "2026-10-01T00:00:00Z" },
+          sessionParents: { child: "pinned", older: "old" },
+        },
+      ],
+      {
+        dataPaths: () => {
+          throw new Error("every project is open here");
+        },
+        openSessionService: () => a,
+      },
+      1,
+    );
+    expect(result.map(({ id }) => id)).toEqual(["new", "pinned", "child"]);
+  });
+});
+
 describe("searchAllSessions", () => {
   it("runs the query in every project and caps the merged matches", async () => {
     const searchA = vi.fn(() =>

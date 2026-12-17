@@ -114,6 +114,11 @@ export const UpdateProjectSessionGroupsRequestSchema = z.object({
     }),
   ),
 });
+export const SetSessionPinnedRequestSchema = z.object({
+  id: z.uuid(),
+  sessionId: z.uuid(),
+  pinned: z.boolean(),
+});
 export const SkillScopeRequestSchema = z
   .object({
     projectId: z.uuid().optional(),

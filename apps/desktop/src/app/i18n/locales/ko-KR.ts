@@ -1055,6 +1055,9 @@ export default {
     groupNameLabel: "폴더 이름",
     groupNamePlaceholder: "예: 제품 기획",
     emptyGroup: "이 폴더에는 대화가 없습니다",
+    pinned: "고정됨",
+    pinAction: "대화 고정",
+    unpinAction: "대화 고정 해제",
     moveToGroupAction: "폴더로 이동",
     removeFromGroupAction: "폴더에서 제거",
     renameAction: "대화 이름 변경",
@@ -3276,6 +3279,10 @@ export default {
     },
     sessionRename: {
       title: "대화 이름을 변경할 수 없습니다",
+      description: "잠시 후 다시 시도하세요",
+    },
+    sessionPin: {
+      title: "고정 상태를 변경할 수 없습니다",
       description: "잠시 후 다시 시도하세요",
     },
     projectFiles: {

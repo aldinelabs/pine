@@ -211,6 +211,7 @@ export const OPEN_PROJECT_CHANNEL = "project:open" as const;
 export const UPDATE_PROJECT_CHANNEL = "project:update" as const;
 export const UPDATE_PROJECT_SESSION_GROUPS_CHANNEL =
   "project:update-session-groups" as const;
+export const SET_SESSION_PINNED_CHANNEL = "project:set-session-pinned" as const;
 export const DELETE_PROJECT_CHANNEL = "project:delete" as const;
 export const PICK_PROJECT_FOLDERS_CHANNEL = "project:pick-folders" as const;
 export const PROJECT_STORAGE_CHANNEL = "project:storage" as const;
@@ -339,6 +340,8 @@ export interface PineProject {
    * the Orchestrator, in No Project, dispatching work here.
    */
   sessionParentProjects?: Record<string, string>;
+  /** Session id → when the user pinned it to the top of the sidebar. */
+  pinnedSessions?: Record<string, string>;
   updatedAt: string;
 }
 
@@ -385,6 +388,13 @@ export interface UpdateProjectRequest extends ProjectMutationInput {
 export interface UpdateProjectSessionGroupsRequest {
   id: string;
   sessionGroups: PineSessionGroup[];
+}
+
+export interface SetSessionPinnedRequest {
+  /** The session's project. */
+  id: string;
+  sessionId: string;
+  pinned: boolean;
 }
 
 export interface ProjectIdRequest {
@@ -740,6 +750,9 @@ export interface PineDesktopApi
   updateProject: (request: UpdateProjectRequest) => Promise<ProjectResult>;
   updateProjectSessionGroups: (
     request: UpdateProjectSessionGroupsRequest,
+  ) => Promise<ProjectResult>;
+  setSessionPinned: (
+    request: SetSessionPinnedRequest,
   ) => Promise<ProjectResult>;
 }
 

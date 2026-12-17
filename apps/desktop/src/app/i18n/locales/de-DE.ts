@@ -1083,6 +1083,9 @@ export default {
     groupNameLabel: "Ordnername",
     groupNamePlaceholder: "z. B. Produktplanung",
     emptyGroup: "Keine Unterhaltungen in diesem Ordner",
+    pinned: "Angeheftet",
+    pinAction: "Unterhaltung anheften",
+    unpinAction: "Unterhaltung lösen",
     moveToGroupAction: "In Ordner verschieben",
     removeFromGroupAction: "Aus Ordner entfernen",
     renameAction: "Unterhaltung umbenennen",
@@ -3376,6 +3379,10 @@ export default {
     },
     sessionRename: {
       title: "Unterhaltung konnte nicht umbenannt werden",
+      description: "Versuchen Sie es gleich noch einmal",
+    },
+    sessionPin: {
+      title: "Anheftung konnte nicht geändert werden",
       description: "Versuchen Sie es gleich noch einmal",
     },
     projectFiles: {

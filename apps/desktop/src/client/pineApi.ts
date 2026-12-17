@@ -224,6 +224,7 @@ import {
   OPEN_PROJECT_CHANNEL,
   PICK_PROJECT_FOLDERS_CHANNEL,
   UPDATE_PROJECT_CHANNEL,
+  SET_SESSION_PINNED_CHANNEL,
   UPDATE_PROJECT_SESSION_GROUPS_CHANNEL,
   CLEAR_PROJECT_STORAGE_CHANNEL,
   PROJECT_STORAGE_CHANNEL,
@@ -241,6 +242,7 @@ import {
   type ProjectIdRequest,
   type ProjectResult,
   type UpdateProjectRequest,
+  type SetSessionPinnedRequest,
   type UpdateProjectSessionGroupsRequest,
 } from "../shared/projects";
 import {
@@ -990,5 +992,9 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
       request: UpdateProjectSessionGroupsRequest,
     ): Promise<ProjectResult> =>
       transport.invoke(UPDATE_PROJECT_SESSION_GROUPS_CHANNEL, request),
+    setSessionPinned: (
+      request: SetSessionPinnedRequest,
+    ): Promise<ProjectResult> =>
+      transport.invoke(SET_SESSION_PINNED_CHANNEL, request),
   };
 }

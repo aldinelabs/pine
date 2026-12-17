@@ -1081,6 +1081,9 @@ export default {
     groupNameLabel: "Nombre de la carpeta",
     groupNamePlaceholder: "p. ej., Planificación del producto",
     emptyGroup: "No hay conversaciones en esta carpeta",
+    pinned: "Fijadas",
+    pinAction: "Fijar conversación",
+    unpinAction: "Desfijar conversación",
     moveToGroupAction: "Mover a carpeta",
     removeFromGroupAction: "Quitar de la carpeta",
     renameAction: "Renombrar conversación",
@@ -3355,6 +3358,10 @@ export default {
     },
     sessionRename: {
       title: "No se puede renombrar la conversación",
+      description: "Inténtalo de nuevo en un momento",
+    },
+    sessionPin: {
+      title: "No se puede cambiar la fijación",
       description: "Inténtalo de nuevo en un momento",
     },
     projectFiles: {

@@ -73,6 +73,8 @@ const StoredProjectSchema = z.object({
   sessionParents: z.record(z.uuid(), z.uuid()).default({}),
   /** Sub-session id → its parent's project, where that is another one. */
   sessionParentProjects: z.record(z.uuid(), z.uuid()).optional(),
+  /** Session id → when the user pinned it. */
+  pinnedSessions: z.record(z.uuid(), z.iso.datetime()).optional(),
   updatedAt: z.iso.datetime(),
 });
 
@@ -384,6 +386,29 @@ export class ProjectRepository {
     });
   }
 
+  /**
+   * Changes which sessions are pinned. `change` gets the current pins and
+   * returns the new ones; it runs on fresh data. `updatedAt` stays, since it
+   * can place the project in lists and pinning is not work on the project.
+   */
+  updatePinnedSessions(
+    id: string,
+    change: (pins: Record<string, string>) => Record<string, string>,
+  ): Promise<PineProject> {
+    return this.serialize(id, async () => {
+      const current = await this.read(id);
+      const pinnedSessions = change({ ...current.pinnedSessions });
+      const project = this.validateProject({
+        ...current,
+        pinnedSessions: Object.keys(pinnedSessions).length
+          ? pinnedSessions
+          : undefined,
+      });
+      await this.write(project);
+      return this.toPublic(project);
+    });
+  }
+
   async delete(id: string): Promise<boolean> {
     assertEditable(id);
     const project = await this.read(id);
@@ -485,6 +510,9 @@ export class ProjectRepository {
       sessionParents: current?.sessionParents ?? {},
       ...(current?.sessionParentProjects
         ? { sessionParentProjects: current.sessionParentProjects }
+        : {}),
+      ...(current?.pinnedSessions
+        ? { pinnedSessions: current.pinnedSessions }
         : {}),
       updatedAt: current?.updatedAt ?? now,
     };

@@ -1002,6 +1002,9 @@ export default {
     groupNameLabel: "資料夾名稱",
     groupNamePlaceholder: "例如：產品規劃",
     emptyGroup: "該資料夾暫無會話",
+    pinned: "置頂",
+    pinAction: "置頂",
+    unpinAction: "取消置頂",
     moveToGroupAction: "移動到資料夾",
     removeFromGroupAction: "移出資料夾",
     renameAction: "重新命名",
@@ -3161,6 +3164,10 @@ export default {
     },
     sessionRename: {
       title: "無法重新命名對話",
+      description: "請稍後重試",
+    },
+    sessionPin: {
+      title: "無法變更置頂",
       description: "請稍後重試",
     },
     projectFiles: {

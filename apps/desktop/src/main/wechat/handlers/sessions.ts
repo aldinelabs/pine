@@ -18,6 +18,7 @@ import {
 } from "../../../shared/sessions";
 import { WECHAT_CLIENT_ID } from "../../../shared/wechatRemote";
 import { RespondApprovalRequestSchema } from "../../core/requestSchemas";
+import { forgetPins } from "../../core/sessionPins";
 import {
   listAllRecentSessions,
   listProjectSessions,
@@ -507,6 +508,7 @@ async function executeDelete(
     );
     ctx.core.notifyLibraryChanged("projects");
   }
+  await forgetPins(ctx.core, project, [sessionId]);
   ctx.core.notifyLibraryChanged("sessions");
   await ctx.store.update((draft) => {
     draft.tracked = draft.tracked.filter(

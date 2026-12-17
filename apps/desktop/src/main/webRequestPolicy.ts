@@ -142,6 +142,7 @@ export function createWebChannels(
     ],
     [projects.UPDATE_PROJECT_CHANNEL, command("project-id")],
     [projects.UPDATE_PROJECT_SESSION_GROUPS_CHANNEL, command("project-id")],
+    [projects.SET_SESSION_PINNED_CHANNEL, command("project-id")],
     [projects.DELETE_PROJECT_CHANNEL, command("project-id")],
     [projects.CLEAR_PROJECT_STORAGE_CHANNEL, command("project-id")],
 

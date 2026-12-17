@@ -10,6 +10,7 @@ import {
   FolderPlus,
   Library,
   Pencil,
+  Pin,
   Plus,
   Search,
   Trash2,
@@ -59,12 +60,16 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
 } from "@/components/ui/sidebar";
-import FirstUseHint from "@/components/help/FirstUseHint.vue";
 import AssistantSidebarEntry from "@/components/assistant/AssistantSidebarEntry.vue";
 import ProjectDeleteDialog from "@/components/project/ProjectDeleteDialog.vue";
 import ProjectDialog from "@/components/project/ProjectDialog.vue";
-import { SESSION_TREE_ROW_CLASS } from "@/components/project/sessionTreeRow";
-import SessionHistoryItem from "@/components/project/SessionHistoryItem.vue";
+import {
+  SESSION_TREE_ROW_CLASS,
+  type DisplayRow,
+  type RowMotion,
+  type SessionRow,
+} from "@/components/project/sessionTreeRow";
+import SessionHistoryRows from "@/components/project/SessionHistoryRows.vue";
 import SessionDeleteDialog from "@/components/sessions/SessionDeleteDialog.vue";
 import SessionGroupDeleteDialog from "@/components/sessions/SessionGroupDeleteDialog.vue";
 import SessionGroupDialog from "@/components/sessions/SessionGroupDialog.vue";
@@ -86,12 +91,14 @@ import {
   type PineSessionGroup,
 } from "@/shared/projects";
 import type { ProjectSessionSearchResult } from "@/shared/sessions";
-import { withoutRelayPrefix } from "@/shared/sessions";
 import { useAutomationsStore } from "@/stores/automations";
 import { isNewSessionDraft } from "@/stores/contentTabs";
 import { useHelpStore } from "@/stores/help";
 import { useProjectStore } from "@/stores/project";
-import { useSessionHistoryStore } from "@/stores/sessionHistory";
+import {
+  PINNED_SESSIONS_LIST_ID,
+  useSessionHistoryStore,
+} from "@/stores/sessionHistory";
 import { useSessionStore } from "@/stores/session";
 
 /**
@@ -144,7 +151,9 @@ const activeSessionId = computed(() =>
     ? activeSessionTab.value.sessionId
     : null,
 );
-const projectGroups = computed(() => {
+/** Every project's lists, and the rows its pinned sessions add to Pinned. */
+const sessionTree = computed(() => {
+  const pinned: { pinnedAt: string; rows: SessionRow[] }[] = [];
   const byProject = new Map<string, ProjectSessionSearchResult[]>();
   for (const session of sessions.value) {
     const list = byProject.get(session.projectId) ?? [];
@@ -152,7 +161,7 @@ const projectGroups = computed(() => {
     byProject.set(session.projectId, list);
   }
   // Keep the project's existing order stable as sessions receive updates.
-  return projectStore.projects.map((project) => {
+  const projects = projectStore.projects.map((project) => {
     const all = byProject.get(project.id) ?? [];
     const parents = project.sessionParents ?? {};
     const listed = new Set(all.map((session) => session.id));
@@ -163,9 +172,11 @@ const projectGroups = computed(() => {
       if (!parent || !listed.has(parent)) continue;
       subSessions.set(parent, [...(subSessions.get(parent) ?? []), session]);
     }
-    const recent = all.filter(
+    const topLevel = all.filter(
       (session) => !listed.has(parents[session.id] ?? ""),
     );
+    const pins = project.pinnedSessions ?? {};
+    const recent = topLevel.filter((session) => !pins[session.id]);
     const rowsOf = (list: ProjectSessionSearchResult[]): SessionRow[] =>
       list.flatMap((session) => {
         const children = subSessions.get(session.id) ?? [];
@@ -193,12 +204,17 @@ const projectGroups = computed(() => {
           })),
         ];
       });
+    for (const session of topLevel)
+      if (pins[session.id])
+        pinned.push({ pinnedAt: pins[session.id], rows: rowsOf([session]) });
     const groups = project.sessionGroups ?? [];
     const folders = groups.map((group) => {
       const sessionIds = new Set(group.sessionIds);
       return {
         group,
         rows: rowsOf(recent.filter((session) => sessionIds.has(session.id))),
+        // With its sessions all under Pinned, it is not empty.
+        isEmpty: !topLevel.some((session) => sessionIds.has(session.id)),
       };
     });
     const filed = new Set(groups.flatMap((group) => group.sessionIds));
@@ -219,9 +235,18 @@ const projectGroups = computed(() => {
       folders,
       visible: rowsOf(visible),
       hasMore: visible.length < loose.length,
+      isEmpty: !all.length && !groups.length,
     };
   });
+  return {
+    projects,
+    // Newest pin first. Activity does not move them, so each keeps its place.
+    pinned: pinned
+      .sort((left, right) => right.pinnedAt.localeCompare(left.pinnedAt))
+      .flatMap(({ rows }) => rows),
+  };
 });
+const projectGroups = computed(() => sessionTree.value.projects);
 
 /*
  * Rows fold in when they appear in a list and fold out when they leave it.
@@ -229,9 +254,6 @@ const projectGroups = computed(() => {
  * row's position during each update, and each forced style pass here costs
  * about 20ms, which made every expand or collapse in the sidebar lag ~200ms.
  */
-type RowMotion = "enter" | "leave";
-type DisplayRow = SessionRow & { motion?: RowMotion };
-
 const prefersReducedMotion = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 /** Rows that left a list, kept at their old place while they fold out. */
@@ -257,13 +279,18 @@ let previouslyOpen = new Set<string>();
 
 watch(
   // Collapsing alone leaves the rows as they are; it still has to be seen.
-  () => [projectGroups.value, [...historyStore.collapsed]] as const,
-  ([groups]) => {
-    const next = new Map<string, SessionRow[]>();
+  () => [sessionTree.value, [...historyStore.collapsed]] as const,
+  ([{ projects, pinned }]) => {
+    const next = new Map([[PINNED_SESSIONS_LIST_ID, pinned]]);
     const open = new Set<string>();
     // Lists of projects open both before and now; only these animate.
     const steady = new Set<string>();
-    for (const group of groups) {
+    if (historyStore.isOpen(PINNED_SESSIONS_LIST_ID)) {
+      open.add(PINNED_SESSIONS_LIST_ID);
+      if (previouslyOpen.has(PINNED_SESSIONS_LIST_ID))
+        steady.add(PINNED_SESSIONS_LIST_ID);
+    }
+    for (const group of projects) {
       const projectId = group.project.id;
       const lists: [string, SessionRow[]][] = [
         [projectId, group.visible],
@@ -341,17 +368,20 @@ function displayRows(listId: string, rows: SessionRow[]): DisplayRow[] {
   return shown;
 }
 
-interface SessionRow {
-  session: ProjectSessionSearchResult;
-  /** 1 for a sub-session under the session that started it. */
-  depth: number;
-  subSessionCount: number;
-  /** How many of them are listed below while the parent is expanded. */
-  shownSubSessionCount?: number;
-  /** The last sub-session under its parent, where the one-time hint goes. */
-  lastSubSession?: boolean;
-  /** The parent whose further sub-sessions a Show more row below reveals. */
-  moreSubSessionsOf?: string;
+const pinnedRows = computed(() =>
+  displayRows(PINNED_SESSIONS_LIST_ID, sessionTree.value.pinned),
+);
+/** The Pinned header folds in with the first pin and out with the last one. */
+const pinnedMotion = computed<RowMotion | undefined>(() => {
+  const top = pinnedRows.value.filter((row) => row.depth === 0);
+  const motion = top[0]?.motion;
+  return top.every((row) => row.motion === motion) ? motion : undefined;
+});
+
+function isPinned(projectId: string, sessionId: string): boolean {
+  return Boolean(
+    projectStore.projectById(projectId)?.pinnedSessions?.[sessionId],
+  );
 }
 
 /** A sub-session's parent in its project; the Orchestrator's are elsewhere. */
@@ -395,11 +425,15 @@ watch(
   () => {
     const projectId = activeSessionTab.value?.projectId;
     if (!projectId) return;
-    historyStore.setOpen(projectId, true);
     const sessionId = activeSessionId.value;
     const parent = sessionId && parentOfSession(projectId, sessionId);
     if (parent) historyStore.setOpen(parent, true);
     const filedId = parent || sessionId;
+    if (filedId && isPinned(projectId, filedId)) {
+      historyStore.setOpen(PINNED_SESSIONS_LIST_ID, true);
+      return;
+    }
+    historyStore.setOpen(projectId, true);
     const group = filedId && groupOfSession(projectId, filedId);
     if (group) historyStore.setOpen(group.id, true);
   },
@@ -437,15 +471,6 @@ watch(isGroupDialogOpen, (open) => {
 watch(isGroupDeleteDialogOpen, (open) => {
   if (!open) groupPendingDelete.value = null;
 });
-
-function sessionTitle(session: ProjectSessionSearchResult): string {
-  return (
-    session.name ||
-    session.automationRun?.name ||
-    (session.preview && withoutRelayPrefix(session.preview)) ||
-    t("sessions.newSession")
-  );
-}
 
 /*
  * Projects arriving at startup start a second load, which discards the first
@@ -603,6 +628,41 @@ async function deleteGroup(): Promise<void> {
   }
 }
 
+function requestRename(session: ProjectSessionSearchResult) {
+  return withProject(session, () => {
+    sessionPendingRename.value = session;
+    isRenameDialogOpen.value = true;
+  });
+}
+
+function requestExport(session: ProjectSessionSearchResult) {
+  return withProject(session, () => void exportSession(session.id));
+}
+
+function requestDelete(session: ProjectSessionSearchResult) {
+  return withProject(session, () => {
+    sessionPendingDelete.value = session;
+    isDeleteDialogOpen.value = true;
+  });
+}
+
+async function setPinned(
+  session: ProjectSessionSearchResult,
+  pinned: boolean,
+): Promise<void> {
+  try {
+    await projectStore.setSessionPinned(session.projectId, session.id, pinned);
+    // Show where the session went.
+    if (pinned) historyStore.setOpen(PINNED_SESSIONS_LIST_ID, true);
+  } catch (error) {
+    handleError(error, {
+      id: "sessions.pin",
+      title: t("errors.sessionPin.title"),
+      description: t("errors.sessionPin.description"),
+    });
+  }
+}
+
 /** Files a session into one of its project's folders, or back out of them. */
 async function moveSession(
   session: Pick<ProjectSessionSearchResult, "id" | "projectId">,
@@ -636,16 +696,26 @@ useEventListener(window, "dragend", () => {
   dropTargetId.value = null;
 });
 
+function projectNameOf(projectId: string): string {
+  const project = projectStore.projectById(projectId);
+  return project ? displayName(project) : "";
+}
+
 function startDrag(event: DragEvent, session: ProjectSessionSearchResult) {
   if (!event.dataTransfer) return;
   writeSessionDrag(event.dataTransfer, session);
   draggingSession.value = session;
 }
 
-/** Sessions stay in their project: a folder or project row of another one ignores them. */
+/**
+ * Sessions stay in their project: a folder or project row of another one
+ * ignores them. A pinned session stays under Pinned wherever it is filed, so
+ * dropping it would seem to do nothing.
+ */
 function canDrop(projectId: string, groupId: string | null): boolean {
   const session = draggingSession.value;
   if (session?.projectId !== projectId) return false;
+  if (isPinned(projectId, session.id)) return false;
   return groupOfSession(projectId, session.id)?.id !== (groupId ?? undefined);
 }
 
@@ -839,6 +909,61 @@ function drop(event: DragEvent, projectId: string, groupId: string | null) {
           <SidebarGroupContent>
             <SidebarMenu>
               <Collapsible
+                v-if="pinnedRows.length"
+                as-child
+                :open="historyStore.isOpen(PINNED_SESSIONS_LIST_ID)"
+                @update:open="
+                  historyStore.setOpen(PINNED_SESSIONS_LIST_ID, $event)
+                "
+              >
+                <SidebarMenuItem data-testid="pinned-sessions">
+                  <div
+                    class="pinned-header"
+                    :data-motion="pinnedMotion"
+                    :style="{
+                      animationDuration: `${DURATION_MS}ms`,
+                      animationTimingFunction: EASE_OUT_EXPO,
+                    }"
+                  >
+                    <CollapsibleTrigger as-child>
+                      <SidebarMenuButton
+                        class="text-muted-foreground"
+                        data-testid="pinned-sessions-toggle"
+                      >
+                        <Pin aria-hidden="true" />
+                        <span>{{ t("sessions.pinned") }}</span>
+                      </SidebarMenuButton>
+                    </CollapsibleTrigger>
+                  </div>
+                  <CollapsibleContent
+                    class="session-history-content overflow-hidden"
+                    :style="{
+                      animationDuration: `${DURATION_MS}ms`,
+                      animationTimingFunction: EASE_OUT_EXPO,
+                    }"
+                  >
+                    <SidebarMenuSub class="mr-0 translate-x-0 border-l-0 pr-0">
+                      <!-- No folders to move to: a pinned session is listed
+                           here whichever folder holds it. -->
+                      <SessionHistoryRows
+                        pinned
+                        :rows="pinnedRows"
+                        :groups="[]"
+                        :project-name="projectNameOf"
+                        :active-session-id="activeSessionId"
+                        @open="openSession"
+                        @pin="setPinned"
+                        @rename="requestRename"
+                        @export="requestExport"
+                        @move="moveSession"
+                        @delete="requestDelete"
+                        @dragstart="startDrag"
+                      />
+                    </SidebarMenuSub>
+                  </CollapsibleContent>
+                </SidebarMenuItem>
+              </Collapsible>
+              <Collapsible
                 v-for="group in projectGroups"
                 :key="group.project.id"
                 as-child
@@ -1021,90 +1146,21 @@ function drop(event: DragEvent, projectId: string, groupId: string | null) {
                             <SidebarMenuSub
                               class="mr-0 translate-x-0 border-l-0 pr-0"
                             >
-                              <template
-                                v-for="{
-                                  session,
-                                  depth,
-                                  subSessionCount,
-                                  shownSubSessionCount,
-                                  lastSubSession,
-                                  moreSubSessionsOf,
-                                  motion,
-                                } in displayRows(folder.group.id, folder.rows)"
-                                :key="session.id"
-                              >
-                                <SessionHistoryItem
-                                  :groups="depth ? [] : group.groups"
-                                  :depth="depth"
-                                  :sub-session-count="subSessionCount"
-                                  :shown-sub-session-count="
-                                    shownSubSessionCount
-                                  "
-                                  :motion="motion"
-                                  :expanded="historyStore.isOpen(session.id)"
-                                  @toggle="
-                                    historyStore.setOpen(
-                                      session.id,
-                                      !historyStore.isOpen(session.id),
-                                    )
-                                  "
-                                  :is-active="session.id === activeSessionId"
-                                  :session="session"
-                                  :title="sessionTitle(session)"
-                                  @dragstart="startDrag($event, session)"
-                                  @open="openSession(session)"
-                                  @rename="
-                                    withProject(session, () => {
-                                      sessionPendingRename = session;
-                                      isRenameDialogOpen = true;
-                                    })
-                                  "
-                                  @export="
-                                    withProject(
-                                      session,
-                                      () => void exportSession(session.id),
-                                    )
-                                  "
-                                  @move="moveSession(session, $event)"
-                                  @delete="
-                                    withProject(session, () => {
-                                      sessionPendingDelete = session;
-                                      isDeleteDialogOpen = true;
-                                    })
-                                  "
-                                />
-                                <SidebarMenuSubItem
-                                  v-if="moreSubSessionsOf && motion !== 'leave'"
-                                >
-                                  <SidebarMenuSubButton
-                                    as="button"
-                                    :class="[
-                                      SESSION_TREE_ROW_CLASS,
-                                      'ps-15 text-muted-foreground',
-                                    ]"
-                                    :data-sub-sessions-show-more="
-                                      moreSubSessionsOf
-                                    "
-                                    @click="
-                                      historyStore.showMore(moreSubSessionsOf)
-                                    "
-                                  >
-                                    <span>{{ t("sessions.showMore") }}</span>
-                                  </SidebarMenuSubButton>
-                                </SidebarMenuSubItem>
-                                <SidebarMenuSubItem
-                                  v-if="lastSubSession && motion !== 'leave'"
-                                  data-slot="sub-sessions-hint"
-                                >
-                                  <FirstUseHint
-                                    id="sub-sessions"
-                                    class="my-1 text-xs"
-                                    :text="t('help.hints.subSessions')"
-                                    :guide="{ topic: 'sub-sessions' }"
-                                  />
-                                </SidebarMenuSubItem>
-                              </template>
-                              <SidebarMenuSubItem v-if="!folder.rows.length">
+                              <SessionHistoryRows
+                                :rows="
+                                  displayRows(folder.group.id, folder.rows)
+                                "
+                                :groups="group.groups"
+                                :active-session-id="activeSessionId"
+                                @open="openSession"
+                                @pin="setPinned"
+                                @rename="requestRename"
+                                @export="requestExport"
+                                @move="moveSession"
+                                @delete="requestDelete"
+                                @dragstart="startDrag"
+                              />
+                              <SidebarMenuSubItem v-if="folder.isEmpty">
                                 <SidebarMenuSubButton
                                   as="button"
                                   :class="SESSION_TREE_ROW_CLASS"
@@ -1117,83 +1173,18 @@ function drop(event: DragEvent, projectId: string, groupId: string | null) {
                           </CollapsibleContent>
                         </SidebarMenuSubItem>
                       </Collapsible>
-                      <template
-                        v-for="{
-                          session,
-                          depth,
-                          subSessionCount,
-                          shownSubSessionCount,
-                          lastSubSession,
-                          moreSubSessionsOf,
-                          motion,
-                        } in displayRows(group.project.id, group.visible)"
-                        :key="session.id"
-                      >
-                        <SessionHistoryItem
-                          :groups="depth ? [] : group.groups"
-                          :depth="depth"
-                          :sub-session-count="subSessionCount"
-                          :shown-sub-session-count="shownSubSessionCount"
-                          :motion="motion"
-                          :expanded="historyStore.isOpen(session.id)"
-                          @toggle="
-                            historyStore.setOpen(
-                              session.id,
-                              !historyStore.isOpen(session.id),
-                            )
-                          "
-                          :is-active="session.id === activeSessionId"
-                          :session="session"
-                          :title="sessionTitle(session)"
-                          @dragstart="startDrag($event, session)"
-                          @open="openSession(session)"
-                          @rename="
-                            withProject(session, () => {
-                              sessionPendingRename = session;
-                              isRenameDialogOpen = true;
-                            })
-                          "
-                          @export="
-                            withProject(
-                              session,
-                              () => void exportSession(session.id),
-                            )
-                          "
-                          @move="moveSession(session, $event)"
-                          @delete="
-                            withProject(session, () => {
-                              sessionPendingDelete = session;
-                              isDeleteDialogOpen = true;
-                            })
-                          "
-                        />
-                        <SidebarMenuSubItem
-                          v-if="moreSubSessionsOf && motion !== 'leave'"
-                        >
-                          <SidebarMenuSubButton
-                            as="button"
-                            :class="[
-                              SESSION_TREE_ROW_CLASS,
-                              'ps-15 text-muted-foreground',
-                            ]"
-                            :data-sub-sessions-show-more="moreSubSessionsOf"
-                            @click="historyStore.showMore(moreSubSessionsOf)"
-                          >
-                            <span>{{ t("sessions.showMore") }}</span>
-                          </SidebarMenuSubButton>
-                        </SidebarMenuSubItem>
-                        <SidebarMenuSubItem
-                          v-if="lastSubSession && motion !== 'leave'"
-                          data-slot="sub-sessions-hint"
-                        >
-                          <FirstUseHint
-                            id="sub-sessions"
-                            class="my-1 text-xs"
-                            :text="t('help.hints.subSessions')"
-                            :guide="{ topic: 'sub-sessions' }"
-                          />
-                        </SidebarMenuSubItem>
-                      </template>
+                      <SessionHistoryRows
+                        :rows="displayRows(group.project.id, group.visible)"
+                        :groups="group.groups"
+                        :active-session-id="activeSessionId"
+                        @open="openSession"
+                        @pin="setPinned"
+                        @rename="requestRename"
+                        @export="requestExport"
+                        @move="moveSession"
+                        @delete="requestDelete"
+                        @dragstart="startDrag"
+                      />
                       <SidebarMenuSubItem v-if="group.hasMore">
                         <SidebarMenuSubButton
                           as="button"
@@ -1207,9 +1198,7 @@ function drop(event: DragEvent, projectId: string, groupId: string | null) {
                           <span>{{ t("sessions.showMore") }}</span>
                         </SidebarMenuSubButton>
                       </SidebarMenuSubItem>
-                      <SidebarMenuSubItem
-                        v-if="!group.visible.length && !group.folders.length"
-                      >
+                      <SidebarMenuSubItem v-if="group.isEmpty">
                         <SidebarMenuSubButton
                           as="button"
                           :class="SESSION_TREE_ROW_CLASS"
@@ -1288,6 +1277,44 @@ function drop(event: DragEvent, projectId: string, groupId: string | null) {
   }
   to {
     height: 0;
+    opacity: 0;
+  }
+}
+
+.pinned-header[data-motion] {
+  overflow-y: clip;
+}
+
+.pinned-header[data-motion="enter"] {
+  animation-name: pinned-header-unfold;
+}
+
+.pinned-header[data-motion="leave"] {
+  animation-name: pinned-header-fold;
+  animation-fill-mode: forwards;
+}
+
+/* The header button is 36px high. */
+@keyframes pinned-header-unfold {
+  from {
+    max-height: 0;
+    opacity: 0;
+  }
+  to {
+    max-height: 2.25rem;
+    opacity: 1;
+  }
+}
+
+/* Not the unfold in reverse, which would reverse its easing too and leave the
+   header behind the rows folding out under it. */
+@keyframes pinned-header-fold {
+  from {
+    max-height: 2.25rem;
+    opacity: 1;
+  }
+  to {
+    max-height: 0;
     opacity: 0;
   }
 }

@@ -129,6 +129,7 @@ window
 │   ├── top menu: Orchestrator · Search sessions · New session · Projects · More
 │   │   └── More menu (opens to the right): Automations · Skills · MCP servers · Memory · Guides
 │   ├── session list (all projects)
+│   │   ├── Pinned (collapsible, only with pinned sessions) → session items
 │   │   └── project group (collapsible)
 │   │       ├── session folder (collapsible) → session items
 │   │       ├── session items
@@ -170,8 +171,13 @@ Top menu:
   picking one closes it and opens that manager. While it is closed, its count of
   unread automation runs plus automation approvals stays on the row.
 
-Session list, one collapsible group per project:
+Session list, one collapsible group per project, below Pinned:
 
+- Pinned: the sessions the user pinned, from every project, above all project
+  groups; it is there only while something is pinned. The latest pin comes
+  first, and new activity does not reorder them. A pinned session is listed
+  here instead of in its project or folder, with its sub-sessions under it;
+  hovering it also names its project. Unpinning puts it back where it was.
 - Project group header: right-click for Edit (opens Edit Project) and Delete
   Project. Its action button creates a session folder in that project.
 - Session folder: right-click for Rename folder and Delete folder (its
@@ -199,9 +205,10 @@ Session list, one collapsible group per project:
   one level under their parent, joined to it by a tree line, and open like
   any session. A parent shows its five most recent sub-sessions, with a Show
   more row under them that reveals five more; collapsing and expanding the
-  parent goes back to five. Right-click for Rename conversation,
-  Export conversation (Markdown), Move to folder / Remove from folder, and
-  Delete conversation (permanent). Deleting a session also deletes its
+  parent goes back to five. Right-click for Pin conversation / Unpin
+  conversation (sub-sessions have neither, as they follow their parent), Rename
+  conversation, Export conversation (Markdown), Move to folder / Remove from
+  folder (not while pinned), and Delete conversation (permanent). Deleting a session also deletes its
   sub-sessions, and the confirmation says how many ("Sub-sessions deleted with
   it: {count}.").
 - Show more: reveals five more older sessions of the project; collapsing and

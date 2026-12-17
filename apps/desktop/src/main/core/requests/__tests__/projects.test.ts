@@ -6,6 +6,7 @@ import type {
 } from "../../../../shared/projects";
 import {
   OPEN_PROJECT_CHANNEL,
+  SET_SESSION_PINNED_CHANNEL,
   TEMPORARY_WORKSPACE_PROJECT_ID,
   UPDATE_PROJECT_CHANNEL,
 } from "../../../../shared/projects";
@@ -618,5 +619,54 @@ describe("UPDATE_PROJECT_CHANNEL", () => {
       7,
       expect.objectContaining({ type: "session-reset" }),
     );
+  });
+});
+
+describe("SET_SESSION_PINNED_CHANNEL", () => {
+  it("pins once, unpins, and tells the other windows", async () => {
+    const sessionId = "33333333-3333-4333-8333-333333333333";
+    const handlers = new Map<
+      string,
+      (context: PineRequestContext, request?: unknown) => unknown
+    >();
+    let pins: Record<string, string> = {};
+    const notifyLibraryChanged = vi.fn();
+    registerProjectRequests({
+      repository: {
+        updatePinnedSessions: vi.fn(
+          (_id: string, change: (value: typeof pins) => typeof pins) => {
+            pins = change({ ...pins });
+            return Promise.resolve({ pinnedSessions: pins });
+          },
+        ),
+      },
+      runtimes: {},
+      notifyLibraryChanged,
+      handle: (
+        channel: string,
+        handler: (context: PineRequestContext, request?: unknown) => unknown,
+      ) => handlers.set(channel, handler),
+    } as unknown as PineCore);
+    const setPinned = (pinned: boolean) =>
+      handlers.get(SET_SESSION_PINNED_CHANNEL)?.(
+        { clientId: 7, source: "desktop" },
+        { id: ownId, sessionId, pinned },
+      );
+
+    vi.useFakeTimers({ now: new Date("2026-12-17T00:00:00.000Z") });
+    try {
+      await setPinned(true);
+      vi.setSystemTime(new Date("2026-12-18T00:00:00.000Z"));
+      await expect(setPinned(true)).resolves.toEqual({
+        project: {
+          pinnedSessions: { [sessionId]: "2026-12-17T00:00:00.000Z" },
+        },
+      });
+      await setPinned(false);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(pins).toEqual({});
+    expect(notifyLibraryChanged).toHaveBeenCalledWith("projects", 7);
   });
 });

@@ -85,6 +85,7 @@ import { registerCoreRequests } from "./requests";
 import { answerAutomationOperation } from "./requests/automations";
 import { answerMcpOperation, listMcpCatalog } from "./requests/mcp";
 import { agentHostProject, answerProjectOperation } from "./requests/projects";
+import { movePin } from "./sessionPins";
 import { notifyParentOf, unlinkSession } from "./subSessions";
 import { AssistantService } from "./assistant";
 import {
@@ -1268,6 +1269,12 @@ export class PineCore {
       );
       // Sub-sessions stay in their project; a moved session leaves the tree.
       await unlinkSession(this, fromProjectId, sessionId);
+      // The session has already moved; failing to carry its pin must not
+      // keep the windows from hearing about it.
+      await movePin(this, sessionId, fromProjectId, projectId).catch(
+        (error: unknown) =>
+          console.error("Failed to keep a moved session pinned.", error),
+      );
       for (const clientId of recipients)
         await this.runtimes.share(clientId, project, dataPaths);
       this.sendSessionEvent(

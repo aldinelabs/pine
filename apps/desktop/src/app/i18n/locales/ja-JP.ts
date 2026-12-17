@@ -1071,6 +1071,9 @@ export default {
     groupNameLabel: "フォルダ名",
     groupNamePlaceholder: "例：プロダクト企画",
     emptyGroup: "このフォルダに会話はありません",
+    pinned: "ピン留め",
+    pinAction: "会話をピン留め",
+    unpinAction: "ピン留めを解除",
     moveToGroupAction: "フォルダに移動",
     removeFromGroupAction: "フォルダから外す",
     renameAction: "会話名を変更",
@@ -3323,6 +3326,10 @@ export default {
     },
     sessionRename: {
       title: "会話名を変更できません",
+      description: "しばらくしてからもう一度お試しください",
+    },
+    sessionPin: {
+      title: "ピン留めを変更できません",
       description: "しばらくしてからもう一度お試しください",
     },
     projectFiles: {

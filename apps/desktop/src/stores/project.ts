@@ -180,6 +180,23 @@ export const useProjectStore = defineStore("project", () => {
     }
   }
 
+  /** Pins a session to the top of the sidebar, or unpins it. */
+  async function setSessionPinned(
+    projectId: string,
+    sessionId: string,
+    pinned: boolean,
+  ): Promise<void> {
+    replaceProject(
+      (
+        await window.pine.setSessionPinned({
+          id: projectId,
+          sessionId,
+          pinned,
+        })
+      ).project,
+    );
+  }
+
   async function deleteProject(id: string): Promise<void> {
     isSavingProject.value = true;
     try {
@@ -210,6 +227,7 @@ export const useProjectStore = defineStore("project", () => {
     projectById,
     projects,
     setCurrentProject,
+    setSessionPinned,
     updateProject,
     updateSessionGroups,
   };

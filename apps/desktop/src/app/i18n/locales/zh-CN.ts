@@ -999,6 +999,9 @@ export default {
     groupNameLabel: "文件夹名称",
     groupNamePlaceholder: "例如：产品规划",
     emptyGroup: "该文件夹暂无会话",
+    pinned: "置顶",
+    pinAction: "置顶",
+    unpinAction: "取消置顶",
     moveToGroupAction: "移动到文件夹",
     removeFromGroupAction: "移出文件夹",
     renameAction: "重命名",
@@ -3156,6 +3159,10 @@ export default {
     },
     sessionRename: {
       title: "无法重命名对话",
+      description: "请稍后重试",
+    },
+    sessionPin: {
+      title: "无法更改置顶",
       description: "请稍后重试",
     },
     projectFiles: {

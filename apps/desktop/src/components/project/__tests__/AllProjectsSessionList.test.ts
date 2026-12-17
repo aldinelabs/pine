@@ -15,6 +15,7 @@ import { createAppI18n } from "@/app/i18n";
 import {
   TEMPORARY_WORKSPACE_PROJECT_ID,
   type PineProject,
+  type SetSessionPinnedRequest,
 } from "@/shared/projects";
 import type { ProjectSessionSearchResult } from "@/shared/sessions";
 import { useContentTabsStore } from "@/stores/contentTabs";
@@ -108,6 +109,15 @@ async function mountList(
         },
       }),
   );
+  const setSessionPinned = vi.fn(
+    ({ id, sessionId, pinned }: SetSessionPinnedRequest) => {
+      const current = useProjectStore().projectById(id)!;
+      const pinnedSessions = { ...current.pinnedSessions };
+      if (pinned) pinnedSessions[sessionId] = "2026-12-17T00:00:00.000Z";
+      else delete pinnedSessions[sessionId];
+      return Promise.resolve({ project: { ...current, pinnedSessions } });
+    },
+  );
   const openProject = vi.fn(({ id }: { id: string }) =>
     Promise.resolve({
       opened: true,
@@ -125,6 +135,7 @@ async function mountList(
       deleteProject: vi.fn().mockResolvedValue({ deleted: true }),
       openProject,
       updateProjectSessionGroups,
+      setSessionPinned,
     },
   });
   const projectStore = useProjectStore();
@@ -136,7 +147,13 @@ async function mountList(
     global: { plugins: [pinia, router, createAppI18n("zh-CN")] },
   });
   await flushPromises();
-  return { router, wrapper, openProject, updateProjectSessionGroups };
+  return {
+    router,
+    wrapper,
+    openProject,
+    setSessionPinned,
+    updateProjectSessionGroups,
+  };
 }
 
 describe("AllProjectsSessionList", () => {
@@ -486,6 +503,150 @@ describe("AllProjectsSessionList", () => {
     expect(tab?.projectId).toBe(pine.id);
     expect(router.currentRoute.value.query.tab).toBe(tab?.id);
     wrapper.unmount();
+  });
+
+  const pinnedIds = (
+    wrapper: Awaited<ReturnType<typeof mountList>>["wrapper"],
+  ) =>
+    wrapper
+      .findAll('[data-testid="pinned-sessions"] [data-session-id]')
+      .map((row) => row.attributes("data-session-id"));
+
+  it("pins a session from its context menu and unpins it again", async () => {
+    const { wrapper, setSessionPinned } = await mountList();
+    const id = sessions[0].id;
+    const choosePin = async () => {
+      await wrapper.get(`[data-session-id="${id}"]`).trigger("contextmenu");
+      await flushPromises();
+      const item = document.querySelector<HTMLElement>(
+        '[data-session-action="pin"]',
+      )!;
+      const label = item.textContent?.trim();
+      item.click();
+      await flushPromises();
+      return label;
+    };
+    expect(wrapper.find('[data-testid="pinned-sessions"]').exists()).toBe(
+      false,
+    );
+    // Pinning shows where the session went, even into a collapsed group.
+    useSessionHistoryStore().setOpen("pinned", false);
+
+    expect(await choosePin()).toBe("置顶");
+    expect(setSessionPinned).toHaveBeenCalledWith({
+      id: pine.id,
+      sessionId: id,
+      pinned: true,
+    });
+    expect(pinnedIds(wrapper)).toEqual([id]);
+    expect(wrapper.findAll(`[data-session-id="${id}"]`)).toHaveLength(1);
+    expect(wrapper.get(`[data-session-id="${id}"]`).attributes("title")).toBe(
+      "Fix the tab bar · Pine",
+    );
+    // The project's only session is pinned, which is not "no sessions".
+    expect(wrapper.text()).not.toContain("还没有会话");
+
+    expect(await choosePin()).toBe("取消置顶");
+    expect(wrapper.find('[data-testid="pinned-sessions"]').exists()).toBe(
+      false,
+    );
+    expect(wrapper.findAll(`[data-session-id="${id}"]`)).toHaveLength(1);
+    wrapper.unmount();
+  });
+
+  it("lists pins of every project above the projects, newest pin first", async () => {
+    const child = { ...sessions[0], id: "child" };
+    const { wrapper } = await mountList({
+      projects: [
+        {
+          ...noProject,
+          pinnedSessions: { [sessions[1].id]: "2026-12-02T00:00:00.000Z" },
+        },
+        {
+          ...pine,
+          sessionGroups: [
+            { id: "folder-1", name: "Research", sessionIds: [sessions[0].id] },
+          ],
+          sessionParents: { child: sessions[0].id },
+          pinnedSessions: {
+            [sessions[0].id]: "2026-12-01T00:00:00.000Z",
+            gone: "2026-12-03T00:00:00.000Z",
+          },
+        },
+      ],
+      sessions: [...sessions, child],
+    });
+    expect(pinnedIds(wrapper)).toEqual([
+      sessions[1].id,
+      sessions[0].id,
+      "child",
+    ]);
+    expect(wrapper.findAll("[data-session-id]")).toHaveLength(3);
+    expect(wrapper.text()).not.toContain("该文件夹暂无会话");
+    const pinned = wrapper.get('[data-testid="pinned-sessions"]').element;
+    const project = wrapper.get(`[data-project-toggle="${noProject.id}"]`);
+    expect(
+      pinned.compareDocumentPosition(project.element) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    // A sub-session follows its parent, so it has no pin of its own.
+    await wrapper.get('[data-session-id="child"]').trigger("contextmenu");
+    await flushPromises();
+    expect(document.querySelector('[role="menu"]')).not.toBeNull();
+    expect(document.querySelector('[data-session-action="pin"]')).toBeNull();
+    wrapper.unmount();
+  });
+
+  it("opens Pinned, not the project, for a pinned session reached through a tab", async () => {
+    const { wrapper, router } = await mountList({
+      projects: [
+        noProject,
+        {
+          ...pine,
+          pinnedSessions: { [sessions[0].id]: "2026-12-01T00:00:00.000Z" },
+        },
+      ],
+    });
+    const history = useSessionHistoryStore();
+    history.setOpen("pinned", false);
+    history.setOpen(pine.id, false);
+    const tab = useContentTabsStore().openSession(sessions[0], pine.id);
+    await router.push({ query: { tab: tab.id } });
+    await flushPromises();
+    expect(history.isOpen("pinned")).toBe(true);
+    expect(history.isOpen(pine.id)).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("folds the Pinned header in with the first pin and out with the last", async () => {
+    setReducedMotion(false);
+    // happy-dom leaves the promise of a cancelled animation unhandled.
+    const animate = vi
+      .spyOn(Element.prototype, "animate")
+      .mockReturnValue({ cancel: vi.fn() } as unknown as Animation);
+    const { wrapper } = await mountList();
+    vi.useFakeTimers();
+    try {
+      const store = useProjectStore();
+      const header = () => wrapper.find(".pinned-header");
+      const pin = async (pinned: boolean) => {
+        await store.setSessionPinned(pine.id, sessions[0].id, pinned);
+        await wrapper.vm.$nextTick();
+      };
+      await pin(true);
+      expect(header().attributes("data-motion")).toBe("enter");
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(header().attributes("data-motion")).toBeUndefined();
+      await pin(false);
+      expect(header().attributes("data-motion")).toBe("leave");
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(header().exists()).toBe(false);
+    } finally {
+      vi.useRealTimers();
+      animate.mockRestore();
+      wrapper.unmount();
+    }
   });
 
   it("nests a project's folders above its loose sessions", async () => {

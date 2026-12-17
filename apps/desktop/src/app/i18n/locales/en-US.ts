@@ -1064,6 +1064,9 @@ export default {
     groupNameLabel: "Folder name",
     groupNamePlaceholder: "e.g. Product planning",
     emptyGroup: "No conversations in this folder",
+    pinned: "Pinned",
+    pinAction: "Pin conversation",
+    unpinAction: "Unpin conversation",
     moveToGroupAction: "Move to folder",
     removeFromGroupAction: "Remove from folder",
     renameAction: "Rename conversation",
@@ -3281,6 +3284,10 @@ export default {
     },
     sessionRename: {
       title: "Unable to rename conversation",
+      description: "Try again in a moment",
+    },
+    sessionPin: {
+      title: "Unable to change the pin",
       description: "Try again in a moment",
     },
     projectFiles: {

@@ -5,6 +5,7 @@ import type {
   PineTextMessage,
 } from "../../shared/sessions";
 import type { PineCore } from "./pineCore";
+import { forgetPins } from "./sessionPins";
 
 /**
  * Sub-sessions: sessions another session started to work for it, one level
@@ -320,6 +321,7 @@ export async function deleteSessionWithChildren(
     );
     core.notifyLibraryChanged("projects");
   }
+  await forgetPins(core, project, [...gone]);
   return deleted;
 }
 
