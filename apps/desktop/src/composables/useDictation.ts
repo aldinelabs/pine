@@ -47,6 +47,8 @@ export function useDictation(options: DictationOptions) {
     () => store.available && canDictateIn(options.locale.value),
   );
   const isActive = computed(() => phase.value !== "idle");
+  /** The part of the message that is not final yet. */
+  const draft = ref<TextSelection | null>(null);
 
   let id: string | undefined;
   let text: DictationText | undefined;
@@ -60,7 +62,14 @@ export function useDictation(options: DictationOptions) {
 
   // Before the next segment is written, so it lands in the edited message.
   // What dictation itself wrote comes back unchanged and is no edit.
-  watch(options.message, (value) => text?.edited(value), { flush: "sync" });
+  watch(
+    options.message,
+    (value) => {
+      text?.edited(value);
+      draft.value = text?.draft ?? null;
+    },
+    { flush: "sync" },
+  );
   watch(options.isComposing, (composing) => {
     // The text box reports the composed text first.
     if (!composing) void nextTick(writeHeld);
@@ -84,6 +93,8 @@ export function useDictation(options: DictationOptions) {
   function write(segment: DictationSegment): void {
     const from = pendingSelection ?? selection();
     const edit: DictationEdit | null = text?.apply(segment, from) ?? null;
+    // Also when only its being final changed.
+    draft.value = text?.draft ?? null;
     if (!edit) return;
     options.message.value = edit.text;
     pendingSelection = edit.moveSelection(from);
@@ -103,7 +114,10 @@ export function useDictation(options: DictationOptions) {
     held = [];
     for (const segment of segments) write(segment);
     // Dictation ended while the input method was still composing.
-    if (!id) text = undefined;
+    if (!id) {
+      text = undefined;
+      draft.value = null;
+    }
   }
 
   function handle(event: DictationEvent): void {
@@ -135,6 +149,7 @@ export function useDictation(options: DictationOptions) {
     unsubscribe = undefined;
     id = undefined;
     if (held.length === 0) text = undefined;
+    draft.value = null;
     phase.value = "idle";
     level.value = 0;
     finishing = undefined;
@@ -205,6 +220,7 @@ export function useDictation(options: DictationOptions) {
     isActive,
     downloadProgress,
     level,
+    draft,
     start,
     finish,
     cancel,

@@ -90,6 +90,7 @@ import { useDictation } from "@/composables/useDictation";
 import { useCollapseTransition } from "@/composables/useCollapseTransition";
 import { useModifierHold } from "@/composables/useModifierHold";
 import ProjectComposerOptimizeButton from "@/components/project/ProjectComposerOptimizeButton.vue";
+import ComposerDictationText from "@/components/project/ComposerDictationText.vue";
 import ComposerKeycap from "@/components/project/ComposerKeycap.vue";
 import { useShortcutHints } from "@/composables/useShortcutHints";
 import {
@@ -856,18 +857,26 @@ async function rewritePrompt(): Promise<void> {
  * are in.
  */
 const isComposingText = ref(false);
+function messageTextarea(): HTMLTextAreaElement | undefined {
+  const textarea = messageInput.value?.$el;
+  return textarea instanceof HTMLTextAreaElement ? textarea : undefined;
+}
 const dictation = useDictation({
   message,
-  textarea: () => {
-    const textarea = messageInput.value?.$el;
-    return textarea instanceof HTMLTextAreaElement ? textarea : undefined;
-  },
+  textarea: messageTextarea,
   isComposing: isComposingText,
   locale,
   onError: showDictationError,
 });
 const dictationPhase = dictation.phase;
 const isDictating = dictation.isActive;
+/**
+ * Words that may still change, drawn grey over the text box. While an input
+ * method composes, only the text box knows its text, so it shows plainly.
+ */
+const dictationDraft = computed(() =>
+  isComposingText.value ? null : dictation.draft.value,
+);
 const canDictate = computed(
   () =>
     dictation.available.value &&
@@ -1747,6 +1756,8 @@ function handleRootSubmit(event: Event): void {
                   :disabled="isRewriting"
                   :aria-busy="isRewriting || undefined"
                   :class="{
+                    'session-composer-input--dictating':
+                      dictationDraft !== null,
                     'session-composer-input--suggesting': showsReplySuggestion,
                     'session-composer-input--suggestion-fades':
                       showsReplySuggestion && replySuggestionFades,
@@ -1762,6 +1773,13 @@ function handleRootSubmit(event: Event): void {
                   @paste="handlePaste"
                   @compositionstart="isComposingText = true"
                   @compositionend="isComposingText = false"
+                />
+                <ComposerDictationText
+                  v-if="dictationDraft"
+                  class="session-composer-input min-h-[var(--session-composer-control-height)] pt-3.5 pb-3.5"
+                  :text="message"
+                  :draft="dictationDraft"
+                  :textarea="messageTextarea"
                 />
                 <!-- Arriving over the placeholder, it fades in once the
                      placeholder has faded out; coming back after typing, it
@@ -2368,6 +2386,13 @@ function handleRootSubmit(event: Event): void {
 .session-composer-input {
   padding-inline-start: var(--session-composer-control-inset);
   padding-inline-end: var(--session-input-padding-inline, 1rem);
+}
+
+/* Drawn by ComposerDictationText instead, down to the line breaks; the
+   caret and the selection stay the text box's. */
+.session-composer-input--dictating {
+  color: transparent;
+  caret-color: var(--foreground);
 }
 
 .session-composer-input--suggestion-fades::placeholder {

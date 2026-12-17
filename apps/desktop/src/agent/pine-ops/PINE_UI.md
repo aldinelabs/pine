@@ -591,7 +591,9 @@ From top to bottom:
      does the same, also while the agent works and the button is Stop
      response. What is said is transcribed on this Mac in Pine's interface
      language and appears at the caret as it is spoken, replacing selected
-     text; the text can be edited meanwhile. While listening the button is red
+     text; the text can be edited meanwhile. Words that may still change are
+     grey, as in the Live context card, and take the normal text colour once
+     settled or when dictation ends. While listening the button is red
      with a ring that follows the voice ("Stop dictation"), and an empty text
      box reads "Listening…". Clicking it, Cmd+D or Esc stops and keeps the
      text; Enter stops, waits for the last words and sends. It also stops

@@ -6,6 +6,9 @@ function textBox(text = "", selection?: TextSelection) {
   const dictated = new DictationText(text);
   const box = {
     text,
+    draft: () =>
+      dictated.draft &&
+      box.text.slice(dictated.draft.start, dictated.draft.end),
     selection: selection ?? { start: text.length, end: text.length },
     hear(id: string, heard: string, final = false) {
       const edit = dictated.apply({ id, text: heard, final }, box.selection);
@@ -90,6 +93,23 @@ describe("DictationText", () => {
     expect(box.text).toBe("open Pine settings");
     box.hear("mic-1", "now", true);
     expect(box.text).toBe("open Pine settings now");
+  });
+
+  it("marks only what may still change", () => {
+    const box = textBox("Please");
+    expect(box.draft()).toBeNull();
+    box.hear("mic-0", "open pin");
+    expect(box.draft()).toBe(" open pin");
+    // What the user corrected is theirs, so it is settled.
+    box.selection = { start: 12, end: 15 };
+    box.type("Pine");
+    expect(box.draft()).toBeNull();
+    box.hear("mic-0", "open pin settings");
+    expect(box.draft()).toBe(" settings");
+    box.hear("mic-0", "open pin settings", true);
+    expect(box.draft()).toBeNull();
+    box.hear("mic-1", "now");
+    expect(box.draft()).toBe(" now");
   });
 
   it("does not bring back a message the user cleared", () => {

@@ -44,6 +44,13 @@ export class DictationText {
 
   constructor(private text: string) {}
 
+  /** Where the stretch that may still change is; null when there is none. */
+  get draft(): TextSelection | null {
+    return this.segmentId !== undefined && this.end > this.start
+      ? { start: this.start, end: this.end }
+      : null;
+  }
+
   /** The user (or anything but dictation) changed the message. */
   edited(text: string): void {
     const old = this.text;

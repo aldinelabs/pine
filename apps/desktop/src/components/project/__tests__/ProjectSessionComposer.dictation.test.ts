@@ -178,6 +178,43 @@ describe("composer dictation", () => {
     expect(composer.wrapper.emitted("submit")).toBeUndefined();
   });
 
+  it("greys words that may still change until they are final", async () => {
+    const composer = await mountComposer();
+    const draft = () => composer.wrapper.find('[data-slot="dictation-draft"]');
+    await composer.textarea.setValue("Please");
+    await composer.press("d", { metaKey: true });
+    await composer.send({ kind: "state", state: "listening" });
+    expect(draft().exists()).toBe(false);
+
+    await composer.hear("mic-0", "open the");
+    expect(draft().element.textContent).toBe(" open the");
+    expect(draft().classes()).toContain("text-muted-foreground");
+    const overlay = composer.wrapper.get('[data-slot="dictation-text"]');
+    expect(overlay.element.textContent?.trim()).toBe("Please open the\u200b");
+    expect(overlay.attributes("aria-hidden")).toBe("true");
+    const dictating = "session-composer-input--dictating";
+    expect(composer.textarea.classes()).toContain(dictating);
+
+    // Only the text box has what an input method is composing.
+    await composer.textarea.trigger("compositionstart");
+    expect(draft().exists()).toBe(false);
+    expect(composer.textarea.classes()).not.toContain(dictating);
+    await composer.textarea.trigger("compositionend");
+    await flushPromises();
+    expect(draft().exists()).toBe(true);
+
+    // Final with the same words: the text stays, the grey goes.
+    await composer.hear("mic-0", "open the", true);
+    expect(draft().exists()).toBe(false);
+    expect(composer.textarea.classes()).not.toContain(dictating);
+
+    await composer.hear("mic-1", "door");
+    expect(draft().element.textContent).toBe(" door");
+    await composer.wrapper.setProps({ isActive: false });
+    expect(draft().exists()).toBe(false);
+    expect(composer.text()).toBe("Please open the door");
+  });
+
   it("sends once with Enter, after the last words arrive", async () => {
     const composer = await mountComposer();
     await composer.button().trigger("click");
