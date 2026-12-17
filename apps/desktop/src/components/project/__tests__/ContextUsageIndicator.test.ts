@@ -281,4 +281,60 @@ describe("ContextUsageIndicator", () => {
       "Resets Jan 15, 2027",
     );
   });
+
+  describe("Octavo's limits by model", () => {
+    const modelBudgets = [
+      { model: "model-a", limit: 10, spent: 2.5, remaining: 7.5 },
+      { model: "model-b", limit: 5, spent: 5, remaining: 0 },
+    ];
+    const total = { limit: 50, resetAt: "2027-01-15T12:00:00.000Z" };
+
+    async function mountWithUsage(usage: object) {
+      const { wrapper } = await mountWithCost(0.25);
+      Object.assign(window.pine, {
+        getOctavoUsage: vi.fn().mockResolvedValue({ status: "ready", usage }),
+      });
+      useModelsStore().setSessionSelection("session-cost", {
+        providerId: "octavo",
+        modelId: "model-a",
+        thinkingLevel: "high",
+      });
+      (wrapper.vm as unknown as { isOpen: boolean }).isOpen = true;
+      await flushPromises();
+      return wrapper.get('[data-testid="octavo-section"]');
+    }
+    const TRIGGER = '[data-testid="octavo-model-budgets-trigger"]';
+
+    it("shows only the amount used when the key has no total limit", async () => {
+      const section = await mountWithUsage({
+        spent: 7.5,
+        limit: null,
+        resetAt: total.resetAt,
+        modelBudgets,
+      });
+      expect(section.get('[data-testid="octavo-usage-amount"]').text()).toBe(
+        "$7.50",
+      );
+      expect(section.get(TRIGGER).text()).toContain("Octavo usage");
+      expect(section.text()).not.toContain("No limit");
+      expect(section.text()).not.toContain("Resets Jan");
+    });
+
+    it("keeps the total, its bar and reset beside the row's submenu", async () => {
+      const section = await mountWithUsage({
+        ...total,
+        spent: 12.5,
+        modelBudgets,
+      });
+      expect(section.get(TRIGGER).text()).toMatch(/\$12\.50\s*\/\s*\$50\.00/);
+      expect(section.find('[data-slot="progress"]').exists()).toBe(true);
+      expect(section.text()).toContain("Resets Jan 15, 2027");
+    });
+
+    it("has nothing to open without limits by model", async () => {
+      const section = await mountWithUsage({ spent: 3, limit: null });
+      expect(section.find(TRIGGER).exists()).toBe(false);
+      expect(section.text()).toContain("No limit");
+    });
+  });
 });

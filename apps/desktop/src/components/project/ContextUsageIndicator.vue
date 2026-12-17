@@ -4,6 +4,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { handleError } from "@/app/errors/errorHandler";
 import HelpGuideButton from "@/components/help/HelpGuideButton.vue";
+import OctavoModelBudgetMenu from "@/components/octavo/OctavoModelBudgetMenu.vue";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel, FieldTitle } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -51,9 +52,15 @@ watch([isOpen, usesOctavo], ([open, octavo]) => {
   if (open && octavo) void octavoStore.load();
 });
 
+/** Limits single models have open from the row, beside the key's own. */
+const octavoModelBudgets = computed(
+  () => octavoStore.usage?.modelBudgets ?? [],
+);
+
 const octavoResetText = computed(() => {
   const resetAt = octavoStore.usage?.resetAt;
-  if (!resetAt) return null;
+  // Without a total limit that date resets nothing the popover shows.
+  if (!resetAt || octavoStore.hasOnlyModelBudgets) return null;
   return t("preferences.octavo.resetsOn", {
     date: new Intl.DateTimeFormat(locale.value, { dateStyle: "medium" }).format(
       new Date(resetAt),
@@ -442,7 +449,14 @@ async function compactContext(): Promise<void> {
         <Separator :class="DIVIDER_CLASS" />
 
         <Field data-testid="octavo-section" class="gap-2 p-2.5">
-          <div class="flex items-baseline justify-between gap-4">
+          <component
+            :is="octavoModelBudgets.length > 0 ? OctavoModelBudgetMenu : 'div'"
+            v-bind="
+              octavoModelBudgets.length > 0
+                ? { budgets: octavoModelBudgets }
+                : { class: 'flex items-baseline justify-between gap-4' }
+            "
+          >
             <FieldTitle>
               {{ t("project.composer.contextUsage.octavo") }}
             </FieldTitle>
@@ -453,7 +467,10 @@ async function compactContext(): Promise<void> {
               :class="octavoStore.isLimitReached ? 'text-destructive' : ''"
             >
               {{ currencyStore.format(octavoStore.usage.spent, 2) }}
-              <span class="text-muted-foreground font-normal">
+              <span
+                v-if="!octavoStore.hasOnlyModelBudgets"
+                class="text-muted-foreground font-normal"
+              >
                 /
                 {{
                   octavoStore.usage.limit == null
@@ -463,7 +480,7 @@ async function compactContext(): Promise<void> {
               </span>
             </span>
             <Skeleton v-else-if="!octavoStore.problem" class="h-5 w-24" />
-          </div>
+          </component>
           <template v-if="octavoStore.usage">
             <Progress
               v-if="octavoStore.usedPercent != null"
