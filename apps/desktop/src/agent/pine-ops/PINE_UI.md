@@ -579,11 +579,28 @@ From top to bottom:
      scrolls the conversation to the new message; Option+Enter (Alt+Enter)
      sends without moving the conversation, which keeps following the reply
      only if it was already at the bottom; Shift+Enter starts a new line.
-     Send behaves like Enter; its tooltip lists both: "Send message ↵" and
+     Send, where the composer has it (see Dictate), behaves like Enter; its
+     tooltip lists both: "Send message ↵" and
      "Send without scrolling to the bottom ⌥ ↵" (Alt ↵ on Windows and Linux),
      or the Steer response equivalents while the agent works. In a new
      session with no project, typing `@`
      chooses the project.
+   - Dictate (the Mac app on macOS 26 or later, in every interface language
+     but Russian): a microphone button in place of Send and Steer response,
+     which stay on Enter; its tooltip lists "Dictate ⌘ D" and those keys. Cmd+D
+     does the same, also while the agent works and the button is Stop
+     response. What is said is transcribed on this Mac in Pine's interface
+     language and appears at the caret as it is spoken, replacing selected
+     text; the text can be edited meanwhile. While listening the button is red
+     with a ring that follows the voice ("Stop dictation"), and an empty text
+     box reads "Listening…". Clicking it, Cmd+D or Esc stops and keeps the
+     text; Enter stops, waits for the last words and sends. It also stops
+     after a minute without speech, and when the user switches tabs or the
+     quick composer closes. Neither audio nor a transcript is saved. The first
+     time, macOS asks to let Pine use the microphone and may download a
+     speech model (shown with its progress). If access is off, "Microphone
+     access is off" offers Open System Settings. On Windows, on Linux, on
+     earlier macOS versions, in a browser and on a phone the button stays Send.
    - Optimize prompt (or Cmd+Enter / Ctrl+Enter in the text box). In a new
      session it is a sparkles button with its label in a peach-to-blue
      gradient, right of the approval mode; holding Cmd/Ctrl shows the
@@ -841,7 +858,9 @@ From top to bottom:
      "How context works", which closes it and opens the "Context and tokens"
      guide.
    - Action button: Send message when idle; Steer response (adds the message
-     to the running turn) or Stop response while the agent works. The Send
+     to the running turn) or Stop response while the agent works. Where
+     dictation is available, Dictate takes the place of Send and Steer (see
+     Dictate above); Stop response stays while the message is empty. The Send
      and Steer tooltips also show Option+Enter (Alt+Enter), which sends
      without scrolling to the bottom; Stop's shows esc.
 
@@ -1705,7 +1724,8 @@ conversation shows the start of the reply (or says the answer could not be
 finished); clicking it opens Pine at that conversation. This notification comes
 even with "Signal when work is done" set to Off, but not while that
 conversation's window is in front. The send button's tooltip lists "Send in the
-background" with its keys when shortcut hints are on.
+background" with its keys when shortcut hints are on; where dictation is
+available that button is the microphone, whose tooltip lists the same keys.
 
 ## Tray and menu bar
 
@@ -1750,6 +1770,8 @@ and Quit Pine. Quitting from the menu is the way to stop automations, Remote Con
   fields)
 - Mod+I: open the composer's model menu (outside other text fields)
 - Mod+.: open a new session's project target menu (outside other text fields)
+- Cmd+D: start or stop dictation in the composer (macOS 26 or later, outside
+  other text fields); Esc also stops it
 - Tab or → in an empty composer showing a reply suggestion: use the
   suggestion
 - Composer text box: Enter sends and scrolls the conversation smoothly to

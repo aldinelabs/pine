@@ -70,7 +70,7 @@ function speakerModels(): SpeakerModelPaths | undefined {
   return bundledSpeakerModels(path.join(folder, SPEAKER_MODELS_FOLDER));
 }
 
-function unavailableReason(): LiveContextUnavailableReason | null {
+export function liveContextUnavailableReason(): LiveContextUnavailableReason | null {
   if (process.platform !== "darwin") return "platform";
   const major = Number.parseInt(process.getSystemVersion(), 10);
   if (!(major >= 26)) return "platform";
@@ -88,7 +88,7 @@ export function createWeChatVoiceTranscriber(options: {
   temporaryDirectory: string;
 }): VoiceTranscriber | undefined {
   return createVoiceTranscriber({
-    available: () => unavailableReason() === null,
+    available: () => liveContextUnavailableReason() === null,
     spawn: (args) => {
       const file = liveContextHelperPath();
       if (!file) throw new Error("The Live Context helper is missing.");
@@ -156,7 +156,7 @@ export function createLiveContext(options: {
   translate(request: LiveTranslationRequest): Promise<LiveTranslationResult>;
 }): LiveContextService {
   const service = new LiveContextService({
-    unavailableReason,
+    unavailableReason: liveContextUnavailableReason,
     spawnHelper: () => {
       const file = liveContextHelperPath();
       if (!file) throw new Error("The Live Context helper is missing.");

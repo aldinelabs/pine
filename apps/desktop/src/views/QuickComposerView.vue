@@ -151,6 +151,7 @@ const contextAnimates = ref(true);
  * the glass already has its size when the panel next appears.
  */
 async function handleHidden(): Promise<void> {
+  composer.value?.cancelDictation();
   contextAnimates.value = false;
   clearContext();
   missingPermissions.value = [];

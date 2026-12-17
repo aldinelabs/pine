@@ -34,6 +34,15 @@ import {
   LIVE_CONTEXT_TRANSLATION_CHANNEL,
   type LiveContextEvent,
 } from "./shared/liveContext";
+import {
+  DICTATION_AVAILABLE_CHANNEL,
+  DICTATION_CANCEL_CHANNEL,
+  DICTATION_EVENT_CHANNEL,
+  DICTATION_OPEN_SETTINGS_CHANNEL,
+  DICTATION_START_CHANNEL,
+  DICTATION_STOP_CHANNEL,
+  type DictationEvent,
+} from "./shared/dictation";
 import { QUICK_COMPOSER_HANDOFF_ARGUMENT } from "./shared/quickComposer";
 import {
   CHOOSE_USER_CHANNEL,
@@ -192,6 +201,19 @@ const pineApi: PineDesktopApi = {
       ipcRenderer.on(LIVE_CONTEXT_EVENT_CHANNEL, handler);
       return () =>
         ipcRenderer.removeListener(LIVE_CONTEXT_EVENT_CHANNEL, handler);
+    },
+  },
+  dictation: {
+    available: () => ipcRenderer.invoke(DICTATION_AVAILABLE_CHANNEL),
+    start: (request) => ipcRenderer.invoke(DICTATION_START_CHANNEL, request),
+    stop: (id) => ipcRenderer.invoke(DICTATION_STOP_CHANNEL, id),
+    cancel: (id) => ipcRenderer.invoke(DICTATION_CANCEL_CHANNEL, id),
+    openSettings: () => ipcRenderer.invoke(DICTATION_OPEN_SETTINGS_CHANNEL),
+    subscribe: (listener) => {
+      const handler = (_event: unknown, event: DictationEvent) =>
+        listener(event);
+      ipcRenderer.on(DICTATION_EVENT_CHANNEL, handler);
+      return () => ipcRenderer.removeListener(DICTATION_EVENT_CHANNEL, handler);
     },
   },
   users: {

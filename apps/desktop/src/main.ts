@@ -114,6 +114,7 @@ import {
   createLiveContext,
   createWeChatVoiceTranscriber,
 } from "./main/desktop/liveContext";
+import { createDictation } from "./main/desktop/dictation";
 import { answerLiveContextOperation } from "./shared/liveContextAgent";
 import { answerLiveContextCapture } from "./main/liveContextCapture";
 import {
@@ -999,6 +1000,11 @@ const liveContext = createLiveContext({
   },
 });
 
+const dictation = createDictation({
+  whileModal: (contents, answered) =>
+    quickComposer.controller.whileModal(contents, answered),
+});
+
 /** A section asked for before the window's renderer could listen. */
 let pendingPreferencesSection: string | null = null;
 
@@ -1388,6 +1394,7 @@ app.on("will-quit", () => {
   background.dispose();
   remoteKeepAwake.dispose();
   liveContext.dispose();
+  dictation.dispose();
   core?.dispose();
   releaseWindowsSandboxRuntimeAccess();
 });

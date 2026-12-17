@@ -1768,6 +1768,12 @@ export default {
       stop: "Antwort stoppen",
       sendWithoutScrolling: "Senden, ohne nach unten zu scrollen",
       sendInBackground: "Im Hintergrund senden",
+      dictate: "Diktieren",
+      stopDictation: "Diktat beenden",
+      dictationPreparing: "Wird vorbereitet …",
+      dictationListening: "Hört zu …",
+      dictationFinishing: "Letzte Wörter werden eingefügt …",
+      dictationFailed: "Das Diktat ist fehlgeschlagen",
       steerWithoutScrolling: "Lenken, ohne nach unten zu scrollen",
       withdrawSteering: "Vorgemerkte Nachricht zurückziehen",
       withdrawSteeringFailed:

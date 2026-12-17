@@ -3,6 +3,7 @@ import { isWebClient } from "@/lib/clientRuntime";
 import type { Component, Ref } from "vue";
 import {
   ArrowUpIcon,
+  AudioLinesIcon,
   BrainCircuitIcon,
   ChevronDownIcon,
   CircleHelpIcon,
@@ -10,6 +11,7 @@ import {
   FileIcon,
   FolderIcon,
   HistoryIcon,
+  MicIcon,
   PlusIcon,
   AtSignIcon,
   SearchIcon,
@@ -83,6 +85,8 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
+import { Spinner } from "@/components/ui/spinner";
+import { useDictation } from "@/composables/useDictation";
 import { useCollapseTransition } from "@/composables/useCollapseTransition";
 import { useModifierHold } from "@/composables/useModifierHold";
 import ProjectComposerOptimizeButton from "@/components/project/ProjectComposerOptimizeButton.vue";
@@ -96,6 +100,7 @@ import {
 import { Slider } from "@/components/ui/slider";
 import { useDraftProjectOpener } from "@/composables/useDraftProjectOpener";
 import { useProjectDisplayName } from "@/composables/useProjectDisplayName";
+import { levelHeight } from "@/lib/liveContextWaveform";
 import { projectIconComponent } from "@/lib/projectIcons";
 import { projectNameMatches } from "@/lib/projectNameMatches";
 import {
@@ -239,7 +244,7 @@ const message = defineModel<string>({ default: "" });
 const approvalMode = defineModel<ApprovalMode>("approvalMode", {
   default: "auto-approve",
 });
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const showShortcutHints = useShortcutHints();
 const isWeb = isWebClient();
 const modelsStore = useModelsStore();
@@ -411,7 +416,12 @@ function focus(): void {
   document.getElementById(messageId)?.focus({ preventScroll: true });
 }
 
-defineExpose({ focus });
+/** The window hides with its composer still mounted: stop listening. */
+function cancelDictation(): void {
+  dictation.cancel();
+}
+
+defineExpose({ focus, cancelDictation });
 
 // ⌘L / Ctrl+L jumps to the prompt from anywhere on the page.
 useEventListener(window, "keydown", (event: KeyboardEvent) => {
@@ -549,7 +559,13 @@ const chooserInputAttrs = computed(() =>
 // The textarea's model ignores a value that changes back within the same
 // tick, so the "@" is removed one tick later, still before the next paint.
 watch(message, (value) => {
-  if (isMentioning.value || !canMention.value || !value.startsWith("@")) return;
+  if (
+    isMentioning.value ||
+    isDictating.value ||
+    !canMention.value ||
+    !value.startsWith("@")
+  )
+    return;
   isMentioning.value = true;
   void nextTick(() => {
     if (message.value.startsWith("@")) message.value = message.value.slice(1);
@@ -803,6 +819,7 @@ function rewriteContext(): PromptRewriteContext {
 }
 
 async function rewritePrompt(): Promise<void> {
+  if (finishDictationThen(() => void rewritePrompt())) return;
   if (!canRewrite.value) return;
   const original = message.value;
   const run = ++rewriteRun;
@@ -832,6 +849,186 @@ async function rewritePrompt(): Promise<void> {
 }
 
 /*
+ * Dictation (⌘D): where this Mac can transcribe speech, the microphone takes
+ * the place of Send and Steer, which stay on Enter; Stop keeps its place
+ * while there is nothing to send. Words appear in the text box as they are
+ * transcribed; ⌘D again or Escape stops, and Enter sends once the last words
+ * are in.
+ */
+const isComposingText = ref(false);
+const dictation = useDictation({
+  message,
+  textarea: () => {
+    const textarea = messageInput.value?.$el;
+    return textarea instanceof HTMLTextAreaElement ? textarea : undefined;
+  },
+  isComposing: isComposingText,
+  locale,
+  onError: showDictationError,
+});
+const dictationPhase = dictation.phase;
+const isDictating = dictation.isActive;
+const canDictate = computed(
+  () =>
+    dictation.available.value &&
+    !isRewriting.value &&
+    !isMentioning.value &&
+    !committingProject.value &&
+    !hasPendingInterruption.value,
+);
+/** What the button at the end of the text box does now. */
+const primaryAction = computed(() =>
+  isDictating.value
+    ? "stop-dictation"
+    : props.isRunning && !hasMessage.value
+      ? "stop"
+      : dictation.available.value
+        ? "dictate"
+        : isSteering.value
+          ? "steer"
+          : "send",
+);
+const primaryActionDisabled = computed(() =>
+  primaryAction.value === "stop-dictation"
+    ? dictationPhase.value === "finishing"
+    : primaryAction.value === "dictate"
+      ? !canDictate.value
+      : !canSubmit.value,
+);
+const dictationStatus = computed(() => {
+  switch (dictationPhase.value) {
+    case "preparing":
+      return t("project.composer.dictationPreparing");
+    case "downloading":
+      return `${t("project.workbench.liveContext.state.downloading")} ${Math.round(
+        dictation.downloadProgress.value * 100,
+      )}%`;
+    case "finishing":
+      return t("project.composer.dictationFinishing");
+    default:
+      return t("project.composer.dictationListening");
+  }
+});
+/** Getting ready, or writing the last words. */
+const dictationIsWaiting = computed(
+  () => isDictating.value && dictationPhase.value !== "listening",
+);
+/** The ring around the button follows the voice. */
+const dictationLevel = computed(() => levelHeight(dictation.level.value));
+const primaryActionLabel = computed(() => {
+  switch (primaryAction.value) {
+    case "stop-dictation":
+      return t("project.composer.stopDictation");
+    case "dictate":
+      return t("project.composer.dictate");
+    case "stop":
+      return t("project.composer.stop");
+    case "steer":
+      return t("project.composer.steer");
+    default:
+      return t("project.composer.send");
+  }
+});
+
+function showDictationError(code: string): void {
+  const error = "project.workbench.liveContext.error";
+  if (code === "permission_denied") {
+    toast.error(t(`${error}.permission.mic.title`), {
+      description: t(`${error}.permission.mic.description`),
+      action: {
+        label: t("project.workbench.liveContext.openSettings"),
+        onClick: () => void window.pine.dictation?.openSettings(),
+      },
+    });
+    return;
+  }
+  toast.error(
+    code === "assets_failed"
+      ? t(`${error}.assets_failed`)
+      : t("project.composer.dictationFailed"),
+  );
+}
+
+/**
+ * Stops listening and runs `then` with the last words in the message,
+ * unless dictation was dropped or failed meanwhile. Returns false when
+ * nothing is being dictated.
+ */
+let afterDictation = false;
+function finishDictationThen(then: () => void): boolean {
+  if (!isDictating.value) return false;
+  if (afterDictation) return true;
+  afterDictation = true;
+  void dictation
+    .finish()
+    .then(async (completed) => {
+      // The parent hands the last words back with its next render.
+      await nextTick();
+      if (completed) then();
+    })
+    .finally(() => (afterDictation = false));
+  return true;
+}
+
+function toggleDictation(): void {
+  if (isDictating.value) void dictation.finish();
+  else if (canDictate.value) void dictation.start();
+}
+
+useEventListener(window, "keydown", (event: KeyboardEvent) => {
+  if (
+    event.key.toLowerCase() !== "d" ||
+    !dictation.available.value ||
+    !props.isActive ||
+    !(isMacPlatform ? event.metaKey && !event.ctrlKey : event.ctrlKey) ||
+    event.shiftKey ||
+    event.altKey ||
+    event.defaultPrevented ||
+    isOtherTextField(event.target)
+  )
+    return;
+  if (!(document.getElementById(messageId) instanceof HTMLTextAreaElement))
+    return;
+  event.preventDefault();
+  if (!event.repeat) toggleDictation();
+});
+// Ahead of what else Escape does in a window, such as stopping the agent or
+// hiding the floating composer; open menus and dialogs keep it.
+useEventListener(
+  window,
+  "keydown",
+  (event: KeyboardEvent) => {
+    if (
+      event.key !== "Escape" ||
+      !isDictating.value ||
+      event.isComposing ||
+      event.defaultPrevented ||
+      (event.target instanceof Element &&
+        event.target.closest(
+          '[role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"]',
+        ))
+    )
+      return;
+    event.preventDefault();
+    event.stopPropagation();
+    void dictation.finish();
+  },
+  { capture: true },
+);
+// Never listening out of sight, nor into another conversation.
+watch(
+  () => props.isActive,
+  (active) => {
+    if (!active) dictation.cancel();
+  },
+);
+watch(() => props.sessionId, dictation.cancel);
+// An approval or a question takes the text box's place.
+watch(hasPendingInterruption, (pending) => {
+  if (pending) void dictation.finish();
+});
+
+/*
  * Reply suggestion: once the agent finishes answering, the prompt rewrite
  * model guesses the user's next message. It takes the placeholder's place
  * while the text box is empty and nothing is being typed, and Tab or → fills
@@ -847,12 +1044,12 @@ const replySuggestion = ref("");
 let suggestionRun = 0;
 // v-model holds back the text while an input method composes it, so the
 // composition itself has to hide the suggestion.
-const isComposingText = ref(false);
 const showsReplySuggestion = computed(
   () =>
     replySuggestion.value.length > 0 &&
     message.value === "" &&
     !isComposingText.value &&
+    !isDictating.value &&
     !props.isRunning &&
     !isRewriting.value &&
     !isMentioning.value &&
@@ -863,13 +1060,15 @@ const composerPlaceholder = computed(() =>
     ? ""
     : isMentioning.value
       ? t("project.composer.chooseProjectPlaceholder")
-      : props.isRunning
-        ? t("project.composer.steeringPlaceholder")
-        : props.assistant
-          ? t("assistant.placeholder")
-          : props.sessionId
-            ? t("project.composer.placeholder")
-            : t("project.composer.draftPlaceholder"),
+      : isDictating.value
+        ? dictationStatus.value
+        : props.isRunning
+          ? t("project.composer.steeringPlaceholder")
+          : props.assistant
+            ? t("assistant.placeholder")
+            : props.sessionId
+              ? t("project.composer.placeholder")
+              : t("project.composer.draftPlaceholder"),
 );
 const replySuggestionId = `${messageId}-suggestion`;
 const replySuggestionFades = ref(false);
@@ -1055,6 +1254,7 @@ function submitMessage(options?: {
   background?: boolean;
 }): void {
   if (isRewriting.value) return;
+  if (finishDictationThen(() => submitMessage(options))) return;
   const normalizedMessage = message.value.trim();
   if (
     !normalizedMessage &&
@@ -1079,11 +1279,23 @@ function removeQuote(index: number): void {
 }
 
 function handlePrimaryAction(): void {
-  if (props.isRunning && !hasMessage.value) {
-    emit("abort");
-    return;
+  switch (primaryAction.value) {
+    case "dictate":
+    case "stop-dictation":
+      toggleDictation();
+      return;
+    case "stop":
+      emit("abort");
+      return;
+    default:
+      submitMessage();
   }
-  submitMessage();
+}
+
+/** Clicking the microphone leaves the caret where dictation goes. */
+function keepCaretForDictation(event: MouseEvent): void {
+  if (["dictate", "stop-dictation"].includes(primaryAction.value))
+    event.preventDefault();
 }
 
 function mergeAttachments(selected: readonly PineAttachment[]): void {
@@ -1624,42 +1836,100 @@ function handleRootSubmit(event: Event): void {
                     </Transition>
                   </template>
                 </ProjectTargetPicker>
+                <!-- Holding Cmd slides Dictate's shortcut in beside it. -->
+                <Transition
+                  :css="false"
+                  @enter="menuShortcutTransition.onEnter"
+                  @leave="menuShortcutTransition.onLeave"
+                >
+                  <KbdGroup
+                    v-if="
+                      modifierHeld &&
+                      (primaryAction === 'dictate' ||
+                        primaryAction === 'stop-dictation')
+                    "
+                    data-slot="dictation-shortcut"
+                    class="shrink-0"
+                    aria-hidden="true"
+                  >
+                    <Kbd>{{ modifierLabel }}</Kbd>
+                    <Kbd>D</Kbd>
+                  </KbdGroup>
+                </Transition>
                 <Tooltip>
                   <TooltipTrigger as-child>
                     <InputGroupButton
+                      data-slot="composer-primary-action"
                       class="size-[var(--session-composer-action-size)] shrink-0 rounded-full"
-                      size="icon-sm"
-                      variant="default"
-                      :disabled="!canSubmit"
-                      :aria-label="
-                        isSteering
-                          ? t('project.composer.steer')
-                          : props.isRunning
-                            ? t('project.composer.stop')
-                            : t('project.composer.send')
+                      :class="
+                        dictationPhase === 'listening' &&
+                        'session-composer-listening'
                       "
+                      :style="
+                        dictationPhase === 'listening'
+                          ? { '--dictation-level': dictationLevel }
+                          : undefined
+                      "
+                      size="icon-sm"
+                      :variant="
+                        primaryAction === 'stop-dictation'
+                          ? 'destructive'
+                          : 'default'
+                      "
+                      :data-action="primaryAction"
+                      :disabled="primaryActionDisabled"
+                      :aria-label="primaryActionLabel"
+                      :aria-busy="dictationIsWaiting || undefined"
+                      @mousedown="keepCaretForDictation"
                       @click="handlePrimaryAction"
                     >
-                      <CornerDownRightIcon v-if="isSteering" />
-                      <SquareIcon v-else-if="props.isRunning" />
+                      <Spinner v-if="dictationIsWaiting" aria-hidden="true" />
+                      <AudioLinesIcon
+                        v-else-if="primaryAction === 'stop-dictation'"
+                      />
+                      <MicIcon v-else-if="primaryAction === 'dictate'" />
+                      <CornerDownRightIcon
+                        v-else-if="primaryAction === 'steer'"
+                      />
+                      <SquareIcon v-else-if="primaryAction === 'stop'" />
                       <ArrowUpIcon v-else />
                     </InputGroupButton>
                   </TooltipTrigger>
                   <TooltipContent side="top">
+                    <template v-if="primaryAction === 'stop-dictation'">
+                      {{
+                        dictationPhase === "listening"
+                          ? primaryActionLabel
+                          : dictationStatus
+                      }}
+                      <KbdGroup v-if="showShortcutHints" aria-hidden="true">
+                        <Kbd>{{ modifierLabel }}</Kbd>
+                        <Kbd>D</Kbd>
+                      </KbdGroup>
+                    </template>
                     <!-- Sending or steering also has Option/Alt+Enter, which
-                         leaves the conversation where it is. -->
+                         leaves the conversation where it is. The microphone
+                         lists them too, in place of Send. -->
                     <span
-                      v-if="
-                        showShortcutHints && (isSteering || !props.isRunning)
-                      "
+                      v-else-if="showShortcutHints && primaryAction !== 'stop'"
                       data-slot="send-shortcut-hints"
                       class="grid grid-cols-[auto_auto] items-center gap-x-3 gap-y-1"
                     >
-                      <span>{{
-                        isSteering
-                          ? t("project.composer.steer")
-                          : t("project.composer.send")
-                      }}</span>
+                      <template v-if="primaryAction === 'dictate'">
+                        <span>{{ primaryActionLabel }}</span>
+                        <KbdGroup class="justify-self-end" aria-hidden="true">
+                          <Kbd>{{ modifierLabel }}</Kbd>
+                          <Kbd>D</Kbd>
+                        </KbdGroup>
+                      </template>
+                      <span
+                        :class="primaryAction === 'dictate' && 'opacity-70'"
+                        >{{
+                          isSteering
+                            ? t("project.composer.steer")
+                            : t("project.composer.send")
+                        }}</span
+                      >
                       <Kbd class="justify-self-end" aria-hidden="true">↵</Kbd>
                       <template v-if="backgroundSend">
                         <span class="opacity-70">{{
@@ -1683,17 +1953,9 @@ function handleRootSubmit(event: Event): void {
                       </template>
                     </span>
                     <template v-else>
-                      {{
-                        isSteering
-                          ? t("project.composer.steer")
-                          : props.isRunning
-                            ? t("project.composer.stop")
-                            : t("project.composer.send")
-                      }}
+                      {{ primaryActionLabel }}
                       <Kbd
-                        v-if="
-                          showShortcutHints && props.isRunning && !isSteering
-                        "
+                        v-if="showShortcutHints && primaryAction === 'stop'"
                         aria-hidden="true"
                         >esc</Kbd
                       >
@@ -2063,6 +2325,13 @@ function handleRootSubmit(event: Event): void {
     var(--session-composer-control-height) - 2 *
       var(--session-composer-control-inset)
   );
+}
+
+/* A ring that grows with the voice, inside the text box's inset. */
+.session-composer-listening {
+  box-shadow: 0 0 0 calc(var(--dictation-level, 0) * 0.3rem)
+    color-mix(in oklab, var(--destructive) 22%, transparent);
+  transition: box-shadow 100ms ease-out;
 }
 
 .session-composer-context {
