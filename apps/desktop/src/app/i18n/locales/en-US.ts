@@ -196,7 +196,6 @@ export default {
       keyUnnamed: "Octavo key",
       usageGroup: "Usage",
       used: "Used",
-      usedInTightestWindow: "Used in the tightest window ({period})",
       usedOfProjected: "{used} used, {projected} projected by now",
       remaining: "Remaining",
       noLimit: "No limit",

@@ -181,7 +181,7 @@ const budgetWindows = [
   },
 ];
 
-it("sums up a key without a total by its tightest window", async () => {
+it("lists windows side by side without a summary above", async () => {
   getOctavoUsage.mockResolvedValue({
     status: "ready",
     usage: { spent: 30, limit: null, budgetWindows, modelBudgets },
@@ -189,12 +189,8 @@ it("sums up a key without a total by its tightest window", async () => {
   const wrapper = mountSettings(true);
   await flushPromises();
   const text = (id: string) => wrapper.get(`[data-testid="${id}"]`).text();
-  expect(text("octavo-usage")).toContain(
-    "Used in the tightest window (5 hours)",
-  );
-  expect(text("octavo-used")).toMatch(/\$2\.00\s*\/ \$5\.00/);
-  expect(text("octavo-remaining")).toBe("$3.00");
-  expect(text("octavo-reset")).toMatch(/2027.* · every 5 hours/);
+  for (const id of ["used", "remaining", "reset", "total-budget"])
+    expect(wrapper.find(`[data-testid="octavo-${id}"]`).exists()).toBe(false);
   const rows = wrapper.findAll('[data-testid="octavo-budget-windows"] li');
   expect(rows.map((row) => row.get("span").text())).toEqual([
     "7 days",
@@ -208,7 +204,7 @@ it("sums up a key without a total by its tightest window", async () => {
   );
 });
 
-it("keeps the total on top and says when a window is used up", async () => {
+it("lists the total with the windows and says when one is used up", async () => {
   getOctavoUsage.mockResolvedValue({
     status: "ready",
     usage: {
@@ -219,9 +215,11 @@ it("keeps the total on top and says when a window is used up", async () => {
   });
   const wrapper = mountSettings(true);
   await flushPromises();
-  const used = wrapper.get('[data-testid="octavo-used"]');
-  expect(used.text()).toMatch(/\$30\.00\s*\/ \$50\.00/);
-  expect(used.classes()).not.toContain("text-destructive");
+  const total = wrapper.get('[data-testid="octavo-total-budget"]');
+  expect(total.text()).toMatch(
+    /Whole key.*\$20\.00 left.*\$30\.00 \/ \$50\.00/s,
+  );
+  expect(total.find(".text-destructive").exists()).toBe(false);
   expect(wrapper.text()).toContain("This key has used up its limit.");
   expect(
     wrapper

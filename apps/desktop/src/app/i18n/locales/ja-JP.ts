@@ -200,7 +200,6 @@ export default {
       keyUnnamed: "Octavo キー",
       usageGroup: "使用状況",
       used: "使用済み",
-      usedInTightestWindow: "最も残りが少ない期間の使用量（{period}）",
       usedOfProjected: "{used} 使用済み、現時点の想定は {projected}",
       remaining: "残り",
       noLimit: "上限なし",

@@ -186,7 +186,6 @@ export default {
       keyUnnamed: "Octavo 密钥",
       usageGroup: "使用情况",
       used: "已使用",
-      usedInTightestWindow: "最紧的窗口已用（{period}）",
       usedOfProjected: "已用 {used}，按时间进度预计 {projected}",
       remaining: "剩余",
       noLimit: "不限额",

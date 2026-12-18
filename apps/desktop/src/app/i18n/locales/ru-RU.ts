@@ -198,7 +198,6 @@ export default {
       keyUnnamed: "Ключ Octavo",
       usageGroup: "Использование",
       used: "Использовано",
-      usedInTightestWindow: "Использовано в самом тесном окне ({period})",
       usedOfProjected:
         "Использовано {used}, ожидалось к этому моменту {projected}",
       remaining: "Осталось",

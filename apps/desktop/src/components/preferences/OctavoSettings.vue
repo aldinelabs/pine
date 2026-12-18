@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { handleError } from "@/app/errors/errorHandler";
 import ProviderAuthDialog from "@/components/models/ProviderAuthDialog.vue";
+import OctavoBudgetRow from "@/components/octavo/OctavoBudgetRow.vue";
 import OctavoBudgetWindowList from "@/components/octavo/OctavoBudgetWindowList.vue";
 import OctavoModelBudgetList from "@/components/octavo/OctavoModelBudgetList.vue";
 import OctavoUsageBar from "@/components/octavo/OctavoUsageBar.vue";
@@ -33,10 +34,10 @@ import { useOctavoResetFormat } from "@/composables/useOctavoResetFormat";
 import { OCTAVO_PROVIDER_ID, OCTAVO_PROVIDER_NAME } from "@/shared/octavo";
 import { useCurrencyStore } from "@/stores/currency";
 import { useModelsStore } from "@/stores/models";
-import { octavoUsedPercent, useOctavoStore } from "@/stores/octavo";
+import { useOctavoStore } from "@/stores/octavo";
 
 const { locale, t } = useI18n();
-const { formatResetTime, formatPeriod, formatWindow } = useOctavoResetFormat();
+const { formatResetTime, formatPeriod } = useOctavoResetFormat();
 const modelsStore = useModelsStore();
 const octavoStore = useOctavoStore();
 const currencyStore = useCurrencyStore();
@@ -53,26 +54,11 @@ const models = computed(() =>
   modelsStore.models.filter((model) => model.providerId === OCTAVO_PROVIDER_ID),
 );
 
-/** The figures at the top: the limit that stands for the key, if any. */
-const summary = computed(() => {
-  const limit = octavoStore.keyLimit;
-  const window = octavoStore.totalLimit
-    ? undefined
-    : octavoStore.tightestWindow;
-  return {
-    limit,
-    label: window
-      ? t("preferences.octavo.usedInTightestWindow", {
-          period: formatWindow(window.resetPeriod),
-        })
-      : t("preferences.octavo.used"),
-    isUsedUp:
-      limit !== undefined && octavoUsedPercent(limit.spent, limit.limit) >= 100,
-  };
-});
+/** Windows are listed with the total as equals, so no limit is on top. */
+const hasWindows = computed(() => !!usage.value?.budgetWindows?.length);
 
 const remainingText = computed(() => {
-  const { limit } = summary.value;
+  const limit = octavoStore.totalLimit;
   if (limit) return currencyStore.format(limit.remaining, 2);
   return octavoStore.hasOnlyModelBudgets
     ? t("preferences.octavo.noTotalLimit")
@@ -80,7 +66,7 @@ const remainingText = computed(() => {
 });
 
 const resetText = computed(() => {
-  const current = summary.value.limit ?? usage.value;
+  const current = usage.value;
   if (!current) return null;
   if (octavoStore.hasOnlyModelBudgets) {
     return t("preferences.octavo.resetsByModel");
@@ -211,35 +197,41 @@ async function disconnect(): Promise<void> {
         </FieldLegend>
         <FieldGroup class="gap-4">
           <template v-if="usage">
-            <div class="flex flex-col gap-2">
+            <div v-if="!hasWindows" class="flex flex-col gap-2">
               <div class="flex items-baseline justify-between gap-4">
-                <FieldTitle>{{ summary.label }}</FieldTitle>
+                <FieldTitle>{{ t("preferences.octavo.used") }}</FieldTitle>
                 <span
                   data-testid="octavo-used"
                   class="text-lg font-semibold tabular-nums"
-                  :class="summary.isUsedUp ? 'text-destructive' : ''"
+                  :class="octavoStore.isLimitReached ? 'text-destructive' : ''"
                 >
-                  {{ currencyStore.format((summary.limit ?? usage).spent, 2) }}
+                  {{ currencyStore.format(usage.spent, 2) }}
                   <span
-                    v-if="summary.limit"
+                    v-if="usage.limit != null"
                     class="text-sm font-normal text-muted-foreground"
                   >
-                    / {{ currencyStore.format(summary.limit.limit, 2) }}
+                    / {{ currencyStore.format(usage.limit, 2) }}
                   </span>
                 </span>
               </div>
               <OctavoUsageBar
-                v-if="summary.limit"
-                :spent="summary.limit.spent"
-                :limit="summary.limit.limit"
-                :reset-period="summary.limit.resetPeriod"
-                :reset-at="summary.limit.resetAt"
+                v-if="usage.limit != null"
+                :spent="usage.spent"
+                :limit="usage.limit"
+                :reset-period="usage.resetPeriod"
+                :reset-at="usage.resetAt"
                 whole-key
-                :label="summary.label"
+                :label="t('preferences.octavo.used')"
               />
             </div>
-            <dl class="flex flex-col gap-2 text-sm">
-              <div class="flex items-baseline justify-between gap-4">
+            <dl
+              v-if="!hasWindows || rateLimitText"
+              class="flex flex-col gap-2 text-sm"
+            >
+              <div
+                v-if="!hasWindows"
+                class="flex items-baseline justify-between gap-4"
+              >
                 <dt class="text-muted-foreground">
                   {{ t("preferences.octavo.remaining") }}
                 </dt>
@@ -251,7 +243,7 @@ async function disconnect(): Promise<void> {
                 </dd>
               </div>
               <div
-                v-if="resetText"
+                v-if="!hasWindows && resetText"
                 class="flex items-baseline justify-between gap-4"
               >
                 <dt class="text-muted-foreground">
@@ -274,6 +266,13 @@ async function disconnect(): Promise<void> {
             <FieldDescription v-if="octavoStore.isLimitReached">
               {{ t("preferences.octavo.limitReached") }}
             </FieldDescription>
+            <OctavoBudgetRow
+              v-if="hasWindows && octavoStore.totalLimit"
+              data-testid="octavo-total-budget"
+              :name="t('preferences.octavo.wholeKey')"
+              :budget="octavoStore.totalLimit"
+              whole-key
+            />
             <OctavoBudgetWindowList
               v-if="usage.budgetWindows?.length"
               :windows="usage.budgetWindows"

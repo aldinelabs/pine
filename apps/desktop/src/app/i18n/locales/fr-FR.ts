@@ -200,7 +200,6 @@ export default {
       keyUnnamed: "Clé Octavo",
       usageGroup: "Utilisation",
       used: "Utilisé",
-      usedInTightestWindow: "Utilisé dans la fenêtre la plus serrée ({period})",
       usedOfProjected: "{used} utilisés, {projected} prévus à ce stade",
       remaining: "Restant",
       noLimit: "Sans limite",

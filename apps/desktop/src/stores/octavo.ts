@@ -2,7 +2,6 @@ import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 import {
   OCTAVO_PROVIDER_ID,
-  type OctavoBudgetWindow,
   type OctavoLimit,
   type OctavoUsage,
   type OctavoUsageProblem,
@@ -19,20 +18,6 @@ export function octavoUsedPercent(spent: number, limit: number): number {
 
 function isUsedUp({ spent, limit }: OctavoLimit): boolean {
   return octavoUsedPercent(spent, limit) >= 100;
-}
-
-/**
- * The window with the least left. Of those with equally little, such as
- * several used up, the one that resets last holds the key back longest.
- */
-function tightestOf(
-  windows: OctavoBudgetWindow[],
-): OctavoBudgetWindow | undefined {
-  return [...windows].sort(
-    (a, b) =>
-      a.remaining - b.remaining ||
-      (b.resetAt ?? "").localeCompare(a.resetAt ?? ""),
-  )[0];
 }
 
 /** The connected Octavo key's usage, as Octavo last reported it. */
@@ -56,21 +41,18 @@ export const useOctavoStore = defineStore("octavo", () => {
     const remaining = Math.max(0, limit - spent);
     return { spent, limit, remaining, resetPeriod, resetAt };
   });
-  const tightestWindow = computed(() =>
-    tightestOf(usage.value?.budgetWindows ?? []),
-  );
-  /** The limit that stands for the key: its total, else its tightest window. */
-  const keyLimit = computed(() => totalLimit.value ?? tightestWindow.value);
-  /** The used-up limit that stops the key whatever model it is used for. */
-  const reachedLimit = computed(() =>
-    [totalLimit.value, tightestWindow.value].find(
+  /** A limit on the whole key is used up, which stops it for every model. */
+  const isLimitReached = computed(() =>
+    [totalLimit.value, ...(usage.value?.budgetWindows ?? [])].some(
       (limit) => limit && isUsedUp(limit),
     ),
   );
-  const isLimitReached = computed(() => reachedLimit.value !== undefined);
   /** The key has no limit of its own, but some of its models do. */
   const hasOnlyModelBudgets = computed(
-    () => !keyLimit.value && (usage.value?.modelBudgets?.length ?? 0) > 0,
+    () =>
+      !totalLimit.value &&
+      !usage.value?.budgetWindows?.length &&
+      (usage.value?.modelBudgets?.length ?? 0) > 0,
   );
 
   /**
@@ -123,9 +105,6 @@ export const useOctavoStore = defineStore("octavo", () => {
     problem,
     isLoading,
     totalLimit,
-    tightestWindow,
-    keyLimit,
-    reachedLimit,
     isLimitReached,
     hasOnlyModelBudgets,
     load,

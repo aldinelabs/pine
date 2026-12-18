@@ -1409,9 +1409,9 @@ the user opens themselves do not pulse.
     windows" with what is left, a bar, used / limit and the next reset, as a
     time within 24 hours and otherwise as a date; resting the mouse on it shows
     the full time and how often it resets. Using up any of them stops the key until that window
-    resets. If the key has windows but no total limit, the figures at the top
-    are those of the window with the least left, titled "Used in the tightest
-    window (5 hours)". When Octavo limits single models of the key, Usage also
+    resets. With windows there is no
+    summary at the top: every limit is a row of its own, "Whole key" first when
+    the key also has a total limit. When Octavo limits single models of the key, Usage also
     has "Limits by model": each such model with what is left, a bar, used /
     limit and the next reset, then a note that a model not
     listed has no limit of its own. A name with `*`, such as `gpt-*`, is one

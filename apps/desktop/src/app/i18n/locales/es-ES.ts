@@ -201,7 +201,6 @@ export default {
       keyUnnamed: "Clave de Octavo",
       usageGroup: "Uso",
       used: "Usado",
-      usedInTightestWindow: "Usado en la ventana más ajustada ({period})",
       usedOfProjected: "{used} usado, {projected} previsto hasta ahora",
       remaining: "Restante",
       noLimit: "Sin límite",

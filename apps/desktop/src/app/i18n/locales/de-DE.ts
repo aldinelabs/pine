@@ -200,7 +200,6 @@ export default {
       keyUnnamed: "Octavo-Schlüssel",
       usageGroup: "Nutzung",
       used: "Verbraucht",
-      usedInTightestWindow: "Im knappsten Zeitfenster verbraucht ({period})",
       usedOfProjected: "{used} verbraucht, {projected} bis jetzt erwartet",
       remaining: "Verbleibend",
       noLimit: "Kein Limit",

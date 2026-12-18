@@ -196,7 +196,6 @@ export default {
       keyUnnamed: "Octavo 키",
       usageGroup: "사용량",
       used: "사용함",
-      usedInTightestWindow: "가장 빠듯한 기간의 사용량({period})",
       usedOfProjected: "{used} 사용, 현재 시점 예상 {projected}",
       remaining: "남음",
       noLimit: "한도 없음",
