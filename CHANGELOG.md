@@ -9,6 +9,34 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-18
+
+> **Highlights**: Send Pine's own requests through a proxy, see how fast the model responds and when DeepSeek charges its peak price, and check every Octavo limit against the time left in its period.
+
+### Added
+
+- **Proxy for Pine's requests**: Settings › General › System gains "Use a proxy" for an HTTP or HTTPS proxy, with a list of hosts to reach directly. It covers Pine's own requests, such as models, web search, remote MCP servers, WeChat and updates; commands the agent runs and local MCP servers do not use it. It is off by default.
+- **Response speed**: The context usage popover shows the estimated speed of the last response in tokens per second, not counting the wait before it starts. It is hidden when there is too little to measure.
+- **DeepSeek peak hours**: With a DeepSeek model, a red "Peak" badge appears beside the cost while DeepSeek charges double: 9:00–12:00 and 14:00–18:00 Beijing time, Monday to Friday, except China's public holidays.
+- **Octavo limits per time window**: When an Octavo key has limits per stretch of time, such as 5 hours and 7 days, Settings › Octavo and the context usage popover show what each has left and when it resets. The popover puts the most used limit that applies to your conversation first.
+- **Octavo usage against time**: Each Octavo usage bar has a thin line marking how much even use would have come to by now, so you can see whether you are ahead of that pace or behind it.
+
+### Changed
+
+- **Watch the thinking as it happens**: In the Standard transcript, when you open the agent's work while it is thinking, the full reasoning now streams into a small scrolling panel, which folds into one line when the thinking ends.
+- **Octavo models easier to find**: Octavo's models now show their usual names instead of raw IDs, with variants in brackets such as "(Fast)", and come before other providers' models in the model picker, after your favorites and the recommended models.
+- **Ask about a running sub-session**: When you ask the agent how a sub-session is doing, it can now see what that session is doing at that moment and read the message it is still writing.
+- **Pine under its own name**: Model providers and MCP servers that show which app is connecting, such as OpenRouter's activity page, now see Pine instead of pi.
+- **Simpler currency symbols**: Amounts now show only the currency symbol, such as `¥`, without a country prefix such as `CN¥`.
+
+### Fixed
+
+- In the Standard transcript, the view could jump up and slide back down on every tool call during a long run of work, and scrolling back to the bottom did not stop it.
+- On Windows, downloading an update showed no progress; the update dialog now shows the percentage. You will see this from the next update on, because the update to 0.29.0 is still downloaded by your current version.
+- Dollar prices next to links, or in Chinese and Japanese sentences, could be displayed as math formulas.
+- In WeChat, `.usage` almost always showed a cache hit rate of 100%; it now shows the actual rate.
+- The context usage popover missed an Octavo limit set for a group of models, such as `gpt-*`, or under a model's name without its provider; it now shows those limits too.
+
 ## [0.28.0] - 2026-12-17
 
 > **Highlights**: Speak to Pine with the new microphone button on macOS 26 or later, pin conversations to the top of the sidebar, and retry a response that ended on an error with one click.
