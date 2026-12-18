@@ -195,6 +195,7 @@ export default {
       every: "每 {period}",
       resetsByModel: "按模型重置",
       modelLimits: "按模型限额",
+      otherModels: "未列出的模型不单独限额。",
       wholeKey: "整个密钥",
       rateLimits: "频率限制",
       requestsPerMinute: "每分钟 {count} 次请求",

@@ -19,7 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { formatTokenCount } from "@/lib/format-token-count";
-import { OCTAVO_PROVIDER_ID } from "@/shared/octavo";
+import { findOctavoModelBudget, OCTAVO_PROVIDER_ID } from "@/shared/octavo";
 import { useAppearanceStore } from "@/stores/appearance";
 import { useCurrencyStore } from "@/stores/currency";
 import { useModelsStore } from "@/stores/models";
@@ -64,7 +64,9 @@ const octavoModelBudgets = computed(
 const octavoCurrentBudget = computed(() => {
   if (octavoStore.isLimitReached) return undefined;
   const modelId = modelsStore.selectionFor(activeSession.value?.id)?.modelId;
-  return octavoModelBudgets.value.find(({ model }) => model === modelId);
+  return modelId
+    ? findOctavoModelBudget(octavoModelBudgets.value, modelId)
+    : undefined;
 });
 
 /** What the row shows; the amount used and the limit are of the same thing. */

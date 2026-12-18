@@ -209,6 +209,7 @@ export default {
       every: "alle {period}",
       resetsByModel: "Je nach Modell",
       modelLimits: "Limits pro Modell",
+      otherModels: "Hier nicht aufgeführte Modelle haben kein eigenes Limit.",
       wholeKey: "Gesamter Schlüssel",
       rateLimits: "Ratenlimits",
       requestsPerMinute: "{count} Anfragen pro Minute",

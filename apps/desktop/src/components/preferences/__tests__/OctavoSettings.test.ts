@@ -167,4 +167,7 @@ it("keeps the total above the limits by model when the key has both", async () =
   expect(text("octavo-reset")).toContain("every 30 days");
   expect(wrapper.findAll('[data-slot="progress"]')).toHaveLength(3);
   expect(text("octavo-model-budgets")).toContain("Limits by model");
+  expect(text("octavo-model-budgets")).toContain(
+    "Models not listed here have no limit of their own.",
+  );
 });

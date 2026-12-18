@@ -848,7 +848,8 @@ From top to bottom:
      counts everything the key was used for, not just this conversation.
      When the conversation's model has a limit of its own, the section shows
      that model's used / limit, bar and reset date instead, with the model's
-     name below the bar; if the key's own limit is used up, it shows the key's.
+     name below the bar, or the name with `*` when several models share the
+     limit; if the key's own limit is used up, it shows the key's.
      When Octavo limits single models of the key, the row has an arrow and
      opens "Limits by model" beside it (above it on a phone): the same list
      as in Settings › Octavo, below "Whole key" with the key's own limit when
@@ -1401,10 +1402,11 @@ the user opens themselves do not pulse.
     rate limits when the key has any, when it was last updated, Refresh) and
     Available models. When Octavo limits single models of the key, Usage also
     has "Limits by model": each such model with what is left, a bar, used /
-    limit, how often it resets and the next reset; a model not listed has no
-    limit of its own. If the key has only such limits, Remaining says "No total
-    limit; see the limits by model below" and Next reset says "Resets by
-    model". Amounts are in the currency chosen in General. When
+    limit, how often it resets and the next reset, then a note that a model not
+    listed has no limit of its own. A name with `*`, such as `gpt-*`, is one
+    limit shared by every model it fits. If the key has only such limits,
+    Remaining says "No total limit; see the limits by model below" and Next
+    reset says "Resets by model". Amounts are in the currency chosen in General. When
     usage cannot be read the last figures stay with a note beside them; it
     does not mean the limit is used up. A key that Octavo rejects says so
     and needs "Replace key". The model picker names it "Octavo by

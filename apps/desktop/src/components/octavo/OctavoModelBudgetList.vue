@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 import OctavoBudgetRow from "@/components/octavo/OctavoBudgetRow.vue";
-import { FieldTitle } from "@/components/ui/field";
+import { FieldDescription, FieldTitle } from "@/components/ui/field";
 import type { OctavoModelBudget } from "@/shared/octavo";
 
 /** The limits single models of the Octavo key have, under their heading. */
@@ -18,5 +18,8 @@ const { t } = useI18n();
         <OctavoBudgetRow :name="budget.model" :budget="budget" />
       </li>
     </ul>
+    <FieldDescription>
+      {{ t("preferences.octavo.otherModels") }}
+    </FieldDescription>
   </div>
 </template>

@@ -12,6 +12,7 @@ export interface DiscoverOctavoModelsResult {
 
 /** A limit Octavo keeps for one model of a key; amounts are in US dollars. */
 export interface OctavoModelBudget {
+  /** As Octavo names the limit; see `findOctavoModelBudget`. */
   model: string;
   limit: number;
   spent: number;
@@ -49,3 +50,44 @@ export type OctavoUsageResult =
   | { status: "ready"; usage: OctavoUsage }
   | { status: "not-connected" }
   | { status: "failed"; problem: OctavoUsageProblem };
+
+/**
+ * The limit Octavo applies to a model. A limit can be set under the model's
+ * name, under the name without its provider ("gpt-x" for "openai/gpt-x"), or
+ * under a pattern such as "gpt-*" whose models share one limit; Octavo takes
+ * them in that order, and the pattern that spells out the most.
+ */
+export function findOctavoModelBudget(
+  budgets: OctavoModelBudget[],
+  modelId: string,
+): OctavoModelBudget | undefined {
+  const names = [modelId, modelId.slice(modelId.lastIndexOf("/") + 1)];
+  for (const name of names) {
+    const named = budgets.find(({ model }) => model === name);
+    if (named) return named;
+  }
+  return budgets
+    .filter(
+      ({ model }) =>
+        model.includes("*") && names.some((name) => matches(model, name)),
+    )
+    .sort((a, b) => comparePatterns(a.model, b.model))[0];
+}
+
+/** Whether `name` as a whole fits `pattern`, where "*" is any text. */
+function matches(pattern: string, name: string): boolean {
+  const source = pattern
+    .split("*")
+    .map((piece) => piece.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&"))
+    .join(".*");
+  return new RegExp(`^${source}$`, "s").test(name);
+}
+
+/** More literal characters first, then fewer wildcards. */
+function comparePatterns(a: string, b: string): number {
+  const wildcards = (pattern: string) => pattern.split("*").length - 1;
+  return (
+    b.length - wildcards(b) - (a.length - wildcards(a)) ||
+    wildcards(a) - wildcards(b)
+  );
+}

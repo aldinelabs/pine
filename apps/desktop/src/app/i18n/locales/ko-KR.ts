@@ -205,6 +205,7 @@ export default {
       every: "{period}마다",
       resetsByModel: "모델별로 초기화",
       modelLimits: "모델별 한도",
+      otherModels: "여기에 없는 모델에는 별도 한도가 없습니다.",
       wholeKey: "키 전체",
       rateLimits: "속도 제한",
       requestsPerMinute: "분당 요청 {count}회",

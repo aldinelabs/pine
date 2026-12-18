@@ -205,6 +205,7 @@ export default {
       every: "every {period}",
       resetsByModel: "Resets by model",
       modelLimits: "Limits by model",
+      otherModels: "Models not listed here have no limit of their own.",
       wholeKey: "Whole key",
       rateLimits: "Rate limits",
       requestsPerMinute: "{count} requests per minute",

@@ -210,6 +210,8 @@ export default {
       every: "tous les {period}",
       resetsByModel: "Selon le modèle",
       modelLimits: "Limites par modèle",
+      otherModels:
+        "Les modèles absents de cette liste n’ont pas de limite propre.",
       wholeKey: "Clé entière",
       rateLimits: "Limites de débit",
       requestsPerMinute: "{count} requêtes par minute",

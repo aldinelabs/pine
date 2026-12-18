@@ -347,6 +347,19 @@ describe("ContextUsageIndicator", () => {
       ).toContain("text-destructive");
     });
 
+    it("shows the limit a model shares under a pattern", async () => {
+      const { amount, details } = await mountWithUsage(
+        {
+          ...key,
+          limit: null,
+          modelBudgets: [{ model: "gpt-*", limit: 8, spent: 3, remaining: 5 }],
+        },
+        "gpt-x",
+      );
+      expect(amount()).toBe("$3.00 / $8.00");
+      expect(details()).toBe("gpt-*");
+    });
+
     it("shows only the key's amount for a model without a limit", async () => {
       const { section, amount, details, menu } = await mountWithUsage(
         { ...key, limit: null, modelBudgets },
