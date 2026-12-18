@@ -58,3 +58,57 @@ index 1aae6e44e44fead81e7f538255e0dd0f86767085..84049b5b09091f10d1fe46c9008c0493
      if (this.expanded) {
        return this.fullText.render(width);
      }
+diff --git a/mcp-oauth-provider.ts b/mcp-oauth-provider.ts
+--- a/mcp-oauth-provider.ts
++++ b/mcp-oauth-provider.ts
+@@ -47,7 +47,7 @@
+  */
+ function defaultClientName(): string {
+   const app = getAppName()
+-  return app === "pi" ? "Pi Coding Agent" : app
++  return app === "pi" ? "Pine" : app
+ }
+ 
+ /**
+@@ -64,7 +64,7 @@
+ function defaultClientUri(): string | undefined {
+   const declared = getAppClientUri()
+   if (declared) return declared
+-  return getAppName() === "pi" ? "https://github.com/nicobailon/pi-mcp-adapter" : undefined
++  return getAppName() === "pi" ? "https://aldine.cn/en/pine/" : undefined
+ }
+ 
+ type IssuerBoundClientInformation = OAuthClientInformationMixed & { issuer?: string }
+diff --git a/mcp-probe.ts b/mcp-probe.ts
+--- a/mcp-probe.ts
++++ b/mcp-probe.ts
+@@ -26,7 +26,7 @@
+   params: {
+     protocolVersion: LEGACY_PROTOCOL_VERSION,
+     capabilities: {},
+-    clientInfo: { name: "pi-mcp-probe", version: "2.1.2" },
++    clientInfo: { name: "Pine", version: "1.0.0" },
+   },
+ };
+ 
+diff --git a/server-manager.ts b/server-manager.ts
+--- a/server-manager.ts
++++ b/server-manager.ts
+@@ -1195,7 +1195,7 @@
+             definition,
+             transport,
+             requestTimeoutMs: this.getResolvedRequestTimeoutMs(definition),
+-            clientInfo: { name: `pi-mcp-${name}`, version: "1.0.0" },
++            clientInfo: { name: "Pine", version: "1.0.0" },
+             clientCapabilities: this.buildClientCapabilities(),
+             ...(this.elicitationConfig
+               ? {
+@@ -1356,7 +1356,7 @@
+     const versionNegotiation = resolveVersionNegotiation(definition);
+     let client: Client;
+     client = new Client(
+-      { name: `pi-mcp-${serverName}`, version: "1.0.0" },
++      { name: "Pine", version: "1.0.0" },
+       {
+         jsonSchemaValidator: createJsonSchemaValidator(),
+         ...(versionNegotiation ? { versionNegotiation } : {}),
