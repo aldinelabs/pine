@@ -33,6 +33,7 @@ describe("ProjectWorkBlock", () => {
   afterEach(() => vi.useRealTimers());
 
   it("shows the latest step and the latest text while live", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
     const wrapper = mountBlock({
       key: "a1:0",
       live: true,
@@ -199,6 +200,7 @@ describe("ProjectWorkBlock", () => {
   });
 
   it("ends the open panel with what is going on while it works", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
     const step = { kind: "tool" as const, key: "a1:0", toolCall: read };
     const running = {
       ...step,
@@ -327,6 +329,7 @@ describe("ProjectWorkBlock", () => {
   });
 
   it("shows the latest finished thinking paragraph after the timer", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
     const wrapper = mountBlock({
       key: "a1:0",
       live: true,
