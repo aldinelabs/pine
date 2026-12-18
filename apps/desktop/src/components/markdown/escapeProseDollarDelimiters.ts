@@ -18,7 +18,7 @@ export function escapeProseDollarDelimiters(source: string): string {
       continue;
     }
 
-    if (isLikelyProse(content)) {
+    if (!canDelimitMath(source, open, close) || isLikelyProse(content)) {
       // Keep scanning from the would-be close: it may begin a real formula.
       escaped.add(open);
       index++;
@@ -138,7 +138,32 @@ function isEscaped(source: string, index: number): boolean {
   return backslashes % 2 === 1;
 }
 
+/**
+ * Pandoc's rule for single dollars: one right before a digit starts a price
+ * and never ends a formula, and neither does one after a space, unless the
+ * formula is padded on both sides.
+ */
+function canDelimitMath(source: string, open: number, close: number): boolean {
+  if (/\d/u.test(source[close + 1] ?? "")) return false;
+  return (
+    !/\s/u.test(source[close - 1] ?? "") || /\s/u.test(source[open + 1] ?? "")
+  );
+}
+
+/** A link, or a Chinese or Japanese sentence outside `\text{…}`. */
+function hasProseMarks(content: string): boolean {
+  if (/\]\(|:\/\//u.test(content)) return true;
+  const bare = content.replace(/\\[a-z]+\{[^{}]*\}/giu, "");
+  return (
+    /[，。；！？、]/u.test(bare) &&
+    /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]{2}/u.test(bare)
+  );
+}
+
 function isLikelyProse(content: string): boolean {
+  if (hasProseMarks(content)) return true;
+  // A price range whose second price is still to stream in: "$5–$".
+  if (/^[\d.,]+\s*[-–—~/]\s*$/u.test(content)) return true;
   if (/[\\{}^_=<>+*/]/u.test(content)) return false;
 
   const words = content.match(/\p{L}+(?:['’]\p{L}+)*/gu) ?? [];

@@ -266,6 +266,27 @@ describe("MarkdownContent", () => {
     }
   });
 
+  it("shows prices beside cited links as text, also in a table", async () => {
+    // Formulas only render outside NODE_ENV=test.
+    vi.stubEnv("NODE_ENV", "production");
+    const prose =
+      "已用 $23.xx；另一人指出缓存读取价格被抬高（[reddit](https://www.reddit.com/r/a/comments/1v/code_are_scammers/)）。只有 $6.54–$13.08 的量，却扣了约 $30，结论是“高三倍以上”（[linux.do](https://linux.do/t/topic/2807970)）；后台却记了约 $2。";
+    const table =
+      "| 套餐 | 价格 | 说明 |\n| --- | --- | --- |\n| A | $5/月 | 约 $0.5/M_tokens，见[来源](https://a.b/c_d) |\n| B | $10/月 | 省 $2 |";
+    const source = `${prose}\n\n${table}\n\n面积是 $a^2$。`;
+    const wrapper = mountMarkdown(source);
+    await flushPromises();
+    await vi.waitFor(() =>
+      expect(wrapper.findAll(".katex").length).toBeGreaterThan(0),
+    );
+    expect(wrapper.findAll('[data-markstream-math="inline"]')).toHaveLength(1);
+    for (const price of ["$23.xx", "$6.54–$13.08", "$30", "$2。", "$5/月"])
+      expect(wrapper.text()).toContain(price);
+    expect(wrapper.text()).not.toContain("\\$");
+    expect(wrapper.findAll("td")[2].text()).toContain("$0.5/M_tokens");
+    vi.unstubAllEnvs();
+  });
+
   it("settles an incomplete streamed formula when the message finishes", async () => {
     const wrapper = mountMarkdown({
       source: "$$\n\\frac{1}{",
