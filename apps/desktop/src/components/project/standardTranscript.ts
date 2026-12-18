@@ -7,9 +7,10 @@ import type { PineTranscriptMessage } from "@/stores/session";
  * the final answer, progress reports and terminal markers as they are.
  *
  * A work block reads as two lines while the turn runs: the latest step, and
- * the latest text the model wrote between steps. Nothing in it streams: a
- * tool call joins once its arguments are complete, a thinking run once it
- * has ended, and text once the model has moved on to more work. Text after
+ * the latest text the model wrote between steps. A tool call joins its steps
+ * once its arguments are complete, a thinking run once it has ended (until
+ * then the open block streams it from the activity), and text once the model
+ * has moved on to more work. Text after
  * the last step streams in the block's second line as the answer does; if
  * more work follows it stays there, and if it is the final answer it takes
  * the same place below the block once written. A progress report stays in

@@ -89,9 +89,15 @@ export function useFollowingPanel({
     if (!expanded.value) return;
     const pin = pendingOpenPin || (live.value && isFollowing.value);
     if (!pin || target === lastPinTarget) return;
+    const shrank =
+      !pendingOpenPin && lastPinTarget !== undefined && target < lastPinTarget;
     pendingOpenPin = false;
     lastPinTarget = target;
-    glide.glideTo(target);
+    // Content that folds shrinks a little every frame. The end keeps its
+    // place with the scroll write alone, and a running glide plays on:
+    // starting it over each frame would hold it at its first offset.
+    if (shrank) panel.value.scrollTo({ top: target, behavior: "instant" });
+    else glide.glideTo(target);
   }
 
   /** Follow the end again, as before the reader scrolled. */

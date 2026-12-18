@@ -231,8 +231,11 @@ describe("ProjectWorkBlock", () => {
         startedAt: Date.now() - 2_500,
       }),
     );
-    expect(current().text()).toContain("Thinking (2.5s)");
-    expect(current().text()).toContain("Read it first.");
+    // Thinking being written is itself the last step.
+    expect(current().exists()).toBe(false);
+    expect(wrapper.get('[data-slot="work-thinking-timer"]').text()).toBe(
+      "Thinking (2.5s)",
+    );
     await wrapper.setProps(segment([step], { kind: "writing", key: "a1:1" }));
     expect(current().text()).toBe("Writing");
     // Also while an earlier call of the same message waits to run.
@@ -248,6 +251,67 @@ describe("ProjectWorkBlock", () => {
     expect(current().exists()).toBe(false);
     await wrapper.setProps(segment([step]));
     expect(current().exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("streams the thinking being written whole, then folds it into its line", async () => {
+    vi.useFakeTimers();
+    const step = { kind: "tool" as const, key: "a1:0", toolCall: read };
+    const thinking = (text: string): WorkSegment => ({
+      key: "a1:0",
+      live: true,
+      entries: [step],
+      activity: {
+        kind: "thinking",
+        key: "a1:1",
+        active: true,
+        text,
+        startedAt: Date.now(),
+      },
+    });
+    const wrapper = mountBlock(thinking("Read it first."));
+    await wrapper.get('[data-slot="work-block-header"]').trigger("click");
+    const panel = () => wrapper.find('[data-slot="work-thinking-panel"]');
+    expect(panel().text()).toContain("Read it first.");
+    expect(wrapper.find('[data-slot="work-thinking-line"]').exists()).toBe(
+      false,
+    );
+    await wrapper.setProps({
+      segment: thinking("Read it first.\n\nThen the tests"),
+    });
+    await vi.advanceTimersByTimeAsync(200);
+    // The paragraph still being written shows too.
+    expect(panel().text()).toContain("Read it first.");
+    expect(panel().text()).toContain("Then the tests");
+
+    const row = wrapper.get('[data-slot="work-thinking"]').element;
+    const body = panel().element;
+    await wrapper.setProps({
+      segment: {
+        key: "a1:0",
+        live: true,
+        entries: [
+          step,
+          {
+            kind: "thinking",
+            key: "a1:1",
+            thinking: "Read it first.\n\nThen the tests.",
+          },
+        ],
+        activity: { kind: "preparing", key: "a1:2" },
+      },
+    });
+    // The same row goes on: its panel folds while the line takes its place.
+    expect(wrapper.get('[data-slot="work-thinking"]').element).toBe(row);
+    expect(panel().element).toBe(body);
+    expect(wrapper.get('[data-slot="work-thinking-fold"]').classes()).toContain(
+      "grid-rows-[0fr]",
+    );
+    expect(wrapper.get('[data-slot="work-thinking-line"]').text()).toBe(
+      "Read it first. Then the tests.",
+    );
+    await vi.advanceTimersByTimeAsync(500);
+    expect(panel().exists()).toBe(false);
     wrapper.unmount();
   });
 

@@ -325,9 +325,8 @@ From top to bottom:
      of the line, so it stays one paragraph behind. The second line shows
      the latest text the agent wrote between steps, looking like reply text
      (interactive interface blocks in it render live, as in a reply),
-     fading out as a newer one fades in. Tool calls and reasoning do not
-     stream: a tool call appears once its parameters are complete, a
-     reasoning run once it has ended. When a turn starts with text and then
+     fading out as a newer one fades in. A tool call appears once its
+     parameters are complete; reasoning streams only in the opened block. When a turn starts with text and then
      calls a tool, the block's first line unfolds smoothly above that text.
      Text written after the latest step
      streams into the second line; if the agent then goes on working it
@@ -351,10 +350,15 @@ From top to bottom:
      lined up with the tools' text), cut off at the end (clicking it opens
      a "Reasoning" dialog with the whole run), and the text written between
      steps in grey behind a message icon, also lined up with the tools'
-     text. While the turn works, the open panel scrolls smoothly to each
+     text. Reasoning still being written shows in full instead: under
+     "Thinking (…)", it streams into a smaller scrolling panel that follows
+     its newest line, until the user scrolls up in it (back at the bottom, it
+     follows again). When that reasoning ends, the panel folds up smoothly as
+     "Thinking (…)" fades into the one line; with reduced motion enabled, it
+     changes at once. While the turn works, the open panel scrolls smoothly to each
      new step, until the user scrolls up in it (back at the bottom, it
      follows again), and its last row says what is going on now: the running
-     tool call, "Thinking (…)" with its latest finished paragraph, "Writing",
+     tool call, the reasoning being written, "Writing",
      "Preparing a tool call", or "Working" between steps. An interim answer stays in the
      transcript as reply text, and the work after it starts a new work block
      below it. An interim answer streams in right below its block; the

@@ -28,6 +28,7 @@ import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
+import { nestedScrollerTakes } from "@/components/ui/message-scroller/nestedScroll";
 import { prefersReducedMotion } from "@/lib/animateScroll";
 import { DURATION_MS, EASE_OUT_EXPO } from "@/lib/motion";
 import { useThinkingDuration } from "@/composables/useThinkingDuration";
@@ -37,7 +38,7 @@ import ProjectToolCallMarker from "./ProjectToolCallMarker.vue";
 import ProjectToolIcons from "./ProjectToolIcons.vue";
 import ProjectWorkText from "./ProjectWorkText.vue";
 import ProjectWorkThinkingLabel from "./ProjectWorkThinkingLabel.vue";
-import type { WorkSegment } from "./standardTranscript";
+import type { WorkEntry, WorkSegment } from "./standardTranscript";
 import {
   countToolKinds,
   isDeniedTool,
@@ -356,17 +357,59 @@ const follow = useFollowingPanel({
 const scrollableAttr = follow.scrollableAttr;
 
 /**
- * What the panel's last row says is going on now. A running tool call is
- * already the last step, so it needs no such row, unless the next call is
- * being written; between steps the row stays
- * as "Working", so the list does not shrink and grow again.
+ * The panel's steps: the finished ones, then the thinking being written. It
+ * has the key it keeps as an entry, so its row stays the same component when
+ * it ends and can fold into one line.
+ */
+const steps = computed<(WorkEntry & { live?: boolean; startedAt?: number })[]>(
+  () => {
+    const current = activity.value;
+    if (current?.kind !== "thinking" || !current.active)
+      return [...props.segment.entries];
+    return [
+      ...props.segment.entries,
+      {
+        kind: "thinking",
+        key: current.key,
+        thinking: current.text ?? "",
+        startedAt: current.startedAt,
+        live: true,
+      },
+    ];
+  },
+);
+
+/**
+ * The reader scrolls the panel, unless the wheel is taken by the thinking
+ * being written, which scrolls on its own: the panel then keeps following.
+ */
+function handlePanelWheel(event: WheelEvent): void {
+  const element = panel.value;
+  if (
+    element &&
+    event.deltaY !== 0 &&
+    nestedScrollerTakes(
+      event.target,
+      element,
+      event.deltaY < 0 ? "start" : "end",
+    )
+  )
+    return;
+  follow.markUserIntent();
+}
+
+/**
+ * What the panel's last row says is going on now. Thinking being written and
+ * a running tool call are already the last step, so they need no such row,
+ * unless the next call is being written; between steps the row stays as
+ * "Working", so the list does not shrink and grow again.
  */
 const currentStep = computed(() => {
   const current = activity.value;
   if (current?.kind === "preparing") return "preparing";
   if (!current || toolCalls.value.some(isRunningTool)) return undefined;
   if (current.kind === "writing") return "writing";
-  return current.kind === "thinking" && current.active ? "thinking" : "working";
+  return current.kind === "thinking" && current.active ? undefined : "working";
 });
 
 /**
@@ -561,13 +604,13 @@ const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
           :data-scrollable="scrollableAttr"
           class="following-panel-fade mt-2 max-h-72 overflow-y-auto overscroll-contain pr-1.5 pl-6"
           @scroll.passive="follow.handleScroll"
-          @wheel.passive="follow.markUserIntent"
+          @wheel.passive="handlePanelWheel"
           @touchstart.passive="follow.markUserIntent"
           @pointerdown.passive="follow.markUserIntent"
           @keydown.passive="follow.markUserIntent"
         >
           <div ref="panelBody" class="flex flex-col gap-1">
-            <template v-for="entry in segment.entries" :key="entry.key">
+            <template v-for="entry in steps" :key="entry.key">
               <ProjectToolCallMarker
                 v-if="entry.kind === 'tool'"
                 :tool-call="entry.toolCall"
@@ -585,6 +628,8 @@ const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
               <ProjectThinkingLine
                 v-else-if="entry.kind === 'thinking'"
                 :thinking="entry.thinking"
+                :streaming="entry.live"
+                :started-at="entry.startedAt"
               />
               <!-- In the reply's size, grey among the step markers, with its
                  icon and text in their columns. The icon's box is as tall
@@ -611,8 +656,7 @@ const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
                 </div>
               </div>
             </template>
-            <!-- In the steps' columns; thinking has no icon, as a finished run
-               has none. -->
+            <!-- In the steps' columns. -->
             <Marker
               v-if="currentStep"
               data-slot="work-block-current"
@@ -620,7 +664,7 @@ const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
             >
               <MarkerIcon>
                 <PenLineIcon v-if="currentStep === 'writing'" />
-                <Spinner v-else-if="currentStep !== 'thinking'" />
+                <Spinner v-else />
               </MarkerIcon>
               <MarkerContent class="truncate">
                 <span v-if="currentStep === 'working'" class="shimmer">{{
