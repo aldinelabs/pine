@@ -176,6 +176,19 @@ describe("Octavo models", () => {
     expect(models[0].contextWindow).toBeGreaterThan(128_000);
   });
 
+  it("names a variant after its model and keeps the id it is called by", async () => {
+    names = { "openai/gpt-6.3-astra": { name: "GPT-6.3 Astra" } };
+    respond = () => modelList("gpt-6.3-astra:fast", "made-up:fast");
+    await saveKey();
+    const models = await octavoModels();
+    expect(models.map(({ id, name }) => [id, name])).toEqual([
+      ["gpt-6.3-astra:fast", "GPT-6.3 Astra (Fast)"],
+      ["made-up:fast", "made-up:fast"],
+    ]);
+    expect(models[0].reasoning).toBe(true);
+    expect(models[0].contextWindow).toBeGreaterThan(128_000);
+  });
+
   it("does not save a key Octavo rejects", async () => {
     respond = () => json({ error: {} }, 401);
     await expect(

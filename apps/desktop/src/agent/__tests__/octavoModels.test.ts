@@ -150,6 +150,11 @@ describe("describeOctavoModel", () => {
     expect(describeId(undefined, "Last name").name).toBe("Last name");
     expect(describeId().name).toBe(luna.name);
     expect(describeId().contextWindow).toBe(luna.contextWindow);
+    expect(describeModel("gpt-6-luna:fast")).toMatchObject({
+      id: "gpt-6-luna:fast",
+      name: `${luna.name} (Fast)`,
+      contextWindow: luna.contextWindow,
+    });
   });
 
   it("lets Octavo lower a limit and switch an ability off", () => {

@@ -1,5 +1,6 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { nameWithVariant, splitModelVariant } from "../shared/modelVariant";
 import type {
   LookupModelMetadataRequest,
   PineModelMetadata,
@@ -50,6 +51,17 @@ export class ModelMetadataService {
   }
 
   async lookup(
+    request: LookupModelMetadataRequest,
+  ): Promise<PineModelMetadata> {
+    const { modelId, variant } = splitModelVariant(request.modelId);
+    const metadata = await this.lookupModel({ ...request, modelId });
+    return {
+      ...metadata,
+      modelName: nameWithVariant(metadata.modelName, variant),
+    };
+  }
+
+  private async lookupModel(
     request: LookupModelMetadataRequest,
   ): Promise<PineModelMetadata> {
     this.catalog ??= await this.readCache();

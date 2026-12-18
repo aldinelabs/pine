@@ -3,6 +3,7 @@ import {
   type Api,
   type Model,
 } from "@earendil-works/pi-ai";
+import { nameWithVariant, splitModelVariant } from "../shared/modelVariant";
 import { OCTAVO_PROVIDER_ID } from "../shared/octavo";
 
 type Fields = Record<string, unknown>;
@@ -90,8 +91,10 @@ export function describeOctavoModel(
 ): OctavoModel {
   const { listed, info, params } = facts;
   const upstream = upstreamModels(info, params);
+  const { modelId, variant } = splitModelVariant(id);
   const byId =
-    (listing && findReference(listing.sourceId, known)) ?? known.findById(id);
+    (listing && findReference(listing.sourceId, known)) ??
+    known.findById(modelId);
   const match =
     upstream
       .map(({ provider, model }) => known.find(provider, model))
@@ -108,7 +111,10 @@ export function describeOctavoModel(
   return {
     id,
     // Names Octavo made up are in no catalog and show as they are.
-    name: listing?.modelName ?? previousName ?? byId?.name ?? id,
+    name:
+      listing?.modelName ??
+      previousName ??
+      (byId ? nameWithVariant(byId.name, variant) : id),
     provider: OCTAVO_PROVIDER_ID,
     api: "openai-completions",
     baseUrl,

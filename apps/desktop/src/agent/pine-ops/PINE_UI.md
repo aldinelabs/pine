@@ -1424,8 +1424,9 @@ the user opens themselves do not pulse.
     the key also has a total limit. When Octavo limits single models of the key, Usage also
     has "Limits by model": each such model with what is left, a bar, used /
     limit and the next reset, then a note that a model not
-    listed has no limit of its own. Models show their display names, or the id
-    Octavo uses when none is known. A name with `*`, such as `gpt-*`, is one
+    listed has no limit of its own. Models show their display names, with
+    a variant in brackets, such as "(Fast)" for an id ending in `:fast`, or the
+    id Octavo uses when none is known. A name with `*`, such as `gpt-*`, is one
     limit shared by every model it fits. If the key has only such limits,
     Remaining says "No total limit; see the limits by model below" and Next
     reset says "Resets by model". Every Octavo bar, here and in the context
