@@ -355,11 +355,12 @@ describe(".usage and .todo", () => {
         contextWindow: 200_000,
         percent: 25,
         cost: 0.42,
-        cacheHitRate: 0.8,
+        cacheHitRate: 80,
       };
     const result = await run(ctx, ".i");
     expect(result.text).toContain("Model alpha");
     expect(result.text).toContain("25%");
+    expect(result.text).toContain("cache hit 80%");
     expect(result.text).toContain("$0.42");
     expect(result.text).toContain("12 messages");
   });
@@ -378,7 +379,7 @@ describe(".usage and .todo", () => {
         contextWindow: 200_000,
         percent: 25,
         cost: 0.5,
-        cacheHitRate: 0.8,
+        cacheHitRate: 80,
       };
     const result = await run(ctx, ".i");
     expect(result.text).toContain("¥3.60");

@@ -615,7 +615,7 @@ async function usage(ctx: CommandContext): Promise<CommandResult> {
         : {}),
       ...(usageData?.cacheHitRate !== null &&
       usageData?.cacheHitRate !== undefined
-        ? { cacheHitPercent: usageData.cacheHitRate * 100 }
+        ? { cacheHitPercent: usageData.cacheHitRate }
         : {}),
       ...(usageData ? { costUsd: usageData.cost } : {}),
       currency: ctx.host.currency?.(),
