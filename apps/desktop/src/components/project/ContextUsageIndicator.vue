@@ -381,16 +381,18 @@ async function compactContext(): Promise<void> {
             class="h-[0.85em] w-[0.11em] shrink-0 bg-current opacity-55"
             aria-hidden="true"
           />
-          <span class="flex items-baseline gap-1.5">
+          <span class="flex items-center gap-1.5">
             <span data-testid="context-usage-trigger-cost" class="tabular-nums">
               {{ triggerCostText }}
             </span>
+            <!-- Centered as a pill; the padding centers its glyphs on the
+                 figures, which sit a touch lower. -->
             <Badge
               v-if="isPeakTime"
               data-testid="context-usage-trigger-peak"
               data-icon="inline-end"
               variant="destructive"
-              class="-my-1"
+              class="-my-1 pt-[2.5px]"
             >
               {{ t("project.composer.contextUsage.peak") }}
             </Badge>
@@ -489,7 +491,7 @@ async function compactContext(): Promise<void> {
           <FieldTitle class="block min-w-0 truncate">
             {{ t("project.composer.contextUsage.cost") }}
           </FieldTitle>
-          <span class="flex shrink-0 items-baseline gap-1.5 whitespace-nowrap">
+          <span class="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
             <span
               class="font-medium tabular-nums"
               :class="limitReached ? 'text-destructive' : ''"
@@ -506,7 +508,7 @@ async function compactContext(): Promise<void> {
               v-if="isPeakTime"
               data-testid="cost-peak"
               variant="destructive"
-              class="-my-1"
+              class="-my-1 pt-[2.5px]"
             >
               {{ t("project.composer.contextUsage.peak") }}
             </Badge>
