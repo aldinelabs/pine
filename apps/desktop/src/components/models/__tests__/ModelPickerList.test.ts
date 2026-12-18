@@ -6,7 +6,7 @@ import { createAppI18n } from "@/app/i18n";
 import { Command, CommandInput } from "@/components/ui/command";
 import type { PineModelCatalog, PineModelDescriptor } from "@/shared/models";
 import { resolveModelIcon } from "@/lib/provider-icons";
-import { useModelsStore } from "@/stores/models";
+import { pineModelKey, useModelsStore } from "@/stores/models";
 import ModelPickerList from "../ModelPickerList.vue";
 
 vi.mock("@tanstack/vue-virtual", async (importOriginal) => {
@@ -106,6 +106,7 @@ function mountList(
   purpose: Purpose = "session",
   view: "models" | "providers" = "models",
   shown: PineModelCatalog = catalog,
+  favoriteKeys: string[] = [],
 ) {
   const pinia = createPinia();
   setActivePinia(pinia);
@@ -113,11 +114,11 @@ function mountList(
 
   const Host = defineComponent({
     components: { Command, CommandInput, ModelPickerList },
-    setup: () => ({ purpose, view }),
+    setup: () => ({ favoriteKeys, purpose, view }),
     template: `
       <Command>
         <CommandInput placeholder="search" />
-        <ModelPickerList :favorite-keys="[]" :purpose="purpose" :view="view" />
+        <ModelPickerList :favorite-keys="favoriteKeys" :purpose="purpose" :view="view" />
       </Command>
     `,
   });
@@ -136,9 +137,9 @@ function rowValues(wrapper: ReturnType<typeof mountList>): (string | null)[] {
     .map((row) => row.attributes("data-value") ?? null);
 }
 
-function mediaRowValues(
+function pickerRowValues(
   wrapper: ReturnType<typeof mountList>,
-  kind: "image" | "video",
+  kind: "image" | "video" | "model",
 ): (string | null)[] {
   return wrapper
     .findAll(`[data-picker-row=${kind}]`)
@@ -188,7 +189,7 @@ describe("ModelPickerList", () => {
     const wrapper = mountList("image");
 
     expect(wrapper.text()).toContain("推荐的模型");
-    expect(mediaRowValues(wrapper, "image")).toEqual([
+    expect(pickerRowValues(wrapper, "image")).toEqual([
       "OpenRouter GPT Image 1 openai/gpt-image-1",
       "OpenRouter Nano Banana Pro google/gemini-3-pro-image",
       "OpenRouter GPT Image 1 openai/gpt-image-1",
@@ -231,8 +232,34 @@ describe("ModelPickerList", () => {
     const wrapper = mountList("video");
 
     expect(wrapper.text()).not.toContain("推荐的模型");
-    expect(mediaRowValues(wrapper, "video")).toEqual([
+    expect(pickerRowValues(wrapper, "video")).toEqual([
       "OpenRouter Video A vendor/video-a",
+    ]);
+  });
+
+  it("lists Octavo's models right after favorites and recommendations", () => {
+    const astra = model("astra", "Astra", "octavo", "Octavo");
+    const sonnet = catalog.models[2];
+    const wrapper = mountList(
+      "session",
+      "models",
+      {
+        ...catalog,
+        models: [...catalog.models, astra],
+        providers: [
+          ...catalog.providers,
+          { ...catalog.providers[0], id: "octavo", name: "Octavo" },
+        ],
+      },
+      [pineModelKey(sonnet)],
+    );
+    expect(pickerRowValues(wrapper, "model")).toEqual([
+      "Anthropic Claude Sonnet 4 claude-sonnet-4",
+      "Z.AI GLM 4.6 glm-4.6",
+      "Octavo Astra astra",
+      "Z.AI GLM 4.5 Air glm-4.5-air",
+      "Z.AI GLM 4.6 glm-4.6",
+      "Anthropic Claude Sonnet 4 claude-sonnet-4",
     ]);
   });
 

@@ -143,6 +143,7 @@ const providerModelGroups = computed(() =>
     .map((provider) => ({
       heading: provider.name,
       id: `provider:${provider.id}`,
+      isFeatured: isFeatured(provider),
       models: modelsStore.models.filter(
         (model) => model.providerId === provider.id,
       ),
@@ -170,7 +171,8 @@ const modelGroups = computed(() =>
         modelsStore.isRecommended(model),
       ),
     },
-    ...providerModelGroups.value,
+    ...providerModelGroups.value.filter((group) => group.isFeatured),
+    ...providerModelGroups.value.filter((group) => !group.isFeatured),
   ].filter((group) => group.models.length > 0),
 );
 
@@ -237,7 +239,7 @@ function modelRowText(model: { id: string; name: string }): string {
   return `${model.name}${model.id}`;
 }
 
-/** Aldine's own service leads the provider list, set apart by a border. */
+/** Aldine's own service leads the other providers in both lists. */
 function isFeatured(provider: PineProviderDescriptor): boolean {
   return provider.id === OCTAVO_PROVIDER_ID;
 }
