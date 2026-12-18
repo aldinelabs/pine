@@ -58,6 +58,7 @@ import {
   type ComputerUseController,
 } from "../computer-use/tools";
 import { UI_WORKBENCH_STATE_TOOL_NAME } from "../../shared/workbench";
+import { getLatestResponse } from "../runtime/context-metrics";
 import { TODO_REMINDER_HEADING } from "../runtime/progress-reminders";
 import { writePineUserProfile, writeToolGroupEnabled } from "../pineSettings";
 import {
@@ -90,6 +91,29 @@ function assistantMessage(
     timestamp: Date.now(),
   };
 }
+
+describe("getLatestResponse", () => {
+  it("finds the last assistant message on the branch", () => {
+    const timestamp = new Date().toISOString();
+    const entry = (id: string, message: unknown) =>
+      ({
+        type: "message",
+        id,
+        parentId: null,
+        timestamp,
+        message,
+      }) as SessionEntry;
+    const last = assistantMessage(2, 0, 0);
+    expect(
+      getLatestResponse([
+        entry("1", assistantMessage(1, 0, 0)),
+        entry("2", last),
+        entry("3", { role: "user", content: "Next", timestamp: 0 }),
+      ]),
+    ).toBe(last);
+    expect(getLatestResponse([])).toBeUndefined();
+  });
+});
 
 describe("getLatestCacheHitRate", () => {
   it("uses the latest assistant request", () => {

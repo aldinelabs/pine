@@ -1835,6 +1835,7 @@ export default {
         utilization: "Utilización",
         cost: "Coste de la conversación",
         cacheHitRate: "Tasa de aciertos de caché",
+        responseSpeed: "Velocidad de respuesta",
         unknown: "Desconocido",
         compactNow: "Compactar el contexto ahora",
         compacting: "Compactando…",

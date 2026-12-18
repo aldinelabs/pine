@@ -533,6 +533,7 @@ describe("ProjectRuntimeRegistry", () => {
       percent: 43.2,
       cost: 0.1234,
       cacheHitRate: null,
+      responseSpeed: null,
     };
 
     try {
@@ -1571,6 +1572,7 @@ describe("ProjectRuntimeRegistry with interfaces that are not windows", () => {
       percent: 0.5,
       cost: 0,
       cacheHitRate: null,
+      responseSpeed: null,
     };
     try {
       await registry.open(wechat, project, pathsFor(dataRoot));

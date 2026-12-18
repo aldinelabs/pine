@@ -1842,6 +1842,7 @@ export default {
         utilization: "Auslastung",
         cost: "Kosten der Unterhaltung",
         cacheHitRate: "Cache-Trefferquote",
+        responseSpeed: "Antworttempo",
         unknown: "Unbekannt",
         compactNow: "Kontext jetzt verdichten",
         compacting: "Wird verdichtet…",

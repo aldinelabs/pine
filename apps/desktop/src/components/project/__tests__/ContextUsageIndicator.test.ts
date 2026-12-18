@@ -10,7 +10,10 @@ import ContextUsageIndicator from "../ContextUsageIndicator.vue";
 
 const passthroughStub = { template: "<div><slot /></div>" };
 
-async function mountWithCost(cost: number) {
+async function mountWithCost(
+  cost: number,
+  responseSpeed: number | null = null,
+) {
   Object.defineProperty(window, "pine", {
     configurable: true,
     value: {
@@ -28,6 +31,7 @@ async function mountWithCost(cost: number) {
           percent: 10,
           cost,
           cacheHitRate: null,
+          responseSpeed,
         },
       }),
     },
@@ -70,6 +74,7 @@ describe("ContextUsageIndicator", () => {
             percent: 50,
             cost: 0.25,
             cacheHitRate: 75.5,
+            responseSpeed: null,
           },
         }),
       },
@@ -118,6 +123,7 @@ describe("ContextUsageIndicator", () => {
             percent: 50,
             cost: 0.25,
             cacheHitRate: null,
+            responseSpeed: null,
           },
         }),
       },
@@ -158,6 +164,7 @@ describe("ContextUsageIndicator", () => {
             percent: 1,
             cost: 0.25,
             cacheHitRate: null,
+            responseSpeed: null,
           },
         }),
       },
@@ -194,6 +201,22 @@ describe("ContextUsageIndicator", () => {
     expect(store.costLimitFor("session-limit")).toBeNull();
     store.setCostLimit("session-limit", null);
   });
+
+  it.each([
+    [82.4, "≈ 82 tok/s"],
+    [7.25, "≈ 7.3 tok/s"],
+  ])("shows a response speed of %d", async (speed, expected) => {
+    const { wrapper } = await mountWithCost(0, speed);
+    const row = wrapper.get('[data-testid="response-speed"]');
+    expect(row.get("dt").text()).toBe("Response speed");
+    expect(row.get("dd").text()).toBe(expected);
+  });
+
+  it("hides the response speed when it could not be measured", async () => {
+    const { wrapper } = await mountWithCost(0);
+    expect(wrapper.find('[data-testid="response-speed"]').exists()).toBe(false);
+  });
+
   it("shows the session cost beside the percentage", async () => {
     const { wrapper } = await mountWithCost(0.4249);
     const trigger = wrapper.get('[data-slot="context-usage-trigger"]');

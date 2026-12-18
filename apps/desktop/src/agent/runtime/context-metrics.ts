@@ -20,6 +20,18 @@ export function getLatestCacheHitRate(
   return latestCacheHitRate ?? null;
 }
 
+/** The latest assistant response on a session branch. */
+export function getLatestResponse(
+  branch: readonly SessionEntry[],
+): AssistantMessage | undefined {
+  for (let index = branch.length - 1; index >= 0; index -= 1) {
+    const entry = branch[index];
+    if (entry?.type === "message" && entry.message.role === "assistant")
+      return entry.message;
+  }
+  return undefined;
+}
+
 function cacheHitRateForMessage(message: AssistantMessage): number | undefined {
   const promptTokens =
     message.usage.input + message.usage.cacheRead + message.usage.cacheWrite;

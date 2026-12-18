@@ -461,6 +461,7 @@ export class SessionDirectory {
           percent: event.percent,
           cost: event.cost,
           cacheHitRate: event.cacheHitRate,
+          responseSpeed: event.responseSpeed,
         };
         break;
       case "steering-queue":

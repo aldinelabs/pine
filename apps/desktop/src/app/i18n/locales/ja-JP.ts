@@ -1813,6 +1813,7 @@ export default {
         utilization: "使用率",
         cost: "会話のコスト",
         cacheHitRate: "キャッシュヒット率",
+        responseSpeed: "応答速度",
         unknown: "不明",
         compactNow: "コンテキストを今すぐ圧縮",
         compacting: "圧縮中…",

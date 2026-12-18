@@ -13,6 +13,7 @@ import {
   AssistantMessageUpdateCompactor,
   coalesceAssistantMessageUpdates,
 } from "../messageStream";
+import { ResponseSpeedMeter } from "./response-speed";
 import { failedResponseEntry } from "./retry";
 import { sessionSummary } from "./session-state";
 import type { LiveAgentSession } from "./session-state";
@@ -124,6 +125,11 @@ export class PineAgentEventForwarder {
    */
   private readonly emittedSummaries = new Map<string, string>();
 
+  /** Times the response each session is receiving. */
+  private readonly responseMeters = new Map<string, ResponseSpeedMeter>();
+  /** Measured speeds, by the message object that Pi also saves. */
+  private readonly responseSpeeds = new WeakMap<object, number>();
+
   constructor(private readonly options: PineAgentEventForwarderOptions) {}
 
   clearSession(sessionId: string): void {
@@ -133,6 +139,7 @@ export class PineAgentEventForwarder {
     this.clearToolUpdates(sessionId);
     this.activeCompactionIds.delete(sessionId);
     this.streamedMessages.delete(sessionId);
+    this.responseMeters.delete(sessionId);
     this.emittedSummaries.delete(sessionId);
   }
 
@@ -151,6 +158,11 @@ export class PineAgentEventForwarder {
     return this.streamedMessages.get(sessionId)?.get(messageId);
   }
 
+  /** Estimated tokens per second of a response received since Pine started. */
+  responseSpeed(message: object): number | null {
+    return this.responseSpeeds.get(message) ?? null;
+  }
+
   forward(session: AgentSession, event: AgentSessionEvent): void {
     const sessionId = session.sessionId;
     // Live tool output goes out before anything that follows it.
@@ -159,6 +171,7 @@ export class PineAgentEventForwarder {
     switch (event.type) {
       case "message_start":
       case "message_end": {
+        this.timeResponse(sessionId, event);
         const messageId =
           event.type === "message_start"
             ? randomUUID()
@@ -209,6 +222,9 @@ export class PineAgentEventForwarder {
         break;
       }
       case "message_update": {
+        this.responseMeters
+          .get(sessionId)
+          ?.record(event.assistantMessageEvent.type);
         const messageId = this.activeMessageIds.get(sessionId) ?? randomUUID();
         let stream = this.messageUpdateCompactors.get(sessionId);
         if (!stream || stream.messageId !== messageId) {
@@ -346,6 +362,23 @@ export class PineAgentEventForwarder {
       default:
         break;
     }
+  }
+
+  private timeResponse(
+    sessionId: string,
+    event: Extract<
+      AgentSessionEvent,
+      { type: "message_start" | "message_end" }
+    >,
+  ): void {
+    if (event.message.role !== "assistant") return;
+    if (event.type === "message_start") {
+      this.responseMeters.set(sessionId, new ResponseSpeedMeter());
+      return;
+    }
+    const speed = this.responseMeters.get(sessionId)?.finish(event.message);
+    this.responseMeters.delete(sessionId);
+    if (speed != null) this.responseSpeeds.set(event.message, speed);
   }
 
   private emitSessionSummary(session: AgentSession, always: boolean): void {

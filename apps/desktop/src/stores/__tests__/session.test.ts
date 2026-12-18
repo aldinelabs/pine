@@ -41,6 +41,7 @@ const contextUsage: PineContextUsage = {
   percent: 43.2,
   cost: 0.1234,
   cacheHitRate: null,
+  responseSpeed: null,
 };
 
 describe("session store", () => {
@@ -1914,6 +1915,7 @@ describe("session store", () => {
       percent: 0.5,
       cost: 0.01,
       cacheHitRate: null,
+      responseSpeed: null,
     });
     expect(store.contextUsage).toBeNull();
 
@@ -1925,6 +1927,7 @@ describe("session store", () => {
       percent: 43.2,
       cost: 0.1234,
       cacheHitRate: 75.5,
+      responseSpeed: 82,
     });
 
     expect(store.contextUsage).toEqual({
@@ -1933,6 +1936,7 @@ describe("session store", () => {
       percent: 43.2,
       cost: 0.1234,
       cacheHitRate: 75.5,
+      responseSpeed: 82,
     });
   });
 
@@ -1966,6 +1970,7 @@ describe("session store", () => {
       contextWindow: 200_000,
       percent: 0.1,
       cacheHitRate: null,
+      responseSpeed: null,
     };
     listener?.({ ...usage, cost: 0.9 });
     expect(abortSession).not.toHaveBeenCalled();

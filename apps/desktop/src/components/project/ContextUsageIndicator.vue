@@ -280,6 +280,13 @@ const cacheHitRateText = computed(() =>
     : `${usage.value.cacheHitRate.toFixed(1)}%`,
 );
 
+/** Marked as an estimate; a decimal only where it makes a difference. */
+const responseSpeedText = computed(() => {
+  const speed = usage.value?.responseSpeed;
+  if (speed == null) return null;
+  return `≈ ${speed.toFixed(speed < 10 ? 1 : 0)} tok/s`;
+});
+
 async function compactContext(): Promise<void> {
   if (!activeSession.value || isCompacting.value) return;
   isCompacting.value = true;
@@ -415,6 +422,16 @@ async function compactContext(): Promise<void> {
               {{ t("project.composer.contextUsage.cacheHitRate") }}
             </dt>
             <dd class="font-medium tabular-nums">{{ cacheHitRateText }}</dd>
+          </div>
+          <div
+            v-if="responseSpeedText"
+            data-testid="response-speed"
+            class="flex items-baseline justify-between gap-4 whitespace-nowrap"
+          >
+            <dt class="text-muted-foreground">
+              {{ t("project.composer.contextUsage.responseSpeed") }}
+            </dt>
+            <dd class="font-medium tabular-nums">{{ responseSpeedText }}</dd>
           </div>
         </dl>
         <Button

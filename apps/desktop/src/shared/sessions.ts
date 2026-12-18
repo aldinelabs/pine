@@ -823,6 +823,8 @@ export interface PineContextUsage {
   cost: number;
   /** Latest assistant request's prompt-cache hit rate, when reported. */
   cacheHitRate: number | null;
+  /** Latest response's estimated output tokens per second, when measured. */
+  responseSpeed: number | null;
 }
 
 export interface ResumeSessionResult {

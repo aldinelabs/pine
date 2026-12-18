@@ -1791,6 +1791,7 @@ export default {
         utilization: "사용률",
         cost: "대화 비용",
         cacheHitRate: "캐시 적중률",
+        responseSpeed: "응답 속도",
         unknown: "알 수 없음",
         compactNow: "지금 컨텍스트 압축",
         compacting: "압축 중…",

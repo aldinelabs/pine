@@ -356,6 +356,7 @@ describe(".usage and .todo", () => {
         percent: 25,
         cost: 0.42,
         cacheHitRate: 80,
+        responseSpeed: null,
       };
     const result = await run(ctx, ".i");
     expect(result.text).toContain("Model alpha");
@@ -380,6 +381,7 @@ describe(".usage and .todo", () => {
         percent: 25,
         cost: 0.5,
         cacheHitRate: 80,
+        responseSpeed: null,
       };
     const result = await run(ctx, ".i");
     expect(result.text).toContain("¥3.60");

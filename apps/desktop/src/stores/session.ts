@@ -2153,6 +2153,7 @@ export const useSessionStore = defineStore("session", () => {
         percent: event.percent,
         cost: event.cost,
         cacheHitRate: event.cacheHitRate,
+        responseSpeed: event.responseSpeed,
       };
       contextUsage.value = usage;
       const cached = sessionCache.get(event.sessionId);

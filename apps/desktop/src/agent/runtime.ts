@@ -344,7 +344,10 @@ import {
   toolNamesForAutomationRun,
   toolNamesForMcpAuthoringState,
 } from "./runtime/session-state";
-import { getLatestCacheHitRate } from "./runtime/context-metrics";
+import {
+  getLatestCacheHitRate,
+  getLatestResponse,
+} from "./runtime/context-metrics";
 import {
   createSessionSummaryCompactionExtension,
   createSubmitSessionSummaryToolDefinition,
@@ -3964,6 +3967,7 @@ export class PineAgentRuntime {
     if (!usage) return undefined;
     const hasCacheUsage =
       stats.tokens.cacheRead > 0 || stats.tokens.cacheWrite > 0;
+    const response = getLatestResponse(session.sessionManager.getBranch());
     return {
       tokens: usage.tokens,
       contextWindow: usage.contextWindow,
@@ -3971,6 +3975,9 @@ export class PineAgentRuntime {
       cost: stats.cost,
       cacheHitRate: hasCacheUsage
         ? getLatestCacheHitRate(session.sessionManager.getEntries())
+        : null,
+      responseSpeed: response
+        ? this.eventForwarder.responseSpeed(response)
         : null,
     };
   }

@@ -1720,6 +1720,7 @@ export default {
         utilization: "佔用率",
         cost: "對話花費",
         cacheHitRate: "快取命中率",
+        responseSpeed: "回應速度",
         unknown: "未知",
         compactNow: "立即壓縮上下文",
         compacting: "正在壓縮……",

@@ -1840,6 +1840,7 @@ export default {
         utilization: "Utilisation",
         cost: "Coût de la conversation",
         cacheHitRate: "Taux de réussite du cache",
+        responseSpeed: "Vitesse de réponse",
         unknown: "Inconnu",
         compactNow: "Compacter le contexte maintenant",
         compacting: "Compactage…",

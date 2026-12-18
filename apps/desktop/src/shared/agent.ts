@@ -340,6 +340,9 @@ export type PineAgentEvent =
       /** Latest assistant request's prompt-cache hit rate, or null when the
        * provider has not reported cache usage. */
       cacheHitRate: number | null;
+      /** Latest response's estimated output tokens per second, or null when
+       * it could not be measured. */
+      responseSpeed: number | null;
     }
   | {
       type: "compaction-start";

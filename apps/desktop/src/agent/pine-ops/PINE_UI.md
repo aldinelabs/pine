@@ -838,9 +838,17 @@ From top to bottom:
      charged anything; models without pricing show no cost, and turning off
      Show cost in Pine Settings › General hides it here. It opens a
      popover with a Context section (tokens used, context
-     window, utilization, cache hit rate, Compact context now) and a Cost
+     window, utilization, cache hit rate, Response speed, Compact context
+     now) and a Cost
      section (conversation cost, in the currency chosen in Pine Settings ›
-     General) with a Session cost limit switch and amount. Reaching the limit
+     General) with a Session cost limit switch and amount. Response speed is
+     an estimate ("≈ 82 tok/s") for the last response alone: the output
+     tokens the provider reported over the time they took to arrive, without
+     the wait before the first one. Reasoning the provider hides or only
+     summarizes is left out. The row is absent when the last response was
+     stopped, failed, was too short or arrived all at once, when the provider
+     reports no usable token count, and after Pine restarts until the next
+     response. Reaching the limit
      stops the running session and blocks new prompts until the limit is raised
      or cleared; it can be set before a session starts. The notice that says
      so has "Learn why" (with Guide buttons on), which opens the tokens and

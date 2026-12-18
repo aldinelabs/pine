@@ -1802,6 +1802,7 @@ export default {
         utilization: "Utilization",
         cost: "Conversation cost",
         cacheHitRate: "Cache hit rate",
+        responseSpeed: "Response speed",
         unknown: "Unknown",
         compactNow: "Compact context now",
         compacting: "Compacting…",

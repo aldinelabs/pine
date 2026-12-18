@@ -342,6 +342,52 @@ describe("PineAgentEventForwarder context usage", () => {
   });
 });
 
+describe("PineAgentEventForwarder response speed", () => {
+  it("keeps each response's speed with its message", () => {
+    const now = vi.spyOn(performance, "now");
+    const { forward, forwarder } = createForwarder();
+    const respond = (durationMs: number, stopReason = "stop") => {
+      const message = {
+        role: "assistant",
+        content: [{ type: "text", text: "word".repeat(100) }],
+        usage: { output: 100 },
+        stopReason,
+      };
+      const delta = (at: number) => {
+        now.mockReturnValue(at);
+        forward({
+          type: "message_update",
+          message,
+          assistantMessageEvent: {
+            type: "text_delta",
+            contentIndex: 0,
+            delta: "word",
+            partial: message,
+          },
+        });
+      };
+      forward({ type: "message_start", message: { ...message } });
+      delta(4_000);
+      delta(4_000 + durationMs);
+      now.mockReturnValue(60_000);
+      forward({ type: "message_end", message });
+      return message;
+    };
+    try {
+      const first = respond(1_000);
+      const second = respond(2_000);
+      const stopped = respond(1_000, "aborted");
+
+      expect(forwarder.responseSpeed(first)).toBe(100);
+      expect(forwarder.responseSpeed(second)).toBe(50);
+      expect(forwarder.responseSpeed(stopped)).toBeNull();
+    } finally {
+      now.mockRestore();
+      forwarder.dispose();
+    }
+  });
+});
+
 describe("PineAgentEventForwarder session summaries", () => {
   function createSummaryForwarder() {
     const emitted: PineAgentEvent[] = [];

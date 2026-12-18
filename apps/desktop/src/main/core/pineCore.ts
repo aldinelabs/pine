@@ -906,6 +906,7 @@ export class PineCore {
         percent: agentEvent.percent,
         cost: agentEvent.cost,
         cacheHitRate: agentEvent.cacheHitRate,
+        responseSpeed: agentEvent.responseSpeed,
       });
     } else if (agentEvent.type === "session-updated") {
       this.runtimes.updateSessionSummary(
