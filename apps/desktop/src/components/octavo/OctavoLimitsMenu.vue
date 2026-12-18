@@ -4,6 +4,7 @@ import { useTimeoutFn } from "@vueuse/core";
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 import OctavoBudgetRow from "@/components/octavo/OctavoBudgetRow.vue";
+import OctavoBudgetWindowList from "@/components/octavo/OctavoBudgetWindowList.vue";
 import OctavoModelBudgetList from "@/components/octavo/OctavoModelBudgetList.vue";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,18 +13,23 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { usePhoneLayout } from "@/composables/usePhoneLayout";
-import type { OctavoModelBudget } from "@/shared/octavo";
+import type {
+  OctavoBudgetWindow,
+  OctavoLimit,
+  OctavoModelBudget,
+} from "@/shared/octavo";
 
 /**
- * A row of a popover that opens the limits by model beside it, as a submenu
- * does: resting the mouse on it is enough, and a tap, Enter or Space works
+ * A row of a popover that opens the key's separate limits beside it, as a
+ * submenu does: resting the mouse on it is enough, and a tap, Enter or Space works
  * where there is no hover. It is a popover because a real submenu only works
  * inside a menu.
  */
 defineProps<{
   budgets: OctavoModelBudget[];
-  /** The key's own limit, where the row shows a model's instead. */
-  total?: Omit<OctavoModelBudget, "model">;
+  windows: OctavoBudgetWindow[];
+  /** The key's total limit, where the row shows another instead. */
+  total?: OctavoLimit;
 }>();
 
 const { t } = useI18n();
@@ -121,18 +127,18 @@ function keepFocus(event: Event): void {
       <div
         tabindex="0"
         role="region"
-        :aria-label="t('preferences.octavo.modelLimits')"
-        class="min-h-0 overflow-y-auto p-4 outline-hidden"
+        :aria-label="t('project.composer.contextUsage.octavo')"
+        class="flex min-h-0 flex-col gap-4 overflow-y-auto p-4 outline-hidden"
       >
         <OctavoBudgetRow
           v-if="total"
           data-testid="octavo-total-budget"
-          class="mb-4"
           :name="t('preferences.octavo.wholeKey')"
           :budget="total"
           whole-key
         />
-        <OctavoModelBudgetList :budgets="budgets" />
+        <OctavoBudgetWindowList v-if="windows.length > 0" :windows="windows" />
+        <OctavoModelBudgetList v-if="budgets.length > 0" :budgets="budgets" />
       </div>
     </PopoverContent>
   </Popover>

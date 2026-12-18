@@ -201,6 +201,7 @@ export default {
       keyUnnamed: "Clave de Octavo",
       usageGroup: "Uso",
       used: "Usado",
+      usedInTightestWindow: "Usado en la ventana más ajustada ({period})",
       usedOfProjected: "{used} usado, {projected} previsto hasta ahora",
       remaining: "Restante",
       noLimit: "Sin límite",
@@ -211,6 +212,9 @@ export default {
       resetsOn: "Se reinicia el {date}",
       every: "cada {period}",
       resetsByModel: "Según el modelo",
+      windows: "Límites por ventana de tiempo",
+      windowsNote: "Cada ventana se cuenta por separado.",
+      window: "Ventana de límite: {period}",
       modelLimits: "Límites por modelo",
       otherModels:
         "Los modelos que no aparecen aquí no tienen un límite propio.",

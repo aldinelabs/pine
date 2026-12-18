@@ -4,7 +4,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { handleError } from "@/app/errors/errorHandler";
 import HelpGuideButton from "@/components/help/HelpGuideButton.vue";
-import OctavoModelBudgetMenu from "@/components/octavo/OctavoModelBudgetMenu.vue";
+import OctavoLimitsMenu from "@/components/octavo/OctavoLimitsMenu.vue";
 import OctavoUsageBar from "@/components/octavo/OctavoUsageBar.vue";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel, FieldTitle } from "@/components/ui/field";
@@ -19,6 +19,7 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
+import { useOctavoResetFormat } from "@/composables/useOctavoResetFormat";
 import { formatTokenCount } from "@/lib/format-token-count";
 import { findOctavoModelBudget, OCTAVO_PROVIDER_ID } from "@/shared/octavo";
 import { useAppearanceStore } from "@/stores/appearance";
@@ -28,6 +29,7 @@ import { octavoUsedPercent, useOctavoStore } from "@/stores/octavo";
 import { useSessionStore } from "@/stores/session";
 
 const { locale, t } = useI18n();
+const { formatResetTime, formatWindow } = useOctavoResetFormat();
 const sessionStore = useSessionStore();
 const { activeSession, contextUsage: usage } = storeToRefs(sessionStore);
 const currencyStore = useCurrencyStore();
@@ -53,62 +55,83 @@ watch([isOpen, usesOctavo], ([open, octavo]) => {
   if (open && octavo) void octavoStore.load();
 });
 
-/** Limits single models have open from the row, beside the key's own. */
-const octavoModelBudgets = computed(
-  () => octavoStore.usage?.modelBudgets ?? [],
-);
-
 /**
- * The limit of the model this conversation uses. Once the key's own limit is
- * used up that one stops every model, so it is shown instead.
+ * The limit of the model this conversation uses. Once a limit on the whole key
+ * is used up that one stops every model, so it is shown instead.
  */
 const octavoCurrentBudget = computed(() => {
   if (octavoStore.isLimitReached) return undefined;
   const modelId = modelsStore.selectionFor(activeSession.value?.id)?.modelId;
   return modelId
-    ? findOctavoModelBudget(octavoModelBudgets.value, modelId)
+    ? findOctavoModelBudget(octavoStore.usage?.modelBudgets ?? [], modelId)
     : undefined;
 });
+
+/** The limit the row shows; undefined when none applies here. */
+const octavoShownLimit = computed(
+  () =>
+    octavoStore.reachedLimit ??
+    octavoCurrentBudget.value ??
+    octavoStore.keyLimit,
+);
 
 /** What the row shows; the amount used and the limit are of the same thing. */
 const octavoFigures = computed(() => {
   const current = octavoStore.usage;
   if (!current) return null;
-  const { spent, limit, resetPeriod, resetAt } =
-    octavoCurrentBudget.value ?? current;
-  const details = [
-    octavoCurrentBudget.value && t("preferences.octavo.currentModel"),
-    // Without a total limit the key's date resets nothing shown here.
-    resetAt && !(limit == null && octavoStore.hasOnlyModelBudgets)
-      ? t("preferences.octavo.resetsOn", {
-          date: new Intl.DateTimeFormat(locale.value, {
-            dateStyle: "medium",
-          }).format(new Date(resetAt)),
-        })
-      : undefined,
-  ];
+  const shown = octavoShownLimit.value;
+  const { spent, resetPeriod, resetAt } = shown ?? current;
+  const window = octavoStore.tightestWindow;
+  const details =
+    window && shown === window
+      ? [
+          t("preferences.octavo.window", {
+            period: formatWindow(window.resetPeriod),
+          }),
+          // A window can end within the day, so the time matters.
+          resetAt ? resetsOn(formatResetTime(resetAt)) : undefined,
+        ]
+      : [
+          octavoCurrentBudget.value && t("preferences.octavo.currentModel"),
+          // Without a limit on the key its date resets nothing shown here.
+          resetAt && (shown || !octavoStore.hasOnlyModelBudgets)
+            ? resetsOn(formatDay(resetAt))
+            : undefined,
+        ];
   return {
     spent,
-    limit,
+    limit: shown?.limit,
     resetPeriod,
     resetAt,
-    isLimitReached: limit != null && octavoUsedPercent(spent, limit) >= 100,
+    isLimitReached:
+      shown !== undefined && octavoUsedPercent(spent, shown.limit) >= 100,
     details: details.filter(Boolean).join(" · "),
   };
 });
 
-/** The key's own limit, for the submenu while the row shows a model's. */
-const octavoTotal = computed(() => {
-  const current = octavoStore.usage;
-  if (!octavoCurrentBudget.value || current?.limit == null) return undefined;
-  const { spent, limit, resetPeriod, resetAt } = current;
-  return {
-    spent,
-    limit,
-    remaining: Math.max(0, limit - spent),
-    resetPeriod,
-    resetAt,
-  };
+function resetsOn(date: string | undefined): string {
+  return t("preferences.octavo.resetsOn", { date });
+}
+
+function formatDay(time: string): string {
+  return new Intl.DateTimeFormat(locale.value, { dateStyle: "medium" }).format(
+    new Date(time),
+  );
+}
+
+/** The separate limits that open from the row, unless it shows them all. */
+const octavoMenu = computed(() => {
+  const { modelBudgets = [], budgetWindows = [] } = octavoStore.usage ?? {};
+  const total =
+    octavoShownLimit.value === octavoStore.totalLimit
+      ? undefined
+      : octavoStore.totalLimit;
+  const isRepeat =
+    modelBudgets.length === 0 &&
+    budgetWindows.length <= (octavoStore.totalLimit ? 0 : 1);
+  return isRepeat
+    ? undefined
+    : { budgets: modelBudgets, windows: budgetWindows, total };
 });
 
 const RING_RADIUS = 8;
@@ -493,11 +516,11 @@ async function compactContext(): Promise<void> {
 
         <Field data-testid="octavo-section" class="gap-2 p-2.5">
           <component
-            :is="octavoModelBudgets.length > 0 ? OctavoModelBudgetMenu : 'div'"
+            :is="octavoMenu ? OctavoLimitsMenu : 'div'"
             v-bind="
-              octavoModelBudgets.length > 0
-                ? { budgets: octavoModelBudgets, total: octavoTotal }
-                : { class: 'flex items-baseline justify-between gap-4' }
+              octavoMenu ?? {
+                class: 'flex items-baseline justify-between gap-4',
+              }
             "
           >
             <FieldTitle>

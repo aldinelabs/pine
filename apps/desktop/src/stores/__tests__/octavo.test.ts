@@ -27,7 +27,7 @@ it("asks again only when the figures are old or it is told to", async () => {
   await store.load();
   await store.load();
   expect(getOctavoUsage).toHaveBeenCalledTimes(1);
-  expect(store.usedPercent).toBe(20);
+  expect(store.keyLimit).toMatchObject({ spent: 10, remaining: 40 });
   await store.load({ force: true });
   expect(getOctavoUsage).toHaveBeenCalledTimes(2);
 });
@@ -50,11 +50,11 @@ it("keeps the last figures beside a failure and retries next time", async () => 
   expect(store.problem).toBeNull();
 });
 
-it("has no share without a limit and is full at a zero limit", async () => {
+it("stands for no limit without one and is full at a zero limit", async () => {
   const store = useOctavoStore();
   getOctavoUsage.mockResolvedValueOnce(ready(10, null));
   await store.load();
-  expect(store.usedPercent).toBeNull();
+  expect(store.keyLimit).toBeUndefined();
   getOctavoUsage.mockResolvedValueOnce(ready(0, 0));
   await store.load({ force: true });
   expect(store.isLimitReached).toBe(true);
@@ -88,6 +88,46 @@ it("tells a key limited only by model from one without any limit", async () => {
   expect(await load(50, modelBudgets)).toBe(false);
   expect(await load(null, modelBudgets)).toBe(true);
   // One model's limit says nothing about the key as a whole.
-  expect(store.usedPercent).toBeNull();
+  expect(store.keyLimit).toBeUndefined();
   expect(store.isLimitReached).toBe(false);
+});
+
+it("lets the tightest window stand for a key without a total", async () => {
+  const store = useOctavoStore();
+  const window = (
+    resetPeriod: string,
+    remaining: number,
+    resetAt?: string,
+  ) => ({
+    resetPeriod,
+    limit: 10,
+    spent: 10 - remaining,
+    remaining,
+    resetAt,
+  });
+  const load = async (
+    limit: number | null,
+    budgetWindows: ReturnType<typeof window>[],
+  ) => {
+    getOctavoUsage.mockResolvedValueOnce({
+      status: "ready",
+      usage: { spent: 20, limit, budgetWindows },
+    });
+    await store.load({ force: true });
+  };
+  await load(null, [window("5h", 4), window("7d", 2)]);
+  expect(store.keyLimit).toMatchObject({ resetPeriod: "7d", remaining: 2 });
+  expect(store.isLimitReached).toBe(false);
+
+  await load(50, [window("5h", 4), window("7d", 2)]);
+  expect(store.keyLimit).toMatchObject({ limit: 50, remaining: 30 });
+
+  // Either used-up window stops the key, the later one for longer.
+  await load(50, [
+    window("5h", 0, "2027-01-01T05:00:00.000Z"),
+    window("7d", 0, "2027-01-04T00:00:00.000Z"),
+  ]);
+  expect(store.isLimitReached).toBe(true);
+  expect(store.reachedLimit).toMatchObject({ resetPeriod: "7d" });
+  expect(store.keyLimit).toMatchObject({ limit: 50 });
 });

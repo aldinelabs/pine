@@ -200,6 +200,7 @@ export default {
       keyUnnamed: "Clé Octavo",
       usageGroup: "Utilisation",
       used: "Utilisé",
+      usedInTightestWindow: "Utilisé dans la fenêtre la plus serrée ({period})",
       usedOfProjected: "{used} utilisés, {projected} prévus à ce stade",
       remaining: "Restant",
       noLimit: "Sans limite",
@@ -211,6 +212,9 @@ export default {
       resetsOn: "Réinitialisation le {date}",
       every: "tous les {period}",
       resetsByModel: "Selon le modèle",
+      windows: "Limites par fenêtre de temps",
+      windowsNote: "Chaque fenêtre est comptée séparément.",
+      window: "Fenêtre de limite : {period}",
       modelLimits: "Limites par modèle",
       otherModels:
         "Les modèles absents de cette liste n’ont pas de limite propre.",

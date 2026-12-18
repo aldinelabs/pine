@@ -4,14 +4,14 @@ import { useI18n } from "vue-i18n";
 import OctavoUsageBar from "@/components/octavo/OctavoUsageBar.vue";
 import { FieldDescription } from "@/components/ui/field";
 import { useOctavoResetFormat } from "@/composables/useOctavoResetFormat";
-import type { OctavoModelBudget } from "@/shared/octavo";
+import type { OctavoLimit } from "@/shared/octavo";
 import { useCurrencyStore } from "@/stores/currency";
 import { octavoUsedPercent } from "@/stores/octavo";
 
 /** One Octavo limit: what is left of it, a bar, and how it resets. */
 const props = defineProps<{
   name: string;
-  budget: Omit<OctavoModelBudget, "model">;
+  budget: OctavoLimit;
   /** The key's own limit rather than one model's. */
   wholeKey?: boolean;
 }>();

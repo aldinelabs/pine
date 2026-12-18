@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { handleError } from "@/app/errors/errorHandler";
 import ProviderAuthDialog from "@/components/models/ProviderAuthDialog.vue";
+import OctavoBudgetWindowList from "@/components/octavo/OctavoBudgetWindowList.vue";
 import OctavoModelBudgetList from "@/components/octavo/OctavoModelBudgetList.vue";
 import OctavoUsageBar from "@/components/octavo/OctavoUsageBar.vue";
 import {
@@ -32,10 +33,10 @@ import { useOctavoResetFormat } from "@/composables/useOctavoResetFormat";
 import { OCTAVO_PROVIDER_ID, OCTAVO_PROVIDER_NAME } from "@/shared/octavo";
 import { useCurrencyStore } from "@/stores/currency";
 import { useModelsStore } from "@/stores/models";
-import { useOctavoStore } from "@/stores/octavo";
+import { octavoUsedPercent, useOctavoStore } from "@/stores/octavo";
 
 const { locale, t } = useI18n();
-const { formatResetTime, formatPeriod } = useOctavoResetFormat();
+const { formatResetTime, formatPeriod, formatWindow } = useOctavoResetFormat();
 const modelsStore = useModelsStore();
 const octavoStore = useOctavoStore();
 const currencyStore = useCurrencyStore();
@@ -52,19 +53,34 @@ const models = computed(() =>
   modelsStore.models.filter((model) => model.providerId === OCTAVO_PROVIDER_ID),
 );
 
+/** The figures at the top: the limit that stands for the key, if any. */
+const summary = computed(() => {
+  const limit = octavoStore.keyLimit;
+  const window = octavoStore.totalLimit
+    ? undefined
+    : octavoStore.tightestWindow;
+  return {
+    limit,
+    label: window
+      ? t("preferences.octavo.usedInTightestWindow", {
+          period: formatWindow(window.resetPeriod),
+        })
+      : t("preferences.octavo.used"),
+    isUsedUp:
+      limit !== undefined && octavoUsedPercent(limit.spent, limit.limit) >= 100,
+  };
+});
+
 const remainingText = computed(() => {
-  const current = usage.value;
-  if (!current) return "";
-  if (current.limit != null) {
-    return currencyStore.format(Math.max(0, current.limit - current.spent), 2);
-  }
+  const { limit } = summary.value;
+  if (limit) return currencyStore.format(limit.remaining, 2);
   return octavoStore.hasOnlyModelBudgets
     ? t("preferences.octavo.noTotalLimit")
     : t("preferences.octavo.noLimit");
 });
 
 const resetText = computed(() => {
-  const current = usage.value;
+  const current = summary.value.limit ?? usage.value;
   if (!current) return null;
   if (octavoStore.hasOnlyModelBudgets) {
     return t("preferences.octavo.resetsByModel");
@@ -197,29 +213,29 @@ async function disconnect(): Promise<void> {
           <template v-if="usage">
             <div class="flex flex-col gap-2">
               <div class="flex items-baseline justify-between gap-4">
-                <FieldTitle>{{ t("preferences.octavo.used") }}</FieldTitle>
+                <FieldTitle>{{ summary.label }}</FieldTitle>
                 <span
                   data-testid="octavo-used"
                   class="text-lg font-semibold tabular-nums"
-                  :class="octavoStore.isLimitReached ? 'text-destructive' : ''"
+                  :class="summary.isUsedUp ? 'text-destructive' : ''"
                 >
-                  {{ currencyStore.format(usage.spent, 2) }}
+                  {{ currencyStore.format((summary.limit ?? usage).spent, 2) }}
                   <span
-                    v-if="usage.limit != null"
+                    v-if="summary.limit"
                     class="text-sm font-normal text-muted-foreground"
                   >
-                    / {{ currencyStore.format(usage.limit, 2) }}
+                    / {{ currencyStore.format(summary.limit.limit, 2) }}
                   </span>
                 </span>
               </div>
               <OctavoUsageBar
-                v-if="usage.limit != null"
-                :spent="usage.spent"
-                :limit="usage.limit"
-                :reset-period="usage.resetPeriod"
-                :reset-at="usage.resetAt"
+                v-if="summary.limit"
+                :spent="summary.limit.spent"
+                :limit="summary.limit.limit"
+                :reset-period="summary.limit.resetPeriod"
+                :reset-at="summary.limit.resetAt"
                 whole-key
-                :label="t('preferences.octavo.used')"
+                :label="summary.label"
               />
             </div>
             <dl class="flex flex-col gap-2 text-sm">
@@ -258,6 +274,10 @@ async function disconnect(): Promise<void> {
             <FieldDescription v-if="octavoStore.isLimitReached">
               {{ t("preferences.octavo.limitReached") }}
             </FieldDescription>
+            <OctavoBudgetWindowList
+              v-if="usage.budgetWindows?.length"
+              :windows="usage.budgetWindows"
+            />
             <OctavoModelBudgetList
               v-if="usage.modelBudgets?.length"
               :budgets="usage.modelBudgets"

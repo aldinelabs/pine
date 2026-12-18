@@ -11,6 +11,7 @@ import { openAICompletionsApi } from "@earendil-works/pi-ai/api/openai-completio
 import {
   OCTAVO_PROVIDER_ID,
   OCTAVO_PROVIDER_NAME,
+  type OctavoBudgetWindow,
   type OctavoModelBudget,
   type OctavoUsage,
   type OctavoUsageResult,
@@ -233,6 +234,7 @@ function parseUsage(body: unknown): OctavoUsage | undefined {
   const requestsPerMinute = amount(info.rpm_limit);
   const tokensPerMinute = amount(info.tpm_limit);
   const modelBudgets = parseModelBudgets(info);
+  const budgetWindows = parseBudgetWindows(info);
   return {
     ...(typeof info.key_alias === "string" && info.key_alias
       ? { keyName: info.key_alias }
@@ -246,6 +248,7 @@ function parseUsage(body: unknown): OctavoUsage | undefined {
     ...(requestsPerMinute === undefined ? {} : { requestsPerMinute }),
     ...(tokensPerMinute === undefined ? {} : { tokensPerMinute }),
     ...(modelBudgets.length > 0 ? { modelBudgets } : {}),
+    ...(budgetWindows.length > 0 ? { budgetWindows } : {}),
   };
 }
 
@@ -272,11 +275,45 @@ function parseModelBudgets(info: Record<string, unknown>): OctavoModelBudget[] {
       model,
       limit,
       spent,
-      remaining: Math.max(0, Math.round((limit - spent) * 1e6) / 1e6),
+      remaining: remainingOf(limit, spent),
       ...(resetPeriod ? { resetPeriod } : {}),
       ...(resetAt ? { resetAt } : {}),
     };
   });
+}
+
+/** The key's limits per stretch of time; like the models', never a failure. */
+function parseBudgetWindows(
+  info: Record<string, unknown>,
+): OctavoBudgetWindow[] {
+  const windows = Array.isArray(info.budget_limits) ? info.budget_limits : [];
+  const usage = isRecord(info.budget_limits_usage)
+    ? info.budget_limits_usage
+    : {};
+  return windows.filter(isRecord).flatMap((config) => {
+    const resetPeriod =
+      text(config.budget_duration) ?? text(config.time_period);
+    const limit = amount(config.max_budget) ?? amount(config.budget_limit);
+    if (!resetPeriod || limit === undefined) return [];
+    const used = isRecord(usage[resetPeriod]) ? usage[resetPeriod] : {};
+    const spent = amount(used.current_spend) ?? 0;
+    const resetAt =
+      isoTime(config.reset_at) ??
+      isoTime(used.budget_reset_at) ??
+      isoTime(used.reset_at);
+    return {
+      limit,
+      spent,
+      remaining: remainingOf(limit, spent),
+      resetPeriod,
+      ...(resetAt ? { resetAt } : {}),
+    };
+  });
+}
+
+/** Rounded, so that binary fractions do not leave a stray remainder. */
+function remainingOf(limit: number, spent: number): number {
+  return Math.max(0, Math.round((limit - spent) * 1e6) / 1e6);
 }
 
 function text(value: unknown): string | undefined {

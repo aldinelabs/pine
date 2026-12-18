@@ -198,6 +198,7 @@ export default {
       keyUnnamed: "Ключ Octavo",
       usageGroup: "Использование",
       used: "Использовано",
+      usedInTightestWindow: "Использовано в самом тесном окне ({period})",
       usedOfProjected:
         "Использовано {used}, ожидалось к этому моменту {projected}",
       remaining: "Осталось",
@@ -209,6 +210,9 @@ export default {
       resetsOn: "Сброс {date}",
       every: "период: {period}",
       resetsByModel: "Отдельно для каждой модели",
+      windows: "Лимиты по периодам",
+      windowsNote: "Каждый период считается отдельно.",
+      window: "Период лимита: {period}",
       modelLimits: "Лимиты по моделям",
       otherModels: "У моделей, которых здесь нет, нет отдельного лимита.",
       wholeKey: "Весь ключ",

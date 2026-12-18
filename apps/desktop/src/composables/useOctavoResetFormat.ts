@@ -21,5 +21,10 @@ export function useOctavoResetFormat() {
     return period ? t("preferences.octavo.every", { period }) : undefined;
   }
 
-  return { formatResetTime, formatPeriod };
+  /** How long a window of that period lasts, as Octavo writes it if unknown. */
+  function formatWindow(resetPeriod: string): string {
+    return formatOctavoPeriod(resetPeriod, locale.value) ?? resetPeriod;
+  }
+
+  return { formatResetTime, formatPeriod, formatWindow };
 }

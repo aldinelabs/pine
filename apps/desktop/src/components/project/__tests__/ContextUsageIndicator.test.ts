@@ -2,7 +2,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
-import OctavoModelBudgetMenu from "@/components/octavo/OctavoModelBudgetMenu.vue";
+import OctavoLimitsMenu from "@/components/octavo/OctavoLimitsMenu.vue";
 import { useAppearanceStore } from "@/stores/appearance";
 import { useModelsStore } from "@/stores/models";
 import { useSessionStore } from "@/stores/session";
@@ -324,7 +324,7 @@ describe("ContextUsageIndicator", () => {
           const line = section.find('[data-testid="octavo-usage-details"]');
           return line.exists() ? line.text() : null;
         },
-        menu: () => section.findComponent(OctavoModelBudgetMenu),
+        menu: () => section.findComponent(OctavoLimitsMenu),
       };
     }
 
@@ -396,6 +396,66 @@ describe("ContextUsageIndicator", () => {
       );
       expect(amount()).toBe("$12.50 / $12.50");
       expect(details()).toBe("Resets Jan 15, 2027");
+    });
+
+    const budgetWindows = [
+      {
+        resetPeriod: "5h",
+        limit: 5,
+        spent: 1,
+        remaining: 4,
+        resetAt: "2027-01-01T12:00:00.000Z",
+      },
+      { resetPeriod: "7d", limit: 20, spent: 10, remaining: 10 },
+    ];
+
+    it("shows the tightest window of a key without a total", async () => {
+      const { amount, details, menu } = await mountWithUsage(
+        { ...key, limit: null, budgetWindows },
+        "model-a",
+      );
+      expect(amount()).toBe("$1.00 / $5.00");
+      // With the time: a window of hours ends within the day.
+      expect(details()).toMatch(
+        /^Limit window: 5 hours · Resets Jan 1, 2027, \d+:00/,
+      );
+      expect(menu().props("windows")).toHaveLength(2);
+    });
+
+    it("does not open a menu that only repeats the one window", async () => {
+      const { amount, menu } = await mountWithUsage(
+        { ...key, limit: null, budgetWindows: budgetWindows.slice(0, 1) },
+        "model-a",
+      );
+      expect(amount()).toBe("$1.00 / $5.00");
+      expect(menu().exists()).toBe(false);
+    });
+
+    it("shows a used-up window before a total or a model's limit", async () => {
+      const [first, second] = budgetWindows;
+      const { amount, details, menu } = await mountWithUsage(
+        {
+          ...key,
+          limit: 50,
+          modelBudgets,
+          budgetWindows: [first, { ...second, spent: 20, remaining: 0 }],
+        },
+        "model-a",
+      );
+      expect(amount()).toBe("$20.00 / $20.00");
+      expect(details()).toBe("Limit window: 7 days");
+      expect(menu().props("total")).toMatchObject({ limit: 50 });
+    });
+
+    it("prefers a model's limit, then a total, over open windows", async () => {
+      const { amount, select, menu } = await mountWithUsage(
+        { ...key, limit: 50, modelBudgets, budgetWindows },
+        "model-a",
+      );
+      expect(amount()).toBe("$2.50 / $10.00");
+      await select("model-c");
+      expect(amount()).toBe("$12.50 / $50.00");
+      expect(menu().props("windows")).toHaveLength(2);
     });
 
     it("has nothing to open without limits by model", async () => {

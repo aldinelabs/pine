@@ -171,3 +171,64 @@ it("keeps the total above the limits by model when the key has both", async () =
     "Models not listed here have no limit of their own.",
   );
 });
+
+const budgetWindows = [
+  { resetPeriod: "7d", limit: 20, spent: 12, remaining: 8 },
+  {
+    resetPeriod: "5h",
+    limit: 5,
+    spent: 2,
+    remaining: 3,
+    resetAt: "2027-01-01T12:00:00.000Z",
+  },
+];
+
+it("sums up a key without a total by its tightest window", async () => {
+  getOctavoUsage.mockResolvedValue({
+    status: "ready",
+    usage: { spent: 30, limit: null, budgetWindows, modelBudgets },
+  });
+  const wrapper = mountSettings(true);
+  await flushPromises();
+  const text = (id: string) => wrapper.get(`[data-testid="${id}"]`).text();
+  expect(text("octavo-usage")).toContain(
+    "Used in the tightest window (5 hours)",
+  );
+  expect(text("octavo-used")).toMatch(/\$2\.00\s*\/ \$5\.00/);
+  expect(text("octavo-remaining")).toBe("$3.00");
+  expect(text("octavo-reset")).toMatch(/2027.* · every 5 hours/);
+  const rows = wrapper.findAll('[data-testid="octavo-budget-windows"] li');
+  expect(rows.map((row) => row.get("span").text())).toEqual([
+    "7 days",
+    "5 hours",
+  ]);
+  expect(text("octavo-budget-windows")).toContain(
+    "Each window is counted separately.",
+  );
+  expect(wrapper.find('[data-testid="octavo-model-budgets"]').exists()).toBe(
+    true,
+  );
+});
+
+it("keeps the total on top and says when a window is used up", async () => {
+  getOctavoUsage.mockResolvedValue({
+    status: "ready",
+    usage: {
+      spent: 30,
+      limit: 50,
+      budgetWindows: [{ resetPeriod: "5h", limit: 5, spent: 5, remaining: 0 }],
+    },
+  });
+  const wrapper = mountSettings(true);
+  await flushPromises();
+  const used = wrapper.get('[data-testid="octavo-used"]');
+  expect(used.text()).toMatch(/\$30\.00\s*\/ \$50\.00/);
+  expect(used.classes()).not.toContain("text-destructive");
+  expect(wrapper.text()).toContain("This key has used up its limit.");
+  expect(
+    wrapper
+      .get('[data-testid="octavo-budget-windows"]')
+      .find(".text-destructive")
+      .exists(),
+  ).toBe(true);
+});

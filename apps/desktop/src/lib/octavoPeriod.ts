@@ -5,6 +5,7 @@ const UNITS: Record<string, string> = {
   d: "day",
   w: "week",
   mo: "month",
+  y: "year",
 };
 
 /** The words Octavo also takes for a period. */
@@ -18,7 +19,7 @@ const WORDS: Record<string, string> = {
 function parsePeriod(
   period: string,
 ): { count: number; unit: string } | undefined {
-  const match = /^(\d+)(mo|[smhdw])$/.exec(WORDS[period] ?? period);
+  const match = /^(\d+)(mo|[smhdwy])$/.exec(WORDS[period] ?? period);
   return match ? { count: Number(match[1]), unit: match[2] } : undefined;
 }
 
@@ -49,7 +50,7 @@ const UNIT_MS: Record<string, number> = {
  * 0–100 share of the current period that has passed at `now`; undefined when
  * the period's bounds are not known or `now` is outside them.
  *
- * Octavo resets a key's own "30d" limit on the 1st of each month, while a
+ * Octavo resets a key's own "30d" limits on the 1st of each month, while a
  * model's "30d" is 30 days from its first use, hence `wholeKey`.
  */
 export function octavoElapsedPercent(
@@ -61,9 +62,10 @@ export function octavoElapsedPercent(
   if (!period || Number.isNaN(end)) return undefined;
   const { count, unit } = period;
   const isMonthly = limit.wholeKey === true && count === 30 && unit === "d";
+  const months = isMonthly ? 1 : unit === "y" ? count * 12 : count;
   const start =
-    unit === "mo" || isMonthly
-      ? monthsBefore(end, isMonthly ? 1 : count)
+    unit === "mo" || unit === "y" || isMonthly
+      ? monthsBefore(end, months)
       : end - count * UNIT_MS[unit];
   // Past its end the figures are those of the period before.
   if (!(start < end) || now < start || now >= end) return undefined;

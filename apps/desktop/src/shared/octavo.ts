@@ -10,10 +10,8 @@ export interface DiscoverOctavoModelsResult {
   connected: boolean;
 }
 
-/** A limit Octavo keeps for one model of a key; amounts are in US dollars. */
-export interface OctavoModelBudget {
-  /** As Octavo names the limit; see `findOctavoModelBudget`. */
-  model: string;
+/** A spending limit and what is used of it; amounts are in US dollars. */
+export interface OctavoLimit {
   limit: number;
   spent: number;
   remaining: number;
@@ -21,6 +19,20 @@ export interface OctavoModelBudget {
   resetPeriod?: string;
   /** ISO time of the next reset; absent until Octavo has planned one. */
   resetAt?: string;
+}
+
+/** A limit Octavo keeps for one model of a key. */
+export interface OctavoModelBudget extends OctavoLimit {
+  /** As Octavo names the limit; see `findOctavoModelBudget`. */
+  model: string;
+}
+
+/**
+ * A limit on everything a key spends within one stretch of time, such as five
+ * hours. A key can have several; using up any of them stops the key.
+ */
+export interface OctavoBudgetWindow extends OctavoLimit {
+  resetPeriod: string;
 }
 
 /** What one Octavo key has used and may use; amounts are in US dollars. */
@@ -37,6 +49,8 @@ export interface OctavoUsage {
   tokensPerMinute?: number;
   /** In Octavo's order; absent when no model has a limit of its own. */
   modelBudgets?: OctavoModelBudget[];
+  /** In Octavo's order; absent when the key has none. */
+  budgetWindows?: OctavoBudgetWindow[];
 }
 
 /**

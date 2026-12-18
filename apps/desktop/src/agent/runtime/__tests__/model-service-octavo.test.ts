@@ -351,6 +351,54 @@ describe("Octavo usage", () => {
     ).toEqual({ status: "ready", usage: { spent: 1, limit: null } });
   });
 
+  it("reads the limits the key has per stretch of time", async () => {
+    const info = {
+      spend: 3,
+      max_budget: null,
+      budget_limits: [
+        {
+          budget_duration: "7d",
+          max_budget: 20,
+          reset_at: "2027-01-04T00:00:00+00:00",
+        },
+        { time_period: "5h", budget_limit: 0.3 },
+        { budget_duration: "30d", max_budget: 40 },
+        { budget_duration: "1d" },
+        { max_budget: 5 },
+        "1h",
+      ],
+      budget_limits_usage: {
+        "7d": { current_spend: 25 },
+        "5h": { current_spend: 0.1, budget_reset_at: "2027-01-01T05:00:00Z" },
+        "12h": { current_spend: 1 },
+      },
+    };
+    expect(await usageWith(() => json({ info }))).toEqual({
+      status: "ready",
+      usage: {
+        spent: 3,
+        limit: null,
+        budgetWindows: [
+          {
+            limit: 20,
+            spent: 25,
+            remaining: 0,
+            resetPeriod: "7d",
+            resetAt: "2027-01-04T00:00:00.000Z",
+          },
+          {
+            limit: 0.3,
+            spent: 0.1,
+            remaining: 0.2,
+            resetPeriod: "5h",
+            resetAt: "2027-01-01T05:00:00.000Z",
+          },
+          { limit: 40, spent: 0, remaining: 40, resetPeriod: "30d" },
+        ],
+      },
+    });
+  });
+
   it("reads the limits single models have, in Octavo's order", async () => {
     const info = {
       spend: 3,
@@ -401,10 +449,13 @@ describe("Octavo usage", () => {
     {},
     { model_max_budget: {}, model_max_budget_usage: {} },
     { model_max_budget: null, model_max_budget_usage: null },
+    { budget_limits: null, budget_limits_usage: null },
+    { budget_limits: [], budget_limits_usage: {} },
+    { budget_limits: { "5h": 5 }, budget_limits_usage: [] },
     { model_max_budget: [1], model_max_budget_usage: "none" },
     { model_max_budget: { a: null, b: { max_budget: "5" } } },
   ])(
-    "keeps the key's own figures when no model has a limit (%#)",
+    "keeps the key's own figures without separate limits (%#)",
     async (extra) => {
       const info = { spend: 1, max_budget: 50, ...extra };
       const result = await usageWith(() => json({ info }));

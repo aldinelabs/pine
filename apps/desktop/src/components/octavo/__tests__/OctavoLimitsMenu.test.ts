@@ -3,15 +3,16 @@ import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 import { createAppI18n } from "@/app/i18n";
-import OctavoModelBudgetMenu from "../OctavoModelBudgetMenu.vue";
+import OctavoLimitsMenu from "../OctavoLimitsMenu.vue";
 
 function mountMenu() {
   const pinia = createPinia();
   setActivePinia(pinia);
-  return mount(OctavoModelBudgetMenu, {
+  return mount(OctavoLimitsMenu, {
     attachTo: document.body,
     props: {
       budgets: [{ model: "model-a", limit: 10, spent: 2.5, remaining: 7.5 }],
+      windows: [],
     },
     slots: { default: "Octavo usage" },
     global: { plugins: [pinia, createAppI18n("en-US")] },
@@ -113,4 +114,20 @@ it("puts the key's own limit above the limits by model", async () => {
   expect(total?.textContent).toContain("Whole key");
   expect(total?.textContent).toContain("$30.00 left");
   expect(total?.textContent).toContain("$20.00 / $50.00");
+});
+
+it("lists the key's windows and leaves out a list that is empty", async () => {
+  await wrapper.setProps({
+    budgets: [],
+    windows: [{ resetPeriod: "5h", limit: 10, spent: 4, remaining: 6 }],
+  });
+  await trigger().trigger("click", { detail: 0 });
+  await wait(0);
+  const windows = document.querySelector(
+    '[data-testid="octavo-budget-windows"]',
+  );
+  expect(windows?.textContent).toContain("Limit windows");
+  expect(windows?.textContent).toContain("5 hours");
+  expect(windows?.textContent).toContain("$6.00 left");
+  expect(list()).toBeNull();
 });
