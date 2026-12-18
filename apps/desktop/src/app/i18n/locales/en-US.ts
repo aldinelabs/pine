@@ -195,6 +195,7 @@ export default {
       keyUnnamed: "Octavo key",
       usageGroup: "Usage",
       used: "Used",
+      usedOfProjected: "{used} used, {projected} projected by now",
       remaining: "Remaining",
       noLimit: "No limit",
       noTotalLimit: "No total limit; see the limits by model below",

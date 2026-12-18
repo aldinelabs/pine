@@ -199,6 +199,7 @@ export default {
       keyUnnamed: "Octavo キー",
       usageGroup: "使用状況",
       used: "使用済み",
+      usedOfProjected: "{used} 使用済み、現時点の想定は {projected}",
       remaining: "残り",
       noLimit: "上限なし",
       noTotalLimit: "全体の上限なし。モデル別の上限は下に表示",

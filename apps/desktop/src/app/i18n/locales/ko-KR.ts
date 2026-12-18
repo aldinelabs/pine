@@ -195,6 +195,7 @@ export default {
       keyUnnamed: "Octavo 키",
       usageGroup: "사용량",
       used: "사용함",
+      usedOfProjected: "{used} 사용, 현재 시점 예상 {projected}",
       remaining: "남음",
       noLimit: "한도 없음",
       noTotalLimit: "전체 한도 없음, 모델별 한도는 아래 참조",

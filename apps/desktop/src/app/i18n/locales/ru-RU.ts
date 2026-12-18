@@ -197,6 +197,8 @@ export default {
       keyUnnamed: "Ключ Octavo",
       usageGroup: "Использование",
       used: "Использовано",
+      usedOfProjected:
+        "Использовано {used}, ожидалось к этому моменту {projected}",
       remaining: "Осталось",
       noLimit: "Без лимита",
       noTotalLimit: "Общего лимита нет; лимиты по моделям см. ниже",

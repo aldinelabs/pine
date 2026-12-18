@@ -199,6 +199,7 @@ export default {
       keyUnnamed: "Octavo-Schlüssel",
       usageGroup: "Nutzung",
       used: "Verbraucht",
+      usedOfProjected: "{used} verbraucht, {projected} bis jetzt erwartet",
       remaining: "Verbleibend",
       noLimit: "Kein Limit",
       noTotalLimit: "Kein Gesamtlimit; Limits pro Modell siehe unten",

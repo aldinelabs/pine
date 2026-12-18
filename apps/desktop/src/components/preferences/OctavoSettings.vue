@@ -4,6 +4,7 @@ import { useI18n } from "vue-i18n";
 import { handleError } from "@/app/errors/errorHandler";
 import ProviderAuthDialog from "@/components/models/ProviderAuthDialog.vue";
 import OctavoModelBudgetList from "@/components/octavo/OctavoModelBudgetList.vue";
+import OctavoUsageBar from "@/components/octavo/OctavoUsageBar.vue";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,7 +26,6 @@ import {
   FieldSet,
   FieldTitle,
 } from "@/components/ui/field";
-import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useOctavoResetFormat } from "@/composables/useOctavoResetFormat";
@@ -212,14 +212,14 @@ async function disconnect(): Promise<void> {
                   </span>
                 </span>
               </div>
-              <Progress
-                v-if="octavoStore.usedPercent != null"
-                :model-value="octavoStore.usedPercent"
-                :class="
-                  octavoStore.isLimitReached
-                    ? '[&_[data-slot=progress-indicator]]:bg-destructive'
-                    : ''
-                "
+              <OctavoUsageBar
+                v-if="usage.limit != null"
+                :spent="usage.spent"
+                :limit="usage.limit"
+                :reset-period="usage.resetPeriod"
+                :reset-at="usage.resetAt"
+                whole-key
+                :label="t('preferences.octavo.used')"
               />
             </div>
             <dl class="flex flex-col gap-2 text-sm">

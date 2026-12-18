@@ -130,6 +130,7 @@ function keepFocus(event: Event): void {
           class="mb-4"
           :name="t('preferences.octavo.wholeKey')"
           :budget="total"
+          whole-key
         />
         <OctavoModelBudgetList :budgets="budgets" />
       </div>

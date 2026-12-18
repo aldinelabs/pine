@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import OctavoUsageBar from "@/components/octavo/OctavoUsageBar.vue";
 import { FieldDescription } from "@/components/ui/field";
-import { Progress } from "@/components/ui/progress";
 import { useOctavoResetFormat } from "@/composables/useOctavoResetFormat";
 import type { OctavoModelBudget } from "@/shared/octavo";
 import { useCurrencyStore } from "@/stores/currency";
@@ -12,16 +12,17 @@ import { octavoUsedPercent } from "@/stores/octavo";
 const props = defineProps<{
   name: string;
   budget: Omit<OctavoModelBudget, "model">;
+  /** The key's own limit rather than one model's. */
+  wholeKey?: boolean;
 }>();
 
 const { t } = useI18n();
 const currencyStore = useCurrencyStore();
 const { formatResetTime, formatPeriod } = useOctavoResetFormat();
 
-const usedPercent = computed(() =>
-  octavoUsedPercent(props.budget.spent, props.budget.limit),
+const isLimitReached = computed(
+  () => octavoUsedPercent(props.budget.spent, props.budget.limit) >= 100,
 );
-const isLimitReached = computed(() => usedPercent.value >= 100);
 
 const details = computed(() => {
   const { spent, limit, resetPeriod, resetAt } = props.budget;
@@ -53,15 +54,14 @@ const details = computed(() => {
         }}
       </span>
     </div>
-    <Progress
-      :model-value="usedPercent"
-      :aria-label="name"
+    <OctavoUsageBar
+      :spent="budget.spent"
+      :limit="budget.limit"
+      :reset-period="budget.resetPeriod"
+      :reset-at="budget.resetAt"
+      :whole-key="wholeKey"
+      :label="name"
       class="h-1.5"
-      :class="
-        isLimitReached
-          ? '[&_[data-slot=progress-indicator]]:bg-destructive'
-          : ''
-      "
     />
     <FieldDescription class="tabular-nums">{{ details }}</FieldDescription>
   </div>

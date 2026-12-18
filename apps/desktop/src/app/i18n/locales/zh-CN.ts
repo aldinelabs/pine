@@ -185,6 +185,7 @@ export default {
       keyUnnamed: "Octavo 密钥",
       usageGroup: "使用情况",
       used: "已使用",
+      usedOfProjected: "已用 {used}，按时间进度预计 {projected}",
       remaining: "剩余",
       noLimit: "不限额",
       noTotalLimit: "未设总额度，按模型限额见下方",

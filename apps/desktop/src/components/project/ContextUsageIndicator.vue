@@ -5,6 +5,7 @@ import { useI18n } from "vue-i18n";
 import { handleError } from "@/app/errors/errorHandler";
 import HelpGuideButton from "@/components/help/HelpGuideButton.vue";
 import OctavoModelBudgetMenu from "@/components/octavo/OctavoModelBudgetMenu.vue";
+import OctavoUsageBar from "@/components/octavo/OctavoUsageBar.vue";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel, FieldTitle } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -73,8 +74,8 @@ const octavoCurrentBudget = computed(() => {
 const octavoFigures = computed(() => {
   const current = octavoStore.usage;
   if (!current) return null;
-  const { spent, limit, resetAt } = octavoCurrentBudget.value ?? current;
-  const usedPercent = limit == null ? null : octavoUsedPercent(spent, limit);
+  const { spent, limit, resetPeriod, resetAt } =
+    octavoCurrentBudget.value ?? current;
   const details = [
     octavoCurrentBudget.value?.model,
     // Without a total limit the key's date resets nothing shown here.
@@ -89,8 +90,9 @@ const octavoFigures = computed(() => {
   return {
     spent,
     limit,
-    usedPercent,
-    isLimitReached: usedPercent != null && usedPercent >= 100,
+    resetPeriod,
+    resetAt,
+    isLimitReached: limit != null && octavoUsedPercent(spent, limit) >= 100,
     details: details.filter(Boolean).join(" · "),
   };
 });
@@ -526,15 +528,15 @@ async function compactContext(): Promise<void> {
             <Skeleton v-else-if="!octavoStore.problem" class="h-5 w-24" />
           </component>
           <template v-if="octavoFigures">
-            <Progress
-              v-if="octavoFigures.usedPercent != null"
-              :model-value="octavoFigures.usedPercent"
-              :class="[
-                'h-1.5',
-                octavoFigures.isLimitReached
-                  ? '[&_[data-slot=progress-indicator]]:bg-destructive'
-                  : '',
-              ]"
+            <OctavoUsageBar
+              v-if="octavoFigures.limit != null"
+              :spent="octavoFigures.spent"
+              :limit="octavoFigures.limit"
+              :reset-period="octavoFigures.resetPeriod"
+              :reset-at="octavoFigures.resetAt"
+              :whole-key="!octavoCurrentBudget"
+              :label="t('project.composer.contextUsage.octavo')"
+              class="h-1.5"
             />
             <p
               v-if="octavoFigures.details"

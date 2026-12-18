@@ -199,6 +199,7 @@ export default {
       keyUnnamed: "Clé Octavo",
       usageGroup: "Utilisation",
       used: "Utilisé",
+      usedOfProjected: "{used} utilisés, {projected} prévus à ce stade",
       remaining: "Restant",
       noLimit: "Sans limite",
       noTotalLimit:
