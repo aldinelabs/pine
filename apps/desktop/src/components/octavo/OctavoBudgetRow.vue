@@ -18,31 +18,27 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const currencyStore = useCurrencyStore();
-const { formatResetTime, formatPeriod } = useOctavoResetFormat();
+const { formatResetShort, formatResetFull, formatPeriod } =
+  useOctavoResetFormat();
 
 const isLimitReached = computed(
   () => octavoUsedPercent(props.budget.spent, props.budget.limit) >= 100,
 );
 
-const details = computed(() => {
-  const { spent, limit, resetPeriod, resetAt } = props.budget;
-  const resetTime = formatResetTime(resetAt);
-  return [
-    `${currencyStore.format(spent, 2)} / ${currencyStore.format(limit, 2)}`,
-    formatPeriod(resetPeriod),
-    resetTime
-      ? t("preferences.octavo.resetsOn", { date: resetTime })
-      : undefined,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+const reset = computed(() => {
+  const { resetAt, resetPeriod } = props.budget;
+  return (
+    formatResetShort(resetAt) ??
+    // Until Octavo plans a reset, how often it comes is all there is to say.
+    formatPeriod(resetPeriod)
+  );
 });
 </script>
 
 <template>
   <div class="flex flex-col gap-1.5 text-sm">
     <div class="flex items-baseline justify-between gap-4">
-      <span class="min-w-0 break-words">{{ name }}</span>
+      <span class="min-w-0 truncate" :title="name">{{ name }}</span>
       <span
         class="shrink-0 tabular-nums"
         :class="isLimitReached ? 'text-destructive' : ''"
@@ -63,6 +59,20 @@ const details = computed(() => {
       :label="name"
       class="h-1.5"
     />
-    <FieldDescription class="tabular-nums">{{ details }}</FieldDescription>
+    <FieldDescription
+      class="flex justify-between gap-4 whitespace-nowrap tabular-nums"
+    >
+      <span class="shrink-0">
+        {{ currencyStore.format(budget.spent, 2) }} /
+        {{ currencyStore.format(budget.limit, 2) }}
+      </span>
+      <span
+        v-if="reset"
+        class="min-w-0 truncate"
+        :title="formatResetFull(budget)"
+      >
+        {{ reset }}
+      </span>
+    </FieldDescription>
   </div>
 </template>

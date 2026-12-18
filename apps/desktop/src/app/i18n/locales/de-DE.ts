@@ -208,7 +208,7 @@ export default {
       remainingAmount: "{amount} übrig",
       limitReached: "Das Limit dieses Schlüssels ist aufgebraucht.",
       reset: "Nächste Zurücksetzung",
-      resetsOn: "Wird am {date} zurückgesetzt",
+      resetsOn: "Reset: {date}",
       every: "alle {period}",
       resetsByModel: "Je nach Modell",
       windows: "Limits pro Zeitfenster",

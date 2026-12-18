@@ -138,9 +138,7 @@ it("points to the limits by model when the key has no total limit", async () => 
   expect(rows).toHaveLength(2);
   expect(rows[0].text()).toContain("model-b");
   expect(rows[0].text()).toContain("$7.50 left");
-  expect(rows[0].text()).toMatch(
-    /\$2\.50 \/ \$10\.00 · every 30 days · Resets .*2027/,
-  );
+  expect(rows[0].text()).toMatch(/\$2\.50 \/ \$10\.00\s*Resets /);
   expect(rows[0].find(".text-destructive").exists()).toBe(false);
   expect(rows[1].text()).toContain("$0.00 left");
   expect(rows[1].get("p").text()).toBe("$5.00 / $5.00");

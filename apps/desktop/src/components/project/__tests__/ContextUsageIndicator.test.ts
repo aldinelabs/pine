@@ -1,6 +1,6 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
 import OctavoLimitsMenu from "@/components/octavo/OctavoLimitsMenu.vue";
 import { useAppearanceStore } from "@/stores/appearance";
@@ -279,11 +279,18 @@ describe("ContextUsageIndicator", () => {
       /\$12\.50\s*\/\s*\$50\.00/,
     );
     expect(wrapper.get('[data-testid="octavo-section"]').text()).toContain(
-      "Resets Jan 15, 2027",
+      "Resets Jan 15",
     );
   });
 
   describe("Octavo's limits by model", () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-31T12:00") });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
     const modelBudgets = [
       {
         model: "model-a",
@@ -334,7 +341,7 @@ describe("ContextUsageIndicator", () => {
         "model-a",
       );
       expect(amount()).toBe("$2.50 / $10.00");
-      expect(details()).toBe("Current model · Resets Feb 20, 2027");
+      expect(details()).toBe("Current model · Resets Feb 20");
       // The stubbed submenu is always open: its bars, and the row's own.
       expect(section.findAll('[data-slot="progress"]')).toHaveLength(3);
       expect(menu().props("total")).toBeUndefined();
@@ -371,12 +378,18 @@ describe("ContextUsageIndicator", () => {
       expect(menu().exists()).toBe(true);
     });
 
-    it("moves the key's own limit to the submenu beside a model's", async () => {
+    it("shows whichever limit is used most", async () => {
       const { select, amount, details, menu } = await mountWithUsage(
         { ...key, limit: 50, modelBudgets },
         "model-a",
       );
-      expect(amount()).toBe("$2.50 / $10.00");
+      // Both a quarter used: the key's own comes first.
+      expect(amount()).toBe("$12.50 / $50.00");
+      expect(details()).toBe("Whole key · Resets Jan 15");
+      expect(menu().props("total")).toBeUndefined();
+
+      await select("model-b");
+      expect(amount()).toBe("$5.00 / $5.00");
       expect(menu().props("total")).toMatchObject({
         spent: 12.5,
         limit: 50,
@@ -385,8 +398,7 @@ describe("ContextUsageIndicator", () => {
 
       await select("model-c");
       expect(amount()).toBe("$12.50 / $50.00");
-      expect(details()).toBe("Resets Jan 15, 2027");
-      expect(menu().props("total")).toBeUndefined();
+      expect(details()).toBe("Resets Jan 15");
     });
 
     it("shows the key's own limit once that is used up", async () => {
@@ -395,7 +407,7 @@ describe("ContextUsageIndicator", () => {
         "model-a",
       );
       expect(amount()).toBe("$12.50 / $12.50");
-      expect(details()).toBe("Resets Jan 15, 2027");
+      expect(details()).toBe("Whole key · Resets Jan 15");
     });
 
     const budgetWindows = [
@@ -404,30 +416,29 @@ describe("ContextUsageIndicator", () => {
         limit: 5,
         spent: 1,
         remaining: 4,
-        resetAt: "2027-01-01T12:00:00.000Z",
+        resetAt: new Date("2026-12-31T15:30").toISOString(),
       },
       { resetPeriod: "7d", limit: 20, spent: 10, remaining: 10 },
     ];
 
-    it("shows the tightest window of a key without a total", async () => {
+    it("shows the most used window of a key without a total", async () => {
       const { amount, details, menu } = await mountWithUsage(
         { ...key, limit: null, budgetWindows },
         "model-a",
       );
-      expect(amount()).toBe("$1.00 / $5.00");
-      // With the time: a window of hours ends within the day.
-      expect(details()).toMatch(
-        /^Limit window: 5 hours · Resets Jan 1, 2027, \d+:00/,
-      );
+      expect(amount()).toBe("$10.00 / $20.00");
+      expect(details()).toBe("Limit window: 7 days");
       expect(menu().props("windows")).toHaveLength(2);
     });
 
     it("does not open a menu that only repeats the one window", async () => {
-      const { amount, menu } = await mountWithUsage(
+      const { amount, details, menu } = await mountWithUsage(
         { ...key, limit: null, budgetWindows: budgetWindows.slice(0, 1) },
         "model-a",
       );
       expect(amount()).toBe("$1.00 / $5.00");
+      // Within a day the time says it, and shortly.
+      expect(details()).toMatch(/^Limit window: 5 hours · Resets 3:30\sPM$/);
       expect(menu().exists()).toBe(false);
     });
 
@@ -447,14 +458,16 @@ describe("ContextUsageIndicator", () => {
       expect(menu().props("total")).toMatchObject({ limit: 50 });
     });
 
-    it("prefers a model's limit, then a total, over open windows", async () => {
+    it("compares windows with the total and the model's limit", async () => {
       const { amount, select, menu } = await mountWithUsage(
         { ...key, limit: 50, modelBudgets, budgetWindows },
         "model-a",
       );
-      expect(amount()).toBe("$2.50 / $10.00");
-      await select("model-c");
-      expect(amount()).toBe("$12.50 / $50.00");
+      expect(amount()).toBe("$10.00 / $20.00");
+      expect(menu().props("total")).toMatchObject({ limit: 50 });
+      await select("model-b");
+      // Used up, like no other.
+      expect(amount()).toBe("$5.00 / $5.00");
       expect(menu().props("windows")).toHaveLength(2);
     });
 

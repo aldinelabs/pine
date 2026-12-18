@@ -21,15 +21,20 @@ import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { useOctavoResetFormat } from "@/composables/useOctavoResetFormat";
 import { formatTokenCount } from "@/lib/format-token-count";
-import { findOctavoModelBudget, OCTAVO_PROVIDER_ID } from "@/shared/octavo";
+import {
+  findOctavoModelBudget,
+  OCTAVO_PROVIDER_ID,
+  type OctavoLimit,
+} from "@/shared/octavo";
 import { useAppearanceStore } from "@/stores/appearance";
 import { useCurrencyStore } from "@/stores/currency";
 import { useModelsStore } from "@/stores/models";
 import { octavoUsedPercent, useOctavoStore } from "@/stores/octavo";
 import { useSessionStore } from "@/stores/session";
 
-const { locale, t } = useI18n();
-const { formatResetTime, formatWindow } = useOctavoResetFormat();
+const { t } = useI18n();
+const { formatResetFull, formatResetShort, formatWindow } =
+  useOctavoResetFormat();
 const sessionStore = useSessionStore();
 const { activeSession, contextUsage: usage } = storeToRefs(sessionStore);
 const currencyStore = useCurrencyStore();
@@ -56,24 +61,45 @@ watch([isOpen, usesOctavo], ([open, octavo]) => {
 });
 
 /**
- * The limit of the model this conversation uses. Once a limit on the whole key
- * is used up that one stops every model, so it is shown instead.
+ * Every limit this conversation's requests count towards. Among equally used
+ * ones the earlier is shown: the key's own stop every model, and the window
+ * that resets last holds it back longest.
  */
-const octavoCurrentBudget = computed(() => {
-  if (octavoStore.isLimitReached) return undefined;
+const octavoLimits = computed(() => {
+  const { modelBudgets = [], budgetWindows = [] } = octavoStore.usage ?? {};
+  const total = octavoStore.totalLimit;
   const modelId = modelsStore.selectionFor(activeSession.value?.id)?.modelId;
-  return modelId
-    ? findOctavoModelBudget(octavoStore.usage?.modelBudgets ?? [], modelId)
+  const budget = modelId
+    ? findOctavoModelBudget(modelBudgets, modelId)
     : undefined;
+  const limits: { name: string; limit: OctavoLimit; isModel?: boolean }[] = [];
+  if (total)
+    limits.push({ name: t("preferences.octavo.wholeKey"), limit: total });
+  for (const window of [...budgetWindows].sort((a, b) =>
+    (b.resetAt ?? "").localeCompare(a.resetAt ?? ""),
+  ))
+    limits.push({
+      name: t("preferences.octavo.window", {
+        period: formatWindow(window.resetPeriod),
+      }),
+      limit: window,
+    });
+  if (budget)
+    limits.push({
+      name: t("preferences.octavo.currentModel"),
+      limit: budget,
+      isModel: true,
+    });
+  return limits;
 });
 
-/** The limit the row shows; undefined when none applies here. */
-const octavoShownLimit = computed(
-  () =>
-    octavoStore.reachedLimit ??
-    octavoCurrentBudget.value ??
-    octavoStore.keyLimit,
-);
+/** The limit nearest to being used up; undefined when none applies here. */
+const octavoShown = computed(() => {
+  const used = ({ limit }: { limit: OctavoLimit }) =>
+    octavoUsedPercent(limit.spent, limit.limit);
+  return [...octavoLimits.value].sort((a, b) => used(b) - used(a))[0];
+});
+const octavoShownLimit = computed(() => octavoShown.value?.limit);
 
 /** What the row shows; the amount used and the limit are of the same thing. */
 const octavoFigures = computed(() => {
@@ -81,23 +107,15 @@ const octavoFigures = computed(() => {
   if (!current) return null;
   const shown = octavoShownLimit.value;
   const { spent, resetPeriod, resetAt } = shown ?? current;
-  const window = octavoStore.tightestWindow;
-  const details =
-    window && shown === window
-      ? [
-          t("preferences.octavo.window", {
-            period: formatWindow(window.resetPeriod),
-          }),
-          // A window can end within the day, so the time matters.
-          resetAt ? resetsOn(formatResetTime(resetAt)) : undefined,
-        ]
-      : [
-          octavoCurrentBudget.value && t("preferences.octavo.currentModel"),
-          // Without a limit on the key its date resets nothing shown here.
-          resetAt && (shown || !octavoStore.hasOnlyModelBudgets)
-            ? resetsOn(formatDay(resetAt))
-            : undefined,
-        ];
+  const isTotalAlone =
+    octavoLimits.value.length === 1 && shown === octavoStore.totalLimit;
+  const details = [
+    isTotalAlone ? undefined : octavoShown.value?.name,
+    // Without a limit on the key its date resets nothing shown here.
+    shown || !octavoStore.hasOnlyModelBudgets
+      ? formatResetShort(resetAt)
+      : undefined,
+  ];
   return {
     spent,
     limit: shown?.limit,
@@ -108,16 +126,6 @@ const octavoFigures = computed(() => {
     details: details.filter(Boolean).join(" · "),
   };
 });
-
-function resetsOn(date: string | undefined): string {
-  return t("preferences.octavo.resetsOn", { date });
-}
-
-function formatDay(time: string): string {
-  return new Intl.DateTimeFormat(locale.value, { dateStyle: "medium" }).format(
-    new Date(time),
-  );
-}
 
 /** The separate limits that open from the row, unless it shows them all. */
 const octavoMenu = computed(() => {
@@ -557,14 +565,15 @@ async function compactContext(): Promise<void> {
               :limit="octavoFigures.limit"
               :reset-period="octavoFigures.resetPeriod"
               :reset-at="octavoFigures.resetAt"
-              :whole-key="!octavoCurrentBudget"
+              :whole-key="!octavoShown?.isModel"
               :label="t('project.composer.contextUsage.octavo')"
               class="h-1.5"
             />
             <p
               v-if="octavoFigures.details"
               data-testid="octavo-usage-details"
-              class="text-muted-foreground text-sm break-words"
+              class="text-muted-foreground truncate text-sm"
+              :title="formatResetFull(octavoFigures)"
             >
               {{ octavoFigures.details }}
             </p>

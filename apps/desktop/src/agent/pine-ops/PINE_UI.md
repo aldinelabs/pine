@@ -848,12 +848,12 @@ From top to bottom:
      from Octavo, an "Octavo usage" section follows: what the Octavo key has
      used / its limit (or "No limit"), a bar, and the date it resets. It
      counts everything the key was used for, not just this conversation.
-     When the conversation's model has a limit of its own, the section shows
-     that model's used / limit, bar and reset date instead, with "Current
-     model" below the bar. Without one it shows the key's total limit, or if the
-     key has only limit windows the one with the least left, with "Limit
-     window: 5 hours" below the bar. A used-up total or window stops the key for
-     every model, so that one is shown before any other. When the key has limits
+     When several limits apply to the conversation (the key's total, its limit
+     windows and the limit of the conversation's model), the section shows the
+     one with the largest share used, and names it below the bar: "Whole key",
+     "Limit window: 5 hours" or "Current model". Beside the name stands the next
+     reset, as a time within 24 hours and otherwise as a date; resting the mouse
+     on it shows the full time and how often it resets. When the key has limits
      by model or limit windows the section does not already show, the row has an
      arrow and opens them beside it (above it on a phone): "Limit windows" and
      "Limits by model", the same lists as in Settings › Octavo, below "Whole
@@ -1406,13 +1406,14 @@ the user opens themselves do not pulse.
     rate limits when the key has any, when it was last updated, Refresh) and
     Available models. A key can also have limits per stretch of time, such as
     5 hours and 7 days, each counted separately; Usage lists them under "Limit
-    windows" with what is left, a bar, used / limit, how often each resets and
-    the next reset. Using up any of them stops the key until that window
+    windows" with what is left, a bar, used / limit and the next reset, as a
+    time within 24 hours and otherwise as a date; resting the mouse on it shows
+    the full time and how often it resets. Using up any of them stops the key until that window
     resets. If the key has windows but no total limit, the figures at the top
     are those of the window with the least left, titled "Used in the tightest
     window (5 hours)". When Octavo limits single models of the key, Usage also
     has "Limits by model": each such model with what is left, a bar, used /
-    limit, how often it resets and the next reset, then a note that a model not
+    limit and the next reset, then a note that a model not
     listed has no limit of its own. A name with `*`, such as `gpt-*`, is one
     limit shared by every model it fits. If the key has only such limits,
     Remaining says "No total limit; see the limits by model below" and Next

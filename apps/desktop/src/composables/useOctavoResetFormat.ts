@@ -14,6 +14,45 @@ export function useOctavoResetFormat() {
       : undefined;
   }
 
+  /**
+   * The next reset, short enough to share a line: the time within the next 24
+   * hours, else the day, with its year once that could be taken for another.
+   */
+  function formatResetShort(resetAt: string | undefined): string | undefined {
+    if (!resetAt) return undefined;
+    const date = new Date(resetAt);
+    const hoursLeft = (date.getTime() - Date.now()) / 3_600_000;
+    const format: Intl.DateTimeFormatOptions =
+      hoursLeft < 24 && hoursLeft > -24
+        ? { timeStyle: "short" }
+        : {
+            month: "short",
+            day: "numeric",
+            ...(hoursLeft > 300 * 24 || hoursLeft < 0
+              ? { year: "numeric" }
+              : {}),
+          };
+    return t("preferences.octavo.resetsOn", {
+      date: new Intl.DateTimeFormat(locale.value, format).format(date),
+    });
+  }
+
+  /** The whole reset time and how often it comes, for a tooltip. */
+  function formatResetFull(limit: {
+    resetAt?: string;
+    resetPeriod?: string;
+  }): string | undefined {
+    const time = formatResetTime(limit.resetAt);
+    return (
+      [
+        time && t("preferences.octavo.resetsOn", { date: time }),
+        formatPeriod(limit.resetPeriod),
+      ]
+        .filter(Boolean)
+        .join(" · ") || undefined
+    );
+  }
+
   function formatPeriod(resetPeriod: string | undefined): string | undefined {
     const period = resetPeriod
       ? formatOctavoPeriod(resetPeriod, locale.value)
@@ -26,5 +65,11 @@ export function useOctavoResetFormat() {
     return formatOctavoPeriod(resetPeriod, locale.value) ?? resetPeriod;
   }
 
-  return { formatResetTime, formatPeriod, formatWindow };
+  return {
+    formatResetTime,
+    formatResetShort,
+    formatResetFull,
+    formatPeriod,
+    formatWindow,
+  };
 }

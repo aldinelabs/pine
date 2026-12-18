@@ -212,7 +212,7 @@ export default {
       resetsByModel: "Отдельно для каждой модели",
       windows: "Лимиты по периодам",
       windowsNote: "Каждый период считается отдельно.",
-      window: "Период лимита: {period}",
+      window: "Период: {period}",
       modelLimits: "Лимиты по моделям",
       otherModels: "У моделей, которых здесь нет, нет отдельного лимита.",
       wholeKey: "Весь ключ",

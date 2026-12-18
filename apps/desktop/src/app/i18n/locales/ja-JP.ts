@@ -208,7 +208,7 @@ export default {
       remainingAmount: "残り {amount}",
       limitReached: "このキーは上限に達しました。",
       reset: "次回リセット",
-      resetsOn: "{date} にリセット",
+      resetsOn: "{date}リセット",
       every: "{period}ごと",
       resetsByModel: "モデルごとにリセット",
       windows: "期間ごとの上限",
