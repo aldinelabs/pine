@@ -79,6 +79,7 @@ export default {
       "Pine {version}을(를) 사용할 수 있습니다. 업데이트하기 전에 변경 사항을 확인하세요.",
     download: "업데이트 다운로드",
     downloading: "업데이트 다운로드 중",
+    preparing: "업데이트 준비 중",
     ready:
       "업데이트가 준비되었습니다. 설치를 마치기 위해 Pine이 다시 시작됩니다.",
     restart: "다시 시작하고 설치",

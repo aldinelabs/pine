@@ -1,9 +1,14 @@
+import { createHash } from "node:crypto";
+import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
   AppUpdater,
   type AppUpdaterOptions,
   compareVersions,
   parseUpdateManifest,
+  parseWindowsRelease,
   releasesForUpdate,
   resolveCurrentAppPath,
   resolveWindowsFeedUrl,
@@ -117,7 +122,29 @@ describe("app updater", () => {
     });
   });
 
-  it("downloads and installs Windows updates through Squirrel", async () => {
+  it("reads the newest full package of a Squirrel feed", () => {
+    const sha1 = "A".repeat(40);
+    expect(
+      parseWindowsRelease(
+        `\uFEFF${sha1} Pine-1.1.0-full.nupkg 10\r\n${sha1} Pine-1.2.0-delta.nupkg 3\r\n${sha1} Pine-1.2.0-full.nupkg 12\r\n`,
+      ),
+    ).toEqual({
+      line: `${sha1} Pine-1.2.0-full.nupkg 12`,
+      name: "Pine-1.2.0-full.nupkg",
+      sha1: "a".repeat(40),
+      size: 12,
+    });
+    expect(
+      parseWindowsRelease(`${sha1} ../Pine-1.2.0-full.nupkg 12`),
+    ).toBeUndefined();
+    expect(parseWindowsRelease("")).toBeUndefined();
+  });
+
+  it("downloads Windows updates with progress and installs them through Squirrel", async () => {
+    const tempDirectory = await mkdtemp(path.join(tmpdir(), "pine-updater-"));
+    const packageBytes = Buffer.from("a package");
+    const packageName = "Pine-1.2.0-full.nupkg";
+    const sha1 = createHash("sha1").update(packageBytes).digest("hex");
     const listeners = new Map<string, (...args: unknown[]) => void>();
     const rawWindowsUpdater = {
       checkForUpdates: vi.fn(),
@@ -142,13 +169,21 @@ describe("app updater", () => {
       AppUpdaterOptions["windowsUpdater"]
     >;
     const emit = vi.fn();
-    const fetchManifest = vi
-      .fn()
-      .mockImplementation(() =>
-        Promise.resolve(
-          new Response(JSON.stringify(manifest), { status: 200 }),
-        ),
-      );
+    const fetchManifest = vi.fn().mockImplementation((input: string | URL) => {
+      const url = String(input);
+      const body = url.endsWith("/RELEASES")
+        ? `\uFEFF${sha1} ${packageName} ${packageBytes.length}`
+        : url.endsWith(packageName)
+          ? new ReadableStream({
+              start(controller) {
+                controller.enqueue(packageBytes.subarray(0, 3));
+                controller.enqueue(packageBytes.subarray(3));
+                controller.close();
+              },
+            })
+          : JSON.stringify(manifest);
+      return Promise.resolve(new Response(body, { status: 200 }));
+    });
     const updater = new AppUpdater({
       arch: "x64",
       currentExecutable: "C:\\Users\\pine\\AppData\\Local\\Pine\\Pine.exe",
@@ -158,7 +193,7 @@ describe("app updater", () => {
       manifestUrl,
       platform: "win32",
       quit: vi.fn(),
-      tempDirectory: "C:\\Temp",
+      tempDirectory,
       windowsUpdater,
     });
 
@@ -166,12 +201,33 @@ describe("app updater", () => {
       status: "available",
     });
     const download = updater.download();
-    expect(rawWindowsUpdater.setFeedURL).toHaveBeenCalledWith({
+    await vi.waitFor(() =>
+      expect(rawWindowsUpdater.checkForUpdates).toHaveBeenCalledOnce(),
+    );
+    const folder = path.join(tempDirectory, "pine-update-1.2.0");
+    expect(rawWindowsUpdater.setFeedURL).toHaveBeenCalledWith({ url: folder });
+    expect(await readFile(path.join(folder, "RELEASES"), "utf8")).toBe(
+      `${sha1} ${packageName} ${packageBytes.length}`,
+    );
+    expect(await readFile(path.join(folder, packageName))).toEqual(
+      packageBytes,
+    );
+    expect(emit.mock.calls.map(([event]) => Math.round(event.percent))).toEqual(
+      [33, 100],
+    );
+
+    // A folder Squirrel cannot use falls back to its own download.
+    listeners.get("error")?.(new Error("no"));
+    await vi.waitFor(() =>
+      expect(rawWindowsUpdater.checkForUpdates).toHaveBeenCalledTimes(2),
+    );
+    expect(rawWindowsUpdater.setFeedURL).toHaveBeenLastCalledWith({
       url: "https://downloads.example.com/pine/latest/win32-x64/",
     });
-    expect(rawWindowsUpdater.checkForUpdates).toHaveBeenCalledOnce();
     listeners.get("update-downloaded")?.();
     await expect(download).resolves.toEqual({ ready: true });
+    expect(await readdir(tempDirectory)).toEqual([]);
+    await rm(tempDirectory, { recursive: true });
     expect(emit).toHaveBeenCalledWith({ type: "download-ready" });
 
     await expect(updater.install()).resolves.toEqual({ started: true });

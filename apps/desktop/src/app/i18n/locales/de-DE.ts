@@ -80,6 +80,7 @@ export default {
       "Pine {version} ist verfügbar. Sehen Sie sich die Änderungen vor dem Update an.",
     download: "Update herunterladen",
     downloading: "Update wird heruntergeladen",
+    preparing: "Update wird vorbereitet",
     ready:
       "Das Update ist bereit. Pine startet neu, um die Installation abzuschließen.",
     restart: "Neu starten und installieren",

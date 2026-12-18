@@ -77,6 +77,7 @@ export default {
     description: "Pine {version} 已可用。更新前可先查看版本变化。",
     download: "下载更新",
     downloading: "正在下载更新",
+    preparing: "正在准备更新",
     ready: "更新已准备好。Pine 将重新启动以完成安装。",
     restart: "重新启动并安装",
     installing: "正在启动安装程序",

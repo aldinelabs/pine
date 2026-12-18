@@ -5,6 +5,7 @@ import {
   mkdir,
   open,
   readFile,
+  rm,
   unlink,
   writeFile,
 } from "node:fs/promises";
@@ -77,6 +78,26 @@ export function resolveWindowsFeedUrl(
   arch: NodeJS.Architecture,
 ): string {
   return new URL(`win32-${arch}/`, new URL(".", manifestUrl)).href;
+}
+
+/** The full package a Squirrel RELEASES file offers last, its newest. */
+export function parseWindowsRelease(
+  releases: string,
+): { line: string; name: string; sha1: string; size: number } | undefined {
+  return releases
+    .split(/\r?\n/)
+    .map((line) =>
+      /^\uFEFF?([0-9a-f]{40})\s+([\w.+-]+-full\.nupkg)\s+(\d+)\s*$/i.exec(line),
+    )
+    .filter((match) => match !== null)
+    .map(([, sha1, name, size]) => ({
+      line: `${sha1} ${name} ${size}`,
+      name,
+      sha1: sha1.toLowerCase(),
+      size: Number(size),
+    }))
+    .filter(({ size }) => size > 0 && size <= MAX_INSTALLER_BYTES)
+    .at(-1);
 }
 
 function requireString(
@@ -397,59 +418,11 @@ export class AppUpdater {
       this.options.tempDirectory,
       `pine-${this.update.version}-${asset.sha256.slice(0, 12)}.dmg`,
     );
-    const response = await this.fetchImpl(asset.url, {
-      cache: "no-store",
-      redirect: "error",
-      signal: AbortSignal.timeout(30 * 60_000),
+    await this.downloadFile(asset.url, destination, {
+      algorithm: "sha256",
+      digest: asset.sha256,
+      size: asset.size,
     });
-    if (!response.ok || !response.body) {
-      throw new Error(`Update download failed with HTTP ${response.status}`);
-    }
-
-    const contentLength = Number(response.headers.get("content-length"));
-    if (
-      Number.isFinite(contentLength) &&
-      contentLength > 0 &&
-      contentLength !== asset.size
-    ) {
-      throw new Error("Update download size does not match the manifest");
-    }
-
-    const file = await open(destination, "w", 0o600);
-    const reader = response.body.getReader();
-    const hash = createHash("sha256");
-    let transferredBytes = 0;
-    try {
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        transferredBytes += value.byteLength;
-        if (transferredBytes > asset.size) {
-          throw new Error("Update download exceeds the manifest size");
-        }
-        hash.update(value);
-        await file.write(value);
-        this.options.emit({
-          percent: Math.min(100, (transferredBytes / asset.size) * 100),
-          totalBytes: asset.size,
-          transferredBytes,
-          type: "download-progress",
-        });
-      }
-    } catch (error) {
-      await unlink(destination).catch(() => undefined);
-      throw error;
-    } finally {
-      await file.close();
-    }
-
-    if (
-      transferredBytes !== asset.size ||
-      hash.digest("hex") !== asset.sha256
-    ) {
-      await unlink(destination).catch(() => undefined);
-      throw new Error("Downloaded update failed its integrity check");
-    }
     this.downloadedPath = destination;
     this.options.emit({ type: "download-ready" });
     return { ready: true };
@@ -492,14 +465,125 @@ export class AppUpdater {
     return { started: true };
   }
 
+  /** Downloads and verifies one file, reporting progress as it arrives. */
+  private async downloadFile(
+    url: string,
+    destination: string,
+    expected: { algorithm: "sha1" | "sha256"; digest: string; size: number },
+  ): Promise<void> {
+    const response = await this.fetchImpl(url, {
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(30 * 60_000),
+    });
+    if (!response.ok || !response.body) {
+      throw new Error(`Update download failed with HTTP ${response.status}`);
+    }
+
+    const contentLength = Number(response.headers.get("content-length"));
+    if (
+      Number.isFinite(contentLength) &&
+      contentLength > 0 &&
+      contentLength !== expected.size
+    ) {
+      throw new Error("Update download size does not match the release");
+    }
+
+    const file = await open(destination, "w", 0o600);
+    const reader = response.body.getReader();
+    const hash = createHash(expected.algorithm);
+    let transferredBytes = 0;
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        transferredBytes += value.byteLength;
+        if (transferredBytes > expected.size) {
+          throw new Error("Update download exceeds the release size");
+        }
+        hash.update(value);
+        await file.write(value);
+        this.options.emit({
+          percent: Math.min(100, (transferredBytes / expected.size) * 100),
+          totalBytes: expected.size,
+          transferredBytes,
+          type: "download-progress",
+        });
+      }
+    } catch (error) {
+      await unlink(destination).catch(() => undefined);
+      throw error;
+    } finally {
+      await file.close();
+    }
+
+    if (
+      transferredBytes !== expected.size ||
+      hash.digest("hex") !== expected.digest
+    ) {
+      await unlink(destination).catch(() => undefined);
+      throw new Error("Downloaded update failed its integrity check");
+    }
+  }
+
+  /**
+   * Electron's Windows updater reports no progress, so Pine downloads the
+   * package itself and has Squirrel install it from that folder.
+   */
   private async downloadWindowsUpdate(): Promise<DownloadUpdateResult> {
     const updater = this.options.windowsUpdater;
-    if (!updater || !this.options.manifestUrl) {
+    if (!updater || !this.options.manifestUrl || !this.update) {
       throw new Error("Windows updates are not configured");
     }
-    const manifestUrl = this.options.manifestUrl;
+    const feedUrl = resolveWindowsFeedUrl(
+      this.options.manifestUrl,
+      this.options.arch,
+    );
+    const response = await this.fetchImpl(new URL("RELEASES", feedUrl), {
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!response.ok) {
+      throw new Error(`Update download failed with HTTP ${response.status}`);
+    }
+    const release = parseWindowsRelease(await response.text());
+    if (!release) {
+      throw new Error("The Windows update feed has no compatible release");
+    }
 
-    return await new Promise<DownloadUpdateResult>((resolve, reject) => {
+    const folder = path.join(
+      this.options.tempDirectory,
+      `pine-update-${this.update.version}`,
+    );
+    await rm(folder, { force: true, recursive: true });
+    await mkdir(folder, { recursive: true });
+    try {
+      await this.downloadFile(
+        new URL(release.name, feedUrl).href,
+        path.join(folder, release.name),
+        { algorithm: "sha1", digest: release.sha1, size: release.size },
+      );
+      await writeFile(path.join(folder, "RELEASES"), release.line);
+      await this.runWindowsUpdater(updater, folder).catch((error: unknown) => {
+        // Squirrel downloading for itself shows no progress but still updates.
+        console.error("Installing the downloaded update failed.", error);
+        return this.runWindowsUpdater(updater, feedUrl);
+      });
+    } finally {
+      await rm(folder, { force: true, recursive: true }).catch(() => undefined);
+    }
+    this.windowsUpdateReady = true;
+    this.options.emit({ type: "download-ready" });
+    return { ready: true };
+  }
+
+  /** Has Squirrel install what `feed`, a folder or a URL, offers. */
+  private async runWindowsUpdater(
+    updater: NonNullable<AppUpdaterOptions["windowsUpdater"]>,
+    feed: string,
+  ): Promise<void> {
+    await new Promise<void>((resolve, reject) => {
       const timeout = setTimeout(() => {
         cleanup();
         reject(new Error("Windows update download timed out"));
@@ -514,9 +598,7 @@ export class AppUpdater {
       };
       const onDownloaded = (): void => {
         cleanup();
-        this.windowsUpdateReady = true;
-        this.options.emit({ type: "download-ready" });
-        resolve({ ready: true });
+        resolve();
       };
       const cleanup = (): void => {
         clearTimeout(timeout);
@@ -528,9 +610,7 @@ export class AppUpdater {
       updater.on("error", onError);
       updater.once("update-not-available", onUnavailable);
       updater.once("update-downloaded", onDownloaded);
-      updater.setFeedURL({
-        url: resolveWindowsFeedUrl(manifestUrl, this.options.arch),
-      });
+      updater.setFeedURL({ url: feed });
       updater.checkForUpdates();
     });
   }

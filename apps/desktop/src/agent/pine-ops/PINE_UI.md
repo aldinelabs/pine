@@ -1696,7 +1696,9 @@ the user opens themselves do not pulse.
   first, each under its own version heading and date, in the interface
   language (English when that language has no notes). Clicking the update
   notice above the workbench checks again in place before opening the dialog.
-  Pine also checks for updates every two hours. An ongoing download or
+  Pine also checks for updates every two hours. While downloading, a
+  bar shows the percentage; at 100% it says "Preparing update" until the
+  update is ready to install. An ongoing download or
   installation keeps its selected version.
 - Quit confirmation, when sessions are still running, Remote Control is on, or
   WeChat remote is listening ("WeChat remote is on. Tasks sent from WeChat

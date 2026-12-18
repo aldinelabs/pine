@@ -27,6 +27,11 @@ const isBusy = computed(
   () => phase.value === "downloading" || phase.value === "installing",
 );
 
+// Unpacking follows the download and reports no progress of its own.
+const downloadLabel = computed(() =>
+  t(progress.value >= 100 ? "updater.preparing" : "updater.downloading"),
+);
+
 const changelog = computed(() =>
   update.value ? updateChangelogFor(update.value, locale.value) : "",
 );
@@ -55,7 +60,7 @@ function handleOpenChanged(value: boolean): void {
 
       <div v-if="phase === 'downloading'" class="flex flex-col gap-2">
         <div class="flex items-center justify-between text-sm">
-          <span>{{ t("updater.downloading") }}</span>
+          <span>{{ downloadLabel }}</span>
           <span class="text-muted-foreground">{{ Math.round(progress) }}%</span>
         </div>
         <Progress :model-value="progress" />
@@ -93,11 +98,7 @@ function handleOpenChanged(value: boolean): void {
           disabled
         >
           <Spinner data-icon="inline-start" />
-          {{
-            phase === "installing"
-              ? t("updater.installing")
-              : t("updater.downloading")
-          }}
+          {{ phase === "installing" ? t("updater.installing") : downloadLabel }}
         </Button>
       </DialogFooter>
     </DialogContent>
