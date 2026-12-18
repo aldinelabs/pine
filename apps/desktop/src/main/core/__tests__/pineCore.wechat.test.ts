@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PineAgentEvent } from "../../../shared/agent";
 import { WECHAT_CLIENT_ID } from "../../../shared/wechatRemote";
 import { PineCore } from "../pineCore";
+import { SessionLiveOutputs } from "../sessionLiveOutput";
 
 const answerSessionOperation = vi.hoisted(() => vi.fn());
 vi.mock("../requests/sessions", async (importOriginal) => ({
@@ -111,6 +112,7 @@ function fixture({
     presentedFiles: { remember: vi.fn() },
     providerLoginOwners: new Map(),
     runningSessions: new Set(),
+    liveOutputs: new SessionLiveOutputs(),
     sessionsWithRunningTasks: new Set(),
     afterReply: new Map(),
   });

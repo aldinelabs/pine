@@ -120,6 +120,7 @@ function fixture({
     hasMore: true,
     nextBefore: "older",
   });
+  const sessionLiveOutput = vi.fn<PineCore["sessionLiveOutput"]>();
   const relayRefusalCheck = vi.fn().mockResolvedValue(relayRefusal);
   const sessionRelayed = vi.fn().mockResolvedValue(undefined);
   const core = {
@@ -153,6 +154,7 @@ function fixture({
       abort,
     },
     sessionActivity: vi.fn().mockReturnValue(activity),
+    sessionLiveOutput,
     stopForSession: vi.fn(
       (_id: string, _by: string, stop: () => Promise<unknown>) => stop(),
     ),
@@ -181,6 +183,7 @@ function fixture({
     deleteSession,
     updateSessionParents,
     loadMessages,
+    sessionLiveOutput,
     notifySessionsDeleted,
     isOpen,
     clientsSharingRuntime,
@@ -772,9 +775,71 @@ describe("answerSessionOperation", () => {
       op: "read",
       sessionId: looseSession,
       title: "Loose",
+      state: "idle",
       messages: [{ role: "assistant", createdAt: "t", text: "Built it" }],
       olderCursor: "older",
     });
+  });
+
+  it("reads the message a running relative is still writing, on the latest page only", async () => {
+    const { core, loadMessages, sessionLiveOutput } = fixture({
+      sessionParents: { [looseSession]: requester.sessionId },
+      activity: "running",
+    });
+    sessionLiveOutput.mockReturnValue({
+      activity: { kind: "writing" },
+      messageId: "m1",
+      text: "Half a rep",
+    });
+    const read = { op: "read", sessionId: looseSession, limit: 5 } as const;
+
+    const latest = await answerSessionOperation(core, requester, read);
+    const older = await answerSessionOperation(core, requester, {
+      ...read,
+      before: "older",
+    });
+    const relatives = await answerSessionOperation(core, requester, {
+      op: "relatives",
+    });
+
+    expect(latest).toMatchObject({
+      state: "running",
+      activity: { kind: "writing" },
+      unfinished: "Half a rep",
+    });
+    expect(older).toMatchObject({ state: "running" });
+    expect(older).not.toHaveProperty("unfinished");
+    expect(relatives).toMatchObject({
+      children: [{ state: "running", activity: { kind: "writing" } }],
+    });
+    expect(loadMessages).toHaveBeenCalledTimes(2);
+  });
+
+  it("loads the page again when the message being written ends meanwhile", async () => {
+    const { core, loadMessages, sessionLiveOutput } = fixture({
+      sessionParents: { [looseSession]: requester.sessionId },
+      activity: "running",
+    });
+    sessionLiveOutput
+      .mockReturnValueOnce({
+        activity: { kind: "writing" },
+        messageId: "m1",
+        text: "Built",
+      })
+      .mockReturnValue({ activity: { kind: "waiting" }, text: "" });
+
+    const result = await answerSessionOperation(core, requester, {
+      op: "read",
+      sessionId: looseSession,
+      limit: 5,
+    });
+
+    expect(loadMessages).toHaveBeenCalledTimes(2);
+    expect(result).toMatchObject({
+      activity: { kind: "waiting" },
+      messages: [{ text: "Built it" }],
+    });
+    expect(result).not.toHaveProperty("unfinished");
   });
 
   it("reads any session of a project once the tool passes its project", async () => {

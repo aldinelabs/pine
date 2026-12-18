@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PineAgentEvent } from "../../../shared/agent";
 import { PineCore } from "../pineCore";
+import { SessionLiveOutputs } from "../sessionLiveOutput";
 
 const notifyParentOf = vi.hoisted(() => vi.fn());
 vi.mock("../subSessions", async (importOriginal) => ({
@@ -35,6 +36,7 @@ function fixture() {
       clientsOfProject: vi.fn(() => []),
       takeScheduledTeleport: vi.fn(),
       clearSessionInteractions: vi.fn(),
+      hasPendingApproval: vi.fn(() => false),
     },
     automations: { observeAgentEvent: vi.fn(() => false) },
     assistant,
@@ -45,6 +47,7 @@ function fixture() {
     },
     sessionListChanges: { notify: vi.fn(), flush: vi.fn(() => true) },
     runningSessions: new Set(),
+    liveOutputs: new SessionLiveOutputs(),
     sessionsWithRunningTasks: new Set(),
     afterReply: new Map(),
     agentStops: new Map(),
@@ -131,5 +134,33 @@ describe("a sub-session's stopped turn", () => {
       sessionId,
       "stopped",
     );
+  });
+});
+
+describe("a running session's live output", () => {
+  it("is readable while the turn runs and gone once it ends", () => {
+    const { core, internals } = fixture();
+
+    internals.routeAgentEvent(runState("running"));
+    internals.routeAgentEvent({
+      type: "message-start",
+      sessionId,
+      messageId: "m",
+      message: { role: "assistant" },
+    });
+    internals.routeAgentEvent({
+      type: "message-update",
+      sessionId,
+      messageId: "m",
+      updates: [{ type: "text-start", contentIndex: 0, text: "Half" }],
+    });
+
+    expect(core.sessionLiveOutput(sessionId)).toEqual({
+      activity: { kind: "writing" },
+      messageId: "m",
+      text: "Half",
+    });
+    internals.routeAgentEvent(runState("idle"));
+    expect(core.sessionLiveOutput(sessionId)).toBeUndefined();
   });
 });

@@ -345,17 +345,31 @@ async function readSessionPage(
   parsed: Extract<SessionHostOperation, { op: "read" }>,
   title: string | undefined,
 ): Promise<Extract<SessionHostResult, { op: "read" }>> {
-  const page = await core.runtimes.loadMessages(
-    owner,
-    projectId,
-    parsed.sessionId,
-    parsed.before,
-    parsed.limit,
-  );
+  const load = () =>
+    core.runtimes.loadMessages(
+      owner,
+      projectId,
+      parsed.sessionId,
+      parsed.before,
+      parsed.limit,
+    );
+  const writing = core.sessionLiveOutput(parsed.sessionId)?.messageId;
+  let page = await load();
+  // A message that ended during the load may be missing from the page and is
+  // no longer live, so load the page again to have it.
+  if (
+    !parsed.before &&
+    writing !== core.sessionLiveOutput(parsed.sessionId)?.messageId
+  )
+    page = await load();
+  const live = core.sessionLiveOutput(parsed.sessionId);
   return {
     op: "read",
     sessionId: parsed.sessionId,
     ...(title ? { title } : {}),
+    state: core.sessionActivity(parsed.sessionId),
+    ...(live ? { activity: live.activity } : {}),
+    ...(live?.text && !parsed.before ? { unfinished: live.text } : {}),
     messages: page.messages
       .map((message) => ({
         role: message.role,
@@ -824,10 +838,12 @@ export async function answerSessionOperation(
     const byId = new Map(sessions.map((session) => [session.id, session]));
     const describe = (id: string): AgentHostRelative => {
       const session = byId.get(id);
+      const live = core.sessionLiveOutput(id);
       return {
         id,
         ...(session?.name ? { title: session.name } : {}),
         state: core.sessionActivity(id),
+        ...(live ? { activity: live.activity } : {}),
         ...(session ? { updatedAt: session.updatedAt } : {}),
       };
     };

@@ -72,6 +72,10 @@ import { WebApplication } from "../webApplication";
 import { RemoteHost } from "../remote/rcHost";
 import { DEFAULT_PAGE_ORIGIN, RemoteControlStore } from "../remote/rcStore";
 import { WebSessionState } from "../webSessionState";
+import {
+  SessionLiveOutputs,
+  type SessionLiveOutput,
+} from "./sessionLiveOutput";
 import { WeChatBridge } from "../wechat/bridge";
 import { WorkbenchStateRequests } from "../workbenchStateRequests";
 import type { PineHost } from "./host";
@@ -151,6 +155,7 @@ export class PineCore {
    */
   private readonly attachedPreviewPaths = new Map<number, Set<string>>();
   private readonly webSessionState = new WebSessionState();
+  private readonly liveOutputs = new SessionLiveOutputs();
   private projectFileWatchers: ProjectFileWatcherRegistry | null = null;
   private approximateLocation: ApproximateLocationService | undefined;
   /**
@@ -742,6 +747,13 @@ export class PineCore {
     return this.runningSessions.has(sessionId) ? "running" : "idle";
   }
 
+  /** What a running session is in the middle of; undefined unless it runs. */
+  sessionLiveOutput(sessionId: string): SessionLiveOutput | undefined {
+    return this.sessionActivity(sessionId) === "running"
+      ? this.liveOutputs.get(sessionId)
+      : undefined;
+  }
+
   /** Whether a session of the project, other than `except`, is working. */
   projectHasRunningWork(projectId: string, except?: string): boolean {
     return this.runtimes
@@ -811,6 +823,7 @@ export class PineCore {
   }
 
   private trackSessionWork(agentEvent: PineAgentEvent): void {
+    this.liveOutputs.observe(agentEvent);
     if (agentEvent.type === "run-state") {
       if (agentEvent.state === "running" || agentEvent.state === "aborting")
         this.runningSessions.add(agentEvent.sessionId);

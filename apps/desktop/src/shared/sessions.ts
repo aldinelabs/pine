@@ -986,11 +986,23 @@ export type SessionHostOperation =
    */
   | { op: "stop"; sessionId: string; projectId?: string };
 
+/** The part of its turn a running session is in. */
+export type AgentHostActivity =
+  /** Nothing has come from the model yet for its next step. */
+  | { kind: "waiting" }
+  | { kind: "thinking" }
+  | { kind: "writing" }
+  | { kind: "calling-tool"; tool: string }
+  | { kind: "running-tools"; tools: string[] }
+  | { kind: "compacting" };
+
 /** A related session and what it is doing now. */
 export interface AgentHostRelative {
   id: string;
   title?: string;
   state: "running" | "awaiting-approval" | "idle";
+  /** Set while it is running. */
+  activity?: AgentHostActivity;
   updatedAt?: string;
 }
 
@@ -1074,7 +1086,12 @@ export type SessionHostResult =
       op: "read";
       sessionId: string;
       title?: string;
+      state: AgentHostRelative["state"];
+      /** Set while it is running. */
+      activity?: AgentHostActivity;
       messages: AgentHostMessage[];
+      /** The message it is still writing, on the latest page only. */
+      unfinished?: string;
       /** Pass as `before` for older messages; absent at the start. */
       olderCursor?: string;
     }

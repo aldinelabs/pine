@@ -108,6 +108,52 @@ function describeSession(session: AgentHostSession): string {
   return snippet ? `${header}\n  ${snippet}` : header;
 }
 
+/** A session's state and, while it runs, the part of its turn it is in. */
+function describeState({
+  state,
+  activity,
+}: Pick<AgentHostRelative, "state" | "activity">): string {
+  if (!activity) return state;
+  switch (activity.kind) {
+    case "waiting":
+      return `${state}, waiting for the model`;
+    case "thinking":
+      return `${state}, thinking`;
+    case "writing":
+      return `${state}, writing a message`;
+    case "calling-tool":
+      return `${state}, writing a call to ${activity.tool}`;
+    case "running-tools":
+      return `${state}, waiting for ${activity.tools.join(", ")} to finish`;
+    case "compacting":
+      return `${state}, compacting its context`;
+  }
+}
+
+/**
+ * One page of a session as its reader's model sees it: what the session is
+ * doing, its messages, and last the one it has not finished writing.
+ */
+export function describeSessionPage(
+  page: Extract<SessionHostResult, { op: "read" }>,
+): string {
+  const messages = [
+    ...page.messages.map(
+      (message) => `[${message.role} · ${message.createdAt}]\n${message.text}`,
+    ),
+    ...(page.unfinished
+      ? [`[assistant · unfinished, still writing]\n${page.unfinished}`]
+      : []),
+  ];
+  return [
+    `Session ${page.title ?? "(untitled)"} (id: ${page.sessionId}; ${describeState(page)})`,
+    ...(messages.length ? messages : ["(no messages)"]),
+    ...(page.olderCursor
+      ? [`Older messages exist: read again with before "${page.olderCursor}".`]
+      : []),
+  ].join("\n\n");
+}
+
 function describeTreeSession(session: AgentHostTreeSession): string {
   const notes = [
     `id: ${session.id}`,
@@ -666,12 +712,12 @@ export function createSessionToolDefinitions(
   });
 
   const describeRelative = (session: AgentHostRelative, role: string) =>
-    `- ${role}: ${session.title ?? "(untitled)"} (id: ${session.id}; ${session.state}${session.updatedAt ? `; updated ${session.updatedAt}` : ""})`;
+    `- ${role}: ${session.title ?? "(untitled)"} (id: ${session.id}; ${describeState(session)}${session.updatedAt ? `; updated ${session.updatedAt}` : ""})`;
   const relativesTool = defineTool({
     name: UI_SESSION_RELATIVES_TOOL_NAME,
     label: "List Related Sessions",
     description:
-      "List this session's parent, its sub-sessions and its siblings (the parent's other sub-sessions), with what each is doing now. These sessions can be read and messaged without review, so check here first when a user message seems meant for another session.",
+      "List this session's parent, its sub-sessions and its siblings (the parent's other sub-sessions), with what each is doing now: its state and, while it runs, whether it is thinking, writing a message, calling a tool or waiting for one. These sessions can be read and messaged without review, so check here first when a user message seems meant for another session.",
     parameters: Type.Object({}),
     execute: async () => {
       const result = await callSessionHost(context, { op: "relatives" });
@@ -728,7 +774,7 @@ export function createSessionToolDefinitions(
     name: UI_SESSION_READ_TOOL_NAME,
     label: "Read Session",
     description:
-      'Read the latest messages of a session, as text with tool calls named in brackets. Read without review: this session\'s parent, sub-sessions and siblings, and a session the user attached, which appears as an entry of kind "session" in a <pine_attachments> block (pass its session.sessionId and session.projectId here; its path is not a file). Any other session, found with ' +
+      'Read the latest messages of a session, as text with tool calls named in brackets, and what it is doing now. While it is writing a message, the latest page ends with the unfinished text so far, marked as such; treat that text as provisional, because the rest can change its meaning. Read without review: this session\'s parent, sub-sessions and siblings, and a session the user attached, which appears as an entry of kind "session" in a <pine_attachments> block (pass its session.sessionId and session.projectId here; its path is not a file). Any other session, found with ' +
       `${UI_SESSION_SEARCH_TOOL_NAME}, needs its projectId and is reviewed first, like other access beyond the current work: the user or the approval reviewer decides, depending on the approval mode. Read another session only when the user's request needs it.`,
     parameters: readParams,
     prepareArguments: (args) => args as Static<typeof readParams>,
@@ -801,27 +847,8 @@ export function createSessionToolDefinitions(
         limit,
         ...(before ? { before } : {}),
       });
-      const body = result.messages
-        .map(
-          (message) =>
-            `[${message.role} · ${message.createdAt}]\n${message.text}`,
-        )
-        .join("\n\n");
       return {
-        content: [
-          {
-            type: "text" as const,
-            text: [
-              `Session ${result.title ?? "(untitled)"} (id: ${result.sessionId})`,
-              body || "(no messages)",
-              ...(result.olderCursor
-                ? [
-                    `Older messages exist: read again with before "${result.olderCursor}".`,
-                  ]
-                : []),
-            ].join("\n\n"),
-          },
-        ],
+        content: [{ type: "text" as const, text: describeSessionPage(result) }],
         details: { sessionId: result.sessionId, title: result.title },
       };
     },

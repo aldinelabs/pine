@@ -740,8 +740,10 @@ From top to bottom:
      background sub-session that researches how others approach this kind of
      task while the agent keeps working, then folds the findings in. It does
      not start them for quick edits or simple questions. The agent can list a
-     session's parent, sub-sessions and siblings, read their messages, and
-     send them messages. It can also read any other session it found by
+     session's parent, sub-sessions and siblings, see what a running one is
+     doing at that moment (thinking, writing a message, calling a tool or
+     waiting for one), read their messages, including the text of a message
+     still being written, and send them messages. It can also read any other session it found by
      searching, but only after a review, as for other access beyond the
      current work: in Let Me Review an Approval required card ("Read session
      …"), in Auto Approve and Autonomous Work the approval reviewer, in YOLO

@@ -113,7 +113,12 @@ function answer(operation: SessionHostOperation): SessionHostResult {
     case "relatives":
       return {
         op: "relatives",
-        parent: { id: "p", title: "Plan", state: "running" },
+        parent: {
+          id: "p",
+          title: "Plan",
+          state: "running",
+          activity: { kind: "running-tools", tools: ["bash", "read"] },
+        },
         children: [],
         siblings: [{ id: "s3", state: "awaiting-approval" }],
       };
@@ -122,6 +127,7 @@ function answer(operation: SessionHostOperation): SessionHostResult {
         op: "read",
         sessionId: operation.sessionId,
         title: "Plan",
+        state: "idle",
         messages: [
           { role: "user", createdAt: "t1", text: "Go" },
           { role: "assistant", createdAt: "t2", text: "Done [tool bash]" },
@@ -523,7 +529,7 @@ describe("session tools", () => {
 
     expect(text(result)).toBe(
       [
-        "- parent: Plan (id: p; running)",
+        "- parent: Plan (id: p; running, waiting for bash, read to finish)",
         "- sibling: (untitled) (id: s3; awaiting-approval)",
       ].join("\n"),
     );
@@ -540,6 +546,37 @@ describe("session tools", () => {
     });
     expect(text(result)).toContain("[assistant · t2]\nDone [tool bash]");
     expect(text(result)).toContain('read again with before "c1"');
+  });
+
+  it("ends with the message a running session is still writing", async () => {
+    const { read } = setup(
+      "auto-approve",
+      undefined,
+      undefined,
+      [],
+      (operation) =>
+        operation.op === "read"
+          ? {
+              op: "read",
+              sessionId: "p",
+              title: "Plan",
+              state: "running",
+              activity: { kind: "writing" },
+              messages: [{ role: "user", createdAt: "t1", text: "Go" }],
+              unfinished: "So far I fou",
+            }
+          : undefined,
+    );
+
+    const result = await run(read, { sessionId: "p" });
+
+    expect(text(result)).toBe(
+      [
+        "Session Plan (id: p; running, writing a message)",
+        "[user · t1]\nGo",
+        "[assistant · unfinished, still writing]\nSo far I fou",
+      ].join("\n\n"),
+    );
   });
 
   it("reviews reading a session outside the relatives once, then pages freely", async () => {
