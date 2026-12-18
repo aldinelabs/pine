@@ -403,6 +403,14 @@ describe("ContextUsageIndicator", () => {
       expect(details()).toBe("Current model · Resets Feb 20");
       // The stubbed submenu is always open: its bars, and the row's own.
       expect(section.findAll('[data-slot="progress"]')).toHaveLength(3);
+      // The whole section opens the limits, its bar and details included.
+      const trigger = section.get(
+        '[data-testid="octavo-model-budgets-trigger"]',
+      );
+      expect(trigger.find('[data-slot="octavo-usage-bar"]').exists()).toBe(
+        true,
+      );
+      expect(trigger.text()).toContain("Current model · Resets Feb 20");
       expect(menu().props("total")).toBeUndefined();
 
       await select("model-b");

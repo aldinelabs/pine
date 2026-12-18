@@ -9,7 +9,8 @@ import { octavoUsedPercent } from "@/stores/octavo";
 
 /**
  * How much of an Octavo limit is used, with a line at what even use would come
- * to by now in its reset period.
+ * to by now in its reset period. Its track is the muted color, which is also
+ * a hovered row's; such a row sets `--usage-bar-track` to keep it visible.
  */
 const props = defineProps<{
   /** What the limit is of, for screen readers. */
@@ -59,7 +60,7 @@ function valueText(): string {
       :model-value="used"
       :get-value-text="valueText"
       :aria-label="label"
-      class="h-full"
+      class="h-full bg-(--usage-bar-track,var(--muted))"
       :class="
         used >= 100 ? '[&_[data-slot=progress-indicator]]:bg-destructive' : ''
       "
@@ -67,7 +68,7 @@ function valueText(): string {
     <template v-if="projected !== undefined">
       <!-- Track showing on both sides keeps the line apart from the fill. -->
       <div
-        class="bg-muted absolute inset-y-0 w-1.5 -translate-x-1/2"
+        class="absolute inset-y-0 bg-(--usage-bar-track,var(--muted)) w-1.5 -translate-x-1/2"
         :style="{ left: `${projected}%` }"
       />
       <div

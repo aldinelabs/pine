@@ -870,12 +870,12 @@ From top to bottom:
      "Limit window: 5 hours" or "Current model". Beside the name stands the next
      reset, as a time within 24 hours and otherwise as a date; resting the mouse
      on it shows the full time and how often it resets. When the key has limits
-     by model or limit windows the section does not already show, the row has an
+     by model or limit windows the section does not already show, it has an
      arrow and opens them beside it (above it on a phone): "Limit windows" and
      "Limits by model", the same lists as in Settings › Octavo, below "Whole
-     key" with the total limit when the section shows another. Resting the mouse on the row opens it, as do
+     key" with the total limit when the section shows another. Resting the mouse anywhere on the section opens it, as do
      a click or tap, Enter and Space; Esc closes it. If the key has only
-     limits by model and the conversation's model has none, the row shows just
+     limits by model and the conversation's model has none, the section shows just
      what the key has used, without "No limit", a bar or a reset date.
      With Guide buttons on, the popover starts with an item above a divider,
      "How context works", which closes it and opens the "Context and tokens"

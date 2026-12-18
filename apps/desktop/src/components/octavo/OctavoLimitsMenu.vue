@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ChevronRightIcon } from "@lucide/vue";
 import { useTimeoutFn } from "@vueuse/core";
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
@@ -20,15 +19,15 @@ import type {
 } from "@/shared/octavo";
 
 /**
- * A row of a popover that opens the key's separate limits beside it, as a
- * submenu does: resting the mouse on it is enough, and a tap, Enter or Space works
+ * A block of a popover that opens the key's separate limits beside it, as a
+ * submenu does: resting the mouse anywhere on it is enough, and a tap, Enter or Space works
  * where there is no hover. It is a popover because a real submenu only works
  * inside a menu.
  */
 defineProps<{
   budgets: OctavoModelBudget[];
   windows: OctavoBudgetWindow[];
-  /** The key's total limit, where the row shows another instead. */
+  /** The key's total limit, where the block shows another instead. */
   total?: OctavoLimit;
 }>();
 
@@ -95,19 +94,15 @@ function keepFocus(event: Event): void {
       @click.capture="handleClick"
     >
       <PopoverTrigger as-child>
-        <!-- Reaches the popover's own padding, like its menu-style rows. -->
+        <!-- Fills its section up to the popover's own padding, like the
+             popover's menu-style rows. -->
         <Button
           data-testid="octavo-model-budgets-trigger"
           type="button"
           variant="ghost"
-          class="hover:bg-accent hover:text-accent-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground -mx-2.5 -my-1.5 h-auto w-[calc(100%+1.25rem)] justify-start gap-2 rounded-2xl px-[calc(--spacing(2.5)_-_1px)] py-[calc(--spacing(1.5)_-_1px)] font-normal"
+          class="hover:bg-accent hover:text-accent-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground hover:[--usage-bar-track:color-mix(in_oklch,var(--accent),var(--foreground)_12%)] data-[state=open]:[--usage-bar-track:color-mix(in_oklch,var(--accent),var(--foreground)_12%)] -m-2.5 h-auto w-[calc(100%+1.25rem)] flex-col items-stretch justify-start gap-2 rounded-2xl p-[calc(--spacing(2.5)_-_1px)] text-start font-normal"
         >
-          <span
-            class="flex min-w-0 flex-1 items-baseline justify-between gap-4"
-          >
-            <slot />
-          </span>
-          <ChevronRightIcon data-icon="inline-end" aria-hidden="true" />
+          <slot />
         </Button>
       </PopoverTrigger>
     </div>

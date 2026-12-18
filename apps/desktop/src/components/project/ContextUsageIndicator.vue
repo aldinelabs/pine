@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ChevronRightIcon } from "@lucide/vue";
 import { useIntervalFn, useNow } from "@vueuse/core";
 import { storeToRefs } from "pinia";
 import { computed, onMounted, ref, watch } from "vue";
@@ -144,7 +145,7 @@ const octavoFigures = computed(() => {
   };
 });
 
-/** The separate limits that open from the row, unless it shows them all. */
+/** The separate limits that open from the block, unless it shows them all. */
 const octavoMenu = computed(() => {
   const { modelBudgets = [], budgetWindows = [] } = octavoStore.usage ?? {};
   const total =
@@ -587,68 +588,81 @@ async function compactContext(): Promise<void> {
             :is="octavoMenu ? OctavoLimitsMenu : 'div'"
             v-bind="
               octavoMenu ?? {
-                class: 'flex items-baseline justify-between gap-4',
+                class: 'flex flex-col gap-2',
               }
             "
           >
-            <FieldTitle class="block min-w-0 truncate">
-              {{ t("project.composer.contextUsage.octavo") }}
-            </FieldTitle>
-            <span
-              v-if="octavoFigures"
-              data-testid="octavo-usage-amount"
-              class="shrink-0 font-medium whitespace-nowrap tabular-nums"
-              :class="octavoFigures.isLimitReached ? 'text-destructive' : ''"
-            >
-              {{ currencyStore.format(octavoFigures.spent, 2) }}
+            <span class="flex w-full items-center gap-2">
               <span
-                v-if="
-                  octavoFigures.limit != null ||
-                  !octavoStore.hasOnlyModelBudgets
-                "
-                class="text-muted-foreground font-normal"
+                class="flex min-w-0 flex-1 items-baseline justify-between gap-4"
               >
-                /
-                {{
-                  octavoFigures.limit == null
-                    ? t("preferences.octavo.noLimit")
-                    : currencyStore.format(octavoFigures.limit, 2)
-                }}
+                <FieldTitle class="block min-w-0 truncate">
+                  {{ t("project.composer.contextUsage.octavo") }}
+                </FieldTitle>
+                <span
+                  v-if="octavoFigures"
+                  data-testid="octavo-usage-amount"
+                  class="shrink-0 font-medium whitespace-nowrap tabular-nums"
+                  :class="
+                    octavoFigures.isLimitReached ? 'text-destructive' : ''
+                  "
+                >
+                  {{ currencyStore.format(octavoFigures.spent, 2) }}
+                  <span
+                    v-if="
+                      octavoFigures.limit != null ||
+                      !octavoStore.hasOnlyModelBudgets
+                    "
+                    class="text-muted-foreground font-normal"
+                  >
+                    /
+                    {{
+                      octavoFigures.limit == null
+                        ? t("preferences.octavo.noLimit")
+                        : currencyStore.format(octavoFigures.limit, 2)
+                    }}
+                  </span>
+                </span>
+                <Skeleton v-else-if="!octavoStore.problem" class="h-5 w-24" />
               </span>
+              <ChevronRightIcon
+                v-if="octavoMenu"
+                class="-mr-[5px] size-4 shrink-0"
+                aria-hidden="true"
+              />
             </span>
-            <Skeleton v-else-if="!octavoStore.problem" class="h-5 w-24" />
-          </component>
-          <template v-if="octavoFigures">
-            <OctavoUsageBar
-              v-if="octavoFigures.limit != null"
-              :spent="octavoFigures.spent"
-              :limit="octavoFigures.limit"
-              :reset-period="octavoFigures.resetPeriod"
-              :reset-at="octavoFigures.resetAt"
-              :whole-key="!octavoShown?.isModel"
-              :label="t('project.composer.contextUsage.octavo')"
-              class="h-1.5"
-            />
-            <p
-              v-if="octavoFigures.details"
-              data-testid="octavo-usage-details"
-              class="text-muted-foreground truncate text-sm"
-              :title="formatResetFull(octavoFigures)"
+            <template v-if="octavoFigures">
+              <OctavoUsageBar
+                v-if="octavoFigures.limit != null"
+                :spent="octavoFigures.spent"
+                :limit="octavoFigures.limit"
+                :reset-period="octavoFigures.resetPeriod"
+                :reset-at="octavoFigures.resetAt"
+                :whole-key="!octavoShown?.isModel"
+                :label="t('project.composer.contextUsage.octavo')"
+                class="h-1.5"
+              />
+              <span
+                v-if="octavoFigures.details"
+                data-testid="octavo-usage-details"
+                class="text-muted-foreground block truncate text-sm"
+                :title="formatResetFull(octavoFigures)"
+              >
+                {{ octavoFigures.details }}
+              </span>
+            </template>
+            <template v-else-if="!octavoStore.problem">
+              <Skeleton class="h-1.5 w-full" />
+              <Skeleton class="h-5 w-32" />
+            </template>
+            <span
+              v-if="octavoStore.problem"
+              data-testid="octavo-usage-problem"
+              class="text-muted-foreground block text-sm whitespace-normal"
             >
-              {{ octavoFigures.details }}
-            </p>
-          </template>
-          <template v-else-if="!octavoStore.problem">
-            <Skeleton class="h-1.5 w-full" />
-            <Skeleton class="h-5 w-32" />
-          </template>
-          <p
-            v-if="octavoStore.problem"
-            data-testid="octavo-usage-problem"
-            class="text-muted-foreground text-sm"
-          >
-            {{ t(`preferences.octavo.problem.${octavoStore.problem}`) }}
-          </p>
+              {{ t(`preferences.octavo.problem.${octavoStore.problem}`) }}
+            </span>
+          </component>
         </Field>
       </template>
     </PopoverContent>
