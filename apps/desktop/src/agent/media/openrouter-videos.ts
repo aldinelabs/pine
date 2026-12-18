@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { VIDEO_ENDPOINT, record } from "./video-models";
+import { pineIdentityHeaders } from "../clientIdentity";
 
 export interface VideoJobStatus {
   id: string;
@@ -63,6 +64,7 @@ async function request(
   const response = await (options.fetch ?? fetch)(endpoint, {
     method: body ? "POST" : "GET",
     headers: {
+      ...pineIdentityHeaders({ provider: "openrouter" }),
       Authorization: `Bearer ${options.apiKey}`,
       ...(body ? { "Content-Type": "application/json" } : {}),
     },

@@ -8,6 +8,7 @@ import {
   type Provider,
   type Usage,
 } from "@earendil-works/pi-ai";
+import { PINE_CODEX_ORIGINATOR, pineIdentityHeaders } from "../clientIdentity";
 
 /**
  * Image generation through a ChatGPT subscription.
@@ -153,8 +154,8 @@ function codexHeaders(
   return {
     authorization: `Bearer ${token}`,
     "chatgpt-account-id": accountId,
-    // Codex expects an originator on every request; it is not attribution.
-    originator: "pi",
+    originator: PINE_CODEX_ORIGINATOR,
+    ...pineIdentityHeaders(),
   };
 }
 

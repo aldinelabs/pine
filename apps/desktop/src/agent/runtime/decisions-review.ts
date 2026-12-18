@@ -12,6 +12,7 @@ import {
   buildJudgeSharedContext,
   parseJudgeRulings,
 } from "./review";
+import { pineIdentityHeaders } from "../clientIdentity";
 
 const DECISIONS_ENDPOINT = "https://openrouter.ai/api/alpha/decisions";
 const SCREENING_TIMEOUT_MS = 8_000;
@@ -159,6 +160,7 @@ export async function runApprovalReview(options: {
         const response = await fetch(DECISIONS_ENDPOINT, {
           method: "POST",
           headers: {
+            ...pineIdentityHeaders({ provider: "openrouter" }),
             Authorization: `Bearer ${apiKey}`,
             "Content-Type": "application/json",
           },

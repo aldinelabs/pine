@@ -1,6 +1,7 @@
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { PineDecisionsModelDescriptor } from "../../shared/models";
+import { pineIdentityHeaders } from "../clientIdentity";
 
 const MODELS_ENDPOINT =
   "https://openrouter.ai/api/v1/models?output_modalities=decisions";
@@ -123,6 +124,7 @@ async function loadCatalog(
     return cache.models;
   try {
     const response = await fetch(MODELS_ENDPOINT, {
+      headers: pineIdentityHeaders({ provider: "openrouter" }),
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
     if (!response.ok) {

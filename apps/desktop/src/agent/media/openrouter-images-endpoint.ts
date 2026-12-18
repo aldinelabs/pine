@@ -5,6 +5,7 @@ import type {
   ImageModel,
   Usage,
 } from "@earendil-works/pi-ai";
+import { pineIdentityHeaders } from "../clientIdentity";
 
 /**
  * OpenRouter's dedicated image API: `POST <baseUrl>/images`.
@@ -112,6 +113,7 @@ export async function generateImagesViaEndpoint(
 
   try {
     const headers: Record<string, string> = {
+      ...pineIdentityHeaders(model),
       authorization: `Bearer ${request.apiKey}`,
       "content-type": "application/json",
     };

@@ -75,6 +75,11 @@ import {
   type DiscoverOctavoModelsResult,
   type OctavoUsageResult,
 } from "../../shared/octavo";
+import {
+  identifyAsPine,
+  PINE_CLIENT_NAME,
+  PINE_CODEX_ORIGINATOR,
+} from "../clientIdentity";
 
 const OCTAVO_MODELS_FRESH_FOR_MS = 60_000;
 
@@ -117,6 +122,7 @@ export class PineModelService {
         modelsPath: path.join(agentDir, "models.json"),
         modelsStorePath: path.join(agentDir, "models-store.json"),
       }).then(async (created) => {
+        identifyAsPine(created);
         const sync = new PiProviderSync(created, agentDir);
         this.piProviderSyncs.set(agentDir, sync);
         // Pi's providers are optional; a broken file never blocks Pine's own.
@@ -576,17 +582,27 @@ export class PineModelService {
     this.loginControllers.set(loginId, controller);
     try {
       const runtime = await this.getModelRuntime(agentDir);
-      const credential = await runtime.login(providerId, authType, {
-        signal: controller.signal,
-        notify: (notice) => {
-          this.options.emit({
-            type: "provider-auth-notice",
-            loginId,
-            notice,
-          });
+      const credential = await runtime.login(
+        providerId,
+        authType,
+        {
+          signal: controller.signal,
+          notify: (notice) => {
+            this.options.emit({
+              type: "provider-auth-notice",
+              loginId,
+              notice,
+            });
+          },
+          prompt: (prompt) => this.waitForAuthPrompt(loginId, prompt),
         },
-        prompt: (prompt) => this.waitForAuthPrompt(loginId, prompt),
-      });
+        {
+          agentName:
+            providerId === "openai-codex"
+              ? PINE_CODEX_ORIGINATOR
+              : PINE_CLIENT_NAME,
+        },
+      );
       // A key can narrow a provider's catalog, as OpenRouter's does.
       this.syncBackports(agentDir);
       if (providerId === OCTAVO_PROVIDER_ID) {

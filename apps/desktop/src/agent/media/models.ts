@@ -10,6 +10,7 @@ import {
   CHATGPT_IMAGE_PROVIDER_NAME,
   chatGptImagesProvider,
 } from "./codex-images";
+import { PINE_IDENTITY } from "../clientIdentity";
 
 /** The default image provider; ChatGPT is an opt-in second source. */
 export const IMAGE_MODEL_PROVIDER_ID = "openrouter";
@@ -32,7 +33,7 @@ let cachedImagesModels: MutableModels | undefined;
  */
 export function pineImagesModels(): MutableModels {
   if (!cachedImagesModels) {
-    cachedImagesModels = builtinModels();
+    cachedImagesModels = builtinModels({ identity: PINE_IDENTITY });
     cachedImagesModels.setProvider(chatGptImagesProvider());
   }
   return cachedImagesModels;

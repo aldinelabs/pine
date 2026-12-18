@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { PineVideoModelDescriptor } from "../../shared/models";
+import { pineIdentityHeaders } from "../clientIdentity";
 
 export const VIDEO_ENDPOINT = "https://openrouter.ai/api/v1/videos";
 const caches = new Map<
@@ -117,6 +118,7 @@ export async function videoModelDescriptors(
     }
     try {
       const response = await fetch(`${VIDEO_ENDPOINT}/models`, {
+        headers: pineIdentityHeaders({ provider: "openrouter" }),
         signal: AbortSignal.timeout(5_000),
         redirect: "error",
       });

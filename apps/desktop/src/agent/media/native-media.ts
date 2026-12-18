@@ -14,6 +14,7 @@ import {
   readVideoFile,
   storeDecodedVideo,
 } from "./native-video";
+import { pineIdentityHeaders } from "../clientIdentity";
 
 /**
  * Native audio and video input for models whose API reads audio and images:
@@ -343,6 +344,7 @@ export class NativeMediaUploads {
       {
         method: "POST",
         headers: {
+          ...pineIdentityHeaders(input),
           ...input.headers,
           Authorization: `Bearer ${input.apiKey}`,
         },

@@ -22,6 +22,7 @@ import {
   type KnownModels,
   type OctavoModelFacts,
 } from "./octavoModels";
+import { pineIdentityHeaders } from "./clientIdentity";
 
 const OCTAVO_URL = "https://api.aldine.cn/octavo";
 export const OCTAVO_BASE_URL = `${OCTAVO_URL}/v1`;
@@ -138,7 +139,11 @@ async function getJson(
 ): Promise<unknown> {
   const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
   const response = await fetch(url, {
-    headers: { Accept: "application/json", Authorization: `Bearer ${key}` },
+    headers: {
+      ...pineIdentityHeaders(),
+      Accept: "application/json",
+      Authorization: `Bearer ${key}`,
+    },
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   });
   if (!response.ok) {

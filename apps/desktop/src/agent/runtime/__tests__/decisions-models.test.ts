@@ -48,7 +48,10 @@ describe("Decisions model discovery", () => {
     );
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
       "https://openrouter.ai/api/v1/models?output_modalities=decisions",
-      { signal: expect.any(AbortSignal) },
+      {
+        headers: expect.objectContaining({ "X-OpenRouter-Title": "Pine" }),
+        signal: expect.any(AbortSignal),
+      },
     );
     const saved = JSON.parse(
       await readFile(path.join(agentDir, "decisions-models.json"), "utf8"),
