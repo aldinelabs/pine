@@ -52,7 +52,7 @@ import { PineSkillRepository } from "../../agent/skills/repository";
 import { AUTOMATIONS_CHANGED_CHANNEL } from "../../shared/automation";
 import { ApproximateLocationService } from "../approximateLocation";
 import { FilePreviewWatcherRegistry } from "../filePreviewWatcher";
-import { ModelMetadataService } from "../modelMetadata";
+import { ModelMetadataService } from "../../agent/modelMetadata";
 import { ExchangeRateService } from "../exchangeRates";
 import {
   displayCurrency,
@@ -136,7 +136,7 @@ export class PineCore {
   readonly workbenchStateRequests = new WorkbenchStateRequests();
   readonly modelRecommendations = new ModelRecommendationService();
   readonly exchangeRates = new ExchangeRateService();
-  readonly modelMetadata = new ModelMetadataService();
+  readonly modelMetadata: ModelMetadataService;
   readonly filePreviewWatchers: FilePreviewWatcherRegistry;
   /** Provider login id → the client that started it. */
   readonly providerLoginOwners = new Map<string, number>();
@@ -222,6 +222,7 @@ export class PineCore {
     remoteStore: RemoteControlStore,
   ) {
     this.agentDirectory = path.join(host.dataDirectory, "agent");
+    this.modelMetadata = new ModelMetadataService(this.agentDirectory);
     this.projectsRoot = path.join(host.dataDirectory, PROJECTS_DIRECTORY);
     this.completionSignalMode =
       settings.completionSignalMode ?? DEFAULT_COMPLETION_SIGNAL_MODE;

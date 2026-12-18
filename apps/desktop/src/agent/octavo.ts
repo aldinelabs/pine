@@ -20,6 +20,7 @@ import {
   describeOctavoModel,
   isChatModel,
   type KnownModels,
+  type ModelListing,
   type OctavoModelFacts,
 } from "./octavoModels";
 import { pineIdentityHeaders } from "./clientIdentity";
@@ -28,6 +29,8 @@ const OCTAVO_URL = "https://api.aldine.cn/octavo";
 export const OCTAVO_BASE_URL = `${OCTAVO_URL}/v1`;
 const OCTAVO_KEY_INFO_URL = `${OCTAVO_URL}/key/info`;
 const REQUEST_TIMEOUT_MS = 10_000;
+/** Names are worth a short wait; without them the models still work. */
+const NAMES_TIMEOUT_MS = 4_000;
 const SESSION_HEADER = "x-litellm-session-id";
 
 class OctavoHttpError extends Error {
@@ -42,6 +45,7 @@ class OctavoHttpError extends Error {
  */
 export function octavoProvider(
   known: KnownModels,
+  lookup: (modelId: string) => Promise<ModelListing>,
 ): Provider<"openai-completions"> {
   return createProvider({
     id: OCTAVO_PROVIDER_ID,
@@ -61,18 +65,21 @@ export function octavoProvider(
         fetchModelList(url, key, signal),
         fetchModelDetails(url, key, signal),
       ]);
+      const listings = await fetchListings([...listed.keys()], lookup);
       return [...listed].flatMap(([id, entry]) => {
+        const listing = listings.get(id);
+        const previous = stored?.models.find(
+          (model): model is Model<"openai-completions"> =>
+            model.id === id && model.provider === OCTAVO_PROVIDER_ID,
+        );
         // Without details for now, what was known about the model still holds.
-        const previous = details
-          ? undefined
-          : stored?.models.find(
-              (model): model is Model<"openai-completions"> =>
-                model.id === id && model.provider === OCTAVO_PROVIDER_ID,
-            );
-        if (previous) return [previous];
+        if (previous && !details)
+          return [{ ...previous, name: listing?.modelName ?? previous.name }];
         const facts = { listed: entry, ...details?.get(id) };
+        const previousName =
+          previous && previous.name !== id ? previous.name : undefined;
         return isChatModel(facts)
-          ? [describeOctavoModel(id, url, facts, known)]
+          ? [describeOctavoModel(id, url, facts, known, listing, previousName)]
           : [];
       });
     },
@@ -197,6 +204,30 @@ async function fetchModelDetails(
       [401, 403, 404].includes(error.status);
     return refused ? details : undefined;
   }
+}
+
+/** What models.dev has on these ids; nothing for one it lacks or while it is out of reach. */
+async function fetchListings(
+  ids: string[],
+  lookup: (modelId: string) => Promise<ModelListing>,
+): Promise<Map<string, ModelListing>> {
+  const found = new Map<string, ModelListing>();
+  let timer: NodeJS.Timeout | undefined;
+  await Promise.race([
+    Promise.all(
+      ids.map((id) =>
+        lookup(id).then(
+          (listing) => found.set(id, listing),
+          () => undefined,
+        ),
+      ),
+    ),
+    new Promise((resolve) => {
+      timer = setTimeout(resolve, NAMES_TIMEOUT_MS);
+    }),
+  ]);
+  clearTimeout(timer);
+  return found;
 }
 
 function dataOf(body: unknown): Record<string, unknown>[] | undefined {

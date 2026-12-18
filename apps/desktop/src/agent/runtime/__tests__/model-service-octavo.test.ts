@@ -17,11 +17,13 @@ const KEY = "sk-octavo-test";
 const FISH = "大肥鱼 V4.1 极速版";
 const MODELS_URL = "https://api.aldine.cn/octavo/v1/models";
 const DETAILS_URL = "https://api.aldine.cn/octavo/v1/model/info";
+const NAMES_URL = "https://models.dev/models.json";
 const INFO_URL = "https://api.aldine.cn/octavo/key/info";
 const CHAT_URL = "https://api.aldine.cn/octavo/v1/chat/completions";
 
 let agentDir: string;
 let service: PineModelService;
+let names: object;
 let respond: (url: string, init?: RequestInit) => Response;
 const requests: {
   url: string;
@@ -68,6 +70,7 @@ const octavoModels = async () =>
 beforeEach(async () => {
   agentDir = await mkdtemp(path.join(os.tmpdir(), "pine-octavo-"));
   requests.length = 0;
+  names = {};
   respond = () => modelList("GPT-6.3 Astra", FISH);
   vi.stubGlobal(
     "fetch",
@@ -81,7 +84,9 @@ beforeEach(async () => {
         session: headers.get("x-litellm-session-id"),
         ...(typeof init?.body === "string" ? { body: init.body } : {}),
       });
-      return Promise.resolve(respond(url, init));
+      return Promise.resolve(
+        url === NAMES_URL ? json(names) : respond(url, init),
+      );
     }),
   );
   const create = ModelRuntime.create.bind(ModelRuntime);
@@ -143,14 +148,32 @@ describe("Octavo models", () => {
       contextWindow: 128_000,
     });
     expect(new Set(requests.map(({ url }) => url))).toEqual(
-      new Set([MODELS_URL, DETAILS_URL]),
+      new Set([MODELS_URL, DETAILS_URL, NAMES_URL]),
     );
-    expect(
-      requests.every(({ authorization }) => authorization === `Bearer ${KEY}`),
-    ).toBe(true);
+    // The key goes to Octavo and nowhere else.
+    for (const { url, authorization } of requests)
+      expect(authorization).toBe(url === NAMES_URL ? null : `Bearer ${KEY}`);
+    expect(requests.filter(({ url }) => url === NAMES_URL)).toHaveLength(1);
     expect(
       JSON.stringify(await service.getModelCatalog(agentDir)),
     ).not.toContain(KEY);
+  });
+
+  it("shows the models.dev name of a real model id", async () => {
+    names = {
+      "openai/gpt-6.3-astra": { name: "GPT-6.3 Astra" },
+      "somewhere/brand-new": { name: "Brand New" },
+    };
+    respond = () => modelList("gpt-6.3-astra", "somewhere/brand-new", FISH);
+    await saveKey();
+    const models = await octavoModels();
+    expect(models.map(({ id, name }) => [id, name])).toEqual([
+      ["gpt-6.3-astra", "GPT-6.3 Astra"],
+      ["somewhere/brand-new", "Brand New"],
+      [FISH, FISH],
+    ]);
+    expect(models[0].reasoning).toBe(true);
+    expect(models[0].contextWindow).toBeGreaterThan(128_000);
   });
 
   it("does not save a key Octavo rejects", async () => {

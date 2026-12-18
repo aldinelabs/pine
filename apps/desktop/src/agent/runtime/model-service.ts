@@ -75,6 +75,7 @@ import {
   type DiscoverOctavoModelsResult,
   type OctavoUsageResult,
 } from "../../shared/octavo";
+import { ModelMetadataService } from "../modelMetadata";
 import {
   identifyAsPine,
   PINE_CLIENT_NAME,
@@ -82,6 +83,19 @@ import {
 } from "../clientIdentity";
 
 const OCTAVO_MODELS_FRESH_FOR_MS = 60_000;
+/** Pi's providers that are a model's maker, whose ids and limits are its own. */
+const MODEL_MAKERS = [
+  "openai",
+  "anthropic",
+  "google",
+  "deepseek",
+  "xai",
+  "moonshotai",
+  "zai",
+  "minimax",
+  "mistral",
+  "xiaomi",
+];
 
 interface PendingAuthPrompt {
   loginId: string;
@@ -130,7 +144,7 @@ export class PineModelService {
         const backports = new ModelBackportSync(created);
         this.backportSyncs.set(agentDir, backports);
         this.syncBackports(agentDir);
-        await this.addOctavo(created).catch((error: unknown) =>
+        await this.addOctavo(created, agentDir).catch((error: unknown) =>
           console.warn("[pine] Octavo was not added", error),
         );
         return created;
@@ -167,14 +181,30 @@ export class PineModelService {
    * Lists Octavo with the models its key was last offered. The list is checked
    * again in the background; only a key without any waits for the answer.
    */
-  private async addOctavo(runtime: ModelRuntime): Promise<void> {
+  private async addOctavo(
+    runtime: ModelRuntime,
+    agentDir: string,
+  ): Promise<void> {
+    const metadata = new ModelMetadataService(agentDir);
     runtime.registerNativeProvider(
-      octavoProvider({
-        find: (providerId, modelId) => runtime.getModel(providerId, modelId),
-        // The backports are part of OpenAI's list by now.
-        findByName: (name) =>
-          runtime.getModels("openai").find((model) => model.name === name),
-      }),
+      octavoProvider(
+        {
+          find: (providerId, modelId) => runtime.getModel(providerId, modelId),
+          findById: (modelId) =>
+            MODEL_MAKERS.map((maker) =>
+              runtime.getModel(
+                maker,
+                modelId.startsWith(`${maker}/`)
+                  ? modelId.slice(maker.length + 1)
+                  : modelId,
+              ),
+            ).find(Boolean),
+          // The backports are part of OpenAI's list by now.
+          findByName: (name) =>
+            runtime.getModels("openai").find((model) => model.name === name),
+        },
+        (modelId) => metadata.lookup({ modelId }),
+      ),
     );
     await runtime.refresh({
       allowNetwork: false,

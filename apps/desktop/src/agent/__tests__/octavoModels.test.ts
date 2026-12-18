@@ -15,6 +15,8 @@ const catalog = builtinProviders().flatMap((provider) => [
 const known: KnownModels = {
   find: (provider, id) =>
     catalog.find((model) => model.provider === provider && model.id === id),
+  findById: (id) =>
+    catalog.find((model) => model.provider === "openai" && model.id === id),
   findByName: (name) =>
     catalog.find((model) => model.provider === "openai" && model.name === name),
 };
@@ -128,6 +130,26 @@ describe("describeOctavoModel", () => {
       max_completion_tokens: 100,
       prompt_cache_key: "session",
     });
+  });
+
+  it("names a model by its id and takes the abilities of that model", () => {
+    const listing = {
+      sourceId: "openai/gpt-6-luna",
+      modelName: "Name from models.dev",
+    };
+    const luna = known.find("openai", "gpt-6-luna")!;
+    const describeId = (...rest: [typeof listing?, string?]) =>
+      describeOctavoModel("gpt-6-luna", "https://o.test", {}, known, ...rest);
+    expect(describeId(listing)).toMatchObject({
+      id: "gpt-6-luna",
+      name: "Name from models.dev",
+      reasoning: true,
+      contextWindow: luna.contextWindow,
+    });
+    // Without models.dev: the last name, then Pi's.
+    expect(describeId(undefined, "Last name").name).toBe("Last name");
+    expect(describeId().name).toBe(luna.name);
+    expect(describeId().contextWindow).toBe(luna.contextWindow);
   });
 
   it("lets Octavo lower a limit and switch an ability off", () => {

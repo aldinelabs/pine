@@ -23,8 +23,17 @@ export interface OctavoModelFacts {
 /** Pi's catalog, for what Octavo does not report in Pi's terms. */
 export interface KnownModels {
   find: (providerId: string, modelId: string) => Model<Api> | undefined;
+  /** The maker's own entry for an id, with or without the maker before it. */
+  findById: (modelId: string) => Model<Api> | undefined;
   /** An entry with exactly this display name. */
   findByName: (name: string) => Model<Api> | undefined;
+}
+
+/** The models.dev entry whose id is an Octavo model's id. */
+export interface ModelListing {
+  /** Maker and model, as in "openai/gpt-6". */
+  sourceId: string;
+  modelName: string;
 }
 
 /** Pi's own defaults for a model it knows nothing about. */
@@ -32,10 +41,11 @@ const UNKNOWN_CONTEXT_WINDOW = 128_000;
 const UNKNOWN_MAX_TOKENS = 16_384;
 
 const CHAT_MODES = new Set(["chat", "responses"]);
-/** Octavo's gateway names these providers differently from Pi. */
+/** Octavo's gateway and models.dev name these providers differently from Pi. */
 const PI_PROVIDER_IDS: Record<string, string> = {
   gemini: "google",
   moonshot: "moonshotai",
+  zhipuai: "zai",
 };
 /** The effort names the gateway takes for every provider behind it. */
 const EFFORTS = new Set([
@@ -63,8 +73,9 @@ export function isChatModel({ listed, info }: OctavoModelFacts): boolean {
 }
 
 /**
- * Describes an Octavo model in Pi's terms. What runs behind the name is taken
- * from Octavo, never read out of the name itself. Pi's entry for that model
+ * Describes an Octavo model in Pi's terms. What runs behind the id is taken
+ * from Octavo, else from a catalog that has that very id; it is never guessed
+ * from part of it. Pi's entry for that model
  * supplies what it knows best (thinking levels, image limits, a context window
  * that stays in the normal price range); Octavo's figures cap the limits, set
  * the prices it actually charges, and stand alone for a model Pi lacks.
@@ -74,13 +85,19 @@ export function describeOctavoModel(
   baseUrl: string,
   facts: OctavoModelFacts,
   known: KnownModels,
+  listing?: ModelListing,
+  previousName?: string,
 ): OctavoModel {
   const { listed, info, params } = facts;
   const upstream = upstreamModels(info, params);
+  const byId =
+    (listing && findReference(listing.sourceId, known)) ?? known.findById(id);
   const match =
     upstream
       .map(({ provider, model }) => known.find(provider, model))
-      .find(Boolean) ?? known.findByName(id);
+      .find(Boolean) ??
+    byId ??
+    known.findByName(id);
   const route = upstream[0]?.provider ?? match?.provider;
   const isOpenAI = match?.provider === "openai";
   const reasoning =
@@ -90,7 +107,8 @@ export function describeOctavoModel(
 
   return {
     id,
-    name: id,
+    // Names Octavo made up are in no catalog and show as they are.
+    name: listing?.modelName ?? previousName ?? byId?.name ?? id,
     provider: OCTAVO_PROVIDER_ID,
     api: "openai-completions",
     baseUrl,
@@ -126,6 +144,18 @@ export function describeOctavoModel(
         reasoning && (route === "deepseek" || match?.provider === "deepseek"),
     },
   };
+}
+
+function findReference(
+  reference: string,
+  known: KnownModels,
+): Model<Api> | undefined {
+  const slash = reference.indexOf("/");
+  const provider = reference.slice(0, slash);
+  return known.find(
+    PI_PROVIDER_IDS[provider] ?? provider,
+    reference.slice(slash + 1),
+  );
 }
 
 /** The models Octavo says run behind a name, as Pi would identify them. */
