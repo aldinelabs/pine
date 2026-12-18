@@ -2490,6 +2490,11 @@ function handleRootSubmit(event: Event): void {
   .session-composer-footer :deep([data-slot="context-usage-percent"]) {
     display: none;
   }
+
+  /* With only its ring, the button is round. */
+  .session-composer-footer :deep([data-slot="context-usage-trigger"]) {
+    padding-inline-end: 5px;
+  }
 }
 
 @container composer-footer (width < 15rem) {

@@ -326,12 +326,15 @@ async function compactContext(): Promise<void> {
 
 <template>
   <Popover v-model:open="isOpen">
+    <!-- The ring and the badge share their centers with the button's round
+         ends: each is as far from the side as from the top. -->
     <PopoverTrigger as-child>
       <Button
         data-slot="context-usage-trigger"
         type="button"
         variant="ghost"
         size="sm"
+        class="has-data-[icon=inline-start]:pl-[5px]"
         :class="usageToneClass"
         :aria-label="triggerLabel"
       >
@@ -390,9 +393,8 @@ async function compactContext(): Promise<void> {
             <Badge
               v-if="isPeakTime"
               data-testid="context-usage-trigger-peak"
-              data-icon="inline-end"
               variant="destructive"
-              class="-my-1 pt-[2.5px]"
+              class="-my-1 -mr-[9px] pt-[2.5px]"
             >
               {{ t("project.composer.contextUsage.peak") }}
             </Badge>
