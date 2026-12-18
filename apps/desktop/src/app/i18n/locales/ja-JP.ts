@@ -212,6 +212,7 @@ export default {
       modelLimits: "モデル別の上限",
       otherModels: "ここにないモデルには個別の上限はありません。",
       wholeKey: "キー全体",
+      currentModel: "現在のモデル",
       rateLimits: "レート制限",
       requestsPerMinute: "1 分あたり {count} リクエスト",
       tokensPerMinute: "1 分あたり {count} トークン",

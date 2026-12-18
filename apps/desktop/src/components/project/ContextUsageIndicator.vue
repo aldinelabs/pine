@@ -77,7 +77,7 @@ const octavoFigures = computed(() => {
   const { spent, limit, resetPeriod, resetAt } =
     octavoCurrentBudget.value ?? current;
   const details = [
-    octavoCurrentBudget.value?.model,
+    octavoCurrentBudget.value && t("preferences.octavo.currentModel"),
     // Without a total limit the key's date resets nothing shown here.
     resetAt && !(limit == null && octavoStore.hasOnlyModelBudgets)
       ? t("preferences.octavo.resetsOn", {

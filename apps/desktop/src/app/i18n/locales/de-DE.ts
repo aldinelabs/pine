@@ -212,6 +212,7 @@ export default {
       modelLimits: "Limits pro Modell",
       otherModels: "Hier nicht aufgeführte Modelle haben kein eigenes Limit.",
       wholeKey: "Gesamter Schlüssel",
+      currentModel: "Aktuelles Modell",
       rateLimits: "Ratenlimits",
       requestsPerMinute: "{count} Anfragen pro Minute",
       tokensPerMinute: "{count} Token pro Minute",

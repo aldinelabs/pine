@@ -214,6 +214,7 @@ export default {
       otherModels:
         "Los modelos que no aparecen aquí no tienen un límite propio.",
       wholeKey: "Toda la clave",
+      currentModel: "Modelo actual",
       rateLimits: "Límites de frecuencia",
       requestsPerMinute: "{count} solicitudes por minuto",
       tokensPerMinute: "{count} tokens por minuto",

@@ -208,6 +208,7 @@ export default {
       modelLimits: "Limits by model",
       otherModels: "Models not listed here have no limit of their own.",
       wholeKey: "Whole key",
+      currentModel: "Current model",
       rateLimits: "Rate limits",
       requestsPerMinute: "{count} requests per minute",
       tokensPerMinute: "{count} tokens per minute",

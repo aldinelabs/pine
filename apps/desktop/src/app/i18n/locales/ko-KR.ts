@@ -208,6 +208,7 @@ export default {
       modelLimits: "모델별 한도",
       otherModels: "여기에 없는 모델에는 별도 한도가 없습니다.",
       wholeKey: "키 전체",
+      currentModel: "현재 모델",
       rateLimits: "속도 제한",
       requestsPerMinute: "분당 요청 {count}회",
       tokensPerMinute: "분당 토큰 {count}개",

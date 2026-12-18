@@ -334,14 +334,14 @@ describe("ContextUsageIndicator", () => {
         "model-a",
       );
       expect(amount()).toBe("$2.50 / $10.00");
-      expect(details()).toBe("model-a · Resets Feb 20, 2027");
+      expect(details()).toBe("Current model · Resets Feb 20, 2027");
       // The stubbed submenu is always open: its bars, and the row's own.
       expect(section.findAll('[data-slot="progress"]')).toHaveLength(3);
       expect(menu().props("total")).toBeUndefined();
 
       await select("model-b");
       expect(amount()).toBe("$5.00 / $5.00");
-      expect(details()).toBe("model-b");
+      expect(details()).toBe("Current model");
       expect(
         section.get('[data-testid="octavo-usage-amount"]').classes(),
       ).toContain("text-destructive");
@@ -357,7 +357,7 @@ describe("ContextUsageIndicator", () => {
         "gpt-x",
       );
       expect(amount()).toBe("$3.00 / $8.00");
-      expect(details()).toBe("gpt-*");
+      expect(details()).toBe("Current model");
     });
 
     it("shows only the key's amount for a model without a limit", async () => {

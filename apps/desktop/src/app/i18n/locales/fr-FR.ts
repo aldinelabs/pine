@@ -214,6 +214,7 @@ export default {
       otherModels:
         "Les modèles absents de cette liste n’ont pas de limite propre.",
       wholeKey: "Clé entière",
+      currentModel: "Modèle actuel",
       rateLimits: "Limites de débit",
       requestsPerMinute: "{count} requêtes par minute",
       tokensPerMinute: "{count} jetons par minute",

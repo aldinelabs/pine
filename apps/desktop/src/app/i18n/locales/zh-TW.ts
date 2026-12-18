@@ -198,6 +198,7 @@ export default {
       modelLimits: "各模型限額",
       otherModels: "未列出的模型不單獨限額。",
       wholeKey: "整個金鑰",
+      currentModel: "目前模型",
       rateLimits: "頻率限制",
       requestsPerMinute: "每分鐘 {count} 次請求",
       tokensPerMinute: "每分鐘 {count} 個 token",

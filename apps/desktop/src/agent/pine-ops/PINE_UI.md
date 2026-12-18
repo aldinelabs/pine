@@ -847,9 +847,8 @@ From top to bottom:
      used / its limit (or "No limit"), a bar, and the date it resets. It
      counts everything the key was used for, not just this conversation.
      When the conversation's model has a limit of its own, the section shows
-     that model's used / limit, bar and reset date instead, with the model's
-     name below the bar, or the name with `*` when several models share the
-     limit; if the key's own limit is used up, it shows the key's.
+     that model's used / limit, bar and reset date instead, with "Current
+     model" below the bar; if the key's own limit is used up, it shows the key's.
      When Octavo limits single models of the key, the row has an arrow and
      opens "Limits by model" beside it (above it on a phone): the same list
      as in Settings › Octavo, below "Whole key" with the key's own limit when
