@@ -269,12 +269,10 @@ const triggerCostText = computed(() => {
   if (!appearanceStore.showCost) return null;
   const cost = usage.value?.cost ?? 0;
   if (!(cost > 0)) return null;
-  // The footer is tight: the bare symbol ("¥") rather than "CN¥".
   const minimum = currencyStore.toUsd(0.01);
-  const options = { narrow: true };
   return cost < minimum
-    ? `<${currencyStore.format(minimum, 2, options)}`
-    : currencyStore.format(cost, 2, options);
+    ? `<${currencyStore.format(minimum, 2)}`
+    : currencyStore.format(cost, 2);
 });
 
 /**
@@ -593,13 +591,13 @@ async function compactContext(): Promise<void> {
               }
             "
           >
-            <FieldTitle>
+            <FieldTitle class="block min-w-0 truncate">
               {{ t("project.composer.contextUsage.octavo") }}
             </FieldTitle>
             <span
               v-if="octavoFigures"
               data-testid="octavo-usage-amount"
-              class="font-medium tabular-nums"
+              class="shrink-0 font-medium whitespace-nowrap tabular-nums"
               :class="octavoFigures.isLimitReached ? 'text-destructive' : ''"
             >
               {{ currencyStore.format(octavoFigures.spent, 2) }}

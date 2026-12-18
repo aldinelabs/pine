@@ -75,7 +75,6 @@ describe("formatCurrency", () => {
     expect(
       formatCurrency(3.6, "CNY", {
         fractionDigits: 2,
-        narrow: true,
         locale: "en-US",
       }),
     ).toBe("¥3.60");

@@ -184,24 +184,25 @@ export function displayCurrency(
 export interface FormatCurrencyOptions {
   /** Fraction digits; by default 4 for USD and small amounts, else 2. */
   fractionDigits?: number;
-  /** The bare symbol ("¥" rather than "CN¥") where space is tight. */
-  narrow?: boolean;
   /** Formatting locale; the system's by default. */
   locale?: string;
 }
 
-/** Formats an amount that is already in `currency`. */
+/**
+ * Formats an amount that is already in `currency`, with the bare symbol ("¥"
+ * rather than "CN¥"): the user chose the currency, so it needs no country.
+ */
 export function formatCurrency(
   amount: number,
   currency: PineCurrency,
-  { fractionDigits, narrow = false, locale }: FormatCurrencyOptions = {},
+  { fractionDigits, locale }: FormatCurrencyOptions = {},
 ): string {
   const digits = fractionDigits ?? (currency === "USD" || amount < 100 ? 4 : 2);
   try {
     return new Intl.NumberFormat(locale, {
       style: "currency",
       currency,
-      currencyDisplay: narrow ? "narrowSymbol" : "symbol",
+      currencyDisplay: "narrowSymbol",
       minimumFractionDigits: Math.min(digits, 2),
       maximumFractionDigits: digits,
     }).format(amount);

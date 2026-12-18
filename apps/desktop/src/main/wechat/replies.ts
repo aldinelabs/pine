@@ -391,7 +391,7 @@ function cost(
   const amount = usd === undefined ? Number.NaN : usd * rate;
   if (!Number.isFinite(amount) || amount < 0)
     return `${currencySymbol(currency, locale)}?`;
-  const options = { fractionDigits: 2, narrow: true, locale };
+  const options = { fractionDigits: 2, locale };
   if (amount > 0 && amount < 0.01)
     return `<${formatCurrency(0.01, currency, options)}`;
   return formatCurrency(amount, currency, options);

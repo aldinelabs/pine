@@ -83,18 +83,10 @@ export const useCurrencyStore = defineStore("currency", () => {
   const fromUsd = (usd: number): number => usd * rateValue.value;
   const toUsd = (amount: number): number => amount / rateValue.value;
 
-  /**
-   * Formats a USD amount in the display currency. `narrow` uses the bare
-   * symbol ("¥" rather than "CN¥") where space is tight.
-   */
-  function format(
-    usd: number,
-    fractionDigits?: number,
-    { narrow = false }: { narrow?: boolean } = {},
-  ): string {
+  /** Formats a USD amount in the display currency. */
+  function format(usd: number, fractionDigits?: number): string {
     return formatCurrency(fromUsd(usd), currency.value, {
       ...(fractionDigits === undefined ? {} : { fractionDigits }),
-      narrow,
     });
   }
 
