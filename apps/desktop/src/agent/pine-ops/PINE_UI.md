@@ -836,7 +836,11 @@ From top to bottom:
      "10% | ¥0.63", with the bare currency symbol, "<¥0.01" for tiny amounts)
      once a priced model has
      charged anything; models without pricing show no cost, and turning off
-     Show cost in Pine Settings › General hides it here. It opens a
+     Show cost in Pine Settings › General hides it here. With a DeepSeek model
+     (by its name, from any provider), a red "Peak" badge follows the cost,
+     here and in the popover, during DeepSeek's peak hours, when it charges
+     double: 9:00-12:00 and 14:00-18:00 Beijing time, Monday to Friday, except
+     China's public holidays. It opens a
      popover with a Context section (tokens used, context
      window, utilization, cache hit rate, Response speed, Compact context
      now) and a Cost

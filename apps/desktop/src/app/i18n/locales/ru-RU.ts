@@ -1817,6 +1817,7 @@ export default {
         cost: "Стоимость разговора",
         cacheHitRate: "Доля попаданий в кэш",
         responseSpeed: "Скорость ответа",
+        peak: "Пик",
         unknown: "Неизвестно",
         compactNow: "Сжать контекст сейчас",
         compacting: "Сжатие…",

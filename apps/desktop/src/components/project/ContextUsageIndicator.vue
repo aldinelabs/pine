@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useIntervalFn, useNow } from "@vueuse/core";
 import { storeToRefs } from "pinia";
 import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
@@ -6,6 +7,7 @@ import { handleError } from "@/app/errors/errorHandler";
 import HelpGuideButton from "@/components/help/HelpGuideButton.vue";
 import OctavoLimitsMenu from "@/components/octavo/OctavoLimitsMenu.vue";
 import OctavoUsageBar from "@/components/octavo/OctavoUsageBar.vue";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel, FieldTitle } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -20,6 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { useOctavoResetFormat } from "@/composables/useOctavoResetFormat";
+import { isDeepSeekModel, isDeepSeekPeakTime } from "@/lib/deepseekPeakHours";
 import { formatTokenCount } from "@/lib/format-token-count";
 import {
   findOctavoModelBudget,
@@ -58,6 +61,20 @@ const usesOctavo = computed(
 );
 watch([isOpen, usesOctavo], ([open, octavo]) => {
   if (open && octavo) void octavoStore.load();
+});
+
+const now = useNow({
+  scheduler: (callback) => useIntervalFn(callback, 15_000),
+});
+/** The conversation's model costs more at this time of day. */
+const isPeakTime = computed(() => {
+  const sessionId = activeSession.value?.id;
+  return (
+    isDeepSeekModel(
+      modelsStore.selectionFor(sessionId)?.modelId,
+      modelsStore.selectedModelFor(sessionId)?.name,
+    ) && isDeepSeekPeakTime(now.value)
+  );
 });
 
 /**
@@ -269,6 +286,9 @@ const triggerLabel = computed(() =>
     t("project.composer.contextUsage.label"),
     `${usagePercentText.value}%`,
     triggerCostText.value,
+    triggerCostText.value && isPeakTime.value
+      ? t("project.composer.contextUsage.peak")
+      : null,
   ]
     .filter(Boolean)
     .join(", "),
@@ -361,8 +381,19 @@ async function compactContext(): Promise<void> {
             class="h-[0.85em] w-[0.11em] shrink-0 bg-current opacity-55"
             aria-hidden="true"
           />
-          <span data-testid="context-usage-trigger-cost" class="tabular-nums">
-            {{ triggerCostText }}
+          <span class="flex items-baseline gap-1.5">
+            <span data-testid="context-usage-trigger-cost" class="tabular-nums">
+              {{ triggerCostText }}
+            </span>
+            <Badge
+              v-if="isPeakTime"
+              data-testid="context-usage-trigger-peak"
+              data-icon="inline-end"
+              variant="destructive"
+              class="-my-1"
+            >
+              {{ t("project.composer.contextUsage.peak") }}
+            </Badge>
           </span>
         </span>
       </Button>
@@ -455,20 +486,30 @@ async function compactContext(): Promise<void> {
 
       <Field data-testid="cost-section" class="gap-2 p-2.5">
         <div class="flex items-baseline justify-between gap-4">
-          <FieldTitle>
+          <FieldTitle class="block min-w-0 truncate">
             {{ t("project.composer.contextUsage.cost") }}
           </FieldTitle>
-          <span
-            class="font-medium tabular-nums"
-            :class="limitReached ? 'text-destructive' : ''"
-          >
-            {{ costText }}
+          <span class="flex shrink-0 items-baseline gap-1.5 whitespace-nowrap">
             <span
-              v-if="costLimit != null"
-              class="text-muted-foreground font-normal"
+              class="font-medium tabular-nums"
+              :class="limitReached ? 'text-destructive' : ''"
             >
-              / {{ currencyStore.format(costLimit, 2) }}
+              {{ costText }}
+              <span
+                v-if="costLimit != null"
+                class="text-muted-foreground font-normal"
+              >
+                / {{ currencyStore.format(costLimit, 2) }}
+              </span>
             </span>
+            <Badge
+              v-if="isPeakTime"
+              data-testid="cost-peak"
+              variant="destructive"
+              class="-my-1"
+            >
+              {{ t("project.composer.contextUsage.peak") }}
+            </Badge>
           </span>
         </div>
         <Progress

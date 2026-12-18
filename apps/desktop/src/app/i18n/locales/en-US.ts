@@ -1803,6 +1803,7 @@ export default {
         cost: "Conversation cost",
         cacheHitRate: "Cache hit rate",
         responseSpeed: "Response speed",
+        peak: "Peak",
         unknown: "Unknown",
         compactNow: "Compact context now",
         compacting: "Compacting…",

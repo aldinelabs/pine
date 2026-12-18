@@ -1721,6 +1721,7 @@ export default {
         cost: "對話花費",
         cacheHitRate: "快取命中率",
         responseSpeed: "回應速度",
+        peak: "尖峰",
         unknown: "未知",
         compactNow: "立即壓縮上下文",
         compacting: "正在壓縮……",

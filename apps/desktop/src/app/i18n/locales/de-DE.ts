@@ -1843,6 +1843,7 @@ export default {
         cost: "Kosten der Unterhaltung",
         cacheHitRate: "Cache-Trefferquote",
         responseSpeed: "Antworttempo",
+        peak: "Spitze",
         unknown: "Unbekannt",
         compactNow: "Kontext jetzt verdichten",
         compacting: "Wird verdichtet…",

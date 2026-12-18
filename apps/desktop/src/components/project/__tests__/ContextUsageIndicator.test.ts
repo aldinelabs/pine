@@ -241,6 +241,42 @@ describe("ContextUsageIndicator", () => {
     expect(trigger.attributes("aria-label")).toBe("Context usage, 10%, $0.42");
   });
 
+  it("marks the cost of a DeepSeek model during its peak hours", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    try {
+      vi.setSystemTime(new Date("2026-12-18T11:59:50+08:00"));
+      const { wrapper } = await mountWithCost(0.42);
+      const badges = () =>
+        ["context-usage-trigger-peak", "cost-peak"].map((id) =>
+          wrapper.find(`[data-testid="${id}"]`).exists(),
+        );
+      const models = useModelsStore();
+      const select = async (modelId: string) => {
+        models.setSessionSelection("session-cost", {
+          providerId: "any",
+          modelId,
+          thinkingLevel: "off",
+        });
+        await flushPromises();
+      };
+      await select("gpt-6");
+      expect(badges()).toEqual([false, false]);
+      await select("deepseek-v4.1-flash:fast");
+      expect(badges()).toEqual([true, true]);
+      expect(
+        wrapper
+          .get('[data-slot="context-usage-trigger"]')
+          .attributes("aria-label"),
+      ).toBe("Context usage, 10%, $0.42, Peak");
+      // It goes by itself when the peak ends.
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(badges()).toEqual([false, false]);
+      wrapper.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("shows tiny costs as less than one cent", async () => {
     const { wrapper } = await mountWithCost(0.0004);
     expect(
