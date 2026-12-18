@@ -546,6 +546,24 @@ export default {
     defaultColorTheme: "Pine 기본 색상 테마",
     defaultColorThemeDescription:
       "기본 테마로 사용되며, 프로젝트 강조 색상이 우선합니다.",
+    networkProxy: {
+      title: "프록시 사용",
+      description:
+        "모델, 웹 검색, 원격 MCP 서버, 업데이트 등 Pine 자체의 요청이 이 프록시를 거칩니다. 에이전트가 실행하는 명령과 로컬 MCP 서버에는 적용되지 않습니다.",
+      address: "프록시 주소",
+      addressDescription: "HTTP 또는 HTTPS 프록시(예: 127.0.0.1:7890)",
+      addressInvalid: "http://127.0.0.1:7890 형식의 주소를 입력하세요",
+      addressProtocol:
+        "HTTP 및 HTTPS 프록시만 지원합니다. 많은 프록시 앱이 HTTP 포트도 제공합니다.",
+      addressCredentials:
+        "사용자 이름과 비밀번호가 필요한 프록시는 지원하지 않습니다",
+      bypass: "직접 연결할 호스트",
+      bypassDescription:
+        "쉼표로 구분하며 하위 도메인도 포함됩니다. 이 컴퓨터(localhost)에는 항상 직접 연결합니다.",
+      bypassInvalid: "잘못된 호스트: {hosts}",
+      loadFailed: "프록시 설정을 불러올 수 없음",
+      saveFailed: "프록시 설정을 저장할 수 없음",
+    },
     quickComposer: "빠른 입력창",
     quickComposerDescription:
       "어떤 앱에서든 {shortcut}을(를) 누르면 떠 있는 입력창에서 새 대화를 시작할 수 있습니다.",

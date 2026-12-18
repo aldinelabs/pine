@@ -30,6 +30,10 @@ import {
 } from "../shared/preferences";
 import type { PiProvidersSetting } from "../shared/piProviders";
 import {
+  isNetworkProxySettings,
+  type PineNetworkProxySettings,
+} from "../shared/networkProxy";
+import {
   isPineToolGroupId,
   type PineToolGroupId,
   type PineToolGroups,
@@ -52,6 +56,8 @@ export interface PineAgentSettings {
   diagnosticLoggingEnabled?: boolean;
   completionSignalMode?: PineCompletionSignalMode;
   attentionNotificationsEnabled?: boolean;
+  /** Settings › General › System › Use a proxy; absent means off. */
+  networkProxy?: PineNetworkProxySettings;
   quickComposerEnabled?: boolean;
   runInBackground?: boolean;
   /** Desktop only: keep the computer awake while remote control is on; absent until migrated. */
@@ -276,6 +282,15 @@ export async function readPineAgentSettings(
               settings.attentionNotificationsEnabled,
           }
         : {}),
+      ...(isNetworkProxySettings(settings.networkProxy)
+        ? {
+            networkProxy: {
+              enabled: settings.networkProxy.enabled,
+              url: settings.networkProxy.url,
+              bypass: settings.networkProxy.bypass,
+            },
+          }
+        : {}),
       ...(typeof settings.quickComposerEnabled === "boolean"
         ? { quickComposerEnabled: settings.quickComposerEnabled }
         : {}),
@@ -446,6 +461,13 @@ export async function writeAttentionNotificationsEnabled(
   attentionNotificationsEnabled: boolean,
 ): Promise<void> {
   await writePineAgentSettings(agentDir, { attentionNotificationsEnabled });
+}
+
+export async function writeNetworkProxySettings(
+  agentDir: string,
+  networkProxy: PineNetworkProxySettings,
+): Promise<void> {
+  await writePineAgentSettings(agentDir, { networkProxy });
 }
 
 export async function writeQuickComposerEnabled(

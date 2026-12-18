@@ -560,6 +560,25 @@ export default {
     defaultColorTheme: "Pine の既定のカラーテーマ",
     defaultColorThemeDescription:
       "既定のテーマとして使用されます。プロジェクトのアクセントカラーが優先されます。",
+    networkProxy: {
+      title: "プロキシを使用",
+      description:
+        "モデル、ウェブ検索、リモート MCP サーバー、アップデートなど、Pine 自身の通信がこのプロキシを経由します。エージェントが実行するコマンドとローカル MCP サーバーには適用されません。",
+      address: "プロキシのアドレス",
+      addressDescription: "HTTP または HTTPS プロキシ（例：127.0.0.1:7890）",
+      addressInvalid:
+        "http://127.0.0.1:7890 のようなアドレスを入力してください",
+      addressProtocol:
+        "対応しているのは HTTP と HTTPS のプロキシのみです。多くのプロキシアプリは HTTP ポートも提供しています。",
+      addressCredentials:
+        "ユーザー名とパスワードが必要なプロキシには対応していません",
+      bypass: "直接接続するホスト",
+      bypassDescription:
+        "カンマで区切ります。サブドメインも含まれます。このコンピューター（localhost）には常に直接接続します。",
+      bypassInvalid: "無効なホスト：{hosts}",
+      loadFailed: "プロキシ設定を読み込めません",
+      saveFailed: "プロキシ設定を保存できません",
+    },
     quickComposer: "クイックコンポーザー",
     quickComposerDescription:
       "どのアプリでも {shortcut} を押すと、フローティングのコンポーザーから新しい会話を始められます。",

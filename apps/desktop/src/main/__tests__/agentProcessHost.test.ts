@@ -76,6 +76,60 @@ describe("AgentProcessHost", () => {
     );
   });
 
+  it("gives every agent process the proxy before its first request", async () => {
+    const processes: FakeAgentProcess[] = [];
+    const host = new AgentProcessHost(() => {
+      const process = new FakeAgentProcess();
+      processes.push(process);
+      queueMicrotask(() => process.emit("message", { type: "ready" }));
+      return process;
+    });
+    const settings = {
+      enabled: true,
+      url: "http://127.0.0.1:7890",
+      bypass: [],
+    };
+    const types = (index: number) =>
+      processes[index]?.requests.map(({ type }) => type);
+    // Choosing a proxy alone starts no agent.
+    await host.setNetworkProxy(settings);
+    expect(processes).toHaveLength(0);
+
+    for (const index of [0, 1]) {
+      const pending = host.abort("session-1");
+      await vi.waitFor(() =>
+        expect(types(index)).toEqual([
+          "runtime:set-network-proxy",
+          "session:abort",
+        ]),
+      );
+      expect(processes[index]?.requests[0]).toMatchObject({ settings });
+      processes[index]?.emit("exit", 9);
+      await expect(pending).rejects.toThrow("exited unexpectedly");
+    }
+  });
+
+  it("tells a running agent process about a changed proxy", async () => {
+    const { host, process } = createHost();
+    const aborting = host.abort("session-1");
+    await vi.waitFor(() => expect(process.requests).toHaveLength(1));
+    const settings = { enabled: false, url: "", bypass: [] };
+    const changing = host.setNetworkProxy(settings);
+    await vi.waitFor(() => expect(process.requests).toHaveLength(2));
+    expect(process.requests[1]).toMatchObject({
+      type: "runtime:set-network-proxy",
+      settings,
+    });
+    for (const { id } of process.requests)
+      process.emit("message", {
+        type: "response",
+        id,
+        ok: true,
+        result: { updated: true },
+      });
+    await Promise.all([aborting, changing]);
+  });
+
   it("forwards worker events to subscribers", async () => {
     const { host, process } = createHost();
     const listener = vi.fn();

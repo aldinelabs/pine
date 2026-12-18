@@ -518,6 +518,23 @@ export default {
     themeDark: "深色",
     defaultColorTheme: "Pine 預設顏色主題",
     defaultColorThemeDescription: "作為通用預設主題；專案強調色優先於此設定。",
+    networkProxy: {
+      title: "使用代理伺服器",
+      description:
+        "Pine 自身的請求（如模型、網頁搜尋、遠端 MCP 伺服器和更新）會透過此代理伺服器。智慧體執行的命令和本機 MCP 伺服器不使用它。",
+      address: "代理伺服器位址",
+      addressDescription: "HTTP 或 HTTPS 代理伺服器，例如 127.0.0.1:7890",
+      addressInvalid: "請輸入類似 http://127.0.0.1:7890 的位址",
+      addressProtocol:
+        "僅支援 HTTP 和 HTTPS 代理伺服器。許多代理軟體也提供 HTTP 連接埠。",
+      addressCredentials: "不支援需要使用者名稱和密碼的代理伺服器",
+      bypass: "直接連線的主機",
+      bypassDescription:
+        "以逗號分隔，包含其子網域。本機（localhost）一律直接連線。",
+      bypassInvalid: "主機無效：{hosts}",
+      loadFailed: "無法載入代理伺服器設定",
+      saveFailed: "無法儲存代理伺服器設定",
+    },
     quickComposer: "快速提問",
     quickComposerDescription:
       "在任意應用中按 {shortcut} 喚出浮空輸入框，快速發起新對話。",

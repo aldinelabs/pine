@@ -515,6 +515,23 @@ export default {
     themeDark: "深色",
     defaultColorTheme: "Pine 默认颜色主题",
     defaultColorThemeDescription: "作为通用默认主题；项目强调色优先于此设置。",
+    networkProxy: {
+      title: "使用代理",
+      description:
+        "Pine 自身的请求（如模型、网页搜索、远程 MCP 服务器和更新）会通过此代理。智能体运行的命令和本地 MCP 服务器不使用它。",
+      address: "代理地址",
+      addressDescription: "HTTP 或 HTTPS 代理，例如 127.0.0.1:7890",
+      addressInvalid: "请输入类似 http://127.0.0.1:7890 的地址",
+      addressProtocol:
+        "仅支持 HTTP 和 HTTPS 代理。许多代理软件也提供 HTTP 端口。",
+      addressCredentials: "不支持需要用户名和密码的代理",
+      bypass: "直接连接的主机",
+      bypassDescription:
+        "用逗号分隔，包含其子域名。本机（localhost）始终直接连接。",
+      bypassInvalid: "主机无效：{hosts}",
+      loadFailed: "无法加载代理设置",
+      saveFailed: "无法保存代理设置",
+    },
     quickComposer: "快速提问",
     quickComposerDescription:
       "在任意应用中按 {shortcut} 唤出浮空输入框，快速发起新对话。",

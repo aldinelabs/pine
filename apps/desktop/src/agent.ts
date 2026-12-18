@@ -5,6 +5,7 @@ import type {
   AgentWorkerResult,
 } from "./agent/protocol";
 import { connectParentPort } from "./agent/parentPort";
+import { applyNetworkProxy } from "./agent/networkProxy";
 import { toErrorMessage } from "./agent/protocol";
 import { PineAgentRuntime } from "./agent/runtime";
 
@@ -265,6 +266,10 @@ async function handleRequest(request: AgentWorkerRequest): Promise<void> {
       break;
     case "runtime:set-context-compaction-route":
       result = runtime.setContextCompactionRoute(request.route);
+      break;
+    case "runtime:set-network-proxy":
+      applyNetworkProxy(request.settings);
+      result = { updated: true };
       break;
   }
 

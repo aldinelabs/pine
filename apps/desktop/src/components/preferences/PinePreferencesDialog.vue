@@ -46,6 +46,7 @@ import WeChatRemoteSettings from "./WeChatRemoteSettings.vue";
 import AutoApprovalSettings from "./AutoApprovalSettings.vue";
 import DecisionsModelSettings from "./DecisionsModelSettings.vue";
 import MemoryEnabledSetting from "./MemoryEnabledSetting.vue";
+import NetworkProxySettings from "./NetworkProxySettings.vue";
 import ToolGroupSettings from "./ToolGroupSettings.vue";
 import OctavoSettings from "./OctavoSettings.vue";
 import PiProvidersSettings from "./PiProvidersSettings.vue";
@@ -1627,6 +1628,8 @@ defineExpose({ open });
                       @update:model-value="updateRunInBackground"
                     />
                   </Field>
+
+                  <NetworkProxySettings />
 
                   <Field orientation="horizontal">
                     <div class="flex min-w-0 flex-1 items-baseline gap-2">

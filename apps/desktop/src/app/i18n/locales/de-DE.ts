@@ -562,6 +562,24 @@ export default {
     defaultColorTheme: "Standard-Farbdesign von Pine",
     defaultColorThemeDescription:
       "Wird als Standarddesign verwendet; die Akzentfarben der Projekte haben Vorrang.",
+    networkProxy: {
+      title: "Proxy verwenden",
+      description:
+        "Pines eigene Anfragen, etwa an Modelle, Websuche, entfernte MCP-Server und für Updates, laufen über diesen Proxy. Vom Agenten ausgeführte Befehle und lokale MCP-Server verwenden ihn nicht.",
+      address: "Proxy-Adresse",
+      addressDescription: "Ein HTTP- oder HTTPS-Proxy, z. B. 127.0.0.1:7890",
+      addressInvalid: "Gib eine Adresse wie http://127.0.0.1:7890 ein",
+      addressProtocol:
+        "Nur HTTP- und HTTPS-Proxys werden unterstützt. Viele Proxy-Apps bieten auch einen HTTP-Port an.",
+      addressCredentials:
+        "Proxys mit Benutzername und Passwort werden nicht unterstützt",
+      bypass: "Direkt verbinden mit",
+      bypassDescription:
+        "Hosts durch Kommas trennen; Subdomains sind eingeschlossen. Dieser Computer (localhost) wird immer direkt erreicht.",
+      bypassInvalid: "Ungültiger Host: {hosts}",
+      loadFailed: "Proxy-Einstellungen konnten nicht geladen werden",
+      saveFailed: "Proxy-Einstellungen konnten nicht gespeichert werden",
+    },
     quickComposer: "Schnelleingabe",
     quickComposerDescription:
       "Drücken Sie {shortcut} in einer beliebigen App, um aus einem schwebenden Eingabefeld eine neue Unterhaltung zu starten.",

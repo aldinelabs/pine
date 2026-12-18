@@ -1,3 +1,4 @@
+import type { PineNetworkProxySettings } from "../shared/networkProxy";
 import type {
   AssistantHostOperation,
   AssistantHostResult,
@@ -538,6 +539,11 @@ export type AgentWorkerRequest =
       id: string;
       type: "runtime:set-context-compaction-route";
       route: PineContextCompactionRoute;
+    }
+  | {
+      id: string;
+      type: "runtime:set-network-proxy";
+      settings: PineNetworkProxySettings;
     };
 
 export type AgentWorkerRequestInput = AgentWorkerRequest extends infer TRequest

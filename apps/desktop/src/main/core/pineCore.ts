@@ -1,3 +1,5 @@
+import { applyNetworkProxy } from "../../agent/networkProxy";
+import type { PineNetworkProxySettings } from "../../shared/networkProxy";
 import { SIDE_CHAT_EVENT_CHANNEL } from "../../shared/sideChats";
 import type { PineSessionNotice } from "../../shared/sessions";
 import { realpath } from "node:fs/promises";
@@ -115,6 +117,15 @@ const SIDE_CHAT_SESSION_OPS: ReadonlySet<string> = new Set([
   "read",
 ]);
 
+/** Applies the proxy to this process, and to Electron's requests. */
+async function routeThroughProxy(
+  host: PineHost,
+  settings: PineNetworkProxySettings,
+): Promise<void> {
+  applyNetworkProxy(settings);
+  await host.networkProxyChanged?.(settings);
+}
+
 export class PineCore {
   readonly router: PineRequestRouter;
   readonly agentDirectory: string;
@@ -194,6 +205,13 @@ export class PineCore {
       path.join(agentDirectory, "remote-control.json"),
     );
     await remoteStore.load();
+    // Before the constructor, which already goes online. Pine still opens
+    // when the proxy cannot be applied.
+    if (settings.networkProxy)
+      await routeThroughProxy(host, settings.networkProxy).catch(
+        (error: unknown) =>
+          console.error("The proxy could not be applied.", error),
+      );
     const core = new PineCore(
       host,
       settings,
@@ -201,6 +219,8 @@ export class PineCore {
       webAccess,
       remoteStore,
     );
+    if (settings.networkProxy)
+      await core.agentHost.setNetworkProxy(settings.networkProxy);
     // Remote Control is optional; a failure to start it must not stop Pine.
     void core.remote.start().catch(() => undefined);
     // Likewise WeChat remote; it reports its own failures in its status.
@@ -211,6 +231,12 @@ export class PineCore {
         console.error("Automations failed to start.", error),
       );
     return core;
+  }
+
+  /** Sends Pine's own requests, and the agent's, through the proxy. */
+  async applyNetworkProxy(settings: PineNetworkProxySettings): Promise<void> {
+    await routeThroughProxy(this.host, settings);
+    await this.agentHost.setNetworkProxy(settings);
   }
 
   private constructor(

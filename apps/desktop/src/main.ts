@@ -11,6 +11,7 @@ import {
   protocol,
   safeStorage,
   shell,
+  session,
   utilityProcess,
   webContents,
 } from "electron";
@@ -19,6 +20,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import { SYSTEM_LANGUAGES_ENV } from "./agent/network-region";
+import { chromiumProxyConfig } from "./agent/networkProxy";
 import {
   readPineAgentSettings,
   writeRemoteKeepAwake,
@@ -478,7 +480,8 @@ function desktopHost(dataDirectory: string): PineHost {
     version: app.getVersion(),
     systemRegion: app.getLocaleCountryCode() || undefined,
     runtime: { electron: process.versions.electron },
-    // net.fetch goes through the system proxy, like the rest of Pine's traffic.
+    // net.fetch follows the default session: the proxy from Settings, or the
+    // system proxy.
     fetch: (url, init) => net.fetch(url, init),
     createAgentProcess: () =>
       utilityProcess.fork(path.join(__dirname, "agent.mjs"), [], {
@@ -549,6 +552,8 @@ function desktopHost(dataDirectory: string): PineHost {
     attentionNotificationsChanged: (enabled) => {
       if (!enabled) attention.closeAttentionNotifications();
     },
+    networkProxyChanged: (settings) =>
+      session.defaultSession.setProxy(chromiumProxyConfig(settings)),
     automationPower: desktopAutomationPower(),
     notifyAutomation: (notification) =>
       showAutomationNotification(notification, () =>

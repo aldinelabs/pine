@@ -1355,7 +1355,17 @@ the user opens themselves do not pulse.
     Guide buttons is on; Show again, enabled once a tip was dismissed,
     shows them all again), completion signal, attention
     notifications, quick composer shortcut, keep running in the background
-    (macOS and Windows desktop app), diagnostic logging.
+    (macOS and Windows desktop app), Use a proxy, diagnostic logging.
+    "Use a proxy" (off by default) shows Proxy address and "Connect directly
+    to" with a Save button; a first address takes effect on Save, later the
+    switch turns it on and off at once. It takes an HTTP or HTTPS proxy
+    without a sign-in, such as `127.0.0.1:7890`, not SOCKS. It covers Pine's
+    own requests: models and provider sign-in, web search, remote MCP
+    servers, Remote Control's signaling, WeChat, web images in replies and
+    update checks and downloads. Commands the agent runs, local MCP servers
+    and Amazon Bedrock models do not use it. This computer (localhost) is
+    always reached directly. While it is off, Pine's model requests connect
+    directly and do not follow the system proxy.
   - Appearance: color mode (System, Light, Dark), Pine default color theme
     (Neutral unless changed; the palettes are Neutral, Olive, Red, Rose,
     Orange, Green, Blue, Yellow, Violet), Working glow (the light running

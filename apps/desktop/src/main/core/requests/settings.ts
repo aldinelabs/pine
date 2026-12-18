@@ -9,10 +9,18 @@ import {
   writeContextCompactionRoute,
   writeContextCompactionStrategy,
   writeDiagnosticLoggingEnabled,
+  writeNetworkProxySettings,
   writePiProvidersSetting,
   writePineUserProfile,
   writeToolGroupEnabled,
 } from "../../../agent/pineSettings";
+import {
+  DEFAULT_NETWORK_PROXY_SETTINGS,
+  GET_NETWORK_PROXY_CHANNEL,
+  SET_NETWORK_PROXY_CHANNEL,
+  isNetworkProxySettings,
+  type PineNetworkProxySettings,
+} from "../../../shared/networkProxy";
 import {
   GET_PI_PROVIDERS_CHANNEL,
   SET_PI_PROVIDERS_CHANNEL,
@@ -292,6 +300,26 @@ export function registerSettingsRequests(core: PineCore): void {
       await writeApproximateLocationEnabled(core.agentDirectory, enabled);
       if (enabled) void core.location().refresh();
       return { enabled };
+    },
+  );
+
+  core.handle(
+    GET_NETWORK_PROXY_CHANNEL,
+    async (): Promise<PineNetworkProxySettings> =>
+      (await settings()).networkProxy ?? { ...DEFAULT_NETWORK_PROXY_SETTINGS },
+  );
+
+  core.handle(
+    SET_NETWORK_PROXY_CHANNEL,
+    async (_context, request: unknown): Promise<PineNetworkProxySettings> => {
+      const { enabled, url, bypass } = z
+        .custom<PineNetworkProxySettings>(isNetworkProxySettings)
+        .parse(request);
+      const next = { enabled, url, bypass };
+      // Applied first: a proxy this computer cannot use is not saved.
+      await core.applyNetworkProxy(next);
+      await writeNetworkProxySettings(core.agentDirectory, next);
+      return next;
     },
   );
 

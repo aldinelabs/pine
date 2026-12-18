@@ -1,3 +1,4 @@
+import type { PineNetworkProxySettings } from "./networkProxy";
 import type { DiscoverOctavoModelsResult, OctavoUsageResult } from "./octavo";
 import type { AssistantState } from "./assistant";
 import type { PineSideChatApi } from "./sideChats";
@@ -626,6 +627,11 @@ export interface PineDesktopApi
   setToolGroupEnabled: (
     request: SetToolGroupEnabledRequest,
   ) => Promise<PineToolGroups>;
+  /** Settings › General › System › Use a proxy. */
+  getNetworkProxy: () => Promise<PineNetworkProxySettings>;
+  setNetworkProxy: (
+    request: PineNetworkProxySettings,
+  ) => Promise<PineNetworkProxySettings>;
   getAttentionNotifications: () => Promise<boolean>;
   setAttentionNotifications: (
     request: SetAttentionNotificationsRequest,

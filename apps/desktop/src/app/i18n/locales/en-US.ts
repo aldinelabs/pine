@@ -551,6 +551,24 @@ export default {
     defaultColorTheme: "Pine default color theme",
     defaultColorThemeDescription:
       "Used as the default theme; project accent colors take precedence.",
+    networkProxy: {
+      title: "Use a proxy",
+      description:
+        "Pine's own requests, such as models, web search, remote MCP servers and updates, go through this proxy. Commands the agent runs and local MCP servers do not use it.",
+      address: "Proxy address",
+      addressDescription: "An HTTP or HTTPS proxy, such as 127.0.0.1:7890",
+      addressInvalid: "Enter an address such as http://127.0.0.1:7890",
+      addressProtocol:
+        "Only HTTP and HTTPS proxies are supported. Many proxy apps also offer an HTTP port.",
+      addressCredentials:
+        "Proxies that need a user name and password are not supported",
+      bypass: "Connect directly to",
+      bypassDescription:
+        "Separate hosts with commas; their subdomains are included. This computer (localhost) is always reached directly.",
+      bypassInvalid: "Not a valid host: {hosts}",
+      loadFailed: "Unable to load the proxy settings",
+      saveFailed: "Unable to save the proxy settings",
+    },
     quickComposer: "Quick composer",
     quickComposerDescription:
       "Press {shortcut} in any app to start a new conversation from a floating composer.",

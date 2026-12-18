@@ -8,6 +8,7 @@ import type {
   LiveTranslationResult,
 } from "../shared/liveTranslation";
 import { randomUUID } from "node:crypto";
+import type { PineNetworkProxySettings } from "../shared/networkProxy";
 import type { PiProvidersStatus } from "../shared/piProviders";
 import type {
   DiscoverOctavoModelsResult,
@@ -307,6 +308,7 @@ export class AgentProcessHost implements AgentHost {
   }
   private process: AgentProcess | null = null;
   private ready: Promise<void> | null = null;
+  private networkProxy: PineNetworkProxySettings | undefined;
   private resolveReady: (() => void) | null = null;
   private rejectReady: ((reason: Error) => void) | null = null;
   private readonly pending = new Map<string, PendingRequest>();
@@ -719,6 +721,17 @@ export class AgentProcessHost implements AgentHost {
     });
   }
 
+  /**
+   * Routes the agent's requests through the proxy. Every agent process gets
+   * it before its first request, so a restart never goes around it.
+   */
+  async setNetworkProxy(settings: PineNetworkProxySettings): Promise<void> {
+    this.networkProxy = settings;
+    // A process still starting receives it once it is ready.
+    if (!this.process || this.resolveReady) return;
+    await this.request({ type: "runtime:set-network-proxy", settings });
+  }
+
   disposeSession(sessionId: string): Promise<{ disposed: boolean }> {
     return this.request({ type: "session:dispose", sessionId });
   }
@@ -804,6 +817,12 @@ export class AgentProcessHost implements AgentHost {
   private handleMessage(message: unknown): void {
     const workerMessage = message as AgentWorkerMessage;
     if (workerMessage.type === "ready") {
+      if (this.networkProxy?.enabled)
+        this.process?.postMessage({
+          type: "runtime:set-network-proxy",
+          id: randomUUID(),
+          settings: this.networkProxy,
+        } satisfies AgentWorkerRequest);
       this.resolveReady?.();
       this.resolveReady = null;
       this.rejectReady = null;

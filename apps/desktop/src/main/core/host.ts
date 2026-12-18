@@ -1,4 +1,5 @@
 import type { PineAgentEvent } from "../../shared/agent";
+import type { PineNetworkProxySettings } from "../../shared/networkProxy";
 import type { PineLibraryChange } from "../../shared/projects";
 import type { RemoteStatus } from "../../shared/remoteControl";
 import type { LiveContextTarget } from "../../shared/liveContext";
@@ -40,7 +41,10 @@ export interface PineHost {
   systemRegion?: string;
   /** Runtime details recorded with diagnostics, such as the Electron version. */
   runtime: Record<string, string>;
-  /** Outgoing requests Pine makes itself; the desktop follows the system proxy. */
+  /**
+   * Outgoing requests Pine makes itself, through the proxy from Settings. The
+   * desktop follows the system proxy when none is set.
+   */
   fetch: (url: string, init?: RequestInit) => Promise<Response>;
   createAgentProcess: AgentProcessFactory;
   credentialStorage: TinyFishSafeStorage;
@@ -63,6 +67,11 @@ export interface PineHost {
    */
   observeAgentEvent?(event: PineAgentEvent, ownerId: number | undefined): void;
   attentionNotificationsChanged?(enabled: boolean): void;
+  /**
+   * Routes requests that do not go through Node, such as Electron's. Called
+   * as Pine starts, when a proxy was ever set, and on every change.
+   */
+  networkProxyChanged?(settings: PineNetworkProxySettings): Promise<void>;
   /**
    * Asks the person at this computer whether a new device may pair for Remote
    * Control. Without it, no device can pair.

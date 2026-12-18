@@ -561,6 +561,24 @@ export default {
     defaultColorTheme: "Thème de couleur par défaut de Pine",
     defaultColorThemeDescription:
       "Utilisé comme thème par défaut ; les couleurs d'accent des projets sont prioritaires.",
+    networkProxy: {
+      title: "Utiliser un proxy",
+      description:
+        "Les requêtes de Pine (modèles, recherche web, serveurs MCP distants, mises à jour, etc.) passent par ce proxy. Les commandes exécutées par l’agent et les serveurs MCP locaux ne l’utilisent pas.",
+      address: "Adresse du proxy",
+      addressDescription: "Un proxy HTTP ou HTTPS, par exemple 127.0.0.1:7890",
+      addressInvalid: "Saisissez une adresse comme http://127.0.0.1:7890",
+      addressProtocol:
+        "Seuls les proxys HTTP et HTTPS sont pris en charge. De nombreuses applications de proxy proposent aussi un port HTTP.",
+      addressCredentials:
+        "Les proxys exigeant un nom d’utilisateur et un mot de passe ne sont pas pris en charge",
+      bypass: "Connexion directe à",
+      bypassDescription:
+        "Séparez les hôtes par des virgules ; leurs sous-domaines sont inclus. Cet ordinateur (localhost) est toujours joint directement.",
+      bypassInvalid: "Hôte non valide : {hosts}",
+      loadFailed: "Impossible de charger les réglages du proxy",
+      saveFailed: "Impossible d’enregistrer les réglages du proxy",
+    },
     quickComposer: "Zone de saisie rapide",
     quickComposerDescription:
       "Appuyez sur {shortcut} dans n'importe quelle application pour démarrer une conversation depuis une zone de saisie flottante.",
