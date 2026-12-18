@@ -69,6 +69,7 @@ import { useOpenSubmittedArtifact } from "@/composables/useOpenSubmittedArtifact
 import { usePhoneLayout } from "@/composables/usePhoneLayout";
 import { useToolActivityExpansion } from "@/composables/useToolActivityExpansion";
 import { useSteeringMessageTransition } from "@/composables/useSteeringMessageTransition";
+import { renderWindowCut } from "./renderWindow";
 import { isOrchestratorTab, useContentTabsStore } from "@/stores/contentTabs";
 import { useProjectStore } from "@/stores/project";
 import { useAppearanceStore } from "@/stores/appearance";
@@ -428,7 +429,36 @@ function trimRenderWindow(): void {
   if (count - renderStart.value <= RENDER_WINDOW_MAX) return;
   // Only content above a reader pinned to the live end is safe to drop.
   if (!scroller.value?.isFollowingBottom?.()) return;
-  setWindowStart(count - RENDER_WINDOW_KEEP);
+  const cut = renderWindowCutIndex(count - RENDER_WINDOW_KEEP);
+  if (cut !== undefined) setWindowStart(cut);
+}
+
+/**
+ * Where a trim may start the window: more than a view and the history
+ * threshold above what is shown, so the view stays where it is.
+ */
+function renderWindowCutIndex(latest: number): number | undefined {
+  const viewport = transcriptRegion.value?.querySelector<HTMLElement>(
+    '[data-slot="message-scroller-viewport"]',
+  );
+  // Without a laid-out transcript there is no view to keep.
+  if (!viewport || viewport.clientHeight === 0) return latest;
+  const rows = new Map<string, HTMLElement>();
+  for (const row of viewport.querySelectorAll<HTMLElement>(
+    '[data-slot="message-scroller-item"][data-message-id]',
+  ))
+    rows.set(row.dataset.messageId!, row);
+  const viewportTop = viewport.getBoundingClientRect().top;
+  return renderWindowCut({
+    current: renderStart.value,
+    latest,
+    topOf: (index) => {
+      const id = messages.value[index]?.id;
+      const row = id ? rows.get(id) : undefined;
+      return row ? row.getBoundingClientRect().top - viewportTop : undefined;
+    },
+    reach: viewport.clientHeight + HISTORY_LOAD_THRESHOLD,
+  });
 }
 
 /** Reveal trimmed messages above the window; false when none are left. */
