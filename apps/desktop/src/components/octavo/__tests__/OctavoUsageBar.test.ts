@@ -33,26 +33,20 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it("backs the bar up to the projected use when less is used", () => {
-  const { style, bar } = mountBar({ spent: 2, limit: 10, ...period });
-  expect(style("projected")).toBe("width: 50%;");
-  expect(style("over")).toBeUndefined();
+it.each([2, 8])("draws a line at the projected use with %d used", (spent) => {
+  const { style, bar } = mountBar({ spent, limit: 10, ...period });
+  expect(style("projected")).toBe("left: 50%;");
   expect(bar().attributes("aria-label")).toBe("fish");
   expect(bar().attributes("aria-valuetext")).toBe(
-    "20% used, 50% projected by now",
+    `${spent}0% used, 50% projected by now`,
   );
-});
-
-it("marks only the part beyond the projected use", () => {
-  const { style } = mountBar({ spent: 8, limit: 10, ...period });
-  expect(style("over")).toBe("left: 50%; width: 30%;");
-  expect(style("projected")).toBeUndefined();
-});
-
-it("marks up to the end of the bar when the limit is passed", () => {
-  const { style, bar } = mountBar({ spent: 12, limit: 10, ...period });
-  expect(style("over")).toBe("left: 50%; width: 50%;");
   expect(bar().classes().join(" ")).not.toContain("bg-destructive");
+});
+
+it("turns red when the limit is used up", () => {
+  const { style, bar } = mountBar({ spent: 12, limit: 10, ...period });
+  expect(style("projected")).toBe("left: 50%;");
+  expect(bar().classes().join(" ")).toContain("bg-destructive");
 });
 
 it("moves the projection as time passes", async () => {
@@ -60,20 +54,19 @@ it("moves the projection as time passes", async () => {
   vi.setSystemTime("2027-01-19T00:00:00.000Z");
   vi.advanceTimersByTime(60_000);
   await nextTick();
-  expect(style("projected")).toMatch(/^width: 60\.0/);
+  expect(style("projected")).toMatch(/^left: 60\.0/);
   wrapper.unmount();
 });
 
-it("shows plain use without a known reset, all red when used up", () => {
+it("shows plain use without a known reset", () => {
   const some = mountBar({ spent: 2, limit: 10 });
   expect(some.style("projected")).toBeUndefined();
-  expect(some.style("over")).toBeUndefined();
   expect(some.bar().attributes("aria-valuetext")).toBe("20%");
   expect(some.bar().classes().join(" ")).not.toContain("bg-destructive");
 
   const all = mountBar({ spent: 10, limit: 10 });
   expect(all.bar().classes().join(" ")).toContain("bg-destructive");
   const none = mountBar({ spent: 0, limit: 0, ...period });
-  expect(none.style("over")).toBeUndefined();
+  expect(none.style("projected")).toBeUndefined();
   expect(none.bar().classes().join(" ")).toContain("bg-destructive");
 });

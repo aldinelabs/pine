@@ -1408,11 +1408,11 @@ the user opens themselves do not pulse.
     limit shared by every model it fits. If the key has only such limits,
     Remaining says "No total limit; see the limits by model below" and Next
     reset says "Resets by model". Every Octavo bar, here and in the context
-    popover, also compares use with the time passed in the limit's reset
-    period: when less of the limit is used than time has passed, the bar is
-    backed in green up to the projected use, which is what even use would come
-    to by now; when more is used, the part beyond that is red. Without a known
-    reset date there is no projection. Amounts are in the currency chosen in General. When
+    popover, has a thin vertical line at the projected use, which is what even
+    use would come to by now in the limit's reset period: a bar that ends
+    before the line is behind that pace, one that goes past it is ahead. The
+    bar turns red when the limit is used up. Without a known reset date there
+    is no line. Amounts are in the currency chosen in General. When
     usage cannot be read the last figures stay with a note beside them; it
     does not mean the limit is used up. A key that Octavo rejects says so
     and needs "Replace key". The model picker names it "Octavo by

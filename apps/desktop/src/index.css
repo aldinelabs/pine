@@ -316,8 +316,6 @@
   --warning: var(--pine-olive-warning);
   --pine-olive-info: oklch(0.546 0.245 262.881);
   --info: var(--pine-olive-info);
-  --pine-olive-success: oklch(0.627 0.17 149.2);
-  --success: var(--pine-olive-success);
   /* Side chats and the transcript passages their follow-ups ask about. */
   --side-chat: oklch(0.558 0.288 302.321);
   --annotation: oklch(0.769 0.188 70.08);
@@ -436,8 +434,6 @@
   --warning: var(--pine-olive-warning);
   --pine-olive-info: oklch(0.707 0.165 254.624);
   --info: var(--pine-olive-info);
-  --pine-olive-success: oklch(0.765 0.165 152);
-  --success: var(--pine-olive-success);
   --side-chat: oklch(0.714 0.203 305.504);
   --annotation: oklch(0.828 0.189 84.429);
   --pine-olive-border: oklch(1 0 0 / 10%);
@@ -510,7 +506,6 @@
   --color-thinking-max: var(--thinking-max);
   --color-warning: var(--warning);
   --color-info: var(--info);
-  --color-success: var(--success);
   --color-side-chat: var(--side-chat);
   --color-annotation: var(--annotation);
   --color-border: var(--border);
