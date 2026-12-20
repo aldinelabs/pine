@@ -73,8 +73,7 @@ export default {
       fit: "По размеру окна",
     },
     table: {
-      collapsedRows: "Строк показано: {shown} из {total}",
-      showAll: "Показать все",
+      rows: "Строк: {total}",
       export: "Экспорт",
       exportCsv: "CSV (.csv)",
       exportExcel: "Excel (.xlsx)",
@@ -82,8 +81,6 @@ export default {
       exportFailedTitle: "Не удалось экспортировать таблицу",
       exportFailedDescription:
         "Попробуйте ещё раз или сохраните в другое место.",
-      dialogTitle: "Таблица",
-      dialogDescription: "Строк: {rows} · Столбцов: {columns}",
       search: "Поиск по строкам",
       matches: "Строк: {count} из {total}",
       sortBy: "Сортировать по столбцу «{column}»",

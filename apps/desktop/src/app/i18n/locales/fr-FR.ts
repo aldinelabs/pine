@@ -74,8 +74,7 @@ export default {
       fit: "Ajuster à la fenêtre",
     },
     table: {
-      collapsedRows: "{shown} lignes affichées sur {total}",
-      showAll: "Tout afficher",
+      rows: "{total} lignes",
       export: "Exporter",
       exportCsv: "CSV (.csv)",
       exportExcel: "Excel (.xlsx)",
@@ -83,8 +82,6 @@ export default {
       exportFailedTitle: "Impossible d’exporter le tableau",
       exportFailedDescription:
         "Réessayez ou enregistrez-le à un autre emplacement.",
-      dialogTitle: "Tableau",
-      dialogDescription: "Lignes : {rows} · Colonnes : {columns}",
       search: "Rechercher des lignes",
       matches: "{count} lignes sur {total}",
       sortBy: "Trier par {column}",

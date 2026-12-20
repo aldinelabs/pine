@@ -73,8 +73,7 @@ export default {
       fit: "Ajustar a la ventana",
     },
     table: {
-      collapsedRows: "Mostrando {shown} de {total} filas",
-      showAll: "Mostrar todo",
+      rows: "{total} filas",
       export: "Exportar",
       exportCsv: "CSV (.csv)",
       exportExcel: "Excel (.xlsx)",
@@ -82,8 +81,6 @@ export default {
       exportFailedTitle: "No se pudo exportar la tabla",
       exportFailedDescription:
         "Inténtalo de nuevo o guárdala en otra ubicación.",
-      dialogTitle: "Tabla",
-      dialogDescription: "Filas: {rows} · Columnas: {columns}",
       search: "Buscar filas",
       matches: "{count} de {total} filas",
       sortBy: "Ordenar por {column}",

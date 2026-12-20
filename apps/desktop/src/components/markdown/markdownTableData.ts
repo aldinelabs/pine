@@ -1,9 +1,12 @@
 import type { TableData } from "@/lib/tableExport";
 
-/** A table with more body rows than this shows only its first rows. */
-export const COLLAPSE_ROW_THRESHOLD = 15;
-/** How many body rows a collapsed table shows. */
-export const COLLAPSED_ROW_COUNT = 10;
+/** How many body rows a table shows before the rest scroll inside it. */
+export const VISIBLE_ROW_COUNT = 10;
+
+export interface TableSort {
+  column: number;
+  direction: "asc" | "desc";
+}
 
 /** The parts of a parsed inline Markdown node that carry visible text. */
 interface InlineNode {
@@ -60,4 +63,40 @@ export function markdownTableData(table: TableLike): TableData {
     header: table.header.cells.map(markdownCellText),
     rows: table.rows.map((row) => row.cells.map(markdownCellText)),
   };
+}
+
+/**
+ * The rows that contain `query` (case-insensitive, in any cell), in the
+ * order `sort` gives. Numbers compare by value; ties keep the table's order.
+ */
+export function sortedRowIndexes(
+  table: TableData,
+  query: string,
+  sort: TableSort | undefined,
+  locale: string,
+): number[] {
+  const needle = query.trim().toLocaleLowerCase(locale);
+  const indexes = table.rows
+    .map((_, index) => index)
+    .filter(
+      (index) =>
+        !needle ||
+        table.rows[index]?.some((cell) =>
+          cell.toLocaleLowerCase(locale).includes(needle),
+        ),
+    );
+  if (!sort) return indexes;
+  const collator = new Intl.Collator(locale, {
+    numeric: true,
+    sensitivity: "base",
+  });
+  const direction = sort.direction === "asc" ? 1 : -1;
+  return indexes.sort(
+    (left, right) =>
+      direction *
+        collator.compare(
+          table.rows[left]?.[sort.column] ?? "",
+          table.rows[right]?.[sort.column] ?? "",
+        ) || left - right,
+  );
 }

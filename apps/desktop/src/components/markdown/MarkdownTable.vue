@@ -1,8 +1,28 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref, shallowRef, watch } from "vue";
+import {
+  ArrowDownIcon,
+  ArrowUpDownIcon,
+  ArrowUpIcon,
+  SearchIcon,
+} from "@lucide/vue";
+import { useResizeObserver } from "@vueuse/core";
+import {
+  computed,
+  onMounted,
+  onUpdated,
+  ref,
+  shallowRef,
+  useTemplateRef,
+  watch,
+} from "vue";
 import MarkdownRender, { type TableNode } from "markstream-vue";
 import { useI18n } from "vue-i18n";
 import { Button } from "@/components/ui/button";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import {
   Table,
   TableBody,
@@ -14,15 +34,11 @@ import {
 import { cn } from "@/lib/utils";
 import MarkdownTableExportMenu from "./MarkdownTableExportMenu.vue";
 import {
-  COLLAPSE_ROW_THRESHOLD,
-  COLLAPSED_ROW_COUNT,
   markdownTableData,
+  sortedRowIndexes,
+  type TableSort,
+  VISIBLE_ROW_COUNT,
 } from "./markdownTableData";
-
-// The dialog and its virtual list load with the first table someone opens.
-const MarkdownTableDialog = defineAsyncComponent(
-  () => import("./MarkdownTableDialog.vue"),
-);
 
 type MarkdownTableNode = InstanceType<typeof TableNode>["$props"]["node"];
 
@@ -76,35 +92,88 @@ watch(
   },
   { flush: "sync" },
 );
-const { t } = useI18n();
-const dialogOpen = ref(false);
-// Mounted with the first open and kept, so closing can animate out.
-const dialogMounted = ref(false);
-watch(dialogOpen, (isOpen) => {
-  if (isOpen) dialogMounted.value = true;
-});
+const { t, locale } = useI18n();
 
-const collapsed = computed(
-  () => renderedNode.value.rows.length > COLLAPSE_ROW_THRESHOLD,
-);
-const shownRows = computed(() =>
-  collapsed.value
-    ? renderedNode.value.rows.slice(0, COLLAPSED_ROW_COUNT)
-    : renderedNode.value.rows,
+/** A table with more rows than fit shows them in its own scrolling box. */
+const scrollable = computed(
+  () => renderedNode.value.rows.length > VISIBLE_ROW_COUNT,
 );
 
-function tableData() {
-  return markdownTableData(renderedNode.value);
+// Plain text of every cell, for search, sort and export.
+const data = computed(() => markdownTableData(renderedNode.value));
+const query = ref("");
+const sort = shallowRef<TableSort>();
+
+/** Indexes into the table's rows, after the search and the sort. */
+const rowIndexes = computed(() =>
+  sortedRowIndexes(data.value, query.value, sort.value, locale.value),
+);
+const visibleRows = computed(() =>
+  rowIndexes.value.flatMap((index) => {
+    const row = renderedNode.value.rows[index];
+    return row ? [{ index, row }] : [];
+  }),
+);
+
+/** Ascending, then descending, then the table's own order. */
+function toggleSort(column: number): void {
+  const current = sort.value;
+  if (current?.column !== column) sort.value = { column, direction: "asc" };
+  else if (current.direction === "asc")
+    sort.value = { column, direction: "desc" };
+  else sort.value = undefined;
 }
 
-// Every input of the template: the node's content, `customId`, `isDark` and
-// whether the dialog is mounted or open.
+function sortState(column: number): "ascending" | "descending" | "none" {
+  if (sort.value?.column !== column) return "none";
+  return sort.value.direction === "asc" ? "ascending" : "descending";
+}
+
+// What an export writes: the rows as the table shows them.
+function exportedTable() {
+  return {
+    header: data.value.header,
+    rows: rowIndexes.value.map((index) => data.value.rows[index] ?? []),
+  };
+}
+
+// The box is as tall as the header and the first rows it shows, so exactly
+// that many rows are in view whatever their height; the rest scroll inside.
+const scrollElement = useTemplateRef<HTMLElement>("scrollElement");
+const maxHeight = ref<number>();
+function measure(): void {
+  const box = scrollElement.value;
+  const rows = box?.querySelectorAll(":scope tbody > tr");
+  const last = rows?.[VISIBLE_ROW_COUNT - 1];
+  if (!box || !scrollable.value || !last || rows.length <= VISIBLE_ROW_COUNT) {
+    maxHeight.value = undefined;
+    return;
+  }
+  const height = Math.ceil(
+    last.getBoundingClientRect().bottom -
+      box.getBoundingClientRect().top +
+      box.scrollTop,
+  );
+  if (height > 0) maxHeight.value = height;
+}
+onMounted(measure);
+onUpdated(measure);
+useResizeObserver(
+  () => scrollElement.value?.firstElementChild as HTMLElement | undefined,
+  measure,
+);
+// A new search or sort starts from the top instead of somewhere in the middle.
+watch([query, sort], () => scrollElement.value?.scrollTo?.({ top: 0 }));
+
+// Every input of the template: the node's content, `customId`, `isDark`, the
+// search, the sort and the measured height.
 const memoKey = computed(() => [
   contentKey.value,
   props.customId,
   props.isDark,
-  dialogOpen.value,
-  dialogMounted.value,
+  query.value,
+  sort.value,
+  maxHeight.value,
 ]);
 
 function alignment(align?: "left" | "right" | "center"): string {
@@ -116,88 +185,149 @@ function alignment(align?: "left" | "right" | "center"): string {
         : "text-left",
   );
 }
+
+function headerAlignment(align?: "left" | "right" | "center"): string {
+  return align === "right"
+    ? "flex-row-reverse"
+    : align === "center"
+      ? "justify-center"
+      : "";
+}
 </script>
 
 <template>
-  <div
-    v-memo="memoKey"
-    data-slot="markdown-table"
-    class="markdown-table my-6 overflow-hidden rounded-lg"
-  >
-    <Table>
-      <TableHeader class="bg-muted">
-        <TableRow>
-          <TableHead
-            v-for="(cell, index) in renderedNode.header.cells"
-            :key="index"
-            class="px-4 py-3"
-            :class="alignment(cell.align)"
-          >
-            <MarkdownRender
-              class="table-cell-content"
-              :nodes="cell.children"
-              :custom-id="customId"
-              :is-dark="isDark"
-              :final="!renderedNode.loading"
-              :smooth-streaming="false"
-              html-policy="escape"
-              mode="chat"
-            />
-          </TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody class="[&>tr:nth-child(even):not(:hover)]:bg-muted/30">
-        <TableRow v-for="(row, rowIndex) in shownRows" :key="rowIndex">
-          <TableCell
-            v-for="(cell, cellIndex) in row.cells"
-            :key="cellIndex"
-            class="px-4 py-3"
-            :class="alignment(cell.align)"
-          >
-            <MarkdownRender
-              class="table-cell-content"
-              :nodes="cell.children"
-              :custom-id="customId"
-              :is-dark="isDark"
-              :final="!renderedNode.loading"
-              :smooth-streaming="false"
-              html-policy="escape"
-              mode="chat"
-            />
-          </TableCell>
-        </TableRow>
-      </TableBody>
-    </Table>
+  <div v-memo="memoKey" data-slot="markdown-table" class="markdown-table my-6">
     <div
-      v-if="collapsed"
-      data-slot="markdown-table-footer"
-      class="flex items-center gap-2 border-t px-4 py-2"
+      v-if="scrollable"
+      data-slot="markdown-table-toolbar"
+      class="flex items-center gap-2 pb-2"
     >
-      <span class="text-muted-foreground mr-auto text-sm tabular-nums">
+      <InputGroup class="h-8 max-w-64">
+        <InputGroupAddon>
+          <SearchIcon aria-hidden="true" />
+        </InputGroupAddon>
+        <InputGroupInput
+          v-model="query"
+          data-testid="markdown-table-search"
+          type="search"
+          :placeholder="t('markdown.table.search')"
+          :aria-label="t('markdown.table.search')"
+        />
+      </InputGroup>
+      <span
+        class="text-muted-foreground mr-auto text-sm tabular-nums"
+        data-testid="markdown-table-count"
+      >
         {{
-          t("markdown.table.collapsedRows", {
-            shown: shownRows.length,
-            total: renderedNode.rows.length,
-          })
+          query.trim()
+            ? t("markdown.table.matches", {
+                count: rowIndexes.length,
+                total: renderedNode.rows.length,
+              })
+            : t("markdown.table.rows", { total: renderedNode.rows.length })
         }}
       </span>
-      <MarkdownTableExportMenu :table="tableData" />
-      <Button
-        variant="outline"
-        size="sm"
-        data-testid="markdown-table-show-all"
-        @click="dialogOpen = true"
-      >
-        {{ t("markdown.table.showAll") }}
-      </Button>
+      <MarkdownTableExportMenu :table="exportedTable" />
     </div>
-    <MarkdownTableDialog
-      v-if="dialogMounted"
-      v-model:open="dialogOpen"
-      :node="renderedNode"
-      :custom-id="customId"
-      :is-dark="isDark"
-    />
+    <div
+      ref="scrollElement"
+      data-slot="markdown-table-scroll"
+      class="overflow-auto rounded-lg [&>[data-slot=table-container]]:overflow-visible"
+      :class="
+        scrollable &&
+        'focus-visible:ring-ring/50 outline-none focus-visible:ring-3'
+      "
+      :style="maxHeight ? { maxHeight: `${maxHeight}px` } : undefined"
+      :tabindex="scrollable ? 0 : undefined"
+    >
+      <Table>
+        <TableHeader class="bg-muted sticky top-0 z-10">
+          <TableRow class="hover:bg-muted">
+            <TableHead
+              v-for="(cell, index) in renderedNode.header.cells"
+              :key="index"
+              class="px-2 py-1.5"
+              :class="alignment(cell.align)"
+              :aria-sort="sortState(index)"
+            >
+              <Button
+                variant="ghost"
+                size="sm"
+                class="group/sort w-full justify-start font-medium"
+                :class="headerAlignment(cell.align)"
+                data-testid="markdown-table-sort"
+                :aria-label="
+                  t('markdown.table.sortBy', {
+                    column: data.header[index] || index + 1,
+                  })
+                "
+                @click="toggleSort(index)"
+              >
+                <MarkdownRender
+                  class="table-cell-content"
+                  :nodes="cell.children"
+                  :custom-id="customId"
+                  :is-dark="isDark"
+                  :final="!renderedNode.loading"
+                  :smooth-streaming="false"
+                  html-policy="escape"
+                  mode="chat"
+                />
+                <ArrowUpIcon
+                  v-if="sortState(index) === 'ascending'"
+                  aria-hidden="true"
+                />
+                <ArrowDownIcon
+                  v-else-if="sortState(index) === 'descending'"
+                  aria-hidden="true"
+                />
+                <ArrowUpDownIcon
+                  v-else
+                  class="text-muted-foreground opacity-0 transition-opacity group-hover/sort:opacity-100 group-focus-visible/sort:opacity-100"
+                  aria-hidden="true"
+                />
+              </Button>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody class="[&>tr:nth-child(even):not(:hover)]:bg-muted/30">
+          <TableRow
+            v-for="{ index, row } in visibleRows"
+            :key="index"
+            data-testid="markdown-table-row"
+          >
+            <TableCell
+              v-for="(cell, cellIndex) in row.cells"
+              :key="cellIndex"
+              class="px-4 py-3"
+              :class="alignment(cell.align)"
+            >
+              <MarkdownRender
+                class="table-cell-content"
+                :nodes="cell.children"
+                :custom-id="customId"
+                :is-dark="isDark"
+                :final="!renderedNode.loading"
+                :smooth-streaming="false"
+                html-policy="escape"
+                mode="chat"
+              />
+            </TableCell>
+          </TableRow>
+          <TableRow
+            v-if="!visibleRows.length && renderedNode.rows.length"
+            class="hover:bg-transparent"
+          >
+            <TableCell
+              :colspan="renderedNode.header.cells.length"
+              class="text-muted-foreground h-24 text-center"
+            >
+              {{ t("markdown.table.noMatches") }}
+            </TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
+    </div>
   </div>
 </template>
 

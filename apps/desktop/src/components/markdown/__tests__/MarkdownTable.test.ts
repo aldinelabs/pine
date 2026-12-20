@@ -3,22 +3,10 @@ import { getMarkdown, parseMarkdownToStructure } from "markstream-vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
 import MarkdownTable from "../MarkdownTable.vue";
-import MarkdownTableDialog from "../MarkdownTableDialog.vue";
-
-vi.mock("@tanstack/vue-virtual", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@tanstack/vue-virtual")>();
-  const { withAllRows } =
-    await import("@/components/models/__tests__/helpers/virtualRows");
-  return { ...actual, useVirtualizer: withAllRows(actual.useVirtualizer) };
-});
 
 vi.mock("vue-sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const passthrough = { template: "<div><slot /></div>" };
-const dialogStub = {
-  props: ["open"],
-  template: '<div v-if="open" data-dialog><slot /></div>',
-};
 const menuItemStub = {
   emits: ["select"],
   template:
@@ -43,11 +31,6 @@ function mountTable(rows: number) {
     global: {
       plugins: [createAppI18n("en-US")],
       stubs: {
-        Dialog: dialogStub,
-        DialogContent: passthrough,
-        DialogHeader: passthrough,
-        DialogTitle: passthrough,
-        DialogDescription: passthrough,
         DropdownMenu: passthrough,
         DropdownMenuTrigger: passthrough,
         DropdownMenuContent: passthrough,
@@ -64,60 +47,90 @@ describe("MarkdownTable", () => {
     saveExportedFile.mockResolvedValue({ saved: true });
     Object.assign(window, { pine: { saveExportedFile } });
   });
-  afterEach(() => vi.clearAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.clearAllMocks();
+  });
 
-  it("shows a short table whole", () => {
-    const wrapper = mountTable(15);
-    expect(wrapper.findAll("tbody tr")).toHaveLength(15);
-    expect(wrapper.find('[data-slot="markdown-table-footer"]').exists()).toBe(
+  it("shows a short table whole, without a toolbar", () => {
+    const wrapper = mountTable(10);
+    expect(wrapper.findAll("tbody tr")).toHaveLength(10);
+    expect(wrapper.find('[data-slot="markdown-table-toolbar"]').exists()).toBe(
       false,
     );
+    expect(
+      wrapper.get('[data-slot="markdown-table-scroll"]').attributes("style"),
+    ).toBeUndefined();
   });
 
-  it("collapses a long table to its first rows", () => {
+  it("keeps every row of a long table and scrolls past the first ten", async () => {
+    // Header 40px tall, each body row 40px below it.
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        const index =
+          this.tagName === "TR" && this.parentElement?.tagName === "TBODY"
+            ? [...this.parentElement.children].indexOf(this)
+            : -1;
+        const top = index < 0 ? 0 : 40 + index * 40;
+        return { top, bottom: index < 0 ? 0 : top + 40 } as DOMRect;
+      },
+    );
     const wrapper = mountTable(40);
-    expect(wrapper.findAll("tbody tr")).toHaveLength(10);
-    expect(wrapper.get('[data-slot="markdown-table-footer"]').text()).toContain(
-      "Showing 10 of 40 rows",
+    await flushPromises();
+    expect(wrapper.findAll("tbody tr")).toHaveLength(40);
+    expect(
+      wrapper.get('[data-slot="markdown-table-scroll"]').attributes("style"),
+    ).toContain("max-height: 440px");
+    expect(wrapper.get('[data-testid="markdown-table-count"]').text()).toBe(
+      "40 rows",
     );
   });
 
-  it("opens every row in a dialog that searches and sorts", async () => {
+  it("searches and sorts the rows in place", async () => {
     const wrapper = mountTable(40);
-    await wrapper
-      .get('[data-testid="markdown-table-show-all"]')
-      .trigger("click");
-    await flushPromises();
-    const dialog = wrapper.getComponent(MarkdownTableDialog);
-    const rows = () =>
-      dialog.findAll('[data-testid="markdown-table-dialog-row"]');
-    expect(rows()).toHaveLength(40);
-    expect(dialog.text()).toContain("Rows: 40 · Columns: 2");
+    const names = () =>
+      wrapper
+        .findAll('[data-testid="markdown-table-row"]')
+        .map((row) => row.find("td").text());
 
-    await dialog
+    await wrapper
       .get('[data-testid="markdown-table-search"]')
       .setValue("Item 3");
-    expect(rows().map((row) => row.find("td").text())).toEqual([
-      "3",
-      "30",
-      "31",
-      "32",
-      "33",
-      "34",
-      "35",
-      "36",
-      "37",
-      "38",
-      "39",
+    expect(names()).toEqual([
+      "Item 3",
+      ...Array.from({ length: 10 }, (_, index) => `Item ${30 + index}`),
     ]);
+    expect(wrapper.get('[data-testid="markdown-table-count"]').text()).toBe(
+      "11 of 40 rows",
+    );
 
-    await dialog.get('[data-testid="markdown-table-search"]').setValue("");
-    const sortButtons = dialog.findAll('[data-testid="markdown-table-sort"]');
-    await sortButtons[0].trigger("click");
-    await sortButtons[0].trigger("click");
-    expect(rows()[0].findAll("td")[1].text()).toBe("Item 40");
-    await sortButtons[0].trigger("click");
-    expect(rows()[0].findAll("td")[1].text()).toBe("Item 1");
+    await wrapper.get('[data-testid="markdown-table-search"]').setValue("zzz");
+    expect(wrapper.text()).toContain("No rows match your search.");
+
+    await wrapper.get('[data-testid="markdown-table-search"]').setValue("");
+    const sortByName = wrapper.findAll(
+      '[data-testid="markdown-table-sort"]',
+    )[0];
+    await sortByName?.trigger("click");
+    expect(names()[1]).toBe("Item 2");
+    await sortByName?.trigger("click");
+    expect(names()[0]).toBe("Item 40");
+    expect(wrapper.find("th").attributes("aria-sort")).toBe("descending");
+    await sortByName?.trigger("click");
+    expect(names()[0]).toBe("Item 1");
+    expect(names()[1]).toBe("Item 2");
+  });
+
+  it("sorts a short table by its headers", async () => {
+    const wrapper = mountTable(5);
+    const scores = () =>
+      wrapper
+        .findAll('[data-testid="markdown-table-row"]')
+        .map((row) => row.findAll("td")[1]?.text());
+    await wrapper
+      .findAll('[data-testid="markdown-table-sort"]')[1]
+      ?.trigger("click");
+    expect(scores()).toEqual(["0", "1", "4", "7", "8"]);
   });
 
   it("exports the table as CSV", async () => {
