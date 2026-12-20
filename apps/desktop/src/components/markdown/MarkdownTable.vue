@@ -203,38 +203,6 @@ function headerAlignment(align?: "left" | "right" | "center"): string {
 <template>
   <div v-memo="memoKey" data-slot="markdown-table" class="markdown-table my-6">
     <div
-      v-if="scrollable"
-      data-slot="markdown-table-toolbar"
-      class="flex items-center gap-2 pb-2"
-    >
-      <InputGroup class="h-8 max-w-64">
-        <InputGroupAddon>
-          <SearchIcon aria-hidden="true" />
-        </InputGroupAddon>
-        <InputGroupInput
-          v-model="query"
-          data-testid="markdown-table-search"
-          type="search"
-          :placeholder="t('markdown.table.search')"
-          :aria-label="t('markdown.table.search')"
-        />
-      </InputGroup>
-      <span
-        class="text-muted-foreground mr-auto text-sm tabular-nums"
-        data-testid="markdown-table-count"
-      >
-        {{
-          query.trim()
-            ? t("markdown.table.matches", {
-                count: rowIndexes.length,
-                total: renderedNode.rows.length,
-              })
-            : t("markdown.table.rows", { total: renderedNode.rows.length })
-        }}
-      </span>
-      <MarkdownTableExportMenu :table="exportedTable" />
-    </div>
-    <div
       ref="scrollElement"
       data-slot="markdown-table-scroll"
       class="overflow-auto rounded-lg [&>[data-slot=table-container]]:overflow-visible"
@@ -254,12 +222,12 @@ function headerAlignment(align?: "left" | "right" | "center"): string {
       :tabindex="scrollable ? 0 : undefined"
     >
       <Table>
-        <TableHeader class="bg-muted sticky top-0 z-10">
+        <TableHeader class="bg-muted sticky top-0 z-10 [&_tr]:border-b-0">
           <TableRow class="hover:bg-muted">
             <TableHead
               v-for="(cell, index) in renderedNode.header.cells"
               :key="index"
-              class="px-2 py-1.5"
+              class="px-2 py-1.5 shadow-[inset_0_-1px_0_var(--border)]"
               :class="alignment(cell.align)"
               :aria-sort="sortState(index)"
             >
@@ -340,6 +308,38 @@ function headerAlignment(align?: "left" | "right" | "center"): string {
           </TableRow>
         </TableBody>
       </Table>
+    </div>
+    <div
+      v-if="scrollable"
+      data-slot="markdown-table-toolbar"
+      class="flex items-center gap-2 pt-2"
+    >
+      <InputGroup class="h-8 max-w-64">
+        <InputGroupAddon>
+          <SearchIcon aria-hidden="true" />
+        </InputGroupAddon>
+        <InputGroupInput
+          v-model="query"
+          data-testid="markdown-table-search"
+          type="search"
+          :placeholder="t('markdown.table.search')"
+          :aria-label="t('markdown.table.search')"
+        />
+      </InputGroup>
+      <span
+        class="text-muted-foreground mr-auto text-sm tabular-nums"
+        data-testid="markdown-table-count"
+      >
+        {{
+          query.trim()
+            ? t("markdown.table.matches", {
+                count: rowIndexes.length,
+                total: renderedNode.rows.length,
+              })
+            : t("markdown.table.rows", { total: renderedNode.rows.length })
+        }}
+      </span>
+      <MarkdownTableExportMenu :table="exportedTable" />
     </div>
   </div>
 </template>
