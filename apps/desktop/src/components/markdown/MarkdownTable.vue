@@ -141,8 +141,12 @@ function exportedTable() {
 // that many rows are in view whatever their height; the rest scroll inside.
 const scrollElement = useTemplateRef<HTMLElement>("scrollElement");
 const maxHeight = ref<number>();
+const headerHeight = ref(0);
 function measure(): void {
   const box = scrollElement.value;
+  headerHeight.value = Math.ceil(
+    box?.querySelector(":scope thead")?.getBoundingClientRect().height ?? 0,
+  );
   const rows = box?.querySelectorAll(":scope tbody > tr");
   const last = rows?.[VISIBLE_ROW_COUNT - 1];
   if (!box || !scrollable.value || !last || rows.length <= VISIBLE_ROW_COUNT) {
@@ -174,6 +178,7 @@ const memoKey = computed(() => [
   query.value,
   sort.value,
   maxHeight.value,
+  headerHeight.value,
 ]);
 
 function alignment(align?: "left" | "right" | "center"): string {
@@ -234,10 +239,18 @@ function headerAlignment(align?: "left" | "right" | "center"): string {
       data-slot="markdown-table-scroll"
       class="overflow-auto rounded-lg [&>[data-slot=table-container]]:overflow-visible"
       :class="
-        scrollable &&
-        'focus-visible:ring-ring/50 outline-none focus-visible:ring-3'
+        maxHeight
+          ? 'markdown-table-scroll-fade scroll-fade-y focus-visible:ring-ring/50 outline-none focus-visible:ring-3'
+          : undefined
       "
-      :style="maxHeight ? { maxHeight: `${maxHeight}px` } : undefined"
+      :style="
+        maxHeight
+          ? {
+              maxHeight: `${maxHeight}px`,
+              '--markdown-table-header': `${headerHeight}px`,
+            }
+          : undefined
+      "
       :tabindex="scrollable ? 0 : undefined"
     >
       <Table>
@@ -332,6 +345,20 @@ function headerAlignment(align?: "left" | "right" | "center"): string {
 </template>
 
 <style scoped>
+/* shadcn's scroll-fade-y, with the top fade starting below the sticky header
+   so the header itself never fades. */
+.markdown-table-scroll-fade {
+  --scroll-fade-mask: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 var(--markdown-table-header, 0px),
+    transparent var(--markdown-table-header, 0px),
+    #000 calc(var(--markdown-table-header, 0px) + var(--scroll-fade-t, 0px)),
+    #000 calc(100% - var(--scroll-fade-b, 0px)),
+    transparent 100%
+  );
+}
+
 /* Inline Markdown must inherit the native Table cell's font and whitespace. */
 .table-cell-content {
   display: contents;

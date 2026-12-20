@@ -312,7 +312,7 @@ From top to bottom:
      (ascending, descending, then the original order); an arrow on the
      header shows the order. A table with more than 10 rows is as tall as
      its first 10 and the rest scroll inside it, with the header staying in
-     view. Above such a table, a "Search rows" box filters its rows (the
+     view and the rows fading out at an edge where more can be scrolled to. Above such a table, a "Search rows" box filters its rows (the
      row count beside it becomes "N of M rows"), and an Export menu offers
      CSV (.csv) and Excel (.xlsx), asks where to save the file and saves the
      rows as currently filtered and sorted;

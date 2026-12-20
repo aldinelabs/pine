@@ -81,6 +81,9 @@ describe("MarkdownTable", () => {
     expect(
       wrapper.get('[data-slot="markdown-table-scroll"]').attributes("style"),
     ).toContain("max-height: 440px");
+    expect(
+      wrapper.get('[data-slot="markdown-table-scroll"]').classes(),
+    ).toContain("scroll-fade-y");
     expect(wrapper.get('[data-testid="markdown-table-count"]').text()).toBe(
       "40 rows",
     );
