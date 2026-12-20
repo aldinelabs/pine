@@ -203,9 +203,41 @@ function headerAlignment(align?: "left" | "right" | "center"): string {
 <template>
   <div v-memo="memoKey" data-slot="markdown-table" class="markdown-table my-6">
     <div
+      v-if="scrollable"
+      data-slot="markdown-table-toolbar"
+      class="flex items-center gap-2 pb-2"
+    >
+      <InputGroup class="h-8 w-44">
+        <InputGroupAddon>
+          <SearchIcon aria-hidden="true" />
+        </InputGroupAddon>
+        <InputGroupInput
+          v-model="query"
+          data-testid="markdown-table-search"
+          type="search"
+          :placeholder="t('markdown.table.search')"
+          :aria-label="t('markdown.table.search')"
+        />
+      </InputGroup>
+      <span
+        class="text-muted-foreground mr-auto text-sm tabular-nums"
+        data-testid="markdown-table-count"
+      >
+        {{
+          query.trim()
+            ? t("markdown.table.matches", {
+                count: rowIndexes.length,
+                total: renderedNode.rows.length,
+              })
+            : t("markdown.table.rows", { total: renderedNode.rows.length })
+        }}
+      </span>
+      <MarkdownTableExportMenu :table="exportedTable" />
+    </div>
+    <div
       ref="scrollElement"
       data-slot="markdown-table-scroll"
-      class="overflow-auto rounded-lg [&>[data-slot=table-container]]:overflow-visible"
+      class="markdown-table-scroll overflow-auto rounded-lg"
       :class="
         maxHeight
           ? 'markdown-table-scroll-fade scroll-fade-y focus-visible:ring-ring/50 outline-none focus-visible:ring-3'
@@ -309,42 +341,28 @@ function headerAlignment(align?: "left" | "right" | "center"): string {
         </TableBody>
       </Table>
     </div>
-    <div
-      v-if="scrollable"
-      data-slot="markdown-table-toolbar"
-      class="flex items-center gap-2 pt-2"
-    >
-      <InputGroup class="h-8 max-w-64">
-        <InputGroupAddon>
-          <SearchIcon aria-hidden="true" />
-        </InputGroupAddon>
-        <InputGroupInput
-          v-model="query"
-          data-testid="markdown-table-search"
-          type="search"
-          :placeholder="t('markdown.table.search')"
-          :aria-label="t('markdown.table.search')"
-        />
-      </InputGroup>
-      <span
-        class="text-muted-foreground mr-auto text-sm tabular-nums"
-        data-testid="markdown-table-count"
-      >
-        {{
-          query.trim()
-            ? t("markdown.table.matches", {
-                count: rowIndexes.length,
-                total: renderedNode.rows.length,
-              })
-            : t("markdown.table.rows", { total: renderedNode.rows.length })
-        }}
-      </span>
-      <MarkdownTableExportMenu :table="exportedTable" />
-    </div>
   </div>
 </template>
 
 <style scoped>
+/* markstream's stylesheet is not in a cascade layer, so its own copy of
+   `.overflow-x-auto` and its button reset outrank Tailwind's layered
+   utilities. The Table's container must not scroll, or it, not this box,
+   would hold the sticky header; and the toolbar's shadcn buttons get their
+   own utilities back. */
+.markdown-table-scroll > :deep([data-slot="table-container"]) {
+  overflow: visible;
+}
+
+.markdown-table :deep([data-slot="markdown-table-toolbar"] button),
+.markdown-table :deep([data-testid="markdown-table-sort"]) {
+  appearance: revert-layer;
+  background: revert-layer;
+  border: revert-layer;
+  font: revert-layer;
+  color: revert-layer;
+}
+
 /* shadcn's scroll-fade-y, with the top fade starting below the sticky header
    so the header itself never fades. */
 .markdown-table-scroll-fade {
