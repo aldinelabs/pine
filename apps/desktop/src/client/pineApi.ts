@@ -1,4 +1,14 @@
 import {
+  ALDINE_ACCOUNT_CHANGED_CHANNEL,
+  CANCEL_ALDINE_ACCOUNT_SIGN_IN_CHANNEL,
+  GET_ALDINE_ACCOUNT_CHANNEL,
+  GET_ALDINE_ACCOUNT_USAGE_CHANNEL,
+  OPEN_ALDINE_ACCOUNT_PAGE_CHANNEL,
+  SIGN_IN_ALDINE_ACCOUNT_CHANNEL,
+  SIGN_OUT_ALDINE_ACCOUNT_CHANNEL,
+  type AldineAccountStatus,
+} from "../shared/aldineAccount";
+import {
   GET_NETWORK_PROXY_CHANNEL,
   SET_NETWORK_PROXY_CHANNEL,
   type PineNetworkProxySettings,
@@ -645,6 +655,24 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
       transport.invoke(DISCOVER_OCTAVO_MODELS_CHANNEL),
     getOctavoUsage: (): Promise<OctavoUsageResult> =>
       transport.invoke(GET_OCTAVO_USAGE_CHANNEL),
+    aldineAccount: {
+      status: () => transport.invoke(GET_ALDINE_ACCOUNT_CHANNEL),
+      usage: () => transport.invoke(GET_ALDINE_ACCOUNT_USAGE_CHANNEL),
+      signIn: (request) =>
+        transport.invoke(SIGN_IN_ALDINE_ACCOUNT_CHANNEL, request),
+      cancelSignIn: () =>
+        transport.invoke(CANCEL_ALDINE_ACCOUNT_SIGN_IN_CHANNEL),
+      signOut: () => transport.invoke(SIGN_OUT_ALDINE_ACCOUNT_CHANNEL),
+      openPage: (page) =>
+        transport.invoke(OPEN_ALDINE_ACCOUNT_PAGE_CHANNEL, page),
+      onChanged: (listener) => {
+        const handler = (_event: unknown, status: AldineAccountStatus) =>
+          listener(status);
+        transport.on(ALDINE_ACCOUNT_CHANGED_CHANNEL, handler);
+        return () =>
+          transport.removeListener(ALDINE_ACCOUNT_CHANGED_CHANNEL, handler);
+      },
+    },
     lookupModelMetadata: (
       request: LookupModelMetadataRequest,
     ): Promise<PineModelMetadata> =>

@@ -69,6 +69,8 @@ import { ProjectRepository } from "../projects/projectRepository";
 import { PineRequestRouter, type PineRequestHandler } from "../requestRouter";
 import { RuntimeDiagnostics } from "../runtimeDiagnostics";
 import { WebCredentials } from "../webCredentials";
+import { AldineAccount, aldineAccountConfig } from "../aldineAccount";
+import { ALDINE_ACCOUNT_CHANGED_CHANNEL } from "../../shared/aldineAccount";
 import { WebAccessStore } from "../webAccess";
 import { WebApplication } from "../webApplication";
 import { RemoteHost } from "../remote/rcHost";
@@ -160,6 +162,8 @@ export class PineCore {
   readonly wechat: WeChatBridge;
   /** Pine's Assistant: its tools, dispatches and reports (main/core/assistant.ts). */
   readonly assistant: AssistantService;
+  /** Undefined while Pine knows no account service; see `aldineAccountConfig`. */
+  readonly account: AldineAccount | undefined;
   readonly presentedFiles = new PresentedFileRegistry();
   readonly workbenchStateRequests = new WorkbenchStateRequests();
   readonly modelRecommendations = new ModelRecommendationService();
@@ -241,6 +245,10 @@ export class PineCore {
     );
     if (settings.networkProxy)
       await core.agentHost.setNetworkProxy(settings.networkProxy);
+    if (core.account) {
+      await core.account.load();
+      await core.followAccount(core.account.isSignedIn);
+    }
     // Remote Control is optional; a failure to start it must not stop Pine.
     void core.remote.start().catch(() => undefined);
     // Likewise WeChat remote; it reports its own failures in its status.
@@ -257,6 +265,15 @@ export class PineCore {
   async applyNetworkProxy(settings: PineNetworkProxySettings): Promise<void> {
     await routeThroughProxy(this.host, settings);
     await this.agentHost.setNetworkProxy(settings);
+  }
+
+  /** Gives the agent Octavo's models and web search, or takes them away. */
+  private async followAccount(signedIn: boolean): Promise<void> {
+    await this.agentHost.setOctavoAccount(
+      signedIn && this.account
+        ? { octavoUrl: this.account.octavoUrl }
+        : undefined,
+    );
   }
 
   private constructor(
@@ -299,6 +316,25 @@ export class PineCore {
       },
     );
     this.agentHost = new AgentProcessHost(host.createAgentProcess);
+    const accountConfig = aldineAccountConfig(process.env);
+    if (accountConfig && host.openExternal) {
+      const account = new AldineAccount({
+        config: accountConfig,
+        directory: host.dataDirectory,
+        storage: host.credentialStorage,
+        fetch: (url, init) => host.fetch(url, init),
+        openExternal: host.openExternal.bind(host),
+        onStatus: (status) => {
+          host.aldineAccountChanged?.(status);
+          this.web.server.publish(ALDINE_ACCOUNT_CHANGED_CHANNEL, status);
+        },
+        onSignedInChange: (signedIn) => this.followAccount(signedIn),
+      });
+      this.account = account;
+      this.agentHost.provideAccessTokens((rejected) =>
+        account.accessToken(rejected),
+      );
+    }
     this.repository = new ProjectRepository(this.projectsRoot);
     const automationStore = new AutomationStore(this.projectsRoot);
     this.automations = new AutomationService({

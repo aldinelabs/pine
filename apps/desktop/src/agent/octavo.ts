@@ -207,7 +207,7 @@ async function fetchModelDetails(
 }
 
 /** What models.dev has on these ids; nothing for one it lacks or while it is out of reach. */
-async function fetchListings(
+export async function fetchListings(
   ids: string[],
   lookup: (modelId: string) => Promise<ModelListing>,
 ): Promise<Map<string, ModelListing>> {
@@ -230,7 +230,7 @@ async function fetchListings(
   return found;
 }
 
-function dataOf(body: unknown): Record<string, unknown>[] | undefined {
+export function dataOf(body: unknown): Record<string, unknown>[] | undefined {
   return isRecord(body) && Array.isArray(body.data)
     ? body.data.filter(isRecord)
     : undefined;

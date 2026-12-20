@@ -1,0 +1,443 @@
+// @vitest-environment node
+import { EventEmitter } from "node:events";
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+} from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { ModelRuntime } from "@earendil-works/pi-coding-agent";
+import {
+  octavoError,
+  startFakeTessera,
+  type FakeTessera,
+} from "@pine/tessera-client/testing";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as aldine from "../../../shared/aldineAccount";
+import { GET_MODEL_CATALOG_CHANNEL } from "../../../shared/models";
+import type { PineModelCatalog } from "../../../shared/models";
+import type { PineAgentEvent } from "../../../shared/agent";
+import type { PineHost } from "../host";
+import { PineCore } from "../pineCore";
+
+vi.mock("../../../agent/runtime/decisions-models", () => ({
+  decisionsModelDescriptors: vi.fn(() => Promise.resolve([])),
+}));
+vi.mock("../../../agent/media/video-models", () => ({
+  videoModelDescriptors: vi.fn(() => Promise.resolve([])),
+}));
+
+const pages = {
+  success: { title: "Done", description: "" },
+  failure: { title: "Not done", description: "" },
+};
+const CLIENT = 7;
+const KEY = 0x5a;
+const scramble = (data: Buffer) => Buffer.from(data.map((byte) => byte ^ KEY));
+
+let tessera: FakeTessera;
+let dataDirectory: string;
+let core: PineCore | undefined;
+/** Everything the two processes and the windows said to each other. */
+let toAgent: { type: string }[];
+let fromAgent: { type: string }[];
+let toWindows: unknown[];
+let canEncrypt: boolean;
+let browse: (url: string) => Promise<unknown>;
+let opened: string[];
+let logged: unknown[][];
+let agentStarts = 0;
+const realFetch = globalThis.fetch;
+
+/** The real agent worker, in this process instead of one of its own. */
+function startAgent() {
+  const toMain = new EventEmitter();
+  const early: unknown[] = [];
+  let receive = (data: unknown): void => void early.push(data);
+  Object.defineProperty(process, "parentPort", {
+    configurable: true,
+    value: {
+      postMessage: (message: { type: string }) => {
+        fromAgent.push(message);
+        queueMicrotask(() => toMain.emit("message", structuredClone(message)));
+      },
+      on: (_event: string, listener: (event: { data: unknown }) => void) => {
+        receive = (data) => listener({ data });
+        for (const data of early.splice(0)) receive(data);
+      },
+    },
+  });
+  // The query runs the worker's entry again; its modules stay loaded.
+  agentStarts += 1;
+  void import(/* @vite-ignore */ `../../../agent?start=${agentStarts}`).catch(
+    (error: unknown) => toMain.emit("exit", String(error)),
+  );
+  return Object.assign(toMain, {
+    kill: () => true,
+    postMessage: (message: { type: string }) => {
+      toAgent.push(message);
+      receive(structuredClone(message));
+    },
+  });
+}
+
+async function startPine(host: Partial<PineHost> = {}): Promise<PineCore> {
+  core = await PineCore.create({
+    dataDirectory,
+    logsDirectory: path.join(dataDirectory, "logs"),
+    geoipDatabasePath: path.join(dataDirectory, "missing.mmdb.gz"),
+    version: "0.0.0",
+    runtime: {},
+    fetch: (url: string, init?: RequestInit) => fetch(url, init),
+    createAgentProcess: startAgent,
+    credentialStorage: {
+      isEncryptionAvailable: () => canEncrypt,
+      encryptString: (text: string) => scramble(Buffer.from(text)),
+      decryptString: (data: Buffer) => scramble(data).toString(),
+    },
+    renderer: { root: dataDirectory },
+    fileActions: {},
+    sendToClient: (_client: number, _channel: string, value: unknown) => {
+      toWindows.push(value);
+      return true;
+    },
+    focusClient: () => false,
+    libraryChanged: () => undefined,
+    openExternal: (url: string) => {
+      opened.push(url);
+      void browse(url).catch(() => undefined);
+      return Promise.resolve();
+    },
+    aldineAccountChanged: (status: unknown) => toWindows.push(status),
+    ...host,
+  } as unknown as PineHost);
+  return core;
+}
+
+const invoke = <T>(channel: string, request?: unknown): Promise<T> =>
+  (core as PineCore).router.invoke(
+    channel,
+    { clientId: CLIENT, source: "desktop" },
+    request,
+  ) as Promise<T>;
+const status = () =>
+  invoke<aldine.AldineAccountStatus>(aldine.GET_ALDINE_ACCOUNT_CHANNEL);
+const signIn = () =>
+  invoke<aldine.AldineAccountResult>(aldine.SIGN_IN_ALDINE_ACCOUNT_CHANNEL, {
+    pages,
+  });
+const octavoModels = async () =>
+  (await invoke<PineModelCatalog>(GET_MODEL_CATALOG_CHANNEL)).models.filter(
+    ({ providerId }) => providerId === "octavo-account",
+  );
+
+beforeEach(async () => {
+  tessera = await startFakeTessera();
+  dataDirectory = await mkdtemp(path.join(os.tmpdir(), "pine-account-"));
+  toAgent = [];
+  fromAgent = [];
+  toWindows = [];
+  opened = [];
+  canEncrypt = true;
+  browse = (url) => tessera.browse(url);
+  vi.stubEnv("PINE_ACCOUNT_ISSUER", tessera.config.issuer);
+  vi.stubEnv("PINE_OCTAVO_URL", tessera.config.octavoUrl);
+  // Nothing but this computer is reachable.
+  vi.stubGlobal(
+    "fetch",
+    (input: string | URL | Request, init?: RequestInit) => {
+      const url = input instanceof Request ? input.url : String(input);
+      return new URL(url).hostname === "127.0.0.1"
+        ? realFetch(input, init)
+        : Promise.reject(new Error("offline"));
+    },
+  );
+  const create = ModelRuntime.create.bind(ModelRuntime);
+  vi.spyOn(ModelRuntime, "create").mockImplementation((options) =>
+    create({ ...options, allowModelNetwork: false }),
+  );
+  logged = [];
+  for (const level of ["log", "info", "warn", "error", "debug"] as const)
+    vi.spyOn(console, level).mockImplementation((...values) => {
+      logged.push(values);
+    });
+});
+
+afterEach(async () => {
+  await core?.stop();
+  core = undefined;
+  Reflect.deleteProperty(process, "parentPort");
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  await tessera.close();
+  await rm(dataDirectory, {
+    recursive: true,
+    force: true,
+    maxRetries: 10,
+    retryDelay: 50,
+  });
+});
+
+describe("without the services' addresses", () => {
+  it.each([
+    ["neither", undefined, undefined],
+    ["no Octavo", "http://localhost:1", undefined],
+    ["no account", undefined, "http://localhost:1"],
+    ["an unprotected one", "http://account.example", "http://localhost:1"],
+  ])("has no account at all (%s)", async (_name, issuer, octavoUrl) => {
+    vi.stubEnv("PINE_ACCOUNT_ISSUER", issuer);
+    vi.stubEnv("PINE_OCTAVO_URL", octavoUrl);
+    // Left by a build that had the addresses.
+    await writeFile(path.join(dataDirectory, "aldine-account"), "left");
+    const pine = await startPine();
+    expect(pine.account).toBeUndefined();
+    expect(await status()).toEqual({ state: "unavailable" });
+    expect(await invoke(aldine.GET_ALDINE_ACCOUNT_USAGE_CHANNEL)).toEqual({
+      status: "signed-out",
+    });
+    await expect(signIn()).rejects.toThrow("no accounts");
+    expect(opened).toEqual([]);
+    expect(tessera.requests).toEqual([]);
+  });
+
+  it("gives the agent nothing new", async () => {
+    vi.stubEnv("PINE_ACCOUNT_ISSUER", undefined);
+    vi.stubEnv("PINE_OCTAVO_URL", undefined);
+    await startPine();
+    const catalog = await invoke<PineModelCatalog>(GET_MODEL_CATALOG_CHANNEL);
+    const ids = catalog.providers.map(({ id }) => id);
+    expect(ids).toContain("octavo");
+    expect(ids).not.toContain("octavo-account");
+    expect(toAgent.map(({ type }) => type)).not.toContain(
+      "runtime:set-octavo-account",
+    );
+    expect(fromAgent.map(({ type }) => type)).not.toContain(
+      "access-token:request",
+    );
+  });
+
+  it("has none where no browser can be opened, as on a server", async () => {
+    const pine = await startPine({ openExternal: undefined });
+    expect(pine.account).toBeUndefined();
+    expect(await status()).toEqual({ state: "unavailable" });
+  });
+});
+
+describe("an Aldine Account in Pine", () => {
+  it("signs in, offers Octavo's models, survives a restart and signs out", async () => {
+    await startPine();
+    expect(await status()).toEqual({ state: "signed-out" });
+    expect(await octavoModels()).toEqual([]);
+
+    expect(await signIn()).toEqual({ ok: true });
+    const signedIn = {
+      state: "signed-in",
+      name: "Ada Example",
+      email: "ada@example.com",
+    };
+    expect(await status()).toEqual(signedIn);
+    expect(toWindows).toEqual([{ state: "signing-in" }, signedIn]);
+    expect((await octavoModels()).map(({ id }) => id)).toEqual(["fish-1"]);
+
+    // On disk only encrypted, and no token in what Pi keeps.
+    const stored = await readFile(
+      path.join(dataDirectory, "aldine-account"),
+      "utf8",
+    );
+    expect(Buffer.from(stored, "base64").toString()).not.toContain("refresh-");
+    expect(scramble(Buffer.from(stored, "base64")).toString()).toContain(
+      "refresh-",
+    );
+    const agentFiles = await readdir(path.join(dataDirectory, "agent"));
+    for (const file of agentFiles.filter((name) => name.endsWith(".json")))
+      expect(
+        await readFile(path.join(dataDirectory, "agent", file), "utf8"),
+      ).not.toMatch(/access-|refresh-/);
+
+    await core?.stop();
+    await startPine();
+    expect(await status()).toEqual(signedIn);
+    expect((await octavoModels()).map(({ id }) => id)).toEqual(["fish-1"]);
+
+    expect(await invoke(aldine.SIGN_OUT_ALDINE_ACCOUNT_CHANNEL)).toEqual({
+      revoked: true,
+    });
+    expect(tessera.revoked).toHaveLength(1);
+    expect(tessera.isRefreshTokenValid(tessera.revoked[0])).toBe(false);
+    expect(await status()).toEqual({ state: "signed-out" });
+    expect(await octavoModels()).toEqual([]);
+    await expect(
+      readFile(path.join(dataDirectory, "aldine-account")),
+    ).rejects.toThrow();
+  });
+
+  it("shows tokens to no window, log or agent event", async () => {
+    await mkdir(path.join(dataDirectory, "agent"), { recursive: true });
+    await writeFile(
+      path.join(dataDirectory, "agent", "pine-settings.json"),
+      JSON.stringify({ diagnosticLoggingEnabled: true }),
+    );
+    await startPine();
+    await signIn();
+    await octavoModels();
+    tessera.expireAccessTokens();
+    tessera.behavior.octavo = () => octavoError(503, "unavailable");
+    await invoke(aldine.GET_ALDINE_ACCOUNT_USAGE_CHANNEL);
+    await core?.diagnostics.flush();
+    const secret = /(access|refresh|code)-[0-9a-f]{8}-/;
+    expect(JSON.stringify([toWindows, logged])).not.toMatch(secret);
+    expect(
+      JSON.stringify(
+        fromAgent.filter(({ type }) => type !== "access-token:request"),
+      ),
+    ).not.toMatch(secret);
+    const log = await readFile(core?.diagnostics.logPath ?? "", "utf8");
+    expect(log).toContain(aldine.SIGN_IN_ALDINE_ACCOUNT_CHANNEL);
+    expect(log).not.toMatch(secret);
+  });
+
+  it("tells usage in percent and follows a sign-in that ended", async () => {
+    await startPine();
+    await signIn();
+    expect(await invoke(aldine.GET_ALDINE_ACCOUNT_USAGE_CHANNEL)).toEqual({
+      status: "ready",
+      usage: tessera.behavior.usage,
+    });
+    tessera.behavior.octavo = () => octavoError(403, "account_blocked");
+    expect(await invoke(aldine.GET_ALDINE_ACCOUNT_USAGE_CHANNEL)).toEqual({
+      status: "failed",
+      problem: "blocked",
+    });
+    tessera.expireAccessTokens();
+    tessera.endSignIns();
+    expect(await invoke(aldine.GET_ALDINE_ACCOUNT_USAGE_CHANNEL)).toEqual({
+      status: "signed-out",
+    });
+    await vi.waitFor(() =>
+      expect(toWindows.at(-1)).toEqual({ state: "signed-out" }),
+    );
+    expect(await octavoModels()).toEqual([]);
+  });
+
+  it(
+    "holds a conversation, with web search and at no cost",
+    { timeout: 15_000 },
+    async () => {
+      const pine = await startPine();
+      await signIn();
+      const cwd = path.join(dataDirectory, "work");
+      await mkdir(cwd);
+      const events: PineAgentEvent[] = [];
+      pine.agentHost.subscribe((event) => events.push(event as PineAgentEvent));
+      const { session } = await pine.agentHost.createSession({
+        agentDir: pine.agentDirectory,
+        cwd,
+        folders: [{ access: "read-write", path: cwd }],
+        sessionsRoot: path.join(dataDirectory, "sessions"),
+        approvalMode: "autonomous",
+      });
+      await pine.agentHost.selectModel(
+        pine.agentDirectory,
+        "octavo-account",
+        "fish-1",
+        "off",
+        session.id,
+      );
+      const ask = async (message: string) => {
+        events.length = 0;
+        await pine.agentHost.prompt(session.id, message);
+        await vi.waitFor(
+          () =>
+            expect(events).toContainEqual(
+              expect.objectContaining({ type: "run-state", state: "idle" }),
+            ),
+          { timeout: 8_000 },
+        );
+      };
+      const sent = () =>
+        tessera.requests
+          .filter(
+            ({ path: url, headers }) =>
+              url === "/v1/chat/completions" &&
+              headers["x-octavo-session-id"] === session.id,
+          )
+          .map(
+            ({ body }) =>
+              body as {
+                messages: { role: string; content: unknown }[];
+                tools: { function: { name: string } }[];
+              },
+          );
+
+      await ask("Hello");
+      expect(JSON.stringify(events)).toContain("Hello from Octavo");
+      const usage = events.filter((event) => event.type === "context-usage");
+      expect(usage.length).toBeGreaterThan(0);
+      for (const event of usage) expect(event.cost).toBe(0);
+      expect(sent()[0].tools.map((tool) => tool.function.name)).toEqual(
+        expect.arrayContaining(["web_search", "web_fetch"]),
+      );
+
+      // A renewed token changes nothing the provider's prompt cache depends on.
+      tessera.expireAccessTokens();
+      await ask("Again");
+      const [first, ...later] = sent();
+      const last = later[later.length - 1];
+      expect(last.messages.slice(0, 2)).toEqual(first.messages.slice(0, 2));
+      expect(last.tools).toEqual(first.tools);
+    },
+  );
+
+  it("can be cancelled and tried again", async () => {
+    browse = () => Promise.resolve();
+    await startPine();
+    const first = signIn();
+    await vi.waitFor(() => expect(opened).toHaveLength(1));
+    expect(await status()).toEqual({ state: "signing-in" });
+    await invoke(aldine.CANCEL_ALDINE_ACCOUNT_SIGN_IN_CHANNEL);
+    expect(await first).toEqual({ ok: false, problem: "cancelled" });
+    expect(await status()).toEqual({ state: "signed-out" });
+    browse = (url) => tessera.browse(url);
+    expect(await signIn()).toEqual({ ok: true });
+  });
+
+  it("does not open the browser when nothing could be stored safely", async () => {
+    canEncrypt = false;
+    await startPine();
+    expect(await signIn()).toEqual({
+      ok: false,
+      problem: "no-secure-storage",
+    });
+    expect(opened).toEqual([]);
+  });
+
+  it("sends a stored sign-in only to the services it came from", async () => {
+    await startPine();
+    await signIn();
+    await core?.stop();
+    vi.stubEnv("PINE_OCTAVO_URL", "http://localhost:1");
+    await startPine();
+    expect(await status()).toEqual({ state: "signed-out" });
+  });
+
+  it("opens the pages for Pro, the subscription and the account", async () => {
+    await startPine();
+    await signIn();
+    opened = [];
+    browse = () => Promise.resolve();
+    for (const page of ["upgrade", "subscription", "account"])
+      await invoke(aldine.OPEN_ALDINE_ACCOUNT_PAGE_CHANNEL, page);
+    expect(opened).toEqual([
+      "https://pay.example.com/checkout",
+      "https://pay.example.com/portal",
+      `${tessera.config.issuer}/account`,
+    ]);
+    await expect(
+      invoke(aldine.OPEN_ALDINE_ACCOUNT_PAGE_CHANNEL, "https://evil.example"),
+    ).rejects.toThrow();
+  });
+});

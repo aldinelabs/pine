@@ -1,5 +1,6 @@
 import type { PineAgentEvent } from "../../shared/agent";
 import type { PineNetworkProxySettings } from "../../shared/networkProxy";
+import type { AldineAccountStatus } from "../../shared/aldineAccount";
 import type { PineLibraryChange } from "../../shared/projects";
 import type { RemoteStatus } from "../../shared/remoteControl";
 import type { LiveContextTarget } from "../../shared/liveContext";
@@ -82,6 +83,13 @@ export interface PineHost {
    * cannot update itself. Remote Control compares it with the remote page.
    */
   releasedVersion?(): Promise<string | undefined>;
+  /**
+   * Opens an address in the system browser of the person at this computer.
+   * Signing in to Aldine Account needs it, so without it there are no accounts.
+   */
+  openExternal?(url: string): Promise<void>;
+  /** Someone signed in to or out of Aldine Account, or is about to. */
+  aldineAccountChanged?(status: AldineAccountStatus): void;
   /** Remote Control's pairing, devices or connections changed. */
   remoteControlChanged?(status: RemoteStatus): void;
   /** Sleep, lock and idle signals; automations' system triggers need them. */

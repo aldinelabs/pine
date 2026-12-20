@@ -71,6 +71,12 @@ import { PiProviderSync } from "./pi-provider-sync";
 import { ModelBackportSync } from "../backports/sync";
 import { fetchOctavoUsage, OCTAVO_BASE_URL, octavoProvider } from "../octavo";
 import {
+  octavoAccountProvider,
+  type OctavoAccountAccess,
+} from "../octavoAccount";
+import type { KnownModels, ModelListing } from "../octavoModels";
+import {
+  OCTAVO_ACCOUNT_PROVIDER_ID,
   OCTAVO_PROVIDER_ID,
   type DiscoverOctavoModelsResult,
   type OctavoUsageResult,
@@ -120,8 +126,9 @@ export class PineModelService {
   private readonly backportSyncs = new Map<string, ModelBackportSync>();
   private readonly octavoChecks = new WeakMap<
     ModelRuntime,
-    { at: number; done: Promise<void> }
+    Map<string, { at: number; done: Promise<void> }>
   >();
+  private octavoAccount: OctavoAccountAccess | undefined;
   private readonly loginControllers = new Map<string, AbortController>();
   private readonly pendingAuthPrompts = new Map<string, PendingAuthPrompt>();
 
@@ -147,6 +154,14 @@ export class PineModelService {
         await this.addOctavo(created, agentDir).catch((error: unknown) =>
           console.warn("[pine] Octavo was not added", error),
         );
+        if (this.octavoAccount)
+          await this.addOctavoAccount(
+            created,
+            agentDir,
+            this.octavoAccount,
+          ).catch((error: unknown) =>
+            console.warn("[pine] Octavo's account was not added", error),
+          );
         return created;
       });
       this.modelRuntimes.set(agentDir, runtime);
@@ -185,70 +200,129 @@ export class PineModelService {
     runtime: ModelRuntime,
     agentDir: string,
   ): Promise<void> {
-    const metadata = new ModelMetadataService(agentDir);
+    const { known, lookup } = this.octavoCatalogs(runtime, agentDir);
+    runtime.registerNativeProvider(octavoProvider(known, lookup));
+    await this.loadOctavoModels(runtime, OCTAVO_PROVIDER_ID);
+  }
+
+  /** The same for a signed-in Aldine Account, as a provider of its own. */
+  private async addOctavoAccount(
+    runtime: ModelRuntime,
+    agentDir: string,
+    account: OctavoAccountAccess,
+  ): Promise<void> {
+    const { known, lookup } = this.octavoCatalogs(runtime, agentDir);
     runtime.registerNativeProvider(
-      octavoProvider(
-        {
-          find: (providerId, modelId) => runtime.getModel(providerId, modelId),
-          findById: (modelId) =>
-            MODEL_MAKERS.map((maker) =>
-              runtime.getModel(
-                maker,
-                modelId.startsWith(`${maker}/`)
-                  ? modelId.slice(maker.length + 1)
-                  : modelId,
-              ),
-            ).find(Boolean),
-          // The backports are part of OpenAI's list by now.
-          findByName: (name) =>
-            runtime.getModels("openai").find((model) => model.name === name),
-        },
-        (modelId) => metadata.lookup({ modelId }),
-      ),
+      octavoAccountProvider(account, known, lookup),
     );
-    await runtime.refresh({
-      allowNetwork: false,
-      providers: [OCTAVO_PROVIDER_ID],
-    });
-    if (!runtime.hasConfiguredAuth(OCTAVO_PROVIDER_ID)) return;
-    const refreshed = this.refreshOctavoModels(runtime);
-    if (runtime.getModels(OCTAVO_PROVIDER_ID).length === 0) await refreshed;
+    await this.loadOctavoModels(runtime, OCTAVO_ACCOUNT_PROVIDER_ID);
   }
 
   /**
-   * Looks for models added to or removed from the user's key, unless Pine
+   * Adds or removes the signed-in account's Octavo. Waits for its current
+   * model list, which depends on who signed in.
+   */
+  async setOctavoAccount(
+    account: OctavoAccountAccess | undefined,
+  ): Promise<void> {
+    // Set first: a runtime being created reads it once it gets there.
+    this.octavoAccount = account;
+    for (const [agentDir, pending] of [...this.modelRuntimes]) {
+      const runtime = await pending.catch(() => undefined);
+      if (!runtime || this.octavoAccount !== account) continue;
+      this.octavoChecks.get(runtime)?.delete(OCTAVO_ACCOUNT_PROVIDER_ID);
+      if (!account) {
+        runtime.unregisterProvider(OCTAVO_ACCOUNT_PROVIDER_ID);
+        continue;
+      }
+      await this.addOctavoAccount(runtime, agentDir, account);
+      await this.octavoChecks.get(runtime)?.get(OCTAVO_ACCOUNT_PROVIDER_ID)
+        ?.done;
+    }
+  }
+
+  private octavoCatalogs(
+    runtime: ModelRuntime,
+    agentDir: string,
+  ): {
+    known: KnownModels;
+    lookup: (modelId: string) => Promise<ModelListing>;
+  } {
+    const metadata = new ModelMetadataService(agentDir);
+    return {
+      known: {
+        find: (providerId, modelId) => runtime.getModel(providerId, modelId),
+        findById: (modelId) =>
+          MODEL_MAKERS.map((maker) =>
+            runtime.getModel(
+              maker,
+              modelId.startsWith(`${maker}/`)
+                ? modelId.slice(maker.length + 1)
+                : modelId,
+            ),
+          ).find(Boolean),
+        // The backports are part of OpenAI's list by now.
+        findByName: (name) =>
+          runtime.getModels("openai").find((model) => model.name === name),
+      },
+      lookup: (modelId) => metadata.lookup({ modelId }),
+    };
+  }
+
+  private async loadOctavoModels(
+    runtime: ModelRuntime,
+    providerId: string,
+  ): Promise<void> {
+    await runtime.refresh({ allowNetwork: false, providers: [providerId] });
+    if (!runtime.hasConfiguredAuth(providerId)) return;
+    const refreshed = this.refreshOctavoModels(runtime, providerId);
+    if (runtime.getModels(providerId).length === 0) await refreshed;
+  }
+
+  /**
+   * Looks for models added to or removed from the user's Octavo, unless Pine
    * looked moments ago; a check already under way is shared.
    */
   async discoverOctavoModels(
     agentDir: string,
   ): Promise<DiscoverOctavoModelsResult> {
     const runtime = await this.getModelRuntime(agentDir);
-    if (!runtime.hasConfiguredAuth(OCTAVO_PROVIDER_ID)) {
-      return { connected: false };
-    }
-    const check = this.octavoChecks.get(runtime);
-    if (!check || Date.now() - check.at >= OCTAVO_MODELS_FRESH_FOR_MS) {
-      await this.refreshOctavoModels(runtime);
-    } else {
-      await check.done;
-    }
-    return { connected: true };
+    const connected = [OCTAVO_PROVIDER_ID, OCTAVO_ACCOUNT_PROVIDER_ID].filter(
+      (providerId) => runtime.hasConfiguredAuth(providerId),
+    );
+    await Promise.all(
+      connected.map((providerId) => {
+        const check = this.octavoChecks.get(runtime)?.get(providerId);
+        return !check || Date.now() - check.at >= OCTAVO_MODELS_FRESH_FOR_MS
+          ? this.refreshOctavoModels(runtime, providerId)
+          : check.done;
+      }),
+    );
+    return { connected: connected.length > 0 };
   }
 
-  private refreshOctavoModels(runtime: ModelRuntime): Promise<void> {
-    const done = this.readOctavoModels(runtime);
-    this.octavoChecks.set(runtime, { at: Date.now(), done });
+  private refreshOctavoModels(
+    runtime: ModelRuntime,
+    providerId: string,
+  ): Promise<void> {
+    const done = this.readOctavoModels(runtime, providerId);
+    const checks = this.octavoChecks.get(runtime) ?? new Map();
+    checks.set(providerId, { at: Date.now(), done });
+    this.octavoChecks.set(runtime, checks);
     return done;
   }
 
   /** Keeps the known models when Octavo cannot be reached. */
-  private async readOctavoModels(runtime: ModelRuntime): Promise<void> {
+  private async readOctavoModels(
+    runtime: ModelRuntime,
+    providerId: string,
+  ): Promise<void> {
     const result = await runtime
-      .refresh({ providers: [OCTAVO_PROVIDER_ID], force: true })
+      .refresh({ providers: [providerId], force: true })
       .catch((error: unknown) => ({
-        errors: new Map([[OCTAVO_PROVIDER_ID, error]]),
+        errors: new Map([[providerId, error]]),
       }));
-    const error = result.errors.get(OCTAVO_PROVIDER_ID);
+    const error = result.errors.get(providerId);
     if (error) console.warn("[pine] Octavo models were not refreshed", error);
   }
 
@@ -636,7 +710,7 @@ export class PineModelService {
       // A key can narrow a provider's catalog, as OpenRouter's does.
       this.syncBackports(agentDir);
       if (providerId === OCTAVO_PROVIDER_ID) {
-        await this.refreshOctavoModels(runtime);
+        await this.refreshOctavoModels(runtime, providerId);
       }
       return { credentialType: credential.type };
     } finally {

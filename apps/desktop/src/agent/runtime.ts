@@ -107,6 +107,7 @@ import { REVIEW_FAILURE_MESSAGES } from "../shared/approvalReasons";
 import {
   type AgentHostReply,
   type AgentHostRequest,
+  type OctavoAccountConnection,
   type AgentHostResponse,
   type AgentSessionLocation,
   type AgentWorkerPromptResult,
@@ -407,6 +408,7 @@ import {
   titleFromAssistantMessage,
 } from "./runtime/title";
 import type { WebServiceCredential } from "../shared/webService";
+import type { OctavoAccountAccess } from "./octavoAccount";
 export {
   attachedPathsFromSessionEntries,
   authorizationGrantsFromSessionEntries,
@@ -549,6 +551,8 @@ export class PineAgentRuntime {
       reject: (error: Error) => void;
     }
   >();
+  /** Set while an Aldine Account is signed in. */
+  private octavoAccount: OctavoAccountAccess | undefined;
   private readonly titleGenerationAttempts = new Set<string>();
   /**
    * Title generations still running, by session. Closing the session aborts
@@ -2270,7 +2274,7 @@ export class PineAgentRuntime {
                     path: skillDirectory,
                   }))
               : [],
-          getWebClient: () => webClientFor(live),
+          getWebClient: () => webClientFor(live, this.octavoAccount),
           mediaGeneration: {
             activate: () => {
               if (live.mediaGenerationActive) return;
@@ -2851,7 +2855,7 @@ export class PineAgentRuntime {
             live.automation,
             mcpToolNames,
           ),
-          webClientFor(live) !== undefined,
+          webClientFor(live, this.octavoAccount) !== undefined,
         )
       : toolNamesForWebAccess(
           toolNamesForMediaGenerationState(
@@ -2882,7 +2886,7 @@ export class PineAgentRuntime {
             ),
             live.mediaGenerationActive,
           ),
-          webClientFor(live) !== undefined,
+          webClientFor(live, this.octavoAccount) !== undefined,
         );
     const filtered = toolNamesForToolGroups(
       toolNamesForNativeMedia(
@@ -3110,6 +3114,23 @@ export class PineAgentRuntime {
       else delete live.webService;
       this.syncActiveTools(live);
     }
+    return { updated: true };
+  }
+
+  /**
+   * Connects or disconnects the signed-in Aldine Account: Octavo's models,
+   * and its web search where the user has no key of their own.
+   */
+  async setOctavoAccount(
+    account: OctavoAccountConnection | undefined,
+  ): Promise<{ updated: boolean }> {
+    const { requestAccessToken } = this.options;
+    this.octavoAccount =
+      account && requestAccessToken
+        ? { ...account, accessToken: requestAccessToken }
+        : undefined;
+    for (const live of this.liveSessions.values()) this.syncActiveTools(live);
+    await this.modelService.setOctavoAccount(this.octavoAccount);
     return { updated: true };
   }
 

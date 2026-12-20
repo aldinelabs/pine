@@ -50,6 +50,7 @@ import type {
   UpdateCustomProviderRequest,
 } from "../shared/models";
 import type {
+  AccessTokenReply,
   AgentSessionLocation,
   AgentWorkerInbound,
   AgentWorkerMutateResult,
@@ -63,6 +64,7 @@ import type {
   AgentWorkerSideChatResult,
   AgentHostReply,
   GateDecision,
+  OctavoAccountConnection,
   PineRuntimeEvent,
 } from "../agent/protocol";
 import type { PineSessionMutator } from "../shared/sessionMutators";
@@ -72,6 +74,7 @@ import type {
   TitleSuggestionReply,
 } from "../shared/sessions";
 import type { WebServiceCredential } from "../shared/webService";
+import { AccountError, type AccessTokenSource } from "@pine/tessera-client";
 
 export interface AgentProcess {
   /** Unset until the process runs, and once it has exited. */
@@ -320,6 +323,8 @@ export class AgentProcessHost implements AgentHost {
   private disposed = false;
   private ready: Promise<void> | null = null;
   private networkProxy: PineNetworkProxySettings | undefined;
+  private octavoAccount: OctavoAccountConnection | undefined;
+  private accessTokens: AccessTokenSource | undefined;
   private resolveReady: (() => void) | null = null;
   private rejectReady: ((reason: Error) => void) | null = null;
   private readonly pending = new Map<string, PendingRequest>();
@@ -748,6 +753,48 @@ export class AgentProcessHost implements AgentHost {
     await this.request({ type: "runtime:set-network-proxy", settings });
   }
 
+  /** Answers the agent's requests for the signed-in account's token. */
+  provideAccessTokens(source: AccessTokenSource): void {
+    this.accessTokens = source;
+  }
+
+  /** Every agent process hears of the account before its first request. */
+  async setOctavoAccount(
+    account: OctavoAccountConnection | undefined,
+  ): Promise<void> {
+    this.octavoAccount = account;
+    if (!this.process || this.resolveReady) return;
+    await this.request({
+      type: "runtime:set-octavo-account",
+      ...(account ? { account } : {}),
+    });
+  }
+
+  private async answerAccessToken(
+    process: AgentProcess | null,
+    requestId: string,
+    rejected: string | undefined,
+  ): Promise<void> {
+    let reply: AccessTokenReply;
+    try {
+      if (!this.accessTokens)
+        throw new AccountError("signed-out", "There is no account.");
+      reply = { ok: true, token: await this.accessTokens(rejected) };
+    } catch (error) {
+      reply = {
+        ok: false,
+        code: error instanceof AccountError ? error.code : "unreachable",
+        message: "No access token is available.",
+      };
+    }
+    if (this.process === process)
+      process?.postMessage({
+        type: "access-token:response",
+        requestId,
+        ...reply,
+      });
+  }
+
   disposeSession(sessionId: string): Promise<{ disposed: boolean }> {
     return this.request({ type: "session:dispose", sessionId });
   }
@@ -861,6 +908,12 @@ export class AgentProcessHost implements AgentHost {
           id: randomUUID(),
           settings: this.networkProxy,
         } satisfies AgentWorkerRequest);
+      if (this.octavoAccount)
+        this.process?.postMessage({
+          type: "runtime:set-octavo-account",
+          id: randomUUID(),
+          account: this.octavoAccount,
+        } satisfies AgentWorkerRequest);
       this.resolveReady?.();
       this.resolveReady = null;
       this.rejectReady = null;
@@ -868,6 +921,15 @@ export class AgentProcessHost implements AgentHost {
     }
     if (workerMessage.type === "event") {
       for (const listener of this.listeners) listener(workerMessage.event);
+      return;
+    }
+
+    if (workerMessage.type === "access-token:request") {
+      void this.answerAccessToken(
+        this.process,
+        workerMessage.requestId,
+        workerMessage.rejected,
+      );
       return;
     }
 

@@ -67,6 +67,10 @@ import {
   type PineAttachment,
 } from "../../shared/attachments";
 import { createParallelClient, directParallelConnection } from "../parallel";
+import {
+  createOctavoWebClient,
+  type OctavoAccountAccess,
+} from "../octavoAccount";
 import { createTinyFishClient } from "../tinyfish";
 import type { WebClient } from "../webClient";
 import { WEB_TOOL_NAMES } from "../webTools";
@@ -74,6 +78,7 @@ import { COMPUTER_USE_DYNAMIC_TOOL_NAMES } from "../computer-use/tools";
 import { SKILL_AUTHORING_DYNAMIC_TOOL_NAMES } from "../skills/tools";
 import { MEDIA_GENERATION_DYNAMIC_TOOL_NAMES } from "../media/tools";
 import type { WebServiceCredential } from "../../shared/webService";
+import type { AccessTokenSource } from "@pine/tessera-client";
 
 export interface LiveAgentSession {
   session: AgentSession;
@@ -172,6 +177,8 @@ export interface LiveAgentSession {
 
 export interface PineAgentRuntimeOptions {
   emit: (event: PineAgentEvent | PineProviderAuthEvent) => void;
+  /** Asks the main process for the signed-in account's access token. */
+  requestAccessToken?: AccessTokenSource;
 }
 
 export interface PendingUserApproval {
@@ -225,14 +232,16 @@ export function sessionSummary(session: AgentSession): PineSessionSummary {
 }
 
 /**
- * The web service a session may use, with the user's own key. Once Octavo
- * offers web search, its connection is chosen here; the tools, their text and
- * their results stay as they are.
+ * The web service a session may use: the one the user has a key for, else
+ * Octavo's while an Aldine Account is signed in. The tools, their text and
+ * their results are the same with all of them.
  */
 export function webClientFor(
   live: Pick<LiveAgentSession, "webService">,
+  account?: OctavoAccountAccess,
 ): WebClient | undefined {
-  if (!live.webService) return undefined;
+  if (!live.webService)
+    return account ? createOctavoWebClient(account) : undefined;
   const { provider, apiKey } = live.webService;
   return provider === "tinyfish"
     ? createTinyFishClient(apiKey)

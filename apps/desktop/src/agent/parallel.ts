@@ -24,6 +24,8 @@ const PASSAGE_SEPARATOR = "\n\n[…]\n\n";
  * that forwards the same API needs only another connection.
  */
 export interface ParallelConnection {
+  /** Who answers, for error messages; Parallel itself when left out. */
+  service?: string;
   baseUrl: string;
   headers: Readonly<Record<string, string>>;
 }
@@ -94,7 +96,7 @@ export function createParallelClient(
 ): WebClient {
   const post = (path: string, body: unknown, signal?: AbortSignal) =>
     requestWebJson({
-      service: "Parallel",
+      service: connection.service ?? "Parallel",
       url: `${connection.baseUrl}${path}`,
       headers: connection.headers,
       body,

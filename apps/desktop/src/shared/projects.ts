@@ -160,6 +160,7 @@ import type {
   SaveMemoryRequest,
 } from "./memory";
 import type { SetWebServiceRequest, WebServiceStatus } from "./webService";
+import type { AldineAccountApi } from "./aldineAccount";
 import type {
   PineMcpCatalog,
   PineMcpMutation,
@@ -589,6 +590,8 @@ export interface PineDesktopApi
   refreshModelCatalog: () => Promise<PineModelCatalog>;
   discoverOctavoModels: () => Promise<DiscoverOctavoModelsResult>;
   getOctavoUsage: () => Promise<OctavoUsageResult>;
+  /** Missing where Pine has no accounts, like an older Pine's browser page. */
+  aldineAccount?: AldineAccountApi;
   lookupModelMetadata: (
     request: LookupModelMetadataRequest,
   ) => Promise<PineModelMetadata>;

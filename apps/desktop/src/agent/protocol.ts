@@ -103,6 +103,7 @@ import type {
   ReadBackgroundTaskOutputResult,
 } from "../shared/backgroundTasks";
 import type { WebServiceCredential } from "../shared/webService";
+import type { AccountErrorCode } from "@pine/tessera-client";
 
 export interface AgentFolderGrant {
   access: "read-only" | "read-write";
@@ -236,7 +237,21 @@ export type AgentWorkerInbound =
       type: "questionnaire:response";
       requestId: string;
       submission: AskUserQuestionSubmission;
-    };
+    }
+  | ({ type: "access-token:response"; requestId: string } & AccessTokenReply);
+
+/** Octavo through the signed-in Aldine Account; tokens are asked for apart. */
+export interface OctavoAccountConnection {
+  octavoUrl: string;
+}
+
+/**
+ * Tokens travel in messages of their own, never as events or results, which
+ * reach the interface and the diagnostics log.
+ */
+export type AccessTokenReply =
+  | { ok: true; token: string }
+  | { ok: false; code: AccountErrorCode; message: string };
 
 export type PineRuntimeEvent = PineAgentEvent | PineProviderAuthEvent;
 
@@ -533,6 +548,12 @@ export type AgentWorkerRequest =
     }
   | {
       id: string;
+      type: "runtime:set-octavo-account";
+      /** Undefined without a signed-in account. */
+      account?: OctavoAccountConnection;
+    }
+  | {
+      id: string;
       type: "runtime:set-context-compaction-strategy";
       strategy: PineContextCompactionStrategy;
     }
@@ -633,7 +654,9 @@ export type AgentWorkerMessage =
       ok: false;
       error: { message: string; code?: string };
     }
-  | { type: "event"; event: PineRuntimeEvent };
+  | { type: "event"; event: PineRuntimeEvent }
+  /** `rejected` is the token a server just refused. */
+  | { type: "access-token:request"; requestId: string; rejected?: string };
 
 export type GateReviewInput = {
   sessionId: string;

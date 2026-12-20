@@ -26,7 +26,10 @@ export interface CredentialStorage {
 
 const MAX_API_KEY_LENGTH = 4_096;
 
-async function writePrivateFile(file: string, contents: string): Promise<void> {
+export async function writePrivateFile(
+  file: string,
+  contents: string,
+): Promise<void> {
   await mkdir(path.dirname(file), { recursive: true });
   const temporaryPath = `${file}.${randomUUID()}.tmp`;
   try {

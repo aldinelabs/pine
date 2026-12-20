@@ -1,3 +1,4 @@
+import { ALDINE_ACCOUNT_CHANGED_CHANNEL } from "./shared/aldineAccount";
 import {
   app,
   autoUpdater,
@@ -518,6 +519,12 @@ function desktopHost(dataDirectory: string): PineHost {
       const window = windowForWebContentsId(clientId);
       if (window) focusWindow(window);
       return window !== undefined;
+    },
+    openExternal: (url) => shell.openExternal(url),
+    aldineAccountChanged: (status) => {
+      for (const window of appWindows())
+        if (!window.isDestroyed())
+          window.webContents.send(ALDINE_ACCOUNT_CHANGED_CHANNEL, status);
     },
     libraryChanged: (change, sourceClientId) => {
       for (const window of appWindows())

@@ -2,6 +2,14 @@
 export const OCTAVO_PROVIDER_ID = "octavo";
 export const OCTAVO_PROVIDER_NAME = "Octavo by Aldine";
 
+/**
+ * Octavo through an Aldine Account instead of a key. It is a provider of its
+ * own, so that a conversation always shows which of the two it uses, and
+ * neither one's limits, prices or errors are taken for the other's.
+ */
+export const OCTAVO_ACCOUNT_PROVIDER_ID = "octavo-account";
+export const OCTAVO_ACCOUNT_PROVIDER_NAME = "Octavo (Aldine Account)";
+
 export const GET_OCTAVO_USAGE_CHANNEL = "octavo:usage" as const;
 export const DISCOVER_OCTAVO_MODELS_CHANNEL = "octavo:discover-models" as const;
 

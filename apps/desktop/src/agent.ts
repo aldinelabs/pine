@@ -8,11 +8,16 @@ import { connectParentPort } from "./agent/parentPort";
 import { applyNetworkProxy } from "./agent/networkProxy";
 import { toErrorMessage } from "./agent/protocol";
 import { PineAgentRuntime } from "./agent/runtime";
+import { AccessTokenRequests } from "./agent/accessTokenRequests";
 
 const parentPort = connectParentPort();
 
+const accessTokens = new AccessTokenRequests((message) =>
+  parentPort.postMessage(message),
+);
 const runtime = new PineAgentRuntime({
   emit: (event) => parentPort.postMessage({ type: "event", event }),
+  requestAccessToken: (rejected) => accessTokens.request(rejected),
 });
 
 async function handleRequest(request: AgentWorkerRequest): Promise<void> {
@@ -261,6 +266,9 @@ async function handleRequest(request: AgentWorkerRequest): Promise<void> {
     case "runtime:set-web-service":
       result = runtime.setWebService(request.webService);
       break;
+    case "runtime:set-octavo-account":
+      result = await runtime.setOctavoAccount(request.account);
+      break;
     case "runtime:set-context-compaction-strategy":
       result = runtime.setContextCompactionStrategy(request.strategy);
       break;
@@ -292,6 +300,11 @@ parentPort.onMessage((message) => {
   if (inbound.type === "host:response") {
     const { requestId, ...reply } = inbound;
     runtime.resolveHostRequest(requestId, reply);
+    return;
+  }
+  if (inbound.type === "access-token:response") {
+    const { requestId, ...reply } = inbound;
+    accessTokens.resolve(requestId, reply);
     return;
   }
   if (inbound.type === "questionnaire:response") {

@@ -27,6 +27,10 @@ import {
   DISCOVER_OCTAVO_MODELS_CHANNEL,
   GET_OCTAVO_USAGE_CHANNEL,
 } from "../shared/octavo";
+import {
+  GET_ALDINE_ACCOUNT_CHANNEL,
+  GET_ALDINE_ACCOUNT_USAGE_CHANNEL,
+} from "../shared/aldineAccount";
 import { GET_APP_VERSION_CHANNEL } from "../shared/window";
 import {
   GET_USER_PROFILE_CHANNEL,
@@ -223,6 +227,9 @@ export function createWebChannels(
     [models.REFRESH_MODEL_CATALOG_CHANNEL, query("none")],
     [DISCOVER_OCTAVO_MODELS_CHANNEL, query("none")],
     [GET_OCTAVO_USAGE_CHANNEL, query("none")],
+    // Signing in and out, and payment, belong to the computer itself.
+    [GET_ALDINE_ACCOUNT_CHANNEL, query("none")],
+    [GET_ALDINE_ACCOUNT_USAGE_CHANNEL, query("none")],
     [models.LOOKUP_MODEL_METADATA_CHANNEL, query("none")],
     [models.SELECT_MODEL_CHANNEL, command("optional-session")],
     [models.SELECT_IMAGE_MODEL_CHANNEL, command("none")],
