@@ -331,7 +331,8 @@ import {
   textFromMessageContent,
   announcedApprovalMode,
   PINE_APPROVAL_MODE_NOTICE,
-  toolNamesForTinyFishCredential,
+  toolNamesForWebAccess,
+  webClientFor,
   toolNamesForCompactionRoute,
   toolNamesForComputerUseState,
   toolNamesForMediaGenerationState,
@@ -405,6 +406,7 @@ import {
   normalizeGeneratedTitle,
   titleFromAssistantMessage,
 } from "./runtime/title";
+import type { WebServiceCredential } from "../shared/webService";
 export {
   attachedPathsFromSessionEntries,
   authorizationGrantsFromSessionEntries,
@@ -414,7 +416,8 @@ export {
   projectSessionDirectory,
   skillAuthoringActiveFromSessionEntries,
   announcedApprovalMode,
-  toolNamesForTinyFishCredential,
+  toolNamesForWebAccess,
+  webClientFor,
   toolNamesForComputerUseState,
   toolNamesForMediaGenerationState,
   toolNamesForSkillAuthoringState,
@@ -1860,9 +1863,7 @@ export class PineAgentRuntime {
       ...(isOrchestratorSession(sessionManager.getEntries())
         ? { orchestrator: true as const }
         : {}),
-      ...(location.tinyFishApiKey
-        ? { tinyFishApiKey: location.tinyFishApiKey }
-        : {}),
+      ...(location.webService ? { webService: location.webService } : {}),
       locale: "en-US",
       contextCompactionStrategy,
       contextCompactionRoute,
@@ -2269,7 +2270,7 @@ export class PineAgentRuntime {
                     path: skillDirectory,
                   }))
               : [],
-          getTinyFishApiKey: () => live.tinyFishApiKey,
+          getWebClient: () => webClientFor(live),
           mediaGeneration: {
             activate: () => {
               if (live.mediaGenerationActive) return;
@@ -2844,15 +2845,15 @@ export class PineAgentRuntime {
     const activeToolNames = live.session.getActiveToolNames();
     const mcpToolNames = this.mcpToolNames(live);
     const toolNamesForState = live.automation
-      ? toolNamesForTinyFishCredential(
+      ? toolNamesForWebAccess(
           toolNamesForAutomationRun(
             live.availableToolNames,
             live.automation,
             mcpToolNames,
           ),
-          live.tinyFishApiKey !== undefined,
+          webClientFor(live) !== undefined,
         )
-      : toolNamesForTinyFishCredential(
+      : toolNamesForWebAccess(
           toolNamesForMediaGenerationState(
             toolNamesForComputerUseState(
               toolNamesForMcpAuthoringState(
@@ -2881,7 +2882,7 @@ export class PineAgentRuntime {
             ),
             live.mediaGenerationActive,
           ),
-          live.tinyFishApiKey !== undefined,
+          webClientFor(live) !== undefined,
         );
     const filtered = toolNamesForToolGroups(
       toolNamesForNativeMedia(
@@ -3101,11 +3102,12 @@ export class PineAgentRuntime {
     };
   }
 
-  setTinyFishApiKey(apiKey: string | undefined): { updated: boolean } {
-    const normalized = apiKey?.trim() || undefined;
+  setWebService(service: WebServiceCredential | undefined): {
+    updated: boolean;
+  } {
     for (const live of this.liveSessions.values()) {
-      if (normalized) live.tinyFishApiKey = normalized;
-      else delete live.tinyFishApiKey;
+      if (service) live.webService = service;
+      else delete live.webService;
       this.syncActiveTools(live);
     }
     return { updated: true };

@@ -409,8 +409,8 @@ export default {
       },
       web: {
         title: "Recherche web",
-        description: "Chercher sur le web et lire des pages via TinyFish.",
-        keyAdded: "Clé ajoutée.",
+        description: "Chercher sur le web et lire des pages.",
+        using: "Service utilisé : {service}.",
         keyMissing: "Ajoutez une clé API pour l’utiliser.",
       },
       computerUse: {
@@ -679,12 +679,16 @@ export default {
     noVideoModelSelected: "Aucun modèle sélectionné",
     videoModelUnconfigured:
       "OpenRouter n'est pas encore configuré. Utilisez « Gérer les fournisseurs et les modèles » pour ajouter sa clé d'API.",
-    addTinyFishApiKey: "Ajouter la clé",
-    changeTinyFishApiKey: "Changer la clé",
-    tinyFishDialogTitle: "Définir la clé d'API TinyFish",
-    tinyFishApiKeyLabel: "Clé d'API",
-    tinyFishApiKeyPlaceholder: "Saisissez votre clé d'API TinyFish",
-    saveTinyFishApiKey: "Enregistrer la clé",
+    webService: {
+      addKey: "Ajouter la clé",
+      change: "Changer",
+      dialogTitle: "Configurer la recherche web",
+      service: "Service",
+      apiKey: "Clé d'API",
+      enterKey: "Saisissez votre clé d'API {service}",
+      keepKey: "Clé ajoutée ; laissez vide pour la garder",
+      keySource: "Obtenez une clé sur {site}.",
+    },
     userProfileAddressLabel: "Nom et pronoms",
     userProfileNicknamePlaceholder: "Comment Pine doit-il vous appeler ?",
     userProfileAddressDescription:
@@ -3382,8 +3386,8 @@ export default {
       description:
         "Les identifiants n'ont pas été supprimés. Réessayez dans un instant",
     },
-    tinyFishCredentials: {
-      title: "Impossible d'enregistrer la clé TinyFish",
+    webService: {
+      title: "Impossible d'enregistrer les réglages de recherche web",
       description:
         "Vérifiez que le coffre d'identifiants sécurisé du système est disponible, puis réessayez",
     },

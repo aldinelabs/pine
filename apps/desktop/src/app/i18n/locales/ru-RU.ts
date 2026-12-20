@@ -402,8 +402,8 @@ export default {
       },
       web: {
         title: "Веб-поиск",
-        description: "Искать в интернете и читать страницы через TinyFish.",
-        keyAdded: "Ключ добавлен.",
+        description: "Искать в интернете и читать страницы.",
+        using: "Используется {service}.",
         keyMissing: "Добавьте API-ключ, чтобы пользоваться.",
       },
       computerUse: {
@@ -669,12 +669,16 @@ export default {
     noVideoModelSelected: "Модель не выбрана",
     videoModelUnconfigured:
       "OpenRouter ещё не настроен. Добавьте его API-ключ через «Управление провайдерами и моделями».",
-    addTinyFishApiKey: "Добавить ключ",
-    changeTinyFishApiKey: "Изменить ключ",
-    tinyFishDialogTitle: "Задать API-ключ TinyFish",
-    tinyFishApiKeyLabel: "API-ключ",
-    tinyFishApiKeyPlaceholder: "Введите свой API-ключ TinyFish",
-    saveTinyFishApiKey: "Сохранить ключ",
+    webService: {
+      addKey: "Добавить ключ",
+      change: "Изменить",
+      dialogTitle: "Настроить поиск в интернете",
+      service: "Сервис",
+      apiKey: "API-ключ",
+      enterKey: "Введите свой API-ключ {service}",
+      keepKey: "Ключ добавлен; оставьте поле пустым, чтобы сохранить его",
+      keySource: "Получить ключ можно на {site}.",
+    },
     userProfileAddressLabel: "Обращение и местоимения",
     userProfileNicknamePlaceholder: "Как Pine следует вас называть?",
     userProfileAddressDescription:
@@ -3328,8 +3332,8 @@ export default {
       description:
         "Учётные данные не были удалены. Повторите попытку через минуту",
     },
-    tinyFishCredentials: {
-      title: "Не удалось сохранить ключ TinyFish",
+    webService: {
+      title: "Не удалось сохранить настройки поиска в интернете",
       description:
         "Убедитесь, что защищённое хранилище учётных данных системы доступно, и повторите попытку",
     },

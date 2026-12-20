@@ -410,8 +410,8 @@ export default {
       },
       web: {
         title: "ウェブ検索",
-        description: "TinyFish を使ってウェブを検索し、ページを読み取ります。",
-        keyAdded: "キーを追加済みです。",
+        description: "ウェブを検索し、ページを読み取ります。",
+        using: "{service} を使用中です。",
         keyMissing: "使うには API キーを追加してください。",
       },
       computerUse: {
@@ -675,12 +675,16 @@ export default {
     noVideoModelSelected: "モデルが選択されていません",
     videoModelUnconfigured:
       "OpenRouter はまだ設定されていません。「プロバイダとモデルを管理」から API キーを追加してください。",
-    addTinyFishApiKey: "キーを追加",
-    changeTinyFishApiKey: "キーを変更",
-    tinyFishDialogTitle: "TinyFish API キーを設定",
-    tinyFishApiKeyLabel: "API キー",
-    tinyFishApiKeyPlaceholder: "TinyFish API キーを入力",
-    saveTinyFishApiKey: "キーを保存",
+    webService: {
+      addKey: "キーを追加",
+      change: "変更",
+      dialogTitle: "ウェブ検索を設定",
+      service: "サービス",
+      apiKey: "API キー",
+      enterKey: "{service} API キーを入力",
+      keepKey: "キーは追加済みです。空欄のままなら維持されます",
+      keySource: "キーは {site} で取得できます。",
+    },
     userProfileAddressLabel: "呼び名と代名詞",
     userProfileNicknamePlaceholder: "Pine にどう呼ばれたいですか？",
     userProfileAddressDescription:
@@ -3327,8 +3331,8 @@ export default {
       description:
         "認証情報は削除されませんでした。しばらくしてからもう一度お試しください",
     },
-    tinyFishCredentials: {
-      title: "TinyFish キーを保存できません",
+    webService: {
+      title: "ウェブ検索の設定を保存できません",
       description:
         "システムの安全な認証情報ストアが利用できるか確認して、もう一度お試しください",
     },

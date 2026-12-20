@@ -102,6 +102,7 @@ import type {
   ListBackgroundTasksResult,
   ReadBackgroundTaskOutputResult,
 } from "../shared/backgroundTasks";
+import type { WebServiceCredential } from "../shared/webService";
 
 export interface AgentFolderGrant {
   access: "read-only" | "read-write";
@@ -121,8 +122,8 @@ export interface AgentSessionLocation {
   sessionsRoot: string;
   /** The project's store of submitted artifact versions. */
   artifactStoreRoot?: string;
-  /** In-memory TinyFish credential; never written to a session file. */
-  tinyFishApiKey?: string;
+  /** In-memory web service and its key; never written to a session file. */
+  webService?: WebServiceCredential;
   /** Pine's built-in temporary workspace ("No Project"). */
   temporaryWorkspace?: boolean;
   /**
@@ -526,9 +527,9 @@ export type AgentWorkerRequest =
     }
   | {
       id: string;
-      type: "runtime:set-tinyfish-api-key";
+      type: "runtime:set-web-service";
       /** Undefined clears the in-memory key and hides network tools. */
-      tinyFishApiKey?: string;
+      webService?: WebServiceCredential;
     }
   | {
       id: string;

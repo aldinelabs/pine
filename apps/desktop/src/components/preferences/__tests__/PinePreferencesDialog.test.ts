@@ -24,10 +24,8 @@ const modelPickerStub = {
     '<div data-model-picker :data-open="open" :data-purpose="purpose" />',
 };
 const setSidebarVibrancy = vi.fn().mockResolvedValue({ applied: true });
-const getTinyFishCredentialStatus = vi
-  .fn()
-  .mockResolvedValue({ configured: false });
-const setTinyFishApiKey = vi.fn().mockResolvedValue({ configured: true });
+const getWebServiceStatus = vi.fn();
+const setWebService = vi.fn();
 const getUserProfile = vi.fn();
 const setUserProfile = vi.fn().mockResolvedValue({ updated: true });
 const getContextCompactionStrategy = vi.fn().mockResolvedValue("recommended");
@@ -52,8 +50,8 @@ function installPineApi(platform: string | undefined): void {
     pine?: {
       platform: string;
       setSidebarVibrancy: typeof setSidebarVibrancy;
-      getTinyFishCredentialStatus: typeof getTinyFishCredentialStatus;
-      setTinyFishApiKey: typeof setTinyFishApiKey;
+      getWebServiceStatus: typeof getWebServiceStatus;
+      setWebService: typeof setWebService;
       getUserProfile: typeof getUserProfile;
       setUserProfile: typeof setUserProfile;
       getContextCompactionStrategy: typeof getContextCompactionStrategy;
@@ -73,8 +71,8 @@ function installPineApi(platform: string | undefined): void {
   pineWindow.pine = {
     platform,
     setSidebarVibrancy,
-    getTinyFishCredentialStatus,
-    setTinyFishApiKey,
+    getWebServiceStatus,
+    setWebService,
     getUserProfile,
     setUserProfile,
     getContextCompactionStrategy,
@@ -135,8 +133,8 @@ describe("PinePreferencesDialog", () => {
     document.documentElement.classList.remove("sidebar-vibrancy");
     document.documentElement.lang = "zh-CN";
     setSidebarVibrancy.mockClear();
-    getTinyFishCredentialStatus.mockClear();
-    setTinyFishApiKey.mockClear();
+    getWebServiceStatus.mockClear();
+    setWebService.mockClear();
     getUserProfile.mockReset();
     getUserProfile.mockResolvedValue({
       communicationStyle: "calm-professional",
@@ -163,8 +161,16 @@ describe("PinePreferencesDialog", () => {
     setDiagnosticLogging
       .mockReset()
       .mockImplementation(({ enabled }) => Promise.resolve({ enabled }));
-    getTinyFishCredentialStatus.mockResolvedValue({ configured: false });
-    setTinyFishApiKey.mockResolvedValue({ configured: true });
+    getWebServiceStatus.mockResolvedValue({
+      provider: "parallel",
+      configured: { parallel: false, tinyfish: false },
+    });
+    setWebService.mockImplementation(({ provider }: { provider: string }) =>
+      Promise.resolve({
+        provider,
+        configured: { parallel: true, tinyfish: provider === "tinyfish" },
+      }),
+    );
     installPineApi(undefined);
   });
 
@@ -620,36 +626,69 @@ describe("PinePreferencesDialog", () => {
     expect(sets[0].find('[data-testid="tool-groups"]').exists()).toBe(false);
     const tools = sets[1];
     expect(tools.text()).toContain("默认全部开启");
-    // The TinyFish key lives in the web search row, as a plain status
-    // sentence and a key button, with no separate row or badge.
+    // The service lives in the web search row, as a plain status
+    // sentence and one button, with no separate row or badge.
     const toolList = tools.get('[data-testid="tool-groups"]');
+    expect(toolList.get('[data-testid="pine-web-service-status"]').text()).toBe(
+      "需添加 API 密钥才能使用。",
+    );
     expect(
-      toolList.get('[data-testid="pine-tinyfish-credential-status"]').text(),
-    ).toBe("需添加 API 密钥才能使用。");
-    expect(
-      toolList.find('[data-testid="pine-tinyfish-credential-button"]').exists(),
+      toolList.find('[data-testid="pine-web-service-button"]').exists(),
     ).toBe(true);
     expect(tools.text()).not.toContain("未配置");
   });
 
-  it("saves a TinyFish key from the web search row", async () => {
+  it("sets up web search from its row", async () => {
     installPineApi("linux");
     const { wrapper } = mountDialog();
     await openSection(wrapper, "智能体");
 
     await wrapper
-      .get('[data-testid="pine-tinyfish-credential-button"]')
+      .get('[data-testid="pine-web-service-button"]')
       .trigger("click");
-    await wrapper.get('input[type="password"]').setValue("tinyfish-secret");
-    await wrapper.get("form").trigger("submit");
+    const save = () => wrapper.get("form").trigger("submit");
+    await save();
+    expect(setWebService).not.toHaveBeenCalled();
+    expect(wrapper.text()).toContain("可在 parallel.ai 获取密钥。");
+    await wrapper.get('input[type="password"]').setValue("parallel-secret");
+    await save();
 
     await vi.waitFor(() =>
-      expect(setTinyFishApiKey).toHaveBeenCalledWith({
-        apiKey: "tinyfish-secret",
+      expect(setWebService).toHaveBeenCalledWith({
+        provider: "parallel",
+        apiKey: "parallel-secret",
       }),
     );
-    expect(wrapper.text()).toContain("更改密钥");
-    expect(wrapper.text()).toContain("已添加密钥。");
+    await vi.waitFor(() =>
+      expect(wrapper.text()).toContain("正在使用 Parallel。"),
+    );
+    expect(wrapper.get('[data-testid="pine-web-service-button"]').text()).toBe(
+      "更改",
+    );
+  });
+
+  it("switches to a web service that already has a key without asking for it", async () => {
+    installPineApi("linux");
+    getWebServiceStatus.mockResolvedValue({
+      provider: "parallel",
+      configured: { parallel: true, tinyfish: true },
+    });
+    const { wrapper } = mountDialog();
+    await openSection(wrapper, "智能体");
+    await wrapper
+      .get('[data-testid="pine-web-service-button"]')
+      .trigger("click");
+    await wrapper.get('input[type="password"]').setValue("for-parallel");
+    await wrapper
+      .get('[data-testid="pine-web-provider-tinyfish"]')
+      .trigger("click");
+    const input = wrapper.get<HTMLInputElement>('input[type="password"]');
+    expect(input.element.value).toBe("");
+    expect(input.attributes("placeholder")).toBe("已添加密钥，留空则保留");
+    await wrapper.get("form").trigger("submit");
+    await vi.waitFor(() =>
+      expect(setWebService).toHaveBeenCalledWith({ provider: "tinyfish" }),
+    );
   });
 
   it("opens the shared model picker in utility mode", async () => {

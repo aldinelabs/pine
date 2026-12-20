@@ -66,10 +66,14 @@ import {
   type AttachedSession,
   type PineAttachment,
 } from "../../shared/attachments";
-import { TINYFISH_TOOL_NAMES } from "../tinyfishTools";
+import { createParallelClient, directParallelConnection } from "../parallel";
+import { createTinyFishClient } from "../tinyfish";
+import type { WebClient } from "../webClient";
+import { WEB_TOOL_NAMES } from "../webTools";
 import { COMPUTER_USE_DYNAMIC_TOOL_NAMES } from "../computer-use/tools";
 import { SKILL_AUTHORING_DYNAMIC_TOOL_NAMES } from "../skills/tools";
 import { MEDIA_GENERATION_DYNAMIC_TOOL_NAMES } from "../media/tools";
+import type { WebServiceCredential } from "../../shared/webService";
 
 export interface LiveAgentSession {
   session: AgentSession;
@@ -133,7 +137,7 @@ export interface LiveAgentSession {
   orchestrator?: true;
   /** Set for an unattended automation run; its envelope replaces the tool list. */
   automation?: AgentAutomationRun;
-  tinyFishApiKey?: string;
+  webService?: WebServiceCredential;
   locale: "en-US" | "zh-CN";
   contextCompactionStrategy: PineContextCompactionStrategy;
   contextCompactionRoute: PineContextCompactionRoute;
@@ -221,17 +225,32 @@ export function sessionSummary(session: AgentSession): PineSessionSummary {
 }
 
 /**
- * TinyFish tools need a credential. The approval mode never changes the tool
+ * The web service a session may use, with the user's own key. Once Octavo
+ * offers web search, its connection is chosen here; the tools, their text and
+ * their results stay as they are.
+ */
+export function webClientFor(
+  live: Pick<LiveAgentSession, "webService">,
+): WebClient | undefined {
+  if (!live.webService) return undefined;
+  const { provider, apiKey } = live.webService;
+  return provider === "tinyfish"
+    ? createTinyFishClient(apiKey)
+    : createParallelClient(directParallelConnection(apiKey));
+}
+
+/**
+ * The web tools need a connected web service. The approval mode never changes the tool
  * list, so switching modes keeps the provider's prompt cache intact.
  */
-export function toolNamesForTinyFishCredential(
+export function toolNamesForWebAccess(
   toolNames: readonly string[],
-  tinyFishEnabled: boolean,
+  available: boolean,
 ): string[] {
   const isNetworkTool = (name: string) =>
-    TINYFISH_TOOL_NAMES.includes(name as (typeof TINYFISH_TOOL_NAMES)[number]);
+    WEB_TOOL_NAMES.includes(name as (typeof WEB_TOOL_NAMES)[number]);
   const localTools = toolNames.filter((name) => !isNetworkTool(name));
-  if (!tinyFishEnabled) return localTools;
+  if (!available) return localTools;
   return [...localTools, ...toolNames.filter(isNetworkTool)];
 }
 

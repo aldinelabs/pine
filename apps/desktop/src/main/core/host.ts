@@ -23,7 +23,7 @@ import type {
 } from "../automation/service";
 import type { ProjectFileNativeActions } from "../projectFileOperations";
 import type { WeChatHostPorts } from "../wechat/ports";
-import type { TinyFishSafeStorage } from "../tinyfishCredentials";
+import type { CredentialStorage } from "../webCredentials";
 
 /**
  * What Pine needs from the place it runs: the Electron app or the headless
@@ -47,7 +47,7 @@ export interface PineHost {
    */
   fetch: (url: string, init?: RequestInit) => Promise<Response>;
   createAgentProcess: AgentProcessFactory;
-  credentialStorage: TinyFishSafeStorage;
+  credentialStorage: CredentialStorage;
   /** The built renderer the browser interface serves, or a dev server. */
   renderer: { root: string; devUrl?: string };
   fileActions: ProjectFileNativeActions;

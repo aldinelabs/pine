@@ -26,7 +26,7 @@ import type { ApprovalAsk } from "./types";
 
 /**
  * Tools whose results bring content from outside the computer into a
- * session (`TINYFISH_TOOL_NAMES` of `agent/tinyfishTools.ts`; copied because
+ * session (`WEB_TOOL_NAMES` of `agent/webTools.ts`; copied because
  * main does not load agent tool modules, and a test keeps the two equal).
  * MCP tools count too, but their names are not fixed; the session directory
  * recognises them separately.

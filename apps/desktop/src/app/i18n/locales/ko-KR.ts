@@ -398,8 +398,8 @@ export default {
       },
       web: {
         title: "웹 검색",
-        description: "TinyFish로 웹을 검색하고 페이지를 읽습니다.",
-        keyAdded: "키가 추가되었습니다.",
+        description: "웹을 검색하고 페이지를 읽습니다.",
+        using: "{service} 사용 중입니다.",
         keyMissing: "사용하려면 API 키를 추가하세요.",
       },
       computerUse: {
@@ -661,12 +661,16 @@ export default {
     noVideoModelSelected: "선택된 모델 없음",
     videoModelUnconfigured:
       "OpenRouter가 아직 구성되지 않았습니다. '제공자 및 모델 관리'에서 API 키를 추가하세요.",
-    addTinyFishApiKey: "키 추가",
-    changeTinyFishApiKey: "키 변경",
-    tinyFishDialogTitle: "TinyFish API 키 설정",
-    tinyFishApiKeyLabel: "API 키",
-    tinyFishApiKeyPlaceholder: "TinyFish API 키를 입력하세요",
-    saveTinyFishApiKey: "키 저장",
+    webService: {
+      addKey: "키 추가",
+      change: "변경",
+      dialogTitle: "웹 검색 설정",
+      service: "서비스",
+      apiKey: "API 키",
+      enterKey: "{service} API 키를 입력하세요",
+      keepKey: "키가 있습니다. 비워 두면 유지됩니다",
+      keySource: "{site}에서 키를 받을 수 있습니다.",
+    },
     userProfileAddressLabel: "호칭과 대명사",
     userProfileNicknamePlaceholder: "Pine이 어떻게 불러드릴까요?",
     userProfileAddressDescription:
@@ -3281,8 +3285,8 @@ export default {
       title: "제공자 연결을 해제할 수 없습니다",
       description: "자격 증명이 삭제되지 않았습니다. 잠시 후 다시 시도하세요",
     },
-    tinyFishCredentials: {
-      title: "TinyFish 키를 저장할 수 없습니다",
+    webService: {
+      title: "웹 검색 설정을 저장할 수 없습니다",
       description:
         "시스템 보안 자격 증명 저장소를 사용할 수 있는지 확인한 후 다시 시도하세요",
     },

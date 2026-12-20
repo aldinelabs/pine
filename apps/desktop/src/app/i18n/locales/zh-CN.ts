@@ -376,8 +376,8 @@ export default {
       },
       web: {
         title: "网页搜索",
-        description: "通过 TinyFish 搜索网页并读取页面内容。",
-        keyAdded: "已添加密钥。",
+        description: "搜索网页并读取页面内容。",
+        using: "正在使用 {service}。",
         keyMissing: "需添加 API 密钥才能使用。",
       },
       computerUse: {
@@ -624,12 +624,16 @@ export default {
     noVideoModelSelected: "未选择模型",
     videoModelUnconfigured:
       "尚未配置 OpenRouter。可在“管理服务或模型”中添加它的 API 密钥。",
-    addTinyFishApiKey: "添加密钥",
-    changeTinyFishApiKey: "更改密钥",
-    tinyFishDialogTitle: "设置 TinyFish API 密钥",
-    tinyFishApiKeyLabel: "API 密钥",
-    tinyFishApiKeyPlaceholder: "输入 TinyFish API 密钥",
-    saveTinyFishApiKey: "保存密钥",
+    webService: {
+      addKey: "添加密钥",
+      change: "更改",
+      dialogTitle: "设置网页搜索",
+      service: "服务",
+      apiKey: "API 密钥",
+      enterKey: "输入 {service} API 密钥",
+      keepKey: "已添加密钥，留空则保留",
+      keySource: "可在 {site} 获取密钥。",
+    },
     userProfileAddressLabel: "称呼",
     userProfileNicknamePlaceholder: "Pine 应该如何称呼你？",
     userProfileAddressDescription:
@@ -3173,8 +3177,8 @@ export default {
       title: "无法解绑模型服务",
       description: "凭据未被删除，请稍后重试",
     },
-    tinyFishCredentials: {
-      title: "无法保存 TinyFish 密钥",
+    webService: {
+      title: "无法保存网页搜索设置",
       description: "请检查系统安全凭据存储是否可用，然后重试",
     },
     userProfile: {

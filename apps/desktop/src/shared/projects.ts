@@ -159,11 +159,7 @@ import type {
   RemoveMemoryResult,
   SaveMemoryRequest,
 } from "./memory";
-import type {
-  SetTinyFishApiKeyRequest,
-  SetTinyFishApiKeyResult,
-  TinyFishCredentialStatus,
-} from "./tinyfish";
+import type { SetWebServiceRequest, WebServiceStatus } from "./webService";
 import type {
   PineMcpCatalog,
   PineMcpMutation,
@@ -644,10 +640,8 @@ export interface PineDesktopApi
   ) => Promise<SetCompletionSignalResult>;
   onCompletionSound: (listener: () => void) => () => void;
   getUserProfile: () => Promise<PineUserProfile>;
-  getTinyFishCredentialStatus: () => Promise<TinyFishCredentialStatus>;
-  setTinyFishApiKey: (
-    request: SetTinyFishApiKeyRequest,
-  ) => Promise<SetTinyFishApiKeyResult>;
+  getWebServiceStatus: () => Promise<WebServiceStatus>;
+  setWebService: (request: SetWebServiceRequest) => Promise<WebServiceStatus>;
   setContextCompactionStrategy: (
     request: SetContextCompactionStrategyRequest,
   ) => Promise<SetContextCompactionStrategyResult>;

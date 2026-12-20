@@ -55,7 +55,9 @@ function legacyUserData(): string {
     "agent/skills/humanizer/SKILL.md": "skill",
     "projects/p1/project.json": "{}",
     "projects/p1/sessions/s.jsonl": "{}",
+    "parallel-api-key": "encrypted",
     "tinyfish-api-key": "encrypted",
+    "web-service.json": '{"provider":"parallel"}',
     "wechat-remote-secure": "secret",
     "ui-preferences.json": '{"pine.locale":"en-US"}',
   };
@@ -153,7 +155,9 @@ describe("UserRegistry", () => {
       "agent/models.json",
       "agent/pine-settings.json",
       "agent/settings.json",
+      "parallel-api-key",
       "tinyfish-api-key",
+      "web-service.json",
     ]);
     expect(JSON.parse(copied["agent/settings.json"])).toEqual({
       defaultProvider: "openai",

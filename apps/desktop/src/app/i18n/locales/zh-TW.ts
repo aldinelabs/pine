@@ -379,8 +379,8 @@ export default {
       },
       web: {
         title: "網頁搜尋",
-        description: "透過 TinyFish 搜尋網頁並讀取頁面內容。",
-        keyAdded: "已新增金鑰。",
+        description: "搜尋網頁並讀取頁面內容。",
+        using: "正在使用 {service}。",
         keyMissing: "需新增 API 金鑰才能使用。",
       },
       computerUse: {
@@ -626,12 +626,16 @@ export default {
     noVideoModelSelected: "未選擇模型",
     videoModelUnconfigured:
       "尚未配置 OpenRouter。可在“管理服務或模型”中新增它的 API 金鑰。",
-    addTinyFishApiKey: "新增金鑰",
-    changeTinyFishApiKey: "更改金鑰",
-    tinyFishDialogTitle: "設定 TinyFish API 金鑰",
-    tinyFishApiKeyLabel: "API 金鑰",
-    tinyFishApiKeyPlaceholder: "輸入 TinyFish API 金鑰",
-    saveTinyFishApiKey: "儲存金鑰",
+    webService: {
+      addKey: "新增金鑰",
+      change: "更改",
+      dialogTitle: "設定網頁搜尋",
+      service: "服務",
+      apiKey: "API 金鑰",
+      enterKey: "輸入 {service} API 金鑰",
+      keepKey: "已新增金鑰，留空則保留",
+      keySource: "可在 {site} 取得金鑰。",
+    },
     userProfileAddressLabel: "稱呼",
     userProfileNicknamePlaceholder: "Pine 應該如何稱呼你？",
     userProfileAddressDescription:
@@ -3178,8 +3182,8 @@ export default {
       title: "無法解綁模型服務",
       description: "憑據未被刪除，請稍後重試",
     },
-    tinyFishCredentials: {
-      title: "無法儲存 TinyFish 金鑰",
+    webService: {
+      title: "無法儲存網頁搜尋設定",
       description: "請檢查系統安全憑據儲存是否可用，然後重試",
     },
     userProfile: {

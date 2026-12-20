@@ -25,7 +25,8 @@ import {
   recommendedCompactionReserveTokens,
   titleFromAssistantMessage,
   announcedApprovalMode,
-  toolNamesForTinyFishCredential,
+  toolNamesForWebAccess,
+  webClientFor,
   toolNamesForComputerUseState,
   toolNamesForMediaGenerationState,
   toolNamesForSkillAuthoringState,
@@ -441,7 +442,7 @@ describe("normalizeGeneratedTitle", () => {
     for (const title of [
       "编码任务与操作任务的区别",
       "循环变换器与 GPT-6 新模型对比",
-      "Improve TinyFish web search support for Pine",
+      "Improve Parallel web search support for Pine",
     ]) {
       expect(normalizeGeneratedTitle(title)).toBe(title);
     }
@@ -496,8 +497,18 @@ describe("titleFromAssistantMessage", () => {
   });
 });
 
-describe("toolNamesForTinyFishCredential", () => {
-  it("only exposes TinyFish tools when a credential is configured", () => {
+describe("webClientFor", () => {
+  it("uses the chosen service, or none without a key", () => {
+    expect(webClientFor({})).toBeUndefined();
+    for (const provider of ["parallel", "tinyfish"] as const)
+      expect(
+        webClientFor({ webService: { provider, apiKey: "key" } })?.provider,
+      ).toBe(provider);
+  });
+});
+
+describe("toolNamesForWebAccess", () => {
+  it("only exposes the web tools when a web service is set up", () => {
     const activeTools = [
       "read",
       "bash",
@@ -507,14 +518,14 @@ describe("toolNamesForTinyFishCredential", () => {
       "web_fetch",
       "privileged_bash",
     ];
-    expect(toolNamesForTinyFishCredential(activeTools, false)).toEqual([
+    expect(toolNamesForWebAccess(activeTools, false)).toEqual([
       "read",
       "bash",
       "edit",
       "write",
       "privileged_bash",
     ]);
-    expect(toolNamesForTinyFishCredential(activeTools, true)).toEqual([
+    expect(toolNamesForWebAccess(activeTools, true)).toEqual([
       "read",
       "bash",
       "edit",

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { TINYFISH_TOOL_NAMES } from "../../../agent/tinyfishTools";
+import { WEB_TOOL_NAMES } from "../../../agent/webTools";
 import type { PineApprovalTrigger, PineJsonValue } from "../../../shared/agent";
 import {
   AUTOMATION_APPROVAL_VERDICT,
@@ -259,9 +259,9 @@ describe("approvalCardText", () => {
 });
 
 describe("EXTERNAL_CONTENT_TOOLS", () => {
-  it("matches the agent's TinyFish tools", () => {
+  it("matches the agent's Parallel tools", () => {
     expect([...EXTERNAL_CONTENT_TOOLS].sort()).toEqual(
-      [...TINYFISH_TOOL_NAMES].sort(),
+      [...WEB_TOOL_NAMES].sort(),
     );
   });
 });

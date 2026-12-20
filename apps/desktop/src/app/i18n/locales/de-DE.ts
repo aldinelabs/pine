@@ -410,8 +410,8 @@ export default {
       },
       web: {
         title: "Websuche",
-        description: "Über TinyFish im Web suchen und Seiten lesen.",
-        keyAdded: "Schlüssel hinzugefügt.",
+        description: "Im Web suchen und Seiten lesen.",
+        using: "Genutzter Dienst: {service}.",
         keyMissing: "Fügen Sie einen API-Schlüssel hinzu, um sie zu nutzen.",
       },
       computerUse: {
@@ -677,12 +677,16 @@ export default {
     noVideoModelSelected: "Kein Modell ausgewählt",
     videoModelUnconfigured:
       "OpenRouter ist noch nicht eingerichtet. Fügen Sie über „Anbieter und Modelle verwalten“ den API-Schlüssel hinzu.",
-    addTinyFishApiKey: "Schlüssel hinzufügen",
-    changeTinyFishApiKey: "Schlüssel ändern",
-    tinyFishDialogTitle: "TinyFish-API-Schlüssel festlegen",
-    tinyFishApiKeyLabel: "API-Schlüssel",
-    tinyFishApiKeyPlaceholder: "Geben Sie Ihren TinyFish-API-Schlüssel ein",
-    saveTinyFishApiKey: "Schlüssel speichern",
+    webService: {
+      addKey: "Schlüssel hinzufügen",
+      change: "Ändern",
+      dialogTitle: "Websuche einrichten",
+      service: "Dienst",
+      apiKey: "API-Schlüssel",
+      enterKey: "Geben Sie Ihren {service}-API-Schlüssel ein",
+      keepKey: "Schlüssel vorhanden; leer lassen, um ihn zu behalten",
+      keySource: "Einen Schlüssel erhalten Sie auf {site}.",
+    },
     userProfileAddressLabel: "Name und Pronomen",
     userProfileNicknamePlaceholder: "Wie soll Pine Sie nennen?",
     userProfileAddressDescription:
@@ -3381,8 +3385,8 @@ export default {
       description:
         "Die Zugangsdaten wurden nicht gelöscht. Versuchen Sie es gleich noch einmal",
     },
-    tinyFishCredentials: {
-      title: "TinyFish-Schlüssel konnte nicht gespeichert werden",
+    webService: {
+      title: "Einstellungen der Websuche konnten nicht gespeichert werden",
       description:
         "Prüfen Sie, ob der sichere Anmeldedatenspeicher des Systems verfügbar ist, und versuchen Sie es erneut",
     },

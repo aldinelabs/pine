@@ -7,7 +7,7 @@ import {
   DEFAULT_WECHAT_SETTINGS,
   type WeChatStatus,
 } from "../../../shared/wechatRemote";
-import type { TinyFishSafeStorage } from "../../tinyfishCredentials";
+import type { CredentialStorage } from "../../webCredentials";
 import type { PineAgentEvent } from "../../../shared/agent";
 import { WeChatBridge, wechatUserDigest } from "../bridge";
 import type {
@@ -98,7 +98,7 @@ const BASE_URL = "https://ilinkai.weixin.qq.com";
 const CODE = "482913";
 const TOKEN = "bot-token-secret";
 
-function fakeStorage(available = true): TinyFishSafeStorage {
+function fakeStorage(available = true): CredentialStorage {
   return {
     isEncryptionAvailable: () => available,
     encryptString: (text) =>
@@ -213,7 +213,7 @@ const credentials = (userId = USER, token = TOKEN): ChannelCredentials => ({
 });
 
 async function setup(
-  options: { storage?: TinyFishSafeStorage; projects?: string[] } = {},
+  options: { storage?: CredentialStorage; projects?: string[] } = {},
 ) {
   const directory = await mkdtemp(
     path.join(os.tmpdir(), "pine-wechat-bridge-"),

@@ -79,6 +79,7 @@ import {
   periodKey,
   systemTimeZone,
 } from "./time";
+import type { WebServiceCredential } from "../../shared/webService";
 
 const MAX_EVENTS_PER_RUN = 100;
 const MAX_SEEN_SCRIPT_EVENTS = 5_000;
@@ -131,7 +132,7 @@ export interface AutomationServiceOptions {
   };
   agent: AutomationAgentPort;
   agentDirectory: string;
-  tinyFishApiKey(): string | undefined;
+  webService(): WebServiceCredential | undefined;
   fetch(url: string, init?: RequestInit): Promise<Response>;
   power?: AutomationPowerEvents;
   notify?(notification: AutomationNotification): void;
@@ -1262,12 +1263,10 @@ export class AutomationService {
             : [];
         },
       );
-      const usesTinyFish = toolNames.some(
+      const usesWeb = toolNames.some(
         (name) => name === "web_search" || name === "web_fetch",
       );
-      const tinyFishApiKey = usesTinyFish
-        ? this.options.tinyFishApiKey()
-        : undefined;
+      const webService = usesWeb ? this.options.webService() : undefined;
       const created = await this.options.agent.createSession({
         agentDir: this.options.agentDirectory,
         cwd: workspace,
@@ -1281,7 +1280,7 @@ export class AutomationService {
           path.join(dataPaths.projectRoot, "skills.json"),
         projectName: project.name,
         approvalMode: "autonomous",
-        ...(tinyFishApiKey ? { tinyFishApiKey } : {}),
+        ...(webService ? { webService } : {}),
         automation: {
           automationId: armed.id,
           runId: record.id,

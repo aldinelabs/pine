@@ -68,11 +68,10 @@ import {
   type SetDiagnosticLoggingResult,
 } from "../../../shared/preferences";
 import {
-  GET_TINYFISH_CREDENTIAL_STATUS_CHANNEL,
-  SET_TINYFISH_API_KEY_CHANNEL,
-  type SetTinyFishApiKeyResult,
-  type TinyFishCredentialStatus,
-} from "../../../shared/tinyfish";
+  GET_WEB_SERVICE_STATUS_CHANNEL,
+  SET_WEB_SERVICE_CHANNEL,
+  type WebServiceStatus,
+} from "../../../shared/webService";
 import {
   GET_USER_PROFILE_CHANNEL,
   SET_USER_PROFILE_CHANNEL,
@@ -89,7 +88,7 @@ import type { PineCore } from "../pineCore";
 import {
   SetContextCompactionRouteRequestSchema,
   SetContextCompactionStrategyRequestSchema,
-  SetTinyFishApiKeyRequestSchema,
+  SetWebServiceRequestSchema,
   UserProfileSchema,
 } from "../requestSchemas";
 
@@ -133,20 +132,18 @@ export function registerSettingsRequests(core: PineCore): void {
     }),
   );
 
-  core.handle(
-    GET_TINYFISH_CREDENTIAL_STATUS_CHANNEL,
-    (): TinyFishCredentialStatus => ({
-      configured: core.credentials.isConfigured(),
-    }),
+  core.handle(GET_WEB_SERVICE_STATUS_CHANNEL, (): WebServiceStatus =>
+    core.credentials.status(),
   );
 
   core.handle(
-    SET_TINYFISH_API_KEY_CHANNEL,
-    async (_context, request: unknown): Promise<SetTinyFishApiKeyResult> => {
-      const { apiKey } = SetTinyFishApiKeyRequestSchema.parse(request);
-      await core.credentials.setApiKey(apiKey);
-      await core.runtimes.setTinyFishApiKey(core.credentials.getApiKey());
-      return { configured: core.credentials.isConfigured() };
+    SET_WEB_SERVICE_CHANNEL,
+    async (_context, request: unknown): Promise<WebServiceStatus> => {
+      await core.credentials.setService(
+        SetWebServiceRequestSchema.parse(request),
+      );
+      await core.runtimes.setWebService(core.credentials.getService());
+      return core.credentials.status();
     },
   );
 

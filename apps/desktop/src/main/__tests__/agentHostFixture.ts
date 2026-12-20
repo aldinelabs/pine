@@ -44,7 +44,7 @@ export function createAgentHost(sessionSummary: PineSessionSummary): AgentHost {
     cancelReplySuggestion: vi.fn().mockResolvedValue({ cancelled: true }),
     selectVideoModel: vi.fn(),
     selectImageModel: vi.fn().mockResolvedValue({ updated: true }),
-    setTinyFishApiKey: vi.fn().mockResolvedValue({ updated: true }),
+    setWebService: vi.fn().mockResolvedValue({ updated: true }),
     setContextCompactionStrategy: vi.fn().mockResolvedValue({ updated: true }),
     setContextCompactionRoute: vi.fn().mockResolvedValue({ updated: true }),
     openSession: vi.fn().mockResolvedValue({ session: sessionSummary }),

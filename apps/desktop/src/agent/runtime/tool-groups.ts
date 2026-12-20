@@ -55,7 +55,7 @@ import {
   READ_SKILL_RESOURCE_TOOL_NAME,
   SKILL_AUTHORING_DYNAMIC_TOOL_NAMES,
 } from "../skills/tools";
-import { TINYFISH_TOOL_NAMES } from "../tinyfishTools";
+import { WEB_TOOL_NAMES } from "../webTools";
 
 /**
  * The tools each Settings › Agent › Tools switch takes away. MCP server tools
@@ -75,7 +75,7 @@ export const TOOL_GROUP_TOOL_NAMES: Readonly<
     BG_LOGS_TOOL_NAME,
     BG_KILL_TOOL_NAME,
   ],
-  web: TINYFISH_TOOL_NAMES,
+  web: WEB_TOOL_NAMES,
   computerUse: [
     ACTIVATE_COMPUTER_USE_TOOL_NAME,
     ...COMPUTER_USE_DYNAMIC_TOOL_NAMES,

@@ -131,6 +131,7 @@ import {
 } from "./artifactVersions";
 import { WECHAT_CLIENT_ID } from "../shared/wechatRemote";
 import path from "node:path";
+import type { WebServiceCredential } from "../shared/webService";
 
 function pathContains(parentPath: string, candidatePath: string): boolean {
   const relativePath = path.relative(
@@ -298,8 +299,8 @@ export class ProjectRuntimeRegistry {
   constructor(
     private readonly agentHost: AgentHost,
     private readonly agentDir: string,
-    private readonly getTinyFishApiKey: () => string | undefined = () =>
-      undefined,
+    private readonly getWebService: () =>
+      WebServiceCredential | undefined = () => undefined,
   ) {}
 
   /**
@@ -1469,8 +1470,10 @@ export class ProjectRuntimeRegistry {
     return this.agentHost.selectVideoModel(this.agentDir, request);
   }
 
-  setTinyFishApiKey(apiKey: string | undefined): Promise<{ updated: boolean }> {
-    return this.agentHost.setTinyFishApiKey(apiKey);
+  setWebService(
+    service: WebServiceCredential | undefined,
+  ): Promise<{ updated: boolean }> {
+    return this.agentHost.setWebService(service);
   }
 
   setContextCompactionStrategy(
@@ -2022,7 +2025,7 @@ export class ProjectRuntimeRegistry {
   }
 
   private location(runtime: ProjectRuntime) {
-    const tinyFishApiKey = this.getTinyFishApiKey();
+    const webService = this.getWebService();
     const defaultFolder = this.getFolder(
       runtime.project,
       runtime.project.defaultFolderId,
@@ -2051,7 +2054,7 @@ export class ProjectRuntimeRegistry {
       ...(isTemporaryWorkspace(runtime.project.id)
         ? { temporaryWorkspace: true }
         : { projectName: runtime.project.name }),
-      ...(tinyFishApiKey ? { tinyFishApiKey } : {}),
+      ...(webService ? { webService } : {}),
     };
   }
 }

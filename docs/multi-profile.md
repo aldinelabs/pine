@@ -46,7 +46,7 @@
 | 全局记忆 | `agent/memory/` | **每用户（最关键）** | 内容是关于“这个人”的事实 |
 | 浏览器访问 / Remote Control 配对 | `agent/web-access.json`、`agent/remote-control.json` | 每用户 | 同一时刻只有活动用户的在运行 |
 | 微信遥控绑定 | `agent/wechat-remote.json`、`wechat-remote-secure`、`wechat-inbox/` | 每用户 | 同上 |
-| TinyFish key | `tinyfish-api-key`（`safeStorage`） | 每用户，新建时可复制 | |
+| 网页搜索服务和密钥 | `web-service.json`、`parallel-api-key`、`tinyfish-api-key`（`safeStorage`） | 每用户，新建时可复制 | |
 | 项目、会话、项目记忆、自动化与其密钥、Live Context 转写、附件、artifact 版本、side chats、tmp | `projects/<id>/…` | 每用户 | No-Project（`00000000-…-0001`）也在这里，因此 No-Project 记忆自然每用户 |
 | 界面偏好（主题、语言、货币、标签页、侧边栏、收藏模型、未读） | `ui-preferences.json`（主进程 `PreferenceStore`） | 每用户 | 启动界面读上次用户的主题和语言 |
 | 大致位置缓存 | `approximate-location.json` | 每用户（跟随数据根，最省事） | |
@@ -65,7 +65,7 @@
 ```text
 <userData>/
 ├── users.json                 # 新增：用户列表（只有在新建第二个用户时才创建）
-├── agent/  projects/  ui-preferences.json  tinyfish-api-key  wechat-*  …
+├── agent/  projects/  ui-preferences.json  *-api-key  web-service.json  wechat-*  …
 │                              # 原样不动，属于「原始用户」（id: "primary"）
 └── users/
     └── <user-id>/             # 之后新建的用户，内部结构与根目录相同
@@ -105,7 +105,7 @@
 现在启动顺序是 `ready → PineCore.create(desktopHost()) → createWindow()`。改为：
 
 1. `ready` 后先读 `users.json`，决定活动用户（见 §6）。
-2. 得到 `dataRoot`（原始用户 = `userData`，其他 = `userData/users/<id>`）后再创建 `PreferenceStore(dataRoot/ui-preferences.json)` 和 `PineCore.create({ ...desktopHost(), dataDirectory: dataRoot })`。`PineCore` 内部全部从 `host.dataDirectory` 派生（`agent/`、`projects/`、TinyFish、微信、位置缓存），不需要逐个服务改造。
+2. 得到 `dataRoot`（原始用户 = `userData`，其他 = `userData/users/<id>`）后再创建 `PreferenceStore(dataRoot/ui-preferences.json)` 和 `PineCore.create({ ...desktopHost(), dataDirectory: dataRoot })`。`PineCore` 内部全部从 `host.dataDirectory` 派生（`agent/`、`projects/`、网页搜索密钥、微信、位置缓存），不需要逐个服务改造。
 3. 现在在模块顶层创建、早于 `ready` 的 `PreferenceStore` 需要推迟到用户确定之后；依赖它的 IPC（偏好快照是 `sendSync`）在选择界面阶段返回选择界面专用的一份（主题、语言取上次用户的偏好）。
 4. `app.getPath("userData")` 本身不改（Chromium 已在 `ready` 前锁定它），只改 Pine 自己的数据根。
 5. 需要显式处理的两处共享 Chromium 存储：
@@ -153,7 +153,7 @@ ready
 
 - 顶部说明：「每个用户有自己的对话、项目、记忆和模型连接。用户之间不设密码，能使用这台电脑账户的人都能打开任何一个用户。」
 - 用户列表（`Item` 行）：头像、名字、“当前”标记、上次使用时间；行尾「编辑」与「…」菜单（切换到此用户 / 删除）。
-- 「添加用户」按钮 → 对话框：名字（必填，≤40 字符，不能与现有重名）、头像 emoji 网格（约 16 个）、颜色色板（8 个）、复选框「复制我的模型连接」（复制 `auth.json`、`models.json`、`models-store.json`、`decisions-models.json`、`video-models.json`、`pine-settings.json` 里的模型选择和 TinyFish key；默认勾选，待确认）。其余一律从空白开始：没有对话、项目、记忆、技能、MCP、微信、自动化。
+- 「添加用户」按钮 → 对话框：名字（必填，≤40 字符，不能与现有重名）、头像 emoji 网格（约 16 个）、颜色色板（8 个）、复选框「复制我的模型连接」（复制 `auth.json`、`models.json`、`models-store.json`、`decisions-models.json`、`video-models.json`、`pine-settings.json` 里的模型选择和网页搜索密钥；默认勾选，待确认）。其余一律从空白开始：没有对话、项目、记忆、技能、MCP、微信、自动化。
 - 编辑对话框与添加相同，但没有复制选项。
 - 删除：不能删除当前用户和原始用户。确认对话框写明会移除什么；数据目录整体移到废纸篓 / 回收站（`shell.trashItem`），不做永久删除；删除前检查是否是 `lastUserId` 并回落。
 - 开关「打开 Pine 时询问是谁在使用」（仅多用户时显示）。

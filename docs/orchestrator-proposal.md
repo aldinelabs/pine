@@ -208,7 +208,7 @@
 
 - 文件读写：`read` / `write` / `edit` / `grep` / `find` / `ls`；
 - Shell：`bash`、`privileged_bash`、PowerShell 变体、`bg_*`；
-- 网页：`web_search`、`web_fetch`、TinyFish；
+- 网页：`web_search`、`web_fetch`；
 - 按需激活的工具：Computer Use、媒体生成，以及 `activate_*` 中除只读帮助以外的全部；
 - 所有 MCP 服务器工具；
 - 技能调用（第一版）；

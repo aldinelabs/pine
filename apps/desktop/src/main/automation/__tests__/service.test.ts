@@ -64,7 +64,7 @@ function createService(agent?: Partial<AutomationAgentPort>) {
     },
     agent: port,
     agentDirectory: path.join(root, "agent"),
-    tinyFishApiKey: () => undefined,
+    webService: () => undefined,
     fetch: vi.fn(),
     notify: (notification) => notifications.push(notification),
     runFinished: (run) => toldOrchestrator.push(run),

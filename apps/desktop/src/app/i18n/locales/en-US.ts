@@ -400,8 +400,8 @@ export default {
       },
       web: {
         title: "Web search",
-        description: "Search the web and read pages through TinyFish.",
-        keyAdded: "Key added.",
+        description: "Search the web and read pages.",
+        using: "Using {service}.",
         keyMissing: "Add an API key to use it.",
       },
       computerUse: {
@@ -666,12 +666,16 @@ export default {
     noVideoModelSelected: "No model selected",
     videoModelUnconfigured:
       "OpenRouter is not configured yet. Use “Manage providers and models” to add its API key.",
-    addTinyFishApiKey: "Add key",
-    changeTinyFishApiKey: "Change key",
-    tinyFishDialogTitle: "Set TinyFish API key",
-    tinyFishApiKeyLabel: "API key",
-    tinyFishApiKeyPlaceholder: "Enter your TinyFish API key",
-    saveTinyFishApiKey: "Save key",
+    webService: {
+      addKey: "Add key",
+      change: "Change",
+      dialogTitle: "Set up web search",
+      service: "Service",
+      apiKey: "API key",
+      enterKey: "Enter your {service} API key",
+      keepKey: "Key added; leave empty to keep it",
+      keySource: "Get a key from {site}.",
+    },
     userProfileAddressLabel: "Name and pronouns",
     userProfileNicknamePlaceholder: "What should Pine call you?",
     userProfileAddressDescription:
@@ -3286,8 +3290,8 @@ export default {
       title: "Unable to disconnect provider",
       description: "Credentials were not deleted. Try again in a moment",
     },
-    tinyFishCredentials: {
-      title: "Unable to save TinyFish key",
+    webService: {
+      title: "Unable to save web search settings",
       description:
         "Check that the system secure credential store is available, then try again",
     },

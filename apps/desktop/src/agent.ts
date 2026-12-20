@@ -258,8 +258,8 @@ async function handleRequest(request: AgentWorkerRequest): Promise<void> {
     case "runtime:dispose":
       result = await runtime.dispose();
       break;
-    case "runtime:set-tinyfish-api-key":
-      result = runtime.setTinyFishApiKey(request.tinyFishApiKey);
+    case "runtime:set-web-service":
+      result = runtime.setWebService(request.webService);
       break;
     case "runtime:set-context-compaction-strategy":
       result = runtime.setContextCompactionStrategy(request.strategy);

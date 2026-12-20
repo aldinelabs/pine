@@ -33,7 +33,7 @@ import type { AgentHost } from "../../agentProcessHost";
 import { createAgentHost } from "../../__tests__/agentHostFixture";
 import { ProjectRuntimeRegistry } from "../../projectRuntime";
 import { ProjectRepository } from "../../projects/projectRepository";
-import type { TinyFishSafeStorage } from "../../tinyfishCredentials";
+import type { CredentialStorage } from "../../webCredentials";
 import { WeChatBridge } from "../bridge";
 import type { ChannelFactory } from "../channel";
 import { createClawBotChannels } from "../clawbotChannel";
@@ -76,7 +76,7 @@ export function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export function fakeStorage(): TinyFishSafeStorage {
+export function fakeStorage(): CredentialStorage {
   return {
     isEncryptionAvailable: () => true,
     encryptString: (text) =>

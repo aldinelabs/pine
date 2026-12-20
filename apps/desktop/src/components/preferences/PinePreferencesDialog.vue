@@ -102,6 +102,12 @@ import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  WEB_PROVIDER_IDS,
+  WEB_PROVIDERS,
+  type WebProviderId,
+  type WebServiceStatus,
+} from "@/shared/webService";
 import ModifierShortcut from "@/components/window/ModifierShortcut.vue";
 import { useCurrencyStore } from "@/stores/currency";
 import { useModelsStore } from "@/stores/models";
@@ -205,10 +211,18 @@ const isPromptRewriteModelPickerOpen = ref(false);
 const isLiveTranslationModelPickerOpen = ref(false);
 const isImageModelPickerOpen = ref(false);
 const isVideoModelPickerOpen = ref(false);
-const isTinyFishCredentialDialogOpen = ref(false);
-const isTinyFishCredentialConfigured = ref(false);
-const tinyFishApiKey = ref("");
-const isSavingTinyFishApiKey = ref(false);
+const webService = ref<WebServiceStatus>({
+  provider: "parallel",
+  configured: { parallel: false, tinyfish: false },
+});
+const isWebServiceDialogOpen = ref(false);
+/** The dialog's own choice; nothing changes until it is saved. */
+const webProvider = ref<WebProviderId>("parallel");
+const webApiKey = ref("");
+const isSavingWebService = ref(false);
+const isWebServiceReady = computed(
+  () => webService.value.configured[webService.value.provider],
+);
 const isRefreshingModelCatalog = ref(false);
 const profileDraft = reactive<PineUserProfile>(createDefaultPineUserProfile());
 const isHydratingProfile = ref(false);
@@ -265,8 +279,11 @@ const selectedPineColorThemeOption = computed(() =>
 const PROFILE_AUTOSAVE_DELAY_MS = 500;
 let profileSaveTimer: ReturnType<typeof setTimeout> | undefined;
 let profileSaveQueue: Promise<void> = Promise.resolve();
-const canSaveTinyFishApiKey = computed(
-  () => tinyFishApiKey.value.trim().length > 0 && !isSavingTinyFishApiKey.value,
+const canSaveWebService = computed(
+  () =>
+    !isSavingWebService.value &&
+    (webApiKey.value.trim().length > 0 ||
+      webService.value.configured[webProvider.value]),
 );
 const COMMUNICATION_STYLE_DESCRIPTION_KEYS = {
   "calm-professional": "preferences.userProfileStyleCalmDescription",
@@ -393,7 +410,7 @@ watch(isOpen, (open) => {
   requestedSection = null;
   void modelsStore.load();
   void loadUserProfile();
-  void loadTinyFishCredentialStatus();
+  void loadWebServiceStatus();
   void loadContextCompactionStrategy();
   void loadContextCompactionRoute();
   void loadCompletionSignal();
@@ -424,7 +441,7 @@ onBeforeUnmount(() => {
 
 onMounted(() => {
   void loadUserProfile();
-  void loadTinyFishCredentialStatus();
+  void loadWebServiceStatus();
   void loadContextCompactionStrategy();
   void loadContextCompactionRoute();
   void loadCompletionSignal();
@@ -952,43 +969,52 @@ async function updateContextCompactionRoute(value: unknown): Promise<void> {
   }
 }
 
-async function loadTinyFishCredentialStatus(): Promise<void> {
-  if (typeof window.pine?.getTinyFishCredentialStatus !== "function") return;
+async function loadWebServiceStatus(): Promise<void> {
+  if (typeof window.pine?.getWebServiceStatus !== "function") return;
   try {
-    const status = await window.pine.getTinyFishCredentialStatus();
-    isTinyFishCredentialConfigured.value = status.configured;
+    webService.value = await window.pine.getWebServiceStatus();
   } catch (error) {
     handleError(error, {
-      id: "tinyfish-credential-status",
-      title: t("errors.tinyFishCredentials.title"),
-      description: t("errors.tinyFishCredentials.description"),
+      id: "web-service-status",
+      title: t("errors.webService.title"),
+      description: t("errors.webService.description"),
     });
   }
 }
 
-function openTinyFishCredentialDialog(): void {
-  tinyFishApiKey.value = "";
-  isTinyFishCredentialDialogOpen.value = true;
+function openWebServiceDialog(): void {
+  webProvider.value = webService.value.provider;
+  webApiKey.value = "";
+  isWebServiceDialogOpen.value = true;
 }
 
-async function saveTinyFishApiKey(): Promise<void> {
-  if (!canSaveTinyFishApiKey.value) return;
-  isSavingTinyFishApiKey.value = true;
+function selectWebProvider(value: unknown): void {
+  const provider = WEB_PROVIDER_IDS.find((id) => id === value);
+  if (!provider || provider === webProvider.value) return;
+  webProvider.value = provider;
+  // A key typed for one service must not be saved for the other.
+  webApiKey.value = "";
+}
+
+async function saveWebService(): Promise<void> {
+  if (!canSaveWebService.value) return;
+  isSavingWebService.value = true;
+  const apiKey = webApiKey.value.trim();
   try {
-    const result = await window.pine.setTinyFishApiKey({
-      apiKey: tinyFishApiKey.value.trim(),
+    webService.value = await window.pine.setWebService({
+      provider: webProvider.value,
+      ...(apiKey ? { apiKey } : {}),
     });
-    isTinyFishCredentialConfigured.value = result.configured;
-    tinyFishApiKey.value = "";
-    isTinyFishCredentialDialogOpen.value = false;
+    webApiKey.value = "";
+    isWebServiceDialogOpen.value = false;
   } catch (error) {
     handleError(error, {
-      id: "tinyfish-credential-save",
-      title: t("errors.tinyFishCredentials.title"),
-      description: t("errors.tinyFishCredentials.description"),
+      id: "web-service-save",
+      title: t("errors.webService.title"),
+      description: t("errors.webService.description"),
     });
   } finally {
-    isSavingTinyFishApiKey.value = false;
+    isSavingWebService.value = false;
   }
 }
 
@@ -2265,29 +2291,30 @@ defineExpose({ open });
                 <FieldGroup>
                   <ToolGroupSettings>
                     <template #web-status>
-                      <span data-testid="pine-tinyfish-credential-status">
+                      <span data-testid="pine-web-service-status">
                         {{
-                          isTinyFishCredentialConfigured
-                            ? t("preferences.toolGroups.web.keyAdded")
+                          isWebServiceReady
+                            ? t("preferences.toolGroups.web.using", {
+                                service:
+                                  WEB_PROVIDERS[webService.provider].name,
+                              })
                             : t("preferences.toolGroups.web.keyMissing")
                         }}
                       </span>
                     </template>
                     <template #web-action>
                       <Button
-                        data-testid="pine-tinyfish-credential-button"
-                        :variant="
-                          isTinyFishCredentialConfigured ? 'ghost' : 'outline'
-                        "
+                        data-testid="pine-web-service-button"
+                        :variant="isWebServiceReady ? 'ghost' : 'outline'"
                         size="sm"
                         class="shrink-0"
                         aria-describedby="pine-tool-group-web-title"
-                        @click="openTinyFishCredentialDialog"
+                        @click="openWebServiceDialog"
                       >
                         {{
-                          isTinyFishCredentialConfigured
-                            ? t("preferences.changeTinyFishApiKey")
-                            : t("preferences.addTinyFishApiKey")
+                          isWebServiceReady
+                            ? t("preferences.webService.change")
+                            : t("preferences.webService.addKey")
                         }}
                       </Button>
                     </template>
@@ -2319,28 +2346,65 @@ defineExpose({ open });
     </DialogContent>
   </Dialog>
 
-  <Dialog v-model:open="isTinyFishCredentialDialogOpen">
+  <Dialog v-model:open="isWebServiceDialogOpen">
     <DialogContent class="sm:max-w-md">
-      <form @submit.prevent="saveTinyFishApiKey">
+      <form @submit.prevent="saveWebService">
         <DialogHeader>
           <DialogTitle>
-            {{ t("preferences.tinyFishDialogTitle") }}
+            {{ t("preferences.webService.dialogTitle") }}
           </DialogTitle>
         </DialogHeader>
 
         <FieldGroup class="py-4">
           <Field>
-            <FieldLabel for="tinyfish-api-key">
-              {{ t("preferences.tinyFishApiKeyLabel") }}
+            <FieldTitle id="pine-web-service-provider">
+              {{ t("preferences.webService.service") }}
+            </FieldTitle>
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              size="sm"
+              :disabled="isSavingWebService"
+              :model-value="webProvider"
+              aria-labelledby="pine-web-service-provider"
+              @update:model-value="selectWebProvider"
+            >
+              <ToggleGroupItem
+                v-for="id in WEB_PROVIDER_IDS"
+                :key="id"
+                :value="id"
+                :data-testid="`pine-web-provider-${id}`"
+              >
+                {{ WEB_PROVIDERS[id].name }}
+              </ToggleGroupItem>
+            </ToggleGroup>
+          </Field>
+          <Field>
+            <FieldLabel for="pine-web-service-key">
+              {{ t("preferences.webService.apiKey") }}
             </FieldLabel>
             <Input
-              id="tinyfish-api-key"
-              v-model="tinyFishApiKey"
+              id="pine-web-service-key"
+              v-model="webApiKey"
               type="password"
               autocomplete="new-password"
-              :placeholder="t('preferences.tinyFishApiKeyPlaceholder')"
-              :disabled="isSavingTinyFishApiKey"
+              aria-describedby="pine-web-service-key-description"
+              :placeholder="
+                webService.configured[webProvider]
+                  ? t('preferences.webService.keepKey')
+                  : t('preferences.webService.enterKey', {
+                      service: WEB_PROVIDERS[webProvider].name,
+                    })
+              "
+              :disabled="isSavingWebService"
             />
+            <FieldDescription id="pine-web-service-key-description">
+              {{
+                t("preferences.webService.keySource", {
+                  site: WEB_PROVIDERS[webProvider].site,
+                })
+              }}
+            </FieldDescription>
           </Field>
         </FieldGroup>
 
@@ -2348,17 +2412,13 @@ defineExpose({ open });
           <Button
             type="button"
             variant="outline"
-            :disabled="isSavingTinyFishApiKey"
-            @click="isTinyFishCredentialDialogOpen = false"
+            :disabled="isSavingWebService"
+            @click="isWebServiceDialogOpen = false"
           >
             {{ t("common.cancel") }}
           </Button>
-          <Button type="submit" :disabled="!canSaveTinyFishApiKey">
-            {{
-              isSavingTinyFishApiKey
-                ? t("common.saving")
-                : t("preferences.saveTinyFishApiKey")
-            }}
+          <Button type="submit" :disabled="!canSaveWebService">
+            {{ isSavingWebService ? t("common.saving") : t("common.save") }}
           </Button>
         </DialogFooter>
       </form>

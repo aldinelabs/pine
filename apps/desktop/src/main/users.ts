@@ -18,6 +18,7 @@ import {
   type PineUser,
   type PineUserInput,
 } from "../shared/users";
+import { WEB_CREDENTIAL_FILES } from "./webCredentials";
 
 /** The registry; only written once a second user is added. */
 export const USERS_FILE = "users.json";
@@ -54,9 +55,6 @@ const PINE_MODEL_SETTINGS = [
   "contextCompactionRoute",
   "piProviders",
 ] as const;
-/** Pine's own key, encrypted with the account's key, so it copies as is. */
-const TINYFISH_KEY_FILE = "tinyfish-api-key";
-
 export interface UsersFile {
   users: PineUser[];
   lastUserId: string;
@@ -245,12 +243,16 @@ export async function copyModelConnections(
       path.join(toAgent, "pine-settings.json"),
       `${JSON.stringify(pineSettings, null, 2)}\n`,
     );
-  try {
-    const destination = path.join(toRoot, TINYFISH_KEY_FILE);
-    await copyFile(path.join(fromRoot, TINYFISH_KEY_FILE), destination);
-    await chmod(destination, 0o600);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  // The web service's keys are encrypted with the account's key, so they copy
+  // as they are.
+  for (const file of WEB_CREDENTIAL_FILES) {
+    try {
+      const destination = path.join(toRoot, file);
+      await copyFile(path.join(fromRoot, file), destination);
+      await chmod(destination, 0o600);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
   }
 }
 

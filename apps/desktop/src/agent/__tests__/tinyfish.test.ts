@@ -1,134 +1,108 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  createTinyFishClient,
-  validateFetchOptions,
-  validateTinyFishUrl,
-} from "../tinyfish";
+import { createTinyFishClient } from "../tinyfish";
+
+function answering(answer: (url: URL) => unknown) {
+  return vi.fn<typeof fetch>((input) =>
+    Promise.resolve(
+      new Response(JSON.stringify(answer(new URL(input as string)))),
+    ),
+  );
+}
 
 describe("TinyFish client", () => {
-  it("rejects local and credential-bearing fetch URLs", () => {
-    expect(() => validateTinyFishUrl("http://127.0.0.1:8080/health")).toThrow(
-      "private, local, or metadata hosts",
-    );
-    expect(() =>
-      validateTinyFishUrl("http://[::ffff:c0a8:0101]/health"),
-    ).toThrow("private, local, or metadata hosts");
-    expect(() => validateTinyFishUrl("https://user:pass@example.com")).toThrow(
-      "URL credentials are not allowed",
-    );
-    expect(validateTinyFishUrl("https://example.com/docs")).toBe(
-      "https://example.com/docs",
-    );
-  });
-
-  it("maps optional search parameters and protects the API key in a header", async () => {
-    const calls: Array<{ input: RequestInfo | URL; init?: RequestInit }> = [];
-    const fetcher: typeof fetch = vi.fn((input, init) => {
-      calls.push({ input, init });
-      return Promise.resolve(
-        new Response(JSON.stringify({ results: [] }), { status: 200 }),
-      );
+  it("runs one search per query and merges the pages", async () => {
+    const pages: Record<string, unknown[]> = {
+      "Pine agent": [
+        { url: "https://a.example/", title: "A", snippet: "a" },
+        { url: "https://b.example/", title: "B", snippet: "b" },
+      ],
+      "Pine 版本": [
+        { url: "https://c.example/", snippet: "c", date: "2026-11-02" },
+        { url: "https://a.example/", title: "A", snippet: "again" },
+      ],
+    };
+    const fetcher = answering((url) => ({
+      results: pages[url.searchParams.get("query")!],
+    }));
+    const response = await createTinyFishClient("fish-key", fetcher).search({
+      objective: "Find Pine's current release",
+      search_queries: ["Pine agent", "Pine 版本"],
+      include_domains: ["a.example", "b.example"],
+      after_date: "2026-01-31",
+      location: "cn",
+      max_results: 2,
     });
 
-    const result = await createTinyFishClient(
-      "tinyfish-secret",
-      fetcher,
-    ).search({
-      query: "Pine desktop agent",
-      purpose: "Find current project information",
-      location: "CA",
-      language: "en",
-      include_domains: ["docs.tinyfish.ai"],
-      exclude_domains: ["example.com"],
-      recency_minutes: 60,
-      domain_type: "news",
-      page: 2,
+    expect(response.results.map((page) => page.url)).toEqual([
+      "https://a.example/",
+      "https://c.example/",
+    ]);
+    expect(response.results[1]).toMatchObject({
+      publish_date: "2026-11-02",
+      text: "c",
     });
-
-    expect(result).toEqual({ results: [] });
-    expect(calls).toHaveLength(1);
-    const input = calls[0].input;
-    const url =
-      typeof input === "string"
-        ? new URL(input)
-        : input instanceof URL
-          ? input
-          : new URL(input.url);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    const [input, init] = fetcher.mock.calls[0];
+    const url = new URL(input as string);
     expect(url.origin).toBe("https://api.search.tinyfish.ai");
-    expect(url.searchParams.get("query")).toBe("Pine desktop agent");
-    expect(url.searchParams.get("include_domains")).toBe("docs.tinyfish.ai");
-    expect(url.searchParams.get("exclude_domains")).toBe("example.com");
-    expect(url.searchParams.get("recency_minutes")).toBe("60");
-    expect(url.searchParams.get("domain_type")).toBe("news");
-    expect(url.searchParams.get("page")).toBe("2");
-    expect(new Headers(calls[0].init?.headers).get("X-API-Key")).toBe(
-      "tinyfish-secret",
-    );
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      query: "Pine agent",
+      purpose: "Find Pine's current release",
+      include_domains: "a.example,b.example",
+      after_date: "2026-01-31",
+      location: "CN",
+    });
+    expect(new Headers(init?.headers).get("X-API-Key")).toBe("fish-key");
   });
 
-  it("forces markdown when highlights are requested and maps fetch options", async () => {
-    let requestBody: unknown;
-    const fetcher: typeof fetch = vi.fn((_input, init) => {
-      requestBody = JSON.parse(String(init?.body));
-      return Promise.resolve(
-        new Response(
-          JSON.stringify({ results: [{ url: "https://example.com" }] }),
-          {
-            status: 200,
-          },
-        ),
-      );
+  it("fetches whole pages and reports the ones that failed", async () => {
+    const fetcher = answering(() => ({
+      results: [
+        {
+          url: "https://example.com/",
+          title: null,
+          published_date: "2026-11-02",
+          text: "Page",
+          links: ["https://example.com/a"],
+        },
+      ],
+      errors: [
+        { url: "https://example.org/", error: "page_not_found", status: 404 },
+      ],
+    }));
+    const response = await createTinyFishClient("fish-key", fetcher).fetch({
+      urls: ["https://example.com", "https://example.org"],
+      purpose: "Find the price",
+      links: true,
+      max_age_seconds: 600,
     });
 
-    await createTinyFishClient("tinyfish-secret", fetcher).fetch({
-      urls: ["https://example.com"],
-      purpose: "Answer a focused question",
+    const [input, init] = fetcher.mock.calls[0];
+    expect(input).toBe("https://api.fetch.tinyfish.ai");
+    expect(JSON.parse(init?.body as string)).toEqual({
+      urls: ["https://example.com/", "https://example.org/"],
+      purpose: "Find the price",
       format: "markdown",
       links: true,
-      ttl: 0,
-      per_url_timeout_ms: 30_000,
-      include_etag_and_last_modified: true,
-      include_selectors: ["main"],
-      highlights: {
-        query: "What is the key claim?",
-        max_snippets: 3,
-        max_characters: 1_000,
-        include_full_page_text: false,
-      },
+      ttl: 600,
     });
-
-    expect(requestBody).toEqual({
-      urls: ["https://example.com/"],
-      purpose: "Answer a focused question",
-      format: "markdown",
-      links: true,
-      ttl: 0,
-      per_url_timeout_ms: 30_000,
-      include_etag_and_last_modified: true,
-      include_selectors: ["main"],
-      highlights: {
-        query: "What is the key claim?",
-        max_snippets: 3,
-        max_characters: 1_000,
-        include_full_page_text: false,
-      },
+    expect(response).toEqual({
+      results: [
+        {
+          url: "https://example.com/",
+          title: undefined,
+          publish_date: "2026-11-02",
+          text: "Page",
+          links: ["https://example.com/a"],
+        },
+      ],
+      errors: [
+        {
+          url: "https://example.org/",
+          error_type: "page_not_found",
+          http_status_code: 404,
+        },
+      ],
     });
-  });
-
-  it("rejects incompatible date and highlight options", () => {
-    expect(() =>
-      createTinyFishClient("tinyfish-secret").search({
-        query: "current news",
-        recency_minutes: 10,
-        after_date: "2026-01-01",
-      }),
-    ).toThrow("cannot be combined");
-    expect(() =>
-      validateFetchOptions({
-        urls: ["https://example.com"],
-        format: "html",
-        highlights: { query: "claim" },
-      }),
-    ).toThrow("highlights requires markdown format");
   });
 });

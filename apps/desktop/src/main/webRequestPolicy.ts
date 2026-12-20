@@ -41,9 +41,9 @@ import {
   SET_TOOL_GROUP_ENABLED_CHANNEL,
 } from "../shared/toolGroups";
 import {
-  GET_TINYFISH_CREDENTIAL_STATUS_CHANNEL,
-  SET_TINYFISH_API_KEY_CHANNEL,
-} from "../shared/tinyfish";
+  GET_WEB_SERVICE_STATUS_CHANNEL,
+  SET_WEB_SERVICE_CHANNEL,
+} from "../shared/webService";
 import { WORKBENCH_STATE_RESPONSE_CHANNEL } from "../shared/workbench";
 import {
   SetWatchedFilePreviewRequestSchema,
@@ -132,8 +132,8 @@ export function createWebChannels(
     [SET_APPROXIMATE_LOCATION_CHANNEL, command("none")],
     [GET_TOOL_GROUPS_CHANNEL, query("none")],
     [SET_TOOL_GROUP_ENABLED_CHANNEL, command("none")],
-    [GET_TINYFISH_CREDENTIAL_STATUS_CHANNEL, query("none")],
-    [SET_TINYFISH_API_KEY_CHANNEL, command("none")],
+    [GET_WEB_SERVICE_STATUS_CHANNEL, query("none")],
+    [SET_WEB_SERVICE_CHANNEL, command("none")],
 
     [projects.LIST_PROJECTS_CHANNEL, query("none")],
     [projects.CREATE_PROJECT_CHANNEL, command("none")],

@@ -374,12 +374,11 @@ import {
   type UpdateEventListener,
 } from "../shared/updates";
 import {
-  GET_TINYFISH_CREDENTIAL_STATUS_CHANNEL,
-  SET_TINYFISH_API_KEY_CHANNEL,
-  type SetTinyFishApiKeyRequest,
-  type SetTinyFishApiKeyResult,
-  type TinyFishCredentialStatus,
-} from "../shared/tinyfish";
+  GET_WEB_SERVICE_STATUS_CHANNEL,
+  SET_WEB_SERVICE_CHANNEL,
+  type SetWebServiceRequest,
+  type WebServiceStatus,
+} from "../shared/webService";
 import {
   GET_USER_PROFILE_CHANNEL,
   SET_USER_PROFILE_CHANNEL,
@@ -798,8 +797,8 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
     },
     getUserProfile: (): Promise<PineUserProfile> =>
       transport.invoke(GET_USER_PROFILE_CHANNEL),
-    getTinyFishCredentialStatus: (): Promise<TinyFishCredentialStatus> =>
-      transport.invoke(GET_TINYFISH_CREDENTIAL_STATUS_CHANNEL),
+    getWebServiceStatus: (): Promise<WebServiceStatus> =>
+      transport.invoke(GET_WEB_SERVICE_STATUS_CHANNEL),
     getPathForFile: (file: File): string => transport.getPathForFile(file),
     inspectAttachments: (
       request: InspectAttachmentsRequest,
@@ -873,10 +872,8 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
       transport.invoke(SELECT_VIDEO_MODEL_CHANNEL, request),
     openProviderAuthUrl: (url: string): Promise<void> =>
       transport.invoke(OPEN_PROVIDER_AUTH_URL_CHANNEL, url),
-    setTinyFishApiKey: (
-      request: SetTinyFishApiKeyRequest,
-    ): Promise<SetTinyFishApiKeyResult> =>
-      transport.invoke(SET_TINYFISH_API_KEY_CHANNEL, request),
+    setWebService: (request: SetWebServiceRequest): Promise<WebServiceStatus> =>
+      transport.invoke(SET_WEB_SERVICE_CHANNEL, request),
     setContextCompactionStrategy: (
       request: SetContextCompactionStrategyRequest,
     ): Promise<SetContextCompactionStrategyResult> =>

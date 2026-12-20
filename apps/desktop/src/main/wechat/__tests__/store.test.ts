@@ -11,7 +11,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { DEFAULT_WECHAT_SETTINGS } from "../../../shared/wechatRemote";
-import type { TinyFishSafeStorage } from "../../tinyfishCredentials";
+import type { CredentialStorage } from "../../webCredentials";
 import { ASK_MIN, SEEN_MAX } from "../constants";
 import { WeChatStore } from "../store";
 
@@ -25,7 +25,7 @@ afterEach(async () => {
   );
 });
 
-function fakeStorage(available = true): TinyFishSafeStorage {
+function fakeStorage(available = true): CredentialStorage {
   return {
     isEncryptionAvailable: () => available,
     encryptString: (text) =>

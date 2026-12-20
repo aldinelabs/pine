@@ -23,7 +23,7 @@ import {
   resetWeChatPermissions,
   type WeChatSettings,
 } from "../../shared/wechatRemote";
-import type { TinyFishSafeStorage } from "../tinyfishCredentials";
+import type { CredentialStorage } from "../webCredentials";
 import {
   ASK_MIN,
   INBOX_MAX,
@@ -320,7 +320,7 @@ export interface WeChatStoreOptions {
   statePath: string;
   /** The sealed blob in the data directory. */
   securePath: string;
-  storage: TinyFishSafeStorage;
+  storage: CredentialStorage;
   /** Default STATE_WRITE_DEBOUNCE_MS. */
   debounceMs?: number;
 }

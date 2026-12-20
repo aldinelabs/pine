@@ -3,12 +3,12 @@ import os from "node:os";
 import path from "node:path";
 import type { AutomationSpec } from "../../../shared/automation";
 import type { PineProject } from "../../../shared/projects";
-import type { TinyFishSafeStorage } from "../../tinyfishCredentials";
+import type { CredentialStorage } from "../../webCredentials";
 
 export const PROJECT_ID = "6b0f3f3e-8a0a-4d3c-9f43-2a5b1d1c0e11";
 
 /** Reversible stand-in for the OS credential store. */
-export const fakeStorage: TinyFishSafeStorage = {
+export const fakeStorage: CredentialStorage = {
   isEncryptionAvailable: () => true,
   encryptString: (text) => Buffer.from(`enc:${text}`, "utf8"),
   decryptString: (buffer) => buffer.toString("utf8").replace(/^enc:/, ""),

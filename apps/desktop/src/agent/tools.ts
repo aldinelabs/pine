@@ -95,9 +95,10 @@ import type {
   VideoDecodeResult,
 } from "../shared/videoDecode";
 import {
-  createTinyFishToolDefinitions,
-  type TinyFishToolFactoryOptions,
-} from "./tinyfishTools";
+  createWebToolDefinitions,
+  type WebToolFactoryOptions,
+} from "./webTools";
+import type { WebClient } from "./webClient";
 import { createMediaGenerationToolDefinitions } from "./media/tools";
 import { createTodoToolDefinition } from "./todoTool";
 import {
@@ -308,7 +309,8 @@ export interface PineToolPermissionContext {
   getGate(): ToolGate | null;
   /** Managed Skill directories become writable only while Skill Authoring is active. */
   getSkillAuthoringFolders?: () => readonly AgentFolderGrant[];
-  getTinyFishApiKey?: () => string | undefined;
+  /** The web service the session may use; undefined while none is set up. */
+  getWebClient?: () => WebClient | undefined;
   requestQuestionnaire?: (
     toolCallId: string,
     params: AskUserQuestionParams,
@@ -754,11 +756,11 @@ export async function createPineToolDefinitions(
         })
       : null;
 
-  const tinyFishTools: ToolDefinition[] = permissions?.getTinyFishApiKey
-    ? createTinyFishToolDefinitions({
-        getApiKey: permissions.getTinyFishApiKey,
+  const webTools: ToolDefinition[] = permissions?.getWebClient
+    ? createWebToolDefinitions({
+        getClient: permissions.getWebClient,
         outputDirectory: path.join(canonicalBashTemporaryDirectory, "web"),
-      } satisfies TinyFishToolFactoryOptions)
+      } satisfies WebToolFactoryOptions)
     : [];
   const requestQuestionnaire = permissions?.requestQuestionnaire;
   const presentFile = permissions?.presentFile;
@@ -1126,7 +1128,7 @@ Presenting does not add the file to the session's artifacts. Submit deliverables
     createDatetimeToolDefinition(),
     createReportProgressToolDefinition(),
     ...backgroundTaskTools,
-    ...tinyFishTools,
+    ...webTools,
     ...mediaTools,
     createReadMediaTool({
       cwd: location.cwd,

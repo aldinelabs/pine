@@ -25,6 +25,7 @@ import {
   sanitizeCustomPronouns,
 } from "../../shared/userProfile";
 import { ProjectEntryReferenceSchema } from "../projectFileOperations";
+import { WEB_PROVIDER_IDS } from "../../shared/webService";
 
 // Validation for every request the shared handlers accept, from any transport.
 
@@ -524,8 +525,9 @@ export const SelectVideoModelRequestSchema = SelectModelRequestSchema.pick({
   providerId: true,
 });
 export const ListProjectDirectoryRequestSchema = ProjectEntryReferenceSchema;
-export const SetTinyFishApiKeyRequestSchema = z.object({
-  apiKey: z.string().trim().min(1).max(4_096),
+export const SetWebServiceRequestSchema = z.object({
+  provider: z.enum(WEB_PROVIDER_IDS),
+  apiKey: z.string().trim().min(1).max(4_096).optional(),
 });
 export const UserProfileSchema = z.object({
   communicationStyle: z.enum(["calm-professional", "neutral", "warm-friendly"]),

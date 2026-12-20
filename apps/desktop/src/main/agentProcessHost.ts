@@ -71,6 +71,7 @@ import type {
   SessionRenamer,
   TitleSuggestionReply,
 } from "../shared/sessions";
+import type { WebServiceCredential } from "../shared/webService";
 
 export interface AgentProcess {
   /** Unset until the process runs, and once it has exited. */
@@ -247,7 +248,9 @@ export interface AgentHost {
     agentDir: string,
     selection: PineVideoModelSelection,
   ): Promise<{ updated: boolean }>;
-  setTinyFishApiKey(apiKey: string | undefined): Promise<{ updated: boolean }>;
+  setWebService(
+    service: WebServiceCredential | undefined,
+  ): Promise<{ updated: boolean }>;
   setContextCompactionStrategy(
     strategy: PineContextCompactionStrategy,
   ): Promise<{ updated: boolean }>;
@@ -707,10 +710,12 @@ export class AgentProcessHost implements AgentHost {
     });
   }
 
-  setTinyFishApiKey(apiKey: string | undefined): Promise<{ updated: boolean }> {
+  setWebService(
+    service: WebServiceCredential | undefined,
+  ): Promise<{ updated: boolean }> {
     return this.request({
-      type: "runtime:set-tinyfish-api-key",
-      ...(apiKey ? { tinyFishApiKey: apiKey } : {}),
+      type: "runtime:set-web-service",
+      ...(service ? { webService: service } : {}),
     });
   }
 

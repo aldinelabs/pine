@@ -68,7 +68,7 @@ import { ProjectRuntimeRegistry } from "../projectRuntime";
 import { ProjectRepository } from "../projects/projectRepository";
 import { PineRequestRouter, type PineRequestHandler } from "../requestRouter";
 import { RuntimeDiagnostics } from "../runtimeDiagnostics";
-import { TinyFishCredentialStore } from "../tinyfishCredentials";
+import { WebCredentials } from "../webCredentials";
 import { WebAccessStore } from "../webAccess";
 import { WebApplication } from "../webApplication";
 import { RemoteHost } from "../remote/rcHost";
@@ -212,8 +212,8 @@ export class PineCore {
   static async create(host: PineHost): Promise<PineCore> {
     const agentDirectory = path.join(host.dataDirectory, "agent");
     const settings = await readPineAgentSettings(agentDirectory);
-    const credentials = new TinyFishCredentialStore(
-      path.join(host.dataDirectory, "tinyfish-api-key"),
+    const credentials = new WebCredentials(
+      host.dataDirectory,
       host.credentialStorage,
     );
     await credentials.load();
@@ -263,7 +263,7 @@ export class PineCore {
     readonly host: PineHost,
     /** Settings as Pine started with them. */
     readonly settings: PineAgentSettings,
-    readonly credentials: TinyFishCredentialStore,
+    readonly credentials: WebCredentials,
     webAccess: WebAccessStore,
     remoteStore: RemoteControlStore,
   ) {
@@ -356,7 +356,7 @@ export class PineCore {
         },
       },
       agentDirectory: this.agentDirectory,
-      tinyFishApiKey: () => credentials.getApiKey(),
+      webService: () => credentials.getService(),
       fetch: (url, init) => host.fetch(url, init),
       ...(host.automationPower ? { power: host.automationPower } : {}),
       notify: (notification) => host.notifyAutomation?.(notification),
@@ -401,7 +401,7 @@ export class PineCore {
     this.runtimes = new ProjectRuntimeRegistry(
       this.agentHost,
       this.agentDirectory,
-      () => credentials.getApiKey(),
+      () => credentials.getService(),
     );
     this.runtimes.heldElsewhere = (sessionId) =>
       this.automations.isAutomationSession(sessionId);

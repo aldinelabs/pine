@@ -23,7 +23,7 @@ import type {
   ProjectRepository,
 } from "../projects/projectRepository";
 import type { ProjectSessionService } from "../sessions";
-import type { TinyFishSafeStorage } from "../tinyfishCredentials";
+import type { CredentialStorage } from "../webCredentials";
 import type { ChannelFactory } from "./channel";
 import type { PendingAttachment, StoredMedia, WeChatStateStore } from "./types";
 
@@ -99,7 +99,7 @@ export interface WeChatHostPorts {
   currency?: () => DisplayCurrency;
   fetch: (url: string, init?: RequestInit) => Promise<Response>;
   /** Encrypts the sealed blob: the system keychain on the desktop, a 0600 file on the server. */
-  credentialStorage: TinyFishSafeStorage;
+  credentialStorage: CredentialStorage;
   dataDirectory: string;
   agentDirectory: string;
   /** A local user can see and answer automation approvals on this host (false on the headless server). */

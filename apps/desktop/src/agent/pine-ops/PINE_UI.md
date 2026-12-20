@@ -1515,10 +1515,15 @@ the user opens themselves do not pulse.
     - Tools: "Choose what Pine can do. Everything is on by default; a change
       applies from your next message." One row per tool family, each with an
       icon, a one-line description and a switch, all on by default: Shell
-      commands, Web search (runs through TinyFish and needs its API key:
-      the row's description ends with "Key added." or "Add an API key to
-      use it.", and a button before its switch, "Add key" or "Change
-      key", opens the key dialog; without a key the web tools stay
+      commands, Web search (runs through Parallel or TinyFish, with the user's
+      own API key for that service: the row's description ends with "Using
+      Parallel.", "Using TinyFish." or "Add an API key to use it.", and a
+      button before its switch, "Add key" or "Change", opens the "Set up web
+      search" dialog. It has the Service choice, the API key field, which says
+      where to get a key, and Save. Each service keeps its own key, so
+      switching back needs no new key: leave the field empty and save. Pine
+      starts with Parallel; someone whose only key is the TinyFish one from
+      an earlier version stays on TinyFish. Without a key the web tools stay
       unavailable even while the switch is on), Computer use, Image and video generation, Artifacts and
       workbench, Live Context (off, Pine also stops seeing the live
       transcript), Sessions, Projects, Skills, Automations, MCP servers.

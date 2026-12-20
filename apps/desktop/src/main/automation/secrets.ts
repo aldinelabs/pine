@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { ResolvedSecret } from "../../shared/automationRedaction";
-import type { TinyFishSafeStorage } from "../tinyfishCredentials";
+import type { CredentialStorage } from "../webCredentials";
 
 const NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MAX_VALUE_LENGTH = 16_384;
@@ -36,7 +36,7 @@ export class AutomationSecretStore {
 
   constructor(
     private readonly fileFor: (projectId: string) => string,
-    private readonly storage: TinyFishSafeStorage,
+    private readonly storage: CredentialStorage,
   ) {}
 
   private async read(projectId: string): Promise<SecretsFile> {
