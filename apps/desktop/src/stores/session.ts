@@ -1918,6 +1918,10 @@ export const useSessionStore = defineStore("session", () => {
   }
 
   function handleAgentEvent(event: PineSessionEvent): void {
+    if (event.type === "session-read") {
+      useSessionUnreadStore().markRead(event.sessionId);
+      return;
+    }
     if (event.type === "session-reset") {
       const previous = sessionCache.get(event.sessionId);
       if (!previous) return;

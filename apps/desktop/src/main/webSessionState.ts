@@ -134,6 +134,8 @@ export class WebSessionState {
         if (/^(approval|questionnaire|review|tool):/.test(key))
           state.values.delete(key);
     }
+    // Output of a run the user read is behind them once another starts or ends.
+    if (event.type === "run-state") state.values.delete("session-read");
     const key = retainedKey(event);
     if (key) state.values.set(key, event);
   }
@@ -203,6 +205,7 @@ function retainedKey(event: PineSessionEvent): string | null {
     case "context-usage":
     case "steering-queue":
     case "background-tasks":
+    case "session-read":
       return event.type;
     // Messages are tracked separately; the rest are one-off notifications.
     case "message-start":

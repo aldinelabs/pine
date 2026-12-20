@@ -38,6 +38,7 @@ import {
   RENAME_SESSION_CHANNEL,
   REPLY_TITLE_SUGGESTION_CHANNEL,
   SET_REPLY_SUGGESTION_CHANNEL,
+  READ_SESSION_CHANNEL,
   RESUME_SESSION_CHANNEL,
   SEARCH_ALL_SESSIONS_CHANNEL,
   SEARCH_SESSIONS_CHANNEL,
@@ -980,6 +981,13 @@ export function registerSessionRequests(core: PineCore): void {
       ),
     }),
   );
+
+  // Browsers keep their own unread marks; what the user read here or in
+  // another browser is not news there. Desktop windows keep theirs.
+  core.handle(READ_SESSION_CHANNEL, (_context, request: unknown): void => {
+    const { sessionId } = z.object({ sessionId: z.uuid() }).parse(request);
+    core.web.publishSession({ type: "session-read", sessionId });
+  });
 
   core.handle(
     SEARCH_ALL_SESSIONS_CHANNEL,

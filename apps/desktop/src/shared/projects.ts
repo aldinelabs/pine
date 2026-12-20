@@ -482,6 +482,8 @@ export interface PineDesktopApi
   onLibraryChanged: (
     listener: (change: PineLibraryChange) => void,
   ) => () => void;
+  /** Reports that the user has seen a session's latest output here. */
+  readSession?: (sessionId: string) => Promise<void>;
   /** Fires with the ids of deleted sessions, so their tabs can close. */
   onSessionsDeleted?: (listener: (sessionIds: string[]) => void) => () => void;
   respondWorkbenchState: (response: WorkbenchStateResponse) => void;

@@ -4,6 +4,7 @@ import type { PineProject } from "../../../../shared/projects";
 import { TEMPORARY_WORKSPACE_PROJECT_ID } from "../../../../shared/projects";
 import {
   LIST_ALL_RECENT_SESSIONS_CHANNEL,
+  READ_SESSION_CHANNEL,
   RESUME_SESSION_CHANNEL,
 } from "../../../../shared/sessions";
 import {
@@ -1128,6 +1129,26 @@ describe("session lists", () => {
       summary("plain"),
     ]);
   });
+});
+
+it("tells browsers, and no desktop window, that a session was read", () => {
+  const handlers = new Map<string, (...args: unknown[]) => unknown>();
+  const publishSession = vi.fn();
+  const sendSessionEvent = vi.fn();
+  registerSessionRequests({
+    web: { publishSession },
+    sendSessionEvent,
+    handle: (channel: string, handler: (...args: unknown[]) => unknown) =>
+      handlers.set(channel, handler),
+  } as unknown as PineCore);
+  const read = handlers.get(READ_SESSION_CHANNEL)!;
+  read({ clientId: 7 }, { sessionId: filedSession });
+  expect(publishSession).toHaveBeenCalledExactlyOnceWith({
+    type: "session-read",
+    sessionId: filedSession,
+  });
+  expect(sendSessionEvent).not.toHaveBeenCalled();
+  expect(() => read({ clientId: 7 }, { sessionId: "../x" })).toThrow();
 });
 
 describe("resuming a session", () => {

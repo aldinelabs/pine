@@ -1,6 +1,18 @@
-import { useDocumentVisibility, useWindowFocus } from "@vueuse/core";
+import {
+  useDocumentVisibility,
+  useEventListener,
+  useWindowFocus,
+} from "@vueuse/core";
 import { acceptHMRUpdate, defineStore } from "pinia";
-import { ref, toValue, watch, type MaybeRefOrGetter } from "vue";
+import {
+  computed,
+  ref,
+  toValue,
+  watch,
+  type MaybeRefOrGetter,
+  type Ref,
+} from "vue";
+import { isRemoteShell } from "@/lib/remoteShell";
 import { preferenceStorage } from "@/lib/preferenceStorage";
 
 export const SESSION_UNREAD_STORAGE_KEY = "pine.session-unread.v1";
@@ -22,10 +34,40 @@ function readUnread(): Set<string> {
   return new Set();
 }
 
+/**
+ * Remote Control's page, which embeds this one, or null elsewhere. The focus
+ * rests on that page until the user first taps Pine inside it, and again
+ * after its own buttons, while Pine is what the user sees.
+ */
+function remoteShellWindow(): Window | null {
+  return isRemoteShell() ? window.parent : null;
+}
+
 /** Whether the user can see this window's content right now. */
 function isWindowAttentive(): boolean {
   if (typeof document === "undefined") return false;
-  return document.visibilityState === "visible" && document.hasFocus();
+  return (
+    document.visibilityState === "visible" &&
+    (document.hasFocus() || !!remoteShellWindow()?.document.hasFocus())
+  );
+}
+
+/** Follows the focus of this window or the Remote Control page around it. */
+function usePageFocus(): Readonly<Ref<boolean>> {
+  const ownFocus = useWindowFocus();
+  const shell = remoteShellWindow();
+  if (!shell) return ownFocus;
+  const shellFocus = ref(shell.document.hasFocus());
+  const stops = [
+    useEventListener(shell, "focus", () => (shellFocus.value = true)),
+    // Focus moving between the two is followed by the other's focus event.
+    useEventListener([shell, window], "blur", () => (shellFocus.value = false)),
+  ];
+  // The page around outlives this one when the user switches computers.
+  useEventListener(window, "pagehide", (event) => {
+    if (!event.persisted) for (const stop of stops) stop();
+  });
+  return computed(() => ownFocus.value || shellFocus.value);
 }
 
 /**
@@ -75,8 +117,14 @@ export const useSessionUnreadStore = defineStore("session-unread", () => {
     sessionId: string,
     shownSessionId: string | null,
   ): void {
-    if (sessionId === shownSessionId && isWindowAttentive()) return;
-    markUnread(sessionId);
+    if (sessionId === shownSessionId && isWindowAttentive())
+      reportRead(sessionId);
+    else markUnread(sessionId);
+  }
+
+  /** Other browsers showing Pine then drop their mark of the session. */
+  function reportRead(sessionId: string): void {
+    void window.pine?.readSession?.(sessionId).catch(() => undefined);
   }
 
   /**
@@ -84,13 +132,14 @@ export const useSessionUnreadStore = defineStore("session-unread", () => {
    * on coming back to a window left in the background.
    */
   function trackReading(shownSessionId: MaybeRefOrGetter<string | null>) {
-    const focused = useWindowFocus();
+    const focused = usePageFocus();
     const visibility = useDocumentVisibility();
     return watch(
       [() => toValue(shownSessionId), focused, visibility],
       ([sessionId, isFocused, visible]) => {
-        if (sessionId && isFocused && visible === "visible")
-          markRead(sessionId);
+        if (!sessionId || !isFocused || visible !== "visible") return;
+        markRead(sessionId);
+        reportRead(sessionId);
       },
       { immediate: true },
     );

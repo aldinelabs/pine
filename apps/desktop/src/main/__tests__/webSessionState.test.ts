@@ -24,6 +24,25 @@ describe("WebSessionState", () => {
     ]);
   });
 
+  it("tells a reconnecting browser a session was read until its next run", () => {
+    const state = new WebSessionState();
+    const sessionId = "session";
+    const run = (value: "running" | "idle") =>
+      state.observe("project", { type: "run-state", sessionId, state: value });
+    const read = () =>
+      state
+        .snapshots(() => "project")[0]
+        .events.some((event) => event.type === "session-read");
+    run("running");
+    state.observe("project", { type: "session-read", sessionId });
+    run("idle");
+    expect(read()).toBe(false);
+    state.observe("project", { type: "session-read", sessionId });
+    expect(read()).toBe(true);
+    run("running");
+    expect(read()).toBe(false);
+  });
+
   it("compacts streaming deltas into a repeatable snapshot and keeps pending approvals", () => {
     const state = new WebSessionState();
     const sessionId = "session";

@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { effectScope, nextTick, ref } from "vue";
-import type { PineAgentEvent } from "@/shared/agent";
+import type { PineAgentEvent, PineSessionEvent } from "@/shared/agent";
 import { useSessionStore } from "../session";
 import {
   MAX_UNREAD_SESSIONS,
@@ -118,5 +118,103 @@ describe("session unread marks", () => {
     listener?.({ type: "run-state", sessionId: "s2", state: "running" });
     listener?.({ type: "run-state", sessionId: "s2", state: "failed" });
     expect(unread.isUnread("s2")).toBe(true);
+  });
+});
+
+describe("in a browser", () => {
+  type Listener = (event: PineSessionEvent) => void;
+  let emit: Listener;
+  let readSession: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    readSession = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(window, "pine", {
+      configurable: true,
+      value: {
+        runtime: "web",
+        readSession,
+        onSessionEvent: vi.fn((callback: Listener) => {
+          emit = callback;
+          return () => undefined;
+        }),
+      },
+    });
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(window, "parent");
+    Reflect.deleteProperty(window, "pine");
+  });
+
+  /** Remote Control's page, which holds Pine in an iframe. */
+  function embedInShell(hasFocus: () => boolean): EventTarget {
+    const shell = Object.assign(new EventTarget(), { document: { hasFocus } });
+    Object.defineProperty(window, "parent", {
+      configurable: true,
+      value: shell,
+    });
+    return shell;
+  }
+
+  it("counts the Remote Control page's focus as looking at Pine", async () => {
+    // Until the user taps Pine, the page around it has the focus.
+    focused = false;
+    let shellFocused = true;
+    const shell = embedInShell(() => shellFocused);
+    const store = useSessionUnreadStore();
+    const scope = effectScope();
+    scope.run(() => store.trackReading("shown"));
+
+    store.noteRunFinished("shown", "shown");
+    expect(store.isUnread("shown")).toBe(false);
+
+    shellFocused = false;
+    shell.dispatchEvent(new Event("blur"));
+    await nextTick();
+    store.noteRunFinished("shown", "shown");
+    expect(store.isUnread("shown")).toBe(true);
+
+    shellFocused = true;
+    shell.dispatchEvent(new Event("focus"));
+    await nextTick();
+    expect(store.isUnread("shown")).toBe(false);
+    scope.stop();
+  });
+
+  it("follows the focus from the Remote Control page into Pine and away", async () => {
+    focused = false;
+    const shell = embedInShell(() => true);
+    const store = useSessionUnreadStore();
+    const scope = effectScope();
+    scope.run(() => store.trackReading("shown"));
+    shell.dispatchEvent(new Event("blur"));
+    window.dispatchEvent(new Event("focus"));
+    await nextTick();
+    store.markUnread("shown");
+    window.dispatchEvent(new Event("blur"));
+    await nextTick();
+    expect(store.isUnread("shown")).toBe(true);
+    scope.stop();
+  });
+
+  it("drops the mark of a session read on the computer", () => {
+    const sessions = useSessionStore();
+    const unread = useSessionUnreadStore();
+    sessions.connectAgentEvents();
+    emit({ type: "run-state", sessionId: "s1", state: "running" });
+    emit({ type: "run-state", sessionId: "s1", state: "idle" });
+    expect(unread.isUnread("s1")).toBe(true);
+
+    emit({ type: "session-read", sessionId: "s1" });
+    expect(unread.isUnread("s1")).toBe(false);
+    expect(readSession).not.toHaveBeenCalled();
+  });
+
+  it("reports what the user reads, and nothing else", () => {
+    const store = useSessionUnreadStore();
+    store.noteRunFinished("other", "shown");
+    expect(readSession).not.toHaveBeenCalled();
+    store.noteRunFinished("shown", "shown");
+    expect(readSession).toHaveBeenCalledExactlyOnceWith("shown");
   });
 });

@@ -535,7 +535,9 @@ export type PineSessionEvent =
   | PineWorkbenchStateRequestEvent
   | PinePresentFileEvent
   | PineSessionTeleportedEvent
-  | { type: "session-reset"; sessionId: string; projectId: string };
+  | { type: "session-reset"; sessionId: string; projectId: string }
+  /** The user saw the session's latest output in some interface. */
+  | { type: "session-read"; sessionId: string };
 
 /**
  * Identifies an earlier user message to rewrite. The transcript drops that

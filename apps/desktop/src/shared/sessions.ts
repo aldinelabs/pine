@@ -24,6 +24,8 @@ export const RESUME_SESSION_CHANNEL = "sessions:resume" as const;
 export const LOAD_SESSION_MESSAGES_CHANNEL = "sessions:messages" as const;
 export const DELETE_SESSION_CHANNEL = "sessions:delete" as const;
 export const RENAME_SESSION_CHANNEL = "sessions:rename" as const;
+/** An interface tells Pine the user has seen a session's latest output. */
+export const READ_SESSION_CHANNEL = "sessions:read" as const;
 export const EXPORT_SESSION_CHANNEL = "sessions:export" as const;
 export const ATTACH_SESSION_CHANNEL = "sessions:attach" as const;
 

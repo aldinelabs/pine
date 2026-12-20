@@ -192,7 +192,9 @@ Session list, one collapsible group per project, below Pinned:
   accent-coloured dot when a run finished while the user was not looking at
   that session ("Unread"). Each state morphs into the next (finishing turns
   the spinner into the dot); opening the session, or returning to its window,
-  clears the unread dot, which survives a restart. A running session's title
+  clears the unread dot, which survives a restart. In a browser, including
+  through Remote Control, reading the session on the computer or in another
+  browser clears it too. A running session's title
   also shimmers. An automation run shows a workflow
   icon and, when idle, the time it started. A session started from WeChat
   shows a chat-bubble icon ("From WeChat"); one WeChat later sent a message to

@@ -258,6 +258,7 @@ import {
   RENAME_SESSION_CHANNEL,
   REPLY_TITLE_SUGGESTION_CHANNEL,
   SET_REPLY_SUGGESTION_CHANNEL,
+  READ_SESSION_CHANNEL,
   RESUME_SESSION_CHANNEL,
   SEARCH_SESSIONS_CHANNEL,
   LIST_ALL_RECENT_SESSIONS_CHANNEL,
@@ -921,6 +922,8 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
       request: ResumeSessionRequest,
     ): Promise<ResumeSessionResult> =>
       transport.invoke(RESUME_SESSION_CHANNEL, request),
+    readSession: (sessionId: string): Promise<void> =>
+      transport.invoke(READ_SESSION_CHANNEL, { sessionId }),
     renameSession: (
       request: RenameSessionRequest,
     ): Promise<RenameSessionResult> =>
