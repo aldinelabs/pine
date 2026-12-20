@@ -1,20 +1,38 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext, runInThisContext } from "node:vm";
+import { build } from "vite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const electron = vi.hoisted(() => {
   const state: {
     handler?: (request: Request) => Promise<Response>;
     contents: FakeContents[];
+    views: WeakRef<object>[];
     execute: (script: string) => Promise<unknown>;
-  } = { contents: [], execute: () => Promise.resolve(undefined) };
+  } = {
+    contents: [],
+    views: [],
+    execute: () => Promise.resolve(undefined),
+  };
   class FakeContents {
     destroyed = false;
-    loadURL = vi.fn(() => Promise.resolve());
+    load(): Promise<void> {
+      return Promise.resolve();
+    }
+    loadURL = vi.fn(() => this.load());
     setAudioMuted = vi.fn();
     setWindowOpenHandler = vi.fn();
-    on = vi.fn();
+    private listeners = new Map<string, (...args: unknown[]) => void>();
+    on = vi.fn((name: string, listener: (...args: unknown[]) => void) => {
+      this.listeners.set(name, listener);
+    });
+    emit(name: string, ...args: unknown[]) {
+      this.listeners.get(name)?.(...args);
+    }
     isDestroyed = () => this.destroyed;
     close = vi.fn(() => {
       this.destroyed = true;
@@ -25,6 +43,7 @@ const electron = vi.hoisted(() => {
     webContents = new FakeContents();
     constructor(public options: unknown) {
       state.contents.push(this.webContents);
+      state.views.push(new WeakRef(this));
     }
   }
   const session = {
@@ -42,7 +61,7 @@ const electron = vi.hoisted(() => {
       },
     })),
   };
-  return { state, WebContentsView, session };
+  return { state, FakeContents, WebContentsView, session };
 });
 
 vi.mock("electron", () => ({
@@ -50,6 +69,7 @@ vi.mock("electron", () => ({
   session: electron.session,
 }));
 
+import { VIDEO_DECODE_TIMEOUT_MS } from "../../../shared/videoDecode";
 import { createVideoDecoder } from "../videoDecoder";
 
 const result = {
@@ -66,12 +86,40 @@ let root: string;
 beforeEach(async () => {
   root = await mkdtemp(path.join(os.tmpdir(), "pine-video-decoder-"));
   electron.state.contents = [];
+  electron.state.views = [];
   electron.state.handler = undefined;
 });
 
 afterEach(async () => {
+  vi.useRealTimers();
   await rm(root, { recursive: true, force: true, maxRetries: 5 });
 });
+
+/** The decoder after the main process's production build step. */
+async function bundledDecoder(): Promise<typeof import("../videoDecoder")> {
+  const output = await build({
+    configFile: false,
+    logLevel: "silent",
+    build: {
+      write: false,
+      minify: false,
+      lib: {
+        entry: path.join(import.meta.dirname, "../videoDecoder.ts"),
+        formats: ["cjs"],
+      },
+      rollupOptions: { external: ["electron", /^node:/u] },
+    },
+  });
+  const [{ output: chunks }] = output as { output: { code: string }[] }[];
+  const bundle = { exports: {} as typeof import("../videoDecoder") };
+  const load = createRequire(import.meta.filename);
+  runInThisContext(`(require, module, exports) => {${chunks[0].code}\n}`)(
+    (id: string) => (id === "electron" ? electron : (load(id) as unknown)),
+    bundle,
+    bundle.exports,
+  );
+  return bundle.exports;
+}
 
 describe("createVideoDecoder", () => {
   it("serves only the job's file and closes the view afterwards", async () => {
@@ -154,4 +202,66 @@ describe("createVideoDecoder", () => {
     ]);
     expect(peak).toBe(1);
   });
+
+  // Electron destroys a view's page when the view is garbage-collected, and
+  // the page's pending executeJavaScript call then never settles. Bundling
+  // inlines single-use variables, so this runs the code the way it ships.
+  it("keeps the view alive until the job ends once bundled", async () => {
+    const bundled = await bundledDecoder();
+    setFlagsFromString("--expose-gc");
+    const collectGarbage = runInNewContext("gc") as () => void;
+    let alive: boolean | undefined;
+    electron.state.execute = async () => {
+      for (let round = 0; round < 3; round += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        collectGarbage();
+      }
+      alive = electron.state.views[0].deref() !== undefined;
+      return { ok: true, result };
+    };
+    await bundled.createVideoDecoder().decode({
+      path: path.join(root, "clip.mp4"),
+      startSeconds: 0,
+    });
+    expect(alive).toBe(true);
+  });
+
+  it.each([
+    ["destroyed", []],
+    ["render-process-gone", [{}, { reason: "oom" }]],
+  ])(
+    "fails at once when the page is lost (%s)",
+    async (name, args) => {
+      electron.state.execute = () => {
+        electron.state.contents.at(-1)!.emit(name, ...args);
+        return new Promise(() => undefined);
+      };
+      const decoder = createVideoDecoder();
+      await expect(
+        decoder.decode({ path: path.join(root, "a.mp4"), startSeconds: 0 }),
+      ).rejects.toThrow(/stopped unexpectedly/);
+      // The next video still gets its turn.
+      electron.state.execute = () => Promise.resolve({ ok: true, result });
+      await expect(
+        decoder.decode({ path: path.join(root, "b.mp4"), startSeconds: 0 }),
+      ).resolves.toEqual(result);
+    },
+    1_000,
+  );
+
+  it("gives up on a page that never loads", async () => {
+    vi.useFakeTimers();
+    const loadURL = vi
+      .spyOn(electron.FakeContents.prototype, "load")
+      .mockReturnValue(new Promise(() => undefined));
+    const job = createVideoDecoder().decode({
+      path: path.join(root, "clip.mp4"),
+      startSeconds: 0,
+    });
+    const outcome = expect(job).rejects.toThrow(/longer than 3 minutes/);
+    await vi.advanceTimersByTimeAsync(VIDEO_DECODE_TIMEOUT_MS);
+    await outcome;
+    expect(electron.state.contents[0].close).toHaveBeenCalled();
+    loadURL.mockRestore();
+  }, 1_000);
 });

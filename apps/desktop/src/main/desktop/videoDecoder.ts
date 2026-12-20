@@ -40,6 +40,10 @@ export function createVideoDecoder(): {
   decode(request: VideoDecodeRequest): Promise<VideoDecodeResult>;
 } {
   const files = new Map<string, string>();
+  // Electron destroys a view's page once the view is garbage-collected, and a
+  // script still running in it then never settles. A local variable is not
+  // enough: bundling inlines it away, so running views are held here.
+  const views = new Set<WebContentsView>();
   let ready = false;
   let queue: Promise<unknown> = Promise.resolve();
 
@@ -94,12 +98,30 @@ export function createVideoDecoder(): {
         spellcheck: false,
       },
     });
+    views.add(view);
     const contents = view.webContents;
     contents.setAudioMuted(true);
     contents.setWindowOpenHandler(() => ({ action: "deny" }));
     contents.on("will-navigate", (event) => event.preventDefault());
     let timer: NodeJS.Timeout | undefined;
-    try {
+    // Covers the whole job, loading the page included: without it one stuck
+    // page would hold up every later video.
+    const failed = new Promise<never>((_resolve, reject) => {
+      const lost = () =>
+        reject(new Error("The video decoder stopped unexpectedly."));
+      contents.on("destroyed", lost);
+      contents.on("render-process-gone", lost);
+      timer = setTimeout(
+        () =>
+          reject(
+            new Error(
+              `Decoding took longer than ${VIDEO_DECODE_TIMEOUT_MS / 60_000} minutes.`,
+            ),
+          ),
+        VIDEO_DECODE_TIMEOUT_MS,
+      );
+    });
+    const decodeInPage = async (): Promise<VideoDecodeResult> => {
       await contents.loadURL(`${ORIGIN}/`);
       const args: VideoDecodeArgs = {
         url: `${ORIGIN}/media/${token}`,
@@ -116,33 +138,21 @@ export function createVideoDecoder(): {
       };
       // A rejection crossing executeJavaScript loses its message, so the
       // page settles with an outcome instead.
-      const decoding = (
-        contents.executeJavaScript(
-          `(${decodeVideoInPage.toString()})(${JSON.stringify(args)}).then(` +
-            `(result) => ({ ok: true, result }),` +
-            `(error) => ({ ok: false, error: String((error && error.message) || error) }))`,
-        ) as Promise<
-          { ok: true; result: VideoDecodeResult } | { ok: false; error: string }
-        >
-      ).then((outcome) => {
-        if (!outcome.ok) throw new Error(outcome.error);
-        return outcome.result;
-      });
-      const timeout = new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(
-          () =>
-            reject(
-              new Error(
-                `Decoding took longer than ${VIDEO_DECODE_TIMEOUT_MS / 60_000} minutes.`,
-              ),
-            ),
-          VIDEO_DECODE_TIMEOUT_MS,
-        );
-      });
-      return await Promise.race([decoding, timeout]);
+      const outcome = (await contents.executeJavaScript(
+        `(${decodeVideoInPage.toString()})(${JSON.stringify(args)}).then(` +
+          `(result) => ({ ok: true, result }),` +
+          `(error) => ({ ok: false, error: String((error && error.message) || error) }))`,
+      )) as
+        { ok: true; result: VideoDecodeResult } | { ok: false; error: string };
+      if (!outcome.ok) throw new Error(outcome.error);
+      return outcome.result;
+    };
+    try {
+      return await Promise.race([decodeInPage(), failed]);
     } finally {
       if (timer) clearTimeout(timer);
       files.delete(token);
+      views.delete(view);
       if (!contents.isDestroyed()) contents.close();
     }
   };
