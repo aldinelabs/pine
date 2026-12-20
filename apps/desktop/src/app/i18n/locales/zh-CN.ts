@@ -1860,7 +1860,7 @@ export default {
         failed: "失败",
         steps: "执行了 {count} 步操作",
         thinking: "思考中",
-        writing: "正在撰写",
+        writing: "正在撰写回复",
         preparing: "正在准备工具调用",
         working: "工作中",
         done: "已完成",
