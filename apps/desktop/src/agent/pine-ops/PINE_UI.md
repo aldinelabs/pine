@@ -1718,7 +1718,8 @@ the user opens themselves do not pulse.
   and a highlighted tip (lightbulb) or caution (amber warning sign). The
   footer has one dot per step (click to jump; none for a one-page guide), Previous (from the second
   step), and Next, which reads Done on the last step and closes the guide.
-  Left and Right arrows move between steps. Guides so far: "Tool calls and
+  Left and Right arrows move between steps. The dialog keeps one height, and
+  longer text scrolls. Guides so far: "Tool calls and
   approvals" (what tool calls are, the four approval modes, the approval
   card, good habits), "Context and tokens" (what the context is, tokens
   and cost, compaction, keeping the context lean), "Models and providers"

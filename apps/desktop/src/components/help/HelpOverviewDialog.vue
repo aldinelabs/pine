@@ -100,7 +100,7 @@ const open = computed({
     <DialogContent
       data-testid="help-overview"
       :class="[
-        'flex max-h-[min(85vh,40rem)] flex-col sm:max-w-lg',
+        'flex h-[min(85vh,40rem)] flex-col sm:max-w-lg',
         PHONE_FULLSCREEN_DIALOG,
       ]"
     >
