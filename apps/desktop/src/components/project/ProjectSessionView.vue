@@ -92,6 +92,7 @@ import { useSideChatStore } from "@/stores/sideChat";
 import type { PineToolCall } from "@/shared/sessions";
 import type { PineAuthoringTarget } from "@/shared/sessionMutators";
 import { toolFileRequest } from "./toolViewAdapter";
+import { leaveWelcome } from "./welcomeLeave";
 import { markdownFileLinkOpener } from "@/components/markdown/fileLink";
 import ProjectTranscriptOutline from "./ProjectTranscriptOutline.vue";
 import { createTurnOutlines, type TurnOutline } from "./transcriptOutline";
@@ -257,8 +258,10 @@ const isLoadingMessages = computed(
  * The new-session welcome, for a draft or an empty session. A session Live
  * Context started stays blank instead, and a session whose summary has not
  * arrived yet shows nothing, so the welcome never flashes before it does.
+ * It goes as soon as the first message is sent, not when it shows.
  */
 const showsWelcome = computed(() => {
+  if (isRunning.value) return false;
   if (renderedMessages.value.length || isLoadingMessages.value) return false;
   if (!props.sessionId) return true;
   const summary = tabState.value?.summary;
@@ -393,6 +396,12 @@ const assistantJoins = computed(() => {
     });
   return { rows, typing };
 });
+
+/** Sending the first message fades the welcome out; anything else swaps it. */
+function leaveWelcomeOnSend(element: Element, done: () => void): void {
+  if (isRunning.value) leaveWelcome(element, done);
+  else done();
+}
 
 /** The typing bubble going: backward when the turn stayed quiet. */
 function leaveTyping(element: Element, done: () => void): void {
@@ -1164,11 +1173,13 @@ async function handleDrop(event: DragEvent): Promise<void> {
           @quote="quoteSelection"
           @follow-up="followUpSelection"
         />
-        <ProjectSessionParallaxBackground
-          v-if="isNewConversation && !hasSubmittedPrompt && !isPhone"
-          :active="isShown"
-          class="-z-10"
-        />
+        <Transition :css="false" @leave="leaveWelcomeOnSend">
+          <ProjectSessionParallaxBackground
+            v-if="isNewConversation && !hasSubmittedPrompt && !isPhone"
+            :active="isShown"
+            class="-z-10"
+          />
+        </Transition>
 
         <div
           v-if="
@@ -1222,26 +1233,28 @@ async function handleDrop(event: DragEvent): Promise<void> {
                   {{ weChatOriginLabel }}
                 </span>
               </div>
-              <Empty v-if="showsWelcome">
-                <EmptyHeader>
-                  <PineCharacter decorative size="lg" />
-                  <EmptyTitle class="font-semibold">
-                    {{
-                      isAssistant
-                        ? t("assistant.emptyTitle")
-                        : t("project.transcript.emptyTitle")
-                    }}
-                  </EmptyTitle>
-                  <EmptyDescription>
-                    {{
-                      isAssistant
-                        ? t("assistant.emptyDescription")
-                        : t("project.transcript.emptyDescription")
-                    }}
-                  </EmptyDescription>
-                  <SwitchComputerButton />
-                </EmptyHeader>
-              </Empty>
+              <Transition :css="false" @leave="leaveWelcomeOnSend">
+                <Empty v-if="showsWelcome">
+                  <EmptyHeader>
+                    <PineCharacter decorative size="lg" />
+                    <EmptyTitle class="font-semibold">
+                      {{
+                        isAssistant
+                          ? t("assistant.emptyTitle")
+                          : t("project.transcript.emptyTitle")
+                      }}
+                    </EmptyTitle>
+                    <EmptyDescription>
+                      {{
+                        isAssistant
+                          ? t("assistant.emptyDescription")
+                          : t("project.transcript.emptyDescription")
+                      }}
+                    </EmptyDescription>
+                    <SwitchComputerButton />
+                  </EmptyHeader>
+                </Empty>
+              </Transition>
 
               <MessageScrollerItem
                 v-for="(message, index) in renderedMessages"

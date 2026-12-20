@@ -350,8 +350,9 @@ describe("ProjectSessionView file drop", () => {
       wrapper.find('[data-slot="session-parallax-background"]').exists(),
     ).toBe(true);
     expect(
-      wrapper.get('[data-slot="session-parallax-background"]').element
-        .parentElement,
+      wrapper
+        .get('[data-slot="session-parallax-background"]')
+        .element.closest("transition-stub")?.parentElement,
     ).toBe(wrapper.get('[data-slot="session-transcript-region"]').element);
     expect(wrapper.text()).toContain("不妨大胆想象");
     expect(wrapper.text()).toContain(
@@ -389,7 +390,7 @@ describe("ProjectSessionView file drop", () => {
     wrapper.unmount();
   });
 
-  it("removes the parallax background as soon as a new prompt is submitted", async () => {
+  it("removes the welcome and its background as soon as a new prompt is submitted", async () => {
     const { wrapper } = mountView();
     const sessionStore = useSessionStore();
     vi.spyOn(sessionStore, "prompt").mockImplementation(
@@ -404,6 +405,8 @@ describe("ProjectSessionView file drop", () => {
     expect(
       wrapper.find('[data-slot="session-parallax-background"]').exists(),
     ).toBe(false);
+    // Not once the session exists: that takes a few frames or more.
+    expect(wrapper.text()).not.toContain("不妨大胆想象");
     expect(useContentTabsStore().tabs[0]).toMatchObject({ state: "creating" });
     wrapper.unmount();
   });

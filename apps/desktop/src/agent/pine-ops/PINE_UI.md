@@ -271,7 +271,8 @@ Tab bar ("Open content"):
 
 From top to bottom:
 
-1. Transcript. Empty sessions show "Dare the impossible". Otherwise it lists
+1. Transcript. Empty sessions show "Dare the impossible", which
+   fades out as the first message is sent. Otherwise it lists
    messages in order:
    - user messages, with Copy message and Edit message (editing resends);
    - assistant replies, with reasoning markers ("Thinking…", "Thought for …").
