@@ -77,9 +77,12 @@ export default {
       export: "Export",
       exportCsv: "CSV (.csv)",
       exportExcel: "Excel (.xlsx)",
+      exportJpg: "Image (.jpg)",
       exportSuccess: "Table exported",
       exportFailedTitle: "Couldn’t export the table",
       exportFailedDescription: "Try again, or save it to a different location.",
+      exportTooLarge:
+        "This table is too large for one image. Export it as CSV or Excel instead.",
       search: "Search rows",
       matches: "{count} of {total} rows",
       sortBy: "Sort by {column}",

@@ -6,6 +6,7 @@ import {
   type TableData,
   type TableExportFormat,
 } from "@/lib/tableExport";
+import { TableImageTooLargeError } from "@/lib/tableImage";
 
 function timestamp(date: Date): string {
   const pad = (value: number) => String(value).padStart(2, "0");
@@ -39,7 +40,10 @@ export function useMarkdownTableExport() {
       handleError(error, {
         id: "markdown.table.export",
         title: t("markdown.table.exportFailedTitle"),
-        description: t("markdown.table.exportFailedDescription"),
+        description:
+          error instanceof TableImageTooLargeError
+            ? t("markdown.table.exportTooLarge")
+            : t("markdown.table.exportFailedDescription"),
       });
       return false;
     }

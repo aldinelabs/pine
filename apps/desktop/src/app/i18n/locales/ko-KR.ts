@@ -76,9 +76,12 @@ export default {
       export: "내보내기",
       exportCsv: "CSV (.csv)",
       exportExcel: "Excel (.xlsx)",
+      exportJpg: "이미지 (.jpg)",
       exportSuccess: "표를 내보냈습니다",
       exportFailedTitle: "표를 내보낼 수 없습니다",
       exportFailedDescription: "다시 시도하거나 다른 위치에 저장하세요.",
+      exportTooLarge:
+        "표가 너무 커서 한 장의 이미지로 만들 수 없습니다. CSV 또는 Excel로 내보내세요.",
       search: "행 검색",
       matches: "{total}행 중 {count}행",
       sortBy: "{column} 기준 정렬",

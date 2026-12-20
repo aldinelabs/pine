@@ -20,6 +20,7 @@ interface InlineNode {
 
 interface CellLike {
   children?: unknown;
+  align?: "left" | "right" | "center";
 }
 
 interface TableLike {
@@ -61,6 +62,7 @@ export function markdownCellText(cell: CellLike): string {
 export function markdownTableData(table: TableLike): TableData {
   return {
     header: table.header.cells.map(markdownCellText),
+    align: table.header.cells.map((cell) => cell.align),
     rows: table.rows.map((row) => row.cells.map(markdownCellText)),
   };
 }

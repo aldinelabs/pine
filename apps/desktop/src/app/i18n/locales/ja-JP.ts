@@ -77,9 +77,12 @@ export default {
       export: "エクスポート",
       exportCsv: "CSV（.csv）",
       exportExcel: "Excel（.xlsx）",
+      exportJpg: "画像（.jpg）",
       exportSuccess: "表をエクスポートしました",
       exportFailedTitle: "表をエクスポートできませんでした",
       exportFailedDescription: "もう一度試すか、別の場所に保存してください。",
+      exportTooLarge:
+        "表が大きすぎて 1 枚の画像にできません。CSV または Excel でエクスポートしてください。",
       search: "行を検索",
       matches: "{total} 行中 {count} 行",
       sortBy: "{column}で並べ替え",

@@ -68,6 +68,8 @@ function exportedFileFilters(fileName: string): Electron.FileFilter[] {
   if (extension === "csv") return [{ name: "CSV", extensions: ["csv"] }];
   if (extension === "xlsx")
     return [{ name: "Excel Workbook", extensions: ["xlsx"] }];
+  if (extension === "jpg" || extension === "jpeg")
+    return [{ name: "JPEG Image", extensions: ["jpg", "jpeg"] }];
   return [];
 }
 

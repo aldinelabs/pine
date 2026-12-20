@@ -57,6 +57,12 @@ async function exportAs(format: TableExportFormat): Promise<void> {
       >
         {{ t("markdown.table.exportExcel") }}
       </DropdownMenuItem>
+      <DropdownMenuItem
+        data-testid="markdown-table-export-jpg"
+        @select="exportAs('jpg')"
+      >
+        {{ t("markdown.table.exportJpg") }}
+      </DropdownMenuItem>
     </DropdownMenuContent>
   </DropdownMenu>
 </template>

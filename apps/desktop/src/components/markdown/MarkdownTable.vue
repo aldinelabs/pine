@@ -133,6 +133,7 @@ function sortState(column: number): "ascending" | "descending" | "none" {
 function exportedTable() {
   return {
     header: data.value.header,
+    align: data.value.align,
     rows: rowIndexes.value.map((index) => data.value.rows[index] ?? []),
   };
 }

@@ -77,10 +77,13 @@ export default {
       export: "Exportar",
       exportCsv: "CSV (.csv)",
       exportExcel: "Excel (.xlsx)",
+      exportJpg: "Imagen (.jpg)",
       exportSuccess: "Tabla exportada",
       exportFailedTitle: "No se pudo exportar la tabla",
       exportFailedDescription:
         "Inténtalo de nuevo o guárdala en otra ubicación.",
+      exportTooLarge:
+        "La tabla es demasiado grande para una sola imagen. Expórtala como CSV o Excel.",
       search: "Buscar filas",
       matches: "{count} de {total} filas",
       sortBy: "Ordenar por {column}",

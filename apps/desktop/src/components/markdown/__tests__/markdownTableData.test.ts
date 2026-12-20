@@ -11,6 +11,7 @@ describe("markdownTableData", () => {
     );
     expect(markdownTableData(table as never)).toEqual({
       header: ["Name", "Detail"],
+      align: ["left", "left"],
       rows: [["Pine v1", "logo a\nb x^2 old"]],
     });
   });

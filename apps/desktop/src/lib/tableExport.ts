@@ -1,12 +1,15 @@
 import JSZip from "jszip";
+import { tableToJpeg } from "./tableImage";
 
 /** A table as plain text: one header row and its body rows. */
 export interface TableData {
   header: string[];
   rows: string[][];
+  /** Each column's alignment, where the source gives one. */
+  align?: ("left" | "right" | "center" | undefined)[];
 }
 
-export type TableExportFormat = "csv" | "xlsx";
+export type TableExportFormat = "csv" | "xlsx" | "jpg";
 
 /** Pads every row to the header's width so the file stays rectangular. */
 function rectangular(table: TableData): string[][] {
@@ -194,8 +197,10 @@ export async function exportTable(
       fileName: `${baseName}.csv`,
       data: new TextEncoder().encode(tableToCsv(table)),
     };
-  return {
-    fileName: `${baseName}.xlsx`,
-    data: await tableToXlsx(table),
-  };
+  if (format === "xlsx")
+    return {
+      fileName: `${baseName}.xlsx`,
+      data: await tableToXlsx(table),
+    };
+  return { fileName: `${baseName}.jpg`, data: await tableToJpeg(table) };
 }

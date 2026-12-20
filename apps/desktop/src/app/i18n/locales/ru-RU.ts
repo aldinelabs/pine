@@ -77,10 +77,13 @@ export default {
       export: "Экспорт",
       exportCsv: "CSV (.csv)",
       exportExcel: "Excel (.xlsx)",
+      exportJpg: "Изображение (.jpg)",
       exportSuccess: "Таблица экспортирована",
       exportFailedTitle: "Не удалось экспортировать таблицу",
       exportFailedDescription:
         "Попробуйте ещё раз или сохраните в другое место.",
+      exportTooLarge:
+        "Таблица слишком велика для одного изображения. Экспортируйте её в CSV или Excel.",
       search: "Поиск по строкам",
       matches: "Строк: {count} из {total}",
       sortBy: "Сортировать по столбцу «{column}»",

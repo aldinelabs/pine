@@ -315,8 +315,9 @@ From top to bottom:
      view and the rows fading out at an edge where more can be scrolled to.
      Above such a table, a "Search rows" box filters its rows (the row
      count beside it becomes "N of M rows"), and an Export menu offers
-     CSV (.csv) and Excel (.xlsx), asks where to save the file and saves the
-     rows as currently filtered and sorted;
+     CSV (.csv), Excel (.xlsx) and Image (.jpg), asks where to save the
+     file and saves the rows as currently filtered and sorted. A table too
+     long for one image asks to be exported as CSV or Excel instead;
    - opening approach: unless it can answer right away, the agent opens its
      turn with a short paragraph on how it will go about the request: for a
      task, the rough plan and the boundaries and principles it will follow;

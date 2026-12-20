@@ -78,10 +78,13 @@ export default {
       export: "Exporter",
       exportCsv: "CSV (.csv)",
       exportExcel: "Excel (.xlsx)",
+      exportJpg: "Image (.jpg)",
       exportSuccess: "Tableau exporté",
       exportFailedTitle: "Impossible d’exporter le tableau",
       exportFailedDescription:
         "Réessayez ou enregistrez-le à un autre emplacement.",
+      exportTooLarge:
+        "Le tableau est trop grand pour une seule image. Exportez-le en CSV ou Excel.",
       search: "Rechercher des lignes",
       matches: "{count} lignes sur {total}",
       sortBy: "Trier par {column}",
