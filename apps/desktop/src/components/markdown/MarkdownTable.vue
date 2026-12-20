@@ -149,9 +149,10 @@ const scrollbarHeight = ref(0);
 function measure(): void {
   const box = scrollElement.value;
   scrollbarHeight.value = box ? box.offsetHeight - box.clientHeight : 0;
-  headerHeight.value = Math.ceil(
-    box?.querySelector(":scope thead")?.getBoundingClientRect().height ?? 0,
-  );
+  // Unrounded: the fade must start exactly at the header's bottom edge. A
+  // rounded-up height left a sliver of unfaded row below the header.
+  headerHeight.value =
+    box?.querySelector(":scope thead")?.getBoundingClientRect().height ?? 0;
   const rows = box?.querySelectorAll(":scope tbody > tr");
   const last = rows?.[VISIBLE_ROW_COUNT - 1];
   if (!box || !scrollable.value || !last || rows.length <= VISIBLE_ROW_COUNT) {
