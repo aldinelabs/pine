@@ -1,11 +1,13 @@
 import { flushPromises, mount } from "@vue/test-utils";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { createPinia, setActivePinia } from "pinia";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
 import { Switch } from "@/components/ui/switch";
 import {
   DEFAULT_REMOTE_STATUS,
   type RemoteStatus,
 } from "@/shared/remoteControl";
+import { useUpdaterStore } from "@/stores/updater";
 import RelayRemoteSettings from "../RelayRemoteSettings.vue";
 
 const device = {
@@ -35,6 +37,8 @@ function mountWith(pine: Record<string, unknown>, locale = "en-US") {
     global: { plugins: [createAppI18n(locale as "en-US" | "zh-CN")] },
   });
 }
+
+beforeEach(() => setActivePinia(createPinia()));
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -74,6 +78,74 @@ describe("relay remote settings", () => {
         .get('[data-testid="pine-relay-remote-pair"]')
         .attributes("disabled"),
     ).toBeDefined();
+    wrapper.unmount();
+  });
+
+  it("warns that it is paused and opens the update", async () => {
+    const update = {
+      changelog: "Changes",
+      internalVersion: "0.30.0",
+      publishedAt: "2026-12-20",
+      version: "0.30.0",
+    };
+    const wrapper = mountWith({
+      getRemoteControl: vi.fn().mockResolvedValue({
+        ...enabled,
+        outdated: { installedVersion: "0.29.0", pageVersion: "0.30.0" },
+      }),
+      checkForUpdate: vi
+        .fn()
+        .mockResolvedValue({ status: "available", update }),
+    });
+    await flushPromises();
+    const warning = wrapper.get('[data-testid="pine-relay-remote-outdated"]');
+    expect(warning.text()).toContain("Remote control is paused");
+    expect(warning.text()).toContain("0.29.0");
+    expect(warning.text()).toContain("0.30.0");
+    expect(
+      wrapper
+        .get('[data-testid="pine-relay-remote-pair"]')
+        .attributes("disabled"),
+    ).toBeDefined();
+    // The switch still works: the pause is not the user's choice.
+    expect(wrapper.getComponent(Switch).props()).toMatchObject({
+      modelValue: true,
+      disabled: false,
+    });
+    await wrapper
+      .get('[data-testid="pine-relay-remote-update"]')
+      .trigger("click");
+    await flushPromises();
+    expect(useUpdaterStore().isDialogOpen).toBe(true);
+    wrapper.unmount();
+  });
+
+  it("drops the warning and the code as the pause starts and ends", async () => {
+    let push: ((status: RemoteStatus) => void) | undefined;
+    const wrapper = mountWith({
+      getRemoteControl: vi.fn().mockResolvedValue(enabled),
+      startRemotePairing: vi.fn().mockResolvedValue(pairing),
+      onRemoteControlChanged: (listener: (status: RemoteStatus) => void) => {
+        push = listener;
+        return () => undefined;
+      },
+    });
+    await flushPromises();
+    await wrapper
+      .get('[data-testid="pine-relay-remote-pair"]')
+      .trigger("click");
+    await flushPromises();
+    push!({
+      ...enabled,
+      outdated: { installedVersion: "0.29.0", pageVersion: "0.30.0" },
+    });
+    await flushPromises();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    const warning = '[data-testid="pine-relay-remote-outdated"]';
+    expect(wrapper.find(warning).exists()).toBe(true);
+    push!(enabled);
+    await flushPromises();
+    expect(wrapper.find(warning).exists()).toBe(false);
     wrapper.unmount();
   });
 

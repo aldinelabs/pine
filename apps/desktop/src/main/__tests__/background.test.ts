@@ -19,6 +19,7 @@ describe("tray menu", () => {
     quickComposerEnabled: true,
     webAccess: false,
     relayRemote: false,
+    relayOutdated: false,
     remoteControl: false,
     runningSessions: 0,
     wechat: false,
@@ -134,6 +135,17 @@ describe("tray menu", () => {
         entry.type === "toggle" && entry.action === "toggle-relay-remote",
     );
     expect(relay).toMatchObject({ checked: true, enabled: true });
+  });
+
+  it("says when Aldine is paused until Pine is updated", () => {
+    const state = { ...idle, webAccess: true, relayRemote: true };
+    const paused = "Remote Control paused: update Pine";
+    const labels = (relayOutdated: boolean) =>
+      trayMenu({ ...state, relayOutdated }, false).flatMap((entry) =>
+        entry.type === "status" ? [entry.label] : [],
+      );
+    expect(labels(true)).toContain(paused);
+    expect(labels(false)).not.toContain(paused);
   });
 
   it("places the WeChat switch after Aldine and before the settings", () => {

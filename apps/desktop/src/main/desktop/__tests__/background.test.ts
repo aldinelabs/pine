@@ -60,6 +60,7 @@ const idle: TrayState = {
   quickComposerEnabled: false,
   webAccess: false,
   relayRemote: false,
+  relayOutdated: false,
   remoteControl: false,
   runningSessions: 0,
   wechat: false,

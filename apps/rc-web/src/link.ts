@@ -28,6 +28,8 @@ export type LinkFailure =
   | "declined"
   /** The computer cannot accept devices right now. */
   | "unavailable"
+  /** The computer's Pine is too old for this page. */
+  | "outdated"
   /** The devices could not reach each other. */
   | "failed";
 
@@ -56,6 +58,15 @@ export interface LinkOptions {
 export interface Link {
   tunnel: TunnelClient;
   close(): void;
+}
+
+/** Why the computer turned the offer down, or nothing when it answered. */
+export function refusal(
+  reply: Record<string, unknown>,
+): LinkFailure | undefined {
+  if (reply.type === "declined") return "declined";
+  if (reply.type !== "unavailable") return undefined;
+  return reply.reason === "outdated" ? "outdated" : "unavailable";
 }
 
 function withTimeout<T>(promise: Promise<T>, ms: number, failure: LinkFailure) {
@@ -161,8 +172,8 @@ export async function connect(options: LinkOptions): Promise<Link> {
       options.answerTimeoutMs,
       "offline",
     );
-    if (reply.type === "declined") throw new LinkError("declined");
-    if (reply.type === "unavailable") throw new LinkError("unavailable");
+    const refused = refusal(reply);
+    if (refused) throw new LinkError(refused);
     const verified = await verifyAnswer(reply.answer, {
       offer,
       now: Date.now(),

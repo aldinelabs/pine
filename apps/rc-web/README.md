@@ -5,8 +5,12 @@ The page other devices open for Pine's Remote Control, served at
 paired computers in IndexedDB, and opens one WebRTC DataChannel to the
 desktop. A service worker sends every request from the embedded
 `/pine/<token>/` page through that channel to the desktop's local web
-server, so the device runs the desktop's own web interface, whatever version
-it is.
+server, so the device runs the desktop's own web interface.
+
+The build writes the version in `apps/desktop/package.json` to
+`/version.json`. A desktop that is a big release behind it pauses Remote
+Control until it is updated; see
+[远程控制](../../docs/architecture/remote-control.md#版本).
 
 It is a static site with no server code. The signaling service it talks to is
 `apps/rc-signal`; the protocol is `packages/rc-protocol`.

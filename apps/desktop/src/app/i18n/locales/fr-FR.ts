@@ -163,6 +163,10 @@ export default {
         "Associez n'importe quel appareil par code QR ou par lien. Sans redirection de ports, chiffré de bout en bout.",
       needsWebAccess:
         "Les autres appareils se connectent via l'accès par navigateur. Activez d'abord « Accès par navigateur » ci-dessous.",
+      outdatedTitle: "Le contrôle à distance est en pause",
+      outdatedDescription:
+        "Pine {version} sur cet ordinateur est en retard sur la page de contrôle à distance ({page}) ; les autres appareils ne peuvent donc pas se connecter via Aldine pour le moment. Il se réactivera automatiquement après la mise à jour de Pine.",
+      updatePine: "Mettre à jour Pine",
       pair: "Associer un appareil",
       pairTitle: "Associer un appareil",
       pairDescription:

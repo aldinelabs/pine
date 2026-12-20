@@ -433,6 +433,8 @@ export class PineCore {
       web: () => this.web.server.loopbackAccess(),
       pageOrigin: process.env.PINE_RC_PAGE_ORIGIN || DEFAULT_PAGE_ORIGIN,
       hostName: hostname().replace(/\.local$/, ""),
+      version: host.version,
+      releasedVersion: host.releasedVersion?.bind(host),
       approve: (request) =>
         host.approveRemotePairing?.(request) ?? Promise.resolve(false),
       onChange: () => host.remoteControlChanged?.(this.remote.status()),

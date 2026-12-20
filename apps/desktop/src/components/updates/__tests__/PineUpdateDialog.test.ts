@@ -1,0 +1,135 @@
+import { flushPromises, mount } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { defineComponent, h } from "vue";
+import { createAppI18n } from "@/app/i18n";
+import {
+  DEFAULT_REMOTE_STATUS,
+  type RemoteStatus,
+} from "@/shared/remoteControl";
+import { useUpdaterStore } from "@/stores/updater";
+import PineUpdateDialog from "../PineUpdateDialog.vue";
+
+const paused: RemoteStatus = {
+  ...DEFAULT_REMOTE_STATUS,
+  enabled: true,
+  webAccessOn: true,
+  outdated: { installedVersion: "0.29.0", pageVersion: "0.30.0" },
+};
+
+function query(selector: string): HTMLElement | null {
+  return document.querySelector<HTMLElement>(selector);
+}
+
+function button(label: string): HTMLElement {
+  const found = [...document.querySelectorAll("button")].find(
+    (element) => element.textContent?.trim() === label,
+  );
+  if (!found) throw new Error(`No button "${label}".`);
+  return found;
+}
+
+const warning = () => query('[data-testid="pine-remote-paused"]');
+
+describe("update dialog", () => {
+  let downloadUpdate: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => setActivePinia(createPinia()));
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  async function open(pine: Record<string, unknown>) {
+    downloadUpdate = vi.fn().mockResolvedValue({ ready: true });
+    Object.defineProperty(window, "pine", {
+      configurable: true,
+      value: { downloadUpdate, ...pine },
+    });
+    const updater = useUpdaterStore();
+    updater.update = {
+      changelog: "- Changes",
+      internalVersion: "0.30.0",
+      publishedAt: "2026-12-20",
+      version: "0.30.0",
+    };
+    updater.phase = "available";
+    updater.isDialogOpen = true;
+    const wrapper = mount(
+      defineComponent(
+        () => () =>
+          h(PineUpdateDialog, {
+            open: updater.isDialogOpen,
+            "onUpdate:open": (value: boolean) => (updater.isDialogOpen = value),
+          }),
+      ),
+      {
+        attachTo: document.body,
+        global: {
+          plugins: [createAppI18n("en-US")],
+          stubs: { MarkdownContent: true },
+        },
+      },
+    );
+    await flushPromises();
+    return { updater, wrapper };
+  }
+
+  it("warns when the update is put off while Remote Control is paused", async () => {
+    const { updater, wrapper } = await open({
+      getRemoteControl: vi.fn().mockResolvedValue(paused),
+    });
+    expect(warning()).toBeNull();
+    button("Later").click();
+    await flushPromises();
+    expect(updater.isDialogOpen).toBe(false);
+    expect(warning()?.textContent).toContain("Remote control is paused");
+    expect(warning()?.textContent).toContain("0.29.0");
+
+    button("Later").click();
+    await flushPromises();
+    expect(warning()).toBeNull();
+    expect(updater.isDialogOpen).toBe(false);
+    expect(downloadUpdate).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
+  it("also warns after the close button, and can start the update", async () => {
+    const { updater, wrapper } = await open({
+      getRemoteControl: vi.fn().mockResolvedValue(paused),
+    });
+    query('[data-slot="dialog-close"]')!.click();
+    await flushPromises();
+    query('[data-testid="pine-remote-paused-update"]')!.click();
+    await flushPromises();
+    expect(warning()).toBeNull();
+    expect(updater.isDialogOpen).toBe(true);
+    expect(downloadUpdate).toHaveBeenCalledOnce();
+    wrapper.unmount();
+  });
+
+  it.each([
+    [
+      "is off",
+      { getRemoteControl: () => Promise.resolve(DEFAULT_REMOTE_STATUS) },
+    ],
+    [
+      "is on and current",
+      {
+        getRemoteControl: () =>
+          Promise.resolve({ ...paused, outdated: undefined }),
+      },
+    ],
+    [
+      "cannot be read",
+      { getRemoteControl: () => Promise.reject(new Error("no core")) },
+    ],
+    ["does not exist, as in a browser", {}],
+  ])("just closes when Remote Control %s", async (_case, pine) => {
+    const { updater, wrapper } = await open(pine);
+    button("Later").click();
+    await flushPromises();
+    expect(updater.isDialogOpen).toBe(false);
+    expect(warning()).toBeNull();
+    wrapper.unmount();
+  });
+});

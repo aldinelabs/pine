@@ -23,6 +23,11 @@ export interface RemoteStatus {
   devices: RemoteDevice[];
   /** Devices reach Pine through the local web server, so it must be running. */
   webAccessOn: boolean;
+  /**
+   * Present while Remote Control is on but paused, because this Pine is a big
+   * release behind the remote page. Updating Pine ends it.
+   */
+  outdated?: { installedVersion: string; pageVersion: string };
 }
 
 export interface RenameRemoteDeviceRequest {

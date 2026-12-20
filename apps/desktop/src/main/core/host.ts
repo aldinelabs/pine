@@ -77,6 +77,11 @@ export interface PineHost {
    * Control. Without it, no device can pair.
    */
   approveRemotePairing?(request: { fingerprint: string }): Promise<boolean>;
+  /**
+   * The newest released version Pine can install here, or undefined when it
+   * cannot update itself. Remote Control compares it with the remote page.
+   */
+  releasedVersion?(): Promise<string | undefined>;
   /** Remote Control's pairing, devices or connections changed. */
   remoteControlChanged?(status: RemoteStatus): void;
   /** Sleep, lock and idle signals; automations' system triggers need them. */

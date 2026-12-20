@@ -152,6 +152,10 @@ export default {
       description: "扫码或打开链接配对任意设备，无需端口转发，内容端到端加密。",
       needsWebAccess:
         "其他设备通过浏览器访问连接 Pine，请先开启下方的「浏览器访问」。",
+      outdatedTitle: "远程控制已暂停",
+      outdatedDescription:
+        "这台电脑上的 Pine {version} 落后于远程控制页面（{page}），其他设备暂时无法经 Aldine 连接。更新 Pine 后会自动恢复。",
+      updatePine: "更新 Pine",
       pair: "配对新设备",
       pairTitle: "配对新设备",
       pairDescription:

@@ -362,20 +362,7 @@ export class AppUpdater {
     }
     if (!this.options.manifestUrl) return { status: "unconfigured" };
 
-    const checkUrl = new URL(this.options.manifestUrl);
-    checkUrl.searchParams.set("check", String(Date.now()));
-    const response = await this.fetchImpl(checkUrl, {
-      cache: "no-store",
-      redirect: "error",
-      signal: AbortSignal.timeout(15_000),
-    });
-    if (!response.ok) {
-      throw new Error(`Update check failed with HTTP ${response.status}`);
-    }
-    const manifest = parseUpdateManifest(
-      await response.json(),
-      this.options.manifestUrl,
-    );
+    const manifest = await this.readManifest(this.options.manifestUrl);
     if (compareVersions(manifest.version, this.options.currentVersion) <= 0) {
       this.update = null;
       return { status: "current" };
@@ -401,6 +388,35 @@ export class AppUpdater {
         version: manifest.version,
       },
     };
+  }
+
+  /**
+   * The newest version this computer can install, or undefined when Pine
+   * cannot update itself here. Unlike `check`, it leaves the update being
+   * offered or downloaded alone.
+   */
+  async releasedVersion(): Promise<string | undefined> {
+    const { arch, manifestUrl, platform } = this.options;
+    if (!["darwin", "win32"].includes(platform) || !manifestUrl)
+      return undefined;
+    const manifest = await this.readManifest(manifestUrl);
+    return manifest.assets[`${platform}-${arch}`]
+      ? manifest.version
+      : undefined;
+  }
+
+  private async readManifest(manifestUrl: string): Promise<UpdateManifest> {
+    const checkUrl = new URL(manifestUrl);
+    checkUrl.searchParams.set("check", String(Date.now()));
+    const response = await this.fetchImpl(checkUrl, {
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!response.ok) {
+      throw new Error(`Update check failed with HTTP ${response.status}`);
+    }
+    return parseUpdateManifest(await response.json(), manifestUrl);
   }
 
   async download(): Promise<DownloadUpdateResult> {

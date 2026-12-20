@@ -160,6 +160,10 @@ export default {
         "Pair any device by QR code or link. No port forwarding; end-to-end encrypted.",
       needsWebAccess:
         "Other devices connect through browser access. Turn on Browser access below first.",
+      outdatedTitle: "Remote control is paused",
+      outdatedDescription:
+        "Pine {version} on this computer is behind the remote control page ({page}), so other devices can't connect via Aldine for now. It turns back on by itself once you update Pine.",
+      updatePine: "Update Pine",
       pair: "Pair a device",
       pairTitle: "Pair a device",
       pairDescription:

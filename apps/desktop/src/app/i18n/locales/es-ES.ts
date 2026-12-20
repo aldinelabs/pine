@@ -164,6 +164,10 @@ export default {
         "Vincula cualquier dispositivo con un código QR o un enlace. Sin redirección de puertos y con cifrado de extremo a extremo.",
       needsWebAccess:
         "Los demás dispositivos se conectan mediante el acceso desde el navegador. Activa primero «Acceso desde el navegador» más abajo.",
+      outdatedTitle: "El control remoto está en pausa",
+      outdatedDescription:
+        "Pine {version} en este ordenador es anterior a la página de control remoto ({page}), así que otros dispositivos no pueden conectarse mediante Aldine por ahora. Se reactivará automáticamente cuando actualices Pine.",
+      updatePine: "Actualizar Pine",
       pair: "Vincular un dispositivo",
       pairTitle: "Vincular un dispositivo",
       pairDescription:

@@ -160,6 +160,10 @@ export default {
         "QR 코드나 링크로 어떤 기기든 페어링하세요. 포트 포워딩이 필요 없고 종단 간 암호화됩니다.",
       needsWebAccess:
         "다른 기기는 브라우저 접속을 통해 연결됩니다. 아래의 '브라우저 접속'을 먼저 켜세요.",
+      outdatedTitle: "원격 제어가 일시 중지되었습니다",
+      outdatedDescription:
+        "이 컴퓨터의 Pine {version}이(가) 원격 제어 페이지({page})보다 오래되어 지금은 다른 기기가 Aldine을 통해 연결할 수 없습니다. Pine을 업데이트하면 자동으로 다시 켜집니다.",
+      updatePine: "Pine 업데이트",
       pair: "기기 페어링",
       pairTitle: "기기 페어링",
       pairDescription:

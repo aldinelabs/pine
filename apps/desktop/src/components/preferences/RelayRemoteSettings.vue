@@ -6,6 +6,7 @@ import {
   QrCodeIcon,
   MonitorSmartphoneIcon,
   TrashIcon,
+  TriangleAlertIcon,
 } from "@lucide/vue";
 import { encode } from "uqr";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
@@ -64,8 +65,10 @@ import {
   type RemoteDevice,
   type RemoteStatus,
 } from "@/shared/remoteControl";
+import { useUpdaterStore } from "@/stores/updater";
 
 const { t, locale } = useI18n();
+const updater = useUpdaterStore();
 const status = ref<RemoteStatus>(DEFAULT_REMOTE_STATUS);
 const isLoading = ref(true);
 const isSaving = ref(false);
@@ -150,6 +153,14 @@ onBeforeUnmount(() => {
   if (status.value.pairing) void window.pine.cancelRemotePairing?.();
 });
 
+// Pausing cancels the code, and the settings page says why.
+watch(
+  () => status.value.outdated,
+  (outdated) => {
+    if (outdated) isPairDialogOpen.value = false;
+  },
+);
+
 // A device that just paired ends the pairing, so the code has done its job.
 watch(
   () => status.value.devices.length,
@@ -186,6 +197,11 @@ function updateEnabled(enabled: boolean): void {
     id: "preferences.relayRemote.save",
     title: t("errors.relayRemote.saveTitle"),
   });
+}
+
+async function updatePine(): Promise<void> {
+  await updater.openDialog();
+  if (!updater.isAvailable) toast.error(t("preferences.about.checkFailed"));
 }
 
 async function startPairing(): Promise<void> {
@@ -288,6 +304,40 @@ function confirmRemove(): void {
       />
     </Field>
 
+    <Item
+      v-if="status.outdated"
+      variant="outline"
+      role="status"
+      data-testid="pine-relay-remote-outdated"
+    >
+      <ItemMedia variant="icon">
+        <TriangleAlertIcon class="text-amber-600 dark:text-amber-400" />
+      </ItemMedia>
+      <!-- Where both do not fit, the button moves below the text. -->
+      <ItemContent class="min-w-56">
+        <ItemTitle>{{ t("preferences.relayRemote.outdatedTitle") }}</ItemTitle>
+        <ItemDescription class="line-clamp-none">
+          {{
+            t("preferences.relayRemote.outdatedDescription", {
+              version: status.outdated.installedVersion,
+              page: status.outdated.pageVersion,
+            })
+          }}
+        </ItemDescription>
+      </ItemContent>
+      <ItemActions class="ml-auto">
+        <Button
+          type="button"
+          size="sm"
+          data-testid="pine-relay-remote-update"
+          :disabled="updater.isChecking"
+          @click="updatePine"
+        >
+          {{ t("preferences.relayRemote.updatePine") }}
+        </Button>
+      </ItemActions>
+    </Item>
+
     <template v-if="status.enabled">
       <Field orientation="responsive">
         <div class="flex min-w-0 flex-1 flex-col gap-1">
@@ -302,7 +352,9 @@ function confirmRemove(): void {
           size="sm"
           class="shrink-0"
           data-testid="pine-relay-remote-pair"
-          :disabled="isBusy || !status.webAccessOn"
+          :disabled="
+            isBusy || !status.webAccessOn || status.outdated !== undefined
+          "
           @click="startPairing"
         >
           <QrCodeIcon data-icon="inline-start" />

@@ -122,6 +122,28 @@ describe("app updater", () => {
     });
   });
 
+  it("tells the released version only where Pine can install it", async () => {
+    const released = (
+      options: Partial<ConstructorParameters<typeof AppUpdater>[0]>,
+    ) =>
+      new AppUpdater({
+        arch: "arm64",
+        currentExecutable: "/Applications/Pine.app/Contents/MacOS/Pine",
+        currentVersion: "1.2.0",
+        emit: vi.fn(),
+        fetch: vi.fn().mockResolvedValue(Response.json(manifest)),
+        manifestUrl,
+        platform: "darwin",
+        quit: vi.fn(),
+        tempDirectory: "/tmp",
+        ...options,
+      }).releasedVersion();
+
+    await expect(released({})).resolves.toBe("1.2.0");
+    await expect(released({ platform: "linux" })).resolves.toBeUndefined();
+    await expect(released({ manifestUrl: null })).resolves.toBeUndefined();
+  });
+
   it("reads the newest full package of a Squirrel feed", () => {
     const sha1 = "A".repeat(40);
     expect(

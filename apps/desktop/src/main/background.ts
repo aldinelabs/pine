@@ -7,6 +7,8 @@ export interface TrayState extends QuitBlockers {
   webAccess: boolean;
   /** Paired devices may reach Pine through Aldine. */
   relayRemote: boolean;
+  /** Remote Control via Aldine is paused until Pine is updated. */
+  relayOutdated: boolean;
   /** A WeChat account is bound, so its switch can be used. */
   wechatBound: boolean;
   /** "Keep the computer awake while remote control is on" is switched on. */
@@ -107,6 +109,13 @@ export function trayMenu(state: TrayState, chinese: boolean): TrayMenuEntry[] {
     // Devices reach Pine through the web server, so it has to be running.
     enabled: state.webAccess || state.relayRemote,
   });
+  if (state.relayOutdated)
+    entries.push({
+      type: "status",
+      label: chinese
+        ? "远程控制已暂停：需要更新 Pine"
+        : "Remote Control paused: update Pine",
+    });
   entries.push({
     type: "toggle",
     action: "toggle-wechat",

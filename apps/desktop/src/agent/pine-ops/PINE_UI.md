@@ -1543,7 +1543,14 @@ the user opens themselves do not pulse.
     around the link is ignored. Home Screen users scan or paste inside that
     app to save computers there. "Switch computer" returns to this list even with one
     paired computer, so another can be added. Selecting a computer keeps that
-    connection until the user switches or it disconnects.
+    connection until the user switches or it disconnects. When Pine is a big
+    release (0.29 to 0.30) behind the remote control page and the newer Pine
+    can be downloaded, Remote control via Aldine pauses: connected devices
+    disconnect, none can connect or pair, and the switch stays on. A "Remote
+    control is paused" notice under the switch names both versions and has
+    "Update Pine", which opens the update dialog. Devices are told to update
+    Pine on the computer. It resumes by itself after the update, with every
+    device still paired. Browser access and WeChat are not affected.
     Browser access serves Pine to a browser behind an access
     password. Below it, the "WeChat" group (marked Experimental) lets the
     user send tasks to Pine from their own WeChat through ClawBot. Not
@@ -1743,7 +1750,11 @@ the user opens themselves do not pulse.
   Pine also checks for updates every two hours. While downloading, a
   bar shows the percentage; at 100% it says "Preparing update" until the
   update is ready to install. An ongoing download or
-  installation keeps its selected version.
+  installation keeps its selected version. Closing it while Remote control via
+  Aldine is paused because Pine is too old (see Settings › Remote control)
+  opens "Remote control is paused", which explains the pause, with "Later" and
+  "Update Pine" (returns to the update dialog and, if the update is not
+  downloaded yet, starts the download).
 - Quit confirmation, when sessions are still running, Remote Control is on, or
   WeChat remote is listening ("WeChat remote is on. Tasks sent from WeChat
   will not arrive after you quit."; not shown while it is paused or needs a
@@ -1796,7 +1807,8 @@ Quick composer, with more than one user a "Switch User" list of every user
 for Browser access, Remote Control via Aldine and
 "WeChat remote" (pauses or resumes receiving tasks from WeChat, the same as
 "Receive tasks from WeChat" in Settings; greyed out until a WeChat account is
-connected), a "WeChat: scan again needed" line when WeChat's login has to be
+connected), a "Remote Control paused: update Pine" line while Remote Control via
+Aldine waits for an update, a "WeChat: scan again needed" line when WeChat's login has to be
 renewed, a "Keep computer awake for remote control" checkbox (the same
 setting as in Settings › Remote control), "Manage more settings…" (opens
 Pine Settings › Remote control), a count of running sessions while any run,

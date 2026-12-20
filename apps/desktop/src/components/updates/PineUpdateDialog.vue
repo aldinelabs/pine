@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Download, RefreshCw } from "@lucide/vue";
 import { storeToRefs } from "pinia";
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import MarkdownContent from "@/components/markdown/MarkdownContent.vue";
 import DialogScrollArea from "@/components/dialogs/DialogScrollArea.vue";
@@ -16,8 +16,10 @@ import {
 } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
+import type { RemoteStatus } from "@/shared/remoteControl";
 import { updateChangelogFor } from "@/shared/updates";
 import { useUpdaterStore } from "@/stores/updater";
+import RemotePausedDialog from "./RemotePausedDialog.vue";
 
 const open = defineModel<boolean>("open", { default: false });
 const { locale, t } = useI18n();
@@ -39,6 +41,24 @@ const changelog = computed(() =>
 function handleOpenChanged(value: boolean): void {
   if (!value && isBusy.value) return;
   open.value = value;
+  if (!value) void warnIfRemotePaused();
+}
+
+/** Kept after the warning closes, so its text stays while it fades out. */
+const remoteOutdated = ref<RemoteStatus["outdated"]>();
+const isRemotePausedOpen = ref(false);
+
+/** Putting the update off can leave Remote Control paused, so say so. */
+async function warnIfRemotePaused(): Promise<void> {
+  const status = await window.pine?.getRemoteControl?.().catch(() => undefined);
+  if (!status?.outdated || open.value) return;
+  remoteOutdated.value = status.outdated;
+  isRemotePausedOpen.value = true;
+}
+
+function updateAfterAll(): void {
+  open.value = true;
+  if (phase.value !== "ready") void updater.download();
 }
 </script>
 
@@ -103,4 +123,10 @@ function handleOpenChanged(value: boolean): void {
       </DialogFooter>
     </DialogContent>
   </Dialog>
+
+  <RemotePausedDialog
+    v-model:open="isRemotePausedOpen"
+    :outdated="remoteOutdated"
+    @update="updateAfterAll"
+  />
 </template>

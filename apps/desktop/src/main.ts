@@ -361,6 +361,7 @@ const background = new DesktopBackground({
     quickComposerEnabled: quickComposer.isEnabled(),
     webAccess: core?.web.server.status().enabled ?? false,
     relayRemote: core?.remote.status().enabled ?? false,
+    relayOutdated: core?.remote.status().outdated !== undefined,
     wechatBound: core?.wechat.status().bound ?? false,
     keepAwake: remoteKeepAwake.enabled,
     users: knownUsers.map((user) => ({
@@ -545,6 +546,7 @@ function desktopHost(dataDirectory: string): PineHost {
             ),
           },
     approveRemotePairing: confirmRemotePairing,
+    releasedVersion: async () => getAppUpdater().releasedVersion(),
     remoteControlChanged: (status) => {
       broadcastRemoteStatus(status);
       remoteKeepAwake.refresh();
@@ -659,8 +661,14 @@ function broadcastUpdateEvent(event: PineUpdateEvent): void {
   }
 }
 
-ipcMain.handle(CHECK_FOR_UPDATE_CHANNEL, (): Promise<UpdateCheckResult> =>
-  getAppUpdater().check(),
+ipcMain.handle(
+  CHECK_FOR_UPDATE_CHANNEL,
+  async (): Promise<UpdateCheckResult> => {
+    const result = await getAppUpdater().check();
+    // A new release can be what pauses Remote Control, so the two agree.
+    if (result.status === "available") void core?.remote.checkVersion();
+    return result;
+  },
 );
 
 ipcMain.handle(
@@ -1261,6 +1269,8 @@ async function initializeApp(): Promise<void> {
     .catch((error: unknown) =>
       console.error("Could not remember the last user.", error),
     );
+  // Remote Control starts with the core and asks which version is released.
+  appUpdater = await createAppUpdater();
   const pine = await PineCore.create(desktopHost(users.dataRoot(userId)));
   core = pine;
   pine.diagnostics.record("user:start", {
@@ -1291,7 +1301,6 @@ async function initializeApp(): Promise<void> {
     !isSmokeTest &&
       (pine.settings.runInBackground ?? DEFAULT_RUN_IN_BACKGROUND),
   );
-  appUpdater = await createAppUpdater();
   if (pine.settings.webServer) {
     try {
       await pine.web.configure(pine.settings.webServer);

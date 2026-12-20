@@ -18,7 +18,9 @@ import {
   type OfferEnvelope,
   type OfferResult,
 } from "@pine/rc-protocol";
+import { needsUpdateForRemote } from "../../shared/remoteCompatibility";
 import type { RemoteStatus } from "../../shared/remoteControl";
+import { isValidVersion } from "../../shared/semver";
 import {
   nodePeer,
   type ChannelHandle,
@@ -31,6 +33,10 @@ import { Tunnel } from "./tunnel";
 /** Used when the signaling service has no relay to offer. */
 const FALLBACK_ICE: IceServer[] = [{ urls: ["stun:stun.cloudflare.com:3478"] }];
 const CONNECT_TIMEOUT_MS = 30_000;
+/** Written by the page's build, `apps/rc-web/vite.config.ts`. */
+const PAGE_VERSION_PATH = "/version.json";
+const VERSION_CHECK_INTERVAL_MS = 30 * 60_000;
+const VERSION_CHECK_TIMEOUT_MS = 10_000;
 /** Until the device sends its own name. */
 const DEFAULT_DEVICE_NAME = "Device";
 
@@ -50,6 +56,13 @@ export interface RemoteHostOptions {
   hostName?: string;
   /** Asks the person at this computer whether a new device may pair. */
   approve: (request: PairingRequest) => Promise<boolean>;
+  /** This Pine's version. */
+  version: string;
+  /**
+   * The newest version Pine can install here, or undefined where Pine cannot
+   * update itself. Without it, versions are not compared.
+   */
+  releasedVersion?: () => Promise<string | undefined>;
   createPeer?: PeerFactory;
   now?: () => number;
   /** Called whenever what the settings page shows has changed. */
@@ -92,6 +105,8 @@ export class RemoteHost {
   private pairing: Pairing | undefined;
   private stopped = true;
   private hostFingerprintCache: string | undefined;
+  private outdated: RemoteStatus["outdated"];
+  private versionTimer: ReturnType<typeof setInterval> | undefined;
 
   constructor(private readonly options: RemoteHostOptions) {}
 
@@ -106,7 +121,66 @@ export class RemoteHost {
   /** Starts listening for paired devices if Remote Control is on. */
   async start(): Promise<void> {
     this.stopped = false;
-    if (this.options.store.enabled) await this.syncRooms();
+    if (!this.options.store.enabled) return;
+    void this.checkVersion();
+    clearInterval(this.versionTimer);
+    this.versionTimer = setInterval(
+      () => void this.checkVersion(),
+      VERSION_CHECK_INTERVAL_MS,
+    );
+    this.versionTimer.unref?.();
+    await this.syncRooms();
+  }
+
+  /**
+   * Pauses Remote Control while this Pine is too old for the remote page, and
+   * resumes it once it is not. When either version cannot be read, the last
+   * result stands. Devices' rooms stay open, so a device hears why.
+   */
+  async checkVersion(): Promise<void> {
+    const { releasedVersion, version } = this.options;
+    if (!releasedVersion || this.stopped || !this.options.store.enabled) return;
+    let page: string | undefined;
+    let released: string | undefined;
+    try {
+      [page, released] = await Promise.all([
+        this.pageVersion(),
+        releasedVersion(),
+      ]);
+    } catch {
+      return;
+    }
+    if (!page || !released || this.stopped) return;
+    const outdated = needsUpdateForRemote({
+      installed: version,
+      page,
+      released,
+    });
+    if (!outdated && !this.outdated) return;
+    this.outdated = outdated
+      ? { installedVersion: version, pageVersion: page }
+      : undefined;
+    if (outdated) {
+      this.cancelPairing();
+      for (const id of [...this.connections.keys()]) this.drop(id);
+    }
+    this.changed();
+  }
+
+  /** The version of the page devices open. */
+  private async pageVersion(): Promise<string | undefined> {
+    const response = await this.options.fetch(
+      new URL(PAGE_VERSION_PATH, this.options.pageOrigin).href,
+      {
+        cache: "no-store",
+        signal: AbortSignal.timeout(VERSION_CHECK_TIMEOUT_MS),
+      },
+    );
+    if (!response.ok) return undefined;
+    const body = (await response.json()) as { version?: unknown } | null;
+    return typeof body?.version === "string" && isValidVersion(body.version)
+      ? body.version
+      : undefined;
   }
 
   async enable(): Promise<void> {
@@ -124,6 +198,7 @@ export class RemoteHost {
   /** Closes every connection and room; the app is quitting or it was turned off. */
   stop(): void {
     this.stopped = true;
+    clearInterval(this.versionTimer);
     this.cancelPairing();
     for (const room of this.deviceRooms.values()) room.stop();
     this.deviceRooms.clear();
@@ -152,6 +227,9 @@ export class RemoteHost {
         online: Boolean(this.connections.get(device.id)?.channel),
       })),
       webAccessOn: this.options.web() !== undefined,
+      ...(this.options.store.enabled && this.outdated
+        ? { outdated: this.outdated }
+        : {}),
     };
   }
 
@@ -159,6 +237,7 @@ export class RemoteHost {
   async startPairing(): Promise<void> {
     if (!this.options.store.enabled || this.stopped)
       throw new Error("Turn Remote Control on first.");
+    if (this.outdated) throw new Error("Update Pine before pairing a device.");
     this.cancelPairing();
     const identity = await this.options.store.hostIdentity();
     this.hostFingerprintCache = await fingerprint(identity.publicKey);
@@ -280,6 +359,10 @@ export class RemoteHost {
     )
       return;
 
+    if (this.outdated) {
+      await this.refuseOutdated(room, offer);
+      return;
+    }
     const web = this.options.web();
     if (!web) {
       await room
@@ -296,6 +379,10 @@ export class RemoteHost {
         });
       } finally {
         pairing.busy = false;
+      }
+      if (this.outdated) {
+        await this.refuseOutdated(room, offer);
+        return;
       }
       if (!allowed || this.pairing !== pairing) {
         await room
@@ -346,6 +433,16 @@ export class RemoteHost {
     } catch {
       this.drop(deviceId, connection);
     }
+  }
+
+  /** Pages that do not know the reason still show that they cannot connect. */
+  private async refuseOutdated(
+    room: SignalingRoom,
+    offer: OfferEnvelope,
+  ): Promise<void> {
+    await room
+      .send({ type: "unavailable", session: offer.session, reason: "outdated" })
+      .catch(() => undefined);
   }
 
   private attach(

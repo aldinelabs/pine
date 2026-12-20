@@ -35,5 +35,7 @@ export default {
     "{name} 没有响应。请确认电脑上的 Pine 正在运行，并已开启「经 Aldine 远程控制」。",
   declined: "电脑上拒绝了这次配对。",
   unavailable: "电脑暂时无法接受连接。请确认电脑上的 Pine 已开启浏览器访问。",
+  outdated:
+    "{name} 上的 Pine 版本过旧，远程控制已暂停。在电脑上更新 Pine 后即可重新连接。",
   failed: "无法与电脑建立连接。请稍后重试。",
 };

@@ -35,6 +35,17 @@ Aldine 的服务始终参与握手；数据能直连时直连，否则经 Cloudf
 
 设备端 Service Worker 拦截内嵌页面 `/pine/<token>/` 发出的所有请求（包括它启动的 worker），交给持有 DataChannel 的外层页面发送。Pine 的页面可能用相对路径（资源落在 `/pine/<token>/` 下）或根路径（如 `/api/rpc`），转发时去掉前缀。由 Service Worker 合成的响应会继承站点的 CSP，因此 `rc.aldine.cn` 的 CSP 只限制 `frame-ancestors`、`object-src` 和 `base-uri`。
 
+### 版本
+
+设备页面随 main 部署，可能比电脑上的 Pine 新。两者差出一个大版本时，远程控制暂停，更新 Pine 后自动恢复：
+
+- 页面构建时把 `apps/desktop/package.json` 的版本写进 `/version.json`。`RemoteHost` 在启动、开启远程控制、应用检查到更新时以及之后每 30 分钟读取它。
+- 判断只在 `shared/remoteCompatibility.ts`：Pine 还在 0.x，次版本号不同就算一个大版本。只有电脑落后于页面时才暂停；电脑比页面新时更新解决不了问题，因此不拦。
+- 发版时页面先部署，安装包约 15–20 分钟后才可下载。所以还要求更新源里的版本同样比本机新一个大版本，在那之前远程控制照常可用，不会出现“请更新”却无可更新的情况。
+- 暂停时断开现有连接、取消配对码，但保留开关、已配对设备和它们的房间；设备发来的请求得到 `{ type: "unavailable", reason: "outdated" }`，页面据此提示去电脑上更新。不认识 `reason` 的旧页面仍显示“暂时无法接受连接”。
+- 任一版本读不到时沿用上一次的结果，首次读不到则不暂停。开发构建、Linux 和无头服务端没有应用内更新，不参与比较。
+- 0.29.0 及更早的桌面端不会检查版本，也不会告诉页面自己的版本，照旧可以连接。
+
 无头服务端没有确认配对的界面：配对只能由终端发起（`--pair` 或 `SIGUSR2`），持有终端里链接的设备被直接允许。见[无头服务端](https://docs.aldine.cn/zh/pine/advanced/server/#经-aldine-远程控制)。
 
 ## 开发与验证

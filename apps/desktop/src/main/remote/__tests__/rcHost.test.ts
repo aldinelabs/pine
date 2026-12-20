@@ -56,6 +56,7 @@ function makeHost(extra: Partial<RemoteHostOptions> = {}): RemoteHost {
           }
         : undefined,
     pageOrigin: "https://rc.aldine.cn",
+    version: "0.29.0",
     approve,
     backoff: () => 5,
     gatherTimeoutMs: 3000,
@@ -284,6 +285,120 @@ describe("pairing", () => {
 
   it("needs Remote Control to be on before showing a code", async () => {
     await expect(host.startPairing()).rejects.toThrow(/Turn Remote Control on/);
+  });
+});
+
+describe("versions", () => {
+  let page: () => Response;
+  let released: () => Promise<string | undefined>;
+  const serve = (version: string) => () => Response.json({ version });
+
+  beforeEach(() => {
+    page = serve("0.29.2");
+    released = () => Promise.resolve("0.29.0");
+    host = makeHost({
+      fetch: (url, init) =>
+        url === "https://rc.aldine.cn/version.json"
+          ? Promise.resolve(page())
+          : fetch(url, init),
+      releasedVersion: () => released(),
+    });
+  });
+
+  async function outdated(): Promise<unknown> {
+    await host.checkVersion();
+    return host.status().outdated;
+  }
+
+  it("pauses a page that is a big release ahead, then resumes", async () => {
+    const { phone, phoneIdentity, qr } = await pair();
+    await phone.waitOpen();
+    await until(() => control(phone) !== undefined, 5000);
+    const roomSecret = fromBase64Url(control(phone)!.message.roomSecret);
+    const reconnect = async () => {
+      const next = await connectPhone({
+        origin: signaling.origin,
+        room: await deriveRoomId(roomSecret, "device"),
+        identity: phoneIdentity,
+        hostKey: qr.hostKey,
+      });
+      phones.push(next);
+      return next;
+    };
+    expect(await outdated()).toBeUndefined();
+    expect(host.status().devices[0].online).toBe(true);
+
+    page = serve("0.30.0");
+    released = () => Promise.resolve("0.30.0");
+    expect(await outdated()).toEqual({
+      installedVersion: "0.29.0",
+      pageVersion: "0.30.0",
+    });
+    // Still switched on and paired, so an update is all it takes.
+    expect(host.status().enabled).toBe(true);
+    expect(host.status().devices).toMatchObject([{ online: false }]);
+    await expect(host.startPairing()).rejects.toThrow(/Update Pine/);
+    const refused = await reconnect();
+    expect(refused.answered).toBe(false);
+    expect(refused.messages).toContainEqual(
+      expect.objectContaining({ type: "unavailable", reason: "outdated" }),
+    );
+
+    page = serve("0.29.3");
+    expect(await outdated()).toBeUndefined();
+    const again = await reconnect();
+    expect(again.answered && again.verified).toBe(true);
+  }, 30_000);
+
+  it("cancels a code that is waiting to be scanned", async () => {
+    await showQr();
+    page = serve("0.30.0");
+    released = () => Promise.resolve("0.30.0");
+    await host.checkVersion();
+    expect(host.status().pairing).toBeUndefined();
+  });
+
+  it("stays on until the new release can be installed", async () => {
+    await host.enable();
+    page = serve("0.30.0");
+    expect(await outdated()).toBeUndefined();
+    released = () => Promise.resolve("0.30.0");
+    expect(await outdated()).toBeDefined();
+  });
+
+  it("stays on where Pine cannot update itself", async () => {
+    await host.enable();
+    page = serve("0.30.0");
+    released = () => Promise.resolve(undefined);
+    expect(await outdated()).toBeUndefined();
+  });
+
+  it("keeps the last result when a version cannot be read", async () => {
+    await host.enable();
+    page = () => new Response("<!doctype html>");
+    released = () => Promise.resolve("0.30.0");
+    expect(await outdated()).toBeUndefined();
+
+    page = serve("0.30.0");
+    expect(await outdated()).toBeDefined();
+    page = () => new Response(null, { status: 404 });
+    expect(await outdated()).toBeDefined();
+    page = serve("0.30.0");
+    released = () => Promise.reject(new Error("offline"));
+    expect(await outdated()).toBeDefined();
+  });
+
+  it("checks as Remote Control is turned on", async () => {
+    page = serve("0.30.0");
+    released = () => Promise.resolve("0.30.0");
+    await host.checkVersion();
+    expect(host.status().outdated).toBeUndefined();
+    await host.enable();
+    expect(await until(() => host.status().outdated !== undefined, 2000)).toBe(
+      true,
+    );
+    await host.disable();
+    expect(host.status().outdated).toBeUndefined();
   });
 });
 

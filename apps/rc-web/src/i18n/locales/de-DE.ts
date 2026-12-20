@@ -43,6 +43,8 @@ export default {
   declined: "Die Kopplung wurde auf dem Computer abgelehnt.",
   unavailable:
     "Der Computer kann derzeit keine Geräte annehmen. Stellen Sie sicher, dass der Browserzugriff in Pine aktiviert ist.",
+  outdated:
+    "Die Fernsteuerung ist pausiert, weil Pine auf {name} veraltet ist. Aktualisieren Sie Pine auf dem Computer und verbinden Sie sich dann erneut.",
   failed:
     "Verbindung zum Computer fehlgeschlagen. Versuchen Sie es später erneut.",
 } satisfies typeof zhCN;

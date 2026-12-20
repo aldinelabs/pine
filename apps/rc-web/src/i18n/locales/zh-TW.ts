@@ -37,5 +37,7 @@ export default {
     "{name} 沒有回應。請確認電腦上的 Pine 正在執行，並已開啟「經 Aldine 遠端控制」。",
   declined: "電腦上拒絕了這次配對。",
   unavailable: "電腦暫時無法接受連線。請確認電腦上的 Pine 已開啟瀏覽器存取。",
+  outdated:
+    "{name} 上的 Pine 版本過舊，遠端控制已暫停。在電腦上更新 Pine 後即可重新連線。",
   failed: "無法與電腦建立連線。請稍後重試。",
 } satisfies typeof zhCN;
