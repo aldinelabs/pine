@@ -143,8 +143,12 @@ function exportedTable() {
 const scrollElement = useTemplateRef<HTMLElement>("scrollElement");
 const maxHeight = ref<number>();
 const headerHeight = ref(0);
+// A horizontal scrollbar that takes space (not an overlay one) sits inside
+// the box's bottom edge; the bottom fade ends above it.
+const scrollbarHeight = ref(0);
 function measure(): void {
   const box = scrollElement.value;
+  scrollbarHeight.value = box ? box.offsetHeight - box.clientHeight : 0;
   headerHeight.value = Math.ceil(
     box?.querySelector(":scope thead")?.getBoundingClientRect().height ?? 0,
   );
@@ -157,7 +161,8 @@ function measure(): void {
   const height = Math.ceil(
     last.getBoundingClientRect().bottom -
       box.getBoundingClientRect().top +
-      box.scrollTop,
+      box.scrollTop +
+      scrollbarHeight.value,
   );
   if (height > 0) maxHeight.value = height;
 }
@@ -180,6 +185,7 @@ const memoKey = computed(() => [
   sort.value,
   maxHeight.value,
   headerHeight.value,
+  scrollbarHeight.value,
 ]);
 
 function alignment(align?: "left" | "right" | "center"): string {
@@ -249,6 +255,7 @@ function headerAlignment(align?: "left" | "right" | "center"): string {
           ? {
               maxHeight: `${maxHeight}px`,
               '--markdown-table-header': `${headerHeight}px`,
+              '--markdown-table-scrollbar': `${scrollbarHeight}px`,
             }
           : undefined
       "
@@ -365,7 +372,8 @@ function headerAlignment(align?: "left" | "right" | "center"): string {
 }
 
 /* shadcn's scroll-fade-y, with the top fade starting below the sticky header
-   so the header itself never fades. */
+   and the bottom fade ending above a horizontal scrollbar, so neither the
+   header nor the scrollbar fades. */
 .markdown-table-scroll-fade {
   --scroll-fade-mask: linear-gradient(
     to bottom,
@@ -373,8 +381,13 @@ function headerAlignment(align?: "left" | "right" | "center"): string {
     #000 var(--markdown-table-header, 0px),
     transparent var(--markdown-table-header, 0px),
     #000 calc(var(--markdown-table-header, 0px) + var(--scroll-fade-t, 0px)),
-    #000 calc(100% - var(--scroll-fade-b, 0px)),
-    transparent 100%
+    #000
+      calc(
+        100% - var(--markdown-table-scrollbar, 0px) - var(--scroll-fade-b, 0px)
+      ),
+    transparent calc(100% - var(--markdown-table-scrollbar, 0px)),
+    #000 calc(100% - var(--markdown-table-scrollbar, 0px)),
+    #000 100%
   );
 }
 
