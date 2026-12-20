@@ -3,6 +3,7 @@ import {
   Blocks,
   BookOpen,
   Brain,
+  ClockArrowDown,
   Ellipsis,
   Folder,
   FolderKanban,
@@ -79,9 +80,11 @@ import ModifierShortcut from "@/components/window/ModifierShortcut.vue";
 import { useContentTabNavigation } from "@/composables/useContentTabNavigation";
 import { useDraftProjectOpener } from "@/composables/useDraftProjectOpener";
 import { useProjectDisplayName } from "@/composables/useProjectDisplayName";
+import { useProjectReorder } from "@/composables/useProjectReorder";
 import { useSessionExport } from "@/composables/useSessionExport";
 import { DURATION_MS, EASE_OUT_EXPO } from "@/lib/motion";
 import { projectIconComponent } from "@/lib/projectIcons";
+import { arrangeProjects } from "@/lib/projectOrder";
 import { randomId } from "@/lib/randomId";
 import { writeSessionDrag } from "@/lib/sessionDrag";
 import {
@@ -249,7 +252,49 @@ const sessionTree = computed(() => {
       .flatMap(({ rows }) => rows),
   };
 });
-const projectGroups = computed(() => sessionTree.value.projects);
+type ProjectGroup = (typeof sessionTree.value.projects)[number];
+/**
+ * The projects in the order the user dragged them into, if any. The same
+ * list again while nothing moved, so holding the order for a drag renders
+ * nothing.
+ */
+const projectGroups = computed<ProjectGroup[]>((previous) => {
+  const groups = sessionTree.value.projects;
+  const byId = new Map(groups.map((group) => [group.project.id, group]));
+  const arranged = arrangeProjects(
+    groups.map((group) => group.project),
+    historyStore.projectOrder,
+  ).map((project) => byId.get(project.id)!);
+  return previous?.length === arranged.length &&
+    arranged.every((group, index) => group === previous[index])
+    ? previous
+    : arranged;
+});
+const {
+  press: pressProject,
+  step: stepProject,
+  animate: animateProjects,
+} = useProjectReorder({
+  hold() {
+    const before = historyStore.projectOrder;
+    historyStore.projectOrder = projectGroups.value.map(
+      (group) => group.project.id,
+    );
+    return () => (historyStore.projectOrder = before);
+  },
+  reorder(projectIds) {
+    // Back in the recent order, there is nothing left to override.
+    const recent = projectStore.projects
+      .map((project) => project.id)
+      .filter((id) => !isTemporaryWorkspace(id));
+    historyStore.projectOrder =
+      recent.join() === projectIds.join() ? null : projectIds;
+  },
+});
+
+function sortProjectsByRecent(): void {
+  animateProjects(() => (historyStore.projectOrder = null));
+}
 
 /*
  * Rows fold in when they appear in a list and fold out when they leave it.
@@ -1003,7 +1048,14 @@ function drop(event: DragEvent, projectId: string, groupId: string | null) {
                 :open="historyStore.isOpen(group.project.id)"
                 @update:open="historyStore.setOpen(group.project.id, $event)"
               >
-                <SidebarMenuItem class="group/project">
+                <SidebarMenuItem
+                  class="group/project"
+                  :data-project-item="
+                    isTemporaryWorkspace(group.project.id)
+                      ? undefined
+                      : group.project.id
+                  "
+                >
                   <!-- The no-project workspace can be neither edited nor deleted. -->
                   <ContextMenu>
                     <ContextMenuTrigger
@@ -1012,13 +1064,25 @@ function drop(event: DragEvent, projectId: string, groupId: string | null) {
                     >
                       <CollapsibleTrigger as-child>
                         <SidebarMenuButton
-                          class="text-muted-foreground group-has-data-[sidebar=menu-action]/menu-item:pr-3"
+                          class="project-title text-muted-foreground group-has-data-[sidebar=menu-action]/menu-item:pr-3"
                           :class="{
                             'bg-sidebar-accent ring-1 ring-sidebar-ring':
                               dropTargetId === group.project.id,
                           }"
                           :data-project-toggle="group.project.id"
                           :title="displayName(group.project)"
+                          :aria-keyshortcuts="
+                            isTemporaryWorkspace(group.project.id)
+                              ? undefined
+                              : 'Alt+ArrowUp Alt+ArrowDown'
+                          "
+                          @pointerdown="pressProject"
+                          @keydown.alt.up.exact.prevent="
+                            stepProject($event, -1)
+                          "
+                          @keydown.alt.down.exact.prevent="
+                            stepProject($event, 1)
+                          "
                           @dragenter="dragOver($event, group.project.id, null)"
                           @dragover="dragOver($event, group.project.id, null)"
                           @dragleave="dragLeave"
@@ -1043,6 +1107,14 @@ function drop(event: DragEvent, projectId: string, groupId: string | null) {
                         >
                           <Pencil aria-hidden="true" />
                           {{ t("common.edit") }}
+                        </ContextMenuItem>
+                        <ContextMenuItem
+                          v-if="historyStore.projectOrder"
+                          data-project-action="sort-recent"
+                          @select="sortProjectsByRecent"
+                        >
+                          <ClockArrowDown aria-hidden="true" />
+                          {{ t("projects.sortByRecent") }}
                         </ContextMenuItem>
                         <ContextMenuItem
                           data-project-action="delete"
@@ -1312,6 +1384,27 @@ function drop(event: DragEvent, projectId: string, groupId: string | null) {
     height: 0;
     opacity: 0;
   }
+}
+
+.project-title {
+  transition-property: background-color, box-shadow, color;
+  transition-duration: 150ms;
+}
+
+/* A dragged title passes over others, so it stays opaque, on the sidebar's
+   material too, until it has settled. The accent is translucent there; as an
+   inset shadow it lies over the opaque colour and fades in and out with it. */
+[data-dragging] .project-title {
+  background-color: var(--sidebar);
+  box-shadow: inset 0 0 0 2rem var(--sidebar-accent);
+  color: var(--sidebar-accent-foreground);
+}
+
+[data-dragging="held"] .project-title {
+  box-shadow:
+    inset 0 0 0 2rem var(--sidebar-accent),
+    0 4px 12px rgb(0 0 0 / 18%);
+  cursor: grabbing;
 }
 
 .pinned-header[data-motion] {

@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { ref } from "vue";
+import { ref, shallowRef } from "vue";
 import { preferenceStorage } from "@/lib/preferenceStorage";
 
 export const SESSION_HISTORY_STORAGE_KEY = "pine.session-history.collapsed.v1";
@@ -26,6 +26,11 @@ function readCollapsed(): Set<string> {
 export const useSessionHistoryStore = defineStore("session-history", () => {
   const collapsed = ref(readCollapsed());
   const visibleCounts = ref(new Map<string, number>());
+  /**
+   * The order the user dragged the projects into, in place of most recent
+   * first. Kept for this window only, so a restart goes back to recent.
+   */
+  const projectOrder = shallowRef<string[] | null>(null);
 
   function isOpen(projectId: string): boolean {
     return !collapsed.value.has(projectId);
@@ -56,5 +61,13 @@ export const useSessionHistoryStore = defineStore("session-history", () => {
     visibleCounts.value.set(projectId, visibleCount(projectId) + PAGE_SIZE);
   }
 
-  return { collapsed, visibleCounts, isOpen, setOpen, visibleCount, showMore };
+  return {
+    collapsed,
+    visibleCounts,
+    projectOrder,
+    isOpen,
+    setOpen,
+    visibleCount,
+    showMore,
+  };
 });

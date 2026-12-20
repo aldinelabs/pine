@@ -828,6 +828,7 @@ export default {
     temporaryWorkspaceDescription: "不属于任何项目的临时工作",
     openElsewhere: "已在其他窗口中打开",
     deleteAction: "删除项目",
+    sortByRecent: "按最近时间排序",
     welcomeTitle: "让我们携手把事情做好",
     description: "组织会话，并明确指定 AI 可以访问的文件夹。",
     createAction: "新建项目",

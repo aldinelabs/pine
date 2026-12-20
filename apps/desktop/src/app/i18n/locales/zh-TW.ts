@@ -830,6 +830,7 @@ export default {
     temporaryWorkspaceDescription: "不屬於任何專案的臨時工作",
     openElsewhere: "已在其他視窗中開啟",
     deleteAction: "刪除專案",
+    sortByRecent: "依最近時間排序",
     welcomeTitle: "讓我們攜手把事情做好",
     description: "組織會話，並明確指定 AI 可以存取的資料夾。",
     createAction: "新建專案",

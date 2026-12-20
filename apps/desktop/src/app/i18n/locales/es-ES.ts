@@ -895,6 +895,7 @@ export default {
       "Trabajo rápido que no pertenece a ningún proyecto",
     openElsewhere: "Abrir en otra ventana",
     deleteAction: "Eliminar proyecto",
+    sortByRecent: "Ordenar por más reciente",
     welcomeTitle: "Manos a la obra",
     description:
       "Organiza las sesiones y elige exactamente a qué carpetas puede acceder la IA.",

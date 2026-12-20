@@ -178,7 +178,18 @@ Session list, one collapsible group per project, below Pinned:
   first, and new activity does not reorder them. A pinned session is listed
   here instead of in its project or folder, with its sub-sessions under it;
   hovering it also names its project. Unpinning puts it back where it was.
-- Project group header: right-click for Edit (opens Edit Project) and Delete
+- Projects are listed most recently opened first, below No Project, which
+  always stays on top. Dragging a project's title with the mouse puts the
+  project somewhere else instead: while it is dragged it folds to its title,
+  the others step aside, and the list scrolls near its top and bottom edges;
+  Esc puts it back. Option+Up / Option+Down (Alt+Up / Alt+Down) on a focused
+  title does the same one place at a time. The arranged order is temporary:
+  it belongs to this window and holds, whatever is opened meanwhile, until
+  the window reloads or closes, Pine restarts, or the user picks Sort by most
+  recent. A project created meanwhile appears first. Only this list is
+  affected, not the project menus elsewhere.
+- Project group header: right-click for Edit (opens Edit Project), Sort by
+  most recent (only after projects were rearranged) and Delete
   Project. Its action button creates a session folder in that project.
 - Session folder: right-click for Rename folder and Delete folder (its
   conversations move back to the project). Empty folders show "No conversations
@@ -1855,6 +1866,8 @@ and Quit Pine. Quitting from the menu is the way to stop automations, Remote Con
 - Mod+,: Pine Settings
 - Mod+K: search sessions
 - Mod+P: Pine Settings › Projects
+- Alt+Up / Alt+Down on a focused project title in the left sidebar: move the
+  project up / down
 - Mod+S: Skills manager
 - Mod+U: Automations manager
 - Mod+/: MCP servers manager

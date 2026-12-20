@@ -1,7 +1,7 @@
-import { flushPromises, mount } from "@vue/test-utils";
+import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { createMemoryHistory, createRouter } from "vue-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { h } from "vue";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import SessionHistoryRows from "@/components/project/SessionHistoryRows.vue";
@@ -279,6 +279,123 @@ describe("AllProjectsSessionList", () => {
       false,
     );
     wrapper.unmount();
+  });
+
+  describe("arranging projects", () => {
+    const projects = [
+      noProject,
+      ...["a", "b", "c"].map((id) => project(id, id.toUpperCase())),
+    ];
+    const order = (wrapper: VueWrapper) =>
+      wrapper
+        .findAll("[data-project-toggle]")
+        .map((row) => row.attributes("data-project-toggle"));
+    const pointer = (type: string, clientY: number) =>
+      new MouseEvent(type, { button: 0, clientY, bubbles: true });
+
+    /** Every project 100px high and stacked, as jsdom lays nothing out. */
+    function stubLayout() {
+      vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
+        function (this: HTMLElement) {
+          return this.dataset.projectItem ? 100 : 0;
+        },
+      );
+      vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(
+        function (this: HTMLElement) {
+          return (
+            [
+              ...this.parentElement!.querySelectorAll("[data-project-item]"),
+            ].indexOf(this) * 100
+          );
+        },
+      );
+    }
+    afterEach(() => vi.restoreAllMocks());
+
+    async function drag(wrapper: VueWrapper, id: string, by: number) {
+      const toggle = wrapper.get(`[data-project-toggle="${id}"]`);
+      toggle.element.dispatchEvent(pointer("pointerdown", 0));
+      window.dispatchEvent(pointer("pointermove", by));
+      await flushPromises();
+    }
+
+    it("reorders by dragging a title, without collapsing it", async () => {
+      stubLayout();
+      const { wrapper } = await mountList({ projects });
+      // The click that ends a drag is stopped on its way down from the window.
+      document.body.append(wrapper.element);
+      await drag(wrapper, "a", 120);
+      // Nothing is rendered again until the drop; "b" has stepped aside.
+      expect(order(wrapper)).toEqual([noProject.id, "a", "b", "c"]);
+      expect(
+        wrapper.get<HTMLElement>('[data-project-item="b"]').element.style
+          .transform,
+      ).toBe("translate3d(0, -100px, 0)");
+      window.dispatchEvent(pointer("pointerup", 120));
+      const toggle = wrapper.get('[data-project-toggle="a"]');
+      (toggle.element as HTMLElement).click();
+      await flushPromises();
+      expect(order(wrapper)).toEqual([noProject.id, "b", "a", "c"]);
+      expect(toggle.attributes("aria-expanded")).toBe("true");
+      wrapper.unmount();
+    });
+
+    it("keeps the order through updates, with new projects first", async () => {
+      stubLayout();
+      const { wrapper } = await mountList({ projects });
+      await drag(wrapper, "a", 250);
+      window.dispatchEvent(pointer("pointerup", 250));
+      await flushPromises();
+      const [none, a, b, c] = projects;
+      useProjectStore().projects = [none, project("new", "New"), c, b, a];
+      await flushPromises();
+      expect(order(wrapper)).toEqual([noProject.id, "new", "b", "c", "a"]);
+      // Another window, or Pine started again, lists the most recent first.
+      wrapper.unmount();
+      const again = await mountList({ projects });
+      expect(order(again.wrapper)).toEqual([noProject.id, "a", "b", "c"]);
+      again.wrapper.unmount();
+    });
+
+    it("puts the project back on Escape and ignores the workspace", async () => {
+      stubLayout();
+      const { wrapper } = await mountList({ projects });
+      await drag(wrapper, "a", 250);
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      window.dispatchEvent(pointer("pointerup", 250));
+      await flushPromises();
+      expect(order(wrapper)).toEqual([noProject.id, "a", "b", "c"]);
+      expect(useSessionHistoryStore().projectOrder).toBeNull();
+      await drag(wrapper, noProject.id, 250);
+      window.dispatchEvent(pointer("pointerup", 250));
+      await flushPromises();
+      expect(useSessionHistoryStore().projectOrder).toBeNull();
+      wrapper.unmount();
+    });
+
+    it("moves with the keyboard and goes back to recent from the menu", async () => {
+      const { wrapper } = await mountList({ projects });
+      const toggle = wrapper.get('[data-project-toggle="b"]');
+      await toggle.trigger("contextmenu");
+      await flushPromises();
+      const sort = () =>
+        document.querySelector<HTMLElement>(
+          '[data-project-action="sort-recent"]',
+        );
+      // Nothing to undo yet.
+      expect(document.querySelector("[data-project-action]")).not.toBeNull();
+      expect(sort()).toBeNull();
+      await toggle.trigger("keydown", { key: "ArrowDown", altKey: true });
+      await flushPromises();
+      expect(order(wrapper)).toEqual([noProject.id, "a", "c", "b"]);
+      await toggle.trigger("contextmenu");
+      await flushPromises();
+      sort()!.click();
+      await flushPromises();
+      expect(order(wrapper)).toEqual([noProject.id, "a", "b", "c"]);
+      expect(useSessionHistoryStore().projectOrder).toBeNull();
+      wrapper.unmount();
+    });
   });
 
   it("nests sessions under their project and keeps empty projects", async () => {

@@ -880,6 +880,7 @@ export default {
     temporaryWorkspaceDescription: "Quick work that belongs to no project",
     openElsewhere: "Open in another window",
     deleteAction: "Delete Project",
+    sortByRecent: "Sort by most recent",
     welcomeTitle: "Let's get things done",
     description:
       "Organize sessions and choose exactly which folders AI can access.",

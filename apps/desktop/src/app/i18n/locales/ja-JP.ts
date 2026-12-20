@@ -890,6 +890,7 @@ export default {
     temporaryWorkspaceDescription: "どのプロジェクトにも属さないクイック作業",
     openElsewhere: "別のウィンドウで開く",
     deleteAction: "プロジェクトを削除",
+    sortByRecent: "最近使った順に並べ替え",
     welcomeTitle: "さあ、始めましょう",
     description:
       "セッションを整理し、AI がアクセスできるフォルダを細かく指定できます。",

@@ -897,6 +897,7 @@ export default {
       "Schnelle Arbeit, die zu keinem Projekt gehört",
     openElsewhere: "In einem anderen Fenster öffnen",
     deleteAction: "Projekt löschen",
+    sortByRecent: "Nach letzter Nutzung sortieren",
     welcomeTitle: "Legen wir los",
     description:
       "Ordnen Sie Sitzungen und legen Sie genau fest, auf welche Ordner die KI zugreifen darf.",

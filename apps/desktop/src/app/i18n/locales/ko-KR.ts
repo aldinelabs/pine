@@ -873,6 +873,7 @@ export default {
     temporaryWorkspaceDescription: "어떤 프로젝트에도 속하지 않는 간단한 작업",
     openElsewhere: "다른 창에서 열기",
     deleteAction: "프로젝트 삭제",
+    sortByRecent: "최근 사용순으로 정렬",
     welcomeTitle: "일을 시작해 볼까요",
     description:
       "세션을 정리하고 AI가 접근할 수 있는 폴더를 정확히 지정하세요.",
