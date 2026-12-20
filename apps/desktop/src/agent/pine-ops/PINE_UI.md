@@ -313,8 +313,9 @@ From top to bottom:
      header shows the order. A table with more than 10 rows is as tall as
      its first 10 and the rest scroll inside it, with the header staying in
      view and the rows fading out at an edge where more can be scrolled to.
-     Above such a table, a "Search rows" box filters its rows (the row
-     count beside it becomes "N of M rows"), and an Export menu offers
+     Above such a table, a "Search rows" box on the left filters its rows,
+     and on the right the row count (which becomes "N of M rows" while
+     searching) sits beside an Export menu that offers
      CSV (.csv), Excel (.xlsx) and Image (.jpg), asks where to save the
      file and saves the rows as currently filtered and sorted. A table too
      long for one image asks to be exported as CSV or Excel instead;

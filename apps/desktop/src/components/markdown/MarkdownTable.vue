@@ -221,7 +221,7 @@ function headerAlignment(align?: "left" | "right" | "center"): string {
         />
       </InputGroup>
       <span
-        class="text-muted-foreground mr-auto text-sm tabular-nums"
+        class="text-muted-foreground ml-auto text-sm tabular-nums"
         data-testid="markdown-table-count"
       >
         {{
