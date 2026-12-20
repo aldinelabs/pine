@@ -282,6 +282,8 @@ export default {
         "no-secure-storage":
           "Este sistema no tiene un lugar seguro para guardar la sesión, por lo que Pine no puede iniciarla.",
         blocked: "Octavo ha detenido el acceso de esta cuenta.",
+        "plan-closed":
+          "Free no está abierto a cuentas nuevas en este momento. Puedes empezar con Pro.",
         "no-access":
           "Esta sesión no incluye Octavo. Ciérrala e inicia sesión de nuevo.",
         "already-subscribed":
@@ -298,6 +300,8 @@ export default {
         insufficient_scope:
           "Esta sesión no incluye Octavo. Cierra la sesión de Aldine Account en Ajustes › Octavo e iníciala de nuevo.",
         account_blocked: "Octavo ha detenido el acceso de este Aldine Account.",
+        plan_closed:
+          "Octavo Free no está abierto a cuentas nuevas en este momento. Puedes empezar con Pro en Ajustes › Octavo.",
         invalid_request: "Octavo no ha podido aceptar esta solicitud.",
         context_length_exceeded:
           "Esta conversación es demasiado larga para el modelo. Compacta el contexto o elige un modelo con una ventana de contexto mayor.",

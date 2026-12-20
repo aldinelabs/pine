@@ -33,6 +33,7 @@ export const OCTAVO_ERROR_CODES = [
   "invalid_token",
   "insufficient_scope",
   "account_blocked",
+  "plan_closed",
   "invalid_request",
   "model_not_found",
   "not_found",

@@ -276,6 +276,8 @@ export default {
         "no-secure-storage":
           "이 시스템에는 로그인 정보를 안전하게 보관할 곳이 없어 로그인할 수 없습니다.",
         blocked: "Octavo가 이 계정의 접근을 중단했습니다.",
+        "plan-closed":
+          "지금은 새 계정에서 Free를 사용할 수 없습니다. Pro로 바로 시작할 수 있습니다.",
         "no-access":
           "이 로그인에는 Octavo가 포함되지 않습니다. 로그아웃한 다음 다시 로그인하세요.",
         "already-subscribed":
@@ -292,6 +294,8 @@ export default {
         insufficient_scope:
           "이 로그인에는 Octavo가 포함되지 않습니다. 설정 › Octavo에서 Aldine Account를 로그아웃한 다음 다시 로그인하세요.",
         account_blocked: "Octavo가 이 Aldine Account의 접근을 중단했습니다.",
+        plan_closed:
+          "지금은 새 계정에서 Octavo Free를 사용할 수 없습니다. 설정 › Octavo에서 Pro로 바로 시작할 수 있습니다.",
         invalid_request: "Octavo가 이 요청을 받아들일 수 없습니다.",
         context_length_exceeded:
           "이 대화는 모델이 처리하기에 너무 깁니다. 컨텍스트를 압축하거나 컨텍스트 창이 더 큰 모델을 선택하세요.",

@@ -282,6 +282,8 @@ export default {
         "no-secure-storage":
           "Dieses System hat keinen sicheren Ort für die Anmeldedaten, daher ist keine Anmeldung möglich.",
         blocked: "Octavo hat den Zugriff für dieses Konto gesperrt.",
+        "plan-closed":
+          "Free ist für neue Konten derzeit nicht verfügbar. Du kannst direkt mit Pro starten.",
         "no-access":
           "Diese Anmeldung umfasst Octavo nicht. Melde dich ab und dann erneut an.",
         "already-subscribed":
@@ -299,6 +301,8 @@ export default {
           "Diese Anmeldung umfasst Octavo nicht. Melde dich unter Einstellungen › Octavo von Aldine Account ab und dann erneut an.",
         account_blocked:
           "Octavo hat den Zugriff für diesen Aldine Account gesperrt.",
+        plan_closed:
+          "Octavo Free ist für neue Konten derzeit nicht verfügbar. Unter Einstellungen › Octavo kannst du direkt mit Pro starten.",
         invalid_request: "Octavo konnte diese Anfrage nicht annehmen.",
         context_length_exceeded:
           "Diese Unterhaltung ist zu lang für das Modell. Komprimiere den Kontext oder wähle ein Modell mit größerem Kontextfenster.",

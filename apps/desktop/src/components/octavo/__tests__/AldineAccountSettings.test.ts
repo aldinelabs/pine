@@ -221,6 +221,25 @@ it.each([
   },
 );
 
+it("offers Pro, not used-up figures, while Free takes no new accounts", async () => {
+  const none = { usedPercent: 100, resetsAt: null };
+  api.usage.mockResolvedValue({
+    status: "ready",
+    usage: { ...FREE, windows: [{ id: "month", ...none }], search: none },
+  });
+  const wrapper = await mountSettings({ state: "signed-in" });
+  await flushPromises();
+  expect(wrapper.get('[data-testid="aldine-account-renewal"]').text()).toBe(
+    "Free is not open to new accounts right now. You can start with Pro.",
+  );
+  expect(wrapper.find('[data-testid="aldine-account-upgrade"]').exists()).toBe(
+    true,
+  );
+  expect(wrapper.find('[data-testid="aldine-account-usage"]').exists()).toBe(
+    false,
+  );
+});
+
 it("shows a failure in place of the figures", async () => {
   api.usage.mockResolvedValue({ status: "failed", problem: "unreachable" });
   const wrapper = await mountSettings({ state: "signed-in" });

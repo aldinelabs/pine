@@ -276,6 +276,8 @@ export default {
         "no-secure-storage":
           "This system has no secure place to keep the sign-in, so Pine cannot sign in.",
         blocked: "Octavo has stopped access for this account.",
+        "plan-closed":
+          "Free is not open to new accounts right now. You can start with Pro.",
         "no-access":
           "This sign-in does not cover Octavo. Sign out, then sign in again.",
         "already-subscribed":
@@ -292,6 +294,8 @@ export default {
         insufficient_scope:
           "This sign-in does not cover Octavo. Sign out of Aldine Account in Settings › Octavo, then sign in again.",
         account_blocked: "Octavo has stopped access for this Aldine Account.",
+        plan_closed:
+          "Octavo Free is not open to new accounts right now. You can start with Pro in Settings › Octavo.",
         invalid_request: "Octavo could not accept this request.",
         context_length_exceeded:
           "This conversation is too long for the model. Compact it or choose a model with a larger context window.",

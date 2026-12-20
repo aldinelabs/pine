@@ -358,6 +358,7 @@ describe("a conversation through the account", () => {
     ["invalid_token", false],
     ["insufficient_scope", false],
     ["account_blocked", false],
+    ["plan_closed", false],
     ["invalid_request", false],
     ["model_not_found", false],
     ["usage_limit_reached", false],
@@ -371,6 +372,34 @@ describe("a conversation through the account", () => {
         }),
       } as AssistantMessage),
     ).toBe(retried);
+  });
+});
+
+describe("while Free takes no new accounts", () => {
+  beforeEach(() => {
+    tessera.behavior.octavo = ({ path }) =>
+      path === "/v1/models" ? undefined : octavoError(403, "plan_closed");
+  });
+
+  it("says so in a conversation and asks once", async () => {
+    const { message } = await chat({ maxRetries: 3 });
+    expect(message.errorMessage).toBe(
+      octavoFailureMessage({ problem: "plan_closed" }),
+    );
+    expect(tessera.requests).toHaveLength(1);
+  });
+
+  it("tells the agent so about web search", async () => {
+    tessera.requests.length = 0;
+    await expect(
+      createOctavoWebClient(access).search({
+        objective: "Find it",
+        search_queries: ["it"],
+      }),
+    ).rejects.toThrow(
+      /not open to new accounts.*Tell the user, or work without web results/,
+    );
+    expect(tessera.requests).toHaveLength(1);
   });
 });
 

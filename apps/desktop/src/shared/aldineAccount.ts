@@ -47,6 +47,8 @@ export type AldineAccountProblem =
   | "no-secure-storage"
   /** Octavo stopped this account's access. */
   | "blocked"
+  /** Free takes no new accounts; Pro can still be bought. */
+  | "plan-closed"
   /** The sign-in does not cover Octavo. */
   | "no-access"
   | "already-subscribed"

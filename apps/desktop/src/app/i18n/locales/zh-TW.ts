@@ -259,6 +259,7 @@ export default {
         "no-secure-storage":
           "此系統沒有可安全保存登入資訊的位置，因此無法登入。",
         blocked: "Octavo 已停止此帳戶的存取。",
+        "plan-closed": "Free 暫未對新帳戶開放，你可以直接使用 Pro。",
         "no-access": "此次登入不包含 Octavo。請登出後重新登入。",
         "already-subscribed": "此帳戶已有訂閱，請在「管理訂閱」中變更方案。",
         failed: "發生問題，請重試。",
@@ -272,6 +273,8 @@ export default {
         insufficient_scope:
           "此次登入不包含 Octavo。請在「設定 › Octavo」中登出 Aldine Account，再重新登入。",
         account_blocked: "Octavo 已停止此 Aldine Account 的存取。",
+        plan_closed:
+          "Octavo Free 暫未對新帳戶開放。你可以在「設定 › Octavo」中直接升級至 Pro。",
         invalid_request: "Octavo 無法接受這個請求。",
         context_length_exceeded:
           "這段對話超出了模型的上下文長度。請壓縮上下文，或換一個上下文視窗更大的模型。",

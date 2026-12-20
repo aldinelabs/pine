@@ -15,17 +15,22 @@ const { formatPercent, allowanceName, allowancePeriod } =
   useOctavoAllowanceFormat();
 const { formatResetShort, formatResetFull } = useOctavoResetFormat();
 
-const shown = computed(
-  () =>
-    [...(store.usage?.windows ?? [])].sort(
-      (a, b) => b.usedPercent - a.usedPercent,
-    )[0],
+const shown = computed(() =>
+  store.isPlanClosed
+    ? undefined
+    : [...(store.usage?.windows ?? [])].sort(
+        (a, b) => b.usedPercent - a.usedPercent,
+      )[0],
 );
 /** A conversation can keep the account's model after signing out. */
 const problem = computed(
   () =>
     store.usageProblem ??
-    (store.status && !store.isSignedIn ? "signed-out" : null),
+    (store.status && !store.isSignedIn
+      ? "signed-out"
+      : store.isPlanClosed
+        ? "plan-closed"
+        : null),
 );
 const resetAt = computed(() => shown.value?.resetsAt ?? undefined);
 const details = computed(() =>

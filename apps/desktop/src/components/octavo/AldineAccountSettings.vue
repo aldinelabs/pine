@@ -56,6 +56,8 @@ const accountDescription = computed(() => {
 });
 
 const planDescription = computed(() => {
+  if (store.isPlanClosed)
+    return t("preferences.aldineAccount.problem.plan-closed");
   const subscription = usage.value?.subscription;
   if (!subscription) return undefined;
   const date = (time: string) =>
@@ -277,9 +279,9 @@ async function openPage(page: AldineAccountPage): Promise<void> {
         </Field>
       </FieldSet>
 
-      <FieldSeparator />
+      <FieldSeparator v-if="!store.isPlanClosed" />
 
-      <FieldSet data-testid="aldine-account-usage">
+      <FieldSet v-if="!store.isPlanClosed" data-testid="aldine-account-usage">
         <FieldLegend variant="label" class="text-xs text-muted-foreground">
           {{ t("preferences.octavo.usageGroup") }}
         </FieldLegend>

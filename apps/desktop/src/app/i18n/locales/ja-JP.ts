@@ -282,6 +282,8 @@ export default {
         "no-secure-storage":
           "このシステムにはサインイン情報を安全に保存する場所がないため、サインインできません。",
         blocked: "Octavo はこのアカウントのアクセスを停止しています。",
+        "plan-closed":
+          "Free は現在、新しいアカウントの受け付けを停止しています。Pro ならすぐに始められます。",
         "no-access":
           "このサインインには Octavo が含まれていません。サインアウトしてから、もう一度サインインしてください。",
         "already-subscribed":
@@ -299,6 +301,8 @@ export default {
           "このサインインには Octavo が含まれていません。「設定 › Octavo」で Aldine Account からサインアウトし、もう一度サインインしてください。",
         account_blocked:
           "Octavo はこの Aldine Account のアクセスを停止しています。",
+        plan_closed:
+          "Octavo Free は現在、新しいアカウントの受け付けを停止しています。「設定 › Octavo」から Pro をすぐに始められます。",
         invalid_request: "Octavo はこのリクエストを受け付けられませんでした。",
         context_length_exceeded:
           "この会話はモデルには長すぎます。コンテキストを圧縮するか、コンテキストウィンドウがより大きいモデルを選んでください。",

@@ -84,6 +84,16 @@ describe("ContextUsageIndicator", () => {
     expect(wrapper.find('[data-testid="octavo-section"]').exists()).toBe(false);
     expect(wrapper.text()).not.toContain("$");
 
+    account.usage = {
+      plan: "free",
+      windows: [{ id: "month", usedPercent: 100, resetsAt: null }],
+      search: null,
+      subscription: null,
+    };
+    await flushPromises();
+    expect(section.text()).toContain("Free is not open to new accounts");
+    expect(section.text()).not.toContain("100%");
+
     // A limit in money does not stop a conversation that spends none.
     store.setCostLimit("session-cost", 0.1);
     expect(store.isCostLimitReached("session-cost")).toBe(false);

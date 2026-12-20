@@ -282,6 +282,8 @@ export default {
         "no-secure-storage":
           "Ce système n’a pas d’emplacement sécurisé pour conserver la connexion ; Pine ne peut donc pas vous connecter.",
         blocked: "Octavo a suspendu l’accès de ce compte.",
+        "plan-closed":
+          "Free n’est pas ouvert aux nouveaux comptes pour le moment. Vous pouvez commencer avec Pro.",
         "no-access":
           "Cette connexion n’inclut pas Octavo. Déconnectez-vous, puis reconnectez-vous.",
         "already-subscribed":
@@ -298,6 +300,8 @@ export default {
         insufficient_scope:
           "Cette connexion n’inclut pas Octavo. Déconnectez-vous d’Aldine Account dans Réglages › Octavo, puis reconnectez-vous.",
         account_blocked: "Octavo a suspendu l’accès de cet Aldine Account.",
+        plan_closed:
+          "Octavo Free n’est pas ouvert aux nouveaux comptes pour le moment. Vous pouvez commencer avec Pro dans Réglages › Octavo.",
         invalid_request: "Octavo n’a pas pu accepter cette requête.",
         context_length_exceeded:
           "Cette conversation est trop longue pour le modèle. Compactez le contexte ou choisissez un modèle avec une fenêtre de contexte plus grande.",

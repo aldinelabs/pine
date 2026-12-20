@@ -296,6 +296,8 @@ function problemOf(error: unknown): AldineAccountProblem {
         return "no-access";
       case "account_blocked":
         return "blocked";
+      case "plan_closed":
+        return "plan-closed";
       case "already_subscribed":
         return "already-subscribed";
       case "invalid_request":
