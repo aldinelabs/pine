@@ -22,6 +22,7 @@ import {
 import { EXPORT_SESSION_CHANNEL } from "../shared/sessions";
 import type { PineSessionExportDocument } from "../shared/sessionExport";
 import { randomId } from "../lib/randomId";
+import { isRemoteShell } from "../lib/remoteShell";
 
 const browserClientId = randomId();
 const EVENTS_RETRY_MIN_MS = 1_000;
@@ -37,7 +38,34 @@ function saveDownload(blob: Blob, name: string): void {
   document.body.append(link);
   link.click();
   link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  // Safari on a phone asks before it saves, and needs the URL until then.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/** The name the server gives a download, else the last part of its path. */
+function downloadName(response: Response, path: string): string {
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(
+    response.headers.get("Content-Disposition") ?? "",
+  )?.[1];
+  return encoded
+    ? decodeURIComponent(encoded)
+    : path.split(/[/\\]/).at(-1) || "download";
+}
+
+/**
+ * Only this page's own requests travel through Remote Control. A new tab at
+ * the same address would load the Remote Control site again instead of the
+ * file, so the page fetches the file itself and hands it to the browser.
+ */
+async function downloadThroughPage(url: string, path: string): Promise<void> {
+  const response = await fetch(url);
+  if (!response.ok)
+    throw new Error(
+      response.status === 403
+        ? "This file has not been shared with Pine."
+        : "The file could not be downloaded.",
+    );
+  saveDownload(await response.blob(), downloadName(response, path));
 }
 
 async function rpc<T>(channel: string, request?: unknown): Promise<T> {
@@ -223,13 +251,11 @@ export async function initializeWebClient(): Promise<
       return Promise.resolve();
     },
     openProviderAuthUrl: (url) => api.openExternalUrl(url),
-    openAttachment: ({ path }) => {
-      window.open(
-        `/api/attachment?${new URLSearchParams({ p: path, download: "1" })}`,
-        "_blank",
-        "noopener,noreferrer",
-      );
-      return Promise.resolve({ opened: true });
+    openAttachment: async ({ path }) => {
+      const url = `/api/attachment?${new URLSearchParams({ p: path, download: "1" })}`;
+      if (isRemoteShell()) await downloadThroughPage(url, path);
+      else window.open(url, "_blank", "noopener,noreferrer");
+      return { opened: true };
     },
     operateProjectFile: async (request) => {
       if (

@@ -97,3 +97,91 @@ describe("initializeWebClient event stream", () => {
     client!.dispose();
   });
 });
+
+describe("downloading a file", () => {
+  const opened = vi.fn();
+  const saved: { href: string; name: string }[] = [];
+  let blobs: Blob[] = [];
+  let file: () => Response;
+
+  beforeEach(() => {
+    saved.length = 0;
+    blobs = [];
+    opened.mockClear();
+    file = () =>
+      new Response("report", {
+        headers: {
+          "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent("报告 1.pdf")}`,
+        },
+      });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) =>
+        Promise.resolve(
+          url.startsWith("/api/attachment?")
+            ? file()
+            : new Response(JSON.stringify({ result: "1.0.0" })),
+        ),
+      ),
+    );
+    vi.stubGlobal("open", opened);
+    vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => {
+      blobs.push(blob as Blob);
+      return "blob:pine/1";
+    });
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      saved.push({ href: this.href, name: this.download });
+    });
+    delete (window as { pine?: unknown }).pine;
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    delete (window as { pine?: unknown }).pine;
+  });
+
+  /** Remote Control embeds the page in a frame of its own site. */
+  function embed(): void {
+    vi.spyOn(window, "parent", "get").mockReturnValue({} as Window);
+  }
+
+  it("saves it from the page over Remote Control, without a new tab", async () => {
+    embed();
+    await initializeWebClient();
+    await expect(
+      window.pine.openAttachment({ path: "/files/a.pdf" }),
+    ).resolves.toEqual({ opened: true });
+
+    expect(opened).not.toHaveBeenCalled();
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/attachment?p=%2Ffiles%2Fa.pdf&download=1",
+    );
+    expect(saved).toEqual([{ href: "blob:pine/1", name: "报告 1.pdf" }]);
+    expect(await blobs[0].text()).toBe("report");
+  });
+
+  it("reports a file the computer refuses over Remote Control", async () => {
+    embed();
+    await initializeWebClient();
+    file = () => new Response(null, { status: 403 });
+    await expect(
+      window.pine.openAttachment({ path: "/files/a.pdf" }),
+    ).rejects.toThrow("has not been shared");
+    expect(saved).toEqual([]);
+  });
+
+  it("lets the browser stream it in local browser access", async () => {
+    await initializeWebClient();
+    await window.pine.openAttachment({ path: "/files/a.pdf" });
+    expect(opened).toHaveBeenCalledWith(
+      "/api/attachment?p=%2Ffiles%2Fa.pdf&download=1",
+      "_blank",
+      "noopener,noreferrer",
+    );
+    expect(saved).toEqual([]);
+  });
+});
