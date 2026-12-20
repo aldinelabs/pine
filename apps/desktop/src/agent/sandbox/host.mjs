@@ -31,6 +31,13 @@ const stop = () => {
 };
 process.on("SIGTERM", stop);
 process.on("SIGINT", stop);
+// An agent that crashed or was forced to quit can no longer ask for that, and
+// this process runs in a session of its own, so it would outlive it for good.
+const parent = process.ppid;
+const orphanTimer = setInterval(() => {
+  if (process.ppid !== parent) stop();
+}, 1_000);
+orphanTimer.unref();
 try {
   // Unix socket paths have a small platform limit. This private directory is
   // only used by the trusted supervisor and is never a filesystem grant.
