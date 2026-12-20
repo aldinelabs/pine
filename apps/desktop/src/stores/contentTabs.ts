@@ -1,6 +1,11 @@
 import { acceptHMRUpdate, defineStore } from "pinia";
 import { reactive, ref, watch } from "vue";
-import { readContentTabs, writeContentTabs } from "@/lib/contentTabStorage";
+import {
+  createContentTabWriter,
+  readContentTabs,
+  readPresentedTabKeys,
+  type ContentTabState,
+} from "@/lib/contentTabStorage";
 import { TEMPORARY_WORKSPACE_PROJECT_ID } from "@/shared/projects";
 import { isQuickComposerHandoffWindow } from "@/stores/quickComposerHandoff";
 import type { PineApprovalMode } from "@/shared/agent";
@@ -160,6 +165,10 @@ export const useContentTabsStore = defineStore("content-tabs", () => {
 
   const saved = isHandoffWindow ? null : readContentTabs();
   const tabs = ref<ProjectContentTab[]>(saved?.tabs ?? initialTabs());
+  /** Presented files open before a reload, until `restorePresentedTab`. */
+  const restorablePresented = isHandoffWindow
+    ? new Set<string>()
+    : readPresentedTabKeys();
   /** A tab whose composer should take focus once it is shown. */
   const composerFocusTabId = ref<string | null>(null);
   // Main resolves a presentation to the exact file target, including its
@@ -277,15 +286,19 @@ export const useContentTabsStore = defineStore("content-tabs", () => {
     saved?.activeTabId ?? tabs.value[0]?.id ?? null,
   );
 
-  function persist(): void {
-    writeContentTabs({
+  function currentState(): ContentTabState {
+    return {
       tabs: tabs.value,
       activeTabId: tabs.value.some(
         (tab) => tab.id === fallbackActiveTabId.value,
       )
         ? fallbackActiveTabId.value
         : (tabs.value[0]?.id ?? null),
-    });
+    };
+  }
+  const writeContentTabs = createContentTabWriter(currentState());
+  function persist(): void {
+    writeContentTabs(currentState());
   }
   watch([tabs, fallbackActiveTabId], persist, { deep: true, flush: "sync" });
 
@@ -394,6 +407,15 @@ export const useContentTabsStore = defineStore("content-tabs", () => {
     if (location) tab.reveal = location;
     else delete tab.reveal;
     return tab;
+  }
+
+  /** Reopens a presented file's tab only if it was open before the reload. */
+  function restorePresentedTab(
+    target: FilePreviewTarget,
+    projectId: string,
+  ): void {
+    if (restorablePresented.delete(fileTargetKey(target)))
+      ensureFileTab(target, projectId);
   }
 
   /** Remembers where a presented file resolved, without opening a tab. */
@@ -901,6 +923,7 @@ export const useContentTabsStore = defineStore("content-tabs", () => {
     previewTabId,
     quotesFor,
     rememberPresentedTarget,
+    restorePresentedTab,
     reopenClosedTab,
     markPresentationRemoved,
     isPresentationRemoved,

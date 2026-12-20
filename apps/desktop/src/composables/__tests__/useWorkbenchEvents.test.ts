@@ -7,12 +7,15 @@ import { useAttentionFlashStore } from "@/stores/attentionFlash";
 import { useContentTabsStore } from "@/stores/contentTabs";
 import { useHelpStore } from "@/stores/help";
 import { useWorkbenchStore } from "@/stores/workbench";
+import type { WebSessionSnapshot } from "@/shared/webControl";
 import { useWorkbenchEvents } from "../useWorkbenchEvents";
 
 let listener: ((event: unknown) => void) | undefined;
+let snapshot: ((snapshots: WebSessionSnapshot[]) => void) | undefined;
 
 beforeEach(() => {
   window.localStorage.clear();
+  window.sessionStorage.clear();
   setActivePinia(createPinia());
   Object.defineProperty(window, "pine", {
     configurable: true,
@@ -22,6 +25,12 @@ beforeEach(() => {
         listener = next;
         return () => (listener = undefined);
       }),
+      onSessionSnapshot: vi.fn(
+        (next: (snapshots: WebSessionSnapshot[]) => void) => {
+          snapshot = next;
+          return () => (snapshot = undefined);
+        },
+      ),
     },
   });
 });
@@ -278,5 +287,99 @@ it("prepares a background full preview without replacing the active conversation
   expect(tabs.fallbackActiveTabId).toBe("session-1");
   expect(wrapper.vm.$router.currentRoute.value.query.tab).toBeUndefined();
   expect(useWorkbenchStore().activeLayout).toEqual(before);
+  wrapper.unmount();
+});
+
+/** What the computer sends a browser each time it connects. */
+function snapshotOf(...events: unknown[]): WebSessionSnapshot[] {
+  return [
+    {
+      sessionId: "session-1",
+      projectId: "p1",
+      events: events as WebSessionSnapshot["events"],
+    },
+  ];
+}
+
+const presentReport = {
+  type: "present-file",
+  projectId: "p1",
+  sessionId: "session-1",
+  toolCallId: "call-report",
+  path: "report.md",
+  target: {
+    source: "project",
+    projectId: "p1",
+    folderId: "f1",
+    relativePath: "report.md",
+  },
+  display: "fullscreen",
+};
+const openWorkbench = {
+  type: "workbench-command",
+  sessionId: "session-1",
+  toolCallId: "call-open",
+  command: { kind: "arrange", top: "artifacts", bottom: null },
+};
+
+function fileTabs() {
+  return useContentTabsStore().tabs.filter((tab) => tab.kind === "file");
+}
+
+it("leaves a closed file tab and workbench closed when a browser reconnects", async () => {
+  let wrapper = await mountListener();
+  snapshot?.([]);
+  listener?.(presentReport);
+  listener?.(openWorkbench);
+  expect(fileTabs()).toHaveLength(1);
+  expect(useWorkbenchStore().layoutFor("session-1").open).toBe(true);
+
+  const tabs = useContentTabsStore();
+  tabs.close(fileTabs()[0].id, "session-1");
+  useWorkbenchStore().apply("session-1", { kind: "close" });
+
+  // The same page reconnects, then the page is loaded again.
+  const replay = snapshotOf(presentReport, openWorkbench);
+  snapshot?.(replay);
+  expect(fileTabs()).toHaveLength(0);
+  expect(useWorkbenchStore().layoutFor("session-1").open).toBe(false);
+
+  wrapper.unmount();
+  setActivePinia(createPinia());
+  wrapper = await mountListener();
+  snapshot?.(replay);
+  expect(fileTabs()).toHaveLength(0);
+  expect(useWorkbenchStore().layoutFor("session-1").open).toBe(false);
+  // The transcript's marker can still open the file.
+  expect(useContentTabsStore().presentedTargetFor("call-report")).toEqual(
+    presentReport.target,
+  );
+  wrapper.unmount();
+});
+
+it("opens what was presented while a browser was disconnected", async () => {
+  const wrapper = await mountListener();
+  snapshot?.([]);
+  snapshot?.(snapshotOf(presentReport));
+  expect(fileTabs()).toHaveLength(1);
+  wrapper.unmount();
+});
+
+it("brings back a presented file's tab that was open before a browser reload", async () => {
+  const presentOutside = {
+    ...presentReport,
+    target: { source: "presented", path: "/tmp/report.md" },
+  };
+  let wrapper = await mountListener();
+  snapshot?.([]);
+  listener?.(presentOutside);
+  expect(fileTabs()).toHaveLength(1);
+
+  wrapper.unmount();
+  setActivePinia(createPinia());
+  wrapper = await mountListener();
+  expect(fileTabs()).toHaveLength(0);
+  snapshot?.(snapshotOf(presentOutside));
+  expect(fileTabs()).toHaveLength(1);
   wrapper.unmount();
 });

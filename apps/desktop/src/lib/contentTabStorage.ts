@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isWebClient } from "@/lib/clientRuntime";
 import { fileTargetKey } from "@/lib/filePreviewTarget";
 import type { ProjectContentTab } from "@/stores/contentTabs";
 import { preferenceStorage } from "@/lib/preferenceStorage";
@@ -69,12 +70,34 @@ function readStored(storage: () => Pick<Storage, "getItem">): unknown {
   }
 }
 
+function parseSaved() {
+  return stateSchema.safeParse(
+    readStored(() => window.sessionStorage) ??
+      readStored(() => preferenceStorage),
+  );
+}
+
+/**
+ * Keys of the presented files' tabs that were open, which `readContentTabs`
+ * leaves out. A browser may bring them back once the computer, which may
+ * still be in the run that presented them, offers the same files again.
+ */
+export function readPresentedTabKeys(): Set<string> {
+  const parsed = parseSaved();
+  return new Set(
+    parsed.success
+      ? parsed.data.tabs.flatMap((tab) =>
+          tab.kind === "file" && tab.source === "presented"
+            ? [fileTargetKey(tab)]
+            : [],
+        )
+      : [],
+  );
+}
+
 export function readContentTabs(): ContentTabState | null {
   try {
-    const reloaded = readStored(() => window.sessionStorage);
-    const parsed = stateSchema.safeParse(
-      reloaded ?? readStored(() => preferenceStorage),
-    );
+    const parsed = parseSaved();
     if (!parsed.success) return null;
     const ids = new Set<string>();
     const entries = new Set<string>();
@@ -119,16 +142,56 @@ export function readContentTabs(): ContentTabState | null {
   }
 }
 
-export function writeContentTabs(state: ContentTabState): void {
-  const value = JSON.stringify(state);
-  for (const storage of [
-    () => window.sessionStorage,
-    () => preferenceStorage,
-  ] as const) {
+function readRaw(storage: () => Pick<Storage, "getItem">): string | null {
+  try {
+    return storage().getItem(CONTENT_TABS_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** What the user arranged; a tab's label follows its session by itself. */
+function arrangementOf(state: ContentTabState): string {
+  return JSON.stringify(state, (key, value: unknown) =>
+    key === "label" ? undefined : value,
+  );
+}
+
+/**
+ * Saves one window's tabs. Pages of the same browser share the copy the next
+ * launch starts from, and an older page left open still hears about its
+ * sessions. Such an update must not put back tabs closed in a newer page, so
+ * once another page has saved its tabs, only the user rearranging tabs here
+ * replaces them. Desktop windows always save both copies.
+ */
+export function createContentTabWriter(
+  initial: ContentTabState,
+): (state: ContentTabState) => void {
+  const loaded = readRaw(() => window.sessionStorage);
+  const shared = readRaw(() => preferenceStorage);
+  let lastShared = loaded === null || loaded === shared ? shared : undefined;
+  let arrangement = arrangementOf(initial);
+
+  return (state) => {
+    const value = JSON.stringify(state);
     try {
-      storage().setItem(CONTENT_TABS_STORAGE_KEY, value);
+      window.sessionStorage.setItem(CONTENT_TABS_STORAGE_KEY, value);
     } catch {
       // Storage failures must not interrupt tab navigation.
     }
-  }
+    const previous = arrangement;
+    arrangement = arrangementOf(state);
+    if (
+      isWebClient() &&
+      readRaw(() => preferenceStorage) !== lastShared &&
+      (arrangement === previous || document.visibilityState === "hidden")
+    )
+      return;
+    try {
+      preferenceStorage.setItem(CONTENT_TABS_STORAGE_KEY, value);
+      lastShared = value;
+    } catch {
+      // As above.
+    }
+  };
 }

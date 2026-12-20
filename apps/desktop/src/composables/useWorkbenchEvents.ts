@@ -1,6 +1,7 @@
 import { isWorkbenchPanel } from "@/shared/workbench";
 import { onBeforeUnmount, onMounted } from "vue";
 import type { PineSessionEvent } from "@/shared/agent";
+import type { WebSessionSnapshot } from "@/shared/webControl";
 import { parseFileReveal } from "@/shared/projectFiles";
 import { useAttentionFlashStore } from "@/stores/attentionFlash";
 import { useContentTabsStore } from "@/stores/contentTabs";
@@ -22,7 +23,13 @@ export function useWorkbenchEvents(): void {
   const navigation = useContentTabNavigation();
   const help = useHelpStore();
 
+  /** Requests already carried out here, or made before this page loaded. */
+  const seen = new Set<string>();
+  let hadSnapshot = false;
+
   function handleEvent(event: PineSessionEvent): void {
+    if (event.type === "present-file" || event.type === "workbench-command")
+      seen.add(event.toolCallId);
     if (event.type === "present-file") {
       // Main resolved the path already, so the renderer never sees a raw one.
       contentTabs.rememberPresentedTarget(event.toolCallId, event.target);
@@ -71,19 +78,35 @@ export function useWorkbenchEvents(): void {
     }
   }
 
+  /**
+   * A browser gets a snapshot whenever it connects, with every request the
+   * live sessions ever made. Carrying those out again would reopen tabs and
+   * cards the user has closed, so only ones made while this page was
+   * disconnected take effect. The rest keep just the file their marker opens.
+   */
+  function applySnapshot(snapshots: WebSessionSnapshot[]): void {
+    const isFirst = !hadSnapshot;
+    hadSnapshot = true;
+    for (const snapshot of snapshots)
+      for (const event of snapshot.events) {
+        if (event.type !== "present-file" && event.type !== "workbench-command")
+          continue;
+        if (!isFirst && !seen.has(event.toolCallId)) {
+          handleEvent(event);
+          continue;
+        }
+        seen.add(event.toolCallId);
+        if (event.type !== "present-file") continue;
+        contentTabs.rememberPresentedTarget(event.toolCallId, event.target);
+        contentTabs.restorePresentedTab(event.target, event.projectId);
+      }
+  }
+
   let stopListening: (() => void) | undefined;
   let stopSnapshots: (() => void) | undefined;
   onMounted(() => {
     stopListening = onSessionEvent(handleEvent);
-    stopSnapshots = window.pine?.onSessionSnapshot?.((snapshots) => {
-      for (const snapshot of snapshots)
-        for (const event of snapshot.events)
-          if (
-            event.type === "present-file" ||
-            event.type === "workbench-command"
-          )
-            handleEvent(event);
-    });
+    stopSnapshots = window.pine?.onSessionSnapshot?.(applySnapshot);
   });
   onBeforeUnmount(() => {
     stopSnapshots?.();

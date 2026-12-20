@@ -1,5 +1,5 @@
 import { createPinia, setActivePinia } from "pinia";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CONTENT_TABS_STORAGE_KEY } from "@/lib/contentTabStorage";
 import { TEMPORARY_WORKSPACE_PROJECT_ID } from "@/shared/projects";
 import type { PineSessionSummary } from "@/shared/sessions";
@@ -879,5 +879,82 @@ describe("the Assistant's tab among drafts", () => {
     store.beginPrompt(assistant.id, "hi");
     expect(store.failPrompt(assistant.id)).toBe(assistant.id);
     expect(store.tabs.some((tab) => tab.id === draft.id)).toBe(true);
+  });
+});
+
+describe("tabs saved by several browser pages", () => {
+  const secondSession = { ...firstSession, id: "second", preview: "Second" };
+  let originalPine: PropertyDescriptor | undefined;
+  /** Each page of a browser has its own session storage. */
+  let pages: Map<string, string | null>;
+  let current: string;
+
+  function enterPage(name: string): void {
+    pages.set(current, sessionStorage.getItem(CONTENT_TABS_STORAGE_KEY));
+    sessionStorage.clear();
+    const own = pages.get(name);
+    if (own) sessionStorage.setItem(CONTENT_TABS_STORAGE_KEY, own);
+    current = name;
+  }
+
+  function openPage(name: string) {
+    enterPage(name);
+    setActivePinia(createPinia());
+    return useContentTabsStore();
+  }
+
+  function openTabs(store: ReturnType<typeof useContentTabsStore>): string[] {
+    return store.tabs.flatMap((tab) =>
+      tab.kind === "session" && tab.state === "bound" ? [tab.sessionId] : [],
+    );
+  }
+
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    pages = new Map();
+    current = "old";
+    originalPine = Object.getOwnPropertyDescriptor(window, "pine");
+    Object.defineProperty(window, "pine", {
+      configurable: true,
+      value: { runtime: "web" },
+    });
+  });
+
+  afterEach(() => {
+    if (originalPine) Object.defineProperty(window, "pine", originalPine);
+    else Reflect.deleteProperty(window, "pine");
+  });
+
+  it("keeps a tab closed when an older page hears about its sessions", () => {
+    const old = openPage("old");
+    old.openSession(firstSession, "p1", "session-1");
+    old.openSession(secondSession, "p1");
+
+    const recent = openPage("recent");
+    const closed = recent.tabs.find(
+      (tab) =>
+        tab.kind === "session" &&
+        "sessionId" in tab &&
+        tab.sessionId === "second",
+    );
+    recent.close(closed!.id, recent.tabs[0].id);
+
+    enterPage("old");
+    old.updateSession({ ...firstSession, name: "A new title" });
+    expect(openTabs(old)).toEqual([firstSession.id, "second"]);
+
+    expect(openTabs(openPage("next"))).toEqual([firstSession.id]);
+  });
+
+  it("starts from the older page again once the user rearranges it", () => {
+    const old = openPage("old");
+    old.openSession(firstSession, "p1", "session-1");
+    const recent = openPage("recent");
+    recent.close(recent.tabs[0].id, recent.tabs[0].id);
+
+    enterPage("old");
+    old.openSession(secondSession, "p1");
+    expect(openTabs(openPage("next"))).toEqual([firstSession.id, "second"]);
   });
 });
