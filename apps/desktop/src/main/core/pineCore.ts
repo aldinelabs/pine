@@ -101,7 +101,6 @@ import {
 } from "./requests/sessions";
 import { listProjectSkills } from "./requests/skills";
 
-/** How long a running agent gets to stop its work before Pine quits anyway. */
 /** How long stopping may take before the agent is ended by force. */
 const STOP_TIMEOUT_MS = 5_000;
 /** Its part for WeChat and automations, which finish through the agent. */
