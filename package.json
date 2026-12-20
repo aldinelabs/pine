@@ -20,6 +20,7 @@
     "test:coverage": "bun run --filter @pine/desktop test:coverage",
     "typecheck": "bun run --filter @pine/desktop typecheck && bun run --filter @pine/rc-protocol typecheck && bun run --filter @pine/rc-signal typecheck && bun run --filter @pine/rc-web typecheck && bun run --filter @pine/wechat-ilink typecheck && bun run --filter @pine/tessera-client typecheck",
     "shadcn:add": "bun run apps/desktop/scripts/shadcn-add.mjs",
+    "verify:account": "bun run apps/desktop/scripts/verify-aldine-account.ts",
     "verify:pi": "bun run apps/desktop/scripts/verify-pi-agent.mjs",
     "verify:summary": "bun run apps/desktop/scripts/verify-session-summary.ts"
   },

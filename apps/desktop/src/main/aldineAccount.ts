@@ -9,7 +9,6 @@ import {
   OctavoError,
   OidcClient,
   signIn,
-  tesseraConfig,
   type AccountStore,
   type Fetch,
   type StoredAccount,
@@ -28,21 +27,7 @@ import type {
 import { withFileLock } from "./fileLock";
 import { writePrivateFile, type CredentialStorage } from "./webCredentials";
 
-/**
- * Where Aldine Account and Octavo are. The public addresses are not decided
- * yet: until they are set here, Pine has no accounts unless a developer names
- * local ones with PINE_ACCOUNT_ISSUER and PINE_OCTAVO_URL.
- */
-const PRODUCTION: { issuer?: string; octavoUrl?: string } = {};
-
-export function aldineAccountConfig(
-  env: NodeJS.ProcessEnv,
-): TesseraConfig | undefined {
-  return tesseraConfig({
-    issuer: env.PINE_ACCOUNT_ISSUER ?? PRODUCTION.issuer,
-    octavoUrl: env.PINE_OCTAVO_URL ?? PRODUCTION.octavoUrl,
-  });
-}
+export { aldineAccountConfig } from "./aldineAccountServices";
 
 /**
  * One file per pair of services: a development build shares the installed
