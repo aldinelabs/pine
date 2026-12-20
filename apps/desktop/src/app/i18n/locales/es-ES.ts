@@ -196,7 +196,7 @@ export default {
     },
     octavo: {
       description:
-        "El servicio de inferencia oficial de Aldine, actualmente en beta cerrada.",
+        "El servicio oficial que amplía Pine, actualmente en beta cerrada.",
       connected:
         "Conectado. Los modelos de Octavo están en el menú de modelos.",
       connect: "Añadir clave",

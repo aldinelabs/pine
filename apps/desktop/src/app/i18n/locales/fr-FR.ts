@@ -195,7 +195,7 @@ export default {
     },
     octavo: {
       description:
-        "Le service d’inférence officiel d’Aldine, actuellement en bêta fermée.",
+        "Le service officiel qui enrichit Pine, actuellement en bêta fermée.",
       connected:
         "Connecté. Les modèles d’Octavo se trouvent dans le menu des modèles.",
       connect: "Ajouter une clé",

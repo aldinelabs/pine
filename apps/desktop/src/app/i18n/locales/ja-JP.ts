@@ -195,8 +195,7 @@ export default {
         "このデバイスは今すぐ切断され、再接続するには再度ペアリングが必要です。",
     },
     octavo: {
-      description:
-        "Aldine 公式の推論サービスです。現在クローズドベータ中です。",
+      description: "Pine の公式拡張サービスです。現在クローズドベータ中です。",
       connected: "接続済みです。Octavo のモデルはモデルメニューで選べます。",
       connect: "キーを追加",
       replaceKey: "キーを変更",

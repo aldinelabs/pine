@@ -182,7 +182,7 @@ export default {
       removeDescription: "这台设备会立即断开，需要重新配对才能再次连接。",
     },
     octavo: {
-      description: "Aldine 官方推理服务，目前在封闭测试阶段。",
+      description: "Pine 的官方增强服务，目前在封闭测试阶段。",
       connected: "已连接。可在模型菜单中选择 Octavo 的模型。",
       connect: "添加密钥",
       replaceKey: "更换密钥",

@@ -196,7 +196,7 @@ export default {
     },
     octavo: {
       description:
-        "Der offizielle Inferenzdienst von Aldine, derzeit in der geschlossenen Beta.",
+        "Der offizielle Zusatzdienst für Pine, derzeit in der geschlossenen Beta.",
       connected: "Verbunden. Die Modelle von Octavo findest du im Modellmenü.",
       connect: "Schlüssel hinzufügen",
       replaceKey: "Schlüssel ersetzen",

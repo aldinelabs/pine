@@ -1459,7 +1459,7 @@ the user opens themselves do not pulse.
     image model itself and the agent's result names the one it used; the
     approval card for such a call says "on the ChatGPT subscription"), video
     generation model, Decisions model.
-  - Octavo: Aldine's official inference service, currently in closed beta. "Add key" asks for the user's
+  - Octavo: the official service that adds to Pine, currently in closed beta. "Add key" asks for the user's
     Octavo key, which is checked before it is saved; afterwards the page has
     "Replace key" and "Disconnect Octavo", the key's name, Usage (used / limit
     with a bar, remaining or "No limit", next reset and how often it resets,

@@ -191,7 +191,7 @@ export default {
         "이 기기는 지금 연결이 끊기며, 다시 연결하려면 다시 페어링해야 합니다.",
     },
     octavo: {
-      description: "Aldine의 공식 추론 서비스로, 현재 비공개 테스트 중입니다.",
+      description: "Pine의 공식 확장 서비스로, 현재 비공개 테스트 중입니다.",
       connected:
         "연결되었습니다. 모델 메뉴에서 Octavo 모델을 선택할 수 있습니다.",
       connect: "키 추가",

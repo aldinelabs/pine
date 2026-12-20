@@ -192,7 +192,7 @@ export default {
     },
     octavo: {
       description:
-        "Aldine's official inference service, currently in closed beta.",
+        "The official service that adds to Pine, currently in closed beta.",
       connected: "Connected. Octavo's models are in the model menu.",
       connect: "Add key",
       replaceKey: "Replace key",
