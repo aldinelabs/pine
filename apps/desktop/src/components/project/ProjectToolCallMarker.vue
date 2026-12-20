@@ -50,6 +50,7 @@ import { LIVE_CONTEXT_CAPTURE_TOOL_NAME } from "@/shared/liveContextAgent";
 import { sessionSearchQuery } from "@/shared/sessions";
 import { useProjectStore } from "@/stores/project";
 import { formatTimeSpan, formatTimestamp } from "@/lib/annotationLocation";
+import { webDataJson } from "@/shared/webData";
 import { formatKeyCombo } from "@/lib/keyComboLabel";
 import { useSessionStore } from "@/stores/session";
 import type { PineToolCall } from "@/shared/sessions";
@@ -582,26 +583,20 @@ function questionnaireAnswerCount(output: unknown): number {
   return Array.isArray(answers) ? answers.length : 0;
 }
 
-function tinyFishResponseFromOutput(output: unknown): Record<string, unknown> {
+function webResponseFromOutput(output: unknown): Record<string, unknown> {
   const direct = inputRecord(output);
   if (Array.isArray(direct.results)) return direct;
 
   const text = toolOutputText(output);
   if (!text) return {};
-  const startTag = "<tinyfish_web_data>";
-  const endTag = "</tinyfish_web_data>";
-  const start = text.indexOf(startTag);
-  const jsonStart = start >= 0 ? start + startTag.length : 0;
-  const end = text.indexOf(endTag, jsonStart);
-  const serialized = text.slice(jsonStart, end >= 0 ? end : undefined).trim();
   try {
-    return inputRecord(JSON.parse(serialized));
+    return inputRecord(JSON.parse(webDataJson(text)?.json ?? text));
   } catch {
     return {};
   }
 }
 
-function pageTitleFromTinyFishText(output: unknown): string | undefined {
+function pageTitleFromText(output: unknown): string | undefined {
   const text = toolOutputText(output);
   if (!text) return undefined;
   const titleMatch = text.match(/"title"\s*:\s*"((?:\\.|[^"\\])*)"/u);
@@ -623,7 +618,7 @@ function webFetchPageTitle(output: unknown): string | undefined {
     return singleLine(detailTitle);
   }
 
-  const response = tinyFishResponseFromOutput(output);
+  const response = webResponseFromOutput(output);
   const firstResult = Array.isArray(response.results)
     ? response.results.find(
         (result): result is Record<string, unknown> =>
@@ -633,7 +628,7 @@ function webFetchPageTitle(output: unknown): string | undefined {
       )
     : undefined;
   const title = firstResult && firstString(firstResult, ["title"]);
-  return title ? singleLine(title) : pageTitleFromTinyFishText(output);
+  return title ? singleLine(title) : pageTitleFromText(output);
 }
 
 function webFetchFaviconDataUrl(output: unknown): string | undefined {
@@ -694,7 +689,10 @@ function searchDomainTypeLabel(value: string): string {
 }
 
 function webSearchTarget(input: Record<string, unknown>): string | undefined {
-  const query = firstString(input, ["query"]);
+  // Conversations saved up to Pine 0.30 have one `query`.
+  const query =
+    stringArray(input, "search_queries").join(" / ") ||
+    firstString(input, ["query"]);
   if (!query) return undefined;
 
   const mainParts: string[] = [];
@@ -1015,7 +1013,7 @@ const presentation = computed(() => {
   const query = firstString(input, ["pattern", "query", "search"]);
   const purpose =
     kind === "search" || kind === "fetch"
-      ? firstString(input, ["purpose"])
+      ? firstString(input, ["objective", "purpose"])
       : undefined;
   const compactPurpose = purpose ? compactInline(purpose, 96) : undefined;
   const faviconDataUrl =
@@ -1034,13 +1032,14 @@ const presentation = computed(() => {
         : "";
   const skillOperation =
     kind === "skill" ? skillOperationKey(props.toolCall.name) : undefined;
+  const searchTarget = kind === "search" ? webSearchTarget(input) : undefined;
   const target =
     kind === "mcp"
       ? mcpTarget(props.toolCall.name, input)
       : kind === "bash" && command
         ? compactInline(command)
-        : kind === "search" && query
-          ? (webSearchTarget(input) ?? compactInline(query))
+        : kind === "search" && (searchTarget || query)
+          ? (searchTarget ?? compactInline(query ?? ""))
           : kind === "fetch"
             ? (webFetchTarget(input, props.toolCall.output) ??
               props.toolCall.name)

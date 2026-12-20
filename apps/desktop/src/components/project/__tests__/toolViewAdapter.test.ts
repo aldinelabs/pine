@@ -151,7 +151,31 @@ describe("tool view adapter", () => {
     });
   });
 
-  it("extracts edit hunks and completed TinyFish results", () => {
+  it("shows the pages of a web result", () => {
+    expect(
+      webResults({
+        content: [
+          {
+            type: "text",
+            text: '<web_data>\n{"results":[{"title":"Example","url":"https://example.com/","publish_date":"2026-11-02","text":"Passage"}]}\n</web_data>\nNotice',
+          },
+        ],
+      }),
+    ).toEqual([
+      {
+        title: "Example",
+        url: "https://example.com/",
+        snippet: undefined,
+        content: "Passage",
+        metadata: { publish_date: "2026-11-02" },
+      },
+    ]);
+    expect(
+      webResults({ content: [{ text: '<web_data>{"results":[' }] }),
+    ).toBeUndefined();
+  });
+
+  it("extracts edit hunks and completed web results of earlier versions", () => {
     expect(
       editHunks({ edits: [{ oldText: "before", newText: "after" }] }),
     ).toEqual([{ before: "before", after: "after" }]);

@@ -59,12 +59,14 @@ const webDetails = computed(() => {
   );
 });
 const primaryParameter = computed(() =>
-  props.view === "search" ? input.value.query : input.value.urls,
+  props.view === "search"
+    ? (input.value.search_queries ?? input.value.query)
+    : input.value.urls,
 );
 const otherParameters = computed(() => {
   return Object.fromEntries(
     Object.entries(input.value).filter(
-      ([key]) => key !== "query" && key !== "urls",
+      ([key]) => key !== "search_queries" && key !== "query" && key !== "urls",
     ),
   );
 });
@@ -145,12 +147,13 @@ const emptyLabel = computed(() =>
       class="flex flex-wrap gap-2"
     >
       <Badge
-        v-for="(url, index) in primaryParameter"
+        v-for="(value, index) in primaryParameter"
         :key="index"
-        variant="outline"
-        class="h-auto max-w-full justify-start overflow-visible break-all whitespace-normal py-1 text-left font-mono"
+        :variant="view === 'search' ? 'secondary' : 'outline'"
+        class="h-auto max-w-full justify-start overflow-visible whitespace-normal py-1 text-left"
+        :class="view === 'search' ? 'wrap-break-word' : 'break-all font-mono'"
       >
-        {{ url }}
+        {{ value }}
       </Badge>
     </div>
     <ProjectToolJsonValue

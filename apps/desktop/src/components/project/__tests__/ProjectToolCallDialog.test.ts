@@ -683,7 +683,41 @@ describe("ProjectToolCallDialog", () => {
     wrapper.unmount();
   });
 
-  it("shows TinyFish search parameters with a search icon", () => {
+  it("shows a search's queries, sites and objective", async () => {
+    const wrapper = mount(ProjectToolCallMarker, {
+      attachTo: document.body,
+      props: {
+        toolCall: {
+          id: "call-web-search-0",
+          name: "web_search",
+          status: "running",
+          input: {
+            objective: "查找 Pine 的最新版本",
+            search_queries: ["Pine latest release", "Pine 更新日志"],
+            include_domains: ["example.com"],
+          },
+        },
+      },
+      global: { plugins: [createAppI18n("zh-CN")] },
+    });
+
+    expect(wrapper.findComponent(SearchIcon).exists()).toBe(true);
+    const content = wrapper.get('[data-slot="marker-content"]').text();
+    expect(content).toContain("Pine latest release / Pine 更新日志");
+    expect(content).toContain("站点 example.com");
+    expect(wrapper.get("[data-tool-purpose]").text()).toBe(
+      "查找 Pine 的最新版本",
+    );
+    await wrapper.get('button[data-slot="marker"]').trigger("click");
+    expect(
+      [...document.body.querySelectorAll('[data-slot="badge"]')].map((badge) =>
+        badge.textContent?.trim(),
+      ),
+    ).toEqual(expect.arrayContaining(["Pine latest release", "Pine 更新日志"]));
+    wrapper.unmount();
+  });
+
+  it("shows the search parameters of earlier versions", () => {
     const wrapper = mount(ProjectToolCallMarker, {
       attachTo: document.body,
       props: {
@@ -720,7 +754,7 @@ describe("ProjectToolCallDialog", () => {
     wrapper.unmount();
   });
 
-  it("shows TinyFish fetch parameters with a globe icon", () => {
+  it("shows the fetch parameters of earlier versions", () => {
     const wrapper = mount(ProjectToolCallMarker, {
       attachTo: document.body,
       props: {
@@ -797,7 +831,7 @@ describe("ProjectToolCallDialog", () => {
     wrapper.unmount();
   });
 
-  it("extracts a title from the TinyFish envelope when details are absent", () => {
+  it("extracts a title from an earlier envelope when details are absent", () => {
     const wrapper = mount(ProjectToolCallMarker, {
       attachTo: document.body,
       props: {

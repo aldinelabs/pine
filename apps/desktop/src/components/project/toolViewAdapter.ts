@@ -3,6 +3,7 @@ import type { ProjectFilePreviewRequest } from "@/shared/projectFiles";
 import type { PineToolCall } from "@/shared/sessions";
 import { NATIVE_MEDIA_MARKER_PREFIX } from "@/shared/nativeMedia";
 import { submittedArtifactsOfCall } from "@/shared/artifacts";
+import { webDataJson } from "@/shared/webData";
 
 export type ToolDetailView =
   | "generic"
@@ -290,7 +291,7 @@ export function editDiffCode(hunk: EditHunk): string {
   ].join("\n");
 }
 
-/** TinyFish stores its JSON in a text envelope; incomplete output uses the generic view. */
+/** The web tools return JSON in a text envelope; incomplete output uses the generic view. */
 export function webResults(output: unknown): WebResult[] | undefined {
   let value = record(output);
   if (!Array.isArray(value.results)) {
@@ -303,13 +304,10 @@ export function webResults(output: unknown): WebResult[] | undefined {
         ? output
         : undefined;
     if (typeof text !== "string") return undefined;
-    const startTag = "<tinyfish_web_data>";
-    const endTag = "</tinyfish_web_data>";
-    const start = text.indexOf(startTag);
-    const end = text.indexOf(endTag, start + startTag.length);
-    if (start < 0 || end < 0) return undefined;
+    const data = webDataJson(text);
+    if (!data?.complete) return undefined;
     try {
-      value = record(JSON.parse(text.slice(start + startTag.length, end)));
+      value = record(JSON.parse(data.json));
     } catch {
       return undefined;
     }
