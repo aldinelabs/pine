@@ -457,7 +457,8 @@ export default {
     memory: {
       title: "Remember across sessions",
       description:
-        "Pine saves notes about your preferences, decisions, and what it has learned, and brings them into later sessions. Notes stay on this device. Manage them in the sidebar under More › Memory.",
+        "Pine saves notes about your preferences, decisions, and what it has learned, and brings them into later sessions. Notes stay on this device. Manage them in the sidebar under {link}.",
+      descriptionLink: "More › Memory",
       empty: "Ask Pine to remember something and it will appear here.",
       managerTitle: "Memory",
       managerDescription:
@@ -506,7 +507,7 @@ export default {
       media: {
         title: "Image and video generation",
         description:
-          "Create images and videos with the models chosen under Models.",
+          "Create images and videos with the models chosen under {link}.",
       },
       workbench: {
         title: "Artifacts and workbench",
@@ -736,7 +737,7 @@ export default {
     selectDecisionsModel: "Choose model",
     autoApprovalHelp: "About automatic approval paths",
     decisionsCredentialMissing:
-      "OpenRouter is not configured. Add a credential in Manage providers or models; model review is used until then.",
+      "OpenRouter is not configured. Add a credential in {link}; model review is used until then.",
     utilityModel: "Title generation model",
     approvalModel: "Approval model",
     promptRewriteModel: "Prompt optimization model",
@@ -752,14 +753,14 @@ export default {
     selectImageModel: "Choose model",
     noImageModelSelected: "Default model",
     imageModelUnconfigured:
-      "Add an OpenRouter API key or sign in to OpenAI Codex under “Manage providers and models” to start making images.",
+      "Add an OpenRouter API key or sign in to OpenAI Codex under {link} to start making images.",
     imageModelChatGpt:
       "GPT Image on your ChatGPT plan. Pictures draw on the plan's Codex usage, and the route is ChatGPT's own rather than a public API, so a later update may adjust it.",
     videoModel: "Video generation model",
     selectVideoModel: "Choose model",
     noVideoModelSelected: "No model selected",
     videoModelUnconfigured:
-      "OpenRouter is not configured yet. Use “Manage providers and models” to add its API key.",
+      "OpenRouter is not configured yet. Use {link} to add its API key.",
     webService: {
       addKey: "Add key",
       change: "Change",

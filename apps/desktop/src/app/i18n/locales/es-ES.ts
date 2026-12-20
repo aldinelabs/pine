@@ -469,7 +469,8 @@ export default {
     memory: {
       title: "Recordar entre sesiones",
       description:
-        "Pine guarda notas sobre tus preferencias, decisiones y lo que ha aprendido, y las lleva a sesiones posteriores. Las notas permanecen en este dispositivo. Gestiónalas en la barra lateral, en Más › Memoria.",
+        "Pine guarda notas sobre tus preferencias, decisiones y lo que ha aprendido, y las lleva a sesiones posteriores. Las notas permanecen en este dispositivo. Gestiónalas en la barra lateral, en {link}.",
+      descriptionLink: "Más › Memoria",
       empty: "Pide a Pine que recuerde algo y aparecerá aquí.",
       managerTitle: "Memoria",
       managerDescription:
@@ -518,7 +519,7 @@ export default {
       media: {
         title: "Generación de imágenes y vídeos",
         description:
-          "Crear imágenes y vídeos con los modelos elegidos en Modelos.",
+          "Crear imágenes y vídeos con los modelos elegidos en {link}.",
       },
       workbench: {
         title: "Artefactos y panel de trabajo",
@@ -751,7 +752,7 @@ export default {
     selectDecisionsModel: "Elegir modelo",
     autoApprovalHelp: "Acerca de las vías de aprobación automática",
     decisionsCredentialMissing:
-      "OpenRouter no está configurado. Añade una credencial en «Gestionar proveedores y modelos»; mientras tanto se usa la revisión por modelo.",
+      "OpenRouter no está configurado. Añade una credencial en {link}; mientras tanto se usa la revisión por modelo.",
     utilityModel: "Modelo de generación de títulos",
     approvalModel: "Modelo de revisión de aprobaciones",
     promptRewriteModel: "Modelo de optimización de prompts",
@@ -767,14 +768,14 @@ export default {
     selectImageModel: "Elegir modelo",
     noImageModelSelected: "Modelo predeterminado",
     imageModelUnconfigured:
-      "Añade una clave de API de OpenRouter o inicia sesión en OpenAI Codex en «Gestionar proveedores y modelos» para empezar a crear imágenes.",
+      "Añade una clave de API de OpenRouter o inicia sesión en OpenAI Codex en {link} para empezar a crear imágenes.",
     imageModelChatGpt:
       "GPT Image con tu plan de ChatGPT. Cada imagen usa parte del uso de Codex del plan. Funciona por la vía propia de ChatGPT y no por una API pública, así que una actualización futura podría ajustarla.",
     videoModel: "Modelo de generación de vídeo",
     selectVideoModel: "Elegir modelo",
     noVideoModelSelected: "Ningún modelo seleccionado",
     videoModelUnconfigured:
-      "OpenRouter aún no está configurado. Usa «Gestionar proveedores y modelos» para añadir su clave de API.",
+      "OpenRouter aún no está configurado. Usa {link} para añadir su clave de API.",
     webService: {
       addKey: "Añadir clave",
       change: "Cambiar",

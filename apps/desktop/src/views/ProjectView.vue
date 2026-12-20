@@ -478,6 +478,7 @@ onKeyStroke(Object.keys(sidebarShortcuts), (event) => {
         <PinePreferencesDialog
           v-if="isWindowsPlatform"
           ref="preferencesDialog"
+          @manage-memory="isMemoryManagerOpen = true"
         />
         <SidebarTrigger />
       </template>
@@ -525,6 +526,7 @@ onKeyStroke(Object.keys(sidebarShortcuts), (event) => {
           <PinePreferencesDialog
             v-if="!isWindowsPlatform"
             ref="preferencesDialog"
+            @manage-memory="isMemoryManagerOpen = true"
           />
         </div>
       </template>

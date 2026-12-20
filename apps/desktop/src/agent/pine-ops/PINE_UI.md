@@ -1467,7 +1467,10 @@ the user opens themselves do not pulse.
     public API, so a later update may adjust it; ChatGPT chooses its newest
     image model itself and the agent's result names the one it used; the
     approval card for such a call says "on the ChatGPT subscription"), video
-    generation model, Decisions model.
+    generation model, Decisions model. While OpenRouter (or, for images,
+    OpenAI Codex) is not set up, the image, video and Decisions rows say so,
+    and the "Manage providers and models" in that sentence is a link that
+    opens the model picker straight at its provider list.
   - Octavo: the official service that adds to Pine, currently in closed beta. "Add key" asks for the user's
     Octavo key, which is checked before it is saved; afterwards the page has
     "Replace key" and "Disconnect Octavo", the key's name, Usage (used / limit
@@ -1514,7 +1517,9 @@ the user opens themselves do not pulse.
       message in the composer after the agent answers; on by default),
       Remember across sessions switch (enabled by default, applies from the
       next message; off, Pine neither reads nor saves memory notes, which stay
-      and can still be managed in the Memory manager), Share approximate
+      and can still be managed in the Memory manager; "More › Memory" in its
+      description is a link that closes settings and opens the Memory
+      manager), Share approximate
       location with AI switch, automatic approval path, context compaction
       strategy and method. With Guide buttons on, the question marks beside
       the approval path and the two compaction settings open a one-page guide
@@ -1533,7 +1538,9 @@ the user opens themselves do not pulse.
       switching back needs no new key: leave the field empty and save. Pine
       starts with Parallel; someone whose only key is the TinyFish one from
       an earlier version stays on TinyFish. Without a key the web tools stay
-      unavailable even while the switch is on), Computer use, Image and video generation, Artifacts and
+      unavailable even while the switch is on), Computer use, Image and video
+      generation ("Models" in its description is a link to Settings ›
+      Models), Artifacts and
       workbench, Live Context (off, Pine also stops seeing the live
       transcript), Sessions, Projects, Skills, Automations, MCP servers.
       Off, the agent gets none of that family's tools; open conversations

@@ -456,7 +456,8 @@ export default {
     memory: {
       title: "세션 간 기억",
       description:
-        "Pine은 사용자의 선호, 결정 사항, 배운 내용을 메모로 저장해 이후 세션에 가져옵니다. 메모는 이 기기에만 저장됩니다. 사이드바의 더 보기 › 메모리에서 관리할 수 있습니다.",
+        "Pine은 사용자의 선호, 결정 사항, 배운 내용을 메모로 저장해 이후 세션에 가져옵니다. 메모는 이 기기에만 저장됩니다. 사이드바의 {link}에서 관리할 수 있습니다.",
+      descriptionLink: "더 보기 › 메모리",
       empty: "Pine에게 기억해 달라고 요청하면 여기에 표시됩니다.",
       managerTitle: "메모리",
       managerDescription:
@@ -504,7 +505,7 @@ export default {
       },
       media: {
         title: "이미지 및 동영상 생성",
-        description: "모델에서 고른 모델로 이미지와 동영상을 만듭니다.",
+        description: "{link}에서 고른 모델로 이미지와 동영상을 만듭니다.",
       },
       workbench: {
         title: "결과물 및 작업대",
@@ -732,7 +733,7 @@ export default {
     selectDecisionsModel: "모델 선택",
     autoApprovalHelp: "자동 승인 경로 정보",
     decisionsCredentialMissing:
-      "OpenRouter가 구성되지 않았습니다. '제공자 및 모델 관리'에서 자격 증명을 추가하세요. 그때까지는 모델 검토가 사용됩니다.",
+      "OpenRouter가 구성되지 않았습니다. {link}에서 자격 증명을 추가하세요. 그때까지는 모델 검토가 사용됩니다.",
     utilityModel: "제목 생성 모델",
     approvalModel: "승인 검토 모델",
     promptRewriteModel: "프롬프트 최적화 모델",
@@ -748,14 +749,14 @@ export default {
     selectImageModel: "모델 선택",
     noImageModelSelected: "기본 모델",
     imageModelUnconfigured:
-      "'제공자 및 모델 관리'에서 OpenRouter API 키를 추가하거나 OpenAI Codex에 로그인하면 이미지를 만들 수 있습니다.",
+      "{link}에서 OpenRouter API 키를 추가하거나 OpenAI Codex에 로그인하면 이미지를 만들 수 있습니다.",
     imageModelChatGpt:
       "ChatGPT 요금제의 GPT Image를 사용합니다. 이미지를 만들 때 요금제의 Codex 사용량이 차감됩니다. 공개 API가 아닌 ChatGPT 자체 경로를 사용하므로 이후 업데이트에서 조정될 수 있습니다.",
     videoModel: "동영상 생성 모델",
     selectVideoModel: "모델 선택",
     noVideoModelSelected: "선택된 모델 없음",
     videoModelUnconfigured:
-      "OpenRouter가 아직 구성되지 않았습니다. '제공자 및 모델 관리'에서 API 키를 추가하세요.",
+      "OpenRouter가 아직 구성되지 않았습니다. {link}에서 API 키를 추가하세요.",
     webService: {
       addKey: "키 추가",
       change: "변경",

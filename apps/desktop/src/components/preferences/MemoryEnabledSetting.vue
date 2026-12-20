@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
-import { useI18n } from "vue-i18n";
+import { I18nT, useI18n } from "vue-i18n";
 import { handleError } from "@/app/errors/errorHandler";
 import { Field, FieldDescription, FieldTitle } from "@/components/ui/field";
 import { Switch } from "@/components/ui/switch";
 import { DEFAULT_MEMORY_ENABLED } from "@/shared/memory";
+import SettingsLink from "./SettingsLink.vue";
 
 /**
  * Whether Pine brings its notes into sessions and may save new ones. Off,
  * the agent sees neither the notes nor the memory tools; the notes stay and
- * can still be managed from the sidebar's More › Memory.
+ * can still be managed from the sidebar's More › Memory, which the
+ * description links to.
  */
+const emit = defineEmits<{ manageMemory: [] }>();
 const { t } = useI18n();
 const enabled = ref(DEFAULT_MEMORY_ENABLED);
 const isLoading = ref(true);
@@ -57,7 +60,15 @@ async function update(next: boolean): Promise<void> {
         {{ t("preferences.memory.title") }}
       </FieldTitle>
       <FieldDescription id="pine-memory-enabled-description">
-        {{ t("preferences.memory.description") }}
+        <I18nT keypath="preferences.memory.description" scope="global">
+          <template #link>
+            <SettingsLink
+              data-testid="pine-memory-manage-link"
+              @click="emit('manageMemory')"
+              >{{ t("preferences.memory.descriptionLink") }}</SettingsLink
+            >
+          </template>
+        </I18nT>
       </FieldDescription>
     </div>
     <Switch

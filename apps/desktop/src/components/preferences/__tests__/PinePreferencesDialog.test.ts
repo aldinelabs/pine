@@ -19,10 +19,10 @@ import PinePreferencesDialog from "../PinePreferencesDialog.vue";
 
 const passthroughStub = { template: "<div><slot /></div>" };
 const modelPickerStub = {
-  props: ["open", "purpose"],
+  props: ["open", "purpose", "initialView"],
   emits: ["update:open"],
   template:
-    '<div data-model-picker :data-open="open" :data-purpose="purpose" />',
+    '<div data-model-picker :data-open="open" :data-purpose="purpose" :data-view="initialView" />',
 };
 const setSidebarVibrancy = vi.fn().mockResolvedValue({ applied: true });
 const getWebServiceStatus = vi.fn();
@@ -564,6 +564,14 @@ describe("PinePreferencesDialog", () => {
     expect(wrapper.text()).toContain(
       "添加 OpenRouter 的 API 密钥，或登录 OpenAI Codex",
     );
+    await wrapper
+      .get('[data-testid="pine-image-manage-providers-link"]')
+      .trigger("click");
+    const picker = wrapper
+      .findAll("[data-model-picker]")
+      .find((candidate) => candidate.attributes("data-purpose") === "image");
+    expect(picker?.attributes("data-open")).toBe("true");
+    expect(picker?.attributes("data-view")).toBe("providers");
   });
 
   it("explains the ChatGPT subscription source once it is picked", async () => {

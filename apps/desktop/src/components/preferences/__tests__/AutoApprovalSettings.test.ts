@@ -18,9 +18,9 @@ const getSettings = vi.fn();
 const setSettings = vi.fn();
 const originalPine = window.pine;
 const modelPickerStub = {
-  props: ["open", "purpose"],
+  props: ["open", "purpose", "initialView"],
   template:
-    '<div data-model-picker :data-open="open" :data-purpose="purpose" />',
+    '<div data-model-picker :data-open="open" :data-purpose="purpose" :data-view="initialView" />',
 };
 
 function mountSettings(locale: "zh-CN" | "en-US" = "zh-CN") {
@@ -85,6 +85,15 @@ describe("automatic approval preferences", () => {
     const { wrapper, models } = mountSettings();
     await flushPromises();
     expect(wrapper.text()).toContain("尚未配置 OpenRouter");
+    await wrapper
+      .get('[data-testid="pine-decisions-manage-providers-link"]')
+      .trigger("click");
+    expect(wrapper.get("[data-model-picker]").attributes("data-view")).toBe(
+      "providers",
+    );
+    expect(wrapper.get("[data-model-picker]").attributes("data-open")).toBe(
+      "true",
+    );
     models.catalog = {
       models: [],
       decisionsModels: [
@@ -112,6 +121,9 @@ describe("automatic approval preferences", () => {
       .trigger("click");
     expect(wrapper.get("[data-model-picker]").attributes("data-purpose")).toBe(
       "decisions",
+    );
+    expect(wrapper.get("[data-model-picker]").attributes("data-view")).toBe(
+      "models",
     );
     expect(wrapper.get("[data-model-picker]").attributes("data-open")).toBe(
       "true",

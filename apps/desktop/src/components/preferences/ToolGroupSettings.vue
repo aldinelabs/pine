@@ -30,8 +30,9 @@ import {
  * when their next message starts, never in the middle of a reply.
  *
  * The icons match the ones tool calls show in the transcript. A row can add
- * a status sentence to its description (`<id>-status`) and a small control
- * before its switch (`<id>-action`), such as the web search key.
+ * a status sentence to its description (`<id>-status`), replace the
+ * description itself (`<id>-description`), and add a small control before
+ * its switch (`<id>-action`), such as the web search key.
  */
 const ICONS: Record<PineToolGroupId, Component> = {
   shell: SquareTerminal,
@@ -102,7 +103,9 @@ async function update(id: PineToolGroupId, next: boolean): Promise<void> {
           {{ t(`preferences.toolGroups.${id}.title`) }}
         </FieldTitle>
         <FieldDescription :id="`pine-tool-group-${id}-description`">
-          {{ t(`preferences.toolGroups.${id}.description`) }}
+          <slot :name="`${id}-description`">
+            {{ t(`preferences.toolGroups.${id}.description`) }}
+          </slot>
           <slot :name="`${id}-status`" />
         </FieldDescription>
       </div>

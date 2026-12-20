@@ -422,7 +422,8 @@ export default {
     memory: {
       title: "跨会话记忆",
       description:
-        "Pine 会把你的偏好、做过的决定和学到的经验记成笔记，并带到之后的会话里。笔记只保存在这台设备上。可以在侧栏的「更多功能 › 记忆」里管理。",
+        "Pine 会把你的偏好、做过的决定和学到的经验记成笔记，并带到之后的会话里。笔记只保存在这台设备上。可以在侧栏的{link}里管理。",
+      descriptionLink: "更多功能 › 记忆",
       empty: "让 Pine 记住某件事后，它会出现在这里。",
       managerTitle: "记忆",
       managerDescription:
@@ -468,7 +469,7 @@ export default {
       },
       media: {
         title: "图片与视频生成",
-        description: "用“模型”中选择的模型生成图片和视频。",
+        description: "用{link}中选择的模型生成图片和视频。",
       },
       workbench: {
         title: "产出文件与工作台",
@@ -683,7 +684,7 @@ export default {
     selectDecisionsModel: "选择模型",
     autoApprovalHelp: "关于自动审批路径",
     decisionsCredentialMissing:
-      "尚未配置 OpenRouter，可在“管理服务或模型”中添加凭据；配置前使用大模型审批。",
+      "尚未配置 OpenRouter，可在{link}中添加凭据；配置前使用大模型审批。",
     utilityModel: "标题生成模型",
     approvalModel: "审批模型",
     promptRewriteModel: "指令优化模型",
@@ -698,14 +699,14 @@ export default {
     selectImageModel: "选择模型",
     noImageModelSelected: "默认模型",
     imageModelUnconfigured:
-      "在“管理服务或模型”中添加 OpenRouter 的 API 密钥，或登录 OpenAI Codex，就能开始生成图片。",
+      "在{link}中添加 OpenRouter 的 API 密钥，或登录 OpenAI Codex，就能开始生成图片。",
     imageModelChatGpt:
       "使用 ChatGPT 订阅里的 GPT Image。生成图片会消耗订阅的 Codex 用量；它走的是 ChatGPT 自己的通道而非公开 API，后续版本可能会随之调整。",
     videoModel: "视频生成模型",
     selectVideoModel: "选择模型",
     noVideoModelSelected: "未选择模型",
     videoModelUnconfigured:
-      "尚未配置 OpenRouter。可在“管理服务或模型”中添加它的 API 密钥。",
+      "尚未配置 OpenRouter。可在{link}中添加它的 API 密钥。",
     webService: {
       addKey: "添加密钥",
       change: "更改",

@@ -44,8 +44,10 @@ const props = withDefaults(
       | "video"
       | "decisions";
     sessionId?: string;
+    /** Opens straight to the provider list, as a settings link asks. */
+    initialView?: PickerView;
   }>(),
-  { purpose: "session" },
+  { purpose: "session", initialView: "models" },
 );
 const emit = defineEmits<{ "update:open": [open: boolean] }>();
 
@@ -111,7 +113,7 @@ watch(
   () => props.open,
   (open) => {
     if (!open) return;
-    view.value = "models";
+    view.value = props.initialView;
     favoriteModelKeysAtOpen.value = modelsStore.favoriteModelKeysSnapshot();
     void modelsStore.load();
   },

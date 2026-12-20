@@ -191,6 +191,16 @@ function mountPicker(
 }
 
 describe("ModelPickerDialog provider management", () => {
+  it("opens straight to the provider list when a settings link asks", async () => {
+    const { wrapper } = mountPicker("image");
+    await wrapper.setProps({ initialView: "providers", open: true });
+
+    const values = wrapper
+      .findAll("[data-picker-row]")
+      .map((item) => item.attributes("data-value"));
+    expect(values[0]).toBe("back models");
+  });
+
   it("places Add custom model directly after Back to models", async () => {
     const { wrapper } = mountPicker();
     await wrapper

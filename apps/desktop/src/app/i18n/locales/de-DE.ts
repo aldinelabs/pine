@@ -473,7 +473,8 @@ export default {
     memory: {
       title: "Über Sitzungen hinweg merken",
       description:
-        "Pine speichert Notizen zu deinen Vorlieben, Entscheidungen und Erkenntnissen und bringt sie in spätere Sitzungen ein. Die Notizen bleiben auf diesem Gerät. Verwalte sie in der Seitenleiste unter Mehr › Gedächtnis.",
+        "Pine speichert Notizen zu deinen Vorlieben, Entscheidungen und Erkenntnissen und bringt sie in spätere Sitzungen ein. Die Notizen bleiben auf diesem Gerät. Verwalte sie in der Seitenleiste unter {link}.",
+      descriptionLink: "Mehr › Gedächtnis",
       empty: "Bitte Pine, sich etwas zu merken, dann erscheint es hier.",
       managerTitle: "Gedächtnis",
       managerDescription:
@@ -522,7 +523,7 @@ export default {
       media: {
         title: "Bild- und Videoerzeugung",
         description:
-          "Bilder und Videos mit den unter Modelle gewählten Modellen erstellen.",
+          "Bilder und Videos mit den unter {link} gewählten Modellen erstellen.",
       },
       workbench: {
         title: "Artefakte und Arbeitsbereich",
@@ -753,7 +754,7 @@ export default {
     selectDecisionsModel: "Modell auswählen",
     autoApprovalHelp: "Über die Pfade der automatischen Freigabe",
     decisionsCredentialMissing:
-      "OpenRouter ist nicht eingerichtet. Fügen Sie unter „Anbieter und Modelle verwalten“ Zugangsdaten hinzu; bis dahin wird die Prüfung durch ein Modell verwendet.",
+      "OpenRouter ist nicht eingerichtet. Fügen Sie unter {link} Zugangsdaten hinzu; bis dahin wird die Prüfung durch ein Modell verwendet.",
     utilityModel: "Modell für Titelerzeugung",
     approvalModel: "Modell für Freigabeprüfung",
     promptRewriteModel: "Modell für Prompt-Optimierung",
@@ -769,14 +770,14 @@ export default {
     selectImageModel: "Modell auswählen",
     noImageModelSelected: "Standardmodell",
     imageModelUnconfigured:
-      "Fügen Sie unter „Anbieter und Modelle verwalten“ einen OpenRouter-API-Schlüssel hinzu oder melden Sie sich bei OpenAI Codex an, um Bilder zu erzeugen.",
+      "Fügen Sie unter {link} einen OpenRouter-API-Schlüssel hinzu oder melden Sie sich bei OpenAI Codex an, um Bilder zu erzeugen.",
     imageModelChatGpt:
       "GPT Image über Ihr ChatGPT-Abo. Bilder nutzen das Codex-Kontingent des Abos. Der Weg führt über ChatGPT selbst statt über eine öffentliche API und kann sich mit einem späteren Update ändern.",
     videoModel: "Modell für Videoerzeugung",
     selectVideoModel: "Modell auswählen",
     noVideoModelSelected: "Kein Modell ausgewählt",
     videoModelUnconfigured:
-      "OpenRouter ist noch nicht eingerichtet. Fügen Sie über „Anbieter und Modelle verwalten“ den API-Schlüssel hinzu.",
+      "OpenRouter ist noch nicht eingerichtet. Fügen Sie über {link} den API-Schlüssel hinzu.",
     webService: {
       addKey: "Schlüssel hinzufügen",
       change: "Ändern",

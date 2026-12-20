@@ -472,7 +472,8 @@ export default {
     memory: {
       title: "セッションをまたいで記憶する",
       description:
-        "Pine はあなたの好み、決定事項、学んだことをメモとして保存し、以降のセッションに引き継ぎます。メモはこのデバイスにのみ保存されます。サイドバーの「その他 › メモリ」で管理できます。",
+        "Pine はあなたの好み、決定事項、学んだことをメモとして保存し、以降のセッションに引き継ぎます。メモはこのデバイスにのみ保存されます。サイドバーの{link}で管理できます。",
+      descriptionLink: "その他 › メモリ",
       empty: "Pine に何かを覚えるよう頼むと、ここに表示されます。",
       managerTitle: "メモリ",
       managerDescription:
@@ -520,7 +521,7 @@ export default {
       },
       media: {
         title: "画像と動画の生成",
-        description: "「モデル」で選んだモデルで画像や動画を生成します。",
+        description: "{link}で選んだモデルで画像や動画を生成します。",
       },
       workbench: {
         title: "成果物とワークベンチ",
@@ -750,7 +751,7 @@ export default {
     selectDecisionsModel: "モデルを選択",
     autoApprovalHelp: "自動承認の経路について",
     decisionsCredentialMissing:
-      "OpenRouter が設定されていません。「プロバイダとモデルを管理」で認証情報を追加してください。それまではモデルによるレビューが使用されます。",
+      "OpenRouter が設定されていません。{link}で認証情報を追加してください。それまではモデルによるレビューが使用されます。",
     utilityModel: "タイトル生成用モデル",
     approvalModel: "承認レビュー用モデル",
     promptRewriteModel: "指示最適化モデル",
@@ -766,14 +767,14 @@ export default {
     selectImageModel: "モデルを選択",
     noImageModelSelected: "既定のモデル",
     imageModelUnconfigured:
-      "「プロバイダとモデルを管理」で OpenRouter の API キーを追加するか、OpenAI Codex にサインインすると画像を生成できます。",
+      "{link}で OpenRouter の API キーを追加するか、OpenAI Codex にサインインすると画像を生成できます。",
     imageModelChatGpt:
       "ChatGPT プランの GPT Image を使います。画像はプランの Codex 使用量から消費されます。公開 API ではなく ChatGPT 独自の経路を使うため、今後のアップデートで調整されることがあります。",
     videoModel: "動画生成モデル",
     selectVideoModel: "モデルを選択",
     noVideoModelSelected: "モデルが選択されていません",
     videoModelUnconfigured:
-      "OpenRouter はまだ設定されていません。「プロバイダとモデルを管理」から API キーを追加してください。",
+      "OpenRouter はまだ設定されていません。{link}から API キーを追加してください。",
     webService: {
       addKey: "キーを追加",
       change: "変更",

@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
-import { useI18n } from "vue-i18n";
+import { I18nT, useI18n } from "vue-i18n";
 import { handleError } from "@/app/errors/errorHandler";
 import ModelPickerDialog from "@/components/models/ModelPickerDialog.vue";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldTitle } from "@/components/ui/field";
 import { useAutoApprovalStore } from "@/stores/autoApproval";
 import { useModelsStore } from "@/stores/models";
+import SettingsLink from "./SettingsLink.vue";
 
 const { t } = useI18n();
 const store = useAutoApprovalStore();
 const modelsStore = useModelsStore();
 const isModelPickerOpen = ref(false);
+const pickerView = ref<"models" | "providers">("models");
 const loadFailed = ref(false);
 const disabled = computed(
   () =>
@@ -25,13 +27,17 @@ const openRouterConfigured = computed(() =>
     (provider) => provider.id === "openrouter" && provider.configured,
   ),
 );
-const modelSummary = computed(() =>
-  openRouterConfigured.value
-    ? (modelsStore.decisionsModels.find(
-        (model) => model.id === store.settings.decisionsModel,
-      )?.name ?? store.settings.decisionsModel)
-    : t("preferences.decisionsCredentialMissing"),
+const modelName = computed(
+  () =>
+    modelsStore.decisionsModels.find(
+      (model) => model.id === store.settings.decisionsModel,
+    )?.name ?? store.settings.decisionsModel,
 );
+
+function openPicker(view: "models" | "providers"): void {
+  pickerView.value = view;
+  isModelPickerOpen.value = true;
+}
 
 onMounted(async () => {
   try {
@@ -53,7 +59,20 @@ onMounted(async () => {
       <FieldTitle id="pine-decisions-model-label">{{
         t("preferences.decisionsModel")
       }}</FieldTitle>
-      <FieldDescription>{{ modelSummary }}</FieldDescription>
+      <FieldDescription v-if="openRouterConfigured">{{
+        modelName
+      }}</FieldDescription>
+      <FieldDescription v-else>
+        <I18nT keypath="preferences.decisionsCredentialMissing" scope="global">
+          <template #link>
+            <SettingsLink
+              data-testid="pine-decisions-manage-providers-link"
+              @click="openPicker('providers')"
+              >{{ t("models.picker.manageServiceOrModel") }}</SettingsLink
+            >
+          </template>
+        </I18nT>
+      </FieldDescription>
     </div>
     <Button
       data-testid="pine-decisions-model-button"
@@ -61,10 +80,14 @@ onMounted(async () => {
       size="sm"
       :disabled="disabled"
       aria-labelledby="pine-decisions-model-label"
-      @click="isModelPickerOpen = true"
+      @click="openPicker('models')"
     >
       {{ t("preferences.selectDecisionsModel") }}
     </Button>
   </Field>
-  <ModelPickerDialog v-model:open="isModelPickerOpen" purpose="decisions" />
+  <ModelPickerDialog
+    v-model:open="isModelPickerOpen"
+    purpose="decisions"
+    :initial-view="pickerView"
+  />
 </template>

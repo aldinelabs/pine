@@ -31,7 +31,7 @@ import {
   useTemplateRef,
   watch,
 } from "vue";
-import { useI18n } from "vue-i18n";
+import { I18nT, useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
 import {
   APP_LOCALES,
@@ -47,6 +47,7 @@ import AutoApprovalSettings from "./AutoApprovalSettings.vue";
 import DecisionsModelSettings from "./DecisionsModelSettings.vue";
 import MemoryEnabledSetting from "./MemoryEnabledSetting.vue";
 import NetworkProxySettings from "./NetworkProxySettings.vue";
+import SettingsLink from "./SettingsLink.vue";
 import ToolGroupSettings from "./ToolGroupSettings.vue";
 import OctavoSettings from "./OctavoSettings.vue";
 import PiProvidersSettings from "./PiProvidersSettings.vue";
@@ -213,8 +214,23 @@ const isUtilityModelPickerOpen = ref(false);
 const isApprovalModelPickerOpen = ref(false);
 const isPromptRewriteModelPickerOpen = ref(false);
 const isLiveTranslationModelPickerOpen = ref(false);
+const emit = defineEmits<{ manageMemory: [] }>();
 const isImageModelPickerOpen = ref(false);
 const isVideoModelPickerOpen = ref(false);
+type ModelPickerView = "models" | "providers";
+const imageModelPickerView = ref<ModelPickerView>("models");
+const videoModelPickerView = ref<ModelPickerView>("models");
+
+/** A description's "Manage providers and models" link opens the provider list. */
+function openImageModelPicker(view: ModelPickerView): void {
+  imageModelPickerView.value = view;
+  isImageModelPickerOpen.value = true;
+}
+
+function openVideoModelPicker(view: ModelPickerView): void {
+  videoModelPickerView.value = view;
+  isVideoModelPickerOpen.value = true;
+}
 const webService = ref<WebServiceStatus>({
   provider: "parallel",
   configured: { parallel: false, tinyfish: false },
@@ -393,15 +409,10 @@ const sections = computed<
 const imageModelSummary = computed(() =>
   imageSelectedModel.value?.usesSubscription
     ? t("preferences.imageModelChatGpt")
-    : imageProviderConfigured.value
-      ? (imageSelectedModel.value?.name ??
-        t("preferences.noImageModelSelected"))
-      : t("preferences.imageModelUnconfigured"),
+    : (imageSelectedModel.value?.name ?? t("preferences.noImageModelSelected")),
 );
-const videoModelSummary = computed(() =>
-  videoProviderConfigured.value
-    ? (videoSelectedModel.value?.name ?? t("preferences.noVideoModelSelected"))
-    : t("preferences.videoModelUnconfigured"),
+const videoModelSummary = computed(
+  () => videoSelectedModel.value?.name ?? t("preferences.noVideoModelSelected"),
 );
 
 watch(isOpen, (open) => {
@@ -1095,6 +1106,12 @@ function showSectionList(): void {
 const activeSectionLabel = computed(
   () => sections.value.find(({ id }) => id === activeSection.value)?.label,
 );
+
+/** The memory setting links to the memory manager, which the window hosts. */
+function openMemoryManager(): void {
+  isOpen.value = false;
+  emit("manageMemory");
+}
 
 defineExpose({ open });
 </script>
@@ -2089,16 +2106,36 @@ defineExpose({ open });
                       <FieldTitle id="pine-image-model-setting">
                         {{ t("preferences.imageModel") }}
                       </FieldTitle>
-                      <FieldDescription>{{
-                        imageModelSummary
-                      }}</FieldDescription>
+                      <FieldDescription
+                        v-if="
+                          imageSelectedModel?.usesSubscription ||
+                          imageProviderConfigured
+                        "
+                        >{{ imageModelSummary }}</FieldDescription
+                      >
+                      <FieldDescription v-else>
+                        <I18nT
+                          keypath="preferences.imageModelUnconfigured"
+                          scope="global"
+                        >
+                          <template #link>
+                            <SettingsLink
+                              data-testid="pine-image-manage-providers-link"
+                              @click="openImageModelPicker('providers')"
+                              >{{
+                                t("models.picker.manageServiceOrModel")
+                              }}</SettingsLink
+                            >
+                          </template>
+                        </I18nT>
+                      </FieldDescription>
                     </div>
                     <Button
                       data-testid="pine-image-model-button"
                       variant="outline"
                       size="sm"
                       aria-labelledby="pine-image-model-setting"
-                      @click="isImageModelPickerOpen = true"
+                      @click="openImageModelPicker('models')"
                     >
                       {{ t("preferences.selectImageModel") }}
                     </Button>
@@ -2109,16 +2146,32 @@ defineExpose({ open });
                       <FieldTitle id="pine-video-model-setting">
                         {{ t("preferences.videoModel") }}
                       </FieldTitle>
-                      <FieldDescription>{{
+                      <FieldDescription v-if="videoProviderConfigured">{{
                         videoModelSummary
                       }}</FieldDescription>
+                      <FieldDescription v-else>
+                        <I18nT
+                          keypath="preferences.videoModelUnconfigured"
+                          scope="global"
+                        >
+                          <template #link>
+                            <SettingsLink
+                              data-testid="pine-video-manage-providers-link"
+                              @click="openVideoModelPicker('providers')"
+                              >{{
+                                t("models.picker.manageServiceOrModel")
+                              }}</SettingsLink
+                            >
+                          </template>
+                        </I18nT>
+                      </FieldDescription>
                     </div>
                     <Button
                       data-testid="pine-video-model-button"
                       variant="outline"
                       size="sm"
                       aria-labelledby="pine-video-model-setting"
-                      @click="isVideoModelPickerOpen = true"
+                      @click="openVideoModelPicker('models')"
                     >
                       {{ t("preferences.selectVideoModel") }}
                     </Button>
@@ -2194,7 +2247,7 @@ defineExpose({ open });
                       @update:model-value="appearanceStore.setReplySuggestions"
                     />
                   </Field>
-                  <MemoryEnabledSetting />
+                  <MemoryEnabledSetting @manage-memory="openMemoryManager" />
                   <Field orientation="horizontal">
                     <div class="flex min-w-0 flex-1 flex-col gap-1">
                       <FieldTitle id="pine-approximate-location-setting">
@@ -2294,6 +2347,22 @@ defineExpose({ open });
                 </FieldDescription>
                 <FieldGroup>
                   <ToolGroupSettings>
+                    <template #media-description>
+                      <I18nT
+                        keypath="preferences.toolGroups.media.description"
+                        scope="global"
+                      >
+                        <template #link>
+                          <SettingsLink
+                            data-testid="pine-media-models-link"
+                            @click="showSection('models')"
+                            >{{
+                              t("preferences.sections.models")
+                            }}</SettingsLink
+                          >
+                        </template>
+                      </I18nT>
+                    </template>
                     <template #web-status>
                       <span data-testid="pine-web-service-status">
                         {{
@@ -2454,6 +2523,14 @@ defineExpose({ open });
     purpose="liveTranslation"
   />
 
-  <ModelPickerDialog v-model:open="isImageModelPickerOpen" purpose="image" />
-  <ModelPickerDialog v-model:open="isVideoModelPickerOpen" purpose="video" />
+  <ModelPickerDialog
+    v-model:open="isImageModelPickerOpen"
+    purpose="image"
+    :initial-view="imageModelPickerView"
+  />
+  <ModelPickerDialog
+    v-model:open="isVideoModelPickerOpen"
+    purpose="video"
+    :initial-view="videoModelPickerView"
+  />
 </template>
