@@ -1,5 +1,5 @@
 import { AccountError } from "./errors";
-import type { AccountIdentity, OidcClient } from "./oidc";
+import type { AccountIdentity, OidcClient, TokenSet } from "./oidc";
 import type { SignInResult } from "./signIn";
 
 /** What outlives the app: the only secret is the refresh token. */
@@ -10,30 +10,46 @@ export interface StoredAccount {
 
 /** Keeps the signed-in account; the host must encrypt it. */
 export interface AccountStore {
+  /**
+   * Undefined when nobody is signed in; rejects when something is there that
+   * cannot be read.
+   */
   read(): Promise<StoredAccount | undefined>;
   write(account: StoredAccount): Promise<void>;
   clear(): Promise<void>;
+  /**
+   * Runs the work while no other process that shares this store runs any.
+   * Rejects without running it when that cannot be had.
+   */
+  exclusively<T>(work: () => Promise<T>): Promise<T>;
 }
 
 /** Renewed this long before it ends, so that it lasts through a request. */
 const RENEW_BEFORE_MS = 60_000;
 
 /**
- * The signed-in account. Refresh tokens work once, and using an old one ends
- * the sign-in, so one refresh runs at a time and everyone waits for it.
+ * The signed-in account. A refresh token works once, and using an old one
+ * ends every sign-in this person has in Pine, on all devices. So one refresh
+ * runs at a time, across processes too, always with the token stored last,
+ * and what it brings is stored before it is used.
  */
 export class AccountSession {
   private account: StoredAccount | undefined;
   /** In memory only. */
   private access: { token: string; expiresAt: number } | undefined;
   private refreshing: Promise<string> | undefined;
+  /** The used-up token the store may still hold because a write failed. */
+  private spent: string | undefined;
 
   constructor(
     private readonly client: OidcClient,
     private readonly store: AccountStore,
     private readonly options: {
-      /** The sign-in ended without the person asking for it. */
-      onSignedOut?: () => void;
+      /**
+       * The sign-in ended, or another process replaced it, without the
+       * person asking for it here.
+       */
+      onChange?: () => void;
       now?: () => number;
     } = {},
   ) {}
@@ -42,18 +58,29 @@ export class AccountSession {
     return this.account?.identity;
   }
 
+  /** What cannot be read counts as signed out: the person signs in again. */
   async load(): Promise<void> {
-    this.account = await this.store.read();
+    this.account = await this.store.read().catch(() => undefined);
+  }
+
+  /** Waits for a refresh under way, whose new token must not be lost. */
+  async settled(): Promise<void> {
+    await this.refreshing?.catch(() => undefined);
   }
 
   /** Replaces whoever was signed in. Nothing changes if it cannot be stored. */
   async adopt({ identity, tokens }: SignInResult): Promise<void> {
-    await this.refreshing?.catch(() => undefined);
-    const previous = this.account;
-    const account = { identity, refreshToken: tokens.refreshToken };
-    await this.store.write(account);
-    this.account = account;
-    this.access = { token: tokens.accessToken, expiresAt: tokens.expiresAt };
+    await this.settled();
+    const previous = await this.store.exclusively(async () => {
+      const stored = await this.readStored().catch(() => undefined);
+      const former = stored ?? this.account;
+      const account = { identity, refreshToken: tokens.refreshToken };
+      await this.store.write(account);
+      this.forget();
+      this.account = account;
+      this.access = { token: tokens.accessToken, expiresAt: tokens.expiresAt };
+      return former;
+    });
     if (previous)
       void this.client.revoke(previous.refreshToken).catch(() => undefined);
   }
@@ -65,16 +92,13 @@ export class AccountSession {
   accessToken(rejected?: string): Promise<string> {
     if (!this.account) return Promise.reject(signedOut());
     if (this.refreshing) return this.refreshing;
-    const now = (this.options.now ?? Date.now)();
-    if (
-      this.access &&
-      this.access.token !== rejected &&
-      this.access.expiresAt - RENEW_BEFORE_MS > now
-    )
-      return Promise.resolve(this.access.token);
-    const refreshing = this.refresh(this.account).finally(() => {
-      if (this.refreshing === refreshing) this.refreshing = undefined;
-    });
+    const usable = this.usableToken(rejected);
+    if (usable) return Promise.resolve(usable);
+    const refreshing = this.store
+      .exclusively(() => this.refresh(rejected))
+      .finally(() => {
+        if (this.refreshing === refreshing) this.refreshing = undefined;
+      });
     this.refreshing = refreshing;
     return refreshing;
   }
@@ -86,33 +110,46 @@ export class AccountSession {
   async signOut(): Promise<boolean> {
     const account = this.account;
     if (!account) return true;
+    const before = account.refreshToken;
     const refreshing = this.refreshing;
+    // Another process may have renewed it since.
+    const stored = this.readStored().catch(() => undefined);
     this.forget();
+    const latest = (await stored)?.refreshToken ?? before;
     await this.store.clear();
     // A refresh under way has already used the stored token up; what it
     // brings is in `account` by then, and that is what has to be revoked.
     await refreshing?.catch(() => undefined);
-    return this.client.revoke(account.refreshToken).catch(() => false);
+    return this.client
+      .revoke(account.refreshToken === before ? latest : account.refreshToken)
+      .catch(() => false);
   }
 
-  private async refresh(account: StoredAccount): Promise<string> {
+  private usableToken(rejected?: string): string | undefined {
+    const now = (this.options.now ?? Date.now)();
+    return this.access &&
+      this.access.token !== rejected &&
+      this.access.expiresAt - RENEW_BEFORE_MS > now
+      ? this.access.token
+      : undefined;
+  }
+
+  /** What the store holds, unless that is known to be used up. */
+  private async readStored(): Promise<StoredAccount | undefined> {
+    const { spent } = this;
+    const stored = await this.store.read();
+    return stored?.refreshToken === spent ? undefined : stored;
+  }
+
+  /** Runs with the store to itself. */
+  private async refresh(rejected?: string): Promise<string> {
+    // While this waited for its turn, the person may have signed in anew.
+    const usable = this.usableToken(rejected);
+    if (usable) return usable;
+    const account = await this.catchUp();
+    let tokens: TokenSet;
     try {
-      const tokens = await this.client.refresh(account.refreshToken);
-      if (tokens.refreshToken) account.refreshToken = tokens.refreshToken;
-      if (this.account !== account) throw signedOut();
-      if (tokens.refreshToken)
-        // The old token is spent, so this session goes on with the new one
-        // even if it could not be saved; only a restart would need it.
-        await this.store.write(account).catch(() => undefined);
-      // Signed out while it was being written: that file must not stay.
-      if (this.account !== account) {
-        await (this.account
-          ? this.store.write(this.account)
-          : this.store.clear());
-        throw signedOut();
-      }
-      this.access = { token: tokens.accessToken, expiresAt: tokens.expiresAt };
-      return tokens.accessToken;
+      tokens = await this.client.refresh(account.refreshToken);
     } catch (error) {
       if (
         error instanceof AccountError &&
@@ -121,9 +158,81 @@ export class AccountSession {
       ) {
         this.forget();
         await this.store.clear().catch(() => undefined);
-        this.options.onSignedOut?.();
+        this.options.onChange?.();
       }
       throw error;
+    }
+    const used = account.refreshToken;
+    if (tokens.refreshToken) account.refreshToken = tokens.refreshToken;
+    // `signOut` waits for this and revokes the new token.
+    if (this.account !== account) throw signedOut();
+    if (tokens.refreshToken) {
+      if (await this.isSignedOutElsewhere()) {
+        this.forget();
+        this.options.onChange?.();
+        void this.client.revoke(account.refreshToken).catch(() => undefined);
+        throw signedOut();
+      }
+      await this.save(account, used);
+    }
+    // Signed out while it was being written: that file must not stay.
+    if (this.account !== account) {
+      await this.store.clear();
+      throw signedOut();
+    }
+    this.access = { token: tokens.accessToken, expiresAt: tokens.expiresAt };
+    return tokens.accessToken;
+  }
+
+  /** Follows what other processes did to the account since it was read. */
+  private async catchUp(): Promise<StoredAccount> {
+    const account = this.account;
+    if (!account) throw signedOut();
+    let stored: StoredAccount | undefined;
+    try {
+      stored = await this.readStored();
+    } catch {
+      // Nobody who could read the token wrote that, so this one is unused.
+      return account;
+    }
+    if (this.account !== account) throw signedOut();
+    if (stored) {
+      this.spent = undefined;
+      if (stored.identity.sub === account.identity.sub) {
+        account.refreshToken = stored.refreshToken;
+        return account;
+      }
+      this.account = stored;
+      this.options.onChange?.();
+      return stored;
+    }
+    // Missing because it could not be saved, not because of a sign-out.
+    if (this.spent !== undefined) return account;
+    this.forget();
+    this.options.onChange?.();
+    throw signedOut();
+  }
+
+  private async isSignedOutElsewhere(): Promise<boolean> {
+    if (this.spent !== undefined) return false;
+    return this.store.read().then(
+      (stored) => stored === undefined,
+      () => false,
+    );
+  }
+
+  /**
+   * If the new token cannot be saved, the used one must not stay behind: the
+   * next start would use it again. This session then goes on from memory, and
+   * after a restart the person signs in again.
+   */
+  private async save(account: StoredAccount, used: string): Promise<void> {
+    try {
+      await this.store.write(account);
+      this.spent = undefined;
+    } catch {
+      this.spent = used;
+      await this.store.clear().catch(() => undefined);
     }
   }
 
@@ -131,6 +240,7 @@ export class AccountSession {
     this.account = undefined;
     this.access = undefined;
     this.refreshing = undefined;
+    this.spent = undefined;
   }
 }
 

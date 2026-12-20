@@ -81,7 +81,10 @@ export async function listenForCallback(options: {
     if (!code || url.searchParams.has("error")) {
       send(200, options.pages.failure);
       fail(
-        new AccountError("denied", "Aldine Account did not allow the sign-in."),
+        new AccountError(
+          parameter("error") === "access_denied" ? "denied" : "failed",
+          "Aldine Account did not allow the sign-in.",
+        ),
       );
       return;
     }

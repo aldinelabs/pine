@@ -1,4 +1,9 @@
-import { AccountSession, OidcClient, signIn } from "@pine/tessera-client";
+import {
+  AccountSession,
+  OidcClient,
+  signIn,
+  type StoredAccount,
+} from "@pine/tessera-client";
 import type { FakeTessera } from "@pine/tessera-client/testing";
 import type { OctavoAccountAccess } from "../octavoAccount";
 
@@ -7,10 +12,15 @@ export async function signedInAccess(
   tessera: FakeTessera,
 ): Promise<OctavoAccountAccess> {
   const client = new OidcClient(tessera.config, fetch);
+  let stored: StoredAccount | undefined;
   const session = new AccountSession(client, {
-    read: () => Promise.resolve(undefined),
-    write: () => Promise.resolve(),
+    read: () => Promise.resolve(stored),
+    write: (account) => {
+      stored = account;
+      return Promise.resolve();
+    },
     clear: () => Promise.resolve(),
+    exclusively: (work) => work(),
   });
   const page = { title: "", description: "" };
   await signIn(client, {

@@ -1,4 +1,5 @@
-import { readFile, unlink } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { mkdir, readFile, unlink } from "node:fs/promises";
 import path from "node:path";
 import {
   AccountError,
@@ -24,6 +25,7 @@ import type {
   SignInAldineAccountRequest,
   SignOutAldineAccountResult,
 } from "../shared/aldineAccount";
+import { withFileLock } from "./fileLock";
 import { writePrivateFile, type CredentialStorage } from "./webCredentials";
 
 /**
@@ -42,7 +44,17 @@ export function aldineAccountConfig(
   });
 }
 
-const ACCOUNT_FILE = "aldine-account";
+/**
+ * One file per pair of services: a development build shares the installed
+ * Pine's data folder and must not replace its sign-in with a local one.
+ */
+export function accountFile({ issuer, octavoUrl }: TesseraConfig): string {
+  const services = createHash("sha256").update(`${issuer}\n${octavoUrl}`);
+  return `aldine-account-${services.digest("hex").slice(0, 12)}`;
+}
+
+/** A refresh takes at most 25 seconds, so a running one is waited for. */
+const LOCK_TIMEOUT_MS = 30_000;
 
 const StoredAccountSchema = z.object({
   issuer: z.string(),
@@ -69,27 +81,31 @@ class EncryptedAccountStore implements AccountStore {
     private readonly storage: CredentialStorage,
     private readonly config: TesseraConfig,
   ) {
-    this.file = path.join(directory, ACCOUNT_FILE);
+    this.file = path.join(directory, accountFile(config));
   }
 
   async read(): Promise<StoredAccount | undefined> {
+    let encoded: string;
     try {
-      if (!this.storage.isEncryptionAvailable()) return undefined;
-      const encoded = await readFile(this.file, "utf8");
-      const { issuer, octavoUrl, identity, refreshToken } =
-        StoredAccountSchema.parse(
-          JSON.parse(
-            this.storage.decryptString(Buffer.from(encoded, "base64")),
-          ),
-        );
-      return issuer === this.config.issuer &&
-        octavoUrl === this.config.octavoUrl
-        ? { identity, refreshToken }
-        : undefined;
-    } catch {
-      // Missing or unreadable: the person signs in again.
-      return undefined;
+      encoded = await readFile(this.file, "utf8");
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+      throw error;
     }
+    this.requireEncryption();
+    const { issuer, octavoUrl, identity, refreshToken } =
+      StoredAccountSchema.parse(
+        JSON.parse(this.storage.decryptString(Buffer.from(encoded, "base64"))),
+      );
+    if (issuer !== this.config.issuer || octavoUrl !== this.config.octavoUrl)
+      throw new Error("The stored sign-in is for other services.");
+    return { identity, refreshToken };
+  }
+
+  /** Pine processes that share the data folder take turns. */
+  async exclusively<T>(work: () => Promise<T>): Promise<T> {
+    await mkdir(path.dirname(this.file), { recursive: true });
+    return withFileLock(`${this.file}.lock`, LOCK_TIMEOUT_MS, work);
   }
 
   async write(account: StoredAccount): Promise<void> {
@@ -144,7 +160,7 @@ export class AldineAccount {
     );
     this.client = new OidcClient(config, fetch);
     this.session = new AccountSession(this.client, this.store, {
-      onSignedOut: () => void this.signedInChanged(),
+      onChange: () => void this.signedInChanged(),
     });
     this.octavo = new OctavoClient(
       config.octavoUrl,
@@ -166,6 +182,11 @@ export class AldineAccount {
 
   load(): Promise<void> {
     return this.session.load();
+  }
+
+  /** Waits for a refresh under way, whose new token must not be lost. */
+  settled(): Promise<void> {
+    return this.session.settled();
   }
 
   status(): AldineAccountStatus {

@@ -10,6 +10,13 @@ import { AccountError } from "./errors";
 import { isRecord, readJson, text } from "./json";
 
 const REQUEST_TIMEOUT_MS = 20_000;
+/**
+ * A refresh whose answer was lost may be sent again for 30 seconds and gets
+ * the same answer. Later it would end all of the person's sign-ins, so both
+ * attempts have to fit in that time.
+ */
+const REFRESH_TIMEOUT_MS = 12_000;
+const REFRESH_RETRY_DELAY_MS = 500;
 /** How far this computer's clock may be off. */
 const CLOCK_SKEW_MS = 5 * 60_000;
 
@@ -56,6 +63,9 @@ export function createPkce(): Pkce {
 export function randomToken(): string {
   return randomBytes(32).toString("base64url");
 }
+
+/** The server did answer, so asking again at once brings nothing new. */
+class RefusedError extends AccountError {}
 
 /** The public OAuth client of Aldine Account. It keeps no tokens. */
 export class OidcClient {
@@ -126,11 +136,21 @@ export class OidcClient {
    * Trades a refresh token for new tokens. `signed-out` means the token is
    * no longer good; any other failure leaves open whether it still is.
    */
-  refresh(refreshToken: string): Promise<TokenSet> {
-    return this.requestTokens({
-      grant_type: "refresh_token",
-      refresh_token: refreshToken,
-    });
+  async refresh(refreshToken: string): Promise<TokenSet> {
+    const attempt = () =>
+      this.requestTokens(
+        { grant_type: "refresh_token", refresh_token: refreshToken },
+        REFRESH_TIMEOUT_MS,
+      );
+    try {
+      return await attempt();
+    } catch (error) {
+      if (error instanceof RefusedError) throw error;
+      await new Promise((resolve) =>
+        setTimeout(resolve, REFRESH_RETRY_DELAY_MS),
+      );
+      return attempt();
+    }
   }
 
   /** Ends the sign-in on the server; false when the server has no such thing. */
@@ -252,21 +272,28 @@ export class OidcClient {
 
   private async requestTokens(
     grant: Record<string, string>,
+    timeoutMs?: number,
   ): Promise<TokenSet> {
     const { tokenEndpoint } = await this.discover();
     const requestedAt = this.now();
-    const response = await this.post(tokenEndpoint, {
-      ...grant,
-      resource: this.config.octavoUrl,
-    });
+    const response = await this.post(
+      tokenEndpoint,
+      { ...grant, resource: this.config.octavoUrl },
+      timeoutMs,
+    );
     const body = await readJson(response);
     const answer = isRecord(body) ? body : {};
     if (!response.ok) {
-      if (response.status < 500 && answer.error === "invalid_grant")
-        throw new AccountError(
-          "signed-out",
-          "This sign-in to Aldine Account is no longer valid.",
-        );
+      if (response.status < 500)
+        throw answer.error === "invalid_grant"
+          ? new RefusedError(
+              "signed-out",
+              "This sign-in to Aldine Account is no longer valid.",
+            )
+          : new RefusedError(
+              "unreachable",
+              `Aldine Account returned HTTP ${response.status}.`,
+            );
       throw new AccountError(
         "unreachable",
         `Aldine Account returned HTTP ${response.status}.`,
@@ -294,26 +321,36 @@ export class OidcClient {
     };
   }
 
-  private post(url: string, form: Record<string, string>): Promise<Response> {
-    return this.send(url, {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/x-www-form-urlencoded",
+  private post(
+    url: string,
+    form: Record<string, string>,
+    timeoutMs?: number,
+  ): Promise<Response> {
+    return this.send(
+      url,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: new URLSearchParams({
+          ...form,
+          client_id: PINE_CLIENT_ID,
+        }).toString(),
       },
-      body: new URLSearchParams({
-        ...form,
-        client_id: PINE_CLIENT_ID,
-      }).toString(),
-    });
+      undefined,
+      timeoutMs,
+    );
   }
 
   private async send(
     url: string,
     init: RequestInit,
     signal?: AbortSignal,
+    timeoutMs = REQUEST_TIMEOUT_MS,
   ): Promise<Response> {
-    const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+    const timeout = AbortSignal.timeout(timeoutMs);
     try {
       return await this.fetch(url, {
         ...init,

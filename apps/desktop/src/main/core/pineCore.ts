@@ -880,7 +880,10 @@ export class PineCore {
     const remaining = deadline - Date.now();
     await Promise.all([
       this.agentHost.dispose(remaining),
-      settledWithin(remaining, [this.stopWeb()]),
+      settledWithin(remaining, [
+        this.stopWeb(),
+        this.account?.settled() ?? Promise.resolve(),
+      ]),
     ]);
   }
 

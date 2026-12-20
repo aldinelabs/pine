@@ -17,6 +17,7 @@ import {
   type FakeTessera,
 } from "@pine/tessera-client/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { accountFile } from "../../aldineAccount";
 import * as aldine from "../../../shared/aldineAccount";
 import { GET_MODEL_CATALOG_CHANNEL } from "../../../shared/models";
 import type { PineModelCatalog } from "../../../shared/models";
@@ -130,6 +131,7 @@ const signIn = () =>
   invoke<aldine.AldineAccountResult>(aldine.SIGN_IN_ALDINE_ACCOUNT_CHANNEL, {
     pages,
   });
+const accountPath = () => path.join(dataDirectory, accountFile(tessera.config));
 const octavoModels = async () =>
   (await invoke<PineModelCatalog>(GET_MODEL_CATALOG_CHANNEL)).models.filter(
     ({ providerId }) => providerId === "octavo-account",
@@ -192,7 +194,7 @@ describe("without the services' addresses", () => {
     vi.stubEnv("PINE_ACCOUNT_ISSUER", issuer);
     vi.stubEnv("PINE_OCTAVO_URL", octavoUrl);
     // Left by a build that had the addresses.
-    await writeFile(path.join(dataDirectory, "aldine-account"), "left");
+    await writeFile(accountPath(), "left");
     const pine = await startPine();
     expect(pine.account).toBeUndefined();
     expect(await status()).toEqual({ state: "unavailable" });
@@ -250,10 +252,7 @@ describe("an Aldine Account in Pine", () => {
     ).toMatchObject({ configured: true, readOnly: true });
 
     // On disk only encrypted, and no token in what Pi keeps.
-    const stored = await readFile(
-      path.join(dataDirectory, "aldine-account"),
-      "utf8",
-    );
+    const stored = await readFile(accountPath(), "utf8");
     expect(Buffer.from(stored, "base64").toString()).not.toContain("refresh-");
     expect(scramble(Buffer.from(stored, "base64")).toString()).toContain(
       "refresh-",
@@ -276,9 +275,7 @@ describe("an Aldine Account in Pine", () => {
     expect(tessera.isRefreshTokenValid(tessera.revoked[0])).toBe(false);
     expect(await status()).toEqual({ state: "signed-out" });
     expect(await octavoModels()).toEqual([]);
-    await expect(
-      readFile(path.join(dataDirectory, "aldine-account")),
-    ).rejects.toThrow();
+    await expect(readFile(accountPath())).rejects.toThrow();
   });
 
   it("shows tokens to no window, log or agent event", async () => {

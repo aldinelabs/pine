@@ -2,7 +2,8 @@ import { isoTime, isRecord, readJson, text } from "./json";
 
 /**
  * `cancelled`: the person or the app stopped it. `timeout`: nobody finished
- * in the browser. `denied`: the account page refused. `unreachable`: no
+ * in the browser. `denied`: the person declined there. `failed`: the account
+ * service refused for another reason. `unreachable`: no
  * usable answer, so trying again may work. `invalid-response`: an answer that
  * must not be trusted. `signed-out`: there is no account, or its sign-in no
  * longer holds.
@@ -11,6 +12,7 @@ export type AccountErrorCode =
   | "cancelled"
   | "timeout"
   | "denied"
+  | "failed"
   | "unreachable"
   | "invalid-response"
   | "signed-out";

@@ -44,7 +44,12 @@ export async function startFakeTessera() {
   >();
   /** Refresh tokens that still work, with the family they belong to. */
   const refreshTokens = new Map<string, string>();
-  const spentTokens = new Map<string, string>();
+  const spentTokens = new Map<
+    string,
+    { family: string; at: number; answer: Answer }
+  >();
+  /** Refresh tokens that were sent more than once. */
+  const reused: string[] = [];
   const accessTokens = new Set<string>();
   const tokenRequests: Record<string, string>[] = [];
   const revoked: string[] = [];
@@ -58,6 +63,10 @@ export async function startFakeTessera() {
     /** Changes the ID token's claims. */
     claims: {} as Record<string, unknown>,
     sendsIssuer: true,
+    /** How long a used refresh token gets its first answer again. */
+    graceMs: 30_000,
+    /** Loses this many answers of the token endpoint on the way. */
+    lostTokenAnswers: 0,
     /** Delays the token endpoint, so that requests overlap. */
     tokenDelayMs: 0,
     usage: FAKE_USAGE as unknown,
@@ -102,7 +111,13 @@ export async function startFakeTessera() {
           await new Promise((resolve) =>
             setTimeout(resolve, behavior.tokenDelayMs),
           );
-        return send(response, behavior.token?.() ?? answerToken(form));
+        const answer = behavior.token?.() ?? answerToken(form);
+        if (behavior.lostTokenAnswers > 0) {
+          behavior.lostTokenAnswers -= 1;
+          response.destroy();
+          return;
+        }
+        return send(response, answer);
       }
       case "/oauth2/revoke": {
         const { token } = await readForm(request);
@@ -186,14 +201,19 @@ export async function startFakeTessera() {
         : refused;
     }
     const token = form.refresh_token ?? "";
-    const family = refreshTokens.get(token);
-    if (!family) {
-      endFamily(spentTokens.get(token));
+    const spent = spentTokens.get(token);
+    if (spent) {
+      reused.push(token);
+      if (Date.now() - spent.at < behavior.graceMs) return spent.answer;
+      endFamily(spent.family);
       return refused;
     }
+    const family = refreshTokens.get(token);
+    if (!family) return refused;
     refreshTokens.delete(token);
-    spentTokens.set(token, family);
-    return issueTokens(family);
+    const answer = issueTokens(family);
+    spentTokens.set(token, { family, at: Date.now(), answer });
+    return answer;
   }
 
   function answerOctavo({ path, body }: OctavoRequest): Answer {
@@ -245,6 +265,7 @@ export async function startFakeTessera() {
     behavior,
     /** The bodies the token endpoint got. */
     tokenRequests,
+    reused,
     revoked,
     /** Every request Octavo got, refused ones included. */
     requests,
