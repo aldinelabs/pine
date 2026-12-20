@@ -93,7 +93,13 @@ describe("LiveContextService", () => {
 
   afterEach(async () => {
     service.dispose();
-    await rm(root, { recursive: true, force: true });
+    // A write under way can still add a file while the folder is removed.
+    await rm(root, {
+      recursive: true,
+      force: true,
+      maxRetries: 10,
+      retryDelay: 20,
+    });
   });
 
   async function startListening(): Promise<void> {
@@ -888,12 +894,14 @@ describe("LiveContextService", () => {
         text: "又是我。",
         final: true,
       });
-      await tick();
-      const final = events.find(
-        (event) => event.kind === "segment" && event.segment.final,
-      );
-      expect(final).toMatchObject({
-        segment: { turns: [{ offset: 0, speaker: "system-2" }] },
+      // The earlier capture's speakers are read from disk first.
+      await vi.waitFor(() => {
+        const final = events.find(
+          (event) => event.kind === "segment" && event.segment.final,
+        );
+        expect(final).toMatchObject({
+          segment: { turns: [{ offset: 0, speaker: "system-2" }] },
+        });
       });
     });
 
