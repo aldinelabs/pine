@@ -19,6 +19,11 @@ export function forkAgentProcess(
   child.stdout?.pipe(process.stdout);
   child.stderr?.pipe(process.stderr);
   const agent: AgentProcess = {
+    get pid() {
+      return child.exitCode === null && child.signalCode === null
+        ? child.pid
+        : undefined;
+    },
     stdout: child.stdout,
     stderr: child.stderr,
     kill: () => child.kill(),

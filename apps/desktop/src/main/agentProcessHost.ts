@@ -30,6 +30,7 @@ import type {
   PineContextCompactionStrategy,
 } from "../shared/preferences";
 import type { AskUserQuestionSubmission } from "@pine/rpiv-ask-user-question";
+import { endProcessTree } from "./processTree.mjs";
 import type {
   AddCustomModelRequest,
   DeleteCustomModelRequest,
@@ -72,6 +73,8 @@ import type {
 } from "../shared/sessions";
 
 export interface AgentProcess {
+  /** Unset until the process runs, and once it has exited. */
+  readonly pid?: number;
   readonly stdout?: Pick<NodeJS.ReadableStream, "resume"> | null;
   readonly stderr?: Pick<NodeJS.ReadableStream, "resume"> | null;
   kill(): boolean;
@@ -319,7 +322,10 @@ export class AgentProcessHost implements AgentHost {
   private readonly pending = new Map<string, PendingRequest>();
   private readonly listeners = new Set<(event: PineRuntimeEvent) => void>();
 
-  constructor(private readonly createProcess: AgentProcessFactory) {}
+  constructor(
+    private readonly createProcess: AgentProcessFactory,
+    private readonly endTree: (pid: number) => Promise<void> = endProcessTree,
+  ) {}
 
   createSession(
     location: AgentSessionLocation,
@@ -770,8 +776,9 @@ export class AgentProcessHost implements AgentHost {
   }
 
   /**
-   * Lets the agent close its sessions and tools, then ends its process. One
-   * that does not answer in time is ended all the same.
+   * Lets the agent close its sessions and tools, then ends its process with
+   * whatever it started and left running, such as commands and MCP servers.
+   * One that does not answer in time is ended all the same.
    */
   async dispose(timeoutMs = DISPOSE_TIMEOUT_MS): Promise<void> {
     const process = this.process;
@@ -791,6 +798,10 @@ export class AgentProcessHost implements AgentHost {
       // It exited on its own, or could not close something. It goes anyway.
     } finally {
       clearTimeout(timer);
+      if (process.pid)
+        await this.endTree(process.pid).catch((error: unknown) =>
+          console.error("Could not end what the agent started.", error),
+        );
       process.kill();
       if (this.process === process)
         this.resetProcess(new Error("The Pine agent process was disposed."));
