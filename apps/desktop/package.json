@@ -66,6 +66,7 @@
     "@pine/rc-protocol": "workspace:*",
     "@pine/rpiv-ask-user-question": "workspace:*",
     "@pine/rpiv-todo": "workspace:*",
+    "@pine/tessera-client": "workspace:*",
     "@pine/wechat-ilink": "workspace:*",
     "@sting8k/pi-vcc": "0.8.1",
     "@tanstack/vue-virtual": "3.13.37",

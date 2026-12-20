@@ -1,0 +1,366 @@
+import { createHash, randomUUID } from "node:crypto";
+import {
+  createServer,
+  type IncomingHttpHeaders,
+  type IncomingMessage,
+  type ServerResponse,
+} from "node:http";
+import type { AddressInfo } from "node:net";
+import type { TesseraConfig } from "../config";
+
+export interface OctavoRequest {
+  method: string;
+  path: string;
+  headers: IncomingHttpHeaders;
+  body: unknown;
+}
+
+interface Answer {
+  status?: number;
+  headers?: Record<string, string>;
+  /** Sent as JSON, or as it is when it is a string. */
+  body: unknown;
+}
+
+const USER = {
+  sub: "user-1",
+  name: "Ada Example",
+  email: "ada@example.com",
+};
+export const FAKE_USAGE = {
+  plan: "free",
+  windows: [
+    { id: "month", usedPercent: 37, resetsAt: "2027-01-20T00:00:00.000Z" },
+  ],
+  search: { usedPercent: 4, resetsAt: "2027-01-20T00:00:00.000Z" },
+  subscription: null,
+};
+
+/** Aldine Account and Octavo in this process, for tests. */
+export async function startFakeTessera() {
+  const codes = new Map<
+    string,
+    { challenge: string; nonce: string; redirectUri: string }
+  >();
+  /** Refresh tokens that still work, with the family they belong to. */
+  const refreshTokens = new Map<string, string>();
+  const spentTokens = new Map<string, string>();
+  const accessTokens = new Set<string>();
+  const tokenRequests: Record<string, string>[] = [];
+  const revoked: string[] = [];
+  const requests: OctavoRequest[] = [];
+  /** What tests change. */
+  const behavior = {
+    /** The access tokens' lifetime in seconds. */
+    expiresIn: 900,
+    /** Replaces the answer of the token endpoint. */
+    token: undefined as (() => Answer | undefined) | undefined,
+    /** Changes the ID token's claims. */
+    claims: {} as Record<string, unknown>,
+    sendsIssuer: true,
+    /** Delays the token endpoint, so that requests overlap. */
+    tokenDelayMs: 0,
+    usage: FAKE_USAGE as unknown,
+    models: [
+      {
+        id: "fish-1",
+        object: "model",
+        created: 0,
+        owned_by: "octavo",
+        context_window: 64_000,
+        max_output_tokens: 4_000,
+        input_modalities: ["text", "image"],
+        supports_reasoning: false,
+        supports_tools: true,
+      },
+    ] as unknown[],
+    /** Answers an authorized request to Octavo; undefined for the usual. */
+    octavo: undefined as
+      ((request: OctavoRequest) => Answer | undefined) | undefined,
+  };
+
+  const account = await listen(async (request, response) => {
+    const url = new URL(request.url ?? "/", config.issuer);
+    switch (url.pathname) {
+      case "/.well-known/openid-configuration":
+        return send(response, {
+          body: {
+            issuer: config.issuer,
+            authorization_endpoint: `${config.issuer}/oauth2/authorize`,
+            token_endpoint: `${config.issuer}/oauth2/token`,
+            revocation_endpoint: `${config.issuer}/oauth2/revoke`,
+            userinfo_endpoint: `${config.issuer}/oauth2/userinfo`,
+            code_challenge_methods_supported: ["S256"],
+            authorization_response_iss_parameter_supported:
+              behavior.sendsIssuer,
+          },
+        });
+      case "/oauth2/token": {
+        const form = await readForm(request);
+        tokenRequests.push(form);
+        if (behavior.tokenDelayMs)
+          await new Promise((resolve) =>
+            setTimeout(resolve, behavior.tokenDelayMs),
+          );
+        return send(response, behavior.token?.() ?? answerToken(form));
+      }
+      case "/oauth2/revoke": {
+        const { token } = await readForm(request);
+        revoked.push(token ?? "");
+        endFamily(refreshTokens.get(token ?? ""));
+        return send(response, { body: {} });
+      }
+      case "/oauth2/userinfo":
+        return send(response, { body: USER });
+      default:
+        return send(response, { status: 404, body: {} });
+    }
+  });
+
+  const octavo = await listen(async (request, response) => {
+    const body = await readBody(request);
+    const received: OctavoRequest = {
+      method: request.method ?? "",
+      path: request.url ?? "",
+      headers: request.headers,
+      body: body ? (JSON.parse(body) as unknown) : undefined,
+    };
+    requests.push(received);
+    const token = request.headers.authorization?.replace(/^Bearer /, "");
+    if (!token || !accessTokens.has(token))
+      return send(response, octavoError(401, "invalid_token"));
+    send(response, behavior.octavo?.(received) ?? answerOctavo(received));
+  });
+
+  const config: TesseraConfig = {
+    issuer: account.url,
+    octavoUrl: octavo.url,
+  };
+
+  function issueTokens(family: string, nonce?: string): Answer {
+    const refreshToken = `refresh-${randomUUID()}`;
+    const accessToken = `access-${randomUUID()}`;
+    refreshTokens.set(refreshToken, family);
+    accessTokens.add(accessToken);
+    const claims = {
+      iss: config.issuer,
+      aud: "pine-desktop",
+      exp: Math.floor(Date.now() / 1000) + 900,
+      ...USER,
+      nonce,
+      ...behavior.claims,
+    };
+    return {
+      body: {
+        access_token: accessToken,
+        refresh_token: refreshToken,
+        token_type: "Bearer",
+        expires_in: behavior.expiresIn,
+        ...(nonce === undefined
+          ? {}
+          : {
+              id_token: `e30.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.signature`,
+            }),
+      },
+    };
+  }
+
+  function endFamily(family: string | undefined): void {
+    for (const [token, owner] of refreshTokens)
+      if (owner === family) refreshTokens.delete(token);
+  }
+
+  function answerToken(form: Record<string, string>): Answer {
+    const refused = { status: 400, body: { error: "invalid_grant" } };
+    if (form.client_id !== "pine-desktop" || form.resource !== config.octavoUrl)
+      return { status: 400, body: { error: "invalid_request" } };
+    if (form.grant_type === "authorization_code") {
+      const grant = codes.get(form.code ?? "");
+      codes.delete(form.code ?? "");
+      const challenge = createHash("sha256")
+        .update(form.code_verifier ?? "")
+        .digest("base64url");
+      return grant?.challenge === challenge &&
+        grant.redirectUri === form.redirect_uri
+        ? issueTokens(randomUUID(), grant.nonce)
+        : refused;
+    }
+    const token = form.refresh_token ?? "";
+    const family = refreshTokens.get(token);
+    if (!family) {
+      endFamily(spentTokens.get(token));
+      return refused;
+    }
+    refreshTokens.delete(token);
+    spentTokens.set(token, family);
+    return issueTokens(family);
+  }
+
+  function answerOctavo({ path, body }: OctavoRequest): Answer {
+    switch (path) {
+      case "/v1/usage":
+        return { body: behavior.usage };
+      case "/v1/models":
+        return { body: { object: "list", data: behavior.models } };
+      case "/v1/billing/checkout":
+        return { body: { url: "https://pay.example.com/checkout" } };
+      case "/v1/billing/portal":
+        return { body: { url: "https://pay.example.com/portal" } };
+      case "/v1/search":
+        return {
+          body: {
+            results: [
+              {
+                url: "https://example.com",
+                title: "Example",
+                excerpts: ["An example."],
+              },
+            ],
+          },
+        };
+      case "/v1/extract":
+        return {
+          body: {
+            results: [
+              {
+                url: "https://example.com",
+                title: "Example",
+                full_content: "The whole example.",
+              },
+            ],
+          },
+        };
+      case "/v1/chat/completions":
+        return chatAnswer(
+          "Hello from Octavo",
+          (body as { model: string }).model,
+        );
+      default:
+        return octavoError(404, "model_not_found");
+    }
+  }
+
+  return {
+    config,
+    behavior,
+    /** The bodies the token endpoint got. */
+    tokenRequests,
+    revoked,
+    /** Every request Octavo got, refused ones included. */
+    requests,
+    /**
+     * What the person does in the browser: opens the sign-in page, agrees,
+     * and is sent back. `change` alters the way back.
+     */
+    async browse(
+      url: string,
+      change: (callback: URL) => void = () => undefined,
+    ): Promise<{ status: number; text: string }> {
+      const request = new URL(url).searchParams;
+      const code = `code-${randomUUID()}`;
+      const redirectUri = request.get("redirect_uri") ?? "";
+      codes.set(code, {
+        challenge: request.get("code_challenge") ?? "",
+        nonce: request.get("nonce") ?? "",
+        redirectUri,
+      });
+      const callback = new URL(redirectUri);
+      callback.searchParams.set("code", code);
+      callback.searchParams.set("state", request.get("state") ?? "");
+      if (behavior.sendsIssuer) callback.searchParams.set("iss", config.issuer);
+      change(callback);
+      const response = await fetch(callback);
+      return { status: response.status, text: await response.text() };
+    },
+    /** Octavo refuses every access token given out so far. */
+    expireAccessTokens: () => accessTokens.clear(),
+    /** The account's sign-ins end on the server. */
+    endSignIns: () => refreshTokens.clear(),
+    isRefreshTokenValid: (token: string) => refreshTokens.has(token),
+    async close(): Promise<void> {
+      await Promise.all([account.close(), octavo.close()]);
+    },
+  };
+}
+
+export type FakeTessera = Awaited<ReturnType<typeof startFakeTessera>>;
+
+export function octavoError(
+  status: number,
+  code: string,
+  more: { message?: string; resetsAt?: string } = {},
+  headers?: Record<string, string>,
+): Answer {
+  return {
+    status,
+    ...(headers ? { headers } : {}),
+    body: { error: { code, message: `Octavo says ${code}.`, ...more } },
+  };
+}
+
+/** A streamed reply, as OpenAI's API sends it. */
+export function chatAnswer(text: string, model: string): Answer {
+  const base = { id: "chat-1", object: "chat.completion.chunk", created: 0 };
+  const chunks = [
+    ...text.split(/(?<= )/).map((content) => ({
+      choices: [{ index: 0, delta: { role: "assistant", content } }],
+    })),
+    { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] },
+    {
+      choices: [],
+      usage: {
+        prompt_tokens: 1_000,
+        completion_tokens: 500,
+        total_tokens: 1_500,
+      },
+    },
+  ];
+  return {
+    headers: { "Content-Type": "text/event-stream" },
+    body: `${chunks
+      .map(
+        (chunk) => `data: ${JSON.stringify({ ...base, model, ...chunk })}\n\n`,
+      )
+      .join("")}data: [DONE]\n\n`,
+  };
+}
+
+async function listen(
+  handle: (request: IncomingMessage, response: ServerResponse) => unknown,
+): Promise<{ url: string; close: () => Promise<void> }> {
+  const server = createServer((request, response) => {
+    void (async () => handle(request, response))().catch((error: unknown) =>
+      send(response, { status: 500, body: String(error) }),
+    );
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return {
+    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    close: async () => {
+      server.closeAllConnections();
+      await new Promise((resolve) => server.close(resolve));
+    },
+  };
+}
+
+function send(response: ServerResponse, answer: Answer): void {
+  response.writeHead(answer.status ?? 200, {
+    "Content-Type": "application/json",
+    ...answer.headers,
+  });
+  response.end(
+    typeof answer.body === "string" ? answer.body : JSON.stringify(answer.body),
+  );
+}
+
+async function readBody(request: IncomingMessage): Promise<string> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of request) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+async function readForm(
+  request: IncomingMessage,
+): Promise<Record<string, string>> {
+  return Object.fromEntries(new URLSearchParams(await readBody(request)));
+}

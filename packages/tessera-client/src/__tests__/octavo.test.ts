@@ -1,0 +1,190 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { OctavoError, readOctavoError } from "../errors";
+import { createOctavoFetch, OctavoClient, parsePlanUsage } from "../octavo";
+import {
+  FAKE_USAGE,
+  octavoError,
+  startFakeTessera,
+  type FakeTessera,
+} from "../testing";
+
+describe("usage", () => {
+  it("reads the plan, the windows and the subscription", () => {
+    expect(parsePlanUsage(FAKE_USAGE)).toEqual(FAKE_USAGE);
+    expect(
+      parsePlanUsage({
+        plan: "pro",
+        windows: [
+          { id: "5h", usedPercent: 12.2, resetsAt: null },
+          { id: "month", usedPercent: 130, resetsAt: "soon" },
+        ],
+        search: null,
+        subscription: {
+          status: "active",
+          renewsAt: null,
+          endsAt: "2027-02-01T00:00:00Z",
+        },
+        spend: 3,
+      }),
+    ).toEqual({
+      plan: "pro",
+      windows: [
+        { id: "5h", usedPercent: 13, resetsAt: null },
+        { id: "month", usedPercent: 100, resetsAt: null },
+      ],
+      search: null,
+      subscription: {
+        status: "active",
+        renewsAt: null,
+        endsAt: "2027-02-01T00:00:00.000Z",
+      },
+    });
+  });
+
+  it.each([
+    undefined,
+    {},
+    { ...FAKE_USAGE, plan: "team" },
+    { ...FAKE_USAGE, windows: [] },
+    { ...FAKE_USAGE, windows: [{ id: "month" }] },
+    { ...FAKE_USAGE, windows: [{ id: "month", usedPercent: "37" }] },
+  ])("does not guess a missing figure (%#)", (body) => {
+    expect(parsePlanUsage(body)).toBeUndefined();
+  });
+});
+
+describe("errors", () => {
+  const read = (
+    status: number,
+    body: string,
+    headers: Record<string, string> = {},
+  ) => readOctavoError(new Response(body, { status, headers }), 1_000_000);
+
+  it("reads the code, the reset and how long to wait", async () => {
+    const error = await read(
+      429,
+      JSON.stringify({
+        error: {
+          code: "usage_limit_reached",
+          message: "Used up.",
+          resetsAt: "2027-01-20T00:00:00Z",
+        },
+      }),
+      { "retry-after": "12" },
+    );
+    expect(error).toBeInstanceOf(OctavoError);
+    expect(error).toMatchObject({
+      code: "usage_limit_reached",
+      message: "Used up.",
+      resetsAt: "2027-01-20T00:00:00.000Z",
+      retryAfterMs: 12_000,
+    });
+    const date = await read(429, "", {
+      "retry-after": new Date(1_060_000).toUTCString(),
+    });
+    expect(date.retryAfterMs).toBe(60_000);
+  });
+
+  it.each([
+    [401, "invalid_token"],
+    [429, "rate_limited"],
+    [400, "invalid_request"],
+    [500, "unavailable"],
+    [502, "unavailable"],
+  ])("falls back to the status %d", async (status, code) => {
+    const error = await read(status, "<html>proxy secret</html>");
+    expect(error.code).toBe(code);
+    expect(error.message).not.toContain("secret");
+  });
+});
+
+describe("requests", () => {
+  let tessera: FakeTessera;
+  let current: string;
+  const accessToken = vi.fn<(rejected?: string) => Promise<string>>();
+
+  beforeEach(async () => {
+    tessera = await startFakeTessera();
+    current = "stale";
+    accessToken.mockReset().mockImplementation(async (rejected) => {
+      if (rejected !== undefined) {
+        // Any sign-in gives a token the fake accepts.
+        const { OidcClient } = await import("../oidc");
+        const { signIn } = await import("../signIn");
+        const page = { title: "", description: "" };
+        const { tokens } = await signIn(new OidcClient(tessera.config, fetch), {
+          pages: { success: page, failure: page },
+          keep: () => Promise.resolve(),
+          openBrowser: async (url) => void tessera.browse(url),
+        });
+        current = tokens.accessToken;
+      }
+      return current;
+    });
+  });
+  afterEach(() => tessera.close());
+
+  const octavoFetch = () =>
+    createOctavoFetch({
+      octavoUrl: tessera.config.octavoUrl,
+      accessToken,
+      fetch,
+    });
+
+  it("renews a refused token once and repeats the request", async () => {
+    const response = await octavoFetch()(
+      `${tessera.config.octavoUrl}/v1/chat/completions`,
+      {
+        method: "POST",
+        headers: { Authorization: "Bearer placeholder" },
+        body: JSON.stringify({ model: "fish-1" }),
+      },
+    );
+    expect(response.status).toBe(200);
+    expect(accessToken.mock.calls).toEqual([[], ["stale"]]);
+    expect(tessera.requests.map(({ body }) => body)).toEqual([
+      { model: "fish-1" },
+      { model: "fish-1" },
+    ]);
+  });
+
+  it("gives up after one renewal", async () => {
+    accessToken.mockResolvedValue("stale");
+    accessToken.mockResolvedValueOnce("older");
+    const response = await octavoFetch()(
+      `${tessera.config.octavoUrl}/v1/usage`,
+    );
+    expect(response.status).toBe(401);
+    expect(tessera.requests).toHaveLength(2);
+  });
+
+  it("sends the token nowhere else", async () => {
+    const { octavoUrl } = tessera.config;
+    for (const url of [
+      "https://evil.example/v1/usage",
+      `${octavoUrl.replace("127.0.0.1", "127.0.0.1.evil.example")}/v1/usage`,
+      octavoUrl.replace("http://", "http://user@") + "/v1/usage",
+    ])
+      await expect(octavoFetch()(url)).rejects.toThrow("only for Octavo");
+    expect(accessToken).not.toHaveBeenCalled();
+  });
+
+  it("reads usage and billing links, and reports Octavo's errors", async () => {
+    const client = new OctavoClient(tessera.config.octavoUrl, octavoFetch());
+    await expect(client.usage()).resolves.toEqual(FAKE_USAGE);
+    await expect(client.checkoutUrl()).resolves.toBe(
+      "https://pay.example.com/checkout",
+    );
+    await expect(client.portalUrl()).resolves.toBe(
+      "https://pay.example.com/portal",
+    );
+    tessera.behavior.octavo = () => octavoError(409, "already_subscribed");
+    await expect(client.checkoutUrl()).rejects.toMatchObject({
+      code: "already_subscribed",
+    });
+    tessera.behavior.octavo = () => ({ body: { url: "javascript:alert(1)" } });
+    await expect(client.checkoutUrl()).rejects.toMatchObject({
+      code: "invalid-response",
+    });
+  });
+});

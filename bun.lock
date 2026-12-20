@@ -47,6 +47,7 @@
         "@pine/rc-protocol": "workspace:*",
         "@pine/rpiv-ask-user-question": "workspace:*",
         "@pine/rpiv-todo": "workspace:*",
+        "@pine/tessera-client": "workspace:*",
         "@pine/wechat-ilink": "workspace:*",
         "@sting8k/pi-vcc": "0.8.1",
         "@tanstack/vue-virtual": "3.13.37",
@@ -218,6 +219,16 @@
       "version": "0.1.0",
       "dependencies": {
         "typebox": "1.3.30",
+      },
+    },
+    "packages/tessera-client": {
+      "name": "@pine/tessera-client",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@types/node": "24.13.2",
+        "prettier": "3.9.6",
+        "typescript": "5.9.3",
+        "vitest": "5.0.0",
       },
     },
     "packages/wechat-ilink": {
@@ -817,6 +828,8 @@
     "@pine/rpiv-ask-user-question": ["@pine/rpiv-ask-user-question@workspace:packages/rpiv-ask-user-question"],
 
     "@pine/rpiv-todo": ["@pine/rpiv-todo@workspace:packages/rpiv-todo"],
+
+    "@pine/tessera-client": ["@pine/tessera-client@workspace:packages/tessera-client"],
 
     "@pine/wechat-ilink": ["@pine/wechat-ilink@workspace:packages/wechat-ilink"],
 
