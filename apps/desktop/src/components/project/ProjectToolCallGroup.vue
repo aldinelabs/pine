@@ -62,7 +62,9 @@ const summaryLabel = computed(() => {
 });
 
 const iconByToolCall = computed(() =>
-  props.toolCalls.map((toolCall) => toolIconForName(toolCall.name)),
+  props.toolCalls.map((toolCall) =>
+    toolIconForName(toolCall.name, toolCall.input),
+  ),
 );
 
 /**

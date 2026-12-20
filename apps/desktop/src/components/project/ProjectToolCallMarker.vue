@@ -49,6 +49,7 @@ import { isHelpTopicId, resolveHelpTopic } from "@/app/help";
 import { LIVE_CONTEXT_CAPTURE_TOOL_NAME } from "@/shared/liveContextAgent";
 import { sessionSearchQuery } from "@/shared/sessions";
 import { useProjectStore } from "@/stores/project";
+import { formatTimeSpan, formatTimestamp } from "@/lib/annotationLocation";
 import { formatKeyCombo } from "@/lib/keyComboLabel";
 import { useSessionStore } from "@/stores/session";
 import type { PineToolCall } from "@/shared/sessions";
@@ -67,6 +68,7 @@ import {
   isDeniedTool,
   isRunningTool,
   mediaOperationKey,
+  readMediaSubject,
   skillOperationKey,
   toolIconForName,
   orchestratorOperation,
@@ -446,13 +448,13 @@ function todoTarget(input: Record<string, unknown>, output: unknown): string {
 }
 
 /** Tools whose meaning is more specific than their generic kind. */
-function toolIcon(name: string) {
+function toolIcon({ name, input }: PineToolCall) {
   if (isAskUserQuestionTool(name)) return CircleHelpIcon;
   if (isPresentFileTool(name)) return EyeIcon;
-  return toolIconForName(name);
+  return toolIconForName(name, input);
 }
 
-const kindIcon = toolIcon(props.toolCall.name);
+const kindIcon = computed(() => toolIcon(props.toolCall));
 
 const isRunning = computed(() => isRunningTool(props.toolCall));
 const isDenied = computed(() => isDeniedTool(props.toolCall));
@@ -936,6 +938,22 @@ function readRangeSuffix(input: Record<string, unknown>): string {
   return end === undefined ? `:${start}` : `:${start}-${end}`;
 }
 
+/** The stretch of a video a `read_media` call asked for, if not all of it. */
+function readMediaRange(
+  input: Record<string, unknown>,
+  details: Record<string, unknown>,
+): string {
+  const from = input.start_seconds;
+  const to = input.end_seconds;
+  if (typeof from !== "number" && typeof to !== "number") return "";
+  const start = typeof from === "number" ? from : 0;
+  // The result says where the range really ended.
+  const end = typeof details.endSeconds === "number" ? details.endSeconds : to;
+  return typeof end === "number"
+    ? ` ${formatTimeSpan(start, end)}`
+    : ` ${formatTimestamp(start)}–`;
+}
+
 /** What a `recall` call looked up: its query, touched files, or entries. */
 function recallTarget(input: Record<string, unknown>): string {
   const query = firstString(input, ["query"]);
@@ -1058,6 +1076,7 @@ const presentation = computed(() => {
   const targetMono =
     kind === "bash" ||
     kind === "read" ||
+    kind === "readMedia" ||
     kind === "edit" ||
     kind === "write" ||
     kind === "skill" ||
@@ -1078,6 +1097,7 @@ const presentation = computed(() => {
     kind === "computer" || kind === "browser"
       ? computerUseOperationKey(props.toolCall.name)
       : undefined;
+  const mediaSubject = readMediaSubject(input);
   const mediaOperation =
     kind === "media" ? mediaOperationKey(props.toolCall.name) : undefined;
   const operationPath = computerOperationKey
@@ -1146,9 +1166,11 @@ const presentation = computed(() => {
       before: t(`project.transcript.tools.${stateKey}`, {
         tool: operationPath
           ? t(`${operationPath}.label`)
-          : kind === "bash" && description
-            ? compactInline(description)
-            : t(`project.transcript.toolKinds.${kind}`),
+          : kind === "readMedia"
+            ? t(`project.transcript.tools.readMedia.${mediaSubject}.label`)
+            : kind === "bash" && description
+              ? compactInline(description)
+              : t(`project.transcript.toolKinds.${kind}`),
       }),
       operation: undefined,
       separator: "",
@@ -1291,6 +1313,28 @@ const presentation = computed(() => {
       purpose: undefined,
       faviconDataUrl: undefined,
       after: "",
+    };
+  }
+  if (kind === "readMedia") {
+    const details = inputRecord(inputRecord(props.toolCall.output).details);
+    const key = `project.transcript.tools.readMedia.${mediaSubject}.${state}`;
+    const frames =
+      state === "complete" && typeof details.frames === "number"
+        ? ` · ${t("project.transcript.tools.readMedia.frames", {
+            count: details.frames,
+          })}`
+        : "";
+    return {
+      before: t(`${key}.before`),
+      operation: undefined,
+      separator: "",
+      target: path
+        ? `${filename(path)}${mediaSubject === "video" ? readMediaRange(input, details) : ""}`
+        : "",
+      targetMono,
+      purpose: undefined,
+      faviconDataUrl: undefined,
+      after: `${t(`${key}.after`)}${frames}`,
     };
   }
   if (kind === "datetime") {

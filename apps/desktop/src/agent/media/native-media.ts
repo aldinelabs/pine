@@ -9,6 +9,12 @@ import type {
   VideoDecodeResult,
 } from "../../shared/videoDecode";
 import {
+  NATIVE_MEDIA_MARKER_PREFIX,
+  nativeMediaKind,
+  READ_MEDIA_TOOL_NAME,
+  type NativeMediaKind,
+} from "../../shared/nativeMedia";
+import {
   formatTimestamp,
   loadVideoManifest,
   readVideoFile,
@@ -32,24 +38,7 @@ import { pineIdentityHeaders } from "../clientIdentity";
  * keeps the small marker, not the media, and each file is uploaded once.
  */
 
-export const READ_MEDIA_TOOL_NAME = "read_media";
-
-export type NativeMediaKind = "audio" | "video";
-
-const AUDIO_MIME_TYPES: Record<string, string> = {
-  m4a: "audio/mp4",
-  mp3: "audio/mpeg",
-  oga: "audio/ogg",
-  ogg: "audio/ogg",
-  wav: "audio/wav",
-};
-
-const VIDEO_MIME_TYPES: Record<string, string> = {
-  m4v: "video/mp4",
-  mov: "video/quicktime",
-  mp4: "video/mp4",
-  webm: "video/webm",
-};
+export { nativeMediaKind, READ_MEDIA_TOOL_NAME, type NativeMediaKind };
 
 /** OpenAI's upload limit for one audio file. */
 export const MAX_AUDIO_BYTES = 100 * 1024 * 1024;
@@ -57,8 +46,6 @@ export const MAX_AUDIO_BYTES = 100 * 1024 * 1024;
 export const MAX_VIDEO_BYTES = 512 * 1024 * 1024;
 /** Uploaded media expires on the provider after this long, and Pine uploads it again. */
 export const UPLOAD_TTL_SECONDS = 30 * 24 * 60 * 60;
-
-const MARKER_PREFIX = "pine-native-media ";
 
 export interface NativeMediaMarker {
   kind: NativeMediaKind;
@@ -74,19 +61,8 @@ export interface NativeMediaMarker {
   manifest?: string;
 }
 
-export function nativeMediaKind(
-  filePath: string,
-): { kind: NativeMediaKind; mimeType: string } | undefined {
-  const extension = path.extname(filePath).slice(1).toLowerCase();
-  const audio = AUDIO_MIME_TYPES[extension];
-  if (audio) return { kind: "audio", mimeType: audio };
-  const video = VIDEO_MIME_TYPES[extension];
-  if (video) return { kind: "video", mimeType: video };
-  return undefined;
-}
-
 export function encodeMarker(marker: NativeMediaMarker): string {
-  return `${MARKER_PREFIX}${JSON.stringify(marker)}`;
+  return `${NATIVE_MEDIA_MARKER_PREFIX}${JSON.stringify(marker)}`;
 }
 
 /** Splits a `read_media` output into its text and the marker it carries. */
@@ -94,10 +70,14 @@ export function decodeMarker(
   output: string,
 ): { text: string; marker: NativeMediaMarker } | undefined {
   const lines = output.split("\n");
-  const index = lines.findIndex((line) => line.startsWith(MARKER_PREFIX));
+  const index = lines.findIndex((line) =>
+    line.startsWith(NATIVE_MEDIA_MARKER_PREFIX),
+  );
   if (index === -1) return undefined;
   try {
-    const value = JSON.parse(lines[index].slice(MARKER_PREFIX.length));
+    const value = JSON.parse(
+      lines[index].slice(NATIVE_MEDIA_MARKER_PREFIX.length),
+    );
     if (
       (value.kind !== "audio" && value.kind !== "video") ||
       typeof value.path !== "string" ||

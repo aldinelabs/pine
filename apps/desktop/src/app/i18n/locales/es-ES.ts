@@ -2054,6 +2054,10 @@ export default {
           active: "Leyendo {count} archivos",
           complete: "Leyó {count} archivos",
         },
+        readMedia: {
+          active: "Leyendo {count} archivos multimedia",
+          complete: "Leyó {count} archivos multimedia",
+        },
         fileSearch: {
           active: "Buscando archivos {count} veces",
           complete: "Buscó archivos {count} veces",
@@ -2159,6 +2163,7 @@ export default {
         media: "generación de imágenes",
         mcp: "operación MCP",
         read: "lectura",
+        readMedia: "lectura multimedia",
         search: "búsqueda",
         fileSearch: "búsqueda de archivos",
         recall: "búsqueda en el historial",
@@ -3025,6 +3030,30 @@ export default {
           complete: { before: "Leyó ", after: "" },
           error: { before: "No se pudo leer ", after: "" },
           running: { before: "Leyendo ", after: "" },
+        },
+        readMedia: {
+          frames: "{count} fotogramas",
+          audio: {
+            label: "leer audio",
+            complete: { before: "Leyó el audio ", after: "" },
+            error: { before: "No se pudo leer el audio ", after: "" },
+            running: { before: "Leyendo el audio ", after: "" },
+          },
+          video: {
+            label: "leer un vídeo",
+            complete: { before: "Leyó el vídeo ", after: "" },
+            error: { before: "No se pudo leer el vídeo ", after: "" },
+            running: { before: "Leyendo el vídeo ", after: "" },
+          },
+          file: {
+            label: "leer multimedia",
+            complete: { before: "Leyó el archivo multimedia ", after: "" },
+            error: {
+              before: "No se pudo leer el archivo multimedia ",
+              after: "",
+            },
+            running: { before: "Leyendo el archivo multimedia ", after: "" },
+          },
         },
         fileSearch: {
           find: {

@@ -187,7 +187,7 @@ const activityIcon = computed(() => {
   if (current.kind === "tool")
     return isDeniedTool(current.toolCall)
       ? ShieldBanIcon
-      : toolIconForName(current.toolCall.name);
+      : toolIconForName(current.toolCall.name, current.toolCall.input);
   if (current.kind === "thinking") return BrainIcon;
   if (current.kind === "writing") return PenLineIcon;
   return undefined;

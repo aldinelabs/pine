@@ -1922,6 +1922,10 @@ export default {
           active: "正在讀取 {count} 個檔案",
           complete: "讀取了 {count} 個檔案",
         },
+        readMedia: {
+          active: "正在讀取 {count} 個影音檔案",
+          complete: "讀取了 {count} 個影音檔案",
+        },
         fileSearch: {
           active: "正在搜尋檔案 {count} 次",
           complete: "搜尋了檔案 {count} 次",
@@ -2027,6 +2031,7 @@ export default {
         media: "影象產生",
         mcp: "MCP 操作",
         read: "讀取",
+        readMedia: "讀取影音",
         search: "搜尋",
         fileSearch: "檔案搜尋",
         recall: "歷史記錄查詢",
@@ -2861,6 +2866,27 @@ export default {
           complete: { before: "已讀取 ", after: "" },
           error: { before: "讀取 ", after: " 失敗" },
           running: { before: "正在讀取 ", after: "" },
+        },
+        readMedia: {
+          frames: "{count} 個影格",
+          audio: {
+            label: "讀取音訊",
+            complete: { before: "已讀取音訊 ", after: "" },
+            error: { before: "讀取音訊 ", after: " 失敗" },
+            running: { before: "正在讀取音訊 ", after: "" },
+          },
+          video: {
+            label: "讀取影片",
+            complete: { before: "已讀取影片 ", after: "" },
+            error: { before: "讀取影片 ", after: " 失敗" },
+            running: { before: "正在讀取影片 ", after: "" },
+          },
+          file: {
+            label: "讀取影音",
+            complete: { before: "已讀取影音 ", after: "" },
+            error: { before: "讀取影音 ", after: " 失敗" },
+            running: { before: "正在讀取影音 ", after: "" },
+          },
         },
         fileSearch: {
           find: {

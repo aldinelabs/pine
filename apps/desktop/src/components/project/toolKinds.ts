@@ -10,8 +10,11 @@ import {
   ClapperboardIcon,
   CpuIcon,
   EyeIcon,
+  FileHeadphoneIcon,
+  FilePlayIcon,
   FilePlusIcon,
   FileSearchIcon,
+  FileVideoCameraIcon,
   FolderInputIcon,
   FolderSearchIcon,
   FileTextIcon,
@@ -100,6 +103,7 @@ import {
   LIVE_CONTEXT_CAPTURE_TOOL_NAME,
   READ_LIVE_TRANSCRIPT_TOOL_NAME,
 } from "@/shared/liveContextAgent";
+import { nativeMediaKind, READ_MEDIA_TOOL_NAME } from "@/shared/nativeMedia";
 import type { PineToolCall } from "@/shared/sessions";
 
 export type ToolKind =
@@ -123,6 +127,7 @@ export type ToolKind =
   | "presentFile"
   | "project"
   | "read"
+  | "readMedia"
   | "recall"
   | "search"
   | "session"
@@ -155,6 +160,7 @@ export const TOOL_KIND_ICON: Record<ToolKind, Component> = {
   presentFile: EyeIcon,
   project: FolderInputIcon,
   read: FileTextIcon,
+  readMedia: FilePlayIcon,
   recall: HistoryIcon,
   search: SearchIcon,
   session: MessagesSquareIcon,
@@ -206,6 +212,7 @@ export const MEDIA_OPERATION_ICON: Record<MediaOperation, Component> = {
  * ("read 3 files, edited 2, ran 5 commands"). */
 export const TOOL_KIND_ORDER: readonly ToolKind[] = [
   "read",
+  "readMedia",
   "edit",
   "write",
   "fileSearch",
@@ -294,8 +301,30 @@ export function orchestratorOperation(
   return ORCHESTRATOR_OPERATION_KEYS[normalizedName(name)];
 }
 
-/** Resolve the most specific icon for a tool call, including Skill operations. */
-export function toolIconForName(name: string): Component {
+/** What a `read_media` call reads; "file" until its path is known. */
+export function readMediaSubject(input: unknown): "audio" | "file" | "video" {
+  const path =
+    typeof input === "object" && input !== null && "path" in input
+      ? input.path
+      : undefined;
+  return (
+    (typeof path === "string" && nativeMediaKind(path.trim())?.kind) || "file"
+  );
+}
+
+const READ_MEDIA_ICON = {
+  audio: FileHeadphoneIcon,
+  file: FilePlayIcon,
+  video: FileVideoCameraIcon,
+};
+
+/**
+ * Resolve the most specific icon for a tool call, including Skill operations.
+ * With the call's input, reading audio and reading video look different.
+ */
+export function toolIconForName(name: string, input?: unknown): Component {
+  if (normalizedName(name) === READ_MEDIA_TOOL_NAME)
+    return READ_MEDIA_ICON[readMediaSubject(input)];
   if (normalizedName(name) === FFF_GREP_TOOL_NAME) return TextSearchIcon;
   if (normalizedName(name) === UI_PROJECT_LIST_TOOL_NAME)
     return FolderSearchIcon;
@@ -449,6 +478,7 @@ export function toolKind(name: string): ToolKind {
   if (["edit", "apply_patch", "patch"].includes(normalized)) return "edit";
   if (["web_fetch", "fetch"].includes(normalized)) return "fetch";
   if (["read", "read_file", "view"].includes(normalized)) return "read";
+  if (normalized === READ_MEDIA_TOOL_NAME) return "readMedia";
   if (["find", "grep"].includes(normalized)) return "fileSearch";
   if (["search", "web_search"].includes(normalized)) return "search";
   if (["write", "write_file", "create_file"].includes(normalized)) {

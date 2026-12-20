@@ -1286,7 +1286,7 @@ export default {
         systemSilent: {
           title: "Aucun audio système pour l’instant",
           description:
-            "Si un son est en cours, autorisez Pine dans Réglages Système › Confidentialité et sécurité › Enregistrement de l’écran et de l’audio système.",
+            "Si un son est en cours, autorisez Pine dans Réglages Système › Confidentialité et sécurité › Enregistrement de l’écran et de l'audio système.",
         },
         languageMismatch: {
           title: "On dirait du {language}",
@@ -1342,9 +1342,9 @@ export default {
                 "Autorisez Pine dans Réglages Système › Confidentialité et sécurité › Microphone, puis recommencez.",
             },
             system: {
-              title: "L’accès à l’audio système est désactivé",
+              title: "L’accès à l'audio système est désactivé",
               description:
-                "Autorisez Pine dans Réglages Système › Confidentialité et sécurité › Enregistrement de l’écran et de l’audio système, puis recommencez.",
+                "Autorisez Pine dans Réglages Système › Confidentialité et sécurité › Enregistrement de l’écran et de l'audio système, puis recommencez.",
             },
           },
           unsupported_locale: "Ce Mac ne peut pas transcrire cette langue",
@@ -2059,6 +2059,10 @@ export default {
           active: "Lecture de {count} fichiers",
           complete: "{count} fichiers lus",
         },
+        readMedia: {
+          active: "Lecture de {count} fichiers multimédias",
+          complete: "{count} fichiers multimédias lus",
+        },
         fileSearch: {
           active: "Recherche de fichiers ({count} fois)",
           complete: "Recherche de fichiers effectuée {count} fois",
@@ -2164,6 +2168,7 @@ export default {
         media: "génération d'image",
         mcp: "opération MCP",
         read: "lecture",
+        readMedia: "lecture multimédia",
         search: "recherche",
         fileSearch: "recherche de fichiers",
         recall: "recherche dans l'historique",
@@ -3036,6 +3041,30 @@ export default {
           complete: { before: "Lu : ", after: "" },
           error: { before: "Impossible de lire ", after: "" },
           running: { before: "Lecture de ", after: "" },
+        },
+        readMedia: {
+          frames: "{count} images",
+          audio: {
+            label: "lire un fichier audio",
+            complete: { before: "Audio lu : ", after: "" },
+            error: { before: "Impossible de lire l'audio ", after: "" },
+            running: { before: "Lecture de l'audio ", after: "" },
+          },
+          video: {
+            label: "lire une vidéo",
+            complete: { before: "Vidéo lue : ", after: "" },
+            error: { before: "Impossible de lire la vidéo ", after: "" },
+            running: { before: "Lecture de la vidéo ", after: "" },
+          },
+          file: {
+            label: "lire un fichier multimédia",
+            complete: { before: "Fichier multimédia lu : ", after: "" },
+            error: {
+              before: "Impossible de lire le fichier multimédia ",
+              after: "",
+            },
+            running: { before: "Lecture du fichier multimédia ", after: "" },
+          },
         },
         fileSearch: {
           find: {

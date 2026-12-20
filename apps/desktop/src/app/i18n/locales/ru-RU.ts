@@ -2031,6 +2031,10 @@ export default {
           active: "Читаются файлы: {count}",
           complete: "Прочитано файлов: {count}",
         },
+        readMedia: {
+          active: "Читаются медиафайлы: {count}",
+          complete: "Прочитано медиафайлов: {count}",
+        },
         fileSearch: {
           active: "Поиск файлов (раз: {count})",
           complete: "Поисков файлов выполнено: {count}",
@@ -2136,6 +2140,7 @@ export default {
         media: "создание изображения",
         mcp: "операция MCP",
         read: "чтение",
+        readMedia: "чтение медиафайла",
         search: "поиск",
         fileSearch: "поиск файлов",
         recall: "поиск по истории",
@@ -2994,6 +2999,27 @@ export default {
           complete: { before: "Прочитано: ", after: "" },
           error: { before: "Не удалось прочитать: ", after: "" },
           running: { before: "Чтение: ", after: "" },
+        },
+        readMedia: {
+          frames: "кадров: {count}",
+          audio: {
+            label: "прочитать аудио",
+            complete: { before: "Прочитано аудио: ", after: "" },
+            error: { before: "Не удалось прочитать аудио: ", after: "" },
+            running: { before: "Чтение аудио: ", after: "" },
+          },
+          video: {
+            label: "прочитать видео",
+            complete: { before: "Прочитано видео: ", after: "" },
+            error: { before: "Не удалось прочитать видео: ", after: "" },
+            running: { before: "Чтение видео: ", after: "" },
+          },
+          file: {
+            label: "прочитать медиафайл",
+            complete: { before: "Прочитан медиафайл: ", after: "" },
+            error: { before: "Не удалось прочитать медиафайл: ", after: "" },
+            running: { before: "Чтение медиафайла: ", after: "" },
+          },
         },
         fileSearch: {
           find: {

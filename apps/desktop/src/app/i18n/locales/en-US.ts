@@ -2016,6 +2016,10 @@ export default {
           active: "Reading {count} files",
           complete: "Read {count} files",
         },
+        readMedia: {
+          active: "Reading {count} media files",
+          complete: "Read {count} media files",
+        },
         fileSearch: {
           active: "Searching files {count} times",
           complete: "Searched files {count} times",
@@ -2121,6 +2125,7 @@ export default {
         media: "image generation",
         mcp: "MCP operation",
         read: "read",
+        readMedia: "reading media",
         search: "search",
         fileSearch: "file search",
         recall: "history search",
@@ -2965,6 +2970,27 @@ export default {
           complete: { before: "Read ", after: "" },
           error: { before: "Couldn’t read ", after: "" },
           running: { before: "Reading ", after: "" },
+        },
+        readMedia: {
+          frames: "{count} frames",
+          audio: {
+            label: "read audio",
+            complete: { before: "Read audio ", after: "" },
+            error: { before: "Couldn’t read audio ", after: "" },
+            running: { before: "Reading audio ", after: "" },
+          },
+          video: {
+            label: "read a video",
+            complete: { before: "Read video ", after: "" },
+            error: { before: "Couldn’t read video ", after: "" },
+            running: { before: "Reading video ", after: "" },
+          },
+          file: {
+            label: "read media",
+            complete: { before: "Read media ", after: "" },
+            error: { before: "Couldn’t read media ", after: "" },
+            running: { before: "Reading media ", after: "" },
+          },
         },
         fileSearch: {
           find: {

@@ -2003,6 +2003,10 @@ export default {
           active: "파일 {count}개 읽는 중",
           complete: "파일 {count}개 읽음",
         },
+        readMedia: {
+          active: "미디어 파일 {count}개 읽는 중",
+          complete: "미디어 파일 {count}개 읽음",
+        },
         fileSearch: {
           active: "파일을 {count}회 검색 중",
           complete: "파일을 {count}회 검색함",
@@ -2108,6 +2112,7 @@ export default {
         media: "이미지 생성",
         mcp: "MCP 작업",
         read: "읽기",
+        readMedia: "미디어 읽기",
         search: "검색",
         fileSearch: "파일 검색",
         recall: "기록 검색",
@@ -2959,6 +2964,27 @@ export default {
           complete: { before: "읽음: ", after: "" },
           error: { before: "읽을 수 없음: ", after: "" },
           running: { before: "읽는 중: ", after: "" },
+        },
+        readMedia: {
+          frames: "프레임 {count}개",
+          audio: {
+            label: "오디오 읽기",
+            complete: { before: "오디오 읽음: ", after: "" },
+            error: { before: "오디오 읽을 수 없음: ", after: "" },
+            running: { before: "오디오 읽는 중: ", after: "" },
+          },
+          video: {
+            label: "동영상 읽기",
+            complete: { before: "동영상 읽음: ", after: "" },
+            error: { before: "동영상 읽을 수 없음: ", after: "" },
+            running: { before: "동영상 읽는 중: ", after: "" },
+          },
+          file: {
+            label: "미디어 읽기",
+            complete: { before: "미디어 읽음: ", after: "" },
+            error: { before: "미디어 읽을 수 없음: ", after: "" },
+            running: { before: "미디어 읽는 중: ", after: "" },
+          },
         },
         fileSearch: {
           find: {

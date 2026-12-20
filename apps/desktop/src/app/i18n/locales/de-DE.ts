@@ -2062,6 +2062,10 @@ export default {
           active: "{count} Dateien werden gelesen",
           complete: "{count} Dateien gelesen",
         },
+        readMedia: {
+          active: "{count} Mediendateien werden gelesen",
+          complete: "{count} Mediendateien gelesen",
+        },
         fileSearch: {
           active: "Dateisuche läuft ({count}-mal)",
           complete: "{count}-mal Dateien durchsucht",
@@ -2167,6 +2171,7 @@ export default {
         media: "Bilderzeugung",
         mcp: "MCP-Vorgang",
         read: "Lesen",
+        readMedia: "Medien lesen",
         search: "Suche",
         fileSearch: "Dateisuche",
         recall: "Verlaufssuche",
@@ -3039,6 +3044,30 @@ export default {
           complete: { before: "Gelesen: ", after: "" },
           error: { before: "Lesen fehlgeschlagen: ", after: "" },
           running: { before: "Wird gelesen: ", after: "" },
+        },
+        readMedia: {
+          frames: "{count} Bilder",
+          audio: {
+            label: "Audio lesen",
+            complete: { before: "Audio gelesen: ", after: "" },
+            error: { before: "Audio konnte nicht gelesen werden: ", after: "" },
+            running: { before: "Audio wird gelesen: ", after: "" },
+          },
+          video: {
+            label: "Video lesen",
+            complete: { before: "Video gelesen: ", after: "" },
+            error: { before: "Video konnte nicht gelesen werden: ", after: "" },
+            running: { before: "Video wird gelesen: ", after: "" },
+          },
+          file: {
+            label: "Medien lesen",
+            complete: { before: "Medien gelesen: ", after: "" },
+            error: {
+              before: "Medien konnten nicht gelesen werden: ",
+              after: "",
+            },
+            running: { before: "Medien werden gelesen: ", after: "" },
+          },
         },
         fileSearch: {
           find: {

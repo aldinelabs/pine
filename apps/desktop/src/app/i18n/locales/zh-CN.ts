@@ -1918,6 +1918,10 @@ export default {
           active: "正在读取 {count} 个文件",
           complete: "读取了 {count} 个文件",
         },
+        readMedia: {
+          active: "正在读取 {count} 个音视频文件",
+          complete: "读取了 {count} 个音视频文件",
+        },
         fileSearch: {
           active: "正在搜索文件 {count} 次",
           complete: "搜索了文件 {count} 次",
@@ -2023,6 +2027,7 @@ export default {
         media: "图像生成",
         mcp: "MCP 操作",
         read: "读取",
+        readMedia: "读取音视频",
         search: "搜索",
         fileSearch: "文件搜索",
         recall: "历史记录查找",
@@ -2857,6 +2862,27 @@ export default {
           complete: { before: "已读取 ", after: "" },
           error: { before: "读取 ", after: " 失败" },
           running: { before: "正在读取 ", after: "" },
+        },
+        readMedia: {
+          frames: "{count} 帧",
+          audio: {
+            label: "读取音频",
+            complete: { before: "已读取音频 ", after: "" },
+            error: { before: "读取音频 ", after: " 失败" },
+            running: { before: "正在读取音频 ", after: "" },
+          },
+          video: {
+            label: "读取视频",
+            complete: { before: "已读取视频 ", after: "" },
+            error: { before: "读取视频 ", after: " 失败" },
+            running: { before: "正在读取视频 ", after: "" },
+          },
+          file: {
+            label: "读取音视频",
+            complete: { before: "已读取音视频 ", after: "" },
+            error: { before: "读取音视频 ", after: " 失败" },
+            running: { before: "正在读取音视频 ", after: "" },
+          },
         },
         fileSearch: {
           find: {

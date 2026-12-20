@@ -2028,6 +2028,10 @@ export default {
           active: "{count} 件のファイルを読み取り中",
           complete: "{count} 件のファイルを読み取りました",
         },
+        readMedia: {
+          active: "{count} 件のメディアファイルを読み取り中",
+          complete: "{count} 件のメディアファイルを読み取りました",
+        },
         fileSearch: {
           active: "ファイルを {count} 回検索中",
           complete: "ファイルを {count} 回検索しました",
@@ -2133,6 +2137,7 @@ export default {
         media: "画像生成",
         mcp: "MCP 操作",
         read: "読み取り",
+        readMedia: "メディアの読み取り",
         search: "検索",
         fileSearch: "ファイル検索",
         recall: "履歴検索",
@@ -2997,6 +3002,27 @@ export default {
           complete: { before: "", after: " を読み取りました" },
           error: { before: "", after: " を読み取れませんでした" },
           running: { before: "", after: " を読み取り中" },
+        },
+        readMedia: {
+          frames: "{count} フレーム",
+          audio: {
+            label: "音声の読み取り",
+            complete: { before: "音声 ", after: " を読み取りました" },
+            error: { before: "音声 ", after: " を読み取れませんでした" },
+            running: { before: "音声 ", after: " を読み取り中" },
+          },
+          video: {
+            label: "動画の読み取り",
+            complete: { before: "動画 ", after: " を読み取りました" },
+            error: { before: "動画 ", after: " を読み取れませんでした" },
+            running: { before: "動画 ", after: " を読み取り中" },
+          },
+          file: {
+            label: "メディアの読み取り",
+            complete: { before: "メディア ", after: " を読み取りました" },
+            error: { before: "メディア ", after: " を読み取れませんでした" },
+            running: { before: "メディア ", after: " を読み取り中" },
+          },
         },
         fileSearch: {
           find: {

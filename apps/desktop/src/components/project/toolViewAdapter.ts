@@ -1,6 +1,7 @@
 import type { PineProject } from "@/shared/projects";
 import type { ProjectFilePreviewRequest } from "@/shared/projectFiles";
 import type { PineToolCall } from "@/shared/sessions";
+import { NATIVE_MEDIA_MARKER_PREFIX } from "@/shared/nativeMedia";
 import { submittedArtifactsOfCall } from "@/shared/artifacts";
 
 export type ToolDetailView =
@@ -119,6 +120,7 @@ function firstString(
 export function toolViewAdapter(call: PineToolCall): ToolViewAdapter {
   switch (call.name) {
     case "read":
+    case "read_media":
     case "write":
       return {
         detail: "file",
@@ -209,15 +211,26 @@ export function fileSearchRows(output: unknown): FileSearchRow[] | undefined {
   return undefined;
 }
 
+/** A `read_media` result without the line meant only for the agent. */
+function readableText(text: string): string {
+  if (!text.includes(NATIVE_MEDIA_MARKER_PREFIX)) return text;
+  return text
+    .split("\n")
+    .filter((line) => !line.startsWith(NATIVE_MEDIA_MARKER_PREFIX))
+    .join("\n")
+    .trimEnd();
+}
+
 /** Extract readable parts without flattening binary image data into the table. */
 export function toolOutputParts(output: unknown): ToolOutputPart[] {
-  if (typeof output === "string") return [{ type: "text", text: output }];
+  if (typeof output === "string")
+    return [{ type: "text", text: readableText(output) }];
   const content = Array.isArray(output) ? output : record(output).content;
   if (!Array.isArray(content)) return [];
   return content.flatMap((item): ToolOutputPart[] => {
     const part = record(item);
     if (part.type === "text" && typeof part.text === "string") {
-      return [{ type: "text", text: part.text }];
+      return [{ type: "text", text: readableText(part.text) }];
     }
     if (
       part.type === "image" &&

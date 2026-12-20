@@ -411,6 +411,12 @@ From top to bottom:
    - file search calls ("Found files for …", "Searched code for …"), which
      show the searched name or text and how many files or lines matched; their
      details list each file, line number and matching line;
+   - audio and video the agent listens to or watches itself ("Read audio
+     interview.m4a", "Read video demo.mp4 2:34–2:59 · 25 frames"), with an
+     icon for each. A video names the stretch the agent asked for, if not the
+     whole clip, and how many frames Pine took from it. Clicking a finished one
+     previews the file in the workbench, as for other files read. Stopping the
+     response ends the reading at once;
    - Computer Use and webpage key presses ("Pressed a key ⌘ + F"), which
      show the whole key combination with its modifiers: ⌃ ⌥ ⇧ ⌘ in that
      order on macOS, Ctrl / Alt / Shift / Win elsewhere;
