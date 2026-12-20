@@ -322,7 +322,15 @@ From top to bottom:
      agent is still writing a tool call's arguments) and switches as each
      new step starts, the whole line, arrow included, crossfading in
      place; a failed tool call shows a red "Failed" badge
-     before the arrow. While the agent is thinking, "Thinking (…)" is
+     before the arrow. When the agent calls several tools at once, each call
+     gets a row: as it starts writing the next one, the first line slides
+     down and uncovers the call it has just written above it, so the latest
+     stays on the line with the arrow. Each row shows its own call's state, and
+     clicking it opens Tool call details. Past about five rows the list
+     above the line scrolls, following the newest. The rows fold back into
+     the one line when the agent goes on to its next step or the turn ends,
+     and while the block is open, where the panel lists them. While the
+     agent is thinking, "Thinking (…)" is
      followed by its latest finished reasoning paragraph, cut off at the end
      of the line, so it stays one paragraph behind. The second line shows
      the latest text the agent wrote between steps, looking like reply text

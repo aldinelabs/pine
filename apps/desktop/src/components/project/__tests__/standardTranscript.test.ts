@@ -198,6 +198,48 @@ describe("layoutStandardTurn", () => {
     expect(segment.activity).toEqual({ kind: "preparing", key: "a1:1" });
   });
 
+  it("keeps the calls a message makes before its latest one", () => {
+    const parallel = (
+      blocks: PineContentBlock[],
+      status: "streaming" | "complete" = "streaming",
+      ...after: PineTranscriptMessage[]
+    ) =>
+      work(
+        layoutStandardTurn(
+          [
+            assistant("a0", [tool("t0")]),
+            assistant("a1", blocks, status),
+          ].concat(after),
+          true,
+        ).get("a0"),
+      ).parallel?.map(({ key }) => key);
+    // One call, written or not: only the latest step shows.
+    expect(parallel([tool("t1", "pending")])).toBeUndefined();
+    expect(parallel([tool("t1", "running")], "complete")).toBeUndefined();
+    // The next one is being written: the first is complete.
+    expect(parallel([tool("t1", "pending"), tool("t2", "pending")])).toEqual([
+      "a1:0",
+    ]);
+    const three = [tool("t1"), tool("t2", "running"), tool("t3", "running")];
+    expect(parallel(three, "complete")).toEqual(["a1:0", "a1:1"]);
+    // Thinking between the calls of one message keeps them.
+    expect(parallel([...three, { type: "thinking", thinking: "Hmm" }])).toEqual(
+      ["a1:0", "a1:1", "a1:2"],
+    );
+    // The model's next message does not.
+    expect(
+      parallel(
+        three,
+        "complete",
+        assistant("a2", [{ type: "thinking", thinking: "So" }], "streaming"),
+      ),
+    ).toBeUndefined();
+    expect(
+      work(layoutStandardTurn([assistant("a1", three)], false).get("a1"))
+        .parallel,
+    ).toBeUndefined();
+  });
+
   it("says a tool call is being written, not the thinking before it", () => {
     const blocks = [
       { type: "thinking" as const, thinking: "Hmm" },

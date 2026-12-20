@@ -7,7 +7,9 @@ import type { PineTranscriptMessage } from "@/stores/session";
  * the final answer, progress reports and terminal markers as they are.
  *
  * A work block reads as two lines while the turn runs: the latest step, and
- * the latest text the model wrote between steps. A tool call joins its steps
+ * the latest text the model wrote between steps. When a message calls several
+ * tools, the calls before the latest one show too, until the model's next
+ * message. A tool call joins its steps
  * once its arguments are complete, a thinking run once it has ended (until
  * then the open block streams it from the activity), and text once the model
  * has moved on to more work. Text after
@@ -26,8 +28,10 @@ type LayoutMessage = Pick<
   "id" | "role" | "status" | "blocks" | "thinkingBlocks" | "thinkingDurationMs"
 >;
 
+export type ToolEntry = { kind: "tool"; key: string; toolCall: PineToolCall };
+
 export type WorkEntry =
-  | { kind: "tool"; key: string; toolCall: PineToolCall }
+  | ToolEntry
   | {
       kind: "thinking";
       key: string;
@@ -45,7 +49,7 @@ export type WorkEntry =
 
 /** What the work block's first line names while the turn runs. */
 export type WorkActivity =
-  | { kind: "tool"; key: string; toolCall: PineToolCall }
+  | ToolEntry
   | {
       kind: "thinking";
       key: string;
@@ -71,6 +75,9 @@ export interface WorkSegment {
   live: boolean;
   /** The latest step, while live. */
   activity?: WorkActivity;
+  /** The other tool calls of the message the latest step is in, when it makes
+   * several, while live. They follow from the entries and the activity. */
+  parallel?: readonly ToolEntry[];
   /** The latest text written between steps, while live or when the block was
    * cut off: a steering message or a notice came in. */
   note?: Extract<WorkEntry, { kind: "text" }>;
@@ -138,11 +145,23 @@ interface DraftSegment {
   key: string;
   entries: WorkEntry[];
   activity?: WorkActivity;
+  /** The message the latest step is in, and its tool calls in this block. */
+  messageId?: string;
+  calls: ToolEntry[];
   note?: Extract<WorkEntry, { kind: "text" }>;
   draft?: Extract<WorkEntry, { kind: "text" }>;
   closedByReport?: true;
   /** The notice of a background process or sub-session ended it. */
   closedByNotice?: true;
+}
+
+/** See `WorkSegment.parallel`. */
+function parallelCalls({ activity, calls }: DraftSegment): ToolEntry[] {
+  // The activity is the last of them.
+  if (activity?.kind === "tool") return calls.slice(0, -1);
+  // The next one is on its way.
+  if (activity?.kind === "preparing") return calls;
+  return calls.length > 1 ? calls : [];
 }
 
 /**
@@ -169,10 +188,18 @@ export function layoutStandardTurn(
   );
 
   let open: DraftSegment | undefined;
+  /** The block's latest step is now in `message`. */
+  function inMessage(draft: DraftSegment, message: LayoutMessage) {
+    if (draft.messageId !== message.id) {
+      draft.messageId = message.id;
+      draft.calls = [];
+    }
+    return draft;
+  }
   function segment(message: LayoutMessage, index: number): DraftSegment {
-    if (open) return open;
+    if (open) return inMessage(open, message);
     const key = `${message.id}:${index}`;
-    open = { key, entries: [] };
+    open = { key, entries: [], messageId: message.id, calls: [] };
     drafts.set(key, open);
     items.get(message.id)!.push({ kind: "draft", key });
     return open;
@@ -236,6 +263,7 @@ export function layoutStandardTurn(
             toolCall: block.toolCall,
           };
           draft.entries.push(entry);
+          draft.calls.push(entry);
           draft.activity = entry;
           return;
         }
@@ -265,7 +293,7 @@ export function layoutStandardTurn(
           // in the block, which stays open until the message ends and says
           // which. Its key is the one it keeps as a note.
           if (live && streaming && open) {
-            open.activity = { kind: "writing", key };
+            inMessage(open, message).activity = { kind: "writing", key };
             open.draft = open.draft
               ? { ...open.draft, text: `${open.draft.text}\n\n${block.text}` }
               : { kind: "text", key, text: block.text, messageId: message.id };
@@ -294,12 +322,14 @@ export function layoutStandardTurn(
       const draft = drafts.get(item.key)!;
       const isLive = draft.key === liveKey;
       if (!isLive && draft.entries.length === 0) return [];
+      const parallel = isLive ? parallelCalls(draft) : [];
       const segment: WorkSegment = isLive
         ? {
             key: draft.key,
             entries: draft.entries,
             live: true,
             activity: draft.activity ?? { kind: "working", key: draft.key },
+            ...(parallel.length > 0 ? { parallel } : {}),
             ...(draft.note ? { note: draft.note } : {}),
             ...(draft.draft ? { draft: draft.draft } : {}),
           }

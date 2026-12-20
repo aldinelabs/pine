@@ -38,7 +38,8 @@ import ProjectToolCallMarker from "./ProjectToolCallMarker.vue";
 import ProjectToolIcons from "./ProjectToolIcons.vue";
 import ProjectWorkText from "./ProjectWorkText.vue";
 import ProjectWorkThinkingLabel from "./ProjectWorkThinkingLabel.vue";
-import type { WorkEntry, WorkSegment } from "./standardTranscript";
+import ProjectWorkParallelCalls from "./ProjectWorkParallelCalls.vue";
+import type { ToolEntry, WorkEntry, WorkSegment } from "./standardTranscript";
 import {
   countToolKinds,
   isDeniedTool,
@@ -50,8 +51,9 @@ import {
 
 /**
  * The standard transcript's work block (see standardTranscript.ts): while
- * the turn works, one line naming its latest step and one with the latest
- * text it wrote between steps; once it is done, a summary of its steps (and
+ * the turn works, one line naming its latest step (under a row for each other
+ * tool call made along with it) and one with the latest text it wrote
+ * between steps; once it is done, a summary of its steps (and
  * still that text, when a steering message or a notice cut the work off). It opens into every step in order, in a panel of its own height that scrolls.
  */
 const props = defineProps<{
@@ -138,6 +140,11 @@ const summaryIsDone = computed(() =>
 
 const activity = computed(() =>
   props.segment.live ? props.segment.activity : undefined,
+);
+const NO_CALLS: readonly ToolEntry[] = [];
+/** The calls made along with the latest; the open panel lists them itself. */
+const parallelCalls = computed(() =>
+  isExpanded.value ? NO_CALLS : (props.segment.parallel ?? NO_CALLS),
 );
 
 /**
@@ -438,6 +445,8 @@ const labelKey = computed(() => {
         : current.toolCall.status;
   else if (current.kind === "thinking")
     wording = current.active ? `active:${thinkingText.value ?? ""}` : "ended";
+  // The same words for one step after another: nothing to crossfade.
+  else return current.kind;
   return `${current.kind}:${current.key}:${wording}`;
 });
 const iconKeys = new Map<Component | undefined, number>();
@@ -506,6 +515,13 @@ const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
         <span class="size-4" />
       </span>
     </div>
+    <ProjectWorkParallelCalls
+      :calls="parallelCalls"
+      :context-tool-calls="toolCalls"
+      :reviewing-tool-call-ids="reviewingToolCallIds"
+      :awaiting-approval-tool-call-ids="awaitingApprovalToolCallIds"
+      :open-file="openFile"
+    />
     <Marker
       ref="header"
       as="button"

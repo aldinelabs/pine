@@ -315,6 +315,122 @@ describe("ProjectWorkBlock", () => {
     wrapper.unmount();
   });
 
+  it("shows a row for each other call made along with the latest", async () => {
+    const entry = (n: number) => ({
+      kind: "tool" as const,
+      key: `a1:${n}`,
+      toolCall: { ...read, id: `t${n}`, input: { path: `/p/${n}.ts` } },
+    });
+    const all = [entry(0), entry(1), entry(2)];
+    const live = (count: number): { segment: WorkSegment } => ({
+      segment: {
+        key: "a1:0",
+        live: true,
+        entries: all.slice(0, count),
+        activity: all[count - 1],
+        ...(count > 1 ? { parallel: all.slice(0, count - 1) } : {}),
+      },
+    });
+    const wrapper = mountBlock(live(1).segment);
+    const rows = () =>
+      wrapper
+        .findAll('[data-slot="work-block-parallel"] [data-call]')
+        .map((row) => row.text());
+    const label = () => wrapper.get('[data-slot="work-block-label"]').text();
+    expect(rows()).toEqual([]);
+    await wrapper.setProps(live(3));
+    await flushPromises();
+    expect(rows()).toEqual(["Read 0.ts", "Read 1.ts"]);
+    expect(label()).toBe("Read 2.ts");
+
+    // The open panel lists them itself.
+    const header = wrapper.get('[data-slot="work-block-header"]');
+    await header.trigger("click");
+    await flushPromises();
+    expect(rows()).toEqual([]);
+    await header.trigger("click");
+    await flushPromises();
+    expect(rows()).toHaveLength(2);
+
+    // Done: one summary line.
+    await wrapper.setProps({
+      segment: { key: "a1:0", live: false, entries: all },
+    });
+    await flushPromises();
+    expect(rows()).toEqual([]);
+    expect(label()).toBe("Read 3 files");
+    wrapper.unmount();
+  });
+
+  it("slides the rows in, and folds them before they go", async () => {
+    let end = () => {};
+    const animate = vi.fn<(keyframes: Keyframe[]) => object>(() => ({
+      finished: new Promise<void>((resolve) => (end = resolve)),
+      cancel() {},
+      playState: "running",
+    }));
+    const define = (name: string, descriptor: PropertyDescriptor) =>
+      Object.defineProperty(HTMLElement.prototype, name, {
+        configurable: true,
+        ...descriptor,
+      });
+    define("animate", { value: animate });
+    const rect = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue({ height: 36 } as DOMRect);
+    const height = Object.getOwnPropertyDescriptor(
+      HTMLElement.prototype,
+      "offsetHeight",
+    )!;
+    define("offsetHeight", { get: () => 36 });
+    const first = { kind: "tool" as const, key: "a1:0", toolCall: read };
+    const second = { ...first, key: "a1:1", toolCall: { ...read, id: "t2" } };
+    const segment: WorkSegment = {
+      key: "a1:0",
+      live: true,
+      entries: [first],
+      activity: first,
+    };
+    const wrapper = mountBlock(segment);
+    const list = () => wrapper.find('[data-slot="work-block-parallel"]');
+    const onList = () =>
+      animate.mock.calls
+        .filter((_, index) => animate.mock.contexts[index] === list().element)
+        .map(([keyframes]) => keyframes);
+    await wrapper.setProps({
+      segment: {
+        ...segment,
+        entries: [first, second],
+        activity: second,
+        parallel: [first],
+      },
+    });
+    await flushPromises();
+    expect(onList()).toEqual([[{ height: "0px" }, { height: "36px" }]]);
+
+    await wrapper.setProps({
+      segment: {
+        ...segment,
+        entries: [first, second],
+        activity: { kind: "thinking", key: "a2:0", active: true },
+      },
+    });
+    await flushPromises();
+    expect(onList().at(-1)).toEqual([
+      { height: "36px", opacity: 1 },
+      { height: "0px", opacity: 0 },
+    ]);
+    expect(list().findAll("[data-call]")).toHaveLength(1);
+    end();
+    await flushPromises();
+    expect(list().exists()).toBe(false);
+
+    wrapper.unmount();
+    rect.mockRestore();
+    define("offsetHeight", height);
+    Reflect.deleteProperty(HTMLElement.prototype, "animate");
+  });
+
   it("keeps its second line in place when a steering message cuts in", async () => {
     const note = { kind: "text" as const, key: "a1:0", text: "Looking." };
     const step = { kind: "tool" as const, key: "a1:1", toolCall: read };
