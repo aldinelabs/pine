@@ -1,6 +1,11 @@
 import { flushPromises } from "@vue/test-utils";
-import { createPinia, setActivePinia } from "pinia";
-import { beforeEach, expect, it, vi } from "vitest";
+import {
+  createPinia,
+  disposePinia,
+  getActivePinia,
+  setActivePinia,
+} from "pinia";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type {
   AldineAccountApi,
   AldineAccountStatus,
@@ -9,7 +14,7 @@ import type {
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useModelsStore } from "@/stores/models";
 
-const READY: AldineAccountUsageResult = {
+const READY = {
   status: "ready",
   usage: {
     plan: "free",
@@ -17,13 +22,14 @@ const READY: AldineAccountUsageResult = {
     search: null,
     subscription: null,
   },
-};
+} satisfies AldineAccountUsageResult;
 
 function useApi(state: AldineAccountStatus["state"]) {
   let listener: (status: AldineAccountStatus) => void = () => undefined;
   const api = {
     status: vi.fn().mockResolvedValue({ state }),
     usage: vi.fn<AldineAccountApi["usage"]>().mockResolvedValue(READY),
+    openPage: vi.fn().mockResolvedValue({ ok: true }),
     onChanged: vi.fn((next: typeof listener) => {
       listener = next;
       return () => undefined;
@@ -38,6 +44,11 @@ function useApi(state: AldineAccountStatus["state"]) {
 
 beforeEach(() => {
   setActivePinia(createPinia());
+});
+afterEach(() => {
+  vi.useRealTimers();
+  const pinia = getActivePinia();
+  if (pinia) disposePinia(pinia);
 });
 
 it("has no account in a Pine that knows no account service", async () => {
@@ -95,4 +106,52 @@ it("drops an answer that arrives after signing out", async () => {
   await flushPromises();
   expect(store.usage).toBeNull();
   expect(store.isLoadingUsage).toBe(false);
+});
+
+const focus = async () => {
+  window.dispatchEvent(new Event("focus"));
+  await flushPromises();
+};
+
+it("finds the new plan after a payment, though it arrives late", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+  const { api } = useApi("signed-in");
+  const load = vi.spyOn(useModelsStore(), "load").mockResolvedValue();
+  const store = useAldineAccountStore();
+  await store.connect();
+  await store.loadUsage();
+  await store.openPage("upgrade");
+  // A look back at Pine before paying does not end the search.
+  await focus();
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(api.usage).toHaveBeenCalledTimes(5);
+  expect(load).not.toHaveBeenCalled();
+
+  await focus();
+  api.usage.mockResolvedValue({
+    ...READY,
+    usage: { ...READY.usage, plan: "pro" },
+  });
+  await vi.advanceTimersByTimeAsync(3_000);
+  expect(store.usage?.plan).toBe("pro");
+  expect(load).toHaveBeenCalledOnce();
+  const calls = api.usage.mock.calls.length;
+  await vi.advanceTimersByTimeAsync(20_000);
+  await focus();
+  expect(api.usage).toHaveBeenCalledTimes(calls);
+});
+
+it("reads figures that grew old when Pine is used again", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  const { api } = useApi("signed-in");
+  const store = useAldineAccountStore();
+  await store.connect();
+  await focus();
+  expect(api.usage).not.toHaveBeenCalled();
+  await store.loadUsage();
+  await focus();
+  expect(api.usage).toHaveBeenCalledOnce();
+  vi.setSystemTime(Date.now() + 31_000);
+  await focus();
+  expect(api.usage).toHaveBeenCalledTimes(2);
 });

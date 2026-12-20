@@ -239,6 +239,7 @@ export default {
       renewsOn: "將於 {date} 續訂。",
       endsOn: "將於 {date} 到期，之後方案變為 Free。",
       pastDue: "上次扣款失敗。請更新付款方式以保留 Pro。",
+      restorePro: "Pro 目前未生效。你可以在「管理訂閱」中恢復。",
       paused: "訂閱已暫停。",
       month: "每月用量",
       week: "每週用量",
@@ -259,7 +260,7 @@ export default {
           "此系統沒有可安全保存登入資訊的位置，因此無法登入。",
         blocked: "Octavo 已停止此帳戶的存取。",
         "no-access": "此次登入不包含 Octavo。請登出後重新登入。",
-        "already-subscribed": "此帳戶已是 Pro。",
+        "already-subscribed": "此帳戶已有訂閱，請在「管理訂閱」中變更方案。",
         failed: "發生問題，請重試。",
       },
       requestProblem: {
@@ -272,6 +273,8 @@ export default {
           "此次登入不包含 Octavo。請在「設定 › Octavo」中登出 Aldine Account，再重新登入。",
         account_blocked: "Octavo 已停止此 Aldine Account 的存取。",
         invalid_request: "Octavo 無法接受這個請求。",
+        context_length_exceeded:
+          "這段對話超出了模型的上下文長度。請壓縮上下文，或換一個上下文視窗更大的模型。",
         model_not_found: "你的 Aldine Account 無法使用這個模型，請換一個模型。",
         already_subscribed: "此 Aldine Account 已是 Octavo Pro。",
         usage_limit_reached: "你的 Octavo 用量已用完。",

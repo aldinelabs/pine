@@ -1,5 +1,6 @@
 // @vitest-environment node
 import {
+  isContextOverflow,
   isRetryableAssistantError,
   normalizeContext,
   type AssistantMessage,
@@ -216,6 +217,136 @@ describe("a conversation through the account", () => {
         : undefined;
     const { message } = await chat();
     expect(message.errorMessage).toContain("maximum context length is 64000");
+  });
+
+  it("sends only what Octavo takes", async () => {
+    tessera.behavior.models = [
+      {
+        id: "fish-1",
+        input_modalities: ["text", "image"],
+        supports_reasoning: true,
+      },
+    ];
+    const image = { type: "image", mimeType: "image/png", data: "AAAA" };
+    const { provider, models: list } = await models();
+    const message = await provider
+      .streamSimple(
+        list[0],
+        normalizeContext({
+          systemPrompt: "Help.",
+          tools: [
+            {
+              name: "look",
+              description: "Looks.",
+              parameters: { type: "object", properties: {} },
+            },
+          ],
+          messages: [
+            {
+              role: "user",
+              content: [{ type: "text", text: "Look" }, image],
+              timestamp: 0,
+            },
+            {
+              role: "assistant",
+              api: "openai-completions",
+              provider: "octavo-account",
+              model: "fish-1",
+              stopReason: "toolUse",
+              timestamp: 0,
+              usage: {
+                input: 0,
+                output: 0,
+                cacheRead: 0,
+                cacheWrite: 0,
+                totalTokens: 0,
+                cost: {
+                  input: 0,
+                  output: 0,
+                  cacheRead: 0,
+                  cacheWrite: 0,
+                  total: 0,
+                },
+              },
+              content: [
+                {
+                  type: "thinking",
+                  thinking: "Hm",
+                  thinkingSignature: "reasoning_content",
+                },
+                { type: "toolCall", id: "call-1", name: "look", arguments: {} },
+              ],
+            },
+            {
+              role: "toolResult",
+              toolCallId: "call-1",
+              toolName: "look",
+              content: [image],
+              isError: false,
+              timestamp: 0,
+            },
+          ],
+        } as never),
+        {
+          apiKey: "aldine-account",
+          sessionId: "session-7",
+          reasoning: "high",
+          maxTokens: 100,
+          temperature: 0,
+          cacheRetention: "long",
+        },
+      )
+      .result();
+    expect(message.errorMessage).toBeUndefined();
+    const { body } = tessera.requests.at(-1) as { body: object };
+    expect(body).toMatchObject({ reasoning_effort: "high", max_tokens: 100 });
+    expect(JSON.stringify(body)).toContain("data:image/png;base64,AAAA");
+  });
+
+  it("lets Pi compact a conversation that grew too long", async () => {
+    tessera.behavior.octavo = ({ path }) =>
+      path === "/v1/chat/completions"
+        ? octavoError(400, "invalid_request", {
+            message:
+              "context_length_exceeded: the conversation is longer than this model accepts.",
+          })
+        : undefined;
+    const { message } = await chat();
+    expect(message.errorMessage).toBe(
+      octavoFailureMessage({ problem: "context_length_exceeded" }),
+    );
+    expect(isContextOverflow(message)).toBe(true);
+    expect(isRetryableAssistantError(message)).toBe(false);
+  });
+
+  it("says that the provider failed when a reply breaks off", async () => {
+    tessera.behavior.octavo = ({ path }) =>
+      path === "/v1/chat/completions"
+        ? {
+            headers: { "Content-Type": "text/event-stream" },
+            body: [
+              {
+                id: "1",
+                model: "fish-1",
+                choices: [{ index: 0, delta: { content: "Hel" } }],
+              },
+              {
+                error: {
+                  code: "upstream_error",
+                  message: "The model provider failed.",
+                },
+              },
+            ]
+              .map((event) => `data: ${JSON.stringify(event)}\n\n`)
+              .join(""),
+          }
+        : undefined;
+    const { text, message } = await chat();
+    expect(text).toBe("Hel");
+    expect(message.errorMessage).toBe(
+      octavoFailureMessage({ problem: "upstream_error" }),
+    );
+    expect(isRetryableAssistantError(message)).toBe(true);
   });
 
   it.each([

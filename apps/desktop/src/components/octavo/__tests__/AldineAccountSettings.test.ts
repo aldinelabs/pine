@@ -1,5 +1,5 @@
 import { flushPromises, mount } from "@vue/test-utils";
-import { createPinia, setActivePinia } from "pinia";
+import { createPinia, disposePinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
 import OctavoSettings from "@/components/preferences/OctavoSettings.vue";
@@ -76,7 +76,7 @@ async function mountSettings(status: AldineAccountStatus) {
       stubs: { ProviderAuthDialog: true, AlertDialog: true },
     },
   });
-  mounted.push(wrapper);
+  mounted.push(wrapper, { unmount: () => disposePinia(pinia) });
   return wrapper;
 }
 
@@ -194,6 +194,32 @@ it("opens the upgrade and reads the plan again on return", async () => {
     .trigger("click");
   expect(api.openPage).toHaveBeenLastCalledWith("subscription");
 });
+
+it.each([
+  ["active", "Pro is not active right now."],
+  ["past_due", "Pro is not active right now."],
+  ["paused", "The subscription is paused."],
+] as const)(
+  "leads to the subscription, not a checkout, on Free while it is %s",
+  async (status, text) => {
+    const subscription = { status, renewsAt: null, endsAt: null };
+    api.usage.mockResolvedValue({
+      status: "ready",
+      usage: { ...FREE, subscription },
+    });
+    const wrapper = await mountSettings({ state: "signed-in" });
+    await flushPromises();
+    expect(
+      wrapper.find('[data-testid="aldine-account-upgrade"]').exists(),
+    ).toBe(false);
+    expect(
+      wrapper.find('[data-testid="aldine-account-subscription"]').exists(),
+    ).toBe(true);
+    expect(
+      wrapper.get('[data-testid="aldine-account-renewal"]').text(),
+    ).toContain(text);
+  },
+);
 
 it("shows a failure in place of the figures", async () => {
   api.usage.mockResolvedValue({ status: "failed", problem: "unreachable" });

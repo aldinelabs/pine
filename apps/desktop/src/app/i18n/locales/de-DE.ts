@@ -257,6 +257,8 @@ export default {
       endsOn: "Endet am {date}. Danach gilt der Tarif Free.",
       pastDue:
         "Die letzte Zahlung ist fehlgeschlagen. Aktualisiere die Zahlungsmethode, um Pro zu behalten.",
+      restorePro:
+        "Pro ist gerade nicht aktiv. Unter „Abo verwalten“ kannst du es wiederherstellen.",
       paused: "Das Abo ist pausiert.",
       month: "Monatskontingent",
       week: "Wochenkontingent",
@@ -282,7 +284,8 @@ export default {
         blocked: "Octavo hat den Zugriff für dieses Konto gesperrt.",
         "no-access":
           "Diese Anmeldung umfasst Octavo nicht. Melde dich ab und dann erneut an.",
-        "already-subscribed": "Dieses Konto hat bereits Pro.",
+        "already-subscribed":
+          "Dieses Konto hat bereits ein Abo. Ändere den Tarif unter „Abo verwalten“.",
         failed: "Etwas ist schiefgelaufen. Versuche es erneut.",
       },
       requestProblem: {
@@ -297,6 +300,8 @@ export default {
         account_blocked:
           "Octavo hat den Zugriff für diesen Aldine Account gesperrt.",
         invalid_request: "Octavo konnte diese Anfrage nicht annehmen.",
+        context_length_exceeded:
+          "Diese Unterhaltung ist zu lang für das Modell. Komprimiere den Kontext oder wähle ein Modell mit größerem Kontextfenster.",
         model_not_found:
           "Octavo bietet dieses Modell für deinen Aldine Account nicht an. Wähle ein anderes Modell.",
         already_subscribed: "Dieser Aldine Account hat bereits Octavo Pro.",

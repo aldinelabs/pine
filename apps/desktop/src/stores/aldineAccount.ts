@@ -1,5 +1,6 @@
+import { useEventListener } from "@vueuse/core";
 import { defineStore } from "pinia";
-import { computed, ref } from "vue";
+import { computed, onScopeDispose, ref } from "vue";
 import type {
   AldineAccountPage,
   AldineAccountProblem,
@@ -11,6 +12,10 @@ import { useModelsStore } from "@/stores/models";
 
 /** Octavo settles use with a delay, so asking more often tells nothing. */
 const FRESH_FOR_MS = 30_000;
+/** How long after opening the payment page a return to Pine looks for a change. */
+const WATCH_PLAN_FOR_MS = 60 * 60_000;
+/** Octavo hears of a payment a little after the person does. */
+const PLAN_RECHECKS_MS = [3_000, 10_000, 30_000];
 
 /** The signed-in Aldine Account and its Octavo plan; never any token. */
 export const useAldineAccountStore = defineStore("aldineAccount", () => {
@@ -23,6 +28,9 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
   const isLoadingUsage = ref(false);
   let stopListening: (() => void) | undefined;
   let usageRequest = 0;
+  /** The plan before a page that may change it was opened. */
+  let watched: { plan: string; until: number } | undefined;
+  let recheck: ReturnType<typeof setTimeout> | undefined;
 
   const isAvailable = computed(
     () => status.value !== null && status.value.state !== "unavailable",
@@ -54,6 +62,8 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
 
   function resetUsage(): void {
     usageRequest += 1;
+    watched = undefined;
+    clearTimeout(recheck);
     usage.value = null;
     usageUpdatedAt.value = null;
     usageProblem.value = null;
@@ -88,6 +98,35 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
     }
   }
 
+  function planState(): string {
+    return JSON.stringify([usage.value?.plan, usage.value?.subscription]);
+  }
+
+  /** Back from the browser, where the person may have bought or changed Pro. */
+  useEventListener(window, "focus", () => {
+    clearTimeout(recheck);
+    if (watched) void followPlan();
+    else if (usageUpdatedAt.value !== null) void loadUsage();
+  });
+  onScopeDispose(() => clearTimeout(recheck));
+
+  async function followPlan(attempt = 0): Promise<void> {
+    await loadUsage({ force: true });
+    if (!watched) return;
+    if (planState() !== watched.plan) {
+      watched = undefined;
+      // Another plan can come with other models.
+      void modelsStore.load().catch(() => undefined);
+    } else if (Date.now() > watched.until) watched = undefined;
+    else if (attempt < PLAN_RECHECKS_MS.length) {
+      clearTimeout(recheck);
+      recheck = setTimeout(
+        () => void followPlan(attempt + 1),
+        PLAN_RECHECKS_MS[attempt],
+      );
+    }
+  }
+
   /** Resolves to what went wrong, or undefined. */
   async function signIn(
     request: SignInAldineAccountRequest,
@@ -109,7 +148,10 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
   async function openPage(
     page: AldineAccountPage,
   ): Promise<AldineAccountProblem | undefined> {
+    const plan = planState();
     const result = await window.pine.aldineAccount?.openPage(page);
+    if (result?.ok && page !== "account")
+      watched = { plan, until: Date.now() + WATCH_PLAN_FOR_MS };
     return !result || result.ok ? undefined : result.problem;
   }
 

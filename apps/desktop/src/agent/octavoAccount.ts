@@ -52,6 +52,8 @@ const MAX_RETRY_AFTER_MS = 20_000;
  * request leaves, so no session, log or error can contain it.
  */
 const KEY_PLACEHOLDER = "aldine-account";
+/** How Octavo begins the message about a conversation that grew too long. */
+const CONTEXT_TOO_LONG = "context_length_exceeded";
 const FREE = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
 
 /**
@@ -244,12 +246,23 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
 }
 
 function failureOf(error: OctavoError): OctavoFailure {
+  if (error.message.startsWith(CONTEXT_TOO_LONG))
+    return { problem: CONTEXT_TOO_LONG };
+  // An unknown address is Pine's mistake too, not a missing model.
+  if (error.code === "invalid_request" || error.code === "not_found")
+    return { problem: "invalid_request", detail: error.message };
   return {
     problem: error.code,
     ...(error.resetsAt ? { resetsAt: error.resetsAt } : {}),
-    // Pi also recognizes a conversation that grew too long by these words.
-    ...(error.code === "invalid_request" ? { detail: error.message } : {}),
   };
+}
+
+/** What broke off a reply that had begun, from the event Octavo ends it with. */
+function brokenOff(message: string | undefined): string | undefined {
+  return message?.includes('"upstream_error"') ||
+    message?.includes("The model provider failed.")
+    ? octavoFailureMessage({ problem: "upstream_error" })
+    : undefined;
 }
 
 function accountFailureOf(error: AccountError): OctavoFailure {
@@ -266,9 +279,10 @@ function withReadableErrors(
   const result = createAssistantMessageEventStream();
   void (async () => {
     for await (const event of source) {
-      const message = failure();
-      if (event.type === "error" && event.reason === "error" && message)
-        event.error.errorMessage = message;
+      if (event.type === "error" && event.reason === "error") {
+        const message = failure() ?? brokenOff(event.error.errorMessage);
+        if (message) event.error.errorMessage = message;
+      }
       result.push(event);
     }
     result.end();

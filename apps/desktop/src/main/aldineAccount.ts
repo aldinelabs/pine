@@ -298,6 +298,9 @@ function problemOf(error: unknown): AldineAccountProblem {
         return "blocked";
       case "already_subscribed":
         return "already-subscribed";
+      case "invalid_request":
+      case "not_found":
+        return "failed";
       default:
         return "unreachable";
     }

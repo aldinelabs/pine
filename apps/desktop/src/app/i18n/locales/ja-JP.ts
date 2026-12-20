@@ -257,6 +257,8 @@ export default {
       endsOn: "{date} に終了し、その後は Free プランになります。",
       pastDue:
         "前回の支払いに失敗しました。Pro を継続するには支払い方法を更新してください。",
+      restorePro:
+        "Pro は現在有効ではありません。「サブスクリプションを管理」から再開できます。",
       paused: "サブスクリプションは一時停止中です。",
       month: "月間の利用枠",
       week: "週間の利用枠",
@@ -282,7 +284,8 @@ export default {
         blocked: "Octavo はこのアカウントのアクセスを停止しています。",
         "no-access":
           "このサインインには Octavo が含まれていません。サインアウトしてから、もう一度サインインしてください。",
-        "already-subscribed": "このアカウントはすでに Pro です。",
+        "already-subscribed":
+          "このアカウントにはすでにサブスクリプションがあります。「サブスクリプションを管理」でプランを変更してください。",
         failed: "問題が発生しました。もう一度お試しください。",
       },
       requestProblem: {
@@ -297,6 +300,8 @@ export default {
         account_blocked:
           "Octavo はこの Aldine Account のアクセスを停止しています。",
         invalid_request: "Octavo はこのリクエストを受け付けられませんでした。",
+        context_length_exceeded:
+          "この会話はモデルには長すぎます。コンテキストを圧縮するか、コンテキストウィンドウがより大きいモデルを選んでください。",
         model_not_found:
           "このモデルはお使いの Aldine Account では利用できません。別のモデルを選んでください。",
         already_subscribed: "この Aldine Account はすでに Octavo Pro です。",

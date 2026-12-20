@@ -253,6 +253,8 @@ export default {
       endsOn: "Ends on {date}. Your plan is Free after that.",
       pastDue:
         "The last payment failed. Update the payment method to keep Pro.",
+      restorePro:
+        "Pro is not active right now. Manage the subscription to get it back.",
       paused: "The subscription is paused.",
       month: "Monthly allowance",
       week: "Weekly allowance",
@@ -276,7 +278,8 @@ export default {
         blocked: "Octavo has stopped access for this account.",
         "no-access":
           "This sign-in does not cover Octavo. Sign out, then sign in again.",
-        "already-subscribed": "This account already has Pro.",
+        "already-subscribed":
+          "This account already has a subscription. Manage it to change the plan.",
         failed: "Something went wrong. Try again.",
       },
       requestProblem: {
@@ -290,6 +293,8 @@ export default {
           "This sign-in does not cover Octavo. Sign out of Aldine Account in Settings › Octavo, then sign in again.",
         account_blocked: "Octavo has stopped access for this Aldine Account.",
         invalid_request: "Octavo could not accept this request.",
+        context_length_exceeded:
+          "This conversation is too long for the model. Compact it or choose a model with a larger context window.",
         model_not_found:
           "Octavo does not offer this model to your Aldine Account. Choose another model.",
         already_subscribed: "This Aldine Account already has Octavo Pro.",

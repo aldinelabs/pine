@@ -259,6 +259,8 @@ export default {
       endsOn: "Se termine le {date}. Votre forfait sera ensuite Free.",
       pastDue:
         "Le dernier paiement a échoué. Mettez à jour le moyen de paiement pour conserver Pro.",
+      restorePro:
+        "Pro n’est pas actif pour le moment. Rétablissez-le dans « Gérer l’abonnement ».",
       paused: "L’abonnement est suspendu.",
       month: "Quota mensuel",
       week: "Quota hebdomadaire",
@@ -282,7 +284,8 @@ export default {
         blocked: "Octavo a suspendu l’accès de ce compte.",
         "no-access":
           "Cette connexion n’inclut pas Octavo. Déconnectez-vous, puis reconnectez-vous.",
-        "already-subscribed": "Ce compte a déjà Pro.",
+        "already-subscribed":
+          "Ce compte a déjà un abonnement. Changez de forfait dans « Gérer l’abonnement ».",
         failed: "Un problème est survenu. Réessayez.",
       },
       requestProblem: {
@@ -296,6 +299,8 @@ export default {
           "Cette connexion n’inclut pas Octavo. Déconnectez-vous d’Aldine Account dans Réglages › Octavo, puis reconnectez-vous.",
         account_blocked: "Octavo a suspendu l’accès de cet Aldine Account.",
         invalid_request: "Octavo n’a pas pu accepter cette requête.",
+        context_length_exceeded:
+          "Cette conversation est trop longue pour le modèle. Compactez le contexte ou choisissez un modèle avec une fenêtre de contexte plus grande.",
         model_not_found:
           "Octavo ne propose pas ce modèle à votre Aldine Account. Choisissez un autre modèle.",
         already_subscribed: "Cet Aldine Account a déjà Octavo Pro.",

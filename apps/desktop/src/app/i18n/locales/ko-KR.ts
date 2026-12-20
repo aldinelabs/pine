@@ -253,6 +253,8 @@ export default {
       endsOn: "{date}에 종료되며, 이후 Free 요금제로 바뀝니다.",
       pastDue:
         "지난 결제에 실패했습니다. Pro를 유지하려면 결제 수단을 업데이트하세요.",
+      restorePro:
+        "지금은 Pro가 활성화되어 있지 않습니다. ‘구독 관리’에서 다시 시작할 수 있습니다.",
       paused: "구독이 일시 중지되었습니다.",
       month: "월간 사용 한도",
       week: "주간 사용 한도",
@@ -276,7 +278,8 @@ export default {
         blocked: "Octavo가 이 계정의 접근을 중단했습니다.",
         "no-access":
           "이 로그인에는 Octavo가 포함되지 않습니다. 로그아웃한 다음 다시 로그인하세요.",
-        "already-subscribed": "이 계정은 이미 Pro입니다.",
+        "already-subscribed":
+          "이 계정에는 이미 구독이 있습니다. ‘구독 관리’에서 요금제를 변경하세요.",
         failed: "문제가 발생했습니다. 다시 시도하세요.",
       },
       requestProblem: {
@@ -290,6 +293,8 @@ export default {
           "이 로그인에는 Octavo가 포함되지 않습니다. 설정 › Octavo에서 Aldine Account를 로그아웃한 다음 다시 로그인하세요.",
         account_blocked: "Octavo가 이 Aldine Account의 접근을 중단했습니다.",
         invalid_request: "Octavo가 이 요청을 받아들일 수 없습니다.",
+        context_length_exceeded:
+          "이 대화는 모델이 처리하기에 너무 깁니다. 컨텍스트를 압축하거나 컨텍스트 창이 더 큰 모델을 선택하세요.",
         model_not_found:
           "이 Aldine Account에서는 이 모델을 사용할 수 없습니다. 다른 모델을 선택하세요.",
         already_subscribed: "이 Aldine Account는 이미 Octavo Pro입니다.",

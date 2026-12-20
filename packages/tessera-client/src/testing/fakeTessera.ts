@@ -22,6 +22,17 @@ interface Answer {
   body: unknown;
 }
 
+/** The fields of a chat request Octavo takes; any other one is refused. */
+const CHAT_FIELDS = new Set(
+  (
+    "model messages stream stream_options max_tokens max_completion_tokens " +
+    "temperature top_p top_k min_p frequency_penalty presence_penalty seed " +
+    "stop tools tool_choice tool_stream parallel_tool_calls response_format " +
+    "verbosity reasoning_effort reasoning thinking enable_thinking " +
+    "chat_template_kwargs prompt_cache_key store prompt_cache_retention"
+  ).split(" "),
+);
+
 const USER = {
   sub: "user-1",
   name: "Ada Example",
@@ -251,6 +262,10 @@ export async function startFakeTessera() {
           },
         };
       case "/v1/chat/completions":
+        if (refusedChat(body))
+          return octavoError(400, "invalid_request", {
+            message: refusedChat(body),
+          });
         return chatAnswer(
           "Hello from Octavo",
           (body as { model: string }).model,
@@ -305,6 +320,29 @@ export async function startFakeTessera() {
 }
 
 export type FakeTessera = Awaited<ReturnType<typeof startFakeTessera>>;
+
+/** What Octavo would not take in a chat request. */
+function refusedChat(body: unknown): string | undefined {
+  const request = body as Record<string, unknown>;
+  const field = Object.keys(request).find((name) => !CHAT_FIELDS.has(name));
+  if (field) return `\`${field}\` is not supported.`;
+  const tools = (request.tools ?? []) as { type: string }[];
+  if (tools.some(({ type }) => type !== "function"))
+    return "Only tools of type `function` are supported.";
+  const parts = ((request.messages ?? []) as { content: unknown }[]).flatMap(
+    ({ content }) =>
+      Array.isArray(content)
+        ? (content as { type: string; image_url?: { url: string } }[])
+        : [],
+  );
+  return parts.every(
+    ({ type, image_url }) =>
+      type === "text" ||
+      (type === "image_url" && image_url?.url.startsWith("data:")),
+  )
+    ? undefined
+    : "A message part has an unsupported type.";
+}
 
 export function octavoError(
   status: number,

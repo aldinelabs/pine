@@ -35,6 +35,7 @@ export const OCTAVO_ERROR_CODES = [
   "account_blocked",
   "invalid_request",
   "model_not_found",
+  "not_found",
   "already_subscribed",
   "usage_limit_reached",
   "search_limit_reached",

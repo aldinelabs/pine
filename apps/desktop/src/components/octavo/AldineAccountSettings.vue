@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useEventListener } from "@vueuse/core";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
@@ -35,8 +34,6 @@ const modelsStore = useModelsStore();
 const isDesktop = isDesktopClient();
 const problem = ref<AldineAccountProblem | null>(null);
 const pending = ref<AldineAccountPage | "sign-out" | null>(null);
-/** The plan may have changed on a page opened from here. */
-let hasOpenedPage = false;
 
 const isSigningIn = computed(() => store.status?.state === "signing-in");
 const usage = computed(() => store.usage);
@@ -65,10 +62,13 @@ const planDescription = computed(() => {
     new Intl.DateTimeFormat(locale.value, { dateStyle: "long" }).format(
       new Date(time),
     );
-  if (subscription.status === "past_due")
+  if (subscription.status === "past_due" && usage.value?.plan === "pro")
     return t("preferences.aldineAccount.pastDue");
   if (subscription.status === "paused")
     return t("preferences.aldineAccount.paused");
+  // After a refund, for example: there is a subscription, but no Pro.
+  if (usage.value?.plan === "free")
+    return t("preferences.aldineAccount.restorePro");
   if (subscription.endsAt)
     return t("preferences.aldineAccount.endsOn", {
       date: date(subscription.endsAt),
@@ -97,12 +97,6 @@ watch(
   },
   { immediate: true },
 );
-
-useEventListener(window, "focus", () => {
-  if (!hasOpenedPage) return;
-  hasOpenedPage = false;
-  void store.loadUsage({ force: true });
-});
 
 /** Runs one action, showing what went wrong where the person looks. */
 async function run(
@@ -144,8 +138,7 @@ async function signOut(): Promise<void> {
 async function openPage(page: AldineAccountPage): Promise<void> {
   pending.value = page;
   await run(() => store.openPage(page));
-  hasOpenedPage = problem.value === null;
-  // Pro was bought elsewhere in the meantime.
+  // There is a subscription the figures here do not show yet.
   if (problem.value === "already-subscribed")
     void store.loadUsage({ force: true });
   pending.value = null;
@@ -247,7 +240,7 @@ async function openPage(page: AldineAccountPage): Promise<void> {
           <template v-if="isDesktop">
             <template v-if="usage">
               <Button
-                v-if="usage.plan === 'free'"
+                v-if="usage.plan === 'free' && !usage.subscription"
                 data-testid="aldine-account-upgrade"
                 size="sm"
                 class="shrink-0"
