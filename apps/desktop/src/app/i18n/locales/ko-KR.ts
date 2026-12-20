@@ -1710,7 +1710,8 @@ export default {
       optimizePromptFailedDescription:
         "설정 › 모델에서 프롬프트 최적화 모델을 확인한 뒤 다시 시도하세요.",
       undoPromptOptimization: "최적화 실행 취소",
-      acceptReplySuggestion: "Tab 키로 제안 사용",
+      acceptReplySuggestion: "Tab 또는 → 키로 제안 사용",
+      useReplySuggestion: "제안 사용",
       addAttachment: "첨부 파일 추가",
       addFile: "파일 추가",
       addFolder: "폴더 추가",

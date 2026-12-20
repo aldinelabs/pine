@@ -1638,7 +1638,8 @@ export default {
       optimizePromptFailedDescription:
         "请在 设置 › 模型 中检查指令优化模型后重试。",
       undoPromptOptimization: "撤销优化",
-      acceptReplySuggestion: "按 Tab 采用建议",
+      acceptReplySuggestion: "按 Tab 或 → 采用建议",
+      useReplySuggestion: "采用建议",
       addAttachment: "添加附件",
       addFile: "添加文件",
       addFolder: "添加文件夹",

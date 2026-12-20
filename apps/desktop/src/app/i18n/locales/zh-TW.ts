@@ -1642,7 +1642,8 @@ export default {
       optimizePromptFailedDescription:
         "請在 設定 › 模型 中檢查指令最佳化模型後重試。",
       undoPromptOptimization: "復原最佳化",
-      acceptReplySuggestion: "按 Tab 採用建議",
+      acceptReplySuggestion: "按 Tab 或 → 採用建議",
+      useReplySuggestion: "採用建議",
       addAttachment: "新增附件",
       addFile: "新增檔案",
       addFolder: "新增資料夾",

@@ -2,6 +2,7 @@
 import { isWebClient } from "@/lib/clientRuntime";
 import type { Component, Ref } from "vue";
 import {
+  ArrowRightIcon,
   ArrowUpIcon,
   AudioLinesIcon,
   BrainCircuitIcon,
@@ -20,7 +21,7 @@ import {
   ShieldOffIcon,
   SquareIcon,
 } from "@lucide/vue";
-import { useEventListener } from "@vueuse/core";
+import { useEventListener, useMediaQuery } from "@vueuse/core";
 import { storeToRefs } from "pinia";
 import {
   computed,
@@ -1080,6 +1081,8 @@ const composerPlaceholder = computed(() =>
               : t("project.composer.draftPlaceholder"),
 );
 const replySuggestionId = `${messageId}-suggestion`;
+// Without a keyboard at hand, a button takes the suggestion instead of Tab.
+const isTouchDevice = useMediaQuery("(hover: none) and (pointer: coarse)");
 const replySuggestionFades = ref(false);
 watch(replySuggestion, (suggestion, previous) => {
   if (previous) return;
@@ -1792,18 +1795,40 @@ function handleRootSubmit(event: Event): void {
                     v-if="showsReplySuggestion"
                     :key="replySuggestionSet"
                     data-slot="reply-suggestion"
-                    class="session-composer-suggestion pointer-events-none absolute inset-x-0 top-0 flex items-center gap-2 pt-3.5 text-sm leading-5 text-muted-foreground"
+                    class="session-composer-suggestion pointer-events-none absolute inset-x-0 top-0 flex items-center gap-2 text-sm leading-5 text-muted-foreground"
+                    :class="
+                      isTouchDevice
+                        ? 'session-composer-suggestion--touch h-[var(--session-composer-control-height)]'
+                        : 'pt-3.5'
+                    "
                   >
                     <span class="min-w-0 truncate" aria-hidden="true">{{
                       replySuggestion
                     }}</span>
-                    <!-- → also takes the suggestion, without a hint. -->
-                    <ComposerKeycap data-slot="reply-suggestion-key">
+                    <!-- As tall as the row allows inside the composer's
+                         round corner; a tap anywhere in the row's end hits.
+                         White on the light surface, like the key cap. -->
+                    <Button
+                      v-if="isTouchDevice"
+                      data-slot="reply-suggestion-accept"
+                      class="pointer-events-auto relative ms-auto h-[var(--session-composer-action-size)] w-12 shrink-0 rounded-full bg-background ring-1 ring-foreground/10 after:absolute after:-inset-[var(--session-composer-control-inset)] dark:bg-secondary dark:ring-0"
+                      size="icon-sm"
+                      type="button"
+                      variant="secondary"
+                      :aria-label="t('project.composer.useReplySuggestion')"
+                      @click="acceptReplySuggestion"
+                    >
+                      <ArrowRightIcon />
+                    </Button>
+                    <ComposerKeycap v-else data-slot="reply-suggestion-key">
                       <kbd class="font-sans">Tab</kbd>
+                      <ArrowRightIcon class="size-3" />
                     </ComposerKeycap>
                     <span :id="replySuggestionId" class="sr-only">
-                      {{ replySuggestion }} —
-                      {{ t("project.composer.acceptReplySuggestion") }}
+                      {{ replySuggestion }}
+                      <template v-if="!isTouchDevice">
+                        — {{ t("project.composer.acceptReplySuggestion") }}
+                      </template>
                     </span>
                   </div>
                 </Transition>
@@ -2444,6 +2469,11 @@ function handleRootSubmit(event: Event): void {
 
   .session-composer-suggestion {
     padding-inline: var(--session-input-padding-inline, 1rem);
+  }
+
+  /* The button sits in the composer's corner, as Send does below it. */
+  .session-composer-suggestion--touch {
+    padding-inline-end: var(--session-composer-control-inset);
   }
 
   .session-composer-row > [data-align="inline-start"] {

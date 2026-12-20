@@ -1730,7 +1730,8 @@ export default {
       optimizePromptFailedDescription:
         "設定 › モデル で指示最適化モデルを確認して、もう一度お試しください。",
       undoPromptOptimization: "最適化を元に戻す",
-      acceptReplySuggestion: "Tab キーで提案を採用",
+      acceptReplySuggestion: "Tab または → キーで提案を採用",
+      useReplySuggestion: "提案を採用",
       addAttachment: "添付ファイルを追加",
       addFile: "ファイルを追加",
       addFolder: "フォルダを追加",

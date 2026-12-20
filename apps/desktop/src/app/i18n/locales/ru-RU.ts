@@ -1731,7 +1731,8 @@ export default {
       optimizePromptFailedDescription:
         "Проверьте модель оптимизации запросов в разделе Настройки › Модели и повторите попытку.",
       undoPromptOptimization: "Отменить улучшение",
-      acceptReplySuggestion: "Нажмите Tab, чтобы использовать подсказку",
+      acceptReplySuggestion: "Нажмите Tab или →, чтобы использовать подсказку",
+      useReplySuggestion: "Использовать подсказку",
       addAttachment: "Добавить вложение",
       addFile: "Добавить файл",
       addFolder: "Добавить папку",

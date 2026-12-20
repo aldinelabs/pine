@@ -1750,7 +1750,8 @@ export default {
       optimizePromptFailedDescription:
         "Revisa el modelo de optimización de prompts en Ajustes › Modelos e inténtalo de nuevo.",
       undoPromptOptimization: "Deshacer optimización",
-      acceptReplySuggestion: "Pulsa Tab para usar la sugerencia",
+      acceptReplySuggestion: "Pulsa Tab o → para usar la sugerencia",
+      useReplySuggestion: "Usar sugerencia",
       addAttachment: "Añadir adjunto",
       addFile: "Añadir archivo",
       addFolder: "Añadir carpeta",

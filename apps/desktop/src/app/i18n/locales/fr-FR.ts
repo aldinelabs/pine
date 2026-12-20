@@ -1753,7 +1753,8 @@ export default {
       optimizePromptFailedDescription:
         "Vérifiez le modèle d'optimisation des prompts dans Réglages › Modèles, puis réessayez.",
       undoPromptOptimization: "Annuler l'optimisation",
-      acceptReplySuggestion: "Appuyez sur Tab pour utiliser la suggestion",
+      acceptReplySuggestion: "Appuyez sur Tab ou → pour utiliser la suggestion",
+      useReplySuggestion: "Utiliser la suggestion",
       addAttachment: "Ajouter une pièce jointe",
       addFile: "Ajouter un fichier",
       addFolder: "Ajouter un dossier",

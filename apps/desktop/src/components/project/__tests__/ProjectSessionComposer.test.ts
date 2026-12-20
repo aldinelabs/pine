@@ -1858,6 +1858,44 @@ describe("ProjectSessionComposer", () => {
     wrapper.unmount();
   });
 
+  it("takes the suggestion with a button on a touch device", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("pointer: coarse"),
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    const wrapper = mountComposer(
+      { sessionId: "session-1", isRunning: true, isActive: true },
+      "high",
+      "zh-CN",
+      { suggestReply: vi.fn().mockResolvedValue({ suggestions: ["继续"] }) },
+    );
+    useSessionStore().stateFor("session-1").messages = [
+      {
+        id: "m1",
+        createdAt: "2026-11-17T00:00:00.000Z",
+        role: "assistant",
+        status: "complete",
+        blocks: [{ type: "text", text: "已整理。" }],
+      },
+    ];
+    await wrapper.setProps({ isRunning: false });
+    await flushPromises();
+
+    expect(wrapper.find('[data-slot="reply-suggestion-key"]').exists()).toBe(
+      false,
+    );
+    await wrapper.get('[data-slot="reply-suggestion-accept"]').trigger("click");
+
+    expect((wrapper.get("textarea").element as HTMLTextAreaElement).value).toBe(
+      "继续",
+    );
+    expect(wrapper.find('[data-slot="reply-suggestion"]').exists()).toBe(false);
+    wrapper.unmount();
+    vi.unstubAllGlobals();
+  });
+
   it("hides the suggestion while typing or composing and drops it when a run starts", async () => {
     const wrapper = mountComposer(
       { sessionId: "session-1", isRunning: true },

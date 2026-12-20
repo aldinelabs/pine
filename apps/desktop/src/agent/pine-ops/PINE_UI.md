@@ -650,8 +650,9 @@ From top to bottom:
      while it is being written. As soon as the suggestion is
      written, it fades in where the placeholder was
      (after the placeholder fades out), in the same grey, followed by a
-     "Tab" key cap. Tab (or →, which has no hint) puts the suggestion in the
-     text box and uses it up. Any typing, including text an input method is
+     "Tab →" key cap. Tab or → puts the suggestion in the
+     text box and uses it up. On a phone or other touch device, an arrow
+     button at the end of the row does this instead of the key cap. Any typing, including text an input method is
      still composing, replaces it at once and stops it from arriving; if the text box is emptied
      without using it, the same suggestion comes back at once, without the
      placeholder showing in between, until a new run starts. An unused

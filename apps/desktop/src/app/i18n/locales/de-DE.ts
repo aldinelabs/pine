@@ -1754,7 +1754,8 @@ export default {
       optimizePromptFailedDescription:
         "Prüfe das Modell für Prompt-Optimierung unter Einstellungen › Modelle und versuche es erneut.",
       undoPromptOptimization: "Optimierung rückgängig machen",
-      acceptReplySuggestion: "Mit Tab den Vorschlag übernehmen",
+      acceptReplySuggestion: "Mit Tab oder → den Vorschlag übernehmen",
+      useReplySuggestion: "Vorschlag übernehmen",
       addAttachment: "Anhang hinzufügen",
       addFile: "Datei hinzufügen",
       addFolder: "Ordner hinzufügen",

@@ -1721,7 +1721,8 @@ export default {
       optimizePromptFailedDescription:
         "Check the prompt optimization model in Settings › Models, then try again.",
       undoPromptOptimization: "Undo optimization",
-      acceptReplySuggestion: "Press Tab to use the suggestion",
+      acceptReplySuggestion: "Press Tab or → to use the suggestion",
+      useReplySuggestion: "Use suggestion",
       addAttachment: "Add attachment",
       addFile: "Add file",
       addFolder: "Add folder",
