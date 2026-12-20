@@ -102,7 +102,10 @@ import {
 import { listProjectSkills } from "./requests/skills";
 
 /** How long a running agent gets to stop its work before Pine quits anyway. */
-const AGENT_SHUTDOWN_TIMEOUT_MS = 5_000;
+/** How long stopping may take before the agent is ended by force. */
+const STOP_TIMEOUT_MS = 5_000;
+/** Its part for WeChat and automations, which finish through the agent. */
+const REMOTE_STOP_TIMEOUT_MS = 2_000;
 
 /**
  * Pine's application: projects, sessions, the agent process and the browser
@@ -124,6 +127,21 @@ async function routeThroughProxy(
 ): Promise<void> {
   applyNetworkProxy(settings);
   await host.networkProxyChanged?.(settings);
+}
+
+/** Waits for the work to settle, however it ends, but not past the time. */
+async function settledWithin(
+  timeoutMs: number,
+  work: Promise<unknown>[],
+): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    Promise.allSettled(work),
+    new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, timeoutMs);
+    }),
+  ]);
+  clearTimeout(timer);
 }
 
 export class PineCore {
@@ -186,6 +204,7 @@ export class PineCore {
   /** Long host requests being answered, to end when their tool is stopped. */
   private readonly hostRequestAborts = new Map<string, AbortController>();
   private readonly sessionsWithRunningTasks = new Set<string>();
+  private stopping: Promise<void> | undefined;
   /** Session list notices caused by a window's sessions, throttled per window. */
   private readonly sessionListChanges = new LibraryChangeThrottle<number>(
     (ownerId) => this.notifyLibraryChanged("sessions", ownerId),
@@ -805,24 +824,29 @@ export class PineCore {
     this.afterReply.set(sessionId, update);
   }
 
-  /** Stop the agent process and its tools, and close browser access. */
-  async stop(): Promise<void> {
+  /**
+   * Stop the agent process and its tools, and close browser access. Nothing
+   * here may keep Pine from quitting: an agent that no longer answers also
+   * holds up whatever waits for it, so every wait has an end.
+   */
+  stop(): Promise<void> {
+    this.stopping ??= this.stopAll();
+    return this.stopping;
+  }
+
+  private async stopAll(): Promise<void> {
+    const deadline = Date.now() + STOP_TIMEOUT_MS;
     this.sessionListChanges.dispose();
     this.remote.stop();
-    await this.wechat.stop().catch(() => undefined);
-    await this.automations.stop().catch(() => undefined);
-    const stopped = Promise.allSettled([
-      this.agentHost.dispose(),
-      this.stopWeb(),
+    await settledWithin(REMOTE_STOP_TIMEOUT_MS, [
+      this.wechat.stop(),
+      this.automations.stop(),
     ]);
-    let timeout: ReturnType<typeof setTimeout> | undefined;
-    await Promise.race([
-      stopped,
-      new Promise<void>((resolve) => {
-        timeout = setTimeout(resolve, AGENT_SHUTDOWN_TIMEOUT_MS);
-      }),
+    const remaining = deadline - Date.now();
+    await Promise.all([
+      this.agentHost.dispose(remaining),
+      settledWithin(remaining, [this.stopWeb()]),
     ]);
-    clearTimeout(timeout);
   }
 
   /** Releases watchers and processes as Pine exits, without waiting. */

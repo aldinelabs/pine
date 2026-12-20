@@ -267,6 +267,9 @@ export interface AgentHost {
   ): Promise<{ updated: boolean }>;
 }
 
+/** How long the agent may take to close its sessions and tools. */
+const DISPOSE_TIMEOUT_MS = 5_000;
+
 export type AgentProcessFactory = () => AgentProcess;
 
 interface PendingRequest {
@@ -307,6 +310,8 @@ export class AgentProcessHost implements AgentHost {
     });
   }
   private process: AgentProcess | null = null;
+  /** Set by `dispose`, so a late request does not start another agent. */
+  private disposed = false;
   private ready: Promise<void> | null = null;
   private networkProxy: PineNetworkProxySettings | undefined;
   private resolveReady: (() => void) | null = null;
@@ -764,21 +769,38 @@ export class AgentProcessHost implements AgentHost {
     });
   }
 
-  async dispose(): Promise<void> {
+  /**
+   * Lets the agent close its sessions and tools, then ends its process. One
+   * that does not answer in time is ended all the same.
+   */
+  async dispose(timeoutMs = DISPOSE_TIMEOUT_MS): Promise<void> {
     const process = this.process;
+    const disposing = process && this.request({ type: "runtime:dispose" });
+    this.disposed = true;
     if (!process) return;
 
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      await this.request({ type: "runtime:dispose" });
+      await Promise.race([
+        disposing,
+        new Promise<void>((resolve) => {
+          timer = setTimeout(resolve, timeoutMs);
+        }),
+      ]);
+    } catch {
+      // It exited on its own, or could not close something. It goes anyway.
     } finally {
+      clearTimeout(timer);
       process.kill();
-      this.resetProcess(new Error("The Pine agent process was disposed."));
+      if (this.process === process)
+        this.resetProcess(new Error("The Pine agent process was disposed."));
     }
   }
 
   private async request<TResult extends AgentWorkerResult>(
     request: AgentWorkerRequestInput,
   ): Promise<TResult> {
+    if (this.disposed) throw new Error("The Pine agent has stopped.");
     await this.ensureReady();
     const id = randomUUID();
     const message = { ...request, id } as AgentWorkerRequest;

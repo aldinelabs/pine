@@ -170,6 +170,7 @@ import {
   type PineUsersState,
   type SwitchPineUserResult,
 } from "./shared/users";
+import { QuitSequence } from "./main/quitSequence";
 import {
   ensureWindowsSandboxReady,
   releaseWindowsSandboxRuntimeAccess,
@@ -388,6 +389,7 @@ function createWindow(): BrowserWindow {
  * the tray hid, else a window that is open, else a new one.
  */
 function openPine(): void {
+  if (leaving) return;
   if (!core) {
     // Until someone is chosen, the only window is "Who's using Pine?".
     if (pendingUserChoice) showUserPicker();
@@ -687,11 +689,11 @@ ipcMain.handle(
   INSTALL_UPDATE_CHANNEL,
   async (): Promise<InstallUpdateResult> => {
     // The user chose to restart into the update; the installer waits for exit.
-    quitConfirmed = true;
+    quitSequence.agreed = true;
     try {
       return await getAppUpdater().install();
     } catch (error) {
-      quitConfirmed = false;
+      quitSequence.agreed = false;
       broadcastUpdateEvent({ message: String(error), type: "error" });
       throw error;
     }
@@ -861,11 +863,8 @@ async function switchUser(id: string): Promise<SwitchPineUserResult> {
       : await dialog.showMessageBox(options);
     if (response !== 0) return "cancelled";
   }
-  quitConfirmed = true;
-  background.markQuitting();
   app.relaunch({ args: relaunchArguments(process.argv.slice(1), id) });
-  await core.stop();
-  app.quit();
+  await quitSequence.leave();
   return "restarting";
 }
 
@@ -1186,10 +1185,7 @@ function recordSystemEvents(pine: PineCore): void {
   const { diagnostics } = pine;
   powerMonitor.on("suspend", () => diagnostics.record("power:suspend"));
   // The system is shutting down or logging out; never hold that up.
-  powerMonitor.on("shutdown", () => {
-    quitConfirmed = true;
-    background.markQuitting();
-  });
+  powerMonitor.on("shutdown", () => quitSequence.letGo());
   powerMonitor.on("resume", () => {
     diagnostics.record("power:resume");
     // The long poll may have died in the sleep; reconnect now, not later.
@@ -1347,9 +1343,20 @@ app.on("ready", () => {
   void initializeApp();
 });
 
-/** Set once the user agreed to quit, or the quit needs no confirmation. */
-let quitConfirmed = false;
-let quitConfirmation: Promise<void> | null = null;
+/** Set while Pine stops and closes, when no window may open any more. */
+let leaving = false;
+
+const quitSequence = new QuitSequence({
+  started: () => core !== null,
+  confirm: confirmQuit,
+  stop: async () => core?.stop(),
+  leaving: () => {
+    leaving = true;
+    // From here windows close for real instead of hiding in the tray.
+    background.markQuitting();
+  },
+  quit: () => app.quit(),
+});
 
 function currentQuitBlockers(): QuitBlockers {
   return {
@@ -1360,7 +1367,13 @@ function currentQuitBlockers(): QuitBlockers {
   };
 }
 
-async function confirmQuit(blockers: QuitBlockers): Promise<void> {
+/**
+ * Running sessions, Remote Control and WeChat remote end with Pine, so it asks
+ * before quitting.
+ */
+async function confirmQuit(): Promise<boolean> {
+  const blockers = currentQuitBlockers();
+  if (!hasQuitBlockers(blockers)) return true;
   const text = quitConfirmationText(blockers, isChineseLocale());
   const options = {
     type: "warning" as const,
@@ -1381,27 +1394,12 @@ async function confirmQuit(blockers: QuitBlockers): Promise<void> {
     // window open so the running work stays reachable.
     if (process.platform !== "darwin" && appWindows().length === 0)
       createWindow();
-    return;
+    return false;
   }
-  quitConfirmed = true;
-  await core?.stop();
-  app.quit();
+  return true;
 }
 
-// Running sessions, Remote Control and WeChat remote end with Pine, so ask
-// before quitting.
-app.on("before-quit", (event) => {
-  if (quitConfirmed || !hasQuitBlockers(currentQuitBlockers())) {
-    // From here windows close for real instead of hiding in the tray.
-    background.markQuitting();
-    return;
-  }
-  const blockers = currentQuitBlockers();
-  event.preventDefault();
-  quitConfirmation ??= confirmQuit(blockers).finally(() => {
-    quitConfirmation = null;
-  });
-});
+app.on("before-quit", (event) => quitSequence.beforeQuit(event));
 
 app.on("will-quit", () => {
   quickComposer.dispose();
