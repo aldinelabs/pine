@@ -9,6 +9,36 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-20
+
+> **Highlights**: Drag projects in the sidebar into the order you want, see every tool the agent runs at the same time, and rely on Pine to quit even when something no longer responds. Reading videos no longer freezes.
+
+### Added
+
+- **Rearrange projects in the sidebar**: Drag a project's title to move it, or focus it and press `Alt + ↑` / `Alt + ↓` (`⌥` on a Mac). The order is temporary and applies to the current window only: reloading it or restarting Pine goes back to most recent first, as does right-clicking a project and choosing Sort by most recent.
+- **All tools at a glance**: In the Standard transcript, when the agent calls several tools at once, each call now has its own line with its own state, instead of only the latest one being shown. The lines fold away when the agent moves on.
+- **Audio and video in the conversation**: When the agent listens to audio or watches a video, its step now names the file and, for a video, the part it watched and how many frames it took. Click a finished step to preview the file.
+- **Use reply suggestions on touch screens**: On a phone or tablet, a reply suggestion now has an arrow button that puts it in the text box. On a computer, the hint now shows that `→` works as well as `Tab`.
+- **Remote control asks for an update when needed**: When Pine falls a big release behind the remote control page, such as 0.30 to 0.31, and the newer version is ready to install, Remote control via Aldine pauses and tells you to update. It resumes by itself after the update, and your devices stay paired. Browser access and WeChat are not affected.
+
+### Changed
+
+- **Hear the approach for most requests**: The agent now aims to open with a short note on how it will go about your request for questions as well as tasks, unless it can answer right away.
+- **Refresh recommended models**: Refreshing the model catalog in Settings › Models now also reloads the recommended models.
+- **Calmer guides and welcome**: Guide dialogs keep one height as you move between steps, and the welcome text of a new conversation fades out when you send the first message.
+
+### Fixed
+
+- Reading a video could freeze partway and never finish, with most videos affected; the agent now finishes reading, or reports an error if it cannot.
+- Pressing Stop while the agent was reading a video or uploading audio left the conversation stopping until that work ended; it now stops at once.
+- Pine could hang when you quit and then refuse to open again. Quitting is normally quick, and if something does not respond, Pine now closes by force after about 15 seconds at most.
+- Commands and MCP servers the agent had started could keep running after you quit Pine; they now end with it.
+- Showing or hiding the left sidebar, and folding or unfolding projects and sub-sessions in it, could stutter; both are now smoother.
+- Over Remote control, opening an attachment or downloading a file loaded Pine again in a new tab instead of downloading the file.
+- In a browser, including over Remote control, tabs and workbench cards you had closed came back when the page reconnected.
+- In a browser, including over Remote control, conversations you had already read there or on the computer were still marked unread.
+- Files sent to WeChat now get more time to upload on slow connections. If one still cannot be sent, Pine tells you which file it was, and the task's result and other replies no longer wait for files.
+
 ## [0.29.0] - 2026-12-18
 
 > **Highlights**: Send Pine's own requests through a proxy, see how fast the model responds and when DeepSeek charges its peak price, and check every Octavo limit against the time left in its period.
