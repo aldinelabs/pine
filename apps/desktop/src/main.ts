@@ -171,6 +171,7 @@ import {
   type SwitchPineUserResult,
 } from "./shared/users";
 import { QuitSequence } from "./main/quitSequence";
+import { watchQuit } from "./main/quitWatchdog";
 import {
   ensureWindowsSandboxReady,
   releaseWindowsSandboxRuntimeAccess,
@@ -1343,13 +1344,21 @@ app.on("ready", () => {
   void initializeApp();
 });
 
+/** The whole quit, well past what `PineCore.stop` allows itself. */
+const QUIT_WATCH_MS = 15_000;
+/** From the last window closing to the process being gone; normally instant. */
+const EXIT_WATCH_MS = 5_000;
+
 /** Set while Pine stops and closes, when no window may open any more. */
 let leaving = false;
 
 const quitSequence = new QuitSequence({
   started: () => core !== null,
   confirm: confirmQuit,
-  stop: async () => core?.stop(),
+  stop: async () => {
+    watchQuit(QUIT_WATCH_MS);
+    await core?.stop();
+  },
   leaving: () => {
     leaving = true;
     // From here windows close for real instead of hiding in the tray.
@@ -1402,6 +1411,7 @@ async function confirmQuit(): Promise<boolean> {
 app.on("before-quit", (event) => quitSequence.beforeQuit(event));
 
 app.on("will-quit", () => {
+  watchQuit(EXIT_WATCH_MS);
   quickComposer.dispose();
   background.dispose();
   remoteKeepAwake.dispose();

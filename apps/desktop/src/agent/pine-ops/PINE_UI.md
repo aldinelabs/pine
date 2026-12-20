@@ -1777,6 +1777,10 @@ the user opens themselves do not pulse.
   WeChat remote is listening ("WeChat remote is on. Tasks sent from WeChat
   will not arrive after you quit."; not shown while it is paused or needs a
   new scan).
+  Pine then closes its sessions and ends the commands and MCP servers it
+  started. That is quick as a rule; when something no longer responds, Pine
+  ends it by force and is gone within 20 seconds. Restarting into an
+  update and switching users close Pine the same way.
 - Confirmation dialogs for deleting projects, sessions, folders, Skills and
   memories,
   and for enabling YOLO.
