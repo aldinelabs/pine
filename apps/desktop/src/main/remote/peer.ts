@@ -102,8 +102,27 @@ export function wrapChannel(channel: DataChannel): ChannelHandle {
   };
 }
 
+/** Set once the native library has made a connection that is not freed. */
+let library: { cleanup(): void } | undefined;
+
+/**
+ * Closes every native connection and waits for the library's threads, which
+ * takes some 20 ms. An object that is not fully closed when the process tears
+ * down Node locks memory Node has already freed, so the exit hangs or crashes.
+ */
+export function releasePeers(): void {
+  const loaded = library;
+  library = undefined;
+  try {
+    loaded?.cleanup();
+  } catch (error) {
+    console.error("Failed to close Remote Control's connections.", error);
+  }
+}
+
 export const nodePeer: PeerFactory = async (iceServers) => {
   const { default: nodeDataChannel } = await import("node-datachannel");
+  library = nodeDataChannel;
   const connection = new nodeDataChannel.PeerConnection("pine-rc", {
     iceServers: iceUrls(iceServers),
   });

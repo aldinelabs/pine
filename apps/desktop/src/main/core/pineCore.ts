@@ -828,7 +828,7 @@ export class PineCore {
   /** Releases watchers and processes as Pine exits, without waiting. */
   dispose(): void {
     this.sessionListChanges.dispose();
-    this.remote.stop();
+    this.remote.dispose();
     this.tellWeChat((wechat) => wechat.dispose());
     void this.automations.stop();
     void this.stopWeb();

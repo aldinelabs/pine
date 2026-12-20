@@ -23,6 +23,7 @@ import type { RemoteStatus } from "../../shared/remoteControl";
 import { isValidVersion } from "../../shared/semver";
 import {
   nodePeer,
+  releasePeers,
   type ChannelHandle,
   type PeerFactory,
   type PeerHandle,
@@ -64,6 +65,8 @@ export interface RemoteHostOptions {
    */
   releasedVersion?: () => Promise<string | undefined>;
   createPeer?: PeerFactory;
+  /** Frees what `createPeer` made, before the process ends. */
+  releasePeers?: () => void;
   now?: () => number;
   /** Called whenever what the settings page shows has changed. */
   onChange?(): void;
@@ -101,6 +104,8 @@ type RoomKind = { kind: "pairing" } | { kind: "device"; deviceId: string };
 export class RemoteHost {
   private readonly deviceRooms = new Map<string, SignalingRoom>();
   private readonly connections = new Map<string, Connection>();
+  /** The newest offer each device is being answered for. */
+  private readonly answering = new Map<string, symbol>();
   private readonly replay = new ReplayGuard();
   private pairing: Pairing | undefined;
   private stopped = true;
@@ -162,7 +167,7 @@ export class RemoteHost {
       : undefined;
     if (outdated) {
       this.cancelPairing();
-      for (const id of [...this.connections.keys()]) this.drop(id);
+      this.dropAll();
     }
     this.changed();
   }
@@ -202,7 +207,16 @@ export class RemoteHost {
     this.cancelPairing();
     for (const room of this.deviceRooms.values()) room.stop();
     this.deviceRooms.clear();
-    for (const id of [...this.connections.keys()]) this.drop(id);
+    this.dropAll();
+  }
+
+  /**
+   * Stops for good, as the process is about to end. A connection the native
+   * library still holds then would block or crash the exit.
+   */
+  dispose(): void {
+    this.stop();
+    (this.options.releasePeers ?? releasePeers)();
   }
 
   status(): RemoteStatus {
@@ -394,17 +408,28 @@ export class RemoteHost {
 
     const deviceId = toBase64Url(result.clientKey);
     this.drop(deviceId);
+    const attempt = Symbol(deviceId);
+    this.answering.set(deviceId, attempt);
     const ice = (await room.turn()) ?? FALLBACK_ICE;
+    // A newer offer, or an end to this device's access, came in meanwhile.
+    if (this.answering.get(deviceId) !== attempt) return;
     let peer;
     try {
       peer = await (this.options.createPeer ?? nodePeer)(ice);
     } catch {
+      if (this.answering.get(deviceId) !== attempt) return;
+      this.answering.delete(deviceId);
       // The WebRTC library is missing or will not load on this computer.
       await room
         .send({ type: "unavailable", session: offer.session })
         .catch(() => undefined);
       return;
     }
+    if (this.answering.get(deviceId) !== attempt) {
+      peer.close();
+      return;
+    }
+    this.answering.delete(deviceId);
     const connection: Connection = {
       peer,
       closed: false,
@@ -540,7 +565,13 @@ export class RemoteHost {
     }
   }
 
+  private dropAll(): void {
+    this.answering.clear();
+    for (const id of [...this.connections.keys()]) this.drop(id);
+  }
+
   private drop(deviceId: string, only?: Connection): void {
+    if (!only) this.answering.delete(deviceId);
     const connection = this.connections.get(deviceId);
     if (!connection || (only && connection !== only)) return;
     this.connections.delete(deviceId);
