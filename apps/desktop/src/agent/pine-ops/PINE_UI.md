@@ -307,7 +307,16 @@ From top to bottom:
      are not repeated below the message and do not leave a trailing blank gap.
      A citation appears once its source has been written (sources come at the
      end of a reply), and a citation whose source is never written does not
-     show;
+     show.
+     A table with more than 15 rows shows its first 10, with "Showing 10 of
+     N rows", an Export menu and a Show all button below it. Show all opens
+     the table in a large dialog ("Table", with its row and column count):
+     a "Search rows" box filters rows (showing how many match), clicking a
+     column header sorts by it (ascending, descending, then the original
+     order), rows are numbered and the header stays in view while
+     scrolling. Export, both below the table and in the dialog, offers
+     CSV (.csv) and Excel (.xlsx) and asks where to save the file; from the
+     dialog it saves the rows as currently filtered and sorted;
    - opening approach: unless it can answer right away, the agent opens its
      turn with a short paragraph on how it will go about the request: for a
      task, the rough plan and the boundaries and principles it will follow;

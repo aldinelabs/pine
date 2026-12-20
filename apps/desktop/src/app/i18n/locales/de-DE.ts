@@ -72,6 +72,23 @@ export default {
       position: "{index} / {count}",
       fit: "An Fenster anpassen",
     },
+    table: {
+      collapsedRows: "{shown} von {total} Zeilen angezeigt",
+      showAll: "Alle anzeigen",
+      export: "Exportieren",
+      exportCsv: "CSV (.csv)",
+      exportExcel: "Excel (.xlsx)",
+      exportSuccess: "Tabelle exportiert",
+      exportFailedTitle: "Tabelle konnte nicht exportiert werden",
+      exportFailedDescription:
+        "Versuche es erneut oder speichere sie an einem anderen Ort.",
+      dialogTitle: "Tabelle",
+      dialogDescription: "Zeilen: {rows} · Spalten: {columns}",
+      search: "Zeilen durchsuchen",
+      matches: "{count} von {total} Zeilen",
+      sortBy: "Nach {column} sortieren",
+      noMatches: "Keine Zeilen entsprechen deiner Suche.",
+    },
   },
   updater: {
     available: "Neue Pine-Version verfügbar",

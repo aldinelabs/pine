@@ -84,6 +84,8 @@ import type {
   ArtifactVersionRequest,
   ArtifactVersionsRequest,
   SaveArtifactVersionResult,
+  SaveExportedFileRequest,
+  SaveExportedFileResult,
   FilePreviewTarget,
   ProjectFileOperation,
   StartProjectFileDragRequest,
@@ -511,6 +513,10 @@ export interface PineDesktopApi
   saveArtifactVersion: (
     request: ArtifactVersionRequest,
   ) => Promise<SaveArtifactVersionResult>;
+  /** Saves a file the renderer generated: a save dialog, or a download. */
+  saveExportedFile: (
+    request: SaveExportedFileRequest,
+  ) => Promise<SaveExportedFileResult>;
   abortSession: (request: SessionControlRequest) => Promise<AbortSessionResult>;
   listBackgroundTasks: (
     request: SessionControlRequest,

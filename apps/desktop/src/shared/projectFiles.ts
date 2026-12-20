@@ -96,6 +96,19 @@ export interface SaveArtifactVersionResult {
   path?: string;
   saved: boolean;
 }
+/** Desktop only: asks where to save a file the renderer made, then writes it. */
+export const SAVE_EXPORTED_FILE_CHANNEL =
+  "project-files:save-exported-file" as const;
+/** A file the renderer generated, such as a table exported as CSV. */
+export interface SaveExportedFileRequest {
+  /** The suggested name; its extension picks the save dialog's filter. */
+  fileName: string;
+  data: Uint8Array;
+}
+export interface SaveExportedFileResult {
+  path?: string;
+  saved: boolean;
+}
 export const PROJECT_MEDIA_PROTOCOL = "pine-project-media" as const;
 export const MARKDOWN_IMAGE_PARAM = "markdownImage" as const;
 export interface ReopenPresentedToolFileRequest {

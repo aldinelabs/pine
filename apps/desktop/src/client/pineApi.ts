@@ -308,6 +308,7 @@ import {
   ARTIFACT_VERSIONS_CHANNEL,
   OPEN_ARTIFACT_VERSION_CHANNEL,
   SAVE_ARTIFACT_VERSION_CHANNEL,
+  SAVE_EXPORTED_FILE_CHANNEL,
   DIFF_ARTIFACT_VERSION_CHANNEL,
   RESTORE_ARTIFACT_VERSION_CHANNEL,
   PROJECT_FILES_CHANGED_CHANNEL,
@@ -471,6 +472,8 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
       transport.invoke(RESTORE_ARTIFACT_VERSION_CHANNEL, request),
     saveArtifactVersion: (request) =>
       transport.invoke(SAVE_ARTIFACT_VERSION_CHANNEL, request),
+    saveExportedFile: (request) =>
+      transport.invoke(SAVE_EXPORTED_FILE_CHANNEL, request),
     closeWindow: () => transport.invoke(CLOSE_WINDOW_CHANNEL),
     setWindowBackground: (color: string) =>
       transport.invoke(SET_WINDOW_BACKGROUND_CHANNEL, color),

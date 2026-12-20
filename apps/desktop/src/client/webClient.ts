@@ -287,6 +287,10 @@ export async function initializeWebClient(): Promise<
       await api.openAttachment({ path: target.path });
       return { saved: true };
     },
+    saveExportedFile: ({ data, fileName }) => {
+      saveDownload(new Blob([data as Uint8Array<ArrayBuffer>]), fileName);
+      return Promise.resolve({ saved: true });
+    },
     exportSession: async (request) => {
       const result = await rpc<PineSessionExportDocument>(
         EXPORT_SESSION_CHANNEL,

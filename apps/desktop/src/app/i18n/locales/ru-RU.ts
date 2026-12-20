@@ -72,6 +72,23 @@ export default {
       position: "{index} / {count}",
       fit: "По размеру окна",
     },
+    table: {
+      collapsedRows: "Строк показано: {shown} из {total}",
+      showAll: "Показать все",
+      export: "Экспорт",
+      exportCsv: "CSV (.csv)",
+      exportExcel: "Excel (.xlsx)",
+      exportSuccess: "Таблица экспортирована",
+      exportFailedTitle: "Не удалось экспортировать таблицу",
+      exportFailedDescription:
+        "Попробуйте ещё раз или сохраните в другое место.",
+      dialogTitle: "Таблица",
+      dialogDescription: "Строк: {rows} · Столбцов: {columns}",
+      search: "Поиск по строкам",
+      matches: "Строк: {count} из {total}",
+      sortBy: "Сортировать по столбцу «{column}»",
+      noMatches: "Нет строк, соответствующих запросу.",
+    },
   },
   updater: {
     available: "Доступна новая версия Pine",

@@ -28,9 +28,11 @@ import {
 import { setPiProviders } from "../core/requests/settings";
 import {
   SAVE_ARTIFACT_VERSION_CHANNEL,
+  SAVE_EXPORTED_FILE_CHANNEL,
   START_PRESENTED_FILE_DRAG_CHANNEL,
   START_PROJECT_FILE_DRAG_CHANNEL,
   type SaveArtifactVersionResult,
+  type SaveExportedFileResult,
 } from "../../shared/projectFiles";
 import {
   PICK_PROJECT_FOLDERS_CHANNEL,
@@ -54,6 +56,20 @@ import {
   startProjectFileDrag,
 } from "../projectFileDrag";
 import type { QuickComposerController } from "../quickComposer";
+
+const SaveExportedFileRequestSchema = z.object({
+  fileName: z.string().min(1).max(255),
+  data: z.instanceof(Uint8Array),
+});
+
+/** The save dialog's filter for a generated file, by its extension. */
+function exportedFileFilters(fileName: string): Electron.FileFilter[] {
+  const extension = path.extname(fileName).slice(1).toLowerCase();
+  if (extension === "csv") return [{ name: "CSV", extensions: ["csv"] }];
+  if (extension === "xlsx")
+    return [{ name: "Excel Workbook", extensions: ["xlsx"] }];
+  return [];
+}
 
 const PickProjectFoldersRequestSchema = z.object({
   mode: z.enum(["context", "default"]),
@@ -284,6 +300,24 @@ export function registerNativeIpc(
       if (result.canceled || !result.filePath) return { saved: false };
 
       await copyFile(copy, result.filePath);
+      return { path: result.filePath, saved: true };
+    },
+  );
+
+  ipcMain.handle(
+    SAVE_EXPORTED_FILE_CHANNEL,
+    async (event, request: unknown): Promise<SaveExportedFileResult> => {
+      const { fileName, data } = SaveExportedFileRequestSchema.parse(request);
+      const parentWindow = BrowserWindow.fromWebContents(event.sender);
+      if (!parentWindow) return { saved: false };
+      const result = await dialog.showSaveDialog(parentWindow, {
+        defaultPath: path.basename(fileName),
+        filters: exportedFileFilters(fileName),
+        properties: ["createDirectory", "showOverwriteConfirmation"],
+      });
+      if (result.canceled || !result.filePath) return { saved: false };
+
+      await writeFile(result.filePath, data);
       return { path: result.filePath, saved: true };
     },
   );
