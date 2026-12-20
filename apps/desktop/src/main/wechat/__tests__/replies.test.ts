@@ -437,6 +437,7 @@ const SAMPLES: { [K in ReplyId]: ReplyData[K] } = {
   "E-OTHERWIN": undefined,
   "E-PAUSED": undefined,
   "E-VOICE": undefined,
+  "E-FILESEND": { name: SECRET_PATH },
   "E-FAIL": undefined,
 };
 

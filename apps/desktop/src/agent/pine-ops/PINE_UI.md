@@ -1575,7 +1575,8 @@ the user opens themselves do not pulse.
     summary ("Reviewer: …"), and .N also lists its risks),
     "Allow sending files to WeChat" (the session's artifacts, up to 100 MB;
     off by default; when on, up to three files a task submitted or opened
-    are also sent right after its result, and the rest stay on `.o`). "Good to know" notes say it works only while Pine runs
+    are also sent right after its result, and the rest stay on `.o`; a file
+    that cannot be sent is named in a reply). "Good to know" notes say it works only while Pine runs
     and the computer is awake, messages pass through Tencent's servers, the
     account can read session titles, search results and replies of every project, a proxy may be
     blocked, one WeChat account connects to one computer, in WeChat .help

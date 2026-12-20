@@ -1,7 +1,8 @@
 // @vitest-environment node
 // WeChat remote end to end: the real bridge, ClawBot channel and command
 // layer against the mock iLink server, over a real ProjectRuntimeRegistry.
-import { readdir } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { serializeAttachmentMessage } from "../../../shared/attachments";
@@ -382,3 +383,60 @@ describe("WeChat remote end to end", { timeout: 30_000 }, () => {
     expect(attachedPaths(h)).toEqual([undefined]);
   });
 });
+
+describe(
+  "WeChat remote when a file cannot be uploaded",
+  { timeout: 30_000 },
+  () => {
+    /** A finished run that submitted `report.txt`. */
+    async function finishWithFile(h: Harness): Promise<void> {
+      const sessionId = await startSession(h);
+      const file = path.join(h.projectFolder, "report.txt");
+      await writeFile(file, "report");
+      h.emit({
+        type: "tool-end",
+        sessionId,
+        toolCallId: randomUUID(),
+        toolName: "ui_submit_artifact",
+        payload: { details: { files: [{ path: file }], rejected: [] } },
+      });
+      await sleep(100);
+      h.finish(sessionId, "Wrote the report.");
+    }
+
+    it("still delivers the result, names the file, and sends it on the next try", async () => {
+      const h = await harness({ afterBind: { allowFileSending: true } });
+      const failed = render("E-FILESEND", "en", { name: "report.txt" });
+      h.mock.failNext("/c2c/upload", { status: 403 });
+      const before = h.texts().length;
+      await finishWithFile(h);
+      await h.sent((text) => text === failed);
+      const texts = h.texts().slice(before);
+      expect(
+        texts.findIndex((text) => text.includes("Wrote the report.")),
+      ).toBeGreaterThanOrEqual(0);
+      expect(texts.at(-1)).toBe(failed);
+      expect(h.mock.uploads.size).toBe(0);
+
+      expect(await h.say(".o")).toContain("report.txt");
+      await h.say(".o 1");
+      await waitFor(() =>
+        h.mock.sent.some(
+          (entry) => entry.item?.file_item?.file_name === "report.txt",
+        ),
+      );
+    });
+
+    it("answers `.o 1` with the failure", async () => {
+      const h = await harness({ afterBind: { allowFileSending: true } });
+      await finishWithFile(h);
+      await waitFor(() => h.mock.uploads.size === 1);
+      await h.say(".o");
+      h.mock.failNext("/c2c/upload", { status: 403 });
+      await h.say(".o 1");
+      await h.sent(
+        (text) => text === render("E-FILESEND", "en", { name: "report.txt" }),
+      );
+    });
+  },
+);

@@ -77,6 +77,8 @@ export class Outbound {
   private buffer: OutboundPush[] = [];
   private timer: ReturnType<typeof setTimeout> | undefined;
   private chain: Promise<unknown> = Promise.resolve();
+  /** Files go one at a time beside the texts, so a slow upload holds up no reply. */
+  private files: Promise<unknown> = Promise.resolve();
   private halted = false;
   private disposed = false;
   /** "Typing…" is on in WeChat; it ends with the next message out or the run. */
@@ -154,8 +156,16 @@ export class Outbound {
     return queued || this.buffer.length !== buffered;
   }
 
+  /**
+   * Sends a file after every text raised before it. A failed file leaves the
+   * budget alone: the upload never reached the chat, and the user still has
+   * to hear about it.
+   */
   sendFile(file: { name: string; data: Buffer }): Promise<ChannelSendResult> {
-    return this.serial(async () => {
+    this.flush();
+    const texts = this.chain;
+    const run = this.files.then(async (): Promise<ChannelSendResult> => {
+      await texts;
       if (this.halted) return { ok: false, reason: "reauth-required" };
       const channel = this.deps.channel();
       const owner = this.deps.ownerUserId();
@@ -173,9 +183,12 @@ export class Outbound {
       } catch {
         result = { ok: false, reason: "network" };
       }
-      this.settle(token?.value, result);
+      if (result.ok || result.reason === "reauth-required")
+        this.settle(token?.value, result);
       return result;
     });
+    this.files = run.catch(() => undefined);
+    return run;
   }
 
   /**
@@ -232,6 +245,7 @@ export class Outbound {
   }
 
   private flush(): void {
+    if (this.timer !== undefined) clearTimeout(this.timer);
     this.timer = undefined;
     const items = this.buffer;
     this.buffer = [];
@@ -379,7 +393,7 @@ export class Outbound {
   }
 
   /**
-   * After a send: success spends one slot; any failure marks the token
+   * After a send: success spends one slot; a failed text marks the token
    * exhausted so nothing is retried until the next inbound message (no
    * retry storm), and "reauth-required" stops sending altogether.
    */

@@ -195,7 +195,9 @@ const sendFile = async (
       }
       const result = await ctx.outbound.sendFile({ name: file.name, data });
       if (!result.ok) {
-        await ctx.outbound.reply(render("E-FAIL", ctx.lang));
+        await ctx.outbound.reply(
+          render("E-FILESEND", ctx.lang, { name: file.name }),
+        );
         return;
       }
       try {

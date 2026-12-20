@@ -47,8 +47,12 @@ export class IlinkMediaTooLargeError extends Error {
 const IMAGE_EXTENSIONS = new Set(["png", "jpg", "jpeg", "gif", "webp", "bmp"]);
 const VIDEO_EXTENSIONS = new Set(["mp4", "mov", "webm", "mkv", "avi"]);
 const HEX_KEY = /^[0-9a-fA-F]{32}$/;
-/** Upload time on top of the idle timeout: 1 ms per KiB, about 1 MB/s. */
-const UPLOAD_MS_PER_KIB = 1;
+/**
+ * Upload time on top of the idle timeout: 20 ms per KiB, about 50 KB/s. The
+ * answer only comes once the whole file is up, and the CDN is far from many
+ * users, so a tighter limit ends uploads that are still moving.
+ */
+const UPLOAD_MS_PER_KIB = 20;
 
 /** How a file is sent, going by its extension. Anything unknown is a file. */
 export function mediaKindForFileName(name: string): OutboundMediaKind {
@@ -81,7 +85,8 @@ function cdnBase(transport: IlinkTransportOptions): string {
 /**
  * Encrypts and uploads a file, and resolves with the item to send
  * (PROTO §5.2, §3.5). The CDN POST is tried up to `CDN_UPLOAD_ATTEMPTS`
- * times; a 4xx answer, a redirect or a URL the gate refuses ends it at once.
+ * times; a 4xx answer, a redirect, a URL the gate refuses or an upload that
+ * ran out of time ends it at once.
  * Files over `MEDIA_MAX_BYTES` are refused with `IlinkMediaTooLargeError`
  * before anything is sent.
  */
@@ -139,7 +144,9 @@ export async function uploadMedia(options: {
         timeoutMs,
       });
     } catch (error) {
-      if (error instanceof IlinkUrlError) throw error;
+      // Another try of an upload this slow would only run out of time again.
+      if (error instanceof IlinkUrlError || error instanceof IlinkTimeoutError)
+        throw error;
       lastError = error;
       continue;
     }

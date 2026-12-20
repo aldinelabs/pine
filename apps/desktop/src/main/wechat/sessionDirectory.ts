@@ -197,7 +197,10 @@ export interface SessionDirectoryDeps {
   >;
   store: WeChatStateStore;
   asks: AskBook;
-  outbound: Pick<Outbound, "push" | "retract" | "setTyping" | "sendFile">;
+  outbound: Pick<
+    Outbound,
+    "push" | "reply" | "retract" | "setTyping" | "sendFile"
+  >;
   attachments: InboundAttachmentsApi;
   /** Where the Assistant's long replies wait for `.more`. */
   pager?: Pick<Pager, "set">;
@@ -1032,7 +1035,12 @@ export class SessionDirectory {
       if (!data || data.length !== check.size || data.length > FILE_MAX_BYTES)
         continue;
       const sent = await this.deps.outbound.sendFile({ name: file.name, data });
-      if (!sent.ok) return;
+      if (!sent.ok) {
+        await this.deps.outbound.reply(
+          render("E-FILESEND", this.deps.lang(), { name: file.name }),
+        );
+        return;
+      }
     }
   }
 

@@ -1452,6 +1452,7 @@ export interface ReplyData {
   "E-OTHERWIN": undefined;
   "E-PAUSED": undefined;
   "E-VOICE": undefined;
+  "E-FILESEND": { name: string };
   "E-FAIL": undefined;
 }
 
@@ -3189,6 +3190,14 @@ const TEMPLATES: { [K in ReplyId]: Template<K> } = {
       "语音没有识别出文字，请打字。",
       "The voice message had no transcript. Please type.",
     ),
+  "E-FILESEND": (lang, { name }) => {
+    const file = inline(baseName(name), 60);
+    return pick(
+      lang,
+      `${file} 没能发到微信。回 \`.o\` 选它可以再发一次，也可以在电脑上的 Pine 里打开。`,
+      `${file} could not be sent to WeChat. Reply \`.o\` and pick it to try again, or open it in Pine on the computer.`,
+    );
+  },
   "E-FAIL": (lang) =>
     pick(
       lang,

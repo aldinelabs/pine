@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IlinkClient } from "../client";
 import { paddedSize } from "../crypto";
 import { IlinkHttpError, IlinkUrlError } from "../errors";
@@ -307,5 +307,68 @@ describe("uploadMedia and downloadMedia", () => {
       }),
     ).rejects.toBeInstanceOf(IlinkMediaTooLargeError);
     expect(mock.requests).toHaveLength(0);
+  });
+});
+
+describe("a slow upload", () => {
+  afterEach(() => vi.useRealTimers());
+
+  /** A CDN that takes `ms` to receive the file; the API answers at once. */
+  function slowTransport(ms: number) {
+    let uploads = 0;
+    const slow = transport({
+      fetch: (_url, init) => {
+        uploads += 1;
+        return new Promise((resolve, reject) => {
+          setTimeout(
+            () =>
+              resolve(
+                new Response(null, { headers: { "x-encrypted-param": "up" } }),
+              ),
+            ms,
+          );
+          init?.signal?.addEventListener("abort", () =>
+            reject(new Error("aborted")),
+          );
+        });
+      },
+    });
+    return { slow, uploads: () => uploads };
+  }
+
+  const getUploadUrl = () => Promise.resolve({ uploadParam: "p" });
+
+  it("finishes 5 MB at 100 KB/s in one try", async () => {
+    vi.useFakeTimers();
+    const { slow, uploads } = slowTransport(50_000);
+    const item = uploadMedia({
+      client: { getUploadUrl },
+      transport: slow,
+      toUserId: "u",
+      fileName: "a.pdf",
+      data: new Uint8Array(5 * 1024 * 1024),
+    });
+    item.catch(() => undefined);
+    await vi.advanceTimersByTimeAsync(200_000);
+    await expect(item).resolves.toMatchObject({
+      file_item: { file_name: "a.pdf" },
+    });
+    expect(uploads()).toBe(1);
+  });
+
+  it("gives up once, without another try, when nothing comes back", async () => {
+    vi.useFakeTimers();
+    const { slow, uploads } = slowTransport(60 * 60_000);
+    const item = uploadMedia({
+      client: { getUploadUrl },
+      transport: slow,
+      toUserId: "u",
+      fileName: "a.txt",
+      data: new Uint8Array(10),
+    });
+    item.catch(() => undefined);
+    await vi.advanceTimersByTimeAsync(31_000);
+    await expect(item).rejects.toThrow("did not answer");
+    expect(uploads()).toBe(1);
   });
 });

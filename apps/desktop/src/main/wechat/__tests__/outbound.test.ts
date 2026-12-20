@@ -464,12 +464,55 @@ describe("Outbound files and typing", () => {
     expect(t.files).toEqual(["a.txt"]);
   });
 
-  it("marks the token exhausted after a failed file send", async () => {
+  it("can still say so after a file could not be sent", async () => {
     const t = setup();
     t.outbound.onInbound("ctx-1");
     t.failNext({ ok: false, reason: "network" });
     await t.outbound.sendFile({ name: "a.txt", data: Buffer.from("a") });
+    expect(t.outbound.remaining()).toBe(USABLE);
+    await expect(t.outbound.reply("not sent")).resolves.toBeDefined();
+    expect(t.sent.map((s) => s.text)).toEqual(["not sent"]);
+  });
+
+  it("stops sending when a file finds the token expired", async () => {
+    const t = setup();
+    t.outbound.onInbound("ctx-1");
+    t.failNext({ ok: false, reason: "reauth-required" });
+    await t.outbound.sendFile({ name: "a.txt", data: Buffer.from("a") });
     expect(t.outbound.remaining()).toBe(0);
+    await t.outbound.reply("b");
+    expect(t.sent).toEqual([]);
+  });
+
+  it("sends a file after the push before it, and replies during its upload", async () => {
+    const t = setup();
+    t.outbound.onInbound("ctx-1");
+    const order: string[] = [];
+    let finish: (result: ChannelSendResult) => void = () => undefined;
+    const sendText = t.channel.sendText.bind(t.channel);
+    t.channel.sendText = (to, token, text) => {
+      order.push(text);
+      return sendText(to, token, text);
+    };
+    t.channel.sendFile = (_to, _token, file) => {
+      order.push(file.name);
+      return new Promise((resolve) => {
+        finish = resolve;
+      });
+    };
+    const push = result("s1");
+    t.outbound.push(push);
+    const file = t.outbound.sendFile({
+      name: "a.txt",
+      data: Buffer.from("a"),
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(order).toEqual([push.text, "a.txt"]);
+    await t.outbound.reply("meanwhile");
+    expect(order).toEqual([push.text, "a.txt", "meanwhile"]);
+    finish({ ok: true });
+    await expect(file).resolves.toEqual({ ok: true });
+    expect(t.outbound.remaining()).toBe(USABLE - 3);
   });
 
   it("sets typing and ignores its failures", async () => {

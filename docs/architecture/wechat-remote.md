@@ -229,7 +229,7 @@ rm -rf build/ && make
 
 - 只读会话：普通文字、`.queue 文字`、放宽的 `.mode`、`.approve`、`.answer`、`.model N`、`.effort N`、`.compact`、`.rename`、`.delete` 被拒绝（`E-VIEW`，自动化运行为 `E-VIEWRUN`）；读取、停止、拒绝、取消排队、结束进程、`.auto N off`、收紧的 `.mode` 仍可用。
 - `.delete`：只删除从微信新建的会话（只是用过的会话 `E-NOTOWN`），运行中或有待处理项时 `E-BUSY`，之后在电脑上运行过的也 `E-BUSY`，需要确认。只删除该会话本身。
-- `.file`：需要“Allow sending files to WeChat”（否则 `E-SWITCH`，且从不请求 `getuploadurl`）；只发展示过的文件，发送时真实路径必须与记录相同、仍是文件且不超过 100 MB。发送后有本机通知。
+- `.file`：需要“Allow sending files to WeChat”（否则 `E-SWITCH`，且从不请求 `getuploadurl`）；只发展示过的文件，发送时真实路径必须与记录相同、仍是文件且不超过 100 MB。发送后有本机通知。文件与文字分开排队，上传再慢也不挡回复；发送失败不占用回复额度，并用 `E-FILESEND` 告诉用户是哪个文件。
 - `.auto N run`：上限至少为 Autonomous Work（否则 `E-CEIL`），自动化已开启（否则 `E-AUTOOFF`），未在排队或运行，需要确认，有本机通知。`.auto N on` 不直接开启，只在电脑上发起一个标注“Requested from WeChat”的审批，不等待结果；无头服务端没有本机审批界面，回复 `E-LOCAL`。
 - `.mode yolo`：上限必须是 YOLO，确认文字带上 YOLO 警告，有本机通知。
 - 暂停时一切都被丢弃。
