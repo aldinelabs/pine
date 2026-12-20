@@ -52,17 +52,14 @@ describe("createReportProgressToolDefinition", () => {
     expect(description).toMatch(/Routine steps need no report/);
   });
 
-  // The user learns how a task will be done before they start waiting.
-  it("opens a task with one report of the approach", () => {
+  // The system prompt asks for the approach; a report is one way to give it.
+  it("leaves it to the model whether the approach is a report", () => {
     const { description } = createReportProgressToolDefinition();
     expect(description).toMatch(
-      /always open the turn by calling report_progress with your approach/,
+      /may be a report or the text before your first tool call/,
     );
-    expect(description).toMatch(/in your first step/);
-    expect(description).toMatch(/rough plan, the boundaries/);
-    expect(description).toMatch(/the principles that guide your choices/);
-    expect(description).toMatch(/an outline, not a list of steps/);
-    expect(description).toMatch(/One opening report is enough/);
+    expect(description).not.toMatch(/always open the turn/);
+    expect(description).toMatch(/in one opening report/);
   });
 
   // Knowledge the model already has is worth showing before a slow lookup.
@@ -70,7 +67,7 @@ describe("createReportProgressToolDefinition", () => {
     const { description } = createReportProgressToolDefinition();
     expect(description).toMatch(/a question that needs slow work/);
     expect(description).toMatch(
-      /open instead with a brief preliminary answer from what you already know/,
+      /already points to a likely answer, report that answer first/,
     );
     expect(description).toMatch(
       /clearly marked as preliminary and still to be verified/,

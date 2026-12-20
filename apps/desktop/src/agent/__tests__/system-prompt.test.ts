@@ -40,12 +40,23 @@ describe("tooling rule", () => {
 describe("progress rule", () => {
   // Sub-sessions and sessions with interim answers switched off get the same
   // fixed text without the tool.
-  it("asks for the approach and key steps, with or without report_progress", () => {
+  it("opens most turns with the approach, in text or in a report", () => {
+    expect(PINE_SYSTEM_PROMPT).toContain("Open your turn with your approach.");
+    expect(PINE_SYSTEM_PROMPT).toContain(
+      "Unless you can give the complete answer right away",
+    );
+    expect(PINE_SYSTEM_PROMPT).toContain("for questions as well as tasks");
+    expect(PINE_SYSTEM_PROMPT).toContain(
+      "Write it as ordinary text or, when you have report_progress, as a report",
+    );
+  });
+
+  it("asks for the key steps, with or without report_progress", () => {
     expect(PINE_SYSTEM_PROMPT).toContain(
       "Keep the user informed while you work.",
     );
     expect(PINE_SYSTEM_PROMPT).toContain(
-      "When you have report_progress, use it for your approach at the start of a task",
+      "When you have report_progress, use it for the key steps",
     );
     expect(PINE_SYSTEM_PROMPT).toContain(
       "otherwise, put what they should know in your final reply",

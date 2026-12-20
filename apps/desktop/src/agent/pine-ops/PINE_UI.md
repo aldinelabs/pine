@@ -297,11 +297,14 @@ From top to bottom:
      A citation appears once its source has been written (sources come at the
      end of a reply), and a citation whose source is never written does not
      show;
+   - opening approach: unless it can answer right away, the agent opens its
+     turn with a short paragraph on how it will go about the request: for a
+     task, the rough plan and the boundaries and principles it will follow;
+     for a question, how it will look into it. It is either ordinary text
+     between steps or an interim answer;
    - interim answers: when Interim answers is enabled in Pine Settings › Agent
-     (the default), the agent opens its work on a task with a short paragraph
-     on its approach: the rough plan and the boundaries and principles it will
-     follow. For a question that needs slow work such as a web search, it may
-     open with a preliminary answer instead. It may also post key steps along
+     (the default), the agent may give a preliminary answer to a question that
+     needs slow work such as a web search. It may also post key steps along
      the way, such as an initial conclusion, the cause of a problem, a finished
      part or a finding that changes the direction of the work, and keep working
      in the same turn. An interim answer appears as ordinary reply text,
