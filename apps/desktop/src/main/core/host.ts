@@ -122,9 +122,13 @@ export interface PineHost {
   ): Promise<LiveContextHostResult>;
   /**
    * Decodes a video into frames and its soundtrack for `read_media`.
-   * Desktop only: without it the agent cannot read video.
+   * Desktop only: without it the agent cannot read video. Aborting `signal`
+   * ends the job, because the user stopped the tool.
    */
-  decodeVideo?(request: VideoDecodeRequest): Promise<VideoDecodeResult>;
+  decodeVideo?(
+    request: VideoDecodeRequest,
+    signal: AbortSignal,
+  ): Promise<VideoDecodeResult>;
   /** A person here can see and answer automation approvals (not on the headless server). */
   localAutomationApprovals?: boolean;
 }

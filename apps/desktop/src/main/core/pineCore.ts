@@ -183,6 +183,8 @@ export class PineCore {
   >();
   /** Work a session asked for that must wait until its reply ends. */
   private readonly afterReply = new Map<string, () => Promise<void>>();
+  /** Long host requests being answered, to end when their tool is stopped. */
+  private readonly hostRequestAborts = new Map<string, AbortController>();
   private readonly sessionsWithRunningTasks = new Set<string>();
   /** Session list notices caused by a window's sessions, throttled per window. */
   private readonly sessionListChanges = new LibraryChangeThrottle<number>(
@@ -871,6 +873,10 @@ export class PineCore {
         this.sendClientEvent(ownerId, PROVIDER_AUTH_EVENT_CHANNEL, agentEvent);
       return;
     }
+    if (agentEvent.type === "host-request-cancelled") {
+      this.hostRequestAborts.get(agentEvent.requestId)?.abort();
+      return;
+    }
     // Automation runs belong to no window; only the service sees them.
     if (this.automations.observeAgentEvent(agentEvent)) {
       if (agentEvent.type === "host-request")
@@ -1185,8 +1191,17 @@ export class PineCore {
               "Video can only be read in the Pine desktop app, not on this server.",
             );
           }
-          const result = await this.host.decodeVideo(event.request.request);
-          return { ok: true, response: { kind: "video", result } };
+          const controller = new AbortController();
+          this.hostRequestAborts.set(event.requestId, controller);
+          try {
+            const result = await this.host.decodeVideo(
+              event.request.request,
+              controller.signal,
+            );
+            return { ok: true, response: { kind: "video", result } };
+          } finally {
+            this.hostRequestAborts.delete(event.requestId);
+          }
         }
         if (event.request.kind === "workbench-state") {
           const state = await this.workbenchStateRequests.request(

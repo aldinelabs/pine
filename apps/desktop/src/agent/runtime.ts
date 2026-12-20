@@ -1940,7 +1940,12 @@ export class PineAgentRuntime {
                 // updates the tool set before the next request.
                 pi.on("model_select", () => this.syncActiveTools(live));
                 pi.on("before_provider_request", async (event, ctx) =>
-                  this.transformNativeMedia(live, event.payload, ctx.model),
+                  this.transformNativeMedia(
+                    live,
+                    event.payload,
+                    ctx.model,
+                    ctx.signal,
+                  ),
                 );
               },
             },
@@ -2356,11 +2361,12 @@ export class PineAgentRuntime {
                 ...input,
               }),
           },
-          decodeVideo: async (request) => {
-            const response = await this.requestHost(live, {
-              kind: "video",
-              request,
-            });
+          decodeVideo: async (request, signal) => {
+            const response = await this.requestHost(
+              live,
+              { kind: "video", request },
+              signal,
+            );
             if (response.kind !== "video")
               throw new Error("Pine returned an unexpected video result.");
             return response.result;
@@ -2783,6 +2789,7 @@ export class PineAgentRuntime {
     live: LiveAgentSession,
     payload: unknown,
     model: Model<Api> | undefined,
+    signal: AbortSignal | undefined,
   ): Promise<unknown> {
     const media = nativeMediaSupport(model);
     if (
@@ -2815,6 +2822,7 @@ export class PineAgentRuntime {
               apiKey: auth.apiKey,
               marker,
               bytes,
+              ...(signal ? { signal } : {}),
             });
           },
     });
@@ -3462,17 +3470,34 @@ export class PineAgentRuntime {
   private requestHost(
     live: LiveAgentSession,
     request: AgentHostRequest,
+    signal?: AbortSignal,
   ): Promise<AgentHostResponse> {
     const sessionId = live.session.sessionId;
     const requestId = randomUUID();
+    if (signal?.aborted) return Promise.reject(new Error("aborted"));
+    let onAbort: (() => void) | undefined;
     return new Promise<AgentHostResponse>((resolve, reject) => {
       this.pendingHostRequests.set(requestId, { sessionId, resolve, reject });
+      // A stop waits for every running tool to settle, so a long request
+      // ends here instead of when main answers.
+      onAbort = () => {
+        if (!this.pendingHostRequests.delete(requestId)) return;
+        reject(new Error("aborted"));
+        this.options.emit({
+          type: "host-request-cancelled",
+          sessionId,
+          requestId,
+        });
+      };
+      signal?.addEventListener("abort", onAbort, { once: true });
       this.options.emit({
         type: "host-request",
         sessionId,
         requestId,
         request,
       });
+    }).finally(() => {
+      if (onAbort) signal?.removeEventListener("abort", onAbort);
     });
   }
 

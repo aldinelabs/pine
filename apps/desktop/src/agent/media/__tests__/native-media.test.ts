@@ -143,10 +143,13 @@ describe("read_media", () => {
       decodeVideo,
       start_seconds: 10,
     });
-    expect(decodeVideo).toHaveBeenCalledWith({
-      path: path.join(root, "shot.mp4"),
-      startSeconds: 10,
-    });
+    expect(decodeVideo).toHaveBeenCalledWith(
+      {
+        path: path.join(root, "shot.mp4"),
+        startSeconds: 10,
+      },
+      undefined,
+    );
     expect(marker).toMatchObject({
       kind: "video",
       mimeType: "video/mp4",

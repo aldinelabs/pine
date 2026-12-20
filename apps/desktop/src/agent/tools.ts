@@ -335,7 +335,10 @@ export interface PineToolPermissionContext {
   /** Gives the session `bg_run` and the other background task tools. */
   backgroundTasks?: PineBackgroundTaskContext;
   /** Lets `read_media` read video; the desktop decodes it, the headless server cannot. */
-  decodeVideo?: (request: VideoDecodeRequest) => Promise<VideoDecodeResult>;
+  decodeVideo?: (
+    request: VideoDecodeRequest,
+    signal?: AbortSignal,
+  ) => Promise<VideoDecodeResult>;
 }
 
 export interface PineBackgroundTaskContext {

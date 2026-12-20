@@ -527,7 +527,7 @@ function desktopHost(dataDirectory: string): PineHost {
           window.webContents.send(SESSIONS_DELETED_CHANNEL, sessionIds);
     },
     observeAgentEvent: (event, ownerId) => attention.observe(event, ownerId),
-    decodeVideo: (request) => videoDecoder.decode(request),
+    decodeVideo: (request, signal) => videoDecoder.decode(request, signal),
     liveContext: async (target, operation) =>
       operation.op === "increment" || operation.op === "read"
         ? answerLiveContextOperation(

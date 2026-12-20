@@ -264,4 +264,30 @@ describe("createVideoDecoder", () => {
     expect(electron.state.contents[0].close).toHaveBeenCalled();
     loadURL.mockRestore();
   }, 1_000);
+
+  it("ends a stopped job at once and starts the next", async () => {
+    electron.state.execute = () => new Promise(() => undefined);
+    const decoder = createVideoDecoder();
+    const running = new AbortController();
+    const waiting = new AbortController();
+    const request = { path: path.join(root, "a.mp4"), startSeconds: 0 };
+    const first = expect(
+      decoder.decode(request, running.signal),
+    ).rejects.toThrow("aborted");
+    const second = expect(
+      decoder.decode(request, waiting.signal),
+    ).rejects.toThrow("aborted");
+    const third = decoder.decode(request);
+    await vi.waitFor(() =>
+      expect(electron.state.contents[0]?.executeJavaScript).toHaveBeenCalled(),
+    );
+    electron.state.execute = () => Promise.resolve({ ok: true, result });
+    waiting.abort();
+    running.abort();
+    await Promise.all([first, second]);
+    await expect(third).resolves.toEqual(result);
+    expect(electron.state.contents[0].close).toHaveBeenCalled();
+    // The job stopped while it waited never opened a page.
+    expect(electron.state.contents).toHaveLength(2);
+  }, 1_000);
 });

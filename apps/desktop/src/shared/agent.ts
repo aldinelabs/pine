@@ -478,6 +478,12 @@ export type PineAgentEvent =
       sessionId: string;
       requestId: string;
       request: PineHostRequest;
+    }
+  | {
+      /** The user stopped the tool that asked, so main can drop the work. */
+      type: "host-request-cancelled";
+      sessionId: string;
+      requestId: string;
     };
 
 /** Kept structurally equal to the worker's `AgentHostRequest`. */
@@ -531,7 +537,10 @@ export interface PinePresentFileEvent {
 
 /** Events the renderer receives: worker events, plus main-resolved additions. */
 export type PineSessionEvent =
-  | Exclude<PineAgentEvent, { type: "present-file" | "host-request" }>
+  | Exclude<
+      PineAgentEvent,
+      { type: "present-file" | "host-request" | "host-request-cancelled" }
+    >
   | PineWorkbenchStateRequestEvent
   | PinePresentFileEvent
   | PineSessionTeleportedEvent

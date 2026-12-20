@@ -151,7 +151,10 @@ export interface ReadMediaToolOptions {
   /** Applies the session's folder policy and returns the path to read. */
   authorizeRead(targetPath: string): Promise<string>;
   /** Decodes a video on this computer; absent where Pine cannot (the headless server). */
-  decodeVideo?(request: VideoDecodeRequest): Promise<VideoDecodeResult>;
+  decodeVideo?(
+    request: VideoDecodeRequest,
+    signal?: AbortSignal,
+  ): Promise<VideoDecodeResult>;
   /** Where decoded frames and soundtracks are kept. */
   videoCacheDirectory: string;
 }
@@ -165,7 +168,7 @@ export function createReadMediaTool(options: ReadMediaToolOptions) {
       "Attach an audio or video file so you can hear it or see it yourself instead of relying on a transcript or description. Audio is sent whole, up to 20 minutes and 100 MiB. For a video, Pine samples frames spread evenly over the range, at most one per second and 32 per call, and adds the range's soundtrack, up to 20 minutes; each frame comes with its timestamp. To look at a moment more closely, call it again with start_seconds and end_seconds around that moment. The media is sent to the model provider with your next request and stays in the conversation, so later turns can refer to it without attaching it again. Use it when the user shares or points to a recording or clip and the answer depends on what it sounds or looks like. For images, use read.",
     parameters: readMediaParams,
     prepareArguments: (args) => args as Static<typeof readMediaParams>,
-    execute: async (_toolCallId, params) => {
+    execute: async (_toolCallId, params, signal) => {
       const requested = path.resolve(options.cwd, params.path.trim());
       const type = nativeMediaKind(requested);
       if (!type) {
@@ -199,7 +202,14 @@ export function createReadMediaTool(options: ReadMediaToolOptions) {
         );
       }
       if (type.kind === "video") {
-        return attachVideo(options, target, type.mimeType, info.size, params);
+        return attachVideo(
+          options,
+          target,
+          type.mimeType,
+          info.size,
+          params,
+          signal,
+        );
       }
       const bytes = await readFile(target);
       const marker: NativeMediaMarker = {
@@ -232,19 +242,23 @@ async function attachVideo(
   mimeType: string,
   bytes: number,
   params: Static<typeof readMediaParams>,
+  signal?: AbortSignal,
 ) {
   if (!options.decodeVideo) {
     throw new Error(
       "Video can only be read in the Pine desktop app. Work from the file name and any transcript instead.",
     );
   }
-  const decoded = await options.decodeVideo({
-    path: target,
-    startSeconds: params.start_seconds ?? 0,
-    ...(params.end_seconds === undefined
-      ? {}
-      : { endSeconds: params.end_seconds }),
-  });
+  const decoded = await options.decodeVideo(
+    {
+      path: target,
+      startSeconds: params.start_seconds ?? 0,
+      ...(params.end_seconds === undefined
+        ? {}
+        : { endSeconds: params.end_seconds }),
+    },
+    signal,
+  );
   if (decoded.frames.length === 0) {
     throw new Error(`No frames could be read from ${path.basename(target)}.`);
   }

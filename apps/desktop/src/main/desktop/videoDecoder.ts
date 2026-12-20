@@ -37,7 +37,11 @@ const PAGE_HTML =
  * one at a time to bound memory.
  */
 export function createVideoDecoder(): {
-  decode(request: VideoDecodeRequest): Promise<VideoDecodeResult>;
+  /** Aborting `signal` ends the job and lets the next one start. */
+  decode(
+    request: VideoDecodeRequest,
+    signal?: AbortSignal,
+  ): Promise<VideoDecodeResult>;
 } {
   const files = new Map<string, string>();
   // Electron destroys a view's page once the view is garbage-collected, and a
@@ -76,7 +80,10 @@ export function createVideoDecoder(): {
 
   const run = async (
     request: VideoDecodeRequest,
+    signal?: AbortSignal,
   ): Promise<VideoDecodeResult> => {
+    // Stopped while it waited for its turn.
+    if (signal?.aborted) throw new Error("aborted");
     if (!path.isAbsolute(request.path)) {
       throw new Error("Pine decodes videos by absolute path only.");
     }
@@ -104,6 +111,7 @@ export function createVideoDecoder(): {
     contents.setWindowOpenHandler(() => ({ action: "deny" }));
     contents.on("will-navigate", (event) => event.preventDefault());
     let timer: NodeJS.Timeout | undefined;
+    let onAbort: (() => void) | undefined;
     // Covers the whole job, loading the page included: without it one stuck
     // page would hold up every later video.
     const failed = new Promise<never>((_resolve, reject) => {
@@ -111,6 +119,8 @@ export function createVideoDecoder(): {
         reject(new Error("The video decoder stopped unexpectedly."));
       contents.on("destroyed", lost);
       contents.on("render-process-gone", lost);
+      onAbort = () => reject(new Error("aborted"));
+      signal?.addEventListener("abort", onAbort, { once: true });
       timer = setTimeout(
         () =>
           reject(
@@ -151,6 +161,7 @@ export function createVideoDecoder(): {
       return await Promise.race([decodeInPage(), failed]);
     } finally {
       if (timer) clearTimeout(timer);
+      if (onAbort) signal?.removeEventListener("abort", onAbort);
       files.delete(token);
       views.delete(view);
       if (!contents.isDestroyed()) contents.close();
@@ -158,8 +169,8 @@ export function createVideoDecoder(): {
   };
 
   return {
-    decode(request) {
-      const job = queue.then(() => run(request));
+    decode(request, signal) {
+      const job = queue.then(() => run(request, signal));
       queue = job.catch(() => undefined);
       return job;
     },
