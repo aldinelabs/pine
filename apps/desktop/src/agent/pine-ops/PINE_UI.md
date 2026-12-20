@@ -1403,7 +1403,8 @@ the user opens themselves do not pulse.
     model" sets one, and from then on every new session starts on it (the
     Model menu of a new session can still change it for that session, and
     the next new session starts on the default again); "Clear" goes back to
-    "Not specified". Then model catalog refresh; "Pi providers (CC
+    "Not specified". Then model catalog refresh, which
+    also reloads the recommended models; "Pi providers (CC
     Switch)" (desktop app only): a "Use providers from Pi" switch, off by
     default, that adds the
     providers in Pi's models.json (as set up in Pi or CC Switch), the file's

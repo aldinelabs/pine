@@ -99,6 +99,26 @@ describe("ModelRecommendationService", () => {
     expect(fetch).toHaveBeenCalledWith(V2_URL, expect.anything());
   });
 
+  it("loads the lists again at once when asked for fresh ones", async () => {
+    let chat = ["old"];
+    const fetch = vi.fn<typeof globalThis.fetch>(() =>
+      Promise.resolve(json({ version: 2, chat })),
+    );
+    const recommendations = service(fetch, { now: () => 1_000 });
+    await recommendations.get();
+
+    chat = ["new"];
+    expect((await recommendations.get()).chat).toEqual(["old"]);
+    expect((await recommendations.get({ fresh: true })).chat).toEqual(["new"]);
+    // Past GitHub's cache, which goes by the address.
+    expect(fetch).toHaveBeenLastCalledWith(
+      `${V2_URL}?t=1000`,
+      expect.anything(),
+    );
+    expect((await recommendations.get()).chat).toEqual(["new"]);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
   it("falls back to the legacy chat list while the v2 file is missing", async () => {
     const fetch = routes({
       [LEGACY_URL]: () =>

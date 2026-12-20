@@ -71,10 +71,11 @@ export function registerModelRequests(core: PineCore): void {
   /** Recommendations only name models the catalog actually offers. */
   async function withRecommendations(
     catalog: Promise<PineModelCatalog>,
+    options?: { fresh: boolean },
   ): Promise<PineModelCatalog> {
     const [models, recommended] = await Promise.all([
       catalog,
-      core.modelRecommendations.get(),
+      core.modelRecommendations.get(options),
     ]);
     const offered = (
       ids: readonly string[],
@@ -101,7 +102,7 @@ export function registerModelRequests(core: PineCore): void {
   );
 
   core.handle(REFRESH_MODEL_CATALOG_CHANNEL, (): Promise<PineModelCatalog> =>
-    withRecommendations(core.runtimes.refreshModelCatalog()),
+    withRecommendations(core.runtimes.refreshModelCatalog(), { fresh: true }),
   );
 
   core.handle(

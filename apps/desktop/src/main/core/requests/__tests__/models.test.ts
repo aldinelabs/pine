@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { PineCore } from "../../pineCore";
 import {
   GET_MODEL_CATALOG_CHANNEL,
+  REFRESH_MODEL_CATALOG_CHANNEL,
   type PineModelCatalog,
 } from "../../../../shared/models";
 import type { ModelRecommendations } from "../../../modelRecommendations";
@@ -46,15 +47,17 @@ describe("registerModelRequests", () => {
       image: ["google/gemini-3-pro-image", "glm-5.3-flash"],
       video: ["vendor/video-a"],
     };
+    const getRecommendations = vi.fn().mockResolvedValue(recommendations);
     const core = {
       handle: vi.fn((channel: string, handler: Handler) => {
         handlers.set(channel, handler);
       }),
       modelRecommendations: {
-        get: vi.fn().mockResolvedValue(recommendations),
+        get: getRecommendations,
       },
       runtimes: {
         getModelCatalog: vi.fn().mockResolvedValue(catalog),
+        refreshModelCatalog: vi.fn().mockResolvedValue(catalog),
       },
     } as unknown as PineCore;
 
@@ -68,5 +71,11 @@ describe("registerModelRequests", () => {
       "google/gemini-3-pro-image",
     ]);
     expect(result.recommendedVideoModelIds).toEqual([]);
+
+    // Refreshing the catalog reloads the recommendations too.
+    await handlers.get(REFRESH_MODEL_CATALOG_CHANNEL)?.({});
+    expect(getRecommendations).toHaveBeenLastCalledWith({
+      fresh: true,
+    });
   });
 });

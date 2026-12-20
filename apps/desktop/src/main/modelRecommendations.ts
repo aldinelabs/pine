@@ -84,6 +84,7 @@ export class ModelRecommendationService {
   private cached: ModelRecommendations = EMPTY_MODEL_RECOMMENDATIONS;
   private expiresAt = 0;
   private pending: Promise<ModelRecommendations> | undefined;
+  private pendingFresh = false;
 
   constructor(options: ModelRecommendationServiceOptions = {}) {
     this.fetch = options.fetch ?? globalThis.fetch;
@@ -95,19 +96,23 @@ export class ModelRecommendationService {
     this.url = options.url ?? MODEL_RECOMMENDATIONS_URL;
   }
 
-  get(): Promise<ModelRecommendations> {
-    if (this.now() < this.expiresAt) return Promise.resolve(this.cached);
-    if (this.pending) return this.pending;
+  /** The lists, loaded again once they are old or when `fresh` is asked for. */
+  get({ fresh = false } = {}): Promise<ModelRecommendations> {
+    if (!fresh && this.now() < this.expiresAt)
+      return Promise.resolve(this.cached);
+    if (this.pending && (this.pendingFresh || !fresh)) return this.pending;
 
-    this.pending = this.refresh().finally(() => {
-      this.pending = undefined;
+    const pending = this.refresh(fresh).finally(() => {
+      if (this.pending === pending) this.pending = undefined;
     });
-    return this.pending;
+    this.pending = pending;
+    this.pendingFresh = fresh;
+    return pending;
   }
 
-  private async refresh(): Promise<ModelRecommendations> {
+  private async refresh(fresh: boolean): Promise<ModelRecommendations> {
     try {
-      this.cached = parseModelRecommendations(await this.load(this.url));
+      this.cached = parseModelRecommendations(await this.load(this.url, fresh));
       this.expiresAt = this.now() + this.ttlMs;
       return this.cached;
     } catch {
@@ -116,7 +121,7 @@ export class ModelRecommendationService {
 
     try {
       const chat = LegacyRecommendedModelIdsSchema.parse(
-        await this.load(this.legacyUrl),
+        await this.load(this.legacyUrl, fresh),
       );
       // Image and video lists stay as the last v2 load left them.
       this.cached = { ...this.cached, chat: [...new Set(chat)] };
@@ -128,11 +133,14 @@ export class ModelRecommendationService {
     return this.cached;
   }
 
-  private async load(url: string): Promise<unknown> {
+  private async load(address: string, fresh: boolean): Promise<unknown> {
+    const url = new URL(address);
+    // GitHub's own cache serves an address's last answer for five minutes.
+    if (fresh) url.searchParams.set("t", String(this.now()));
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
     try {
-      const response = await this.fetch(url, {
+      const response = await this.fetch(url.href, {
         cache: "no-store",
         headers: { accept: "application/json" },
         signal: controller.signal,
