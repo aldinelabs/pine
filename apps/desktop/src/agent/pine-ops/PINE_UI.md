@@ -333,7 +333,8 @@ From top to bottom:
      and while the block is open, where the panel lists them. While the
      agent is thinking, "Thinking (…)" is
      followed by its latest finished reasoning paragraph, cut off at the end
-     of the line, so it stays one paragraph behind. The second line shows
+     of the line, so it stays one paragraph behind; a new paragraph
+     crossfades with the last while "Thinking (…)" stays. The second line shows
      the latest text the agent wrote between steps, looking like reply text
      (interactive interface blocks in it render live, as in a reply),
      fading out as a newer one fades in. A tool call appears once its

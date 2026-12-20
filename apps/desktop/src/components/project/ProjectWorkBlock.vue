@@ -422,7 +422,8 @@ const currentStep = computed(() => {
 /**
  * Every step shows at once, however fast they come: its icon, and its label
  * with the chevron after it, crossfade with the last one's. An icon two steps
- * share stays.
+ * share stays. A new thinking paragraph crossfades alone, with the chevron
+ * only if it moves.
  */
 const header = useTemplateRef<ComponentPublicInstance>("header");
 const headerLine = computed(
@@ -431,7 +432,8 @@ const headerLine = computed(
 const swap = useLineSwap({ line: headerLine, active: isLive });
 /**
  * Changes with the step and with whatever else rewords its label, which would
- * otherwise move the chevron in one jump; a running timer does not.
+ * otherwise move the chevron in one jump; a running timer and the thinking
+ * paragraphs do not.
  */
 const labelKey = computed(() => {
   const current = activity.value;
@@ -444,7 +446,7 @@ const labelKey = computed(() => {
         ? "denied"
         : current.toolCall.status;
   else if (current.kind === "thinking")
-    wording = current.active ? `active:${thinkingText.value ?? ""}` : "ended";
+    wording = current.active ? "active" : "ended";
   // The same words for one step after another: nothing to crossfade.
   else return current.kind;
   return `${current.kind}:${current.key}:${wording}`;
@@ -479,12 +481,16 @@ const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
           :started-at="activity.startedAt"
           :duration-ms="activity.durationMs"
         />
-        <span
-          v-if="thinkingText"
-          data-slot="work-thinking-paragraph"
-          class="ml-2"
-          >{{ thinkingText }}</span
-        >
+        <Transition :css="false" @enter="swap.onEnter" @leave="swap.onLeave">
+          <span
+            v-if="thinkingText"
+            :key="thinkingText"
+            data-slot="work-thinking-paragraph"
+            data-swap="thinking"
+            class="min-w-0 truncate"
+            >{{ thinkingText }}</span
+          >
+        </Transition>
       </template>
       <span v-else-if="activity?.kind === 'writing'" class="shimmer">{{
         t("project.transcript.workBlock.writing")
@@ -570,7 +576,11 @@ const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
             class="flex min-w-0 items-center gap-2"
             data-swap="label"
           >
-            <MarkerContent class="truncate" data-slot="work-block-label">
+            <MarkerContent
+              class="truncate"
+              :class="activity?.kind === 'thinking' && 'flex gap-2'"
+              data-slot="work-block-label"
+            >
               <ProjectToolCallMarker
                 v-if="activityToolCall"
                 label-only
@@ -592,12 +602,18 @@ const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
               data-slot="work-block-failed"
               >{{ t("project.transcript.workBlock.failed") }}</Badge
             >
-            <MarkerIcon>
-              <ChevronRightIcon
-                class="transition-transform duration-500 ease-out motion-reduce:transition-none"
-                :class="isExpanded && 'rotate-90'"
-              />
-            </MarkerIcon>
+            <Transition
+              :css="false"
+              @enter="swap.onEnterIfMoved"
+              @leave="swap.onLeave"
+            >
+              <MarkerIcon :key="thinkingText" data-swap="chevron">
+                <ChevronRightIcon
+                  class="transition-transform duration-500 ease-out motion-reduce:transition-none"
+                  :class="isExpanded && 'rotate-90'"
+                />
+              </MarkerIcon>
+            </Transition>
           </span>
         </Transition>
       </span>

@@ -20,7 +20,8 @@ interface Place {
  * A part marked `data-swap` crossfades in its `<Transition :css="false">`:
  * the new one takes its place at once, while the old one stays pinned where
  * it showed, at the width it had, and fades from the opacity it had reached.
- * A change may come at any moment of the one before.
+ * A change may come at any moment of the one before. Parts may nest: one that
+ * goes takes those in it along.
  *
  * `line` is the offset parent of them all. Nothing is observed until `active`
  * is first true, so a line that never changed costs nothing.
@@ -47,6 +48,9 @@ export function useLineSwap({
       });
   }
 
+  /** The images of parts that are fading out, by their name. */
+  const leaving = new Map<string, HTMLElement>();
+
   function onEnter(element: Element, done: () => void): void {
     if (prefersReducedMotion() || typeof element.animate !== "function") {
       done();
@@ -68,8 +72,12 @@ export function useLineSwap({
       done();
       return;
     }
+    const name = node.dataset.swap!;
+    leaving.set(name, node);
     // No longer a part of the line, only its image.
     delete node.dataset.swap;
+    for (const part of node.querySelectorAll<HTMLElement>("[data-swap]"))
+      delete part.dataset.swap;
     node.ariaHidden = "true";
     Object.assign(node.style, {
       position: "absolute",
@@ -81,7 +89,29 @@ export function useLineSwap({
     // Without a first keyframe it starts from what shows, mid-fade or not.
     node
       .animate([{ opacity: 0 }], { ...FADE, fill: "forwards" })
-      .finished.then(done, done);
+      .finished.then(done, done)
+      .finally(() => {
+        if (leaving.get(name) === node) leaving.delete(name);
+      });
+  }
+
+  /**
+   * `onEnter` for a part that looks the same each time, like the chevron: it
+   * only crossfades when it has moved.
+   */
+  function onEnterIfMoved(element: Element, done: () => void): void {
+    const node = element as HTMLElement;
+    const old = leaving.get(node.dataset.swap ?? "");
+    if (
+      !old ||
+      Math.abs(node.offsetLeft - Number.parseFloat(old.style.left)) > 1 ||
+      Math.abs(node.offsetTop - Number.parseFloat(old.style.top)) > 1
+    ) {
+      onEnter(element, done);
+      return;
+    }
+    for (const fade of old.getAnimations()) fade.finish();
+    done();
   }
 
   watch(
@@ -97,5 +127,5 @@ export function useLineSwap({
   );
   onScopeDispose(() => observer?.disconnect());
 
-  return { onEnter, onLeave };
+  return { onEnter, onEnterIfMoved, onLeave };
 }

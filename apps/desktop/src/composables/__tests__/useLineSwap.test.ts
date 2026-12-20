@@ -9,19 +9,20 @@ let resize: () => void = () => {};
 const animations: { element: Element; keyframes: Keyframe[]; end(): void }[] =
   [];
 
-const Line = defineComponent({
-  components: { Transition },
-  props: { label: { type: String, required: true } },
-  setup() {
-    const line = useTemplateRef<HTMLElement>("line");
-    return useLineSwap({ line, active: ref(true) });
-  },
-  template: `<p ref="line"><Transition :css="false" @enter="onEnter" @leave="onLeave"><b :key="label" data-swap="label">{{ label }}</b></Transition></p>`,
-});
+const line = (enter: "onEnter" | "onEnterIfMoved") =>
+  defineComponent({
+    components: { Transition },
+    props: { label: { type: String, required: true } },
+    setup() {
+      const line = useTemplateRef<HTMLElement>("line");
+      return useLineSwap({ line, active: ref(true) });
+    },
+    template: `<p ref="line"><Transition :css="false" @enter="${enter}" @leave="onLeave"><b :key="label" data-swap="label">{{ label }}</b></Transition></p>`,
+  });
 
 /** With the real Transition, which the test utils stub by default. */
-function mountLine() {
-  return mount(Line, {
+function mountLine(enter: "onEnter" | "onEnterIfMoved" = "onEnter") {
+  return mount(line(enter), {
     props: { label: "One" },
     global: { stubs: { transition: false } },
   });
@@ -108,6 +109,39 @@ describe("useLineSwap", () => {
       resize();
       expect(wrapper.get("b[data-swap]").text()).toBe(label);
     }
+    wrapper.unmount();
+  });
+
+  it("leaves a part that comes back in the same place still", async () => {
+    let left = 24;
+    Object.defineProperty(HTMLElement.prototype, "offsetLeft", {
+      configurable: true,
+      get: () => left,
+    });
+    const finish = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, "getAnimations", {
+      configurable: true,
+      value: () => [{ finish }],
+    });
+    const wrapper = mountLine("onEnterIfMoved");
+    await flushPromises();
+    resize();
+
+    await wrapper.setProps({ label: "Two" });
+    // Only the old one's fade, which is over at once.
+    expect(animations).toHaveLength(1);
+    expect(finish).toHaveBeenCalledOnce();
+
+    animations[0].end();
+    await flushPromises();
+    resize();
+    left = 60;
+    await wrapper.setProps({ label: "Three" });
+    expect(animations.at(-1)?.keyframes).toEqual([
+      { opacity: 0 },
+      { opacity: 1 },
+    ]);
+    Reflect.deleteProperty(HTMLElement.prototype, "getAnimations");
     wrapper.unmount();
   });
 

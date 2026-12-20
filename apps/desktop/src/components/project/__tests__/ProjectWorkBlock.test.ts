@@ -536,6 +536,29 @@ describe("ProjectWorkBlock", () => {
     wrapper.unmount();
   });
 
+  it("swaps only the thinking paragraph when a new one is finished", async () => {
+    const segment = (text: string): WorkSegment => ({
+      key: "a1:0",
+      live: true,
+      entries: [],
+      activity: { kind: "thinking", key: "a1:0", active: true, text },
+    });
+    const wrapper = mountBlock(segment("First\n\nx"));
+    const timer = wrapper.get('[data-slot="work-thinking-label"]').element;
+    const paragraph = () =>
+      wrapper.get('[data-slot="work-thinking-paragraph"]');
+    const first = paragraph().element;
+
+    await wrapper.setProps({ segment: segment("First\n\nSecond\n\nx") });
+
+    expect(paragraph().text()).toBe("Second");
+    expect(paragraph().element).not.toBe(first);
+    expect(wrapper.get('[data-slot="work-thinking-label"]').element).toBe(
+      timer,
+    );
+    wrapper.unmount();
+  });
+
   it("shows no paragraph until one is finished", () => {
     const wrapper = mountBlock({
       key: "a1:0",

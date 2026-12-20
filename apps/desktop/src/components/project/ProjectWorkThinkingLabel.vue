@@ -70,7 +70,7 @@ const label = computed(() => {
 <template>
   <span
     data-slot="work-thinking-label"
-    class="tabular-nums"
+    class="shrink-0 tabular-nums"
     :class="active && 'shimmer'"
     >{{ label }}</span
   >
