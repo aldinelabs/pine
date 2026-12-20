@@ -21,9 +21,10 @@
  * Only tests on a selector's first compound move: the ancestor may sit above
  * the earlier compounds, which a combinator in place would not allow.
  *
- * Each selector moves out one test, the `:has()` one when there is one: two
- * tests on one compound may both be met by the same ancestor, which two
- * chained combinators would no longer allow.
+ * Two tests A and B on one compound may be met by the same element, or by two
+ * in either order, so they become three selectors: `A B .x`, `B A .x` and
+ * `AB .x`. With more tests, or tests of different kinds, only one moves out,
+ * the `:has()` one when there is one.
  */
 
 const COMBINATORS = new Set([" ", ">", "+", "~"]);
@@ -118,6 +119,32 @@ interface AncestorMatch {
   test: { compound: string; combinator: string };
 }
 
+/** Both tests of a selector with exactly two of a kind; see the module comment. */
+function flattenPair(
+  selector: string,
+  matches: AncestorMatch[],
+): string | undefined {
+  if (matches.length !== 2) return undefined;
+  const [first, second] = matches;
+  const { combinator } = first.test;
+  if (second.test.combinator !== combinator) return undefined;
+  // An element has one parent and one previous sibling: `>` and `+` would
+  // only ever match the joined form, and no variant in use needs it.
+  if (combinator !== " " && combinator !== "~") return undefined;
+  const a = first.test.compound;
+  const b = second.test.compound;
+  // A type selector can only open a compound.
+  if (!/^[.:#[]/.test(b)) return undefined;
+  const subject =
+    selector.slice(0, first.start) +
+      selector.slice(first.end, second.start) +
+      selector.slice(second.end) || "*";
+  const separator = combinator === " " ? " " : " ~ ";
+  return [a + separator + b, b + separator + a, a + b]
+    .map((tests) => tests + separator + subject)
+    .join(", ");
+}
+
 function flattenComplex(result: string): string {
   const matches: AncestorMatch[] = [];
   let currentCompound = 0;
@@ -136,6 +163,8 @@ function flattenComplex(result: string): string {
     if (test && currentCompound === 0)
       matches.push({ start: index, end, compoundStart: currentCompound, test });
   });
+  const pair = flattenPair(result, matches);
+  if (pair) return pair;
   const match =
     matches.find(({ test }) => test.compound.includes(":has(")) ?? matches[0];
   if (!match) return result;

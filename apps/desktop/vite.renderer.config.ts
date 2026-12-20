@@ -10,6 +10,7 @@ import {
 } from "./vite.file-viewer-internals";
 import { vueCompiler } from "./vite.vue-compiler";
 import { flattenAncestorTestsPlugin } from "./src/build/flattenAncestorTests";
+import { markstreamWidthMediaPlugin } from "./src/build/markstreamWidthMedia";
 import { thirdPartyLicensesPlugin } from "./src/build/thirdPartyLicenses";
 import {
   PINE_LOGO_PATH,
@@ -75,9 +76,14 @@ export default defineConfig({
   ],
   css: {
     postcss: {
-      // Tailwind's group and peer variants otherwise restyle whole subtrees
-      // on every DOM insertion or state change; see flattenAncestorTests.
-      plugins: [flattenAncestorTestsPlugin()],
+      plugins: [
+        // Tailwind's group and peer variants otherwise restyle whole subtrees
+        // on every DOM insertion or state change; see flattenAncestorTests.
+        flattenAncestorTestsPlugin(),
+        // Markdown's width queries otherwise restyle the whole window as a
+        // sidebar resizes it; see markstreamWidthMedia.
+        markstreamWidthMediaPlugin(),
+      ],
     },
   },
   resolve: {

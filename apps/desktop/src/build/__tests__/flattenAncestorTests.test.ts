@@ -21,7 +21,11 @@ describe("flattenAncestorTests", () => {
         '.a:is(:where(.group\\/c)[data-size="default"] *):is(:where(.group\\/c):has([data-slot="media"]) *)::after',
       ),
     ).toBe(
-      ':where(.group\\/c):has([data-slot="media"]) .a:is(:where(.group\\/c)[data-size="default"] *)::after',
+      [
+        ':where(.group\\/c)[data-size="default"] :where(.group\\/c):has([data-slot="media"]) .a::after',
+        ':where(.group\\/c):has([data-slot="media"]) :where(.group\\/c)[data-size="default"] .a::after',
+        ':where(.group\\/c)[data-size="default"]:where(.group\\/c):has([data-slot="media"]) .a::after',
+      ].join(", "),
     );
   });
 
@@ -71,21 +75,43 @@ describe("flattenAncestorTests", () => {
         '.a:is(:where(.peer)[data-variant="inset"] ~ *):is(:where(.peer)[data-state="collapsed"] ~ *)',
       ),
     ).toBe(
-      ':where(.peer)[data-variant="inset"] ~ .a:is(:where(.peer)[data-state="collapsed"] ~ *)',
+      [
+        ':where(.peer)[data-variant="inset"] ~ :where(.peer)[data-state="collapsed"] ~ .a',
+        ':where(.peer)[data-state="collapsed"] ~ :where(.peer)[data-variant="inset"] ~ .a',
+        ':where(.peer)[data-variant="inset"]:where(.peer)[data-state="collapsed"] ~ .a',
+      ].join(", "),
     );
     expect(
       flattenAncestorTests(".a:is(.dark *):has(:is([aria-invalid=true]))"),
     ).toBe(".dark .a:has(:is([aria-invalid=true]))");
   });
 
-  it("moves out one test per selector, preferring :has()", () => {
-    // One group element may meet both tests; chaining them would require two.
+  it("matches the same elements when two tests move out", () => {
+    const selector = ".x:is(.g[data-a] *):is(.g[data-b] *)";
+    const flattened = flattenAncestorTests(selector);
+    expect(flattened).not.toContain(":is(");
+    const root = document.createElement("div");
+    root.innerHTML = `
+      <i class="g" data-a data-b><b class="x" id="same"></b></i>
+      <i class="g" data-a><i class="g" data-b><b class="x" id="a-b"></b></i></i>
+      <i class="g" data-b><i class="g" data-a><b class="x" id="b-a"></b></i></i>
+      <i class="g" data-a><b class="x" id="a-only"></b></i>
+      <i class="g" data-b><b class="x" id="b-only"></b></i>`;
+    expect([...root.querySelectorAll(flattened)].map(({ id }) => id)).toEqual([
+      "same",
+      "a-b",
+      "b-a",
+    ]);
+  });
+
+  it("moves out one test of three, or of two kinds, preferring :has()", () => {
     expect(
       flattenAncestorTests(
-        '.a:is(:where(.group)[data-state="open"] *):is(:where(.group)[data-size="sm"] *)',
+        ".a:is(.dark *):is(:where(.g)[data-b] *):is(:where(.g):has(.c) *)",
       ),
-    ).toBe(
-      ':where(.group)[data-state="open"] .a:is(:where(.group)[data-size="sm"] *)',
+    ).toBe(":where(.g):has(.c) .a:is(.dark *):is(:where(.g)[data-b] *)");
+    expect(flattenAncestorTests(".a:is(.dark *):is(.peer:checked ~ *)")).toBe(
+      ".dark .a:is(.peer:checked ~ *)",
     );
   });
 
