@@ -16,6 +16,7 @@ import type {
   PineThinkingLevel,
 } from "../../../shared/models";
 import { rememberedThinkingLevel } from "../../../shared/models";
+import { OCTAVO_ACCOUNT_PROVIDER_ID } from "../../../shared/octavo";
 import type { PineSessionSummary } from "../../../shared/sessions";
 import { WECHAT_CLIENT_ID } from "../../../shared/wechatRemote";
 import { RespondApprovalRequestSchema } from "../../core/requestSchemas";
@@ -617,7 +618,12 @@ async function usage(ctx: CommandContext): Promise<CommandResult> {
       usageData?.cacheHitRate !== undefined
         ? { cacheHitPercent: usageData.cacheHitRate }
         : {}),
-      ...(usageData ? { costUsd: usageData.cost } : {}),
+      // A plan's use is a share of it, never an amount.
+      ...(selection?.providerId === OCTAVO_ACCOUNT_PROVIDER_ID
+        ? { costUsd: null }
+        : usageData
+          ? { costUsd: usageData.cost }
+          : {}),
       currency: ctx.host.currency?.(),
       count: summary?.messageCount ?? 0,
     }),

@@ -1741,6 +1741,9 @@ describe("costs", () => {
     expect(render("R-USAGE", "en", { ...usage, currency: cny })).toContain(
       "¥?",
     );
+    const planUsage = render("R-USAGE", "en", { ...usage, costUsd: null });
+    expect(planUsage).toContain("This session 12 messages");
+    expect(planUsage).not.toMatch(/[$¥]/);
   });
 });
 

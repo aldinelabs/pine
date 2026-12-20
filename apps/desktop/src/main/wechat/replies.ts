@@ -1229,7 +1229,8 @@ export interface ReplyData {
     contextWindow?: number;
     contextPercent?: number;
     cacheHitPercent?: number;
-    costUsd?: number;
+    /** Null when the conversation has no price to show. */
+    costUsd?: number | null;
     /** What `costUsd` is shown in; USD when absent. */
     currency?: DisplayCurrency;
     count: number;
@@ -2138,7 +2139,10 @@ const TEMPLATES: { [K in ReplyId]: Template<K> } = {
           `cache hit ${percent(data.cacheHitPercent)}%`,
         ),
       );
-    const spent = cost(lang, data.costUsd, data.currency);
+    const spent =
+      data.costUsd === null
+        ? ""
+        : `${cost(lang, data.costUsd, data.currency)} · `;
     return blocks(
       headLine(data.at),
       lines(
@@ -2155,8 +2159,8 @@ const TEMPLATES: { [K in ReplyId]: Template<K> } = {
         context.length > 0 && context.join(" · "),
         pick(
           lang,
-          `本会话 ${spent} · ${data.count} 条消息`,
-          `This session ${spent} · ${data.count} messages`,
+          `本会话 ${spent}${data.count} 条消息`,
+          `This session ${spent}${data.count} messages`,
         ),
       ),
     );
