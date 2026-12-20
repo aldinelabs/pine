@@ -236,6 +236,74 @@ export default {
         unavailable: "Данные об использовании сейчас недоступны.",
       },
     },
+    aldineAccount: {
+      description:
+        "Войдите, чтобы пользоваться моделями и веб-поиском Octavo по тарифу. Ключ не нужен.",
+      signIn: "Войти",
+      signingIn: "Завершите вход в браузере.",
+      signInOnComputer: "Войдите на компьютере, где запущен Pine.",
+      signOut: "Выйти",
+      signedOutOffline: "Вы вышли на этом компьютере",
+      signedOutOfflineDescription:
+        "Не удалось связаться с Aldine Account, поэтому вход там ещё действует. Его можно завершить на странице аккаунта.",
+      manageAccount: "Управление аккаунтом",
+      plan: "Тариф",
+      free: "Free",
+      pro: "Pro",
+      upgrade: "Перейти на Pro",
+      manageSubscription: "Управление подпиской",
+      renewsOn: "Продление: {date}",
+      endsOn: "Окончание — {date}, затем тариф Free.",
+      pastDue:
+        "Последний платёж не прошёл. Обновите способ оплаты, чтобы сохранить Pro.",
+      paused: "Подписка приостановлена.",
+      month: "Месячная квота",
+      week: "Недельная квота",
+      search: "Веб-поиск",
+      used: "Использовано {percent}",
+      limitReached: "Эта квота исчерпана.",
+      pageDone: "Вы вошли",
+      pageDoneDescription: "Закройте эту страницу и вернитесь в Pine.",
+      pageFailed: "Вход не выполнен",
+      pageFailedDescription: "Вернитесь в Pine и войдите снова.",
+      problem: {
+        timeout: "Вход не был завершён вовремя. Попробуйте ещё раз.",
+        denied: "Вход был отклонён в браузере.",
+        unreachable:
+          "Не удалось связаться с Aldine Account или Octavo. Проверьте подключение к интернету и попробуйте ещё раз.",
+        "invalid-response":
+          "Ответ не прошёл проверку, поэтому Pine его не использовал. Попробуйте позже.",
+        "signed-out": "Срок входа истёк. Войдите снова.",
+        "no-secure-storage":
+          "В этой системе нет безопасного места для хранения данных входа, поэтому войти нельзя.",
+        blocked: "Octavo закрыл доступ для этого аккаунта.",
+        "no-access": "Этот вход не включает Octavo. Выйдите и войдите снова.",
+        "already-subscribed": "У этого аккаунта уже есть Pro.",
+        failed: "Что-то пошло не так. Попробуйте ещё раз.",
+      },
+      requestProblem: {
+        signed_out:
+          "Срок входа в Aldine Account истёк. Войдите снова в разделе «Настройки › Octavo».",
+        account_unreachable:
+          "Не удалось связаться с Aldine Account. Проверьте подключение к интернету и попробуйте ещё раз.",
+        invalid_token:
+          "Octavo не принял этот вход. Войдите в Aldine Account снова в разделе «Настройки › Octavo».",
+        insufficient_scope:
+          "Этот вход не включает Octavo. Выйдите из Aldine Account в разделе «Настройки › Octavo» и войдите снова.",
+        account_blocked: "Octavo закрыл доступ для этого Aldine Account.",
+        invalid_request: "Octavo не смог принять этот запрос.",
+        model_not_found:
+          "Octavo не предлагает эту модель для вашего Aldine Account. Выберите другую модель.",
+        already_subscribed: "У этого Aldine Account уже есть Octavo Pro.",
+        usage_limit_reached: "Ваша квота Octavo исчерпана.",
+        search_limit_reached: "Ваша квота веб-поиска Octavo исчерпана.",
+        rate_limited:
+          "Сейчас в Octavo слишком много запросов. Попробуйте чуть позже.",
+        upstream_error:
+          "Провайдер модели вернул Octavo ошибку. Попробуйте ещё раз.",
+        unavailable: "Octavo сейчас недоступен. Попробуйте чуть позже.",
+      },
+    },
     piProviders: {
       group: "Провайдеры Pi (CC Switch)",
       title: "Использовать провайдеров из Pi",

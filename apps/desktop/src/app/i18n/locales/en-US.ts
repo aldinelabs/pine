@@ -233,6 +233,75 @@ export default {
         unavailable: "Usage is unavailable right now.",
       },
     },
+    aldineAccount: {
+      description:
+        "Sign in to use Octavo's models and web search with a plan. No key is needed.",
+      signIn: "Sign in",
+      signingIn: "Finish signing in in your browser.",
+      signInOnComputer: "Sign in on the computer that runs Pine.",
+      signOut: "Sign out",
+      signedOutOffline: "Signed out on this computer",
+      signedOutOfflineDescription:
+        "Aldine Account could not be reached to end the sign-in there. You can end it on the account page.",
+      manageAccount: "Manage account",
+      plan: "Plan",
+      free: "Free",
+      pro: "Pro",
+      upgrade: "Upgrade to Pro",
+      manageSubscription: "Manage subscription",
+      renewsOn: "Renews on {date}.",
+      endsOn: "Ends on {date}. Your plan is Free after that.",
+      pastDue:
+        "The last payment failed. Update the payment method to keep Pro.",
+      paused: "The subscription is paused.",
+      month: "Monthly allowance",
+      week: "Weekly allowance",
+      search: "Web search",
+      used: "{percent} used",
+      limitReached: "Nothing is left of this allowance.",
+      pageDone: "You are signed in",
+      pageDoneDescription: "You can close this page and return to Pine.",
+      pageFailed: "Not signed in",
+      pageFailedDescription: "Return to Pine and sign in again.",
+      problem: {
+        timeout: "The sign-in was not finished in time. Try again.",
+        denied: "The sign-in was declined in the browser.",
+        unreachable:
+          "Aldine Account or Octavo could not be reached. Check your internet connection and try again.",
+        "invalid-response":
+          "The answer could not be trusted, so Pine did not use it. Try again later.",
+        "signed-out": "The sign-in has ended. Sign in again.",
+        "no-secure-storage":
+          "This system has no secure place to keep the sign-in, so Pine cannot sign in.",
+        blocked: "Octavo has stopped access for this account.",
+        "no-access":
+          "This sign-in does not cover Octavo. Sign out, then sign in again.",
+        "already-subscribed": "This account already has Pro.",
+        failed: "Something went wrong. Try again.",
+      },
+      requestProblem: {
+        signed_out:
+          "The sign-in to Aldine Account has ended. Sign in again in Settings › Octavo.",
+        account_unreachable:
+          "Aldine Account could not be reached. Check your internet connection and try again.",
+        invalid_token:
+          "Octavo did not accept this sign-in. Sign in to Aldine Account again in Settings › Octavo.",
+        insufficient_scope:
+          "This sign-in does not cover Octavo. Sign out of Aldine Account in Settings › Octavo, then sign in again.",
+        account_blocked: "Octavo has stopped access for this Aldine Account.",
+        invalid_request: "Octavo could not accept this request.",
+        model_not_found:
+          "Octavo does not offer this model to your Aldine Account. Choose another model.",
+        already_subscribed: "This Aldine Account already has Octavo Pro.",
+        usage_limit_reached: "Your Octavo allowance is used up.",
+        search_limit_reached: "Your Octavo web search allowance is used up.",
+        rate_limited:
+          "Octavo has too many requests right now. Try again in a moment.",
+        upstream_error:
+          "The model provider returned an error to Octavo. Try again.",
+        unavailable: "Octavo is unavailable right now. Try again shortly.",
+      },
+    },
     piProviders: {
       group: "Pi providers (CC Switch)",
       title: "Use providers from Pi",

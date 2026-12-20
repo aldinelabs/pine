@@ -18,7 +18,10 @@ import type {
   UpdateCustomProviderRequest,
 } from "@/shared/models";
 import { rememberedThinkingLevel } from "@/shared/models";
-import { OCTAVO_PROVIDER_ID } from "@/shared/octavo";
+import {
+  OCTAVO_ACCOUNT_PROVIDER_ID,
+  OCTAVO_PROVIDER_ID,
+} from "@/shared/octavo";
 import { preferenceStorage } from "@/lib/preferenceStorage";
 
 interface ProviderLoginState {
@@ -409,8 +412,12 @@ export const useModelsStore = defineStore("models", () => {
 
   /** The known models stay when Octavo cannot be reached. */
   async function discoverOctavoModels(): Promise<void> {
-    const octavo = providers.value.find(({ id }) => id === OCTAVO_PROVIDER_ID);
-    if (!octavo?.configured) return;
+    const isConnected = providers.value.some(
+      ({ id, configured }) =>
+        configured &&
+        (id === OCTAVO_PROVIDER_ID || id === OCTAVO_ACCOUNT_PROVIDER_ID),
+    );
+    if (!isConnected) return;
     try {
       const { connected } = await window.pine.discoverOctavoModels();
       if (connected) await loadCatalog();

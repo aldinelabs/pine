@@ -40,6 +40,16 @@ describe("locale catalogs", () => {
     expect(mismatched.map(([key]) => key)).toEqual([]);
   });
 
+  it.each(APP_LOCALES)("%s leaves Aldine Account untranslated", (locale) => {
+    const messages = flatten(localeMessages[locale]);
+    const translated = [...flatten(localeMessages["en-US"])].filter(
+      ([key, text]) =>
+        text.includes("Aldine Account") &&
+        !messages.get(key)?.includes("Aldine Account"),
+    );
+    expect(translated).toEqual([]);
+  });
+
   it("ja-JP waiting marker uses the catalog's プロバイダ and says still", () => {
     const messages = flatten(localeMessages["ja-JP"]);
     const text = `${messages.get("project.transcript.awaitingResponse.status")}${messages.get("project.transcript.awaitingResponse.hint")}`;

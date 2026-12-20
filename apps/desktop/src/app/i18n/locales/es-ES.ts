@@ -239,6 +239,77 @@ export default {
         unavailable: "El uso no está disponible en este momento.",
       },
     },
+    aldineAccount: {
+      description:
+        "Inicia sesión para usar los modelos y la búsqueda web de Octavo con un plan. No hace falta ninguna clave.",
+      signIn: "Iniciar sesión",
+      signingIn: "Termina de iniciar sesión en el navegador.",
+      signInOnComputer: "Inicia sesión en el ordenador donde se ejecuta Pine.",
+      signOut: "Cerrar sesión",
+      signedOutOffline: "Sesión cerrada en este ordenador",
+      signedOutOfflineDescription:
+        "No se pudo contactar con Aldine Account, así que la sesión sigue abierta allí. Puedes cerrarla en la página de la cuenta.",
+      manageAccount: "Gestionar cuenta",
+      plan: "Plan",
+      free: "Free",
+      pro: "Pro",
+      upgrade: "Mejorar a Pro",
+      manageSubscription: "Gestionar suscripción",
+      renewsOn: "Se renueva el {date}.",
+      endsOn: "Termina el {date}. Después tu plan será Free.",
+      pastDue:
+        "El último pago ha fallado. Actualiza el método de pago para conservar Pro.",
+      paused: "La suscripción está en pausa.",
+      month: "Cuota mensual",
+      week: "Cuota semanal",
+      search: "Búsqueda web",
+      used: "{percent} usado",
+      limitReached: "Esta cuota está agotada.",
+      pageDone: "Has iniciado sesión",
+      pageDoneDescription: "Puedes cerrar esta página y volver a Pine.",
+      pageFailed: "No se ha iniciado sesión",
+      pageFailedDescription: "Vuelve a Pine e inicia sesión de nuevo.",
+      problem: {
+        timeout: "El inicio de sesión no terminó a tiempo. Inténtalo de nuevo.",
+        denied: "El inicio de sesión se rechazó en el navegador.",
+        unreachable:
+          "No se puede contactar con Aldine Account o con Octavo. Comprueba la conexión a Internet e inténtalo de nuevo.",
+        "invalid-response":
+          "La respuesta no era de confianza, así que Pine no la usó. Inténtalo más tarde.",
+        "signed-out": "La sesión ha caducado. Inicia sesión de nuevo.",
+        "no-secure-storage":
+          "Este sistema no tiene un lugar seguro para guardar la sesión, por lo que Pine no puede iniciarla.",
+        blocked: "Octavo ha detenido el acceso de esta cuenta.",
+        "no-access":
+          "Esta sesión no incluye Octavo. Ciérrala e inicia sesión de nuevo.",
+        "already-subscribed": "Esta cuenta ya tiene Pro.",
+        failed: "Algo ha ido mal. Inténtalo de nuevo.",
+      },
+      requestProblem: {
+        signed_out:
+          "La sesión de Aldine Account ha caducado. Inicia sesión de nuevo en Ajustes › Octavo.",
+        account_unreachable:
+          "No se puede contactar con Aldine Account. Comprueba la conexión a Internet e inténtalo de nuevo.",
+        invalid_token:
+          "Octavo no ha aceptado esta sesión. Inicia sesión de nuevo en Aldine Account en Ajustes › Octavo.",
+        insufficient_scope:
+          "Esta sesión no incluye Octavo. Cierra la sesión de Aldine Account en Ajustes › Octavo e iníciala de nuevo.",
+        account_blocked: "Octavo ha detenido el acceso de este Aldine Account.",
+        invalid_request: "Octavo no ha podido aceptar esta solicitud.",
+        model_not_found:
+          "Octavo no ofrece este modelo a tu Aldine Account. Elige otro modelo.",
+        already_subscribed: "Este Aldine Account ya tiene Octavo Pro.",
+        usage_limit_reached: "Tu cuota de Octavo está agotada.",
+        search_limit_reached:
+          "Tu cuota de búsqueda web de Octavo está agotada.",
+        rate_limited:
+          "Octavo recibe demasiadas solicitudes ahora mismo. Inténtalo de nuevo en un momento.",
+        upstream_error:
+          "El proveedor del modelo ha devuelto un error a Octavo. Inténtalo de nuevo.",
+        unavailable:
+          "Octavo no está disponible en este momento. Inténtalo de nuevo en breve.",
+      },
+    },
     piProviders: {
       group: "Proveedores de Pi (CC Switch)",
       title: "Usar proveedores de Pi",

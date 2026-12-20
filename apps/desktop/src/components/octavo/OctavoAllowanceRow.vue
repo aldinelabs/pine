@@ -1,0 +1,57 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import { useI18n } from "vue-i18n";
+import OctavoUsageBar from "@/components/octavo/OctavoUsageBar.vue";
+import { FieldDescription } from "@/components/ui/field";
+import { useOctavoAllowanceFormat } from "@/composables/useOctavoAllowanceFormat";
+import { useOctavoResetFormat } from "@/composables/useOctavoResetFormat";
+import type { OctavoAllowance } from "@/shared/aldineAccount";
+
+/** One allowance of the plan: the share used, a bar, and when it returns. */
+const props = defineProps<{ id: string; allowance: OctavoAllowance }>();
+
+const { t } = useI18n();
+const { formatPercent, allowanceName, allowancePeriod } =
+  useOctavoAllowanceFormat();
+const { formatResetShort, formatResetFull } = useOctavoResetFormat();
+
+const name = computed(() => allowanceName(props.id));
+const resetAt = computed(() => props.allowance.resetsAt ?? undefined);
+const isUsedUp = computed(() => props.allowance.usedPercent >= 100);
+</script>
+
+<template>
+  <div class="flex flex-col gap-1.5 text-sm">
+    <div class="flex items-baseline justify-between gap-4">
+      <span class="min-w-0 truncate" :title="name">{{ name }}</span>
+      <span
+        class="shrink-0 tabular-nums"
+        :class="isUsedUp ? 'text-destructive' : ''"
+      >
+        {{
+          t("preferences.aldineAccount.used", {
+            percent: formatPercent(allowance.usedPercent),
+          })
+        }}
+      </span>
+    </div>
+    <OctavoUsageBar
+      :spent="allowance.usedPercent"
+      :limit="100"
+      :reset-period="allowancePeriod(id)"
+      :reset-at="resetAt"
+      :label="name"
+      class="h-1.5"
+    />
+    <FieldDescription
+      class="flex justify-between gap-4 whitespace-nowrap tabular-nums"
+    >
+      <span class="min-w-0 truncate" :title="formatResetFull({ resetAt })">
+        {{ formatResetShort(resetAt) ?? "&nbsp;" }}
+      </span>
+      <span v-if="isUsedUp" class="min-w-0 truncate">
+        {{ t("preferences.aldineAccount.limitReached") }}
+      </span>
+    </FieldDescription>
+  </div>
+</template>

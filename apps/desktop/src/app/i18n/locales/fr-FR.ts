@@ -239,6 +239,76 @@ export default {
         unavailable: "L’utilisation n’est pas disponible pour le moment.",
       },
     },
+    aldineAccount: {
+      description:
+        "Connectez-vous pour utiliser les modèles et la recherche web d’Octavo avec un forfait. Aucune clé n’est nécessaire.",
+      signIn: "Se connecter",
+      signingIn: "Terminez la connexion dans votre navigateur.",
+      signInOnComputer: "Connectez-vous sur l’ordinateur qui exécute Pine.",
+      signOut: "Se déconnecter",
+      signedOutOffline: "Déconnecté sur cet ordinateur",
+      signedOutOfflineDescription:
+        "Aldine Account était injoignable : la connexion y reste ouverte. Vous pouvez y mettre fin sur la page du compte.",
+      manageAccount: "Gérer le compte",
+      plan: "Forfait",
+      free: "Free",
+      pro: "Pro",
+      upgrade: "Passer à Pro",
+      manageSubscription: "Gérer l’abonnement",
+      renewsOn: "Renouvellement le {date}.",
+      endsOn: "Se termine le {date}. Votre forfait sera ensuite Free.",
+      pastDue:
+        "Le dernier paiement a échoué. Mettez à jour le moyen de paiement pour conserver Pro.",
+      paused: "L’abonnement est suspendu.",
+      month: "Quota mensuel",
+      week: "Quota hebdomadaire",
+      search: "Recherche web",
+      used: "{percent} utilisés",
+      limitReached: "Ce quota est épuisé.",
+      pageDone: "Vous êtes connecté",
+      pageDoneDescription: "Vous pouvez fermer cette page et revenir à Pine.",
+      pageFailed: "Connexion non effectuée",
+      pageFailedDescription: "Revenez à Pine et connectez-vous à nouveau.",
+      problem: {
+        timeout: "La connexion n’a pas été terminée à temps. Réessayez.",
+        denied: "La connexion a été refusée dans le navigateur.",
+        unreachable:
+          "Aldine Account ou Octavo est injoignable. Vérifiez votre connexion Internet et réessayez.",
+        "invalid-response":
+          "La réponse n’était pas fiable, Pine ne l’a donc pas utilisée. Réessayez plus tard.",
+        "signed-out": "La connexion a expiré. Connectez-vous à nouveau.",
+        "no-secure-storage":
+          "Ce système n’a pas d’emplacement sécurisé pour conserver la connexion ; Pine ne peut donc pas vous connecter.",
+        blocked: "Octavo a suspendu l’accès de ce compte.",
+        "no-access":
+          "Cette connexion n’inclut pas Octavo. Déconnectez-vous, puis reconnectez-vous.",
+        "already-subscribed": "Ce compte a déjà Pro.",
+        failed: "Un problème est survenu. Réessayez.",
+      },
+      requestProblem: {
+        signed_out:
+          "La connexion à Aldine Account a expiré. Reconnectez-vous dans Réglages › Octavo.",
+        account_unreachable:
+          "Aldine Account est injoignable. Vérifiez votre connexion Internet et réessayez.",
+        invalid_token:
+          "Octavo n’a pas accepté cette connexion. Reconnectez-vous à Aldine Account dans Réglages › Octavo.",
+        insufficient_scope:
+          "Cette connexion n’inclut pas Octavo. Déconnectez-vous d’Aldine Account dans Réglages › Octavo, puis reconnectez-vous.",
+        account_blocked: "Octavo a suspendu l’accès de cet Aldine Account.",
+        invalid_request: "Octavo n’a pas pu accepter cette requête.",
+        model_not_found:
+          "Octavo ne propose pas ce modèle à votre Aldine Account. Choisissez un autre modèle.",
+        already_subscribed: "Cet Aldine Account a déjà Octavo Pro.",
+        usage_limit_reached: "Votre quota Octavo est épuisé.",
+        search_limit_reached: "Votre quota de recherche web Octavo est épuisé.",
+        rate_limited:
+          "Octavo reçoit trop de requêtes pour le moment. Réessayez dans un instant.",
+        upstream_error:
+          "Le fournisseur du modèle a renvoyé une erreur à Octavo. Réessayez.",
+        unavailable:
+          "Octavo est indisponible pour le moment. Réessayez bientôt.",
+      },
+    },
     piProviders: {
       group: "Fournisseurs Pi (CC Switch)",
       title: "Utiliser les fournisseurs de Pi",

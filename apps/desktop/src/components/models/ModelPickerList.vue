@@ -29,7 +29,10 @@ import type {
   PineModelDescriptor,
   PineProviderDescriptor,
 } from "@/shared/models";
-import { OCTAVO_PROVIDER_ID } from "@/shared/octavo";
+import {
+  OCTAVO_ACCOUNT_PROVIDER_ID,
+  OCTAVO_PROVIDER_ID,
+} from "@/shared/octavo";
 import { useAutoApprovalStore } from "@/stores/autoApproval";
 import { pineModelKey, useModelsStore } from "@/stores/models";
 import ModelCapabilities from "./ModelCapabilities.vue";
@@ -241,7 +244,10 @@ function modelRowText(model: { id: string; name: string }): string {
 
 /** Aldine's own service leads the other providers in both lists. */
 function isFeatured(provider: PineProviderDescriptor): boolean {
-  return provider.id === OCTAVO_PROVIDER_ID;
+  return (
+    provider.id === OCTAVO_PROVIDER_ID ||
+    provider.id === OCTAVO_ACCOUNT_PROVIDER_ID
+  );
 }
 
 function providerRowText(provider: PineProviderDescriptor): string {

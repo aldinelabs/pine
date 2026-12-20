@@ -55,6 +55,7 @@ import {
 import { agentLocale, isAppLocale, localeMessages } from "@/app/i18n";
 import { useAppearanceStore } from "@/stores/appearance";
 import { useHelpStore } from "@/stores/help";
+import { OCTAVO_ACCOUNT_PROVIDER_ID } from "@/shared/octavo";
 import { useModelsStore } from "@/stores/models";
 import { useSessionUnreadStore } from "@/stores/sessionUnread";
 import { onSessionEvent } from "@/client/sessionEvents";
@@ -1612,9 +1613,17 @@ export const useSessionStore = defineStore("session", () => {
     writeCostLimits(next);
   }
 
+  /** A plan has its own allowance; a limit in money does not apply to it. */
+  function usesOctavoPlan(sessionId: string): boolean {
+    return (
+      modelsStore.selectionFor(sessionId)?.providerId ===
+      OCTAVO_ACCOUNT_PROVIDER_ID
+    );
+  }
+
   function isCostLimitReached(sessionId: string): boolean {
     const limit = costLimitFor(sessionId);
-    if (limit == null) return false;
+    if (limit == null || usesOctavoPlan(sessionId)) return false;
     const usage =
       sessionId === currentSessionId.value
         ? contextUsage.value
@@ -2174,6 +2183,7 @@ export const useSessionStore = defineStore("session", () => {
       if (
         limit != null &&
         usage.cost >= limit &&
+        !usesOctavoPlan(event.sessionId) &&
         !costLimitStopped.has(event.sessionId)
       ) {
         costLimitStopped.add(event.sessionId);

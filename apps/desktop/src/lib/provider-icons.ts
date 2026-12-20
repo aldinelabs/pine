@@ -158,6 +158,7 @@ const PROVIDER_ALIASES: Readonly<Record<string, ProviderIconId>> = {
   nvidia: "nvidia",
   // Aldine's own service carries its maker's symbol.
   octavo: "aldine",
+  octavoaccount: "aldine",
   openai: "openai",
   openaicodex: "openai",
   opencode: "opencode",

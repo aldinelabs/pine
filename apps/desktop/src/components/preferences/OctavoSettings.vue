@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { handleError } from "@/app/errors/errorHandler";
 import ProviderAuthDialog from "@/components/models/ProviderAuthDialog.vue";
+import AldineAccountSettings from "@/components/octavo/AldineAccountSettings.vue";
 import OctavoBudgetRow from "@/components/octavo/OctavoBudgetRow.vue";
 import OctavoBudgetWindowList from "@/components/octavo/OctavoBudgetWindowList.vue";
 import OctavoModelBudgetList from "@/components/octavo/OctavoModelBudgetList.vue";
@@ -32,6 +33,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useOctavoResetFormat } from "@/composables/useOctavoResetFormat";
 import { OCTAVO_PROVIDER_ID, OCTAVO_PROVIDER_NAME } from "@/shared/octavo";
+import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useCurrencyStore } from "@/stores/currency";
 import { useModelsStore } from "@/stores/models";
 import { useOctavoStore } from "@/stores/octavo";
@@ -40,6 +42,7 @@ const { locale, t } = useI18n();
 const { formatResetTime, formatPeriod } = useOctavoResetFormat();
 const modelsStore = useModelsStore();
 const octavoStore = useOctavoStore();
+const accountStore = useAldineAccountStore();
 const currencyStore = useCurrencyStore();
 const isAuthOpen = ref(false);
 const isDisconnectOpen = ref(false);
@@ -139,6 +142,10 @@ async function disconnect(): Promise<void> {
 
 <template>
   <FieldGroup data-testid="octavo-settings">
+    <template v-if="accountStore.isAvailable">
+      <AldineAccountSettings />
+      <FieldSeparator />
+    </template>
     <FieldSet>
       <FieldLegend variant="label" class="text-xs text-muted-foreground">
         {{ t("preferences.octavo.keyGroup") }}

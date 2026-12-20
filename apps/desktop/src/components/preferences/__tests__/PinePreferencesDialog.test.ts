@@ -13,6 +13,7 @@ import {
   THEME_PREFERENCE_STORAGE_KEY,
   useAppearanceStore,
 } from "@/stores/appearance";
+import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useModelsStore } from "@/stores/models";
 import PinePreferencesDialog from "../PinePreferencesDialog.vue";
 
@@ -636,6 +637,13 @@ describe("PinePreferencesDialog", () => {
       toolList.find('[data-testid="pine-web-service-button"]').exists(),
     ).toBe(true);
     expect(tools.text()).not.toContain("未配置");
+
+    // Signed in to Aldine Account, search works without an own key.
+    useAldineAccountStore().status = { state: "signed-in" };
+    await flushPromises();
+    expect(toolList.get('[data-testid="pine-web-service-status"]').text()).toBe(
+      "正在使用 Octavo by Aldine。",
+    );
   });
 
   it("sets up web search from its row", async () => {

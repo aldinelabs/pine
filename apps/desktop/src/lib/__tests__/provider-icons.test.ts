@@ -118,6 +118,7 @@ it("has an icon for Meta as a provider", () => {
 
 it("draws Octavo with the Aldine symbol", () => {
   const icon = resolveProviderIcon("octavo", "Octavo");
+  expect(resolveProviderIcon("octavo-account")).toBe(icon);
   expect(icon?.src).toContain("aldine");
   // One colour, so it inverts on dark surfaces and can follow the text.
   expect(icon?.monochrome).toBe(true);

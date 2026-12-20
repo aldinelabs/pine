@@ -243,6 +243,12 @@ describe("an Aldine Account in Pine", () => {
     expect(toWindows).toEqual([{ state: "signing-in" }, signedIn]);
     expect((await octavoModels()).map(({ id }) => id)).toEqual(["fish-1"]);
 
+    // Signing out removes it, not the model list's disconnect button.
+    const catalog = await invoke<PineModelCatalog>(GET_MODEL_CATALOG_CHANNEL);
+    expect(
+      catalog.providers.find(({ id }) => id === "octavo-account"),
+    ).toMatchObject({ configured: true, readOnly: true });
+
     // On disk only encrypted, and no token in what Pi keeps.
     const stored = await readFile(
       path.join(dataDirectory, "aldine-account"),

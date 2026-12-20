@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
 import OctavoLimitsMenu from "@/components/octavo/OctavoLimitsMenu.vue";
+import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useAppearanceStore } from "@/stores/appearance";
 import { useModelsStore } from "@/stores/models";
 import { useSessionStore } from "@/stores/session";
@@ -54,6 +55,48 @@ async function mountWithCost(
 }
 
 describe("ContextUsageIndicator", () => {
+  it("shows a plan's share and no money for an Aldine Account", async () => {
+    const { wrapper, store } = await mountWithCost(0.25);
+    useModelsStore().setSessionSelection("session-cost", {
+      providerId: "octavo-account",
+      modelId: "m1",
+    } as never);
+    const account = useAldineAccountStore();
+    account.status = { state: "signed-in" };
+    await flushPromises();
+    const section = wrapper.get('[data-testid="octavo-allowance-section"]');
+    expect(section.find('[data-slot="skeleton"]').exists()).toBe(true);
+    account.usage = {
+      plan: "pro",
+      windows: [
+        { id: "month", usedPercent: 20, resetsAt: null },
+        { id: "week", usedPercent: 63, resetsAt: "2027-01-04T00:00:00.000Z" },
+      ],
+      search: null,
+      subscription: null,
+    };
+    await flushPromises();
+    expect(section.get('[data-testid="octavo-allowance-percent"]').text()).toBe(
+      "63%",
+    );
+    expect(section.text()).toContain("Weekly allowance · Resets");
+    expect(wrapper.find('[data-testid="cost-section"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="octavo-section"]').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain("$");
+
+    // A limit in money does not stop a conversation that spends none.
+    store.setCostLimit("session-cost", 0.1);
+    expect(store.isCostLimitReached("session-cost")).toBe(false);
+    useModelsStore().setSessionSelection("session-cost", {
+      providerId: "octavo",
+      modelId: "m1",
+    } as never);
+    await flushPromises();
+    expect(store.isCostLimitReached("session-cost")).toBe(true);
+    expect(wrapper.find('[data-testid="cost-section"]').exists()).toBe(true);
+    store.setCostLimit("session-cost", null);
+  });
+
   it("allows the active session to be compacted manually", async () => {
     const compactSession = vi.fn().mockResolvedValue({ compacted: true });
     Object.defineProperty(window, "pine", {

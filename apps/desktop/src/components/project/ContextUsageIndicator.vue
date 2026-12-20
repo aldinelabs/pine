@@ -6,6 +6,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { handleError } from "@/app/errors/errorHandler";
 import HelpGuideButton from "@/components/help/HelpGuideButton.vue";
+import OctavoAllowanceSummary from "@/components/octavo/OctavoAllowanceSummary.vue";
 import OctavoLimitsMenu from "@/components/octavo/OctavoLimitsMenu.vue";
 import OctavoUsageBar from "@/components/octavo/OctavoUsageBar.vue";
 import { Badge } from "@/components/ui/badge";
@@ -27,9 +28,11 @@ import { isDeepSeekModel, isDeepSeekPeakTime } from "@/lib/deepseekPeakHours";
 import { formatTokenCount } from "@/lib/format-token-count";
 import {
   findOctavoModelBudget,
+  OCTAVO_ACCOUNT_PROVIDER_ID,
   OCTAVO_PROVIDER_ID,
   type OctavoLimit,
 } from "@/shared/octavo";
+import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useAppearanceStore } from "@/stores/appearance";
 import { useCurrencyStore } from "@/stores/currency";
 import { useModelsStore } from "@/stores/models";
@@ -50,10 +53,26 @@ const DIVIDER_CLASS =
   "bg-border/50 -mx-1.5 my-1.5 data-[orientation=horizontal]:w-auto";
 const isOpen = ref(false);
 
-onMounted(() => void currencyStore.load());
+onMounted(() => {
+  void currencyStore.load();
+  void accountStore.connect();
+});
 
 const modelsStore = useModelsStore();
 const octavoStore = useOctavoStore();
+const accountStore = useAldineAccountStore();
+/** A plan is used in shares of it, so no amount of money belongs here. */
+const usesAccount = computed(
+  () =>
+    modelsStore.selectionFor(activeSession.value?.id)?.providerId ===
+    OCTAVO_ACCOUNT_PROVIDER_ID,
+);
+watch(
+  [isOpen, usesAccount, () => accountStore.isSignedIn],
+  ([open, account]) => {
+    if (open && account) void accountStore.loadUsage();
+  },
+);
 /** Octavo's limit only concerns a conversation that spends from it. */
 const usesOctavo = computed(
   () =>
@@ -183,7 +202,7 @@ const costLimit = computed(() => sessionStore.activeCostLimit);
 
 /** 0–100 share of the cost limit spent; null without a limit. */
 const costPercent = computed(() => {
-  if (costLimit.value == null || !usage.value) return null;
+  if (usesAccount.value || costLimit.value == null || !usage.value) return null;
   return Math.min(100, (usage.value.cost / costLimit.value) * 100);
 });
 
@@ -267,7 +286,7 @@ const costText = computed(() =>
  * pricing (local or custom models), and "$0.00" would read as "free".
  */
 const triggerCostText = computed(() => {
-  if (!appearanceStore.showCost) return null;
+  if (!appearanceStore.showCost || usesAccount.value) return null;
   const cost = usage.value?.cost ?? 0;
   if (!(cost > 0)) return null;
   const minimum = currencyStore.toUsd(0.01);
@@ -487,7 +506,15 @@ async function compactContext(): Promise<void> {
 
       <Separator :class="DIVIDER_CLASS" />
 
-      <Field data-testid="cost-section" class="gap-2 p-2.5">
+      <Field
+        v-if="usesAccount"
+        data-testid="octavo-allowance-section"
+        class="p-2.5"
+      >
+        <OctavoAllowanceSummary />
+      </Field>
+
+      <Field v-else data-testid="cost-section" class="gap-2 p-2.5">
         <div class="flex items-baseline justify-between gap-4">
           <FieldTitle class="block min-w-0 truncate">
             {{ t("project.composer.contextUsage.cost") }}

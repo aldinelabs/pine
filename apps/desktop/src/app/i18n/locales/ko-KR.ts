@@ -233,6 +233,76 @@ export default {
         unavailable: "지금은 사용량을 가져올 수 없습니다.",
       },
     },
+    aldineAccount: {
+      description:
+        "로그인하면 요금제로 Octavo의 모델과 웹 검색을 사용할 수 있습니다. 키는 필요 없습니다.",
+      signIn: "로그인",
+      signingIn: "브라우저에서 로그인을 완료하세요.",
+      signInOnComputer: "Pine을 실행 중인 컴퓨터에서 로그인하세요.",
+      signOut: "로그아웃",
+      signedOutOffline: "이 컴퓨터에서 로그아웃했습니다",
+      signedOutOfflineDescription:
+        "Aldine Account에 연결할 수 없어 서버의 로그인을 종료하지 못했습니다. 계정 페이지에서 종료할 수 있습니다.",
+      manageAccount: "계정 관리",
+      plan: "요금제",
+      free: "Free",
+      pro: "Pro",
+      upgrade: "Pro로 업그레이드",
+      manageSubscription: "구독 관리",
+      renewsOn: "{date}에 갱신됩니다.",
+      endsOn: "{date}에 종료되며, 이후 Free 요금제로 바뀝니다.",
+      pastDue:
+        "지난 결제에 실패했습니다. Pro를 유지하려면 결제 수단을 업데이트하세요.",
+      paused: "구독이 일시 중지되었습니다.",
+      month: "월간 사용 한도",
+      week: "주간 사용 한도",
+      search: "웹 검색",
+      used: "{percent} 사용",
+      limitReached: "이 한도를 모두 사용했습니다.",
+      pageDone: "로그인되었습니다",
+      pageDoneDescription: "이 페이지를 닫고 Pine으로 돌아가세요.",
+      pageFailed: "로그인하지 못했습니다",
+      pageFailedDescription: "Pine으로 돌아가 다시 로그인하세요.",
+      problem: {
+        timeout: "제시간에 로그인이 완료되지 않았습니다. 다시 시도하세요.",
+        denied: "브라우저에서 로그인이 거부되었습니다.",
+        unreachable:
+          "Aldine Account 또는 Octavo에 연결할 수 없습니다. 인터넷 연결을 확인하고 다시 시도하세요.",
+        "invalid-response":
+          "응답을 신뢰할 수 없어 Pine이 사용하지 않았습니다. 나중에 다시 시도하세요.",
+        "signed-out": "로그인이 만료되었습니다. 다시 로그인하세요.",
+        "no-secure-storage":
+          "이 시스템에는 로그인 정보를 안전하게 보관할 곳이 없어 로그인할 수 없습니다.",
+        blocked: "Octavo가 이 계정의 접근을 중단했습니다.",
+        "no-access":
+          "이 로그인에는 Octavo가 포함되지 않습니다. 로그아웃한 다음 다시 로그인하세요.",
+        "already-subscribed": "이 계정은 이미 Pro입니다.",
+        failed: "문제가 발생했습니다. 다시 시도하세요.",
+      },
+      requestProblem: {
+        signed_out:
+          "Aldine Account 로그인이 만료되었습니다. 설정 › Octavo에서 다시 로그인하세요.",
+        account_unreachable:
+          "Aldine Account에 연결할 수 없습니다. 인터넷 연결을 확인하고 다시 시도하세요.",
+        invalid_token:
+          "Octavo가 이 로그인을 받아들이지 않았습니다. 설정 › Octavo에서 Aldine Account에 다시 로그인하세요.",
+        insufficient_scope:
+          "이 로그인에는 Octavo가 포함되지 않습니다. 설정 › Octavo에서 Aldine Account를 로그아웃한 다음 다시 로그인하세요.",
+        account_blocked: "Octavo가 이 Aldine Account의 접근을 중단했습니다.",
+        invalid_request: "Octavo가 이 요청을 받아들일 수 없습니다.",
+        model_not_found:
+          "이 Aldine Account에서는 이 모델을 사용할 수 없습니다. 다른 모델을 선택하세요.",
+        already_subscribed: "이 Aldine Account는 이미 Octavo Pro입니다.",
+        usage_limit_reached: "Octavo 사용 한도를 모두 사용했습니다.",
+        search_limit_reached: "Octavo 웹 검색 한도를 모두 사용했습니다.",
+        rate_limited:
+          "지금 Octavo에 요청이 너무 많습니다. 잠시 후 다시 시도하세요.",
+        upstream_error:
+          "모델 제공자가 Octavo에 오류를 반환했습니다. 다시 시도하세요.",
+        unavailable:
+          "지금은 Octavo를 사용할 수 없습니다. 잠시 후 다시 시도하세요.",
+      },
+    },
     piProviders: {
       group: "Pi 제공자(CC Switch)",
       title: "Pi의 제공자 사용",

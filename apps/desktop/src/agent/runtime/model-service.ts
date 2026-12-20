@@ -420,6 +420,10 @@ export class PineModelService {
         modelCount: models.filter((model) => model.provider === provider.id)
           .length,
         ...(fromPi ? { source: "pi" as const, readOnly: true } : {}),
+        // It comes and goes with the sign-in, which Octavo's settings manage.
+        ...(provider.id === OCTAVO_ACCOUNT_PROVIDER_ID
+          ? { readOnly: true }
+          : {}),
       };
     });
     const defaultProvider = settings.getDefaultProvider();

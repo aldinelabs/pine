@@ -237,6 +237,80 @@ export default {
         unavailable: "Die Nutzung ist gerade nicht verfügbar.",
       },
     },
+    aldineAccount: {
+      description:
+        "Melde dich an, um die Modelle und die Websuche von Octavo mit einem Tarif zu nutzen. Ein Schlüssel ist nicht nötig.",
+      signIn: "Anmelden",
+      signingIn: "Schließe die Anmeldung im Browser ab.",
+      signInOnComputer: "Melde dich auf dem Computer an, auf dem Pine läuft.",
+      signOut: "Abmelden",
+      signedOutOffline: "Auf diesem Computer abgemeldet",
+      signedOutOfflineDescription:
+        "Aldine Account war nicht erreichbar, daher besteht die Anmeldung dort noch. Du kannst sie auf der Kontoseite beenden.",
+      manageAccount: "Konto verwalten",
+      plan: "Tarif",
+      free: "Free",
+      pro: "Pro",
+      upgrade: "Auf Pro upgraden",
+      manageSubscription: "Abo verwalten",
+      renewsOn: "Verlängert sich am {date}.",
+      endsOn: "Endet am {date}. Danach gilt der Tarif Free.",
+      pastDue:
+        "Die letzte Zahlung ist fehlgeschlagen. Aktualisiere die Zahlungsmethode, um Pro zu behalten.",
+      paused: "Das Abo ist pausiert.",
+      month: "Monatskontingent",
+      week: "Wochenkontingent",
+      search: "Websuche",
+      used: "{percent} verbraucht",
+      limitReached: "Dieses Kontingent ist aufgebraucht.",
+      pageDone: "Du bist angemeldet",
+      pageDoneDescription:
+        "Du kannst diese Seite schließen und zu Pine zurückkehren.",
+      pageFailed: "Nicht angemeldet",
+      pageFailedDescription: "Kehre zu Pine zurück und melde dich erneut an.",
+      problem: {
+        timeout:
+          "Die Anmeldung wurde nicht rechtzeitig abgeschlossen. Versuche es erneut.",
+        denied: "Die Anmeldung wurde im Browser abgelehnt.",
+        unreachable:
+          "Aldine Account oder Octavo ist nicht erreichbar. Prüfe die Internetverbindung und versuche es erneut.",
+        "invalid-response":
+          "Die Antwort war nicht vertrauenswürdig, daher hat Pine sie nicht verwendet. Versuche es später erneut.",
+        "signed-out": "Die Anmeldung ist abgelaufen. Melde dich erneut an.",
+        "no-secure-storage":
+          "Dieses System hat keinen sicheren Ort für die Anmeldedaten, daher ist keine Anmeldung möglich.",
+        blocked: "Octavo hat den Zugriff für dieses Konto gesperrt.",
+        "no-access":
+          "Diese Anmeldung umfasst Octavo nicht. Melde dich ab und dann erneut an.",
+        "already-subscribed": "Dieses Konto hat bereits Pro.",
+        failed: "Etwas ist schiefgelaufen. Versuche es erneut.",
+      },
+      requestProblem: {
+        signed_out:
+          "Die Anmeldung bei Aldine Account ist abgelaufen. Melde dich unter Einstellungen › Octavo erneut an.",
+        account_unreachable:
+          "Aldine Account ist nicht erreichbar. Prüfe die Internetverbindung und versuche es erneut.",
+        invalid_token:
+          "Octavo hat diese Anmeldung nicht akzeptiert. Melde dich unter Einstellungen › Octavo erneut bei Aldine Account an.",
+        insufficient_scope:
+          "Diese Anmeldung umfasst Octavo nicht. Melde dich unter Einstellungen › Octavo von Aldine Account ab und dann erneut an.",
+        account_blocked:
+          "Octavo hat den Zugriff für diesen Aldine Account gesperrt.",
+        invalid_request: "Octavo konnte diese Anfrage nicht annehmen.",
+        model_not_found:
+          "Octavo bietet dieses Modell für deinen Aldine Account nicht an. Wähle ein anderes Modell.",
+        already_subscribed: "Dieser Aldine Account hat bereits Octavo Pro.",
+        usage_limit_reached: "Dein Octavo-Kontingent ist aufgebraucht.",
+        search_limit_reached:
+          "Dein Octavo-Kontingent für die Websuche ist aufgebraucht.",
+        rate_limited:
+          "Octavo erhält gerade zu viele Anfragen. Versuche es gleich noch einmal.",
+        upstream_error:
+          "Der Modellanbieter hat Octavo einen Fehler gemeldet. Versuche es erneut.",
+        unavailable:
+          "Octavo ist gerade nicht verfügbar. Versuche es in Kürze erneut.",
+      },
+    },
     piProviders: {
       group: "Pi-Anbieter (CC Switch)",
       title: "Anbieter aus Pi verwenden",

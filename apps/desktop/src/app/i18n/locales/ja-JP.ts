@@ -236,6 +236,80 @@ export default {
         unavailable: "現在、使用量を取得できません。",
       },
     },
+    aldineAccount: {
+      description:
+        "サインインすると、Octavo のモデルとウェブ検索をプランで利用できます。キーは不要です。",
+      signIn: "サインイン",
+      signingIn: "ブラウザでサインインを完了してください。",
+      signInOnComputer:
+        "Pine を実行しているコンピュータでサインインしてください。",
+      signOut: "サインアウト",
+      signedOutOffline: "このコンピュータからサインアウトしました",
+      signedOutOfflineDescription:
+        "Aldine Account に接続できず、サーバー側のサインインを終了できませんでした。アカウントページで終了できます。",
+      manageAccount: "アカウントを管理",
+      plan: "プラン",
+      free: "Free",
+      pro: "Pro",
+      upgrade: "Pro にアップグレード",
+      manageSubscription: "サブスクリプションを管理",
+      renewsOn: "{date} に更新されます。",
+      endsOn: "{date} に終了し、その後は Free プランになります。",
+      pastDue:
+        "前回の支払いに失敗しました。Pro を継続するには支払い方法を更新してください。",
+      paused: "サブスクリプションは一時停止中です。",
+      month: "月間の利用枠",
+      week: "週間の利用枠",
+      search: "ウェブ検索",
+      used: "{percent} 使用済み",
+      limitReached: "この利用枠を使い切りました。",
+      pageDone: "サインインしました",
+      pageDoneDescription: "このページを閉じて Pine に戻ってください。",
+      pageFailed: "サインインできませんでした",
+      pageFailedDescription: "Pine に戻って、もう一度サインインしてください。",
+      problem: {
+        timeout:
+          "時間内にサインインが完了しませんでした。もう一度お試しください。",
+        denied: "ブラウザでサインインが拒否されました。",
+        unreachable:
+          "Aldine Account または Octavo に接続できません。インターネット接続を確認して、もう一度お試しください。",
+        "invalid-response":
+          "応答を確認できなかったため、Pine は使用しませんでした。しばらくしてからもう一度お試しください。",
+        "signed-out":
+          "サインインの有効期限が切れました。もう一度サインインしてください。",
+        "no-secure-storage":
+          "このシステムにはサインイン情報を安全に保存する場所がないため、サインインできません。",
+        blocked: "Octavo はこのアカウントのアクセスを停止しています。",
+        "no-access":
+          "このサインインには Octavo が含まれていません。サインアウトしてから、もう一度サインインしてください。",
+        "already-subscribed": "このアカウントはすでに Pro です。",
+        failed: "問題が発生しました。もう一度お試しください。",
+      },
+      requestProblem: {
+        signed_out:
+          "Aldine Account のサインインの有効期限が切れました。「設定 › Octavo」でもう一度サインインしてください。",
+        account_unreachable:
+          "Aldine Account に接続できません。インターネット接続を確認して、もう一度お試しください。",
+        invalid_token:
+          "Octavo がこのサインインを受け付けませんでした。「設定 › Octavo」で Aldine Account にもう一度サインインしてください。",
+        insufficient_scope:
+          "このサインインには Octavo が含まれていません。「設定 › Octavo」で Aldine Account からサインアウトし、もう一度サインインしてください。",
+        account_blocked:
+          "Octavo はこの Aldine Account のアクセスを停止しています。",
+        invalid_request: "Octavo はこのリクエストを受け付けられませんでした。",
+        model_not_found:
+          "このモデルはお使いの Aldine Account では利用できません。別のモデルを選んでください。",
+        already_subscribed: "この Aldine Account はすでに Octavo Pro です。",
+        usage_limit_reached: "Octavo の利用枠を使い切りました。",
+        search_limit_reached: "Octavo のウェブ検索の利用枠を使い切りました。",
+        rate_limited:
+          "Octavo へのリクエストが多すぎます。しばらくしてからもう一度お試しください。",
+        upstream_error:
+          "モデルプロバイダが Octavo にエラーを返しました。もう一度お試しください。",
+        unavailable:
+          "Octavo は現在利用できません。しばらくしてからもう一度お試しください。",
+      },
+    },
     piProviders: {
       group: "Pi のプロバイダー（CC Switch）",
       title: "Pi のプロバイダーを使う",

@@ -110,6 +110,8 @@ import {
 } from "@/shared/webService";
 import ModifierShortcut from "@/components/window/ModifierShortcut.vue";
 import { useCurrencyStore } from "@/stores/currency";
+import { useAldineAccountStore } from "@/stores/aldineAccount";
+import { OCTAVO_PROVIDER_NAME } from "@/shared/octavo";
 import { useModelsStore } from "@/stores/models";
 import { useFirstUseHintsStore } from "@/stores/firstUseHints";
 import { useUserProfileStore } from "@/stores/userProfile";
@@ -179,6 +181,8 @@ const hasUsers = isDesktop && window.pine?.users !== undefined;
 const appearanceStore = useAppearanceStore();
 const firstUseHints = useFirstUseHintsStore();
 const modelsStore = useModelsStore();
+const accountStore = useAldineAccountStore();
+onMounted(() => void accountStore.connect());
 const userProfileStore = useUserProfileStore();
 const currencyStore = useCurrencyStore();
 void currencyStore.load();
@@ -2298,7 +2302,11 @@ defineExpose({ open });
                                 service:
                                   WEB_PROVIDERS[webService.provider].name,
                               })
-                            : t("preferences.toolGroups.web.keyMissing")
+                            : accountStore.isSignedIn
+                              ? t("preferences.toolGroups.web.using", {
+                                  service: OCTAVO_PROVIDER_NAME,
+                                })
+                              : t("preferences.toolGroups.web.keyMissing")
                         }}
                       </span>
                     </template>
