@@ -24,3 +24,9 @@ export interface SessionRow {
 }
 export type RowMotion = "enter" | "leave";
 export type DisplayRow = SessionRow & { motion?: RowMotion };
+
+/** Whether two rows would be drawn the same. */
+export function isSameRow(left: DisplayRow, right: DisplayRow): boolean {
+  const keys = Object.keys({ ...left, ...right }) as (keyof DisplayRow)[];
+  return keys.every((key) => left[key] === right[key]);
+}

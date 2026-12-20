@@ -4,6 +4,7 @@ import { createMemoryHistory, createRouter } from "vue-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { h } from "vue";
 import { SidebarProvider } from "@/components/ui/sidebar";
+import SessionHistoryRows from "@/components/project/SessionHistoryRows.vue";
 import { useAutomationsStore } from "@/stores/automations";
 import { useHelpStore } from "@/stores/help";
 import {
@@ -887,6 +888,54 @@ describe("AllProjectsSessionList", () => {
       await flushPromises();
       // Straight to five: no rows linger from the longer list.
       expect(wrapper.findAll(`[data-project-id="${pine.id}"]`)).toHaveLength(5);
+      wrapper.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("settles a fold in one step and leaves other lists' rows alone", async () => {
+    setReducedMotion(false);
+    vi.useFakeTimers();
+    try {
+      const parent = { ...sessions[0], id: "parent" };
+      const children = Array.from({ length: 4 }, (_, index) => ({
+        ...sessions[0],
+        id: `child-${index}`,
+      }));
+      const { wrapper } = await mountList({
+        projects: [
+          noProject,
+          {
+            ...pine,
+            sessionParents: Object.fromEntries(
+              children.map((child) => [child.id, parent.id]),
+            ),
+          },
+        ],
+        sessions: [parent, ...children, sessions[1]],
+      });
+      const rowsOf = (sessionId: string) =>
+        wrapper
+          .findAllComponents(SessionHistoryRows)
+          .map((list) => list.props("rows"))
+          .find((rows) => rows.some(({ session }) => session.id === sessionId));
+      const otherRows = rowsOf(sessions[1].id);
+      expect(otherRows).toBeDefined();
+
+      for (const open of [false, true]) {
+        const timers = vi.getTimerCount();
+        useSessionHistoryStore().setOpen(parent.id, open);
+        await flushPromises();
+        // A timer per row would render the whole list once for each of them.
+        expect(vi.getTimerCount() - timers).toBe(1);
+        vi.advanceTimersByTime(500);
+        await flushPromises();
+        expect(rowsOf(parent.id)).toHaveLength(open ? 5 : 1);
+        expect(rowsOf(parent.id)?.some(({ motion }) => motion)).toBe(false);
+        // The same array, so the rows of other projects do not render again.
+        expect(rowsOf(sessions[1].id)).toBe(otherRows);
+      }
       wrapper.unmount();
     } finally {
       vi.useRealTimers();

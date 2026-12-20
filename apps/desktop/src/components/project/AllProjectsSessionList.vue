@@ -65,6 +65,7 @@ import ProjectDeleteDialog from "@/components/project/ProjectDeleteDialog.vue";
 import ProjectDialog from "@/components/project/ProjectDialog.vue";
 import {
   SESSION_TREE_ROW_CLASS,
+  isSameRow,
   type DisplayRow,
   type RowMotion,
   type SessionRow,
@@ -151,6 +152,8 @@ const activeSessionId = computed(() =>
     ? activeSessionTab.value.sessionId
     : null,
 );
+/** One array for every project without folders, so its rows see no change. */
+const NO_GROUPS: PineSessionGroup[] = [];
 /** Every project's lists, and the rows its pinned sessions add to Pinned. */
 const sessionTree = computed(() => {
   const pinned: { pinnedAt: string; rows: SessionRow[] }[] = [];
@@ -207,7 +210,7 @@ const sessionTree = computed(() => {
     for (const session of topLevel)
       if (pins[session.id])
         pinned.push({ pinnedAt: pins[session.id], rows: rowsOf([session]) });
-    const groups = project.sessionGroups ?? [];
+    const groups = project.sessionGroups ?? NO_GROUPS;
     const folders = groups.map((group) => {
       const sessionIds = new Set(group.sessionIds);
       return {
@@ -261,7 +264,8 @@ interface LeavingRow {
   row: SessionRow;
   index: number;
 }
-const leavingRows = shallowRef(new Map<string, LeavingRow[]>());
+type LeavingRows = Map<string, LeavingRow[]>;
+const leavingRows = shallowRef<LeavingRows>(new Map());
 const enteringIds = shallowRef(new Set<string>());
 let previousRows = new Map<string, SessionRow[]>();
 /*
@@ -308,52 +312,74 @@ watch(
       }
     }
     const animate = rowsSettled && !prefersReducedMotion();
+    const leaving: LeavingRows = new Map();
+    const entering: string[] = [];
     for (const [listId, rows] of animate ? next : []) {
       const before = previousRows.get(listId);
       if (!before || !steady.has(listId)) continue;
       const now = new Set(rows.map((row) => row.session.id));
       const then = new Set(before.map((row) => row.session.id));
-      before.forEach((row, index) => {
-        if (!now.has(row.session.id)) foldOut(listId, row, index);
-      });
+      const left = before.flatMap((row, index) =>
+        now.has(row.session.id) ? [] : [{ row, index }],
+      );
+      if (left.length) leaving.set(listId, left);
       for (const row of rows)
-        if (!then.has(row.session.id)) foldIn(row.session.id);
+        if (!then.has(row.session.id)) entering.push(row.session.id);
     }
+    if (leaving.size) foldOut(leaving);
+    if (entering.length) foldIn(entering);
     previousRows = next;
     previouslyOpen = open;
   },
   { immediate: true },
 );
 
-function foldOut(listId: string, row: SessionRow, index: number) {
-  const entry = { row, index };
-  const sessionId = row.session.id;
-  const others = (list: LeavingRow[] = []) =>
-    list.filter((item) => item.row.session.id !== sessionId);
+/*
+ * Rows that leave or appear together settle together: every change here renders
+ * the whole list again, so a timer per row would stall the end of the fold
+ * once for each of them.
+ */
+function foldOut(leaving: LeavingRows) {
   const map = new Map(leavingRows.value);
-  map.set(listId, [...others(map.get(listId)), entry]);
+  for (const [listId, entries] of leaving) {
+    const ids = new Set(entries.map(({ row }) => row.session.id));
+    const others = (map.get(listId) ?? []).filter(
+      ({ row }) => !ids.has(row.session.id),
+    );
+    map.set(listId, [...others, ...entries]);
+  }
   leavingRows.value = map;
   setTimeout(() => {
     const after = new Map(leavingRows.value);
-    // A later fold-out of the same row restarted the clock; it ends that one.
-    if (!after.get(listId)?.includes(entry)) return;
-    const rest = others(after.get(listId));
-    if (rest.length) after.set(listId, rest);
-    else after.delete(listId);
+    for (const [listId, entries] of leaving) {
+      // A later fold-out of the same row replaced its entry; that one ends it.
+      const rest = (after.get(listId) ?? []).filter(
+        (entry) => !entries.includes(entry),
+      );
+      if (rest.length) after.set(listId, rest);
+      else after.delete(listId);
+    }
     leavingRows.value = after;
   }, DURATION_MS);
 }
 
-function foldIn(sessionId: string) {
-  enteringIds.value = new Set(enteringIds.value).add(sessionId);
+function foldIn(sessionIds: string[]) {
+  enteringIds.value = new Set([...enteringIds.value, ...sessionIds]);
   setTimeout(() => {
     const after = new Set(enteringIds.value);
-    after.delete(sessionId);
+    for (const sessionId of sessionIds) after.delete(sessionId);
     enteringIds.value = after;
   }, DURATION_MS);
 }
 
-/** A list's rows plus the ones still folding out of it. */
+/** What each list showed last; see `displayRows`. */
+const shownRows = new Map<string, DisplayRow[]>();
+
+/**
+ * A list's rows plus the ones still folding out of it. Expanding one list
+ * builds the rows of all of them anew; a list whose rows are the same gets the
+ * array it had, so its rows do not render again.
+ */
 function displayRows(listId: string, rows: SessionRow[]): DisplayRow[] {
   const shown: DisplayRow[] = rows.map((row) =>
     enteringIds.value.has(row.session.id) ? { ...row, motion: "enter" } : row,
@@ -365,6 +391,13 @@ function displayRows(listId: string, rows: SessionRow[]): DisplayRow[] {
         ...row,
         motion: "leave",
       });
+  const last = shownRows.get(listId);
+  if (
+    last?.length === shown.length &&
+    shown.every((row, index) => isSameRow(row, last[index]))
+  )
+    return last;
+  shownRows.set(listId, shown);
   return shown;
 }
 
