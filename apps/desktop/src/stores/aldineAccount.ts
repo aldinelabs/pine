@@ -26,20 +26,7 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
   const usageUpdatedAt = ref<number | null>(null);
   const usageProblem = ref<AldineAccountProblem | null>(null);
   const isLoadingUsage = ref(false);
-  /**
-   * Free takes no new accounts and this one has no Pro. Octavo then tells
-   * that everything is used and nothing returns, which is not how it reads.
-   */
-  const isPlanClosed = computed(() => {
-    const current = usage.value;
-    return (
-      current?.plan === "free" &&
-      !current.subscription &&
-      [...current.windows, ...(current.search ? [current.search] : [])].every(
-        ({ usedPercent, resetsAt }) => usedPercent >= 100 && resetsAt === null,
-      )
-    );
-  });
+  const isPlanClosed = computed(() => usage.value?.closed === true);
   let stopListening: (() => void) | undefined;
   let usageRequest = 0;
   /** The plan before a page that may change it was opened. */

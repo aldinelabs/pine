@@ -11,6 +11,8 @@ import {
 describe("usage", () => {
   it("reads the plan, the windows and the subscription", () => {
     expect(parsePlanUsage(FAKE_USAGE)).toEqual(FAKE_USAGE);
+    expect(parsePlanUsage({ ...FAKE_USAGE, open: true })).toEqual(FAKE_USAGE);
+    expect(parsePlanUsage({ ...FAKE_USAGE, open: false })?.closed).toBe(true);
     expect(
       parsePlanUsage({
         plan: "pro",

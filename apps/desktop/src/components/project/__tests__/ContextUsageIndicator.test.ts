@@ -86,6 +86,7 @@ describe("ContextUsageIndicator", () => {
 
     account.usage = {
       plan: "free",
+      closed: true,
       windows: [{ id: "month", usedPercent: 100, resetsAt: null }],
       search: null,
       subscription: null,
