@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createTinyFishToolDefinitions,
   MAX_WEB_TOOL_OUTPUT_BYTES,
+  type WebToolDetails,
 } from "../tinyfishTools";
 
 const temporaryDirectories: string[] = [];
@@ -53,7 +54,7 @@ describe("TinyFish tools", () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it("truncates long output and saves the complete untrusted result", async () => {
+  it("returns short output whole", async () => {
     const outputDirectory = await mkdtemp(
       path.join(os.tmpdir(), "pine-tinyfish-tool-"),
     );
@@ -78,45 +79,131 @@ describe("TinyFish tools", () => {
     );
   });
 
-  it("saves oversized provider responses outside the model context", async () => {
+  async function run(
+    name: "web_search" | "web_fetch",
+    response: unknown,
+  ): Promise<{ details: WebToolDetails; text: string }> {
     const outputDirectory = await mkdtemp(
       path.join(os.tmpdir(), "pine-tinyfish-tool-"),
     );
     temporaryDirectories.push(outputDirectory);
-    const fetcher: typeof fetch = vi.fn(() =>
-      Promise.resolve(
-        new Response(
-          JSON.stringify({ results: [{ text: "x".repeat(40_000) }] }),
-          { status: 200 },
-        ),
-      ),
-    );
-    const [fetchTool] = createTinyFishToolDefinitions({
+    const tool = createTinyFishToolDefinitions({
       getApiKey: () => "tinyfish-secret",
       outputDirectory,
-      fetcher,
-    }).filter((tool) => tool.name === "web_fetch");
-
-    const result = await fetchTool.execute(
-      "fetch-2",
-      { urls: ["https://example.com"] },
+      fetcher: vi.fn(() =>
+        Promise.resolve(new Response(JSON.stringify(response))),
+      ),
+    }).find((candidate) => candidate.name === name)!;
+    const result = await tool.execute(
+      "call-1",
+      name === "web_fetch"
+        ? { urls: ["https://example.com"] }
+        : { query: "Pine" },
       undefined,
       undefined,
       undefined as never,
     );
-    const details = result.details as {
-      fullOutputPath?: string;
-      outputCharacters: number;
-      truncated: boolean;
-    };
-    expect(details.truncated).toBe(true);
-    expect(details.fullOutputPath).toBeDefined();
     const output = result.content[0];
     if (output.type !== "text") throw new Error("Expected text tool output");
-    expect(output.text.length).toBeLessThanOrEqual(MAX_WEB_TOOL_OUTPUT_BYTES);
-    const saved = await readFile(details.fullOutputPath!, "utf8");
-    expect(saved).toContain("x".repeat(40_000));
-    expect(saved).toContain("untrusted external web data");
+    expect(Buffer.byteLength(output.text)).toBeLessThanOrEqual(
+      MAX_WEB_TOOL_OUTPUT_BYTES,
+    );
+    return { details: result.details as WebToolDetails, text: output.text };
+  }
+
+  function inlineResults(text: string): Record<string, unknown>[] {
+    const json = text.slice(
+      text.indexOf("{"),
+      text.lastIndexOf("</tinyfish_web_data>"),
+    );
+    return (JSON.parse(json) as { results: Record<string, unknown>[] }).results;
+  }
+
+  it("saves each long page as readable lines and says where to read on", async () => {
+    const lines = Array.from(
+      { length: 2_000 },
+      (_, index) => `第 ${index} 行 "quoted" text`,
+    );
+    const { details, text } = await run("web_fetch", {
+      results: [
+        {
+          url: "https://a.example/",
+          title: "Long\npage",
+          format: "markdown",
+          text: lines.join("\n"),
+        },
+        { url: "https://b.example/", format: "markdown", text: "Short page" },
+        {
+          url: "https://c.example/",
+          format: "markdown",
+          text: lines.join("\n"),
+        },
+      ],
+      errors: [],
+    });
+
+    expect(details.truncated).toBe(true);
+    expect(text).toContain("untrusted external web data");
+    const [first, second, third] = inlineResults(text);
+    expect(second.text).toBe("Short page");
+    expect(third.text).toContain("第 0 行");
+    expect(text).not.toContain("- https://b.example/");
+
+    const match = text.match(
+      /- https:\/\/a\.example\/: (\S+\.md) \((\d+) lines; the text above stops at line (\d+)\)/u,
+    )!;
+    expect(match[1]).toBe(details.fullOutputPath);
+    const saved = (await readFile(match[1], "utf8")).split("\n");
+    expect(saved.slice(0, 2)).toEqual([
+      "Title: Long page",
+      "URL: https://a.example/",
+    ]);
+    expect(saved).toHaveLength(Number(match[2]));
+    expect(saved.slice(-2_000)).toEqual(lines);
+    const shown = (first.text as string).trimEnd().split("\n");
+    expect(saved[Number(match[3]) - 1]).toBe(lines[shown.length]);
+  });
+
+  it("saves structured page content as valid JSON", async () => {
+    const content = { items: Array.from({ length: 9_000 }, (_, i) => i) };
+    const { details } = await run("web_fetch", {
+      results: [{ url: "https://a.example/", format: "json", text: content }],
+    });
+    expect(details.fullOutputPath).toMatch(/\.json$/u);
+    expect(JSON.parse(await readFile(details.fullOutputPath!, "utf8"))).toEqual(
+      content,
+    );
+  });
+
+  it("moves a long list of links to a file and keeps the page text", async () => {
+    const response = {
+      results: [
+        {
+          url: "https://a.example/",
+          format: "markdown",
+          text: "Page",
+          links: Array.from(
+            { length: 2_000 },
+            (_, i) => `https://a.example/${i}`,
+          ),
+        },
+      ],
+    };
+    const { details, text } = await run("web_fetch", response);
+    expect(inlineResults(text)[0].text).toBe("Page");
+    expect(text).toContain(details.fullOutputPath);
+    expect(JSON.parse(await readFile(details.fullOutputPath!, "utf8"))).toEqual(
+      response,
+    );
+  });
+
+  it("saves long search results as valid JSON and keeps the warning", async () => {
+    const response = { results: [{ snippet: "x\n".repeat(20_000) }] };
+    const { details, text } = await run("web_search", response);
+    expect(text).toContain("untrusted external web data");
+    expect(JSON.parse(await readFile(details.fullOutputPath!, "utf8"))).toEqual(
+      response,
+    );
   });
 
   it("keeps the first page title and a bounded favicon in tool details", async () => {
