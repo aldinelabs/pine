@@ -145,7 +145,6 @@ void currencyStore.load();
               {{ formatOctavoPrice(pack.prices, currencyStore.wanted, locale) }}
             </span>
             <Button
-              variant="outline"
               size="sm"
               :disabled="pending !== null"
               :aria-label="
