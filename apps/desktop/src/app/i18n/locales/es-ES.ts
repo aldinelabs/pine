@@ -269,6 +269,7 @@ export default {
         "Pine abrirá tu navegador para iniciar sesión. Después podrás usar los modelos y la búsqueda web de Octavo sin clave.",
       usedShort: "{percent} usado",
       creditsShort: "Con créditos",
+      name: "Aldine Account",
       description:
         "Inicia sesión para usar los modelos y la búsqueda web de Octavo con un plan. No hace falta ninguna clave.",
       signIn: "Iniciar sesión",

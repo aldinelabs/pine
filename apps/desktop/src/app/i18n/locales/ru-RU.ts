@@ -266,6 +266,7 @@ export default {
         "Pine откроет браузер для входа. После этого модели и веб-поиск Octavo доступны без ключа.",
       usedShort: "Расход {percent}",
       creditsShort: "За баллы",
+      name: "Aldine Account",
       description:
         "Войдите, чтобы пользоваться моделями и веб-поиском Octavo по тарифу. Ключ не нужен.",
       signIn: "Войти",

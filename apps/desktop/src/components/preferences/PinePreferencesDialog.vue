@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProviderIcon from "@/components/models/ProviderIcon.vue";
 import OctavoInUseIcon from "@/components/preferences/OctavoInUseIcon.vue";
 import { useModelNotices } from "@/composables/useModelNotices";
 import { isDesktopClient } from "@/lib/clientRuntime";
@@ -11,7 +12,6 @@ import {
   ChevronRightIcon,
   BotIcon,
   FolderKanbanIcon,
-  GaugeIcon,
   InfoIcon,
   MonitorSmartphoneIcon,
   SettingsIcon,
@@ -25,6 +25,7 @@ import { storeToRefs } from "pinia";
 import type { Component } from "vue";
 import {
   computed,
+  h,
   nextTick,
   onBeforeUnmount,
   onMounted,
@@ -378,6 +379,9 @@ watch(hasOctavo, (shown) => {
     activeSection.value = "general";
 });
 
+/** Aldine's logo, in the text colour like the other icons. */
+const AldineIcon = () => h(ProviderIcon, { providerId: "octavo", mono: true });
+
 const sections = computed<
   { icon: Component; id: PreferenceSection; label: string }[]
 >(() => [
@@ -399,7 +403,7 @@ const sections = computed<
   ...(hasOctavo.value
     ? [
         {
-          icon: GaugeIcon,
+          icon: AldineIcon,
           id: "octavo" as const,
           label: t("preferences.sections.octavo"),
         },

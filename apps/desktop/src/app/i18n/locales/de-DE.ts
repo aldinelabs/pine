@@ -267,6 +267,7 @@ export default {
         "Pine öffnet dafür deinen Browser. Danach nutzt du die Modelle und die Websuche von Octavo ohne Schlüssel.",
       usedShort: "{percent} genutzt",
       creditsShort: "Nutzt Credits",
+      name: "Aldine Account",
       description:
         "Melde dich an, um die Modelle und die Websuche von Octavo mit einem Tarif zu nutzen. Ein Schlüssel ist nicht nötig.",
       signIn: "Anmelden",

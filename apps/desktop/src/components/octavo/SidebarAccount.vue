@@ -25,10 +25,7 @@ import { Spinner } from "@/components/ui/spinner";
 import UserAvatar from "@/components/users/UserAvatar.vue";
 import { useOctavoAllowanceFormat } from "@/composables/useOctavoAllowanceFormat";
 import { isDesktopClient } from "@/lib/clientRuntime";
-import {
-  ALDINE_ACCOUNT_NAME,
-  type AldineAccountProblem,
-} from "@/shared/aldineAccount";
+import type { AldineAccountProblem } from "@/shared/aldineAccount";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 
 /**
@@ -47,7 +44,10 @@ const isAsking = ref(false);
 
 const isSigningIn = computed(() => store.status?.state === "signing-in");
 const name = computed(
-  () => store.status?.name ?? store.status?.email ?? ALDINE_ACCOUNT_NAME,
+  () =>
+    store.status?.name ??
+    store.status?.email ??
+    t("preferences.aldineAccount.name"),
 );
 
 const visibility = useDocumentVisibility();

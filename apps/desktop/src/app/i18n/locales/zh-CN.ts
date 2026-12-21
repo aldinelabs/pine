@@ -249,6 +249,7 @@ export default {
         "Pine 会打开浏览器完成登录。登录后无需密钥，即可使用 Octavo 的模型和联网搜索。",
       usedShort: "已用 {percent}",
       creditsShort: "正在使用点数",
+      name: "Aldine 账户",
       description: "登录后即可按套餐使用 Octavo 的模型和联网搜索，无需密钥。",
       signIn: "登录",
       signingIn: "请在浏览器中完成登录。",
