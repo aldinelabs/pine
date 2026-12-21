@@ -584,6 +584,27 @@ describe("ProjectToolCallDialog", () => {
     skill.unmount();
   });
 
+  it.each(["reviewing", "awaiting-user"] as const)(
+    "shows a call stopped while %s as stopped",
+    async (state) => {
+      const wrapper = mountMarker("judge");
+      await wrapper.setProps({
+        toolCall: {
+          ...wrapper.props("toolCall"),
+          status: "error",
+          stopped: true,
+          approval: { state },
+        },
+      });
+      await wrapper.get('button[data-slot="marker"]').trigger("click");
+      const badge = document.body.querySelector(
+        '[data-slot="dialog-content"] [data-slot="badge"]',
+      );
+      expect(badge?.textContent?.trim()).toBe("已停止");
+      wrapper.unmount();
+    },
+  );
+
   it.each(["judge", "user"] as const)(
     "distinguishes %s denials from execution failures",
     async (decidedBy) => {

@@ -1043,6 +1043,18 @@ describe("PineAgentRuntime", () => {
       }
     });
 
+    it("never shows a card for a call that was already aborted", async () => {
+      const harness = approvalHarness();
+      try {
+        await expect(
+          harness.request({ signal: AbortSignal.abort() }),
+        ).resolves.toEqual({ kind: "deny", reason: "aborted" });
+        expect(pendingCount(harness)).toBe(0);
+      } finally {
+        await harness.runtime.dispose();
+      }
+    });
+
     it("never shows a card when the runtime is disposed while waiting", async () => {
       useTimers();
       const harness = approvalHarness();

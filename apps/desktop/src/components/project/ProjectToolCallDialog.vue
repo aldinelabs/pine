@@ -95,6 +95,8 @@ const statusKey = computed<StatusKey>(() => {
         ? "sandboxDenied"
         : "userApprovalDenied";
   }
+  // Stopped during its approval, a call keeps the state it was in then.
+  if (props.toolCall.stopped) return "stopped";
   if (props.reviewing || props.toolCall.approval?.state === "reviewing") {
     return "reviewing";
   }
@@ -104,7 +106,6 @@ const statusKey = computed<StatusKey>(() => {
   ) {
     return "awaitingApproval";
   }
-  if (props.toolCall.stopped) return "stopped";
   return props.toolCall.status;
 });
 

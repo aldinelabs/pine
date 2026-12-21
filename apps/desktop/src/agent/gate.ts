@@ -561,6 +561,13 @@ export class AutoReviewGate implements ToolGate {
         0,
         this.consecutiveEscalations - pending.length,
       );
+      // The user stopped the turn: nobody is left to decide for.
+      if (pending.some(({ input }) => input.signal?.aborted)) {
+        for (const { index } of pending)
+          decisions[index] = { kind: "deny", reason: "aborted" };
+        await Promise.all(userFallbacks);
+        return decisions as GateDecision[];
+      }
       const message = error instanceof Error ? error.message : String(error);
       const reason = `${AUTO_REVIEW_UNAVAILABLE_PREFIX}${message}`;
       if (this.autonomous) {

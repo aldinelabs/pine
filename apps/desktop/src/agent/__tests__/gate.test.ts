@@ -747,6 +747,29 @@ describe("AutoReviewGate", () => {
     expect(mocks.judge).toHaveBeenCalledTimes(1);
   });
 
+  it.each([false, true])(
+    "ends a review the user stopped without a card or a failure (autonomous: %s)",
+    async (autonomous) => {
+      const { host, mocks } = createHost();
+      const controller = new AbortController();
+      mocks.judge.mockImplementation(() => {
+        controller.abort();
+        return Promise.reject(new Error("aborted"));
+      });
+      const gate = new AutoReviewGate(host, autonomous);
+
+      await expect(
+        gate.reviewBashCommand({
+          toolCallId: "t1",
+          command: "rm -rf build",
+          signal: controller.signal,
+        }),
+      ).resolves.toEqual({ kind: "deny", reason: "aborted" });
+      expect(mocks.requestUserApproval).not.toHaveBeenCalled();
+      expect(mocks.recordApprovalDecision).not.toHaveBeenCalled();
+    },
+  );
+
   it("does not count reviewer outages toward the escalation streak", async () => {
     const { host, mocks } = createHost();
     mocks.judge.mockRejectedValue(new Error("provider down"));

@@ -3360,6 +3360,9 @@ export class PineAgentRuntime {
         kind: "deny",
         reason: SIDE_CHAT_APPROVAL_REASON,
       });
+    // The listener below only hears of a stop that is still to come.
+    if (request.signal?.aborted)
+      return Promise.resolve({ kind: "deny", reason: "aborted" });
     const sessionId = live.session.sessionId;
     const requestId = randomUUID();
     return new Promise<GateDecision>((resolve) => {
@@ -4044,11 +4047,13 @@ export class PineAgentRuntime {
       return rulings;
     } catch (error) {
       for (const request of requests)
-        request.onReview?.({
-          ...reviewer,
-          outcome: "error",
-          reason: error instanceof Error ? error.message : String(error),
-        });
+        // Stopping the turn is no failure of the reviewer.
+        if (!request.signal?.aborted)
+          request.onReview?.({
+            ...reviewer,
+            outcome: "error",
+            reason: error instanceof Error ? error.message : String(error),
+          });
       throw error;
     }
   }
