@@ -275,7 +275,7 @@ export default {
       basicUsage: "Basic weekly usage",
       timesFree: "{count}x the usage of Free",
       valueNote:
-        "At the models' official prices, a paid plan used in full gives you far more inference than it costs.",
+        "At the chat models' official prices, a paid plan used in full on conversations gives you far more inference than it costs.",
       priceNote:
         "Paid plans renew monthly and can be cancelled any time. The currency and any tax depend on your country and are shown when you pay.",
       changesOn: "Changes to {plan} on {date}.",

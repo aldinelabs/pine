@@ -282,7 +282,7 @@ export default {
       basicUsage: "Uso semanal básico",
       timesFree: "{count} veces el uso de Free",
       valueNote:
-        "A los precios oficiales de los modelos, un plan de pago usado por completo vale mucho más de lo que cuesta.",
+        "A los precios oficiales de los modelos de chat, un plan de pago usado por completo en conversaciones vale mucho más de lo que cuesta.",
       priceNote:
         "Los planes de pago se renuevan cada mes y puedes cancelarlos cuando quieras. La moneda y los impuestos dependen de tu país y se muestran al pagar.",
       changesOn: "Cambia a {plan} el {date}.",
