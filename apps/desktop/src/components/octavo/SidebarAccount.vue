@@ -17,17 +17,17 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
-  HoverCard,
-  HoverCardContent,
-  HoverCardTrigger,
-} from "@/components/ui/hover-card";
-import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import UsageRing from "@/components/UsageRing.vue";
 import UserAvatar from "@/components/users/UserAvatar.vue";
 import { useOctavoAllowanceFormat } from "@/composables/useOctavoAllowanceFormat";
@@ -50,7 +50,6 @@ const { formatPercent } = useOctavoAllowanceFormat();
 const { planName } = useOctavoContent();
 const isDesktop = isDesktopClient();
 const isAsking = ref(false);
-const isCardOpen = ref(false);
 
 const isSigningIn = computed(() => store.status?.state === "signing-in");
 const name = computed(
@@ -97,7 +96,6 @@ const octavo = computed(() => {
 });
 
 function open(): void {
-  isCardOpen.value = false;
   // Signing in can be cancelled there.
   if (store.isSignedIn || (isSigningIn.value && isDesktop)) emit("openOctavo");
   else isAsking.value = true;
@@ -121,8 +119,9 @@ async function confirm(): Promise<void> {
 <template>
   <SidebarMenu data-slot="sidebar-account">
     <SidebarMenuItem>
-      <HoverCard v-model:open="isCardOpen" :open-delay="300" :close-delay="100">
-        <HoverCardTrigger as-child>
+      <!-- Focus also comes back here when the settings close. -->
+      <Tooltip :delay-duration="300" ignore-non-keyboard-focus>
+        <TooltipTrigger as-child>
           <!-- The thin ring looks further from the side than the avatar, so it is nearer. -->
           <SidebarMenuButton
             class="ps-2 pe-1.5"
@@ -183,17 +182,17 @@ async function confirm(): Promise<void> {
               </span>
             </template>
           </SidebarMenuButton>
-        </HoverCardTrigger>
-        <HoverCardContent
+        </TooltipTrigger>
+        <TooltipContent
           v-if="octavo?.percent !== undefined && store.usage"
           side="top"
-          align="start"
-          :side-offset="8"
-          class="w-(--reka-hover-card-trigger-width) p-3"
+          :side-offset="4"
+          :aria-label="octavo.use"
+          class="block w-(--reka-tooltip-trigger-width) max-w-none py-2.5 [--usage-bar-track:color-mix(in_oklch,var(--background)_22%,var(--foreground))]"
         >
           <OctavoUsageCard :usage="store.usage" />
-        </HoverCardContent>
-      </HoverCard>
+        </TooltipContent>
+      </Tooltip>
     </SidebarMenuItem>
   </SidebarMenu>
 

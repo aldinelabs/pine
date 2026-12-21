@@ -6,7 +6,7 @@ import { useOctavoAllowanceFormat } from "@/composables/useOctavoAllowanceFormat
 import { octavoElapsedPercent } from "@/lib/octavoPeriod";
 import type { OctavoPlanUsage } from "@/shared/aldineAccount";
 
-/** The plan's allowances in detail, for the sidebar account's hover card; the row itself has the name and plan. */
+/** The plan's allowances in detail, for the sidebar account's tooltip; the row itself has the name and plan. */
 const props = defineProps<{
   usage: OctavoPlanUsage;
 }>();
@@ -63,7 +63,11 @@ const credits = computed(() =>
 </script>
 
 <template>
-  <div class="flex flex-col gap-3" data-testid="octavo-usage-card">
+  <!-- A tooltip has the page's colours the other way round, so what is drawn in it does too. -->
+  <div
+    class="flex flex-col gap-2 [--foreground:var(--background)] [--muted-foreground:color-mix(in_oklch,var(--background)_70%,transparent)] [--primary:var(--background)]"
+    data-testid="octavo-usage-card"
+  >
     <div
       v-for="allowance in allowances"
       :key="allowance.id"

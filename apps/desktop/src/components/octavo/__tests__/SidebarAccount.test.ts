@@ -6,6 +6,7 @@ import type {
   AldineAccountStatus,
   OctavoPlanUsage,
 } from "@/shared/aldineAccount";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 import SidebarAccount from "../SidebarAccount.vue";
 
@@ -54,7 +55,8 @@ async function mountAccount(
     global: {
       plugins: [pinia, createAppI18n("en-US")],
       stubs: {
-        SidebarMenu: slot,
+        // The sidebar around it provides for tooltips.
+        SidebarMenu: TooltipProvider,
         SidebarMenuItem: slot,
         SidebarMenuButton: { template: "<button><slot /></button>" },
       },
@@ -116,7 +118,7 @@ it("shows the use and its reset on hover, until clicked", async () => {
   const card = () =>
     document.querySelector('[data-testid="octavo-usage-card"]');
   expect(card()).toBeNull();
-  await wrapper.get(ROW).trigger("pointerenter", { pointerType: "mouse" });
+  await wrapper.get(ROW).trigger("pointermove", { pointerType: "mouse" });
   await vi.waitFor(() => expect(card()).not.toBeNull());
   const text = card()?.textContent ?? "";
   for (const part of [
