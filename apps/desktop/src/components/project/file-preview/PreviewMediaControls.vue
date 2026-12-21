@@ -20,6 +20,7 @@ import {
   Volume2,
   VolumeX,
 } from "@lucide/vue";
+import { ConfigProvider } from "reka-ui";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -72,6 +73,7 @@ const volume = ref(1);
 const rate = ref(1);
 const loop = ref(false);
 const fullscreen = ref(false);
+const speedMenuOpen = ref(false);
 const pictureInPicture = ref(false);
 const markIn = ref<number>();
 const markOut = ref<number>();
@@ -234,10 +236,13 @@ function clearMarks(): void {
 }
 
 /** Opens the comment box for a span of the recording, under its timeline span. */
-function compose(span: TimeSpan): void {
+async function compose(span: TimeSpan): Promise<void> {
   if (!annotations || !annotatable.value) return;
   props.media?.pause();
   clearMarks();
+  // The comment box belongs to the preview around the player, which full screen
+  // hides.
+  if (fullscreen.value) await document.exitFullscreen().catch(() => undefined);
   annotations.compose({
     shape: { kind: "time", start: span.start, end: span.end },
     text: formatTimeSpan(span.start, span.end),
@@ -251,7 +256,7 @@ function mark(point: "in" | "out"): void {
   if (point === "in") markIn.value = time;
   else markOut.value = time;
   if (markIn.value !== undefined && markOut.value !== undefined)
-    compose(normalizeSpan(markIn.value, markOut.value));
+    void compose(normalizeSpan(markIn.value, markOut.value));
 }
 
 /** Runs a shortcut; false when it does nothing here, so the key goes on. */
@@ -302,145 +307,161 @@ onBeforeUnmount(() => {
   document.removeEventListener("fullscreenchange", syncFullscreen);
 });
 
-defineExpose({ togglePlay, toggleFullscreen });
+defineExpose({
+  togglePlay,
+  toggleFullscreen,
+  fullscreen,
+  playing,
+  speedMenuOpen,
+});
 </script>
 
 <template>
-  <TooltipProvider :delay-duration="300">
-    <div
-      class="flex w-full flex-col gap-1"
-      data-slot="media-controls"
-      role="group"
-      :aria-label="t('project.preview.media.controls')"
-    >
-      <PreviewMediaTimeline
-        ref="timeline"
-        :current-time="currentTime"
-        :duration="duration"
-        :comments="annotatable ? comments : []"
-        :active-id="annotations?.activeId.value"
-        :draft="annotatable ? draft : undefined"
-        :mark-in="markIn"
-        :mark-out="markOut"
-        :annotatable="annotatable"
-        @seek="seek"
-        @select="annotations?.select($event)"
-        @mark="compose"
-      />
-      <div class="flex min-w-0 items-center gap-0.5">
-        <PreviewMediaButton
-          :label="t(playing ? 'project.preview.pause' : 'project.preview.play')"
-          shortcut="K"
-          @click="togglePlay"
-        >
-          <Pause v-if="playing" />
-          <Play v-else />
-        </PreviewMediaButton>
-        <span
-          class="ml-1 truncate text-xs text-muted-foreground tabular-nums"
-          data-slot="media-time"
-        >
-          {{ formatTimestamp(currentTime) }} / {{ formatTimestamp(duration) }}
-        </span>
-        <div class="flex-1" />
-        <PreviewMediaButton
-          v-if="annotatable"
-          :label="
-            marked
-              ? t('project.preview.media.commentSpan', {
-                  span: formatTimeSpan(commentSpan.start, commentSpan.end),
-                })
-              : t('project.preview.media.commentMoment')
-          "
-          :hint="t('project.preview.media.commentHint')"
-          @click="compose(commentSpan)"
-        >
-          <MessageSquareText />
-        </PreviewMediaButton>
-        <PreviewMediaButton
-          :label="t('project.preview.media.loop')"
-          :pressed="loop"
-          @click="toggleLoop"
-        >
-          <Repeat />
-        </PreviewMediaButton>
-        <DropdownMenu>
-          <DropdownMenuTrigger as-child>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              class="px-2 text-xs tabular-nums"
-              :aria-label="t('project.preview.media.speed')"
-            >
-              {{ rate }}×
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" class="min-w-28">
-            <DropdownMenuLabel>{{
-              t("project.preview.media.speed")
-            }}</DropdownMenuLabel>
-            <DropdownMenuRadioGroup
-              :model-value="String(rate)"
-              @update:model-value="setRate"
-            >
-              <DropdownMenuRadioItem
-                v-for="option in PLAYBACK_RATES"
-                :key="option"
-                :value="String(option)"
-                class="tabular-nums"
-              >
-                {{ option }}×
-              </DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <PreviewMediaButton
-          :label="t(muted ? 'project.preview.unmute' : 'project.preview.mute')"
-          shortcut="M"
-          @click="toggleMuted"
-        >
-          <VolumeX v-if="muted" />
-          <Volume2 v-else />
-        </PreviewMediaButton>
-        <Slider
-          class="mr-1 w-20 shrink-0"
-          :model-value="[muted ? 0 : Math.round(volume * 100)]"
-          :min="0"
-          :max="100"
-          :step="1"
-          :aria-label="t('project.preview.media.volume')"
-          @update:model-value="setVolume"
+  <!-- Only what is inside the full-screen element shows, so menus and tooltips
+       open in it instead of in the body. -->
+  <ConfigProvider
+    :teleport-to="fullscreen ? (fullscreenTarget ?? undefined) : undefined"
+  >
+    <TooltipProvider :delay-duration="300">
+      <div
+        class="flex w-full flex-col gap-1"
+        data-slot="media-controls"
+        role="group"
+        :aria-label="t('project.preview.media.controls')"
+      >
+        <PreviewMediaTimeline
+          ref="timeline"
+          :current-time="currentTime"
+          :duration="duration"
+          :comments="annotatable ? comments : []"
+          :active-id="annotations?.activeId.value"
+          :draft="annotatable ? draft : undefined"
+          :mark-in="markIn"
+          :mark-out="markOut"
+          :annotatable="annotatable"
+          @seek="seek"
+          @select="annotations?.select($event)"
+          @mark="compose"
         />
-        <PreviewMediaButton
-          v-if="canPictureInPicture"
-          :label="
-            t(
-              pictureInPicture
-                ? 'project.preview.media.exitPictureInPicture'
-                : 'project.preview.media.pictureInPicture',
-            )
-          "
-          @click="togglePictureInPicture"
-        >
-          <PictureInPicture2 />
-        </PreviewMediaButton>
-        <PreviewMediaButton
-          v-if="canFullscreen"
-          :label="
-            t(
-              fullscreen
-                ? 'project.preview.media.exitFullscreen'
-                : 'project.preview.media.fullscreen',
-            )
-          "
-          shortcut="F"
-          @click="toggleFullscreen"
-        >
-          <Minimize v-if="fullscreen" />
-          <Maximize v-else />
-        </PreviewMediaButton>
+        <div class="flex min-w-0 items-center gap-0.5">
+          <PreviewMediaButton
+            :label="
+              t(playing ? 'project.preview.pause' : 'project.preview.play')
+            "
+            shortcut="K"
+            @click="togglePlay"
+          >
+            <Pause v-if="playing" />
+            <Play v-else />
+          </PreviewMediaButton>
+          <span
+            class="ml-1 truncate text-xs text-muted-foreground tabular-nums"
+            data-slot="media-time"
+          >
+            {{ formatTimestamp(currentTime) }} / {{ formatTimestamp(duration) }}
+          </span>
+          <div class="flex-1" />
+          <PreviewMediaButton
+            v-if="annotatable"
+            :label="
+              marked
+                ? t('project.preview.media.commentSpan', {
+                    span: formatTimeSpan(commentSpan.start, commentSpan.end),
+                  })
+                : t('project.preview.media.commentMoment')
+            "
+            :hint="t('project.preview.media.commentHint')"
+            @click="compose(commentSpan)"
+          >
+            <MessageSquareText />
+          </PreviewMediaButton>
+          <PreviewMediaButton
+            :label="t('project.preview.media.loop')"
+            :pressed="loop"
+            @click="toggleLoop"
+          >
+            <Repeat />
+          </PreviewMediaButton>
+          <DropdownMenu v-model:open="speedMenuOpen">
+            <DropdownMenuTrigger as-child>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                class="px-2 text-xs tabular-nums"
+                :aria-label="t('project.preview.media.speed')"
+              >
+                {{ rate }}×
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" class="min-w-28">
+              <DropdownMenuLabel>{{
+                t("project.preview.media.speed")
+              }}</DropdownMenuLabel>
+              <DropdownMenuRadioGroup
+                :model-value="String(rate)"
+                @update:model-value="setRate"
+              >
+                <DropdownMenuRadioItem
+                  v-for="option in PLAYBACK_RATES"
+                  :key="option"
+                  :value="String(option)"
+                  class="tabular-nums"
+                >
+                  {{ option }}×
+                </DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <PreviewMediaButton
+            :label="
+              t(muted ? 'project.preview.unmute' : 'project.preview.mute')
+            "
+            shortcut="M"
+            @click="toggleMuted"
+          >
+            <VolumeX v-if="muted" />
+            <Volume2 v-else />
+          </PreviewMediaButton>
+          <Slider
+            class="mr-1 w-20 shrink-0"
+            :model-value="[muted ? 0 : Math.round(volume * 100)]"
+            :min="0"
+            :max="100"
+            :step="1"
+            :aria-label="t('project.preview.media.volume')"
+            @update:model-value="setVolume"
+          />
+          <PreviewMediaButton
+            v-if="canPictureInPicture"
+            :label="
+              t(
+                pictureInPicture
+                  ? 'project.preview.media.exitPictureInPicture'
+                  : 'project.preview.media.pictureInPicture',
+              )
+            "
+            @click="togglePictureInPicture"
+          >
+            <PictureInPicture2 />
+          </PreviewMediaButton>
+          <PreviewMediaButton
+            v-if="canFullscreen"
+            :label="
+              t(
+                fullscreen
+                  ? 'project.preview.media.exitFullscreen'
+                  : 'project.preview.media.fullscreen',
+              )
+            "
+            shortcut="F"
+            @click="toggleFullscreen"
+          >
+            <Minimize v-if="fullscreen" />
+            <Maximize v-else />
+          </PreviewMediaButton>
+        </div>
       </div>
-    </div>
-  </TooltipProvider>
+    </TooltipProvider>
+  </ConfigProvider>
 </template>

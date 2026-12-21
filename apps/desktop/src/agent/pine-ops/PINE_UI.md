@@ -1159,7 +1159,11 @@ Images that failed to load, are still loading or are links do not open.
 Audio and video play in Pine's own player: a timeline (click or drag to
 seek) above a row with Play/Pause, the current time and length, Comment on
 this moment, Loop, Playback speed (a menu of speeds), Mute with a Volume
-slider, and for video Picture in picture and Full screen. The player's
+slider, and for video Picture in picture and Full screen. In full screen the
+video fills a black screen and the same controls float over its bottom edge;
+while it plays they and the pointer hide after a few seconds, and moving the
+pointer or pressing a key brings them back. Commenting there leaves full
+screen to show the comment box. The player's
 keyboard shortcuts work while the preview is the active tab and focus is not
 in a text field.
 

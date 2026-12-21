@@ -1,4 +1,4 @@
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { computed, defineComponent, h, provide, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
@@ -217,5 +217,92 @@ describe("PreviewMediaControls", () => {
     expect(key(document.body, "Escape").defaultPrevented).toBe(false);
     key(document.body, "i");
     expect(key(document.body, "Escape").defaultPrevented).toBe(true);
+  });
+
+  describe("in full screen", () => {
+    function renderFullscreen() {
+      const target = document.createElement("div");
+      document.body.append(target);
+      let current: Element | null = null;
+      const change = (element: Element | null) => {
+        current = element;
+        document.dispatchEvent(new Event("fullscreenchange"));
+        return Promise.resolve();
+      };
+      const define = (name: string, descriptor: PropertyDescriptor) =>
+        Object.defineProperty(document, name, {
+          ...descriptor,
+          configurable: true,
+        });
+      define("fullscreenEnabled", { value: true });
+      define("fullscreenElement", { get: () => current });
+      define("exitFullscreen", { value: vi.fn(() => change(null)) });
+      target.requestFullscreen = () => change(target);
+
+      const media = document.createElement("video");
+      Object.defineProperty(media, "duration", { value: 100 });
+      vi.spyOn(media, "pause").mockImplementation(() => undefined);
+      const fullscreenAtCompose: (Element | null)[] = [];
+      const Host = defineComponent({
+        setup() {
+          provide(previewAnnotationsKey, {
+            annotations: ref([]),
+            activeId: ref(undefined),
+            enabled: computed(() => true),
+            draft: ref(undefined),
+            select: vi.fn(),
+            compose: () => fullscreenAtCompose.push(current),
+          });
+          return () =>
+            h(PreviewMediaControls, {
+              media,
+              kind: "video",
+              active: true,
+              scope: target,
+              fullscreenTarget: target,
+            });
+        },
+      });
+      const wrapper = mount(Host, {
+        global: { plugins: [createAppI18n("en-US")] },
+        attachTo: target,
+      });
+      mounted.push(wrapper);
+      return { wrapper, target, media, fullscreenAtCompose };
+    }
+
+    afterEach(() => {
+      for (const name of [
+        "fullscreenEnabled",
+        "fullscreenElement",
+        "exitFullscreen",
+      ])
+        Reflect.deleteProperty(document, name);
+    });
+
+    it("opens the speed menu inside the full-screen player", async () => {
+      const { wrapper, target, media } = renderFullscreen();
+      await wrapper.get('button[aria-label="Full screen"]').trigger("click");
+      await wrapper
+        .get('button[aria-label="Playback speed"]')
+        .trigger("keydown", { key: "Enter" });
+      await flushPromises();
+      const option = [
+        ...target.querySelectorAll<HTMLElement>('[role="menuitemradio"]'),
+      ].find((item) => item.textContent?.trim() === "2×");
+      expect(option).toBeDefined();
+      option?.click();
+      expect(media.playbackRate).toBe(2);
+    });
+
+    it("leaves full screen before opening the comment box", async () => {
+      const { wrapper, fullscreenAtCompose } = renderFullscreen();
+      await wrapper.get('button[aria-label="Full screen"]').trigger("click");
+      await wrapper
+        .get('button[aria-label="Comment on this moment"]')
+        .trigger("click");
+      await flushPromises();
+      expect(fullscreenAtCompose).toEqual([null]);
+    });
   });
 });

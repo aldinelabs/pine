@@ -397,7 +397,10 @@
   --window-titlebar-leading-extra: 0rem;
 }
 
-:root.dark {
+/* `dark-surface` goes with `dark` on a part that is dark in either theme, such
+   as a full-screen video. */
+:root.dark,
+.dark-surface {
   --pine-olive-background: oklch(0.153 0.006 107.1);
   --background: var(--pine-olive-background);
   --pine-olive-foreground: oklch(0.988 0.003 106.5);
