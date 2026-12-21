@@ -114,9 +114,9 @@ async function confirm(): Promise<void> {
 <template>
   <SidebarMenu data-slot="sidebar-account">
     <SidebarMenuItem>
-      <!-- The avatar and the ring are as far from the side as from the top. -->
+      <!-- The thin ring looks further from the side than the avatar, so it is nearer. -->
       <SidebarMenuButton
-        class="ps-2 pe-2.5"
+        class="ps-2 pe-1.5"
         data-testid="sidebar-account"
         aria-haspopup="dialog"
         @click="open"
