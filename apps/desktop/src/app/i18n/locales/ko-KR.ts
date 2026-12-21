@@ -308,6 +308,13 @@ export default {
       buy: "구매",
       buyPack: "{count} 크레딧 구매",
       creditsInUse: "크레딧을 사용하고 있습니다.",
+      breakdown: "사용한 만큼의 구성",
+      usageKind: {
+        chat: "대화",
+        search: "웹 검색",
+        extract: "웹페이지 읽기",
+        other: "기타",
+      },
       pageDone: "로그인되었습니다",
       pageDoneDescription: "이 페이지를 닫고 Pine으로 돌아가세요.",
       pageFailed: "로그인하지 못했습니다",

@@ -318,6 +318,13 @@ export default {
       buy: "Acheter",
       buyPack: "Acheter {count} crédits",
       creditsInUse: "Crédits en cours d’utilisation.",
+      breakdown: "Répartition de l’utilisation",
+      usageKind: {
+        chat: "Conversations",
+        search: "Recherche web",
+        extract: "Lecture de pages web",
+        other: "Autres",
+      },
       pageDone: "Vous êtes connecté",
       pageDoneDescription: "Vous pouvez fermer cette page et revenir à Pine.",
       pageFailed: "Connexion non effectuée",

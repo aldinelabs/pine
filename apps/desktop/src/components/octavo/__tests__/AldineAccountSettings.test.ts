@@ -518,3 +518,28 @@ it("leaves out prices that cannot be read and sells all the same", async () => {
   );
   expect(button("plus").exists()).toBe(true);
 });
+
+it("lists what the week was used for once something was", async () => {
+  const shown = async (
+    breakdown?: OctavoPlanUsage["windows"][number]["breakdown"],
+  ) => {
+    const window = { id: "week", usedPercent: 42, resetsAt: null };
+    const { wrapper } = await mountPlan({
+      ...PLUS,
+      windows: [breakdown ? { ...window, breakdown } : window],
+    });
+    const list = wrapper.find('[data-testid="octavo-usage-breakdown"]');
+    return list.exists() ? list.text() : undefined;
+  };
+  expect(
+    await shown([
+      { kind: "chat", share: 82 },
+      { kind: "search", share: 17.6 },
+      { kind: "extract", share: 0.4 },
+    ]),
+  ).toBe(
+    "What it was used forConversations82%Web search18%Reading web pages<1%",
+  );
+  expect(await shown([])).toBeUndefined();
+  expect(await shown()).toBeUndefined();
+});

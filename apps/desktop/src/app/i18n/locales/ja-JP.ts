@@ -312,6 +312,13 @@ export default {
       buy: "購入",
       buyPack: "{count} クレジットを購入",
       creditsInUse: "クレジットを使用中です。",
+      breakdown: "使用済み分の内訳",
+      usageKind: {
+        chat: "会話",
+        search: "ウェブ検索",
+        extract: "ウェブページの読み取り",
+        other: "その他",
+      },
       pageDone: "サインインしました",
       pageDoneDescription: "このページを閉じて Pine に戻ってください。",
       pageFailed: "サインインできませんでした",

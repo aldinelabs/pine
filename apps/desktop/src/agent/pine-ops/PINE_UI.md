@@ -1531,7 +1531,12 @@ the user opens themselves do not pulse.
       left, and the next one has all of Pro's usage. Only
       shares are shown, never amounts of money. Once the allowance is used up,
       the line below its bar says "Using credits now." when there are Usage
-      Credits, and "Nothing is left of this allowance." otherwise.
+      Credits, and "Nothing is left of this allowance." otherwise. Below,
+      "What it was used for" lists Conversations, Web search, Reading web
+      pages and Other (use from before kinds were counted, or of a new kind),
+      the largest first. These are percentages of what was used, so they make
+      100 together whatever the bar shows. The list is absent while nothing
+      was used.
     - Usage Credits: "Credits left" and the packs on sale, each with its
       number of credits, its price, and
       "Buy", which opens the payment page in the browser. A pack is bought

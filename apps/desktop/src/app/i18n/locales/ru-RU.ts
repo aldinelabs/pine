@@ -314,6 +314,13 @@ export default {
       buy: "Купить",
       buyPack: "Купить баллы: {count}",
       creditsInUse: "Расходуются баллы.",
+      breakdown: "На что израсходовано",
+      usageKind: {
+        chat: "Беседы",
+        search: "Веб-поиск",
+        extract: "Чтение веб-страниц",
+        other: "Прочее",
+      },
       pageDone: "Вы вошли",
       pageDoneDescription: "Закройте эту страницу и вернитесь в Pine.",
       pageFailed: "Вход не выполнен",

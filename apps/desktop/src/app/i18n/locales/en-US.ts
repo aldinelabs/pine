@@ -310,6 +310,13 @@ export default {
       buy: "Buy",
       buyPack: "Buy {count} credits",
       creditsInUse: "Using credits now.",
+      breakdown: "What it was used for",
+      usageKind: {
+        chat: "Conversations",
+        search: "Web search",
+        extract: "Reading web pages",
+        other: "Other",
+      },
       pageDone: "You are signed in",
       pageDoneDescription: "You can close this page and return to Pine.",
       pageFailed: "Not signed in",

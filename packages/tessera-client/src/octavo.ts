@@ -20,9 +20,23 @@ export interface OctavoAllowance {
   resetsAt: string | null;
 }
 
+/** `other`: from before Octavo told kinds apart, or a kind newer than this client. */
+export type OctavoUsageKind = "chat" | "search" | "extract" | "other";
+
+export interface OctavoUsageShare {
+  kind: OctavoUsageKind;
+  /** Percent of what was used, not of the allowance; all of them make 100. */
+  share: number;
+}
+
 export interface OctavoAllowanceWindow extends OctavoAllowance {
   /** `month`, `week`, `5h` and others that may come. */
   id: string;
+  /**
+   * What it was used for, the largest first and each kind once. Missing when
+   * Octavo does not tell.
+   */
+  breakdown?: OctavoUsageShare[];
 }
 
 export interface OctavoSubscription {
@@ -82,6 +96,7 @@ export interface OctavoPlanUsage {
 const REQUEST_TIMEOUT_MS = 15_000;
 /** Octavo collects the payment for an upgrade before it answers. */
 const PLAN_CHANGE_TIMEOUT_MS = 90_000;
+const USAGE_KINDS = ["chat", "search", "extract", "other"] as const;
 const SUBSCRIPTION_STATUSES = [
   "active",
   "past_due",
@@ -285,7 +300,12 @@ export function parsePlanUsage(body: unknown): OctavoPlanUsage | undefined {
   const windows = body.windows.flatMap((window) => {
     const allowance = parseAllowance(window);
     const id = isRecord(window) ? text(window.id) : undefined;
-    return allowance && id ? [{ id, ...allowance }] : [];
+    const breakdown = isRecord(window)
+      ? parseBreakdown(window.breakdown)
+      : undefined;
+    return allowance && id
+      ? [{ id, ...allowance, ...(breakdown ? { breakdown } : {}) }]
+      : [];
   });
   if (windows.length === 0 || windows.length !== body.windows.length)
     return undefined;
@@ -312,6 +332,23 @@ function parseAllowance(value: unknown): OctavoAllowance | undefined {
     usedPercent: Math.min(100, Math.max(0, Math.ceil(used))),
     resetsAt: isoTime(value.resetsAt) ?? null,
   };
+}
+
+/** Undefined when any of it is unreadable, as the rest would not make 100. */
+function parseBreakdown(value: unknown): OctavoUsageShare[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const shares = new Map<OctavoUsageKind, number>();
+  for (const entry of value as unknown[]) {
+    if (!isRecord(entry) || !text(entry.kind)) return undefined;
+    const { share } = entry;
+    if (typeof share !== "number" || !(share >= 0 && share <= 100))
+      return undefined;
+    const kind = USAGE_KINDS.find((known) => known === entry.kind) ?? "other";
+    if (share > 0) shares.set(kind, (shares.get(kind) ?? 0) + share);
+  }
+  return [...shares]
+    .map(([kind, share]) => ({ kind, share }))
+    .sort((a, b) => b.share - a.share);
 }
 
 function parseSubscription(value: unknown): OctavoSubscription | null {

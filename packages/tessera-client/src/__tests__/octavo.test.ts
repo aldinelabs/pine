@@ -237,6 +237,36 @@ describe("requests", () => {
     });
   });
 
+  it("reads what the week was used for, and nothing from half an answer", () => {
+    const read = (breakdown: unknown) =>
+      parsePlanUsage({
+        ...FAKE_USAGE,
+        windows: [{ ...FAKE_USAGE.windows[0], breakdown }],
+      })?.windows[0]?.breakdown;
+    expect(read([])).toEqual([]);
+    // A kind this client does not know joins the others.
+    expect(
+      read([
+        { kind: "chat", share: 50 },
+        { kind: "search", share: 20 },
+        { kind: "other", share: 18 },
+        { kind: "image", share: 12 },
+      ]),
+    ).toEqual([
+      { kind: "chat", share: 50 },
+      { kind: "other", share: 30 },
+      { kind: "search", share: 20 },
+    ]);
+    for (const breakdown of [
+      undefined,
+      {},
+      [{ kind: "chat" }],
+      [{ kind: "chat", share: 101 }],
+      [{ kind: "chat", share: 60 }, { share: 40 }],
+    ])
+      expect(read(breakdown)).toBeUndefined();
+  });
+
   it("reads the credits left, and none from an Octavo that does not tell", () => {
     const read = (credits: unknown) =>
       parsePlanUsage({ ...FAKE_USAGE, credits })?.credits;

@@ -5,12 +5,12 @@ import OctavoUsageBar from "@/components/octavo/OctavoUsageBar.vue";
 import { FieldDescription } from "@/components/ui/field";
 import { useOctavoAllowanceFormat } from "@/composables/useOctavoAllowanceFormat";
 import { useOctavoResetFormat } from "@/composables/useOctavoResetFormat";
-import type { OctavoAllowance } from "@/shared/aldineAccount";
+import type { OctavoAllowanceWindow } from "@/shared/aldineAccount";
 
-/** One allowance of the plan: the share used, a bar, and when it returns. */
+/** One allowance of the plan: the share used, a bar, when it returns, and what it was used for. */
 const props = defineProps<{
   id: string;
-  allowance: OctavoAllowance;
+  allowance: OctavoAllowanceWindow;
   /** Usage goes on with credits once the allowance is used up. */
   hasCredits?: boolean;
 }>();
@@ -64,5 +64,25 @@ const isUsedUp = computed(() => props.allowance.usedPercent >= 100);
         }}
       </span>
     </FieldDescription>
+    <div
+      v-if="allowance.breakdown?.length"
+      data-testid="octavo-usage-breakdown"
+      class="mt-1.5 flex flex-col gap-1.5"
+    >
+      <!-- Shares of what was used, so they do not add up to the bar above. -->
+      <span>{{ t("preferences.aldineAccount.breakdown") }}</span>
+      <dl class="flex flex-col gap-1 text-muted-foreground">
+        <div
+          v-for="{ kind, share } in allowance.breakdown"
+          :key="kind"
+          class="flex justify-between gap-4"
+        >
+          <dt>{{ t(`preferences.aldineAccount.usageKind.${kind}`) }}</dt>
+          <dd class="shrink-0 tabular-nums">
+            {{ share < 1 ? `<${formatPercent(1)}` : formatPercent(share) }}
+          </dd>
+        </div>
+      </dl>
+    </div>
   </div>
 </template>

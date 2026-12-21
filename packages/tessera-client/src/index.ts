@@ -32,6 +32,8 @@ export {
   type OctavoPlanUsage,
   type OctavoPrices,
   type OctavoSubscription,
+  type OctavoUsageKind,
+  type OctavoUsageShare,
 } from "./octavo";
 export {
   AccountSession,

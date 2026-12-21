@@ -291,6 +291,13 @@ export default {
       buy: "購買",
       buyPack: "購買 {count} 點",
       creditsInUse: "正在使用點數。",
+      breakdown: "已用部分的構成",
+      usageKind: {
+        chat: "對話",
+        search: "網頁搜尋",
+        extract: "讀取網頁",
+        other: "其他",
+      },
       pageDone: "登入成功",
       pageDoneDescription: "可以關閉此頁面，回到 Pine。",
       pageFailed: "未能登入",
