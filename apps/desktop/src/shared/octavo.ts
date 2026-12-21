@@ -10,6 +10,14 @@ export const OCTAVO_PROVIDER_NAME = "Octavo by Aldine";
 export const OCTAVO_ACCOUNT_PROVIDER_ID = "octavo-account";
 export const OCTAVO_ACCOUNT_PROVIDER_NAME = "Octavo (Aldine Account)";
 
+/** Aldine's own service, whichever way it is reached, leads every model list. */
+export function isOctavoProvider(providerId: string): boolean {
+  return (
+    providerId === OCTAVO_PROVIDER_ID ||
+    providerId === OCTAVO_ACCOUNT_PROVIDER_ID
+  );
+}
+
 export const GET_OCTAVO_USAGE_CHANNEL = "octavo:usage" as const;
 export const DISCOVER_OCTAVO_MODELS_CHANNEL = "octavo:discover-models" as const;
 

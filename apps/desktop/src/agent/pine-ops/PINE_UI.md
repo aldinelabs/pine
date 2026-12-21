@@ -1832,12 +1832,15 @@ the user opens themselves do not pulse.
   opened from the composer's Model control or Pine Settings › Models.
   Providers and models from Pi's models.json carry a "Pi" badge, their
   provider IDs start with `pi-`, and they have no sign-in or disconnect
-  action. The chat model list starts with the user's "Favorites", then a
-  "Recommended models" group (those models also carry a "Recommended" badge in
-  the session picker), then Octavo's models while an Aldine Account is signed in (or an earlier key is saved), then the
-  other providers' models; the image
-  and video generation model pickers start with their own "Recommended
-  models" group when Pine recommends any. Recommendations are fetched online
+  action. Every model list starts with Octavo's models, set apart by a border around
+  the whole group, while an Aldine Account is signed in (or an earlier key is
+  saved) and Octavo has models of that kind. The chat model list goes on with
+  the user's "Favorites", a "Recommended models" group (those models also
+  carry a "Recommended" badge in the session picker), then the other
+  providers' models; the image and video generation model pickers go on with
+  their own "Recommended models" group when Pine recommends any. The
+  composer's Model menu lists Octavo's models first too, in the same border,
+  among the favorites (or, without any, the recently used models) it shows. Recommendations are fetched online
   and only name models the user can pick.
   Chat model rows start with their provider's icon (e.g. OpenRouter). In the
   decisions, image and video generation model pickers, where models come

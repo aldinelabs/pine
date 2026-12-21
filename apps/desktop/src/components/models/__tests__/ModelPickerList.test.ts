@@ -237,7 +237,7 @@ describe("ModelPickerList", () => {
     ]);
   });
 
-  it("lists Octavo's models right after favorites and recommendations", () => {
+  it("lists Octavo's models first, with one border around them", async () => {
     const astra = model("astra", "Astra", "octavo", "Octavo");
     const sonnet = catalog.models[2];
     const wrapper = mountList(
@@ -254,14 +254,52 @@ describe("ModelPickerList", () => {
       [pineModelKey(sonnet)],
     );
     expect(pickerRowValues(wrapper, "model")).toEqual([
+      "Octavo Astra astra",
       "Anthropic Claude Sonnet 4 claude-sonnet-4",
       "Z.AI GLM 4.6 glm-4.6",
-      "Octavo Astra astra",
       "Z.AI GLM 4.5 Air glm-4.5-air",
       "Z.AI GLM 4.6 glm-4.6",
       "Anthropic Claude Sonnet 4 claude-sonnet-4",
     ]);
+    // Below the 41px of the first action, 4px clear of the heading and model.
+    const frames = wrapper.findAll("[data-testid=octavo-models-frame]");
+    expect(frames.map((frame) => frame.attributes("style"))).toEqual([
+      "height: 86px; top: 45px;",
+    ]);
+    await wrapper.get("[data-slot=command-input]").setValue("claude");
+    expect(wrapper.find("[data-testid=octavo-models-frame]").exists()).toBe(
+      false,
+    );
   });
+
+  it.each(["image", "video"] as const)(
+    "lists Octavo's %s models first, and only once",
+    (purpose) => {
+      const key = purpose === "image" ? "imageModels" : "videoModels";
+      const recommended =
+        purpose === "image"
+          ? "recommendedImageModelIds"
+          : "recommendedVideoModelIds";
+      const [first] = catalog[key]!;
+      const wrapper = mountList(purpose, "models", {
+        ...catalog,
+        [key]: [
+          first,
+          { ...first, providerId: "octavo-account", providerName: "Octavo" },
+        ],
+        [recommended]: [first.id],
+      });
+      const name = `${first.name} ${first.id}`;
+      expect(pickerRowValues(wrapper, purpose)).toEqual([
+        `Octavo ${name}`,
+        `OpenRouter ${name}`,
+        `OpenRouter ${name}`,
+      ]);
+      expect(wrapper.findAll("[data-testid=octavo-models-frame]")).toHaveLength(
+        1,
+      );
+    },
+  );
 
   it("puts Octavo first among the providers and sets it apart", () => {
     const wrapper = mountList("session", "providers", {

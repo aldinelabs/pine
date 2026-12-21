@@ -29,10 +29,7 @@ import type {
   PineModelDescriptor,
   PineProviderDescriptor,
 } from "@/shared/models";
-import {
-  OCTAVO_ACCOUNT_PROVIDER_ID,
-  OCTAVO_PROVIDER_ID,
-} from "@/shared/octavo";
+import { isOctavoProvider } from "@/shared/octavo";
 import { useAutoApprovalStore } from "@/stores/autoApproval";
 import { pineModelKey, useModelsStore } from "@/stores/models";
 import ModelCapabilities from "./ModelCapabilities.vue";
@@ -49,6 +46,8 @@ interface PickerRowBase {
   height: number;
   /** Text the search matches against, mirroring the rendered row text. */
   text: string;
+  /** Its place in a group that one border sets apart. */
+  frame?: "first" | "middle" | "last";
 }
 
 type PickerRow =
@@ -71,6 +70,13 @@ type PickerRow =
   | (PickerRowBase & { kind: "decisions"; model: PineDecisionsModelDescriptor })
   | (PickerRowBase & { kind: "provider"; provider: PineProviderDescriptor });
 
+interface PickerGroup {
+  heading: string;
+  id: string;
+  isFeatured?: boolean;
+  rows: PickerRow[];
+}
+
 const ROW_HEIGHT = {
   action: 32,
   heading: 28,
@@ -80,6 +86,8 @@ const ROW_HEIGHT = {
   featuredProvider: 58,
   separator: 9,
 } as const;
+/** Clear above and below a group's border, and again inside it. */
+const FRAME_GAP = 4;
 
 /**
  * Rows render through reka's ListboxItem instead of the generated CommandItem:
@@ -140,74 +148,127 @@ const sessionSelection = computed(() =>
   modelsStore.selectionFor(props.sessionId),
 );
 
-const providerModelGroups = computed(() =>
-  modelsStore.providers
+const chatGroups = computed<PickerGroup[]>(() => {
+  const providers = modelsStore.providers
     .filter((provider) => provider.configured)
     .map((provider) => ({
       heading: provider.name,
       id: `provider:${provider.id}`,
-      isFeatured: isFeatured(provider),
+      isFeatured: isOctavoProvider(provider.id),
       models: modelsStore.models.filter(
         (model) => model.providerId === provider.id,
       ),
-    }))
-    .filter((group) => group.models.length > 0),
-);
-
-const availableModels = computed(() =>
-  providerModelGroups.value.flatMap((group) => group.models),
-);
-
-const modelGroups = computed(() =>
-  [
+    }));
+  const available = providers.flatMap((group) => group.models);
+  return [
+    ...providers.filter((group) => group.isFeatured),
     {
       heading: t("models.favorites"),
       id: "favorites",
-      models: availableModels.value.filter((model) =>
+      models: available.filter((model) =>
         props.favoriteKeys.includes(pineModelKey(model)),
       ),
     },
     {
       heading: t("models.recommended"),
       id: "recommended",
-      models: availableModels.value.filter((model) =>
-        modelsStore.isRecommended(model),
-      ),
+      models: available.filter((model) => modelsStore.isRecommended(model)),
     },
-    ...providerModelGroups.value.filter((group) => group.isFeatured),
-    ...providerModelGroups.value.filter((group) => !group.isFeatured),
-  ].filter((group) => group.models.length > 0),
-);
+    ...providers.filter((group) => !group.isFeatured),
+  ].map(({ models, ...group }) => ({
+    ...group,
+    rows: models.map((model): PickerRow => ({
+      groupId: group.id,
+      height: ROW_HEIGHT.model,
+      // The same model can appear in both the favorites and the recommended
+      // group, so the row identity has to include its group.
+      id: rowId("model", `${group.id}:${model.providerId}:${model.id}`),
+      kind: "model",
+      model,
+      text: modelRowText(model),
+    })),
+  }));
+});
 
 /**
- * Image models are a separate pi-ai catalog (OpenRouter, plus the opt-in
- * ChatGPT subscription source), so the image purpose skips favorites,
- * capabilities, and custom-model management. Each provider gets its group.
+ * Image, video and Decisions models are lists of their own, without favorites,
+ * capabilities or custom-model management. Each provider gets its group.
  */
-const imageModelGroups = computed(() => {
-  const providerGroups = new Map<
+function specialGroups<
+  Model extends {
+    id: string;
+    name: string;
+    providerId: string;
+    providerName: string;
+  },
+>(
+  models: readonly Model[],
+  isRecommended: (model: Model) => boolean,
+  row: (model: Model) => { kind: string; model: Model },
+): PickerGroup[] {
+  const groups = new Map<
     string,
-    { heading: string; id: string; models: PineImageModelDescriptor[] }
+    { heading: string; id: string; isFeatured: boolean; models: Model[] }
   >();
-  for (const model of modelsStore.imageModels) {
-    const group = providerGroups.get(model.providerId) ?? {
+  for (const model of models) {
+    const group = groups.get(model.providerId) ?? {
       heading: model.providerName,
-      id: `image-models:${model.providerId}`,
+      id: `provider:${model.providerId}`,
+      isFeatured: isOctavoProvider(model.providerId),
       models: [],
     };
     group.models.push(model);
-    providerGroups.set(model.providerId, group);
+    groups.set(model.providerId, group);
   }
+  const providers = [...groups.values()];
   return [
+    ...providers.filter((group) => group.isFeatured),
     {
       heading: t("models.recommended"),
-      id: "image-recommended",
-      models: modelsStore.imageModels.filter((model) =>
-        modelsStore.isRecommendedImageModel(model),
+      id: "recommended",
+      // Octavo's rows would look the same here as the ones right above.
+      models: models.filter(
+        (model) => !isOctavoProvider(model.providerId) && isRecommended(model),
       ),
     },
-    ...providerGroups.values(),
-  ].filter((group) => group.models.length > 0);
+    ...providers.filter((group) => !group.isFeatured),
+  ].map(({ models: listed, ...group }) => ({
+    ...group,
+    rows: listed.map(
+      (model) =>
+        ({
+          ...row(model),
+          height: ROW_HEIGHT.model,
+          id: rowId(group.id, `${model.providerId}:${model.id}`),
+          text: modelRowText(model),
+        }) as PickerRow,
+    ),
+  }));
+}
+
+const groups = computed<PickerGroup[]>(() => {
+  switch (props.purpose) {
+    case "image":
+      return specialGroups(
+        modelsStore.imageModels,
+        modelsStore.isRecommendedImageModel,
+        (model) => ({ kind: "image", model }),
+      );
+    case "video":
+      return specialGroups(
+        modelsStore.videoModels,
+        modelsStore.isRecommendedVideoModel,
+        (model) => ({ kind: "video", model }),
+      );
+    case "decisions":
+      return specialGroups(
+        modelsStore.decisionsModels,
+        () => false,
+        (model) => ({ kind: "decisions", model }),
+      );
+    default:
+      return chatGroups.value;
+  }
 });
 
 function imageModelDetail(model: PineImageModelDescriptor): string {
@@ -216,22 +277,6 @@ function imageModelDetail(model: PineImageModelDescriptor): string {
     ? t("models.picker.chatGptImageSignIn")
     : t("models.picker.chatGptImageHint");
 }
-const videoModelGroups = computed(() =>
-  [
-    {
-      heading: t("models.recommended"),
-      id: "video-recommended",
-      models: modelsStore.videoModels.filter((model) =>
-        modelsStore.isRecommendedVideoModel(model),
-      ),
-    },
-    {
-      heading: modelsStore.videoModels[0]?.providerName ?? "",
-      id: "video-models",
-      models: modelsStore.videoModels,
-    },
-  ].filter((group) => group.models.length > 0),
-);
 
 function rowId(kind: string, id: string): string {
   return `${kind}:${id}`;
@@ -242,12 +287,8 @@ function modelRowText(model: { id: string; name: string }): string {
   return `${model.name}${model.id}`;
 }
 
-/** Aldine's own service leads the other providers in both lists. */
 function isFeatured(provider: PineProviderDescriptor): boolean {
-  return (
-    provider.id === OCTAVO_PROVIDER_ID ||
-    provider.id === OCTAVO_ACCOUNT_PROVIDER_ID
-  );
+  return isOctavoProvider(provider.id);
 }
 
 function providerRowText(provider: PineProviderDescriptor): string {
@@ -344,113 +385,54 @@ const rows = computed<PickerRow[]>(() => {
     });
   }
 
-  if (isDecisionsPurpose.value) {
-    const visible = modelsStore.decisionsModels.filter((model) =>
-      includes(modelRowText(model)),
-    );
-    if (visible.length > 0) {
-      result.push({
-        kind: "heading",
-        heading: "OpenRouter",
-        height: ROW_HEIGHT.heading,
-        id: rowId("heading", "decisions-models"),
-        text: "OpenRouter",
-      });
-      result.push(
-        ...visible.map((model): PickerRow => ({
-          kind: "decisions",
-          model,
-          height: ROW_HEIGHT.model,
-          id: rowId("decisions", model.id),
-          text: modelRowText(model),
-        })),
-      );
-    }
-    return result;
-  }
-
-  if (isImagePurpose.value) {
-    for (const group of imageModelGroups.value) {
-      const visible = group.models.filter((model) =>
-        includes(modelRowText(model)),
-      );
-      if (visible.length === 0) continue;
-
-      result.push({
-        heading: group.heading,
-        height: ROW_HEIGHT.heading,
-        id: rowId("heading", group.id),
-        kind: "heading",
-        text: group.heading,
-      });
-      result.push(
-        ...visible.map((model): PickerRow => ({
-          height: ROW_HEIGHT.model,
-          id: rowId("image", `${group.id}:${model.providerId}:${model.id}`),
-          kind: "image",
-          model,
-          text: modelRowText(model),
-        })),
-      );
-    }
-
-    return result;
-  }
-  if (isVideoPurpose.value) {
-    for (const group of videoModelGroups.value) {
-      const visible = group.models.filter((model) =>
-        includes(modelRowText(model)),
-      );
-      if (visible.length === 0) continue;
-
-      result.push({
-        heading: group.heading,
-        height: ROW_HEIGHT.heading,
-        id: rowId("heading", group.id),
-        kind: "heading",
-        text: group.heading,
-      });
-      result.push(
-        ...visible.map((model): PickerRow => ({
-          height: ROW_HEIGHT.model,
-          id: rowId("video", `${group.id}:${model.providerId}:${model.id}`),
-          kind: "video",
-          model,
-          text: modelRowText(model),
-        })),
-      );
-    }
-
-    return result;
-  }
-
-  for (const group of modelGroups.value) {
-    const visible = group.models.filter((model) =>
-      includes(modelRowText(model)),
-    );
+  for (const group of groups.value) {
+    const visible = group.rows.filter((row) => includes(row.text));
     if (visible.length === 0) continue;
 
-    result.push({
-      heading: group.heading,
-      height: ROW_HEIGHT.heading,
-      id: rowId("heading", group.id),
-      kind: "heading",
-      text: group.heading,
-    });
-    result.push(
-      ...visible.map((model): PickerRow => ({
-        groupId: group.id,
-        height: ROW_HEIGHT.model,
-        // The same model can appear in both the favorites and the recommended
-        // group, so the row identity has to include its group.
-        id: rowId("model", `${group.id}:${model.providerId}:${model.id}`),
-        kind: "model",
-        model,
-        text: modelRowText(model),
-      })),
-    );
+    const shown: PickerRow[] = [
+      {
+        heading: group.heading,
+        height: ROW_HEIGHT.heading,
+        id: rowId("heading", group.id),
+        kind: "heading",
+        text: group.heading,
+      },
+      ...visible,
+    ];
+    result.push(...(group.isFeatured ? shown.map(framed) : shown));
   }
 
+  return result;
+});
+
+/** Makes room in a group's outer rows for the border around all of them. */
+function framed(
+  row: PickerRow,
+  index: number,
+  { length }: PickerRow[],
+): PickerRow {
+  if (index > 0 && index < length - 1) return { ...row, frame: "middle" };
+  return {
+    ...row,
+    frame: index === 0 ? "first" : "last",
+    height: row.height + 2 * FRAME_GAP,
+  };
+}
+
+/**
+ * The borders, placed beside the rows: a row outside the window is not
+ * rendered, so no row can hold the border of its group.
+ */
+const frames = computed(() => {
+  const result: { id: string; top: number; height: number }[] = [];
+  let offset = 0;
+  let top = 0;
+  for (const row of rows.value) {
+    if (row.frame === "first") top = offset + FRAME_GAP;
+    offset += row.height;
+    if (row.frame === "last")
+      result.push({ id: row.id, top, height: offset - FRAME_GAP - top });
+  }
   return result;
 });
 
@@ -618,8 +600,23 @@ function withSearchReset(action: () => void): void {
       }"
     >
       <div
+        v-for="frame in frames"
+        :key="`frame:${frame.id}`"
+        aria-hidden="true"
+        data-testid="octavo-models-frame"
+        class="pointer-events-none absolute inset-x-0 rounded-[calc(var(--radius-xl)+0.25rem)] border border-primary/50 in-data-[slot=dialog-content]:rounded-[calc(var(--radius-2xl)+0.25rem)]"
+        :style="{ height: `${frame.height}px`, top: `${frame.top}px` }"
+      />
+      <div
         v-for="{ index, key, row, size, start } in visibleRows"
         :key="String(key)"
+        :class="
+          cn(
+            row.frame && 'px-1',
+            row.frame === 'first' && 'pt-2',
+            row.frame === 'last' && 'pb-2',
+          )
+        "
         :data-row-index="index"
         :style="{
           height: `${size}px`,
