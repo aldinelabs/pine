@@ -1,5 +1,6 @@
 // @vitest-environment node
 import {
+  getSupportedThinkingLevels,
   isContextOverflow,
   isRetryableAssistantError,
   normalizeContext,
@@ -87,6 +88,57 @@ describe("models of a signed-in account", () => {
         reasoning: false,
         cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
       },
+    ]);
+  });
+
+  it("offers exactly the reasoning efforts Octavo states", async () => {
+    tessera.behavior.models = [
+      { id: "switch", reasoning_efforts: ["none", "high"] },
+      { id: "always", reasoning_efforts: ["low", "medium", "max"] },
+      { id: "unsaid", supports_reasoning: true },
+    ].map((model) => ({ supports_reasoning: true, ...model }));
+    // Pi's catalog believes otherwise.
+    const provider = octavoAccountProvider(
+      access,
+      {
+        ...known,
+        findById: (id) =>
+          ({
+            id,
+            name: id,
+            provider: "maker",
+            input: ["text"],
+            reasoning: id !== "always",
+            contextWindow: 10,
+            maxTokens: 5,
+            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+          }) as never,
+      },
+      () => Promise.reject(new Error("no catalog")),
+    );
+    await provider.refreshModels?.({
+      allowNetwork: true,
+      signal: new AbortController().signal,
+      publish: ({ update }) => {
+        update?.();
+        return Promise.resolve(true);
+      },
+    });
+    const [toggled, always, unsaid] = provider.getModels();
+    expect(getSupportedThinkingLevels(toggled)).toEqual(["off", "high"]);
+    // Off is said, not left out: the model would reason otherwise.
+    expect(toggled.thinkingLevelMap?.off).toBe("none");
+    expect(getSupportedThinkingLevels(always)).toEqual([
+      "low",
+      "medium",
+      "max",
+    ]);
+    expect(getSupportedThinkingLevels(unsaid)).toEqual([
+      "off",
+      "minimal",
+      "low",
+      "medium",
+      "high",
     ]);
   });
 

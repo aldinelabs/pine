@@ -106,6 +106,9 @@ function describeAccountModel(
   listing: ModelListing | undefined,
 ): Model<"openai-completions"> {
   const inputs = entry.input_modalities;
+  const efforts = Array.isArray(entry.reasoning_efforts)
+    ? entry.reasoning_efforts.filter((effort) => typeof effort === "string")
+    : [];
   const model = describeOctavoModel(
     id,
     baseUrl,
@@ -120,6 +123,9 @@ function describeAccountModel(
           ? { supports_vision: inputs.includes("image") }
           : {}),
       },
+      ...(efforts.some((effort) => effort !== "none")
+        ? { efforts: new Set(efforts) }
+        : {}),
     },
     known,
     listing,

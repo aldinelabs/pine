@@ -19,6 +19,8 @@ export interface OctavoModelFacts {
   info?: Fields;
   /** The `litellm_params` of `/v1/model/info`: what runs behind the name. */
   params?: Fields;
+  /** Every reasoning effort the model takes; outranks what a catalog says. */
+  efforts?: ReadonlySet<string>;
 }
 
 /** Pi's catalog, for what Octavo does not report in Pi's terms. */
@@ -90,7 +92,7 @@ export function describeOctavoModel(
   listing?: ModelListing,
   previousName?: string,
 ): OctavoModel {
-  const { listed, info, params } = facts;
+  const { listed, info, params, efforts } = facts;
   const upstream = upstreamModels(info, params);
   const { modelId, variant } = splitModelVariant(id);
   const byId =
@@ -106,7 +108,8 @@ export function describeOctavoModel(
   const reasoning =
     info?.supports_reasoning === false
       ? false
-      : (match?.reasoning ?? info?.supports_reasoning === true);
+      : efforts !== undefined ||
+        (match?.reasoning ?? info?.supports_reasoning === true);
 
   return {
     id,
@@ -120,7 +123,11 @@ export function describeOctavoModel(
     baseUrl,
     reasoning,
     ...(reasoning
-      ? { thinkingLevelMap: thinkingLevels(info, match, route) }
+      ? {
+          thinkingLevelMap: efforts
+            ? statedLevels(efforts)
+            : thinkingLevels(info, match, route),
+        }
       : {}),
     input: inputs(info, match),
     ...(match?.inputLimits ? { inputLimits: match.inputLimits } : {}),
@@ -198,6 +205,16 @@ function upstreamModels(
       },
     ];
   });
+}
+
+/** Without "none" among the efforts the model cannot stop reasoning. */
+function statedLevels(efforts: ReadonlySet<string>): ThinkingLevels {
+  return Object.fromEntries(
+    LEVELS.map((level) => {
+      const effort = level === "off" ? "none" : level;
+      return [level, efforts.has(effort) ? effort : null];
+    }),
+  );
 }
 
 function thinkingLevels(

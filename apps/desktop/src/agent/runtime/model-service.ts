@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import {
+  clampThinkingLevel,
   getSupportedThinkingLevels,
   type Api,
   type AuthPrompt,
@@ -452,7 +453,12 @@ export class PineModelService {
     await this.startOnOctavo(runtime, settings);
     const defaultProvider = settings.getDefaultProvider();
     const defaultModel = settings.getDefaultModel();
-    const defaultThinkingLevel = settings.getDefaultThinkingLevel() ?? "medium";
+    const defaultSessionModel =
+      defaultProvider &&
+      defaultModel &&
+      runtime.hasConfiguredAuth(defaultProvider)
+        ? runtime.getModel(defaultProvider, defaultModel)
+        : undefined;
     const pineSettings = await readPineAgentSettings(agentDir);
     let utilitySelection = pineSettings.utilityModel;
     if (
@@ -578,15 +584,17 @@ export class PineModelService {
       ...(validLiveTranslationSelection
         ? { liveTranslationSelection: validLiveTranslationSelection }
         : {}),
-      ...(defaultProvider &&
-      defaultModel &&
-      runtime.hasConfiguredAuth(defaultProvider) &&
-      runtime.getModel(defaultProvider, defaultModel)
+      ...(defaultSessionModel
         ? {
             selection: {
-              providerId: defaultProvider,
-              modelId: defaultModel,
-              thinkingLevel: defaultThinkingLevel,
+              providerId: defaultSessionModel.provider,
+              modelId: defaultSessionModel.id,
+              // The level a session gets: the saved one may be another
+              // model's, or one this model no longer has.
+              thinkingLevel: clampThinkingLevel(
+                defaultSessionModel,
+                settings.getDefaultThinkingLevel() ?? "medium",
+              ),
             },
           }
         : {}),
