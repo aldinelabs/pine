@@ -98,7 +98,7 @@ const catalog: PineModelCatalog = {
   ],
 };
 
-type Purpose = "session" | "image" | "video";
+type Purpose = "session" | "default" | "utility" | "image" | "video";
 
 function mountList(
   purpose: Purpose = "session",
@@ -156,6 +156,20 @@ describe("ModelPickerList", () => {
     expect(rowValues(wrapper)).toContain(
       "Anthropic Claude Sonnet 4 claude-sonnet-4",
     );
+  });
+
+  it("offers a specialized model for its work, not for conversations", () => {
+    const shown = {
+      ...catalog,
+      models: catalog.models.map((model) => ({
+        ...model,
+        specialized: model.id === "glm-4.6",
+      })),
+    };
+    const row = "Z.AI GLM 4.6 glm-4.6";
+    for (const purpose of ["session", "default"] as const)
+      expect(rowValues(mountList(purpose, "models", shown))).not.toContain(row);
+    expect(rowValues(mountList("utility", "models", shown))).toContain(row);
   });
 
   it("filters models and drops groups without matches", async () => {

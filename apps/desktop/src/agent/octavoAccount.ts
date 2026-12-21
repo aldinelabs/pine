@@ -103,6 +103,8 @@ export type OctavoAccountModel = Model<"openai-completions"> & {
   tier?: PineModelTier;
   /** The work it suits when the user chose no model for it. */
   recommendedFor?: string[];
+  /** Only for that work, never for a chat. */
+  specialized?: boolean;
 };
 
 /** Octavo's fields for accounts, in the terms the key's model list uses. */
@@ -146,6 +148,7 @@ function describeAccountModel(
     provider: OCTAVO_ACCOUNT_PROVIDER_ID,
     cost: NO_PRICE,
     ...(isPineModelTier(entry.badge) ? { tier: entry.badge } : {}),
+    ...(entry.specialized === true ? { specialized: true } : {}),
     ...(Array.isArray(entry.recommended_for)
       ? {
           recommendedFor: entry.recommended_for.filter(

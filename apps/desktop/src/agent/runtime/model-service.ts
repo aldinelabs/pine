@@ -565,7 +565,7 @@ export class PineModelService {
   }
 
   /**
-   * Saves Octavo's default chat model, the first it lists, for a signed-in
+   * Saves Octavo's default chat model, the first it lists for chats, for a signed-in
    * account whose user never picked a model.
    */
   private async startOnOctavo(
@@ -573,7 +573,9 @@ export class PineModelService {
     settings: SettingsManager,
   ): Promise<void> {
     if (settings.getDefaultProvider() || settings.getDefaultModel()) return;
-    const [model] = runtime.getModels(OCTAVO_ACCOUNT_PROVIDER_ID);
+    const model = runtime
+      .getModels(OCTAVO_ACCOUNT_PROVIDER_ID)
+      .find((offered) => !(offered as Partial<OctavoAccountModel>).specialized);
     if (!model || !runtime.hasConfiguredAuth(OCTAVO_ACCOUNT_PROVIDER_ID))
       return;
     settings.setDefaultModelAndProvider(model.provider, model.id);
@@ -1148,7 +1150,8 @@ export class PineModelService {
           !Array.isArray(candidate) &&
           (candidate as { id?: unknown }).id === model.id,
       );
-    const { tier, recommendedFor } = model as Partial<OctavoAccountModel>;
+    const { tier, recommendedFor, specialized } =
+      model as Partial<OctavoAccountModel>;
     return {
       api: model.api,
       contextWindow: model.contextWindow,
@@ -1164,6 +1167,7 @@ export class PineModelService {
       supportedThinkingLevels: getSupportedThinkingLevels(model),
       ...(tier ? { tier } : {}),
       ...(recommendedFor?.length ? { recommendedFor } : {}),
+      ...(specialized ? { specialized } : {}),
       isCustom,
     };
   }

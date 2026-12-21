@@ -17,7 +17,7 @@ export const useOctavoSetupStore = defineStore("octavoSetup", () => {
 
   const chatModels = computed(() => modelsStore.models.filter(isFromAccount));
   const setup = computed(() => {
-    const [chat] = chatModels.value;
+    const chat = chatModels.value.find((model) => !model.specialized);
     if (!chat) return undefined;
     const recommended = (task: string): PineModelDescriptor | undefined =>
       chatModels.value.find((model) => model.recommendedFor?.includes(task));

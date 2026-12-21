@@ -598,8 +598,9 @@ describe("Octavo's other models for a signed-in account", () => {
     respond = (url) => {
       const kind = new URL(url).searchParams.get("output_modalities");
       return json({
-        data: ["z", "a"].map((name) => ({
+        data: [...(kind ? [] : ["titles"]), "z", "a"].map((name) => ({
           id: `${name}-${kind ?? "chat"}`,
+          specialized: name === "titles",
           badge: name === "z" ? "default" : "unheard-of",
           ...(kind ? { architecture: { output_modalities: [kind] } } : {}),
         })),
@@ -616,10 +617,11 @@ describe("Octavo's other models for a signed-in account", () => {
     expect(
       catalog.models
         .filter(({ providerId }) => providerId === "octavo-account")
-        .map(({ id, tier }) => [id, tier]),
+        .map(({ id, tier, specialized }) => [id, tier, specialized]),
     ).toEqual([
-      ["z-chat", "default"],
-      ["a-chat", undefined],
+      ["titles-chat", undefined, true],
+      ["z-chat", "default", undefined],
+      ["a-chat", undefined, undefined],
     ]);
     expect(catalog.selection).toMatchObject({
       modelId: "z-chat",

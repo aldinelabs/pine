@@ -327,11 +327,16 @@ export const useModelsStore = defineStore("models", () => {
   const configuredProviderIds = computed(
     () => new Set(configuredProviders.value.map((provider) => provider.id)),
   );
+  /** The models a conversation can use. */
   const availableModelsByKey = computed(
     () =>
       new Map(
         models.value
-          .filter((model) => configuredProviderIds.value.has(model.providerId))
+          .filter(
+            (model) =>
+              configuredProviderIds.value.has(model.providerId) &&
+              !model.specialized,
+          )
           .map((model) => [pineModelKey(model), model]),
       ),
   );

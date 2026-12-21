@@ -34,7 +34,11 @@ const catalog: PineModelCatalog = {
       modelCount: 1,
     },
   ],
-  models: [model("ready", "a"), model("absent", "b")],
+  models: [
+    model("ready", "a"),
+    model("absent", "b"),
+    { ...model("ready", "titles"), specialized: true },
+  ],
   selection: { providerId: "ready", modelId: "a", thinkingLevel: "off" },
 };
 

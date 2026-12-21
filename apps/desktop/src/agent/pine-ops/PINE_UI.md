@@ -1873,7 +1873,10 @@ the user opens themselves do not pulse.
   keeps prompts and results for a time" below a model's ID marks an Octavo
   model whose provider does not delete them at once, and "Counts toward usage
   at 2x the official price" one that uses up the allowance faster. Octavo's
-  models keep Octavo's order, its default first, and some carry a "Default",
+  models keep Octavo's order, its default first. Octavo's specialized models
+  are only for work such as titles and approvals: they appear in those pickers
+  but not in the Model menu, Browse all models… or the Default model's picker.
+  Some carry a "Default",
   "Light" or "Flagship" badge (blue, green and violet) beside the name, in every model list, the
   composer's Model menu and the available models under Settings › Octavo. The selected
   model's row shows a check mark in its place.

@@ -28,8 +28,11 @@ const catalog = {
   ],
   models: [
     chat("other", { providerId: "maker" }),
+    chat("small", {
+      recommendedFor: ["title", "unheard-of"],
+      specialized: true,
+    }),
     chat("deep"),
-    chat("small", { recommendedFor: ["title", "unheard-of"] }),
     chat("strict", { recommendedFor: ["approval", "prompt"] }),
   ],
   imageModels: [{ id: "dream", name: "Dream", usageMultiplier: 2, ...ACCOUNT }],

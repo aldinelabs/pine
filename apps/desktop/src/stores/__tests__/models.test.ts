@@ -63,8 +63,9 @@ describe("models store lists", () => {
   it("shows Octavo's models rather than recent ones without favorites", async () => {
     const store = useModelsStore();
     const fish = { ...alpha, id: "fish", providerId: "octavo-account" };
+    const titles = { ...fish, id: "titles", specialized: true };
     store.catalog = {
-      models: [alpha, fish],
+      models: [alpha, titles, fish],
       providers: [
         ...catalog.providers,
         { ...catalog.providers[0], id: "octavo-account", name: "Octavo" },

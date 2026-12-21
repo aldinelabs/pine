@@ -34,7 +34,7 @@ export function listUsableModels(
     ...(current ? { current: describe(current) } : {}),
     ...(catalog.selection ? { userDefault: describe(catalog.selection) } : {}),
     models: catalog.models
-      .filter((model) => configured.has(model.providerId))
+      .filter((model) => configured.has(model.providerId) && !model.specialized)
       .map((model) => ({
         providerId: model.providerId,
         providerName: model.providerName,

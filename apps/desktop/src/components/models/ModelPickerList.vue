@@ -157,6 +157,8 @@ const sessionSelection = computed(() =>
 );
 
 const chatGroups = computed<PickerGroup[]>(() => {
+  const isForConversations =
+    props.purpose === "session" || props.purpose === "default";
   const providers = modelsStore.providers
     .filter((provider) => provider.configured)
     .map((provider) => ({
@@ -164,7 +166,9 @@ const chatGroups = computed<PickerGroup[]>(() => {
       id: `provider:${provider.id}`,
       isFeatured: isOctavoProvider(provider.id),
       models: modelsStore.models.filter(
-        (model) => model.providerId === provider.id,
+        (model) =>
+          model.providerId === provider.id &&
+          !(isForConversations && model.specialized),
       ),
     }));
   const available = providers.flatMap((group) => group.models);

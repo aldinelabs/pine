@@ -252,14 +252,16 @@ function parseModelRowId(
   return undefined;
 }
 
-/** Models of configured providers. */
+/** Models of configured providers that can hold a conversation. */
 function offeredModels(catalog: PineModelCatalog): PineModelDescriptor[] {
   const configured = new Set(
     catalog.providers
       .filter((provider) => provider.configured)
       .map((provider) => provider.id),
   );
-  return catalog.models.filter((model) => configured.has(model.providerId));
+  return catalog.models.filter(
+    (model) => configured.has(model.providerId) && !model.specialized,
+  );
 }
 
 /** Selects a model for the current session, `sessionId` always passed. */
