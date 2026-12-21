@@ -2,10 +2,14 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import OctavoUsageBar from "@/components/octavo/OctavoUsageBar.vue";
+import { Badge } from "@/components/ui/badge";
 import { FieldDescription } from "@/components/ui/field";
 import { useOctavoAllowanceFormat } from "@/composables/useOctavoAllowanceFormat";
 import { useOctavoResetFormat } from "@/composables/useOctavoResetFormat";
-import type { OctavoAllowanceWindow } from "@/shared/aldineAccount";
+import type {
+  OctavoAllowanceWindow,
+  OctavoUsageShare,
+} from "@/shared/aldineAccount";
 
 /** One allowance of the plan: the share used, a bar, when it returns, and what it was used for. */
 const props = defineProps<{
@@ -14,6 +18,21 @@ const props = defineProps<{
   /** Usage goes on with credits once the allowance is used up. */
   hasCredits?: boolean;
 }>();
+
+/** One for each kind, so that it keeps its colour whatever its place. */
+const KIND_COLORS: Record<OctavoUsageShare["kind"], string> = {
+  chat: "bg-sky-500/15 text-sky-800 dark:bg-sky-400/20 dark:text-sky-200",
+  image:
+    "bg-violet-500/15 text-violet-800 dark:bg-violet-400/25 dark:text-violet-200",
+  video: "bg-pink-500/15 text-pink-800 dark:bg-pink-400/20 dark:text-pink-200",
+  decisions:
+    "bg-amber-500/15 text-amber-800 dark:bg-amber-400/20 dark:text-amber-200",
+  search:
+    "bg-emerald-500/15 text-emerald-800 dark:bg-emerald-400/20 dark:text-emerald-200",
+  extract:
+    "bg-teal-500/15 text-teal-800 dark:bg-teal-400/20 dark:text-teal-200",
+  other: "",
+};
 
 const { t } = useI18n();
 const { formatPercent, allowanceName, allowancePeriod } =
@@ -72,17 +91,20 @@ const isUsedUp = computed(() => props.allowance.usedPercent >= 100);
     >
       <!-- Shares of what was used, so they do not add up to the bar above. -->
       <span>{{ t("preferences.aldineAccount.breakdown") }}</span>
-      <dl class="flex flex-col gap-1 text-muted-foreground">
-        <div
+      <dl class="flex flex-wrap gap-1.5">
+        <Badge
           v-for="{ kind, share } in allowance.breakdown"
           :key="kind"
-          class="flex justify-between gap-4"
+          as="div"
+          variant="secondary"
+          class="gap-1.5"
+          :class="KIND_COLORS[kind]"
         >
           <dt>{{ t(`preferences.aldineAccount.usageKind.${kind}`) }}</dt>
-          <dd class="shrink-0 tabular-nums">
+          <dd class="tabular-nums">
             {{ share < 1 ? `<${formatPercent(1)}` : formatPercent(share) }}
           </dd>
-        </div>
+        </Badge>
       </dl>
     </div>
   </div>

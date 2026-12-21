@@ -16,6 +16,7 @@ export type {
   OctavoPlanUsage,
   OctavoPrices,
   OctavoSubscription,
+  OctavoUsageShare,
 } from "@pine/tessera-client";
 
 /** The name people see; no language translates it. */

@@ -1616,10 +1616,10 @@ the user opens themselves do not pulse.
       shares are shown, never amounts of money. Once the allowance is used up,
       the line below its bar says "Using credits now." when there are Usage
       Credits, and "Nothing is left of this allowance." otherwise. Below,
-      "What it was used for" lists Conversations, Images, Videos, Decisions
+      "What it was used for" shows a coloured badge with the share of each of Conversations, Images, Videos, Decisions
       (screening of tool calls), Web search, Reading web pages and Other (use from before kinds were counted, or of a new kind),
       the largest first. These are percentages of what was used, so they make
-      100 together whatever the bar shows. The list is absent while nothing
+      100 together whatever the bar shows. The badges are absent while nothing
       was used.
     - Usage Credits: "Credits left" and the packs on sale, each with its
       number of credits, after it in small green how many times its price it
