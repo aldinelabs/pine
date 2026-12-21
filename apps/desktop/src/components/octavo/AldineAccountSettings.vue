@@ -208,15 +208,12 @@ async function signOut(): Promise<void> {
     <template v-if="store.isSignedIn">
       <FieldSeparator />
 
-      <OctavoPlanSettings />
-
-      <FieldSeparator v-if="!store.isPlanClosed" />
-
-      <FieldSet v-if="!store.isPlanClosed" data-testid="aldine-account-usage">
-        <FieldLegend variant="label" class="text-xs text-muted-foreground">
-          {{ t("preferences.octavo.usageGroup") }}
-        </FieldLegend>
-        <FieldGroup class="gap-4">
+      <OctavoPlanSettings>
+        <FieldGroup
+          v-if="!store.isPlanClosed"
+          data-testid="aldine-account-usage"
+          class="gap-4"
+        >
           <template v-if="usage">
             <OctavoAllowanceRow
               v-for="window in usage.windows"
@@ -255,7 +252,7 @@ async function signOut(): Promise<void> {
             </Button>
           </div>
         </FieldGroup>
-      </FieldSet>
+      </OctavoPlanSettings>
 
       <!-- An Octavo that tells no credits sells none. -->
       <template v-if="hasCredits">

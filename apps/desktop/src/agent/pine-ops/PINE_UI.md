@@ -1573,7 +1573,8 @@ the user opens themselves do not pulse.
       active right now. An account with a subscription has "Manage
       subscription", which opens the payment provider's page in the browser;
       cancelling (back to Free) and replacing the payment method are done
-      there. Below, a list of Free, Plus and Pro with the price a month and
+      there. Right below come its usage (see Usage) and then a list of Free,
+      Plus and Pro with the price a month and
       the usage as a multiple of Free's (Plus 8x, Pro 20x), "Current plan" on
       the present one. Prices, here and for Usage Credits, come from Octavo
       before tax, in the currency chosen in General when there is a price set
@@ -1595,7 +1596,7 @@ the user opens themselves do not pulse.
       What went wrong, such as a declined payment, shows in red below the
       list. When Free takes no new accounts, the page says so and offers Plus,
       Pro and Usage Credits, and Usage is hidden until some are bought.
-    - Usage: "Weekly allowance", which conversations and web searches use
+    - Usage, below the present plan's name: "Weekly allowance", which conversations and web searches use
       together, with the share used, a bar and when it resets, then when it was
       last updated and Refresh. Plans are paid by the month, and each month is
       cut into four equal weeks with a quarter of its usage, so the allowance
