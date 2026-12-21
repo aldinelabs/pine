@@ -232,6 +232,15 @@ export async function startFakeTessera() {
         return { body: behavior.usage };
       case "/v1/models":
         return { body: { object: "list", data: behavior.models } };
+      case "/v1/billing/plans":
+        return {
+          body: {
+            plans: [
+              { plan: "plus", prices: { USD: "499", CNY: "3500" } },
+              { plan: "pro", prices: null },
+            ],
+          },
+        };
       case "/v1/billing/checkout":
         return { body: { url: "https://pay.example.com/checkout" } };
       case "/v1/billing/plan/preview":
@@ -252,8 +261,8 @@ export async function startFakeTessera() {
               ? { url: "https://pay.example.com/credits" }
               : {
                   packs: [
-                    { credits: 600, price: { amount: "500", currency: "USD" } },
-                    { credits: 1_300, price: null },
+                    { credits: 600, prices: { USD: "500", CNY: "3500" } },
+                    { credits: 1_300, prices: null },
                   ],
                 },
         };

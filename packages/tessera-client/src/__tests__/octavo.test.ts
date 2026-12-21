@@ -254,8 +254,8 @@ describe("requests", () => {
   it("lists the packs of credits as they come and opens one", async () => {
     const client = new OctavoClient(tessera.config.octavoUrl, octavoFetch());
     await expect(client.creditPacks()).resolves.toEqual([
-      { credits: 600, price: { amount: "500", currency: "USD" } },
-      { credits: 1_300, price: null },
+      { credits: 600, prices: { USD: "500", CNY: "3500" } },
+      { credits: 1_300, prices: null },
     ]);
     await expect(client.creditsUrl(1_300)).resolves.toBe(
       "https://pay.example.com/credits",
@@ -267,11 +267,13 @@ describe("requests", () => {
     });
     // A price that cannot be read does not keep the pack from being sold.
     tessera.behavior.octavo = () => ({
-      body: { packs: [{ credits: 600 }, { credits: 700, price: "5" }] },
+      body: {
+        packs: [{ credits: 600 }, { credits: 700, prices: { CAD: "699" } }],
+      },
     });
     await expect(client.creditPacks()).resolves.toEqual([
-      { credits: 600, price: null },
-      { credits: 700, price: null },
+      { credits: 600, prices: null },
+      { credits: 700, prices: null },
     ]);
     for (const body of [{}, { packs: [{ credits: "600" }] }]) {
       tessera.behavior.octavo = () => ({ body });
@@ -279,5 +281,28 @@ describe("requests", () => {
         code: "invalid-response",
       });
     }
+  });
+
+  it("reads the plans' prices, leaving out what it cannot read", async () => {
+    const client = new OctavoClient(tessera.config.octavoUrl, octavoFetch());
+    await expect(client.plans()).resolves.toEqual([
+      { plan: "plus", prices: { USD: "499", CNY: "3500" } },
+      { plan: "pro", prices: null },
+    ]);
+    tessera.behavior.octavo = () => ({
+      body: {
+        plans: [
+          { plan: "plus", prices: { USD: "499", CAD: 699, x: "1" } },
+          { plan: "max", prices: { USD: "1999" } },
+        ],
+      },
+    });
+    await expect(client.plans()).resolves.toEqual([
+      { plan: "plus", prices: { USD: "499" } },
+    ]);
+    tessera.behavior.octavo = () => ({ body: {} });
+    await expect(client.plans()).rejects.toMatchObject({
+      code: "invalid-response",
+    });
   });
 });

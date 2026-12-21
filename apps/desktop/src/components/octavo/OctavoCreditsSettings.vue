@@ -13,12 +13,13 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { isDesktopClient } from "@/lib/clientRuntime";
-import { formatOctavoCharge } from "@/lib/octavoCharge";
+import { formatOctavoPrice } from "@/lib/octavoCharge";
 import type {
   AldineAccountProblem,
   OctavoCreditPack,
 } from "@/shared/aldineAccount";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
+import { useCurrencyStore } from "@/stores/currency";
 
 /**
  * Usage Credits: how many are left, and the packs on sale. Paddle's terms rule
@@ -26,6 +27,7 @@ import { useAldineAccountStore } from "@/stores/aldineAccount";
  */
 const { locale, t } = useI18n();
 const store = useAldineAccountStore();
+const currencyStore = useCurrencyStore();
 /** Paying happens in the browser of Pine's own computer. */
 const isDesktop = isDesktopClient();
 const packs = ref<OctavoCreditPack[] | null>(null);
@@ -67,6 +69,8 @@ function retry(): void {
 }
 
 if (isDesktop) void loadPacks();
+// Tells the system's region, which the currency follows by default.
+void currencyStore.load();
 </script>
 
 <template>
@@ -110,10 +114,10 @@ if (isDesktop) void loadPacks();
           </ItemContent>
           <ItemActions>
             <span
-              v-if="pack.price"
+              v-if="pack.prices"
               class="text-sm text-muted-foreground tabular-nums"
             >
-              {{ formatOctavoCharge(pack.price, locale) }}
+              {{ formatOctavoPrice(pack.prices, currencyStore.wanted, locale) }}
             </span>
             <Button
               variant="outline"

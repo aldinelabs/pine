@@ -34,14 +34,27 @@ export interface OctavoSubscription {
   nextPlan: OctavoPaidPlan | null;
 }
 
+/**
+ * One price before tax in each currency that has its own, by ISO 4217 code: a
+ * whole number of the smallest unit. The buyer's country decides which of them
+ * a checkout charges.
+ */
+export type OctavoPrices = { USD: string } & Partial<Record<string, string>>;
+
+export interface OctavoPlanPrices {
+  plan: OctavoPaidPlan;
+  /** For a month; null when Octavo does not know now. */
+  prices: OctavoPrices | null;
+}
+
 /** A pack of Usage Credits, bought once. */
 export interface OctavoCreditPack {
   credits: number;
-  /** Before tax, where the person is; null when Octavo cannot tell. */
-  price: OctavoCharge | null;
+  /** Null when Octavo does not know now; the pack is on sale all the same. */
+  prices: OctavoPrices | null;
 }
 
-/** An amount of money, such as what a change of plan charges at once. */
+/** What a change of plan charges at once, tax included. */
 export interface OctavoCharge {
   /** A whole number of the currency's smallest unit, such as cents. */
   amount: string;
@@ -116,6 +129,13 @@ export class OctavoClient {
     const usage = parsePlanUsage(await this.request("/v1/usage"));
     if (!usage) throw invalidResponse();
     return usage;
+  }
+
+  /** The paid plans with their prices. */
+  async plans(): Promise<OctavoPlanPrices[]> {
+    const plans = parsePlans(await this.request("/v1/billing/plans"));
+    if (!plans) throw invalidResponse();
+    return plans;
   }
 
   /** The address of a checkout for a first subscription. */
@@ -204,14 +224,47 @@ function post(input?: object): RequestInit {
 /** Undefined when unreadable: that must not pass as "nothing is charged". */
 function parseCharge(body: unknown): OctavoCharge | null | undefined {
   if (!isRecord(body)) return undefined;
-  return body.charge === null ? null : parseAmount(body.charge);
+  if (body.charge === null) return null;
+  if (!isRecord(body.charge)) return undefined;
+  const { amount, currency } = body.charge;
+  return isAmount(amount) &&
+    typeof currency === "string" &&
+    CURRENCY.test(currency)
+    ? { amount, currency }
+    : undefined;
+}
+
+const CURRENCY = /^[A-Z]{3}$/;
+const isAmount = (value: unknown): value is string =>
+  typeof value === "string" && /^\d{1,12}$/.test(value);
+
+/** Null without a price in USD, which stands in for every missing currency. */
+function parsePrices(value: unknown): OctavoPrices | null {
+  if (!isRecord(value) || !isAmount(value.USD)) return null;
+  return {
+    ...Object.fromEntries(
+      Object.entries(value).filter(
+        (entry): entry is [string, string] =>
+          CURRENCY.test(entry[0]) && isAmount(entry[1]),
+      ),
+    ),
+    USD: value.USD,
+  };
+}
+
+function parsePlans(body: unknown): OctavoPlanPrices[] | undefined {
+  if (!isRecord(body) || !Array.isArray(body.plans)) return undefined;
+  return body.plans.flatMap((entry) => {
+    const plan = isRecord(entry) ? paidPlan(entry.plan) : undefined;
+    return plan ? [{ plan, prices: parsePrices(entry.prices) }] : [];
+  });
 }
 
 function parseCreditPacks(body: unknown): OctavoCreditPack[] | undefined {
   if (!isRecord(body) || !Array.isArray(body.packs)) return undefined;
   const packs = body.packs.flatMap((pack) =>
     isRecord(pack) && isCount(pack.credits) && pack.credits > 0
-      ? [{ credits: pack.credits, price: parseAmount(pack.price) ?? null }]
+      ? [{ credits: pack.credits, prices: parsePrices(pack.prices) }]
       : [],
   );
   return packs.length === body.packs.length ? packs : undefined;
@@ -219,17 +272,6 @@ function parseCreditPacks(body: unknown): OctavoCreditPack[] | undefined {
 
 const isCount = (value: unknown): value is number =>
   Number.isSafeInteger(value) && (value as number) >= 0;
-
-function parseAmount(value: unknown): OctavoCharge | undefined {
-  if (!isRecord(value)) return undefined;
-  const { amount, currency } = value;
-  return typeof amount === "string" &&
-    /^\d{1,12}$/.test(amount) &&
-    typeof currency === "string" &&
-    /^[A-Z]{3}$/.test(currency)
-    ? { amount, currency }
-    : undefined;
-}
 
 function invalidResponse(): AccountError {
   return new AccountError("invalid-response", "Octavo's answer is not valid.");

@@ -281,7 +281,7 @@ export default {
       basicUsage: "Uso semanal básico",
       timesFree: "{count} veces el uso de Free",
       priceNote:
-        "Los planes de pago se renuevan cada mes y puedes cancelarlos cuando quieras. En Canadá, Plus cuesta {plus} y Pro, {pro}. Los impuestos se muestran al pagar.",
+        "Los planes de pago se renuevan cada mes y puedes cancelarlos cuando quieras. La moneda y los impuestos dependen de tu país y se muestran al pagar.",
       changesOn: "Cambia a {plan} el {date}.",
       updating: "Tu plan se está actualizando. Puede tardar un minuto.",
       pay: "Pagar {amount}",
@@ -312,7 +312,7 @@ export default {
       creditsLeft: "Créditos restantes",
       creditsLeftCount: "Créditos restantes: {count}",
       creditsNote:
-        "Compra única, sin suscripción. Se usan cuando se agota tu cuota y no caducan. Los impuestos se muestran al pagar.",
+        "Compra única, sin suscripción. Se usan cuando se agota tu cuota y no caducan. La moneda y los impuestos dependen de tu país y se muestran al pagar.",
       creditPack: "{count} créditos",
       buy: "Comprar",
       buyPack: "Comprar {count} créditos",

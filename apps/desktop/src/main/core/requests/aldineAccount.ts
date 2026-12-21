@@ -6,6 +6,7 @@ import {
   CHECKOUT_ALDINE_ACCOUNT_PLAN_CHANNEL,
   GET_ALDINE_ACCOUNT_CHANNEL,
   GET_ALDINE_ACCOUNT_CREDIT_PACKS_CHANNEL,
+  GET_ALDINE_ACCOUNT_PLANS_CHANNEL,
   GET_ALDINE_ACCOUNT_USAGE_CHANNEL,
   OPEN_ALDINE_ACCOUNT_PAGE_CHANNEL,
   PREVIEW_ALDINE_ACCOUNT_PLAN_CHANNEL,
@@ -13,6 +14,7 @@ import {
   SIGN_OUT_ALDINE_ACCOUNT_CHANNEL,
   type AldineAccountCreditPacks,
   type AldineAccountPlanPreview,
+  type AldineAccountPlans,
   type AldineAccountResult,
   type AldineAccountStatus,
   type AldineAccountUsageResult,
@@ -69,6 +71,11 @@ export function registerAldineAccountRequests(
     OPEN_ALDINE_ACCOUNT_PAGE_CHANNEL,
     async (_context, page: unknown): Promise<AldineAccountResult> =>
       account().openPage(z.enum(["account", "subscription"]).parse(page)),
+  );
+
+  core.handle(
+    GET_ALDINE_ACCOUNT_PLANS_CHANNEL,
+    async (): Promise<AldineAccountPlans> => account().plans(),
   );
 
   core.handle(

@@ -274,7 +274,7 @@ export default {
       basicUsage: "주간 기본 사용량",
       timesFree: "Free 사용량의 {count}배",
       priceNote:
-        "유료 요금제는 매월 자동 갱신되며 언제든지 취소할 수 있습니다. 캐나다 가격은 Plus {plus}, Pro {pro}입니다. 세금은 결제할 때 표시됩니다.",
+        "유료 요금제는 매월 자동 갱신되며 언제든지 취소할 수 있습니다. 결제 통화와 세금은 국가에 따라 다르며 결제할 때 표시됩니다.",
       changesOn: "{date}에 {plan} 요금제로 바뀝니다.",
       updating: "요금제를 업데이트하고 있습니다. 1분 정도 걸릴 수 있습니다.",
       pay: "{amount} 결제",
@@ -303,7 +303,7 @@ export default {
       creditsLeft: "남은 크레딧",
       creditsLeftCount: "남은 크레딧 {count}",
       creditsNote:
-        "구독 없이 한 번만 결제합니다. 사용 한도를 모두 쓰면 자동으로 사용되며 만료되지 않습니다. 세금은 결제할 때 표시됩니다.",
+        "구독 없이 한 번만 결제합니다. 사용 한도를 모두 쓰면 자동으로 사용되며 만료되지 않습니다. 결제 통화와 세금은 국가에 따라 다르며 결제할 때 표시됩니다.",
       creditPack: "{count} 크레딧",
       buy: "구매",
       buyPack: "{count} 크레딧 구매",

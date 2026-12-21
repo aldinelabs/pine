@@ -43,6 +43,7 @@ export const useCurrencyStore = defineStore("currency", () => {
       typeof navigator === "undefined" ? undefined : navigator.languages,
     ),
   );
+  /** The chosen currency, also while there is no rate for it. */
   const wanted = computed<PineCurrency>(() =>
     preference.value === "auto" ? systemCurrency.value : preference.value,
   );
@@ -97,6 +98,7 @@ export const useCurrencyStore = defineStore("currency", () => {
     preference,
     rates,
     systemCurrency,
+    wanted,
     currency,
     symbol,
     options: PINE_CURRENCIES,

@@ -279,7 +279,7 @@ export default {
       basicUsage: "Wöchentliches Grundkontingent",
       timesFree: "{count}-mal so viel Nutzung wie Free",
       priceNote:
-        "Bezahlte Tarife verlängern sich monatlich und sind jederzeit kündbar. In Kanada kostet Plus {plus} und Pro {pro}. Steuern werden beim Bezahlen angezeigt.",
+        "Bezahlte Tarife verlängern sich monatlich und sind jederzeit kündbar. Währung und Steuern richten sich nach deinem Land und werden beim Bezahlen angezeigt.",
       changesOn: "Wechselt am {date} zu {plan}.",
       updating: "Dein Tarif wird aktualisiert. Das kann eine Minute dauern.",
       pay: "{amount} bezahlen",
@@ -310,7 +310,7 @@ export default {
       creditsLeft: "Verbleibende Credits",
       creditsLeftCount: "Verbleibende Credits: {count}",
       creditsNote:
-        "Einmaliger Kauf ohne Abo. Die Credits werden genutzt, sobald dein Kontingent aufgebraucht ist, und verfallen nicht. Steuern werden beim Bezahlen angezeigt.",
+        "Einmaliger Kauf ohne Abo. Die Credits werden genutzt, sobald dein Kontingent aufgebraucht ist, und verfallen nicht. Währung und Steuern richten sich nach deinem Land und werden beim Bezahlen angezeigt.",
       creditPack: "{count} Credits",
       buy: "Kaufen",
       buyPack: "{count} Credits kaufen",

@@ -1417,7 +1417,8 @@ the user opens themselves do not pulse.
 - Pine Settings, with sections (a phone shows the section list first):
   - General: language (dropdown), currency (follows the system region by
     default; used for cost and cost limits at the European Central Bank's daily
-    rate, US dollars when rates are unavailable), Show cost (on by default;
+    rate, US dollars when rates are unavailable; also picks which Octavo
+    price is shown), Show cost (on by default;
     off hides the conversation cost beside Context usage at the bottom left
     of the composer, in every open window; the Context usage popover still
     shows it), Guide buttons (on by
@@ -1503,7 +1504,11 @@ the user opens themselves do not pulse.
       cancelling (back to Free) and replacing the payment method are done
       there. Below, a list of Free, Plus and Pro with the price a month and
       the usage as a multiple of Free's (Plus 8x, Pro 20x), "Current plan" on
-      the present one, and a note with the prices in Canada. On Free, "Choose
+      the present one. Prices, here and for Usage Credits, come from Octavo
+      before tax, in the currency chosen in General when there is a price set
+      for it and otherwise in US dollars, never converted; the buyer's country
+      decides the currency and tax that are charged, so the payment page can
+      differ. A price that cannot be read is left out. On Free, "Choose
       Plus" and "Choose Pro" open the payment page in the browser. On Plus,
       "Upgrade to Pro" first asks, showing the exact amount: "Pay" charges the
       saved payment method at once, without another page, and Pro starts within
@@ -1525,7 +1530,7 @@ the user opens themselves do not pulse.
       the line below its bar says "Using credits now." when there are Usage
       Credits, and "Nothing is left of this allowance." otherwise.
     - Usage Credits: "Credits left" and the packs on sale, each with its
-      number of credits, its price before tax where Octavo tells it, and
+      number of credits, its price, and
       "Buy", which opens the payment page in the browser. A pack is bought
       once, any number of times, by anyone signed in, also on Free; it is not a
       subscription. Conversations and web searches use the weekly allowance

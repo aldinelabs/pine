@@ -5,6 +5,7 @@ import type {
   AldineAccountCreditPacks,
   AldineAccountPage,
   AldineAccountPlanPreview,
+  AldineAccountPlans,
   AldineAccountProblem,
   AldineAccountResult,
   AldineAccountStatus,
@@ -169,6 +170,15 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
     return problemIn(result);
   }
 
+  async function plans(): Promise<AldineAccountPlans> {
+    return (
+      (await window.pine.aldineAccount?.plans()) ?? {
+        ok: false,
+        problem: "failed",
+      }
+    );
+  }
+
   async function checkout(
     wanted: OctavoPaidPlan,
   ): Promise<AldineAccountProblem | undefined> {
@@ -250,6 +260,7 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
     cancelSignIn,
     signOut,
     openPage,
+    plans,
     checkout,
     previewPlan,
     changePlan,

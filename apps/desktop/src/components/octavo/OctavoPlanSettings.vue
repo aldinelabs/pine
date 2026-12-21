@@ -31,13 +31,19 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { isDesktopClient } from "@/lib/clientRuntime";
-import { formatOctavoCharge } from "@/lib/octavoCharge";
+import {
+  formatOctavoCharge,
+  formatOctavoPrice,
+  octavoPriceIn,
+} from "@/lib/octavoCharge";
 import type {
   AldineAccountProblem,
   OctavoCharge,
   OctavoPaidPlan,
+  OctavoPrices,
 } from "@/shared/aldineAccount";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
+import { useCurrencyStore } from "@/stores/currency";
 
 /** The Octavo plan of the signed-in account, and buying or changing it. */
 type PlanAction = "choose" | "upgrade" | "switchTo" | "stayOn";
@@ -47,21 +53,26 @@ interface PlanChange {
   charge: OctavoCharge | null;
 }
 
-/** What each plan costs a month, and its usage as a multiple of Free's. */
+/** The usage of each plan as a multiple of Free's. */
 const PLANS = [
-  { id: "free", usd: 0, cad: 0, times: 1 },
-  { id: "plus", usd: 4.99, cad: 6.99, times: 8 },
-  { id: "pro", usd: 9.99, cad: 13.99, times: 20 },
+  { id: "free", times: 1 },
+  { id: "plus", times: 8 },
+  { id: "pro", times: 20 },
 ] as const;
 
 const { locale, t } = useI18n();
 const store = useAldineAccountStore();
+const currencyStore = useCurrencyStore();
 /** Paying happens in the browser of Pine's own computer. */
 const isDesktop = isDesktopClient();
 const problem = ref<AldineAccountProblem | null>(null);
 const pending = ref<OctavoPaidPlan | "subscription" | "confirm" | null>(null);
 const change = ref<PlanChange | null>(null);
 const isConfirmOpen = ref(false);
+/** Null until Octavo has answered. */
+const prices = ref<Partial<Record<OctavoPaidPlan, OctavoPrices | null>> | null>(
+  null,
+);
 
 const usage = computed(() => store.usage);
 const subscription = computed(() => usage.value?.subscription ?? null);
@@ -122,24 +133,47 @@ function actionFor(plan: "free" | OctavoPaidPlan): PlanAction | undefined {
   return plan === "pro" ? "upgrade" : "switchTo";
 }
 
-function price(currency: "USD" | "CAD", amount: number): string {
-  return new Intl.NumberFormat(locale.value, {
-    style: "currency",
-    currency,
-    minimumFractionDigits: amount ? 2 : 0,
-  }).format(amount);
+/** What a plan costs; Free is zero in the currency the others show. */
+function monthlyPrice(plan: "free" | OctavoPaidPlan): string | undefined {
+  const { plus, pro } = prices.value ?? {};
+  const known = plan === "free" ? (plus ?? pro) : prices.value?.[plan];
+  if (!known) return undefined;
+  const currency = octavoPriceIn(known, currencyStore.wanted).currency;
+  return t("preferences.aldineAccount.perMonth", {
+    price: formatOctavoPrice(
+      plan === "free" ? { USD: "0", [currency]: "0" } : known,
+      currency,
+      locale.value,
+    ),
+  });
 }
+
+/** A price that cannot be read is left out: the checkout shows it anyway. */
+async function loadPrices(): Promise<void> {
+  try {
+    const result = await store.plans();
+    prices.value = result.ok
+      ? Object.fromEntries(
+          result.plans.map((entry) => [entry.plan, entry.prices]),
+        )
+      : {};
+  } catch (error) {
+    prices.value = {};
+    console.error("[Pine] octavo-plan", error);
+  }
+}
+void loadPrices();
+// Tells the system's region, which the currency follows by default.
+void currencyStore.load();
 
 const plans = computed(() =>
   PLANS.filter(({ id }) => id !== "free" || !store.isPlanClosed).map(
-    ({ id, usd, times }) => ({
+    ({ id, times }) => ({
       id,
       action: actionFor(id),
       isCurrent: id === usage.value?.plan,
       name: planName(id),
-      price: t("preferences.aldineAccount.perMonth", {
-        price: price("USD", usd),
-      }),
+      price: monthlyPrice(id),
       startsOn:
         id === subscription.value?.nextPlan && subscription.value.renewsAt
           ? formatDate(subscription.value.renewsAt, "medium")
@@ -256,7 +290,11 @@ function setConfirmOpen(open: boolean): void {
         <ItemContent>
           <ItemTitle>
             {{ plan.name }}
-            <span class="font-normal text-muted-foreground tabular-nums">
+            <Skeleton v-if="prices === null" class="h-4 w-20" />
+            <span
+              v-else-if="plan.price"
+              class="font-normal text-muted-foreground tabular-nums"
+            >
               {{ plan.price }}
             </span>
           </ItemTitle>
@@ -298,12 +336,7 @@ function setConfirmOpen(open: boolean): void {
       {{ t(`preferences.aldineAccount.problem.${problem}`) }}
     </p>
     <FieldDescription v-if="usage">
-      {{
-        t("preferences.aldineAccount.priceNote", {
-          plus: price("CAD", PLANS[1].cad),
-          pro: price("CAD", PLANS[2].cad),
-        })
-      }}
+      {{ t("preferences.aldineAccount.priceNote") }}
     </FieldDescription>
   </FieldSet>
 

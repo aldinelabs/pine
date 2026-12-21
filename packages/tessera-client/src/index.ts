@@ -28,7 +28,9 @@ export {
   type OctavoCreditPack,
   type OctavoPaidPlan,
   type OctavoPlan,
+  type OctavoPlanPrices,
   type OctavoPlanUsage,
+  type OctavoPrices,
   type OctavoSubscription,
 } from "./octavo";
 export {

@@ -274,7 +274,7 @@ export default {
       basicUsage: "Basic weekly usage",
       timesFree: "{count}x the usage of Free",
       priceNote:
-        "Paid plans renew monthly and can be cancelled any time. In Canada, Plus is {plus} and Pro is {pro}. Any tax is shown when you pay.",
+        "Paid plans renew monthly and can be cancelled any time. The currency and any tax depend on your country and are shown when you pay.",
       changesOn: "Changes to {plan} on {date}.",
       updating: "Your plan is being updated. This can take a minute.",
       pay: "Pay {amount}",
@@ -305,7 +305,7 @@ export default {
       creditsLeft: "Credits left",
       creditsLeftCount: "Credits left: {count}",
       creditsNote:
-        "Bought once, with no subscription. They are used after your allowance is used up, and they do not expire. Any tax is shown when you pay.",
+        "Bought once, with no subscription. They are used after your allowance is used up, and they do not expire. The currency and any tax depend on your country and are shown when you pay.",
       creditPack: "{count} credits",
       buy: "Buy",
       buyPack: "Buy {count} credits",

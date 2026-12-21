@@ -260,7 +260,7 @@ export default {
       basicUsage: "每週基本用量",
       timesFree: "用量為 Free 的 {count} 倍",
       priceNote:
-        "付費方案每月自動續訂，可隨時取消。加拿大的價格為 Plus {plus}、Pro {pro}。稅費會在付款時顯示。",
+        "付費方案每月自動續訂，可隨時取消。實際扣款的貨幣和稅費取決於你所在的國家或地區，以付款頁為準。",
       changesOn: "將於 {date} 改為 {plan}。",
       updating: "正在更新方案，可能需要一分鐘。",
       pay: "支付 {amount}",
@@ -286,7 +286,7 @@ export default {
       creditsLeft: "剩餘點數",
       creditsLeftCount: "剩餘 {count} 點",
       creditsNote:
-        "一次性購買，無需訂閱。每週用量用完後會自動使用點數，點數不會過期。稅費會在付款時顯示。",
+        "一次性購買，無需訂閱。每週用量用完後會自動使用點數，點數不會過期。實際扣款的貨幣和稅費取決於你所在的國家或地區，以付款頁為準。",
       creditPack: "{count} 點",
       buy: "購買",
       buyPack: "購買 {count} 點",

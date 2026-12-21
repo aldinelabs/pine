@@ -20,6 +20,7 @@ import type {
   AldineAccountCreditPacks,
   AldineAccountPage,
   AldineAccountPlanPreview,
+  AldineAccountPlans,
   AldineAccountProblem,
   AldineAccountResult,
   AldineAccountStatus,
@@ -256,6 +257,14 @@ export class AldineAccount {
         ? this.octavo.portalUrl()
         : `${this.options.config.issuer}/account`,
     );
+  }
+
+  async plans(): Promise<AldineAccountPlans> {
+    try {
+      return { ok: true, plans: await this.octavo.plans() };
+    } catch (error) {
+      return { ok: false, problem: problemOf(error) };
+    }
   }
 
   checkout(plan: OctavoPaidPlan): Promise<AldineAccountResult> {

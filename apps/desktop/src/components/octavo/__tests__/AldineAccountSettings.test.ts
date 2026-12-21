@@ -10,6 +10,7 @@ import type {
 } from "@/shared/aldineAccount";
 import type { PineModelCatalog } from "@/shared/models";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
+import { useCurrencyStore } from "@/stores/currency";
 import { useModelsStore } from "@/stores/models";
 
 const client = vi.hoisted(() => ({ isDesktop: true }));
@@ -46,6 +47,7 @@ const api = {
   cancelSignIn: vi.fn<AldineAccountApi["cancelSignIn"]>(),
   signOut: vi.fn<AldineAccountApi["signOut"]>(),
   openPage: vi.fn<AldineAccountApi["openPage"]>(),
+  plans: vi.fn<AldineAccountApi["plans"]>(),
   checkout: vi.fn<AldineAccountApi["checkout"]>(),
   previewPlan: vi.fn<AldineAccountApi["previewPlan"]>(),
   changePlan: vi.fn<AldineAccountApi["changePlan"]>(),
@@ -94,13 +96,20 @@ beforeEach(() => {
   api.signOut.mockResolvedValue({ revoked: true });
   api.openPage.mockResolvedValue({ ok: true });
   api.checkout.mockResolvedValue({ ok: true });
+  api.plans.mockResolvedValue({
+    ok: true,
+    plans: [
+      { plan: "plus", prices: { USD: "499", CAD: "699", CNY: "3500" } },
+      { plan: "pro", prices: { USD: "999", CAD: "1399", CNY: "6900" } },
+    ],
+  });
   api.changePlan.mockResolvedValue({ ok: true });
   api.buyCredits.mockResolvedValue({ ok: true });
   api.creditPacks.mockResolvedValue({
     ok: true,
     packs: [
-      { credits: 600, price: { amount: "500", currency: "USD" } },
-      { credits: 1_300, price: null },
+      { credits: 600, prices: { USD: "500", CNY: "3500" } },
+      { credits: 1_300, prices: null },
     ],
   });
   Object.defineProperty(window, "pine", {
@@ -425,7 +434,7 @@ it("sells the packs of credits Octavo lists, also on Free and without a price", 
   const pack = (credits: number) =>
     section.get(`[data-testid="octavo-credits-${credits}"]`);
   expect(pack(600).text()).toContain("600 credits");
-  expect(pack(600).text()).toContain("$5.00");
+  expect(pack(600).text()).toContain("$5");
   expect(pack(1_300).text()).not.toMatch(CURRENCY);
   await click(pack(1_300).get("button"));
   expect(api.buyCredits).toHaveBeenCalledExactlyOnceWith(1_300);
@@ -441,7 +450,7 @@ it("reads the packs again when one cannot be bought or none came", async () => {
   api.buyCredits.mockResolvedValue({ ok: false, problem: "failed" });
   api.creditPacks.mockResolvedValue({
     ok: true,
-    packs: [{ credits: 700, price: null }],
+    packs: [{ credits: 700, prices: null }],
   });
   await click(wrapper.get('[data-testid="octavo-credits-600"] button'));
   expect(wrapper.find('[data-testid="octavo-credits-problem"]').exists()).toBe(
@@ -472,4 +481,40 @@ it("shows no credits where Octavo has none, and sells none remotely", async () =
   expect(section.text()).toContain("Credits left20");
   expect(section.find("button").exists()).toBe(false);
   expect(api.creditPacks).not.toHaveBeenCalled();
+});
+
+it("shows prices in the chosen currency, else in dollars, never converted", async () => {
+  const { wrapper } = await mountPlan({ ...FREE, credits: 0 });
+  const currency = useCurrencyStore();
+  const shown = async (choice: "CNY" | "CAD" | "EUR") => {
+    currency.setPreference(choice);
+    await flushPromises();
+    return ["octavo-plan-free", "octavo-plan-pro", "octavo-credits-600"].map(
+      (id) =>
+        /(CN|CA)?[$¥][\d.]+/.exec(
+          wrapper.get(`[data-testid="${id}"]`).text(),
+        )?.[0],
+    );
+  };
+  try {
+    expect(await shown("CNY")).toEqual(["CN¥0", "CN¥69", "CN¥35"]);
+    // This pack has no price in Canadian dollars.
+    expect(await shown("CAD")).toEqual(["CA$0", "CA$13.99", "$5"]);
+    currency.rates = { base: "USD", date: "2026-12-21", rates: { EUR: 0.9 } };
+    expect(await shown("EUR")).toEqual(["$0", "$9.99", "$5"]);
+  } finally {
+    currency.setPreference("auto");
+  }
+});
+
+it("leaves out prices that cannot be read and sells all the same", async () => {
+  api.plans.mockResolvedValue({ ok: false, problem: "unreachable" });
+  const { wrapper, button } = await mountPlan(FREE);
+  const plans = wrapper.get('[data-testid="octavo-plans"]');
+  expect(plans.text()).not.toMatch(CURRENCY);
+  expect(plans.find('[data-slot="skeleton"]').exists()).toBe(false);
+  expect(wrapper.find('[data-testid="octavo-plan-problem"]').exists()).toBe(
+    false,
+  );
+  expect(button("plus").exists()).toBe(true);
 });

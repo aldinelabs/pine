@@ -514,6 +514,9 @@ describe("an Aldine Account in Pine", () => {
     await signIn();
     opened = [];
     browse = () => Promise.resolve();
+    expect(await invoke(aldine.GET_ALDINE_ACCOUNT_PLANS_CHANNEL)).toMatchObject(
+      { ok: true, plans: [{ plan: "plus" }, { plan: "pro" }] },
+    );
     expect(
       await invoke(aldine.GET_ALDINE_ACCOUNT_CREDIT_PACKS_CHANNEL),
     ).toMatchObject({

@@ -281,7 +281,7 @@ export default {
       basicUsage: "Utilisation hebdomadaire de base",
       timesFree: "{count} fois l’utilisation de Free",
       priceNote:
-        "Les forfaits payants se renouvellent chaque mois et sont résiliables à tout moment. Au Canada, Plus coûte {plus} et Pro {pro}. Les taxes sont indiquées au moment du paiement.",
+        "Les forfaits payants se renouvellent chaque mois et sont résiliables à tout moment. La devise et les taxes dépendent de votre pays et sont indiquées au moment du paiement.",
       changesOn: "Passage à {plan} le {date}.",
       updating:
         "Votre forfait est en cours de mise à jour. Cela peut prendre une minute.",
@@ -313,7 +313,7 @@ export default {
       creditsLeft: "Crédits restants",
       creditsLeftCount: "Crédits restants : {count}",
       creditsNote:
-        "Achat unique, sans abonnement. Ils sont utilisés une fois votre quota épuisé et n’expirent pas. Les taxes sont indiquées au moment du paiement.",
+        "Achat unique, sans abonnement. Ils sont utilisés une fois votre quota épuisé et n’expirent pas. La devise et les taxes dépendent de votre pays et sont indiquées au moment du paiement.",
       creditPack: "{count} crédits",
       buy: "Acheter",
       buyPack: "Acheter {count} crédits",
