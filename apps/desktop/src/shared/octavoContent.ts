@@ -1,8 +1,10 @@
+// Only this part of the client: the rest needs Node.js, which the windows and
+// their preload script do not have.
 import {
   completeOctavoContent,
   type OctavoContent,
   type OctavoServedContent,
-} from "@pine/tessera-client";
+} from "@pine/tessera-client/content";
 
 export {
   completeOctavoContent,
@@ -10,7 +12,7 @@ export {
   type OctavoContentPlan,
   type OctavoServedContent,
   type OctavoUsageHints,
-} from "@pine/tessera-client";
+} from "@pine/tessera-client/content";
 
 export const GET_OCTAVO_CONTENT_CHANNEL = "octavo:content" as const;
 
