@@ -116,7 +116,7 @@ async function confirm(): Promise<void> {
     <SidebarMenuItem>
       <!-- The avatar and the ring are as far from the side as from the top. -->
       <SidebarMenuButton
-        class="px-2"
+        class="ps-2 pe-2.5"
         data-testid="sidebar-account"
         aria-haspopup="dialog"
         @click="open"
@@ -135,7 +135,7 @@ async function confirm(): Promise<void> {
           >
             {{ octavo.plan }}
             <template v-if="octavo.percent !== undefined">
-              <UsageRing :percent="octavo.percent" class="size-5!" />
+              <UsageRing :percent="octavo.percent" />
               <span class="sr-only">{{ octavo.use }}</span>
             </template>
           </span>
