@@ -322,9 +322,11 @@ describe("ContextUsageIndicator", () => {
       };
       await select("gpt-6");
       expect(badges()).toEqual([false, false]);
-      // Octavo charges an account the lower price at every hour.
-      await select("deepseek-v4.1-flash", "octavo-account");
-      expect(badges()).toEqual([false, false]);
+      // Octavo charges the lower price at every hour.
+      for (const octavo of ["octavo-account", "octavo"]) {
+        await select("deepseek-v4.1-flash", octavo);
+        expect(badges()).toEqual([false, false]);
+      }
       await select("deepseek-v4.1-flash:fast");
       expect(badges()).toEqual([true, true]);
       expect(

@@ -87,13 +87,14 @@ const now = useNow({
   scheduler: (callback) => useIntervalFn(callback, 15_000),
 });
 /**
- * The conversation's model costs more at this time of day, except through an
- * account: Octavo charges DeepSeek's lower price at every hour.
+ * The conversation's model costs more at this time of day, except through
+ * Octavo, which charges DeepSeek's lower price at every hour.
  */
 const isPeakTime = computed(() => {
   const sessionId = activeSession.value?.id;
   return (
     !usesAccount.value &&
+    !usesOctavo.value &&
     isDeepSeekModel(
       modelsStore.selectionFor(sessionId)?.modelId,
       modelsStore.selectedModelFor(sessionId)?.name,
