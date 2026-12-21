@@ -42,11 +42,36 @@ const usage = computed(() => store.usage);
 const hasCredits = computed(() =>
   usage.value ? usage.value.credits !== undefined : !store.usageProblem,
 );
-const models = computed(() =>
-  modelsStore.models.filter(
-    (model) => model.providerId === OCTAVO_ACCOUNT_PROVIDER_ID,
-  ),
-);
+/** Everything the account can use, by the kind of work it is for. */
+const modelGroups = computed(() => {
+  const ofAccount = <Model extends { providerId: string }>(
+    models: readonly Model[],
+  ) =>
+    models.filter((model) => model.providerId === OCTAVO_ACCOUNT_PROVIDER_ID);
+  const chat = ofAccount(modelsStore.models);
+  return [
+    {
+      label: t("preferences.aldineAccount.usageKind.chat"),
+      models: chat.filter((model) => !model.specialized),
+    },
+    {
+      label: t("preferences.groups.modelRoles"),
+      models: chat.filter((model) => model.specialized),
+    },
+    {
+      label: t("preferences.aldineAccount.usageKind.image"),
+      models: ofAccount(modelsStore.imageModels),
+    },
+    {
+      label: t("preferences.aldineAccount.usageKind.video"),
+      models: ofAccount(modelsStore.videoModels),
+    },
+    {
+      label: t("preferences.aldineAccount.usageKind.decisions"),
+      models: ofAccount(modelsStore.decisionsModels),
+    },
+  ].filter(({ models }) => models.length > 0);
+});
 
 const accountTitle = computed(
   () => store.status?.name ?? store.status?.email ?? ALDINE_ACCOUNT_NAME,
@@ -250,26 +275,32 @@ async function signOut(): Promise<void> {
         <FieldLegend variant="label" class="text-xs text-muted-foreground">
           {{ t("preferences.octavo.modelsGroup") }}
         </FieldLegend>
-        <div
-          v-if="models.length > 0"
+        <dl
+          v-if="modelGroups.length > 0"
           data-testid="aldine-account-models"
-          class="flex flex-wrap gap-2"
+          class="grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[8rem_1fr] sm:gap-y-3"
         >
-          <span
-            v-for="model in models"
-            :key="model.id"
-            class="inline-flex items-center gap-1"
-          >
-            <Badge variant="secondary">{{ model.name }}</Badge>
-            <ModelTierBadge :tier="model.tier" />
-          </span>
-        </div>
+          <template v-for="group in modelGroups" :key="group.label">
+            <dt class="text-muted-foreground">{{ group.label }}</dt>
+            <dd class="flex flex-wrap gap-2 max-sm:mb-2">
+              <span
+                v-for="model in group.models"
+                :key="model.id"
+                class="inline-flex items-center gap-1"
+              >
+                <Badge variant="secondary">{{ model.name }}</Badge>
+                <ModelTierBadge :tier="model.tier" />
+              </span>
+            </dd>
+          </template>
+        </dl>
         <FieldDescription v-else>
           {{ t("preferences.octavo.noModels") }}
         </FieldDescription>
         <FieldDescription
-          v-if="models.length > 0"
+          v-if="modelGroups.length > 0"
           data-testid="aldine-account-models-value"
+          class="text-balance"
         >
           {{ t("preferences.aldineAccount.valueNote") }}
         </FieldDescription>

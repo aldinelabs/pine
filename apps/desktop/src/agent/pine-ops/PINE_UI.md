@@ -1579,7 +1579,9 @@ the user opens themselves do not pulse.
       day. The new
       number shows a little after the payment. When the packs cannot be read,
       "Retry" stands beside the reason.
-    - Available models. A line here and below the plans says that a paid plan
+    - Available models, all of them by kind: Conversations, Specialized
+      models, Images, Videos and Decisions, as far as there are any. A line
+      here and below the plans says that a paid plan
       used in full on conversations gives far more inference, at the chat
       models' official prices, than the plan costs. That does not hold for
       images, which count toward usage at a multiple of the official price.

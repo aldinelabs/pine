@@ -75,7 +75,18 @@ async function mountSettings(status: AldineAccountStatus) {
     models: [
       { id: "m1", name: "Account model", providerId: "octavo-account" },
       { id: "m2", name: "Key model", providerId: "octavo" },
+      {
+        id: "m3",
+        name: "Title model",
+        providerId: "octavo-account",
+        specialized: true,
+      },
     ],
+    imageModels: [
+      { id: "i1", name: "Dream", providerId: "octavo-account" },
+      { id: "i2", name: "Other", providerId: "openrouter" },
+    ],
+    decisionsModels: [{ id: "d1", name: "D1", providerId: "octavo-account" }],
   } as unknown as PineModelCatalog;
   await useAldineAccountStore().connect();
   const wrapper = mount(OctavoSettings, {
@@ -198,9 +209,21 @@ it("shows the plan and its use in shares, never in money", async () => {
   expect(plans).toContain("Free $0 / monthBasic weekly usageCurrent plan");
   expect(plans).toContain("Plus $4.99 / month8x the usage of Free");
   expect(plans).toContain("Pro $9.99 / month20x the usage of Free");
-  expect(wrapper.get('[data-testid="aldine-account-models"]').text()).toBe(
+  expect(
+    wrapper
+      .get('[data-testid="aldine-account-models"]')
+      .findAll("dt, dd")
+      .map((part) => part.text()),
+  ).toEqual([
+    "Conversations",
     "Account model",
-  );
+    "Specialized models",
+    "Title model",
+    "Images",
+    "Dream",
+    "Decisions",
+    "D1",
+  ]);
 });
 
 it("opens the checkout and reads the plan again on return", async () => {

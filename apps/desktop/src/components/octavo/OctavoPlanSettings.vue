@@ -258,6 +258,13 @@ async function confirm(): Promise<void> {
 function setConfirmOpen(open: boolean): void {
   if (pending.value !== "confirm") isConfirmOpen.value = open;
 }
+
+const planNote = computed(() => {
+  const value = t("preferences.aldineAccount.valueNote");
+  // A full-width stop brings its own space.
+  const gap = value.endsWith("。") ? "" : " ";
+  return value + gap + t("preferences.aldineAccount.priceNote");
+});
 </script>
 
 <template>
@@ -353,11 +360,12 @@ function setConfirmOpen(open: boolean): void {
     >
       {{ t(`preferences.aldineAccount.problem.${problem}`) }}
     </p>
-    <FieldDescription v-if="usage">
-      <span class="block" data-testid="octavo-plan-value">
-        {{ t("preferences.aldineAccount.valueNote") }}
-      </span>
-      {{ t("preferences.aldineAccount.priceNote") }}
+    <FieldDescription
+      v-if="usage"
+      data-testid="octavo-plan-note"
+      class="text-balance"
+    >
+      {{ planNote }}
     </FieldDescription>
   </FieldSet>
 
