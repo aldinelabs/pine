@@ -13,8 +13,10 @@ enableAutoUnmount(afterEach);
 const page = new DOMWrapper(document.body);
 
 async function mountSettings(stored: PineNetworkProxySettings) {
-  const setNetworkProxy = vi.fn((request: PineNetworkProxySettings) =>
-    Promise.resolve(request),
+  // Electron refuses reactive data ("An object could not be cloned."), as
+  // structuredClone does.
+  const setNetworkProxy = vi.fn(async (request: PineNetworkProxySettings) =>
+    Promise.resolve(structuredClone(request)),
   );
   Object.defineProperty(window, "pine", {
     configurable: true,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, shallowRef } from "vue";
 import { useI18n } from "vue-i18n";
 import { handleError } from "@/app/errors/errorHandler";
 import { Button } from "@/components/ui/button";
@@ -41,7 +41,8 @@ const PROBLEM_KEYS = {
 } as const;
 
 const { t } = useI18n();
-const saved = ref<PineNetworkProxySettings>({
+// Shallow: Electron cannot send a reactive list of hosts to the main process.
+const saved = shallowRef<PineNetworkProxySettings>({
   ...DEFAULT_NETWORK_PROXY_SETTINGS,
 });
 const isOpen = ref(false);
