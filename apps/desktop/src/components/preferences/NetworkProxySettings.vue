@@ -4,9 +4,18 @@ import { useI18n } from "vue-i18n";
 import { handleError } from "@/app/errors/errorHandler";
 import { Button } from "@/components/ui/button";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   Field,
   FieldDescription,
   FieldError,
+  FieldGroup,
   FieldLabel,
   FieldTitle,
 } from "@/components/ui/field";
@@ -22,8 +31,8 @@ import {
 } from "@/shared/networkProxy";
 
 /**
- * The proxy for Pine's own requests. Turning it on reveals the address;
- * without a saved one, nothing changes until Save.
+ * The proxy for Pine's own requests, set in a dialog of its own. Turning it on
+ * without a saved address changes nothing until Save.
  */
 const PROBLEM_KEYS = {
   invalid: "preferences.networkProxy.addressInvalid",
@@ -35,6 +44,7 @@ const { t } = useI18n();
 const saved = ref<PineNetworkProxySettings>({
   ...DEFAULT_NETWORK_PROXY_SETTINGS,
 });
+const isOpen = ref(false);
 const enabled = ref(false);
 const address = ref("");
 const bypass = ref("");
@@ -73,16 +83,25 @@ onMounted(async () => {
   }
 });
 
-async function store(next: PineNetworkProxySettings): Promise<void> {
+/** Whatever was typed but not saved is gone the next time it opens. */
+function setOpen(open: boolean): void {
+  if (open) show(saved.value);
+  isOpen.value = open;
+}
+
+/** Resolves to whether it was saved. */
+async function store(next: PineNetworkProxySettings): Promise<boolean> {
   isSaving.value = true;
   try {
     show(await window.pine.setNetworkProxy(next));
+    return true;
   } catch (error) {
     enabled.value = saved.value.enabled;
     handleError(error, {
       id: "preferences.networkProxy.save",
       title: t("preferences.networkProxy.saveFailed"),
     });
+    return false;
   } finally {
     isSaving.value = false;
   }
@@ -96,7 +115,7 @@ async function toggle(next: boolean): Promise<void> {
 }
 
 async function save(): Promise<void> {
-  if (isLoading.value || isSaving.value || !isDirty.value) return;
+  if (!enabled.value || isSaving.value || !isDirty.value) return;
   const { url, problem } = parseNetworkProxyAddress(address.value);
   const { hosts, invalid } = parseNetworkProxyBypass(bypass.value);
   addressError.value = problem ? t(PROBLEM_KEYS[problem]) : "";
@@ -107,7 +126,7 @@ async function save(): Promise<void> {
         })
       : "";
   if (url === undefined || invalid.length > 0) return;
-  await store({ enabled: true, url, bypass: hosts });
+  if (await store({ enabled: true, url, bypass: hosts })) isOpen.value = false;
 }
 </script>
 
@@ -117,85 +136,125 @@ async function save(): Promise<void> {
       <FieldTitle id="pine-network-proxy-setting">
         {{ t("preferences.networkProxy.title") }}
       </FieldTitle>
-      <FieldDescription id="pine-network-proxy-description">
-        {{ t("preferences.networkProxy.description") }}
+      <FieldDescription
+        id="pine-network-proxy-state"
+        data-testid="pine-network-proxy-state"
+        class="truncate"
+      >
+        {{ saved.enabled ? saved.url : t("preferences.networkProxy.off") }}
       </FieldDescription>
     </div>
-    <Switch
-      data-testid="pine-network-proxy-toggle"
-      :model-value="enabled"
-      :disabled="isLoading || isSaving"
-      aria-labelledby="pine-network-proxy-setting"
-      aria-describedby="pine-network-proxy-description"
-      @update:model-value="(value: boolean) => void toggle(value)"
-    />
+    <Button
+      id="pine-network-proxy-open"
+      data-testid="pine-network-proxy-open"
+      variant="outline"
+      size="sm"
+      class="shrink-0"
+      aria-haspopup="dialog"
+      aria-labelledby="pine-network-proxy-open pine-network-proxy-setting"
+      aria-describedby="pine-network-proxy-state"
+      :disabled="isLoading"
+      @click="setOpen(true)"
+    >
+      {{ t("preferences.networkProxy.open") }}
+    </Button>
   </Field>
 
-  <form
-    v-if="enabled"
-    data-testid="pine-network-proxy-form"
-    class="flex flex-col gap-4"
-    novalidate
-    @submit.prevent="save"
-  >
-    <Field :data-invalid="addressError ? true : undefined">
-      <FieldLabel for="pine-network-proxy-address">
-        {{ t("preferences.networkProxy.address") }}
-      </FieldLabel>
-      <Input
-        id="pine-network-proxy-address"
-        v-model="address"
-        placeholder="http://127.0.0.1:7890"
-        autocomplete="off"
-        autocapitalize="off"
-        spellcheck="false"
-        :maxlength="MAX_NETWORK_PROXY_URL_LENGTH"
-        :disabled="isSaving"
-        :aria-invalid="addressError ? true : undefined"
-        aria-describedby="pine-network-proxy-address-note"
-        @update:model-value="addressError = ''"
-      />
-      <FieldError v-if="addressError" id="pine-network-proxy-address-note">
-        {{ addressError }}
-      </FieldError>
-      <FieldDescription v-else id="pine-network-proxy-address-note">
-        {{ t("preferences.networkProxy.addressDescription") }}
-      </FieldDescription>
-    </Field>
+  <Dialog :open="isOpen" @update:open="setOpen">
+    <DialogContent class="sm:max-w-lg">
+      <form
+        data-testid="pine-network-proxy-form"
+        class="contents"
+        novalidate
+        @submit.prevent="save"
+      >
+        <DialogHeader>
+          <DialogTitle>
+            {{ t("preferences.networkProxy.dialogTitle") }}
+          </DialogTitle>
+          <DialogDescription>
+            {{ t("preferences.networkProxy.description") }}
+          </DialogDescription>
+        </DialogHeader>
 
-    <Field :data-invalid="bypassError ? true : undefined">
-      <FieldLabel for="pine-network-proxy-bypass">
-        {{ t("preferences.networkProxy.bypass") }}
-      </FieldLabel>
-      <Input
-        id="pine-network-proxy-bypass"
-        v-model="bypass"
-        placeholder="example.com, 192.168.1.10"
-        autocomplete="off"
-        autocapitalize="off"
-        spellcheck="false"
-        :maxlength="MAX_NETWORK_PROXY_BYPASS_LENGTH"
-        :disabled="isSaving"
-        :aria-invalid="bypassError ? true : undefined"
-        aria-describedby="pine-network-proxy-bypass-note"
-        @update:model-value="bypassError = ''"
-      />
-      <FieldError v-if="bypassError" id="pine-network-proxy-bypass-note">
-        {{ bypassError }}
-      </FieldError>
-      <FieldDescription v-else id="pine-network-proxy-bypass-note">
-        {{ t("preferences.networkProxy.bypassDescription") }}
-      </FieldDescription>
-    </Field>
+        <FieldGroup>
+          <Field orientation="horizontal">
+            <FieldLabel for="pine-network-proxy-toggle" class="flex-1">
+              {{ t("preferences.networkProxy.title") }}
+            </FieldLabel>
+            <Switch
+              id="pine-network-proxy-toggle"
+              data-testid="pine-network-proxy-toggle"
+              :model-value="enabled"
+              :disabled="isSaving"
+              @update:model-value="(value: boolean) => void toggle(value)"
+            />
+          </Field>
 
-    <Button
-      data-testid="pine-network-proxy-save"
-      type="submit"
-      size="sm"
-      class="self-end"
-      :disabled="isSaving || !isDirty || !address.trim()"
-    >
-      {{ t("common.save") }}
-    </Button>
-  </form>
+          <Field :data-invalid="addressError ? true : undefined">
+            <FieldLabel for="pine-network-proxy-address">
+              {{ t("preferences.networkProxy.address") }}
+            </FieldLabel>
+            <Input
+              id="pine-network-proxy-address"
+              v-model="address"
+              placeholder="http://127.0.0.1:7890"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              :maxlength="MAX_NETWORK_PROXY_URL_LENGTH"
+              :disabled="!enabled || isSaving"
+              :aria-invalid="addressError ? true : undefined"
+              aria-describedby="pine-network-proxy-address-note"
+              @update:model-value="addressError = ''"
+            />
+            <FieldError
+              v-if="addressError"
+              id="pine-network-proxy-address-note"
+            >
+              {{ addressError }}
+            </FieldError>
+            <FieldDescription v-else id="pine-network-proxy-address-note">
+              {{ t("preferences.networkProxy.addressDescription") }}
+            </FieldDescription>
+          </Field>
+
+          <Field :data-invalid="bypassError ? true : undefined">
+            <FieldLabel for="pine-network-proxy-bypass">
+              {{ t("preferences.networkProxy.bypass") }}
+            </FieldLabel>
+            <Input
+              id="pine-network-proxy-bypass"
+              v-model="bypass"
+              placeholder="example.com, 192.168.1.10"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              :maxlength="MAX_NETWORK_PROXY_BYPASS_LENGTH"
+              :disabled="!enabled || isSaving"
+              :aria-invalid="bypassError ? true : undefined"
+              aria-describedby="pine-network-proxy-bypass-note"
+              @update:model-value="bypassError = ''"
+            />
+            <FieldError v-if="bypassError" id="pine-network-proxy-bypass-note">
+              {{ bypassError }}
+            </FieldError>
+            <FieldDescription v-else id="pine-network-proxy-bypass-note">
+              {{ t("preferences.networkProxy.bypassDescription") }}
+            </FieldDescription>
+          </Field>
+        </FieldGroup>
+
+        <DialogFooter>
+          <Button
+            data-testid="pine-network-proxy-save"
+            type="submit"
+            :disabled="!enabled || isSaving || !isDirty || !address.trim()"
+          >
+            {{ t("common.save") }}
+          </Button>
+        </DialogFooter>
+      </form>
+    </DialogContent>
+  </Dialog>
 </template>

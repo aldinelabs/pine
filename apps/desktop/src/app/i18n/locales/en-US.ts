@@ -720,6 +720,9 @@ export default {
       "Used as the default theme; project accent colors take precedence.",
     networkProxy: {
       title: "Use a proxy",
+      open: "Set up",
+      dialogTitle: "Proxy settings",
+      off: "Off",
       description:
         "Pine's own requests, such as models, web search, remote MCP servers and updates, go through this proxy. Commands the agent runs and local MCP servers do not use it.",
       address: "Proxy address",

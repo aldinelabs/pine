@@ -666,6 +666,9 @@ export default {
     defaultColorThemeDescription: "作为通用默认主题；项目强调色优先于此设置。",
     networkProxy: {
       title: "使用代理",
+      open: "设置",
+      dialogTitle: "代理设置",
+      off: "未启用",
       description:
         "Pine 自身的请求（如模型、网页搜索、远程 MCP 服务器和更新）会通过此代理。智能体运行的命令和本地 MCP 服务器不使用它。",
       address: "代理地址",

@@ -736,6 +736,9 @@ export default {
       "Wird als Standarddesign verwendet; die Akzentfarben der Projekte haben Vorrang.",
     networkProxy: {
       title: "Proxy verwenden",
+      open: "Einrichten",
+      dialogTitle: "Proxy-Einstellungen",
+      off: "Aus",
       description:
         "Pines eigene Anfragen, etwa an Modelle, Websuche, entfernte MCP-Server und für Updates, laufen über diesen Proxy. Vom Agenten ausgeführte Befehle und lokale MCP-Server verwenden ihn nicht.",
       address: "Proxy-Adresse",

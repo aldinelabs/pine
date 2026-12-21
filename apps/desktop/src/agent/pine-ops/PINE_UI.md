@@ -1479,9 +1479,11 @@ the user opens themselves do not pulse.
     shows them all again), completion signal, attention
     notifications, quick composer shortcut, keep running in the background
     (macOS and Windows desktop app), Use a proxy, diagnostic logging.
-    "Use a proxy" (off by default) shows Proxy address and "Connect directly
-    to" with a Save button; a first address takes effect on Save, later the
-    switch turns it on and off at once. It takes an HTTP or HTTPS proxy
+    "Use a proxy" (off by default) shows the proxy's address or "Off", and its
+    "Set up" button opens the Proxy settings dialog, with the "Use a proxy"
+    switch, Proxy address, "Connect directly to" and Save. The two fields can
+    be edited while the switch is on. A first address takes effect on Save,
+    later the switch turns it on and off at once. It takes an HTTP or HTTPS proxy
     without a sign-in, such as `127.0.0.1:7890`, not SOCKS. It covers Pine's
     own requests: models and provider sign-in, web search, remote MCP
     servers, Remote Control's signaling, WeChat, web images in replies and

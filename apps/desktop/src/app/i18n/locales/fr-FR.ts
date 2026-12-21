@@ -733,6 +733,9 @@ export default {
       "Utilisé comme thème par défaut ; les couleurs d'accent des projets sont prioritaires.",
     networkProxy: {
       title: "Utiliser un proxy",
+      open: "Configurer",
+      dialogTitle: "Réglages du proxy",
+      off: "Désactivé",
       description:
         "Les requêtes de Pine (modèles, recherche web, serveurs MCP distants, mises à jour, etc.) passent par ce proxy. Les commandes exécutées par l’agent et les serveurs MCP locaux ne l’utilisent pas.",
       address: "Adresse du proxy",

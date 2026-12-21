@@ -714,6 +714,9 @@ export default {
       "기본 테마로 사용되며, 프로젝트 강조 색상이 우선합니다.",
     networkProxy: {
       title: "프록시 사용",
+      open: "설정",
+      dialogTitle: "프록시 설정",
+      off: "꺼짐",
       description:
         "모델, 웹 검색, 원격 MCP 서버, 업데이트 등 Pine 자체의 요청이 이 프록시를 거칩니다. 에이전트가 실행하는 명령과 로컬 MCP 서버에는 적용되지 않습니다.",
       address: "프록시 주소",

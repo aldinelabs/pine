@@ -1,8 +1,16 @@
-import { flushPromises, mount } from "@vue/test-utils";
-import { expect, it, vi } from "vitest";
+import {
+  DOMWrapper,
+  enableAutoUnmount,
+  flushPromises,
+  mount,
+} from "@vue/test-utils";
+import { afterEach, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
 import type { PineNetworkProxySettings } from "@/shared/networkProxy";
 import NetworkProxySettings from "../NetworkProxySettings.vue";
+
+enableAutoUnmount(afterEach);
+const page = new DOMWrapper(document.body);
 
 async function mountSettings(stored: PineNetworkProxySettings) {
   const setNetworkProxy = vi.fn((request: PineNetworkProxySettings) =>
@@ -16,48 +24,63 @@ async function mountSettings(stored: PineNetworkProxySettings) {
     },
   });
   const wrapper = mount(NetworkProxySettings, {
+    attachTo: document.body,
     global: { plugins: [createAppI18n("en-US")] },
   });
   await flushPromises();
+  const open = async () => {
+    await wrapper
+      .get('[data-testid="pine-network-proxy-open"]')
+      .trigger("click");
+    await flushPromises();
+  };
+  await open();
   return {
     setNetworkProxy,
-    wrapper,
-    toggle: wrapper.get('[data-testid="pine-network-proxy-toggle"]'),
+    open,
+    state: () => wrapper.get('[data-testid="pine-network-proxy-state"]').text(),
+    toggle: page.get('[data-testid="pine-network-proxy-toggle"]'),
   };
 }
 
 it("takes a first address on Save", async () => {
-  const { setNetworkProxy, wrapper, toggle } = await mountSettings({
+  const { setNetworkProxy, open, state, toggle } = await mountSettings({
     enabled: false,
     url: "",
     bypass: [],
   });
-  expect(wrapper.find("form").exists()).toBe(false);
+  expect(state()).toBe("Off");
+  expect(
+    page.get("#pine-network-proxy-address").attributes("disabled"),
+  ).toBeDefined();
   await toggle.trigger("click");
   expect(setNetworkProxy).not.toHaveBeenCalled();
 
-  const address = wrapper.get("#pine-network-proxy-address");
-  const bypass = wrapper.get("#pine-network-proxy-bypass");
+  const address = page.get("#pine-network-proxy-address");
+  const bypass = page.get("#pine-network-proxy-bypass");
+  expect(address.attributes("disabled")).toBeUndefined();
   await address.setValue("socks5://127.0.0.1:1080");
   await bypass.setValue("10.0.0.0/8");
-  await wrapper.get("form").trigger("submit");
-  expect(wrapper.text()).toContain("Only HTTP and HTTPS proxies");
-  expect(wrapper.text()).toContain("Not a valid host: 10.0.0.0/8");
+  await page.get("form").trigger("submit");
+  expect(page.text()).toContain("Only HTTP and HTTPS proxies");
+  expect(page.text()).toContain("Not a valid host: 10.0.0.0/8");
   expect(setNetworkProxy).not.toHaveBeenCalled();
 
   await address.setValue("127.0.0.1:7890");
   await bypass.setValue("*.example.com nas");
-  await wrapper.get("form").trigger("submit");
+  await page.get("form").trigger("submit");
   await flushPromises();
   expect(setNetworkProxy).toHaveBeenCalledExactlyOnceWith({
     enabled: true,
     url: "http://127.0.0.1:7890",
     bypass: ["example.com", "nas"],
   });
-  expect((address.element as HTMLInputElement).value).toBe(
-    "http://127.0.0.1:7890",
-  );
-  wrapper.unmount();
+  expect(page.find("form").exists()).toBe(false);
+  expect(state()).toBe("http://127.0.0.1:7890");
+  await open();
+  expect(
+    page.get<HTMLInputElement>("#pine-network-proxy-bypass").element.value,
+  ).toBe("example.com, nas");
 });
 
 it("switches a saved proxy at once and keeps its address", async () => {
@@ -66,13 +89,14 @@ it("switches a saved proxy at once and keeps its address", async () => {
     url: "http://127.0.0.1:7890",
     bypass: ["nas"],
   };
-  const { setNetworkProxy, wrapper, toggle } = await mountSettings(stored);
+  const { setNetworkProxy, state, toggle } = await mountSettings(stored);
   await toggle.trigger("click");
   await flushPromises();
   expect(setNetworkProxy).toHaveBeenLastCalledWith({
     ...stored,
     enabled: false,
   });
+  expect(state()).toBe("Off");
   await toggle.trigger("click");
   await flushPromises();
   expect(setNetworkProxy).toHaveBeenLastCalledWith(stored);
@@ -81,5 +105,4 @@ it("switches a saved proxy at once and keeps its address", async () => {
   await toggle.trigger("click");
   await flushPromises();
   expect(toggle.attributes("aria-checked")).toBe("true");
-  wrapper.unmount();
 });
