@@ -4,6 +4,7 @@ import { useDocumentVisibility, useIntervalFn } from "@vueuse/core";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
+import { signInPages } from "@/components/octavo/signInPages";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,7 +23,6 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import UserAvatar from "@/components/users/UserAvatar.vue";
-import { useAldineSignIn } from "@/composables/useAldineSignIn";
 import { useOctavoAllowanceFormat } from "@/composables/useOctavoAllowanceFormat";
 import { isDesktopClient } from "@/lib/clientRuntime";
 import {
@@ -42,7 +42,6 @@ const RELOAD_MS = 5 * 60_000;
 const { t } = useI18n();
 const store = useAldineAccountStore();
 const { formatPercent } = useOctavoAllowanceFormat();
-const signIn = useAldineSignIn();
 const isDesktop = isDesktopClient();
 const isAsking = ref(false);
 
@@ -98,7 +97,7 @@ function open(): void {
 async function confirm(): Promise<void> {
   let problem: AldineAccountProblem | undefined;
   try {
-    problem = await signIn();
+    problem = await store.signIn({ pages: signInPages(t) });
   } catch (error) {
     problem = "failed";
     console.error("[Pine] aldine-account", error);

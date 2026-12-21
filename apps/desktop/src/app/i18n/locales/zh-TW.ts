@@ -167,6 +167,11 @@ export default {
       description: "掃碼或開啟連結配對任意裝置，無需埠轉發，內容端到端加密。",
       needsWebAccess:
         "其他裝置透過瀏覽器存取連線 Pine，請先開啟下方的「瀏覽器存取」。",
+      accountTitle: "登入 Aldine 帳戶後可用",
+      accountDescription:
+        "經 Aldine 遠端控制需要登入 Aldine 帳戶，無需訂閱方案。",
+      accountPausedDescription:
+        "經 Aldine 遠端控制需要登入 Aldine 帳戶，無需訂閱方案。登入後會自動恢復，已配對的裝置都會保留。",
       outdatedTitle: "遠端控制已暫停",
       outdatedDescription:
         "這臺電腦上的 Pine {version} 落後於遠端控制頁面（{page}），其他裝置暫時無法經 Aldine 連線。更新 Pine 後會自動恢復。",

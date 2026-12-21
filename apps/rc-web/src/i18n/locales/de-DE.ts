@@ -45,6 +45,8 @@ export default {
     "Der Computer kann derzeit keine Geräte annehmen. Stellen Sie sicher, dass der Browserzugriff in Pine aktiviert ist.",
   outdated:
     "Die Fernsteuerung ist pausiert, weil Pine auf {name} veraltet ist. Aktualisieren Sie Pine auf dem Computer und verbinden Sie sich dann erneut.",
+  "signed-out":
+    "Die Fernsteuerung ist pausiert, weil Pine auf {name} nicht bei Aldine Account angemeldet ist. Melden Sie sich auf dem Computer an und verbinden Sie sich dann erneut.",
   failed:
     "Verbindung zum Computer fehlgeschlagen. Versuchen Sie es später erneut.",
 } satisfies typeof zhCN;

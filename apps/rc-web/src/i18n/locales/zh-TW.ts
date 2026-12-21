@@ -39,5 +39,7 @@ export default {
   unavailable: "電腦暫時無法接受連線。請確認電腦上的 Pine 已開啟瀏覽器存取。",
   outdated:
     "{name} 上的 Pine 版本過舊，遠端控制已暫停。在電腦上更新 Pine 後即可重新連線。",
+  "signed-out":
+    "{name} 上的 Pine 沒有登入 Aldine 帳戶，遠端控制已暫停。在電腦上登入後即可重新連線。",
   failed: "無法與電腦建立連線。請稍後重試。",
 } satisfies typeof zhCN;

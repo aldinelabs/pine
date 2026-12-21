@@ -57,6 +57,11 @@ export interface RemoteHostOptions {
   hostName?: string;
   /** Asks the person at this computer whether a new device may pair. */
   approve: (request: PairingRequest) => Promise<boolean>;
+  /**
+   * Whether someone is signed in to Aldine Account. Left out where Remote
+   * Control needs no account: nothing is asked for.
+   */
+  signedIn?: () => boolean;
   /** This Pine's version. */
   version: string;
   /**
@@ -121,6 +126,29 @@ export class RemoteHost {
 
   private changed(): void {
     this.options.onChange?.();
+  }
+
+  private get needsAccount(): boolean {
+    return this.options.signedIn?.() === false;
+  }
+
+  /** Why no device may connect or pair for now, though Remote Control is on. */
+  private get pause(): "signed-out" | "outdated" | undefined {
+    if (this.needsAccount) return "signed-out";
+    return this.outdated ? "outdated" : undefined;
+  }
+
+  /**
+   * Someone signed in or out. Signing out pauses Remote Control like an
+   * outdated Pine does: it stays on and paired, and signing in resumes it.
+   */
+  accountChanged(): void {
+    if (!this.options.signedIn) return;
+    if (this.needsAccount) {
+      this.cancelPairing();
+      this.dropAll();
+    }
+    this.changed();
   }
 
   /** Starts listening for paired devices if Remote Control is on. */
@@ -189,6 +217,7 @@ export class RemoteHost {
   }
 
   async enable(): Promise<void> {
+    if (this.needsAccount) throw new Error("Sign in to Aldine Account first.");
     await this.options.store.setEnabled(true);
     await this.start();
     this.changed();
@@ -244,6 +273,7 @@ export class RemoteHost {
       ...(this.options.store.enabled && this.outdated
         ? { outdated: this.outdated }
         : {}),
+      ...(this.needsAccount ? { needsAccount: true } : {}),
     };
   }
 
@@ -251,6 +281,7 @@ export class RemoteHost {
   async startPairing(): Promise<void> {
     if (!this.options.store.enabled || this.stopped)
       throw new Error("Turn Remote Control on first.");
+    if (this.needsAccount) throw new Error("Sign in to Aldine Account first.");
     if (this.outdated) throw new Error("Update Pine before pairing a device.");
     this.cancelPairing();
     const identity = await this.options.store.hostIdentity();
@@ -373,8 +404,8 @@ export class RemoteHost {
     )
       return;
 
-    if (this.outdated) {
-      await this.refuseOutdated(room, offer);
+    if (this.pause) {
+      await this.refusePaused(room, offer, this.pause);
       return;
     }
     const web = this.options.web();
@@ -394,8 +425,8 @@ export class RemoteHost {
       } finally {
         pairing.busy = false;
       }
-      if (this.outdated) {
-        await this.refuseOutdated(room, offer);
+      if (this.pause) {
+        await this.refusePaused(room, offer, this.pause);
         return;
       }
       if (!allowed || this.pairing !== pairing) {
@@ -461,12 +492,13 @@ export class RemoteHost {
   }
 
   /** Pages that do not know the reason still show that they cannot connect. */
-  private async refuseOutdated(
+  private async refusePaused(
     room: SignalingRoom,
     offer: OfferEnvelope,
+    reason: NonNullable<RemoteHost["pause"]>,
   ): Promise<void> {
     await room
-      .send({ type: "unavailable", session: offer.session, reason: "outdated" })
+      .send({ type: "unavailable", session: offer.session, reason })
       .catch(() => undefined);
   }
 

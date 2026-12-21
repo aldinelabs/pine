@@ -61,6 +61,7 @@ const idle: TrayState = {
   webAccess: false,
   relayRemote: false,
   relayOutdated: false,
+  relayNeedsAccount: false,
   remoteControl: false,
   runningSessions: 0,
   wechat: false,

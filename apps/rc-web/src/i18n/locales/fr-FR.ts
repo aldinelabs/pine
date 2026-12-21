@@ -44,5 +44,7 @@ export default {
     "L'ordinateur ne peut pas accepter d'appareils pour le moment. Vérifiez que l'accès par navigateur est activé dans Pine.",
   outdated:
     "Le contrôle à distance est en pause, car Pine sur {name} n'est pas à jour. Mettez Pine à jour sur l'ordinateur, puis reconnectez-vous.",
+  "signed-out":
+    "Le contrôle à distance est en pause, car Pine sur {name} n'est pas connecté à Aldine Account. Connectez-vous sur l'ordinateur, puis réessayez.",
   failed: "Impossible de se connecter à l'ordinateur. Réessayez plus tard.",
 } satisfies typeof zhCN;

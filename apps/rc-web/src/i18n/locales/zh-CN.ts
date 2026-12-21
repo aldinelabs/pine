@@ -37,5 +37,7 @@ export default {
   unavailable: "电脑暂时无法接受连接。请确认电脑上的 Pine 已开启浏览器访问。",
   outdated:
     "{name} 上的 Pine 版本过旧，远程控制已暂停。在电脑上更新 Pine 后即可重新连接。",
+  "signed-out":
+    "{name} 上的 Pine 没有登录 Aldine 账户，远程控制已暂停。在电脑上登录后即可重新连接。",
   failed: "无法与电脑建立连接。请稍后重试。",
 };

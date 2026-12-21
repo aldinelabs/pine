@@ -176,6 +176,11 @@ export default {
         "Pair any device by QR code or link. No port forwarding; end-to-end encrypted.",
       needsWebAccess:
         "Other devices connect through browser access. Turn on Browser access below first.",
+      accountTitle: "Sign in to Aldine Account to use this",
+      accountDescription:
+        "Remote control via Aldine needs an Aldine Account. You don't need a plan.",
+      accountPausedDescription:
+        "Remote control via Aldine needs an Aldine Account. You don't need a plan. It turns back on by itself once you sign in, with your devices still paired.",
       outdatedTitle: "Remote control is paused",
       outdatedDescription:
         "Pine {version} on this computer is behind the remote control page ({page}), so other devices can't connect via Aldine for now. It turns back on by itself once you update Pine.",

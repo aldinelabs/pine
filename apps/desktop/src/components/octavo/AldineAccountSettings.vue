@@ -6,6 +6,7 @@ import OctavoAllowanceRow from "@/components/octavo/OctavoAllowanceRow.vue";
 import OctavoCreditsSettings from "@/components/octavo/OctavoCreditsSettings.vue";
 import OctavoPlanSettings from "@/components/octavo/OctavoPlanSettings.vue";
 import ModelTierBadge from "@/components/models/ModelTierBadge.vue";
+import { signInPages } from "@/components/octavo/signInPages";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,7 +20,6 @@ import {
 } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { useAldineSignIn } from "@/composables/useAldineSignIn";
 import { isDesktopClient } from "@/lib/clientRuntime";
 import {
   ALDINE_ACCOUNT_NAME,
@@ -118,8 +118,9 @@ async function run(
   }
 }
 
-const startSignIn = useAldineSignIn();
-const signIn = () => run(startSignIn);
+function signIn(): Promise<void> {
+  return run(() => store.signIn({ pages: signInPages(t) }));
+}
 
 async function signOut(): Promise<void> {
   isSigningOut.value = true;

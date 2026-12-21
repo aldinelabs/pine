@@ -181,6 +181,11 @@ export default {
         "Koppeln Sie beliebige Geräte per QR-Code oder Link. Ohne Portweiterleitung und Ende-zu-Ende-verschlüsselt.",
       needsWebAccess:
         "Andere Geräte verbinden sich über den Browserzugriff. Aktivieren Sie zuerst unten „Browserzugriff“.",
+      accountTitle: "Zum Verwenden bei Aldine Account anmelden",
+      accountDescription:
+        "Die Fernsteuerung über Aldine erfordert einen Aldine Account. Ein Tarif ist nicht nötig.",
+      accountPausedDescription:
+        "Die Fernsteuerung über Aldine erfordert einen Aldine Account. Ein Tarif ist nicht nötig. Nach der Anmeldung wird sie automatisch fortgesetzt, und Ihre Geräte bleiben gekoppelt.",
       outdatedTitle: "Fernsteuerung ist pausiert",
       outdatedDescription:
         "Pine {version} auf diesem Computer ist älter als die Fernsteuerungsseite ({page}). Andere Geräte können sich daher vorerst nicht über Aldine verbinden. Nach dem Update von Pine wird die Fernsteuerung automatisch fortgesetzt.",

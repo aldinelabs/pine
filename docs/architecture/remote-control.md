@@ -35,6 +35,15 @@ Aldine 的服务始终参与握手；数据能直连时直连，否则经 Cloudf
 
 设备端 Service Worker 拦截内嵌页面 `/pine/<token>/` 发出的所有请求（包括它启动的 worker），交给持有 DataChannel 的外层页面发送。Pine 的页面可能用相对路径（资源落在 `/pine/<token>/` 下）或根路径（如 `/api/rpc`），转发时去掉前缀。由 Service Worker 合成的响应会继承站点的 CSP，因此 `rc.aldine.cn` 的 CSP 只限制 `frame-ancestors`、`object-src` 和 `base-uri`。
 
+### 账户
+
+远程控制目前不需要账户。用环境变量 `PINE_REMOTE_NEEDS_ACCOUNT=1` 启动 Pine 后，桌面端要登录 Aldine Account 才能使用，与 Octavo 套餐无关；默认值在 `pineCore.ts` 的 `remoteNeedsAccount`。默认开启时，要同时更新 `PINE_UI.md` 和用户文档。打开后：
+
+- `RemoteHost` 的 `signedIn` 读取 `AldineAccount.isSignedIn`，也就是本机保存的登录，不为此发出网络请求。断网、服务端报错都不会改变它；只有用户退出、服务端明确拒绝刷新令牌，或本机的登录文件无法读取时才算未登录。登录在服务端失效后，要到下一次刷新令牌时才会发现。
+- 未登录时不能开启，也不能配对。原本已开启的（升级前就开着、退出账户、登录失效）会暂停：断开现有连接、取消配对码，但保留开关、已配对设备和它们的房间；设备的请求得到 `{ type: "unavailable", reason: "signed-out" }`。重新登录后自动恢复。同时版本过旧时，先提示登录。
+- 这只是桌面端自己的检查，信令服务不验证账户。
+- 无头服务端没有打开浏览器登录的途径，因此没有账户（`PineHost.openExternal`），`signedIn` 不提供，也就不要求登录。
+
 ### 版本
 
 设备页面随 main 部署，可能比电脑上的 Pine 新。两者差出一个大版本时，远程控制暂停，更新 Pine 后自动恢复：

@@ -365,6 +365,7 @@ const background = new DesktopBackground({
     webAccess: core?.web.server.status().enabled ?? false,
     relayRemote: core?.remote.status().enabled ?? false,
     relayOutdated: core?.remote.status().outdated !== undefined,
+    relayNeedsAccount: core?.remote.status().needsAccount ?? false,
     wechatBound: core?.wechat.status().bound ?? false,
     keepAwake: remoteKeepAwake.enabled,
     users: knownUsers.map((user) => ({
