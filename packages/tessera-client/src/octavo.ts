@@ -34,7 +34,14 @@ export interface OctavoSubscription {
   nextPlan: OctavoPaidPlan | null;
 }
 
-/** What a change of plan charges at once, tax included. */
+/** A pack of Usage Credits, bought once. */
+export interface OctavoCreditPack {
+  credits: number;
+  /** Before tax, where the person is; null when Octavo cannot tell. */
+  price: OctavoCharge | null;
+}
+
+/** An amount of money, such as what a change of plan charges at once. */
 export interface OctavoCharge {
   /** A whole number of the currency's smallest unit, such as cents. */
   amount: string;
@@ -44,10 +51,18 @@ export interface OctavoCharge {
 
 export interface OctavoPlanUsage {
   plan: OctavoPlan;
-  /** Free takes no new accounts and this one has no paid plan: nothing can be used. */
+  /**
+   * Free takes no new accounts and this one has neither a paid plan nor
+   * credits: nothing can be used.
+   */
   closed?: true;
   /** What conversations and web searches use together. */
   windows: OctavoAllowanceWindow[];
+  /**
+   * Usage Credits left, which pay once a window is used up. Missing when
+   * Octavo does not tell, as before it sold any.
+   */
+  credits?: number;
   subscription: OctavoSubscription | null;
 }
 
@@ -129,6 +144,18 @@ export class OctavoClient {
     );
   }
 
+  /** The packs of Usage Credits on sale. */
+  async creditPacks(): Promise<OctavoCreditPack[]> {
+    const packs = parseCreditPacks(await this.request("/v1/billing/credits"));
+    if (!packs) throw invalidResponse();
+    return packs;
+  }
+
+  /** The address of a checkout for one of the packs. */
+  creditsUrl(credits: number): Promise<string> {
+    return this.link("/v1/billing/credits", { credits });
+  }
+
   /** The address where the subscription is managed. */
   portalUrl(): Promise<string> {
     return this.link("/v1/billing/portal");
@@ -177,9 +204,25 @@ function post(input?: object): RequestInit {
 /** Undefined when unreadable: that must not pass as "nothing is charged". */
 function parseCharge(body: unknown): OctavoCharge | null | undefined {
   if (!isRecord(body)) return undefined;
-  if (body.charge === null) return null;
-  if (!isRecord(body.charge)) return undefined;
-  const { amount, currency } = body.charge;
+  return body.charge === null ? null : parseAmount(body.charge);
+}
+
+function parseCreditPacks(body: unknown): OctavoCreditPack[] | undefined {
+  if (!isRecord(body) || !Array.isArray(body.packs)) return undefined;
+  const packs = body.packs.flatMap((pack) =>
+    isRecord(pack) && isCount(pack.credits) && pack.credits > 0
+      ? [{ credits: pack.credits, price: parseAmount(pack.price) ?? null }]
+      : [],
+  );
+  return packs.length === body.packs.length ? packs : undefined;
+}
+
+const isCount = (value: unknown): value is number =>
+  Number.isSafeInteger(value) && (value as number) >= 0;
+
+function parseAmount(value: unknown): OctavoCharge | undefined {
+  if (!isRecord(value)) return undefined;
+  const { amount, currency } = value;
   return typeof amount === "string" &&
     /^\d{1,12}$/.test(amount) &&
     typeof currency === "string" &&
@@ -208,6 +251,9 @@ export function parsePlanUsage(body: unknown): OctavoPlanUsage | undefined {
     plan,
     ...(body.open === false ? { closed: true as const } : {}),
     windows,
+    ...(isRecord(body.credits) && isCount(body.credits.remaining)
+      ? { credits: body.credits.remaining }
+      : {}),
     subscription: parseSubscription(body.subscription),
   };
 }

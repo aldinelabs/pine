@@ -79,6 +79,16 @@ describe("ContextUsageIndicator", () => {
       "63%",
     );
     expect(section.text()).toContain("Weekly allowance · Resets");
+    expect(section.text()).not.toContain("Credits left");
+    account.usage = {
+      ...account.usage,
+      windows: [{ id: "week", usedPercent: 100, resetsAt: null }],
+      credits: 1_250,
+    };
+    await flushPromises();
+    expect(section.text()).toContain("Credits left: 1,250");
+    // Credits pay for what follows, so nothing here may stop it.
+    expect(store.isCostLimitReached("session-cost")).toBe(false);
     expect(wrapper.find('[data-testid="cost-section"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="octavo-section"]').exists()).toBe(false);
     expect(wrapper.text()).not.toContain("$");

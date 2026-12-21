@@ -299,6 +299,15 @@ export default {
       week: "주간 사용 한도",
       used: "{percent} 사용",
       limitReached: "이 한도를 모두 사용했습니다.",
+      credits: "사용 크레딧",
+      creditsLeft: "남은 크레딧",
+      creditsLeftCount: "남은 크레딧 {count}",
+      creditsNote:
+        "구독 없이 한 번만 결제합니다. 사용 한도를 모두 쓰면 자동으로 사용되며 만료되지 않습니다. 세금은 결제할 때 표시됩니다.",
+      creditPack: "{count} 크레딧",
+      buy: "구매",
+      buyPack: "{count} 크레딧 구매",
+      creditsInUse: "크레딧을 사용하고 있습니다.",
       pageDone: "로그인되었습니다",
       pageDoneDescription: "이 페이지를 닫고 Pine으로 돌아가세요.",
       pageFailed: "로그인하지 못했습니다",
@@ -315,7 +324,7 @@ export default {
           "이 시스템에는 로그인 정보를 안전하게 보관할 곳이 없어 로그인할 수 없습니다.",
         blocked: "Octavo가 이 계정의 접근을 중단했습니다.",
         "plan-closed":
-          "지금은 새 계정에서 Free를 사용할 수 없습니다. Plus나 Pro로 바로 시작할 수 있습니다.",
+          "지금은 새 계정에서 Free를 사용할 수 없습니다. Plus, Pro 또는 사용 크레딧으로 바로 시작할 수 있습니다.",
         "no-access":
           "이 로그인에는 Octavo가 포함되지 않습니다. 로그아웃한 다음 다시 로그인하세요.",
         "already-subscribed":
@@ -339,7 +348,7 @@ export default {
           "이 로그인에는 Octavo가 포함되지 않습니다. 설정 › Octavo에서 Aldine Account를 로그아웃한 다음 다시 로그인하세요.",
         account_blocked: "Octavo가 이 Aldine Account의 접근을 중단했습니다.",
         plan_closed:
-          "지금은 새 계정에서 Octavo Free를 사용할 수 없습니다. 설정 › Octavo에서 Plus나 Pro로 바로 시작할 수 있습니다.",
+          "지금은 새 계정에서 Octavo Free를 사용할 수 없습니다. 설정 › Octavo에서 Plus, Pro 또는 사용 크레딧으로 바로 시작할 수 있습니다.",
         invalid_request: "Octavo가 이 요청을 받아들일 수 없습니다.",
         context_length_exceeded:
           "이 대화는 모델이 처리하기에 너무 깁니다. 컨텍스트를 압축하거나 컨텍스트 창이 더 큰 모델을 선택하세요.",

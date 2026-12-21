@@ -1,5 +1,6 @@
 import type {
   OctavoCharge,
+  OctavoCreditPack,
   OctavoPaidPlan,
   OctavoPlanUsage,
 } from "@pine/tessera-client";
@@ -8,6 +9,7 @@ export type {
   OctavoAllowance,
   OctavoAllowanceWindow,
   OctavoCharge,
+  OctavoCreditPack,
   OctavoPaidPlan,
   OctavoPlan,
   OctavoPlanUsage,
@@ -32,6 +34,10 @@ export const PREVIEW_ALDINE_ACCOUNT_PLAN_CHANNEL =
   "aldine-account:preview-plan" as const;
 export const CHANGE_ALDINE_ACCOUNT_PLAN_CHANNEL =
   "aldine-account:change-plan" as const;
+export const GET_ALDINE_ACCOUNT_CREDIT_PACKS_CHANNEL =
+  "aldine-account:credit-packs" as const;
+export const BUY_ALDINE_ACCOUNT_CREDITS_CHANNEL =
+  "aldine-account:buy-credits" as const;
 export const ALDINE_ACCOUNT_CHANGED_CHANNEL = "aldine-account:changed" as const;
 
 /**
@@ -90,6 +96,10 @@ export type AldineAccountPlanPreview =
   | { ok: true; charge: OctavoCharge | null }
   | { ok: false; problem: AldineAccountProblem };
 
+export type AldineAccountCreditPacks =
+  | { ok: true; packs: OctavoCreditPack[] }
+  | { ok: false; problem: AldineAccountProblem };
+
 /** `subscription` is a page of the payment provider. */
 export type AldineAccountPage = "account" | "subscription";
 
@@ -105,5 +115,8 @@ export interface AldineAccountApi {
   previewPlan: (plan: OctavoPaidPlan) => Promise<AldineAccountPlanPreview>;
   /** Changes the subscription, charging what `previewPlan` told. */
   changePlan: (plan: OctavoPaidPlan) => Promise<AldineAccountResult>;
+  creditPacks: () => Promise<AldineAccountCreditPacks>;
+  /** Opens the payment page for the pack with that many Usage Credits. */
+  buyCredits: (credits: number) => Promise<AldineAccountResult>;
   onChanged: (listener: (status: AldineAccountStatus) => void) => () => void;
 }

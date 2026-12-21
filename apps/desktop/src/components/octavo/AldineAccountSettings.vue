@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
 import OctavoAllowanceRow from "@/components/octavo/OctavoAllowanceRow.vue";
+import OctavoCreditsSettings from "@/components/octavo/OctavoCreditsSettings.vue";
 import OctavoPlanSettings from "@/components/octavo/OctavoPlanSettings.vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,9 @@ const isSigningOut = ref(false);
 
 const isSigningIn = computed(() => store.status?.state === "signing-in");
 const usage = computed(() => store.usage);
+const hasCredits = computed(() =>
+  usage.value ? usage.value.credits !== undefined : !store.usageProblem,
+);
 const models = computed(() =>
   modelsStore.models.filter(
     (model) => model.providerId === OCTAVO_ACCOUNT_PROVIDER_ID,
@@ -198,6 +202,7 @@ async function signOut(): Promise<void> {
               :id="window.id"
               :key="window.id"
               :allowance="window"
+              :has-credits="Boolean(usage.credits)"
             />
           </template>
           <template v-else-if="!store.usageProblem">
@@ -230,6 +235,13 @@ async function signOut(): Promise<void> {
           </div>
         </FieldGroup>
       </FieldSet>
+
+      <!-- An Octavo that tells no credits sells none. -->
+      <template v-if="hasCredits">
+        <FieldSeparator />
+
+        <OctavoCreditsSettings />
+      </template>
 
       <FieldSeparator />
 

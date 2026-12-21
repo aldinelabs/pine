@@ -303,6 +303,15 @@ export default {
       week: "週間の利用枠",
       used: "{percent} 使用済み",
       limitReached: "この利用枠を使い切りました。",
+      credits: "利用クレジット",
+      creditsLeft: "残りのクレジット",
+      creditsLeftCount: "残り {count} クレジット",
+      creditsNote:
+        "サブスクリプション不要の買い切りです。利用枠を使い切ると自動的に使われ、有効期限はありません。税金は支払い時に表示されます。",
+      creditPack: "{count} クレジット",
+      buy: "購入",
+      buyPack: "{count} クレジットを購入",
+      creditsInUse: "クレジットを使用中です。",
       pageDone: "サインインしました",
       pageDoneDescription: "このページを閉じて Pine に戻ってください。",
       pageFailed: "サインインできませんでした",
@@ -321,7 +330,7 @@ export default {
           "このシステムにはサインイン情報を安全に保存する場所がないため、サインインできません。",
         blocked: "Octavo はこのアカウントのアクセスを停止しています。",
         "plan-closed":
-          "Free は現在、新しいアカウントの受け付けを停止しています。Plus か Pro ならすぐに始められます。",
+          "Free は現在、新しいアカウントの受け付けを停止しています。Plus、Pro、利用クレジットならすぐに始められます。",
         "no-access":
           "このサインインには Octavo が含まれていません。サインアウトしてから、もう一度サインインしてください。",
         "already-subscribed":
@@ -346,7 +355,7 @@ export default {
         account_blocked:
           "Octavo はこの Aldine Account のアクセスを停止しています。",
         plan_closed:
-          "Octavo Free は現在、新しいアカウントの受け付けを停止しています。「設定 › Octavo」から Plus か Pro をすぐに始められます。",
+          "Octavo Free は現在、新しいアカウントの受け付けを停止しています。「設定 › Octavo」から Plus、Pro、利用クレジットですぐに始められます。",
         invalid_request: "Octavo はこのリクエストを受け付けられませんでした。",
         context_length_exceeded:
           "この会話はモデルには長すぎます。コンテキストを圧縮するか、コンテキストウィンドウがより大きいモデルを選んでください。",

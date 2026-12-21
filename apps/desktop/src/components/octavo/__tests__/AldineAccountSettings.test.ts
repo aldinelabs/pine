@@ -49,6 +49,8 @@ const api = {
   checkout: vi.fn<AldineAccountApi["checkout"]>(),
   previewPlan: vi.fn<AldineAccountApi["previewPlan"]>(),
   changePlan: vi.fn<AldineAccountApi["changePlan"]>(),
+  creditPacks: vi.fn<AldineAccountApi["creditPacks"]>(),
+  buyCredits: vi.fn<AldineAccountApi["buyCredits"]>(),
   onChanged: vi.fn<AldineAccountApi["onChanged"]>(() => () => undefined),
 };
 const mounted: { unmount: () => void }[] = [];
@@ -93,6 +95,14 @@ beforeEach(() => {
   api.openPage.mockResolvedValue({ ok: true });
   api.checkout.mockResolvedValue({ ok: true });
   api.changePlan.mockResolvedValue({ ok: true });
+  api.buyCredits.mockResolvedValue({ ok: true });
+  api.creditPacks.mockResolvedValue({
+    ok: true,
+    packs: [
+      { credits: 600, price: { amount: "500", currency: "USD" } },
+      { credits: 1_300, price: null },
+    ],
+  });
   Object.defineProperty(window, "pine", {
     configurable: true,
     value: {
@@ -250,7 +260,7 @@ it("offers the paid plans, not used-up figures, while Free takes no new accounts
   const wrapper = await mountSettings({ state: "signed-in" });
   await flushPromises();
   expect(wrapper.get('[data-testid="aldine-account-renewal"]').text()).toBe(
-    "Free is not open to new accounts right now. You can start with Plus or Pro.",
+    "Free is not open to new accounts right now. You can start with Plus, Pro or Usage Credits.",
   );
   expect(wrapper.find('[data-testid="octavo-plan-free"]').exists()).toBe(false);
   expect(wrapper.find('[data-testid="octavo-plan-plus-action"]').exists()).toBe(
@@ -404,4 +414,62 @@ it("marks even use from the first hours of a week of 7.75 days", async () => {
   expect(wrapper.find('[data-slot="octavo-usage-projected"]').exists()).toBe(
     true,
   );
+});
+
+it("sells the packs of credits Octavo lists, also on Free and without a price", async () => {
+  const { wrapper, click } = await mountPlan({ ...FREE, credits: 1_250 });
+  const section = wrapper.get('[data-testid="octavo-credits"]');
+  expect(section.get('[data-testid="octavo-credits-left"]').text()).toBe(
+    "1,250",
+  );
+  const pack = (credits: number) =>
+    section.get(`[data-testid="octavo-credits-${credits}"]`);
+  expect(pack(600).text()).toContain("600 credits");
+  expect(pack(600).text()).toContain("$5.00");
+  expect(pack(1_300).text()).not.toMatch(CURRENCY);
+  await click(pack(1_300).get("button"));
+  expect(api.buyCredits).toHaveBeenCalledExactlyOnceWith(1_300);
+});
+
+it("reads the packs again when one cannot be bought or none came", async () => {
+  api.creditPacks.mockResolvedValueOnce({ ok: false, problem: "unreachable" });
+  const { wrapper, click } = await mountPlan({ ...FREE, credits: 0 });
+  await click(wrapper.get('[data-testid="octavo-credits-retry"]'));
+  expect(wrapper.find('[data-testid="octavo-credits-problem"]').exists()).toBe(
+    false,
+  );
+  api.buyCredits.mockResolvedValue({ ok: false, problem: "failed" });
+  api.creditPacks.mockResolvedValue({
+    ok: true,
+    packs: [{ credits: 700, price: null }],
+  });
+  await click(wrapper.get('[data-testid="octavo-credits-600"] button'));
+  expect(wrapper.find('[data-testid="octavo-credits-problem"]').exists()).toBe(
+    true,
+  );
+  expect(wrapper.find('[data-testid="octavo-credits-700"]').exists()).toBe(
+    true,
+  );
+});
+
+it("says that credits are in use once the allowance is used up", async () => {
+  const windows = [{ id: "week", usedPercent: 100, resetsAt: null }];
+  const { wrapper } = await mountPlan({ ...FREE, windows, credits: 20 });
+  const usage = wrapper.get('[data-testid="aldine-account-usage"]').text();
+  expect(usage).toContain("Using credits now.");
+  expect(usage).not.toContain("Nothing is left");
+});
+
+it("shows no credits where Octavo has none, and sells none remotely", async () => {
+  const none = await mountPlan(FREE);
+  expect(none.wrapper.find('[data-testid="octavo-credits"]').exists()).toBe(
+    false,
+  );
+  client.isDesktop = false;
+  api.creditPacks.mockClear();
+  const { wrapper } = await mountPlan({ ...FREE, credits: 20 });
+  const section = wrapper.get('[data-testid="octavo-credits"]');
+  expect(section.text()).toContain("Credits left20");
+  expect(section.find("button").exists()).toBe(false);
+  expect(api.creditPacks).not.toHaveBeenCalled();
 });

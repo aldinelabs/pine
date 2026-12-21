@@ -236,4 +236,48 @@ describe("requests", () => {
       code: "payment_failed",
     });
   });
+
+  it("reads the credits left, and none from an Octavo that does not tell", () => {
+    const read = (credits: unknown) =>
+      parsePlanUsage({ ...FAKE_USAGE, credits })?.credits;
+    expect(read({ remaining: 0 })).toBe(0);
+    expect(read({ remaining: 1_250 })).toBe(1_250);
+    for (const credits of [
+      undefined,
+      {},
+      { remaining: -1 },
+      { remaining: "3" },
+    ])
+      expect(read(credits)).toBeUndefined();
+  });
+
+  it("lists the packs of credits as they come and opens one", async () => {
+    const client = new OctavoClient(tessera.config.octavoUrl, octavoFetch());
+    await expect(client.creditPacks()).resolves.toEqual([
+      { credits: 600, price: { amount: "500", currency: "USD" } },
+      { credits: 1_300, price: null },
+    ]);
+    await expect(client.creditsUrl(1_300)).resolves.toBe(
+      "https://pay.example.com/credits",
+    );
+    expect(tessera.requests.at(-1)).toMatchObject({
+      method: "POST",
+      path: "/v1/billing/credits",
+      body: { credits: 1_300 },
+    });
+    // A price that cannot be read does not keep the pack from being sold.
+    tessera.behavior.octavo = () => ({
+      body: { packs: [{ credits: 600 }, { credits: 700, price: "5" }] },
+    });
+    await expect(client.creditPacks()).resolves.toEqual([
+      { credits: 600, price: null },
+      { credits: 700, price: null },
+    ]);
+    for (const body of [{}, { packs: [{ credits: "600" }] }]) {
+      tessera.behavior.octavo = () => ({ body });
+      await expect(client.creditPacks()).rejects.toMatchObject({
+        code: "invalid-response",
+      });
+    }
+  });
 });

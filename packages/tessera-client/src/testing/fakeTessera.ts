@@ -226,7 +226,7 @@ export async function startFakeTessera() {
     return answer;
   }
 
-  function answerOctavo({ path, body }: OctavoRequest): Answer {
+  function answerOctavo({ method, path, body }: OctavoRequest): Answer {
     switch (path) {
       case "/v1/usage":
         return { body: behavior.usage };
@@ -245,6 +245,18 @@ export async function startFakeTessera() {
         };
       case "/v1/billing/plan":
         return { status: 204, body: "" };
+      case "/v1/billing/credits":
+        return {
+          body:
+            method === "POST"
+              ? { url: "https://pay.example.com/credits" }
+              : {
+                  packs: [
+                    { credits: 600, price: { amount: "500", currency: "USD" } },
+                    { credits: 1_300, price: null },
+                  ],
+                },
+        };
       case "/v1/billing/portal":
         return { body: { url: "https://pay.example.com/portal" } };
       case "/v1/search":

@@ -31,6 +31,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { isDesktopClient } from "@/lib/clientRuntime";
+import { formatOctavoCharge } from "@/lib/octavoCharge";
 import type {
   AldineAccountProblem,
   OctavoCharge,
@@ -151,23 +152,15 @@ const plans = computed(() =>
   ),
 );
 
-/** Paddle counts in the smallest unit, of which a yen has none. */
-function formatCharge({ amount, currency }: OctavoCharge): string {
-  const format = new Intl.NumberFormat(locale.value, {
-    style: "currency",
-    currency,
-  });
-  const digits = format.resolvedOptions().maximumFractionDigits ?? 2;
-  return format.format(Number(amount) / 10 ** digits);
-}
-
 const actionLabel = (action: PlanAction, plan: OctavoPaidPlan) =>
   t(`preferences.aldineAccount.${action}`, { plan: planName(plan) });
 const confirmLabel = computed(() => {
   if (!change.value) return "";
   const { plan, action, charge } = change.value;
   return charge
-    ? t("preferences.aldineAccount.pay", { amount: formatCharge(charge) })
+    ? t("preferences.aldineAccount.pay", {
+        amount: formatOctavoCharge(charge, locale.value),
+      })
     : actionLabel(action, plan);
 });
 
@@ -324,7 +317,7 @@ function setConfirmOpen(open: boolean): void {
           {{
             change.charge
               ? t("preferences.aldineAccount.chargedNow", {
-                  amount: formatCharge(change.charge),
+                  amount: formatOctavoCharge(change.charge, locale),
                 })
               : t("preferences.aldineAccount.notCharged")
           }}

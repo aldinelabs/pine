@@ -308,6 +308,15 @@ export default {
       week: "Cuota semanal",
       used: "{percent} usado",
       limitReached: "Esta cuota está agotada.",
+      credits: "Créditos de uso",
+      creditsLeft: "Créditos restantes",
+      creditsLeftCount: "Créditos restantes: {count}",
+      creditsNote:
+        "Compra única, sin suscripción. Se usan cuando se agota tu cuota y no caducan. Los impuestos se muestran al pagar.",
+      creditPack: "{count} créditos",
+      buy: "Comprar",
+      buyPack: "Comprar {count} créditos",
+      creditsInUse: "Usando créditos.",
       pageDone: "Has iniciado sesión",
       pageDoneDescription: "Puedes cerrar esta página y volver a Pine.",
       pageFailed: "No se ha iniciado sesión",
@@ -324,7 +333,7 @@ export default {
           "Este sistema no tiene un lugar seguro para guardar la sesión, por lo que Pine no puede iniciarla.",
         blocked: "Octavo ha detenido el acceso de esta cuenta.",
         "plan-closed":
-          "Free no está abierto a cuentas nuevas en este momento. Puedes empezar con Plus o Pro.",
+          "Free no está abierto a cuentas nuevas en este momento. Puedes empezar con Plus, Pro o créditos de uso.",
         "no-access":
           "Esta sesión no incluye Octavo. Ciérrala e inicia sesión de nuevo.",
         "already-subscribed":
@@ -348,7 +357,7 @@ export default {
           "Esta sesión no incluye Octavo. Cierra la sesión de Aldine Account en Ajustes › Octavo e iníciala de nuevo.",
         account_blocked: "Octavo ha detenido el acceso de este Aldine Account.",
         plan_closed:
-          "Octavo Free no está abierto a cuentas nuevas en este momento. Puedes empezar con Plus o Pro en Ajustes › Octavo.",
+          "Octavo Free no está abierto a cuentas nuevas en este momento. Puedes empezar con Plus, Pro o créditos de uso en Ajustes › Octavo.",
         invalid_request: "Octavo no ha podido aceptar esta solicitud.",
         context_length_exceeded:
           "Esta conversación es demasiado larga para el modelo. Compacta el contexto o elige un modelo con una ventana de contexto mayor.",

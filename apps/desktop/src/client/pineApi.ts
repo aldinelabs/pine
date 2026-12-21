@@ -1,10 +1,12 @@
 import {
   ALDINE_ACCOUNT_CHANGED_CHANNEL,
+  BUY_ALDINE_ACCOUNT_CREDITS_CHANNEL,
   CANCEL_ALDINE_ACCOUNT_SIGN_IN_CHANNEL,
   CHANGE_ALDINE_ACCOUNT_PLAN_CHANNEL,
   CHECKOUT_ALDINE_ACCOUNT_PLAN_CHANNEL,
   PREVIEW_ALDINE_ACCOUNT_PLAN_CHANNEL,
   GET_ALDINE_ACCOUNT_CHANNEL,
+  GET_ALDINE_ACCOUNT_CREDIT_PACKS_CHANNEL,
   GET_ALDINE_ACCOUNT_USAGE_CHANNEL,
   OPEN_ALDINE_ACCOUNT_PAGE_CHANNEL,
   SIGN_IN_ALDINE_ACCOUNT_CHANNEL,
@@ -677,6 +679,10 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
         transport.invoke(PREVIEW_ALDINE_ACCOUNT_PLAN_CHANNEL, plan),
       changePlan: (plan) =>
         transport.invoke(CHANGE_ALDINE_ACCOUNT_PLAN_CHANNEL, plan),
+      creditPacks: () =>
+        transport.invoke(GET_ALDINE_ACCOUNT_CREDIT_PACKS_CHANNEL),
+      buyCredits: (credits) =>
+        transport.invoke(BUY_ALDINE_ACCOUNT_CREDITS_CHANNEL, credits),
       onChanged: (listener) => {
         const handler = (_event: unknown, status: AldineAccountStatus) =>
           listener(status);

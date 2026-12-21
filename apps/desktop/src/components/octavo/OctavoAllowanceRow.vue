@@ -8,7 +8,12 @@ import { useOctavoResetFormat } from "@/composables/useOctavoResetFormat";
 import type { OctavoAllowance } from "@/shared/aldineAccount";
 
 /** One allowance of the plan: the share used, a bar, and when it returns. */
-const props = defineProps<{ id: string; allowance: OctavoAllowance }>();
+const props = defineProps<{
+  id: string;
+  allowance: OctavoAllowance;
+  /** Usage goes on with credits once the allowance is used up. */
+  hasCredits?: boolean;
+}>();
 
 const { t } = useI18n();
 const { formatPercent, allowanceName, allowancePeriod } =
@@ -50,7 +55,13 @@ const isUsedUp = computed(() => props.allowance.usedPercent >= 100);
         {{ formatResetShort(resetAt) ?? "&nbsp;" }}
       </span>
       <span v-if="isUsedUp" class="min-w-0 truncate">
-        {{ t("preferences.aldineAccount.limitReached") }}
+        {{
+          t(
+            hasCredits
+              ? "preferences.aldineAccount.creditsInUse"
+              : "preferences.aldineAccount.limitReached",
+          )
+        }}
       </span>
     </FieldDescription>
   </div>

@@ -9,7 +9,7 @@ import { useOctavoResetFormat } from "@/composables/useOctavoResetFormat";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 
 /** The plan's allowance nearest to being used up, for the context popover. */
-const { t } = useI18n();
+const { locale, t } = useI18n();
 const store = useAldineAccountStore();
 const { formatPercent, allowanceName, allowancePeriod } =
   useOctavoAllowanceFormat();
@@ -39,6 +39,14 @@ const details = computed(() =>
         .filter(Boolean)
         .join(" · ")
     : "",
+);
+/** Only for someone who has some: they pay once the allowance is used up. */
+const credits = computed(() =>
+  store.usage?.credits
+    ? t("preferences.aldineAccount.creditsLeftCount", {
+        count: new Intl.NumberFormat(locale.value).format(store.usage.credits),
+      })
+    : undefined,
 );
 </script>
 
@@ -73,6 +81,13 @@ const details = computed(() =>
         :title="formatResetFull({ resetAt })"
       >
         {{ details }}
+      </span>
+      <span
+        v-if="credits"
+        data-testid="octavo-allowance-credits"
+        class="text-muted-foreground block text-sm whitespace-normal tabular-nums"
+      >
+        {{ credits }}
       </span>
     </template>
     <template v-else-if="!problem">

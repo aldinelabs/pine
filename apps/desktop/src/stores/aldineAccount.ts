@@ -2,6 +2,7 @@ import { useEventListener } from "@vueuse/core";
 import { defineStore } from "pinia";
 import { computed, onScopeDispose, ref } from "vue";
 import type {
+  AldineAccountCreditPacks,
   AldineAccountPage,
   AldineAccountPlanPreview,
   AldineAccountProblem,
@@ -15,7 +16,7 @@ import { useModelsStore } from "@/stores/models";
 
 /** Octavo settles use with a delay, so asking more often tells nothing. */
 const FRESH_FOR_MS = 30_000;
-/** How long after opening the payment page a return to Pine looks for a change. */
+/** How long after opening a payment page a return to Pine looks for a change. */
 const WATCH_PLAN_FOR_MS = 60 * 60_000;
 /** Octavo hears of a payment a little after the person does. */
 const PLAN_RECHECKS_MS = [3_000, 10_000, 30_000];
@@ -34,8 +35,8 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
   const isPlanUpdating = ref(false);
   let stopListening: (() => void) | undefined;
   let usageRequest = 0;
-  /** The plan before a page that may change it was opened. */
-  let watched: { plan: string; until: number } | undefined;
+  /** The plan and credits before a page that may change them was opened. */
+  let watched: { plan: string; credits: number; until: number } | undefined;
   let recheck: ReturnType<typeof setTimeout> | undefined;
 
   const isAvailable = computed(
@@ -120,7 +121,11 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
   async function followPlan(attempt = 0): Promise<void> {
     await loadUsage({ force: true });
     if (!watched) return;
-    if (planState() !== watched.plan) {
+    // Fewer credits only tell of their use.
+    if (
+      planState() !== watched.plan ||
+      (usage.value?.credits ?? 0) > watched.credits
+    ) {
       watched = undefined;
       isPlanUpdating.value = false;
       // Another plan can come with other models.
@@ -200,8 +205,27 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
     return problem;
   }
 
-  function watchPlan(plan: string): void {
-    watched = { plan, until: Date.now() + WATCH_PLAN_FOR_MS };
+  async function creditPacks(): Promise<AldineAccountCreditPacks> {
+    return (
+      (await window.pine.aldineAccount?.creditPacks()) ?? {
+        ok: false,
+        problem: "failed",
+      }
+    );
+  }
+
+  async function buyCredits(
+    credits: number,
+  ): Promise<AldineAccountProblem | undefined> {
+    const plan = planState();
+    const before = usage.value?.credits;
+    const result = await window.pine.aldineAccount?.buyCredits(credits);
+    if (result?.ok) watchPlan(plan, before);
+    return problemIn(result);
+  }
+
+  function watchPlan(plan: string, credits = usage.value?.credits ?? 0): void {
+    watched = { plan, credits, until: Date.now() + WATCH_PLAN_FOR_MS };
   }
 
   function problemIn(
@@ -229,5 +253,7 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
     checkout,
     previewPlan,
     changePlan,
+    creditPacks,
+    buyCredits,
   };
 });

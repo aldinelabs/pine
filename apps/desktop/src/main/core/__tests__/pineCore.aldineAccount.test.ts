@@ -508,4 +508,24 @@ describe("an Aldine Account in Pine", () => {
       invoke(aldine.CHANGE_ALDINE_ACCOUNT_PLAN_CHANNEL, "free"),
     ).rejects.toThrow();
   });
+
+  it("lists the packs of credits and opens the page for one", async () => {
+    await startPine();
+    await signIn();
+    opened = [];
+    browse = () => Promise.resolve();
+    expect(
+      await invoke(aldine.GET_ALDINE_ACCOUNT_CREDIT_PACKS_CHANNEL),
+    ).toMatchObject({
+      ok: true,
+      packs: [{ credits: 600 }, { credits: 1_300 }],
+    });
+    const buy = (credits: unknown) =>
+      invoke(aldine.BUY_ALDINE_ACCOUNT_CREDITS_CHANNEL, credits);
+    expect(await buy(600)).toEqual({ ok: true });
+    expect(opened).toEqual(["https://pay.example.com/credits"]);
+    await expect(buy("600")).rejects.toThrow();
+    tessera.behavior.octavo = () => octavoError(400, "invalid_request");
+    expect(await buy(601)).toEqual({ ok: false, problem: "failed" });
+  });
 });

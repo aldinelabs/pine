@@ -282,6 +282,15 @@ export default {
       week: "每周用量",
       used: "已用 {percent}",
       limitReached: "这项用量已用完。",
+      credits: "用量包",
+      creditsLeft: "剩余点数",
+      creditsLeftCount: "剩余 {count} 点",
+      creditsNote:
+        "一次性购买，无需订阅。每周用量用完后自动使用点数，点数不会过期。税费在付款时显示。",
+      creditPack: "{count} 点",
+      buy: "购买",
+      buyPack: "购买 {count} 点",
+      creditsInUse: "正在使用点数。",
       pageDone: "登录成功",
       pageDoneDescription: "可以关闭此页面，回到 Pine。",
       pageFailed: "未能登录",
@@ -295,7 +304,8 @@ export default {
         "no-secure-storage":
           "此系统没有可安全保存登录信息的位置，因此无法登录。",
         blocked: "Octavo 已停止此账户的访问。",
-        "plan-closed": "Free 暂未对新账户开放，你可以直接选择 Plus 或 Pro。",
+        "plan-closed":
+          "Free 暂未对新账户开放，你可以直接选择 Plus、Pro 或用量包。",
         "no-access": "此次登录不包含 Octavo。请退出后重新登录。",
         "already-subscribed": "此账户已有订阅，请在“管理订阅”中更改套餐。",
         "payment-failed":
@@ -316,7 +326,7 @@ export default {
           "此次登录不包含 Octavo。请在“设置 › Octavo”中退出 Aldine Account，再重新登录。",
         account_blocked: "Octavo 已停止此 Aldine Account 的访问。",
         plan_closed:
-          "Octavo Free 暂未对新账户开放。你可以在“设置 › Octavo”中直接选择 Plus 或 Pro。",
+          "Octavo Free 暂未对新账户开放。你可以在“设置 › Octavo”中直接选择 Plus、Pro 或用量包。",
         invalid_request: "Octavo 无法接受这个请求。",
         context_length_exceeded:
           "这段对话超出了模型的上下文长度。请压缩上下文，或换一个上下文窗口更大的模型。",

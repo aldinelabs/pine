@@ -927,7 +927,8 @@ From top to bottom:
      what the key has used, without "No limit", a bar or a reset date.
      While the model comes from "Octavo (Aldine Account)" instead, the Cost
      section gives way to "Octavo usage" for the plan: the share used of the
-     allowance nearest to its end, a bar, its name and when it resets. It
+     allowance nearest to its end, a bar, its name and when it resets, and
+     "Credits left" when there are Usage Credits. It
      never shows an amount of money, there is no Session cost limit and no
      arrow, and the composer shows no cost. When the figures cannot be read, the
      sign-in has ended or Free is closed, it says so there.
@@ -1511,8 +1512,8 @@ the user opens themselves do not pulse.
       Plus shows "From" that date, and "Stay on Pro" takes it back. These
       buttons are missing while the subscription is ending, paused or unpaid.
       What went wrong, such as a declined payment, shows in red below the
-      list. When Free takes no new accounts, the page says so and offers Plus
-      and Pro, and Usage is hidden.
+      list. When Free takes no new accounts, the page says so and offers Plus,
+      Pro and Usage Credits, and Usage is hidden until some are bought.
     - Usage: "Weekly allowance", which conversations and web searches use
       together, with the share used, a bar and when it resets, then when it was
       last updated and Refresh. Plans are paid by the month, and each month is
@@ -1520,13 +1521,24 @@ the user opens themselves do not pulse.
       resets every 7 to 8 days, not always at the same hour; what is left over
       is not carried on. After an upgrade the running week grows for the days
       left, and the next one has all of Pro's usage. Only
-      shares are shown, never amounts of money.
+      shares are shown, never amounts of money. Once the allowance is used up,
+      the line below its bar says "Using credits now." when there are Usage
+      Credits, and "Nothing is left of this allowance." otherwise.
+    - Usage Credits: "Credits left" and the packs on sale, each with its
+      number of credits, its price before tax where Octavo tells it, and
+      "Buy", which opens the payment page in the browser. A pack is bought
+      once, any number of times, by anyone signed in, also on Free; it is not a
+      subscription. Conversations and web searches use the weekly allowance
+      first and credits after it is used up, without anything to switch on,
+      and the allowance again once it resets. Credits do not expire. The new
+      number shows a little after the payment. When the packs cannot be read,
+      "Retry" stands beside the reason.
     - Available models.
 
     Problems with signing in show in red below the account. On another device
     using Pine through remote control the page shows the same, but signing in, signing
-    out, the plan and the subscription are changed only on the computer that
-    runs Pine. The account's models are in the model picker under "Octavo
+    out, the plan and the subscription are changed, and Usage Credits bought,
+    only on the computer that runs Pine. The account's models are in the model picker under "Octavo
     (Aldine Account)", and cost
     nothing beyond the plan. While signed in, Web search works without a key of
     its own (see Tools). Signing out takes these models and the search

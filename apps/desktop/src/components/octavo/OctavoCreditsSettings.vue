@@ -1,0 +1,169 @@
+<script setup lang="ts">
+import { ref } from "vue";
+import { useI18n } from "vue-i18n";
+import { Button } from "@/components/ui/button";
+import { FieldDescription, FieldLegend, FieldSet } from "@/components/ui/field";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemGroup,
+  ItemTitle,
+} from "@/components/ui/item";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
+import { isDesktopClient } from "@/lib/clientRuntime";
+import { formatOctavoCharge } from "@/lib/octavoCharge";
+import type {
+  AldineAccountProblem,
+  OctavoCreditPack,
+} from "@/shared/aldineAccount";
+import { useAldineAccountStore } from "@/stores/aldineAccount";
+
+/**
+ * Usage Credits: how many are left, and the packs on sale. Paddle's terms rule
+ * out saying what a credit is worth, so only a whole pack has a price.
+ */
+const { locale, t } = useI18n();
+const store = useAldineAccountStore();
+/** Paying happens in the browser of Pine's own computer. */
+const isDesktop = isDesktopClient();
+const packs = ref<OctavoCreditPack[] | null>(null);
+const problem = ref<AldineAccountProblem | null>(null);
+/** The pack whose payment page is being opened. */
+const pending = ref<number | null>(null);
+
+const formatCount = (count: number) =>
+  new Intl.NumberFormat(locale.value).format(count);
+
+async function loadPacks(): Promise<void> {
+  try {
+    const result = await store.creditPacks();
+    if (result.ok) packs.value = result.packs;
+    else problem.value ??= result.problem;
+  } catch (error) {
+    problem.value ??= "failed";
+    console.error("[Pine] octavo-credits", error);
+  }
+}
+
+async function buy(credits: number): Promise<void> {
+  problem.value = null;
+  pending.value = credits;
+  try {
+    problem.value = (await store.buyCredits(credits)) ?? null;
+  } catch (error) {
+    problem.value = "failed";
+    console.error("[Pine] octavo-credits", error);
+  }
+  pending.value = null;
+  // The pack may no longer be on sale.
+  if (problem.value === "failed") await loadPacks();
+}
+
+function retry(): void {
+  problem.value = null;
+  void loadPacks();
+}
+
+if (isDesktop) void loadPacks();
+</script>
+
+<template>
+  <FieldSet data-testid="octavo-credits">
+    <FieldLegend variant="label" class="text-xs text-muted-foreground">
+      {{ t("preferences.aldineAccount.credits") }}
+    </FieldLegend>
+    <div class="flex items-baseline justify-between gap-4 text-sm">
+      <span>{{ t("preferences.aldineAccount.creditsLeft") }}</span>
+      <Skeleton v-if="store.usage?.credits === undefined" class="h-5 w-12" />
+      <span
+        v-else
+        data-testid="octavo-credits-left"
+        class="font-medium tabular-nums"
+      >
+        {{ formatCount(store.usage.credits) }}
+      </span>
+    </div>
+
+    <template v-if="isDesktop">
+      <ItemGroup
+        v-if="packs"
+        class="grid grid-cols-[repeat(auto-fit,minmax(min(15rem,100%),1fr))] gap-2"
+      >
+        <Item
+          v-for="pack in packs"
+          :key="pack.credits"
+          variant="outline"
+          size="sm"
+          role="listitem"
+          :data-testid="`octavo-credits-${pack.credits}`"
+        >
+          <ItemContent>
+            <ItemTitle class="tabular-nums">
+              {{
+                t("preferences.aldineAccount.creditPack", {
+                  count: formatCount(pack.credits),
+                })
+              }}
+            </ItemTitle>
+          </ItemContent>
+          <ItemActions>
+            <span
+              v-if="pack.price"
+              class="text-sm text-muted-foreground tabular-nums"
+            >
+              {{ formatOctavoCharge(pack.price, locale) }}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              :disabled="pending !== null"
+              :aria-label="
+                t('preferences.aldineAccount.buyPack', {
+                  count: formatCount(pack.credits),
+                })
+              "
+              @click="buy(pack.credits)"
+            >
+              <Spinner
+                v-if="pending === pack.credits"
+                data-icon="inline-start"
+              />
+              {{ t("preferences.aldineAccount.buy") }}
+            </Button>
+          </ItemActions>
+        </Item>
+      </ItemGroup>
+      <div
+        v-else-if="!problem"
+        class="grid grid-cols-[repeat(auto-fit,minmax(min(15rem,100%),1fr))] gap-2"
+      >
+        <Skeleton v-for="index in 4" :key="index" class="h-14 rounded-2xl" />
+      </div>
+
+      <div v-if="problem" class="flex items-center justify-between gap-4">
+        <p
+          data-testid="octavo-credits-problem"
+          role="alert"
+          class="text-sm text-destructive"
+        >
+          {{ t(`preferences.aldineAccount.problem.${problem}`) }}
+        </p>
+        <Button
+          v-if="!packs"
+          data-testid="octavo-credits-retry"
+          variant="outline"
+          size="sm"
+          class="shrink-0"
+          @click="retry"
+        >
+          {{ t("project.transcript.retry") }}
+        </Button>
+      </div>
+    </template>
+    <FieldDescription>
+      {{ t("preferences.aldineAccount.creditsNote") }}
+    </FieldDescription>
+  </FieldSet>
+</template>

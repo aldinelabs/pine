@@ -17,6 +17,7 @@ import {
 } from "@pine/tessera-client";
 import { z } from "zod";
 import type {
+  AldineAccountCreditPacks,
   AldineAccountPage,
   AldineAccountPlanPreview,
   AldineAccountProblem,
@@ -287,6 +288,18 @@ export class AldineAccount {
     } finally {
       this.isChangingPlan = false;
     }
+  }
+
+  async creditPacks(): Promise<AldineAccountCreditPacks> {
+    try {
+      return { ok: true, packs: await this.octavo.creditPacks() };
+    } catch (error) {
+      return { ok: false, problem: problemOf(error) };
+    }
+  }
+
+  buyCredits(credits: number): Promise<AldineAccountResult> {
+    return this.open(() => this.octavo.creditsUrl(credits));
   }
 
   private async open(

@@ -18,7 +18,7 @@ const MESSAGES = {
     "This sign-in does not cover Octavo. Sign out of Aldine Account in Settings › Octavo, then sign in again.",
   account_blocked: "Octavo has stopped access for this Aldine Account.",
   plan_closed:
-    "Octavo Free is not open to new accounts right now. A paid plan can be bought in Settings › Octavo.",
+    "Octavo Free is not open to new accounts right now. A paid plan or Usage Credits can be bought in Settings › Octavo.",
   invalid_request: "Octavo could not accept this request.",
   // Pi compacts the conversation when it sees this code.
   context_length_exceeded:

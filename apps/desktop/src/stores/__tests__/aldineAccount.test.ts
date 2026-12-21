@@ -31,6 +31,7 @@ function useApi(state: AldineAccountStatus["state"]) {
     openPage: vi.fn().mockResolvedValue({ ok: true }),
     checkout: vi.fn().mockResolvedValue({ ok: true }),
     changePlan: vi.fn().mockResolvedValue({ ok: true }),
+    buyCredits: vi.fn().mockResolvedValue({ ok: true }),
     onChanged: vi.fn((next: typeof listener) => {
       listener = next;
       return () => undefined;
@@ -187,4 +188,28 @@ it("blocks another change until the new plan shows, but not for ever", async () 
   api.changePlan.mockResolvedValue({ ok: false, problem: "payment-failed" });
   expect(await store.changePlan("plus")).toBe("payment-failed");
   expect(store.isPlanUpdating).toBe(false);
+});
+
+it("finds bought credits, though some were used in the meantime", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+  const { api } = useApi("signed-in");
+  vi.spyOn(useModelsStore(), "load").mockResolvedValue();
+  const credits = (left: number) =>
+    api.usage.mockResolvedValue({
+      ...READY,
+      usage: { ...READY.usage, credits: left },
+    });
+  const store = useAldineAccountStore();
+  await store.connect();
+  credits(50);
+  await store.loadUsage();
+  await store.buyCredits(600);
+  credits(40);
+  await focus();
+  credits(640);
+  await vi.advanceTimersByTimeAsync(3_000);
+  expect(store.usage?.credits).toBe(640);
+  const calls = api.usage.mock.calls.length;
+  await vi.advanceTimersByTimeAsync(20_000);
+  expect(api.usage).toHaveBeenCalledTimes(calls);
 });

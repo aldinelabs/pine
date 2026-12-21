@@ -1,14 +1,17 @@
 import { z } from "zod";
 import {
+  BUY_ALDINE_ACCOUNT_CREDITS_CHANNEL,
   CANCEL_ALDINE_ACCOUNT_SIGN_IN_CHANNEL,
   CHANGE_ALDINE_ACCOUNT_PLAN_CHANNEL,
   CHECKOUT_ALDINE_ACCOUNT_PLAN_CHANNEL,
   GET_ALDINE_ACCOUNT_CHANNEL,
+  GET_ALDINE_ACCOUNT_CREDIT_PACKS_CHANNEL,
   GET_ALDINE_ACCOUNT_USAGE_CHANNEL,
   OPEN_ALDINE_ACCOUNT_PAGE_CHANNEL,
   PREVIEW_ALDINE_ACCOUNT_PLAN_CHANNEL,
   SIGN_IN_ALDINE_ACCOUNT_CHANNEL,
   SIGN_OUT_ALDINE_ACCOUNT_CHANNEL,
+  type AldineAccountCreditPacks,
   type AldineAccountPlanPreview,
   type AldineAccountResult,
   type AldineAccountStatus,
@@ -84,5 +87,16 @@ export function registerAldineAccountRequests(
     CHANGE_ALDINE_ACCOUNT_PLAN_CHANNEL,
     async (_context, plan: unknown): Promise<AldineAccountResult> =>
       account().changePlan(PaidPlanSchema.parse(plan)),
+  );
+
+  core.handle(
+    GET_ALDINE_ACCOUNT_CREDIT_PACKS_CHANNEL,
+    async (): Promise<AldineAccountCreditPacks> => account().creditPacks(),
+  );
+
+  core.handle(
+    BUY_ALDINE_ACCOUNT_CREDITS_CHANNEL,
+    async (_context, credits: unknown): Promise<AldineAccountResult> =>
+      account().buyCredits(z.number().int().positive().parse(credits)),
   );
 }

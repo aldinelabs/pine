@@ -306,6 +306,15 @@ export default {
       week: "Wochenkontingent",
       used: "{percent} verbraucht",
       limitReached: "Dieses Kontingent ist aufgebraucht.",
+      credits: "Nutzungs-Credits",
+      creditsLeft: "Verbleibende Credits",
+      creditsLeftCount: "Verbleibende Credits: {count}",
+      creditsNote:
+        "Einmaliger Kauf ohne Abo. Die Credits werden genutzt, sobald dein Kontingent aufgebraucht ist, und verfallen nicht. Steuern werden beim Bezahlen angezeigt.",
+      creditPack: "{count} Credits",
+      buy: "Kaufen",
+      buyPack: "{count} Credits kaufen",
+      creditsInUse: "Credits werden genutzt.",
       pageDone: "Du bist angemeldet",
       pageDoneDescription:
         "Du kannst diese Seite schließen und zu Pine zurückkehren.",
@@ -324,7 +333,7 @@ export default {
           "Dieses System hat keinen sicheren Ort für die Anmeldedaten, daher ist keine Anmeldung möglich.",
         blocked: "Octavo hat den Zugriff für dieses Konto gesperrt.",
         "plan-closed":
-          "Free ist für neue Konten derzeit nicht verfügbar. Du kannst direkt mit Plus oder Pro starten.",
+          "Free ist für neue Konten derzeit nicht verfügbar. Du kannst direkt mit Plus, Pro oder Nutzungs-Credits starten.",
         "no-access":
           "Diese Anmeldung umfasst Octavo nicht. Melde dich ab und dann erneut an.",
         "already-subscribed":
@@ -349,7 +358,7 @@ export default {
         account_blocked:
           "Octavo hat den Zugriff für diesen Aldine Account gesperrt.",
         plan_closed:
-          "Octavo Free ist für neue Konten derzeit nicht verfügbar. Unter Einstellungen › Octavo kannst du direkt mit Plus oder Pro starten.",
+          "Octavo Free ist für neue Konten derzeit nicht verfügbar. Unter Einstellungen › Octavo kannst du direkt mit Plus, Pro oder Nutzungs-Credits starten.",
         invalid_request: "Octavo konnte diese Anfrage nicht annehmen.",
         context_length_exceeded:
           "Diese Unterhaltung ist zu lang für das Modell. Komprimiere den Kontext oder wähle ein Modell mit größerem Kontextfenster.",

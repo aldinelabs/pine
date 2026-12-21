@@ -301,6 +301,15 @@ export default {
       week: "Weekly allowance",
       used: "{percent} used",
       limitReached: "Nothing is left of this allowance.",
+      credits: "Usage Credits",
+      creditsLeft: "Credits left",
+      creditsLeftCount: "Credits left: {count}",
+      creditsNote:
+        "Bought once, with no subscription. They are used after your allowance is used up, and they do not expire. Any tax is shown when you pay.",
+      creditPack: "{count} credits",
+      buy: "Buy",
+      buyPack: "Buy {count} credits",
+      creditsInUse: "Using credits now.",
       pageDone: "You are signed in",
       pageDoneDescription: "You can close this page and return to Pine.",
       pageFailed: "Not signed in",
@@ -317,7 +326,7 @@ export default {
           "This system has no secure place to keep the sign-in, so Pine cannot sign in.",
         blocked: "Octavo has stopped access for this account.",
         "plan-closed":
-          "Free is not open to new accounts right now. You can start with Plus or Pro.",
+          "Free is not open to new accounts right now. You can start with Plus, Pro or Usage Credits.",
         "no-access":
           "This sign-in does not cover Octavo. Sign out, then sign in again.",
         "already-subscribed":
@@ -341,7 +350,7 @@ export default {
           "This sign-in does not cover Octavo. Sign out of Aldine Account in Settings › Octavo, then sign in again.",
         account_blocked: "Octavo has stopped access for this Aldine Account.",
         plan_closed:
-          "Octavo Free is not open to new accounts right now. You can start with Plus or Pro in Settings › Octavo.",
+          "Octavo Free is not open to new accounts right now. You can start with Plus, Pro or Usage Credits in Settings › Octavo.",
         invalid_request: "Octavo could not accept this request.",
         context_length_exceeded:
           "This conversation is too long for the model. Compact it or choose a model with a larger context window.",

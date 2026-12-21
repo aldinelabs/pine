@@ -309,6 +309,15 @@ export default {
       week: "Quota hebdomadaire",
       used: "{percent} utilisés",
       limitReached: "Ce quota est épuisé.",
+      credits: "Crédits d’utilisation",
+      creditsLeft: "Crédits restants",
+      creditsLeftCount: "Crédits restants : {count}",
+      creditsNote:
+        "Achat unique, sans abonnement. Ils sont utilisés une fois votre quota épuisé et n’expirent pas. Les taxes sont indiquées au moment du paiement.",
+      creditPack: "{count} crédits",
+      buy: "Acheter",
+      buyPack: "Acheter {count} crédits",
+      creditsInUse: "Crédits en cours d’utilisation.",
       pageDone: "Vous êtes connecté",
       pageDoneDescription: "Vous pouvez fermer cette page et revenir à Pine.",
       pageFailed: "Connexion non effectuée",
@@ -325,7 +334,7 @@ export default {
           "Ce système n’a pas d’emplacement sécurisé pour conserver la connexion ; Pine ne peut donc pas vous connecter.",
         blocked: "Octavo a suspendu l’accès de ce compte.",
         "plan-closed":
-          "Free n’est pas ouvert aux nouveaux comptes pour le moment. Vous pouvez commencer avec Plus ou Pro.",
+          "Free n’est pas ouvert aux nouveaux comptes pour le moment. Vous pouvez commencer avec Plus, Pro ou des crédits d’utilisation.",
         "no-access":
           "Cette connexion n’inclut pas Octavo. Déconnectez-vous, puis reconnectez-vous.",
         "already-subscribed":
@@ -349,7 +358,7 @@ export default {
           "Cette connexion n’inclut pas Octavo. Déconnectez-vous d’Aldine Account dans Réglages › Octavo, puis reconnectez-vous.",
         account_blocked: "Octavo a suspendu l’accès de cet Aldine Account.",
         plan_closed:
-          "Octavo Free n’est pas ouvert aux nouveaux comptes pour le moment. Vous pouvez commencer avec Plus ou Pro dans Réglages › Octavo.",
+          "Octavo Free n’est pas ouvert aux nouveaux comptes pour le moment. Vous pouvez commencer avec Plus, Pro ou des crédits d’utilisation dans Réglages › Octavo.",
         invalid_request: "Octavo n’a pas pu accepter cette requête.",
         context_length_exceeded:
           "Cette conversation est trop longue pour le modèle. Compactez le contexte ou choisissez un modèle avec une fenêtre de contexte plus grande.",
