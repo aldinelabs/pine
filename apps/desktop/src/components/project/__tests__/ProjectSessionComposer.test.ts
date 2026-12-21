@@ -15,7 +15,7 @@ import {
   COMPOSER_GLOW_STORAGE_KEY,
   useAppearanceStore,
 } from "@/stores/appearance";
-import { useModelsStore } from "@/stores/models";
+import { MODEL_FAVORITES_STORAGE_KEY, useModelsStore } from "@/stores/models";
 import { useSessionStore } from "@/stores/session";
 import { showProject } from "@/stores/__tests__/showProject";
 import { useProjectStore } from "@/stores/project";
@@ -471,6 +471,38 @@ describe("ProjectSessionComposer", () => {
     expect(await press()).toBe(true);
     expect(trigger.attributes("aria-expanded")).toBe("true");
     wrapper.unmount();
+  });
+
+  it("lists the model in use above favorites that lack it", async () => {
+    const wrapper = mountComposer({ isActive: true });
+    await flushPromises();
+    const store = useModelsStore();
+    const [sonnet] = store.models;
+    const favorite = { ...sonnet, id: "claude-opus", name: "Claude Opus" };
+    store.catalog = { ...store.catalog, models: [sonnet, favorite] };
+    window.pine.getModelCatalog = () => Promise.resolve(store.catalog);
+    store.toggleFavorite(favorite);
+    const options = async () => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "i", metaKey: true }),
+      );
+      await flushPromises();
+      return [
+        ...document.querySelectorAll(
+          '[data-slot="dropdown-menu-label"], [data-slot="model-option"]',
+        ),
+      ].map((node) => node.textContent.trim());
+    };
+    const listed = await options();
+    expect(listed[0]).toBe("当前模型");
+    expect(listed[1]).toContain("Claude Sonnet");
+    expect(listed[2]).toBe("收藏的模型");
+    expect(listed[3]).toContain("Claude Opus");
+    store.toggleFavorite(sonnet);
+    await flushPromises();
+    expect(document.body.textContent).not.toContain("当前模型");
+    wrapper.unmount();
+    window.localStorage.removeItem(MODEL_FAVORITES_STORAGE_KEY);
   });
 
   it("gives the Assistant the normal model and mode menus, without YOLO", async () => {

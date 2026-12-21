@@ -897,6 +897,7 @@ export default {
       "システムレベルのパーソナライズです。安全ルールと承認ルールは引き続き適用されます。",
   },
   models: {
+    current: "現在のモデル",
     favorites: "お気に入り",
     loading: "モデルを読み込み中",
     recent: "最近使用",

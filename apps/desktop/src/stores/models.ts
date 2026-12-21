@@ -347,8 +347,17 @@ export const useModelsStore = defineStore("models", () => {
       return model ? [model] : [];
     }),
   );
-  const featuredModels = computed(() =>
-    favoriteModels.value.length > 0 ? favoriteModels.value : recentModels.value,
+  const octavoModels = computed(() =>
+    [...availableModelsByKey.value.values()].filter(({ providerId }) =>
+      isOctavoProvider(providerId),
+    ),
+  );
+  /** The Model menu's short list: Octavo's models stand in for favorites. */
+  const featuredModels = computed(
+    () =>
+      [favoriteModels.value, octavoModels.value, recentModels.value].find(
+        (list) => list.length > 0,
+      ) ?? [],
   );
 
   function recordRecent(model: PineModelDescriptor): void {

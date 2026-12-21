@@ -886,6 +886,7 @@ export default {
       "System-level personalization; safety and approval rules still apply.",
   },
   models: {
+    current: "Current model",
     favorites: "Favorites",
     loading: "Loading models",
     recent: "Recently used",

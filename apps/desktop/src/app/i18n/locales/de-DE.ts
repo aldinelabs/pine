@@ -902,6 +902,7 @@ export default {
       "Personalisierung auf Systemebene; Sicherheits- und Freigaberegeln gelten weiterhin.",
   },
   models: {
+    current: "Aktuelles Modell",
     favorites: "Favoriten",
     loading: "Modelle werden geladen",
     recent: "Zuletzt verwendet",

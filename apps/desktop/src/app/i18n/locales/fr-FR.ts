@@ -902,6 +902,7 @@ export default {
       "Personnalisation au niveau du système ; les règles de sécurité et d'approbation continuent de s'appliquer.",
   },
   models: {
+    current: "Modèle actuel",
     favorites: "Favoris",
     loading: "Chargement des modèles",
     recent: "Utilisés récemment",

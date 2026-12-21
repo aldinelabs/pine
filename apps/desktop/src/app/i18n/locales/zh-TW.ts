@@ -825,6 +825,7 @@ export default {
       "作為系統級個性化指令生效，但不能繞過安全和審批規則。",
   },
   models: {
+    current: "目前的模型",
     favorites: "收藏的模型",
     loading: "正在載入模型",
     recent: "最近使用",

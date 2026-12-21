@@ -764,8 +764,9 @@ From top to bottom:
      (General settings), the first item of the approval mode menu, "How
      approval modes work", above a divider, opens the "Tool calls and
      approvals" guide.
-   - Model menu: Favorites (or Recently used when there are none), Browse
-     all models…, and a Reasoning effort slider when the model offers more
+   - Model menu: Favorites (when there are none, Octavo's models, or
+     Recently used without those), above them "Current model" when the model
+     in use is not among them, Browse all models…, and a Reasoning effort slider when the model offers more
      than one level. With Guide buttons on, it starts with "How models work",
      which opens the "Models and providers" guide, and, when the slider is
      shown, "How reasoning effort works", which opens the "Reasoning effort"
@@ -1854,7 +1855,7 @@ the user opens themselves do not pulse.
   saved) and Octavo has models of that kind. The chat model list goes on with
   the user's "Favorites", then the other providers' models. The
   composer's Model menu lists Octavo's models first too, in the same border,
-  among the favorites (or, without any, the recently used models) it shows.
+  among the favorites it shows, or all of them when there are no favorites.
   Chat model rows start with their provider's icon (e.g. OpenRouter). In the
   decisions, image and video generation model pickers, where models come
   from OpenRouter and Octavo (plus the opt-in ChatGPT group in the image

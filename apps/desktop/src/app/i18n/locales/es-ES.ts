@@ -900,6 +900,7 @@ export default {
       "Personalización a nivel de sistema; las reglas de seguridad y aprobación siguen aplicándose.",
   },
   models: {
+    current: "Modelo actual",
     favorites: "Favoritos",
     loading: "Cargando modelos",
     recent: "Usados recientemente",

@@ -823,6 +823,7 @@ export default {
       "作为系统级个性化指令生效，但不能绕过安全和审批规则。",
   },
   models: {
+    current: "当前模型",
     favorites: "收藏的模型",
     loading: "正在加载模型",
     recent: "最近使用",

@@ -60,6 +60,22 @@ beforeEach(() => {
 });
 
 describe("models store lists", () => {
+  it("shows Octavo's models rather than recent ones without favorites", async () => {
+    const store = useModelsStore();
+    const fish = { ...alpha, id: "fish", providerId: "octavo-account" };
+    store.catalog = {
+      models: [alpha, fish],
+      providers: [
+        ...catalog.providers,
+        { ...catalog.providers[0], id: "octavo-account", name: "Octavo" },
+      ],
+    };
+    await store.select(alpha);
+    expect(store.featuredModels).toEqual([fish]);
+    store.toggleFavorite(alpha);
+    expect(store.featuredModels).toEqual([alpha]);
+  });
+
   it("shows recent models until the user has favorites", async () => {
     const store = useModelsStore();
     store.catalog = catalog;

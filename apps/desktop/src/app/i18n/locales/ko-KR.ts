@@ -879,6 +879,7 @@ export default {
       "시스템 수준의 개인화입니다. 안전 및 승인 규칙은 계속 적용됩니다.",
   },
   models: {
+    current: "현재 모델",
     favorites: "즐겨찾기",
     loading: "모델 불러오는 중",
     recent: "최근 사용",

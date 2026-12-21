@@ -124,7 +124,7 @@ import {
   type PastedImageMimeType,
 } from "@/shared/attachments";
 import type { PineModelDescriptor, PineThinkingLevel } from "@/shared/models";
-import { isOctavoProvider } from "@/shared/octavo";
+import { isOctavoProvider, OCTAVO_PROVIDER_NAME } from "@/shared/octavo";
 import {
   MAX_PROMPT_REWRITE_INPUT_LENGTH,
   PROMPT_REWRITE_LIMITS,
@@ -1569,22 +1569,52 @@ function thinkingLevelTooltip(
   return level ? thinkingLevelTooltips.value[level] : undefined;
 }
 
-/** Octavo's models come first, with one border around them. */
-const featuredModelGroups = computed(() => {
+/**
+ * The model in use is always listed, on its own when the short list lacks it.
+ * Octavo's models come first, with one border around them.
+ */
+const modelMenuGroups = computed(() => {
   const isOctavo = (model: PineModelDescriptor) =>
     isOctavoProvider(model.providerId);
-  return [
+  const featured = featuredModels.value;
+  const current = selectedModel.value;
+  const isCurrentListed =
+    !current ||
+    featured.some((model) => pineModelKey(model) === pineModelKey(current));
+  const heading =
+    favoriteModels.value.length > 0
+      ? t("models.favorites")
+      : featured.some(isOctavo)
+        ? OCTAVO_PROVIDER_NAME
+        : t("models.recent");
+  const groups = [
     {
       id: "octavo",
       isOctavo: true,
-      models: featuredModels.value.filter(isOctavo),
+      models: featured.filter(isOctavo),
     },
     {
       id: "others",
       isOctavo: false,
-      models: featuredModels.value.filter((model) => !isOctavo(model)),
+      models: featured.filter((model) => !isOctavo(model)),
     },
   ].filter((group) => group.models.length > 0);
+  return [
+    ...(isCurrentListed
+      ? []
+      : [
+          {
+            id: "current",
+            heading: t("models.current"),
+            isOctavo: isOctavo(current),
+            models: [current],
+          },
+        ]),
+    ...groups.map((group, index) => ({
+      ...group,
+      heading: index === 0 ? heading : undefined,
+    })),
+  ];
 });
 
 function selectFeaturedModel(value: unknown): void {
@@ -2243,51 +2273,47 @@ function handleRootSubmit(event: Event): void {
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
           </template>
-          <template v-if="featuredModels.length > 0">
-            <DropdownMenuLabel>
-              {{
-                favoriteModels.length > 0
-                  ? t("models.favorites")
-                  : t("models.recent")
-              }}
-            </DropdownMenuLabel>
+          <template v-if="modelMenuGroups.length > 0">
             <DropdownMenuRadioGroup
               :model-value="selectedModel ? pineModelKey(selectedModel) : ''"
               @update:model-value="selectFeaturedModel"
             >
-              <div
-                v-for="group in featuredModelGroups"
-                :key="group.id"
-                :data-featured="group.isOctavo || undefined"
-                :class="
-                  group.isOctavo &&
-                  'my-1 rounded-[calc(var(--radius-2xl)+0.25rem)] border border-primary/50 p-1'
-                "
-              >
-                <DropdownMenuRadioItem
-                  v-for="model in group.models"
-                  :key="pineModelKey(model)"
-                  data-slot="model-option"
-                  :value="pineModelKey(model)"
+              <template v-for="group in modelMenuGroups" :key="group.id">
+                <DropdownMenuLabel v-if="group.heading">
+                  {{ group.heading }}
+                </DropdownMenuLabel>
+                <div
+                  :data-featured="group.isOctavo || undefined"
+                  :class="
+                    group.isOctavo &&
+                    'my-1 rounded-[calc(var(--radius-2xl)+0.25rem)] border border-primary/50 p-1'
+                  "
                 >
-                  <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span class="flex min-w-0 items-center gap-1.5">
-                      <span class="truncate">{{ model.name }}</span>
-                      <ModelTierBadge :tier="model.tier" />
+                  <DropdownMenuRadioItem
+                    v-for="model in group.models"
+                    :key="pineModelKey(model)"
+                    data-slot="model-option"
+                    :value="pineModelKey(model)"
+                  >
+                    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span class="flex min-w-0 items-center gap-1.5">
+                        <span class="truncate">{{ model.name }}</span>
+                        <ModelTierBadge :tier="model.tier" />
+                      </span>
+                      <span
+                        class="flex min-w-0 items-center gap-1 text-xs text-muted-foreground"
+                      >
+                        <ProviderIcon
+                          :provider-id="model.providerId"
+                          :provider-name="model.providerName"
+                        />
+                        <span class="truncate">{{ model.providerName }}</span>
+                        <ModelCapabilities class="ml-1" :model="model" />
+                      </span>
                     </span>
-                    <span
-                      class="flex min-w-0 items-center gap-1 text-xs text-muted-foreground"
-                    >
-                      <ProviderIcon
-                        :provider-id="model.providerId"
-                        :provider-name="model.providerName"
-                      />
-                      <span class="truncate">{{ model.providerName }}</span>
-                      <ModelCapabilities class="ml-1" :model="model" />
-                    </span>
-                  </span>
-                </DropdownMenuRadioItem>
-              </div>
+                  </DropdownMenuRadioItem>
+                </div>
+              </template>
             </DropdownMenuRadioGroup>
             <DropdownMenuSeparator />
           </template>
