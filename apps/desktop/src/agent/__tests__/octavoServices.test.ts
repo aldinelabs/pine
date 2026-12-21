@@ -131,6 +131,27 @@ describe("Octavo's models beside chat", () => {
     expect(services.models.video[0]).not.toHaveProperty("retainsData");
   });
 
+  it("keeps Octavo's order, whose first model is the default", async () => {
+    answers["GET /models?output_modalities=image"] = () =>
+      Response.json({
+        data: [
+          entry("z", "image", { usage_multiplier: 2 }),
+          entry("a", "image", { usage_multiplier: 1 }),
+        ],
+      });
+    expect(await services.defaultModelId("image")).toBe("z");
+    expect(await services.defaultModelId("decisions")).toBeUndefined();
+    expect(
+      services.models.image.map(({ id, usageMultiplier }) => [
+        id,
+        usageMultiplier,
+      ]),
+    ).toEqual([
+      ["z", 2],
+      ["a", undefined],
+    ]);
+  });
+
   it("keeps what it knows when a list cannot be read", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     try {

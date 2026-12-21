@@ -911,6 +911,7 @@ export default {
       videoDescription:
         "동영상 모델을 검색하고 동영상 생성의 기본 모델을 선택하세요.",
       videoSearchPlaceholder: "동영상 모델 검색…",
+      usageMultiplier: "공식 가격의 {count}배로 사용량에 반영됩니다",
       retainsData: "제공자가 프롬프트와 생성 결과를 일정 기간 보관합니다",
       videoEmpty: "일치하는 동영상 모델이 없습니다",
       recommended: "추천",

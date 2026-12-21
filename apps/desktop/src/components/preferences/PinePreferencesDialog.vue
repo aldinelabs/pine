@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useModelNotices } from "@/composables/useModelNotices";
 import { isDesktopClient } from "@/lib/clientRuntime";
 import { PHONE_FULLSCREEN_DIALOG } from "@/lib/dialogLayout";
 import { useDialogPages } from "@/composables/useDialogPages";
@@ -443,13 +444,20 @@ const sections = computed<
   },
 ]);
 
+const modelNotices = useModelNotices();
 const imageModelSummary = computed(() =>
   imageSelectedModel.value?.usesSubscription
     ? t("preferences.imageModelChatGpt")
-    : (imageSelectedModel.value?.name ?? t("preferences.noImageModelSelected")),
+    : [
+        imageSelectedModel.value?.name ?? t("preferences.noImageModelSelected"),
+        ...modelNotices(imageSelectedModel.value),
+      ].join(" · "),
 );
-const videoModelSummary = computed(
-  () => videoSelectedModel.value?.name ?? t("preferences.noVideoModelSelected"),
+const videoModelSummary = computed(() =>
+  [
+    videoSelectedModel.value?.name ?? t("preferences.noVideoModelSelected"),
+    ...modelNotices(videoSelectedModel.value),
+  ].join(" · "),
 );
 
 watch(isOpen, (open) => {

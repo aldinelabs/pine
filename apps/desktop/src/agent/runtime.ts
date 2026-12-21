@@ -408,6 +408,7 @@ import {
   titleFromAssistantMessage,
 } from "./runtime/title";
 import type { WebServiceCredential } from "../shared/webService";
+import { effectiveDecisionsSettings } from "../shared/decisionsModel";
 import type { OctavoAccountAccess } from "./octavoAccount";
 export {
   attachedPathsFromSessionEntries,
@@ -2299,6 +2300,10 @@ export class PineAgentRuntime {
                     IMAGE_MODEL_PROVIDER_ID,
                   ),
                   octavo: this.modelService.octavoServices !== undefined,
+                  octavoDefault:
+                    await this.modelService.octavoServices?.defaultModelId(
+                      "image",
+                    ),
                 },
               ),
             resolveOpenRouterApiKey: async () =>
@@ -3650,8 +3655,13 @@ export class PineAgentRuntime {
     );
     const signal = AbortSignal.any([...requestSignals, timeout]);
     const pineSettings = await readPineAgentSettings(live.agentDir);
-    const settings =
-      pineSettings.autoApproval ?? DEFAULT_AUTO_APPROVAL_SETTINGS;
+    const modelRuntime = await this.getModelRuntime(live.agentDir);
+    const settings = effectiveDecisionsSettings(
+      pineSettings.autoApproval ?? DEFAULT_AUTO_APPROVAL_SETTINGS,
+      modelRuntime.hasConfiguredAuth("openrouter"),
+      // As known now: an approval does not wait for a list.
+      this.modelService.octavoServices?.models.decisions[0]?.id,
+    );
     const profile = pineSettings.userProfile ?? createDefaultPineUserProfile();
     return runApprovalReview({
       requests,
@@ -3661,11 +3671,7 @@ export class PineAgentRuntime {
       sessionId: live.session.sessionId,
       signal,
       resolveApiKey: async () =>
-        (
-          await (
-            await this.getModelRuntime(live.agentDir)
-          ).getAuth("openrouter")
-        )?.auth.apiKey,
+        (await modelRuntime.getAuth("openrouter"))?.auth.apiKey,
       octavo: this.modelService.octavoServices,
       reviewWithModel: (pending) =>
         this.runModelJudge(live, pending, signal, profile),

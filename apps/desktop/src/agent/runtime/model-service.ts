@@ -449,6 +449,7 @@ export class PineModelService {
           ({ id, configured, isCustom }) =>
             id !== OCTAVO_PROVIDER_ID || configured || isCustom,
         );
+    await this.startOnOctavo(runtime, settings);
     const defaultProvider = settings.getDefaultProvider();
     const defaultModel = settings.getDefaultModel();
     const defaultThinkingLevel = settings.getDefaultThinkingLevel() ?? "medium";
@@ -522,6 +523,7 @@ export class PineModelService {
         chatGpt: chatGptSignedIn,
         openRouter: runtime.hasConfiguredAuth(IMAGE_MODEL_PROVIDER_ID),
         octavo: this.services !== undefined,
+        octavoDefault: this.services?.models.image[0]?.id,
       },
     );
 
@@ -589,6 +591,22 @@ export class PineModelService {
           }
         : {}),
     };
+  }
+
+  /**
+   * Saves Octavo's default chat model, the first it lists, for a signed-in
+   * account whose user never picked a model.
+   */
+  private async startOnOctavo(
+    runtime: ModelRuntime,
+    settings: SettingsManager,
+  ): Promise<void> {
+    if (settings.getDefaultProvider() || settings.getDefaultModel()) return;
+    const [model] = runtime.getModels(OCTAVO_ACCOUNT_PROVIDER_ID);
+    if (!model || !runtime.hasConfiguredAuth(OCTAVO_ACCOUNT_PROVIDER_ID))
+      return;
+    settings.setDefaultModelAndProvider(model.provider, model.id);
+    await settings.flush();
   }
 
   async refreshModelCatalog(agentDir: string): Promise<PineModelCatalog> {
@@ -1183,11 +1201,18 @@ export class PineModelService {
 /**
  * The image model Pine actually uses. A stored choice wins while its provider
  * is signed in; otherwise OpenRouter's default applies when OpenRouter is
- * configured. ChatGPT and Octavo are never chosen on the user's behalf.
+ * configured, or else Octavo's while nothing was ever picked. ChatGPT is never
+ * chosen on the user's behalf.
  */
 export function effectiveImageModelSelection(
   stored: PineImageModelSelection | undefined,
-  signedIn: { chatGpt: boolean; openRouter: boolean; octavo?: boolean },
+  signedIn: {
+    chatGpt: boolean;
+    openRouter: boolean;
+    octavo?: boolean;
+    /** The image model Octavo offers first. */
+    octavoDefault?: string;
+  },
 ): PineImageModelSelection | undefined {
   // Kept while signed in even when its list cannot be read, so that a passing
   // failure does not send the image to a service the user did not pick.
@@ -1202,7 +1227,15 @@ export function effectiveImageModelSelection(
       return stored;
     }
   }
-  return signedIn.openRouter
-    ? { modelId: DEFAULT_IMAGE_MODEL_ID, providerId: IMAGE_MODEL_PROVIDER_ID }
+  if (signedIn.openRouter)
+    return {
+      modelId: DEFAULT_IMAGE_MODEL_ID,
+      providerId: IMAGE_MODEL_PROVIDER_ID,
+    };
+  return !stored && signedIn.octavoDefault
+    ? {
+        modelId: signedIn.octavoDefault,
+        providerId: OCTAVO_ACCOUNT_PROVIDER_ID,
+      }
     : undefined;
 }

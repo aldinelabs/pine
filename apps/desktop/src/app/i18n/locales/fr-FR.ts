@@ -936,6 +936,8 @@ export default {
       videoDescription:
         "Recherchez parmi les modèles vidéo et choisissez celui utilisé par défaut pour générer des vidéos.",
       videoSearchPlaceholder: "Rechercher des modèles vidéo…",
+      usageMultiplier:
+        "Compté dans l’utilisation à {count} fois le prix officiel",
       retainsData:
         "Le fournisseur conserve les prompts et les résultats un certain temps",
       videoEmpty: "Aucun modèle vidéo correspondant",

@@ -5,6 +5,7 @@ import { handleError } from "@/app/errors/errorHandler";
 import ModelPickerDialog from "@/components/models/ModelPickerDialog.vue";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldTitle } from "@/components/ui/field";
+import { useModelNotices } from "@/composables/useModelNotices";
 import { isOctavoProvider } from "@/shared/octavo";
 import { useAutoApprovalStore } from "@/stores/autoApproval";
 import { useModelsStore } from "@/stores/models";
@@ -13,6 +14,7 @@ import SettingsLink from "./SettingsLink.vue";
 const { t } = useI18n();
 const store = useAutoApprovalStore();
 const modelsStore = useModelsStore();
+const modelNotices = useModelNotices();
 const isModelPickerOpen = ref(false);
 const pickerView = ref<"models" | "providers">("models");
 const loadFailed = ref(false);
@@ -23,22 +25,26 @@ const disabled = computed(
     store.isSaving ||
     loadFailed.value,
 );
+const settings = computed(() => modelsStore.effectiveDecisions(store.settings));
 const providerId = computed(
-  () => store.settings.decisionsProviderId ?? "openrouter",
+  () => settings.value.decisionsProviderId ?? "openrouter",
 );
 const isConfigured = computed(() =>
   modelsStore.providers.some(
     (provider) => provider.id === providerId.value && provider.configured,
   ),
 );
-const modelName = computed(
-  () =>
-    modelsStore.decisionsModels.find(
-      (model) =>
-        model.providerId === providerId.value &&
-        model.id === store.settings.decisionsModel,
-    )?.name ?? store.settings.decisionsModel,
-);
+const modelSummary = computed(() => {
+  const model = modelsStore.decisionsModels.find(
+    (candidate) =>
+      candidate.providerId === providerId.value &&
+      candidate.id === settings.value.decisionsModel,
+  );
+  return [
+    model?.name ?? settings.value.decisionsModel,
+    ...modelNotices(model),
+  ].join(" · ");
+});
 
 function openPicker(view: "models" | "providers"): void {
   pickerView.value = view;
@@ -65,7 +71,9 @@ onMounted(async () => {
       <FieldTitle id="pine-decisions-model-label">{{
         t("preferences.decisionsModel")
       }}</FieldTitle>
-      <FieldDescription v-if="isConfigured">{{ modelName }}</FieldDescription>
+      <FieldDescription v-if="isConfigured">{{
+        modelSummary
+      }}</FieldDescription>
       <FieldDescription v-else-if="isOctavoProvider(providerId)">{{
         t("preferences.decisionsSignedOut")
       }}</FieldDescription>

@@ -19,6 +19,8 @@ import type {
 } from "@/shared/models";
 import { rememberedThinkingLevel } from "@/shared/models";
 import { isOctavoProvider } from "@/shared/octavo";
+import { effectiveDecisionsSettings } from "@/shared/decisionsModel";
+import type { PineAutoApprovalSettings } from "@/shared/preferences";
 import { preferenceStorage } from "@/lib/preferenceStorage";
 
 interface ProviderLoginState {
@@ -272,6 +274,20 @@ export const useModelsStore = defineStore("models", () => {
       : undefined;
   });
   const decisionsModels = computed(() => catalog.value.decisionsModels ?? []);
+  /** The approval settings with the Decisions model that is really used. */
+  function effectiveDecisions(
+    settings: PineAutoApprovalSettings,
+  ): PineAutoApprovalSettings {
+    return effectiveDecisionsSettings(
+      settings,
+      providers.value.some(
+        ({ id, configured }) => id === "openrouter" && configured,
+      ),
+      decisionsModels.value.find(({ providerId }) =>
+        isOctavoProvider(providerId),
+      )?.id,
+    );
+  }
   const imageModels = computed(() => catalog.value.imageModels ?? []);
   const imageSelection = computed(() => catalog.value.imageSelection);
   // OpenRouter, a ChatGPT sign-in for the opt-in subscription source, or an
@@ -706,6 +722,7 @@ export const useModelsStore = defineStore("models", () => {
     favoriteModelKeysSnapshot,
     featuredModels,
     decisionsModels,
+    effectiveDecisions,
     imageModels,
     videoModels,
     imageProviderConfigured,

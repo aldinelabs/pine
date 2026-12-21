@@ -148,6 +148,8 @@ export interface PineImageModelDescriptor {
   usesSubscription?: boolean;
   /** The provider keeps requests and results for a time. */
   retainsData?: boolean;
+  /** Times the official price that it counts toward usage; absent for once. */
+  usageMultiplier?: number;
 }
 
 export type PineImageModelSelection = Pick<
@@ -167,6 +169,8 @@ export interface PineDecisionsModelDescriptor {
   providerName: string;
   /** The provider keeps requests and results for a time. */
   retainsData?: boolean;
+  /** Times the official price that it counts toward usage; absent for once. */
+  usageMultiplier?: number;
 }
 
 export interface PineVideoModelDescriptor {
@@ -176,6 +180,8 @@ export interface PineVideoModelDescriptor {
   providerName: string;
   /** The provider keeps requests and results for a time. */
   retainsData?: boolean;
+  /** Times the official price that it counts toward usage; absent for once. */
+  usageMultiplier?: number;
   supportedDurations: number[];
   supportedResolutions: string[];
   supportedAspectRatios: string[];

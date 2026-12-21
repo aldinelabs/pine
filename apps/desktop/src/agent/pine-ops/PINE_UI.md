@@ -746,6 +746,8 @@ From top to bottom:
      A new session starts on the Default model from Models settings when
      one is set, otherwise on the model last picked in any Model menu (a
      new session's or a running one's), remembered as soon as it is picked.
+     When no model was ever picked and an Aldine Account is signed in, that is
+     Octavo's default chat model.
    - Narrow composer (a phone, a split or narrow window): the footer
      compacts step by step instead of letting controls overlap. The approval
      mode shows only its icon, then Context usage drops the session cost, the
@@ -1487,7 +1489,12 @@ the user opens themselves do not pulse.
     generation model, Decisions model. Image, video and Decisions models come
     from OpenRouter and, while an Aldine Account is signed in, from Octavo as
     far as it offers that kind; Octavo's use the plan's weekly allowance and
-    then Usage Credits, and are never picked automatically. While OpenRouter
+    then Usage Credits. Until the user picks one, images and Decisions use
+    OpenRouter's default model when OpenRouter is connected and otherwise
+    Octavo's, the first in its list; a video model is never picked
+    automatically. Where a model counts toward usage at a multiple of the
+    official price, as Octavo's image models do, or its provider keeps
+    content, the row says so after the model's name. While OpenRouter
     (or, for images, OpenAI Codex) is not set up and Octavo offers none, the
     image and video rows say so. The Decisions row says so while the service
     of the picked model is not connected; for an Octavo model it asks to sign
@@ -1857,7 +1864,9 @@ the user opens themselves do not pulse.
   makes the model (Google, OpenAI, Black Forest Labs, …), or a generic shield,
   image or video icon when Pine doesn't recognize the maker. "The provider
   keeps prompts and results for a time" below a model's ID marks an Octavo
-  model whose provider does not delete them at once. The selected
+  model whose provider does not delete them at once, and "Counts toward usage
+  at 2x the official price" one that uses up the allowance faster. Octavo's
+  models keep Octavo's order, its default first. The selected
   model's row shows a check mark in its place.
 - Guides overview: opened from the sidebar's More menu › Guides. Every
   guide in one list, grouped under Getting started, Working with Pine,

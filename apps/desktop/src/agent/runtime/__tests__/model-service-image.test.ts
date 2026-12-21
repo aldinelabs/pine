@@ -41,6 +41,30 @@ describe("effectiveImageModelSelection", () => {
     ).toEqual(openRouterDefault);
   });
 
+  it("starts on Octavo's default only when nothing was picked and OpenRouter is not connected", () => {
+    const signedIn = {
+      chatGpt: true,
+      openRouter: false,
+      octavo: true,
+      octavoDefault: "fish-image",
+    };
+    expect(effectiveImageModelSelection(undefined, signedIn)).toEqual({
+      modelId: "fish-image",
+      providerId: "octavo-account",
+    });
+    expect(
+      effectiveImageModelSelection(undefined, {
+        ...signedIn,
+        openRouter: true,
+      }),
+    ).toEqual(openRouterDefault);
+    expect(effectiveImageModelSelection(chatGpt, signedIn)).toEqual(chatGpt);
+    // A pick whose service is gone is not replaced.
+    expect(
+      effectiveImageModelSelection(openRouterDefault, signedIn),
+    ).toBeUndefined();
+  });
+
   it("never switches to Octavo, but keeps it once chosen while signed in", () => {
     const octavo = { modelId: "fish-image", providerId: "octavo-account" };
     const signedIn = { chatGpt: false, openRouter: true, octavo: true };

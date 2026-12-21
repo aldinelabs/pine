@@ -937,6 +937,8 @@ export default {
       videoDescription:
         "Durchsuchen Sie die Videomodelle und wählen Sie das Standardmodell für die Videoerzeugung.",
       videoSearchPlaceholder: "Videomodelle suchen…",
+      usageMultiplier:
+        "Zählt mit dem {count}-Fachen des offiziellen Preises zur Nutzung",
       retainsData:
         "Der Anbieter speichert Prompts und Ergebnisse eine Zeit lang",
       videoEmpty: "Keine passenden Videomodelle",

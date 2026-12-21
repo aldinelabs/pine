@@ -130,6 +130,12 @@ export class OctavoServices {
     return known();
   }
 
+  /** Octavo's default of a kind: the first it lists. */
+  async defaultModelId(kind: keyof ServiceModels): Promise<string | undefined> {
+    if (this.known[kind].length === 0) await this.refresh();
+    return this.known[kind][0]?.id;
+  }
+
   /** The image model in Pi's terms. Octavo states the cost of each image. */
   async imageModel(modelId: string): Promise<ImageModel<ImageApi> | undefined> {
     const model = await this.find("image", modelId);
@@ -158,9 +164,8 @@ export class OctavoServices {
         const entries = await this.entries(kind);
         this.known = {
           ...this.known,
-          [kind]: entries
-            .map(describe)
-            .sort((a, b) => a.name.localeCompare(b.name)),
+          // In Octavo's order, which puts the default model first.
+          [kind]: entries.map(describe),
         };
       } catch (error) {
         console.warn(`[pine] Octavo's ${kind} models were not read`, error);
@@ -203,11 +208,15 @@ export class OctavoServices {
 type Entry = Record<string, unknown> & { id: string };
 
 function nameOf(entry: Entry) {
+  const multiplier = entry.usage_multiplier;
   return {
     id: entry.id,
     name: typeof entry.name === "string" && entry.name ? entry.name : entry.id,
     ...PROVIDER,
     ...(entry.retains_data === true ? { retainsData: true } : {}),
+    ...(typeof multiplier === "number" && multiplier > 0 && multiplier !== 1
+      ? { usageMultiplier: multiplier }
+      : {}),
   };
 }
 

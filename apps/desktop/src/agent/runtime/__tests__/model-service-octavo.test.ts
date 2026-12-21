@@ -593,4 +593,38 @@ describe("Octavo's other models for a signed-in account", () => {
       ),
     ).toBe(false);
   });
+
+  it("starts someone who never picked a model on Octavo's defaults", async () => {
+    respond = (url) => {
+      const kind = new URL(url).searchParams.get("output_modalities");
+      return json({
+        data: ["z", "a"].map((name) => ({
+          id: `${name}-${kind ?? "chat"}`,
+          ...(kind ? { architecture: { output_modalities: [kind] } } : {}),
+        })),
+      });
+    };
+    const account = {
+      octavoUrl: "https://octavo.test",
+      accessToken: () => Promise.resolve("token"),
+    };
+    await service.setOctavoAccount(account);
+    await service.getModelCatalog(agentDir);
+    await service.setOctavoAccount(account);
+    const catalog = await service.getModelCatalog(agentDir);
+    expect(catalog.selection).toMatchObject({
+      modelId: "z-chat",
+      providerId: "octavo-account",
+    });
+    expect(catalog.imageSelection).toEqual({
+      modelId: "z-image",
+      providerId: "octavo-account",
+    });
+    expect(catalog.videoSelection).toBeUndefined();
+
+    await service.selectModel(agentDir, "octavo-account", "a-chat", "off");
+    expect((await service.getModelCatalog(agentDir)).selection?.modelId).toBe(
+      "a-chat",
+    );
+  });
 });

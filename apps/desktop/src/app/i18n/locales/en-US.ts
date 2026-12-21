@@ -918,6 +918,7 @@ export default {
       videoDescription:
         "Search the video models and pick the default for video generation.",
       videoSearchPlaceholder: "Search video models…",
+      usageMultiplier: "Counts toward usage at {count}x the official price",
       retainsData: "The provider keeps prompts and results for a time",
       videoEmpty: "No matching video models",
       recommended: "Recommended",
