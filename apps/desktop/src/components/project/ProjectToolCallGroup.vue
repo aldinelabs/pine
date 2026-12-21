@@ -112,7 +112,7 @@ function toggleExpanded(): void {
         />
       </span>
 
-      <MarkerContent>{{ summaryLabel }}</MarkerContent>
+      <MarkerContent class="tabular-nums">{{ summaryLabel }}</MarkerContent>
 
       <MarkerIcon>
         <Spinner v-if="anyRunning && !isExpanded" />

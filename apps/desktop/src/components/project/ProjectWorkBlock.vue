@@ -577,7 +577,7 @@ const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
             data-swap="label"
           >
             <MarkerContent
-              class="truncate"
+              class="truncate tabular-nums"
               :class="activity?.kind === 'thinking' && 'flex gap-2'"
               data-slot="work-block-label"
             >
@@ -698,7 +698,7 @@ const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
                 <PenLineIcon v-if="currentStep === 'writing'" />
                 <Spinner v-else />
               </MarkerIcon>
-              <MarkerContent class="truncate">
+              <MarkerContent class="truncate tabular-nums">
                 <span v-if="currentStep === 'working'" class="shimmer">{{
                   t("project.transcript.workBlock.working")
                 }}</span>

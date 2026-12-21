@@ -1983,7 +1983,7 @@ const fullText = computed(() => {
         <component :is="kindIcon" v-else />
       </MarkerIcon>
       <MarkerContent
-        class="truncate"
+        class="truncate tabular-nums"
         :class="
           isDenied
             ? 'text-warning'
