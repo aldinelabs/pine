@@ -96,12 +96,15 @@ export default {
       "Pine {version} is available. Review the changes before updating.",
     download: "Download update",
     downloading: "Downloading update",
+    background: "Download in background",
     preparing: "Preparing update",
     ready: "The update is ready. Pine will restart to finish installing it.",
+    readyShort: "Update ready to install",
     restart: "Restart and install",
     installing: "Starting installer",
     later: "Later",
     failed: "The update could not be installed.",
+    failedShort: "Update failed",
   },
   preferences: {
     remoteControl: {

@@ -10,8 +10,10 @@ import {
 import { useSidebarGlassWidth } from "@/composables/useSidebarGlassWidth";
 import { useContentTabNavigation } from "@/composables/useContentTabNavigation";
 import SidebarAccount from "@/components/octavo/SidebarAccount.vue";
+import SidebarUpdate from "@/components/updates/SidebarUpdate.vue";
 import UserSwitcher from "@/components/users/UserSwitcher.vue";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
+import { useUpdaterStore } from "@/stores/updater";
 import { useUsersStore } from "@/stores/users";
 import AllProjectsSessionList from "./AllProjectsSessionList.vue";
 
@@ -28,6 +30,7 @@ const emit = defineEmits<{
 
 const usersStore = useUsersStore();
 const accountStore = useAldineAccountStore();
+const updater = useUpdaterStore();
 // These decide what the footer holds; a web client has no users.
 void usersStore.load().catch(() => undefined);
 void accountStore.connect();
@@ -82,9 +85,17 @@ useSidebarGlassWidth(() => {
     </SidebarContent>
 
     <SidebarFooter
-      v-if="accountStore.isAvailable || usersStore.hasSeveralUsers"
+      v-if="
+        updater.isAvailable ||
+        accountStore.isAvailable ||
+        usersStore.hasSeveralUsers
+      "
       class="md:-me-px"
     >
+      <SidebarUpdate
+        v-if="updater.isAvailable"
+        @open="handOff(() => void updater.openDialog())"
+      />
       <SidebarAccount
         v-if="accountStore.isAvailable"
         @open-octavo="handOff(() => emit('openOctavo'))"

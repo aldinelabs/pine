@@ -98,13 +98,16 @@ export default {
       "Pine {version} est disponible. Consultez les changements avant de mettre à jour.",
     download: "Télécharger la mise à jour",
     downloading: "Téléchargement de la mise à jour",
+    background: "Télécharger en arrière-plan",
     preparing: "Préparation de la mise à jour",
     ready:
       "La mise à jour est prête. Pine va redémarrer pour terminer l'installation.",
+    readyShort: "Mise à jour prête",
     restart: "Redémarrer et installer",
     installing: "Lancement de l'installateur",
     later: "Plus tard",
     failed: "Impossible d'installer la mise à jour.",
+    failedShort: "Échec de la mise à jour",
   },
   preferences: {
     remoteControl: {

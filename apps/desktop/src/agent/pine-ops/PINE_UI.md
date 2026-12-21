@@ -239,7 +239,10 @@ Session list, one collapsible group per project, below Pinned:
 - Show more: reveals five more older sessions of the project; collapsing and
   expanding the project goes back to five.
 
-Footer: the Aldine Account, missing where Pine knows no account service.
+Footer: while an update of Pine is available, a line on top that opens the
+update dialog: "New Pine version available", the download's percentage with a
+ring, "Preparing update", "Update ready to install" or "Update failed". Below
+it the Aldine Account, missing where Pine knows no account service.
 Signed in, one row with the person's picture (the first letter of their name
 when they have none or it does not load), the name, and at its end the plan (such as Free, Plus or Pro) beside a ring like the composer's context
 usage ring, which fills with the share of the Octavo allowance used. Pointing at
@@ -2008,8 +2011,11 @@ the user opens themselves do not pulse.
   notice above the workbench checks again in place before opening the dialog.
   Pine also checks for updates every two hours. While downloading, a
   bar shows the percentage; at 100% it says "Preparing update" until the
-  update is ready to install. An ongoing download or
-  installation keeps its selected version. Closing it while Remote control via
+  update is ready to install. "Download in background" (or closing the
+  dialog) then leaves the download running while the user works; the line in
+  the left sidebar's footer follows it and opens the dialog again. An ongoing
+  download or installation keeps its selected version. Closing it when nothing is
+  downloading while Remote control via
   Aldine is paused because Pine is too old (see Settings › Remote control)
   opens "Remote control is paused", which explains the pause, with "Later" and
   "Update Pine" (returns to the update dialog and, if the update is not

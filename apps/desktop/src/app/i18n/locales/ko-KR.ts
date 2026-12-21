@@ -95,13 +95,16 @@ export default {
       "Pine {version}을(를) 사용할 수 있습니다. 업데이트하기 전에 변경 사항을 확인하세요.",
     download: "업데이트 다운로드",
     downloading: "업데이트 다운로드 중",
+    background: "백그라운드에서 다운로드",
     preparing: "업데이트 준비 중",
     ready:
       "업데이트가 준비되었습니다. 설치를 마치기 위해 Pine이 다시 시작됩니다.",
+    readyShort: "업데이트 준비 완료",
     restart: "다시 시작하고 설치",
     installing: "설치 프로그램 시작 중",
     later: "나중에",
     failed: "업데이트를 설치할 수 없습니다.",
+    failedShort: "업데이트 실패",
   },
   preferences: {
     remoteControl: {

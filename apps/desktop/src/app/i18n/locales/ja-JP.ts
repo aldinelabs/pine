@@ -96,13 +96,16 @@ export default {
       "Pine {version} が利用できます。更新前に変更内容をご確認ください。",
     download: "アップデートをダウンロード",
     downloading: "アップデートをダウンロード中",
+    background: "バックグラウンドでダウンロード",
     preparing: "アップデートを準備しています",
     ready:
       "アップデートの準備ができました。Pine を再起動してインストールを完了します。",
+    readyShort: "アップデートの準備完了",
     restart: "再起動してインストール",
     installing: "インストーラを起動中",
     later: "後で",
     failed: "アップデートをインストールできませんでした。",
+    failedShort: "アップデートに失敗しました",
   },
   preferences: {
     remoteControl: {

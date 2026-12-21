@@ -132,4 +132,28 @@ describe("update dialog", () => {
     expect(warning()).toBeNull();
     wrapper.unmount();
   });
+
+  it("leaves a download running in the background", async () => {
+    const getRemoteControl = vi.fn().mockResolvedValue(paused);
+    const { updater, wrapper } = await open({ getRemoteControl });
+    updater.phase = "downloading";
+    updater.progress = 22;
+    await flushPromises();
+    button("Download in background").click();
+    await flushPromises();
+    expect(updater.isDialogOpen).toBe(false);
+    expect(updater.phase).toBe("downloading");
+    // The update is on its way, not put off.
+    expect(warning()).toBeNull();
+    wrapper.unmount();
+  });
+
+  it("stays open while the installer starts", async () => {
+    const { updater, wrapper } = await open({});
+    updater.phase = "installing";
+    await flushPromises();
+    expect(button("Later").hasAttribute("disabled")).toBe(true);
+    expect(query('[data-slot="dialog-close"]')).toBeNull();
+    wrapper.unmount();
+  });
 });

@@ -25,9 +25,8 @@ const open = defineModel<boolean>("open", { default: false });
 const { locale, t } = useI18n();
 const updater = useUpdaterStore();
 const { error, phase, progress, update } = storeToRefs(updater);
-const isBusy = computed(
-  () => phase.value === "downloading" || phase.value === "installing",
-);
+const isInstalling = computed(() => phase.value === "installing");
+const isDownloading = computed(() => phase.value === "downloading");
 
 // Unpacking follows the download and reports no progress of its own.
 const downloadLabel = computed(() =>
@@ -39,9 +38,10 @@ const changelog = computed(() =>
 );
 
 function handleOpenChanged(value: boolean): void {
-  if (!value && isBusy.value) return;
+  if (!value && isInstalling.value) return;
   open.value = value;
-  if (!value) void warnIfRemotePaused();
+  // A download goes on without the dialog; the sidebar shows how far it is.
+  if (!value && !isDownloading.value) void warnIfRemotePaused();
 }
 
 /** Kept after the warning closes, so its text stays while it fades out. */
@@ -64,7 +64,7 @@ function updateAfterAll(): void {
 
 <template>
   <Dialog :open="open" @update:open="handleOpenChanged">
-    <DialogContent class="sm:max-w-xl" :show-close-button="!isBusy">
+    <DialogContent class="sm:max-w-xl" :show-close-button="!isInstalling">
       <DialogHeader>
         <DialogTitle>{{ t("updater.title") }}</DialogTitle>
         <DialogDescription>
@@ -78,7 +78,7 @@ function updateAfterAll(): void {
         </div>
       </DialogScrollArea>
 
-      <div v-if="phase === 'downloading'" class="flex flex-col gap-2">
+      <div v-if="isDownloading" class="flex flex-col gap-2">
         <div class="flex items-center justify-between text-sm">
           <span>{{ downloadLabel }}</span>
           <span class="text-muted-foreground">{{ Math.round(progress) }}%</span>
@@ -96,14 +96,13 @@ function updateAfterAll(): void {
       <DialogFooter>
         <Button
           variant="outline"
-          :disabled="isBusy"
+          :disabled="isInstalling"
           @click="handleOpenChanged(false)"
         >
-          {{ t("updater.later") }}
+          {{ t(isDownloading ? "updater.background" : "updater.later") }}
         </Button>
         <Button
           v-if="phase === 'available' || phase === 'error'"
-          :disabled="isBusy"
           @click="updater.download"
         >
           <Download data-icon="inline-start" />
@@ -113,12 +112,9 @@ function updateAfterAll(): void {
           <RefreshCw data-icon="inline-start" />
           {{ t("updater.restart") }}
         </Button>
-        <Button
-          v-else-if="phase === 'downloading' || phase === 'installing'"
-          disabled
-        >
+        <Button v-else-if="isDownloading || isInstalling" disabled>
           <Spinner data-icon="inline-start" />
-          {{ phase === "installing" ? t("updater.installing") : downloadLabel }}
+          {{ isInstalling ? t("updater.installing") : downloadLabel }}
         </Button>
       </DialogFooter>
     </DialogContent>

@@ -92,12 +92,15 @@ export default {
     description: "Pine {version} 已可用。更新前可先檢視版本變化。",
     download: "下載更新",
     downloading: "正在下載更新",
+    background: "在背景下載",
     preparing: "正在準備更新",
     ready: "更新已準備好。Pine 將重新啟動以完成安裝。",
+    readyShort: "更新已準備好",
     restart: "重新啟動並安裝",
     installing: "正在啟動安裝程式",
     later: "稍後",
     failed: "無法安裝更新。",
+    failedShort: "更新失敗",
   },
   preferences: {
     remoteControl: {
