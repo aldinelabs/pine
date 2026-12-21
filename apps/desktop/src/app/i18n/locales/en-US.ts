@@ -255,6 +255,7 @@ export default {
       },
     },
     aldineAccount: {
+      name: "Aldine Account",
       description:
         "Sign in to use Octavo's models and web search with a plan. No key is needed.",
       signIn: "Sign in",

@@ -242,6 +242,7 @@ export default {
       },
     },
     aldineAccount: {
+      name: "Aldine 帳戶",
       description: "登入後即可依方案使用 Octavo 的模型和網路搜尋，無需金鑰。",
       signIn: "登入",
       signingIn: "請在瀏覽器中完成登入。",

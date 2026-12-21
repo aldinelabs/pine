@@ -255,6 +255,7 @@ export default {
       },
     },
     aldineAccount: {
+      name: "Aldine Account",
       description:
         "로그인하면 요금제로 Octavo의 모델과 웹 검색을 사용할 수 있습니다. 키는 필요 없습니다.",
       signIn: "로그인",

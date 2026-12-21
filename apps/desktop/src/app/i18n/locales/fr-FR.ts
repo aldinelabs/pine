@@ -262,6 +262,7 @@ export default {
       },
     },
     aldineAccount: {
+      name: "Aldine Account",
       description:
         "Connectez-vous pour utiliser les modèles et la recherche web d’Octavo avec un forfait. Aucune clé n’est nécessaire.",
       signIn: "Se connecter",

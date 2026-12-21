@@ -21,10 +21,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { isDesktopClient } from "@/lib/clientRuntime";
-import {
-  ALDINE_ACCOUNT_NAME,
-  type AldineAccountProblem,
-} from "@/shared/aldineAccount";
+import { type AldineAccountProblem } from "@/shared/aldineAccount";
 import { OCTAVO_ACCOUNT_PROVIDER_ID } from "@/shared/octavo";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useModelsStore } from "@/stores/models";
@@ -75,7 +72,10 @@ const modelGroups = computed(() => {
 });
 
 const accountTitle = computed(
-  () => store.status?.name ?? store.status?.email ?? ALDINE_ACCOUNT_NAME,
+  () =>
+    store.status?.name ??
+    store.status?.email ??
+    t("preferences.aldineAccount.name"),
 );
 const accountDescription = computed(() => {
   const { state, name, email } = store.status ?? {};
@@ -140,7 +140,7 @@ async function signOut(): Promise<void> {
   <FieldGroup data-testid="aldine-account">
     <FieldSet>
       <FieldLegend variant="label" class="text-xs text-muted-foreground">
-        {{ ALDINE_ACCOUNT_NAME }}
+        {{ t("preferences.aldineAccount.name") }}
       </FieldLegend>
       <Field orientation="responsive">
         <div class="flex min-w-0 flex-1 flex-col gap-1">

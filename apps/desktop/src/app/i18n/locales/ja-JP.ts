@@ -258,6 +258,7 @@ export default {
       },
     },
     aldineAccount: {
+      name: "Aldine Account",
       description:
         "サインインすると、Octavo のモデルとウェブ検索をプランで利用できます。キーは不要です。",
       signIn: "サインイン",

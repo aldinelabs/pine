@@ -262,6 +262,7 @@ export default {
       },
     },
     aldineAccount: {
+      name: "Aldine Account",
       description:
         "Inicia sesión para usar los modelos y la búsqueda web de Octavo con un plan. No hace falta ninguna clave.",
       signIn: "Iniciar sesión",

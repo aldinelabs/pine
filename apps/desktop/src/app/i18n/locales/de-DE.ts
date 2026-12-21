@@ -260,6 +260,7 @@ export default {
       },
     },
     aldineAccount: {
+      name: "Aldine Account",
       description:
         "Melde dich an, um die Modelle und die Websuche von Octavo mit einem Tarif zu nutzen. Ein Schlüssel ist nicht nötig.",
       signIn: "Anmelden",
