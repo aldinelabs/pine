@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import OctavoInUseIcon from "@/components/preferences/OctavoInUseIcon.vue";
 import { useModelNotices } from "@/composables/useModelNotices";
 import { isDesktopClient } from "@/lib/clientRuntime";
 import { PHONE_FULLSCREEN_DIALOG } from "@/lib/dialogLayout";
@@ -1962,6 +1963,7 @@ defineExpose({ open });
                   <Field orientation="responsive">
                     <div class="flex min-w-0 flex-1 flex-col gap-1">
                       <FieldTitle id="pine-default-model-setting">
+                        <OctavoInUseIcon :model="defaultSelectedModel" />
                         {{
                           defaultSelectedModel?.name ??
                           t("preferences.defaultModelUnset")
@@ -2057,6 +2059,7 @@ defineExpose({ open });
                   <Field orientation="responsive">
                     <div class="flex min-w-0 flex-1 flex-col gap-1">
                       <FieldTitle id="pine-utility-model-setting">
+                        <OctavoInUseIcon :model="utilitySelectedModel" />
                         {{ t("preferences.utilityModel") }}
                       </FieldTitle>
                       <FieldDescription>
@@ -2080,6 +2083,9 @@ defineExpose({ open });
                   <Field orientation="responsive">
                     <div class="flex min-w-0 flex-1 flex-col gap-1">
                       <FieldTitle id="pine-approval-model-setting">
+                        <OctavoInUseIcon
+                          :model="approvalSelectedModel ?? utilitySelectedModel"
+                        />
                         {{ t("preferences.approvalModel") }}
                       </FieldTitle>
                       <FieldDescription>
@@ -2104,6 +2110,11 @@ defineExpose({ open });
                   <Field orientation="responsive">
                     <div class="flex min-w-0 flex-1 flex-col gap-1">
                       <FieldTitle id="pine-prompt-rewrite-model-setting">
+                        <OctavoInUseIcon
+                          :model="
+                            promptRewriteSelectedModel ?? utilitySelectedModel
+                          "
+                        />
                         {{ t("preferences.promptRewriteModel") }}
                       </FieldTitle>
                       <FieldDescription>
@@ -2128,6 +2139,11 @@ defineExpose({ open });
                   <Field orientation="responsive">
                     <div class="flex min-w-0 flex-1 flex-col gap-1">
                       <FieldTitle id="pine-live-translation-model-setting">
+                        <OctavoInUseIcon
+                          :model="
+                            liveTranslationSelectedModel ?? utilitySelectedModel
+                          "
+                        />
                         {{ t("preferences.liveTranslationModel") }}
                       </FieldTitle>
                       <FieldDescription>
@@ -2152,6 +2168,7 @@ defineExpose({ open });
                   <Field orientation="responsive">
                     <div class="flex min-w-0 flex-1 flex-col gap-1">
                       <FieldTitle id="pine-image-model-setting">
+                        <OctavoInUseIcon :model="imageSelectedModel" />
                         {{ t("preferences.imageModel") }}
                       </FieldTitle>
                       <FieldDescription
@@ -2192,6 +2209,7 @@ defineExpose({ open });
                   <Field orientation="responsive">
                     <div class="flex min-w-0 flex-1 flex-col gap-1">
                       <FieldTitle id="pine-video-model-setting">
+                        <OctavoInUseIcon :model="videoSelectedModel" />
                         {{ t("preferences.videoModel") }}
                       </FieldTitle>
                       <FieldDescription v-if="videoProviderConfigured">{{

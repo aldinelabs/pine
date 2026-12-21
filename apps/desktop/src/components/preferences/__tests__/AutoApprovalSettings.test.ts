@@ -61,6 +61,35 @@ afterEach(() => {
 });
 
 describe("automatic approval preferences", () => {
+  it("marks the Decisions row with Aldine's logo while Octavo's model is in use", async () => {
+    const { wrapper, models } = mountSettings();
+    await flushPromises();
+    const logo = () => wrapper.find('[data-testid="octavo-in-use"]').exists();
+    expect(logo()).toBe(false);
+    models.catalog = {
+      models: [],
+      providers: [
+        {
+          authMethods: [],
+          configured: true,
+          id: "octavo-account",
+          modelCount: 1,
+          name: "Octavo",
+        },
+      ],
+      decisionsModels: [
+        {
+          id: "d1.3",
+          name: "Liquid D1.3",
+          providerId: "octavo-account",
+          providerName: "Octavo",
+        },
+      ],
+    };
+    await flushPromises();
+    expect(logo()).toBe(true);
+  });
+
   it("defaults to model review and keeps the Decisions selector disabled", async () => {
     const { wrapper, store } = mountSettings();
     await flushPromises();

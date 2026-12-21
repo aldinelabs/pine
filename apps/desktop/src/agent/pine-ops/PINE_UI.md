@@ -1479,7 +1479,9 @@ the user opens themselves do not pulse.
     For each of these four that the user never picked, Pine uses the model
     Octavo recommends for that work, if there is one, when it would otherwise
     use an Octavo model from the Aldine Account or none at all, and never in
-    place of another service's model; the row shows the model in use. Next come
+    place of another service's model; the row shows the model in use. On this
+    page Aldine's logo stands left of the name of every kind of work that uses
+    an Octavo model, picked or automatic. Next come
     image generation model (an OpenRouter image model by default, or "GPT
     Image" under a "ChatGPT" group, which runs on the user's ChatGPT plan
     through the OpenAI Codex sign-in and whose row reads "Newest model on

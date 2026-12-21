@@ -9,6 +9,7 @@ import { useModelNotices } from "@/composables/useModelNotices";
 import { isOctavoProvider } from "@/shared/octavo";
 import { useAutoApprovalStore } from "@/stores/autoApproval";
 import { useModelsStore } from "@/stores/models";
+import OctavoInUseIcon from "./OctavoInUseIcon.vue";
 import SettingsLink from "./SettingsLink.vue";
 
 const { t } = useI18n();
@@ -68,9 +69,10 @@ onMounted(async () => {
 <template>
   <Field orientation="responsive" :data-disabled="disabled">
     <div class="flex min-w-0 flex-1 flex-col gap-1">
-      <FieldTitle id="pine-decisions-model-label">{{
-        t("preferences.decisionsModel")
-      }}</FieldTitle>
+      <FieldTitle id="pine-decisions-model-label">
+        <OctavoInUseIcon :model="isConfigured ? { providerId } : undefined" />
+        {{ t("preferences.decisionsModel") }}
+      </FieldTitle>
       <FieldDescription v-if="isConfigured">{{
         modelSummary
       }}</FieldDescription>
