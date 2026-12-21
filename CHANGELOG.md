@@ -9,6 +9,21 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.40.1] - 2026-12-21
+
+### Added
+
+- **Updates download in the background**: While an update downloads, click "Download in background" or close the dialog to keep using Pine; the download carries on. The bottom of the left sidebar shows that a new version is available and how far its download is, and clicking it once the update is ready lets you restart and install.
+
+### Changed
+
+- **More immersive full-screen video**: Video fills the screen, in proportion, on a black background, with the controls floating at the bottom. During playback the controls and the pointer hide after a few seconds without input, and come back when you move the pointer or press any key.
+
+### Fixed
+
+- Fixed the playback speed menu, button tooltips and comment box being invisible when opened in full-screen video.
+- Fixed the conversation not scrolling up or down while the pointer was over a table in a reply.
+
 ## [0.40.0] - 2026-12-21
 
 > **Highlights**: Sign in to an Aldine Account to use Octavo's models and web search without a key, scroll, search, sort and export long tables right in the reply, and turn the proxy off again once you have used it.
