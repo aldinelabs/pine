@@ -571,9 +571,7 @@ it("lists what the week was used for once something was", async () => {
       { kind: "search", share: 17.6 },
       { kind: "extract", share: 0.4 },
     ]),
-  ).toBe(
-    "What it was used forConversations82%Web search18%Reading web pages<1%",
-  );
+  ).toBe("Conversations82%Web search18%Reading web pages<1%");
   expect(await shown([])).toBeUndefined();
   expect(await shown()).toBeUndefined();
 });

@@ -68,30 +68,29 @@ const isUsedUp = computed(() => props.allowance.usedPercent >= 100);
       :label="name"
       class="h-1.5"
     />
-    <FieldDescription
-      class="flex justify-between gap-4 whitespace-nowrap tabular-nums"
-    >
-      <span class="min-w-0 truncate" :title="formatResetFull({ resetAt })">
-        {{ formatResetShort(resetAt) ?? "&nbsp;" }}
-      </span>
-      <span v-if="isUsedUp" class="min-w-0 truncate">
-        {{
-          t(
-            hasCredits
-              ? "preferences.aldineAccount.creditsInUse"
-              : "preferences.aldineAccount.limitReached",
-          )
-        }}
-      </span>
-    </FieldDescription>
-    <div
-      v-if="allowance.breakdown?.length"
-      data-testid="octavo-usage-breakdown"
-      class="mt-1.5 flex flex-col gap-1.5"
-    >
+    <div class="mt-0.5 flex items-baseline justify-between gap-4">
+      <FieldDescription class="shrink-0 tabular-nums">
+        <span class="block" :title="formatResetFull({ resetAt })">
+          {{ formatResetShort(resetAt) ?? "&nbsp;" }}
+        </span>
+        <span v-if="isUsedUp" class="block">
+          {{
+            t(
+              hasCredits
+                ? "preferences.aldineAccount.creditsInUse"
+                : "preferences.aldineAccount.limitReached",
+            )
+          }}
+        </span>
+      </FieldDescription>
       <!-- Shares of what was used, so they do not add up to the bar above. -->
-      <span>{{ t("preferences.aldineAccount.breakdown") }}</span>
-      <dl class="flex flex-wrap gap-1.5">
+      <dl
+        v-if="allowance.breakdown?.length"
+        data-testid="octavo-usage-breakdown"
+        class="flex min-w-0 flex-wrap justify-end gap-1.5"
+        :title="t('preferences.aldineAccount.breakdown')"
+        :aria-label="t('preferences.aldineAccount.breakdown')"
+      >
         <Badge
           v-for="{ kind, share } in allowance.breakdown"
           :key="kind"

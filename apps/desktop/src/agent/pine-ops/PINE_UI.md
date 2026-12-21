@@ -1615,8 +1615,9 @@ the user opens themselves do not pulse.
       left, and the next one has all of Pro's usage. Only
       shares are shown, never amounts of money. Once the allowance is used up,
       the line below its bar says "Using credits now." when there are Usage
-      Credits, and "Nothing is left of this allowance." otherwise. Below,
-      "What it was used for" shows a coloured badge with the share of each of Conversations, Images, Videos, Decisions
+      Credits, and "Nothing is left of this allowance." otherwise. At the
+      right below the bar, beside the reset, a coloured badge shows the share of each of
+      Conversations, Images, Videos, Decisions
       (screening of tool calls), Web search, Reading web pages and Other (use from before kinds were counted, or of a new kind),
       the largest first. These are percentages of what was used, so they make
       100 together whatever the bar shows. The badges are absent while nothing
