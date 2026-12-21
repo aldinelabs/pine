@@ -268,6 +268,7 @@ export default {
       upgrade: "{plan}로 업그레이드",
       switchTo: "{plan}로 변경",
       stayOn: "{plan} 계속 사용",
+      resume: "구독 재개",
       currentPlan: "현재 요금제",
       startsOn: "{date}부터",
       perMonth: "{price} / 월",
@@ -286,6 +287,8 @@ export default {
         switchTo:
           "다음 갱신 전까지 Pro를 계속 사용하고, 그 후 Plus로 바뀝니다.",
         stayOn: "Plus로의 변경이 취소되고 계속 Pro로 갱신됩니다.",
+        resume:
+          "구독이 재개되어 {date}부터 {plan} 요금제로 다시 자동 갱신됩니다.",
       },
       manageSubscription: "구독 관리",
       renewsOn: "{date}에 갱신됩니다.",

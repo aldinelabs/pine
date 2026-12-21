@@ -275,6 +275,7 @@ export default {
       upgrade: "Passer à {plan}",
       switchTo: "Revenir à {plan}",
       stayOn: "Rester sur {plan}",
+      resume: "Reprendre l’abonnement",
       currentPlan: "Forfait actuel",
       startsOn: "À partir du {date}",
       perMonth: "{price} / mois",
@@ -296,6 +297,8 @@ export default {
           "Vous gardez Pro jusqu’au prochain renouvellement. Votre forfait sera ensuite Plus.",
         stayOn:
           "Le passage à Plus est annulé et votre forfait continue de se renouveler en Pro.",
+        resume:
+          "Votre abonnement reprend et se renouvelle à nouveau automatiquement, en {plan} à partir du {date}.",
       },
       manageSubscription: "Gérer l’abonnement",
       renewsOn: "Renouvellement le {date}.",

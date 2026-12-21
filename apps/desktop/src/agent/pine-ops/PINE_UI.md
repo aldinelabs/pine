@@ -1517,8 +1517,13 @@ the user opens themselves do not pulse.
       saved payment method at once, without another page, and Pro starts within
       about a minute, during which the line says the plan is being updated. On
       Pro, "Switch to Plus" charges nothing: Pro stays until the next renewal,
-      Plus shows "From" that date, and "Stay on Pro" takes it back. These
-      buttons are missing while the subscription is ending, paused or unpaid.
+      Plus shows "From" that date, and "Stay on Pro" takes it back. A
+      subscription that was cancelled but has not ended yet has "Resume
+      subscription" on its plan, which charges nothing and renews on the date
+      it would have ended, and on Plus still "Upgrade to Pro", which resumes
+      it too and charges the difference; both ask first and name the date and
+      plan of the next renewal. These
+      buttons are missing while the subscription is paused or unpaid.
       What went wrong, such as a declined payment, shows in red below the
       list. When Free takes no new accounts, the page says so and offers Plus,
       Pro and Usage Credits, and Usage is hidden until some are bought.

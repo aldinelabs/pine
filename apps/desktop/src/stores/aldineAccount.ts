@@ -36,8 +36,19 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
   const isPlanUpdating = ref(false);
   let stopListening: (() => void) | undefined;
   let usageRequest = 0;
-  /** The plan and credits before a page that may change them was opened. */
-  let watched: { plan: string; credits: number; until: number } | undefined;
+  /**
+   * The plan and credits before something that may change them. A change made
+   * here says which plan it `wanted`, as resuming and upgrading can show one
+   * after the other.
+   */
+  let watched:
+    | {
+        plan: string;
+        credits: number;
+        until: number;
+        wanted?: OctavoPaidPlan;
+      }
+    | undefined;
   let recheck: ReturnType<typeof setTimeout> | undefined;
 
   const isAvailable = computed(
@@ -111,6 +122,12 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
     return JSON.stringify([usage.value?.plan, usage.value?.subscription]);
   }
 
+  /** Whether the subscription goes on, with this plan from the next renewal. */
+  function renewsAs(wanted: OctavoPaidPlan): boolean {
+    const { plan, subscription } = usage.value ?? {};
+    return !subscription?.endsAt && (subscription?.nextPlan ?? plan) === wanted;
+  }
+
   /** Back from the browser, where the person may have bought or changed a plan. */
   useEventListener(window, "focus", () => {
     clearTimeout(recheck);
@@ -124,8 +141,10 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
     if (!watched) return;
     // Fewer credits only tell of their use.
     if (
-      planState() !== watched.plan ||
-      (usage.value?.credits ?? 0) > watched.credits
+      watched.wanted
+        ? renewsAs(watched.wanted)
+        : planState() !== watched.plan ||
+          (usage.value?.credits ?? 0) > watched.credits
     ) {
       watched = undefined;
       isPlanUpdating.value = false;
@@ -209,6 +228,7 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
     if (result?.ok || problem === "plan-change-unknown") {
       clearTimeout(recheck);
       watchPlan(plan);
+      if (watched) watched.wanted = wanted;
       isPlanUpdating.value = true;
       await followPlan();
     }

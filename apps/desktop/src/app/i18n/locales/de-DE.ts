@@ -273,6 +273,7 @@ export default {
       upgrade: "Auf {plan} upgraden",
       switchTo: "Zu {plan} wechseln",
       stayOn: "Bei {plan} bleiben",
+      resume: "Abo fortsetzen",
       currentPlan: "Aktueller Tarif",
       startsOn: "Ab {date}",
       perMonth: "{price} / Monat",
@@ -293,6 +294,8 @@ export default {
           "Du behältst Pro bis zur nächsten Verlängerung. Danach hast du den Tarif Plus.",
         stayOn:
           "Der Wechsel zu Plus wird aufgehoben, und dein Tarif verlängert sich weiter als Pro.",
+        resume:
+          "Dein Abo läuft weiter und verlängert sich wieder automatisch, ab dem {date} als {plan}.",
       },
       manageSubscription: "Abo verwalten",
       renewsOn: "Verlängert sich am {date}.",

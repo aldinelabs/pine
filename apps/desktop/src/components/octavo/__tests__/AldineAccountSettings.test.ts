@@ -383,7 +383,8 @@ it("plans a downgrade without a charge, and can take it back", async () => {
 });
 
 it.each([
-  ["payment-failed", "The payment was declined", false],
+  ["plan-change-unavailable", "cannot be changed right now", false],
+  ["payment-failed", "The payment was declined", true],
   ["plan-change-unknown", "Pine cannot tell", true],
 ] as const)(
   "explains %s, and looks again only when the plan may have changed",
@@ -401,9 +402,9 @@ it.each([
   },
 );
 
-it("offers no change while the subscription is ending or unpaid", async () => {
+it("offers no change while the subscription is paused or unpaid", async () => {
   for (const change of [
-    { endsAt: "2027-01-15T12:00:00.000Z", renewsAt: null },
+    { status: "paused" as const },
     { status: "past_due" as const },
   ]) {
     const { button } = await mountPlan({
@@ -556,4 +557,57 @@ it("says which credits expire first", async () => {
   );
   const none = await mountPlan({ ...FREE, credits: 1_900 });
   expect(none.wrapper.find(id).exists()).toBe(false);
+});
+
+const ending = (usage: OctavoPlanUsage): OctavoPlanUsage => ({
+  ...usage,
+  subscription: {
+    ...usage.subscription!,
+    renewsAt: null,
+    endsAt: "2027-01-15T12:00:00.000Z",
+  },
+});
+
+it("resumes a cancelled subscription without a charge", async () => {
+  api.previewPlan.mockResolvedValue({ ok: true, charge: null });
+  const { wrapper, button, click, dialog, confirm } = await mountPlan(
+    ending(PLUS),
+  );
+  expect(button("plus").text()).toBe("Resume subscription");
+  await click(button("plus"));
+  expect(api.previewPlan).toHaveBeenCalledWith("plus");
+  expect(dialog()?.textContent).toContain("Nothing is charged now.");
+  expect(dialog()?.textContent).toContain("as Plus from January 15, 2027.");
+  api.usage.mockResolvedValue({ status: "ready", usage: PLUS });
+  await confirm();
+  expect(api.changePlan).toHaveBeenCalledExactlyOnceWith("plus");
+  expect(wrapper.get('[data-testid="aldine-account-renewal"]').text()).toBe(
+    "Renews on January 15, 2027.",
+  );
+  expect(button("plus").exists()).toBe(false);
+});
+
+it("says that an upgrade resumes a cancelled subscription, and waits for both", async () => {
+  api.previewPlan.mockResolvedValue({
+    ok: true,
+    charge: { amount: "321", currency: "USD" },
+  });
+  const { button, click, dialog, confirm } = await mountPlan(ending(PLUS));
+  await click(button("pro"));
+  expect(dialog()?.textContent).toContain("$3.21 is charged now");
+  expect(dialog()?.textContent).toContain("as Pro from January 15, 2027.");
+  // Resumed, but not upgraded yet: a second payment must not be possible.
+  api.usage.mockResolvedValue({ status: "ready", usage: PLUS });
+  await confirm();
+  expect(button("pro").attributes("disabled")).toBeDefined();
+  api.usage.mockResolvedValue({ status: "ready", usage: PRO });
+  window.dispatchEvent(new Event("focus"));
+  await flushPromises();
+  expect(button("plus").attributes("disabled")).toBeUndefined();
+});
+
+it("offers a cancelled Pro only to go on as Pro", async () => {
+  const { button } = await mountPlan(ending(PRO));
+  expect(button("pro").text()).toBe("Resume subscription");
+  expect(button("plus").exists()).toBe(false);
 });

@@ -268,6 +268,7 @@ export default {
       upgrade: "Upgrade to {plan}",
       switchTo: "Switch to {plan}",
       stayOn: "Stay on {plan}",
+      resume: "Resume subscription",
       currentPlan: "Current plan",
       startsOn: "From {date}",
       perMonth: "{price} / month",
@@ -288,6 +289,8 @@ export default {
           "You keep Pro until the next renewal. From then on, your plan is Plus.",
         stayOn:
           "The change to Plus is cancelled, and your plan goes on renewing as Pro.",
+        resume:
+          "Your subscription resumes and renews automatically again, as {plan} from {date}.",
       },
       manageSubscription: "Manage subscription",
       renewsOn: "Renews on {date}.",

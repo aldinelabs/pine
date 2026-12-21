@@ -272,6 +272,7 @@ export default {
       upgrade: "Перейти на {plan}",
       switchTo: "Сменить на {plan}",
       stayOn: "Остаться на {plan}",
+      resume: "Возобновить подписку",
       currentPlan: "Текущий тариф",
       startsOn: "С {date}",
       perMonth: "{price} / месяц",
@@ -292,6 +293,8 @@ export default {
           "Pro действует до следующего продления, затем тариф станет Plus.",
         stayOn:
           "Переход на Plus отменяется, тариф и дальше продлевается как Pro.",
+        resume:
+          "Подписка возобновится и снова будет продлеваться автоматически: с {date} — как {plan}.",
       },
       manageSubscription: "Управление подпиской",
       renewsOn: "Продление: {date}",

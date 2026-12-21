@@ -46,11 +46,13 @@ import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useCurrencyStore } from "@/stores/currency";
 
 /** The Octavo plan of the signed-in account, and buying or changing it. */
-type PlanAction = "choose" | "upgrade" | "switchTo" | "stayOn";
+type PlanAction = "choose" | "upgrade" | "switchTo" | "stayOn" | "resume";
 interface PlanChange {
   plan: OctavoPaidPlan;
   action: Exclude<PlanAction, "choose">;
   charge: OctavoCharge | null;
+  /** When a cancelled subscription, which this resumes, renews again. */
+  resumesOn?: string;
 }
 
 /** The usage of each plan as a multiple of Free's. */
@@ -119,14 +121,20 @@ const canChange = computed(
   () =>
     isDesktop &&
     (usage.value?.plan === "plus" || usage.value?.plan === "pro") &&
-    subscription.value?.status === "active" &&
-    !subscription.value.endsAt,
+    subscription.value?.status === "active",
 );
 
 function actionFor(plan: "free" | OctavoPaidPlan): PlanAction | undefined {
   if (plan === "free") return undefined;
   if (canBuy.value) return "choose";
   if (!canChange.value) return undefined;
+  // Cancelled, but not over: it can go on as it is or, better, as Pro.
+  if (subscription.value?.endsAt)
+    return plan === usage.value?.plan
+      ? "resume"
+      : plan === "pro"
+        ? "upgrade"
+        : undefined;
   const next = subscription.value?.nextPlan;
   if (plan === usage.value?.plan) return next ? "stayOn" : undefined;
   if (plan === next) return undefined;
@@ -213,8 +221,12 @@ async function run(
     console.error("[Pine] octavo-plan", error);
   }
   pending.value = null;
-  // There is a subscription the figures here do not show yet.
-  if (problem.value === "already-subscribed")
+  // There is a subscription the figures here do not show yet, or one that was
+  // resumed before the payment for its upgrade failed.
+  if (
+    problem.value === "already-subscribed" ||
+    problem.value === "payment-failed"
+  )
     void store.loadUsage({ force: true });
 }
 
@@ -223,7 +235,13 @@ function start(action: PlanAction, plan: OctavoPaidPlan): Promise<void> {
     if (action === "choose") return store.checkout(plan);
     const preview = await store.previewPlan(plan);
     if (!preview.ok) return preview.problem;
-    change.value = { action, plan, charge: preview.charge };
+    const endsAt = subscription.value?.endsAt;
+    change.value = {
+      action,
+      plan,
+      charge: preview.charge,
+      ...(endsAt ? { resumesOn: formatDate(endsAt) } : {}),
+    };
     isConfirmOpen.value = true;
     return undefined;
   });
@@ -354,8 +372,16 @@ function setConfirmOpen(open: boolean): void {
                 })
               : t("preferences.aldineAccount.notCharged")
           }}
-          <span class="block">
+          <span v-if="change.action !== 'resume'" class="block">
             {{ t(`preferences.aldineAccount.effect.${change.action}`) }}
+          </span>
+          <span v-if="change.resumesOn" class="block">
+            {{
+              t("preferences.aldineAccount.effect.resume", {
+                date: change.resumesOn,
+                plan: planName(change.plan),
+              })
+            }}
           </span>
         </AlertDialogDescription>
       </AlertDialogHeader>

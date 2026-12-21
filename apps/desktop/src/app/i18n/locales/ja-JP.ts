@@ -272,6 +272,7 @@ export default {
       upgrade: "{plan} にアップグレード",
       switchTo: "{plan} に変更",
       stayOn: "{plan} を継続",
+      resume: "サブスクリプションを再開",
       currentPlan: "現在のプラン",
       startsOn: "{date} から",
       perMonth: "{price} / 月",
@@ -290,6 +291,8 @@ export default {
           "これは今月の残り期間の差額です。今週の利用枠は残りの日数分だけ増え、リセット日は変わりません。来週からは Pro の利用枠をすべて使えます。",
         switchTo: "次回の更新までは Pro を利用でき、その後は Plus になります。",
         stayOn: "Plus への変更は取り消され、引き続き Pro で更新されます。",
+        resume:
+          "サブスクリプションが再開され、{date} から {plan} として再び自動更新されます。",
       },
       manageSubscription: "サブスクリプションを管理",
       renewsOn: "{date} に更新されます。",

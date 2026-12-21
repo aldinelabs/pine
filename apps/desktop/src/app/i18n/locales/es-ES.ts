@@ -275,6 +275,7 @@ export default {
       upgrade: "Mejorar a {plan}",
       switchTo: "Cambiar a {plan}",
       stayOn: "Seguir con {plan}",
+      resume: "Reanudar suscripción",
       currentPlan: "Plan actual",
       startsOn: "Desde el {date}",
       perMonth: "{price} / mes",
@@ -295,6 +296,8 @@ export default {
           "Conservas Pro hasta la próxima renovación. A partir de entonces, tu plan será Plus.",
         stayOn:
           "Se cancela el cambio a Plus y tu plan se sigue renovando como Pro.",
+        resume:
+          "Tu suscripción se reanuda y vuelve a renovarse automáticamente, como {plan} a partir del {date}.",
       },
       manageSubscription: "Gestionar suscripción",
       renewsOn: "Se renueva el {date}.",
