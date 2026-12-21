@@ -1618,7 +1618,7 @@ the user opens themselves do not pulse.
       Credits, and "Nothing is left of this allowance." otherwise. At the
       right below the bar, beside the reset, a coloured badge shows the share of each of
       Conversations, Images, Videos, Decisions
-      (screening of tool calls), Web search, Reading web pages and Other (use from before kinds were counted, or of a new kind),
+      (screening of tool calls), Web search, Reading web pages and Other (use of a kind this version of Pine does not know),
       the largest first. These are percentages of what was used, so they make
       100 together whatever the bar shows. The badges are absent while nothing
       was used.
