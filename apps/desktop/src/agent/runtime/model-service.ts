@@ -89,6 +89,12 @@ import {
 } from "../clientIdentity";
 
 const OCTAVO_MODELS_FRESH_FOR_MS = 60_000;
+
+/**
+ * Octavo is used through an Aldine Account. PINE_OCTAVO_KEY=1 offers a key as
+ * well; someone who already has one keeps it, and can remove it, without this.
+ */
+const offersOctavoKey = () => process.env.PINE_OCTAVO_KEY === "1";
 /** Pi's providers that are a model's maker, whose ids and limits are its own. */
 const MODEL_MAKERS = [
   "openai",
@@ -426,6 +432,12 @@ export class PineModelService {
           : {}),
       };
     });
+    const shownProviders = offersOctavoKey()
+      ? providers
+      : providers.filter(
+          ({ id, configured, isCustom }) =>
+            id !== OCTAVO_PROVIDER_ID || configured || isCustom,
+        );
     const defaultProvider = settings.getDefaultProvider();
     const defaultModel = settings.getDefaultModel();
     const defaultThinkingLevel = settings.getDefaultThinkingLevel() ?? "medium";
@@ -516,7 +528,7 @@ export class PineModelService {
       ...(effectiveImageSelection
         ? { imageSelection: effectiveImageSelection }
         : {}),
-      providers,
+      providers: shownProviders,
       models: models.map((model) => {
         const descriptor = this.describeModel(
           model,

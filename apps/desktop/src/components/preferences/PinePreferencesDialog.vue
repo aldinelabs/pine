@@ -112,6 +112,7 @@ import {
 import ModifierShortcut from "@/components/window/ModifierShortcut.vue";
 import { useCurrencyStore } from "@/stores/currency";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
+import { useOctavoStore } from "@/stores/octavo";
 import { OCTAVO_PROVIDER_NAME } from "@/shared/octavo";
 import { useModelsStore } from "@/stores/models";
 import { useFirstUseHintsStore } from "@/stores/firstUseHints";
@@ -183,6 +184,7 @@ const appearanceStore = useAppearanceStore();
 const firstUseHints = useFirstUseHintsStore();
 const modelsStore = useModelsStore();
 const accountStore = useAldineAccountStore();
+const octavoStore = useOctavoStore();
 onMounted(() => void accountStore.connect());
 const userProfileStore = useUserProfileStore();
 const currencyStore = useCurrencyStore();
@@ -342,6 +344,17 @@ const isProfileDirty = computed(
     ),
 );
 
+/** A server has no accounts, and without a key nothing is left to show. */
+const hasOctavo = computed(
+  () =>
+    accountStore.status?.state !== "unavailable" ||
+    octavoStore.provider !== undefined,
+);
+watch(hasOctavo, (shown) => {
+  if (!shown && activeSection.value === "octavo")
+    activeSection.value = "general";
+});
+
 const sections = computed<
   { icon: Component; id: PreferenceSection; label: string }[]
 >(() => [
@@ -360,11 +373,15 @@ const sections = computed<
     id: "models",
     label: t("preferences.sections.models"),
   },
-  {
-    icon: GaugeIcon,
-    id: "octavo",
-    label: t("preferences.sections.octavo"),
-  },
+  ...(hasOctavo.value
+    ? [
+        {
+          icon: GaugeIcon,
+          id: "octavo" as const,
+          label: t("preferences.sections.octavo"),
+        },
+      ]
+    : []),
   {
     icon: BotIcon,
     id: "agent",

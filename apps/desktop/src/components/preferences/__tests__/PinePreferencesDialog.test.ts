@@ -654,6 +654,18 @@ describe("PinePreferencesDialog", () => {
     );
   });
 
+  it("leaves Octavo out where there is neither an account nor a key", async () => {
+    installPineApi("linux");
+    const { wrapper } = mountDialog();
+    await openSection(wrapper, "Octavo");
+    const page = () => wrapper.find('[data-testid="octavo-settings"]');
+    expect(page().exists()).toBe(true);
+    useAldineAccountStore().status = { state: "unavailable" };
+    await flushPromises();
+    expect(page().exists()).toBe(false);
+    await expect(openSection(wrapper, "Octavo")).rejects.toThrow("Missing");
+  });
+
   it("sets up web search from its row", async () => {
     installPineApi("linux");
     const { wrapper } = mountDialog();

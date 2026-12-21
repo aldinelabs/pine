@@ -101,6 +101,7 @@ afterEach(async () => {
   await service.discoverOctavoModels(agentDir);
   service.dispose();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
   await rm(agentDir, {
     recursive: true,
@@ -111,7 +112,21 @@ afterEach(async () => {
 });
 
 describe("Octavo models", () => {
-  it("offers Octavo without contacting it before there is a key", async () => {
+  it("offers no key by itself, but keeps a saved one until it is removed", async () => {
+    const isOffered = async () =>
+      (await service.getModelCatalog(agentDir)).providers.some(
+        (provider) => provider.id === "octavo",
+      );
+    expect(await isOffered()).toBe(false);
+    await service.loginProvider(agentDir, "login", "octavo", "api_key");
+    expect(await isOffered()).toBe(true);
+    expect(await octavoModels()).toHaveLength(2);
+    await service.logoutProvider(agentDir, "octavo");
+    expect(await isOffered()).toBe(false);
+  });
+
+  it("offers a key when asked to, without contacting Octavo before there is one", async () => {
+    vi.stubEnv("PINE_OCTAVO_KEY", "1");
     const catalog = await service.getModelCatalog(agentDir);
     expect(
       catalog.providers.find((provider) => provider.id === "octavo"),
@@ -195,10 +210,9 @@ describe("Octavo models", () => {
       service.loginProvider(agentDir, "login", "octavo", "api_key"),
     ).rejects.toThrow("did not accept this key");
     const catalog = await service.getModelCatalog(agentDir);
-    expect(
-      catalog.providers.find((provider) => provider.id === "octavo")
-        ?.configured,
-    ).toBe(false);
+    expect(catalog.providers.some((provider) => provider.id === "octavo")).toBe(
+      false,
+    );
   });
 
   it("keeps the last models when Octavo is out of reach at startup", async () => {

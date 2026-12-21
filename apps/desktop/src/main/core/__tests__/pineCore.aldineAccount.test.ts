@@ -211,7 +211,7 @@ describe("without the services' addresses", () => {
     await startPine();
     const catalog = await invoke<PineModelCatalog>(GET_MODEL_CATALOG_CHANNEL);
     const ids = catalog.providers.map(({ id }) => id);
-    expect(ids).toContain("octavo");
+    expect(ids).not.toContain("octavo");
     expect(ids).not.toContain("octavo-account");
     expect(toAgent.map(({ type }) => type)).not.toContain(
       "runtime:set-octavo-account",

@@ -48,6 +48,7 @@ const isAuthOpen = ref(false);
 const isDisconnectOpen = ref(false);
 const isDisconnecting = ref(false);
 
+/** Absent unless a key is saved or Pine was started to offer keys. */
 const provider = computed(() => octavoStore.provider);
 const usage = computed(() => octavoStore.usage);
 const providerName = computed(
@@ -144,9 +145,9 @@ async function disconnect(): Promise<void> {
   <FieldGroup data-testid="octavo-settings">
     <template v-if="accountStore.isAvailable">
       <AldineAccountSettings />
-      <FieldSeparator />
+      <FieldSeparator v-if="provider" />
     </template>
-    <FieldSet>
+    <FieldSet v-if="provider" data-testid="octavo-key">
       <FieldLegend variant="label" class="text-xs text-muted-foreground">
         {{ t("preferences.octavo.keyGroup") }}
       </FieldLegend>
@@ -157,16 +158,15 @@ async function disconnect(): Promise<void> {
           </FieldTitle>
           <FieldDescription>
             {{
-              provider?.configured
+              provider.configured
                 ? t("preferences.octavo.connected")
                 : t("preferences.octavo.description")
             }}
           </FieldDescription>
         </div>
-        <Skeleton v-if="!provider" class="h-8 w-24 shrink-0" />
         <!-- A key written in models.json is changed where it was set up. -->
         <div
-          v-else-if="!provider.isCustom"
+          v-if="!provider.isCustom"
           class="flex shrink-0 flex-wrap items-center gap-2"
         >
           <Button

@@ -55,6 +55,15 @@ it("asks for a key and shows no figures before one is added", async () => {
   expect(wrapper.find('[data-testid="octavo-usage"]').exists()).toBe(false);
 });
 
+it("has no key section when Pine offers no key", async () => {
+  getOctavoUsage.mockResolvedValue({ status: "not-connected" });
+  const wrapper = mountSettings(false);
+  useModelsStore().catalog = { models: [], providers: [] };
+  await flushPromises();
+  expect(wrapper.find('[data-testid="octavo-key"]').exists()).toBe(false);
+  expect(wrapper.find('[data-testid="octavo-connect"]').exists()).toBe(false);
+});
+
 it("shows usage, the limit, the reset and the key's models", async () => {
   getOctavoUsage.mockResolvedValue({
     status: "ready",
