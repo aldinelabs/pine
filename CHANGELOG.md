@@ -9,6 +9,8 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-21
+
 > **Highlights**: Sign in to an Aldine Account to use Octavo's models and web search without a key, scroll, search, sort and export long tables right in the reply, and turn the proxy off again once you have used it.
 
 ### Added

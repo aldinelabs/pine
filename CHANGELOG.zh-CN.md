@@ -8,6 +8,8 @@ English version: [CHANGELOG.md](./CHANGELOG.md).
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-21
+
 > **本次重点**：登录 Aldine 账户就能用上 Octavo 的模型和网页搜索，不用再申请和填写密钥；长表格可以就地滚动、搜索、排序和导出；使用代理后可以正常关掉了。
 
 ### 新增
