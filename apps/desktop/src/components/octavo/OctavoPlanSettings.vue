@@ -46,7 +46,10 @@ import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useCurrencyStore } from "@/stores/currency";
 import { useOctavoOfferStore } from "@/stores/octavoOffer";
 
-/** The Octavo plan of the signed-in account, and buying or changing it. */
+/**
+ * The Octavo plan of the signed-in account, and buying or changing it. The slot
+ * holds what is used of it, below its name.
+ */
 type PlanAction = "choose" | "upgrade" | "switchTo" | "stayOn" | "resume";
 interface PlanChange {
   plan: OctavoPaidPlan;
@@ -319,6 +322,8 @@ const planNote = computed(() => {
         {{ t("preferences.aldineAccount.manageSubscription") }}
       </Button>
     </Field>
+
+    <slot />
 
     <ItemGroup
       v-if="usage"
