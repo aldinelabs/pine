@@ -1325,6 +1325,14 @@ export default {
     removeDescription: "Remove {name} from this configuration?",
   },
   project: {
+    octavoUsage: {
+      fast: "You're using your Octavo allowance faster than it renews: {used} is used already.",
+      low: "Only {left} of your Octavo allowance is left.",
+      "used-up": "Your Octavo allowance is used up.",
+      subscribe: "Subscribe",
+      upgrade: "Upgrade to Pro",
+      buyCredits: "Buy credits",
+    },
     sideChat: {
       title: "Side chat",
       followUpTitle: "Follow-up",

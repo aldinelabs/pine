@@ -1234,6 +1234,14 @@ export default {
     removeDescription: "从配置中删除 {name}？",
   },
   project: {
+    octavoUsage: {
+      fast: "Octavo 用得偏快，已用 {used}。",
+      low: "Octavo 用量只剩 {left} 了。",
+      "used-up": "Octavo 用量已经用完。",
+      subscribe: "订阅 Octavo",
+      upgrade: "升级到 Pro",
+      buyCredits: "购买用量点数",
+    },
     sideChat: {
       title: "侧边对话",
       followUpTitle: "追问",

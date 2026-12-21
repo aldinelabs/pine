@@ -72,6 +72,7 @@ const credits = computed(() =>
         :limit="100"
         :reset-period="allowancePeriod(shown.id)"
         :reset-at="resetAt"
+        :start-at="shown.startsAt"
         :label="t('project.composer.contextUsage.octavo')"
         class="h-1.5"
       />

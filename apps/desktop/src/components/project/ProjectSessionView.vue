@@ -84,6 +84,9 @@ import ProjectTitleSuggestion from "./ProjectTitleSuggestion.vue";
 import ProjectTranscriptMessage from "./ProjectTranscriptMessage.vue";
 import ProjectTranscriptSelectionMenu from "./ProjectTranscriptSelectionMenu.vue";
 import { normalizeQuoteText, type PineQuote } from "@/shared/quotes";
+import OctavoUsageHint from "@/components/octavo/OctavoUsageHint.vue";
+import { useModelsStore } from "@/stores/models";
+import { OCTAVO_ACCOUNT_PROVIDER_ID } from "@/shared/octavo";
 import { isAwaitingFirstResponse } from "@/lib/sessionStatus";
 import type { TranscriptSelection } from "@/lib/transcriptSelection";
 import { useSideChat } from "@/composables/useSideChat";
@@ -269,6 +272,12 @@ const showsWelcome = computed(() => {
 });
 const isRunning = computed(
   () => isSubmitting.value || (tabState.value?.isRunning ?? false),
+);
+const modelsStore = useModelsStore();
+const usesOctavoAccount = computed(
+  () =>
+    modelsStore.selectedModelFor(props.sessionId)?.providerId ===
+    OCTAVO_ACCOUNT_PROVIDER_ID,
 );
 const messages = computed(() => tabState.value?.messages ?? []);
 /** The live run has sent the user's message and no reply content is back yet. */
@@ -1328,6 +1337,12 @@ async function handleDrop(event: DragEvent): Promise<void> {
                   v-if="props.sessionId && titleSuggestion"
                   :session-id="props.sessionId"
                   :suggestion="titleSuggestion"
+                />
+                <OctavoUsageHint
+                  v-if="renderedMessages.length > 0"
+                  class="pointer-events-auto mt-8"
+                  :active="isActive && usesOctavoAccount"
+                  :is-running="isRunning"
                 />
                 <ProjectSessionStatus
                   :todos="tabState?.todos ?? null"

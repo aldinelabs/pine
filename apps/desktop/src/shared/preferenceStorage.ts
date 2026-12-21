@@ -24,6 +24,8 @@ export const TRANSCRIPT_MODE_PREFERENCE_KEY = "pine.transcript-mode";
 export const HELP_GUIDES_PREFERENCE_KEY = "pine.help-guides";
 /** The one-time hints the user has already dismissed. */
 export const FIRST_USE_HINTS_PREFERENCE_KEY = "pine.first-use-hints.v1";
+/** The Octavo usage hint dismissed last: its level, plan and reset. */
+export const OCTAVO_USAGE_HINT_PREFERENCE_KEY = "pine.octavo-usage-hint";
 /**
  * Preferences other windows apply as soon as they change. Everything else
  * (tab layouts and the like) is only read when a window opens, so it is

@@ -45,6 +45,7 @@ const isUsedUp = computed(() => props.allowance.usedPercent >= 100);
       :limit="100"
       :reset-period="allowancePeriod(id)"
       :reset-at="resetAt"
+      :start-at="allowance.startsAt"
       :label="name"
       class="h-1.5"
     />

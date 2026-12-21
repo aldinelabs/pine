@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { Button } from "@/components/ui/button";
 import { FieldDescription, FieldLegend, FieldSet } from "@/components/ui/field";
@@ -20,6 +20,7 @@ import type {
 } from "@/shared/aldineAccount";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useCurrencyStore } from "@/stores/currency";
+import { useOctavoOfferStore } from "@/stores/octavoOffer";
 
 /**
  * Usage Credits: how many are left, and the packs on sale. Paddle's terms rule
@@ -77,6 +78,20 @@ async function buy(credits: number): Promise<void> {
   if (problem.value === "failed") await loadPacks();
 }
 
+/** What a hint pointed to: brought into view once whole, and set apart. */
+const offer = useOctavoOfferStore();
+const isHighlighted = computed(() => offer.shown === "credits");
+const section = useTemplateRef<{ $el: HTMLElement }>("section");
+watch(
+  () => isHighlighted.value && (packs.value !== null || !isDesktop),
+  async (isShown) => {
+    if (!isShown) return;
+    await nextTick();
+    section.value?.$el.scrollIntoView({ block: "center" });
+  },
+  { immediate: true },
+);
+
 function retry(): void {
   problem.value = null;
   void loadPacks();
@@ -88,7 +103,7 @@ void currencyStore.load();
 </script>
 
 <template>
-  <FieldSet data-testid="octavo-credits">
+  <FieldSet ref="section" data-testid="octavo-credits">
     <FieldLegend variant="label" class="text-xs text-muted-foreground">
       {{ t("preferences.aldineAccount.credits") }}
     </FieldLegend>
@@ -112,7 +127,8 @@ void currencyStore.load();
     <template v-if="isDesktop">
       <ItemGroup
         v-if="packs"
-        class="grid grid-cols-[repeat(auto-fit,minmax(min(15rem,100%),1fr))] gap-2"
+        class="grid grid-cols-[repeat(auto-fit,minmax(min(15rem,100%),1fr))] gap-2 data-highlighted:rounded-2xl data-highlighted:outline-2 data-highlighted:outline-offset-6 data-highlighted:outline-primary"
+        :data-highlighted="isHighlighted || undefined"
       >
         <Item
           v-for="pack in packs"

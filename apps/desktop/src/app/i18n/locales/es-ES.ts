@@ -1346,6 +1346,14 @@ export default {
     removeDescription: "¿Quitar {name} de esta configuración?",
   },
   project: {
+    octavoUsage: {
+      fast: "Tu cuota de Octavo se gasta más rápido de lo que se renueva: ya has usado el {used}.",
+      low: "Solo te queda el {left} de tu cuota de Octavo.",
+      "used-up": "Has agotado tu cuota de Octavo.",
+      subscribe: "Suscribirse",
+      upgrade: "Mejorar a Pro",
+      buyCredits: "Comprar créditos",
+    },
     sideChat: {
       title: "Chat lateral",
       followUpTitle: "Pregunta adicional",

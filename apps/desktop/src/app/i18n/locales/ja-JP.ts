@@ -1335,6 +1335,14 @@ export default {
     removeDescription: "この設定から {name} を削除しますか？",
   },
   project: {
+    octavoUsage: {
+      fast: "Octavo の利用枠が通常より速いペースで減っています。すでに {used} を使用しました。",
+      low: "Octavo の利用枠は残り {left} です。",
+      "used-up": "Octavo の利用枠を使い切りました。",
+      subscribe: "Octavo に登録",
+      upgrade: "Pro にアップグレード",
+      buyCredits: "クレジットを購入",
+    },
     sideChat: {
       title: "サイドチャット",
       followUpTitle: "追加の質問",

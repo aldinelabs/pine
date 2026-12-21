@@ -1351,6 +1351,14 @@ export default {
     removeDescription: "Retirer {name} de cette configuration ?",
   },
   project: {
+    octavoUsage: {
+      fast: "Vous consommez votre quota Octavo plus vite qu’il ne se renouvelle : {used} déjà utilisés.",
+      low: "Il ne reste que {left} de votre quota Octavo.",
+      "used-up": "Votre quota Octavo est épuisé.",
+      subscribe: "S’abonner",
+      upgrade: "Passer à Pro",
+      buyCredits: "Acheter des crédits",
+    },
     sideChat: {
       title: "Chat latéral",
       followUpTitle: "Question de suivi",

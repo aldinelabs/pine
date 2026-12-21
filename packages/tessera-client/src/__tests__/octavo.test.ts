@@ -11,6 +11,15 @@ import {
 describe("usage", () => {
   it("reads the plan, the windows and the subscription", () => {
     expect(parsePlanUsage(FAKE_USAGE)).toEqual(FAKE_USAGE);
+    const [window] = FAKE_USAGE.windows;
+    const startsAt = "2027-01-12T18:00:00.000Z";
+    const startOf = (value: unknown) =>
+      parsePlanUsage({
+        ...FAKE_USAGE,
+        windows: [{ ...window, startsAt: value }],
+      })?.windows[0];
+    expect(startOf(startsAt)).toEqual({ ...window, startsAt });
+    expect(startOf(null)).toEqual(window);
     const limits = { parallelRequests: 8, subSessions: 3 };
     expect(parsePlanUsage({ ...FAKE_USAGE, limits })?.limits).toEqual(limits);
     for (const unreadable of [

@@ -90,6 +90,16 @@ click.
     moment appears several times (for example two approval cards in one
     conversation), only the first place shows it. Guide buttons off hides them all; Pine Settings ›
     General › One-time tips › Show again brings them back.
+- Octavo usage tip: a bar in the style of a one-time tip, amber or, once the
+  allowance is used up, red. It shows at the end of an open conversation on a
+  model of the user's Octavo account when the allowance is nearly or fully
+  used up, or at least half used and going much faster than the week passes.
+  It names the share used or left and the reset, and never shows while Usage
+  Credits remain, as they pay from then on. Its buttons open Settings ›
+  Octavo with the plan or the credits outlined: "Subscribe" and "Buy credits"
+  on Free, "Upgrade to Pro" and "Buy credits" on Plus, "Buy credits" on Pro.
+  "Got it" hides it until the next reset, a change of plan, or until it gets
+  worse. Guide buttons off does not hide it.
 - Phone layout: below a phone-sized width (also when Pine is opened on a
   paired device) dialogs fill the screen and show lists and details one at a
   time, the new-session background animation is off, and keyboard shortcut

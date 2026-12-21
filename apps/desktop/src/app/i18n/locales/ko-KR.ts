@@ -1314,6 +1314,14 @@ export default {
     removeDescription: "이 구성에서 {name}을(를) 제거할까요?",
   },
   project: {
+    octavoUsage: {
+      fast: "Octavo 사용 한도가 평소보다 빠르게 줄고 있습니다. 이미 {used}를 사용했습니다.",
+      low: "Octavo 사용 한도가 {left}만 남았습니다.",
+      "used-up": "Octavo 사용 한도를 모두 사용했습니다.",
+      subscribe: "Octavo 구독",
+      upgrade: "Pro로 업그레이드",
+      buyCredits: "크레딧 구매",
+    },
     sideChat: {
       title: "사이드 채팅",
       followUpTitle: "추가 질문",

@@ -1332,6 +1332,14 @@ export default {
     removeDescription: "Удалить {name} из этой конфигурации?",
   },
   project: {
+    octavoUsage: {
+      fast: "Квота Octavo расходуется быстрее, чем обновляется: уже использовано {used}.",
+      low: "Осталось всего {left} квоты Octavo.",
+      "used-up": "Квота Octavo исчерпана.",
+      subscribe: "Оформить подписку",
+      upgrade: "Перейти на Pro",
+      buyCredits: "Купить баллы",
+    },
     sideChat: {
       title: "Боковой чат",
       followUpTitle: "Уточнение",

@@ -1355,6 +1355,14 @@ export default {
     removeDescription: "{name} aus dieser Konfiguration entfernen?",
   },
   project: {
+    octavoUsage: {
+      fast: "Ihr Octavo-Kontingent wird schneller verbraucht, als es sich erneuert: Bereits {used} sind aufgebraucht.",
+      low: "Von Ihrem Octavo-Kontingent sind nur noch {left} übrig.",
+      "used-up": "Ihr Octavo-Kontingent ist aufgebraucht.",
+      subscribe: "Abonnieren",
+      upgrade: "Auf Pro upgraden",
+      buyCredits: "Credits kaufen",
+    },
     sideChat: {
       title: "Seitenchat",
       followUpTitle: "Nachfrage",

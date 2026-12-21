@@ -85,7 +85,7 @@ import { toast } from "vue-sonner";
 import "markstream-vue/index.css";
 import { planOfLink } from "@/shared/octavo";
 import { useAppearanceStore } from "@/stores/appearance";
-import { useOctavoPlanRequestStore } from "@/stores/octavoPlanRequest";
+import { useOctavoOfferStore } from "@/stores/octavoOffer";
 import {
   markdownCitations,
   parseMarkdownCitations,
@@ -300,7 +300,7 @@ function handleMarkdownClick(event: MouseEvent): void {
   const href = link.getAttribute("href") ?? "";
   const plan = planOfLink(href);
   if (plan) {
-    useOctavoPlanRequestStore().plan = plan;
+    useOctavoOfferStore().shown = plan;
     return;
   }
   const filePath = openFileLink ? markdownFileLinkPath(href) : undefined;
