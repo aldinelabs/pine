@@ -4,6 +4,7 @@ import { useDocumentVisibility, useIntervalFn } from "@vueuse/core";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
+import OctavoUsageBar from "@/components/octavo/OctavoUsageBar.vue";
 import { signInPages } from "@/components/octavo/signInPages";
 import {
   AlertDialog,
@@ -76,15 +77,10 @@ const octavo = computed(() => {
   const percent = Math.max(
     ...usage.windows.map(({ usedPercent }) => usedPercent),
   );
-  const paysWithCredits = percent >= 100 && (usage.credits ?? 0) > 0;
   return {
     plan,
-    used: paysWithCredits
-      ? t("preferences.aldineAccount.creditsShort")
-      : t("preferences.aldineAccount.usedShort", {
-          percent: formatPercent(percent),
-        }),
-    isUsedUp: percent >= 100 && !paysWithCredits,
+    percent,
+    paysWithCredits: percent >= 100 && (usage.credits ?? 0) > 0,
   };
 });
 
@@ -121,27 +117,49 @@ async function confirm(): Promise<void> {
       >
         <template v-if="store.isSignedIn">
           <UserAvatar :name="name" :avatar="null" color="green" size="sm" />
-          <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span class="truncate leading-5" :title="name">{{ name }}</span>
-            <span
-              v-if="octavo"
-              data-testid="sidebar-account-octavo"
-              class="text-muted-foreground flex gap-2 text-xs leading-4 tabular-nums"
-            >
-              <span class="min-w-0 truncate">{{ octavo.plan }}</span>
+          <span class="flex min-w-0 flex-1 flex-col gap-1">
+            <span class="flex items-baseline gap-2 leading-5">
+              <span class="min-w-0 truncate font-medium" :title="name">{{
+                name
+              }}</span>
               <span
-                v-if="octavo.used"
-                class="ms-auto shrink-0"
-                :class="octavo.isUsedUp && 'text-destructive'"
-                >{{ octavo.used }}</span
+                v-if="octavo"
+                data-testid="sidebar-account-plan"
+                class="text-muted-foreground ms-auto shrink-0 text-xs"
+                >{{ octavo.plan }}</span
               >
             </span>
             <span
-              v-else-if="store.usageProblem"
-              class="text-muted-foreground text-xs leading-4"
-              >Octavo</span
+              v-if="octavo?.percent !== undefined"
+              data-testid="sidebar-account-usage"
+              class="text-muted-foreground flex h-3 items-center gap-2 text-xs leading-none"
             >
-            <Skeleton v-else class="h-4 w-28" />
+              <template v-if="octavo.paysWithCredits">
+                {{ t("preferences.aldineAccount.creditsShort") }}
+              </template>
+              <template v-else>
+                <OctavoUsageBar
+                  :label="octavo.plan"
+                  :spent="octavo.percent"
+                  :limit="100"
+                  class="h-1 min-w-0 flex-1 [--usage-bar-track:color-mix(in_oklab,var(--foreground)_12%,transparent)]"
+                />
+                <span
+                  class="shrink-0 tabular-nums"
+                  :class="octavo.percent >= 100 && 'text-destructive'"
+                  :title="
+                    t('preferences.aldineAccount.usedShort', {
+                      percent: formatPercent(octavo.percent),
+                    })
+                  "
+                  >{{ formatPercent(octavo.percent) }}</span
+                >
+              </template>
+            </span>
+            <Skeleton
+              v-else-if="!octavo && !store.usageProblem"
+              class="my-1 h-1 w-full"
+            />
           </span>
         </template>
         <template v-else>

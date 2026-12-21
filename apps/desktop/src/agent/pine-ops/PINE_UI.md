@@ -239,8 +239,9 @@ Session list, one collapsible group per project, below Pinned:
 
 Footer: the Aldine Account, missing where Pine knows no account service.
 Signed in, a row with the first letter of the person's name, the name, the
-Octavo plan and the share of the allowance used ("42% used"; red once used
-up, "Using credits" while Usage Credits pay instead); clicking it opens
+Octavo plan at the end of the line, and below them a bar with the share of the
+allowance used ("42%"; red once used up, "Using credits" in its place while
+Usage Credits pay instead); clicking it opens
 Settings › Octavo. Signed out, the row says "Not signed in"; clicking it asks
 "Sign in to Aldine Account?", and "Sign in" opens the browser to do so. In a
 browser or through Remote Control it says to sign in on the computer that
