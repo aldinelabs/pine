@@ -293,3 +293,44 @@ it("revokes the former sign-in when another one replaces it", async () => {
   await vi.waitFor(() => expect(tessera.revoked).toEqual([former]));
   expect(tessera.isRefreshTokenValid(stored?.refreshToken ?? "")).toBe(true);
 });
+
+it("reads the name and picture again and keeps them for the next start", async () => {
+  const picture = "https://account.example/avatars/1";
+  tessera.behavior.profile = { name: "Ada", picture };
+  const session = await signedIn();
+  expect(session.identity).toMatchObject({ name: "Ada", picture });
+  await expect(session.updateIdentity()).resolves.toBe(false);
+
+  tessera.behavior.profile = { name: "Ada", picture: `${picture}2` };
+  const { refreshToken } = stored!;
+  await expect(session.updateIdentity()).resolves.toBe(true);
+  expect(stored).toMatchObject({
+    identity: { email: "ada@example.com", picture: `${picture}2` },
+    refreshToken,
+  });
+
+  // Removed, or an address that is not to be loaded.
+  tessera.behavior.profile = { name: "Ada", picture: "http://example.com/1" };
+  await expect(session.updateIdentity()).resolves.toBe(true);
+  expect(session.identity).not.toHaveProperty("picture");
+  expect(stored?.identity).not.toHaveProperty("picture");
+});
+
+it("keeps the name and picture when they cannot be read", async () => {
+  const session = await signedIn();
+  const before = session.identity;
+  tessera.behavior.profile = { sub: "user-2", name: "Bo" };
+  await expect(session.updateIdentity()).rejects.toThrow();
+  expect(session.identity).toEqual(before);
+});
+
+it("stores no person who signs out while they are read again", async () => {
+  const session = await signedIn();
+  tessera.behavior.profile = { name: "Ada Lovelace" };
+  store.write.mockImplementationOnce(async (account: StoredAccount) => {
+    await session.signOut();
+    stored = { ...account };
+  });
+  await expect(session.updateIdentity()).resolves.toBe(false);
+  expect(stored).toBeUndefined();
+});

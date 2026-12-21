@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { useEventListener } from "@vueuse/core";
+import { computed, ref } from "vue";
 import { cn } from "@/lib/utils";
 import { USER_COLOR_CLASSES } from "@/lib/userColors";
 import {
@@ -8,16 +9,21 @@ import {
   type PineUserColor,
 } from "@/shared/users";
 
-/** A user's emoji, or the first letter of their name, on their colour. */
+/**
+ * A user's picture, their emoji or the first letter of their name, on their
+ * colour. The letter also stands in until a picture has loaded.
+ */
 const props = withDefaults(
   defineProps<{
     name: string;
     avatar: PineUserAvatar | null;
     color: PineUserColor;
+    /** The address of a picture, which goes before the rest. */
+    picture?: string;
     size?: "xs" | "sm" | "md" | "lg" | "xl";
     class?: string;
   }>(),
-  { size: "md", class: undefined },
+  { picture: undefined, size: "md", class: undefined },
 );
 
 const SIZES = {
@@ -37,6 +43,19 @@ const EMOJI_SIZES = {
 } as const;
 
 const initial = computed(() => userInitial(props.name));
+
+const loadedPicture = ref<string>();
+const failedPicture = ref<string>();
+const picture = computed(() =>
+  props.picture === failedPicture.value ? undefined : props.picture,
+);
+const isPictureShown = computed(
+  () => picture.value !== undefined && picture.value === loadedPicture.value,
+);
+// It may only have failed for want of a connection.
+useEventListener(window, "online", () => {
+  failedPicture.value = undefined;
+});
 </script>
 
 <template>
@@ -45,16 +64,31 @@ const initial = computed(() => userInitial(props.name));
     aria-hidden="true"
     :class="
       cn(
-        'inline-flex shrink-0 select-none items-center justify-center rounded-full font-medium leading-none',
+        'relative inline-flex shrink-0 select-none items-center justify-center overflow-hidden rounded-full font-medium leading-none',
         SIZES[props.size],
         USER_COLOR_CLASSES[props.color].tile,
         props.class,
       )
     "
   >
-    <span v-if="props.avatar" :class="EMOJI_SIZES[props.size]">
-      {{ props.avatar }}
-    </span>
-    <template v-else>{{ initial }}</template>
+    <template v-if="!isPictureShown">
+      <span v-if="props.avatar" :class="EMOJI_SIZES[props.size]">
+        {{ props.avatar }}
+      </span>
+      <template v-else>{{ initial }}</template>
+    </template>
+    <!-- Google may refuse its pictures to a request that names a page. -->
+    <img
+      v-if="picture"
+      :key="picture"
+      :src="picture"
+      alt=""
+      draggable="false"
+      referrerpolicy="no-referrer"
+      class="absolute inset-0 size-full object-cover"
+      :class="!isPictureShown && 'opacity-0'"
+      @load="loadedPicture = picture"
+      @error="failedPicture = picture"
+    />
   </span>
 </template>

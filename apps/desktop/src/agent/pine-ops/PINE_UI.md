@@ -238,8 +238,8 @@ Session list, one collapsible group per project, below Pinned:
   expanding the project goes back to five.
 
 Footer: the Aldine Account, missing where Pine knows no account service.
-Signed in, one row with the first letter of the person's name, the name, and at
-its end the plan (Free, Plus or Pro) beside a ring like the composer's context
+Signed in, one row with the person's picture (the first letter of their name
+when they have none or it does not load), the name, and at its end the plan (Free, Plus or Pro) beside a ring like the composer's context
 usage ring, which fills with the share of the Octavo allowance used. Pointing at
 it shows the figure ("42% used", or "Using credits" while Usage Credits pay
 instead); plan and ring turn red once the allowance is used up. Clicking the row opens
@@ -1562,9 +1562,10 @@ the user opens themselves do not pulse.
     approval, prompt optimization, live translation, image generation and
     Decisions, as far as Octavo names one. "Use setup" picks them all, for the
     open conversation and new ones, replacing earlier picks but not the way
-    Auto Approve checks; "Not now" changes nothing. Signed in, the page shows the person's name and
-    email with "Sign out" and "Manage account", which opens the account page in
-    the browser.
+    Auto Approve checks; "Not now" changes nothing. Signed in, the page shows the person's
+    picture or initial, name and email with "Sign out" and "Manage account",
+    which opens the account page in the browser, where the picture is uploaded
+    and changed. Pine shows the change when the user comes back to it.
     Signed in, the page also has:
 
     - Plan: the present plan ("Octavo Free", "Octavo Plus" or "Octavo Pro")

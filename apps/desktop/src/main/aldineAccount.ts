@@ -53,6 +53,7 @@ const StoredAccountSchema = z.object({
     sub: z.string().min(1),
     name: z.string().optional(),
     email: z.string().optional(),
+    picture: z.string().optional(),
   }),
 });
 
@@ -187,6 +188,7 @@ export class AldineAccount {
           state: "signed-in",
           ...(identity.name ? { name: identity.name } : {}),
           ...(identity.email ? { email: identity.email } : {}),
+          ...(identity.picture ? { picture: identity.picture } : {}),
         }
       : { state: "signed-out" };
   }
@@ -241,6 +243,8 @@ export class AldineAccount {
 
   async usage(): Promise<AldineAccountUsageResult> {
     if (!this.isSignedIn) return { status: "signed-out" };
+    // Shown beside the usage, and as likely to have changed in the browser.
+    void this.updateIdentity();
     try {
       return { status: "ready", usage: await this.octavo.usage() };
     } catch (error) {
@@ -249,6 +253,12 @@ export class AldineAccount {
         ? { status: "signed-out" }
         : { status: "failed", problem };
     }
+  }
+
+  /** A failure keeps the name and picture as they were. */
+  private async updateIdentity(): Promise<void> {
+    const changed = await this.session.updateIdentity().catch(() => false);
+    if (changed) this.options.onStatus(this.status());
   }
 
   openPage(page: AldineAccountPage): Promise<AldineAccountResult> {

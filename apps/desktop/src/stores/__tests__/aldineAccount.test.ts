@@ -158,6 +158,22 @@ it("reads figures that grew old when Pine is used again", async () => {
   expect(api.usage).toHaveBeenCalledTimes(2);
 });
 
+it("reads the account again on each return from its page", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  const { api } = useApi("signed-in");
+  const store = useAldineAccountStore();
+  await store.connect();
+  await store.loadUsage();
+  await store.openPage("account");
+  await focus();
+  await focus();
+  expect(api.usage).toHaveBeenCalledTimes(3);
+  vi.setSystemTime(Date.now() + 61 * 60_000);
+  await focus();
+  await focus();
+  expect(api.usage).toHaveBeenCalledTimes(4);
+});
+
 it("blocks another change until the new plan shows, but not for ever", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
   const { api } = useApi("signed-in");

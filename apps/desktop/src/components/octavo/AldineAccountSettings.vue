@@ -23,6 +23,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { isDesktopClient } from "@/lib/clientRuntime";
 import { type AldineAccountProblem } from "@/shared/aldineAccount";
 import { OCTAVO_ACCOUNT_PROVIDER_ID } from "@/shared/octavo";
+import UserAvatar from "@/components/users/UserAvatar.vue";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useModelsStore } from "@/stores/models";
 
@@ -143,13 +144,22 @@ async function signOut(): Promise<void> {
         {{ t("preferences.aldineAccount.name") }}
       </FieldLegend>
       <Field orientation="responsive">
-        <div class="flex min-w-0 flex-1 flex-col gap-1">
-          <FieldTitle data-testid="aldine-account-name">
-            {{ accountTitle }}
-          </FieldTitle>
-          <FieldDescription v-if="accountDescription">
-            {{ accountDescription }}
-          </FieldDescription>
+        <div class="flex min-w-0 flex-1 items-center gap-3">
+          <UserAvatar
+            v-if="store.isSignedIn"
+            :name="accountTitle"
+            :avatar="null"
+            :picture="store.status?.picture"
+            color="green"
+          />
+          <div class="flex min-w-0 flex-1 flex-col gap-1">
+            <FieldTitle data-testid="aldine-account-name">
+              {{ accountTitle }}
+            </FieldTitle>
+            <FieldDescription v-if="accountDescription">
+              {{ accountDescription }}
+            </FieldDescription>
+          </div>
         </div>
         <div
           v-if="isDesktop"
