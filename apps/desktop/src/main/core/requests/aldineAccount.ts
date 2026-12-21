@@ -6,7 +6,6 @@ import {
   CHECKOUT_ALDINE_ACCOUNT_PLAN_CHANNEL,
   GET_ALDINE_ACCOUNT_CHANNEL,
   GET_ALDINE_ACCOUNT_CREDIT_PACKS_CHANNEL,
-  GET_ALDINE_ACCOUNT_PLANS_CHANNEL,
   GET_ALDINE_ACCOUNT_USAGE_CHANNEL,
   OPEN_ALDINE_ACCOUNT_PAGE_CHANNEL,
   PREVIEW_ALDINE_ACCOUNT_PLAN_CHANNEL,
@@ -14,12 +13,15 @@ import {
   SIGN_OUT_ALDINE_ACCOUNT_CHANNEL,
   type AldineAccountCreditPacks,
   type AldineAccountPlanPreview,
-  type AldineAccountPlans,
   type AldineAccountResult,
   type AldineAccountStatus,
   type AldineAccountUsageResult,
   type SignOutAldineAccountResult,
 } from "../../../shared/aldineAccount";
+import {
+  GET_OCTAVO_CONTENT_CHANNEL,
+  type OctavoServedContent,
+} from "../../../shared/octavoContent";
 import type { AldineAccount } from "../../aldineAccount";
 import type { PineCore } from "../pineCore";
 
@@ -27,13 +29,19 @@ const PageSchema = z.object({
   title: z.string().max(200),
   description: z.string().max(500),
 });
-const PaidPlanSchema = z.enum(["plus", "pro"]);
+/** Octavo decides which plans there are. */
+const PlanSchema = z.string().trim().min(1).max(100);
+const ContentRequestSchema = z.object({
+  // It becomes part of a file name.
+  locale: z.string().regex(/^[a-z]{2}-[A-Z]{2}$/),
+  refresh: z.boolean().optional(),
+});
 const SignInRequestSchema = z.object({
   pages: z.object({ success: PageSchema, failure: PageSchema }),
 });
 
 export function registerAldineAccountRequests(
-  core: Pick<PineCore, "account" | "handle">,
+  core: Pick<PineCore, "account" | "handle" | "octavoContent">,
 ): void {
   const account = (): AldineAccount => {
     if (!core.account) throw new Error("This Pine has no accounts.");
@@ -74,26 +82,33 @@ export function registerAldineAccountRequests(
   );
 
   core.handle(
-    GET_ALDINE_ACCOUNT_PLANS_CHANNEL,
-    async (): Promise<AldineAccountPlans> => account().plans(),
+    GET_OCTAVO_CONTENT_CHANNEL,
+    async (_context, request: unknown): Promise<OctavoServedContent | null> => {
+      const { locale, refresh } = ContentRequestSchema.parse(request);
+      const content = core.octavoContent;
+      return (
+        (await (refresh ? content?.latest(locale) : content?.last(locale))) ??
+        null
+      );
+    },
   );
 
   core.handle(
     CHECKOUT_ALDINE_ACCOUNT_PLAN_CHANNEL,
     async (_context, plan: unknown): Promise<AldineAccountResult> =>
-      account().checkout(PaidPlanSchema.parse(plan)),
+      account().checkout(PlanSchema.parse(plan)),
   );
 
   core.handle(
     PREVIEW_ALDINE_ACCOUNT_PLAN_CHANNEL,
     async (_context, plan: unknown): Promise<AldineAccountPlanPreview> =>
-      account().previewPlan(PaidPlanSchema.parse(plan)),
+      account().previewPlan(PlanSchema.parse(plan)),
   );
 
   core.handle(
     CHANGE_ALDINE_ACCOUNT_PLAN_CHANNEL,
     async (_context, plan: unknown): Promise<AldineAccountResult> =>
-      account().changePlan(PaidPlanSchema.parse(plan)),
+      account().changePlan(PlanSchema.parse(plan)),
   );
 
   core.handle(

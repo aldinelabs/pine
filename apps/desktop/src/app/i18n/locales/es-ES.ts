@@ -281,9 +281,6 @@ export default {
         "No se pudo contactar con Aldine Account, así que la sesión sigue abierta allí. Puedes cerrarla en la página de la cuenta.",
       manageAccount: "Gestionar cuenta",
       plan: "Plan",
-      free: "Free",
-      pro: "Pro",
-      plus: "Plus",
       choose: "Elegir {plan}",
       upgrade: "Mejorar a {plan}",
       switchTo: "Cambiar a {plan}",
@@ -306,11 +303,11 @@ export default {
       notCharged: "Ahora no se cobra nada.",
       effect: {
         upgrade:
-          "Es la diferencia por lo que queda del mes. La cuota de esta semana aumenta para los días restantes y se sigue restableciendo el mismo día. A partir de la próxima semana tendrás toda la cuota de Pro.",
+          "Es la diferencia por lo que queda del mes. La cuota de esta semana aumenta para los días restantes y se sigue restableciendo el mismo día. A partir de la próxima semana tendrás toda la cuota de {plan}.",
         switchTo:
-          "Conservas Pro hasta la próxima renovación. A partir de entonces, tu plan será Plus.",
+          "Conservas {current} hasta la próxima renovación. A partir de entonces, tu plan será {plan}.",
         stayOn:
-          "Se cancela el cambio a Plus y tu plan se sigue renovando como Pro.",
+          "Se cancela el cambio a {next} y tu plan se sigue renovando como {plan}.",
         resume:
           "Tu suscripción se reanuda y vuelve a renovarse automáticamente, como {plan} a partir del {date}.",
       },
@@ -362,7 +359,7 @@ export default {
           "Este sistema no tiene un lugar seguro para guardar la sesión, por lo que Pine no puede iniciarla.",
         blocked: "Octavo ha detenido el acceso de esta cuenta.",
         "plan-closed":
-          "Free no está abierto a cuentas nuevas en este momento. Puedes empezar con Plus, Pro o créditos de uso.",
+          "Free no está abierto a cuentas nuevas en este momento. Puedes empezar con un plan de pago o créditos de uso.",
         "no-access":
           "Esta sesión no incluye Octavo. Ciérrala e inicia sesión de nuevo.",
         "already-subscribed":
@@ -386,7 +383,7 @@ export default {
           "Esta sesión no incluye Octavo. Cierra la sesión de Aldine Account en Ajustes › Octavo e iníciala de nuevo.",
         account_blocked: "Octavo ha detenido el acceso de este Aldine Account.",
         plan_closed:
-          "Octavo Free no está abierto a cuentas nuevas en este momento. Puedes empezar con Plus, Pro o créditos de uso en Ajustes › Octavo.",
+          "Octavo Free no está abierto a cuentas nuevas en este momento. Puedes empezar con un plan de pago o créditos de uso en Ajustes › Octavo.",
         invalid_request: "Octavo no ha podido aceptar esta solicitud.",
         context_length_exceeded:
           "Esta conversación es demasiado larga para el modelo. Compacta el contexto o elige un modelo con una ventana de contexto mayor.",
@@ -1369,7 +1366,6 @@ export default {
       low: "Solo te queda el {left} de tu cuota de Octavo.",
       "used-up": "Has agotado tu cuota de Octavo.",
       subscribe: "Suscribirse",
-      upgrade: "Mejorar a Pro",
       buyCredits: "Comprar créditos",
     },
     sideChat: {

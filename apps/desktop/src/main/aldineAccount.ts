@@ -11,7 +11,6 @@ import {
   signIn,
   type AccountStore,
   type Fetch,
-  type OctavoPaidPlan,
   type StoredAccount,
   type TesseraConfig,
 } from "@pine/tessera-client";
@@ -20,7 +19,6 @@ import type {
   AldineAccountCreditPacks,
   AldineAccountPage,
   AldineAccountPlanPreview,
-  AldineAccountPlans,
   AldineAccountProblem,
   AldineAccountResult,
   AldineAccountStatus,
@@ -269,19 +267,11 @@ export class AldineAccount {
     );
   }
 
-  async plans(): Promise<AldineAccountPlans> {
-    try {
-      return { ok: true, plans: await this.octavo.plans() };
-    } catch (error) {
-      return { ok: false, problem: problemOf(error) };
-    }
-  }
-
-  checkout(plan: OctavoPaidPlan): Promise<AldineAccountResult> {
+  checkout(plan: string): Promise<AldineAccountResult> {
     return this.open(() => this.octavo.checkoutUrl(plan));
   }
 
-  async previewPlan(plan: OctavoPaidPlan): Promise<AldineAccountPlanPreview> {
+  async previewPlan(plan: string): Promise<AldineAccountPlanPreview> {
     try {
       return { ok: true, charge: await this.octavo.previewPlan(plan) };
     } catch (error) {
@@ -290,7 +280,7 @@ export class AldineAccount {
   }
 
   /** One change at a time, whichever window asks: each can charge the person. */
-  async changePlan(plan: OctavoPaidPlan): Promise<AldineAccountResult> {
+  async changePlan(plan: string): Promise<AldineAccountResult> {
     if (this.isChangingPlan)
       return { ok: false, problem: "plan-change-unavailable" };
     this.isChangingPlan = true;

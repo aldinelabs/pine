@@ -38,7 +38,7 @@ beforeEach(async () => {
   answers = {
     "GET /models?output_modalities=image": () =>
       Response.json({
-        data: [entry("image-1", "image", { retains_data: true })],
+        data: [entry("image-1", "image", { notices: ["retains_data", 4] })],
       }),
     "GET /models?output_modalities=video": () =>
       Response.json({
@@ -122,13 +122,13 @@ describe("Octavo's models beside chat", () => {
           name: "Fish image-1",
           providerId: "octavo-account",
           acceptsImageInput: true,
-          retainsData: true,
+          notices: ["retains_data"],
         },
       ],
       video: [{ id: "video-1", supportedDurations: [4] }],
       decisions: [],
     });
-    expect(services.models.video[0]).not.toHaveProperty("retainsData");
+    expect(services.models.video[0]).not.toHaveProperty("notices");
   });
 
   it("keeps Octavo's order, whose first model is the default", async () => {

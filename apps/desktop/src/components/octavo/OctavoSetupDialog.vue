@@ -38,7 +38,7 @@ const rows = computed(() => {
           {
             label,
             name: model.name,
-            notices: modelNotices("retainsData" in model ? model : undefined),
+            notices: modelNotices(model),
           },
         ]
       : [],

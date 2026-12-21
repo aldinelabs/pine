@@ -281,9 +281,6 @@ export default {
         "Aldine Account était injoignable : la connexion y reste ouverte. Vous pouvez y mettre fin sur la page du compte.",
       manageAccount: "Gérer le compte",
       plan: "Forfait",
-      free: "Free",
-      pro: "Pro",
-      plus: "Plus",
       choose: "Choisir {plan}",
       upgrade: "Passer à {plan}",
       switchTo: "Revenir à {plan}",
@@ -307,11 +304,11 @@ export default {
       notCharged: "Rien n’est débité maintenant.",
       effect: {
         upgrade:
-          "C’est la différence pour le reste du mois. Le quota de cette semaine augmente pour les jours restants et se réinitialise toujours à la même date. Dès la semaine prochaine, vous disposez de tout le quota de Pro.",
+          "C’est la différence pour le reste du mois. Le quota de cette semaine augmente pour les jours restants et se réinitialise toujours à la même date. Dès la semaine prochaine, vous disposez de tout le quota de {plan}.",
         switchTo:
-          "Vous gardez Pro jusqu’au prochain renouvellement. Votre forfait sera ensuite Plus.",
+          "Vous gardez {current} jusqu’au prochain renouvellement. Votre forfait sera ensuite {plan}.",
         stayOn:
-          "Le passage à Plus est annulé et votre forfait continue de se renouveler en Pro.",
+          "Le passage à {next} est annulé et votre forfait continue de se renouveler en {plan}.",
         resume:
           "Votre abonnement reprend et se renouvelle à nouveau automatiquement, en {plan} à partir du {date}.",
       },
@@ -363,7 +360,7 @@ export default {
           "Ce système n’a pas d’emplacement sécurisé pour conserver la connexion ; Pine ne peut donc pas vous connecter.",
         blocked: "Octavo a suspendu l’accès de ce compte.",
         "plan-closed":
-          "Free n’est pas ouvert aux nouveaux comptes pour le moment. Vous pouvez commencer avec Plus, Pro ou des crédits d’utilisation.",
+          "Free n’est pas ouvert aux nouveaux comptes pour le moment. Vous pouvez commencer avec un forfait payant ou des crédits d’utilisation.",
         "no-access":
           "Cette connexion n’inclut pas Octavo. Déconnectez-vous, puis reconnectez-vous.",
         "already-subscribed":
@@ -387,7 +384,7 @@ export default {
           "Cette connexion n’inclut pas Octavo. Déconnectez-vous d’Aldine Account dans Réglages › Octavo, puis reconnectez-vous.",
         account_blocked: "Octavo a suspendu l’accès de cet Aldine Account.",
         plan_closed:
-          "Octavo Free n’est pas ouvert aux nouveaux comptes pour le moment. Vous pouvez commencer avec Plus, Pro ou des crédits d’utilisation dans Réglages › Octavo.",
+          "Octavo Free n’est pas ouvert aux nouveaux comptes pour le moment. Vous pouvez commencer avec un forfait payant ou des crédits d’utilisation dans Réglages › Octavo.",
         invalid_request: "Octavo n’a pas pu accepter cette requête.",
         context_length_exceeded:
           "Cette conversation est trop longue pour le modèle. Compactez le contexte ou choisissez un modèle avec une fenêtre de contexte plus grande.",
@@ -1373,7 +1370,6 @@ export default {
       low: "Il ne reste que {left} de votre quota Octavo.",
       "used-up": "Votre quota Octavo est épuisé.",
       subscribe: "S’abonner",
-      upgrade: "Passer à Pro",
       buyCredits: "Acheter des crédits",
     },
     sideChat: {

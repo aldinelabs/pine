@@ -274,9 +274,6 @@ export default {
         "Aldine Account could not be reached to end the sign-in there. You can end it on the account page.",
       manageAccount: "Manage account",
       plan: "Plan",
-      free: "Free",
-      pro: "Pro",
-      plus: "Plus",
       choose: "Choose {plan}",
       upgrade: "Upgrade to {plan}",
       switchTo: "Switch to {plan}",
@@ -299,11 +296,11 @@ export default {
       notCharged: "Nothing is charged now.",
       effect: {
         upgrade:
-          "This is the difference for the rest of the month. This week's allowance grows for the days left and still resets on the same day. From next week on, you have all of Pro's.",
+          "This is the difference for the rest of the month. This week's allowance grows for the days left and still resets on the same day. From next week on, you have all of {plan}'s.",
         switchTo:
-          "You keep Pro until the next renewal. From then on, your plan is Plus.",
+          "You keep {current} until the next renewal. From then on, your plan is {plan}.",
         stayOn:
-          "The change to Plus is cancelled, and your plan goes on renewing as Pro.",
+          "The change to {next} is cancelled, and your plan goes on renewing as {plan}.",
         resume:
           "Your subscription resumes and renews automatically again, as {plan} from {date}.",
       },
@@ -355,7 +352,7 @@ export default {
           "This system has no secure place to keep the sign-in, so Pine cannot sign in.",
         blocked: "Octavo has stopped access for this account.",
         "plan-closed":
-          "Free is not open to new accounts right now. You can start with Plus, Pro or Usage Credits.",
+          "Free is not open to new accounts right now. You can start with a paid plan or Usage Credits.",
         "no-access":
           "This sign-in does not cover Octavo. Sign out, then sign in again.",
         "already-subscribed":
@@ -379,7 +376,7 @@ export default {
           "This sign-in does not cover Octavo. Sign out of Aldine Account in Settings › Octavo, then sign in again.",
         account_blocked: "Octavo has stopped access for this Aldine Account.",
         plan_closed:
-          "Octavo Free is not open to new accounts right now. You can start with Plus, Pro or Usage Credits in Settings › Octavo.",
+          "Octavo Free is not open to new accounts right now. You can start with a paid plan or Usage Credits in Settings › Octavo.",
         invalid_request: "Octavo could not accept this request.",
         context_length_exceeded:
           "This conversation is too long for the model. Compact it or choose a model with a larger context window.",
@@ -1348,7 +1345,6 @@ export default {
       low: "Only {left} of your Octavo allowance is left.",
       "used-up": "Your Octavo allowance is used up.",
       subscribe: "Subscribe",
-      upgrade: "Upgrade to Pro",
       buyCredits: "Buy credits",
     },
     sideChat: {

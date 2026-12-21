@@ -602,6 +602,7 @@ describe("Octavo's other models for a signed-in account", () => {
           id: `${name}-${kind ?? "chat"}`,
           specialized: name === "titles",
           badge: name === "z" ? "default" : "unheard-of",
+          ...(name === "a" ? { notices: ["retains_data"] } : {}),
           ...(kind ? { architecture: { output_modalities: [kind] } } : {}),
         })),
       });
@@ -617,11 +618,16 @@ describe("Octavo's other models for a signed-in account", () => {
     expect(
       catalog.models
         .filter(({ providerId }) => providerId === "octavo-account")
-        .map(({ id, tier, specialized }) => [id, tier, specialized]),
+        .map(({ id, tier, specialized, notices }) => [
+          id,
+          tier,
+          specialized,
+          notices,
+        ]),
     ).toEqual([
-      ["titles-chat", undefined, true],
-      ["z-chat", "default", undefined],
-      ["a-chat", undefined, undefined],
+      ["titles-chat", undefined, true, undefined],
+      ["z-chat", "default", undefined, undefined],
+      ["a-chat", undefined, undefined, ["retains_data"]],
     ]);
     expect(catalog.selection).toMatchObject({
       modelId: "z-chat",

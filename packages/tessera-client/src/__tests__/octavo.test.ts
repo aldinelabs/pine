@@ -65,7 +65,7 @@ describe("usage", () => {
     });
   });
 
-  it("knows Plus, a downgrade that waits, and that a newer plan is paid", () => {
+  it("takes any plan by its id, also for a downgrade that waits", () => {
     const subscription = {
       status: "active",
       renewsAt: "2027-02-01T00:00:00.000Z",
@@ -76,7 +76,7 @@ describe("usage", () => {
       parsePlanUsage({ ...FAKE_USAGE, plan: "pro", subscription }),
     ).toMatchObject({ plan: "pro", subscription });
     expect(parsePlanUsage({ ...FAKE_USAGE, plan: "plus" })?.plan).toBe("plus");
-    expect(parsePlanUsage({ ...FAKE_USAGE, plan: "max" })?.plan).toBe("other");
+    expect(parsePlanUsage({ ...FAKE_USAGE, plan: "max" })?.plan).toBe("max");
   });
 
   it.each([
@@ -356,28 +356,5 @@ describe("requests", () => {
         code: "invalid-response",
       });
     }
-  });
-
-  it("reads the plans' prices, leaving out what it cannot read", async () => {
-    const client = new OctavoClient(tessera.config.octavoUrl, octavoFetch());
-    await expect(client.plans()).resolves.toEqual([
-      { plan: "plus", prices: { USD: "499", CNY: "3500" } },
-      { plan: "pro", prices: null },
-    ]);
-    tessera.behavior.octavo = () => ({
-      body: {
-        plans: [
-          { plan: "plus", prices: { USD: "499", CAD: 699, x: "1" } },
-          { plan: "max", prices: { USD: "1999" } },
-        ],
-      },
-    });
-    await expect(client.plans()).resolves.toEqual([
-      { plan: "plus", prices: { USD: "499" } },
-    ]);
-    tessera.behavior.octavo = () => ({ body: {} });
-    await expect(client.plans()).rejects.toMatchObject({
-      code: "invalid-response",
-    });
   });
 });

@@ -7,11 +7,6 @@ export const OCTAVO_SESSION_HEADER = "x-octavo-session-id";
 /** Gives a working access token; see `AccountSession.accessToken`. */
 export type AccessTokenSource = (rejected?: string) => Promise<string>;
 
-/** Plans that can be bought. */
-export type OctavoPaidPlan = "plus" | "pro";
-/** `other`: a plan newer than this client, which is a paid one. */
-export type OctavoPlan = "free" | OctavoPaidPlan | "other";
-
 /** How much of one allowance is used. Octavo never tells the amounts. */
 export interface OctavoAllowance {
   /** A whole number from 0 to 100; 100 means nothing is left. */
@@ -47,7 +42,7 @@ export interface OctavoSubscription {
   /** Set when it ends instead of renewing. */
   endsAt: string | null;
   /** The lower plan that begins at `renewsAt`; the present one stays until then. */
-  nextPlan: OctavoPaidPlan | null;
+  nextPlan: string | null;
 }
 
 /**
@@ -56,12 +51,6 @@ export interface OctavoSubscription {
  * a checkout charges.
  */
 export type OctavoPrices = { USD: string } & Partial<Record<string, string>>;
-
-export interface OctavoPlanPrices {
-  plan: OctavoPaidPlan;
-  /** For a month; null when Octavo does not know now. */
-  prices: OctavoPrices | null;
-}
 
 /** A pack of Usage Credits, bought once. */
 export interface OctavoCreditPack {
@@ -89,7 +78,8 @@ export interface OctavoPlanLimits {
 }
 
 export interface OctavoPlanUsage {
-  plan: OctavoPlan;
+  /** The `id` of a plan in Octavo's content, which may not list it any more. */
+  plan: string;
   /**
    * Free takes no new accounts and this one has neither a paid plan nor
    * credits: nothing can be used.
@@ -170,20 +160,13 @@ export class OctavoClient {
     return usage;
   }
 
-  /** The paid plans with their prices. */
-  async plans(): Promise<OctavoPlanPrices[]> {
-    const plans = parsePlans(await this.request("/v1/billing/plans"));
-    if (!plans) throw invalidResponse();
-    return plans;
-  }
-
   /** The address of a checkout for a first subscription. */
-  checkoutUrl(plan: OctavoPaidPlan): Promise<string> {
+  checkoutUrl(plan: string): Promise<string> {
     return this.link("/v1/billing/checkout", { plan });
   }
 
   /** What `changePlan` would charge now; null for nothing. */
-  async previewPlan(plan: OctavoPaidPlan): Promise<OctavoCharge | null> {
+  async previewPlan(plan: string): Promise<OctavoCharge | null> {
     const charge = parseCharge(
       await this.request("/v1/billing/plan/preview", post({ plan })),
     );
@@ -195,7 +178,7 @@ export class OctavoClient {
    * Moves the subscription to another plan, charging the saved payment method
    * for an upgrade. When no answer comes, it may still have happened.
    */
-  async changePlan(plan: OctavoPaidPlan): Promise<void> {
+  async changePlan(plan: string): Promise<void> {
     await this.request(
       "/v1/billing/plan",
       post({ plan }),
@@ -278,7 +261,7 @@ const isAmount = (value: unknown): value is string =>
   typeof value === "string" && /^\d{1,12}$/.test(value);
 
 /** Null without a price in USD, which stands in for every missing currency. */
-function parsePrices(value: unknown): OctavoPrices | null {
+export function parsePrices(value: unknown): OctavoPrices | null {
   if (!isRecord(value) || !isAmount(value.USD)) return null;
   return {
     ...Object.fromEntries(
@@ -289,14 +272,6 @@ function parsePrices(value: unknown): OctavoPrices | null {
     ),
     USD: value.USD,
   };
-}
-
-function parsePlans(body: unknown): OctavoPlanPrices[] | undefined {
-  if (!isRecord(body) || !Array.isArray(body.plans)) return undefined;
-  return body.plans.flatMap((entry) => {
-    const plan = isRecord(entry) ? paidPlan(entry.plan) : undefined;
-    return plan ? [{ plan, prices: parsePrices(entry.prices) }] : [];
-  });
 }
 
 function parseCredits(
@@ -341,8 +316,8 @@ function invalidResponse(): AccountError {
 /** Undefined when a figure is missing: a guess could read as "nothing used". */
 export function parsePlanUsage(body: unknown): OctavoPlanUsage | undefined {
   if (!isRecord(body) || !Array.isArray(body.windows)) return undefined;
-  if (!text(body.plan)) return undefined;
-  const plan = body.plan === "free" ? "free" : (paidPlan(body.plan) ?? "other");
+  const plan = text(body.plan);
+  if (!plan) return undefined;
   const windows = body.windows.flatMap((window) => {
     const allowance = parseAllowance(window);
     const id = isRecord(window) ? text(window.id) : undefined;
@@ -374,10 +349,6 @@ function parseLimits(value: unknown): Pick<OctavoPlanUsage, "limits"> {
     subSessions > 0
     ? { limits: { parallelRequests, subSessions } }
     : {};
-}
-
-function paidPlan(value: unknown): OctavoPaidPlan | undefined {
-  return value === "plus" || value === "pro" ? value : undefined;
 }
 
 function parseAllowance(value: unknown): OctavoAllowance | undefined {
@@ -417,6 +388,6 @@ function parseSubscription(value: unknown): OctavoSubscription | null {
     status,
     renewsAt: isoTime(value.renewsAt) ?? null,
     endsAt: isoTime(value.endsAt) ?? null,
-    nextPlan: paidPlan(value.nextPlan) ?? null,
+    nextPlan: text(value.nextPlan) ?? null,
   };
 }

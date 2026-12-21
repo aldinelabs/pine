@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { OctavoPlanUsage } from "@/shared/aldineAccount";
+import { BUILT_IN_OCTAVO_CONTENT } from "@/shared/octavoContent";
 import { octavoPaceWarning } from "../octavoPace";
 
 const DAY = 86_400_000;
@@ -12,6 +13,7 @@ function level(
   elapsed: number,
   change: Partial<OctavoPlanUsage> = {},
   startsAt: string | null = new Date(START).toISOString(),
+  limits = BUILT_IN_OCTAVO_CONTENT.usageHints,
 ) {
   return octavoPaceWarning(
     {
@@ -28,6 +30,7 @@ function level(
       ...change,
     },
     START + LENGTH * elapsed,
+    limits,
   )?.level;
 }
 
@@ -44,6 +47,20 @@ describe("the warning about an Octavo allowance", () => {
     expect(level(90, 0.7)).toBe("low");
     expect(level(92, 0.95)).toBeUndefined();
     expect(level(100, 0.99)).toBe("used-up");
+  });
+
+  it("goes by the limits that Octavo sets", () => {
+    const limits = {
+      lowPercent: 80,
+      fastFromPercent: 30,
+      fastFactor: 2,
+      littleLeftPercent: 20,
+    };
+    const at = (used: number, elapsed: number) =>
+      level(used, elapsed, {}, undefined, limits);
+    expect(at(80, 0.7)).toBe("low");
+    expect(at(30, 0.15)).toBe("fast");
+    expect(at(60, 0.4)).toBeUndefined();
   });
 
   it("knows no pace without the start of the week", () => {

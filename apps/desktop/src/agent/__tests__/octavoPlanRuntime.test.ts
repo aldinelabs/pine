@@ -186,6 +186,10 @@ describe("the subscription strategy", () => {
     await runtime.prompt(id, "Hi");
     await ended(id);
     tessera.behavior.usage = { ...FAKE_USAGE, plan: "pro" };
+    runtime.setOctavoPlans({
+      plans: [{ id: "free", name: "Renamed", paid: false }],
+      littleLeftPercent: 100,
+    });
     events.length = 0;
     await runtime.prompt(id, "And now?");
     await ended(id);

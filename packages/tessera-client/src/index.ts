@@ -7,6 +7,17 @@ export {
   type TesseraConfig,
 } from "./config";
 export {
+  completeOctavoContent,
+  fetchOctavoContent,
+  fillOctavoContent,
+  parseOctavoContent,
+  type OctavoContent,
+  type OctavoContentPlan,
+  type OctavoNotes,
+  type OctavoServedContent,
+  type OctavoUsageHints,
+} from "./content";
+export {
   AccountError,
   OCTAVO_ERROR_CODES,
   OctavoError,
@@ -26,10 +37,7 @@ export {
   type OctavoAllowanceWindow,
   type OctavoCharge,
   type OctavoCreditPack,
-  type OctavoPaidPlan,
-  type OctavoPlan,
   type OctavoPlanLimits,
-  type OctavoPlanPrices,
   type OctavoPlanUsage,
   type OctavoPrices,
   type OctavoSubscription,

@@ -96,6 +96,16 @@ it("shows who is signed in, the plan and its use, and opens the settings", async
   expect(dialog()).toBeNull();
 });
 
+it("names a plan that is not listed only as Octavo", async () => {
+  const wrapper = await mountAccount(
+    { state: "signed-in", name: "Ada" },
+    { plan: "newer" },
+  );
+  expect(wrapper.get('[data-testid="sidebar-account-octavo"]').text()).toMatch(
+    /^Octavo/,
+  );
+});
+
 it("does not call an allowance used up that credits go on from", async () => {
   const windows = [{ id: "week", usedPercent: 100, resetsAt: null }];
   const status = { state: "signed-in", name: "Ada" } as const;

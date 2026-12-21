@@ -274,9 +274,6 @@ export default {
         "Aldine Account에 연결할 수 없어 서버의 로그인을 종료하지 못했습니다. 계정 페이지에서 종료할 수 있습니다.",
       manageAccount: "계정 관리",
       plan: "요금제",
-      free: "Free",
-      pro: "Pro",
-      plus: "Plus",
       choose: "{plan} 선택",
       upgrade: "{plan}로 업그레이드",
       switchTo: "{plan}로 변경",
@@ -298,10 +295,11 @@ export default {
       notCharged: "지금은 결제되지 않습니다.",
       effect: {
         upgrade:
-          "이번 달 남은 기간의 차액입니다. 이번 주 사용 한도는 남은 일수만큼 늘어나며, 초기화 날짜는 그대로입니다. 다음 주부터는 Pro의 전체 한도를 사용할 수 있습니다.",
+          "이번 달 남은 기간의 차액입니다. 이번 주 사용 한도는 남은 일수만큼 늘어나며, 초기화 날짜는 그대로입니다. 다음 주부터는 {plan}의 전체 한도를 사용할 수 있습니다.",
         switchTo:
-          "다음 갱신 전까지 Pro를 계속 사용하고, 그 후 Plus로 바뀝니다.",
-        stayOn: "Plus로의 변경이 취소되고 계속 Pro로 갱신됩니다.",
+          "다음 갱신 전까지 {current} 요금제를 계속 사용하고, 그 후 {plan} 요금제로 바뀝니다.",
+        stayOn:
+          "{next} 요금제로의 변경이 취소되고 계속 {plan} 요금제로 갱신됩니다.",
         resume:
           "구독이 재개되어 {date}부터 {plan} 요금제로 다시 자동 갱신됩니다.",
       },
@@ -353,7 +351,7 @@ export default {
           "이 시스템에는 로그인 정보를 안전하게 보관할 곳이 없어 로그인할 수 없습니다.",
         blocked: "Octavo가 이 계정의 접근을 중단했습니다.",
         "plan-closed":
-          "지금은 새 계정에서 Free를 사용할 수 없습니다. Plus, Pro 또는 사용 크레딧으로 바로 시작할 수 있습니다.",
+          "지금은 새 계정에서 Free를 사용할 수 없습니다. 유료 요금제 또는 사용 크레딧으로 바로 시작할 수 있습니다.",
         "no-access":
           "이 로그인에는 Octavo가 포함되지 않습니다. 로그아웃한 다음 다시 로그인하세요.",
         "already-subscribed":
@@ -377,7 +375,7 @@ export default {
           "이 로그인에는 Octavo가 포함되지 않습니다. 설정 › Octavo에서 Aldine Account를 로그아웃한 다음 다시 로그인하세요.",
         account_blocked: "Octavo가 이 Aldine Account의 접근을 중단했습니다.",
         plan_closed:
-          "지금은 새 계정에서 Octavo Free를 사용할 수 없습니다. 설정 › Octavo에서 Plus, Pro 또는 사용 크레딧으로 바로 시작할 수 있습니다.",
+          "지금은 새 계정에서 Octavo Free를 사용할 수 없습니다. 설정 › Octavo에서 유료 요금제 또는 사용 크레딧으로 바로 시작할 수 있습니다.",
         invalid_request: "Octavo가 이 요청을 받아들일 수 없습니다.",
         context_length_exceeded:
           "이 대화는 모델이 처리하기에 너무 깁니다. 컨텍스트를 압축하거나 컨텍스트 창이 더 큰 모델을 선택하세요.",
@@ -1336,7 +1334,6 @@ export default {
       low: "Octavo 사용 한도가 {left}만 남았습니다.",
       "used-up": "Octavo 사용 한도를 모두 사용했습니다.",
       subscribe: "Octavo 구독",
-      upgrade: "Pro로 업그레이드",
       buyCredits: "크레딧 구매",
     },
     sideChat: {

@@ -25,6 +25,7 @@ import { Spinner } from "@/components/ui/spinner";
 import UsageRing from "@/components/UsageRing.vue";
 import UserAvatar from "@/components/users/UserAvatar.vue";
 import { useOctavoAllowanceFormat } from "@/composables/useOctavoAllowanceFormat";
+import { useOctavoContent } from "@/composables/useOctavoContent";
 import { isDesktopClient } from "@/lib/clientRuntime";
 import type { AldineAccountProblem } from "@/shared/aldineAccount";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
@@ -40,6 +41,7 @@ const RELOAD_MS = 5 * 60_000;
 const { t } = useI18n();
 const store = useAldineAccountStore();
 const { formatPercent } = useOctavoAllowanceFormat();
+const { planName } = useOctavoContent();
 const isDesktop = isDesktopClient();
 const isAsking = ref(false);
 
@@ -69,10 +71,7 @@ watch(
 const octavo = computed(() => {
   const { usage } = store;
   if (!usage) return undefined;
-  const plan =
-    usage.plan === "other"
-      ? "Octavo"
-      : t(`preferences.aldineAccount.${usage.plan}`);
+  const plan = planName(usage.plan) ?? "Octavo";
   if (usage.closed) return { plan };
   const percent = Math.max(
     ...usage.windows.map(({ usedPercent }) => usedPercent),

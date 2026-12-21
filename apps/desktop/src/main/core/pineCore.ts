@@ -69,6 +69,8 @@ import { PineRequestRouter, type PineRequestHandler } from "../requestRouter";
 import { RuntimeDiagnostics } from "../runtimeDiagnostics";
 import { WebCredentials } from "../webCredentials";
 import { AldineAccount, aldineAccountConfig } from "../aldineAccount";
+import { OctavoContentService } from "../octavoContent";
+import { octavoPlanFacts } from "../../shared/octavoContent";
 import { ALDINE_ACCOUNT_CHANGED_CHANNEL } from "../../shared/aldineAccount";
 import { WebAccessStore } from "../webAccess";
 import { WebApplication } from "../webApplication";
@@ -169,6 +171,8 @@ export class PineCore {
   readonly assistant: AssistantService;
   /** Undefined while Pine knows no account service; see `aldineAccountConfig`. */
   readonly account: AldineAccount | undefined;
+  /** Comes with `account`. */
+  readonly octavoContent: OctavoContentService | undefined;
   readonly presentedFiles = new PresentedFileRegistry();
   readonly workbenchStateRequests = new WorkbenchStateRequests();
   readonly exchangeRates = new ExchangeRateService();
@@ -273,11 +277,21 @@ export class PineCore {
 
   /** Gives the agent Octavo's models and web search, or takes them away. */
   private async followAccount(signedIn: boolean): Promise<void> {
+    if (signedIn) await this.provideOctavoPlans();
     await this.agentHost.setOctavoAccount(
       signedIn && this.account
         ? { octavoUrl: this.account.octavoUrl }
         : undefined,
     );
+  }
+
+  /** The last known plans at once, and Octavo's answer when it comes. */
+  private async provideOctavoPlans(): Promise<void> {
+    const content = this.octavoContent;
+    // Any language does: the agent gets only what is the same in all.
+    const last = await content?.last("en-US");
+    if (last) await this.agentHost.setOctavoPlans(octavoPlanFacts(last));
+    void content?.latest("en-US");
   }
 
   private constructor(
@@ -338,6 +352,15 @@ export class PineCore {
         },
       });
       this.account = account;
+      this.octavoContent = new OctavoContentService({
+        octavoUrl: accountConfig.octavoUrl,
+        directory: host.dataDirectory,
+        fetch: (url, init) => host.fetch(url, init),
+        onContent: (content) =>
+          void this.agentHost
+            .setOctavoPlans(octavoPlanFacts(content))
+            .catch(() => undefined),
+      });
       this.agentHost.provideAccessTokens((rejected) =>
         account.accessToken(rejected),
       );

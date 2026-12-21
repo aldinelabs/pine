@@ -7,13 +7,13 @@ import {
   PREVIEW_ALDINE_ACCOUNT_PLAN_CHANNEL,
   GET_ALDINE_ACCOUNT_CHANNEL,
   GET_ALDINE_ACCOUNT_CREDIT_PACKS_CHANNEL,
-  GET_ALDINE_ACCOUNT_PLANS_CHANNEL,
   GET_ALDINE_ACCOUNT_USAGE_CHANNEL,
   OPEN_ALDINE_ACCOUNT_PAGE_CHANNEL,
   SIGN_IN_ALDINE_ACCOUNT_CHANNEL,
   SIGN_OUT_ALDINE_ACCOUNT_CHANNEL,
   type AldineAccountStatus,
 } from "../shared/aldineAccount";
+import { GET_OCTAVO_CONTENT_CHANNEL } from "../shared/octavoContent";
 import {
   GET_NETWORK_PROXY_CHANNEL,
   SET_NETWORK_PROXY_CHANNEL,
@@ -674,7 +674,8 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
       signOut: () => transport.invoke(SIGN_OUT_ALDINE_ACCOUNT_CHANNEL),
       openPage: (page) =>
         transport.invoke(OPEN_ALDINE_ACCOUNT_PAGE_CHANNEL, page),
-      plans: () => transport.invoke(GET_ALDINE_ACCOUNT_PLANS_CHANNEL),
+      content: (request) =>
+        transport.invoke(GET_OCTAVO_CONTENT_CHANNEL, request),
       checkout: (plan) =>
         transport.invoke(CHECKOUT_ALDINE_ACCOUNT_PLAN_CHANNEL, plan),
       previewPlan: (plan) =>

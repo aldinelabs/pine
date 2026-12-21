@@ -25,6 +25,7 @@ import { dataOf } from "./octavo";
 import {
   accountFailureOf,
   failureOf,
+  noticesOf,
   type OctavoAccountAccess,
 } from "./octavoAccount";
 
@@ -213,7 +214,7 @@ function nameOf(entry: Entry) {
     id: entry.id,
     name: typeof entry.name === "string" && entry.name ? entry.name : entry.id,
     ...PROVIDER,
-    ...(entry.retains_data === true ? { retainsData: true } : {}),
+    ...noticesOf(entry),
     ...(isPineModelTier(entry.badge) ? { tier: entry.badge } : {}),
   };
 }

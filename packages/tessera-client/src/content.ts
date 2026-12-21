@@ -1,0 +1,201 @@
+import type { Fetch } from "./config";
+import { isRecord, readJson, text } from "./json";
+import { parsePrices, type OctavoPrices } from "./octavo";
+
+/** One plan as Octavo describes it to people. Its `id` is opaque. */
+export interface OctavoContentPlan {
+  id: string;
+  /** Without "Octavo", and the same in every language. */
+  name: string;
+  paid: boolean;
+  /** Its usage as a multiple of Free's. */
+  timesFree: number | null;
+  /** The usage as a whole phrase. */
+  usage: string | null;
+  /** For a month; null when Octavo does not know now, and for Free. */
+  prices: OctavoPrices | null;
+}
+
+/** Plain text; null for a note that is not to be shown. */
+export interface OctavoNotes {
+  planValue: string | null;
+  planPrice: string | null;
+  credits: string | null;
+}
+
+/** When to say that an allowance runs out, in percent of it. */
+export interface OctavoUsageHints {
+  lowPercent: number;
+  fastFromPercent: number;
+  /** Used up this many times faster than time passes. */
+  fastFactor: number;
+  littleLeftPercent: number;
+}
+
+/** What Octavo wants shown about itself, in one language. */
+export interface OctavoContent {
+  /** From the smallest to the largest. */
+  plans: OctavoContentPlan[];
+  notes: OctavoNotes;
+  /** The sentence for each name in a model's `notices`. */
+  modelNotices: Record<string, string>;
+  usageHints: OctavoUsageHints;
+}
+
+/** The readable part of an answer. What is missing comes from an older one. */
+export interface OctavoServedContent {
+  plans?: (Pick<OctavoContentPlan, "id"> & Partial<OctavoContentPlan>)[];
+  notes?: OctavoNotes;
+  modelNotices?: Record<string, string>;
+  usageHints?: Partial<OctavoUsageHints>;
+}
+
+const REQUEST_TIMEOUT_MS = 10_000;
+const DEFAULT_MAX_AGE_S = 300;
+
+/** Reads the content. Anyone may, so no token is sent. */
+export async function fetchOctavoContent(
+  octavoUrl: string,
+  locale: string,
+  fetch: Fetch,
+): Promise<{ content: OctavoServedContent; maxAgeMs: number }> {
+  const response = await fetch(
+    `${octavoUrl}/v1/content?locale=${encodeURIComponent(locale)}`,
+    {
+      cache: "no-store",
+      credentials: "omit",
+      headers: { Accept: "application/json" },
+      redirect: "error",
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    },
+  );
+  if (!response.ok)
+    throw new Error(`Octavo's content returned HTTP ${response.status}.`);
+  const content = parseOctavoContent(await readJson(response));
+  if (!content) throw new Error("Octavo's content is not valid.");
+  const maxAge = /\bmax-age=(\d{1,6})\b/.exec(
+    response.headers.get("cache-control") ?? "",
+  )?.[1];
+  return { content, maxAgeMs: Number(maxAge ?? DEFAULT_MAX_AGE_S) * 1_000 };
+}
+
+/** Undefined when nothing of it can be read. */
+export function parseOctavoContent(
+  body: unknown,
+): OctavoServedContent | undefined {
+  if (!isRecord(body)) return undefined;
+  const plans = parsePlans(body.plans);
+  const usageHints = parseUsageHints(body.usageHints);
+  const { notes, modelNotices } = body;
+  const content: OctavoServedContent = {
+    ...(plans.length > 0 ? { plans } : {}),
+    ...(isRecord(notes)
+      ? {
+          notes: {
+            planValue: text(notes.planValue) ?? null,
+            planPrice: text(notes.planPrice) ?? null,
+            credits: text(notes.credits) ?? null,
+          },
+        }
+      : {}),
+    ...(isRecord(modelNotices)
+      ? {
+          modelNotices: Object.fromEntries(
+            Object.entries(modelNotices).filter(
+              (entry): entry is [string, string] =>
+                text(entry[1]) !== undefined,
+            ),
+          ),
+        }
+      : {}),
+    ...(Object.keys(usageHints).length > 0 ? { usageHints } : {}),
+  };
+  return Object.keys(content).length > 0 ? content : undefined;
+}
+
+/** Puts `older` in each place that `content` leaves open. */
+export function fillOctavoContent(
+  content: OctavoServedContent,
+  older: OctavoServedContent,
+): OctavoServedContent {
+  return {
+    ...older,
+    ...content,
+    ...(content.plans
+      ? {
+          plans: content.plans.map((plan) => ({
+            ...older.plans?.find(({ id }) => id === plan.id),
+            ...plan,
+          })),
+        }
+      : {}),
+    modelNotices: { ...older.modelNotices, ...content.modelNotices },
+    usageHints: { ...older.usageHints, ...content.usageHints },
+  };
+}
+
+/** The content with the client's own copy where Octavo's has a gap. */
+export function completeOctavoContent(
+  content: OctavoServedContent | undefined,
+  builtIn: OctavoContent,
+): OctavoContent {
+  if (!content) return builtIn;
+  const filled = fillOctavoContent(content, builtIn);
+  const plans = (filled.plans ?? []).flatMap(
+    ({ id, name, paid, timesFree = null, usage = null, prices = null }) =>
+      // Without these a plan can be neither named nor sold.
+      name !== undefined && paid !== undefined
+        ? [{ id, name, paid, timesFree, usage, prices }]
+        : [],
+  );
+  return {
+    plans: plans.length > 0 ? plans : builtIn.plans,
+    notes: filled.notes ?? builtIn.notes,
+    modelNotices: filled.modelNotices ?? {},
+    usageHints: { ...builtIn.usageHints, ...filled.usageHints },
+  };
+}
+
+function parsePlans(value: unknown): NonNullable<OctavoServedContent["plans"]> {
+  if (!Array.isArray(value)) return [];
+  const plans = new Map<
+    string,
+    NonNullable<OctavoServedContent["plans"]>[number]
+  >();
+  for (const entry of value as unknown[]) {
+    const id = isRecord(entry) ? text(entry.id) : undefined;
+    if (!isRecord(entry) || !id || plans.has(id)) continue;
+    const { paid, timesFree, prices } = entry;
+    const name = text(entry.name);
+    const usage = entry.usage === null ? null : text(entry.usage);
+    const parsedPrices = parsePrices(prices);
+    plans.set(id, {
+      id,
+      ...(name ? { name } : {}),
+      ...(typeof paid === "boolean" ? { paid } : {}),
+      ...(timesFree === null || isPositive(timesFree) ? { timesFree } : {}),
+      ...(usage !== undefined ? { usage } : {}),
+      ...(prices === null || parsedPrices ? { prices: parsedPrices } : {}),
+    });
+  }
+  return [...plans.values()];
+}
+
+function parseUsageHints(value: unknown): Partial<OctavoUsageHints> {
+  if (!isRecord(value)) return {};
+  const percents = (
+    ["lowPercent", "fastFromPercent", "littleLeftPercent"] as const
+  ).flatMap((name) => {
+    const percent = value[name];
+    return typeof percent === "number" && percent >= 0 && percent <= 100
+      ? [[name, percent] as const]
+      : [];
+  });
+  return {
+    ...Object.fromEntries(percents),
+    ...(isPositive(value.fastFactor) ? { fastFactor: value.fastFactor } : {}),
+  };
+}
+
+const isPositive = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value) && value > 0;

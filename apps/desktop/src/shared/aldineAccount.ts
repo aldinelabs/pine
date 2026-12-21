@@ -1,19 +1,18 @@
 import type {
   OctavoCharge,
   OctavoCreditPack,
-  OctavoPaidPlan,
-  OctavoPlanPrices,
   OctavoPlanUsage,
 } from "@pine/tessera-client";
+import type {
+  OctavoContentRequest,
+  OctavoServedContent,
+} from "./octavoContent";
 
 export type {
   OctavoAllowance,
   OctavoAllowanceWindow,
   OctavoCharge,
   OctavoCreditPack,
-  OctavoPaidPlan,
-  OctavoPlan,
-  OctavoPlanPrices,
   OctavoPlanUsage,
   OctavoPrices,
   OctavoSubscription,
@@ -37,7 +36,6 @@ export const PREVIEW_ALDINE_ACCOUNT_PLAN_CHANNEL =
   "aldine-account:preview-plan" as const;
 export const CHANGE_ALDINE_ACCOUNT_PLAN_CHANNEL =
   "aldine-account:change-plan" as const;
-export const GET_ALDINE_ACCOUNT_PLANS_CHANNEL = "aldine-account:plans" as const;
 export const GET_ALDINE_ACCOUNT_CREDIT_PACKS_CHANNEL =
   "aldine-account:credit-packs" as const;
 export const BUY_ALDINE_ACCOUNT_CREDITS_CHANNEL =
@@ -102,10 +100,6 @@ export type AldineAccountPlanPreview =
   | { ok: true; charge: OctavoCharge | null }
   | { ok: false; problem: AldineAccountProblem };
 
-export type AldineAccountPlans =
-  | { ok: true; plans: OctavoPlanPrices[] }
-  | { ok: false; problem: AldineAccountProblem };
-
 export type AldineAccountCreditPacks =
   | { ok: true; packs: OctavoCreditPack[] }
   | { ok: false; problem: AldineAccountProblem };
@@ -120,13 +114,15 @@ export interface AldineAccountApi {
   cancelSignIn: () => Promise<void>;
   signOut: () => Promise<SignOutAldineAccountResult>;
   openPage: (page: AldineAccountPage) => Promise<AldineAccountResult>;
-  /** The prices of the paid plans. */
-  plans: () => Promise<AldineAccountPlans>;
+  /** What Octavo wants shown about itself; null before it was ever read. */
+  content: (
+    request: OctavoContentRequest,
+  ) => Promise<OctavoServedContent | null>;
   /** Opens the payment page for a first subscription. */
-  checkout: (plan: OctavoPaidPlan) => Promise<AldineAccountResult>;
-  previewPlan: (plan: OctavoPaidPlan) => Promise<AldineAccountPlanPreview>;
+  checkout: (plan: string) => Promise<AldineAccountResult>;
+  previewPlan: (plan: string) => Promise<AldineAccountPlanPreview>;
   /** Changes the subscription, charging what `previewPlan` told. */
-  changePlan: (plan: OctavoPaidPlan) => Promise<AldineAccountResult>;
+  changePlan: (plan: string) => Promise<AldineAccountResult>;
   creditPacks: () => Promise<AldineAccountCreditPacks>;
   /** Opens the payment page for the pack with that many Usage Credits. */
   buyCredits: (credits: number) => Promise<AldineAccountResult>;

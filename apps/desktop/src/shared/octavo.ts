@@ -1,5 +1,3 @@
-import type { OctavoPaidPlan } from "@pine/tessera-client";
-
 /** Octavo is Aldine's inference service: an OpenAI-compatible gateway. */
 export const OCTAVO_PROVIDER_ID = "octavo";
 export const OCTAVO_PROVIDER_NAME = "Octavo by Aldine";
@@ -20,21 +18,26 @@ export function isOctavoProvider(providerId: string): boolean {
   );
 }
 
-/** What can be bought in Settings › Octavo. */
-export type OctavoOffer = OctavoPaidPlan | "credits";
+/** What can be bought in Settings › Octavo: the `id` of a plan, or "credits". */
+export type OctavoOffer = string;
 
 const PLAN_LINK = "pine://settings/octavo?plan=";
 
 /** A link in a reply that opens Settings › Octavo at a plan. */
-export function octavoPlanLink(plan: OctavoPaidPlan): string {
-  return `${PLAN_LINK}${plan}`;
+export function octavoPlanLink(plan: string): string {
+  return `${PLAN_LINK}${encodeURIComponent(plan)}`;
 }
 
 /** The plan such a link names; undefined for any other link. */
-export function planOfLink(href: string): OctavoPaidPlan | undefined {
-  return (["plus", "pro"] as const).find(
-    (plan) => href.trim() === octavoPlanLink(plan),
-  );
+export function planOfLink(href: string): string | undefined {
+  const link = href.trim();
+  if (!link.startsWith(PLAN_LINK)) return undefined;
+  try {
+    const plan = decodeURIComponent(link.slice(PLAN_LINK.length));
+    return plan && octavoPlanLink(plan) === link ? plan : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export const GET_OCTAVO_USAGE_CHANNEL = "octavo:usage" as const;

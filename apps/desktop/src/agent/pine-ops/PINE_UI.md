@@ -97,7 +97,9 @@ click.
   It names the share used or left and the reset, and never shows while Usage
   Credits remain, as they pay from then on. Its buttons open Settings ›
   Octavo with the plan or the credits outlined: "Subscribe" and "Buy credits"
-  on Free, "Upgrade to Pro" and "Buy credits" on Plus, "Buy credits" on Pro.
+  on Free, "Upgrade to" the next larger plan and "Buy credits" on a paid plan,
+  "Buy credits" alone on the largest. From which share on it shows is set by
+  Octavo and can change.
   "Got it" hides it until the next reset, a change of plan, or until it gets
   worse. Guide buttons off does not hide it.
 - Phone layout: below a phone-sized width (also when Pine is opened on a
@@ -239,7 +241,7 @@ Session list, one collapsible group per project, below Pinned:
 
 Footer: the Aldine Account, missing where Pine knows no account service.
 Signed in, one row with the person's picture (the first letter of their name
-when they have none or it does not load), the name, and at its end the plan (Free, Plus or Pro) beside a ring like the composer's context
+when they have none or it does not load), the name, and at its end the plan (such as Free, Plus or Pro) beside a ring like the composer's context
 usage ring, which fills with the share of the Octavo allowance used. Pointing at
 it shows the figure ("42% used", or "Using credits" while Usage Credits pay
 instead); plan and ring turn red once the allowance is used up. Clicking the row opens
@@ -828,16 +830,16 @@ From top to bottom:
      limits how many sub-sessions run at once: 1 on Free, 3 on Plus, 8 on
      Pro; more wait in line and start by themselves as others finish. The
      agent decides when to start them, with the plan in mind. Which model
-     they use when the user names none: Octavo's default model on Free and
-     Plus, the conversation's own on Pro. Pine also runs up to 3, 8 or 20
+     they use when the user names none: the conversation's own on the largest
+     plan, and Octavo's default model on the smaller ones. Pine also runs up to 3, 8 or 20
      requests to Octavo at once by plan, and lets the rest wait. The numbers
      come from Octavo and can change. When a conversation starts to use
      such a model, Pine tells the agent the plan and the percentage of the
      allowance left, and leaves it to the agent how to plan the work with
      that. When the user switches to a model of another service, Pine tells
      the agent that this no longer applies. The percentage is not updated later in the conversation, so
-     Settings › Octavo has the current figure. On Free and Plus the agent may
-     mention a larger plan, once at most, when the plan clearly holds the task
+     Settings › Octavo has the current figure. Below the largest plan the agent may
+     mention a larger one, once at most, when the plan clearly holds the task
      back. Conversations on other services have none of these limits.
      The agent can list a
      session's parent, sub-sessions and siblings, see what a running one is
@@ -1570,7 +1572,10 @@ the user opens themselves do not pulse.
     and changed. Pine shows the change when the user comes back to it.
     Signed in, the page also has:
 
-    - Plan: the present plan ("Octavo Free", "Octavo Plus" or "Octavo Pro")
+    - Plan: the plans, their names, usage and prices, and the notes below them
+      come from Octavo and can change without an update of Pine; without a
+      connection Pine shows what it read last. This describes Free, Plus and
+      Pro, and any other plan works the same way. First the present plan ("Octavo Free", "Octavo Plus" or "Octavo Pro")
       with a line that says when it renews, ends or changes to Plus, that the
       last payment failed, that it is paused, or that the paid plan is not
       active right now. An account with a subscription has "Manage
@@ -1583,7 +1588,7 @@ the user opens themselves do not pulse.
       before tax, in the currency chosen in General when there is a price set
       for it and otherwise in US dollars, never converted; the buyer's country
       decides the currency and tax that are charged, so the payment page can
-      differ. A price that cannot be read is left out. On Free, "Choose
+      differ. A price that is not known is left out. On Free, "Choose
       Plus" and "Choose Pro" open the payment page in the browser. On Plus,
       "Upgrade to Pro" first asks, showing the exact amount: "Pay" charges the
       saved payment method at once, without another page, and Pro starts within
@@ -1597,8 +1602,8 @@ the user opens themselves do not pulse.
       plan of the next renewal. These
       buttons are missing while the subscription is paused or unpaid.
       What went wrong, such as a declined payment, shows in red below the
-      list. When Free takes no new accounts, the page says so and offers Plus,
-      Pro and Usage Credits, and Usage is hidden until some are bought.
+      list. When Free takes no new accounts, the page says so and offers the
+      paid plans and Usage Credits, and Usage is hidden until some are bought.
     - Usage, below the present plan's name: "Weekly allowance", which conversations and web searches use
       together, with the share used, a bar and when it resets, then when it was
       last updated and Refresh. Plans are paid by the month, and each month is
@@ -1923,7 +1928,8 @@ the user opens themselves do not pulse.
   makes the model (Google, OpenAI, Black Forest Labs, …), or a generic shield,
   image or video icon when Pine doesn't recognize the maker. "The provider
   keeps prompts and results for a time" below a model's ID marks an Octavo
-  model whose provider does not delete them at once. Octavo's
+  model whose provider does not delete them at once. Octavo decides which of
+  its models, chat models included, carry such a note and what it says. Octavo's
   models keep Octavo's order, its default first. Octavo's specialized models
   are only for work such as titles and approvals: they appear in those pickers
   but not in the Model menu, Browse all models… or the Default model's picker.
