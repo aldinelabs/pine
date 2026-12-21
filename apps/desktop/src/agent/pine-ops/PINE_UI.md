@@ -419,7 +419,10 @@ From top to bottom:
      its newest line, until the user scrolls up in it (back at the bottom, it
      follows again). When that reasoning ends, the panel folds up smoothly as
      "Thinking (…)" fades into the one line; with reduced motion enabled, it
-     changes at once. While the turn works, the open panel scrolls smoothly to each
+     changes at once. A block that only thought and called no tool shows its
+     whole reasoning in the open panel instead, with its paragraphs and
+     lists as in Verbose, also while it is written; should a tool call
+     follow, it folds into the one line. While the turn works, the open panel scrolls smoothly to each
      new step, until the user scrolls up in it (back at the bottom, it
      follows again), and its last row says what is going on now: the running
      tool call, the reasoning being written, "Writing",

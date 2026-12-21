@@ -406,6 +406,17 @@ function handlePanelWheel(event: WheelEvent): void {
 }
 
 /**
+ * The block has only thought so far. Its panel then shows the whole text as
+ * the verbose transcript does, as there are no other steps to list.
+ */
+const showsThinkingInFull = computed(
+  () =>
+    steps.value.length > 0 &&
+    steps.value.every((entry) => entry.kind === "thinking") &&
+    activity.value?.kind !== "preparing",
+);
+
+/**
  * What the panel's last row says is going on now. Thinking being written and
  * a running tool call are already the last step, so they need no such row,
  * unless the next call is being written; between steps the row stays as
@@ -662,6 +673,7 @@ const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
                 :thinking="entry.thinking"
                 :streaming="entry.live"
                 :started-at="entry.startedAt"
+                :full="showsThinkingInFull"
               />
               <!-- In the reply's size, grey among the step markers, with its
                  icon and text in their columns. The icon's box is as tall
@@ -690,7 +702,7 @@ const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
             </template>
             <!-- In the steps' columns. -->
             <Marker
-              v-if="currentStep"
+              v-if="currentStep && !showsThinkingInFull"
               data-slot="work-block-current"
               class="py-1"
             >

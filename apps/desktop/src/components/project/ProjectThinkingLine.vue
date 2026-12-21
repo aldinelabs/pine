@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import DialogScrollArea from "@/components/dialogs/DialogScrollArea.vue";
 import MarkdownContent from "@/components/markdown/MarkdownContent.vue";
@@ -23,19 +23,33 @@ import ProjectWorkThinkingLabel from "./ProjectWorkThinkingLabel.vue";
  * The line is cut off at the end and opens the whole run in a dialog. It
  * shows no icon, so among the tool steps, each led by its kind icon, the
  * model's own thoughts read apart from what it did; an empty icon slot keeps
- * its text in line with theirs.
+ * its text in line with theirs. While a block has nothing but thinking
+ * (`full`), the whole text shows as in the verbose transcript instead, and
+ * folds into the line should a tool call follow.
  */
 const props = defineProps<{
   thinking: string;
   /** Still being written. */
   streaming?: boolean;
   startedAt?: number;
+  /** Shows the whole text, written or not. */
+  full?: boolean;
 }>();
 const { t } = useI18n();
 const open = ref(false);
 const isStreaming = computed(() => !!props.streaming);
 /** Matches the 500ms grid-rows collapse transition below. */
-const isPanelMounted = useMountedWhileOpen(isStreaming, 500);
+const isPanelOpen = computed(() => isStreaming.value || props.full);
+const isPanelMounted = useMountedWhileOpen(isPanelOpen, 500);
+/** Keeps its look while it folds away, so the text does not move sideways. */
+const isPanelFull = ref(props.full);
+watch(
+  [isPanelOpen, () => props.full],
+  ([isOpen, full]) => {
+    if (isOpen) isPanelFull.value = full;
+  },
+  { flush: "sync" },
+);
 
 /** The run as one line of plain text, without Markdown marks. */
 const line = computed(() =>
@@ -57,7 +71,7 @@ const line = computed(() =>
       leave-to-class="opacity-0"
     >
       <Marker
-        v-if="isStreaming"
+        v-if="isStreaming && !full"
         key="timer"
         data-slot="work-thinking-timer"
         class="py-1"
@@ -68,7 +82,7 @@ const line = computed(() =>
         </MarkerContent>
       </Marker>
       <Marker
-        v-else
+        v-else-if="!full"
         key="line"
         as="button"
         type="button"
@@ -84,18 +98,20 @@ const line = computed(() =>
     <div
       v-if="isPanelMounted"
       data-slot="work-thinking-fold"
-      class="grid pl-6 transition-[grid-template-rows,opacity] duration-500 ease-out-expo motion-reduce:transition-none"
-      :class="
-        isStreaming
+      class="grid transition-[grid-template-rows,opacity] duration-500 ease-out-expo motion-reduce:transition-none"
+      :class="[
+        !isPanelFull && 'pl-6',
+        isPanelOpen
           ? 'grid-rows-[1fr] opacity-100'
-          : 'grid-rows-[0fr] opacity-0'
-      "
-      :aria-hidden="!isStreaming"
+          : 'grid-rows-[0fr] opacity-0',
+      ]"
+      :aria-hidden="!isPanelOpen"
     >
       <div class="min-h-0 overflow-hidden">
         <ProjectLiveThinkingPanel
           :thinking="thinking"
           :streaming="isStreaming"
+          :full="isPanelFull"
         />
       </div>
     </div>

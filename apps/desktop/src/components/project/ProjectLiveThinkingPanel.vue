@@ -13,7 +13,12 @@ import {
  * panel does (ProjectThinkingMarker). It stays in blocks when the run ends,
  * so nothing is laid out again while its parent folds it away.
  */
-const props = defineProps<{ thinking: string; streaming: boolean }>();
+const props = defineProps<{
+  thinking: string;
+  streaming: boolean;
+  /** At its full height, for a panel around it to scroll. */
+  full?: boolean;
+}>();
 
 const streaming = toRef(props, "streaming");
 const { blockItems, start } = useThinkingBlockView(
@@ -39,7 +44,10 @@ const scrollableAttr = follow.scrollableAttr;
     ref="panel"
     data-slot="work-thinking-panel"
     :data-scrollable="scrollableAttr"
-    class="following-panel-fade no-scrollbar max-h-36 overflow-y-auto text-sm text-muted-foreground"
+    class="text-sm text-muted-foreground"
+    :class="
+      !full && 'following-panel-fade no-scrollbar max-h-36 overflow-y-auto'
+    "
     @scroll.passive="follow.handleScroll"
     @wheel.passive="follow.markUserIntent"
     @touchstart.passive="follow.markUserIntent"

@@ -315,6 +315,44 @@ describe("ProjectWorkBlock", () => {
     wrapper.unmount();
   });
 
+  it("shows thinking in full until a tool call follows", async () => {
+    const thought = {
+      kind: "thinking" as const,
+      key: "a1:0",
+      thinking: "First idea.\n\nSecond idea.",
+    };
+    const wrapper = mountBlock({
+      key: "a1:0",
+      live: false,
+      entries: [thought],
+    });
+    await wrapper.get('[data-slot="work-block-header"]').trigger("click");
+    const line = () => wrapper.find('[data-slot="work-thinking-line"]');
+    const fold = () =>
+      wrapper.get('[data-slot="work-thinking-fold"]').classes();
+    expect(line().exists()).toBe(false);
+    expect(fold()).toContain("grid-rows-[1fr]");
+    expect(fold()).not.toContain("pl-6");
+    expect(wrapper.get('[data-slot="work-thinking-panel"]').text()).toContain(
+      "Second idea.",
+    );
+
+    await wrapper.setProps({
+      segment: {
+        key: "a1:0",
+        live: true,
+        entries: [thought],
+        activity: { kind: "preparing", key: "a1:1" },
+      },
+    });
+    expect(line().text()).toBe("First idea. Second idea.");
+    expect(fold()).toContain("grid-rows-[0fr]");
+    expect(wrapper.find('[data-slot="work-block-current"]').exists()).toBe(
+      true,
+    );
+    wrapper.unmount();
+  });
+
   it("shows a row for each other call made along with the latest", async () => {
     const entry = (n: number) => ({
       kind: "tool" as const,
