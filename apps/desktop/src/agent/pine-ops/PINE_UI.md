@@ -661,8 +661,7 @@ From top to bottom:
      shortcut beside it. Once the session has started it sits left of the
      action button (also while the agent works, for a steering message), as
      an outlined pill holding its sparkles icon and a "⌘↵" (Windows and
-     Linux: "Ctrl ↵") key, in muted grey like a new session's project
-     picker; the pill sits as far from the action button as the action
+     Linux: "Ctrl ↵") key, in the same gradient; the pill sits as far from the action button as the action
      button is from the composer's edge. Hovering it or reaching it with Tab blurs the key away in place
      and brings in the label "Optimize prompt" in the gradient as the button
      widens to the left, over the end of the text box without moving

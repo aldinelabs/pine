@@ -17,13 +17,13 @@ import { cn } from "@/lib/utils";
 
 /**
  * The composer's Optimize prompt button, or Undo optimization after a
- * rewrite. Below a draft's input (`footer`) it has a sparkles icon and a
- * gradient label, and holding Cmd/Ctrl shows its Cmd/Ctrl+Enter shortcut
- * beside it. Beside Send in a session (`inline`) it is muted like the
- * draft's project picker and rests as its icon and Cmd/Ctrl+Enter keys. On
- * hover or keyboard focus (and while optimizing) the keys blur and shrink
- * away in place, then the label sharpens in as the button widens leftwards
- * over the text box rather than pushing it, so nothing beside it moves.
+ * rewrite. Its sparkles icon, label and keys are in Pine's spectrum. Below a
+ * draft's input (`footer`) it shows its label, and holding Cmd/Ctrl shows its
+ * Cmd/Ctrl+Enter shortcut beside it. Beside Send in a session (`inline`) it
+ * rests as its icon and Cmd/Ctrl+Enter keys. On hover or keyboard focus (and
+ * while optimizing) the keys blur and shrink away in place, then the label
+ * sharpens in as the button widens leftwards over the text box rather than
+ * pushing it, so nothing beside it moves.
  */
 const props = withDefaults(
   defineProps<{
@@ -39,14 +39,14 @@ const emit = defineEmits<{ optimize: []; undo: [] }>();
 const { t } = useI18n();
 const isInline = computed(() => props.placement === "inline");
 const buttonClass = computed(() =>
-  // Inline, the spectrum shows only on hover, so the button stays quiet
-  // beside Send until it is reached for. Its text stays muted on hover so
-  // the spectrum can fade over it and back without a flash of foreground.
-  isInline.value
-    ? "composer-optimize-inline group/optimize absolute inset-y-0 right-0 my-auto w-max gap-0 text-muted-foreground hover:text-muted-foreground"
-    : // Below the composer, a running optimization keeps its flowing label
-      // at full strength; the button is still disabled.
-      cn("min-w-0", props.isRewriting && "disabled:opacity-100"),
+  cn(
+    isInline.value
+      ? "composer-optimize-inline absolute inset-y-0 right-0 my-auto w-max gap-0 text-muted-foreground hover:text-muted-foreground"
+      : "min-w-0",
+    // A running optimization keeps its flowing label at full strength; the
+    // button is still disabled.
+    props.isRewriting && "disabled:opacity-100",
+  ),
 );
 const showShortcutHints = useShortcutHints();
 const isMac = (window.pine?.platform ?? "darwin") === "darwin";
@@ -115,13 +115,7 @@ const labelClass = computed(() =>
     // Inline, the label keeps its full width inside its track, so it
     // is revealed rather than cut short with an ellipsis.
     isInline.value ? "whitespace-nowrap" : "truncate",
-    isInline.value
-      ? props.isRewriting
-        ? "shimmer"
-        : "composer-optimize-hover-spectrum"
-      : props.isRewriting
-        ? "text-spectrum-flow"
-        : "text-spectrum",
+    props.isRewriting ? "text-spectrum-flow" : "text-spectrum",
   ),
 );
 </script>
@@ -190,11 +184,11 @@ const labelClass = computed(() =>
         >
           <SparklesIcon
             data-icon="inline-start"
-            class="transition-colors duration-200 group-enabled/optimize:group-hover/optimize:text-[var(--spectrum-1)]"
+            class="text-[var(--spectrum-1)]"
           />
           <span ref="swap" class="composer-optimize-swap">
             <span class="composer-optimize-label-track">
-              <span :class="labelClass" :data-label="label">
+              <span :class="labelClass">
                 {{ label }}
               </span>
             </span>
@@ -205,7 +199,9 @@ const labelClass = computed(() =>
             >
               <span class="composer-optimize-rest-kbd pl-1.5">
                 <ComposerKeycap class="composer-optimize-keycap"
-                  ><kbd class="font-sans">{{ keysLabel }}</kbd></ComposerKeycap
+                  ><kbd class="text-spectrum font-sans">{{
+                    keysLabel
+                  }}</kbd></ComposerKeycap
                 >
               </span>
             </span>
@@ -256,7 +252,7 @@ const labelClass = computed(() =>
       @click="emit('optimize')"
     >
       <SparklesIcon data-icon="inline-start" class="text-[var(--spectrum-1)]" />
-      <span :class="labelClass" :data-label="label">
+      <span :class="labelClass">
         {{ label }}
       </span>
     </Button>
@@ -412,42 +408,5 @@ const labelClass = computed(() =>
   .composer-optimize-kbd-track > .composer-optimize-rest-kbd {
     transition: none !important;
   }
-}
-
-/* The spectrum copy of the inline label sits over the muted text and fades
-   in on hover while the muted text fades out, both ways. */
-.composer-optimize-hover-spectrum {
-  position: relative;
-  transition: color 200ms ease-out;
-}
-
-.composer-optimize-hover-spectrum::after {
-  content: attr(data-label);
-  position: absolute;
-  inset: 0;
-  white-space: nowrap;
-  background-image: linear-gradient(
-    90deg,
-    var(--spectrum-1),
-    var(--spectrum-2),
-    var(--spectrum-3),
-    var(--spectrum-4),
-    var(--spectrum-5)
-  );
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 200ms ease-out;
-}
-
-.composer-optimize-inline:enabled:hover .composer-optimize-hover-spectrum {
-  color: transparent;
-}
-
-.composer-optimize-inline:enabled:hover
-  .composer-optimize-hover-spectrum::after {
-  opacity: 1;
 }
 </style>
