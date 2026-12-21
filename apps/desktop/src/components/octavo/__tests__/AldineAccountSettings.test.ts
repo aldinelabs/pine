@@ -12,7 +12,7 @@ import type { PineModelCatalog } from "@/shared/models";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useCurrencyStore } from "@/stores/currency";
 import { useModelsStore } from "@/stores/models";
-import { useOctavoPlanRequestStore } from "@/stores/octavoPlanRequest";
+import { useOctavoOfferStore } from "@/stores/octavoOffer";
 
 const client = vi.hoisted(() => ({ isDesktop: true }));
 vi.mock("@/lib/clientRuntime", async (original) => ({
@@ -655,11 +655,26 @@ it("sets the plan apart that a reply linked to", async () => {
   await flushPromises();
   expect(wrapper.find("[data-highlighted]").exists()).toBe(false);
 
-  useOctavoPlanRequestStore().plan = "pro";
+  useOctavoOfferStore().shown = "pro";
   await flushPromises();
 
   expect(wrapper.get("[data-highlighted]").attributes("data-testid")).toBe(
     "octavo-plan-pro",
   );
   expect(scrollIntoView).toHaveBeenCalledOnce();
+});
+
+it("sets the credits apart that a hint pointed to", async () => {
+  vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(vi.fn());
+  api.usage.mockResolvedValue({
+    status: "ready",
+    usage: { ...FREE, credits: 0 },
+  });
+  const wrapper = await mountSettings({ state: "signed-in" });
+  useOctavoOfferStore().shown = "credits";
+  await flushPromises();
+  expect(wrapper.findAll("[data-highlighted]")).toHaveLength(1);
+  expect(
+    wrapper.get('[data-testid="octavo-credits"] [data-highlighted]').text(),
+  ).toContain("600");
 });

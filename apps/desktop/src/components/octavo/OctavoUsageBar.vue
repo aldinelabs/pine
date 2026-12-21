@@ -19,6 +19,7 @@ const props = defineProps<{
   limit: number;
   resetPeriod?: string;
   resetAt?: string;
+  startAt?: string;
   /** The key's own limit rather than one model's. */
   wholeKey?: boolean;
   class?: HTMLAttributes["class"];

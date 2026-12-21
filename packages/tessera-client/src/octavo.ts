@@ -18,6 +18,8 @@ export interface OctavoAllowance {
   usedPercent: number;
   /** ISO time; null when none is planned. */
   resetsAt: string | null;
+  /** ISO time; missing when Octavo does not tell. */
+  startsAt?: string;
 }
 
 /** `other`: from before Octavo told kinds apart, or a kind newer than this client. */
@@ -382,9 +384,11 @@ function parseAllowance(value: unknown): OctavoAllowance | undefined {
   if (!isRecord(value)) return undefined;
   const used = value.usedPercent;
   if (typeof used !== "number" || !Number.isFinite(used)) return undefined;
+  const startsAt = isoTime(value.startsAt);
   return {
     usedPercent: Math.min(100, Math.max(0, Math.ceil(used))),
     resetsAt: isoTime(value.resetsAt) ?? null,
+    ...(startsAt ? { startsAt } : {}),
   };
 }
 

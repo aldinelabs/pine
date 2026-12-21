@@ -54,11 +54,18 @@ const UNIT_MS: Record<string, number> = {
  * model's "30d" is 30 days from its first use, hence `wholeKey`.
  */
 export function octavoElapsedPercent(
-  limit: { resetPeriod?: string; resetAt?: string; wholeKey?: boolean },
+  limit: {
+    resetPeriod?: string;
+    resetAt?: string;
+    /** When the period began, for one whose length varies. */
+    startAt?: string;
+    wholeKey?: boolean;
+  },
   now: number,
 ): number | undefined {
-  const period = limit.resetPeriod ? parsePeriod(limit.resetPeriod) : undefined;
   const end = limit.resetAt ? Date.parse(limit.resetAt) : Number.NaN;
+  if (limit.startAt) return elapsed(Date.parse(limit.startAt), end, now);
+  const period = limit.resetPeriod ? parsePeriod(limit.resetPeriod) : undefined;
   if (!period || Number.isNaN(end)) return undefined;
   const { count, unit } = period;
   const isMonthly = limit.wholeKey === true && count === 30 && unit === "d";
@@ -67,6 +74,10 @@ export function octavoElapsedPercent(
     unit === "mo" || unit === "y" || isMonthly
       ? monthsBefore(end, months)
       : end - count * UNIT_MS[unit];
+  return elapsed(start, end, now);
+}
+
+function elapsed(start: number, end: number, now: number): number | undefined {
   // Past its end the figures are those of the period before.
   if (!(start < end) || now < start || now >= end) return undefined;
   return ((now - start) / (end - start)) * 100;

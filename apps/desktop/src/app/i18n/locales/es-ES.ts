@@ -262,6 +262,13 @@ export default {
       },
     },
     aldineAccount: {
+      notSignedIn: "Sin sesión iniciada",
+      signingInShort: "Iniciando sesión…",
+      signInQuestion: "¿Iniciar sesión en Aldine Account?",
+      signInQuestionDescription:
+        "Pine abrirá tu navegador para iniciar sesión. Después podrás usar los modelos y la búsqueda web de Octavo sin clave.",
+      usedShort: "{percent} usado",
+      creditsShort: "Con créditos",
       name: "Aldine Account",
       description:
         "Inicia sesión para usar los modelos y la búsqueda web de Octavo con un plan. No hace falta ninguna clave.",
@@ -1352,6 +1359,14 @@ export default {
     removeDescription: "¿Quitar {name} de esta configuración?",
   },
   project: {
+    octavoUsage: {
+      fast: "Tu cuota de Octavo se gasta más rápido de lo que se renueva: ya has usado el {used}.",
+      low: "Solo te queda el {left} de tu cuota de Octavo.",
+      "used-up": "Has agotado tu cuota de Octavo.",
+      subscribe: "Suscribirse",
+      upgrade: "Mejorar a Pro",
+      buyCredits: "Comprar créditos",
+    },
     sideChat: {
       title: "Chat lateral",
       followUpTitle: "Pregunta adicional",

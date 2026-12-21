@@ -3,7 +3,7 @@ import { nextTick } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import { octavoPlanLink } from "@/shared/octavo";
-import { useOctavoPlanRequestStore } from "@/stores/octavoPlanRequest";
+import { useOctavoOfferStore } from "@/stores/octavoOffer";
 import { createAppI18n } from "@/app/i18n";
 import MarkdownRender, {
   getMarkdown,
@@ -407,7 +407,7 @@ describe("MarkdownContent", () => {
   });
 
   it("shows a plan in Pine's settings for a link to it", async () => {
-    const request = useOctavoPlanRequestStore();
+    const request = useOctavoOfferStore();
     const wrapper = mountMarkdown(
       `Try [Octavo Pro](${octavoPlanLink("pro")}).`,
     );
@@ -415,7 +415,7 @@ describe("MarkdownContent", () => {
 
     await wrapper.get("a").trigger("click");
 
-    expect(request.plan).toBe("pro");
+    expect(request.shown).toBe("pro");
     expect(wrapper.find("[data-alert-dialog]").exists()).toBe(false);
     wrapper.unmount();
   });

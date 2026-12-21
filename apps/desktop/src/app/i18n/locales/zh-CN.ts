@@ -242,6 +242,13 @@ export default {
       },
     },
     aldineAccount: {
+      notSignedIn: "未登录",
+      signingInShort: "正在登录…",
+      signInQuestion: "要登录 Aldine 账户吗？",
+      signInQuestionDescription:
+        "Pine 会打开浏览器完成登录。登录后无需密钥，即可使用 Octavo 的模型和联网搜索。",
+      usedShort: "已用 {percent}",
+      creditsShort: "正在使用点数",
       name: "Aldine 账户",
       description: "登录后即可按套餐使用 Octavo 的模型和联网搜索，无需密钥。",
       signIn: "登录",
@@ -1240,6 +1247,14 @@ export default {
     removeDescription: "从配置中删除 {name}？",
   },
   project: {
+    octavoUsage: {
+      fast: "Octavo 用得偏快，已用 {used}。",
+      low: "Octavo 用量只剩 {left} 了。",
+      "used-up": "Octavo 用量已经用完。",
+      subscribe: "订阅 Octavo",
+      upgrade: "升级到 Pro",
+      buyCredits: "购买用量点数",
+    },
     sideChat: {
       title: "侧边对话",
       followUpTitle: "追问",

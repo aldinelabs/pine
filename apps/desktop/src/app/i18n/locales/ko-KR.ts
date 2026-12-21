@@ -255,6 +255,13 @@ export default {
       },
     },
     aldineAccount: {
+      notSignedIn: "로그인하지 않음",
+      signingInShort: "로그인 중…",
+      signInQuestion: "Aldine Account에 로그인할까요?",
+      signInQuestionDescription:
+        "브라우저가 열리면 로그인하세요. 로그인하면 키 없이 Octavo의 모델과 웹 검색을 사용할 수 있습니다.",
+      usedShort: "{percent} 사용",
+      creditsShort: "크레딧 사용 중",
       name: "Aldine Account",
       description:
         "로그인하면 요금제로 Octavo의 모델과 웹 검색을 사용할 수 있습니다. 키는 필요 없습니다.",
@@ -1320,6 +1327,14 @@ export default {
     removeDescription: "이 구성에서 {name}을(를) 제거할까요?",
   },
   project: {
+    octavoUsage: {
+      fast: "Octavo 사용 한도가 평소보다 빠르게 줄고 있습니다. 이미 {used}를 사용했습니다.",
+      low: "Octavo 사용 한도가 {left}만 남았습니다.",
+      "used-up": "Octavo 사용 한도를 모두 사용했습니다.",
+      subscribe: "Octavo 구독",
+      upgrade: "Pro로 업그레이드",
+      buyCredits: "크레딧 구매",
+    },
     sideChat: {
       title: "사이드 채팅",
       followUpTitle: "추가 질문",

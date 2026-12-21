@@ -259,6 +259,13 @@ export default {
       },
     },
     aldineAccount: {
+      notSignedIn: "Вход не выполнен",
+      signingInShort: "Выполняется вход…",
+      signInQuestion: "Войти в Aldine Account?",
+      signInQuestionDescription:
+        "Pine откроет браузер для входа. После этого модели и веб-поиск Octavo доступны без ключа.",
+      usedShort: "Расход {percent}",
+      creditsShort: "За баллы",
       name: "Aldine Account",
       description:
         "Войдите, чтобы пользоваться моделями и веб-поиском Octavo по тарифу. Ключ не нужен.",
@@ -1338,6 +1345,14 @@ export default {
     removeDescription: "Удалить {name} из этой конфигурации?",
   },
   project: {
+    octavoUsage: {
+      fast: "Квота Octavo расходуется быстрее, чем обновляется: уже использовано {used}.",
+      low: "Осталось всего {left} квоты Octavo.",
+      "used-up": "Квота Octavo исчерпана.",
+      subscribe: "Оформить подписку",
+      upgrade: "Перейти на Pro",
+      buyCredits: "Купить баллы",
+    },
     sideChat: {
       title: "Боковой чат",
       followUpTitle: "Уточнение",

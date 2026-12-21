@@ -258,6 +258,13 @@ export default {
       },
     },
     aldineAccount: {
+      notSignedIn: "未サインイン",
+      signingInShort: "サインイン中…",
+      signInQuestion: "Aldine Account にサインインしますか？",
+      signInQuestionDescription:
+        "ブラウザが開き、そこでサインインします。サインイン後は、キーなしで Octavo のモデルとウェブ検索を使えます。",
+      usedShort: "{percent} 使用",
+      creditsShort: "クレジット使用中",
       name: "Aldine Account",
       description:
         "サインインすると、Octavo のモデルとウェブ検索をプランで利用できます。キーは不要です。",
@@ -1341,6 +1348,14 @@ export default {
     removeDescription: "この設定から {name} を削除しますか？",
   },
   project: {
+    octavoUsage: {
+      fast: "Octavo の利用枠が通常より速いペースで減っています。すでに {used} を使用しました。",
+      low: "Octavo の利用枠は残り {left} です。",
+      "used-up": "Octavo の利用枠を使い切りました。",
+      subscribe: "Octavo に登録",
+      upgrade: "Pro にアップグレード",
+      buyCredits: "クレジットを購入",
+    },
     sideChat: {
       title: "サイドチャット",
       followUpTitle: "追加の質問",

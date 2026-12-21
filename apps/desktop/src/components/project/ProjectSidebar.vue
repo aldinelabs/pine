@@ -9,13 +9,16 @@ import {
 } from "@/components/ui/sidebar";
 import { useSidebarGlassWidth } from "@/composables/useSidebarGlassWidth";
 import { useContentTabNavigation } from "@/composables/useContentTabNavigation";
+import SidebarAccount from "@/components/octavo/SidebarAccount.vue";
 import UserSwitcher from "@/components/users/UserSwitcher.vue";
+import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useUsersStore } from "@/stores/users";
 import AllProjectsSessionList from "./AllProjectsSessionList.vue";
 
 const emit = defineEmits<{
   manageProjects: [];
   manageUsers: [];
+  openOctavo: [];
   manageSkills: [];
   manageMcp: [];
   manageMemory: [];
@@ -24,8 +27,10 @@ const emit = defineEmits<{
 }>();
 
 const usersStore = useUsersStore();
-// Decides whether the footer exists; a web client has no users.
+const accountStore = useAldineAccountStore();
+// These decide what the footer holds; a web client has no users.
 void usersStore.load().catch(() => undefined);
+void accountStore.connect();
 
 // On a phone the sidebar is a sheet over the content. It steps aside once
 // a tab opens or one of its dialogs takes over the screen.
@@ -74,8 +79,15 @@ useSidebarGlassWidth(() => {
       />
     </SidebarContent>
 
-    <!-- Only with several users; one user sees no footer at all. -->
-    <SidebarFooter v-if="usersStore.hasSeveralUsers" class="pt-0">
+    <SidebarFooter
+      v-if="accountStore.isAvailable || usersStore.hasSeveralUsers"
+      class="pt-0"
+    >
+      <SidebarAccount
+        v-if="accountStore.isAvailable"
+        @open-octavo="handOff(() => emit('openOctavo'))"
+      />
+      <!-- Shows itself only with several users. -->
       <UserSwitcher @manage-users="handOff(() => emit('manageUsers'))" />
     </SidebarFooter>
 

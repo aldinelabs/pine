@@ -44,7 +44,7 @@ import type {
 } from "@/shared/aldineAccount";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useCurrencyStore } from "@/stores/currency";
-import { useOctavoPlanRequestStore } from "@/stores/octavoPlanRequest";
+import { useOctavoOfferStore } from "@/stores/octavoOffer";
 
 /** The Octavo plan of the signed-in account, and buying or changing it. */
 type PlanAction = "choose" | "upgrade" | "switchTo" | "stayOn" | "resume";
@@ -195,11 +195,12 @@ const plans = computed(() =>
   ),
 );
 
-/** The plan a reply's link pointed to: brought into view, and set apart. */
-const planRequest = useOctavoPlanRequestStore();
+/** The plan a link or hint pointed to: brought into view, and set apart. */
+const offer = useOctavoOfferStore();
 const planList = useTemplateRef<{ $el: HTMLElement }>("planList");
 watch(
-  () => planRequest.plan !== null && usage.value !== null,
+  () =>
+    offer.shown !== null && offer.shown !== "credits" && usage.value !== null,
   async (isShown) => {
     if (!isShown) return;
     await nextTick();
@@ -332,7 +333,7 @@ const planNote = computed(() => {
         size="sm"
         role="listitem"
         :data-testid="`octavo-plan-${plan.id}`"
-        :data-highlighted="plan.id === planRequest.plan || undefined"
+        :data-highlighted="plan.id === offer.shown || undefined"
         class="data-highlighted:border-primary data-highlighted:ring-3 data-highlighted:ring-primary/20"
       >
         <ItemContent>

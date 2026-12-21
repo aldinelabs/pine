@@ -20,6 +20,9 @@ export function isOctavoProvider(providerId: string): boolean {
   );
 }
 
+/** What can be bought in Settings › Octavo. */
+export type OctavoOffer = OctavoPaidPlan | "credits";
+
 const PLAN_LINK = "pine://settings/octavo?plan=";
 
 /** A link in a reply that opens Settings › Octavo at a plan. */

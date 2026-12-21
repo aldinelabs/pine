@@ -255,6 +255,13 @@ export default {
       },
     },
     aldineAccount: {
+      notSignedIn: "Not signed in",
+      signingInShort: "Signing in…",
+      signInQuestion: "Sign in to Aldine Account?",
+      signInQuestionDescription:
+        "Pine opens your browser to sign in. After that you can use Octavo's models and web search without a key.",
+      usedShort: "{percent} used",
+      creditsShort: "Using credits",
       name: "Aldine Account",
       description:
         "Sign in to use Octavo's models and web search with a plan. No key is needed.",
@@ -1331,6 +1338,14 @@ export default {
     removeDescription: "Remove {name} from this configuration?",
   },
   project: {
+    octavoUsage: {
+      fast: "You're using your Octavo allowance faster than it renews: {used} is used already.",
+      low: "Only {left} of your Octavo allowance is left.",
+      "used-up": "Your Octavo allowance is used up.",
+      subscribe: "Subscribe",
+      upgrade: "Upgrade to Pro",
+      buyCredits: "Buy credits",
+    },
     sideChat: {
       title: "Side chat",
       followUpTitle: "Follow-up",
