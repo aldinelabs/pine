@@ -278,7 +278,7 @@ export default {
       currentPlan: "Forfait actuel",
       startsOn: "À partir du {date}",
       perMonth: "{price} / mois",
-      basicUsage: "Utilisation mensuelle de base",
+      basicUsage: "Utilisation hebdomadaire de base",
       timesFree: "{count} fois l’utilisation de Free",
       priceNote:
         "Les forfaits payants se renouvellent chaque mois et sont résiliables à tout moment. Au Canada, Plus coûte {plus} et Pro {pro}. Les taxes sont indiquées au moment du paiement.",
@@ -291,7 +291,7 @@ export default {
       notCharged: "Rien n’est débité maintenant.",
       effect: {
         upgrade:
-          "C’est la différence pour le reste du mois. Votre quota augmente pour les jours restants et se réinitialise toujours à la même date.",
+          "C’est la différence pour le reste du mois. Le quota de cette semaine augmente pour les jours restants et se réinitialise toujours à la même date. Dès la semaine prochaine, vous disposez de tout le quota de Pro.",
         switchTo:
           "Vous gardez Pro jusqu’au prochain renouvellement. Votre forfait sera ensuite Plus.",
         stayOn:

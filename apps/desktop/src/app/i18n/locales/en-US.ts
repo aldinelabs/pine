@@ -271,7 +271,7 @@ export default {
       currentPlan: "Current plan",
       startsOn: "From {date}",
       perMonth: "{price} / month",
-      basicUsage: "Basic monthly usage",
+      basicUsage: "Basic weekly usage",
       timesFree: "{count}x the usage of Free",
       priceNote:
         "Paid plans renew monthly and can be cancelled any time. In Canada, Plus is {plus} and Pro is {pro}. Any tax is shown when you pay.",
@@ -283,7 +283,7 @@ export default {
       notCharged: "Nothing is charged now.",
       effect: {
         upgrade:
-          "This is the difference for the rest of the month. Your allowance grows for the days left, and it still resets on the same day.",
+          "This is the difference for the rest of the month. This week's allowance grows for the days left and still resets on the same day. From next week on, you have all of Pro's.",
         switchTo:
           "You keep Pro until the next renewal. From then on, your plan is Plus.",
         stayOn:

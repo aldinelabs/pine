@@ -41,7 +41,7 @@ const USER = {
 export const FAKE_USAGE = {
   plan: "free",
   windows: [
-    { id: "month", usedPercent: 37, resetsAt: "2027-01-20T00:00:00.000Z" },
+    { id: "week", usedPercent: 37, resetsAt: "2027-01-20T00:00:00.000Z" },
   ],
   subscription: null,
 };

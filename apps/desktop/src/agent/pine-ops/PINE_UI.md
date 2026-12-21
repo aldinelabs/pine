@@ -1513,9 +1513,13 @@ the user opens themselves do not pulse.
       What went wrong, such as a declined payment, shows in red below the
       list. When Free takes no new accounts, the page says so and offers Plus
       and Pro, and Usage is hidden.
-    - Usage: "Monthly allowance", which conversations and web searches use
+    - Usage: "Weekly allowance", which conversations and web searches use
       together, with the share used, a bar and when it resets, then when it was
-      last updated and Refresh. Only
+      last updated and Refresh. Plans are paid by the month, and each month is
+      cut into four equal weeks with a quarter of its usage, so the allowance
+      resets every 7 to 8 days, not always at the same hour; what is left over
+      is not carried on. After an upgrade the running week grows for the days
+      left, and the next one has all of Pro's usage. Only
       shares are shown, never amounts of money.
     - Available models.
 

@@ -276,7 +276,7 @@ export default {
       currentPlan: "Aktueller Tarif",
       startsOn: "Ab {date}",
       perMonth: "{price} / Monat",
-      basicUsage: "Monatliches Grundkontingent",
+      basicUsage: "Wöchentliches Grundkontingent",
       timesFree: "{count}-mal so viel Nutzung wie Free",
       priceNote:
         "Bezahlte Tarife verlängern sich monatlich und sind jederzeit kündbar. In Kanada kostet Plus {plus} und Pro {pro}. Steuern werden beim Bezahlen angezeigt.",
@@ -288,7 +288,7 @@ export default {
       notCharged: "Jetzt wird nichts abgebucht.",
       effect: {
         upgrade:
-          "Das ist die Differenz für den Rest des Monats. Dein Kontingent wächst für die verbleibenden Tage und wird weiterhin am selben Tag zurückgesetzt.",
+          "Das ist die Differenz für den Rest des Monats. Dein Kontingent für diese Woche wächst für die verbleibenden Tage und wird weiterhin am selben Tag zurückgesetzt. Ab nächster Woche gilt das volle Kontingent von Pro.",
         switchTo:
           "Du behältst Pro bis zur nächsten Verlängerung. Danach hast du den Tarif Plus.",
         stayOn:

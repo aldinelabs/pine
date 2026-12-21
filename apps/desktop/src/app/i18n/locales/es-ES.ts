@@ -278,7 +278,7 @@ export default {
       currentPlan: "Plan actual",
       startsOn: "Desde el {date}",
       perMonth: "{price} / mes",
-      basicUsage: "Uso mensual básico",
+      basicUsage: "Uso semanal básico",
       timesFree: "{count} veces el uso de Free",
       priceNote:
         "Los planes de pago se renuevan cada mes y puedes cancelarlos cuando quieras. En Canadá, Plus cuesta {plus} y Pro, {pro}. Los impuestos se muestran al pagar.",
@@ -290,7 +290,7 @@ export default {
       notCharged: "Ahora no se cobra nada.",
       effect: {
         upgrade:
-          "Es la diferencia por lo que queda del mes. Tu cuota aumenta para los días restantes y se sigue restableciendo el mismo día.",
+          "Es la diferencia por lo que queda del mes. La cuota de esta semana aumenta para los días restantes y se sigue restableciendo el mismo día. A partir de la próxima semana tendrás toda la cuota de Pro.",
         switchTo:
           "Conservas Pro hasta la próxima renovación. A partir de entonces, tu plan será Plus.",
         stayOn:

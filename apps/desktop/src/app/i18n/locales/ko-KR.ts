@@ -271,7 +271,7 @@ export default {
       currentPlan: "현재 요금제",
       startsOn: "{date}부터",
       perMonth: "{price} / 월",
-      basicUsage: "월 기본 사용량",
+      basicUsage: "주간 기본 사용량",
       timesFree: "Free 사용량의 {count}배",
       priceNote:
         "유료 요금제는 매월 자동 갱신되며 언제든지 취소할 수 있습니다. 캐나다 가격은 Plus {plus}, Pro {pro}입니다. 세금은 결제할 때 표시됩니다.",
@@ -282,7 +282,7 @@ export default {
       notCharged: "지금은 결제되지 않습니다.",
       effect: {
         upgrade:
-          "이번 달 남은 기간의 차액입니다. 남은 일수만큼 사용 한도가 늘어나며, 초기화 날짜는 그대로입니다.",
+          "이번 달 남은 기간의 차액입니다. 이번 주 사용 한도는 남은 일수만큼 늘어나며, 초기화 날짜는 그대로입니다. 다음 주부터는 Pro의 전체 한도를 사용할 수 있습니다.",
         switchTo:
           "다음 갱신 전까지 Pro를 계속 사용하고, 그 후 Plus로 바뀝니다.",
         stayOn: "Plus로의 변경이 취소되고 계속 Pro로 갱신됩니다.",

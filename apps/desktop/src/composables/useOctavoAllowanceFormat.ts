@@ -1,8 +1,12 @@
 import { useI18n } from "vue-i18n";
 import { useOctavoResetFormat } from "@/composables/useOctavoResetFormat";
 
-/** The window ids Octavo uses, as the periods Pine formats. */
-const PERIODS: Record<string, string> = { month: "1mo", week: "7d" };
+/**
+ * The window ids Octavo uses, as periods to count back from a reset. Its week
+ * is a quarter of the billing month, so 7 to 7.75 days; the longest one keeps
+ * the line at even use from missing on the first day.
+ */
+const PERIODS: Record<string, string> = { month: "1mo", week: "186h" };
 
 /** How a plan's allowances read in the app language: shares, not amounts. */
 export function useOctavoAllowanceFormat() {

@@ -86,7 +86,7 @@ describe("ContextUsageIndicator", () => {
     account.usage = {
       plan: "free",
       closed: true,
-      windows: [{ id: "month", usedPercent: 100, resetsAt: null }],
+      windows: [{ id: "week", usedPercent: 100, resetsAt: null }],
       subscription: null,
     };
     await flushPromises();

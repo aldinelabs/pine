@@ -275,7 +275,7 @@ export default {
       currentPlan: "現在のプラン",
       startsOn: "{date} から",
       perMonth: "{price} / 月",
-      basicUsage: "毎月の基本利用枠",
+      basicUsage: "毎週の基本利用枠",
       timesFree: "Free の {count} 倍の利用枠",
       priceNote:
         "有料プランは毎月自動更新され、いつでも解約できます。カナダでの料金は Plus が {plus}、Pro が {pro} です。税金は支払い時に表示されます。",
@@ -287,7 +287,7 @@ export default {
       notCharged: "今は請求されません。",
       effect: {
         upgrade:
-          "これは今月の残り期間の差額です。残りの日数分だけ利用枠が増え、リセット日は変わりません。",
+          "これは今月の残り期間の差額です。今週の利用枠は残りの日数分だけ増え、リセット日は変わりません。来週からは Pro の利用枠をすべて使えます。",
         switchTo: "次回の更新までは Pro を利用でき、その後は Plus になります。",
         stayOn: "Plus への変更は取り消され、引き続き Pro で更新されます。",
       },

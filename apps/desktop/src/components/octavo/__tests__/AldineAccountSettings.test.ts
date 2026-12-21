@@ -21,8 +21,8 @@ vi.mock("@/lib/clientRuntime", async (original) => ({
 const FREE: OctavoPlanUsage = {
   plan: "free",
   windows: [
-    { id: "month", usedPercent: 42.4, resetsAt: "2027-01-01T00:00:00.000Z" },
-    { id: "week", usedPercent: 100, resetsAt: "2026-12-28T00:00:00.000Z" },
+    { id: "week", usedPercent: 42.4, resetsAt: "2026-12-28T00:00:00.000Z" },
+    { id: "5h", usedPercent: 100, resetsAt: "2026-12-21T00:00:00.000Z" },
   ],
   subscription: null,
 };
@@ -165,14 +165,14 @@ it("shows the plan and its use in shares, never in money", async () => {
   const text = account.text();
   expect(text).toContain("ada@example.test");
   expect(text).toContain("Octavo Free");
-  expect(text).toContain("42% used");
+  expect(text).toContain("Weekly allowance42% used");
   expect(text).toContain("Nothing is left of this allowance.");
   expect(text).toContain("Resets");
   expect(
     wrapper.get('[data-testid="aldine-account-usage"]').text(),
   ).not.toMatch(CURRENCY);
   const plans = wrapper.get('[data-testid="octavo-plans"]').text();
-  expect(plans).toContain("Free $0 / monthBasic monthly usageCurrent plan");
+  expect(plans).toContain("Free $0 / monthBasic weekly usageCurrent plan");
   expect(plans).toContain("Plus $4.99 / month8x the usage of Free");
   expect(plans).toContain("Pro $9.99 / month20x the usage of Free");
   expect(wrapper.get('[data-testid="aldine-account-models"]').text()).toBe(
@@ -244,7 +244,7 @@ it("offers the paid plans, not used-up figures, while Free takes no new accounts
     usage: {
       ...FREE,
       closed: true,
-      windows: [{ id: "month", ...none }],
+      windows: [{ id: "week", ...none }],
     },
   });
   const wrapper = await mountSettings({ state: "signed-in" });
@@ -393,4 +393,15 @@ it("offers no change while the subscription is ending or unpaid", async () => {
     });
     expect(button("pro").exists()).toBe(false);
   }
+});
+
+it("marks even use from the first hours of a week of 7.75 days", async () => {
+  const resetsAt = new Date(Date.now() + 185 * 3_600_000).toISOString();
+  const { wrapper } = await mountPlan({
+    ...PRO,
+    windows: [{ id: "week", usedPercent: 1, resetsAt }],
+  });
+  expect(wrapper.find('[data-slot="octavo-usage-projected"]').exists()).toBe(
+    true,
+  );
 });

@@ -257,7 +257,7 @@ export default {
       currentPlan: "目前方案",
       startsOn: "{date} 起",
       perMonth: "{price} / 月",
-      basicUsage: "每月基本用量",
+      basicUsage: "每週基本用量",
       timesFree: "用量為 Free 的 {count} 倍",
       priceNote:
         "付費方案每月自動續訂，可隨時取消。加拿大的價格為 Plus {plus}、Pro {pro}。稅費會在付款時顯示。",
@@ -268,7 +268,7 @@ export default {
       notCharged: "現在不會扣款。",
       effect: {
         upgrade:
-          "這是本月剩餘時間的差價。剩餘天數的用量會相應增加，重設日期不變。",
+          "這是本月剩餘時間的差價。本週剩餘天數的用量會相應增加，重設日期不變；從下週起按 Pro 的完整用量計算。",
         switchTo: "下次續訂前仍可使用 Pro，之後方案變為 Plus。",
         stayOn: "不再改為 Plus，方案會繼續以 Pro 續訂。",
       },
