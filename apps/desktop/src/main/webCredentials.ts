@@ -11,9 +11,11 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import {
   WEB_PROVIDER_IDS,
+  WEB_SERVICE_IDS,
   type SetWebServiceRequest,
   type WebProviderId,
   type WebServiceCredential,
+  type WebServiceId,
   type WebServiceStatus,
 } from "../shared/webService";
 
@@ -95,7 +97,7 @@ class ApiKeyStore {
 }
 
 const CHOICE_FILE = "web-service.json";
-const ChoiceSchema = z.object({ provider: z.enum(WEB_PROVIDER_IDS) });
+const ChoiceSchema = z.object({ provider: z.enum(WEB_SERVICE_IDS) });
 
 /** The files in a user's data folder that hold the web service and its keys. */
 export const WEB_CREDENTIAL_FILES = [
@@ -113,7 +115,7 @@ function keyFile(provider: WebProviderId): string {
  */
 export class WebCredentials {
   private readonly keys: Record<WebProviderId, ApiKeyStore>;
-  private choice: WebProviderId | undefined;
+  private choice: WebServiceId | undefined;
 
   constructor(
     private readonly directory: string,
@@ -136,9 +138,13 @@ export class WebCredentials {
     }
   }
 
-  /** The service in use, if it has a key. */
+  /**
+   * The service in use, if it has a key. Without one, the agent searches
+   * through Octavo while an Aldine Account is signed in.
+   */
   getService(): WebServiceCredential | undefined {
     const provider = this.provider();
+    if (provider === "octavo") return undefined;
     const apiKey = this.keys[provider].getApiKey();
     return apiKey ? { provider, apiKey } : undefined;
   }
@@ -154,7 +160,10 @@ export class WebCredentials {
   }
 
   async setService({ provider, apiKey }: SetWebServiceRequest): Promise<void> {
-    if (apiKey !== undefined) await this.keys[provider].setApiKey(apiKey);
+    if (provider === "octavo") {
+      if (apiKey !== undefined) throw new Error("Octavo takes no API key.");
+    } else if (apiKey !== undefined)
+      await this.keys[provider].setApiKey(apiKey);
     else if (!this.keys[provider].getApiKey())
       throw new Error("This web service has no API key yet.");
     await writePrivateFile(
@@ -165,7 +174,7 @@ export class WebCredentials {
   }
 
   /** Pine up to 0.30 had only TinyFish, so a key from then keeps working. */
-  private provider(): WebProviderId {
+  private provider(): WebServiceId {
     if (this.choice) return this.choice;
     return this.keys.tinyfish.getApiKey() && !this.keys.parallel.getApiKey()
       ? "tinyfish"

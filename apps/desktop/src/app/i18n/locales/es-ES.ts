@@ -785,6 +785,10 @@ export default {
       enterKey: "Introduce tu clave de API de {service}",
       keepKey: "Clave añadida; déjalo vacío para conservarla",
       keySource: "Consigue una clave en {site}.",
+      signInForOctavo:
+        "Inicia sesión en Aldine Account en Ajustes › Octavo para usar Octavo by Aldine.",
+      octavoAllowance:
+        "Las búsquedas cuentan para la cuota de búsqueda web de tu plan. No hace falta ninguna clave.",
     },
     userProfileAddressLabel: "Nombre y pronombres",
     userProfileNicknamePlaceholder: "¿Cómo quieres que te llame Pine?",

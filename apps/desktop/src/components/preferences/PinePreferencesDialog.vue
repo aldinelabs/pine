@@ -106,7 +106,8 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   WEB_PROVIDER_IDS,
   WEB_PROVIDERS,
-  type WebProviderId,
+  WEB_SERVICE_IDS,
+  type WebServiceId,
   type WebServiceStatus,
 } from "@/shared/webService";
 import ModifierShortcut from "@/components/window/ModifierShortcut.vue";
@@ -239,12 +240,29 @@ const webService = ref<WebServiceStatus>({
 });
 const isWebServiceDialogOpen = ref(false);
 /** The dialog's own choice; nothing changes until it is saved. */
-const webProvider = ref<WebProviderId>("parallel");
+const webProvider = ref<WebServiceId>("parallel");
 const webApiKey = ref("");
 const isSavingWebService = ref(false);
-const isWebServiceReady = computed(
-  () => webService.value.configured[webService.value.provider],
+/** What searches run through now; a choice comes before the account. */
+const activeWebService = computed<WebServiceId | undefined>(() => {
+  const { provider, configured } = webService.value;
+  if (provider !== "octavo" && configured[provider]) return provider;
+  return accountStore.isSignedIn ? "octavo" : undefined;
+});
+const webServiceIds = computed(() =>
+  accountStore.isAvailable ? WEB_SERVICE_IDS : WEB_PROVIDER_IDS,
 );
+const webServiceName = (id: WebServiceId) =>
+  id === "octavo" ? OCTAVO_PROVIDER_NAME : WEB_PROVIDERS[id].name;
+const webServiceStatusText = computed(() => {
+  if (activeWebService.value)
+    return t("preferences.toolGroups.web.using", {
+      service: webServiceName(activeWebService.value),
+    });
+  return webService.value.provider === "octavo" && accountStore.isAvailable
+    ? t("preferences.webService.signInForOctavo")
+    : t("preferences.toolGroups.web.keyMissing");
+});
 const isRefreshingModelCatalog = ref(false);
 const profileDraft = reactive<PineUserProfile>(createDefaultPineUserProfile());
 const isHydratingProfile = ref(false);
@@ -304,8 +322,10 @@ let profileSaveQueue: Promise<void> = Promise.resolve();
 const canSaveWebService = computed(
   () =>
     !isSavingWebService.value &&
-    (webApiKey.value.trim().length > 0 ||
-      webService.value.configured[webProvider.value]),
+    (webProvider.value === "octavo"
+      ? accountStore.isSignedIn
+      : webApiKey.value.trim().length > 0 ||
+        webService.value.configured[webProvider.value]),
 );
 const COMMUNICATION_STYLE_DESCRIPTION_KEYS = {
   "calm-professional": "preferences.userProfileStyleCalmDescription",
@@ -1015,13 +1035,16 @@ async function loadWebServiceStatus(): Promise<void> {
 }
 
 function openWebServiceDialog(): void {
-  webProvider.value = webService.value.provider;
+  const service = activeWebService.value ?? webService.value.provider;
+  webProvider.value = webServiceIds.value.some((id) => id === service)
+    ? service
+    : "parallel";
   webApiKey.value = "";
   isWebServiceDialogOpen.value = true;
 }
 
 function selectWebProvider(value: unknown): void {
-  const provider = WEB_PROVIDER_IDS.find((id) => id === value);
+  const provider = webServiceIds.value.find((id) => id === value);
   if (!provider || provider === webProvider.value) return;
   webProvider.value = provider;
   // A key typed for one service must not be saved for the other.
@@ -2382,31 +2405,20 @@ defineExpose({ open });
                     </template>
                     <template #web-status>
                       <span data-testid="pine-web-service-status">
-                        {{
-                          isWebServiceReady
-                            ? t("preferences.toolGroups.web.using", {
-                                service:
-                                  WEB_PROVIDERS[webService.provider].name,
-                              })
-                            : accountStore.isSignedIn
-                              ? t("preferences.toolGroups.web.using", {
-                                  service: OCTAVO_PROVIDER_NAME,
-                                })
-                              : t("preferences.toolGroups.web.keyMissing")
-                        }}
+                        {{ webServiceStatusText }}
                       </span>
                     </template>
                     <template #web-action>
                       <Button
                         data-testid="pine-web-service-button"
-                        :variant="isWebServiceReady ? 'ghost' : 'outline'"
+                        :variant="activeWebService ? 'ghost' : 'outline'"
                         size="sm"
                         class="shrink-0"
                         aria-describedby="pine-tool-group-web-title"
                         @click="openWebServiceDialog"
                       >
                         {{
-                          isWebServiceReady
+                          activeWebService || webService.provider === "octavo"
                             ? t("preferences.webService.change")
                             : t("preferences.webService.addKey")
                         }}
@@ -2464,16 +2476,26 @@ defineExpose({ open });
               @update:model-value="selectWebProvider"
             >
               <ToggleGroupItem
-                v-for="id in WEB_PROVIDER_IDS"
+                v-for="id in webServiceIds"
                 :key="id"
                 :value="id"
+                :disabled="id === 'octavo' && !accountStore.isSignedIn"
                 :data-testid="`pine-web-provider-${id}`"
               >
-                {{ WEB_PROVIDERS[id].name }}
+                {{ webServiceName(id) }}
               </ToggleGroupItem>
             </ToggleGroup>
+            <FieldDescription
+              v-if="accountStore.isAvailable && !accountStore.isSignedIn"
+              data-testid="pine-web-octavo-sign-in"
+            >
+              {{ t("preferences.webService.signInForOctavo") }}
+            </FieldDescription>
+            <FieldDescription v-else-if="webProvider === 'octavo'">
+              {{ t("preferences.webService.octavoAllowance") }}
+            </FieldDescription>
           </Field>
-          <Field>
+          <Field v-if="webProvider !== 'octavo'">
             <FieldLabel for="pine-web-service-key">
               {{ t("preferences.webService.apiKey") }}
             </FieldLabel>

@@ -96,6 +96,27 @@ describe("WebCredentials", () => {
     });
   });
 
+  it("can be told to use Octavo, and keeps the keys for later", async () => {
+    const directory = await dataDirectory();
+    const credentials = await loaded(directory);
+    await credentials.setService({ provider: "parallel", apiKey: "para" });
+    await expect(
+      credentials.setService({ provider: "octavo", apiKey: "key" }),
+    ).rejects.toThrow("takes no API key");
+    await credentials.setService({ provider: "octavo" });
+    const again = await loaded(directory);
+    expect(again.getService()).toBeUndefined();
+    expect(again.status()).toEqual({
+      provider: "octavo",
+      configured: { parallel: true, tinyfish: false },
+    });
+    await again.setService({ provider: "parallel" });
+    expect(again.getService()).toEqual({
+      provider: "parallel",
+      apiKey: "para",
+    });
+  });
+
   it("refuses to write a key when OS secure storage is unavailable", async () => {
     safeStorageMock.isEncryptionAvailable.mockReturnValue(false);
     const credentials = await loaded(await dataDirectory());

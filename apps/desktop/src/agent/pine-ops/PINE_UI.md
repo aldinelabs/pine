@@ -1512,8 +1512,8 @@ the user opens themselves do not pulse.
     runs Pine. The account's models are in the model picker under "Octavo
     (Aldine Account)", and cost
     nothing beyond the plan. While signed in, Web search works without a key of
-    its own (see Tools). Signing out takes these models and the web search
-    away.
+    its own (see Tools). Signing out takes these models and the search
+    through Octavo away.
     Octavo keys are no longer offered. Only someone who saved one earlier has
     a "Key" part below the account, and keeps using its models. It has
     "Replace key" and "Disconnect Octavo", which removes the key and with it this part for good, the key's name, Usage (used / limit
@@ -1576,19 +1576,23 @@ the user opens themselves do not pulse.
       applies from your next message." One row per tool family, each with an
       icon, a one-line description and a switch, all on by default: Shell
       commands, Web search (runs through Parallel or TinyFish, with the user's
-      own API key for that service, or through Octavo while the user is signed
-      in to an Aldine Account and has no key for the chosen service: the row's
-      description ends with "Using Parallel.", "Using TinyFish.", "Using
-      Octavo by Aldine." or "Add an API key to use it.", and a
-      button before its switch, "Add key" or "Change", opens the "Set up web
-      search" dialog. It has the Service choice, the API key field, which says
-      where to get a key, and Save. Each service keeps its own key, so
-      switching back needs no new key: leave the field empty and save. Pine
-      starts with Parallel; someone whose only key is the TinyFish one from
-      an earlier version stays on TinyFish. Searches through Octavo count
-      towards the plan's Web search allowance. Without a key and without an
-      Aldine Account the web tools stay unavailable even while the switch is
-      on), Computer use, Image and video
+      own API key for that service, or through Octavo with an Aldine Account:
+      the row's description ends with "Using Parallel.", "Using TinyFish.",
+      "Using Octavo by Aldine." or what is missing, and a button before its
+      switch, "Add key" or "Change", opens the "Set up web search" dialog.
+      This is where to switch between an own key and Octavo. It has the
+      Service choice (Parallel, TinyFish, Octavo by Aldine), the API key
+      field, which says where to get a key, and Save. Each service keeps its
+      own key, so switching back needs no new key: leave the field empty and
+      save. Octavo by Aldine can be picked only while signed in to an Aldine
+      Account (Settings › Octavo), needs no key, and counts towards the plan's
+      Web search allowance; Pine running as a server does not list it.
+      Until the user picks a service, Pine uses a saved key (Parallel first)
+      and otherwise Octavo while signed in. Someone who picked Octavo and
+      signs out has no web search until they sign in again or pick another
+      service here: a saved key is not used by itself, and the row says to
+      sign in. Without a key and without an Aldine Account the web tools stay
+      unavailable even while the switch is on), Computer use, Image and video
       generation ("Models" in its description is a link to Settings ›
       Models), Artifacts and
       workbench, Live Context (off, Pine also stops seeing the live

@@ -787,6 +787,10 @@ export default {
       enterKey: "Geben Sie Ihren {service}-API-Schlüssel ein",
       keepKey: "Schlüssel vorhanden; leer lassen, um ihn zu behalten",
       keySource: "Einen Schlüssel erhalten Sie auf {site}.",
+      signInForOctavo:
+        "Melden Sie sich unter Einstellungen › Octavo bei Aldine Account an, um Octavo by Aldine zu nutzen.",
+      octavoAllowance:
+        "Suchen zählen zum Websuche-Kontingent Ihres Tarifs. Ein Schlüssel ist nicht nötig.",
     },
     userProfileAddressLabel: "Name und Pronomen",
     userProfileNicknamePlaceholder: "Wie soll Pine Sie nennen?",

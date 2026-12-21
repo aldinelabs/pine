@@ -773,6 +773,10 @@ export default {
       enterKey: "Введите свой API-ключ {service}",
       keepKey: "Ключ добавлен; оставьте поле пустым, чтобы сохранить его",
       keySource: "Получить ключ можно на {site}.",
+      signInForOctavo:
+        "Чтобы использовать Octavo by Aldine, войдите в Aldine Account в разделе «Настройки › Octavo».",
+      octavoAllowance:
+        "Поиск расходует лимит веб-поиска вашего тарифа. Ключ не нужен.",
     },
     userProfileAddressLabel: "Обращение и местоимения",
     userProfileNicknamePlaceholder: "Как Pine следует вас называть?",

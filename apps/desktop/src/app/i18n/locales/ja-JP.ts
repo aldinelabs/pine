@@ -784,6 +784,10 @@ export default {
       enterKey: "{service} API キーを入力",
       keepKey: "キーは追加済みです。空欄のままなら維持されます",
       keySource: "キーは {site} で取得できます。",
+      signInForOctavo:
+        "Octavo by Aldine を使うには、「設定 › Octavo」で Aldine Account にサインインしてください。",
+      octavoAllowance:
+        "検索はプランのウェブ検索の利用枠から使われます。キーは不要です。",
     },
     userProfileAddressLabel: "呼び名と代名詞",
     userProfileNicknamePlaceholder: "Pine にどう呼ばれたいですか？",

@@ -766,6 +766,10 @@ export default {
       enterKey: "{service} API 키를 입력하세요",
       keepKey: "키가 있습니다. 비워 두면 유지됩니다",
       keySource: "{site}에서 키를 받을 수 있습니다.",
+      signInForOctavo:
+        "Octavo by Aldine을 사용하려면 설정 › Octavo에서 Aldine Account에 로그인하세요.",
+      octavoAllowance:
+        "검색은 요금제의 웹 검색 사용량에 포함됩니다. 키는 필요 없습니다.",
     },
     userProfileAddressLabel: "호칭과 대명사",
     userProfileNicknamePlaceholder: "Pine이 어떻게 불러드릴까요?",

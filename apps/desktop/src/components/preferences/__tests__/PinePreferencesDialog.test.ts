@@ -719,6 +719,65 @@ describe("PinePreferencesDialog", () => {
     );
   });
 
+  it("switches between an own key and Octavo while signed in", async () => {
+    installPineApi("linux");
+    const configured = { parallel: true, tinyfish: false };
+    getWebServiceStatus.mockResolvedValue({ provider: "parallel", configured });
+    setWebService.mockImplementation(({ provider }: { provider: string }) =>
+      Promise.resolve({ provider, configured }),
+    );
+    const { wrapper } = mountDialog();
+    const account = useAldineAccountStore();
+    account.status = { state: "signed-out" };
+    await openSection(wrapper, "智能体");
+    const open = () =>
+      wrapper.get('[data-testid="pine-web-service-button"]').trigger("click");
+    const octavo = () =>
+      wrapper.get('[data-testid="pine-web-provider-octavo"]');
+    const statusText = () =>
+      wrapper.get('[data-testid="pine-web-service-status"]').text();
+    await open();
+    expect(octavo().attributes("disabled")).toBeDefined();
+    expect(
+      wrapper.find('[data-testid="pine-web-octavo-sign-in"]').exists(),
+    ).toBe(true);
+
+    account.status = { state: "signed-in" };
+    await flushPromises();
+    expect(statusText()).toBe("正在使用 Parallel。");
+    await octavo().trigger("click");
+    expect(wrapper.find('input[type="password"]').exists()).toBe(false);
+    await wrapper.get("form").trigger("submit");
+    await vi.waitFor(() =>
+      expect(statusText()).toBe("正在使用 Octavo by Aldine。"),
+    );
+    expect(setWebService).toHaveBeenCalledWith({ provider: "octavo" });
+
+    // Signed out, it asks for the sign-in rather than using the key.
+    account.status = { state: "signed-out" };
+    await flushPromises();
+    expect(statusText()).toContain("登录 Aldine Account");
+    await open();
+    await wrapper
+      .get('[data-testid="pine-web-provider-parallel"]')
+      .trigger("click");
+    await wrapper.get("form").trigger("submit");
+    await vi.waitFor(() => expect(statusText()).toBe("正在使用 Parallel。"));
+  });
+
+  it("has no Octavo among the web services where there are no accounts", async () => {
+    installPineApi("linux");
+    const { wrapper } = mountDialog();
+    useAldineAccountStore().status = { state: "unavailable" };
+    await openSection(wrapper, "智能体");
+    await wrapper
+      .get('[data-testid="pine-web-service-button"]')
+      .trigger("click");
+    expect(
+      wrapper.find('[data-testid="pine-web-provider-octavo"]').exists(),
+    ).toBe(false);
+  });
+
   it("opens the shared model picker in utility mode", async () => {
     const { wrapper } = mountDialog();
     await openSection(wrapper, "模型");

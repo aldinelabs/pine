@@ -21,6 +21,10 @@ import { accountFile } from "../../aldineAccount";
 import * as aldine from "../../../shared/aldineAccount";
 import { GET_MODEL_CATALOG_CHANNEL } from "../../../shared/models";
 import type { PineModelCatalog } from "../../../shared/models";
+import {
+  SET_WEB_SERVICE_CHANNEL,
+  type WebServiceStatus,
+} from "../../../shared/webService";
 import type { PineAgentEvent } from "../../../shared/agent";
 import type { PineHost } from "../host";
 import { PineCore } from "../pineCore";
@@ -284,6 +288,29 @@ describe("an Aldine Account in Pine", () => {
     expect(await status()).toEqual({ state: "signed-out" });
     expect(await octavoModels()).toEqual([]);
     await expect(readFile(accountPath())).rejects.toThrow();
+  });
+
+  it("searches through Octavo only once someone is signed in to choose it", async () => {
+    await startPine();
+    const choose = (request: object) =>
+      invoke<WebServiceStatus>(SET_WEB_SERVICE_CHANNEL, request);
+    await choose({ provider: "parallel", apiKey: "own-key" });
+    await expect(choose({ provider: "octavo" })).rejects.toThrow("signed-in");
+    await signIn();
+    // A saved key goes on being used until Octavo is chosen.
+    expect(core?.credentials.getService()?.provider).toBe("parallel");
+    expect((await choose({ provider: "octavo" })).provider).toBe("octavo");
+    expect(core?.credentials.getService()).toBeUndefined();
+
+    // The choice outlives the sign-in, and the own key is not used instead.
+    await invoke(aldine.SIGN_OUT_ALDINE_ACCOUNT_CHANNEL);
+    expect(core?.credentials.status()).toEqual({
+      provider: "octavo",
+      configured: { parallel: true, tinyfish: false },
+    });
+    expect(core?.credentials.getService()).toBeUndefined();
+    await choose({ provider: "parallel" });
+    expect(core?.credentials.getService()?.apiKey).toBe("own-key");
   });
 
   it("shows tokens to no window, log or agent event", async () => {

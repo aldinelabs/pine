@@ -715,6 +715,9 @@ export default {
       enterKey: "输入 {service} API 密钥",
       keepKey: "已添加密钥，留空则保留",
       keySource: "可在 {site} 获取密钥。",
+      signInForOctavo:
+        "在“设置 › Octavo”中登录 Aldine Account 后，即可使用 Octavo by Aldine。",
+      octavoAllowance: "搜索会计入套餐的联网搜索用量，无需密钥。",
     },
     userProfileAddressLabel: "称呼",
     userProfileNicknamePlaceholder: "Pine 应该如何称呼你？",

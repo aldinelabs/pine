@@ -139,9 +139,10 @@ export function registerSettingsRequests(core: PineCore): void {
   core.handle(
     SET_WEB_SERVICE_CHANNEL,
     async (_context, request: unknown): Promise<WebServiceStatus> => {
-      await core.credentials.setService(
-        SetWebServiceRequestSchema.parse(request),
-      );
+      const choice = SetWebServiceRequestSchema.parse(request);
+      if (choice.provider === "octavo" && !core.account?.isSignedIn)
+        throw new Error("Octavo needs a signed-in Aldine Account.");
+      await core.credentials.setService(choice);
       await core.runtimes.setWebService(core.credentials.getService());
       return core.credentials.status();
     },

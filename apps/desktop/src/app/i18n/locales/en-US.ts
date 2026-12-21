@@ -770,6 +770,10 @@ export default {
       enterKey: "Enter your {service} API key",
       keepKey: "Key added; leave empty to keep it",
       keySource: "Get a key from {site}.",
+      signInForOctavo:
+        "Sign in to Aldine Account in Settings › Octavo to use Octavo by Aldine.",
+      octavoAllowance:
+        "Searches count towards your plan's web search allowance. No key is needed.",
     },
     userProfileAddressLabel: "Name and pronouns",
     userProfileNicknamePlaceholder: "What should Pine call you?",

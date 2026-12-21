@@ -1,9 +1,13 @@
 export const GET_WEB_SERVICE_STATUS_CHANNEL = "web-service:status" as const;
 export const SET_WEB_SERVICE_CHANNEL = "web-service:set" as const;
 
-/** Services web search can run through, each with the user's own key. */
+/** Services web search can run through with the user's own key for them. */
 export const WEB_PROVIDER_IDS = ["parallel", "tinyfish"] as const;
 export type WebProviderId = (typeof WEB_PROVIDER_IDS)[number];
+
+/** Also Octavo, which needs a signed-in Aldine Account instead of a key. */
+export const WEB_SERVICE_IDS = [...WEB_PROVIDER_IDS, "octavo"] as const;
+export type WebServiceId = (typeof WEB_SERVICE_IDS)[number];
 
 export const WEB_PROVIDERS: Readonly<
   Record<WebProviderId, { name: string; site: string }>
@@ -19,13 +23,14 @@ export interface WebServiceCredential {
 }
 
 export interface WebServiceStatus {
-  provider: WebProviderId;
+  /** The user's choice, else the default; Octavo only when it was chosen. */
+  provider: WebServiceId;
   /** Which services have a key. */
   configured: Record<WebProviderId, boolean>;
 }
 
 export interface SetWebServiceRequest {
-  provider: WebProviderId;
-  /** Left out, the service keeps the key it has. */
+  provider: WebServiceId;
+  /** Left out, the service keeps the key it has. Octavo takes none. */
   apiKey?: string;
 }
