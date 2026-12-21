@@ -14,6 +14,7 @@ import type {
   SignInAldineAccountRequest,
 } from "@/shared/aldineAccount";
 import { useModelsStore } from "@/stores/models";
+import { useOctavoSetupStore } from "@/stores/octavoSetup";
 
 /** Octavo settles use with a delay, so asking more often tells nothing. */
 const FRESH_FOR_MS = 30_000;
@@ -167,6 +168,11 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
     request: SignInAldineAccountRequest,
   ): Promise<AldineAccountProblem | undefined> {
     const result = await window.pine.aldineAccount?.signIn(request);
+    // Only in the window that asked for it, and without holding up the page.
+    if (result?.ok)
+      void useOctavoSetupStore()
+        .offer()
+        .catch(() => undefined);
     return !result || result.ok ? undefined : result.problem;
   }
 
@@ -176,6 +182,7 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
 
   /** Resolves to whether the account service confirmed it. */
   async function signOut(): Promise<boolean> {
+    useOctavoSetupStore().dismiss();
     const result = await window.pine.aldineAccount?.signOut();
     return result?.revoked ?? true;
   }

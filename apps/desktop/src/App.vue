@@ -5,6 +5,7 @@ import { RouterView } from "vue-router";
 import { formatWindowTitle } from "@/app/windowTitle";
 import HelpOverviewDialog from "@/components/help/HelpOverviewDialog.vue";
 import HelpTutorialDialog from "@/components/help/HelpTutorialDialog.vue";
+import OctavoSetupDialog from "@/components/octavo/OctavoSetupDialog.vue";
 import { Toaster } from "@/components/ui/sonner";
 import { syncWindowBackground } from "@/lib/windowBackground";
 import {
@@ -65,5 +66,6 @@ watch(
     <Toaster :theme="colorScheme" />
     <HelpOverviewDialog />
     <HelpTutorialDialog />
+    <OctavoSetupDialog />
   </main>
 </template>

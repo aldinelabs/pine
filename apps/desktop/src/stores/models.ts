@@ -415,6 +415,12 @@ export const useModelsStore = defineStore("models", () => {
     void discoverOctavoModels();
   }
 
+  /** Loads the models and waits for Octavo's current list. */
+  async function loadWithOctavo(): Promise<void> {
+    await loadCatalog();
+    await discoverOctavoModels();
+  }
+
   /** The known models stay when Octavo cannot be reached. */
   async function discoverOctavoModels(): Promise<void> {
     const isConnected = providers.value.some(
@@ -733,6 +739,7 @@ export const useModelsStore = defineStore("models", () => {
     isFavorite,
     isLoading,
     load,
+    loadWithOctavo,
     login,
     logout,
     models,

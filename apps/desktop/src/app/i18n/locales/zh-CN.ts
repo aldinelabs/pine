@@ -903,6 +903,17 @@ export default {
       editProviderDescription: "模型创建后不能更换所属服务。",
       editSave: "保存模型",
     },
+    octavoSetup: {
+      title: "套用 Octavo 的优化配置？",
+      description:
+        "Pine 会改用下列 Octavo 模型，替换你现在使用的模型。之后可以在“设置 › 模型”里逐项修改。",
+      later: "暂不",
+      apply: "套用",
+      applied: "已套用 Octavo 的优化配置",
+      failed: "未能套用全部配置",
+      failedDescription:
+        "部分模型可能已经更改。请重试，或在“设置 › 模型”里查看。",
+    },
     tiers: { default: "默认", light: "轻量", flagship: "旗舰" },
     thinkingLevels: {
       off: "关闭",

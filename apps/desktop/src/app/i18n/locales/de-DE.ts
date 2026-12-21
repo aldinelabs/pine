@@ -993,6 +993,17 @@ export default {
         "Der Anbieter kann nach dem Erstellen des Modells nicht mehr geändert werden.",
       editSave: "Modell speichern",
     },
+    octavoSetup: {
+      title: "Octavos optimierte Konfiguration übernehmen?",
+      description:
+        "Pine nutzt dann die folgenden Octavo-Modelle anstelle deiner bisherigen. Du kannst jedes später unter Einstellungen › Modelle ändern.",
+      later: "Nicht jetzt",
+      apply: "Übernehmen",
+      applied: "Octavos Konfiguration ist übernommen",
+      failed: "Konfiguration nicht vollständig übernommen",
+      failedDescription:
+        "Einige Modelle wurden möglicherweise schon geändert. Versuche es erneut oder prüfe sie unter Einstellungen › Modelle.",
+    },
     tiers: { default: "Standard", light: "Leicht", flagship: "Flaggschiff" },
     thinkingLevels: {
       off: "Aus",

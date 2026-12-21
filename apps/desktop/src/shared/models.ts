@@ -95,6 +95,8 @@ export interface PineModelDescriptor {
   providerName: string;
   reasoning: boolean;
   supportedThinkingLevels: readonly PineThinkingLevel[];
+  /** The work besides the chat that Octavo recommends the model for. */
+  recommendedFor?: readonly string[];
   /** What Octavo marks the model as. */
   tier?: PineModelTier;
   isCustom?: boolean;

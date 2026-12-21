@@ -981,6 +981,17 @@ export default {
         "モデルの作成後にプロバイダを変更することはできません。",
       editSave: "モデルを保存",
     },
+    octavoSetup: {
+      title: "Octavo の最適化設定を適用しますか？",
+      description:
+        "現在お使いのモデルに代えて、次の Octavo モデルを使用します。あとで「設定 › モデル」から個別に変更できます。",
+      later: "今はしない",
+      apply: "適用",
+      applied: "Octavo の最適化設定を適用しました",
+      failed: "一部の設定を適用できませんでした",
+      failedDescription:
+        "すでに変更されたモデルがある可能性があります。もう一度試すか、「設定 › モデル」で確認してください。",
+    },
     tiers: { default: "デフォルト", light: "軽量", flagship: "フラッグシップ" },
     thinkingLevels: {
       off: "オフ",

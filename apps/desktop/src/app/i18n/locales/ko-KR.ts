@@ -964,6 +964,17 @@ export default {
         "모델을 만든 뒤에는 제공자를 변경할 수 없습니다.",
       editSave: "모델 저장",
     },
+    octavoSetup: {
+      title: "Octavo의 최적화 구성을 적용할까요?",
+      description:
+        "지금 사용하는 모델 대신 아래 Octavo 모델을 사용합니다. 나중에 설정 › 모델에서 하나씩 바꿀 수 있습니다.",
+      later: "나중에",
+      apply: "적용",
+      applied: "Octavo의 최적화 구성을 적용했습니다",
+      failed: "구성을 모두 적용하지 못했습니다",
+      failedDescription:
+        "일부 모델은 이미 변경되었을 수 있습니다. 다시 시도하거나 설정 › 모델에서 확인하세요.",
+    },
     tiers: { default: "기본", light: "경량", flagship: "플래그십" },
     thinkingLevels: {
       off: "끄기",

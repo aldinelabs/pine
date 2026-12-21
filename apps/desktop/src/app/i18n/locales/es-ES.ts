@@ -986,6 +986,17 @@ export default {
         "El proveedor no se puede cambiar una vez creado el modelo.",
       editSave: "Guardar modelo",
     },
+    octavoSetup: {
+      title: "¿Usar la configuración optimizada de Octavo?",
+      description:
+        "Pine usará los siguientes modelos de Octavo en lugar de los que tienes ahora. Podrás cambiar cada uno más tarde en Ajustes › Modelos.",
+      later: "Ahora no",
+      apply: "Usar",
+      applied: "Pine ya usa la configuración de Octavo",
+      failed: "No se pudo aplicar toda la configuración",
+      failedDescription:
+        "Puede que algunos modelos ya hayan cambiado. Inténtalo de nuevo o revísalos en Ajustes › Modelos.",
+    },
     tiers: { default: "Predeterminado", light: "Ligero", flagship: "Insignia" },
     thinkingLevels: {
       off: "Desactivado",

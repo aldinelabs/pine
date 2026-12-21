@@ -971,6 +971,17 @@ export default {
         "The provider cannot be changed after a model is created.",
       editSave: "Save model",
     },
+    octavoSetup: {
+      title: "Use Octavo's optimized setup?",
+      description:
+        "Pine will use the Octavo models below for this work, in place of the ones you have now. You can change each one later in Settings › Models.",
+      later: "Not now",
+      apply: "Use setup",
+      applied: "Pine now uses Octavo's setup",
+      failed: "Couldn't apply the whole setup",
+      failedDescription:
+        "Some models may already have changed. Try again, or check them in Settings › Models.",
+    },
     tiers: { default: "Default", light: "Light", flagship: "Flagship" },
     thinkingLevels: {
       off: "Off",

@@ -992,6 +992,17 @@ export default {
         "Le fournisseur ne peut plus être modifié une fois le modèle créé.",
       editSave: "Enregistrer le modèle",
     },
+    octavoSetup: {
+      title: "Utiliser la configuration optimisée d’Octavo ?",
+      description:
+        "Pine utilisera les modèles Octavo ci-dessous à la place de vos modèles actuels. Vous pourrez modifier chacun d’eux dans Réglages › Modèles.",
+      later: "Pas maintenant",
+      apply: "Utiliser",
+      applied: "Pine utilise la configuration d’Octavo",
+      failed: "La configuration n’a pas été entièrement appliquée",
+      failedDescription:
+        "Certains modèles ont peut-être déjà changé. Réessayez ou vérifiez-les dans Réglages › Modèles.",
+    },
     tiers: { default: "Par défaut", light: "Léger", flagship: "Phare" },
     thinkingLevels: {
       off: "Désactivé",

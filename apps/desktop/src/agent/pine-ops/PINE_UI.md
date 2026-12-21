@@ -1513,7 +1513,12 @@ the user opens themselves do not pulse.
     a key was saved earlier, see below).
     "Aldine Account" has "Sign in", which
     opens the system browser; the page says "Finish signing in in your browser."
-    with Cancel until that is done. Signed in, it shows the person's name and
+    with Cancel until that is done. Then Pine asks "Use Octavo's optimized
+    setup?" and lists the models: the current model, title generation,
+    approval, prompt optimization, live translation, image generation and
+    Decisions, as far as Octavo names one. "Use setup" picks them all, for the
+    open conversation and new ones, replacing earlier picks but not the way
+    Auto Approve checks; "Not now" changes nothing. Signed in, the page shows the person's name and
     email with "Sign out" and "Manage account", which opens the account page in
     the browser.
     Signed in, the page also has:
