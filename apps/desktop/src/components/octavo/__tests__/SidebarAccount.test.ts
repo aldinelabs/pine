@@ -96,6 +96,50 @@ it("shows who is signed in, the plan and its use, and opens the settings", async
   expect(dialog()).toBeNull();
 });
 
+it("shows the use, its reset and what it was for on hover, until clicked", async () => {
+  const now = Date.now();
+  const day = 24 * 3_600_000;
+  const wrapper = await mountAccount(
+    { state: "signed-in", name: "Ada" },
+    {
+      credits: 1_300,
+      windows: [
+        {
+          id: "week",
+          usedPercent: 42,
+          startsAt: new Date(now - 3.5 * day).toISOString(),
+          resetsAt: new Date(now + 3.5 * day).toISOString(),
+          breakdown: [{ kind: "chat", share: 100 }],
+        },
+      ],
+    },
+  );
+  const card = () =>
+    document.querySelector('[data-testid="octavo-usage-card"]');
+  expect(card()).toBeNull();
+  await wrapper.get(ROW).trigger("pointerenter", { pointerType: "mouse" });
+  await vi.waitFor(() => expect(card()).not.toBeNull());
+  const text = card()?.textContent ?? "";
+  for (const part of [
+    "Ada",
+    "Plus",
+    "42%",
+    "Projected by now",
+    "50%",
+    "Current period",
+    "Next reset",
+    "in 3 days",
+    "Conversations",
+    "Credits left: 1,300",
+  ])
+    expect(text).toContain(part);
+  expect(
+    card()?.querySelector('[data-slot="octavo-usage-projected"]'),
+  ).not.toBeNull();
+  await wrapper.get(ROW).trigger("click");
+  await vi.waitFor(() => expect(card()).toBeNull());
+});
+
 it("names a plan that is not listed only as Octavo", async () => {
   const wrapper = await mountAccount(
     { state: "signed-in", name: "Ada" },

@@ -266,6 +266,11 @@ export default {
         "ブラウザが開き、そこでサインインします。サインイン後は、キーなしで Octavo のモデルとウェブ検索を使えます。",
       usedShort: "{percent} 使用",
       creditsShort: "クレジット使用中",
+      usageCard: {
+        projected: "現時点の想定",
+        period: "現在の期間",
+        reset: "次回リセット",
+      },
       name: "Aldine Account",
       description:
         "サインインすると、Octavo のモデルとウェブ検索をプランで利用できます。キーは不要です。",

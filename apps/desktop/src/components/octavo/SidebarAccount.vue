@@ -4,6 +4,7 @@ import { useDocumentVisibility, useIntervalFn } from "@vueuse/core";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
+import OctavoUsageCard from "@/components/octavo/OctavoUsageCard.vue";
 import { signInPages } from "@/components/octavo/signInPages";
 import {
   AlertDialog,
@@ -15,6 +16,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "@/components/ui/hover-card";
 import {
   SidebarMenu,
   SidebarMenuButton,
@@ -44,6 +50,7 @@ const { formatPercent } = useOctavoAllowanceFormat();
 const { planName } = useOctavoContent();
 const isDesktop = isDesktopClient();
 const isAsking = ref(false);
+const isCardOpen = ref(false);
 
 const isSigningIn = computed(() => store.status?.state === "signing-in");
 const name = computed(
@@ -90,6 +97,7 @@ const octavo = computed(() => {
 });
 
 function open(): void {
+  isCardOpen.value = false;
   // Signing in can be cancelled there.
   if (store.isSignedIn || (isSigningIn.value && isDesktop)) emit("openOctavo");
   else isAsking.value = true;
@@ -113,67 +121,83 @@ async function confirm(): Promise<void> {
 <template>
   <SidebarMenu data-slot="sidebar-account">
     <SidebarMenuItem>
-      <!-- The thin ring looks further from the side than the avatar, so it is nearer. -->
-      <SidebarMenuButton
-        class="ps-2 pe-1.5"
-        data-testid="sidebar-account"
-        aria-haspopup="dialog"
-        @click="open"
-      >
-        <template v-if="store.isSignedIn">
-          <UserAvatar
-            :name="name"
-            :avatar="null"
-            :picture="store.status?.picture"
-            color="green"
-            size="xs"
-          />
-          <span class="min-w-0 flex-1 truncate" :title="name">{{ name }}</span>
-          <span
-            v-if="octavo"
-            data-testid="sidebar-account-octavo"
-            class="flex shrink-0 items-center gap-2"
-            :class="
-              octavo.isUsedUp ? 'text-destructive' : 'text-muted-foreground'
-            "
-            :title="octavo.use"
+      <HoverCard v-model:open="isCardOpen" :open-delay="300" :close-delay="100">
+        <HoverCardTrigger as-child>
+          <!-- The thin ring looks further from the side than the avatar, so it is nearer. -->
+          <SidebarMenuButton
+            class="ps-2 pe-1.5"
+            data-testid="sidebar-account"
+            aria-haspopup="dialog"
+            @click="open"
           >
-            {{ octavo.plan }}
-            <template v-if="octavo.percent !== undefined">
-              <UsageRing :percent="octavo.percent" />
-              <span class="sr-only">{{ octavo.use }}</span>
+            <template v-if="store.isSignedIn">
+              <UserAvatar
+                :name="name"
+                :avatar="null"
+                :picture="store.status?.picture"
+                color="green"
+                size="xs"
+              />
+              <span class="min-w-0 flex-1 truncate">{{ name }}</span>
+              <span
+                v-if="octavo"
+                data-testid="sidebar-account-octavo"
+                class="flex shrink-0 items-center gap-2"
+                :class="
+                  octavo.isUsedUp ? 'text-destructive' : 'text-muted-foreground'
+                "
+              >
+                {{ octavo.plan }}
+                <template v-if="octavo.percent !== undefined">
+                  <UsageRing :percent="octavo.percent" />
+                  <span class="sr-only">{{ octavo.use }}</span>
+                </template>
+              </span>
+              <Skeleton v-else-if="!store.usageProblem" class="h-5 w-15" />
             </template>
-          </span>
-          <Skeleton v-else-if="!store.usageProblem" class="h-5 w-15" />
-        </template>
-        <template v-else>
-          <span
-            class="bg-muted text-muted-foreground flex size-5 shrink-0 items-center justify-center rounded-full [&_svg]:size-3.5"
-            aria-hidden="true"
-          >
-            <Spinner v-if="isSigningIn" />
-            <UserRoundIcon v-else />
-          </span>
-          <span class="min-w-0 flex-1 truncate">
-            {{
-              t(
-                isSigningIn
-                  ? "preferences.aldineAccount.signingInShort"
-                  : "preferences.aldineAccount.notSignedIn",
-              )
-            }}
-          </span>
-          <!-- Signed out, Pine runs on the person's own keys. -->
-          <span
-            v-if="!isSigningIn"
-            data-testid="sidebar-account-byok"
-            class="me-1.5 flex shrink-0 items-center gap-1.5 text-muted-foreground"
-          >
-            <KeyRoundIcon aria-hidden="true" />
-            BYOK
-          </span>
-        </template>
-      </SidebarMenuButton>
+            <template v-else>
+              <span
+                class="bg-muted text-muted-foreground flex size-5 shrink-0 items-center justify-center rounded-full [&_svg]:size-3.5"
+                aria-hidden="true"
+              >
+                <Spinner v-if="isSigningIn" />
+                <UserRoundIcon v-else />
+              </span>
+              <span class="min-w-0 flex-1 truncate">
+                {{
+                  t(
+                    isSigningIn
+                      ? "preferences.aldineAccount.signingInShort"
+                      : "preferences.aldineAccount.notSignedIn",
+                  )
+                }}
+              </span>
+              <!-- Signed out, Pine runs on the person's own keys. -->
+              <span
+                v-if="!isSigningIn"
+                data-testid="sidebar-account-byok"
+                class="me-1.5 flex shrink-0 items-center gap-1.5 text-muted-foreground"
+              >
+                <KeyRoundIcon aria-hidden="true" />
+                BYOK
+              </span>
+            </template>
+          </SidebarMenuButton>
+        </HoverCardTrigger>
+        <HoverCardContent
+          v-if="octavo?.percent !== undefined && store.usage"
+          side="top"
+          align="start"
+          :side-offset="8"
+          class="w-80"
+        >
+          <OctavoUsageCard
+            :name="name"
+            :plan="octavo.plan"
+            :usage="store.usage"
+          />
+        </HoverCardContent>
+      </HoverCard>
     </SidebarMenuItem>
   </SidebarMenu>
 

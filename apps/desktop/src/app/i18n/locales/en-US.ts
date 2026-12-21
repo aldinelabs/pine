@@ -263,6 +263,11 @@ export default {
         "Pine opens your browser to sign in. After that you can use Octavo's models and web search without a key.",
       usedShort: "{percent} used",
       creditsShort: "Using credits",
+      usageCard: {
+        projected: "Projected by now",
+        period: "Current period",
+        reset: "Next reset",
+      },
       name: "Aldine Account",
       description:
         "Sign in to use Octavo's models and web search with a plan. No key is needed.",
