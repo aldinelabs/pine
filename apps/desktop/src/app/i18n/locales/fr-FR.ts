@@ -327,6 +327,9 @@ export default {
       breakdown: "Répartition de l’utilisation",
       usageKind: {
         chat: "Conversations",
+        image: "Images",
+        video: "Vidéos",
+        decisions: "Decisions",
         search: "Recherche web",
         extract: "Lecture de pages web",
         other: "Autres",

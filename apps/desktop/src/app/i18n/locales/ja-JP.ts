@@ -321,6 +321,9 @@ export default {
       breakdown: "使用済み分の内訳",
       usageKind: {
         chat: "会話",
+        image: "画像",
+        video: "動画",
+        decisions: "Decisions",
         search: "ウェブ検索",
         extract: "ウェブページの読み取り",
         other: "その他",

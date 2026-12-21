@@ -250,13 +250,18 @@ describe("requests", () => {
         { kind: "chat", share: 50 },
         { kind: "search", share: 20 },
         { kind: "other", share: 18 },
-        { kind: "image", share: 12 },
+        { kind: "music", share: 12 },
       ]),
     ).toEqual([
       { kind: "chat", share: 50 },
       { kind: "other", share: 30 },
       { kind: "search", share: 20 },
     ]);
+    const kinds = ["image", "video", "decisions"].map((kind, index) => ({
+      kind,
+      share: 50 - index * 20,
+    }));
+    expect(read(kinds)).toEqual(kinds);
     for (const breakdown of [
       undefined,
       {},

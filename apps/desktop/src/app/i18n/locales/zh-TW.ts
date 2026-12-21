@@ -299,6 +299,9 @@ export default {
       breakdown: "已用部分的構成",
       usageKind: {
         chat: "對話",
+        image: "影象產生",
+        video: "影片產生",
+        decisions: "Decisions 初篩",
         search: "網頁搜尋",
         extract: "讀取網頁",
         other: "其他",

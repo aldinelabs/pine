@@ -323,6 +323,9 @@ export default {
       breakdown: "На что израсходовано",
       usageKind: {
         chat: "Беседы",
+        image: "Изображения",
+        video: "Видео",
+        decisions: "Decisions",
         search: "Веб-поиск",
         extract: "Чтение веб-страниц",
         other: "Прочее",

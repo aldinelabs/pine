@@ -1537,8 +1537,8 @@ the user opens themselves do not pulse.
       shares are shown, never amounts of money. Once the allowance is used up,
       the line below its bar says "Using credits now." when there are Usage
       Credits, and "Nothing is left of this allowance." otherwise. Below,
-      "What it was used for" lists Conversations, Web search, Reading web
-      pages and Other (use from before kinds were counted, or of a new kind),
+      "What it was used for" lists Conversations, Images, Videos, Decisions
+      (screening of tool calls), Web search, Reading web pages and Other (use from before kinds were counted, or of a new kind),
       the largest first. These are percentages of what was used, so they make
       100 together whatever the bar shows. The list is absent while nothing
       was used.

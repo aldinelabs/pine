@@ -319,6 +319,9 @@ export default {
       breakdown: "What it was used for",
       usageKind: {
         chat: "Conversations",
+        image: "Images",
+        video: "Videos",
+        decisions: "Decisions",
         search: "Web search",
         extract: "Reading web pages",
         other: "Other",

@@ -317,6 +317,9 @@ export default {
       breakdown: "사용한 만큼의 구성",
       usageKind: {
         chat: "대화",
+        image: "이미지",
+        video: "동영상",
+        decisions: "Decisions",
         search: "웹 검색",
         extract: "웹페이지 읽기",
         other: "기타",

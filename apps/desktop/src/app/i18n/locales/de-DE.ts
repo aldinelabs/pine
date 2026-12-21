@@ -324,6 +324,9 @@ export default {
       breakdown: "Wofür es genutzt wurde",
       usageKind: {
         chat: "Unterhaltungen",
+        image: "Bilder",
+        video: "Videos",
+        decisions: "Decisions",
         search: "Websuche",
         extract: "Lesen von Webseiten",
         other: "Sonstiges",

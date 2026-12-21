@@ -21,7 +21,7 @@ export interface OctavoAllowance {
 }
 
 /** `other`: from before Octavo told kinds apart, or a kind newer than this client. */
-export type OctavoUsageKind = "chat" | "search" | "extract" | "other";
+export type OctavoUsageKind = (typeof USAGE_KINDS)[number];
 
 export interface OctavoUsageShare {
   kind: OctavoUsageKind;
@@ -100,7 +100,15 @@ export interface OctavoPlanUsage {
 const REQUEST_TIMEOUT_MS = 15_000;
 /** Octavo collects the payment for an upgrade before it answers. */
 const PLAN_CHANGE_TIMEOUT_MS = 90_000;
-const USAGE_KINDS = ["chat", "search", "extract", "other"] as const;
+const USAGE_KINDS = [
+  "chat",
+  "image",
+  "video",
+  "decisions",
+  "search",
+  "extract",
+  "other",
+] as const;
 const SUBSCRIPTION_STATUSES = [
   "active",
   "past_due",
