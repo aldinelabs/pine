@@ -295,6 +295,26 @@ describe("an Aldine Account in Pine", () => {
     await expect(readFile(accountPath())).rejects.toThrow();
   });
 
+  it("tells the windows of a new picture and has it after a restart", async () => {
+    await startPine();
+    await signIn();
+    expect(await status()).not.toHaveProperty("picture");
+    const picture = "https://account.example/avatars/1";
+    tessera.behavior.profile = { name: "Ada Lovelace", picture };
+    toWindows = [];
+    await invoke(aldine.GET_ALDINE_ACCOUNT_USAGE_CHANNEL);
+    const changed = {
+      state: "signed-in",
+      name: "Ada Lovelace",
+      email: "ada@example.com",
+      picture,
+    };
+    await vi.waitFor(() => expect(toWindows).toEqual([changed]));
+    await core?.stop();
+    await startPine();
+    expect(await status()).toEqual(changed);
+  });
+
   it("searches through Octavo only once someone is signed in to choose it", async () => {
     await startPine();
     const choose = (request: object) =>

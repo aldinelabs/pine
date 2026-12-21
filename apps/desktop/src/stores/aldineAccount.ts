@@ -20,6 +20,8 @@ import { useOctavoSetupStore } from "@/stores/octavoSetup";
 const FRESH_FOR_MS = 30_000;
 /** How long after opening a payment page a return to Pine looks for a change. */
 const WATCH_PLAN_FOR_MS = 60 * 60_000;
+/** How long after opening the account page a return to Pine reads it again. */
+const WATCH_ACCOUNT_FOR_MS = 60 * 60_000;
 /** Octavo hears of a payment a little after the person does. */
 const PLAN_RECHECKS_MS = [3_000, 10_000, 30_000];
 
@@ -50,6 +52,8 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
         wanted?: OctavoPaidPlan;
       }
     | undefined;
+  /** Until when the person may be changing their name or picture. */
+  let accountPageUntil = 0;
   let recheck: ReturnType<typeof setTimeout> | undefined;
 
   const isAvailable = computed(
@@ -133,6 +137,8 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
   useEventListener(window, "focus", () => {
     clearTimeout(recheck);
     if (watched) void followPlan();
+    // Reading the usage has Pine read the name and picture as well.
+    else if (Date.now() < accountPageUntil) void loadUsage({ force: true });
     else if (usageUpdatedAt.value !== null) void loadUsage();
   });
   onScopeDispose(() => clearTimeout(recheck));
@@ -192,7 +198,11 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
   ): Promise<AldineAccountProblem | undefined> {
     const plan = planState();
     const result = await window.pine.aldineAccount?.openPage(page);
-    if (result?.ok && page !== "account") watchPlan(plan);
+    if (result?.ok) {
+      if (page === "account")
+        accountPageUntil = Date.now() + WATCH_ACCOUNT_FOR_MS;
+      else watchPlan(plan);
+    }
     return problemIn(result);
   }
 

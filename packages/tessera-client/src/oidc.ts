@@ -36,6 +36,8 @@ export interface AccountIdentity {
   sub: string;
   name?: string;
   email?: string;
+  /** Where the person's picture is; anyone may load it, without a token. */
+  picture?: string;
 }
 
 export interface TokenSet {
@@ -203,30 +205,36 @@ export class OidcClient {
         "Aldine Account's answer does not belong to this sign-in.",
       );
     const identity = identityOf(sub, claims);
-    if (identity.name || identity.email || !discovery.userinfoEndpoint)
-      return identity;
-    return this.userinfo(
-      discovery.userinfoEndpoint,
-      tokens.accessToken,
-      sub,
-      signal,
-    ).catch(() => identity);
+    return this.profile(identity, tokens.accessToken, signal).catch(
+      () => identity,
+    );
   }
 
-  private async userinfo(
-    endpoint: string,
+  /**
+   * The person as the server describes them now. The ID token tells neither
+   * their name nor their picture, and both can change while signed in.
+   */
+  async profile(
+    known: AccountIdentity,
     accessToken: string,
-    sub: string,
     signal?: AbortSignal,
   ): Promise<AccountIdentity> {
+    const { userinfoEndpoint } = await this.discover(signal);
+    if (!userinfoEndpoint) return known;
     const response = await this.send(
-      endpoint,
+      userinfoEndpoint,
       { headers: { Authorization: `Bearer ${accessToken}` } },
       signal,
     );
     const claims = await readJson(response);
-    if (!response.ok || !isRecord(claims) || claims.sub !== sub) return { sub };
-    return identityOf(sub, claims);
+    if (!response.ok || !isRecord(claims) || claims.sub !== known.sub)
+      throw new AccountError(
+        "invalid-response",
+        "Aldine Account did not describe the person.",
+      );
+    // No picture in the answer means that there is none any more.
+    const { picture: _former, ...rest } = known;
+    return { ...rest, ...identityOf(known.sub, claims) };
   }
 
   private async readDiscovery(): Promise<Discovery> {
@@ -391,7 +399,13 @@ function identityOf(
 ): AccountIdentity {
   const name = text(claims.name);
   const email = text(claims.email);
-  return { sub, ...(name ? { name } : {}), ...(email ? { email } : {}) };
+  const { picture } = claims;
+  return {
+    sub,
+    ...(name ? { name } : {}),
+    ...(email ? { email } : {}),
+    ...(isSecureUrl(picture) ? { picture } : {}),
+  };
 }
 
 function idTokenClaims(

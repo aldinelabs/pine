@@ -80,7 +80,11 @@ it("shows who is signed in, the plan and its use, and opens the settings", async
     state: "signed-in",
     name: "Ada",
     email: "ada@example.test",
+    picture: "https://account.example/avatars/1",
   });
+  expect(wrapper.get("img").attributes("src")).toBe(
+    "https://account.example/avatars/1",
+  );
   const row = wrapper.get(ROW);
   expect(row.text()).toContain("Ada");
   expect(row.text()).toContain("Plus");

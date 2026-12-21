@@ -122,7 +122,13 @@ async function confirm(): Promise<void> {
         @click="open"
       >
         <template v-if="store.isSignedIn">
-          <UserAvatar :name="name" :avatar="null" color="green" size="xs" />
+          <UserAvatar
+            :name="name"
+            :avatar="null"
+            :picture="store.status?.picture"
+            color="green"
+            size="xs"
+          />
           <span class="min-w-0 flex-1 truncate" :title="name">{{ name }}</span>
           <span
             v-if="octavo"

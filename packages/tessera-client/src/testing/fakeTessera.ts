@@ -35,7 +35,6 @@ const CHAT_FIELDS = new Set(
 
 const USER = {
   sub: "user-1",
-  name: "Ada Example",
   email: "ada@example.com",
 };
 export const FAKE_USAGE = {
@@ -70,6 +69,8 @@ export async function startFakeTessera() {
     expiresIn: 900,
     /** Replaces the answer of the token endpoint. */
     token: undefined as (() => Answer | undefined) | undefined,
+    /** What `userinfo` tells besides the ID token's claims. */
+    profile: { name: "Ada Example" } as Record<string, unknown>,
     /** Changes the ID token's claims. */
     claims: {} as Record<string, unknown>,
     sendsIssuer: true,
@@ -139,7 +140,14 @@ export async function startFakeTessera() {
         return send(response, { body: {} });
       }
       case "/oauth2/userinfo":
-        return send(response, { body: USER });
+        return send(
+          response,
+          accessTokens.has(
+            request.headers.authorization?.replace(/^Bearer /, "") ?? "",
+          )
+            ? { body: { ...USER, ...behavior.profile } }
+            : { status: 401, body: {} },
+        );
       default:
         return send(response, { status: 404, body: {} });
     }

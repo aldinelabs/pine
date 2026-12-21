@@ -52,6 +52,8 @@ export interface AldineAccountStatus {
   state: "unavailable" | "signed-out" | "signing-in" | "signed-in";
   name?: string;
   email?: string;
+  /** The address of their picture, which changes with the picture. */
+  picture?: string;
 }
 
 /** What the browser shows after the sign-in, in the app's language. */

@@ -38,6 +38,7 @@ export class AccountSession {
   /** In memory only. */
   private access: { token: string; expiresAt: number } | undefined;
   private refreshing: Promise<string> | undefined;
+  private updating: Promise<boolean> | undefined;
   /** The used-up token the store may still hold because a write failed. */
   private spent: string | undefined;
 
@@ -101,6 +102,49 @@ export class AccountSession {
       });
     this.refreshing = refreshing;
     return refreshing;
+  }
+
+  /**
+   * Reads the person's name, email and picture again. Resolves to whether
+   * any of them changed; rejects when they could not be read.
+   */
+  updateIdentity(): Promise<boolean> {
+    this.updating ??= this.readIdentity().finally(() => {
+      this.updating = undefined;
+    });
+    return this.updating;
+  }
+
+  private async readIdentity(): Promise<boolean> {
+    const accessToken = await this.accessToken();
+    const account = this.account;
+    if (!account) throw signedOut();
+    const before = account.identity;
+    const identity = await this.client.profile(before, accessToken);
+    if (this.account !== account) throw signedOut();
+    if (
+      identity.name === before.name &&
+      identity.email === before.email &&
+      identity.picture === before.picture
+    )
+      return false;
+    account.identity = identity;
+    // Only for the next start, so a failure to store it does not matter.
+    await this.store
+      .exclusively(() => this.storeIdentity(account))
+      .catch(() => undefined);
+    return this.account === account;
+  }
+
+  /** Runs with the store to itself, and leaves its refresh token as it is. */
+  private async storeIdentity(account: StoredAccount): Promise<void> {
+    const stored = await this.readStored();
+    const { identity } = account;
+    if (this.account !== account || stored?.identity.sub !== identity.sub)
+      return;
+    await this.store.write({ ...stored, identity });
+    // Signed out while it was being written: that file must not stay.
+    if (this.account !== account) await this.store.clear();
   }
 
   /**

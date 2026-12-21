@@ -179,10 +179,23 @@ describe("signing in", () => {
     await vi.waitFor(() => expect(tessera.revoked).toHaveLength(1));
   });
 
-  it("asks for the name when the ID token has none", async () => {
-    tessera.behavior.claims = { name: undefined, email: undefined };
+  it("asks for what the ID token does not tell", async () => {
+    tessera.behavior.claims = { email: undefined };
+    const picture = "https://account.example/avatars/1";
+    tessera.behavior.profile = { name: "Ada", picture };
     const { identity } = await start().result;
-    expect(identity.email).toBe("ada@example.com");
+    expect(identity).toEqual({
+      sub: "user-1",
+      name: "Ada",
+      email: "ada@example.com",
+      picture,
+    });
+  });
+
+  it("signs in though the profile cannot be read", async () => {
+    tessera.behavior.profile = { sub: "user-2" };
+    const { identity } = await start().result;
+    expect(identity).toEqual({ sub: "user-1", email: "ada@example.com" });
   });
 
   it("reads the configuration again after a failure", async () => {
