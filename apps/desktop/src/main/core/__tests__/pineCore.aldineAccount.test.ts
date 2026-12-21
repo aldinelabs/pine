@@ -362,7 +362,7 @@ describe("an Aldine Account in Pine", () => {
   });
 
   it(
-    "holds a conversation, with web search and at no cost",
+    "holds a conversation, with web search and what Octavo says it cost",
     { timeout: 15_000 },
     async () => {
       const pine = await startPine();
@@ -414,8 +414,7 @@ describe("an Aldine Account in Pine", () => {
       await ask("Hello");
       expect(JSON.stringify(events)).toContain("Hello from Octavo");
       const usage = events.filter((event) => event.type === "context-usage");
-      expect(usage.length).toBeGreaterThan(0);
-      for (const event of usage) expect(event.cost).toBe(0);
+      expect(usage.at(-1)?.cost).toBeCloseTo(0.0125);
       expect(sent()[0].tools.map((tool) => tool.function.name)).toEqual(
         expect.arrayContaining(["web_search", "web_fetch"]),
       );

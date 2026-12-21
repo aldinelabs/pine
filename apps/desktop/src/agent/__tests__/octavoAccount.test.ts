@@ -8,6 +8,7 @@ import {
 } from "@earendil-works/pi-ai";
 import { AccountError } from "@pine/tessera-client";
 import {
+  chatAnswer,
   octavoError,
   startFakeTessera,
   type FakeTessera,
@@ -133,7 +134,7 @@ describe("a conversation through the account", () => {
     const { text, message } = await chat({ sessionId: "session-7" });
     expect(text).toBe("Hello from Octavo");
     expect(message.usage).toMatchObject({ input: 1_000, output: 500 });
-    expect(message.usage.cost.total).toBe(0);
+    expect(message.usage.cost.total).toBe(0.0125);
     const [request] = tessera.requests;
     expect(request.headers["x-octavo-session-id"]).toBe("session-7");
     expect(request.headers["x-litellm-session-id"]).toBeUndefined();
@@ -141,6 +142,24 @@ describe("a conversation through the account", () => {
       `Bearer ${await access.accessToken()}`,
     );
     expect(JSON.stringify(message)).not.toContain("access-");
+  });
+
+  it("takes what the reply cost from Octavo", async () => {
+    tessera.behavior.octavo = ({ path }) =>
+      path === "/v1/models" ? undefined : chatAnswer("Hi", "fish-1", 0.0125);
+    const { message } = await chat();
+    expect(message.usage).toMatchObject({
+      input: 1_000,
+      output: 500,
+      cost: { total: 0.0125, totalFromProvider: true },
+    });
+    // The next reply does not inherit it.
+    tessera.behavior.octavo = ({ path }) =>
+      path === "/v1/models" ? undefined : chatAnswer("Hi", "fish-1");
+    expect((await chat()).message.usage.cost.total).toBe(0);
+    tessera.behavior.octavo = ({ path }) =>
+      path === "/v1/models" ? undefined : chatAnswer("Hi", "fish-1", -1);
+    expect((await chat()).message.usage.cost.total).toBe(0);
   });
 
   it("renews a refused token once and goes on", async () => {

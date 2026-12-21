@@ -891,7 +891,8 @@ From top to bottom:
      Show cost in Pine Settings › General hides it here. With a DeepSeek model
      (by its name, from any provider), a red "Peak" badge follows the cost,
      here and in the popover, during DeepSeek's peak hours, when it charges
-     double: 9:00-12:00 and 14:00-18:00 Beijing time, Monday to Friday, except
+     double (not with "Octavo (Aldine Account)", which always charges the lower
+     price): 9:00-12:00 and 14:00-18:00 Beijing time, Monday to Friday, except
      China's public holidays. It opens a
      popover with a Context section (tokens used, context
      window, utilization, cache hit rate, Response speed, Compact context
@@ -925,12 +926,14 @@ From top to bottom:
      a click or tap, Enter and Space; Esc closes it. If the key has only
      limits by model and the conversation's model has none, the section shows just
      what the key has used, without "No limit", a bar or a reset date.
-     While the model comes from "Octavo (Aldine Account)" instead, the Cost
-     section gives way to "Octavo usage" for the plan: the share used of the
+     While the model comes from "Octavo (Aldine Account)" instead, "Octavo
+     usage" is for the plan: the share used of the
      allowance nearest to its end, a bar, its name and when it resets, and
-     "Credits left" when there are Usage Credits. It
-     never shows an amount of money, there is no Session cost limit and no
-     arrow, and the composer shows no cost. When the figures cannot be read, the
+     "Credits left" when there are Usage Credits, without an amount of money
+     or an arrow. The conversation's cost and its limit work as with any
+     other model: Octavo states what each reply cost, at the list price of the
+     model's maker, which is also what counts towards the plan or the credits.
+     It is not charged on top. A reply that was cut off adds no cost here. When the figures cannot be read, the
      sign-in has ended or Free is closed, it says so there.
      With Guide buttons on, the popover starts with an item above a divider,
      "How context works", which closes it and opens the "Context and tokens"
@@ -1544,8 +1547,8 @@ the user opens themselves do not pulse.
     using Pine through remote control the page shows the same, but signing in, signing
     out, the plan and the subscription are changed, and Usage Credits bought,
     only on the computer that runs Pine. The account's models are in the model picker under "Octavo
-    (Aldine Account)", and cost
-    nothing beyond the plan. While signed in, Web search works without a key of
+    (Aldine Account)", and are paid from the plan and Usage Credits; the cost
+    shown beside Context usage is not charged on top. While signed in, Web search works without a key of
     its own (see Tools). Signing out takes these models and the search
     through Octavo away.
     Octavo keys are no longer offered. Only someone who saved one earlier has

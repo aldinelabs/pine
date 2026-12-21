@@ -300,6 +300,7 @@ export async function startFakeTessera() {
         return chatAnswer(
           "Hello from Octavo",
           (body as { model: string }).model,
+          0.0125,
         );
       default:
         return octavoError(404, "model_not_found");
@@ -389,7 +390,12 @@ export function octavoError(
 }
 
 /** A streamed reply, as OpenAI's API sends it. */
-export function chatAnswer(text: string, model: string): Answer {
+export function chatAnswer(
+  text: string,
+  model: string,
+  /** In USD, as Octavo states it; left out when it cannot tell. */
+  cost?: number,
+): Answer {
   const base = { id: "chat-1", object: "chat.completion.chunk", created: 0 };
   const chunks = [
     ...text.split(/(?<= )/).map((content) => ({
@@ -402,6 +408,7 @@ export function chatAnswer(text: string, model: string): Answer {
         prompt_tokens: 1_000,
         completion_tokens: 500,
         total_tokens: 1_500,
+        ...(cost === undefined ? {} : { cost }),
       },
     },
   ];

@@ -54,11 +54,12 @@ const MAX_RETRY_AFTER_MS = 20_000;
 const KEY_PLACEHOLDER = "aldine-account";
 /** How Octavo begins the message about a conversation that grew too long. */
 const CONTEXT_TOO_LONG = "context_length_exceeded";
-const FREE = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
+const NO_PRICE = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
 
 /**
  * Octavo as a Pi provider for a signed-in Aldine Account. Its models carry no
- * price: the plan covers them, and Octavo tells shares of it, not amounts.
+ * price: Octavo states what each reply cost, and a guess beside that number
+ * would only differ from it.
  */
 export function octavoAccountProvider(
   access: OctavoAccountAccess,
@@ -123,7 +124,7 @@ function describeAccountModel(
     known,
     listing,
   );
-  return { ...model, provider: OCTAVO_ACCOUNT_PROVIDER_ID, cost: FREE };
+  return { ...model, provider: OCTAVO_ACCOUNT_PROVIDER_ID, cost: NO_PRICE };
 }
 
 async function fetchModelEntries(
@@ -148,22 +149,27 @@ async function fetchModelEntries(
   );
 }
 
-/** Adds the conversation, the token and readable errors to each request. */
+/** Adds the conversation and the token to each request, and to its reply what it cost and readable errors. */
 function accountStreams(
   streams: ProviderStreams,
   access: OctavoAccountAccess,
 ): ProviderStreams {
   const connect = (options: StreamOptions | undefined) => {
     let failure: string | undefined;
+    let cost: number | undefined;
     const request = createOctavoFetch({
       ...access,
       fetch: options?.fetch ?? fetch,
     });
     const send: Fetch = async (url, init) => {
       failure = undefined;
+      cost = undefined;
       try {
         const answer = await sendPatiently(request, url, init);
-        if (answer instanceof Response) return answer;
+        if (answer instanceof Response)
+          return watchCost(answer, (stated) => {
+            cost = stated;
+          });
         failure = octavoFailureMessage(failureOf(answer));
         return new Response(failure, {
           status: answer.status,
@@ -184,26 +190,26 @@ function accountStreams(
         },
         fetch: send as typeof fetch,
       },
-      failure: () => failure,
+      outcome: { failure: () => failure, cost: () => cost },
     };
   };
   return {
     ...streams,
     stream: (model, context, options) => {
       const connected = connect(options);
-      return withReadableErrors(
+      return withOutcome(
         streams.stream(model, context, { ...options, ...connected.changes }),
-        connected.failure,
+        connected.outcome,
       );
     },
     streamSimple: (model, context, options) => {
       const connected = connect(options);
-      return withReadableErrors(
+      return withOutcome(
         streams.streamSimple(model, context, {
           ...options,
           ...connected.changes,
         }),
-        connected.failure,
+        connected.outcome,
       );
     },
   };
@@ -278,16 +284,76 @@ function accountFailureOf(error: AccountError): OctavoFailure {
   };
 }
 
-/** Pi words a failed request for developers; this puts Octavo's meaning in. */
-function withReadableErrors(
+/**
+ * Passes a streamed reply on and tells the cost in USD that Octavo states with
+ * its token counts, which Pi reads from OpenRouter alone. The last one counts.
+ */
+function watchCost(
+  response: Response,
+  onCost: (cost: number) => void,
+): Response {
+  if (!response.body) return response;
+  const decoder = new TextDecoder();
+  let rest = "";
+  const read = (line: string) => {
+    if (!line.startsWith("data:") || !line.includes('"cost"')) return;
+    try {
+      const { usage } = JSON.parse(line.slice("data:".length)) as {
+        usage?: { cost?: unknown } | null;
+      };
+      const cost = usage?.cost;
+      if (typeof cost === "number" && Number.isFinite(cost) && cost >= 0)
+        onCost(cost);
+    } catch {
+      // Pi reads the same line and reports what is wrong with it.
+    }
+  };
+  const body = response.body.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller) {
+        const lines = (rest + decoder.decode(chunk, { stream: true })).split(
+          "\n",
+        );
+        rest = lines.pop() ?? "";
+        lines.forEach(read);
+        controller.enqueue(chunk);
+      },
+      flush: () => read(rest),
+    }),
+  );
+  return new Response(body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  });
+}
+
+/**
+ * Pi words a failed request for developers; this puts Octavo's meaning in, and
+ * the cost that Octavo stated in place of Pi's, which knows no price.
+ */
+function withOutcome(
   source: AssistantMessageEventStream,
-  failure: () => string | undefined,
+  outcome: {
+    failure: () => string | undefined;
+    cost: () => number | undefined;
+  },
 ): AssistantMessageEventStream {
   const result = createAssistantMessageEventStream();
   void (async () => {
     for await (const event of source) {
+      const cost = outcome.cost();
+      if (
+        cost !== undefined &&
+        (event.type === "done" || event.type === "error")
+      ) {
+        const { usage } = event.type === "done" ? event.message : event.error;
+        usage.cost.total = cost;
+        usage.cost.totalFromProvider = true;
+      }
       if (event.type === "error" && event.reason === "error") {
-        const message = failure() ?? brokenOff(event.error.errorMessage);
+        const message =
+          outcome.failure() ?? brokenOff(event.error.errorMessage);
         if (message) event.error.errorMessage = message;
       }
       result.push(event);

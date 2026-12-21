@@ -55,7 +55,7 @@ async function mountWithCost(
 }
 
 describe("ContextUsageIndicator", () => {
-  it("shows a plan's share and no money for an Aldine Account", async () => {
+  it("shows what an Aldine Account's conversation cost beside the plan's share", async () => {
     const { wrapper, store } = await mountWithCost(0.25);
     useModelsStore().setSessionSelection("session-cost", {
       providerId: "octavo-account",
@@ -89,9 +89,15 @@ describe("ContextUsageIndicator", () => {
     expect(section.text()).toContain("Credits left: 1,250");
     // Credits pay for what follows, so nothing here may stop it.
     expect(store.isCostLimitReached("session-cost")).toBe(false);
-    expect(wrapper.find('[data-testid="cost-section"]').exists()).toBe(false);
+    expect(wrapper.get('[data-testid="cost-section"]').text()).toContain(
+      "$0.25",
+    );
+    expect(
+      wrapper.get('[data-testid="context-usage-trigger-cost"]').text(),
+    ).toBe("$0.25");
+    // The plan itself is told in shares and credits.
+    expect(section.text()).not.toContain("$");
     expect(wrapper.find('[data-testid="octavo-section"]').exists()).toBe(false);
-    expect(wrapper.text()).not.toContain("$");
 
     account.usage = {
       plan: "free",
@@ -103,16 +109,9 @@ describe("ContextUsageIndicator", () => {
     expect(section.text()).toContain("Free is not open to new accounts");
     expect(section.text()).not.toContain("100%");
 
-    // A limit in money does not stop a conversation that spends none.
     store.setCostLimit("session-cost", 0.1);
-    expect(store.isCostLimitReached("session-cost")).toBe(false);
-    useModelsStore().setSessionSelection("session-cost", {
-      providerId: "octavo",
-      modelId: "m1",
-    } as never);
     await flushPromises();
     expect(store.isCostLimitReached("session-cost")).toBe(true);
-    expect(wrapper.find('[data-testid="cost-section"]').exists()).toBe(true);
     store.setCostLimit("session-cost", null);
   });
 
@@ -313,15 +312,18 @@ describe("ContextUsageIndicator", () => {
           wrapper.find(`[data-testid="${id}"]`).exists(),
         );
       const models = useModelsStore();
-      const select = async (modelId: string) => {
+      const select = async (modelId: string, providerId = "any") => {
         models.setSessionSelection("session-cost", {
-          providerId: "any",
+          providerId,
           modelId,
           thinkingLevel: "off",
         });
         await flushPromises();
       };
       await select("gpt-6");
+      expect(badges()).toEqual([false, false]);
+      // Octavo charges an account the lower price at every hour.
+      await select("deepseek-v4.1-flash", "octavo-account");
       expect(badges()).toEqual([false, false]);
       await select("deepseek-v4.1-flash:fast");
       expect(badges()).toEqual([true, true]);

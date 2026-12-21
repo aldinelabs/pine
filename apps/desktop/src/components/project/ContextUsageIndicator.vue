@@ -61,7 +61,6 @@ onMounted(() => {
 const modelsStore = useModelsStore();
 const octavoStore = useOctavoStore();
 const accountStore = useAldineAccountStore();
-/** A plan is used in shares of it, so no amount of money belongs here. */
 const usesAccount = computed(
   () =>
     modelsStore.selectionFor(activeSession.value?.id)?.providerId ===
@@ -86,14 +85,19 @@ watch([isOpen, usesOctavo], ([open, octavo]) => {
 const now = useNow({
   scheduler: (callback) => useIntervalFn(callback, 15_000),
 });
-/** The conversation's model costs more at this time of day. */
+/**
+ * The conversation's model costs more at this time of day, except through an
+ * account: Octavo charges DeepSeek's lower price at every hour.
+ */
 const isPeakTime = computed(() => {
   const sessionId = activeSession.value?.id;
   return (
+    !usesAccount.value &&
     isDeepSeekModel(
       modelsStore.selectionFor(sessionId)?.modelId,
       modelsStore.selectedModelFor(sessionId)?.name,
-    ) && isDeepSeekPeakTime(now.value)
+    ) &&
+    isDeepSeekPeakTime(now.value)
   );
 });
 
@@ -202,7 +206,7 @@ const costLimit = computed(() => sessionStore.activeCostLimit);
 
 /** 0–100 share of the cost limit spent; null without a limit. */
 const costPercent = computed(() => {
-  if (usesAccount.value || costLimit.value == null || !usage.value) return null;
+  if (costLimit.value == null || !usage.value) return null;
   return Math.min(100, (usage.value.cost / costLimit.value) * 100);
 });
 
@@ -286,7 +290,7 @@ const costText = computed(() =>
  * pricing (local or custom models), and "$0.00" would read as "free".
  */
 const triggerCostText = computed(() => {
-  if (!appearanceStore.showCost || usesAccount.value) return null;
+  if (!appearanceStore.showCost) return null;
   const cost = usage.value?.cost ?? 0;
   if (!(cost > 0)) return null;
   const minimum = currencyStore.toUsd(0.01);
@@ -506,15 +510,7 @@ async function compactContext(): Promise<void> {
 
       <Separator :class="DIVIDER_CLASS" />
 
-      <Field
-        v-if="usesAccount"
-        data-testid="octavo-allowance-section"
-        class="p-2.5"
-      >
-        <OctavoAllowanceSummary />
-      </Field>
-
-      <Field v-else data-testid="cost-section" class="gap-2 p-2.5">
+      <Field data-testid="cost-section" class="gap-2 p-2.5">
         <div class="flex items-baseline justify-between gap-4">
           <FieldTitle class="block min-w-0 truncate">
             {{ t("project.composer.contextUsage.cost") }}
@@ -606,6 +602,14 @@ async function compactContext(): Promise<void> {
           </div>
         </div>
       </Field>
+
+      <template v-if="usesAccount">
+        <Separator :class="DIVIDER_CLASS" />
+
+        <Field data-testid="octavo-allowance-section" class="p-2.5">
+          <OctavoAllowanceSummary />
+        </Field>
+      </template>
 
       <template v-if="usesOctavo">
         <Separator :class="DIVIDER_CLASS" />
