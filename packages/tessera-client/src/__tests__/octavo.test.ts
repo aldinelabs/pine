@@ -281,6 +281,24 @@ describe("requests", () => {
       expect(read(credits)).toBeUndefined();
   });
 
+  it("reads which credits expire first, when Octavo says so", () => {
+    const read = (expiring?: unknown) =>
+      parsePlanUsage({ ...FAKE_USAGE, credits: { remaining: 900, expiring } });
+    expect(
+      read({ credits: 300, at: "2027-12-21T08:00:00Z" })?.creditsExpiring,
+    ).toEqual({ credits: 300, at: "2027-12-21T08:00:00.000Z" });
+    for (const expiring of [
+      undefined,
+      null,
+      { credits: 300 },
+      { credits: 0, at: "2027-12-21T08:00:00Z" },
+      { credits: 300, at: "soon" },
+    ]) {
+      expect(read(expiring)?.creditsExpiring).toBeUndefined();
+      expect(read(expiring)?.credits).toBe(900);
+    }
+  });
+
   it("lists the packs of credits as they come and opens one", async () => {
     const client = new OctavoClient(tessera.config.octavoUrl, octavoFetch());
     await expect(client.creditPacks()).resolves.toEqual([

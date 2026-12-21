@@ -302,8 +302,9 @@ export default {
       credits: "사용 크레딧",
       creditsLeft: "남은 크레딧",
       creditsLeftCount: "남은 크레딧 {count}",
+      creditsExpiring: "다음 만료: {count} 크레딧, {date}",
       creditsNote:
-        "구독 없이 한 번만 결제합니다. 사용 한도를 모두 쓰면 자동으로 사용되며 만료되지 않습니다. 결제 통화와 세금은 국가에 따라 다르며 결제할 때 표시됩니다.",
+        "구독 없이 한 번만 결제합니다. 사용 한도를 모두 쓰면 자동으로 사용되며 구매 후 1년이 지나면 만료됩니다. 결제 통화와 세금은 국가에 따라 다르며 결제할 때 표시됩니다.",
       creditPack: "{count} 크레딧",
       buy: "구매",
       buyPack: "{count} 크레딧 구매",

@@ -90,6 +90,8 @@ export interface OctavoPlanUsage {
    * Octavo does not tell, as before it sold any.
    */
   credits?: number;
+  /** Those of the credits left that expire first. */
+  creditsExpiring?: { credits: number; at: string };
   subscription: OctavoSubscription | null;
 }
 
@@ -275,6 +277,20 @@ function parsePlans(body: unknown): OctavoPlanPrices[] | undefined {
   });
 }
 
+function parseCredits(
+  value: unknown,
+): Pick<OctavoPlanUsage, "credits" | "creditsExpiring"> {
+  if (!isRecord(value) || !isCount(value.remaining)) return {};
+  const expiring = isRecord(value.expiring) ? value.expiring : {};
+  const at = isoTime(expiring.at);
+  return {
+    credits: value.remaining,
+    ...(at && isCount(expiring.credits) && expiring.credits > 0
+      ? { creditsExpiring: { credits: expiring.credits, at } }
+      : {}),
+  };
+}
+
 function parseCreditPacks(body: unknown): OctavoCreditPack[] | undefined {
   if (!isRecord(body) || !Array.isArray(body.packs)) return undefined;
   const packs = body.packs.flatMap((pack) =>
@@ -313,9 +329,7 @@ export function parsePlanUsage(body: unknown): OctavoPlanUsage | undefined {
     plan,
     ...(body.open === false ? { closed: true as const } : {}),
     windows,
-    ...(isRecord(body.credits) && isCount(body.credits.remaining)
-      ? { credits: body.credits.remaining }
-      : {}),
+    ...parseCredits(body.credits),
     subscription: parseSubscription(body.subscription),
   };
 }

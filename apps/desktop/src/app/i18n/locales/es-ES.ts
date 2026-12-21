@@ -311,8 +311,9 @@ export default {
       credits: "Créditos de uso",
       creditsLeft: "Créditos restantes",
       creditsLeftCount: "Créditos restantes: {count}",
+      creditsExpiring: "Próximos en caducar: {count} el {date}",
       creditsNote:
-        "Compra única, sin suscripción. Se usan cuando se agota tu cuota y no caducan. La moneda y los impuestos dependen de tu país y se muestran al pagar.",
+        "Compra única, sin suscripción. Se usan cuando se agota tu cuota y caducan un año después de la compra. La moneda y los impuestos dependen de tu país y se muestran al pagar.",
       creditPack: "{count} créditos",
       buy: "Comprar",
       buyPack: "Comprar {count} créditos",

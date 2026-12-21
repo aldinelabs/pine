@@ -309,8 +309,9 @@ export default {
       credits: "Nutzungs-Credits",
       creditsLeft: "Verbleibende Credits",
       creditsLeftCount: "Verbleibende Credits: {count}",
+      creditsExpiring: "Als Nächstes verfallen: {count} am {date}",
       creditsNote:
-        "Einmaliger Kauf ohne Abo. Die Credits werden genutzt, sobald dein Kontingent aufgebraucht ist, und verfallen nicht. Währung und Steuern richten sich nach deinem Land und werden beim Bezahlen angezeigt.",
+        "Einmaliger Kauf ohne Abo. Die Credits werden genutzt, sobald dein Kontingent aufgebraucht ist, und verfallen ein Jahr nach dem Kauf. Währung und Steuern richten sich nach deinem Land und werden beim Bezahlen angezeigt.",
       creditPack: "{count} Credits",
       buy: "Kaufen",
       buyPack: "{count} Credits kaufen",

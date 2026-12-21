@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { Button } from "@/components/ui/button";
 import { FieldDescription, FieldLegend, FieldSet } from "@/components/ui/field";
@@ -37,6 +37,20 @@ const pending = ref<number | null>(null);
 
 const formatCount = (count: number) =>
   new Intl.NumberFormat(locale.value).format(count);
+
+/** Each purchase lasts a year of its own, so only the nearest end is told. */
+const expiring = computed(() => {
+  const first = store.usage?.creditsExpiring;
+  return (
+    first &&
+    t("preferences.aldineAccount.creditsExpiring", {
+      count: formatCount(first.credits),
+      date: new Intl.DateTimeFormat(locale.value, { dateStyle: "long" }).format(
+        new Date(first.at),
+      ),
+    })
+  );
+});
 
 async function loadPacks(): Promise<void> {
   try {
@@ -78,16 +92,21 @@ void currencyStore.load();
     <FieldLegend variant="label" class="text-xs text-muted-foreground">
       {{ t("preferences.aldineAccount.credits") }}
     </FieldLegend>
-    <div class="flex items-baseline justify-between gap-4 text-sm">
-      <span>{{ t("preferences.aldineAccount.creditsLeft") }}</span>
-      <Skeleton v-if="store.usage?.credits === undefined" class="h-5 w-12" />
-      <span
-        v-else
-        data-testid="octavo-credits-left"
-        class="font-medium tabular-nums"
-      >
-        {{ formatCount(store.usage.credits) }}
-      </span>
+    <div class="flex flex-col gap-1">
+      <div class="flex items-baseline justify-between gap-4 text-sm">
+        <span>{{ t("preferences.aldineAccount.creditsLeft") }}</span>
+        <Skeleton v-if="store.usage?.credits === undefined" class="h-5 w-12" />
+        <span
+          v-else
+          data-testid="octavo-credits-left"
+          class="font-medium tabular-nums"
+        >
+          {{ formatCount(store.usage.credits) }}
+        </span>
+      </div>
+      <FieldDescription v-if="expiring" data-testid="octavo-credits-expiring">
+        {{ expiring }}
+      </FieldDescription>
     </div>
 
     <template v-if="isDesktop">

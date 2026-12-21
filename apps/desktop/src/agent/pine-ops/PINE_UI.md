@@ -1543,7 +1543,10 @@ the user opens themselves do not pulse.
       once, any number of times, by anyone signed in, also on Free; it is not a
       subscription. Conversations and web searches use the weekly allowance
       first and credits after it is used up, without anything to switch on,
-      and the allowance again once it resets. Credits do not expire. The new
+      and the allowance again once it resets. Each purchase
+      expires a year after its payment, and the credits that expire first are
+      used first; "Next to expire" below the number says how many and on which
+      day. The new
       number shows a little after the payment. When the packs cannot be read,
       "Retry" stands beside the reason.
     - Available models.

@@ -312,8 +312,9 @@ export default {
       credits: "Crédits d’utilisation",
       creditsLeft: "Crédits restants",
       creditsLeftCount: "Crédits restants : {count}",
+      creditsExpiring: "Prochaine expiration : {count} le {date}",
       creditsNote:
-        "Achat unique, sans abonnement. Ils sont utilisés une fois votre quota épuisé et n’expirent pas. La devise et les taxes dépendent de votre pays et sont indiquées au moment du paiement.",
+        "Achat unique, sans abonnement. Ils sont utilisés une fois votre quota épuisé et expirent un an après l’achat. La devise et les taxes dépendent de votre pays et sont indiquées au moment du paiement.",
       creditPack: "{count} crédits",
       buy: "Acheter",
       buyPack: "Acheter {count} crédits",

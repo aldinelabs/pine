@@ -543,3 +543,17 @@ it("lists what the week was used for once something was", async () => {
   expect(await shown([])).toBeUndefined();
   expect(await shown()).toBeUndefined();
 });
+
+it("says which credits expire first", async () => {
+  const id = '[data-testid="octavo-credits-expiring"]';
+  const { wrapper } = await mountPlan({
+    ...FREE,
+    credits: 1_900,
+    creditsExpiring: { credits: 1_300, at: "2027-12-21T12:00:00.000Z" },
+  });
+  expect(wrapper.get(id).text()).toBe(
+    "Next to expire: 1,300 on December 21, 2027",
+  );
+  const none = await mountPlan({ ...FREE, credits: 1_900 });
+  expect(none.wrapper.find(id).exists()).toBe(false);
+});

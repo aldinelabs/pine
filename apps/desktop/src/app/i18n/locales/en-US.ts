@@ -304,8 +304,9 @@ export default {
       credits: "Usage Credits",
       creditsLeft: "Credits left",
       creditsLeftCount: "Credits left: {count}",
+      creditsExpiring: "Next to expire: {count} on {date}",
       creditsNote:
-        "Bought once, with no subscription. They are used after your allowance is used up, and they do not expire. The currency and any tax depend on your country and are shown when you pay.",
+        "Bought once, with no subscription. They are used after your allowance is used up, and each purchase expires after a year. The currency and any tax depend on your country and are shown when you pay.",
       creditPack: "{count} credits",
       buy: "Buy",
       buyPack: "Buy {count} credits",

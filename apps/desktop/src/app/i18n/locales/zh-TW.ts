@@ -285,8 +285,9 @@ export default {
       credits: "用量包",
       creditsLeft: "剩餘點數",
       creditsLeftCount: "剩餘 {count} 點",
+      creditsExpiring: "最早到期：{count} 點，{date}",
       creditsNote:
-        "一次性購買，無需訂閱。每週用量用完後會自動使用點數，點數不會過期。實際扣款的貨幣和稅費取決於你所在的國家或地區，以付款頁為準。",
+        "一次性購買，無需訂閱。每週用量用完後會自動使用點數，購買滿一年後到期。實際扣款的貨幣和稅費取決於你所在的國家或地區，以付款頁為準。",
       creditPack: "{count} 點",
       buy: "購買",
       buyPack: "購買 {count} 點",
