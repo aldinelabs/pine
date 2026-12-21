@@ -114,7 +114,9 @@ async function confirm(): Promise<void> {
 <template>
   <SidebarMenu data-slot="sidebar-account">
     <SidebarMenuItem>
+      <!-- The avatar and the ring are as far from the side as from the top. -->
       <SidebarMenuButton
+        class="px-2"
         data-testid="sidebar-account"
         aria-haspopup="dialog"
         @click="open"
@@ -125,7 +127,7 @@ async function confirm(): Promise<void> {
           <span
             v-if="octavo"
             data-testid="sidebar-account-octavo"
-            class="flex shrink-0 items-center gap-1.5 text-xs"
+            class="flex shrink-0 items-center gap-2"
             :class="
               octavo.isUsedUp ? 'text-destructive' : 'text-muted-foreground'
             "
@@ -133,11 +135,11 @@ async function confirm(): Promise<void> {
           >
             {{ octavo.plan }}
             <template v-if="octavo.percent !== undefined">
-              <UsageRing :percent="octavo.percent" />
+              <UsageRing :percent="octavo.percent" class="size-5!" />
               <span class="sr-only">{{ octavo.use }}</span>
             </template>
           </span>
-          <Skeleton v-else-if="!store.usageProblem" class="h-4 w-12" />
+          <Skeleton v-else-if="!store.usageProblem" class="h-5 w-15" />
         </template>
         <template v-else>
           <span

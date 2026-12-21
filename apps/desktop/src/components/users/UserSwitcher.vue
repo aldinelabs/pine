@@ -60,6 +60,7 @@ onMounted(() => {
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
           <SidebarMenuButton
+            class="ps-2 pe-2.5"
             data-testid="user-switcher-trigger"
             :aria-label="t('users.switcher.label')"
           >
