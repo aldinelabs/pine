@@ -550,6 +550,16 @@ export const useModelsStore = defineStore("models", () => {
     else delete next.defaultSelection;
     catalog.value = next;
     restoreDefaultSelection();
+    await refreshOctavoChoices();
+  }
+
+  /**
+   * What Octavo recommends for work without a picked model depends on the
+   * default and the title model.
+   */
+  async function refreshOctavoChoices(): Promise<void> {
+    if (models.value.some(({ providerId }) => isOctavoProvider(providerId)))
+      await loadCatalog();
   }
 
   async function selectUtilityModel(model: PineModelDescriptor): Promise<void> {
@@ -564,6 +574,7 @@ export const useModelsStore = defineStore("models", () => {
         modelId: model.id,
       },
     };
+    await refreshOctavoChoices();
   }
 
   async function selectApprovalModel(

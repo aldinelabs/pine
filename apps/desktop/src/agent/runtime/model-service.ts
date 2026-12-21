@@ -128,6 +128,19 @@ export interface PineModelServiceOptions {
   ) => void;
 }
 
+/** Its own when picked or recommended for the work, not the fallback. */
+type TaskModel =
+  | { model: Model<Api>; isOwn: true }
+  | { model: Model<Api> | undefined; isOwn: false };
+type TaskModels = Record<
+  "title" | "approval" | "prompt" | "translation",
+  TaskModel
+>;
+
+function selectionOf(model: Model<Api>): PineUtilityModelSelection {
+  return { providerId: model.provider, modelId: model.id };
+}
+
 /** Owns provider/model configuration and authentication state for the agent runtime. */
 export class PineModelService {
   private readonly modelRuntimes = new Map<string, Promise<ModelRuntime>>();
@@ -452,35 +465,13 @@ export class PineModelService {
             id !== OCTAVO_PROVIDER_ID || configured || isCustom,
         );
     await this.startOnOctavo(runtime, settings);
-    const defaultProvider = settings.getDefaultProvider();
-    const defaultModel = settings.getDefaultModel();
-    const defaultSessionModel =
-      defaultProvider &&
-      defaultModel &&
-      runtime.hasConfiguredAuth(defaultProvider)
-        ? runtime.getModel(defaultProvider, defaultModel)
-        : undefined;
+    const sessionModel = await this.savedSessionModel(
+      agentDir,
+      runtime,
+      settings,
+    );
     const pineSettings = await readPineAgentSettings(agentDir);
-    let utilitySelection = pineSettings.utilityModel;
-    if (
-      !utilitySelection &&
-      defaultProvider &&
-      defaultModel &&
-      runtime.hasConfiguredAuth(defaultProvider) &&
-      runtime.getModel(defaultProvider, defaultModel)
-    ) {
-      utilitySelection = {
-        providerId: defaultProvider,
-        modelId: defaultModel,
-      };
-      await writeUtilityModelSelection(agentDir, utilitySelection);
-    }
-    const validUtilitySelection =
-      utilitySelection &&
-      runtime.hasConfiguredAuth(utilitySelection.providerId) &&
-      runtime.getModel(utilitySelection.providerId, utilitySelection.modelId)
-        ? utilitySelection
-        : undefined;
+    const tasks = await this.taskModels(agentDir, runtime, settings);
 
     const defaultSessionSelection = pineSettings.defaultSessionModel;
     const validDefaultSessionSelection =
@@ -491,36 +482,6 @@ export class PineModelService {
         defaultSessionSelection.modelId,
       )
         ? defaultSessionSelection
-        : undefined;
-
-    const approvalSelection = pineSettings.approvalModel;
-    const validApprovalSelection =
-      approvalSelection &&
-      runtime.hasConfiguredAuth(approvalSelection.providerId) &&
-      runtime.getModel(approvalSelection.providerId, approvalSelection.modelId)
-        ? approvalSelection
-        : undefined;
-
-    const promptRewriteSelection = pineSettings.promptRewriteModel;
-    const validPromptRewriteSelection =
-      promptRewriteSelection &&
-      runtime.hasConfiguredAuth(promptRewriteSelection.providerId) &&
-      runtime.getModel(
-        promptRewriteSelection.providerId,
-        promptRewriteSelection.modelId,
-      )
-        ? promptRewriteSelection
-        : undefined;
-
-    const liveTranslationSelection = pineSettings.liveTranslationModel;
-    const validLiveTranslationSelection =
-      liveTranslationSelection &&
-      runtime.hasConfiguredAuth(liveTranslationSelection.providerId) &&
-      runtime.getModel(
-        liveTranslationSelection.providerId,
-        liveTranslationSelection.modelId,
-      )
-        ? liveTranslationSelection
         : undefined;
 
     const chatGptSignedIn = runtime.hasConfiguredAuth(CHATGPT_AUTH_PROVIDER_ID);
@@ -573,27 +534,28 @@ export class PineModelService {
       ...(pineSettings.modelThinkingLevels
         ? { modelThinkingLevels: pineSettings.modelThinkingLevels }
         : {}),
-      ...(validUtilitySelection
-        ? { utilitySelection: validUtilitySelection }
+      ...(tasks.title.model
+        ? { utilitySelection: selectionOf(tasks.title.model) }
         : {}),
-      ...(validApprovalSelection
-        ? { approvalSelection: validApprovalSelection }
+      // Absent while the title model does the work.
+      ...(tasks.approval.isOwn
+        ? { approvalSelection: selectionOf(tasks.approval.model) }
         : {}),
-      ...(validPromptRewriteSelection
-        ? { promptRewriteSelection: validPromptRewriteSelection }
+      ...(tasks.prompt.isOwn
+        ? { promptRewriteSelection: selectionOf(tasks.prompt.model) }
         : {}),
-      ...(validLiveTranslationSelection
-        ? { liveTranslationSelection: validLiveTranslationSelection }
+      ...(tasks.translation.isOwn
+        ? { liveTranslationSelection: selectionOf(tasks.translation.model) }
         : {}),
-      ...(defaultSessionModel
+      ...(sessionModel
         ? {
             selection: {
-              providerId: defaultSessionModel.provider,
-              modelId: defaultSessionModel.id,
+              providerId: sessionModel.provider,
+              modelId: sessionModel.id,
               // The level a session gets: the saved one may be another
               // model's, or one this model no longer has.
               thinkingLevel: clampThinkingLevel(
-                defaultSessionModel,
+                sessionModel,
                 settings.getDefaultThinkingLevel() ?? "medium",
               ),
             },
@@ -1053,32 +1015,12 @@ export class PineModelService {
     return { updated: true };
   }
 
+  /** The model that writes titles and does other small work. */
   async utilityModel(
     agentDir: string,
     runtime: ModelRuntime,
   ): Promise<Model<Api> | undefined> {
-    let selection = (await readPineAgentSettings(agentDir)).utilityModel;
-    if (!selection) {
-      const settings = SettingsManager.create(process.cwd(), agentDir, {
-        projectTrusted: false,
-      });
-      await settings.reload();
-      const providerId = settings.getDefaultProvider();
-      const modelId = settings.getDefaultModel();
-      if (providerId && modelId) {
-        selection = { providerId, modelId };
-        if (
-          runtime.hasConfiguredAuth(providerId) &&
-          runtime.getModel(providerId, modelId)
-        ) {
-          await writeUtilityModelSelection(agentDir, selection);
-        }
-      }
-    }
-    if (!selection || !runtime.hasConfiguredAuth(selection.providerId)) {
-      return undefined;
-    }
-    return runtime.getModel(selection.providerId, selection.modelId);
+    return (await this.taskModels(agentDir, runtime)).title.model;
   }
 
   /** The approval reviewer's model; falls back to the title/utility model. */
@@ -1086,15 +1028,7 @@ export class PineModelService {
     agentDir: string,
     runtime: ModelRuntime,
   ): Promise<Model<Api> | undefined> {
-    const selection = (await readPineAgentSettings(agentDir)).approvalModel;
-    if (
-      selection &&
-      runtime.hasConfiguredAuth(selection.providerId) &&
-      runtime.getModel(selection.providerId, selection.modelId)
-    ) {
-      return runtime.getModel(selection.providerId, selection.modelId);
-    }
-    return this.utilityModel(agentDir, runtime);
+    return (await this.taskModels(agentDir, runtime)).approval.model;
   }
 
   /** The prompt rewriter's model; falls back to the title/utility model. */
@@ -1102,16 +1036,7 @@ export class PineModelService {
     agentDir: string,
     runtime: ModelRuntime,
   ): Promise<Model<Api> | undefined> {
-    const selection = (await readPineAgentSettings(agentDir))
-      .promptRewriteModel;
-    if (
-      selection &&
-      runtime.hasConfiguredAuth(selection.providerId) &&
-      runtime.getModel(selection.providerId, selection.modelId)
-    ) {
-      return runtime.getModel(selection.providerId, selection.modelId);
-    }
-    return this.utilityModel(agentDir, runtime);
+    return (await this.taskModels(agentDir, runtime)).prompt.model;
   }
 
   /** Live Context translation's model; falls back to the title/utility model. */
@@ -1119,16 +1044,86 @@ export class PineModelService {
     agentDir: string,
     runtime: ModelRuntime,
   ): Promise<Model<Api> | undefined> {
-    const selection = (await readPineAgentSettings(agentDir))
-      .liveTranslationModel;
-    if (
-      selection &&
-      runtime.hasConfiguredAuth(selection.providerId) &&
-      runtime.getModel(selection.providerId, selection.modelId)
-    ) {
-      return runtime.getModel(selection.providerId, selection.modelId);
+    return (await this.taskModels(agentDir, runtime)).translation.model;
+  }
+
+  /**
+   * The models for the work beside the chat. A pick counts first. Without one,
+   * Octavo's recommendation takes the place of an Octavo model or of none, but
+   * never of another service's, which would move content and usage to Octavo
+   * unasked. It is not saved, so a later recommendation takes effect.
+   */
+  private async taskModels(
+    agentDir: string,
+    runtime: ModelRuntime,
+    settings?: SettingsManager,
+  ): Promise<TaskModels> {
+    const usable = (selection: PineUtilityModelSelection | undefined) =>
+      selection && runtime.hasConfiguredAuth(selection.providerId)
+        ? runtime.getModel(selection.providerId, selection.modelId)
+        : undefined;
+    const choose = (
+      task: string,
+      pick: PineUtilityModelSelection | undefined,
+      fallback: Model<Api> | undefined,
+    ): TaskModel => {
+      const picked = usable(pick);
+      if (picked) return { model: picked, isOwn: true };
+      const recommended =
+        !pick &&
+        (!fallback || fallback.provider === OCTAVO_ACCOUNT_PROVIDER_ID) &&
+        runtime.hasConfiguredAuth(OCTAVO_ACCOUNT_PROVIDER_ID)
+          ? runtime
+              .getModels(OCTAVO_ACCOUNT_PROVIDER_ID)
+              .find((model) =>
+                (model as Partial<OctavoAccountModel>).recommendedFor?.includes(
+                  task,
+                ),
+              )
+          : undefined;
+      return recommended
+        ? { model: recommended, isOwn: true }
+        : { model: fallback, isOwn: false };
+    };
+
+    const picks = await readPineAgentSettings(agentDir);
+    let sessionModel: Model<Api> | undefined;
+    if (!picks.utilityModel) {
+      sessionModel = await this.savedSessionModel(agentDir, runtime, settings);
+      // Another service's model stays the title model from here on.
+      if (sessionModel && sessionModel.provider !== OCTAVO_ACCOUNT_PROVIDER_ID)
+        await writeUtilityModelSelection(agentDir, selectionOf(sessionModel));
     }
-    return this.utilityModel(agentDir, runtime);
+    const title = choose("title", picks.utilityModel, sessionModel);
+    return {
+      title,
+      approval: choose("approval", picks.approvalModel, title.model),
+      prompt: choose("prompt", picks.promptRewriteModel, title.model),
+      translation: choose(
+        "translation",
+        picks.liveTranslationModel,
+        title.model,
+      ),
+    };
+  }
+
+  /** The model new sessions start on, while its service is connected. */
+  private async savedSessionModel(
+    agentDir: string,
+    runtime: ModelRuntime,
+    settings?: SettingsManager,
+  ): Promise<Model<Api> | undefined> {
+    if (!settings) {
+      settings = SettingsManager.create(process.cwd(), agentDir, {
+        projectTrusted: false,
+      });
+      await settings.reload();
+    }
+    const providerId = settings.getDefaultProvider();
+    const modelId = settings.getDefaultModel();
+    return providerId && modelId && runtime.hasConfiguredAuth(providerId)
+      ? runtime.getModel(providerId, modelId)
+      : undefined;
   }
 
   dispose(): void {

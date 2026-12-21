@@ -636,4 +636,77 @@ describe("Octavo's other models for a signed-in account", () => {
       "a-chat",
     );
   });
+
+  it("uses what Octavo recommends for work without a pick, and saves none of it", async () => {
+    let recommended: Record<string, string[]> = {};
+    respond = (url) =>
+      new URL(url).search
+        ? json({ data: [] })
+        : json({
+            data: ["chat", "small", "strict"].map((id) => ({
+              id,
+              recommended_for: recommended[id],
+            })),
+          });
+    const account = {
+      octavoUrl: "https://octavo.test",
+      accessToken: () => Promise.resolve("token"),
+    };
+    const inUse = async () => {
+      await service.setOctavoAccount(account);
+      const runtime = await service.getModelRuntime(agentDir);
+      const models = await Promise.all([
+        service.utilityModel(agentDir, runtime),
+        service.approvalModel(agentDir, runtime),
+        service.promptRewriteModel(agentDir, runtime),
+        service.liveTranslationModel(agentDir, runtime),
+      ]);
+      return models.map((model) => model?.id);
+    };
+    await service.setOctavoAccount(account);
+    await service.getModelRuntime(agentDir);
+    await service.setOctavoAccount(account);
+    await service.getModelCatalog(agentDir);
+    expect(await inUse()).toEqual(["chat", "chat", "chat", "chat"]);
+
+    recommended = { small: ["title", "unheard-of"], strict: ["approval"] };
+    expect(await inUse()).toEqual(["small", "strict", "small", "small"]);
+    const catalog = await service.getModelCatalog(agentDir);
+    expect(catalog.utilitySelection?.modelId).toBe("small");
+    expect(catalog.approvalSelection?.modelId).toBe("strict");
+    expect(catalog.promptRewriteSelection).toBeUndefined();
+
+    // Another recommendation takes effect: the last one was not saved.
+    recommended = { chat: ["title"] };
+    expect(await inUse()).toEqual(["chat", "chat", "chat", "chat"]);
+
+    // A pick stays, whatever is recommended.
+    recommended = { small: ["title", "approval"] };
+    await service.selectUtilityModel(agentDir, {
+      providerId: "octavo-account",
+      modelId: "strict",
+    });
+    expect(await inUse()).toEqual(["strict", "small", "strict", "strict"]);
+  });
+
+  it("never puts Octavo in place of another service's model", async () => {
+    respond = (url) =>
+      new URL(url).search
+        ? json({ data: [] })
+        : url === MODELS_URL
+          ? modelList("mine")
+          : json({
+              data: [{ id: "small", recommended_for: ["title", "approval"] }],
+            });
+    await saveKey();
+    await service.setOctavoAccount({
+      octavoUrl: "https://octavo.test",
+      accessToken: () => Promise.resolve("token"),
+    });
+    const runtime = await service.getModelRuntime(agentDir);
+    await service.discoverOctavoModels(agentDir);
+    await service.selectModel(agentDir, "octavo", "mine", "off");
+    expect((await service.utilityModel(agentDir, runtime))?.id).toBe("mine");
+    expect((await service.approvalModel(agentDir, runtime))?.id).toBe("mine");
+  });
 });

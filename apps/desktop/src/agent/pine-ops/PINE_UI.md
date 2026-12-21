@@ -1475,7 +1475,11 @@ the user opens themselves do not pulse.
     title generation model, approval model, prompt optimization model (used
     by the composer's Optimize prompt; without one it uses the title
     generation model), live translation model (translates live context when
-    its translation is on; without one it uses the title generation model),
+    its translation is on; without one it uses the title generation model).
+    For each of these four that the user never picked, Pine uses the model
+    Octavo recommends for that work, if there is one, when it would otherwise
+    use an Octavo model from the Aldine Account or none at all, and never in
+    place of another service's model; the row shows the model in use. Next come
     image generation model (an OpenRouter image model by default, or "GPT
     Image" under a "ChatGPT" group, which runs on the user's ChatGPT plan
     through the OpenAI Codex sign-in and whose row reads "Newest model on

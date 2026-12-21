@@ -101,6 +101,8 @@ export function octavoAccountProvider(
 /** A model with what only Octavo says of it. Pi keeps and saves the extras. */
 export type OctavoAccountModel = Model<"openai-completions"> & {
   tier?: PineModelTier;
+  /** The work it suits when the user chose no model for it. */
+  recommendedFor?: string[];
 };
 
 /** Octavo's fields for accounts, in the terms the key's model list uses. */
@@ -141,6 +143,13 @@ function describeAccountModel(
     provider: OCTAVO_ACCOUNT_PROVIDER_ID,
     cost: NO_PRICE,
     ...(isPineModelTier(entry.badge) ? { tier: entry.badge } : {}),
+    ...(Array.isArray(entry.recommended_for)
+      ? {
+          recommendedFor: entry.recommended_for.filter(
+            (task) => typeof task === "string",
+          ),
+        }
+      : {}),
   };
 }
 
