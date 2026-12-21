@@ -7,6 +7,7 @@ import {
   MonitorSmartphoneIcon,
   TrashIcon,
   TriangleAlertIcon,
+  UserRoundIcon,
 } from "@lucide/vue";
 import { encode } from "uqr";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
@@ -25,6 +26,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { signInPages } from "@/components/octavo/signInPages";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -58,17 +60,22 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
+import type { AldineAccountProblem } from "@/shared/aldineAccount";
 import {
   DEFAULT_REMOTE_STATUS,
   MAX_REMOTE_DEVICE_NAME_LENGTH,
   type RemoteDevice,
   type RemoteStatus,
 } from "@/shared/remoteControl";
+import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useUpdaterStore } from "@/stores/updater";
 
 const { t, locale } = useI18n();
 const updater = useUpdaterStore();
+const account = useAldineAccountStore();
+const signInProblem = ref<AldineAccountProblem>();
 const status = ref<RemoteStatus>(DEFAULT_REMOTE_STATUS);
 const isLoading = ref(true);
 const isSaving = ref(false);
@@ -84,6 +91,7 @@ const now = useNow({
 let stopListening: (() => void) | undefined;
 
 const isBusy = computed(() => isLoading.value || isSaving.value);
+const isSigningIn = computed(() => account.status?.state === "signing-in");
 const pairing = computed(() => status.value.pairing);
 const secondsLeft = computed(() =>
   pairing.value
@@ -132,6 +140,7 @@ function deviceDetail(device: RemoteDevice): string {
 }
 
 onMounted(async () => {
+  void account.connect();
   stopListening = window.pine.onRemoteControlChanged?.((next) => {
     status.value = next;
   });
@@ -155,9 +164,9 @@ onBeforeUnmount(() => {
 
 // Pausing cancels the code, and the settings page says why.
 watch(
-  () => status.value.outdated,
-  (outdated) => {
-    if (outdated) isPairDialogOpen.value = false;
+  () => status.value.outdated !== undefined || status.value.needsAccount,
+  (paused) => {
+    if (paused) isPairDialogOpen.value = false;
   },
 );
 
@@ -197,6 +206,17 @@ function updateEnabled(enabled: boolean): void {
     id: "preferences.relayRemote.save",
     title: t("errors.relayRemote.saveTitle"),
   });
+}
+
+async function signIn(): Promise<void> {
+  signInProblem.value = undefined;
+  try {
+    const problem = await account.signIn({ pages: signInPages(t) });
+    if (problem !== "cancelled") signInProblem.value = problem;
+  } catch (error) {
+    signInProblem.value = "failed";
+    console.error("[Pine] aldine-account", error);
+  }
 }
 
 async function updatePine(): Promise<void> {
@@ -298,14 +318,77 @@ function confirmRemove(): void {
       <Switch
         data-testid="pine-relay-remote-toggle"
         :model-value="status.enabled"
-        :disabled="isBusy"
+        :disabled="isBusy || (!status.enabled && status.needsAccount === true)"
         aria-labelledby="pine-relay-remote-setting"
         @update:model-value="updateEnabled"
       />
     </Field>
 
     <Item
-      v-if="status.outdated"
+      v-if="status.needsAccount"
+      variant="outline"
+      role="status"
+      data-testid="pine-relay-remote-account"
+    >
+      <ItemMedia variant="icon">
+        <TriangleAlertIcon
+          v-if="status.enabled"
+          class="text-amber-600 dark:text-amber-400"
+        />
+        <UserRoundIcon v-else />
+      </ItemMedia>
+      <ItemContent class="min-w-56">
+        <ItemTitle>
+          {{
+            status.enabled
+              ? t("preferences.relayRemote.outdatedTitle")
+              : t("preferences.relayRemote.accountTitle")
+          }}
+        </ItemTitle>
+        <ItemDescription class="line-clamp-none">
+          {{
+            isSigningIn
+              ? t("preferences.aldineAccount.signingIn")
+              : status.enabled
+                ? t("preferences.relayRemote.accountPausedDescription")
+                : t("preferences.relayRemote.accountDescription")
+          }}
+        </ItemDescription>
+        <p
+          v-if="signInProblem"
+          role="alert"
+          class="text-sm text-destructive"
+          data-testid="pine-relay-remote-account-problem"
+        >
+          {{ t(`preferences.aldineAccount.problem.${signInProblem}`) }}
+        </p>
+      </ItemContent>
+      <ItemActions class="ml-auto">
+        <Button
+          v-if="isSigningIn"
+          type="button"
+          variant="outline"
+          size="sm"
+          data-testid="pine-relay-remote-cancel-sign-in"
+          @click="account.cancelSignIn()"
+        >
+          <Spinner data-icon="inline-start" />
+          {{ t("common.cancel") }}
+        </Button>
+        <Button
+          v-else
+          type="button"
+          size="sm"
+          data-testid="pine-relay-remote-sign-in"
+          @click="signIn"
+        >
+          {{ t("preferences.aldineAccount.signIn") }}
+        </Button>
+      </ItemActions>
+    </Item>
+
+    <Item
+      v-else-if="status.outdated"
       variant="outline"
       role="status"
       data-testid="pine-relay-remote-outdated"
@@ -353,7 +436,10 @@ function confirmRemove(): void {
           class="shrink-0"
           data-testid="pine-relay-remote-pair"
           :disabled="
-            isBusy || !status.webAccessOn || status.outdated !== undefined
+            isBusy ||
+            !status.webAccessOn ||
+            status.outdated !== undefined ||
+            status.needsAccount
           "
           @click="startPairing"
         >

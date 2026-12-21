@@ -144,6 +144,12 @@ async function settledWithin(
   clearTimeout(timer);
 }
 
+/**
+ * Remote Control via Aldine is open to everyone for now.
+ * PINE_REMOTE_NEEDS_ACCOUNT=1 makes it need an Aldine Account.
+ */
+const remoteNeedsAccount = () => process.env.PINE_REMOTE_NEEDS_ACCOUNT === "1";
+
 export class PineCore {
   readonly router: PineRequestRouter;
   readonly agentDirectory: string;
@@ -326,7 +332,10 @@ export class PineCore {
           host.aldineAccountChanged?.(status);
           this.web.server.publish(ALDINE_ACCOUNT_CHANGED_CHANNEL, status);
         },
-        onSignedInChange: (signedIn) => this.followAccount(signedIn),
+        onSignedInChange: (signedIn) => {
+          this.remote.accountChanged();
+          return this.followAccount(signedIn);
+        },
       });
       this.account = account;
       this.agentHost.provideAccessTokens((rejected) =>
@@ -481,12 +490,16 @@ export class PineCore {
         this.workbenchStateRequests.respond(WEB_CLIENT_ID, request);
       },
     });
+    const { account } = this;
     this.remote = new RemoteHost({
       store: remoteStore,
       fetch: (url, init) => host.fetch(url, init),
       web: () => this.web.server.loopbackAccess(),
       pageOrigin: process.env.PINE_RC_PAGE_ORIGIN || DEFAULT_PAGE_ORIGIN,
       hostName: hostname().replace(/\.local$/, ""),
+      ...(account && remoteNeedsAccount()
+        ? { signedIn: () => account.isSignedIn }
+        : {}),
       version: host.version,
       releasedVersion: host.releasedVersion?.bind(host),
       approve: (request) =>

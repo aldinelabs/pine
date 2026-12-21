@@ -6,6 +6,7 @@ import OctavoAllowanceRow from "@/components/octavo/OctavoAllowanceRow.vue";
 import OctavoCreditsSettings from "@/components/octavo/OctavoCreditsSettings.vue";
 import OctavoPlanSettings from "@/components/octavo/OctavoPlanSettings.vue";
 import ModelTierBadge from "@/components/models/ModelTierBadge.vue";
+import { signInPages } from "@/components/octavo/signInPages";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -118,13 +119,7 @@ async function run(
 }
 
 function signIn(): Promise<void> {
-  const page = (done: "Done" | "Failed") => ({
-    title: t(`preferences.aldineAccount.page${done}`),
-    description: t(`preferences.aldineAccount.page${done}Description`),
-  });
-  return run(() =>
-    store.signIn({ pages: { success: page("Done"), failure: page("Failed") } }),
-  );
+  return run(() => store.signIn({ pages: signInPages(t) }));
 }
 
 async function signOut(): Promise<void> {

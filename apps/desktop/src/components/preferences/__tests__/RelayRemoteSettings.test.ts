@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
 import { Switch } from "@/components/ui/switch";
+import type { AldineAccountStatus } from "@/shared/aldineAccount";
 import {
   DEFAULT_REMOTE_STATUS,
   type RemoteStatus,
@@ -146,6 +147,97 @@ describe("relay remote settings", () => {
     push!(enabled);
     await flushPromises();
     expect(wrapper.find(warning).exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("asks to sign in before it can be turned on, and shows what went wrong", async () => {
+    let push: ((status: RemoteStatus) => void) | undefined;
+    let tell: ((status: AldineAccountStatus) => void) | undefined;
+    const signIn = vi
+      .fn()
+      .mockResolvedValue({ ok: false, problem: "unreachable" });
+    const cancelSignIn = vi.fn().mockResolvedValue(undefined);
+    const wrapper = mountWith({
+      getRemoteControl: vi
+        .fn()
+        .mockResolvedValue({ ...DEFAULT_REMOTE_STATUS, needsAccount: true }),
+      onRemoteControlChanged: (listener: typeof push) => {
+        push = listener;
+        return () => undefined;
+      },
+      aldineAccount: {
+        status: vi.fn().mockResolvedValue({ state: "signed-out" }),
+        onChanged: (listener: typeof tell) => {
+          tell = listener;
+          return () => undefined;
+        },
+        signIn,
+        cancelSignIn,
+      },
+    });
+    await flushPromises();
+    const notice = '[data-testid="pine-relay-remote-account"]';
+    expect(wrapper.getComponent(Switch).props("disabled")).toBe(true);
+    expect(wrapper.get(notice).text()).toContain("You don't need a plan.");
+
+    await wrapper
+      .get('[data-testid="pine-relay-remote-sign-in"]')
+      .trigger("click");
+    await flushPromises();
+    expect(signIn).toHaveBeenCalledWith({
+      pages: {
+        success: {
+          title: expect.any(String) as string,
+          description: expect.any(String) as string,
+        },
+        failure: {
+          title: expect.any(String) as string,
+          description: expect.any(String) as string,
+        },
+      },
+    });
+    expect(wrapper.get('[role="alert"]').text()).not.toBe("");
+
+    tell!({ state: "signing-in" });
+    await flushPromises();
+    await wrapper
+      .get('[data-testid="pine-relay-remote-cancel-sign-in"]')
+      .trigger("click");
+    expect(cancelSignIn).toHaveBeenCalled();
+
+    push!(DEFAULT_REMOTE_STATUS);
+    await flushPromises();
+    expect(wrapper.find(notice).exists()).toBe(false);
+    expect(wrapper.getComponent(Switch).props("disabled")).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("pauses while signed out, keeps its devices and can be turned off", async () => {
+    const wrapper = mountWith({
+      getRemoteControl: vi.fn().mockResolvedValue({
+        ...enabled,
+        devices: [{ ...device, online: false }],
+        needsAccount: true,
+        outdated: { installedVersion: "0.29.0", pageVersion: "0.30.0" },
+      }),
+    });
+    await flushPromises();
+    expect(
+      wrapper.get('[data-testid="pine-relay-remote-account"]').text(),
+    ).toContain("Remote control is paused");
+    expect(
+      wrapper.find('[data-testid="pine-relay-remote-outdated"]').exists(),
+    ).toBe(false);
+    expect(wrapper.text()).toContain("iPhone");
+    expect(
+      wrapper
+        .get('[data-testid="pine-relay-remote-pair"]')
+        .attributes("disabled"),
+    ).toBeDefined();
+    expect(wrapper.getComponent(Switch).props()).toMatchObject({
+      modelValue: true,
+      disabled: false,
+    });
     wrapper.unmount();
   });
 

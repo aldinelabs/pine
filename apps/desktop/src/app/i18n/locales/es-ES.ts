@@ -181,6 +181,11 @@ export default {
         "Vincula cualquier dispositivo con un código QR o un enlace. Sin redirección de puertos y con cifrado de extremo a extremo.",
       needsWebAccess:
         "Los demás dispositivos se conectan mediante el acceso desde el navegador. Activa primero «Acceso desde el navegador» más abajo.",
+      accountTitle: "Inicia sesión en Aldine Account para usarlo",
+      accountDescription:
+        "El control remoto mediante Aldine requiere una cuenta de Aldine Account. No hace falta ningún plan.",
+      accountPausedDescription:
+        "El control remoto mediante Aldine requiere una cuenta de Aldine Account. No hace falta ningún plan. Se reactivará automáticamente cuando inicies sesión y tus dispositivos seguirán vinculados.",
       outdatedTitle: "El control remoto está en pausa",
       outdatedDescription:
         "Pine {version} en este ordenador es anterior a la página de control remoto ({page}), así que otros dispositivos no pueden conectarse mediante Aldine por ahora. Se reactivará automáticamente cuando actualices Pine.",

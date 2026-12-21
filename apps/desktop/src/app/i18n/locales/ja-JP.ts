@@ -180,6 +180,11 @@ export default {
         "QR コードまたはリンクで任意のデバイスをペアリングできます。ポート転送は不要で、エンドツーエンドで暗号化されます。",
       needsWebAccess:
         "他のデバイスはブラウザアクセス経由で接続します。先に下の「ブラウザアクセス」をオンにしてください。",
+      accountTitle: "Aldine Account にサインインすると使えます",
+      accountDescription:
+        "Aldine 経由のリモート操作には Aldine Account へのサインインが必要です。プランの契約は不要です。",
+      accountPausedDescription:
+        "Aldine 経由のリモート操作には Aldine Account へのサインインが必要です。プランの契約は不要です。サインインすると自動的に再開し、ペアリング済みのデバイスはそのまま残ります。",
       outdatedTitle: "リモート操作は一時停止中です",
       outdatedDescription:
         "このコンピュータの Pine {version} はリモート操作ページ（{page}）より古いため、現在、他のデバイスは Aldine 経由で接続できません。Pine を更新すると自動的に再開します。",

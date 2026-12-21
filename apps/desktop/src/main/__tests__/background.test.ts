@@ -20,6 +20,7 @@ describe("tray menu", () => {
     webAccess: false,
     relayRemote: false,
     relayOutdated: false,
+    relayNeedsAccount: false,
     remoteControl: false,
     runningSessions: 0,
     wechat: false,
@@ -146,6 +147,32 @@ describe("tray menu", () => {
       );
     expect(labels(true)).toContain(paused);
     expect(labels(false)).not.toContain(paused);
+  });
+
+  it("needs an Aldine Account to turn Aldine on, not to turn it off", () => {
+    const signedOut = { ...idle, webAccess: true, relayNeedsAccount: true };
+    const menu = (relayRemote: boolean) => {
+      const entries = trayMenu(
+        { ...signedOut, relayRemote, relayOutdated: relayRemote },
+        false,
+      );
+      return {
+        enabled: entries.some(
+          (entry) =>
+            entry.type === "toggle" &&
+            entry.action === "toggle-relay-remote" &&
+            entry.enabled,
+        ),
+        paused: entries.flatMap((entry) =>
+          entry.type === "status" ? [entry.label] : [],
+        ),
+      };
+    };
+    expect(menu(false)).toEqual({ enabled: false, paused: [] });
+    expect(menu(true)).toEqual({
+      enabled: true,
+      paused: ["Remote Control paused: sign in to Aldine Account"],
+    });
   });
 
   it("places the WeChat switch after Aldine and before the settings", () => {

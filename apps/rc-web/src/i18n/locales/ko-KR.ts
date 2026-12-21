@@ -44,5 +44,7 @@ export default {
     "컴퓨터가 지금은 기기를 받을 수 없습니다. Pine에서 브라우저 접속이 켜져 있는지 확인하세요.",
   outdated:
     "{name}의 Pine이 오래된 버전이라 원격 제어가 일시 중지되었습니다. 컴퓨터에서 Pine을 업데이트한 후 다시 연결하세요.",
+  "signed-out":
+    "{name}의 Pine이 Aldine Account에 로그인되어 있지 않아 원격 제어가 일시 중지되었습니다. 컴퓨터에서 로그인한 후 다시 연결하세요.",
   failed: "컴퓨터에 연결할 수 없습니다. 나중에 다시 시도하세요.",
 } satisfies typeof zhCN;

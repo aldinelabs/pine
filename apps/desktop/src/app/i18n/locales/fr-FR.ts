@@ -180,6 +180,11 @@ export default {
         "Associez n'importe quel appareil par code QR ou par lien. Sans redirection de ports, chiffré de bout en bout.",
       needsWebAccess:
         "Les autres appareils se connectent via l'accès par navigateur. Activez d'abord « Accès par navigateur » ci-dessous.",
+      accountTitle: "Connectez-vous à Aldine Account pour l'utiliser",
+      accountDescription:
+        "Le contrôle à distance via Aldine nécessite un compte Aldine Account. Aucun forfait n'est nécessaire.",
+      accountPausedDescription:
+        "Le contrôle à distance via Aldine nécessite un compte Aldine Account. Aucun forfait n'est nécessaire. Il se réactivera automatiquement après la connexion et vos appareils resteront associés.",
       outdatedTitle: "Le contrôle à distance est en pause",
       outdatedDescription:
         "Pine {version} sur cet ordinateur est en retard sur la page de contrôle à distance ({page}) ; les autres appareils ne peuvent donc pas se connecter via Aldine pour le moment. Il se réactivera automatiquement après la mise à jour de Pine.",

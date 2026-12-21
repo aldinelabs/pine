@@ -30,6 +30,8 @@ export type LinkFailure =
   | "unavailable"
   /** The computer's Pine is too old for this page. */
   | "outdated"
+  /** Nobody is signed in to Aldine Account in the computer's Pine. */
+  | "signed-out"
   /** The devices could not reach each other. */
   | "failed";
 
@@ -66,7 +68,9 @@ export function refusal(
 ): LinkFailure | undefined {
   if (reply.type === "declined") return "declined";
   if (reply.type !== "unavailable") return undefined;
-  return reply.reason === "outdated" ? "outdated" : "unavailable";
+  return reply.reason === "outdated" || reply.reason === "signed-out"
+    ? reply.reason
+    : "unavailable";
 }
 
 function withTimeout<T>(promise: Promise<T>, ms: number, failure: LinkFailure) {

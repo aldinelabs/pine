@@ -402,6 +402,94 @@ describe("versions", () => {
   });
 });
 
+describe("Aldine Account", () => {
+  let signedIn: boolean;
+
+  beforeEach(() => {
+    signedIn = true;
+    host = makeHost({ signedIn: () => signedIn });
+  });
+
+  function follow(next: boolean): void {
+    signedIn = next;
+    host.accountChanged();
+  }
+
+  it("pauses when someone signs out, then resumes with the same device", async () => {
+    const { phone, phoneIdentity, qr } = await pair();
+    await phone.waitOpen();
+    await until(() => host.status().devices[0]?.online === true, 5000);
+    const roomSecret = fromBase64Url(control(phone)!.message.roomSecret);
+    const reconnect = async () => {
+      const next = await connectPhone({
+        origin: signaling.origin,
+        room: await deriveRoomId(roomSecret, "device"),
+        identity: phoneIdentity,
+        hostKey: qr.hostKey,
+      });
+      phones.push(next);
+      return next;
+    };
+    expect(host.status().needsAccount).toBeUndefined();
+
+    follow(false);
+    expect(host.status()).toMatchObject({
+      enabled: true,
+      needsAccount: true,
+      devices: [{ online: false }],
+    });
+    await expect(host.startPairing()).rejects.toThrow(/Sign in/);
+    const refused = await reconnect();
+    expect(refused.answered).toBe(false);
+    expect(refused.messages).toContainEqual(
+      expect.objectContaining({ type: "unavailable", reason: "signed-out" }),
+    );
+
+    follow(true);
+    expect(host.status().needsAccount).toBeUndefined();
+    const again = await reconnect();
+    expect(again.answered && again.verified).toBe(true);
+    expect(approve).toHaveBeenCalledTimes(1);
+  }, 30_000);
+
+  it("cannot be turned on while signed out, only off", async () => {
+    signedIn = false;
+    await expect(host.enable()).rejects.toThrow(/Sign in/);
+    expect(store.enabled).toBe(false);
+
+    // On since before an account was needed.
+    await store.setEnabled(true);
+    await host.start();
+    expect(host.status()).toMatchObject({ enabled: true, needsAccount: true });
+    await host.disable();
+    expect(store.enabled).toBe(false);
+  });
+
+  it("cancels a code, and a device being approved, on signing out", async () => {
+    let allow: (allowed: boolean) => void = () => undefined;
+    approve.mockReturnValue(new Promise((resolve) => (allow = resolve)));
+    const pairing = pair();
+    expect(await until(() => approve.mock.calls.length > 0, 5000)).toBe(true);
+    follow(false);
+    expect(host.status().pairing).toBeUndefined();
+    allow(true);
+    const { phone } = await pairing;
+    expect(phone.answered).toBe(false);
+    expect(store.devices()).toEqual([]);
+  }, 30_000);
+
+  it("changes nothing where none is needed", async () => {
+    const onChange = vi.fn();
+    host = makeHost({ onChange });
+    await host.enable();
+    onChange.mockClear();
+    host.accountChanged();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(host.status().enabled).toBe(true);
+    expect(host.status().needsAccount).toBeUndefined();
+  });
+});
+
 describe("paired phones", () => {
   it("cannot connect once removed, and are cut off at once", async () => {
     const { phone, phoneIdentity, qr } = await pair();

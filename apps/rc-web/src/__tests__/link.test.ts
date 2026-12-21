@@ -6,6 +6,9 @@ describe("refusal", () => {
     expect(refusal({ type: "unavailable", reason: "outdated" })).toBe(
       "outdated",
     );
+    expect(refusal({ type: "unavailable", reason: "signed-out" })).toBe(
+      "signed-out",
+    );
     expect(refusal({ type: "unavailable" })).toBe("unavailable");
     expect(refusal({ type: "declined" })).toBe("declined");
   });

@@ -44,5 +44,7 @@ export default {
     "The computer cannot accept devices right now. Make sure browser access is on in Pine.",
   outdated:
     "Remote Control is paused because Pine on {name} is out of date. Update Pine on the computer, then reconnect.",
+  "signed-out":
+    "Remote Control is paused because Pine on {name} is not signed in to Aldine Account. Sign in on the computer, then reconnect.",
   failed: "Could not connect to the computer. Try again later.",
 } satisfies typeof zhCN;

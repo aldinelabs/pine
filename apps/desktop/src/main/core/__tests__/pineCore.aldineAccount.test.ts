@@ -226,9 +226,14 @@ describe("without the services' addresses", () => {
   });
 
   it("has none where no browser can be opened, as on a server", async () => {
+    vi.stubEnv("PINE_REMOTE_NEEDS_ACCOUNT", "1");
     const pine = await startPine({ openExternal: undefined });
     expect(pine.account).toBeUndefined();
     expect(await status()).toEqual({ state: "unavailable" });
+    // With no way to sign in there, Remote Control asks for no account.
+    await pine.remote.enable();
+    expect(pine.remote.status().enabled).toBe(true);
+    expect(pine.remote.status().needsAccount).toBeUndefined();
   });
 });
 
@@ -359,6 +364,69 @@ describe("an Aldine Account in Pine", () => {
       expect(toWindows.at(-1)).toEqual({ state: "signed-out" }),
     );
     expect(await octavoModels()).toEqual([]);
+  });
+
+  it("leaves Remote Control open to everyone by default", async () => {
+    vi.stubEnv("PINE_REMOTE_NEEDS_ACCOUNT", undefined);
+    const remoteControlChanged = vi.fn();
+    const pine = await startPine({ remoteControlChanged });
+    await pine.remote.enable();
+    const before = pine.remote.status();
+    expect(before.enabled).toBe(true);
+    expect(before).not.toHaveProperty("needsAccount");
+    remoteControlChanged.mockClear();
+    await signIn();
+    await invoke(aldine.SIGN_OUT_ALDINE_ACCOUNT_CHANNEL);
+    expect(pine.remote.status()).toEqual(before);
+    expect(remoteControlChanged).not.toHaveBeenCalled();
+  });
+
+  it("lets Remote Control follow the sign-in, not the network or the plan, once it needs one", async () => {
+    vi.stubEnv("PINE_REMOTE_NEEDS_ACCOUNT", "1");
+    const changes: (true | undefined)[] = [];
+    const host: Partial<PineHost> = {
+      remoteControlChanged: ({ needsAccount }) => changes.push(needsAccount),
+    };
+    const usage = () => invoke(aldine.GET_ALDINE_ACCOUNT_USAGE_CHANNEL);
+    let pine = await startPine(host);
+    await expect(pine.remote.enable()).rejects.toThrow("Sign in");
+    await signIn();
+    await pine.remote.enable();
+    expect(pine.remote.status().needsAccount).toBeUndefined();
+
+    // Octavo turns the account away: that is about the plan.
+    tessera.behavior.octavo = () => octavoError(403, "account_blocked");
+    await usage();
+    expect(pine.remote.status().needsAccount).toBeUndefined();
+
+    // Offline with a token to renew, then started again while offline.
+    tessera.expireAccessTokens();
+    const online = globalThis.fetch;
+    vi.stubGlobal("fetch", () => Promise.reject(new TypeError("offline")));
+    changes.length = 0;
+    expect(await usage()).toMatchObject({ problem: "unreachable" });
+    expect(pine.remote.status().needsAccount).toBeUndefined();
+    await pine.stop();
+    pine = await startPine(host);
+    expect(await usage()).toMatchObject({ problem: "unreachable" });
+    expect(pine.remote.status()).toMatchObject({ enabled: true });
+    expect(pine.remote.status().needsAccount).toBeUndefined();
+    expect(changes).not.toContain(true);
+    vi.stubGlobal("fetch", online);
+
+    // The account service itself says that the sign-in is over.
+    tessera.endSignIns();
+    await usage();
+    await vi.waitFor(() => expect(changes.at(-1)).toBe(true));
+    expect(pine.remote.status()).toMatchObject({
+      enabled: true,
+      needsAccount: true,
+    });
+    await signIn();
+    expect(changes.at(-1)).toBeUndefined();
+    await invoke(aldine.SIGN_OUT_ALDINE_ACCOUNT_CHANNEL);
+    expect(changes.at(-1)).toBe(true);
+    expect(pine.remote.status().enabled).toBe(true);
   });
 
   it(

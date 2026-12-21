@@ -28,6 +28,11 @@ export interface RemoteStatus {
    * release behind the remote page. Updating Pine ends it.
    */
   outdated?: { installedVersion: string; pageVersion: string };
+  /**
+   * Present while Remote Control needs an Aldine Account and nobody is signed
+   * in to one. It cannot be turned on then, and is paused if it is on.
+   */
+  needsAccount?: true;
 }
 
 export interface RenameRemoteDeviceRequest {
