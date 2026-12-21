@@ -96,7 +96,7 @@ it("shows who is signed in, the plan and its use, and opens the settings", async
   expect(dialog()).toBeNull();
 });
 
-it("shows the use, its reset and what it was for on hover, until clicked", async () => {
+it("shows the use and its reset on hover, until clicked", async () => {
   const now = Date.now();
   const day = 24 * 3_600_000;
   const wrapper = await mountAccount(
@@ -109,7 +109,6 @@ it("shows the use, its reset and what it was for on hover, until clicked", async
           usedPercent: 42,
           startsAt: new Date(now - 3.5 * day).toISOString(),
           resetsAt: new Date(now + 3.5 * day).toISOString(),
-          breakdown: [{ kind: "chat", share: 100 }],
         },
       ],
     },
@@ -121,15 +120,11 @@ it("shows the use, its reset and what it was for on hover, until clicked", async
   await vi.waitFor(() => expect(card()).not.toBeNull());
   const text = card()?.textContent ?? "";
   for (const part of [
-    "Ada",
-    "Plus",
     "42%",
     "Projected by now",
     "50%",
-    "Current period",
     "Next reset",
     "in 3 days",
-    "Conversations",
     "Credits left: 1,300",
   ])
     expect(text).toContain(part);

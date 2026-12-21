@@ -243,10 +243,9 @@ Footer: the Aldine Account, missing where Pine knows no account service.
 Signed in, one row with the person's picture (the first letter of their name
 when they have none or it does not load), the name, and at its end the plan (such as Free, Plus or Pro) beside a ring like the composer's context
 usage ring, which fills with the share of the Octavo allowance used. Pointing at
-the row opens a card with the name and plan and, for each allowance, the share
+the row opens a card as wide as the row with, for each allowance, the share
 used, a bar whose line marks where even use would be by now ("Projected by
-now"), "Current period", "Next reset" with the time left, and coloured badges
-for what it was used for; below, the credits left, if any. Plan and ring turn red once the allowance is used up. Clicking the row opens
+now"), and "Next reset" with the time left; below, the credits left, if any. Plan and ring turn red once the allowance is used up. Clicking the row opens
 Settings › Octavo. Signed out, the row says "Not signed in", with a
 key and "BYOK" (bring your own key) where the plan would be; clicking it asks
 "Sign in to Aldine Account?", and "Sign in" opens the browser to do so. In a

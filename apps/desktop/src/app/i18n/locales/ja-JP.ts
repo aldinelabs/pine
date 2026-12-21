@@ -268,7 +268,6 @@ export default {
       creditsShort: "クレジット使用中",
       usageCard: {
         projected: "現時点の想定",
-        period: "現在の期間",
         reset: "次回リセット",
       },
       name: "Aldine Account",

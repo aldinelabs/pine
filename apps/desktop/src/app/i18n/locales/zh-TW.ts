@@ -252,7 +252,6 @@ export default {
       creditsShort: "正在使用點數",
       usageCard: {
         projected: "按時間進度預計",
-        period: "目前週期",
         reset: "下次重設",
       },
       name: "Aldine 帳戶",

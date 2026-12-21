@@ -272,7 +272,6 @@ export default {
       creditsShort: "Sur crédits",
       usageCard: {
         projected: "Prévu à ce stade",
-        period: "Période en cours",
         reset: "Prochaine réinit.",
       },
       name: "Aldine Account",

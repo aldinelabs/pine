@@ -265,7 +265,6 @@ export default {
       creditsShort: "크레딧 사용 중",
       usageCard: {
         projected: "현재 시점 예상",
-        period: "현재 기간",
         reset: "다음 초기화",
       },
       name: "Aldine Account",

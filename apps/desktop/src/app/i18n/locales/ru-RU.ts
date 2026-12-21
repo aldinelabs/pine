@@ -269,7 +269,6 @@ export default {
       creditsShort: "За баллы",
       usageCard: {
         projected: "Ожидалось сейчас",
-        period: "Текущий период",
         reset: "Следующий сброс",
       },
       name: "Aldine Account",

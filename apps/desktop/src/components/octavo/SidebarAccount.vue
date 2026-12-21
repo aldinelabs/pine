@@ -189,13 +189,9 @@ async function confirm(): Promise<void> {
           side="top"
           align="start"
           :side-offset="8"
-          class="w-80"
+          class="w-(--reka-hover-card-trigger-width) p-3"
         >
-          <OctavoUsageCard
-            :name="name"
-            :plan="octavo.plan"
-            :usage="store.usage"
-          />
+          <OctavoUsageCard :usage="store.usage" />
         </HoverCardContent>
       </HoverCard>
     </SidebarMenuItem>
