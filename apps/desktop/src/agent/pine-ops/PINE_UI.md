@@ -1905,7 +1905,7 @@ the user opens themselves do not pulse.
   the whole group, while an Aldine Account is signed in (or an earlier key is
   saved) and Octavo has models of that kind. The chat model list goes on with
   the user's "Favorites", then the other providers' models. The
-  composer's Model menu lists Octavo's models first too, in the same border,
+  composer's Model menu lists Octavo's models first too, without a border,
   among the favorites it shows, or all of them when there are no favorites.
   Chat model rows start with their provider's icon (e.g. OpenRouter). In the
   decisions, image and video generation model pickers, where models come
