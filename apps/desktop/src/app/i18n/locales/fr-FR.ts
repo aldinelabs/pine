@@ -257,6 +257,13 @@ export default {
       },
     },
     aldineAccount: {
+      notSignedIn: "Non connecté",
+      signingInShort: "Connexion…",
+      signInQuestion: "Se connecter à Aldine Account ?",
+      signInQuestionDescription:
+        "Pine ouvre votre navigateur pour la connexion. Vous pourrez ensuite utiliser les modèles et la recherche web d’Octavo sans clé.",
+      usedShort: "{percent} utilisés",
+      creditsShort: "Sur crédits",
       description:
         "Connectez-vous pour utiliser les modèles et la recherche web d’Octavo avec un forfait. Aucune clé n’est nécessaire.",
       signIn: "Se connecter",

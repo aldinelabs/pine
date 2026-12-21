@@ -254,6 +254,13 @@ export default {
       },
     },
     aldineAccount: {
+      notSignedIn: "Вход не выполнен",
+      signingInShort: "Выполняется вход…",
+      signInQuestion: "Войти в Aldine Account?",
+      signInQuestionDescription:
+        "Pine откроет браузер для входа. После этого модели и веб-поиск Octavo доступны без ключа.",
+      usedShort: "Расход {percent}",
+      creditsShort: "За баллы",
       description:
         "Войдите, чтобы пользоваться моделями и веб-поиском Octavo по тарифу. Ключ не нужен.",
       signIn: "Войти",

@@ -237,7 +237,17 @@ Session list, one collapsible group per project, below Pinned:
 - Show more: reveals five more older sessions of the project; collapsing and
   expanding the project goes back to five.
 
-Footer (only with more than one user): the current user's avatar and name.
+Footer: the Aldine Account, missing where Pine knows no account service.
+Signed in, a row with the first letter of the person's name, the name, the
+Octavo plan and the share of the allowance used ("42% used"; red once used
+up, "Using credits" while Usage Credits pay instead); clicking it opens
+Settings › Octavo. Signed out, the row says "Not signed in"; clicking it asks
+"Sign in to Aldine Account?", and "Sign in" opens the browser to do so. In a
+browser or through Remote Control it says to sign in on the computer that
+runs Pine instead. While signing in the row says "Signing in…" and opens
+Settings › Octavo, where it can be cancelled.
+
+Below it, only with more than one user: the current user's avatar and name.
 Clicking it opens a menu headed "Using Pine as {name}" that lists the other
 users (picking one restarts Pine as them, asking first if sessions are running
 or remote control is on) and "Manage users…" (opens Pine Settings › Multiple

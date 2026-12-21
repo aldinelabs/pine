@@ -250,6 +250,13 @@ export default {
       },
     },
     aldineAccount: {
+      notSignedIn: "로그인하지 않음",
+      signingInShort: "로그인 중…",
+      signInQuestion: "Aldine Account에 로그인할까요?",
+      signInQuestionDescription:
+        "브라우저가 열리면 로그인하세요. 로그인하면 키 없이 Octavo의 모델과 웹 검색을 사용할 수 있습니다.",
+      usedShort: "{percent} 사용",
+      creditsShort: "크레딧 사용 중",
       description:
         "로그인하면 요금제로 Octavo의 모델과 웹 검색을 사용할 수 있습니다. 키는 필요 없습니다.",
       signIn: "로그인",

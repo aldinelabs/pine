@@ -250,6 +250,13 @@ export default {
       },
     },
     aldineAccount: {
+      notSignedIn: "Not signed in",
+      signingInShort: "Signing in…",
+      signInQuestion: "Sign in to Aldine Account?",
+      signInQuestionDescription:
+        "Pine opens your browser to sign in. After that you can use Octavo's models and web search without a key.",
+      usedShort: "{percent} used",
+      creditsShort: "Using credits",
       description:
         "Sign in to use Octavo's models and web search with a plan. No key is needed.",
       signIn: "Sign in",

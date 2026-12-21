@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { useAldineSignIn } from "@/composables/useAldineSignIn";
 import { isDesktopClient } from "@/lib/clientRuntime";
 import {
   ALDINE_ACCOUNT_NAME,
@@ -117,15 +118,8 @@ async function run(
   }
 }
 
-function signIn(): Promise<void> {
-  const page = (done: "Done" | "Failed") => ({
-    title: t(`preferences.aldineAccount.page${done}`),
-    description: t(`preferences.aldineAccount.page${done}Description`),
-  });
-  return run(() =>
-    store.signIn({ pages: { success: page("Done"), failure: page("Failed") } }),
-  );
-}
+const startSignIn = useAldineSignIn();
+const signIn = () => run(startSignIn);
 
 async function signOut(): Promise<void> {
   isSigningOut.value = true;

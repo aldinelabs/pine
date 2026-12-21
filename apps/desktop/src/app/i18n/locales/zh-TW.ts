@@ -237,6 +237,13 @@ export default {
       },
     },
     aldineAccount: {
+      notSignedIn: "未登入",
+      signingInShort: "正在登入…",
+      signInQuestion: "要登入 Aldine 帳戶嗎？",
+      signInQuestionDescription:
+        "Pine 會開啟瀏覽器完成登入。登入後無需金鑰，即可使用 Octavo 的模型和網路搜尋。",
+      usedShort: "已用 {percent}",
+      creditsShort: "正在使用點數",
       description: "登入後即可依方案使用 Octavo 的模型和網路搜尋，無需金鑰。",
       signIn: "登入",
       signingIn: "請在瀏覽器中完成登入。",

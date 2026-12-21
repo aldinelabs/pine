@@ -257,6 +257,13 @@ export default {
       },
     },
     aldineAccount: {
+      notSignedIn: "Sin sesión iniciada",
+      signingInShort: "Iniciando sesión…",
+      signInQuestion: "¿Iniciar sesión en Aldine Account?",
+      signInQuestionDescription:
+        "Pine abrirá tu navegador para iniciar sesión. Después podrás usar los modelos y la búsqueda web de Octavo sin clave.",
+      usedShort: "{percent} usado",
+      creditsShort: "Con créditos",
       description:
         "Inicia sesión para usar los modelos y la búsqueda web de Octavo con un plan. No hace falta ninguna clave.",
       signIn: "Iniciar sesión",

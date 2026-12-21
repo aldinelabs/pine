@@ -253,6 +253,13 @@ export default {
       },
     },
     aldineAccount: {
+      notSignedIn: "未サインイン",
+      signingInShort: "サインイン中…",
+      signInQuestion: "Aldine Account にサインインしますか？",
+      signInQuestionDescription:
+        "ブラウザが開き、そこでサインインします。サインイン後は、キーなしで Octavo のモデルとウェブ検索を使えます。",
+      usedShort: "{percent} 使用",
+      creditsShort: "クレジット使用中",
       description:
         "サインインすると、Octavo のモデルとウェブ検索をプランで利用できます。キーは不要です。",
       signIn: "サインイン",

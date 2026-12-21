@@ -255,6 +255,13 @@ export default {
       },
     },
     aldineAccount: {
+      notSignedIn: "Nicht angemeldet",
+      signingInShort: "Anmeldung läuft …",
+      signInQuestion: "Bei Aldine Account anmelden?",
+      signInQuestionDescription:
+        "Pine öffnet dafür deinen Browser. Danach nutzt du die Modelle und die Websuche von Octavo ohne Schlüssel.",
+      usedShort: "{percent} genutzt",
+      creditsShort: "Nutzt Credits",
       description:
         "Melde dich an, um die Modelle und die Websuche von Octavo mit einem Tarif zu nutzen. Ein Schlüssel ist nicht nötig.",
       signIn: "Anmelden",
