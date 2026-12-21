@@ -13,7 +13,7 @@ const props = defineProps<{
 
 const HOUR_MS = 3_600_000;
 const { locale, t } = useI18n();
-const { formatPercent, allowanceName, allowancePeriod } =
+const { formatPercent, allowanceName, allowancePeriod, allowanceParts } =
   useOctavoAllowanceFormat();
 
 const formatDay = (at: string) =>
@@ -44,7 +44,7 @@ const allowances = computed(() =>
     return {
       id,
       usedPercent,
-      bar: { resetPeriod, resetAt, startAt },
+      bar: { resetPeriod, resetAt, startAt, parts: allowanceParts(id) },
       name: allowanceName(id),
       projected: projected === undefined ? undefined : formatPercent(projected),
       reset: resetAt

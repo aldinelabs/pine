@@ -17,7 +17,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
-const { formatPercent, allowanceName, allowancePeriod } =
+const { formatPercent, allowanceName, allowancePeriod, allowanceParts } =
   useOctavoAllowanceFormat();
 const { formatResetShort, formatResetFull } = useOctavoResetFormat();
 
@@ -47,6 +47,7 @@ const isUsedUp = computed(() => props.allowance.usedPercent >= 100);
       :reset-period="allowancePeriod(id)"
       :reset-at="resetAt"
       :start-at="allowance.startsAt"
+      :parts="allowanceParts(id)"
       :label="name"
       class="h-1.5"
     />

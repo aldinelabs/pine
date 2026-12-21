@@ -29,5 +29,9 @@ export function useOctavoAllowanceFormat() {
   /** How long the allowance lasts, for the line at even use. */
   const allowancePeriod = (id: string): string => PERIODS[id] ?? id;
 
-  return { formatPercent, allowanceName, allowancePeriod };
+  /** A week is marked in seven, which is close: Octavo's can last a bit longer. */
+  const allowanceParts = (id: string): number | undefined =>
+    id === "week" ? 7 : undefined;
+
+  return { formatPercent, allowanceName, allowancePeriod, allowanceParts };
 }

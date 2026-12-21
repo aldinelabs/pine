@@ -22,6 +22,8 @@ const props = defineProps<{
   startAt?: string;
   /** The key's own limit rather than one model's. */
   wholeKey?: boolean;
+  /** Dots cut the bar into this many equal parts, such as the days of a week. */
+  parts?: number;
   class?: HTMLAttributes["class"];
 }>();
 
@@ -35,6 +37,13 @@ const projected = computed(() =>
   props.limit > 0
     ? octavoElapsedPercent(props, now.value.getTime())
     : undefined,
+);
+
+const dots = computed(() =>
+  Array.from(
+    { length: Math.max(0, (props.parts ?? 1) - 1) },
+    (_, index) => ((index + 1) / props.parts!) * 100,
+  ),
 );
 
 function valueText(): string {
@@ -65,6 +74,19 @@ function valueText(): string {
       :class="
         used >= 100 ? '[&_[data-slot=progress-indicator]]:bg-destructive' : ''
       "
+    />
+    <span
+      v-for="at in dots"
+      :key="at"
+      data-slot="octavo-usage-dot"
+      aria-hidden="true"
+      class="absolute top-1/2 size-0.75 -translate-1/2 rounded-full"
+      :class="
+        at < used
+          ? 'bg-(--usage-bar-track,var(--muted))'
+          : 'bg-muted-foreground/60'
+      "
+      :style="{ left: `${at}%` }"
     />
     <template v-if="projected !== undefined">
       <!-- Track showing on both sides keeps the line apart from the fill. -->

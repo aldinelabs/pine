@@ -11,7 +11,7 @@ import { useAldineAccountStore } from "@/stores/aldineAccount";
 /** The plan's allowance nearest to being used up, for the context popover. */
 const { locale, t } = useI18n();
 const store = useAldineAccountStore();
-const { formatPercent, allowanceName, allowancePeriod } =
+const { formatPercent, allowanceName, allowancePeriod, allowanceParts } =
   useOctavoAllowanceFormat();
 const { formatResetShort, formatResetFull } = useOctavoResetFormat();
 
@@ -73,6 +73,7 @@ const credits = computed(() =>
         :reset-period="allowancePeriod(shown.id)"
         :reset-at="resetAt"
         :start-at="shown.startsAt"
+        :parts="allowanceParts(shown.id)"
         :label="t('project.composer.contextUsage.octavo')"
         class="h-1.5"
       />

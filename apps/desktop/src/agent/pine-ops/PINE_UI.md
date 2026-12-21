@@ -1608,7 +1608,7 @@ the user opens themselves do not pulse.
       list. When Free takes no new accounts, the page says so and offers the
       paid plans and Usage Credits, and Usage is hidden until some are bought.
     - Usage, below the present plan's name: "Weekly allowance", which conversations and web searches use
-      together, with the share used, a bar and when it resets, then when it was
+      together, with the share used, a bar with six dots that cut it into roughly the week's days, and when it resets, then when it was
       last updated and Refresh. Plans are paid by the month, and each month is
       cut into four equal weeks with a quarter of its usage, so the allowance
       resets every 7 to 8 days, not always at the same hour; what is left over

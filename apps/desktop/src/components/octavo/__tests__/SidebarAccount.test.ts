@@ -133,6 +133,10 @@ it("shows the use and its reset on hover, until clicked", async () => {
   expect(
     card()?.querySelector('[data-slot="octavo-usage-projected"]'),
   ).not.toBeNull();
+  // The days of the week.
+  expect(
+    card()?.querySelectorAll('[data-slot="octavo-usage-dot"]'),
+  ).toHaveLength(6);
   await wrapper.get(ROW).trigger("click");
   await vi.waitFor(() => expect(card()).toBeNull());
 });
