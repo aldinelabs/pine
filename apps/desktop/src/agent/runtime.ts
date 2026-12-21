@@ -704,12 +704,13 @@ export class PineAgentRuntime {
     const { messages, sessionManager } = live.session;
     const last = sessionManager
       .getBranch()
-      .findLast(
+      .filter(
         (entry) =>
           entry.type === "custom_message" &&
           (entry.customType === SUBSCRIPTION_STRATEGY_MESSAGE ||
             entry.customType === SUBSCRIPTION_STRATEGY_ENDED_MESSAGE),
-      );
+      )
+      .at(-1);
     const inForce =
       last?.type === "custom_message" &&
       last.customType === SUBSCRIPTION_STRATEGY_MESSAGE
