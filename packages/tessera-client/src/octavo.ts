@@ -33,8 +33,8 @@ export interface OctavoPlanUsage {
   plan: OctavoPlan;
   /** Free takes no new accounts and this one has no Pro: nothing can be used. */
   closed?: true;
+  /** What conversations and web searches use together. */
   windows: OctavoAllowanceWindow[];
-  search: OctavoAllowance | null;
   subscription: OctavoSubscription | null;
 }
 
@@ -144,7 +144,6 @@ export function parsePlanUsage(body: unknown): OctavoPlanUsage | undefined {
     plan,
     ...(body.open === false ? { closed: true as const } : {}),
     windows,
-    search: parseAllowance(body.search) ?? null,
     subscription: parseSubscription(body.subscription),
   };
 }

@@ -72,7 +72,6 @@ describe("ContextUsageIndicator", () => {
         { id: "month", usedPercent: 20, resetsAt: null },
         { id: "week", usedPercent: 63, resetsAt: "2027-01-04T00:00:00.000Z" },
       ],
-      search: null,
       subscription: null,
     };
     await flushPromises();
@@ -88,7 +87,6 @@ describe("ContextUsageIndicator", () => {
       plan: "free",
       closed: true,
       windows: [{ id: "month", usedPercent: 100, resetsAt: null }],
-      search: null,
       subscription: null,
     };
     await flushPromises();

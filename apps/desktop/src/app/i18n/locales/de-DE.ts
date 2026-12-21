@@ -279,7 +279,6 @@ export default {
       paused: "Das Abo ist pausiert.",
       month: "Monatskontingent",
       week: "Wochenkontingent",
-      search: "Websuche",
       used: "{percent} verbraucht",
       limitReached: "Dieses Kontingent ist aufgebraucht.",
       pageDone: "Du bist angemeldet",
@@ -327,8 +326,6 @@ export default {
           "Octavo bietet dieses Modell für deinen Aldine Account nicht an. Wähle ein anderes Modell.",
         already_subscribed: "Dieser Aldine Account hat bereits Octavo Pro.",
         usage_limit_reached: "Dein Octavo-Kontingent ist aufgebraucht.",
-        search_limit_reached:
-          "Dein Octavo-Kontingent für die Websuche ist aufgebraucht.",
         rate_limited:
           "Octavo erhält gerade zu viele Anfragen. Versuche es gleich noch einmal.",
         upstream_error:
@@ -790,7 +787,7 @@ export default {
       signInForOctavo:
         "Melden Sie sich unter Einstellungen › Octavo bei Aldine Account an, um Octavo by Aldine zu nutzen.",
       octavoAllowance:
-        "Suchen zählen zum Websuche-Kontingent Ihres Tarifs. Ein Schlüssel ist nicht nötig.",
+        "Suchen zählen wie Unterhaltungen zum Kontingent Ihres Tarifs. Ein Schlüssel ist nicht nötig.",
     },
     userProfileAddressLabel: "Name und Pronomen",
     userProfileNicknamePlaceholder: "Wie soll Pine Sie nennen?",

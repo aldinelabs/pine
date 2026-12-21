@@ -274,7 +274,6 @@ export default {
       paused: "구독이 일시 중지되었습니다.",
       month: "월간 사용 한도",
       week: "주간 사용 한도",
-      search: "웹 검색",
       used: "{percent} 사용",
       limitReached: "이 한도를 모두 사용했습니다.",
       pageDone: "로그인되었습니다",
@@ -319,7 +318,6 @@ export default {
           "이 Aldine Account에서는 이 모델을 사용할 수 없습니다. 다른 모델을 선택하세요.",
         already_subscribed: "이 Aldine Account는 이미 Octavo Pro입니다.",
         usage_limit_reached: "Octavo 사용 한도를 모두 사용했습니다.",
-        search_limit_reached: "Octavo 웹 검색 한도를 모두 사용했습니다.",
         rate_limited:
           "지금 Octavo에 요청이 너무 많습니다. 잠시 후 다시 시도하세요.",
         upstream_error:
@@ -769,7 +767,7 @@ export default {
       signInForOctavo:
         "Octavo by Aldine을 사용하려면 설정 › Octavo에서 Aldine Account에 로그인하세요.",
       octavoAllowance:
-        "검색은 요금제의 웹 검색 사용량에 포함됩니다. 키는 필요 없습니다.",
+        "검색은 대화와 함께 요금제 사용량에 포함됩니다. 키는 필요 없습니다.",
     },
     userProfileAddressLabel: "호칭과 대명사",
     userProfileNicknamePlaceholder: "Pine이 어떻게 불러드릴까요?",

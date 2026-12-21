@@ -420,9 +420,9 @@ describe("web search through the account", () => {
     expect(tessera.requests[0].headers["x-api-key"]).toBeUndefined();
   });
 
-  it("explains a used-up search allowance to the agent", async () => {
+  it("explains a used-up allowance for searches to the agent", async () => {
     tessera.behavior.octavo = () =>
-      octavoError(429, "search_limit_reached", {
+      octavoError(429, "usage_limit_reached", {
         resetsAt: "2027-01-20T00:00:00Z",
       });
     await expect(
@@ -431,7 +431,7 @@ describe("web search through the account", () => {
         search_queries: ["it"],
       }),
     ).rejects.toThrow(
-      "Your Octavo web search allowance is used up. It resets on 2027-01-20 00:00 UTC. Tell the user, or work without web results.",
+      "Your Octavo allowance is used up. It resets on 2027-01-20 00:00 UTC. Tell the user, or work without web results.",
     );
   });
 

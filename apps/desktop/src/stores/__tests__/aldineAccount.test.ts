@@ -19,7 +19,6 @@ const READY = {
   usage: {
     plan: "free",
     windows: [{ id: "month", usedPercent: 12, resetsAt: null }],
-    search: null,
     subscription: null,
   },
 } satisfies AldineAccountUsageResult;

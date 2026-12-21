@@ -281,7 +281,6 @@ export default {
       paused: "La suscripción está en pausa.",
       month: "Cuota mensual",
       week: "Cuota semanal",
-      search: "Búsqueda web",
       used: "{percent} usado",
       limitReached: "Esta cuota está agotada.",
       pageDone: "Has iniciado sesión",
@@ -326,8 +325,6 @@ export default {
           "Octavo no ofrece este modelo a tu Aldine Account. Elige otro modelo.",
         already_subscribed: "Este Aldine Account ya tiene Octavo Pro.",
         usage_limit_reached: "Tu cuota de Octavo está agotada.",
-        search_limit_reached:
-          "Tu cuota de búsqueda web de Octavo está agotada.",
         rate_limited:
           "Octavo recibe demasiadas solicitudes ahora mismo. Inténtalo de nuevo en un momento.",
         upstream_error:
@@ -788,7 +785,7 @@ export default {
       signInForOctavo:
         "Inicia sesión en Aldine Account en Ajustes › Octavo para usar Octavo by Aldine.",
       octavoAllowance:
-        "Las búsquedas cuentan para la cuota de búsqueda web de tu plan. No hace falta ninguna clave.",
+        "Las búsquedas cuentan para la cuota de tu plan, igual que las conversaciones. No hace falta ninguna clave.",
     },
     userProfileAddressLabel: "Nombre y pronombres",
     userProfileNicknamePlaceholder: "¿Cómo quieres que te llame Pine?",

@@ -24,7 +24,6 @@ const FREE: OctavoPlanUsage = {
     { id: "month", usedPercent: 42.4, resetsAt: "2027-01-01T00:00:00.000Z" },
     { id: "week", usedPercent: 100, resetsAt: "2026-12-28T00:00:00.000Z" },
   ],
-  search: { usedPercent: 8, resetsAt: null },
   subscription: null,
 };
 const PRO: OctavoPlanUsage = {
@@ -161,7 +160,6 @@ it("shows the plan and its use in shares, never in money", async () => {
   expect(text).toContain("Octavo Free");
   expect(text).toContain("42% used");
   expect(text).toContain("Nothing is left of this allowance.");
-  expect(text).toContain("Web search");
   expect(text).toContain("Resets");
   expect(text).not.toMatch(CURRENCY);
   expect(wrapper.get('[data-testid="aldine-account-models"]').text()).toBe(
@@ -229,7 +227,6 @@ it("offers Pro, not used-up figures, while Free takes no new accounts", async ()
       ...FREE,
       closed: true,
       windows: [{ id: "month", ...none }],
-      search: none,
     },
   });
   const wrapper = await mountSettings({ state: "signed-in" });

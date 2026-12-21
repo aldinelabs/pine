@@ -278,7 +278,6 @@ export default {
       paused: "サブスクリプションは一時停止中です。",
       month: "月間の利用枠",
       week: "週間の利用枠",
-      search: "ウェブ検索",
       used: "{percent} 使用済み",
       limitReached: "この利用枠を使い切りました。",
       pageDone: "サインインしました",
@@ -326,7 +325,6 @@ export default {
           "このモデルはお使いの Aldine Account では利用できません。別のモデルを選んでください。",
         already_subscribed: "この Aldine Account はすでに Octavo Pro です。",
         usage_limit_reached: "Octavo の利用枠を使い切りました。",
-        search_limit_reached: "Octavo のウェブ検索の利用枠を使い切りました。",
         rate_limited:
           "Octavo へのリクエストが多すぎます。しばらくしてからもう一度お試しください。",
         upstream_error:
@@ -787,7 +785,7 @@ export default {
       signInForOctavo:
         "Octavo by Aldine を使うには、「設定 › Octavo」で Aldine Account にサインインしてください。",
       octavoAllowance:
-        "検索はプランのウェブ検索の利用枠から使われます。キーは不要です。",
+        "検索は会話と同じく、プランの利用枠から使われます。キーは不要です。",
     },
     userProfileAddressLabel: "呼び名と代名詞",
     userProfileNicknamePlaceholder: "Pine にどう呼ばれたいですか？",

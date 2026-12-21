@@ -1501,8 +1501,9 @@ the user opens themselves do not pulse.
       says when it renews or ends, that the last payment failed, that it is
       paused, or that Pro is not active right now. When Free takes no new
       accounts, the page says so and offers Pro, and Usage is hidden.
-    - Usage: "Monthly allowance" and "Web search", each with the share used, a
-      bar and when it resets, then when it was last updated and Refresh. Only
+    - Usage: "Monthly allowance", which conversations and web searches use
+      together, with the share used, a bar and when it resets, then when it was
+      last updated and Refresh. Only
       shares are shown, never amounts of money.
     - Available models.
 
@@ -1585,8 +1586,8 @@ the user opens themselves do not pulse.
       field, which says where to get a key, and Save. Each service keeps its
       own key, so switching back needs no new key: leave the field empty and
       save. Octavo by Aldine can be picked only while signed in to an Aldine
-      Account (Settings › Octavo), needs no key, and counts towards the plan's
-      Web search allowance; Pine running as a server does not list it.
+      Account (Settings › Octavo), needs no key, and counts towards the
+      plan's allowance like conversations; Pine running as a server does not list it.
       Until the user picks a service, Pine uses a saved key (Parallel first)
       and otherwise Octavo while signed in. Someone who picked Octavo and
       signs out has no web search until they sign in again or pick another

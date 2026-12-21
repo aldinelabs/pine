@@ -43,7 +43,6 @@ export const FAKE_USAGE = {
   windows: [
     { id: "month", usedPercent: 37, resetsAt: "2027-01-20T00:00:00.000Z" },
   ],
-  search: { usedPercent: 4, resetsAt: "2027-01-20T00:00:00.000Z" },
   subscription: null,
 };
 

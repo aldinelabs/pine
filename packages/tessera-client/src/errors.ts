@@ -39,7 +39,6 @@ export const OCTAVO_ERROR_CODES = [
   "not_found",
   "already_subscribed",
   "usage_limit_reached",
-  "search_limit_reached",
   "rate_limited",
   "upstream_error",
   "unavailable",

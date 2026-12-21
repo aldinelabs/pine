@@ -274,7 +274,6 @@ export default {
       paused: "The subscription is paused.",
       month: "Monthly allowance",
       week: "Weekly allowance",
-      search: "Web search",
       used: "{percent} used",
       limitReached: "Nothing is left of this allowance.",
       pageDone: "You are signed in",
@@ -319,7 +318,6 @@ export default {
           "Octavo does not offer this model to your Aldine Account. Choose another model.",
         already_subscribed: "This Aldine Account already has Octavo Pro.",
         usage_limit_reached: "Your Octavo allowance is used up.",
-        search_limit_reached: "Your Octavo web search allowance is used up.",
         rate_limited:
           "Octavo has too many requests right now. Try again in a moment.",
         upstream_error:
@@ -773,7 +771,7 @@ export default {
       signInForOctavo:
         "Sign in to Aldine Account in Settings › Octavo to use Octavo by Aldine.",
       octavoAllowance:
-        "Searches count towards your plan's web search allowance. No key is needed.",
+        "Searches count towards your plan's allowance, like conversations. No key is needed.",
     },
     userProfileAddressLabel: "Name and pronouns",
     userProfileNicknamePlaceholder: "What should Pine call you?",

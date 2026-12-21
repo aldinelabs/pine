@@ -293,15 +293,10 @@ async function openPage(page: AldineAccountPage): Promise<void> {
               :key="window.id"
               :allowance="window"
             />
-            <OctavoAllowanceRow
-              v-if="usage.search"
-              id="search"
-              :allowance="usage.search"
-            />
           </template>
           <template v-else-if="!store.usageProblem">
             <!-- As tall as one allowance: its line, bar and reset. -->
-            <div v-for="row in 2" :key="row" class="flex flex-col gap-1.5">
+            <div class="flex flex-col gap-1.5">
               <Skeleton class="h-5 w-full" />
               <Skeleton class="h-1.5 w-full" />
               <Skeleton class="h-5 w-32" />

@@ -278,7 +278,6 @@ export default {
       paused: "Подписка приостановлена.",
       month: "Месячная квота",
       week: "Недельная квота",
-      search: "Веб-поиск",
       used: "Использовано {percent}",
       limitReached: "Эта квота исчерпана.",
       pageDone: "Вы вошли",
@@ -322,7 +321,6 @@ export default {
           "Octavo не предлагает эту модель для вашего Aldine Account. Выберите другую модель.",
         already_subscribed: "У этого Aldine Account уже есть Octavo Pro.",
         usage_limit_reached: "Ваша квота Octavo исчерпана.",
-        search_limit_reached: "Ваша квота веб-поиска Octavo исчерпана.",
         rate_limited:
           "Сейчас в Octavo слишком много запросов. Попробуйте чуть позже.",
         upstream_error:
@@ -776,7 +774,7 @@ export default {
       signInForOctavo:
         "Чтобы использовать Octavo by Aldine, войдите в Aldine Account в разделе «Настройки › Octavo».",
       octavoAllowance:
-        "Поиск расходует лимит веб-поиска вашего тарифа. Ключ не нужен.",
+        "Поиск, как и беседы, расходует квоту вашего тарифа. Ключ не нужен.",
     },
     userProfileAddressLabel: "Обращение и местоимения",
     userProfileNicknamePlaceholder: "Как Pine следует вас называть?",

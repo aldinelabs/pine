@@ -281,7 +281,6 @@ export default {
       paused: "L’abonnement est suspendu.",
       month: "Quota mensuel",
       week: "Quota hebdomadaire",
-      search: "Recherche web",
       used: "{percent} utilisés",
       limitReached: "Ce quota est épuisé.",
       pageDone: "Vous êtes connecté",
@@ -326,7 +325,6 @@ export default {
           "Octavo ne propose pas ce modèle à votre Aldine Account. Choisissez un autre modèle.",
         already_subscribed: "Cet Aldine Account a déjà Octavo Pro.",
         usage_limit_reached: "Votre quota Octavo est épuisé.",
-        search_limit_reached: "Votre quota de recherche web Octavo est épuisé.",
         rate_limited:
           "Octavo reçoit trop de requêtes pour le moment. Réessayez dans un instant.",
         upstream_error:
@@ -788,7 +786,7 @@ export default {
       signInForOctavo:
         "Connectez-vous à Aldine Account dans Réglages › Octavo pour utiliser Octavo by Aldine.",
       octavoAllowance:
-        "Les recherches sont décomptées du quota de recherche web de votre forfait. Aucune clé n’est nécessaire.",
+        "Les recherches sont décomptées du quota de votre forfait, comme les conversations. Aucune clé n’est nécessaire.",
     },
     userProfileAddressLabel: "Nom et pronoms",
     userProfileNicknamePlaceholder: "Comment Pine doit-il vous appeler ?",

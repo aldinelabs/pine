@@ -27,7 +27,6 @@ const MESSAGES = {
     "Octavo does not offer this model to your Aldine Account. Choose another model.",
   already_subscribed: "This Aldine Account already has Octavo Pro.",
   usage_limit_reached: "Your Octavo allowance is used up.",
-  search_limit_reached: "Your Octavo web search allowance is used up.",
   rate_limited:
     "Octavo has reached its rate limit for now. Try again in a moment.",
   upstream_error: "The model provider returned an error to Octavo. Try again.",

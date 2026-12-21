@@ -12,6 +12,10 @@ describe("usage", () => {
   it("reads the plan, the windows and the subscription", () => {
     expect(parsePlanUsage(FAKE_USAGE)).toEqual(FAKE_USAGE);
     expect(parsePlanUsage({ ...FAKE_USAGE, open: true })).toEqual(FAKE_USAGE);
+    // An Octavo that still counts searches apart is read all the same.
+    expect(
+      parsePlanUsage({ ...FAKE_USAGE, search: { usedPercent: 4 } }),
+    ).toEqual(FAKE_USAGE);
     expect(parsePlanUsage({ ...FAKE_USAGE, open: false })?.closed).toBe(true);
     expect(
       parsePlanUsage({
@@ -20,7 +24,6 @@ describe("usage", () => {
           { id: "5h", usedPercent: 12.2, resetsAt: null },
           { id: "month", usedPercent: 130, resetsAt: "soon" },
         ],
-        search: null,
         subscription: {
           status: "active",
           renewsAt: null,
@@ -34,7 +37,6 @@ describe("usage", () => {
         { id: "5h", usedPercent: 13, resetsAt: null },
         { id: "month", usedPercent: 100, resetsAt: null },
       ],
-      search: null,
       subscription: {
         status: "active",
         renewsAt: null,

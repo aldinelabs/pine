@@ -17,7 +17,7 @@ export function useOctavoAllowanceFormat() {
   }
 
   function allowanceName(id: string): string {
-    if (id === "month" || id === "week" || id === "search")
+    if (id === "month" || id === "week")
       return t(`preferences.aldineAccount.${id}`);
     return t("preferences.octavo.window", { period: formatWindow(id) });
   }
