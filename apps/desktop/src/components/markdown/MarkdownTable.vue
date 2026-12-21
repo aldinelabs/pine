@@ -245,7 +245,7 @@ function headerAlignment(align?: "left" | "right" | "center"): string {
     <div
       ref="scrollElement"
       data-slot="markdown-table-scroll"
-      class="markdown-table-scroll overflow-auto overscroll-none rounded-lg"
+      class="markdown-table-scroll overflow-auto overscroll-x-none rounded-lg"
       :class="
         maxHeight
           ? 'markdown-table-scroll-fade scroll-fade-y focus-visible:ring-ring/50 outline-none focus-visible:ring-3'

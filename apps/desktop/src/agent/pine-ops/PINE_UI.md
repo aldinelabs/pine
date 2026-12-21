@@ -341,8 +341,8 @@ From top to bottom:
      header shows the order. A table with more than 10 rows is as tall as
      its first 10 and the rest scroll inside it, with the header staying in
      view and the rows fading out at an edge where more can be scrolled to.
-     Scrolling inside a table stops at its edges without bouncing and does
-     not carry on into the conversation.
+     Scrolling up or down past a table's edge carries on into the
+     conversation.
      Above such a table, a "Search rows" box on the left filters its rows,
      and on the right the row count (which becomes "N of M rows" while
      searching) sits beside an Export menu that offers

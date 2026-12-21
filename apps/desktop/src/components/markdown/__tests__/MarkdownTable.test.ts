@@ -84,6 +84,10 @@ describe("MarkdownTable", () => {
     expect(
       wrapper.get('[data-slot="markdown-table-scroll"]').classes(),
     ).toContain("scroll-fade-y");
+    // Vertical overscroll stays on, so the page scrolls on at the table's edge.
+    expect(
+      wrapper.get('[data-slot="markdown-table-scroll"]').classes(),
+    ).not.toContain("overscroll-none");
     expect(wrapper.get('[data-testid="markdown-table-count"]').text()).toBe(
       "40 rows",
     );
