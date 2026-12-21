@@ -22,6 +22,13 @@ const { formatPercent, allowanceName, allowancePeriod } =
   useOctavoAllowanceFormat();
 const { formatResetTime } = useOctavoResetFormat();
 
+/** Each day on its own: as a range, Chinese and Japanese get "12/19". */
+const formatDay = (at: string) =>
+  new Intl.DateTimeFormat(locale.value, {
+    month: "short",
+    day: "numeric",
+  }).format(new Date(at));
+
 function timeLeft(at: string): string | undefined {
   const hours = (Date.parse(at) - Date.now()) / HOUR_MS;
   if (!(hours > 0)) return undefined;
@@ -50,10 +57,7 @@ const allowances = computed(() =>
       projected: projected === undefined ? undefined : formatPercent(projected),
       period:
         startAt && resetAt
-          ? new Intl.DateTimeFormat(locale.value, {
-              month: "long",
-              day: "numeric",
-            }).formatRange(new Date(startAt), new Date(resetAt))
+          ? `${formatDay(startAt)} – ${formatDay(resetAt)}`
           : undefined,
       reset: resetAt
         ? [formatResetTime(resetAt), timeLeft(resetAt)]
