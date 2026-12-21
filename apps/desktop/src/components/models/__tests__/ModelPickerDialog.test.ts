@@ -525,6 +525,7 @@ describe("ModelPickerDialog Decisions model selection", () => {
         .findAll('[data-testid="model-notice"]')
         .map((notice) => notice.text()),
     ).toEqual(["供应商会保留提示词和生成的内容一段时间"]);
+    expect(wrapper.text()).toContain("Octavo（Aldine 账户）");
     await row.trigger("click");
     await flushPromises();
     expect(setAutoApprovalSettings).toHaveBeenCalledExactlyOnceWith({

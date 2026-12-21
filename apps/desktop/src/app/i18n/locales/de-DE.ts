@@ -260,6 +260,7 @@ export default {
       },
     },
     aldineAccount: {
+      provider: "Octavo (Aldine Account)",
       notSignedIn: "Nicht angemeldet",
       signingInShort: "Anmeldung läuft …",
       signInQuestion: "Bei Aldine Account anmelden?",

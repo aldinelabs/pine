@@ -242,6 +242,7 @@ export default {
       },
     },
     aldineAccount: {
+      provider: "Octavo（Aldine 账户）",
       notSignedIn: "未登录",
       signingInShort: "正在登录…",
       signInQuestion: "要登录 Aldine 账户吗？",

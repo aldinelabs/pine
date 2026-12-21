@@ -103,6 +103,7 @@ import {
 import { Slider } from "@/components/ui/slider";
 import { useDraftProjectOpener } from "@/composables/useDraftProjectOpener";
 import { useProjectDisplayName } from "@/composables/useProjectDisplayName";
+import { useProviderName } from "@/composables/useProviderName";
 import { levelHeight } from "@/lib/liveContextWaveform";
 import { projectIconComponent } from "@/lib/projectIcons";
 import { projectNameMatches } from "@/lib/projectNameMatches";
@@ -249,6 +250,7 @@ const approvalMode = defineModel<ApprovalMode>("approvalMode", {
   default: "auto-approve",
 });
 const { t, locale } = useI18n();
+const providerName = useProviderName();
 const showShortcutHints = useShortcutHints();
 const isWeb = isWebClient();
 const modelsStore = useModelsStore();
@@ -2307,7 +2309,9 @@ function handleRootSubmit(event: Event): void {
                           :provider-id="model.providerId"
                           :provider-name="model.providerName"
                         />
-                        <span class="truncate">{{ model.providerName }}</span>
+                        <span class="truncate">{{
+                          providerName(model.providerId, model.providerName)
+                        }}</span>
                         <ModelCapabilities class="ml-1" :model="model" />
                       </span>
                     </span>

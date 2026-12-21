@@ -255,6 +255,7 @@ export default {
       },
     },
     aldineAccount: {
+      provider: "Octavo (Aldine Account)",
       notSignedIn: "로그인하지 않음",
       signingInShort: "로그인 중…",
       signInQuestion: "Aldine Account에 로그인할까요?",

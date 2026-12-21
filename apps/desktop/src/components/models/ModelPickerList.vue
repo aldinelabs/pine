@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { CommandSeparator, useCommand } from "@/components/ui/command";
 import { Spinner } from "@/components/ui/spinner";
 import { useModelNotices } from "@/composables/useModelNotices";
+import { useProviderName } from "@/composables/useProviderName";
 import { cn } from "@/lib/utils";
 import type {
   PineDecisionsModelDescriptor,
@@ -140,6 +141,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const providerName = useProviderName();
 const modelsStore = useModelsStore();
 const autoApprovalStore = useAutoApprovalStore();
 const { filterState } = useCommand();
@@ -162,7 +164,7 @@ const chatGroups = computed<PickerGroup[]>(() => {
   const providers = modelsStore.providers
     .filter((provider) => provider.configured)
     .map((provider) => ({
-      heading: provider.name,
+      heading: providerName(provider.id, provider.name),
       id: `provider:${provider.id}`,
       isFeatured: isOctavoProvider(provider.id),
       models: modelsStore.models.filter(
@@ -218,7 +220,7 @@ function specialGroups<
   >();
   for (const model of models) {
     const group = groups.get(model.providerId) ?? {
-      heading: model.providerName,
+      heading: providerName(model.providerId, model.providerName),
       id: `provider:${model.providerId}`,
       isFeatured: isOctavoProvider(model.providerId),
       models: [],

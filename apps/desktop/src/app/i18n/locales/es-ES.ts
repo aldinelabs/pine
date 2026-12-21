@@ -262,6 +262,7 @@ export default {
       },
     },
     aldineAccount: {
+      provider: "Octavo (Aldine Account)",
       notSignedIn: "Sin sesión iniciada",
       signingInShort: "Iniciando sesión…",
       signInQuestion: "¿Iniciar sesión en Aldine Account?",

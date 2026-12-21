@@ -258,6 +258,7 @@ export default {
       },
     },
     aldineAccount: {
+      provider: "Octavo (Aldine Account)",
       notSignedIn: "未サインイン",
       signingInShort: "サインイン中…",
       signInQuestion: "Aldine Account にサインインしますか？",
