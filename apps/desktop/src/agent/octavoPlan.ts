@@ -135,24 +135,25 @@ export function subSessionModel(
 }
 
 export const SUBSCRIPTION_STRATEGY_MESSAGE = "pine.subscription-strategy";
+export const SUBSCRIPTION_STRATEGY_ENDED_MESSAGE =
+  "pine.subscription-strategy-ended";
+/** Told once when a conversation leaves the account's models. */
+export const SUBSCRIPTION_STRATEGY_ENDED =
+  "The Pine subscription strategy above has ended. The user switched this conversation to a model outside their Octavo plan, so what it says no longer applies: the plan and its allowance, the limits on requests and sub-sessions, the model of sub-sessions and the advice about larger plans. Go on with the task as it stands, and plan the work without them. If the user returns to a model of their Octavo account, Pine writes a new strategy with the figures of that moment.";
 /** The share of the allowance from which on little is left. */
 const LITTLE_LEFT_PERCENT = 20;
 
-const PACE: Record<"free" | "plus" | "pro", string> = {
-  free: "Work economically: take the most direct route that does the task properly, read what the task needs, and leave optional extras until the user asks for them. Economy shapes the route and not the result, so still finish the task and check it.",
-  plus: "Work at a normal depth: research, read and check as much as the task benefits from, and leave out extras that would not change the result for the user.",
-  pro: "Work freely: choose the approach that gives the best result, with broad research, thorough checking and parallel work wherever they help. Usage is rarely what holds work back on this plan.",
-};
-const SUB_SESSIONS: Record<"free" | "plus" | "pro", string> = {
-  free: "Start a sub-session only when the user asks for one, because it uses up the allowance much faster.",
-  plus: "Start sub-sessions on your own only when the task clearly splits into independent parts, because each one uses up the allowance as well.",
-  pro: "Start sub-sessions on your own whenever they make the result better or faster.",
+const SIZE: Record<"free" | "plus" | "pro", string> = {
+  free: "This is the smallest plan, meant for trying Octavo and for occasional tasks.",
+  plus: "This plan is meant for regular work every week.",
+  pro: "This is the largest plan, meant for daily work, long tasks and several things at once, and its allowance is rarely what holds a task back.",
 };
 
 /**
- * What the agent is told once, as a conversation on the account's models
- * begins: the plan, what is left, and how to work with it. It is never
- * changed afterwards, which keeps the cached prefix.
+ * What the agent is told once, as a conversation begins to use the account's
+ * models: the plan and what is left of it. How to plan the work with that is
+ * left to the agent. The text is never changed afterwards, which keeps the
+ * cached prefix.
  */
 export function subscriptionStrategy(
   usage: OctavoPlanUsage,
@@ -174,7 +175,7 @@ export function subscriptionStrategy(
     : "";
   const hasCredits = (usage.credits ?? 0) > 0;
   const facts = [
-    `${usage.plan === "other" ? "The user has a paid Octavo plan." : `The user is on Octavo ${PLAN_NAMES[plan]}.`} When this conversation began, ${left}% of the ${period}allowance was left${resets}. Settings › Octavo shows the current figure.`,
+    `${usage.plan === "other" ? "The user has a paid Octavo plan." : `The user is on Octavo ${PLAN_NAMES[plan]}.`} When Pine wrote this, ${left}% of the ${period}allowance was left${resets}. Settings › Octavo shows the current figure.${usage.plan === "other" ? "" : ` ${SIZE[plan]}`}`,
     `Replies, sub-sessions, web searches, images and videos on Octavo all draw on this allowance. ${
       hasCredits
         ? "The user also has Usage Credits, bought separately, which pay for work once the allowance is used up."
@@ -187,26 +188,26 @@ export function subscriptionStrategy(
       : []),
   ];
   const work = [
-    PACE[plan],
+    "You decide how to go about each task: how deep to go, what to check, and whether and when to split it into sub-sessions. The plan is one thing to weigh in that, beside what the task deserves and what the user asked for. A good result is worth its usage, and the allowance also has to last the user's other conversations until the reset.",
+    `Sub-sessions can save time and keep details out of this conversation, and each one uses the allowance as well. ${
+      sparesUsage(usage.plan) && options.subSessionModel
+        ? `They run on ${options.subSessionModel} unless the user names another model.`
+        : "They run on this conversation's model unless the user names another one."
+    }`,
     ...(left === 0 && hasCredits
       ? [
-          "The allowance is used up and the user's Usage Credits pay for this work, so keep to what the task needs.",
+          "The allowance is used up, so the user's Usage Credits pay for this work.",
         ]
       : left <= LITTLE_LEFT_PERCENT
         ? [
-            "Little of the allowance is left. Do the essential part first, so that a stop leaves something usable, and tell the user early when the task may not fit.",
+            "Little of the allowance is left, so a large task may stop before it is finished. Consider what would still be useful to the user then, and whether they should know beforehand.",
           ]
         : []),
-    `${SUB_SESSIONS[plan]} ${
-      sparesUsage(usage.plan) && options.subSessionModel
-        ? `Sub-sessions run on ${options.subSessionModel} unless the user names another model.`
-        : "Sub-sessions run on this conversation's model unless the user names another one."
-    }`,
   ];
   return [
-    "Pine subscription strategy. Pine writes it once, as the conversation begins, and it holds while the conversation runs on a model of the user's Octavo account.",
+    "Pine subscription strategy. It holds while this conversation runs on a model of the user's Octavo account. Pine writes it once, and says so when it ends.",
     section("Plan", facts),
-    section("How to work", work),
+    section("Your judgment", work),
     ...(plan === "pro" ? [] : [section("Larger plans", offer(plan, options))]),
   ].join("\n\n");
 }

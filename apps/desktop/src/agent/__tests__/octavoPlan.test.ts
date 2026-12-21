@@ -48,12 +48,16 @@ describe("the text of the subscription strategy", () => {
       );
   });
 
-  it("frees the agent more with each plan", () => {
-    expect(strategy(usage("free"))).toContain(
-      "only when the user asks for one",
-    );
-    expect(strategy(usage("plus"))).toContain("only when the task clearly");
-    expect(strategy(usage("pro"))).toContain("Work freely");
+  it("tells the plans apart and leaves the work to the agent on each", () => {
+    const [free, plus, pro, other] = (
+      ["free", "plus", "pro", "other"] as const
+    ).map((plan) => strategy(usage(plan)));
+    for (const text of [free, plus, pro, other])
+      expect(text).toContain("You decide how to go about each task");
+    expect(free).toContain("the smallest plan");
+    expect(plus).toContain("regular work every week");
+    expect(pro).toContain("the largest plan");
+    expect(other).not.toContain("the largest plan");
   });
 
   it("offers larger plans alone, by links that Pine opens", () => {

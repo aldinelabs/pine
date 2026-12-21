@@ -413,6 +413,8 @@ import { effectiveDecisionsSettings } from "../shared/decisionsModel";
 import type { OctavoAccountAccess } from "./octavoAccount";
 import {
   OctavoPlan,
+  SUBSCRIPTION_STRATEGY_ENDED,
+  SUBSCRIPTION_STRATEGY_ENDED_MESSAGE,
   SUBSCRIPTION_STRATEGY_MESSAGE,
   subscriptionStrategy,
   subSessionModel,
@@ -535,7 +537,7 @@ const SHELL_TOOL_NAMES = new Set([
 ]);
 /** Main answers from its cache; this only guards against a stuck reply. */
 const APPROXIMATE_LOCATION_TIMEOUT_MS = 1_000;
-/** A conversation's start waits at most this long for the plan's usage. */
+/** The first run on the plan waits at most this long for its usage. */
 const SUBSCRIPTION_STRATEGY_TIMEOUT_MS = 3_000;
 /** A run start waits at most this long for the live transcript. */
 const LIVE_CONTEXT_NOTICE_TIMEOUT_MS = 1_000;
@@ -691,44 +693,60 @@ export class PineAgentRuntime {
   }
 
   /**
-   * The subscription strategy for a conversation that begins on the account's
-   * models. Later runs keep the text it got, also once compaction dropped it.
+   * What the conversation is told about the Octavo plan as a run begins: the
+   * strategy once it uses the account's models, and that it has ended once it
+   * uses another service's. Each is appended, so the cached prefix holds.
    */
+  private async subscriptionNoticeFor(
+    live: LiveAgentSession,
+  ): Promise<{ customType: string; content: string } | undefined> {
+    if (live.subSession || live.sideChat || live.automation) return undefined;
+    const { messages, sessionManager } = live.session;
+    const last = sessionManager
+      .getBranch()
+      .findLast(
+        (entry) =>
+          entry.type === "custom_message" &&
+          (entry.customType === SUBSCRIPTION_STRATEGY_MESSAGE ||
+            entry.customType === SUBSCRIPTION_STRATEGY_ENDED_MESSAGE),
+      );
+    const inForce =
+      last?.type === "custom_message" &&
+      last.customType === SUBSCRIPTION_STRATEGY_MESSAGE
+        ? last
+        : undefined;
+    if (!usesOctavoAccount(live))
+      return inForce
+        ? {
+            customType: SUBSCRIPTION_STRATEGY_ENDED_MESSAGE,
+            content: SUBSCRIPTION_STRATEGY_ENDED,
+          }
+        : undefined;
+    if (inForce) {
+      const isKnown = messages.some(
+        (message) =>
+          message.role === "custom" &&
+          message.customType === SUBSCRIPTION_STRATEGY_MESSAGE,
+      );
+      // Compaction dropped it: the same text again.
+      return isKnown || typeof inForce.content !== "string"
+        ? undefined
+        : {
+            customType: SUBSCRIPTION_STRATEGY_MESSAGE,
+            content: inForce.content,
+          };
+    }
+    const content = await this.subscriptionStrategyFor(live);
+    return content === undefined
+      ? undefined
+      : { customType: SUBSCRIPTION_STRATEGY_MESSAGE, content };
+  }
+
   private async subscriptionStrategyFor(
     live: LiveAgentSession,
   ): Promise<string | undefined> {
     const plan = this.octavoAccount?.plan;
-    if (
-      !plan ||
-      live.subSession ||
-      live.sideChat ||
-      live.automation ||
-      !usesOctavoAccount(live)
-    )
-      return undefined;
-    const { messages, sessionManager } = live.session;
-    if (
-      messages.some(
-        (message) =>
-          message.role === "custom" &&
-          message.customType === SUBSCRIPTION_STRATEGY_MESSAGE,
-      )
-    )
-      return undefined;
-    const earlier = sessionManager
-      .getEntries()
-      .find(
-        (entry) =>
-          entry.type === "custom_message" &&
-          entry.customType === SUBSCRIPTION_STRATEGY_MESSAGE,
-      );
-    if (earlier?.type === "custom_message")
-      return typeof earlier.content === "string" ? earlier.content : undefined;
-    if (
-      messages.some(({ role }) => role === "user" || role === "assistant") ||
-      sessionManager.getBranch().some(({ type }) => type === "compaction")
-    )
-      return undefined;
+    if (!plan) return undefined;
     // A slow answer is not worth keeping the user waiting for.
     const usage = await Promise.race([
       plan.refresh(),
@@ -2287,16 +2305,8 @@ export class PineAgentRuntime {
               name: "pine-subscription-strategy",
               factory: (pi) => {
                 pi.on("before_agent_start", async () => {
-                  const content = await this.subscriptionStrategyFor(live);
-                  return content === undefined
-                    ? undefined
-                    : {
-                        message: {
-                          customType: SUBSCRIPTION_STRATEGY_MESSAGE,
-                          content,
-                          display: false,
-                        },
-                      };
+                  const notice = await this.subscriptionNoticeFor(live);
+                  return notice && { message: { ...notice, display: false } };
                 });
               },
             },

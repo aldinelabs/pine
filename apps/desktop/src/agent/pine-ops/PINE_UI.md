@@ -802,16 +802,17 @@ From top to bottom:
      task while the agent keeps working, then folds the findings in. It does
      not start them for quick edits or simple questions.
      In a conversation on a model of the user's Octavo account, the plan
-     decides how sub-sessions work. How many run at once: 1 on Free, 3 on
-     Plus, 8 on Pro; more wait in line and start by themselves as others
-     finish. When the agent starts them: on Free only when the user asks, on
-     Plus when the task clearly splits, on Pro whenever they help. Which model
+     limits how many sub-sessions run at once: 1 on Free, 3 on Plus, 8 on
+     Pro; more wait in line and start by themselves as others finish. The
+     agent decides when to start them, with the plan in mind. Which model
      they use when the user names none: Octavo's default model on Free and
      Plus, the conversation's own on Pro. Pine also runs up to 3, 8 or 20
      requests to Octavo at once by plan, and lets the rest wait. The numbers
-     come from Octavo and can change. As such a conversation begins, Pine
-     tells the agent the plan, the percentage of the allowance left and how
-     freely to work; this is not updated later in the conversation, so
+     come from Octavo and can change. When a conversation starts to use
+     such a model, Pine tells the agent the plan and the percentage of the
+     allowance left, and leaves it to the agent how to plan the work with
+     that. When the user switches to a model of another service, Pine tells
+     the agent that this no longer applies. The percentage is not updated later in the conversation, so
      Settings › Octavo has the current figure. On Free and Plus the agent may
      mention a larger plan, once at most, when the plan clearly holds the task
      back. Conversations on other services have none of these limits.

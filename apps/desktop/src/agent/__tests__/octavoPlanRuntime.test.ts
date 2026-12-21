@@ -1,5 +1,7 @@
 // @vitest-environment node
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import http from "node:http";
+import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import {
@@ -15,6 +17,7 @@ import { PineAgentRuntime } from "../runtime";
 import { signedInAccess } from "./signedInAccess";
 
 const STRATEGY = "Pine subscription strategy.";
+const ENDED = "The Pine subscription strategy above has ended.";
 const cleanups: (() => Promise<unknown>)[] = [];
 let tessera: FakeTessera;
 /** Chats Octavo has begun and not answered, by conversation. */
@@ -36,7 +39,7 @@ const chats = () =>
     .filter(({ body }) => (body as { tools: unknown[] }).tools?.length > 1);
 const sessionOf = (request: { headers: Record<string, unknown> }) =>
   request.headers["x-octavo-session-id"] as string;
-const strategies = (request: { body: unknown }) =>
+const notices = (request: { body: unknown }) =>
   (request.body as ChatBody).messages
     .map(({ content }) =>
       typeof content === "string"
@@ -45,7 +48,47 @@ const strategies = (request: { body: unknown }) =>
             .map((part) => part.text ?? "")
             .join(""),
     )
-    .filter((content) => content.startsWith(STRATEGY));
+    .filter(
+      (content) => content.startsWith(STRATEGY) || content.startsWith(ENDED),
+    );
+const strategies = (request: { body: unknown }) =>
+  notices(request).filter((content) => content.startsWith(STRATEGY));
+
+/** A service of the user's own, which answers every chat with "OK.". */
+async function ownService(): Promise<{ body: unknown }[]> {
+  const requests: { body: unknown }[] = [];
+  const server = http.createServer((request, response) => {
+    request.setEncoding("utf8");
+    let text = "";
+    request.on("data", (chunk: string) => (text += chunk));
+    request.on("end", () => {
+      const body = JSON.parse(text) as { tools?: unknown[] };
+      if ((body.tools?.length ?? 0) > 1) requests.push({ body });
+      response.writeHead(200, { "content-type": "text/event-stream" });
+      response.end(chatAnswer("OK.", "own-1").body);
+    });
+  });
+  await new Promise<void>((resolve) =>
+    server.listen(0, "127.0.0.1", () => resolve()),
+  );
+  cleanups.unshift(
+    () => new Promise<void>((resolve) => server.close(() => resolve())),
+  );
+  await writeFile(
+    path.join(location.agentDir, "models.json"),
+    JSON.stringify({
+      providers: {
+        own: {
+          api: "openai-completions",
+          apiKey: "test",
+          baseUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`,
+          models: [{ id: "own-1", contextWindow: 100_000 }],
+        },
+      },
+    }),
+  );
+  return requests;
+}
 
 async function begin(parentSessionId?: string): Promise<string> {
   const created = await runtime.createSession({
@@ -151,7 +194,7 @@ describe("the subscription strategy", () => {
     expect(strategies(first)).toHaveLength(1);
     expect(strategies(first)[0]).toContain("on Octavo Free");
     expect(strategies(first)[0]).toContain("63% of the weekly allowance");
-    expect(strategies(first)[0]).toContain("Sub-sessions run on fish-1 unless");
+    expect(strategies(first)[0]).toContain("They run on fish-1 unless");
     expect(strategies(second)).toEqual(strategies(first));
     // The whole first request leads the second one, so the cache holds.
     const messages = (request: { body: unknown }) =>
@@ -159,6 +202,37 @@ describe("the subscription strategy", () => {
     expect(messages(second).slice(0, messages(first).length)).toEqual(
       messages(first),
     );
+  });
+
+  it("holds only while the conversation uses the account's models", async () => {
+    const own = await ownService();
+    await connect();
+    const id = await begin();
+    const say = async (text: string, provider: string, model: string) => {
+      await runtime.selectModel(location.agentDir, provider, model, "off", id);
+      events.length = 0;
+      await runtime.prompt(id, text);
+      await ended(id);
+    };
+    await say("One", "own", "own-1");
+    await say("Two", "octavo-account", "fish-1");
+    await say("Three", "own", "own-1");
+    await say("Four", "own", "own-1");
+    await say("Five", "octavo-account", "fish-1");
+
+    const starts = (request: { body: unknown }) =>
+      notices(request).map((text) =>
+        text.startsWith(ENDED) ? "ended" : "strategy",
+      );
+    expect(own.map(starts)).toEqual([
+      [],
+      ["strategy", "ended"],
+      ["strategy", "ended"],
+    ]);
+    expect(chats().map(starts)).toEqual([
+      ["strategy"],
+      ["strategy", "ended", "strategy"],
+    ]);
   });
 
   it("is left out where the plan cannot be read, and for sub-sessions", async () => {
