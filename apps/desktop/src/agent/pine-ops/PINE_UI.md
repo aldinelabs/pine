@@ -243,7 +243,8 @@ when they have none or it does not load), the name, and at its end the plan (Fre
 usage ring, which fills with the share of the Octavo allowance used. Pointing at
 it shows the figure ("42% used", or "Using credits" while Usage Credits pay
 instead); plan and ring turn red once the allowance is used up. Clicking the row opens
-Settings › Octavo. Signed out, the row says "Not signed in"; clicking it asks
+Settings › Octavo. Signed out, the row says "Not signed in", with a
+key and "BYOK" (bring your own key) where the plan would be; clicking it asks
 "Sign in to Aldine Account?", and "Sign in" opens the browser to do so. In a
 browser or through Remote Control it says to sign in on the computer that
 runs Pine instead. While signing in the row says "Signing in…" and opens

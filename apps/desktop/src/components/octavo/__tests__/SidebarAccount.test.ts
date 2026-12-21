@@ -108,7 +108,7 @@ it("does not call an allowance used up that credits go on from", async () => {
 
 it("asks before it goes to the browser to sign in", async () => {
   const wrapper = await mountAccount({ state: "signed-out" });
-  expect(wrapper.get(ROW).text()).toBe("Not signed in");
+  expect(wrapper.get(ROW).text()).toMatch(/^Not signed in\s*BYOK$/);
   expect(usage).not.toHaveBeenCalled();
   await wrapper.get(ROW).trigger("click");
   await flushPromises();

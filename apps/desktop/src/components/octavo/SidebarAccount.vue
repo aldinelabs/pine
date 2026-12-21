@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UserRoundIcon } from "@lucide/vue";
+import { KeyRoundIcon, UserRoundIcon } from "@lucide/vue";
 import { useDocumentVisibility, useIntervalFn } from "@vueuse/core";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
@@ -163,6 +163,15 @@ async function confirm(): Promise<void> {
                   : "preferences.aldineAccount.notSignedIn",
               )
             }}
+          </span>
+          <!-- Signed out, Pine runs on the person's own keys. -->
+          <span
+            v-if="!isSigningIn"
+            data-testid="sidebar-account-byok"
+            class="me-1.5 flex shrink-0 items-center gap-1.5 text-muted-foreground"
+          >
+            <KeyRoundIcon aria-hidden="true" />
+            BYOK
           </span>
         </template>
       </SidebarMenuButton>
