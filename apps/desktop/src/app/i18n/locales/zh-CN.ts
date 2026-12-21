@@ -260,6 +260,8 @@ export default {
       perMonth: "{price} / 月",
       basicUsage: "每周基础用量",
       timesFree: "用量为 Free 的 {count} 倍",
+      valueNote:
+        "按模型官方价格计算，用满付费套餐所产生的推理价值远高于套餐售价。",
       priceNote:
         "付费套餐按月自动续费，可随时取消。实际扣款的货币和税费取决于你所在的国家或地区，以付款页为准。",
       changesOn: "将于 {date} 改为 {plan}。",

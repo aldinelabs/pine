@@ -260,6 +260,8 @@ export default {
       perMonth: "{price} / 月",
       basicUsage: "每週基本用量",
       timesFree: "用量為 Free 的 {count} 倍",
+      valueNote:
+        "按模型官方價格計算，用滿付費方案所產生的推理價值遠高於方案售價。",
       priceNote:
         "付費方案每月自動續訂，可隨時取消。實際扣款的貨幣和稅費取決於你所在的國家或地區，以付款頁為準。",
       changesOn: "將於 {date} 改為 {plan}。",

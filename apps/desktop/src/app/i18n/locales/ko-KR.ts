@@ -274,6 +274,8 @@ export default {
       perMonth: "{price} / 월",
       basicUsage: "주간 기본 사용량",
       timesFree: "Free 사용량의 {count}배",
+      valueNote:
+        "모델 공식 가격으로 계산하면 유료 요금제를 모두 사용했을 때의 추론 가치는 요금제 가격보다 훨씬 높습니다.",
       priceNote:
         "유료 요금제는 매월 자동 갱신되며 언제든지 취소할 수 있습니다. 결제 통화와 세금은 국가에 따라 다르며 결제할 때 표시됩니다.",
       changesOn: "{date}에 {plan} 요금제로 바뀝니다.",

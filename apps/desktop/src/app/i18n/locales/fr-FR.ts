@@ -281,6 +281,8 @@ export default {
       perMonth: "{price} / mois",
       basicUsage: "Utilisation hebdomadaire de base",
       timesFree: "{count} fois l’utilisation de Free",
+      valueNote:
+        "Aux prix officiels des modèles, un forfait payant utilisé en entier vaut bien plus que son prix.",
       priceNote:
         "Les forfaits payants se renouvellent chaque mois et sont résiliables à tout moment. La devise et les taxes dépendent de votre pays et sont indiquées au moment du paiement.",
       changesOn: "Passage à {plan} le {date}.",

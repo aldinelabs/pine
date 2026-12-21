@@ -354,6 +354,9 @@ function setConfirmOpen(open: boolean): void {
       {{ t(`preferences.aldineAccount.problem.${problem}`) }}
     </p>
     <FieldDescription v-if="usage">
+      <span class="block" data-testid="octavo-plan-value">
+        {{ t("preferences.aldineAccount.valueNote") }}
+      </span>
       {{ t("preferences.aldineAccount.priceNote") }}
     </FieldDescription>
   </FieldSet>

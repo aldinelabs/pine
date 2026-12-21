@@ -1554,7 +1554,9 @@ the user opens themselves do not pulse.
       day. The new
       number shows a little after the payment. When the packs cannot be read,
       "Retry" stands beside the reason.
-    - Available models.
+    - Available models. A line here and below the plans says that a paid plan
+      used in full gives far more inference, at the models' official prices,
+      than the plan costs.
 
     Problems with signing in show in red below the account. On another device
     using Pine through remote control the page shows the same, but signing in, signing

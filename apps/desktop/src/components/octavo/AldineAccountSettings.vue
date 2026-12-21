@@ -261,6 +261,12 @@ async function signOut(): Promise<void> {
         <FieldDescription v-else>
           {{ t("preferences.octavo.noModels") }}
         </FieldDescription>
+        <FieldDescription
+          v-if="models.length > 0"
+          data-testid="aldine-account-models-value"
+        >
+          {{ t("preferences.aldineAccount.valueNote") }}
+        </FieldDescription>
       </FieldSet>
     </template>
   </FieldGroup>

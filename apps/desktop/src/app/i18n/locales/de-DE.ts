@@ -279,6 +279,8 @@ export default {
       perMonth: "{price} / Monat",
       basicUsage: "Wöchentliches Grundkontingent",
       timesFree: "{count}-mal so viel Nutzung wie Free",
+      valueNote:
+        "Zu den offiziellen Preisen der Modelle ist ein voll genutzter bezahlter Tarif weit mehr wert, als er kostet.",
       priceNote:
         "Bezahlte Tarife verlängern sich monatlich und sind jederzeit kündbar. Währung und Steuern richten sich nach deinem Land und werden beim Bezahlen angezeigt.",
       changesOn: "Wechselt am {date} zu {plan}.",
