@@ -270,14 +270,40 @@ export default {
       plan: "Forfait",
       free: "Free",
       pro: "Pro",
-      upgrade: "Passer à Pro",
+      plus: "Plus",
+      choose: "Choisir {plan}",
+      upgrade: "Passer à {plan}",
+      switchTo: "Revenir à {plan}",
+      stayOn: "Rester sur {plan}",
+      currentPlan: "Forfait actuel",
+      startsOn: "À partir du {date}",
+      perMonth: "{price} / mois",
+      basicUsage: "Utilisation mensuelle de base",
+      timesFree: "{count} fois l’utilisation de Free",
+      priceNote:
+        "Les forfaits payants se renouvellent chaque mois et sont résiliables à tout moment. Au Canada, Plus coûte {plus} et Pro {pro}. Les taxes sont indiquées au moment du paiement.",
+      changesOn: "Passage à {plan} le {date}.",
+      updating:
+        "Votre forfait est en cours de mise à jour. Cela peut prendre une minute.",
+      pay: "Payer {amount}",
+      chargedNow:
+        "{amount} sont débités maintenant sur votre moyen de paiement enregistré, taxes comprises.",
+      notCharged: "Rien n’est débité maintenant.",
+      effect: {
+        upgrade:
+          "C’est la différence pour le reste du mois. Votre quota augmente pour les jours restants et se réinitialise toujours à la même date.",
+        switchTo:
+          "Vous gardez Pro jusqu’au prochain renouvellement. Votre forfait sera ensuite Plus.",
+        stayOn:
+          "Le passage à Plus est annulé et votre forfait continue de se renouveler en Pro.",
+      },
       manageSubscription: "Gérer l’abonnement",
       renewsOn: "Renouvellement le {date}.",
       endsOn: "Se termine le {date}. Votre forfait sera ensuite Free.",
       pastDue:
-        "Le dernier paiement a échoué. Mettez à jour le moyen de paiement pour conserver Pro.",
-      restorePro:
-        "Pro n’est pas actif pour le moment. Rétablissez-le dans « Gérer l’abonnement ».",
+        "Le dernier paiement a échoué. Mettez à jour le moyen de paiement pour conserver votre forfait.",
+      restorePaid:
+        "Votre forfait payant n’est pas actif pour le moment. Rétablissez-le dans « Gérer l’abonnement ».",
       paused: "L’abonnement est suspendu.",
       month: "Quota mensuel",
       week: "Quota hebdomadaire",
@@ -299,11 +325,17 @@ export default {
           "Ce système n’a pas d’emplacement sécurisé pour conserver la connexion ; Pine ne peut donc pas vous connecter.",
         blocked: "Octavo a suspendu l’accès de ce compte.",
         "plan-closed":
-          "Free n’est pas ouvert aux nouveaux comptes pour le moment. Vous pouvez commencer avec Pro.",
+          "Free n’est pas ouvert aux nouveaux comptes pour le moment. Vous pouvez commencer avec Plus ou Pro.",
         "no-access":
           "Cette connexion n’inclut pas Octavo. Déconnectez-vous, puis reconnectez-vous.",
         "already-subscribed":
           "Ce compte a déjà un abonnement. Changez de forfait dans « Gérer l’abonnement ».",
+        "payment-failed":
+          "Le paiement a été refusé et votre forfait n’a pas changé. Remplacez le moyen de paiement dans « Gérer l’abonnement », puis réessayez.",
+        "plan-change-unavailable":
+          "Le forfait ne peut pas être modifié pour le moment. Réessayez plus tard ou consultez « Gérer l’abonnement ».",
+        "plan-change-unknown":
+          "Aucune réponse n’est arrivée : Pine ne sait pas si le changement a été effectué. Vérifiez votre forfait ici avant de réessayer.",
         failed: "Un problème est survenu. Réessayez.",
       },
       requestProblem: {
@@ -317,13 +349,14 @@ export default {
           "Cette connexion n’inclut pas Octavo. Déconnectez-vous d’Aldine Account dans Réglages › Octavo, puis reconnectez-vous.",
         account_blocked: "Octavo a suspendu l’accès de cet Aldine Account.",
         plan_closed:
-          "Octavo Free n’est pas ouvert aux nouveaux comptes pour le moment. Vous pouvez commencer avec Pro dans Réglages › Octavo.",
+          "Octavo Free n’est pas ouvert aux nouveaux comptes pour le moment. Vous pouvez commencer avec Plus ou Pro dans Réglages › Octavo.",
         invalid_request: "Octavo n’a pas pu accepter cette requête.",
         context_length_exceeded:
           "Cette conversation est trop longue pour le modèle. Compactez le contexte ou choisissez un modèle avec une fenêtre de contexte plus grande.",
         model_not_found:
           "Octavo ne propose pas ce modèle à votre Aldine Account. Choisissez un autre modèle.",
-        already_subscribed: "Cet Aldine Account a déjà Octavo Pro.",
+        already_subscribed:
+          "Cet Aldine Account a déjà un forfait Octavo payant.",
         usage_limit_reached: "Votre quota Octavo est épuisé.",
         rate_limited:
           "Octavo reçoit trop de requêtes pour le moment. Réessayez dans un instant.",

@@ -263,14 +263,37 @@ export default {
       plan: "요금제",
       free: "Free",
       pro: "Pro",
-      upgrade: "Pro로 업그레이드",
+      plus: "Plus",
+      choose: "{plan} 선택",
+      upgrade: "{plan}로 업그레이드",
+      switchTo: "{plan}로 변경",
+      stayOn: "{plan} 계속 사용",
+      currentPlan: "현재 요금제",
+      startsOn: "{date}부터",
+      perMonth: "{price} / 월",
+      basicUsage: "월 기본 사용량",
+      timesFree: "Free 사용량의 {count}배",
+      priceNote:
+        "유료 요금제는 매월 자동 갱신되며 언제든지 취소할 수 있습니다. 캐나다 가격은 Plus {plus}, Pro {pro}입니다. 세금은 결제할 때 표시됩니다.",
+      changesOn: "{date}에 {plan} 요금제로 바뀝니다.",
+      updating: "요금제를 업데이트하고 있습니다. 1분 정도 걸릴 수 있습니다.",
+      pay: "{amount} 결제",
+      chargedNow: "저장된 결제 수단으로 {amount}(세금 포함)이 지금 결제됩니다.",
+      notCharged: "지금은 결제되지 않습니다.",
+      effect: {
+        upgrade:
+          "이번 달 남은 기간의 차액입니다. 남은 일수만큼 사용 한도가 늘어나며, 초기화 날짜는 그대로입니다.",
+        switchTo:
+          "다음 갱신 전까지 Pro를 계속 사용하고, 그 후 Plus로 바뀝니다.",
+        stayOn: "Plus로의 변경이 취소되고 계속 Pro로 갱신됩니다.",
+      },
       manageSubscription: "구독 관리",
       renewsOn: "{date}에 갱신됩니다.",
       endsOn: "{date}에 종료되며, 이후 Free 요금제로 바뀝니다.",
       pastDue:
-        "지난 결제에 실패했습니다. Pro를 유지하려면 결제 수단을 업데이트하세요.",
-      restorePro:
-        "지금은 Pro가 활성화되어 있지 않습니다. ‘구독 관리’에서 다시 시작할 수 있습니다.",
+        "지난 결제에 실패했습니다. 요금제를 유지하려면 결제 수단을 업데이트하세요.",
+      restorePaid:
+        "지금은 유료 요금제가 활성화되어 있지 않습니다. ‘구독 관리’에서 다시 시작할 수 있습니다.",
       paused: "구독이 일시 중지되었습니다.",
       month: "월간 사용 한도",
       week: "주간 사용 한도",
@@ -292,11 +315,17 @@ export default {
           "이 시스템에는 로그인 정보를 안전하게 보관할 곳이 없어 로그인할 수 없습니다.",
         blocked: "Octavo가 이 계정의 접근을 중단했습니다.",
         "plan-closed":
-          "지금은 새 계정에서 Free를 사용할 수 없습니다. Pro로 바로 시작할 수 있습니다.",
+          "지금은 새 계정에서 Free를 사용할 수 없습니다. Plus나 Pro로 바로 시작할 수 있습니다.",
         "no-access":
           "이 로그인에는 Octavo가 포함되지 않습니다. 로그아웃한 다음 다시 로그인하세요.",
         "already-subscribed":
           "이 계정에는 이미 구독이 있습니다. ‘구독 관리’에서 요금제를 변경하세요.",
+        "payment-failed":
+          "결제가 거부되어 요금제가 바뀌지 않았습니다. ‘구독 관리’에서 결제 수단을 바꾼 뒤 다시 시도하세요.",
+        "plan-change-unavailable":
+          "지금은 요금제를 변경할 수 없습니다. 나중에 다시 시도하거나 ‘구독 관리’를 확인하세요.",
+        "plan-change-unknown":
+          "응답이 없어 변경이 완료되었는지 Pine이 알 수 없습니다. 다시 시도하기 전에 여기에서 현재 요금제를 확인하세요.",
         failed: "문제가 발생했습니다. 다시 시도하세요.",
       },
       requestProblem: {
@@ -310,13 +339,14 @@ export default {
           "이 로그인에는 Octavo가 포함되지 않습니다. 설정 › Octavo에서 Aldine Account를 로그아웃한 다음 다시 로그인하세요.",
         account_blocked: "Octavo가 이 Aldine Account의 접근을 중단했습니다.",
         plan_closed:
-          "지금은 새 계정에서 Octavo Free를 사용할 수 없습니다. 설정 › Octavo에서 Pro로 바로 시작할 수 있습니다.",
+          "지금은 새 계정에서 Octavo Free를 사용할 수 없습니다. 설정 › Octavo에서 Plus나 Pro로 바로 시작할 수 있습니다.",
         invalid_request: "Octavo가 이 요청을 받아들일 수 없습니다.",
         context_length_exceeded:
           "이 대화는 모델이 처리하기에 너무 깁니다. 컨텍스트를 압축하거나 컨텍스트 창이 더 큰 모델을 선택하세요.",
         model_not_found:
           "이 Aldine Account에서는 이 모델을 사용할 수 없습니다. 다른 모델을 선택하세요.",
-        already_subscribed: "이 Aldine Account는 이미 Octavo Pro입니다.",
+        already_subscribed:
+          "이 Aldine Account에는 이미 Octavo 유료 요금제가 있습니다.",
         usage_limit_reached: "Octavo 사용 한도를 모두 사용했습니다.",
         rate_limited:
           "지금 Octavo에 요청이 너무 많습니다. 잠시 후 다시 시도하세요.",

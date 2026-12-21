@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
 import OctavoAllowanceRow from "@/components/octavo/OctavoAllowanceRow.vue";
+import OctavoPlanSettings from "@/components/octavo/OctavoPlanSettings.vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,7 +20,6 @@ import { Spinner } from "@/components/ui/spinner";
 import { isDesktopClient } from "@/lib/clientRuntime";
 import {
   ALDINE_ACCOUNT_NAME,
-  type AldineAccountPage,
   type AldineAccountProblem,
 } from "@/shared/aldineAccount";
 import { OCTAVO_ACCOUNT_PROVIDER_ID } from "@/shared/octavo";
@@ -33,7 +33,7 @@ const modelsStore = useModelsStore();
 /** Signing in and paying happen in the browser of Pine's own computer. */
 const isDesktop = isDesktopClient();
 const problem = ref<AldineAccountProblem | null>(null);
-const pending = ref<AldineAccountPage | "sign-out" | null>(null);
+const isSigningOut = ref(false);
 
 const isSigningIn = computed(() => store.status?.state === "signing-in");
 const usage = computed(() => store.usage);
@@ -53,33 +53,6 @@ const accountDescription = computed(() => {
   return state === "signing-in"
     ? t("preferences.aldineAccount.signingIn")
     : t("preferences.aldineAccount.description");
-});
-
-const planDescription = computed(() => {
-  if (store.isPlanClosed)
-    return t("preferences.aldineAccount.problem.plan-closed");
-  const subscription = usage.value?.subscription;
-  if (!subscription) return undefined;
-  const date = (time: string) =>
-    new Intl.DateTimeFormat(locale.value, { dateStyle: "long" }).format(
-      new Date(time),
-    );
-  if (subscription.status === "past_due" && usage.value?.plan === "pro")
-    return t("preferences.aldineAccount.pastDue");
-  if (subscription.status === "paused")
-    return t("preferences.aldineAccount.paused");
-  // After a refund, for example: there is a subscription, but no Pro.
-  if (usage.value?.plan === "free")
-    return t("preferences.aldineAccount.restorePro");
-  if (subscription.endsAt)
-    return t("preferences.aldineAccount.endsOn", {
-      date: date(subscription.endsAt),
-    });
-  return subscription.renewsAt
-    ? t("preferences.aldineAccount.renewsOn", {
-        date: date(subscription.renewsAt),
-      })
-    : undefined;
 });
 
 const updatedText = computed(() =>
@@ -125,7 +98,7 @@ function signIn(): Promise<void> {
 }
 
 async function signOut(): Promise<void> {
-  pending.value = "sign-out";
+  isSigningOut.value = true;
   await run(async () => {
     if (!(await store.signOut()))
       toast.warning(t("preferences.aldineAccount.signedOutOffline"), {
@@ -134,16 +107,7 @@ async function signOut(): Promise<void> {
       });
     return undefined;
   });
-  pending.value = null;
-}
-
-async function openPage(page: AldineAccountPage): Promise<void> {
-  pending.value = page;
-  await run(() => store.openPage(page));
-  // There is a subscription the figures here do not show yet.
-  if (problem.value === "already-subscribed")
-    void store.loadUsage({ force: true });
-  pending.value = null;
+  isSigningOut.value = false;
 }
 </script>
 
@@ -171,17 +135,17 @@ async function openPage(page: AldineAccountPage): Promise<void> {
               data-testid="aldine-account-sign-out"
               variant="ghost"
               size="sm"
-              :disabled="pending === 'sign-out'"
+              :disabled="isSigningOut"
               @click="signOut"
             >
-              <Spinner v-if="pending === 'sign-out'" data-icon="inline-start" />
+              <Spinner v-if="isSigningOut" data-icon="inline-start" />
               {{ t("preferences.aldineAccount.signOut") }}
             </Button>
             <Button
               data-testid="aldine-account-manage"
               variant="outline"
               size="sm"
-              @click="openPage('account')"
+              @click="run(() => store.openPage('account'))"
             >
               {{ t("preferences.aldineAccount.manageAccount") }}
             </Button>
@@ -219,65 +183,7 @@ async function openPage(page: AldineAccountPage): Promise<void> {
     <template v-if="store.isSignedIn">
       <FieldSeparator />
 
-      <FieldSet>
-        <FieldLegend variant="label" class="text-xs text-muted-foreground">
-          {{ t("preferences.aldineAccount.plan") }}
-        </FieldLegend>
-        <Field orientation="responsive">
-          <div class="flex min-w-0 flex-1 flex-col gap-1">
-            <FieldTitle v-if="usage" data-testid="aldine-account-plan">
-              Octavo {{ t(`preferences.aldineAccount.${usage.plan}`) }}
-            </FieldTitle>
-            <template v-else-if="!store.usageProblem">
-              <Skeleton class="h-5 w-24" />
-              <Skeleton class="h-5 w-44" />
-            </template>
-            <FieldDescription
-              v-if="planDescription"
-              data-testid="aldine-account-renewal"
-            >
-              {{ planDescription }}
-            </FieldDescription>
-          </div>
-          <template v-if="isDesktop">
-            <template v-if="usage">
-              <Button
-                v-if="usage.plan === 'free' && !usage.subscription"
-                data-testid="aldine-account-upgrade"
-                size="sm"
-                class="shrink-0"
-                :disabled="pending === 'upgrade'"
-                @click="openPage('upgrade')"
-              >
-                <Spinner
-                  v-if="pending === 'upgrade'"
-                  data-icon="inline-start"
-                />
-                {{ t("preferences.aldineAccount.upgrade") }}
-              </Button>
-              <Button
-                v-if="usage.subscription"
-                data-testid="aldine-account-subscription"
-                variant="outline"
-                size="sm"
-                class="shrink-0"
-                :disabled="pending === 'subscription'"
-                @click="openPage('subscription')"
-              >
-                <Spinner
-                  v-if="pending === 'subscription'"
-                  data-icon="inline-start"
-                />
-                {{ t("preferences.aldineAccount.manageSubscription") }}
-              </Button>
-            </template>
-            <!-- The field sets its own children's width to auto. -->
-            <div v-else-if="!store.usageProblem" class="shrink-0">
-              <Skeleton class="h-7 w-28" />
-            </div>
-          </template>
-        </Field>
-      </FieldSet>
+      <OctavoPlanSettings />
 
       <FieldSeparator v-if="!store.isPlanClosed" />
 

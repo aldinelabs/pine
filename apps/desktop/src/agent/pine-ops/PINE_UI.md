@@ -1494,12 +1494,25 @@ the user opens themselves do not pulse.
     the browser.
     Signed in, the page also has:
 
-    - Plan: "Octavo Free" with "Upgrade to Pro", which opens the payment page
-      in the browser, or "Octavo Pro". An account with a subscription has
-      "Manage subscription" instead, which also opens in the browser, and a line that
-      says when it renews or ends, that the last payment failed, that it is
-      paused, or that Pro is not active right now. When Free takes no new
-      accounts, the page says so and offers Pro, and Usage is hidden.
+    - Plan: the present plan ("Octavo Free", "Octavo Plus" or "Octavo Pro")
+      with a line that says when it renews, ends or changes to Plus, that the
+      last payment failed, that it is paused, or that the paid plan is not
+      active right now. An account with a subscription has "Manage
+      subscription", which opens the payment provider's page in the browser;
+      cancelling (back to Free) and replacing the payment method are done
+      there. Below, a list of Free, Plus and Pro with the price a month and
+      the usage as a multiple of Free's (Plus 8x, Pro 20x), "Current plan" on
+      the present one, and a note with the prices in Canada. On Free, "Choose
+      Plus" and "Choose Pro" open the payment page in the browser. On Plus,
+      "Upgrade to Pro" first asks, showing the exact amount: "Pay" charges the
+      saved payment method at once, without another page, and Pro starts within
+      about a minute, during which the line says the plan is being updated. On
+      Pro, "Switch to Plus" charges nothing: Pro stays until the next renewal,
+      Plus shows "From" that date, and "Stay on Pro" takes it back. These
+      buttons are missing while the subscription is ending, paused or unpaid.
+      What went wrong, such as a declined payment, shows in red below the
+      list. When Free takes no new accounts, the page says so and offers Plus
+      and Pro, and Usage is hidden.
     - Usage: "Monthly allowance", which conversations and web searches use
       together, with the share used, a bar and when it resets, then when it was
       last updated and Refresh. Only

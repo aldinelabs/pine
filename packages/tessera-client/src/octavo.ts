@@ -7,7 +7,10 @@ export const OCTAVO_SESSION_HEADER = "x-octavo-session-id";
 /** Gives a working access token; see `AccountSession.accessToken`. */
 export type AccessTokenSource = (rejected?: string) => Promise<string>;
 
-export type OctavoPlan = "free" | "pro";
+/** Plans that can be bought. */
+export type OctavoPaidPlan = "plus" | "pro";
+/** `other`: a plan newer than this client, which is a paid one. */
+export type OctavoPlan = "free" | OctavoPaidPlan | "other";
 
 /** How much of one allowance is used. Octavo never tells the amounts. */
 export interface OctavoAllowance {
@@ -27,11 +30,21 @@ export interface OctavoSubscription {
   renewsAt: string | null;
   /** Set when it ends instead of renewing. */
   endsAt: string | null;
+  /** The lower plan that begins at `renewsAt`; the present one stays until then. */
+  nextPlan: OctavoPaidPlan | null;
+}
+
+/** What a change of plan charges at once, tax included. */
+export interface OctavoCharge {
+  /** A whole number of the currency's smallest unit, such as cents. */
+  amount: string;
+  /** ISO 4217, such as "USD". */
+  currency: string;
 }
 
 export interface OctavoPlanUsage {
   plan: OctavoPlan;
-  /** Free takes no new accounts and this one has no Pro: nothing can be used. */
+  /** Free takes no new accounts and this one has no paid plan: nothing can be used. */
   closed?: true;
   /** What conversations and web searches use together. */
   windows: OctavoAllowanceWindow[];
@@ -39,6 +52,8 @@ export interface OctavoPlanUsage {
 }
 
 const REQUEST_TIMEOUT_MS = 15_000;
+/** Octavo collects the payment for an upgrade before it answers. */
+const PLAN_CHANGE_TIMEOUT_MS = 90_000;
 const SUBSCRIPTION_STATUSES = [
   "active",
   "past_due",
@@ -88,9 +103,30 @@ export class OctavoClient {
     return usage;
   }
 
-  /** The address of a checkout for Pro. */
-  checkoutUrl(): Promise<string> {
-    return this.link("/v1/billing/checkout");
+  /** The address of a checkout for a first subscription. */
+  checkoutUrl(plan: OctavoPaidPlan): Promise<string> {
+    return this.link("/v1/billing/checkout", { plan });
+  }
+
+  /** What `changePlan` would charge now; null for nothing. */
+  async previewPlan(plan: OctavoPaidPlan): Promise<OctavoCharge | null> {
+    const charge = parseCharge(
+      await this.request("/v1/billing/plan/preview", post({ plan })),
+    );
+    if (charge === undefined) throw invalidResponse();
+    return charge;
+  }
+
+  /**
+   * Moves the subscription to another plan, charging the saved payment method
+   * for an upgrade. When no answer comes, it may still have happened.
+   */
+  async changePlan(plan: OctavoPaidPlan): Promise<void> {
+    await this.request(
+      "/v1/billing/plan",
+      post({ plan }),
+      PLAN_CHANGE_TIMEOUT_MS,
+    );
   }
 
   /** The address where the subscription is managed. */
@@ -98,20 +134,24 @@ export class OctavoClient {
     return this.link("/v1/billing/portal");
   }
 
-  private async link(path: string): Promise<string> {
-    const body = await this.request(path, { method: "POST" });
+  private async link(path: string, input?: object): Promise<string> {
+    const body = await this.request(path, post(input));
     const url = isRecord(body) ? body.url : undefined;
     if (!isSecureUrl(url)) throw invalidResponse();
     return url;
   }
 
-  private async request(path: string, init?: RequestInit): Promise<unknown> {
+  private async request(
+    path: string,
+    init?: RequestInit,
+    timeoutMs = REQUEST_TIMEOUT_MS,
+  ): Promise<unknown> {
     let response: Response;
     try {
       response = await this.fetch(`${this.octavoUrl}${path}`, {
         ...init,
-        headers: { Accept: "application/json" },
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        headers: { ...(init?.headers as object), Accept: "application/json" },
+        signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (error) {
       if (error instanceof AccountError) throw error;
@@ -124,6 +164,30 @@ export class OctavoClient {
   }
 }
 
+function post(input?: object): RequestInit {
+  return input
+    ? {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(input),
+      }
+    : { method: "POST" };
+}
+
+/** Undefined when unreadable: that must not pass as "nothing is charged". */
+function parseCharge(body: unknown): OctavoCharge | null | undefined {
+  if (!isRecord(body)) return undefined;
+  if (body.charge === null) return null;
+  if (!isRecord(body.charge)) return undefined;
+  const { amount, currency } = body.charge;
+  return typeof amount === "string" &&
+    /^\d{1,12}$/.test(amount) &&
+    typeof currency === "string" &&
+    /^[A-Z]{3}$/.test(currency)
+    ? { amount, currency }
+    : undefined;
+}
+
 function invalidResponse(): AccountError {
   return new AccountError("invalid-response", "Octavo's answer is not valid.");
 }
@@ -131,8 +195,8 @@ function invalidResponse(): AccountError {
 /** Undefined when a figure is missing: a guess could read as "nothing used". */
 export function parsePlanUsage(body: unknown): OctavoPlanUsage | undefined {
   if (!isRecord(body) || !Array.isArray(body.windows)) return undefined;
-  const plan = body.plan;
-  if (plan !== "free" && plan !== "pro") return undefined;
+  if (!text(body.plan)) return undefined;
+  const plan = body.plan === "free" ? "free" : (paidPlan(body.plan) ?? "other");
   const windows = body.windows.flatMap((window) => {
     const allowance = parseAllowance(window);
     const id = isRecord(window) ? text(window.id) : undefined;
@@ -146,6 +210,10 @@ export function parsePlanUsage(body: unknown): OctavoPlanUsage | undefined {
     windows,
     subscription: parseSubscription(body.subscription),
   };
+}
+
+function paidPlan(value: unknown): OctavoPaidPlan | undefined {
+  return value === "plus" || value === "pro" ? value : undefined;
 }
 
 function parseAllowance(value: unknown): OctavoAllowance | undefined {
@@ -166,5 +234,6 @@ function parseSubscription(value: unknown): OctavoSubscription | null {
     status,
     renewsAt: isoTime(value.renewsAt) ?? null,
     endsAt: isoTime(value.endsAt) ?? null,
+    nextPlan: paidPlan(value.nextPlan) ?? null,
   };
 }

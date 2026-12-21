@@ -270,14 +270,39 @@ export default {
       plan: "Plan",
       free: "Free",
       pro: "Pro",
-      upgrade: "Mejorar a Pro",
+      plus: "Plus",
+      choose: "Elegir {plan}",
+      upgrade: "Mejorar a {plan}",
+      switchTo: "Cambiar a {plan}",
+      stayOn: "Seguir con {plan}",
+      currentPlan: "Plan actual",
+      startsOn: "Desde el {date}",
+      perMonth: "{price} / mes",
+      basicUsage: "Uso mensual básico",
+      timesFree: "{count} veces el uso de Free",
+      priceNote:
+        "Los planes de pago se renuevan cada mes y puedes cancelarlos cuando quieras. En Canadá, Plus cuesta {plus} y Pro, {pro}. Los impuestos se muestran al pagar.",
+      changesOn: "Cambia a {plan} el {date}.",
+      updating: "Tu plan se está actualizando. Puede tardar un minuto.",
+      pay: "Pagar {amount}",
+      chargedNow:
+        "Se cobrarán ahora {amount} en tu método de pago guardado, impuestos incluidos.",
+      notCharged: "Ahora no se cobra nada.",
+      effect: {
+        upgrade:
+          "Es la diferencia por lo que queda del mes. Tu cuota aumenta para los días restantes y se sigue restableciendo el mismo día.",
+        switchTo:
+          "Conservas Pro hasta la próxima renovación. A partir de entonces, tu plan será Plus.",
+        stayOn:
+          "Se cancela el cambio a Plus y tu plan se sigue renovando como Pro.",
+      },
       manageSubscription: "Gestionar suscripción",
       renewsOn: "Se renueva el {date}.",
       endsOn: "Termina el {date}. Después tu plan será Free.",
       pastDue:
-        "El último pago ha fallado. Actualiza el método de pago para conservar Pro.",
-      restorePro:
-        "Pro no está activo en este momento. Puedes recuperarlo en «Gestionar suscripción».",
+        "El último pago ha fallado. Actualiza el método de pago para conservar tu plan.",
+      restorePaid:
+        "Tu plan de pago no está activo en este momento. Puedes recuperarlo en «Gestionar suscripción».",
       paused: "La suscripción está en pausa.",
       month: "Cuota mensual",
       week: "Cuota semanal",
@@ -299,11 +324,17 @@ export default {
           "Este sistema no tiene un lugar seguro para guardar la sesión, por lo que Pine no puede iniciarla.",
         blocked: "Octavo ha detenido el acceso de esta cuenta.",
         "plan-closed":
-          "Free no está abierto a cuentas nuevas en este momento. Puedes empezar con Pro.",
+          "Free no está abierto a cuentas nuevas en este momento. Puedes empezar con Plus o Pro.",
         "no-access":
           "Esta sesión no incluye Octavo. Ciérrala e inicia sesión de nuevo.",
         "already-subscribed":
           "Esta cuenta ya tiene una suscripción. Cambia el plan en «Gestionar suscripción».",
+        "payment-failed":
+          "El pago se ha rechazado y tu plan no ha cambiado. Cambia el método de pago en «Gestionar suscripción» e inténtalo de nuevo.",
+        "plan-change-unavailable":
+          "Ahora no se puede cambiar el plan. Inténtalo más tarde o consulta «Gestionar suscripción».",
+        "plan-change-unknown":
+          "No ha llegado respuesta, así que Pine no sabe si el cambio se ha hecho. Comprueba aquí tu plan antes de volver a intentarlo.",
         failed: "Algo ha ido mal. Inténtalo de nuevo.",
       },
       requestProblem: {
@@ -317,13 +348,14 @@ export default {
           "Esta sesión no incluye Octavo. Cierra la sesión de Aldine Account en Ajustes › Octavo e iníciala de nuevo.",
         account_blocked: "Octavo ha detenido el acceso de este Aldine Account.",
         plan_closed:
-          "Octavo Free no está abierto a cuentas nuevas en este momento. Puedes empezar con Pro en Ajustes › Octavo.",
+          "Octavo Free no está abierto a cuentas nuevas en este momento. Puedes empezar con Plus o Pro en Ajustes › Octavo.",
         invalid_request: "Octavo no ha podido aceptar esta solicitud.",
         context_length_exceeded:
           "Esta conversación es demasiado larga para el modelo. Compacta el contexto o elige un modelo con una ventana de contexto mayor.",
         model_not_found:
           "Octavo no ofrece este modelo a tu Aldine Account. Elige otro modelo.",
-        already_subscribed: "Este Aldine Account ya tiene Octavo Pro.",
+        already_subscribed:
+          "Este Aldine Account ya tiene un plan de pago de Octavo.",
         usage_limit_reached: "Tu cuota de Octavo está agotada.",
         rate_limited:
           "Octavo recibe demasiadas solicitudes ahora mismo. Inténtalo de nuevo en un momento.",

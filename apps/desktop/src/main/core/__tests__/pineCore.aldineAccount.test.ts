@@ -462,12 +462,14 @@ describe("an Aldine Account in Pine", () => {
     expect(await status()).toEqual({ state: "signed-out" });
   });
 
-  it("opens the pages for Pro, the subscription and the account", async () => {
+  it("opens the pages for a plan, the subscription and the account", async () => {
     await startPine();
     await signIn();
     opened = [];
     browse = () => Promise.resolve();
-    for (const page of ["upgrade", "subscription", "account"])
+    await invoke(aldine.CHECKOUT_ALDINE_ACCOUNT_PLAN_CHANNEL, "plus");
+    expect(tessera.requests.at(-1)?.body).toEqual({ plan: "plus" });
+    for (const page of ["subscription", "account"])
       await invoke(aldine.OPEN_ALDINE_ACCOUNT_PAGE_CHANNEL, page);
     expect(opened).toEqual([
       "https://pay.example.com/checkout",
@@ -476,6 +478,34 @@ describe("an Aldine Account in Pine", () => {
     ]);
     await expect(
       invoke(aldine.OPEN_ALDINE_ACCOUNT_PAGE_CHANNEL, "https://evil.example"),
+    ).rejects.toThrow();
+  });
+
+  it("changes the plan once at a time and says when the outcome is unknown", async () => {
+    await startPine();
+    await signIn();
+    const change = () =>
+      invoke(aldine.CHANGE_ALDINE_ACCOUNT_PLAN_CHANNEL, "pro");
+    expect(
+      await invoke(aldine.PREVIEW_ALDINE_ACCOUNT_PLAN_CHANNEL, "pro"),
+    ).toEqual({ ok: true, charge: { amount: "321", currency: "USD" } });
+    tessera.requests.length = 0;
+    expect(await Promise.all([change(), change()])).toEqual([
+      { ok: true },
+      { ok: false, problem: "plan-change-unavailable" },
+    ]);
+    expect(tessera.requests).toHaveLength(1);
+
+    for (const [status, code, problem] of [
+      [402, "payment_failed", "payment-failed"],
+      [409, "plan_change_unavailable", "plan-change-unavailable"],
+      [503, "unavailable", "plan-change-unknown"],
+    ] as const) {
+      tessera.behavior.octavo = () => octavoError(status, code);
+      expect(await change()).toEqual({ ok: false, problem });
+    }
+    await expect(
+      invoke(aldine.CHANGE_ALDINE_ACCOUNT_PLAN_CHANNEL, "free"),
     ).rejects.toThrow();
   });
 });

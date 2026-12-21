@@ -24,6 +24,8 @@ export {
   type AccessTokenSource,
   type OctavoAllowance,
   type OctavoAllowanceWindow,
+  type OctavoCharge,
+  type OctavoPaidPlan,
   type OctavoPlan,
   type OctavoPlanUsage,
   type OctavoSubscription,

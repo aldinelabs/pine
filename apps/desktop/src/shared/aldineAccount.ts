@@ -1,8 +1,15 @@
-import type { OctavoPlanUsage } from "@pine/tessera-client";
+import type {
+  OctavoCharge,
+  OctavoPaidPlan,
+  OctavoPlanUsage,
+} from "@pine/tessera-client";
 
 export type {
   OctavoAllowance,
   OctavoAllowanceWindow,
+  OctavoCharge,
+  OctavoPaidPlan,
+  OctavoPlan,
   OctavoPlanUsage,
   OctavoSubscription,
 } from "@pine/tessera-client";
@@ -19,6 +26,12 @@ export const SIGN_OUT_ALDINE_ACCOUNT_CHANNEL =
   "aldine-account:sign-out" as const;
 export const OPEN_ALDINE_ACCOUNT_PAGE_CHANNEL =
   "aldine-account:open-page" as const;
+export const CHECKOUT_ALDINE_ACCOUNT_PLAN_CHANNEL =
+  "aldine-account:checkout" as const;
+export const PREVIEW_ALDINE_ACCOUNT_PLAN_CHANNEL =
+  "aldine-account:preview-plan" as const;
+export const CHANGE_ALDINE_ACCOUNT_PLAN_CHANNEL =
+  "aldine-account:change-plan" as const;
 export const ALDINE_ACCOUNT_CHANGED_CHANNEL = "aldine-account:changed" as const;
 
 /**
@@ -47,11 +60,16 @@ export type AldineAccountProblem =
   | "no-secure-storage"
   /** Octavo stopped this account's access. */
   | "blocked"
-  /** Free takes no new accounts; Pro can still be bought. */
+  /** Free takes no new accounts; a paid plan can still be bought. */
   | "plan-closed"
   /** The sign-in does not cover Octavo. */
   | "no-access"
   | "already-subscribed"
+  /** The payment was declined and the plan stayed as it was. */
+  | "payment-failed"
+  | "plan-change-unavailable"
+  /** No answer came, so the plan may have changed and been charged. */
+  | "plan-change-unknown"
   | "failed";
 
 export type AldineAccountResult =
@@ -67,8 +85,13 @@ export type AldineAccountUsageResult =
   | { status: "signed-out" }
   | { status: "failed"; problem: AldineAccountProblem };
 
-/** `upgrade` and `subscription` are pages of the payment provider. */
-export type AldineAccountPage = "account" | "upgrade" | "subscription";
+export type AldineAccountPlanPreview =
+  /** `charge` is taken as soon as the change is made; null for nothing. */
+  | { ok: true; charge: OctavoCharge | null }
+  | { ok: false; problem: AldineAccountProblem };
+
+/** `subscription` is a page of the payment provider. */
+export type AldineAccountPage = "account" | "subscription";
 
 export interface AldineAccountApi {
   status: () => Promise<AldineAccountStatus>;
@@ -77,5 +100,10 @@ export interface AldineAccountApi {
   cancelSignIn: () => Promise<void>;
   signOut: () => Promise<SignOutAldineAccountResult>;
   openPage: (page: AldineAccountPage) => Promise<AldineAccountResult>;
+  /** Opens the payment page for a first subscription. */
+  checkout: (plan: OctavoPaidPlan) => Promise<AldineAccountResult>;
+  previewPlan: (plan: OctavoPaidPlan) => Promise<AldineAccountPlanPreview>;
+  /** Changes the subscription, charging what `previewPlan` told. */
+  changePlan: (plan: OctavoPaidPlan) => Promise<AldineAccountResult>;
   onChanged: (listener: (status: AldineAccountStatus) => void) => () => void;
 }

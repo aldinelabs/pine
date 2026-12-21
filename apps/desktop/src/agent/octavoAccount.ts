@@ -248,13 +248,20 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
 function failureOf(error: OctavoError): OctavoFailure {
   if (error.message.startsWith(CONTEXT_TOO_LONG))
     return { problem: CONTEXT_TOO_LONG };
-  // An unknown address is Pine's mistake too, not a missing model.
-  if (error.code === "invalid_request" || error.code === "not_found")
-    return { problem: "invalid_request", detail: error.message };
-  return {
-    problem: error.code,
-    ...(error.resetsAt ? { resetsAt: error.resetsAt } : {}),
-  };
+  switch (error.code) {
+    // An unknown address is Pine's mistake too, not a missing model.
+    case "not_found":
+    case "invalid_request":
+    // Only a change of plan is answered with these.
+    case "payment_failed":
+    case "plan_change_unavailable":
+      return { problem: "invalid_request", detail: error.message };
+    default:
+      return {
+        problem: error.code,
+        ...(error.resetsAt ? { resetsAt: error.resetsAt } : {}),
+      };
+  }
 }
 
 /** What broke off a reply that had begun, from the event Octavo ends it with. */

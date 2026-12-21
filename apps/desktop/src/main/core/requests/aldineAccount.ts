@@ -1,11 +1,15 @@
 import { z } from "zod";
 import {
   CANCEL_ALDINE_ACCOUNT_SIGN_IN_CHANNEL,
+  CHANGE_ALDINE_ACCOUNT_PLAN_CHANNEL,
+  CHECKOUT_ALDINE_ACCOUNT_PLAN_CHANNEL,
   GET_ALDINE_ACCOUNT_CHANNEL,
   GET_ALDINE_ACCOUNT_USAGE_CHANNEL,
   OPEN_ALDINE_ACCOUNT_PAGE_CHANNEL,
+  PREVIEW_ALDINE_ACCOUNT_PLAN_CHANNEL,
   SIGN_IN_ALDINE_ACCOUNT_CHANNEL,
   SIGN_OUT_ALDINE_ACCOUNT_CHANNEL,
+  type AldineAccountPlanPreview,
   type AldineAccountResult,
   type AldineAccountStatus,
   type AldineAccountUsageResult,
@@ -18,6 +22,7 @@ const PageSchema = z.object({
   title: z.string().max(200),
   description: z.string().max(500),
 });
+const PaidPlanSchema = z.enum(["plus", "pro"]);
 const SignInRequestSchema = z.object({
   pages: z.object({ success: PageSchema, failure: PageSchema }),
 });
@@ -60,8 +65,24 @@ export function registerAldineAccountRequests(
   core.handle(
     OPEN_ALDINE_ACCOUNT_PAGE_CHANNEL,
     async (_context, page: unknown): Promise<AldineAccountResult> =>
-      account().openPage(
-        z.enum(["account", "upgrade", "subscription"]).parse(page),
-      ),
+      account().openPage(z.enum(["account", "subscription"]).parse(page)),
+  );
+
+  core.handle(
+    CHECKOUT_ALDINE_ACCOUNT_PLAN_CHANNEL,
+    async (_context, plan: unknown): Promise<AldineAccountResult> =>
+      account().checkout(PaidPlanSchema.parse(plan)),
+  );
+
+  core.handle(
+    PREVIEW_ALDINE_ACCOUNT_PLAN_CHANNEL,
+    async (_context, plan: unknown): Promise<AldineAccountPlanPreview> =>
+      account().previewPlan(PaidPlanSchema.parse(plan)),
+  );
+
+  core.handle(
+    CHANGE_ALDINE_ACCOUNT_PLAN_CHANNEL,
+    async (_context, plan: unknown): Promise<AldineAccountResult> =>
+      account().changePlan(PaidPlanSchema.parse(plan)),
   );
 }

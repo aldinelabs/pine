@@ -234,6 +234,17 @@ export async function startFakeTessera() {
         return { body: { object: "list", data: behavior.models } };
       case "/v1/billing/checkout":
         return { body: { url: "https://pay.example.com/checkout" } };
+      case "/v1/billing/plan/preview":
+        return {
+          body: {
+            charge:
+              (body as { plan: string }).plan === "pro"
+                ? { amount: "321", currency: "USD" }
+                : null,
+          },
+        };
+      case "/v1/billing/plan":
+        return { status: 204, body: "" };
       case "/v1/billing/portal":
         return { body: { url: "https://pay.example.com/portal" } };
       case "/v1/search":

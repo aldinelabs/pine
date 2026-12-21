@@ -11,12 +11,14 @@ import {
   signIn,
   type AccountStore,
   type Fetch,
+  type OctavoPaidPlan,
   type StoredAccount,
   type TesseraConfig,
 } from "@pine/tessera-client";
 import { z } from "zod";
 import type {
   AldineAccountPage,
+  AldineAccountPlanPreview,
   AldineAccountProblem,
   AldineAccountResult,
   AldineAccountStatus,
@@ -135,6 +137,7 @@ export class AldineAccount {
   private readonly session: AccountSession;
   private readonly octavo: OctavoClient;
   private signingIn: AbortController | undefined;
+  private isChangingPlan = false;
 
   constructor(private readonly options: AldineAccountOptions) {
     const { config, fetch } = options;
@@ -246,15 +249,51 @@ export class AldineAccount {
     }
   }
 
-  async openPage(page: AldineAccountPage): Promise<AldineAccountResult> {
+  openPage(page: AldineAccountPage): Promise<AldineAccountResult> {
+    return this.open(() =>
+      page === "subscription"
+        ? this.octavo.portalUrl()
+        : `${this.options.config.issuer}/account`,
+    );
+  }
+
+  checkout(plan: OctavoPaidPlan): Promise<AldineAccountResult> {
+    return this.open(() => this.octavo.checkoutUrl(plan));
+  }
+
+  async previewPlan(plan: OctavoPaidPlan): Promise<AldineAccountPlanPreview> {
     try {
-      const url =
-        page === "upgrade"
-          ? await this.octavo.checkoutUrl()
-          : page === "subscription"
-            ? await this.octavo.portalUrl()
-            : `${this.options.config.issuer}/account`;
-      await this.options.openExternal(url);
+      return { ok: true, charge: await this.octavo.previewPlan(plan) };
+    } catch (error) {
+      return { ok: false, problem: problemOf(error) };
+    }
+  }
+
+  /** One change at a time, whichever window asks: each can charge the person. */
+  async changePlan(plan: OctavoPaidPlan): Promise<AldineAccountResult> {
+    if (this.isChangingPlan)
+      return { ok: false, problem: "plan-change-unavailable" };
+    this.isChangingPlan = true;
+    try {
+      await this.octavo.changePlan(plan);
+      return { ok: true };
+    } catch (error) {
+      return {
+        ok: false,
+        problem: isOutcomeUnknown(error)
+          ? "plan-change-unknown"
+          : problemOf(error),
+      };
+    } finally {
+      this.isChangingPlan = false;
+    }
+  }
+
+  private async open(
+    address: () => string | Promise<string>,
+  ): Promise<AldineAccountResult> {
+    try {
+      await this.options.openExternal(await address());
       return { ok: true };
     } catch (error) {
       return { ok: false, problem: problemOf(error) };
@@ -271,6 +310,13 @@ export class AldineAccount {
   }
 }
 
+/** The request may have arrived, and the payment gone through, all the same. */
+function isOutcomeUnknown(error: unknown): boolean {
+  return error instanceof OctavoError
+    ? error.status >= 500
+    : error instanceof AccountError && error.code === "unreachable";
+}
+
 function problemOf(error: unknown): AldineAccountProblem {
   if (error instanceof AccountError) return error.code;
   if (error instanceof NoSecureStorageError) return "no-secure-storage";
@@ -285,6 +331,10 @@ function problemOf(error: unknown): AldineAccountProblem {
         return "plan-closed";
       case "already_subscribed":
         return "already-subscribed";
+      case "payment_failed":
+        return "payment-failed";
+      case "plan_change_unavailable":
+        return "plan-change-unavailable";
       case "invalid_request":
       case "not_found":
         return "failed";

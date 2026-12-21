@@ -268,14 +268,39 @@ export default {
       plan: "Tarif",
       free: "Free",
       pro: "Pro",
-      upgrade: "Auf Pro upgraden",
+      plus: "Plus",
+      choose: "{plan} wählen",
+      upgrade: "Auf {plan} upgraden",
+      switchTo: "Zu {plan} wechseln",
+      stayOn: "Bei {plan} bleiben",
+      currentPlan: "Aktueller Tarif",
+      startsOn: "Ab {date}",
+      perMonth: "{price} / Monat",
+      basicUsage: "Monatliches Grundkontingent",
+      timesFree: "{count}-mal so viel Nutzung wie Free",
+      priceNote:
+        "Bezahlte Tarife verlängern sich monatlich und sind jederzeit kündbar. In Kanada kostet Plus {plus} und Pro {pro}. Steuern werden beim Bezahlen angezeigt.",
+      changesOn: "Wechselt am {date} zu {plan}.",
+      updating: "Dein Tarif wird aktualisiert. Das kann eine Minute dauern.",
+      pay: "{amount} bezahlen",
+      chargedNow:
+        "{amount} werden jetzt über deine gespeicherte Zahlungsmethode abgebucht, Steuern inbegriffen.",
+      notCharged: "Jetzt wird nichts abgebucht.",
+      effect: {
+        upgrade:
+          "Das ist die Differenz für den Rest des Monats. Dein Kontingent wächst für die verbleibenden Tage und wird weiterhin am selben Tag zurückgesetzt.",
+        switchTo:
+          "Du behältst Pro bis zur nächsten Verlängerung. Danach hast du den Tarif Plus.",
+        stayOn:
+          "Der Wechsel zu Plus wird aufgehoben, und dein Tarif verlängert sich weiter als Pro.",
+      },
       manageSubscription: "Abo verwalten",
       renewsOn: "Verlängert sich am {date}.",
       endsOn: "Endet am {date}. Danach gilt der Tarif Free.",
       pastDue:
-        "Die letzte Zahlung ist fehlgeschlagen. Aktualisiere die Zahlungsmethode, um Pro zu behalten.",
-      restorePro:
-        "Pro ist gerade nicht aktiv. Unter „Abo verwalten“ kannst du es wiederherstellen.",
+        "Die letzte Zahlung ist fehlgeschlagen. Aktualisiere die Zahlungsmethode, um deinen Tarif zu behalten.",
+      restorePaid:
+        "Dein bezahlter Tarif ist gerade nicht aktiv. Unter „Abo verwalten“ kannst du ihn wiederherstellen.",
       paused: "Das Abo ist pausiert.",
       month: "Monatskontingent",
       week: "Wochenkontingent",
@@ -299,11 +324,17 @@ export default {
           "Dieses System hat keinen sicheren Ort für die Anmeldedaten, daher ist keine Anmeldung möglich.",
         blocked: "Octavo hat den Zugriff für dieses Konto gesperrt.",
         "plan-closed":
-          "Free ist für neue Konten derzeit nicht verfügbar. Du kannst direkt mit Pro starten.",
+          "Free ist für neue Konten derzeit nicht verfügbar. Du kannst direkt mit Plus oder Pro starten.",
         "no-access":
           "Diese Anmeldung umfasst Octavo nicht. Melde dich ab und dann erneut an.",
         "already-subscribed":
           "Dieses Konto hat bereits ein Abo. Ändere den Tarif unter „Abo verwalten“.",
+        "payment-failed":
+          "Die Zahlung wurde abgelehnt, dein Tarif bleibt unverändert. Ändere die Zahlungsmethode unter „Abo verwalten“ und versuche es dann erneut.",
+        "plan-change-unavailable":
+          "Der Tarif kann gerade nicht geändert werden. Versuche es später erneut oder sieh unter „Abo verwalten“ nach.",
+        "plan-change-unknown":
+          "Es kam keine Antwort, daher weiß Pine nicht, ob die Änderung geklappt hat. Prüfe hier deinen Tarif, bevor du es erneut versuchst.",
         failed: "Etwas ist schiefgelaufen. Versuche es erneut.",
       },
       requestProblem: {
@@ -318,13 +349,14 @@ export default {
         account_blocked:
           "Octavo hat den Zugriff für diesen Aldine Account gesperrt.",
         plan_closed:
-          "Octavo Free ist für neue Konten derzeit nicht verfügbar. Unter Einstellungen › Octavo kannst du direkt mit Pro starten.",
+          "Octavo Free ist für neue Konten derzeit nicht verfügbar. Unter Einstellungen › Octavo kannst du direkt mit Plus oder Pro starten.",
         invalid_request: "Octavo konnte diese Anfrage nicht annehmen.",
         context_length_exceeded:
           "Diese Unterhaltung ist zu lang für das Modell. Komprimiere den Kontext oder wähle ein Modell mit größerem Kontextfenster.",
         model_not_found:
           "Octavo bietet dieses Modell für deinen Aldine Account nicht an. Wähle ein anderes Modell.",
-        already_subscribed: "Dieser Aldine Account hat bereits Octavo Pro.",
+        already_subscribed:
+          "Dieser Aldine Account hat bereits einen bezahlten Octavo-Tarif.",
         usage_limit_reached: "Dein Octavo-Kontingent ist aufgebraucht.",
         rate_limited:
           "Octavo erhält gerade zu viele Anfragen. Versuche es gleich noch einmal.",

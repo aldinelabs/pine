@@ -263,14 +263,39 @@ export default {
       plan: "Plan",
       free: "Free",
       pro: "Pro",
-      upgrade: "Upgrade to Pro",
+      plus: "Plus",
+      choose: "Choose {plan}",
+      upgrade: "Upgrade to {plan}",
+      switchTo: "Switch to {plan}",
+      stayOn: "Stay on {plan}",
+      currentPlan: "Current plan",
+      startsOn: "From {date}",
+      perMonth: "{price} / month",
+      basicUsage: "Basic monthly usage",
+      timesFree: "{count}x the usage of Free",
+      priceNote:
+        "Paid plans renew monthly and can be cancelled any time. In Canada, Plus is {plus} and Pro is {pro}. Any tax is shown when you pay.",
+      changesOn: "Changes to {plan} on {date}.",
+      updating: "Your plan is being updated. This can take a minute.",
+      pay: "Pay {amount}",
+      chargedNow:
+        "{amount} is charged now to your saved payment method, any tax included.",
+      notCharged: "Nothing is charged now.",
+      effect: {
+        upgrade:
+          "This is the difference for the rest of the month. Your allowance grows for the days left, and it still resets on the same day.",
+        switchTo:
+          "You keep Pro until the next renewal. From then on, your plan is Plus.",
+        stayOn:
+          "The change to Plus is cancelled, and your plan goes on renewing as Pro.",
+      },
       manageSubscription: "Manage subscription",
       renewsOn: "Renews on {date}.",
       endsOn: "Ends on {date}. Your plan is Free after that.",
       pastDue:
-        "The last payment failed. Update the payment method to keep Pro.",
-      restorePro:
-        "Pro is not active right now. Manage the subscription to get it back.",
+        "The last payment failed. Update the payment method to keep your plan.",
+      restorePaid:
+        "Your paid plan is not active right now. Manage the subscription to get it back.",
       paused: "The subscription is paused.",
       month: "Monthly allowance",
       week: "Weekly allowance",
@@ -292,11 +317,17 @@ export default {
           "This system has no secure place to keep the sign-in, so Pine cannot sign in.",
         blocked: "Octavo has stopped access for this account.",
         "plan-closed":
-          "Free is not open to new accounts right now. You can start with Pro.",
+          "Free is not open to new accounts right now. You can start with Plus or Pro.",
         "no-access":
           "This sign-in does not cover Octavo. Sign out, then sign in again.",
         "already-subscribed":
           "This account already has a subscription. Manage it to change the plan.",
+        "payment-failed":
+          "The payment was declined, and your plan has not changed. Replace the payment method in Manage subscription, then try again.",
+        "plan-change-unavailable":
+          "The plan cannot be changed right now. Try again later, or see Manage subscription.",
+        "plan-change-unknown":
+          "No answer came, so Pine cannot tell whether the change went through. Check your plan here before you try again.",
         failed: "Something went wrong. Try again.",
       },
       requestProblem: {
@@ -310,13 +341,14 @@ export default {
           "This sign-in does not cover Octavo. Sign out of Aldine Account in Settings › Octavo, then sign in again.",
         account_blocked: "Octavo has stopped access for this Aldine Account.",
         plan_closed:
-          "Octavo Free is not open to new accounts right now. You can start with Pro in Settings › Octavo.",
+          "Octavo Free is not open to new accounts right now. You can start with Plus or Pro in Settings › Octavo.",
         invalid_request: "Octavo could not accept this request.",
         context_length_exceeded:
           "This conversation is too long for the model. Compact it or choose a model with a larger context window.",
         model_not_found:
           "Octavo does not offer this model to your Aldine Account. Choose another model.",
-        already_subscribed: "This Aldine Account already has Octavo Pro.",
+        already_subscribed:
+          "This Aldine Account already has a paid Octavo plan.",
         usage_limit_reached: "Your Octavo allowance is used up.",
         rate_limited:
           "Octavo has too many requests right now. Try again in a moment.",

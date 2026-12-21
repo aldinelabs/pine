@@ -18,14 +18,14 @@ const MESSAGES = {
     "This sign-in does not cover Octavo. Sign out of Aldine Account in Settings › Octavo, then sign in again.",
   account_blocked: "Octavo has stopped access for this Aldine Account.",
   plan_closed:
-    "Octavo Free is not open to new accounts right now. Octavo Pro can be bought in Settings › Octavo.",
+    "Octavo Free is not open to new accounts right now. A paid plan can be bought in Settings › Octavo.",
   invalid_request: "Octavo could not accept this request.",
   // Pi compacts the conversation when it sees this code.
   context_length_exceeded:
     "This conversation is too long for the model (context_length_exceeded).",
   model_not_found:
     "Octavo does not offer this model to your Aldine Account. Choose another model.",
-  already_subscribed: "This Aldine Account already has Octavo Pro.",
+  already_subscribed: "This Aldine Account already has a paid Octavo plan.",
   usage_limit_reached: "Your Octavo allowance is used up.",
   rate_limited:
     "Octavo has reached its rate limit for now. Try again in a moment.",

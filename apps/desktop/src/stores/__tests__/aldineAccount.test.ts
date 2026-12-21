@@ -29,6 +29,8 @@ function useApi(state: AldineAccountStatus["state"]) {
     status: vi.fn().mockResolvedValue({ state }),
     usage: vi.fn<AldineAccountApi["usage"]>().mockResolvedValue(READY),
     openPage: vi.fn().mockResolvedValue({ ok: true }),
+    checkout: vi.fn().mockResolvedValue({ ok: true }),
+    changePlan: vi.fn().mockResolvedValue({ ok: true }),
     onChanged: vi.fn((next: typeof listener) => {
       listener = next;
       return () => undefined;
@@ -119,7 +121,7 @@ it("finds the new plan after a payment, though it arrives late", async () => {
   const store = useAldineAccountStore();
   await store.connect();
   await store.loadUsage();
-  await store.openPage("upgrade");
+  await store.checkout("pro");
   // A look back at Pine before paying does not end the search.
   await focus();
   await vi.advanceTimersByTimeAsync(60_000);
@@ -153,4 +155,36 @@ it("reads figures that grew old when Pine is used again", async () => {
   vi.setSystemTime(Date.now() + 31_000);
   await focus();
   expect(api.usage).toHaveBeenCalledTimes(2);
+});
+
+it("blocks another change until the new plan shows, but not for ever", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+  const { api } = useApi("signed-in");
+  vi.spyOn(useModelsStore(), "load").mockResolvedValue();
+  const store = useAldineAccountStore();
+  await store.connect();
+  await store.loadUsage();
+  api.changePlan.mockResolvedValue({
+    ok: false,
+    problem: "plan-change-unknown",
+  });
+  expect(await store.changePlan("pro")).toBe("plan-change-unknown");
+  expect(store.isPlanUpdating).toBe(true);
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(store.isPlanUpdating).toBe(false);
+
+  api.changePlan.mockResolvedValue({ ok: true });
+  expect(await store.changePlan("pro")).toBeUndefined();
+  expect(store.isPlanUpdating).toBe(true);
+  api.usage.mockResolvedValue({
+    ...READY,
+    usage: { ...READY.usage, plan: "pro" },
+  });
+  await vi.advanceTimersByTimeAsync(3_000);
+  expect(store.usage?.plan).toBe("pro");
+  expect(store.isPlanUpdating).toBe(false);
+
+  api.changePlan.mockResolvedValue({ ok: false, problem: "payment-failed" });
+  expect(await store.changePlan("plus")).toBe("payment-failed");
+  expect(store.isPlanUpdating).toBe(false);
 });

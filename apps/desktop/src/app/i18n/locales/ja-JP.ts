@@ -267,14 +267,37 @@ export default {
       plan: "プラン",
       free: "Free",
       pro: "Pro",
-      upgrade: "Pro にアップグレード",
+      plus: "Plus",
+      choose: "{plan} を選ぶ",
+      upgrade: "{plan} にアップグレード",
+      switchTo: "{plan} に変更",
+      stayOn: "{plan} を継続",
+      currentPlan: "現在のプラン",
+      startsOn: "{date} から",
+      perMonth: "{price} / 月",
+      basicUsage: "毎月の基本利用枠",
+      timesFree: "Free の {count} 倍の利用枠",
+      priceNote:
+        "有料プランは毎月自動更新され、いつでも解約できます。カナダでの料金は Plus が {plus}、Pro が {pro} です。税金は支払い時に表示されます。",
+      changesOn: "{date} に {plan} へ変わります。",
+      updating: "プランを更新しています。1 分ほどかかることがあります。",
+      pay: "{amount} を支払う",
+      chargedNow:
+        "保存済みの支払い方法に {amount}（税込）が今すぐ請求されます。",
+      notCharged: "今は請求されません。",
+      effect: {
+        upgrade:
+          "これは今月の残り期間の差額です。残りの日数分だけ利用枠が増え、リセット日は変わりません。",
+        switchTo: "次回の更新までは Pro を利用でき、その後は Plus になります。",
+        stayOn: "Plus への変更は取り消され、引き続き Pro で更新されます。",
+      },
       manageSubscription: "サブスクリプションを管理",
       renewsOn: "{date} に更新されます。",
       endsOn: "{date} に終了し、その後は Free プランになります。",
       pastDue:
-        "前回の支払いに失敗しました。Pro を継続するには支払い方法を更新してください。",
-      restorePro:
-        "Pro は現在有効ではありません。「サブスクリプションを管理」から再開できます。",
+        "前回の支払いに失敗しました。プランを継続するには支払い方法を更新してください。",
+      restorePaid:
+        "有料プランは現在有効ではありません。「サブスクリプションを管理」から再開できます。",
       paused: "サブスクリプションは一時停止中です。",
       month: "月間の利用枠",
       week: "週間の利用枠",
@@ -298,11 +321,17 @@ export default {
           "このシステムにはサインイン情報を安全に保存する場所がないため、サインインできません。",
         blocked: "Octavo はこのアカウントのアクセスを停止しています。",
         "plan-closed":
-          "Free は現在、新しいアカウントの受け付けを停止しています。Pro ならすぐに始められます。",
+          "Free は現在、新しいアカウントの受け付けを停止しています。Plus か Pro ならすぐに始められます。",
         "no-access":
           "このサインインには Octavo が含まれていません。サインアウトしてから、もう一度サインインしてください。",
         "already-subscribed":
           "このアカウントにはすでにサブスクリプションがあります。「サブスクリプションを管理」でプランを変更してください。",
+        "payment-failed":
+          "支払いが拒否されたため、プランは変わっていません。「サブスクリプションを管理」で支払い方法を変更してから、もう一度お試しください。",
+        "plan-change-unavailable":
+          "現在はプランを変更できません。後でもう一度試すか、「サブスクリプションを管理」を確認してください。",
+        "plan-change-unknown":
+          "応答がなかったため、変更が完了したかどうか Pine には分かりません。もう一度試す前に、ここで現在のプランを確認してください。",
         failed: "問題が発生しました。もう一度お試しください。",
       },
       requestProblem: {
@@ -317,13 +346,14 @@ export default {
         account_blocked:
           "Octavo はこの Aldine Account のアクセスを停止しています。",
         plan_closed:
-          "Octavo Free は現在、新しいアカウントの受け付けを停止しています。「設定 › Octavo」から Pro をすぐに始められます。",
+          "Octavo Free は現在、新しいアカウントの受け付けを停止しています。「設定 › Octavo」から Plus か Pro をすぐに始められます。",
         invalid_request: "Octavo はこのリクエストを受け付けられませんでした。",
         context_length_exceeded:
           "この会話はモデルには長すぎます。コンテキストを圧縮するか、コンテキストウィンドウがより大きいモデルを選んでください。",
         model_not_found:
           "このモデルはお使いの Aldine Account では利用できません。別のモデルを選んでください。",
-        already_subscribed: "この Aldine Account はすでに Octavo Pro です。",
+        already_subscribed:
+          "この Aldine Account にはすでに Octavo の有料プランがあります。",
         usage_limit_reached: "Octavo の利用枠を使い切りました。",
         rate_limited:
           "Octavo へのリクエストが多すぎます。しばらくしてからもう一度お試しください。",

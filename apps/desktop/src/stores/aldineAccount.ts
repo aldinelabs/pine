@@ -3,8 +3,11 @@ import { defineStore } from "pinia";
 import { computed, onScopeDispose, ref } from "vue";
 import type {
   AldineAccountPage,
+  AldineAccountPlanPreview,
   AldineAccountProblem,
+  AldineAccountResult,
   AldineAccountStatus,
+  OctavoPaidPlan,
   OctavoPlanUsage,
   SignInAldineAccountRequest,
 } from "@/shared/aldineAccount";
@@ -27,6 +30,8 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
   const usageProblem = ref<AldineAccountProblem | null>(null);
   const isLoadingUsage = ref(false);
   const isPlanClosed = computed(() => usage.value?.closed === true);
+  /** The plan was changed here, and Octavo does not tell of it yet. */
+  const isPlanUpdating = ref(false);
   let stopListening: (() => void) | undefined;
   let usageRequest = 0;
   /** The plan before a page that may change it was opened. */
@@ -64,6 +69,7 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
   function resetUsage(): void {
     usageRequest += 1;
     watched = undefined;
+    isPlanUpdating.value = false;
     clearTimeout(recheck);
     usage.value = null;
     usageUpdatedAt.value = null;
@@ -103,7 +109,7 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
     return JSON.stringify([usage.value?.plan, usage.value?.subscription]);
   }
 
-  /** Back from the browser, where the person may have bought or changed Pro. */
+  /** Back from the browser, where the person may have bought or changed a plan. */
   useEventListener(window, "focus", () => {
     clearTimeout(recheck);
     if (watched) void followPlan();
@@ -116,16 +122,19 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
     if (!watched) return;
     if (planState() !== watched.plan) {
       watched = undefined;
+      isPlanUpdating.value = false;
       // Another plan can come with other models.
       void modelsStore.load().catch(() => undefined);
-    } else if (Date.now() > watched.until) watched = undefined;
-    else if (attempt < PLAN_RECHECKS_MS.length) {
+    } else if (Date.now() > watched.until) {
+      watched = undefined;
+      isPlanUpdating.value = false;
+    } else if (attempt < PLAN_RECHECKS_MS.length) {
       clearTimeout(recheck);
       recheck = setTimeout(
         () => void followPlan(attempt + 1),
         PLAN_RECHECKS_MS[attempt],
       );
-    }
+    } else isPlanUpdating.value = false;
   }
 
   /** Resolves to what went wrong, or undefined. */
@@ -151,8 +160,53 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
   ): Promise<AldineAccountProblem | undefined> {
     const plan = planState();
     const result = await window.pine.aldineAccount?.openPage(page);
-    if (result?.ok && page !== "account")
-      watched = { plan, until: Date.now() + WATCH_PLAN_FOR_MS };
+    if (result?.ok && page !== "account") watchPlan(plan);
+    return problemIn(result);
+  }
+
+  async function checkout(
+    wanted: OctavoPaidPlan,
+  ): Promise<AldineAccountProblem | undefined> {
+    const plan = planState();
+    const result = await window.pine.aldineAccount?.checkout(wanted);
+    if (result?.ok) watchPlan(plan);
+    return problemIn(result);
+  }
+
+  async function previewPlan(
+    wanted: OctavoPaidPlan,
+  ): Promise<AldineAccountPlanPreview> {
+    return (
+      (await window.pine.aldineAccount?.previewPlan(wanted)) ?? {
+        ok: false,
+        problem: "failed",
+      }
+    );
+  }
+
+  /** Changes the plan and looks for the change until Octavo shows it. */
+  async function changePlan(
+    wanted: OctavoPaidPlan,
+  ): Promise<AldineAccountProblem | undefined> {
+    const plan = planState();
+    const result = await window.pine.aldineAccount?.changePlan(wanted);
+    const problem = problemIn(result);
+    if (result?.ok || problem === "plan-change-unknown") {
+      clearTimeout(recheck);
+      watchPlan(plan);
+      isPlanUpdating.value = true;
+      await followPlan();
+    }
+    return problem;
+  }
+
+  function watchPlan(plan: string): void {
+    watched = { plan, until: Date.now() + WATCH_PLAN_FOR_MS };
+  }
+
+  function problemIn(
+    result: AldineAccountResult | undefined,
+  ): AldineAccountProblem | undefined {
     return !result || result.ok ? undefined : result.problem;
   }
 
@@ -165,11 +219,15 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
     isAvailable,
     isSignedIn,
     isPlanClosed,
+    isPlanUpdating,
     connect,
     loadUsage,
     signIn,
     cancelSignIn,
     signOut,
     openPage,
+    checkout,
+    previewPlan,
+    changePlan,
   };
 });

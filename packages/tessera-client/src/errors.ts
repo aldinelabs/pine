@@ -38,6 +38,8 @@ export const OCTAVO_ERROR_CODES = [
   "model_not_found",
   "not_found",
   "already_subscribed",
+  "payment_failed",
+  "plan_change_unavailable",
   "usage_limit_reached",
   "rate_limited",
   "upstream_error",

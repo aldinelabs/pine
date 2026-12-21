@@ -33,8 +33,10 @@ const PRO: OctavoPlanUsage = {
     status: "active",
     renewsAt: "2027-01-15T12:00:00.000Z",
     endsAt: null,
+    nextPlan: null,
   },
 };
+const PLUS: OctavoPlanUsage = { ...PRO, plan: "plus" };
 const CURRENCY = /[$¥€£₽₩]/;
 
 const api = {
@@ -44,6 +46,9 @@ const api = {
   cancelSignIn: vi.fn<AldineAccountApi["cancelSignIn"]>(),
   signOut: vi.fn<AldineAccountApi["signOut"]>(),
   openPage: vi.fn<AldineAccountApi["openPage"]>(),
+  checkout: vi.fn<AldineAccountApi["checkout"]>(),
+  previewPlan: vi.fn<AldineAccountApi["previewPlan"]>(),
+  changePlan: vi.fn<AldineAccountApi["changePlan"]>(),
   onChanged: vi.fn<AldineAccountApi["onChanged"]>(() => () => undefined),
 };
 const mounted: { unmount: () => void }[] = [];
@@ -72,7 +77,7 @@ async function mountSettings(status: AldineAccountStatus) {
   const wrapper = mount(OctavoSettings, {
     global: {
       plugins: [pinia, createAppI18n("en-US")],
-      stubs: { ProviderAuthDialog: true, AlertDialog: true },
+      stubs: { ProviderAuthDialog: true },
     },
   });
   mounted.push(wrapper, { unmount: () => disposePinia(pinia) });
@@ -86,6 +91,8 @@ beforeEach(() => {
   api.signIn.mockResolvedValue({ ok: true });
   api.signOut.mockResolvedValue({ revoked: true });
   api.openPage.mockResolvedValue({ ok: true });
+  api.checkout.mockResolvedValue({ ok: true });
+  api.changePlan.mockResolvedValue({ ok: true });
   Object.defineProperty(window, "pine", {
     configurable: true,
     value: {
@@ -161,20 +168,26 @@ it("shows the plan and its use in shares, never in money", async () => {
   expect(text).toContain("42% used");
   expect(text).toContain("Nothing is left of this allowance.");
   expect(text).toContain("Resets");
-  expect(text).not.toMatch(CURRENCY);
+  expect(
+    wrapper.get('[data-testid="aldine-account-usage"]').text(),
+  ).not.toMatch(CURRENCY);
+  const plans = wrapper.get('[data-testid="octavo-plans"]').text();
+  expect(plans).toContain("Free $0 / monthBasic monthly usageCurrent plan");
+  expect(plans).toContain("Plus $4.99 / month8x the usage of Free");
+  expect(plans).toContain("Pro $9.99 / month20x the usage of Free");
   expect(wrapper.get('[data-testid="aldine-account-models"]').text()).toBe(
     "Account model",
   );
 });
 
-it("opens the upgrade and reads the plan again on return", async () => {
+it("opens the checkout and reads the plan again on return", async () => {
   const wrapper = await mountSettings({ state: "signed-in" });
   await flushPromises();
   window.dispatchEvent(new Event("focus"));
   expect(api.usage).toHaveBeenCalledOnce();
-  await wrapper.get('[data-testid="aldine-account-upgrade"]').trigger("click");
+  await wrapper.get('[data-testid="octavo-plan-pro-action"]').trigger("click");
   await flushPromises();
-  expect(api.openPage).toHaveBeenCalledWith("upgrade");
+  expect(api.checkout).toHaveBeenCalledWith("pro");
   api.usage.mockResolvedValue({ status: "ready", usage: PRO });
   window.dispatchEvent(new Event("focus"));
   await flushPromises();
@@ -184,7 +197,7 @@ it("opens the upgrade and reads the plan again on return", async () => {
   expect(wrapper.get('[data-testid="aldine-account-renewal"]').text()).toBe(
     "Renews on January 15, 2027.",
   );
-  expect(wrapper.find('[data-testid="aldine-account-upgrade"]').exists()).toBe(
+  expect(wrapper.find('[data-testid="octavo-plan-pro-action"]').exists()).toBe(
     false,
   );
   await wrapper
@@ -194,13 +207,18 @@ it("opens the upgrade and reads the plan again on return", async () => {
 });
 
 it.each([
-  ["active", "Pro is not active right now."],
-  ["past_due", "Pro is not active right now."],
+  ["active", "Your paid plan is not active right now."],
+  ["past_due", "Your paid plan is not active right now."],
   ["paused", "The subscription is paused."],
 ] as const)(
   "leads to the subscription, not a checkout, on Free while it is %s",
   async (status, text) => {
-    const subscription = { status, renewsAt: null, endsAt: null };
+    const subscription = {
+      status,
+      renewsAt: null,
+      endsAt: null,
+      nextPlan: null,
+    };
     api.usage.mockResolvedValue({
       status: "ready",
       usage: { ...FREE, subscription },
@@ -208,7 +226,7 @@ it.each([
     const wrapper = await mountSettings({ state: "signed-in" });
     await flushPromises();
     expect(
-      wrapper.find('[data-testid="aldine-account-upgrade"]').exists(),
+      wrapper.find('[data-testid="octavo-plan-pro-action"]').exists(),
     ).toBe(false);
     expect(
       wrapper.find('[data-testid="aldine-account-subscription"]').exists(),
@@ -219,7 +237,7 @@ it.each([
   },
 );
 
-it("offers Pro, not used-up figures, while Free takes no new accounts", async () => {
+it("offers the paid plans, not used-up figures, while Free takes no new accounts", async () => {
   const none = { usedPercent: 100, resetsAt: null };
   api.usage.mockResolvedValue({
     status: "ready",
@@ -232,9 +250,10 @@ it("offers Pro, not used-up figures, while Free takes no new accounts", async ()
   const wrapper = await mountSettings({ state: "signed-in" });
   await flushPromises();
   expect(wrapper.get('[data-testid="aldine-account-renewal"]').text()).toBe(
-    "Free is not open to new accounts right now. You can start with Pro.",
+    "Free is not open to new accounts right now. You can start with Plus or Pro.",
   );
-  expect(wrapper.find('[data-testid="aldine-account-upgrade"]').exists()).toBe(
+  expect(wrapper.find('[data-testid="octavo-plan-free"]').exists()).toBe(false);
+  expect(wrapper.find('[data-testid="octavo-plan-plus-action"]').exists()).toBe(
     true,
   );
   expect(wrapper.find('[data-testid="aldine-account-usage"]').exists()).toBe(
@@ -262,4 +281,116 @@ it("leaves signing in and paying to the computer that runs Pine", async () => {
   expect(
     wrapper.get('[data-testid="aldine-account"]').find("button").exists(),
   ).toBe(false);
+});
+
+async function mountPlan(usage: OctavoPlanUsage) {
+  api.usage.mockResolvedValue({ status: "ready", usage });
+  const wrapper = await mountSettings({ state: "signed-in" });
+  await flushPromises();
+  const button = (plan: string) =>
+    wrapper.find(`[data-testid="octavo-plan-${plan}-action"]`);
+  const click = async (target: { trigger: (name: string) => unknown }) => {
+    await target.trigger("click");
+    await flushPromises();
+  };
+  const dialog = () => document.body.querySelector('[role="alertdialog"]');
+  const confirm = async () => {
+    dialog()
+      ?.querySelector<HTMLElement>('[data-testid="octavo-plan-confirm"]')
+      ?.click();
+    await flushPromises();
+  };
+  return { wrapper, button, click, dialog, confirm };
+}
+
+it("asks before an upgrade with the exact charge, then waits for the plan", async () => {
+  api.previewPlan.mockResolvedValue({
+    ok: true,
+    charge: { amount: "321", currency: "USD" },
+  });
+  const { wrapper, button, click, dialog, confirm } = await mountPlan(PLUS);
+  expect(button("plus").exists()).toBe(false);
+  await click(button("pro"));
+  expect(dialog()?.textContent).toContain(
+    "$3.21 is charged now to your saved payment method",
+  );
+  expect(api.changePlan).not.toHaveBeenCalled();
+
+  await confirm();
+  expect(api.changePlan).toHaveBeenCalledExactlyOnceWith("pro");
+  // Octavo still tells of Plus, so nobody may pay a second time.
+  const renewal = () =>
+    wrapper.get('[data-testid="aldine-account-renewal"]').text();
+  expect(renewal()).toContain("is being updated");
+  expect(button("pro").attributes("disabled")).toBeDefined();
+  api.usage.mockResolvedValue({ status: "ready", usage: PRO });
+  window.dispatchEvent(new Event("focus"));
+  await flushPromises();
+  expect(renewal()).toBe("Renews on January 15, 2027.");
+  expect(button("plus").attributes("disabled")).toBeUndefined();
+});
+
+it("reads a charge in a currency without cents", async () => {
+  api.previewPlan.mockResolvedValue({
+    ok: true,
+    charge: { amount: "480", currency: "JPY" },
+  });
+  const { button, click, dialog } = await mountPlan(PLUS);
+  await click(button("pro"));
+  expect(dialog()?.textContent).toContain("¥480 is charged now");
+});
+
+it("plans a downgrade without a charge, and can take it back", async () => {
+  api.previewPlan.mockResolvedValue({ ok: true, charge: null });
+  const { wrapper, button, click, dialog, confirm } = await mountPlan(PRO);
+  await click(button("plus"));
+  expect(dialog()?.textContent).toContain("Nothing is charged now.");
+  api.usage.mockResolvedValue({
+    status: "ready",
+    usage: {
+      ...PRO,
+      subscription: { ...PRO.subscription!, nextPlan: "plus" },
+    },
+  });
+  await confirm();
+  expect(wrapper.get('[data-testid="aldine-account-renewal"]').text()).toBe(
+    "Changes to Plus on January 15, 2027.",
+  );
+  expect(button("plus").exists()).toBe(false);
+  await click(button("pro"));
+  expect(dialog()?.textContent).toContain("The change to Plus is cancelled");
+  await confirm();
+  expect(api.changePlan).toHaveBeenLastCalledWith("pro");
+});
+
+it.each([
+  ["payment-failed", "The payment was declined", false],
+  ["plan-change-unknown", "Pine cannot tell", true],
+] as const)(
+  "explains %s, and looks again only when the plan may have changed",
+  async (problem, text, looks) => {
+    api.previewPlan.mockResolvedValue({ ok: true, charge: null });
+    api.changePlan.mockResolvedValue({ ok: false, problem });
+    const { wrapper, button, click, confirm } = await mountPlan(PLUS);
+    api.usage.mockClear();
+    await click(button("pro"));
+    await confirm();
+    expect(wrapper.get('[data-testid="octavo-plan-problem"]').text()).toContain(
+      text,
+    );
+    expect(api.usage).toHaveBeenCalledTimes(looks ? 1 : 0);
+  },
+);
+
+it("offers no change while the subscription is ending or unpaid", async () => {
+  for (const change of [
+    { endsAt: "2027-01-15T12:00:00.000Z", renewsAt: null },
+    { status: "past_due" as const },
+  ]) {
+    const { button } = await mountPlan({
+      ...PLUS,
+      subscription: { ...PLUS.subscription!, ...change },
+    });
+    expect(button("pro").exists()).toBe(false);
+  }
 });

@@ -1,6 +1,9 @@
 import {
   ALDINE_ACCOUNT_CHANGED_CHANNEL,
   CANCEL_ALDINE_ACCOUNT_SIGN_IN_CHANNEL,
+  CHANGE_ALDINE_ACCOUNT_PLAN_CHANNEL,
+  CHECKOUT_ALDINE_ACCOUNT_PLAN_CHANNEL,
+  PREVIEW_ALDINE_ACCOUNT_PLAN_CHANNEL,
   GET_ALDINE_ACCOUNT_CHANNEL,
   GET_ALDINE_ACCOUNT_USAGE_CHANNEL,
   OPEN_ALDINE_ACCOUNT_PAGE_CHANNEL,
@@ -668,6 +671,12 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
       signOut: () => transport.invoke(SIGN_OUT_ALDINE_ACCOUNT_CHANNEL),
       openPage: (page) =>
         transport.invoke(OPEN_ALDINE_ACCOUNT_PAGE_CHANNEL, page),
+      checkout: (plan) =>
+        transport.invoke(CHECKOUT_ALDINE_ACCOUNT_PLAN_CHANNEL, plan),
+      previewPlan: (plan) =>
+        transport.invoke(PREVIEW_ALDINE_ACCOUNT_PLAN_CHANNEL, plan),
+      changePlan: (plan) =>
+        transport.invoke(CHANGE_ALDINE_ACCOUNT_PLAN_CHANNEL, plan),
       onChanged: (listener) => {
         const handler = (_event: unknown, status: AldineAccountStatus) =>
           listener(status);

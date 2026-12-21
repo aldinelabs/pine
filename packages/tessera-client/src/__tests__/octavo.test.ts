@@ -41,14 +41,29 @@ describe("usage", () => {
         status: "active",
         renewsAt: null,
         endsAt: "2027-02-01T00:00:00.000Z",
+        nextPlan: null,
       },
     });
+  });
+
+  it("knows Plus, a downgrade that waits, and that a newer plan is paid", () => {
+    const subscription = {
+      status: "active",
+      renewsAt: "2027-02-01T00:00:00.000Z",
+      endsAt: null,
+      nextPlan: "plus",
+    };
+    expect(
+      parsePlanUsage({ ...FAKE_USAGE, plan: "pro", subscription }),
+    ).toMatchObject({ plan: "pro", subscription });
+    expect(parsePlanUsage({ ...FAKE_USAGE, plan: "plus" })?.plan).toBe("plus");
+    expect(parsePlanUsage({ ...FAKE_USAGE, plan: "max" })?.plan).toBe("other");
   });
 
   it.each([
     undefined,
     {},
-    { ...FAKE_USAGE, plan: "team" },
+    { ...FAKE_USAGE, plan: 3 },
     { ...FAKE_USAGE, windows: [] },
     { ...FAKE_USAGE, windows: [{ id: "month" }] },
     { ...FAKE_USAGE, windows: [{ id: "month", usedPercent: "37" }] },
@@ -176,19 +191,49 @@ describe("requests", () => {
   it("reads usage and billing links, and reports Octavo's errors", async () => {
     const client = new OctavoClient(tessera.config.octavoUrl, octavoFetch());
     await expect(client.usage()).resolves.toEqual(FAKE_USAGE);
-    await expect(client.checkoutUrl()).resolves.toBe(
+    await expect(client.checkoutUrl("plus")).resolves.toBe(
       "https://pay.example.com/checkout",
     );
     await expect(client.portalUrl()).resolves.toBe(
       "https://pay.example.com/portal",
     );
     tessera.behavior.octavo = () => octavoError(409, "already_subscribed");
-    await expect(client.checkoutUrl()).rejects.toMatchObject({
+    await expect(client.checkoutUrl("plus")).rejects.toMatchObject({
       code: "already_subscribed",
     });
     tessera.behavior.octavo = () => ({ body: { url: "javascript:alert(1)" } });
-    await expect(client.checkoutUrl()).rejects.toMatchObject({
+    await expect(client.checkoutUrl("plus")).rejects.toMatchObject({
       code: "invalid-response",
+    });
+  });
+
+  it("previews and changes the plan, and never takes a riddle for no charge", async () => {
+    const client = new OctavoClient(tessera.config.octavoUrl, octavoFetch());
+    await expect(client.previewPlan("pro")).resolves.toEqual({
+      amount: "321",
+      currency: "USD",
+    });
+    await expect(client.previewPlan("plus")).resolves.toBeNull();
+    await expect(client.changePlan("pro")).resolves.toBeUndefined();
+    expect(tessera.requests.at(-1)).toMatchObject({
+      method: "POST",
+      path: "/v1/billing/plan",
+      body: { plan: "pro" },
+    });
+    for (const charge of [
+      undefined,
+      { amount: 321, currency: "USD" },
+      { amount: "3.21", currency: "USD" },
+      { amount: "321" },
+    ]) {
+      tessera.behavior.octavo = () => ({ body: { charge } });
+      await expect(client.previewPlan("pro")).rejects.toMatchObject({
+        code: "invalid-response",
+      });
+    }
+    tessera.behavior.octavo = () => octavoError(402, "payment_failed");
+    await expect(client.changePlan("pro")).rejects.toMatchObject({
+      code: "payment_failed",
     });
   });
 });
