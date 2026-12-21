@@ -5,10 +5,11 @@ import {
   readOctavoError,
   type Fetch,
 } from "@pine/tessera-client";
-import type {
-  PineDecisionsModelDescriptor,
-  PineImageModelDescriptor,
-  PineVideoModelDescriptor,
+import {
+  isPineModelTier,
+  type PineDecisionsModelDescriptor,
+  type PineImageModelDescriptor,
+  type PineVideoModelDescriptor,
 } from "../shared/models";
 import {
   OCTAVO_ACCOUNT_PROVIDER_ID,
@@ -217,6 +218,7 @@ function nameOf(entry: Entry) {
     ...(typeof multiplier === "number" && multiplier > 0 && multiplier !== 1
       ? { usageMultiplier: multiplier }
       : {}),
+    ...(isPineModelTier(entry.badge) ? { tier: entry.badge } : {}),
   };
 }
 

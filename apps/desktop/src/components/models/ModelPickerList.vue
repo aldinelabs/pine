@@ -35,6 +35,7 @@ import { isOctavoProvider } from "@/shared/octavo";
 import { useAutoApprovalStore } from "@/stores/autoApproval";
 import { pineModelKey, useModelsStore } from "@/stores/models";
 import ModelCapabilities from "./ModelCapabilities.vue";
+import ModelTierBadge from "./ModelTierBadge.vue";
 import ModelIcon from "./ModelIcon.vue";
 import ProviderIcon from "./ProviderIcon.vue";
 
@@ -691,7 +692,10 @@ function withSearchReset(action: () => void): void {
             <template #fallback><ImageIcon aria-hidden="true" /></template>
           </ModelIcon>
           <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span class="truncate">{{ row.model.name }}</span>
+            <span class="flex min-w-0 items-center gap-1.5">
+              <span class="truncate">{{ row.model.name }}</span>
+              <ModelTierBadge :tier="row.model.tier" />
+            </span>
             <span class="truncate text-xs font-normal text-muted-foreground">
               {{ imageModelDetail(row.model) }}
             </span>
@@ -721,7 +725,10 @@ function withSearchReset(action: () => void): void {
             <template #fallback><VideoIcon aria-hidden="true" /></template>
           </ModelIcon>
           <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span class="truncate">{{ row.model.name }}</span>
+            <span class="flex min-w-0 items-center gap-1.5">
+              <span class="truncate">{{ row.model.name }}</span>
+              <ModelTierBadge :tier="row.model.tier" />
+            </span>
             <span class="truncate text-xs font-normal text-muted-foreground">
               {{ row.model.id }}
             </span>
@@ -756,7 +763,10 @@ function withSearchReset(action: () => void): void {
             </template>
           </ModelIcon>
           <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span class="truncate">{{ row.model.name }}</span>
+            <span class="flex min-w-0 items-center gap-1.5">
+              <span class="truncate">{{ row.model.name }}</span>
+              <ModelTierBadge :tier="row.model.tier" />
+            </span>
             <span class="truncate text-xs font-normal text-muted-foreground">{{
               row.model.id
             }}</span>
@@ -893,7 +903,10 @@ function withSearchReset(action: () => void): void {
             :provider-name="row.model.providerName"
           />
           <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span class="truncate">{{ row.model.name }}</span>
+            <span class="flex min-w-0 items-center gap-1.5">
+              <span class="truncate">{{ row.model.name }}</span>
+              <ModelTierBadge :tier="row.model.tier" />
+            </span>
             <span class="truncate text-xs font-normal text-muted-foreground">
               {{ row.model.id }}
             </span>

@@ -906,6 +906,7 @@ export default {
       editProviderDescription: "模型建立後不能更換所屬服務。",
       editSave: "儲存模型",
     },
+    tiers: { default: "預設", light: "輕量", flagship: "旗艦" },
     thinkingLevels: {
       off: "關閉",
       minimal: "最少",

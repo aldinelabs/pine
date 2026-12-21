@@ -600,6 +600,7 @@ describe("Octavo's other models for a signed-in account", () => {
       return json({
         data: ["z", "a"].map((name) => ({
           id: `${name}-${kind ?? "chat"}`,
+          badge: name === "z" ? "default" : "unheard-of",
           ...(kind ? { architecture: { output_modalities: [kind] } } : {}),
         })),
       });
@@ -612,6 +613,14 @@ describe("Octavo's other models for a signed-in account", () => {
     await service.getModelCatalog(agentDir);
     await service.setOctavoAccount(account);
     const catalog = await service.getModelCatalog(agentDir);
+    expect(
+      catalog.models
+        .filter(({ providerId }) => providerId === "octavo-account")
+        .map(({ id, tier }) => [id, tier]),
+    ).toEqual([
+      ["z-chat", "default"],
+      ["a-chat", undefined],
+    ]);
     expect(catalog.selection).toMatchObject({
       modelId: "z-chat",
       providerId: "octavo-account",

@@ -256,6 +256,9 @@ async function signOut(): Promise<void> {
         >
           <Badge v-for="model in models" :key="model.id" variant="secondary">
             {{ model.name }}
+            <span v-if="model.tier" class="text-muted-foreground">
+              {{ t(`models.tiers.${model.tier}`) }}
+            </span>
           </Badge>
         </div>
         <FieldDescription v-else>

@@ -27,6 +27,7 @@ import {
   octavoFailureMessage,
   type OctavoFailure,
 } from "../shared/octavoErrors";
+import { isPineModelTier, type PineModelTier } from "../shared/models";
 import { pineIdentityHeaders } from "./clientIdentity";
 import { dataOf, fetchListings } from "./octavo";
 import {
@@ -97,6 +98,11 @@ export function octavoAccountProvider(
   });
 }
 
+/** A model with what only Octavo says of it. Pi keeps and saves the extras. */
+export type OctavoAccountModel = Model<"openai-completions"> & {
+  tier?: PineModelTier;
+};
+
 /** Octavo's fields for accounts, in the terms the key's model list uses. */
 function describeAccountModel(
   id: string,
@@ -104,7 +110,7 @@ function describeAccountModel(
   entry: Record<string, unknown>,
   known: KnownModels,
   listing: ModelListing | undefined,
-): Model<"openai-completions"> {
+): OctavoAccountModel {
   const inputs = entry.input_modalities;
   const efforts = Array.isArray(entry.reasoning_efforts)
     ? entry.reasoning_efforts.filter((effort) => typeof effort === "string")
@@ -130,7 +136,12 @@ function describeAccountModel(
     known,
     listing,
   );
-  return { ...model, provider: OCTAVO_ACCOUNT_PROVIDER_ID, cost: NO_PRICE };
+  return {
+    ...model,
+    provider: OCTAVO_ACCOUNT_PROVIDER_ID,
+    cost: NO_PRICE,
+    ...(isPineModelTier(entry.badge) ? { tier: entry.badge } : {}),
+  };
 }
 
 async function fetchModelEntries(

@@ -514,10 +514,14 @@ describe("ModelPickerDialog Decisions model selection", () => {
           providerName: "Octavo",
           retainsData: true,
           usageMultiplier: 2,
+          tier: "flagship",
         },
       ],
     });
     const row = wrapper.get('[data-picker-row="decisions"]');
+    expect(
+      wrapper.findAll('[data-testid="model-tier"]').map((tier) => tier.text()),
+    ).toEqual(["旗舰"]);
     expect(
       wrapper
         .findAll('[data-testid="model-notice"]')

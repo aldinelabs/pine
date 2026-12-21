@@ -35,6 +35,7 @@ import {
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
 import ModelCapabilities from "@/components/models/ModelCapabilities.vue";
+import ModelTierBadge from "@/components/models/ModelTierBadge.vue";
 import ModelPickerDialog from "@/components/models/ModelPickerDialog.vue";
 import ProviderIcon from "@/components/models/ProviderIcon.vue";
 import ProjectComposerContext from "@/components/project/ProjectComposerContext.vue";
@@ -2270,7 +2271,10 @@ function handleRootSubmit(event: Event): void {
                   :value="pineModelKey(model)"
                 >
                   <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span class="truncate">{{ model.name }}</span>
+                    <span class="flex min-w-0 items-center gap-1.5">
+                      <span class="truncate">{{ model.name }}</span>
+                      <ModelTierBadge :tier="model.tier" />
+                    </span>
                     <span
                       class="flex min-w-0 items-center gap-1 text-xs text-muted-foreground"
                     >

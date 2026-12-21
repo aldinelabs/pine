@@ -904,6 +904,7 @@ export default {
       editProviderDescription: "模型创建后不能更换所属服务。",
       editSave: "保存模型",
     },
+    tiers: { default: "默认", light: "轻量", flagship: "旗舰" },
     thinkingLevels: {
       off: "关闭",
       minimal: "最少",

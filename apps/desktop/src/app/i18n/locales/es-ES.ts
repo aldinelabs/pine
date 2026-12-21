@@ -987,6 +987,7 @@ export default {
         "El proveedor no se puede cambiar una vez creado el modelo.",
       editSave: "Guardar modelo",
     },
+    tiers: { default: "Predeterminado", light: "Ligero", flagship: "Insignia" },
     thinkingLevels: {
       off: "Desactivado",
       minimal: "Mínimo",

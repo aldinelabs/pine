@@ -993,6 +993,7 @@ export default {
         "Le fournisseur ne peut plus être modifié une fois le modèle créé.",
       editSave: "Enregistrer le modèle",
     },
+    tiers: { default: "Par défaut", light: "Léger", flagship: "Phare" },
     thinkingLevels: {
       off: "Désactivé",
       minimal: "Minimal",

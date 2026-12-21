@@ -972,6 +972,7 @@ export default {
         "The provider cannot be changed after a model is created.",
       editSave: "Save model",
     },
+    tiers: { default: "Default", light: "Light", flagship: "Flagship" },
     thinkingLevels: {
       off: "Off",
       minimal: "Minimal",

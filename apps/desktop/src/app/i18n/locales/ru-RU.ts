@@ -977,6 +977,7 @@ export default {
         "Провайдера нельзя изменить после создания модели.",
       editSave: "Сохранить модель",
     },
+    tiers: { default: "По умолчанию", light: "Лёгкая", flagship: "Флагман" },
     thinkingLevels: {
       off: "Выкл.",
       minimal: "Минимальная",

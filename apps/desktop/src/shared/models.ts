@@ -77,6 +77,13 @@ export interface PineProviderAuthMethod {
   type: PineAuthType;
 }
 
+const PINE_MODEL_TIERS = ["default", "light", "flagship"] as const;
+export type PineModelTier = (typeof PINE_MODEL_TIERS)[number];
+
+export function isPineModelTier(value: unknown): value is PineModelTier {
+  return PINE_MODEL_TIERS.includes(value as PineModelTier);
+}
+
 export interface PineModelDescriptor {
   api: string;
   contextWindow: number;
@@ -88,6 +95,8 @@ export interface PineModelDescriptor {
   providerName: string;
   reasoning: boolean;
   supportedThinkingLevels: readonly PineThinkingLevel[];
+  /** What Octavo marks the model as. */
+  tier?: PineModelTier;
   isCustom?: boolean;
   /** Set when the provider comes from Pi's models.json (Pi or CC Switch). */
   source?: "pi";
@@ -150,6 +159,8 @@ export interface PineImageModelDescriptor {
   retainsData?: boolean;
   /** Times the official price that it counts toward usage; absent for once. */
   usageMultiplier?: number;
+  /** What Octavo marks the model as. */
+  tier?: PineModelTier;
 }
 
 export type PineImageModelSelection = Pick<
@@ -171,6 +182,8 @@ export interface PineDecisionsModelDescriptor {
   retainsData?: boolean;
   /** Times the official price that it counts toward usage; absent for once. */
   usageMultiplier?: number;
+  /** What Octavo marks the model as. */
+  tier?: PineModelTier;
 }
 
 export interface PineVideoModelDescriptor {
@@ -182,6 +195,8 @@ export interface PineVideoModelDescriptor {
   retainsData?: boolean;
   /** Times the official price that it counts toward usage; absent for once. */
   usageMultiplier?: number;
+  /** What Octavo marks the model as. */
+  tier?: PineModelTier;
   supportedDurations: number[];
   supportedResolutions: string[];
   supportedAspectRatios: string[];

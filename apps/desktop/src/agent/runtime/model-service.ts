@@ -74,6 +74,7 @@ import { fetchOctavoUsage, OCTAVO_BASE_URL, octavoProvider } from "../octavo";
 import {
   octavoAccountProvider,
   type OctavoAccountAccess,
+  type OctavoAccountModel,
 } from "../octavoAccount";
 import { OctavoServices } from "../octavoServices";
 import type { KnownModels, ModelListing } from "../octavoModels";
@@ -1152,6 +1153,7 @@ export class PineModelService {
           !Array.isArray(candidate) &&
           (candidate as { id?: unknown }).id === model.id,
       );
+    const { tier } = model as Partial<OctavoAccountModel>;
     return {
       api: model.api,
       contextWindow: model.contextWindow,
@@ -1165,6 +1167,7 @@ export class PineModelService {
         model.provider,
       reasoning: model.reasoning,
       supportedThinkingLevels: getSupportedThinkingLevels(model),
+      ...(tier ? { tier } : {}),
       isCustom,
     };
   }

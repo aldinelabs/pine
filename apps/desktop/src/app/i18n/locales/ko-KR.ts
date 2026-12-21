@@ -965,6 +965,7 @@ export default {
         "모델을 만든 뒤에는 제공자를 변경할 수 없습니다.",
       editSave: "모델 저장",
     },
+    tiers: { default: "기본", light: "경량", flagship: "플래그십" },
     thinkingLevels: {
       off: "끄기",
       minimal: "최소",

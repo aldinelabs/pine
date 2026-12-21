@@ -1866,7 +1866,9 @@ the user opens themselves do not pulse.
   keeps prompts and results for a time" below a model's ID marks an Octavo
   model whose provider does not delete them at once, and "Counts toward usage
   at 2x the official price" one that uses up the allowance faster. Octavo's
-  models keep Octavo's order, its default first. The selected
+  models keep Octavo's order, its default first, and some carry a "Default",
+  "Light" or "Flagship" badge beside the name, in every model list, the
+  composer's Model menu and the available models under Settings › Octavo. The selected
   model's row shows a check mark in its place.
 - Guides overview: opened from the sidebar's More menu › Guides. Every
   guide in one list, grouped under Getting started, Working with Pine,

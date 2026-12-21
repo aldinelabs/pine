@@ -982,6 +982,7 @@ export default {
         "モデルの作成後にプロバイダを変更することはできません。",
       editSave: "モデルを保存",
     },
+    tiers: { default: "デフォルト", light: "軽量", flagship: "フラッグシップ" },
     thinkingLevels: {
       off: "オフ",
       minimal: "最小",

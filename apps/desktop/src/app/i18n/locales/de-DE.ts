@@ -994,6 +994,7 @@ export default {
         "Der Anbieter kann nach dem Erstellen des Modells nicht mehr geändert werden.",
       editSave: "Modell speichern",
     },
+    tiers: { default: "Standard", light: "Leicht", flagship: "Flaggschiff" },
     thinkingLevels: {
       off: "Aus",
       minimal: "Minimal",
