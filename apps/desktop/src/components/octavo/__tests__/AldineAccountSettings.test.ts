@@ -108,7 +108,11 @@ beforeEach(() => {
   api.creditPacks.mockResolvedValue({
     ok: true,
     packs: [
-      { credits: 600, prices: { USD: "500", CNY: "3500" } },
+      {
+        credits: 600,
+        prices: { USD: "500", CNY: "3500" },
+        multiplier: 1.2,
+      },
       { credits: 1_300, prices: null },
     ],
   });
@@ -436,6 +440,8 @@ it("sells the packs of credits Octavo lists, also on Free and without a price", 
     section.get(`[data-testid="octavo-credits-${credits}"]`);
   expect(pack(600).text()).toContain("600 credits");
   expect(pack(600).text()).toContain("$5");
+  expect(pack(600).text()).toContain("1.2×");
+  expect(pack(1_300).text()).not.toContain("×");
   expect(pack(1_300).text()).not.toMatch(CURRENCY);
   await click(pack(1_300).get("button"));
   expect(api.buyCredits).toHaveBeenCalledExactlyOnceWith(1_300);

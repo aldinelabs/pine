@@ -316,11 +316,14 @@ describe("requests", () => {
     // A price that cannot be read does not keep the pack from being sold.
     tessera.behavior.octavo = () => ({
       body: {
-        packs: [{ credits: 600 }, { credits: 700, prices: { CAD: "699" } }],
+        packs: [
+          { credits: 600, multiplier: 1.2 },
+          { credits: 700, prices: { CAD: "699" }, multiplier: null },
+        ],
       },
     });
     await expect(client.creditPacks()).resolves.toEqual([
-      { credits: 600, prices: null },
+      { credits: 600, prices: null, multiplier: 1.2 },
       { credits: 700, prices: null },
     ]);
     for (const body of [{}, { packs: [{ credits: "600" }] }]) {

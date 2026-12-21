@@ -1543,7 +1543,8 @@ the user opens themselves do not pulse.
       100 together whatever the bar shows. The list is absent while nothing
       was used.
     - Usage Credits: "Credits left" and the packs on sale, each with its
-      number of credits, its price, and
+      number of credits, after it in small green how many times its price it
+      pays for, such as "1.2×", its price, and
       "Buy", which opens the payment page in the browser. A pack is bought
       once, any number of times, by anyone signed in, also on Free; it is not a
       subscription. Conversations and web searches use the weekly allowance

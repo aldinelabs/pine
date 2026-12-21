@@ -129,6 +129,12 @@ void currencyStore.load();
                   count: formatCount(pack.credits),
                 })
               }}
+              <span
+                v-if="pack.multiplier"
+                class="text-xs text-emerald-600 dark:text-emerald-400"
+              >
+                {{ formatCount(pack.multiplier) }}×
+              </span>
             </ItemTitle>
           </ItemContent>
           <ItemActions>

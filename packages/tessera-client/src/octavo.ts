@@ -66,6 +66,8 @@ export interface OctavoCreditPack {
   credits: number;
   /** Null when Octavo does not know now; the pack is on sale all the same. */
   prices: OctavoPrices | null;
+  /** How many times its price the pack pays for, as in 1.2. */
+  multiplier?: number;
 }
 
 /** What a change of plan charges at once, tax included. */
@@ -295,7 +297,15 @@ function parseCreditPacks(body: unknown): OctavoCreditPack[] | undefined {
   if (!isRecord(body) || !Array.isArray(body.packs)) return undefined;
   const packs = body.packs.flatMap((pack) =>
     isRecord(pack) && isCount(pack.credits) && pack.credits > 0
-      ? [{ credits: pack.credits, prices: parsePrices(pack.prices) }]
+      ? [
+          {
+            credits: pack.credits,
+            prices: parsePrices(pack.prices),
+            ...(typeof pack.multiplier === "number" && pack.multiplier > 1
+              ? { multiplier: pack.multiplier }
+              : {}),
+          },
+        ]
       : [],
   );
   return packs.length === body.packs.length ? packs : undefined;
