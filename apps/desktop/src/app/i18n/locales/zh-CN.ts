@@ -244,7 +244,7 @@ export default {
       signOut: "退出登录",
       signedOutOffline: "已在这台电脑上退出登录",
       signedOutOfflineDescription:
-        "暂时无法连接 Aldine Account，服务端的登录尚未结束。你可以在账户页面中结束它。",
+        "暂时无法连接 Aldine 账户，服务端的登录尚未结束。你可以在账户页面中结束它。",
       manageAccount: "管理账户",
       plan: "套餐",
       free: "Free",
@@ -313,7 +313,7 @@ export default {
       problem: {
         timeout: "登录未在规定时间内完成，请重试。",
         denied: "登录在浏览器中被拒绝。",
-        unreachable: "无法连接 Aldine Account 或 Octavo。请检查网络后重试。",
+        unreachable: "无法连接 Aldine 账户或 Octavo。请检查网络后重试。",
         "invalid-response": "收到的响应无法验证，Pine 没有采用。请稍后重试。",
         "signed-out": "登录已失效，请重新登录。",
         "no-secure-storage":
@@ -332,21 +332,20 @@ export default {
         failed: "出了点问题，请重试。",
       },
       requestProblem: {
-        signed_out:
-          "Aldine Account 登录已失效。请在“设置 › Octavo”中重新登录。",
-        account_unreachable: "无法连接 Aldine Account。请检查网络后重试。",
+        signed_out: "Aldine 账户登录已失效。请在“设置 › Octavo”中重新登录。",
+        account_unreachable: "无法连接 Aldine 账户。请检查网络后重试。",
         invalid_token:
-          "Octavo 没有接受此次登录。请在“设置 › Octavo”中重新登录 Aldine Account。",
+          "Octavo 没有接受此次登录。请在“设置 › Octavo”中重新登录 Aldine 账户。",
         insufficient_scope:
-          "此次登录不包含 Octavo。请在“设置 › Octavo”中退出 Aldine Account，再重新登录。",
-        account_blocked: "Octavo 已停止此 Aldine Account 的访问。",
+          "此次登录不包含 Octavo。请在“设置 › Octavo”中退出 Aldine 账户，再重新登录。",
+        account_blocked: "Octavo 已停止此 Aldine 账户的访问。",
         plan_closed:
           "Octavo Free 暂未对新账户开放。你可以在“设置 › Octavo”中直接选择 Plus、Pro 或用量包。",
         invalid_request: "Octavo 无法接受这个请求。",
         context_length_exceeded:
           "这段对话超出了模型的上下文长度。请压缩上下文，或换一个上下文窗口更大的模型。",
-        model_not_found: "你的 Aldine Account 不能使用这个模型，请换一个模型。",
-        already_subscribed: "此 Aldine Account 已有 Octavo 付费套餐。",
+        model_not_found: "你的 Aldine 账户不能使用这个模型，请换一个模型。",
+        already_subscribed: "此 Aldine 账户已有 Octavo 付费套餐。",
         usage_limit_reached: "你的 Octavo 用量已用完。",
         rate_limited: "当前发往 Octavo 的请求过多，请稍后重试。",
         upstream_error: "模型提供商向 Octavo 返回了错误，请重试。",
@@ -734,7 +733,7 @@ export default {
     selectDecisionsModel: "选择模型",
     autoApprovalHelp: "关于自动审批路径",
     decisionsSignedOut:
-      "登录 Aldine Account 后才能使用这个 Octavo 模型；登录前使用大模型审批。",
+      "登录 Aldine 账户后才能使用这个 Octavo 模型；登录前使用大模型审批。",
     decisionsCredentialMissing:
       "尚未配置 OpenRouter，可在{link}中添加凭据；配置前使用大模型审批。",
     utilityModel: "标题生成模型",
@@ -769,7 +768,7 @@ export default {
       keepKey: "已添加密钥，留空则保留",
       keySource: "可在 {site} 获取密钥。",
       signInForOctavo:
-        "在“设置 › Octavo”中登录 Aldine Account 后，即可使用 Octavo by Aldine。",
+        "在“设置 › Octavo”中登录 Aldine 账户后，即可使用 Octavo by Aldine。",
       octavoAllowance: "搜索和对话一起计入套餐用量，无需密钥。",
     },
     userProfileAddressLabel: "称呼",

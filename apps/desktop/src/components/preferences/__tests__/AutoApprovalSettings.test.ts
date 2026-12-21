@@ -85,7 +85,7 @@ describe("automatic approval preferences", () => {
     });
     const { wrapper } = mountSettings();
     await flushPromises();
-    expect(wrapper.text()).toContain("登录 Aldine Account");
+    expect(wrapper.text()).toContain("登录 Aldine 账户");
     expect(wrapper.text()).not.toContain("尚未配置 OpenRouter");
   });
 
