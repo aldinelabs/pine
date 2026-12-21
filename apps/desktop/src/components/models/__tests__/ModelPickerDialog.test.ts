@@ -502,6 +502,35 @@ describe("ModelPickerDialog Decisions model selection", () => {
     expect(wrapper.emitted("update:open")).toContainEqual([false]);
   });
 
+  it("saves whose model it is when Octavo offers the same one", async () => {
+    const jev = decisionsCatalog.decisionsModels![0];
+    const { wrapper, setAutoApprovalSettings } = mountPicker("decisions", {
+      ...decisionsCatalog,
+      decisionsModels: [
+        jev,
+        {
+          ...jev,
+          providerId: "octavo-account",
+          providerName: "Octavo",
+          retainsData: true,
+        },
+      ],
+    });
+    const row = wrapper.get('[data-picker-row="decisions"]');
+    expect(row.get('[data-testid="model-retains-data"]').text()).toBe(
+      "供应商会保留提示词和生成的内容一段时间",
+    );
+    expect(wrapper.findAll('[data-testid="model-retains-data"]')).toHaveLength(
+      1,
+    );
+    await row.trigger("click");
+    await flushPromises();
+    expect(setAutoApprovalSettings).toHaveBeenCalledExactlyOnceWith({
+      ...DEFAULT_AUTO_APPROVAL_SETTINGS,
+      decisionsProviderId: "octavo-account",
+    });
+  });
+
   it.each(["future/new-model"])("selects discovered model %s", async (id) => {
     const { wrapper, setAutoApprovalSettings } = mountPicker(
       "decisions",

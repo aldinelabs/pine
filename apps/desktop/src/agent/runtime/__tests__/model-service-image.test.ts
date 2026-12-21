@@ -41,6 +41,21 @@ describe("effectiveImageModelSelection", () => {
     ).toEqual(openRouterDefault);
   });
 
+  it("never switches to Octavo, but keeps it once chosen while signed in", () => {
+    const octavo = { modelId: "fish-image", providerId: "octavo-account" };
+    const signedIn = { chatGpt: false, openRouter: true, octavo: true };
+    expect(effectiveImageModelSelection(undefined, signedIn)).toEqual(
+      openRouterDefault,
+    );
+    expect(effectiveImageModelSelection(octavo, signedIn)).toEqual(octavo);
+    expect(
+      effectiveImageModelSelection(octavo, {
+        chatGpt: false,
+        openRouter: false,
+      }),
+    ).toBeUndefined();
+  });
+
   it("drops an unknown provider", () => {
     expect(
       effectiveImageModelSelection(

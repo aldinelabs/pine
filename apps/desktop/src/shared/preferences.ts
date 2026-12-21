@@ -1,3 +1,5 @@
+import { OCTAVO_ACCOUNT_PROVIDER_ID } from "./octavo";
+
 export const GET_CONTEXT_COMPACTION_STRATEGY_CHANNEL =
   "preferences:get-context-compaction-strategy" as const;
 export const SET_CONTEXT_COMPACTION_STRATEGY_CHANNEL =
@@ -29,6 +31,8 @@ export const SET_AUTO_APPROVAL_SETTINGS_CHANNEL =
 export interface PineAutoApprovalSettings {
   strategy: "model" | "decisions";
   decisionsModel: string;
+  /** Whose model it is; absent for OpenRouter. */
+  decisionsProviderId?: typeof OCTAVO_ACCOUNT_PROVIDER_ID;
 }
 
 export const DEFAULT_AUTO_APPROVAL_SETTINGS: PineAutoApprovalSettings = {
@@ -47,8 +51,23 @@ export function isPineAutoApprovalSettings(
     (settings.strategy === "model" || settings.strategy === "decisions") &&
     typeof settings.decisionsModel === "string" &&
     settings.decisionsModel.trim().length > 0 &&
-    settings.decisionsModel.length <= 256
+    settings.decisionsModel.length <= 256 &&
+    (settings.decisionsProviderId === undefined ||
+      settings.decisionsProviderId === OCTAVO_ACCOUNT_PROVIDER_ID)
   );
+}
+
+/** The settings as Pine keeps them, without anything else in the object. */
+export function normalizeAutoApprovalSettings({
+  strategy,
+  decisionsModel,
+  decisionsProviderId,
+}: PineAutoApprovalSettings): PineAutoApprovalSettings {
+  return {
+    strategy,
+    decisionsModel: decisionsModel.trim(),
+    ...(decisionsProviderId ? { decisionsProviderId } : {}),
+  };
 }
 
 export interface SetDiagnosticLoggingRequest {

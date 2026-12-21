@@ -121,6 +121,50 @@ describe("Decisions approval cascade", () => {
     );
   });
 
+  it("asks Octavo instead of OpenRouter for an Octavo model", async () => {
+    const { fetchMock, options } = setup();
+    const onReview = vi.fn();
+    const viaOctavo = {
+      ...options,
+      requests: [{ ...requests[0], onReview }],
+      settings: {
+        ...options.settings,
+        decisionsModel: "jev",
+        decisionsProviderId: "octavo-account" as const,
+      },
+    };
+    const octavoFetch = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(
+        Response.json({ model: "jev", answers: { call_0: answer("allow") } }),
+      );
+    await runApprovalReview({
+      ...viaOctavo,
+      octavo: { baseUrl: "https://octavo.test/v1", fetch: octavoFetch },
+    });
+    expect(octavoFetch.mock.calls[0]?.[0]).toBe(
+      "https://octavo.test/v1/decisions",
+    );
+    expect(onReview).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        providerId: "octavo-account",
+        modelId: "jev",
+        outcome: "allow",
+      }),
+    );
+    // Signed out: the approval model decides, and OpenRouter's key stays unused.
+    await runApprovalReview(viaOctavo);
+    expect(onReview).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        outcome: "error",
+        reason: expect.stringContaining("Sign in again") as string,
+      }),
+    );
+    expect(options.reviewWithModel).toHaveBeenCalledOnce();
+    expect(options.resolveApiKey).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("reports screening failures before invoking the fallback reviewer", async () => {
     const { fetchMock, options } = setup();
     fetchMock.mockResolvedValue(new Response("unavailable", { status: 503 }));

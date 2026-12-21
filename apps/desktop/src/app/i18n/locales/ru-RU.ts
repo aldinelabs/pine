@@ -794,6 +794,8 @@ export default {
     decisionsModel: "Модель сортировки Decisions",
     selectDecisionsModel: "Выбрать модель",
     autoApprovalHelp: "О путях автоматического подтверждения",
+    decisionsSignedOut:
+      "Войдите в Aldine Account, чтобы использовать эту модель Octavo; пока используется проверка моделью.",
     decisionsCredentialMissing:
       "OpenRouter не настроен. Добавьте учётные данные в разделе {link}; пока используется проверка моделью.",
     utilityModel: "Модель генерации заголовков",
@@ -905,12 +907,12 @@ export default {
       contextWindow: "Окно контекста: {tokens}",
       decisionsTitle: "Выберите модель Decisions",
       decisionsDescription:
-        "Выберите модель сортировки из каталога Decisions с помощью ваших учётных данных OpenRouter.",
+        "Выберите модель, которая сортирует вызовы инструментов до модели одобрения.",
       decisionsSearchPlaceholder: "Поиск моделей Decisions",
       decisionsEmpty: "Подходящих моделей Decisions нет",
       imageTitle: "Выберите модель изображений",
       imageDescription:
-        "Выберите модель по умолчанию для генерации изображений: модель OpenRouter или GPT Image по подписке ChatGPT.",
+        "Выберите модель по умолчанию для генерации изображений. GPT Image работает по подписке ChatGPT.",
       imageSearchPlaceholder: "Поиск моделей изображений…",
       imageEmpty: "Подходящих моделей изображений нет",
       chatGptImageHint:
@@ -918,8 +920,9 @@ export default {
       chatGptImageSignIn: "Войдите в OpenAI Codex, чтобы использовать",
       videoTitle: "Выберите модель видео",
       videoDescription:
-        "Найдите видеомодель OpenRouter и выберите ту, что будет использоваться по умолчанию для генерации видео.",
+        "Найдите видеомодель и выберите ту, что будет использоваться по умолчанию для генерации видео.",
       videoSearchPlaceholder: "Поиск видеомоделей…",
+      retainsData: "Провайдер некоторое время хранит запросы и результаты",
       videoEmpty: "Подходящих видеомоделей нет",
       recommended: "Рекомендуется",
       removeFavorite: "Убрать {model} из избранного",
@@ -3479,7 +3482,7 @@ export default {
     },
     videoModel: {
       title: "Не удалось обновить модель видео",
-      description: "Проверьте учётные данные OpenRouter и повторите попытку",
+      description: "Проверьте вход в провайдер и повторите попытку",
     },
     providerDisconnect: {
       title: "Не удалось отключить провайдера",

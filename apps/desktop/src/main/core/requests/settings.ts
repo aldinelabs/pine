@@ -57,6 +57,7 @@ import {
   SET_CONTEXT_COMPACTION_STRATEGY_CHANNEL,
   SET_DIAGNOSTIC_LOGGING_CHANNEL,
   isPineAutoApprovalSettings,
+  normalizeAutoApprovalSettings,
   type PineAutoApprovalSettings,
   type PineCompletionSignalMode,
   type PineContextCompactionRoute,
@@ -178,10 +179,7 @@ export function registerSettingsRequests(core: PineCore): void {
       const parsed = z
         .custom<PineAutoApprovalSettings>(isPineAutoApprovalSettings)
         .parse(request);
-      const normalized = {
-        strategy: parsed.strategy,
-        decisionsModel: parsed.decisionsModel.trim(),
-      };
+      const normalized = normalizeAutoApprovalSettings(parsed);
       await writeAutoApprovalSettings(core.agentDirectory, normalized);
       return normalized;
     },

@@ -13,6 +13,7 @@ import {
   WrenchIcon,
 } from "@lucide/vue";
 import { useVirtualizer } from "@tanstack/vue-virtual";
+import { useMediaQuery } from "@vueuse/core";
 import { injectListboxRootContext, ListboxContent, ListboxItem } from "reka-ui";
 import type { Component, HTMLAttributes } from "vue";
 import { computed, onUnmounted, ref, watch } from "vue";
@@ -81,6 +82,10 @@ const ROW_HEIGHT = {
   action: 32,
   heading: 28,
   model: 50,
+  /** A model row with one more line of small text. */
+  modelWithNotice: 68,
+  /** The same where that text can need two lines. */
+  modelWithNoticeNarrow: 84,
   provider: 50,
   /** A provider row plus 4px clear above and below its border. */
   featuredProvider: 58,
@@ -141,6 +146,7 @@ const listbox = injectListboxRootContext();
 const contentRef = ref<{ $el?: HTMLElement } | null>(null);
 const scrollElement = ref<HTMLElement | null>(null);
 
+const isNarrow = useMediaQuery("(max-width: 639px)");
 const isDecisionsPurpose = computed(() => props.purpose === "decisions");
 const isImagePurpose = computed(() => props.purpose === "image");
 const isVideoPurpose = computed(() => props.purpose === "video");
@@ -200,6 +206,7 @@ function specialGroups<
     name: string;
     providerId: string;
     providerName: string;
+    retainsData?: boolean;
   },
 >(
   models: readonly Model[],
@@ -238,7 +245,11 @@ function specialGroups<
       (model) =>
         ({
           ...row(model),
-          height: ROW_HEIGHT.model,
+          height: model.retainsData
+            ? isNarrow.value
+              ? ROW_HEIGHT.modelWithNoticeNarrow
+              : ROW_HEIGHT.modelWithNotice
+            : ROW_HEIGHT.model,
           id: rowId(group.id, `${model.providerId}:${model.id}`),
           text: modelRowText(model),
         }) as PickerRow,
@@ -560,6 +571,16 @@ function isVideoModelSelected(model: PineVideoModelDescriptor): boolean {
   );
 }
 
+function isDecisionsModelSelected(
+  model: PineDecisionsModelDescriptor,
+): boolean {
+  const { decisionsModel, decisionsProviderId = "openrouter" } =
+    autoApprovalStore.settings;
+  return (
+    decisionsProviderId === model.providerId && decisionsModel === model.id
+  );
+}
+
 function canConfigure(provider: PineProviderDescriptor): boolean {
   return provider.authMethods.length > 0;
 }
@@ -673,6 +694,13 @@ function withSearchReset(action: () => void): void {
             <span class="truncate text-xs font-normal text-muted-foreground">
               {{ imageModelDetail(row.model) }}
             </span>
+            <span
+              v-if="row.model.retainsData"
+              data-testid="model-retains-data"
+              class="line-clamp-2 text-xs text-balance font-normal text-muted-foreground"
+              :title="t('models.picker.retainsData')"
+              >{{ t("models.picker.retainsData") }}</span
+            >
           </span>
         </ListboxItem>
         <ListboxItem
@@ -695,6 +723,13 @@ function withSearchReset(action: () => void): void {
             <span class="truncate text-xs font-normal text-muted-foreground">
               {{ row.model.id }}
             </span>
+            <span
+              v-if="row.model.retainsData"
+              data-testid="model-retains-data"
+              class="line-clamp-2 text-xs text-balance font-normal text-muted-foreground"
+              :title="t('models.picker.retainsData')"
+              >{{ t("models.picker.retainsData") }}</span
+            >
           </span>
         </ListboxItem>
 
@@ -709,7 +744,7 @@ function withSearchReset(action: () => void): void {
           "
         >
           <CheckIcon
-            v-if="autoApprovalStore.settings.decisionsModel === row.model.id"
+            v-if="isDecisionsModelSelected(row.model)"
             aria-hidden="true"
           />
           <ModelIcon v-else :model="row.model">
@@ -722,6 +757,13 @@ function withSearchReset(action: () => void): void {
             <span class="truncate text-xs font-normal text-muted-foreground">{{
               row.model.id
             }}</span>
+            <span
+              v-if="row.model.retainsData"
+              data-testid="model-retains-data"
+              class="line-clamp-2 text-xs text-balance font-normal text-muted-foreground"
+              :title="t('models.picker.retainsData')"
+              >{{ t("models.picker.retainsData") }}</span
+            >
           </span>
         </ListboxItem>
 

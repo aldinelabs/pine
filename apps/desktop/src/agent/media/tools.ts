@@ -28,7 +28,14 @@ import {
   UI_SUBMIT_ARTIFACT_TOOL_NAME,
 } from "../../shared/agent";
 import type { ToolGate } from "../gate";
-import type { PineImageModelSelection } from "../../shared/models";
+import type {
+  PineImageModelSelection,
+  PineVideoModelSelection,
+} from "../../shared/models";
+import { OCTAVO_ACCOUNT_PROVIDER_ID } from "../../shared/octavo";
+import { octavoFailureMessage } from "../../shared/octavoErrors";
+import type { OctavoServices } from "../octavoServices";
+import { KEY_PLACEHOLDER } from "../octavoAccount";
 import {
   DEFAULT_IMAGE_MODEL_ID,
   IMAGE_MODEL_PROVIDER_ID,
@@ -130,6 +137,8 @@ export interface GenerateImageRequest {
   model: ImageModel<ImageApi>;
   prompt: string;
   parameters?: Record<string, unknown>;
+  /** Replaces the global fetch, for a service that signs its own requests. */
+  fetch?: typeof globalThis.fetch;
   signal?: AbortSignal;
 }
 
@@ -152,7 +161,12 @@ export interface MediaGenerationToolOptions {
     | Promise<PineImageModelSelection | undefined>
     | PineImageModelSelection
     | undefined;
-  videoModelId?: () => Promise<string | undefined> | string | undefined;
+  videoModelSelection?: () =>
+    | Promise<PineVideoModelSelection | undefined>
+    | PineVideoModelSelection
+    | undefined;
+  /** Octavo's image and video models; undefined while signed out. */
+  octavo?: () => OctavoServices | undefined;
   /** Agent-owned catalog cache and project-owned durable job directory. */
   videoAgentDir?: string;
   videoJobsDirectory?: string;
@@ -360,7 +374,14 @@ function createGenerateImageTool(options: MediaGenerationToolOptions) {
       const selectedProviderId = selection?.modelId.trim()
         ? selection.providerId
         : IMAGE_MODEL_PROVIDER_ID;
-      const model = imageModel(selectedModelId, selectedProviderId);
+      const viaOctavo = selectedProviderId === OCTAVO_ACCOUNT_PROVIDER_ID;
+      const octavo = viaOctavo ? options.octavo?.() : undefined;
+      if (viaOctavo && !octavo) {
+        throw new Error(octavoFailureMessage({ problem: "signed_out" }));
+      }
+      const model = octavo
+        ? await octavo.imageModel(selectedModelId)
+        : imageModel(selectedModelId, selectedProviderId);
       if (!model) {
         throw new Error(
           `The image model "${selectedModelId}" picked in Pine's settings is not in Pine's image catalog. Ask the user to pick another image model in Pine's settings, then try again.`,
@@ -370,12 +391,14 @@ function createGenerateImageTool(options: MediaGenerationToolOptions) {
 
       const apiKey = subscription
         ? (await options.resolveChatGptAccessToken?.())?.trim()
-        : (await options.resolveApiKey())?.trim();
+        : viaOctavo
+          ? KEY_PLACEHOLDER
+          : (await options.resolveApiKey())?.trim();
       if (!apiKey) {
         throw new Error(
           subscription
             ? "Image generation through ChatGPT is unavailable because Pine is not signed in to OpenAI Codex. Ask the user to sign in to OpenAI Codex under Pine Settings › Models › Manage providers and models, or pick another image model, then try again."
-            : "Image generation is unavailable because OpenRouter is not configured. Ask the user to add an OpenRouter API key or sign in with OpenRouter in Pine's model settings, then try again.",
+            : "Image generation is unavailable because OpenRouter is not configured. Ask the user to add an OpenRouter API key, sign in with OpenRouter, or pick another image model in Pine's model settings, then try again.",
         );
       }
 
@@ -403,7 +426,9 @@ function createGenerateImageTool(options: MediaGenerationToolOptions) {
             : `Generate an image with ${model.name}`,
           evidence: subscription
             ? "This sends the prompt to ChatGPT, outside Pine's project sandbox, and uses the ChatGPT plan's Codex usage instead of money."
-            : "This sends the prompt to OpenRouter's image API, outside Pine's project sandbox, and the request may cost money.",
+            : viaOctavo
+              ? "This sends the prompt to Octavo, outside Pine's project sandbox, and uses the Aldine Account's Octavo allowance or Usage Credits."
+              : "This sends the prompt to OpenRouter's image API, outside Pine's project sandbox, and the request may cost money.",
           signal,
         });
         if (decision.kind === "deny") {
@@ -426,6 +451,7 @@ function createGenerateImageTool(options: MediaGenerationToolOptions) {
         apiKey,
         model,
         prompt: params.prompt,
+        ...(octavo ? { fetch: octavo.mediaFetch } : {}),
         ...(references.length > 0
           ? {
               input: [

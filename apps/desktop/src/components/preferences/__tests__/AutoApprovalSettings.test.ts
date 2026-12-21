@@ -77,6 +77,18 @@ describe("automatic approval preferences", () => {
     expect(store.settings).not.toHaveProperty("confidenceThreshold");
   });
 
+  it("asks to sign in for an Octavo model instead of naming OpenRouter", async () => {
+    getSettings.mockResolvedValue({
+      strategy: "decisions",
+      decisionsModel: "jev",
+      decisionsProviderId: "octavo-account",
+    });
+    const { wrapper } = mountSettings();
+    await flushPromises();
+    expect(wrapper.text()).toContain("登录 Aldine Account");
+    expect(wrapper.text()).not.toContain("尚未配置 OpenRouter");
+  });
+
   it("loads saved settings and opens the Decisions catalog with credential guidance", async () => {
     getSettings.mockResolvedValue({
       ...DEFAULT_AUTO_APPROVAL_SETTINGS,

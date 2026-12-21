@@ -51,7 +51,7 @@ const MAX_RETRY_AFTER_MS = 20_000;
  * Pi wants a key for every provider. The token is put in its place only as a
  * request leaves, so no session, log or error can contain it.
  */
-const KEY_PLACEHOLDER = "aldine-account";
+export const KEY_PLACEHOLDER = "aldine-account";
 /** How Octavo begins the message about a conversation that grew too long. */
 const CONTEXT_TOO_LONG = "context_length_exceeded";
 const NO_PRICE = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
@@ -251,7 +251,7 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
-function failureOf(error: OctavoError): OctavoFailure {
+export function failureOf(error: OctavoError): OctavoFailure {
   if (error.message.startsWith(CONTEXT_TOO_LONG))
     return { problem: CONTEXT_TOO_LONG };
   switch (error.code) {
@@ -278,7 +278,7 @@ function brokenOff(message: string | undefined): string | undefined {
     : undefined;
 }
 
-function accountFailureOf(error: AccountError): OctavoFailure {
+export function accountFailureOf(error: AccountError): OctavoFailure {
   return {
     problem: error.code === "signed-out" ? "signed_out" : "account_unreachable",
   };

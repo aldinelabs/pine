@@ -20,6 +20,7 @@ import type {
 import { isPineThinkingLevel } from "../shared/models";
 import {
   isPineAutoApprovalSettings,
+  normalizeAutoApprovalSettings,
   isPineCompletionSignalMode,
   type PineCompletionSignalMode,
   type PineAutoApprovalSettings,
@@ -257,10 +258,7 @@ export async function readPineAgentSettings(
       ...(webServer ? { webServer } : {}),
       ...(isPineAutoApprovalSettings(settings.autoApproval)
         ? {
-            autoApproval: {
-              strategy: settings.autoApproval.strategy,
-              decisionsModel: settings.autoApproval.decisionsModel,
-            },
+            autoApproval: normalizeAutoApprovalSettings(settings.autoApproval),
           }
         : {}),
       ...(typeof settings.diagnosticLoggingEnabled === "boolean"
@@ -543,7 +541,9 @@ export async function writeAutoApprovalSettings(
 ): Promise<void> {
   if (
     !isPineAutoApprovalSettings(autoApproval) ||
+    // The account's list is only known where its tokens are, in the agent.
     (autoApproval.strategy === "decisions" &&
+      !autoApproval.decisionsProviderId &&
       !(await decisionsModelDescriptors(agentDir)).some(
         (model) => model.id === autoApproval.decisionsModel.trim(),
       ))
@@ -551,10 +551,7 @@ export async function writeAutoApprovalSettings(
     throw new Error("Invalid automatic approval settings.");
   }
   await writePineAgentSettings(agentDir, {
-    autoApproval: {
-      strategy: autoApproval.strategy,
-      decisionsModel: autoApproval.decisionsModel.trim(),
-    },
+    autoApproval: normalizeAutoApprovalSettings(autoApproval),
   });
 }
 

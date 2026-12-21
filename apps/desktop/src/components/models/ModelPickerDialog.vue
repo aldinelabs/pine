@@ -22,6 +22,7 @@ import type {
   PineProviderDescriptor,
 } from "@/shared/models";
 import { useAutoApprovalStore } from "@/stores/autoApproval";
+import { OCTAVO_ACCOUNT_PROVIDER_ID } from "@/shared/octavo";
 import { useModelsStore } from "@/stores/models";
 import CustomModelDialog from "./CustomModelDialog.vue";
 import CustomProviderDialog from "./CustomProviderDialog.vue";
@@ -270,9 +271,13 @@ async function selectDecisionsModel(
 ): Promise<void> {
   try {
     await autoApprovalStore.load();
+    const { strategy } = autoApprovalStore.settings;
     await autoApprovalStore.save({
-      ...autoApprovalStore.settings,
+      strategy,
       decisionsModel: model.id,
+      ...(model.providerId === OCTAVO_ACCOUNT_PROVIDER_ID
+        ? { decisionsProviderId: OCTAVO_ACCOUNT_PROVIDER_ID }
+        : {}),
     });
     emit("update:open", false);
   } catch (error) {

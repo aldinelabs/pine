@@ -1,3 +1,5 @@
+import { OCTAVO_ACCOUNT_PROVIDER_ID } from "../../shared/octavo";
+import { octavoFailureMessage } from "../../shared/octavoErrors";
 import type { PineAutoApprovalSettings } from "../../shared/preferences";
 import type {
   PineApprovalExplanation,
@@ -13,6 +15,8 @@ import {
   parseJudgeRulings,
 } from "./review";
 import { pineIdentityHeaders } from "../clientIdentity";
+import { KEY_PLACEHOLDER } from "../octavoAccount";
+import type { OctavoServices } from "../octavoServices";
 
 const DECISIONS_ENDPOINT = "https://openrouter.ai/api/alpha/decisions";
 const SCREENING_TIMEOUT_MS = 8_000;
@@ -138,7 +142,10 @@ export async function runApprovalReview(options: {
   locale: "zh-CN" | "en-US";
   sessionId: string;
   signal: AbortSignal;
+  /** OpenRouter's key. */
   resolveApiKey: () => Promise<string | undefined>;
+  /** For a model of Octavo's; undefined while signed out. */
+  octavo?: Pick<OctavoServices, "baseUrl" | "fetch">;
   reviewWithModel: (requests: JudgeRequest[]) => Promise<JudgeRuling[]>;
   /** Writes user-facing prose for screened needs_user calls; never re-decides. */
   explainWithModel?: (
@@ -149,18 +156,30 @@ export async function runApprovalReview(options: {
   if (requests.length === 0) return [];
   signal.throwIfAborted();
   let screened: JudgeRuling[] = [];
+  const viaOctavo = settings.decisionsProviderId === OCTAVO_ACCOUNT_PROVIDER_ID;
   if (settings.strategy === "decisions") {
     let failure: string | undefined;
     let actualModelId = settings.decisionsModel;
     const deferred = new Set<string>();
     try {
-      const apiKey = (await options.resolveApiKey())?.trim();
+      if (viaOctavo && !options.octavo)
+        throw new Error(octavoFailureMessage({ problem: "signed_out" }));
+      const apiKey = viaOctavo
+        ? KEY_PLACEHOLDER
+        : (await options.resolveApiKey())?.trim();
       signal.throwIfAborted();
       if (apiKey) {
-        const response = await fetch(DECISIONS_ENDPOINT, {
+        const service =
+          viaOctavo && options.octavo
+            ? {
+                url: `${options.octavo.baseUrl}/decisions`,
+                fetch: options.octavo.fetch,
+              }
+            : { url: DECISIONS_ENDPOINT, fetch };
+        const response = await service.fetch(service.url, {
           method: "POST",
           headers: {
-            ...pineIdentityHeaders({ provider: "openrouter" }),
+            ...pineIdentityHeaders({ baseUrl: service.url }),
             Authorization: `Bearer ${apiKey}`,
             "Content-Type": "application/json",
           },
@@ -238,7 +257,7 @@ export async function runApprovalReview(options: {
               : "decisionsNoAnswer";
       request.onReview?.({
         kind: "decisions",
-        providerId: "openrouter",
+        providerId: viaOctavo ? OCTAVO_ACCOUNT_PROVIDER_ID : "openrouter",
         modelId: actualModelId,
         outcome: ruling?.verdict ?? (needsReview ? "fallback" : "error"),
         reason:

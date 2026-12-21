@@ -134,7 +134,7 @@ export async function generateImagesViaEndpoint(
     if (!response.ok) {
       throw new Error(
         providerErrorMessage(raw) ??
-          `OpenRouter returned HTTP ${response.status}.`,
+          `The image service returned HTTP ${response.status}.`,
       );
     }
 

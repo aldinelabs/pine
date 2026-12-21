@@ -735,6 +735,8 @@ export default {
     decisionsModel: "Decisions 初篩模型",
     selectDecisionsModel: "選擇模型",
     autoApprovalHelp: "關於自動審批路徑",
+    decisionsSignedOut:
+      "登入 Aldine Account 後才能使用這個 Octavo 模型；登入前使用大模型審批。",
     decisionsCredentialMissing:
       "尚未配置 OpenRouter，可在{link}中新增憑據；配置前使用大模型審批。",
     utilityModel: "標題產生模型",
@@ -840,21 +842,20 @@ export default {
       browse: "瀏覽所有模型…",
       contextWindow: "上下文視窗：{tokens}",
       decisionsTitle: "選擇 Decisions 模型",
-      decisionsDescription:
-        "從 Decisions 模型目錄選擇初篩模型，使用 OpenRouter 憑據。",
+      decisionsDescription: "選擇在審批模型之前初篩工具呼叫的模型。",
       decisionsSearchPlaceholder: "搜尋 Decisions 模型",
       decisionsEmpty: "沒有匹配的 Decisions 模型",
       imageTitle: "選擇影象模型",
       imageDescription:
-        "設定影象產生使用的預設模型：OpenRouter 的影象模型，或 ChatGPT 訂閱裡的 GPT Image。",
+        "設定影象產生使用的預設模型。GPT Image 使用 ChatGPT 訂閱。",
       imageSearchPlaceholder: "搜尋影象模型…",
       imageEmpty: "沒有匹配的影象模型",
       chatGptImageHint: "ChatGPT 訂閱裡的最新模型 · 消耗 Codex 用量",
       chatGptImageSignIn: "登入 OpenAI Codex 後即可使用",
       videoTitle: "選擇影片模型",
-      videoDescription:
-        "在 OpenRouter 的影片模型中搜尋，並設定影片產生使用的預設模型。",
+      videoDescription: "搜尋影片模型，並設定影片產生使用的預設模型。",
       videoSearchPlaceholder: "搜尋影片模型…",
+      retainsData: "供應商會保留提示詞和產生的內容一段時間",
       videoEmpty: "沒有匹配的影片模型",
       recommended: "推薦",
       removeFavorite: "取消收藏 {model}",
@@ -3312,7 +3313,7 @@ export default {
     },
     videoModel: {
       title: "無法更新影片模型",
-      description: "請檢查 OpenRouter 憑據後重試",
+      description: "請檢查服務的登入狀態後重試",
     },
     providerDisconnect: {
       title: "無法解綁模型服務",

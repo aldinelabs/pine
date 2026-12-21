@@ -34,7 +34,10 @@ beforeEach(async () => {
     getGate: () => ({ reviewPrivilegedCall: review }) as unknown as ToolGate,
     resolveApiKey: () => Promise.resolve("secret-test"),
     authorizeWrite: (target) => Promise.resolve(target),
-    videoModelId: () => "test/video",
+    videoModelSelection: () => ({
+      modelId: "test/video",
+      providerId: "openrouter",
+    }),
     resolveImageReference: vi.fn().mockResolvedValue({
       type: "image",
       mimeType: "image/png",
@@ -135,7 +138,7 @@ describe("video tools", () => {
   });
 
   it("requires the user to select a model", async () => {
-    options.videoModelId = () => undefined;
+    options.videoModelSelection = () => undefined;
     await expect(
       execute("generate_video", { prompt: "River" }),
     ).rejects.toThrow("Choose a video");
@@ -281,7 +284,10 @@ it("lists current capabilities and the selected model without generating", async
 
 it("continues a completed job on its original model after settings change", async () => {
   await execute("generate_video", { prompt: "River" });
-  options.videoModelId = () => "other/model";
+  options.videoModelSelection = () => ({
+    modelId: "other/model",
+    providerId: "openrouter",
+  });
   await execute("generate_video", {
     prompt: "Continue the river",
     previous_job_id: "job-1",

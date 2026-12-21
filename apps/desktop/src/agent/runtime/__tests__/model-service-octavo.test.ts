@@ -9,7 +9,8 @@ import { PineModelService } from "../model-service";
 vi.mock("../decisions-models", () => ({
   decisionsModelDescriptors: vi.fn(() => Promise.resolve([])),
 }));
-vi.mock("../../media/video-models", () => ({
+vi.mock("../../media/video-models", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../media/video-models")>()),
   videoModelDescriptors: vi.fn(() => Promise.resolve([])),
 }));
 
@@ -554,5 +555,42 @@ describe("Octavo usage", () => {
       status: "not-connected",
     });
     expect(requests.some(({ url }) => url.includes("aldine.cn"))).toBe(false);
+  });
+});
+
+describe("Octavo's other models for a signed-in account", () => {
+  it("lists them first, keeps a choice, and drops both on signing out", async () => {
+    const image = {
+      id: "fish-image",
+      name: "Fish Image",
+      architecture: { output_modalities: ["image"] },
+    };
+    respond = (url) =>
+      json({ data: url.endsWith("output_modalities=image") ? [image] : [] });
+    await service.setOctavoAccount({
+      octavoUrl: "https://octavo.test",
+      accessToken: () => Promise.resolve("token"),
+    });
+    const choice = { modelId: "fish-image", providerId: "octavo-account" };
+    await service.selectImageModel(agentDir, choice);
+    await expect(
+      service.selectImageModel(agentDir, { ...choice, modelId: "gone" }),
+    ).rejects.toThrow("not found");
+
+    const catalog = await service.getModelCatalog(agentDir);
+    expect(catalog.imageModels?.[0]).toMatchObject({
+      id: "fish-image",
+      providerId: "octavo-account",
+    });
+    expect(catalog.imageSelection).toEqual(choice);
+
+    await service.setOctavoAccount(undefined);
+    const after = await service.getModelCatalog(agentDir);
+    expect(after.imageSelection).toBeUndefined();
+    expect(
+      after.imageModels?.some(
+        ({ providerId }) => providerId === "octavo-account",
+      ),
+    ).toBe(false);
   });
 });

@@ -26,12 +26,18 @@ import {
 } from "../../shared/agent";
 import {
   downloadVideo,
+  openRouterVideos,
   pollVideo,
   submitVideo,
   type VideoJobStatus,
+  type VideoService,
 } from "./openrouter-videos";
 import { videoModelDescriptors, record } from "./video-models";
 import type { MediaGenerationToolOptions } from "./tools";
+import { OCTAVO_ACCOUNT_PROVIDER_ID } from "../../shared/octavo";
+import { octavoFailureMessage } from "../../shared/octavoErrors";
+import { KEY_PLACEHOLDER } from "../octavoAccount";
+import { OctavoServiceError } from "../octavoServices";
 
 export const GENERATE_VIDEO_TOOL_NAME = "generate_video";
 export const GET_VIDEO_GENERATION_TOOL_NAME = "get_video_generation";
@@ -53,6 +59,8 @@ const getParams = Type.Object(
 interface SavedJob {
   id: string;
   model: string;
+  /** Whose model it is; absent for OpenRouter. */
+  providerId?: string;
   target: string;
   status: VideoJobStatus["status"] | "submitting" | "submission_unknown";
   createdAt: string;
@@ -97,15 +105,36 @@ export function createVideoTools(options: MediaGenerationToolOptions) {
       throw new Error("Invalid saved video job.");
     return value as unknown as SavedJob;
   };
-  const apiKey = async () => {
+  const signedIn = () => {
+    const octavo = options.octavo?.();
+    if (!octavo)
+      throw new Error(octavoFailureMessage({ problem: "signed_out" }));
+    return octavo;
+  };
+  const serviceOf = async (providerId?: string): Promise<VideoService> => {
+    if (providerId === OCTAVO_ACCOUNT_PROVIDER_ID) {
+      const octavo = signedIn();
+      return {
+        name: "Octavo",
+        endpoint: `${octavo.baseUrl}/videos`,
+        apiKey: KEY_PLACEHOLDER,
+        fetch: octavo.mediaFetch,
+      };
+    }
     const key = (await options.resolveApiKey())?.trim();
     if (!key)
       throw new Error(
-        "Video generation is unavailable because OpenRouter is not configured. Ask the user to add an OpenRouter API key or sign in with OpenRouter in Pine's model settings, then try again.",
+        "Video generation is unavailable because OpenRouter is not configured. Ask the user to add an OpenRouter API key, sign in with OpenRouter, or pick another video model in Pine's model settings, then try again.",
       );
-    return key;
+    return openRouterVideos(key);
   };
-  const finish = async (saved: SavedJob, key: string, signal?: AbortSignal) => {
+  const openRouterModels = () =>
+    videoModelDescriptors(options.videoAgentDir ?? directory, { force: true });
+  const finish = async (
+    saved: SavedJob,
+    service: VideoService,
+    signal?: AbortSignal,
+  ) => {
     if (saved.file) {
       const target = await options.authorizeWrite(saved.target);
       try {
@@ -119,13 +148,13 @@ export function createVideoTools(options: MediaGenerationToolOptions) {
         if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
       }
     }
-    const job = await pollVideo(saved.id, { apiKey: key, signal });
+    const job = await pollVideo(saved.id, { service, signal });
     Object.assign(saved, job);
     await save(saved);
     if (job.status === "completed") {
       const target = await options.authorizeWrite(saved.target);
       saved.file = await withFileMutationQueue(target, () =>
-        downloadVideo(job.id, target, { apiKey: key, signal }),
+        downloadVideo(job.id, target, { service, signal }),
       );
       await save(saved);
       return result(
@@ -152,33 +181,35 @@ export function createVideoTools(options: MediaGenerationToolOptions) {
       name: GENERATE_VIDEO_TOOL_NAME,
       label: "Generate Video",
       description:
-        "Generate, edit, extend or upscale one MP4 video through OpenRouter, on the video model selected in Pine's settings; with previous_job_id, the original job's model is kept. Call list_video_models first to see what the model supports. The call submits one billable job, may cost money, and is reviewed like other privileged actions unless the permission mode is YOLO. It waits up to ten minutes for the result and saves the MP4. Interrupting it stops only the local wait, not the generation in the cloud: resume with get_video_generation and never submit an interrupted job again.",
+        "Generate, edit, extend or upscale one MP4 video on the video model selected in Pine's settings; with previous_job_id, the original job's model is kept. Call list_video_models first to see what the model supports. The call submits one billable job, may cost money, and is reviewed like other privileged actions unless the permission mode is YOLO. It waits up to ten minutes for the result and saves the MP4. Interrupting it stops only the local wait, not the generation in the cloud: resume with get_video_generation and never submit an interrupted job again.",
       parameters: generateVideoParams,
       prepareArguments: (args) => args as Static<typeof generateVideoParams>,
       executionMode: "sequential",
       execute: async (toolCallId, params, signal, onUpdate) => {
-        const key = await apiKey();
         const previous = params.previous_job_id
           ? await read(params.previous_job_id)
           : undefined;
+        const selection = previous
+          ? { modelId: previous.model, providerId: previous.providerId }
+          : await options.videoModelSelection?.();
+        const service = await serviceOf(selection?.providerId);
         if (
           previous &&
-          (await pollVideo(previous.id, { apiKey: key, signal })).status !==
+          (await pollVideo(previous.id, { service, signal })).status !==
             "completed"
         )
           throw new Error(
             "previous_job_id must name a completed video job. Check its status with get_video_generation.",
           );
-        const modelId = previous?.model ?? (await options.videoModelId?.());
+        const modelId = selection?.modelId;
         if (!modelId)
           throw new Error(
             "Choose a video generation model in Pine settings first: no video model is selected. Ask the user to pick one, then try again.",
           );
-        const models = await videoModelDescriptors(
-          options.videoAgentDir ?? directory,
-          { force: true },
-        );
-        const model = models.find((item) => item.id === modelId);
+        const viaOctavo = selection.providerId === OCTAVO_ACCOUNT_PROVIDER_ID;
+        const model = viaOctavo
+          ? await signedIn().find("video", modelId)
+          : (await openRouterModels()).find((item) => item.id === modelId);
         if (!model)
           throw new Error(
             "The video model selected in Pine's settings is unavailable. Ask the user to choose another one there, then try again.",
@@ -208,7 +239,7 @@ export function createVideoTools(options: MediaGenerationToolOptions) {
             toolName: GENERATE_VIDEO_TOOL_NAME,
             subject: `${model.name}: ${params.prompt ?? "Input media generation"}`,
             description: `Generate a video with ${model.name}`,
-            evidence: `Sends the prompt and supplied media to OpenRouter and may cost money. Parameters: ${JSON.stringify({ duration: params.duration, resolution: params.resolution, aspect_ratio: params.aspect_ratio, size: params.size, generate_audio: params.generate_audio, seed: params.seed, previous_job_id: params.previous_job_id, upscale_factor: params.upscale_factor, creativity: params.creativity, provider: params.provider, frameCount: params.frame_images?.length ?? Number(!!params.first_frame) + Number(!!params.last_frame), referenceCount: params.input_references?.length ?? 0 })}. Stopping local waiting does not cancel cloud billing.`,
+            evidence: `Sends the prompt and supplied media to ${viaOctavo ? "Octavo and uses the Aldine Account's Octavo allowance or Usage Credits" : "OpenRouter and may cost money"}. Parameters: ${JSON.stringify({ duration: params.duration, resolution: params.resolution, aspect_ratio: params.aspect_ratio, size: params.size, generate_audio: params.generate_audio, seed: params.seed, previous_job_id: params.previous_job_id, upscale_factor: params.upscale_factor, creativity: params.creativity, provider: params.provider, frameCount: params.frame_images?.length ?? Number(!!params.first_frame) + Number(!!params.last_frame), referenceCount: params.input_references?.length ?? 0 })}. Stopping local waiting does not cancel cloud billing.`,
             signal,
           });
           if (decision.kind === "deny")
@@ -222,6 +253,7 @@ export function createVideoTools(options: MediaGenerationToolOptions) {
         const intent: SavedJob = {
           id: `request-${randomUUID()}`,
           model: modelId,
+          ...(viaOctavo ? { providerId: OCTAVO_ACCOUNT_PROVIDER_ID } : {}),
           target,
           status: "submitting",
           createdAt: new Date().toISOString(),
@@ -230,12 +262,16 @@ export function createVideoTools(options: MediaGenerationToolOptions) {
         await save(intent);
         let job: VideoJobStatus;
         try {
-          job = await submitVideo(body, { apiKey: key, signal });
+          job = await submitVideo(body, { service, signal });
         } catch (error) {
+          if (error instanceof OctavoServiceError && error.refused) {
+            await rm(filePath(intent.id), { force: true });
+            throw error;
+          }
           intent.status = "submission_unknown";
           await save(intent);
           throw new Error(
-            `Pine could not confirm the video submission, so it may already be billed. Do not submit again on your own; ask the user to check their OpenRouter activity first. Local request: ${intent.id}. ${error instanceof Error ? error.message : String(error)}`,
+            `Pine could not confirm the video submission, so it may already be billed. Do not submit again on your own; ask the user to check their ${service.name} usage first. Local request: ${intent.id}. ${error instanceof Error ? error.message : String(error)}`,
           );
         }
         const saved: SavedJob = { ...intent, ...job };
@@ -256,7 +292,7 @@ export function createVideoTools(options: MediaGenerationToolOptions) {
         try {
           const deadline = Date.now() + 10 * 60_000;
           while (true) {
-            const response = await finish(saved, key, signal);
+            const response = await finish(saved, service, signal);
             onUpdate?.(response);
             if (saved.status !== "pending" && saved.status !== "in_progress")
               return response;
@@ -274,27 +310,35 @@ export function createVideoTools(options: MediaGenerationToolOptions) {
       name: LIST_VIDEO_MODELS_TOOL_NAME,
       label: "Inspect Video Models",
       description:
-        "List OpenRouter's video models with their capabilities, and the model selected in Pine's settings. Call it before generate_video. For each model it gives supported frame types, durations, resolutions, aspect ratios and sizes, whether audio and seed are supported, upscaling controls, allowed provider option keys, and pricing. A capability the catalog leaves out is unknown, not guaranteed either way. The catalog does not cover provider slugs and option nesting, or which providers accept references and continuation; those follow the provider's documentation.",
+        "List the video models of the user's services with their capabilities, and the model selected in Pine's settings. Call it before generate_video. For each model it gives supported frame types, durations, resolutions, aspect ratios and sizes, whether audio and seed are supported, upscaling controls, allowed provider option keys, and pricing. A capability the catalog leaves out is unknown, not guaranteed either way. The catalog does not cover provider slugs and option nesting, or which providers accept references and continuation; those follow the provider's documentation.",
       parameters: Type.Object({}, { additionalProperties: false }),
       prepareArguments: () => ({}),
       executionMode: "sequential",
       execute: async () => {
-        const models = await videoModelDescriptors(
-          options.videoAgentDir ?? directory,
-          { force: true },
-        );
-        const selectedModelId = await options.videoModelId?.();
-        return result(JSON.stringify({ selectedModelId, models }), {
-          selectedModelId,
+        const octavo = options.octavo?.();
+        await octavo?.refresh();
+        const offered = octavo?.models.video ?? [];
+        const models = [
+          ...offered,
+          ...(await openRouterModels().catch((error: unknown) => {
+            if (offered.length === 0) throw error;
+            return [];
+          })),
+        ];
+        const selection = await options.videoModelSelection?.();
+        const details = {
+          selectedModelId: selection?.modelId,
+          selectedProviderId: selection?.providerId,
           models,
-        });
+        };
+        return result(JSON.stringify(details), details);
       },
     }),
     defineTool({
       name: GET_VIDEO_GENERATION_TOOL_NAME,
       label: "Check Video Generation",
       description:
-        "List this project's saved video jobs, or check one by job_id and download it once it is complete. It never submits a generation. Use it after an interruption, timeout or restart, and check a pending job about every 30 seconds. A job with status submission_unknown may already be billed: never submit it again on your own; tell the user and let them check their OpenRouter activity.",
+        "List this project's saved video jobs, or check one by job_id and download it once it is complete. It never submits a generation. Use it after an interruption, timeout or restart, and check a pending job about every 30 seconds. A job with status submission_unknown may already be billed: never submit it again on your own; tell the user and let them check their usage with the service that ran it.",
       parameters: getParams,
       prepareArguments: (args) => args as Static<typeof getParams>,
       executionMode: "sequential",
@@ -317,7 +361,7 @@ export function createVideoTools(options: MediaGenerationToolOptions) {
         const saved = await read(params.job_id);
         if (saved.id.startsWith("request-"))
           return result(JSON.stringify(saved), { ...saved });
-        return finish(saved, await apiKey(), signal);
+        return finish(saved, await serviceOf(saved.providerId), signal);
       },
     }),
   ];

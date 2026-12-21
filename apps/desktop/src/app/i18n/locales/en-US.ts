@@ -791,6 +791,8 @@ export default {
     decisionsModel: "Decisions screening model",
     selectDecisionsModel: "Choose model",
     autoApprovalHelp: "About automatic approval paths",
+    decisionsSignedOut:
+      "Sign in to your Aldine Account to use this Octavo model; model review is used until then.",
     decisionsCredentialMissing:
       "OpenRouter is not configured. Add a credential in {link}; model review is used until then.",
     utilityModel: "Title generation model",
@@ -902,20 +904,21 @@ export default {
       contextWindow: "Context window: {tokens}",
       decisionsTitle: "Choose a Decisions model",
       decisionsDescription:
-        "Choose a screening model from the Decisions catalog using your OpenRouter credential.",
+        "Choose the model that screens tool calls before the approval model.",
       decisionsSearchPlaceholder: "Search Decisions models",
       decisionsEmpty: "No matching Decisions models",
       imageTitle: "Choose an image model",
       imageDescription:
-        "Pick the default for image generation: an OpenRouter image model, or GPT Image on your ChatGPT plan.",
+        "Pick the default model for image generation. GPT Image runs on your ChatGPT plan.",
       imageSearchPlaceholder: "Search image models…",
       imageEmpty: "No matching image models",
       chatGptImageHint: "Newest model on your ChatGPT plan · uses Codex usage",
       chatGptImageSignIn: "Sign in to OpenAI Codex to use it",
       videoTitle: "Choose a video model",
       videoDescription:
-        "Search OpenRouter's video models and pick the default for video generation.",
+        "Search the video models and pick the default for video generation.",
       videoSearchPlaceholder: "Search video models…",
+      retainsData: "The provider keeps prompts and results for a time",
       videoEmpty: "No matching video models",
       recommended: "Recommended",
       removeFavorite: "Remove {model} from favorites",
@@ -3438,7 +3441,7 @@ export default {
     },
     videoModel: {
       title: "Unable to update video model",
-      description: "Check the OpenRouter credential and try again",
+      description: "Check the provider sign-in and try again",
     },
     providerDisconnect: {
       title: "Unable to disconnect provider",

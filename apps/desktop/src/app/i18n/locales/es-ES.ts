@@ -805,6 +805,8 @@ export default {
     decisionsModel: "Modelo de filtrado de Decisions",
     selectDecisionsModel: "Elegir modelo",
     autoApprovalHelp: "Acerca de las vías de aprobación automática",
+    decisionsSignedOut:
+      "Inicia sesión en tu Aldine Account para usar este modelo de Octavo; mientras tanto se usa la revisión por modelo.",
     decisionsCredentialMissing:
       "OpenRouter no está configurado. Añade una credencial en {link}; mientras tanto se usa la revisión por modelo.",
     utilityModel: "Modelo de generación de títulos",
@@ -916,12 +918,12 @@ export default {
       contextWindow: "Ventana de contexto: {tokens}",
       decisionsTitle: "Elige un modelo de Decisions",
       decisionsDescription:
-        "Elige un modelo de filtrado del catálogo de Decisions con tu credencial de OpenRouter.",
+        "Elige el modelo que filtra las llamadas a herramientas antes del modelo de aprobación.",
       decisionsSearchPlaceholder: "Buscar modelos de Decisions",
       decisionsEmpty: "No hay modelos de Decisions que coincidan",
       imageTitle: "Elige un modelo de imagen",
       imageDescription:
-        "Elige el modelo predeterminado para generar imágenes: un modelo de imagen de OpenRouter o GPT Image con tu plan de ChatGPT.",
+        "Elige el modelo predeterminado para generar imágenes. GPT Image usa tu plan de ChatGPT.",
       imageSearchPlaceholder: "Buscar modelos de imagen…",
       imageEmpty: "No hay modelos de imagen que coincidan",
       chatGptImageHint:
@@ -929,8 +931,9 @@ export default {
       chatGptImageSignIn: "Inicia sesión en OpenAI Codex para usarlo",
       videoTitle: "Elige un modelo de vídeo",
       videoDescription:
-        "Busca entre los modelos de vídeo de OpenRouter y elige el predeterminado para generar vídeos.",
+        "Busca entre los modelos de vídeo y elige el predeterminado para generar vídeos.",
       videoSearchPlaceholder: "Buscar modelos de vídeo…",
+      retainsData: "El proveedor conserva los prompts y resultados un tiempo",
       videoEmpty: "No hay modelos de vídeo que coincidan",
       recommended: "Recomendado",
       removeFavorite: "Quitar {model} de favoritos",
@@ -3515,7 +3518,8 @@ export default {
     },
     videoModel: {
       title: "No se puede actualizar el modelo de vídeo",
-      description: "Comprueba la credencial de OpenRouter e inténtalo de nuevo",
+      description:
+        "Comprueba el inicio de sesión del proveedor e inténtalo de nuevo",
     },
     providerDisconnect: {
       title: "No se puede desconectar el proveedor",

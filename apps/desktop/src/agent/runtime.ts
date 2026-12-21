@@ -2285,8 +2285,9 @@ export class PineAgentRuntime {
               );
               this.syncActiveTools(live);
             },
-            videoModelId: async () =>
-              (await readPineAgentSettings(live.agentDir)).videoModel?.modelId,
+            octavo: () => this.modelService.octavoServices,
+            videoModelSelection: async () =>
+              (await readPineAgentSettings(live.agentDir)).videoModel,
             imageModelSelection: async () =>
               effectiveImageModelSelection(
                 (await readPineAgentSettings(live.agentDir)).imageModel,
@@ -2297,6 +2298,7 @@ export class PineAgentRuntime {
                   openRouter: modelRuntime.hasConfiguredAuth(
                     IMAGE_MODEL_PROVIDER_ID,
                   ),
+                  octavo: this.modelService.octavoServices !== undefined,
                 },
               ),
             resolveOpenRouterApiKey: async () =>
@@ -3664,6 +3666,7 @@ export class PineAgentRuntime {
             await this.getModelRuntime(live.agentDir)
           ).getAuth("openrouter")
         )?.auth.apiKey,
+      octavo: this.modelService.octavoServices,
       reviewWithModel: (pending) =>
         this.runModelJudge(live, pending, signal, profile),
       ...(live.approvalMode !== "autonomous"

@@ -87,7 +87,11 @@ export {
 } from "./bash-execution";
 import type { ToolGate } from "./gate";
 import type { PineApprovalMode } from "../shared/agent";
-import type { PineImageModelSelection } from "../shared/models";
+import type {
+  PineImageModelSelection,
+  PineVideoModelSelection,
+} from "../shared/models";
+import type { OctavoServices } from "./octavoServices";
 import { resolveImageReference } from "./media/image-input";
 import { createReadMediaTool } from "./media/native-media";
 import type {
@@ -360,7 +364,12 @@ export interface PineMediaGenerationContext {
   /** Resolves the ChatGPT (OpenAI Codex) access token; undefined when signed out. */
   resolveChatGptAccessToken?(): Promise<string | undefined>;
   /** Media models selected in Pine settings. */
-  videoModelId?(): Promise<string | undefined> | string | undefined;
+  videoModelSelection?():
+    | Promise<PineVideoModelSelection | undefined>
+    | PineVideoModelSelection
+    | undefined;
+  /** Octavo's image and video models; undefined while signed out. */
+  octavo?(): OctavoServices | undefined;
   imageModelSelection?():
     | Promise<PineImageModelSelection | undefined>
     | PineImageModelSelection
@@ -1086,7 +1095,8 @@ Presenting does not add the file to the session's artifacts. Submit deliverables
     getApprovalMode,
     getGate,
     imageModelSelection,
-    videoModelId: () => mediaGeneration?.videoModelId?.(),
+    videoModelSelection: () => mediaGeneration?.videoModelSelection?.(),
+    octavo: () => mediaGeneration?.octavo?.(),
     videoAgentDir: location.agentDir,
     readVideoReferenceFile: async (target) =>
       readFile(await policy.authorize(target, "read")),

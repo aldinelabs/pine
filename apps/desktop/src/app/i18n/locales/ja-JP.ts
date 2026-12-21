@@ -803,6 +803,8 @@ export default {
     decisionsModel: "Decisions 振り分けモデル",
     selectDecisionsModel: "モデルを選択",
     autoApprovalHelp: "自動承認の経路について",
+    decisionsSignedOut:
+      "この Octavo モデルを使うには Aldine Account にサインインしてください。それまではモデルによるレビューが使用されます。",
     decisionsCredentialMissing:
       "OpenRouter が設定されていません。{link}で認証情報を追加してください。それまではモデルによるレビューが使用されます。",
     utilityModel: "タイトル生成用モデル",
@@ -913,20 +915,20 @@ export default {
       contextWindow: "コンテキストウィンドウ：{tokens}",
       decisionsTitle: "Decisions モデルを選択",
       decisionsDescription:
-        "OpenRouter の認証情報を使い、Decisions カタログから振り分け用モデルを選択します。",
+        "承認モデルの前にツール呼び出しを振り分けるモデルを選択します。",
       decisionsSearchPlaceholder: "Decisions モデルを検索",
       decisionsEmpty: "一致する Decisions モデルがありません",
       imageTitle: "画像モデルを選択",
       imageDescription:
-        "画像生成の既定モデルを選びます。OpenRouter の画像モデルか、ChatGPT プランの GPT Image を選べます。",
+        "画像生成の既定モデルを選びます。GPT Image は ChatGPT プランを使用します。",
       imageSearchPlaceholder: "画像モデルを検索…",
       imageEmpty: "一致する画像モデルがありません",
       chatGptImageHint: "ChatGPT プランの最新モデル · Codex 使用量を消費",
       chatGptImageSignIn: "OpenAI Codex にサインインすると使えます",
       videoTitle: "動画モデルを選択",
-      videoDescription:
-        "OpenRouter の動画モデルを検索し、動画生成の既定モデルを選びます。",
+      videoDescription: "動画モデルを検索し、動画生成の既定モデルを選びます。",
       videoSearchPlaceholder: "動画モデルを検索…",
+      retainsData: "提供元がプロンプトと生成結果を一定期間保持します",
       videoEmpty: "一致する動画モデルがありません",
       recommended: "おすすめ",
       removeFavorite: "{model} をお気に入りから削除",
@@ -3481,7 +3483,8 @@ export default {
     },
     videoModel: {
       title: "動画モデルを更新できません",
-      description: "OpenRouter の認証情報を確認して、もう一度お試しください",
+      description:
+        "プロバイダのサインイン状態を確認して、もう一度お試しください",
     },
     providerDisconnect: {
       title: "プロバイダの接続を解除できません",

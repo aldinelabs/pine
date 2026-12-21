@@ -106,7 +106,7 @@ export const generateVideoParams = Type.Object(
         {
           maxItems: 2,
           description:
-            "Exact first and last frames in OpenRouter's format. Do not combine with first_frame, last_frame or input_references.",
+            "Exact first and last frames as separate image entries. Do not combine with first_frame, last_frame or input_references.",
         },
       ),
     ),
@@ -150,7 +150,7 @@ export const generateVideoParams = Type.Object(
         {
           additionalProperties: false,
           description:
-            "OpenRouter provider.options, keyed by provider slug; only the options of the provider that serves the request apply. Allowed keys come from list_video_models, nested as the provider expects (e.g. google-vertex.parameters.negativePrompt). Put local file references in frame_images or input_references, not here.",
+            "Provider-specific options, keyed by provider slug; only the options of the provider that serves the request apply. Allowed keys come from list_video_models, nested as the provider expects (e.g. google-vertex.parameters.negativePrompt). Put local file references in frame_images or input_references, not here.",
         },
       ),
     ),
@@ -167,7 +167,7 @@ export const generateVideoParams = Type.Object(
 );
 export type GenerateVideoParams = Static<typeof generateVideoParams>;
 
-/** Validate advertised capabilities, leaving unspecified provider capabilities to OpenRouter. */
+/** Validate advertised capabilities, leaving unspecified provider capabilities to the service. */
 export function validateVideoParameters(
   params: GenerateVideoParams,
   model: PineVideoModelDescriptor,

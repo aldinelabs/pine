@@ -785,6 +785,8 @@ export default {
     decisionsModel: "Decisions 선별 모델",
     selectDecisionsModel: "모델 선택",
     autoApprovalHelp: "자동 승인 경로 정보",
+    decisionsSignedOut:
+      "이 Octavo 모델을 사용하려면 Aldine Account에 로그인하세요. 그때까지는 모델 검토가 사용됩니다.",
     decisionsCredentialMissing:
       "OpenRouter가 구성되지 않았습니다. {link}에서 자격 증명을 추가하세요. 그때까지는 모델 검토가 사용됩니다.",
     utilityModel: "제목 생성 모델",
@@ -895,20 +897,21 @@ export default {
       contextWindow: "컨텍스트 윈도우: {tokens}",
       decisionsTitle: "Decisions 모델 선택",
       decisionsDescription:
-        "OpenRouter 자격 증명을 사용해 Decisions 카탈로그에서 선별 모델을 선택하세요.",
+        "승인 모델보다 먼저 도구 호출을 선별할 모델을 선택하세요.",
       decisionsSearchPlaceholder: "Decisions 모델 검색",
       decisionsEmpty: "일치하는 Decisions 모델이 없습니다",
       imageTitle: "이미지 모델 선택",
       imageDescription:
-        "이미지 생성의 기본 모델을 선택하세요. OpenRouter 이미지 모델이나 ChatGPT 요금제의 GPT Image를 고를 수 있습니다.",
+        "이미지 생성의 기본 모델을 선택하세요. GPT Image는 ChatGPT 요금제를 사용합니다.",
       imageSearchPlaceholder: "이미지 모델 검색…",
       imageEmpty: "일치하는 이미지 모델이 없습니다",
       chatGptImageHint: "ChatGPT 요금제의 최신 모델 · Codex 사용량 차감",
       chatGptImageSignIn: "OpenAI Codex에 로그인하면 사용할 수 있습니다",
       videoTitle: "동영상 모델 선택",
       videoDescription:
-        "OpenRouter의 동영상 모델을 검색하고 동영상 생성의 기본 모델을 선택하세요.",
+        "동영상 모델을 검색하고 동영상 생성의 기본 모델을 선택하세요.",
       videoSearchPlaceholder: "동영상 모델 검색…",
+      retainsData: "제공자가 프롬프트와 생성 결과를 일정 기간 보관합니다",
       videoEmpty: "일치하는 동영상 모델이 없습니다",
       recommended: "추천",
       removeFavorite: "{model} 즐겨찾기에서 제거",
@@ -3432,7 +3435,7 @@ export default {
     },
     videoModel: {
       title: "동영상 모델을 업데이트할 수 없습니다",
-      description: "OpenRouter 자격 증명을 확인한 후 다시 시도하세요",
+      description: "제공자 로그인 상태를 확인한 후 다시 시도하세요",
     },
     providerDisconnect: {
       title: "제공자 연결을 해제할 수 없습니다",

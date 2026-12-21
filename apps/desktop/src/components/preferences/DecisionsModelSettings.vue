@@ -5,6 +5,7 @@ import { handleError } from "@/app/errors/errorHandler";
 import ModelPickerDialog from "@/components/models/ModelPickerDialog.vue";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldTitle } from "@/components/ui/field";
+import { isOctavoProvider } from "@/shared/octavo";
 import { useAutoApprovalStore } from "@/stores/autoApproval";
 import { useModelsStore } from "@/stores/models";
 import SettingsLink from "./SettingsLink.vue";
@@ -22,15 +23,20 @@ const disabled = computed(
     store.isSaving ||
     loadFailed.value,
 );
-const openRouterConfigured = computed(() =>
+const providerId = computed(
+  () => store.settings.decisionsProviderId ?? "openrouter",
+);
+const isConfigured = computed(() =>
   modelsStore.providers.some(
-    (provider) => provider.id === "openrouter" && provider.configured,
+    (provider) => provider.id === providerId.value && provider.configured,
   ),
 );
 const modelName = computed(
   () =>
     modelsStore.decisionsModels.find(
-      (model) => model.id === store.settings.decisionsModel,
+      (model) =>
+        model.providerId === providerId.value &&
+        model.id === store.settings.decisionsModel,
     )?.name ?? store.settings.decisionsModel,
 );
 
@@ -59,8 +65,9 @@ onMounted(async () => {
       <FieldTitle id="pine-decisions-model-label">{{
         t("preferences.decisionsModel")
       }}</FieldTitle>
-      <FieldDescription v-if="openRouterConfigured">{{
-        modelName
+      <FieldDescription v-if="isConfigured">{{ modelName }}</FieldDescription>
+      <FieldDescription v-else-if="isOctavoProvider(providerId)">{{
+        t("preferences.decisionsSignedOut")
       }}</FieldDescription>
       <FieldDescription v-else>
         <I18nT keypath="preferences.decisionsCredentialMissing" scope="global">

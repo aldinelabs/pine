@@ -74,6 +74,7 @@ import {
   octavoAccountProvider,
   type OctavoAccountAccess,
 } from "../octavoAccount";
+import { OctavoServices } from "../octavoServices";
 import type { KnownModels, ModelListing } from "../octavoModels";
 import {
   OCTAVO_ACCOUNT_PROVIDER_ID,
@@ -135,6 +136,7 @@ export class PineModelService {
     Map<string, { at: number; done: Promise<void> }>
   >();
   private octavoAccount: OctavoAccountAccess | undefined;
+  private services: OctavoServices | undefined;
   private readonly loginControllers = new Map<string, AbortController>();
   private readonly pendingAuthPrompts = new Map<string, PendingAuthPrompt>();
 
@@ -233,6 +235,8 @@ export class PineModelService {
   ): Promise<void> {
     // Set first: a runtime being created reads it once it gets there.
     this.octavoAccount = account;
+    this.services = account ? new OctavoServices(account) : undefined;
+    const services = this.services?.refresh();
     for (const [agentDir, pending] of [...this.modelRuntimes]) {
       const runtime = await pending.catch(() => undefined);
       if (!runtime || this.octavoAccount !== account) continue;
@@ -245,6 +249,12 @@ export class PineModelService {
       await this.octavoChecks.get(runtime)?.get(OCTAVO_ACCOUNT_PROVIDER_ID)
         ?.done;
     }
+    await services;
+  }
+
+  /** The signed-in account's images, videos and Decisions. */
+  get octavoServices(): OctavoServices | undefined {
+    return this.services;
   }
 
   private octavoCatalogs(
@@ -296,14 +306,15 @@ export class PineModelService {
     const connected = [OCTAVO_PROVIDER_ID, OCTAVO_ACCOUNT_PROVIDER_ID].filter(
       (providerId) => runtime.hasConfiguredAuth(providerId),
     );
-    await Promise.all(
-      connected.map((providerId) => {
+    await Promise.all([
+      this.services?.refresh(),
+      ...connected.map((providerId) => {
         const check = this.octavoChecks.get(runtime)?.get(providerId);
         return !check || Date.now() - check.at >= OCTAVO_MODELS_FRESH_FOR_MS
           ? this.refreshOctavoModels(runtime, providerId)
           : check.done;
       }),
-    );
+    ]);
     return { connected: connected.length > 0 };
   }
 
@@ -510,6 +521,7 @@ export class PineModelService {
       {
         chatGpt: chatGptSignedIn,
         openRouter: runtime.hasConfiguredAuth(IMAGE_MODEL_PROVIDER_ID),
+        octavo: this.services !== undefined,
       },
     );
 
@@ -518,13 +530,20 @@ export class PineModelService {
       decisionsModelDescriptors(agentDir),
     ]);
     const videoSelection = pineSettings.videoModel;
+    const octavo = this.services?.models;
     return {
-      videoModels,
-      ...(runtime.hasConfiguredAuth("openrouter") && videoSelection
+      videoModels: [...(octavo?.video ?? []), ...videoModels],
+      ...(videoSelection &&
+      (videoSelection.providerId === OCTAVO_ACCOUNT_PROVIDER_ID
+        ? this.services
+        : runtime.hasConfiguredAuth("openrouter"))
         ? { videoSelection }
         : {}),
-      decisionsModels,
-      imageModels: imageModelDescriptors({ chatGptSignedIn }),
+      decisionsModels: [...(octavo?.decisions ?? []), ...decisionsModels],
+      imageModels: [
+        ...(octavo?.image ?? []),
+        ...imageModelDescriptors({ chatGptSignedIn }),
+      ],
       ...(effectiveImageSelection
         ? { imageSelection: effectiveImageSelection }
         : {}),
@@ -945,6 +964,12 @@ export class PineModelService {
     agentDir: string,
     selection: PineVideoModelSelection,
   ): Promise<{ updated: boolean }> {
+    if (selection.providerId === OCTAVO_ACCOUNT_PROVIDER_ID) {
+      if (!(await this.services?.find("video", selection.modelId)))
+        throw new Error("Video model not found.");
+      await writeVideoModelSelection(agentDir, selection);
+      return { updated: true };
+    }
     const runtime = await this.getModelRuntime(agentDir);
     if (
       selection.providerId !== "openrouter" ||
@@ -963,6 +988,12 @@ export class PineModelService {
     agentDir: string,
     selection: PineImageModelSelection,
   ): Promise<{ updated: boolean }> {
+    if (selection.providerId === OCTAVO_ACCOUNT_PROVIDER_ID) {
+      if (!(await this.services?.find("image", selection.modelId)))
+        throw new Error("Image model not found.");
+      await writeImageModelSelection(agentDir, selection);
+      return { updated: true };
+    }
     const runtime = await this.getModelRuntime(agentDir);
     if (selection.providerId === CHATGPT_IMAGE_PROVIDER_ID) {
       if (!runtime.hasConfiguredAuth(CHATGPT_AUTH_PROVIDER_ID)) {
@@ -1152,12 +1183,17 @@ export class PineModelService {
 /**
  * The image model Pine actually uses. A stored choice wins while its provider
  * is signed in; otherwise OpenRouter's default applies when OpenRouter is
- * configured. ChatGPT is never chosen on the user's behalf.
+ * configured. ChatGPT and Octavo are never chosen on the user's behalf.
  */
 export function effectiveImageModelSelection(
   stored: PineImageModelSelection | undefined,
-  signedIn: { chatGpt: boolean; openRouter: boolean },
+  signedIn: { chatGpt: boolean; openRouter: boolean; octavo?: boolean },
 ): PineImageModelSelection | undefined {
+  // Kept while signed in even when its list cannot be read, so that a passing
+  // failure does not send the image to a service the user did not pick.
+  if (stored?.providerId === OCTAVO_ACCOUNT_PROVIDER_ID && signedIn.octavo) {
+    return stored;
+  }
   if (stored && imageModel(stored.modelId, stored.providerId)) {
     if (stored.providerId === CHATGPT_IMAGE_PROVIDER_ID && signedIn.chatGpt) {
       return stored;

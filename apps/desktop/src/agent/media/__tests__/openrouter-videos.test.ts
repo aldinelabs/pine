@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { parseVideoJob, pollVideo, submitVideo } from "../openrouter-videos";
+import {
+  openRouterVideos,
+  parseVideoJob,
+  pollVideo,
+  submitVideo,
+} from "../openrouter-videos";
 import { parseVideoModels } from "../video-models";
 
 describe("OpenRouter video transport", () => {
@@ -15,9 +20,11 @@ describe("OpenRouter video transport", () => {
     );
     await submitVideo(
       { model: "test", prompt: "test" },
-      { apiKey: "key", fetch },
+      { service: { ...openRouterVideos("key"), fetch } },
     );
-    await pollVideo("job-1", { apiKey: "key", fetch });
+    await pollVideo("job-1", {
+      service: { ...openRouterVideos("key"), fetch },
+    });
     expect(fetch.mock.calls.map(([url]) => url)).toEqual([
       "https://openrouter.ai/api/v1/videos",
       "https://openrouter.ai/api/v1/videos/job-1",
@@ -32,9 +39,9 @@ describe("OpenRouter video transport", () => {
     const fetch = vi
       .fn<typeof globalThis.fetch>()
       .mockResolvedValue(Response.json({ id: "other", status: "completed" }));
-    await expect(pollVideo("job-1", { apiKey: "key", fetch })).rejects.toThrow(
-      "mismatch",
-    );
+    await expect(
+      pollVideo("job-1", { service: { ...openRouterVideos("key"), fetch } }),
+    ).rejects.toThrow("mismatch");
   });
   it("rejects unknown statuses", () => {
     expect(() => parseVideoJob({ id: "job-1", status: "mystery" })).toThrow();
@@ -48,9 +55,9 @@ describe("OpenRouter video transport", () => {
           { status: 402 },
         ),
       );
-    await expect(submitVideo({}, { apiKey: "key", fetch })).rejects.toThrow(
-      "Insufficient credits",
-    );
+    await expect(
+      submitVideo({}, { service: { ...openRouterVideos("key"), fetch } }),
+    ).rejects.toThrow("Insufficient credits");
     expect(fetch).toHaveBeenCalledOnce();
   });
   it("parses capabilities and rejects invalid catalogs", () => {

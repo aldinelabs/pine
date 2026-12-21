@@ -296,7 +296,7 @@ export default {
         ],
         note: {
           tone: "tip",
-          text: "The decision model runs through OpenRouter, so connect OpenRouter first. Without it, or if screening times out or fails, Pine switches to model review on its own and work carries on. Autonomous never stops to ask you, so screening there either lets a call through or hands it to the approval model.",
+          text: "The decision model runs through OpenRouter, so connect OpenRouter first, or through Octavo when it offers one and you are signed in. Without either, or if screening times out or fails, Pine switches to model review on its own and work carries on. Autonomous never stops to ask you, so screening there either lets a call through or hands it to the approval model.",
         },
       },
     ],

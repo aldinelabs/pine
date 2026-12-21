@@ -807,6 +807,8 @@ export default {
     decisionsModel: "Decisions-Vorsortiermodell",
     selectDecisionsModel: "Modell auswählen",
     autoApprovalHelp: "Über die Pfade der automatischen Freigabe",
+    decisionsSignedOut:
+      "Melden Sie sich bei Ihrem Aldine Account an, um dieses Octavo-Modell zu nutzen; bis dahin wird die Prüfung durch ein Modell verwendet.",
     decisionsCredentialMissing:
       "OpenRouter ist nicht eingerichtet. Fügen Sie unter {link} Zugangsdaten hinzu; bis dahin wird die Prüfung durch ein Modell verwendet.",
     utilityModel: "Modell für Titelerzeugung",
@@ -919,12 +921,12 @@ export default {
       contextWindow: "Kontextfenster: {tokens}",
       decisionsTitle: "Decisions-Modell auswählen",
       decisionsDescription:
-        "Wählen Sie mit Ihren OpenRouter-Zugangsdaten ein Vorsortiermodell aus dem Decisions-Katalog.",
+        "Wählen Sie das Modell, das Tool-Aufrufe vor dem Genehmigungsmodell vorsortiert.",
       decisionsSearchPlaceholder: "Decisions-Modelle suchen",
       decisionsEmpty: "Keine passenden Decisions-Modelle",
       imageTitle: "Bildmodell auswählen",
       imageDescription:
-        "Wählen Sie das Standardmodell für die Bilderzeugung: ein Bildmodell von OpenRouter oder GPT Image über Ihr ChatGPT-Abo.",
+        "Wählen Sie das Standardmodell für die Bilderzeugung. GPT Image läuft über Ihr ChatGPT-Abo.",
       imageSearchPlaceholder: "Bildmodelle suchen…",
       imageEmpty: "Keine passenden Bildmodelle",
       chatGptImageHint:
@@ -933,8 +935,10 @@ export default {
         "Melden Sie sich bei OpenAI Codex an, um es zu nutzen",
       videoTitle: "Videomodell auswählen",
       videoDescription:
-        "Durchsuchen Sie die Videomodelle von OpenRouter und wählen Sie das Standardmodell für die Videoerzeugung.",
+        "Durchsuchen Sie die Videomodelle und wählen Sie das Standardmodell für die Videoerzeugung.",
       videoSearchPlaceholder: "Videomodelle suchen…",
+      retainsData:
+        "Der Anbieter speichert Prompts und Ergebnisse eine Zeit lang",
       videoEmpty: "Keine passenden Videomodelle",
       recommended: "Empfohlen",
       removeFavorite: "{model} aus den Favoriten entfernen",
@@ -3537,7 +3541,7 @@ export default {
     videoModel: {
       title: "Videomodell konnte nicht aktualisiert werden",
       description:
-        "Prüfen Sie die OpenRouter-Zugangsdaten und versuchen Sie es erneut",
+        "Prüfen Sie die Anmeldung beim Anbieter und versuchen Sie es erneut",
     },
     providerDisconnect: {
       title: "Anbieter konnte nicht getrennt werden",

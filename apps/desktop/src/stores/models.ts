@@ -18,10 +18,7 @@ import type {
   UpdateCustomProviderRequest,
 } from "@/shared/models";
 import { rememberedThinkingLevel } from "@/shared/models";
-import {
-  OCTAVO_ACCOUNT_PROVIDER_ID,
-  OCTAVO_PROVIDER_ID,
-} from "@/shared/octavo";
+import { isOctavoProvider } from "@/shared/octavo";
 import { preferenceStorage } from "@/lib/preferenceStorage";
 
 interface ProviderLoginState {
@@ -277,13 +274,16 @@ export const useModelsStore = defineStore("models", () => {
   const decisionsModels = computed(() => catalog.value.decisionsModels ?? []);
   const imageModels = computed(() => catalog.value.imageModels ?? []);
   const imageSelection = computed(() => catalog.value.imageSelection);
-  // OpenRouter, or a ChatGPT sign-in for the opt-in subscription source.
-  const imageProviderConfigured = computed(() =>
-    providers.value.some(
-      (provider) =>
-        (provider.id === "openrouter" || provider.id === "openai-codex") &&
-        provider.configured,
-    ),
+  // OpenRouter, a ChatGPT sign-in for the opt-in subscription source, or an
+  // Octavo that has image models, which it lists only while signed in.
+  const imageProviderConfigured = computed(
+    () =>
+      imageModels.value.some((model) => isOctavoProvider(model.providerId)) ||
+      providers.value.some(
+        (provider) =>
+          (provider.id === "openrouter" || provider.id === "openai-codex") &&
+          provider.configured,
+      ),
   );
   const imageSelectedModel = computed(() => {
     const selected = imageSelection.value;
@@ -300,6 +300,7 @@ export const useModelsStore = defineStore("models", () => {
   const videoSelection = computed(() => catalog.value.videoSelection);
   const videoProviderConfigured = computed(
     () =>
+      videoModels.value.some((model) => isOctavoProvider(model.providerId)) ||
       providers.value.find((provider) => provider.id === "openrouter")
         ?.configured === true,
   );
@@ -413,9 +414,7 @@ export const useModelsStore = defineStore("models", () => {
   /** The known models stay when Octavo cannot be reached. */
   async function discoverOctavoModels(): Promise<void> {
     const isConnected = providers.value.some(
-      ({ id, configured }) =>
-        configured &&
-        (id === OCTAVO_PROVIDER_ID || id === OCTAVO_ACCOUNT_PROVIDER_ID),
+      ({ id, configured }) => configured && isOctavoProvider(id),
     );
     if (!isConnected) return;
     try {

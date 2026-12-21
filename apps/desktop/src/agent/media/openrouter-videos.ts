@@ -49,10 +49,21 @@ export function parseVideoJob(value: unknown): VideoJobStatus {
   };
 }
 
-export interface VideoClientOptions {
+/** Where videos are made: OpenRouter, or a service with the same API. */
+export interface VideoService {
+  name: string;
+  endpoint: string;
   apiKey: string;
-  signal?: AbortSignal;
   fetch?: typeof globalThis.fetch;
+}
+
+export function openRouterVideos(apiKey: string): VideoService {
+  return { name: "OpenRouter", endpoint: VIDEO_ENDPOINT, apiKey };
+}
+
+export interface VideoClientOptions {
+  service: VideoService;
+  signal?: AbortSignal;
 }
 
 async function request(
@@ -60,23 +71,26 @@ async function request(
   options: VideoClientOptions,
   body?: Record<string, unknown>,
 ): Promise<Response> {
-  const timeout = AbortSignal.timeout(body ? 120_000 : 300_000);
-  const response = await (options.fetch ?? fetch)(endpoint, {
+  // Octavo tries a submission twice, for up to 100 seconds each. Leaving sooner
+  // would lose the answer to a video that is being made.
+  const timeout = AbortSignal.timeout(body ? 240_000 : 300_000);
+  const { service } = options;
+  const response = await (service.fetch ?? fetch)(endpoint, {
     method: body ? "POST" : "GET",
     headers: {
-      ...pineIdentityHeaders({ provider: "openrouter" }),
-      Authorization: `Bearer ${options.apiKey}`,
+      ...pineIdentityHeaders({ baseUrl: service.endpoint }),
+      Authorization: `Bearer ${service.apiKey}`,
       ...(body ? { "Content-Type": "application/json" } : {}),
     },
     ...(body ? { body: JSON.stringify(body) } : {}),
     signal: options.signal
       ? AbortSignal.any([options.signal, timeout])
       : timeout,
-    // Only the fixed OpenRouter endpoint receives the key; never follow redirects.
+    // Only the service's own endpoint receives the key; never follow redirects.
     redirect: "error",
   });
   if (!response.ok) {
-    let message = `OpenRouter video request failed (HTTP ${response.status}).`;
+    let message = `${service.name} video request failed (HTTP ${response.status}).`;
     try {
       const error: unknown = await response.json();
       if (record(error) && typeof error.error === "string")
@@ -101,20 +115,22 @@ export async function submitVideo(
 ): Promise<VideoJobStatus> {
   // Never retry POST automatically: a lost response may still have created a billable job.
   return parseVideoJob(
-    await (await request(VIDEO_ENDPOINT, options, body)).json(),
+    await (await request(options.service.endpoint, options, body)).json(),
   );
 }
 
-function jobUrl(id: string): string {
+function jobUrl(id: string, { service }: VideoClientOptions): string {
   if (!/^[\w-]{1,256}$/u.test(id)) throw new Error("Invalid video job ID.");
-  return `${VIDEO_ENDPOINT}/${encodeURIComponent(id)}`;
+  return `${service.endpoint}/${encodeURIComponent(id)}`;
 }
 
 export async function pollVideo(
   id: string,
   options: VideoClientOptions,
 ): Promise<VideoJobStatus> {
-  const job = parseVideoJob(await (await request(jobUrl(id), options)).json());
+  const job = parseVideoJob(
+    await (await request(jobUrl(id, options), options)).json(),
+  );
   if (job.id !== id) throw new Error("Video job ID mismatch.");
   return job;
 }
@@ -125,14 +141,17 @@ export async function downloadVideo(
   target: string,
   options: VideoClientOptions,
 ): Promise<{ path: string; bytes: number; mimeType: string }> {
-  const response = await request(`${jobUrl(id)}/content?index=0`, options);
+  const response = await request(
+    `${jobUrl(id, options)}/content?index=0`,
+    options,
+  );
   const mimeType = response.headers
     .get("content-type")
     ?.split(";", 1)[0]
     ?.trim();
   if (mimeType !== "video/mp4" || !response.body) {
     await response.body?.cancel();
-    throw new Error("OpenRouter did not return an MP4 video.");
+    throw new Error(`${options.service.name} did not return an MP4 video.`);
   }
   const limit = 1024 * 1024 * 1024;
   if (Number(response.headers.get("content-length")) > limit) {

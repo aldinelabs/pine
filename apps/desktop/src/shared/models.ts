@@ -146,6 +146,8 @@ export interface PineImageModelDescriptor {
   available?: boolean;
   /** Runs on the user's ChatGPT plan and uses its Codex usage. */
   usesSubscription?: boolean;
+  /** The provider keeps requests and results for a time. */
+  retainsData?: boolean;
 }
 
 export type PineImageModelSelection = Pick<
@@ -161,15 +163,19 @@ export type PineVideoModelSelection = Pick<
 export interface PineDecisionsModelDescriptor {
   id: string;
   name: string;
-  providerId: "openrouter";
+  providerId: string;
   providerName: string;
+  /** The provider keeps requests and results for a time. */
+  retainsData?: boolean;
 }
 
 export interface PineVideoModelDescriptor {
   id: string;
   name: string;
-  providerId: "openrouter";
+  providerId: string;
   providerName: string;
+  /** The provider keeps requests and results for a time. */
+  retainsData?: boolean;
   supportedDurations: number[];
   supportedResolutions: string[];
   supportedAspectRatios: string[];

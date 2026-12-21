@@ -1484,10 +1484,16 @@ the user opens themselves do not pulse.
     public API, so a later update may adjust it; ChatGPT chooses its newest
     image model itself and the agent's result names the one it used; the
     approval card for such a call says "on the ChatGPT subscription"), video
-    generation model, Decisions model. While OpenRouter (or, for images,
-    OpenAI Codex) is not set up, the image, video and Decisions rows say so,
-    and the "Manage providers and models" in that sentence is a link that
-    opens the model picker straight at its provider list.
+    generation model, Decisions model. Image, video and Decisions models come
+    from OpenRouter and, while an Aldine Account is signed in, from Octavo as
+    far as it offers that kind; Octavo's use the plan's weekly allowance and
+    then Usage Credits, and are never picked automatically. While OpenRouter
+    (or, for images, OpenAI Codex) is not set up and Octavo offers none, the
+    image and video rows say so. The Decisions row says so while the service
+    of the picked model is not connected; for an Octavo model it asks to sign
+    in to the Aldine Account. The "Manage providers and models" in these
+    sentences is a link that opens the model picker straight at its provider
+    list.
   - Octavo: the official service that adds to Pine. It is
     used by signing in to an Aldine Account, which comes with a plan. Pine
     running as a server has no accounts, so the page is missing there (unless
@@ -1844,10 +1850,13 @@ the user opens themselves do not pulse.
   and only name models the user can pick.
   Chat model rows start with their provider's icon (e.g. OpenRouter). In the
   decisions, image and video generation model pickers, where models come
-  from OpenRouter (plus the opt-in ChatGPT group in the image picker), each
+  from OpenRouter and Octavo (plus the opt-in ChatGPT group in the image
+  picker), each
   row instead starts with the icon of the company that
   makes the model (Google, OpenAI, Black Forest Labs, …), or a generic shield,
-  image or video icon when Pine doesn't recognize the maker. The selected
+  image or video icon when Pine doesn't recognize the maker. "The provider
+  keeps prompts and results for a time" below a model's ID marks an Octavo
+  model whose provider does not delete them at once. The selected
   model's row shows a check mark in its place.
 - Guides overview: opened from the sidebar's More menu › Guides. Every
   guide in one list, grouped under Getting started, Working with Pine,
@@ -1897,7 +1906,7 @@ the user opens themselves do not pulse.
   "Automatic approval path" (Model
   review versus Decision model (Beta), which screens calls first and hands
   unclear ones to the approval model, falling back to model review without
-  OpenRouter), "Context compaction strategy" (recommended settings versus
+  a connected service), "Context compaction strategy" (recommended settings versus
   Passive compaction) and "Context compaction method" (Model versus Semantic
   algorithm (Beta) and its recall tool). The steering guide has no
   button of its own; it opens from the Guides overview. The agent can also open any guide at a chosen step, shown
