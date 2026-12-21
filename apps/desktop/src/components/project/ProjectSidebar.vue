@@ -81,7 +81,6 @@ useSidebarGlassWidth(() => {
 
     <SidebarFooter
       v-if="accountStore.isAvailable || usersStore.hasSeveralUsers"
-      class="pt-0"
     >
       <SidebarAccount
         v-if="accountStore.isAvailable"
