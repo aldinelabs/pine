@@ -40,12 +40,15 @@ describe("locale catalogs", () => {
     expect(mismatched.map(([key]) => key)).toEqual([]);
   });
 
-  it.each(APP_LOCALES)("%s leaves Aldine Account untranslated", (locale) => {
+  it.each(APP_LOCALES)("%s names Aldine Account one way", (locale) => {
+    // Only Chinese has a name of its own for it.
+    const name =
+      { "zh-CN": "Aldine 账户", "zh-TW": "Aldine 帳戶" }[locale as string] ??
+      "Aldine Account";
     const messages = flatten(localeMessages[locale]);
     const translated = [...flatten(localeMessages["en-US"])].filter(
       ([key, text]) =>
-        text.includes("Aldine Account") &&
-        !messages.get(key)?.includes("Aldine Account"),
+        text.includes("Aldine Account") && !messages.get(key)?.includes(name),
     );
     expect(translated).toEqual([]);
   });

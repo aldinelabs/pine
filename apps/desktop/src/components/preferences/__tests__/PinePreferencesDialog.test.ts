@@ -756,7 +756,7 @@ describe("PinePreferencesDialog", () => {
     // Signed out, it asks for the sign-in rather than using the key.
     account.status = { state: "signed-out" };
     await flushPromises();
-    expect(statusText()).toContain("登录 Aldine Account");
+    expect(statusText()).toContain("登录 Aldine 账户");
     await open();
     await wrapper
       .get('[data-testid="pine-web-provider-parallel"]')
