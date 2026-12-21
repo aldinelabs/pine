@@ -9,6 +9,38 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+> **Highlights**: Sign in to an Aldine Account to use Octavo's models and web search without a key, scroll, search, sort and export long tables right in the reply, and turn the proxy off again once you have used it.
+
+### Added
+
+#### Aldine Account and Octavo
+
+- **Sign in, no key needed**: Sign in to an Aldine Account in Settings › Octavo or at the foot of the left sidebar to use Octavo's chat models, image models and web search. You sign in in your browser; creating a new account needs an invitation code for now. Connecting other model services with your own keys works as before, and so does using Pine without signing in.
+- **Optimized setup in one click**: After you sign in, Pine asks whether to use Octavo's optimized setup, which picks the models for conversations, titles, approvals, prompt optimization, live translation, image generation and Decisions at once. "Not now" changes nothing, and you can use the setup later in Settings › Octavo.
+- **Free, Plus and Pro plans**: Plans are paid by the month, and their usage resets every week and is shared by conversations, images and web searches. In Settings › Octavo you can compare plans, upgrade, switch to a smaller plan or resume a cancelled subscription. When your saved payment method is charged directly, you see the exact amount first.
+- **Usage Credits**: Once the weekly usage is used up, credits let you go on without switching anything on. You buy them once, on Free as well, they last a year, and those that expire first are used first.
+- **Usage at a glance**: The foot of the left sidebar shows your plan and a usage ring. Point at it for the share used, how much even use would have come to by now, and the next reset. Settings › Octavo also marks what the usage went to, and a note at the end of the conversation tells you when you are using it up too fast or it is nearly gone.
+- **An agent that works by your plan**: In a conversation on one of your Octavo account's models, the agent knows your plan and what is left, and plans its work with that. Free, Plus and Pro run 1, 3 and 8 sub-sessions at the same time; more wait in line and start by themselves.
+
+#### Web search and tables
+
+- **Choose your web search service**: In Settings › Agent › Tools, pick Parallel, TinyFish or Octavo. The first two use your own key, and Octavo only needs an Aldine Account. A TinyFish key you added earlier keeps working.
+- **Scroll, search and sort long tables in place**: A table with more than 10 rows in a reply now keeps a fixed height and scrolls inside, with its header always in view, and a search box above it filters the rows. Click a column header in any table to sort by it.
+- **Export tables**: Save a long table as CSV, Excel or a JPG image, with the rows as you have filtered and sorted them.
+
+### Changed
+
+- **Octavo now uses an account**: Pine no longer offers to add an Octavo key. A key you saved earlier keeps working, and you can still replace or disconnect it in Settings › Octavo.
+- **Clearer model lists**: Pine's own "Recommended models" group and badge are gone. With an Aldine Account, Octavo's models come first in every model list and are marked "Default", "Light" or "Flagship".
+- **Proxy settings in a window of their own**: "Use a proxy" in Settings › General now shows the current address, and "Set up" opens the settings to change it, so the page no longer jumps up and down.
+- **Thinking shown in full**: In the Standard transcript, when the agent only thought and used no tool, opening its work now shows the whole reasoning with its paragraphs instead of a small panel.
+
+### Fixed
+
+- Once a proxy address was saved, the "Use a proxy" switch could not turn the proxy off or on again and said the proxy settings could not be saved.
+- Pressing `Esc` or Stop while automatic approval was checking an action brought up a card asking you to approve it; the agent now simply stops.
+- The Model menu in the message box did not show the model in use when it was not among your favorites.
+
 ## [0.30.0] - 2026-12-20
 
 > **Highlights**: Drag projects in the sidebar into the order you want, see every tool the agent runs at the same time, and rely on Pine to quit even when something no longer responds. Reading videos no longer freezes.
