@@ -295,7 +295,6 @@ async function signOut(): Promise<void> {
         <FieldDescription
           v-if="modelGroups.length > 0"
           data-testid="aldine-account-models-value"
-          class="text-balance"
         >
           {{ t("preferences.aldineAccount.valueNote") }}
         </FieldDescription>

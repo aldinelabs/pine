@@ -288,9 +288,9 @@ export default {
       basicUsage: "Basic weekly usage",
       timesFree: "{count}x the usage of Free",
       valueNote:
-        "At the chat models' official prices, a paid plan used in full on conversations gives you far more inference than it costs.",
+        "At the chat models' official prices, a paid plan used in full on conversations gives you far more inference than you pay for the plan.",
       priceNote:
-        "Paid plans renew monthly and can be cancelled any time. The currency and any tax depend on your country and are shown when you pay.",
+        "Paid plans renew every month and can be cancelled at any time. The currency and any tax depend on your country and are shown before you pay.",
       changesOn: "Changes to {plan} on {date}.",
       updating: "Your plan is being updated. This can take a minute.",
       pay: "Pay {amount}",

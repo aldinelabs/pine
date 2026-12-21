@@ -206,7 +206,7 @@ void currencyStore.load();
         </Button>
       </div>
     </template>
-    <FieldDescription class="text-balance">
+    <FieldDescription>
       {{ t("preferences.aldineAccount.creditsNote") }}
     </FieldDescription>
   </FieldSet>

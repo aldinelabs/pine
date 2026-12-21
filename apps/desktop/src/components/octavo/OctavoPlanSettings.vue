@@ -384,11 +384,7 @@ const planNote = computed(() => {
     >
       {{ t(`preferences.aldineAccount.problem.${problem}`) }}
     </p>
-    <FieldDescription
-      v-if="usage"
-      data-testid="octavo-plan-note"
-      class="text-balance"
-    >
+    <FieldDescription v-if="usage" data-testid="octavo-plan-note">
       {{ planNote }}
     </FieldDescription>
   </FieldSet>
