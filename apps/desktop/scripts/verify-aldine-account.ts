@@ -8,8 +8,7 @@
  * `invalid_token` error.
  *
  * The services are the ones Pine is built with, or PINE_ACCOUNT_ISSUER and
- * PINE_OCTAVO_URL. While Pine has no Octavo address, the planned one is used
- * and an Octavo that cannot be reached is only reported.
+ * PINE_OCTAVO_URL.
  *
  * Usage: bun run verify:account
  */
@@ -17,24 +16,12 @@ import {
   ACCOUNT_SCOPES,
   OidcClient,
   readOctavoError,
-  tesseraConfig,
 } from "@pine/tessera-client";
-import {
-  aldineAccountConfig,
-  ALDINE_ACCOUNT_SERVICES,
-} from "../src/main/aldineAccountServices";
+import { aldineAccountConfig } from "../src/main/aldineAccountServices";
 
-const PLANNED_OCTAVO_URL = "https://octavo.aldine.cn";
-
-const built = aldineAccountConfig(process.env);
-const config =
-  built ??
-  tesseraConfig({
-    issuer: process.env.PINE_ACCOUNT_ISSUER ?? ALDINE_ACCOUNT_SERVICES.issuer,
-    octavoUrl: process.env.PINE_OCTAVO_URL ?? PLANNED_OCTAVO_URL,
-  });
+const config = aldineAccountConfig(process.env);
 if (!config) {
-  console.error("No usable Aldine Account address.");
+  console.error("PINE_ACCOUNT_ISSUER and PINE_OCTAVO_URL need each other.");
   process.exit(1);
 }
 
@@ -47,9 +34,7 @@ const fail = (message: string) => {
 const note = (message: string) => console.log(`note  ${message}`);
 
 console.log(`Aldine Account  ${config.issuer}`);
-console.log(
-  `Octavo          ${config.octavoUrl}${built ? "" : " (planned; Pine has no Octavo address yet)"}`,
-);
+console.log(`Octavo          ${config.octavoUrl}`);
 
 const client = new OidcClient(config, fetch);
 const discovery = await client.discover().catch((error: unknown) => {
@@ -122,9 +107,7 @@ try {
       `Octavo answered an unsigned request with HTTP ${response.status}${error ? ` (${error.code})` : ""}`,
     );
 } catch (error) {
-  const message = `Octavo cannot be reached: ${String(error)}`;
-  if (built) fail(message);
-  else note(message);
+  fail(`Octavo cannot be reached: ${String(error)}`);
 }
 
 process.exit(failed ? 1 : 0);

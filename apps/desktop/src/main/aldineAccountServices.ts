@@ -1,14 +1,12 @@
 import { tesseraConfig, type TesseraConfig } from "@pine/tessera-client";
 
 /**
- * Where Aldine Account and Octavo are. Pine offers accounts only once both
- * are set, so the sign-in stays out of sight until Octavo is in service.
+ * Where Aldine Account and Octavo are. Octavo's address is also what the
+ * account's tokens are issued for, so both services must know it as this.
  */
-export const ALDINE_ACCOUNT_SERVICES: {
-  issuer?: string;
-  octavoUrl?: string;
-} = {
+export const ALDINE_ACCOUNT_SERVICES: TesseraConfig = {
   issuer: "https://account.aldine.cn",
+  octavoUrl: "https://octavo.aldine.cn",
 };
 
 /**

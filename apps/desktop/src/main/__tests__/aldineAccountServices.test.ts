@@ -1,14 +1,12 @@
 import { describe, expect, it } from "vitest";
-import {
-  aldineAccountConfig,
-  ALDINE_ACCOUNT_SERVICES,
-} from "../aldineAccountServices";
+import { aldineAccountConfig } from "../aldineAccountServices";
 
 describe("aldineAccountConfig", () => {
-  it("has no accounts until Octavo has an address", () => {
-    expect(ALDINE_ACCOUNT_SERVICES.issuer).toBe("https://account.aldine.cn");
-    expect(ALDINE_ACCOUNT_SERVICES.octavoUrl).toBeUndefined();
-    expect(aldineAccountConfig({})).toBeUndefined();
+  it("reaches Aldine's own services", () => {
+    expect(aldineAccountConfig({})).toEqual({
+      issuer: "https://account.aldine.cn",
+      octavoUrl: "https://octavo.aldine.cn",
+    });
   });
 
   it("takes local services as a pair", () => {

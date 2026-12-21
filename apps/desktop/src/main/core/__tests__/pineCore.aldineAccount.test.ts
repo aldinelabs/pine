@@ -186,7 +186,6 @@ afterEach(async () => {
 
 describe("without the services' addresses", () => {
   it.each([
-    ["neither", undefined, undefined],
     ["no Octavo", "http://localhost:1", undefined],
     ["no account", undefined, "http://localhost:1"],
     ["an unprotected one", "http://account.example", "http://localhost:1"],
@@ -207,7 +206,7 @@ describe("without the services' addresses", () => {
   });
 
   it("gives the agent nothing new", async () => {
-    vi.stubEnv("PINE_ACCOUNT_ISSUER", undefined);
+    vi.stubEnv("PINE_ACCOUNT_ISSUER", "http://localhost:1");
     vi.stubEnv("PINE_OCTAVO_URL", undefined);
     await startPine();
     const catalog = await invoke<PineModelCatalog>(GET_MODEL_CATALOG_CHANNEL);
@@ -227,6 +226,15 @@ describe("without the services' addresses", () => {
     expect(pine.account).toBeUndefined();
     expect(await status()).toEqual({ state: "unavailable" });
   });
+});
+
+it("offers Aldine's own account when nothing else is named", async () => {
+  vi.stubEnv("PINE_ACCOUNT_ISSUER", undefined);
+  vi.stubEnv("PINE_OCTAVO_URL", undefined);
+  const pine = await startPine();
+  expect(pine.account?.octavoUrl).toBe("https://octavo.aldine.cn");
+  expect(await status()).toEqual({ state: "signed-out" });
+  expect(opened).toEqual([]);
 });
 
 describe("an Aldine Account in Pine", () => {
