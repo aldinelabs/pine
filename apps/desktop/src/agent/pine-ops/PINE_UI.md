@@ -1625,7 +1625,9 @@ the user opens themselves do not pulse.
       day. The new
       number shows a little after the payment. When the packs cannot be read,
       "Retry" stands beside the reason.
-    - Available models, all of them by kind: Conversations, Specialized
+    - Available models: first "Octavo's optimized setup" with "Use setup",
+      which asks the same question as after signing in, with the list of
+      models, before it changes anything. Then all models by kind: Conversations, Specialized
       models, Images, Videos and Decisions, as far as there are any. A line
       here and below the plans says that a paid plan
       used in full on conversations gives far more inference, at the chat

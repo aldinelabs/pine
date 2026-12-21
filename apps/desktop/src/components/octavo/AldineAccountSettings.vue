@@ -2,6 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
+import { handleError } from "@/app/errors/errorHandler";
 import OctavoAllowanceRow from "@/components/octavo/OctavoAllowanceRow.vue";
 import OctavoCreditsSettings from "@/components/octavo/OctavoCreditsSettings.vue";
 import OctavoPlanSettings from "@/components/octavo/OctavoPlanSettings.vue";
@@ -26,11 +27,13 @@ import { OCTAVO_ACCOUNT_PROVIDER_ID } from "@/shared/octavo";
 import UserAvatar from "@/components/users/UserAvatar.vue";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useModelsStore } from "@/stores/models";
+import { useOctavoSetupStore } from "@/stores/octavoSetup";
 
 /** Signing in to Aldine Account, and the Octavo plan that comes with it. */
 const { locale, t } = useI18n();
 const store = useAldineAccountStore();
 const modelsStore = useModelsStore();
+const setupStore = useOctavoSetupStore();
 /** Signing in and paying happen in the browser of Pine's own computer. */
 const isDesktop = isDesktopClient();
 const problem = ref<AldineAccountProblem | null>(null);
@@ -121,6 +124,22 @@ async function run(
 
 function signIn(): Promise<void> {
   return run(() => store.signIn({ pages: signInPages(t) }));
+}
+
+/** Asks as after signing in, with the list of what changes. */
+const isLoadingSetup = ref(false);
+async function offerSetup(): Promise<void> {
+  isLoadingSetup.value = true;
+  try {
+    await setupStore.offer();
+  } catch (error) {
+    handleError(error, {
+      id: "octavo-setup",
+      title: t("preferences.aldineAccount.problem.unreachable"),
+    });
+  } finally {
+    isLoadingSetup.value = false;
+  }
 }
 
 async function signOut(): Promise<void> {
@@ -277,6 +296,26 @@ async function signOut(): Promise<void> {
         <FieldLegend variant="label" class="text-xs text-muted-foreground">
           {{ t("preferences.octavo.modelsGroup") }}
         </FieldLegend>
+        <Field v-if="setupStore.setup" orientation="responsive">
+          <div class="flex min-w-0 flex-1 flex-col gap-1">
+            <FieldTitle>{{ t("models.octavoSetup.name") }}</FieldTitle>
+            <FieldDescription>
+              {{ t("models.octavoSetup.summary") }}
+            </FieldDescription>
+          </div>
+          <Button
+            data-testid="aldine-account-setup"
+            variant="outline"
+            size="sm"
+            class="shrink-0"
+            aria-haspopup="dialog"
+            :disabled="isLoadingSetup"
+            @click="offerSetup"
+          >
+            <Spinner v-if="isLoadingSetup" data-icon="inline-start" />
+            {{ t("models.octavoSetup.apply") }}
+          </Button>
+        </Field>
         <dl
           v-if="modelGroups.length > 0"
           data-testid="aldine-account-models"

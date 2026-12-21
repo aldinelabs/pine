@@ -917,6 +917,8 @@ export default {
       editSave: "儲存模型",
     },
     octavoSetup: {
+      name: "Octavo 最佳化設定",
+      summary: "把對話、標題、審批、圖像等都換成 Octavo 推薦的模型。",
       title: "套用 Octavo 的最佳化設定？",
       description:
         "Pine 會改用下列 Octavo 模型，取代你現在使用的模型。之後可以在「設定 › 模型」裡逐項修改。",

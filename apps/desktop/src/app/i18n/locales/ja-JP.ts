@@ -994,6 +994,9 @@ export default {
       editSave: "モデルを保存",
     },
     octavoSetup: {
+      name: "Octavo の最適化設定",
+      summary:
+        "会話、タイトル、承認、画像などを Octavo の推奨モデルに切り替えます。",
       title: "Octavo の最適化設定を適用しますか？",
       description:
         "現在お使いのモデルに代えて、次の Octavo モデルを使用します。あとで「設定 › モデル」から個別に変更できます。",

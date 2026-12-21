@@ -977,6 +977,8 @@ export default {
       editSave: "모델 저장",
     },
     octavoSetup: {
+      name: "Octavo 최적화 구성",
+      summary: "대화, 제목, 승인, 이미지 등에 Octavo 추천 모델을 사용합니다.",
       title: "Octavo의 최적화 구성을 적용할까요?",
       description:
         "지금 사용하는 모델 대신 아래 Octavo 모델을 사용합니다. 나중에 설정 › 모델에서 하나씩 바꿀 수 있습니다.",

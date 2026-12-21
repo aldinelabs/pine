@@ -1004,6 +1004,9 @@ export default {
       editSave: "Enregistrer le modèle",
     },
     octavoSetup: {
+      name: "Configuration optimisée d’Octavo",
+      summary:
+        "Utilise les modèles recommandés par Octavo pour les chats, titres, approbations, images, etc.",
       title: "Utiliser la configuration optimisée d’Octavo ?",
       description:
         "Pine utilisera les modèles Octavo ci-dessous à la place de vos modèles actuels. Vous pourrez modifier chacun d’eux dans Réglages › Modèles.",

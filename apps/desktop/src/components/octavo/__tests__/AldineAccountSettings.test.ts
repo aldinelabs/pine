@@ -12,6 +12,7 @@ import type { PineModelCatalog } from "@/shared/models";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useCurrencyStore } from "@/stores/currency";
 import { useModelsStore } from "@/stores/models";
+import { useOctavoSetupStore } from "@/stores/octavoSetup";
 import { useOctavoOfferStore } from "@/stores/octavoOffer";
 
 const client = vi.hoisted(() => ({ isDesktop: true }));
@@ -225,6 +226,18 @@ it("shows the plan and its use in shares, never in money", async () => {
     "Decisions",
     "D1",
   ]);
+});
+
+it("asks before it applies Octavo's setup", async () => {
+  const wrapper = await mountSettings({ state: "signed-in" });
+  await flushPromises();
+  vi.spyOn(useModelsStore(), "loadWithOctavo").mockResolvedValue();
+  const setup = useOctavoSetupStore();
+  const apply = vi.spyOn(setup, "apply");
+  await wrapper.get('[data-testid="aldine-account-setup"]').trigger("click");
+  await flushPromises();
+  expect(setup.isOpen).toBe(true);
+  expect(apply).not.toHaveBeenCalled();
 });
 
 it("opens the checkout and reads the plan again on return", async () => {

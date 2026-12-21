@@ -1005,6 +1005,9 @@ export default {
       editSave: "Modell speichern",
     },
     octavoSetup: {
+      name: "Octavos optimierte Konfiguration",
+      summary:
+        "Nutzt Octavos empfohlene Modelle für Chats, Titel, Freigaben, Bilder und mehr.",
       title: "Octavos optimierte Konfiguration übernehmen?",
       description:
         "Pine nutzt dann die folgenden Octavo-Modelle anstelle deiner bisherigen. Du kannst jedes später unter Einstellungen › Modelle ändern.",

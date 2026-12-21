@@ -999,6 +999,9 @@ export default {
       editSave: "Guardar modelo",
     },
     octavoSetup: {
+      name: "Configuración optimizada de Octavo",
+      summary:
+        "Usa los modelos que recomienda Octavo para chats, títulos, aprobaciones, imágenes y más.",
       title: "¿Usar la configuración optimizada de Octavo?",
       description:
         "Pine usará los siguientes modelos de Octavo en lugar de los que tienes ahora. Podrás cambiar cada uno más tarde en Ajustes › Modelos.",

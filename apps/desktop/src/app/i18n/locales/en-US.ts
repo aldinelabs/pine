@@ -984,6 +984,9 @@ export default {
       editSave: "Save model",
     },
     octavoSetup: {
+      name: "Octavo's optimized setup",
+      summary:
+        "Use Octavo's recommended models for chats, titles, approvals, images and more.",
       title: "Use Octavo's optimized setup?",
       description:
         "Pine will use the Octavo models below for this work, in place of the ones you have now. You can change each one later in Settings › Models.",
