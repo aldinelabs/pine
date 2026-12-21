@@ -91,6 +91,7 @@ import type {
   DiscoverOctavoModelsResult,
   OctavoUsageResult,
 } from "../shared/octavo";
+import type { OctavoPlanFacts } from "../shared/octavoContent";
 import type { PineSessionMutator } from "../shared/sessionMutators";
 import type {
   VideoDecodeRequest,
@@ -551,6 +552,11 @@ export type AgentWorkerRequest =
       type: "runtime:set-octavo-account";
       /** Undefined without a signed-in account. */
       account?: OctavoAccountConnection;
+    }
+  | {
+      id: string;
+      type: "runtime:set-octavo-plans";
+      plans: OctavoPlanFacts;
     }
   | {
       id: string;

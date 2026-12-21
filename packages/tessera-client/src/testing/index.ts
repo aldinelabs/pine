@@ -1,5 +1,6 @@
 export {
   chatAnswer,
+  FAKE_CONTENT,
   FAKE_USAGE,
   octavoError,
   startFakeTessera,

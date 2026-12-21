@@ -6,10 +6,12 @@ import { useI18n } from "vue-i18n";
 import HintBar from "@/components/help/HintBar.vue";
 import { Button } from "@/components/ui/button";
 import { useOctavoAllowanceFormat } from "@/composables/useOctavoAllowanceFormat";
+import { useOctavoContent } from "@/composables/useOctavoContent";
 import { useOctavoResetFormat } from "@/composables/useOctavoResetFormat";
 import { octavoPaceWarning } from "@/lib/octavoPace";
 import { preferenceStorage } from "@/lib/preferenceStorage";
 import type { OctavoOffer } from "@/shared/octavo";
+import { isFreeOctavoPlan, largerOctavoPlans } from "@/shared/octavoContent";
 import { OCTAVO_USAGE_HINT_PREFERENCE_KEY } from "@/shared/preferenceStorage";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useOctavoOfferStore } from "@/stores/octavoOffer";
@@ -30,6 +32,7 @@ const { t } = useI18n();
 const store = useAldineAccountStore();
 const offers = useOctavoOfferStore();
 const { formatPercent } = useOctavoAllowanceFormat();
+const { content: octavo } = useOctavoContent();
 const { formatResetShort, formatResetFull } = useOctavoResetFormat();
 
 // Each run may have used much; a long one is followed while it lasts.
@@ -62,7 +65,11 @@ const dismissed = ref(readDismissed());
 
 const warning = computed(() =>
   props.active && store.usage
-    ? octavoPaceWarning(store.usage, store.usageUpdatedAt ?? Date.now())
+    ? octavoPaceWarning(
+        store.usage,
+        store.usageUpdatedAt ?? Date.now(),
+        octavo.value.usageHints,
+      )
     : undefined,
 );
 const warningKey = computed(
@@ -96,13 +103,19 @@ watch(
 );
 
 const actions = computed<{ offer: OctavoOffer; label: string }[]>(() => {
-  const plan = store.usage?.plan;
+  const plan = store.usage?.plan ?? "";
+  const next = largerOctavoPlans(octavo.value, plan)[0];
   return [
-    ...(plan === "free"
-      ? [{ offer: "plus" as const, label: t("project.octavoUsage.subscribe") }]
-      : plan === "plus"
-        ? [{ offer: "pro" as const, label: t("project.octavoUsage.upgrade") }]
-        : []),
+    ...(next
+      ? [
+          {
+            offer: next.id,
+            label: isFreeOctavoPlan(octavo.value, plan)
+              ? t("project.octavoUsage.subscribe")
+              : t("preferences.aldineAccount.upgrade", { plan: next.name }),
+          },
+        ]
+      : []),
     { offer: "credits", label: t("project.octavoUsage.buyCredits") },
   ];
 });

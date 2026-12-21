@@ -280,9 +280,6 @@ export default {
         "Aldine Account war nicht erreichbar, daher besteht die Anmeldung dort noch. Du kannst sie auf der Kontoseite beenden.",
       manageAccount: "Konto verwalten",
       plan: "Tarif",
-      free: "Free",
-      pro: "Pro",
-      plus: "Plus",
       choose: "{plan} wählen",
       upgrade: "Auf {plan} upgraden",
       switchTo: "Zu {plan} wechseln",
@@ -305,11 +302,11 @@ export default {
       notCharged: "Jetzt wird nichts abgebucht.",
       effect: {
         upgrade:
-          "Das ist die Differenz für den Rest des Monats. Dein Kontingent für diese Woche wächst für die verbleibenden Tage und wird weiterhin am selben Tag zurückgesetzt. Ab nächster Woche gilt das volle Kontingent von Pro.",
+          "Das ist die Differenz für den Rest des Monats. Dein Kontingent für diese Woche wächst für die verbleibenden Tage und wird weiterhin am selben Tag zurückgesetzt. Ab nächster Woche gilt das volle Kontingent von {plan}.",
         switchTo:
-          "Du behältst Pro bis zur nächsten Verlängerung. Danach hast du den Tarif Plus.",
+          "Du behältst {current} bis zur nächsten Verlängerung. Danach hast du den Tarif {plan}.",
         stayOn:
-          "Der Wechsel zu Plus wird aufgehoben, und dein Tarif verlängert sich weiter als Pro.",
+          "Der Wechsel zu {next} wird aufgehoben, und dein Tarif verlängert sich weiter als {plan}.",
         resume:
           "Dein Abo läuft weiter und verlängert sich wieder automatisch, ab dem {date} als {plan}.",
       },
@@ -363,7 +360,7 @@ export default {
           "Dieses System hat keinen sicheren Ort für die Anmeldedaten, daher ist keine Anmeldung möglich.",
         blocked: "Octavo hat den Zugriff für dieses Konto gesperrt.",
         "plan-closed":
-          "Free ist für neue Konten derzeit nicht verfügbar. Du kannst direkt mit Plus, Pro oder Nutzungs-Credits starten.",
+          "Free ist für neue Konten derzeit nicht verfügbar. Du kannst direkt mit einem kostenpflichtigen Tarif oder Nutzungs-Credits starten.",
         "no-access":
           "Diese Anmeldung umfasst Octavo nicht. Melde dich ab und dann erneut an.",
         "already-subscribed":
@@ -388,7 +385,7 @@ export default {
         account_blocked:
           "Octavo hat den Zugriff für diesen Aldine Account gesperrt.",
         plan_closed:
-          "Octavo Free ist für neue Konten derzeit nicht verfügbar. Unter Einstellungen › Octavo kannst du direkt mit Plus, Pro oder Nutzungs-Credits starten.",
+          "Octavo Free ist für neue Konten derzeit nicht verfügbar. Unter Einstellungen › Octavo kannst du direkt mit einem kostenpflichtigen Tarif oder Nutzungs-Credits starten.",
         invalid_request: "Octavo konnte diese Anfrage nicht annehmen.",
         context_length_exceeded:
           "Diese Unterhaltung ist zu lang für das Modell. Komprimiere den Kontext oder wähle ein Modell mit größerem Kontextfenster.",
@@ -1378,7 +1375,6 @@ export default {
       low: "Von Ihrem Octavo-Kontingent sind nur noch {left} übrig.",
       "used-up": "Ihr Octavo-Kontingent ist aufgebraucht.",
       subscribe: "Abonnieren",
-      upgrade: "Auf Pro upgraden",
       buyCredits: "Credits kaufen",
     },
     sideChat: {

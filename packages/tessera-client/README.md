@@ -9,6 +9,7 @@ The public contract between a client such as Pine and two services: **Aldine Acc
 - `session.ts`: the signed-in account. It keeps the access token in memory, refreshes it once
   at a time and stores every rotated refresh token before using what came with it.
 - `octavo.ts`: usage, billing links, and a `fetch` that authorizes requests to Octavo.
+- `content.ts`: what Octavo wants shown about itself: plans, notes, notices and when to warn.
 - `errors.ts`: the error codes of both services.
 - `testing/`: both services in one process, for tests.
 

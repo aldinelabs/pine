@@ -261,9 +261,6 @@ export default {
         "暂时无法连接 Aldine 账户，服务端的登录尚未结束。你可以在账户页面中结束它。",
       manageAccount: "管理账户",
       plan: "套餐",
-      free: "Free",
-      pro: "Pro",
-      plus: "Plus",
       choose: "选择 {plan}",
       upgrade: "升级到 {plan}",
       switchTo: "改为 {plan}",
@@ -285,9 +282,9 @@ export default {
       notCharged: "现在不会扣款。",
       effect: {
         upgrade:
-          "这是本月剩余时间的差价。本周剩余天数的用量会相应增加，重置日期不变；从下周起按 Pro 的完整用量计算。",
-        switchTo: "下次续订前仍可使用 Pro，之后套餐变为 Plus。",
-        stayOn: "不再改为 Plus，套餐会继续按 Pro 续订。",
+          "这是本月剩余时间的差价。本周剩余天数的用量会相应增加，重置日期不变；从下周起按 {plan} 的完整用量计算。",
+        switchTo: "下次续订前仍可使用 {current}，之后套餐变为 {plan}。",
+        stayOn: "不再改为 {next}，套餐会继续按 {plan} 续订。",
         resume: "订阅会恢复并重新开始自动续费，从 {date} 起按 {plan} 续费。",
       },
       manageSubscription: "管理订阅",
@@ -334,7 +331,7 @@ export default {
           "此系统没有可安全保存登录信息的位置，因此无法登录。",
         blocked: "Octavo 已停止此账户的访问。",
         "plan-closed":
-          "Free 暂未对新账户开放，你可以直接选择 Plus、Pro 或用量包。",
+          "Free 暂未对新账户开放，你可以直接选择付费套餐或用量包。",
         "no-access": "此次登录不包含 Octavo。请退出后重新登录。",
         "already-subscribed": "此账户已有订阅，请在“管理订阅”中更改套餐。",
         "payment-failed":
@@ -354,7 +351,7 @@ export default {
           "此次登录不包含 Octavo。请在“设置 › Octavo”中退出 Aldine 账户，再重新登录。",
         account_blocked: "Octavo 已停止此 Aldine 账户的访问。",
         plan_closed:
-          "Octavo Free 暂未对新账户开放。你可以在“设置 › Octavo”中直接选择 Plus、Pro 或用量包。",
+          "Octavo Free 暂未对新账户开放。你可以在“设置 › Octavo”中直接选择付费套餐或用量包。",
         invalid_request: "Octavo 无法接受这个请求。",
         context_length_exceeded:
           "这段对话超出了模型的上下文长度。请压缩上下文，或换一个上下文窗口更大的模型。",
@@ -1257,7 +1254,6 @@ export default {
       low: "Octavo 用量只剩 {left} 了。",
       "used-up": "Octavo 用量已经用完。",
       subscribe: "订阅 Octavo",
-      upgrade: "升级到 Pro",
       buyCredits: "购买用量点数",
     },
     sideChat: {

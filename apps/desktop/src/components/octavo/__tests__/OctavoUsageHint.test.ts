@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
 import type { OctavoPlanUsage } from "@/shared/aldineAccount";
+import { BUILT_IN_OCTAVO_CONTENT } from "@/shared/octavoContent";
 import { OCTAVO_USAGE_HINT_PREFERENCE_KEY } from "@/shared/preferenceStorage";
 import { useOctavoOfferStore } from "@/stores/octavoOffer";
 import OctavoUsageHint from "../OctavoUsageHint.vue";
@@ -69,6 +70,23 @@ it.each([
     await button.trigger("click");
     expect(useOctavoOfferStore().shown).toBe(offer);
   }
+  wrapper.unmount();
+});
+
+it("goes by the plans and limits that Octavo sets", async () => {
+  use(35, { plan: "pro" });
+  const { plans, usageHints } = BUILT_IN_OCTAVO_CONTENT;
+  Object.assign(window.pine.aldineAccount!, {
+    content: () =>
+      Promise.resolve({
+        plans: [...plans, { id: "max", name: "Max", paid: true }],
+        usageHints: { ...usageHints, lowPercent: 35 },
+      }),
+  });
+  const wrapper = await mountHint();
+  expect(wrapper.get(HINT).text()).toContain("Only 65%");
+  const upgrade = wrapper.get('[data-testid="octavo-usage-hint-max"]');
+  expect(upgrade.text()).toBe("Upgrade to Max");
   wrapper.unmount();
 });
 

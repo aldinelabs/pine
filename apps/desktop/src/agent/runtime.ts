@@ -30,6 +30,7 @@ import type {
   OctavoUsageResult,
 } from "../shared/octavo";
 import { OCTAVO_ACCOUNT_PROVIDER_ID } from "../shared/octavo";
+import { octavoPlanFacts, type OctavoPlanFacts } from "../shared/octavoContent";
 import {
   createAgentSession,
   DefaultResourceLoader,
@@ -568,6 +569,7 @@ export class PineAgentRuntime {
   >();
   /** Set while an Aldine Account is signed in. */
   private octavoAccount: OctavoAccountAccess | undefined;
+  private octavoPlans = octavoPlanFacts();
   private readonly titleGenerationAttempts = new Set<string>();
   /**
    * Title generations still running, by session. Closing the session aborts
@@ -680,7 +682,7 @@ export class PineAgentRuntime {
     if (!plan || !usesOctavoAccount(live)) return undefined;
     const usage = (await plan.refresh()) ?? plan.usage;
     if (!usage) return undefined;
-    const model = subSessionModel(usage.plan, usable);
+    const model = subSessionModel(this.octavoPlans, usage.plan, usable);
     const limit = plan.limits?.subSessions;
     const running = [...this.runningSessions].filter((sessionId) => {
       const other = this.liveSessions.get(sessionId);
@@ -760,12 +762,12 @@ export class PineAgentRuntime {
       await this.modelService.getModelCatalog(live.agentDir),
       this.currentModelSelection(live),
     );
-    const model = subSessionModel(usage.plan, usable);
+    const model = subSessionModel(this.octavoPlans, usage.plan, usable);
     const name = usable.models.find(
       ({ providerId, modelId }) =>
         providerId === model?.providerId && modelId === model.modelId,
     )?.name;
-    return subscriptionStrategy(usage, {
+    return subscriptionStrategy(usage, this.octavoPlans, {
       ...(plan.limits ? { limits: plan.limits } : {}),
       ...(name ? { subSessionModel: name } : {}),
       linksWork: live.promptChannel === undefined,
@@ -3338,6 +3340,12 @@ export class PineAgentRuntime {
     }
     for (const live of this.liveSessions.values()) this.syncActiveTools(live);
     await this.modelService.setOctavoAccount(this.octavoAccount);
+    return { updated: true };
+  }
+
+  /** For what is written from now on; a strategy already told stays as it is. */
+  setOctavoPlans(plans: OctavoPlanFacts): { updated: boolean } {
+    this.octavoPlans = plans;
     return { updated: true };
   }
 

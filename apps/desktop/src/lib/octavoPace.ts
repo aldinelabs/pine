@@ -3,13 +3,7 @@ import type {
   OctavoAllowanceWindow,
   OctavoPlanUsage,
 } from "@/shared/aldineAccount";
-
-/** From here on little is left, unless the reset comes first. */
-const LOW_PERCENT = 90;
-/** Before this much is used, one busy day says little about the week. */
-const FAST_FROM_PERCENT = 50;
-/** Used up this many times faster than time passes. */
-const FAST_FACTOR = 1.5;
+import type { OctavoUsageHints } from "@/shared/octavoContent";
 
 export interface OctavoPaceWarning {
   /** `used-up`: nothing goes on until the reset, or a purchase. */
@@ -19,11 +13,13 @@ export interface OctavoPaceWarning {
 
 /**
  * Whether an allowance is about to run out, or runs out well before its reset.
- * Credits pay from then on, so nobody who has some is warned.
+ * Credits pay from then on, so nobody who has some is warned. Octavo sets the
+ * `limits`: before a good part is used, one busy day says little about the week.
  */
 export function octavoPaceWarning(
   usage: OctavoPlanUsage,
   now: number,
+  limits: OctavoUsageHints,
 ): OctavoPaceWarning | undefined {
   if (usage.closed || (usage.credits ?? 0) > 0) return undefined;
   const window = usage.windows.reduce((fullest, other) =>
@@ -37,13 +33,13 @@ export function octavoPaceWarning(
     resetsAt && startsAt
       ? octavoElapsedPercent({ resetAt: resetsAt, startAt: startsAt }, now)
       : undefined;
-  if (usedPercent >= LOW_PERCENT)
+  if (usedPercent >= limits.lowPercent)
     return elapsed === undefined || usedPercent > elapsed
       ? { level: "low", window }
       : undefined;
   return elapsed !== undefined &&
-    usedPercent >= FAST_FROM_PERCENT &&
-    usedPercent >= elapsed * FAST_FACTOR
+    usedPercent >= limits.fastFromPercent &&
+    usedPercent >= elapsed * limits.fastFactor
     ? { level: "fast", window }
     : undefined;
 }

@@ -101,6 +101,8 @@ export interface PineModelDescriptor {
   specialized?: boolean;
   /** What Octavo marks the model as. */
   tier?: PineModelTier;
+  /** Names of what to know before picking it; Octavo's content has the texts. */
+  notices?: readonly string[];
   isCustom?: boolean;
   /** Set when the provider comes from Pi's models.json (Pi or CC Switch). */
   source?: "pi";
@@ -159,8 +161,8 @@ export interface PineImageModelDescriptor {
   available?: boolean;
   /** Runs on the user's ChatGPT plan and uses its Codex usage. */
   usesSubscription?: boolean;
-  /** The provider keeps requests and results for a time. */
-  retainsData?: boolean;
+  /** Names of what to know before picking it; Octavo's content has the texts. */
+  notices?: readonly string[];
   /** What Octavo marks the model as. */
   tier?: PineModelTier;
 }
@@ -180,8 +182,8 @@ export interface PineDecisionsModelDescriptor {
   name: string;
   providerId: string;
   providerName: string;
-  /** The provider keeps requests and results for a time. */
-  retainsData?: boolean;
+  /** Names of what to know before picking it; Octavo's content has the texts. */
+  notices?: readonly string[];
   /** What Octavo marks the model as. */
   tier?: PineModelTier;
 }
@@ -191,8 +193,8 @@ export interface PineVideoModelDescriptor {
   name: string;
   providerId: string;
   providerName: string;
-  /** The provider keeps requests and results for a time. */
-  retainsData?: boolean;
+  /** Names of what to know before picking it; Octavo's content has the texts. */
+  notices?: readonly string[];
   /** What Octavo marks the model as. */
   tier?: PineModelTier;
   supportedDurations: number[];

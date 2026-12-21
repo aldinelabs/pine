@@ -511,7 +511,7 @@ describe("ModelPickerDialog Decisions model selection", () => {
           ...jev,
           providerId: "octavo-account",
           providerName: "Octavo",
-          retainsData: true,
+          notices: ["retains_data", "not known here"],
           tier: "flagship",
         },
       ],

@@ -45,6 +45,38 @@ export const FAKE_USAGE = {
   subscription: null,
 };
 
+const paidPlan = (id: string, name: string, timesFree: number) => ({
+  id,
+  name,
+  paid: true,
+  timesFree,
+  usage: `${timesFree}x the usage of Free`,
+  prices: { USD: `${timesFree}00` },
+});
+export const FAKE_CONTENT = {
+  locale: "en-US",
+  plans: [
+    {
+      id: "free",
+      name: "Free",
+      paid: false,
+      timesFree: 1,
+      usage: "Basic weekly usage",
+      prices: null,
+    },
+    paidPlan("plus", "Plus", 8),
+    paidPlan("pro", "Pro", 20),
+  ],
+  notes: { planValue: "Good value.", planPrice: "Monthly.", credits: "Once." },
+  modelNotices: { retains_data: "Kept for a time" },
+  usageHints: {
+    lowPercent: 90,
+    fastFromPercent: 50,
+    fastFactor: 1.5,
+    littleLeftPercent: 20,
+  },
+};
+
 /** Aldine Account and Octavo in this process, for tests. */
 export async function startFakeTessera() {
   const codes = new Map<
@@ -81,6 +113,7 @@ export async function startFakeTessera() {
     /** Delays the token endpoint, so that requests overlap. */
     tokenDelayMs: 0,
     usage: FAKE_USAGE as unknown,
+    content: (): Answer => ({ body: FAKE_CONTENT }),
     models: [
       {
         id: "fish-1",
@@ -162,6 +195,9 @@ export async function startFakeTessera() {
       body: body ? (JSON.parse(body) as unknown) : undefined,
     };
     requests.push(received);
+    // Open to anyone.
+    if (received.path.startsWith("/v1/content?"))
+      return send(response, behavior.content());
     const token = request.headers.authorization?.replace(/^Bearer /, "");
     if (!token || !accessTokens.has(token))
       return send(response, octavoError(401, "invalid_token"));
@@ -246,15 +282,6 @@ export async function startFakeTessera() {
         return { body: behavior.usage };
       case "/v1/models":
         return { body: { object: "list", data: behavior.models } };
-      case "/v1/billing/plans":
-        return {
-          body: {
-            plans: [
-              { plan: "plus", prices: { USD: "499", CNY: "3500" } },
-              { plan: "pro", prices: null },
-            ],
-          },
-        };
       case "/v1/billing/checkout":
         return { body: { url: "https://pay.example.com/checkout" } };
       case "/v1/billing/plan/preview":

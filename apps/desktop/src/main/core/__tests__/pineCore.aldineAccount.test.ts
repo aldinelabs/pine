@@ -18,6 +18,7 @@ import {
 } from "@pine/tessera-client/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { accountFile } from "../../aldineAccount";
+import { GET_OCTAVO_CONTENT_CHANNEL } from "../../../shared/octavoContent";
 import * as aldine from "../../../shared/aldineAccount";
 import { GET_MODEL_CATALOG_CHANNEL } from "../../../shared/models";
 import type { PineModelCatalog } from "../../../shared/models";
@@ -592,8 +593,46 @@ describe("an Aldine Account in Pine", () => {
       expect(await change()).toEqual({ ok: false, problem });
     }
     await expect(
-      invoke(aldine.CHANGE_ALDINE_ACCOUNT_PLAN_CHANNEL, "free"),
+      invoke(aldine.CHANGE_ALDINE_ACCOUNT_PLAN_CHANNEL, " "),
     ).rejects.toThrow();
+  });
+
+  it("reads Octavo's content without a token and tells the agent its plans", async () => {
+    await startPine();
+    const read = (locale: unknown, refresh = true) =>
+      invoke(GET_OCTAVO_CONTENT_CHANNEL, { locale, refresh });
+    expect(await read("de-DE", false)).toBeNull();
+    await signIn();
+    await invoke(GET_MODEL_CATALOG_CHANNEL);
+    await vi.waitFor(() =>
+      expect(toAgent).toContainEqual(
+        expect.objectContaining({
+          type: "runtime:set-octavo-plans",
+          plans: {
+            plans: [
+              { id: "free", name: "Free", paid: false },
+              { id: "plus", name: "Plus", paid: true },
+              { id: "pro", name: "Pro", paid: true },
+            ],
+            littleLeftPercent: 20,
+          },
+        }),
+      ),
+    );
+    expect(await read("de-DE")).toMatchObject({
+      notes: { credits: "Once." },
+    });
+    expect(await read("de-DE", false)).not.toBeNull();
+    const asked = tessera.requests.filter(({ path }) =>
+      path.startsWith("/v1/content"),
+    );
+    expect(asked.map(({ path }) => path)).toEqual([
+      "/v1/content?locale=en-US",
+      "/v1/content?locale=de-DE",
+    ]);
+    for (const { headers } of asked)
+      expect(headers.authorization).toBeUndefined();
+    await expect(read("../../x")).rejects.toThrow();
   });
 
   it("lists the packs of credits and opens the page for one", async () => {
@@ -601,9 +640,6 @@ describe("an Aldine Account in Pine", () => {
     await signIn();
     opened = [];
     browse = () => Promise.resolve();
-    expect(await invoke(aldine.GET_ALDINE_ACCOUNT_PLANS_CHANNEL)).toMatchObject(
-      { ok: true, plans: [{ plan: "plus" }, { plan: "pro" }] },
-    );
     expect(
       await invoke(aldine.GET_ALDINE_ACCOUNT_CREDIT_PACKS_CHANNEL),
     ).toMatchObject({

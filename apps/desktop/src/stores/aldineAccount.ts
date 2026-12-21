@@ -5,11 +5,9 @@ import type {
   AldineAccountCreditPacks,
   AldineAccountPage,
   AldineAccountPlanPreview,
-  AldineAccountPlans,
   AldineAccountProblem,
   AldineAccountResult,
   AldineAccountStatus,
-  OctavoPaidPlan,
   OctavoPlanUsage,
   SignInAldineAccountRequest,
 } from "@/shared/aldineAccount";
@@ -49,7 +47,7 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
         plan: string;
         credits: number;
         until: number;
-        wanted?: OctavoPaidPlan;
+        wanted?: string;
       }
     | undefined;
   /** Until when the person may be changing their name or picture. */
@@ -128,7 +126,7 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
   }
 
   /** Whether the subscription goes on, with this plan from the next renewal. */
-  function renewsAs(wanted: OctavoPaidPlan): boolean {
+  function renewsAs(wanted: string): boolean {
     const { plan, subscription } = usage.value ?? {};
     return !subscription?.endsAt && (subscription?.nextPlan ?? plan) === wanted;
   }
@@ -206,17 +204,8 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
     return problemIn(result);
   }
 
-  async function plans(): Promise<AldineAccountPlans> {
-    return (
-      (await window.pine.aldineAccount?.plans()) ?? {
-        ok: false,
-        problem: "failed",
-      }
-    );
-  }
-
   async function checkout(
-    wanted: OctavoPaidPlan,
+    wanted: string,
   ): Promise<AldineAccountProblem | undefined> {
     const plan = planState();
     const result = await window.pine.aldineAccount?.checkout(wanted);
@@ -225,7 +214,7 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
   }
 
   async function previewPlan(
-    wanted: OctavoPaidPlan,
+    wanted: string,
   ): Promise<AldineAccountPlanPreview> {
     return (
       (await window.pine.aldineAccount?.previewPlan(wanted)) ?? {
@@ -237,7 +226,7 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
 
   /** Changes the plan and looks for the change until Octavo shows it. */
   async function changePlan(
-    wanted: OctavoPaidPlan,
+    wanted: string,
   ): Promise<AldineAccountProblem | undefined> {
     const plan = planState();
     const result = await window.pine.aldineAccount?.changePlan(wanted);
@@ -297,7 +286,6 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
     cancelSignIn,
     signOut,
     openPage,
-    plans,
     checkout,
     previewPlan,
     changePlan,

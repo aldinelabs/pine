@@ -158,6 +158,12 @@ const sessionSelection = computed(() =>
   modelsStore.selectionFor(props.sessionId),
 );
 
+/** A model's row grows with what has to be said about the model. */
+const modelRowHeight = (model: { notices?: readonly string[] }) =>
+  ROW_HEIGHT.model +
+  modelNotices(model).length *
+    (isNarrow.value ? ROW_HEIGHT.noticeNarrow : ROW_HEIGHT.notice);
+
 const chatGroups = computed<PickerGroup[]>(() => {
   const isForConversations =
     props.purpose === "session" || props.purpose === "default";
@@ -188,7 +194,7 @@ const chatGroups = computed<PickerGroup[]>(() => {
     ...group,
     rows: models.map((model): PickerRow => ({
       groupId: group.id,
-      height: ROW_HEIGHT.model,
+      height: modelRowHeight(model),
       // A favorite appears in its provider's group too, so the row identity has to include its group.
       id: rowId("model", `${group.id}:${model.providerId}:${model.id}`),
       kind: "model",
@@ -208,7 +214,7 @@ function specialGroups<
     name: string;
     providerId: string;
     providerName: string;
-    retainsData?: boolean;
+    notices?: readonly string[];
   },
 >(
   models: readonly Model[],
@@ -238,10 +244,7 @@ function specialGroups<
       (model) =>
         ({
           ...row(model),
-          height:
-            ROW_HEIGHT.model +
-            modelNotices(model).length *
-              (isNarrow.value ? ROW_HEIGHT.noticeNarrow : ROW_HEIGHT.notice),
+          height: modelRowHeight(model),
           id: rowId(group.id, `${model.providerId}:${model.id}`),
           text: modelRowText(model),
         }) as PickerRow,
@@ -897,6 +900,14 @@ function withSearchReset(action: () => void): void {
             <span class="truncate text-xs font-normal text-muted-foreground">
               {{ row.model.id }}
             </span>
+            <span
+              v-for="notice in modelNotices(row.model)"
+              :key="notice"
+              data-testid="model-notice"
+              class="line-clamp-2 text-xs text-balance font-normal text-muted-foreground"
+              :title="notice"
+              >{{ notice }}</span
+            >
           </span>
           <span class="ml-auto flex shrink-0 items-center gap-1">
             <Badge

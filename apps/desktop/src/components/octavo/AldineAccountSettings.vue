@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { useOctavoContent } from "@/composables/useOctavoContent";
 import { isDesktopClient } from "@/lib/clientRuntime";
 import { type AldineAccountProblem } from "@/shared/aldineAccount";
 import { OCTAVO_ACCOUNT_PROVIDER_ID } from "@/shared/octavo";
@@ -34,6 +35,7 @@ const { locale, t } = useI18n();
 const store = useAldineAccountStore();
 const modelsStore = useModelsStore();
 const setupStore = useOctavoSetupStore();
+const { content, refresh: refreshContent } = useOctavoContent();
 /** Signing in and paying happen in the browser of Pine's own computer. */
 const isDesktop = isDesktopClient();
 const problem = ref<AldineAccountProblem | null>(null);
@@ -103,7 +105,9 @@ const updatedText = computed(() =>
 watch(
   () => store.isSignedIn,
   (signedIn) => {
-    if (signedIn) void store.loadUsage({ force: true });
+    if (!signedIn) return;
+    void store.loadUsage({ force: true });
+    void refreshContent();
   },
   { immediate: true },
 );
@@ -339,10 +343,10 @@ async function signOut(): Promise<void> {
           {{ t("preferences.octavo.noModels") }}
         </FieldDescription>
         <FieldDescription
-          v-if="modelGroups.length > 0"
+          v-if="modelGroups.length > 0 && content.notes.planValue"
           data-testid="aldine-account-models-value"
         >
-          {{ t("preferences.aldineAccount.valueNote") }}
+          {{ content.notes.planValue }}
         </FieldDescription>
       </FieldSet>
     </template>

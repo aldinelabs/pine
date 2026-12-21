@@ -1150,7 +1150,7 @@ export class PineModelService {
           !Array.isArray(candidate) &&
           (candidate as { id?: unknown }).id === model.id,
       );
-    const { tier, recommendedFor, specialized } =
+    const { tier, recommendedFor, specialized, notices } =
       model as Partial<OctavoAccountModel>;
     return {
       api: model.api,
@@ -1168,6 +1168,7 @@ export class PineModelService {
       ...(tier ? { tier } : {}),
       ...(recommendedFor?.length ? { recommendedFor } : {}),
       ...(specialized ? { specialized } : {}),
+      ...(notices?.length ? { notices } : {}),
       isCustom,
     };
   }

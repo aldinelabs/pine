@@ -35,7 +35,9 @@ const catalog = {
     chat("deep"),
     chat("strict", { recommendedFor: ["approval", "prompt"] }),
   ],
-  imageModels: [{ id: "dream", name: "Dream", retainsData: true, ...ACCOUNT }],
+  imageModels: [
+    { id: "dream", name: "Dream", notices: ["retains_data"], ...ACCOUNT },
+  ],
   decisionsModels: [{ id: "d1", name: "D1", ...ACCOUNT }],
   defaultSelection: { providerId: "maker", modelId: "other" },
 } as unknown as PineModelCatalog;

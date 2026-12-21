@@ -114,7 +114,18 @@ export type OctavoAccountModel = Model<"openai-completions"> & {
   recommendedFor?: string[];
   /** Only for that work, never for a chat. */
   specialized?: boolean;
+  /** Names of what to know before picking it. */
+  notices?: string[];
 };
+
+/** The names of the notices that Octavo gives a model of any kind. */
+export function noticesOf(entry: Record<string, unknown>): {
+  notices?: string[];
+} {
+  if (!Array.isArray(entry.notices)) return {};
+  const notices = entry.notices.filter((name) => typeof name === "string");
+  return notices.length > 0 ? { notices } : {};
+}
 
 /** Octavo's fields for accounts, in the terms the key's model list uses. */
 function describeAccountModel(
@@ -158,6 +169,7 @@ function describeAccountModel(
     cost: NO_PRICE,
     ...(isPineModelTier(entry.badge) ? { tier: entry.badge } : {}),
     ...(entry.specialized === true ? { specialized: true } : {}),
+    ...noticesOf(entry),
     ...(Array.isArray(entry.recommended_for)
       ? {
           recommendedFor: entry.recommended_for.filter(

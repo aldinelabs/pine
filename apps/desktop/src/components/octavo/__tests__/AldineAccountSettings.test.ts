@@ -8,6 +8,7 @@ import type {
   AldineAccountStatus,
   OctavoPlanUsage,
 } from "@/shared/aldineAccount";
+import type { OctavoServedContent } from "@/shared/octavoContent";
 import type { PineModelCatalog } from "@/shared/models";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useCurrencyStore } from "@/stores/currency";
@@ -40,6 +41,13 @@ const PRO: OctavoPlanUsage = {
   },
 };
 const PLUS: OctavoPlanUsage = { ...PRO, plan: "plus" };
+const CONTENT: OctavoServedContent = {
+  plans: [
+    { id: "free" },
+    { id: "plus", prices: { USD: "499", CAD: "699", CNY: "3500" } },
+    { id: "pro", prices: { USD: "999", CAD: "1399", CNY: "6900" } },
+  ],
+};
 const CURRENCY = /[$¥€£₽₩]/;
 
 const api = {
@@ -49,7 +57,7 @@ const api = {
   cancelSignIn: vi.fn<AldineAccountApi["cancelSignIn"]>(),
   signOut: vi.fn<AldineAccountApi["signOut"]>(),
   openPage: vi.fn<AldineAccountApi["openPage"]>(),
-  plans: vi.fn<AldineAccountApi["plans"]>(),
+  content: vi.fn<AldineAccountApi["content"]>(),
   checkout: vi.fn<AldineAccountApi["checkout"]>(),
   previewPlan: vi.fn<AldineAccountApi["previewPlan"]>(),
   changePlan: vi.fn<AldineAccountApi["changePlan"]>(),
@@ -109,13 +117,7 @@ beforeEach(() => {
   api.signOut.mockResolvedValue({ revoked: true });
   api.openPage.mockResolvedValue({ ok: true });
   api.checkout.mockResolvedValue({ ok: true });
-  api.plans.mockResolvedValue({
-    ok: true,
-    plans: [
-      { plan: "plus", prices: { USD: "499", CAD: "699", CNY: "3500" } },
-      { plan: "pro", prices: { USD: "999", CAD: "1399", CNY: "6900" } },
-    ],
-  });
+  api.content.mockResolvedValue(CONTENT);
   api.changePlan.mockResolvedValue({ ok: true });
   api.buyCredits.mockResolvedValue({ ok: true });
   api.creditPacks.mockResolvedValue({
@@ -310,7 +312,7 @@ it("offers the paid plans, not used-up figures, while Free takes no new accounts
   const wrapper = await mountSettings({ state: "signed-in" });
   await flushPromises();
   expect(wrapper.get('[data-testid="aldine-account-renewal"]').text()).toBe(
-    "Free is not open to new accounts right now. You can start with Plus, Pro or Usage Credits.",
+    "Free is not open to new accounts right now. You can start with a paid plan or Usage Credits.",
   );
   expect(wrapper.find('[data-testid="octavo-plan-free"]').exists()).toBe(false);
   expect(wrapper.find('[data-testid="octavo-plan-plus-action"]').exists()).toBe(
@@ -551,18 +553,6 @@ it("shows prices in the chosen currency, else in dollars, never converted", asyn
   }
 });
 
-it("leaves out prices that cannot be read and sells all the same", async () => {
-  api.plans.mockResolvedValue({ ok: false, problem: "unreachable" });
-  const { wrapper, button } = await mountPlan(FREE);
-  const plans = wrapper.get('[data-testid="octavo-plans"]');
-  expect(plans.text()).not.toMatch(CURRENCY);
-  expect(plans.find('[data-slot="skeleton"]').exists()).toBe(false);
-  expect(wrapper.find('[data-testid="octavo-plan-problem"]').exists()).toBe(
-    false,
-  );
-  expect(button("plus").exists()).toBe(true);
-});
-
 it("lists what the week was used for once something was", async () => {
   const shown = async (
     breakdown?: OctavoPlanUsage["windows"][number]["breakdown"],
@@ -690,4 +680,86 @@ it("sets the credits apart that a hint pointed to", async () => {
   expect(
     wrapper.get('[data-testid="octavo-credits"] [data-highlighted]').text(),
   ).toContain("600");
+});
+
+it("lists, words and sells the plans as Octavo describes them", async () => {
+  api.content.mockResolvedValue({
+    plans: [
+      { id: "free", usage: "A little" },
+      { id: "plus", name: "Plus 2", usage: null },
+      ...CONTENT.plans!.slice(2),
+      {
+        id: "max",
+        name: "Max",
+        paid: true,
+        usage: "Lots",
+        prices: { USD: "4900" },
+      },
+    ],
+    notes: { planValue: "Great value.", planPrice: null, credits: null },
+  });
+  api.previewPlan.mockResolvedValue({ ok: true, charge: null });
+  const { wrapper, button, click, dialog, confirm } = await mountPlan(PRO);
+  const rows = wrapper.get('[data-testid="octavo-plans"]').text();
+  expect(rows).toContain("Free $0 / monthA little");
+  expect(rows).toContain("Plus 2  Switch to Plus 2Pro");
+  expect(rows).toContain("Max $49 / monthLots Upgrade to Max");
+  expect(wrapper.get('[data-testid="octavo-plan-note"]').text()).toBe(
+    "Great value.",
+  );
+  expect(wrapper.find('[data-testid="octavo-credits-note"]').exists()).toBe(
+    false,
+  );
+  await click(button("plus"));
+  expect(dialog()?.textContent).toContain(
+    "You keep Pro until the next renewal. From then on, your plan is Plus 2.",
+  );
+  await confirm();
+  expect(api.changePlan).toHaveBeenLastCalledWith("plus");
+});
+
+it("buys a plan that is newer than Pine", async () => {
+  api.content.mockResolvedValue({
+    plans: [...CONTENT.plans!, { id: "max", name: "Max", paid: true }],
+  });
+  const { button, click } = await mountPlan(FREE);
+  await click(button("max"));
+  expect(api.checkout).toHaveBeenCalledWith("max");
+});
+
+it("shows its own copy at once, then the last content, then Octavo's answer", async () => {
+  const note = (planPrice: string): OctavoServedContent => ({
+    ...CONTENT,
+    notes: { planValue: null, planPrice, credits: null },
+  });
+  let answer: (content: OctavoServedContent) => void = () => undefined;
+  let last: (content: OctavoServedContent) => void = () => undefined;
+  api.content.mockImplementation(({ refresh }) =>
+    refresh
+      ? new Promise((resolve) => (answer = resolve))
+      : new Promise((resolve) => (last = resolve)),
+  );
+  const { wrapper } = await mountPlan(FREE);
+  const plans = () => wrapper.get('[data-testid="octavo-plans"]');
+  const text = () => wrapper.get('[data-testid="octavo-plan-note"]').text();
+  expect(text()).toContain("Paid plans renew every month");
+  expect(plans().text()).toContain("8x the usage of Free");
+  expect(plans().find('[data-slot="skeleton"]').exists()).toBe(true);
+  last(note("Last."));
+  await flushPromises();
+  expect(text()).toBe("Last.");
+  answer(note("New."));
+  await flushPromises();
+  expect(text()).toBe("New.");
+});
+
+it("shows no error and no placeholder when the content cannot be read", async () => {
+  api.content.mockRejectedValue(new Error("No such channel"));
+  const { wrapper, button, click } = await mountPlan(FREE);
+  const plans = wrapper.get('[data-testid="octavo-plans"]');
+  expect(plans.find('[data-slot="skeleton"]').exists()).toBe(false);
+  expect(plans.text()).not.toMatch(CURRENCY);
+  expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+  await click(button("plus"));
+  expect(api.checkout).toHaveBeenCalledWith("plus");
 });

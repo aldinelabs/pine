@@ -14,6 +14,7 @@ import type {
   DiscoverOctavoModelsResult,
   OctavoUsageResult,
 } from "../shared/octavo";
+import type { OctavoPlanFacts } from "../shared/octavoContent";
 import type { McpStatusSnapshot } from "pi-mcp-adapter";
 import type {
   BackgroundTaskResult,
@@ -324,6 +325,7 @@ export class AgentProcessHost implements AgentHost {
   private ready: Promise<void> | null = null;
   private networkProxy: PineNetworkProxySettings | undefined;
   private octavoAccount: OctavoAccountConnection | undefined;
+  private octavoPlans: OctavoPlanFacts | undefined;
   private accessTokens: AccessTokenSource | undefined;
   private resolveReady: (() => void) | null = null;
   private rejectReady: ((reason: Error) => void) | null = null;
@@ -770,6 +772,13 @@ export class AgentProcessHost implements AgentHost {
     });
   }
 
+  /** The plans as Octavo describes them now; built-in ones until then. */
+  async setOctavoPlans(plans: OctavoPlanFacts): Promise<void> {
+    this.octavoPlans = plans;
+    if (!this.process || this.resolveReady) return;
+    await this.request({ type: "runtime:set-octavo-plans", plans });
+  }
+
   private async answerAccessToken(
     process: AgentProcess | null,
     requestId: string,
@@ -907,6 +916,12 @@ export class AgentProcessHost implements AgentHost {
           type: "runtime:set-network-proxy",
           id: randomUUID(),
           settings: this.networkProxy,
+        } satisfies AgentWorkerRequest);
+      if (this.octavoPlans)
+        this.process?.postMessage({
+          type: "runtime:set-octavo-plans",
+          id: randomUUID(),
+          plans: this.octavoPlans,
         } satisfies AgentWorkerRequest);
       if (this.octavoAccount)
         this.process?.postMessage({

@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { useOctavoContent } from "@/composables/useOctavoContent";
 import { isDesktopClient } from "@/lib/clientRuntime";
 import { formatOctavoPrice } from "@/lib/octavoCharge";
 import type {
@@ -29,6 +30,7 @@ import { useOctavoOfferStore } from "@/stores/octavoOffer";
 const { locale, t } = useI18n();
 const store = useAldineAccountStore();
 const currencyStore = useCurrencyStore();
+const { content } = useOctavoContent();
 /** Paying happens in the browser of Pine's own computer. */
 const isDesktop = isDesktopClient();
 const packs = ref<OctavoCreditPack[] | null>(null);
@@ -206,8 +208,11 @@ void currencyStore.load();
         </Button>
       </div>
     </template>
-    <FieldDescription>
-      {{ t("preferences.aldineAccount.creditsNote") }}
+    <FieldDescription
+      v-if="content.notes.credits"
+      data-testid="octavo-credits-note"
+    >
+      {{ content.notes.credits }}
     </FieldDescription>
   </FieldSet>
 </template>

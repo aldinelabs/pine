@@ -1,8 +1,21 @@
 import type { OctavoPlanUsage } from "@pine/tessera-client";
 import { describe, expect, it } from "vitest";
 import { planOfLink } from "../../shared/octavo";
+import { octavoPlanFacts } from "../../shared/octavoContent";
 import { subscriptionStrategy, subSessionModel } from "../octavoPlan";
 import type { UsableModels } from "../sessionTools";
+
+const FACTS = octavoPlanFacts();
+/** With plans that are newer than this Pine. */
+const GROWN = octavoPlanFacts({
+  plans: [
+    ...FACTS.plans.slice(0, 1),
+    { id: "lite", name: "Lite", paid: true },
+    ...FACTS.plans.slice(1),
+    { id: "max 2", name: "Max", paid: true },
+  ],
+  usageHints: { littleLeftPercent: 40 },
+});
 
 const usage = (
   plan: OctavoPlanUsage["plan"],
@@ -16,9 +29,10 @@ const usage = (
 });
 const strategy = (
   of: OctavoPlanUsage,
-  options: Partial<Parameters<typeof subscriptionStrategy>[1]> = {},
+  options: Partial<Parameters<typeof subscriptionStrategy>[2]> = {},
+  facts = FACTS,
 ) =>
-  subscriptionStrategy(of, {
+  subscriptionStrategy(of, facts, {
     limits: { parallelRequests: 8, subSessions: 3 },
     subSessionModel: "DeepSeek V4.1 Flash",
     linksWork: true,
@@ -42,7 +56,7 @@ describe("the text of the subscription strategy", () => {
   });
 
   it("never states an amount or a price", () => {
-    for (const plan of ["free", "plus", "pro", "other"] as const)
+    for (const plan of ["free", "plus", "pro", "unknown"] as const)
       expect(strategy(usage(plan, 90, 540))).not.toMatch(
         /[$¥€£]|540|credit \d/,
       );
@@ -50,7 +64,7 @@ describe("the text of the subscription strategy", () => {
 
   it("tells the plans apart and leaves the work to the agent on each", () => {
     const [free, plus, pro, other] = (
-      ["free", "plus", "pro", "other"] as const
+      ["free", "plus", "pro", "unknown"] as const
     ).map((plan) => strategy(usage(plan)));
     for (const text of [free, plus, pro, other])
       expect(text).toContain("You decide how to go about each task");
@@ -64,10 +78,21 @@ describe("the text of the subscription strategy", () => {
     expect(linkedPlans(strategy(usage("free")))).toEqual(["plus", "pro"]);
     expect(linkedPlans(strategy(usage("plus")))).toEqual(["pro"]);
     expect(strategy(usage("pro"))).not.toContain("Larger plans");
-    expect(strategy(usage("other"))).not.toContain("Larger plans");
+    expect(strategy(usage("unknown"))).not.toContain("Larger plans");
     expect(linkedPlans(strategy(usage("plus"), { linksWork: false }))).toEqual(
       [],
     );
+  });
+
+  it("goes by the plans and the threshold that Octavo lists", () => {
+    const text = strategy(usage("lite", 60), {}, GROWN);
+    expect(text).toContain("on Octavo Lite");
+    expect(text).toContain("regular work every week");
+    expect(text).toContain("Little of");
+    expect(text).toContain("Octavo Plus, Octavo Pro, or Octavo Max");
+    expect(linkedPlans(text)).toEqual(["plus", "pro", "max 2"]);
+    expect(linkedPlans(strategy(usage("pro"), {}, GROWN))).toEqual(["max 2"]);
+    expect(strategy(usage("max 2"), {}, GROWN)).toContain("the largest plan");
   });
 
   it("asks for care when little is left or credits pay", () => {
@@ -82,7 +107,9 @@ describe("the text of the subscription strategy", () => {
 it("takes no other link for a plan", () => {
   for (const href of [
     "pine://settings/octavo",
-    "pine://settings/octavo?plan=max",
+    "pine://settings/octavo?plan=",
+    "pine://settings/octavo?plan=%",
+    "pine://settings/octavo?plan=pro&next=1",
     "https://example.com/?plan=pro",
   ])
     expect(planOfLink(href)).toBeUndefined();
@@ -103,7 +130,10 @@ it("picks Octavo's default model for sub-sessions on the smaller plans", () => {
     ],
   } as unknown as UsableModels;
   const flash = { providerId: "octavo-account", modelId: "flash" };
-  expect(subSessionModel("free", usable)).toMatchObject(flash);
-  expect(subSessionModel("plus", usable)).toMatchObject(flash);
-  expect(subSessionModel("pro", usable)).toMatchObject(current);
+  expect(subSessionModel(FACTS, "free", usable)).toMatchObject(flash);
+  expect(subSessionModel(FACTS, "plus", usable)).toMatchObject(flash);
+  expect(subSessionModel(FACTS, "pro", usable)).toMatchObject(current);
+  expect(subSessionModel(FACTS, "unknown", usable)).toMatchObject(current);
+  expect(subSessionModel(GROWN, "lite", usable)).toMatchObject(flash);
+  expect(subSessionModel(GROWN, "max 2", usable)).toMatchObject(current);
 });

@@ -279,9 +279,6 @@ export default {
         "Aldine Account に接続できず、サーバー側のサインインを終了できませんでした。アカウントページで終了できます。",
       manageAccount: "アカウントを管理",
       plan: "プラン",
-      free: "Free",
-      pro: "Pro",
-      plus: "Plus",
       choose: "{plan} を選ぶ",
       upgrade: "{plan} にアップグレード",
       switchTo: "{plan} に変更",
@@ -304,9 +301,10 @@ export default {
       notCharged: "今は請求されません。",
       effect: {
         upgrade:
-          "これは今月の残り期間の差額です。今週の利用枠は残りの日数分だけ増え、リセット日は変わりません。来週からは Pro の利用枠をすべて使えます。",
-        switchTo: "次回の更新までは Pro を利用でき、その後は Plus になります。",
-        stayOn: "Plus への変更は取り消され、引き続き Pro で更新されます。",
+          "これは今月の残り期間の差額です。今週の利用枠は残りの日数分だけ増え、リセット日は変わりません。来週からは {plan} の利用枠をすべて使えます。",
+        switchTo:
+          "次回の更新までは {current} を利用でき、その後は {plan} になります。",
+        stayOn: "{next} への変更は取り消され、引き続き {plan} で更新されます。",
         resume:
           "サブスクリプションが再開され、{date} から {plan} として再び自動更新されます。",
       },
@@ -360,7 +358,7 @@ export default {
           "このシステムにはサインイン情報を安全に保存する場所がないため、サインインできません。",
         blocked: "Octavo はこのアカウントのアクセスを停止しています。",
         "plan-closed":
-          "Free は現在、新しいアカウントの受け付けを停止しています。Plus、Pro、利用クレジットならすぐに始められます。",
+          "Free は現在、新しいアカウントの受け付けを停止しています。有料プランまたは利用クレジットならすぐに始められます。",
         "no-access":
           "このサインインには Octavo が含まれていません。サインアウトしてから、もう一度サインインしてください。",
         "already-subscribed":
@@ -385,7 +383,7 @@ export default {
         account_blocked:
           "Octavo はこの Aldine Account のアクセスを停止しています。",
         plan_closed:
-          "Octavo Free は現在、新しいアカウントの受け付けを停止しています。「設定 › Octavo」から Plus、Pro、利用クレジットですぐに始められます。",
+          "Octavo Free は現在、新しいアカウントの受け付けを停止しています。「設定 › Octavo」から 有料プランまたは利用クレジットですぐに始められます。",
         invalid_request: "Octavo はこのリクエストを受け付けられませんでした。",
         context_length_exceeded:
           "この会話はモデルには長すぎます。コンテキストを圧縮するか、コンテキストウィンドウがより大きいモデルを選んでください。",
@@ -1359,7 +1357,6 @@ export default {
       low: "Octavo の利用枠は残り {left} です。",
       "used-up": "Octavo の利用枠を使い切りました。",
       subscribe: "Octavo に登録",
-      upgrade: "Pro にアップグレード",
       buyCredits: "クレジットを購入",
     },
     sideChat: {
