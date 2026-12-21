@@ -140,6 +140,9 @@ function describeAccountModel(
   );
   return {
     ...model,
+    ...(typeof entry.name === "string" && entry.name
+      ? { name: entry.name }
+      : {}),
     provider: OCTAVO_ACCOUNT_PROVIDER_ID,
     cost: NO_PRICE,
     ...(isPineModelTier(entry.badge) ? { tier: entry.badge } : {}),

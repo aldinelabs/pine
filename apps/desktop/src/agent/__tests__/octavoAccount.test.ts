@@ -91,6 +91,31 @@ describe("models of a signed-in account", () => {
     ]);
   });
 
+  it("shows the name Octavo gives a model over a catalog's", async () => {
+    tessera.behavior.models = [
+      { id: "good", name: "Good One" },
+      { id: "plain" },
+    ];
+    const provider = octavoAccountProvider(access, known, (id) =>
+      Promise.resolve({
+        sourceId: `maker/${id}`,
+        modelName: "Listed",
+      } as never),
+    );
+    await provider.refreshModels?.({
+      allowNetwork: true,
+      signal: new AbortController().signal,
+      publish: ({ update }) => {
+        update?.();
+        return Promise.resolve(true);
+      },
+    });
+    expect(provider.getModels().map(({ name }) => name)).toEqual([
+      "Good One",
+      "Listed",
+    ]);
+  });
+
   it("offers exactly the reasoning efforts Octavo states", async () => {
     tessera.behavior.models = [
       { id: "switch", reasoning_efforts: ["none", "high"] },
