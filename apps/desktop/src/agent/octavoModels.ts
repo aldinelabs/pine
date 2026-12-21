@@ -35,6 +35,7 @@ export interface ModelListing {
   /** Maker and model, as in "openai/gpt-6". */
   sourceId: string;
   modelName: string;
+  maxTokens?: number;
 }
 
 /** Pi's own defaults for a model it knows nothing about. */
@@ -93,8 +94,7 @@ export function describeOctavoModel(
   const upstream = upstreamModels(info, params);
   const { modelId, variant } = splitModelVariant(id);
   const byId =
-    (listing && findReference(listing.sourceId, known)) ??
-    known.findById(modelId);
+    (listing && findListed(listing, known)) ?? known.findById(modelId);
   const match =
     upstream
       .map(({ provider, model }) => known.find(provider, model))
@@ -147,21 +147,34 @@ export function describeOctavoModel(
       supportsLongCacheRetention: isOpenAI,
       // DeepSeek wants its earlier reasoning back on every assistant message.
       requiresReasoningContentOnAssistantMessages:
-        reasoning && (route === "deepseek" || match?.provider === "deepseek"),
+        reasoning &&
+        (route === "deepseek" ||
+          match?.provider === "deepseek" ||
+          listing?.sourceId.startsWith("deepseek/") === true),
     },
   };
 }
 
-function findReference(
-  reference: string,
+/**
+ * The maker's entry, or OpenRouter's for the same id: a maker can sell a model
+ * under another name, as DeepSeek does with "deepseek-flash".
+ */
+function findListed(
+  { sourceId, maxTokens }: ModelListing,
   known: KnownModels,
 ): Model<Api> | undefined {
-  const slash = reference.indexOf("/");
-  const provider = reference.slice(0, slash);
-  return known.find(
+  const slash = sourceId.indexOf("/");
+  const provider = sourceId.slice(0, slash);
+  const own = known.find(
     PI_PROVIDER_IDS[provider] ?? provider,
-    reference.slice(slash + 1),
+    sourceId.slice(slash + 1),
   );
+  if (own) return own;
+  const routed = known.find("openrouter", sourceId);
+  // OpenRouter states most of the context when nobody told it the limit.
+  return routed && maxTokens
+    ? { ...routed, maxTokens: Math.min(routed.maxTokens, maxTokens) }
+    : routed;
 }
 
 /** The models Octavo says run behind a name, as Pi would identify them. */

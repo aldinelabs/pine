@@ -157,6 +157,37 @@ describe("describeOctavoModel", () => {
     });
   });
 
+  it("knows a model its maker sells under another name", async () => {
+    const model = describeOctavoModel(
+      "deepseek-v4.1-flash",
+      "https://o.test",
+      { info: { supports_reasoning: true } },
+      known,
+      {
+        sourceId: "deepseek/deepseek-v4.1-flash",
+        modelName: "DeepSeek V4.1 Flash",
+        maxTokens: 384_000,
+      },
+    );
+    expect(known.find("deepseek", "deepseek-v4.1-flash")).toBeUndefined();
+    expect(model).toMatchObject({
+      name: "DeepSeek V4.1 Flash",
+      input: ["text", "image"],
+      // OpenRouter's figure is most of the context, not the model's limit.
+      maxTokens: 384_000,
+      thinkingLevelMap: {
+        off: "none",
+        low: "low",
+        medium: null,
+        high: "high",
+        max: "max",
+      },
+      compat: { requiresReasoningContentOnAssistantMessages: true },
+    });
+    expect((await payload(model)).reasoning_effort).toBe("none");
+    expect((await payload(model, "high")).reasoning_effort).toBe("high");
+  });
+
   it("lets Octavo lower a limit and switch an ability off", () => {
     expect(
       describeModel("GPT-6 Luna", {
