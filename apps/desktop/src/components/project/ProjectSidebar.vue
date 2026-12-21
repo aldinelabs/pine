@@ -67,8 +67,10 @@ useSidebarGlassWidth(() => {
       aria-hidden="true"
       class="window-drag h-[var(--window-titlebar-height)] shrink-0"
     />
-    <!-- Project history stays available across conversation tabs. -->
-    <SidebarContent class="overflow-hidden">
+    <!-- Project history stays available across conversation tabs.
+         The sidebar's border counts towards the space beside its rows, as the
+         window's edge does on the other side. -->
+    <SidebarContent class="overflow-hidden md:-me-px">
       <AllProjectsSessionList
         @search="handOff(() => emit('searchSessions'))"
         @manage-projects="handOff(() => emit('manageProjects'))"
@@ -81,6 +83,7 @@ useSidebarGlassWidth(() => {
 
     <SidebarFooter
       v-if="accountStore.isAvailable || usersStore.hasSeveralUsers"
+      class="md:-me-px"
     >
       <SidebarAccount
         v-if="accountStore.isAvailable"
