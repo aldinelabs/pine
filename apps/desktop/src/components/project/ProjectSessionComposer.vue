@@ -1571,7 +1571,7 @@ function thinkingLevelTooltip(
 
 /**
  * The model in use is always listed, on its own when the short list lacks it.
- * Octavo's models come first.
+ * Octavo's models come first, with one border around them.
  */
 const modelMenuGroups = computed(() => {
   const isOctavo = (model: PineModelDescriptor) =>
@@ -1587,22 +1587,33 @@ const modelMenuGroups = computed(() => {
       : featured.some(isOctavo)
         ? OCTAVO_PROVIDER_NAME
         : t("models.recent");
+  const groups = [
+    {
+      id: "octavo",
+      isOctavo: true,
+      models: featured.filter(isOctavo),
+    },
+    {
+      id: "others",
+      isOctavo: false,
+      models: featured.filter((model) => !isOctavo(model)),
+    },
+  ].filter((group) => group.models.length > 0);
   return [
     ...(isCurrentListed
       ? []
-      : [{ id: "current", heading: t("models.current"), models: [current] }]),
-    ...(featured.length > 0
-      ? [
+      : [
           {
-            id: "featured",
-            heading,
-            models: [
-              ...featured.filter(isOctavo),
-              ...featured.filter((model) => !isOctavo(model)),
-            ],
+            id: "current",
+            heading: t("models.current"),
+            isOctavo: isOctavo(current),
+            models: [current],
           },
-        ]
-      : []),
+        ]),
+    ...groups.map((group, index) => ({
+      ...group,
+      heading: index === 0 ? heading : undefined,
+    })),
   ];
 });
 
@@ -2268,32 +2279,40 @@ function handleRootSubmit(event: Event): void {
               @update:model-value="selectFeaturedModel"
             >
               <template v-for="group in modelMenuGroups" :key="group.id">
-                <DropdownMenuLabel>
+                <DropdownMenuLabel v-if="group.heading">
                   {{ group.heading }}
                 </DropdownMenuLabel>
-                <DropdownMenuRadioItem
-                  v-for="model in group.models"
-                  :key="pineModelKey(model)"
-                  data-slot="model-option"
-                  :value="pineModelKey(model)"
+                <div
+                  :data-featured="group.isOctavo || undefined"
+                  :class="
+                    group.isOctavo &&
+                    'my-1 rounded-[calc(var(--radius-2xl)+0.25rem)] border border-primary/50 p-1'
+                  "
                 >
-                  <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span class="flex min-w-0 items-center gap-1.5">
-                      <span class="truncate">{{ model.name }}</span>
-                      <ModelTierBadge :tier="model.tier" />
+                  <DropdownMenuRadioItem
+                    v-for="model in group.models"
+                    :key="pineModelKey(model)"
+                    data-slot="model-option"
+                    :value="pineModelKey(model)"
+                  >
+                    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span class="flex min-w-0 items-center gap-1.5">
+                        <span class="truncate">{{ model.name }}</span>
+                        <ModelTierBadge :tier="model.tier" />
+                      </span>
+                      <span
+                        class="flex min-w-0 items-center gap-1 text-xs text-muted-foreground"
+                      >
+                        <ProviderIcon
+                          :provider-id="model.providerId"
+                          :provider-name="model.providerName"
+                        />
+                        <span class="truncate">{{ model.providerName }}</span>
+                        <ModelCapabilities class="ml-1" :model="model" />
+                      </span>
                     </span>
-                    <span
-                      class="flex min-w-0 items-center gap-1 text-xs text-muted-foreground"
-                    >
-                      <ProviderIcon
-                        :provider-id="model.providerId"
-                        :provider-name="model.providerName"
-                      />
-                      <span class="truncate">{{ model.providerName }}</span>
-                      <ModelCapabilities class="ml-1" :model="model" />
-                    </span>
-                  </span>
-                </DropdownMenuRadioItem>
+                  </DropdownMenuRadioItem>
+                </div>
               </template>
             </DropdownMenuRadioGroup>
             <DropdownMenuSeparator />
