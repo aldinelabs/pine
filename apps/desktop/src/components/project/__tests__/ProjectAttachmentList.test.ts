@@ -93,6 +93,17 @@ describe("ProjectAttachmentList", () => {
     );
   });
 
+  it("opens a message attachment through a real button", async () => {
+    const wrapper = mountList({
+      attachments: [fileAttachment],
+      surface: "message",
+    });
+    const trigger = wrapper.get('button[data-slot="attachment-trigger"]');
+    expect(trigger.attributes("aria-label")).toContain("notes.md");
+    await trigger.trigger("click");
+    expect(wrapper.emitted("open")).toEqual([[fileAttachment]]);
+  });
+
   it("falls back to the icon variant when the preview fails to load", async () => {
     const wrapper = mountList({
       attachments: [imageAttachment],
