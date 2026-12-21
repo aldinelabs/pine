@@ -5,6 +5,7 @@ import { toast } from "vue-sonner";
 import OctavoAllowanceRow from "@/components/octavo/OctavoAllowanceRow.vue";
 import OctavoCreditsSettings from "@/components/octavo/OctavoCreditsSettings.vue";
 import OctavoPlanSettings from "@/components/octavo/OctavoPlanSettings.vue";
+import ModelTierBadge from "@/components/models/ModelTierBadge.vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -254,12 +255,14 @@ async function signOut(): Promise<void> {
           data-testid="aldine-account-models"
           class="flex flex-wrap gap-2"
         >
-          <Badge v-for="model in models" :key="model.id" variant="secondary">
-            {{ model.name }}
-            <span v-if="model.tier" class="text-muted-foreground">
-              {{ t(`models.tiers.${model.tier}`) }}
-            </span>
-          </Badge>
+          <span
+            v-for="model in models"
+            :key="model.id"
+            class="inline-flex items-center gap-1"
+          >
+            <Badge variant="secondary">{{ model.name }}</Badge>
+            <ModelTierBadge :tier="model.tier" />
+          </span>
         </div>
         <FieldDescription v-else>
           {{ t("preferences.octavo.noModels") }}
