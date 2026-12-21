@@ -9,6 +9,7 @@ import HelpGuideButton from "@/components/help/HelpGuideButton.vue";
 import OctavoAllowanceSummary from "@/components/octavo/OctavoAllowanceSummary.vue";
 import OctavoLimitsMenu from "@/components/octavo/OctavoLimitsMenu.vue";
 import OctavoUsageBar from "@/components/octavo/OctavoUsageBar.vue";
+import UsageRing from "@/components/UsageRing.vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel, FieldTitle } from "@/components/ui/field";
@@ -183,9 +184,6 @@ const octavoMenu = computed(() => {
     : { budgets: modelBudgets, windows: budgetWindows, total };
 });
 
-const RING_RADIUS = 8;
-const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
-
 /** Integer percentage shown next to the ring; ? while unknown. */
 const usagePercentText = computed(() =>
   usage.value?.percent == null ? "0" : usage.value.percent.toFixed(0),
@@ -197,10 +195,6 @@ const usageFraction = computed(() => {
   if (percent == null) return 0;
   return Math.min(1, Math.max(0, percent / 100));
 });
-
-const ringDashOffset = computed(
-  () => RING_CIRCUMFERENCE * (1 - usageFraction.value),
-);
 
 const costLimit = computed(() => sessionStore.activeCostLimit);
 
@@ -360,33 +354,11 @@ async function compactContext(): Promise<void> {
         :class="usageToneClass"
         :aria-label="triggerLabel"
       >
-        <svg
+        <UsageRing
           data-icon="inline-start"
-          viewBox="0 0 20 20"
-          fill="none"
+          :percent="usageFraction * 100"
           :class="usageToneClass"
-          aria-hidden="true"
-        >
-          <circle
-            class="stroke-current opacity-25"
-            cx="10"
-            cy="10"
-            :r="RING_RADIUS"
-            stroke-width="2"
-          />
-          <circle
-            v-if="usageFraction > 0"
-            class="stroke-current transition-[stroke-dashoffset] duration-500"
-            cx="10"
-            cy="10"
-            :r="RING_RADIUS"
-            stroke-width="2"
-            stroke-linecap="round"
-            :stroke-dasharray="RING_CIRCUMFERENCE"
-            :stroke-dashoffset="ringDashOffset"
-            transform="rotate(-90 10 10)"
-          />
-        </svg>
+        />
         <span data-slot="context-usage-percent" class="tabular-nums">
           {{ usagePercentText }}%
         </span>

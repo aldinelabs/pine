@@ -238,10 +238,11 @@ Session list, one collapsible group per project, below Pinned:
   expanding the project goes back to five.
 
 Footer: the Aldine Account, missing where Pine knows no account service.
-Signed in, a row with the first letter of the person's name, the name, the
-Octavo plan at the end of the line, and below them a bar with the share of the
-allowance used ("42%"; red once used up, "Using credits" in its place while
-Usage Credits pay instead); clicking it opens
+Signed in, one row with the first letter of the person's name, the name, and at
+its end the plan (Free, Plus or Pro) beside a ring like the composer's context
+usage ring, which fills with the share of the Octavo allowance used. Pointing at
+it shows the figure ("42% used", or "Using credits" while Usage Credits pay
+instead); plan and ring turn red once the allowance is used up. Clicking the row opens
 Settings › Octavo. Signed out, the row says "Not signed in"; clicking it asks
 "Sign in to Aldine Account?", and "Sign in" opens the browser to do so. In a
 browser or through Remote Control it says to sign in on the computer that

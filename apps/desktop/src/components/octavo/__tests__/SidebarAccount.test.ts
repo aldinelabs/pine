@@ -83,11 +83,10 @@ it("shows who is signed in, the plan and its use, and opens the settings", async
   });
   const row = wrapper.get(ROW);
   expect(row.text()).toContain("Ada");
-  expect(row.text()).toContain("Octavo Plus");
-  expect(row.text()).toContain("42%");
-  expect(row.get('[role="progressbar"]').attributes("aria-valuenow")).toBe(
-    "42",
-  );
+  expect(row.text()).toContain("Plus");
+  expect(row.text()).not.toContain("Octavo");
+  expect(row.text()).toContain("42% used");
+  expect(row.find('[data-slot="usage-ring"]').exists()).toBe(true);
   await row.trigger("click");
   expect(wrapper.emitted("openOctavo")).toHaveLength(1);
   expect(dialog()).toBeNull();
@@ -97,11 +96,10 @@ it("does not call an allowance used up that credits go on from", async () => {
   const windows = [{ id: "week", usedPercent: 100, resetsAt: null }];
   const status = { state: "signed-in", name: "Ada" } as const;
   const out = await mountAccount(status, { windows });
-  expect(out.find(".text-destructive").text()).toBe("100%");
+  expect(out.find(".text-destructive").text()).toContain("100% used");
   const paid = await mountAccount(status, { windows, credits: 5 });
   expect(paid.text()).toContain("Using credits");
   expect(paid.find(".text-destructive").exists()).toBe(false);
-  expect(paid.find('[role="progressbar"]').exists()).toBe(false);
 });
 
 it("asks before it goes to the browser to sign in", async () => {
