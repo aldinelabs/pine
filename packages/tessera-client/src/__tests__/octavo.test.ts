@@ -11,6 +11,16 @@ import {
 describe("usage", () => {
   it("reads the plan, the windows and the subscription", () => {
     expect(parsePlanUsage(FAKE_USAGE)).toEqual(FAKE_USAGE);
+    const limits = { parallelRequests: 8, subSessions: 3 };
+    expect(parsePlanUsage({ ...FAKE_USAGE, limits })?.limits).toEqual(limits);
+    for (const unreadable of [
+      { parallelRequests: 8 },
+      { ...limits, subSessions: 0 },
+      { ...limits, parallelRequests: "8" },
+    ])
+      expect(parsePlanUsage({ ...FAKE_USAGE, limits: unreadable })).toEqual(
+        FAKE_USAGE,
+      );
     expect(parsePlanUsage({ ...FAKE_USAGE, open: true })).toEqual(FAKE_USAGE);
     // An Octavo that still counts searches apart is read all the same.
     expect(

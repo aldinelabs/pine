@@ -2110,6 +2110,14 @@ export default {
       sendEditedMessage: "Send",
       error: "Error",
       stopped: "Stopped",
+      queuedSubSession: {
+        status: "This sub-session is waiting for its turn.",
+        hint: "Your Octavo plan already runs as many sub-sessions as it can at once. This one starts on its own when another finishes.",
+      },
+      queuedRequest: {
+        status: "This reply is waiting for its turn.",
+        hint: "Your Octavo plan already runs as many requests as it can at once. This one continues on its own when another finishes.",
+      },
       awaitingResponse: {
         status: "Pine is still waiting for the model provider to respond.",
         hint: "If this message stays for more than a few tens of seconds, check your network connection and the model provider’s availability.",

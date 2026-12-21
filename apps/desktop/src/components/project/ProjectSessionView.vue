@@ -1314,6 +1314,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
               </Transition>
               <ProjectAwaitingResponseMarker
                 :waiting="awaitingFirstResponse"
+                :queue="tabState?.runQueue ?? null"
                 :active="isActive"
               />
 

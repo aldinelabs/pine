@@ -28,6 +28,7 @@ export {
   type OctavoCreditPack,
   type OctavoPaidPlan,
   type OctavoPlan,
+  type OctavoPlanLimits,
   type OctavoPlanPrices,
   type OctavoPlanUsage,
   type OctavoPrices,

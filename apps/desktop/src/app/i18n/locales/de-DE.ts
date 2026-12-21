@@ -2161,6 +2161,14 @@ export default {
       sendEditedMessage: "Senden",
       error: "Fehler",
       stopped: "Gestoppt",
+      queuedSubSession: {
+        status: "Diese Untersitzung wartet, bis sie an der Reihe ist.",
+        hint: "Ihr Octavo-Tarif führt bereits so viele Untersitzungen gleichzeitig aus wie möglich. Diese beginnt von selbst, sobald eine andere fertig ist.",
+      },
+      queuedRequest: {
+        status: "Diese Antwort wartet, bis sie an der Reihe ist.",
+        hint: "Ihr Octavo-Tarif führt bereits so viele Anfragen gleichzeitig aus wie möglich. Diese wird von selbst fortgesetzt, sobald eine andere fertig ist.",
+      },
       awaitingResponse: {
         status: "Pine wartet noch auf eine Antwort des Modellanbieters.",
         hint: "Wenn diese Meldung länger als einige Dutzend Sekunden bleibt, prüfen Sie Ihre Netzwerkverbindung und die Verfügbarkeit des Modellanbieters.",

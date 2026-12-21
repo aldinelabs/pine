@@ -275,12 +275,22 @@ export type PineAssistantMessageUpdate =
       input?: PineJsonValue;
     };
 
+/** What a waiting run needs a place among. */
+export type PineRunQueue = "sub-sessions" | "requests";
+
 export type PineAgentEvent =
   | {
       type: "run-state";
       sessionId: string;
       state: PineAgentRunState;
       error?: string;
+    }
+  | {
+      /** The run waits its turn, as the Octavo plan runs no more at once. */
+      type: "run-queue";
+      sessionId: string;
+      /** Null once it goes on. */
+      waitingFor: PineRunQueue | null;
     }
   | {
       type: "session-error";

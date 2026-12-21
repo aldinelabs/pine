@@ -12,6 +12,7 @@ import type { PineModelCatalog } from "@/shared/models";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useCurrencyStore } from "@/stores/currency";
 import { useModelsStore } from "@/stores/models";
+import { useOctavoPlanRequestStore } from "@/stores/octavoPlanRequest";
 
 const client = vi.hoisted(() => ({ isDesktop: true }));
 vi.mock("@/lib/clientRuntime", async (original) => ({
@@ -639,4 +640,26 @@ it("offers a cancelled Pro only to go on as Pro", async () => {
   const { button } = await mountPlan(ending(PRO));
   expect(button("pro").text()).toBe("Resume subscription");
   expect(button("plus").exists()).toBe(false);
+});
+
+it("sets the plan apart that a reply linked to", async () => {
+  const scrollIntoView = vi.fn();
+  vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(
+    scrollIntoView,
+  );
+  const wrapper = await mountSettings({
+    state: "signed-in",
+    name: "Ada",
+    email: "ada@example.test",
+  });
+  await flushPromises();
+  expect(wrapper.find("[data-highlighted]").exists()).toBe(false);
+
+  useOctavoPlanRequestStore().plan = "pro";
+  await flushPromises();
+
+  expect(wrapper.get("[data-highlighted]").attributes("data-testid")).toBe(
+    "octavo-plan-pro",
+  );
+  expect(scrollIntoView).toHaveBeenCalledOnce();
 });

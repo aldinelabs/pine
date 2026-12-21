@@ -2156,6 +2156,14 @@ export default {
       sendEditedMessage: "Envoyer",
       error: "Erreur",
       stopped: "Arrêté",
+      queuedSubSession: {
+        status: "Cette sous-session attend son tour.",
+        hint: "Votre forfait Octavo exécute déjà autant de sous-sessions simultanées que possible. Celle-ci démarrera d’elle-même dès qu’une autre sera terminée.",
+      },
+      queuedRequest: {
+        status: "Cette réponse attend son tour.",
+        hint: "Votre forfait Octavo exécute déjà autant de requêtes simultanées que possible. Celle-ci reprendra d’elle-même dès qu’une autre sera terminée.",
+      },
       awaitingResponse: {
         status: "Pine attend toujours la réponse du fournisseur de modèles.",
         hint: "Si ce message reste affiché pendant plusieurs dizaines de secondes, vérifiez votre connexion réseau et la disponibilité du fournisseur de modèles.",

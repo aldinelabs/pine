@@ -2096,6 +2096,14 @@ export default {
       sendEditedMessage: "보내기",
       error: "오류",
       stopped: "중지됨",
+      queuedSubSession: {
+        status: "이 하위 세션은 차례를 기다리고 있습니다.",
+        hint: "동시에 실행되는 하위 세션이 Octavo 요금제의 한도에 도달했습니다. 다른 하위 세션이 끝나면 자동으로 시작됩니다.",
+      },
+      queuedRequest: {
+        status: "이 답변은 차례를 기다리고 있습니다.",
+        hint: "동시에 처리되는 요청이 Octavo 요금제의 한도에 도달했습니다. 다른 요청이 끝나면 자동으로 계속됩니다.",
+      },
       awaitingResponse: {
         status: "Pine이 아직 모델 제공업체의 응답을 기다리고 있습니다.",
         hint: "이 메시지가 수십 초가 지나도 사라지지 않으면 네트워크 연결과 모델 제공업체의 서비스 상태를 확인해 보세요.",

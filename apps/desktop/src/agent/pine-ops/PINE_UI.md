@@ -291,7 +291,9 @@ From top to bottom:
      opens in the browser. A link that names a file path (relative to the
      project's default folder, absolute, or a file: URL) instead opens that
      file in the workbench preview; one outside the project's folders shows
-     "Couldn't open this file. It may be outside the project's folders.";
+     "Couldn't open this file. It may be outside the project's folders.". A
+     link to an Octavo plan opens Settings › Octavo, with that plan scrolled
+     into view and outlined until settings close;
      consecutive reasoning summaries share one marker, and empty reasoning
      payloads do not add markers. Reasoning separated by a reply or tool call
      has its own expandable content and live timing. A reasoning panel opens
@@ -482,7 +484,10 @@ From top to bottom:
      second line suggests checking the network connection and the model
      provider's availability if it stays for tens of seconds. It
      disappears at once when the first content arrives or the run ends, fails or
-     is stopped, and is not kept in the conversation;
+     is stopped, and is not kept in the conversation. While Pine holds the
+     message back because the Octavo plan runs no more at once, the note says
+     "This sub-session is waiting for its turn." or "This reply is waiting
+     for its turn." instead, and that it goes on by itself;
    - interactive answer blocks when interactive answers are enabled in Pine
      Settings › Agent: layout (cards, grids, tabs, accordions, a horizontally
      scrolling carousel with Previous/Next arrows, popovers that open on
@@ -782,7 +787,8 @@ From top to bottom:
      shows an Approval required card with its first message. When the user
      asks for a lighter or a different model, the agent picks the model and
      reasoning effort it runs on from the models the user has set up;
-     otherwise it uses the default model. That session's Model
+     otherwise it uses the default model (for sub-sessions of a conversation
+     on an Octavo account's model, see below). That session's Model
      control shows the choice, the user can change it there like any other,
      and the "Started a session" marker names the model. The agent can also
      search the user's sessions in every project.
@@ -794,7 +800,22 @@ From top to bottom:
      or, on a substantial task when Web search is available, for one
      background sub-session that researches how others approach this kind of
      task while the agent keeps working, then folds the findings in. It does
-     not start them for quick edits or simple questions. The agent can list a
+     not start them for quick edits or simple questions.
+     In a conversation on a model of the user's Octavo account, the plan
+     decides how sub-sessions work. How many run at once: 1 on Free, 3 on
+     Plus, 8 on Pro; more wait in line and start by themselves as others
+     finish. When the agent starts them: on Free only when the user asks, on
+     Plus when the task clearly splits, on Pro whenever they help. Which model
+     they use when the user names none: Octavo's default model on Free and
+     Plus, the conversation's own on Pro. Pine also runs up to 3, 8 or 20
+     requests to Octavo at once by plan, and lets the rest wait. The numbers
+     come from Octavo and can change. As such a conversation begins, Pine
+     tells the agent the plan, the percentage of the allowance left and how
+     freely to work; this is not updated later in the conversation, so
+     Settings › Octavo has the current figure. On Free and Plus the agent may
+     mention a larger plan, once at most, when the plan clearly holds the task
+     back. Conversations on other services have none of these limits.
+     The agent can list a
      session's parent, sub-sessions and siblings, see what a running one is
      doing at that moment (thinking, writing a message, calling a tool or
      waiting for one), read their messages, including the text of a message

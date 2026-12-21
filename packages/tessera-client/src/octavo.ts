@@ -78,6 +78,14 @@ export interface OctavoCharge {
   currency: string;
 }
 
+/** How much a plan lets run at the same time. */
+export interface OctavoPlanLimits {
+  /** Octavo turns further chat requests away. */
+  parallelRequests: number;
+  /** Octavo does not check this one: the app keeps to it. */
+  subSessions: number;
+}
+
 export interface OctavoPlanUsage {
   plan: OctavoPlan;
   /**
@@ -95,6 +103,8 @@ export interface OctavoPlanUsage {
   /** Those of the credits left that expire first. */
   creditsExpiring?: { credits: number; at: string };
   subscription: OctavoSubscription | null;
+  /** Missing when Octavo does not tell. */
+  limits?: OctavoPlanLimits;
 }
 
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -349,7 +359,19 @@ export function parsePlanUsage(body: unknown): OctavoPlanUsage | undefined {
     windows,
     ...parseCredits(body.credits),
     subscription: parseSubscription(body.subscription),
+    ...parseLimits(body.limits),
   };
+}
+
+function parseLimits(value: unknown): Pick<OctavoPlanUsage, "limits"> {
+  if (!isRecord(value)) return {};
+  const { parallelRequests, subSessions } = value;
+  return isCount(parallelRequests) &&
+    parallelRequests > 0 &&
+    isCount(subSessions) &&
+    subSessions > 0
+    ? { limits: { parallelRequests, subSessions } }
+    : {};
 }
 
 function paidPlan(value: unknown): OctavoPaidPlan | undefined {

@@ -1,0 +1,241 @@
+// @vitest-environment node
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import {
+  chatAnswer,
+  FAKE_USAGE,
+  octavoError,
+  startFakeTessera,
+  type FakeTessera,
+} from "@pine/tessera-client/testing";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { PineAgentEvent } from "../../shared/agent";
+import { PineAgentRuntime } from "../runtime";
+import { signedInAccess } from "./signedInAccess";
+
+const STRATEGY = "Pine subscription strategy.";
+const cleanups: (() => Promise<unknown>)[] = [];
+let tessera: FakeTessera;
+/** Chats Octavo has begun and not answered, by conversation. */
+let open: Map<string, () => void>;
+let holds: boolean;
+const begun: string[] = [];
+let events: PineAgentEvent[];
+let runtime: PineAgentRuntime;
+let location: Parameters<PineAgentRuntime["createSession"]>[0];
+
+interface ChatBody {
+  model: string;
+  messages: { role: string; content: unknown }[];
+}
+const chats = () =>
+  tessera.requests
+    .filter(({ path }) => path === "/v1/chat/completions")
+    // A title request has just its own tool.
+    .filter(({ body }) => (body as { tools: unknown[] }).tools?.length > 1);
+const sessionOf = (request: { headers: Record<string, unknown> }) =>
+  request.headers["x-octavo-session-id"] as string;
+const strategies = (request: { body: unknown }) =>
+  (request.body as ChatBody).messages
+    .map(({ content }) =>
+      typeof content === "string"
+        ? content
+        : (content as { text?: string }[])
+            .map((part) => part.text ?? "")
+            .join(""),
+    )
+    .filter((content) => content.startsWith(STRATEGY));
+
+async function begin(parentSessionId?: string): Promise<string> {
+  const created = await runtime.createSession({
+    ...location,
+    ...(parentSessionId ? { parentSessionId } : {}),
+  });
+  begun.push(created.session.id);
+  return created.session.id;
+}
+async function ended(sessionId: string): Promise<void> {
+  await vi.waitFor(() =>
+    expect(
+      events.filter(
+        (event) => event.type === "run-state" && event.sessionId === sessionId,
+      ),
+    ).toContainEqual(expect.objectContaining({ state: "idle" })),
+  );
+}
+const queueOf = (sessionId: string) =>
+  events.flatMap((event) =>
+    event.type === "run-queue" && event.sessionId === sessionId
+      ? [event.waitingFor]
+      : [],
+  );
+
+beforeEach(async () => {
+  tessera = await startFakeTessera();
+  open = new Map();
+  holds = false;
+  events = [];
+  tessera.behavior.octavo = async (request) => {
+    if (!holds || request.path !== "/v1/chat/completions") return undefined;
+    await new Promise<void>((resolve) => open.set(sessionOf(request), resolve));
+    return chatAnswer("Done", "fish-1", 0);
+  };
+  const access = await signedInAccess(tessera);
+  const root = await mkdtemp(path.join(os.tmpdir(), "pine-octavo-plan-"));
+  location = {
+    agentDir: path.join(root, "agent"),
+    cwd: path.join(root, "source"),
+    folders: [{ access: "read-write" as const, path: root }],
+    sessionsRoot: path.join(root, "sessions"),
+    projectName: "Thesis",
+  };
+  await mkdir(location.agentDir, { recursive: true });
+  await mkdir(location.cwd, { recursive: true });
+  await writeFile(
+    path.join(location.agentDir, "settings.json"),
+    JSON.stringify({
+      defaultProvider: "octavo-account",
+      defaultModel: "fish-1",
+    }),
+  );
+  runtime = new PineAgentRuntime({
+    requestAccessToken: access.accessToken,
+    emit: (event) => {
+      if (event.type !== "host-request") {
+        events.push(event as PineAgentEvent);
+        return;
+      }
+      runtime.resolveHostRequest(event.requestId, {
+        ok: true,
+        response:
+          event.request.kind === "live-context"
+            ? {
+                kind: "live-context",
+                result: { op: "increment", increment: null },
+              }
+            : { kind: "approximate-location", location: null },
+      });
+    },
+  });
+  cleanups.push(
+    () => rm(root, { recursive: true, force: true, maxRetries: 5 }),
+    () => tessera.close(),
+    async () => {
+      holds = false;
+      for (const answer of open.values()) answer();
+      for (const id of begun.splice(0)) await runtime.abort(id);
+      await runtime.dispose();
+    },
+  );
+});
+afterEach(async () => {
+  for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
+});
+
+const connect = () =>
+  runtime.setOctavoAccount({ octavoUrl: tessera.config.octavoUrl });
+
+describe("the subscription strategy", () => {
+  it("is told once and stays as it was", async () => {
+    await connect();
+    const id = await begin();
+    await runtime.prompt(id, "Hi");
+    await ended(id);
+    tessera.behavior.usage = { ...FAKE_USAGE, plan: "pro" };
+    events.length = 0;
+    await runtime.prompt(id, "And now?");
+    await ended(id);
+
+    const [first, second] = chats();
+    expect(strategies(first)).toHaveLength(1);
+    expect(strategies(first)[0]).toContain("on Octavo Free");
+    expect(strategies(first)[0]).toContain("63% of the weekly allowance");
+    expect(strategies(first)[0]).toContain("Sub-sessions run on fish-1 unless");
+    expect(strategies(second)).toEqual(strategies(first));
+    // The whole first request leads the second one, so the cache holds.
+    const messages = (request: { body: unknown }) =>
+      (request.body as ChatBody).messages;
+    expect(messages(second).slice(0, messages(first).length)).toEqual(
+      messages(first),
+    );
+  });
+
+  it("is left out where the plan cannot be read, and for sub-sessions", async () => {
+    await connect();
+    const sub = await begin("9b2e4f0c-0000-4000-8000-000000000000");
+    await runtime.prompt(sub, "Hi");
+    await ended(sub);
+    tessera.behavior.usage = {};
+    await connect();
+    const id = await begin();
+    await runtime.prompt(id, "Hi");
+    await ended(id);
+    expect(chats()).toHaveLength(2);
+    expect(chats().flatMap(strategies)).toEqual([]);
+  });
+});
+
+describe("the plan's limits", () => {
+  it("runs one sub-session after the other on Free", async () => {
+    await connect();
+    const parent = await begin();
+    const [first, second, third] = [
+      await begin(parent),
+      await begin(parent),
+      await begin(parent),
+    ];
+    holds = true;
+    await runtime.prompt(first, "One");
+    await vi.waitFor(() => expect([...open.keys()]).toEqual([first]));
+    await runtime.prompt(second, "Two");
+    await vi.waitFor(() => expect(queueOf(second)).toEqual(["sub-sessions"]));
+    await runtime.prompt(third, "Three");
+    await vi.waitFor(() => expect(queueOf(third)).toEqual(["sub-sessions"]));
+
+    // A conversation that is no sub-session does not wait for them.
+    await runtime.prompt(parent, "Meanwhile");
+    await vi.waitFor(() => expect([...open.keys()]).toEqual([first, parent]));
+
+    // Stopping one that waits gives its turn up.
+    await runtime.abort(second);
+    await ended(second);
+    expect(open.has(third)).toBe(false);
+    open.get(first)?.();
+    await vi.waitFor(() => expect(open.has(third)).toBe(true));
+    expect(queueOf(third)).toEqual(["sub-sessions", null]);
+    expect(open.has(second)).toBe(false);
+  });
+
+  it("follows the numbers Octavo states", async () => {
+    tessera.behavior.usage = {
+      ...FAKE_USAGE,
+      limits: { parallelRequests: 1, subSessions: 2 },
+    };
+    await connect();
+    const [first, second] = [await begin(), await begin()];
+    holds = true;
+    await runtime.prompt(first, "One");
+    await vi.waitFor(() => expect(open.has(first)).toBe(true));
+    await runtime.prompt(second, "Two");
+    await vi.waitFor(() => expect(queueOf(second)).toEqual(["requests"]));
+    expect(open.has(second)).toBe(false);
+    open.get(first)?.();
+    await vi.waitFor(() => expect(open.has(second)).toBe(true));
+  });
+
+  it("goes on asking while another computer uses the plan up", async () => {
+    let refused = 0;
+    tessera.behavior.octavo = ({ path }) =>
+      path === "/v1/chat/completions" && ++refused <= 4
+        ? octavoError(429, "rate_limited", {}, { "Retry-After": "0.05" })
+        : undefined;
+    await connect();
+    const id = await begin();
+    await runtime.prompt(id, "Hi");
+    await ended(id);
+    expect(refused).toBeGreaterThan(4);
+    expect(queueOf(id)).toEqual(["requests", null]);
+    expect(events.some(({ type }) => type === "session-error")).toBe(false);
+  });
+});

@@ -8,11 +8,12 @@ import { HourglassIcon } from "@lucide/vue";
 import { computed, onScopeDispose, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
+import type { PineRunQueue } from "@/shared/agent";
 import { MessageScrollerItem } from "@/components/ui/message-scroller";
 
 /**
  * A temporary note, where the reply will appear, that the model provider has
- * not answered yet. It shows once the run has waited five seconds for the
+ * not answered yet, or that the run waits its turn under the Octavo plan. It shows once the run has waited five seconds for the
  * first content after the user's message, and goes as soon as any content
  * arrives or the run ends. It is only ever derived from the live run, never
  * stored. One timer at most, and none while the tab is in the background;
@@ -21,6 +22,8 @@ import { MessageScrollerItem } from "@/components/ui/message-scroller";
 const props = defineProps<{
   /** The live run has no reply content yet after the user's message. */
   waiting: boolean;
+  /** Set while Pine holds the run back because the Octavo plan is full. */
+  queue?: PineRunQueue | null;
   /** The session's tab is the active one. */
   active: boolean;
 }>();
@@ -39,9 +42,18 @@ function clauses(text: string): { text: string; space: boolean }[] {
   }));
 }
 
-const hintClauses = computed(() =>
-  clauses(t("project.transcript.awaitingResponse.hint")),
-);
+const note = computed(() => {
+  const about =
+    props.queue === "sub-sessions"
+      ? "queuedSubSession"
+      : props.queue === "requests"
+        ? "queuedRequest"
+        : "awaitingResponse";
+  return {
+    status: t(`project.transcript.${about}.status`),
+    hint: clauses(t(`project.transcript.${about}.hint`)),
+  };
+});
 
 const shown = ref(false);
 let waitStartedAt: number | undefined;
@@ -107,11 +119,9 @@ onScopeDispose(clearTimer);
           </MarkerIcon>
           <!-- One sentence per line: what is happening, then what to do. -->
           <MarkerContent class="flex flex-col">
-            <span data-slot="awaiting-response-status">{{
-              t("project.transcript.awaitingResponse.status")
-            }}</span>
+            <span data-slot="awaiting-response-status">{{ note.status }}</span>
             <span data-slot="awaiting-response-hint"
-              ><template v-for="(clause, index) in hintClauses" :key="index"
+              ><template v-for="(clause, index) in note.hint" :key="index"
                 ><span class="inline-block max-w-full">{{ clause.text }}</span
                 >{{ clause.space ? " " : "" }}</template
               ></span

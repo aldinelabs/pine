@@ -36,6 +36,7 @@ import {
 import { isTemporaryWorkspace } from "@/shared/projects";
 import { useBackgroundTasksStore } from "@/stores/backgroundTasks";
 import { useContentTabsStore } from "@/stores/contentTabs";
+import { useOctavoPlanRequestStore } from "@/stores/octavoPlanRequest";
 import { useProjectStore } from "@/stores/project";
 import { useSessionStore } from "@/stores/session";
 import { useSessionUnreadStore } from "@/stores/sessionUnread";
@@ -333,6 +334,14 @@ watch(
 function openRequestedSection(section: string | null | undefined): void {
   if (section === "remote") preferencesDialog.value?.open("remote");
 }
+// A reply's link to an Octavo plan; the plan's card stands out there.
+const octavoPlanRequest = useOctavoPlanRequestStore();
+watch(
+  () => octavoPlanRequest.plan,
+  (plan) => {
+    if (plan) preferencesDialog.value?.open("octavo");
+  },
+);
 let stopPreferencesRequests: (() => void) | undefined;
 onBeforeUnmount(() => stopPreferencesRequests?.());
 

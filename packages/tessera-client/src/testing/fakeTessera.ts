@@ -95,7 +95,10 @@ export async function startFakeTessera() {
     ] as unknown[],
     /** Answers an authorized request to Octavo; undefined for the usual. */
     octavo: undefined as
-      ((request: OctavoRequest) => Answer | undefined) | undefined,
+      | ((
+          request: OctavoRequest,
+        ) => Answer | undefined | Promise<Answer | undefined>)
+      | undefined,
   };
 
   const account = await listen(async (request, response) => {
@@ -154,7 +157,10 @@ export async function startFakeTessera() {
     const token = request.headers.authorization?.replace(/^Bearer /, "");
     if (!token || !accessTokens.has(token))
       return send(response, octavoError(401, "invalid_token"));
-    send(response, behavior.octavo?.(received) ?? answerOctavo(received));
+    send(
+      response,
+      (await behavior.octavo?.(received)) ?? answerOctavo(received),
+    );
   });
 
   const config: TesseraConfig = {

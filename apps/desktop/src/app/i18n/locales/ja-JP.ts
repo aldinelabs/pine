@@ -2122,6 +2122,14 @@ export default {
       sendEditedMessage: "送信",
       error: "エラー",
       stopped: "停止しました",
+      queuedSubSession: {
+        status: "このサブセッションは順番を待っています。",
+        hint: "同時に実行できるサブセッションが Octavo プランの上限に達しています。ほかのサブセッションが終わると、自動的に始まります。",
+      },
+      queuedRequest: {
+        status: "この返信は順番を待っています。",
+        hint: "同時に送れるリクエストが Octavo プランの上限に達しています。ほかのリクエストが終わると、自動的に続行します。",
+      },
       awaitingResponse: {
         status: "Pine はまだモデルプロバイダからの応答を待っています。",
         hint: "このメッセージが数十秒たっても消えない場合は、ネットワーク接続とモデルプロバイダの稼働状況を確認してください。",

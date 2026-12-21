@@ -29,6 +29,7 @@ import type {
   DiscoverOctavoModelsResult,
   OctavoUsageResult,
 } from "../shared/octavo";
+import { OCTAVO_ACCOUNT_PROVIDER_ID } from "../shared/octavo";
 import {
   createAgentSession,
   DefaultResourceLoader,
@@ -101,7 +102,7 @@ import {
   type PineContextUsage,
   withoutRelayPrefix,
 } from "../shared/sessions";
-import type { RenameCurrentSessionResult } from "./sessionTools";
+import type { RenameCurrentSessionResult, UsableModels } from "./sessionTools";
 import { attachmentMessagePreview } from "../shared/attachments";
 import { REVIEW_FAILURE_MESSAGES } from "../shared/approvalReasons";
 import {
@@ -410,6 +411,12 @@ import {
 import type { WebServiceCredential } from "../shared/webService";
 import { effectiveDecisionsSettings } from "../shared/decisionsModel";
 import type { OctavoAccountAccess } from "./octavoAccount";
+import {
+  OctavoPlan,
+  SUBSCRIPTION_STRATEGY_MESSAGE,
+  subscriptionStrategy,
+  subSessionModel,
+} from "./octavoPlan";
 export {
   attachedPathsFromSessionEntries,
   authorizationGrantsFromSessionEntries,
@@ -528,12 +535,17 @@ const SHELL_TOOL_NAMES = new Set([
 ]);
 /** Main answers from its cache; this only guards against a stuck reply. */
 const APPROXIMATE_LOCATION_TIMEOUT_MS = 1_000;
+/** A conversation's start waits at most this long for the plan's usage. */
+const SUBSCRIPTION_STRATEGY_TIMEOUT_MS = 3_000;
 /** A run start waits at most this long for the live transcript. */
 const LIVE_CONTEXT_NOTICE_TIMEOUT_MS = 1_000;
 /** `read_live_transcript` waits at most this long. */
 const LIVE_CONTEXT_READ_TIMEOUT_MS = 10_000;
 /** A start waits up to five seconds in main to report how it went. */
 const LIVE_CONTEXT_CAPTURE_TIMEOUT_MS = 15_000;
+const usesOctavoAccount = (live: LiveAgentSession) =>
+  live.session.model?.provider === OCTAVO_ACCOUNT_PROVIDER_ID;
+
 export class PineAgentRuntime {
   private readonly liveSessions = new Map<string, LiveAgentSession>();
   private readonly nativeMediaUploads = new Map<string, NativeMediaUploads>();
@@ -569,7 +581,25 @@ export class PineAgentRuntime {
   private readonly modelService: PineModelService;
   private readonly eventForwarder: PineAgentEventForwarder;
 
-  constructor(private readonly options: PineAgentRuntimeOptions) {
+  /** Sessions whose run has begun and not ended. */
+  private readonly runningSessions = new Set<string>();
+  /** How a running sub-session gives its place among the plan's back. */
+  private readonly subSessionPlaces = new Map<string, () => void>();
+  private readonly options: PineAgentRuntimeOptions;
+
+  constructor(runtimeOptions: PineAgentRuntimeOptions) {
+    const options: PineAgentRuntimeOptions = {
+      ...runtimeOptions,
+      emit: (event) => {
+        if (event.type === "run-state") {
+          if (event.state === "running")
+            this.runningSessions.add(event.sessionId);
+          else if (event.state !== "aborting") this.noteRunEnd(event.sessionId);
+        }
+        runtimeOptions.emit(event);
+      },
+    };
+    this.options = options;
     this.modelService = new PineModelService({
       emit: options.emit,
       getLiveSession: (sessionId) => this.liveSessions.get(sessionId),
@@ -593,6 +623,133 @@ export class PineAgentRuntime {
         ),
       generateInitialTitle: (live) => this.generateInitialTitle(live),
       emitContextUsage: (session) => this.emitContextUsage(session),
+    });
+  }
+
+  private noteRunEnd(sessionId: string): void {
+    this.runningSessions.delete(sessionId);
+    this.subSessionPlaces.get(sessionId)?.();
+    this.subSessionPlaces.delete(sessionId);
+  }
+
+  /**
+   * Whether the Octavo plan limits how many sub-sessions like this one run at
+   * once: it uses the account's models, and so does the session it works for.
+   * What the Assistant dispatched is a conversation of its own.
+   */
+  private countsAsSubSession(live: LiveAgentSession): boolean {
+    if (!live.subSession || live.sideChat || !usesOctavoAccount(live))
+      return false;
+    const parentId = subSessionParentOf(
+      live.session.sessionManager.getEntries(),
+    );
+    const parent = parentId ? this.liveSessions.get(parentId) : undefined;
+    return !parent || (!parent.orchestrator && usesOctavoAccount(parent));
+  }
+
+  /** Before its first model request, a run of a sub-session waits its turn. */
+  private async awaitSubSessionPlace(
+    live: LiveAgentSession,
+    signal: AbortSignal | undefined,
+  ): Promise<void> {
+    const plan = this.octavoAccount?.plan;
+    const { sessionId } = live.session;
+    if (
+      !plan ||
+      !this.runningSessions.has(sessionId) ||
+      this.subSessionPlaces.has(sessionId) ||
+      !this.countsAsSubSession(live)
+    )
+      return;
+    if (!plan.limits) await plan.refresh();
+    // A stopped wait ends the run: its request sees the same signal.
+    const leave = await plan
+      .enter("sub-sessions", sessionId, signal)
+      .catch(() => undefined);
+    if (!leave) return;
+    if (this.runningSessions.has(sessionId))
+      this.subSessionPlaces.set(sessionId, leave);
+    else leave();
+  }
+
+  /** What the plan says about a sub-session that this session is to start. */
+  private async subSessionPlan(live: LiveAgentSession, usable: UsableModels) {
+    const plan = this.octavoAccount?.plan;
+    if (!plan || !usesOctavoAccount(live)) return undefined;
+    const usage = (await plan.refresh()) ?? plan.usage;
+    if (!usage) return undefined;
+    const model = subSessionModel(usage.plan, usable);
+    const limit = plan.limits?.subSessions;
+    const running = [...this.runningSessions].filter((sessionId) => {
+      const other = this.liveSessions.get(sessionId);
+      return other !== undefined && this.countsAsSubSession(other);
+    }).length;
+    return {
+      ...(model ? { model } : {}),
+      ...(limit !== undefined && running >= limit ? { queuedAt: limit } : {}),
+    };
+  }
+
+  /**
+   * The subscription strategy for a conversation that begins on the account's
+   * models. Later runs keep the text it got, also once compaction dropped it.
+   */
+  private async subscriptionStrategyFor(
+    live: LiveAgentSession,
+  ): Promise<string | undefined> {
+    const plan = this.octavoAccount?.plan;
+    if (
+      !plan ||
+      live.subSession ||
+      live.sideChat ||
+      live.automation ||
+      !usesOctavoAccount(live)
+    )
+      return undefined;
+    const { messages, sessionManager } = live.session;
+    if (
+      messages.some(
+        (message) =>
+          message.role === "custom" &&
+          message.customType === SUBSCRIPTION_STRATEGY_MESSAGE,
+      )
+    )
+      return undefined;
+    const earlier = sessionManager
+      .getEntries()
+      .find(
+        (entry) =>
+          entry.type === "custom_message" &&
+          entry.customType === SUBSCRIPTION_STRATEGY_MESSAGE,
+      );
+    if (earlier?.type === "custom_message")
+      return typeof earlier.content === "string" ? earlier.content : undefined;
+    if (
+      messages.some(({ role }) => role === "user" || role === "assistant") ||
+      sessionManager.getBranch().some(({ type }) => type === "compaction")
+    )
+      return undefined;
+    // A slow answer is not worth keeping the user waiting for.
+    const usage = await Promise.race([
+      plan.refresh(),
+      new Promise<undefined>((resolve) =>
+        setTimeout(() => resolve(undefined), SUBSCRIPTION_STRATEGY_TIMEOUT_MS),
+      ),
+    ]);
+    if (!usage) return undefined;
+    const usable = listUsableModels(
+      await this.modelService.getModelCatalog(live.agentDir),
+      this.currentModelSelection(live),
+    );
+    const model = subSessionModel(usage.plan, usable);
+    const name = usable.models.find(
+      ({ providerId, modelId }) =>
+        providerId === model?.providerId && modelId === model.modelId,
+    )?.name;
+    return subscriptionStrategy(usage, {
+      ...(plan.limits ? { limits: plan.limits } : {}),
+      ...(name ? { subSessionModel: name } : {}),
+      linksWork: live.promptChannel === undefined,
     });
   }
 
@@ -1390,6 +1547,7 @@ export class PineAgentRuntime {
     if (!live) return { disposed: false };
 
     this.liveSessions.delete(sessionId);
+    this.noteRunEnd(sessionId);
     const titleGeneration = this.titleGenerationsInFlight.get(sessionId);
     titleGeneration?.controller.abort();
     this.eventForwarder.clearSession(sessionId);
@@ -1945,6 +2103,9 @@ export class PineAgentRuntime {
                 // read_media follows the model, so switching models
                 // updates the tool set before the next request.
                 pi.on("model_select", () => this.syncActiveTools(live));
+                pi.on("before_provider_request", (_event, ctx) =>
+                  this.awaitSubSessionPlace(live, ctx.signal),
+                );
                 pi.on("before_provider_request", async (event, ctx) =>
                   this.transformNativeMedia(
                     live,
@@ -2119,6 +2280,23 @@ export class PineAgentRuntime {
                     notices,
                   );
                   return message ? { message } : undefined;
+                });
+              },
+            },
+            {
+              name: "pine-subscription-strategy",
+              factory: (pi) => {
+                pi.on("before_agent_start", async () => {
+                  const content = await this.subscriptionStrategyFor(live);
+                  return content === undefined
+                    ? undefined
+                    : {
+                        message: {
+                          customType: SUBSCRIPTION_STRATEGY_MESSAGE,
+                          content,
+                          display: false,
+                        },
+                      };
                 });
               },
             },
@@ -2363,6 +2541,7 @@ export class PineAgentRuntime {
                 await this.modelService.getModelCatalog(live.agentDir),
                 this.currentModelSelection(live),
               ),
+            subSessionPlan: (usable) => this.subSessionPlan(live, usable),
             reviewOutOfScope: (input) =>
               live.approvalMode === "YOLO"
                 ? Promise.resolve({ kind: "allow" as const })
@@ -3136,6 +3315,16 @@ export class PineAgentRuntime {
       account && requestAccessToken
         ? { ...account, accessToken: requestAccessToken }
         : undefined;
+    if (this.octavoAccount) {
+      this.octavoAccount.plan = new OctavoPlan(
+        this.octavoAccount,
+        (sessionId, waitingFor) => {
+          if (this.liveSessions.has(sessionId))
+            this.options.emit({ type: "run-queue", sessionId, waitingFor });
+        },
+      );
+      void this.octavoAccount.plan.refresh();
+    }
     for (const live of this.liveSessions.values()) this.syncActiveTools(live);
     await this.modelService.setOctavoAccount(this.octavoAccount);
     return { updated: true };

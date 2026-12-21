@@ -23,6 +23,7 @@ import {
   resolveSessionModel,
   type PineSessionToolContext,
   type RenameCurrentSessionResult,
+  type SubSessionPlan,
   type UsableModels,
 } from "../sessionTools";
 
@@ -55,6 +56,13 @@ const usable: UsableModels = {
     usableModel("anthropic", "small", ["off", "low", "medium"]),
     usableModel("openrouter", "shared", ["off"]),
     usableModel("other", "shared", ["off"]),
+  ],
+};
+const withOctavo: UsableModels = {
+  ...usable,
+  models: [
+    ...usable.models,
+    usableModel("octavo-account", "fish-1", ["off", "low", "medium"]),
   ],
 };
 
@@ -96,6 +104,9 @@ function answer(operation: SessionHostOperation): SessionHostResult {
         projectId: session.projectId,
         projectName: "Pine",
         approvalMode: operation.approvalMode,
+        ...(operation.relation === "child"
+          ? { parentSessionId: "parent-session" }
+          : {}),
       };
     case "tree":
       return { op: "tree", tree };
@@ -149,6 +160,7 @@ function setup(
   override: (
     operation: SessionHostOperation,
   ) => SessionHostResult | undefined = () => undefined,
+  plan?: SubSessionPlan,
 ) {
   const requestHost = vi.fn(
     (request: AgentHostRequest): Promise<AgentHostResponse> => {
@@ -179,7 +191,8 @@ function setup(
     attachedSessions: () => attachedSessions,
     getApprovalMode: () => approvalMode,
     getLocale: () => "en-US",
-    usableModels: () => Promise.resolve(usable),
+    usableModels: () => Promise.resolve(plan ? withOctavo : usable),
+    subSessionPlan: () => Promise.resolve(plan),
   };
   const [
     search,
@@ -226,6 +239,40 @@ function text(result: Awaited<ReturnType<typeof run>>): string {
 }
 
 describe("session tools", () => {
+  it("starts a sub-session as the user's Octavo plan says", async () => {
+    const plan = {
+      model: { providerId: "octavo-account", modelId: "fish-1" },
+      queuedAt: 1,
+    };
+    const { start, requestHost } = setup(
+      "auto-approve",
+      undefined,
+      undefined,
+      [],
+      undefined,
+      plan,
+    );
+    const started = () => requestHost.mock.lastCall?.[0];
+
+    // This session's level, as far as the plan's model has it.
+    const queued = await run(start, { message: "Look into it" });
+    expect(started()).toMatchObject({
+      operation: { model: { ...plan.model, thinkingLevel: "medium" } },
+    });
+    expect(text(queued)).toContain("runs one sub-session at a time");
+
+    // The user's own choice stands, and other services have no line.
+    const chosen = await run(start, { message: "Go", model: "anthropic/big" });
+    expect(started()).toMatchObject({
+      operation: { model: { providerId: "anthropic", modelId: "big" } },
+    });
+    expect(text(chosen)).not.toContain("waits in line");
+
+    // A session of its own is none of the plan's sub-sessions.
+    await run(start, { message: "Go", relation: "sibling" });
+    expect(started()).not.toHaveProperty("operation.model");
+  });
+
   it("lists recent sessions for a bare wildcard", async () => {
     const { search, requestHost } = setup("auto-approve");
 

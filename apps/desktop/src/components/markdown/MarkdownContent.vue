@@ -83,7 +83,9 @@ import type { BaseNode } from "markstream-vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
 import "markstream-vue/index.css";
+import { planOfLink } from "@/shared/octavo";
 import { useAppearanceStore } from "@/stores/appearance";
+import { useOctavoPlanRequestStore } from "@/stores/octavoPlanRequest";
 import {
   markdownCitations,
   parseMarkdownCitations,
@@ -296,6 +298,11 @@ function handleMarkdownClick(event: MouseEvent): void {
 
   event.preventDefault();
   const href = link.getAttribute("href") ?? "";
+  const plan = planOfLink(href);
+  if (plan) {
+    useOctavoPlanRequestStore().plan = plan;
+    return;
+  }
   const filePath = openFileLink ? markdownFileLinkPath(href) : undefined;
   if (filePath !== undefined && openFileLink) {
     void openLinkedFile(openFileLink, filePath, href, link);

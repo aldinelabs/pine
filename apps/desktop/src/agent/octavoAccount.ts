@@ -35,6 +35,7 @@ import {
   type KnownModels,
   type ModelListing,
 } from "./octavoModels";
+import type { OctavoPlan } from "./octavoPlan";
 import { createParallelClient } from "./parallel";
 import type { OctavoAccountConnection } from "./protocol";
 import type { WebClient } from "./webClient";
@@ -43,11 +44,19 @@ import { WebServiceError } from "./webHttp";
 /** Octavo with the signed-in account's tokens. */
 export interface OctavoAccountAccess extends OctavoAccountConnection {
   accessToken: AccessTokenSource;
+  /** Lets no more requests out at once than the plan runs. */
+  plan?: OctavoPlan;
 }
 
 const MODELS_TIMEOUT_MS = 10_000;
 /** A longer wait is better seen than sat through. */
 const MAX_RETRY_AFTER_MS = 20_000;
+const MIN_RETRY_AFTER_MS = 50;
+/**
+ * How long a request goes on asking while the plan's other requests run, on
+ * this computer or another. The OpenAI client gives up after ten minutes.
+ */
+const PATIENCE_MS = 9 * 60_000;
 /**
  * Pi wants a key for every provider. The token is put in its place only as a
  * request leaves, so no session, log or error can contain it.
@@ -189,6 +198,9 @@ function accountStreams(
   const connect = (options: StreamOptions | undefined) => {
     let failure: string | undefined;
     let cost: number | undefined;
+    let leaveLine: (() => void) | undefined;
+    const { plan } = access;
+    const sessionId = options?.sessionId;
     const request = createOctavoFetch({
       ...access,
       fetch: options?.fetch ?? fetch,
@@ -197,7 +209,14 @@ function accountStreams(
       failure = undefined;
       cost = undefined;
       try {
-        const answer = await sendPatiently(request, url, init);
+        leaveLine ??= await plan?.enter(
+          "requests",
+          sessionId,
+          init?.signal ?? undefined,
+        );
+        const answer = await sendPatiently(request, url, init, (wait) =>
+          plan ? plan.whileWaiting("requests", sessionId, wait) : wait(),
+        );
         if (answer instanceof Response)
           return watchCost(answer, (stated) => {
             cost = stated;
@@ -222,7 +241,11 @@ function accountStreams(
         },
         fetch: send as typeof fetch,
       },
-      outcome: { failure: () => failure, cost: () => cost },
+      outcome: {
+        failure: () => failure,
+        cost: () => cost,
+        settled: () => leaveLine?.(),
+      },
     };
   };
   return {
@@ -247,25 +270,46 @@ function accountStreams(
   };
 }
 
-/** Sends once more after the short wait Octavo asks for. */
+/** Sends again after each short wait Octavo asks for, as long as it is busy. */
 async function sendPatiently(
   request: Fetch,
   url: string,
   init: RequestInit | undefined,
+  waiting: (
+    wait: () => Promise<Response | OctavoError>,
+  ) => Promise<Response | OctavoError>,
 ): Promise<Response | OctavoError> {
-  const response = await request(url, init);
-  if (response.ok) return response;
-  const error = await readOctavoError(response);
-  const wait = error.retryAfterMs;
-  if (
-    error.code !== "rate_limited" ||
-    wait === undefined ||
-    wait > MAX_RETRY_AFTER_MS
-  )
-    return error;
-  await sleep(wait, init?.signal ?? undefined);
-  const second = await request(url, init);
-  return second.ok ? second : readOctavoError(second);
+  const send = async () => {
+    const response = await request(url, init);
+    return response.ok ? response : readOctavoError(response);
+  };
+  /** Undefined when waiting would not help. */
+  const waitFor = (answer: Response | OctavoError) =>
+    !(answer instanceof Response) &&
+    answer.code === "rate_limited" &&
+    answer.retryAfterMs !== undefined &&
+    answer.retryAfterMs <= MAX_RETRY_AFTER_MS
+      ? answer.retryAfterMs
+      : undefined;
+  const first = await send();
+  if (waitFor(first) === undefined) return first;
+  return waiting(async () => {
+    const until = Date.now() + PATIENCE_MS;
+    let answer = first;
+    for (
+      let wait = waitFor(answer);
+      wait !== undefined && Date.now() + wait < until;
+      wait = waitFor(answer)
+    ) {
+      // Not a busy loop, even when Octavo asks for no wait at all.
+      await sleep(
+        Math.max(wait, MIN_RETRY_AFTER_MS),
+        init?.signal ?? undefined,
+      );
+      answer = await send();
+    }
+    return answer;
+  });
 }
 
 function sleep(ms: number, signal?: AbortSignal): Promise<void> {
@@ -369,11 +413,14 @@ function withOutcome(
   outcome: {
     failure: () => string | undefined;
     cost: () => number | undefined;
+    /** The reply has ended, whichever way. */
+    settled: () => void;
   },
 ): AssistantMessageEventStream {
   const result = createAssistantMessageEventStream();
   void (async () => {
     for await (const event of source) {
+      if (event.type === "done" || event.type === "error") outcome.settled();
       const cost = outcome.cost();
       if (
         cost !== undefined &&
@@ -390,6 +437,7 @@ function withOutcome(
       }
       result.push(event);
     }
+    outcome.settled();
     result.end();
   })();
   return result;

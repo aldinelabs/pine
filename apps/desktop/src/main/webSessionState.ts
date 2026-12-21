@@ -202,6 +202,7 @@ function retainedKey(event: PineSessionEvent): string | null {
     case "run-state":
     case "session-error":
     case "session-updated":
+    case "run-queue":
     case "context-usage":
     case "steering-queue":
     case "background-tasks":

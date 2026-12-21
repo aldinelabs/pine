@@ -2149,6 +2149,14 @@ export default {
       sendEditedMessage: "Enviar",
       error: "Error",
       stopped: "Detenido",
+      queuedSubSession: {
+        status: "Esta subsesión está esperando su turno.",
+        hint: "Tu plan de Octavo ya ejecuta a la vez todas las subsesiones que permite. Esta empezará sola cuando termine otra.",
+      },
+      queuedRequest: {
+        status: "Esta respuesta está esperando su turno.",
+        hint: "Tu plan de Octavo ya ejecuta a la vez todas las solicitudes que permite. Esta continuará sola cuando termine otra.",
+      },
       awaitingResponse: {
         status: "Pine sigue esperando la respuesta del proveedor del modelo.",
         hint: "Si este mensaje no desaparece tras varias decenas de segundos, comprueba tu conexión de red y la disponibilidad del proveedor del modelo.",

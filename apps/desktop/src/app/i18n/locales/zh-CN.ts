@@ -1993,6 +1993,14 @@ export default {
       sendEditedMessage: "发送",
       error: "错误",
       stopped: "已停止",
+      queuedSubSession: {
+        status: "这个子会话正在排队。",
+        hint: "同时运行的子会话已达到您的 Octavo 套餐上限，前面的子会话完成后，它会自动开始。",
+      },
+      queuedRequest: {
+        status: "这条回复正在排队。",
+        hint: "并行请求已达到您的 Octavo 套餐上限，前面的请求完成后，它会自动继续。",
+      },
       awaitingResponse: {
         status: "Pine 仍在等待模型提供商返回内容。",
         hint: "若这条消息持续数十秒仍然不消失，考虑检查您的网络状况和模型提供商的可用性。",

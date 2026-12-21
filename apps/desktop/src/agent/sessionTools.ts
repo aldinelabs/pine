@@ -31,10 +31,17 @@ import type {
   SessionHostResult,
   SessionTreeOperation,
 } from "./protocol";
+import { OCTAVO_ACCOUNT_PROVIDER_ID } from "../shared/octavo";
 import { sessionSearchQuery } from "../shared/sessions";
 import type { AttachedSession } from "../shared/attachments";
 import type { PineModelSelection, PineThinkingLevel } from "../shared/models";
 import type { listUsableModels } from "./modelTools";
+
+export interface SubSessionPlan {
+  model?: { providerId: string; modelId: string };
+  /** How many sub-sessions the plan runs at once; set when this one waits. */
+  queuedAt?: number;
+}
 
 /** The chat models the user can pick, as `ui_list_models` lists them. */
 export type UsableModels = ReturnType<typeof listUsableModels>;
@@ -56,6 +63,12 @@ export interface PineSessionToolContext {
   attachedSessions(): readonly AttachedSession[];
   /** The models a new session can run on, and the one this session uses. */
   usableModels(): Promise<UsableModels>;
+  /**
+   * What the user's Octavo plan says about a sub-session started now: the
+   * model to use when none is asked for, and the limit when as many already
+   * run. Undefined while this session runs on something else.
+   */
+  subSessionPlan(usable: UsableModels): Promise<SubSessionPlan | undefined>;
   /**
    * Reviews access past the session tools' own scope, such as reading a
    * session that is not this one's parent, sub-session or sibling, the way
@@ -392,7 +405,7 @@ export function createSessionToolDefinitions(
     approvalMode: Type.Optional(approvalModeSchema),
     model: Type.Optional(
       Type.String({
-        description: `Only when the user explicitly asks for a lighter or a different model: the model the new session runs on, as providerId/modelId from ${UI_LIST_MODELS_TOOL_NAME}. A modelId alone works when only one provider offers it. Leave it out otherwise, so the user's default model is used.`,
+        description: `Only when the user explicitly asks for a lighter or a different model: the model the new session runs on, as providerId/modelId from ${UI_LIST_MODELS_TOOL_NAME}. A modelId alone works when only one provider offers it. Leave it out otherwise, so that Pine picks the model the user's default or subscription calls for.`,
       }),
     ),
     thinkingLevel: Type.Optional(
@@ -449,14 +462,16 @@ export function createSessionToolDefinitions(
         );
       const projectId = params.projectId?.trim();
       const title = params.title?.trim().slice(0, 80);
-      const model =
-        params.model?.trim() || params.thinkingLevel
-          ? resolveSessionModel(
-              await context.usableModels(),
-              params.model,
-              params.thinkingLevel,
-            )
+      const usable = await context.usableModels();
+      const plan =
+        relation === "child" || isSubSession
+          ? await context.subSessionPlan(usable)
           : undefined;
+      const model = resolveSessionModel(
+        usable,
+        params.model?.trim() || (plan?.model && modelReference(plan.model)),
+        params.thinkingLevel,
+      );
       if (callerMode === "let-me-review") {
         const decision = await context.requestApproval({
           toolCallId,
@@ -499,12 +514,17 @@ export function createSessionToolDefinitions(
       const on = model
         ? `, on ${modelReference(model)} with thinking ${model.thinkingLevel}`
         : "";
+      const queued =
+        plan?.queuedAt !== undefined &&
+        model?.providerId === OCTAVO_ACCOUNT_PROVIDER_ID
+          ? ` It waits in line, because the user's Octavo plan runs ${plan.queuedAt === 1 ? "one sub-session" : `${plan.queuedAt} sub-sessions`} at a time, and begins on its own when an earlier one finishes.`
+          : "";
       return {
         content: [
           {
             type: "text" as const,
             text: result.parentSessionId
-              ? `Started sub-session ${result.sessionId} (${result.approvalMode}${on}). Pine tells ${isSubSession ? "the parent session" : "you"} when it finishes a turn or waits for approval; do not poll it, and keep working on what is left here.`
+              ? `Started sub-session ${result.sessionId} (${result.approvalMode}${on}).${queued} Pine tells ${isSubSession ? "the parent session" : "you"} when it finishes a turn or waits for approval; do not poll it, and keep working on what is left here.`
               : `Started session ${result.sessionId} in ${result.projectName} (${result.approvalMode}${on}). It runs on its own and does not report back; find it later with ${UI_SESSION_SEARCH_TOOL_NAME}.`,
           },
         ],

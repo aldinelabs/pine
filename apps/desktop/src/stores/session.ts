@@ -13,6 +13,7 @@ import {
   type PineApprovalTrigger,
   type PineAutoApprovalFailure,
   type PineJsonValue,
+  type PineRunQueue,
 } from "@/shared/agent";
 import type {
   PineApprovalExplanation,
@@ -644,6 +645,8 @@ function createSessionState() {
   const earlierArtifacts = shallowRef<readonly MessageArtifacts[]>([]);
   const isLoadingMessages = ref(false);
   const isRunning = ref(false);
+  /** What the run waits its turn for, under the Octavo plan's limits. */
+  const runQueue = ref<PineRunQueue | null>(null);
   const contextUsage = ref<PineContextUsage | null>(null);
   const pendingApprovals = ref<PinePendingApproval[]>([]);
   const pendingQuestionnaires = ref<PinePendingQuestionnaire[]>([]);
@@ -883,6 +886,7 @@ function createSessionState() {
     earlierArtifacts,
     isLoadingMessages,
     isRunning,
+    runQueue,
     contextUsage,
     pendingApprovals,
     pendingQuestionnaires,
@@ -1958,7 +1962,12 @@ export const useSessionStore = defineStore("session", () => {
       putMessage,
       patchToolCall,
     } = state;
+    if (event.type === "run-queue") {
+      state.runQueue = event.waitingFor;
+      return;
+    }
     if (event.type === "run-state") {
+      if (event.state !== "running") state.runQueue = null;
       if (event.state === "running" && !isRunning.value) {
         state.hideCompletedTodos();
       }

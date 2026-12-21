@@ -12,6 +12,7 @@ import {
 } from "vitest";
 import { nextTick } from "vue";
 import { createAppI18n } from "@/app/i18n";
+import type { PineRunQueue } from "@/shared/agent";
 import enUS from "@/app/i18n/locales/en-US";
 import ProjectAwaitingResponseMarker, {
   AWAITING_RESPONSE_DELAY_MS,
@@ -20,7 +21,7 @@ import ProjectAwaitingResponseMarker, {
 const MARKER = '[data-testid="awaiting-response-marker"]';
 
 function mountMarker(
-  props: { waiting: boolean; active: boolean },
+  props: { waiting: boolean; active: boolean; queue?: PineRunQueue | null },
   locale: Parameters<typeof createAppI18n>[0] = "en-US",
 ) {
   return mount(ProjectAwaitingResponseMarker, {
@@ -143,6 +144,24 @@ describe("ProjectAwaitingResponseMarker", () => {
     const item = wrapper.get('[data-slot="awaiting-response-item"]');
     expect(item.classes()).toContain("-mt-8");
     expect(item.find(MARKER).exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("says that the run waits its turn, and for what", async () => {
+    const wrapper = mountMarker({
+      waiting: true,
+      active: true,
+      queue: "sub-sessions",
+    });
+    vi.advanceTimersByTime(5000);
+    await nextTick();
+    const { queuedSubSession, queuedRequest, awaitingResponse } =
+      enUS.project.transcript;
+    expect(wrapper.text()).toContain(queuedSubSession.status);
+    await wrapper.setProps({ queue: "requests" });
+    expect(wrapper.text()).toContain(queuedRequest.status);
+    await wrapper.setProps({ queue: null });
+    expect(wrapper.text()).toContain(awaitingResponse.status);
     wrapper.unmount();
   });
 

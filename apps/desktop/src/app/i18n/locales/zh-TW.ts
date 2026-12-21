@@ -1997,6 +1997,14 @@ export default {
       sendEditedMessage: "傳送",
       error: "錯誤",
       stopped: "已停止",
+      queuedSubSession: {
+        status: "這個子會話正在排隊。",
+        hint: "同時執行的子會話已達到您的 Octavo 方案上限，前面的子會話完成後，它會自動開始。",
+      },
+      queuedRequest: {
+        status: "這則回覆正在排隊。",
+        hint: "並行請求已達到您的 Octavo 方案上限，前面的請求完成後，它會自動繼續。",
+      },
       awaitingResponse: {
         status: "Pine 仍在等待模型服務商回傳內容。",
         hint: "若這則訊息持續數十秒仍未消失，請考慮檢查您的網路狀況與模型服務商的可用性。",

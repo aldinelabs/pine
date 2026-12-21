@@ -2,6 +2,8 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
+import { octavoPlanLink } from "@/shared/octavo";
+import { useOctavoPlanRequestStore } from "@/stores/octavoPlanRequest";
 import { createAppI18n } from "@/app/i18n";
 import MarkdownRender, {
   getMarkdown,
@@ -402,6 +404,20 @@ describe("MarkdownContent", () => {
     } finally {
       wrapper.unmount();
     }
+  });
+
+  it("shows a plan in Pine's settings for a link to it", async () => {
+    const request = useOctavoPlanRequestStore();
+    const wrapper = mountMarkdown(
+      `Try [Octavo Pro](${octavoPlanLink("pro")}).`,
+    );
+    expect(wrapper.get("a").text()).toBe("Octavo Pro");
+
+    await wrapper.get("a").trigger("click");
+
+    expect(request.plan).toBe("pro");
+    expect(wrapper.find("[data-alert-dialog]").exists()).toBe(false);
+    wrapper.unmount();
   });
 
   it("does not open non-http links", async () => {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   AlertDialog,
@@ -44,6 +44,7 @@ import type {
 } from "@/shared/aldineAccount";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useCurrencyStore } from "@/stores/currency";
+import { useOctavoPlanRequestStore } from "@/stores/octavoPlanRequest";
 
 /** The Octavo plan of the signed-in account, and buying or changing it. */
 type PlanAction = "choose" | "upgrade" | "switchTo" | "stayOn" | "resume";
@@ -194,6 +195,21 @@ const plans = computed(() =>
   ),
 );
 
+/** The plan a reply's link pointed to: brought into view, and set apart. */
+const planRequest = useOctavoPlanRequestStore();
+const planList = useTemplateRef<{ $el: HTMLElement }>("planList");
+watch(
+  () => planRequest.plan !== null && usage.value !== null,
+  async (isShown) => {
+    if (!isShown) return;
+    await nextTick();
+    planList.value?.$el
+      .querySelector("[data-highlighted]")
+      ?.scrollIntoView({ block: "center" });
+  },
+  { immediate: true },
+);
+
 const actionLabel = (action: PlanAction, plan: OctavoPaidPlan) =>
   t(`preferences.aldineAccount.${action}`, { plan: planName(plan) });
 const confirmLabel = computed(() => {
@@ -303,7 +319,12 @@ const planNote = computed(() => {
       </Button>
     </Field>
 
-    <ItemGroup v-if="usage" class="gap-2" data-testid="octavo-plans">
+    <ItemGroup
+      v-if="usage"
+      ref="planList"
+      class="gap-2"
+      data-testid="octavo-plans"
+    >
       <Item
         v-for="plan in plans"
         :key="plan.id"
@@ -311,6 +332,8 @@ const planNote = computed(() => {
         size="sm"
         role="listitem"
         :data-testid="`octavo-plan-${plan.id}`"
+        :data-highlighted="plan.id === planRequest.plan || undefined"
+        class="data-highlighted:border-primary data-highlighted:ring-3 data-highlighted:ring-primary/20"
       >
         <ItemContent>
           <ItemTitle>

@@ -116,6 +116,7 @@ import ModifierShortcut from "@/components/window/ModifierShortcut.vue";
 import { useCurrencyStore } from "@/stores/currency";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useOctavoStore } from "@/stores/octavo";
+import { useOctavoPlanRequestStore } from "@/stores/octavoPlanRequest";
 import { OCTAVO_PROVIDER_NAME } from "@/shared/octavo";
 import { useModelsStore } from "@/stores/models";
 import { useFirstUseHintsStore } from "@/stores/firstUseHints";
@@ -463,6 +464,7 @@ const videoModelSummary = computed(() =>
 
 watch(isOpen, (open) => {
   if (!open) {
+    useOctavoPlanRequestStore().plan = null;
     void flushUserProfileSave();
     return;
   }
