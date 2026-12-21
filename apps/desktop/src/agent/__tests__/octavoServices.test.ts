@@ -135,21 +135,15 @@ describe("Octavo's models beside chat", () => {
     answers["GET /models?output_modalities=image"] = () =>
       Response.json({
         data: [
-          entry("z", "image", { usage_multiplier: 2, badge: "default" }),
-          entry("a", "image", { usage_multiplier: 1, badge: "new" }),
+          entry("z", "image", { badge: "default" }),
+          entry("a", "image", { badge: "new" }),
         ],
       });
     expect(await services.defaultModelId("image")).toBe("z");
     expect(await services.defaultModelId("decisions")).toBeUndefined();
-    expect(
-      services.models.image.map(({ id, usageMultiplier, tier }) => [
-        id,
-        usageMultiplier,
-        tier,
-      ]),
-    ).toEqual([
-      ["z", 2, "default"],
-      ["a", undefined, undefined],
+    expect(services.models.image.map(({ id, tier }) => [id, tier])).toEqual([
+      ["z", "default"],
+      ["a", undefined],
     ]);
   });
 

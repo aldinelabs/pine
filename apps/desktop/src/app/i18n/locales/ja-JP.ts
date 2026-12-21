@@ -941,7 +941,6 @@ export default {
       videoTitle: "動画モデルを選択",
       videoDescription: "動画モデルを検索し、動画生成の既定モデルを選びます。",
       videoSearchPlaceholder: "動画モデルを検索…",
-      usageMultiplier: "公式価格の {count} 倍で使用量に計上されます",
       retainsData: "提供元がプロンプトと生成結果を一定期間保持します",
       videoEmpty: "一致する動画モデルがありません",
       removeFavorite: "{model} をお気に入りから削除",

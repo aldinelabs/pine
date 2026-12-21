@@ -946,7 +946,6 @@ export default {
       videoDescription:
         "Busca entre los modelos de vídeo y elige el predeterminado para generar vídeos.",
       videoSearchPlaceholder: "Buscar modelos de vídeo…",
-      usageMultiplier: "Cuenta para el uso a {count} veces el precio oficial",
       retainsData: "El proveedor conserva los prompts y resultados un tiempo",
       videoEmpty: "No hay modelos de vídeo que coincidan",
       removeFavorite: "Quitar {model} de favoritos",

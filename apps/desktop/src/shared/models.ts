@@ -161,8 +161,6 @@ export interface PineImageModelDescriptor {
   usesSubscription?: boolean;
   /** The provider keeps requests and results for a time. */
   retainsData?: boolean;
-  /** Times the official price that it counts toward usage; absent for once. */
-  usageMultiplier?: number;
   /** What Octavo marks the model as. */
   tier?: PineModelTier;
 }
@@ -184,8 +182,6 @@ export interface PineDecisionsModelDescriptor {
   providerName: string;
   /** The provider keeps requests and results for a time. */
   retainsData?: boolean;
-  /** Times the official price that it counts toward usage; absent for once. */
-  usageMultiplier?: number;
   /** What Octavo marks the model as. */
   tier?: PineModelTier;
 }
@@ -197,8 +193,6 @@ export interface PineVideoModelDescriptor {
   providerName: string;
   /** The provider keeps requests and results for a time. */
   retainsData?: boolean;
-  /** Times the official price that it counts toward usage; absent for once. */
-  usageMultiplier?: number;
   /** What Octavo marks the model as. */
   tier?: PineModelTier;
   supportedDurations: number[];

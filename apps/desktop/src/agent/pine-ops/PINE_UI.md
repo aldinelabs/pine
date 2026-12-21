@@ -1543,9 +1543,8 @@ the user opens themselves do not pulse.
     then Usage Credits. Until the user picks one, images and Decisions use
     OpenRouter's default model when OpenRouter is connected and otherwise
     Octavo's, the first in its list; a video model is never picked
-    automatically. Where a model counts toward usage at a multiple of the
-    official price, as Octavo's image models do, or its provider keeps
-    content, the row says so after the model's name. While OpenRouter
+    automatically. Where the model's provider keeps content, the row says so
+    after the model's name. While OpenRouter
     (or, for images, OpenAI Codex) is not set up and Octavo offers none, the
     image and video rows say so. The Decisions row says so while the service
     of the picked model is not connected; for an Octavo model it asks to sign
@@ -1630,8 +1629,8 @@ the user opens themselves do not pulse.
       models, Images, Videos and Decisions, as far as there are any. A line
       here and below the plans says that a paid plan
       used in full on conversations gives far more inference, at the chat
-      models' official prices, than the plan costs. That does not hold for
-      images, which count toward usage at a multiple of the official price.
+      models' official prices, than the plan costs. It does not cover images
+      and other uses.
 
     Problems with signing in show in red below the account. On another device
     using Pine through remote control the page shows the same, but signing in, signing
@@ -1920,8 +1919,7 @@ the user opens themselves do not pulse.
   makes the model (Google, OpenAI, Black Forest Labs, …), or a generic shield,
   image or video icon when Pine doesn't recognize the maker. "The provider
   keeps prompts and results for a time" below a model's ID marks an Octavo
-  model whose provider does not delete them at once, and "Counts toward usage
-  at 2x the official price" one that uses up the allowance faster. Octavo's
+  model whose provider does not delete them at once. Octavo's
   models keep Octavo's order, its default first. Octavo's specialized models
   are only for work such as titles and approvals: they appear in those pickers
   but not in the Model menu, Browse all models… or the Default model's picker.

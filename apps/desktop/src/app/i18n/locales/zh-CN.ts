@@ -865,7 +865,6 @@ export default {
       videoTitle: "选择视频模型",
       videoDescription: "搜索视频模型，并设定视频生成使用的默认模型。",
       videoSearchPlaceholder: "搜索视频模型…",
-      usageMultiplier: "按官方价的 {count} 倍计入用量",
       retainsData: "供应商会保留提示词和生成的内容一段时间",
       videoEmpty: "没有匹配的视频模型",
       removeFavorite: "取消收藏 {model}",

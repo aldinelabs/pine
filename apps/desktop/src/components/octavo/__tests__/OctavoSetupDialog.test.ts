@@ -35,7 +35,7 @@ const catalog = {
     chat("deep"),
     chat("strict", { recommendedFor: ["approval", "prompt"] }),
   ],
-  imageModels: [{ id: "dream", name: "Dream", usageMultiplier: 2, ...ACCOUNT }],
+  imageModels: [{ id: "dream", name: "Dream", retainsData: true, ...ACCOUNT }],
   decisionsModels: [{ id: "d1", name: "D1", ...ACCOUNT }],
   defaultSelection: { providerId: "maker", modelId: "other" },
 } as unknown as PineModelCatalog;
@@ -101,7 +101,7 @@ it("picks every model of Octavo's setup only once it is accepted", async () => {
   ].map((row) => row.textContent);
   expect(rows).toHaveLength(6);
   expect(rows[0]).toContain("DEEP");
-  expect(rows[4]).toContain("2x the official price");
+  expect(rows[4]).toContain("keeps prompts");
   expect(picks).toEqual([]);
 
   Object.assign(useSessionStore(), { activeSession: { id: "s1" } });

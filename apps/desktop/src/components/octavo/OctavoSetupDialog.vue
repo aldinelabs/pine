@@ -38,11 +38,7 @@ const rows = computed(() => {
           {
             label,
             name: model.name,
-            notices: modelNotices(
-              "usageMultiplier" in model || "retainsData" in model
-                ? model
-                : undefined,
-            ),
+            notices: modelNotices("retainsData" in model ? model : undefined),
           },
         ]
       : [],

@@ -512,7 +512,6 @@ describe("ModelPickerDialog Decisions model selection", () => {
           providerId: "octavo-account",
           providerName: "Octavo",
           retainsData: true,
-          usageMultiplier: 2,
           tier: "flagship",
         },
       ],
@@ -525,10 +524,7 @@ describe("ModelPickerDialog Decisions model selection", () => {
       wrapper
         .findAll('[data-testid="model-notice"]')
         .map((notice) => notice.text()),
-    ).toEqual([
-      "按官方价的 2 倍计入用量",
-      "供应商会保留提示词和生成的内容一段时间",
-    ]);
+    ).toEqual(["供应商会保留提示词和生成的内容一段时间"]);
     await row.trigger("click");
     await flushPromises();
     expect(setAutoApprovalSettings).toHaveBeenCalledExactlyOnceWith({

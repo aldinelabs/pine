@@ -207,7 +207,6 @@ function specialGroups<
     providerId: string;
     providerName: string;
     retainsData?: boolean;
-    usageMultiplier?: number;
   },
 >(
   models: readonly Model[],

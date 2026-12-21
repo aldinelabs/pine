@@ -209,15 +209,11 @@ export class OctavoServices {
 type Entry = Record<string, unknown> & { id: string };
 
 function nameOf(entry: Entry) {
-  const multiplier = entry.usage_multiplier;
   return {
     id: entry.id,
     name: typeof entry.name === "string" && entry.name ? entry.name : entry.id,
     ...PROVIDER,
     ...(entry.retains_data === true ? { retainsData: true } : {}),
-    ...(typeof multiplier === "number" && multiplier > 0 && multiplier !== 1
-      ? { usageMultiplier: multiplier }
-      : {}),
     ...(isPineModelTier(entry.badge) ? { tier: entry.badge } : {}),
   };
 }
