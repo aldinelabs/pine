@@ -2,7 +2,6 @@
 import { EyeIcon } from "@lucide/vue";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
-import { Badge } from "@/components/ui/badge";
 import {
   Tooltip,
   TooltipContent,
@@ -14,7 +13,6 @@ import type { PineModelDescriptor } from "@/shared/models";
 
 const props = defineProps<{
   model: PineModelDescriptor;
-  recommended: boolean;
 }>();
 
 const { t } = useI18n();
@@ -40,13 +38,6 @@ const indicators = computed(() => [
 
 <template>
   <span class="inline-flex shrink-0 items-center gap-1 text-muted-foreground">
-    <Badge
-      v-if="recommended"
-      data-model-capability="recommended"
-      class="mr-1 text-primary-foreground!"
-    >
-      {{ t("models.picker.recommended") }}
-    </Badge>
     <TooltipProvider :delay-duration="300">
       <Tooltip v-for="indicator in indicators" :key="indicator.id">
         <TooltipTrigger as-child>

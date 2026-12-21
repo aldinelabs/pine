@@ -1461,8 +1461,7 @@ the user opens themselves do not pulse.
     model" sets one, and from then on every new session starts on it (the
     Model menu of a new session can still change it for that session, and
     the next new session starts on the default again); "Clear" goes back to
-    "Not specified". Then model catalog refresh, which
-    also reloads the recommended models; "Pi providers (CC
+    "Not specified". Then model catalog refresh; "Pi providers (CC
     Switch)" (desktop app only): a "Use providers from Pi" switch, off by
     default, that adds the
     providers in Pi's models.json (as set up in Pi or CC Switch), the file's
@@ -1853,13 +1852,9 @@ the user opens themselves do not pulse.
   action. Every model list starts with Octavo's models, set apart by a border around
   the whole group, while an Aldine Account is signed in (or an earlier key is
   saved) and Octavo has models of that kind. The chat model list goes on with
-  the user's "Favorites", a "Recommended models" group (those models also
-  carry a "Recommended" badge in the session picker), then the other
-  providers' models; the image and video generation model pickers go on with
-  their own "Recommended models" group when Pine recommends any. The
+  the user's "Favorites", then the other providers' models. The
   composer's Model menu lists Octavo's models first too, in the same border,
-  among the favorites (or, without any, the recently used models) it shows. Recommendations are fetched online
-  and only name models the user can pick.
+  among the favorites (or, without any, the recently used models) it shows.
   Chat model rows start with their provider's icon (e.g. OpenRouter). In the
   decisions, image and video generation model pickers, where models come
   from OpenRouter and Octavo (plus the opt-in ChatGPT group in the image

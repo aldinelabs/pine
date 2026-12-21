@@ -252,27 +252,14 @@ function parseModelRowId(
   return undefined;
 }
 
-/** Models of configured providers, recommended first (GUI 3.2). */
+/** Models of configured providers. */
 function offeredModels(catalog: PineModelCatalog): PineModelDescriptor[] {
   const configured = new Set(
     catalog.providers
       .filter((provider) => provider.configured)
       .map((provider) => provider.id),
   );
-  const models = catalog.models.filter((model) =>
-    configured.has(model.providerId),
-  );
-  const recommended = catalog.recommendedModelIds ?? [];
-  const position = (model: PineModelDescriptor) => {
-    const index = recommended.findIndex(
-      (id) => id === model.id || id === `${model.providerId}/${model.id}`,
-    );
-    return index < 0 ? recommended.length : index;
-  };
-  return models
-    .map((model, index) => ({ model, index }))
-    .sort((a, b) => position(a.model) - position(b.model) || a.index - b.index)
-    .map((entry) => entry.model);
+  return catalog.models.filter((model) => configured.has(model.providerId));
 }
 
 /** Selects a model for the current session, `sessionId` always passed. */

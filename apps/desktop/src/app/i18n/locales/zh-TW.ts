@@ -828,7 +828,6 @@ export default {
     favorites: "收藏的模型",
     loading: "正在載入模型",
     recent: "最近使用",
-    recommended: "推薦的模型",
     reasoning: "推理強度",
     picker: {
       title: "選擇模型",
@@ -858,7 +857,6 @@ export default {
       usageMultiplier: "按官方價的 {count} 倍計入用量",
       retainsData: "供應商會保留提示詞和產生的內容一段時間",
       videoEmpty: "沒有匹配的影片模型",
-      recommended: "推薦",
       removeFavorite: "取消收藏 {model}",
       vision: "視覺",
       editCustomModel: "編輯自定義模型",

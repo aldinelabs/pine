@@ -882,7 +882,6 @@ export default {
     favorites: "즐겨찾기",
     loading: "모델 불러오는 중",
     recent: "최근 사용",
-    recommended: "추천 모델",
     reasoning: "추론 강도",
     picker: {
       title: "모델 선택",
@@ -914,7 +913,6 @@ export default {
       usageMultiplier: "공식 가격의 {count}배로 사용량에 반영됩니다",
       retainsData: "제공자가 프롬프트와 생성 결과를 일정 기간 보관합니다",
       videoEmpty: "일치하는 동영상 모델이 없습니다",
-      recommended: "추천",
       removeFavorite: "{model} 즐겨찾기에서 제거",
       vision: "비전",
       editCustomModel: "사용자 지정 모델 편집",

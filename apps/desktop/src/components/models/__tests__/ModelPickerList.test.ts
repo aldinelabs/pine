@@ -67,7 +67,6 @@ const catalog: PineModelCatalog = {
       name: "Google",
     },
   ],
-  recommendedModelIds: ["glm-4.6"],
   imageModels: [
     {
       acceptsImageInput: true,
@@ -86,7 +85,6 @@ const catalog: PineModelCatalog = {
       returnsText: false,
     },
   ],
-  recommendedImageModelIds: ["openai/gpt-image-1"],
   videoModels: [
     {
       id: "vendor/video-a",
@@ -151,7 +149,6 @@ describe("ModelPickerList", () => {
     const wrapper = mountList();
 
     expect(wrapper.text()).toContain("管理服务或模型");
-    expect(wrapper.text()).toContain("推荐的模型");
     expect(wrapper.text()).toContain("Z.AI");
     expect(wrapper.text()).toContain("Anthropic");
     expect(wrapper.text()).not.toContain("Google");
@@ -185,12 +182,10 @@ describe("ModelPickerList", () => {
     );
   });
 
-  it("lists recommended image models before the full image catalog", () => {
+  it("lists the image models alone", () => {
     const wrapper = mountList("image");
 
-    expect(wrapper.text()).toContain("推荐的模型");
     expect(pickerRowValues(wrapper, "image")).toEqual([
-      "OpenRouter GPT Image 1 openai/gpt-image-1",
       "OpenRouter Nano Banana Pro google/gemini-3-pro-image",
       "OpenRouter GPT Image 1 openai/gpt-image-1",
     ]);
@@ -228,15 +223,6 @@ describe("ModelPickerList", () => {
     expect(row.find("svg").exists()).toBe(true);
   });
 
-  it("omits the recommended group when no video model is recommended", () => {
-    const wrapper = mountList("video");
-
-    expect(wrapper.text()).not.toContain("推荐的模型");
-    expect(pickerRowValues(wrapper, "video")).toEqual([
-      "OpenRouter Video A vendor/video-a",
-    ]);
-  });
-
   it("lists Octavo's models first, with one border around them", async () => {
     const astra = model("astra", "Astra", "octavo", "Octavo");
     const sonnet = catalog.models[2];
@@ -256,7 +242,6 @@ describe("ModelPickerList", () => {
     expect(pickerRowValues(wrapper, "model")).toEqual([
       "Octavo Astra astra",
       "Anthropic Claude Sonnet 4 claude-sonnet-4",
-      "Z.AI GLM 4.6 glm-4.6",
       "Z.AI GLM 4.5 Air glm-4.5-air",
       "Z.AI GLM 4.6 glm-4.6",
       "Anthropic Claude Sonnet 4 claude-sonnet-4",
@@ -273,13 +258,9 @@ describe("ModelPickerList", () => {
   });
 
   it.each(["image", "video"] as const)(
-    "lists Octavo's %s models first, and only once",
+    "lists Octavo's %s models first",
     (purpose) => {
       const key = purpose === "image" ? "imageModels" : "videoModels";
-      const recommended =
-        purpose === "image"
-          ? "recommendedImageModelIds"
-          : "recommendedVideoModelIds";
       const [first] = catalog[key]!;
       const wrapper = mountList(purpose, "models", {
         ...catalog,
@@ -287,12 +268,10 @@ describe("ModelPickerList", () => {
           first,
           { ...first, providerId: "octavo-account", providerName: "Octavo" },
         ],
-        [recommended]: [first.id],
       });
       const name = `${first.name} ${first.id}`;
       expect(pickerRowValues(wrapper, purpose)).toEqual([
         `Octavo ${name}`,
-        `OpenRouter ${name}`,
         `OpenRouter ${name}`,
       ]);
       expect(wrapper.findAll("[data-testid=octavo-models-frame]")).toHaveLength(

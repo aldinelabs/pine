@@ -40,7 +40,6 @@ const catalog: PineModelCatalog = {
       name: "Provider",
     },
   ],
-  recommendedModelIds: ["alpha", "ALPHA"],
 };
 
 beforeEach(() => {
@@ -61,14 +60,6 @@ beforeEach(() => {
 });
 
 describe("models store lists", () => {
-  it("matches recommended models by exact model ID", () => {
-    const store = useModelsStore();
-    store.catalog = catalog;
-
-    expect(store.isRecommended(alpha)).toBe(true);
-    expect(store.isRecommended(beta)).toBe(false);
-  });
-
   it("shows recent models until the user has favorites", async () => {
     const store = useModelsStore();
     store.catalog = catalog;

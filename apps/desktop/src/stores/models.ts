@@ -124,15 +124,6 @@ export const useModelsStore = defineStore("models", () => {
   const liveTranslationSelection = computed(
     () => catalog.value.liveTranslationSelection,
   );
-  const recommendedModelIds = computed(
-    () => new Set(catalog.value.recommendedModelIds ?? []),
-  );
-  const recommendedImageModelIds = computed(
-    () => new Set(catalog.value.recommendedImageModelIds ?? []),
-  );
-  const recommendedVideoModelIds = computed(
-    () => new Set(catalog.value.recommendedVideoModelIds ?? []),
-  );
   const selectedModel = computed(() => {
     const selected = selection.value;
     return selected
@@ -384,18 +375,6 @@ export const useModelsStore = defineStore("models", () => {
 
   function favoriteModelKeysSnapshot(): readonly string[] {
     return [...favoriteModelKeys.value];
-  }
-
-  function isRecommended(model: PineModelDescriptor): boolean {
-    return recommendedModelIds.value.has(model.id);
-  }
-
-  function isRecommendedImageModel(model: PineImageModelDescriptor): boolean {
-    return recommendedImageModelIds.value.has(model.id);
-  }
-
-  function isRecommendedVideoModel(model: PineVideoModelDescriptor): boolean {
-    return recommendedVideoModelIds.value.has(model.id);
   }
 
   function toggleFavorite(model: PineModelDescriptor): void {
@@ -743,9 +722,6 @@ export const useModelsStore = defineStore("models", () => {
     imageSelection,
     videoSelection,
     isFavorite,
-    isRecommended,
-    isRecommendedImageModel,
-    isRecommendedVideoModel,
     isLoading,
     load,
     login,

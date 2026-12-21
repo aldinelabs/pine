@@ -2283,11 +2283,7 @@ function handleRootSubmit(event: Event): void {
                         :provider-name="model.providerName"
                       />
                       <span class="truncate">{{ model.providerName }}</span>
-                      <ModelCapabilities
-                        class="ml-1"
-                        :model="model"
-                        :recommended="modelsStore.isRecommended(model)"
-                      />
+                      <ModelCapabilities class="ml-1" :model="model" />
                     </span>
                   </span>
                 </DropdownMenuRadioItem>

@@ -68,41 +68,17 @@ import {
 } from "../requestSchemas";
 
 export function registerModelRequests(core: PineCore): void {
-  /** Recommendations only name models the catalog actually offers. */
-  async function withRecommendations(
-    catalog: Promise<PineModelCatalog>,
-    options?: { fresh: boolean },
-  ): Promise<PineModelCatalog> {
-    const [models, recommended] = await Promise.all([
-      catalog,
-      core.modelRecommendations.get(options),
-    ]);
-    const offered = (
-      ids: readonly string[],
-      available: readonly { id: string }[] | undefined,
-    ): string[] => {
-      const availableIds = new Set((available ?? []).map((model) => model.id));
-      return ids.filter((id) => availableIds.has(id));
-    };
-    return {
-      ...models,
-      recommendedModelIds: offered(recommended.chat, models.models),
-      recommendedImageModelIds: offered(recommended.image, models.imageModels),
-      recommendedVideoModelIds: offered(recommended.video, models.videoModels),
-    };
-  }
-
   function requireLoginOwner(loginId: string, clientId: number): void {
     if (core.providerLoginOwners.get(loginId) !== clientId)
       throw new Error("Provider login does not belong to this window.");
   }
 
   core.handle(GET_MODEL_CATALOG_CHANNEL, (): Promise<PineModelCatalog> =>
-    withRecommendations(core.runtimes.getModelCatalog()),
+    core.runtimes.getModelCatalog(),
   );
 
   core.handle(REFRESH_MODEL_CATALOG_CHANNEL, (): Promise<PineModelCatalog> =>
-    withRecommendations(core.runtimes.refreshModelCatalog(), { fresh: true }),
+    core.runtimes.refreshModelCatalog(),
   );
 
   core.handle(

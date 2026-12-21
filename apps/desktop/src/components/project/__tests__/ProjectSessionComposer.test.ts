@@ -91,7 +91,6 @@ function mountComposer(
       providerId: "anthropic",
       thinkingLevel,
     },
-    recommendedModelIds: ["claude-sonnet"],
   };
   Object.defineProperty(window, "pine", {
     configurable: true,

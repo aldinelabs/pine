@@ -61,7 +61,6 @@ import {
   preferredCurrency,
   type DisplayCurrency,
 } from "../../shared/currency";
-import { ModelRecommendationService } from "../modelRecommendations";
 import { PresentedFileRegistry } from "../presentedFiles";
 import { ProjectFileWatcherRegistry } from "../projectFileWatcher";
 import { ProjectRuntimeRegistry } from "../projectRuntime";
@@ -166,7 +165,6 @@ export class PineCore {
   readonly account: AldineAccount | undefined;
   readonly presentedFiles = new PresentedFileRegistry();
   readonly workbenchStateRequests = new WorkbenchStateRequests();
-  readonly modelRecommendations = new ModelRecommendationService();
   readonly exchangeRates = new ExchangeRateService();
   readonly modelMetadata: ModelMetadataService;
   readonly filePreviewWatchers: FilePreviewWatcherRegistry;

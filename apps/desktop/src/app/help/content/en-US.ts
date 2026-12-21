@@ -144,7 +144,7 @@ export default {
       {
         title: "Picking a model",
         body: [
-          "The model menu lists your favorite or recently used models, and Browse all models… searches all of them. Models marked Recommended are the ones Pine currently recommends; when in doubt, start there.",
+          "The model menu lists your favorite or recently used models, and Browse all models… searches all of them. Octavo's models, which come with an Aldine Account, are marked Default, Light or Flagship; when in doubt, start with the default.",
           "The model is saved with each conversation: switching in a running conversation changes only that one, and the model you pick in a new conversation becomes the default for new ones.",
         ],
         note: {
@@ -156,7 +156,7 @@ export default {
         title: "Getting the most out of it",
         body: ["A few habits that help:"],
         points: [
-          "Start with a recommended model, give it a real task, and adjust from what you see.",
+          "Pick a model, give it a real task, and adjust from what you see.",
           "Big pieces of code, long reports and multi-step research are worth a stronger model; tidying files or renaming things is fine with a faster one.",
           "Favorite the models you use often and they appear at the top of the model menu. ⌘/Ctrl + I opens that menu at any time.",
           "To stay within a budget, turn on Session cost limit in the Context usage popover.",

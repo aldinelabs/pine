@@ -889,7 +889,6 @@ export default {
     favorites: "Favorites",
     loading: "Loading models",
     recent: "Recently used",
-    recommended: "Recommended models",
     reasoning: "Reasoning effort",
     picker: {
       title: "Choose a model",
@@ -921,7 +920,6 @@ export default {
       usageMultiplier: "Counts toward usage at {count}x the official price",
       retainsData: "The provider keeps prompts and results for a time",
       videoEmpty: "No matching video models",
-      recommended: "Recommended",
       removeFavorite: "Remove {model} from favorites",
       vision: "Vision",
       editCustomModel: "Edit custom model",

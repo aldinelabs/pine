@@ -900,7 +900,6 @@ export default {
     favorites: "お気に入り",
     loading: "モデルを読み込み中",
     recent: "最近使用",
-    recommended: "おすすめのモデル",
     reasoning: "推論の強度",
     picker: {
       title: "モデルを選択",
@@ -931,7 +930,6 @@ export default {
       usageMultiplier: "公式価格の {count} 倍で使用量に計上されます",
       retainsData: "提供元がプロンプトと生成結果を一定期間保持します",
       videoEmpty: "一致する動画モデルがありません",
-      recommended: "おすすめ",
       removeFavorite: "{model} をお気に入りから削除",
       vision: "画像入力",
       editCustomModel: "カスタムモデルを編集",

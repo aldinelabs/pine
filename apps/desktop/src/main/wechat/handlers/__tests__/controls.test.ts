@@ -65,7 +65,6 @@ const CATALOG: PineModelCatalog = {
       modelCount: 1,
     },
   ],
-  recommendedModelIds: ["delta"],
   selection: { providerId: "acme", modelId: "alpha", thinkingLevel: "high" },
 };
 
@@ -125,16 +124,13 @@ async function run(ctx: TestContext, text: string) {
 }
 
 describe(".model", () => {
-  it("lists configured models, recommended first, the session's marked", async () => {
+  it("lists configured models, the session's marked", async () => {
     const ctx = setup();
     await ctx.store.flush();
     const result = await run(ctx, ".m");
     const text = result.text ?? "";
     expect(text).not.toContain("gamma");
-    expect(text.indexOf("Model delta")).toBeLessThan(
-      text.indexOf("Model alpha"),
-    );
-    expect(text).toContain("| `.2` | Model alpha · current | Provider acme |");
+    expect(text).toContain("| `.1` | Model alpha · current | Provider acme |");
     expect(result.numbered).toEqual({ kind: "model" });
   });
 
@@ -143,7 +139,7 @@ describe(".model", () => {
     await ctx.store.flush();
     await run(ctx, ".m");
     ctx.handles.noteDelivered("model", ctx.now);
-    const result = await run(ctx, ".m 1");
+    const result = await run(ctx, ".m 3");
     expect(ctx.fake.core.runtimes.selectModel).toHaveBeenCalledWith(W, {
       providerId: "acme",
       modelId: "delta",
@@ -186,7 +182,7 @@ describe(".model", () => {
     const list = await run(ctx, ".m");
     expect(list.text).toContain("Model alpha");
     ctx.handles.noteDelivered("model", ctx.now);
-    const result = await run(ctx, ".m 1");
+    const result = await run(ctx, ".m 3");
     expect(result.text).toContain("No current session");
     expect(ctx.fake.core.runtimes.selectModel).not.toHaveBeenCalled();
   });

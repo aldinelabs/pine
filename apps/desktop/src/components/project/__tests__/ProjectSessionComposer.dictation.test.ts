@@ -49,7 +49,6 @@ async function mountComposer(
         Promise.resolve({
           providers: [],
           models: [],
-          recommendedModelIds: [],
         }),
       dictation,
     },

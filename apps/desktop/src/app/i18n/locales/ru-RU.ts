@@ -892,7 +892,6 @@ export default {
     favorites: "Избранное",
     loading: "Загрузка моделей",
     recent: "Недавно использованные",
-    recommended: "Рекомендуемые модели",
     reasoning: "Глубина рассуждений",
     picker: {
       title: "Выберите модель",
@@ -925,7 +924,6 @@ export default {
       usageMultiplier: "Учитывается по официальной цене, умноженной на {count}",
       retainsData: "Провайдер некоторое время хранит запросы и результаты",
       videoEmpty: "Подходящих видеомоделей нет",
-      recommended: "Рекомендуется",
       removeFavorite: "Убрать {model} из избранного",
       vision: "Зрение",
       editCustomModel: "Изменить свою модель",

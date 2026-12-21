@@ -905,7 +905,6 @@ export default {
     favorites: "Favoriten",
     loading: "Modelle werden geladen",
     recent: "Zuletzt verwendet",
-    recommended: "Empfohlene Modelle",
     reasoning: "Denkaufwand",
     picker: {
       title: "Modell auswählen",
@@ -942,7 +941,6 @@ export default {
       retainsData:
         "Der Anbieter speichert Prompts und Ergebnisse eine Zeit lang",
       videoEmpty: "Keine passenden Videomodelle",
-      recommended: "Empfohlen",
       removeFavorite: "{model} aus den Favoriten entfernen",
       vision: "Bilderkennung",
       editCustomModel: "Eigenes Modell bearbeiten",

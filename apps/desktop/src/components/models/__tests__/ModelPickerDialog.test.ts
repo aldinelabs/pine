@@ -82,7 +82,6 @@ const connectedCatalog: PineModelCatalog = {
       name: "Z.AI",
     },
   ],
-  recommendedModelIds: [utilityModel.id],
 };
 
 const customCatalog: PineModelCatalog = {

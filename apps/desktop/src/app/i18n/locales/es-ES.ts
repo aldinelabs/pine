@@ -903,7 +903,6 @@ export default {
     favorites: "Favoritos",
     loading: "Cargando modelos",
     recent: "Usados recientemente",
-    recommended: "Modelos recomendados",
     reasoning: "Nivel de razonamiento",
     picker: {
       title: "Elige un modelo",
@@ -936,7 +935,6 @@ export default {
       usageMultiplier: "Cuenta para el uso a {count} veces el precio oficial",
       retainsData: "El proveedor conserva los prompts y resultados un tiempo",
       videoEmpty: "No hay modelos de vídeo que coincidan",
-      recommended: "Recomendado",
       removeFavorite: "Quitar {model} de favoritos",
       vision: "Visión",
       editCustomModel: "Editar modelo personalizado",

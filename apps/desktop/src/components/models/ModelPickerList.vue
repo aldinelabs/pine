@@ -177,19 +177,13 @@ const chatGroups = computed<PickerGroup[]>(() => {
         props.favoriteKeys.includes(pineModelKey(model)),
       ),
     },
-    {
-      heading: t("models.recommended"),
-      id: "recommended",
-      models: available.filter((model) => modelsStore.isRecommended(model)),
-    },
     ...providers.filter((group) => !group.isFeatured),
   ].map(({ models, ...group }) => ({
     ...group,
     rows: models.map((model): PickerRow => ({
       groupId: group.id,
       height: ROW_HEIGHT.model,
-      // The same model can appear in both the favorites and the recommended
-      // group, so the row identity has to include its group.
+      // A favorite appears in its provider's group too, so the row identity has to include its group.
       id: rowId("model", `${group.id}:${model.providerId}:${model.id}`),
       kind: "model",
       model,
@@ -213,7 +207,6 @@ function specialGroups<
   },
 >(
   models: readonly Model[],
-  isRecommended: (model: Model) => boolean,
   row: (model: Model) => { kind: string; model: Model },
 ): PickerGroup[] {
   const groups = new Map<
@@ -233,14 +226,6 @@ function specialGroups<
   const providers = [...groups.values()];
   return [
     ...providers.filter((group) => group.isFeatured),
-    {
-      heading: t("models.recommended"),
-      id: "recommended",
-      // Octavo's rows would look the same here as the ones right above.
-      models: models.filter(
-        (model) => !isOctavoProvider(model.providerId) && isRecommended(model),
-      ),
-    },
     ...providers.filter((group) => !group.isFeatured),
   ].map(({ models: listed, ...group }) => ({
     ...group,
@@ -262,23 +247,20 @@ function specialGroups<
 const groups = computed<PickerGroup[]>(() => {
   switch (props.purpose) {
     case "image":
-      return specialGroups(
-        modelsStore.imageModels,
-        modelsStore.isRecommendedImageModel,
-        (model) => ({ kind: "image", model }),
-      );
+      return specialGroups(modelsStore.imageModels, (model) => ({
+        kind: "image",
+        model,
+      }));
     case "video":
-      return specialGroups(
-        modelsStore.videoModels,
-        modelsStore.isRecommendedVideoModel,
-        (model) => ({ kind: "video", model }),
-      );
+      return specialGroups(modelsStore.videoModels, (model) => ({
+        kind: "video",
+        model,
+      }));
     case "decisions":
-      return specialGroups(
-        modelsStore.decisionsModels,
-        () => false,
-        (model) => ({ kind: "decisions", model }),
-      );
+      return specialGroups(modelsStore.decisionsModels, (model) => ({
+        kind: "decisions",
+        model,
+      }));
     default:
       return chatGroups.value;
   }
@@ -920,13 +902,7 @@ function withSearchReset(action: () => void): void {
             >
               {{ t("providers.pi.label") }}
             </Badge>
-            <ModelCapabilities
-              :model="row.model"
-              :recommended="
-                (purpose === 'session' || purpose === 'default') &&
-                modelsStore.isRecommended(row.model)
-              "
-            />
+            <ModelCapabilities :model="row.model" />
             <Button
               type="button"
               variant="ghost"
