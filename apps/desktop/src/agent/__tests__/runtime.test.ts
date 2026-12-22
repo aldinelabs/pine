@@ -1144,6 +1144,80 @@ describe("PineAgentRuntime", () => {
       }
     });
 
+    const allowed = done("submit_ruling", {
+      rulings: [{ toolCallId: "push-1", verdict: "allow" }],
+    });
+    const prose = {
+      type: "done",
+      message: { content: [{ type: "text", text: "Looks fine." }] },
+    };
+    const refusal = (errorMessage: string) => ({
+      type: "error",
+      reason: "error",
+      error: { errorMessage },
+    });
+
+    it.each([
+      ["a ruling at once", [allowed], ["required"]],
+      ["prose first", [prose, allowed], ["required", "required"]],
+      [
+        "a provider that refuses a required tool",
+        [
+          refusal("400 Thinking mode does not support this tool_choice"),
+          allowed,
+        ],
+        ["required", undefined],
+      ],
+    ])("requires the ruling tool: %s", async (_name, replies, choices) => {
+      let call = 0;
+      const { runtime, internals, streamMock } = modelHarness(function* () {
+        yield replies[call++];
+      });
+      try {
+        await expect(
+          internals.runModelJudge(
+            { agentDir: "/unused", approvalMode: "auto-approve" },
+            [judgeRequest],
+            new AbortController().signal,
+          ),
+        ).resolves.toMatchObject([{ verdict: "allow" }]);
+        expect(
+          (
+            streamMock.mock.calls as unknown as [
+              unknown,
+              unknown,
+              { toolChoice?: string },
+            ][]
+          ).map(([, , options]) => options.toolChoice),
+        ).toEqual(choices);
+      } finally {
+        await runtime.dispose();
+      }
+    });
+
+    it.each([
+      ["prose twice", prose, "did not submit a ruling", 2],
+      ["another failure", refusal("Usage limit reached"), "Usage limit", 1],
+    ])("gives up after %s", async (_name, reply, message, calls) => {
+      const { runtime, internals, streamMock } = modelHarness(function* () {
+        yield reply;
+      });
+      const onReview = vi.fn();
+      try {
+        await expect(
+          internals.runModelJudge(
+            { agentDir: "/unused", approvalMode: "auto-approve" },
+            [{ ...judgeRequest, onReview }],
+            new AbortController().signal,
+          ),
+        ).rejects.toThrow(message);
+        expect(streamMock).toHaveBeenCalledTimes(calls);
+        expect(onReview).toHaveBeenCalledOnce();
+      } finally {
+        await runtime.dispose();
+      }
+    });
+
     it("writes explanation-only requests with the approval model", async () => {
       const { runtime, internals, streamMock } = modelHarness(function* () {
         yield done("submit_explanations", {

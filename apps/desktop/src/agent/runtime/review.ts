@@ -612,3 +612,38 @@ export function judgeStreamOptions(
       return base;
   }
 }
+
+/**
+ * Makes a judge call answer with its one tool instead of prose. Undefined for
+ * an API without such a switch.
+ */
+export function requiredToolChoice(
+  model: Model<Api>,
+): "required" | "any" | undefined {
+  switch (model.api) {
+    case "openai-completions":
+    case "openai-responses":
+    case "openai-codex-responses":
+    case "azure-openai-responses":
+    case "pi-messages":
+      return "required";
+    case "anthropic-messages":
+    case "bedrock-converse-stream":
+    case "google-generative-ai":
+    case "google-interactions":
+    case "google-vertex":
+    case "mistral-conversations":
+      return "any";
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * Whether a provider may have refused the request for requiring a tool, as
+ * some do for models that always think: it names the setting, or only calls
+ * the request invalid.
+ */
+export function mayRefuseToolChoice(message: string): boolean {
+  return /tool.?choice|\b(?:400|404|422)\b/i.test(message);
+}

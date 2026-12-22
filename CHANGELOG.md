@@ -13,6 +13,7 @@ Every release section here has a matching section in the Chinese changelog.
 
 - With several Pine windows open, clicking a conversation could jump to another window, even on another macOS desktop, when that window had the same project open. The conversation now opens in the window you clicked in; one that is open in two windows stays in sync, and you can reply in either.
 - With several Pine windows open, a No Project conversation used in one window showed up empty in another, with an error saying it may have been moved or deleted. It now opens there with its content, also while it is running.
+- Auto Approve sometimes failed with "The reviewer did not submit a ruling" because the approval model answered in prose. Pine now requires a ruling from it, and asks once more when none comes.
 
 ## [0.40.2] - 2026-12-21
 

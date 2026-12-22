@@ -379,8 +379,10 @@ import {
   buildJudgeEvidence,
   buildJudgeSharedContext,
   judgeStreamOptions,
+  mayRefuseToolChoice,
   parseApprovalExplanations,
   parseJudgeRulings,
+  requiredToolChoice,
   truncateText,
 } from "./runtime/review";
 import {
@@ -452,6 +454,14 @@ export {
   titleFromAssistantMessage,
 } from "./runtime/title";
 export type { PineAgentRuntimeOptions } from "./runtime/session-state";
+
+/** Failures of a reviewer that answered, but not with a usable ruling. */
+const UNUSABLE_RULINGS = new Set<string>([
+  REVIEW_FAILURE_MESSAGES.noResponse,
+  REVIEW_FAILURE_MESSAGES.noRuling,
+  REVIEW_FAILURE_MESSAGES.malformedRulings,
+  REVIEW_FAILURE_MESSAGES.rulingCountMismatch,
+]);
 
 /** Where each authoring target keeps its activation, flag and record. */
 const AUTHORING_STATE = {
@@ -4008,32 +4018,41 @@ export class PineAgentRuntime {
         ],
         tools: [autonomous ? AUTONOMOUS_RULING_TOOL : RULING_TOOL],
       };
-      const stream = modelRuntime.stream(
-        model,
-        context,
-        judgeStreamOptions(model, signal),
-      );
-      let final: AssistantMessage | undefined;
-      for await (const event of stream) {
-        if (event.type === "done") final = event.message;
-        else if (event.type === "error") {
-          if (event.reason === "aborted") throw new Error("aborted");
-          throw new Error(
-            event.error.errorMessage ?? REVIEW_FAILURE_MESSAGES.streamFailed,
-          );
+      const toolCallIds = requests.map((request) => request.toolCallId);
+      const ask = async (requireTool: boolean): Promise<JudgeRuling[]> => {
+        const toolChoice = requireTool ? requiredToolChoice(model) : undefined;
+        const stream = modelRuntime.stream(model, context, {
+          ...judgeStreamOptions(model, signal),
+          ...(toolChoice ? { toolChoice } : {}),
+        });
+        let final: AssistantMessage | undefined;
+        for await (const event of stream) {
+          if (event.type === "done") final = event.message;
+          else if (event.type === "error") {
+            if (event.reason === "aborted") throw new Error("aborted");
+            throw new Error(
+              event.error.errorMessage ?? REVIEW_FAILURE_MESSAGES.streamFailed,
+            );
+          }
         }
-      }
-      if (!final) throw new Error(REVIEW_FAILURE_MESSAGES.noResponse);
-      const call = final.content.find(
-        (block) => block.type === "toolCall" && block.name === RULING_TOOL.name,
-      );
-      if (!call || call.type !== "toolCall") {
-        throw new Error(REVIEW_FAILURE_MESSAGES.noRuling);
-      }
-      const rulings = parseJudgeRulings(
-        call.arguments,
-        requests.map((request) => request.toolCallId),
-      );
+        if (!final) throw new Error(REVIEW_FAILURE_MESSAGES.noResponse);
+        const call = final.content.find(
+          (block) =>
+            block.type === "toolCall" && block.name === RULING_TOOL.name,
+        );
+        if (!call || call.type !== "toolCall")
+          throw new Error(REVIEW_FAILURE_MESSAGES.noRuling);
+        return parseJudgeRulings(call.arguments, toolCallIds);
+      };
+      // One more try when the reply held no usable ruling, or when the
+      // provider may not take a required tool. Other failures stand.
+      const rulings = await ask(true).catch((error: unknown) => {
+        const message = error instanceof Error ? error.message : String(error);
+        if (signal.aborted) throw error;
+        if (UNUSABLE_RULINGS.has(message)) return ask(true);
+        if (mayRefuseToolChoice(message)) return ask(false);
+        throw error;
+      });
       for (const request of requests) {
         const ruling = rulings.find(
           (entry) => entry.toolCallId === request.toolCallId,
