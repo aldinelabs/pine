@@ -861,7 +861,9 @@ From top to bottom:
      - Amber, after switching to another model, in any way, in a conversation
        with a long context (from 131,072 tokens, as for the card about new
        tools): the switch applies, but the new model can't use the prompt
-       cache, so the next message is slower and costs more. "Switch back"
+       cache. It says that the next message can be much slower and more
+       expensive, or for a model from Octavo use up far more of the allowance,
+       and that the model may perform less consistently. "Switch back"
        returns to the model and reasoning effort before, "Got it" hides the
        hint. It goes by itself on returning to that model, by any way, and
        once a message is sent.

@@ -1268,7 +1268,9 @@ export default {
   },
   project: {
     cacheLoss: {
-      text: "已切换到 {model}。这段对话有 {tokens} token 的上下文，原来的缓存对它无效，下一条消息会更慢，也更费用量。",
+      cost: "已切换到 {model}。在长对话中途切换模型可能导致下一条消息的延迟和成本激增，且模型性能可能会不稳定。",
+      allowance:
+        "已切换到 {model}。在长对话中途切换模型可能导致下一条消息的延迟和用量消耗激增，且模型性能可能会不稳定。",
       switchBack: "切回原模型",
     },
     octavoUsage: {

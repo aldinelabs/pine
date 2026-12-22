@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { useCacheLoss } from "@/composables/useCacheLoss";
-import { formatTokenCount } from "@/lib/format-token-count";
 import type { PineContextUsage } from "@/shared/sessions";
 import { useYoloConfirmationStore } from "@/stores/yoloConfirmation";
 
@@ -51,9 +50,8 @@ const cacheText = ref("");
 watch(
   () =>
     loss.value &&
-    t("project.cacheLoss.text", {
+    t(`project.cacheLoss.${loss.value.usesAllowance ? "allowance" : "cost"}`, {
       model: loss.value.model,
-      tokens: formatTokenCount(loss.value.tokens),
     }),
   (text) => {
     if (text) cacheText.value = text;

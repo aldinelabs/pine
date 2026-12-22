@@ -12,7 +12,7 @@ const HINT = '[data-slot="cache-loss-hint"]';
 const usage = (tokens: number | null) => ({ tokens }) as PineContextUsage;
 const selection = (modelId: string) => ({
   modelId,
-  providerId: "anthropic",
+  providerId: modelId === "three" ? "octavo-account" : "anthropic",
   thinkingLevel: "high" as const,
 });
 
@@ -24,7 +24,7 @@ async function mountHints(tokens: number | null = LONG_CONTEXT_TOKENS) {
     models: ["one", "two", "three"].map((id) => ({
       id,
       name: `Model ${id}`,
-      providerId: "anthropic",
+      providerId: id === "three" ? "octavo-account" : "anthropic",
     })),
     providers: [],
   } as unknown as typeof store.catalog;
@@ -59,8 +59,11 @@ describe("the cache loss hint", () => {
     expect(wrapper.find(HINT).exists()).toBe(false);
     await use("two");
     expect(wrapper.get(HINT).text()).toContain("Switched to Model two.");
+    expect(wrapper.get(HINT).text()).toContain("more expensive");
+    // Octavo counts it against an allowance instead.
     await use("three");
     expect(wrapper.get(HINT).text()).toContain("Switched to Model three.");
+    expect(wrapper.get(HINT).text()).toContain("your allowance");
     await use("one");
     expect(wrapper.find(HINT).exists()).toBe(false);
   });

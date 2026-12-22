@@ -1,6 +1,7 @@
 import { computed, ref, shallowRef, watch } from "vue";
 import { LONG_CONTEXT_TOKENS } from "@/shared/longContext";
 import type { PineModelSelection } from "@/shared/models";
+import { isOctavoProvider } from "@/shared/octavo";
 import type { PineContextUsage } from "@/shared/sessions";
 import { useModelsStore } from "@/stores/models";
 
@@ -62,7 +63,13 @@ export function useCacheLoss({
     if (!key || !reader.value || key === keyOf(reader.value)) return undefined;
     if (key === noted.value) return undefined;
     const model = modelsStore.selectedModelFor(sessionId());
-    return model && { model: model.name, tokens };
+    return (
+      model && {
+        model: model.name,
+        /** Octavo's models draw on an allowance, others cost money. */
+        usesAllowance: isOctavoProvider(model.providerId),
+      }
+    );
   });
 
   function dismiss(): void {

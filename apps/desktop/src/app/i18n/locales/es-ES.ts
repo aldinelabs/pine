@@ -1381,7 +1381,9 @@ export default {
   },
   project: {
     cacheLoss: {
-      text: "Has cambiado a {model}. No puede usar la caché de los {tokens} tokens de esta conversación, así que el próximo mensaje será más lento y costará más.",
+      cost: "Has cambiado a {model}. Cambiar de modelo en mitad de una conversación larga puede hacer que el próximo mensaje sea mucho más lento y mucho más caro, y que el modelo rinda de forma menos estable.",
+      allowance:
+        "Has cambiado a {model}. Cambiar de modelo en mitad de una conversación larga puede hacer que el próximo mensaje sea mucho más lento y consuma mucho más de tu cuota, y que el modelo rinda de forma menos estable.",
       switchBack: "Volver al anterior",
     },
     octavoUsage: {

@@ -1360,7 +1360,9 @@ export default {
   },
   project: {
     cacheLoss: {
-      text: "Switched to {model}. It can't use the cache of this conversation's {tokens} tokens, so the next message will be slower and cost more.",
+      cost: "Switched to {model}. Changing models partway through a long conversation can make the next message much slower and much more expensive, and the model may perform less consistently.",
+      allowance:
+        "Switched to {model}. Changing models partway through a long conversation can make the next message much slower and use up far more of your allowance, and the model may perform less consistently.",
       switchBack: "Switch back",
     },
     octavoUsage: {

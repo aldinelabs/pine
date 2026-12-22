@@ -1389,7 +1389,9 @@ export default {
   },
   project: {
     cacheLoss: {
-      text: "Zu {model} gewechselt. Der Cache der {tokens} Tokens dieser Unterhaltung gilt dafür nicht, daher wird die nächste Nachricht langsamer und teurer.",
+      cost: "Zu {model} gewechselt. Ein Modellwechsel mitten in einer langen Unterhaltung kann die nächste Nachricht deutlich verlangsamen und verteuern, und das Modell arbeitet womöglich weniger zuverlässig.",
+      allowance:
+        "Zu {model} gewechselt. Ein Modellwechsel mitten in einer langen Unterhaltung kann die nächste Nachricht deutlich verlangsamen und viel mehr Kontingent verbrauchen, und das Modell arbeitet womöglich weniger zuverlässig.",
       switchBack: "Zurückwechseln",
     },
     octavoUsage: {

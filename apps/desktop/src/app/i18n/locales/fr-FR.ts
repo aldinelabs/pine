@@ -1385,7 +1385,9 @@ export default {
   },
   project: {
     cacheLoss: {
-      text: "Passage à {model}. Ce modèle ne peut pas utiliser le cache des {tokens} tokens de cette conversation : le prochain message sera plus lent et plus coûteux.",
+      cost: "Passage à {model}. Changer de modèle au milieu d'une longue conversation peut rendre le prochain message bien plus lent et bien plus coûteux, et les performances du modèle peuvent être moins stables.",
+      allowance:
+        "Passage à {model}. Changer de modèle au milieu d'une longue conversation peut rendre le prochain message bien plus lent et bien plus gourmand en quota, et les performances du modèle peuvent être moins stables.",
       switchBack: "Revenir au précédent",
     },
     octavoUsage: {
