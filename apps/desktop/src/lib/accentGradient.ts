@@ -19,8 +19,45 @@ const STOPS = {
   ],
 } as const;
 
-/** How much of that chroma is shown, so the gradient stays a background. */
-const SATURATION = 0.66;
+/**
+ * How much of that chroma is shown, so the gradient stays a background. On
+ * white, less than this looks dirty.
+ */
+const SATURATION = { dark: 0.66, light: 0.85 } as const;
+
+/**
+ * The lightness of the strongest light colour by hue, after the demo's light
+ * sets (rose, amber, yellow, teal, blue): at the blue's, warm hues turn brown and
+ * yellow olive. Between two hues it is mixed.
+ */
+const STRONGEST_LIGHT = [
+  [14, 0.71],
+  [70, 0.79],
+  [92, 0.86],
+  [115, 0.86],
+  [150, 0.79],
+  [182, 0.785],
+  [262, 0.658],
+  [300, 0.67],
+  [374, 0.71],
+] as const;
+
+function strongestLight(hue: number): number {
+  const turned = (((hue - 14) % 360) + 360) % 360;
+  const at = turned + 14;
+  const next = STRONGEST_LIGHT.findIndex(([stop]) => stop > at);
+  const [from, start] = STRONGEST_LIGHT[next - 1];
+  const [to, end] = STRONGEST_LIGHT[next];
+  return start + ((end - start) * (at - from)) / (to - from);
+}
+
+/** Raises the light colours with the strongest; the palest stays. */
+function lightnessAt(lightness: number, hue: number): number {
+  const strongest = STOPS.light[0].lightness;
+  const palest = STOPS.light[1].lightness;
+  const share = (palest - lightness) / (palest - strongest);
+  return palest - share * (palest - strongestLight(hue));
+}
 
 function oklchToLinearRgb(
   lightness: number,
@@ -68,9 +105,14 @@ export function accentGradient(
   const [, accentChroma = 0, hue = 0] = (
     /^oklch\(([^/)]+)/.exec(accent)?.[1].trim().split(/\s+/) ?? []
   ).map((part) => Number.parseFloat(part) || 0);
-  return STOPS[colorScheme].map(({ lightness, chroma }) => {
+  const isGrey = accentChroma <= 0.001;
+  return STOPS[colorScheme].map((stop) => {
+    const lightness =
+      colorScheme === "light" && !isGrey
+        ? lightnessAt(stop.lightness, hue)
+        : stop.lightness;
     let low = 0;
-    let high = accentChroma > 0.001 ? chroma : 0;
+    let high = isGrey ? 0 : stop.chroma;
     if (!inGamut(oklchToLinearRgb(lightness, high, hue))) {
       for (let step = 0; step < 12; step += 1) {
         const middle = (low + high) / 2;
@@ -79,6 +121,8 @@ export function accentGradient(
       }
       high = low;
     }
-    return toHex(oklchToLinearRgb(lightness, high * SATURATION, hue));
+    return toHex(
+      oklchToLinearRgb(lightness, high * SATURATION[colorScheme], hue),
+    );
   });
 }
