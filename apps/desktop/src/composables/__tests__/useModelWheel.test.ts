@@ -107,6 +107,19 @@ describe("useModelWheel", () => {
     expect(wheel.isOpen.value).toBe(false);
   });
 
+  it("keeps the taps of a fast scroll apart, and taps for its last option", async () => {
+    const { haptic, rest, scroll, wheel } = mounted;
+    scroll(60, 0);
+    await rest();
+    haptic.mockClear();
+    scroll(0, 60);
+    scroll(0, 60);
+    expect(wheel.modelPosition.value).toBe(2);
+    expect(haptic.mock.calls).toEqual([["option"]]);
+    await rest();
+    expect(haptic.mock.calls).toEqual([["option"], ["option"]]);
+  });
+
   it("takes a clear swipe on a touchpad to open or to move", async () => {
     const { rest, scroll, wheel } = mounted;
     for (const [x, y] of [
