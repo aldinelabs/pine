@@ -276,7 +276,13 @@ async function selectDecisionsModel(
       strategy,
       decisionsModel: model.id,
       ...(model.providerId === OCTAVO_ACCOUNT_PROVIDER_ID
-        ? { decisionsProviderId: OCTAVO_ACCOUNT_PROVIDER_ID }
+        ? {
+            decisionsProviderId: OCTAVO_ACCOUNT_PROVIDER_ID,
+            followsOctavo:
+              modelsStore.decisionsModels.find(
+                ({ providerId }) => providerId === OCTAVO_ACCOUNT_PROVIDER_ID,
+              )?.id === model.id,
+          }
         : {}),
     });
     emit("update:open", false);

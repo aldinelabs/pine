@@ -121,6 +121,7 @@ it("picks every model of Octavo's setup only once it is accepted", async () => {
         strategy: "model",
         decisionsModel: "d1",
         decisionsProviderId: "octavo-account",
+        followsOctavo: true,
       },
     ],
     ["default", { selection: of("deep") }],

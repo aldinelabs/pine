@@ -1,3 +1,4 @@
+import type { OctavoPick } from "./octavoDefaults";
 export const GET_MODEL_CATALOG_CHANNEL = "models:catalog" as const;
 export const REFRESH_MODEL_CATALOG_CHANNEL = "models:refresh-catalog" as const;
 export const ADD_CUSTOM_MODEL_CHANNEL = "models:add-custom" as const;
@@ -134,7 +135,8 @@ export interface PineModelSelection {
 export type PineUtilityModelSelection = Pick<
   PineModelSelection,
   "modelId" | "providerId"
->;
+> &
+  OctavoPick;
 export type PineApprovalModelSelection = PineUtilityModelSelection;
 /** The model every new session starts on; none means the last one picked. */
 export type PineDefaultModelSelection = PineUtilityModelSelection;
@@ -170,7 +172,8 @@ export interface PineImageModelDescriptor {
 export type PineImageModelSelection = Pick<
   PineModelSelection,
   "modelId" | "providerId"
->;
+> &
+  OctavoPick;
 export type PineVideoModelSelection = Pick<
   PineModelSelection,
   "modelId" | "providerId"

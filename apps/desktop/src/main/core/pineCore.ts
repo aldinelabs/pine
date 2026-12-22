@@ -249,7 +249,7 @@ export class PineCore {
       await core.agentHost.setNetworkProxy(settings.networkProxy);
     if (core.account) {
       await core.account.load();
-      await core.followAccount(core.account.isSignedIn);
+      await core.followAccount(core.account.isSignedIn, true);
     }
     // Remote Control is optional; a failure to start it must not stop Pine.
     void core.remote.start().catch(() => undefined);
@@ -270,11 +270,17 @@ export class PineCore {
   }
 
   /** Gives the agent Octavo's models and web search, or takes them away. */
-  private async followAccount(signedIn: boolean): Promise<void> {
+  private async followAccount(
+    signedIn: boolean,
+    isRestored = false,
+  ): Promise<void> {
     if (signedIn) await this.provideOctavoPlans();
     await this.agentHost.setOctavoAccount(
       signedIn && this.account
-        ? { octavoUrl: this.account.octavoUrl }
+        ? {
+            octavoUrl: this.account.octavoUrl,
+            ...(isRestored ? { isRestored } : {}),
+          }
         : undefined,
     );
   }

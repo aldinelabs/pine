@@ -80,6 +80,31 @@ describe("effectiveImageModelSelection", () => {
     ).toBeUndefined();
   });
 
+  it("follows Octavo's default after a pick of it, and only then", () => {
+    const signedIn = {
+      chatGpt: false,
+      openRouter: true,
+      octavo: true,
+      octavoDefault: "new-image",
+    };
+    const used = (modelId: string, followsOctavo?: boolean) =>
+      effectiveImageModelSelection(
+        {
+          modelId,
+          providerId: "octavo-account",
+          ...(followsOctavo === undefined ? {} : { followsOctavo }),
+        },
+        signedIn,
+      );
+    const octavo = (modelId: string) => ({
+      modelId,
+      providerId: "octavo-account",
+    });
+    expect(used("fish-image", true)).toEqual(octavo("new-image"));
+    expect(used("fish-image", false)).toEqual(octavo("fish-image"));
+    expect(used("fish-image")).toEqual(octavo("fish-image"));
+  });
+
   it("drops an unknown provider", () => {
     expect(
       effectiveImageModelSelection(

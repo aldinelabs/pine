@@ -9,6 +9,10 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+### Changed
+
+- **Octavo's optimized setup stays up to date**: where approvals, titles, prompt optimization, live translation, image generation or Decisions screening use Octavo's default model, Pine now moves to the new one when Octavo changes it, without applying the setup again. Other models you picked on purpose and the models of your conversations stay as they are. If you were signed in to an Aldine Account before updating, Pine applies the current setup once at the first start, including the model of new conversations; each can still be changed in Settings › Models.
+
 ### Fixed
 
 - With several Pine windows open, clicking a conversation could jump to another window, even on another macOS desktop, when that window had the same project open. The conversation now opens in the window you clicked in; one that is open in two windows stays in sync, and you can reply in either.

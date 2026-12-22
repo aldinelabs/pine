@@ -244,6 +244,8 @@ export type AgentWorkerInbound =
 /** Octavo through the signed-in Aldine Account; tokens are asked for apart. */
 export interface OctavoAccountConnection {
   octavoUrl: string;
+  /** Someone was signed in already when Pine started. */
+  isRestored?: boolean;
 }
 
 /**

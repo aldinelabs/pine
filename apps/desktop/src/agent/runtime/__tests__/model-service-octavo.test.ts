@@ -697,6 +697,149 @@ describe("Octavo's other models for a signed-in account", () => {
     expect(await inUse()).toEqual(["strict", "small", "strict", "strict"]);
   });
 
+  it("follows Octavo's recommendation after a pick of it, but not after another pick", async () => {
+    let approval = "a";
+    respond = (url) =>
+      new URL(url).search
+        ? json({ data: [] })
+        : json({
+            data: ["chat", "a", "b"].map((id) => ({
+              id,
+              recommended_for: id === approval ? ["approval"] : [],
+            })),
+          });
+    const runtime = await service.getModelRuntime(agentDir);
+    const recommend = async (id: string) => {
+      approval = id;
+      await service.setOctavoAccount({
+        octavoUrl: "https://octavo.test",
+        accessToken: () => Promise.resolve("token"),
+      });
+    };
+    const pick = (modelId: string) =>
+      service.selectApprovalModel(agentDir, {
+        providerId: "octavo-account",
+        modelId,
+      });
+    const used = async () =>
+      (await service.approvalModel(agentDir, runtime))?.id;
+
+    await recommend("a");
+    await pick("a");
+    await recommend("b");
+    expect(await used()).toBe("b");
+
+    // Picked while something else was recommended: it stays.
+    await pick("a");
+    expect(await used()).toBe("a");
+    await recommend("chat");
+    expect(await used()).toBe("a");
+  });
+
+  describe("for an account from before picks could follow Octavo", () => {
+    const settingsFile = () => path.join(agentDir, "pine-settings.json");
+    const saved = async () =>
+      JSON.parse(await readFile(settingsFile(), "utf8")) as Record<
+        string,
+        unknown
+      >;
+    const connect = (isRestored: boolean) =>
+      service.setOctavoAccount({
+        octavoUrl: "https://octavo.test",
+        accessToken: () => Promise.resolve("token"),
+        isRestored,
+      });
+    const media = (id: string, kind: string) => ({
+      id,
+      architecture: { output_modalities: [kind] },
+    });
+    const old = { providerId: "octavo-account", modelId: "old" };
+    const pick = (modelId: string) => ({
+      providerId: "octavo-account",
+      modelId,
+      followsOctavo: true,
+    });
+    let hasMedia: boolean;
+
+    beforeEach(async () => {
+      hasMedia = true;
+      respond = (url) => {
+        const kind = new URL(url).searchParams.get("output_modalities");
+        if (kind)
+          return json({ data: hasMedia ? [media(`${kind}-1`, kind)] : [] });
+        return json({
+          data: [
+            { id: "special", specialized: true, recommended_for: ["approval"] },
+            { id: "chat" },
+            { id: "old" },
+          ],
+        });
+      };
+      await writeFile(
+        settingsFile(),
+        JSON.stringify({
+          approvalModel: old,
+          promptRewriteModel: old,
+          defaultSessionModel: old,
+          autoApproval: { strategy: "decisions", decisionsModel: "x/y" },
+        }),
+      );
+    });
+
+    it("applies Octavo's whole setup once", async () => {
+      await service.getModelRuntime(agentDir);
+      await connect(true);
+      expect(await saved()).toEqual({
+        approvalModel: pick("special"),
+        // Octavo names none for it, so the user's stays.
+        promptRewriteModel: old,
+        imageModel: pick("image-1"),
+        defaultSessionModel: { providerId: "octavo-account", modelId: "chat" },
+        autoApproval: {
+          strategy: "decisions",
+          decisionsModel: "decisions-1",
+          decisionsProviderId: "octavo-account",
+          followsOctavo: true,
+        },
+        octavoSetupMoved: true,
+      });
+      expect((await service.getModelCatalog(agentDir)).selection?.modelId).toBe(
+        "chat",
+      );
+
+      await service.selectApprovalModel(agentDir, old);
+      await connect(true);
+      expect((await saved()).approvalModel).toEqual({
+        ...old,
+        followsOctavo: false,
+      });
+    });
+
+    it("also applies it when the account came before the models were asked for", async () => {
+      await connect(true);
+      await service.getModelRuntime(agentDir);
+      await service.discoverOctavoModels(agentDir);
+      expect((await saved()).approvalModel).toEqual(pick("special"));
+    });
+
+    it("changes nothing for a new sign-in, now or later", async () => {
+      await service.getModelRuntime(agentDir);
+      await connect(false);
+      await connect(true);
+      expect((await saved()).approvalModel).toEqual(old);
+    });
+
+    it("waits for a start at which Octavo's lists can be read", async () => {
+      hasMedia = false;
+      await service.getModelRuntime(agentDir);
+      await connect(true);
+      expect((await saved()).approvalModel).toEqual(old);
+      hasMedia = true;
+      await connect(true);
+      expect((await saved()).approvalModel).toEqual(pick("special"));
+    });
+  });
+
   it("moves work beside the chat to the new recommendation once Octavo drops its model", async () => {
     let offered: Record<string, string[]> = { chat: [], old: ["approval"] };
     const asked: string[] = [];

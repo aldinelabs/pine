@@ -531,6 +531,7 @@ describe("ModelPickerDialog Decisions model selection", () => {
     expect(setAutoApprovalSettings).toHaveBeenCalledExactlyOnceWith({
       ...DEFAULT_AUTO_APPROVAL_SETTINGS,
       decisionsProviderId: "octavo-account",
+      followsOctavo: true,
     });
   });
 

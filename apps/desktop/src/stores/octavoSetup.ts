@@ -9,6 +9,7 @@ import { useSessionStore } from "@/stores/session";
 /**
  * Octavo's choice of a model for each kind of work, offered after signing in.
  * All of it comes from Octavo's lists, and nothing changes until it is applied.
+ * Picks of Octavo's defaults then follow them, except the chat model.
  */
 export const useOctavoSetupStore = defineStore("octavoSetup", () => {
   const modelsStore = useModelsStore();
@@ -67,6 +68,7 @@ export const useOctavoSetupStore = defineStore("octavoSetup", () => {
           strategy: autoApproval.settings.strategy,
           decisionsModel: chosen.decisions.id,
           decisionsProviderId: OCTAVO_ACCOUNT_PROVIDER_ID,
+          followsOctavo: true,
         });
       }
       // A default model of the user's would win over the pick below.

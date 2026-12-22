@@ -1,4 +1,5 @@
 import { OCTAVO_ACCOUNT_PROVIDER_ID } from "./octavo";
+import type { OctavoPick } from "./octavoDefaults";
 
 export const GET_CONTEXT_COMPACTION_STRATEGY_CHANNEL =
   "preferences:get-context-compaction-strategy" as const;
@@ -28,7 +29,7 @@ export const GET_AUTO_APPROVAL_SETTINGS_CHANNEL =
 export const SET_AUTO_APPROVAL_SETTINGS_CHANNEL =
   "preferences:set-auto-approval-settings" as const;
 
-export interface PineAutoApprovalSettings {
+export interface PineAutoApprovalSettings extends OctavoPick {
   strategy: "model" | "decisions";
   decisionsModel: string;
   /** Whose model it is; absent for OpenRouter. */
@@ -53,7 +54,9 @@ export function isPineAutoApprovalSettings(
     settings.decisionsModel.trim().length > 0 &&
     settings.decisionsModel.length <= 256 &&
     (settings.decisionsProviderId === undefined ||
-      settings.decisionsProviderId === OCTAVO_ACCOUNT_PROVIDER_ID)
+      settings.decisionsProviderId === OCTAVO_ACCOUNT_PROVIDER_ID) &&
+    (settings.followsOctavo === undefined ||
+      typeof settings.followsOctavo === "boolean")
   );
 }
 
@@ -62,11 +65,15 @@ export function normalizeAutoApprovalSettings({
   strategy,
   decisionsModel,
   decisionsProviderId,
+  followsOctavo,
 }: PineAutoApprovalSettings): PineAutoApprovalSettings {
   return {
     strategy,
     decisionsModel: decisionsModel.trim(),
     ...(decisionsProviderId ? { decisionsProviderId } : {}),
+    ...(decisionsProviderId && followsOctavo !== undefined
+      ? { followsOctavo }
+      : {}),
   };
 }
 

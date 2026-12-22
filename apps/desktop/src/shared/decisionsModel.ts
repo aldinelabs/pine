@@ -1,4 +1,5 @@
 import { OCTAVO_ACCOUNT_PROVIDER_ID } from "./octavo";
+import { followsOctavo } from "./octavoDefaults";
 import {
   DEFAULT_AUTO_APPROVAL_SETTINGS,
   type PineAutoApprovalSettings,
@@ -8,7 +9,7 @@ import {
  * The settings with the Decisions model that is really used. Without a pick,
  * that is OpenRouter's default model or, while OpenRouter is not connected,
  * the first one Octavo offers the signed-in account. That one also takes the
- * place of a picked model that Octavo no longer lists.
+ * place of a pick of Octavo's default and of a model it no longer lists.
  */
 export function effectiveDecisionsSettings(
   settings: PineAutoApprovalSettings,
@@ -23,7 +24,13 @@ export function effectiveDecisionsSettings(
   const isGone =
     settings.decisionsProviderId === OCTAVO_ACCOUNT_PROVIDER_ID &&
     !octavoModelIds.includes(settings.decisionsModel);
-  return ((isUnpicked && !isOpenRouterConfigured) || isGone) && octavoModelId
+  const isFollowing = followsOctavo({
+    providerId: settings.decisionsProviderId,
+    followsOctavo: settings.followsOctavo,
+  });
+  return ((isUnpicked && !isOpenRouterConfigured) || isGone || isFollowing) &&
+    octavoModelId &&
+    octavoModelId !== settings.decisionsModel
     ? {
         ...settings,
         decisionsModel: octavoModelId,

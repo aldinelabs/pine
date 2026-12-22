@@ -83,6 +83,11 @@ export interface PineAgentSettings {
   approvalModel?: PineApprovalModelSelection;
   promptRewriteModel?: PinePromptRewriteModelSelection;
   liveTranslationModel?: PineLiveTranslationModelSelection;
+  /**
+   * Whether an account signed in before picks could follow Octavo's defaults
+   * was moved to them, or none was signed in when the first one was added.
+   */
+  octavoSetupMoved?: boolean;
   userProfile?: PineUserProfile;
   /** Read providers from Pi's models.json (as written by Pi or CC Switch). */
   piProviders?: PiProvidersSetting;
@@ -321,6 +326,7 @@ export async function readPineAgentSettings(
       ...(isModelSelection(liveTranslationModel)
         ? { liveTranslationModel }
         : {}),
+      ...(settings.octavoSetupMoved === true ? { octavoSetupMoved: true } : {}),
       ...(isPineUserProfile(userProfile) ? { userProfile } : {}),
       ...(isPiProvidersSetting(settings.piProviders)
         ? {
@@ -562,6 +568,23 @@ export async function writeWebServerSettings(
   if (!isWebServerSettings(webServer))
     throw new Error("Invalid local web settings.");
   await writePineAgentSettings(agentDir, { webServer });
+}
+
+/** Saves the models of Octavo's setup together, and that it happened. */
+export async function writeOctavoSetupMove(
+  agentDir: string,
+  picks: Pick<
+    PineAgentSettings,
+    | "autoApproval"
+    | "defaultSessionModel"
+    | "utilityModel"
+    | "approvalModel"
+    | "promptRewriteModel"
+    | "liveTranslationModel"
+    | "imageModel"
+  > = {},
+): Promise<void> {
+  await writePineAgentSettings(agentDir, { ...picks, octavoSetupMoved: true });
 }
 
 async function writePineAgentSettings(

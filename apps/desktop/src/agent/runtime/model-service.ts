@@ -64,9 +64,13 @@ import {
   writeApprovalModelSelection,
   writePromptRewriteModelSelection,
   writeLiveTranslationModelSelection,
+  writeOctavoSetupMove,
   writeUtilityModelSelection,
 } from "../pineSettings";
-import type { PineContextCompactionStrategy } from "../../shared/preferences";
+import {
+  DEFAULT_AUTO_APPROVAL_SETTINGS,
+  type PineContextCompactionStrategy,
+} from "../../shared/preferences";
 import { decisionsModelDescriptors } from "./decisions-models";
 import { videoModelDescriptors } from "../media/video-models";
 import type { LiveAgentSession } from "./session-state";
@@ -87,6 +91,7 @@ import {
   type DiscoverOctavoModelsResult,
   type OctavoUsageResult,
 } from "../../shared/octavo";
+import { followsOctavo } from "../../shared/octavoDefaults";
 import { isOctavoModelGone } from "../../shared/octavoErrors";
 import { ModelMetadataService } from "../modelMetadata";
 import {
@@ -145,6 +150,34 @@ function selectionOf(model: Model<Api>): PineUtilityModelSelection {
   return { providerId: model.provider, modelId: model.id };
 }
 
+/** The model Octavo has for the work; undefined while it names none. */
+function recommendedModel(
+  runtime: ModelRuntime,
+  task: keyof TaskModels,
+): Model<Api> | undefined {
+  return runtime.hasConfiguredAuth(OCTAVO_ACCOUNT_PROVIDER_ID)
+    ? runtime
+        .getModels(OCTAVO_ACCOUNT_PROVIDER_ID)
+        .find((model) =>
+          (model as Partial<OctavoAccountModel>).recommendedFor?.includes(task),
+        )
+    : undefined;
+}
+
+/** Notes on a pick of Octavo's whether it is the default, and so follows it. */
+function markPick(
+  { providerId, modelId }: PineUtilityModelSelection,
+  defaultId: string | undefined,
+): PineUtilityModelSelection {
+  return {
+    providerId,
+    modelId,
+    ...(providerId === OCTAVO_ACCOUNT_PROVIDER_ID
+      ? { followsOctavo: modelId === defaultId }
+      : {}),
+  };
+}
+
 /** Owns provider/model configuration and authentication state for the agent runtime. */
 export class PineModelService {
   private readonly modelRuntimes = new Map<string, Promise<ModelRuntime>>();
@@ -154,6 +187,7 @@ export class PineModelService {
     ModelRuntime,
     Map<string, { at: number; done: Promise<void> }>
   >();
+  private readonly setupMoves = new WeakMap<ModelRuntime, Promise<void>>();
   private octavoAccount: OctavoAccountAccess | undefined;
   private services: OctavoServices | undefined;
   private readonly loginControllers = new Map<string, AbortController>();
@@ -247,6 +281,81 @@ export class PineModelService {
       }),
     );
     await this.loadOctavoModels(runtime, OCTAVO_ACCOUNT_PROVIDER_ID);
+    this.setupMoves.set(
+      runtime,
+      this.moveToSetup(runtime, agentDir, account).catch((error: unknown) =>
+        console.warn("[pine] Octavo's setup was not applied", error),
+      ),
+    );
+  }
+
+  /**
+   * Once, for an account that was signed in before picks could follow Octavo's
+   * defaults: saves Octavo's whole setup, as "Use setup" would, for all work
+   * and for new conversations. Open conversations keep their models. A new
+   * sign-in is asked instead. Tried again at the next start while Octavo's
+   * lists cannot be read.
+   */
+  private async moveToSetup(
+    runtime: ModelRuntime,
+    agentDir: string,
+    account: OctavoAccountAccess,
+  ): Promise<void> {
+    const saved = await readPineAgentSettings(agentDir);
+    if (saved.octavoSetupMoved) return;
+    if (!account.isRestored) {
+      await writeOctavoSetupMove(agentDir);
+      return;
+    }
+    const { services } = this;
+    await Promise.all([
+      services?.refresh(),
+      this.octavoChecks.get(runtime)?.get(OCTAVO_ACCOUNT_PROVIDER_ID)?.done,
+    ]);
+    const chat = runtime
+      .getModels(OCTAVO_ACCOUNT_PROVIDER_ID)
+      .find((model) => !(model as Partial<OctavoAccountModel>).specialized);
+    const image = services?.models.image[0];
+    const decisions = services?.models.decisions[0];
+    if (!chat || !image || !decisions || this.octavoAccount !== account) return;
+
+    const pick = (modelId: string) => ({
+      providerId: OCTAVO_ACCOUNT_PROVIDER_ID,
+      modelId,
+      followsOctavo: true,
+    });
+    const recommended = (task: keyof TaskModels) => {
+      const model = recommendedModel(runtime, task);
+      return model && pick(model.id);
+    };
+    const title = recommended("title");
+    const approval = recommended("approval");
+    const prompt = recommended("prompt");
+    const translation = recommended("translation");
+    const settings = SettingsManager.create(process.cwd(), agentDir, {
+      projectTrusted: false,
+    });
+    await settings.reload();
+    settings.setDefaultModelAndProvider(chat.provider, chat.id);
+    await settings.flush();
+    await writeOctavoSetupMove(agentDir, {
+      ...(title ? { utilityModel: title } : {}),
+      ...(approval ? { approvalModel: approval } : {}),
+      ...(prompt ? { promptRewriteModel: prompt } : {}),
+      ...(translation ? { liveTranslationModel: translation } : {}),
+      imageModel: pick(image.id),
+      autoApproval: {
+        strategy: (saved.autoApproval ?? DEFAULT_AUTO_APPROVAL_SETTINGS)
+          .strategy,
+        decisionsModel: decisions.id,
+        decisionsProviderId: OCTAVO_ACCOUNT_PROVIDER_ID,
+        followsOctavo: true,
+      },
+      // A default model of the user's would win over the one saved above.
+      ...(saved.defaultSessionModel
+        ? { defaultSessionModel: selectionOf(chat) }
+        : {}),
+    });
   }
 
   /**
@@ -271,6 +380,7 @@ export class PineModelService {
       await this.addOctavoAccount(runtime, agentDir, account);
       await this.octavoChecks.get(runtime)?.get(OCTAVO_ACCOUNT_PROVIDER_ID)
         ?.done;
+      await this.setupMoves.get(runtime);
     }
     await services;
   }
@@ -337,6 +447,8 @@ export class PineModelService {
           ? this.refreshOctavoModels(runtime, providerId)
           : check.done;
       }),
+      // What is shown next has the models it saves.
+      this.setupMoves.get(runtime),
     ]);
     return { connected: connected.length > 0 };
   }
@@ -910,7 +1022,10 @@ export class PineModelService {
     if (!available.some((candidate) => candidate.id === selection.modelId)) {
       throw new Error("Configure this provider before selecting its model.");
     }
-    await writeUtilityModelSelection(agentDir, selection);
+    await writeUtilityModelSelection(
+      agentDir,
+      markPick(selection, recommendedModel(runtime, "title")?.id),
+    );
     return { updated: true };
   }
 
@@ -925,7 +1040,10 @@ export class PineModelService {
     if (!available.some((candidate) => candidate.id === selection.modelId)) {
       throw new Error("Configure this provider before selecting its model.");
     }
-    await writeApprovalModelSelection(agentDir, selection);
+    await writeApprovalModelSelection(
+      agentDir,
+      markPick(selection, recommendedModel(runtime, "approval")?.id),
+    );
     return { updated: true };
   }
 
@@ -940,7 +1058,10 @@ export class PineModelService {
     if (!available.some((candidate) => candidate.id === selection.modelId)) {
       throw new Error("Configure this provider before selecting its model.");
     }
-    await writePromptRewriteModelSelection(agentDir, selection);
+    await writePromptRewriteModelSelection(
+      agentDir,
+      markPick(selection, recommendedModel(runtime, "prompt")?.id),
+    );
     return { updated: true };
   }
 
@@ -955,7 +1076,10 @@ export class PineModelService {
     if (!available.some((candidate) => candidate.id === selection.modelId)) {
       throw new Error("Configure this provider before selecting its model.");
     }
-    await writeLiveTranslationModelSelection(agentDir, selection);
+    await writeLiveTranslationModelSelection(
+      agentDir,
+      markPick(selection, recommendedModel(runtime, "translation")?.id),
+    );
     return { updated: true };
   }
 
@@ -990,7 +1114,10 @@ export class PineModelService {
     if (selection.providerId === OCTAVO_ACCOUNT_PROVIDER_ID) {
       if (!(await this.services?.find("image", selection.modelId)))
         throw new Error("Image model not found.");
-      await writeImageModelSelection(agentDir, selection);
+      await writeImageModelSelection(
+        agentDir,
+        markPick(selection, this.services?.models.image[0]?.id),
+      );
       return { updated: true };
     }
     const runtime = await this.getModelRuntime(agentDir);
@@ -1106,8 +1233,8 @@ export class PineModelService {
    * The models for the work beside the chat. A pick counts first. Without one,
    * Octavo's recommendation takes the place of an Octavo model or of none, but
    * never of another service's, which would move content and usage to Octavo
-   * unasked. It is not saved, so a later recommendation takes effect. A picked
-   * Octavo model that Octavo no longer lists counts as no pick.
+   * unasked. It is not saved, so a later recommendation takes effect. A pick of
+   * what was Octavo's default follows it, as does one Octavo no longer lists.
    */
   private async taskModels(
     agentDir: string,
@@ -1124,27 +1251,22 @@ export class PineModelService {
       runtime.getModels(OCTAVO_ACCOUNT_PROVIDER_ID).length > 0 &&
       !runtime.getModel(OCTAVO_ACCOUNT_PROVIDER_ID, pick.modelId);
     const choose = (
-      task: string,
+      task: keyof TaskModels,
       pick: PineUtilityModelSelection | undefined,
       fallback: Model<Api> | undefined,
     ): TaskModel => {
       const picked = usable(pick);
-      if (picked) return { model: picked, isOwn: true };
-      const recommended =
-        (isGone(pick) ||
-          (!pick &&
-            (!fallback || fallback.provider === OCTAVO_ACCOUNT_PROVIDER_ID))) &&
-        runtime.hasConfiguredAuth(OCTAVO_ACCOUNT_PROVIDER_ID)
-          ? runtime
-              .getModels(OCTAVO_ACCOUNT_PROVIDER_ID)
-              .find((model) =>
-                (model as Partial<OctavoAccountModel>).recommendedFor?.includes(
-                  task,
-                ),
-              )
-          : undefined;
-      return recommended
-        ? { model: recommended, isOwn: true }
+      const follows = followsOctavo(pick);
+      if (picked && !follows) return { model: picked, isOwn: true };
+      const mayRecommend =
+        follows ||
+        isGone(pick) ||
+        (!pick &&
+          (!fallback || fallback.provider === OCTAVO_ACCOUNT_PROVIDER_ID));
+      const own =
+        (mayRecommend ? recommendedModel(runtime, task) : undefined) ?? picked;
+      return own
+        ? { model: own, isOwn: true }
         : { model: fallback, isOwn: false };
     };
 
@@ -1293,7 +1415,11 @@ export function effectiveImageModelSelection(
   // Kept while signed in even when its list cannot be read, so that a passing
   // failure does not send the image to a service the user did not pick.
   if (stored?.providerId === OCTAVO_ACCOUNT_PROVIDER_ID && signedIn.octavo) {
-    return stored;
+    return {
+      modelId:
+        (followsOctavo(stored) && signedIn.octavoDefault) || stored.modelId,
+      providerId: OCTAVO_ACCOUNT_PROVIDER_ID,
+    };
   }
   if (stored && imageModel(stored.modelId, stored.providerId)) {
     if (stored.providerId === CHATGPT_IMAGE_PROVIDER_ID && signedIn.chatGpt) {
