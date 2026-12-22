@@ -1389,10 +1389,13 @@ export default {
   },
   project: {
     cacheLoss: {
-      cost: "Zu {model} gewechselt. Ein Modellwechsel mitten in einer langen Unterhaltung kann die nächste Nachricht deutlich verlangsamen und verteuern, und das Modell arbeitet womöglich weniger zuverlässig.",
+      switched: "Zu {model} gewechselt. ",
+      cost: "Ein Modellwechsel mitten in einer langen Unterhaltung kann die nächste Nachricht deutlich verlangsamen und verteuern, und das Modell arbeitet womöglich weniger zuverlässig.",
       allowance:
-        "Zu {model} gewechselt. Ein Modellwechsel mitten in einer langen Unterhaltung kann die nächste Nachricht deutlich verlangsamen und viel mehr Kontingent verbrauchen, und das Modell arbeitet womöglich weniger zuverlässig.",
+        "Ein Modellwechsel mitten in einer langen Unterhaltung kann die nächste Nachricht deutlich verlangsamen und viel mehr Kontingent verbrauchen, und das Modell arbeitet womöglich weniger zuverlässig.",
       switchBack: "Zurückwechseln",
+      confirmTitle: "Zu {model} wechseln?",
+      confirmAction: "Wechseln",
     },
     octavoUsage: {
       fast: "Ihr Octavo-Kontingent wird schneller verbraucht, als es sich erneuert: Bereits {used} sind aufgebraucht.",

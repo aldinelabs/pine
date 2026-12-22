@@ -1360,10 +1360,13 @@ export default {
   },
   project: {
     cacheLoss: {
-      cost: "Switched to {model}. Changing models partway through a long conversation can make the next message much slower and much more expensive, and the model may perform less consistently.",
+      switched: "Switched to {model}. ",
+      cost: "Changing models partway through a long conversation can make the next message much slower and much more expensive, and the model may perform less consistently.",
       allowance:
-        "Switched to {model}. Changing models partway through a long conversation can make the next message much slower and use up far more of your allowance, and the model may perform less consistently.",
+        "Changing models partway through a long conversation can make the next message much slower and use up far more of your allowance, and the model may perform less consistently.",
       switchBack: "Switch back",
+      confirmTitle: "Switch to {model}?",
+      confirmAction: "Switch",
     },
     octavoUsage: {
       fast: "You're using your Octavo allowance faster than it renews: {used} is used already.",

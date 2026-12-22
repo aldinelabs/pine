@@ -2,7 +2,9 @@ import { createTestingPinia } from "@pinia/testing";
 import { flushPromises, mount } from "@vue/test-utils";
 import { setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { defineComponent, h, type PropType } from "vue";
 import { createAppI18n } from "@/app/i18n";
+import { useCacheLoss } from "@/composables/useCacheLoss";
 import { LONG_CONTEXT_TOKENS } from "@/shared/longContext";
 import type { PineContextUsage } from "@/shared/sessions";
 import { useModelsStore } from "@/stores/models";
@@ -14,6 +16,33 @@ const selection = (modelId: string) => ({
   modelId,
   providerId: modelId === "three" ? "octavo-account" : "anthropic",
   thinkingLevel: "high" as const,
+});
+
+/** The view's part: the hint and the menu's dialog share what it knows. */
+const Host = defineComponent({
+  props: {
+    sessionId: { type: String, required: true },
+    contextUsage: {
+      type: Object as PropType<PineContextUsage>,
+      required: true,
+    },
+    isRunning: Boolean,
+    asksYolo: Boolean,
+  },
+  emits: ["answerYolo"],
+  setup(props, { emit }) {
+    const cacheLoss = useCacheLoss({
+      sessionId: () => props.sessionId,
+      contextUsage: () => props.contextUsage,
+      isRunning: () => props.isRunning,
+    });
+    return () =>
+      h(ProjectSessionHints, {
+        cacheLoss,
+        asksYolo: props.asksYolo,
+        onAnswerYolo: (enable: boolean) => emit("answerYolo", enable),
+      });
+  },
 });
 
 async function mountHints(tokens: number | null = LONG_CONTEXT_TOKENS) {
@@ -33,7 +62,7 @@ async function mountHints(tokens: number | null = LONG_CONTEXT_TOKENS) {
     return Promise.resolve();
   });
   store.select = select;
-  const wrapper = mount(ProjectSessionHints, {
+  const wrapper = mount(Host, {
     props: {
       sessionId: "s1",
       contextUsage: usage(tokens),

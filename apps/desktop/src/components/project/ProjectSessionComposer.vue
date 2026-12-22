@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { isWebClient } from "@/lib/clientRuntime";
 import type { Ref } from "vue";
+import type { CacheLoss, CacheLossControl } from "@/composables/useCacheLoss";
 import {
   ArrowRightIcon,
   ArrowUpIcon,
@@ -23,6 +24,7 @@ import {
   onBeforeUnmount,
   onMounted,
   ref,
+  shallowRef,
   useId,
   watch,
 } from "vue";
@@ -127,7 +129,7 @@ import {
   type PineAttachment,
   type PastedImageMimeType,
 } from "@/shared/attachments";
-import type { PineThinkingLevel } from "@/shared/models";
+import type { PineModelDescriptor, PineThinkingLevel } from "@/shared/models";
 import {
   MAX_PROMPT_REWRITE_INPUT_LENGTH,
   PROMPT_REWRITE_LIMITS,
@@ -208,6 +210,8 @@ const props = withDefaults(
     projectId: string;
     /** Absent for a draft, which can still choose its project. */
     sessionId?: string;
+    /** What switching the session's model costs, asked about in the menu. */
+    cacheLoss?: CacheLossControl;
     /** When set, the approval questionnaire replaces the message input. */
     isActive?: boolean;
     isResponding?: boolean;
@@ -1540,8 +1544,39 @@ function selectFeaturedModel(value: unknown): void {
   const model = featuredModels.value.find(
     (candidate) => pineModelKey(candidate) === value,
   );
-  if (model) void modelsStore.select(model, undefined, props.sessionId);
+  if (!model) return;
+  void confirmModel(model).then((confirmed) => {
+    if (confirmed) void modelsStore.select(model, undefined, props.sessionId);
+  });
 }
+
+/** The switch the dialog asks about; its content stays while it closes. */
+const askedLoss = shallowRef<CacheLoss>();
+const isCacheLossOpen = ref(false);
+let answerCacheLoss: ((confirmed: boolean) => void) | undefined;
+
+/** Asks first when switching to `model` loses a long conversation's cache. */
+function confirmModel(model: PineModelDescriptor): Promise<boolean> {
+  const loss =
+    pineModelKey(model) !==
+    (selectedModel.value && pineModelKey(selectedModel.value))
+      ? props.cacheLoss?.lossOf(model)
+      : undefined;
+  if (!loss) return Promise.resolve(true);
+  askedLoss.value = loss;
+  isCacheLossOpen.value = true;
+  return new Promise((resolve) => {
+    answerCacheLoss = (confirmed) => {
+      answerCacheLoss = undefined;
+      // Said already, so no hint about it.
+      if (confirmed) props.cacheLoss?.note(model);
+      resolve(confirmed);
+    };
+  });
+}
+watch(isCacheLossOpen, (open) => {
+  if (!open) answerCacheLoss?.(false);
+});
 
 function openModelPicker(): void {
   window.setTimeout(() => {
@@ -2304,7 +2339,31 @@ function handleRootSubmit(event: Event): void {
     <ModelPickerDialog
       v-model:open="isModelPickerOpen"
       :session-id="props.sessionId"
+      :confirm="confirmModel"
     />
+    <AlertDialog v-model:open="isCacheLossOpen">
+      <AlertDialogContent v-if="askedLoss" data-slot="cache-loss-dialog">
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {{
+              t("project.cacheLoss.confirmTitle", { model: askedLoss.model })
+            }}
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            {{ t(`project.cacheLoss.${askedLoss.kind}`) }}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{{ t("common.cancel") }}</AlertDialogCancel>
+          <AlertDialogAction
+            data-slot="cache-loss-confirm"
+            @click="answerCacheLoss?.(true)"
+          >
+            {{ t("project.cacheLoss.confirmAction") }}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   </component>
 </template>
 

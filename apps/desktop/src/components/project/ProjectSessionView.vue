@@ -93,6 +93,7 @@ import { useYoloConfirmationStore } from "@/stores/yoloConfirmation";
 import { OCTAVO_ACCOUNT_PROVIDER_ID } from "@/shared/octavo";
 import { isAwaitingFirstResponse } from "@/lib/sessionStatus";
 import type { TranscriptSelection } from "@/lib/transcriptSelection";
+import { useCacheLoss } from "@/composables/useCacheLoss";
 import { useSideChat } from "@/composables/useSideChat";
 import { useSideChatHighlights } from "@/composables/useSideChatHighlights";
 import { useSideChatStore } from "@/stores/sideChat";
@@ -587,6 +588,12 @@ const approvalMode = computed<PineApprovalMode>({
         .setApprovalMode(value, props.sessionId)
         .catch(() => undefined);
   },
+});
+/** Switching models: the menu asks in a dialog, the wheel tells in a hint. */
+const cacheLoss = useCacheLoss({
+  sessionId: () => props.sessionId,
+  contextUsage: () => tabState.value?.contextUsage ?? null,
+  isRunning: () => isRunning.value,
 });
 const yoloConfirmation = useYoloConfirmationStore();
 const isYoloPicked = ref(false);
@@ -1440,9 +1447,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
       <ProjectSessionHints
         ref="hints"
         class="relative z-20"
-        :session-id="props.sessionId"
-        :context-usage="tabState?.contextUsage ?? null"
-        :is-running="isRunning"
+        :cache-loss="cacheLoss"
         :asks-yolo="asksYolo"
         @answer-yolo="answerYolo"
       />
@@ -1468,6 +1473,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
         :pending-automation-approval="automationApprovals[0] ?? null"
         :project-id="props.projectId"
         :session-id="props.sessionId"
+        :cache-loss="cacheLoss"
         :assistant="isAssistant"
         @scroll-wheel="(event, wheel) => wheels?.scroll(event, wheel)"
         @select-project="selectDraftProject"

@@ -1271,10 +1271,13 @@ export default {
   },
   project: {
     cacheLoss: {
-      cost: "已切換到 {model}。在長對話中途切換模型可能導致下一則訊息的延遲和成本激增，且模型效能可能會不穩定。",
+      switched: "已切換到 {model}。",
+      cost: "在長對話中途切換模型可能導致下一則訊息的延遲和成本激增，且模型效能可能會不穩定。",
       allowance:
-        "已切換到 {model}。在長對話中途切換模型可能導致下一則訊息的延遲和用量消耗激增，且模型效能可能會不穩定。",
+        "在長對話中途切換模型可能導致下一則訊息的延遲和用量消耗激增，且模型效能可能會不穩定。",
       switchBack: "切回原模型",
+      confirmTitle: "切換到 {model}？",
+      confirmAction: "切換",
     },
     octavoUsage: {
       fast: "Octavo 用得偏快，已用 {used}。",

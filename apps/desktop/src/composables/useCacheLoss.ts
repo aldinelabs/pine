@@ -1,12 +1,20 @@
 import { computed, ref, shallowRef, watch } from "vue";
 import { LONG_CONTEXT_TOKENS } from "@/shared/longContext";
-import type { PineModelSelection } from "@/shared/models";
+import type { PineModelDescriptor, PineModelSelection } from "@/shared/models";
 import { isOctavoProvider } from "@/shared/octavo";
 import type { PineContextUsage } from "@/shared/sessions";
-import { useModelsStore } from "@/stores/models";
+import { pineModelKey, useModelsStore } from "@/stores/models";
 
 const keyOf = (selection: PineModelSelection | undefined) =>
-  selection && JSON.stringify([selection.providerId, selection.modelId]);
+  selection &&
+  pineModelKey({ id: selection.modelId, providerId: selection.providerId });
+
+export interface CacheLoss {
+  /** The model's name. */
+  model: string;
+  /** Octavo's models draw on an allowance, others cost money. */
+  kind: "allowance" | "cost";
+}
 
 /**
  * Whether the next message loses a long conversation's prompt cache, because
@@ -55,25 +63,30 @@ export function useCacheLoss({
     writer = current.value;
   });
 
-  const loss = computed(() => {
+  /** What the next message loses by using `model`, if anything. */
+  function lossOf(model: PineModelDescriptor): CacheLoss | undefined {
     const tokens = contextUsage()?.tokens;
     if (!sessionId() || tokens == null || tokens < LONG_CONTEXT_TOKENS)
       return undefined;
-    const key = keyOf(current.value);
-    if (!key || !reader.value || key === keyOf(reader.value)) return undefined;
-    if (key === noted.value) return undefined;
+    if (!reader.value || pineModelKey(model) === keyOf(reader.value))
+      return undefined;
+    return {
+      model: model.name,
+      kind: isOctavoProvider(model.providerId) ? "allowance" : "cost",
+    };
+  }
+
+  /** The loss the present selection brings, until noted. */
+  const loss = computed(() => {
     const model = modelsStore.selectedModelFor(sessionId());
-    return (
-      model && {
-        model: model.name,
-        /** Octavo's models draw on an allowance, others cost money. */
-        usesAllowance: isOctavoProvider(model.providerId),
-      }
-    );
+    return model && pineModelKey(model) !== noted.value
+      ? lossOf(model)
+      : undefined;
   });
 
-  function dismiss(): void {
-    noted.value = keyOf(current.value);
+  /** The user knows what `model`, or the present one, brings. */
+  function note(model = modelsStore.selectedModelFor(sessionId())): void {
+    noted.value = model && pineModelKey(model);
   }
 
   function switchBack(): void {
@@ -86,5 +99,7 @@ export function useCacheLoss({
       void modelsStore.select(model, previous?.thinkingLevel, sessionId());
   }
 
-  return { loss, dismiss, switchBack };
+  return { loss, lossOf, note, switchBack };
 }
+
+export type CacheLossControl = ReturnType<typeof useCacheLoss>;

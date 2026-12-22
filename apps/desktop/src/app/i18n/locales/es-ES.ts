@@ -1381,10 +1381,13 @@ export default {
   },
   project: {
     cacheLoss: {
-      cost: "Has cambiado a {model}. Cambiar de modelo en mitad de una conversación larga puede hacer que el próximo mensaje sea mucho más lento y mucho más caro, y que el modelo rinda de forma menos estable.",
+      switched: "Has cambiado a {model}. ",
+      cost: "Cambiar de modelo en mitad de una conversación larga puede hacer que el próximo mensaje sea mucho más lento y mucho más caro, y que el modelo rinda de forma menos estable.",
       allowance:
-        "Has cambiado a {model}. Cambiar de modelo en mitad de una conversación larga puede hacer que el próximo mensaje sea mucho más lento y consuma mucho más de tu cuota, y que el modelo rinda de forma menos estable.",
+        "Cambiar de modelo en mitad de una conversación larga puede hacer que el próximo mensaje sea mucho más lento y consuma mucho más de tu cuota, y que el modelo rinda de forma menos estable.",
       switchBack: "Volver al anterior",
+      confirmTitle: "¿Cambiar a {model}?",
+      confirmAction: "Cambiar",
     },
     octavoUsage: {
       fast: "Tu cuota de Octavo se gasta más rápido de lo que se renueva: ya has usado el {used}.",

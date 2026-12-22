@@ -6,8 +6,7 @@ import HintBar from "@/components/help/HintBar.vue";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { useCacheLoss } from "@/composables/useCacheLoss";
-import type { PineContextUsage } from "@/shared/sessions";
+import type { CacheLossControl } from "@/composables/useCacheLoss";
 import { useYoloConfirmationStore } from "@/stores/yoloConfirmation";
 
 /**
@@ -16,9 +15,7 @@ import { useYoloConfirmationStore } from "@/stores/yoloConfirmation";
  * conversation in reach, and go by themselves when the change is undone.
  */
 const props = defineProps<{
-  sessionId?: string;
-  contextUsage: PineContextUsage | null;
-  isRunning: boolean;
+  cacheLoss: CacheLossControl;
   /** YOLO was picked on the wheel and waits for a yes. */
   asksYolo: boolean;
 }>();
@@ -40,19 +37,14 @@ function answerYolo(enable: boolean): void {
   emit("answerYolo", enable);
 }
 
-const { loss, dismiss, switchBack } = useCacheLoss({
-  sessionId: () => props.sessionId,
-  contextUsage: () => props.contextUsage,
-  isRunning: () => props.isRunning,
-});
+const loss = computed(() => props.cacheLoss.loss.value);
 /** Kept while the hint folds away. */
 const cacheText = ref("");
 watch(
   () =>
     loss.value &&
-    t(`project.cacheLoss.${loss.value.usesAllowance ? "allowance" : "cost"}`, {
-      model: loss.value.model,
-    }),
+    t("project.cacheLoss.switched", { model: loss.value.model }) +
+      t(`project.cacheLoss.${loss.value.kind}`),
   (text) => {
     if (text) cacheText.value = text;
   },
@@ -124,7 +116,7 @@ const isCacheLossShown = computed(() => loss.value !== undefined);
           type="button"
           variant="outline"
           size="xs"
-          @click="switchBack"
+          @click="cacheLoss.switchBack()"
         >
           {{ t("project.cacheLoss.switchBack") }}
         </Button>
@@ -133,7 +125,7 @@ const isCacheLossShown = computed(() => loss.value !== undefined);
           type="button"
           variant="ghost"
           size="xs"
-          @click="dismiss"
+          @click="cacheLoss.note()"
         >
           {{ t("help.hintDismiss") }}
         </Button>

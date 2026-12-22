@@ -858,7 +858,7 @@ From top to bottom:
        the mode stays as it was until Enable is clicked. Cancel, or turning the
        wheel to another mode, takes it back. Don't show again works as in the
        dialog.
-     - Amber, after switching to another model, in any way, in a conversation
+     - Amber, after switching to another model on the wheel in a conversation
        with a long context (from 131,072 tokens, as for the card about new
        tools): the switch applies, but the new model can't use the prompt
        cache. It says that the next message can be much slower and more
@@ -867,6 +867,10 @@ From top to bottom:
        returns to the model and reasoning effort before, "Got it" hides the
        hint. It goes by itself on returning to that model, by any way, and
        once a message is sent.
+     - Neither shows for a pick in the menus, which asks in a dialog before
+       anything changes: YOLO as described above, and a model from the Model
+       menu or Browse all models… in such a long conversation with "Switch
+       to …?", the same explanation, Cancel and Switch.
    - Sessions the agent starts: when asked, the agent can start a separate
      session that works in the background in this or another project. It
      appears in the left sidebar without opening a tab or changing the active

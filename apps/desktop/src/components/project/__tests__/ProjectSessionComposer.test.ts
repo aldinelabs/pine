@@ -697,6 +697,57 @@ describe("ProjectSessionComposer", () => {
     wrapper.unmount();
   });
 
+  it("asks before a menu pick loses a long conversation's cache", async () => {
+    const note = vi.fn();
+    const lossOf = vi.fn(() => ({ model: "Claude Opus", kind: "cost" }));
+    const wrapper = mountComposer({
+      sessionId: "s1",
+      cacheLoss: { note, lossOf },
+    } as unknown as ComposerProps);
+    await flushPromises();
+    const store = useModelsStore();
+    const [sonnet] = store.models;
+    const opus = { ...sonnet, id: "claude-opus", name: "Claude Opus" };
+    store.catalog = { ...store.catalog, models: [sonnet, opus] };
+    store.setSessionSelection("s1", {
+      modelId: sonnet.id,
+      providerId: sonnet.providerId,
+      thinkingLevel: "high",
+    });
+    for (const model of store.models)
+      if (!store.isFavorite(model)) store.toggleFavorite(model);
+    const pick = async (answer: string) => {
+      await wrapper
+        .get('[data-slot="model-selector-trigger"]')
+        .trigger("click");
+      await flushPromises();
+      Array.from(
+        document.querySelectorAll<HTMLElement>('[role="menuitemradio"]'),
+      )
+        .find((item) => item.textContent?.includes("Claude Opus"))
+        ?.click();
+      await flushPromises();
+      const dialog = document.querySelector('[data-slot="cache-loss-dialog"]');
+      expect(dialog?.textContent).toContain("切换到 Claude Opus？");
+      expect(window.pine.selectModel).not.toHaveBeenCalled();
+      Array.from(dialog?.querySelectorAll("button") ?? [])
+        .find((button) => button.textContent?.trim() === answer)
+        ?.click();
+      await flushPromises();
+    };
+    await pick("取消");
+    expect(window.pine.selectModel).not.toHaveBeenCalled();
+    expect(note).not.toHaveBeenCalled();
+    await pick("切换");
+    expect(window.pine.selectModel).toHaveBeenCalledWith(
+      expect.objectContaining({ modelId: "claude-opus", sessionId: "s1" }),
+    );
+    expect(note).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "claude-opus" }),
+    );
+    wrapper.unmount();
+  });
+
   it("sets the reasoning effort in the model menu", async () => {
     const wrapper = mountComposer({}, "high");
 

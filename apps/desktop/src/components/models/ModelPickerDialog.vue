@@ -47,6 +47,8 @@ const props = withDefaults(
     sessionId?: string;
     /** Opens straight to the provider list, as a settings link asks. */
     initialView?: PickerView;
+    /** Asked before a session's model changes; false keeps it. */
+    confirm?: (model: PineModelDescriptor) => Promise<boolean>;
   }>(),
   { purpose: "session", initialView: "models" },
 );
@@ -207,6 +209,7 @@ async function selectModel(model: PineModelDescriptor): Promise<void> {
     } else if (props.purpose === "liveTranslation") {
       await modelsStore.selectLiveTranslationModel(model);
     } else {
+      if (props.confirm && !(await props.confirm(model))) return;
       await modelsStore.select(model, undefined, props.sessionId);
     }
     emit("update:open", false);
