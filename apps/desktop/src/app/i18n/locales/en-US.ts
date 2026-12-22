@@ -240,7 +240,6 @@ export default {
       modelLimits: "Limits by model",
       otherModels: "Models not listed here have no limit of their own.",
       wholeKey: "Whole key",
-      currentModel: "Current model",
       rateLimits: "Rate limits",
       requestsPerMinute: "{count} requests per minute",
       tokensPerMinute: "{count} tokens per minute",
@@ -703,6 +702,11 @@ export default {
       tools: "Tools",
     },
     sectionsLabel: "Settings sections",
+    search: {
+      label: "Search settings",
+      clear: "Clear search",
+      empty: "No matching settings",
+    },
     language: "Language",
     currency: "Currency",
     currencyAuto: "Follow system ({currency})",
@@ -912,6 +916,8 @@ export default {
     loading: "Loading models",
     recent: "Recently used",
     reasoning: "Reasoning effort",
+    reasoningFaster: "Faster",
+    reasoningSmarter: "Smarter",
     picker: {
       title: "Choose a model",
       description: "Search configured models or add a provider",
@@ -1391,6 +1397,15 @@ export default {
     removeDescription: "Remove {name} from this configuration?",
   },
   project: {
+    cacheLoss: {
+      switched: "Switched to {model}. ",
+      cost: "Changing models partway through a long conversation can make the next message much slower and much more expensive, and the model may perform less consistently.",
+      allowance:
+        "Changing models partway through a long conversation can make the next message much slower and use up far more of your allowance, and the model may perform less consistently.",
+      switchBack: "Switch back",
+      confirmTitle: "Switch to {model}?",
+      confirmAction: "Switch",
+    },
     octavoUsage: {
       fast: "You're using your Octavo allowance faster than it renews: {used} is used already.",
       low: "Only {left} of your Octavo allowance is left.",
@@ -2045,9 +2060,11 @@ export default {
         yoloConfirmDescription:
           "Even though modern language models have improved significantly, their output can still be unpredictable. Enabling this option means you accept responsibility for irreversible data loss and other potential risks.",
         yoloConfirmAction: "Enable",
+        yoloDontShowAgain: "Don’t show again",
+        yoloHint:
+          "YOLO is on. It lifts every permission limit, which can lead to irreversible data loss.",
       },
       contextUsage: {
-        octavo: "Octavo usage",
         label: "Context usage",
         usedTokens: "Tokens used",
         contextWindow: "Context window",

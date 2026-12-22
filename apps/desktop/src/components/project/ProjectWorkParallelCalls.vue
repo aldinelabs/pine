@@ -148,7 +148,7 @@ onBeforeUnmount(settle);
     <div
       ref="panel"
       :data-scrollable="scrollableAttr"
-      class="following-panel-fade max-h-44 overflow-y-auto overscroll-contain px-1.5"
+      class="following-panel-fade max-h-44 overflow-y-auto contain-scroll-state px-1.5"
       @scroll.passive="follow.handleScroll"
       @wheel.passive="follow.markUserIntent"
       @touchstart.passive="follow.markUserIntent"

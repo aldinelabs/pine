@@ -315,9 +315,17 @@ Tab bar ("Open content"):
 
 From top to bottom:
 
-1. Transcript. Empty sessions show "Dare the impossible", which
-   fades out as the first message is sent. Otherwise it lists
-   messages in order:
+1. Transcript. Empty sessions show, just above the composer,
+   Pine's face and "Dare the impossible" at the left and a short line at the
+   right (below the title, still at the right, where both don't fit).
+   They fade out as the first message is sent. Behind them, a gradient in the
+   project's accent color (grey for Neutral) drifts under a grid of text
+   characters, which scramble where the pointer passes or clicks. In December
+   and January, by the computer's date, pixel snow falls over it and the
+   pointer pushes it aside. Both fade out above the composer, the gradient at
+   the top too, and stand still while another window has the focus or with
+   reduced motion turned on. Otherwise the transcript lists messages in
+   order:
    - user messages, with Copy message and Edit message (editing resends);
    - assistant replies, with reasoning markers ("Thinking…", "Thought for …").
      Clicking a web link in a reply asks "Open external link?" before it
@@ -607,7 +615,8 @@ From top to bottom:
    - Todos: progress of the agent's task list, one line per task with its
      number and name; opens All todos. Completed
      tasks leave the card when the next turn starts; once every task is
-     completed, the card disappears when the turn ends. The dialog is
+     completed, the card disappears when the turn ends. They stay away when the
+     session is opened again; All todos keeps them. The dialog is
      a larger version of the card: full task numbers, names and progress labels
      on the left, with the same dependency graph on the right. Wrapped rows
      keep their graph nodes aligned. The heading stays visible while the list
@@ -686,10 +695,15 @@ From top to bottom:
      language and appears at the caret as it is spoken, replacing selected
      text; the text can be edited meanwhile. Words that may still change are
      grey, as in the Live context card, and take the normal text colour once
-     settled or when dictation ends. While listening the button is red
-     with a ring that follows the voice ("Stop dictation"), and an empty text
-     box reads "Listening…". Clicking it, Cmd+D or Esc stops and keeps the
-     text; Enter stops, waits for the last words and sends. It also stops
+     settled or when dictation ends. While listening the button ("Stop
+     dictation") opens leftwards into a red pill with a waveform that follows
+     the voice, the time so far and a stop square, what sits left of it (the
+     project picker or Optimize prompt) fades out until it ends, and an empty
+     text box reads "Listening…". Clicking it, Cmd+D or Esc stops and keeps
+     the text. Holding the button down instead listens until it is let go,
+     and sliding left while holding ("Cancel") stops and puts back what the
+     text box held before. While listening, Enter stops, waits for the last
+     words and sends. It also stops
      after a minute without speech, and when the user switches tabs or the
      quick composer closes. Neither audio nor a transcript is saved. The first
      time, macOS asks to let Pine use the microphone and may download a
@@ -799,22 +813,67 @@ From top to bottom:
      popover and the Model menu.
    - Approval modes: Let Me Review (ask before risky actions), Auto Approve
      (balance autonomy and control), Autonomous Work (maximize autonomy
-     without user action), YOLO (no permission constraints; asks the user to
-     confirm before enabling). The choice is saved with the conversation
-     and shared between desktop and remote devices. With Guide buttons on
+     without user action), YOLO (no permission constraints). Switching to YOLO
+     asks for confirmation the first time after Pine starts, and not again
+     until Pine is restarted; with the dialog's Don't show again checkbox
+     ticked, Enable stops it from ever asking again. The choice is saved
+     with the conversation and shared between desktop and remote devices. With Guide buttons on
      (General settings), the first item of the approval mode menu, "How
      approval modes work", above a divider, opens the "Tool calls and
      approvals" guide.
-   - Model menu: Favorites (when there are none, Octavo's models, or
-     Recently used without those), above them "Current model" when the model
-     in use is not among them, Browse all models…, and a Reasoning effort slider when the model offers more
-     than one level. With Guide buttons on, it starts with "How models work",
-     which opens the "Models and providers" guide, and, when the slider is
-     shown, "How reasoning effort works", which opens the "Reasoning effort"
-     guide, above a divider. Pine remembers the reasoning effort last picked
-     for each model: switching to a model, including a new session going
-     back to the default model, restores that effort; a model never picked
-     before starts on its usual default.
+   - Model menu: Favorites (when there are none, Octavo's models, or Recently
+     used without those), above them "Current model" when the model in use is
+     not among them, Browse all models…, and a Reasoning effort slider, from
+     Faster to Smarter with a dot per level, when the model offers more than
+     one level. The chosen level's name is centered above it; Off turns the
+     slider red and Maximum purple, and hovering the handle there explains the
+     trade-off. With Guide buttons on, it starts with "How models work", which
+     opens the "Models and providers" guide, and, when the slider is shown,
+     "How reasoning effort works", which opens the "Reasoning effort" guide,
+     above a divider. Pine remembers the reasoning effort last picked for each
+     model: switching to a model, including a new session going back to the
+     default model, restores that effort; a model never picked before starts
+     on its usual default.
+   - Model and approval wheels: scrolling up or down with the pointer on the
+     Model control turns a curved wheel of the Model menu's models at the
+     right of the conversation, and on the approval mode control a wheel of
+     the approval modes at its left; the option it stops on is selected, and
+     for YOLO a hint above the composer tells about it (see below). Swiping
+     sideways with two fingers on a touchpad, or tilting a mouse wheel, opens them too, also
+     anywhere in the conversation: left for the models, right for the approval
+     modes. Over something that scrolls sideways itself, such as a wide table
+     or a code block, the swipe scrolls that instead. With the models open,
+     another swipe left widens the wheel with the finger and brings a smaller
+     wheel of the model's reasoning efforts out at its right, highest at the
+     top; models with a single level have none. The opposite swipe goes one
+     level back, and closes the wheel from the models or the approval modes.
+     Each swipe has to be a clear one, and goes one level only; going on to
+     the next level the same way takes another swipe. While a wheel
+     is open, scrolling up or down in the conversation turns it. A Mac
+     trackpad with haptic feedback taps the finger with each option and level.
+     With the pointer on a wheel it stays open and also takes clicks and
+     drags; otherwise it leaves after a moment, on a click elsewhere or on
+     typing. There are none while an approval or a question waits in the
+     composer's place, and none in the quick composer.
+   - Hints above the composer, bars in the style of a one-time tip:
+     - Red, after picking YOLO on the wheel, when the menu's dialog would ask:
+       YOLO is on at once and the hint only says so, with its risk. "Got it"
+       hides it, and it goes by itself on changing to another mode, by any
+       way, and once a message is sent. Don't show again works as in the
+       dialog.
+     - Amber, after switching to another model on the wheel in a conversation
+       with a long context (from 131,072 tokens, as for the card about new
+       tools): the switch applies, but the new model can't use the prompt
+       cache. It says that the next message can be much slower and more
+       expensive, or for a model from Octavo use up far more of the allowance,
+       and that the model may perform less consistently. "Switch back"
+       returns to the model and reasoning effort before, "Got it" hides the
+       hint. It goes by itself on returning to that model, by any way, and
+       once a message is sent.
+     - Neither shows for a pick in the menus, which asks in a dialog before
+       anything changes: YOLO as described above, and a model from the Model
+       menu or Browse all models… in such a long conversation with "Switch
+       to …?", the same explanation, Cancel and Switch.
    - Sessions the agent starts: when asked, the agent can start a separate
      session that works in the background in this or another project. It
      appears in the left sidebar without opening a tab or changing the active
@@ -954,10 +1013,10 @@ From top to bottom:
      here and in the popover, during DeepSeek's peak hours, when it charges
      double (Octavo always charges the lower price): 9:00-12:00 and 14:00-18:00 Beijing time, Monday to Friday, except
      China's public holidays. It opens a
-     popover with a Context section (tokens used, context
-     window, utilization, cache hit rate, Response speed, Compact context
-     now) and a Cost
-     section (conversation cost, in the currency chosen in Pine Settings ›
+     popover with a Context usage section (a round dial with the share of the
+     context window in use, red from 80% or once the cost limit is reached,
+     then tokens used, context window, cache hit rate, Response speed, Compact
+     context now) and a Cost section (conversation cost, in the currency chosen in Pine Settings ›
      General) with a Session cost limit switch and amount. Response speed is
      an estimate ("≈ 82 tok/s") for the last response alone: the output
      tokens the provider reported over the time they took to arrive, without
@@ -969,32 +1028,12 @@ From top to bottom:
      stops the running session and blocks new prompts until the limit is raised
      or cleared; it can be set before a session starts. The notice that says
      so has "Learn why" (with Guide buttons on), which opens the tokens and
-     cost step of "Context and tokens". While the conversation's model comes
-     from Octavo with a key, an "Octavo usage" section follows: what the Octavo key has
-     used / its limit (or "No limit"), a bar, and the date it resets. It
-     counts everything the key was used for, not just this conversation.
-     When several limits apply to the conversation (the key's total, its limit
-     windows and the limit of the conversation's model), the section shows the
-     one with the largest share used, and names it below the bar: "Whole key",
-     "Limit window: 5 hours" or "Current model". Beside the name stands the next
-     reset, as a time within 24 hours and otherwise as a date; resting the mouse
-     on it shows the full time and how often it resets. When the key has limits
-     by model or limit windows the section does not already show, it has an
-     arrow and opens them beside it (above it on a phone): "Limit windows" and
-     "Limits by model", the same lists as in Settings › Octavo, below "Whole
-     key" with the total limit when the section shows another. Resting the mouse anywhere on the section opens it, as do
-     a click or tap, Enter and Space; Esc closes it. If the key has only
-     limits by model and the conversation's model has none, the section shows just
-     what the key has used, without "No limit", a bar or a reset date.
-     While the model comes from "Octavo (Aldine Account)" instead, "Octavo
-     usage" is for the plan: the share used of the
-     allowance nearest to its end, a bar, its name and when it resets, and
-     "Credits left" when there are Usage Credits, without an amount of money
-     or an arrow. The conversation's cost and its limit work as with any
+     cost step of "Context and tokens". The popover does not show Octavo's own usage: the
+     plan's is in the sidebar's account row and Settings › Octavo, a key's in
+     Settings › Octavo. With a model from Octavo the conversation's cost and its limit work as with any
      other model: Octavo states what each reply cost, at the list price of the
      model's maker, which is also what counts towards the plan or the credits.
-     It is not charged on top. A reply that was cut off adds no cost here. When the figures cannot be read, the
-     sign-in has ended or Free is closed, it says so there.
+     It is not charged on top. A reply that was cut off adds no cost here.
      With Guide buttons on, the popover starts with an item above a divider,
      "How context works", which closes it and opens the "Context and tokens"
      guide.
@@ -1018,8 +1057,8 @@ WeChat, goes into it.
 It is an ordinary session tab, pinned to the sidebar entry, with these
 differences:
 
-- Empty, it shows the same Pine welcome as a new session, titled "What needs
-  doing?", with a line saying it hands the work to a session in the right
+- Empty, it shows Pine's face in the middle with the title "What needs
+  doing?" below it and a line saying it hands the work to a session in the right
   project, follows up, and comes back here when it's done or needs the
   user's call.
 - The composer is the usual one, with the placeholder "Hand off a task the
@@ -1481,7 +1520,19 @@ the user opens themselves do not pulse.
 
 ## Dialogs and overlays
 
-- Pine Settings, with sections (a phone shows the section list first):
+- Pine Settings. The menu on the left lists the sections (General,
+  Appearance, User profile, Models, Octavo, Agent, Projects, Remote control,
+  Multiple users, About), and under each the groups inside it, such as
+  Interface, Notifications and System under General. The groups under Octavo
+  depend on whether the user is signed in and has a key. Choosing a group scrolls
+  to it, and the menu marks the group being read as the section scrolls.
+  "Search settings" at
+  the bottom of the menu lists matching sections and single settings in place
+  of the menu; choosing one (Enter takes the first) opens its section and
+  scrolls to the setting, and Escape or the X clears the search. A phone shows
+  a plain list of the sections first, then one section. Settings with a few fixed choices, such as
+  color mode, are dropdowns, except in User profile, where they are buttons
+  side by side. The sections:
   - General: language (dropdown), currency (follows the system region by
     default; used for cost and cost limits at the European Central Bank's daily
     rate, US dollars when rates are unavailable; also picks which Octavo
@@ -1692,8 +1743,7 @@ the user opens themselves do not pulse.
     id Octavo uses when none is known. A name with `*`, such as `gpt-*`, is one
     limit shared by every model it fits. If the key has only such limits,
     Remaining says "No total limit; see the limits by model below" and Next
-    reset says "Resets by model". Every Octavo bar, here and in the context
-    popover, has a thin vertical line at the projected use, which is what even
+    reset says "Resets by model". Every Octavo bar has a thin vertical line at the projected use, which is what even
     use would come to by now in the limit's reset period: a bar that ends
     before the line is behind that pace, one that goes past it is ahead. The
     bar turns red when the limit is used up. Without a known reset date there
@@ -1824,10 +1874,11 @@ the user opens themselves do not pulse.
     "Scanned. Confirm on your phone.", a verification-code field when WeChat
     asks for one), and then a pairing step: "In WeChat, send any message (a
     single dot is enough) to the bot. It replies with a 6-digit code. Enter
-    it here." with six one-digit boxes (digits only; pasting the code fills
-    them all; the code is sent as soon as the sixth digit is entered, or
-    with Submit), attempts left and a countdown; "Try
-    again" after the code expires. Connected: "WeChat account XXXX-XXXX" with
+    it here." with six slots that fill as digits are typed (digits only;
+    pasting the code fills them all; the code is sent as soon as the sixth
+    digit is entered, or with Submit), attempts left and a countdown. A wrong
+    code empties the slots in red; the right one shows a check mark across
+    them, then the dialog closes. "Try again" shows after the code expires. Connected: "WeChat account XXXX-XXXX" with
     a status badge (Online, Connecting, Retrying, Scan again needed, Paused),
     "Scan again" when needed, "Disconnect" (asks first: sessions only WeChat
     holds stop and the WeChat permission settings return to their defaults),
@@ -2061,7 +2112,7 @@ the user opens themselves do not pulse.
   update and switching users close Pine the same way.
 - Confirmation dialogs for deleting projects, sessions, folders, Skills and
   memories,
-  and for enabling YOLO.
+  and for enabling YOLO (once after each start of Pine).
 
 ## Quick composer window
 

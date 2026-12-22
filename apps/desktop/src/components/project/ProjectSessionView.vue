@@ -21,7 +21,7 @@ import {
   ASSISTANT_COMPOSER_TARGET,
   readAssistantMessage,
 } from "@/shared/assistant";
-import { useEventListener } from "@vueuse/core";
+import { useElementSize, useEventListener } from "@vueuse/core";
 import {
   computed,
   nextTick,
@@ -69,6 +69,7 @@ import { useOpenSubmittedArtifact } from "@/composables/useOpenSubmittedArtifact
 import { usePhoneLayout } from "@/composables/usePhoneLayout";
 import { useToolActivityExpansion } from "@/composables/useToolActivityExpansion";
 import { useSteeringMessageTransition } from "@/composables/useSteeringMessageTransition";
+import { releaseCanvases } from "@/lib/releaseCanvases";
 import { renderWindowCut } from "./renderWindow";
 import { isOrchestratorTab, useContentTabsStore } from "@/stores/contentTabs";
 import { useProjectStore } from "@/stores/project";
@@ -76,19 +77,23 @@ import { useAppearanceStore } from "@/stores/appearance";
 import { useQuickComposerHandoffStore } from "@/stores/quickComposerHandoff";
 import { useSessionStore, type PineTranscriptMessage } from "@/stores/session";
 import ProjectAwaitingResponseMarker from "./ProjectAwaitingResponseMarker.vue";
-import ProjectSessionParallaxBackground from "./ProjectSessionParallaxBackground.vue";
+import ProjectSessionBackground from "./ProjectSessionBackground.vue";
 import ProjectSessionComposer from "./ProjectSessionComposer.vue";
 import ProjectSessionStatus from "./ProjectSessionStatus.vue";
 import ProjectStagedSteering from "./ProjectStagedSteering.vue";
 import ProjectTitleSuggestion from "./ProjectTitleSuggestion.vue";
+import ProjectSessionHints from "./ProjectSessionHints.vue";
+import ProjectSessionWheels from "./ProjectSessionWheels.vue";
 import ProjectTranscriptMessage from "./ProjectTranscriptMessage.vue";
 import ProjectTranscriptSelectionMenu from "./ProjectTranscriptSelectionMenu.vue";
 import { normalizeQuoteText, type PineQuote } from "@/shared/quotes";
 import OctavoUsageHint from "@/components/octavo/OctavoUsageHint.vue";
 import { useModelsStore } from "@/stores/models";
+import { useYoloConfirmationStore } from "@/stores/yoloConfirmation";
 import { OCTAVO_ACCOUNT_PROVIDER_ID } from "@/shared/octavo";
 import { isAwaitingFirstResponse } from "@/lib/sessionStatus";
 import type { TranscriptSelection } from "@/lib/transcriptSelection";
+import { useCacheLoss } from "@/composables/useCacheLoss";
 import { useSideChat } from "@/composables/useSideChat";
 import { useSideChatHighlights } from "@/composables/useSideChatHighlights";
 import { useSideChatStore } from "@/stores/sideChat";
@@ -167,6 +172,8 @@ const documentVisible = useDocumentVisible();
  * tab (focus, Esc, selection menu, steering) still keys on `isActive`.
  */
 const isShown = computed(() => isActive.value && documentVisible.value);
+const wheels = useTemplateRef("wheels");
+const { height: hintsHeight } = useElementSize(useTemplateRef("hints"));
 
 // A newly opened tab lands in its composer once it is shown.
 watch(
@@ -582,6 +589,37 @@ const approvalMode = computed<PineApprovalMode>({
         .catch(() => undefined);
   },
 });
+/** Switching models: the menu asks in a dialog, the wheel tells in a hint. */
+const cacheLoss = useCacheLoss({
+  sessionId: () => props.sessionId,
+  contextUsage: () => tabState.value?.contextUsage ?? null,
+  isRunning: () => isRunning.value,
+});
+const yoloConfirmation = useYoloConfirmationStore();
+/** YOLO was picked on the wheel, and the user has yet to take note. */
+const isYoloPicked = ref(false);
+/** The wheel switches at once and a hint tells; the menu's dialog asks. */
+const showsYoloHint = computed(
+  () =>
+    isYoloPicked.value &&
+    approvalMode.value === "YOLO" &&
+    yoloConfirmation.isNeeded,
+);
+watch([approvalMode, () => props.sessionId], ([mode, id], [, previousId]) => {
+  if (mode !== "YOLO" || id !== previousId) isYoloPicked.value = false;
+});
+watch(isRunning, (running) => {
+  if (running && showsYoloHint.value) dismissYoloHint();
+});
+function selectApprovalOnWheel(mode: PineApprovalMode): void {
+  if (mode === approvalMode.value) return;
+  isYoloPicked.value = mode === "YOLO";
+  approvalMode.value = mode;
+}
+function dismissYoloHint(): void {
+  isYoloPicked.value = false;
+  yoloConfirmation.markShown();
+}
 /** Dispatched by the Assistant: a link back to it above the transcript. */
 const isFromAssistant = computed(
   () => !!props.sessionId && sessionStore.isFromAssistant(props.sessionId),
@@ -1171,6 +1209,8 @@ async function handleDrop(event: DragEvent): Promise<void> {
         ref="transcriptRegion"
         data-slot="session-transcript-region"
         class="relative isolate min-h-0 w-full flex-1"
+        @wheel.capture="wheels?.scrollOpen($event)"
+        @wheel="wheels?.scrollContent($event)"
       >
         <ProjectTranscriptSelectionMenu
           v-if="isActive"
@@ -1179,8 +1219,12 @@ async function handleDrop(event: DragEvent): Promise<void> {
           @quote="quoteSelection"
           @follow-up="followUpSelection"
         />
-        <Transition :css="false" @leave="leaveWelcomeOnSend">
-          <ProjectSessionParallaxBackground
+        <Transition
+          :css="false"
+          @leave="leaveWelcomeOnSend"
+          @after-leave="releaseCanvases"
+        >
+          <ProjectSessionBackground
             v-if="isNewConversation && !hasSubmittedPrompt && !isPhone"
             :active="isShown"
             class="-z-10"
@@ -1242,21 +1286,15 @@ async function handleDrop(event: DragEvent): Promise<void> {
               <Transition :css="false" @leave="leaveWelcomeOnSend">
                 <Empty v-if="showsWelcome">
                   <EmptyHeader>
-                    <PineCharacter decorative size="lg" />
-                    <EmptyTitle class="font-semibold">
-                      {{
-                        isAssistant
-                          ? t("assistant.emptyTitle")
-                          : t("project.transcript.emptyTitle")
-                      }}
-                    </EmptyTitle>
-                    <EmptyDescription>
-                      {{
-                        isAssistant
-                          ? t("assistant.emptyDescription")
-                          : t("project.transcript.emptyDescription")
-                      }}
-                    </EmptyDescription>
+                    <template v-if="isAssistant">
+                      <PineCharacter decorative size="lg" />
+                      <EmptyTitle class="font-semibold">
+                        {{ t("assistant.emptyTitle") }}
+                      </EmptyTitle>
+                      <EmptyDescription>
+                        {{ t("assistant.emptyDescription") }}
+                      </EmptyDescription>
+                    </template>
                     <SwitchComputerButton />
                   </EmptyHeader>
                 </Empty>
@@ -1357,6 +1395,50 @@ async function handleDrop(event: DragEvent): Promise<void> {
           <ProjectScrollToBottomButton v-if="renderedMessages.length > 0" />
         </MessageScroller>
 
+        <!-- The welcome's words sit on the text box: they share its column,
+             start where its rounded corner ends, and keep as far from it as
+             the text of the controls below it does. -->
+        <Transition :css="false" @leave="leaveWelcomeOnSend">
+          <div
+            v-if="showsWelcome && !isAssistant"
+            data-slot="session-welcome-words"
+            class="pointer-events-none absolute inset-x-0 bottom-0 mx-auto w-full max-w-[var(--session-composer-max-width)] px-[calc(var(--session-composer-gutter)+1.5rem)] pb-4"
+          >
+            <div class="flex flex-wrap items-baseline gap-x-6 gap-y-1.5">
+              <div class="flex items-baseline gap-2.5">
+                <!-- Without its own room at the sides, and without making
+                     the title's line taller. -->
+                <PineCharacter decorative size="lg" class="-my-2 min-w-0!" />
+                <EmptyTitle class="leading-none font-semibold">
+                  {{ t("project.transcript.emptyTitle") }}
+                </EmptyTitle>
+              </div>
+              <p
+                class="ms-auto text-end text-sm leading-tight text-muted-foreground"
+              >
+                {{ t("project.transcript.emptyDescription") }}
+              </p>
+            </div>
+          </div>
+        </Transition>
+
+        <!-- A pending decision takes the place of the controls they are for. -->
+        <ProjectSessionWheels
+          v-if="!isPhone"
+          ref="wheels"
+          :active="
+            isShown &&
+            !pendingApproval &&
+            !pendingQuestionnaire &&
+            automationApprovals.length === 0
+          "
+          :approval-mode="approvalMode"
+          :assistant="isAssistant"
+          :below="hintsHeight"
+          :session-id="props.sessionId"
+          @select-approval="selectApprovalOnWheel"
+        />
+
         <ProjectTranscriptOutline
           :turns="transcriptTurns"
           :read-outlines="getTurnOutlines"
@@ -1364,6 +1446,14 @@ async function handleDrop(event: DragEvent): Promise<void> {
           @navigation-state-change="isTranscriptNavigationActive = $event"
         />
       </div>
+
+      <ProjectSessionHints
+        ref="hints"
+        class="relative z-20"
+        :cache-loss="cacheLoss"
+        :shows-yolo="showsYoloHint"
+        @dismiss-yolo="dismissYoloHint"
+      />
 
       <ProjectSessionComposer
         ref="composer"
@@ -1386,7 +1476,9 @@ async function handleDrop(event: DragEvent): Promise<void> {
         :pending-automation-approval="automationApprovals[0] ?? null"
         :project-id="props.projectId"
         :session-id="props.sessionId"
+        :cache-loss="cacheLoss"
         :assistant="isAssistant"
+        @scroll-wheel="(event, wheel) => wheels?.scroll(event, wheel)"
         @select-project="selectDraftProject"
         @remove-authoring="removeDraftAuthoring"
         @abort="abort"

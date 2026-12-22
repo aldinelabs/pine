@@ -36,6 +36,7 @@ function setDocumentVisibility(state: "hidden" | "visible"): void {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   for (const view of mountedViews.splice(0)) view.unmount();
   if (documentVisibilityStubbed) {
     setDocumentVisibility("visible");
@@ -133,6 +134,11 @@ function mountView() {
           template: '<button data-slot="scroll-to-bottom-stub" />',
         },
         PineCharacter: true,
+        ProjectSessionWheels: {
+          name: "ProjectSessionWheels",
+          props: ["approvalMode"],
+          template: "<div />",
+        },
         ProjectSessionComposer: {
           name: "ProjectSessionComposer",
           props: ["attachments", "authoring", "modelValue"],
@@ -154,6 +160,33 @@ function mountView() {
 }
 
 describe("ProjectSessionView file drop", () => {
+  it("switches to YOLO on the wheel at once, and tells in a hint", async () => {
+    const { wrapper } = mountView();
+    const composer = wrapper.findComponent({ name: "ProjectSessionComposer" });
+    const wheels = wrapper.findComponent({ name: "ProjectSessionWheels" });
+    const hint = () => wrapper.find('[data-slot="yolo-hint"]');
+    const pick = async (mode: string) => {
+      wheels.vm.$emit("selectApproval", mode);
+      await flushPromises();
+      expect(composer.attributes("approvalmode")).toBe(mode);
+    };
+    await pick("YOLO");
+    expect(hint().exists()).toBe(true);
+    // Going back takes the hint along, and it was not taken note of.
+    await pick("auto-approve");
+    expect(hint().exists()).toBe(false);
+
+    await pick("YOLO");
+    await wrapper.get('[data-slot="yolo-hint-dismiss"]').trigger("click");
+    await flushPromises();
+    expect(hint().exists()).toBe(false);
+    expect(composer.attributes("approvalmode")).toBe("YOLO");
+    // Told once until Pine starts again.
+    await pick("auto-approve");
+    await pick("YOLO");
+    expect(hint().exists()).toBe(false);
+  });
+
   it("reads the session approval preference without writing a default on open", async () => {
     const { wrapper } = mountView();
     const setApprovalMode = vi
@@ -342,22 +375,39 @@ describe("ProjectSessionView file drop", () => {
     wrapper.unmount();
   });
 
-  it("keeps the empty state content above the parallax background", async () => {
+  it.each([
+    ["2026-11-30T12:00:00", false],
+    ["2026-12-01T12:00:00", true],
+    ["2027-01-31T12:00:00", true],
+    ["2027-02-01T12:00:00", false],
+  ])("on %s lets it snow over the background: %s", async (now, snows) => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(now) });
+    const { wrapper } = mountView();
+    await flushPromises();
+    const background = wrapper.get('[data-slot="session-background"]');
+    expect(background.find('[data-slot="session-snow"]').exists()).toBe(snows);
+    wrapper.unmount();
+  });
+
+  it("keeps the empty state content above the background", async () => {
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: new Date("2026-06-15T12:00:00"),
+    });
     const { wrapper } = mountView();
     await flushPromises();
 
-    expect(
-      wrapper.find('[data-slot="session-parallax-background"]').exists(),
-    ).toBe(true);
+    expect(wrapper.find('[data-slot="session-background"]').exists()).toBe(
+      true,
+    );
     expect(
       wrapper
-        .get('[data-slot="session-parallax-background"]')
+        .get('[data-slot="session-background"]')
         .element.closest("transition-stub")?.parentElement,
     ).toBe(wrapper.get('[data-slot="session-transcript-region"]').element);
-    expect(wrapper.text()).toContain("不妨大胆想象");
-    expect(wrapper.text()).toContain(
-      "从一个问题、一项任务，或一个大胆的想法开始。",
-    );
+    const words = wrapper.get('[data-slot="session-welcome-words"]').text();
+    expect(words).toContain("不妨大胆想象");
+    expect(words).toContain("从一个问题、一项任务，或一个大胆的想法开始。");
     wrapper.unmount();
   });
 
@@ -396,15 +446,15 @@ describe("ProjectSessionView file drop", () => {
     vi.spyOn(sessionStore, "prompt").mockImplementation(
       () => new Promise<never>(() => {}),
     );
-    expect(
-      wrapper.find('[data-slot="session-parallax-background"]').exists(),
-    ).toBe(true);
+    expect(wrapper.find('[data-slot="session-background"]').exists()).toBe(
+      true,
+    );
 
     await wrapper.get('[data-slot="submit-new-stub"]').trigger("click");
 
-    expect(
-      wrapper.find('[data-slot="session-parallax-background"]').exists(),
-    ).toBe(false);
+    expect(wrapper.find('[data-slot="session-background"]').exists()).toBe(
+      false,
+    );
     // Not once the session exists: that takes a few frames or more.
     expect(wrapper.text()).not.toContain("不妨大胆想象");
     expect(useContentTabsStore().tabs[0]).toMatchObject({ state: "creating" });

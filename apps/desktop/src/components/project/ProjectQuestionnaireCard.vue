@@ -148,7 +148,7 @@ function cancel(): void {
       <!-- The padding keeps answers' focus rings inside the scroll area; the
         negative margin keeps the card's spacing. -->
       <CardContent
-        class="scroll-fade-y -my-1 min-h-0 overflow-y-auto overscroll-contain py-1"
+        class="scroll-fade-y -my-1 min-h-0 overflow-y-auto contain-scroll py-1"
       >
         <QuestionnaireItem
           v-for="(question, questionIndex) in questionnaire.questionnaire
@@ -185,7 +185,7 @@ function cancel(): void {
           </QuestionnaireChoices>
           <div
             v-if="selectedPreviews[questionIndex]"
-            class="scroll-fade-y mt-3 max-h-52 overflow-auto overscroll-contain rounded-lg bg-muted/60 p-3"
+            class="scroll-fade-y mt-3 max-h-52 overflow-auto contain-scroll rounded-lg bg-muted/60 p-3"
           >
             <MarkdownContent
               :source="selectedPreviews[questionIndex] ?? ''"

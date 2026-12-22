@@ -60,7 +60,6 @@ import {
   withoutRelayPrefix,
 } from "../shared/sessions";
 import { sessionMutationToolCall } from "../shared/sessionMutators";
-import { replayTodoState } from "@pine/rpiv-todo";
 import { backgroundTaskNotificationTask } from "@pine/pi-background-tasks";
 
 const SEARCH_RESULT_LIMIT = 50;
@@ -78,6 +77,7 @@ const SESSION_HEADER_READ_CONCURRENCY = 64;
 const SESSION_PARSE_CACHE_LIMIT = 4;
 
 import type { PineSessionExportDocument } from "../shared/sessionExport";
+import { restoreTodos } from "./sessionTodos";
 export type { PineSessionExportDocument } from "../shared/sessionExport";
 
 export interface PineSessionDescriptor {
@@ -909,7 +909,7 @@ export class ProjectSessionService {
                 messages.map(({ message }) => message),
               ),
               earlierArtifacts: messageArtifacts(messages.slice(0, start)),
-              todos: replayTodoState(entries),
+              ...restoreTodos(entries),
             }
           : {}),
       };

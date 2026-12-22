@@ -243,7 +243,6 @@ export default {
       modelLimits: "モデル別の上限",
       otherModels: "ここにないモデルには個別の上限はありません。",
       wholeKey: "キー全体",
-      currentModel: "現在のモデル",
       rateLimits: "レート制限",
       requestsPerMinute: "1 分あたり {count} リクエスト",
       tokensPerMinute: "1 分あたり {count} トークン",
@@ -715,6 +714,11 @@ export default {
       tools: "ツール",
     },
     sectionsLabel: "設定のセクション",
+    search: {
+      label: "設定を検索",
+      clear: "検索をクリア",
+      empty: "一致する設定はありません",
+    },
     language: "言語",
     currency: "通貨",
     currencyAuto: "システムに従う（{currency}）",
@@ -924,6 +928,8 @@ export default {
     loading: "モデルを読み込み中",
     recent: "最近使用",
     reasoning: "推論の強度",
+    reasoningFaster: "速い",
+    reasoningSmarter: "賢い",
     picker: {
       title: "モデルを選択",
       description: "設定済みのモデルを検索するか、プロバイダを追加します",
@@ -1397,6 +1403,15 @@ export default {
     removeDescription: "この設定から {name} を削除しますか？",
   },
   project: {
+    cacheLoss: {
+      switched: "{model} に切り替えました。",
+      cost: "長い会話の途中でモデルを切り替えると、次のメッセージの待ち時間と費用が大幅に増え、モデルの性能が不安定になることがあります。",
+      allowance:
+        "長い会話の途中でモデルを切り替えると、次のメッセージの待ち時間と使用量が大幅に増え、モデルの性能が不安定になることがあります。",
+      switchBack: "元のモデルに戻す",
+      confirmTitle: "{model} に切り替えますか？",
+      confirmAction: "切り替える",
+    },
     octavoUsage: {
       fast: "Octavo の利用枠が通常より速いペースで減っています。すでに {used} を使用しました。",
       low: "Octavo の利用枠は残り {left} です。",
@@ -2053,9 +2068,11 @@ export default {
         yoloConfirmDescription:
           "最新の言語モデルは大きく進歩していますが、出力は依然として予測できないことがあります。このオプションを有効にすると、取り返しのつかないデータ損失などのリスクを自己責任で負うことになります。",
         yoloConfirmAction: "有効にする",
+        yoloDontShowAgain: "今後表示しない",
+        yoloHint:
+          "YOLO を有効にしました。すべての権限制限が解除され、元に戻せないデータ損失につながる可能性があります。",
       },
       contextUsage: {
-        octavo: "Octavo の使用量",
         label: "コンテキスト使用量",
         usedTokens: "使用トークン数",
         contextWindow: "コンテキストウィンドウ",

@@ -33,6 +33,10 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
   const usageProblem = ref<AldineAccountProblem | null>(null);
   const isLoadingUsage = ref(false);
   const isPlanClosed = computed(() => usage.value?.closed === true);
+  /** An Octavo that tells no credits sells none; taken as sold until told. */
+  const hasCredits = computed(() =>
+    usage.value ? usage.value.credits !== undefined : !usageProblem.value,
+  );
   /** The plan was changed here, and Octavo does not tell of it yet. */
   const isPlanUpdating = ref(false);
   let stopListening: (() => void) | undefined;
@@ -279,6 +283,7 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
     isAvailable,
     isSignedIn,
     isPlanClosed,
+    hasCredits,
     isPlanUpdating,
     connect,
     loadUsage,

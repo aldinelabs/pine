@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Settings2Icon } from "@lucide/vue";
 import { computed, onMounted, ref, shallowRef } from "vue";
 import { useI18n } from "vue-i18n";
 import { handleError } from "@/app/errors/errorHandler";
@@ -157,6 +158,7 @@ async function save(): Promise<void> {
       :disabled="isLoading"
       @click="setOpen(true)"
     >
+      <Settings2Icon data-icon="inline-start" />
       {{ t("preferences.networkProxy.open") }}
     </Button>
   </Field>

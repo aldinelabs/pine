@@ -73,7 +73,7 @@ async function openAttachment(attachment: PineAttachment): Promise<void> {
   <div
     v-if="props.steeringMessages.length > 0"
     data-slot="staged-steering-messages"
-    class="scroll-fade-y no-scrollbar pointer-events-auto mt-8 flex max-h-64 flex-col items-end gap-2 overflow-y-auto overscroll-contain"
+    class="scroll-fade-y no-scrollbar pointer-events-auto mt-8 flex max-h-64 flex-col items-end gap-2 overflow-y-auto contain-scroll"
   >
     <div
       v-for="steeringMessage in stagedSteeringMessages"

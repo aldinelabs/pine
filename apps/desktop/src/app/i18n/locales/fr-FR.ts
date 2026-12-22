@@ -247,7 +247,6 @@ export default {
       otherModels:
         "Les modèles absents de cette liste n’ont pas de limite propre.",
       wholeKey: "Clé entière",
-      currentModel: "Modèle actuel",
       rateLimits: "Limites de débit",
       requestsPerMinute: "{count} requêtes par minute",
       tokensPerMinute: "{count} jetons par minute",
@@ -716,6 +715,11 @@ export default {
       tools: "Outils",
     },
     sectionsLabel: "Sections des réglages",
+    search: {
+      label: "Rechercher un réglage",
+      clear: "Effacer la recherche",
+      empty: "Aucun réglage correspondant",
+    },
     language: "Langue",
     currency: "Devise",
     currencyAuto: "Suivre le système ({currency})",
@@ -928,6 +932,8 @@ export default {
     loading: "Chargement des modèles",
     recent: "Utilisés récemment",
     reasoning: "Niveau de raisonnement",
+    reasoningFaster: "Plus rapide",
+    reasoningSmarter: "Plus intelligent",
     picker: {
       title: "Choisir un modèle",
       description:
@@ -1412,6 +1418,15 @@ export default {
     removeDescription: "Retirer {name} de cette configuration ?",
   },
   project: {
+    cacheLoss: {
+      switched: "Passage à {model}. ",
+      cost: "Changer de modèle au milieu d'une longue conversation peut rendre le prochain message bien plus lent et bien plus coûteux, et les performances du modèle peuvent être moins stables.",
+      allowance:
+        "Changer de modèle au milieu d'une longue conversation peut rendre le prochain message bien plus lent et bien plus gourmand en quota, et les performances du modèle peuvent être moins stables.",
+      switchBack: "Revenir au précédent",
+      confirmTitle: "Passer à {model} ?",
+      confirmAction: "Changer",
+    },
     octavoUsage: {
       fast: "Vous consommez votre quota Octavo plus vite qu’il ne se renouvelle : {used} déjà utilisés.",
       low: "Il ne reste que {left} de votre quota Octavo.",
@@ -2083,9 +2098,11 @@ export default {
         yoloConfirmDescription:
           "Même si les modèles de langage actuels ont beaucoup progressé, leurs résultats peuvent rester imprévisibles. Activer cette option signifie que vous assumez la responsabilité d'une perte de données irréversible et des autres risques possibles.",
         yoloConfirmAction: "Activer",
+        yoloDontShowAgain: "Ne plus afficher",
+        yoloHint:
+          "YOLO est activé. Ce mode lève toutes les restrictions d'autorisation, ce qui peut entraîner une perte de données irréversible.",
       },
       contextUsage: {
-        octavo: "Utilisation d’Octavo",
         label: "Utilisation du contexte",
         usedTokens: "Tokens utilisés",
         contextWindow: "Fenêtre de contexte",

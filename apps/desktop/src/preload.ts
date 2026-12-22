@@ -89,6 +89,7 @@ import {
   WECHAT_REMOTE_CHANGED_CHANNEL,
   type WeChatStatus,
 } from "./shared/wechatRemote";
+import { PERFORM_HAPTIC_CHANNEL } from "./shared/window";
 
 const pineApi: PineDesktopApi = {
   ...createPineApi({
@@ -108,6 +109,7 @@ const pineApi: PineDesktopApi = {
     },
   }),
   runtime: "desktop",
+  performHaptic: (pattern) => ipcRenderer.send(PERFORM_HAPTIC_CHANNEL, pattern),
   // Stores read their preferences while they are created, so the snapshot is
   // fetched synchronously before any renderer code runs.
   preferences: {

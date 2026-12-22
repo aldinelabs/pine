@@ -167,6 +167,18 @@ function optionNames(): string[] {
   ).map((option) => option.textContent?.trim() ?? "");
 }
 
+async function pickApprovalMode(
+  wrapper: ReturnType<typeof mountComposer>,
+  label: string,
+): Promise<void> {
+  await wrapper.get('[data-slot="approval-mode-trigger"]').trigger("click");
+  await flushPromises();
+  Array.from(document.querySelectorAll<HTMLElement>('[role="menuitemradio"]'))
+    .find((item) => item.textContent?.includes(label))
+    ?.click();
+  await flushPromises();
+}
+
 describe("ProjectSessionComposer", () => {
   it("turns a leading @ into project suggestions and chooses with Enter", async () => {
     const { wrapper, input, ensureOpen } = await mountChooser();
@@ -625,7 +637,7 @@ describe("ProjectSessionComposer", () => {
     wrapper.unmount();
   });
 
-  it("requires confirmation every time yolo mode is selected", async () => {
+  it("asks before the first switch to yolo only, until Pine starts again", async () => {
     const wrapper = mountComposer();
     const trigger = wrapper.get('[data-slot="approval-mode-trigger"]');
 
@@ -652,55 +664,109 @@ describe("ProjectSessionComposer", () => {
     expect(wrapper.emitted("update:approvalMode")).toContainEqual(["YOLO"]);
     expect(trigger.text()).toContain("干就完了");
 
-    await trigger.trigger("click");
+    await pickApprovalMode(wrapper, "自动审批");
+    await pickApprovalMode(wrapper, "干就完了");
     await flushPromises();
-    const selectedYoloOption = Array.from(
-      document.querySelectorAll<HTMLElement>('[role="menuitemradio"]'),
-    ).find((item) => item.textContent?.includes("干就完了"));
-    selectedYoloOption?.click();
-    await flushPromises();
-    expect(document.querySelector('[role="alertdialog"]')).not.toBeNull();
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull();
+    expect(wrapper.emitted("update:approvalMode")).toEqual([
+      ["YOLO"],
+      ["auto-approve"],
+      ["YOLO"],
+    ]);
 
     wrapper.unmount();
   });
 
-  it("uses discrete reasoning slider positions and keeps warning tooltips", async () => {
+  it("switches to yolo and never asks again on request", async () => {
+    const wrapper = mountComposer();
+    await pickApprovalMode(wrapper, "干就完了");
+    await flushPromises();
+    expect(wrapper.emitted("update:approvalMode")).toBeUndefined();
+    document
+      .querySelector<HTMLElement>('[data-slot="yolo-dont-show-again"]')
+      ?.click();
+    await flushPromises();
+    expect(wrapper.emitted("update:approvalMode")).toBeUndefined();
+    document
+      .querySelector<HTMLElement>('[data-slot="yolo-confirm-action"]')
+      ?.click();
+    await flushPromises();
+    expect(wrapper.emitted("update:approvalMode")).toEqual([["YOLO"]]);
+    expect(localStorage.getItem("pine.yolo-confirmation-off")).toBe("true");
+    localStorage.removeItem("pine.yolo-confirmation-off");
+    wrapper.unmount();
+  });
+
+  it("asks before a menu pick loses a long conversation's cache", async () => {
+    const note = vi.fn();
+    const lossOf = vi.fn(() => ({ model: "Claude Opus", kind: "cost" }));
+    const wrapper = mountComposer({
+      sessionId: "s1",
+      cacheLoss: { note, lossOf },
+    } as unknown as ComposerProps);
+    await flushPromises();
+    const store = useModelsStore();
+    const [sonnet] = store.models;
+    const opus = { ...sonnet, id: "claude-opus", name: "Claude Opus" };
+    store.catalog = { ...store.catalog, models: [sonnet, opus] };
+    store.setSessionSelection("s1", {
+      modelId: sonnet.id,
+      providerId: sonnet.providerId,
+      thinkingLevel: "high",
+    });
+    for (const model of store.models)
+      if (!store.isFavorite(model)) store.toggleFavorite(model);
+    const pick = async (answer: string) => {
+      await wrapper
+        .get('[data-slot="model-selector-trigger"]')
+        .trigger("click");
+      await flushPromises();
+      Array.from(
+        document.querySelectorAll<HTMLElement>('[role="menuitemradio"]'),
+      )
+        .find((item) => item.textContent?.includes("Claude Opus"))
+        ?.click();
+      await flushPromises();
+      const dialog = document.querySelector('[data-slot="cache-loss-dialog"]');
+      expect(dialog?.textContent).toContain("切换到 Claude Opus？");
+      expect(window.pine.selectModel).not.toHaveBeenCalled();
+      Array.from(dialog?.querySelectorAll("button") ?? [])
+        .find((button) => button.textContent?.trim() === answer)
+        ?.click();
+      await flushPromises();
+    };
+    await pick("取消");
+    expect(window.pine.selectModel).not.toHaveBeenCalled();
+    expect(note).not.toHaveBeenCalled();
+    await pick("切换");
+    expect(window.pine.selectModel).toHaveBeenCalledWith(
+      expect.objectContaining({ modelId: "claude-opus", sessionId: "s1" }),
+    );
+    expect(note).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "claude-opus" }),
+    );
+    wrapper.unmount();
+  });
+
+  it("sets the reasoning effort in the model menu", async () => {
     const wrapper = mountComposer({}, "high");
 
     await wrapper.get('[data-slot="model-selector-trigger"]').trigger("click");
     await flushPromises();
 
     const slider = document.querySelector<HTMLElement>(
-      '[data-slot="reasoning-effort-slider"]',
+      '[data-slot="reasoning-effort-control"] [role="slider"]',
     );
-    expect(slider).not.toBeNull();
-    const thumb = slider?.querySelector<HTMLElement>('[role="slider"]');
-    expect(thumb?.getAttribute("aria-valuemin")).toBe("0");
-    expect(thumb?.getAttribute("aria-valuemax")).toBe("2");
-    expect(thumb?.getAttribute("aria-valuenow")).toBe("1");
-    const tooltipTrigger = slider?.querySelector("[data-test-tooltip-trigger]");
-    expect(tooltipTrigger).not.toBeNull();
-    expect(tooltipTrigger).toBe(thumb);
-    expect(slider?.className).toContain("reasoning-effort-slider");
-    expect(
-      document.querySelector('[data-slot="reasoning-effort-control"]')
-        ?.textContent,
-    ).not.toContain("关闭");
-    expect(
-      document.querySelector('[data-slot="reasoning-effort-tooltip"]'),
-    ).toBeNull();
-
-    thumb?.dispatchEvent(
+    expect(slider?.getAttribute("aria-valuetext")).toBe("高");
+    slider?.dispatchEvent(
       new KeyboardEvent("keydown", { bubbles: true, key: "ArrowRight" }),
     );
     await flushPromises();
 
     expect(useModelsStore().selection?.thinkingLevel).toBe("max");
     expect(
-      document.querySelector('[data-slot="reasoning-effort-tooltip"]')
-        ?.textContent,
-    ).toContain("可能带来额外收益");
-
+      wrapper.get('[data-slot="model-selector-thinking-level"]').text(),
+    ).toContain("最大");
     wrapper.unmount();
   });
 

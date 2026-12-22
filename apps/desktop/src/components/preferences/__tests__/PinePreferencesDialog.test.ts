@@ -3,7 +3,7 @@ import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { APP_LOCALE_STORAGE_KEY, createAppI18n } from "@/app/i18n";
 import { ToggleGroup } from "@/components/ui/toggle-group";
-import { Select } from "@/components/ui/select";
+import { Select, SelectItem } from "@/components/ui/select";
 import { DEFAULT_AUTO_APPROVAL_SETTINGS } from "@/shared/preferences";
 import type { PineModelCatalog } from "@/shared/models";
 import { createDefaultPineUserProfile } from "@/shared/userProfile";
@@ -120,11 +120,44 @@ function mountDialog(options: { attachTo?: HTMLElement } = {}) {
 /** Switches the settings dialog to one of its left-rail categories. */
 async function openSection(wrapper: VueWrapper, label: string): Promise<void> {
   const tab = wrapper
-    .findAll('[data-slot="item"]')
+    .findAll('[data-slot="branched-menu-item"]')
     .find((candidate) => candidate.text().includes(label));
   if (!tab) throw new Error(`Missing preferences section: ${label}`);
   await tab.trigger("click");
   await flushPromises();
+}
+
+/** The group headings of the open section. */
+function groupsOnPage(wrapper: VueWrapper): string[] {
+  return wrapper
+    .findAll('[data-slot="field-legend"]')
+    .map((legend) => legend.text());
+}
+
+/** The groups the menu lists under the open section. */
+function groupsInMenu(wrapper: VueWrapper): string[] {
+  const { id } = wrapper.get(
+    '[data-slot="branched-menu-item"][aria-current="true"]',
+  ).element;
+  return wrapper
+    .findAll(`[aria-labelledby="${id}"] [data-slot="branched-menu-entry"]`)
+    .map((entry) => entry.text());
+}
+
+/** The dropdown whose trigger is named by the element with this id. */
+function selectLabelledBy(wrapper: VueWrapper, id: string) {
+  const select = wrapper
+    .findAllComponents(Select)
+    .find((candidate) => candidate.find(`[aria-labelledby="${id}"]`).exists());
+  if (!select) throw new Error(`Missing select: ${id}`);
+  return select;
+}
+
+/** Closed dropdowns keep their options outside the document. */
+function selectOption(wrapper: VueWrapper, value: string) {
+  return wrapper
+    .findAllComponents(SelectItem)
+    .find((option) => option.props("value") === value);
 }
 
 describe("PinePreferencesDialog", () => {
@@ -182,7 +215,9 @@ describe("PinePreferencesDialog", () => {
   it("offers remote control only where the window can host browser access", async () => {
     installPineApi("darwin");
     const sectionLabels = (wrapper: VueWrapper) =>
-      wrapper.findAll('[data-slot="item"]').map((item) => item.text());
+      wrapper
+        .findAll('[data-slot="branched-menu-item"]')
+        .map((item) => item.text());
     const withoutHost = mountDialog().wrapper;
     expect(sectionLabels(withoutHost)).not.toContain("远程控制");
     withoutHost.unmount();
@@ -212,7 +247,7 @@ describe("PinePreferencesDialog", () => {
     const { wrapper } = mountDialog();
     const labels = wrapper
       .get("nav")
-      .findAll('[data-slot="item"]')
+      .findAll('[data-slot="branched-menu-item"]')
       .map((item) => item.text());
     expect(labels.at(-1)).toBe("关于");
     await openSection(wrapper, "关于");
@@ -333,7 +368,9 @@ describe("PinePreferencesDialog", () => {
     // Opening reloads models; the catalog is not what this test covers.
     vi.spyOn(useModelsStore(pinia), "load").mockResolvedValue(undefined);
     const current = () =>
-      wrapper.get('[data-slot="item"][aria-current="true"]').text();
+      wrapper
+        .get('[data-slot="branched-menu-item"][aria-current="true"]')
+        .text();
 
     (wrapper.vm as unknown as { open(section: string): void }).open("projects");
     await flushPromises();
@@ -342,6 +379,129 @@ describe("PinePreferencesDialog", () => {
     (wrapper.vm as unknown as { open(section: string): void }).open("general");
     await flushPromises();
     expect(current()).toContain("通用");
+  });
+
+  it("branches each section's groups off it and marks the one picked", async () => {
+    installPineApi("darwin");
+    const { wrapper } = mountDialog();
+    const entries = () => wrapper.findAll('[data-slot="branched-menu-entry"]');
+    const current = () => wrapper.get('[aria-current="location"]').text();
+    await openSection(wrapper, "通用");
+    // Opened at its top, a section is at its first group.
+    expect(current()).toBe("界面");
+
+    const reading = entries().find((entry) => entry.text() === "阅读");
+    await reading?.trigger("click");
+    await flushPromises();
+    expect(
+      wrapper
+        .get('[data-slot="branched-menu-item"][aria-current="true"]')
+        .text(),
+    ).toBe("外观");
+    expect(current()).toBe("阅读");
+
+    // The menu lists every group its section shows, and no other.
+    for (const section of ["通用", "外观", "模型", "智能体", "关于"]) {
+      await openSection(wrapper, section);
+      expect(groupsInMenu(wrapper)).toEqual(groupsOnPage(wrapper));
+    }
+    wrapper.unmount();
+  });
+
+  it("lists the groups Octavo has for the account and key there are", async () => {
+    installPineApi("darwin");
+    const { wrapper } = mountDialog();
+    await openSection(wrapper, "Octavo");
+    const expectGroups = async (groups: string[]) => {
+      await flushPromises();
+      expect(groupsOnPage(wrapper)).toEqual(groups);
+      expect(groupsInMenu(wrapper)).toEqual(groups);
+    };
+    const account = useAldineAccountStore();
+    account.status = { state: "signed-out" };
+    await expectGroups(["Aldine 账户"]);
+
+    account.status = { state: "signed-in" };
+    account.usageProblem = null;
+    await expectGroups(["Aldine 账户", "套餐", "用量包", "可用模型"]);
+
+    // An Octavo that tells no credits sells none.
+    account.usage = { plan: "free", windows: [], subscription: null };
+    await expectGroups(["Aldine 账户", "套餐", "可用模型"]);
+
+    useModelsStore().catalog = {
+      providers: [
+        {
+          id: "octavo",
+          name: "Octavo",
+          configured: true,
+          isCustom: false,
+          modelCount: 0,
+          authMethods: [{ type: "api_key", label: "Octavo API key" }],
+        },
+      ],
+      models: [],
+      imageModels: [],
+      videoModels: [],
+      decisionsModels: [],
+      selection: null,
+      imageSelection: null,
+      videoSelection: null,
+    } as unknown as PineModelCatalog;
+    await expectGroups([
+      "Aldine 账户",
+      "套餐",
+      "可用模型",
+      "密钥",
+      "使用情况",
+      "可用模型",
+    ]);
+    wrapper.unmount();
+  });
+
+  it("finds a setting from the search box and opens its section", async () => {
+    installPineApi("darwin");
+    const { wrapper } = mountDialog();
+    const search = wrapper.get<HTMLInputElement>(
+      '[data-testid="pine-preferences-search"]',
+    );
+    const results = () =>
+      wrapper
+        .findAll('[data-slot="settings-search-result"]')
+        .map((result) => result.text());
+
+    await search.setValue("沉浸");
+    expect(results()).toEqual([]);
+    expect(wrapper.get("nav").text()).toContain("没有匹配的设置");
+
+    await search.setValue("上下文压缩策略");
+    expect(results()[0]).toContain("智能体");
+    await search.trigger("keydown", { key: "Enter", isComposing: true });
+    expect(wrapper.find('[data-testid="tool-groups"]').exists()).toBe(false);
+    await search.trigger("keydown", { key: "Enter" });
+    await flushPromises();
+    expect(wrapper.find('[data-testid="tool-groups"]').exists()).toBe(true);
+
+    await wrapper.get('[aria-label="清除搜索"]').trigger("click");
+    expect(search.element.value).toBe("");
+    expect(
+      wrapper
+        .get('[data-slot="branched-menu-item"][aria-current="true"]')
+        .text(),
+    ).toBe("智能体");
+    wrapper.unmount();
+  });
+
+  it("leaves settings this platform lacks out of the search", async () => {
+    installPineApi("linux");
+    const { wrapper } = mountDialog();
+    await wrapper
+      .get('[data-testid="pine-preferences-search"]')
+      .setValue("微信");
+    expect(
+      wrapper.findAll('[data-slot="settings-search-result"]'),
+    ).toHaveLength(0);
+    wrapper.unmount();
   });
 
   it("starts each section at its top", async () => {
@@ -707,9 +867,11 @@ describe("PinePreferencesDialog", () => {
       .get('[data-testid="pine-web-service-button"]')
       .trigger("click");
     await wrapper.get('input[type="password"]').setValue("for-parallel");
-    await wrapper
-      .get('[data-testid="pine-web-provider-tinyfish"]')
-      .trigger("click");
+    selectLabelledBy(wrapper, "pine-web-service-provider").vm.$emit(
+      "update:modelValue",
+      "tinyfish",
+    );
+    await flushPromises();
     const input = wrapper.get<HTMLInputElement>('input[type="password"]');
     expect(input.element.value).toBe("");
     expect(input.attributes("placeholder")).toBe("已添加密钥，留空则保留");
@@ -732,12 +894,10 @@ describe("PinePreferencesDialog", () => {
     await openSection(wrapper, "智能体");
     const open = () =>
       wrapper.get('[data-testid="pine-web-service-button"]').trigger("click");
-    const octavo = () =>
-      wrapper.get('[data-testid="pine-web-provider-octavo"]');
     const statusText = () =>
       wrapper.get('[data-testid="pine-web-service-status"]').text();
     await open();
-    expect(octavo().attributes("disabled")).toBeDefined();
+    expect(selectOption(wrapper, "octavo")?.props("disabled")).toBe(true);
     expect(
       wrapper.find('[data-testid="pine-web-octavo-sign-in"]').exists(),
     ).toBe(true);
@@ -745,7 +905,12 @@ describe("PinePreferencesDialog", () => {
     account.status = { state: "signed-in" };
     await flushPromises();
     expect(statusText()).toBe("正在使用 Parallel。");
-    await octavo().trigger("click");
+    expect(selectOption(wrapper, "octavo")?.props("disabled")).toBe(false);
+    selectLabelledBy(wrapper, "pine-web-service-provider").vm.$emit(
+      "update:modelValue",
+      "octavo",
+    );
+    await flushPromises();
     expect(wrapper.find('input[type="password"]').exists()).toBe(false);
     await wrapper.get("form").trigger("submit");
     await vi.waitFor(() =>
@@ -758,9 +923,11 @@ describe("PinePreferencesDialog", () => {
     await flushPromises();
     expect(statusText()).toContain("登录 Aldine 账户");
     await open();
-    await wrapper
-      .get('[data-testid="pine-web-provider-parallel"]')
-      .trigger("click");
+    selectLabelledBy(wrapper, "pine-web-service-provider").vm.$emit(
+      "update:modelValue",
+      "parallel",
+    );
+    await flushPromises();
     await wrapper.get("form").trigger("submit");
     await vi.waitFor(() => expect(statusText()).toBe("正在使用 Parallel。"));
   });
@@ -773,9 +940,8 @@ describe("PinePreferencesDialog", () => {
     await wrapper
       .get('[data-testid="pine-web-service-button"]')
       .trigger("click");
-    expect(
-      wrapper.find('[data-testid="pine-web-provider-octavo"]').exists(),
-    ).toBe(false);
+    expect(selectOption(wrapper, "parallel")).toBeDefined();
+    expect(selectOption(wrapper, "octavo")).toBeUndefined();
   });
 
   it("opens the shared model picker in utility mode", async () => {
@@ -887,23 +1053,20 @@ describe("PinePreferencesDialog", () => {
     );
 
     expect(form.find('button[type="submit"]').exists()).toBe(false);
-    expect(wrapper.text()).toContain("冷静专业");
 
-    const [styleGroup, backgroundGroup, workStyleGroup] = wrapper
-      .findAllComponents(ToggleGroup)
-      .filter((group) =>
-        [
-          "pine-user-profile-style-label",
-          "pine-user-profile-background-label",
-          "pine-user-profile-work-style-label",
-        ].includes(group.attributes("aria-labelledby") ?? ""),
-      );
+    const [styleGroup, backgroundGroup, workStyleGroup] = [
+      "pine-user-profile-style-label",
+      "pine-user-profile-background-label",
+      "pine-user-profile-work-style-label",
+    ].map((id) =>
+      wrapper.getComponent<typeof ToggleGroup>(`[aria-labelledby="${id}"]`),
+    );
 
     // Neutral is the default style.
-    expect(styleGroup?.props("modelValue")).toBe("neutral");
-    expect(backgroundGroup?.props("modelValue")).toBe("general-user");
+    expect(styleGroup.props("modelValue")).toBe("neutral");
+    expect(backgroundGroup.props("modelValue")).toBe("general-user");
     // Full takeover is the default work style.
-    expect(workStyleGroup?.props("modelValue")).toBe("takeover");
+    expect(workStyleGroup.props("modelValue")).toBe("takeover");
     expect(wrapper.text()).toContain("无需另开文件对照");
 
     await nickname.setValue("  小 Pine  ");
@@ -913,9 +1076,9 @@ describe("PinePreferencesDialog", () => {
     await form
       .get("#pine-user-profile-instructions")
       .setValue("先给出结论，再解释关键原因。");
-    styleGroup?.vm.$emit("update:modelValue", "calm-professional");
-    backgroundGroup?.vm.$emit("update:modelValue", "professional-user");
-    workStyleGroup?.vm.$emit("update:modelValue", "collaborate");
+    styleGroup.vm.$emit("update:modelValue", "calm-professional");
+    backgroundGroup.vm.$emit("update:modelValue", "professional-user");
+    workStyleGroup.vm.$emit("update:modelValue", "collaborate");
     await wrapper.vm.$nextTick();
 
     await vi.waitFor(() =>
@@ -1109,14 +1272,10 @@ describe("PinePreferencesDialog", () => {
       ),
     );
     await openSection(wrapper, "自定义");
-    const styleGroup = wrapper
-      .findAllComponents(ToggleGroup)
-      .find(
-        (group) =>
-          group.attributes("aria-labelledby") ===
-          "pine-user-profile-style-label",
-      );
-    expect(styleGroup?.props("disabled")).toBeFalsy();
+    const styleGroup = wrapper.getComponent<typeof ToggleGroup>(
+      '[aria-labelledby="pine-user-profile-style-label"]',
+    );
+    expect(styleGroup.props("disabled")).toBeFalsy();
   });
 
   it("applies and persists language and theme selections", async () => {
@@ -1127,9 +1286,7 @@ describe("PinePreferencesDialog", () => {
       ?.vm.$emit("update:modelValue", "en-US");
     await wrapper.vm.$nextTick();
     await openSection(wrapper, "Appearance");
-    wrapper
-      .findAllComponents(ToggleGroup)[0]
-      ?.vm.$emit("update:modelValue", "dark");
+    wrapper.findAllComponents(Select)[0]?.vm.$emit("update:modelValue", "dark");
     await wrapper.vm.$nextTick();
 
     expect(i18n.global.locale.value).toBe("en-US");
@@ -1149,16 +1306,13 @@ describe("PinePreferencesDialog", () => {
     await vi.waitFor(() =>
       expect(getContextCompactionStrategy).toHaveBeenCalled(),
     );
-    const group = wrapper
-      .findAllComponents(ToggleGroup)
-      .find(
-        (candidate) =>
-          candidate.attributes("aria-labelledby") ===
-          "pine-context-compaction-strategy-setting",
-      );
+    const group = selectLabelledBy(
+      wrapper,
+      "pine-context-compaction-strategy-setting",
+    );
 
-    expect(group?.props("modelValue")).toBe("recommended");
-    group?.vm.$emit("update:modelValue", "passive");
+    expect(group.props("modelValue")).toBe("recommended");
+    group.vm.$emit("update:modelValue", "passive");
 
     await vi.waitFor(() =>
       expect(setContextCompactionStrategy).toHaveBeenCalledWith({
@@ -1174,17 +1328,14 @@ describe("PinePreferencesDialog", () => {
     await vi.waitFor(() =>
       expect(getContextCompactionRoute).toHaveBeenCalled(),
     );
-    const group = wrapper
-      .findAllComponents(ToggleGroup)
-      .find(
-        (candidate) =>
-          candidate.attributes("aria-labelledby") ===
-          "pine-context-compaction-route-setting",
-      );
+    const group = selectLabelledBy(
+      wrapper,
+      "pine-context-compaction-route-setting",
+    );
 
-    expect(group?.props("modelValue")).toBe("model");
-    expect(group?.text()).toContain("语义化算法（Beta）");
-    group?.vm.$emit("update:modelValue", "semantic");
+    expect(group.props("modelValue")).toBe("model");
+    expect(selectOption(wrapper, "semantic")).toBeDefined();
+    group.vm.$emit("update:modelValue", "semantic");
 
     await vi.waitFor(() =>
       expect(setContextCompactionRoute).toHaveBeenCalledWith({

@@ -245,7 +245,6 @@ export default {
       modelLimits: "Limits pro Modell",
       otherModels: "Hier nicht aufgeführte Modelle haben kein eigenes Limit.",
       wholeKey: "Gesamter Schlüssel",
-      currentModel: "Aktuelles Modell",
       rateLimits: "Ratenlimits",
       requestsPerMinute: "{count} Anfragen pro Minute",
       tokensPerMinute: "{count} Token pro Minute",
@@ -719,6 +718,11 @@ export default {
       tools: "Werkzeuge",
     },
     sectionsLabel: "Einstellungsbereiche",
+    search: {
+      label: "Einstellungen suchen",
+      clear: "Suche löschen",
+      empty: "Keine passenden Einstellungen",
+    },
     language: "Sprache",
     currency: "Währung",
     currencyAuto: "System folgen ({currency})",
@@ -928,6 +932,8 @@ export default {
     loading: "Modelle werden geladen",
     recent: "Zuletzt verwendet",
     reasoning: "Denkaufwand",
+    reasoningFaster: "Schneller",
+    reasoningSmarter: "Gründlicher",
     picker: {
       title: "Modell auswählen",
       description:
@@ -1416,6 +1422,15 @@ export default {
     removeDescription: "{name} aus dieser Konfiguration entfernen?",
   },
   project: {
+    cacheLoss: {
+      switched: "Zu {model} gewechselt. ",
+      cost: "Ein Modellwechsel mitten in einer langen Unterhaltung kann die nächste Nachricht deutlich verlangsamen und verteuern, und das Modell arbeitet womöglich weniger zuverlässig.",
+      allowance:
+        "Ein Modellwechsel mitten in einer langen Unterhaltung kann die nächste Nachricht deutlich verlangsamen und viel mehr Kontingent verbrauchen, und das Modell arbeitet womöglich weniger zuverlässig.",
+      switchBack: "Zurückwechseln",
+      confirmTitle: "Zu {model} wechseln?",
+      confirmAction: "Wechseln",
+    },
     octavoUsage: {
       fast: "Ihr Octavo-Kontingent wird schneller verbraucht, als es sich erneuert: Bereits {used} sind aufgebraucht.",
       low: "Von Ihrem Octavo-Kontingent sind nur noch {left} übrig.",
@@ -2087,9 +2102,11 @@ export default {
         yoloConfirmDescription:
           "Auch wenn moderne Sprachmodelle deutlich besser geworden sind, können ihre Ergebnisse weiterhin unvorhersehbar sein. Wenn Sie diese Option aktivieren, übernehmen Sie die Verantwortung für unwiderruflichen Datenverlust und andere mögliche Risiken.",
         yoloConfirmAction: "Aktivieren",
+        yoloDontShowAgain: "Nicht mehr anzeigen",
+        yoloHint:
+          "YOLO ist aktiviert. Es hebt alle Berechtigungsbeschränkungen auf. Das kann zu unwiderruflichem Datenverlust führen.",
       },
       contextUsage: {
-        octavo: "Octavo-Nutzung",
         label: "Kontextauslastung",
         usedTokens: "Verbrauchte Token",
         contextWindow: "Kontextfenster",

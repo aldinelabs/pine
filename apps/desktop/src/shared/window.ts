@@ -17,6 +17,7 @@ export const PLAN_WINDOW_RESIZE_CHANNEL = "window:plan-resize" as const;
 export const COMMIT_WINDOW_RESIZE_CHANNEL = "window:commit-resize" as const;
 export const WINDOW_RESIZE_STARTED_CHANNEL = "window:resize-started" as const;
 export const SET_THEME_SOURCE_CHANNEL = "window:set-theme-source" as const;
+export const PERFORM_HAPTIC_CHANNEL = "window:perform-haptic" as const;
 export const GET_APP_VERSION_CHANNEL = "app:get-version" as const;
 export const OPEN_EXTERNAL_URL_CHANNEL = "shell:open-external" as const;
 
@@ -47,6 +48,15 @@ export type PineThemeSource = "system" | "light" | "dark";
 
 export function isPineThemeSource(value: unknown): value is PineThemeSource {
   return value === "system" || value === "light" || value === "dark";
+}
+
+/** Passing an option, or the stronger one of reaching another level. */
+export type PineHapticPattern = "option" | "level";
+
+export function isPineHapticPattern(
+  value: unknown,
+): value is PineHapticPattern {
+  return value === "option" || value === "level";
 }
 
 /** The project list is a fixed-size window. */
@@ -144,6 +154,8 @@ export interface PineWindowApi {
   ) => Promise<import("./usage").UsageReport>;
   installUpdate?: () => Promise<import("./updates").InstallUpdateResult>;
   openExternalUrl: (url: string) => Promise<void>;
+  /** Taps a Mac's trackpad under the finger; the desktop app only. */
+  performHaptic?: (pattern: PineHapticPattern) => void;
   platform: PinePlatform;
   /** Tells the main process the app's language, for its native dialogs. */
   setAppLocale: (locale: string) => void;

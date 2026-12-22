@@ -42,7 +42,11 @@ import {
   EXPORT_SESSION_CHANNEL,
   type ExportSessionResult,
 } from "../../shared/sessions";
-import { OPEN_EXTERNAL_URL_CHANNEL } from "../../shared/window";
+import {
+  isPineHapticPattern,
+  OPEN_EXTERNAL_URL_CHANNEL,
+  PERFORM_HAPTIC_CHANNEL,
+} from "../../shared/window";
 import { WORKBENCH_STATE_RESPONSE_CHANNEL } from "../../shared/workbench";
 import type { PineCore } from "../core/pineCore";
 import { inspectAttachmentPaths } from "../core/requests/files";
@@ -50,6 +54,7 @@ import {
   ArtifactVersionRequestSchema,
   ProjectSessionRequestSchema,
 } from "../core/requestSchemas";
+import { performHaptic } from "../haptics";
 import { ProjectEntryReferenceSchema } from "../projectFileOperations";
 import {
   startPresentedFileDrag,
@@ -133,6 +138,10 @@ export function registerNativeIpc(
 
   ipcMain.on(WORKBENCH_STATE_RESPONSE_CHANNEL, (event, response: unknown) => {
     core.workbenchStateRequests.respond(event.sender.id, response);
+  });
+
+  ipcMain.on(PERFORM_HAPTIC_CHANNEL, (_event, pattern: unknown) => {
+    if (isPineHapticPattern(pattern)) performHaptic(pattern);
   });
 
   ipcMain.handle(OPEN_EXTERNAL_URL_CHANNEL, async (_event, url: unknown) => {

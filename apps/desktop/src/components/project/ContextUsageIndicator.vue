@@ -1,14 +1,10 @@
 <script setup lang="ts">
-import { ChevronRightIcon } from "@lucide/vue";
 import { useIntervalFn, useNow } from "@vueuse/core";
 import { storeToRefs } from "pinia";
 import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { handleError } from "@/app/errors/errorHandler";
 import HelpGuideButton from "@/components/help/HelpGuideButton.vue";
-import OctavoAllowanceSummary from "@/components/octavo/OctavoAllowanceSummary.vue";
-import OctavoLimitsMenu from "@/components/octavo/OctavoLimitsMenu.vue";
-import OctavoUsageBar from "@/components/octavo/OctavoUsageBar.vue";
 import UsageRing from "@/components/UsageRing.vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,28 +17,21 @@ import {
 } from "@/components/ui/popover";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
-import { useOctavoResetFormat } from "@/composables/useOctavoResetFormat";
+import CometDial from "@/components/vue-bits/CometDial.vue";
 import { isDeepSeekModel, isDeepSeekPeakTime } from "@/lib/deepseekPeakHours";
 import { formatTokenCount } from "@/lib/format-token-count";
 import {
-  findOctavoModelBudget,
   OCTAVO_ACCOUNT_PROVIDER_ID,
   OCTAVO_PROVIDER_ID,
-  type OctavoLimit,
 } from "@/shared/octavo";
-import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useAppearanceStore } from "@/stores/appearance";
 import { useCurrencyStore } from "@/stores/currency";
 import { useModelsStore } from "@/stores/models";
-import { octavoUsedPercent, useOctavoStore } from "@/stores/octavo";
 import { useSessionStore } from "@/stores/session";
 
-const { t } = useI18n();
-const { formatResetFull, formatResetShort, formatWindow } =
-  useOctavoResetFormat();
+const { locale, t } = useI18n();
 const sessionStore = useSessionStore();
 const { activeSession, contextUsage: usage } = storeToRefs(sessionStore);
 const currencyStore = useCurrencyStore();
@@ -53,36 +42,14 @@ const isCompacting = ref(false);
 const DIVIDER_CLASS =
   "bg-border/50 -mx-1.5 my-1.5 data-[orientation=horizontal]:w-auto";
 const isOpen = ref(false);
+/** The labels are short enough for a narrower popover. */
+const isCompactScript = computed(() => /^(zh|ja|ko)/.test(locale.value));
 
 onMounted(() => {
   void currencyStore.load();
-  void accountStore.connect();
 });
 
 const modelsStore = useModelsStore();
-const octavoStore = useOctavoStore();
-const accountStore = useAldineAccountStore();
-const usesAccount = computed(
-  () =>
-    modelsStore.selectionFor(activeSession.value?.id)?.providerId ===
-    OCTAVO_ACCOUNT_PROVIDER_ID,
-);
-watch(
-  [isOpen, usesAccount, () => accountStore.isSignedIn],
-  ([open, account]) => {
-    if (open && account) void accountStore.loadUsage();
-  },
-);
-/** Octavo's limit only concerns a conversation that spends from it. */
-const usesOctavo = computed(
-  () =>
-    modelsStore.selectionFor(activeSession.value?.id)?.providerId ===
-    OCTAVO_PROVIDER_ID,
-);
-watch([isOpen, usesOctavo], ([open, octavo]) => {
-  if (open && octavo) void octavoStore.load();
-});
-
 const now = useNow({
   scheduler: (callback) => useIntervalFn(callback, 15_000),
 });
@@ -92,97 +59,13 @@ const now = useNow({
  */
 const isPeakTime = computed(() => {
   const sessionId = activeSession.value?.id;
+  const { providerId, modelId } = modelsStore.selectionFor(sessionId) ?? {};
   return (
-    !usesAccount.value &&
-    !usesOctavo.value &&
-    isDeepSeekModel(
-      modelsStore.selectionFor(sessionId)?.modelId,
-      modelsStore.selectedModelFor(sessionId)?.name,
-    ) &&
+    providerId !== OCTAVO_ACCOUNT_PROVIDER_ID &&
+    providerId !== OCTAVO_PROVIDER_ID &&
+    isDeepSeekModel(modelId, modelsStore.selectedModelFor(sessionId)?.name) &&
     isDeepSeekPeakTime(now.value)
   );
-});
-
-/**
- * Every limit this conversation's requests count towards. Among equally used
- * ones the earlier is shown: the key's own stop every model, and the window
- * that resets last holds it back longest.
- */
-const octavoLimits = computed(() => {
-  const { modelBudgets = [], budgetWindows = [] } = octavoStore.usage ?? {};
-  const total = octavoStore.totalLimit;
-  const modelId = modelsStore.selectionFor(activeSession.value?.id)?.modelId;
-  const budget = modelId
-    ? findOctavoModelBudget(modelBudgets, modelId)
-    : undefined;
-  const limits: { name: string; limit: OctavoLimit; isModel?: boolean }[] = [];
-  if (total)
-    limits.push({ name: t("preferences.octavo.wholeKey"), limit: total });
-  for (const window of [...budgetWindows].sort((a, b) =>
-    (b.resetAt ?? "").localeCompare(a.resetAt ?? ""),
-  ))
-    limits.push({
-      name: t("preferences.octavo.window", {
-        period: formatWindow(window.resetPeriod),
-      }),
-      limit: window,
-    });
-  if (budget)
-    limits.push({
-      name: t("preferences.octavo.currentModel"),
-      limit: budget,
-      isModel: true,
-    });
-  return limits;
-});
-
-/** The limit nearest to being used up; undefined when none applies here. */
-const octavoShown = computed(() => {
-  const used = ({ limit }: { limit: OctavoLimit }) =>
-    octavoUsedPercent(limit.spent, limit.limit);
-  return [...octavoLimits.value].sort((a, b) => used(b) - used(a))[0];
-});
-const octavoShownLimit = computed(() => octavoShown.value?.limit);
-
-/** What the row shows; the amount used and the limit are of the same thing. */
-const octavoFigures = computed(() => {
-  const current = octavoStore.usage;
-  if (!current) return null;
-  const shown = octavoShownLimit.value;
-  const { spent, resetPeriod, resetAt } = shown ?? current;
-  const isTotalAlone =
-    octavoLimits.value.length === 1 && shown === octavoStore.totalLimit;
-  const details = [
-    isTotalAlone ? undefined : octavoShown.value?.name,
-    // Without a limit on the key its date resets nothing shown here.
-    shown || !octavoStore.hasOnlyModelBudgets
-      ? formatResetShort(resetAt)
-      : undefined,
-  ];
-  return {
-    spent,
-    limit: shown?.limit,
-    resetPeriod,
-    resetAt,
-    isLimitReached:
-      shown !== undefined && octavoUsedPercent(spent, shown.limit) >= 100,
-    details: details.filter(Boolean).join(" · "),
-  };
-});
-
-/** The separate limits that open from the block, unless it shows them all. */
-const octavoMenu = computed(() => {
-  const { modelBudgets = [], budgetWindows = [] } = octavoStore.usage ?? {};
-  const total =
-    octavoShownLimit.value === octavoStore.totalLimit
-      ? undefined
-      : octavoStore.totalLimit;
-  const isRepeat =
-    modelBudgets.length === 0 &&
-    budgetWindows.length <= (octavoStore.totalLimit ? 0 : 1);
-  return isRepeat
-    ? undefined
-    : { budgets: modelBudgets, windows: budgetWindows, total };
 });
 
 /** Integer percentage shown next to the ring; ? while unknown. */
@@ -209,12 +92,12 @@ const limitReached = computed(
   () => costPercent.value != null && costPercent.value >= 100,
 );
 
-const usageToneClass = computed(() => {
-  const percent = usage.value?.percent;
-  return (percent != null && percent >= 80) || limitReached.value
-    ? "text-destructive"
-    : "text-muted-foreground";
-});
+const isUsageHigh = computed(
+  () => (usage.value?.percent ?? 0) >= 80 || limitReached.value,
+);
+const usageToneClass = computed(() =>
+  isUsageHigh.value ? "text-destructive" : "text-muted-foreground",
+);
 
 /** The limit as typed, in the display currency. */
 function draftFor(limitUsd: number | null): string {
@@ -264,12 +147,6 @@ const contextWindowText = computed(() =>
   usage.value
     ? formatTokenCount(usage.value.contextWindow)
     : t("project.composer.contextUsage.unknown"),
-);
-
-const precisePercentText = computed(() =>
-  usage.value?.percent == null
-    ? t("project.composer.contextUsage.unknown")
-    : `${usage.value.percent.toFixed(1)}%`,
 );
 
 const costText = computed(() =>
@@ -403,7 +280,8 @@ async function compactContext(): Promise<void> {
     <PopoverContent
       side="top"
       align="start"
-      class="w-72 gap-0 p-1.5"
+      class="max-h-(--reka-popover-content-available-height) gap-0 overflow-y-auto p-1.5"
+      :class="isCompactScript ? 'w-64' : 'w-70'"
       @open-auto-focus.prevent
     >
       <!-- Laid out like the approval menu: the dividers run edge to edge and
@@ -420,24 +298,27 @@ async function compactContext(): Promise<void> {
         <Separator :class="DIVIDER_CLASS" />
       </template>
       <Field data-testid="context-section" class="gap-2 p-2.5">
-        <div class="flex items-baseline justify-between gap-4">
-          <FieldTitle>
-            {{ t("project.composer.contextUsage.label") }}
-          </FieldTitle>
-          <span
-            class="text-lg font-semibold tabular-nums"
-            :class="usageToneClass"
-          >
-            {{ precisePercentText }}
-          </span>
-        </div>
-        <Progress :model-value="usageFraction * 100" class="h-1.5" />
+        <FieldTitle>
+          {{ t("project.composer.contextUsage.label") }}
+        </FieldTitle>
+        <CometDial
+          :value="usage?.percent ?? null"
+          :decimals="1"
+          :size="132"
+          :thickness="9"
+          :bounce="0.3"
+          :label="t('project.composer.contextUsage.label')"
+          :unknown="t('project.composer.contextUsage.unknown')"
+          :accent="isUsageHigh ? 'currentColor' : 'var(--primary)'"
+          class="-my-1 self-center"
+          :class="isUsageHigh ? 'text-destructive' : ''"
+        />
         <dl class="flex flex-col gap-1">
-          <div class="flex items-baseline justify-between gap-4">
+          <div class="flex items-baseline justify-between gap-2">
             <dt class="text-muted-foreground">
               {{ t("project.composer.contextUsage.usedTokens") }}
             </dt>
-            <dd class="font-medium tabular-nums">
+            <dd class="shrink-0 font-medium tabular-nums">
               {{ usedTokensText }}
               <span class="text-muted-foreground font-normal">
                 / {{ contextWindowText }}
@@ -446,7 +327,7 @@ async function compactContext(): Promise<void> {
           </div>
           <div
             v-if="usage?.cacheHitRate != null"
-            class="flex items-baseline justify-between gap-4"
+            class="flex items-baseline justify-between gap-2"
           >
             <dt class="text-muted-foreground">
               {{ t("project.composer.contextUsage.cacheHitRate") }}
@@ -484,7 +365,7 @@ async function compactContext(): Promise<void> {
       <Separator :class="DIVIDER_CLASS" />
 
       <Field data-testid="cost-section" class="gap-2 p-2.5">
-        <div class="flex items-baseline justify-between gap-4">
+        <div class="flex items-baseline justify-between gap-2">
           <FieldTitle class="block min-w-0 truncate">
             {{ t("project.composer.contextUsage.cost") }}
           </FieldTitle>
@@ -575,100 +456,6 @@ async function compactContext(): Promise<void> {
           </div>
         </div>
       </Field>
-
-      <template v-if="usesAccount">
-        <Separator :class="DIVIDER_CLASS" />
-
-        <Field data-testid="octavo-allowance-section" class="p-2.5">
-          <OctavoAllowanceSummary />
-        </Field>
-      </template>
-
-      <template v-if="usesOctavo">
-        <Separator :class="DIVIDER_CLASS" />
-
-        <Field data-testid="octavo-section" class="gap-2 p-2.5">
-          <component
-            :is="octavoMenu ? OctavoLimitsMenu : 'div'"
-            v-bind="
-              octavoMenu ?? {
-                class: 'flex flex-col gap-2',
-              }
-            "
-          >
-            <span class="flex w-full items-center gap-2">
-              <span
-                class="flex min-w-0 flex-1 items-baseline justify-between gap-4"
-              >
-                <FieldTitle class="block min-w-0 truncate">
-                  {{ t("project.composer.contextUsage.octavo") }}
-                </FieldTitle>
-                <span
-                  v-if="octavoFigures"
-                  data-testid="octavo-usage-amount"
-                  class="shrink-0 font-medium whitespace-nowrap tabular-nums"
-                  :class="
-                    octavoFigures.isLimitReached ? 'text-destructive' : ''
-                  "
-                >
-                  {{ currencyStore.format(octavoFigures.spent, 2) }}
-                  <span
-                    v-if="
-                      octavoFigures.limit != null ||
-                      !octavoStore.hasOnlyModelBudgets
-                    "
-                    class="text-muted-foreground font-normal"
-                  >
-                    /
-                    {{
-                      octavoFigures.limit == null
-                        ? t("preferences.octavo.noLimit")
-                        : currencyStore.format(octavoFigures.limit, 2)
-                    }}
-                  </span>
-                </span>
-                <Skeleton v-else-if="!octavoStore.problem" class="h-5 w-24" />
-              </span>
-              <ChevronRightIcon
-                v-if="octavoMenu"
-                class="-mr-[5px] size-4 shrink-0"
-                aria-hidden="true"
-              />
-            </span>
-            <template v-if="octavoFigures">
-              <OctavoUsageBar
-                v-if="octavoFigures.limit != null"
-                :spent="octavoFigures.spent"
-                :limit="octavoFigures.limit"
-                :reset-period="octavoFigures.resetPeriod"
-                :reset-at="octavoFigures.resetAt"
-                :whole-key="!octavoShown?.isModel"
-                :label="t('project.composer.contextUsage.octavo')"
-                class="h-1.5"
-              />
-              <span
-                v-if="octavoFigures.details"
-                data-testid="octavo-usage-details"
-                class="text-muted-foreground block truncate text-sm"
-                :title="formatResetFull(octavoFigures)"
-              >
-                {{ octavoFigures.details }}
-              </span>
-            </template>
-            <template v-else-if="!octavoStore.problem">
-              <Skeleton class="h-1.5 w-full" />
-              <Skeleton class="h-5 w-32" />
-            </template>
-            <span
-              v-if="octavoStore.problem"
-              data-testid="octavo-usage-problem"
-              class="text-muted-foreground block text-sm whitespace-normal"
-            >
-              {{ t(`preferences.octavo.problem.${octavoStore.problem}`) }}
-            </span>
-          </component>
-        </Field>
-      </template>
     </PopoverContent>
   </Popover>
 </template>

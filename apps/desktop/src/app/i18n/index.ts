@@ -94,16 +94,58 @@ export function persistAppLocale(locale: AppLocale): void {
   }
 }
 
+/** Development only: shows edited messages in the running app. */
+let applyHotMessages:
+  | ((locale: AppLocale, messages: (typeof localeMessages)["zh-CN"]) => void)
+  | undefined;
+
 export function createAppI18n(locale: AppLocale) {
-  return createI18n({
+  const i18n = createI18n({
     legacy: false,
     locale,
     fallbackLocale: "en-US",
     messages: localeMessages,
   });
+  if (import.meta.hot)
+    applyHotMessages = (changed, messages) => {
+      i18n.global.setLocaleMessage(changed, messages);
+      // Setting messages alone does not re-render the text already shown;
+      // a new fallback value does.
+      i18n.global.fallbackLocale.value = ["en-US"];
+    };
+  return i18n;
 }
 
 /** Agent prompts and native dialogs ship in Chinese and English only. */
 export function agentLocale(locale: string): "en-US" | "zh-CN" {
   return locale.toLowerCase().startsWith("zh") ? "zh-CN" : "en-US";
+}
+
+// In development, edited copy replaces the old in place. Without this Vite
+// asks for a page reload, which Pine's windows refuse as a navigation.
+if (import.meta.hot) {
+  import.meta.hot.accept(
+    [
+      "./locales/zh-CN",
+      "./locales/zh-TW",
+      "./locales/en-US",
+      "./locales/ja-JP",
+      "./locales/es-ES",
+      "./locales/fr-FR",
+      "./locales/de-DE",
+      "./locales/ko-KR",
+      "./locales/ru-RU",
+    ],
+    (modules) => {
+      // In the order of APP_LOCALES; only the edited ones are set.
+      modules.forEach((module, index) => {
+        const locale = APP_LOCALES[index];
+        const messages = module?.default as
+          (typeof localeMessages)["zh-CN"] | undefined;
+        if (!locale || !messages) return;
+        Object.assign(localeMessages, { [locale]: messages });
+        applyHotMessages?.(locale, messages);
+      });
+    },
+  );
 }

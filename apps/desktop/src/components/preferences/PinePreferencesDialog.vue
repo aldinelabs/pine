@@ -5,21 +5,29 @@ import { useModelNotices } from "@/composables/useModelNotices";
 import { isDesktopClient } from "@/lib/clientRuntime";
 import { PHONE_FULLSCREEN_DIALOG } from "@/lib/dialogLayout";
 import { useDialogPages } from "@/composables/useDialogPages";
+import { useOutlineSpy } from "@/composables/useOutlineSpy";
 import { usePhoneLayout } from "@/composables/usePhoneLayout";
+import { prefersReducedMotion } from "@/lib/animateScroll";
 import { handleError } from "@/app/errors/errorHandler";
 import {
   ChevronLeftIcon,
-  ChevronRightIcon,
   BotIcon,
   FolderKanbanIcon,
   InfoIcon,
   MonitorSmartphoneIcon,
   SettingsIcon,
   PaletteIcon,
+  SearchIcon,
   SlidersHorizontalIcon,
   SparklesIcon,
   UserRoundIcon,
   UsersRoundIcon,
+  XIcon,
+  ArrowLeftRightIcon,
+  CpuIcon,
+  KeyRoundIcon,
+  RefreshCwIcon,
+  RotateCcwIcon,
 } from "@lucide/vue";
 import { storeToRefs } from "pinia";
 import type { Component } from "vue";
@@ -46,6 +54,13 @@ import RelayRemoteSettings from "./RelayRemoteSettings.vue";
 import RemoteKeepAwakeSettings from "./RemoteKeepAwakeSettings.vue";
 import RemoteControlSettings from "./RemoteControlSettings.vue";
 import WeChatRemoteSettings from "./WeChatRemoteSettings.vue";
+import BranchedMenu, { type BranchedMenuItem } from "./BranchedMenu.vue";
+import {
+  searchSettings,
+  SETTINGS_INDEX,
+  SETTINGS_OUTLINE,
+  type PreferenceSection,
+} from "./settingsIndex";
 import AutoApprovalSettings from "./AutoApprovalSettings.vue";
 import DecisionsModelSettings from "./DecisionsModelSettings.vue";
 import MemoryEnabledSetting from "./MemoryEnabledSetting.vue";
@@ -84,15 +99,9 @@ import { Input } from "@/components/ui/input";
 import {
   InputGroup,
   InputGroupAddon,
+  InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemMedia,
-  ItemTitle,
-} from "@/components/ui/item";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Select,
@@ -158,18 +167,6 @@ import {
   type PinePronouns,
   type PineUserProfile,
 } from "@/shared/userProfile";
-
-type PreferenceSection =
-  | "general"
-  | "appearance"
-  | "models"
-  | "octavo"
-  | "agent"
-  | "personalization"
-  | "users"
-  | "projects"
-  | "remote"
-  | "about";
 
 const { locale, t } = useI18n();
 const isDesktop = isDesktopClient();
@@ -396,6 +393,11 @@ const sections = computed<
     label: t("preferences.sections.appearance"),
   },
   {
+    icon: UserRoundIcon,
+    id: "personalization",
+    label: t("preferences.sections.personalization"),
+  },
+  {
     icon: SparklesIcon,
     id: "models",
     label: t("preferences.sections.models"),
@@ -415,20 +417,6 @@ const sections = computed<
     label: t("preferences.sections.agent"),
   },
   {
-    icon: UserRoundIcon,
-    id: "personalization",
-    label: t("preferences.sections.personalization"),
-  },
-  ...(hasUsers
-    ? [
-        {
-          icon: UsersRoundIcon,
-          id: "users" as const,
-          label: t("preferences.sections.users"),
-        },
-      ]
-    : []),
-  {
     icon: FolderKanbanIcon,
     id: "projects",
     label: t("preferences.sections.projects"),
@@ -443,12 +431,37 @@ const sections = computed<
         },
       ]
     : []),
+  ...(hasUsers
+    ? [
+        {
+          icon: UsersRoundIcon,
+          id: "users" as const,
+          label: t("preferences.sections.users"),
+        },
+      ]
+    : []),
   {
     icon: InfoIcon,
     id: "about",
     label: t("preferences.sections.about"),
   },
 ]);
+
+/** The sections, with the groups of each branching off it. */
+const menuItems = computed<BranchedMenuItem<PreferenceSection>[]>(() =>
+  sections.value.map(({ id, label, icon }) => ({
+    value: id,
+    label,
+    icon,
+    // A phone opens one section at a time from a plain list.
+    children: isPhone.value
+      ? []
+      : outlineOf(id).map((group) => ({
+          value: group,
+          label: t(group.split("#")[0], SEARCH_PARAMETERS),
+        })),
+  })),
+);
 
 const modelNotices = useModelNotices();
 const imageModelSummary = computed(() =>
@@ -475,6 +488,7 @@ watch(isOpen, (open) => {
   activeSection.value = requestedSection ?? "general";
   isSectionShown.value = requestedSection !== null;
   requestedSection = null;
+  searchQuery.value = "";
   void modelsStore.load();
   void loadUserProfile();
   void loadWebServiceStatus();
@@ -1134,18 +1148,78 @@ function open(section?: PreferenceSection): void {
 
 const sectionPane = useTemplateRef<HTMLElement>("sectionPane");
 
+const sectionViewport = () =>
+  sectionPane.value?.querySelector<HTMLElement>(
+    "[data-preferences-section-scroll] > [data-slot=scroll-area-viewport]",
+  ) ?? undefined;
+
+/** The title of a group or setting in the section shown, by its message key. */
+function findTitle(key: string, nth = 0): HTMLElement | undefined {
+  // The remote control title shows the brand as a logo, not as text.
+  const wanted = t(key, { brand: "" }).replace(/\s+/g, "");
+  const copy = (element: HTMLElement) =>
+    element.textContent.replace(/\s+/g, "");
+  const titles = [
+    ...(sectionPane.value?.querySelectorAll<HTMLElement>(
+      "[data-preferences-section-scroll] :is([data-slot=field-label], [data-slot=field-legend])",
+    ) ?? []),
+  ];
+  // A badge can follow a title, so its start is enough without a whole match.
+  return (
+    titles.filter((element) => copy(element) === wanted)[nth] ??
+    titles.find((element) => copy(element).startsWith(wanted))
+  );
+}
+
+/** The group being read is marked in the menu as the section scrolls. */
+const outline = useOutlineSpy({
+  headings: () => outlineOf(activeSection.value),
+  viewport: sectionViewport,
+  find: (group) => {
+    const [title, nth = "0"] = group.split("#");
+    return findTitle(title, Number(nth));
+  },
+});
+function onSectionScroll(event: Event): void {
+  if (event.target === sectionViewport()) outline.update();
+}
+
+/** The user takes over scrolling the section, unless they use the menu. */
+function onSectionInput(event: Event): void {
+  const target = event.target;
+  if (target instanceof Element && !target.closest("nav")) outline.release();
+}
+
 /** Each section starts at its top, not where the previous one was scrolled. */
 watch(
   [activeSection, isSectionShown],
   () => {
-    sectionPane.value
-      ?.querySelectorAll<HTMLElement>(
-        "[data-preferences-section-scroll] > [data-slot=scroll-area-viewport]",
-      )
-      .forEach((viewport) => (viewport.scrollTop = 0));
+    outline.reset();
+    const viewport = sectionViewport();
+    if (viewport) viewport.scrollTop = 0;
   },
+  // Before a group picked in another section is scrolled to.
   { flush: "post" },
 );
+
+async function selectInMenu(
+  section: PreferenceSection,
+  group?: string,
+): Promise<void> {
+  if (section !== activeSection.value || isPhone.value) {
+    showSection(section);
+    await nextTick();
+    if (group) void outline.pick(group, false);
+  } else if (group) {
+    void outline.pick(group, !prefersReducedMotion());
+  } else {
+    outline.release();
+    sectionViewport()?.scrollTo?.({
+      top: 0,
+      behavior: prefersReducedMotion() ? "instant" : "smooth",
+    });
+  }
+}
 
 function showSection(section: PreferenceSection): void {
   showPage("forward", () => {
@@ -1156,6 +1230,152 @@ function showSection(section: PreferenceSection): void {
 
 function showSectionList(): void {
   showPage("back", () => (isSectionShown.value = false));
+}
+
+/** What this platform or window does not offer: not in the search or menu. */
+const unavailableSettings = computed(
+  () =>
+    new Set(
+      Object.entries({
+        "preferences.quickComposer": isDesktop,
+        "preferences.runInBackground": supportsRunInBackground.value,
+        "preferences.sidebarVibrancy": supportsSidebarVibrancy.value,
+        "preferences.piProviders.title": hasPiProviders,
+        "preferences.piProviders.group": hasPiProviders,
+        "preferences.remoteKeepAwake.title": hasRemoteKeepAwake,
+        "preferences.relayRemote.title": hasRelayRemote,
+        "preferences.wechatRemote.title": hasWeChatRemote,
+      })
+        .filter(([, available]) => !available)
+        .map(([title]) => title),
+    ),
+);
+/** What Octavo's section shows for the account and the key there are. */
+const octavoOutline = computed(() => {
+  const { provider } = octavoStore;
+  return [
+    ...(accountStore.isAvailable ? ["preferences.aldineAccount.name"] : []),
+    ...(accountStore.isSignedIn
+      ? [
+          "preferences.aldineAccount.plan",
+          ...(accountStore.hasCredits
+            ? ["preferences.aldineAccount.credits"]
+            : []),
+          "preferences.octavo.modelsGroup",
+        ]
+      : []),
+    ...(provider ? ["preferences.octavo.keyGroup"] : []),
+    ...(provider?.configured
+      ? ["preferences.octavo.usageGroup", "preferences.octavo.modelsGroup"]
+      : []),
+    // The account and the key each list their models: `#1` is the second.
+  ].map((title, index, all) =>
+    all.indexOf(title) < index ? `${title}#1` : title,
+  );
+});
+
+function outlineOf(section: PreferenceSection): string[] {
+  if (section === "octavo") return octavoOutline.value;
+  return (SETTINGS_OUTLINE[section] ?? []).filter(
+    (title) => !unavailableSettings.value.has(title),
+  );
+}
+const searchQuery = ref("");
+const isSearching = computed(() => searchQuery.value.trim() !== "");
+/** Names the copy of a searched setting is filled in with. */
+const SEARCH_PARAMETERS = { brand: "Aldine", shortcut: "" };
+const searchResults = computed(() => {
+  if (!isSearching.value) return [];
+  const labels = new Map(sections.value.map(({ id, label }) => [id, label]));
+  return searchSettings(
+    [
+      ...sections.value.map(({ id, label }) => ({
+        key: id,
+        section: id,
+        sectionLabel: undefined,
+        title: label,
+        text: "",
+      })),
+      ...SETTINGS_INDEX.filter(
+        ({ section, title }) =>
+          labels.has(section) && !unavailableSettings.value.has(title),
+      ).map(({ section, title, text = [] }) => ({
+        key: title,
+        section,
+        sectionLabel: labels.get(section),
+        title: t(title, SEARCH_PARAMETERS),
+        text: text.map((key) => t(key, SEARCH_PARAMETERS)).join(" "),
+      })),
+    ],
+    searchQuery.value,
+  );
+});
+type SearchResult = (typeof searchResults.value)[number];
+
+let revealing = 0;
+
+/** Opens a result's section and, for a single setting, brings it into view. */
+async function openResult(result: SearchResult): Promise<void> {
+  const reveal = ++revealing;
+  showSection(result.section);
+  if (!result.sectionLabel) return;
+  // Some sections load their settings after they open.
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    await nextTick();
+    if (reveal !== revealing || activeSection.value !== result.section) return;
+    const title = findTitle(result.key);
+    if (title) {
+      revealSetting(
+        title.closest<HTMLElement>(
+          "[data-slot=field], [data-slot=field-set]",
+        ) ?? title,
+      );
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
+
+function revealSetting(setting: HTMLElement): void {
+  const viewport = setting.closest<HTMLElement>(
+    "[data-slot=scroll-area-viewport]",
+  );
+  if (!viewport) return;
+  const box = setting.getBoundingClientRect();
+  const view = viewport.getBoundingClientRect();
+  viewport.scrollTop +=
+    box.top - view.top - Math.max(0, (view.height - box.height) / 2);
+  const tint = "color-mix(in oklab, var(--foreground) 8%, transparent)";
+  const shown = {
+    backgroundColor: tint,
+    borderRadius: "4px",
+    boxShadow: `0 0 0 8px ${tint}`,
+  };
+  setting.animate?.(
+    [
+      shown,
+      { ...shown, offset: 0.5 },
+      {
+        backgroundColor: "transparent",
+        borderRadius: "4px",
+        boxShadow: "0 0 0 8px transparent",
+      },
+    ],
+    { duration: 1600, easing: "ease-out" },
+  );
+}
+
+/** Enter opens the first result, but not while an input method composes. */
+function onSearchEnter(event: KeyboardEvent): void {
+  const first = searchResults.value[0];
+  if (first && !event.isComposing) void openResult(first);
+}
+
+/** Escape clears the search first and closes the dialog after that. */
+function onEscape(event: Event): void {
+  if (!searchQuery.value || (isPhone.value && isSectionShown.value)) return;
+  event.preventDefault();
+  searchQuery.value = "";
 }
 
 const activeSectionLabel = computed(
@@ -1194,9 +1414,10 @@ defineExpose({ open });
     <DialogContent
       data-dialog-pages
       :class="[
-        'flex h-[min(38rem,calc(100vh-2rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl',
+        'flex h-[min(40rem,calc(100vh-2rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl',
         PHONE_FULLSCREEN_DIALOG,
       ]"
+      @escape-key-down="onEscape"
     >
       <DialogHeader
         v-if="isPhone && isSectionShown"
@@ -1223,40 +1444,95 @@ defineExpose({ open });
         </DialogDescription>
       </DialogHeader>
 
-      <div ref="sectionPane" class="flex min-h-0 flex-1">
+      <div
+        ref="sectionPane"
+        class="flex min-h-0 flex-1"
+        @scroll.capture.passive="onSectionScroll"
+        @wheel.passive="onSectionInput"
+        @touchmove.passive="onSectionInput"
+        @pointerdown="onSectionInput"
+        @keydown="onSectionInput"
+      >
         <nav
           v-show="!isPhone || !isSectionShown"
           :class="[
-            'flex shrink-0 flex-col gap-1 p-2',
-            isPhone ? 'w-full px-4' : 'w-44 border-r bg-muted/20',
+            'flex min-h-0 shrink-0 flex-col',
+            isPhone ? 'w-full' : 'w-max max-w-68 min-w-44 border-r bg-muted/20',
           ]"
           :aria-label="t('preferences.sectionsLabel')"
         >
-          <Item
-            v-for="section in sections"
-            :key="section.id"
-            as="button"
-            type="button"
-            :size="isPhone ? 'sm' : 'xs'"
-            :variant="
-              !isPhone && activeSection === section.id ? 'muted' : 'default'
-            "
-            :aria-current="
-              !isPhone && activeSection === section.id ? 'true' : undefined
-            "
-            class="hover:bg-muted active:bg-muted"
-            @click="showSection(section.id)"
+          <ScrollArea
+            class="min-h-0 flex-1 [&_[data-slot=scroll-area-viewport]]:scroll-fade"
           >
-            <ItemMedia variant="icon">
-              <component :is="section.icon" aria-hidden="true" />
-            </ItemMedia>
-            <ItemContent class="min-w-0">
-              <ItemTitle>{{ section.label }}</ItemTitle>
-            </ItemContent>
-            <ItemActions v-if="isPhone">
-              <ChevronRightIcon class="size-4 text-muted-foreground" />
-            </ItemActions>
-          </Item>
+            <!-- The menu keeps its width while results take its place. -->
+            <div
+              :class="[
+                'px-3 max-sm:px-6',
+                isSearching ? 'invisible h-0 overflow-hidden' : 'py-2',
+              ]"
+            >
+              <BranchedMenu
+                :items="menuItems"
+                :active="isPhone ? undefined : activeSection"
+                :active-child="outline.current.value"
+                :head-height="isPhone ? 44 : 34"
+                @select="selectInMenu"
+              />
+            </div>
+            <div
+              v-if="isSearching"
+              data-testid="pine-preferences-results"
+              class="flex flex-col gap-0.5 px-2 py-2 [contain:inline-size] max-sm:px-3"
+            >
+              <button
+                v-for="result in searchResults"
+                :key="result.key"
+                type="button"
+                data-slot="settings-search-result"
+                class="flex min-w-0 flex-col gap-0.5 rounded-xl px-3 py-2 text-start outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:bg-muted"
+                @click="openResult(result)"
+              >
+                <span class="text-sm">{{ result.title }}</span>
+                <span
+                  v-if="result.sectionLabel"
+                  class="text-xs text-muted-foreground"
+                  >{{ result.sectionLabel }}</span
+                >
+              </button>
+              <p
+                v-if="searchResults.length === 0"
+                role="status"
+                class="px-3 py-2 text-sm text-muted-foreground"
+              >
+                {{ t("preferences.search.empty") }}
+              </p>
+            </div>
+          </ScrollArea>
+          <div class="p-2 [contain:inline-size] max-sm:p-4">
+            <InputGroup>
+              <InputGroupAddon>
+                <SearchIcon />
+              </InputGroupAddon>
+              <InputGroupInput
+                v-model="searchQuery"
+                data-testid="pine-preferences-search"
+                :aria-label="t('preferences.search.label')"
+                :placeholder="t('preferences.search.label')"
+                autocomplete="off"
+                spellcheck="false"
+                @keydown.enter="onSearchEnter"
+              />
+              <InputGroupAddon v-if="searchQuery" align="inline-end">
+                <InputGroupButton
+                  size="icon-xs"
+                  :aria-label="t('preferences.search.clear')"
+                  @click="searchQuery = ''"
+                >
+                  <XIcon />
+                </InputGroupButton>
+              </InputGroupAddon>
+            </InputGroup>
+          </div>
         </nav>
 
         <form
@@ -1360,6 +1636,7 @@ defineExpose({ open });
                     {{ t("preferences.userProfileStyleWarm") }}
                   </ToggleGroupItem>
                 </ToggleGroup>
+
                 <FieldDescription>
                   {{ communicationStyleDescription }}
                 </FieldDescription>
@@ -1386,6 +1663,7 @@ defineExpose({ open });
                     {{ t("preferences.userProfileTechProfessional") }}
                   </ToggleGroupItem>
                 </ToggleGroup>
+
                 <FieldDescription>
                   {{ technicalBackgroundDescription }}
                 </FieldDescription>
@@ -1413,6 +1691,7 @@ defineExpose({ open });
                     {{ t("preferences.userProfileWorkStyleCollaborate") }}
                   </ToggleGroupItem>
                 </ToggleGroup>
+
                 <FieldDescription>
                   {{ workStyleDescription }}
                 </FieldDescription>
@@ -1599,6 +1878,7 @@ defineExpose({ open });
                       aria-describedby="pine-first-use-hints-setting"
                       @click="firstUseHints.reset()"
                     >
+                      <RotateCcwIcon data-icon="inline-start" />
                       {{ t("help.firstUseHintsReset") }}
                     </Button>
                   </Field>
@@ -1772,24 +2052,30 @@ defineExpose({ open });
                     <FieldTitle id="pine-appearance-setting">
                       {{ t("preferences.appearance") }}
                     </FieldTitle>
-                    <ToggleGroup
-                      type="single"
-                      variant="outline"
-                      size="sm"
+                    <Select
                       :model-value="themePreference"
-                      aria-labelledby="pine-appearance-setting"
                       @update:model-value="updateTheme"
                     >
-                      <ToggleGroupItem value="system">
-                        {{ t("preferences.themeSystem") }}
-                      </ToggleGroupItem>
-                      <ToggleGroupItem value="light">
-                        {{ t("preferences.themeLight") }}
-                      </ToggleGroupItem>
-                      <ToggleGroupItem value="dark">
-                        {{ t("preferences.themeDark") }}
-                      </ToggleGroupItem>
-                    </ToggleGroup>
+                      <SelectTrigger
+                        class="w-fit"
+                        aria-labelledby="pine-appearance-setting"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          <SelectItem value="system">
+                            {{ t("preferences.themeSystem") }}
+                          </SelectItem>
+                          <SelectItem value="light">
+                            {{ t("preferences.themeLight") }}
+                          </SelectItem>
+                          <SelectItem value="dark">
+                            {{ t("preferences.themeDark") }}
+                          </SelectItem>
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
                   </Field>
 
                   <Field orientation="responsive">
@@ -1919,22 +2205,28 @@ defineExpose({ open });
                         {{ t("preferences.transcriptModeDescription") }}
                       </FieldDescription>
                     </div>
-                    <ToggleGroup
-                      type="single"
-                      variant="outline"
-                      size="sm"
-                      data-testid="pine-transcript-mode-toggle"
+                    <Select
                       :model-value="appearanceStore.transcriptMode"
-                      aria-labelledby="pine-transcript-mode-setting"
                       @update:model-value="updateTranscriptMode"
                     >
-                      <ToggleGroupItem value="standard">
-                        {{ t("preferences.transcriptModeStandard") }}
-                      </ToggleGroupItem>
-                      <ToggleGroupItem value="verbose">
-                        {{ t("preferences.transcriptModeVerbose") }}
-                      </ToggleGroupItem>
-                    </ToggleGroup>
+                      <SelectTrigger
+                        data-testid="pine-transcript-mode-select"
+                        class="w-fit"
+                        aria-labelledby="pine-transcript-mode-setting"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          <SelectItem value="standard">
+                            {{ t("preferences.transcriptModeStandard") }}
+                          </SelectItem>
+                          <SelectItem value="verbose">
+                            {{ t("preferences.transcriptModeVerbose") }}
+                          </SelectItem>
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
                   </Field>
 
                   <Field orientation="horizontal">
@@ -1992,6 +2284,7 @@ defineExpose({ open });
                         :disabled="isClearingDefaultModel"
                         @click="clearDefaultModel"
                       >
+                        <XIcon data-icon="inline-start" />
                         {{ t("preferences.clearDefaultModel") }}
                       </Button>
                       <Button
@@ -2000,6 +2293,7 @@ defineExpose({ open });
                         size="sm"
                         @click="isDefaultModelPickerOpen = true"
                       >
+                        <CpuIcon data-icon="inline-start" />
                         {{ t("preferences.selectUtilityModel") }}
                       </Button>
                     </div>
@@ -2038,6 +2332,7 @@ defineExpose({ open });
                         v-if="isRefreshingModelCatalog"
                         data-icon="inline-start"
                       />
+                      <RefreshCwIcon v-else data-icon="inline-start" />
                       {{
                         isRefreshingModelCatalog
                           ? t("preferences.modelCatalogRefreshing")
@@ -2082,6 +2377,7 @@ defineExpose({ open });
                       aria-labelledby="pine-utility-model-setting"
                       @click="isUtilityModelPickerOpen = true"
                     >
+                      <CpuIcon data-icon="inline-start" />
                       {{ t("preferences.selectUtilityModel") }}
                     </Button>
                   </Field>
@@ -2109,6 +2405,7 @@ defineExpose({ open });
                       aria-labelledby="pine-approval-model-setting"
                       @click="isApprovalModelPickerOpen = true"
                     >
+                      <CpuIcon data-icon="inline-start" />
                       {{ t("preferences.selectUtilityModel") }}
                     </Button>
                   </Field>
@@ -2138,6 +2435,7 @@ defineExpose({ open });
                       aria-labelledby="pine-prompt-rewrite-model-setting"
                       @click="isPromptRewriteModelPickerOpen = true"
                     >
+                      <CpuIcon data-icon="inline-start" />
                       {{ t("preferences.selectUtilityModel") }}
                     </Button>
                   </Field>
@@ -2167,6 +2465,7 @@ defineExpose({ open });
                       aria-labelledby="pine-live-translation-model-setting"
                       @click="isLiveTranslationModelPickerOpen = true"
                     >
+                      <CpuIcon data-icon="inline-start" />
                       {{ t("preferences.selectUtilityModel") }}
                     </Button>
                   </Field>
@@ -2208,6 +2507,7 @@ defineExpose({ open });
                       aria-labelledby="pine-image-model-setting"
                       @click="openImageModelPicker('models')"
                     >
+                      <CpuIcon data-icon="inline-start" />
                       {{ t("preferences.selectImageModel") }}
                     </Button>
                   </Field>
@@ -2245,6 +2545,7 @@ defineExpose({ open });
                       aria-labelledby="pine-video-model-setting"
                       @click="openVideoModelPicker('models')"
                     >
+                      <CpuIcon data-icon="inline-start" />
                       {{ t("preferences.selectVideoModel") }}
                     </Button>
                   </Field>
@@ -2356,22 +2657,28 @@ defineExpose({ open });
                         }}
                       </HelpHint>
                     </div>
-                    <ToggleGroup
-                      type="single"
-                      variant="outline"
-                      size="sm"
-                      :disabled="isSavingContextCompactionStrategy"
+                    <Select
                       :model-value="contextCompactionStrategy"
-                      aria-labelledby="pine-context-compaction-strategy-setting"
+                      :disabled="isSavingContextCompactionStrategy"
                       @update:model-value="updateContextCompactionStrategy"
                     >
-                      <ToggleGroupItem value="passive">
-                        {{ t("preferences.contextCompactionPassive") }}
-                      </ToggleGroupItem>
-                      <ToggleGroupItem value="recommended">
-                        {{ t("preferences.contextCompactionRecommended") }}
-                      </ToggleGroupItem>
-                    </ToggleGroup>
+                      <SelectTrigger
+                        class="w-fit"
+                        aria-labelledby="pine-context-compaction-strategy-setting"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          <SelectItem value="passive">
+                            {{ t("preferences.contextCompactionPassive") }}
+                          </SelectItem>
+                          <SelectItem value="recommended">
+                            {{ t("preferences.contextCompactionRecommended") }}
+                          </SelectItem>
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
                   </Field>
 
                   <Field orientation="responsive">
@@ -2386,22 +2693,30 @@ defineExpose({ open });
                         {{ t("preferences.contextCompactionRouteDescription") }}
                       </HelpHint>
                     </div>
-                    <ToggleGroup
-                      type="single"
-                      variant="outline"
-                      size="sm"
-                      :disabled="isSavingContextCompactionRoute"
+                    <Select
                       :model-value="contextCompactionRoute"
-                      aria-labelledby="pine-context-compaction-route-setting"
+                      :disabled="isSavingContextCompactionRoute"
                       @update:model-value="updateContextCompactionRoute"
                     >
-                      <ToggleGroupItem value="model">
-                        {{ t("preferences.contextCompactionRouteModel") }}
-                      </ToggleGroupItem>
-                      <ToggleGroupItem value="semantic">
-                        {{ t("preferences.contextCompactionRouteSemantic") }}
-                      </ToggleGroupItem>
-                    </ToggleGroup>
+                      <SelectTrigger
+                        class="w-fit"
+                        aria-labelledby="pine-context-compaction-route-setting"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          <SelectItem value="model">
+                            {{ t("preferences.contextCompactionRouteModel") }}
+                          </SelectItem>
+                          <SelectItem value="semantic">
+                            {{
+                              t("preferences.contextCompactionRouteSemantic")
+                            }}
+                          </SelectItem>
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
                   </Field>
                 </FieldGroup>
               </FieldSet>
@@ -2449,6 +2764,12 @@ defineExpose({ open });
                         aria-describedby="pine-tool-group-web-title"
                         @click="openWebServiceDialog"
                       >
+                        <ArrowLeftRightIcon
+                          v-if="
+                            activeWebService || webService.provider === 'octavo'
+                          "
+                          data-icon="inline-start"
+                        /><KeyRoundIcon v-else data-icon="inline-start" />
                         {{
                           activeWebService || webService.provider === "octavo"
                             ? t("preferences.webService.change")
@@ -2498,25 +2819,32 @@ defineExpose({ open });
             <FieldTitle id="pine-web-service-provider">
               {{ t("preferences.webService.service") }}
             </FieldTitle>
-            <ToggleGroup
-              type="single"
-              variant="outline"
-              size="sm"
-              :disabled="isSavingWebService"
+            <Select
               :model-value="webProvider"
-              aria-labelledby="pine-web-service-provider"
+              :disabled="isSavingWebService"
               @update:model-value="selectWebProvider"
             >
-              <ToggleGroupItem
-                v-for="id in webServiceIds"
-                :key="id"
-                :value="id"
-                :disabled="id === 'octavo' && !accountStore.isSignedIn"
-                :data-testid="`pine-web-provider-${id}`"
+              <SelectTrigger
+                class="w-fit"
+                aria-labelledby="pine-web-service-provider"
               >
-                {{ webServiceName(id) }}
-              </ToggleGroupItem>
-            </ToggleGroup>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem
+                    v-for="id in webServiceIds"
+                    :key="id"
+                    :value="id"
+                    :disabled="id === 'octavo' && !accountStore.isSignedIn"
+                    :data-testid="`pine-web-provider-${id}`"
+                  >
+                    {{ webServiceName(id) }}
+                  </SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+
             <FieldDescription
               v-if="accountStore.isAvailable && !accountStore.isSignedIn"
               data-testid="pine-web-octavo-sign-in"

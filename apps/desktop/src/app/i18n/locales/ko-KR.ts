@@ -240,7 +240,6 @@ export default {
       modelLimits: "모델별 한도",
       otherModels: "여기에 없는 모델에는 별도 한도가 없습니다.",
       wholeKey: "키 전체",
-      currentModel: "현재 모델",
       rateLimits: "속도 제한",
       requestsPerMinute: "분당 요청 {count}회",
       tokensPerMinute: "분당 토큰 {count}개",
@@ -698,6 +697,11 @@ export default {
       tools: "도구",
     },
     sectionsLabel: "설정 섹션",
+    search: {
+      label: "설정 검색",
+      clear: "검색 지우기",
+      empty: "일치하는 설정이 없습니다",
+    },
     language: "언어",
     currency: "통화",
     currencyAuto: "시스템 설정 따르기({currency})",
@@ -906,6 +910,8 @@ export default {
     loading: "모델 불러오는 중",
     recent: "최근 사용",
     reasoning: "추론 강도",
+    reasoningFaster: "더 빠르게",
+    reasoningSmarter: "더 똑똑하게",
     picker: {
       title: "모델 선택",
       description: "구성된 모델을 검색하거나 제공자를 추가하세요",
@@ -1375,6 +1381,15 @@ export default {
     removeDescription: "이 구성에서 {name}을(를) 제거할까요?",
   },
   project: {
+    cacheLoss: {
+      switched: "{model}(으)로 전환했습니다. ",
+      cost: "긴 대화 도중에 모델을 바꾸면 다음 메시지의 지연 시간과 비용이 크게 늘고, 모델 성능이 불안정해질 수 있습니다.",
+      allowance:
+        "긴 대화 도중에 모델을 바꾸면 다음 메시지의 지연 시간과 사용량이 크게 늘고, 모델 성능이 불안정해질 수 있습니다.",
+      switchBack: "이전 모델로 되돌리기",
+      confirmTitle: "{model}(으)로 전환할까요?",
+      confirmAction: "전환",
+    },
     octavoUsage: {
       fast: "Octavo 사용 한도가 평소보다 빠르게 줄고 있습니다. 이미 {used}를 사용했습니다.",
       low: "Octavo 사용 한도가 {left}만 남았습니다.",
@@ -2028,9 +2043,11 @@ export default {
         yoloConfirmDescription:
           "최신 언어 모델은 크게 발전했지만 출력은 여전히 예측할 수 없을 수 있습니다. 이 옵션을 켜면 되돌릴 수 없는 데이터 손실과 그 밖의 잠재적 위험에 대한 책임을 사용자가 지게 됩니다.",
         yoloConfirmAction: "켜기",
+        yoloDontShowAgain: "다시 표시 안 함",
+        yoloHint:
+          "YOLO를 켰습니다. 모든 권한 제한이 해제되며, 되돌릴 수 없는 데이터 손실로 이어질 수 있습니다.",
       },
       contextUsage: {
-        octavo: "Octavo 사용량",
         label: "컨텍스트 사용량",
         usedTokens: "사용한 토큰",
         contextWindow: "컨텍스트 윈도우",

@@ -247,7 +247,6 @@ export default {
       otherModels:
         "Los modelos que no aparecen aquí no tienen un límite propio.",
       wholeKey: "Toda la clave",
-      currentModel: "Modelo actual",
       rateLimits: "Límites de frecuencia",
       requestsPerMinute: "{count} solicitudes por minuto",
       tokensPerMinute: "{count} tokens por minuto",
@@ -715,6 +714,11 @@ export default {
       tools: "Herramientas",
     },
     sectionsLabel: "Secciones de ajustes",
+    search: {
+      label: "Buscar ajustes",
+      clear: "Borrar búsqueda",
+      empty: "No hay ajustes que coincidan",
+    },
     language: "Idioma",
     currency: "Moneda",
     currencyAuto: "Seguir el sistema ({currency})",
@@ -926,6 +930,8 @@ export default {
     loading: "Cargando modelos",
     recent: "Usados recientemente",
     reasoning: "Nivel de razonamiento",
+    reasoningFaster: "Más rápido",
+    reasoningSmarter: "Más inteligente",
     picker: {
       title: "Elige un modelo",
       description: "Busca entre los modelos configurados o añade un proveedor",
@@ -1407,6 +1413,15 @@ export default {
     removeDescription: "¿Quitar {name} de esta configuración?",
   },
   project: {
+    cacheLoss: {
+      switched: "Has cambiado a {model}. ",
+      cost: "Cambiar de modelo en mitad de una conversación larga puede hacer que el próximo mensaje sea mucho más lento y mucho más caro, y que el modelo rinda de forma menos estable.",
+      allowance:
+        "Cambiar de modelo en mitad de una conversación larga puede hacer que el próximo mensaje sea mucho más lento y consuma mucho más de tu cuota, y que el modelo rinda de forma menos estable.",
+      switchBack: "Volver al anterior",
+      confirmTitle: "¿Cambiar a {model}?",
+      confirmAction: "Cambiar",
+    },
     octavoUsage: {
       fast: "Tu cuota de Octavo se gasta más rápido de lo que se renueva: ya has usado el {used}.",
       low: "Solo te queda el {left} de tu cuota de Octavo.",
@@ -2075,9 +2090,11 @@ export default {
         yoloConfirmDescription:
           "Aunque los modelos de lenguaje actuales han mejorado mucho, su resultado aún puede ser impredecible. Al activar esta opción aceptas la responsabilidad por la pérdida irreversible de datos y otros posibles riesgos.",
         yoloConfirmAction: "Activar",
+        yoloDontShowAgain: "No volver a mostrar",
+        yoloHint:
+          "YOLO está activado. Elimina todas las restricciones de permisos, lo que puede causar una pérdida de datos irreversible.",
       },
       contextUsage: {
-        octavo: "Uso de Octavo",
         label: "Uso del contexto",
         usedTokens: "Tokens usados",
         contextWindow: "Ventana de contexto",

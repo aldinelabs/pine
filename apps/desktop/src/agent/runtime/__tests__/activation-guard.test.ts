@@ -2,15 +2,15 @@ import { describe, expect, it } from "vitest";
 import {
   describeContextTokens,
   isActivationToolName,
-  LONG_CONTEXT_ACTIVATION_TOKENS,
   modelKeepsCacheOnToolAdditions,
   shouldConfirmLongContextActivation,
   toolsAddedByActivation,
 } from "../activation-guard";
+import { LONG_CONTEXT_TOKENS } from "../../../shared/longContext";
 import { COMPUTER_USE_DYNAMIC_TOOL_NAMES } from "../../computer-use/tools";
 
 const uncachedModel = { api: "openai-completions", compat: {} };
-const longContext = LONG_CONTEXT_ACTIVATION_TOKENS + 1;
+const longContext = LONG_CONTEXT_TOKENS + 1;
 
 describe("modelKeepsCacheOnToolAdditions", () => {
   it("accepts transports that add tools in place", () => {
@@ -99,7 +99,7 @@ describe("shouldConfirmLongContextActivation", () => {
     expect(
       shouldConfirmLongContextActivation({
         ...base,
-        contextTokens: LONG_CONTEXT_ACTIVATION_TOKENS - 1,
+        contextTokens: LONG_CONTEXT_TOKENS - 1,
       }),
     ).toBe(false);
     expect(

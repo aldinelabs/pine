@@ -115,16 +115,16 @@ function selectOf(wrapper: VueWrapper, index: number) {
   return found;
 }
 
-function pairingSlots(): HTMLInputElement[] {
-  return Array.from(
-    document.querySelectorAll<HTMLInputElement>(
-      '[data-testid^="pine-wechat-pairing-slot-"]',
-    ),
-  );
+function pairingInput(): HTMLInputElement {
+  return byTestId<HTMLInputElement>("pine-wechat-pairing-code")!;
+}
+
+function pairingStatus(): string | null {
+  return pairingInput().closest("[data-status]")!.getAttribute("data-status");
 }
 
 async function typeDigit(slot: HTMLInputElement, key: string): Promise<void> {
-  slot.value = key;
+  slot.value += key;
   slot.dispatchEvent(new InputEvent("input", { data: key }));
   await flushPromises();
 }
@@ -284,42 +284,42 @@ describe("WeChat remote settings", () => {
       /Expires in [45]:\d\d\./,
     );
 
-    const slots = pairingSlots();
-    expect(slots).toHaveLength(6);
-    expect(document.activeElement).toBe(slots[0]);
-    const group = slots[0].closest('[role="group"]');
-    expect(group?.getAttribute("aria-labelledby")).toBe(
-      "pine-wechat-pairing-code-label",
-    );
-    expect(
-      document.getElementById("pine-wechat-pairing-code-label")?.textContent,
-    ).toContain("6-digit");
+    const input = pairingInput();
+    expect(document.activeElement).toBe(input);
+    expect(input.labels?.[0]?.textContent).toContain("6-digit");
+    expect(document.querySelectorAll(".code-slot")).toHaveLength(6);
 
-    for (const [index, digit] of [..."12345"].entries())
-      await typeDigit(slots[index], digit);
-    await typeDigit(slots[5], "x");
-    expect(slots[5].value).toBe("");
+    for (const digit of "12345x") await typeDigit(input, digit);
+    expect(input.value).toBe("12345");
     expect(
       byTestId<HTMLButtonElement>("pine-wechat-submit-pairing")!.disabled,
     ).toBe(true);
-    (slots[0].form as HTMLFormElement).requestSubmit();
+    input.form!.requestSubmit();
     await flushPromises();
     expect(submitWeChatPairingCode).not.toHaveBeenCalled();
 
     // The sixth digit sends the code without pressing Submit.
-    await typeDigit(slots[5], "6");
+    await typeDigit(input, "6");
     expect(submitWeChatPairingCode).toHaveBeenCalledWith("123456");
     expect(document.body.textContent).toContain("Attempts left: 2");
-    expect(pairingSlots().map((slot) => slot.value)).toEqual(Array(6).fill(""));
+    expect(input.value).toBe("");
+    expect(pairingStatus()).toBe("error");
+    await typeDigit(input, "9");
+    expect(pairingStatus()).toBe("idle");
 
     // Pasting a whole code fills every slot and sends it.
-    await paste(pairingSlots()[0], " 654-321 ");
+    submitWeChatPairingCode.mockResolvedValueOnce(bound);
+    await paste(input, " 654-321 ");
     expect(submitWeChatPairingCode).toHaveBeenLastCalledWith("654321");
     expect(submitWeChatPairingCode).toHaveBeenCalledTimes(2);
 
-    await push(bound);
-    expect(byTestId("pine-wechat-pairing-code")).toBeNull();
+    // The check mark shows a moment before the dialog closes.
+    expect(pairingStatus()).toBe("success");
     expect(wrapper.text()).toContain("WeChat account A1B2-C3D4");
+    await vi.waitFor(
+      () => expect(byTestId("pine-wechat-pairing-code")).toBeNull(),
+      2000,
+    );
     wrapper.unmount();
   });
 

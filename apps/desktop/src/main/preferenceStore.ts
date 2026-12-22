@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
+  LAUNCH_PREFERENCE_KEYS,
   LIVE_PREFERENCE_KEYS,
   MAX_PREFERENCE_KEY_LENGTH,
   PREFERENCES_CHANGED_CHANNEL,
@@ -28,7 +29,9 @@ export class PreferenceStore {
       return Object.fromEntries(
         Object.entries(parsed).filter(
           (entry): entry is [string, string] =>
-            PreferenceStore.validKey(entry[0]) && typeof entry[1] === "string",
+            PreferenceStore.validKey(entry[0]) &&
+            !LAUNCH_PREFERENCE_KEYS.has(entry[0]) &&
+            typeof entry[1] === "string",
         ),
       );
     } catch {
@@ -80,7 +83,12 @@ export class PreferenceStore {
     try {
       mkdirSync(path.dirname(this.filePath), { recursive: true });
       const temporary = `${this.filePath}.${process.pid}.tmp`;
-      writeFileSync(temporary, `${JSON.stringify(this.values)}\n`);
+      const lasting = Object.fromEntries(
+        Object.entries(this.values).filter(
+          ([key]) => !LAUNCH_PREFERENCE_KEYS.has(key),
+        ),
+      );
+      writeFileSync(temporary, `${JSON.stringify(lasting)}\n`);
       renameSync(temporary, this.filePath);
     } catch {
       // Keep the in-memory values; the next change retries the write.

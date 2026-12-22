@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { CpuIcon } from "@lucide/vue";
 import { computed, onMounted, ref } from "vue";
 import { I18nT, useI18n } from "vue-i18n";
 import { handleError } from "@/app/errors/errorHandler";
@@ -99,6 +100,7 @@ onMounted(async () => {
       aria-labelledby="pine-decisions-model-label"
       @click="openPicker('models')"
     >
+      <CpuIcon data-icon="inline-start" />
       {{ t("preferences.selectDecisionsModel") }}
     </Button>
   </Field>

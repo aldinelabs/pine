@@ -46,7 +46,7 @@ const contentPadding = computed(() => ({
       data-slot="scroll-area-viewport"
       :class="
         cn(
-          'min-h-0 w-full flex-1 max-h-[inherit] overscroll-contain rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          'min-h-0 w-full flex-1 max-h-[inherit] contain-scroll rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-ring',
           viewportClass,
         )
       "

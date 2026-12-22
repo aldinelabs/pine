@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { FolderInputIcon, FolderOpenIcon, RotateCcwIcon } from "@lucide/vue";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { handleError } from "@/app/errors/errorHandler";
@@ -179,6 +180,7 @@ async function reveal(): Promise<void> {
             :disabled="!status"
             @click="reveal"
           >
+            <FolderOpenIcon data-icon="inline-start" />
             {{ t("preferences.piProviders.reveal") }}
           </Button>
           <Button
@@ -188,6 +190,7 @@ async function reveal(): Promise<void> {
             :disabled="!status || isSaving"
             @click="chooseFolder"
           >
+            <FolderInputIcon data-icon="inline-start" />
             {{ t("preferences.piProviders.choose") }}
           </Button>
           <Button
@@ -198,6 +201,7 @@ async function reveal(): Promise<void> {
             :disabled="isSaving"
             @click="useDefaultFolder"
           >
+            <RotateCcwIcon data-icon="inline-start" />
             {{ t("preferences.piProviders.useDefault") }}
           </Button>
         </div>

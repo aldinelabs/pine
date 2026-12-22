@@ -325,6 +325,7 @@ const config: ForgeConfig = {
               "native/sidebar-glass/build/sidebar_glass.node",
             ),
             path.join(__dirname, "native/app-context/build/app_context.node"),
+            path.join(__dirname, "native/haptics/build/haptics.node"),
           ]
         : []),
       // Built by scripts/build-native.mjs when the macOS 26 SDK is present.

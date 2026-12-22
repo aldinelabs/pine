@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { CopyIcon, ExternalLinkIcon, TriangleAlertIcon } from "@lucide/vue";
+import {
+  CopyIcon,
+  ExternalLinkIcon,
+  TriangleAlertIcon,
+  KeyRoundIcon,
+  LogOutIcon,
+} from "@lucide/vue";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
@@ -336,6 +342,7 @@ async function openInBrowser(): Promise<void> {
         :disabled="isBusy"
         @click="openPasswordDialog"
       >
+        <KeyRoundIcon data-icon="inline-start" />
         {{
           status.hasPassword
             ? t("preferences.remoteControl.changePassword")
@@ -553,6 +560,7 @@ async function openInBrowser(): Promise<void> {
         :disabled="isBusy"
         @click="signOutBrowsers"
       >
+        <LogOutIcon data-icon="inline-start" />
         {{ t("preferences.remoteControl.signOutAction") }}
       </Button>
     </Field>

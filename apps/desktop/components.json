@@ -23,6 +23,7 @@
     "composables": "@/composables"
   },
   "registries": {
-    "@inspira-ui": "https://registry.inspira-ui.com/{name}.json"
+    "@inspira-ui": "https://registry.inspira-ui.com/{name}.json",
+    "@vue-bits": "https://vue-bits.dev/r/{name}.json"
   }
 }

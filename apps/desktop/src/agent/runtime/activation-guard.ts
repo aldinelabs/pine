@@ -1,3 +1,4 @@
+import { LONG_CONTEXT_TOKENS } from "../../shared/longContext";
 import {
   ACTIVATE_AUTOMATION_AUTHORING_TOOL_NAME,
   ACTIVATE_MCP_AUTHORING_TOOL_NAME,
@@ -14,13 +15,6 @@ import {
   MEDIA_GENERATION_DYNAMIC_TOOL_NAMES,
 } from "../media/tools";
 import { SKILL_AUTHORING_DYNAMIC_TOOL_NAMES } from "../skills/tools";
-
-/**
- * Past this many context tokens, a tool-set change that costs the provider's
- * prompt cache is worth a confirmation: the whole context is processed again
- * at full price.
- */
-export const LONG_CONTEXT_ACTIVATION_TOKENS = 131_072;
 
 /** The tools each `activate_*` call adds to the session. */
 const ACTIVATION_TOOL_GROUPS: Readonly<Record<string, readonly string[]>> = {
@@ -109,7 +103,7 @@ export function shouldConfirmLongContextActivation(
 ): boolean {
   if (!input.attended || !input.model) return false;
   if (input.contextTokens == null) return false;
-  if (input.contextTokens < LONG_CONTEXT_ACTIVATION_TOKENS) return false;
+  if (input.contextTokens < LONG_CONTEXT_TOKENS) return false;
   if (modelKeepsCacheOnToolAdditions(input.model)) return false;
   return (
     toolsAddedByActivation(input.toolName, input.activeToolNames).length > 0

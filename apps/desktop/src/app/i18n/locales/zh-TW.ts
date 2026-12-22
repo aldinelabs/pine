@@ -229,7 +229,6 @@ export default {
       modelLimits: "各模型限額",
       otherModels: "未列出的模型不單獨限額。",
       wholeKey: "整個金鑰",
-      currentModel: "目前模型",
       rateLimits: "頻率限制",
       requestsPerMinute: "每分鐘 {count} 次請求",
       tokensPerMinute: "每分鐘 {count} 個 token",
@@ -654,6 +653,11 @@ export default {
       tools: "工具",
     },
     sectionsLabel: "設定分類",
+    search: {
+      label: "搜尋設定",
+      clear: "清除搜尋",
+      empty: "沒有符合的設定",
+    },
     language: "語言",
     currency: "貨幣",
     currencyAuto: "跟隨系統（{currency}）",
@@ -850,6 +854,8 @@ export default {
     loading: "正在載入模型",
     recent: "最近使用",
     reasoning: "推理強度",
+    reasoningFaster: "更快",
+    reasoningSmarter: "更聰明",
     picker: {
       title: "選擇模型",
       description: "搜尋已配置的模型，或新增新的模型服務",
@@ -1297,6 +1303,15 @@ export default {
     removeDescription: "從配置中刪除 {name}？",
   },
   project: {
+    cacheLoss: {
+      switched: "已切換到 {model}。",
+      cost: "在長對話中途切換模型可能導致下一則訊息的延遲和成本激增，且模型效能可能會不穩定。",
+      allowance:
+        "在長對話中途切換模型可能導致下一則訊息的延遲和用量消耗激增，且模型效能可能會不穩定。",
+      switchBack: "切回原模型",
+      confirmTitle: "切換到 {model}？",
+      confirmAction: "切換",
+    },
     octavoUsage: {
       fast: "Octavo 用得偏快，已用 {used}。",
       low: "Octavo 用量只剩 {left} 了。",
@@ -1936,9 +1951,11 @@ export default {
         yoloConfirmDescription:
           "即使現代大模型能力已顯著提升，其輸出仍可能不可預測。啟用此選項意味著你需自行承擔資料不可逆損失及其他潛在風險。",
         yoloConfirmAction: "確認啟用",
+        yoloDontShowAgain: "不再顯示",
+        yoloHint:
+          "已啟用“幹就完了”。它會關閉一切許可權約束，可能造成不可逆的資料損失。",
       },
       contextUsage: {
-        octavo: "Octavo 用量",
         label: "上下文佔用",
         usedTokens: "已用 Token",
         contextWindow: "上下文視窗",

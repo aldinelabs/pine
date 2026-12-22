@@ -18,8 +18,17 @@ const props = defineProps<{
   shown: boolean;
   /** Added to interface already on screen, so it folds in. */
   appear?: boolean;
+  /** What it is about: something to watch out for, or something serious. */
+  tone?: "warning" | "danger";
   class?: HTMLAttributes["class"];
 }>();
+
+const TONES = {
+  warning:
+    "bg-amber-500/10 dark:bg-amber-400/15 [&_[data-slot=hint-icon]]:text-amber-600 dark:[&_[data-slot=hint-icon]]:text-amber-400",
+  danger:
+    "bg-destructive/10 dark:bg-destructive/20 [&_[data-slot=hint-icon]]:text-destructive",
+};
 
 const running = new Map<Element, Animation>();
 
@@ -124,12 +133,14 @@ onBeforeUnmount(() => {
       :class="
         cn(
           'bg-muted text-foreground flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl py-2 ps-3 pe-2 text-sm text-pretty [line-break:strict]',
+          props.tone && TONES[props.tone],
           props.class,
         )
       "
     >
       <span class="flex min-w-0 flex-[1_1_12rem] items-start gap-2">
         <span
+          data-slot="hint-icon"
           class="text-muted-foreground mt-0.5 shrink-0 [&_svg]:size-4"
           aria-hidden="true"
         >

@@ -124,7 +124,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", handleShortcut));
       </p>
     </CardHeader>
     <CardContent
-      class="scroll-fade-y flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain"
+      class="scroll-fade-y flex min-h-0 flex-col gap-3 overflow-y-auto contain-scroll"
     >
       <ul
         v-if="approval.warnings.length"

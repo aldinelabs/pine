@@ -1,4 +1,11 @@
 <script setup lang="ts">
+import {
+  ExternalLinkIcon,
+  ListChecksIcon,
+  LogInIcon,
+  LogOutIcon,
+  RefreshCwIcon,
+} from "@lucide/vue";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
@@ -43,9 +50,6 @@ const isSigningOut = ref(false);
 
 const isSigningIn = computed(() => store.status?.state === "signing-in");
 const usage = computed(() => store.usage);
-const hasCredits = computed(() =>
-  usage.value ? usage.value.credits !== undefined : !store.usageProblem,
-);
 /** Everything the account can use, by the kind of work it is for. */
 const modelGroups = computed(() => {
   const ofAccount = <Model extends { providerId: string }>(
@@ -197,6 +201,7 @@ async function signOut(): Promise<void> {
               @click="signOut"
             >
               <Spinner v-if="isSigningOut" data-icon="inline-start" />
+              <LogOutIcon v-else data-icon="inline-start" />
               {{ t("preferences.aldineAccount.signOut") }}
             </Button>
             <Button
@@ -205,6 +210,7 @@ async function signOut(): Promise<void> {
               size="sm"
               @click="run(() => store.openPage('account'))"
             >
+              <ExternalLinkIcon data-icon="inline-start" />
               {{ t("preferences.aldineAccount.manageAccount") }}
             </Button>
           </template>
@@ -224,6 +230,7 @@ async function signOut(): Promise<void> {
             size="sm"
             @click="signIn"
           >
+            <LogInIcon data-icon="inline-start" />
             {{ t("preferences.aldineAccount.signIn") }}
           </Button>
         </div>
@@ -281,6 +288,7 @@ async function signOut(): Promise<void> {
               @click="store.loadUsage({ force: true })"
             >
               <Spinner v-if="store.isLoadingUsage" data-icon="inline-start" />
+              <RefreshCwIcon v-else data-icon="inline-start" />
               {{ t("preferences.octavo.refresh") }}
             </Button>
           </div>
@@ -288,7 +296,7 @@ async function signOut(): Promise<void> {
       </OctavoPlanSettings>
 
       <!-- An Octavo that tells no credits sells none. -->
-      <template v-if="hasCredits">
+      <template v-if="store.hasCredits">
         <FieldSeparator />
 
         <OctavoCreditsSettings />
@@ -317,6 +325,7 @@ async function signOut(): Promise<void> {
             @click="offerSetup"
           >
             <Spinner v-if="isLoadingSetup" data-icon="inline-start" />
+            <ListChecksIcon v-else data-icon="inline-start" />
             {{ t("models.octavoSetup.apply") }}
           </Button>
         </Field>

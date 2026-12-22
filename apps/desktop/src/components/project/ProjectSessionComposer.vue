@@ -1,27 +1,22 @@
 <script setup lang="ts">
 import { isWebClient } from "@/lib/clientRuntime";
-import type { Component, Ref } from "vue";
+import type { Ref } from "vue";
+import type { CacheLoss, CacheLossControl } from "@/composables/useCacheLoss";
 import {
   ArrowRightIcon,
   ArrowUpIcon,
-  AudioLinesIcon,
-  BrainCircuitIcon,
   ChevronDownIcon,
   CircleHelpIcon,
   CornerDownRightIcon,
   FileIcon,
   FolderIcon,
   HistoryIcon,
-  MicIcon,
   PlusIcon,
   AtSignIcon,
   SearchIcon,
-  ShieldCheckIcon,
-  ShieldIcon,
-  ShieldOffIcon,
   SquareIcon,
 } from "@lucide/vue";
-import { useEventListener, useMediaQuery } from "@vueuse/core";
+import { refAutoReset, useEventListener, useMediaQuery } from "@vueuse/core";
 import { storeToRefs } from "pinia";
 import {
   computed,
@@ -29,6 +24,7 @@ import {
   onBeforeUnmount,
   onMounted,
   ref,
+  shallowRef,
   useId,
   watch,
 } from "vue";
@@ -38,6 +34,7 @@ import ModelCapabilities from "@/components/models/ModelCapabilities.vue";
 import ModelTierBadge from "@/components/models/ModelTierBadge.vue";
 import ModelPickerDialog from "@/components/models/ModelPickerDialog.vue";
 import ProviderIcon from "@/components/models/ProviderIcon.vue";
+import ThinkingLevelSlider from "@/components/models/ThinkingLevelSlider.vue";
 import ProjectComposerContext from "@/components/project/ProjectComposerContext.vue";
 import ProjectComposerAuthoring from "@/components/project/ProjectComposerAuthoring.vue";
 import ProjectComposerEasedHeight from "@/components/project/ProjectComposerEasedHeight.vue";
@@ -64,6 +61,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -87,12 +86,19 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
-import { Spinner } from "@/components/ui/spinner";
+import {
+  approvalModeColorClasses,
+  useApprovalModes,
+} from "@/composables/useApprovalModes";
+import { useModelMenu } from "@/composables/useModelMenu";
+import type { SessionWheel } from "@/composables/useSessionWheels";
 import { useDictation } from "@/composables/useDictation";
+import { useHoldToTalk } from "@/composables/useHoldToTalk";
 import { useCollapseTransition } from "@/composables/useCollapseTransition";
 import { useModifierHold } from "@/composables/useModifierHold";
 import ProjectComposerOptimizeButton from "@/components/project/ProjectComposerOptimizeButton.vue";
 import ComposerDictationText from "@/components/project/ComposerDictationText.vue";
+import ComposerVoicePill from "@/components/project/ComposerVoicePill.vue";
 import ComposerKeycap from "@/components/project/ComposerKeycap.vue";
 import { useShortcutHints } from "@/composables/useShortcutHints";
 import {
@@ -100,7 +106,6 @@ import {
   PopoverAnchor,
   PopoverContent,
 } from "@/components/ui/popover";
-import { Slider } from "@/components/ui/slider";
 import { useDraftProjectOpener } from "@/composables/useDraftProjectOpener";
 import { useProjectDisplayName } from "@/composables/useProjectDisplayName";
 import { useProviderName } from "@/composables/useProviderName";
@@ -125,7 +130,6 @@ import {
   type PastedImageMimeType,
 } from "@/shared/attachments";
 import type { PineModelDescriptor, PineThinkingLevel } from "@/shared/models";
-import { isOctavoProvider, OCTAVO_PROVIDER_NAME } from "@/shared/octavo";
 import {
   MAX_PROMPT_REWRITE_INPUT_LENGTH,
   PROMPT_REWRITE_LIMITS,
@@ -144,23 +148,7 @@ import type {
 } from "@/stores/session";
 import type { AskUserQuestionSubmission } from "@pine/rpiv-ask-user-question";
 import { pineModelKey, useModelsStore } from "@/stores/models";
-
-type ApprovalMode = PineApprovalMode;
-
-const approvalModeColorClasses: Record<ApprovalMode, string> = {
-  // Warning tone: manual supervision mode needs your attention, sitting
-  // between the neutral Auto Approve and the destructive YOLO mode.
-  "let-me-review": "text-warning",
-  "auto-approve": "text-foreground",
-  autonomous: "text-info",
-  YOLO: "text-destructive",
-};
-interface ApprovalModeOption {
-  value: ApprovalMode;
-  label: string;
-  description: string;
-  icon: Component;
-}
+import { useYoloConfirmationStore } from "@/stores/yoloConfirmation";
 
 const emit = defineEmits<{
   abort: [];
@@ -172,6 +160,9 @@ const emit = defineEmits<{
   removeAuthoring: [target: PineAuthoringTarget];
   respond: [action: PineApprovalAction, guidance?: string];
   respondQuestionnaire: [submission: AskUserQuestionSubmission];
+  /** Scrolling over the Model control. */
+  /** Scrolling over the control that a wheel of the session belongs to. */
+  scrollWheel: [event: WheelEvent, wheel: SessionWheel];
   selectProject: [projectId: string];
   /**
    * `holdView`: sent with Option/Alt+Enter, the transcript stays where it
@@ -219,6 +210,8 @@ const props = withDefaults(
     projectId: string;
     /** Absent for a draft, which can still choose its project. */
     sessionId?: string;
+    /** What switching the session's model costs, asked about in the menu. */
+    cacheLoss?: CacheLossControl;
     /** When set, the approval questionnaire replaces the message input. */
     isActive?: boolean;
     isResponding?: boolean;
@@ -246,7 +239,7 @@ const props = withDefaults(
 );
 
 const message = defineModel<string>({ default: "" });
-const approvalMode = defineModel<ApprovalMode>("approvalMode", {
+const approvalMode = defineModel<PineApprovalMode>("approvalMode", {
   default: "auto-approve",
 });
 const { t, locale } = useI18n();
@@ -254,7 +247,7 @@ const providerName = useProviderName();
 const showShortcutHints = useShortcutHints();
 const isWeb = isWebClient();
 const modelsStore = useModelsStore();
-const { favoriteModels, featuredModels } = storeToRefs(modelsStore);
+const { featuredModels } = storeToRefs(modelsStore);
 const selection = computed(() => modelsStore.selectionFor(props.sessionId));
 const selectedModel = computed(() =>
   modelsStore.selectedModelFor(props.sessionId),
@@ -278,6 +271,9 @@ const isModelMenuOpen = ref(false);
 const isProjectMenuOpen = ref(false);
 const isSessionPickerOpen = ref(false);
 const isYoloConfirmationOpen = ref(false);
+const yoloConfirmation = useYoloConfirmationStore();
+const yoloDontShowAgain = ref(false);
+const yoloDontShowAgainId = useId();
 const attachments = defineModel<PineAttachment[]>("attachments", {
   default: () => [],
 });
@@ -323,32 +319,6 @@ const workingBorderActive = computed(() =>
     appearanceStore.composerGlow,
   ),
 );
-const allApprovalModes = computed<ApprovalModeOption[]>(() => [
-  {
-    value: "let-me-review",
-    label: t("project.composer.approval.askForPermissionLabel"),
-    description: t("project.composer.approval.askForPermission"),
-    icon: ShieldIcon,
-  },
-  {
-    value: "auto-approve",
-    label: t("project.composer.approval.agentDecidesLabel"),
-    description: t("project.composer.approval.agentDecides"),
-    icon: ShieldCheckIcon,
-  },
-  {
-    value: "autonomous",
-    label: t("project.composer.approval.autonomousLabel"),
-    description: t("project.composer.approval.autonomous"),
-    icon: BrainCircuitIcon,
-  },
-  {
-    value: "YOLO",
-    label: t("project.composer.approval.yoloLabel"),
-    description: t("project.composer.approval.yolo"),
-    icon: ShieldOffIcon,
-  },
-]);
 /**
  * Where the files attached here are kept: a message for the Assistant,
  * from the floating composer, keeps them in No Project, as its own tab does.
@@ -358,12 +328,7 @@ const storageProjectId = computed(() =>
     ? TEMPORARY_WORKSPACE_PROJECT_ID
     : props.projectId,
 );
-/** The Assistant never runs in YOLO. */
-const approvalModes = computed(() =>
-  props.assistant
-    ? allApprovalModes.value.filter((option) => option.value !== "YOLO")
-    : allApprovalModes.value,
-);
+const approvalModes = useApprovalModes(() => props.assistant);
 const selectedApprovalMode = computed(
   () =>
     approvalModes.value.find((option) => option.value === approvalMode.value) ??
@@ -372,30 +337,15 @@ const selectedApprovalMode = computed(
 const thinkingLevels = computed(
   () => selectedModel.value?.supportedThinkingLevels ?? [],
 );
-const thinkingLevelTooltips = computed<
-  Partial<Record<PineThinkingLevel, string>>
->(() => ({
-  max: t("models.thinkingLevelWarnings.max"),
-  off: t("models.thinkingLevelWarnings.off"),
-}));
-const thinkingLevelSliderValue = computed<number[]>({
-  get: () => {
-    const selectedLevel = selection.value?.thinkingLevel;
-    const selectedIndex = selectedLevel
-      ? thinkingLevels.value.indexOf(selectedLevel)
-      : -1;
-    return [Math.max(selectedIndex, 0)];
-  },
-  set: (value) => updateThinkingLevel(value),
-});
-const activeThinkingLevel = computed(() => {
-  const index = thinkingLevelSliderValue.value[0] ?? 0;
-  return thinkingLevels.value[index];
-});
 
 function selectApprovalMode(value: unknown): void {
   if (value === "YOLO") {
-    isYoloConfirmationOpen.value = true;
+    if (approvalMode.value === "YOLO" || isYoloConfirmationOpen.value) return;
+    if (yoloConfirmation.isNeeded) {
+      yoloDontShowAgain.value = false;
+      isYoloConfirmationOpen.value = true;
+      yoloConfirmation.markShown();
+    } else approvalMode.value = "YOLO";
     return;
   }
   if (
@@ -407,11 +357,8 @@ function selectApprovalMode(value: unknown): void {
   }
 }
 
-function requestYoloConfirmation(value: ApprovalMode): void {
-  if (value === "YOLO") isYoloConfirmationOpen.value = true;
-}
-
 function confirmYoloMode(): void {
+  if (yoloDontShowAgain.value) yoloConfirmation.turnOff();
   approvalMode.value = "YOLO";
   isYoloConfirmationOpen.value = false;
 }
@@ -902,6 +849,14 @@ const primaryAction = computed(() =>
           ? "steer"
           : "send",
 );
+/** The pill stays until it has closed, also where Stop takes its place. */
+const VOICE_PILL_CLOSE_MS = 500;
+const isVoicePillClosing = refAutoReset(false, VOICE_PILL_CLOSE_MS);
+const showsVoicePill = computed(
+  () =>
+    ["dictate", "stop-dictation"].includes(primaryAction.value) ||
+    isVoicePillClosing.value,
+);
 const primaryActionDisabled = computed(() =>
   primaryAction.value === "stop-dictation"
     ? dictationPhase.value === "finishing"
@@ -927,7 +882,14 @@ const dictationStatus = computed(() => {
 const dictationIsWaiting = computed(
   () => isDictating.value && dictationPhase.value !== "listening",
 );
-/** The ring around the button follows the voice. */
+/** The microphone opens into a pill while it gets ready and listens. */
+const isVoicePillOpen = computed(
+  () => isDictating.value && dictationPhase.value !== "finishing",
+);
+watch(isVoicePillOpen, (open) => (isVoicePillClosing.value = !open), {
+  flush: "sync",
+});
+/** The pill's waveform follows the voice. */
 const dictationLevel = computed(() => levelHeight(dictation.level.value));
 const primaryActionLabel = computed(() => {
   switch (primaryAction.value) {
@@ -984,10 +946,30 @@ function finishDictationThen(then: () => void): boolean {
   return true;
 }
 
+let messageBeforeDictation = "";
+function startDictation(): void {
+  messageBeforeDictation = message.value;
+  void dictation.start();
+}
+
 function toggleDictation(): void {
   if (isDictating.value) void dictation.finish();
-  else if (canDictate.value) void dictation.start();
+  else if (canDictate.value) startDictation();
 }
+
+const holdToTalk = useHoldToTalk({
+  isActive: isDictating,
+  canStart: computed(
+    () => primaryAction.value === "dictate" && canDictate.value,
+  ),
+  start: startDictation,
+  stop: () => void dictation.finish(),
+  discard() {
+    dictation.cancel();
+    message.value = messageBeforeDictation;
+  },
+});
+const voicePillSlide = holdToTalk.slide;
 
 useEventListener(window, "keydown", (event: KeyboardEvent) => {
   if (
@@ -1308,6 +1290,10 @@ function handlePrimaryAction(): void {
   }
 }
 
+function handlePrimaryClick(event: MouseEvent): void {
+  if (!holdToTalk.endsPress(event)) handlePrimaryAction();
+}
+
 /** Clicking the microphone leaves the caret where dictation goes. */
 function keepCaretForDictation(event: MouseEvent): void {
   if (["dictate", "stop-dictation"].includes(primaryAction.value))
@@ -1539,22 +1525,8 @@ function handleKeydown(event: KeyboardEvent): void {
   submitMessage({ holdView: event.altKey });
 }
 
-function updateThinkingLevel(value: unknown): void {
-  if (Array.isArray(value)) {
-    const index = value[0];
-    if (typeof index !== "number") return;
-    value = thinkingLevels.value[index];
-  }
-  if (
-    typeof value !== "string" ||
-    !thinkingLevels.value.includes(value as PineThinkingLevel)
-  ) {
-    return;
-  }
-  void modelsStore.setThinkingLevel(
-    value as PineThinkingLevel,
-    props.sessionId,
-  );
+function updateThinkingLevel(level: PineThinkingLevel): void {
+  void modelsStore.setThinkingLevel(level, props.sessionId);
 }
 
 function thinkingLevelTextClass(
@@ -1565,67 +1537,46 @@ function thinkingLevelTextClass(
   return undefined;
 }
 
-function thinkingLevelTooltip(
-  level: PineThinkingLevel | undefined,
-): string | undefined {
-  return level ? thinkingLevelTooltips.value[level] : undefined;
-}
-
-/**
- * The model in use is always listed, on its own when the short list lacks it.
- * Octavo's models come first, with one border around them.
- */
-const modelMenuGroups = computed(() => {
-  const isOctavo = (model: PineModelDescriptor) =>
-    isOctavoProvider(model.providerId);
-  const featured = featuredModels.value;
-  const current = selectedModel.value;
-  const isCurrentListed =
-    !current ||
-    featured.some((model) => pineModelKey(model) === pineModelKey(current));
-  const heading =
-    favoriteModels.value.length > 0
-      ? t("models.favorites")
-      : featured.some(isOctavo)
-        ? OCTAVO_PROVIDER_NAME
-        : t("models.recent");
-  const groups = [
-    {
-      id: "octavo",
-      isOctavo: true,
-      models: featured.filter(isOctavo),
-    },
-    {
-      id: "others",
-      isOctavo: false,
-      models: featured.filter((model) => !isOctavo(model)),
-    },
-  ].filter((group) => group.models.length > 0);
-  return [
-    ...(isCurrentListed
-      ? []
-      : [
-          {
-            id: "current",
-            heading: t("models.current"),
-            isOctavo: isOctavo(current),
-            models: [current],
-          },
-        ]),
-    ...groups.map((group, index) => ({
-      ...group,
-      heading: index === 0 ? heading : undefined,
-    })),
-  ];
-});
+const { groups: modelMenuGroups } = useModelMenu(() => props.sessionId);
 
 function selectFeaturedModel(value: unknown): void {
   if (typeof value !== "string") return;
   const model = featuredModels.value.find(
     (candidate) => pineModelKey(candidate) === value,
   );
-  if (model) void modelsStore.select(model, undefined, props.sessionId);
+  if (!model) return;
+  void confirmModel(model).then((confirmed) => {
+    if (confirmed) void modelsStore.select(model, undefined, props.sessionId);
+  });
 }
+
+/** The switch the dialog asks about; its content stays while it closes. */
+const askedLoss = shallowRef<CacheLoss>();
+const isCacheLossOpen = ref(false);
+let answerCacheLoss: ((confirmed: boolean) => void) | undefined;
+
+/** Asks first when switching to `model` loses a long conversation's cache. */
+function confirmModel(model: PineModelDescriptor): Promise<boolean> {
+  const loss =
+    pineModelKey(model) !==
+    (selectedModel.value && pineModelKey(selectedModel.value))
+      ? props.cacheLoss?.lossOf(model)
+      : undefined;
+  if (!loss) return Promise.resolve(true);
+  askedLoss.value = loss;
+  isCacheLossOpen.value = true;
+  return new Promise((resolve) => {
+    answerCacheLoss = (confirmed) => {
+      answerCacheLoss = undefined;
+      // Said already, so no hint about it.
+      if (confirmed) props.cacheLoss?.note(model);
+      resolve(confirmed);
+    };
+  });
+}
+watch(isCacheLossOpen, (open) => {
+  if (!open) answerCacheLoss?.(false);
+});
 
 function openModelPicker(): void {
   window.setTimeout(() => {
@@ -1820,7 +1771,7 @@ function handleRootSubmit(event: Event): void {
                   :aria-describedby="
                     showsReplySuggestion ? replySuggestionId : undefined
                   "
-                  class="session-composer-input w-full min-w-0 scroll-fade-y max-h-48 min-h-[var(--session-composer-control-height)] overflow-y-auto overscroll-contain pt-3.5 pb-3.5 text-sm leading-5"
+                  class="session-composer-input w-full min-w-0 scroll-fade-y max-h-48 min-h-[var(--session-composer-control-height)] overflow-y-auto contain-scroll pt-3.5 pb-3.5 text-sm leading-5"
                   :placeholder="composerPlaceholder"
                   @focus="isInputFocused = true"
                   @blur="isInputFocused = false"
@@ -1890,47 +1841,57 @@ function handleRootSubmit(event: Event): void {
                 class="max-w-[50%] cursor-default self-end py-1.5 pr-2.5"
                 align="inline-end"
               >
-                <!-- In a session, Optimize prompt sits beside Send (or Stop
+                <!-- The voice pill opens over these: they fade out and
+                     leave it at least the room it needs. -->
+                <div
+                  data-slot="composer-action-neighbours"
+                  class="composer-action-neighbours flex min-w-0 items-center justify-end"
+                  :class="!props.sessionId && !showsProjectPicker && '-me-2'"
+                  :data-hidden="isVoicePillOpen || undefined"
+                  :inert="isVoicePillOpen"
+                >
+                  <!-- In a session, Optimize prompt sits beside Send (or Stop
                      and Steer while the agent works, for steering drafts); a
                      draft has it below, next to the approval mode. -->
-                <ProjectComposerOptimizeButton
-                  v-if="props.sessionId"
-                  placement="inline"
-                  :can-rewrite="canRewrite"
-                  :is-rewriting="isRewriting"
-                  :can-undo="promptBeforeRewrite !== null"
-                  @optimize="rewritePrompt"
-                  @undo="undoRewrite"
-                />
-                <!-- A draft still chooses its project right beside Send. -->
-                <ProjectTargetPicker
-                  v-if="showsProjectPicker"
-                  v-model:open="isProjectMenuOpen"
-                  :project-id="props.projectId"
-                  :allow-assistant="props.assistantTarget"
-                  :transition-name="
-                    isMovingProject ? PROJECT_MOVE_TRANSITION_NAME : undefined
-                  "
-                  @select="emit('selectProject', $event)"
-                >
-                  <template #shortcut>
-                    <Transition
-                      :css="false"
-                      @enter="menuShortcutTransition.onEnter"
-                      @leave="menuShortcutTransition.onLeave"
-                    >
-                      <KbdGroup
-                        v-if="modifierHeld"
-                        data-slot="project-menu-shortcut"
-                        class="shrink-0"
-                        aria-hidden="true"
+                  <ProjectComposerOptimizeButton
+                    v-if="props.sessionId"
+                    placement="inline"
+                    :can-rewrite="canRewrite"
+                    :is-rewriting="isRewriting"
+                    :can-undo="promptBeforeRewrite !== null"
+                    @optimize="rewritePrompt"
+                    @undo="undoRewrite"
+                  />
+                  <!-- A draft still chooses its project right beside Send. -->
+                  <ProjectTargetPicker
+                    v-if="showsProjectPicker"
+                    v-model:open="isProjectMenuOpen"
+                    :project-id="props.projectId"
+                    :allow-assistant="props.assistantTarget"
+                    :transition-name="
+                      isMovingProject ? PROJECT_MOVE_TRANSITION_NAME : undefined
+                    "
+                    @select="emit('selectProject', $event)"
+                  >
+                    <template #shortcut>
+                      <Transition
+                        :css="false"
+                        @enter="menuShortcutTransition.onEnter"
+                        @leave="menuShortcutTransition.onLeave"
                       >
-                        <Kbd>{{ modifierLabel }}</Kbd>
-                        <Kbd>.</Kbd>
-                      </KbdGroup>
-                    </Transition>
-                  </template>
-                </ProjectTargetPicker>
+                        <KbdGroup
+                          v-if="modifierHeld"
+                          data-slot="project-menu-shortcut"
+                          class="shrink-0"
+                          aria-hidden="true"
+                        >
+                          <Kbd>{{ modifierLabel }}</Kbd>
+                          <Kbd>.</Kbd>
+                        </KbdGroup>
+                      </Transition>
+                    </template>
+                  </ProjectTargetPicker>
+                </div>
                 <!-- Holding Cmd slides Dictate's shortcut in beside it. -->
                 <Transition
                   :css="false"
@@ -1938,11 +1899,7 @@ function handleRootSubmit(event: Event): void {
                   @leave="menuShortcutTransition.onLeave"
                 >
                   <KbdGroup
-                    v-if="
-                      modifierHeld &&
-                      (primaryAction === 'dictate' ||
-                        primaryAction === 'stop-dictation')
-                    "
+                    v-if="modifierHeld && primaryAction === 'dictate'"
                     data-slot="dictation-shortcut"
                     class="shrink-0"
                     aria-hidden="true"
@@ -1957,32 +1914,32 @@ function handleRootSubmit(event: Event): void {
                       data-slot="composer-primary-action"
                       class="size-[var(--session-composer-action-size)] shrink-0 rounded-full"
                       :class="
-                        dictationPhase === 'listening' &&
-                        'session-composer-listening'
-                      "
-                      :style="
-                        dictationPhase === 'listening'
-                          ? { '--dictation-level': dictationLevel }
-                          : undefined
+                        showsVoicePill && [
+                          'relative isolate z-[1] bg-transparent hover:bg-transparent',
+                          // Writing the last words disables it as the pill closes.
+                          isDictating && 'disabled:opacity-100',
+                        ]
                       "
                       size="icon-sm"
-                      :variant="
-                        primaryAction === 'stop-dictation'
-                          ? 'destructive'
-                          : 'default'
-                      "
+                      variant="default"
                       :data-action="primaryAction"
                       :disabled="primaryActionDisabled"
                       :aria-label="primaryActionLabel"
                       :aria-busy="dictationIsWaiting || undefined"
+                      v-on="holdToTalk.listeners"
                       @mousedown="keepCaretForDictation"
-                      @click="handlePrimaryAction"
+                      @click="handlePrimaryClick"
                     >
-                      <Spinner v-if="dictationIsWaiting" aria-hidden="true" />
-                      <AudioLinesIcon
-                        v-else-if="primaryAction === 'stop-dictation'"
-                      />
-                      <MicIcon v-else-if="primaryAction === 'dictate'" />
+                      <ComposerVoicePill
+                        v-if="showsVoicePill"
+                        :open="isVoicePillOpen"
+                        :waiting="dictationIsWaiting"
+                        :level="dictationLevel"
+                        :slide="voicePillSlide"
+                        :cancel-distance="holdToTalk.cancelDistance"
+                      >
+                        <SquareIcon v-if="primaryAction === 'stop'" />
+                      </ComposerVoicePill>
                       <CornerDownRightIcon
                         v-else-if="primaryAction === 'steer'"
                       />
@@ -2108,6 +2065,7 @@ function handleRootSubmit(event: Event): void {
               type="button"
               variant="ghost"
               size="sm"
+              @wheel="emit('scrollWheel', $event, 'approval')"
             >
               <component
                 :is="selectedApprovalMode.icon"
@@ -2164,7 +2122,6 @@ function handleRootSubmit(event: Event): void {
                 v-for="option in approvalModes"
                 :key="option.value"
                 :value="option.value"
-                @select="requestYoloConfirmation(option.value)"
               >
                 <component
                   :is="option.icon"
@@ -2207,6 +2164,7 @@ function handleRootSubmit(event: Event): void {
             type="button"
             variant="ghost"
             size="sm"
+            @wheel="emit('scrollWheel', $event, 'model')"
           >
             <ProviderIcon
               v-if="selectedModel"
@@ -2331,47 +2289,12 @@ function handleRootSubmit(event: Event): void {
 
           <template v-if="selectedModel && thinkingLevels.length > 1">
             <DropdownMenuSeparator />
-            <div data-slot="reasoning-effort-control" class="w-full">
-              <DropdownMenuLabel class="flex items-center justify-between">
-                <span>{{ t("models.reasoning") }}</span>
-                <span
-                  v-if="activeThinkingLevel"
-                  :class="thinkingLevelTextClass(activeThinkingLevel)"
-                >
-                  {{ t(`models.thinkingLevels.${activeThinkingLevel}`) }}
-                </span>
-              </DropdownMenuLabel>
-
-              <div class="px-3 pb-4">
-                <Tooltip :disabled="!thinkingLevelTooltip(activeThinkingLevel)">
-                  <Slider
-                    v-model="thinkingLevelSliderValue"
-                    data-slot="reasoning-effort-slider"
-                    class="reasoning-effort-slider"
-                    :min="0"
-                    :max="thinkingLevels.length - 1"
-                    :step="1"
-                    :aria-label="t('models.reasoning')"
-                  >
-                    <template #thumb>
-                      <TooltipTrigger as-child>
-                        <span />
-                      </TooltipTrigger>
-                    </template>
-                  </Slider>
-                  <TooltipContent
-                    v-if="thinkingLevelTooltip(activeThinkingLevel)"
-                    data-slot="reasoning-effort-tooltip"
-                    side="top"
-                    align="center"
-                    :side-offset="8"
-                    class="max-w-80 whitespace-normal"
-                  >
-                    {{ thinkingLevelTooltip(activeThinkingLevel) }}
-                  </TooltipContent>
-                </Tooltip>
-              </div>
-            </div>
+            <ThinkingLevelSlider
+              data-slot="reasoning-effort-control"
+              :levels="thinkingLevels"
+              :value="selection?.thinkingLevel"
+              @change="updateThinkingLevel"
+            />
           </template>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -2387,7 +2310,20 @@ function handleRootSubmit(event: Event): void {
             {{ t("project.composer.approval.yoloConfirmDescription") }}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter>
+        <AlertDialogFooter class="sm:flex-wrap sm:items-center">
+          <div class="flex items-center gap-2 max-sm:py-2 sm:me-auto">
+            <Checkbox
+              :id="yoloDontShowAgainId"
+              v-model="yoloDontShowAgain"
+              data-slot="yolo-dont-show-again"
+            />
+            <Label
+              :for="yoloDontShowAgainId"
+              class="font-normal text-muted-foreground"
+            >
+              {{ t("project.composer.approval.yoloDontShowAgain") }}
+            </Label>
+          </div>
           <AlertDialogCancel>{{ t("common.cancel") }}</AlertDialogCancel>
           <AlertDialogAction
             data-slot="yolo-confirm-action"
@@ -2403,7 +2339,31 @@ function handleRootSubmit(event: Event): void {
     <ModelPickerDialog
       v-model:open="isModelPickerOpen"
       :session-id="props.sessionId"
+      :confirm="confirmModel"
     />
+    <AlertDialog v-model:open="isCacheLossOpen">
+      <AlertDialogContent v-if="askedLoss" data-slot="cache-loss-dialog">
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {{
+              t("project.cacheLoss.confirmTitle", { model: askedLoss.model })
+            }}
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            {{ t(`project.cacheLoss.${askedLoss.kind}`) }}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{{ t("common.cancel") }}</AlertDialogCancel>
+          <AlertDialogAction
+            data-slot="cache-loss-confirm"
+            @click="answerCacheLoss?.(true)"
+          >
+            {{ t("project.cacheLoss.confirmAction") }}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   </component>
 </template>
 
@@ -2419,6 +2379,8 @@ function handleRootSubmit(event: Event): void {
     var(--session-composer-control-height) / 2
   );
   --session-composer-control-inset: 0.375rem;
+  /* How far the open voice pill reaches left of the action button. */
+  --voice-pill-extra: 7rem;
   --session-composer-attachment-radius: calc(
     var(--session-composer-control-radius) -
       var(--session-composer-control-inset)
@@ -2429,11 +2391,28 @@ function handleRootSubmit(event: Event): void {
   );
 }
 
-/* A ring that grows with the voice, inside the text box's inset. */
-.session-composer-listening {
-  box-shadow: 0 0 0 calc(var(--dictation-level, 0) * 0.3rem)
-    color-mix(in oklab, var(--destructive) 22%, transparent);
-  transition: box-shadow 100ms ease-out;
+.composer-action-neighbours {
+  min-inline-size: 0;
+  /* The room is given back once the pill has closed. Easing it would lay
+     out the text box again on every frame. */
+  transition:
+    min-inline-size 0s 500ms,
+    opacity 200ms ease,
+    filter 200ms ease;
+}
+
+/* The gap before the button is part of the pill's room. */
+.composer-action-neighbours[data-hidden] {
+  min-inline-size: calc(var(--voice-pill-extra) - 0.5rem);
+  transition-delay: 0s;
+  opacity: 0;
+  filter: blur(2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composer-action-neighbours {
+    transition: opacity 200ms ease;
+  }
 }
 
 .session-composer-context {
@@ -2590,12 +2569,5 @@ function handleRootSubmit(event: Event): void {
   [data-icon="inline-start"] + .session-composer-model-name {
     display: none;
   }
-}
-
-.reasoning-effort-slider :deep([data-slot="slider-thumb"]),
-.reasoning-effort-slider :deep([data-slot="slider-range"]) {
-  transition-property: left, right;
-  transition-duration: 500ms;
-  transition-timing-function: var(--ease-out-expo);
 }
 </style>
