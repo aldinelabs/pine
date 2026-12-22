@@ -77,6 +77,7 @@ import { useAppearanceStore } from "@/stores/appearance";
 import { useQuickComposerHandoffStore } from "@/stores/quickComposerHandoff";
 import { useSessionStore, type PineTranscriptMessage } from "@/stores/session";
 import ProjectAwaitingResponseMarker from "./ProjectAwaitingResponseMarker.vue";
+import ProjectModelWheel from "./ProjectModelWheel.vue";
 import ProjectSessionBackground from "./ProjectSessionBackground.vue";
 import ProjectSessionComposer from "./ProjectSessionComposer.vue";
 import ProjectSessionStatus from "./ProjectSessionStatus.vue";
@@ -167,6 +168,7 @@ const documentVisible = useDocumentVisible();
  * the transcript like a background tab does; everything else that follows the
  * tab (focus, Esc, selection menu, steering) still keys on `isActive`.
  */
+const modelWheel = useTemplateRef("modelWheel");
 const isShown = computed(() => isActive.value && documentVisible.value);
 
 // A newly opened tab lands in its composer once it is shown.
@@ -1383,6 +1385,13 @@ async function handleDrop(event: DragEvent): Promise<void> {
           </div>
         </Transition>
 
+        <ProjectModelWheel
+          v-if="!isPhone"
+          ref="modelWheel"
+          :active="isShown"
+          :session-id="props.sessionId"
+        />
+
         <ProjectTranscriptOutline
           :turns="transcriptTurns"
           :read-outlines="getTurnOutlines"
@@ -1413,6 +1422,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
         :project-id="props.projectId"
         :session-id="props.sessionId"
         :assistant="isAssistant"
+        @scroll-model="modelWheel?.scroll($event)"
         @select-project="selectDraftProject"
         @remove-authoring="removeDraftAuthoring"
         @abort="abort"

@@ -86,6 +86,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
+import { useModelMenu } from "@/composables/useModelMenu";
 import { useDictation } from "@/composables/useDictation";
 import { useHoldToTalk } from "@/composables/useHoldToTalk";
 import { useCollapseTransition } from "@/composables/useCollapseTransition";
@@ -123,8 +124,7 @@ import {
   type PineAttachment,
   type PastedImageMimeType,
 } from "@/shared/attachments";
-import type { PineModelDescriptor, PineThinkingLevel } from "@/shared/models";
-import { isOctavoProvider, OCTAVO_PROVIDER_NAME } from "@/shared/octavo";
+import type { PineThinkingLevel } from "@/shared/models";
 import {
   MAX_PROMPT_REWRITE_INPUT_LENGTH,
   PROMPT_REWRITE_LIMITS,
@@ -171,6 +171,8 @@ const emit = defineEmits<{
   removeAuthoring: [target: PineAuthoringTarget];
   respond: [action: PineApprovalAction, guidance?: string];
   respondQuestionnaire: [submission: AskUserQuestionSubmission];
+  /** Scrolling over the Model control. */
+  scrollModel: [event: WheelEvent];
   selectProject: [projectId: string];
   /**
    * `holdView`: sent with Option/Alt+Enter, the transcript stays where it
@@ -253,7 +255,7 @@ const providerName = useProviderName();
 const showShortcutHints = useShortcutHints();
 const isWeb = isWebClient();
 const modelsStore = useModelsStore();
-const { favoriteModels, featuredModels } = storeToRefs(modelsStore);
+const { featuredModels } = storeToRefs(modelsStore);
 const selection = computed(() => modelsStore.selectionFor(props.sessionId));
 const selectedModel = computed(() =>
   modelsStore.selectedModelFor(props.sessionId),
@@ -1569,53 +1571,7 @@ function thinkingLevelTextClass(
   return undefined;
 }
 
-/**
- * The model in use is always listed, on its own when the short list lacks it.
- * Octavo's models come first, with one border around them.
- */
-const modelMenuGroups = computed(() => {
-  const isOctavo = (model: PineModelDescriptor) =>
-    isOctavoProvider(model.providerId);
-  const featured = featuredModels.value;
-  const current = selectedModel.value;
-  const isCurrentListed =
-    !current ||
-    featured.some((model) => pineModelKey(model) === pineModelKey(current));
-  const heading =
-    favoriteModels.value.length > 0
-      ? t("models.favorites")
-      : featured.some(isOctavo)
-        ? OCTAVO_PROVIDER_NAME
-        : t("models.recent");
-  const groups = [
-    {
-      id: "octavo",
-      isOctavo: true,
-      models: featured.filter(isOctavo),
-    },
-    {
-      id: "others",
-      isOctavo: false,
-      models: featured.filter((model) => !isOctavo(model)),
-    },
-  ].filter((group) => group.models.length > 0);
-  return [
-    ...(isCurrentListed
-      ? []
-      : [
-          {
-            id: "current",
-            heading: t("models.current"),
-            isOctavo: isOctavo(current),
-            models: [current],
-          },
-        ]),
-    ...groups.map((group, index) => ({
-      ...group,
-      heading: index === 0 ? heading : undefined,
-    })),
-  ];
-});
+const { groups: modelMenuGroups } = useModelMenu(() => props.sessionId);
 
 function selectFeaturedModel(value: unknown): void {
   if (typeof value !== "string") return;
@@ -2211,6 +2167,7 @@ function handleRootSubmit(event: Event): void {
             type="button"
             variant="ghost"
             size="sm"
+            @wheel="emit('scrollModel', $event)"
           >
             <ProviderIcon
               v-if="selectedModel"

@@ -830,6 +830,16 @@ From top to bottom:
      model: switching to a model, including a new session going back to the
      default model, restores that effort; a model never picked before starts
      on its usual default.
+   - Model wheel: scrolling up or down with the pointer on the Model control
+     turns a curved wheel of the Model menu's models at the right of the
+     conversation; the one it stops on is selected. Swiping left with two
+     fingers on a touchpad, or tilting a mouse wheel to the left, widens the
+     wheel and brings a smaller one of the model's reasoning efforts out at
+     its right, highest at the top, which scrolling up or down then turns;
+     swiping right puts it away. Models with a single level have none. With
+     the pointer on the wheels they stay open and also take clicks and
+     drags; otherwise they leave after a moment, on a click elsewhere or on
+     typing. The quick composer has no model wheel.
    - Sessions the agent starts: when asked, the agent can start a separate
      session that works in the background in this or another project. It
      appears in the left sidebar without opening a tab or changing the active
