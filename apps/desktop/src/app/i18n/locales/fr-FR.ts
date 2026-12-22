@@ -716,11 +716,6 @@ export default {
       tools: "Outils",
     },
     sectionsLabel: "Sections des réglages",
-    sectionGroups: {
-      basics: "Essentiel",
-      intelligence: "Modèles et agent",
-      workspace: "Espace de travail",
-    },
     search: {
       label: "Rechercher un réglage",
       clear: "Effacer la recherche",

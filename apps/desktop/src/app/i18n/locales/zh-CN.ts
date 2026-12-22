@@ -651,11 +651,6 @@ export default {
       tools: "工具",
     },
     sectionsLabel: "设置分类",
-    sectionGroups: {
-      basics: "基本",
-      intelligence: "模型与智能体",
-      workspace: "工作区",
-    },
     search: {
       label: "搜索设置",
       clear: "清除搜索",

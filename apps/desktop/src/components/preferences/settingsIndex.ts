@@ -12,6 +12,44 @@ export type PreferenceSection =
   | "remote"
   | "about";
 
+/**
+ * The groups of each section, top to bottom, by the message keys of their
+ * headings as the section shows them. The menu lists them under it.
+ */
+export const SETTINGS_OUTLINE: Partial<
+  Record<PreferenceSection, readonly string[]>
+> = {
+  general: [
+    "preferences.groups.language",
+    "preferences.groups.notifications",
+    "preferences.groups.system",
+  ],
+  appearance: ["preferences.groups.theme", "preferences.groups.reading"],
+  models: [
+    "preferences.groups.defaultModel",
+    "preferences.groups.modelCatalog",
+    "preferences.piProviders.group",
+    "preferences.groups.modelRoles",
+  ],
+  octavo: [
+    "preferences.aldineAccount.name",
+    "preferences.octavo.keyGroup",
+    "preferences.octavo.usageGroup",
+    "preferences.octavo.modelsGroup",
+  ],
+  agent: ["preferences.groups.harness", "preferences.groups.tools"],
+  remote: [
+    "preferences.relayRemote.title",
+    "preferences.remoteControl.browserAccess",
+    "preferences.wechatRemote.title",
+  ],
+  about: [
+    "preferences.about.links",
+    "preferences.about.license",
+    "preferences.about.openSource",
+  ],
+};
+
 /** One setting the search box finds, by the copy the dialog shows for it. */
 export interface SettingsIndexEntry {
   section: PreferenceSection;

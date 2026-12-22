@@ -706,11 +706,6 @@ export default {
       tools: "Инструменты",
     },
     sectionsLabel: "Разделы настроек",
-    sectionGroups: {
-      basics: "Базовые",
-      intelligence: "Модели и агент",
-      workspace: "Рабочее пространство",
-    },
     search: {
       label: "Поиск настроек",
       clear: "Очистить поиск",

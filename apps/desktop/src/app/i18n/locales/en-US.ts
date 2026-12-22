@@ -703,11 +703,6 @@ export default {
       tools: "Tools",
     },
     sectionsLabel: "Settings sections",
-    sectionGroups: {
-      basics: "Basics",
-      intelligence: "Models and agent",
-      workspace: "Workspace",
-    },
     search: {
       label: "Search settings",
       clear: "Clear search",

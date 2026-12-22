@@ -715,11 +715,6 @@ export default {
       tools: "Herramientas",
     },
     sectionsLabel: "Secciones de ajustes",
-    sectionGroups: {
-      basics: "Básico",
-      intelligence: "Modelos y agente",
-      workspace: "Espacio de trabajo",
-    },
     search: {
       label: "Buscar ajustes",
       clear: "Borrar búsqueda",

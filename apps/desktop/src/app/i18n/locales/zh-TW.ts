@@ -654,11 +654,6 @@ export default {
       tools: "工具",
     },
     sectionsLabel: "設定分類",
-    sectionGroups: {
-      basics: "基本",
-      intelligence: "模型與智慧體",
-      workspace: "工作區",
-    },
     search: {
       label: "搜尋設定",
       clear: "清除搜尋",

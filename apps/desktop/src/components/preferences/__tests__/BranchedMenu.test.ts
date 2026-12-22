@@ -4,44 +4,47 @@ import BranchedMenu from "../BranchedMenu.vue";
 
 const items = [
   {
-    id: "basics",
-    label: "Basics",
+    value: "general",
+    label: "General",
     children: [
-      { value: "general", label: "General" },
-      { value: "appearance", label: "Appearance" },
+      { value: "interface", label: "Interface" },
+      { value: "system", label: "System" },
     ],
   },
   { value: "about", label: "About" },
 ];
 
 describe("BranchedMenu", () => {
-  it("marks the entry it is given and reports the one picked", async () => {
+  it("marks the item and entry it is given and reports the ones picked", async () => {
     const wrapper = mount(BranchedMenu, {
-      props: { items, active: "general" },
+      props: { items, active: "general", activeChild: "interface" },
     });
-    const current = () => wrapper.get("[aria-current]").text();
-    expect(current()).toBe("General");
+    const current = () =>
+      wrapper.findAll("[aria-current]").map((element) => element.text());
+    expect(current()).toEqual(["General", "Interface"]);
 
     await wrapper
       .findAll('[data-slot="branched-menu-entry"]')[1]
       .trigger("click");
-    expect(wrapper.emitted("select")).toEqual([["appearance"]]);
-    expect(current()).toBe("General");
+    await wrapper
+      .findAll('[data-slot="branched-menu-item"]')[1]
+      .trigger("click");
+    expect(wrapper.emitted("select")).toEqual([
+      ["general", "system"],
+      ["about"],
+    ]);
+    expect(current()).toEqual(["General", "Interface"]);
 
-    await wrapper.setProps({ active: "about" });
-    expect(current()).toBe("About");
+    await wrapper.setProps({ active: "about", activeChild: undefined });
+    expect(current()).toEqual(["About"]);
   });
 
-  it("keeps headings as plain labels of their entries", () => {
+  it("names each branch after its item", () => {
     const wrapper = mount(BranchedMenu, { props: { items, active: "about" } });
-    expect(wrapper.findAll("button").map((button) => button.text())).toEqual([
-      "General",
-      "Appearance",
-      "About",
-    ]);
     const group = wrapper.get('[role="group"]');
     expect(wrapper.get(`#${group.attributes("aria-labelledby")}`).text()).toBe(
-      "Basics",
+      "General",
     );
+    expect(wrapper.findAll('[role="group"]')).toHaveLength(1);
   });
 });

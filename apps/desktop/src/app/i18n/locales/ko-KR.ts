@@ -698,11 +698,6 @@ export default {
       tools: "도구",
     },
     sectionsLabel: "설정 섹션",
-    sectionGroups: {
-      basics: "기본",
-      intelligence: "모델 및 에이전트",
-      workspace: "작업 공간",
-    },
     search: {
       label: "설정 검색",
       clear: "검색 지우기",

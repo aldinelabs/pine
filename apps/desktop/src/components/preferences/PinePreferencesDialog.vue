@@ -5,7 +5,9 @@ import { useModelNotices } from "@/composables/useModelNotices";
 import { isDesktopClient } from "@/lib/clientRuntime";
 import { PHONE_FULLSCREEN_DIALOG } from "@/lib/dialogLayout";
 import { useDialogPages } from "@/composables/useDialogPages";
+import { useOutlineSpy } from "@/composables/useOutlineSpy";
 import { usePhoneLayout } from "@/composables/usePhoneLayout";
+import { prefersReducedMotion } from "@/lib/animateScroll";
 import { handleError } from "@/app/errors/errorHandler";
 import {
   ChevronLeftIcon,
@@ -51,6 +53,7 @@ import BranchedMenu, { type BranchedMenuItem } from "./BranchedMenu.vue";
 import {
   searchSettings,
   SETTINGS_INDEX,
+  SETTINGS_OUTLINE,
   type PreferenceSection,
 } from "./settingsIndex";
 import AutoApprovalSettings from "./AutoApprovalSettings.vue";
@@ -385,6 +388,11 @@ const sections = computed<
     label: t("preferences.sections.appearance"),
   },
   {
+    icon: UserRoundIcon,
+    id: "personalization",
+    label: t("preferences.sections.personalization"),
+  },
+  {
     icon: SparklesIcon,
     id: "models",
     label: t("preferences.sections.models"),
@@ -404,20 +412,6 @@ const sections = computed<
     label: t("preferences.sections.agent"),
   },
   {
-    icon: UserRoundIcon,
-    id: "personalization",
-    label: t("preferences.sections.personalization"),
-  },
-  ...(hasUsers
-    ? [
-        {
-          icon: UsersRoundIcon,
-          id: "users" as const,
-          label: t("preferences.sections.users"),
-        },
-      ]
-    : []),
-  {
     icon: FolderKanbanIcon,
     id: "projects",
     label: t("preferences.sections.projects"),
@@ -432,6 +426,15 @@ const sections = computed<
         },
       ]
     : []),
+  ...(hasUsers
+    ? [
+        {
+          icon: UsersRoundIcon,
+          id: "users" as const,
+          label: t("preferences.sections.users"),
+        },
+      ]
+    : []),
   {
     icon: InfoIcon,
     id: "about",
@@ -439,28 +442,21 @@ const sections = computed<
   },
 ]);
 
-/** The sections as the menu branches them; About stands on its own. */
-const SECTION_GROUPS: { id: string; sections: PreferenceSection[] }[] = [
-  { id: "basics", sections: ["general", "appearance", "personalization"] },
-  { id: "intelligence", sections: ["models", "octavo", "agent"] },
-  { id: "workspace", sections: ["projects", "remote", "users"] },
-];
-const menuItems = computed<BranchedMenuItem<PreferenceSection>[]>(() => {
-  const entry = (id: PreferenceSection) => {
-    const section = sections.value.find((candidate) => candidate.id === id);
-    return section
-      ? [{ value: id, label: section.label, icon: section.icon }]
-      : [];
-  };
-  return [
-    ...SECTION_GROUPS.map(({ id, sections: ids }) => ({
-      id,
-      label: t(`preferences.sectionGroups.${id}`),
-      children: ids.flatMap(entry),
-    })),
-    ...entry("about"),
-  ];
-});
+/** The sections, with the groups of each branching off it. */
+const menuItems = computed<BranchedMenuItem<PreferenceSection>[]>(() =>
+  sections.value.map(({ id, label, icon }) => ({
+    value: id,
+    label,
+    icon,
+    // A phone opens one section at a time from a plain list.
+    children: isPhone.value
+      ? []
+      : outlineOf(id).map((title) => ({
+          value: title,
+          label: t(title, SEARCH_PARAMETERS),
+        })),
+  })),
+);
 
 const modelNotices = useModelNotices();
 const imageModelSummary = computed(() =>
@@ -1147,18 +1143,75 @@ function open(section?: PreferenceSection): void {
 
 const sectionPane = useTemplateRef<HTMLElement>("sectionPane");
 
+const sectionViewport = () =>
+  sectionPane.value?.querySelector<HTMLElement>(
+    "[data-preferences-section-scroll] > [data-slot=scroll-area-viewport]",
+  ) ?? undefined;
+
+/** The title of a group or setting in the section shown, by its message key. */
+function findTitle(key: string): HTMLElement | undefined {
+  // The remote control title shows the brand as a logo, not as text.
+  const wanted = t(key, { brand: "" }).replace(/\s+/g, "");
+  const copy = (element: HTMLElement) =>
+    element.textContent.replace(/\s+/g, "");
+  const titles = [
+    ...(sectionPane.value?.querySelectorAll<HTMLElement>(
+      "[data-preferences-section-scroll] :is([data-slot=field-label], [data-slot=field-legend])",
+    ) ?? []),
+  ];
+  // A badge can follow a title, so its start is enough without a whole match.
+  return (
+    titles.find((element) => copy(element) === wanted) ??
+    titles.find((element) => copy(element).startsWith(wanted))
+  );
+}
+
+/** The group being read is marked in the menu as the section scrolls. */
+const outline = useOutlineSpy({
+  headings: () => outlineOf(activeSection.value),
+  viewport: sectionViewport,
+  find: findTitle,
+});
+function onSectionScroll(event: Event): void {
+  if (event.target === sectionViewport()) outline.update();
+}
+
+/** The user takes over scrolling the section, unless they use the menu. */
+function onSectionInput(event: Event): void {
+  const target = event.target;
+  if (target instanceof Element && !target.closest("nav")) outline.release();
+}
+
 /** Each section starts at its top, not where the previous one was scrolled. */
 watch(
   [activeSection, isSectionShown],
   () => {
-    sectionPane.value
-      ?.querySelectorAll<HTMLElement>(
-        "[data-preferences-section-scroll] > [data-slot=scroll-area-viewport]",
-      )
-      .forEach((viewport) => (viewport.scrollTop = 0));
+    outline.reset();
+    const viewport = sectionViewport();
+    if (viewport) viewport.scrollTop = 0;
   },
+  // Before a group picked in another section is scrolled to.
   { flush: "post" },
 );
+
+async function selectInMenu(
+  section: PreferenceSection,
+  group?: string,
+): Promise<void> {
+  if (section !== activeSection.value || isPhone.value) {
+    showSection(section);
+    await nextTick();
+    if (group) void outline.pick(group, false);
+  } else if (group) {
+    void outline.pick(group, !prefersReducedMotion());
+  } else {
+    outline.release();
+    sectionViewport()?.scrollTo?.({
+      top: 0,
+      behavior: prefersReducedMotion() ? "instant" : "smooth",
+    });
+  }
+}
 
 function showSection(section: PreferenceSection): void {
   showPage("forward", () => {
@@ -1171,7 +1224,7 @@ function showSectionList(): void {
   showPage("back", () => (isSectionShown.value = false));
 }
 
-/** Settings this platform or window does not offer stay out of the search. */
+/** What this platform or window does not offer: not in the search or menu. */
 const unavailableSettings = computed(
   () =>
     new Set(
@@ -1180,6 +1233,11 @@ const unavailableSettings = computed(
         "preferences.runInBackground": supportsRunInBackground.value,
         "preferences.sidebarVibrancy": supportsSidebarVibrancy.value,
         "preferences.piProviders.title": hasPiProviders,
+        "preferences.piProviders.group": hasPiProviders,
+        "preferences.aldineAccount.name": accountStore.isAvailable,
+        "preferences.octavo.keyGroup": Boolean(octavoStore.provider),
+        "preferences.octavo.usageGroup": octavoStore.provider?.configured,
+        "preferences.octavo.modelsGroup": octavoStore.provider?.configured,
         "preferences.remoteKeepAwake.title": hasRemoteKeepAwake,
         "preferences.relayRemote.title": hasRelayRemote,
         "preferences.wechatRemote.title": hasWeChatRemote,
@@ -1188,6 +1246,11 @@ const unavailableSettings = computed(
         .map(([title]) => title),
     ),
 );
+function outlineOf(section: PreferenceSection): string[] {
+  return (SETTINGS_OUTLINE[section] ?? []).filter(
+    (title) => !unavailableSettings.value.has(title),
+  );
+}
 const searchQuery = ref("");
 const isSearching = computed(() => searchQuery.value.trim() !== "");
 /** Names the copy of a searched setting is filled in with. */
@@ -1227,23 +1290,11 @@ async function openResult(result: SearchResult): Promise<void> {
   const reveal = ++revealing;
   showSection(result.section);
   if (!result.sectionLabel) return;
-  // The remote control title shows the brand as a logo, not as text.
-  const wanted = t(result.key, { brand: "" }).replace(/\s+/g, "");
   // Some sections load their settings after they open.
   for (let attempt = 0; attempt < 20; attempt += 1) {
     await nextTick();
     if (reveal !== revealing || activeSection.value !== result.section) return;
-    const titles = [
-      ...(sectionPane.value?.querySelectorAll<HTMLElement>(
-        "[data-preferences-section-scroll] :is([data-slot=field-label], [data-slot=field-legend])",
-      ) ?? []),
-    ];
-    const copy = (element: HTMLElement) =>
-      element.textContent.replace(/\s+/g, "");
-    // A badge can follow a title, so its start is enough without a whole match.
-    const title =
-      titles.find((element) => copy(element) === wanted) ??
-      titles.find((element) => copy(element).startsWith(wanted));
+    const title = findTitle(result.key);
     if (title) {
       revealSetting(
         title.closest<HTMLElement>(
@@ -1364,7 +1415,15 @@ defineExpose({ open });
         </DialogDescription>
       </DialogHeader>
 
-      <div ref="sectionPane" class="flex min-h-0 flex-1">
+      <div
+        ref="sectionPane"
+        class="flex min-h-0 flex-1"
+        @scroll.capture.passive="onSectionScroll"
+        @wheel.passive="onSectionInput"
+        @touchmove.passive="onSectionInput"
+        @pointerdown="onSectionInput"
+        @keydown="onSectionInput"
+      >
         <nav
           v-show="!isPhone || !isSectionShown"
           :class="[
@@ -1386,8 +1445,9 @@ defineExpose({ open });
               <BranchedMenu
                 :items="menuItems"
                 :active="isPhone ? undefined : activeSection"
-                :row-height="isPhone ? 44 : 34"
-                @select="showSection"
+                :active-child="outline.current.value"
+                :head-height="isPhone ? 44 : 34"
+                @select="selectInMenu"
               />
             </div>
             <div

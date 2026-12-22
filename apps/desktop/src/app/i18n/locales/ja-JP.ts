@@ -715,11 +715,6 @@ export default {
       tools: "ツール",
     },
     sectionsLabel: "設定のセクション",
-    sectionGroups: {
-      basics: "基本",
-      intelligence: "モデルとエージェント",
-      workspace: "ワークスペース",
-    },
     search: {
       label: "設定を検索",
       clear: "検索をクリア",
