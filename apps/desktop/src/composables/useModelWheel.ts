@@ -1,4 +1,4 @@
-import { useEventListener, useThrottleFn, useTimeoutFn } from "@vueuse/core";
+import { useEventListener, useTimeoutFn } from "@vueuse/core";
 import { computed, onScopeDispose, ref, shallowRef, watch } from "vue";
 import type { PineModelDescriptor, PineThinkingLevel } from "@/shared/models";
 import { pineModelKey, useModelsStore } from "@/stores/models";
@@ -8,8 +8,6 @@ import { useModelMenu } from "./useModelMenu";
 const STEP = 60;
 /** The least sideways scrolling that brings the efforts out, in pixels. */
 const REVEAL_TRAVEL = 120;
-/** Taps closer together than this blur into a faint buzz. */
-const TAP_INTERVAL_MS = 80;
 /** No scrolling for this long ends a gesture. */
 const SETTLE_MS = 140;
 /** The wheel leaves this long after the last gesture. */
@@ -203,15 +201,6 @@ export function useModelWheel(
     return turned || again;
   }
 
-  /** Skips options that pass too fast, but not the last one. */
-  const tapOption = useThrottleFn(
-    () => {
-      if (isOpen.value) window.pine?.performHaptic?.("option");
-    },
-    TAP_INTERVAL_MS,
-    true,
-  );
-
   /** Taps the touchpad once when `run` passes an option or changes level. */
   function felt(run: () => void): void {
     const look = () => {
@@ -228,7 +217,7 @@ export function useModelWheel(
     if ((gesture ?? last)?.isMouse) return;
     if (after.level !== before.level) window.pine?.performHaptic?.("level");
     else if (after.level > 0 && after.option !== before.option)
-      void tapOption();
+      window.pine?.performHaptic?.("option");
   }
 
   function scroll(event: WheelEvent): void {
