@@ -2055,6 +2055,7 @@ export default {
         yoloConfirmDescription:
           "Même si les modèles de langage actuels ont beaucoup progressé, leurs résultats peuvent rester imprévisibles. Activer cette option signifie que vous assumez la responsabilité d'une perte de données irréversible et des autres risques possibles.",
         yoloConfirmAction: "Activer",
+        yoloDontShowAgain: "Ne plus afficher",
       },
       contextUsage: {
         octavo: "Utilisation d’Octavo",

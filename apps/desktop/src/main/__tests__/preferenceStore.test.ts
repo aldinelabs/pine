@@ -31,6 +31,18 @@ describe("PreferenceStore", () => {
     });
   });
 
+  it("keeps what lasts until Pine quits in memory only", () => {
+    const file = fileInTemporaryDirectory();
+    const store = new PreferenceStore(file);
+    store.set("pine.yolo-confirmation-shown", "true");
+    store.set("pine.currency", "CNY");
+    expect(store.snapshot()).toHaveProperty(["pine.yolo-confirmation-shown"]);
+    expect(readFileSync(file, "utf8")).not.toContain("yolo");
+    expect(new PreferenceStore(file).snapshot()).toEqual({
+      "pine.currency": "CNY",
+    });
+  });
+
   it("reads one value, never an inherited property", () => {
     const store = new PreferenceStore(fileInTemporaryDirectory());
     store.set("pine.currency", "CNY");

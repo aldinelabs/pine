@@ -2048,6 +2048,7 @@ export default {
         yoloConfirmDescription:
           "Aunque los modelos de lenguaje actuales han mejorado mucho, su resultado aún puede ser impredecible. Al activar esta opción aceptas la responsabilidad por la pérdida irreversible de datos y otros posibles riesgos.",
         yoloConfirmAction: "Activar",
+        yoloDontShowAgain: "No volver a mostrar",
       },
       contextUsage: {
         octavo: "Uso de Octavo",

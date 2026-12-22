@@ -2059,6 +2059,7 @@ export default {
         yoloConfirmDescription:
           "Auch wenn moderne Sprachmodelle deutlich besser geworden sind, können ihre Ergebnisse weiterhin unvorhersehbar sein. Wenn Sie diese Option aktivieren, übernehmen Sie die Verantwortung für unwiderruflichen Datenverlust und andere mögliche Risiken.",
         yoloConfirmAction: "Aktivieren",
+        yoloDontShowAgain: "Nicht mehr anzeigen",
       },
       contextUsage: {
         octavo: "Octavo-Nutzung",

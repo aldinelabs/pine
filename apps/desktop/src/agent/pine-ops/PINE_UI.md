@@ -811,9 +811,11 @@ From top to bottom:
      popover and the Model menu.
    - Approval modes: Let Me Review (ask before risky actions), Auto Approve
      (balance autonomy and control), Autonomous Work (maximize autonomy
-     without user action), YOLO (no permission constraints; asks the user to
-     confirm before enabling). The choice is saved with the conversation
-     and shared between desktop and remote devices. With Guide buttons on
+     without user action), YOLO (no permission constraints). Switching to YOLO
+     asks for confirmation the first time after Pine starts, and not again
+     until Pine is restarted; with the dialog's Don't show again checkbox
+     ticked, Enable stops it from ever asking again. The choice is saved
+     with the conversation and shared between desktop and remote devices. With Guide buttons on
      (General settings), the first item of the approval mode menu, "How
      approval modes work", above a divider, opens the "Tool calls and
      approvals" guide.
@@ -834,7 +836,7 @@ From top to bottom:
      Model control turns a curved wheel of the Model menu's models at the
      right of the conversation, and on the approval mode control a wheel of
      the approval modes at its left; the option it stops on is selected, and
-     YOLO asks for confirmation first, as in the menu. Swiping sideways with
+     YOLO asks for confirmation as it does in the menu. Swiping sideways with
      two fingers on a touchpad, or tilting a mouse wheel, opens them too, also
      anywhere in the conversation: left for the models, right for the approval
      modes. Over something that scrolls sideways itself, such as a wide table
@@ -2086,7 +2088,7 @@ the user opens themselves do not pulse.
   update and switching users close Pine the same way.
 - Confirmation dialogs for deleting projects, sessions, folders, Skills and
   memories,
-  and for enabling YOLO.
+  and for enabling YOLO (once after each start of Pine).
 
 ## Quick composer window
 

@@ -2013,6 +2013,7 @@ export default {
         yoloConfirmDescription:
           "Even though modern language models have improved significantly, their output can still be unpredictable. Enabling this option means you accept responsibility for irreversible data loss and other potential risks.",
         yoloConfirmAction: "Enable",
+        yoloDontShowAgain: "Don’t show again",
       },
       contextUsage: {
         octavo: "Octavo usage",

@@ -3,6 +3,7 @@ import { computed, onScopeDispose, ref, shallowRef, watch } from "vue";
 import type { PineApprovalMode } from "@/shared/agent";
 import type { PineModelDescriptor, PineThinkingLevel } from "@/shared/models";
 import { pineModelKey, useModelsStore } from "@/stores/models";
+import { useYoloConfirmationStore } from "@/stores/yoloConfirmation";
 import { useModelMenu } from "./useModelMenu";
 
 /** Scrolling that moves a wheel by one option, in pixels. */
@@ -157,6 +158,7 @@ export function useSessionWheels({
   selectApproval: (mode: PineApprovalMode) => void;
 }) {
   const modelsStore = useModelsStore();
+  const yoloConfirmation = useYoloConfirmationStore();
   const { groups } = useModelMenu(sessionId);
 
   const panel = ref<SessionWheel | null>(null);
@@ -440,9 +442,10 @@ export function useSessionWheels({
     if (panel.value === "approval") {
       const mode = approvalModes()[Math.round(approvalPosition.value)];
       if (!mode || mode === approvalMode()) return;
+      // The wheel would show it as chosen beside the question it asks.
+      const isAsked = mode === "YOLO" && yoloConfirmation.isNeeded;
       selectApproval(mode);
-      // It is asked about in a dialog, and the wheel would show it as chosen.
-      if (mode === "YOLO") close();
+      if (isAsked) close();
       return;
     }
     const next = model.value;

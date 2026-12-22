@@ -625,7 +625,7 @@ describe("ProjectSessionComposer", () => {
     wrapper.unmount();
   });
 
-  it("requires confirmation every time yolo mode is selected", async () => {
+  it("asks before the first switch to yolo only, until Pine starts again", async () => {
     const wrapper = mountComposer();
     const trigger = wrapper.get('[data-slot="approval-mode-trigger"]');
 
@@ -652,15 +652,38 @@ describe("ProjectSessionComposer", () => {
     expect(wrapper.emitted("update:approvalMode")).toContainEqual(["YOLO"]);
     expect(trigger.text()).toContain("干就完了");
 
-    await trigger.trigger("click");
+    wrapper.vm.selectApprovalMode("auto-approve");
+    wrapper.vm.selectApprovalMode("YOLO");
     await flushPromises();
-    const selectedYoloOption = Array.from(
-      document.querySelectorAll<HTMLElement>('[role="menuitemradio"]'),
-    ).find((item) => item.textContent?.includes("干就完了"));
-    selectedYoloOption?.click();
-    await flushPromises();
-    expect(document.querySelector('[role="alertdialog"]')).not.toBeNull();
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull();
+    expect(wrapper.emitted("update:approvalMode")).toEqual([
+      ["YOLO"],
+      ["auto-approve"],
+      ["YOLO"],
+    ]);
 
+    wrapper.unmount();
+  });
+
+  it("switches to yolo and never asks again on request", async () => {
+    const wrapper = mountComposer();
+    wrapper.vm.selectApprovalMode("YOLO");
+    // The menu reports a pick of an option more than once.
+    wrapper.vm.selectApprovalMode("YOLO");
+    await flushPromises();
+    expect(wrapper.emitted("update:approvalMode")).toBeUndefined();
+    document
+      .querySelector<HTMLElement>('[data-slot="yolo-dont-show-again"]')
+      ?.click();
+    await flushPromises();
+    expect(wrapper.emitted("update:approvalMode")).toBeUndefined();
+    document
+      .querySelector<HTMLElement>('[data-slot="yolo-confirm-action"]')
+      ?.click();
+    await flushPromises();
+    expect(wrapper.emitted("update:approvalMode")).toEqual([["YOLO"]]);
+    expect(localStorage.getItem("pine.yolo-confirmation-off")).toBe("true");
+    localStorage.removeItem("pine.yolo-confirmation-off");
     wrapper.unmount();
   });
 

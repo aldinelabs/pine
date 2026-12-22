@@ -1909,6 +1909,7 @@ export default {
         yoloConfirmDescription:
           "即使現代大模型能力已顯著提升，其輸出仍可能不可預測。啟用此選項意味著你需自行承擔資料不可逆損失及其他潛在風險。",
         yoloConfirmAction: "確認啟用",
+        yoloDontShowAgain: "不再顯示",
       },
       contextUsage: {
         octavo: "Octavo 用量",

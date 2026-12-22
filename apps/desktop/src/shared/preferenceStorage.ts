@@ -26,6 +26,16 @@ export const HELP_GUIDES_PREFERENCE_KEY = "pine.help-guides";
 export const FIRST_USE_HINTS_PREFERENCE_KEY = "pine.first-use-hints.v1";
 /** The Octavo usage hint dismissed last: its level, plan and reset. */
 export const OCTAVO_USAGE_HINT_PREFERENCE_KEY = "pine.octavo-usage-hint";
+/** Set once the user asked not to see the question YOLO asks again. */
+export const YOLO_CONFIRMATION_OFF_PREFERENCE_KEY =
+  "pine.yolo-confirmation-off";
+/** Set once that question has been shown since Pine started. */
+export const YOLO_CONFIRMATION_SHOWN_PREFERENCE_KEY =
+  "pine.yolo-confirmation-shown";
+/** Kept in memory only, for every window until Pine quits. */
+export const LAUNCH_PREFERENCE_KEYS: ReadonlySet<string> = new Set([
+  YOLO_CONFIRMATION_SHOWN_PREFERENCE_KEY,
+]);
 /**
  * Preferences other windows apply as soon as they change. Everything else
  * (tab layouts and the like) is only read when a window opens, so it is
@@ -38,6 +48,8 @@ export const LIVE_PREFERENCE_KEYS: ReadonlySet<string> = new Set([
   SHOW_COST_PREFERENCE_KEY,
   TRANSCRIPT_MODE_PREFERENCE_KEY,
   FIRST_USE_HINTS_PREFERENCE_KEY,
+  YOLO_CONFIRMATION_OFF_PREFERENCE_KEY,
+  YOLO_CONFIRMATION_SHOWN_PREFERENCE_KEY,
 ]);
 export const MAX_PREFERENCE_KEY_LENGTH = 256;
 export const MAX_PREFERENCE_VALUE_LENGTH = 1_000_000;

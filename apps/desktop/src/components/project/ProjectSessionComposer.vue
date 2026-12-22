@@ -59,6 +59,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -144,6 +146,7 @@ import type {
 } from "@/stores/session";
 import type { AskUserQuestionSubmission } from "@pine/rpiv-ask-user-question";
 import { pineModelKey, useModelsStore } from "@/stores/models";
+import { useYoloConfirmationStore } from "@/stores/yoloConfirmation";
 
 const emit = defineEmits<{
   abort: [];
@@ -264,6 +267,9 @@ const isModelMenuOpen = ref(false);
 const isProjectMenuOpen = ref(false);
 const isSessionPickerOpen = ref(false);
 const isYoloConfirmationOpen = ref(false);
+const yoloConfirmation = useYoloConfirmationStore();
+const yoloDontShowAgain = ref(false);
+const yoloDontShowAgainId = useId();
 const attachments = defineModel<PineAttachment[]>("attachments", {
   default: () => [],
 });
@@ -330,7 +336,12 @@ const thinkingLevels = computed(
 
 function selectApprovalMode(value: unknown): void {
   if (value === "YOLO") {
-    isYoloConfirmationOpen.value = true;
+    if (approvalMode.value === "YOLO" || isYoloConfirmationOpen.value) return;
+    if (yoloConfirmation.isNeeded) {
+      yoloDontShowAgain.value = false;
+      isYoloConfirmationOpen.value = true;
+      yoloConfirmation.markShown();
+    } else approvalMode.value = "YOLO";
     return;
   }
   if (
@@ -342,11 +353,8 @@ function selectApprovalMode(value: unknown): void {
   }
 }
 
-function requestYoloConfirmation(value: PineApprovalMode): void {
-  if (value === "YOLO") isYoloConfirmationOpen.value = true;
-}
-
 function confirmYoloMode(): void {
+  if (yoloDontShowAgain.value) yoloConfirmation.turnOff();
   approvalMode.value = "YOLO";
   isYoloConfirmationOpen.value = false;
 }
@@ -2079,7 +2087,6 @@ function handleRootSubmit(event: Event): void {
                 v-for="option in approvalModes"
                 :key="option.value"
                 :value="option.value"
-                @select="requestYoloConfirmation(option.value)"
               >
                 <component
                   :is="option.icon"
@@ -2268,7 +2275,20 @@ function handleRootSubmit(event: Event): void {
             {{ t("project.composer.approval.yoloConfirmDescription") }}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter>
+        <AlertDialogFooter class="sm:flex-wrap sm:items-center">
+          <div class="flex items-center gap-2 max-sm:py-2 sm:me-auto">
+            <Checkbox
+              :id="yoloDontShowAgainId"
+              v-model="yoloDontShowAgain"
+              data-slot="yolo-dont-show-again"
+            />
+            <Label
+              :for="yoloDontShowAgainId"
+              class="font-normal text-muted-foreground"
+            >
+              {{ t("project.composer.approval.yoloDontShowAgain") }}
+            </Label>
+          </div>
           <AlertDialogCancel>{{ t("common.cancel") }}</AlertDialogCancel>
           <AlertDialogAction
             data-slot="yolo-confirm-action"

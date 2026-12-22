@@ -2026,6 +2026,7 @@ export default {
         yoloConfirmDescription:
           "最新の言語モデルは大きく進歩していますが、出力は依然として予測できないことがあります。このオプションを有効にすると、取り返しのつかないデータ損失などのリスクを自己責任で負うことになります。",
         yoloConfirmAction: "有効にする",
+        yoloDontShowAgain: "今後表示しない",
       },
       contextUsage: {
         octavo: "Octavo の使用量",

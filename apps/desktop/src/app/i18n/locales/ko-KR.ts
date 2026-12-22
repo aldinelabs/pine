@@ -2001,6 +2001,7 @@ export default {
         yoloConfirmDescription:
           "최신 언어 모델은 크게 발전했지만 출력은 여전히 예측할 수 없을 수 있습니다. 이 옵션을 켜면 되돌릴 수 없는 데이터 손실과 그 밖의 잠재적 위험에 대한 책임을 사용자가 지게 됩니다.",
         yoloConfirmAction: "켜기",
+        yoloDontShowAgain: "다시 표시 안 함",
       },
       contextUsage: {
         octavo: "Octavo 사용량",
