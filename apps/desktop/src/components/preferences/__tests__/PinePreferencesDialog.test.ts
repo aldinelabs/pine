@@ -120,7 +120,7 @@ function mountDialog(options: { attachTo?: HTMLElement } = {}) {
 /** Switches the settings dialog to one of its left-rail categories. */
 async function openSection(wrapper: VueWrapper, label: string): Promise<void> {
   const tab = wrapper
-    .findAll('[data-slot="item"]')
+    .findAll('[data-slot="branched-menu-entry"]')
     .find((candidate) => candidate.text().includes(label));
   if (!tab) throw new Error(`Missing preferences section: ${label}`);
   await tab.trigger("click");
@@ -182,7 +182,9 @@ describe("PinePreferencesDialog", () => {
   it("offers remote control only where the window can host browser access", async () => {
     installPineApi("darwin");
     const sectionLabels = (wrapper: VueWrapper) =>
-      wrapper.findAll('[data-slot="item"]').map((item) => item.text());
+      wrapper
+        .findAll('[data-slot="branched-menu-entry"]')
+        .map((item) => item.text());
     const withoutHost = mountDialog().wrapper;
     expect(sectionLabels(withoutHost)).not.toContain("远程控制");
     withoutHost.unmount();
@@ -212,7 +214,7 @@ describe("PinePreferencesDialog", () => {
     const { wrapper } = mountDialog();
     const labels = wrapper
       .get("nav")
-      .findAll('[data-slot="item"]')
+      .findAll('[data-slot="branched-menu-entry"]')
       .map((item) => item.text());
     expect(labels.at(-1)).toBe("关于");
     await openSection(wrapper, "关于");
@@ -333,7 +335,9 @@ describe("PinePreferencesDialog", () => {
     // Opening reloads models; the catalog is not what this test covers.
     vi.spyOn(useModelsStore(pinia), "load").mockResolvedValue(undefined);
     const current = () =>
-      wrapper.get('[data-slot="item"][aria-current="true"]').text();
+      wrapper
+        .get('[data-slot="branched-menu-entry"][aria-current="true"]')
+        .text();
 
     (wrapper.vm as unknown as { open(section: string): void }).open("projects");
     await flushPromises();
@@ -342,6 +346,51 @@ describe("PinePreferencesDialog", () => {
     (wrapper.vm as unknown as { open(section: string): void }).open("general");
     await flushPromises();
     expect(current()).toContain("通用");
+  });
+
+  it("finds a setting from the search box and opens its section", async () => {
+    installPineApi("darwin");
+    const { wrapper } = mountDialog();
+    const search = wrapper.get<HTMLInputElement>(
+      '[data-testid="pine-preferences-search"]',
+    );
+    const results = () =>
+      wrapper
+        .findAll('[data-slot="settings-search-result"]')
+        .map((result) => result.text());
+
+    await search.setValue("沉浸");
+    expect(results()).toEqual([]);
+    expect(wrapper.get("nav").text()).toContain("没有匹配的设置");
+
+    await search.setValue("上下文压缩策略");
+    expect(results()[0]).toContain("智能体");
+    await search.trigger("keydown", { key: "Enter", isComposing: true });
+    expect(wrapper.find('[data-testid="tool-groups"]').exists()).toBe(false);
+    await search.trigger("keydown", { key: "Enter" });
+    await flushPromises();
+    expect(wrapper.find('[data-testid="tool-groups"]').exists()).toBe(true);
+
+    await wrapper.get('[aria-label="清除搜索"]').trigger("click");
+    expect(search.element.value).toBe("");
+    expect(
+      wrapper
+        .get('[data-slot="branched-menu-entry"][aria-current="true"]')
+        .text(),
+    ).toBe("智能体");
+    wrapper.unmount();
+  });
+
+  it("leaves settings this platform lacks out of the search", async () => {
+    installPineApi("linux");
+    const { wrapper } = mountDialog();
+    await wrapper
+      .get('[data-testid="pine-preferences-search"]')
+      .setValue("微信");
+    expect(
+      wrapper.findAll('[data-slot="settings-search-result"]'),
+    ).toHaveLength(0);
+    wrapper.unmount();
   });
 
   it("starts each section at its top", async () => {

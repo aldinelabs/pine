@@ -719,6 +719,16 @@ export default {
       tools: "Werkzeuge",
     },
     sectionsLabel: "Einstellungsbereiche",
+    sectionGroups: {
+      basics: "Grundlagen",
+      intelligence: "Modelle und Agent",
+      workspace: "Arbeitsbereich",
+    },
+    search: {
+      label: "Einstellungen suchen",
+      clear: "Suche löschen",
+      empty: "Keine passenden Einstellungen",
+    },
     language: "Sprache",
     currency: "Währung",
     currencyAuto: "System folgen ({currency})",

@@ -654,6 +654,16 @@ export default {
       tools: "工具",
     },
     sectionsLabel: "設定分類",
+    sectionGroups: {
+      basics: "基本",
+      intelligence: "模型與智慧體",
+      workspace: "工作區",
+    },
+    search: {
+      label: "搜尋設定",
+      clear: "清除搜尋",
+      empty: "沒有符合的設定",
+    },
     language: "語言",
     currency: "貨幣",
     currencyAuto: "跟隨系統（{currency}）",

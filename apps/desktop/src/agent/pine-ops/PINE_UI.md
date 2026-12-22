@@ -1483,7 +1483,14 @@ the user opens themselves do not pulse.
 
 ## Dialogs and overlays
 
-- Pine Settings, with sections (a phone shows the section list first):
+- Pine Settings. The menu on the left branches the sections under three
+  headings: Basics (General, Appearance, User
+  profile), Models and agent (Models, Octavo, Agent) and Workspace (Projects,
+  Remote control, Multiple users), with About below them. "Search settings" at
+  the bottom of the menu lists matching sections and single settings in place
+  of the menu; choosing one (Enter takes the first) opens its section and
+  scrolls to the setting, and Escape or the X clears the search. A phone shows
+  the menu first, then one section. The sections:
   - General: language (dropdown), currency (follows the system region by
     default; used for cost and cost limits at the European Central Bank's daily
     rate, US dollars when rates are unavailable; also picks which Octavo

@@ -9,17 +9,18 @@ import { usePhoneLayout } from "@/composables/usePhoneLayout";
 import { handleError } from "@/app/errors/errorHandler";
 import {
   ChevronLeftIcon,
-  ChevronRightIcon,
   BotIcon,
   FolderKanbanIcon,
   InfoIcon,
   MonitorSmartphoneIcon,
   SettingsIcon,
   PaletteIcon,
+  SearchIcon,
   SlidersHorizontalIcon,
   SparklesIcon,
   UserRoundIcon,
   UsersRoundIcon,
+  XIcon,
 } from "@lucide/vue";
 import { storeToRefs } from "pinia";
 import type { Component } from "vue";
@@ -46,6 +47,12 @@ import RelayRemoteSettings from "./RelayRemoteSettings.vue";
 import RemoteKeepAwakeSettings from "./RemoteKeepAwakeSettings.vue";
 import RemoteControlSettings from "./RemoteControlSettings.vue";
 import WeChatRemoteSettings from "./WeChatRemoteSettings.vue";
+import BranchedMenu, { type BranchedMenuItem } from "./BranchedMenu.vue";
+import {
+  searchSettings,
+  SETTINGS_INDEX,
+  type PreferenceSection,
+} from "./settingsIndex";
 import AutoApprovalSettings from "./AutoApprovalSettings.vue";
 import DecisionsModelSettings from "./DecisionsModelSettings.vue";
 import MemoryEnabledSetting from "./MemoryEnabledSetting.vue";
@@ -84,15 +91,9 @@ import { Input } from "@/components/ui/input";
 import {
   InputGroup,
   InputGroupAddon,
+  InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemMedia,
-  ItemTitle,
-} from "@/components/ui/item";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Select,
@@ -158,18 +159,6 @@ import {
   type PinePronouns,
   type PineUserProfile,
 } from "@/shared/userProfile";
-
-type PreferenceSection =
-  | "general"
-  | "appearance"
-  | "models"
-  | "octavo"
-  | "agent"
-  | "personalization"
-  | "users"
-  | "projects"
-  | "remote"
-  | "about";
 
 const { locale, t } = useI18n();
 const isDesktop = isDesktopClient();
@@ -450,6 +439,29 @@ const sections = computed<
   },
 ]);
 
+/** The sections as the menu branches them; About stands on its own. */
+const SECTION_GROUPS: { id: string; sections: PreferenceSection[] }[] = [
+  { id: "basics", sections: ["general", "appearance", "personalization"] },
+  { id: "intelligence", sections: ["models", "octavo", "agent"] },
+  { id: "workspace", sections: ["projects", "remote", "users"] },
+];
+const menuItems = computed<BranchedMenuItem<PreferenceSection>[]>(() => {
+  const entry = (id: PreferenceSection) => {
+    const section = sections.value.find((candidate) => candidate.id === id);
+    return section
+      ? [{ value: id, label: section.label, icon: section.icon }]
+      : [];
+  };
+  return [
+    ...SECTION_GROUPS.map(({ id, sections: ids }) => ({
+      id,
+      label: t(`preferences.sectionGroups.${id}`),
+      children: ids.flatMap(entry),
+    })),
+    ...entry("about"),
+  ];
+});
+
 const modelNotices = useModelNotices();
 const imageModelSummary = computed(() =>
   imageSelectedModel.value?.usesSubscription
@@ -475,6 +487,7 @@ watch(isOpen, (open) => {
   activeSection.value = requestedSection ?? "general";
   isSectionShown.value = requestedSection !== null;
   requestedSection = null;
+  searchQuery.value = "";
   void modelsStore.load();
   void loadUserProfile();
   void loadWebServiceStatus();
@@ -1158,6 +1171,133 @@ function showSectionList(): void {
   showPage("back", () => (isSectionShown.value = false));
 }
 
+/** Settings this platform or window does not offer stay out of the search. */
+const unavailableSettings = computed(
+  () =>
+    new Set(
+      Object.entries({
+        "preferences.quickComposer": isDesktop,
+        "preferences.runInBackground": supportsRunInBackground.value,
+        "preferences.sidebarVibrancy": supportsSidebarVibrancy.value,
+        "preferences.piProviders.title": hasPiProviders,
+        "preferences.remoteKeepAwake.title": hasRemoteKeepAwake,
+        "preferences.relayRemote.title": hasRelayRemote,
+        "preferences.wechatRemote.title": hasWeChatRemote,
+      })
+        .filter(([, available]) => !available)
+        .map(([title]) => title),
+    ),
+);
+const searchQuery = ref("");
+const isSearching = computed(() => searchQuery.value.trim() !== "");
+/** Names the copy of a searched setting is filled in with. */
+const SEARCH_PARAMETERS = { brand: "Aldine", shortcut: "" };
+const searchResults = computed(() => {
+  if (!isSearching.value) return [];
+  const labels = new Map(sections.value.map(({ id, label }) => [id, label]));
+  return searchSettings(
+    [
+      ...sections.value.map(({ id, label }) => ({
+        key: id,
+        section: id,
+        sectionLabel: undefined,
+        title: label,
+        text: "",
+      })),
+      ...SETTINGS_INDEX.filter(
+        ({ section, title }) =>
+          labels.has(section) && !unavailableSettings.value.has(title),
+      ).map(({ section, title, text = [] }) => ({
+        key: title,
+        section,
+        sectionLabel: labels.get(section),
+        title: t(title, SEARCH_PARAMETERS),
+        text: text.map((key) => t(key, SEARCH_PARAMETERS)).join(" "),
+      })),
+    ],
+    searchQuery.value,
+  );
+});
+type SearchResult = (typeof searchResults.value)[number];
+
+let revealing = 0;
+
+/** Opens a result's section and, for a single setting, brings it into view. */
+async function openResult(result: SearchResult): Promise<void> {
+  const reveal = ++revealing;
+  showSection(result.section);
+  if (!result.sectionLabel) return;
+  // The remote control title shows the brand as a logo, not as text.
+  const wanted = t(result.key, { brand: "" }).replace(/\s+/g, "");
+  // Some sections load their settings after they open.
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    await nextTick();
+    if (reveal !== revealing || activeSection.value !== result.section) return;
+    const titles = [
+      ...(sectionPane.value?.querySelectorAll<HTMLElement>(
+        "[data-preferences-section-scroll] :is([data-slot=field-label], [data-slot=field-legend])",
+      ) ?? []),
+    ];
+    const copy = (element: HTMLElement) =>
+      element.textContent.replace(/\s+/g, "");
+    // A badge can follow a title, so its start is enough without a whole match.
+    const title =
+      titles.find((element) => copy(element) === wanted) ??
+      titles.find((element) => copy(element).startsWith(wanted));
+    if (title) {
+      revealSetting(
+        title.closest<HTMLElement>(
+          "[data-slot=field], [data-slot=field-set]",
+        ) ?? title,
+      );
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
+
+function revealSetting(setting: HTMLElement): void {
+  const viewport = setting.closest<HTMLElement>(
+    "[data-slot=scroll-area-viewport]",
+  );
+  if (!viewport) return;
+  const box = setting.getBoundingClientRect();
+  const view = viewport.getBoundingClientRect();
+  viewport.scrollTop +=
+    box.top - view.top - Math.max(0, (view.height - box.height) / 2);
+  const tint = "color-mix(in oklab, var(--foreground) 8%, transparent)";
+  const shown = {
+    backgroundColor: tint,
+    borderRadius: "4px",
+    boxShadow: `0 0 0 8px ${tint}`,
+  };
+  setting.animate?.(
+    [
+      shown,
+      { ...shown, offset: 0.5 },
+      {
+        backgroundColor: "transparent",
+        borderRadius: "4px",
+        boxShadow: "0 0 0 8px transparent",
+      },
+    ],
+    { duration: 1600, easing: "ease-out" },
+  );
+}
+
+/** Enter opens the first result, but not while an input method composes. */
+function onSearchEnter(event: KeyboardEvent): void {
+  const first = searchResults.value[0];
+  if (first && !event.isComposing) void openResult(first);
+}
+
+/** Escape clears the search first and closes the dialog after that. */
+function onEscape(event: Event): void {
+  if (!searchQuery.value || (isPhone.value && isSectionShown.value)) return;
+  event.preventDefault();
+  searchQuery.value = "";
+}
+
 const activeSectionLabel = computed(
   () => sections.value.find(({ id }) => id === activeSection.value)?.label,
 );
@@ -1194,9 +1334,10 @@ defineExpose({ open });
     <DialogContent
       data-dialog-pages
       :class="[
-        'flex h-[min(38rem,calc(100vh-2rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl',
+        'flex h-[min(40rem,calc(100vh-2rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl',
         PHONE_FULLSCREEN_DIALOG,
       ]"
+      @escape-key-down="onEscape"
     >
       <DialogHeader
         v-if="isPhone && isSectionShown"
@@ -1227,36 +1368,82 @@ defineExpose({ open });
         <nav
           v-show="!isPhone || !isSectionShown"
           :class="[
-            'flex shrink-0 flex-col gap-1 p-2',
-            isPhone ? 'w-full px-4' : 'w-44 border-r bg-muted/20',
+            'flex min-h-0 shrink-0 flex-col',
+            isPhone ? 'w-full' : 'w-max max-w-68 min-w-44 border-r bg-muted/20',
           ]"
           :aria-label="t('preferences.sectionsLabel')"
         >
-          <Item
-            v-for="section in sections"
-            :key="section.id"
-            as="button"
-            type="button"
-            :size="isPhone ? 'sm' : 'xs'"
-            :variant="
-              !isPhone && activeSection === section.id ? 'muted' : 'default'
-            "
-            :aria-current="
-              !isPhone && activeSection === section.id ? 'true' : undefined
-            "
-            class="hover:bg-muted active:bg-muted"
-            @click="showSection(section.id)"
+          <ScrollArea
+            class="min-h-0 flex-1 [&_[data-slot=scroll-area-viewport]]:scroll-fade"
           >
-            <ItemMedia variant="icon">
-              <component :is="section.icon" aria-hidden="true" />
-            </ItemMedia>
-            <ItemContent class="min-w-0">
-              <ItemTitle>{{ section.label }}</ItemTitle>
-            </ItemContent>
-            <ItemActions v-if="isPhone">
-              <ChevronRightIcon class="size-4 text-muted-foreground" />
-            </ItemActions>
-          </Item>
+            <!-- The menu keeps its width while results take its place. -->
+            <div
+              :class="[
+                'px-3 max-sm:px-6',
+                isSearching ? 'invisible h-0 overflow-hidden' : 'py-2',
+              ]"
+            >
+              <BranchedMenu
+                :items="menuItems"
+                :active="isPhone ? undefined : activeSection"
+                :row-height="isPhone ? 44 : 34"
+                @select="showSection"
+              />
+            </div>
+            <div
+              v-if="isSearching"
+              data-testid="pine-preferences-results"
+              class="flex flex-col gap-0.5 px-2 py-2 [contain:inline-size] max-sm:px-3"
+            >
+              <button
+                v-for="result in searchResults"
+                :key="result.key"
+                type="button"
+                data-slot="settings-search-result"
+                class="flex min-w-0 flex-col gap-0.5 rounded-xl px-3 py-2 text-start outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:bg-muted"
+                @click="openResult(result)"
+              >
+                <span class="text-sm">{{ result.title }}</span>
+                <span
+                  v-if="result.sectionLabel"
+                  class="text-xs text-muted-foreground"
+                  >{{ result.sectionLabel }}</span
+                >
+              </button>
+              <p
+                v-if="searchResults.length === 0"
+                role="status"
+                class="px-3 py-2 text-sm text-muted-foreground"
+              >
+                {{ t("preferences.search.empty") }}
+              </p>
+            </div>
+          </ScrollArea>
+          <div class="p-2 [contain:inline-size] max-sm:p-4">
+            <InputGroup>
+              <InputGroupAddon>
+                <SearchIcon />
+              </InputGroupAddon>
+              <InputGroupInput
+                v-model="searchQuery"
+                data-testid="pine-preferences-search"
+                :aria-label="t('preferences.search.label')"
+                :placeholder="t('preferences.search.label')"
+                autocomplete="off"
+                spellcheck="false"
+                @keydown.enter="onSearchEnter"
+              />
+              <InputGroupAddon v-if="searchQuery" align="inline-end">
+                <InputGroupButton
+                  size="icon-xs"
+                  :aria-label="t('preferences.search.clear')"
+                  @click="searchQuery = ''"
+                >
+                  <XIcon />
+                </InputGroupButton>
+              </InputGroupAddon>
+            </InputGroup>
+          </div>
         </nav>
 
         <form

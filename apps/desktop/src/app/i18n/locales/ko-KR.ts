@@ -698,6 +698,16 @@ export default {
       tools: "도구",
     },
     sectionsLabel: "설정 섹션",
+    sectionGroups: {
+      basics: "기본",
+      intelligence: "모델 및 에이전트",
+      workspace: "작업 공간",
+    },
+    search: {
+      label: "설정 검색",
+      clear: "검색 지우기",
+      empty: "일치하는 설정이 없습니다",
+    },
     language: "언어",
     currency: "통화",
     currencyAuto: "시스템 설정 따르기({currency})",

@@ -703,6 +703,16 @@ export default {
       tools: "Tools",
     },
     sectionsLabel: "Settings sections",
+    sectionGroups: {
+      basics: "Basics",
+      intelligence: "Models and agent",
+      workspace: "Workspace",
+    },
+    search: {
+      label: "Search settings",
+      clear: "Clear search",
+      empty: "No matching settings",
+    },
     language: "Language",
     currency: "Currency",
     currencyAuto: "Follow system ({currency})",

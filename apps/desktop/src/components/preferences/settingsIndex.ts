@@ -1,0 +1,137 @@
+import { PINE_TOOL_GROUP_IDS } from "@/shared/toolGroups";
+
+export type PreferenceSection =
+  | "general"
+  | "appearance"
+  | "models"
+  | "octavo"
+  | "agent"
+  | "personalization"
+  | "users"
+  | "projects"
+  | "remote"
+  | "about";
+
+/** One setting the search box finds, by the copy the dialog shows for it. */
+export interface SettingsIndexEntry {
+  section: PreferenceSection;
+  /** Message key of its title, which also locates it in its section. */
+  title: string;
+  /** Message keys of further text to match, such as its description. */
+  text?: readonly string[];
+}
+
+const entry = (
+  section: PreferenceSection,
+  title: string,
+  ...text: string[]
+): SettingsIndexEntry => ({
+  section,
+  title: `preferences.${title}`,
+  text: text.map((key) => `preferences.${key}`),
+});
+
+/**
+ * Every setting that is always in its section where the platform offers it.
+ * Add new settings here, or the search box does not find them.
+ */
+export const SETTINGS_INDEX: readonly SettingsIndexEntry[] = [
+  entry("general", "language"),
+  entry("general", "currency", "currencyDescription"),
+  entry("general", "showCost", "showCostDescription"),
+  entry("general", "helpGuides", "helpGuidesDescription"),
+  entry("general", "completionSignal", "completionSignalNotificationSound"),
+  entry(
+    "general",
+    "attentionNotifications",
+    "attentionNotificationsDescription",
+  ),
+  entry("general", "quickComposer", "quickComposerDescription"),
+  entry("general", "runInBackground"),
+  entry("general", "networkProxy.title", "networkProxy.dialogTitle"),
+  entry("general", "diagnosticLogging", "diagnosticLoggingDescription"),
+
+  entry("appearance", "appearance", "themeSystem", "themeLight", "themeDark"),
+  entry("appearance", "defaultColorTheme", "defaultColorThemeDescription"),
+  entry("appearance", "composerGlow", "composerGlowDescription"),
+  entry("appearance", "sidebarVibrancy", "sidebarVibrancyDescription"),
+  entry("appearance", "monetFont", "monetFontDescription"),
+  entry("appearance", "transcriptMode", "transcriptModeDescription"),
+  entry("appearance", "invertDocuments", "invertDocumentsDescription"),
+
+  entry("personalization", "userProfileAddressLabel"),
+  entry("personalization", "userProfileStyleLabel"),
+  entry("personalization", "userProfileTechLabel"),
+  entry("personalization", "userProfileWorkStyleLabel"),
+  entry(
+    "personalization",
+    "userProfileDetailsLabel",
+    "userProfileDetailsDescription",
+  ),
+  entry(
+    "personalization",
+    "userProfileInstructionsLabel",
+    "userProfileInstructionsDescription",
+  ),
+
+  entry("models", "groups.defaultModel", "defaultModelUnsetDescription"),
+  entry("models", "modelCatalogRefresh", "modelCatalogRefreshDescription"),
+  entry("models", "piProviders.title", "piProviders.description"),
+  entry("models", "utilityModel"),
+  entry("models", "approvalModel"),
+  entry("models", "promptRewriteModel"),
+  entry("models", "liveTranslationModel"),
+  entry("models", "imageModel"),
+  entry("models", "videoModel"),
+  entry("models", "decisionsModel"),
+
+  entry("agent", "interactiveAnswers", "interactiveAnswersDescription"),
+  entry("agent", "interimAnswers", "interimAnswersDescription"),
+  entry("agent", "replySuggestions", "replySuggestionsDescription"),
+  entry("agent", "memory.title", "memory.description"),
+  entry("agent", "approximateLocation", "approximateLocationDescription"),
+  entry("agent", "autoApprovalStrategy", "autoApprovalHelp"),
+  entry(
+    "agent",
+    "contextCompactionStrategy",
+    "contextCompactionStrategyDescription",
+  ),
+  entry("agent", "contextCompactionRoute", "contextCompactionRouteDescription"),
+  ...PINE_TOOL_GROUP_IDS.map((id) =>
+    entry("agent", `toolGroups.${id}.title`, `toolGroups.${id}.description`),
+  ),
+
+  entry("remote", "remoteKeepAwake.title", "remoteKeepAwake.description"),
+  entry("remote", "relayRemote.title", "relayRemote.description"),
+  entry(
+    "remote",
+    "remoteControl.browserAccess",
+    "remoteControl.browserAccessDescription",
+  ),
+  entry("remote", "wechatRemote.title", "wechatRemote.description"),
+];
+
+const normalize = (text: string) => text.toLocaleLowerCase().normalize("NFKC");
+
+/**
+ * The entries whose text holds every word of `query`, those with a word in
+ * their title first.
+ */
+export function searchSettings<Entry extends { title: string; text: string }>(
+  entries: readonly Entry[],
+  query: string,
+): Entry[] {
+  const words = normalize(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  const inTitle: Entry[] = [];
+  const inText: Entry[] = [];
+  for (const candidate of entries) {
+    const title = normalize(candidate.title);
+    const all = `${title} ${normalize(candidate.text)}`;
+    if (!words.every((word) => all.includes(word))) continue;
+    (words.some((word) => title.includes(word)) ? inTitle : inText).push(
+      candidate,
+    );
+  }
+  return [...inTitle, ...inText];
+}
