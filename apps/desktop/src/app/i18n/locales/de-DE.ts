@@ -812,7 +812,7 @@ export default {
       "Öffnet PDFs, Präsentationen und andere Dokumente im Dunkelmodus mit invertierten Seiten",
     composerGlow: "Leuchten bei der Arbeit",
     composerGlowDescription:
-      "Zeigt ein Licht, das am Rand des Eingabefelds entlangläuft, während der Agent arbeitet",
+      "Zeigt ein Licht, das am Rand des Eingabefelds entlangläuft, und ein dahinter aufsteigendes Polarlicht, während der Agent arbeitet",
     helpGuides: "Schaltflächen für Anleitungen",
     helpGuidesDescription:
       "Zeigt Schaltflächen, die bebilderte Anleitungen öffnen, etwa im Menü der Freigabemodi und bei der Kontextnutzung",

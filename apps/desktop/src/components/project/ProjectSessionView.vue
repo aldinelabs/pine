@@ -77,6 +77,7 @@ import { useAppearanceStore } from "@/stores/appearance";
 import { useQuickComposerHandoffStore } from "@/stores/quickComposerHandoff";
 import { useSessionStore, type PineTranscriptMessage } from "@/stores/session";
 import ProjectAwaitingResponseMarker from "./ProjectAwaitingResponseMarker.vue";
+import ProjectSessionAurora from "./ProjectSessionAurora.vue";
 import ProjectSessionBackground from "./ProjectSessionBackground.vue";
 import ProjectSessionComposer from "./ProjectSessionComposer.vue";
 import ProjectSessionStatus from "./ProjectSessionStatus.vue";
@@ -730,6 +731,21 @@ let fileDragDepth = 0;
 /** The oldest pending approval renders above the composer. */
 const pendingApproval = computed(() => pendingApprovals.value[0]);
 const pendingQuestionnaire = computed(() => pendingQuestionnaires.value[0]);
+const hasPendingDecision = computed(() =>
+  Boolean(
+    pendingApproval.value ||
+    pendingQuestionnaire.value ||
+    automationApprovals.value.length > 0,
+  ),
+);
+/** With the working border: while the agent works, not while it waits. */
+const showsAurora = computed(
+  () =>
+    isRunning.value &&
+    isShown.value &&
+    !hasPendingDecision.value &&
+    appearanceStore.composerGlow,
+);
 /** Tool calls waiting for the user's decision (Let Me Review mode). */
 const awaitingApprovalToolCallIds = computed(
   () => new Set(pendingApprovals.value.map((approval) => approval.toolCallId)),
@@ -1205,6 +1221,8 @@ async function handleDrop(event: DragEvent): Promise<void> {
       @dragleave="handleDragLeave"
       @drop="handleDrop"
     >
+      <!-- First, so the transcript and the composer are drawn over it. -->
+      <ProjectSessionAurora v-if="!isPhone" :active="showsAurora" />
       <div
         ref="transcriptRegion"
         data-slot="session-transcript-region"
@@ -1426,12 +1444,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
         <ProjectSessionWheels
           v-if="!isPhone"
           ref="wheels"
-          :active="
-            isShown &&
-            !pendingApproval &&
-            !pendingQuestionnaire &&
-            automationApprovals.length === 0
-          "
+          :active="isShown && !hasPendingDecision"
           :approval-mode="approvalMode"
           :assistant="isAssistant"
           :below="hintsHeight"

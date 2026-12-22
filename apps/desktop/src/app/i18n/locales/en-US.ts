@@ -796,7 +796,7 @@ export default {
       "Open PDFs, presentations and other documents with inverted pages in dark mode",
     composerGlow: "Working glow",
     composerGlowDescription:
-      "Show a light running along the text box’s border while the agent works",
+      "Show a light running along the text box’s border and an aurora rising behind it while the agent works",
     helpGuides: "Guide buttons",
     helpGuidesDescription:
       "Show buttons that open illustrated guides, such as in the approval mode menu and Context usage",

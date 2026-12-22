@@ -769,8 +769,13 @@ From top to bottom:
      when the run ends. It is not shown while an approval or questionnaire
      card takes the text box's place or while the session's tab is in the
      background. With reduced motion turned on in the system, the light stays
-     still at the bottom-right corner. It can be turned off with Working glow
-     in Appearance settings. The quick composer and side chats don't show it.
+     still at the bottom-right corner. Meanwhile a soft multicolored aurora
+     (the colors of Optimize prompt: peach, pink, lavender, blue, cyan) rises
+     from the bottom of the session behind the composer; it fades away when
+     the run ends or a card takes the text box's place, and stands still while
+     another window has the focus or with reduced motion. Both can be turned
+     off with Working glow in Appearance settings. The quick composer and side
+     chats show neither, and the phone layout has no aurora.
    - Add attachment menu: File, Folder, Conversation. Files can also be
      dropped or pasted; a session dragged from the sidebar is attached as a
      conversation. An attached conversation shows as a chip with its title
@@ -1576,7 +1581,8 @@ the user opens themselves do not pulse.
   - Appearance: color mode (System, Light, Dark), Pine default color theme
     (Neutral unless changed; the palettes are Neutral, Olive, Red, Rose,
     Orange, Green, Blue, Yellow, Violet), Working glow (the light running
-    along the composer's border while the agent works; on by default,
+    along the composer's border and the aurora rising behind it while the
+    agent works; on by default,
     applies to every open window), sidebar blur (macOS), Monet font family
     (a switch, off by default: a serif reading font for assistant replies,
     session titles, headings, input placeholders and the model picker; your
