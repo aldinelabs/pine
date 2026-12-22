@@ -322,8 +322,9 @@ From top to bottom:
    characters, which scramble where the pointer passes or clicks. In December
    and January, by the computer's date, pixel snow falls over it and the
    pointer pushes it aside. Both fade out above the composer, the gradient at
-   the top too, and stand still with reduced motion turned on. Otherwise the
-   transcript lists messages in order:
+   the top too, and stand still while another window has the focus or with
+   reduced motion turned on. Otherwise the transcript lists messages in
+   order:
    - user messages, with Copy message and Edit message (editing resends);
    - assistant replies, with reasoning markers ("Thinking…", "Thought for …").
      Clicking a web link in a reply asks "Open external link?" before it

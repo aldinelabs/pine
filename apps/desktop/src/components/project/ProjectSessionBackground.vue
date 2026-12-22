@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useMutationObserver } from "@vueuse/core";
+import { useMutationObserver, useWindowFocus } from "@vueuse/core";
 import { storeToRefs } from "pinia";
 import { computed, onMounted, ref, useTemplateRef } from "vue";
 import GradientASCII from "@/components/vue-bits/GradientASCII.vue";
@@ -19,6 +19,12 @@ const props = withDefaults(
 const { colorScheme } = storeToRefs(useAppearanceStore());
 const isLight = computed(() => colorScheme.value === "light");
 const snows = isSnowSeason();
+
+/** Both move slowly enough for this, and drawing them costs power. */
+const MAX_FPS = 30;
+const windowFocused = useWindowFocus();
+/** They stand still while the user works in another window. */
+const moves = computed(() => props.active && windowFocused.value);
 
 /** Both are drawn on a canvas, which cannot read the theme's variables. */
 const root = useTemplateRef<HTMLElement>("root");
@@ -53,8 +59,10 @@ useMutationObserver(() => document.documentElement, readColors, {
       data-slot="session-gradient"
       class="absolute! inset-0 mask-t-from-[calc(100%-12rem)] mask-t-to-100%"
       :colors="colors"
+      :paused="!moves"
       :light-mode="isLight"
-      :mouse-interaction="props.active"
+      :max-fps="MAX_FPS"
+      :mouse-interaction="moves"
     />
     <PixelSnow
       v-if="snows"
@@ -65,8 +73,9 @@ useMutationObserver(() => document.documentElement, readColors, {
       :opacity="isLight ? 0.35 : 0.6"
       :density="0.35"
       :glow="0.4"
-      :paused="!props.active"
-      :mouse-interaction="props.active"
+      :paused="!moves"
+      :max-fps="MAX_FPS"
+      :mouse-interaction="moves"
     />
   </div>
 </template>

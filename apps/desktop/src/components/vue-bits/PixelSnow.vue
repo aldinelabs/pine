@@ -5,6 +5,8 @@
 </template>
 
 <script setup lang="ts">
+// From Vue Bits (https://vue-bits.dev). Pine adds `maxFps`; put it back after
+// updating the file with the CLI.
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 
 type PixelSnowVariant = 'snowflake' | 'square' | 'round';
@@ -30,6 +32,7 @@ interface PixelSnowProps {
   lightMode?: boolean;
   paused?: boolean;
   dpr?: number;
+  maxFps?: number;
   className?: string;
 }
 
@@ -54,6 +57,7 @@ type Settings = {
   lightMode: boolean;
   paused: boolean;
   dpr?: number;
+  maxFps?: number;
 };
 
 type Program = { program: WebGLProgram; uniforms: Record<string, WebGLUniformLocation | null> };
@@ -397,6 +401,7 @@ const P = withDefaults(defineProps<PixelSnowProps>(), {
   lightMode: false,
   paused: false,
   dpr: undefined,
+  maxFps: undefined,
   className: ''
 });
 
@@ -425,7 +430,8 @@ const settings = computed<Settings>(() => ({
   opacity: clamp(P.opacity, 0, 1),
   lightMode: P.lightMode,
   paused: P.paused,
-  dpr: P.dpr
+  dpr: P.dpr,
+  maxFps: P.maxFps
 }));
 
 watch(settings, () => {
@@ -789,6 +795,12 @@ onMounted(() => {
   const frame = (now: number) => {
     raf = 0;
     if (!visible || document.hidden) return;
+    // Pine: draws at most maxFps times a second; 4 ms of slack lets displays
+    // of 60, 100 and 120 Hz land near it.
+    if (settings.value.maxFps && last && now - last < 1000 / settings.value.maxFps - 4) {
+      raf = requestAnimationFrame(frame);
+      return;
+    }
     const s = settings.value;
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
     last = now;

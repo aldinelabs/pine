@@ -1,4 +1,6 @@
 <script setup lang="ts">
+// From Vue Bits (https://vue-bits.dev). Pine adds `maxFps` and `paused`; put
+// them back after updating the file with the CLI.
 import { computed, onMounted, onUnmounted, ref, watch, type CSSProperties } from 'vue';
 
 export type GradientASCIIShape = 'horizon' | 'pinch' | 'rise' | 'eclipse';
@@ -29,6 +31,8 @@ export interface GradientASCIIProps {
   lightMode?: boolean;
   fontFamily?: string;
   dpr?: number;
+  maxFps?: number;
+  paused?: boolean;
   className?: string;
   style?: CSSProperties;
 }
@@ -57,6 +61,8 @@ type Settings = {
   lightMode: boolean;
   fontFamily: string;
   dpr?: number;
+  maxFps?: number;
+  paused: boolean;
 };
 
 type Program = { program: WebGLProgram; uniforms: Record<string, WebGLUniformLocation | null> };
@@ -513,6 +519,8 @@ const props = withDefaults(defineProps<GradientASCIIProps>(), {
   lightMode: false,
   fontFamily: '"Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
   dpr: undefined,
+  maxFps: undefined,
+  paused: false,
   className: '',
   style: undefined
 });
@@ -550,7 +558,9 @@ const settings = computed<Settings>(() => {
     intro: props.intro,
     lightMode: props.lightMode,
     fontFamily: props.fontFamily || DEFAULT_FONT,
-    dpr: props.dpr
+    dpr: props.dpr,
+    maxFps: props.maxFps,
+    paused: props.paused
   };
 });
 
@@ -823,22 +833,29 @@ const setup = () => {
       }
       ready = true;
     }
+    // Pine: draws at most maxFps times a second; 4 ms of slack lets displays
+    // of 60, 100 and 120 Hz land near it.
+    if (settings.value.maxFps && last && now - last < 1000 / settings.value.maxFps - 4) {
+      raf = requestAnimationFrame(frame);
+      return;
+    }
     const s = settings.value;
+    const still = reduce || s.paused;
     const dt = last ? clamp((now - last) / 1000, 0.001, 0.05) : 1 / 60;
     last = now;
-    if (!reduce) {
+    if (!still) {
       time += dt * s.speed * 0.5;
       glyphTime += dt * Math.max(s.speed, 0.15);
     }
     if (introClock < 1) introClock = Math.min(1, introClock + dt / INTRO_SECONDS);
     grainClock += dt;
-    if (!reduce && grainClock > 1 / 24) {
+    if (!still && grainClock > 1 / 24) {
       grainClock = 0;
       frameSeed = (frameSeed + 1) % 97;
     }
     updateInput(dt);
     draw();
-    const busy = !reduce || introClock < 1 || clicks.length > 0 || trail.length > 0;
+    const busy = !still || introClock < 1 || clicks.length > 0 || trail.length > 0;
     if (busy) raf = requestAnimationFrame(frame);
     else last = 0;
   };
