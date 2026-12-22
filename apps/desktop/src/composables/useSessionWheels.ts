@@ -13,10 +13,13 @@ const REVEAL_TRAVEL = 120;
 /** No scrolling for this long ends a gesture. */
 const SETTLE_MS = 140;
 /**
- * After a swipe has closed one side's wheel, the other side's takes a swipe of
- * its own: scrolling that way has to pause for this long first.
+ * Each level takes a swipe of its own. A swipe that has changed the level can
+ * still speed up for this long; after that, only another one does.
  */
-const CROSSING_REST_MS = 250;
+const SWIPE_MS = 300;
+/** A touchpad scrolls once a frame; a longer gap is the finger set down anew. */
+const FRAME_MS = 16;
+const LIFT_MS = 60;
 /** The wheel leaves this long after the last gesture. */
 const CLOSE_MS = 1500;
 /**
@@ -72,9 +75,44 @@ interface Gesture {
    * of it, and a touchpad's momentum, goes nowhere.
    */
   spent: boolean;
-  /** The fastest event sideways, and the slowest since, to spot a new swipe. */
+}
+
+/** A swipe that has changed the level, and how fast it goes on. */
+interface Swipe {
+  way: number;
+  since: number;
+  /** The time of its last event. */
+  at: number;
+  /** The fastest it went, and the slowest since, in pixels a frame. */
   peak: number;
   low: number;
+}
+
+const begun = (x: number, now: number): Swipe => ({
+  way: Math.sign(x),
+  since: now,
+  at: now,
+  peak: 0,
+  low: 0,
+});
+
+/**
+ * Whether scrolling on the same way still belongs to `swipe`. Its momentum
+ * only slows down, so clearly speeding up again is another swipe, with no need
+ * to wait for the momentum to end.
+ */
+function runsOn(swipe: Swipe, distance: number, now: number): boolean {
+  const gap = now - swipe.at;
+  swipe.at = now;
+  // Events held up by a busy page arrive as one.
+  const speed =
+    (distance * FRAME_MS) / Math.min(Math.max(gap, FRAME_MS), LIFT_MS);
+  if (gap > LIFT_MS) swipe.low = 0;
+  else if (speed >= swipe.peak) swipe.peak = swipe.low = speed;
+  else swipe.low = Math.min(swipe.low, speed);
+  if (now - swipe.since < SWIPE_MS) return true;
+  if (gap > SETTLE_MS) return false;
+  return swipe.low > swipe.peak / 2 || speed <= swipe.low * 2 + 8;
 }
 
 const isMac = () => navigator.platform.startsWith("Mac");
@@ -187,15 +225,8 @@ export function useSessionWheels({
 
   let gesture: Gesture | undefined;
   let isHeld = false;
-  /** The wheel that a swipe still running on would open by mistake. */
-  let barred: SessionWheel | undefined;
-  const crossing = useTimeoutFn(
-    () => {
-      barred = undefined;
-    },
-    CROSSING_REST_MS,
-    { immediate: false },
-  );
+  /** The swipe that changed the level last, until another one begins. */
+  let last: Swipe | undefined;
 
   const settling = useTimeoutFn(() => felt(settle), SETTLE_MS, {
     immediate: false,
@@ -261,19 +292,12 @@ export function useSessionWheels({
   }
 
   /** Whether an event starts a new gesture though the last has not rested. */
-  function isFresh(
-    { axis, spent, peak, low, x: sum }: Gesture,
-    x: number,
-    y: number,
-  ) {
+  function isFresh({ axis, spent, x: sum }: Gesture, x: number, y: number) {
     const [along, across] =
       axis === "x" ? [Math.abs(x), Math.abs(y)] : [Math.abs(y), Math.abs(x)];
     if (axis && across > CLEAR_MOVE && across > along * 2) return true;
     if (!spent) return false;
-    const turned = x * sum < 0 && along > CLEAR_MOVE;
-    // Momentum only slows down, so speeding up again is another swipe.
-    const again = low < peak / 2 && along > low * 2 + 8;
-    return turned || again;
+    return x * sum < 0 && along > CLEAR_MOVE;
   }
 
   /** Taps the touchpad once when `run` passes an option or changes level. */
@@ -293,10 +317,10 @@ export function useSessionWheels({
       };
     };
     const before = look();
-    const last = gesture;
+    const running = gesture;
     run();
     const after = look();
-    if ((gesture ?? last)?.isMouse) return;
+    if ((gesture ?? running)?.isMouse) return;
     if (after.level !== before.level) window.pine?.performHaptic?.("level");
     else if (after.level !== 0 && after.option !== before.option)
       window.pine?.performHaptic?.("option");
@@ -343,13 +367,13 @@ export function useSessionWheels({
     // From here on, sideways is positive to the left.
     let x = event.deltaX * unit * leftward(isMouse);
     let y = event.deltaY * unit;
-    if (
-      !panel.value &&
-      isSideways(event) &&
-      barred === (x > 0 ? "model" : "approval")
-    ) {
-      crossing.start();
-      return;
+    if (isSideways(event) && last && x * last.way > 0) {
+      if (runsOn(last, Math.abs(x), event.timeStamp)) {
+        if (gesture) settling.start();
+        return;
+      }
+      last = undefined;
+      settle();
     }
     if (gesture && isFresh(gesture, x, y)) settle();
     gesture ??= {
@@ -359,14 +383,9 @@ export function useSessionWheels({
       onEffort: false,
       start: 0,
       spent: false,
-      peak: 0,
-      low: 0,
     };
     gesture.x += x;
     gesture.y += y;
-    const speed = Math.abs(x);
-    if (speed >= gesture.peak) gesture.peak = gesture.low = speed;
-    else gesture.low = Math.min(gesture.low, speed);
     settling.start();
     if (gesture.spent) return;
     if (!gesture.axis) {
@@ -399,6 +418,7 @@ export function useSessionWheels({
       if (!panel.value) {
         if (Math.abs(gesture.x) < intent.level) return;
         gesture.spent = true;
+        last = begun(gesture.x, event.timeStamp);
         const next = gesture.x > 0 ? "model" : "approval";
         if (canOpen(next)) open(next);
       } else if (
@@ -409,13 +429,13 @@ export function useSessionWheels({
         const swipe = { ...gesture, spent: true };
         close();
         gesture = swipe;
-        barred = gesture.x > 0 ? "model" : "approval";
-        crossing.start();
+        last = begun(gesture.x, event.timeStamp);
         settling.start();
       } else if (panel.value === "model" && levels.value.length > 0) {
         const travel = Math.max(effortWidth(), REVEAL_TRAVEL);
         revealed.value = clamp(revealed.value + x / travel, 1);
         gesture.spent = revealed.value === 1 - gesture.start;
+        if (gesture.spent) last = begun(x, event.timeStamp);
       }
       return;
     }

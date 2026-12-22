@@ -88,14 +88,19 @@ function mountWheel() {
     capture: true,
   });
   region.addEventListener("wheel", (event) => wheel.scrollContent(event));
-  const wheelEvent = (deltaX: number, deltaY: number) =>
-    new WheelEvent("wheel", {
+  const wheelEvent = (deltaX: number, deltaY: number) => {
+    // A touchpad scrolls once a frame.
+    vi.advanceTimersByTime(16);
+    const event = new WheelEvent("wheel", {
       bubbles: true,
       cancelable: true,
       composed: true,
       deltaX,
       deltaY,
     });
+    Object.defineProperty(event, "timeStamp", { value: Date.now() });
+    return event;
+  };
   /** Over the Model control. */
   const scroll = (deltaX: number, deltaY: number) => {
     const event = wheelEvent(deltaX, deltaY);
@@ -108,7 +113,7 @@ function mountWheel() {
     target.dispatchEvent(event);
     return event;
   };
-  const rest = () => vi.advanceTimersByTimeAsync(200);
+  const rest = () => vi.advanceTimersByTimeAsync(300);
   return {
     haptic,
     region,
@@ -203,6 +208,10 @@ describe("useSessionWheels", () => {
     for (const x of [10, 60, 60, 30, 10, 4]) scroll(x, 0);
     expect(wheel.panel.value).toBe("model");
     expect(wheel.reveal.value).toBe(0);
+    // The finger speeding up again is not another swipe, nor is momentum.
+    for (const x of [20, 90, 200, 160]) scroll(x, 0);
+    for (let x = 150; x > 3; x *= 0.93) scroll(x, 0);
+    expect(wheel.reveal.value).toBe(0);
     // Another swipe, before the momentum of the first has run out.
     for (const x of [20, 60, 50, 10, 4]) scroll(x, 0);
     expect(wheel.reveal.value).toBe(1);
@@ -211,6 +220,9 @@ describe("useSessionWheels", () => {
     for (const x of [-60, -90, -60, -20, -5]) scroll(x, 0);
     expect(wheel.reveal.value).toBe(0);
     expect(wheel.panel.value).toBe("model");
+    for (const x of [-20, -90, -45]) scroll(x, 0);
+    expect(wheel.panel.value).toBe("model");
+    await rest();
     for (const x of [-20, -45]) scroll(x, 0);
     expect(wheel.panel.value).toBeNull();
     for (const x of [-60, -30, -5]) scroll(x, 0);
@@ -282,14 +294,12 @@ describe("useSessionWheels", () => {
     // One swipe closes it, and does not go on to the models.
     for (const x of [30, 60, 80, 40, 10]) swipe(x, 0);
     expect(wheel.panel.value).toBeNull();
-    // Nor does it speeding up again, or stopping for a moment only.
-    for (const x of [40, 90, 60, 5]) swipe(x, 0);
-    await rest();
-    for (const x of [40, 90, 60, 5]) swipe(x, 0);
+    // Nor does it speeding up again, or its momentum.
+    for (const x of [40, 90, 200]) swipe(x, 0);
+    for (let x = 180; x > 40; x *= 0.93) swipe(x, 0);
     expect(wheel.panel.value).toBeNull();
-    await rest();
-    await rest();
-    swipe(60, 0);
+    // Swiping again and again gets there without a pause.
+    for (const x of [10, 30, 60, 40, 10]) swipe(x, 0);
     expect(wheel.panel.value).toBe("model");
   });
 

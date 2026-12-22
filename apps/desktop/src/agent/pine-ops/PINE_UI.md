@@ -845,8 +845,8 @@ From top to bottom:
      wheel of the model's reasoning efforts out at its right, highest at the
      top; models with a single level have none. The opposite swipe goes one
      level back, and closes the wheel from the models or the approval modes.
-     Each swipe has to be a clear one, and goes one level only; going on from
-     one side to the other takes a new swipe after a short rest. While a wheel
+     Each swipe has to be a clear one, and goes one level only; going on to
+     the next level the same way takes another swipe. While a wheel
      is open, scrolling up or down in the conversation turns it. A Mac
      trackpad with haptic feedback taps the finger with each option and level.
      With the pointer on a wheel it stays open and also takes clicks and
