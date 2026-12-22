@@ -2,8 +2,8 @@
 // From Vue Bits (https://vue-bits.dev). Pine's changes, to put back after
 // updating the file with the CLI: it only shows a value, so the handle, the
 // dragging and the keys are gone and it is a meter instead of a slider; when
-// it appears it springs from the minimum as it does to any new value; and the
-// colours are the text's and `accent`.
+// it appears it springs from the minimum as it does to any new value; a short
+// way bounces more, by `overshoot`; and the colours are the text's and `accent`.
 import { animate, useMotionValue, useReducedMotion } from 'motion-v';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 
@@ -11,6 +11,7 @@ const R = 80;
 const K = 12;
 const V_FULL = 4;
 const TAU_V = 0.05;
+const MAX_BOUNCE = 0.55;
 
 interface CometDialProps {
   /** Unknown when null: the ring stays empty around `unknown`. */
@@ -27,6 +28,8 @@ interface CometDialProps {
   thickness?: number;
   speed?: number;
   bounce?: number;
+  /** Degrees to go past the value, as far as MAX_BOUNCE allows on a short way. */
+  overshoot?: number;
   cometReach?: number;
   cometWidth?: number;
 }
@@ -43,6 +46,7 @@ const props = withDefaults(defineProps<CometDialProps>(), {
   thickness: 5,
   speed: 25,
   bounce: 0.2,
+  overshoot: 0,
   cometReach: 180,
   cometWidth: 12
 });
@@ -111,13 +115,22 @@ function tick(now: number) {
   loop.raf = isMoving ? requestAnimationFrame(tick) : 0;
 }
 
+/** The bounce that goes `overshoot` degrees past the target from here. */
+function bounceFor(from: number) {
+  const way = (Math.abs(target.value - from) / range.value) * props.sweep;
+  if (!props.overshoot || way < 0.1) return props.bounce;
+  const log = Math.log(Math.min(0.99, props.overshoot / way));
+  const damping = -log / Math.hypot(Math.PI, log);
+  return Math.max(props.bounce, Math.min(MAX_BOUNCE, 1 - damping));
+}
+
 function launch() {
   const velocity = reading.getVelocity();
   reading.stop();
   if (reduce.value) reading.jump(target.value);
   else {
     const stiffness = 200 + (clamp(props.speed, 0, 100) / 100) * 700;
-    const damping = 2 * Math.sqrt(stiffness) * (1 - clamp(props.bounce, 0, 0.9));
+    const damping = 2 * Math.sqrt(stiffness) * (1 - clamp(bounceFor(reading.get()), 0, 0.9));
     void animate(reading, target.value, { type: 'spring', stiffness, damping, mass: 1, velocity });
   }
   if (loop.raf) return;
