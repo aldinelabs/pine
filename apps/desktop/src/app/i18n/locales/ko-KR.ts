@@ -2012,7 +2012,7 @@ export default {
         yoloConfirmAction: "켜기",
         yoloDontShowAgain: "다시 표시 안 함",
         yoloHint:
-          "YOLO는 모든 권한 제한을 해제하며, 되돌릴 수 없는 데이터 손실로 이어질 수 있습니다.",
+          "YOLO를 켰습니다. 모든 권한 제한이 해제되며, 되돌릴 수 없는 데이터 손실로 이어질 수 있습니다.",
       },
       contextUsage: {
         octavo: "Octavo 사용량",

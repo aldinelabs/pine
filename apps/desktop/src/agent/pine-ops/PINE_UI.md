@@ -836,8 +836,8 @@ From top to bottom:
      Model control turns a curved wheel of the Model menu's models at the
      right of the conversation, and on the approval mode control a wheel of
      the approval modes at its left; the option it stops on is selected, and
-     for YOLO a hint above the composer asks first (see below). Swiping sideways with
-     two fingers on a touchpad, or tilting a mouse wheel, opens them too, also
+     for YOLO a hint above the composer tells about it (see below). Swiping
+     sideways with two fingers on a touchpad, or tilting a mouse wheel, opens them too, also
      anywhere in the conversation: left for the models, right for the approval
      modes. Over something that scrolls sideways itself, such as a wide table
      or a code block, the swipe scrolls that instead. With the models open,
@@ -855,8 +855,9 @@ From top to bottom:
      composer's place, and none in the quick composer.
    - Hints above the composer, bars in the style of a one-time tip:
      - Red, after picking YOLO on the wheel, when the menu's dialog would ask:
-       the mode stays as it was until Enable is clicked. Cancel, or turning the
-       wheel to another mode, takes it back. Don't show again works as in the
+       YOLO is on at once and the hint only says so, with its risk. "Got it"
+       hides it, and it goes by itself on changing to another mode, by any
+       way, and once a message is sent. Don't show again works as in the
        dialog.
      - Amber, after switching to another model on the wheel in a conversation
        with a long context (from 131,072 tokens, as for the card about new

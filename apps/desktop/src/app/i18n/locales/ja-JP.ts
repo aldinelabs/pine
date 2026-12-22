@@ -2037,7 +2037,7 @@ export default {
         yoloConfirmAction: "有効にする",
         yoloDontShowAgain: "今後表示しない",
         yoloHint:
-          "YOLO はすべての権限制限を解除します。元に戻せないデータ損失につながる可能性があります。",
+          "YOLO を有効にしました。すべての権限制限が解除され、元に戻せないデータ損失につながる可能性があります。",
       },
       contextUsage: {
         octavo: "Octavo の使用量",

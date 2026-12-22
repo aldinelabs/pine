@@ -27,9 +27,9 @@ const Host = defineComponent({
       required: true,
     },
     isRunning: Boolean,
-    asksYolo: Boolean,
+    showsYolo: Boolean,
   },
-  emits: ["answerYolo"],
+  emits: ["dismissYolo"],
   setup(props, { emit }) {
     const cacheLoss = useCacheLoss({
       sessionId: () => props.sessionId,
@@ -39,8 +39,8 @@ const Host = defineComponent({
     return () =>
       h(ProjectSessionHints, {
         cacheLoss,
-        asksYolo: props.asksYolo,
-        onAnswerYolo: (enable: boolean) => emit("answerYolo", enable),
+        showsYolo: props.showsYolo,
+        onDismissYolo: () => emit("dismissYolo"),
       });
   },
 });
@@ -67,7 +67,7 @@ async function mountHints(tokens: number | null = LONG_CONTEXT_TOKENS) {
       sessionId: "s1",
       contextUsage: usage(tokens),
       isRunning: false,
-      asksYolo: false,
+      showsYolo: false,
     },
     global: { plugins: [pinia, createAppI18n("en-US")] },
   });
@@ -149,14 +149,18 @@ describe("the cache loss hint", () => {
   });
 });
 
-it("asks about YOLO, and never again on request", async () => {
+it("tells about YOLO, and never again on request", async () => {
   const { wrapper } = await mountHints();
+  const OFF = "pine.yolo-confirmation-off";
   expect(wrapper.find('[data-slot="yolo-hint"]').exists()).toBe(false);
-  await wrapper.setProps({ asksYolo: true });
+  await wrapper.setProps({ showsYolo: true });
+  await wrapper.get('[data-slot="yolo-hint-dismiss"]').trigger("click");
+  expect(wrapper.emitted("dismissYolo")).toHaveLength(1);
+  await wrapper.setProps({ showsYolo: false });
+  expect(localStorage.getItem(OFF)).toBeNull();
+
+  await wrapper.setProps({ showsYolo: true });
   await wrapper.get('[data-slot="yolo-hint-dont-show-again"]').trigger("click");
-  await wrapper.get('[data-slot="yolo-hint-cancel"]').trigger("click");
-  expect(localStorage.getItem("pine.yolo-confirmation-off")).toBeNull();
-  await wrapper.get('[data-slot="yolo-hint-enable"]').trigger("click");
-  expect(localStorage.getItem("pine.yolo-confirmation-off")).toBe("true");
-  expect(wrapper.emitted("answerYolo")).toEqual([[false], [true]]);
+  await wrapper.setProps({ showsYolo: false });
+  expect(localStorage.getItem(OFF)).toBe("true");
 });

@@ -596,26 +596,29 @@ const cacheLoss = useCacheLoss({
   isRunning: () => isRunning.value,
 });
 const yoloConfirmation = useYoloConfirmationStore();
+/** YOLO was picked on the wheel, and the user has yet to take note. */
 const isYoloPicked = ref(false);
-/**
- * YOLO was picked on the wheel, which a hint asks about; until then the mode
- * stays. The menu's dialog asks the same, and answers for both.
- */
-const asksYolo = computed(
-  () => isYoloPicked.value && yoloConfirmation.isNeeded,
+/** The wheel switches at once and a hint tells; the menu's dialog asks. */
+const showsYoloHint = computed(
+  () =>
+    isYoloPicked.value &&
+    approvalMode.value === "YOLO" &&
+    yoloConfirmation.isNeeded,
 );
-watch([approvalMode, () => props.sessionId], () => {
-  isYoloPicked.value = false;
+watch([approvalMode, () => props.sessionId], ([mode, id], [, previousId]) => {
+  if (mode !== "YOLO" || id !== previousId) isYoloPicked.value = false;
+});
+watch(isRunning, (running) => {
+  if (running && showsYoloHint.value) dismissYoloHint();
 });
 function selectApprovalOnWheel(mode: PineApprovalMode): void {
-  isYoloPicked.value = mode === "YOLO" && yoloConfirmation.isNeeded;
-  if (!isYoloPicked.value && mode !== approvalMode.value)
-    approvalMode.value = mode;
+  if (mode === approvalMode.value) return;
+  isYoloPicked.value = mode === "YOLO";
+  approvalMode.value = mode;
 }
-function answerYolo(enable: boolean): void {
+function dismissYoloHint(): void {
   isYoloPicked.value = false;
   yoloConfirmation.markShown();
-  if (enable) approvalMode.value = "YOLO";
 }
 /** Dispatched by the Assistant: a link back to it above the transcript. */
 const isFromAssistant = computed(
@@ -1429,7 +1432,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
             !pendingQuestionnaire &&
             automationApprovals.length === 0
           "
-          :approval-mode="asksYolo ? 'YOLO' : approvalMode"
+          :approval-mode="approvalMode"
           :assistant="isAssistant"
           :below="hintsHeight"
           :session-id="props.sessionId"
@@ -1448,8 +1451,8 @@ async function handleDrop(event: DragEvent): Promise<void> {
         ref="hints"
         class="relative z-20"
         :cache-loss="cacheLoss"
-        :asks-yolo="asksYolo"
-        @answer-yolo="answerYolo"
+        :shows-yolo="showsYoloHint"
+        @dismiss-yolo="dismissYoloHint"
       />
 
       <ProjectSessionComposer

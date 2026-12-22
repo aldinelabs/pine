@@ -2059,7 +2059,7 @@ export default {
         yoloConfirmAction: "Activar",
         yoloDontShowAgain: "No volver a mostrar",
         yoloHint:
-          "YOLO elimina todas las restricciones de permisos, lo que puede causar una pérdida de datos irreversible.",
+          "YOLO está activado. Elimina todas las restricciones de permisos, lo que puede causar una pérdida de datos irreversible.",
       },
       contextUsage: {
         octavo: "Uso de Octavo",

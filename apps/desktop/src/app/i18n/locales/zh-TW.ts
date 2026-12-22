@@ -1919,7 +1919,8 @@ export default {
           "即使現代大模型能力已顯著提升，其輸出仍可能不可預測。啟用此選項意味著你需自行承擔資料不可逆損失及其他潛在風險。",
         yoloConfirmAction: "確認啟用",
         yoloDontShowAgain: "不再顯示",
-        yoloHint: "“幹就完了”會關閉一切許可權約束，可能造成不可逆的資料損失。",
+        yoloHint:
+          "已啟用“幹就完了”。它會關閉一切許可權約束，可能造成不可逆的資料損失。",
       },
       contextUsage: {
         octavo: "Octavo 用量",

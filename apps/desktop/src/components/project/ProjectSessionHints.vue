@@ -16,10 +16,10 @@ import { useYoloConfirmationStore } from "@/stores/yoloConfirmation";
  */
 const props = defineProps<{
   cacheLoss: CacheLossControl;
-  /** YOLO was picked on the wheel and waits for a yes. */
-  asksYolo: boolean;
+  /** YOLO was just picked on the wheel. */
+  showsYolo: boolean;
 }>();
-const emit = defineEmits<{ answerYolo: [enable: boolean] }>();
+const emit = defineEmits<{ dismissYolo: [] }>();
 
 const { t } = useI18n();
 
@@ -27,15 +27,13 @@ const yoloConfirmation = useYoloConfirmationStore();
 const dontShowAgain = ref(false);
 const dontShowAgainId = useId();
 watch(
-  () => props.asksYolo,
-  (asks) => {
-    if (asks) dontShowAgain.value = false;
+  () => props.showsYolo,
+  (shows) => {
+    if (shows) dontShowAgain.value = false;
+    // Holds however the hint goes.
+    else if (dontShowAgain.value) yoloConfirmation.turnOff();
   },
 );
-function answerYolo(enable: boolean): void {
-  if (enable && dontShowAgain.value) yoloConfirmation.turnOff();
-  emit("answerYolo", enable);
-}
 
 const loss = computed(() => props.cacheLoss.loss.value);
 /** Kept while the hint folds away. */
@@ -62,7 +60,7 @@ const isCacheLossShown = computed(() => loss.value !== undefined);
       data-slot="yolo-hint"
       tone="danger"
       class="mb-2"
-      :shown="asksYolo"
+      :shown="showsYolo"
       appear
     >
       <template #icon><ShieldOffIcon /></template>
@@ -82,22 +80,13 @@ const isCacheLossShown = computed(() => loss.value !== undefined);
           </Label>
         </span>
         <Button
-          data-slot="yolo-hint-enable"
-          type="button"
-          variant="destructive"
-          size="xs"
-          @click="answerYolo(true)"
-        >
-          {{ t("project.composer.approval.yoloConfirmAction") }}
-        </Button>
-        <Button
-          data-slot="yolo-hint-cancel"
+          data-slot="yolo-hint-dismiss"
           type="button"
           variant="ghost"
           size="xs"
-          @click="answerYolo(false)"
+          @click="emit('dismissYolo')"
         >
-          {{ t("common.cancel") }}
+          {{ t("help.hintDismiss") }}
         </Button>
       </template>
     </HintBar>

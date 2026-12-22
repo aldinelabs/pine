@@ -2070,7 +2070,7 @@ export default {
         yoloConfirmAction: "Aktivieren",
         yoloDontShowAgain: "Nicht mehr anzeigen",
         yoloHint:
-          "YOLO hebt alle Berechtigungsbeschränkungen auf. Das kann zu unwiderruflichem Datenverlust führen.",
+          "YOLO ist aktiviert. Es hebt alle Berechtigungsbeschränkungen auf. Das kann zu unwiderruflichem Datenverlust führen.",
       },
       contextUsage: {
         octavo: "Octavo-Nutzung",

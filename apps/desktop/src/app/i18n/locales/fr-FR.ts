@@ -2066,7 +2066,7 @@ export default {
         yoloConfirmAction: "Activer",
         yoloDontShowAgain: "Ne plus afficher",
         yoloHint:
-          "YOLO lève toutes les restrictions d'autorisation, ce qui peut entraîner une perte de données irréversible.",
+          "YOLO est activé. Ce mode lève toutes les restrictions d'autorisation, ce qui peut entraîner une perte de données irréversible.",
       },
       contextUsage: {
         octavo: "Utilisation d’Octavo",

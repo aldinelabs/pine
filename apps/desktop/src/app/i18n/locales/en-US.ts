@@ -2024,7 +2024,7 @@ export default {
         yoloConfirmAction: "Enable",
         yoloDontShowAgain: "Don’t show again",
         yoloHint:
-          "YOLO lifts every permission limit, which can lead to irreversible data loss.",
+          "YOLO is on. It lifts every permission limit, which can lead to irreversible data loss.",
       },
       contextUsage: {
         octavo: "Octavo usage",
