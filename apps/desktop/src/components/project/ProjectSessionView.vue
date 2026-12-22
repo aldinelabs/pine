@@ -77,7 +77,6 @@ import { useAppearanceStore } from "@/stores/appearance";
 import { useQuickComposerHandoffStore } from "@/stores/quickComposerHandoff";
 import { useSessionStore, type PineTranscriptMessage } from "@/stores/session";
 import ProjectAwaitingResponseMarker from "./ProjectAwaitingResponseMarker.vue";
-import ProjectSessionAurora from "./ProjectSessionAurora.vue";
 import ProjectSessionBackground from "./ProjectSessionBackground.vue";
 import ProjectSessionComposer from "./ProjectSessionComposer.vue";
 import ProjectSessionStatus from "./ProjectSessionStatus.vue";
@@ -731,21 +730,6 @@ let fileDragDepth = 0;
 /** The oldest pending approval renders above the composer. */
 const pendingApproval = computed(() => pendingApprovals.value[0]);
 const pendingQuestionnaire = computed(() => pendingQuestionnaires.value[0]);
-const hasPendingDecision = computed(() =>
-  Boolean(
-    pendingApproval.value ||
-    pendingQuestionnaire.value ||
-    automationApprovals.value.length > 0,
-  ),
-);
-/** With the working border: while the agent works, not while it waits. */
-const showsAurora = computed(
-  () =>
-    isRunning.value &&
-    isShown.value &&
-    !hasPendingDecision.value &&
-    appearanceStore.composerGlow,
-);
 /** Tool calls waiting for the user's decision (Let Me Review mode). */
 const awaitingApprovalToolCallIds = computed(
   () => new Set(pendingApprovals.value.map((approval) => approval.toolCallId)),
@@ -1215,14 +1199,12 @@ async function handleDrop(event: DragEvent): Promise<void> {
   >
     <div
       ref="sessionLayout"
-      class="session-layout relative isolate flex h-full min-h-0 flex-col"
+      class="session-layout relative flex h-full min-h-0 flex-col"
       @dragenter="handleDragEnter"
       @dragover="handleDragOver"
       @dragleave="handleDragLeave"
       @drop="handleDrop"
     >
-      <!-- Behind everything else in the session. -->
-      <ProjectSessionAurora v-if="!isPhone" :active="showsAurora" />
       <div
         ref="transcriptRegion"
         data-slot="session-transcript-region"
@@ -1444,7 +1426,12 @@ async function handleDrop(event: DragEvent): Promise<void> {
         <ProjectSessionWheels
           v-if="!isPhone"
           ref="wheels"
-          :active="isShown && !hasPendingDecision"
+          :active="
+            isShown &&
+            !pendingApproval &&
+            !pendingQuestionnaire &&
+            automationApprovals.length === 0
+          "
           :approval-mode="approvalMode"
           :assistant="isAssistant"
           :below="hintsHeight"

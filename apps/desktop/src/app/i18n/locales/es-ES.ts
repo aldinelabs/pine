@@ -810,7 +810,7 @@ export default {
       "Abre PDF, presentaciones y otros documentos con las páginas invertidas en modo oscuro",
     composerGlow: "Brillo de trabajo",
     composerGlowDescription:
-      "Muestra una luz que recorre el borde del cuadro de texto y una aurora que se eleva detrás mientras el agente trabaja",
+      "Muestra una luz que recorre el borde del cuadro de texto mientras el agente trabaja",
     helpGuides: "Botones de guías",
     helpGuidesDescription:
       "Muestra botones que abren guías ilustradas, por ejemplo en el menú de modos de aprobación y en Uso del contexto",

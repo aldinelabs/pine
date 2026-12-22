@@ -3,7 +3,6 @@ import { SESSION_DRAG_TYPE } from "@/lib/sessionDrag";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { computed, ref } from "vue";
 import { useSessionStore } from "@/stores/session";
-import { useAppearanceStore } from "@/stores/appearance";
 import { useContentTabsStore } from "@/stores/contentTabs";
 import { useProjectStore } from "@/stores/project";
 import { useQuickComposerHandoffStore } from "@/stores/quickComposerHandoff";
@@ -11,7 +10,6 @@ import { createPinia, setActivePinia } from "pinia";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
 import { serializeAttachmentMessage } from "@/shared/attachments";
-import ProjectSessionAurora from "../ProjectSessionAurora.vue";
 import ProjectSessionView from "../ProjectSessionView.vue";
 
 const activeTabId = ref("session-1");
@@ -410,23 +408,6 @@ describe("ProjectSessionView file drop", () => {
     const words = wrapper.get('[data-slot="session-welcome-words"]').text();
     expect(words).toContain("不妨大胆想象");
     expect(words).toContain("从一个问题、一项任务，或一个大胆的想法开始。");
-    wrapper.unmount();
-  });
-
-  it("lights the aurora while the agent works, unless Working glow is off", async () => {
-    const { wrapper } = mountView();
-    await wrapper.setProps({ sessionId: "lit-session" });
-    const state = useSessionStore().stateFor("lit-session");
-    const lit = () =>
-      wrapper.getComponent(ProjectSessionAurora).props("active");
-    await flushPromises();
-    expect(lit()).toBe(false);
-    state.isRunning = true;
-    await flushPromises();
-    expect(lit()).toBe(true);
-    useAppearanceStore().composerGlow = false;
-    await flushPromises();
-    expect(lit()).toBe(false);
     wrapper.unmount();
   });
 

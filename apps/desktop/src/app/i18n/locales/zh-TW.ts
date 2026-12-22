@@ -741,8 +741,7 @@ export default {
     invertDocuments: "深色模式下反色文件",
     invertDocumentsDescription: "深色模式下預設反色顯示 PDF、簡報等文件的頁面",
     composerGlow: "工作光效",
-    composerGlowDescription:
-      "智慧代理工作時，顯示沿輸入框邊框流動的光，以及輸入框後方升起的極光",
+    composerGlowDescription: "智慧代理工作時，在輸入框邊框上顯示流動的光",
     helpGuides: "圖解教學按鈕",
     helpGuidesDescription:
       "在審批模式選單、上下文用量等處顯示開啟圖解教學的按鈕",

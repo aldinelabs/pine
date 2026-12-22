@@ -811,7 +811,7 @@ export default {
       "Ouvre les PDF, les présentations et d'autres documents avec les pages inversées en mode sombre",
     composerGlow: "Halo de travail",
     composerGlowDescription:
-      "Affiche une lumière qui parcourt le bord de la zone de saisie et une aurore qui s’élève derrière elle pendant que l’agent travaille",
+      "Affiche une lumière qui parcourt le bord de la zone de saisie pendant que l’agent travaille",
     helpGuides: "Boutons des guides",
     helpGuidesDescription:
       "Affiche les boutons qui ouvrent les guides illustrés, par exemple dans le menu des modes d’approbation et l’utilisation du contexte",

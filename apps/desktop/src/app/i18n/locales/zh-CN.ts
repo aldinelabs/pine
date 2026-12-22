@@ -739,8 +739,7 @@ export default {
     invertDocumentsDescription:
       "深色模式下默认反色显示 PDF、演示文稿等文档的页面",
     composerGlow: "工作光效",
-    composerGlowDescription:
-      "智能体工作时，显示沿输入框边框流动的光，以及输入框后方升起的极光",
+    composerGlowDescription: "智能体工作时，在输入框边框上显示流动的光",
     helpGuides: "图解教程按钮",
     helpGuidesDescription:
       "在审批模式菜单、上下文用量等处显示打开图解教程的按钮",

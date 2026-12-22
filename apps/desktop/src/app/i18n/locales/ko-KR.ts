@@ -791,7 +791,7 @@ export default {
       "다크 모드에서 PDF, 프레젠테이션 등의 문서를 페이지를 반전하여 엽니다",
     composerGlow: "작업 중 빛 효과",
     composerGlowDescription:
-      "에이전트가 작업하는 동안 입력란 테두리를 따라 흐르는 빛과 그 뒤로 피어오르는 오로라를 표시합니다",
+      "에이전트가 작업하는 동안 입력란 테두리를 따라 흐르는 빛을 표시합니다",
     helpGuides: "그림 가이드 버튼",
     helpGuidesDescription:
       "승인 모드 메뉴, 컨텍스트 사용량 등에 그림 가이드를 여는 버튼을 표시합니다",
