@@ -49,15 +49,15 @@ useMutationObserver(() => document.documentElement, readColors, {
     ref="root"
     aria-hidden="true"
     data-slot="session-background"
-    class="pointer-events-none absolute inset-0 overflow-hidden mask-b-from-[calc(100%-14rem)] mask-b-to-100% text-primary caret-(--composer-working-border-color)"
+    class="pointer-events-none absolute inset-0 overflow-hidden mask-t-from-[calc(100%-12rem)] mask-t-to-100% mask-b-from-[calc(100%-14rem)] mask-b-to-100% text-primary caret-(--composer-working-border-color)"
   >
-    <!-- The mask above melts them away before they reach the composer; the
-         gradient fades out at the top too. Hidden, it draws no frame. -->
+    <!-- The mask above melts them away at the top and before they reach the
+         composer. A hidden gradient draws no frame. -->
     <GradientASCII
       v-if="accent"
       v-show="props.active"
       data-slot="session-gradient"
-      class="absolute! inset-0 mask-t-from-[calc(100%-12rem)] mask-t-to-100%"
+      class="absolute! inset-0"
       :colors="colors"
       :paused="!moves"
       :light-mode="isLight"
