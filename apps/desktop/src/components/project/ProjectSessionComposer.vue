@@ -19,7 +19,7 @@ import {
   ShieldOffIcon,
   SquareIcon,
 } from "@lucide/vue";
-import { useEventListener, useMediaQuery } from "@vueuse/core";
+import { refAutoReset, useEventListener, useMediaQuery } from "@vueuse/core";
 import { storeToRefs } from "pinia";
 import {
   computed,
@@ -881,8 +881,13 @@ const primaryAction = computed(() =>
           ? "steer"
           : "send",
 );
-const showsVoicePill = computed(() =>
-  ["dictate", "stop-dictation"].includes(primaryAction.value),
+/** The pill stays until it has closed, also where Stop takes its place. */
+const VOICE_PILL_CLOSE_MS = 500;
+const isVoicePillClosing = refAutoReset(false, VOICE_PILL_CLOSE_MS);
+const showsVoicePill = computed(
+  () =>
+    ["dictate", "stop-dictation"].includes(primaryAction.value) ||
+    isVoicePillClosing.value,
 );
 const primaryActionDisabled = computed(() =>
   primaryAction.value === "stop-dictation"
@@ -913,6 +918,9 @@ const dictationIsWaiting = computed(
 const isVoicePillOpen = computed(
   () => isDictating.value && dictationPhase.value !== "finishing",
 );
+watch(isVoicePillOpen, (open) => (isVoicePillClosing.value = !open), {
+  flush: "sync",
+});
 /** The pill's waveform follows the voice. */
 const dictationLevel = computed(() => levelHeight(dictation.level.value));
 const primaryActionLabel = computed(() => {
@@ -1320,7 +1328,8 @@ function handlePrimaryClick(event: MouseEvent): void {
 
 /** Clicking the microphone leaves the caret where dictation goes. */
 function keepCaretForDictation(event: MouseEvent): void {
-  if (showsVoicePill.value) event.preventDefault();
+  if (["dictate", "stop-dictation"].includes(primaryAction.value))
+    event.preventDefault();
 }
 
 function mergeAttachments(selected: readonly PineAttachment[]): void {
@@ -1975,7 +1984,9 @@ function handleRootSubmit(event: Event): void {
                         :level="dictationLevel"
                         :slide="voicePillSlide"
                         :cancel-distance="holdToTalk.cancelDistance"
-                      />
+                      >
+                        <SquareIcon v-if="primaryAction === 'stop'" />
+                      </ComposerVoicePill>
                       <CornerDownRightIcon
                         v-else-if="primaryAction === 'steer'"
                       />
@@ -2391,8 +2402,10 @@ function handleRootSubmit(event: Event): void {
 
 .composer-action-neighbours {
   min-inline-size: 0;
+  /* The room is given back once the pill has closed. Easing it would lay
+     out the text box again on every frame. */
   transition:
-    min-inline-size 500ms var(--ease-out-expo),
+    min-inline-size 0s 500ms,
     opacity 200ms ease,
     filter 200ms ease;
 }
@@ -2400,13 +2413,14 @@ function handleRootSubmit(event: Event): void {
 /* The gap before the button is part of the pill's room. */
 .composer-action-neighbours[data-hidden] {
   min-inline-size: calc(var(--voice-pill-extra) - 0.5rem);
+  transition-delay: 0s;
   opacity: 0;
   filter: blur(2px);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .composer-action-neighbours {
-    transition-property: opacity;
+    transition: opacity 200ms ease;
   }
 }
 

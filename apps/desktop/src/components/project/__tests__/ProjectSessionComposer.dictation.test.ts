@@ -199,6 +199,21 @@ describe("composer dictation", () => {
     expect(beside()).not.toHaveProperty("inert");
   });
 
+  it("lets the pill close before Stop takes its place again", async () => {
+    const composer = await mountComposer({ isRunning: true });
+    const pill = () =>
+      composer.wrapper.find('[data-slot="composer-voice-pill"]');
+    expect(pill().exists()).toBe(false);
+    await composer.press("d", { metaKey: true });
+    await composer.send({ kind: "state", state: "listening" });
+    expect(pill().attributes()).toHaveProperty("data-open");
+
+    await composer.send({ kind: "ended" });
+    expect(composer.button().attributes("data-action")).toBe("stop");
+    expect(pill().attributes()).not.toHaveProperty("data-open");
+    await vi.waitFor(() => expect(pill().exists()).toBe(false));
+  });
+
   describe("pressing the microphone", () => {
     const at = (clientX: number) => ({ button: 0, pointerId: 1, clientX });
 

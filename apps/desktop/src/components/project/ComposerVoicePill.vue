@@ -143,19 +143,28 @@ const clock = (total: number) =>
     }"
     aria-hidden="true"
   >
-    <!-- Its opening edge also uncovers what is inside. -->
-    <span class="composer-voice-pill-surface">
-      <canvas ref="canvas" class="composer-voice-pill-wave" />
-      <span class="composer-voice-pill-clock">{{ clock(seconds) }}</span>
-      <span class="composer-voice-pill-cancel">
-        <ArrowLeftIcon class="size-3" />
-        {{ t("common.cancel") }}
+    <!-- The bar slides out of the button inside a fixed window, and its
+         contents slide back against it, so they stay in place while its edge
+         uncovers them. Only transforms move, which play on when the window
+         is busy, as it often is when dictation starts or ends. -->
+    <span class="composer-voice-pill-window">
+      <span class="composer-voice-pill-surface">
+        <span class="composer-voice-pill-content">
+          <canvas ref="canvas" class="composer-voice-pill-wave" />
+          <span class="composer-voice-pill-clock">{{ clock(seconds) }}</span>
+          <span class="composer-voice-pill-cancel">
+            <ArrowLeftIcon class="size-3" />
+            {{ t("common.cancel") }}
+          </span>
+        </span>
       </span>
     </span>
     <span class="composer-voice-pill-icon">
       <Spinner v-if="waiting" />
       <template v-else>
-        <MicIcon class="composer-voice-pill-mic" />
+        <span class="composer-voice-pill-rest">
+          <slot><MicIcon /></slot>
+        </span>
         <span class="composer-voice-pill-stop" />
       </template>
     </span>
@@ -179,28 +188,51 @@ const clock = (total: number) =>
   line-height: 1;
 }
 
-.composer-voice-pill-surface {
+.composer-voice-pill-window {
   position: absolute;
   inset: 0 0 0 calc(-1 * var(--voice-pill-extra));
-  display: flex;
-  align-items: center;
+  overflow: hidden;
   border-radius: 9999px;
-  background: var(--primary);
-  clip-path: inset(0 0 0 var(--voice-pill-extra) round 9999px);
-  transition:
-    clip-path 500ms var(--ease-out-expo),
-    background-color 150ms ease;
+  /* Closed, it lies over what is beside the button. */
+  pointer-events: none;
 }
 
-.composer-voice-pill[data-open] > .composer-voice-pill-surface {
-  clip-path: inset(0 round 9999px);
+.composer-voice-pill-surface,
+.composer-voice-pill-content {
+  position: absolute;
+  inset: 0;
+  transition: transform 500ms var(--ease-out-expo);
+  will-change: transform;
+}
+
+.composer-voice-pill-surface {
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--primary);
+  pointer-events: auto;
+  transform: translateX(var(--voice-pill-extra));
+}
+
+.composer-voice-pill-content {
+  display: flex;
+  align-items: center;
+  transform: translateX(calc(-1 * var(--voice-pill-extra)));
+}
+
+.composer-voice-pill[data-open] .composer-voice-pill-surface,
+.composer-voice-pill[data-open] .composer-voice-pill-content {
+  transform: none;
 }
 
 /* Dictating while the agent works puts the pill in Stop's place already
    open; it still opens out of the button. */
 @starting-style {
-  .composer-voice-pill[data-open] > .composer-voice-pill-surface {
-    clip-path: inset(0 0 0 var(--voice-pill-extra) round 9999px);
+  .composer-voice-pill[data-open] .composer-voice-pill-surface {
+    transform: translateX(var(--voice-pill-extra));
+  }
+
+  .composer-voice-pill[data-open] .composer-voice-pill-content {
+    transform: translateX(calc(-1 * var(--voice-pill-extra)));
   }
 
   .composer-voice-pill[data-open] .composer-voice-pill-wave,
@@ -211,7 +243,7 @@ const clock = (total: number) =>
 
 button:hover
   > .composer-voice-pill:not([data-open])
-  > .composer-voice-pill-surface {
+  .composer-voice-pill-surface {
   background: color-mix(in oklab, var(--primary) 80%, transparent);
 }
 
@@ -268,15 +300,16 @@ button:hover
 }
 
 /* A held press moves them itself. */
-.composer-voice-pill[data-sliding] * {
-  transition-property: opacity, filter, clip-path;
+.composer-voice-pill[data-sliding]
+  :is(.composer-voice-pill-wave, .composer-voice-pill-clock) {
+  transition-property: opacity, filter;
 }
 
 .composer-voice-pill-icon > * {
   grid-area: 1 / 1;
 }
 
-.composer-voice-pill-mic,
+.composer-voice-pill-rest,
 .composer-voice-pill-stop {
   transition:
     opacity 200ms ease,
@@ -297,7 +330,7 @@ button:hover
   transform: scale(0.6);
 }
 
-.composer-voice-pill[data-open] .composer-voice-pill-mic {
+.composer-voice-pill[data-open] .composer-voice-pill-rest {
   opacity: 0;
   filter: blur(2px);
   transform: scale(0.7);
