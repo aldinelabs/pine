@@ -1215,13 +1215,13 @@ async function handleDrop(event: DragEvent): Promise<void> {
   >
     <div
       ref="sessionLayout"
-      class="session-layout relative flex h-full min-h-0 flex-col"
+      class="session-layout relative isolate flex h-full min-h-0 flex-col"
       @dragenter="handleDragEnter"
       @dragover="handleDragOver"
       @dragleave="handleDragLeave"
       @drop="handleDrop"
     >
-      <!-- First, so the transcript and the composer are drawn over it. -->
+      <!-- Behind everything else in the session. -->
       <ProjectSessionAurora v-if="!isPhone" :active="showsAurora" />
       <div
         ref="transcriptRegion"

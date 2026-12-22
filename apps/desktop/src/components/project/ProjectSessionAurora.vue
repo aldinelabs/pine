@@ -7,8 +7,8 @@ import { useAppearanceStore } from "@/stores/appearance";
 
 /**
  * The light that rises behind the composer while the agent works: Vue Bits'
- * Aurora with its Horizon preset (from the bottom, half the height, the rest
- * by default), in Pine's spectrum. It unfurls when `active` turns on, and
+ * Aurora with its Horizon preset (from the bottom, half the height), softer
+ * and with broader waves, in Pine's spectrum. It unfurls when `active` turns on, and
  * fades and unmounts when it turns off.
  */
 defineProps<{ active: boolean }>();
@@ -39,7 +39,7 @@ const isLight = computed(() => colorScheme.value === "light");
     ref="root"
     aria-hidden="true"
     data-slot="session-aurora"
-    class="pointer-events-none absolute inset-x-0 bottom-0 h-72"
+    class="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-120 max-h-full"
   >
     <Transition
       leave-active-class="transition-opacity duration-900 ease-out"
@@ -52,8 +52,12 @@ const isLight = computed(() => colorScheme.value === "light");
         :color-stops="colors"
         direction="bottom"
         :height="0.5"
+        :amplitude="0.7"
+        :blend="1"
+        :glow="1.4"
+        :scale="0.8"
         :light-mode="isLight"
-        :opacity="isLight ? 0.4 : 0.3"
+        :opacity="isLight ? 0.3 : 0.22"
         :mouse-interaction="false"
         :paused="!windowFocused"
         :dpr="0.5"
