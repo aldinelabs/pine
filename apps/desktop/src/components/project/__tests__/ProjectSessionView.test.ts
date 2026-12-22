@@ -376,10 +376,9 @@ describe("ProjectSessionView file drop", () => {
         .get('[data-slot="session-parallax-background"]')
         .element.closest("transition-stub")?.parentElement,
     ).toBe(wrapper.get('[data-slot="session-transcript-region"]').element);
-    expect(wrapper.text()).toContain("不妨大胆想象");
-    expect(wrapper.text()).toContain(
-      "从一个问题、一项任务，或一个大胆的想法开始。",
-    );
+    const words = wrapper.get('[data-slot="session-welcome-words"]').text();
+    expect(words).toContain("不妨大胆想象");
+    expect(words).toContain("从一个问题、一项任务，或一个大胆的想法开始。");
     wrapper.unmount();
   });
 

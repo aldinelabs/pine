@@ -314,8 +314,10 @@ Tab bar ("Open content"):
 
 From top to bottom:
 
-1. Transcript. Empty sessions show "Dare the impossible", which
-   fades out as the first message is sent. Behind it, icons drift with the
+1. Transcript. Empty sessions show Pine's face in the middle and, standing on
+   the composer's top edge, "Dare the impossible" at the left with a short
+   line at the right (below it, still at the right, where both don't fit).
+   They fade out as the first message is sent. Behind them, icons drift with the
    pointer; in December and January, by the computer's date, pixel snow falls
    instead, fading out above the composer, and the pointer pushes it aside.
    The snow stands still with reduced motion turned on. Otherwise the
@@ -1028,8 +1030,8 @@ WeChat, goes into it.
 It is an ordinary session tab, pinned to the sidebar entry, with these
 differences:
 
-- Empty, it shows the same Pine welcome as a new session, titled "What needs
-  doing?", with a line saying it hands the work to a session in the right
+- Empty, it shows Pine's face in the middle with the title "What needs
+  doing?" below it and a line saying it hands the work to a session in the right
   project, follows up, and comes back here when it's done or needs the
   user's call.
 - The composer is the usual one, with the placeholder "Hand off a task the

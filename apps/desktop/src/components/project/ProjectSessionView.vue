@@ -1248,20 +1248,14 @@ async function handleDrop(event: DragEvent): Promise<void> {
                 <Empty v-if="showsWelcome">
                   <EmptyHeader>
                     <PineCharacter decorative size="lg" />
-                    <EmptyTitle class="font-semibold">
-                      {{
-                        isAssistant
-                          ? t("assistant.emptyTitle")
-                          : t("project.transcript.emptyTitle")
-                      }}
-                    </EmptyTitle>
-                    <EmptyDescription>
-                      {{
-                        isAssistant
-                          ? t("assistant.emptyDescription")
-                          : t("project.transcript.emptyDescription")
-                      }}
-                    </EmptyDescription>
+                    <template v-if="isAssistant">
+                      <EmptyTitle class="font-semibold">
+                        {{ t("assistant.emptyTitle") }}
+                      </EmptyTitle>
+                      <EmptyDescription>
+                        {{ t("assistant.emptyDescription") }}
+                      </EmptyDescription>
+                    </template>
                     <SwitchComputerButton />
                   </EmptyHeader>
                 </Empty>
@@ -1361,6 +1355,27 @@ async function handleDrop(event: DragEvent): Promise<void> {
                well away from the bottom; resumes following on click. -->
           <ProjectScrollToBottomButton v-if="renderedMessages.length > 0" />
         </MessageScroller>
+
+        <!-- The welcome's words stand on the text box: they share its column
+             and start where its rounded corner ends. -->
+        <Transition :css="false" @leave="leaveWelcomeOnSend">
+          <div
+            v-if="showsWelcome && !isAssistant"
+            data-slot="session-welcome-words"
+            class="pointer-events-none absolute inset-x-0 bottom-0 mx-auto w-full max-w-[var(--session-composer-max-width)] px-[calc(var(--session-composer-gutter)+1.5rem)]"
+          >
+            <div class="flex flex-wrap items-baseline gap-x-6 gap-y-1.5">
+              <EmptyTitle class="leading-none font-semibold">
+                {{ t("project.transcript.emptyTitle") }}
+              </EmptyTitle>
+              <p
+                class="ms-auto text-end text-sm leading-tight text-muted-foreground"
+              >
+                {{ t("project.transcript.emptyDescription") }}
+              </p>
+            </div>
+          </div>
+        </Transition>
 
         <ProjectTranscriptOutline
           :turns="transcriptTurns"
