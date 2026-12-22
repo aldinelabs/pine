@@ -9,6 +9,9 @@ import {
   type PineSideChatSummary,
 } from "../shared/sideChats";
 
+/** Inside the project's data. */
+export const SIDE_CHATS_DIRECTORY = "side-chats";
+
 /**
  * Saved side chats sit in the project's data, one folder per conversation,
  * apart from its session history so they never appear in session lists.
@@ -19,7 +22,7 @@ export function sideChatsDirectory(
 ): string {
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(parentSessionId))
     throw new Error("Invalid session id.");
-  return path.join(projectRoot, "side-chats", parentSessionId);
+  return path.join(projectRoot, SIDE_CHATS_DIRECTORY, parentSessionId);
 }
 
 interface SideChatFile {

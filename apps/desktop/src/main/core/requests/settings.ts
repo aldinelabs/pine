@@ -84,6 +84,10 @@ import {
   GET_EXCHANGE_RATES_CHANNEL,
   type PineCurrencyInfo,
 } from "../../../shared/currency";
+import {
+  GET_USAGE_REPORT_CHANNEL,
+  type UsageReport,
+} from "../../../shared/usage";
 import { GET_APP_VERSION_CHANNEL } from "../../../shared/window";
 import type { PineCore } from "../pineCore";
 import {
@@ -92,6 +96,21 @@ import {
   SetWebServiceRequestSchema,
   UserProfileSchema,
 } from "../requestSchemas";
+
+const UsageReportRequestSchema = z.object({
+  timeZone: z
+    .string()
+    .min(1)
+    .max(64)
+    .refine((timeZone) => {
+      try {
+        new Intl.DateTimeFormat("en", { timeZone });
+        return true;
+      } catch {
+        return false;
+      }
+    }),
+});
 
 const SetPiProvidersRequestSchema = z.object({
   enabled: z.boolean(),
@@ -131,6 +150,14 @@ export function registerSettingsRequests(core: PineCore): void {
       rates: await core.exchangeRates.get(),
       systemRegion: core.host.systemRegion ?? null,
     }),
+  );
+
+  core.handle(
+    GET_USAGE_REPORT_CHANNEL,
+    async (_context, request: unknown): Promise<UsageReport> => {
+      const { timeZone } = UsageReportRequestSchema.parse(request);
+      return core.usage.report(timeZone);
+    },
   );
 
   core.handle(GET_WEB_SERVICE_STATUS_CHANNEL, (): WebServiceStatus =>

@@ -18,6 +18,7 @@ import * as attachments from "../shared/attachments";
 import * as sideChats from "../shared/sideChats";
 import * as assistant from "../shared/assistant";
 import { GET_EXCHANGE_RATES_CHANNEL } from "../shared/currency";
+import { GET_USAGE_REPORT_CHANNEL } from "../shared/usage";
 import {
   REWRITE_PROMPT_CHANNEL,
   SUGGEST_REPLY_CHANNEL,
@@ -131,6 +132,7 @@ export function createWebChannels(
   return new Map<string, WebChannel>([
     [GET_APP_VERSION_CHANNEL, query("none")],
     [GET_EXCHANGE_RATES_CHANNEL, query("none")],
+    [GET_USAGE_REPORT_CHANNEL, query("none")],
     [GET_USER_PROFILE_CHANNEL, query("none")],
     [SET_USER_PROFILE_CHANNEL, command("none")],
     [GET_APPROXIMATE_LOCATION_CHANNEL, query("none")],

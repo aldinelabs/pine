@@ -24,6 +24,7 @@ const emit = defineEmits<{
   manageSkills: [];
   manageMcp: [];
   manageMemory: [];
+  openUsage: [];
   manageAutomations: [];
   searchSessions: [];
 }>();
@@ -81,6 +82,7 @@ useSidebarGlassWidth(() => {
         @manage-skills="handOff(() => emit('manageSkills'))"
         @manage-mcp="handOff(() => emit('manageMcp'))"
         @manage-memory="handOff(() => emit('manageMemory'))"
+        @open-usage="handOff(() => emit('openUsage'))"
       />
     </SidebarContent>
 

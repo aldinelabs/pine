@@ -3,6 +3,7 @@ import {
   Blocks,
   BookOpen,
   Brain,
+  ChartColumn,
   ClockArrowDown,
   Ellipsis,
   Folder,
@@ -117,6 +118,7 @@ const emit = defineEmits<{
   manageSkills: [];
   manageMcp: [];
   manageMemory: [];
+  openUsage: [];
 }>();
 const { t } = useI18n();
 const tabNavigation = useContentTabNavigation();
@@ -936,6 +938,17 @@ function drop(event: DragEvent, projectId: string, groupId: string | null) {
                     >
                       <Brain aria-hidden="true" />
                       <span>{{ t("preferences.memory.managerTitle") }}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
+                      data-testid="open-usage"
+                      class="rounded-2xl"
+                      aria-haspopup="dialog"
+                      @click="pick(() => emit('openUsage'))"
+                    >
+                      <ChartColumn aria-hidden="true" />
+                      <span>{{ t("usage.title") }}</span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                   <SidebarMenuItem>

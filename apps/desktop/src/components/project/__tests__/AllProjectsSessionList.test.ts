@@ -185,7 +185,7 @@ describe("AllProjectsSessionList", () => {
     const entries = () =>
       [
         ...document.querySelectorAll(
-          '[data-testid^="manage-"], [data-testid="open-guides"]',
+          '[data-testid^="manage-"], [data-testid="open-usage"], [data-testid="open-guides"]',
         ),
       ].map((entry) => entry.textContent?.trim());
     expect(entries()).toEqual([]);
@@ -201,6 +201,7 @@ describe("AllProjectsSessionList", () => {
       "工作技能⌘S",
       "MCP 服务器⌘/",
       "记忆",
+      "使用情况",
       "指南",
     ]);
 
@@ -209,6 +210,7 @@ describe("AllProjectsSessionList", () => {
       ["manage-skills", "manageSkills"],
       ["manage-mcp", "manageMcp"],
       ["manage-memory", "manageMemory"],
+      ["open-usage", "openUsage"],
     ] as const) {
       if (!document.querySelector('[data-slot="popover-content"]')) {
         await more.trigger("click");

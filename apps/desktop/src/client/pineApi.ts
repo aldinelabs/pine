@@ -75,6 +75,7 @@ import {
   type ReadBackgroundTaskOutputResult,
 } from "../shared/backgroundTasks";
 import { GET_EXCHANGE_RATES_CHANNEL } from "../shared/currency";
+import { GET_USAGE_REPORT_CHANNEL } from "../shared/usage";
 import { WORKBENCH_STATE_RESPONSE_CHANNEL } from "../shared/workbench";
 import {
   LIST_MCP_SERVERS_CHANNEL,
@@ -497,6 +498,8 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
     getAppVersion: (): Promise<string> =>
       transport.invoke(GET_APP_VERSION_CHANNEL),
     getExchangeRates: () => transport.invoke(GET_EXCHANGE_RATES_CHANNEL),
+    getUsageReport: (request) =>
+      transport.invoke(GET_USAGE_REPORT_CHANNEL, request),
     downloadUpdate: (): Promise<DownloadUpdateResult> =>
       transport.invoke(DOWNLOAD_UPDATE_CHANNEL),
     installUpdate: (): Promise<InstallUpdateResult> =>

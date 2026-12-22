@@ -9,6 +9,10 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+### Added
+
+- **Usage**: the sidebar's More menu now has Usage, which shows the cost, tokens and requests of every model, not only Octavo's, over 7, 30 or 90 days or all time, broken down by model, purpose or project. Existing conversations count too; titles, approval reviews, prompt optimization, live translation and image generation are counted from the update on.
+
 ## [0.40.3] - 2026-12-21
 
 ### Changed

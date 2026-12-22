@@ -15,6 +15,7 @@ import { useI18n } from "vue-i18n";
 import { handleError } from "@/app/errors/errorHandler";
 import McpManagerDialog from "@/components/mcp/McpManagerDialog.vue";
 import MemoryManagerDialog from "@/components/memory/MemoryManagerDialog.vue";
+import UsageDialog from "@/components/usage/UsageDialog.vue";
 import AutomationManagerDialog from "@/components/automations/AutomationManagerDialog.vue";
 import { useAutomationsStore } from "@/stores/automations";
 import { PineLogo } from "@/components/pine";
@@ -56,6 +57,7 @@ const isSessionSearchOpen = ref(false);
 const isSkillManagerOpen = ref(false);
 const isMcpManagerOpen = ref(false);
 const isMemoryManagerOpen = ref(false);
+const isUsageOpen = ref(false);
 // Only one titlebar position renders the preferences dialog per platform.
 const preferencesDialog =
   useTemplateRef<InstanceType<typeof PinePreferencesDialog>>(
@@ -432,6 +434,7 @@ onKeyStroke(Object.keys(sidebarShortcuts), (event) => {
       @manage-skills="isSkillManagerOpen = true"
       @manage-mcp="isMcpManagerOpen = true"
       @manage-memory="isMemoryManagerOpen = true"
+      @open-usage="isUsageOpen = true"
       @manage-automations="automations.open()"
       @search-sessions="isSessionSearchOpen = true"
     />
@@ -544,6 +547,7 @@ onKeyStroke(Object.keys(sidebarShortcuts), (event) => {
 
     <SessionSearchOverlay v-model:open="isSessionSearchOpen" />
     <PineUpdateDialog v-model:open="updater.isDialogOpen" />
+    <UsageDialog v-model:open="isUsageOpen" />
     <SideChatDiscardDialog />
     <!-- Project-scoped settings follow the project of the active tab. -->
     <template v-if="projectStore.activeProject">

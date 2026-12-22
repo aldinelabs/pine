@@ -139,7 +139,7 @@ window
 │   └── trailing: Toggle workbench · [macOS/Linux: Pine Settings]
 ├── left sidebar                      (Mod+B)
 │   ├── top menu: Orchestrator · Search sessions · New session · Projects · More
-│   │   └── More menu (opens to the right): Automations · Skills · MCP servers · Memory · Guides
+│   │   └── More menu (opens to the right): Automations · Skills · MCP servers · Memory · Usage · Guides
 │   ├── session list (all projects)
 │   │   ├── Pinned (collapsible, only with pinned sessions) → session items
 │   │   └── project group (collapsible)
@@ -272,6 +272,7 @@ More menu:
 - Skills: opens the Skills manager for the active tab's project.
 - MCP servers: opens the MCP servers manager for the active tab's project.
 - Memory: opens the Memory manager for the active tab's project.
+- Usage: opens the Usage dialog, which covers every project.
 - Guides: opens the Guides overview (see Guides under Dialogs and
   overlays). It stays in the menu with Guide buttons off.
 
@@ -1931,6 +1932,25 @@ the user opens themselves do not pulse.
   with Summary, Details and a Verified switch, plus Delete, which asks first.
   Refresh memories reloads the list. It works whether or not Remember across
   sessions is on (Pine Settings › Agent). Notes are created by Pine, not here.
+- Usage: opened from the sidebar's More menu › Usage. What every model used
+  and cost, in all projects and with any provider. 7 days, 30 days (the
+  default), 90 days or All time sets the period; three figures show its Cost,
+  Tokens (with the share of input that came from the cache) and Requests.
+  Model, Purpose or Project groups the chart and the list below it, and Cost
+  or Tokens sets what they measure. The chart has a bar for each day, or for
+  each month over a long time; hovering over a bar shows its parts. The five
+  largest groups have a color and the others are gray. Purpose tells apart
+  Conversations, Side chats, Context compaction, Keeping the cache, Titles,
+  Approval reviews, Prompt optimization and reply suggestions, Live
+  translation, Image generation and Video generation. Work beside the
+  conversations, such as titles, is Not tied to a project. The list shows the
+  six largest and Show all has the rest. Deleted conversations are not
+  included. Titles, approval reviews, prompt optimization, live translation
+  and image generation are counted only since this dialog was added to Pine.
+  Costs follow list prices or what the service states and are not a bill:
+  models used through a subscription are not charged this way. "–" means a
+  model is free or its price is unknown. How much of an Octavo plan is used
+  is shown under Settings › Octavo instead.
 - Session search overlay: search across all projects, open a result.
 - Model picker, provider sign-in, custom model and custom provider dialogs,
   opened from the composer's Model control or Pine Settings › Models.

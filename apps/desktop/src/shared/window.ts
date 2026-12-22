@@ -138,6 +138,10 @@ export interface PineWindowApi {
   getAppVersion: () => Promise<string>;
   /** Latest USD exchange rates and the system region, for showing costs. */
   getExchangeRates?: () => Promise<import("./currency").PineCurrencyInfo>;
+  /** What every model used, day by day; absent from an older host. */
+  getUsageReport?: (
+    request: import("./usage").UsageReportRequest,
+  ) => Promise<import("./usage").UsageReport>;
   installUpdate?: () => Promise<import("./updates").InstallUpdateResult>;
   openExternalUrl: (url: string) => Promise<void>;
   platform: PinePlatform;

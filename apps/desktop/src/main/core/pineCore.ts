@@ -55,6 +55,9 @@ import { ApproximateLocationService } from "../approximateLocation";
 import { FilePreviewWatcherRegistry } from "../filePreviewWatcher";
 import { ModelMetadataService } from "../../agent/modelMetadata";
 import { ExchangeRateService } from "../exchangeRates";
+import { UsageReportService, type UsageSource } from "../usageReport";
+import { USAGE_LEDGER_DIRECTORY } from "../../agent/usageLedger";
+import { SIDE_CHATS_DIRECTORY } from "../sideChats";
 import {
   displayCurrency,
   preferredCurrency,
@@ -175,6 +178,7 @@ export class PineCore {
   readonly presentedFiles = new PresentedFileRegistry();
   readonly workbenchStateRequests = new WorkbenchStateRequests();
   readonly exchangeRates = new ExchangeRateService();
+  readonly usage: UsageReportService;
   readonly modelMetadata: ModelMetadataService;
   readonly filePreviewWatchers: FilePreviewWatcherRegistry;
   /** Provider login id → the client that started it. */
@@ -366,6 +370,10 @@ export class PineCore {
       );
     }
     this.repository = new ProjectRepository(this.projectsRoot);
+    this.usage = new UsageReportService({
+      cacheFile: path.join(host.dataDirectory, "usage-cache.json"),
+      sources: () => this.usageSources(),
+    });
     const automationStore = new AutomationStore(this.projectsRoot);
     this.automations = new AutomationService({
       store: automationStore,
@@ -621,6 +629,29 @@ export class PineCore {
     // Fetches or refreshes the rates for the next reply; cheap while cached.
     if (wanted !== "USD") void this.exchangeRates.get().catch(() => {});
     return displayCurrency(wanted, this.exchangeRates.latest());
+  }
+
+  /** Where model usage is kept: conversations, and the work beside them. */
+  private async usageSources(): Promise<UsageSource[]> {
+    const projects = await this.repository.list();
+    return [
+      ...projects.flatMap(({ id }): UsageSource[] => {
+        const { projectRoot, sessionsRoot } = this.repository.dataPaths(id);
+        return [
+          { directory: sessionsRoot, kind: "chat", projectId: id },
+          {
+            directory: path.join(projectRoot, SIDE_CHATS_DIRECTORY),
+            kind: "sideChat",
+            projectId: id,
+          },
+        ];
+      }),
+      {
+        directory: path.join(this.agentDirectory, USAGE_LEDGER_DIRECTORY),
+        kind: "other",
+        projectId: null,
+      },
+    ];
   }
 
   location(): ApproximateLocationService {
