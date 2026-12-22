@@ -321,8 +321,8 @@ From top to bottom:
    project's accent color (grey for Neutral) drifts under a grid of text
    characters, which scramble where the pointer passes or clicks. In December
    and January, by the computer's date, pixel snow falls over it and the
-   pointer pushes it aside. Both fade out at the top and above the
-   composer, and stand still while another window has the focus or with
+   pointer pushes it aside. Both fade out above the composer, the gradient at
+   the top too, and stand still while another window has the focus or with
    reduced motion turned on. Otherwise the transcript lists messages in
    order:
    - user messages, with Copy message and Edit message (editing resends);
