@@ -1270,6 +1270,10 @@ export default {
     removeDescription: "從配置中刪除 {name}？",
   },
   project: {
+    cacheLoss: {
+      text: "已切換到 {model}。這段對話有 {tokens} token 的上下文，原來的快取對它無效，下一則訊息會更慢，也更費用量。",
+      switchBack: "切回原模型",
+    },
     octavoUsage: {
       fast: "Octavo 用得偏快，已用 {used}。",
       low: "Octavo 用量只剩 {left} 了。",
@@ -1910,6 +1914,7 @@ export default {
           "即使現代大模型能力已顯著提升，其輸出仍可能不可預測。啟用此選項意味著你需自行承擔資料不可逆損失及其他潛在風險。",
         yoloConfirmAction: "確認啟用",
         yoloDontShowAgain: "不再顯示",
+        yoloHint: "“幹就完了”會關閉一切許可權約束，可能造成不可逆的資料損失。",
       },
       contextUsage: {
         octavo: "Octavo 用量",

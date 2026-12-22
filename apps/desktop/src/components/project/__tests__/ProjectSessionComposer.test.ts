@@ -167,6 +167,18 @@ function optionNames(): string[] {
   ).map((option) => option.textContent?.trim() ?? "");
 }
 
+async function pickApprovalMode(
+  wrapper: ReturnType<typeof mountComposer>,
+  label: string,
+): Promise<void> {
+  await wrapper.get('[data-slot="approval-mode-trigger"]').trigger("click");
+  await flushPromises();
+  Array.from(document.querySelectorAll<HTMLElement>('[role="menuitemradio"]'))
+    .find((item) => item.textContent?.includes(label))
+    ?.click();
+  await flushPromises();
+}
+
 describe("ProjectSessionComposer", () => {
   it("turns a leading @ into project suggestions and chooses with Enter", async () => {
     const { wrapper, input, ensureOpen } = await mountChooser();
@@ -652,8 +664,8 @@ describe("ProjectSessionComposer", () => {
     expect(wrapper.emitted("update:approvalMode")).toContainEqual(["YOLO"]);
     expect(trigger.text()).toContain("干就完了");
 
-    wrapper.vm.selectApprovalMode("auto-approve");
-    wrapper.vm.selectApprovalMode("YOLO");
+    await pickApprovalMode(wrapper, "自动审批");
+    await pickApprovalMode(wrapper, "干就完了");
     await flushPromises();
     expect(document.querySelector('[role="alertdialog"]')).toBeNull();
     expect(wrapper.emitted("update:approvalMode")).toEqual([
@@ -667,9 +679,7 @@ describe("ProjectSessionComposer", () => {
 
   it("switches to yolo and never asks again on request", async () => {
     const wrapper = mountComposer();
-    wrapper.vm.selectApprovalMode("YOLO");
-    // The menu reports a pick of an option more than once.
-    wrapper.vm.selectApprovalMode("YOLO");
+    await pickApprovalMode(wrapper, "干就完了");
     await flushPromises();
     expect(wrapper.emitted("update:approvalMode")).toBeUndefined();
     document

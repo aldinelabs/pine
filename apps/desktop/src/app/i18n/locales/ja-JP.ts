@@ -1370,6 +1370,10 @@ export default {
     removeDescription: "この設定から {name} を削除しますか？",
   },
   project: {
+    cacheLoss: {
+      text: "{model} に切り替えました。この会話の {tokens} トークン分のキャッシュは使えないため、次のメッセージは遅くなり、費用も増えます。",
+      switchBack: "元のモデルに戻す",
+    },
     octavoUsage: {
       fast: "Octavo の利用枠が通常より速いペースで減っています。すでに {used} を使用しました。",
       low: "Octavo の利用枠は残り {left} です。",
@@ -2027,6 +2031,8 @@ export default {
           "最新の言語モデルは大きく進歩していますが、出力は依然として予測できないことがあります。このオプションを有効にすると、取り返しのつかないデータ損失などのリスクを自己責任で負うことになります。",
         yoloConfirmAction: "有効にする",
         yoloDontShowAgain: "今後表示しない",
+        yoloHint:
+          "YOLO はすべての権限制限を解除します。元に戻せないデータ損失につながる可能性があります。",
       },
       contextUsage: {
         octavo: "Octavo の使用量",

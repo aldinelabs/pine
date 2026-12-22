@@ -1380,6 +1380,10 @@ export default {
     removeDescription: "¿Quitar {name} de esta configuración?",
   },
   project: {
+    cacheLoss: {
+      text: "Has cambiado a {model}. No puede usar la caché de los {tokens} tokens de esta conversación, así que el próximo mensaje será más lento y costará más.",
+      switchBack: "Volver al anterior",
+    },
     octavoUsage: {
       fast: "Tu cuota de Octavo se gasta más rápido de lo que se renueva: ya has usado el {used}.",
       low: "Solo te queda el {left} de tu cuota de Octavo.",
@@ -2049,6 +2053,8 @@ export default {
           "Aunque los modelos de lenguaje actuales han mejorado mucho, su resultado aún puede ser impredecible. Al activar esta opción aceptas la responsabilidad por la pérdida irreversible de datos y otros posibles riesgos.",
         yoloConfirmAction: "Activar",
         yoloDontShowAgain: "No volver a mostrar",
+        yoloHint:
+          "YOLO elimina todas las restricciones de permisos, lo que puede causar una pérdida de datos irreversible.",
       },
       contextUsage: {
         octavo: "Uso de Octavo",

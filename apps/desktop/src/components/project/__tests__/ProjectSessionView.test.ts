@@ -134,6 +134,11 @@ function mountView() {
           template: '<button data-slot="scroll-to-bottom-stub" />',
         },
         PineCharacter: true,
+        ProjectSessionWheels: {
+          name: "ProjectSessionWheels",
+          props: ["approvalMode"],
+          template: "<div />",
+        },
         ProjectSessionComposer: {
           name: "ProjectSessionComposer",
           props: ["attachments", "authoring", "modelValue"],
@@ -155,6 +160,36 @@ function mountView() {
 }
 
 describe("ProjectSessionView file drop", () => {
+  it("asks in a hint about YOLO picked on the wheel", async () => {
+    const { wrapper } = mountView();
+    const composer = wrapper.findComponent({ name: "ProjectSessionComposer" });
+    const wheels = wrapper.findComponent({ name: "ProjectSessionWheels" });
+    const hint = () => wrapper.find('[data-slot="yolo-hint"]');
+    const pick = async (mode: string) => {
+      wheels.vm.$emit("selectApproval", mode);
+      await flushPromises();
+    };
+    await pick("YOLO");
+    expect(hint().exists()).toBe(true);
+    expect(wheels.props("approvalMode")).toBe("YOLO");
+    expect(composer.attributes("approvalmode")).toBe("auto-approve");
+    // Going back to the mode still in use takes it back, unanswered.
+    await pick("auto-approve");
+    expect(hint().exists()).toBe(false);
+    expect(wheels.props("approvalMode")).toBe("auto-approve");
+
+    await pick("YOLO");
+    await wrapper.get('[data-slot="yolo-hint-enable"]').trigger("click");
+    await flushPromises();
+    expect(hint().exists()).toBe(false);
+    expect(composer.attributes("approvalmode")).toBe("YOLO");
+    // Asked once until Pine starts again.
+    await pick("auto-approve");
+    await pick("YOLO");
+    expect(hint().exists()).toBe(false);
+    expect(composer.attributes("approvalmode")).toBe("YOLO");
+  });
+
   it("reads the session approval preference without writing a default on open", async () => {
     const { wrapper } = mountView();
     const setApprovalMode = vi

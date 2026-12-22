@@ -1359,6 +1359,10 @@ export default {
     removeDescription: "Remove {name} from this configuration?",
   },
   project: {
+    cacheLoss: {
+      text: "Switched to {model}. It can't use the cache of this conversation's {tokens} tokens, so the next message will be slower and cost more.",
+      switchBack: "Switch back",
+    },
     octavoUsage: {
       fast: "You're using your Octavo allowance faster than it renews: {used} is used already.",
       low: "Only {left} of your Octavo allowance is left.",
@@ -2014,6 +2018,8 @@ export default {
           "Even though modern language models have improved significantly, their output can still be unpredictable. Enabling this option means you accept responsibility for irreversible data loss and other potential risks.",
         yoloConfirmAction: "Enable",
         yoloDontShowAgain: "Don’t show again",
+        yoloHint:
+          "YOLO lifts every permission limit, which can lead to irreversible data loss.",
       },
       contextUsage: {
         octavo: "Octavo usage",

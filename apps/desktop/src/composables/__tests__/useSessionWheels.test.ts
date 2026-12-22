@@ -64,7 +64,7 @@ function mountWheel() {
     isEnabled: true,
   };
   const selectApproval = vi.fn((mode: PineApprovalMode) => {
-    if (mode !== "YOLO") state.approvalMode = mode;
+    state.approvalMode = mode;
   });
   let wheel!: ReturnType<typeof useSessionWheels>;
   const wrapper = mount(
@@ -303,16 +303,16 @@ describe("useSessionWheels", () => {
     expect(wheel.panel.value).toBe("model");
   });
 
-  it("closes for the question YOLO asks", async () => {
-    const { rest, selectApproval, state, swipe, wheel } = mounted;
+  it("stays open on YOLO, so that going back takes it back", async () => {
+    const { rest, selectApproval, swipe, wheel } = mounted;
     swipe(-60, 0);
     await rest();
     swipe(0, 60);
-    expect(selectApproval).not.toHaveBeenCalled();
     await rest();
-    expect(selectApproval.mock.calls).toEqual([["YOLO"]]);
-    expect(wheel.panel.value).toBeNull();
-    expect(state.approvalMode).toBe("auto-approve");
+    expect(wheel.panel.value).toBe("approval");
+    swipe(0, -60);
+    await rest();
+    expect(selectApproval.mock.calls).toEqual([["YOLO"], ["auto-approve"]]);
   });
 
   it("leaves the conversation its scrolling", async () => {

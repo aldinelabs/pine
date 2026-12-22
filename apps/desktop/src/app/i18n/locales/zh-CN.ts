@@ -1267,6 +1267,10 @@ export default {
     removeDescription: "从配置中删除 {name}？",
   },
   project: {
+    cacheLoss: {
+      text: "已切换到 {model}。这段对话有 {tokens} token 的上下文，原来的缓存对它无效，下一条消息会更慢，也更费用量。",
+      switchBack: "切回原模型",
+    },
     octavoUsage: {
       fast: "Octavo 用得偏快，已用 {used}。",
       low: "Octavo 用量只剩 {left} 了。",
@@ -1906,6 +1910,7 @@ export default {
           "即使现代大模型能力已显著提升，其输出仍可能不可预测。启用此选项意味着你需自行承担数据不可逆损失及其他潜在风险。",
         yoloConfirmAction: "确认启用",
         yoloDontShowAgain: "不再显示",
+        yoloHint: "“干就完了”会关闭一切权限约束，可能造成不可逆的数据损失。",
       },
       contextUsage: {
         octavo: "Octavo 用量",

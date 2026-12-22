@@ -18,6 +18,11 @@ const props = defineProps<{
   active: boolean;
   approvalMode: PineApprovalMode;
   assistant?: boolean;
+  /**
+   * Pixels taken from the conversation's bottom by hints, which the wheels
+   * reach across: they stay where they are as one comes or goes.
+   */
+  below: number;
   sessionId?: string;
 }>();
 const emit = defineEmits<{ selectApproval: [mode: PineApprovalMode] }>();
@@ -151,7 +156,10 @@ const smoothing = instant ? 1 : 90;
 <template>
   <!-- Clipped, since a wheel slides in from beyond the edge: at the left that is
        the sidebar, which can be translucent. -->
-  <div class="pointer-events-none absolute inset-0 z-10 overflow-clip">
+  <div
+    class="pointer-events-none absolute inset-0 z-10 overflow-clip"
+    :style="{ bottom: `${-below}px` }"
+  >
     <Transition name="session-wheel">
       <div
         v-if="panel === 'approval'"

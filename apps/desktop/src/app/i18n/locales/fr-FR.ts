@@ -1384,6 +1384,10 @@ export default {
     removeDescription: "Retirer {name} de cette configuration ?",
   },
   project: {
+    cacheLoss: {
+      text: "Passage à {model}. Ce modèle ne peut pas utiliser le cache des {tokens} tokens de cette conversation : le prochain message sera plus lent et plus coûteux.",
+      switchBack: "Revenir au précédent",
+    },
     octavoUsage: {
       fast: "Vous consommez votre quota Octavo plus vite qu’il ne se renouvelle : {used} déjà utilisés.",
       low: "Il ne reste que {left} de votre quota Octavo.",
@@ -2056,6 +2060,8 @@ export default {
           "Même si les modèles de langage actuels ont beaucoup progressé, leurs résultats peuvent rester imprévisibles. Activer cette option signifie que vous assumez la responsabilité d'une perte de données irréversible et des autres risques possibles.",
         yoloConfirmAction: "Activer",
         yoloDontShowAgain: "Ne plus afficher",
+        yoloHint:
+          "YOLO lève toutes les restrictions d'autorisation, ce qui peut entraîner une perte de données irréversible.",
       },
       contextUsage: {
         octavo: "Utilisation d’Octavo",

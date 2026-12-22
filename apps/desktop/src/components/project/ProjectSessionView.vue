@@ -21,7 +21,7 @@ import {
   ASSISTANT_COMPOSER_TARGET,
   readAssistantMessage,
 } from "@/shared/assistant";
-import { useEventListener } from "@vueuse/core";
+import { useElementSize, useEventListener } from "@vueuse/core";
 import {
   computed,
   nextTick,
@@ -82,12 +82,14 @@ import ProjectSessionComposer from "./ProjectSessionComposer.vue";
 import ProjectSessionStatus from "./ProjectSessionStatus.vue";
 import ProjectStagedSteering from "./ProjectStagedSteering.vue";
 import ProjectTitleSuggestion from "./ProjectTitleSuggestion.vue";
+import ProjectSessionHints from "./ProjectSessionHints.vue";
 import ProjectSessionWheels from "./ProjectSessionWheels.vue";
 import ProjectTranscriptMessage from "./ProjectTranscriptMessage.vue";
 import ProjectTranscriptSelectionMenu from "./ProjectTranscriptSelectionMenu.vue";
 import { normalizeQuoteText, type PineQuote } from "@/shared/quotes";
 import OctavoUsageHint from "@/components/octavo/OctavoUsageHint.vue";
 import { useModelsStore } from "@/stores/models";
+import { useYoloConfirmationStore } from "@/stores/yoloConfirmation";
 import { OCTAVO_ACCOUNT_PROVIDER_ID } from "@/shared/octavo";
 import { isAwaitingFirstResponse } from "@/lib/sessionStatus";
 import type { TranscriptSelection } from "@/lib/transcriptSelection";
@@ -170,6 +172,7 @@ const documentVisible = useDocumentVisible();
  */
 const isShown = computed(() => isActive.value && documentVisible.value);
 const wheels = useTemplateRef("wheels");
+const { height: hintsHeight } = useElementSize(useTemplateRef("hints"));
 
 // A newly opened tab lands in its composer once it is shown.
 watch(
@@ -585,6 +588,28 @@ const approvalMode = computed<PineApprovalMode>({
         .catch(() => undefined);
   },
 });
+const yoloConfirmation = useYoloConfirmationStore();
+const isYoloPicked = ref(false);
+/**
+ * YOLO was picked on the wheel, which a hint asks about; until then the mode
+ * stays. The menu's dialog asks the same, and answers for both.
+ */
+const asksYolo = computed(
+  () => isYoloPicked.value && yoloConfirmation.isNeeded,
+);
+watch([approvalMode, () => props.sessionId], () => {
+  isYoloPicked.value = false;
+});
+function selectApprovalOnWheel(mode: PineApprovalMode): void {
+  isYoloPicked.value = mode === "YOLO" && yoloConfirmation.isNeeded;
+  if (!isYoloPicked.value && mode !== approvalMode.value)
+    approvalMode.value = mode;
+}
+function answerYolo(enable: boolean): void {
+  isYoloPicked.value = false;
+  yoloConfirmation.markShown();
+  if (enable) approvalMode.value = "YOLO";
+}
 /** Dispatched by the Assistant: a link back to it above the transcript. */
 const isFromAssistant = computed(
   () => !!props.sessionId && sessionStore.isFromAssistant(props.sessionId),
@@ -1397,10 +1422,11 @@ async function handleDrop(event: DragEvent): Promise<void> {
             !pendingQuestionnaire &&
             automationApprovals.length === 0
           "
-          :approval-mode="approvalMode"
+          :approval-mode="asksYolo ? 'YOLO' : approvalMode"
           :assistant="isAssistant"
+          :below="hintsHeight"
           :session-id="props.sessionId"
-          @select-approval="composer?.selectApprovalMode($event)"
+          @select-approval="selectApprovalOnWheel"
         />
 
         <ProjectTranscriptOutline
@@ -1410,6 +1436,16 @@ async function handleDrop(event: DragEvent): Promise<void> {
           @navigation-state-change="isTranscriptNavigationActive = $event"
         />
       </div>
+
+      <ProjectSessionHints
+        ref="hints"
+        class="relative z-20"
+        :session-id="props.sessionId"
+        :context-usage="tabState?.contextUsage ?? null"
+        :is-running="isRunning"
+        :asks-yolo="asksYolo"
+        @answer-yolo="answerYolo"
+      />
 
       <ProjectSessionComposer
         ref="composer"

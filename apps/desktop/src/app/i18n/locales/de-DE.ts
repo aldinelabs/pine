@@ -1388,6 +1388,10 @@ export default {
     removeDescription: "{name} aus dieser Konfiguration entfernen?",
   },
   project: {
+    cacheLoss: {
+      text: "Zu {model} gewechselt. Der Cache der {tokens} Tokens dieser Unterhaltung gilt dafür nicht, daher wird die nächste Nachricht langsamer und teurer.",
+      switchBack: "Zurückwechseln",
+    },
     octavoUsage: {
       fast: "Ihr Octavo-Kontingent wird schneller verbraucht, als es sich erneuert: Bereits {used} sind aufgebraucht.",
       low: "Von Ihrem Octavo-Kontingent sind nur noch {left} übrig.",
@@ -2060,6 +2064,8 @@ export default {
           "Auch wenn moderne Sprachmodelle deutlich besser geworden sind, können ihre Ergebnisse weiterhin unvorhersehbar sein. Wenn Sie diese Option aktivieren, übernehmen Sie die Verantwortung für unwiderruflichen Datenverlust und andere mögliche Risiken.",
         yoloConfirmAction: "Aktivieren",
         yoloDontShowAgain: "Nicht mehr anzeigen",
+        yoloHint:
+          "YOLO hebt alle Berechtigungsbeschränkungen auf. Das kann zu unwiderruflichem Datenverlust führen.",
       },
       contextUsage: {
         octavo: "Octavo-Nutzung",

@@ -1348,6 +1348,10 @@ export default {
     removeDescription: "이 구성에서 {name}을(를) 제거할까요?",
   },
   project: {
+    cacheLoss: {
+      text: "{model}(으)로 전환했습니다. 이 대화의 {tokens} 토큰에 대한 캐시를 쓸 수 없어 다음 메시지는 더 느리고 비용도 더 듭니다.",
+      switchBack: "이전 모델로 되돌리기",
+    },
     octavoUsage: {
       fast: "Octavo 사용 한도가 평소보다 빠르게 줄고 있습니다. 이미 {used}를 사용했습니다.",
       low: "Octavo 사용 한도가 {left}만 남았습니다.",
@@ -2002,6 +2006,8 @@ export default {
           "최신 언어 모델은 크게 발전했지만 출력은 여전히 예측할 수 없을 수 있습니다. 이 옵션을 켜면 되돌릴 수 없는 데이터 손실과 그 밖의 잠재적 위험에 대한 책임을 사용자가 지게 됩니다.",
         yoloConfirmAction: "켜기",
         yoloDontShowAgain: "다시 표시 안 함",
+        yoloHint:
+          "YOLO는 모든 권한 제한을 해제하며, 되돌릴 수 없는 데이터 손실로 이어질 수 있습니다.",
       },
       contextUsage: {
         octavo: "Octavo 사용량",

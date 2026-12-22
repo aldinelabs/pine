@@ -370,7 +370,7 @@ function cancelDictation(): void {
   dictation.cancel();
 }
 
-defineExpose({ focus, cancelDictation, selectApprovalMode });
+defineExpose({ focus, cancelDictation });
 
 // ⌘L / Ctrl+L jumps to the prompt from anywhere on the page.
 useEventListener(window, "keydown", (event: KeyboardEvent) => {

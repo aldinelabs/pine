@@ -836,7 +836,7 @@ From top to bottom:
      Model control turns a curved wheel of the Model menu's models at the
      right of the conversation, and on the approval mode control a wheel of
      the approval modes at its left; the option it stops on is selected, and
-     YOLO asks for confirmation as it does in the menu. Swiping sideways with
+     for YOLO a hint above the composer asks first (see below). Swiping sideways with
      two fingers on a touchpad, or tilting a mouse wheel, opens them too, also
      anywhere in the conversation: left for the models, right for the approval
      modes. Over something that scrolls sideways itself, such as a wide table
@@ -853,6 +853,18 @@ From top to bottom:
      drags; otherwise it leaves after a moment, on a click elsewhere or on
      typing. There are none while an approval or a question waits in the
      composer's place, and none in the quick composer.
+   - Hints above the composer, bars in the style of a one-time tip:
+     - Red, after picking YOLO on the wheel, when the menu's dialog would ask:
+       the mode stays as it was until Enable is clicked. Cancel, or turning the
+       wheel to another mode, takes it back. Don't show again works as in the
+       dialog.
+     - Amber, after switching to another model, in any way, in a conversation
+       with a long context (from 131,072 tokens, as for the card about new
+       tools): the switch applies, but the new model can't use the prompt
+       cache, so the next message is slower and costs more. "Switch back"
+       returns to the model and reasoning effort before, "Got it" hides the
+       hint. It goes by itself on returning to that model, by any way, and
+       once a message is sent.
    - Sessions the agent starts: when asked, the agent can start a separate
      session that works in the background in this or another project. It
      appears in the left sidebar without opening a tab or changing the active

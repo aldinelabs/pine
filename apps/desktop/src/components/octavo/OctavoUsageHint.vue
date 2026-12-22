@@ -137,11 +137,7 @@ function dismiss(): void {
     data-slot="octavo-usage-hint"
     :shown="isShown"
     appear
-    :class="
-      content.isUsedUp
-        ? 'bg-destructive/10 dark:bg-destructive/20 [&_svg]:text-destructive'
-        : 'bg-amber-500/10 dark:bg-amber-400/15 [&_svg]:text-amber-600 dark:[&_svg]:text-amber-400'
-    "
+    :tone="content.isUsedUp ? 'danger' : 'warning'"
   >
     <template #icon><GaugeIcon /></template>
     {{ content.text }}
