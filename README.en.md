@@ -71,4 +71,4 @@ Architecture and design docs are in [`docs/`](./docs/) (Chinese), the release pr
 
 ## License
 
-[AGPL-3.0](./LICENSE)
+Pine is released under the [AGPL-3.0](./LICENSE), with one exception: the components in [`apps/desktop/src/components/vue-bits/`](./apps/desktop/src/components/vue-bits/), and those whose first lines say they are adapted from Vue Bits, come from [Vue Bits](https://vue-bits.dev) (© 2025 David Haz). They are under its [MIT + Commons Clause license](./apps/desktop/src/components/vue-bits/LICENSE.md), not the AGPL-3.0. Pine's copyright holders permit combining Pine with these components and distributing the result.

@@ -71,4 +71,4 @@ bun run build   # 打包
 
 ## License
 
-[AGPL-3.0](./LICENSE)
+Pine 以 [AGPL-3.0](./LICENSE) 发布，以下部分除外：[`apps/desktop/src/components/vue-bits/`](./apps/desktop/src/components/vue-bits/) 中的组件，以及文件开头注明改自 Vue Bits 的组件，来自 [Vue Bits](https://vue-bits.dev)（© 2025 David Haz），按其 [MIT + Commons Clause 许可](./apps/desktop/src/components/vue-bits/LICENSE.md) 发布，不适用 AGPL-3.0。Pine 的版权持有人允许将 Pine 与这些组件组合并一同分发。
