@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The effort control of Vue Bits' PromptBar (https://vue-bits.dev), taken out
 // of the composer it ships in. Pine's changes: theme colours, an accent for
-// Off as well as Maximum, their warnings, and one change per drag.
+// Off as well as Maximum, their warnings, a round handle as high as the track,
+// and one change per drag.
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import {
@@ -117,11 +118,8 @@ function onKeydown(event: KeyboardEvent): void {
 
 const stopAt = (position: number) =>
   `calc(${EDGE}px + (100% - ${EDGE * 2}px) * ${position / Math.max(1, props.levels.length - 1)})`;
-const fill = computed(() =>
-  index.value === props.levels.length - 1
-    ? "100%"
-    : `calc(${stopAt(index.value)} + 7px)`,
-);
+/** Up to the far side of the handle, which is as round as the track's ends. */
+const fill = computed(() => `calc(${stopAt(index.value)} + ${EDGE}px)`);
 </script>
 
 <template>
@@ -253,11 +251,11 @@ const fill = computed(() =>
 
 .thinking-level-thumb {
   position: absolute;
-  top: -3px;
-  width: 14px;
-  height: 28px;
-  margin-left: -7px;
-  border-radius: 7px;
+  top: 0;
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  border-radius: 50%;
   background: var(--thinking-level-ink);
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
   transition:
