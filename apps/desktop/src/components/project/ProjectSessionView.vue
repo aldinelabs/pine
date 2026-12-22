@@ -69,6 +69,7 @@ import { useOpenSubmittedArtifact } from "@/composables/useOpenSubmittedArtifact
 import { usePhoneLayout } from "@/composables/usePhoneLayout";
 import { useToolActivityExpansion } from "@/composables/useToolActivityExpansion";
 import { useSteeringMessageTransition } from "@/composables/useSteeringMessageTransition";
+import { releaseCanvases } from "@/lib/releaseCanvases";
 import { renderWindowCut } from "./renderWindow";
 import { isOrchestratorTab, useContentTabsStore } from "@/stores/contentTabs";
 import { useProjectStore } from "@/stores/project";
@@ -1179,7 +1180,11 @@ async function handleDrop(event: DragEvent): Promise<void> {
           @quote="quoteSelection"
           @follow-up="followUpSelection"
         />
-        <Transition :css="false" @leave="leaveWelcomeOnSend">
+        <Transition
+          :css="false"
+          @leave="leaveWelcomeOnSend"
+          @after-leave="releaseCanvases"
+        >
           <ProjectSessionBackground
             v-if="isNewConversation && !hasSubmittedPrompt && !isPhone"
             :active="isShown"

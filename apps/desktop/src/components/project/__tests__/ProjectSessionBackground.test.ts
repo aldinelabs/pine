@@ -30,4 +30,33 @@ describe("ProjectSessionBackground", () => {
     expect(paused()).toBe(true);
     wrapper.unmount();
   });
+
+  it("gives its canvases up in a tab left in the background", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-15T12:00") });
+    const wrapper = mount(ProjectSessionBackground, {
+      props: { active: true },
+      global: {
+        plugins: [createPinia()],
+        stubs: { GradientASCII: true, PixelSnow: true },
+      },
+    });
+    const snow = () => wrapper.findComponent(PixelSnow);
+    expect(snow().props("intro")).toBe(true);
+
+    await wrapper.setProps({ active: false });
+    vi.advanceTimersByTime(10_000);
+    await wrapper.setProps({ active: true });
+    vi.advanceTimersByTime(60_000);
+    await nextTick();
+    expect(snow().exists()).toBe(true);
+
+    await wrapper.setProps({ active: false });
+    vi.advanceTimersByTime(30_000);
+    await nextTick();
+    expect(snow().exists()).toBe(false);
+
+    await wrapper.setProps({ active: true });
+    expect(snow().props("intro")).toBe(false);
+    wrapper.unmount();
+  });
 });

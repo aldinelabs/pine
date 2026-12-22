@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // From Vue Bits (https://vue-bits.dev). Pine's changes, to put back after
-// updating the file with the CLI: `paused`, frames from `requestSlowFrame`, a
-// CELLS pass that works each character out once instead of at every pixel of
+// updating the file with the CLI: `paused`, frames from `requestSlowFrame`,
+// pointer handlers that do nothing without `mouseInteraction`, a CELLS pass that works each character out once instead of at every pixel of
 // it, and a smaller field.
 import { computed, onMounted, onUnmounted, ref, watch, type CSSProperties } from 'vue';
 import { cancelSlowFrame, requestSlowFrame } from '@/lib/slowFrames';
@@ -922,9 +922,9 @@ const setup = () => {
   };
 
   const onPointerMove = (event: PointerEvent) => {
+    if (!settings.value.mouseInteraction || reduce) return;
     locate(event);
-    const s = settings.value;
-    if (!pointer.inside || !s.mouseInteraction || reduce) return;
+    if (!pointer.inside) return;
     const head = trail[0];
     const gap = head ? Math.hypot(pointer.x - head.x, pointer.y - head.y) : Infinity;
     if (gap < TRAIL_STEP) return;
@@ -941,9 +941,10 @@ const setup = () => {
   };
 
   const onPointerDown = (event: PointerEvent) => {
-    locate(event);
     const s = settings.value;
-    if (!pointer.inside || !s.clickEffect || reduce) return;
+    if (!s.mouseInteraction || !s.clickEffect || reduce) return;
+    locate(event);
+    if (!pointer.inside) return;
     clicks.unshift({ x: pointer.x, y: pointer.y, age: 0 });
     if (clicks.length > MAX_CLICKS) clicks.pop();
     wake();

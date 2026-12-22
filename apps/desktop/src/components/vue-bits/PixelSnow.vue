@@ -6,7 +6,8 @@
 
 <script setup lang="ts">
 // From Vue Bits (https://vue-bits.dev). Pine draws it through
-// `requestSlowFrame`; put that back after updating the file with the CLI.
+// `requestSlowFrame` and ignores the pointer without `mouseInteraction`; put
+// that back after updating the file with the CLI.
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { cancelSlowFrame, requestSlowFrame } from '@/lib/slowFrames';
 
@@ -837,6 +838,10 @@ onMounted(() => {
   };
 
   const onPointerMove = (event: PointerEvent) => {
+    if (!settings.value.mouseInteraction) {
+      pointer.inside = false;
+      return;
+    }
     const rect = container.getBoundingClientRect();
     const x = event.clientX - rect.left;
     const y = event.clientY - rect.top;
@@ -855,7 +860,7 @@ onMounted(() => {
 
   const onPointerLeave = () => {
     pointer.inside = false;
-    wake();
+    if (settings.value.mouseInteraction) wake();
   };
 
   const onVisibility = () => {
