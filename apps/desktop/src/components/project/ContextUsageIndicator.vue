@@ -24,6 +24,7 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
+import CometDial from "@/components/vue-bits/CometDial.vue";
 import { useOctavoResetFormat } from "@/composables/useOctavoResetFormat";
 import { isDeepSeekModel, isDeepSeekPeakTime } from "@/lib/deepseekPeakHours";
 import { formatTokenCount } from "@/lib/format-token-count";
@@ -40,7 +41,7 @@ import { useModelsStore } from "@/stores/models";
 import { octavoUsedPercent, useOctavoStore } from "@/stores/octavo";
 import { useSessionStore } from "@/stores/session";
 
-const { t } = useI18n();
+const { locale, t } = useI18n();
 const { formatResetFull, formatResetShort, formatWindow } =
   useOctavoResetFormat();
 const sessionStore = useSessionStore();
@@ -53,6 +54,8 @@ const isCompacting = ref(false);
 const DIVIDER_CLASS =
   "bg-border/50 -mx-1.5 my-1.5 data-[orientation=horizontal]:w-auto";
 const isOpen = ref(false);
+/** The labels are short enough for a narrower popover. */
+const isCompactScript = computed(() => /^(zh|ja|ko)/.test(locale.value));
 
 onMounted(() => {
   void currencyStore.load();
@@ -209,12 +212,12 @@ const limitReached = computed(
   () => costPercent.value != null && costPercent.value >= 100,
 );
 
-const usageToneClass = computed(() => {
-  const percent = usage.value?.percent;
-  return (percent != null && percent >= 80) || limitReached.value
-    ? "text-destructive"
-    : "text-muted-foreground";
-});
+const isUsageHigh = computed(
+  () => (usage.value?.percent ?? 0) >= 80 || limitReached.value,
+);
+const usageToneClass = computed(() =>
+  isUsageHigh.value ? "text-destructive" : "text-muted-foreground",
+);
 
 /** The limit as typed, in the display currency. */
 function draftFor(limitUsd: number | null): string {
@@ -264,12 +267,6 @@ const contextWindowText = computed(() =>
   usage.value
     ? formatTokenCount(usage.value.contextWindow)
     : t("project.composer.contextUsage.unknown"),
-);
-
-const precisePercentText = computed(() =>
-  usage.value?.percent == null
-    ? t("project.composer.contextUsage.unknown")
-    : `${usage.value.percent.toFixed(1)}%`,
 );
 
 const costText = computed(() =>
@@ -403,7 +400,8 @@ async function compactContext(): Promise<void> {
     <PopoverContent
       side="top"
       align="start"
-      class="w-72 gap-0 p-1.5"
+      class="max-h-(--reka-popover-content-available-height) gap-0 overflow-y-auto p-1.5"
+      :class="isCompactScript ? 'w-64' : 'w-70'"
       @open-auto-focus.prevent
     >
       <!-- Laid out like the approval menu: the dividers run edge to edge and
@@ -420,24 +418,26 @@ async function compactContext(): Promise<void> {
         <Separator :class="DIVIDER_CLASS" />
       </template>
       <Field data-testid="context-section" class="gap-2 p-2.5">
-        <div class="flex items-baseline justify-between gap-4">
-          <FieldTitle>
-            {{ t("project.composer.contextUsage.label") }}
-          </FieldTitle>
-          <span
-            class="text-lg font-semibold tabular-nums"
-            :class="usageToneClass"
-          >
-            {{ precisePercentText }}
-          </span>
-        </div>
-        <Progress :model-value="usageFraction * 100" class="h-1.5" />
+        <FieldTitle>
+          {{ t("project.composer.contextUsage.label") }}
+        </FieldTitle>
+        <CometDial
+          :value="usage?.percent ?? null"
+          :decimals="1"
+          :size="132"
+          :thickness="9"
+          :label="t('project.composer.contextUsage.label')"
+          :unknown="t('project.composer.contextUsage.unknown')"
+          :accent="isUsageHigh ? 'currentColor' : 'var(--primary)'"
+          class="-my-1 self-center"
+          :class="isUsageHigh ? 'text-destructive' : ''"
+        />
         <dl class="flex flex-col gap-1">
-          <div class="flex items-baseline justify-between gap-4">
+          <div class="flex items-baseline justify-between gap-2">
             <dt class="text-muted-foreground">
               {{ t("project.composer.contextUsage.usedTokens") }}
             </dt>
-            <dd class="font-medium tabular-nums">
+            <dd class="shrink-0 font-medium tabular-nums">
               {{ usedTokensText }}
               <span class="text-muted-foreground font-normal">
                 / {{ contextWindowText }}
@@ -446,7 +446,7 @@ async function compactContext(): Promise<void> {
           </div>
           <div
             v-if="usage?.cacheHitRate != null"
-            class="flex items-baseline justify-between gap-4"
+            class="flex items-baseline justify-between gap-2"
           >
             <dt class="text-muted-foreground">
               {{ t("project.composer.contextUsage.cacheHitRate") }}
@@ -484,7 +484,7 @@ async function compactContext(): Promise<void> {
       <Separator :class="DIVIDER_CLASS" />
 
       <Field data-testid="cost-section" class="gap-2 p-2.5">
-        <div class="flex items-baseline justify-between gap-4">
+        <div class="flex items-baseline justify-between gap-2">
           <FieldTitle class="block min-w-0 truncate">
             {{ t("project.composer.contextUsage.cost") }}
           </FieldTitle>

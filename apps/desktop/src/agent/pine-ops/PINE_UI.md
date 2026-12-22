@@ -1011,10 +1011,10 @@ From top to bottom:
      here and in the popover, during DeepSeek's peak hours, when it charges
      double (Octavo always charges the lower price): 9:00-12:00 and 14:00-18:00 Beijing time, Monday to Friday, except
      China's public holidays. It opens a
-     popover with a Context section (tokens used, context
-     window, utilization, cache hit rate, Response speed, Compact context
-     now) and a Cost
-     section (conversation cost, in the currency chosen in Pine Settings ›
+     popover with a Context usage section (a round dial with the share of the
+     context window in use, red from 80% or once the cost limit is reached,
+     then tokens used, context window, cache hit rate, Response speed, Compact
+     context now) and a Cost section (conversation cost, in the currency chosen in Pine Settings ›
      General) with a Session cost limit switch and amount. Response speed is
      an estimate ("≈ 82 tok/s") for the last response alone: the output
      tokens the provider reported over the time they took to arrive, without

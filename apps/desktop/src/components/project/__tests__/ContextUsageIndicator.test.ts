@@ -115,6 +115,26 @@ describe("ContextUsageIndicator", () => {
     store.setCostLimit("session-cost", null);
   });
 
+  it("shows the share of the context in use on a dial", async () => {
+    const { wrapper, store } = await mountWithCost(0.25);
+    const dial = wrapper.get('[role="meter"]');
+    expect(dial.attributes("aria-label")).toBe("Context usage");
+    expect(dial.attributes("aria-valuetext")).toBe("10.0%");
+    expect(dial.classes()).not.toContain("text-destructive");
+    await vi.waitFor(() => expect(dial.text()).toBe("10.0%"), 3000);
+
+    const state = store.stateFor("session-cost");
+    state.contextUsage = { ...state.contextUsage!, percent: 80 };
+    await flushPromises();
+    expect(dial.attributes("aria-valuenow")).toBe("80");
+    expect(dial.classes()).toContain("text-destructive");
+    // Compaction leaves it unknown until the next reply.
+    state.contextUsage = { ...state.contextUsage, percent: null };
+    await flushPromises();
+    expect(dial.attributes("aria-valuenow")).toBeUndefined();
+    expect(dial.text()).toBe("Unknown");
+  });
+
   it("allows the active session to be compacted manually", async () => {
     const compactSession = vi.fn().mockResolvedValue({ compacted: true });
     Object.defineProperty(window, "pine", {
