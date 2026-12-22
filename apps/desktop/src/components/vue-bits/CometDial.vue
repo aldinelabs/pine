@@ -1,4 +1,6 @@
 <script setup lang="ts">
+// Copyright (c) 2025 David Haz, MIT + Commons Clause: see
+// src/components/vue-bits/LICENSE.md.
 // From Vue Bits (https://vue-bits.dev). Pine's changes, to put back after
 // updating the file with the CLI: it only shows a value, so the handle, the
 // dragging and the keys are gone and it is a meter instead of a slider; the

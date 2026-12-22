@@ -1,4 +1,6 @@
 <script setup lang="ts">
+// Copyright (c) 2025 David Haz, MIT + Commons Clause: see
+// src/components/vue-bits/LICENSE.md.
 // From Vue Bits (https://vue-bits.dev). Pine's changes, to put back after
 // updating the file with the CLI: `paused`, frames from `requestSlowFrame`,
 // pointer handlers that do nothing without `mouseInteraction`, a CELLS pass that works each character out once instead of at every pixel of

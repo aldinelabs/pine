@@ -5,6 +5,8 @@
 </template>
 
 <script setup lang="ts">
+// Copyright (c) 2025 David Haz, MIT + Commons Clause: see
+// src/components/vue-bits/LICENSE.md.
 // From Vue Bits (https://vue-bits.dev). Pine draws it through
 // `requestSlowFrame` and ignores the pointer without `mouseInteraction`; put
 // that back after updating the file with the CLI.

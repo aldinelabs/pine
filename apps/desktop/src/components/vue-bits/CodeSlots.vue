@@ -1,4 +1,6 @@
 <script setup lang="ts">
+// Copyright (c) 2025 David Haz, MIT + Commons Clause: see
+// src/components/vue-bits/LICENSE.md.
 // From Vue Bits (https://vue-bits.dev). Pine's changes, to put back after
 // updating the file with the CLI: the icon is Lucide's, the colours are the
 // theme's and the slots share the width they are given. The input holds the

@@ -1,4 +1,6 @@
 <script setup lang="ts" generic="T extends { id: string }">
+// Copyright (c) 2025 David Haz, MIT + Commons Clause: see
+// src/components/vue-bits/LICENSE.md.
 // From Vue Bits (https://vue-bits.dev). Pine's changes, to put back after
 // updating the file with the CLI: the position belongs to the parent
 // (`v-model:position`), which also handles the scrolling and the keys, the

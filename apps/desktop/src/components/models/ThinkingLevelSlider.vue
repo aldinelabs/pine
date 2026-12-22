@@ -1,4 +1,6 @@
 <script setup lang="ts">
+// Copyright (c) 2025 David Haz, MIT + Commons Clause: see
+// src/components/vue-bits/LICENSE.md.
 // The effort control of Vue Bits' PromptBar (https://vue-bits.dev), taken out
 // of the composer it ships in. Pine's changes: theme colours, an accent for
 // Off as well as Maximum, their warnings, a round handle as high as the track,

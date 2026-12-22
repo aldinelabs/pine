@@ -1,4 +1,6 @@
 <script setup lang="ts">
+// Copyright (c) 2025 David Haz, MIT + Commons Clause: see
+// src/components/vue-bits/LICENSE.md.
 // From Vue Bits' VoicePill (https://vue-bits.dev), as the inside of the
 // composer's action button: the button keeps its place and the pill opens
 // leftwards out of it. Pine's changes: it shows the dictation it is given

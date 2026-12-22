@@ -1,4 +1,6 @@
 <script setup lang="ts" generic="T extends string">
+// Copyright (c) 2025 David Haz, MIT + Commons Clause: see
+// src/components/vue-bits/LICENSE.md.
 // From Vue Bits' BranchedMenu (https://vue-bits.dev). Pine's changes: the
 // chosen item and entry come from outside, branches do not fold, a heading
 // is an item to choose, icons are components beside the headings, focus is
