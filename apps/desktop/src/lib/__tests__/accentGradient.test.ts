@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { accentGradient } from "../accentGradient";
 
 describe("accentGradient", () => {
-  it("gives the default lightness and chroma an accent's hue", () => {
+  it("gives the default colours an accent's hue with muted chroma", () => {
     const blue = accentGradient("oklch(0.62 0.17 266.2)");
-    // The first default colour, #1e3fd8, has this hue itself.
-    expect(blue[0]).toMatch(/^#1[ef](3f|40)d[789]$/);
+    // #1e3fd8, the first default, at 66% of its chroma.
+    expect(blue[0]).toBe("#3050ad");
     const red = accentGradient("oklch(0.62 0.17 25)");
     expect(red).toHaveLength(4);
     expect(red).not.toEqual(blue);

@@ -9,6 +9,9 @@ const STOPS = [
   { lightness: 0.754, chroma: 0.139 },
 ] as const;
 
+/** How much of that chroma is shown, so the gradient stays a background. */
+const SATURATION = 0.66;
+
 function oklchToLinearRgb(
   lightness: number,
   chroma: number,
@@ -63,6 +66,6 @@ export function accentGradient(accent: string): string[] {
       }
       high = low;
     }
-    return toHex(oklchToLinearRgb(lightness, high, hue));
+    return toHex(oklchToLinearRgb(lightness, high * SATURATION, hue));
   });
 }
