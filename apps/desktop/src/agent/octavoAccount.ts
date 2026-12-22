@@ -75,6 +75,8 @@ export function octavoAccountProvider(
   access: OctavoAccountAccess,
   known: KnownModels,
   lookup: (modelId: string) => Promise<ModelListing>,
+  /** Told before the request fails that Octavo no longer has its model. */
+  onModelGone?: (modelId: string) => void,
 ): Provider<"openai-completions"> {
   const baseUrl = `${access.octavoUrl}/v1`;
   return createProvider({
@@ -95,7 +97,7 @@ export function octavoAccountProvider(
       },
     },
     models: [],
-    api: accountStreams(openAICompletionsApi(), access),
+    api: accountStreams(openAICompletionsApi(), access, onModelGone),
     fetchModels: async ({ signal }) => {
       const entries = await fetchModelEntries(access, signal);
       const ids = entries.map(({ id }) => id);
@@ -206,8 +208,9 @@ async function fetchModelEntries(
 function accountStreams(
   streams: ProviderStreams,
   access: OctavoAccountAccess,
+  onModelGone?: (modelId: string) => void,
 ): ProviderStreams {
-  const connect = (options: StreamOptions | undefined) => {
+  const connect = (modelId: string, options: StreamOptions | undefined) => {
     let failure: string | undefined;
     let cost: number | undefined;
     let leaveLine: (() => void) | undefined;
@@ -234,6 +237,7 @@ function accountStreams(
             cost = stated;
           });
         failure = octavoFailureMessage(failureOf(answer));
+        if (answer.code === "model_not_found") onModelGone?.(modelId);
         return new Response(failure, {
           status: answer.status,
           headers: { "x-should-retry": "false" },
@@ -263,14 +267,14 @@ function accountStreams(
   return {
     ...streams,
     stream: (model, context, options) => {
-      const connected = connect(options);
+      const connected = connect(model.id, options);
       return withOutcome(
         streams.stream(model, context, { ...options, ...connected.changes }),
         connected.outcome,
       );
     },
     streamSimple: (model, context, options) => {
-      const connected = connect(options);
+      const connected = connect(model.id, options);
       return withOutcome(
         streams.streamSimple(model, context, {
           ...options,

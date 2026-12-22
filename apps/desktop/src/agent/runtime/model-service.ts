@@ -4,8 +4,11 @@ import {
   clampThinkingLevel,
   getSupportedThinkingLevels,
   type Api,
+  type AssistantMessageEvent,
   type AuthPrompt,
+  type Context,
   type Model,
+  type ProviderStreamOptions,
 } from "@earendil-works/pi-ai";
 import {
   ModelRuntime as PiModelRuntime,
@@ -84,6 +87,7 @@ import {
   type DiscoverOctavoModelsResult,
   type OctavoUsageResult,
 } from "../../shared/octavo";
+import { isOctavoModelGone } from "../../shared/octavoErrors";
 import { ModelMetadataService } from "../modelMetadata";
 import {
   identifyAsPine,
@@ -236,7 +240,11 @@ export class PineModelService {
   ): Promise<void> {
     const { known, lookup } = this.octavoCatalogs(runtime, agentDir);
     runtime.registerNativeProvider(
-      octavoAccountProvider(account, known, lookup),
+      octavoAccountProvider(account, known, lookup, (modelId) => {
+        // A list without the model is newer than the change.
+        if (runtime.getModel(OCTAVO_ACCOUNT_PROVIDER_ID, modelId))
+          void this.refreshOctavoModels(runtime, OCTAVO_ACCOUNT_PROVIDER_ID);
+      }),
     );
     await this.loadOctavoModels(runtime, OCTAVO_ACCOUNT_PROVIDER_ID);
   }
@@ -1017,6 +1025,51 @@ export class PineModelService {
     return { updated: true };
   }
 
+  /**
+   * Streams a reply for the work beside the chat. When Octavo no longer has
+   * the model, the one that does this work by its new list answers instead.
+   */
+  async *streamTask(
+    agentDir: string,
+    runtime: Pick<ModelRuntime, "stream">,
+    task: keyof TaskModels,
+    model: Model<Api>,
+    context: Context,
+    optionsFor: (model: Model<Api>) => ProviderStreamOptions,
+  ): AsyncGenerator<AssistantMessageEvent> {
+    for await (const event of runtime.stream(
+      model,
+      context,
+      optionsFor(model),
+    )) {
+      if (
+        event.type === "error" &&
+        model.provider === OCTAVO_ACCOUNT_PROVIDER_ID &&
+        isOctavoModelGone(event.error.errorMessage)
+      ) {
+        const next = await this.taskModelAfterChange(agentDir, task);
+        if (
+          next &&
+          !(next.provider === model.provider && next.id === model.id)
+        ) {
+          yield* runtime.stream(next, context, optionsFor(next));
+          return;
+        }
+      }
+      yield event;
+    }
+  }
+
+  /** The task's model once the list that a failed request asked for is read. */
+  private async taskModelAfterChange(
+    agentDir: string,
+    task: keyof TaskModels,
+  ): Promise<Model<Api> | undefined> {
+    const runtime = await this.getModelRuntime(agentDir);
+    await this.octavoChecks.get(runtime)?.get(OCTAVO_ACCOUNT_PROVIDER_ID)?.done;
+    return (await this.taskModels(agentDir, runtime))[task].model;
+  }
+
   /** The model that writes titles and does other small work. */
   async utilityModel(
     agentDir: string,
@@ -1053,7 +1106,8 @@ export class PineModelService {
    * The models for the work beside the chat. A pick counts first. Without one,
    * Octavo's recommendation takes the place of an Octavo model or of none, but
    * never of another service's, which would move content and usage to Octavo
-   * unasked. It is not saved, so a later recommendation takes effect.
+   * unasked. It is not saved, so a later recommendation takes effect. A picked
+   * Octavo model that Octavo no longer lists counts as no pick.
    */
   private async taskModels(
     agentDir: string,
@@ -1064,6 +1118,11 @@ export class PineModelService {
       selection && runtime.hasConfiguredAuth(selection.providerId)
         ? runtime.getModel(selection.providerId, selection.modelId)
         : undefined;
+    const isGone = (pick: PineUtilityModelSelection | undefined) =>
+      pick?.providerId === OCTAVO_ACCOUNT_PROVIDER_ID &&
+      runtime.hasConfiguredAuth(OCTAVO_ACCOUNT_PROVIDER_ID) &&
+      runtime.getModels(OCTAVO_ACCOUNT_PROVIDER_ID).length > 0 &&
+      !runtime.getModel(OCTAVO_ACCOUNT_PROVIDER_ID, pick.modelId);
     const choose = (
       task: string,
       pick: PineUtilityModelSelection | undefined,
@@ -1072,8 +1131,9 @@ export class PineModelService {
       const picked = usable(pick);
       if (picked) return { model: picked, isOwn: true };
       const recommended =
-        !pick &&
-        (!fallback || fallback.provider === OCTAVO_ACCOUNT_PROVIDER_ID) &&
+        (isGone(pick) ||
+          (!pick &&
+            (!fallback || fallback.provider === OCTAVO_ACCOUNT_PROVIDER_ID))) &&
         runtime.hasConfiguredAuth(OCTAVO_ACCOUNT_PROVIDER_ID)
           ? runtime
               .getModels(OCTAVO_ACCOUNT_PROVIDER_ID)
@@ -1090,10 +1150,14 @@ export class PineModelService {
 
     const picks = await readPineAgentSettings(agentDir);
     let sessionModel: Model<Api> | undefined;
-    if (!picks.utilityModel) {
+    if (!picks.utilityModel || isGone(picks.utilityModel)) {
       sessionModel = await this.savedSessionModel(agentDir, runtime, settings);
       // Another service's model stays the title model from here on.
-      if (sessionModel && sessionModel.provider !== OCTAVO_ACCOUNT_PROVIDER_ID)
+      if (
+        !picks.utilityModel &&
+        sessionModel &&
+        sessionModel.provider !== OCTAVO_ACCOUNT_PROVIDER_ID
+      )
         await writeUtilityModelSelection(agentDir, selectionOf(sessionModel));
     }
     const title = choose("title", picks.utilityModel, sessionModel);

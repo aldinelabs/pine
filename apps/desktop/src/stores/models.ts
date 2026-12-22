@@ -274,9 +274,9 @@ export const useModelsStore = defineStore("models", () => {
       providers.value.some(
         ({ id, configured }) => id === "openrouter" && configured,
       ),
-      decisionsModels.value.find(({ providerId }) =>
-        isOctavoProvider(providerId),
-      )?.id,
+      decisionsModels.value
+        .filter(({ providerId }) => isOctavoProvider(providerId))
+        .map(({ id }) => id),
     );
   }
   const imageModels = computed(() => catalog.value.imageModels ?? []);

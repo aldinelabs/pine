@@ -249,3 +249,25 @@ describe("media tools with Octavo", () => {
     expect(requests).toEqual([]);
   });
 });
+
+it("finds what took the place of a model that Octavo dropped", async () => {
+  const route = "GET /models?output_modalities=decisions";
+  const list = (...ids: string[]) => {
+    answers[route] = () =>
+      Response.json({ data: ids.map((id) => entry(id, "decisions")) });
+  };
+  const reads = () =>
+    requests.filter((request) => request.route === route).length;
+  list("old", "other");
+  await services.refresh();
+
+  // Read moments ago, yet it still names the model: it is read again.
+  list("new", "other");
+  expect(await services.replacementFor("decisions", "old")).toBe("new");
+  expect(reads()).toBe(2);
+  // Now the list knows, so asking once more reads nothing.
+  expect(await services.replacementFor("decisions", "old")).toBe("new");
+  expect(reads()).toBe(2);
+  // Still the first one after another look: nothing takes its place.
+  expect(await services.replacementFor("decisions", "new")).toBeUndefined();
+});

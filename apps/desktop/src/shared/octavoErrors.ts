@@ -44,6 +44,11 @@ export interface OctavoFailure {
   detail?: string;
 }
 
+/** Whether an error message says that Octavo no longer has the model. */
+export function isOctavoModelGone(message: string | undefined): boolean {
+  return message?.startsWith(MESSAGES.model_not_found) === true;
+}
+
 const RESET = /^ It resets on (\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) UTC\.$/;
 
 export function octavoFailureMessage({

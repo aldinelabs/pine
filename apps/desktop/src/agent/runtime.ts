@@ -1818,15 +1818,17 @@ export class PineAgentRuntime {
     );
     if (!model) throw new Error("No prompt rewrite model is configured.");
     const signal = AbortSignal.timeout(PROMPT_REWRITE_TIMEOUT_MS);
-    const options = {
-      ...judgeStreamOptions(model, signal),
-      maxTokens: PROMPT_REWRITE_MAX_TOKENS,
-    };
     let final: AssistantMessage | undefined;
-    for await (const event of modelRuntime.stream(
+    for await (const event of this.modelService.streamTask(
+      agentDir,
+      modelRuntime,
+      "prompt",
       model,
       promptRewriteContext(draft, context),
-      options,
+      (used) => ({
+        ...judgeStreamOptions(used, signal),
+        maxTokens: PROMPT_REWRITE_MAX_TOKENS,
+      }),
     )) {
       if (event.type === "done") final = event.message;
       else if (event.type === "error")
@@ -1856,18 +1858,20 @@ export class PineAgentRuntime {
     );
     if (!model) return { error: "no_model" };
     const signal = AbortSignal.timeout(LIVE_TRANSLATION_TIMEOUT_MS);
-    const options = {
-      ...judgeStreamOptions(model, signal),
-      maxTokens: Math.min(
-        model.maxTokens || Infinity,
-        LIVE_TRANSLATION_MAX_TOKENS,
-      ),
-    };
     let final: AssistantMessage | undefined;
-    for await (const event of modelRuntime.stream(
+    for await (const event of this.modelService.streamTask(
+      agentDir,
+      modelRuntime,
+      "translation",
       model,
       liveTranslationContext(request),
-      options,
+      (used) => ({
+        ...judgeStreamOptions(used, signal),
+        maxTokens: Math.min(
+          used.maxTokens || Infinity,
+          LIVE_TRANSLATION_MAX_TOKENS,
+        ),
+      }),
     )) {
       if (event.type === "done") final = event.message;
       else if (event.type === "error")
@@ -1915,12 +1919,18 @@ export class PineAgentRuntime {
         cancel.signal,
         AbortSignal.timeout(REPLY_SUGGESTION_TIMEOUT_MS),
       ]);
-      const options = {
-        ...judgeStreamOptions(model, signal),
-        maxTokens: REPLY_SUGGESTION_MAX_TOKENS,
-      };
       const suggestions = await collectReplySuggestions(
-        modelRuntime.stream(model, replySuggestionContext(context), options),
+        this.modelService.streamTask(
+          agentDir,
+          modelRuntime,
+          "prompt",
+          model,
+          replySuggestionContext(context),
+          (used) => ({
+            ...judgeStreamOptions(used, signal),
+            maxTokens: REPLY_SUGGESTION_MAX_TOKENS,
+          }),
+        ),
         {
           maxItems: 1,
           maxLength: MAX_REPLY_SUGGESTION_LENGTH,
@@ -3704,10 +3714,14 @@ export class PineAgentRuntime {
       ],
     };
     let final: AssistantMessage | undefined;
-    for await (const event of modelRuntime.stream(model, context, {
-      ...judgeStreamOptions(model, signal),
-      maxTokens: 800,
-    })) {
+    for await (const event of this.modelService.streamTask(
+      live.agentDir,
+      modelRuntime,
+      "approval",
+      model,
+      context,
+      (used) => ({ ...judgeStreamOptions(used, signal), maxTokens: 800 }),
+    )) {
       if (event.type === "done") final = event.message;
       else if (event.type === "error") return undefined;
     }
@@ -3881,7 +3895,9 @@ export class PineAgentRuntime {
       pineSettings.autoApproval ?? DEFAULT_AUTO_APPROVAL_SETTINGS,
       modelRuntime.hasConfiguredAuth("openrouter"),
       // As known now: an approval does not wait for a list.
-      this.modelService.octavoServices?.models.decisions[0]?.id,
+      (this.modelService.octavoServices?.models.decisions ?? []).map(
+        ({ id }) => id,
+      ),
     );
     const profile = pineSettings.userProfile ?? createDefaultPineUserProfile();
     return runApprovalReview({
@@ -3944,10 +3960,17 @@ export class PineAgentRuntime {
         tools: [EXPLANATION_TOOL],
       };
       let final: AssistantMessage | undefined;
-      for await (const event of modelRuntime.stream(model, context, {
-        ...judgeStreamOptions(model, signal),
-        maxTokens: Math.min(1_500, 250 + 250 * requests.length),
-      })) {
+      for await (const event of this.modelService.streamTask(
+        live.agentDir,
+        modelRuntime,
+        "approval",
+        model,
+        context,
+        (used) => ({
+          ...judgeStreamOptions(used, signal),
+          maxTokens: Math.min(1_500, 250 + 250 * requests.length),
+        }),
+      )) {
         if (event.type === "done") final = event.message;
         else if (event.type === "error") return none;
       }
@@ -3986,12 +4009,6 @@ export class PineAgentRuntime {
         throw new JudgeUnavailableError(
           REVIEW_FAILURE_MESSAGES.noApprovalModel,
         );
-      reviewer = {
-        kind: "model",
-        providerId: model.provider,
-        modelId: model.id,
-        modelName: model.name,
-      };
       signal.throwIfAborted();
       const autonomous = live.approvalMode === "autonomous";
       const context: Context = {
@@ -4020,11 +4037,29 @@ export class PineAgentRuntime {
       };
       const toolCallIds = requests.map((request) => request.toolCallId);
       const ask = async (requireTool: boolean): Promise<JudgeRuling[]> => {
-        const toolChoice = requireTool ? requiredToolChoice(model) : undefined;
-        const stream = modelRuntime.stream(model, context, {
-          ...judgeStreamOptions(model, signal),
-          ...(toolChoice ? { toolChoice } : {}),
-        });
+        const stream = this.modelService.streamTask(
+          live.agentDir,
+          modelRuntime,
+          "approval",
+          model,
+          context,
+          (used) => {
+            // Octavo may have replaced the model: the record names the one asked.
+            reviewer = {
+              kind: "model",
+              providerId: used.provider,
+              modelId: used.id,
+              modelName: used.name,
+            };
+            const toolChoice = requireTool
+              ? requiredToolChoice(used)
+              : undefined;
+            return {
+              ...judgeStreamOptions(used, signal),
+              ...(toolChoice ? { toolChoice } : {}),
+            };
+          },
+        );
         let final: AssistantMessage | undefined;
         for await (const event of stream) {
           if (event.type === "done") final = event.message;
@@ -4191,12 +4226,18 @@ export class PineAgentRuntime {
         ],
         tools: [TITLE_TOOL],
       };
-      const options = {
-        ...judgeStreamOptions(model, signal),
-        maxTokens: TITLE_MAX_TOKENS,
-      };
       let final: AssistantMessage | undefined;
-      for await (const event of modelRuntime.stream(model, context, options)) {
+      for await (const event of this.modelService.streamTask(
+        live.agentDir,
+        modelRuntime,
+        "title",
+        model,
+        context,
+        (used) => ({
+          ...judgeStreamOptions(used, signal),
+          maxTokens: TITLE_MAX_TOKENS,
+        }),
+      )) {
         if (closed.aborted) return;
         if (event.type === "done") final = event.message;
         else if (event.type === "error") {

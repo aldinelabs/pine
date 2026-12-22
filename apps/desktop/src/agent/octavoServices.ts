@@ -122,6 +122,22 @@ export class OctavoServices {
     return this.check.done;
   }
 
+  /**
+   * Reads the lists again after Octavo said it no longer has the model, and
+   * returns the default of its kind now, if that is another one.
+   */
+  async replacementFor(
+    kind: keyof ServiceModels,
+    goneId: string,
+  ): Promise<string | undefined> {
+    // A list without the model is newer than the change.
+    if (this.known[kind].some(({ id }) => id === goneId))
+      this.check = { at: Date.now(), done: this.read() };
+    await this.check?.done;
+    const id = this.known[kind][0]?.id;
+    return id === goneId ? undefined : id;
+  }
+
   /** The model, looked up again when the known list lacks it. */
   async find<Kind extends keyof ServiceModels>(
     kind: Kind,

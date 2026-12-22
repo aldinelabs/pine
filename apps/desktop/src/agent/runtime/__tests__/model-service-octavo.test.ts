@@ -697,6 +697,71 @@ describe("Octavo's other models for a signed-in account", () => {
     expect(await inUse()).toEqual(["strict", "small", "strict", "strict"]);
   });
 
+  it("moves work beside the chat to the new recommendation once Octavo drops its model", async () => {
+    let offered: Record<string, string[]> = { chat: [], old: ["approval"] };
+    const asked: string[] = [];
+    respond = (url, init) => {
+      if (url.endsWith("/chat/completions")) {
+        const { model } = JSON.parse(init?.body as string) as { model: string };
+        asked.push(model);
+        return model in offered
+          ? new Response(
+              `data: ${JSON.stringify({ id: "1", choices: [{ index: 0, delta: { content: "ok" }, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
+              { headers: { "content-type": "text/event-stream" } },
+            )
+          : json({ error: { code: "model_not_found", message: "Gone." } }, 404);
+      }
+      return new URL(url).search
+        ? json({ data: [] })
+        : json({
+            data: Object.entries(offered).map(([id, recommended_for]) => ({
+              id,
+              recommended_for,
+            })),
+          });
+    };
+    const runtime = await service.getModelRuntime(agentDir);
+    await service.setOctavoAccount({
+      octavoUrl: "https://octavo.test",
+      accessToken: () => Promise.resolve("token"),
+    });
+    await service.selectApprovalModel(agentDir, {
+      providerId: "octavo-account",
+      modelId: "old",
+    });
+    const old = (await service.approvalModel(agentDir, runtime))!;
+    expect(old.id).toBe("old");
+    const ask = async () => {
+      const events = [];
+      for await (const event of service.streamTask(
+        agentDir,
+        runtime,
+        "approval",
+        old,
+        { messages: [{ role: "user", content: "Hi", timestamp: 0 }] },
+        () => ({}),
+      ))
+        events.push(event);
+      return events.at(-1);
+    };
+
+    offered = { chat: [], new: ["approval"] };
+    expect(await ask()).toMatchObject({
+      type: "done",
+      message: { model: "new" },
+    });
+    expect(asked).toEqual(["old", "new"]);
+    // Later work goes straight to it, and Settings shows it.
+    expect((await service.approvalModel(agentDir, runtime))?.id).toBe("new");
+    expect(
+      (await service.getModelCatalog(agentDir)).approvalSelection?.modelId,
+    ).toBe("new");
+
+    // With nothing left to turn to, the failure stands.
+    offered = {};
+    expect(await ask()).toMatchObject({ type: "error" });
+  });
+
   it("never puts Octavo in place of another service's model", async () => {
     respond = (url) =>
       new URL(url).search

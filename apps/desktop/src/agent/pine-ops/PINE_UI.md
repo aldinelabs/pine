@@ -1560,7 +1560,10 @@ the user opens themselves do not pulse.
     then Usage Credits. Until the user picks one, images and Decisions use
     OpenRouter's default model when OpenRouter is connected and otherwise
     Octavo's, the first in its list; a video model is never picked
-    automatically. Where the model's provider keeps content, the row says so
+    automatically. When Octavo no longer offers a model picked for titles,
+    approvals, prompt optimization, live translation or Decisions, Pine uses
+    the one Octavo recommends for that work now and shows it here; a
+    conversation whose model is gone says so and asks to choose another. Where the model's provider keeps content, the row says so
     after the model's name. While OpenRouter
     (or, for images, OpenAI Codex) is not set up and Octavo offers none, the
     image and video rows say so. The Decisions row says so while the service

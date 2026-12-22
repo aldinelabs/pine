@@ -1,5 +1,8 @@
 import { OCTAVO_ACCOUNT_PROVIDER_ID } from "../../shared/octavo";
-import { octavoFailureMessage } from "../../shared/octavoErrors";
+import {
+  isOctavoModelGone,
+  octavoFailureMessage,
+} from "../../shared/octavoErrors";
 import type { PineAutoApprovalSettings } from "../../shared/preferences";
 import type {
   PineApprovalExplanation,
@@ -145,7 +148,7 @@ export async function runApprovalReview(options: {
   /** OpenRouter's key. */
   resolveApiKey: () => Promise<string | undefined>;
   /** For a model of Octavo's; undefined while signed out. */
-  octavo?: Pick<OctavoServices, "baseUrl" | "fetch">;
+  octavo?: Pick<OctavoServices, "baseUrl" | "fetch" | "replacementFor">;
   reviewWithModel: (requests: JudgeRequest[]) => Promise<JudgeRuling[]>;
   /** Writes user-facing prose for screened needs_user calls; never re-decides. */
   explainWithModel?: (
@@ -176,26 +179,44 @@ export async function runApprovalReview(options: {
                 fetch: options.octavo.fetch,
               }
             : { url: DECISIONS_ENDPOINT, fetch };
-        const response = await service.fetch(service.url, {
-          method: "POST",
-          headers: {
-            ...pineIdentityHeaders({ baseUrl: service.url }),
-            Authorization: `Bearer ${apiKey}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(
-            buildDecisionsReviewBody(
-              requests,
-              settings.decisionsModel,
-              options.autonomous,
-              options.sessionId,
+        const ask = (model: string) =>
+          service.fetch(service.url, {
+            method: "POST",
+            headers: {
+              ...pineIdentityHeaders({ baseUrl: service.url }),
+              Authorization: `Bearer ${apiKey}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(
+              buildDecisionsReviewBody(
+                requests,
+                model,
+                options.autonomous,
+                options.sessionId,
+              ),
             ),
-          ),
-          signal: AbortSignal.any([
-            signal,
-            AbortSignal.timeout(SCREENING_TIMEOUT_MS),
-          ]),
-        });
+            signal: AbortSignal.any([
+              signal,
+              AbortSignal.timeout(SCREENING_TIMEOUT_MS),
+            ]),
+          });
+        const response = await ask(actualModelId).catch(
+          async (error: unknown) => {
+            // Octavo changed its models since Pine read the list.
+            const next =
+              viaOctavo &&
+              error instanceof Error &&
+              isOctavoModelGone(error.message)
+                ? await options.octavo?.replacementFor(
+                    "decisions",
+                    actualModelId,
+                  )
+                : undefined;
+            if (!next) throw error;
+            actualModelId = next;
+            return ask(next);
+          },
+        );
         if (response.ok) {
           const body: unknown = await response.json();
           if (

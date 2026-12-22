@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_AUTO_APPROVAL_SETTINGS } from "../../../shared/preferences";
+import { octavoFailureMessage } from "../../../shared/octavoErrors";
 import type { PineApprovalExplanation } from "../../../shared/sessions";
 import type { JudgeRequest, JudgeRuling } from "../../gate";
 import {
@@ -121,6 +122,56 @@ describe("Decisions approval cascade", () => {
     );
   });
 
+  it.each([
+    ["screens with Octavo's new model", "d2", ["d1.3", "d2"], "d2", "allow"],
+    [
+      "leaves it to the approval model without one",
+      undefined,
+      ["d1.3"],
+      "d1.3",
+      "error",
+    ],
+  ])(
+    "after Octavo dropped the model, %s",
+    async (_name, replacement, asked, recorded, outcome) => {
+      const { options } = setup();
+      const models: string[] = [];
+      const octavoFetch = vi.fn((_url: unknown, init?: RequestInit) => {
+        const { model } = JSON.parse(init?.body as string) as { model: string };
+        models.push(model);
+        return model === "d1.3"
+          ? Promise.reject(
+              new Error(octavoFailureMessage({ problem: "model_not_found" })),
+            )
+          : Promise.resolve(
+              Response.json({ answers: { call_0: answer("allow") } }),
+            );
+      });
+      const onReview = vi.fn();
+      await runApprovalReview({
+        ...options,
+        requests: [{ ...requests[0], onReview }],
+        settings: {
+          strategy: "decisions",
+          decisionsModel: "d1.3",
+          decisionsProviderId: "octavo-account",
+        },
+        octavo: {
+          baseUrl: "https://octavo.test/v1",
+          fetch: octavoFetch,
+          replacementFor: vi.fn().mockResolvedValue(replacement),
+        },
+      });
+      expect(models).toEqual(asked);
+      expect(onReview).toHaveBeenCalledWith(
+        expect.objectContaining({ modelId: recorded, outcome }),
+      );
+      expect(options.reviewWithModel).toHaveBeenCalledTimes(
+        replacement ? 0 : 1,
+      );
+    },
+  );
+
   it("asks Octavo instead of OpenRouter for an Octavo model", async () => {
     const { fetchMock, options } = setup();
     const onReview = vi.fn();
@@ -140,7 +191,11 @@ describe("Decisions approval cascade", () => {
       );
     await runApprovalReview({
       ...viaOctavo,
-      octavo: { baseUrl: "https://octavo.test/v1", fetch: octavoFetch },
+      octavo: {
+        baseUrl: "https://octavo.test/v1",
+        fetch: octavoFetch,
+        replacementFor: vi.fn(),
+      },
     });
     expect(octavoFetch.mock.calls[0]?.[0]).toBe(
       "https://octavo.test/v1/decisions",
