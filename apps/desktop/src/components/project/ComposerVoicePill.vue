@@ -3,7 +3,7 @@
 // composer's action button: the button keeps its place and the pill opens
 // leftwards out of it. Pine's changes: it shows the dictation it is given
 // instead of opening the microphone, samples by time instead of by frame,
-// and takes the button's colours.
+// takes the button's colours and turns red while it records.
 import { ArrowLeftIcon, MicIcon } from "@lucide/vue";
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
@@ -136,6 +136,7 @@ const clock = (total: number) =>
     data-slot="composer-voice-pill"
     class="composer-voice-pill"
     :data-open="open || undefined"
+    :data-recording="(open && !waiting) || undefined"
     :data-sliding="slide !== null || undefined"
     :style="{
       '--voice-pill-slide': `${-Math.min(slide ?? 0, cancelDistance)}px`,
@@ -186,6 +187,11 @@ const clock = (total: number) =>
   font-size: 0.8125rem;
   font-weight: 500;
   line-height: 1;
+  transition: color 200ms ease;
+}
+
+.composer-voice-pill[data-recording] {
+  color: white;
 }
 
 .composer-voice-pill-window {
@@ -201,7 +207,9 @@ const clock = (total: number) =>
 .composer-voice-pill-content {
   position: absolute;
   inset: 0;
-  transition: transform 500ms var(--ease-out-expo);
+  transition:
+    transform 500ms var(--ease-out-expo),
+    background-color 200ms ease;
   will-change: transform;
 }
 
@@ -222,6 +230,17 @@ const clock = (total: number) =>
 .composer-voice-pill[data-open] .composer-voice-pill-surface,
 .composer-voice-pill[data-open] .composer-voice-pill-content {
   transform: none;
+}
+
+/* Dark themes have a lighter red, too light under white. */
+.composer-voice-pill[data-recording] .composer-voice-pill-surface {
+  background: var(--destructive);
+}
+
+:global(
+  .dark .composer-voice-pill[data-recording] .composer-voice-pill-surface
+) {
+  background: color-mix(in oklab, var(--destructive) 80%, black);
 }
 
 /* Dictating while the agent works puts the pill in Stop's place already

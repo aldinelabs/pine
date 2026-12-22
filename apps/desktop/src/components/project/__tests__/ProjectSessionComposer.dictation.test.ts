@@ -207,8 +207,10 @@ describe("composer dictation", () => {
     await composer.press("d", { metaKey: true });
     await composer.send({ kind: "state", state: "listening" });
     expect(pill().attributes()).toHaveProperty("data-open");
+    expect(pill().attributes()).toHaveProperty("data-recording");
 
     await composer.send({ kind: "ended" });
+    expect(pill().attributes()).not.toHaveProperty("data-recording");
     expect(composer.button().attributes("data-action")).toBe("stop");
     expect(pill().attributes()).not.toHaveProperty("data-open");
     await vi.waitFor(() => expect(pill().exists()).toBe(false));
