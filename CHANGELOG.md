@@ -9,6 +9,8 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.40.3] - 2026-12-21
+
 ### Changed
 
 - **Octavo's optimized setup stays up to date**: where approvals, titles, prompt optimization, live translation, image generation or Decisions screening use Octavo's default model, Pine now moves to the new one when Octavo changes it, without applying the setup again. Other models you picked on purpose and the models of your conversations stay as they are. If you were signed in to an Aldine Account before updating, Pine applies the current setup once at the first start, including the model of new conversations; each can still be changed in Settings › Models.
