@@ -149,121 +149,126 @@ const smoothing = instant ? 1 : 90;
 </script>
 
 <template>
-  <Transition name="session-wheel">
-    <div
-      v-if="panel === 'approval'"
-      ref="approvalPanel"
-      data-slot="approval-wheel"
-      aria-hidden="true"
-      class="session-wheel session-wheel--left pointer-events-none absolute inset-y-0 left-0 z-10 max-w-full overflow-hidden"
-      :style="{ width: `${INSET + BACKDROP_REACH}px` }"
-      @pointerenter="hold(true)"
-      @pointerleave="hold(false)"
-    >
+  <!-- Clipped, since a wheel slides in from beyond the edge: at the left that is
+       the sidebar, where the window is see-through on macOS and a repaint of
+       a part of it leaves that part tinted twice. -->
+  <div class="pointer-events-none absolute inset-0 z-10 overflow-clip">
+    <Transition name="session-wheel">
       <div
-        class="absolute inset-0"
-        :style="{ background: backdrop('left', 0) }"
-      />
-      <OptionWheel
-        v-slot="{ item, selected }"
-        v-model:position="approvalPosition"
-        class="pointer-events-auto absolute! inset-y-0 left-0 max-w-full"
-        :style="{ width: `${WHEEL_WIDTH}px` }"
-        side="left"
-        text-color="var(--muted-foreground)"
-        active-color="var(--foreground)"
-        v-bind="approvalRing"
-        :items="approvalItems"
-        :blur="0.6"
-        :fade="0.22"
-        :min-opacity="0"
-        :smoothing="smoothing"
-        @settle="commit()"
+        v-if="panel === 'approval'"
+        ref="approvalPanel"
+        data-slot="approval-wheel"
+        aria-hidden="true"
+        class="session-wheel session-wheel--left pointer-events-none absolute inset-y-0 left-0 max-w-full overflow-hidden"
+        :style="{ width: `${INSET + BACKDROP_REACH}px` }"
+        @pointerenter="hold(true)"
+        @pointerleave="hold(false)"
       >
-        <span
-          class="flex items-center gap-2"
-          :class="selected && approvalModeColorClasses[item.option.value]"
+        <div
+          class="absolute inset-0"
+          :style="{ background: backdrop('left', 0) }"
+        />
+        <OptionWheel
+          v-slot="{ item, selected }"
+          v-model:position="approvalPosition"
+          class="pointer-events-auto absolute! inset-y-0 left-0 max-w-full"
+          :style="{ width: `${WHEEL_WIDTH}px` }"
+          side="left"
+          text-color="var(--muted-foreground)"
+          active-color="var(--foreground)"
+          v-bind="approvalRing"
+          :items="approvalItems"
+          :blur="0.6"
+          :fade="0.22"
+          :min-opacity="0"
+          :smoothing="smoothing"
+          @settle="commit()"
         >
-          <component :is="item.option.icon" class="size-4 shrink-0" />
-          <span class="max-w-64 truncate py-1">{{ item.option.label }}</span>
-        </span>
-      </OptionWheel>
-    </div>
-  </Transition>
-  <Transition name="session-wheel">
-    <div
-      v-if="panel === 'model'"
-      ref="modelPanel"
-      data-slot="model-wheel"
-      aria-hidden="true"
-      class="session-wheel pointer-events-none absolute inset-y-0 right-0 z-10 max-w-full overflow-hidden"
-      :style="{ width: `${INSET + BACKDROP_REACH + outward}px` }"
-      @pointerenter="hold(true)"
-      @pointerleave="hold(false)"
-    >
+          <span
+            class="flex items-center gap-2"
+            :class="selected && approvalModeColorClasses[item.option.value]"
+          >
+            <component :is="item.option.icon" class="size-4 shrink-0" />
+            <span class="max-w-64 truncate py-1">{{ item.option.label }}</span>
+          </span>
+        </OptionWheel>
+      </div>
+    </Transition>
+    <Transition name="session-wheel">
       <div
-        class="absolute inset-0"
-        :style="{ background: backdrop('right', outward) }"
-      />
-      <OptionWheel
-        v-slot="{ item }"
-        v-model:position="modelPosition"
-        data-slot="model-wheel-models"
-        class="pointer-events-auto absolute! inset-y-0 right-0 left-auto! max-w-full"
-        :style="{ width: wheelWidth }"
-        side="right"
-        text-color="var(--muted-foreground)"
-        active-color="var(--foreground)"
-        v-bind="modelRing"
-        :items="modelItems"
-        :blur="0.6"
-        :fade="0.22 + shown * 0.16"
-        :min-opacity="0"
-        :smoothing="smoothing"
-        @settle="commit()"
+        v-if="panel === 'model'"
+        ref="modelPanel"
+        data-slot="model-wheel"
+        aria-hidden="true"
+        class="session-wheel pointer-events-none absolute inset-y-0 right-0 max-w-full overflow-hidden"
+        :style="{ width: `${INSET + BACKDROP_REACH + outward}px` }"
+        @pointerenter="hold(true)"
+        @pointerleave="hold(false)"
       >
-        <span class="flex items-center gap-2">
-          <span class="max-w-64 truncate py-1">{{ item.model.name }}</span>
-          <ProviderIcon
-            mono
-            class="size-4 shrink-0"
-            :provider-id="item.model.providerId"
-            :provider-name="item.model.providerName"
-          />
-        </span>
-      </OptionWheel>
-      <OptionWheel
-        v-if="shown > 0"
-        v-slot="{ item, selected }"
-        v-model:position="effortPosition"
-        data-slot="model-wheel-efforts"
-        class="pointer-events-auto absolute! inset-y-0 right-0 left-auto!"
-        :style="{
-          width: `${effortWidth + INSET}px`,
-          opacity: shown,
-        }"
-        side="right"
-        text-color="var(--muted-foreground)"
-        active-color="var(--foreground)"
-        v-bind="effortRing"
-        :items="levelItems"
-        :blur="0.6"
-        :fade="0.25"
-        :min-opacity="0"
-        :smoothing="smoothing"
-        @settle="commit(true)"
-      >
-        <span
-          :class="{
-            'text-thinking-max': selected && item.id === 'max',
-            'text-destructive': selected && item.id === 'off',
+        <div
+          class="absolute inset-0"
+          :style="{ background: backdrop('right', outward) }"
+        />
+        <OptionWheel
+          v-slot="{ item }"
+          v-model:position="modelPosition"
+          data-slot="model-wheel-models"
+          class="pointer-events-auto absolute! inset-y-0 right-0 left-auto! max-w-full"
+          :style="{ width: wheelWidth }"
+          side="right"
+          text-color="var(--muted-foreground)"
+          active-color="var(--foreground)"
+          v-bind="modelRing"
+          :items="modelItems"
+          :blur="0.6"
+          :fade="0.22 + shown * 0.16"
+          :min-opacity="0"
+          :smoothing="smoothing"
+          @settle="commit()"
+        >
+          <span class="flex items-center gap-2">
+            <span class="max-w-64 truncate py-1">{{ item.model.name }}</span>
+            <ProviderIcon
+              mono
+              class="size-4 shrink-0"
+              :provider-id="item.model.providerId"
+              :provider-name="item.model.providerName"
+            />
+          </span>
+        </OptionWheel>
+        <OptionWheel
+          v-if="shown > 0"
+          v-slot="{ item, selected }"
+          v-model:position="effortPosition"
+          data-slot="model-wheel-efforts"
+          class="pointer-events-auto absolute! inset-y-0 right-0 left-auto!"
+          :style="{
+            width: `${effortWidth + INSET}px`,
+            opacity: shown,
           }"
+          side="right"
+          text-color="var(--muted-foreground)"
+          active-color="var(--foreground)"
+          v-bind="effortRing"
+          :items="levelItems"
+          :blur="0.6"
+          :fade="0.25"
+          :min-opacity="0"
+          :smoothing="smoothing"
+          @settle="commit(true)"
         >
-          {{ t(`models.thinkingLevels.${item.id}`) }}
-        </span>
-      </OptionWheel>
-    </div>
-  </Transition>
+          <span
+            :class="{
+              'text-thinking-max': selected && item.id === 'max',
+              'text-destructive': selected && item.id === 'off',
+            }"
+          >
+            {{ t(`models.thinkingLevels.${item.id}`) }}
+          </span>
+        </OptionWheel>
+      </div>
+    </Transition>
+  </div>
 </template>
 
 <style scoped>
