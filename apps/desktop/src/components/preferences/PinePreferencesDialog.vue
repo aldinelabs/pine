@@ -1547,6 +1547,7 @@ defineExpose({ open });
                     {{ t("preferences.userProfileStyleWarm") }}
                   </ToggleGroupItem>
                 </ToggleGroup>
+
                 <FieldDescription>
                   {{ communicationStyleDescription }}
                 </FieldDescription>
@@ -1573,6 +1574,7 @@ defineExpose({ open });
                     {{ t("preferences.userProfileTechProfessional") }}
                   </ToggleGroupItem>
                 </ToggleGroup>
+
                 <FieldDescription>
                   {{ technicalBackgroundDescription }}
                 </FieldDescription>
@@ -1600,6 +1602,7 @@ defineExpose({ open });
                     {{ t("preferences.userProfileWorkStyleCollaborate") }}
                   </ToggleGroupItem>
                 </ToggleGroup>
+
                 <FieldDescription>
                   {{ workStyleDescription }}
                 </FieldDescription>
@@ -1959,24 +1962,30 @@ defineExpose({ open });
                     <FieldTitle id="pine-appearance-setting">
                       {{ t("preferences.appearance") }}
                     </FieldTitle>
-                    <ToggleGroup
-                      type="single"
-                      variant="outline"
-                      size="sm"
+                    <Select
                       :model-value="themePreference"
-                      aria-labelledby="pine-appearance-setting"
                       @update:model-value="updateTheme"
                     >
-                      <ToggleGroupItem value="system">
-                        {{ t("preferences.themeSystem") }}
-                      </ToggleGroupItem>
-                      <ToggleGroupItem value="light">
-                        {{ t("preferences.themeLight") }}
-                      </ToggleGroupItem>
-                      <ToggleGroupItem value="dark">
-                        {{ t("preferences.themeDark") }}
-                      </ToggleGroupItem>
-                    </ToggleGroup>
+                      <SelectTrigger
+                        class="w-fit"
+                        aria-labelledby="pine-appearance-setting"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          <SelectItem value="system">
+                            {{ t("preferences.themeSystem") }}
+                          </SelectItem>
+                          <SelectItem value="light">
+                            {{ t("preferences.themeLight") }}
+                          </SelectItem>
+                          <SelectItem value="dark">
+                            {{ t("preferences.themeDark") }}
+                          </SelectItem>
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
                   </Field>
 
                   <Field orientation="responsive">
@@ -2106,22 +2115,28 @@ defineExpose({ open });
                         {{ t("preferences.transcriptModeDescription") }}
                       </FieldDescription>
                     </div>
-                    <ToggleGroup
-                      type="single"
-                      variant="outline"
-                      size="sm"
-                      data-testid="pine-transcript-mode-toggle"
+                    <Select
                       :model-value="appearanceStore.transcriptMode"
-                      aria-labelledby="pine-transcript-mode-setting"
                       @update:model-value="updateTranscriptMode"
                     >
-                      <ToggleGroupItem value="standard">
-                        {{ t("preferences.transcriptModeStandard") }}
-                      </ToggleGroupItem>
-                      <ToggleGroupItem value="verbose">
-                        {{ t("preferences.transcriptModeVerbose") }}
-                      </ToggleGroupItem>
-                    </ToggleGroup>
+                      <SelectTrigger
+                        data-testid="pine-transcript-mode-select"
+                        class="w-fit"
+                        aria-labelledby="pine-transcript-mode-setting"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          <SelectItem value="standard">
+                            {{ t("preferences.transcriptModeStandard") }}
+                          </SelectItem>
+                          <SelectItem value="verbose">
+                            {{ t("preferences.transcriptModeVerbose") }}
+                          </SelectItem>
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
                   </Field>
 
                   <Field orientation="horizontal">
@@ -2543,22 +2558,28 @@ defineExpose({ open });
                         }}
                       </HelpHint>
                     </div>
-                    <ToggleGroup
-                      type="single"
-                      variant="outline"
-                      size="sm"
-                      :disabled="isSavingContextCompactionStrategy"
+                    <Select
                       :model-value="contextCompactionStrategy"
-                      aria-labelledby="pine-context-compaction-strategy-setting"
+                      :disabled="isSavingContextCompactionStrategy"
                       @update:model-value="updateContextCompactionStrategy"
                     >
-                      <ToggleGroupItem value="passive">
-                        {{ t("preferences.contextCompactionPassive") }}
-                      </ToggleGroupItem>
-                      <ToggleGroupItem value="recommended">
-                        {{ t("preferences.contextCompactionRecommended") }}
-                      </ToggleGroupItem>
-                    </ToggleGroup>
+                      <SelectTrigger
+                        class="w-fit"
+                        aria-labelledby="pine-context-compaction-strategy-setting"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          <SelectItem value="passive">
+                            {{ t("preferences.contextCompactionPassive") }}
+                          </SelectItem>
+                          <SelectItem value="recommended">
+                            {{ t("preferences.contextCompactionRecommended") }}
+                          </SelectItem>
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
                   </Field>
 
                   <Field orientation="responsive">
@@ -2573,22 +2594,30 @@ defineExpose({ open });
                         {{ t("preferences.contextCompactionRouteDescription") }}
                       </HelpHint>
                     </div>
-                    <ToggleGroup
-                      type="single"
-                      variant="outline"
-                      size="sm"
-                      :disabled="isSavingContextCompactionRoute"
+                    <Select
                       :model-value="contextCompactionRoute"
-                      aria-labelledby="pine-context-compaction-route-setting"
+                      :disabled="isSavingContextCompactionRoute"
                       @update:model-value="updateContextCompactionRoute"
                     >
-                      <ToggleGroupItem value="model">
-                        {{ t("preferences.contextCompactionRouteModel") }}
-                      </ToggleGroupItem>
-                      <ToggleGroupItem value="semantic">
-                        {{ t("preferences.contextCompactionRouteSemantic") }}
-                      </ToggleGroupItem>
-                    </ToggleGroup>
+                      <SelectTrigger
+                        class="w-fit"
+                        aria-labelledby="pine-context-compaction-route-setting"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          <SelectItem value="model">
+                            {{ t("preferences.contextCompactionRouteModel") }}
+                          </SelectItem>
+                          <SelectItem value="semantic">
+                            {{
+                              t("preferences.contextCompactionRouteSemantic")
+                            }}
+                          </SelectItem>
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
                   </Field>
                 </FieldGroup>
               </FieldSet>
@@ -2685,25 +2714,32 @@ defineExpose({ open });
             <FieldTitle id="pine-web-service-provider">
               {{ t("preferences.webService.service") }}
             </FieldTitle>
-            <ToggleGroup
-              type="single"
-              variant="outline"
-              size="sm"
-              :disabled="isSavingWebService"
+            <Select
               :model-value="webProvider"
-              aria-labelledby="pine-web-service-provider"
+              :disabled="isSavingWebService"
               @update:model-value="selectWebProvider"
             >
-              <ToggleGroupItem
-                v-for="id in webServiceIds"
-                :key="id"
-                :value="id"
-                :disabled="id === 'octavo' && !accountStore.isSignedIn"
-                :data-testid="`pine-web-provider-${id}`"
+              <SelectTrigger
+                class="w-fit"
+                aria-labelledby="pine-web-service-provider"
               >
-                {{ webServiceName(id) }}
-              </ToggleGroupItem>
-            </ToggleGroup>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem
+                    v-for="id in webServiceIds"
+                    :key="id"
+                    :value="id"
+                    :disabled="id === 'octavo' && !accountStore.isSignedIn"
+                    :data-testid="`pine-web-provider-${id}`"
+                  >
+                    {{ webServiceName(id) }}
+                  </SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+
             <FieldDescription
               v-if="accountStore.isAvailable && !accountStore.isSignedIn"
               data-testid="pine-web-octavo-sign-in"

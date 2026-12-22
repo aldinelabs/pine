@@ -4,7 +4,14 @@ import { useI18n } from "vue-i18n";
 import { handleError } from "@/app/errors/errorHandler";
 import HelpHint from "@/components/help/HelpHint.vue";
 import { Field, FieldGroup, FieldTitle } from "@/components/ui/field";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   isPineAutoApprovalSettings,
   type PineAutoApprovalSettings,
@@ -72,22 +79,28 @@ function updateStrategy(value: unknown): void {
           }}
         </HelpHint>
       </div>
-      <ToggleGroup
-        type="single"
-        variant="outline"
-        size="sm"
-        :disabled="disabled"
+      <Select
         :model-value="store.settings.strategy"
-        aria-labelledby="pine-auto-approval-strategy-label"
+        :disabled="disabled"
         @update:model-value="updateStrategy"
       >
-        <ToggleGroupItem value="model">{{
-          t("preferences.autoApprovalModel")
-        }}</ToggleGroupItem>
-        <ToggleGroupItem value="decisions">{{
-          t("preferences.autoApprovalDecisions")
-        }}</ToggleGroupItem>
-      </ToggleGroup>
+        <SelectTrigger
+          class="w-fit"
+          aria-labelledby="pine-auto-approval-strategy-label"
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
+            <SelectItem value="model">{{
+              t("preferences.autoApprovalModel")
+            }}</SelectItem>
+            <SelectItem value="decisions">{{
+              t("preferences.autoApprovalDecisions")
+            }}</SelectItem>
+          </SelectGroup>
+        </SelectContent>
+      </Select>
     </Field>
   </FieldGroup>
 </template>

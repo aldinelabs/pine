@@ -2,7 +2,7 @@ import { createPinia } from "pinia";
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
-import { ToggleGroup } from "@/components/ui/toggle-group";
+import { Select, SelectItem } from "@/components/ui/select";
 import {
   DEFAULT_AUTO_APPROVAL_SETTINGS,
   type PineAutoApprovalSettings,
@@ -94,13 +94,17 @@ describe("automatic approval preferences", () => {
     const { wrapper, store } = mountSettings();
     await flushPromises();
     expect(store.settings.strategy).toBe("model");
-    expect(wrapper.getComponent(ToggleGroup).props("modelValue")).toBe("model");
+    expect(wrapper.getComponent(Select).props("modelValue")).toBe("model");
     expect(
       wrapper
         .get('[data-testid="pine-decisions-model-button"]')
         .attributes("disabled"),
     ).toBeDefined();
-    expect(wrapper.getComponent(ToggleGroup).text()).toContain("基于决策模型");
+    expect(
+      wrapper
+        .findAllComponents(SelectItem)
+        .map((option) => option.props("value")),
+    ).toEqual(["model", "decisions"]);
     expect(wrapper.find('[role="slider"]').exists()).toBe(false);
     expect(wrapper.find("input").exists()).toBe(false);
     expect(store.settings).not.toHaveProperty("confidenceThreshold");
@@ -178,7 +182,7 @@ describe("automatic approval preferences", () => {
     });
     const { wrapper, store } = mountSettings();
     await flushPromises();
-    wrapper.getComponent(ToggleGroup).vm.$emit("update:modelValue", "model");
+    wrapper.getComponent(Select).vm.$emit("update:modelValue", "model");
     await flushPromises();
     expect(setSettings).toHaveBeenLastCalledWith({
       ...DEFAULT_AUTO_APPROVAL_SETTINGS,
@@ -190,9 +194,7 @@ describe("automatic approval preferences", () => {
         .get('[data-testid="pine-decisions-model-button"]')
         .attributes("disabled"),
     ).toBeDefined();
-    wrapper
-      .getComponent(ToggleGroup)
-      .vm.$emit("update:modelValue", "decisions");
+    wrapper.getComponent(Select).vm.$emit("update:modelValue", "decisions");
     await flushPromises();
     expect(
       wrapper
@@ -205,7 +207,7 @@ describe("automatic approval preferences", () => {
     const { wrapper } = mountSettings();
     await flushPromises();
     for (const value of ["", "unknown", "model"]) {
-      wrapper.getComponent(ToggleGroup).vm.$emit("update:modelValue", value);
+      wrapper.getComponent(Select).vm.$emit("update:modelValue", value);
     }
     expect(setSettings).not.toHaveBeenCalled();
   });
@@ -224,23 +226,21 @@ describe("automatic approval preferences", () => {
     );
     const { wrapper, store } = mountSettings();
     await flushPromises();
-    wrapper.getComponent(ToggleGroup).vm.$emit("update:modelValue", "model");
+    wrapper.getComponent(Select).vm.$emit("update:modelValue", "model");
     await flushPromises();
-    expect(wrapper.getComponent(ToggleGroup).props("disabled")).toBe(true);
+    expect(wrapper.getComponent(Select).props("disabled")).toBe(true);
     rejectSave(new Error("Disk unavailable"));
     await flushPromises();
     expect(store.settings.strategy).toBe("decisions");
-    expect(wrapper.getComponent(ToggleGroup).props("disabled")).toBe(false);
+    expect(wrapper.getComponent(Select).props("disabled")).toBe(false);
   });
 
   it("does not overwrite saved settings after a load failure", async () => {
     getSettings.mockRejectedValue(new Error("IPC unavailable"));
     const { wrapper } = mountSettings();
     await flushPromises();
-    expect(wrapper.getComponent(ToggleGroup).props("disabled")).toBe(true);
-    wrapper
-      .getComponent(ToggleGroup)
-      .vm.$emit("update:modelValue", "decisions");
+    expect(wrapper.getComponent(Select).props("disabled")).toBe(true);
+    wrapper.getComponent(Select).vm.$emit("update:modelValue", "decisions");
     expect(setSettings).not.toHaveBeenCalled();
   });
 });

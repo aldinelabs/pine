@@ -1490,7 +1490,9 @@ the user opens themselves do not pulse.
   the bottom of the menu lists matching sections and single settings in place
   of the menu; choosing one (Enter takes the first) opens its section and
   scrolls to the setting, and Escape or the X clears the search. A phone shows
-  the menu first, then one section. The sections:
+  the menu first, then one section. Settings with a few fixed choices, such as
+  color mode, are dropdowns, except in User profile, where they are buttons
+  side by side. The sections:
   - General: language (dropdown), currency (follows the system region by
     default; used for cost and cost limits at the European Central Bank's daily
     rate, US dollars when rates are unavailable; also picks which Octavo
