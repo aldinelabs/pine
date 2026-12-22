@@ -133,7 +133,10 @@ const fill = computed(() => `calc(${stopAt(index.value)} + ${EDGE}px)`);
       aria-hidden="true"
     >
       <span>{{ t("models.reasoningFaster") }}</span>
-      <span data-slot="thinking-level-name" class="thinking-level-name">
+      <span
+        data-slot="thinking-level-name"
+        class="thinking-level-name text-base"
+      >
         {{ t(`models.thinkingLevels.${level}`) }}
       </span>
       <span class="text-end">{{ t("models.reasoningSmarter") }}</span>
