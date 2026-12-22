@@ -73,7 +73,7 @@ async function stop(task: BackgroundTaskSnapshot): Promise<void> {
     class="min-w-0 p-(--status-card-inset)"
   >
     <ul
-      class="scroll-fade-y no-scrollbar flex max-h-(--status-card-list-height) flex-col overflow-y-auto overscroll-contain"
+      class="scroll-fade-y no-scrollbar flex max-h-(--status-card-list-height) flex-col overflow-y-auto contain-scroll"
     >
       <li
         v-for="task in ordered"

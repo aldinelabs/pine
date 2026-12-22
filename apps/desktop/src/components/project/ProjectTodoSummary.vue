@@ -63,7 +63,7 @@ watch(
   >
     <div
       ref="scroller"
-      class="scroll-fade-y no-scrollbar relative max-h-(--status-card-list-height) overflow-y-auto overscroll-contain"
+      class="scroll-fade-y no-scrollbar relative max-h-(--status-card-list-height) overflow-y-auto contain-scroll"
     >
       <ProjectTodoGraph :tasks="visible.tasks" :is-running="isRunning" />
     </div>

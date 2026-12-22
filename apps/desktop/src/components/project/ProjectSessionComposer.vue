@@ -1754,8 +1754,6 @@ function handleRootSubmit(event: Event): void {
               <div
                 class="session-composer-input-wrap relative flex min-w-0 flex-1"
               >
-                <!-- "contain" catches the wheel, and rubber-bands on macOS,
-                     even while there is nothing to scroll. -->
                 <InputGroupTextarea
                   :id="messageId"
                   ref="messageInput"
@@ -1773,7 +1771,7 @@ function handleRootSubmit(event: Event): void {
                   :aria-describedby="
                     showsReplySuggestion ? replySuggestionId : undefined
                   "
-                  class="session-composer-input w-full min-w-0 scroll-fade-y max-h-48 min-h-[var(--session-composer-control-height)] overflow-y-auto overscroll-none pt-3.5 pb-3.5 text-sm leading-5"
+                  class="session-composer-input w-full min-w-0 scroll-fade-y max-h-48 min-h-[var(--session-composer-control-height)] overflow-y-auto contain-scroll pt-3.5 pb-3.5 text-sm leading-5"
                   :placeholder="composerPlaceholder"
                   @focus="isInputFocused = true"
                   @blur="isInputFocused = false"

@@ -599,7 +599,7 @@ describe("WorkbenchLiveContextPanel", () => {
     const wrapper = await mountPanel();
     const scroll = wrapper.get("[data-testid=live-context-scroll]");
     expect(scroll.classes()).toEqual(
-      expect.arrayContaining(["overflow-y-auto", "overscroll-contain"]),
+      expect.arrayContaining(["overflow-y-auto", "contain-scroll-state"]),
     );
     expect(scroll.find("[data-testid=live-context-transcript]").exists()).toBe(
       true,

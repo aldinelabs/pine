@@ -221,7 +221,7 @@ function startGuidance(): void {
       </CardDescription>
     </CardHeader>
     <CardContent
-      class="scroll-fade-y flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain"
+      class="scroll-fade-y flex min-h-0 flex-col gap-3 overflow-y-auto contain-scroll"
     >
       <!-- What is being approved sits between the header and the decision so
            the choice is made with the evidence in view. -->

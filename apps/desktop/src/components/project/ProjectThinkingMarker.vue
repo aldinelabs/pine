@@ -206,7 +206,7 @@ onBeforeUnmount(stopElapsedTimer);
           ref="thinkingContent"
           data-thinking-content
           :data-scrollable="scrollableAttr"
-          class="following-panel-fade no-scrollbar mt-3 max-h-64 overflow-y-auto overscroll-contain pl-6 pr-3 text-sm text-muted-foreground"
+          class="following-panel-fade no-scrollbar mt-3 max-h-64 overflow-y-auto contain-scroll-state pl-6 pr-3 text-sm text-muted-foreground"
           @scroll.passive="follow.handleScroll"
           @wheel.passive="follow.markUserIntent"
           @touchstart.passive="follow.markUserIntent"

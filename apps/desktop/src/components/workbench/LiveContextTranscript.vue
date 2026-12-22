@@ -283,7 +283,7 @@ watch(isEmpty, async (empty) => {
   <div class="relative flex min-h-0 flex-1 flex-col">
     <div
       ref="scrollerRef"
-      class="live-context-scroll-fade no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-(--workbench-inset)"
+      class="live-context-scroll-fade no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto contain-scroll-state px-(--workbench-inset)"
       :data-scrollable="scrollable || undefined"
       data-testid="live-context-scroll"
     >

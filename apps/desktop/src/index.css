@@ -1294,6 +1294,42 @@ html.sidebar-vibrancy
 }
 
 /*
+ * Keeps the wheel in a scrolling panel, as `overscroll-contain` does, but only
+ * while there is something to scroll. Contained otherwise, a panel that fits
+ * still catches the wheel: it rubber-bands on macOS and holds up what is
+ * around it. A scroll timeline is inactive without overflow, which leaves the
+ * keyframes out. A fading panel lists shadcn's own two animations again.
+ */
+@keyframes contain-scroll {
+  from,
+  to {
+    overscroll-behavior-y: contain;
+  }
+}
+
+.contain-scroll {
+  animation: contain-scroll 1ms linear both;
+  animation-timeline: scroll(self y);
+}
+
+.contain-scroll:is(.scroll-fade, .scroll-fade-y) {
+  animation:
+    scroll-fade-reveal-t 1ms ease-in-out both,
+    scroll-fade-reveal-b 1ms ease-in-out both,
+    contain-scroll 1ms linear both;
+  animation-timeline: scroll(self y), scroll(self y), scroll(self y);
+  animation-range:
+    0 var(--scroll-fade-reveal, calc(var(--spacing) * 24)),
+    calc(100% - var(--scroll-fade-reveal, calc(var(--spacing) * 24))) 100%,
+    normal;
+}
+
+/* The same for a panel that tells its scroll state, without an animation. */
+.contain-scroll-state[data-scrollable] {
+  overscroll-behavior-y: contain;
+}
+
+/*
  * Edge fades of a panel that follows its end (useFollowingPanel), keyed to
  * its scroll state as the transcript viewport's are
  * (`.message-scroller-fade`), instead of shadcn's scroll-fade utility. That
