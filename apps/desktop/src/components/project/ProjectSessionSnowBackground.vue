@@ -29,8 +29,9 @@ watch(colorScheme, () => void nextTick(readColor));
     ref="root"
     aria-hidden="true"
     data-slot="session-snow-background"
-    class="pointer-events-none absolute inset-0 overflow-hidden text-primary"
+    class="pointer-events-none absolute inset-0 overflow-hidden mask-b-from-[calc(100%-14rem)] mask-b-to-100% text-primary"
   >
+    <!-- The mask above melts the snow away before it reaches the composer. -->
     <PixelSnow
       :color="color"
       :light-mode="colorScheme === 'light'"
