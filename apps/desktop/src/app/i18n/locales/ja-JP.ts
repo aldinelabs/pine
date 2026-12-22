@@ -924,6 +924,8 @@ export default {
     loading: "モデルを読み込み中",
     recent: "最近使用",
     reasoning: "推論の強度",
+    reasoningFaster: "速い",
+    reasoningSmarter: "賢い",
     picker: {
       title: "モデルを選択",
       description: "設定済みのモデルを検索するか、プロバイダを追加します",

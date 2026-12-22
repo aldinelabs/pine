@@ -24,11 +24,15 @@ const levels = ["low", "medium", "high", "xhigh"] as const;
     </div>
     <div class="text-muted-foreground flex items-center gap-2">
       <ZapIcon class="size-4 shrink-0" aria-hidden="true" />
-      <div class="bg-muted relative h-1.5 flex-1 rounded-full">
-        <span
-          class="help-fill bg-primary absolute inset-y-0 start-0 rounded-full"
+      <div class="help-track">
+        <span class="help-fill" />
+        <i
+          v-for="(level, index) in levels"
+          :key="level"
+          class="help-dot"
+          :style="{ insetInlineStart: `${12.5 + index * 25}%` }"
         />
-        <span class="help-thumb bg-background ring-primary ring-2" />
+        <span class="help-thumb" />
       </div>
       <BrainIcon class="size-4 shrink-0" aria-hidden="true" />
     </div>
@@ -36,20 +40,45 @@ const levels = ["low", "medium", "high", "xhigh"] as const;
 </template>
 
 <style scoped>
+.help-track {
+  position: relative;
+  flex: 1;
+  height: 22px;
+  border-radius: 11px;
+  background: color-mix(in oklab, var(--foreground) 8%, transparent);
+}
+
 .help-fill {
-  width: 37.5%;
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: calc(37.5% + 7px);
+  border-radius: 11px;
+  background: color-mix(in oklab, var(--foreground) 18%, transparent);
   animation: help-fill 6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.help-dot {
+  position: absolute;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin-block-start: -2px;
+  margin-inline-start: -2px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--foreground) 30%, transparent);
 }
 
 .help-thumb {
   position: absolute;
-  top: 50%;
+  top: -3px;
   inset-inline-start: 37.5%;
   width: 14px;
-  height: 14px;
-  margin-top: -7px;
+  height: 28px;
   margin-inline-start: -7px;
-  border-radius: 9999px;
+  border-radius: 7px;
+  background: var(--foreground);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
   animation: help-thumb 6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
@@ -79,23 +108,23 @@ const levels = ["low", "medium", "high", "xhigh"] as const;
 @keyframes help-fill {
   0%,
   15% {
-    width: 12.5%;
+    width: calc(12.5% + 7px);
   }
   20%,
   50% {
-    width: 37.5%;
+    width: calc(37.5% + 7px);
   }
   55%,
   70% {
-    width: 62.5%;
+    width: calc(62.5% + 7px);
   }
   75%,
   90% {
-    width: 87.5%;
+    width: calc(87.5% + 7px);
   }
   95%,
   100% {
-    width: 12.5%;
+    width: calc(12.5% + 7px);
   }
 }
 

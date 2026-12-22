@@ -915,6 +915,8 @@ export default {
     loading: "Загрузка моделей",
     recent: "Недавно использованные",
     reasoning: "Глубина рассуждений",
+    reasoningFaster: "Быстрее",
+    reasoningSmarter: "Умнее",
     picker: {
       title: "Выберите модель",
       description: "Ищите среди настроенных моделей или добавьте провайдера",

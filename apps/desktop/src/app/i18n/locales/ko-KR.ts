@@ -906,6 +906,8 @@ export default {
     loading: "모델 불러오는 중",
     recent: "최근 사용",
     reasoning: "추론 강도",
+    reasoningFaster: "더 빠르게",
+    reasoningSmarter: "더 똑똑하게",
     picker: {
       title: "모델 선택",
       description: "구성된 모델을 검색하거나 제공자를 추가하세요",

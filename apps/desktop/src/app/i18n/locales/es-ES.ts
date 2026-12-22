@@ -926,6 +926,8 @@ export default {
     loading: "Cargando modelos",
     recent: "Usados recientemente",
     reasoning: "Nivel de razonamiento",
+    reasoningFaster: "Más rápido",
+    reasoningSmarter: "Más inteligente",
     picker: {
       title: "Elige un modelo",
       description: "Busca entre los modelos configurados o añade un proveedor",

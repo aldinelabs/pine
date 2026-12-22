@@ -928,6 +928,8 @@ export default {
     loading: "Modelle werden geladen",
     recent: "Zuletzt verwendet",
     reasoning: "Denkaufwand",
+    reasoningFaster: "Schneller",
+    reasoningSmarter: "Gründlicher",
     picker: {
       title: "Modell auswählen",
       description:

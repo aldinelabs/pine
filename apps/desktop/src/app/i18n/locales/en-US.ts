@@ -912,6 +912,8 @@ export default {
     loading: "Loading models",
     recent: "Recently used",
     reasoning: "Reasoning effort",
+    reasoningFaster: "Faster",
+    reasoningSmarter: "Smarter",
     picker: {
       title: "Choose a model",
       description: "Search configured models or add a provider",

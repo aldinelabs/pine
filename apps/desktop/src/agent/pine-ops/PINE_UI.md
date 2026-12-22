@@ -804,16 +804,19 @@ From top to bottom:
      (General settings), the first item of the approval mode menu, "How
      approval modes work", above a divider, opens the "Tool calls and
      approvals" guide.
-   - Model menu: Favorites (when there are none, Octavo's models, or
-     Recently used without those), above them "Current model" when the model
-     in use is not among them, Browse all models…, and a Reasoning effort slider when the model offers more
-     than one level. With Guide buttons on, it starts with "How models work",
-     which opens the "Models and providers" guide, and, when the slider is
-     shown, "How reasoning effort works", which opens the "Reasoning effort"
-     guide, above a divider. Pine remembers the reasoning effort last picked
-     for each model: switching to a model, including a new session going
-     back to the default model, restores that effort; a model never picked
-     before starts on its usual default.
+   - Model menu: Favorites (when there are none, Octavo's models, or Recently
+     used without those), above them "Current model" when the model in use is
+     not among them, Browse all models…, and a Reasoning effort slider, from
+     Faster to Smarter with a dot per level, when the model offers more than
+     one level. The chosen level's name is centered above it; Off turns the
+     slider red and Maximum purple, and hovering the handle there explains the
+     trade-off. With Guide buttons on, it starts with "How models work", which
+     opens the "Models and providers" guide, and, when the slider is shown,
+     "How reasoning effort works", which opens the "Reasoning effort" guide,
+     above a divider. Pine remembers the reasoning effort last picked for each
+     model: switching to a model, including a new session going back to the
+     default model, restores that effort; a model never picked before starts
+     on its usual default.
    - Sessions the agent starts: when asked, the agent can start a separate
      session that works in the background in this or another project. It
      appears in the left sidebar without opening a tab or changing the active

@@ -928,6 +928,8 @@ export default {
     loading: "Chargement des modèles",
     recent: "Utilisés récemment",
     reasoning: "Niveau de raisonnement",
+    reasoningFaster: "Plus rapide",
+    reasoningSmarter: "Plus intelligent",
     picker: {
       title: "Choisir un modèle",
       description:

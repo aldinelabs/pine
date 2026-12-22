@@ -850,6 +850,8 @@ export default {
     loading: "正在載入模型",
     recent: "最近使用",
     reasoning: "推理強度",
+    reasoningFaster: "更快",
+    reasoningSmarter: "更聰明",
     picker: {
       title: "選擇模型",
       description: "搜尋已配置的模型，或新增新的模型服務",

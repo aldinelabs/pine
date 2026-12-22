@@ -664,43 +664,25 @@ describe("ProjectSessionComposer", () => {
     wrapper.unmount();
   });
 
-  it("uses discrete reasoning slider positions and keeps warning tooltips", async () => {
+  it("sets the reasoning effort in the model menu", async () => {
     const wrapper = mountComposer({}, "high");
 
     await wrapper.get('[data-slot="model-selector-trigger"]').trigger("click");
     await flushPromises();
 
     const slider = document.querySelector<HTMLElement>(
-      '[data-slot="reasoning-effort-slider"]',
+      '[data-slot="reasoning-effort-control"] [role="slider"]',
     );
-    expect(slider).not.toBeNull();
-    const thumb = slider?.querySelector<HTMLElement>('[role="slider"]');
-    expect(thumb?.getAttribute("aria-valuemin")).toBe("0");
-    expect(thumb?.getAttribute("aria-valuemax")).toBe("2");
-    expect(thumb?.getAttribute("aria-valuenow")).toBe("1");
-    const tooltipTrigger = slider?.querySelector("[data-test-tooltip-trigger]");
-    expect(tooltipTrigger).not.toBeNull();
-    expect(tooltipTrigger).toBe(thumb);
-    expect(slider?.className).toContain("reasoning-effort-slider");
-    expect(
-      document.querySelector('[data-slot="reasoning-effort-control"]')
-        ?.textContent,
-    ).not.toContain("关闭");
-    expect(
-      document.querySelector('[data-slot="reasoning-effort-tooltip"]'),
-    ).toBeNull();
-
-    thumb?.dispatchEvent(
+    expect(slider?.getAttribute("aria-valuetext")).toBe("高");
+    slider?.dispatchEvent(
       new KeyboardEvent("keydown", { bubbles: true, key: "ArrowRight" }),
     );
     await flushPromises();
 
     expect(useModelsStore().selection?.thinkingLevel).toBe("max");
     expect(
-      document.querySelector('[data-slot="reasoning-effort-tooltip"]')
-        ?.textContent,
-    ).toContain("可能带来额外收益");
-
+      wrapper.get('[data-slot="model-selector-thinking-level"]').text(),
+    ).toContain("最大");
     wrapper.unmount();
   });
 

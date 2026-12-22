@@ -38,6 +38,7 @@ import ModelCapabilities from "@/components/models/ModelCapabilities.vue";
 import ModelTierBadge from "@/components/models/ModelTierBadge.vue";
 import ModelPickerDialog from "@/components/models/ModelPickerDialog.vue";
 import ProviderIcon from "@/components/models/ProviderIcon.vue";
+import ThinkingLevelSlider from "@/components/models/ThinkingLevelSlider.vue";
 import ProjectComposerContext from "@/components/project/ProjectComposerContext.vue";
 import ProjectComposerAuthoring from "@/components/project/ProjectComposerAuthoring.vue";
 import ProjectComposerEasedHeight from "@/components/project/ProjectComposerEasedHeight.vue";
@@ -100,7 +101,6 @@ import {
   PopoverAnchor,
   PopoverContent,
 } from "@/components/ui/popover";
-import { Slider } from "@/components/ui/slider";
 import { useDraftProjectOpener } from "@/composables/useDraftProjectOpener";
 import { useProjectDisplayName } from "@/composables/useProjectDisplayName";
 import { useProviderName } from "@/composables/useProviderName";
@@ -372,26 +372,6 @@ const selectedApprovalMode = computed(
 const thinkingLevels = computed(
   () => selectedModel.value?.supportedThinkingLevels ?? [],
 );
-const thinkingLevelTooltips = computed<
-  Partial<Record<PineThinkingLevel, string>>
->(() => ({
-  max: t("models.thinkingLevelWarnings.max"),
-  off: t("models.thinkingLevelWarnings.off"),
-}));
-const thinkingLevelSliderValue = computed<number[]>({
-  get: () => {
-    const selectedLevel = selection.value?.thinkingLevel;
-    const selectedIndex = selectedLevel
-      ? thinkingLevels.value.indexOf(selectedLevel)
-      : -1;
-    return [Math.max(selectedIndex, 0)];
-  },
-  set: (value) => updateThinkingLevel(value),
-});
-const activeThinkingLevel = computed(() => {
-  const index = thinkingLevelSliderValue.value[0] ?? 0;
-  return thinkingLevels.value[index];
-});
 
 function selectApprovalMode(value: unknown): void {
   if (value === "YOLO") {
@@ -1539,22 +1519,8 @@ function handleKeydown(event: KeyboardEvent): void {
   submitMessage({ holdView: event.altKey });
 }
 
-function updateThinkingLevel(value: unknown): void {
-  if (Array.isArray(value)) {
-    const index = value[0];
-    if (typeof index !== "number") return;
-    value = thinkingLevels.value[index];
-  }
-  if (
-    typeof value !== "string" ||
-    !thinkingLevels.value.includes(value as PineThinkingLevel)
-  ) {
-    return;
-  }
-  void modelsStore.setThinkingLevel(
-    value as PineThinkingLevel,
-    props.sessionId,
-  );
+function updateThinkingLevel(level: PineThinkingLevel): void {
+  void modelsStore.setThinkingLevel(level, props.sessionId);
 }
 
 function thinkingLevelTextClass(
@@ -1563,12 +1529,6 @@ function thinkingLevelTextClass(
   if (level === "max") return "text-thinking-max!";
   if (level === "off") return "text-destructive!";
   return undefined;
-}
-
-function thinkingLevelTooltip(
-  level: PineThinkingLevel | undefined,
-): string | undefined {
-  return level ? thinkingLevelTooltips.value[level] : undefined;
 }
 
 /**
@@ -2331,47 +2291,12 @@ function handleRootSubmit(event: Event): void {
 
           <template v-if="selectedModel && thinkingLevels.length > 1">
             <DropdownMenuSeparator />
-            <div data-slot="reasoning-effort-control" class="w-full">
-              <DropdownMenuLabel class="flex items-center justify-between">
-                <span>{{ t("models.reasoning") }}</span>
-                <span
-                  v-if="activeThinkingLevel"
-                  :class="thinkingLevelTextClass(activeThinkingLevel)"
-                >
-                  {{ t(`models.thinkingLevels.${activeThinkingLevel}`) }}
-                </span>
-              </DropdownMenuLabel>
-
-              <div class="px-3 pb-4">
-                <Tooltip :disabled="!thinkingLevelTooltip(activeThinkingLevel)">
-                  <Slider
-                    v-model="thinkingLevelSliderValue"
-                    data-slot="reasoning-effort-slider"
-                    class="reasoning-effort-slider"
-                    :min="0"
-                    :max="thinkingLevels.length - 1"
-                    :step="1"
-                    :aria-label="t('models.reasoning')"
-                  >
-                    <template #thumb>
-                      <TooltipTrigger as-child>
-                        <span />
-                      </TooltipTrigger>
-                    </template>
-                  </Slider>
-                  <TooltipContent
-                    v-if="thinkingLevelTooltip(activeThinkingLevel)"
-                    data-slot="reasoning-effort-tooltip"
-                    side="top"
-                    align="center"
-                    :side-offset="8"
-                    class="max-w-80 whitespace-normal"
-                  >
-                    {{ thinkingLevelTooltip(activeThinkingLevel) }}
-                  </TooltipContent>
-                </Tooltip>
-              </div>
-            </div>
+            <ThinkingLevelSlider
+              data-slot="reasoning-effort-control"
+              :levels="thinkingLevels"
+              :value="selection?.thinkingLevel"
+              @change="updateThinkingLevel"
+            />
           </template>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -2590,12 +2515,5 @@ function handleRootSubmit(event: Event): void {
   [data-icon="inline-start"] + .session-composer-model-name {
     display: none;
   }
-}
-
-.reasoning-effort-slider :deep([data-slot="slider-thumb"]),
-.reasoning-effort-slider :deep([data-slot="slider-range"]) {
-  transition-property: left, right;
-  transition-duration: 500ms;
-  transition-timing-function: var(--ease-out-expo);
 }
 </style>
