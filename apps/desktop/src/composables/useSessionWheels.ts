@@ -12,6 +12,11 @@ const STEP = 60;
 const REVEAL_TRAVEL = 120;
 /** No scrolling for this long ends a gesture. */
 const SETTLE_MS = 140;
+/**
+ * After a swipe has closed one side's wheel, the other side's takes a swipe of
+ * its own: scrolling that way has to pause for this long first.
+ */
+const CROSSING_REST_MS = 250;
 /** The wheel leaves this long after the last gesture. */
 const CLOSE_MS = 1500;
 /**
@@ -182,6 +187,15 @@ export function useSessionWheels({
 
   let gesture: Gesture | undefined;
   let isHeld = false;
+  /** The wheel that a swipe still running on would open by mistake. */
+  let barred: SessionWheel | undefined;
+  const crossing = useTimeoutFn(
+    () => {
+      barred = undefined;
+    },
+    CROSSING_REST_MS,
+    { immediate: false },
+  );
 
   const settling = useTimeoutFn(() => felt(settle), SETTLE_MS, {
     immediate: false,
@@ -329,6 +343,14 @@ export function useSessionWheels({
     // From here on, sideways is positive to the left.
     let x = event.deltaX * unit * leftward(isMouse);
     let y = event.deltaY * unit;
+    if (
+      !panel.value &&
+      isSideways(event) &&
+      barred === (x > 0 ? "model" : "approval")
+    ) {
+      crossing.start();
+      return;
+    }
     if (gesture && isFresh(gesture, x, y)) settle();
     gesture ??= {
       isMouse,
@@ -387,6 +409,8 @@ export function useSessionWheels({
         const swipe = { ...gesture, spent: true };
         close();
         gesture = swipe;
+        barred = gesture.x > 0 ? "model" : "approval";
+        crossing.start();
         settling.start();
       } else if (panel.value === "model" && levels.value.length > 0) {
         const travel = Math.max(effortWidth(), REVEAL_TRAVEL);

@@ -281,8 +281,14 @@ describe("useSessionWheels", () => {
     expect(selectApproval.mock.calls).toEqual([["let-me-review"]]);
     // One swipe closes it, and does not go on to the models.
     for (const x of [30, 60, 80, 40, 10]) swipe(x, 0);
-    await rest();
     expect(wheel.panel.value).toBeNull();
+    // Nor does it speeding up again, or stopping for a moment only.
+    for (const x of [40, 90, 60, 5]) swipe(x, 0);
+    await rest();
+    for (const x of [40, 90, 60, 5]) swipe(x, 0);
+    expect(wheel.panel.value).toBeNull();
+    await rest();
+    await rest();
     swipe(60, 0);
     expect(wheel.panel.value).toBe("model");
   });
