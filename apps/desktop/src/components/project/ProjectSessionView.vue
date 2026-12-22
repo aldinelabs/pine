@@ -1247,8 +1247,8 @@ async function handleDrop(event: DragEvent): Promise<void> {
               <Transition :css="false" @leave="leaveWelcomeOnSend">
                 <Empty v-if="showsWelcome">
                   <EmptyHeader>
-                    <PineCharacter decorative size="lg" />
                     <template v-if="isAssistant">
+                      <PineCharacter decorative size="lg" />
                       <EmptyTitle class="font-semibold">
                         {{ t("assistant.emptyTitle") }}
                       </EmptyTitle>
@@ -1356,18 +1356,24 @@ async function handleDrop(event: DragEvent): Promise<void> {
           <ProjectScrollToBottomButton v-if="renderedMessages.length > 0" />
         </MessageScroller>
 
-        <!-- The welcome's words stand on the text box: they share its column
-             and start where its rounded corner ends. -->
+        <!-- The welcome's words sit on the text box: they share its column,
+             start where its rounded corner ends, and keep as far from it as
+             the controls below it do. -->
         <Transition :css="false" @leave="leaveWelcomeOnSend">
           <div
             v-if="showsWelcome && !isAssistant"
             data-slot="session-welcome-words"
-            class="pointer-events-none absolute inset-x-0 bottom-0 mx-auto w-full max-w-[var(--session-composer-max-width)] px-[calc(var(--session-composer-gutter)+1.5rem)]"
+            class="pointer-events-none absolute inset-x-0 bottom-0 mx-auto w-full max-w-[var(--session-composer-max-width)] px-[calc(var(--session-composer-gutter)+1.5rem)] pb-3"
           >
             <div class="flex flex-wrap items-baseline gap-x-6 gap-y-1.5">
-              <EmptyTitle class="leading-none font-semibold">
-                {{ t("project.transcript.emptyTitle") }}
-              </EmptyTitle>
+              <div class="flex items-baseline gap-2.5">
+                <!-- Without its own room at the sides, and without making
+                     the title's line taller. -->
+                <PineCharacter decorative size="lg" class="-my-2 min-w-0!" />
+                <EmptyTitle class="leading-none font-semibold">
+                  {{ t("project.transcript.emptyTitle") }}
+                </EmptyTitle>
+              </div>
               <p
                 class="ms-auto text-end text-sm leading-tight text-muted-foreground"
               >

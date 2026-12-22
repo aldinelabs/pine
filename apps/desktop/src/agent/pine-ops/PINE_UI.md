@@ -314,9 +314,9 @@ Tab bar ("Open content"):
 
 From top to bottom:
 
-1. Transcript. Empty sessions show Pine's face in the middle and, standing on
-   the composer's top edge, "Dare the impossible" at the left with a short
-   line at the right (below it, still at the right, where both don't fit).
+1. Transcript. Empty sessions show, just above the composer,
+   Pine's face and "Dare the impossible" at the left and a short line at the
+   right (below the title, still at the right, where both don't fit).
    They fade out as the first message is sent. Behind them, icons drift with the
    pointer; in December and January, by the computer's date, pixel snow falls
    instead, fading out above the composer, and the pointer pushes it aside.
