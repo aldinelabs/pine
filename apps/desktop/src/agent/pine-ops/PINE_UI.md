@@ -685,10 +685,15 @@ From top to bottom:
      language and appears at the caret as it is spoken, replacing selected
      text; the text can be edited meanwhile. Words that may still change are
      grey, as in the Live context card, and take the normal text colour once
-     settled or when dictation ends. While listening the button is red
-     with a ring that follows the voice ("Stop dictation"), and an empty text
-     box reads "Listening…". Clicking it, Cmd+D or Esc stops and keeps the
-     text; Enter stops, waits for the last words and sends. It also stops
+     settled or when dictation ends. While listening the button ("Stop
+     dictation") opens leftwards into a pill with a waveform that follows the
+     voice, the time so far and a stop square, what sits left of it (the
+     project picker or Optimize prompt) fades out until it ends, and an empty
+     text box reads "Listening…". Clicking it, Cmd+D or Esc stops and keeps
+     the text. Holding the button down instead listens until it is let go,
+     and sliding left while holding ("Cancel") stops and puts back what the
+     text box held before. While listening, Enter stops, waits for the last
+     words and sends. It also stops
      after a minute without speech, and when the user switches tabs or the
      quick composer closes. Neither audio nor a transcript is saved. The first
      time, macOS asks to let Pine use the microphone and may download a

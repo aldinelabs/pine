@@ -177,6 +177,77 @@ describe("composer dictation", () => {
     expect(composer.wrapper.emitted("submit")).toBeUndefined();
   });
 
+  it("opens a pill while listening and hides what is beside it", async () => {
+    const composer = await mountComposer();
+    const pill = () =>
+      composer.wrapper.get('[data-slot="composer-voice-pill"]').attributes();
+    const beside = () =>
+      composer.wrapper
+        .get('[data-slot="composer-action-neighbours"]')
+        .attributes();
+    expect(pill()).not.toHaveProperty("data-open");
+    expect(beside()).not.toHaveProperty("inert");
+
+    await composer.button().trigger("click");
+    await composer.send({ kind: "state", state: "listening" });
+    expect(pill()).toHaveProperty("data-open");
+    expect(beside()).toHaveProperty("inert");
+
+    await composer.button().trigger("click");
+    expect(composer.dictation.stop).toHaveBeenCalledTimes(1);
+    expect(pill()).not.toHaveProperty("data-open");
+    expect(beside()).not.toHaveProperty("inert");
+  });
+
+  describe("pressing the microphone", () => {
+    const at = (clientX: number) => ({ button: 0, pointerId: 1, clientX });
+
+    async function pressFor(ms: number) {
+      const composer = await mountComposer();
+      await composer.textarea.setValue("Before");
+      const now = vi.spyOn(performance, "now").mockReturnValue(1000);
+      await composer.button().trigger("pointerdown", at(200));
+      await composer.send({ kind: "state", state: "listening" });
+      await composer.hear("mic-0", "hello");
+      now.mockReturnValue(1000 + ms);
+      return composer;
+    }
+
+    it("goes on listening after a click", async () => {
+      const composer = await pressFor(100);
+      await composer.button().trigger("pointerup", at(200));
+      await composer.button().trigger("click", { detail: 1 });
+      expect(composer.dictation.start).toHaveBeenCalledTimes(1);
+      expect(composer.dictation.stop).not.toHaveBeenCalled();
+
+      await composer.button().trigger("pointerdown", at(200));
+      await composer.button().trigger("pointerup", at(200));
+      await composer.button().trigger("click", { detail: 1 });
+      expect(composer.dictation.stop).toHaveBeenCalledTimes(1);
+    });
+
+    it("listens only while it is held", async () => {
+      const composer = await pressFor(900);
+      await composer.button().trigger("pointerup", at(190));
+      await composer.button().trigger("click", { detail: 1 });
+      expect(composer.dictation.stop).toHaveBeenCalledTimes(1);
+      expect(composer.text()).toBe("Before hello");
+    });
+
+    it("drops what was said when a held press slides left", async () => {
+      const composer = await pressFor(900);
+      await composer.button().trigger("pointermove", at(170));
+      expect(composer.dictation.cancel).not.toHaveBeenCalled();
+      await composer.button().trigger("pointermove", at(130));
+      expect(composer.dictation.cancel).toHaveBeenCalledTimes(1);
+      await composer.button().trigger("pointerup", at(130));
+      await composer.button().trigger("click", { detail: 1 });
+      await flushPromises();
+      expect(composer.text()).toBe("Before");
+      expect(composer.dictation.start).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it("greys words that may still change until they are final", async () => {
     const composer = await mountComposer();
     const draft = () => composer.wrapper.find('[data-slot="dictation-draft"]');

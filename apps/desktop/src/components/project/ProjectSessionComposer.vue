@@ -4,7 +4,6 @@ import type { Component, Ref } from "vue";
 import {
   ArrowRightIcon,
   ArrowUpIcon,
-  AudioLinesIcon,
   BrainCircuitIcon,
   ChevronDownIcon,
   CircleHelpIcon,
@@ -12,7 +11,6 @@ import {
   FileIcon,
   FolderIcon,
   HistoryIcon,
-  MicIcon,
   PlusIcon,
   AtSignIcon,
   SearchIcon,
@@ -88,12 +86,13 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
-import { Spinner } from "@/components/ui/spinner";
 import { useDictation } from "@/composables/useDictation";
+import { useHoldToTalk } from "@/composables/useHoldToTalk";
 import { useCollapseTransition } from "@/composables/useCollapseTransition";
 import { useModifierHold } from "@/composables/useModifierHold";
 import ProjectComposerOptimizeButton from "@/components/project/ProjectComposerOptimizeButton.vue";
 import ComposerDictationText from "@/components/project/ComposerDictationText.vue";
+import ComposerVoicePill from "@/components/project/ComposerVoicePill.vue";
 import ComposerKeycap from "@/components/project/ComposerKeycap.vue";
 import { useShortcutHints } from "@/composables/useShortcutHints";
 import {
@@ -882,6 +881,9 @@ const primaryAction = computed(() =>
           ? "steer"
           : "send",
 );
+const showsVoicePill = computed(() =>
+  ["dictate", "stop-dictation"].includes(primaryAction.value),
+);
 const primaryActionDisabled = computed(() =>
   primaryAction.value === "stop-dictation"
     ? dictationPhase.value === "finishing"
@@ -907,7 +909,11 @@ const dictationStatus = computed(() => {
 const dictationIsWaiting = computed(
   () => isDictating.value && dictationPhase.value !== "listening",
 );
-/** The ring around the button follows the voice. */
+/** The microphone opens into a pill while it gets ready and listens. */
+const isVoicePillOpen = computed(
+  () => isDictating.value && dictationPhase.value !== "finishing",
+);
+/** The pill's waveform follows the voice. */
 const dictationLevel = computed(() => levelHeight(dictation.level.value));
 const primaryActionLabel = computed(() => {
   switch (primaryAction.value) {
@@ -964,10 +970,30 @@ function finishDictationThen(then: () => void): boolean {
   return true;
 }
 
+let messageBeforeDictation = "";
+function startDictation(): void {
+  messageBeforeDictation = message.value;
+  void dictation.start();
+}
+
 function toggleDictation(): void {
   if (isDictating.value) void dictation.finish();
-  else if (canDictate.value) void dictation.start();
+  else if (canDictate.value) startDictation();
 }
+
+const holdToTalk = useHoldToTalk({
+  isActive: isDictating,
+  canStart: computed(
+    () => primaryAction.value === "dictate" && canDictate.value,
+  ),
+  start: startDictation,
+  stop: () => void dictation.finish(),
+  discard() {
+    dictation.cancel();
+    message.value = messageBeforeDictation;
+  },
+});
+const voicePillSlide = holdToTalk.slide;
 
 useEventListener(window, "keydown", (event: KeyboardEvent) => {
   if (
@@ -1288,10 +1314,13 @@ function handlePrimaryAction(): void {
   }
 }
 
+function handlePrimaryClick(event: MouseEvent): void {
+  if (!holdToTalk.endsPress(event)) handlePrimaryAction();
+}
+
 /** Clicking the microphone leaves the caret where dictation goes. */
 function keepCaretForDictation(event: MouseEvent): void {
-  if (["dictate", "stop-dictation"].includes(primaryAction.value))
-    event.preventDefault();
+  if (showsVoicePill.value) event.preventDefault();
 }
 
 function mergeAttachments(selected: readonly PineAttachment[]): void {
@@ -1850,47 +1879,57 @@ function handleRootSubmit(event: Event): void {
                 class="max-w-[50%] cursor-default self-end py-1.5 pr-2.5"
                 align="inline-end"
               >
-                <!-- In a session, Optimize prompt sits beside Send (or Stop
+                <!-- The voice pill opens over these: they fade out and
+                     leave it at least the room it needs. -->
+                <div
+                  data-slot="composer-action-neighbours"
+                  class="composer-action-neighbours flex min-w-0 items-center justify-end"
+                  :class="!props.sessionId && !showsProjectPicker && '-me-2'"
+                  :data-hidden="isVoicePillOpen || undefined"
+                  :inert="isVoicePillOpen"
+                >
+                  <!-- In a session, Optimize prompt sits beside Send (or Stop
                      and Steer while the agent works, for steering drafts); a
                      draft has it below, next to the approval mode. -->
-                <ProjectComposerOptimizeButton
-                  v-if="props.sessionId"
-                  placement="inline"
-                  :can-rewrite="canRewrite"
-                  :is-rewriting="isRewriting"
-                  :can-undo="promptBeforeRewrite !== null"
-                  @optimize="rewritePrompt"
-                  @undo="undoRewrite"
-                />
-                <!-- A draft still chooses its project right beside Send. -->
-                <ProjectTargetPicker
-                  v-if="showsProjectPicker"
-                  v-model:open="isProjectMenuOpen"
-                  :project-id="props.projectId"
-                  :allow-assistant="props.assistantTarget"
-                  :transition-name="
-                    isMovingProject ? PROJECT_MOVE_TRANSITION_NAME : undefined
-                  "
-                  @select="emit('selectProject', $event)"
-                >
-                  <template #shortcut>
-                    <Transition
-                      :css="false"
-                      @enter="menuShortcutTransition.onEnter"
-                      @leave="menuShortcutTransition.onLeave"
-                    >
-                      <KbdGroup
-                        v-if="modifierHeld"
-                        data-slot="project-menu-shortcut"
-                        class="shrink-0"
-                        aria-hidden="true"
+                  <ProjectComposerOptimizeButton
+                    v-if="props.sessionId"
+                    placement="inline"
+                    :can-rewrite="canRewrite"
+                    :is-rewriting="isRewriting"
+                    :can-undo="promptBeforeRewrite !== null"
+                    @optimize="rewritePrompt"
+                    @undo="undoRewrite"
+                  />
+                  <!-- A draft still chooses its project right beside Send. -->
+                  <ProjectTargetPicker
+                    v-if="showsProjectPicker"
+                    v-model:open="isProjectMenuOpen"
+                    :project-id="props.projectId"
+                    :allow-assistant="props.assistantTarget"
+                    :transition-name="
+                      isMovingProject ? PROJECT_MOVE_TRANSITION_NAME : undefined
+                    "
+                    @select="emit('selectProject', $event)"
+                  >
+                    <template #shortcut>
+                      <Transition
+                        :css="false"
+                        @enter="menuShortcutTransition.onEnter"
+                        @leave="menuShortcutTransition.onLeave"
                       >
-                        <Kbd>{{ modifierLabel }}</Kbd>
-                        <Kbd>.</Kbd>
-                      </KbdGroup>
-                    </Transition>
-                  </template>
-                </ProjectTargetPicker>
+                        <KbdGroup
+                          v-if="modifierHeld"
+                          data-slot="project-menu-shortcut"
+                          class="shrink-0"
+                          aria-hidden="true"
+                        >
+                          <Kbd>{{ modifierLabel }}</Kbd>
+                          <Kbd>.</Kbd>
+                        </KbdGroup>
+                      </Transition>
+                    </template>
+                  </ProjectTargetPicker>
+                </div>
                 <!-- Holding Cmd slides Dictate's shortcut in beside it. -->
                 <Transition
                   :css="false"
@@ -1898,11 +1937,7 @@ function handleRootSubmit(event: Event): void {
                   @leave="menuShortcutTransition.onLeave"
                 >
                   <KbdGroup
-                    v-if="
-                      modifierHeld &&
-                      (primaryAction === 'dictate' ||
-                        primaryAction === 'stop-dictation')
-                    "
+                    v-if="modifierHeld && primaryAction === 'dictate'"
                     data-slot="dictation-shortcut"
                     class="shrink-0"
                     aria-hidden="true"
@@ -1917,32 +1952,30 @@ function handleRootSubmit(event: Event): void {
                       data-slot="composer-primary-action"
                       class="size-[var(--session-composer-action-size)] shrink-0 rounded-full"
                       :class="
-                        dictationPhase === 'listening' &&
-                        'session-composer-listening'
-                      "
-                      :style="
-                        dictationPhase === 'listening'
-                          ? { '--dictation-level': dictationLevel }
-                          : undefined
+                        showsVoicePill && [
+                          'relative isolate z-[1] bg-transparent hover:bg-transparent',
+                          // Writing the last words disables it as the pill closes.
+                          isDictating && 'disabled:opacity-100',
+                        ]
                       "
                       size="icon-sm"
-                      :variant="
-                        primaryAction === 'stop-dictation'
-                          ? 'destructive'
-                          : 'default'
-                      "
+                      variant="default"
                       :data-action="primaryAction"
                       :disabled="primaryActionDisabled"
                       :aria-label="primaryActionLabel"
                       :aria-busy="dictationIsWaiting || undefined"
+                      v-on="holdToTalk.listeners"
                       @mousedown="keepCaretForDictation"
-                      @click="handlePrimaryAction"
+                      @click="handlePrimaryClick"
                     >
-                      <Spinner v-if="dictationIsWaiting" aria-hidden="true" />
-                      <AudioLinesIcon
-                        v-else-if="primaryAction === 'stop-dictation'"
+                      <ComposerVoicePill
+                        v-if="showsVoicePill"
+                        :open="isVoicePillOpen"
+                        :waiting="dictationIsWaiting"
+                        :level="dictationLevel"
+                        :slide="voicePillSlide"
+                        :cancel-distance="holdToTalk.cancelDistance"
                       />
-                      <MicIcon v-else-if="primaryAction === 'dictate'" />
                       <CornerDownRightIcon
                         v-else-if="primaryAction === 'steer'"
                       />
@@ -2344,6 +2377,8 @@ function handleRootSubmit(event: Event): void {
     var(--session-composer-control-height) / 2
   );
   --session-composer-control-inset: 0.375rem;
+  /* How far the open voice pill reaches left of the action button. */
+  --voice-pill-extra: 7rem;
   --session-composer-attachment-radius: calc(
     var(--session-composer-control-radius) -
       var(--session-composer-control-inset)
@@ -2354,11 +2389,25 @@ function handleRootSubmit(event: Event): void {
   );
 }
 
-/* A ring that grows with the voice, inside the text box's inset. */
-.session-composer-listening {
-  box-shadow: 0 0 0 calc(var(--dictation-level, 0) * 0.3rem)
-    color-mix(in oklab, var(--destructive) 22%, transparent);
-  transition: box-shadow 100ms ease-out;
+.composer-action-neighbours {
+  min-inline-size: 0;
+  transition:
+    min-inline-size 500ms var(--ease-out-expo),
+    opacity 200ms ease,
+    filter 200ms ease;
+}
+
+/* The gap before the button is part of the pill's room. */
+.composer-action-neighbours[data-hidden] {
+  min-inline-size: calc(var(--voice-pill-extra) - 0.5rem);
+  opacity: 0;
+  filter: blur(2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composer-action-neighbours {
+    transition-property: opacity;
+  }
 }
 
 .session-composer-context {
