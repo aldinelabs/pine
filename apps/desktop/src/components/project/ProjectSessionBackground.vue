@@ -24,7 +24,7 @@ const snows = isSnowSeason();
 const root = useTemplateRef<HTMLElement>("root");
 const primary = ref("#ffffff");
 const accent = ref("");
-const colors = computed(() => accentGradient(accent.value));
+const colors = computed(() => accentGradient(accent.value, colorScheme.value));
 function readColors(): void {
   if (!root.value) return;
   const style = getComputedStyle(root.value);

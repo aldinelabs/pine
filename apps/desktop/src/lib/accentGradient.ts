@@ -1,13 +1,23 @@
 /**
- * The lightness and chroma of Gradient ASCII's default colours (#1e3fd8,
- * #f6f8ff, #a5d8ff, #38bdf8). An accent gives them its hue.
+ * The lightness and chroma of Gradient ASCII's own colours: its defaults
+ * (#1e3fd8, #f6f8ff, #a5d8ff, #38bdf8) for dark mode and its demo's lighter
+ * set (#4f8ff7, #e8f0ff, #b4d0ff, #7cb4fb) for light mode, where the dark
+ * one turns murky. An accent gives them its hue.
  */
-const STOPS = [
-  { lightness: 0.463, chroma: 0.233 },
-  { lightness: 0.98, chroma: 0.01 },
-  { lightness: 0.86, chroma: 0.076 },
-  { lightness: 0.754, chroma: 0.139 },
-] as const;
+const STOPS = {
+  dark: [
+    { lightness: 0.463, chroma: 0.233 },
+    { lightness: 0.98, chroma: 0.01 },
+    { lightness: 0.86, chroma: 0.076 },
+    { lightness: 0.754, chroma: 0.139 },
+  ],
+  light: [
+    { lightness: 0.658, chroma: 0.169 },
+    { lightness: 0.954, chroma: 0.022 },
+    { lightness: 0.853, chroma: 0.073 },
+    { lightness: 0.76, chroma: 0.119 },
+  ],
+} as const;
 
 /** How much of that chroma is shown, so the gradient stays a background. */
 const SATURATION = 0.66;
@@ -51,11 +61,14 @@ function toHex(rgb: number[]): string {
  * `oklch(L C H)`. A stop too vivid for sRGB at this hue gives up chroma, so
  * it keeps its hue and lightness; a grey accent gives greys.
  */
-export function accentGradient(accent: string): string[] {
+export function accentGradient(
+  accent: string,
+  colorScheme: keyof typeof STOPS,
+): string[] {
   const [, accentChroma = 0, hue = 0] = (
     /^oklch\(([^/)]+)/.exec(accent)?.[1].trim().split(/\s+/) ?? []
   ).map((part) => Number.parseFloat(part) || 0);
-  return STOPS.map(({ lightness, chroma }) => {
+  return STOPS[colorScheme].map(({ lightness, chroma }) => {
     let low = 0;
     let high = accentChroma > 0.001 ? chroma : 0;
     if (!inGamut(oklchToLinearRgb(lightness, high, hue))) {
