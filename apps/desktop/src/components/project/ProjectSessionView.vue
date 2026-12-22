@@ -1358,12 +1358,12 @@ async function handleDrop(event: DragEvent): Promise<void> {
 
         <!-- The welcome's words sit on the text box: they share its column,
              start where its rounded corner ends, and keep as far from it as
-             the controls below it do. -->
+             the text of the controls below it does. -->
         <Transition :css="false" @leave="leaveWelcomeOnSend">
           <div
             v-if="showsWelcome && !isAssistant"
             data-slot="session-welcome-words"
-            class="pointer-events-none absolute inset-x-0 bottom-0 mx-auto w-full max-w-[var(--session-composer-max-width)] px-[calc(var(--session-composer-gutter)+1.5rem)] pb-3"
+            class="pointer-events-none absolute inset-x-0 bottom-0 mx-auto w-full max-w-[var(--session-composer-max-width)] px-[calc(var(--session-composer-gutter)+1.5rem)] pb-4"
           >
             <div class="flex flex-wrap items-baseline gap-x-6 gap-y-1.5">
               <div class="flex items-baseline gap-2.5">
