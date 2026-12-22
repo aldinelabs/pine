@@ -99,6 +99,38 @@ export interface OctavoPlanUsage {
   limits?: OctavoPlanLimits;
 }
 
+/** Calendar days in the time zone, both included; Octavo takes at most 400. */
+export interface OctavoUsageHistoryRequest {
+  from: string;
+  to: string;
+  timeZone: string;
+}
+
+/** What one model used for one kind of work on one day. */
+export interface OctavoUsageRecord {
+  /** ISO time at which the day begins. */
+  start: string;
+  kind: OctavoUsageKind;
+  /** Null for a search or a page read, and when Octavo does not know. */
+  model: string | null;
+  requests: number;
+  /** With those from the cache. */
+  inputTokens: number;
+  cachedInputTokens: number;
+  outputTokens: number;
+  /** In US dollars; null where none is stated. Never to be set against the plan. */
+  cost: number | null;
+}
+
+export interface OctavoUsageHistory {
+  /** ISO time from when on there are records; null while there are none. */
+  since: string | null;
+  /** The oldest first; a day without use has none. */
+  records: OctavoUsageRecord[];
+  /** What to show for the models, by id. */
+  modelNames: Record<string, string>;
+}
+
 const REQUEST_TIMEOUT_MS = 15_000;
 /** Octavo collects the payment for an upgrade before it answers. */
 const PLAN_CHANGE_TIMEOUT_MS = 90_000;
@@ -158,6 +190,18 @@ export class OctavoClient {
     const usage = parsePlanUsage(await this.request("/v1/usage"));
     if (!usage) throw invalidResponse();
     return usage;
+  }
+
+  /** What the account used on each day of a range. */
+  async usageHistory(
+    range: OctavoUsageHistoryRequest,
+  ): Promise<OctavoUsageHistory> {
+    const query = new URLSearchParams({ ...range, interval: "day" });
+    const history = parseUsageHistory(
+      await this.request(`/v1/usage/history?${query}`),
+    );
+    if (!history) throw invalidResponse();
+    return history;
   }
 
   /** The address of a checkout for a first subscription. */
@@ -378,6 +422,68 @@ function parseBreakdown(value: unknown): OctavoUsageShare[] | undefined {
   return [...shares]
     .map(([kind, share]) => ({ kind, share }))
     .sort((a, b) => b.share - a.share);
+}
+
+/** Undefined when any of it is unreadable, as the sums would be wrong. */
+export function parseUsageHistory(
+  body: unknown,
+): OctavoUsageHistory | undefined {
+  if (
+    !isRecord(body) ||
+    !Array.isArray(body.items) ||
+    !Array.isArray(body.buckets)
+  )
+    return undefined;
+  const records: OctavoUsageRecord[] = [];
+  for (const bucket of body.buckets as unknown[]) {
+    const start = isRecord(bucket) ? isoTime(bucket.start) : undefined;
+    if (!isRecord(bucket) || !start || !Array.isArray(bucket.items))
+      return undefined;
+    for (const item of bucket.items as unknown[]) {
+      const record = parseUsageRecord(item, start);
+      if (!record) return undefined;
+      records.push(record);
+    }
+  }
+  return {
+    since: isoTime(body.since) ?? null,
+    records,
+    modelNames: Object.fromEntries(
+      (body.items as unknown[]).flatMap((item) => {
+        const model = isRecord(item) ? text(item.model) : undefined;
+        const name = isRecord(item) ? text(item.name) : undefined;
+        return model && name ? [[model, name]] : [];
+      }),
+    ),
+  };
+}
+
+function parseUsageRecord(
+  value: unknown,
+  start: string,
+): OctavoUsageRecord | undefined {
+  if (!isRecord(value) || !text(value.kind)) return undefined;
+  const { requests, inputTokens, cachedInputTokens, outputTokens } = value;
+  const cost = value.cost ?? null;
+  if (
+    !isCount(requests) ||
+    !isCount(inputTokens) ||
+    !isCount(cachedInputTokens) ||
+    !isCount(outputTokens) ||
+    (cost !== null &&
+      !(typeof cost === "number" && Number.isFinite(cost) && cost >= 0))
+  )
+    return undefined;
+  return {
+    start,
+    kind: USAGE_KINDS.find((known) => known === value.kind) ?? "other",
+    model: text(value.model) ?? null,
+    requests,
+    inputTokens,
+    cachedInputTokens: Math.min(cachedInputTokens, inputTokens),
+    outputTokens,
+    cost,
+  };
 }
 
 function parseSubscription(value: unknown): OctavoSubscription | null {

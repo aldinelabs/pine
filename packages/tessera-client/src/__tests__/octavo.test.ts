@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OctavoError, readOctavoError } from "../errors";
-import { createOctavoFetch, OctavoClient, parsePlanUsage } from "../octavo";
+import {
+  createOctavoFetch,
+  OctavoClient,
+  parsePlanUsage,
+  parseUsageHistory,
+} from "../octavo";
 import {
   FAKE_USAGE,
   octavoError,
@@ -226,6 +231,29 @@ describe("requests", () => {
     });
   });
 
+  it("asks for the history of a range by day", async () => {
+    const client = new OctavoClient(tessera.config.octavoUrl, octavoFetch());
+    const range = {
+      from: "2026-12-01",
+      to: "2026-12-22",
+      timeZone: "Asia/Shanghai",
+    };
+    tessera.behavior.octavo = () => ({
+      body: { since: null, items: [], buckets: [] },
+    });
+    await expect(client.usageHistory(range)).resolves.toEqual({
+      since: null,
+      records: [],
+      modelNames: {},
+    });
+    const url = new URL(tessera.requests.at(-1)!.path, "http://octavo");
+    expect(url.pathname).toBe("/v1/usage/history");
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      ...range,
+      interval: "day",
+    });
+  });
+
   it("previews and changes the plan, and never takes a riddle for no charge", async () => {
     const client = new OctavoClient(tessera.config.octavoUrl, octavoFetch());
     await expect(client.previewPlan("pro")).resolves.toEqual({
@@ -254,6 +282,58 @@ describe("requests", () => {
     await expect(client.changePlan("pro")).rejects.toMatchObject({
       code: "payment_failed",
     });
+  });
+
+  it("reads the history by day, and nothing from half an answer", () => {
+    const start = "2026-12-20T16:00:00.000Z";
+    const chat = {
+      kind: "chat",
+      model: "fish-1",
+      requests: 2,
+      inputTokens: 100,
+      cachedInputTokens: 60,
+      outputTokens: 5,
+      cost: 0.25,
+    };
+    const search = {
+      ...chat,
+      kind: "search",
+      model: null,
+      inputTokens: 0,
+      cachedInputTokens: 0,
+      outputTokens: 0,
+      cost: null,
+    };
+    const read = (...items: unknown[]) =>
+      parseUsageHistory({
+        since: start,
+        items: [
+          { ...chat, name: "Fish 1", share: 97 },
+          { ...search, name: null, share: 3 },
+        ],
+        buckets: [{ start, items }],
+      });
+    expect(read(chat, search, { ...chat, kind: "music", more: 1 })).toEqual({
+      since: start,
+      records: [
+        { start, ...chat },
+        { start, ...search },
+        { start, ...chat, kind: "other" },
+      ],
+      modelNames: { "fish-1": "Fish 1" },
+    });
+    for (const broken of [
+      { ...chat, requests: "2" },
+      { ...chat, inputTokens: undefined },
+      { ...chat, cost: -1 },
+      { ...chat, kind: undefined },
+      null,
+    ])
+      expect(read(chat, broken)).toBeUndefined();
+    expect(parseUsageHistory({ items: [] })).toBeUndefined();
+    expect(
+      parseUsageHistory({ items: [], buckets: [{ start: "soon", items: [] }] }),
+    ).toBeUndefined();
   });
 
   it("reads what the week was used for, and nothing from half an answer", () => {

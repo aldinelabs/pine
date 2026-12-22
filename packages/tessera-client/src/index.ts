@@ -32,6 +32,7 @@ export {
   OCTAVO_SESSION_HEADER,
   OctavoClient,
   parsePlanUsage,
+  parseUsageHistory,
   type AccessTokenSource,
   type OctavoAllowance,
   type OctavoAllowanceWindow,
@@ -41,7 +42,10 @@ export {
   type OctavoPlanUsage,
   type OctavoPrices,
   type OctavoSubscription,
+  type OctavoUsageHistory,
+  type OctavoUsageHistoryRequest,
   type OctavoUsageKind,
+  type OctavoUsageRecord,
   type OctavoUsageShare,
 } from "./octavo";
 export {
