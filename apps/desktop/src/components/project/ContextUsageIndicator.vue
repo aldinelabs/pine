@@ -426,7 +426,6 @@ async function compactContext(): Promise<void> {
           :decimals="1"
           :size="132"
           :thickness="9"
-          :bounce="0.35"
           :label="t('project.composer.contextUsage.label')"
           :unknown="t('project.composer.contextUsage.unknown')"
           :accent="isUsageHigh ? 'currentColor' : 'var(--primary)'"
