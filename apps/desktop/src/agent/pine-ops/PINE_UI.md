@@ -614,7 +614,8 @@ From top to bottom:
    - Todos: progress of the agent's task list, one line per task with its
      number and name; opens All todos. Completed
      tasks leave the card when the next turn starts; once every task is
-     completed, the card disappears when the turn ends. The dialog is
+     completed, the card disappears when the turn ends. They stay away when the
+     session is opened again; All todos keeps them. The dialog is
      a larger version of the card: full task numbers, names and progress labels
      on the left, with the same dependency graph on the right. Wrapped rows
      keep their graph nodes aligned. The heading stays visible while the list

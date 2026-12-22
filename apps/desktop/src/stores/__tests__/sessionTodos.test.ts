@@ -22,7 +22,7 @@ const replayed: TaskState = {
   nextId: 3,
 };
 
-async function resumedStore() {
+async function resumedStore(saved: object = { todos: replayed }) {
   let listener: ((event: PineAgentEvent) => void) | undefined;
   Object.defineProperty(window, "pine", {
     configurable: true,
@@ -30,7 +30,7 @@ async function resumedStore() {
       loadSessionMessages: vi.fn().mockResolvedValue({
         hasMore: false,
         messages: [],
-        todos: replayed,
+        ...saved,
       }),
       onSessionEvent: vi.fn((callback: (event: PineAgentEvent) => void) => {
         listener = callback;
@@ -76,6 +76,26 @@ describe("session todos", () => {
 
     expect(store.todos).toEqual(replayed);
     expect([...store.hiddenCompletedTodoIds]).toEqual([]);
+  });
+
+  it("keeps hidden what had left the card before the session was closed", async () => {
+    const { store } = await resumedStore({
+      todos: replayed,
+      hiddenTodoIds: [1],
+    });
+
+    expect([...store.hiddenCompletedTodoIds]).toEqual([1]);
+  });
+
+  it("keeps a fully completed list hidden in a session opened again", async () => {
+    const tasks = replayed.tasks.map((task) => ({
+      ...task,
+      status: "completed" as const,
+    }));
+    const { store } = await resumedStore({ todos: { tasks, nextId: 3 } });
+
+    expect(store.todos?.tasks).toHaveLength(2);
+    expect([...store.hiddenCompletedTodoIds]).toEqual([1, 2]);
   });
 
   it("replaces the list with each successful todo result", async () => {

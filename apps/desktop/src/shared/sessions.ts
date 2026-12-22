@@ -882,6 +882,8 @@ export interface LoadSessionMessagesResult {
    * first page because earlier pages may never be loaded.
    */
   todos?: TaskState;
+  /** Completed tasks that had left the Todos card; sent with `todos`. */
+  hiddenTodoIds?: number[];
 }
 
 export type ExportSessionRequest = ProjectSessionReference;

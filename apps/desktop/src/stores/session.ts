@@ -837,6 +837,13 @@ function createSessionState() {
     todos.value = next;
   }
 
+  /** The list of a saved session, without what had left the card already. */
+  function restoreTodos(saved: TaskState, hiddenIds: number[] = []): void {
+    setTodos(saved);
+    hiddenCompletedTodoIds.value = new Set(hiddenIds);
+    if (!isRunning.value) hideFinishedTodos();
+  }
+
   function hideCompletedTodos(): void {
     const completed = (todos.value?.tasks ?? []).filter(
       (task) => task.status === "completed",
@@ -898,6 +905,7 @@ function createSessionState() {
     todos,
     hiddenCompletedTodoIds,
     setTodos,
+    restoreTodos,
     hideCompletedTodos,
     hideFinishedTodos,
     indexOfMessage,
@@ -1308,7 +1316,8 @@ export const useSessionStore = defineStore("session", () => {
     state.outlineTurns = result.outlineTurns ?? {};
     state.earlierArtifacts = result.earlierArtifacts ?? [];
     // A live todo result that arrived during the load is newer.
-    if (result.todos && !state.todos) state.setTodos(result.todos);
+    if (result.todos && !state.todos)
+      state.restoreTodos(result.todos, result.hiddenTodoIds);
     state.hasEarlierMessages = result.hasMore;
     state.nextBefore = result.nextBefore;
     state.historyLoaded = true;
