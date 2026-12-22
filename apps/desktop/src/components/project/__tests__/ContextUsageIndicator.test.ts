@@ -1,8 +1,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
-import OctavoLimitsMenu from "@/components/octavo/OctavoLimitsMenu.vue";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useAppearanceStore } from "@/stores/appearance";
 import { useModelsStore } from "@/stores/models";
@@ -55,59 +54,26 @@ async function mountWithCost(
 }
 
 describe("ContextUsageIndicator", () => {
-  it("shows what an Aldine Account's conversation cost beside the plan's share", async () => {
+  it("tells the conversation's cost but not Octavo's usage", async () => {
     const { wrapper, store } = await mountWithCost(0.25);
-    useModelsStore().setSessionSelection("session-cost", {
-      providerId: "octavo-account",
-      modelId: "m1",
-    } as never);
-    const account = useAldineAccountStore();
-    account.status = { state: "signed-in" };
-    await flushPromises();
-    const section = wrapper.get('[data-testid="octavo-allowance-section"]');
-    expect(section.find('[data-slot="skeleton"]').exists()).toBe(true);
-    account.usage = {
-      plan: "pro",
-      windows: [
-        { id: "month", usedPercent: 20, resetsAt: null },
-        { id: "week", usedPercent: 63, resetsAt: "2027-01-04T00:00:00.000Z" },
-      ],
-      subscription: null,
-    };
-    await flushPromises();
-    expect(section.get('[data-testid="octavo-allowance-percent"]').text()).toBe(
-      "63%",
-    );
-    expect(section.text()).toContain("Weekly allowance · Resets");
-    expect(section.text()).not.toContain("Credits left");
-    account.usage = {
-      ...account.usage,
-      windows: [{ id: "week", usedPercent: 100, resetsAt: null }],
-      credits: 1_250,
-    };
-    await flushPromises();
-    expect(section.text()).toContain("Credits left: 1,250");
-    // Credits pay for what follows, so nothing here may stop it.
-    expect(store.isCostLimitReached("session-cost")).toBe(false);
-    expect(wrapper.get('[data-testid="cost-section"]').text()).toContain(
-      "$0.25",
-    );
-    expect(
-      wrapper.get('[data-testid="context-usage-trigger-cost"]').text(),
-    ).toBe("$0.25");
-    // The plan itself is told in shares and credits.
-    expect(section.text()).not.toContain("$");
-    expect(wrapper.find('[data-testid="octavo-section"]').exists()).toBe(false);
-
-    account.usage = {
-      plan: "free",
-      closed: true,
-      windows: [{ id: "week", usedPercent: 100, resetsAt: null }],
-      subscription: null,
-    };
-    await flushPromises();
-    expect(section.text()).toContain("Free is not open to new accounts");
-    expect(section.text()).not.toContain("100%");
+    const getOctavoUsage = vi.fn();
+    const usage = vi.fn();
+    Object.assign(window.pine, { getOctavoUsage, aldineAccount: { usage } });
+    useAldineAccountStore().status = { state: "signed-in" };
+    (wrapper.vm as unknown as { isOpen: boolean }).isOpen = true;
+    for (const providerId of ["octavo-account", "octavo"]) {
+      useModelsStore().setSessionSelection("session-cost", {
+        providerId,
+        modelId: "m1",
+      } as never);
+      await flushPromises();
+      expect(wrapper.text()).not.toContain("Octavo");
+      expect(wrapper.get('[data-testid="cost-section"]').text()).toContain(
+        "$0.25",
+      );
+    }
+    expect(getOctavoUsage).not.toHaveBeenCalled();
+    expect(usage).not.toHaveBeenCalled();
 
     store.setCostLimit("session-cost", 0.1);
     await flushPromises();
@@ -395,242 +361,5 @@ describe("ContextUsageIndicator", () => {
     } finally {
       appearanceStore.setShowCost(true);
     }
-  });
-
-  it("shows the Octavo limit only while the conversation uses Octavo", async () => {
-    const { wrapper } = await mountWithCost(0.25);
-    const getOctavoUsage = vi.fn().mockResolvedValue({
-      status: "ready",
-      usage: { spent: 12.5, limit: 50, resetAt: "2027-01-15T12:00:00.000Z" },
-    });
-    Object.assign(window.pine, { getOctavoUsage });
-    const select = (providerId: string) =>
-      useModelsStore().setSessionSelection("session-cost", {
-        providerId,
-        modelId: "GPT-6.3 Astra",
-        thinkingLevel: "high",
-      });
-
-    select("openai");
-    (wrapper.vm as unknown as { isOpen: boolean }).isOpen = true;
-    await flushPromises();
-    expect(wrapper.find('[data-testid="octavo-section"]').exists()).toBe(false);
-    expect(getOctavoUsage).not.toHaveBeenCalled();
-
-    select("octavo");
-    await flushPromises();
-    expect(getOctavoUsage).toHaveBeenCalledOnce();
-    expect(wrapper.get('[data-testid="octavo-usage-amount"]').text()).toMatch(
-      /\$12\.50\s*\/\s*\$50\.00/,
-    );
-    expect(wrapper.get('[data-testid="octavo-section"]').text()).toContain(
-      "Resets Jan 15",
-    );
-  });
-
-  describe("Octavo's limits by model", () => {
-    beforeEach(() => {
-      vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-31T12:00") });
-    });
-    afterEach(() => {
-      vi.useRealTimers();
-    });
-
-    const modelBudgets = [
-      {
-        model: "model-a",
-        limit: 10,
-        spent: 2.5,
-        remaining: 7.5,
-        resetAt: "2027-02-20T12:00:00.000Z",
-      },
-      { model: "model-b", limit: 5, spent: 5, remaining: 0 },
-    ];
-    const key = { spent: 12.5, resetAt: "2027-01-15T12:00:00.000Z" };
-
-    async function mountWithUsage(usage: object, modelId: string) {
-      const { wrapper } = await mountWithCost(0.25);
-      Object.assign(window.pine, {
-        getOctavoUsage: vi.fn().mockResolvedValue({ status: "ready", usage }),
-      });
-      const select = async (id: string) => {
-        useModelsStore().setSessionSelection("session-cost", {
-          providerId: "octavo",
-          modelId: id,
-          thinkingLevel: "high",
-        });
-        await flushPromises();
-      };
-      (wrapper.vm as unknown as { isOpen: boolean }).isOpen = true;
-      await select(modelId);
-      const section = wrapper.get('[data-testid="octavo-section"]');
-      return {
-        section,
-        select,
-        amount: () =>
-          section
-            .get('[data-testid="octavo-usage-amount"]')
-            .text()
-            .replace(/\s+/g, " "),
-        details: () => {
-          const line = section.find('[data-testid="octavo-usage-details"]');
-          return line.exists() ? line.text() : null;
-        },
-        menu: () => section.findComponent(OctavoLimitsMenu),
-      };
-    }
-
-    it("shows the used amount and limit of the conversation's model", async () => {
-      const { section, select, amount, details, menu } = await mountWithUsage(
-        { ...key, limit: null, modelBudgets },
-        "model-a",
-      );
-      expect(amount()).toBe("$2.50 / $10.00");
-      expect(details()).toBe("Current model · Resets Feb 20");
-      // The stubbed submenu is always open: its bars, and the row's own.
-      expect(section.findAll('[data-slot="progress"]')).toHaveLength(3);
-      // The whole section opens the limits, its bar and details included.
-      const trigger = section.get(
-        '[data-testid="octavo-model-budgets-trigger"]',
-      );
-      expect(trigger.find('[data-slot="octavo-usage-bar"]').exists()).toBe(
-        true,
-      );
-      expect(trigger.text()).toContain("Current model · Resets Feb 20");
-      expect(menu().props("total")).toBeUndefined();
-
-      await select("model-b");
-      expect(amount()).toBe("$5.00 / $5.00");
-      expect(details()).toBe("Current model");
-      expect(
-        section.get('[data-testid="octavo-usage-amount"]').classes(),
-      ).toContain("text-destructive");
-    });
-
-    it("shows the limit a model shares under a pattern", async () => {
-      const { amount, details } = await mountWithUsage(
-        {
-          ...key,
-          limit: null,
-          modelBudgets: [{ model: "gpt-*", limit: 8, spent: 3, remaining: 5 }],
-        },
-        "gpt-x",
-      );
-      expect(amount()).toBe("$3.00 / $8.00");
-      expect(details()).toBe("Current model");
-    });
-
-    it("shows only the key's amount for a model without a limit", async () => {
-      const { section, amount, details, menu } = await mountWithUsage(
-        { ...key, limit: null, modelBudgets },
-        "model-c",
-      );
-      expect(amount()).toBe("$12.50");
-      expect(details()).toBeNull();
-      expect(section.findAll('[data-slot="progress"]')).toHaveLength(2);
-      expect(menu().exists()).toBe(true);
-    });
-
-    it("shows whichever limit is used most", async () => {
-      const { select, amount, details, menu } = await mountWithUsage(
-        { ...key, limit: 50, modelBudgets },
-        "model-a",
-      );
-      // Both a quarter used: the key's own comes first.
-      expect(amount()).toBe("$12.50 / $50.00");
-      expect(details()).toBe("Whole key · Resets Jan 15");
-      expect(menu().props("total")).toBeUndefined();
-
-      await select("model-b");
-      expect(amount()).toBe("$5.00 / $5.00");
-      expect(menu().props("total")).toMatchObject({
-        spent: 12.5,
-        limit: 50,
-        remaining: 37.5,
-      });
-
-      await select("model-c");
-      expect(amount()).toBe("$12.50 / $50.00");
-      expect(details()).toBe("Resets Jan 15");
-    });
-
-    it("shows the key's own limit once that is used up", async () => {
-      const { amount, details } = await mountWithUsage(
-        { ...key, limit: 12.5, modelBudgets },
-        "model-a",
-      );
-      expect(amount()).toBe("$12.50 / $12.50");
-      expect(details()).toBe("Whole key · Resets Jan 15");
-    });
-
-    const budgetWindows = [
-      {
-        resetPeriod: "5h",
-        limit: 5,
-        spent: 1,
-        remaining: 4,
-        resetAt: new Date("2026-12-31T15:30").toISOString(),
-      },
-      { resetPeriod: "7d", limit: 20, spent: 10, remaining: 10 },
-    ];
-
-    it("shows the most used window of a key without a total", async () => {
-      const { amount, details, menu } = await mountWithUsage(
-        { ...key, limit: null, budgetWindows },
-        "model-a",
-      );
-      expect(amount()).toBe("$10.00 / $20.00");
-      expect(details()).toBe("Limit window: 7 days");
-      expect(menu().props("windows")).toHaveLength(2);
-    });
-
-    it("does not open a menu that only repeats the one window", async () => {
-      const { amount, details, menu } = await mountWithUsage(
-        { ...key, limit: null, budgetWindows: budgetWindows.slice(0, 1) },
-        "model-a",
-      );
-      expect(amount()).toBe("$1.00 / $5.00");
-      // Within a day the time says it, and shortly.
-      expect(details()).toMatch(/^Limit window: 5 hours · Resets 3:30\sPM$/);
-      expect(menu().exists()).toBe(false);
-    });
-
-    it("shows a used-up window before a total or a model's limit", async () => {
-      const [first, second] = budgetWindows;
-      const { amount, details, menu } = await mountWithUsage(
-        {
-          ...key,
-          limit: 50,
-          modelBudgets,
-          budgetWindows: [first, { ...second, spent: 20, remaining: 0 }],
-        },
-        "model-a",
-      );
-      expect(amount()).toBe("$20.00 / $20.00");
-      expect(details()).toBe("Limit window: 7 days");
-      expect(menu().props("total")).toMatchObject({ limit: 50 });
-    });
-
-    it("compares windows with the total and the model's limit", async () => {
-      const { amount, select, menu } = await mountWithUsage(
-        { ...key, limit: 50, modelBudgets, budgetWindows },
-        "model-a",
-      );
-      expect(amount()).toBe("$10.00 / $20.00");
-      expect(menu().props("total")).toMatchObject({ limit: 50 });
-      await select("model-b");
-      // Used up, like no other.
-      expect(amount()).toBe("$5.00 / $5.00");
-      expect(menu().props("windows")).toHaveLength(2);
-    });
-
-    it("has nothing to open without limits by model", async () => {
-      const { amount, menu } = await mountWithUsage(
-        { spent: 3, limit: null },
-        "model-a",
-      );
-      expect(amount()).toBe("$3.00 / No limit");
-      expect(menu().exists()).toBe(false);
-    });
   });
 });

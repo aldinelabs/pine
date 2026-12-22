@@ -240,7 +240,6 @@ export default {
       modelLimits: "Limits by model",
       otherModels: "Models not listed here have no limit of their own.",
       wholeKey: "Whole key",
-      currentModel: "Current model",
       rateLimits: "Rate limits",
       requestsPerMinute: "{count} requests per minute",
       tokensPerMinute: "{count} tokens per minute",
@@ -2022,7 +2021,6 @@ export default {
           "YOLO is on. It lifts every permission limit, which can lead to irreversible data loss.",
       },
       contextUsage: {
-        octavo: "Octavo usage",
         label: "Context usage",
         usedTokens: "Tokens used",
         contextWindow: "Context window",

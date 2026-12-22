@@ -244,7 +244,6 @@ export default {
       modelLimits: "Лимиты по моделям",
       otherModels: "У моделей, которых здесь нет, нет отдельного лимита.",
       wholeKey: "Весь ключ",
-      currentModel: "Текущая модель",
       rateLimits: "Ограничения частоты",
       requestsPerMinute: "Запросов в минуту: {count}",
       tokensPerMinute: "Токенов в минуту: {count}",
@@ -2036,7 +2035,6 @@ export default {
           "YOLO включён. Он снимает все ограничения на разрешения, что может привести к необратимой потере данных.",
       },
       contextUsage: {
-        octavo: "Использование Octavo",
         label: "Использование контекста",
         usedTokens: "Использовано токенов",
         contextWindow: "Окно контекста",

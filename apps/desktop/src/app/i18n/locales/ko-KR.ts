@@ -240,7 +240,6 @@ export default {
       modelLimits: "모델별 한도",
       otherModels: "여기에 없는 모델에는 별도 한도가 없습니다.",
       wholeKey: "키 전체",
-      currentModel: "현재 모델",
       rateLimits: "속도 제한",
       requestsPerMinute: "분당 요청 {count}회",
       tokensPerMinute: "분당 토큰 {count}개",
@@ -2010,7 +2009,6 @@ export default {
           "YOLO를 켰습니다. 모든 권한 제한이 해제되며, 되돌릴 수 없는 데이터 손실로 이어질 수 있습니다.",
       },
       contextUsage: {
-        octavo: "Octavo 사용량",
         label: "컨텍스트 사용량",
         usedTokens: "사용한 토큰",
         contextWindow: "컨텍스트 윈도우",

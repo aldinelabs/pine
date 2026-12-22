@@ -247,7 +247,6 @@ export default {
       otherModels:
         "Los modelos que no aparecen aquí no tienen un límite propio.",
       wholeKey: "Toda la clave",
-      currentModel: "Modelo actual",
       rateLimits: "Límites de frecuencia",
       requestsPerMinute: "{count} solicitudes por minuto",
       tokensPerMinute: "{count} tokens por minuto",
@@ -2057,7 +2056,6 @@ export default {
           "YOLO está activado. Elimina todas las restricciones de permisos, lo que puede causar una pérdida de datos irreversible.",
       },
       contextUsage: {
-        octavo: "Uso de Octavo",
         label: "Uso del contexto",
         usedTokens: "Tokens usados",
         contextWindow: "Ventana de contexto",

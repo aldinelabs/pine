@@ -243,7 +243,6 @@ export default {
       modelLimits: "モデル別の上限",
       otherModels: "ここにないモデルには個別の上限はありません。",
       wholeKey: "キー全体",
-      currentModel: "現在のモデル",
       rateLimits: "レート制限",
       requestsPerMinute: "1 分あたり {count} リクエスト",
       tokensPerMinute: "1 分あたり {count} トークン",
@@ -2035,7 +2034,6 @@ export default {
           "YOLO を有効にしました。すべての権限制限が解除され、元に戻せないデータ損失につながる可能性があります。",
       },
       contextUsage: {
-        octavo: "Octavo の使用量",
         label: "コンテキスト使用量",
         usedTokens: "使用トークン数",
         contextWindow: "コンテキストウィンドウ",

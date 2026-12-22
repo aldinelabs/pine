@@ -229,7 +229,6 @@ export default {
       modelLimits: "各模型限額",
       otherModels: "未列出的模型不單獨限額。",
       wholeKey: "整個金鑰",
-      currentModel: "目前模型",
       rateLimits: "頻率限制",
       requestsPerMinute: "每分鐘 {count} 次請求",
       tokensPerMinute: "每分鐘 {count} 個 token",
@@ -1918,7 +1917,6 @@ export default {
           "已啟用“幹就完了”。它會關閉一切許可權約束，可能造成不可逆的資料損失。",
       },
       contextUsage: {
-        octavo: "Octavo 用量",
         label: "上下文佔用",
         usedTokens: "已用 Token",
         contextWindow: "上下文視窗",

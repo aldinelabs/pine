@@ -1026,32 +1026,12 @@ From top to bottom:
      stops the running session and blocks new prompts until the limit is raised
      or cleared; it can be set before a session starts. The notice that says
      so has "Learn why" (with Guide buttons on), which opens the tokens and
-     cost step of "Context and tokens". While the conversation's model comes
-     from Octavo with a key, an "Octavo usage" section follows: what the Octavo key has
-     used / its limit (or "No limit"), a bar, and the date it resets. It
-     counts everything the key was used for, not just this conversation.
-     When several limits apply to the conversation (the key's total, its limit
-     windows and the limit of the conversation's model), the section shows the
-     one with the largest share used, and names it below the bar: "Whole key",
-     "Limit window: 5 hours" or "Current model". Beside the name stands the next
-     reset, as a time within 24 hours and otherwise as a date; resting the mouse
-     on it shows the full time and how often it resets. When the key has limits
-     by model or limit windows the section does not already show, it has an
-     arrow and opens them beside it (above it on a phone): "Limit windows" and
-     "Limits by model", the same lists as in Settings › Octavo, below "Whole
-     key" with the total limit when the section shows another. Resting the mouse anywhere on the section opens it, as do
-     a click or tap, Enter and Space; Esc closes it. If the key has only
-     limits by model and the conversation's model has none, the section shows just
-     what the key has used, without "No limit", a bar or a reset date.
-     While the model comes from "Octavo (Aldine Account)" instead, "Octavo
-     usage" is for the plan: the share used of the
-     allowance nearest to its end, a bar, its name and when it resets, and
-     "Credits left" when there are Usage Credits, without an amount of money
-     or an arrow. The conversation's cost and its limit work as with any
+     cost step of "Context and tokens". The popover does not show Octavo's own usage: the
+     plan's is in the sidebar's account row and Settings › Octavo, a key's in
+     Settings › Octavo. With a model from Octavo the conversation's cost and its limit work as with any
      other model: Octavo states what each reply cost, at the list price of the
      model's maker, which is also what counts towards the plan or the credits.
-     It is not charged on top. A reply that was cut off adds no cost here. When the figures cannot be read, the
-     sign-in has ended or Free is closed, it says so there.
+     It is not charged on top. A reply that was cut off adds no cost here.
      With Guide buttons on, the popover starts with an item above a divider,
      "How context works", which closes it and opens the "Context and tokens"
      guide.
@@ -1761,8 +1741,7 @@ the user opens themselves do not pulse.
     id Octavo uses when none is known. A name with `*`, such as `gpt-*`, is one
     limit shared by every model it fits. If the key has only such limits,
     Remaining says "No total limit; see the limits by model below" and Next
-    reset says "Resets by model". Every Octavo bar, here and in the context
-    popover, has a thin vertical line at the projected use, which is what even
+    reset says "Resets by model". Every Octavo bar has a thin vertical line at the projected use, which is what even
     use would come to by now in the limit's reset period: a bar that ends
     before the line is behind that pace, one that goes past it is ahead. The
     bar turns red when the limit is used up. Without a known reset date there

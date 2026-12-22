@@ -247,7 +247,6 @@ export default {
       otherModels:
         "Les modèles absents de cette liste n’ont pas de limite propre.",
       wholeKey: "Clé entière",
-      currentModel: "Modèle actuel",
       rateLimits: "Limites de débit",
       requestsPerMinute: "{count} requêtes par minute",
       tokensPerMinute: "{count} jetons par minute",
@@ -2064,7 +2063,6 @@ export default {
           "YOLO est activé. Ce mode lève toutes les restrictions d'autorisation, ce qui peut entraîner une perte de données irréversible.",
       },
       contextUsage: {
-        octavo: "Utilisation d’Octavo",
         label: "Utilisation du contexte",
         usedTokens: "Tokens utilisés",
         contextWindow: "Fenêtre de contexte",
