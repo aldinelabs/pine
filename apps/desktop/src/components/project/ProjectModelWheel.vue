@@ -97,11 +97,25 @@ const modelRing = computed(() => ring(outward.value, 20, 36));
 const effortRing = computed(() =>
   ring(outward.value - effortWidth.value, EFFORT_FONT_SIZE, 30),
 );
+/** How far beyond the options' edge the backdrop stays solid, and reaches. */
+const BACKDROP_SOLID = 40;
+const BACKDROP_REACH = 560;
+/** Eased at both ends, so that no edge shows. */
+const BACKDROP_STOPS = Array.from({ length: 11 }, (_, index) => {
+  const share = index / 10;
+  return { share, opacity: 1 - share * share * (3 - 2 * share) };
+});
 /** Keeps what lies behind from showing through, in the wheels' own shape. */
 const backdrop = computed(() => {
-  const edge = RADIUS + outward.value;
-  return `radial-gradient(circle at calc(100% + ${RADIUS - INSET}px) 50%, var(--background) ${edge + 90}px, transparent ${edge + 300}px)`;
+  const start = RADIUS + outward.value + BACKDROP_SOLID;
+  const stops = BACKDROP_STOPS.map(
+    ({ share, opacity }) =>
+      `color-mix(in oklab, var(--background) ${(opacity * 100).toFixed(1)}%, transparent) ${start + share * (BACKDROP_REACH - BACKDROP_SOLID)}px`,
+  );
+  return `radial-gradient(circle at calc(100% + ${RADIUS - INSET}px) 50%, ${stops.join(", ")})`;
 });
+/** The wheels' own width; the backdrop beyond it lets the pointer through. */
+const wheelWidth = computed(() => `${352 + outward.value}px`);
 const smoothing = instant ? 1 : 90;
 </script>
 
@@ -112,8 +126,8 @@ const smoothing = instant ? 1 : 90;
       ref="panel"
       data-slot="model-wheel"
       aria-hidden="true"
-      class="model-wheel absolute inset-y-0 right-0 z-10 max-w-full overflow-hidden"
-      :style="{ width: `${352 + outward}px` }"
+      class="model-wheel pointer-events-none absolute inset-y-0 right-0 z-10 max-w-full overflow-hidden"
+      :style="{ width: `${INSET + BACKDROP_REACH + outward}px` }"
       @wheel="scroll"
       @pointerenter="hold(true)"
       @pointerleave="hold(false)"
@@ -123,7 +137,8 @@ const smoothing = instant ? 1 : 90;
         v-slot="{ item }"
         v-model:position="modelPosition"
         data-slot="model-wheel-models"
-        class="absolute! inset-0"
+        class="pointer-events-auto absolute! inset-y-0 right-0 left-auto! max-w-full"
+        :style="{ width: wheelWidth }"
         side="right"
         text-color="var(--muted-foreground)"
         active-color="var(--foreground)"
@@ -150,7 +165,7 @@ const smoothing = instant ? 1 : 90;
         v-slot="{ item, selected }"
         v-model:position="effortPosition"
         data-slot="model-wheel-efforts"
-        class="absolute! inset-y-0 right-0 left-auto!"
+        class="pointer-events-auto absolute! inset-y-0 right-0 left-auto!"
         :style="{
           width: `${effortWidth + INSET}px`,
           opacity: shown,
