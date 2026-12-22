@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PineCore } from "../../pineCore";
 import type { PineProject } from "../../../../shared/projects";
+import { SESSION_EVENT_CHANNEL } from "../../../../shared/agent";
 import { TEMPORARY_WORKSPACE_PROJECT_ID } from "../../../../shared/projects";
 import {
   LIST_ALL_RECENT_SESSIONS_CHANNEL,
@@ -341,26 +342,29 @@ describe("answerSessionOperation", () => {
     expect(prompt).not.toHaveBeenCalled();
   });
 
-  it("refuses a project another window holds", async () => {
-    const { core, prompt } = fixture({ owner: 9 });
+  it("starts a session in a project another window holds too", async () => {
+    const { core, prompt } = fixture({ holders: [9, 7], sharing: [9] });
 
-    await expect(
-      answerSessionOperation(core, requester, {
-        op: "start",
-        relation: "sibling",
-        projectId,
-        message: "Go",
-        approvalMode: "auto-approve",
-        locale: "en-US",
-      }),
-    ).rejects.toThrow("another Pine window");
-    expect(prompt).not.toHaveBeenCalled();
+    await answerSessionOperation(core, requester, {
+      op: "start",
+      relation: "sibling",
+      projectId,
+      message: "Go",
+      approvalMode: "auto-approve",
+      locale: "en-US",
+    });
+
+    expect(prompt).toHaveBeenCalledWith(
+      7,
+      expect.objectContaining({ message: "Go" }),
+      { focus: false },
+    );
   });
 
-  it("starts a sub-session in a window's own temporary workspace beside another window's", async () => {
+  it("starts a sub-session in the temporary workspace two windows share", async () => {
     const { core, prompt } = fixture({
       holders: [7, 9],
-      sharing: [],
+      sharing: [9],
       inTemporaryWorkspace: true,
     });
 
@@ -1151,8 +1155,34 @@ it("tells browsers, and no desktop window, that a session was read", () => {
   expect(() => read({ clientId: 7 }, { sessionId: "../x" })).toThrow();
 });
 
+it("tells the other windows, not itself, what a window read", () => {
+  const handlers = new Map<string, (...args: unknown[]) => unknown>();
+  const sendClientEvent = vi.fn();
+  registerSessionRequests({
+    web: { publishSession: vi.fn() },
+    runtimes: { clientsOfSession: vi.fn().mockReturnValue([-2, 7, 9]) },
+    sendClientEvent,
+    handle: (channel: string, handler: (...args: unknown[]) => unknown) =>
+      handlers.set(channel, handler),
+  } as unknown as PineCore);
+  const read = handlers.get(READ_SESSION_CHANNEL)!;
+
+  read({ clientId: 7, source: "desktop" }, { sessionId: filedSession });
+  expect(sendClientEvent).toHaveBeenCalledExactlyOnceWith(
+    9,
+    SESSION_EVENT_CHANNEL,
+    { type: "session-read", sessionId: filedSession },
+  );
+
+  read({ clientId: -1, source: "web" }, { sessionId: filedSession });
+  expect(sendClientEvent).toHaveBeenCalledOnce();
+});
+
 describe("resuming a session", () => {
-  function resumeWith(activity: "running" | "awaiting-approval" | "idle") {
+  function resumeWith(
+    activity: "running" | "awaiting-approval" | "idle",
+    pending: object[] = [],
+  ) {
     const handlers = new Map<string, (...args: unknown[]) => unknown>();
     const summary = {
       id: requester.sessionId,
@@ -1163,7 +1193,10 @@ describe("resuming a session", () => {
     };
     const core = {
       repository: { get: vi.fn().mockResolvedValue({ id: projectId }) },
-      runtimes: { resume: vi.fn().mockResolvedValue({ session: summary }) },
+      runtimes: {
+        resume: vi.fn().mockResolvedValue({ session: summary }),
+        pendingInteractionsOf: vi.fn().mockReturnValue(pending),
+      },
       automations: { runSessions: vi.fn().mockResolvedValue(new Map()) },
       wechat: { originOf: vi.fn().mockReturnValue(undefined) },
       sessionActivity: vi.fn().mockReturnValue(activity),
@@ -1188,7 +1221,16 @@ describe("resuming a session", () => {
     });
   });
 
+  it("hands the window what the session already waits for", async () => {
+    const request = { type: "approval-request", requestId: "approval" };
+    await expect(
+      resumeWith("awaiting-approval", [request]),
+    ).resolves.toMatchObject({ waitingFor: [request] });
+  });
+
   it("leaves an idle session's reply unchanged", async () => {
-    await expect(resumeWith("idle")).resolves.not.toHaveProperty("running");
+    const reply = await resumeWith("idle");
+    expect(reply).not.toHaveProperty("running");
+    expect(reply).not.toHaveProperty("waitingFor");
   });
 });

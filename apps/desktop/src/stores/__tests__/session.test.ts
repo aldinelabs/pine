@@ -242,6 +242,69 @@ describe("session store", () => {
     expect(store.isRunning).toBe(false);
   });
 
+  it("shows an approval requested before this window joined, once", async () => {
+    let listener: ((event: PineAgentEvent) => void) | undefined;
+    const request = {
+      type: "approval-request",
+      requestId: "approval",
+      sessionId: session.id,
+      toolCallId: "call",
+      toolName: "bash",
+      trigger: "policy",
+    } as unknown as PineAgentEvent;
+    Object.defineProperty(window, "pine", {
+      configurable: true,
+      value: {
+        loadSessionMessages: vi.fn().mockResolvedValue({
+          hasMore: false,
+          messages: [
+            {
+              id: "m1",
+              role: "assistant",
+              createdAt: session.createdAt,
+              text: "",
+              blocks: [
+                {
+                  type: "toolCall",
+                  toolCall: { id: "call", name: "bash", status: "pending" },
+                },
+              ],
+            },
+          ],
+        }),
+        resumeSession: vi.fn().mockResolvedValue({
+          session,
+          running: true,
+          waitingFor: [request],
+        }),
+        onSessionEvent: vi.fn((callback) => {
+          listener = callback;
+          return () => undefined;
+        }),
+      },
+    });
+    const store = useSessionStore();
+    store.connectAgentEvents();
+
+    await store.resume(PROJECT_ID, session.id);
+
+    expect(store.pendingApprovals).toHaveLength(1);
+    expect(store.messages[0]?.blocks[0]).toMatchObject({
+      toolCall: { approval: { state: "awaiting-user" } },
+    });
+
+    // The other window answers it.
+    listener?.({
+      type: "approval-decided",
+      sessionId: session.id,
+      requestId: "approval",
+      toolCallId: "call",
+      verdict: "approved",
+      decidedBy: "user",
+    } as unknown as PineAgentEvent);
+    expect(store.pendingApprovals).toHaveLength(0);
+  });
+
   it("leaves a resumed idle session idle", async () => {
     Object.defineProperty(window, "pine", {
       configurable: true,

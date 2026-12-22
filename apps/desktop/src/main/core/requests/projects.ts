@@ -16,7 +16,6 @@ import {
   isTemporaryWorkspace,
   type DeleteProjectResult,
   type ListProjectsResult,
-  type OpenProjectResult,
   type AgentProjectFolder,
   type PineProject,
   type ProjectFolderInput,
@@ -354,76 +353,19 @@ export function registerProjectRequests(core: PineCore): void {
 
   core.handle(
     OPEN_PROJECT_CHANNEL,
-    async (context, request: unknown): Promise<OpenProjectResult> => {
+    async (context, request: unknown): Promise<ProjectResult> => {
       const { id } = ProjectIdRequestSchema.parse(request);
-      // Opening again must not restart a runtime the client already holds.
-      if (runtimes.isOpen(context.clientId, id)) {
-        return { opened: true, project: await repository.open(id) };
-      }
-      const holders = runtimes
-        .clientsOfProject(id)
-        .filter((clientId) => clientId !== context.clientId);
-      // Every window needs the temporary workspace for new drafts, so it is the
-      // one project several windows may hold; its sessions stay single-window.
-      const otherHolders = isTemporaryWorkspace(id) ? [] : holders;
-      // A window hands the project to the window that already holds it.
-      if (
-        context.source === "desktop" &&
-        otherHolders.some((clientId) => core.host.focusClient(clientId))
-      ) {
-        return { opened: false, project: await repository.open(id) };
-      }
-      // The browser interface attaches beside windows rather than taking over,
-      // and a window attaches beside an interface that is not a window, such
-      // as the browser or WeChat, so the sessions it runs keep going.
-      if (context.source === "web" || holders.some(isVirtualClient)) {
-        const project = await repository.open(id);
-        await runtimes.share(
-          context.clientId,
-          project,
-          repository.dataPaths(id),
-        );
-        return { opened: true, project };
-      }
-      // Holders left without a window, such as a crashed renderer. An interface
-      // that is not a window is never one of them.
-      for (const clientId of otherHolders)
-        if (!isVirtualClient(clientId)) await runtimes.dispose(clientId);
-
-      const pendingKey = isTemporaryWorkspace(id)
-        ? `${id}:${context.clientId}`
-        : id;
-      const pending = core.pendingProjectOpens.get(pendingKey);
-      if (pending) {
-        if (
-          pending.clientId !== context.clientId &&
-          core.host.focusClient(pending.clientId)
-        ) {
-          return { opened: false, project: await pending.promise };
-        }
-        return { opened: true, project: await pending.promise };
-      }
-
-      const opening = (async (): Promise<PineProject> => {
-        const project = await repository.open(id);
-        await runtimes.open(
-          context.clientId,
-          project,
-          repository.dataPaths(id),
-        );
-        return project;
-      })();
-      core.pendingProjectOpens.set(pendingKey, {
-        promise: opening,
-        clientId: context.clientId,
-      });
-      try {
-        return { opened: true, project: await opening };
-      } finally {
-        if (core.pendingProjectOpens.get(pendingKey)?.promise === opening) {
-          core.pendingProjectOpens.delete(pendingKey);
-        }
-      }
+      const project = await repository.open(id);
+      // Every interface joins the one runtime of a project, so the same
+      // project can be used in several windows at once, and opening it again
+      // never restarts the sessions it runs.
+      await runtimes.share(context.clientId, project, repository.dataPaths(id));
+      // Windows that are gone without having released it. An interface that
+      // is not a window is never one of them.
+      for (const clientId of runtimes.clientsOfProject(id))
+        if (!isVirtualClient(clientId) && !core.host.hasClient(clientId))
+          await runtimes.dispose(clientId);
+      return { project };
     },
   );
 

@@ -56,8 +56,8 @@ export interface PineHost {
   sendToClient(clientId: number, channel: string, value: unknown): boolean;
   /** The floating composer can save attachments before opening a project. */
   isQuickComposerClient?(clientId: number): boolean;
-  /** Brings a desktop window to the front; false when there is none. */
-  focusClient(clientId: number): boolean;
+  /** Whether a desktop window with this id still exists. */
+  hasClient(clientId: number): boolean;
   /** Tells desktop windows other than the source that the library changed. */
   libraryChanged(change: PineLibraryChange, sourceClientId?: number): void;
   /** Tells every desktop window which sessions are gone, to close their tabs. */

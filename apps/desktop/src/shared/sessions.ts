@@ -2,6 +2,7 @@ import {
   currentToolName,
   REPORT_PROGRESS_TOOL_NAME,
   type PineApprovalMode,
+  type PineInteractionRequestEvent,
 } from "./agent";
 import type { AutomationRunSession } from "./automation";
 import { parseAttachmentMessage, type PineAttachment } from "./attachments";
@@ -838,6 +839,8 @@ export interface ResumeSessionResult {
    * `run-state` event and learns it here.
    */
   running?: boolean;
+  /** What it waits for the user to decide, asked before this window joined. */
+  waitingFor?: PineInteractionRequestEvent[];
 }
 
 export type DeleteSessionRequest = ProjectSessionReference;

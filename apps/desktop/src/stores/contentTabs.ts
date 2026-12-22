@@ -851,6 +851,15 @@ export const useContentTabsStore = defineStore("content-tabs", () => {
     return activeTabId;
   }
 
+  function hasSessionTab(sessionId: string): boolean {
+    return tabs.value.some(
+      (tab) =>
+        tab.kind === "session" &&
+        tab.state === "bound" &&
+        tab.sessionId === sessionId,
+    );
+  }
+
   /** Tabs of a session that moved to another project follow it there. */
   function moveSessionToProject(sessionId: string, projectId: string): void {
     tabs.value = tabs.value.map((tab) =>
@@ -909,6 +918,7 @@ export const useContentTabsStore = defineStore("content-tabs", () => {
     createSessionTab,
     failPrompt,
     fallbackActiveTabId,
+    hasSessionTab,
     isPreviewTab,
     keepTab,
     lastDraftProjectId,

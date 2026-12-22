@@ -543,7 +543,15 @@ export interface PinePresentFileEvent {
   target: FilePreviewTarget;
   reveal?: FileReveal;
   display?: FilePresentationDisplay;
+  /** The session is used in another window, which opens the file's tab. */
+  otherWindow?: boolean;
 }
+
+/** An approval or question a session is stopped on. */
+export type PineInteractionRequestEvent = Extract<
+  PineAgentEvent,
+  { type: "approval-request" | "questionnaire-request" }
+>;
 
 /** Events the renderer receives: worker events, plus main-resolved additions. */
 export type PineSessionEvent =

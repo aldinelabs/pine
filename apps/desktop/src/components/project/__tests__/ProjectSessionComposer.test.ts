@@ -153,7 +153,7 @@ async function mountChooser() {
   ];
   const ensureOpen = vi
     .spyOn(projectStore, "ensureOpen")
-    .mockResolvedValue({ opened: true } as never);
+    .mockResolvedValue({} as never);
   await wrapper.setProps({ projectId: TEMPORARY_WORKSPACE_PROJECT_ID });
   const input = wrapper.get("textarea");
   await input.trigger("focus");

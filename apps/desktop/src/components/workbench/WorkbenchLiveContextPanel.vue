@@ -249,8 +249,7 @@ async function startInNewSession(
   tabId: string,
   projectId: string,
 ): Promise<void> {
-  const opened = await projectStore.ensureOpen(projectId);
-  if (!opened.opened) throw new Error("The project is open elsewhere.");
+  await projectStore.ensureOpen(projectId);
   // The approval mode the draft's composer would send its first message with.
   const session = await sessionStore.createLiveContextSession(
     projectId,

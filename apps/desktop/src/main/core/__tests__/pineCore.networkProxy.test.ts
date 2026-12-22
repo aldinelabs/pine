@@ -47,7 +47,7 @@ it("applies the saved proxy before Pine's first request", async () => {
     renderer: { root: dataDirectory },
     fileActions: {},
     sendToClient: () => false,
-    focusClient: () => false,
+    hasClient: () => false,
     libraryChanged: () => undefined,
   } as unknown as PineHost);
   await vi.waitFor(() => expect(calls).toContain("fetch"));

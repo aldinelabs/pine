@@ -1091,7 +1091,6 @@ export default {
     temporaryWorkspace: "Sin proyecto",
     temporaryWorkspaceDescription:
       "Trabajo rápido que no pertenece a ningún proyecto",
-    openElsewhere: "Abrir en otra ventana",
     deleteAction: "Eliminar proyecto",
     sortByRecent: "Ordenar por más reciente",
     welcomeTitle: "Manos a la obra",

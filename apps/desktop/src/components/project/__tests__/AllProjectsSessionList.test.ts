@@ -121,7 +121,6 @@ async function mountList(
   );
   const openProject = vi.fn(({ id }: { id: string }) =>
     Promise.resolve({
-      opened: true,
       project: (options.projects ?? [noProject, pine]).find(
         (candidate) => candidate.id === id,
       )!,

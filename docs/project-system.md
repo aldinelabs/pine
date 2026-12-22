@@ -46,7 +46,7 @@ Project 列表通过扫描 `projects/*/project.json` 获得，不维护重复的
 - Preload 只暴露明确的 Project、文件树和会话 API。
 - Renderer 不直接读写文件系统，也不向文件 IPC 传入任意绝对路径。
 - Project 文件请求使用 `{ folderId, relativePath }`，Main process 将其解析并校验在对应根目录内。
-- 每个窗口同时只激活一个 Project；切换时释放旧 runtime。
+- 一个 Project 在主进程里只有一个 runtime，由打开它的所有窗口、浏览器和微信共用；最后一个持有者关闭后才释放。
 
 ## 5. UI 与导航
 

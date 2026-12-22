@@ -456,16 +456,18 @@ describe("agentHostProject", () => {
 describe("OPEN_PROJECT_CHANNEL", () => {
   const wechatClient = -2;
 
-  function openFixture(holders: number[]) {
+  function openFixture(holders: number[], windows: number[] = [7]) {
     const handlers = new Map<
       string,
       (context: PineRequestContext, request?: unknown) => unknown
     >();
+    const held = new Set(holders);
     const runtimes = {
-      isOpen: vi.fn().mockReturnValue(false),
-      clientsOfProject: vi.fn().mockReturnValue(holders),
-      share: vi.fn().mockResolvedValue(undefined),
-      open: vi.fn().mockResolvedValue(undefined),
+      clientsOfProject: vi.fn(() => [...held]),
+      share: vi.fn((clientId: number) => {
+        held.add(clientId);
+        return Promise.resolve();
+      }),
       dispose: vi.fn().mockResolvedValue(undefined),
     };
     const core = {
@@ -474,8 +476,7 @@ describe("OPEN_PROJECT_CHANNEL", () => {
         dataPaths: vi.fn().mockReturnValue({}),
       },
       runtimes,
-      host: { focusClient: vi.fn().mockReturnValue(false) },
-      pendingProjectOpens: new Map(),
+      host: { hasClient: vi.fn((id: number) => windows.includes(id)) },
       handle: vi.fn(
         (
           channel: string,
@@ -492,46 +493,33 @@ describe("OPEN_PROJECT_CHANNEL", () => {
     return { open, runtimes };
   }
 
-  it("shares a project WeChat holds instead of disposing it", async () => {
-    const { open, runtimes } = openFixture([wechatClient]);
+  it.each([
+    ["another window", ownId, [3]],
+    ["WeChat", ownId, [wechatClient]],
+    ["no one", ownId, []],
+    ["another window", TEMPORARY_WORKSPACE_PROJECT_ID, [3]],
+    ["WeChat", TEMPORARY_WORKSPACE_PROJECT_ID, [wechatClient]],
+  ])("opens a project beside %s (%s)", async (_holder, id, holders) => {
+    const { open, runtimes } = openFixture(holders, [3, 7]);
 
-    await expect(open(ownId)).resolves.toMatchObject({ opened: true });
+    await expect(open(id)).resolves.toMatchObject({ project: { id } });
 
-    expect(runtimes.share).toHaveBeenCalledWith(
+    expect(runtimes.share).toHaveBeenCalledExactlyOnceWith(
       7,
-      expect.objectContaining({ id: ownId }),
-      {},
-    );
-    expect(runtimes.dispose).not.toHaveBeenCalled();
-    expect(runtimes.open).not.toHaveBeenCalled();
-  });
-
-  it("shares the temporary workspace WeChat holds", async () => {
-    const { open, runtimes } = openFixture([wechatClient]);
-
-    await expect(open(TEMPORARY_WORKSPACE_PROJECT_ID)).resolves.toMatchObject({
-      opened: true,
-    });
-
-    expect(runtimes.share).toHaveBeenCalledWith(
-      7,
-      expect.objectContaining({ id: TEMPORARY_WORKSPACE_PROJECT_ID }),
+      expect.objectContaining({ id }),
       {},
     );
     expect(runtimes.dispose).not.toHaveBeenCalled();
   });
 
-  it("still releases a window holder that no longer exists", async () => {
-    const { open, runtimes } = openFixture([3]);
+  it("releases a window that no longer exists once the project is shared", async () => {
+    const { open, runtimes } = openFixture([3, wechatClient]);
 
-    await expect(open(ownId)).resolves.toMatchObject({ opened: true });
+    await open(ownId);
 
-    expect(runtimes.dispose).toHaveBeenCalledWith(3);
-    expect(runtimes.share).not.toHaveBeenCalled();
-    expect(runtimes.open).toHaveBeenCalledWith(
-      7,
-      expect.objectContaining({ id: ownId }),
-      {},
+    expect(runtimes.dispose).toHaveBeenCalledExactlyOnceWith(3);
+    expect(runtimes.share.mock.invocationCallOrder[0]).toBeLessThan(
+      runtimes.dispose.mock.invocationCallOrder[0],
     );
   });
 });

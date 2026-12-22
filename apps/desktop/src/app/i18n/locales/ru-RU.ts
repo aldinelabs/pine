@@ -1080,7 +1080,6 @@ export default {
     temporaryWorkspace: "Без проекта",
     temporaryWorkspaceDescription:
       "Быстрая работа, не относящаяся ни к одному проекту",
-    openElsewhere: "Открыть в другом окне",
     deleteAction: "Удалить проект",
     sortByRecent: "Сортировать по недавним",
     welcomeTitle: "Давайте займёмся делом",

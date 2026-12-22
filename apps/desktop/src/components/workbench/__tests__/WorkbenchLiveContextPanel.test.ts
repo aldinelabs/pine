@@ -192,7 +192,7 @@ describe("WorkbenchLiveContextPanel", () => {
     mocks.bindSession.mockReset();
     mocks.openSession.mockReset();
     mocks.ensureOpen.mockReset();
-    mocks.ensureOpen.mockResolvedValue({ opened: true });
+    mocks.ensureOpen.mockResolvedValue({});
   });
   afterEach(() => {
     mounted.splice(0).forEach((wrapper) => wrapper.unmount());

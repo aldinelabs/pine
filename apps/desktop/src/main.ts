@@ -516,11 +516,7 @@ function desktopHost(dataDirectory: string): PineHost {
       const contents = webContents.fromId(clientId);
       return Boolean(contents && quickComposer.controller.isPanel(contents));
     },
-    focusClient: (clientId) => {
-      const window = windowForWebContentsId(clientId);
-      if (window) focusWindow(window);
-      return window !== undefined;
-    },
+    hasClient: (clientId) => windowForWebContentsId(clientId) !== undefined,
     openExternal: (url) => shell.openExternal(url),
     aldineAccountChanged: (status) => {
       for (const window of appWindows())

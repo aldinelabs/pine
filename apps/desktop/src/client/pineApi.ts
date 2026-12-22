@@ -255,7 +255,6 @@ import {
   type CreateProjectRequest,
   type DeleteProjectResult,
   type ListProjectsResult,
-  type OpenProjectResult,
   type PineDesktopApi,
   type PineLibraryChange,
   type PickProjectFoldersRequest,
@@ -946,7 +945,7 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
       request: LoadSessionMessagesRequest,
     ): Promise<LoadSessionMessagesResult> =>
       transport.invoke(LOAD_SESSION_MESSAGES_CHANNEL, request),
-    openProject: (request: ProjectIdRequest): Promise<OpenProjectResult> =>
+    openProject: (request: ProjectIdRequest): Promise<ProjectResult> =>
       transport.invoke(OPEN_PROJECT_CHANNEL, request),
     pickAttachments: (): Promise<PickAttachmentsResult> =>
       transport.invoke(PICK_ATTACHMENTS_CHANNEL),

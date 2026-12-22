@@ -4,7 +4,7 @@ import {
   TEMPORARY_WORKSPACE_PROJECT_ID,
   changesProjectRuntime,
   type CreateProjectRequest,
-  type OpenProjectResult,
+  type ProjectResult,
   type PineProject,
   type PineSessionGroup,
   type UpdateProjectRequest,
@@ -27,7 +27,7 @@ export const useProjectStore = defineStore("project", () => {
   const currentProjectId = ref<string>(TEMPORARY_WORKSPACE_PROJECT_ID);
   const isLoadingProjects = ref(false);
   const isSavingProject = ref(false);
-  const pendingOpens = new Map<string, Promise<OpenProjectResult>>();
+  const pendingOpens = new Map<string, Promise<ProjectResult>>();
 
   const activeProject = computed(
     () =>
@@ -108,14 +108,10 @@ export const useProjectStore = defineStore("project", () => {
     }
   }
 
-  /**
-   * Make sure this window holds the project's runtime. Resolves `opened:
-   * false` when another window already owns it; main focuses that window.
-   */
-  function ensureOpen(id: string): Promise<OpenProjectResult> {
+  /** Make sure this window holds the project, beside any other that does. */
+  function ensureOpen(id: string): Promise<ProjectResult> {
     const known = projectById(id);
-    if (known && isOpen(id))
-      return Promise.resolve({ opened: true, project: known });
+    if (known && isOpen(id)) return Promise.resolve({ project: known });
     const pending = pendingOpens.get(id);
     if (pending) return pending;
 
@@ -123,7 +119,7 @@ export const useProjectStore = defineStore("project", () => {
       .openProject({ id })
       .then((result) => {
         replaceProject(result.project);
-        if (result.opened) setOpen(id, true);
+        setOpen(id, true);
         return result;
       })
       .finally(() => pendingOpens.delete(id));

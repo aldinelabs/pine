@@ -815,9 +815,7 @@ function submit(
   if (!options?.keepDraft) draft.value = "";
   void projectStore
     .ensureOpen(projectId)
-    .then((result) => {
-      // Another window owns the project; main has focused that window.
-      if (!result.opened) throw new Error("The project is open elsewhere.");
+    .then(() => {
       // A draft's first message also sets up what "Create with Pine" asked.
       return !sessionId && mutators.length > 0
         ? sessionStore.prompt(
@@ -894,8 +892,7 @@ async function retryFailedRun(): Promise<void> {
   // Hides the button at once, so a second click cannot start another retry.
   isSubmitting.value = true;
   try {
-    const { opened } = await projectStore.ensureOpen(props.projectId);
-    if (!opened) throw new Error("The project is open elsewhere.");
+    await projectStore.ensureOpen(props.projectId);
     await sessionStore.retry(sessionId, approvalMode.value);
   } catch {
     toast.error(t("project.transcript.retryFailed"));

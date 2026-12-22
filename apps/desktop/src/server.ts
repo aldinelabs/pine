@@ -58,7 +58,7 @@ function serverHost(
     fileActions: serverFileActions(path.join(options.dataDirectory, "trash")),
     // Only the browser interface connects; there are no desktop windows.
     sendToClient: () => false,
-    focusClient: () => false,
+    hasClient: () => false,
     libraryChanged: () => undefined,
     // Only someone with the terminal can start pairing, and only they see the
     // link, so a device that presents it is the one they meant to add.

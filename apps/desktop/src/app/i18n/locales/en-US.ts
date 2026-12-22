@@ -1074,7 +1074,6 @@ export default {
     title: "Projects",
     temporaryWorkspace: "No Project",
     temporaryWorkspaceDescription: "Quick work that belongs to no project",
-    openElsewhere: "Open in another window",
     deleteAction: "Delete Project",
     sortByRecent: "Sort by most recent",
     welcomeTitle: "Let's get things done",

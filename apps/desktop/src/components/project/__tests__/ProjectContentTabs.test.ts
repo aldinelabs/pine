@@ -100,7 +100,7 @@ async function mountTabs(withFile = false) {
         messages: [],
       }),
       openProject: vi.fn(({ id }: { id: string }) =>
-        Promise.resolve({ opened: true, project: { id } }),
+        Promise.resolve({ project: { id } }),
       ),
       resumeSession: vi.fn(({ sessionId }) =>
         Promise.resolve({

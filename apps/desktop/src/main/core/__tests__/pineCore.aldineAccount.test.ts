@@ -111,7 +111,7 @@ async function startPine(host: Partial<PineHost> = {}): Promise<PineCore> {
       toWindows.push(value);
       return true;
     },
-    focusClient: () => false,
+    hasClient: () => false,
     libraryChanged: () => undefined,
     openExternal: (url: string) => {
       opened.push(url);

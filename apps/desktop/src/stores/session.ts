@@ -1234,7 +1234,21 @@ export const useSessionStore = defineStore("session", () => {
       // Joining a run under way: its `run-state` event went out before this
       // window was listening, yet its stream arrives from now on.
       if (result.running) state.isRunning = true;
+      // Before the history load, so an answer given meanwhile removes them.
+      const joined = (result.waitingFor ?? []).filter(
+        ({ requestId }) =>
+          ![...state.pendingApprovals, ...state.pendingQuestionnaires].some(
+            (pending) => pending.requestId === requestId,
+          ),
+      );
+      for (const request of joined) handleAgentEvent(request);
       await loadInitialMessages(sessionId);
+      // Their tool calls came with the history.
+      if (joined.length)
+        for (const { toolCallId } of state.pendingApprovals)
+          state.patchToolCall(toolCallId, {
+            approval: { state: "awaiting-user" },
+          });
       return state.summary;
     } catch (error) {
       if (sequence === activationSequence) currentSessionId.value = null;

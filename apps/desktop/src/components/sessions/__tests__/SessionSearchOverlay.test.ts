@@ -67,9 +67,9 @@ async function mountOverlay() {
   ];
   const ensureOpen = vi
     .spyOn(projectStore, "ensureOpen")
-    .mockResolvedValue({ opened: true } as Awaited<
-      ReturnType<typeof projectStore.ensureOpen>
-    >);
+    .mockResolvedValue(
+      {} as Awaited<ReturnType<typeof projectStore.ensureOpen>>,
+    );
 
   const wrapper = mount(SessionSearchOverlay, {
     props: { open: true },

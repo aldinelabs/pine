@@ -23,7 +23,9 @@ import type {
   PineContextCompactionStrategy,
 } from "../shared/preferences";
 import type {
+  PineAgentEvent,
   PineApprovalMode,
+  PineInteractionRequestEvent,
   PinePromptChannel,
   PromptSessionRequest,
   PromptSessionResult,
@@ -282,18 +284,29 @@ export class ProjectRuntimeRegistry {
   /** webContentsId → projectId → runtime. A window may hold many projects. */
   private readonly runtimes = new Map<number, Map<string, ProjectRuntime>>();
   private readonly projectOperations = new Map<string, Promise<void>>();
-  /** approval requestId → owning webContentsId, for response validation. */
+  /**
+   * approval requestId → owning webContentsId, for response validation, and
+   * the request itself, for a window that opens the session meanwhile.
+   */
   private readonly pendingApprovals = new Map<
     string,
-    { webContentsId: number; sessionId?: string }
+    {
+      webContentsId: number;
+      sessionId?: string;
+      event?: PineInteractionRequestEvent;
+    }
   >();
   /** Temporary-workspace session → project it moves to when its run ends. */
   private readonly pendingTeleports = new Map<string, string>();
   private readonly sideChats = new Map<string, LiveSideChat>();
-  /** questionnaire requestId → owning webContentsId, for response validation. */
+  /** questionnaire requestId → the same, for questionnaires. */
   private readonly pendingQuestionnaires = new Map<
     string,
-    { webContentsId: number; sessionId?: string }
+    {
+      webContentsId: number;
+      sessionId?: string;
+      event?: PineInteractionRequestEvent;
+    }
   >();
 
   constructor(
@@ -363,8 +376,9 @@ export class ProjectRuntimeRegistry {
     dataPaths: ProjectDataPaths,
   ): Promise<void> {
     if (this.isOpen(clientId, project.id)) return;
-    // Several windows may hold separate temporary workspaces; join the one an
-    // interface that is not a window holds, since its sessions run unattended.
+    // Every interface opens projects through here, so a project has one
+    // runtime. Were there several, the one an interface that is not a window
+    // holds comes first, since its sessions run unattended.
     const virtualHolder = this.clientsOfProject(project.id).find(
       isVirtualClient,
     );
@@ -484,8 +498,7 @@ export class ProjectRuntimeRegistry {
 
   /**
    * The other clients that hold the very runtime this client holds for a
-   * project. Separate runtimes of the same project id, such as two windows'
-   * temporary workspaces, are not shared.
+   * project. Separate runtimes of the same project id are not shared.
    */
   clientsSharingRuntime(clientId: number, projectId: string): number[] {
     const runtime = this.runtimes.get(clientId)?.get(projectId);
@@ -1000,7 +1013,11 @@ export class ProjectRuntimeRegistry {
       return { session: live.summary, contextUsage: live.contextUsage };
     }
     const pending = runtime.openingSessions.get(sessionId);
-    if (pending) return pending;
+    if (pending) {
+      const result = await pending;
+      this.takeControl(webContentsId, runtime, sessionId);
+      return result;
+    }
 
     const opening = (async () => {
       const descriptor = await runtime.sessions.describeSession(sessionId);
@@ -1016,6 +1033,7 @@ export class ProjectRuntimeRegistry {
         approvalMode: opened.session.approvalMode ?? "auto-approve",
         contextUsage: opened.contextUsage,
       });
+      this.takeControl(webContentsId, runtime, opened.session.id);
       if (!this.isCurrent(webContentsId, runtime)) {
         throw new Error("The project closed while opening a session.");
       }
@@ -1027,6 +1045,19 @@ export class ProjectRuntimeRegistry {
     } finally {
       runtime.openingSessions.delete(sessionId);
     }
+  }
+
+  /**
+   * The window that opened a session is the one its notifications and
+   * workbench requests go to, not whichever window held the project first.
+   */
+  private takeControl(
+    clientId: number,
+    runtime: ProjectRuntime,
+    sessionId: string,
+  ): void {
+    const live = runtime.liveSessions.get(sessionId);
+    if (live && !isVirtualClient(clientId)) live.controllerId = clientId;
   }
 
   private async createNewSession(
@@ -1740,8 +1771,32 @@ export class ProjectRuntimeRegistry {
     requestId: string,
     webContentsId: number,
     sessionId?: string,
+    event?: PineInteractionRequestEvent,
   ): void {
-    this.pendingApprovals.set(requestId, { webContentsId, sessionId });
+    this.pendingApprovals.set(requestId, { webContentsId, sessionId, event });
+  }
+
+  /** Adds an explanation that arrived after the approval it explains. */
+  explainApproval(
+    update: Extract<PineAgentEvent, { type: "approval-explanation" }>,
+  ): void {
+    const pending = this.pendingApprovals.get(update.requestId);
+    if (pending?.event?.type !== "approval-request") return;
+    pending.event = {
+      ...pending.event,
+      explanationPending: false,
+      ...(update.explanation ? { explanation: update.explanation } : {}),
+    };
+  }
+
+  /** The approvals and questions a session is stopped on, oldest first. */
+  pendingInteractionsOf(sessionId: string): PineInteractionRequestEvent[] {
+    return [
+      ...this.pendingApprovals.values(),
+      ...this.pendingQuestionnaires.values(),
+    ].flatMap((pending) =>
+      pending.sessionId === sessionId && pending.event ? [pending.event] : [],
+    );
   }
 
   forgetApproval(requestId: string): void {
@@ -1752,8 +1807,13 @@ export class ProjectRuntimeRegistry {
     requestId: string,
     webContentsId: number,
     sessionId?: string,
+    event?: PineInteractionRequestEvent,
   ): void {
-    this.pendingQuestionnaires.set(requestId, { webContentsId, sessionId });
+    this.pendingQuestionnaires.set(requestId, {
+      webContentsId,
+      sessionId,
+      event,
+    });
   }
 
   forgetQuestionnaire(requestId: string): void {

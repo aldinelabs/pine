@@ -84,7 +84,7 @@ function mountView() {
       inspectAttachments,
       onSessionEvent: () => () => undefined,
       openProject: vi.fn(({ id }: { id: string }) =>
-        Promise.resolve({ opened: true, project: { id } }),
+        Promise.resolve({ project: { id } }),
       ),
     },
   });

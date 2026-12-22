@@ -1066,7 +1066,6 @@ export default {
     title: "프로젝트",
     temporaryWorkspace: "프로젝트 없음",
     temporaryWorkspaceDescription: "어떤 프로젝트에도 속하지 않는 간단한 작업",
-    openElsewhere: "다른 창에서 열기",
     deleteAction: "프로젝트 삭제",
     sortByRecent: "최근 사용순으로 정렬",
     welcomeTitle: "일을 시작해 볼까요",

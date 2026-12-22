@@ -42,7 +42,6 @@ import {
   PROJECTS_DIRECTORY,
   isTemporaryWorkspace,
   type PineLibraryChange,
-  type PineProject,
 } from "../../shared/projects";
 import { WEB_CLIENT_ID, isVirtualClient } from "../../shared/webControl";
 import { WECHAT_CLIENT_ID } from "../../shared/wechatRemote";
@@ -180,11 +179,6 @@ export class PineCore {
   readonly filePreviewWatchers: FilePreviewWatcherRegistry;
   /** Provider login id → the client that started it. */
   readonly providerLoginOwners = new Map<string, number>();
-  /** Projects mid-open, so a second request joins the first. */
-  readonly pendingProjectOpens = new Map<
-    string,
-    { promise: Promise<PineProject>; clientId: number }
-  >();
   completionSignalMode: PineCompletionSignalMode;
   attentionNotificationsEnabled: boolean;
 
@@ -668,7 +662,15 @@ export class PineCore {
       if (event.type === "present-file" && event.target.source === "presented")
         this.presentedFiles.remember(clientId, event.target.path);
       if (clientId !== WEB_CLIENT_ID)
-        this.sendClientEvent(clientId, SESSION_EVENT_CHANNEL, event);
+        this.sendClientEvent(
+          clientId,
+          SESSION_EVENT_CHANNEL,
+          event.type === "present-file" &&
+            clientId !== ownerId &&
+            !isVirtualClient(ownerId)
+            ? { ...event, otherWindow: true }
+            : event,
+        );
     }
     this.web.publishSession(event);
   }
@@ -802,10 +804,6 @@ export class PineCore {
 
   /** Forgets everything a desktop window held once it goes away. */
   releaseClient(clientId: number): void {
-    for (const [projectId, pending] of this.pendingProjectOpens) {
-      if (pending.clientId === clientId)
-        this.pendingProjectOpens.delete(projectId);
-    }
     this.attachedPreviewPaths.delete(clientId);
     this.presentedFiles.forget(clientId);
     this.projectFileWatchers?.disposeSender(clientId);
@@ -821,16 +819,20 @@ export class PineCore {
 
   /**
    * Whether closing this window would cut off work of its sessions, of which
-   * `listening` is the one Live Context captures into, if any.
+   * `listening` is the one Live Context captures into, if any. Work another
+   * window holds too carries on there.
    */
   clientHasWork(clientId: number, listening?: string): boolean {
     return [
       ...this.runningSessions,
       ...this.sessionsWithRunningTasks,
       ...(listening ? [listening] : []),
-    ].some((sessionId) =>
-      this.runtimes.clientsOfSession(sessionId).includes(clientId),
-    );
+    ].some((sessionId) => {
+      const windows = this.runtimes
+        .clientsOfSession(sessionId)
+        .filter((id) => !isVirtualClient(id));
+      return windows.length === 1 && windows[0] === clientId;
+    });
   }
 
   /**
@@ -1022,8 +1024,11 @@ export class PineCore {
         agentEvent.requestId,
         ownerId,
         agentEvent.sessionId,
+        agentEvent,
       );
       this.reportToParent(agentEvent.sessionId, "awaiting-approval");
+    } else if (agentEvent.type === "approval-explanation") {
+      this.runtimes.explainApproval(agentEvent);
     } else if (agentEvent.type === "approval-decided") {
       this.runtimes.forgetApproval(agentEvent.requestId);
     } else if (agentEvent.type === "questionnaire-request") {
@@ -1031,6 +1036,7 @@ export class PineCore {
         agentEvent.requestId,
         ownerId,
         agentEvent.sessionId,
+        agentEvent,
       );
     } else if (agentEvent.type === "questionnaire-decided") {
       this.runtimes.forgetQuestionnaire(agentEvent.requestId);
@@ -1358,14 +1364,6 @@ export class PineCore {
         );
         if (!defaultFolder?.isAvailable)
           throw new Error("The project's default folder is unavailable.");
-        // Only another window holding the project refuses the move; a
-        // windowless holder such as WeChat shares the runtime instead.
-        if (
-          this.runtimes
-            .clientsOfProject(project.id)
-            .some((id) => !isVirtualClient(id) && id !== ownerId)
-        )
-          throw new Error("That project is open in another Pine window.");
         this.runtimes.scheduleTeleport(event.sessionId, project.id);
         return {
           ok: true,

@@ -35,6 +35,10 @@ export function useWorkbenchEvents(): void {
       contentTabs.rememberPresentedTarget(event.toolCallId, event.target);
       const reveal = parseFileReveal(event.reveal);
       if (event.display === "fullscreen") {
+        // Another window is using the session; the tab opens here as well
+        // only where the user has that session open too.
+        if (event.otherWindow && !contentTabs.hasSessionTab(event.sessionId))
+          return;
         // The tab opens behind the user's current one and pulses until they
         // reach it; the agent never takes their focus.
         const tab = contentTabs.presentFile(

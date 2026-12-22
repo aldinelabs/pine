@@ -206,7 +206,10 @@ Session list, one collapsible group per project, below Pinned:
 - Session folder: right-click for Rename folder and Delete folder (its
   conversations move back to the project). Empty folders show "No conversations
   in this folder".
-- Session item: click to open it in a tab. The indent to the left of each
+- Session item: click to open it in a tab of this window, also while another
+  Pine window has its project open. A session open in two windows shows the
+  same conversation in both: messages, replies and approvals appear in each,
+  and either can answer. The indent to the left of each
   title, under the project icon, shows the session's status (sub-sessions
   too), inside the row's highlight: a breathing amber dot (still when reduced
   motion is on) while the session waits on the user ("Waiting for your approval" or

@@ -1,6 +1,9 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { PineAgentEvent } from "../../../shared/agent";
+import {
+  SESSION_EVENT_CHANNEL,
+  type PineAgentEvent,
+} from "../../../shared/agent";
 import { WECHAT_CLIENT_ID } from "../../../shared/wechatRemote";
 import { PineCore } from "../pineCore";
 import { SessionLiveOutputs } from "../sessionLiveOutput";
@@ -64,13 +67,13 @@ function fixture({
   };
   const host = {
     observeAgentEvent: vi.fn(),
-    sendToClient: vi.fn(() => true),
+    sendToClient: vi.fn<PineCore["host"]["sendToClient"]>(() => true),
     libraryChanged: vi.fn(),
   };
   const runtimes = {
     sideChatOf: vi.fn(),
     controllerOfSession: vi.fn(() => controller),
-    clientsOfSession: vi.fn(() =>
+    clientsOfSession: vi.fn((): number[] =>
       controller === undefined ? [] : [controller],
     ),
     clientsOfProject: vi.fn(() => projectHolders),
@@ -253,16 +256,49 @@ describe("PineCore and WeChat remote", () => {
     );
   });
 
-  it("still refuses a move into a project another window holds", async () => {
+  it("moves a session into a project another window holds", async () => {
     const { internals, runtimes, agentHost } = fixture({
       projectHolders: [WECHAT_CLIENT_ID, 9],
     });
     await internals.answerHostRequest(teleport, 7);
-    expect(runtimes.scheduleTeleport).not.toHaveBeenCalled();
-    expect(agentHost.respondHostRequest).toHaveBeenCalledWith("r2", {
-      ok: false,
-      error: "That project is open in another Pine window.",
-    });
+    expect(runtimes.scheduleTeleport).toHaveBeenCalledWith(
+      sessionId,
+      projectId,
+    );
+    expect(agentHost.respondHostRequest).toHaveBeenCalledWith(
+      "r2",
+      expect.objectContaining({ ok: true }),
+    );
+  });
+
+  it("marks a presented file for the windows not using its session", () => {
+    const { core, host, runtimes } = fixture();
+    runtimes.clientsOfSession.mockReturnValue([9, 7]);
+    const event = {
+      type: "present-file" as const,
+      sessionId,
+      projectId,
+      toolCallId: "call",
+      path: "/work/target/a.md",
+      target: { source: "presented" as const, path: "/work/target/a.md" },
+      display: "fullscreen" as const,
+    };
+
+    core.sendSessionEvent(7, event);
+
+    expect(host.sendToClient.mock.calls).toEqual([
+      [9, SESSION_EVENT_CHANNEL, { ...event, otherWindow: true }],
+      [7, SESSION_EVENT_CHANNEL, event],
+    ]);
+  });
+
+  it("counts work another window holds too as safe to close", () => {
+    const { core, internals, runtimes } = fixture();
+    internals.routeAgentEvent(runState);
+    runtimes.clientsOfSession.mockReturnValue([7, WECHAT_CLIENT_ID]);
+    expect(core.clientHasWork(7)).toBe(true);
+    runtimes.clientsOfSession.mockReturnValue([7, 9]);
+    expect(core.clientHasWork(7)).toBe(false);
   });
 
   it("sends nothing to WeChat's client id", () => {

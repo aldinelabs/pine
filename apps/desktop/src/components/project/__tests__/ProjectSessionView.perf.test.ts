@@ -146,7 +146,7 @@ async function mountView() {
   const events = installSessionEvents({
     getPathForFile: (file: File) => `/tmp/${file.name}`,
     openProject: ({ id }: { id: string }) =>
-      Promise.resolve({ opened: true, project: { id } }),
+      Promise.resolve({ project: { id } }),
   });
   const counter = componentCounter();
   const wrapper = mount(ProjectSessionView, {

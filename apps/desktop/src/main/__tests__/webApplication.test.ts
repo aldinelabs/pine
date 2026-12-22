@@ -79,7 +79,7 @@ async function fixture() {
     const { id } = request as { id: string };
     const opened = await projects.open(id);
     await registry.share(context.clientId, opened, projects.dataPaths(id));
-    return { opened: true, project: opened };
+    return { project: opened };
   });
   router.register("sessions:prompt", (context, request) =>
     registry.prompt(context.clientId, request as PromptSessionRequest),

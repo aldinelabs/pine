@@ -67,7 +67,6 @@ import { onSessionEvent } from "@/client/sessionEvents";
 import { useProjectStore } from "@/stores/project";
 import { useQuickComposerHandoffStore } from "@/stores/quickComposerHandoff";
 import { Spinner } from "@/components/ui/spinner";
-import { toast } from "vue-sonner";
 import ProjectSessionView from "./ProjectSessionView.vue";
 import ProjectFilePreview from "./ProjectFilePreview.vue";
 import ProjectTabsOverflowMenu from "./ProjectTabsOverflowMenu.vue";
@@ -720,22 +719,8 @@ watch(
       sessionStore.startDraft();
     }
     try {
-      const result = await projectStore.ensureOpen(tab.projectId);
+      await projectStore.ensureOpen(tab.projectId);
       if (sequence !== activationSequence) return;
-      if (!result.opened) {
-        // Another window owns this project and main has focused it. A draft
-        // that only defaulted there starts in No Project instead.
-        if (tab.kind === "session" && tab.state === "draft") {
-          contentTabsStore.setDraftProject(
-            tab.id,
-            TEMPORARY_WORKSPACE_PROJECT_ID,
-          );
-          return;
-        }
-        toast.info(t("projects.openElsewhere"));
-        void tabNavigation.close(tab.id);
-        return;
-      }
     } catch (error) {
       if (sequence !== activationSequence) return;
       handleError(error, {

@@ -9,6 +9,7 @@ import {
   PROMPT_SESSION_CHANNEL,
   SEND_STEERING_NOW_CHANNEL,
   QUESTIONNAIRE_RESPONSE_CHANNEL,
+  SESSION_EVENT_CHANNEL,
   SET_APPROVAL_MODE_CHANNEL,
   type AbortSessionResult,
   type CompactSessionResult,
@@ -922,19 +923,10 @@ export async function answerSessionOperation(
     throw new Error(
       "A sub-session runs in its parent's project. Leave projectId out to start it in this project.",
     );
-  // A window may not start sessions in a project another window shows. An
-  // interface that is not a window, such as WeChat, starts the session as the
-  // window sharing its runtime, so that window keeps notifying for it.
-  // Each window keeps its own temporary workspace, so only windows sharing the
-  // requester's runtime count there.
+  // An interface that is not a window, such as WeChat, starts the session as
+  // the window sharing its runtime, so that window keeps notifying for it.
   let ownerId = requester.ownerId;
-  if (!isVirtualClient(requester.ownerId)) {
-    const holders = isTemporaryWorkspace(project.id)
-      ? runtimes.clientsSharingRuntime(requester.ownerId, project.id)
-      : runtimes.clientsOfProject(project.id);
-    if (holders.some((id) => !isVirtualClient(id) && id !== requester.ownerId))
-      throw new Error("That project is open in another Pine window.");
-  } else {
+  if (isVirtualClient(requester.ownerId)) {
     if (!runtimes.isOpen(requester.ownerId, project.id))
       await runtimes.share(
         requester.ownerId,
@@ -982,11 +974,17 @@ export function registerSessionRequests(core: PineCore): void {
     }),
   );
 
-  // Browsers keep their own unread marks; what the user read here or in
-  // another browser is not news there. Desktop windows keep theirs.
-  core.handle(READ_SESSION_CHANNEL, (_context, request: unknown): void => {
+  // Every interface keeps its own unread marks; what the user read in one
+  // window or browser is not news in the others. Reading in a browser leaves
+  // the marks of desktop windows.
+  core.handle(READ_SESSION_CHANNEL, (context, request: unknown): void => {
     const { sessionId } = z.object({ sessionId: z.uuid() }).parse(request);
-    core.web.publishSession({ type: "session-read", sessionId });
+    const event = { type: "session-read" as const, sessionId };
+    if (context.source === "desktop")
+      for (const clientId of runtimes.clientsOfSession(sessionId))
+        if (clientId !== context.clientId && !isVirtualClient(clientId))
+          core.sendClientEvent(clientId, SESSION_EVENT_CHANNEL, event);
+    core.web.publishSession(event);
   });
 
   core.handle(
@@ -1057,7 +1055,13 @@ export function registerSessionRequests(core: PineCore): void {
       );
       // Read last, so a later `run-state` reaches the window after this reply.
       const running = core.sessionActivity(sessionId) !== "idle";
-      return { ...result, session, ...(running ? { running } : {}) };
+      const waitingFor = runtimes.pendingInteractionsOf(sessionId);
+      return {
+        ...result,
+        session,
+        ...(running ? { running } : {}),
+        ...(waitingFor.length ? { waitingFor } : {}),
+      };
     },
   );
 

@@ -34,7 +34,6 @@ describe("project store", () => {
     const other = { ...project, id: "1ab0b15f-331f-4aa6-8056-cd2be3bf7414" };
     const openProject = vi.fn(({ id }: { id: string }) =>
       Promise.resolve({
-        opened: true,
         project: id === other.id ? other : project,
       }),
     );
@@ -58,7 +57,7 @@ describe("project store", () => {
   });
 
   it("opens each project once, even while a request is in flight", async () => {
-    const openProject = vi.fn().mockResolvedValue({ opened: true, project });
+    const openProject = vi.fn().mockResolvedValue({ project });
     Object.defineProperty(window, "pine", {
       configurable: true,
       value: { openProject },
@@ -71,21 +70,6 @@ describe("project store", () => {
     ]);
     await store.ensureOpen(project.id);
     expect(openProject).toHaveBeenCalledTimes(1);
-  });
-
-  it("does not mark a project open when another window owns it", async () => {
-    Object.defineProperty(window, "pine", {
-      configurable: true,
-      value: {
-        openProject: vi.fn().mockResolvedValue({ opened: false, project }),
-      },
-    });
-    const store = useProjectStore();
-
-    await expect(store.ensureOpen(project.id)).resolves.toMatchObject({
-      opened: false,
-    });
-    expect(store.isOpen(project.id)).toBe(false);
   });
 
   it("does not reorder the project library while opening a project", async () => {
@@ -105,9 +89,7 @@ describe("project store", () => {
         listProjects: vi
           .fn()
           .mockResolvedValue({ projects: [olderProject, project] }),
-        openProject: vi
-          .fn()
-          .mockResolvedValue({ opened: true, project: openedProject }),
+        openProject: vi.fn().mockResolvedValue({ project: openedProject }),
       },
     });
     const store = useProjectStore();
@@ -130,7 +112,7 @@ describe("project store", () => {
       configurable: true,
       value: {
         closeProject,
-        openProject: vi.fn().mockResolvedValue({ opened: true, project }),
+        openProject: vi.fn().mockResolvedValue({ project }),
       },
     });
     const store = useProjectStore();
@@ -217,7 +199,7 @@ describe("project store", () => {
       configurable: true,
       value: {
         listProjects: vi.fn().mockResolvedValue({ projects: [project] }),
-        openProject: vi.fn().mockResolvedValue({ opened: true, project }),
+        openProject: vi.fn().mockResolvedValue({ project }),
         updateProject: vi.fn().mockResolvedValue({ project: saved }),
       },
     });

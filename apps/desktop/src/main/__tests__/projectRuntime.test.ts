@@ -13,6 +13,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { PineInteractionRequestEvent } from "../../shared/agent";
 import type { PineProject } from "../../shared/projects";
 import { serializeAttachmentMessage } from "../../shared/attachments";
 import type {
@@ -1596,5 +1597,100 @@ describe("ProjectRuntimeRegistry with interfaces that are not windows", () => {
       vi.restoreAllMocks();
       await registry.dispose(wechat);
     }
+  });
+});
+
+describe("ProjectRuntimeRegistry with two windows on one project", () => {
+  const otherSummary = {
+    ...sessionSummary,
+    id: "0198e338-fb55-7e18-a23e-a7028500f999",
+  };
+
+  async function twoWindows() {
+    const host = createAgentHost();
+    const disposeSession = vi.fn().mockResolvedValue({ disposed: true });
+    const respondApproval = vi.fn();
+    host.disposeSession = disposeSession;
+    host.respondApproval = respondApproval;
+    host.openSession = vi.fn().mockResolvedValue({ session: otherSummary });
+    vi.spyOn(
+      ProjectSessionService.prototype,
+      "describeSession",
+    ).mockResolvedValue({
+      sessionFile: "/other.jsonl",
+      summary: otherSummary,
+    });
+    const registry = new ProjectRuntimeRegistry(host, "/pine/agent");
+    const { dataRoot, project } = await createRuntimeFixture();
+    const paths = {
+      attachmentsRoot: path.join(dataRoot, "attachments"),
+      cacheRoot: path.join(dataRoot, "cache"),
+      projectRoot: dataRoot,
+      sessionsRoot: path.join(dataRoot, "sessions"),
+    };
+    await registry.share(1, project, paths);
+    await registry.prompt(1, {
+      message: "Start",
+      target: { kind: "new", projectId: project.id },
+    });
+    await registry.share(2, project, paths);
+    return { registry, project, disposeSession, respondApproval };
+  }
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it("opens another session in the window that asks, which then controls it", async () => {
+    const { registry, project } = await twoWindows();
+
+    await expect(
+      registry.resume(2, project.id, otherSummary.id),
+    ).resolves.toMatchObject({ session: { id: otherSummary.id } });
+
+    expect(registry.controllerOfSession(otherSummary.id)).toBe(2);
+    expect(registry.controllerOfSession(sessionSummary.id)).toBe(1);
+    await registry.dispose(1);
+    await registry.dispose(2);
+  });
+
+  it("opens a session live in the other window and lets either answer it", async () => {
+    const { registry, project, respondApproval } = await twoWindows();
+    const event = {
+      type: "approval-request" as const,
+      requestId: "approval",
+      sessionId: sessionSummary.id,
+      toolCallId: "call",
+      toolName: "bash",
+      trigger: "policy",
+      explanationPending: true,
+    } as unknown as PineInteractionRequestEvent;
+    registry.trackApproval("approval", 1, sessionSummary.id, event);
+    registry.explainApproval({
+      type: "approval-explanation",
+      requestId: "approval",
+      sessionId: sessionSummary.id,
+      toolCallId: "call",
+    });
+
+    await registry.resume(2, project.id, sessionSummary.id);
+
+    expect(registry.pendingInteractionsOf(sessionSummary.id)).toEqual([
+      { ...event, explanationPending: false },
+    ]);
+    registry.respondApproval(2, { requestId: "approval", action: "approve" });
+    expect(respondApproval).toHaveBeenCalledOnce();
+    expect(registry.pendingInteractionsOf(sessionSummary.id)).toEqual([]);
+    await registry.dispose(1);
+    await registry.dispose(2);
+  });
+
+  it("keeps sessions running until the last window closes", async () => {
+    const { registry, disposeSession } = await twoWindows();
+
+    await registry.dispose(1);
+    expect(disposeSession).not.toHaveBeenCalled();
+    expect(registry.controllerOfSession(sessionSummary.id)).toBe(2);
+
+    await registry.dispose(2);
+    expect(disposeSession).toHaveBeenCalledWith(sessionSummary.id);
   });
 });

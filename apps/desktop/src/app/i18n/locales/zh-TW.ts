@@ -1002,7 +1002,6 @@ export default {
     title: "專案",
     temporaryWorkspace: "無專案",
     temporaryWorkspaceDescription: "不屬於任何專案的臨時工作",
-    openElsewhere: "已在其他視窗中開啟",
     deleteAction: "刪除專案",
     sortByRecent: "依最近時間排序",
     welcomeTitle: "讓我們攜手把事情做好",

@@ -383,3 +383,33 @@ it("brings back a presented file's tab that was open before a browser reload", a
   expect(fileTabs()).toHaveLength(1);
   wrapper.unmount();
 });
+
+it("opens no tab for a file of a session another window uses", async () => {
+  const wrapper = await mountListener();
+  const contentTabs = useContentTabsStore();
+  const target = { source: "presented" as const, path: "/tmp/other.pdf" };
+  const event = {
+    type: "present-file",
+    projectId: "p1",
+    sessionId: "session-1",
+    toolCallId: "call-other",
+    path: target.path,
+    target,
+    display: "fullscreen",
+    otherWindow: true,
+  };
+  const fileTabs = () => contentTabs.tabs.filter((tab) => tab.kind === "file");
+
+  listener?.(event);
+  expect(fileTabs()).toHaveLength(0);
+  // Its marker in the transcript still opens it.
+  expect(contentTabs.presentedTargetFor("call-other")).toEqual(target);
+
+  contentTabs.openSession(
+    { id: "session-1", createdAt: "c", updatedAt: "u", messageCount: 1 },
+    "p1",
+  );
+  listener?.(event);
+  expect(fileTabs()).toHaveLength(1);
+  wrapper.unmount();
+});
