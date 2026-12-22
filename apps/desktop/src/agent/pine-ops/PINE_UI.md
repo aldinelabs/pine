@@ -833,10 +833,12 @@ From top to bottom:
    - Model wheel: scrolling up or down with the pointer on the Model control
      turns a curved wheel of the Model menu's models at the right of the
      conversation; the one it stops on is selected. Swiping left with two
-     fingers on a touchpad, or tilting a mouse wheel to the left, widens the
-     wheel and brings a smaller one of the model's reasoning efforts out at
-     its right, highest at the top, which scrolling up or down then turns;
-     swiping right puts it away. Models with a single level have none. With
+     fingers on a touchpad, or tilting a mouse wheel to the left, opens it
+     too. Another swipe left widens it with the finger and brings a smaller
+     wheel of the model's reasoning efforts out at its right, highest at the
+     top, which scrolling up or down then turns. Swiping right goes back one
+     level: from the efforts to the models, and from the models it closes the
+     wheel. Models with a single level have none. With
      the pointer on the wheels they stay open and also take clicks and
      drags; otherwise they leave after a moment, on a click elsewhere or on
      typing. The quick composer has no model wheel.

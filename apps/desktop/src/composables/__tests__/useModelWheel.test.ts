@@ -113,8 +113,35 @@ describe("useModelWheel", () => {
     expect(wheel.modelPosition.value).toBe(1);
   });
 
+  it("goes one level in or out with each swipe", async () => {
+    const { rest, scroll, select, wheel } = mounted;
+    scroll(-60, 0);
+    await rest();
+    expect(wheel.isOpen.value).toBe(false);
+
+    for (const x of [10, 60, 60, 30, 10, 4]) scroll(x, 0);
+    expect(wheel.isOpen.value).toBe(true);
+    expect(wheel.reveal.value).toBe(0);
+    // Another swipe, before the momentum of the first has run out.
+    for (const x of [20, 60, 30, 10, 4]) scroll(x, 0);
+    expect(wheel.reveal.value).toBe(1);
+    await rest();
+
+    for (const x of [-60, -90, -60, -20, -5]) scroll(x, 0);
+    expect(wheel.reveal.value).toBe(0);
+    expect(wheel.isOpen.value).toBe(true);
+    scroll(-20, 0);
+    expect(wheel.isOpen.value).toBe(false);
+    for (const x of [-60, -30, -5]) scroll(x, 0);
+    await rest();
+    expect(wheel.isOpen.value).toBe(false);
+    expect(select).not.toHaveBeenCalled();
+  });
+
   it("follows the finger to the left, then turns the efforts", async () => {
     const { rest, scroll, select, wheel } = mounted;
+    scroll(20, 0);
+    await rest();
     scroll(40, 3);
     expect(wheel.reveal.value).toBeCloseTo(0.4);
     await rest();
@@ -133,6 +160,8 @@ describe("useModelWheel", () => {
 
   it("goes back when the finger hardly moved", async () => {
     const { rest, scroll, wheel } = mounted;
+    scroll(20, 0);
+    await rest();
     scroll(15, 0);
     await rest();
     expect(wheel.reveal.value).toBe(0);
