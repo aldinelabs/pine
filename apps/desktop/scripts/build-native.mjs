@@ -25,6 +25,7 @@ const nativeRoot = path.resolve(
 
 /** Each addon is native/<folder>/<name>.m, built to build/<name>.node. */
 const addons = [
+  { folder: "haptics", name: "haptics", frameworks: ["AppKit"] },
   { folder: "sidebar-glass", name: "sidebar_glass", frameworks: ["AppKit"] },
   {
     folder: "app-context",

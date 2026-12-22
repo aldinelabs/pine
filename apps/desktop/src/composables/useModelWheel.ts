@@ -5,25 +5,51 @@ import { pineModelKey, useModelsStore } from "@/stores/models";
 import { useModelMenu } from "./useModelMenu";
 
 /** Scrolling that moves a wheel by one option, in pixels. */
-const STEP = 34;
-/** Scrolling needed to tell its direction. */
-const AXIS_THRESHOLD = 3;
+const STEP = 60;
+/** The least sideways scrolling that brings the efforts out, in pixels. */
+const REVEAL_TRAVEL = 120;
 /** No scrolling for this long ends a gesture. */
 const SETTLE_MS = 140;
 /** The wheel leaves this long after the last gesture. */
 const CLOSE_MS = 1500;
-/** The shares of an option and of the way out that count as meant. */
-const STEP_INTENT = 0.1;
-const REVEAL_INTENT = 0.25;
-/** Scrolling to the right that puts the model wheel away, in pixels. */
-const CLOSE_INTENT = 8;
+/**
+ * What counts as meant. A touchpad is easily brushed, so it takes a clear
+ * swipe; a mouse wheel's single notch, which can be 4 pixels, is always meant.
+ */
+interface Intent {
+  /** Scrolling that tells the direction, on the wheel and to open it. */
+  axis: number;
+  openingAxis: number;
+  /** Scrolling sideways that opens or closes the model wheel. */
+  level: number;
+  /** The shares of an option and of the way out. */
+  step: number;
+  reveal: number;
+}
+const TOUCHPAD: Intent = {
+  axis: 12,
+  openingAxis: 24,
+  level: 48,
+  step: 0.35,
+  reveal: 0.5,
+};
+const MOUSE: Intent = {
+  axis: 3,
+  openingAxis: 3,
+  level: 3,
+  step: 0.05,
+  reveal: 0.02,
+};
+/** How much more sideways than upright a swipe between levels is. */
+const SIDEWAYS = 1.5;
 /** Scrolling in one event that is no tremble, in pixels. */
-const CLEAR_MOVE = 8;
+const CLEAR_MOVE = 12;
 
 const clamp = (value: number, max: number) =>
   Math.min(Math.max(value, 0), Math.max(max, 0));
 
 interface Gesture {
+  isMouse: boolean;
   axis?: "x" | "y";
   x: number;
   y: number;
@@ -41,11 +67,37 @@ interface Gesture {
   low: number;
 }
 
-/** A mouse wheel's notch, as opposed to a touchpad's continuous scrolling. */
+const isMac = () => navigator.platform.startsWith("Mac");
+
+/**
+ * Whether a gesture's first event is a mouse wheel's notch, as opposed to a
+ * touchpad's continuous scrolling. Windows and Linux report 120 per notch.
+ * On macOS a notch is a multiple of a tenth of 40 pixels in fixed point, so
+ * 4.0002 rather than a touchpad's whole or half pixels.
+ */
 function isNotch(event: WheelEvent): boolean {
   if (event.deltaMode !== WheelEvent.DOM_DELTA_PIXEL) return true;
-  const { wheelDeltaX = 0 } = event as WheelEvent & { wheelDeltaX?: number };
-  return wheelDeltaX !== 0 && wheelDeltaX % 120 === 0;
+  const delta = event.deltaX || event.deltaY;
+  if (!isMac()) {
+    const { wheelDeltaX = 0, wheelDeltaY = 0 } = event as WheelEvent & {
+      wheelDeltaX?: number;
+      wheelDeltaY?: number;
+    };
+    const legacy = event.deltaX ? wheelDeltaX : wheelDeltaY;
+    // A touchpad's is three times its delta, which can be 120 by chance.
+    return (
+      legacy !== 0 &&
+      legacy % 120 === 0 &&
+      Math.abs(legacy) !== 3 * Math.abs(delta)
+    );
+  }
+  if (delta !== 0 && delta % 40 === 0) return true;
+  const tenths = Math.round(delta / 4);
+  return (
+    tenths !== 0 &&
+    !Number.isInteger(delta) &&
+    Math.abs(delta - tenths * 4) < 0.02
+  );
 }
 
 /**
@@ -53,18 +105,17 @@ function isNotch(event: WheelEvent): boolean {
  * and macOS reports a tilted mouse wheel the same way; elsewhere its tilt has
  * the opposite sign.
  */
-const leftward = (event: WheelEvent) =>
-  isNotch(event) && !navigator.platform.startsWith("Mac") ? -1 : 1;
+const leftward = (isMouse: boolean) => (isMouse && !isMac() ? -1 : 1);
 
 /**
  * Scrolling over the composer's Model control goes through levels: nothing,
  * a wheel of the Model menu's models, and beside it a wheel of the model's
  * reasoning efforts. Each swipe to the left goes one level in and each to the
  * right one level out. Up and down turn the innermost wheel, and open the
- * models' when none is. What a gesture ends on is selected.
+ * models' when none is. What a gesture ends on is selected. A Mac's trackpad
+ * taps the finger with each option and level.
  *
- * `effortWidth` is the room the effort wheel takes, in pixels, and so the
- * sideways scrolling that brings it out.
+ * `effortWidth` is the room the effort wheel takes, in pixels.
  */
 export function useModelWheel(
   sessionId: () => string | undefined,
@@ -94,7 +145,9 @@ export function useModelWheel(
   let gesture: Gesture | undefined;
   let isHeld = false;
 
-  const settling = useTimeoutFn(settle, SETTLE_MS, { immediate: false });
+  const settling = useTimeoutFn(() => felt(settle), SETTLE_MS, {
+    immediate: false,
+  });
   const closing = useTimeoutFn(close, CLOSE_MS, { immediate: false });
 
   watch(
@@ -144,19 +197,45 @@ export function useModelWheel(
     if (!spent) return false;
     const turned = x * sum < 0 && along > CLEAR_MOVE;
     // Momentum only slows down, so speeding up again is another swipe.
-    const again = low < peak / 2 && along > low * 2 + 4;
+    const again = low < peak / 2 && along > low * 2 + 8;
     return turned || again;
+  }
+
+  /** Taps the touchpad once when `run` passes an option or changes level. */
+  function felt(run: () => void): void {
+    const look = () => {
+      const isOnEffort = reveal.value > 0.5;
+      return {
+        level: isOpen.value ? (isOnEffort ? 2 : 1) : 0,
+        option: Math.round((isOnEffort ? effortPosition : modelPosition).value),
+      };
+    };
+    const before = look();
+    const last = gesture;
+    run();
+    const after = look();
+    if ((gesture ?? last)?.isMouse) return;
+    if (after.level !== before.level) window.pine?.performHaptic?.("level");
+    else if (after.level > 0 && after.option !== before.option)
+      window.pine?.performHaptic?.("option");
   }
 
   function scroll(event: WheelEvent): void {
     if (!isOpen.value && groups.value.length === 0) return;
     event.preventDefault();
+    felt(() => turn(event));
+  }
+
+  function turn(event: WheelEvent): void {
+    const isMouse = gesture?.isMouse ?? isNotch(event);
+    const intent = isMouse ? MOUSE : TOUCHPAD;
     const unit = event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? 1 : 24;
     // From here on, sideways is positive to the left.
-    let x = event.deltaX * unit * leftward(event);
+    let x = event.deltaX * unit * leftward(isMouse);
     let y = event.deltaY * unit;
     if (gesture && isFresh(gesture, x, y)) settle();
     gesture ??= {
+      isMouse,
       x: 0,
       y: 0,
       onEffort: false,
@@ -173,15 +252,16 @@ export function useModelWheel(
     settling.start();
     if (gesture.spent) return;
     if (!gesture.axis) {
-      if (Math.max(Math.abs(gesture.x), Math.abs(gesture.y)) < AXIS_THRESHOLD)
+      const [sideways, upright] = [Math.abs(gesture.x), Math.abs(gesture.y)];
+      if (
+        Math.max(sideways, upright) <
+        (isOpen.value ? intent.axis : intent.openingAxis)
+      )
         return;
-      gesture.axis = Math.abs(gesture.x) > Math.abs(gesture.y) ? "x" : "y";
-      if (!isOpen.value) {
-        gesture.spent = gesture.axis === "x";
-        if (gesture.spent && gesture.x < 0) return;
-        open();
-        if (gesture.spent) return;
-      }
+      if (sideways > upright * SIDEWAYS) gesture.axis = "x";
+      else if (upright >= sideways) gesture.axis = "y";
+      else return;
+      if (gesture.axis === "y" && !isOpen.value) open();
       gesture.onEffort = reveal.value > 0.5;
       gesture.start =
         gesture.axis === "x"
@@ -191,13 +271,17 @@ export function useModelWheel(
     }
     closing.stop();
     if (gesture.axis === "x") {
-      if (gesture.start === 0 && gesture.x < -CLOSE_INTENT) {
+      if (!isOpen.value) {
+        if (gesture.x >= intent.level) open();
+        gesture.spent = isOpen.value || gesture.x < 0;
+      } else if (gesture.start === 0 && gesture.x <= -intent.level) {
         const swipe = { ...gesture, spent: true };
         close();
         gesture = swipe;
         settling.start();
       } else if (levels.value.length > 0) {
-        revealed.value = clamp(revealed.value + x / effortWidth(), 1);
+        const travel = Math.max(effortWidth(), REVEAL_TRAVEL);
+        revealed.value = clamp(revealed.value + x / travel, 1);
         gesture.spent = revealed.value === 1 - gesture.start;
       }
       return;
@@ -216,12 +300,17 @@ export function useModelWheel(
       );
   }
 
-  /** The option a gesture ends on: a small nudge still moves one. */
-  function rest(position: number, start: number, count: number): number {
+  /** The option a gesture ends on: a short one still moves one. */
+  function rest(
+    position: number,
+    { start, isMouse }: Gesture,
+    count: number,
+  ): number {
+    const intent = isMouse ? MOUSE : TOUCHPAD;
     const moved = position - start;
     const nearest = Math.round(position);
     return clamp(
-      nearest === Math.round(start) && Math.abs(moved) > STEP_INTENT
+      nearest === Math.round(start) && Math.abs(moved) > intent.step
         ? nearest + Math.sign(moved)
         : nearest,
       count - 1,
@@ -236,18 +325,20 @@ export function useModelWheel(
     if (ended?.axis === "x") {
       const moved = revealed.value - ended.start;
       revealed.value =
-        Math.abs(moved) > REVEAL_INTENT ? 1 - ended.start : ended.start;
+        Math.abs(moved) > (ended.isMouse ? MOUSE : TOUCHPAD).reveal
+          ? 1 - ended.start
+          : ended.start;
     } else if (ended?.axis === "y") {
       if (ended.onEffort)
         effortPosition.value = rest(
           effortPosition.value,
-          ended.start,
+          ended,
           levels.value.length,
         );
       else
         modelPosition.value = rest(
           modelPosition.value,
-          ended.start,
+          ended,
           models.value.length,
         );
       commit(ended.onEffort);

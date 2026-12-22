@@ -23,6 +23,8 @@ const models = [
 ];
 
 function mountWheel() {
+  const haptic = vi.fn();
+  vi.stubGlobal("pine", { performHaptic: haptic });
   setActivePinia(createTestingPinia({ createSpy: vi.fn, stubActions: false }));
   const store = useModelsStore();
   const select = vi.fn((next: PineModelDescriptor, level = "medium") => {
@@ -75,7 +77,7 @@ function mountWheel() {
     return event;
   };
   const rest = () => vi.advanceTimersByTimeAsync(200);
-  return { rest, scroll, select, wheel, wrapper };
+  return { haptic, rest, scroll, select, wheel, wrapper };
 }
 
 let mounted: ReturnType<typeof mountWheel>;
@@ -87,6 +89,8 @@ beforeEach(() => {
 afterEach(() => {
   mounted.wrapper.unmount();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("useModelWheel", () => {
@@ -103,14 +107,51 @@ describe("useModelWheel", () => {
     expect(wheel.isOpen.value).toBe(false);
   });
 
-  it("moves one model for a small nudge, and none for a tremble", async () => {
+  it("takes a clear swipe on a touchpad to open or to move", async () => {
     const { rest, scroll, wheel } = mounted;
-    scroll(0, 2);
-    await rest();
-    expect(wheel.isOpen.value).toBe(false);
-    scroll(0, 5);
+    for (const [x, y] of [
+      [0, 20],
+      [40, 0],
+      [60, 50],
+    ] as const) {
+      scroll(x, y);
+      await rest();
+      expect(wheel.isOpen.value).toBe(false);
+    }
+    scroll(0, 30);
     await rest();
     expect(wheel.modelPosition.value).toBe(1);
+    scroll(0, 18);
+    await rest();
+    expect(wheel.modelPosition.value).toBe(1);
+  });
+
+  it("moves one option or level for a Mac mouse wheel's slowest notch", async () => {
+    const { haptic, rest, scroll, wheel } = mounted;
+    vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    const notch = 4.000244140625;
+    scroll(0, notch);
+    await rest();
+    expect(wheel.modelPosition.value).toBe(1);
+    scroll(notch, 0);
+    await rest();
+    expect(wheel.reveal.value).toBe(1);
+    expect(haptic).not.toHaveBeenCalled();
+  });
+
+  it("taps the touchpad with each level and option", async () => {
+    const { haptic, rest, scroll } = mounted;
+    scroll(60, 0);
+    await rest();
+    expect(haptic.mock.calls).toEqual([["level"]]);
+    scroll(0, 20);
+    expect(haptic).toHaveBeenCalledTimes(1);
+    scroll(0, 20);
+    expect(haptic.mock.calls.slice(1)).toEqual([["option"]]);
+    await rest();
+    scroll(-60, 0);
+    await rest();
+    expect(haptic.mock.calls.slice(2)).toEqual([["level"]]);
   });
 
   it("goes one level in or out with each swipe", async () => {
@@ -123,14 +164,14 @@ describe("useModelWheel", () => {
     expect(wheel.isOpen.value).toBe(true);
     expect(wheel.reveal.value).toBe(0);
     // Another swipe, before the momentum of the first has run out.
-    for (const x of [20, 60, 30, 10, 4]) scroll(x, 0);
+    for (const x of [20, 60, 50, 10, 4]) scroll(x, 0);
     expect(wheel.reveal.value).toBe(1);
     await rest();
 
     for (const x of [-60, -90, -60, -20, -5]) scroll(x, 0);
     expect(wheel.reveal.value).toBe(0);
     expect(wheel.isOpen.value).toBe(true);
-    scroll(-20, 0);
+    for (const x of [-20, -45]) scroll(x, 0);
     expect(wheel.isOpen.value).toBe(false);
     for (const x of [-60, -30, -5]) scroll(x, 0);
     await rest();
@@ -140,10 +181,10 @@ describe("useModelWheel", () => {
 
   it("follows the finger to the left, then turns the efforts", async () => {
     const { rest, scroll, select, wheel } = mounted;
-    scroll(20, 0);
+    scroll(50, 0);
     await rest();
-    scroll(40, 3);
-    expect(wheel.reveal.value).toBeCloseTo(0.4);
+    scroll(66, 3);
+    expect(wheel.reveal.value).toBeCloseTo(0.55);
     await rest();
     expect(wheel.reveal.value).toBe(1);
     expect(select).not.toHaveBeenCalled();
@@ -153,17 +194,18 @@ describe("useModelWheel", () => {
     expect(select).toHaveBeenLastCalledWith(models[0], "high", undefined);
     expect(wheel.modelPosition.value).toBe(0);
 
-    scroll(-60, 0);
+    scroll(-66, 0);
     await rest();
     expect(wheel.reveal.value).toBe(0);
   });
 
   it("goes back when the finger hardly moved", async () => {
     const { rest, scroll, wheel } = mounted;
-    scroll(20, 0);
+    scroll(50, 0);
     await rest();
-    scroll(15, 0);
+    scroll(50, 0);
     await rest();
+    expect(wheel.isOpen.value).toBe(true);
     expect(wheel.reveal.value).toBe(0);
   });
 

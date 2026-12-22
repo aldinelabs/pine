@@ -838,7 +838,9 @@ From top to bottom:
      wheel of the model's reasoning efforts out at its right, highest at the
      top, which scrolling up or down then turns. Swiping right goes back one
      level: from the efforts to the models, and from the models it closes the
-     wheel. Models with a single level have none. With
+     wheel. Each swipe has to be a clear one, and goes one level only. A Mac
+     trackpad with haptic feedback taps the finger with each option and
+     level. Models with a single level have no effort wheel. With
      the pointer on the wheels they stay open and also take clicks and
      drags; otherwise they leave after a moment, on a click elsewhere or on
      typing. The quick composer has no model wheel.
