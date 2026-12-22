@@ -23,6 +23,11 @@ import {
   UserRoundIcon,
   UsersRoundIcon,
   XIcon,
+  ArrowLeftRightIcon,
+  CpuIcon,
+  KeyRoundIcon,
+  RefreshCwIcon,
+  RotateCcwIcon,
 } from "@lucide/vue";
 import { storeToRefs } from "pinia";
 import type { Component } from "vue";
@@ -1873,6 +1878,7 @@ defineExpose({ open });
                       aria-describedby="pine-first-use-hints-setting"
                       @click="firstUseHints.reset()"
                     >
+                      <RotateCcwIcon data-icon="inline-start" />
                       {{ t("help.firstUseHintsReset") }}
                     </Button>
                   </Field>
@@ -2278,6 +2284,7 @@ defineExpose({ open });
                         :disabled="isClearingDefaultModel"
                         @click="clearDefaultModel"
                       >
+                        <XIcon data-icon="inline-start" />
                         {{ t("preferences.clearDefaultModel") }}
                       </Button>
                       <Button
@@ -2286,6 +2293,7 @@ defineExpose({ open });
                         size="sm"
                         @click="isDefaultModelPickerOpen = true"
                       >
+                        <CpuIcon data-icon="inline-start" />
                         {{ t("preferences.selectUtilityModel") }}
                       </Button>
                     </div>
@@ -2324,6 +2332,7 @@ defineExpose({ open });
                         v-if="isRefreshingModelCatalog"
                         data-icon="inline-start"
                       />
+                      <RefreshCwIcon v-else data-icon="inline-start" />
                       {{
                         isRefreshingModelCatalog
                           ? t("preferences.modelCatalogRefreshing")
@@ -2368,6 +2377,7 @@ defineExpose({ open });
                       aria-labelledby="pine-utility-model-setting"
                       @click="isUtilityModelPickerOpen = true"
                     >
+                      <CpuIcon data-icon="inline-start" />
                       {{ t("preferences.selectUtilityModel") }}
                     </Button>
                   </Field>
@@ -2395,6 +2405,7 @@ defineExpose({ open });
                       aria-labelledby="pine-approval-model-setting"
                       @click="isApprovalModelPickerOpen = true"
                     >
+                      <CpuIcon data-icon="inline-start" />
                       {{ t("preferences.selectUtilityModel") }}
                     </Button>
                   </Field>
@@ -2424,6 +2435,7 @@ defineExpose({ open });
                       aria-labelledby="pine-prompt-rewrite-model-setting"
                       @click="isPromptRewriteModelPickerOpen = true"
                     >
+                      <CpuIcon data-icon="inline-start" />
                       {{ t("preferences.selectUtilityModel") }}
                     </Button>
                   </Field>
@@ -2453,6 +2465,7 @@ defineExpose({ open });
                       aria-labelledby="pine-live-translation-model-setting"
                       @click="isLiveTranslationModelPickerOpen = true"
                     >
+                      <CpuIcon data-icon="inline-start" />
                       {{ t("preferences.selectUtilityModel") }}
                     </Button>
                   </Field>
@@ -2494,6 +2507,7 @@ defineExpose({ open });
                       aria-labelledby="pine-image-model-setting"
                       @click="openImageModelPicker('models')"
                     >
+                      <CpuIcon data-icon="inline-start" />
                       {{ t("preferences.selectImageModel") }}
                     </Button>
                   </Field>
@@ -2531,6 +2545,7 @@ defineExpose({ open });
                       aria-labelledby="pine-video-model-setting"
                       @click="openVideoModelPicker('models')"
                     >
+                      <CpuIcon data-icon="inline-start" />
                       {{ t("preferences.selectVideoModel") }}
                     </Button>
                   </Field>
@@ -2749,6 +2764,12 @@ defineExpose({ open });
                         aria-describedby="pine-tool-group-web-title"
                         @click="openWebServiceDialog"
                       >
+                        <ArrowLeftRightIcon
+                          v-if="
+                            activeWebService || webService.provider === 'octavo'
+                          "
+                          data-icon="inline-start"
+                        /><KeyRoundIcon v-else data-icon="inline-start" />
                         {{
                           activeWebService || webService.provider === "octavo"
                             ? t("preferences.webService.change")

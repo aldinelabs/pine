@@ -8,6 +8,8 @@ import {
   TrashIcon,
   TriangleAlertIcon,
   UserRoundIcon,
+  DownloadIcon,
+  LogInIcon,
 } from "@lucide/vue";
 import { encode } from "uqr";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
@@ -382,6 +384,7 @@ function confirmRemove(): void {
           data-testid="pine-relay-remote-sign-in"
           @click="signIn"
         >
+          <LogInIcon data-icon="inline-start" />
           {{ t("preferences.aldineAccount.signIn") }}
         </Button>
       </ItemActions>
@@ -416,6 +419,7 @@ function confirmRemove(): void {
           :disabled="updater.isChecking"
           @click="updatePine"
         >
+          <DownloadIcon data-icon="inline-start" />
           {{ t("preferences.relayRemote.updatePine") }}
         </Button>
       </ItemActions>

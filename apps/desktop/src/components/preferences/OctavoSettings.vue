@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { KeyRoundIcon, RefreshCwIcon, UnplugIcon } from "@lucide/vue";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { handleError } from "@/app/errors/errorHandler";
@@ -176,6 +177,7 @@ async function disconnect(): Promise<void> {
             size="sm"
             @click="isDisconnectOpen = true"
           >
+            <UnplugIcon data-icon="inline-start" />
             <!-- The page is Octavo's own, so the short name leaves room. -->
             {{ t("providers.disconnect", { provider: "Octavo" }) }}
           </Button>
@@ -185,6 +187,7 @@ async function disconnect(): Promise<void> {
             size="sm"
             @click="isAuthOpen = true"
           >
+            <KeyRoundIcon data-icon="inline-start" />
             {{
               provider.configured
                 ? t("preferences.octavo.replaceKey")
@@ -316,6 +319,7 @@ async function disconnect(): Promise<void> {
               @click="octavoStore.load({ force: true })"
             >
               <Spinner v-if="octavoStore.isLoading" data-icon="inline-start" />
+              <RefreshCwIcon v-else data-icon="inline-start" />
               {{ t("preferences.octavo.refresh") }}
             </Button>
           </div>

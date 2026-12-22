@@ -5,6 +5,7 @@ import {
   MessageCircleIcon,
   QrCodeIcon,
   TriangleAlertIcon,
+  UnplugIcon,
 } from "@lucide/vue";
 import { storeToRefs } from "pinia";
 import { encode } from "uqr";
@@ -536,6 +537,7 @@ function openServerGuide(): void {
             :disabled="isBusy"
             @click="startBinding"
           >
+            <QrCodeIcon data-icon="inline-start" />
             {{ t("preferences.wechatRemote.scanAgain") }}
           </Button>
           <Button
@@ -546,6 +548,7 @@ function openServerGuide(): void {
             :disabled="isBusy"
             @click="isDisconnectOpen = true"
           >
+            <UnplugIcon data-icon="inline-start" />
             {{ t("preferences.wechatRemote.disconnect") }}
           </Button>
         </ItemActions>

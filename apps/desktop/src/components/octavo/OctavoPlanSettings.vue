@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ExternalLinkIcon } from "@lucide/vue";
 import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import {
@@ -303,6 +304,7 @@ const planNote = computed(() => {
         @click="run('subscription', () => store.openPage('subscription'))"
       >
         <Spinner v-if="pending === 'subscription'" data-icon="inline-start" />
+        <ExternalLinkIcon v-else data-icon="inline-start" />
         {{ t("preferences.aldineAccount.manageSubscription") }}
       </Button>
     </Field>

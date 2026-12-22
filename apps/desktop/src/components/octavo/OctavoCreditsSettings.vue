@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { RotateCwIcon } from "@lucide/vue";
 import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { Button } from "@/components/ui/button";
@@ -204,6 +205,7 @@ void currencyStore.load();
           class="shrink-0"
           @click="retry"
         >
+          <RotateCwIcon data-icon="inline-start" />
           {{ t("project.transcript.retry") }}
         </Button>
       </div>
