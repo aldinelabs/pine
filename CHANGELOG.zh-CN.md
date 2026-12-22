@@ -8,6 +8,8 @@ English version: [CHANGELOG.md](./CHANGELOG.md).
 
 ## [Unreleased]
 
+## [0.40.2] - 2026-12-21
+
 ### 修复
 
 - 用 iPhone 或 iPad 通过远程控制上传图片和文件时，附件可能显示为 0 B、没有缩略图，智能体也读到空文件。
