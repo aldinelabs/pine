@@ -317,10 +317,12 @@ From top to bottom:
 1. Transcript. Empty sessions show, just above the composer,
    Pine's face and "Dare the impossible" at the left and a short line at the
    right (below the title, still at the right, where both don't fit).
-   They fade out as the first message is sent. Behind them, icons drift with the
-   pointer; in December and January, by the computer's date, pixel snow falls
-   instead, fading out above the composer, and the pointer pushes it aside.
-   The snow stands still with reduced motion turned on. Otherwise the
+   They fade out as the first message is sent. Behind them, a gradient in the
+   project's accent color (grey for Neutral) drifts under a grid of text
+   characters, which scramble where the pointer passes or clicks. In December
+   and January, by the computer's date, pixel snow falls over it and the
+   pointer pushes it aside. Both fade out above the composer, the gradient at
+   the top too, and stand still with reduced motion turned on. Otherwise the
    transcript lists messages in order:
    - user messages, with Copy message and Edit message (editing resends);
    - assistant replies, with reasoning markers ("Thinking…", "Thought for …").

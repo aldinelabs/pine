@@ -1,0 +1,68 @@
+/**
+ * The lightness and chroma of Gradient ASCII's default colours (#1e3fd8,
+ * #f6f8ff, #a5d8ff, #38bdf8). An accent gives them its hue.
+ */
+const STOPS = [
+  { lightness: 0.463, chroma: 0.233 },
+  { lightness: 0.98, chroma: 0.01 },
+  { lightness: 0.86, chroma: 0.076 },
+  { lightness: 0.754, chroma: 0.139 },
+] as const;
+
+function oklchToLinearRgb(
+  lightness: number,
+  chroma: number,
+  hue: number,
+): number[] {
+  const a = chroma * Math.cos((hue * Math.PI) / 180);
+  const b = chroma * Math.sin((hue * Math.PI) / 180);
+  const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ];
+}
+
+const inGamut = (rgb: number[]) =>
+  rgb.every((value) => value >= -0.0005 && value <= 1.0005);
+
+function toHex(rgb: number[]): string {
+  const channels = rgb.map((value) => {
+    const linear = Math.min(1, Math.max(0, value));
+    const encoded =
+      linear <= 0.0031308
+        ? linear * 12.92
+        : 1.055 * linear ** (1 / 2.4) - 0.055;
+    return Math.round(encoded * 255)
+      .toString(16)
+      .padStart(2, "0");
+  });
+  return `#${channels.join("")}`;
+}
+
+/**
+ * The gradient for an accent, given as the browser computes it:
+ * `oklch(L C H)`. A stop too vivid for sRGB at this hue gives up chroma, so
+ * it keeps its hue and lightness; a grey accent gives greys.
+ */
+export function accentGradient(accent: string): string[] {
+  const [, accentChroma = 0, hue = 0] = (
+    /^oklch\(([^/)]+)/.exec(accent)?.[1].trim().split(/\s+/) ?? []
+  ).map((part) => Number.parseFloat(part) || 0);
+  return STOPS.map(({ lightness, chroma }) => {
+    let low = 0;
+    let high = accentChroma > 0.001 ? chroma : 0;
+    if (!inGamut(oklchToLinearRgb(lightness, high, hue))) {
+      for (let step = 0; step < 12; step += 1) {
+        const middle = (low + high) / 2;
+        if (inGamut(oklchToLinearRgb(lightness, middle, hue))) low = middle;
+        else high = middle;
+      }
+      high = low;
+    }
+    return toHex(oklchToLinearRgb(lightness, high, hue));
+  });
+}

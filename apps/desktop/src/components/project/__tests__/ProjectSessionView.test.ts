@@ -344,23 +344,20 @@ describe("ProjectSessionView file drop", () => {
   });
 
   it.each([
-    ["2026-11-30T12:00:00", "parallax"],
-    ["2026-12-01T12:00:00", "snow"],
-    ["2027-01-31T12:00:00", "snow"],
-    ["2027-02-01T12:00:00", "parallax"],
-  ])("on %s shows the %s background", async (now, background) => {
+    ["2026-11-30T12:00:00", false],
+    ["2026-12-01T12:00:00", true],
+    ["2027-01-31T12:00:00", true],
+    ["2027-02-01T12:00:00", false],
+  ])("on %s lets it snow over the background: %s", async (now, snows) => {
     vi.useFakeTimers({ toFake: ["Date"], now: new Date(now) });
     const { wrapper } = mountView();
     await flushPromises();
-    for (const name of ["parallax", "snow"]) {
-      expect(
-        wrapper.find(`[data-slot="session-${name}-background"]`).exists(),
-      ).toBe(name === background);
-    }
+    const background = wrapper.get('[data-slot="session-background"]');
+    expect(background.find('[data-slot="session-snow"]').exists()).toBe(snows);
     wrapper.unmount();
   });
 
-  it("keeps the empty state content above the parallax background", async () => {
+  it("keeps the empty state content above the background", async () => {
     vi.useFakeTimers({
       toFake: ["Date"],
       now: new Date("2026-06-15T12:00:00"),
@@ -368,12 +365,12 @@ describe("ProjectSessionView file drop", () => {
     const { wrapper } = mountView();
     await flushPromises();
 
-    expect(
-      wrapper.find('[data-slot="session-parallax-background"]').exists(),
-    ).toBe(true);
+    expect(wrapper.find('[data-slot="session-background"]').exists()).toBe(
+      true,
+    );
     expect(
       wrapper
-        .get('[data-slot="session-parallax-background"]')
+        .get('[data-slot="session-background"]')
         .element.closest("transition-stub")?.parentElement,
     ).toBe(wrapper.get('[data-slot="session-transcript-region"]').element);
     const words = wrapper.get('[data-slot="session-welcome-words"]').text();
@@ -417,11 +414,15 @@ describe("ProjectSessionView file drop", () => {
     vi.spyOn(sessionStore, "prompt").mockImplementation(
       () => new Promise<never>(() => {}),
     );
-    expect(wrapper.find('[data-slot$="-background"]').exists()).toBe(true);
+    expect(wrapper.find('[data-slot="session-background"]').exists()).toBe(
+      true,
+    );
 
     await wrapper.get('[data-slot="submit-new-stub"]').trigger("click");
 
-    expect(wrapper.find('[data-slot$="-background"]').exists()).toBe(false);
+    expect(wrapper.find('[data-slot="session-background"]').exists()).toBe(
+      false,
+    );
     // Not once the session exists: that takes a few frames or more.
     expect(wrapper.text()).not.toContain("不妨大胆想象");
     expect(useContentTabsStore().tabs[0]).toMatchObject({ state: "creating" });
