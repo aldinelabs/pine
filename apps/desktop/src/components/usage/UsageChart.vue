@@ -1,16 +1,15 @@
 <script setup lang="ts">
-import {
-  VisAxis,
-  VisCrosshair,
-  VisStackedBar,
-  VisTooltip,
-  VisXYContainer,
-} from "@unovis/vue";
+import { VisAxis, VisStackedBar, VisXYContainer } from "@unovis/vue";
 import { computed, h, render } from "vue";
 import { useI18n } from "vue-i18n";
-import { ChartContainer, type ChartConfig } from "@/components/ui/chart";
+import {
+  ChartContainer,
+  ChartCrosshair,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from "@/components/ui/chart";
 import type { UsageBar } from "@/lib/usageSummary";
-import UsageChartTooltip from "./UsageChartTooltip.vue";
 
 /** Stacked bars of what was used on each day, or in each month. */
 const props = defineProps<{
@@ -28,12 +27,16 @@ const MAX_BARS_WITH_GAPS = 31;
 const X_LABELS = 6;
 const { locale } = useI18n();
 
-const config: ChartConfig = {};
+const config = computed<ChartConfig>(() =>
+  Object.fromEntries(
+    props.series.map((item, index) => [`part-${index}`, item]),
+  ),
+);
 const x = (_bar: UsageBar, index: number) => index;
 const y = computed(() =>
   props.series.map((_item, index) => (bar: UsageBar) => bar.values[index] ?? 0),
 );
-const color = (_bar: UsageBar, index: number) => props.series[index]?.color;
+const color = (_bar: UsageBar, index: number) => `var(--color-part-${index})`;
 const barStyle = computed(() => {
   const style =
     props.bars.length > MAX_BARS_WITH_GAPS
@@ -63,25 +66,30 @@ const xTick = (index: number) => {
   );
 };
 
-function tooltip(bar: UsageBar): string {
+/** `componentToString` keeps the first names and formats it was given. */
+function tooltip(bar: UsageBar, position: number | Date): string {
+  const day = formatDay(
+    bar.day,
+    props.unit === "month"
+      ? { month: "long", year: "numeric" }
+      : { dateStyle: "medium" },
+  );
+  const total = bar.values.reduce((sum, value) => sum + value, 0);
   const container = document.createElement("div");
   render(
-    h(UsageChartTooltip, {
-      title: formatDay(
-        bar.day,
-        props.unit === "month"
-          ? { month: "long", year: "numeric" }
-          : { dateStyle: "medium" },
+    h(ChartTooltipContent, {
+      config: config.value,
+      // Those that were used, as they are stacked, from the top.
+      payload: Object.fromEntries(
+        bar.values
+          .map((value, index) => [`part-${index}`, value] as const)
+          .filter(([, value]) => value > 0)
+          .reverse()
+          .map(([key, value]) => [key, props.formatValue(value)]),
       ),
-      total: props.formatValue(
-        bar.values.reduce((sum, value) => sum + value, 0),
-      ),
-      // As they are stacked, from the top.
-      parts: props.series
-        .map((item, index) => ({ ...item, value: bar.values[index] ?? 0 }))
-        .filter(({ value }) => value > 0)
-        .reverse()
-        .map((item) => ({ ...item, value: props.formatValue(item.value) })),
+      x: position,
+      labelFormatter: () => `${day} · ${props.formatValue(total)}`,
+      class: "max-w-80 [&_.font-mono]:ps-4",
     }),
     container,
   );
@@ -126,9 +134,9 @@ function tooltip(bar: UsageBar): string {
         :num-ticks="4"
         :tick-format="formatTick"
       />
-      <VisTooltip />
+      <ChartTooltip />
       <!-- It only takes `yStacked` in this spelling. -->
-      <VisCrosshair
+      <ChartCrosshair
         v-bind="{ yStacked: y }"
         :x="x"
         :template="tooltip"
