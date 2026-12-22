@@ -9,6 +9,10 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+### Fixed
+
+- Images and files uploaded from an iPhone or iPad over Remote Control could show as 0 B with no thumbnail, and the agent read them as empty.
+
 ## [0.40.1] - 2026-12-21
 
 ### Added

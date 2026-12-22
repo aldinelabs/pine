@@ -113,9 +113,13 @@ async function uploadAttachments(
   const attachments: PineAttachment[] = [];
   for (const file of files) {
     const query = new URLSearchParams({ projectId, name: file.name });
+    // Safari can send a picked file as an empty body when a service worker
+    // controls the page, as in Remote Control (WebKit bug 319985), so the
+    // page reads the file and sends its bytes.
+    const body = await file.arrayBuffer();
     const response = await fetch(`/api/upload?${query}`, {
       method: "POST",
-      body: file,
+      body,
     });
     const result = (await response.json()) as {
       attachment?: PineAttachment;
@@ -123,6 +127,8 @@ async function uploadAttachments(
     };
     if (!response.ok || !result.attachment)
       throw new Error(result.error ?? "Upload failed.");
+    if (result.attachment.size !== file.size)
+      throw new Error("The file did not arrive in full.");
     attachments.push(result.attachment);
   }
   return { attachments };

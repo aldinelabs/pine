@@ -185,3 +185,57 @@ describe("downloading a file", () => {
     expect(saved).toEqual([]);
   });
 });
+
+describe("uploading a file", () => {
+  let received: unknown[] = [];
+  let storedSize: number;
+
+  beforeEach(() => {
+    received = [];
+    storedSize = 3;
+    vi.stubGlobal("EventSource", FakeEventSource);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string, init?: RequestInit) => {
+        if (!url.startsWith("/api/upload"))
+          return Promise.resolve(
+            new Response(JSON.stringify({ result: "1.0.0" })),
+          );
+        received.push(init?.body);
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              attachment: { name: "photo.jpg", size: storedSize },
+            }),
+          ),
+        );
+      }),
+    );
+    delete (window as { pine?: unknown }).pine;
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    delete (window as { pine?: unknown }).pine;
+  });
+
+  const photo = () => new File([new Uint8Array([1, 2, 3])], "photo.jpg");
+
+  it("sends the file's bytes, not the file, which Safari can send empty", async () => {
+    await initializeWebClient();
+    const result = await window.pine.uploadAttachments!([photo()], "project");
+
+    expect(received).toHaveLength(1);
+    expect(received[0]).not.toBeInstanceOf(Blob);
+    expect([...new Uint8Array(received[0] as ArrayBuffer)]).toEqual([1, 2, 3]);
+    expect(result.attachments).toHaveLength(1);
+  });
+
+  it("fails instead of attaching a file that arrived empty", async () => {
+    storedSize = 0;
+    await initializeWebClient();
+    await expect(
+      window.pine.uploadAttachments!([photo()], "project"),
+    ).rejects.toThrow("did not arrive in full");
+  });
+});
