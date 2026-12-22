@@ -20,8 +20,8 @@ const { colorScheme } = storeToRefs(useAppearanceStore());
 const isLight = computed(() => colorScheme.value === "light");
 const snows = isSnowSeason();
 
-/** Both move slowly enough for this, and drawing them costs power. */
-const MAX_FPS = 30;
+/** Its flakes are blocks of whole CSS pixels, so more detail shows nothing. */
+const snowDpr = Number.isInteger(window.devicePixelRatio) ? 1 : undefined;
 const windowFocused = useWindowFocus();
 /** They stand still while the user works in another window. */
 const moves = computed(() => props.active && windowFocused.value);
@@ -61,20 +61,19 @@ useMutationObserver(() => document.documentElement, readColors, {
       :colors="colors"
       :paused="!moves"
       :light-mode="isLight"
-      :max-fps="MAX_FPS"
       :mouse-interaction="moves"
     />
     <PixelSnow
       v-if="snows"
       data-slot="session-snow"
-      class="absolute! inset-0"
+      class="[&>canvas]:[image-rendering:pixelated] absolute! inset-0"
       :color="primary"
       :light-mode="isLight"
       :opacity="isLight ? 0.35 : 0.6"
       :density="0.35"
       :glow="0.4"
+      :dpr="snowDpr"
       :paused="!moves"
-      :max-fps="MAX_FPS"
       :mouse-interaction="moves"
     />
   </div>

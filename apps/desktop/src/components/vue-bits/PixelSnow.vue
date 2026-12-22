@@ -5,9 +5,10 @@
 </template>
 
 <script setup lang="ts">
-// From Vue Bits (https://vue-bits.dev). Pine adds `maxFps`; put it back after
-// updating the file with the CLI.
+// From Vue Bits (https://vue-bits.dev). Pine draws it through
+// `requestSlowFrame`; put that back after updating the file with the CLI.
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { cancelSlowFrame, requestSlowFrame } from '@/lib/slowFrames';
 
 type PixelSnowVariant = 'snowflake' | 'square' | 'round';
 
@@ -32,7 +33,6 @@ interface PixelSnowProps {
   lightMode?: boolean;
   paused?: boolean;
   dpr?: number;
-  maxFps?: number;
   className?: string;
 }
 
@@ -57,7 +57,6 @@ type Settings = {
   lightMode: boolean;
   paused: boolean;
   dpr?: number;
-  maxFps?: number;
 };
 
 type Program = { program: WebGLProgram; uniforms: Record<string, WebGLUniformLocation | null> };
@@ -401,7 +400,6 @@ const P = withDefaults(defineProps<PixelSnowProps>(), {
   lightMode: false,
   paused: false,
   dpr: undefined,
-  maxFps: undefined,
   className: ''
 });
 
@@ -430,8 +428,7 @@ const settings = computed<Settings>(() => ({
   opacity: clamp(P.opacity, 0, 1),
   lightMode: P.lightMode,
   paused: P.paused,
-  dpr: P.dpr,
-  maxFps: P.maxFps
+  dpr: P.dpr
 }));
 
 watch(settings, () => {
@@ -795,12 +792,6 @@ onMounted(() => {
   const frame = (now: number) => {
     raf = 0;
     if (!visible || document.hidden) return;
-    // Pine: draws at most maxFps times a second; 4 ms of slack lets displays
-    // of 60, 100 and 120 Hz land near it.
-    if (settings.value.maxFps && last && now - last < 1000 / settings.value.maxFps - 4) {
-      raf = requestAnimationFrame(frame);
-      return;
-    }
     const s = settings.value;
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
     last = now;
@@ -818,12 +809,12 @@ onMounted(() => {
       settlePile(s, dt);
     }
     render();
-    if (moving || Math.abs(goal - state.push) > 0.001) raf = requestAnimationFrame(frame);
+    if (moving || Math.abs(goal - state.push) > 0.001) raf = requestSlowFrame(frame);
     else last = 0;
   };
 
   const wake = () => {
-    if (!raf && visible && !document.hidden) raf = requestAnimationFrame(frame);
+    if (!raf && visible && !document.hidden) raf = requestSlowFrame(frame);
   };
 
   const resize = () => {
@@ -903,7 +894,7 @@ onMounted(() => {
   };
 
   teardown = () => {
-    cancelAnimationFrame(raf);
+    cancelSlowFrame(raf);
     wakeHandler = null;
     resizeObserver.disconnect();
     intersection.disconnect();

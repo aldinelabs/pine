@@ -1,7 +1,10 @@
 <script setup lang="ts">
-// From Vue Bits (https://vue-bits.dev). Pine adds `maxFps` and `paused`; put
-// them back after updating the file with the CLI.
+// From Vue Bits (https://vue-bits.dev). Pine's changes, to put back after
+// updating the file with the CLI: `paused`, frames from `requestSlowFrame`, a
+// CELLS pass that works each character out once instead of at every pixel of
+// it, and a smaller field.
 import { computed, onMounted, onUnmounted, ref, watch, type CSSProperties } from 'vue';
+import { cancelSlowFrame, requestSlowFrame } from '@/lib/slowFrames';
 
 export type GradientASCIIShape = 'horizon' | 'pinch' | 'rise' | 'eclipse';
 
@@ -31,7 +34,6 @@ export interface GradientASCIIProps {
   lightMode?: boolean;
   fontFamily?: string;
   dpr?: number;
-  maxFps?: number;
   paused?: boolean;
   className?: string;
   style?: CSSProperties;
@@ -61,7 +63,6 @@ type Settings = {
   lightMode: boolean;
   fontFamily: string;
   dpr?: number;
-  maxFps?: number;
   paused: boolean;
 };
 
@@ -85,6 +86,9 @@ const CLICK_LIFE = 1.2;
 const TRAIL_LIFE = 0.7;
 const TRAIL_STEP = 0.015;
 const INTRO_SECONDS = 2.4;
+// CSS pixels to one of the field's, which is smooth except for the rim of
+// 'eclipse': that shape needs 1.
+const FIELD_SCALE = 4;
 const ATLAS_CELL_W = 60;
 const ATLAS_CELL_H = 100;
 const ATLAS_COLUMNS = 16;
@@ -270,14 +274,13 @@ void main() {
   outAux = vec4(reveal, scramble, 0.0, 1.0);
 }`;
 
-const GLYPHS = `
+const CELLS = `#version 300 es
+precision highp float;
 uniform sampler2D uField;
 uniform sampler2D uAux;
-uniform sampler2D uAtlas;
 uniform vec2 uResolution;
 uniform vec2 uCell;
 uniform vec2 uOffset;
-uniform vec2 uAtlasGrid;
 uniform float uCount;
 uniform float uDensity;
 uniform float uOpacity;
@@ -286,20 +289,11 @@ uniform float uDepth;
 uniform float uGlyphTime;
 uniform float uSeedValue;
 uniform float uLight;
+layout(location = 0) out vec4 outInk;
+layout(location = 1) out vec4 outGlyph;
 ${COMMON}
-float sampleGlyph(float index, vec2 local, vec2 coord, float soft) {
-  float column = mod(index, uAtlasGrid.x);
-  float row = floor(index / uAtlasGrid.x);
-  vec2 atlasUv = vec2((column + local.x) / uAtlasGrid.x, (row + 1.0 - local.y) / uAtlasGrid.y);
-  vec2 continuous = coord / uAtlasGrid;
-  float scale = exp2(soft);
-  return textureGrad(uAtlas, atlasUv, dFdx(continuous) * scale, dFdy(continuous) * scale).a;
-}
-
-vec4 glyphAt(vec2 px) {
-  vec2 coord = (px - uOffset) / uCell;
-  vec2 cell = floor(coord);
-  vec2 local = coord - cell;
+void main() {
+  vec2 cell = floor(gl_FragCoord.xy);
   vec2 uv = clamp(((cell + 0.5) * uCell + uOffset) / uResolution, vec2(0.0), vec2(1.0));
   vec4 field = texture(uField, uv);
   vec4 aux = texture(uAux, uv);
@@ -320,14 +314,37 @@ vec4 glyphAt(vec2 px) {
   float present = step(pick, uDensity * mix(1.0, 0.3 + tone * 1.1, 0.55));
   float cutoff = smoothstep(0.03, 0.1, value);
   float focus = step(hash12(cell * 0.71 + 9.2 + uSeedValue), uDepth);
-  float coverage = sampleGlyph(index, local, coord, focus * 1.2);
-  float alpha = uOpacity * present * cutoff * coverage * mix(1.0, 0.35 + 0.65 * level, 0.55) * (1.0 - focus * 0.5);
-  if (uLight < 0.5) {
-    vec3 light = field.rgb * 0.55 + vec3(0.03) * field.a;
-    return vec4(light * alpha, 0.6 * field.a * alpha);
-  }
-  vec3 ink = visible * 0.8;
-  return vec4(ink * alpha, alpha);
+  float alpha = uOpacity * present * cutoff * mix(1.0, 0.35 + 0.65 * level, 0.55) * (1.0 - focus * 0.5);
+  outInk = uLight < 0.5
+    ? vec4(field.rgb * 0.55 + vec3(0.03) * field.a, 0.6 * field.a)
+    : vec4(visible * 0.8, 1.0);
+  outGlyph = vec4(index / 255.0, alpha, focus, 1.0);
+}`;
+
+const GLYPHS = `
+uniform sampler2D uInk;
+uniform sampler2D uGlyph;
+uniform sampler2D uAtlas;
+uniform vec2 uCell;
+uniform vec2 uOffset;
+uniform vec2 uAtlasGrid;
+
+vec4 glyphAt(vec2 px) {
+  vec2 coord = (px - uOffset) / uCell;
+  vec2 continuous = coord / uAtlasGrid;
+  vec2 dx = dFdx(continuous);
+  vec2 dy = dFdy(continuous);
+  vec2 cell = floor(coord);
+  vec4 glyph = texelFetch(uGlyph, ivec2(cell), 0);
+  if (glyph.g <= 0.0) return vec4(0.0);
+  float index = floor(glyph.r * 255.0 + 0.5);
+  float column = mod(index, uAtlasGrid.x);
+  float row = floor(index / uAtlasGrid.x);
+  vec2 local = coord - cell;
+  vec2 atlasUv = vec2((column + local.x) / uAtlasGrid.x, (row + 1.0 - local.y) / uAtlasGrid.y);
+  float scale = exp2(glyph.b * 1.2);
+  float coverage = textureGrad(uAtlas, atlasUv, dx * scale, dy * scale).a;
+  return texelFetch(uInk, ivec2(cell), 0) * glyph.g * coverage;
 }
 `;
 
@@ -358,6 +375,8 @@ void main() {
 
 const COMPOSITE = `#version 300 es
 precision highp float;
+uniform sampler2D uField;
+uniform float uLight;
 uniform sampler2D uHalo;
 uniform float uGlow;
 uniform float uGradient;
@@ -365,6 +384,7 @@ uniform float uGrain;
 uniform float uFrame;
 in vec2 vUv;
 out vec4 outColor;
+${COMMON}
 ${GLYPHS}
 void main() {
   vec4 base = texture(uField, vUv) * uGradient;
@@ -519,7 +539,6 @@ const props = withDefaults(defineProps<GradientASCIIProps>(), {
   lightMode: false,
   fontFamily: '"Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
   dpr: undefined,
-  maxFps: undefined,
   paused: false,
   className: '',
   style: undefined
@@ -559,7 +578,6 @@ const settings = computed<Settings>(() => {
     lightMode: props.lightMode,
     fontFamily: props.fontFamily || DEFAULT_FONT,
     dpr: props.dpr,
-    maxFps: props.maxFps,
     paused: props.paused
   };
 });
@@ -578,17 +596,19 @@ const setup = () => {
 
   const parallel = gl.getExtension('KHR_parallel_shader_compile');
   const field = link(gl, FIELD);
+  const cells = link(gl, CELLS);
   const halo = link(gl, HALO);
   const blur = link(gl, BLUR);
   const composite = link(gl, COMPOSITE);
-  if (!field || !halo || !blur || !composite) return;
-  const programs = [field, halo, blur, composite];
+  if (!field || !cells || !halo || !blur || !composite) return;
+  const programs = [field, cells, halo, blur, composite];
   if (!parallel && !programs.every(item => resolve(gl, item))) {
     programs.forEach(item => gl.deleteProgram(item.program));
     return;
   }
   const vao = gl.createVertexArray();
   const fieldTarget = createTarget(gl, 2);
+  const cellTarget = createTarget(gl, 2);
   const haloA = createTarget(gl, 1);
   const haloB = createTarget(gl, 1);
 
@@ -671,29 +691,42 @@ const setup = () => {
     s.colors.forEach((color, i) => ramp.set(toLab(parse(color)), i * 3));
   };
 
-  const bindGlyphs = (program: Program, width: number, height: number) => {
+  const bindTexture = (location: WebGLUniformLocation | null, unit: number, texture: WebGLTexture | null) => {
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.uniform1i(location, unit);
+  };
+
+  const grid = () => {
+    const cellH = settings.value.cellSize * view.ratio;
+    const cellW = cellH * (ATLAS_CELL_W / ATLAS_CELL_H);
+    const columns = Math.ceil(canvas.width / cellW);
+    const rows = Math.ceil(canvas.height / cellH);
+    return {
+      cellW,
+      cellH,
+      columns,
+      rows,
+      x: (canvas.width - columns * cellW) / 2,
+      y: (canvas.height - rows * cellH) / 2
+    };
+  };
+
+  const drawCells = () => {
     if (!atlas) return;
     const s = settings.value;
-    const u = program.uniforms;
-    const cellH = s.cellSize * view.ratio;
-    const cellW = cellH * (ATLAS_CELL_W / ATLAS_CELL_H);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, fieldTarget.textures[0]);
-    gl.uniform1i(u.uField, 0);
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, fieldTarget.textures[1]);
-    gl.uniform1i(u.uAux, 1);
-    gl.activeTexture(gl.TEXTURE2);
-    gl.bindTexture(gl.TEXTURE_2D, atlas.texture);
-    gl.uniform1i(u.uAtlas, 2);
-    gl.uniform2f(u.uResolution, width, height);
+    const { cellW, cellH, columns, rows, x, y } = grid();
+    sizeTarget(gl, cellTarget, columns, rows);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, cellTarget.framebuffer);
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+    gl.viewport(0, 0, columns, rows);
+    gl.useProgram(cells.program);
+    const u = cells.uniforms;
+    bindTexture(u.uField, 0, fieldTarget.textures[0]);
+    bindTexture(u.uAux, 1, fieldTarget.textures[1]);
+    gl.uniform2f(u.uResolution, canvas.width, canvas.height);
     gl.uniform2f(u.uCell, cellW, cellH);
-    gl.uniform2f(
-      u.uOffset,
-      (width - Math.ceil(width / cellW) * cellW) / 2,
-      (height - Math.ceil(height / cellH) * cellH) / 2
-    );
-    gl.uniform2f(u.uAtlasGrid, atlas.grid[0], atlas.grid[1]);
+    gl.uniform2f(u.uOffset, x, y);
     gl.uniform1f(u.uCount, atlas.count);
     gl.uniform1f(u.uDensity, s.density);
     gl.uniform1f(u.uOpacity, s.glyphOpacity);
@@ -702,6 +735,19 @@ const setup = () => {
     gl.uniform1f(u.uGlyphTime, glyphTime);
     gl.uniform1f(u.uSeedValue, s.variation);
     gl.uniform1f(u.uLight, s.lightMode ? 1 : 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+
+  const bindGlyphs = (program: Program) => {
+    if (!atlas) return;
+    const u = program.uniforms;
+    const { cellW, cellH, x, y } = grid();
+    bindTexture(u.uInk, 0, cellTarget.textures[0]);
+    bindTexture(u.uGlyph, 1, cellTarget.textures[1]);
+    bindTexture(u.uAtlas, 2, atlas.texture);
+    gl.uniform2f(u.uCell, cellW, cellH);
+    gl.uniform2f(u.uOffset, x, y);
+    gl.uniform2f(u.uAtlasGrid, atlas.grid[0], atlas.grid[1]);
   };
 
   const draw = () => {
@@ -735,13 +781,15 @@ const setup = () => {
     gl.uniform1f(fu.uFrame, frameSeed);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
+    drawCells();
+
     const glowing = s.glow > 0.001;
     if (glowing) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, haloA.framebuffer);
       gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
       gl.viewport(0, 0, haloA.width, haloA.height);
       gl.useProgram(halo.program);
-      bindGlyphs(halo, canvas.width, canvas.height);
+      bindGlyphs(halo);
       gl.uniform1f(halo.uniforms.uDownscale, canvas.width / haloA.width);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
 
@@ -761,11 +809,11 @@ const setup = () => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.useProgram(composite.program);
-    bindGlyphs(composite, canvas.width, canvas.height);
+    bindGlyphs(composite);
     const cu = composite.uniforms;
-    gl.activeTexture(gl.TEXTURE3);
-    gl.bindTexture(gl.TEXTURE_2D, haloA.textures[0]);
-    gl.uniform1i(cu.uHalo, 3);
+    bindTexture(cu.uHalo, 3, haloA.textures[0]);
+    bindTexture(cu.uField, 4, fieldTarget.textures[0]);
+    gl.uniform1f(cu.uLight, s.lightMode ? 1 : 0);
     gl.uniform1f(cu.uGlow, glowing ? s.glow : 0);
     gl.uniform1f(cu.uGradient, s.gradientOpacity);
     gl.uniform1f(cu.uGrain, s.grain);
@@ -780,7 +828,12 @@ const setup = () => {
     view.ratio = Math.min(s.dpr || window.devicePixelRatio || 1, 2);
     canvas.width = Math.max(1, Math.round(view.width * view.ratio));
     canvas.height = Math.max(1, Math.round(view.height * view.ratio));
-    sizeTarget(gl, fieldTarget, Math.max(1, Math.round(canvas.width / 2)), Math.max(1, Math.round(canvas.height / 2)));
+    sizeTarget(
+      gl,
+      fieldTarget,
+      Math.max(1, Math.round(view.width / FIELD_SCALE)),
+      Math.max(1, Math.round(view.height / FIELD_SCALE))
+    );
     const haloWidth = Math.max(1, Math.round(canvas.width / 4));
     const haloHeight = Math.max(1, Math.round(canvas.height / 4));
     sizeTarget(gl, haloA, haloWidth, haloHeight);
@@ -824,7 +877,7 @@ const setup = () => {
     if (disposed || !visible || document.hidden) return;
     if (!ready) {
       if (!gl.isContextLost() && !linked()) {
-        raf = requestAnimationFrame(frame);
+        raf = requestSlowFrame(frame);
         return;
       }
       if (!programs.every(item => resolve(gl, item))) {
@@ -832,12 +885,6 @@ const setup = () => {
         return;
       }
       ready = true;
-    }
-    // Pine: draws at most maxFps times a second; 4 ms of slack lets displays
-    // of 60, 100 and 120 Hz land near it.
-    if (settings.value.maxFps && last && now - last < 1000 / settings.value.maxFps - 4) {
-      raf = requestAnimationFrame(frame);
-      return;
     }
     const s = settings.value;
     const still = reduce || s.paused;
@@ -856,12 +903,12 @@ const setup = () => {
     updateInput(dt);
     draw();
     const busy = !still || introClock < 1 || clicks.length > 0 || trail.length > 0;
-    if (busy) raf = requestAnimationFrame(frame);
+    if (busy) raf = requestSlowFrame(frame);
     else last = 0;
   };
 
   function wake() {
-    if (!raf && !disposed && visible && !document.hidden) raf = requestAnimationFrame(frame);
+    if (!raf && !disposed && visible && !document.hidden) raf = requestSlowFrame(frame);
   }
 
   const locate = (event: PointerEvent) => {
@@ -926,14 +973,14 @@ const setup = () => {
   const dispose = () => {
     if (disposed) return;
     disposed = true;
-    cancelAnimationFrame(raf);
+    cancelSlowFrame(raf);
     wakeHandler = null;
     resizeObserver.disconnect();
     intersection.disconnect();
     window.removeEventListener('pointermove', onPointerMove);
     window.removeEventListener('pointerdown', onPointerDown);
     document.removeEventListener('visibilitychange', onVisibility);
-    [fieldTarget, haloA, haloB].forEach(target => {
+    [fieldTarget, cellTarget, haloA, haloB].forEach(target => {
       target.textures.forEach(texture => gl.deleteTexture(texture));
       gl.deleteFramebuffer(target.framebuffer);
     });
