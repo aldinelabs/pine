@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { isWebClient } from "@/lib/clientRuntime";
-import type { Component, Ref } from "vue";
+import type { Ref } from "vue";
 import {
   ArrowRightIcon,
   ArrowUpIcon,
-  BrainCircuitIcon,
   ChevronDownIcon,
   CircleHelpIcon,
   CornerDownRightIcon,
@@ -14,9 +13,6 @@ import {
   PlusIcon,
   AtSignIcon,
   SearchIcon,
-  ShieldCheckIcon,
-  ShieldIcon,
-  ShieldOffIcon,
   SquareIcon,
 } from "@lucide/vue";
 import { refAutoReset, useEventListener, useMediaQuery } from "@vueuse/core";
@@ -86,7 +82,12 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
+import {
+  approvalModeColorClasses,
+  useApprovalModes,
+} from "@/composables/useApprovalModes";
 import { useModelMenu } from "@/composables/useModelMenu";
+import type { SessionWheel } from "@/composables/useSessionWheels";
 import { useDictation } from "@/composables/useDictation";
 import { useHoldToTalk } from "@/composables/useHoldToTalk";
 import { useCollapseTransition } from "@/composables/useCollapseTransition";
@@ -144,23 +145,6 @@ import type {
 import type { AskUserQuestionSubmission } from "@pine/rpiv-ask-user-question";
 import { pineModelKey, useModelsStore } from "@/stores/models";
 
-type ApprovalMode = PineApprovalMode;
-
-const approvalModeColorClasses: Record<ApprovalMode, string> = {
-  // Warning tone: manual supervision mode needs your attention, sitting
-  // between the neutral Auto Approve and the destructive YOLO mode.
-  "let-me-review": "text-warning",
-  "auto-approve": "text-foreground",
-  autonomous: "text-info",
-  YOLO: "text-destructive",
-};
-interface ApprovalModeOption {
-  value: ApprovalMode;
-  label: string;
-  description: string;
-  icon: Component;
-}
-
 const emit = defineEmits<{
   abort: [];
   /**
@@ -172,7 +156,8 @@ const emit = defineEmits<{
   respond: [action: PineApprovalAction, guidance?: string];
   respondQuestionnaire: [submission: AskUserQuestionSubmission];
   /** Scrolling over the Model control. */
-  scrollModel: [event: WheelEvent];
+  /** Scrolling over the control that a wheel of the session belongs to. */
+  scrollWheel: [event: WheelEvent, wheel: SessionWheel];
   selectProject: [projectId: string];
   /**
    * `holdView`: sent with Option/Alt+Enter, the transcript stays where it
@@ -247,7 +232,7 @@ const props = withDefaults(
 );
 
 const message = defineModel<string>({ default: "" });
-const approvalMode = defineModel<ApprovalMode>("approvalMode", {
+const approvalMode = defineModel<PineApprovalMode>("approvalMode", {
   default: "auto-approve",
 });
 const { t, locale } = useI18n();
@@ -324,32 +309,6 @@ const workingBorderActive = computed(() =>
     appearanceStore.composerGlow,
   ),
 );
-const allApprovalModes = computed<ApprovalModeOption[]>(() => [
-  {
-    value: "let-me-review",
-    label: t("project.composer.approval.askForPermissionLabel"),
-    description: t("project.composer.approval.askForPermission"),
-    icon: ShieldIcon,
-  },
-  {
-    value: "auto-approve",
-    label: t("project.composer.approval.agentDecidesLabel"),
-    description: t("project.composer.approval.agentDecides"),
-    icon: ShieldCheckIcon,
-  },
-  {
-    value: "autonomous",
-    label: t("project.composer.approval.autonomousLabel"),
-    description: t("project.composer.approval.autonomous"),
-    icon: BrainCircuitIcon,
-  },
-  {
-    value: "YOLO",
-    label: t("project.composer.approval.yoloLabel"),
-    description: t("project.composer.approval.yolo"),
-    icon: ShieldOffIcon,
-  },
-]);
 /**
  * Where the files attached here are kept: a message for the Assistant,
  * from the floating composer, keeps them in No Project, as its own tab does.
@@ -359,12 +318,7 @@ const storageProjectId = computed(() =>
     ? TEMPORARY_WORKSPACE_PROJECT_ID
     : props.projectId,
 );
-/** The Assistant never runs in YOLO. */
-const approvalModes = computed(() =>
-  props.assistant
-    ? allApprovalModes.value.filter((option) => option.value !== "YOLO")
-    : allApprovalModes.value,
-);
+const approvalModes = useApprovalModes(() => props.assistant);
 const selectedApprovalMode = computed(
   () =>
     approvalModes.value.find((option) => option.value === approvalMode.value) ??
@@ -388,7 +342,7 @@ function selectApprovalMode(value: unknown): void {
   }
 }
 
-function requestYoloConfirmation(value: ApprovalMode): void {
+function requestYoloConfirmation(value: PineApprovalMode): void {
   if (value === "YOLO") isYoloConfirmationOpen.value = true;
 }
 
@@ -408,7 +362,7 @@ function cancelDictation(): void {
   dictation.cancel();
 }
 
-defineExpose({ focus, cancelDictation });
+defineExpose({ focus, cancelDictation, selectApprovalMode });
 
 // ⌘L / Ctrl+L jumps to the prompt from anywhere on the page.
 useEventListener(window, "keydown", (event: KeyboardEvent) => {
@@ -2068,6 +2022,7 @@ function handleRootSubmit(event: Event): void {
               type="button"
               variant="ghost"
               size="sm"
+              @wheel="emit('scrollWheel', $event, 'approval')"
             >
               <component
                 :is="selectedApprovalMode.icon"
@@ -2167,7 +2122,7 @@ function handleRootSubmit(event: Event): void {
             type="button"
             variant="ghost"
             size="sm"
-            @wheel="emit('scrollModel', $event)"
+            @wheel="emit('scrollWheel', $event, 'model')"
           >
             <ProviderIcon
               v-if="selectedModel"

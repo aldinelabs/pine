@@ -4,11 +4,23 @@ import { computed, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import ProviderIcon from "@/components/models/ProviderIcon.vue";
 import OptionWheel from "@/components/vue-bits/OptionWheel.vue";
-import { useModelWheel } from "@/composables/useModelWheel";
+import {
+  approvalModeColorClasses,
+  useApprovalModes,
+} from "@/composables/useApprovalModes";
+import { useSessionWheels } from "@/composables/useSessionWheels";
 import { prefersReducedMotion } from "@/lib/animateScroll";
+import type { PineApprovalMode } from "@/shared/agent";
 import { pineModelKey } from "@/stores/models";
 
-const props = defineProps<{ active: boolean; sessionId?: string }>();
+const props = defineProps<{
+  /** Off while the controls the wheels are for are out of reach. */
+  active: boolean;
+  approvalMode: PineApprovalMode;
+  assistant?: boolean;
+  sessionId?: string;
+}>();
+const emit = defineEmits<{ selectApproval: [mode: PineApprovalMode] }>();
 
 const { t } = useI18n();
 
@@ -25,37 +37,52 @@ const effortWidth = computed(() => {
   );
   return Math.ceil(Math.max(32, ...widths)) + GAP;
 });
+const approvalModes = useApprovalModes(() => props.assistant);
 const {
-  isOpen,
+  panel,
+  approvalPosition,
   models,
   modelPosition,
   levels,
   effortPosition,
   reveal,
   scroll,
+  scrollOpen,
+  scrollContent,
   commit,
   hold,
   close,
-} = useModelWheel(
-  () => props.sessionId,
-  () => effortWidth.value,
+} = useSessionWheels({
+  sessionId: () => props.sessionId,
+  effortWidth: () => effortWidth.value,
+  isEnabled: () => props.active,
+  approvalModes: () => approvalModes.value.map((option) => option.value),
+  approvalMode: () => props.approvalMode,
+  selectApproval: (mode) => emit("selectApproval", mode),
+});
+
+defineExpose({ scroll, scrollOpen, scrollContent });
+
+const approvalItems = computed(() =>
+  approvalModes.value.map((option) => ({ id: option.value, option })),
 );
-
-defineExpose({ scroll });
-
 const modelItems = computed(() =>
   models.value.map((model) => ({ id: pineModelKey(model), model })),
 );
 const levelItems = computed(() => levels.value.map((id) => ({ id })));
 
-const panel = useTemplateRef<HTMLElement>("panel");
-onClickOutside(panel, () => {
-  if (isOpen.value) close();
+const approvalPanel = useTemplateRef<HTMLElement>("approvalPanel");
+const modelPanel = useTemplateRef<HTMLElement>("modelPanel");
+onClickOutside(approvalPanel, () => {
+  if (panel.value === "approval") close();
+});
+onClickOutside(modelPanel, () => {
+  if (panel.value === "model") close();
 });
 watch(
   () => props.active,
   (active) => {
-    if (!active && isOpen.value) close();
+    if (!active && panel.value) close();
   },
 );
 
@@ -73,8 +100,8 @@ const { pause, resume } = useRafFn(
   { immediate: false },
 );
 watch(reveal, () => resume());
-watch(isOpen, (open) => {
-  if (open) shown.value = reveal.value;
+watch(panel, (open) => {
+  if (open === "model") shown.value = reveal.value;
 });
 
 /** Pixels from the edge to the options, and the radius they turn on. */
@@ -93,6 +120,7 @@ function ring(outward: number, fontSize: number, row: number) {
 }
 /** How far the model wheel has made way. */
 const outward = computed(() => shown.value * effortWidth.value);
+const approvalRing = ring(0, 20, 40);
 const modelRing = computed(() => ring(outward.value, 20, 36));
 const effortRing = computed(() =>
   ring(outward.value - effortWidth.value, EFFORT_FONT_SIZE, 30),
@@ -106,33 +134,77 @@ const BACKDROP_STOPS = Array.from({ length: 11 }, (_, index) => {
   return { share, opacity: 1 - share * share * (3 - 2 * share) };
 });
 /** Keeps what lies behind from showing through, in the wheels' own shape. */
-const backdrop = computed(() => {
-  const start = RADIUS + outward.value + BACKDROP_SOLID;
+function backdrop(side: "left" | "right", outward: number): string {
+  const start = RADIUS + outward + BACKDROP_SOLID;
   const stops = BACKDROP_STOPS.map(
     ({ share, opacity }) =>
       `color-mix(in oklab, var(--background) ${(opacity * 100).toFixed(1)}%, transparent) ${start + share * (BACKDROP_REACH - BACKDROP_SOLID)}px`,
   );
-  return `radial-gradient(circle at calc(100% + ${RADIUS - INSET}px) 50%, ${stops.join(", ")})`;
-});
+  return `radial-gradient(circle at ${side === "left" ? `${INSET - RADIUS}px` : `calc(100% + ${RADIUS - INSET}px)`} 50%, ${stops.join(", ")})`;
+}
+const WHEEL_WIDTH = 352;
 /** The wheels' own width; the backdrop beyond it lets the pointer through. */
-const wheelWidth = computed(() => `${352 + outward.value}px`);
+const wheelWidth = computed(() => `${WHEEL_WIDTH + outward.value}px`);
 const smoothing = instant ? 1 : 90;
 </script>
 
 <template>
-  <Transition name="model-wheel">
+  <Transition name="session-wheel">
     <div
-      v-if="isOpen"
-      ref="panel"
-      data-slot="model-wheel"
+      v-if="panel === 'approval'"
+      ref="approvalPanel"
+      data-slot="approval-wheel"
       aria-hidden="true"
-      class="model-wheel pointer-events-none absolute inset-y-0 right-0 z-10 max-w-full overflow-hidden"
-      :style="{ width: `${INSET + BACKDROP_REACH + outward}px` }"
-      @wheel="scroll"
+      class="session-wheel session-wheel--left pointer-events-none absolute inset-y-0 left-0 z-10 max-w-full overflow-hidden"
+      :style="{ width: `${INSET + BACKDROP_REACH}px` }"
       @pointerenter="hold(true)"
       @pointerleave="hold(false)"
     >
-      <div class="absolute inset-0" :style="{ background: backdrop }" />
+      <div
+        class="absolute inset-0"
+        :style="{ background: backdrop('left', 0) }"
+      />
+      <OptionWheel
+        v-slot="{ item, selected }"
+        v-model:position="approvalPosition"
+        class="pointer-events-auto absolute! inset-y-0 left-0 max-w-full"
+        :style="{ width: `${WHEEL_WIDTH}px` }"
+        side="left"
+        text-color="var(--muted-foreground)"
+        active-color="var(--foreground)"
+        v-bind="approvalRing"
+        :items="approvalItems"
+        :blur="0.6"
+        :fade="0.22"
+        :min-opacity="0"
+        :smoothing="smoothing"
+        @settle="commit()"
+      >
+        <span
+          class="flex items-center gap-2"
+          :class="selected && approvalModeColorClasses[item.option.value]"
+        >
+          <component :is="item.option.icon" class="size-4 shrink-0" />
+          <span class="max-w-64 truncate py-1">{{ item.option.label }}</span>
+        </span>
+      </OptionWheel>
+    </div>
+  </Transition>
+  <Transition name="session-wheel">
+    <div
+      v-if="panel === 'model'"
+      ref="modelPanel"
+      data-slot="model-wheel"
+      aria-hidden="true"
+      class="session-wheel pointer-events-none absolute inset-y-0 right-0 z-10 max-w-full overflow-hidden"
+      :style="{ width: `${INSET + BACKDROP_REACH + outward}px` }"
+      @pointerenter="hold(true)"
+      @pointerleave="hold(false)"
+    >
+      <div
+        class="absolute inset-0"
+        :style="{ background: backdrop('right', outward) }"
+      />
       <OptionWheel
         v-slot="{ item }"
         v-model:position="modelPosition"
@@ -148,7 +220,7 @@ const smoothing = instant ? 1 : 90;
         :fade="0.22 + shown * 0.16"
         :min-opacity="0"
         :smoothing="smoothing"
-        @settle="commit(false)"
+        @settle="commit()"
       >
         <span class="flex items-center gap-2">
           <span class="max-w-64 truncate py-1">{{ item.model.name }}</span>
@@ -195,22 +267,27 @@ const smoothing = instant ? 1 : 90;
 </template>
 
 <style scoped>
-.model-wheel-enter-active,
-.model-wheel-leave-active {
+.session-wheel-enter-active,
+.session-wheel-leave-active {
   transition:
     opacity 240ms var(--ease-out-expo),
     transform 240ms var(--ease-out-expo);
 }
 
-.model-wheel-enter-from,
-.model-wheel-leave-to {
+.session-wheel-enter-from,
+.session-wheel-leave-to {
   opacity: 0;
   transform: translateX(2rem);
 }
 
+.session-wheel--left.session-wheel-enter-from,
+.session-wheel--left.session-wheel-leave-to {
+  transform: translateX(-2rem);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .model-wheel-enter-active,
-  .model-wheel-leave-active {
+  .session-wheel-enter-active,
+  .session-wheel-leave-active {
     transition: none;
   }
 }

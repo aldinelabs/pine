@@ -4,9 +4,10 @@ import { setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h } from "vue";
 import { createAppI18n } from "@/app/i18n";
+import type { PineApprovalMode } from "@/shared/agent";
 import type { PineModelDescriptor, PineThinkingLevel } from "@/shared/models";
 import { useModelsStore } from "@/stores/models";
-import { useModelWheel } from "../useModelWheel";
+import { useSessionWheels } from "../useSessionWheels";
 
 const model = (id: string, supportedThinkingLevels: PineThinkingLevel[]) =>
   ({
@@ -58,26 +59,68 @@ function mountWheel() {
   } as unknown as typeof store.catalog;
   for (const each of models)
     if (!store.isFavorite(each)) store.toggleFavorite(each);
-  let wheel!: ReturnType<typeof useModelWheel>;
+  const state = {
+    approvalMode: "auto-approve" as PineApprovalMode,
+    isEnabled: true,
+  };
+  const selectApproval = vi.fn((mode: PineApprovalMode) => {
+    if (mode !== "YOLO") state.approvalMode = mode;
+  });
+  let wheel!: ReturnType<typeof useSessionWheels>;
   const wrapper = mount(
     defineComponent({
       setup() {
-        wheel = useModelWheel(
-          () => undefined,
-          () => 100,
-        );
+        wheel = useSessionWheels({
+          sessionId: () => undefined,
+          effortWidth: () => 100,
+          isEnabled: () => state.isEnabled,
+          approvalModes: () => ["let-me-review", "auto-approve", "YOLO"],
+          approvalMode: () => state.approvalMode,
+          selectApproval,
+        });
         return () => h("div");
       },
     }),
     { global: { plugins: [createAppI18n("en-US")] } },
   );
+  const region = document.body.appendChild(document.createElement("div"));
+  region.addEventListener("wheel", (event) => wheel.scrollOpen(event), {
+    capture: true,
+  });
+  region.addEventListener("wheel", (event) => wheel.scrollContent(event));
+  const wheelEvent = (deltaX: number, deltaY: number) =>
+    new WheelEvent("wheel", {
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+      deltaX,
+      deltaY,
+    });
+  /** Over the Model control. */
   const scroll = (deltaX: number, deltaY: number) => {
-    const event = new WheelEvent("wheel", { cancelable: true, deltaX, deltaY });
-    wheel.scroll(event);
+    const event = wheelEvent(deltaX, deltaY);
+    wheel.scroll(event, "model");
+    return event;
+  };
+  /** In the conversation. */
+  const swipe = (deltaX: number, deltaY: number, target: Element = region) => {
+    const event = wheelEvent(deltaX, deltaY);
+    target.dispatchEvent(event);
     return event;
   };
   const rest = () => vi.advanceTimersByTimeAsync(200);
-  return { haptic, rest, scroll, select, wheel, wrapper };
+  return {
+    haptic,
+    region,
+    rest,
+    scroll,
+    select,
+    selectApproval,
+    state,
+    swipe,
+    wheel,
+    wrapper,
+  };
 }
 
 let mounted: ReturnType<typeof mountWheel>;
@@ -88,23 +131,24 @@ beforeEach(() => {
 });
 afterEach(() => {
   mounted.wrapper.unmount();
+  mounted.region.remove();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
-describe("useModelWheel", () => {
+describe("useSessionWheels", () => {
   it("selects the model a scroll ends on, not those it passes", async () => {
     const { rest, scroll, select, wheel } = mounted;
     expect(scroll(0, 100).defaultPrevented).toBe(true);
     scroll(0, 100);
-    expect(wheel.isOpen.value).toBe(true);
+    expect(wheel.panel.value).toBe("model");
     expect(select).not.toHaveBeenCalled();
     await rest();
     expect(select).toHaveBeenCalledTimes(1);
     expect(select).toHaveBeenCalledWith(models[2], undefined, undefined);
     await vi.advanceTimersByTimeAsync(2000);
-    expect(wheel.isOpen.value).toBe(false);
+    expect(wheel.panel.value).toBeNull();
   });
 
   it("takes a clear swipe on a touchpad to open or to move", async () => {
@@ -116,7 +160,7 @@ describe("useModelWheel", () => {
     ] as const) {
       scroll(x, y);
       await rest();
-      expect(wheel.isOpen.value).toBe(false);
+      expect(wheel.panel.value).toBeNull();
     }
     scroll(0, 30);
     await rest();
@@ -156,12 +200,8 @@ describe("useModelWheel", () => {
 
   it("goes one level in or out with each swipe", async () => {
     const { rest, scroll, select, wheel } = mounted;
-    scroll(-60, 0);
-    await rest();
-    expect(wheel.isOpen.value).toBe(false);
-
     for (const x of [10, 60, 60, 30, 10, 4]) scroll(x, 0);
-    expect(wheel.isOpen.value).toBe(true);
+    expect(wheel.panel.value).toBe("model");
     expect(wheel.reveal.value).toBe(0);
     // Another swipe, before the momentum of the first has run out.
     for (const x of [20, 60, 50, 10, 4]) scroll(x, 0);
@@ -170,12 +210,12 @@ describe("useModelWheel", () => {
 
     for (const x of [-60, -90, -60, -20, -5]) scroll(x, 0);
     expect(wheel.reveal.value).toBe(0);
-    expect(wheel.isOpen.value).toBe(true);
+    expect(wheel.panel.value).toBe("model");
     for (const x of [-20, -45]) scroll(x, 0);
-    expect(wheel.isOpen.value).toBe(false);
+    expect(wheel.panel.value).toBeNull();
     for (const x of [-60, -30, -5]) scroll(x, 0);
     await rest();
-    expect(wheel.isOpen.value).toBe(false);
+    expect(wheel.panel.value).toBeNull();
     expect(select).not.toHaveBeenCalled();
   });
 
@@ -205,7 +245,7 @@ describe("useModelWheel", () => {
     await rest();
     scroll(50, 0);
     await rest();
-    expect(wheel.isOpen.value).toBe(true);
+    expect(wheel.panel.value).toBe("model");
     expect(wheel.reveal.value).toBe(0);
   });
 
@@ -225,6 +265,72 @@ describe("useModelWheel", () => {
     scroll(0, 100);
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
     expect(select).toHaveBeenCalledWith(models[1], undefined, undefined);
-    expect(wheel.isOpen.value).toBe(false);
+    expect(wheel.panel.value).toBeNull();
+  });
+
+  it("has the approval modes on the other side", async () => {
+    const { rest, selectApproval, swipe, wheel } = mounted;
+    for (const x of [-20, -60, -30, -4]) swipe(x, 0);
+    expect(wheel.panel.value).toBe("approval");
+    await rest();
+    swipe(-80, 0);
+    await rest();
+    expect(wheel.panel.value).toBe("approval");
+    expect(swipe(0, -30).defaultPrevented).toBe(true);
+    await rest();
+    expect(selectApproval.mock.calls).toEqual([["let-me-review"]]);
+    // One swipe closes it, and does not go on to the models.
+    for (const x of [30, 60, 80, 40, 10]) swipe(x, 0);
+    await rest();
+    expect(wheel.panel.value).toBeNull();
+    swipe(60, 0);
+    expect(wheel.panel.value).toBe("model");
+  });
+
+  it("closes for the question YOLO asks", async () => {
+    const { rest, selectApproval, state, swipe, wheel } = mounted;
+    swipe(-60, 0);
+    await rest();
+    swipe(0, 60);
+    expect(selectApproval).not.toHaveBeenCalled();
+    await rest();
+    expect(selectApproval.mock.calls).toEqual([["YOLO"]]);
+    expect(wheel.panel.value).toBeNull();
+    expect(state.approvalMode).toBe("auto-approve");
+  });
+
+  it("leaves the conversation its scrolling", async () => {
+    const { region, rest, swipe, wheel } = mounted;
+    expect(swipe(3, 90).defaultPrevented).toBe(false);
+    swipe(0, 90);
+    await rest();
+    expect(wheel.panel.value).toBeNull();
+
+    const table = region.appendChild(document.createElement("div"));
+    const cell = table.appendChild(document.createElement("span"));
+    table.style.overflowX = "auto";
+    const width = vi.spyOn(table, "scrollWidth", "get").mockReturnValue(900);
+    vi.spyOn(table, "clientWidth", "get").mockReturnValue(400);
+    for (const x of [90, -90]) {
+      expect(swipe(x, 0, cell).defaultPrevented).toBe(false);
+      await rest();
+      expect(wheel.panel.value).toBeNull();
+    }
+    // Fitting its width, it has nothing to scroll.
+    width.mockReturnValue(400);
+    expect(swipe(90, 0, cell).defaultPrevented).toBe(true);
+    expect(wheel.panel.value).toBe("model");
+
+    width.mockReturnValue(900);
+    await rest();
+    expect(swipe(-90, 0, cell).defaultPrevented).toBe(false);
+    expect(wheel.panel.value).toBe("model");
+  });
+
+  it("opens nothing while its controls are out of reach", () => {
+    const { state, swipe, wheel } = mounted;
+    state.isEnabled = false;
+    expect(swipe(90, 0).defaultPrevented).toBe(false);
+    expect(wheel.panel.value).toBeNull();
   });
 });

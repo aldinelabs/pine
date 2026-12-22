@@ -830,20 +830,26 @@ From top to bottom:
      model: switching to a model, including a new session going back to the
      default model, restores that effort; a model never picked before starts
      on its usual default.
-   - Model wheel: scrolling up or down with the pointer on the Model control
-     turns a curved wheel of the Model menu's models at the right of the
-     conversation; the one it stops on is selected. Swiping left with two
-     fingers on a touchpad, or tilting a mouse wheel to the left, opens it
-     too. Another swipe left widens it with the finger and brings a smaller
+   - Model and approval wheels: scrolling up or down with the pointer on the
+     Model control turns a curved wheel of the Model menu's models at the
+     right of the conversation, and on the approval mode control a wheel of
+     the approval modes at its left; the option it stops on is selected, and
+     YOLO asks for confirmation first, as in the menu. Swiping sideways with
+     two fingers on a touchpad, or tilting a mouse wheel, opens them too, also
+     anywhere in the conversation: left for the models, right for the approval
+     modes. Over something that scrolls sideways itself, such as a wide table
+     or a code block, the swipe scrolls that instead. With the models open,
+     another swipe left widens the wheel with the finger and brings a smaller
      wheel of the model's reasoning efforts out at its right, highest at the
-     top, which scrolling up or down then turns. Swiping right goes back one
-     level: from the efforts to the models, and from the models it closes the
-     wheel. Each swipe has to be a clear one, and goes one level only. A Mac
-     trackpad with haptic feedback taps the finger with each option and
-     level. Models with a single level have no effort wheel. With
-     the pointer on the wheels they stay open and also take clicks and
-     drags; otherwise they leave after a moment, on a click elsewhere or on
-     typing. The quick composer has no model wheel.
+     top; models with a single level have none. The opposite swipe goes one
+     level back, and closes the wheel from the models or the approval modes.
+     Each swipe has to be a clear one, and goes one level only. While a wheel
+     is open, scrolling up or down in the conversation turns it. A Mac
+     trackpad with haptic feedback taps the finger with each option and level.
+     With the pointer on a wheel it stays open and also takes clicks and
+     drags; otherwise it leaves after a moment, on a click elsewhere or on
+     typing. There are none while an approval or a question waits in the
+     composer's place, and none in the quick composer.
    - Sessions the agent starts: when asked, the agent can start a separate
      session that works in the background in this or another project. It
      appears in the left sidebar without opening a tab or changing the active

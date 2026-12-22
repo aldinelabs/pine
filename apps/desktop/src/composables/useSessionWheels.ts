@@ -1,5 +1,6 @@
 import { useEventListener, useTimeoutFn } from "@vueuse/core";
 import { computed, onScopeDispose, ref, shallowRef, watch } from "vue";
+import type { PineApprovalMode } from "@/shared/agent";
 import type { PineModelDescriptor, PineThinkingLevel } from "@/shared/models";
 import { pineModelKey, useModelsStore } from "@/stores/models";
 import { useModelMenu } from "./useModelMenu";
@@ -44,6 +45,9 @@ const MOUSE: Intent = {
 const SIDEWAYS = 1.5;
 /** Scrolling in one event that is no tremble, in pixels. */
 const CLEAR_MOVE = 12;
+
+/** The model wheel is at the right of the conversation, the other at the left. */
+export type SessionWheel = "approval" | "model";
 
 const clamp = (value: number, max: number) =>
   Math.min(Math.max(value, 0), Math.max(max, 0));
@@ -107,27 +111,59 @@ function isNotch(event: WheelEvent): boolean {
  */
 const leftward = (isMouse: boolean) => (isMouse && !isMac() ? -1 : 1);
 
+const isSideways = (event: WheelEvent) =>
+  Math.abs(event.deltaX) > Math.abs(event.deltaY);
+
 /**
- * Scrolling over the composer's Model control goes through levels: nothing,
- * a wheel of the Model menu's models, and beside it a wheel of the model's
- * reasoning efforts. Each swipe to the left goes one level in and each to the
- * right one level out. Up and down turn the innermost wheel, and open the
- * models' when none is. What a gesture ends on is selected. A Mac's trackpad
- * taps the finger with each option and level.
+ * Whether something under the pointer scrolls sideways, such as a wide table
+ * or a code block. At its end too: running into it is not a swipe.
+ */
+function hasSidewaysScroller(event: WheelEvent): boolean {
+  for (const element of event.composedPath()) {
+    if (element === event.currentTarget) return false;
+    if (
+      element instanceof Element &&
+      element.scrollWidth > element.clientWidth + 1 &&
+      ["auto", "scroll"].includes(getComputedStyle(element).overflowX)
+    )
+      return true;
+  }
+  return false;
+}
+
+/**
+ * The wheels at the sides of a conversation lie on one line of levels: the
+ * approval modes, nothing, the Model menu's models, and the model's reasoning
+ * efforts. Each swipe to the left goes one level towards the efforts and each
+ * to the right one towards the approval modes. Up and down turn the wheel
+ * that is open, and over a wheel's own control open it. What a gesture ends
+ * on is selected. A Mac's trackpad taps the finger with each option and level.
  *
  * `effortWidth` is the room the effort wheel takes, in pixels.
  */
-export function useModelWheel(
-  sessionId: () => string | undefined,
-  effortWidth: () => number,
-) {
+export function useSessionWheels({
+  sessionId,
+  effortWidth,
+  isEnabled,
+  approvalModes,
+  approvalMode,
+  selectApproval,
+}: {
+  sessionId: () => string | undefined;
+  effortWidth: () => number;
+  isEnabled: () => boolean;
+  approvalModes: () => readonly PineApprovalMode[];
+  approvalMode: () => PineApprovalMode;
+  selectApproval: (mode: PineApprovalMode) => void;
+}) {
   const modelsStore = useModelsStore();
   const { groups } = useModelMenu(sessionId);
 
-  const isOpen = ref(false);
+  const panel = ref<SessionWheel | null>(null);
   /** As they were on opening: selecting a model can reorder the menu's. */
   const models = shallowRef<readonly PineModelDescriptor[]>([]);
   const modelPosition = ref(0);
+  const approvalPosition = ref(0);
   const effortPosition = ref(0);
   const revealed = ref(0);
 
@@ -151,7 +187,7 @@ export function useModelWheel(
   const closing = useTimeoutFn(close, CLOSE_MS, { immediate: false });
 
   watch(
-    [levels, () => modelsStore.selectionFor(sessionId()), isOpen],
+    [levels, () => modelsStore.selectionFor(sessionId()), panel],
     ([available, selection]) => {
       if (gesture?.axis === "y" && gesture.onEffort) return;
       const selected = selection && available.indexOf(selection.thinkingLevel);
@@ -170,19 +206,42 @@ export function useModelWheel(
     },
   );
 
-  function open(): void {
-    const current = modelsStore.selectedModelFor(sessionId());
-    models.value = groups.value.flatMap((group) => group.models);
-    modelPosition.value = Math.max(
-      models.value.findIndex(
-        (candidate) =>
-          current !== undefined &&
-          pineModelKey(candidate) === pineModelKey(current),
-      ),
-      0,
+  function canOpen(wheel: SessionWheel): boolean {
+    return (
+      isEnabled() &&
+      (wheel === "model" ? groups.value : approvalModes()).length > 0
     );
-    revealed.value = 0;
-    isOpen.value = true;
+  }
+
+  function open(wheel: SessionWheel): void {
+    if (wheel === "approval")
+      approvalPosition.value = Math.max(
+        approvalModes().indexOf(approvalMode()),
+        0,
+      );
+    else {
+      const current = modelsStore.selectedModelFor(sessionId());
+      models.value = groups.value.flatMap((group) => group.models);
+      modelPosition.value = Math.max(
+        models.value.findIndex(
+          (candidate) =>
+            current !== undefined &&
+            pineModelKey(candidate) === pineModelKey(current),
+        ),
+        0,
+      );
+      revealed.value = 0;
+    }
+    panel.value = wheel;
+  }
+
+  /** The position up and down turn, and how many options it has. */
+  function turned(onEffort: boolean) {
+    if (panel.value === "approval")
+      return { position: approvalPosition, count: approvalModes().length };
+    return onEffort
+      ? { position: effortPosition, count: levels.value.length }
+      : { position: modelPosition, count: models.value.length };
   }
 
   /** Whether an event starts a new gesture though the last has not rested. */
@@ -206,8 +265,15 @@ export function useModelWheel(
     const look = () => {
       const isOnEffort = reveal.value > 0.5;
       return {
-        level: isOpen.value ? (isOnEffort ? 2 : 1) : 0,
-        option: Math.round((isOnEffort ? effortPosition : modelPosition).value),
+        level:
+          panel.value === "model"
+            ? isOnEffort
+              ? 2
+              : 1
+            : panel.value === "approval"
+              ? -1
+              : 0,
+        option: Math.round(turned(isOnEffort).position.value),
       };
     };
     const before = look();
@@ -216,17 +282,45 @@ export function useModelWheel(
     const after = look();
     if ((gesture ?? last)?.isMouse) return;
     if (after.level !== before.level) window.pine?.performHaptic?.("level");
-    else if (after.level > 0 && after.option !== before.option)
+    else if (after.level !== 0 && after.option !== before.option)
       window.pine?.performHaptic?.("option");
   }
 
-  function scroll(event: WheelEvent): void {
-    if (!isOpen.value && groups.value.length === 0) return;
+  /** Scrolling over the control that `wheel` belongs to. */
+  function scroll(event: WheelEvent, wheel: SessionWheel): void {
+    if (event.ctrlKey || (!panel.value && !canOpen(wheel))) return;
     event.preventDefault();
+    if (panel.value && panel.value !== wheel && !isSideways(event)) close();
+    felt(() => turn(event, wheel));
+  }
+
+  /**
+   * Scrolling anywhere in the conversation while a wheel is open turns it, in
+   * the capture phase, so that the conversation stays where it is.
+   */
+  function scrollOpen(event: WheelEvent): void {
+    if (!panel.value || event.ctrlKey) return;
+    if (isSideways(event) && hasSidewaysScroller(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
     felt(() => turn(event));
   }
 
-  function turn(event: WheelEvent): void {
+  /**
+   * Scrolling in the conversation while no wheel is open, when nothing in it
+   * has used the event: sideways opens one, where there is nothing to scroll
+   * sideways.
+   */
+  function scrollContent(event: WheelEvent): void {
+    if (panel.value || event.ctrlKey || event.defaultPrevented) return;
+    if (isSideways(event)) {
+      if (!isEnabled() || hasSidewaysScroller(event)) return;
+      event.preventDefault();
+    }
+    felt(() => turn(event));
+  }
+
+  function turn(event: WheelEvent, wheel?: SessionWheel): void {
     const isMouse = gesture?.isMouse ?? isNotch(event);
     const intent = isMouse ? MOUSE : TOUCHPAD;
     const unit = event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? 1 : 24;
@@ -255,31 +349,44 @@ export function useModelWheel(
       const [sideways, upright] = [Math.abs(gesture.x), Math.abs(gesture.y)];
       if (
         Math.max(sideways, upright) <
-        (isOpen.value ? intent.axis : intent.openingAxis)
+        (panel.value ? intent.axis : intent.openingAxis)
       )
         return;
       if (sideways > upright * SIDEWAYS) gesture.axis = "x";
       else if (upright >= sideways) gesture.axis = "y";
       else return;
-      if (gesture.axis === "y" && !isOpen.value) open();
-      gesture.onEffort = reveal.value > 0.5;
+      if (gesture.axis === "y" && !panel.value) {
+        if (wheel) open(wheel);
+        else {
+          // The conversation's own scrolling.
+          gesture.spent = true;
+          return;
+        }
+      }
+      gesture.onEffort = panel.value === "model" && reveal.value > 0.5;
       gesture.start =
         gesture.axis === "x"
           ? Math.round(reveal.value)
-          : (gesture.onEffort ? effortPosition : modelPosition).value;
+          : turned(gesture.onEffort).position.value;
       ({ x, y } = gesture);
     }
     closing.stop();
     if (gesture.axis === "x") {
-      if (!isOpen.value) {
-        if (gesture.x >= intent.level) open();
-        gesture.spent = isOpen.value || gesture.x < 0;
-      } else if (gesture.start === 0 && gesture.x <= -intent.level) {
+      if (!panel.value) {
+        if (Math.abs(gesture.x) < intent.level) return;
+        gesture.spent = true;
+        const next = gesture.x > 0 ? "model" : "approval";
+        if (canOpen(next)) open(next);
+      } else if (
+        panel.value === "approval"
+          ? gesture.x >= intent.level
+          : gesture.start === 0 && gesture.x <= -intent.level
+      ) {
         const swipe = { ...gesture, spent: true };
         close();
         gesture = swipe;
         settling.start();
-      } else if (levels.value.length > 0) {
+      } else if (panel.value === "model" && levels.value.length > 0) {
         const travel = Math.max(effortWidth(), REVEAL_TRAVEL);
         revealed.value = clamp(revealed.value + x / travel, 1);
         gesture.spent = revealed.value === 1 - gesture.start;
@@ -288,16 +395,8 @@ export function useModelWheel(
     }
     // At most one option at a time, so a mouse wheel's notch moves exactly one.
     const step = Math.min(Math.max(y / STEP, -1), 1);
-    if (gesture.onEffort)
-      effortPosition.value = clamp(
-        effortPosition.value + step,
-        levels.value.length - 1,
-      );
-    else
-      modelPosition.value = clamp(
-        modelPosition.value + step,
-        models.value.length - 1,
-      );
+    const { position, count } = turned(gesture.onEffort);
+    position.value = clamp(position.value + step, count - 1);
   }
 
   /** The option a gesture ends on: a short one still moves one. */
@@ -321,7 +420,7 @@ export function useModelWheel(
     settling.stop();
     const ended = gesture;
     gesture = undefined;
-    if (!isOpen.value) return;
+    if (!panel.value) return;
     if (ended?.axis === "x") {
       const moved = revealed.value - ended.start;
       revealed.value =
@@ -329,25 +428,23 @@ export function useModelWheel(
           ? 1 - ended.start
           : ended.start;
     } else if (ended?.axis === "y") {
-      if (ended.onEffort)
-        effortPosition.value = rest(
-          effortPosition.value,
-          ended,
-          levels.value.length,
-        );
-      else
-        modelPosition.value = rest(
-          modelPosition.value,
-          ended,
-          models.value.length,
-        );
+      const { position, count } = turned(ended.onEffort);
+      position.value = rest(position.value, ended, count);
       commit(ended.onEffort);
     }
     if (!isHeld) closing.start();
   }
 
   /** Selects what the wheels show, when that is not in use already. */
-  function commit(effort: boolean): void {
+  function commit(effort = false): void {
+    if (panel.value === "approval") {
+      const mode = approvalModes()[Math.round(approvalPosition.value)];
+      if (!mode || mode === approvalMode()) return;
+      selectApproval(mode);
+      // It is asked about in a dialog, and the wheel would show it as chosen.
+      if (mode === "YOLO") close();
+      return;
+    }
     const next = model.value;
     if (!next) return;
     const selection = modelsStore.selectionFor(sessionId());
@@ -365,14 +462,14 @@ export function useModelWheel(
   function hold(held: boolean): void {
     isHeld = held;
     if (held) closing.stop();
-    else if (isOpen.value && !gesture) closing.start();
+    else if (panel.value && !gesture) closing.start();
   }
 
   function close(): void {
     settle();
     closing.stop();
     isHeld = false;
-    isOpen.value = false;
+    panel.value = null;
   }
 
   // Typing or sending goes on with what the wheels show.
@@ -381,7 +478,7 @@ export function useModelWheel(
     "keydown",
     (event: KeyboardEvent) => {
       if (
-        isOpen.value &&
+        panel.value &&
         !["Shift", "Alt", "Control", "Meta"].includes(event.key)
       )
         close();
@@ -391,13 +488,16 @@ export function useModelWheel(
   onScopeDispose(close);
 
   return {
-    isOpen,
+    panel,
+    approvalPosition,
     models,
     modelPosition,
     levels,
     effortPosition,
     reveal,
     scroll,
+    scrollOpen,
+    scrollContent,
     commit,
     hold,
     close,

@@ -77,12 +77,12 @@ import { useAppearanceStore } from "@/stores/appearance";
 import { useQuickComposerHandoffStore } from "@/stores/quickComposerHandoff";
 import { useSessionStore, type PineTranscriptMessage } from "@/stores/session";
 import ProjectAwaitingResponseMarker from "./ProjectAwaitingResponseMarker.vue";
-import ProjectModelWheel from "./ProjectModelWheel.vue";
 import ProjectSessionBackground from "./ProjectSessionBackground.vue";
 import ProjectSessionComposer from "./ProjectSessionComposer.vue";
 import ProjectSessionStatus from "./ProjectSessionStatus.vue";
 import ProjectStagedSteering from "./ProjectStagedSteering.vue";
 import ProjectTitleSuggestion from "./ProjectTitleSuggestion.vue";
+import ProjectSessionWheels from "./ProjectSessionWheels.vue";
 import ProjectTranscriptMessage from "./ProjectTranscriptMessage.vue";
 import ProjectTranscriptSelectionMenu from "./ProjectTranscriptSelectionMenu.vue";
 import { normalizeQuoteText, type PineQuote } from "@/shared/quotes";
@@ -168,8 +168,8 @@ const documentVisible = useDocumentVisible();
  * the transcript like a background tab does; everything else that follows the
  * tab (focus, Esc, selection menu, steering) still keys on `isActive`.
  */
-const modelWheel = useTemplateRef("modelWheel");
 const isShown = computed(() => isActive.value && documentVisible.value);
+const wheels = useTemplateRef("wheels");
 
 // A newly opened tab lands in its composer once it is shown.
 watch(
@@ -1174,6 +1174,8 @@ async function handleDrop(event: DragEvent): Promise<void> {
         ref="transcriptRegion"
         data-slot="session-transcript-region"
         class="relative isolate min-h-0 w-full flex-1"
+        @wheel.capture="wheels?.scrollOpen($event)"
+        @wheel="wheels?.scrollContent($event)"
       >
         <ProjectTranscriptSelectionMenu
           v-if="isActive"
@@ -1385,11 +1387,20 @@ async function handleDrop(event: DragEvent): Promise<void> {
           </div>
         </Transition>
 
-        <ProjectModelWheel
+        <!-- A pending decision takes the place of the controls they are for. -->
+        <ProjectSessionWheels
           v-if="!isPhone"
-          ref="modelWheel"
-          :active="isShown"
+          ref="wheels"
+          :active="
+            isShown &&
+            !pendingApproval &&
+            !pendingQuestionnaire &&
+            automationApprovals.length === 0
+          "
+          :approval-mode="approvalMode"
+          :assistant="isAssistant"
           :session-id="props.sessionId"
+          @select-approval="composer?.selectApprovalMode($event)"
         />
 
         <ProjectTranscriptOutline
@@ -1422,7 +1433,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
         :project-id="props.projectId"
         :session-id="props.sessionId"
         :assistant="isAssistant"
-        @scroll-model="modelWheel?.scroll($event)"
+        @scroll-wheel="(event, wheel) => wheels?.scroll(event, wheel)"
         @select-project="selectDraftProject"
         @remove-authoring="removeDraftAuthoring"
         @abort="abort"

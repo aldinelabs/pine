@@ -27,9 +27,9 @@ extern napi_status napi_create_function(napi_env env, const char *name,
 extern napi_status napi_set_named_property(napi_env env, napi_value object,
                                            const char *name, napi_value value);
 
-// The trackpad's own taps, by the window server's numbers: those of a firm
-// click's release and of a light click's press, the heaviest there is.
-static const int32_t kOptionTap = 3;
+// Taps of the trackpad's own clicks, by the window server's numbers, picked
+// by feel: 1 to 5 are much alike, and 6 is the heaviest.
+static const int32_t kOptionTap = 1;
 static const int32_t kLevelTap = 6;
 
 typedef int32_t (*MainConnection)(void);
