@@ -36,6 +36,7 @@ function setDocumentVisibility(state: "hidden" | "visible"): void {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   for (const view of mountedViews.splice(0)) view.unmount();
   if (documentVisibilityStubbed) {
     setDocumentVisibility("visible");
@@ -342,7 +343,28 @@ describe("ProjectSessionView file drop", () => {
     wrapper.unmount();
   });
 
+  it.each([
+    ["2026-11-30T12:00:00", "parallax"],
+    ["2026-12-01T12:00:00", "snow"],
+    ["2027-01-31T12:00:00", "snow"],
+    ["2027-02-01T12:00:00", "parallax"],
+  ])("on %s shows the %s background", async (now, background) => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(now) });
+    const { wrapper } = mountView();
+    await flushPromises();
+    for (const name of ["parallax", "snow"]) {
+      expect(
+        wrapper.find(`[data-slot="session-${name}-background"]`).exists(),
+      ).toBe(name === background);
+    }
+    wrapper.unmount();
+  });
+
   it("keeps the empty state content above the parallax background", async () => {
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: new Date("2026-06-15T12:00:00"),
+    });
     const { wrapper } = mountView();
     await flushPromises();
 
@@ -396,15 +418,11 @@ describe("ProjectSessionView file drop", () => {
     vi.spyOn(sessionStore, "prompt").mockImplementation(
       () => new Promise<never>(() => {}),
     );
-    expect(
-      wrapper.find('[data-slot="session-parallax-background"]').exists(),
-    ).toBe(true);
+    expect(wrapper.find('[data-slot$="-background"]').exists()).toBe(true);
 
     await wrapper.get('[data-slot="submit-new-stub"]').trigger("click");
 
-    expect(
-      wrapper.find('[data-slot="session-parallax-background"]').exists(),
-    ).toBe(false);
+    expect(wrapper.find('[data-slot$="-background"]').exists()).toBe(false);
     // Not once the session exists: that takes a few frames or more.
     expect(wrapper.text()).not.toContain("不妨大胆想象");
     expect(useContentTabsStore().tabs[0]).toMatchObject({ state: "creating" });

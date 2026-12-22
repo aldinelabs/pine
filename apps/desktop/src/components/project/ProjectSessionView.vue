@@ -78,6 +78,7 @@ import { useSessionStore, type PineTranscriptMessage } from "@/stores/session";
 import ProjectAwaitingResponseMarker from "./ProjectAwaitingResponseMarker.vue";
 import ProjectSessionParallaxBackground from "./ProjectSessionParallaxBackground.vue";
 import ProjectSessionComposer from "./ProjectSessionComposer.vue";
+import ProjectSessionSnowBackground from "./ProjectSessionSnowBackground.vue";
 import ProjectSessionStatus from "./ProjectSessionStatus.vue";
 import ProjectStagedSteering from "./ProjectStagedSteering.vue";
 import ProjectTitleSuggestion from "./ProjectTitleSuggestion.vue";
@@ -86,6 +87,7 @@ import ProjectTranscriptSelectionMenu from "./ProjectTranscriptSelectionMenu.vue
 import { normalizeQuoteText, type PineQuote } from "@/shared/quotes";
 import OctavoUsageHint from "@/components/octavo/OctavoUsageHint.vue";
 import { useModelsStore } from "@/stores/models";
+import { isSnowSeason } from "@/lib/snowSeason";
 import { OCTAVO_ACCOUNT_PROVIDER_ID } from "@/shared/octavo";
 import { isAwaitingFirstResponse } from "@/lib/sessionStatus";
 import type { TranscriptSelection } from "@/lib/transcriptSelection";
@@ -117,6 +119,9 @@ import {
 
 const { t } = useI18n();
 const isPhone = usePhoneLayout();
+const WelcomeBackground = isSnowSeason()
+  ? ProjectSessionSnowBackground
+  : ProjectSessionParallaxBackground;
 const props = defineProps<{
   /** The tab's project; for a draft, where its first message is sent. */
   projectId: string;
@@ -1180,7 +1185,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
           @follow-up="followUpSelection"
         />
         <Transition :css="false" @leave="leaveWelcomeOnSend">
-          <ProjectSessionParallaxBackground
+          <WelcomeBackground
             v-if="isNewConversation && !hasSubmittedPrompt && !isPhone"
             :active="isShown"
             class="-z-10"

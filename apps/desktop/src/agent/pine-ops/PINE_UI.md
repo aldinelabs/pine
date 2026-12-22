@@ -315,8 +315,10 @@ Tab bar ("Open content"):
 From top to bottom:
 
 1. Transcript. Empty sessions show "Dare the impossible", which
-   fades out as the first message is sent. Otherwise it lists
-   messages in order:
+   fades out as the first message is sent. Behind it, icons drift with the
+   pointer; in December and January, by the computer's date, pixel snow falls
+   instead and the pointer pushes it aside. The snow stands still with reduced
+   motion turned on. Otherwise the transcript lists messages in order:
    - user messages, with Copy message and Edit message (editing resends);
    - assistant replies, with reasoning markers ("Thinking…", "Thought for …").
      Clicking a web link in a reply asks "Open external link?" before it
