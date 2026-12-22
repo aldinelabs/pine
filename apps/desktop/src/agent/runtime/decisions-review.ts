@@ -20,6 +20,7 @@ import {
 import { pineIdentityHeaders } from "../clientIdentity";
 import { KEY_PLACEHOLDER } from "../octavoAccount";
 import type { OctavoServices } from "../octavoServices";
+import { usageFromResponse, type LedgerUsage } from "../usageLedger";
 
 const DECISIONS_ENDPOINT = "https://openrouter.ai/api/alpha/decisions";
 const SCREENING_TIMEOUT_MS = 8_000;
@@ -150,6 +151,8 @@ export async function runApprovalReview(options: {
   /** For a model of Octavo's; undefined while signed out. */
   octavo?: Pick<OctavoServices, "baseUrl" | "fetch" | "replacementFor">;
   reviewWithModel: (requests: JudgeRequest[]) => Promise<JudgeRuling[]>;
+  /** Told what the screening used, when the service states it. */
+  onUsage?: (usage: Omit<LedgerUsage, "kind">) => void;
   /** Writes user-facing prose for screened needs_user calls; never re-decides. */
   explainWithModel?: (
     requests: JudgeRequest[],
@@ -226,6 +229,15 @@ export async function runApprovalReview(options: {
           ) {
             actualModelId = body.model.trim();
           }
+          const usage = isRecord(body)
+            ? usageFromResponse(body.usage)
+            : undefined;
+          if (usage)
+            options.onUsage?.({
+              provider: viaOctavo ? OCTAVO_ACCOUNT_PROVIDER_ID : "openrouter",
+              model: actualModelId,
+              usage,
+            });
           screened = parseDecisionsReview(
             body,
             requests,

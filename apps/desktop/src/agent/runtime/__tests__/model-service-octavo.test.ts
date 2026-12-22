@@ -1,9 +1,10 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { ModelRuntime } from "@earendil-works/pi-coding-agent";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PineProviderAuthEvent } from "../../../shared/models";
+import { USAGE_LEDGER_DIRECTORY } from "../../usageLedger";
 import { PineModelService } from "../model-service";
 
 vi.mock("../decisions-models", () => ({
@@ -849,7 +850,7 @@ describe("Octavo's other models for a signed-in account", () => {
         asked.push(model);
         return model in offered
           ? new Response(
-              `data: ${JSON.stringify({ id: "1", choices: [{ index: 0, delta: { content: "ok" }, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
+              `data: ${JSON.stringify({ id: "1", choices: [{ index: 0, delta: { content: "ok" }, finish_reason: "stop" }], usage: { prompt_tokens: 9, completion_tokens: 2, total_tokens: 11 } })}\n\ndata: [DONE]\n\n`,
               { headers: { "content-type": "text/event-stream" } },
             )
           : json({ error: { code: "model_not_found", message: "Gone." } }, 404);
@@ -894,6 +895,21 @@ describe("Octavo's other models for a signed-in account", () => {
       message: { model: "new" },
     });
     expect(asked).toEqual(["old", "new"]);
+    // Only the reply that came is noted, under the model that gave it.
+    const ledger = path.join(agentDir, USAGE_LEDGER_DIRECTORY);
+    const notes = await Promise.all(
+      (await readdir(ledger)).map((name) =>
+        readFile(path.join(ledger, name), "utf8"),
+      ),
+    );
+    expect(notes.join("").trim().split("\n")).toHaveLength(1);
+    expect(JSON.parse(notes[0])).toMatchObject({
+      type: "usage",
+      kind: "approval",
+      provider: "octavo-account",
+      model: "new",
+      usage: { totalTokens: 11 },
+    });
     // Later work goes straight to it, and Settings shows it.
     expect((await service.approvalModel(agentDir, runtime))?.id).toBe("new");
     expect(

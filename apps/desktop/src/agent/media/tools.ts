@@ -551,6 +551,9 @@ function createGenerateImageTool(options: MediaGenerationToolOptions) {
           : {}),
         ...(params.parameters ? { parameters: params.parameters } : {}),
         prompt: params.prompt,
+        // Not sent to the model: the usage report counts it.
+        providerId: result.provider,
+        ...(result.usage ? { usage: result.usage } : {}),
         ...(result.responseId ? { responseId: result.responseId } : {}),
       });
     },

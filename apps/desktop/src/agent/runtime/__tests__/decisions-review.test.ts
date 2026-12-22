@@ -172,6 +172,34 @@ describe("Decisions approval cascade", () => {
     },
   );
 
+  it("tells what the screening used when the service states it", async () => {
+    const { fetchMock, options } = setup();
+    const onUsage = vi.fn();
+    const answers = { call_0: answer("allow") };
+    const review = { ...options, requests: [requests[0]], onUsage };
+    fetchMock.mockResolvedValueOnce(Response.json({ answers }));
+    await runApprovalReview(review);
+    expect(onUsage).not.toHaveBeenCalled();
+
+    fetchMock.mockResolvedValueOnce(
+      Response.json({
+        answers,
+        usage: { prompt_tokens: 120, completion_tokens: 3, cost: 0.0004 },
+      }),
+    );
+    await runApprovalReview(review);
+    expect(onUsage).toHaveBeenCalledExactlyOnceWith({
+      provider: "openrouter",
+      model: options.settings.decisionsModel,
+      usage: expect.objectContaining({
+        input: 120,
+        output: 3,
+        totalTokens: 123,
+        cost: expect.objectContaining({ total: 0.0004 }),
+      }),
+    });
+  });
+
   it("asks Octavo instead of OpenRouter for an Octavo model", async () => {
     const { fetchMock, options } = setup();
     const onReview = vi.fn();

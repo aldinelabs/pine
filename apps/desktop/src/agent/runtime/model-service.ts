@@ -99,6 +99,7 @@ import {
   PINE_CLIENT_NAME,
   PINE_CODEX_ORIGINATOR,
 } from "../clientIdentity";
+import { recordUsage } from "../usageLedger";
 
 const OCTAVO_MODELS_FRESH_FOR_MS = 60_000;
 
@@ -1155,6 +1156,7 @@ export class PineModelService {
   /**
    * Streams a reply for the work beside the chat. When Octavo no longer has
    * the model, the one that does this work by its new list answers instead.
+   * What it used is recorded, as no conversation keeps it.
    */
   async *streamTask(
     agentDir: string,
@@ -1164,11 +1166,27 @@ export class PineModelService {
     context: Context,
     optionsFor: (model: Model<Api>) => ProviderStreamOptions,
   ): AsyncGenerator<AssistantMessageEvent> {
+    const note = async (event: AssistantMessageEvent, used: Model<Api>) => {
+      const reply =
+        event.type === "done"
+          ? event.message
+          : event.type === "error"
+            ? event.error
+            : undefined;
+      if (reply)
+        await recordUsage(agentDir, {
+          kind: task,
+          provider: used.provider,
+          model: used.id,
+          usage: reply.usage,
+        });
+    };
     for await (const event of runtime.stream(
       model,
       context,
       optionsFor(model),
     )) {
+      await note(event, model);
       if (
         event.type === "error" &&
         model.provider === OCTAVO_ACCOUNT_PROVIDER_ID &&
@@ -1179,7 +1197,14 @@ export class PineModelService {
           next &&
           !(next.provider === model.provider && next.id === model.id)
         ) {
-          yield* runtime.stream(next, context, optionsFor(next));
+          for await (const retried of runtime.stream(
+            next,
+            context,
+            optionsFor(next),
+          )) {
+            await note(retried, next);
+            yield retried;
+          }
           return;
         }
       }

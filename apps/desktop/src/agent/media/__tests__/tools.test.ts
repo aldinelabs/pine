@@ -233,6 +233,27 @@ describe("generate_image", () => {
     );
   });
 
+  it("keeps what the image used beside the result, unseen by the model", async () => {
+    const usage = {
+      input: 5,
+      output: 1_290,
+      cacheRead: 0,
+      cacheWrite: 0,
+      totalTokens: 1_295,
+      cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0.039 },
+    };
+    const options = createOptions({
+      generateImages: () => Promise.resolve({ ...pngOutput(), usage }),
+    });
+
+    const result = await execute(options, GENERATE_IMAGE_TOOL_NAME, {
+      prompt: "A red circle",
+    });
+
+    expect(result.details).toMatchObject({ providerId: "openrouter", usage });
+    expect(JSON.stringify(result.content)).not.toContain("1290");
+  });
+
   it("falls back to the default when the user never picked a model", async () => {
     const generateImages = vi.fn(() => Promise.resolve(pngOutput()));
     const options = createOptions({ generateImages });

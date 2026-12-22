@@ -305,6 +305,7 @@ import {
   type PineContextCompactionStrategy,
 } from "../shared/preferences";
 import { runApprovalReview } from "./runtime/decisions-review";
+import { recordUsage } from "./usageLedger";
 import {
   effectiveImageModelSelection,
   PineModelService,
@@ -3910,6 +3911,8 @@ export class PineAgentRuntime {
       resolveApiKey: async () =>
         (await modelRuntime.getAuth("openrouter"))?.auth.apiKey,
       octavo: this.modelService.octavoServices,
+      onUsage: (used) =>
+        void recordUsage(live.agentDir, { kind: "approval", ...used }),
       reviewWithModel: (pending) =>
         this.runModelJudge(live, pending, signal, profile),
       ...(live.approvalMode !== "autonomous"
