@@ -7,6 +7,7 @@ import {
   GET_ALDINE_ACCOUNT_CHANNEL,
   GET_ALDINE_ACCOUNT_CREDIT_PACKS_CHANNEL,
   GET_ALDINE_ACCOUNT_USAGE_CHANNEL,
+  GET_ALDINE_ACCOUNT_USAGE_HISTORY_CHANNEL,
   OPEN_ALDINE_ACCOUNT_PAGE_CHANNEL,
   PREVIEW_ALDINE_ACCOUNT_PLAN_CHANNEL,
   SIGN_IN_ALDINE_ACCOUNT_CHANNEL,
@@ -15,6 +16,7 @@ import {
   type AldineAccountPlanPreview,
   type AldineAccountResult,
   type AldineAccountStatus,
+  type AldineAccountUsageHistoryResult,
   type AldineAccountUsageResult,
   type SignOutAldineAccountResult,
 } from "../../../shared/aldineAccount";
@@ -24,6 +26,7 @@ import {
 } from "../../../shared/octavoContent";
 import type { AldineAccount } from "../../aldineAccount";
 import type { PineCore } from "../pineCore";
+import { TimeZoneSchema } from "../requestSchemas";
 
 const PageSchema = z.object({
   title: z.string().max(200),
@@ -35,6 +38,11 @@ const ContentRequestSchema = z.object({
   // It becomes part of a file name.
   locale: z.string().regex(/^[a-z]{2}-[A-Z]{2}$/),
   refresh: z.boolean().optional(),
+});
+const UsageHistoryRequestSchema = z.object({
+  from: z.iso.date(),
+  to: z.iso.date(),
+  timeZone: TimeZoneSchema,
 });
 const SignInRequestSchema = z.object({
   pages: z.object({ success: PageSchema, failure: PageSchema }),
@@ -58,6 +66,18 @@ export function registerAldineAccountRequests(
     GET_ALDINE_ACCOUNT_USAGE_CHANNEL,
     async (): Promise<AldineAccountUsageResult> =>
       core.account?.usage() ?? { status: "signed-out" },
+  );
+
+  core.handle(
+    GET_ALDINE_ACCOUNT_USAGE_HISTORY_CHANNEL,
+    async (
+      _context,
+      request: unknown,
+    ): Promise<AldineAccountUsageHistoryResult> =>
+      core.account?.usageHistory(UsageHistoryRequestSchema.parse(request)) ?? {
+        status: "failed",
+        problem: "signed-out",
+      },
   );
 
   core.handle(

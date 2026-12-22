@@ -1,4 +1,9 @@
+import type { OctavoUsageHistory } from "@/shared/aldineAccount";
+import { OCTAVO_ACCOUNT_PROVIDER_ID } from "@/shared/octavo";
 import type { UsageAmounts, UsageRow } from "@/shared/usage";
+
+/** A row of Pine's own report, or one of Octavo's with a kind of its own. */
+export type UsageEntry = Omit<UsageRow, "kind"> & { kind: string };
 
 /** How many days back, counting today. */
 export const USAGE_RANGES = ["7", "30", "90", "all"] as const;
@@ -51,41 +56,66 @@ const pad = (value: number) => String(value).padStart(2, "0");
 /** A local date as YYYY-MM-DD, like the days of a report. */
 export const localDay = (date: Date): string =>
   `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+export function daysBefore(now: Date, days: number): string {
+  const date = new Date(now);
+  date.setDate(date.getDate() - days);
+  return localDay(date);
+}
 /** Noon keeps the date through daylight saving changes. */
 const dateOf = (day: string) => new Date(`${day}T12:00:00`);
 
 export function rowsInRange(
-  rows: readonly UsageRow[],
+  rows: readonly UsageEntry[],
   range: UsageRange,
   now: Date,
-): UsageRow[] {
-  if (range === "all") return [...rows];
-  const start = new Date(now);
-  start.setDate(start.getDate() - Number(range) + 1);
-  const from = localDay(start);
+): UsageEntry[] {
+  const from = rangeStart(range, now);
+  if (from === undefined) return [...rows];
   return rows.filter(({ day }) => day >= from);
 }
 
+/** Octavo's days begin at midnight here, as they were asked for that way. */
+export const octavoEntries = ({ records }: OctavoUsageHistory): UsageEntry[] =>
+  records.map((record) => ({
+    day: localDay(new Date(record.start)),
+    kind: record.kind,
+    providerId: OCTAVO_ACCOUNT_PROVIDER_ID,
+    modelId: record.model ?? "",
+    projectId: null,
+    calls: record.requests,
+    input: record.inputTokens - record.cachedInputTokens,
+    output: record.outputTokens,
+    cacheRead: record.cachedInputTokens,
+    cacheWrite: 0,
+    cost: record.cost ?? 0,
+  }));
+
+/** The first day of a range; none for all of it. */
+export function rangeStart(range: UsageRange, now: Date): string | undefined {
+  return range === "all" ? undefined : daysBefore(now, Number(range) - 1);
+}
+
 /** What a row belongs to in a dimension; the same key is the same thing. */
-export function usageKey(row: UsageRow, dimension: UsageDimension): string {
+export function usageKey(row: UsageEntry, dimension: UsageDimension): string {
   if (dimension === "kind") return row.kind;
   if (dimension === "project") return row.projectId ?? "";
-  return JSON.stringify([row.providerId, row.modelId]);
+  // Octavo names no model for a search, so its kind stands for it.
+  return JSON.stringify([row.providerId, row.modelId || `(${row.kind})`]);
 }
 
 export interface UsageGroup extends UsageAmounts {
   key: string;
   /** Any of its rows, which all name the same thing. */
-  sample: UsageRow;
+  sample: UsageEntry;
 }
 
 /** What each thing used, the largest first. */
 export function groupUsage(
-  rows: readonly UsageRow[],
+  rows: readonly UsageEntry[],
   dimension: UsageDimension,
   metric: UsageMetric,
 ): UsageGroup[] {
-  const byKey = new Map<string, UsageRow[]>();
+  const byKey = new Map<string, UsageEntry[]>();
   for (const row of rows) {
     const key = usageKey(row, dimension);
     const found = byKey.get(key);
@@ -138,7 +168,7 @@ export interface UsageBars {
 
 /** Bars from the start of the range to today, empty days included. */
 export function usageBars(
-  rows: readonly UsageRow[],
+  rows: readonly UsageEntry[],
   range: UsageRange,
   now: Date,
   dimension: UsageDimension,
@@ -146,14 +176,9 @@ export function usageBars(
   series: readonly (string | undefined)[],
 ): UsageBars {
   const last = localDay(now);
-  let first = last;
-  if (range === "all") {
-    for (const { day } of rows) if (day < first) first = day;
-  } else {
-    const start = new Date(now);
-    start.setDate(start.getDate() - Number(range) + 1);
-    first = localDay(start);
-  }
+  const first =
+    rangeStart(range, now) ??
+    rows.reduce((earliest, { day }) => (day < earliest ? day : earliest), last);
   const span = (Number(dateOf(last)) - Number(dateOf(first))) / 86_400_000 + 1;
   const unit = span > MAX_DAILY_BARS ? "month" : "day";
   const barOf = (day: string) =>

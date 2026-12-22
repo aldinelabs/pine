@@ -19,6 +19,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useProjectDisplayName } from "@/composables/useProjectDisplayName";
@@ -31,65 +32,130 @@ import {
   USAGE_SERIES,
   assignSeries,
   cachedShare,
+  daysBefore,
   groupUsage,
+  localDay,
   metricOf,
+  octavoEntries,
+  rangeStart,
   rowsInRange,
   sumUsage,
   tokensOf,
   usageBars,
   type UsageDimension,
+  type UsageEntry,
   type UsageGroup,
   type UsageMetric,
   type UsageRange,
 } from "@/lib/usageSummary";
 import { formatCurrency } from "@/shared/currency";
-import type { UsageRow } from "@/shared/usage";
+import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useCurrencyStore } from "@/stores/currency";
 import { useModelsStore } from "@/stores/models";
 import { useProjectStore } from "@/stores/project";
 
-/** What every model used, over time and by model, purpose and project. */
+/**
+ * What every model used, over time and by model, purpose and project. Octavo's
+ * own records are a view of their own: they cover every computer of the
+ * account, and the requests made here are in both.
+ */
 const UsageChart = defineAsyncComponent(() => import("./UsageChart.vue"));
 
 const SHOWN_GROUPS = 6;
+const SOURCES = ["all", "octavo"] as const;
+type Source = (typeof SOURCES)[number];
+/** Octavo keeps its records this long, and tells of no more at once. */
+const OCTAVO_DAYS = 400;
+
+interface Report {
+  rows: UsageEntry[] | null;
+  hasFailed: boolean;
+  isLoading: boolean;
+}
+const emptyReport = (): Report => ({
+  rows: null,
+  hasFailed: false,
+  isLoading: false,
+});
 
 const open = defineModel<boolean>("open", { required: true });
 const { locale, t } = useI18n();
+const accountStore = useAldineAccountStore();
 const currencyStore = useCurrencyStore();
 const modelsStore = useModelsStore();
 const projectStore = useProjectStore();
 const projectName = useProjectDisplayName();
 
-const rows = shallowRef<UsageRow[] | null>(null);
-const hasFailed = ref(false);
-const isLoading = ref(false);
+const reports = shallowRef<Record<Source, Report>>({
+  all: emptyReport(),
+  octavo: emptyReport(),
+});
+const chosenSource = ref<Source>("all");
+const source = computed(() =>
+  accountStore.isSignedIn ? chosenSource.value : "all",
+);
+const rows = computed(() => reports.value[source.value].rows);
+const hasFailed = computed(() => reports.value[source.value].hasFailed);
+/** When Octavo's records begin, and what it calls its models. */
+const octavoSince = ref<string | null>(null);
+const octavoNames = shallowRef<Record<string, string>>({});
 /** When the report was read, so that its days end with that one. */
 const now = shallowRef(new Date());
 const range = ref<UsageRange>("30");
-const dimension = ref<UsageDimension>("model");
+const chosenDimension = ref<UsageDimension>("model");
+/** Octavo is not told of projects. */
+const dimensions = computed(() =>
+  USAGE_DIMENSIONS.filter(
+    (option) => source.value === "all" || option !== "project",
+  ),
+);
+const dimension = computed(() =>
+  chosen(dimensions.value, chosenDimension.value, "model"),
+);
 const metric = ref<UsageMetric>("cost");
 const isShowingAll = ref(false);
 const isChartReady = ref(false);
 
-async function load(): Promise<void> {
-  if (isLoading.value) return;
-  isLoading.value = true;
-  hasFailed.value = false;
+const update = (of: Source, report: Partial<Report>) => {
+  reports.value = {
+    ...reports.value,
+    [of]: { ...reports.value[of], ...report },
+  };
+};
+
+async function load(of: Source): Promise<void> {
+  if (reports.value[of].isLoading) return;
+  update(of, { isLoading: true, hasFailed: false });
   try {
     const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
-    const report = await window.pine.getUsageReport?.({ timeZone });
+    const read = await (of === "all" ? readAll : readOctavo)(timeZone);
     now.value = new Date();
-    rows.value = report?.rows ?? [];
+    // The figures read before stay after a failure.
+    update(of, read ? { rows: read } : { hasFailed: !reports.value[of].rows });
   } catch (error) {
-    // The figures read before stay.
-    hasFailed.value = rows.value === null;
-    handleError(error, {
-      id: "usage.load",
-      title: t("usage.loadFailed"),
-    });
+    update(of, { hasFailed: !reports.value[of].rows });
+    handleError(error, { id: "usage.load", title: t("usage.loadFailed") });
   } finally {
-    isLoading.value = false;
+    update(of, { isLoading: false });
   }
+}
+
+async function readAll(timeZone: string): Promise<UsageEntry[]> {
+  return (await window.pine.getUsageReport?.({ timeZone }))?.rows ?? [];
+}
+
+/** Undefined when Octavo cannot tell, as before it kept any records. */
+async function readOctavo(timeZone: string): Promise<UsageEntry[] | undefined> {
+  const today = new Date();
+  const result = await window.pine.aldineAccount?.usageHistory({
+    from: daysBefore(today, OCTAVO_DAYS - 1),
+    to: localDay(today),
+    timeZone,
+  });
+  if (result?.status !== "ready") return undefined;
+  octavoSince.value = result.history.since;
+  octavoNames.value = result.history.modelNames;
+  return octavoEntries(result.history);
 }
 
 watch(
@@ -98,13 +164,21 @@ watch(
     // Its content is made anew each time it opens.
     isChartReady.value = false;
     if (!isOpen) return;
-    void load();
+    void load(source.value);
     void currencyStore.load();
     // For the names of the models.
     if (!modelsStore.models.length)
       void modelsStore.load().catch(() => undefined);
   },
   { immediate: true },
+);
+watch(source, (next) => {
+  if (open.value) void load(next);
+});
+// Another account has other records.
+watch(
+  () => accountStore.status?.email,
+  () => update("octavo", { rows: null, hasFailed: false }),
 );
 
 const shownRows = computed(() =>
@@ -122,7 +196,7 @@ watch(
   },
   { immediate: true, flush: "sync" },
 );
-watch([range, dimension], () => {
+watch([source, range, dimension], () => {
   isShowingAll.value = false;
 });
 
@@ -141,16 +215,27 @@ const modelNames = computed(
 );
 
 function nameOf({ key, sample }: UsageGroup): string {
-  if (dimension.value === "kind") return t(`usage.kinds.${sample.kind}`);
+  if (dimension.value === "kind" || !sample.modelId)
+    return source.value === "octavo"
+      ? t(`preferences.aldineAccount.usageKind.${sample.kind}`)
+      : t(`usage.kinds.${sample.kind}`);
   if (dimension.value === "project")
     return (
       projectName(projectStore.projectById(sample.projectId)) ||
       t("usage.outsideProjects")
     );
-  return modelNames.value.get(key) ?? sample.modelId;
+  return (
+    (source.value === "octavo"
+      ? octavoNames.value[sample.modelId]
+      : undefined) ??
+    modelNames.value.get(key) ??
+    sample.modelId
+  );
 }
 function providerOf({ sample }: UsageGroup): string | undefined {
-  if (dimension.value !== "model") return undefined;
+  // Everything of Octavo's is Octavo's.
+  if (dimension.value !== "model" || source.value === "octavo")
+    return undefined;
   const { providerId } = sample;
   return (
     modelsStore.providers.find(({ id }) => id === providerId)?.name ??
@@ -235,6 +320,7 @@ const items = computed(() => {
       color: colorAt(series.value.indexOf(group.key)),
       value: valueOf(group),
       share,
+      percent: share > 0 ? formatPercent(share) : "",
       details: [
         t("usage.requestCount", { count: formatCount(group.calls) }),
         metric.value === "cost"
@@ -251,6 +337,19 @@ const items = computed(() => {
 const shownItems = computed(() =>
   isShowingAll.value ? items.value : items.value.slice(0, SHOWN_GROUPS),
 );
+/** Said when the chosen time begins before Octavo's records. */
+const sinceNote = computed(() => {
+  if (source.value !== "octavo" || !octavoSince.value) return "";
+  const since = new Date(octavoSince.value);
+  const start = rangeStart(range.value, now.value);
+  return start !== undefined && start >= localDay(since)
+    ? ""
+    : t("usage.octavoSince", {
+        date: new Intl.DateTimeFormat(locale.value, {
+          dateStyle: "long",
+        }).format(since),
+      });
+});
 const tiles = computed(() => {
   const share = cachedShare(total.value);
   return [
@@ -302,30 +401,56 @@ function chosen<Value extends string>(
         <DialogDescription>{{ t("usage.description") }}</DialogDescription>
       </DialogHeader>
 
-      <ToggleGroup
-        type="single"
-        orientation="horizontal"
-        variant="outline"
-        size="sm"
-        data-testid="usage-range"
-        :model-value="range"
-        :aria-label="t('usage.range')"
-        @update:model-value="range = chosen(USAGE_RANGES, $event, range)"
-      >
-        <ToggleGroupItem
-          v-for="option in USAGE_RANGES"
-          :key="option"
-          :value="option"
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <ToggleGroup
+          type="single"
+          orientation="horizontal"
+          variant="outline"
+          size="sm"
+          data-testid="usage-range"
+          :model-value="range"
+          :aria-label="t('usage.range')"
+          @update:model-value="range = chosen(USAGE_RANGES, $event, range)"
         >
-          {{ t(`usage.ranges.${option}`) }}
-        </ToggleGroupItem>
-      </ToggleGroup>
+          <ToggleGroupItem
+            v-for="option in USAGE_RANGES"
+            :key="option"
+            :value="option"
+          >
+            {{ t(`usage.ranges.${option}`) }}
+          </ToggleGroupItem>
+        </ToggleGroup>
+        <ToggleGroup
+          v-if="accountStore.isSignedIn"
+          type="single"
+          orientation="horizontal"
+          variant="outline"
+          size="sm"
+          data-testid="usage-source"
+          :model-value="source"
+          :aria-label="t('usage.source')"
+          @update:model-value="
+            chosenSource = chosen(SOURCES, $event, chosenSource)
+          "
+        >
+          <ToggleGroupItem
+            v-for="option in SOURCES"
+            :key="option"
+            :value="option"
+          >
+            {{ t(`usage.sources.${option}`) }}
+          </ToggleGroupItem>
+        </ToggleGroup>
+      </div>
 
       <Empty v-if="hasFailed" class="min-h-0 flex-1">
         <EmptyHeader>
           <EmptyTitle>{{ t("usage.loadFailed") }}</EmptyTitle>
+          <EmptyDescription v-if="source === 'octavo'">
+            {{ t("usage.octavoUnavailable") }}
+          </EmptyDescription>
         </EmptyHeader>
-        <Button size="sm" variant="outline" @click="load">
+        <Button size="sm" variant="outline" @click="load(source)">
           {{ t("usage.retry") }}
         </Button>
       </Empty>
@@ -333,7 +458,9 @@ function chosen<Value extends string>(
         <EmptyHeader>
           <EmptyMedia variant="icon"><ChartColumnIcon /></EmptyMedia>
           <EmptyTitle>{{ t("usage.empty") }}</EmptyTitle>
-          <EmptyDescription>{{ t("usage.emptyDescription") }}</EmptyDescription>
+          <EmptyDescription>
+            {{ sinceNote || t("usage.emptyDescription") }}
+          </EmptyDescription>
         </EmptyHeader>
       </Empty>
 
@@ -374,11 +501,11 @@ function chosen<Value extends string>(
               :model-value="dimension"
               :aria-label="t('usage.groupBy')"
               @update:model-value="
-                dimension = chosen(USAGE_DIMENSIONS, $event, dimension)
+                chosenDimension = chosen(dimensions, $event, dimension)
               "
             >
               <ToggleGroupItem
-                v-for="option in USAGE_DIMENSIONS"
+                v-for="option in dimensions"
                 :key="option"
                 :value="option"
               >
@@ -464,22 +591,16 @@ function chosen<Value extends string>(
                 <span
                   class="text-muted-foreground w-12 shrink-0 text-end text-xs tabular-nums"
                 >
-                  {{ formatPercent(item.share) }}
+                  {{ item.percent }}
                 </span>
               </div>
               <div class="flex items-center gap-3 ps-4">
-                <div
-                  class="bg-muted h-1 min-w-0 flex-1 overflow-hidden rounded-full"
+                <Progress
+                  :model-value="item.share * 100"
+                  :style="{ '--primary': item.color }"
+                  class="h-1 min-w-0 flex-1"
                   aria-hidden="true"
-                >
-                  <div
-                    class="h-full rounded-full"
-                    :style="{
-                      width: `${item.share * 100}%`,
-                      backgroundColor: item.color,
-                    }"
-                  />
-                </div>
+                />
                 <span
                   class="text-muted-foreground shrink-0 text-end text-xs tabular-nums sm:w-52"
                 >
@@ -506,7 +627,8 @@ function chosen<Value extends string>(
         </div>
 
         <p class="text-muted-foreground text-xs leading-relaxed">
-          {{ t("usage.note") }}
+          {{ t(source === "octavo" ? "usage.octavoNote" : "usage.note") }}
+          {{ sinceNote }}
         </p>
       </DialogScrollArea>
     </DialogContent>

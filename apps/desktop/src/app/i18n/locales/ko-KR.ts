@@ -1249,6 +1249,14 @@ export default {
     description: "모든 모델의 사용량과 비용을 확인합니다.",
     range: "기간",
     ranges: { "7": "7일", "30": "30일", "90": "90일", all: "전체" },
+    source: "데이터 출처",
+    sources: { all: "모든 모델", octavo: "Octavo" },
+    octavoUnavailable:
+      "지금은 Octavo의 사용 기록을 표시할 수 없습니다. 나중에 다시 시도하세요.",
+    octavoNote:
+      "계정이 모든 컴퓨터에서 Octavo를 사용한 기록입니다. 이 컴퓨터에서 보낸 요청은 ‘모든 모델’에도 포함됩니다. 비용은 모델의 정가를 따르며 청구서가 아닙니다. 웹 검색과 웹페이지 읽기에는 비용이 표시되지 않습니다.",
+    octavoSince:
+      "Octavo의 기록은 {date}부터이며, 그 이전 사용은 포함되지 않습니다.",
     groupBy: "분류 기준",
     dimensions: { model: "모델", kind: "용도", project: "프로젝트" },
     measure: "지표",

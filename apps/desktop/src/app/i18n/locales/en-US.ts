@@ -1262,6 +1262,14 @@ export default {
       "90": "90 days",
       all: "All time",
     },
+    source: "Source",
+    sources: { all: "All models", octavo: "Octavo" },
+    octavoUnavailable:
+      "Octavo cannot show its records right now. Try again later.",
+    octavoNote:
+      "What your account used with Octavo, on every computer. Requests made here are also in All models. Costs follow each model's list price and are not a bill; web search and reading pages have none.",
+    octavoSince:
+      "Octavo keeps records since {date}; earlier use is not included.",
     groupBy: "Group by",
     dimensions: { model: "Model", kind: "Purpose", project: "Project" },
     measure: "Measure",

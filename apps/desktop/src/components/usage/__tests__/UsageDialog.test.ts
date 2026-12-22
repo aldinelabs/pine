@@ -3,7 +3,9 @@ import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
 import { localDay } from "@/lib/usageSummary";
+import type { AldineAccountUsageHistoryResult } from "@/shared/aldineAccount";
 import type { UsageReport, UsageRow } from "@/shared/usage";
+import { useAldineAccountStore } from "@/stores/aldineAccount";
 import UsageDialog from "../UsageDialog.vue";
 
 vi.mock("../UsageChart.vue", () => ({
@@ -35,16 +37,19 @@ const row = (values: Partial<UsageRow>): UsageRow => ({
 const wrappers: ReturnType<typeof mount>[] = [];
 const getUsageReport =
   vi.fn<(request: { timeZone: string }) => Promise<UsageReport>>();
+const usageHistory = vi.fn<() => Promise<AldineAccountUsageHistoryResult>>();
 beforeEach(() => {
+  usageHistory.mockReset();
   getUsageReport.mockReset();
 });
 afterEach(() => wrappers.splice(0).forEach((wrapper) => wrapper.unmount()));
 
-async function open() {
+async function open({ isSignedIn = false } = {}) {
   Object.defineProperty(window, "pine", {
     configurable: true,
     value: {
       getUsageReport,
+      aldineAccount: { usageHistory },
       getExchangeRates: () => Promise.resolve({ systemRegion: "US" }),
       getModelCatalog: () =>
         Promise.resolve({
@@ -57,6 +62,7 @@ async function open() {
   });
   const pinia = createPinia();
   setActivePinia(pinia);
+  if (isSignedIn) useAldineAccountStore().status = { state: "signed-in" };
   const wrapper = mount(UsageDialog, {
     attachTo: document.body,
     props: { open: true },
@@ -158,4 +164,86 @@ it("says when there is none, and offers to retry after a failure", async () => {
     .trigger("click");
   await flushPromises();
   expect(dialog.text()).toContain("No usage in this period");
+});
+
+const sinceDate = new Date();
+sinceDate.setDate(sinceDate.getDate() - 10);
+const history = (): AldineAccountUsageHistoryResult => {
+  const record = {
+    start: new Date().toISOString(),
+    kind: "chat" as const,
+    model: "fish-1",
+    requests: 4,
+    inputTokens: 100,
+    cachedInputTokens: 60,
+    outputTokens: 5,
+    cost: 2,
+  };
+  return {
+    status: "ready",
+    history: {
+      since: sinceDate.toISOString(),
+      modelNames: { "fish-1": "Fish 1" },
+      records: [
+        record,
+        { ...record, kind: "search", model: null, requests: 1, cost: null },
+      ],
+    },
+  };
+};
+
+it("shows Octavo's own records apart from what this computer counted", async () => {
+  getUsageReport.mockResolvedValue({ rows: [row({ projectId: "p1" })] });
+  usageHistory.mockResolvedValue(history());
+  await open({ isSignedIn: true });
+  await choose("usage-dimension", "Project");
+  expect(usageHistory).not.toHaveBeenCalled();
+
+  await choose("usage-source", "Octavo");
+  expect(usageHistory).toHaveBeenCalledWith({
+    from: daysAgo(399),
+    to: daysAgo(0),
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  });
+  // Not added to the others, and without projects.
+  expect(find("usage-totals").text()).toContain("$2.00");
+  expect(names()).toEqual(["Fish 1", "Web search"]);
+  expect(find("usage-dimension").text()).not.toContain("Project");
+  const search = find("usage-groups").findAll("li")[1].text();
+  expect(search).toContain("–");
+  expect(search).not.toContain("%");
+  // Nothing that would tell the size of the plan.
+  expect(find("usage-dialog").text()).not.toMatch(/credits|weekly/i);
+
+  // The records begin within the 30 days, but not within the last 7.
+  expect(find("usage-dialog").text()).toContain("Octavo keeps records since");
+  await choose("usage-range", "7 days");
+  expect(find("usage-dialog").text()).not.toContain("keeps records since");
+
+  await choose("usage-source", "All models");
+  expect(names()).toEqual(["Not tied to a project"]);
+});
+
+it("offers to retry while Octavo has no history", async () => {
+  getUsageReport.mockResolvedValue({ rows: [row({})] });
+  usageHistory.mockResolvedValueOnce({ status: "failed", problem: "failed" });
+  await open({ isSignedIn: true });
+  await choose("usage-source", "Octavo");
+  expect(find("usage-dialog").text()).toContain(
+    "Octavo cannot show its records right now",
+  );
+
+  usageHistory.mockResolvedValue(history());
+  await find("usage-dialog")
+    .findAll("button")
+    .find((button) => button.text() === "Retry")!
+    .trigger("click");
+  await flushPromises();
+  expect(names()).toEqual(["Fish 1", "Web search"]);
+});
+
+it("does not mention Octavo's records while signed out", async () => {
+  getUsageReport.mockResolvedValue({ rows: [row({})] });
+  await open();
+  expect(find("usage-source").exists()).toBe(false);
 });

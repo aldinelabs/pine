@@ -360,7 +360,7 @@ export default {
         unreachable:
           "Aldine Account oder Octavo ist nicht erreichbar. Prüfe die Internetverbindung und versuche es erneut.",
         "invalid-response":
-          "Die Antwort war nicht vertrauenswürdig, daher hat Pine sie nicht verwendet. Versuche es später erneut.",
+          "Die Antwort war nicht vertrauenswürdig, daher hat Pine sie nicht verwendet. Versuchen Sie es später erneut.",
         "signed-out": "Die Anmeldung ist abgelaufen. Melde dich erneut an.",
         "no-secure-storage":
           "Dieses System hat keinen sicheren Ort für die Anmeldedaten, daher ist keine Anmeldung möglich.",
@@ -528,7 +528,7 @@ export default {
         bindingExpired:
           "Der Code ist vor der Bestätigung abgelaufen. Versuche es erneut.",
         bindingBlocked:
-          "Tencent hat die Verbindung abgelehnt. Versuche es später erneut.",
+          "Tencent hat die Verbindung abgelehnt. Versuchen Sie es später erneut.",
         pairingFailed:
           "Der Kopplungscode wurde nicht bestätigt. Verbinde erneut, um neu zu beginnen.",
         bindingFailed:
@@ -1280,6 +1280,14 @@ export default {
     description: "Was jedes Modell verbraucht und gekostet hat.",
     range: "Zeitraum",
     ranges: { "7": "7 Tage", "30": "30 Tage", "90": "90 Tage", all: "Gesamt" },
+    source: "Quelle",
+    sources: { all: "Alle Modelle", octavo: "Octavo" },
+    octavoUnavailable:
+      "Octavo kann seine Aufzeichnungen gerade nicht anzeigen. Versuchen Sie es später erneut.",
+    octavoNote:
+      "Was Ihr Konto auf allen Computern mit Octavo verbraucht hat. Anfragen von diesem Computer stehen auch unter „Alle Modelle“. Die Kosten richten sich nach dem Listenpreis des Modells und sind keine Rechnung; für Websuche und das Lesen von Webseiten gibt es keine Angabe.",
+    octavoSince:
+      "Octavo führt Aufzeichnungen seit dem {date}; frühere Nutzung ist nicht enthalten.",
     groupBy: "Gruppieren nach",
     dimensions: { model: "Modell", kind: "Zweck", project: "Projekt" },
     measure: "Messgröße",

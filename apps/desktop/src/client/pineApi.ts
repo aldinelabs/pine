@@ -8,6 +8,7 @@ import {
   GET_ALDINE_ACCOUNT_CHANNEL,
   GET_ALDINE_ACCOUNT_CREDIT_PACKS_CHANNEL,
   GET_ALDINE_ACCOUNT_USAGE_CHANNEL,
+  GET_ALDINE_ACCOUNT_USAGE_HISTORY_CHANNEL,
   OPEN_ALDINE_ACCOUNT_PAGE_CHANNEL,
   SIGN_IN_ALDINE_ACCOUNT_CHANNEL,
   SIGN_OUT_ALDINE_ACCOUNT_CHANNEL,
@@ -669,6 +670,8 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
     aldineAccount: {
       status: () => transport.invoke(GET_ALDINE_ACCOUNT_CHANNEL),
       usage: () => transport.invoke(GET_ALDINE_ACCOUNT_USAGE_CHANNEL),
+      usageHistory: (request) =>
+        transport.invoke(GET_ALDINE_ACCOUNT_USAGE_HISTORY_CHANNEL, request),
       signIn: (request) =>
         transport.invoke(SIGN_IN_ALDINE_ACCOUNT_CHANNEL, request),
       cancelSignIn: () =>

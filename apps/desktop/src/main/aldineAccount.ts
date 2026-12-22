@@ -22,7 +22,9 @@ import type {
   AldineAccountProblem,
   AldineAccountResult,
   AldineAccountStatus,
+  AldineAccountUsageHistoryResult,
   AldineAccountUsageResult,
+  OctavoUsageHistoryRequest,
   SignInAldineAccountRequest,
   SignOutAldineAccountResult,
 } from "../shared/aldineAccount";
@@ -250,6 +252,20 @@ export class AldineAccount {
       return problem === "signed-out"
         ? { status: "signed-out" }
         : { status: "failed", problem };
+    }
+  }
+
+  async usageHistory(
+    range: OctavoUsageHistoryRequest,
+  ): Promise<AldineAccountUsageHistoryResult> {
+    if (!this.isSignedIn) return { status: "failed", problem: "signed-out" };
+    try {
+      return {
+        status: "ready",
+        history: await this.octavo.usageHistory(range),
+      };
+    } catch (error) {
+      return { status: "failed", problem: problemOf(error) };
     }
   }
 

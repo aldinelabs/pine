@@ -2,6 +2,8 @@ import type {
   OctavoCharge,
   OctavoCreditPack,
   OctavoPlanUsage,
+  OctavoUsageHistory,
+  OctavoUsageHistoryRequest,
 } from "@pine/tessera-client";
 import type {
   OctavoContentRequest,
@@ -16,6 +18,8 @@ export type {
   OctavoPlanUsage,
   OctavoPrices,
   OctavoSubscription,
+  OctavoUsageHistory,
+  OctavoUsageHistoryRequest,
   OctavoUsageShare,
 } from "@pine/tessera-client";
 
@@ -24,6 +28,8 @@ export const ALDINE_ACCOUNT_NAME = "Aldine Account";
 
 export const GET_ALDINE_ACCOUNT_CHANNEL = "aldine-account:status" as const;
 export const GET_ALDINE_ACCOUNT_USAGE_CHANNEL = "aldine-account:usage" as const;
+export const GET_ALDINE_ACCOUNT_USAGE_HISTORY_CHANNEL =
+  "aldine-account:usage-history" as const;
 export const SIGN_IN_ALDINE_ACCOUNT_CHANNEL = "aldine-account:sign-in" as const;
 export const CANCEL_ALDINE_ACCOUNT_SIGN_IN_CHANNEL =
   "aldine-account:cancel-sign-in" as const;
@@ -96,6 +102,11 @@ export type AldineAccountUsageResult =
   | { status: "signed-out" }
   | { status: "failed"; problem: AldineAccountProblem };
 
+/** An Octavo that keeps no history yet fails as well. */
+export type AldineAccountUsageHistoryResult =
+  | { status: "ready"; history: OctavoUsageHistory }
+  | { status: "failed"; problem: AldineAccountProblem };
+
 export type AldineAccountPlanPreview =
   /** `charge` is taken as soon as the change is made; null for nothing. */
   | { ok: true; charge: OctavoCharge | null }
@@ -111,6 +122,9 @@ export type AldineAccountPage = "account" | "subscription";
 export interface AldineAccountApi {
   status: () => Promise<AldineAccountStatus>;
   usage: () => Promise<AldineAccountUsageResult>;
+  usageHistory: (
+    request: OctavoUsageHistoryRequest,
+  ) => Promise<AldineAccountUsageHistoryResult>;
   signIn: (request: SignInAldineAccountRequest) => Promise<AldineAccountResult>;
   cancelSignIn: () => Promise<void>;
   signOut: () => Promise<SignOutAldineAccountResult>;

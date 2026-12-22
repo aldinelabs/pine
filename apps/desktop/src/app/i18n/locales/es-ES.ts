@@ -1276,6 +1276,14 @@ export default {
     description: "Lo que ha consumido cada modelo y cuánto ha costado.",
     range: "Periodo",
     ranges: { "7": "7 días", "30": "30 días", "90": "90 días", all: "Todo" },
+    source: "Origen",
+    sources: { all: "Todos los modelos", octavo: "Octavo" },
+    octavoUnavailable:
+      "Octavo no puede mostrar sus registros ahora mismo. Inténtalo más tarde.",
+    octavoNote:
+      "Lo que tu cuenta ha usado con Octavo en todos los ordenadores. Las solicitudes hechas aquí también están en «Todos los modelos». Los costes siguen el precio de lista de cada modelo y no son una factura; la búsqueda web y la lectura de páginas no indican ninguno.",
+    octavoSince:
+      "Octavo guarda registros desde el {date}; el uso anterior no se incluye.",
     groupBy: "Agrupar por",
     dimensions: { model: "Modelo", kind: "Finalidad", project: "Proyecto" },
     measure: "Medida",

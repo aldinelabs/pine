@@ -94,23 +94,11 @@ import {
   SetContextCompactionRouteRequestSchema,
   SetContextCompactionStrategyRequestSchema,
   SetWebServiceRequestSchema,
+  TimeZoneSchema,
   UserProfileSchema,
 } from "../requestSchemas";
 
-const UsageReportRequestSchema = z.object({
-  timeZone: z
-    .string()
-    .min(1)
-    .max(64)
-    .refine((timeZone) => {
-      try {
-        new Intl.DateTimeFormat("en", { timeZone });
-        return true;
-      } catch {
-        return false;
-      }
-    }),
-});
+const UsageReportRequestSchema = z.object({ timeZone: TimeZoneSchema });
 
 const SetPiProvidersRequestSchema = z.object({
   enabled: z.boolean(),

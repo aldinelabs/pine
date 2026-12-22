@@ -1174,6 +1174,12 @@ export default {
     description: "檢視所有模型的用量和花費。",
     range: "時間範圍",
     ranges: { "7": "7 天", "30": "30 天", "90": "90 天", all: "全部" },
+    source: "資料來源",
+    sources: { all: "全部模型", octavo: "Octavo" },
+    octavoUnavailable: "Octavo 暫時無法提供用量記錄，請稍後再試。",
+    octavoNote:
+      "你的帳戶在所有電腦上使用 Octavo 的記錄，其中在這台電腦上的請求也計入「全部模型」。花費按模型標價計算，並非帳單；網頁搜尋和讀取網頁沒有花費資料。",
+    octavoSince: "Octavo 從 {date}開始記錄，更早的用量不包含在內。",
     groupBy: "分組方式",
     dimensions: { model: "模型", kind: "用途", project: "專案" },
     measure: "統計指標",

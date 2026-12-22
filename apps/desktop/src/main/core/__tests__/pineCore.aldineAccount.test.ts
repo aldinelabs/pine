@@ -387,6 +387,30 @@ describe("an Aldine Account in Pine", () => {
     expect(await octavoModels()).toEqual([]);
   });
 
+  it("reads Octavo's history, and says so when there is none yet", async () => {
+    await startPine();
+    const range = { from: "2026-12-01", to: "2026-12-22", timeZone: "UTC" };
+    const history = (request: unknown = range) =>
+      invoke(aldine.GET_ALDINE_ACCOUNT_USAGE_HISTORY_CHANNEL, request);
+    expect(await history()).toEqual({
+      status: "failed",
+      problem: "signed-out",
+    });
+    await signIn();
+    tessera.behavior.octavo = () => ({
+      body: { since: null, items: [], buckets: [] },
+    });
+    expect(await history()).toEqual({
+      status: "ready",
+      history: { since: null, records: [], modelNames: {} },
+    });
+    // An Octavo from before it.
+    tessera.behavior.octavo = () => octavoError(404, "not_found");
+    expect(await history()).toEqual({ status: "failed", problem: "failed" });
+    await expect(history({ ...range, from: "soon" })).rejects.toThrow();
+    await expect(history({ ...range, timeZone: "Mars" })).rejects.toThrow();
+  });
+
   it("leaves Remote Control open to everyone by default", async () => {
     vi.stubEnv("PINE_REMOTE_NEEDS_ACCOUNT", undefined);
     const remoteControlChanged = vi.fn();

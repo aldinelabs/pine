@@ -4,6 +4,8 @@ import {
   assignSeries,
   cachedShare,
   groupUsage,
+  octavoEntries,
+  rangeStart,
   rowsInRange,
   sumUsage,
   usageBars,
@@ -68,6 +70,47 @@ it("groups by model, purpose or project, the largest first", () => {
     "p1",
     "",
   ]);
+});
+
+it("reads Octavo's records as rows, a kind standing for a missing model", () => {
+  const record = {
+    start: new Date(2026, 11, 21).toISOString(),
+    kind: "chat" as const,
+    model: "fish-1",
+    requests: 3,
+    inputTokens: 100,
+    cachedInputTokens: 60,
+    outputTokens: 5,
+    cost: 0.25,
+  };
+  const entries = octavoEntries({
+    since: null,
+    modelNames: {},
+    records: [
+      record,
+      { ...record, kind: "search", model: null, cost: null },
+      { ...record, kind: "extract", model: null, cost: null },
+    ],
+  });
+  expect(entries[0]).toEqual({
+    day: "2026-12-21",
+    kind: "chat",
+    providerId: "octavo-account",
+    modelId: "fish-1",
+    projectId: null,
+    calls: 3,
+    input: 40,
+    output: 5,
+    cacheRead: 60,
+    cacheWrite: 0,
+    cost: 0.25,
+  });
+  expect(groupUsage(entries, "model", "cost")).toHaveLength(3);
+});
+
+it("tells the first day of a range", () => {
+  expect(rangeStart("30", now)).toBe("2026-11-23");
+  expect(rangeStart("all", now)).toBeUndefined();
 });
 
 it("keeps a colour with its model when the range changes", () => {

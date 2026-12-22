@@ -11,7 +11,7 @@ Every release section here has a matching section in the Chinese changelog.
 
 ### Added
 
-- **Usage**: the sidebar's More menu now has Usage, which shows the cost, tokens and requests of every model, not only Octavo's, over 7, 30 or 90 days or all time, broken down by model, purpose or project. Existing conversations count too; titles, approval reviews, prompt optimization, live translation and image generation are counted from the update on.
+- **Usage**: the sidebar's More menu now has Usage, which shows the cost, tokens and requests of every model, not only Octavo's, over 7, 30 or 90 days or all time, broken down by model, purpose or project. Existing conversations count too; titles, approval reviews, prompt optimization, live translation and image generation are counted from the update on. While signed in to an Aldine Account you can switch to Octavo's own records, which cover every computer of the account.
 
 ## [0.40.3] - 2026-12-21
 

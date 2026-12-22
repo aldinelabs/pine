@@ -2000,8 +2000,14 @@ the user opens themselves do not pulse.
   and image generation are counted only since this dialog was added to Pine.
   Costs follow list prices or what the service states and are not a bill:
   models used through a subscription are not charged this way. "–" means a
-  model is free or its price is unknown. How much of an Octavo plan is used
-  is shown under Settings › Octavo instead.
+  model is free or its price is unknown. While signed in to an Aldine Account,
+  All models and Octavo switch between what this computer counted and
+  Octavo's own records, which cover every computer of the account and add web
+  search and reading pages, both without a cost. They cannot be grouped by
+  Project, are not added to All models, and begin when Octavo started keeping
+  them (the dialog names the date); if Octavo cannot show them, the dialog
+  says so with Retry. How much of an Octavo plan is used is shown under
+  Settings › Octavo instead.
 - Session search overlay: search across all projects, open a result.
 - Model picker, provider sign-in, custom model and custom provider dialogs,
   opened from the composer's Model control or Pine Settings › Models.

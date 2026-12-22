@@ -588,3 +588,17 @@ export const PromptSideChatRequestSchema = SideChatRequestSchema.extend({
 export const DeleteSideChatRequestSchema = SideChatRequestSchema.extend({
   sessionId: z.uuid(),
 });
+
+/** An IANA name this computer knows. */
+export const TimeZoneSchema = z
+  .string()
+  .min(1)
+  .max(64)
+  .refine((timeZone) => {
+    try {
+      new Intl.DateTimeFormat("en", { timeZone });
+      return true;
+    } catch {
+      return false;
+    }
+  });

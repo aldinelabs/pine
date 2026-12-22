@@ -1280,6 +1280,14 @@ export default {
     description: "Ce que chaque modèle a consommé, et à quel coût.",
     range: "Période",
     ranges: { "7": "7 jours", "30": "30 jours", "90": "90 jours", all: "Tout" },
+    source: "Source",
+    sources: { all: "Tous les modèles", octavo: "Octavo" },
+    octavoUnavailable:
+      "Octavo ne peut pas afficher ses relevés pour le moment. Réessayez plus tard.",
+    octavoNote:
+      "Ce que votre compte a utilisé avec Octavo, sur tous les ordinateurs. Les demandes faites ici figurent aussi dans « Tous les modèles ». Les coûts suivent le prix public de chaque modèle et ne sont pas une facture ; la recherche web et la lecture de pages n’en indiquent pas.",
+    octavoSince:
+      "Octavo conserve des relevés depuis le {date} ; l’utilisation antérieure n’est pas incluse.",
     groupBy: "Regrouper par",
     dimensions: { model: "Modèle", kind: "Usage", project: "Projet" },
     measure: "Mesure",
