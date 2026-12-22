@@ -2,7 +2,10 @@
 // From Vue Bits (https://vue-bits.dev). Pine's changes, to put back after
 // updating the file with the CLI: the position belongs to the parent
 // (`v-model:position`), which also handles the scrolling and the keys, the
-// options are objects drawn by a slot, and there is no sound.
+// options are objects drawn by a slot, and there is no sound. The options have
+// no `will-change`: tilted layers of their own make Chromium draw the whole
+// window itself on macOS, where repainting a part of the translucent sidebar
+// then tints it on top of what was there.
 import { ref, computed, watch, onMounted, onUnmounted, type CSSProperties, type ComponentPublicInstance } from 'vue';
 
 export type Side = 'left' | 'right';
@@ -183,7 +186,7 @@ const handleItemClick = (index: number) => {
 };
 
 const itemClass = (index: number): string =>
-  `absolute top-1/2 cursor-pointer whitespace-nowrap leading-none will-change-[transform,opacity,filter] [font-size:var(--ow-font-size)] [color:color-mix(in_srgb,var(--ow-active-color)_calc(var(--ow-p,0)*100%),var(--ow-text-color))] ${
+  `absolute top-1/2 cursor-pointer whitespace-nowrap leading-none [font-size:var(--ow-font-size)] [color:color-mix(in_srgb,var(--ow-active-color)_calc(var(--ow-p,0)*100%),var(--ow-text-color))] ${
     props.side === 'right' ? 'right-[var(--ow-inset)] origin-right' : 'left-[var(--ow-inset)] origin-left'
   } ${selectedIndex.value === index ? 'font-medium' : 'font-extralight'}`;
 

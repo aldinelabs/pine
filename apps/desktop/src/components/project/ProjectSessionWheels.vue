@@ -150,8 +150,7 @@ const smoothing = instant ? 1 : 90;
 
 <template>
   <!-- Clipped, since a wheel slides in from beyond the edge: at the left that is
-       the sidebar, where the window is see-through on macOS and a repaint of
-       a part of it leaves that part tinted twice. -->
+       the sidebar, which can be translucent. -->
   <div class="pointer-events-none absolute inset-0 z-10 overflow-clip">
     <Transition name="session-wheel">
       <div
