@@ -31,12 +31,6 @@ export const SETTINGS_OUTLINE: Partial<
     "preferences.piProviders.group",
     "preferences.groups.modelRoles",
   ],
-  octavo: [
-    "preferences.aldineAccount.name",
-    "preferences.octavo.keyGroup",
-    "preferences.octavo.usageGroup",
-    "preferences.octavo.modelsGroup",
-  ],
   agent: ["preferences.groups.harness", "preferences.groups.tools"],
   remote: [
     "preferences.relayRemote.title",

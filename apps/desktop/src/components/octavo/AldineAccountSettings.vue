@@ -43,9 +43,6 @@ const isSigningOut = ref(false);
 
 const isSigningIn = computed(() => store.status?.state === "signing-in");
 const usage = computed(() => store.usage);
-const hasCredits = computed(() =>
-  usage.value ? usage.value.credits !== undefined : !store.usageProblem,
-);
 /** Everything the account can use, by the kind of work it is for. */
 const modelGroups = computed(() => {
   const ofAccount = <Model extends { providerId: string }>(
@@ -288,7 +285,7 @@ async function signOut(): Promise<void> {
       </OctavoPlanSettings>
 
       <!-- An Octavo that tells no credits sells none. -->
-      <template v-if="hasCredits">
+      <template v-if="store.hasCredits">
         <FieldSeparator />
 
         <OctavoCreditsSettings />

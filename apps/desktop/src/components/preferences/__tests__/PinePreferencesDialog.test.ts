@@ -127,6 +127,23 @@ async function openSection(wrapper: VueWrapper, label: string): Promise<void> {
   await flushPromises();
 }
 
+/** The group headings of the open section. */
+function groupsOnPage(wrapper: VueWrapper): string[] {
+  return wrapper
+    .findAll('[data-slot="field-legend"]')
+    .map((legend) => legend.text());
+}
+
+/** The groups the menu lists under the open section. */
+function groupsInMenu(wrapper: VueWrapper): string[] {
+  const { id } = wrapper.get(
+    '[data-slot="branched-menu-item"][aria-current="true"]',
+  ).element;
+  return wrapper
+    .findAll(`[aria-labelledby="${id}"] [data-slot="branched-menu-entry"]`)
+    .map((entry) => entry.text());
+}
+
 /** The dropdown whose trigger is named by the element with this id. */
 function selectLabelledBy(wrapper: VueWrapper, id: string) {
   const select = wrapper
@@ -383,22 +400,62 @@ describe("PinePreferencesDialog", () => {
     ).toBe("外观");
     expect(current()).toBe("阅读");
 
-    // Every group in the menu is a heading its section shows.
-    for (const [section, groups] of [
-      ["通用", ["界面", "通知", "系统"]],
-      ["外观", ["主题", "阅读"]],
-      ["智能体", ["行为", "工具"]],
-      ["关于", ["链接", "许可证", "开源软件"]],
-    ] as const) {
+    // The menu lists every group its section shows, and no other.
+    for (const section of ["通用", "外观", "模型", "智能体", "关于"]) {
       await openSection(wrapper, section);
-      const legends = wrapper
-        .findAll('[data-slot="field-legend"]')
-        .map((legend) => legend.text());
-      expect(legends).toEqual(expect.arrayContaining([...groups]));
-      expect(entries().map((entry) => entry.text())).toEqual(
-        expect.arrayContaining([...groups]),
-      );
+      expect(groupsInMenu(wrapper)).toEqual(groupsOnPage(wrapper));
     }
+    wrapper.unmount();
+  });
+
+  it("lists the groups Octavo has for the account and key there are", async () => {
+    installPineApi("darwin");
+    const { wrapper } = mountDialog();
+    await openSection(wrapper, "Octavo");
+    const expectGroups = async (groups: string[]) => {
+      await flushPromises();
+      expect(groupsOnPage(wrapper)).toEqual(groups);
+      expect(groupsInMenu(wrapper)).toEqual(groups);
+    };
+    const account = useAldineAccountStore();
+    account.status = { state: "signed-out" };
+    await expectGroups(["Aldine 账户"]);
+
+    account.status = { state: "signed-in" };
+    account.usageProblem = null;
+    await expectGroups(["Aldine 账户", "套餐", "用量包", "可用模型"]);
+
+    // An Octavo that tells no credits sells none.
+    account.usage = { plan: "free", windows: [], subscription: null };
+    await expectGroups(["Aldine 账户", "套餐", "可用模型"]);
+
+    useModelsStore().catalog = {
+      providers: [
+        {
+          id: "octavo",
+          name: "Octavo",
+          configured: true,
+          isCustom: false,
+          modelCount: 0,
+          authMethods: [{ type: "api_key", label: "Octavo API key" }],
+        },
+      ],
+      models: [],
+      imageModels: [],
+      videoModels: [],
+      decisionsModels: [],
+      selection: null,
+      imageSelection: null,
+      videoSelection: null,
+    } as unknown as PineModelCatalog;
+    await expectGroups([
+      "Aldine 账户",
+      "套餐",
+      "可用模型",
+      "密钥",
+      "使用情况",
+      "可用模型",
+    ]);
     wrapper.unmount();
   });
 

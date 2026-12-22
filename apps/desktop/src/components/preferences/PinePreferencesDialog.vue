@@ -451,9 +451,9 @@ const menuItems = computed<BranchedMenuItem<PreferenceSection>[]>(() =>
     // A phone opens one section at a time from a plain list.
     children: isPhone.value
       ? []
-      : outlineOf(id).map((title) => ({
-          value: title,
-          label: t(title, SEARCH_PARAMETERS),
+      : outlineOf(id).map((group) => ({
+          value: group,
+          label: t(group.split("#")[0], SEARCH_PARAMETERS),
         })),
   })),
 );
@@ -1149,7 +1149,7 @@ const sectionViewport = () =>
   ) ?? undefined;
 
 /** The title of a group or setting in the section shown, by its message key. */
-function findTitle(key: string): HTMLElement | undefined {
+function findTitle(key: string, nth = 0): HTMLElement | undefined {
   // The remote control title shows the brand as a logo, not as text.
   const wanted = t(key, { brand: "" }).replace(/\s+/g, "");
   const copy = (element: HTMLElement) =>
@@ -1161,7 +1161,7 @@ function findTitle(key: string): HTMLElement | undefined {
   ];
   // A badge can follow a title, so its start is enough without a whole match.
   return (
-    titles.find((element) => copy(element) === wanted) ??
+    titles.filter((element) => copy(element) === wanted)[nth] ??
     titles.find((element) => copy(element).startsWith(wanted))
   );
 }
@@ -1170,7 +1170,10 @@ function findTitle(key: string): HTMLElement | undefined {
 const outline = useOutlineSpy({
   headings: () => outlineOf(activeSection.value),
   viewport: sectionViewport,
-  find: findTitle,
+  find: (group) => {
+    const [title, nth = "0"] = group.split("#");
+    return findTitle(title, Number(nth));
+  },
 });
 function onSectionScroll(event: Event): void {
   if (event.target === sectionViewport()) outline.update();
@@ -1234,10 +1237,6 @@ const unavailableSettings = computed(
         "preferences.sidebarVibrancy": supportsSidebarVibrancy.value,
         "preferences.piProviders.title": hasPiProviders,
         "preferences.piProviders.group": hasPiProviders,
-        "preferences.aldineAccount.name": accountStore.isAvailable,
-        "preferences.octavo.keyGroup": Boolean(octavoStore.provider),
-        "preferences.octavo.usageGroup": octavoStore.provider?.configured,
-        "preferences.octavo.modelsGroup": octavoStore.provider?.configured,
         "preferences.remoteKeepAwake.title": hasRemoteKeepAwake,
         "preferences.relayRemote.title": hasRelayRemote,
         "preferences.wechatRemote.title": hasWeChatRemote,
@@ -1246,7 +1245,32 @@ const unavailableSettings = computed(
         .map(([title]) => title),
     ),
 );
+/** What Octavo's section shows for the account and the key there are. */
+const octavoOutline = computed(() => {
+  const { provider } = octavoStore;
+  return [
+    ...(accountStore.isAvailable ? ["preferences.aldineAccount.name"] : []),
+    ...(accountStore.isSignedIn
+      ? [
+          "preferences.aldineAccount.plan",
+          ...(accountStore.hasCredits
+            ? ["preferences.aldineAccount.credits"]
+            : []),
+          "preferences.octavo.modelsGroup",
+        ]
+      : []),
+    ...(provider ? ["preferences.octavo.keyGroup"] : []),
+    ...(provider?.configured
+      ? ["preferences.octavo.usageGroup", "preferences.octavo.modelsGroup"]
+      : []),
+    // The account and the key each list their models: `#1` is the second.
+  ].map((title, index, all) =>
+    all.indexOf(title) < index ? `${title}#1` : title,
+  );
+});
+
 function outlineOf(section: PreferenceSection): string[] {
+  if (section === "octavo") return octavoOutline.value;
   return (SETTINGS_OUTLINE[section] ?? []).filter(
     (title) => !unavailableSettings.value.has(title),
   );

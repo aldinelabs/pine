@@ -1,4 +1,4 @@
-import { computed, nextTick, shallowRef } from "vue";
+import { computed, nextTick, onScopeDispose, shallowRef } from "vue";
 
 /** Space left above a heading that is scrolled to. */
 const LEAD = 24;
@@ -70,24 +70,54 @@ export function useOutlineSpy(options: {
     read.value = page.found[Math.max(0, passed - 1)].heading;
   }
 
-  function reset(): void {
+  /** Watches a page that is still loading push the picked heading away. */
+  let growth: ResizeObserver | undefined;
+
+  /** The user takes over scrolling. */
+  function release(): void {
     picked.value = undefined;
+    growth?.disconnect();
+    growth = undefined;
+  }
+  onScopeDispose(release);
+
+  function reset(): void {
+    release();
     read.value = undefined;
   }
 
+  function scrollToHeading(heading: string, glides: boolean): boolean {
+    const page = measure();
+    const top = page?.found.find((entry) => entry.heading === heading)?.top;
+    if (!page || top === undefined) return false;
+    page.viewport.scrollTo?.({
+      top: Math.max(0, top - LEAD),
+      behavior: glides ? "smooth" : "instant",
+    });
+    return true;
+  }
+
+  function holdInPlace(heading: string): void {
+    const content = options.viewport()?.firstElementChild;
+    if (!content || typeof ResizeObserver === "undefined") return;
+    let height = content.clientHeight;
+    growth = new ResizeObserver(() => {
+      if (content.clientHeight === height) return;
+      height = content.clientHeight;
+      scrollToHeading(heading, false);
+    });
+    growth.observe(content);
+  }
+
   async function pick(heading: string, glides: boolean): Promise<void> {
+    release();
     picked.value = heading;
     // A page that has just opened may still be loading.
     for (let attempt = 0; attempt < 20; attempt += 1) {
       await nextTick();
       if (picked.value !== heading) return;
-      const page = measure();
-      const top = page?.found.find((entry) => entry.heading === heading)?.top;
-      if (page && top !== undefined) {
-        page.viewport.scrollTo?.({
-          top: Math.max(0, top - LEAD),
-          behavior: glides ? "smooth" : "instant",
-        });
+      if (scrollToHeading(heading, glides)) {
+        holdInPlace(heading);
         return;
       }
       await new Promise((resolve) => setTimeout(resolve, 50));
@@ -99,7 +129,6 @@ export function useOutlineSpy(options: {
     pick,
     reset,
     update,
-    /** The user takes over scrolling. */
-    release: () => (picked.value = undefined),
+    release,
   };
 }

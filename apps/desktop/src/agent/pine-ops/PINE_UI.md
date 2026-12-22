@@ -1541,7 +1541,8 @@ the user opens themselves do not pulse.
 - Pine Settings. The menu on the left lists the sections (General,
   Appearance, User profile, Models, Octavo, Agent, Projects, Remote control,
   Multiple users, About), and under each the groups inside it, such as
-  Interface, Notifications and System under General. Choosing a group scrolls
+  Interface, Notifications and System under General. The groups under Octavo
+  depend on whether the user is signed in and has a key. Choosing a group scrolls
   to it, and the menu marks the group being read as the section scrolls.
   "Search settings" at
   the bottom of the menu lists matching sections and single settings in place
