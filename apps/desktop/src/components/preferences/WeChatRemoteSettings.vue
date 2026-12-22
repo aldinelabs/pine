@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useIntervalFn, useNow } from "@vueuse/core";
+import { useIntervalFn, useNow, useTimeoutFn } from "@vueuse/core";
 import {
   ExternalLinkIcon,
   MessageCircleIcon,
@@ -14,6 +14,7 @@ import {
   onBeforeUnmount,
   onMounted,
   ref,
+  shallowRef,
   useTemplateRef,
   watch,
 } from "vue";
@@ -56,11 +57,6 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import {
-  PinInput,
-  PinInputGroup,
-  PinInputSlot,
-} from "@/components/ui/pin-input";
-import {
   Select,
   SelectContent,
   SelectGroup,
@@ -70,12 +66,14 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import CodeSlots from "@/components/vue-bits/CodeSlots.vue";
 import { APPROVAL_MODE_ORDER, type PineApprovalMode } from "@/shared/agent";
 import { isTemporaryWorkspace } from "@/shared/projects";
 import {
   DEFAULT_WECHAT_STATUS,
   type WeChatErrorCode,
   type WeChatSettingsPatch,
+  type WeChatBinding,
   type WeChatStatus,
 } from "@/shared/wechatRemote";
 import { useProjectStore } from "@/stores/project";
@@ -116,17 +114,26 @@ const isBindDialogOpen = ref(false);
 const isDisconnectOpen = ref(false);
 const isYoloConfirmOpen = ref(false);
 const verifyCode = ref("");
-/** One digit per PIN slot; slots reject anything but digits. */
-const pairingDigits = ref<number[]>([]);
-const pairingCode = computed(() => pairingDigits.value.join(""));
-const pairingGroup = useTemplateRef<{ $el: HTMLElement }>("pairingGroup");
+const pairingCode = ref("");
+const isPairingRejected = ref(false);
+const pairingSlots = useTemplateRef<{ focus: () => void }>("pairingSlots");
+/** The pairing that just succeeded, shown a moment before the dialog closes. */
+const paired = shallowRef<WeChatBinding>();
+const PAIRED_MS = 900;
+const { start: closeSoon, stop: stopClosing } = useTimeoutFn(
+  () => {
+    isBindDialogOpen.value = false;
+  },
+  PAIRED_MS,
+  { immediate: false },
+);
 const now = useNow({
   scheduler: (callback) => useIntervalFn(callback, 1_000),
 });
 let stopListening: (() => void) | undefined;
 
 const isBusy = computed(() => isLoading.value || isSaving.value);
-const binding = computed(() => status.value.binding);
+const binding = computed(() => status.value.binding ?? paired.value);
 const settings = computed(() => status.value.settings);
 
 /** The pairing code has its own deadline; the QR code and verify code share the binding's. */
@@ -268,14 +275,26 @@ onBeforeUnmount(() => {
 });
 
 // Binding ends with the account bound (or failed): the dialog has done its job.
-watch(binding, (next, previous) => {
-  if (previous && !next && isBindDialogOpen.value) {
-    isBindDialogOpen.value = false;
-  }
-  if (next?.phase !== previous?.phase) {
-    verifyCode.value = "";
-    pairingDigits.value = [];
-  }
+watch(
+  () => status.value.binding,
+  (next, previous) => {
+    if (previous && !next && isBindDialogOpen.value) {
+      if (status.value.bound && previous.phase === "pairing") {
+        paired.value = previous;
+        closeSoon();
+        return;
+      }
+      isBindDialogOpen.value = false;
+    }
+    if (next?.phase !== previous?.phase) {
+      verifyCode.value = "";
+      pairingCode.value = "";
+      isPairingRejected.value = false;
+    }
+  },
+);
+watch(pairingCode, (code) => {
+  if (code) isPairingRejected.value = false;
 });
 
 const showsPairingForm = computed(
@@ -285,10 +304,10 @@ watch(showsPairingForm, (shown) => {
   if (shown) void focusPairingCode();
 });
 
-/** Puts the caret in the first PIN slot, once the slots are rendered. */
+/** Puts the caret in the first slot, once the slots are rendered. */
 async function focusPairingCode(): Promise<void> {
   await nextTick();
-  pairingGroup.value?.$el.querySelector("input")?.focus();
+  pairingSlots.value?.focus();
 }
 
 async function run(
@@ -316,7 +335,11 @@ async function startBinding(): Promise<void> {
     id: "preferences.wechatRemote.connect",
     title: t("errors.wechatRemote.connectTitle"),
   });
-  if (started) isBindDialogOpen.value = true;
+  if (!started) return;
+  stopClosing();
+  paired.value = undefined;
+  pairingCode.value = "";
+  isBindDialogOpen.value = true;
 }
 
 function updateBindDialogOpen(open: boolean): void {
@@ -339,13 +362,16 @@ async function submitVerifyCode(): Promise<void> {
 
 async function submitPairingCode(): Promise<void> {
   const code = pairingCode.value;
-  if (!PAIRING_CODE.test(code)) return;
+  if (paired.value || !PAIRING_CODE.test(code)) return;
   const sent = await run(() => window.pine.submitWeChatPairingCode!(code), {
     id: "preferences.wechatRemote.pairingCode",
     title: t("errors.wechatRemote.codeTitle"),
   });
-  if (sent) pairingDigits.value = [];
-  // The slots were disabled while verifying; a rejected code needs a retry.
+  if (sent && !status.value.bound) {
+    pairingCode.value = "";
+    isPairingRejected.value = true;
+  }
+  // Submit may have taken the focus; a rejected code needs a retry.
   if (showsPairingForm.value) void focusPairingCode();
 }
 
@@ -801,31 +827,21 @@ function openServerGuide(): void {
             @submit.prevent="submitPairingCode"
           >
             <Field>
-              <FieldLabel id="pine-wechat-pairing-code-label">
+              <FieldLabel for="pine-wechat-pairing-code">
                 {{ t("preferences.wechatRemote.pairingCode") }}
               </FieldLabel>
-              <PinInput
+              <CodeSlots
                 id="pine-wechat-pairing-code"
-                v-model="pairingDigits"
-                type="number"
-                :disabled="isSaving"
+                ref="pairingSlots"
+                v-model="pairingCode"
+                :length="PAIRING_CODE_LENGTH"
+                :readonly="isSaving"
+                :status="
+                  paired ? 'success' : isPairingRejected ? 'error' : 'idle'
+                "
                 data-testid="pine-wechat-pairing-code"
                 @complete="submitPairingCode"
-              >
-                <PinInputGroup
-                  ref="pairingGroup"
-                  role="group"
-                  aria-labelledby="pine-wechat-pairing-code-label"
-                >
-                  <PinInputSlot
-                    v-for="index in PAIRING_CODE_LENGTH"
-                    :key="index"
-                    :index="index - 1"
-                    :data-testid="`pine-wechat-pairing-slot-${index - 1}`"
-                    class="font-mono"
-                  />
-                </PinInputGroup>
-              </PinInput>
+              />
               <FieldDescription v-if="binding.pairing">
                 {{
                   t("preferences.wechatRemote.attemptsLeft", {
@@ -838,7 +854,9 @@ function openServerGuide(): void {
               <Button
                 type="submit"
                 data-testid="pine-wechat-submit-pairing"
-                :disabled="isBusy || !PAIRING_CODE.test(pairingCode)"
+                :disabled="
+                  isBusy || !!paired || !PAIRING_CODE.test(pairingCode)
+                "
               >
                 {{ t("preferences.wechatRemote.submit") }}
               </Button>
