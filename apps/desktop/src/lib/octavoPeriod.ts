@@ -37,6 +37,11 @@ export function formatOctavoPeriod(
   }).format(parsed.count);
 }
 
+/** 0–100 share of a limit used; a limit of zero is used up from the start. */
+export function octavoUsedPercent(spent: number, limit: number): number {
+  return limit === 0 ? 100 : Math.min(100, (spent / limit) * 100);
+}
+
 const HOUR_MS = 3_600_000;
 const UNIT_MS: Record<string, number> = {
   s: 1000,
@@ -49,9 +54,6 @@ const UNIT_MS: Record<string, number> = {
 /**
  * 0–100 share of the current period that has passed at `now`; undefined when
  * the period's bounds are not known or `now` is outside them.
- *
- * Octavo resets a key's own "30d" limits on the 1st of each month, while a
- * model's "30d" is 30 days from its first use, hence `wholeKey`.
  */
 export function octavoElapsedPercent(
   limit: {
@@ -59,7 +61,6 @@ export function octavoElapsedPercent(
     resetAt?: string;
     /** When the period began, for one whose length varies. */
     startAt?: string;
-    wholeKey?: boolean;
   },
   now: number,
 ): number | undefined {
@@ -68,11 +69,9 @@ export function octavoElapsedPercent(
   const period = limit.resetPeriod ? parsePeriod(limit.resetPeriod) : undefined;
   if (!period || Number.isNaN(end)) return undefined;
   const { count, unit } = period;
-  const isMonthly = limit.wholeKey === true && count === 30 && unit === "d";
-  const months = isMonthly ? 1 : unit === "y" ? count * 12 : count;
   const start =
-    unit === "mo" || unit === "y" || isMonthly
-      ? monthsBefore(end, months)
+    unit === "mo" || unit === "y"
+      ? monthsBefore(end, unit === "y" ? count * 12 : count)
       : end - count * UNIT_MS[unit];
   return elapsed(start, end, now);
 }

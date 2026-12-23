@@ -143,9 +143,6 @@ async function handleRequest(request: AgentWorkerRequest): Promise<void> {
     case "octavo:discover-models":
       result = await runtime.discoverOctavoModels(request.agentDir);
       break;
-    case "octavo:usage":
-      result = await runtime.getOctavoUsage(request.agentDir);
-      break;
     case "models:add-custom":
       result = await runtime.addCustomModel(request.agentDir, request);
       break;

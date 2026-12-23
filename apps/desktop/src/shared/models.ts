@@ -223,6 +223,8 @@ export interface PineVideoModelDescriptor {
 }
 
 export interface PineModelCatalog {
+  /** A key for Octavo is still saved, though Pine no longer uses it. */
+  hasRetiredOctavoKey?: boolean;
   videoModels?: readonly PineVideoModelDescriptor[];
   videoSelection?: PineVideoModelSelection;
   decisionsModels?: readonly PineDecisionsModelDescriptor[];

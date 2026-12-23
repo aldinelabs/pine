@@ -220,48 +220,29 @@ export default {
         "Este dispositivo se desconecta ahora y deberá vincularse de nuevo para volver a conectarse.",
     },
     octavo: {
-      description:
-        "El servicio oficial que amplía Pine, actualmente en beta cerrada.",
-      connected:
-        "Conectado. Los modelos de Octavo están en el menú de modelos.",
-      connect: "Añadir clave",
-      replaceKey: "Reemplazar clave",
       keyGroup: "Clave",
       keyUnnamed: "Clave de Octavo",
-      usageGroup: "Uso",
-      used: "Usado",
+      keyUnused: "Pine ya no usa esta clave. Sigue guardada en este ordenador.",
+      removeKey: "Eliminar clave",
+      removeKeyTitle: "¿Eliminar la clave de Octavo guardada?",
+      removeKeyDescription:
+        "La clave se eliminará de este ordenador. Esta acción no se puede deshacer.",
+      moveToAccount: {
+        title: "Octavo ahora se usa con un Aldine Account",
+        description:
+          "Pine ya no se conecta a Octavo con una clave, así que la que guardaste ha dejado de usarse. Inicia sesión en Aldine Account para seguir usando los modelos de Octavo. Para crear una cuenta puede hacer falta un código de invitación.",
+        details:
+          "Tus conversaciones siguen aquí. Las que usaban la clave continúan con otro modelo; compruébalo antes en el menú de modelos. La clave antigua permanece en este ordenador hasta que la elimines en Ajustes › Octavo.",
+      },
       usedOfProjected: "{used} usado, {projected} previsto hasta ahora",
-      remaining: "Restante",
-      noLimit: "Sin límite",
-      noTotalLimit: "Sin límite total; consulta abajo los límites por modelo",
-      remainingAmount: "Quedan {amount}",
-      limitReached: "Esta clave ha agotado su límite.",
-      reset: "Próximo reinicio",
       resetsOn: "Reinicio: {date}",
       every: "cada {period}",
-      resetsByModel: "Según el modelo",
-      windows: "Límites por ventana de tiempo",
-      windowsNote: "Cada ventana se cuenta aparte.",
       window: "Ventana: {period}",
-      modelLimits: "Límites por modelo",
-      otherModels:
-        "Los modelos que no aparecen aquí no tienen un límite propio.",
-      wholeKey: "Toda la clave",
-      rateLimits: "Límites de frecuencia",
-      requestsPerMinute: "{count} solicitudes por minuto",
-      tokensPerMinute: "{count} tokens por minuto",
       modelsGroup: "Modelos disponibles",
       noModels:
         "Aún no hay modelos. Actualiza el catálogo en Ajustes › Modelos.",
       refresh: "Actualizar",
       updatedAt: "Actualizado a las {time}",
-      problem: {
-        "invalid-key":
-          "Octavo ya no acepta esta clave. Reemplázala para seguir usando sus modelos.",
-        "not-allowed":
-          "Esta clave no puede consultar su propio uso. Pide a quien la emitió que lo permita.",
-        unavailable: "El uso no está disponible en este momento.",
-      },
     },
     aldineAccount: {
       provider: "Octavo (Aldine Account)",

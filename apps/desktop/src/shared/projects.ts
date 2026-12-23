@@ -1,5 +1,5 @@
 import type { PineNetworkProxySettings } from "./networkProxy";
-import type { DiscoverOctavoModelsResult, OctavoUsageResult } from "./octavo";
+import type { DiscoverOctavoModelsResult } from "./octavo";
 import type { AssistantState } from "./assistant";
 import type { PineSideChatApi } from "./sideChats";
 import type { PineAutomationsApi } from "./automation";
@@ -590,7 +590,6 @@ export interface PineDesktopApi
   getModelCatalog: () => Promise<PineModelCatalog>;
   refreshModelCatalog: () => Promise<PineModelCatalog>;
   discoverOctavoModels: () => Promise<DiscoverOctavoModelsResult>;
-  getOctavoUsage: () => Promise<OctavoUsageResult>;
   /** Missing where Pine has no accounts, like an older Pine's browser page. */
   aldineAccount?: AldineAccountApi;
   lookupModelMetadata: (

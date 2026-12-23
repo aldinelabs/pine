@@ -30,9 +30,10 @@ import {
 } from "../shared/octavoErrors";
 import { isPineModelTier, type PineModelTier } from "../shared/models";
 import { pineIdentityHeaders } from "./clientIdentity";
-import { dataOf, fetchListings } from "./octavo";
 import {
+  dataOf,
   describeOctavoModel,
+  fetchListings,
   type KnownModels,
   type ModelListing,
 } from "./octavoModels";
@@ -65,12 +66,9 @@ const PATIENCE_MS = 9 * 60_000;
 export const KEY_PLACEHOLDER = "aldine-account";
 /** How Octavo begins the message about a conversation that grew too long. */
 const CONTEXT_TOO_LONG = "context_length_exceeded";
-const NO_PRICE = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
 
 /**
- * Octavo as a Pi provider for a signed-in Aldine Account. Its models carry no
- * price: Octavo states what each reply cost, and a guess beside that number
- * would only differ from it.
+ * Octavo as a Pi provider for a signed-in Aldine Account.
  */
 export function octavoAccountProvider(
   access: OctavoAccountAccess,
@@ -138,7 +136,6 @@ export function noticesOf(entry: Record<string, unknown>): {
   return notices.length > 0 ? { notices } : {};
 }
 
-/** Octavo's fields for accounts, in the terms the key's model list uses. */
 function describeAccountModel(
   id: string,
   baseUrl: string,
@@ -154,16 +151,10 @@ function describeAccountModel(
     id,
     baseUrl,
     {
-      listed: {
-        max_input_tokens: entry.context_window,
-        max_output_tokens: entry.max_output_tokens,
-      },
-      info: {
-        supports_reasoning: entry.supports_reasoning,
-        ...(Array.isArray(inputs)
-          ? { supports_vision: inputs.includes("image") }
-          : {}),
-      },
+      contextWindow: entry.context_window,
+      maxTokens: entry.max_output_tokens,
+      reasoning: entry.supports_reasoning,
+      ...(Array.isArray(inputs) ? { vision: inputs.includes("image") } : {}),
       ...(efforts.some((effort) => effort !== "none")
         ? { efforts: new Set(efforts) }
         : {}),
@@ -176,8 +167,6 @@ function describeAccountModel(
     ...(typeof entry.name === "string" && entry.name
       ? { name: entry.name }
       : {}),
-    provider: OCTAVO_ACCOUNT_PROVIDER_ID,
-    cost: NO_PRICE,
     ...(entry.test === true ? { isTest: true } : {}),
     ...(isPineModelTier(entry.badge) ? { tier: entry.badge } : {}),
     ...(entry.specialized === true ? { specialized: true } : {}),

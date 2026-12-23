@@ -420,7 +420,7 @@ describe("PinePreferencesDialog", () => {
     wrapper.unmount();
   });
 
-  it("lists the groups Octavo has for the account and key there are", async () => {
+  it("lists the groups Octavo has for the account and an old key", async () => {
     installPineApi("darwin");
     const { wrapper } = mountDialog();
     await openSection(wrapper, "Octavo");
@@ -442,16 +442,8 @@ describe("PinePreferencesDialog", () => {
     await expectGroups(["Aldine 账户", "套餐", "可用模型"]);
 
     useModelsStore().catalog = {
-      providers: [
-        {
-          id: "octavo",
-          name: "Octavo",
-          configured: true,
-          isCustom: false,
-          modelCount: 0,
-          authMethods: [{ type: "api_key", label: "Octavo API key" }],
-        },
-      ],
+      hasRetiredOctavoKey: true,
+      providers: [],
       models: [],
       imageModels: [],
       videoModels: [],
@@ -460,14 +452,7 @@ describe("PinePreferencesDialog", () => {
       imageSelection: null,
       videoSelection: null,
     } as unknown as PineModelCatalog;
-    await expectGroups([
-      "Aldine 账户",
-      "套餐",
-      "可用模型",
-      "密钥",
-      "使用情况",
-      "可用模型",
-    ]);
+    await expectGroups(["Aldine 账户", "套餐", "可用模型", "密钥"]);
     wrapper.unmount();
   });
 

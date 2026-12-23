@@ -72,6 +72,7 @@ import { RuntimeDiagnostics } from "../runtimeDiagnostics";
 import { WebCredentials } from "../webCredentials";
 import { AldineAccount, aldineAccountConfig } from "../aldineAccount";
 import { OctavoContentService } from "../octavoContent";
+import { RETIRED_OCTAVO_PROVIDER_ID } from "../../shared/octavo";
 import { octavoPlanFacts } from "../../shared/octavoContent";
 import { ALDINE_ACCOUNT_CHANGED_CHANNEL } from "../../shared/aldineAccount";
 import { WebAccessStore } from "../webAccess";
@@ -398,10 +399,21 @@ export class PineCore {
           };
         },
         selectModel: async (sessionId, selection) => {
+          const catalog = await this.agentHost.getModelCatalog(
+            this.agentDirectory,
+          );
+          // Pine no longer uses Octavo with a key. The run keeps the model a
+          // new conversation gets instead of failing each time.
+          if (
+            selection.providerId === RETIRED_OCTAVO_PROVIDER_ID &&
+            !catalog.models.some(
+              ({ providerId }) => providerId === selection.providerId,
+            )
+          )
+            return;
           const thinkingLevel =
             selection.thinkingLevel ??
-            (await this.agentHost.getModelCatalog(this.agentDirectory))
-              .selection?.thinkingLevel ??
+            catalog.selection?.thinkingLevel ??
             "medium";
           await this.agentHost.selectModel(
             this.agentDirectory,

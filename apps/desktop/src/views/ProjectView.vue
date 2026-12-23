@@ -22,6 +22,7 @@ import { PineLogo } from "@/components/pine";
 import PinePreferencesDialog from "@/components/preferences/PinePreferencesDialog.vue";
 import SkillManagerDialog from "@/components/skills/SkillManagerDialog.vue";
 import SessionSearchOverlay from "@/components/sessions/SessionSearchOverlay.vue";
+import OctavoKeyNoticeDialog from "@/components/octavo/OctavoKeyNoticeDialog.vue";
 import ProjectBackgroundTaskInspector from "@/components/project/ProjectBackgroundTaskInspector.vue";
 import ProjectContentTabs from "@/components/project/ProjectContentTabs.vue";
 import ProjectSidebar from "@/components/project/ProjectSidebar.vue";
@@ -547,6 +548,7 @@ onKeyStroke(Object.keys(sidebarShortcuts), (event) => {
 
     <SessionSearchOverlay v-model:open="isSessionSearchOpen" />
     <PineUpdateDialog v-model:open="updater.isDialogOpen" />
+    <OctavoKeyNoticeDialog />
     <UsageDialog v-model:open="isUsageOpen" />
     <SideChatDiscardDialog />
     <!-- Project-scoped settings follow the project of the active tab. -->

@@ -1,14 +1,9 @@
 <script setup lang="ts">
-import { KeyRoundIcon, RefreshCwIcon, UnplugIcon } from "@lucide/vue";
-import { computed, onMounted, ref } from "vue";
+import { Trash2Icon } from "@lucide/vue";
+import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { handleError } from "@/app/errors/errorHandler";
-import ProviderAuthDialog from "@/components/models/ProviderAuthDialog.vue";
 import AldineAccountSettings from "@/components/octavo/AldineAccountSettings.vue";
-import OctavoBudgetRow from "@/components/octavo/OctavoBudgetRow.vue";
-import OctavoBudgetWindowList from "@/components/octavo/OctavoBudgetWindowList.vue";
-import OctavoModelBudgetList from "@/components/octavo/OctavoModelBudgetList.vue";
-import OctavoUsageBar from "@/components/octavo/OctavoUsageBar.vue";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,7 +14,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -30,114 +24,32 @@ import {
   FieldSet,
   FieldTitle,
 } from "@/components/ui/field";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { useOctavoResetFormat } from "@/composables/useOctavoResetFormat";
-import { OCTAVO_PROVIDER_ID, OCTAVO_PROVIDER_NAME } from "@/shared/octavo";
+import { RETIRED_OCTAVO_PROVIDER_ID } from "@/shared/octavo";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
-import { useCurrencyStore } from "@/stores/currency";
 import { useModelsStore } from "@/stores/models";
-import { useOctavoStore } from "@/stores/octavo";
 
-const { locale, t } = useI18n();
-const { formatResetTime, formatPeriod } = useOctavoResetFormat();
+/** The Aldine Account, and the key of someone who used Octavo before it. */
+const { t } = useI18n();
 const modelsStore = useModelsStore();
-const octavoStore = useOctavoStore();
 const accountStore = useAldineAccountStore();
-const currencyStore = useCurrencyStore();
-const isAuthOpen = ref(false);
-const isDisconnectOpen = ref(false);
-const isDisconnecting = ref(false);
+const isRemoveOpen = ref(false);
+const isRemoving = ref(false);
 
-/** Absent unless a key is saved or Pine was started to offer keys. */
-const provider = computed(() => octavoStore.provider);
-const usage = computed(() => octavoStore.usage);
-const providerName = computed(
-  () => provider.value?.name ?? OCTAVO_PROVIDER_NAME,
-);
-const models = computed(() =>
-  modelsStore.models.filter((model) => model.providerId === OCTAVO_PROVIDER_ID),
-);
-
-/** Windows are listed with the total as equals, so no limit is on top. */
-const hasWindows = computed(() => !!usage.value?.budgetWindows?.length);
-
-const remainingText = computed(() => {
-  const limit = octavoStore.totalLimit;
-  if (limit) return currencyStore.format(limit.remaining, 2);
-  return octavoStore.hasOnlyModelBudgets
-    ? t("preferences.octavo.noTotalLimit")
-    : t("preferences.octavo.noLimit");
-});
-
-const resetText = computed(() => {
-  const current = usage.value;
-  if (!current) return null;
-  if (octavoStore.hasOnlyModelBudgets) {
-    return t("preferences.octavo.resetsByModel");
-  }
-  return (
-    [formatResetTime(current.resetAt), formatPeriod(current.resetPeriod)]
-      .filter(Boolean)
-      .join(" · ") || null
-  );
-});
-
-const rateLimitText = computed(() => {
-  const format = new Intl.NumberFormat(locale.value);
-  const { requestsPerMinute, tokensPerMinute } = usage.value ?? {};
-  return [
-    requestsPerMinute === undefined
-      ? undefined
-      : t("preferences.octavo.requestsPerMinute", {
-          count: format.format(requestsPerMinute),
-        }),
-    tokensPerMinute === undefined
-      ? undefined
-      : t("preferences.octavo.tokensPerMinute", {
-          count: format.format(tokensPerMinute),
-        }),
-  ]
-    .filter(Boolean)
-    .join(" · ");
-});
-
-const updatedText = computed(() =>
-  octavoStore.updatedAt == null
-    ? ""
-    : t("preferences.octavo.updatedAt", {
-        time: new Intl.DateTimeFormat(locale.value, {
-          timeStyle: "short",
-        }).format(octavoStore.updatedAt),
-      }),
-);
-
-onMounted(() => {
-  void currencyStore.load();
-  void octavoStore.load({ force: true });
-});
-
-function handleConnected(): void {
-  isAuthOpen.value = false;
-  octavoStore.reset();
-  void octavoStore.load({ force: true });
-}
-
-async function disconnect(): Promise<void> {
-  if (isDisconnecting.value) return;
-  isDisconnecting.value = true;
+async function removeKey(): Promise<void> {
+  if (isRemoving.value) return;
+  isRemoving.value = true;
   try {
-    await modelsStore.logout(OCTAVO_PROVIDER_ID);
-    octavoStore.reset();
-    isDisconnectOpen.value = false;
+    await modelsStore.logout(RETIRED_OCTAVO_PROVIDER_ID);
+    isRemoveOpen.value = false;
   } catch (error) {
     handleError(error, {
-      id: `provider.disconnect.${OCTAVO_PROVIDER_ID}`,
+      id: `provider.disconnect.${RETIRED_OCTAVO_PROVIDER_ID}`,
       title: t("errors.providerDisconnect.title"),
       description: t("errors.providerDisconnect.description"),
     });
   } finally {
-    isDisconnecting.value = false;
+    isRemoving.value = false;
   }
 }
 </script>
@@ -146,236 +58,56 @@ async function disconnect(): Promise<void> {
   <FieldGroup data-testid="octavo-settings">
     <template v-if="accountStore.isAvailable">
       <AldineAccountSettings />
-      <FieldSeparator v-if="provider" />
+      <FieldSeparator v-if="modelsStore.hasRetiredOctavoKey" />
     </template>
-    <FieldSet v-if="provider" data-testid="octavo-key">
+    <FieldSet v-if="modelsStore.hasRetiredOctavoKey" data-testid="octavo-key">
       <FieldLegend variant="label" class="text-xs text-muted-foreground">
         {{ t("preferences.octavo.keyGroup") }}
       </FieldLegend>
       <Field orientation="responsive">
         <div class="flex min-w-0 flex-1 flex-col gap-1">
-          <FieldTitle>
-            {{ usage?.keyName ?? t("preferences.octavo.keyUnnamed") }}
-          </FieldTitle>
+          <FieldTitle>{{ t("preferences.octavo.keyUnnamed") }}</FieldTitle>
           <FieldDescription>
-            {{
-              provider.configured
-                ? t("preferences.octavo.connected")
-                : t("preferences.octavo.description")
-            }}
+            {{ t("preferences.octavo.keyUnused") }}
           </FieldDescription>
         </div>
-        <!-- A key written in models.json is changed where it was set up. -->
-        <div
-          v-if="!provider.isCustom"
-          class="flex shrink-0 flex-wrap items-center gap-2"
+        <Button
+          data-testid="octavo-remove-key"
+          variant="outline"
+          size="sm"
+          class="shrink-0"
+          aria-haspopup="dialog"
+          @click="isRemoveOpen = true"
         >
-          <Button
-            v-if="provider.configured"
-            data-testid="octavo-disconnect"
-            variant="ghost"
-            size="sm"
-            @click="isDisconnectOpen = true"
-          >
-            <UnplugIcon data-icon="inline-start" />
-            <!-- The page is Octavo's own, so the short name leaves room. -->
-            {{ t("providers.disconnect", { provider: "Octavo" }) }}
-          </Button>
-          <Button
-            data-testid="octavo-connect"
-            :variant="provider.configured ? 'outline' : 'default'"
-            size="sm"
-            @click="isAuthOpen = true"
-          >
-            <KeyRoundIcon data-icon="inline-start" />
-            {{
-              provider.configured
-                ? t("preferences.octavo.replaceKey")
-                : t("preferences.octavo.connect")
-            }}
-          </Button>
-        </div>
+          <Trash2Icon data-icon="inline-start" />
+          {{ t("preferences.octavo.removeKey") }}
+        </Button>
       </Field>
     </FieldSet>
-
-    <template v-if="provider?.configured">
-      <FieldSeparator />
-
-      <FieldSet data-testid="octavo-usage">
-        <FieldLegend variant="label" class="text-xs text-muted-foreground">
-          {{ t("preferences.octavo.usageGroup") }}
-        </FieldLegend>
-        <FieldGroup class="gap-4">
-          <template v-if="usage">
-            <div v-if="!hasWindows" class="flex flex-col gap-2">
-              <div class="flex items-baseline justify-between gap-4">
-                <FieldTitle>{{ t("preferences.octavo.used") }}</FieldTitle>
-                <span
-                  data-testid="octavo-used"
-                  class="text-lg font-semibold tabular-nums"
-                  :class="octavoStore.isLimitReached ? 'text-destructive' : ''"
-                >
-                  {{ currencyStore.format(usage.spent, 2) }}
-                  <span
-                    v-if="usage.limit != null"
-                    class="text-sm font-normal text-muted-foreground"
-                  >
-                    / {{ currencyStore.format(usage.limit, 2) }}
-                  </span>
-                </span>
-              </div>
-              <OctavoUsageBar
-                v-if="usage.limit != null"
-                :spent="usage.spent"
-                :limit="usage.limit"
-                :reset-period="usage.resetPeriod"
-                :reset-at="usage.resetAt"
-                whole-key
-                :label="t('preferences.octavo.used')"
-              />
-            </div>
-            <dl
-              v-if="!hasWindows || rateLimitText"
-              class="flex flex-col gap-2 text-sm"
-            >
-              <div
-                v-if="!hasWindows"
-                class="flex items-baseline justify-between gap-4"
-              >
-                <dt class="text-muted-foreground">
-                  {{ t("preferences.octavo.remaining") }}
-                </dt>
-                <dd
-                  data-testid="octavo-remaining"
-                  class="text-right tabular-nums"
-                >
-                  {{ remainingText }}
-                </dd>
-              </div>
-              <div
-                v-if="!hasWindows && resetText"
-                class="flex items-baseline justify-between gap-4"
-              >
-                <dt class="text-muted-foreground">
-                  {{ t("preferences.octavo.reset") }}
-                </dt>
-                <dd data-testid="octavo-reset" class="text-right">
-                  {{ resetText }}
-                </dd>
-              </div>
-              <div
-                v-if="rateLimitText"
-                class="flex items-baseline justify-between gap-4"
-              >
-                <dt class="text-muted-foreground">
-                  {{ t("preferences.octavo.rateLimits") }}
-                </dt>
-                <dd class="text-right">{{ rateLimitText }}</dd>
-              </div>
-            </dl>
-            <FieldDescription v-if="octavoStore.isLimitReached">
-              {{ t("preferences.octavo.limitReached") }}
-            </FieldDescription>
-            <OctavoBudgetRow
-              v-if="hasWindows && octavoStore.totalLimit"
-              data-testid="octavo-total-budget"
-              :name="t('preferences.octavo.wholeKey')"
-              :budget="octavoStore.totalLimit"
-              whole-key
-            />
-            <OctavoBudgetWindowList
-              v-if="usage.budgetWindows?.length"
-              :windows="usage.budgetWindows"
-            />
-            <OctavoModelBudgetList
-              v-if="usage.modelBudgets?.length"
-              :budgets="usage.modelBudgets"
-            />
-          </template>
-          <template v-else-if="!octavoStore.problem">
-            <div class="flex flex-col gap-2">
-              <Skeleton class="h-7 w-full" />
-              <Skeleton class="h-2 w-full" />
-            </div>
-            <div class="flex flex-col gap-2">
-              <Skeleton class="h-5 w-full" />
-              <Skeleton class="h-5 w-full" />
-            </div>
-          </template>
-          <p
-            v-if="octavoStore.problem"
-            data-testid="octavo-problem"
-            class="text-sm text-muted-foreground"
-          >
-            {{ t(`preferences.octavo.problem.${octavoStore.problem}`) }}
-          </p>
-          <div class="flex items-center justify-between gap-4">
-            <FieldDescription>{{ updatedText }}</FieldDescription>
-            <Button
-              data-testid="octavo-refresh"
-              variant="outline"
-              size="sm"
-              :disabled="octavoStore.isLoading"
-              @click="octavoStore.load({ force: true })"
-            >
-              <Spinner v-if="octavoStore.isLoading" data-icon="inline-start" />
-              <RefreshCwIcon v-else data-icon="inline-start" />
-              {{ t("preferences.octavo.refresh") }}
-            </Button>
-          </div>
-        </FieldGroup>
-      </FieldSet>
-
-      <FieldSeparator />
-
-      <FieldSet>
-        <FieldLegend variant="label" class="text-xs text-muted-foreground">
-          {{ t("preferences.octavo.modelsGroup") }}
-        </FieldLegend>
-        <div
-          v-if="models.length > 0"
-          data-testid="octavo-models"
-          class="flex flex-wrap gap-2"
-        >
-          <Badge v-for="model in models" :key="model.id" variant="secondary">
-            {{ model.name }}
-          </Badge>
-        </div>
-        <FieldDescription v-else>
-          {{ t("preferences.octavo.noModels") }}
-        </FieldDescription>
-      </FieldSet>
-    </template>
   </FieldGroup>
 
-  <ProviderAuthDialog
-    v-model:open="isAuthOpen"
-    :provider="provider ?? null"
-    @connected="handleConnected"
-  />
-
-  <AlertDialog v-model:open="isDisconnectOpen">
+  <AlertDialog v-model:open="isRemoveOpen">
     <AlertDialogContent>
       <AlertDialogHeader>
         <AlertDialogTitle>
-          {{ t("providers.disconnectTitle", { provider: providerName }) }}
+          {{ t("preferences.octavo.removeKeyTitle") }}
         </AlertDialogTitle>
         <AlertDialogDescription>
-          {{ t("providers.disconnectDescription", { provider: providerName }) }}
+          {{ t("preferences.octavo.removeKeyDescription") }}
         </AlertDialogDescription>
       </AlertDialogHeader>
       <AlertDialogFooter>
-        <AlertDialogCancel :disabled="isDisconnecting">
+        <AlertDialogCancel :disabled="isRemoving">
           {{ t("common.cancel") }}
         </AlertDialogCancel>
         <AlertDialogAction
-          data-testid="octavo-confirm-disconnect"
+          data-testid="octavo-confirm-remove-key"
           variant="destructive"
-          :disabled="isDisconnecting"
-          @click.prevent="disconnect"
+          :disabled="isRemoving"
+          @click.prevent="removeKey"
         >
-          <Spinner v-if="isDisconnecting" data-icon="inline-start" />
-          {{ t("providers.disconnectConfirm") }}
+          <Spinner v-if="isRemoving" data-icon="inline-start" />
+          {{ t("preferences.octavo.removeKey") }}
         </AlertDialogAction>
       </AlertDialogFooter>
     </AlertDialogContent>

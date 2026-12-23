@@ -126,7 +126,6 @@ import {
 import ModifierShortcut from "@/components/window/ModifierShortcut.vue";
 import { useCurrencyStore } from "@/stores/currency";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
-import { useOctavoStore } from "@/stores/octavo";
 import { useOctavoOfferStore } from "@/stores/octavoOffer";
 import { OCTAVO_PROVIDER_NAME } from "@/shared/octavo";
 import { useModelsStore } from "@/stores/models";
@@ -187,7 +186,6 @@ const appearanceStore = useAppearanceStore();
 const firstUseHints = useFirstUseHintsStore();
 const modelsStore = useModelsStore();
 const accountStore = useAldineAccountStore();
-const octavoStore = useOctavoStore();
 onMounted(() => void accountStore.connect());
 const userProfileStore = useUserProfileStore();
 const currencyStore = useCurrencyStore();
@@ -366,11 +364,11 @@ const isProfileDirty = computed(
     ),
 );
 
-/** A server has no accounts, and without a key nothing is left to show. */
+/** A server has no accounts, and without an old key nothing is left to show. */
 const hasOctavo = computed(
   () =>
     accountStore.status?.state !== "unavailable" ||
-    octavoStore.provider !== undefined,
+    modelsStore.hasRetiredOctavoKey,
 );
 watch(hasOctavo, (shown) => {
   if (!shown && activeSection.value === "octavo")
@@ -1231,29 +1229,20 @@ const unavailableSettings = computed(
         .map(([title]) => title),
     ),
 );
-/** What Octavo's section shows for the account and the key there are. */
-const octavoOutline = computed(() => {
-  const { provider } = octavoStore;
-  return [
-    ...(accountStore.isAvailable ? ["preferences.aldineAccount.name"] : []),
-    ...(accountStore.isSignedIn
-      ? [
-          "preferences.aldineAccount.plan",
-          ...(accountStore.hasCredits
-            ? ["preferences.aldineAccount.credits"]
-            : []),
-          "preferences.octavo.modelsGroup",
-        ]
-      : []),
-    ...(provider ? ["preferences.octavo.keyGroup"] : []),
-    ...(provider?.configured
-      ? ["preferences.octavo.usageGroup", "preferences.octavo.modelsGroup"]
-      : []),
-    // The account and the key each list their models: `#1` is the second.
-  ].map((title, index, all) =>
-    all.indexOf(title) < index ? `${title}#1` : title,
-  );
-});
+/** What Octavo's section shows for the account and an old key. */
+const octavoOutline = computed(() => [
+  ...(accountStore.isAvailable ? ["preferences.aldineAccount.name"] : []),
+  ...(accountStore.isSignedIn
+    ? [
+        "preferences.aldineAccount.plan",
+        ...(accountStore.hasCredits
+          ? ["preferences.aldineAccount.credits"]
+          : []),
+        "preferences.octavo.modelsGroup",
+      ]
+    : []),
+  ...(modelsStore.hasRetiredOctavoKey ? ["preferences.octavo.keyGroup"] : []),
+]);
 
 function outlineOf(section: PreferenceSection): string[] {
   if (section === "octavo") return octavoOutline.value;

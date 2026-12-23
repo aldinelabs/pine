@@ -238,7 +238,7 @@ describe("ModelPickerList", () => {
   });
 
   it("lists Octavo's models first, with one border around them", async () => {
-    const astra = model("astra", "Astra", "octavo", "Octavo");
+    const astra = model("astra", "Astra", "octavo-account", "Octavo");
     const sonnet = catalog.models[2];
     const wrapper = mountList(
       "session",
@@ -248,7 +248,7 @@ describe("ModelPickerList", () => {
         models: [...catalog.models, astra],
         providers: [
           ...catalog.providers,
-          { ...catalog.providers[0], id: "octavo", name: "Octavo" },
+          { ...catalog.providers[0], id: "octavo-account", name: "Octavo" },
         ],
       },
       [pineModelKey(sonnet)],
@@ -299,7 +299,7 @@ describe("ModelPickerList", () => {
       ...catalog,
       providers: [
         ...catalog.providers,
-        { ...catalog.providers[2], id: "octavo", name: "Octavo" },
+        { ...catalog.providers[2], id: "octavo-account", name: "Octavo" },
       ],
     });
     expect(
@@ -307,7 +307,7 @@ describe("ModelPickerList", () => {
         .findAll("[data-picker-row=provider]")
         .map((row) => row.attributes("data-value")),
     ).toEqual([
-      "Octavo octavo",
+      "Octavo octavo-account",
       "Z.AI zai",
       "Anthropic anthropic",
       "Google google",
@@ -316,6 +316,6 @@ describe("ModelPickerList", () => {
       wrapper
         .findAll("[data-featured]")
         .map((row) => row.attributes("data-value")),
-    ).toEqual(["Octavo octavo"]);
+    ).toEqual(["Octavo octavo-account"]);
   });
 });

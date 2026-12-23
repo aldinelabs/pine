@@ -24,10 +24,7 @@ import {
   SUGGEST_REPLY_CHANNEL,
   CANCEL_REPLY_SUGGESTION_CHANNEL,
 } from "../shared/promptRewrite";
-import {
-  DISCOVER_OCTAVO_MODELS_CHANNEL,
-  GET_OCTAVO_USAGE_CHANNEL,
-} from "../shared/octavo";
+import { DISCOVER_OCTAVO_MODELS_CHANNEL } from "../shared/octavo";
 import {
   GET_ALDINE_ACCOUNT_CHANNEL,
   GET_ALDINE_ACCOUNT_USAGE_CHANNEL,
@@ -230,7 +227,6 @@ export function createWebChannels(
     [models.GET_MODEL_CATALOG_CHANNEL, query("none")],
     [models.REFRESH_MODEL_CATALOG_CHANNEL, query("none")],
     [DISCOVER_OCTAVO_MODELS_CHANNEL, query("none")],
-    [GET_OCTAVO_USAGE_CHANNEL, query("none")],
     // Signing in and out, and payment, belong to the computer itself.
     [GET_ALDINE_ACCOUNT_CHANNEL, query("none")],
     [GET_ALDINE_ACCOUNT_USAGE_CHANNEL, query("none")],

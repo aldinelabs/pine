@@ -3,9 +3,7 @@ import { KeyRoundIcon, UserRoundIcon } from "@lucide/vue";
 import { useDocumentVisibility, useIntervalFn } from "@vueuse/core";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { toast } from "vue-sonner";
 import OctavoUsageCard from "@/components/octavo/OctavoUsageCard.vue";
-import { signInPages } from "@/components/octavo/signInPages";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,10 +28,10 @@ import {
 } from "@/components/ui/tooltip";
 import UsageRing from "@/components/UsageRing.vue";
 import UserAvatar from "@/components/users/UserAvatar.vue";
+import { useAldineSignIn } from "@/composables/useAldineSignIn";
 import { useOctavoAllowanceFormat } from "@/composables/useOctavoAllowanceFormat";
 import { useOctavoContent } from "@/composables/useOctavoContent";
 import { isDesktopClient } from "@/lib/clientRuntime";
-import type { AldineAccountProblem } from "@/shared/aldineAccount";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 
 /**
@@ -50,6 +48,7 @@ const { formatPercent } = useOctavoAllowanceFormat();
 const { planName } = useOctavoContent();
 const isDesktop = isDesktopClient();
 const isAsking = ref(false);
+const signIn = useAldineSignIn();
 
 const isSigningIn = computed(() => store.status?.state === "signing-in");
 const name = computed(
@@ -99,20 +98,6 @@ function open(): void {
   // Signing in can be cancelled there.
   if (store.isSignedIn || (isSigningIn.value && isDesktop)) emit("openOctavo");
   else isAsking.value = true;
-}
-
-async function confirm(): Promise<void> {
-  let problem: AldineAccountProblem | undefined;
-  try {
-    problem = await store.signIn({ pages: signInPages(t) });
-  } catch (error) {
-    problem = "failed";
-    console.error("[Pine] aldine-account", error);
-  }
-  if (problem && problem !== "cancelled")
-    toast.error(t(`preferences.aldineAccount.problem.${problem}`), {
-      id: "aldine-account-sign-in",
-    });
 }
 </script>
 
@@ -223,7 +208,7 @@ async function confirm(): Promise<void> {
           <AlertDialogCancel>{{ t("common.cancel") }}</AlertDialogCancel>
           <AlertDialogAction
             data-testid="sidebar-account-confirm"
-            @click="confirm"
+            @click="signIn"
           >
             {{ t("preferences.aldineAccount.signIn") }}
           </AlertDialogAction>

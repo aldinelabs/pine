@@ -16,6 +16,7 @@ Every release section here has a matching section in the Chinese changelog.
 ### Changed
 
 - **Settings on one page**: Pine Settings can now be scrolled from the first section to the last. The menu on the left follows along, marks what you are reading and replaces the scroll bar. Phones still show one section at a time.
+- **Octavo only with an Aldine Account**: Pine no longer connects to Octavo with a key. If you saved one and are not signed in, Pine tells you once after the update and lets you sign in to an Aldine Account right there. Conversations that used the key still open and go on with another connected model; default models that were the key's are back to automatic. The old key is no longer used and stays on this computer until you remove it in Settings › Octavo.
 
 ## [0.40.3] - 2026-12-21
 

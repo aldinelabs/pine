@@ -47,6 +47,7 @@ it("returns discovered Decisions models and includes them in explicit catalog re
   vi.spyOn(service, "getModelRuntime").mockResolvedValue({
     getModels: () => [],
     getProviders: () => [],
+    listCredentials: () => Promise.resolve([]),
     refresh,
     hasConfiguredAuth: () => false,
   } as unknown as ModelRuntime);

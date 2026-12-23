@@ -279,6 +279,9 @@ export const useModelsStore = defineStore("models", () => {
       ),
     );
   }
+  const hasRetiredOctavoKey = computed(
+    () => catalog.value.hasRetiredOctavoKey === true,
+  );
   const imageModels = computed(() => catalog.value.imageModels ?? []);
   const imageSelection = computed(() => catalog.value.imageSelection);
   // OpenRouter, a ChatGPT sign-in for the opt-in subscription source, or an
@@ -747,6 +750,7 @@ export const useModelsStore = defineStore("models", () => {
     loadWithOctavo,
     login,
     logout,
+    hasRetiredOctavoKey,
     models,
     providers,
     recentModels,

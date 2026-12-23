@@ -289,6 +289,32 @@ export async function deleteCustomProvider(
   await writeModelsFile(destination, { ...config, providers });
 }
 
+/**
+ * Removes the models added by hand to a provider that Pine no longer has.
+ * Without a server they cannot work, and Pi reports them as an error with
+ * every other change to the file. A provider that names its server, and a key
+ * in the file, stay.
+ */
+export async function dropModelsWithoutServer(
+  agentDir: string,
+  providerId: string,
+): Promise<void> {
+  const destination = path.join(agentDir, "models.json");
+  const config = await readModelsFile(destination);
+  const provider = config.providers[providerId];
+  if (!isRecord(provider) || provider.baseUrl !== undefined) return;
+  const models = providerModels(provider, providerId);
+  const kept = models.filter((model) => model.baseUrl !== undefined);
+  if (kept.length === models.length) return;
+  const providers = { ...config.providers };
+  if (kept.length > 0) providers[providerId] = { ...provider, models: kept };
+  else if (provider.apiKey !== undefined) {
+    providers[providerId] = { ...provider };
+    delete providers[providerId].models;
+  } else delete providers[providerId];
+  await writeModelsFile(destination, { ...config, providers });
+}
+
 export function isCustomProviderId(providerId: string): boolean {
   return !BUILTIN_PROVIDER_IDS.has(providerId);
 }

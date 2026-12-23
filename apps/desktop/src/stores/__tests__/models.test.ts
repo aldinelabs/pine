@@ -447,8 +447,10 @@ describe("session model selections", () => {
 
 it("shows the known catalog first, then Octavo's current model list", async () => {
   const octavo = (...ids: string[]): PineModelCatalog => ({
-    models: ids.map((id) => ({ ...alpha, id, providerId: "octavo" })),
-    providers: [{ ...catalog.providers[0], id: "octavo", name: "Octavo" }],
+    models: ids.map((id) => ({ ...alpha, id, providerId: "octavo-account" })),
+    providers: [
+      { ...catalog.providers[0], id: "octavo-account", name: "Octavo" },
+    ],
   });
   let discover!: (result: { connected: boolean }) => void;
   const discovered = new Promise<{ connected: boolean }>(

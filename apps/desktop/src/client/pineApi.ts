@@ -22,9 +22,7 @@ import {
 } from "../shared/networkProxy";
 import {
   DISCOVER_OCTAVO_MODELS_CHANNEL,
-  GET_OCTAVO_USAGE_CHANNEL,
   type DiscoverOctavoModelsResult,
-  type OctavoUsageResult,
 } from "../shared/octavo";
 import type { PineAgentEvent } from "../shared/agent";
 import {
@@ -665,8 +663,6 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
       transport.invoke(REFRESH_MODEL_CATALOG_CHANNEL),
     discoverOctavoModels: (): Promise<DiscoverOctavoModelsResult> =>
       transport.invoke(DISCOVER_OCTAVO_MODELS_CHANNEL),
-    getOctavoUsage: (): Promise<OctavoUsageResult> =>
-      transport.invoke(GET_OCTAVO_USAGE_CHANNEL),
     aldineAccount: {
       status: () => transport.invoke(GET_ALDINE_ACCOUNT_CHANNEL),
       usage: () => transport.invoke(GET_ALDINE_ACCOUNT_USAGE_CHANNEL),

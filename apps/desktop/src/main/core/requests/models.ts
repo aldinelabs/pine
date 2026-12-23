@@ -38,9 +38,7 @@ import {
 } from "../../../shared/promptRewrite";
 import {
   DISCOVER_OCTAVO_MODELS_CHANNEL,
-  GET_OCTAVO_USAGE_CHANNEL,
   type DiscoverOctavoModelsResult,
-  type OctavoUsageResult,
 } from "../../../shared/octavo";
 import type { PineCore } from "../pineCore";
 import {
@@ -85,10 +83,6 @@ export function registerModelRequests(core: PineCore): void {
     DISCOVER_OCTAVO_MODELS_CHANNEL,
     (): Promise<DiscoverOctavoModelsResult> =>
       core.runtimes.discoverOctavoModels(),
-  );
-
-  core.handle(GET_OCTAVO_USAGE_CHANNEL, (): Promise<OctavoUsageResult> =>
-    core.runtimes.getOctavoUsage(),
   );
 
   core.handle(
