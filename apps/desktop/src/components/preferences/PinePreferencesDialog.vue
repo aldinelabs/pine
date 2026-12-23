@@ -54,6 +54,7 @@ import RelayRemoteSettings from "./RelayRemoteSettings.vue";
 import RemoteKeepAwakeSettings from "./RemoteKeepAwakeSettings.vue";
 import RemoteControlSettings from "./RemoteControlSettings.vue";
 import WeChatRemoteSettings from "./WeChatRemoteSettings.vue";
+import SettingsSection from "./SettingsSection.vue";
 import SettingsMenu, { type SettingsMenuItem } from "./SettingsMenu.vue";
 import {
   searchSettings,
@@ -493,8 +494,8 @@ watch(isOpen, (open) => {
     void flushUserProfileSave();
     return;
   }
-  activeSection.value = requestedSection ?? "general";
-  isSectionShown.value = requestedSection !== null;
+  outline.reset();
+  void openAt(requestedSection);
   requestedSection = null;
   searchQuery.value = "";
   void modelsStore.load();
@@ -1146,12 +1147,24 @@ function updateMonetFont(value: boolean): void {
 /** Open preferences at a section, including the sidebar's project manager. */
 function open(section?: PreferenceSection): void {
   if (isOpen.value) {
-    activeSection.value = section ?? "general";
-    isSectionShown.value = section !== undefined;
+    void openAt(section ?? null);
     return;
   }
   requestedSection = section ?? null;
   isOpen.value = true;
+}
+
+/** Goes to a section that is asked for, or else to where settings start. */
+async function openAt(section: PreferenceSection | null): Promise<void> {
+  revealing += 1;
+  isSectionShown.value = section !== null;
+  await goTo(section ?? "general");
+  if (section !== "octavo" || useOctavoOfferStore().shown === null) return;
+  // An offer inside it is what to look at; it scrolls there once it loads.
+  outline.release();
+  sectionPane.value
+    ?.querySelector("[data-settings-section=octavo] [data-highlighted]")
+    ?.scrollIntoView({ block: "center" });
 }
 
 const sectionPane = useTemplateRef<HTMLElement>("sectionPane");
@@ -1161,72 +1174,32 @@ const sectionViewport = () =>
     "[data-preferences-section-scroll] > [data-slot=scroll-area-viewport]",
   ) ?? undefined;
 
-/** The title of a group or setting in the section shown, by its message key. */
-function findTitle(key: string, nth = 0): HTMLElement | undefined {
+const sectionElement = (section: PreferenceSection) =>
+  sectionPane.value?.querySelector<HTMLElement>(
+    `[data-settings-section="${section}"]`,
+  ) ?? undefined;
+
+/** The title of a group or setting in a section, by its message key. */
+function findTitle(
+  section: PreferenceSection,
+  key: string,
+  nth = 0,
+): HTMLElement | undefined {
+  const titles = [
+    ...(sectionElement(section)?.querySelectorAll<HTMLElement>(
+      ":is([data-slot=field-label], [data-slot=field-legend])",
+    ) ?? []),
+  ];
+  if (titles.length === 0) return undefined;
   // The remote control title shows the brand as a logo, not as text.
   const wanted = t(key, { brand: "" }).replace(/\s+/g, "");
   const copy = (element: HTMLElement) =>
     element.textContent.replace(/\s+/g, "");
-  const titles = [
-    ...(sectionPane.value?.querySelectorAll<HTMLElement>(
-      "[data-preferences-section-scroll] :is([data-slot=field-label], [data-slot=field-legend])",
-    ) ?? []),
-  ];
   // A badge can follow a title, so its start is enough without a whole match.
   return (
     titles.filter((element) => copy(element) === wanted)[nth] ??
     titles.find((element) => copy(element).startsWith(wanted))
   );
-}
-
-/** The group being read is marked in the menu as the section scrolls. */
-const outline = useOutlineSpy({
-  headings: () => outlineOf(activeSection.value),
-  viewport: sectionViewport,
-  find: (group) => {
-    const [title, nth = "0"] = group.split("#");
-    return findTitle(title, Number(nth));
-  },
-});
-function onSectionScroll(event: Event): void {
-  if (event.target === sectionViewport()) outline.update();
-}
-
-/** The user takes over scrolling the section, unless they use the menu. */
-function onSectionInput(event: Event): void {
-  const target = event.target;
-  if (target instanceof Element && !target.closest("nav")) outline.release();
-}
-
-/** Each section starts at its top, not where the previous one was scrolled. */
-watch(
-  [activeSection, isSectionShown],
-  () => {
-    outline.reset();
-    const viewport = sectionViewport();
-    if (viewport) viewport.scrollTop = 0;
-  },
-  // Before a group picked in another section is scrolled to.
-  { flush: "post" },
-);
-
-async function selectInMenu(
-  section: PreferenceSection,
-  group?: string,
-): Promise<void> {
-  if (section !== activeSection.value || isPhone.value) {
-    showSection(section);
-    await nextTick();
-    if (group) void outline.pick(group, false);
-  } else if (group) {
-    void outline.pick(group, !prefersReducedMotion());
-  } else {
-    outline.release();
-    sectionViewport()?.scrollTo?.({
-      top: 0,
-      behavior: prefersReducedMotion() ? "instant" : "smooth",
-    });
-  }
 }
 
 function showSection(section: PreferenceSection): void {
@@ -1288,8 +1261,124 @@ function outlineOf(section: PreferenceSection): string[] {
     (title) => !unavailableSettings.value.has(title),
   );
 }
+
+/** A place in the settings: a section, or one of its groups. */
+type Place = PreferenceSection | `${PreferenceSection}/${string}`;
+const placeOf = (section: PreferenceSection, group?: string): Place =>
+  group === undefined ? section : `${section}/${group}`;
+function splitPlace(place: string): [PreferenceSection, string | undefined] {
+  const [section, group] = place.split("/");
+  return [section as PreferenceSection, group];
+}
+
+const places = computed(() =>
+  sections.value.flatMap(({ id }) => [
+    placeOf(id),
+    ...outlineOf(id).map((group) => placeOf(id, group)),
+  ]),
+);
+
+function findPlace(place: string): HTMLElement | undefined {
+  const [section, group] = splitPlace(place);
+  if (group === undefined)
+    return (
+      sectionElement(section)?.querySelector<HTMLElement>(
+        "[data-slot=settings-section-title]",
+      ) ?? undefined
+    );
+  const [title, nth = "0"] = group.split("#");
+  return findTitle(section, title, Number(nth));
+}
+
+/** The place being read is marked in the menu as the settings scroll. */
+const outline = useOutlineSpy({
+  headings: () => places.value,
+  viewport: sectionViewport,
+  find: findPlace,
+});
+const activeGroup = computed(() =>
+  outline.current.value ? splitPlace(outline.current.value)[1] : undefined,
+);
+watch(outline.current, (place) => {
+  if (place && !isPhone.value) activeSection.value = splitPlace(place)[0];
+});
+// Groups come and go with the Octavo account.
+watch(places, () => !isPhone.value && outline.update(), { flush: "post" });
+
+function onSectionScroll(event: Event): void {
+  if (!isPhone.value && event.target === sectionViewport()) outline.update();
+}
+
+/** The user takes over scrolling the settings, unless they use the menu. */
+function onSectionInput(event: Event): void {
+  const target = event.target;
+  if (!(target instanceof Element) || target.closest("nav")) return;
+  revealing += 1;
+  outline.release();
+}
+
+/** A phone starts each section at its top, not where the last was scrolled. */
+watch(
+  [activeSection, isSectionShown],
+  () => {
+    const viewport = sectionViewport();
+    if (viewport && isPhone.value) viewport.scrollTop = 0;
+  },
+  { flush: "post" },
+);
+// A window that grows past the phone layout shows every section again.
+watch(
+  isPhone,
+  (phone) => {
+    if (!phone && isOpen.value) void goTo(activeSection.value);
+  },
+  { flush: "post" },
+);
+
+/** Scrolls to a place, or on a phone shows its section. */
+async function goTo(
+  section: PreferenceSection,
+  group?: string,
+  glides = false,
+): Promise<void> {
+  activeSection.value = section;
+  if (isPhone.value) return;
+  await outline.pick(placeOf(section, group), glides);
+}
+
+/** Farther places are jumped to: a glide would build all it passes. */
+function isNearby(place: Place): boolean {
+  const viewport = sectionViewport()?.getBoundingClientRect();
+  const top = findPlace(place)?.getBoundingClientRect().top;
+  return (
+    viewport !== undefined &&
+    top !== undefined &&
+    Math.abs(top - viewport.top) < viewport.height * 2
+  );
+}
+
+function selectInMenu(section: PreferenceSection, group?: string): void {
+  revealing += 1;
+  if (isPhone.value) showSection(section);
+  else
+    void goTo(
+      section,
+      group,
+      !prefersReducedMotion() && isNearby(placeOf(section, group)),
+    );
+}
+
 const searchQuery = ref("");
 const isSearching = computed(() => searchQuery.value.trim() !== "");
+const settingsMenu = useTemplateRef<{ keepInView(glide: boolean): void }>(
+  "settingsMenu",
+);
+// The menu comes back at its top, not where the search has led.
+watch(
+  isSearching,
+  (searching) => !searching && settingsMenu.value?.keepInView(false),
+  { flush: "post" },
+);
 /** Names the copy of a searched setting is filled in with. */
 const SEARCH_PARAMETERS = { brand: "Aldine", shortcut: "" };
 const searchResults = computed(() => {
@@ -1325,14 +1414,27 @@ let revealing = 0;
 /** Opens a result's section and, for a single setting, brings it into view. */
 async function openResult(result: SearchResult): Promise<void> {
   const reveal = ++revealing;
-  showSection(result.section);
+  if (isPhone.value) showSection(result.section);
+  else await goTo(result.section);
   if (!result.sectionLabel) return;
   // Some sections load their settings after they open.
   for (let attempt = 0; attempt < 20; attempt += 1) {
     await nextTick();
-    if (reveal !== revealing || activeSection.value !== result.section) return;
-    const title = findTitle(result.key);
+    if (reveal !== revealing) return;
+    const title = findTitle(result.section, result.key);
     if (title) {
+      // The menu marks its group, though another may be at the top.
+      const group = outlineOf(result.section)
+        .filter((candidate) => {
+          const heading = findPlace(placeOf(result.section, candidate));
+          return (
+            heading === title ||
+            (heading?.compareDocumentPosition(title) ?? 0) &
+              Node.DOCUMENT_POSITION_FOLLOWING
+          );
+        })
+        .at(-1);
+      outline.mark(placeOf(result.section, group));
       revealSetting(
         title.closest<HTMLElement>(
           "[data-slot=field], [data-slot=field-set]",
@@ -1395,6 +1497,17 @@ function openMemoryManager(): void {
   isOpen.value = false;
   emit("manageMemory");
 }
+
+/** A phone builds only the section it shows. */
+const isInPage = (section: PreferenceSection) =>
+  sections.value.some(({ id }) => id === section) &&
+  (!isPhone.value || activeSection.value === section);
+const sectionProps = (section: PreferenceSection) => ({
+  id: section,
+  title: sections.value.find(({ id }) => id === section)?.label ?? "",
+  isOpened: activeSection.value === section,
+  isPhone: isPhone.value,
+});
 
 defineExpose({ open });
 </script>
@@ -1480,9 +1593,10 @@ defineExpose({ open });
               ]"
             >
               <SettingsMenu
+                ref="settingsMenu"
                 :items="menuItems"
                 :active="isPhone ? undefined : activeSection"
-                :active-child="outline.current.value"
+                :active-child="activeGroup"
                 :is-touch="isPhone"
                 @select="selectInMenu"
               />
@@ -1543,212 +1657,19 @@ defineExpose({ open });
           </div>
         </nav>
 
-        <form
-          v-if="activeSection === 'personalization'"
-          v-show="!isPhone || isSectionShown"
-          data-testid="pine-user-profile-form"
-          class="flex min-h-0 min-w-0 flex-1 flex-col"
-          @submit.prevent="flushUserProfileSave"
-        >
-          <ScrollArea
-            data-preferences-section-scroll
-            class="min-h-0 flex-1 [&_[data-slot=scroll-area-viewport]]:scroll-fade"
-          >
-            <FieldGroup class="gap-5 p-6 max-sm:px-4">
-              <Field>
-                <FieldLabel for="pine-user-profile-nickname">
-                  {{ t("preferences.userProfileAddressLabel") }}
-                </FieldLabel>
-                <InputGroup data-testid="pine-user-profile-address">
-                  <InputGroupInput
-                    id="pine-user-profile-nickname"
-                    v-model="profileDraft.nickname"
-                    maxlength="100"
-                    autocomplete="nickname"
-                    :placeholder="
-                      t('preferences.userProfileNicknamePlaceholder')
-                    "
-                  />
-                  <!-- 4px inset from the bar's outer edge on top, right and
-                       bottom (3px plus its 1px border); the trigger's full
-                       rounding (14px) is the bar's 18px minus that inset. -->
-                  <InputGroupAddon
-                    align="inline-end"
-                    class="py-0 pr-[3px] has-[>button]:mr-0"
-                  >
-                    <Select
-                      :model-value="profileDraft.pronouns"
-                      @update:model-value="updatePronouns"
-                    >
-                      <SelectTrigger
-                        data-testid="pine-user-profile-pronouns-select"
-                        size="sm"
-                        class="hover:bg-foreground/5 data-[state=open]:bg-foreground/5 dark:hover:bg-foreground/10 dark:data-[state=open]:bg-foreground/10 text-foreground h-7 max-w-40 rounded-full bg-transparent px-3 dark:bg-transparent"
-                        :aria-label="t('preferences.userProfilePronounsLabel')"
-                      >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent
-                        @close-auto-focus="onPronounsCloseAutoFocus"
-                      >
-                        <SelectGroup>
-                          <SelectItem
-                            v-for="option in PINE_PRONOUNS"
-                            :key="option"
-                            :value="option"
-                          >
-                            {{ t(PRONOUN_LABEL_KEYS[option]) }}
-                          </SelectItem>
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                  </InputGroupAddon>
-                </InputGroup>
-                <Input
-                  v-if="profileDraft.pronouns === 'custom'"
-                  :id="CUSTOM_PRONOUNS_INPUT_ID"
-                  v-model="profileDraft.customPronouns"
-                  :maxlength="PINE_CUSTOM_PRONOUNS_MAX_LENGTH"
-                  autocomplete="off"
-                  :aria-label="t('preferences.userProfilePronounsCustomLabel')"
-                  :placeholder="
-                    t('preferences.userProfilePronounsCustomPlaceholder')
-                  "
-                />
-                <FieldDescription>
-                  {{ t("preferences.userProfileAddressDescription") }}
-                </FieldDescription>
-              </Field>
-
-              <Field>
-                <FieldLabel id="pine-user-profile-style-label">
-                  {{ t("preferences.userProfileStyleLabel") }}
-                </FieldLabel>
-                <ToggleGroup
-                  type="single"
-                  variant="outline"
-                  size="sm"
-                  :spacing="2"
-                  class="w-full"
-                  :model-value="profileDraft.communicationStyle"
-                  aria-labelledby="pine-user-profile-style-label"
-                  @update:model-value="updateCommunicationStyle"
-                >
-                  <ToggleGroupItem value="calm-professional" class="flex-1">
-                    {{ t("preferences.userProfileStyleCalm") }}
-                  </ToggleGroupItem>
-                  <ToggleGroupItem value="neutral" class="flex-1">
-                    {{ t("preferences.userProfileStyleNeutral") }}
-                  </ToggleGroupItem>
-                  <ToggleGroupItem value="warm-friendly" class="flex-1">
-                    {{ t("preferences.userProfileStyleWarm") }}
-                  </ToggleGroupItem>
-                </ToggleGroup>
-
-                <FieldDescription>
-                  {{ communicationStyleDescription }}
-                </FieldDescription>
-              </Field>
-
-              <Field>
-                <FieldLabel id="pine-user-profile-background-label">
-                  {{ t("preferences.userProfileTechLabel") }}
-                </FieldLabel>
-                <ToggleGroup
-                  type="single"
-                  variant="outline"
-                  size="sm"
-                  :spacing="2"
-                  class="w-full"
-                  :model-value="profileDraft.technicalBackground"
-                  aria-labelledby="pine-user-profile-background-label"
-                  @update:model-value="updateTechnicalBackground"
-                >
-                  <ToggleGroupItem value="general-user" class="flex-1">
-                    {{ t("preferences.userProfileTechGeneral") }}
-                  </ToggleGroupItem>
-                  <ToggleGroupItem value="professional-user" class="flex-1">
-                    {{ t("preferences.userProfileTechProfessional") }}
-                  </ToggleGroupItem>
-                </ToggleGroup>
-
-                <FieldDescription>
-                  {{ technicalBackgroundDescription }}
-                </FieldDescription>
-              </Field>
-
-              <Field>
-                <FieldLabel id="pine-user-profile-work-style-label">
-                  {{ t("preferences.userProfileWorkStyleLabel") }}
-                </FieldLabel>
-                <ToggleGroup
-                  type="single"
-                  variant="outline"
-                  size="sm"
-                  :spacing="2"
-                  class="w-full"
-                  :model-value="profileDraft.workStyle"
-                  aria-labelledby="pine-user-profile-work-style-label"
-                  data-testid="pine-user-profile-work-style"
-                  @update:model-value="updateWorkStyle"
-                >
-                  <ToggleGroupItem value="takeover" class="flex-1">
-                    {{ t("preferences.userProfileWorkStyleTakeover") }}
-                  </ToggleGroupItem>
-                  <ToggleGroupItem value="collaborate" class="flex-1">
-                    {{ t("preferences.userProfileWorkStyleCollaborate") }}
-                  </ToggleGroupItem>
-                </ToggleGroup>
-
-                <FieldDescription>
-                  {{ workStyleDescription }}
-                </FieldDescription>
-              </Field>
-
-              <Field>
-                <FieldLabel for="pine-user-profile-details">
-                  {{ t("preferences.userProfileDetailsLabel") }}
-                </FieldLabel>
-                <Textarea
-                  id="pine-user-profile-details"
-                  v-model="profileDraft.personalDetails"
-                  maxlength="10000"
-                  rows="4"
-                  :placeholder="t('preferences.userProfileDetailsPlaceholder')"
-                />
-                <FieldDescription>
-                  {{ t("preferences.userProfileDetailsDescription") }}
-                </FieldDescription>
-              </Field>
-
-              <Field>
-                <FieldLabel for="pine-user-profile-instructions">
-                  {{ t("preferences.userProfileInstructionsLabel") }}
-                </FieldLabel>
-                <Textarea
-                  id="pine-user-profile-instructions"
-                  v-model="profileDraft.customInstructions"
-                  maxlength="20000"
-                  rows="6"
-                  :placeholder="
-                    t('preferences.userProfileInstructionsPlaceholder')
-                  "
-                />
-                <FieldDescription>
-                  {{ t("preferences.userProfileInstructionsDescription") }}
-                </FieldDescription>
-              </Field>
-            </FieldGroup>
-          </ScrollArea>
-        </form>
-
         <ScrollArea
-          v-else
-          data-preferences-section-scroll
           v-show="!isPhone || isSectionShown"
-          class="min-h-0 min-w-0 flex-1 [&_[data-slot=scroll-area-viewport]]:scroll-fade"
+          data-preferences-section-scroll
+          :class="[
+            'min-h-0 min-w-0 flex-1 [&_[data-slot=scroll-area-viewport]]:scroll-fade',
+            // The menu shows where one is, and moves there.
+            !isPhone && '[&>[data-slot=scroll-area-scrollbar]]:hidden',
+          ]"
         >
-          <div v-if="activeSection === 'general'" class="p-6 max-sm:px-4">
+          <SettingsSection
+            v-if="isInPage('general')"
+            v-bind="sectionProps('general')"
+          >
             <FieldGroup>
               <FieldSet>
                 <FieldLegend
@@ -2043,10 +1964,10 @@ defineExpose({ open });
                 </FieldGroup>
               </FieldSet>
             </FieldGroup>
-          </div>
-          <div
-            v-else-if="activeSection === 'appearance'"
-            class="p-6 max-sm:px-4"
+          </SettingsSection>
+          <SettingsSection
+            v-if="isInPage('appearance')"
+            v-bind="sectionProps('appearance')"
           >
             <FieldGroup>
               <FieldSet>
@@ -2256,8 +2177,212 @@ defineExpose({ open });
                 </FieldGroup>
               </FieldSet>
             </FieldGroup>
-          </div>
-          <div v-else-if="activeSection === 'models'" class="p-6 max-sm:px-4">
+          </SettingsSection>
+          <SettingsSection
+            v-if="isInPage('personalization')"
+            v-bind="sectionProps('personalization')"
+          >
+            <form
+              data-testid="pine-user-profile-form"
+              @submit.prevent="flushUserProfileSave"
+            >
+              <FieldGroup class="gap-5">
+                <Field>
+                  <FieldLabel for="pine-user-profile-nickname">
+                    {{ t("preferences.userProfileAddressLabel") }}
+                  </FieldLabel>
+                  <InputGroup data-testid="pine-user-profile-address">
+                    <InputGroupInput
+                      id="pine-user-profile-nickname"
+                      v-model="profileDraft.nickname"
+                      maxlength="100"
+                      autocomplete="nickname"
+                      :placeholder="
+                        t('preferences.userProfileNicknamePlaceholder')
+                      "
+                    />
+                    <!-- 4px inset from the bar's outer edge on top, right and
+                       bottom (3px plus its 1px border); the trigger's full
+                       rounding (14px) is the bar's 18px minus that inset. -->
+                    <InputGroupAddon
+                      align="inline-end"
+                      class="py-0 pr-[3px] has-[>button]:mr-0"
+                    >
+                      <Select
+                        :model-value="profileDraft.pronouns"
+                        @update:model-value="updatePronouns"
+                      >
+                        <SelectTrigger
+                          data-testid="pine-user-profile-pronouns-select"
+                          size="sm"
+                          class="hover:bg-foreground/5 data-[state=open]:bg-foreground/5 dark:hover:bg-foreground/10 dark:data-[state=open]:bg-foreground/10 text-foreground h-7 max-w-40 rounded-full bg-transparent px-3 dark:bg-transparent"
+                          :aria-label="
+                            t('preferences.userProfilePronounsLabel')
+                          "
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent
+                          @close-auto-focus="onPronounsCloseAutoFocus"
+                        >
+                          <SelectGroup>
+                            <SelectItem
+                              v-for="option in PINE_PRONOUNS"
+                              :key="option"
+                              :value="option"
+                            >
+                              {{ t(PRONOUN_LABEL_KEYS[option]) }}
+                            </SelectItem>
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
+                    </InputGroupAddon>
+                  </InputGroup>
+                  <Input
+                    v-if="profileDraft.pronouns === 'custom'"
+                    :id="CUSTOM_PRONOUNS_INPUT_ID"
+                    v-model="profileDraft.customPronouns"
+                    :maxlength="PINE_CUSTOM_PRONOUNS_MAX_LENGTH"
+                    autocomplete="off"
+                    :aria-label="
+                      t('preferences.userProfilePronounsCustomLabel')
+                    "
+                    :placeholder="
+                      t('preferences.userProfilePronounsCustomPlaceholder')
+                    "
+                  />
+                  <FieldDescription>
+                    {{ t("preferences.userProfileAddressDescription") }}
+                  </FieldDescription>
+                </Field>
+
+                <Field>
+                  <FieldLabel id="pine-user-profile-style-label">
+                    {{ t("preferences.userProfileStyleLabel") }}
+                  </FieldLabel>
+                  <ToggleGroup
+                    type="single"
+                    variant="outline"
+                    size="sm"
+                    :spacing="2"
+                    class="w-full"
+                    :model-value="profileDraft.communicationStyle"
+                    aria-labelledby="pine-user-profile-style-label"
+                    @update:model-value="updateCommunicationStyle"
+                  >
+                    <ToggleGroupItem value="calm-professional" class="flex-1">
+                      {{ t("preferences.userProfileStyleCalm") }}
+                    </ToggleGroupItem>
+                    <ToggleGroupItem value="neutral" class="flex-1">
+                      {{ t("preferences.userProfileStyleNeutral") }}
+                    </ToggleGroupItem>
+                    <ToggleGroupItem value="warm-friendly" class="flex-1">
+                      {{ t("preferences.userProfileStyleWarm") }}
+                    </ToggleGroupItem>
+                  </ToggleGroup>
+
+                  <FieldDescription>
+                    {{ communicationStyleDescription }}
+                  </FieldDescription>
+                </Field>
+
+                <Field>
+                  <FieldLabel id="pine-user-profile-background-label">
+                    {{ t("preferences.userProfileTechLabel") }}
+                  </FieldLabel>
+                  <ToggleGroup
+                    type="single"
+                    variant="outline"
+                    size="sm"
+                    :spacing="2"
+                    class="w-full"
+                    :model-value="profileDraft.technicalBackground"
+                    aria-labelledby="pine-user-profile-background-label"
+                    @update:model-value="updateTechnicalBackground"
+                  >
+                    <ToggleGroupItem value="general-user" class="flex-1">
+                      {{ t("preferences.userProfileTechGeneral") }}
+                    </ToggleGroupItem>
+                    <ToggleGroupItem value="professional-user" class="flex-1">
+                      {{ t("preferences.userProfileTechProfessional") }}
+                    </ToggleGroupItem>
+                  </ToggleGroup>
+
+                  <FieldDescription>
+                    {{ technicalBackgroundDescription }}
+                  </FieldDescription>
+                </Field>
+
+                <Field>
+                  <FieldLabel id="pine-user-profile-work-style-label">
+                    {{ t("preferences.userProfileWorkStyleLabel") }}
+                  </FieldLabel>
+                  <ToggleGroup
+                    type="single"
+                    variant="outline"
+                    size="sm"
+                    :spacing="2"
+                    class="w-full"
+                    :model-value="profileDraft.workStyle"
+                    aria-labelledby="pine-user-profile-work-style-label"
+                    data-testid="pine-user-profile-work-style"
+                    @update:model-value="updateWorkStyle"
+                  >
+                    <ToggleGroupItem value="takeover" class="flex-1">
+                      {{ t("preferences.userProfileWorkStyleTakeover") }}
+                    </ToggleGroupItem>
+                    <ToggleGroupItem value="collaborate" class="flex-1">
+                      {{ t("preferences.userProfileWorkStyleCollaborate") }}
+                    </ToggleGroupItem>
+                  </ToggleGroup>
+
+                  <FieldDescription>
+                    {{ workStyleDescription }}
+                  </FieldDescription>
+                </Field>
+
+                <Field>
+                  <FieldLabel for="pine-user-profile-details">
+                    {{ t("preferences.userProfileDetailsLabel") }}
+                  </FieldLabel>
+                  <Textarea
+                    id="pine-user-profile-details"
+                    v-model="profileDraft.personalDetails"
+                    maxlength="10000"
+                    rows="4"
+                    :placeholder="
+                      t('preferences.userProfileDetailsPlaceholder')
+                    "
+                  />
+                  <FieldDescription>
+                    {{ t("preferences.userProfileDetailsDescription") }}
+                  </FieldDescription>
+                </Field>
+
+                <Field>
+                  <FieldLabel for="pine-user-profile-instructions">
+                    {{ t("preferences.userProfileInstructionsLabel") }}
+                  </FieldLabel>
+                  <Textarea
+                    id="pine-user-profile-instructions"
+                    v-model="profileDraft.customInstructions"
+                    maxlength="20000"
+                    rows="6"
+                    :placeholder="
+                      t('preferences.userProfileInstructionsPlaceholder')
+                    "
+                  />
+                  <FieldDescription>
+                    {{ t("preferences.userProfileInstructionsDescription") }}
+                  </FieldDescription>
+                </Field>
+              </FieldGroup>
+            </form>
+          </SettingsSection>
+          <SettingsSection
+            v-if="isInPage('models')"
+            v-bind="sectionProps('models')"
+          >
             <FieldGroup>
               <FieldSet>
                 <FieldLegend
@@ -2562,11 +2687,17 @@ defineExpose({ open });
                 </FieldGroup>
               </FieldSet>
             </FieldGroup>
-          </div>
-          <div v-else-if="activeSection === 'octavo'" class="p-6 max-sm:px-4">
+          </SettingsSection>
+          <SettingsSection
+            v-if="isInPage('octavo')"
+            v-bind="sectionProps('octavo')"
+          >
             <OctavoSettings />
-          </div>
-          <div v-else-if="activeSection === 'agent'" class="p-6 max-sm:px-4">
+          </SettingsSection>
+          <SettingsSection
+            v-if="isInPage('agent')"
+            v-bind="sectionProps('agent')"
+          >
             <FieldGroup>
               <FieldSet>
                 <FieldLegend
@@ -2789,14 +2920,17 @@ defineExpose({ open });
                 </FieldGroup>
               </FieldSet>
             </FieldGroup>
-          </div>
-          <div v-else-if="activeSection === 'users'" class="p-6 max-sm:px-4">
-            <UsersSettings />
-          </div>
-          <div v-else-if="activeSection === 'projects'" class="p-6 max-sm:px-4">
+          </SettingsSection>
+          <SettingsSection
+            v-if="isInPage('projects')"
+            v-bind="sectionProps('projects')"
+          >
             <ProjectManagementSettings />
-          </div>
-          <div v-else-if="activeSection === 'remote'" class="p-6 max-sm:px-4">
+          </SettingsSection>
+          <SettingsSection
+            v-if="isInPage('remote')"
+            v-bind="sectionProps('remote')"
+          >
             <RemoteKeepAwakeSettings v-if="hasRemoteKeepAwake" />
             <FieldSeparator v-if="hasRemoteKeepAwake" class="my-6" />
             <RelayRemoteSettings v-if="hasRelayRemote" />
@@ -2804,10 +2938,19 @@ defineExpose({ open });
             <RemoteControlSettings />
             <FieldSeparator v-if="hasWeChatRemote" class="my-6" />
             <WeChatRemoteSettings v-if="hasWeChatRemote" />
-          </div>
-          <div v-else-if="activeSection === 'about'" class="p-6 max-sm:px-4">
+          </SettingsSection>
+          <SettingsSection
+            v-if="isInPage('users')"
+            v-bind="sectionProps('users')"
+          >
+            <UsersSettings />
+          </SettingsSection>
+          <SettingsSection
+            v-if="isInPage('about')"
+            v-bind="sectionProps('about')"
+          >
             <AboutSettings />
-          </div>
+          </SettingsSection>
         </ScrollArea>
       </div>
     </DialogContent>

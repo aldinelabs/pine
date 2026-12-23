@@ -56,7 +56,10 @@ export function useOutlineSpy(options: {
   }
 
   function update(): void {
-    if (picked.value !== undefined) return;
+    if (picked.value !== undefined) {
+      if (options.headings().includes(picked.value)) return;
+      release();
+    }
     const page = measure();
     if (!page || page.found.length === 0) return;
     // A page that does not scroll is read from its top.
@@ -86,11 +89,22 @@ export function useOutlineSpy(options: {
     read.value = undefined;
   }
 
+  /** Where a heading is on the page, whatever is scrolled. */
+  function topOf(heading: string): number | undefined {
+    const viewport = options.viewport();
+    const element = options.find(heading);
+    if (!viewport || !element) return undefined;
+    return (
+      element.getBoundingClientRect().top -
+      viewport.getBoundingClientRect().top +
+      viewport.scrollTop
+    );
+  }
+
   function scrollToHeading(heading: string, glides: boolean): boolean {
-    const page = measure();
-    const top = page?.found.find((entry) => entry.heading === heading)?.top;
-    if (!page || top === undefined) return false;
-    page.viewport.scrollTo?.({
+    const top = topOf(heading);
+    if (top === undefined) return false;
+    options.viewport()?.scrollTo?.({
       top: Math.max(0, top - LEAD),
       behavior: glides ? "smooth" : "instant",
     });
@@ -100,10 +114,12 @@ export function useOutlineSpy(options: {
   function holdInPlace(heading: string): void {
     const content = options.viewport()?.firstElementChild;
     if (!content || typeof ResizeObserver === "undefined") return;
-    let height = content.clientHeight;
+    let top = topOf(heading);
     growth = new ResizeObserver(() => {
-      if (content.clientHeight === height) return;
-      height = content.clientHeight;
+      // What grows below the heading, or a glide on its way, needs nothing.
+      const next = topOf(heading);
+      if (next === undefined || next === top) return;
+      top = next;
       scrollToHeading(heading, false);
     });
     growth.observe(content);
@@ -124,8 +140,15 @@ export function useOutlineSpy(options: {
     }
   }
 
+  /** Keeps a heading current without scrolling to it. */
+  function mark(heading: string): void {
+    release();
+    picked.value = heading;
+  }
+
   return {
     current,
+    mark,
     pick,
     reset,
     update,
