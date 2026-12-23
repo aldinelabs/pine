@@ -979,6 +979,23 @@ export default {
       empty: "没有匹配的模型服务",
       all: "模型服务",
     },
+    commandCode: {
+      sign_in: "浏览器登录",
+      api_key: "API 密钥",
+      finish_in_browser:
+        "请在浏览器中完成 Command Code 登录，Pine 会自动连接。",
+      paste_instead: "或者粘贴 Command Code API 密钥",
+      enter_key: "输入 Command Code API 密钥",
+      sign_in_timed_out: "登录 Command Code 超时，请重试。",
+      invalid_key:
+        "Command Code 没有接受这个 API 密钥。请检查密钥，然后重新连接 Command Code。",
+      plan_without_api:
+        "你的 Command Code 套餐不含 Pine 需要的 API 权限。Go 套餐没有这项权限；请在 Command Code 中换用包含 Provider API 的套餐，然后重试。",
+      model_not_in_plan:
+        "你的 Command Code 套餐不含这个模型。请换一个模型，或在 Command Code 中更改套餐。",
+      access_denied:
+        "Command Code 拒绝了这次请求。请在 Command Code 中确认你的套餐和 API 密钥有哪些权限。",
+    },
     auth: {
       title: "连接 {provider}",
       method: "认证方式",

@@ -1071,6 +1071,24 @@ export default {
       empty: "No hay proveedores que coincidan",
       all: "Proveedores",
     },
+    commandCode: {
+      sign_in: "Iniciar sesión en el navegador",
+      api_key: "Clave de API",
+      finish_in_browser:
+        "Termina de iniciar sesión en Command Code en el navegador. Pine se conectará automáticamente.",
+      paste_instead: "O pega una clave de API de Command Code",
+      enter_key: "Introduce la clave de API de Command Code",
+      sign_in_timed_out:
+        "El inicio de sesión en Command Code ha tardado demasiado. Inténtalo de nuevo.",
+      invalid_key:
+        "Command Code no ha aceptado esta clave de API. Comprueba la clave y vuelve a conectar Command Code.",
+      plan_without_api:
+        "Tu plan de Command Code no incluye el acceso a la API que Pine necesita. El plan Go no lo ofrece; elige en Command Code un plan con acceso a la Provider API e inténtalo de nuevo.",
+      model_not_in_plan:
+        "Tu plan de Command Code no incluye este modelo. Elige otro modelo o cambia de plan en Command Code.",
+      access_denied:
+        "Command Code ha rechazado esta solicitud. Comprueba en Command Code qué permiten tu plan y tu clave de API.",
+    },
     auth: {
       title: "Conectar {provider}",
       method: "Método de autenticación",

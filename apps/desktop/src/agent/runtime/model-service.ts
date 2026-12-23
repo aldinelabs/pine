@@ -79,6 +79,7 @@ import type { LiveAgentSession } from "./session-state";
 import type { PiProvidersStatus } from "../../shared/piProviders";
 import { PiProviderSync } from "./pi-provider-sync";
 import { ModelBackportSync } from "../backports/sync";
+import { addCommandCode, refreshCommandCodeModels } from "../commandCode";
 import {
   isForAnyChat,
   octavoAccountProvider,
@@ -94,6 +95,7 @@ import {
 } from "../../shared/octavo";
 import { followsOctavo } from "../../shared/octavoDefaults";
 import { isOctavoModelGone } from "../../shared/octavoErrors";
+import { COMMAND_CODE_PROVIDER_ID } from "../../shared/commandCode";
 import { ModelMetadataService } from "../modelMetadata";
 import {
   identifyAsPine,
@@ -220,6 +222,9 @@ export class PineModelService {
           const backports = new ModelBackportSync(created);
           this.backportSyncs.set(agentDir, backports);
           this.syncBackports(agentDir);
+          await addCommandCode(created).catch((error: unknown) =>
+            console.warn("[pine] Command Code was not added", error),
+          );
           if (isOctavoKeyRetired(created))
             await clearModelPicks(agentDir, RETIRED_OCTAVO_PROVIDER_ID).catch(
               (error: unknown) =>
@@ -501,7 +506,12 @@ export class PineModelService {
     const providers = runtime.getProviders().map((provider) => {
       const status = runtime.getProviderAuthStatus(provider.id);
       const config = customModelsFile.providers[provider.id];
-      const isCustom = isCustomProviderId(provider.id) && config !== undefined;
+      const isCustom =
+        isCustomProviderId(provider.id) &&
+        config !== undefined &&
+        // Models added to Command Code by hand do not make it a custom provider.
+        (provider.id !== COMMAND_CODE_PROVIDER_ID ||
+          config.baseUrl !== undefined);
       const fromPi = this.isPiProvider(agentDir, provider.id);
       // Keys for Pi's providers are managed in Pi or CC Switch, not here.
       const authMethods = [];
@@ -833,6 +843,9 @@ export class PineModelService {
       );
       // A key can narrow a provider's catalog, as OpenRouter's does.
       this.syncBackports(agentDir);
+      if (providerId === COMMAND_CODE_PROVIDER_ID) {
+        await refreshCommandCodeModels(runtime);
+      }
       return { credentialType: credential.type };
     } finally {
       this.loginControllers.delete(loginId);

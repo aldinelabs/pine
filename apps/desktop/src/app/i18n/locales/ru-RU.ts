@@ -1064,6 +1064,24 @@ export default {
       empty: "Подходящих провайдеров нет",
       all: "Провайдеры",
     },
+    commandCode: {
+      sign_in: "Войти через браузер",
+      api_key: "API-ключ",
+      finish_in_browser:
+        "Завершите вход в Command Code в браузере. Pine подключится автоматически.",
+      paste_instead: "Или вставьте API-ключ Command Code",
+      enter_key: "Введите API-ключ Command Code",
+      sign_in_timed_out:
+        "Вход в Command Code занял слишком много времени. Попробуйте ещё раз.",
+      invalid_key:
+        "Command Code не принял этот API-ключ. Проверьте ключ и подключите Command Code заново.",
+      plan_without_api:
+        "Ваш тариф Command Code не включает доступ к API, который нужен Pine. В тарифе Go его нет; выберите в Command Code тариф с доступом к Provider API и попробуйте ещё раз.",
+      model_not_in_plan:
+        "Ваш тариф Command Code не включает эту модель. Выберите другую модель или смените тариф в Command Code.",
+      access_denied:
+        "Command Code отклонил этот запрос. Проверьте в Command Code, что разрешают ваш тариф и API-ключ.",
+    },
     auth: {
       title: "Подключить {provider}",
       method: "Способ аутентификации",

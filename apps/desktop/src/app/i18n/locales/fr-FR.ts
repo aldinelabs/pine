@@ -1076,6 +1076,24 @@ export default {
       empty: "Aucun fournisseur correspondant",
       all: "Fournisseurs",
     },
+    commandCode: {
+      sign_in: "Connexion par navigateur",
+      api_key: "Clé API",
+      finish_in_browser:
+        "Terminez la connexion à Command Code dans votre navigateur. Pine se connecte ensuite automatiquement.",
+      paste_instead: "Ou collez une clé API Command Code",
+      enter_key: "Saisissez la clé API Command Code",
+      sign_in_timed_out:
+        "La connexion à Command Code a pris trop de temps. Réessayez.",
+      invalid_key:
+        "Command Code n'a pas accepté cette clé API. Vérifiez la clé, puis reconnectez Command Code.",
+      plan_without_api:
+        "Votre forfait Command Code n'inclut pas l'accès à l'API dont Pine a besoin. Le forfait Go n'y donne pas droit ; choisissez dans Command Code un forfait avec accès à la Provider API, puis réessayez.",
+      model_not_in_plan:
+        "Votre forfait Command Code n'inclut pas ce modèle. Choisissez un autre modèle ou changez de forfait dans Command Code.",
+      access_denied:
+        "Command Code a refusé cette requête. Vérifiez dans Command Code ce que permettent votre forfait et votre clé API.",
+    },
     auth: {
       title: "Connecter {provider}",
       method: "Méthode d'authentification",

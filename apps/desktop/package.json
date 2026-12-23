@@ -98,6 +98,7 @@
     "mmdb-lib": "3.0.3",
     "motion-v": "1.10.3",
     "node-datachannel": "0.33.6",
+    "pi-commandcode-provider": "0.8.12",
     "pi-mcp-adapter": "2.37.0",
     "pinia": "4.0.3",
     "postal-mime": "4.1.4",

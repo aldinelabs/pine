@@ -124,6 +124,13 @@ it("draws Octavo with the Aldine symbol", () => {
   expect(icon?.monochrome).toBe(true);
 });
 
+it("gives Command Code a glyph that follows the theme", () => {
+  expect(resolveProviderIcon("commandcode", "Command Code")).toMatchObject({
+    monochrome: true,
+    src: expect.stringContaining("Command%20Code"),
+  });
+});
+
 describe("monoIconSource", () => {
   it("uses the single-colour variant of a colour icon", () => {
     const openRouter = resolveProviderIcon("openrouter");

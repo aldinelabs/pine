@@ -1050,6 +1050,24 @@ export default {
       empty: "일치하는 제공자가 없습니다",
       all: "제공자",
     },
+    commandCode: {
+      sign_in: "브라우저로 로그인",
+      api_key: "API 키",
+      finish_in_browser:
+        "브라우저에서 Command Code 로그인을 완료하세요. Pine이 자동으로 연결됩니다.",
+      paste_instead: "또는 Command Code API 키 붙여넣기",
+      enter_key: "Command Code API 키 입력",
+      sign_in_timed_out:
+        "Command Code 로그인 시간이 초과되었습니다. 다시 시도하세요.",
+      invalid_key:
+        "Command Code에서 이 API 키를 허용하지 않았습니다. 키를 확인한 다음 Command Code를 다시 연결하세요.",
+      plan_without_api:
+        "현재 Command Code 요금제에는 Pine에 필요한 API 액세스가 포함되어 있지 않습니다. Go 요금제에는 이 권한이 없으므로 Command Code에서 Provider API가 포함된 요금제로 변경한 후 다시 시도하세요.",
+      model_not_in_plan:
+        "현재 Command Code 요금제에는 이 모델이 포함되어 있지 않습니다. 다른 모델을 선택하거나 Command Code에서 요금제를 변경하세요.",
+      access_denied:
+        "Command Code가 이 요청을 거부했습니다. Command Code에서 요금제와 API 키의 권한을 확인하세요.",
+    },
     auth: {
       title: "{provider} 연결",
       method: "인증 방법",

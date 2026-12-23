@@ -12,6 +12,7 @@ Every release section here has a matching section in the Chinese changelog.
 ### Added
 
 - **Usage**: the sidebar's More menu now has Usage, which shows the cost, tokens and requests of every model, not only Octavo's, over 7, 30 or 90 days or all time, broken down by model, purpose or project. Existing conversations count too; titles, approval reviews, prompt optimization, live translation and image generation are counted from the update on. While signed in to an Aldine Account you can switch to Octavo's own records, which cover every computer of the account.
+- **Command Code**: Command Code can now be connected in the model picker, by signing in in the browser or with an API key, and its models used in conversations. You need a Command Code account whose plan includes API access (its Go plan does not); Pine says so when the plan or key does not allow a request.
 
 ### Changed
 

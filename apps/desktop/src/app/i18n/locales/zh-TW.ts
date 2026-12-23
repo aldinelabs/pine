@@ -981,6 +981,23 @@ export default {
       empty: "沒有匹配的模型服務",
       all: "模型服務",
     },
+    commandCode: {
+      sign_in: "瀏覽器登入",
+      api_key: "API 金鑰",
+      finish_in_browser:
+        "請在瀏覽器中完成 Command Code 登入，Pine 會自動連線。",
+      paste_instead: "或者貼上 Command Code API 金鑰",
+      enter_key: "輸入 Command Code API 金鑰",
+      sign_in_timed_out: "登入 Command Code 逾時，請重試。",
+      invalid_key:
+        "Command Code 沒有接受這個 API 金鑰。請檢查金鑰，然後重新連線 Command Code。",
+      plan_without_api:
+        "你的 Command Code 方案不含 Pine 需要的 API 權限。Go 方案沒有這項權限；請在 Command Code 中換用包含 Provider API 的方案，然後重試。",
+      model_not_in_plan:
+        "你的 Command Code 方案不含這個模型。請換一個模型，或在 Command Code 中變更方案。",
+      access_denied:
+        "Command Code 拒絕了這次請求。請在 Command Code 中確認你的方案和 API 金鑰有哪些權限。",
+    },
     auth: {
       title: "連線 {provider}",
       method: "認證方式",
