@@ -94,6 +94,7 @@ it("resets a widened session to the shared width before the default", async () =
     bottom: null,
     width: "wide",
   });
+  store.applyOwnWidth(store.ownWidth);
   const handle = mountHandle().get("[data-testid=workbench-resize-handle]");
 
   await handle.trigger("dblclick");

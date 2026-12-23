@@ -185,7 +185,7 @@ export function createWorkbenchToolDefinitions(
     width: Type.Optional(
       Type.Union([Type.Literal("standard"), Type.Literal("wide")], {
         description:
-          "Width of the whole column in this conversation. standard: the width the user normally keeps. wide: as wide as the window allows while the conversation stays readable. Omit it to keep the current width.",
+          "Width of the whole column in this conversation. standard: the width the user normally keeps. wide: room for full pages; the window grows to fit it, and where the screen has no more space the conversation narrows but stays readable. Omit it to keep the current width.",
       }),
     ),
     highlight: Type.Optional(

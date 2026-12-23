@@ -1,5 +1,5 @@
 import { screen, type BrowserWindow, type Rectangle } from "electron";
-import { clampWorkbenchWidth } from "../shared/workbench";
+import { clampWorkbenchWidth, WORKBENCH_MIN_WIDTH } from "../shared/workbench";
 import {
   PROJECT_LIST_WINDOW_SIZE,
   SIDEBAR_WIDTH,
@@ -93,14 +93,37 @@ export function sidebarWidthChange(open: boolean): number {
 }
 
 /**
- * The workbench gives back its current shared width when it closes, which
- * differs from the width it opened with once the user drags its edge. A
- * conversation's own width is traded with the conversation instead, so it
- * never reaches the window.
+ * The workbench gives back its current width when it closes, which differs
+ * from the width it opened with once the user drags its edge.
  */
 export function workbenchWidthChange(open: boolean, width: number): number {
   const columnWidth = clampWorkbenchWidth(width);
   return open ? columnWidth : -columnWidth;
+}
+
+/** What the conversation lent; never more than the column's extra width. */
+export function lentWidth(
+  lent: number,
+  width: number,
+  usualWidth: number,
+): number {
+  return Math.min(lent, Math.max(0, width - usualWidth));
+}
+
+/**
+ * What the conversation has lent once the window changed by `provided` for a
+ * column going from `from` to `to`, of which it can give at most `spare`.
+ */
+export function lentAfterResize(
+  { from, to, spare }: { from: number; to: number; spare: number },
+  lent: number,
+  provided: number,
+): number {
+  const reached = Math.max(
+    WORKBENCH_MIN_WIDTH,
+    Math.min(to, from + provided + Math.max(0, spare)),
+  );
+  return Math.max(0, reached - from + lent - provided);
 }
 
 /**
@@ -161,7 +184,8 @@ const plannedResizes = new WeakMap<
   BrowserWindow,
   { from: Rectangle; to: Rectangle }
 >();
-type ResizableColumn = "sidebar" | "workbench";
+/** `extra` is the workbench's width beyond the usual, only ever given back. */
+type ResizableColumn = "sidebar" | "workbench" | "extra";
 /** Column widths owed by windows toggled while maximized or fullscreen. */
 const deferredWidthChanges = new WeakMap<
   BrowserWindow,
@@ -172,6 +196,8 @@ const deferredWidthChanges = new WeakMap<
  * idempotent, so reloads and session switches never add its width twice.
  */
 const windowsWithWorkbench = new WeakSet<BrowserWindow>();
+/** Width the conversation gave the workbench where the window could not. */
+const lentWidths = new WeakMap<BrowserWindow, number>();
 const windowsWatchingRestore = new WeakSet<BrowserWindow>();
 const fittedWindows = new WeakSet<BrowserWindow>();
 
@@ -227,6 +253,7 @@ export function applyWindowLayout(
   if (!isProject) {
     deferredWidthChanges.delete(window);
     windowsWithWorkbench.delete(window);
+    lentWidths.delete(window);
   }
 
   if (!isProject && window.isFullScreen()) {
@@ -272,6 +299,36 @@ export function planWindowResize(
     windowsWithWorkbench.has(window) === request.open
   )
     return 0;
+  const lent =
+    request.kind === "resize-workbench"
+      ? lentWidth(lentWidths.get(window) ?? 0, request.from, request.usualWidth)
+      : request.kind === "set-workbench" && !request.open
+        ? lentWidth(
+            lentWidths.get(window) ?? 0,
+            request.width,
+            request.usualWidth ?? request.width,
+          )
+        : 0;
+  /** Records what the conversation gives, once the window's part is known. */
+  const settleLent = (provided: number) => {
+    if (request.kind === "resize-workbench")
+      lentWidths.set(window, lentAfterResize(request, lent, provided));
+    else if (request.kind === "set-workbench")
+      lentWidths.set(
+        window,
+        request.open && request.usualWidth !== undefined
+          ? lentWidth(
+              lentAfterResize(
+                { from: 0, to: request.width, spare: request.spare ?? 0 },
+                0,
+                provided,
+              ),
+              request.width,
+              request.usualWidth,
+            )
+          : 0,
+      );
+  };
   if (window.isMaximized() || window.isFullScreen()) {
     // macOS ignores setBounds in fullscreen and leaves maximized on it, so
     // apply the column's width once the window is restored instead.
@@ -279,12 +336,21 @@ export function planWindowResize(
       deferColumnWidth(window, "sidebar", request.open, SIDEBAR_WIDTH);
     if (request.kind === "set-workbench") {
       markWorkbench(window, request.open);
-      deferColumnWidth(
-        window,
-        "workbench",
-        request.open,
-        clampWorkbenchWidth(request.width),
+      // A restored window has room for the usual width; more than that comes
+      // from the conversation, since the window cannot grow now.
+      const width = clampWorkbenchWidth(
+        request.open
+          ? Math.min(request.width, request.usualWidth ?? request.width)
+          : request.width - lent,
       );
+      deferColumnWidth(window, "workbench", request.open, width);
+      settleLent(width);
+    }
+    if (request.kind === "resize-workbench") {
+      const pending = deferredWidthChanges.get(window)?.extra ?? 0;
+      const extra = Math.min(0, pending + request.to - request.from + lent);
+      deferWidth(window, "extra", extra);
+      settleLent(extra - pending);
     }
     return 0;
   }
@@ -304,10 +370,13 @@ export function planWindowResize(
           from,
           workArea,
           request.kind === "set-workbench"
-            ? workbenchWidthChange(request.open, request.width)
-            : sidebarWidthChange(request.open),
+            ? workbenchWidthChange(request.open, request.width - lent)
+            : request.kind === "resize-workbench"
+              ? request.to - request.from + lent
+              : sidebarWidthChange(request.open),
           window.getMinimumSize()[0],
         );
+  settleLent(to ? to.width - from.width : 0);
   if (!to) return 0;
   plannedResizes.set(window, { from, to });
   return to.width - from.width;
@@ -339,11 +408,21 @@ function deferColumnWidth(
   open: boolean,
   width: number,
 ): void {
+  const pending = deferredWidthChanges.get(window)?.[column] ?? 0;
+  deferWidth(window, column, deferWidthChange(pending, open, width));
+}
+
+function deferWidth(
+  window: BrowserWindow,
+  column: ResizableColumn,
+  width: number,
+): void {
   const pending = deferredWidthChanges.get(window) ?? {
     sidebar: 0,
     workbench: 0,
+    extra: 0,
   };
-  pending[column] = deferWidthChange(pending[column], open, width);
+  pending[column] = width;
   deferredWidthChanges.set(window, pending);
   if (windowsWatchingRestore.has(window)) return;
   windowsWatchingRestore.add(window);
@@ -356,7 +435,9 @@ function deferColumnWidth(
 /** Catches up on column toggles made while maximized or fullscreen. */
 function applyDeferredWidth(window: BrowserWindow): void {
   const columns = deferredWidthChanges.get(window);
-  const pending = columns ? columns.sidebar + columns.workbench : 0;
+  const pending = columns
+    ? columns.sidebar + columns.workbench + columns.extra
+    : 0;
   if (
     !pending ||
     window.isDestroyed() ||

@@ -138,9 +138,16 @@ export function withSharedWidth(layout: WorkbenchLayout): WorkbenchLayout {
   return next;
 }
 
-export function widthMode(layout: WorkbenchLayout): WorkbenchWidthMode {
+/** A wide column that a smaller window squeezed is not wide any more. */
+export function widthMode(
+  layout: WorkbenchLayout,
+  sharedWidth: number,
+): WorkbenchWidthMode {
   if (layout.widthByUser) return "custom";
-  return layout.width === undefined ? "standard" : "wide";
+  return layout.width === undefined ||
+    (layout.width <= sharedWidth && layout.width < WORKBENCH_MAX_WIDTH)
+    ? "standard"
+    : "wide";
 }
 
 function withWidthChoice(

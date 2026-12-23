@@ -87,15 +87,19 @@ export const useWorkbenchStore = defineStore("workbench", () => {
   /** The column still shows while the window edge clips it away. */
   const isClosing = ref(false);
   /**
-   * The width every session shares unless it has its own. The window grows
-   * and shrinks by this one; a session's own width trades with its
-   * conversation, so widening never leaves the window a different size.
+   * The width every session shares unless it has its own, so switching
+   * between them never resizes.
    */
   const sharedWidth = ref(readWidth());
   /** The widest a session's own width may get in the window as it is now. */
   const widthRoom = ref(Infinity);
-  /** Shows the shared width while the window opens or closes the column. */
-  const isWidthHeld = ref(false);
+  /**
+   * The own width the column shows, `undefined` for the shared one. It trails
+   * `ownWidth`, as `displayedOpen` does, until the window has made room.
+   */
+  const appliedOwnWidth = ref<number>();
+  /** The column's width at one end of a window animation. */
+  const heldWidth = ref<number>();
   /** The user is dragging the column's edge. */
   const isResizing = ref(false);
   /**
@@ -234,13 +238,15 @@ export const useWorkbenchStore = defineStore("workbench", () => {
   const ownWidth = computed(() =>
     activeLayout.value.open ? activeLayout.value.width : undefined,
   );
-  const width = computed(() =>
-    ownWidth.value === undefined || isWidthHeld.value
-      ? sharedWidth.value
-      : Math.min(
-          ownWidth.value,
-          Math.max(widthRoom.value, WORKBENCH_MIN_WIDTH),
-        ),
+  const width = computed(
+    () =>
+      heldWidth.value ??
+      (appliedOwnWidth.value === undefined
+        ? sharedWidth.value
+        : Math.min(
+            appliedOwnWidth.value,
+            Math.max(widthRoom.value, WORKBENCH_MIN_WIDTH),
+          )),
   );
 
   /** A split drag changed the layouts without writing them yet. */
@@ -435,16 +441,31 @@ export const useWorkbenchStore = defineStore("workbench", () => {
     if (unsaved) save();
   }
 
-  /** Sizes the column: the session's own width if it has one, else all. */
+  /**
+   * Sizes the column as it shows: the session's own width if it shows one,
+   * else the shared one. A width still waiting for the window keeps waiting.
+   */
   function setWidth(next: number): void {
     const clamped = clampWorkbenchWidth(next);
-    if (ownWidth.value === undefined) sharedWidth.value = clamped;
-    else if (clamped !== ownWidth.value)
+    if (appliedOwnWidth.value === undefined) {
+      sharedWidth.value = clamped;
+      return;
+    }
+    if (ownWidth.value !== undefined && clamped !== ownWidth.value)
       update(
         activeKey.value,
         (layout) => ({ ...layout, width: clamped }),
         false,
       );
+    applyOwnWidth(clamped);
+  }
+
+  /**
+   * Shows the front session's width. Sizing by hand does so at once and so
+   * trades with the conversation; otherwise the window makes room first.
+   */
+  function applyOwnWidth(own: number | undefined): void {
+    appliedOwnWidth.value = own;
   }
 
   /** Remembers that the user sized this session's column. */
@@ -468,6 +489,7 @@ export const useWorkbenchStore = defineStore("workbench", () => {
     if (ownWidth.value === undefined)
       sharedWidth.value = WORKBENCH_DEFAULT_WIDTH;
     else update(activeKey.value, withSharedWidth, false);
+    applyOwnWidth(ownWidth.value);
     markWidthByUser();
     saveWidth();
   }
@@ -476,8 +498,8 @@ export const useWorkbenchStore = defineStore("workbench", () => {
     widthRoom.value = room;
   }
 
-  function holdWidth(held: boolean): void {
-    isWidthHeld.value = held;
+  function holdWidth(held: number | undefined): void {
+    heldWidth.value = held;
   }
 
   /** Stores the width once a divider drag or window resize settles. */
@@ -564,6 +586,10 @@ export const useWorkbenchStore = defineStore("workbench", () => {
     isTabless,
     width,
     apply,
+    applyOwnWidth,
+    appliedOwnWidth,
+    ownWidth,
+    widthRoom,
     clearPreview,
     closeCard,
     highlight,

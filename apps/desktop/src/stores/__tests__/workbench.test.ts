@@ -540,6 +540,9 @@ it("widens only the session the agent widened, and never the shared width", () =
   expect(store.width).toBe(450);
 
   store.apply(DRAFT_WORKBENCH_KEY, widen);
+  // The column waits until the window has made room.
+  expect(store.width).toBe(450);
+  store.applyOwnWidth(store.ownWidth);
   expect(store.width).toBe(720);
   expect(store.sharedWidth).toBe(450);
   // Another arrangement keeps the width unless it names one.
@@ -550,35 +553,35 @@ it("widens only the session the agent widened, and never the shared width", () =
   });
   expect(store.width).toBe(720);
 
-  store.setOpen(false);
-  expect(store.width).toBe(450);
-  store.setOpen(true);
   store.apply(DRAFT_WORKBENCH_KEY, { ...widen, width: "standard" });
+  store.applyOwnWidth(store.ownWidth);
   expect(store.width).toBe(450);
 });
 
-it("keeps the conversation readable and holds the shared width for the window", () => {
+it("keeps the conversation readable and holds a width for the window", () => {
   const store = useWorkbenchStore();
   store.apply(DRAFT_WORKBENCH_KEY, widen);
+  store.applyOwnWidth(store.ownWidth);
   store.setWidthRoom(560);
   expect(store.width).toBe(560);
   store.setWidthRoom(100);
   expect(store.width).toBe(320);
   store.setWidthRoom(2000);
   expect(store.width).toBe(720);
-  store.holdWidth(true);
+  store.holdWidth(400);
   expect(store.width).toBe(400);
 });
 
 it("lets the user size a widened session on its own, and stores it", () => {
   const store = useWorkbenchStore();
   store.apply(DRAFT_WORKBENCH_KEY, widen);
+  store.applyOwnWidth(store.ownWidth);
   store.setResizing(true);
   store.setWidthByUser(600);
   store.setResizing(false);
   expect(store.width).toBe(600);
   expect(store.sharedWidth).toBe(400);
-  expect(widthMode(store.activeLayout)).toBe("custom");
+  expect(widthMode(store.activeLayout, store.sharedWidth)).toBe("custom");
 
   setActivePinia(createPinia());
   const reloaded = useWorkbenchStore();
@@ -589,17 +592,17 @@ it("lets the user size a widened session on its own, and stores it", () => {
   reloaded.setOpen(true);
   reloaded.resetWidth();
   expect(reloaded.width).toBe(400);
-  expect(widthMode(reloaded.activeLayout)).toBe("custom");
+  expect(widthMode(reloaded.activeLayout, 400)).toBe("custom");
 });
 
 it("remembers a drag of the shared width as the user's choice in that session", () => {
   const store = useWorkbenchStore();
   store.setOpen(true);
-  expect(widthMode(store.activeLayout)).toBe("standard");
+  expect(widthMode(store.activeLayout, store.sharedWidth)).toBe("standard");
   store.setWidthByUser(500);
   expect(store.sharedWidth).toBe(500);
-  expect(widthMode(store.activeLayout)).toBe("custom");
-  expect(widthMode(store.layoutFor("other"))).toBe("standard");
+  expect(widthMode(store.activeLayout, store.sharedWidth)).toBe("custom");
+  expect(widthMode(store.layoutFor("other"), 500)).toBe("standard");
 });
 
 it("starts a new conversation at the shared width", () => {
@@ -607,10 +610,32 @@ it("starts a new conversation at the shared width", () => {
   const sessions = useSessionStore();
   sessions.activeSession = { id: "refining" } as PineSessionSummary;
   store.apply("refining", widen);
+  store.applyOwnWidth(store.ownWidth);
   store.setWidthByUser(640);
   sessions.activeSession = null;
   expect(store.activeKey).toBe(DRAFT_WORKBENCH_KEY);
   store.setOpen(true);
+  store.applyOwnWidth(store.ownWidth);
   expect(store.width).toBe(400);
-  expect(widthMode(store.activeLayout)).toBe("standard");
+  expect(widthMode(store.activeLayout, store.sharedWidth)).toBe("standard");
+});
+
+it("reports a wide column that a small window squeezed as standard", () => {
+  const store = useWorkbenchStore();
+  store.apply(DRAFT_WORKBENCH_KEY, widen);
+  store.applyOwnWidth(store.ownWidth);
+  store.setWidth(330);
+  expect(widthMode(store.activeLayout, store.sharedWidth)).toBe("standard");
+  store.apply(DRAFT_WORKBENCH_KEY, widen);
+  expect(widthMode(store.activeLayout, store.sharedWidth)).toBe("wide");
+});
+
+it("keeps a new width waiting for the window through a late resize event", () => {
+  const store = useWorkbenchStore();
+  store.setOpen(true);
+  store.apply(DRAFT_WORKBENCH_KEY, widen);
+  store.setWidth(401);
+  expect(store.width).toBe(401);
+  expect(store.ownWidth).toBe(720);
+  expect(store.appliedOwnWidth).toBeUndefined();
 });

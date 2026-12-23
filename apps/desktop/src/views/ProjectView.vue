@@ -295,36 +295,43 @@ async function setSidebarOpen(open: boolean): Promise<void> {
 // transition: the moving window edge reveals or clips it instead.
 const isWorkbenchInstant = ref(false);
 
-/**
- * The window makes room for the shared width only. A session's own width
- * comes from its conversation, on the same timeline as the window edge.
- */
 async function resizeWorkbench(open: boolean): Promise<void> {
-  if (open) workbench.holdWidth(true);
+  const own = open ? workbench.ownWidth : workbench.appliedOwnWidth;
   const setInstantly = () => {
     isWorkbenchInstant.value = true;
     workbench.setDisplayedOpen(open);
   };
   const resized = await frozenResize.run(
-    { kind: "set-workbench", open, width: workbench.sharedWidth },
+    {
+      kind: "set-workbench",
+      open,
+      width: open ? (own ?? workbench.sharedWidth) : workbench.width,
+      ...(own === undefined
+        ? {}
+        : { usualWidth: workbench.sharedWidth, spare: workbench.widthRoom }),
+    },
     open
       ? {
           beforeCommit: (delta) => {
             setInstantly();
+            workbench.applyOwnWidth(own);
+            // What the window cannot provide slides in from the conversation.
+            if (own !== undefined && delta < own)
+              workbench.holdWidth(Math.max(delta, workbench.sharedWidth));
             growingWindowHooks.beforeCommit(delta);
             measureWorkbenchRoom(window.innerWidth + delta);
           },
           onCommitStart: () => {
             growingWindowHooks.onCommitStart();
-            isWorkbenchInstant.value = false;
-            workbench.holdWidth(false);
+            releaseHeldWidth();
           },
           afterCommit: resetTrailingControls,
         }
       : {
           onCommitStart: (delta) => {
             workbench.setClosing(true);
-            workbench.holdWidth(true);
+            // The conversation takes back what it gave.
+            if (own !== undefined) workbench.holdWidth(-delta);
             followShrinkingWindow(delta);
           },
           afterCommit: () => {
@@ -338,7 +345,70 @@ async function resizeWorkbench(open: boolean): Promise<void> {
   workbench.setClosing(false);
   resetTrailingControls();
   if (!resized) workbench.setDisplayedOpen(open);
-  workbench.holdWidth(false);
+  workbench.applyOwnWidth(open ? own : undefined);
+  workbench.holdWidth(undefined);
+}
+
+/** Lets the column slide to its width, beside the moving window edge. */
+function releaseHeldWidth(): void {
+  if (workbench.width === (workbench.appliedOwnWidth ?? workbench.sharedWidth))
+    return;
+  isWorkbenchInstant.value = false;
+  workbench.holdWidth(undefined);
+}
+
+/**
+ * The agent, or a switch of session, changes the open column's width. The
+ * window grows or shrinks by the difference and the conversation keeps its
+ * width; it only gives what the window cannot, and gets that back first.
+ */
+async function resizeWorkbenchColumn(): Promise<void> {
+  const own = workbench.ownWidth;
+  const from = workbench.width;
+  const to = own ?? workbench.sharedWidth;
+  const showInstantly = () => {
+    isWorkbenchInstant.value = true;
+    workbench.applyOwnWidth(own);
+  };
+  // On a narrow window the column is a sheet over the conversation.
+  if (window.innerWidth > 768)
+    await frozenResize.run(
+      {
+        kind: "resize-workbench",
+        from,
+        to,
+        usualWidth: workbench.sharedWidth,
+        spare: workbench.widthRoom - from,
+      },
+      {
+        beforeCommit: (delta) => {
+          if (delta < 0) return;
+          showInstantly();
+          workbench.holdWidth(Math.min(from + delta, to));
+          growingWindowHooks.beforeCommit(delta);
+          measureWorkbenchRoom(window.innerWidth + delta);
+        },
+        onCommitStart: (delta) => {
+          if (delta > 0) {
+            growingWindowHooks.onCommitStart();
+            releaseHeldWidth();
+            return;
+          }
+          workbench.holdWidth(to - delta);
+          followShrinkingWindow(delta);
+        },
+        afterCommit: () => {
+          showInstantly();
+          workbench.holdWidth(undefined);
+          measureWorkbenchRoom();
+          resetTrailingControls();
+        },
+      },
+    );
+  isWorkbenchInstant.value = false;
+  resetTrailingControls();
+  workbench.applyOwnWidth(own);
+  workbench.holdWidth(undefined);
 }
 
 /**
@@ -347,16 +417,23 @@ async function resizeWorkbench(open: boolean): Promise<void> {
  * follows one resize at a time and catches up on whatever changed meanwhile.
  */
 let isWorkbenchReady = false;
+function isWorkbenchInSync(): boolean {
+  const { open } = workbench.activeLayout;
+  return (
+    open === workbench.displayedOpen &&
+    (!open || workbench.ownWidth === workbench.appliedOwnWidth)
+  );
+}
 async function syncWorkbench(force = false): Promise<void> {
   if (!isWorkbenchReady || frozenResize.isResizing.value) return;
-  const open = workbench.activeLayout.open;
-  if (!force && open === workbench.displayedOpen) return;
-  await resizeWorkbench(open);
-  if (workbench.activeLayout.open !== workbench.displayedOpen)
-    void syncWorkbench();
+  if (!force && isWorkbenchInSync()) return;
+  const { open } = workbench.activeLayout;
+  if (open && workbench.displayedOpen) await resizeWorkbenchColumn();
+  else await resizeWorkbench(open);
+  if (!isWorkbenchInSync()) void syncWorkbench();
 }
 watch(
-  () => workbench.activeLayout.open,
+  () => [workbench.activeLayout.open, workbench.ownWidth],
   () => void syncWorkbench(),
 );
 

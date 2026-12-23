@@ -78,7 +78,7 @@ export function useWorkbenchEvents(): void {
           top: isWorkbenchPanel(layout.top) ? layout.top : null,
           bottom: isWorkbenchPanel(layout.bottom) ? layout.bottom : null,
           split: layout.split,
-          width: widthMode(layout),
+          width: widthMode(layout, workbench.sharedWidth),
         },
       });
     }

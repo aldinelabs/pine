@@ -207,6 +207,7 @@ it("resizes a widened session's own width, not the shared one", () => {
     bottom: null,
     width: "wide",
   });
+  store.applyOwnWidth(store.ownWidth);
   const wrapper = mount(
     defineComponent({
       setup() {

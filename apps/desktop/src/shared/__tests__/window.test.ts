@@ -24,3 +24,18 @@ it("requires a usable width to set the workbench", () => {
   ).toBe(true);
   expect(isPineWindowResizeRequest({ kind: "toggle-sidebar" })).toBe(false);
 });
+
+it("requires every size to resize an open workbench", () => {
+  const request = {
+    kind: "resize-workbench",
+    from: 400,
+    to: 720,
+    usualWidth: 400,
+    spare: 100,
+  };
+  expect(isPineWindowResizeRequest(request)).toBe(true);
+  expect(isPineWindowResizeRequest({ ...request, spare: undefined })).toBe(
+    false,
+  );
+  expect(isPineWindowResizeRequest({ ...request, to: Infinity })).toBe(false);
+});

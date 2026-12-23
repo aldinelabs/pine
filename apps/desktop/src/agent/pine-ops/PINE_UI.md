@@ -1337,9 +1337,12 @@ restores the previous proportions. Its leading edge can still be dragged to
 trade width with the conversation. On narrow screens it opens as an overlay
 without the width resize handle. The user's width is shared by all sessions. The agent can
 widen the panel for its own session, usually with Preview as the only card
-while one file is being worked on, and set it back afterwards. The extra width
-comes from the conversation, which stays readable, and the window keeps its
-size. Dragging the edge of a widened panel changes that session only;
+while one file is being worked on, and set it back afterwards. The window
+grows and shrinks with it, so the conversation keeps its width; a window that
+is maximized or fullscreen, or already as wide as the screen, takes the extra
+width from the conversation instead, which stays readable, and so does Pine in
+a browser. Switching between sessions of different widths resizes the window
+the same way. Dragging the edge of a widened panel changes that session only;
 double-clicking the edge first restores the shared width, then the default.
 After the user drags the edge, the agent leaves the width in that session
 alone unless asked. The panel holds one or two cards stacked top and
