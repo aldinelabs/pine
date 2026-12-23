@@ -1437,7 +1437,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
             data-slot="session-welcome-words"
             class="pointer-events-none absolute inset-x-0 bottom-0 mx-auto w-full max-w-[var(--session-composer-max-width)] px-[calc(var(--session-composer-gutter)+1.5rem)] pb-4"
           >
-            <div class="flex flex-wrap items-baseline gap-x-6 gap-y-1.5">
+            <div class="flex flex-wrap items-baseline gap-x-6 gap-y-3">
               <div class="flex items-baseline gap-2.5">
                 <!-- Without its own room at the sides, and without making
                      the title's line taller. -->
@@ -1447,7 +1447,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
                 </EmptyTitle>
               </div>
               <p
-                class="ms-auto text-end text-sm leading-tight text-muted-foreground"
+                class="ms-auto text-end text-sm leading-tight text-balance text-muted-foreground"
               >
                 {{ t("project.transcript.emptyDescription") }}
               </p>
