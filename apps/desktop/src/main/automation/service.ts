@@ -160,6 +160,8 @@ export interface AutomationRequester {
   projectId: string;
   /** Copied to the approval request so the card can say where it came from. */
   via?: "wechat";
+  /** The session runs in YOLO, which asks the user nothing. */
+  yolo?: boolean;
 }
 
 interface ActiveRun {
@@ -1667,8 +1669,10 @@ export class AutomationService {
   }
 
   private requestApproval(
+    requester: AutomationRequester,
     request: AutomationApprovalRequest,
   ): Promise<boolean> {
+    if (requester.yolo) return Promise.resolve(true);
     return new Promise<boolean>((resolve, reject) => {
       const timer = setTimeout(
         () => this.settleApproval(request.requestId, false),
@@ -1828,6 +1832,7 @@ export class AutomationService {
     const approved =
       options.byUserHere ||
       (await this.requestApproval(
+        requester,
         this.approvalRequest("create", requester, spec, options),
       ));
     if (!approved) throw new Error("The user did not approve this automation.");
@@ -1896,6 +1901,7 @@ export class AutomationService {
     const approved =
       options.byUserHere ||
       (await this.requestApproval(
+        requester,
         this.approvalRequest("update", requester, validation.spec, {
           ...options,
           automationId,
@@ -1973,6 +1979,7 @@ export class AutomationService {
         );
       if (requester.source === "agent") {
         const approved = await this.requestApproval(
+          requester,
           this.approvalRequest("enable", requester, armed.spec, {
             automationId,
             ...options,
@@ -2015,6 +2022,7 @@ export class AutomationService {
       );
     if (requester.source === "agent") {
       const approved = await this.requestApproval(
+        requester,
         this.approvalRequest("delete", requester, armed.spec, { automationId }),
       );
       if (!approved) throw new Error("The user kept this automation.");

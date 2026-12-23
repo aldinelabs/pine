@@ -525,8 +525,8 @@ describe("session tools", () => {
     expect(requestHost).not.toHaveBeenCalled();
   });
 
-  it("asks before deleting a session even in YOLO", async () => {
-    const { remove, requestHost, requestApproval } = setup("YOLO", {
+  it("asks before deleting a session", async () => {
+    const { remove, requestHost, requestApproval } = setup("auto-approve", {
       kind: "deny",
     });
 

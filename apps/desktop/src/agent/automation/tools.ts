@@ -323,7 +323,7 @@ function createAuthoringDefinitions(
       name: AUTOMATION_SAVE_TOOL_NAME,
       label: "Save Automation",
       description:
-        "Create an automation, or replace one by passing id and baseRevision. The user approves it on this computer before it is saved; the call waits for that decision. Without action.model, a new automation runs on this conversation's current model and thinking level, and an update keeps its model. Set action.model only when the user asks for a specific model, using ids from ui_list_models.",
+        "Create an automation, or replace one by passing id and baseRevision. Unless the permission mode is YOLO, the user approves it on this computer before it is saved; the call waits for that decision. Without action.model, a new automation runs on this conversation's current model and thinking level, and an update keeps its model. Set action.model only when the user asks for a specific model, using ids from ui_list_models.",
       parameters: saveParams,
       prepareArguments: (args) => args as Static<typeof saveParams>,
       executionMode: "sequential",
@@ -347,9 +347,11 @@ function createAuthoringDefinitions(
         const validation = await options.call({ op: "validate", spec });
         const errors = validationErrors(validation);
         if (errors.length > 0) return jsonResult({ saved: false, errors });
-        const explanation = await options
-          .explain(spec, previous)
-          .catch(() => undefined);
+        // Written for the approval card, which YOLO does not show.
+        const explanation =
+          options.getApprovalMode() === "YOLO"
+            ? undefined
+            : await options.explain(spec, previous).catch(() => undefined);
         const afterExternalContent = options.afterExternalContent();
         const result = params.id
           ? await options.call({
@@ -374,7 +376,7 @@ function createAuthoringDefinitions(
       name: AUTOMATION_SET_ENABLED_TOOL_NAME,
       label: "Enable or Pause Automation",
       description:
-        "Pause or resume an automation. Resuming needs the user's approval on this computer; the call waits for that decision.",
+        "Pause or resume an automation. Unless the permission mode is YOLO, resuming needs the user's approval on this computer; the call waits for that decision.",
       parameters: enableParams,
       prepareArguments: (args) => args as Static<typeof enableParams>,
       executionMode: "sequential",
@@ -402,7 +404,7 @@ function createAuthoringDefinitions(
       name: AUTOMATION_DELETE_TOOL_NAME,
       label: "Delete Automation",
       description:
-        "Delete an automation and its run history. The user confirms on this computer first; the call waits for that decision.",
+        "Delete an automation and its run history. Unless the permission mode is YOLO, the user confirms on this computer first; the call waits for that decision.",
       parameters: idParams,
       prepareArguments: (args) => args as Static<typeof idParams>,
       executionMode: "sequential",

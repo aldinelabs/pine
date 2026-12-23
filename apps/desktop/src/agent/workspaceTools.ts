@@ -10,6 +10,7 @@ import type {
 import {
   UI_PROJECT_LIST_TOOL_NAME,
   UI_SESSION_TELEPORT_TOOL_NAME,
+  type PineApprovalMode,
 } from "../shared/agent";
 import type {
   AgentHostProject,
@@ -20,7 +21,8 @@ import type {
 export interface PineWorkspaceToolContext {
   /** Ask main, which owns the project library and session storage. */
   requestHost(request: AgentHostRequest): Promise<AgentHostResponse>;
-  /** Always shown to the user, whatever the approval mode. */
+  getApprovalMode(): PineApprovalMode;
+  /** Asks the user to confirm a move, in every approval mode but YOLO. */
   requestQuestionnaire(
     toolCallId: string,
     params: AskUserQuestionParams,
@@ -148,10 +150,10 @@ export function createWorkspaceToolDefinitions(
   const teleportTool = defineTool({
     name: UI_SESSION_TELEPORT_TOOL_NAME,
     label: "Move Session to Project",
-    description: `Move this session from the project it runs in, as Pine's workspace notice names it, into another of the user's Pine projects. Pine asks the user to confirm, so call it directly instead of asking in plain text first. Once confirmed, the move happens after the current reply ends, and later turns run in that project's working directory with its folder access.`,
+    description: `Move this session from the project it runs in, as Pine's workspace notice names it, into another of the user's Pine projects. Unless the permission mode is YOLO, Pine asks the user to confirm, so call it directly instead of asking in plain text first. The move happens after the current reply ends, and later turns run in that project's working directory with its folder access.`,
     promptSnippet: `Use ${UI_SESSION_TELEPORT_TOOL_NAME} to offer moving this session into the project the user's request belongs to`,
     promptGuidelines: [
-      `Before starting work on a request, check whether it fits ${here}. If it clearly belongs to another project, because it names that project or refers to code, files or folders in another project's folders rather than this session's, call ${UI_PROJECT_LIST_TOOL_NAME} and then ${UI_SESSION_TELEPORT_TOOL_NAME} with that project's id to offer the move right away. The tool itself asks the user to confirm, so do not ask in plain text first, and do not work around the wrong folders.`,
+      `Before starting work on a request, check whether it fits ${here}. If it clearly belongs to another project, because it names that project or refers to code, files or folders in another project's folders rather than this session's, call ${UI_PROJECT_LIST_TOOL_NAME} and then ${UI_SESSION_TELEPORT_TOOL_NAME} with that project's id to offer the move right away. The tool itself asks the user to confirm unless the permission mode is YOLO, so do not ask in plain text first, and do not work around the wrong folders.`,
       ...(currentProject.temporaryWorkspace
         ? [
             `In No Project, triage the user's first message before doing anything else: check whether you have everything the request needs. Do a genuinely global task here: a general question, writing, research, or work on files the user attached or named by full path. When the request depends on material that is missing and would have to be inferred, such as a document, notes, an app or codebase, or files you cannot locate from the message, it most likely belongs to one of the user's projects: call ${UI_PROJECT_LIST_TOOL_NAME} first, before searching the disk or asking the user to clarify. If a project plausibly fits, call ${UI_SESSION_TELEPORT_TOOL_NAME} with its id to offer the move; if none does, continue here or ask for what is missing.`,
@@ -182,16 +184,24 @@ export function createWorkspaceToolDefinitions(
         );
       }
 
-      const submission = await context.requestQuestionnaire(
-        toolCallId,
-        confirmationQuestion(project, currentProject, context.getLocale()),
-        signal,
-      );
-      const choice = submission.answers[0];
+      const submission =
+        context.getApprovalMode() === "YOLO"
+          ? undefined
+          : await context.requestQuestionnaire(
+              toolCallId,
+              confirmationQuestion(
+                project,
+                currentProject,
+                context.getLocale(),
+              ),
+              signal,
+            );
+      const choice = submission?.answers[0];
       const confirmed =
-        !submission.cancelled &&
-        choice?.selectedOptionIndexes.length === 1 &&
-        choice.selectedOptionIndexes[0] === 0;
+        !submission ||
+        (!submission.cancelled &&
+          choice?.selectedOptionIndexes.length === 1 &&
+          choice.selectedOptionIndexes[0] === 0);
       if (!confirmed) {
         const note = choice?.customAnswer?.trim();
         return {

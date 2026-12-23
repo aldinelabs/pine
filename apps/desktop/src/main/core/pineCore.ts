@@ -1444,7 +1444,12 @@ export class PineCore {
       if (!projectId) throw new Error("This conversation has no project.");
       const result = await answerAutomationOperation(
         this,
-        { sessionId: event.sessionId, projectId },
+        {
+          sessionId: event.sessionId,
+          projectId,
+          yolo:
+            this.runtimes.approvalModeOfLiveSession(event.sessionId) === "YOLO",
+        },
         event.request.operation,
         isRun,
       );

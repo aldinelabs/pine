@@ -657,8 +657,8 @@ From top to bottom:
      Pine asked under the title, then the description and parameters;
      Technical details then holds only the Reviewer notes (the sandbox or
      policy evidence and the reviewer's reason) and appears only when there
-     are any. Adding, changing, renaming or turning on an MCP server always
-     asks, in every mode, with a card that says which server Pine wants to add
+     are any. Adding, changing, renaming or turning on an MCP server
+     asks in every mode but YOLO, with a card that says which server Pine wants to add
      or change, the command it runs on this computer (with the user's
      permissions, outside Pine's sandbox) or the address it connects to, where
      it is available (All projects or This project only) and the names of the
@@ -667,7 +667,8 @@ From top to bottom:
      very long context at full price, the card offers Activate now, Compress,
      then continue, or stopping the run.
    - Automation approval card, in place of the composer, when the agent asks to
-     create, change, turn on or delete an automation: it lists the triggers,
+     create, change, turn on or delete an automation, except in YOLO, where
+     it does so without asking: it lists the triggers,
      what the automation reads, writes and can reach, and warnings; Approve
      (or Turn on / Delete), Reject, or Reject with guidance. A request made
      in a session WeChat started or used adds the line "Requested from
@@ -819,7 +820,9 @@ From top to bottom:
      popover and the Model menu.
    - Approval modes: Let Me Review (ask before risky actions), Auto Approve
      (balance autonomy and control), Autonomous Work (maximize autonomy
-     without user action), YOLO (no permission constraints). Switching to YOLO
+     without user action), YOLO (no permission constraints: Pine never
+     asks for approval, with no exceptions; the agent can still ask questions
+     of its own). Switching to YOLO
      asks for confirmation the first time after Pine starts, and not again
      until Pine is restarted; with the dialog's Don't show again checkbox
      ticked, Enable stops it from ever asking again. The choice is saved
@@ -964,13 +967,13 @@ From top to bottom:
      and delete session folders, move sessions into or out of folders, and
      rename sessions; the left sidebar updates at once. In Let Me Review this
      shows an Approval required card listing the changes. Deleting a session
-     always shows an Approval required card, in every mode; a session open
+     shows an Approval required card in every mode but YOLO; a session open
      in a tab stops and its tab closes once it is deleted.
    - Projects the agent manages: when asked, the agent can create a project
      from folders, rename one, add or remove its folders, change its working
      folder, set its icon and accent color (the same choices as Edit Project,
      including "Pine Default"), or delete it. Each change shows an Approval
-     required card in every mode, YOLO included; its Details list what will
+     required card in every mode but YOLO; its Details list what will
      change. Deleting a project deletes its sessions but keeps its folders on
      disk; the agent cannot delete the project it runs in, No Project, or a
      project with a session still working. Renaming or changing the folders of
@@ -1434,7 +1437,7 @@ than the card that was closed. Collapsing it any other way keeps its cards. The 
   people, and cannot be renamed.
   The agent can start live context itself when asked (for example "take
   notes of this class"): an Approval required card appears in every
-  approval mode, reading "Pine wants to start live context in this
+  approval mode but YOLO, reading "Pine wants to start live context in this
   conversation.", listing Sources, Language (full name) and Identify
   speakers (On or Off), with a note that it can be paused or stopped from
   the Live context card, and Start in place of Approve. After Start the

@@ -2663,7 +2663,7 @@ export class PineAgentRuntime {
                       );
                     return result.capture;
                   },
-                  // Starting to listen always asks, whatever the approval mode.
+                  // Starting to listen asks the user in every mode but YOLO.
                   requestApproval: (request) =>
                     this.requestUserApproval(live, {
                       trigger: "privileged-execution",
@@ -3381,6 +3381,8 @@ export class PineAgentRuntime {
     // The listener below only hears of a stop that is still to come.
     if (request.signal?.aborted)
       return Promise.resolve({ kind: "deny", reason: "aborted" });
+    // YOLO asks nothing at all, so no tool can bring a card back by itself.
+    if (live.approvalMode === "YOLO") return Promise.resolve({ kind: "allow" });
     const sessionId = live.session.sessionId;
     const requestId = randomUUID();
     return new Promise<GateDecision>((resolve) => {

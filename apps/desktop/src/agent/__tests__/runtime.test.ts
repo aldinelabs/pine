@@ -804,6 +804,40 @@ describe("PineAgentRuntime", () => {
     }
   });
 
+  it("asks nothing in YOLO, whichever tool wants a card", async () => {
+    const emit = vi.fn();
+    const runtime = new PineAgentRuntime({ emit });
+    const internals = runtime as unknown as {
+      requestUserApproval: (
+        live: LiveAgentSession,
+        request: UserApprovalRequest,
+      ) => Promise<GateDecision>;
+    };
+    const live = {
+      approvalMode: "YOLO",
+      session: { sessionId: "yolo-session" },
+    } as unknown as LiveAgentSession;
+    const request: UserApprovalRequest = {
+      toolCallId: "save-1",
+      toolName: "mcp_config_save",
+      trigger: "privileged-execution",
+    };
+    try {
+      await expect(
+        internals.requestUserApproval(live, request),
+      ).resolves.toEqual({ kind: "allow" });
+      await expect(
+        internals.requestUserApproval(live, {
+          ...request,
+          signal: AbortSignal.abort(),
+        }),
+      ).resolves.toMatchObject({ kind: "deny" });
+      expect(emit).not.toHaveBeenCalled();
+    } finally {
+      await runtime.dispose();
+    }
+  });
+
   describe("approval explanations", () => {
     const explanation = {
       summary: "Force-pushes main to origin.",

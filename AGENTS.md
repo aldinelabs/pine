@@ -10,6 +10,7 @@
 
 - 这是一个 monorepo，应用放在 `apps/`，共享包放在 `packages/`。
 - 桌面端第一版位于 `apps/desktop`。
+- YOLO（干就完了）模式不询问任何事，没有例外：新增任何审批、确认或审核时，YOLO 下都直接放行。智能体自己向用户提问不算审批。
 - 使用 TypeScript 严格模式。
 - 测试文件放在 `__tests__/` 目录。
 - Electron 渲染进程不直接访问 Node.js、文件系统或 shell；通过 preload 暴露的最小 IPC API 访问主进程能力。

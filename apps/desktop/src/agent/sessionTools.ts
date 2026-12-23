@@ -1108,7 +1108,7 @@ export function createSessionToolDefinitions(
     name: UI_SESSION_DELETE_TOOL_NAME,
     label: "Delete Session",
     description:
-      "Permanently delete one of the user's sessions, together with its sub-sessions. Pine asks the user to confirm every deletion, whatever the approval mode. The current session cannot be deleted; a session open in a tab is stopped and its tab closes.",
+      "Permanently delete one of the user's sessions, together with its sub-sessions. Unless the permission mode is YOLO, Pine asks the user to confirm every deletion. The current session cannot be deleted; a session open in a tab is stopped and its tab closes.",
     parameters: deleteParams,
     prepareArguments: (args) => args as Static<typeof deleteParams>,
     executionMode: "sequential",
@@ -1121,7 +1121,7 @@ export function createSessionToolDefinitions(
         sessionId,
       });
       if (session.current) throw new Error("A session cannot delete itself.");
-      // Deleting cannot be undone, so the user decides in every mode.
+      // Deleting cannot be undone, so the user decides, never a reviewer.
       const decision = await context.requestApproval({
         toolCallId,
         toolName: UI_SESSION_DELETE_TOOL_NAME,

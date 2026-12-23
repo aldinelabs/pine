@@ -4,6 +4,7 @@ import type {
   ToolDefinition,
 } from "@earendil-works/pi-coding-agent";
 import type { AskUserQuestionSubmission } from "@pine/rpiv-ask-user-question";
+import type { PineApprovalMode } from "../../shared/agent";
 import type { AgentHostProject, AgentHostRequest } from "../protocol";
 import {
   createWorkspaceToolDefinitions,
@@ -36,6 +37,7 @@ function setup(
   currentProject: PineWorkspaceToolContext["currentProject"] = {
     temporaryWorkspace: true,
   },
+  approvalMode: PineApprovalMode = "auto-approve",
 ) {
   const requestHost = vi.fn((request: AgentHostRequest) =>
     Promise.resolve(
@@ -51,6 +53,7 @@ function setup(
   const requestQuestionnaire = vi.fn().mockResolvedValue(submission);
   const context: PineWorkspaceToolContext = {
     requestHost,
+    getApprovalMode: () => approvalMode,
     requestQuestionnaire,
     getLocale: () => "zh-CN",
     currentProject,
@@ -171,6 +174,23 @@ describe("project workspace tools", () => {
       }),
       undefined,
     );
+    expect(requestHost).toHaveBeenLastCalledWith({
+      kind: "teleport",
+      projectId: project.id,
+    });
+    expect(text).toContain("moves to Pine when this reply ends");
+  });
+
+  it("moves without asking in YOLO", async () => {
+    const { teleport, requestHost, requestQuestionnaire } = setup(
+      { answers: [], cancelled: true },
+      undefined,
+      "YOLO",
+    );
+
+    const text = await run(teleport, { projectId: project.id } as never);
+
+    expect(requestQuestionnaire).not.toHaveBeenCalled();
     expect(requestHost).toHaveBeenLastCalledWith({
       kind: "teleport",
       projectId: project.id,

@@ -35,10 +35,10 @@ are not managed here.
    (`pkg@1.2.3`) when the README offers one.
 3. Ask the user for anything only they know: which scope, API keys or tokens,
    accounts, folders the server may touch. Keep the questions few.
-4. Call `mcp_config_save` with the complete definition. The user approves it
-   on a card in every approval mode, including YOLO, because a server runs a
-   program or reaches a remote service with the user's credentials. The call
-   waits for that decision.
+4. Call `mcp_config_save` with the complete definition. Unless the
+   permission mode is YOLO, the user approves it on a card, because a server
+   runs a program or reaches a remote service with the user's credentials. The
+   call waits for that decision.
 5. Pine reloads MCP connections after this response finishes, so the new
    server's tools become usable from the user's next message, not in this
    turn. Say so, and suggest a short check (for example `mcp({ server: "name" })`).
@@ -46,7 +46,8 @@ are not managed here.
 To change a server: `mcp_config_list` → send the full new definition to
 `mcp_config_save` with the same `name` (and `previousName` when renaming).
 `mcp_config_set_enabled` pauses or resumes a server without losing its
-definition; enabling asks for approval, disabling does not.
+definition; enabling asks for approval unless the permission mode is YOLO,
+disabling does not.
 `mcp_config_remove` deletes it; use it only when the user asks.
 
 ## Definition format

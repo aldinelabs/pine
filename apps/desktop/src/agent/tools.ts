@@ -334,7 +334,7 @@ export interface PineToolPermissionContext {
   /** Listing the user's projects and moving the session between them. */
   workspace?: Omit<
     PineWorkspaceToolContext,
-    "requestQuestionnaire" | "currentProject"
+    "requestQuestionnaire" | "currentProject" | "getApprovalMode"
   >;
   /** Gives the session the `ui_session_*` and `ui_project_*` management tools. */
   sessions?: Omit<PineSessionToolContext, "getApprovalMode">;
@@ -895,6 +895,7 @@ Presenting does not add the file to the session's artifacts. Submit deliverables
     workspace && requestQuestionnaire
       ? createWorkspaceToolDefinitions({
           ...workspace,
+          getApprovalMode,
           requestQuestionnaire,
           currentProject: {
             name: location.projectName,

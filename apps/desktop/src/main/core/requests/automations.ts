@@ -21,6 +21,7 @@ import {
   type AutomationHostOperation,
   type AutomationSecretSummary,
 } from "../../../shared/automation";
+import type { AutomationRequester } from "../../automation/service";
 import type { PineCore } from "../pineCore";
 
 const projectId = z.uuid();
@@ -282,7 +283,7 @@ export function registerAutomationRequests(core: PineCore): void {
  */
 export async function answerAutomationOperation(
   core: PineCore,
-  requester: { sessionId: string; projectId: string },
+  requester: AutomationRequester & { sessionId: string },
   operation: AutomationHostOperation,
   isRun: boolean,
 ): Promise<PineJsonValue> {

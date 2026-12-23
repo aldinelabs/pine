@@ -31,14 +31,14 @@ type PineSessionMutator = {
 
 此前 Pine 没有让 agent 配置 MCP 的工具。现在由常驻的 `activate_mcp_authoring` 激活以下工具，编写说明位于 `agent/mcp/mcp-authoring/SKILL.md`，包括配置文件位置、格式、凭据处理和工作流程。
 
-| 工具                     | 审批               | 说明                                       |
-| ------------------------ | ------------------ | ------------------------------------------ |
-| `mcp_config_list`        | 否                 | 全局与项目范围的服务器、配置路径和连接状态 |
-| `mcp_config_save`        | 是，任何模式都询问 | 新增、替换或改名；先校验定义               |
-| `mcp_config_set_enabled` | 启用时是，停用时否 | 保留定义，切换启用状态                     |
-| `mcp_config_remove`      | 否                 | 删除服务器                                 |
+| 工具                     | 审批                            | 说明                                       |
+| ------------------------ | ------------------------------- | ------------------------------------------ |
+| `mcp_config_list`        | 否                              | 全局与项目范围的服务器、配置路径和连接状态 |
+| `mcp_config_save`        | 是，YOLO 除外                   | 新增、替换或改名；先校验定义               |
+| `mcp_config_set_enabled` | 启用时是（YOLO 除外），停用时否 | 保留定义，切换启用状态                     |
+| `mcp_config_remove`      | 否                              | 删除服务器                                 |
 
 - 配置写入 pi-mcp-adapter 的文件：全局 `~/.config/mcp/mcp.json`，项目 `<默认文件夹>/.mcp.json`。实际读写由 main 通过宿主请求 `mcp` 完成（`main/core/requests/mcp.ts`），worker 不直接写文件。
-- MCP 服务器会在 Pine 沙箱之外运行程序或携带用户凭据访问服务，所以保存和启用在 YOLO 模式下也询问用户。
+- MCP 服务器会在 Pine 沙箱之外运行程序或携带用户凭据访问服务，所以保存和启用总是交给用户决定，不经审批模型。YOLO 模式下不询问。
 - 交给模型的定义会把 `env`、`headers`、`bearerToken`、`oauth.clientSecret` 中的字面值替换为 `<redacted>`；`${VAR}` 等环境变量引用保留。保存时 `<redacted>` 还原为原值，模型不需要也看不到凭据原文。
 - 修改后 MCP 连接在本次运行结束后重新加载，下一条消息即可使用新服务器。

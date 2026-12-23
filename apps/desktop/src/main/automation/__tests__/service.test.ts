@@ -181,6 +181,33 @@ describe("AutomationService approvals", () => {
     await expect(plain).rejects.toThrow(/did not approve/);
   });
 
+  it("asks nothing for a session in YOLO", async () => {
+    const requester = {
+      projectId: PROJECT_ID,
+      sessionId: "author",
+      yolo: true,
+      source: "agent" as const,
+    };
+    const created = await service.create(requester, manualSpec(), {
+      afterExternalContent: false,
+    });
+    if (!("id" in created)) throw new Error(created.errors.join("\n"));
+    await service.setEnabled(requester, created.id, false);
+    await service.setEnabled(requester, created.id, true);
+    await service.update(
+      requester,
+      created.id,
+      created.revision,
+      manualSpec(),
+      {
+        afterExternalContent: false,
+      },
+    );
+    await service.delete(requester, created.id);
+    expect(service.pendingApprovals()).toEqual([]);
+    expect(await service.list(PROJECT_ID)).toEqual([]);
+  });
+
   it("saves nothing when the user rejects", async () => {
     const created = service.create(
       { projectId: PROJECT_ID, sessionId: "author" },

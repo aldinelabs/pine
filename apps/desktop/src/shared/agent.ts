@@ -62,9 +62,9 @@ export const UI_SESSION_READ_TOOL_NAME = "ui_session_read" as const;
 export const UI_SESSION_SEND_TOOL_NAME = "ui_session_send" as const;
 /** Stops another session's current turn, like the user pressing Stop. */
 export const UI_SESSION_STOP_TOOL_NAME = "ui_session_stop" as const;
-/** Deletes a session permanently; the user approves every call. */
+/** Deletes a session permanently; the user approves every call, except in YOLO. */
 export const UI_SESSION_DELETE_TOOL_NAME = "ui_session_delete" as const;
-/** Project management; the user approves every call, in every mode. */
+/** Project management; the user approves every call, except in YOLO. */
 export const UI_PROJECT_CREATE_TOOL_NAME = "ui_project_create" as const;
 export const UI_PROJECT_UPDATE_TOOL_NAME = "ui_project_update" as const;
 export const UI_PROJECT_DELETE_TOOL_NAME = "ui_project_delete" as const;
@@ -111,7 +111,7 @@ export const SESSION_EVENT_CHANNEL = "sessions:event" as const;
  * - `auto-approve`: let AI assess and approve operations automatically.
  * - `autonomous`: let AI review escalations without asking the user.
  * - `YOLO`: disable every Pine sandbox, folder restriction, and approval
- *   gate; expose privileged bash instead of ordinary bash.
+ *   gate, without exception; expose privileged bash instead of ordinary bash.
  */
 export type PineApprovalMode =
   "let-me-review" | "auto-approve" | "autonomous" | "YOLO";

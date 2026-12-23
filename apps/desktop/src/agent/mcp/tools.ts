@@ -33,8 +33,9 @@ export interface McpAuthoringOptions {
   activated(): void;
   call: McpHostCall;
   /**
-   * Ask the user, whatever the approval mode: a server runs a program or
-   * reaches a service with the user's credentials outside Pine's sandbox.
+   * Ask the user in every approval mode but YOLO, never a reviewer: a server
+   * runs a program or reaches a service with the user's credentials outside
+   * Pine's sandbox.
    */
   requestApproval(input: {
     toolCallId: string;
@@ -232,7 +233,7 @@ function createDefinitions(
       name: MCP_CONFIG_SAVE_TOOL_NAME,
       label: "Save MCP Server",
       description:
-        "Add an MCP server, or replace the one with the same name in the same scope. The user approves every save, in every permission mode, because a server runs a program or reaches a service with the user's credentials outside Pine's sandbox; the call waits for that decision. Pine reloads MCP connections after this run ends, so the server's tools are available from the user's next message.",
+        "Add an MCP server, or replace the one with the same name in the same scope. Unless the permission mode is YOLO, the user approves every save, because a server runs a program or reaches a service with the user's credentials outside Pine's sandbox; the call waits for that decision. Pine reloads MCP connections after this run ends, so the server's tools are available from the user's next message.",
       parameters: saveParams,
       prepareArguments: (args) => args as Static<typeof saveParams>,
       executionMode: "sequential",
@@ -289,7 +290,7 @@ function createDefinitions(
       name: MCP_CONFIG_SET_ENABLED_TOOL_NAME,
       label: "Enable or Disable MCP Server",
       description:
-        "Disable an MCP server while keeping its definition, or enable it again. Enabling needs the user's approval; the call waits for that decision. The change takes effect from the user's next message.",
+        "Disable an MCP server while keeping its definition, or enable it again. Unless the permission mode is YOLO, enabling needs the user's approval; the call waits for that decision. The change takes effect from the user's next message.",
       parameters: enableParams,
       prepareArguments: (args) => args as Static<typeof enableParams>,
       executionMode: "sequential",

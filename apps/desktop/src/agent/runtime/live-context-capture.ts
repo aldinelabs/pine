@@ -1,7 +1,7 @@
 /**
  * `live_context_capture`: the agent starts, pauses, resumes or stops Live
  * Context for its own conversation. Starting listens to the room, so it
- * always asks the user on Pine's approval card, whatever the approval mode;
+ * asks the user on Pine's approval card in every approval mode but YOLO;
  * pausing and stopping only take capture away and need no approval. The
  * definition is static, like `read_live_transcript`, so the tool list never
  * changes with capture. See docs/live-context.md §7.5.
@@ -35,7 +35,7 @@ export interface LiveContextCaptureToolOptions {
   call(
     operation: LiveContextCaptureOperation,
   ): Promise<LiveContextCaptureResult>;
-  /** Pine's approval card, shown in every approval mode. */
+  /** Pine's approval card, shown in every approval mode but YOLO. */
   requestApproval(
     request: Omit<UserApprovalRequest, "trigger">,
   ): Promise<GateDecision>;

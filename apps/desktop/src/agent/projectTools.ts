@@ -180,10 +180,10 @@ export function createProjectToolDefinitions(
     name: UI_PROJECT_CREATE_TOOL_NAME,
     label: "Create Project",
     description:
-      "Create a Pine project from folders on disk, optionally with an icon and accent color. Pine asks the user to confirm every project change, so call it directly when the user asks for a project instead of asking in plain text first. You can set the icon and accent color yourself; do not send the user to Edit Project for that.",
+      "Create a Pine project from folders on disk, optionally with an icon and accent color. Unless the permission mode is YOLO, Pine asks the user to confirm every project change, so call it directly when the user asks for a project instead of asking in plain text first. You can set the icon and accent color yourself; do not send the user to Edit Project for that.",
     promptSnippet: `Use ${UI_PROJECT_CREATE_TOOL_NAME}, ${UI_PROJECT_UPDATE_TOOL_NAME} or ${UI_PROJECT_DELETE_TOOL_NAME} when the user asks to create, change or delete a Pine project, including its icon and accent color`,
     promptGuidelines: [
-      "Pine asks the user to confirm every project change, so call the tool directly instead of asking in plain text first.",
+      "Unless the permission mode is YOLO, Pine asks the user to confirm every project change, so call the tool directly instead of asking in plain text first.",
       `You can set a project's icon and accent color yourself with these tools; do not send the user to Edit Project for that. When the user asks you to choose, pick an icon that fits the project's purpose and an accent color that differs from the other projects (see ${UI_PROJECT_LIST_TOOL_NAME}). Otherwise leave them out when creating a project.`,
     ],
     parameters: createParams,
@@ -265,7 +265,7 @@ export function createProjectToolDefinitions(
     name: UI_PROJECT_UPDATE_TOOL_NAME,
     label: "Edit Project",
     description:
-      "Rename a Pine project, change its folders, or change its icon or accent color. Pine asks the user to confirm. Changing the folders or the name restarts the project's sessions, so for this session's own project those changes apply after this reply ends; an icon or accent color change applies at once without restarting anything.",
+      "Rename a Pine project, change its folders, or change its icon or accent color. Unless the permission mode is YOLO, Pine asks the user to confirm. Changing the folders or the name restarts the project's sessions, so for this session's own project those changes apply after this reply ends; an icon or accent color change applies at once without restarting anything.",
     parameters: updateParams,
     prepareArguments: (args) => args as Static<typeof updateParams>,
     executionMode: "sequential",
@@ -362,7 +362,7 @@ export function createProjectToolDefinitions(
     name: UI_PROJECT_DELETE_TOOL_NAME,
     label: "Delete Project",
     description:
-      "Permanently delete a Pine project and all of its sessions. Its folders and files on disk are kept. Pine asks the user to confirm. This session's own project cannot be deleted.",
+      "Permanently delete a Pine project and all of its sessions. Its folders and files on disk are kept. Unless the permission mode is YOLO, Pine asks the user to confirm. This session's own project cannot be deleted.",
     parameters: deleteParams,
     prepareArguments: (args) => args as Static<typeof deleteParams>,
     executionMode: "sequential",
