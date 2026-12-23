@@ -613,8 +613,9 @@ From top to bottom:
    to its content, up to the available width; a lone card is not stretched to
    fill the conversation. When both cards compete for room, space is reserved
    for each and long labels truncate rather than crowding out the other card.
-   On a phone the cards keep their content width and the row scrolls
-   horizontally when together they exceed the width. Swiping across the row
+   On a phone a card is never wider than the screen and long labels truncate;
+   with both cards, the row scrolls horizontally when together they exceed the
+   width, and the edge of the next card stays in view. Swiping across the row
    keeps the cards in place; vertical gestures scroll the transcript. The
    row leaves room around the card edges so their outlines stay visible.
    - Todos: progress of the agent's task list, one line per task with its

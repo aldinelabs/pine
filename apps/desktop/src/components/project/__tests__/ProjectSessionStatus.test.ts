@@ -238,7 +238,26 @@ it("keeps card content widths and scrolls the row on a phone", () => {
     const slot = wrapper.get(`[data-testid=project-${name}-card-slot]`);
     expect(slot.classes()).toContain("max-sm:flex-none");
     expect(slot.classes()).toContain("max-sm:min-w-0");
+    expect(slot.classes()).toContain("max-sm:max-w-[calc(100cqw-3rem)]");
   }
+});
+
+it("keeps the gap above the cards on a phone", () => {
+  const wrapper = mountCard({ nextId: 2, tasks: [task(1, "pending")] });
+  const row = wrapper.get("[data-testid=project-status-card-row]").classes();
+  expect(row.some((name) => name.startsWith("pt-"))).toBe(true);
+  // A phone padding on every side would override it.
+  expect(row.filter((name) => /^max-sm:(p|pt|py)-/.test(name))).toEqual([]);
+});
+
+it("keeps a lone card within the width of a phone", () => {
+  const wrapper = mountCard({ nextId: 2, tasks: [task(1, "pending")] });
+  expect(
+    wrapper.get("[data-testid=project-status-card-scroll]").classes(),
+  ).toContain("max-sm:@container");
+  expect(
+    wrapper.get("[data-testid=project-todo-card-slot]").classes(),
+  ).toContain("max-sm:max-w-[calc(100cqw-0.5rem)]");
 });
 
 it("shows background processes alone once the todos are done", () => {

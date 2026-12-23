@@ -36,6 +36,12 @@ const hasTodos = computed(() =>
   ),
 );
 const hasTasks = computed(() => tasks.value.length > 0);
+/** A lone card fits the row inside its padding; of two, the next one peeks in. */
+const phoneWidth = computed(() =>
+  hasTodos.value && hasTasks.value
+    ? "max-sm:max-w-[calc(100cqw-3rem)]"
+    : "max-sm:max-w-[calc(100cqw-0.5rem)]",
+);
 </script>
 
 <template>
@@ -50,18 +56,19 @@ const hasTasks = computed(() => tasks.value.length > 0);
       data-testid="project-session-status"
       class="flex flex-col justify-end"
     >
-      <!-- On a phone the cards keep their content width and the row scrolls
-           horizontally with an edge fade, instead of squeezing either card. -->
+      <!-- On a phone the cards keep their content width, at most the
+           screen's, and the row scrolls horizontally instead of squeezing
+           either card. -->
       <div
         data-testid="project-status-card-scroll"
-        class="max-sm:pointer-events-auto max-sm:-mx-1 max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:no-scrollbar"
+        class="max-sm:@container max-sm:pointer-events-auto max-sm:-mx-1 max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:no-scrollbar"
       >
         <div
           data-testid="project-status-card-row"
           :class="
             cn(
               'flex w-fit max-w-full items-stretch gap-3',
-              'max-sm:min-w-full max-sm:max-w-none max-sm:p-1',
+              'max-sm:min-w-full max-sm:max-w-none max-sm:px-1 max-sm:pb-1',
               props.topGap === false ? 'pt-3' : 'pt-8',
             )
           "
@@ -71,6 +78,7 @@ const hasTasks = computed(() => tasks.value.length > 0);
               v-if="hasTodos"
               data-testid="project-todo-card-slot"
               class="pointer-events-auto flex min-w-[30%] flex-auto max-sm:min-w-0 max-sm:flex-none"
+              :class="phoneWidth"
             >
               <ProjectTodoCard
                 :todos="todos"
@@ -84,6 +92,7 @@ const hasTasks = computed(() => tasks.value.length > 0);
               v-if="hasTasks"
               data-testid="project-background-task-card-slot"
               class="pointer-events-auto flex min-w-[30%] flex-auto max-sm:min-w-0 max-sm:flex-none"
+              :class="phoneWidth"
             >
               <ProjectBackgroundTaskCard />
             </div>
