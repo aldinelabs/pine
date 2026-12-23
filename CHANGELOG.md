@@ -9,14 +9,24 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-12-23
+
+> **Highlights**: type `/` in the message box to run common actions; YOLO no longer asks about anything; Skills kept in `~/.agents/skills` now work.
+
 ### Added
 
 - **Slash commands**: type `/` at the start of the message box for a list of commands, and keep typing to narrow it. They cover the session (`/compact`, `/stop`, `/rename`, `/export`, `/side`), the message (`/model`, `/effort`, `/mode`, `/attach`) and the rest of Pine (`/new`, `/search`, `/skills`, `/mcp`, `/settings` and more). Most take what comes after them: `/btw` with a question asks it in a side chat right away, `/compact` with a few words says what the summary should focus on, `/new` with a message starts a session with it, `/search` with words looks for them, and `/skills`, `/mcp`, `/memory`, `/automations`, `/usage`, `/help` and `/settings` followed by a space list what you can open directly. They work on a phone too.
+
+### Changed
+
+- **YOLO asks for nothing**: adding an MCP server, saving an automation, deleting a session, changing a project, moving a session to another project and starting Live Context still asked in YOLO. They now go ahead.
+- **A quick look before installing from outside**: before the agent installs a Skill, an MCP server or a package from elsewhere, it skims the content for prompt injection and malicious instructions. It goes on when nothing looks wrong, and stops to tell you when something does.
 
 ### Fixed
 
 - Skills outside Pine, such as those in `~/.agents/skills`, were offered to the agent but often failed to load with “Skill was not found”.
 - On a Mac, the agent could not find commands that only `.zshrc` puts on the path, such as those in `~/.local/bin`.
+- On a phone, status cards such as the to-do list ran past the right edge of the screen when their content was long.
 
 ## [0.41.0] - 2026-12-23
 
