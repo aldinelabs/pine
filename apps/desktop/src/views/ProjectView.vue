@@ -7,6 +7,7 @@ import {
   computed,
   onBeforeUnmount,
   onMounted,
+  provide,
   ref,
   useTemplateRef,
   watch,
@@ -47,6 +48,7 @@ import { useProjectSidebarVisibilityStore } from "@/stores/projectSidebarVisibil
 import { useFrozenWindowResize } from "@/composables/useFrozenWindowResize";
 import { useWorkbenchWindowResize } from "@/composables/useWorkbenchWindowResize";
 import { useWindowEdgeTransitionDelay } from "@/composables/useWindowEdgeTransitionDelay";
+import { WINDOW_COMMANDS_KEY } from "@/composables/useSessionCommands";
 import { useWorkbenchEvents } from "@/composables/useWorkbenchEvents";
 import { useContentTabNavigation } from "@/composables/useContentTabNavigation";
 import type { PineAuthoringTarget } from "@/shared/sessionMutators";
@@ -410,6 +412,16 @@ const sidebarShortcuts: Record<string, () => void> = {
   "/": () => (isMcpManagerOpen.value = true),
   u: () => automations.open(),
 };
+// The same dialogs from the composer's slash commands.
+provide(WINDOW_COMMANDS_KEY, {
+  automations: () => automations.open(),
+  mcp: () => (isMcpManagerOpen.value = true),
+  memory: () => (isMemoryManagerOpen.value = true),
+  search: () => (isSessionSearchOpen.value = true),
+  settings: () => preferencesDialog.value?.open(),
+  skills: () => (isSkillManagerOpen.value = true),
+  usage: () => (isUsageOpen.value = true),
+});
 onKeyStroke(Object.keys(sidebarShortcuts), (event) => {
   if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey)
     return;

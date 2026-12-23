@@ -694,6 +694,28 @@ From top to bottom:
      or the Steer response equivalents while the agent works. In a new
      session with no project, typing `@`
      chooses the project.
+   - Slash commands: typing `/` first in the text box lists commands above it;
+     typing on narrows the list by name or by what the command is called in
+     the interface language. Up / Down choose, Enter or a click runs, Tab
+     fills in the name, Esc closes the list and keeps the text as an ordinary
+     message. A command is never sent to the agent, and attachments and
+     quotes stay in the composer. Other text that starts with `/`, such as a
+     path, is sent as a message.
+     - Session: `/compact` (Compact context now), `/stop`, `/rename` (opens
+       the Rename dialog, or `/rename new name` renames at once), `/export`,
+       `/side` (side chat).
+     - Message: `/model`, `/effort`, `/mode` (approval mode) and `/attach`
+       each open a second list with the choices and a check on the current
+       one; more text filters it, and `/model` then searches every model of
+       the connected providers. Choosing works as in the menus below the text
+       box, with the same confirmations.
+     - Pine: `/new`, `/search`, `/orchestrator`, `/automations`, `/skills`,
+       `/mcp`, `/memory`, `/usage`, `/help` (Guides), `/settings`.
+     - What cannot run now is left out of the full list. Typing its name shows
+       it greyed out with the reason, such as `/compact` while the agent
+       works or before the first message.
+     - The Orchestrator's composer has no `/compact`, `/rename`, `/side` or
+       `/orchestrator`; the quick composer has only the Message commands.
    - Dictate (the Mac app on macOS 26 or later, in every interface language
      but Russian): a microphone button in place of Send and Steer response,
      which stay on Enter; its tooltip lists "Dictate ⌘ D" and those keys. Cmd+D
@@ -2213,6 +2235,8 @@ and Quit Pine. Quitting from the menu is the way to stop automations, Remote Con
   other text fields); Esc also stops it
 - Tab or → in an empty composer showing a reply suggestion: use the
   suggestion
+- `/` first in the composer: list slash commands; Up / Down choose, Enter
+  runs, Tab fills in the name, Esc closes the list
 - Composer text box: Enter sends and scrolls the conversation smoothly to
   the new message; Option+Enter (Alt+Enter) sends without moving the
   conversation; Shift+Enter starts a new line

@@ -82,6 +82,7 @@ import ProjectSessionComposer from "./ProjectSessionComposer.vue";
 import ProjectSessionStatus from "./ProjectSessionStatus.vue";
 import ProjectStagedSteering from "./ProjectStagedSteering.vue";
 import ProjectTitleSuggestion from "./ProjectTitleSuggestion.vue";
+import SessionRenameDialog from "@/components/sessions/SessionRenameDialog.vue";
 import ProjectSessionHints from "./ProjectSessionHints.vue";
 import ProjectSessionWheels from "./ProjectSessionWheels.vue";
 import ProjectTranscriptMessage from "./ProjectTranscriptMessage.vue";
@@ -94,6 +95,7 @@ import { OCTAVO_ACCOUNT_PROVIDER_ID } from "@/shared/octavo";
 import { isAwaitingFirstResponse } from "@/lib/sessionStatus";
 import type { TranscriptSelection } from "@/lib/transcriptSelection";
 import { useCacheLoss } from "@/composables/useCacheLoss";
+import { useSessionCommands } from "@/composables/useSessionCommands";
 import { useSideChat } from "@/composables/useSideChat";
 import { useSideChatHighlights } from "@/composables/useSideChatHighlights";
 import { useSideChatStore } from "@/stores/sideChat";
@@ -1094,6 +1096,16 @@ function abort(): void {
   });
 }
 
+const sessionCommands = useSessionCommands({
+  projectId: () => props.projectId,
+  session: () => tabState.value?.summary,
+  sessionId: () => props.sessionId,
+  isAssistant: () => isAssistant.value,
+  isRunning: () => isRunning.value,
+  abort,
+});
+const { isRenameOpen } = sessionCommands;
+
 const NO_HIDDEN_TODOS: ReadonlySet<number> = new Set();
 
 /** Esc already belongs to whatever dialog, menu, or list is open. */
@@ -1483,6 +1495,8 @@ async function handleDrop(event: DragEvent): Promise<void> {
         :session-id="props.sessionId"
         :cache-loss="cacheLoss"
         :assistant="isAssistant"
+        :commands="sessionCommands.commands.value"
+        @command="sessionCommands.run"
         @scroll-wheel="(event, wheel) => wheels?.scroll(event, wheel)"
         @select-project="selectDraftProject"
         @remove-authoring="removeDraftAuthoring"
@@ -1493,6 +1507,11 @@ async function handleDrop(event: DragEvent): Promise<void> {
           (message: string, options?: { holdView?: boolean }) =>
             submit(message, options)
         "
+      />
+
+      <SessionRenameDialog
+        v-model:open="isRenameOpen"
+        :session="tabState?.summary ?? null"
       />
 
       <Empty

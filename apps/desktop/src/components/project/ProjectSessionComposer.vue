@@ -17,7 +17,6 @@ import {
   SquareIcon,
 } from "@lucide/vue";
 import { refAutoReset, useEventListener, useMediaQuery } from "@vueuse/core";
-import { storeToRefs } from "pinia";
 import {
   computed,
   nextTick,
@@ -26,6 +25,7 @@ import {
   ref,
   shallowRef,
   useId,
+  useTemplateRef,
   watch,
 } from "vue";
 import { useI18n } from "vue-i18n";
@@ -50,6 +50,7 @@ import SessionSearchOverlay from "@/components/sessions/SessionSearchOverlay.vue
 import ContextUsageIndicator from "@/components/project/ContextUsageIndicator.vue";
 import ProjectTargetPicker from "@/components/project/ProjectTargetPicker.vue";
 import ProjectNameChooserList from "@/components/project/ProjectNameChooserList.vue";
+import ProjectCommandMenu from "@/components/project/ProjectCommandMenu.vue";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -90,6 +91,16 @@ import {
   approvalModeColorClasses,
   useApprovalModes,
 } from "@/composables/useApprovalModes";
+import {
+  ATTACH_OPTION_ICONS,
+  useComposerCommands,
+  type CommandOptions,
+} from "@/composables/useComposerCommands";
+import type {
+  ComposerCommandName,
+  ComposerHostCommand,
+  ComposerHostCommandName,
+} from "@/lib/composerCommands";
 import { useModelMenu } from "@/composables/useModelMenu";
 import type { SessionWheel } from "@/composables/useSessionWheels";
 import { useDictation } from "@/composables/useDictation";
@@ -152,6 +163,8 @@ import { useYoloConfirmationStore } from "@/stores/yoloConfirmation";
 
 const emit = defineEmits<{
   abort: [];
+  /** One of `commands` was run from the slash command menu. */
+  command: [name: ComposerHostCommandName, argument: string];
   /**
    * Backspace or \ in an empty message, or the context's remove button,
    * while there is context to drop.
@@ -227,6 +240,8 @@ const props = withDefaults(
     assistant?: boolean;
     /** The floating composer can send to the Assistant as well. */
     assistantTarget?: boolean;
+    /** Slash commands the parent runs, besides the composer's own. */
+    commands?: readonly ComposerHostCommand[];
   }>(),
   {
     context: () => [],
@@ -234,6 +249,7 @@ const props = withDefaults(
     contextAnimates: true,
     rowsAnimate: true,
     authoring: () => [],
+    commands: () => [],
     isRunning: false,
   },
 );
@@ -247,7 +263,6 @@ const providerName = useProviderName();
 const showShortcutHints = useShortcutHints();
 const isWeb = isWebClient();
 const modelsStore = useModelsStore();
-const { featuredModels } = storeToRefs(modelsStore);
 const selection = computed(() => modelsStore.selectionFor(props.sessionId));
 const selectedModel = computed(() =>
   modelsStore.selectedModelFor(props.sessionId),
@@ -1253,6 +1268,10 @@ function submitMessage(options?: {
 }): void {
   if (isRewriting.value) return;
   if (finishDictationThen(() => submitMessage(options))) return;
+  if (slashCommands.takeSubmit()) {
+    focus();
+    return;
+  }
   const normalizedMessage = message.value.trim();
   if (
     !normalizedMessage &&
@@ -1480,6 +1499,7 @@ function handleKeydown(event: KeyboardEvent): void {
     handleChooserKeydown(event);
     return;
   }
+  if (isCommandMenuOpen.value && handleCommandKeydown(event)) return;
   if (
     hasContext.value &&
     message.value === "" &&
@@ -1541,8 +1561,12 @@ const { groups: modelMenuGroups } = useModelMenu(() => props.sessionId);
 
 function selectFeaturedModel(value: unknown): void {
   if (typeof value !== "string") return;
-  const model = featuredModels.value.find(
-    (candidate) => pineModelKey(candidate) === value,
+  selectModelByKey(value);
+}
+
+function selectModelByKey(key: string): void {
+  const model = modelsStore.availableModels.find(
+    (candidate) => pineModelKey(candidate) === key,
   );
   if (!model) return;
   void confirmModel(model).then((confirmed) => {
@@ -1582,6 +1606,185 @@ function openModelPicker(): void {
   window.setTimeout(() => {
     isModelPickerOpen.value = true;
   });
+}
+
+/*
+ * Slash commands: a message starting with "/" lists them over the text box.
+ * Those about the message are run here; the parent runs the ones it passed
+ * in `commands`.
+ */
+const commandListId = `${messageId}-commands`;
+const commandMenu = useTemplateRef("commandMenu");
+const highlightedCommandId = ref<string>();
+const BROWSE_MODELS = "browse-models";
+const modelOption = (model: PineModelDescriptor) => ({
+  value: pineModelKey(model),
+  label: model.name,
+  description: providerName(model.providerId, model.providerName),
+  checked:
+    selectedModel.value !== undefined &&
+    pineModelKey(model) === pineModelKey(selectedModel.value),
+});
+
+function commandOptions(name: ComposerCommandName): CommandOptions {
+  switch (name) {
+    case "model":
+      return {
+        items: modelMenuGroups.value
+          .flatMap((group) => group.models)
+          .map(modelOption),
+        searchable: modelsStore.availableModels.map(modelOption),
+        last: {
+          value: BROWSE_MODELS,
+          label: t("models.picker.browse"),
+          icon: SearchIcon,
+        },
+      };
+    case "effort":
+      return {
+        items: thinkingLevels.value.map((level) => ({
+          value: level,
+          label: t(`models.thinkingLevels.${level}`),
+          colorClass: thinkingLevelTextClass(level),
+          checked: level === selection.value?.thinkingLevel,
+        })),
+      };
+    case "mode":
+      return {
+        items: approvalModes.value.map((mode) => ({
+          ...mode,
+          colorClass: approvalModeColorClasses[mode.value],
+          checked: mode.value === approvalMode.value,
+        })),
+      };
+    case "attach":
+      return {
+        items: [
+          {
+            value: "file",
+            label: t("project.composer.addFile"),
+            icon: ATTACH_OPTION_ICONS.file,
+          },
+          ...(isWeb
+            ? []
+            : [
+                {
+                  value: "folder",
+                  label: t("project.composer.addFolder"),
+                  icon: ATTACH_OPTION_ICONS.folder,
+                },
+              ]),
+          {
+            value: "session",
+            label: t("project.composer.addSession"),
+            icon: ATTACH_OPTION_ICONS.session,
+          },
+        ],
+      };
+    default:
+      return { items: [] };
+  }
+}
+
+function runCommand(name: ComposerCommandName, argument: string): void {
+  switch (name) {
+    case "model":
+      if (argument === BROWSE_MODELS) openModelPicker();
+      else selectModelByKey(argument);
+      return;
+    case "effort": {
+      const level = thinkingLevels.value.find((item) => item === argument);
+      if (level) updateThinkingLevel(level);
+      return;
+    }
+    case "mode":
+      selectApprovalMode(argument);
+      return;
+    case "attach":
+      if (argument === "session") openSessionPicker();
+      else void pickAttachments(argument === "folder" ? "directory" : "file");
+      return;
+    default:
+      emit("command", name, argument);
+  }
+}
+
+const slashCommands = useComposerCommands({
+  message,
+  enabled: () =>
+    !isMentioning.value &&
+    !committingProject.value &&
+    !isDictating.value &&
+    !isRewriting.value,
+  hostCommands: () => props.commands,
+  unavailable: (name) =>
+    name === "effort" && thinkingLevels.value.length < 2
+      ? t("project.composer.commands.noEffort")
+      : undefined,
+  optionsFor: commandOptions,
+  run: runCommand,
+});
+const isCommandMenuOpen = computed(
+  () =>
+    slashCommands.menu.value !== undefined &&
+    isInputFocused.value &&
+    Boolean(props.isActive),
+);
+/** The popover over the text box keeps its last list while it closes. */
+const showsCommandMenu = ref(false);
+watch([isCommandMenuOpen, isChooserOpen], ([commands, chooser]) => {
+  if (commands || chooser) showsCommandMenu.value = commands;
+});
+const listInputAttrs = computed(() =>
+  isCommandMenuOpen.value
+    ? {
+        role: "combobox",
+        "aria-autocomplete": "list" as const,
+        "aria-expanded": true,
+        "aria-controls": commandListId,
+        "aria-activedescendant": highlightedCommandId.value,
+      }
+    : chooserInputAttrs.value,
+);
+
+function chooseCommand(value: string): void {
+  slashCommands.choose(value);
+  focus();
+}
+
+/** The menu's keys; false leaves the key to the text box. */
+function handleCommandKeydown(event: KeyboardEvent): boolean {
+  if (event.isComposing) return false;
+  const isPlain =
+    !event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey;
+  switch (event.key) {
+    case "ArrowDown":
+    case "ArrowUp":
+      if (!isPlain) return false;
+      commandMenu.value?.navigate(event);
+      break;
+    case "Enter": {
+      // Shift+Enter still starts a new line, which makes it a message.
+      if (event.shiftKey) return false;
+      const value = commandMenu.value?.highlighted();
+      if (value && !event.repeat) chooseCommand(value);
+      break;
+    }
+    case "Tab": {
+      if (!isPlain) return false;
+      const value = commandMenu.value?.highlighted();
+      if (value) slashCommands.complete(value);
+      break;
+    }
+    case "Escape":
+      slashCommands.dismiss();
+      break;
+    default:
+      return false;
+  }
+  event.preventDefault();
+  event.stopPropagation();
+  return true;
 }
 
 function handleRootSubmit(event: Event): void {
@@ -1630,7 +1833,7 @@ function handleRootSubmit(event: Event): void {
       :approval="props.pendingAutomationApproval"
     />
     <template v-else>
-      <Popover :open="isChooserOpen">
+      <Popover :open="isChooserOpen || isCommandMenuOpen">
         <PopoverAnchor as-child>
           <InputGroup
             class="session-composer-control flex-col items-stretch min-h-[var(--session-composer-control-height)] rounded-[var(--session-composer-control-radius)] has-[textarea]:rounded-[var(--session-composer-control-radius)]"
@@ -1758,7 +1961,7 @@ function handleRootSubmit(event: Event): void {
                   :id="messageId"
                   ref="messageInput"
                   v-model="message"
-                  v-bind="chooserInputAttrs"
+                  v-bind="listInputAttrs"
                   :disabled="isRewriting"
                   :aria-busy="isRewriting || undefined"
                   :class="{
@@ -2022,11 +2225,27 @@ function handleRootSubmit(event: Event): void {
           side="top"
           align="start"
           :side-offset="8"
-          class="w-72 p-1.5"
+          :class="
+            showsCommandMenu
+              ? 'w-(--reka-popover-trigger-width) gap-0 p-0'
+              : 'w-72 p-1.5'
+          "
           @open-auto-focus.prevent
           @close-auto-focus.prevent
         >
+          <ProjectCommandMenu
+            v-if="showsCommandMenu"
+            ref="commandMenu"
+            :list-id="commandListId"
+            :groups="slashCommands.shownMenu.value.groups"
+            :start="slashCommands.shownMenu.value.start"
+            :completes="slashCommands.shownMenu.value.completes"
+            :empty-text="t('project.composer.commands.noOptions')"
+            @highlight="highlightedCommandId = $event"
+            @select="chooseCommand"
+          />
           <ProjectNameChooserList
+            v-else
             :list-id="chooserListId"
             :matches="projectMatches"
             :highlighted="highlightedIndex"

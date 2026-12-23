@@ -1985,6 +1985,22 @@ export default {
       chooseProjectHint: "선택",
       skipProjectHint: "닫기",
       noProjectMatches: "일치하는 프로젝트가 없습니다",
+      commands: {
+        label: "명령",
+        mode: "승인 모드",
+        run: "실행",
+        complete: "자동 완성",
+        noOptions: "일치하는 옵션이 없습니다",
+        needsConversation: "첫 메시지를 보낸 뒤 사용 가능",
+        whileRunning: "응답이 끝난 뒤 사용 가능",
+        notRunning: "진행 중인 응답 없음",
+        noEffort: "이 모델에서는 조정할 수 없음",
+        groups: {
+          session: "세션",
+          message: "메시지",
+          pine: "Pine",
+        },
+      },
       label: "세션 메시지",
       placeholder: "작업을 설명하거나 필요한 내용을 구체적으로 알려 주세요…",
       draftPlaceholder:

@@ -2013,6 +2013,22 @@ export default {
       chooseProjectHint: "выбрать",
       skipProjectHint: "закрыть",
       noProjectMatches: "Подходящих проектов нет",
+      commands: {
+        label: "Команды",
+        mode: "Режим одобрения",
+        run: "выполнить",
+        complete: "дополнить",
+        noOptions: "Подходящих вариантов нет",
+        needsConversation: "доступно после первого сообщения",
+        whileRunning: "доступно после завершения ответа",
+        notRunning: "сейчас нет ответа",
+        noEffort: "не настраивается для этой модели",
+        groups: {
+          session: "Сеанс",
+          message: "Сообщение",
+          pine: "Pine",
+        },
+      },
       label: "Сообщение сеанса",
       placeholder: "Опишите задачу или уточните, что вам нужно…",
       draftPlaceholder:

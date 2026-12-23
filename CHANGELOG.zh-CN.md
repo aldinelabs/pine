@@ -8,6 +8,10 @@ English version: [CHANGELOG.md](./CHANGELOG.md).
 
 ## [Unreleased]
 
+### 新增
+
+- **斜杠指令**：在输入框开头输入 `/` 会列出指令，继续输入可以筛选。指令包括会话操作（`/compact`、`/stop`、`/rename`、`/export`、`/side`）、消息设置（`/model`、`/effort`、`/mode`、`/attach`）和 Pine 的其他功能（`/new`、`/search`、`/skills`、`/mcp`、`/settings` 等）。中文输入法打出的 `、` 也能唤出，手机上同样可用。
+
 ## [0.41.0] - 2026-12-23
 
 > **本次重点**：新建对话和输入框焕然一新，滚动或轻扫就能切换模型和审批模式；新增“使用情况”，所有模型花了多少一目了然；设置可以从头滚到底；Octavo 新增 Max 套餐，并且只通过 Aldine 账户使用。

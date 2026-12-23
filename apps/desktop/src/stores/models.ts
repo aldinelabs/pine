@@ -343,6 +343,10 @@ export const useModelsStore = defineStore("models", () => {
           .map((model) => [pineModelKey(model), model]),
       ),
   );
+  /** Every model of a connected provider that a conversation can use. */
+  const availableModels = computed(() => [
+    ...availableModelsByKey.value.values(),
+  ]);
   const favoriteModels = computed(() =>
     favoriteModelKeys.value.flatMap((key) => {
       const model = availableModelsByKey.value.get(key);
@@ -356,7 +360,7 @@ export const useModelsStore = defineStore("models", () => {
     }),
   );
   const octavoModels = computed(() =>
-    [...availableModelsByKey.value.values()].filter(({ providerId }) =>
+    availableModels.value.filter(({ providerId }) =>
       isOctavoProvider(providerId),
     ),
   );
@@ -733,6 +737,7 @@ export const useModelsStore = defineStore("models", () => {
     connectAuthEvents,
     favoriteModels,
     favoriteModelKeysSnapshot,
+    availableModels,
     featuredModels,
     decisionsModels,
     effectiveDecisions,

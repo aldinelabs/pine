@@ -2010,6 +2010,22 @@ export default {
       chooseProjectHint: "選択",
       skipProjectHint: "閉じる",
       noProjectMatches: "一致するプロジェクトがありません",
+      commands: {
+        label: "コマンド",
+        mode: "承認モード",
+        run: "実行",
+        complete: "補完",
+        noOptions: "一致する項目がありません",
+        needsConversation: "最初のメッセージの送信後に使えます",
+        whileRunning: "応答が終わると使えます",
+        notRunning: "実行中の応答はありません",
+        noEffort: "このモデルでは調整できません",
+        groups: {
+          session: "セッション",
+          message: "メッセージ",
+          pine: "Pine",
+        },
+      },
       label: "セッションのメッセージ",
       placeholder: "タスクを説明するか、必要なことを具体的に伝えてください…",
       draftPlaceholder:

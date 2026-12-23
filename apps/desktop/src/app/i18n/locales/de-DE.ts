@@ -2037,6 +2037,22 @@ export default {
       chooseProjectHint: "auswählen",
       skipProjectHint: "schließen",
       noProjectMatches: "Keine passenden Projekte",
+      commands: {
+        label: "Befehle",
+        mode: "Freigabemodus",
+        run: "ausführen",
+        complete: "vervollständigen",
+        noOptions: "Keine passenden Optionen",
+        needsConversation: "nach der ersten Nachricht verfügbar",
+        whileRunning: "nach Ende der Antwort verfügbar",
+        notRunning: "keine laufende Antwort",
+        noEffort: "bei diesem Modell nicht einstellbar",
+        groups: {
+          session: "Sitzung",
+          message: "Nachricht",
+          pine: "Pine",
+        },
+      },
       label: "Sitzungsnachricht",
       placeholder:
         "Beschreiben Sie eine Aufgabe oder präzisieren Sie, was Sie brauchen…",

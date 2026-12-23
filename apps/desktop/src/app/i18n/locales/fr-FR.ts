@@ -2032,6 +2032,22 @@ export default {
       chooseProjectHint: "choisir",
       skipProjectHint: "fermer",
       noProjectMatches: "Aucun projet correspondant",
+      commands: {
+        label: "Commandes",
+        mode: "Mode d’approbation",
+        run: "exécuter",
+        complete: "compléter",
+        noOptions: "Aucune option correspondante",
+        needsConversation: "disponible après le premier message",
+        whileRunning: "disponible une fois la réponse terminée",
+        notRunning: "aucune réponse en cours",
+        noEffort: "non réglable pour ce modèle",
+        groups: {
+          session: "Session",
+          message: "Message",
+          pine: "Pine",
+        },
+      },
       label: "Message de la session",
       placeholder: "Décrivez une tâche ou précisez ce dont vous avez besoin…",
       draftPlaceholder:

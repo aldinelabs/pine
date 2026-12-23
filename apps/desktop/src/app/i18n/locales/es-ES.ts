@@ -2026,6 +2026,22 @@ export default {
       chooseProjectHint: "elegir",
       skipProjectHint: "cerrar",
       noProjectMatches: "No hay proyectos que coincidan",
+      commands: {
+        label: "Comandos",
+        mode: "Modo de aprobación",
+        run: "ejecutar",
+        complete: "completar",
+        noOptions: "No hay opciones que coincidan",
+        needsConversation: "disponible tras el primer mensaje",
+        whileRunning: "disponible cuando termine la respuesta",
+        notRunning: "no hay ninguna respuesta en curso",
+        noEffort: "no ajustable en este modelo",
+        groups: {
+          session: "Sesión",
+          message: "Mensaje",
+          pine: "Pine",
+        },
+      },
       label: "Mensaje de la sesión",
       placeholder: "Describe una tarea o aclara lo que necesitas…",
       draftPlaceholder:
