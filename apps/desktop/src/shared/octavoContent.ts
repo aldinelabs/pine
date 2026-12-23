@@ -32,6 +32,7 @@ export const BUILT_IN_OCTAVO_CONTENT: OctavoContent = {
     { id: "free", name: "Free", paid: false, timesFree: 1 },
     { id: "plus", name: "Plus", paid: true, timesFree: 10 },
     { id: "pro", name: "Pro", paid: true, timesFree: 20 },
+    { id: "max", name: "Max", paid: true, timesFree: 40 },
   ].map((plan) => ({ ...plan, usage: null, prices: null })),
   notes: { planValue: null, planPrice: null, credits: null },
   modelNotices: {},

@@ -21,6 +21,7 @@ const LIMITS = new Map<string, OctavoPlanLimits>([
   ["free", { parallelRequests: 3, subSessions: 1 }],
   ["plus", { parallelRequests: 8, subSessions: 3 }],
   ["pro", { parallelRequests: 20, subSessions: 8 }],
+  ["max", { parallelRequests: 40, subSessions: 16 }],
 ]);
 const FRESH_FOR_MS = 10_000;
 /** How often a full line checks whether the plan has grown meanwhile. */
@@ -116,11 +117,12 @@ export class OctavoPlan {
 }
 
 /**
- * Every plan but the largest spares the allowance. One that is not listed is
- * taken for a large one.
+ * The plans below Pro spare the allowance. One that is not listed is taken for
+ * a large one.
  */
 const sparesUsage = (facts: OctavoPlanFacts, plan: string) =>
-  isFreeOctavoPlan(facts, plan) || largerOctavoPlans(facts, plan).length > 0;
+  isFreeOctavoPlan(facts, plan) ||
+  largerOctavoPlans(facts, plan).some(({ id }) => id === "pro");
 
 type ModelReference = Pick<
   UsableModels["models"][number],

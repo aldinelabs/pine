@@ -12,7 +12,7 @@ const GROWN = octavoPlanFacts({
     ...FACTS.plans.slice(0, 1),
     { id: "lite", name: "Lite", paid: true },
     ...FACTS.plans.slice(1),
-    { id: "max 2", name: "Max", paid: true },
+    { id: "ultra 2", name: "Ultra", paid: true },
   ],
   usageHints: { littleLeftPercent: 40 },
 });
@@ -63,21 +63,27 @@ describe("the text of the subscription strategy", () => {
   });
 
   it("tells the plans apart and leaves the work to the agent on each", () => {
-    const [free, plus, pro, other] = (
-      ["free", "plus", "pro", "unknown"] as const
+    const [free, plus, pro, max, other] = (
+      ["free", "plus", "pro", "max", "unknown"] as const
     ).map((plan) => strategy(usage(plan)));
-    for (const text of [free, plus, pro, other])
+    for (const text of [free, plus, pro, max, other])
       expect(text).toContain("You decide how to go about each task");
     expect(free).toContain("the smallest plan");
     expect(plus).toContain("regular work every week");
-    expect(pro).toContain("the largest plan");
+    expect(pro).toContain("regular work every week");
+    expect(max).toContain("the largest plan");
     expect(other).not.toContain("the largest plan");
   });
 
   it("offers larger plans alone, by links that Pine opens", () => {
-    expect(linkedPlans(strategy(usage("free")))).toEqual(["plus", "pro"]);
-    expect(linkedPlans(strategy(usage("plus")))).toEqual(["pro"]);
-    expect(strategy(usage("pro"))).not.toContain("Larger plans");
+    expect(linkedPlans(strategy(usage("free")))).toEqual([
+      "plus",
+      "pro",
+      "max",
+    ]);
+    expect(linkedPlans(strategy(usage("plus")))).toEqual(["pro", "max"]);
+    expect(linkedPlans(strategy(usage("pro")))).toEqual(["max"]);
+    expect(strategy(usage("max"))).not.toContain("Larger plans");
     expect(strategy(usage("unknown"))).not.toContain("Larger plans");
     expect(linkedPlans(strategy(usage("plus"), { linksWork: false }))).toEqual(
       [],
@@ -89,10 +95,15 @@ describe("the text of the subscription strategy", () => {
     expect(text).toContain("on Octavo Lite");
     expect(text).toContain("regular work every week");
     expect(text).toContain("Little of");
-    expect(text).toContain("Octavo Plus, Octavo Pro, or Octavo Max");
-    expect(linkedPlans(text)).toEqual(["plus", "pro", "max 2"]);
-    expect(linkedPlans(strategy(usage("pro"), {}, GROWN))).toEqual(["max 2"]);
-    expect(strategy(usage("max 2"), {}, GROWN)).toContain("the largest plan");
+    expect(text).toContain(
+      "Octavo Plus, Octavo Pro, Octavo Max, or Octavo Ultra",
+    );
+    expect(linkedPlans(text)).toEqual(["plus", "pro", "max", "ultra 2"]);
+    expect(linkedPlans(strategy(usage("pro"), {}, GROWN))).toEqual([
+      "max",
+      "ultra 2",
+    ]);
+    expect(strategy(usage("ultra 2"), {}, GROWN)).toContain("the largest plan");
   });
 
   it("asks for care when little is left or credits pay", () => {
@@ -133,9 +144,10 @@ it("picks Octavo's default model for sub-sessions on the smaller plans", () => {
   expect(subSessionModel(FACTS, "free", usable)).toMatchObject(flash);
   expect(subSessionModel(FACTS, "plus", usable)).toMatchObject(flash);
   expect(subSessionModel(FACTS, "pro", usable)).toMatchObject(current);
+  expect(subSessionModel(FACTS, "max", usable)).toMatchObject(current);
   expect(subSessionModel(FACTS, "unknown", usable)).toMatchObject(current);
   expect(subSessionModel(GROWN, "lite", usable)).toMatchObject(flash);
-  expect(subSessionModel(GROWN, "max 2", usable)).toMatchObject(current);
+  expect(subSessionModel(GROWN, "ultra 2", usable)).toMatchObject(current);
 });
 
 it("starts sub-sessions on a test model only from a conversation on it", () => {

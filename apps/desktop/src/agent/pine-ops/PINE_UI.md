@@ -250,7 +250,7 @@ update dialog: "New Pine version available", the download's percentage with a
 ring, "Preparing update", "Update ready to install" or "Update failed". Below
 it the Aldine Account, missing where Pine knows no account service.
 Signed in, one row with the person's picture (the first letter of their name
-when they have none or it does not load), the name, and at its end the plan (such as Free, Plus or Pro) beside a ring like the composer's context
+when they have none or it does not load), the name, and at its end the plan (such as Free, Plus, Pro or Max) beside a ring like the composer's context
 usage ring, which fills with the share of the Octavo allowance used. Pointing at
 the row shows a tooltip as wide as the row with, for each allowance, the share
 used, a bar whose line marks where even use would be by now ("Projected by
@@ -1650,16 +1650,16 @@ the user opens themselves do not pulse.
 
     - Plan: the plans, their names, usage and prices, and the notes below them
       come from Octavo and can change without an update of Pine; without a
-      connection Pine shows what it read last. This describes Free, Plus and
-      Pro, and any other plan works the same way. First the present plan ("Octavo Free", "Octavo Plus" or "Octavo Pro")
+      connection Pine shows what it read last. The plans are Free, Plus, Pro
+      and Max; this describes Plus and Pro, and any two paid plans work the same way. First the present plan (such as "Octavo Free" or "Octavo Pro")
       with a line that says when it renews, ends or changes to Plus, that the
       last payment failed, that it is paused, or that the paid plan is not
       active right now. An account with a subscription has "Manage
       subscription", which opens the payment provider's page in the browser;
       cancelling (back to Free) and replacing the payment method are done
-      there. Right below come its usage (see Usage) and then a list of Free,
-      Plus and Pro with the price a month and
-      the usage as a multiple of Free's (Plus 10x, Pro 20x), "Current plan" on
+      there. Right below come its usage (see Usage) and then a list of the
+      plans with the price a month and
+      the usage as a multiple of Free's (Plus 10x, Pro 20x, Max 40x), "Current plan" on
       the present one. Prices, here and for Usage Credits, come from Octavo
       before tax, in the currency chosen in General when there is a price set
       for it and otherwise in US dollars, never converted; the buyer's country
