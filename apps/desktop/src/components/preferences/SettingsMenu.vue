@@ -55,6 +55,7 @@ function keepInView(glide: boolean): void {
     });
 }
 
+defineExpose({ keepInView });
 onMounted(() => keepInView(false));
 watch(
   () => [props.active, props.activeChild, props.items],

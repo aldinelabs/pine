@@ -127,9 +127,13 @@ async function openSection(wrapper: VueWrapper, label: string): Promise<void> {
   await flushPromises();
 }
 
-/** The group headings of the open section. */
-function groupsOnPage(wrapper: VueWrapper): string[] {
-  return wrapper
+/** A section on the page, which holds every section at once. */
+const sectionOf = (wrapper: VueWrapper, id: string) =>
+  wrapper.get(`[data-settings-section="${id}"]`);
+
+/** The group headings of a section. */
+function groupsOnPage(wrapper: VueWrapper, id: string): string[] {
+  return sectionOf(wrapper, id)
     .findAll('[data-slot="field-legend"]')
     .map((legend) => legend.text());
 }
@@ -231,10 +235,11 @@ describe("PinePreferencesDialog", () => {
     expect(
       wrapper.find('[data-testid="remote-control-settings"]').exists(),
     ).toBe(true);
-    // Browser access no longer lives among the general settings.
-    await openSection(wrapper, "通用");
+    // Browser access does not live among the general settings.
     expect(
-      wrapper.find('[data-testid="remote-control-settings"]').exists(),
+      sectionOf(wrapper, "general")
+        .find('[data-testid="remote-control-settings"]')
+        .exists(),
     ).toBe(false);
     wrapper.unmount();
   });
@@ -388,8 +393,8 @@ describe("PinePreferencesDialog", () => {
       wrapper.findAll('[data-testid="settings-menu-entry"]');
     const current = () => wrapper.get('[aria-current="location"]').text();
     await openSection(wrapper, "通用");
-    // Opened at its top, a section is at its first group.
-    expect(current()).toBe("界面");
+    // Opened at its top, a section is marked itself.
+    expect(wrapper.find('[aria-current="location"]').exists()).toBe(false);
 
     const reading = entries().find((entry) => entry.text() === "阅读");
     await reading?.trigger("click");
@@ -402,9 +407,15 @@ describe("PinePreferencesDialog", () => {
     expect(current()).toBe("阅读");
 
     // The menu lists every group its section shows, and no other.
-    for (const section of ["通用", "外观", "模型", "智能体", "关于"]) {
-      await openSection(wrapper, section);
-      expect(groupsInMenu(wrapper)).toEqual(groupsOnPage(wrapper));
+    for (const [id, label] of [
+      ["general", "通用"],
+      ["appearance", "外观"],
+      ["models", "模型"],
+      ["agent", "智能体"],
+      ["about", "关于"],
+    ]) {
+      await openSection(wrapper, label);
+      expect(groupsInMenu(wrapper)).toEqual(groupsOnPage(wrapper, id));
     }
     wrapper.unmount();
   });
@@ -415,7 +426,7 @@ describe("PinePreferencesDialog", () => {
     await openSection(wrapper, "Octavo");
     const expectGroups = async (groups: string[]) => {
       await flushPromises();
-      expect(groupsOnPage(wrapper)).toEqual(groups);
+      expect(groupsOnPage(wrapper, "octavo")).toEqual(groups);
       expect(groupsInMenu(wrapper)).toEqual(groups);
     };
     const account = useAldineAccountStore();
@@ -505,27 +516,133 @@ describe("PinePreferencesDialog", () => {
     wrapper.unmount();
   });
 
-  it("starts each section at its top", async () => {
+  it("keeps every section on one page and builds each as it is reached", async () => {
+    const observers = new Map<Element, () => void>();
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(
+          private callback: (entries: { isIntersecting: boolean }[]) => void,
+        ) {}
+        observe(element: Element) {
+          observers.set(element, () =>
+            this.callback([{ isIntersecting: true }]),
+          );
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    try {
+      installPineApi("darwin");
+      const { wrapper } = mountDialog();
+      await flushPromises();
+      expect(
+        wrapper
+          .findAll('[data-slot="settings-section-title"]')
+          .map((title) => title.text()),
+      ).toEqual(
+        wrapper
+          .findAll('[data-testid="settings-menu-item"]')
+          .map((item) => item.text()),
+      );
+      const isBuilt = (id: string) =>
+        sectionOf(wrapper, id).find('[data-slot="field-set"]').exists();
+      expect(isBuilt("general")).toBe(true);
+      expect(isBuilt("appearance")).toBe(false);
+      expect(isBuilt("about")).toBe(false);
+
+      observers.get(sectionOf(wrapper, "appearance").element)?.();
+      await flushPromises();
+      expect(isBuilt("appearance")).toBe(true);
+      expect(isBuilt("about")).toBe(false);
+
+      // Picked in the menu, a section is there at once; the others stay.
+      await openSection(wrapper, "关于");
+      expect(isBuilt("about")).toBe(true);
+      expect(isBuilt("general")).toBe(true);
+      expect(isBuilt("agent")).toBe(false);
+      wrapper.unmount();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("marks the section and group being read as the page scrolls", async () => {
     installPineApi("darwin");
-    const { pinia, wrapper } = mountDialog();
-    vi.spyOn(useModelsStore(pinia), "load").mockResolvedValue(undefined);
-    const viewport = () =>
-      wrapper.get(
-        "[data-preferences-section-scroll] > [data-slot=scroll-area-viewport]",
-      ).element as HTMLElement;
-
-    await openSection(wrapper, "通用");
-    viewport().scrollTop = 240;
-    expect(viewport().scrollTop).toBe(240);
+    const { wrapper } = mountDialog({ attachTo: document.body });
     await openSection(wrapper, "外观");
-    expect(viewport().scrollTop).toBe(0);
+    await openSection(wrapper, "通用");
+    const viewport = wrapper.get(
+      "[data-preferences-section-scroll] > [data-slot=scroll-area-viewport]",
+    ).element as HTMLElement;
+    Object.defineProperties(viewport, {
+      scrollHeight: { configurable: true, value: 5000 },
+      clientHeight: { configurable: true, value: 500 },
+    });
+    const place = (element: Element | undefined, top: number) =>
+      vi
+        .spyOn(element as HTMLElement, "getBoundingClientRect")
+        .mockImplementation(
+          () => ({ top: top - viewport.scrollTop }) as DOMRect,
+        );
+    wrapper
+      .findAll('[data-slot="settings-section-title"]')
+      .forEach((title, index) => place(title.element, 24 + index * 400));
+    for (const [id, top] of [
+      ["general", 100],
+      ["appearance", 500],
+    ] as const)
+      sectionOf(wrapper, id)
+        .findAll('[data-slot="field-legend"]')
+        .forEach((legend, index) => place(legend.element, top + index * 80));
+    const marked = () =>
+      wrapper.findAll("nav [aria-current]").map((row) => row.text());
+    const scrollTo = async (top: number) => {
+      viewport.scrollTop = top;
+      viewport.dispatchEvent(new Event("scroll"));
+      await flushPromises();
+    };
 
-    // A section a shortcut opens starts at its top too.
-    viewport().scrollTop = 240;
-    (wrapper.vm as unknown as { open(section: string): void }).open("agent");
-    await flushPromises();
-    expect(viewport().scrollTop).toBe(0);
+    // What was picked stays marked until the user scrolls.
+    await scrollTo(560);
+    expect(marked()).toEqual(["通用"]);
+    viewport.dispatchEvent(new Event("wheel", { bubbles: true }));
+    await scrollTo(561);
+    expect(marked()).toEqual(["外观", "阅读"]);
+    await scrollTo(80);
+    expect(marked()).toEqual(["通用", "界面"]);
+    await scrollTo(0);
+    expect(marked()).toEqual(["通用"]);
     wrapper.unmount();
+  });
+
+  it("starts each section at its top on a phone", async () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({
+        matches: query === "(width < 40rem)",
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    );
+    try {
+      installPineApi("darwin");
+      const { wrapper } = mountDialog();
+      const viewport = () =>
+        wrapper.get(
+          "[data-preferences-section-scroll] > [data-slot=scroll-area-viewport]",
+        ).element as HTMLElement;
+      await openSection(wrapper, "通用");
+      expect(wrapper.findAll("[data-settings-section]")).toHaveLength(1);
+      viewport().scrollTop = 240;
+      await openSection(wrapper, "外观");
+      expect(viewport().scrollTop).toBe(0);
+      expect(wrapper.findAll("[data-settings-section]")).toHaveLength(1);
+      wrapper.unmount();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("places the decisions model after the video model and uses a help tooltip for automatic approval", async () => {
@@ -784,9 +901,8 @@ describe("PinePreferencesDialog", () => {
     installPineApi("linux");
     const { wrapper } = mountDialog();
     await openSection(wrapper, "智能体");
-    const legends = wrapper.findAll("legend").map((legend) => legend.text());
-    expect(legends).toEqual(["行为", "工具"]);
-    const sets = wrapper.findAll("fieldset");
+    expect(groupsOnPage(wrapper, "agent")).toEqual(["行为", "工具"]);
+    const sets = sectionOf(wrapper, "agent").findAll("fieldset");
     // Approval and compaction sit directly under harness features.
     expect(sets[0].text()).toContain("向 AI 提供大致位置");
     expect(sets[0].text()).toContain("上下文压缩策略");
@@ -835,7 +951,7 @@ describe("PinePreferencesDialog", () => {
     await wrapper
       .get('[data-testid="pine-web-service-button"]')
       .trigger("click");
-    const save = () => wrapper.get("form").trigger("submit");
+    const save = () => wrapper.get("form:not([data-testid])").trigger("submit");
     await save();
     expect(setWebService).not.toHaveBeenCalled();
     expect(wrapper.text()).toContain("可在 parallel.ai 获取密钥。");
@@ -876,7 +992,7 @@ describe("PinePreferencesDialog", () => {
     const input = wrapper.get<HTMLInputElement>('input[type="password"]');
     expect(input.element.value).toBe("");
     expect(input.attributes("placeholder")).toBe("已添加密钥，留空则保留");
-    await wrapper.get("form").trigger("submit");
+    await wrapper.get("form:not([data-testid])").trigger("submit");
     await vi.waitFor(() =>
       expect(setWebService).toHaveBeenCalledWith({ provider: "tinyfish" }),
     );
@@ -913,7 +1029,7 @@ describe("PinePreferencesDialog", () => {
     );
     await flushPromises();
     expect(wrapper.find('input[type="password"]').exists()).toBe(false);
-    await wrapper.get("form").trigger("submit");
+    await wrapper.get("form:not([data-testid])").trigger("submit");
     await vi.waitFor(() =>
       expect(statusText()).toBe("正在使用 Octavo by Aldine。"),
     );
@@ -929,7 +1045,7 @@ describe("PinePreferencesDialog", () => {
       "parallel",
     );
     await flushPromises();
-    await wrapper.get("form").trigger("submit");
+    await wrapper.get("form:not([data-testid])").trigger("submit");
     await vi.waitFor(() => expect(statusText()).toBe("正在使用 Parallel。"));
   });
 
@@ -1287,7 +1403,10 @@ describe("PinePreferencesDialog", () => {
       ?.vm.$emit("update:modelValue", "en-US");
     await wrapper.vm.$nextTick();
     await openSection(wrapper, "Appearance");
-    wrapper.findAllComponents(Select)[0]?.vm.$emit("update:modelValue", "dark");
+    selectLabelledBy(wrapper, "pine-appearance-setting").vm.$emit(
+      "update:modelValue",
+      "dark",
+    );
     await wrapper.vm.$nextTick();
 
     expect(i18n.global.locale.value).toBe("en-US");

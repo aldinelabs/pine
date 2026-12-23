@@ -1527,13 +1527,17 @@ the user opens themselves do not pulse.
   Appearance, User profile, Models, Octavo, Agent, Projects, Remote control,
   Multiple users, About), and under each, always listed, the groups inside it, such as
   Interface, Notifications and System under General. The groups under Octavo
-  depend on whether the user is signed in and has a key. Choosing a group scrolls
-  to it, and the menu marks the group being read as the section scrolls.
+  depend on whether the user is signed in and has a key. On the right, all
+  sections follow one another on one page in the menu's order, each under its
+  title, from General at the top to About at the bottom. The page has no
+  scroll bar: choosing a section or group in the menu goes to it, and as the
+  page scrolls the menu marks the section and group being read and scrolls
+  along to keep them in view.
   "Search settings" at
   the bottom of the menu lists matching sections and single settings in place
-  of the menu; choosing one (Enter takes the first) opens its section and
-  scrolls to the setting, and Escape or the X clears the search. A phone shows
-  a plain list of the sections first, then one section. Settings with a few fixed choices, such as
+  of the menu; choosing one (Enter takes the first) scrolls to the section or
+  setting, and Escape or the X clears the search. A phone shows
+  a plain list of the sections first, then one section at a time. Settings with a few fixed choices, such as
   color mode, are dropdowns, except in User profile, where they are buttons
   side by side. The sections:
   - General: language (dropdown), currency (follows the system region by
