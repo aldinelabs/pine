@@ -101,6 +101,7 @@ describe("ProjectEditor", () => {
     });
 
     await wrapper.get('[data-slot="project-icon-trigger"]').trigger("click");
+    await flushPromises();
     const option = document.body.querySelector<HTMLElement>(
       '[data-slot="project-icon-option"][data-icon-name="rocket"]',
     );
