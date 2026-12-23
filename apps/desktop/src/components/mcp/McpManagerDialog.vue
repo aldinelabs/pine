@@ -61,7 +61,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import type { PineMcpCatalog, PineMcpScope, PineMcpServer } from "@/shared/mcp";
 
-const props = defineProps<{ projectId: string }>();
+const props = defineProps<{
+  projectId: string;
+  /** The server to show as it opens. */
+  initial?: { name: string; scope: PineMcpScope };
+}>();
 const open = defineModel<boolean>("open", { default: false });
 const emit = defineEmits<{
   /** Start a conversation that creates one together with Pine. */
@@ -105,8 +109,14 @@ async function load(): Promise<void> {
 
 watch(
   [open, () => props.projectId],
-  ([isOpen]) => {
-    if (isOpen) void load();
+  async ([isOpen], previous) => {
+    if (!isOpen) return;
+    const target = previous?.[0] ? undefined : props.initial;
+    await load();
+    const server = catalog.value?.servers.find(
+      ({ name, scope }) => name === target?.name && scope === target.scope,
+    );
+    if (server) beginEdit(server);
   },
   { immediate: true },
 );

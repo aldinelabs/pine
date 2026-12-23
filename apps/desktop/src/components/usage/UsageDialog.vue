@@ -82,6 +82,10 @@ const emptyReport = (): Report => ({
   isLoading: false,
 });
 
+const props = defineProps<{
+  /** The range to show as it opens, instead of the one last chosen. */
+  initialRange?: UsageRange;
+}>();
 const open = defineModel<boolean>("open", { required: true });
 const { locale, t } = useI18n();
 const accountStore = useAldineAccountStore();
@@ -168,6 +172,7 @@ watch(
     // Its content is made anew each time it opens.
     isChartReady.value = false;
     if (!isOpen) return;
+    if (props.initialRange) range.value = props.initialRange;
     void load(source.value);
     void currencyStore.load();
     // For the names of the models.

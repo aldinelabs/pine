@@ -1,5 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
+import { reactive } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAppI18n, type AppLocale } from "@/app/i18n";
 import type { ComposerHostCommand } from "@/lib/composerCommands";
@@ -207,6 +208,77 @@ describe("ProjectSessionComposer slash commands", () => {
     expect(wrapper.emitted("command")).toEqual([["rename", "Trip to Kyoto"]]);
   });
 
+  it("says what the text after a command is for", async () => {
+    const { wrapper, press, type } = await mountComposer();
+    await type("/compact ");
+    expect(items()[0].textContent).toContain("摘要要重点保留的内容");
+    await type("/compact 旅馆价格");
+    await press("Enter");
+    expect(wrapper.emitted("command")).toEqual([["compact", "旅馆价格"]]);
+  });
+
+  it("offers a dialog's own things after its command, which still opens it alone", async () => {
+    const prepare = vi.fn();
+    const state = reactive({ isLoading: true, names: [] as string[] });
+    const { wrapper, input, press, type } = await mountComposer({
+      commands: [
+        {
+          name: "skills",
+          prepare,
+          options: () => ({
+            isLoading: state.isLoading,
+            items: state.names.map((name) => ({
+              value: `${name}@global`,
+              label: name,
+            })),
+          }),
+        },
+      ],
+    });
+    await type("/ski");
+    expect(prepare).not.toHaveBeenCalled();
+    await type("/skills");
+    expect(prepare).toHaveBeenCalledOnce();
+    await press("Enter");
+    expect(wrapper.emitted("command")?.at(-1)).toEqual(["skills", ""]);
+
+    // Nothing is said to be missing while the list is on its way.
+    await type("/skills pack");
+    expect(values()).toEqual(["skills"]);
+    state.names = ["packing-list", "travel-notes"];
+    state.isLoading = false;
+    await flushPromises();
+    expect(values()).toEqual(["packing-list@global"]);
+    await press("Enter");
+    expect(wrapper.emitted("command")?.at(-1)).toEqual([
+      "skills",
+      "packing-list@global",
+    ]);
+
+    await type("/skills ");
+    expect(values()).toEqual([
+      "skills",
+      "packing-list@global",
+      "travel-notes@global",
+    ]);
+    expect(highlighted()).toBe("skills");
+    await press("Enter");
+    expect(wrapper.emitted("command")?.at(-1)).toEqual(["skills", ""]);
+
+    // Send does the same as Enter.
+    await type("/skills");
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+    expect(wrapper.emitted("command")).toHaveLength(4);
+
+    await type("/skills zzz");
+    expect(document.body.textContent).toContain("没有匹配的选项");
+    await press("Enter");
+    expect(wrapper.emitted("command")).toHaveLength(4);
+    expect(wrapper.emitted("submit")).toBeUndefined();
+    expect(input.element.value).toBe("/skills zzz");
+  });
+
   it("runs a command by another name, which its row shows", async () => {
     const { wrapper, type, press } = await mountComposer({
       commands: [{ name: "side" }],
@@ -224,8 +296,10 @@ describe("ProjectSessionComposer slash commands", () => {
   });
 
   it("sends paths, unknown commands and commands with extra text as messages", async () => {
-    const { wrapper, press, type } = await mountComposer();
-    for (const text of ["/etc/hosts", "/unknown", "/compact this essay"]) {
+    const { wrapper, press, type } = await mountComposer({
+      commands: [...HOST_COMMANDS, { name: "export" }],
+    });
+    for (const text of ["/etc/hosts", "/unknown", "/export this essay"]) {
       await type(text);
       expect(items(), text).toEqual([]);
       await press("Enter");

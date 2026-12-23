@@ -78,6 +78,16 @@ const PRESENTATION: Record<
   settings: { label: "preferences.title", icon: Settings2Icon },
 };
 
+/** What the text after a command is for, shown while it is typed. */
+const TEXT_HINTS: Partial<Record<ComposerCommandName, string>> = {
+  compact: "project.composer.commands.text.compact",
+  rename: "project.composer.commands.text.rename",
+  side: "project.composer.commands.text.side",
+  new: "project.composer.commands.text.new",
+  search: "project.composer.commands.text.search",
+  orchestrator: "project.composer.commands.text.orchestrator",
+};
+
 const GROUPS: readonly ComposerCommandGroup[] = ["session", "message", "pine"];
 
 export const ATTACH_OPTION_ICONS = {
@@ -93,6 +103,8 @@ export interface CommandOptions {
   searchable?: readonly CommandMenuItem[];
   /** Always listed last, whatever is typed. */
   last?: CommandMenuItem;
+  /** The items are still on their way. */
+  isLoading?: boolean;
 }
 
 /** How many options a search lists; a provider can have hundreds of models. */
@@ -131,26 +143,19 @@ export function useComposerCommands(options: {
     if (!/^[/／、]/.test(text)) isDismissed.value = false;
   });
 
-  const hostCommands = computed(
-    () => new Map(options.hostCommands().map((item) => [item.name, item])),
-  );
+  const hostCommands = computed<
+    ReadonlyMap<ComposerCommandName, ComposerHostCommand>
+  >(() => new Map(options.hostCommands().map((item) => [item.name, item])));
   const ownNames: readonly ComposerCommandName[] = COMPOSER_OWN_COMMANDS;
   const commands = computed(() =>
     COMPOSER_COMMANDS.filter(
-      ({ name }) =>
-        ownNames.includes(name) ||
-        (hostCommands.value as ReadonlyMap<string, unknown>).has(name),
+      ({ name }) => ownNames.includes(name) || hostCommands.value.has(name),
     ),
   );
   function whyUnavailable(name: ComposerCommandName): string | undefined {
     return ownNames.includes(name)
       ? options.unavailable(name)
-      : (
-          hostCommands.value as ReadonlyMap<
-            ComposerCommandName,
-            ComposerHostCommand
-          >
-        ).get(name)?.unavailable;
+      : hostCommands.value.get(name)?.unavailable;
   }
   const labelOf = (command: ComposerCommand) =>
     t(PRESENTATION[command.name].label);
@@ -181,8 +186,34 @@ export function useComposerCommands(options: {
       : undefined;
   });
 
+  /** The command with its options, or with what its text is for. */
+  function argumentItem(command: ComposerCommand): CommandMenuItem {
+    const item = commandItem(command);
+    const hint = TEXT_HINTS[command.name];
+    return hint && !item.disabled
+      ? { ...item, aliases: undefined, description: t(hint) }
+      : item;
+  }
+
+  // Typing the name in full gets the options ready before they are listed.
+  watch(
+    () =>
+      input.value && options.enabled()
+        ? findCommand(commands.value, input.value.query)?.name
+        : undefined,
+    (name) => {
+      if (name) hostCommands.value.get(name)?.prepare?.();
+    },
+  );
+
+  function optionsOf(name: ComposerCommandName): CommandOptions {
+    return ownNames.includes(name)
+      ? options.optionsFor(name)
+      : (hostCommands.value.get(name)?.options?.() ?? { items: [] });
+  }
+
   function optionItems(name: ComposerCommandName, query: string) {
-    const { items, searchable = items, last } = options.optionsFor(name);
+    const { items, searchable = items, last } = optionsOf(name);
     const matches = query
       ? searchable
           .filter(
@@ -204,9 +235,20 @@ export function useComposerCommands(options: {
       const command = argumentCommand.value;
       if (!command) return undefined;
       if (command.argument !== "options" || whyUnavailable(command.name))
-        return { groups: [{ id: "command", items: [commandItem(command)] }] };
+        return { groups: [{ id: "command", items: [argumentItem(command)] }] };
       const query = typed.argument.toLocaleLowerCase();
       const items = optionItems(command.name, query);
+      if (
+        command.runsAlone &&
+        (!query || (items.length === 0 && optionsOf(command.name).isLoading))
+      )
+        // The command itself comes first, so Enter still just opens it.
+        return {
+          groups: [
+            { id: "command", items: [commandItem(command)] },
+            ...(items.length ? [{ id: command.name, items }] : []),
+          ],
+        };
       return {
         groups: items.length
           ? [{ id: command.name, heading: labelOf(command), items }]
@@ -262,15 +304,18 @@ export function useComposerCommands(options: {
   function choose(value: string): void {
     const command = argumentCommand.value;
     if (command) {
-      execute(
-        command,
-        command.argument === "options" ? value : (input.value?.argument ?? ""),
-      );
+      if (command.argument !== "options")
+        execute(command, input.value?.argument ?? "");
+      else
+        execute(
+          command,
+          command.runsAlone && value === command.name ? "" : value,
+        );
       return;
     }
     const chosen = findCommand(commands.value, value);
     if (!chosen) return;
-    if (chosen.argument === "options") fill(chosen);
+    if (chosen.argument === "options" && !chosen.runsAlone) fill(chosen);
     else execute(chosen, "");
   }
 
@@ -290,7 +335,10 @@ export function useComposerCommands(options: {
     if (!typed || !menu.value) return false;
     const command = findCommand(commands.value, typed.query);
     if (!command) return false;
-    if (command.argument !== "options") {
+    if (
+      command.argument !== "options" ||
+      (command.runsAlone && !typed.argument)
+    ) {
       execute(command, typed.argument ?? "");
       return true;
     }

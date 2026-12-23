@@ -2,6 +2,7 @@ import path from "node:path";
 import type {
   ExtensionAPI,
   InlineExtension,
+  SessionBeforeCompactEvent,
 } from "@earendil-works/pi-coding-agent";
 import { registerBeforeCompactHook, registerRecallTool } from "./pi-vcc.js";
 
@@ -40,7 +41,13 @@ function gateBeforeCompact(
     (pi.on as (event: string, handler: unknown) => void)(
       event,
       event === "session_before_compact"
-        ? (...args: unknown[]) => (isEnabled() ? handler(...args) : undefined)
+        ? (...args: unknown[]) =>
+            // Only a model can follow what the user asked a summary to keep;
+            // pi-vcc would send it to the agent as a message instead.
+            isEnabled() &&
+            !(args[0] as SessionBeforeCompactEvent).customInstructions
+              ? handler(...args)
+              : undefined
         : handler,
     )) as ExtensionAPI["on"];
   return new Proxy(pi, {

@@ -135,10 +135,11 @@ defineExpose({
             class="min-w-0 truncate text-muted-foreground"
             >{{ item.description }}</span
           >
+          <!-- In a narrow list these give way before the description does. -->
           <CommandShortcut
             v-if="item.aliases"
             data-slot="command-shortcut"
-            class="min-w-0 truncate font-mono tracking-normal opacity-70"
+            class="min-w-0 shrink-[99999] truncate font-mono tracking-normal opacity-70"
             >{{ item.aliases }}</CommandShortcut
           >
         </CommandItem>

@@ -43,9 +43,18 @@ describe("createSemanticCompactionExtension", () => {
     const { handlers } = loadExtension(() => enabled);
     const beforeCompact = handlers.get("session_before_compact");
 
-    expect(beforeCompact?.()).toBeUndefined();
+    expect(beforeCompact?.({})).toBeUndefined();
     enabled = true;
-    expect(beforeCompact?.()).toBe(compactionResult);
+    expect(beforeCompact?.({})).toBe(compactionResult);
+  });
+
+  it("leaves a compaction with a focus to a model", () => {
+    const beforeCompact = loadExtension(() => true).handlers.get(
+      "session_before_compact",
+    );
+    expect(
+      beforeCompact?.({ customInstructions: "the ryokan prices" }),
+    ).toBeUndefined();
   });
 
   it("leaves pi-vcc's other hooks ungated", () => {

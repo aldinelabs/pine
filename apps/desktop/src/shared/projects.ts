@@ -13,6 +13,7 @@ import type {
   AbortSessionResult,
   RetrySessionRequest,
   SessionControlRequest,
+  CompactSessionRequest,
   CompactSessionResult,
   DequeueSteeringRequest,
   DequeueSteeringResult,
@@ -526,7 +527,7 @@ export interface PineDesktopApi
     request: AttachSessionRequest,
   ) => Promise<AttachSessionResult>;
   compactSession: (
-    request: SessionControlRequest,
+    request: CompactSessionRequest,
   ) => Promise<CompactSessionResult>;
   dequeueSteering: (
     request: DequeueSteeringRequest,

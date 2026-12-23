@@ -1407,9 +1407,12 @@ export class PineAgentRuntime {
     }
   }
 
-  async compact(sessionId: string): Promise<{ compacted: boolean }> {
+  async compact(
+    sessionId: string,
+    focus?: string,
+  ): Promise<{ compacted: boolean }> {
     const live = this.getSession(sessionId);
-    await live.session.compact();
+    await live.session.compact(focus);
     return { compacted: true };
   }
 

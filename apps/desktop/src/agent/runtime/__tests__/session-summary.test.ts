@@ -195,6 +195,30 @@ describe("session summary compaction extension", () => {
     });
   });
 
+  it("follows a focus, on every route, at the end of the request only", async () => {
+    const plain = fakeSession({});
+    await (
+      await setup(true, plain.session)
+    )(event({ reason: "manual" }));
+    const focused = fakeSession({});
+    const result = await (
+      await setup(false, focused.session)
+    )(event({ reason: "manual", customInstructions: "the ryokan prices" }));
+    expect(result).toHaveProperty("compaction.summary", "## Goal\nship it");
+
+    const messagesOf = (stream: typeof plain.stream) =>
+      (stream.mock.calls[0] as [unknown, { messages: unknown[] }])[1].messages;
+    // Everything before the request stays as it was, for the prompt cache.
+    expect(messagesOf(focused.stream).slice(0, -1)).toEqual(
+      messagesOf(plain.stream).slice(0, -1),
+    );
+    const request = JSON.stringify(messagesOf(focused.stream).at(-1));
+    expect(request).toContain("the ryokan prices");
+    expect(JSON.stringify(messagesOf(plain.stream).at(-1))).not.toContain(
+      "focus on",
+    );
+  });
+
   it("leaves other routes and overflow recovery to pi", async () => {
     expect(await (await setup(false))(event())).toBeUndefined();
     expect(

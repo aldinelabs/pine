@@ -702,8 +702,13 @@ From top to bottom:
      quotes stay in the composer. Other text that starts with `/`, such as a
      path, is sent as a message. Other names a command answers to are shown
      in grey at the end of its row.
-     - Session: `/compact` (Compact context now), `/stop`, `/rename` (opens
-       the Rename dialog, or `/rename new name` renames at once), `/export`,
+     - Text after the name goes with the command, whose row then says what
+       it is for. `/stop` and `/export` take none.
+     - Session: `/compact` (Compact context now; text after it says what the
+       summary should focus on, and the model then writes that summary even
+       where compaction is set to Semantic algorithm), `/stop`, `/rename`
+       (opens the Rename dialog, or `/rename new name` renames at once),
+       `/export`,
        `/side` (side chat; `/side question`, or `/btw question`, asks it
        there at once, or leaves the question in its text box while it is
        still answering).
@@ -712,8 +717,14 @@ From top to bottom:
        one; more text filters it, and `/model` then searches every model of
        the connected providers. Choosing works as in the menus below the text
        box, with the same confirmations.
-     - Pine: `/new`, `/search`, `/orchestrator`, `/automations`, `/skills`,
-       `/mcp`, `/memory`, `/usage`, `/help` (Guides), `/settings`.
+     - Pine: `/new` (text after it is sent as the new session's first
+       message), `/orchestrator` (text is sent to it), `/search` (text is
+       searched for), `/automations`, `/skills`, `/mcp`, `/memory`,
+       `/usage`, `/help` (Guides) and `/settings`. Enter on one of the last
+       seven opens it as its button does; a space after the name also lists
+       what is in it, and choosing one opens that automation, Skill, server,
+       note, time range, guide or settings section directly. More text
+       filters the list.
      - What cannot run now is left out of the full list. Typing its name shows
        it greyed out with the reason, such as `/compact` while the agent
        works or before the first message.
@@ -2239,7 +2250,8 @@ and Quit Pine. Quitting from the menu is the way to stop automations, Remote Con
 - Tab or → in an empty composer showing a reply suggestion: use the
   suggestion
 - `/` first in the composer: list slash commands; Up / Down choose, Enter
-  runs, Tab fills in the name, Esc closes the list
+  runs, Tab fills in the name, a space after it lists or takes what goes with
+  the command, Esc closes the list
 - Composer text box: Enter sends and scrolls the conversation smoothly to
   the new message; Option+Enter (Alt+Enter) sends without moving the
   conversation; Shift+Enter starts a new line

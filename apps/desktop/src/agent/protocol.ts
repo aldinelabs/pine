@@ -309,6 +309,7 @@ export type AgentWorkerRequest =
       id: string;
       type: "session:compact";
       sessionId: string;
+      focus?: string;
     }
   | {
       id: string;

@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
 import type { ComposerHostCommandName } from "@/lib/composerCommands";
 import type { PineSessionSummary } from "@/shared/sessions";
+import { useCommandMessageStore } from "@/stores/commandMessage";
 import { useHelpStore } from "@/stores/help";
 import { useSessionStore } from "@/stores/session";
 import { useSessionCommands, WINDOW_COMMANDS_KEY } from "../useSessionCommands";
@@ -23,6 +24,10 @@ vi.mock("@/composables/useSideChat", () => ({ useSideChat: () => sideChat }));
 vi.mock("@/composables/useSessionExport", () => ({
   useSessionExport: () => ({ exportSession }),
 }));
+const openAssistant = vi.hoisted(() => vi.fn<() => Promise<boolean>>());
+vi.mock("@/composables/useAssistantEntry", () => ({
+  useAssistantEntry: () => ({ openAssistant }),
+}));
 vi.mock("@/app/errors/errorHandler", () => ({ handleError }));
 
 const summary = { id: "s1", name: "Old" } as PineSessionSummary;
@@ -39,13 +44,13 @@ function setup(
   });
   const abort = vi.fn();
   const windowCommands = {
-    automations: vi.fn(),
-    mcp: vi.fn(),
-    memory: vi.fn(),
-    search: vi.fn(),
-    settings: vi.fn(),
-    skills: vi.fn(),
-    usage: vi.fn(),
+    automations: { run: vi.fn() },
+    mcp: { run: vi.fn() },
+    memory: { run: vi.fn() },
+    search: { run: vi.fn() },
+    settings: { run: vi.fn() },
+    skills: { run: vi.fn() },
+    usage: { run: vi.fn() },
   };
   let result!: ReturnType<typeof useSessionCommands>;
   mount(
@@ -112,10 +117,11 @@ describe("useSessionCommands", () => {
     const { run } = setup({ sessionId: "s1" });
     run("compact");
     await flushPromises();
-    expect(compact).toHaveBeenCalledWith("s1");
+    expect(compact).toHaveBeenCalledWith("s1", undefined);
     expect(handleError).not.toHaveBeenCalled();
-    run("compact");
+    run("compact", "the ryokan prices");
     await flushPromises();
+    expect(compact).toHaveBeenLastCalledWith("s1", "the ryokan prices");
     expect(handleError).toHaveBeenCalledOnce();
   });
 
@@ -152,9 +158,48 @@ describe("useSessionCommands", () => {
     expect(navigation.openNewDraft).toHaveBeenCalledWith("p1");
     run("help");
     expect(useHelpStore().isOverviewOpen).toBe(true);
-    for (const [name, open] of Object.entries(windowCommands)) {
-      run(name as ComposerHostCommandName);
-      expect(open).toHaveBeenCalledOnce();
+    for (const [name, command] of Object.entries(windowCommands)) {
+      run(name as ComposerHostCommandName, "it");
+      expect(command.run).toHaveBeenCalledWith("it");
     }
+  });
+
+  it("offers the guides and opens the one chosen", () => {
+    const { commands, run } = setup({});
+    const guides = commands.value.find((command) => command.name === "help")!
+      .options!().items;
+    expect(guides.map((item) => item.value)).toEqual(
+      expect.arrayContaining(["skills", "context-window"]),
+    );
+    run("help", "context-window");
+    expect(useHelpStore().topicId).toBe("context-window");
+    expect(useHelpStore().isOverviewOpen).toBe(false);
+  });
+
+  it("hands the text after /new and /orchestrator to the tab it opens", async () => {
+    const outgoing = useCommandMessageStore();
+    const { run } = setup({ sessionId: "s1" });
+    run("new");
+    await flushPromises();
+    expect(outgoing.pending).toBeNull();
+    run("new", "Plan a trip");
+    // Not before that tab shows, or this one could take it.
+    expect(outgoing.pending).toBeNull();
+    await flushPromises();
+    expect(outgoing.take()).toEqual({
+      text: "Plan a trip",
+      forAssistant: false,
+    });
+
+    openAssistant.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    run("orchestrator", "What is left today?");
+    await flushPromises();
+    expect(outgoing.take()).toEqual({
+      text: "What is left today?",
+      forAssistant: true,
+    });
+    run("orchestrator", "It cannot open");
+    await flushPromises();
+    expect(outgoing.pending).toBeNull();
   });
 });

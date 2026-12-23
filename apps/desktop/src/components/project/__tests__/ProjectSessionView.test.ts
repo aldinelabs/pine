@@ -5,6 +5,7 @@ import { computed, ref } from "vue";
 import { useSessionStore } from "@/stores/session";
 import { useContentTabsStore } from "@/stores/contentTabs";
 import { useProjectStore } from "@/stores/project";
+import { useCommandMessageStore } from "@/stores/commandMessage";
 import { useQuickComposerHandoffStore } from "@/stores/quickComposerHandoff";
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -1316,6 +1317,25 @@ describe("ProjectSessionView Esc interrupt", () => {
     pressEscape();
 
     expect(abortSession).not.toHaveBeenCalled();
+  });
+});
+
+describe("ProjectSessionView messages from slash commands", () => {
+  it("sends one meant for a new session, and leaves the Orchestrator's alone", async () => {
+    const { wrapper } = mountView();
+    const prompt = vi
+      .spyOn(useSessionStore(), "prompt")
+      .mockResolvedValue(undefined as never);
+    const outgoing = useCommandMessageStore();
+    outgoing.deliver({ text: "For the Orchestrator", forAssistant: true });
+    await flushPromises();
+    expect(prompt).not.toHaveBeenCalled();
+    outgoing.deliver({ text: "Plan a trip", forAssistant: false });
+    await flushPromises();
+    expect(prompt).toHaveBeenCalledOnce();
+    expect(prompt.mock.calls[0][0]).toBe("Plan a trip");
+    expect(outgoing.pending).toBeNull();
+    wrapper.unmount();
   });
 });
 

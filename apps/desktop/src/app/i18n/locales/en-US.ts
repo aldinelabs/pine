@@ -2013,6 +2013,14 @@ export default {
         whileRunning: "available once the response ends",
         notRunning: "no response is running",
         noEffort: "not adjustable for this model",
+        text: {
+          compact: "what the summary should focus on",
+          rename: "the new name",
+          side: "a question to ask right away",
+          new: "the first message of the new session",
+          search: "what to search for",
+          orchestrator: "a message for the Orchestrator",
+        },
         groups: {
           session: "Session",
           message: "Message",

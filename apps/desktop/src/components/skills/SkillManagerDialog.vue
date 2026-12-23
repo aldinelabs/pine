@@ -102,6 +102,8 @@ import {
 
 interface Props {
   projectId: string;
+  /** The Skill to show as it opens, instead of the first one. */
+  initial?: { managedBy: "pine" | "pi"; name: string; scope: PineSkillScope };
 }
 
 const props = defineProps<Props>();
@@ -538,11 +540,23 @@ function resetForScope(): void {
   skills.value = [];
   isEditorShown.value = false;
   editorMode.value = "empty";
-  void load();
+  const target = initialTarget;
+  initialTarget = undefined;
+  void load(target?.name, target?.managedBy).then(() => {
+    // On a phone the list gives way to it.
+    if (target && selectedName.value === target.name)
+      isEditorShown.value = true;
+  });
 }
 
+let initialTarget: Props["initial"];
 watch(open, (value) => {
-  if (value) resetForScope();
+  if (!value) return;
+  initialTarget = props.initial;
+  // Changing the scope loads it.
+  if (initialTarget && initialTarget.scope !== activeScope.value)
+    activeScope.value = initialTarget.scope;
+  else resetForScope();
 });
 
 watch(activeScope, () => {

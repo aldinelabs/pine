@@ -1898,6 +1898,14 @@ export default {
         whileRunning: "回答結束後可用",
         notRunning: "沒有正在進行的回答",
         noEffort: "目前的模型不支援調整",
+        text: {
+          compact: "摘要要重點保留的內容",
+          rename: "新的名稱",
+          side: "直接提出的問題",
+          new: "新會話的第一則訊息",
+          search: "要搜尋的內容",
+          orchestrator: "傳給指揮中心的訊息",
+        },
         groups: {
           session: "會話",
           message: "訊息",

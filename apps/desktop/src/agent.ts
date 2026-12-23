@@ -59,7 +59,7 @@ async function handleRequest(request: AgentWorkerRequest): Promise<void> {
       result = await runtime.abort(request.sessionId);
       break;
     case "session:compact":
-      result = await runtime.compact(request.sessionId);
+      result = await runtime.compact(request.sessionId, request.focus);
       break;
     case "session:dequeue-steering":
       result = await runtime.dequeueSteering(

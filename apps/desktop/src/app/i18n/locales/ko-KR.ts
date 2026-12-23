@@ -1995,6 +1995,14 @@ export default {
         whileRunning: "응답이 끝난 뒤 사용 가능",
         notRunning: "진행 중인 응답 없음",
         noEffort: "이 모델에서는 조정할 수 없음",
+        text: {
+          compact: "요약에서 중점적으로 남길 내용",
+          rename: "새 이름",
+          side: "바로 물어볼 질문",
+          new: "새 세션의 첫 메시지",
+          search: "검색할 내용",
+          orchestrator: "지휘자에게 보낼 메시지",
+        },
         groups: {
           session: "세션",
           message: "메시지",

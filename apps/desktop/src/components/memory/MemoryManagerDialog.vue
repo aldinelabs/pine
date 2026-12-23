@@ -66,7 +66,11 @@ import {
  * projects. They can be corrected or deleted here whether or not memory is
  * on; new ones come from the agent. The switch lives in Settings › Agent.
  */
-const props = defineProps<{ projectId: string }>();
+const props = defineProps<{
+  projectId: string;
+  /** The note to show as it opens. */
+  initial?: { name: string; scope: PineMemoryScope };
+}>();
 const open = defineModel<boolean>("open", { default: false });
 
 const { t } = useI18n();
@@ -116,11 +120,18 @@ async function loadMemories(): Promise<void> {
 
 watch(
   [open, () => props.projectId],
-  ([isOpen], previous) => {
+  async ([isOpen], previous) => {
     if (!isOpen) return;
+    const target = previous?.[0] ? undefined : props.initial;
     // Another project's notes are not shown while this one's load.
     if (previous && previous[1] !== props.projectId) memories.value = [];
-    void loadMemories();
+    await loadMemories();
+    const memory = memories.value.find(
+      ({ name, scope }) => name === target?.name && scope === target.scope,
+    );
+    if (!memory) return;
+    scope.value = memory.scope;
+    await openEditor(memory);
   },
   { immediate: true },
 );

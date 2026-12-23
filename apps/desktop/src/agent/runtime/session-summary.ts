@@ -92,10 +92,17 @@ Call ${SUBMIT_SESSION_SUMMARY_TOOL_NAME} once. Its summary is a structured check
 
 Keep each section concise. Preserve exact file paths, function names, identifiers and error messages. If the conversation already starts with an earlier summary, carry its still-relevant content forward. The most recent messages stay in the conversation after compaction, so keep their coverage brief.`;
 
-function sessionSummaryRequest(): UserMessage {
+function sessionSummaryRequest(focus?: string): UserMessage {
+  const text = focus
+    ? `${SESSION_SUMMARY_INSTRUCTION}
+
+The user started this compaction and said what the summary should focus on. Cover it in the most detail, within the same format:
+
+${focus}`
+    : SESSION_SUMMARY_INSTRUCTION;
   return {
     role: "user",
-    content: [{ type: "text", text: SESSION_SUMMARY_INSTRUCTION }],
+    content: [{ type: "text", text }],
     timestamp: Date.now(),
   };
 }
@@ -130,6 +137,7 @@ export interface SessionSummaryResult {
 export async function requestSessionSummary(
   session: AgentSession,
   signal: AbortSignal,
+  focus?: string,
 ): Promise<SessionSummaryResult | undefined> {
   const { agent } = session;
   const model = agent.state.model;
@@ -138,7 +146,7 @@ export async function requestSessionSummary(
   // The same inputs and steps as the agent loop's next request.
   const messages = [
     ...session.sessionManager.buildSessionProjection().messages,
-    sessionSummaryRequest(),
+    sessionSummaryRequest(focus),
   ];
   const transformed = agent.transformContext
     ? await agent.transformContext(messages, signal)
@@ -184,7 +192,9 @@ export function createSessionSummaryCompactionExtension(options: {
     name: "pine-session-summary",
     factory: (pi) => {
       pi.on("session_before_compact", async (event) => {
-        if (!options.isEnabled() || event.reason === "overflow") {
+        const focus = event.customInstructions;
+        // A focus takes a model, whichever route compaction usually takes.
+        if (!(options.isEnabled() || focus) || event.reason === "overflow") {
           return undefined;
         }
         const session = options.getSession();
@@ -198,7 +208,11 @@ export function createSessionSummaryCompactionExtension(options: {
           return undefined;
         }
         try {
-          const result = await requestSessionSummary(session, event.signal);
+          const result = await requestSessionSummary(
+            session,
+            event.signal,
+            focus,
+          );
           if (!result) return undefined;
           return {
             compaction: {

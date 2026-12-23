@@ -99,7 +99,7 @@ export interface AgentHost {
     maxBytes: number,
   ): Promise<ReadBackgroundTaskOutputResult>;
   abort(sessionId: string): Promise<{ aborted: boolean }>;
-  compact(sessionId: string): Promise<{ compacted: boolean }>;
+  compact(sessionId: string, focus?: string): Promise<{ compacted: boolean }>;
   dequeueSteering(
     sessionId: string,
     message: string,
@@ -401,8 +401,12 @@ export class AgentProcessHost implements AgentHost {
     return this.request({ type: "session:abort", sessionId });
   }
 
-  compact(sessionId: string): Promise<{ compacted: boolean }> {
-    return this.request({ type: "session:compact", sessionId });
+  compact(sessionId: string, focus?: string): Promise<{ compacted: boolean }> {
+    return this.request({
+      type: "session:compact",
+      sessionId,
+      ...(focus ? { focus } : {}),
+    });
   }
 
   dequeueSteering(

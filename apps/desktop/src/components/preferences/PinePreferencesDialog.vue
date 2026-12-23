@@ -1498,7 +1498,7 @@ const sectionProps = (section: PreferenceSection) => ({
   isPhone: isPhone.value,
 });
 
-defineExpose({ open });
+defineExpose({ open, sections });
 </script>
 
 <template>

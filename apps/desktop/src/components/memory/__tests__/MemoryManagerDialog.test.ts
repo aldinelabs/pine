@@ -25,7 +25,10 @@ const projectNote: PineMemorySummary = {
 const wrappers: ReturnType<typeof mount>[] = [];
 afterEach(() => wrappers.splice(0).forEach((wrapper) => wrapper.unmount()));
 
-async function mountSettings(memories: PineMemorySummary[]) {
+async function mountSettings(
+  memories: PineMemorySummary[],
+  props: { initial?: { name: string; scope: "global" | "project" } } = {},
+) {
   const api = {
     listMemories: vi.fn().mockResolvedValue({ memories }),
     readMemory: vi.fn().mockResolvedValue({
@@ -40,7 +43,7 @@ async function mountSettings(memories: PineMemorySummary[]) {
   setActivePinia(pinia);
   const wrapper = mount(MemoryManagerDialog, {
     attachTo: document.body,
-    props: { projectId: PROJECT_ID, open: true },
+    props: { projectId: PROJECT_ID, open: true, ...props },
     global: { plugins: [pinia, createAppI18n("zh-CN")] },
   });
   wrappers.push(wrapper);
@@ -184,4 +187,15 @@ it("opens focused on the dialog, not ringed around its first tab", async () => {
   expect(document.activeElement).toBe(
     document.querySelector('[data-testid="memory-manager"]'),
   );
+});
+
+it("opens the note it was opened for", async () => {
+  const { api } = await mountSettings([projectNote, globalNote], {
+    initial: { name: "reply-language", scope: "global" },
+  });
+  expect(api.readMemory).toHaveBeenCalledWith({
+    projectId: PROJECT_ID,
+    scope: "global",
+    name: "reply-language",
+  });
 });

@@ -2020,6 +2020,14 @@ export default {
         whileRunning: "応答が終わると使えます",
         notRunning: "実行中の応答はありません",
         noEffort: "このモデルでは調整できません",
+        text: {
+          compact: "要約で重視する内容",
+          rename: "新しい名前",
+          side: "すぐに尋ねる質問",
+          new: "新しいセッションの最初のメッセージ",
+          search: "検索する内容",
+          orchestrator: "指揮者へのメッセージ",
+        },
         groups: {
           session: "セッション",
           message: "メッセージ",

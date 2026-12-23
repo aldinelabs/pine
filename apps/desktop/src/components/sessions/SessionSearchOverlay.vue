@@ -25,6 +25,8 @@ import SessionCommandInput from "./SessionCommandInput.vue";
 import SessionSnippet from "./SessionSnippet.vue";
 
 const props = defineProps<{
+  /** What to search for as it opens. */
+  initialQuery?: string;
   open: boolean;
   purpose?: "attach" | "open";
 }>();
@@ -71,7 +73,9 @@ const runSearch = useDebounceFn(async () => {
 watch(
   () => props.open,
   (open) => {
-    if (open) void runSearch();
+    if (!open) return;
+    query.value = props.initialQuery ?? "";
+    void runSearch();
   },
   { immediate: true },
 );

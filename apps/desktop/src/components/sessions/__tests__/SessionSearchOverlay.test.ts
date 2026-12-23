@@ -56,7 +56,7 @@ const sessions: ProjectSessionSearchResult[] = [
   },
 ];
 
-async function mountOverlay() {
+async function mountOverlay(initialQuery?: string) {
   setActivePinia(createPinia());
   const searchAllSessions = vi.fn().mockResolvedValue({ sessions });
   Object.assign(window, { pine: { searchAllSessions } });
@@ -72,7 +72,7 @@ async function mountOverlay() {
     );
 
   const wrapper = mount(SessionSearchOverlay, {
-    props: { open: true },
+    props: { open: true, initialQuery },
     global: {
       plugins: [createAppI18n("zh-CN")],
       stubs: { CommandDialog: commandDialogStub },
@@ -105,5 +105,17 @@ describe("SessionSearchOverlay", () => {
     expect(openSession).toHaveBeenCalledWith(sessions[1], "project-2", {
       preview: true,
     });
+  });
+});
+
+describe("SessionSearchOverlay opened with something to search for", () => {
+  it("fills it in and searches it", async () => {
+    const { wrapper } = await mountOverlay("京都");
+    await vi.waitFor(() =>
+      expect(window.pine.searchAllSessions).toHaveBeenCalledWith(
+        expect.objectContaining({ query: "京都" }),
+      ),
+    );
+    expect(wrapper.get("input").element.value).toBe("京都");
   });
 });

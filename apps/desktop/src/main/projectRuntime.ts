@@ -1274,10 +1274,11 @@ export class ProjectRuntimeRegistry {
   async compact(
     webContentsId: number,
     sessionId: string,
+    focus?: string,
   ): Promise<{ compacted: boolean }> {
     const live = this.targetSession(webContentsId, sessionId);
     return live
-      ? this.agentHost.compact(live.summary.id)
+      ? this.agentHost.compact(live.summary.id, focus)
       : { compacted: false };
   }
 

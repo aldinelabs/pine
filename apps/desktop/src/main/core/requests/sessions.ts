@@ -89,6 +89,7 @@ import type { PineModelSelection } from "../../../shared/models";
 import type { PineCore } from "../pineCore";
 import {
   BackgroundTaskRequestSchema,
+  CompactSessionRequestSchema,
   DequeueSteeringRequestSchema,
   SendSteeringNowRequestSchema,
   LoadSessionMessagesRequestSchema,
@@ -1228,11 +1229,10 @@ export function registerSessionRequests(core: PineCore): void {
 
   core.handle(
     COMPACT_SESSION_CHANNEL,
-    async (context, request: unknown): Promise<CompactSessionResult> =>
-      runtimes.compact(
-        context.clientId,
-        SessionIdRequestSchema.parse(request).sessionId,
-      ),
+    async (context, request: unknown): Promise<CompactSessionResult> => {
+      const { focus, sessionId } = CompactSessionRequestSchema.parse(request);
+      return runtimes.compact(context.clientId, sessionId, focus);
+    },
   );
 
   core.handle(

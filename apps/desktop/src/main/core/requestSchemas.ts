@@ -284,6 +284,9 @@ export const RetrySessionRequestSchema = ProjectSessionRequestSchema.extend({
     .enum(["let-me-review", "auto-approve", "autonomous", "YOLO"])
     .optional(),
 });
+export const CompactSessionRequestSchema = SessionIdRequestSchema.extend({
+  focus: z.string().trim().min(1).max(100_000).optional(),
+});
 export const DequeueSteeringRequestSchema = SessionIdRequestSchema.extend({
   message: z.string().min(1).max(100_000),
 });

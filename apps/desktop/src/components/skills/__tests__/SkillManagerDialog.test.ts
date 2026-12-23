@@ -392,4 +392,31 @@ describe("SkillManagerDialog", () => {
 
     expect(findButton(wrapper, "删除")).toBeUndefined();
   });
+
+  it("shows the Skill it was opened for, in its own scope", async () => {
+    listSkills.mockImplementation(({ scope }: { scope: string }) =>
+      Promise.resolve({
+        diagnostics: [],
+        skills: [
+          { ...globalSkill, name: "first", scope },
+          { ...globalSkill, scope },
+        ],
+      }),
+    );
+    readSkill.mockResolvedValue(readResult());
+    const wrapper = mountDialog();
+    await wrapper.setProps({
+      open: true,
+      initial: { managedBy: "pine", name: "release-notes", scope: "project" },
+    });
+    await flushPromises();
+    expect(readSkill).toHaveBeenCalledOnce();
+    expect(readSkill).toHaveBeenCalledWith({
+      managedBy: "pine",
+      name: "release-notes",
+      projectId: "project-1",
+      scope: "project",
+    });
+    wrapper.unmount();
+  });
 });

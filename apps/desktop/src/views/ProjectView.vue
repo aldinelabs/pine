@@ -49,6 +49,7 @@ import { useFrozenWindowResize } from "@/composables/useFrozenWindowResize";
 import { useWorkbenchWindowResize } from "@/composables/useWorkbenchWindowResize";
 import { useWindowEdgeTransitionDelay } from "@/composables/useWindowEdgeTransitionDelay";
 import { WINDOW_COMMANDS_KEY } from "@/composables/useSessionCommands";
+import { useWindowCommands } from "@/composables/useWindowCommands";
 import { useWorkbenchEvents } from "@/composables/useWorkbenchEvents";
 import { useContentTabNavigation } from "@/composables/useContentTabNavigation";
 import type { PineAuthoringTarget } from "@/shared/sessionMutators";
@@ -413,15 +414,20 @@ const sidebarShortcuts: Record<string, () => void> = {
   u: () => automations.open(),
 };
 // The same dialogs from the composer's slash commands.
-provide(WINDOW_COMMANDS_KEY, {
-  automations: () => automations.open(),
-  mcp: () => (isMcpManagerOpen.value = true),
-  memory: () => (isMemoryManagerOpen.value = true),
-  search: () => (isSessionSearchOpen.value = true),
-  settings: () => preferencesDialog.value?.open(),
-  skills: () => (isSkillManagerOpen.value = true),
-  usage: () => (isUsageOpen.value = true),
-});
+const { commands: windowCommands, targets: commandTargets } = useWindowCommands(
+  {
+    projectId: () => projectStore.activeProject?.id,
+    dialogs: {
+      mcp: isMcpManagerOpen,
+      memory: isMemoryManagerOpen,
+      search: isSessionSearchOpen,
+      skills: isSkillManagerOpen,
+      usage: isUsageOpen,
+    },
+    settings: () => preferencesDialog.value,
+  },
+);
+provide(WINDOW_COMMANDS_KEY, windowCommands);
 onKeyStroke(Object.keys(sidebarShortcuts), (event) => {
   if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey)
     return;
@@ -558,26 +564,35 @@ onKeyStroke(Object.keys(sidebarShortcuts), (event) => {
       </template>
     </WindowTitleBar>
 
-    <SessionSearchOverlay v-model:open="isSessionSearchOpen" />
+    <SessionSearchOverlay
+      v-model:open="isSessionSearchOpen"
+      :initial-query="commandTargets.search"
+    />
     <PineUpdateDialog v-model:open="updater.isDialogOpen" />
     <OctavoKeyNoticeDialog />
-    <UsageDialog v-model:open="isUsageOpen" />
+    <UsageDialog
+      v-model:open="isUsageOpen"
+      :initial-range="commandTargets.usage"
+    />
     <SideChatDiscardDialog />
     <!-- Project-scoped settings follow the project of the active tab. -->
     <template v-if="projectStore.activeProject">
       <SkillManagerDialog
         v-model:open="isSkillManagerOpen"
         :project-id="projectStore.activeProject.id"
+        :initial="commandTargets.skills"
         @create-with-pine="createWithPine($event, 'skill')"
       />
       <McpManagerDialog
         v-model:open="isMcpManagerOpen"
         :project-id="projectStore.activeProject.id"
+        :initial="commandTargets.mcp"
         @create-with-pine="createWithPine($event, 'mcp')"
       />
       <MemoryManagerDialog
         v-model:open="isMemoryManagerOpen"
         :project-id="projectStore.activeProject.id"
+        :initial="commandTargets.memory"
       />
       <AutomationManagerDialog
         v-model:open="automations.isManagerOpen"

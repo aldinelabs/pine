@@ -95,6 +95,7 @@ import {
   type AbortSessionResult,
   type RetrySessionRequest,
   type SessionControlRequest,
+  type CompactSessionRequest,
   type CompactSessionResult,
   type DequeueSteeringRequest,
   type DequeueSteeringResult,
@@ -562,7 +563,7 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
     ): Promise<AttachSessionResult> =>
       transport.invoke(ATTACH_SESSION_CHANNEL, request),
     compactSession: (
-      request: SessionControlRequest,
+      request: CompactSessionRequest,
     ): Promise<CompactSessionResult> =>
       transport.invoke(COMPACT_SESSION_CHANNEL, request),
     dequeueSteering: (

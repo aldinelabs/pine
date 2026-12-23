@@ -1,3 +1,5 @@
+import type { CommandOptions } from "@/composables/useComposerCommands";
+
 /**
  * The composer's slash commands: what they are called, how typed text turns
  * into one, and which of them a query finds. Pure; the composer and the
@@ -15,10 +17,17 @@ export interface ComposerCommandSpec {
    * is taken as typed. Without one, text after the name makes it a message.
    */
   argument?: "options" | "text";
+  /** The command also runs without a choice, so Enter does not wait for one. */
+  runsAlone?: boolean;
 }
 
 const COMMANDS = [
-  { name: "compact", aliases: ["compress"], group: "session" },
+  {
+    name: "compact",
+    aliases: ["compress"],
+    group: "session",
+    argument: "text",
+  },
   { name: "stop", aliases: ["abort"], group: "session" },
   { name: "rename", aliases: ["title"], group: "session", argument: "text" },
   { name: "export", aliases: ["save"], group: "session" },
@@ -47,16 +56,63 @@ const COMMANDS = [
     group: "message",
     argument: "options",
   },
-  { name: "new", aliases: ["clear"], group: "pine" },
-  { name: "search", aliases: ["resume", "sessions"], group: "pine" },
-  { name: "orchestrator", aliases: ["home"], group: "pine" },
-  { name: "automations", aliases: ["schedule"], group: "pine" },
-  { name: "skills", aliases: [], group: "pine" },
-  { name: "mcp", aliases: [], group: "pine" },
-  { name: "memory", aliases: ["remember"], group: "pine" },
-  { name: "usage", aliases: ["cost"], group: "pine" },
-  { name: "help", aliases: ["guides"], group: "pine" },
-  { name: "settings", aliases: ["config", "preferences"], group: "pine" },
+  { name: "new", aliases: ["clear"], group: "pine", argument: "text" },
+  {
+    name: "search",
+    aliases: ["resume", "sessions"],
+    group: "pine",
+    argument: "text",
+  },
+  { name: "orchestrator", aliases: ["home"], group: "pine", argument: "text" },
+  {
+    name: "automations",
+    aliases: ["schedule"],
+    group: "pine",
+    argument: "options",
+    runsAlone: true,
+  },
+  {
+    name: "skills",
+    aliases: [],
+    group: "pine",
+    argument: "options",
+    runsAlone: true,
+  },
+  {
+    name: "mcp",
+    aliases: [],
+    group: "pine",
+    argument: "options",
+    runsAlone: true,
+  },
+  {
+    name: "memory",
+    aliases: ["notes"],
+    group: "pine",
+    argument: "options",
+    runsAlone: true,
+  },
+  {
+    name: "usage",
+    aliases: ["cost"],
+    group: "pine",
+    argument: "options",
+    runsAlone: true,
+  },
+  {
+    name: "help",
+    aliases: ["guides"],
+    group: "pine",
+    argument: "options",
+    runsAlone: true,
+  },
+  {
+    name: "settings",
+    aliases: ["config", "preferences"],
+    group: "pine",
+    argument: "options",
+    runsAlone: true,
+  },
 ] as const satisfies readonly ComposerCommandSpec[];
 
 export type ComposerCommandName = (typeof COMMANDS)[number]["name"];
@@ -84,6 +140,10 @@ export interface ComposerHostCommand {
   name: ComposerHostCommandName;
   /** Why it cannot run now; left out when it can. */
   unavailable?: string;
+  /** What it offers after its name, when it takes options. */
+  options?: () => CommandOptions;
+  /** Its name was typed: gets the options ready. */
+  prepare?: () => void;
 }
 
 export interface CommandInput {

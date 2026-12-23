@@ -44,7 +44,10 @@ beforeEach(() => {
 });
 afterEach(() => wrappers.splice(0).forEach((wrapper) => wrapper.unmount()));
 
-async function open({ isSignedIn = false } = {}) {
+async function open({
+  isSignedIn = false,
+  initialRange,
+}: { isSignedIn?: boolean; initialRange?: "7" | "90" } = {}) {
   Object.defineProperty(window, "pine", {
     configurable: true,
     value: {
@@ -65,7 +68,7 @@ async function open({ isSignedIn = false } = {}) {
   if (isSignedIn) useAldineAccountStore().status = { state: "signed-in" };
   const wrapper = mount(UsageDialog, {
     attachTo: document.body,
-    props: { open: true },
+    props: { open: true, initialRange },
     global: { plugins: [pinia, createAppI18n("en-US")] },
   });
   wrappers.push(wrapper);
@@ -246,4 +249,12 @@ it("does not mention Octavo's records while signed out", async () => {
   getUsageReport.mockResolvedValue({ rows: [row({})] });
   await open();
   expect(find("usage-source").exists()).toBe(false);
+});
+
+it("starts at the range it was opened for", async () => {
+  getUsageReport.mockResolvedValue({
+    rows: [row({}), row({ day: daysAgo(20), modelId: "older", cost: 1 })],
+  });
+  await open({ initialRange: "7" });
+  expect(names()).toEqual(["GPT"]);
 });

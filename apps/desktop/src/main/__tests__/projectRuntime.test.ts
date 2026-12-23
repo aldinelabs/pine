@@ -1322,10 +1322,10 @@ describe("ProjectRuntimeRegistry", () => {
       expect(registry.ownerOfSession(other.id)).toBe(1);
       await registry.resume(1, project.id, other.id);
       await registry.abort(1, sessionSummary.id);
-      await registry.compact(1, sessionSummary.id);
+      await registry.compact(1, sessionSummary.id, "the prices");
       await registry.setApprovalMode(1, "autonomous", sessionSummary.id);
       expect(abort).toHaveBeenCalledWith(sessionSummary.id);
-      expect(compact).toHaveBeenCalledWith(sessionSummary.id);
+      expect(compact).toHaveBeenCalledWith(sessionSummary.id, "the prices");
       expect(setApprovalMode).toHaveBeenCalledWith(
         sessionSummary.id,
         "autonomous",

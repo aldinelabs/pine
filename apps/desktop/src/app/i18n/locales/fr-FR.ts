@@ -2042,6 +2042,14 @@ export default {
         whileRunning: "disponible une fois la réponse terminée",
         notRunning: "aucune réponse en cours",
         noEffort: "non réglable pour ce modèle",
+        text: {
+          compact: "ce que le résumé doit retenir en priorité",
+          rename: "le nouveau nom",
+          side: "une question à poser aussitôt",
+          new: "le premier message de la nouvelle session",
+          search: "ce qu’il faut rechercher",
+          orchestrator: "un message pour le Chef d’orchestre",
+        },
         groups: {
           session: "Session",
           message: "Message",

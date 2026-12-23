@@ -625,6 +625,11 @@ export interface AbortSessionResult {
   sessionId?: string;
 }
 
+export interface CompactSessionRequest extends SessionControlRequest {
+  /** What the user wants the summary to keep in particular. */
+  focus?: string;
+}
+
 export interface CompactSessionResult {
   compacted: boolean;
 }

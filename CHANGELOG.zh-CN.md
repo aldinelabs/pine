@@ -10,7 +10,7 @@ English version: [CHANGELOG.md](./CHANGELOG.md).
 
 ### 新增
 
-- **斜杠指令**：在输入框开头输入 `/` 会列出指令，继续输入可以筛选。指令包括会话操作（`/compact`、`/stop`、`/rename`、`/export`、`/side`）、消息设置（`/model`、`/effort`、`/mode`、`/attach`）和 Pine 的其他功能（`/new`、`/search`、`/skills`、`/mcp`、`/settings` 等）。`/btw` 后面跟上问题，会直接在侧边对话里提问。中文输入法打出的 `、` 也能唤出，手机上同样可用。
+- **斜杠指令**：在输入框开头输入 `/` 会列出指令，继续输入可以筛选。指令包括会话操作（`/compact`、`/stop`、`/rename`、`/export`、`/side`）、消息设置（`/model`、`/effort`、`/mode`、`/attach`）和 Pine 的其他功能（`/new`、`/search`、`/skills`、`/mcp`、`/settings` 等）。多数指令后面可以直接带内容：`/btw` 加问题会直接在侧边对话里提问，`/compact` 加几个字可以说明摘要要重点保留什么，`/new` 加一条消息会用它开始新会话，`/search` 加关键词会直接搜索；`/skills`、`/mcp`、`/memory`、`/automations`、`/usage`、`/help`、`/settings` 后面加一个空格，会列出可以直接打开的条目。中文输入法打出的 `、` 也能唤出，手机上同样可用。
 
 ### 修复
 

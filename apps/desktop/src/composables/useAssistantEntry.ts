@@ -11,16 +11,19 @@ export function useAssistantEntry() {
   const contentTabs = useContentTabsStore();
   const tabNavigation = useContentTabNavigation();
 
-  async function openAssistant(): Promise<void> {
+  /** Resolves to false when it could not be opened, which it reports. */
+  async function openAssistant(): Promise<boolean> {
     try {
       const state = await assistant.load();
       tabNavigation.activate(contentTabs.openAssistant(state.session).id);
+      return true;
     } catch (error) {
       handleError(error, {
         id: "assistant.open",
         title: t("errors.assistantOpen.title"),
         description: t("errors.assistantOpen.description"),
       });
+      return false;
     }
   }
 

@@ -1,7 +1,10 @@
 import { computed, inject, ref, type InjectionKey } from "vue";
 import { useI18n } from "vue-i18n";
 import { handleError } from "@/app/errors/errorHandler";
+import { HELP_TOPIC_GROUPS, isHelpTopicId, resolveHelpTopic } from "@/app/help";
+import type { AppLocale } from "@/app/i18n";
 import { useAssistantEntry } from "@/composables/useAssistantEntry";
+import type { CommandOptions } from "@/composables/useComposerCommands";
 import { useContentTabNavigation } from "@/composables/useContentTabNavigation";
 import { useSessionExport } from "@/composables/useSessionExport";
 import { useSideChat } from "@/composables/useSideChat";
@@ -10,6 +13,7 @@ import type {
   ComposerHostCommandName,
 } from "@/lib/composerCommands";
 import type { PineSessionSummary } from "@/shared/sessions";
+import { useCommandMessageStore } from "@/stores/commandMessage";
 import { useContentTabsStore } from "@/stores/contentTabs";
 import { useHelpStore } from "@/stores/help";
 import { useSessionStore } from "@/stores/session";
@@ -18,9 +22,17 @@ import { useSessionStore } from "@/stores/session";
 export type WindowCommandName =
   "automations" | "mcp" | "memory" | "search" | "settings" | "skills" | "usage";
 
+/** `argument` is what `/search` looks for, or the option chosen. */
+export interface WindowCommand extends Pick<
+  ComposerHostCommand,
+  "options" | "prepare"
+> {
+  run: (argument: string) => void;
+}
+
 /** Provided by the window that has the dialogs. */
 export const WINDOW_COMMANDS_KEY: InjectionKey<
-  Record<WindowCommandName, () => void>
+  Record<WindowCommandName, WindowCommand>
 > = Symbol("window-commands");
 
 /** As long as the Rename dialog allows. */
@@ -35,7 +47,8 @@ export function useSessionCommands(options: {
   isRunning: () => boolean;
   abort: () => void;
 }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
+  const commandMessage = useCommandMessageStore();
   const windowCommands = inject(WINDOW_COMMANDS_KEY, null);
   const sessionStore = useSessionStore();
   const contentTabs = useContentTabsStore();
@@ -45,6 +58,13 @@ export function useSessionCommands(options: {
   const { exportSession } = useSessionExport();
   const { openAssistant } = useAssistantEntry();
   const isRenameOpen = ref(false);
+
+  const guideOptions = (): CommandOptions => ({
+    items: HELP_TOPIC_GROUPS.flatMap((group) => group.topics).map((id) => ({
+      value: id,
+      label: resolveHelpTopic(id, locale.value as AppLocale).title,
+    })),
+  });
 
   const commands = computed<ComposerHostCommand[]>(() => {
     const needsSession = options.sessionId()
@@ -60,7 +80,7 @@ export function useSessionCommands(options: {
       },
       { name: "export", unavailable: needsSession },
       { name: "new" },
-      { name: "help" },
+      { name: "help", options: guideOptions },
     ];
     // The Orchestrator keeps its name, looks after its own context and has
     // no side chats.
@@ -83,14 +103,16 @@ export function useSessionCommands(options: {
       list.push(
         ...(Object.keys(windowCommands) as WindowCommandName[]).map((name) => ({
           name,
+          options: windowCommands[name].options,
+          prepare: windowCommands[name].prepare,
         })),
       );
     return list;
   });
 
-  async function compact(sessionId: string): Promise<void> {
+  async function compact(sessionId: string, focus: string): Promise<void> {
     try {
-      await sessionStore.compactContext(sessionId);
+      await sessionStore.compactContext(sessionId, focus || undefined);
     } catch (error) {
       handleError(error, {
         id: "context-compaction-manual",
@@ -120,11 +142,24 @@ export function useSessionCommands(options: {
     }
   }
 
+  /** Opens a new session, which sends `text` as its first message. */
+  async function startSession(text: string): Promise<void> {
+    await tabNavigation.openNewDraft(
+      options.isAssistant() ? undefined : options.projectId(),
+    );
+    if (text) commandMessage.deliver({ text, forAssistant: false });
+  }
+
+  async function askAssistant(text: string): Promise<void> {
+    if ((await openAssistant()) && text)
+      commandMessage.deliver({ text, forAssistant: true });
+  }
+
   function run(name: ComposerHostCommandName, argument = ""): void {
     const sessionId = options.sessionId();
     switch (name) {
       case "compact":
-        if (sessionId) void compact(sessionId);
+        if (sessionId) void compact(sessionId, argument);
         return;
       case "rename":
         if (sessionId) void rename(sessionId, argument);
@@ -140,18 +175,17 @@ export function useSessionCommands(options: {
         if (options.isRunning()) options.abort();
         return;
       case "new":
-        void tabNavigation.openNewDraft(
-          options.isAssistant() ? undefined : options.projectId(),
-        );
+        void startSession(argument);
         return;
       case "orchestrator":
-        void openAssistant();
+        void askAssistant(argument);
         return;
       case "help":
-        help.openOverview();
+        if (isHelpTopicId(argument)) help.openTopic(argument);
+        else help.openOverview();
         return;
       default:
-        windowCommands?.[name]();
+        windowCommands?.[name].run(argument);
     }
   }
 

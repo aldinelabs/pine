@@ -1894,6 +1894,14 @@ export default {
         whileRunning: "回答结束后可用",
         notRunning: "没有正在进行的回答",
         noEffort: "当前模型不支持调整",
+        text: {
+          compact: "摘要要重点保留的内容",
+          rename: "新的名称",
+          side: "直接提出的问题",
+          new: "新会话的第一条消息",
+          search: "要搜索的内容",
+          orchestrator: "发给指挥中心的消息",
+        },
         groups: {
           session: "会话",
           message: "消息",

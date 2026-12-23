@@ -2047,6 +2047,14 @@ export default {
         whileRunning: "nach Ende der Antwort verfügbar",
         notRunning: "keine laufende Antwort",
         noEffort: "bei diesem Modell nicht einstellbar",
+        text: {
+          compact: "worauf sich die Zusammenfassung konzentrieren soll",
+          rename: "der neue Name",
+          side: "eine Frage, die sofort gestellt wird",
+          new: "die erste Nachricht der neuen Sitzung",
+          search: "wonach gesucht werden soll",
+          orchestrator: "eine Nachricht an den Dirigenten",
+        },
         groups: {
           session: "Sitzung",
           message: "Nachricht",

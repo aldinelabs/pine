@@ -13,6 +13,8 @@ const emit = defineEmits<{
 }>();
 
 const { filterState } = useCommand();
+// Opened for something to search for, the box shows it.
+if (props.query) filterState.search = props.query;
 
 // Command filters synchronously, while Pine replaces its results asynchronously.
 // Re-run the local visibility pass after the server-backed result set is rendered.

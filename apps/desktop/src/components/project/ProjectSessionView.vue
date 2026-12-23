@@ -74,6 +74,7 @@ import { renderWindowCut } from "./renderWindow";
 import { isOrchestratorTab, useContentTabsStore } from "@/stores/contentTabs";
 import { useProjectStore } from "@/stores/project";
 import { useAppearanceStore } from "@/stores/appearance";
+import { useCommandMessageStore } from "@/stores/commandMessage";
 import { useQuickComposerHandoffStore } from "@/stores/quickComposerHandoff";
 import { useSessionStore, type PineTranscriptMessage } from "@/stores/session";
 import ProjectAwaitingResponseMarker from "./ProjectAwaitingResponseMarker.vue";
@@ -1025,6 +1026,21 @@ watch(
         : undefined,
     );
     handoffContext.value = [];
+  },
+  { immediate: true, flush: "post" },
+);
+
+// Text after /new or /orchestrator is sent by the tab it opened; what that
+// tab's composer already holds stays there.
+const commandMessage = useCommandMessageStore();
+watch(
+  () =>
+    isActive.value &&
+    commandMessage.pending?.forAssistant === isAssistant.value &&
+    (isAssistant.value || !props.sessionId),
+  (ready) => {
+    const message = ready ? commandMessage.take() : null;
+    if (message) submit(message.text, { keepDraft: true });
   },
   { immediate: true, flush: "post" },
 );

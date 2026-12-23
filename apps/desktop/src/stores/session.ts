@@ -1653,11 +1653,14 @@ export const useSessionStore = defineStore("session", () => {
     if (sessionId) await window.pine.abortSession({ sessionId });
   }
 
+  /** `focus` is what the summary should keep in particular. */
   async function compactContext(
     sessionId = currentSessionId.value,
+    focus?: string,
   ): Promise<boolean> {
     if (!sessionId) return false;
-    return (await window.pine.compactSession({ sessionId })).compacted;
+    const request = { sessionId, ...(focus ? { focus } : {}) };
+    return (await window.pine.compactSession(request)).compacted;
   }
 
   async function dequeueSteering(
