@@ -26,6 +26,8 @@ let locations: AgentSessionLocation[];
 let prompts: string[];
 let notifications: AutomationNotification[];
 let toldOrchestrator: { automationId: string; status: string }[];
+let finishedRuns: number;
+let hasReleasedSession: boolean;
 let finishRun: (sessionId: string, location: AgentSessionLocation) => void;
 
 function createService(agent?: Partial<AutomationAgentPort>) {
@@ -68,6 +70,14 @@ function createService(agent?: Partial<AutomationAgentPort>) {
     fetch: vi.fn(),
     notify: (notification) => notifications.push(notification),
     runFinished: (run) => toldOrchestrator.push(run),
+    sessionReleased: () => {
+      hasReleasedSession = true;
+    },
+    // Called once more when the run is saved, right before it is announced.
+    sessionsChanged: () => {
+      if (hasReleasedSession) finishedRuns += 1;
+      hasReleasedSession = false;
+    },
     changed: vi.fn(),
     locale: () => "en-US",
     mcpServers: () => Promise.resolve(["github"]),
@@ -96,6 +106,15 @@ async function createApproved(spec = manualSpec()): Promise<string> {
   return result.id;
 }
 
+/**
+ * Waits for a run to be saved and announced. Its status alone is there
+ * earlier, from the moment the agent reports.
+ */
+async function runToFinish(status: string, count = 1): Promise<void> {
+  await vi.waitFor(() => expect(finishedRuns).toBe(count), { timeout: 4_000 });
+  expect((await lastRun()).status).toBe(status);
+}
+
 async function lastRun() {
   const [run] = await service.listRuns({ filter: "all" });
   return run;
@@ -107,6 +126,8 @@ beforeEach(async () => {
   prompts = [];
   notifications = [];
   toldOrchestrator = [];
+  finishedRuns = 0;
+  hasReleasedSession = false;
   finishRun = (sessionId, location) => {
     void service
       .report(sessionId, {
@@ -305,21 +326,14 @@ describe("AutomationService runs", () => {
       false,
     );
     service.runNow(PROJECT_ID, id);
-    await vi.waitFor(async () =>
-      expect(await service.listRuns({ filter: "all" })).toHaveLength(2),
-    );
-    await vi.waitFor(async () =>
-      expect((await lastRun())?.status).toBe("findings"),
-    );
+    await runToFinish("findings", 2);
     expect(toldOrchestrator).toHaveLength(1);
   });
 
   it("runs the agent autonomously inside the approved envelope", async () => {
     const id = await createApproved();
     service.runNow(PROJECT_ID, id);
-    await vi.waitFor(async () =>
-      expect((await lastRun())?.status).toBe("findings"),
-    );
+    await runToFinish("findings");
     const [location] = locations;
     expect(location.approvalMode).toBe("autonomous");
     expect(location.automation).toMatchObject({
@@ -378,9 +392,7 @@ describe("AutomationService runs", () => {
         );
     };
     service.runNow(PROJECT_ID, id);
-    await vi.waitFor(async () =>
-      expect((await lastRun())?.status).toBe("findings"),
-    );
+    await runToFinish("findings");
     expect(locations[0].automation?.secrets).toEqual([
       { name: "erp-token", env: "ERP_TOKEN", value: "s3cret-value" },
     ]);
@@ -403,9 +415,7 @@ describe("AutomationService runs", () => {
         state: "idle",
       });
     service.runNow(PROJECT_ID, id);
-    await vi.waitFor(async () =>
-      expect((await lastRun())?.status).toBe("failed"),
-    );
+    await runToFinish("failed");
     expect((await lastRun()).error).toMatch(/automation_report/);
     expect(notifications.at(-1)?.body).toMatch(/Run failed/);
   });
@@ -447,9 +457,7 @@ describe("AutomationService runs", () => {
       manualSpec({ limits: { maxRunsPerDay: 1 } }),
     );
     service.runNow(PROJECT_ID, id);
-    await vi.waitFor(async () =>
-      expect((await lastRun())?.status).toBe("findings"),
-    );
+    await runToFinish("findings");
     await vi.waitFor(async () =>
       expect((await service.list(PROJECT_ID))[0].running).toBe(false),
     );
@@ -471,9 +479,7 @@ describe("AutomationService runs", () => {
     spec.action.permissions.mcp = grants;
     const id = await createApproved(spec);
     service.runNow(PROJECT_ID, id);
-    await vi.waitFor(async () =>
-      expect((await lastRun())?.status).toBe("findings"),
-    );
+    await runToFinish("findings");
     expect(locations[0].automation?.mcp).toEqual({ cwd: docs, grants });
   });
 
@@ -521,9 +527,7 @@ describe("AutomationService runs", () => {
       service.claimRunSession(PROJECT_ID, "session-1"),
     ).rejects.toThrow(/still running/);
     release();
-    await vi.waitFor(async () =>
-      expect((await lastRun())?.status).toBe("findings"),
-    );
+    await runToFinish("findings");
     await service.claimRunSession(PROJECT_ID, "session-1");
     expect((await service.runSessions(PROJECT_ID)).has("session-1")).toBe(
       false,
@@ -558,9 +562,7 @@ describe("AutomationService runs", () => {
     await service.start();
     const id = await createApproved();
     service.runNow(PROJECT_ID, id);
-    await vi.waitFor(async () =>
-      expect((await lastRun())?.status).toBe("findings"),
-    );
+    await runToFinish("findings");
     const sessionFile = path.join(sessionsDirectory, "run-1.jsonl");
     await access(sessionFile);
     const deleted = service.delete(
