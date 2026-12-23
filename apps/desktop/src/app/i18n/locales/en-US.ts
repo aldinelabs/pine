@@ -2237,7 +2237,8 @@ export default {
         status: "Pine is still waiting for the model provider to respond.",
         hint: "If this message stays for more than a few tens of seconds, check your network connection and the model provider’s availability.",
       },
-      emptyDescription: "Ask a question, hand off a task, or chase a wild idea",
+      emptyDescription:
+        "Ask a question, hand off a task, or follow an unexpected spark",
       emptyTitle: "Dare the impossible",
       loadHistory: "Load earlier messages",
       loadingHistory: "Loading",

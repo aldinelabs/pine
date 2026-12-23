@@ -407,7 +407,7 @@ describe("ProjectSessionView file drop", () => {
     ).toBe(wrapper.get('[data-slot="session-transcript-region"]').element);
     const words = wrapper.get('[data-slot="session-welcome-words"]').text();
     expect(words).toContain("不妨大胆想象");
-    expect(words).toContain("从一个问题、一项任务，或一个大胆的想法开始");
+    expect(words).toContain("从一个问题、一项任务，或一份不期而至的灵感开始");
     wrapper.unmount();
   });
 
@@ -430,7 +430,7 @@ describe("ProjectSessionView file drop", () => {
     await flushPromises();
     expect(wrapper.text()).not.toContain("不妨大胆想象");
     expect(wrapper.text()).not.toContain(
-      "从一个问题、一项任务，或一个大胆的想法开始",
+      "从一个问题、一项任务，或一份不期而至的灵感开始",
     );
     expect(wrapper.find('[data-slot="composer-stub"]').exists()).toBe(true);
     // An ordinary empty session keeps the welcome.
