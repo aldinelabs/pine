@@ -16,7 +16,15 @@ import {
   startFakeTessera,
   type FakeTessera,
 } from "@pine/tessera-client/testing";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { accountFile } from "../../aldineAccount";
 import { GET_OCTAVO_CONTENT_CHANNEL } from "../../../shared/octavoContent";
 import * as aldine from "../../../shared/aldineAccount";
@@ -141,6 +149,12 @@ const octavoModels = async () =>
   (await invoke<PineModelCatalog>(GET_MODEL_CATALOG_CHANNEL)).models.filter(
     ({ providerId }) => providerId === "octavo-account",
   );
+
+// Loading the agent takes seconds on a busy computer, which no single test
+// should have to fit into its own time.
+beforeAll(async () => {
+  await import("../../../agent/runtime");
+}, 60_000);
 
 beforeEach(async () => {
   tessera = await startFakeTessera();
@@ -483,7 +497,17 @@ describe("an Aldine Account in Pine", () => {
       const cwd = path.join(dataDirectory, "work");
       await mkdir(cwd);
       const events: PineAgentEvent[] = [];
-      pine.agentHost.subscribe((event) => events.push(event as PineAgentEvent));
+      pine.agentHost.subscribe((value) => {
+        const event = value as PineAgentEvent;
+        events.push(event);
+        // No window owns this session, so nobody else answers; the agent would
+        // wait for its time limits.
+        if (event.type === "host-request")
+          pine.agentHost.respondHostRequest(event.requestId, {
+            ok: false,
+            error: "Not in this test.",
+          });
+      });
       const { session } = await pine.agentHost.createSession({
         agentDir: pine.agentDirectory,
         cwd,
