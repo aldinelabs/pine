@@ -7,7 +7,7 @@ export type ComposerCommandGroup = "session" | "message" | "pine";
 
 export interface ComposerCommandSpec {
   name: string;
-  /** Other names people may know it by. Found and run, but not shown. */
+  /** Other names people may know it by, shown after what it does. */
   aliases: readonly string[];
   group: ComposerCommandGroup;
   /**
@@ -22,7 +22,12 @@ const COMMANDS = [
   { name: "stop", aliases: ["abort"], group: "session" },
   { name: "rename", aliases: ["title"], group: "session", argument: "text" },
   { name: "export", aliases: ["save"], group: "session" },
-  { name: "side", aliases: ["aside", "btw"], group: "session" },
+  {
+    name: "side",
+    aliases: ["btw", "aside"],
+    group: "session",
+    argument: "text",
+  },
   { name: "model", aliases: [], group: "message", argument: "options" },
   {
     name: "effort",

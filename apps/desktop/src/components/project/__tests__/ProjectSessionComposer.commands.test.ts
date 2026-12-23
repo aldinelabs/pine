@@ -207,6 +207,22 @@ describe("ProjectSessionComposer slash commands", () => {
     expect(wrapper.emitted("command")).toEqual([["rename", "Trip to Kyoto"]]);
   });
 
+  it("runs a command by another name, which its row shows", async () => {
+    const { wrapper, type, press } = await mountComposer({
+      commands: [{ name: "side" }],
+    });
+    await type("/btw");
+    expect(
+      document.querySelector('[data-slot="command-item"]')?.textContent,
+    ).toContain("/btw /aside");
+    await type("/btw 旅馆要提前多久订？");
+    await press("Enter");
+    expect(wrapper.emitted("command")).toEqual([
+      ["side", "旅馆要提前多久订？"],
+    ]);
+    expect(wrapper.emitted("submit")).toBeUndefined();
+  });
+
   it("sends paths, unknown commands and commands with extra text as messages", async () => {
     const { wrapper, press, type } = await mountComposer();
     for (const text of ["/etc/hosts", "/unknown", "/compact this essay"]) {

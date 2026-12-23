@@ -127,6 +127,17 @@ describe("WorkbenchSideChatCard", () => {
     for (const wrapper of wrappers.splice(0)) wrapper.unmount();
   });
 
+  it("takes a question that could not be sent yet into its text box", async () => {
+    const { sideChats, wrapper } = await mountCard();
+    const input = wrapper.get("textarea");
+    await input.setValue("Half a thought");
+    const chat = sideChats.active(session.id)!;
+    chat.unsent = "What is a ryokan?";
+    await nextTick();
+    expect(input.element.value).toBe("Half a thought\nWhat is a ryokan?");
+    expect(chat.unsent).toBeUndefined();
+  });
+
   it("re-renders only the streaming row", async () => {
     const { sideChats, wrapper } = await mountCard();
     sideChats.handleEvent({

@@ -700,10 +700,13 @@ From top to bottom:
      fills in the name, Esc closes the list and keeps the text as an ordinary
      message. A command is never sent to the agent, and attachments and
      quotes stay in the composer. Other text that starts with `/`, such as a
-     path, is sent as a message.
+     path, is sent as a message. Other names a command answers to are shown
+     in grey at the end of its row.
      - Session: `/compact` (Compact context now), `/stop`, `/rename` (opens
        the Rename dialog, or `/rename new name` renames at once), `/export`,
-       `/side` (side chat).
+       `/side` (side chat; `/side question`, or `/btw question`, asks it
+       there at once, or leaves the question in its text box while it is
+       still answering).
      - Message: `/model`, `/effort`, `/mode` (approval mode) and `/attach`
        each open a second list with the choices and a check on the current
        one; more text filters it, and `/model` then searches every model of

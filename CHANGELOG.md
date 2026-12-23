@@ -11,7 +11,7 @@ Every release section here has a matching section in the Chinese changelog.
 
 ### Added
 
-- **Slash commands**: type `/` at the start of the message box for a list of commands, and keep typing to narrow it. They cover the session (`/compact`, `/stop`, `/rename`, `/export`, `/side`), the message (`/model`, `/effort`, `/mode`, `/attach`) and the rest of Pine (`/new`, `/search`, `/skills`, `/mcp`, `/settings` and more). They work on a phone too.
+- **Slash commands**: type `/` at the start of the message box for a list of commands, and keep typing to narrow it. They cover the session (`/compact`, `/stop`, `/rename`, `/export`, `/side`), the message (`/model`, `/effort`, `/mode`, `/attach`) and the rest of Pine (`/new`, `/search`, `/skills`, `/mcp`, `/settings` and more). `/btw` followed by a question asks it in a side chat right away. They work on a phone too.
 
 ## [0.41.0] - 2026-12-23
 

@@ -36,6 +36,8 @@ export interface SideChatState {
   messages: PineTranscriptMessage[];
   isRunning: boolean;
   error?: string;
+  /** A question that could not be sent yet, for the card's text box. */
+  unsent?: string;
 }
 
 export interface SideChatHighlight {

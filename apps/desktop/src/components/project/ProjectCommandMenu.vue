@@ -7,6 +7,7 @@ import {
   CommandGroup,
   CommandItem,
   CommandList,
+  CommandShortcut,
 } from "@/components/ui/command";
 import { Kbd } from "@/components/ui/kbd";
 import { useShortcutHints } from "@/composables/useShortcutHints";
@@ -19,6 +20,8 @@ export interface CommandMenuItem {
   icon?: Component;
   /** Colors the icon and the label, as the approval modes are. */
   colorClass?: string;
+  /** Other names it answers to, set apart at the end of the row. */
+  aliases?: string;
   /** Set in the interface's code font, as command names are. */
   mono?: boolean;
   checked?: boolean;
@@ -57,7 +60,12 @@ const highlight = useTemplateRef("highlight");
 const items = computed(() => props.groups.flatMap((group) => group.items));
 /** Changes when the list does, so the highlight starts over. */
 const signature = computed(() =>
-  items.value.map((item) => `${item.value}:${item.disabled}`).join("\n"),
+  props.groups
+    .flatMap((group) =>
+      // A row that moves to another group is a new element.
+      group.items.map((item) => `${group.id}:${item.value}:${item.disabled}`),
+    )
+    .join("\n"),
 );
 
 function select(event: Event, item: CommandMenuItem): void {
@@ -126,6 +134,12 @@ defineExpose({
             v-if="item.description"
             class="min-w-0 truncate text-muted-foreground"
             >{{ item.description }}</span
+          >
+          <CommandShortcut
+            v-if="item.aliases"
+            data-slot="command-shortcut"
+            class="min-w-0 truncate font-mono tracking-normal opacity-70"
+            >{{ item.aliases }}</CommandShortcut
           >
         </CommandItem>
       </CommandGroup>

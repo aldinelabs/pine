@@ -133,7 +133,8 @@ export function useSessionCommands(options: {
         if (sessionId) void exportSession(sessionId);
         return;
       case "side":
-        if (sessionId) void sideChat.open();
+        if (sessionId)
+          void (argument ? sideChat.ask(argument) : sideChat.open());
         return;
       case "stop":
         if (options.isRunning()) options.abort();

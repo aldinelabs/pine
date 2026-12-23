@@ -91,6 +91,27 @@ export function useSideChat() {
     }
   }
 
+  /**
+   * Opens a side chat and asks it something. While it is still answering, or
+   * when sending fails, the question waits in its text box instead.
+   */
+  async function ask(question: string): Promise<void> {
+    const sessionId = parent()?.sessionId;
+    if (!(await open())) return;
+    const chat = sideChats.active(sessionId);
+    if (!chat) return;
+    if (chat.isRunning) {
+      chat.unsent = question;
+      return;
+    }
+    try {
+      await sideChats.prompt(chat.id, question);
+    } catch {
+      chat.unsent = question;
+      toast.error(t("project.sideChat.sendFailed"));
+    }
+  }
+
   /** Closes the side chat and its card. */
   async function close(): Promise<boolean> {
     const target = parent();
@@ -126,5 +147,5 @@ export function useSideChat() {
     return true;
   }
 
-  return { close, open, parent, showPanel };
+  return { close, ask, open, parent, showPanel };
 }

@@ -13,7 +13,7 @@ const navigation = vi.hoisted(() => ({
   activate: vi.fn(),
   openNewDraft: vi.fn(() => Promise.resolve()),
 }));
-const sideChat = vi.hoisted(() => ({ open: vi.fn() }));
+const sideChat = vi.hoisted(() => ({ ask: vi.fn(), open: vi.fn() }));
 const exportSession = vi.hoisted(() => vi.fn());
 const handleError = vi.hoisted(() => vi.fn());
 vi.mock("@/composables/useContentTabNavigation", () => ({
@@ -143,6 +143,10 @@ describe("useSessionCommands", () => {
     run("export");
     expect(exportSession).toHaveBeenCalledWith("s1");
     run("side");
+    expect(sideChat.open).toHaveBeenCalledOnce();
+    expect(sideChat.ask).not.toHaveBeenCalled();
+    run("side", "What is a ryokan?");
+    expect(sideChat.ask).toHaveBeenCalledWith("What is a ryokan?");
     expect(sideChat.open).toHaveBeenCalledOnce();
     run("new");
     expect(navigation.openNewDraft).toHaveBeenCalledWith("p1");

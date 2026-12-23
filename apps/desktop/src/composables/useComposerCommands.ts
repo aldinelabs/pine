@@ -165,6 +165,7 @@ export function useComposerCommands(options: {
         : labelOf(command),
       icon: PRESENTATION[command.name].icon,
       mono: true,
+      aliases: command.aliases.map((alias) => `/${alias}`).join(" "),
       disabled: reason !== undefined,
     };
   }

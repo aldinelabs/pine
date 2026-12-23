@@ -78,6 +78,20 @@ const title = computed(() =>
     : t("project.sideChat.title"),
 );
 
+// A question asked from the composer that could not be sent yet, after
+// whatever is being written here.
+watch(
+  () => chat.value?.unsent,
+  (question) => {
+    if (!question || !chat.value) return;
+    delete chat.value.unsent;
+    draft.value = draft.value.trim()
+      ? `${draft.value.trimEnd()}\n${question}`
+      : question;
+  },
+  { immediate: true },
+);
+
 const canSend = computed(
   () =>
     Boolean(sessionStore.activeSession) &&
