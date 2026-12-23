@@ -414,6 +414,7 @@ export default {
     },
     piProviders: {
       group: "Proveedores de Pi (CC Switch)",
+      groupInMenu: "Proveedores de Pi",
       title: "Usar proveedores de Pi",
       description:
         "Añade los proveedores del models.json de Pi, configurados en Pi o CC Switch. Pine solo lee el archivo y sigue sus cambios; edita esos proveedores en Pi o CC Switch.",

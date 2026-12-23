@@ -409,6 +409,7 @@ export default {
     },
     piProviders: {
       group: "Провайдеры Pi (CC Switch)",
+      groupInMenu: "Провайдеры Pi",
       title: "Использовать провайдеров из Pi",
       description:
         "Добавляет провайдеров из models.json Pi, настроенных в Pi или CC Switch. Pine только читает файл и следит за изменениями; редактируйте этих провайдеров в Pi или CC Switch.",

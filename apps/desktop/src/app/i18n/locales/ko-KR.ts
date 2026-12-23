@@ -406,6 +406,7 @@ export default {
     },
     piProviders: {
       group: "Pi 제공자(CC Switch)",
+      groupInMenu: "Pi 제공자",
       title: "Pi의 제공자 사용",
       description:
         "Pi 또는 CC Switch에서 설정한 Pi의 models.json에 있는 제공자를 추가합니다. Pine은 파일을 읽고 변경 사항을 따라가기만 합니다. 이 제공자들은 Pi 또는 CC Switch에서 편집하세요.",

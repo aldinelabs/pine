@@ -120,7 +120,7 @@ function mountDialog(options: { attachTo?: HTMLElement } = {}) {
 /** Switches the settings dialog to one of its left-rail categories. */
 async function openSection(wrapper: VueWrapper, label: string): Promise<void> {
   const tab = wrapper
-    .findAll('[data-slot="branched-menu-item"]')
+    .findAll('[data-testid="settings-menu-item"]')
     .find((candidate) => candidate.text().includes(label));
   if (!tab) throw new Error(`Missing preferences section: ${label}`);
   await tab.trigger("click");
@@ -137,10 +137,10 @@ function groupsOnPage(wrapper: VueWrapper): string[] {
 /** The groups the menu lists under the open section. */
 function groupsInMenu(wrapper: VueWrapper): string[] {
   const { id } = wrapper.get(
-    '[data-slot="branched-menu-item"][aria-current="true"]',
+    '[data-testid="settings-menu-item"][aria-current="true"]',
   ).element;
   return wrapper
-    .findAll(`[aria-labelledby="${id}"] [data-slot="branched-menu-entry"]`)
+    .findAll(`[aria-labelledby="${id}"] [data-testid="settings-menu-entry"]`)
     .map((entry) => entry.text());
 }
 
@@ -216,7 +216,7 @@ describe("PinePreferencesDialog", () => {
     installPineApi("darwin");
     const sectionLabels = (wrapper: VueWrapper) =>
       wrapper
-        .findAll('[data-slot="branched-menu-item"]')
+        .findAll('[data-testid="settings-menu-item"]')
         .map((item) => item.text());
     const withoutHost = mountDialog().wrapper;
     expect(sectionLabels(withoutHost)).not.toContain("远程控制");
@@ -247,7 +247,7 @@ describe("PinePreferencesDialog", () => {
     const { wrapper } = mountDialog();
     const labels = wrapper
       .get("nav")
-      .findAll('[data-slot="branched-menu-item"]')
+      .findAll('[data-testid="settings-menu-item"]')
       .map((item) => item.text());
     expect(labels.at(-1)).toBe("关于");
     await openSection(wrapper, "关于");
@@ -369,7 +369,7 @@ describe("PinePreferencesDialog", () => {
     vi.spyOn(useModelsStore(pinia), "load").mockResolvedValue(undefined);
     const current = () =>
       wrapper
-        .get('[data-slot="branched-menu-item"][aria-current="true"]')
+        .get('[data-testid="settings-menu-item"][aria-current="true"]')
         .text();
 
     (wrapper.vm as unknown as { open(section: string): void }).open("projects");
@@ -384,7 +384,8 @@ describe("PinePreferencesDialog", () => {
   it("branches each section's groups off it and marks the one picked", async () => {
     installPineApi("darwin");
     const { wrapper } = mountDialog();
-    const entries = () => wrapper.findAll('[data-slot="branched-menu-entry"]');
+    const entries = () =>
+      wrapper.findAll('[data-testid="settings-menu-entry"]');
     const current = () => wrapper.get('[aria-current="location"]').text();
     await openSection(wrapper, "通用");
     // Opened at its top, a section is at its first group.
@@ -395,7 +396,7 @@ describe("PinePreferencesDialog", () => {
     await flushPromises();
     expect(
       wrapper
-        .get('[data-slot="branched-menu-item"][aria-current="true"]')
+        .get('[data-testid="settings-menu-item"][aria-current="true"]')
         .text(),
     ).toBe("外观");
     expect(current()).toBe("阅读");
@@ -486,7 +487,7 @@ describe("PinePreferencesDialog", () => {
     expect(search.element.value).toBe("");
     expect(
       wrapper
-        .get('[data-slot="branched-menu-item"][aria-current="true"]')
+        .get('[data-testid="settings-menu-item"][aria-current="true"]')
         .text(),
     ).toBe("智能体");
     wrapper.unmount();

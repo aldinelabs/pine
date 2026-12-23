@@ -413,6 +413,7 @@ export default {
     },
     piProviders: {
       group: "Pi のプロバイダー（CC Switch）",
+      groupInMenu: "Pi のプロバイダー",
       title: "Pi のプロバイダーを使う",
       description:
         "Pi または CC Switch で設定した、Pi の models.json にあるプロバイダーを追加します。Pine はファイルを読み取って変更に追従するだけです。これらのプロバイダーは Pi または CC Switch で編集してください。",

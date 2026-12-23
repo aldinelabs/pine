@@ -54,7 +54,7 @@ import RelayRemoteSettings from "./RelayRemoteSettings.vue";
 import RemoteKeepAwakeSettings from "./RemoteKeepAwakeSettings.vue";
 import RemoteControlSettings from "./RemoteControlSettings.vue";
 import WeChatRemoteSettings from "./WeChatRemoteSettings.vue";
-import BranchedMenu, { type BranchedMenuItem } from "./BranchedMenu.vue";
+import SettingsMenu, { type SettingsMenuItem } from "./SettingsMenu.vue";
 import {
   searchSettings,
   SETTINGS_INDEX,
@@ -447,8 +447,13 @@ const sections = computed<
   },
 ]);
 
-/** The sections, with the groups of each branching off it. */
-const menuItems = computed<BranchedMenuItem<PreferenceSection>[]>(() =>
+/** Groups whose heading is too long for the menu. */
+const MENU_LABELS: Record<string, string> = {
+  "preferences.piProviders.group": "preferences.piProviders.groupInMenu",
+};
+
+/** The sections, with the groups of each below it. */
+const menuItems = computed<SettingsMenuItem<PreferenceSection>[]>(() =>
   sections.value.map(({ id, label, icon }) => ({
     value: id,
     label,
@@ -458,7 +463,10 @@ const menuItems = computed<BranchedMenuItem<PreferenceSection>[]>(() =>
       ? []
       : outlineOf(id).map((group) => ({
           value: group,
-          label: t(group.split("#")[0], SEARCH_PARAMETERS),
+          label: t(
+            MENU_LABELS[group] ?? group.split("#")[0],
+            SEARCH_PARAMETERS,
+          ),
         })),
   })),
 );
@@ -1457,7 +1465,7 @@ defineExpose({ open });
           v-show="!isPhone || !isSectionShown"
           :class="[
             'flex min-h-0 shrink-0 flex-col',
-            isPhone ? 'w-full' : 'w-max max-w-68 min-w-44 border-r bg-muted/20',
+            isPhone ? 'w-full' : 'w-max max-w-56 min-w-44 border-r bg-muted/20',
           ]"
           :aria-label="t('preferences.sectionsLabel')"
         >
@@ -1467,15 +1475,15 @@ defineExpose({ open });
             <!-- The menu keeps its width while results take its place. -->
             <div
               :class="[
-                'px-3 max-sm:px-6',
+                'px-2 max-sm:px-3',
                 isSearching ? 'invisible h-0 overflow-hidden' : 'py-2',
               ]"
             >
-              <BranchedMenu
+              <SettingsMenu
                 :items="menuItems"
                 :active="isPhone ? undefined : activeSection"
                 :active-child="outline.current.value"
-                :head-height="isPhone ? 44 : 34"
+                :is-touch="isPhone"
                 @select="selectInMenu"
               />
             </div>

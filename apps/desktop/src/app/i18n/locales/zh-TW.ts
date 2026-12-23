@@ -375,6 +375,7 @@ export default {
     },
     piProviders: {
       group: "Pi 供應商（CC Switch）",
+      groupInMenu: "Pi 供應商",
       title: "使用 Pi 的供應商",
       description:
         "加入 Pi 的 models.json 中的供應商（在 Pi 或 CC Switch 中設定）。Pine 只讀取該檔案並跟隨變更；如需修改這些供應商，請在 Pi 或 CC Switch 中進行。",
