@@ -18,7 +18,11 @@ const RESIZE_SETTLE_MS = 150;
  * original window width then restores the original layout even after a limit.
  * App-driven window animations and explicit divider drags rebase the anchor.
  */
-export function useWorkbenchWindowResize(enabled: MaybeRefOrGetter<boolean>) {
+export function useWorkbenchWindowResize(
+  enabled: MaybeRefOrGetter<boolean>,
+  /** Updates the room a session's own width has, along with the width. */
+  measureRoom?: () => void,
+) {
   const workbench = useWorkbenchStore();
   // Match SidebarProvider: narrow screens use a sheet, not a second column.
   const isMobile = useMediaQuery("(max-width: 768px)");
@@ -70,6 +74,7 @@ export function useWorkbenchWindowResize(enabled: MaybeRefOrGetter<boolean>) {
     isResizing.value = true;
     applyingWidth = true;
     try {
+      measureRoom?.();
       workbench.setWidth(anchor.workbenchWidth + width - anchor.windowWidth);
     } finally {
       applyingWidth = false;

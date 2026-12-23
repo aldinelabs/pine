@@ -502,3 +502,58 @@ it.each([",", "k", "p", "s", "/", "u"])(
     wrapper.unmount();
   },
 );
+
+it("widens a session from its conversation and the window only by the shared width", async () => {
+  const originalWidth = Object.getOwnPropertyDescriptor(window, "innerWidth")!;
+  Object.defineProperty(window, "innerWidth", {
+    configurable: true,
+    value: 1120,
+  });
+  const planWindowResize = vi.fn(
+    (request: { kind: string; open: boolean; width?: number }) =>
+      Promise.resolve(
+        request.kind === "set-workbench" && request.open ? 400 : 0,
+      ),
+  );
+  const widths: string[] = [];
+  let column: HTMLElement | undefined;
+  const commitWindowResize = vi.fn(() => {
+    widths.push(column!.style.getPropertyValue("--sidebar-width"));
+    Object.defineProperty(window, "innerWidth", {
+      configurable: true,
+      value: 1520,
+    });
+    return Promise.resolve();
+  });
+  const { wrapper } = await mountView(
+    vi.fn().mockResolvedValue(undefined),
+    "darwin",
+    { planWindowResize, commitWindowResize },
+  );
+  try {
+    await flushPromises();
+    column = wrapper.get<HTMLElement>(
+      '[data-testid="project-workbench-provider"]',
+    ).element;
+    const workbench = useWorkbenchStore();
+    workbench.apply(DRAFT_WORKBENCH_KEY, {
+      kind: "arrange",
+      top: "preview",
+      bottom: null,
+      width: "wide",
+    });
+    await vi.waitFor(() => expect(commitWindowResize).toHaveBeenCalled());
+    await vi.waitFor(() => expect(workbench.width).toBe(720));
+
+    expect(planWindowResize).toHaveBeenLastCalledWith({
+      kind: "set-workbench",
+      open: true,
+      width: 400,
+    });
+    expect(widths).toEqual(["400px"]);
+    expect(column.style.getPropertyValue("--sidebar-width")).toBe("720px");
+  } finally {
+    wrapper.unmount();
+    Object.defineProperty(window, "innerWidth", originalWidth);
+  }
+});

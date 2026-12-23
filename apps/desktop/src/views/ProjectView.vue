@@ -37,6 +37,8 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { isTemporaryWorkspace } from "@/shared/projects";
+import { SIDEBAR_WIDTH } from "@/shared/window";
+import { WORKBENCH_MIN_CONVERSATION_WIDTH } from "@/shared/workbench";
 import { useBackgroundTasksStore } from "@/stores/backgroundTasks";
 import { useContentTabsStore } from "@/stores/contentTabs";
 import { useOctavoOfferStore } from "@/stores/octavoOffer";
@@ -150,7 +152,31 @@ onBeforeUnmount(() => window.clearInterval(releaseTimer));
 const frozenResize = useFrozenWindowResize();
 const { isResizing: isWorkbenchWindowResizing } = useWorkbenchWindowResize(
   () => !frozenResize.isResizing.value,
+  () => measureWorkbenchRoom(),
 );
+
+/**
+ * Tells the workbench how wide a session's own width may get: the
+ * conversation keeps its minimum. While the user drags the window's edge,
+ * `useWorkbenchWindowResize` measures it together with the width.
+ */
+function measureWorkbenchRoom(windowWidth = window.innerWidth): void {
+  workbench.setWidthRoom(
+    windowWidth -
+      (sidebar.open ? SIDEBAR_WIDTH : 0) -
+      WORKBENCH_MIN_CONVERSATION_WIDTH,
+  );
+}
+function fitWorkbench(): void {
+  if (!frozenResize.isResizing.value && !isWorkbenchWindowResizing.value)
+    measureWorkbenchRoom();
+}
+watch(
+  [frozenResize.isResizing, isWorkbenchWindowResizing, () => sidebar.open],
+  fitWorkbench,
+  { immediate: true },
+);
+useEventListener(window, "resize", fitWorkbench);
 const frozenLayoutStyle = computed(() =>
   frozenResize.frozenWidth.value === null
     ? undefined
@@ -269,25 +295,36 @@ async function setSidebarOpen(open: boolean): Promise<void> {
 // transition: the moving window edge reveals or clips it instead.
 const isWorkbenchInstant = ref(false);
 
+/**
+ * The window makes room for the shared width only. A session's own width
+ * comes from its conversation, on the same timeline as the window edge.
+ */
 async function resizeWorkbench(open: boolean): Promise<void> {
+  if (open) workbench.holdWidth(true);
   const setInstantly = () => {
     isWorkbenchInstant.value = true;
     workbench.setDisplayedOpen(open);
   };
   const resized = await frozenResize.run(
-    { kind: "set-workbench", open, width: workbench.width },
+    { kind: "set-workbench", open, width: workbench.sharedWidth },
     open
       ? {
           beforeCommit: (delta) => {
             setInstantly();
             growingWindowHooks.beforeCommit(delta);
+            measureWorkbenchRoom(window.innerWidth + delta);
           },
-          onCommitStart: growingWindowHooks.onCommitStart,
+          onCommitStart: () => {
+            growingWindowHooks.onCommitStart();
+            isWorkbenchInstant.value = false;
+            workbench.holdWidth(false);
+          },
           afterCommit: resetTrailingControls,
         }
       : {
           onCommitStart: (delta) => {
             workbench.setClosing(true);
+            workbench.holdWidth(true);
             followShrinkingWindow(delta);
           },
           afterCommit: () => {
@@ -301,6 +338,7 @@ async function resizeWorkbench(open: boolean): Promise<void> {
   workbench.setClosing(false);
   resetTrailingControls();
   if (!resized) workbench.setDisplayedOpen(open);
+  workbench.holdWidth(false);
 }
 
 /**

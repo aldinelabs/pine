@@ -62,6 +62,9 @@ export function isPineHapticPattern(
 /** The project list is a fixed-size window. */
 export const PROJECT_LIST_WINDOW_SIZE = { width: 1120, height: 840 } as const;
 
+/** Matches the renderer's 16rem sidebar, in CSS pixels. */
+export const SIDEBAR_WIDTH = 256;
+
 /** `projects` locks the window to the list size; `project` unlocks it. */
 export type PineWindowLayout = "projects" | "project";
 
@@ -72,8 +75,8 @@ export function isPineWindowLayout(value: unknown): value is PineWindowLayout {
 /**
  * Project window resizes driven by the sidebar and the workbench, which widen
  * or narrow the window at its right edge so the content keeps its width.
- * Setting the workbench is idempotent per window; `width` is the column's
- * current width, which the user can change while it is open.
+ * Setting the workbench is idempotent per window; `width` is the width all
+ * conversations share, which the user can change while it is open.
  */
 export type PineWindowResizeRequest =
   | { kind: "fit-sidebar"; open: boolean }

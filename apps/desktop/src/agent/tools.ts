@@ -790,7 +790,7 @@ export async function createPineToolDefinitions(
         Type.Union([Type.Literal("sidebar"), Type.Literal("fullscreen")], {
           default: "sidebar",
           description:
-            "Where to show the file. sidebar (default): the compact preview beside the conversation, for quick reference, progress, or comparing with the conversation. fullscreen: the full previewer in a main content tab, for a deliverable that needs space, zoom or detailed reading, or when the user asks for a full preview; it takes focus only when this conversation is in the foreground.",
+            "Where to show the file. sidebar (default): the workbench preview beside the conversation, for reference, progress, comparing with the conversation, or a file you revise with the user. fullscreen: the full previewer in a main content tab, for a finished deliverable that needs more space than the workbench, zoom or detailed reading, or when the user asks for a full preview; it takes focus only when this conversation is in the foreground.",
         }),
       ),
       line: Type.Optional(
@@ -826,7 +826,7 @@ export async function createPineToolDefinitions(
     return defineTool({
       name: UI_PRESENT_FILE_TOOL_NAME,
       label: "Present File",
-      description: `Show a file to the user, in the compact preview beside the conversation or in the full previewer in a main content tab. Previews cover text and source code; Markdown, HTML and SVG; PDF and Office/OpenDocument files (Word, Excel, PowerPoint); CSV/TSV tables; images, including HEIC, TIFF and PSD; audio and video, subject to codec support; archives; and specialized formats including EPUB, email (EML/MSG), diagrams (Mermaid, draw.io, Excalidraw), XMind, Typst, 3D/CAD (GLB, OBJ, STL, STEP, DWG), geodata (GeoJSON, KML, GPX), fonts, and datasets (SQLite, Parquet). Other formats may work too; directories, missing files and unsupported content are reported back to you.
+      description: `Show a file to the user, in the workbench preview beside the conversation or in the full previewer in a main content tab. Previews cover text and source code; Markdown, HTML and SVG; PDF and Office/OpenDocument files (Word, Excel, PowerPoint); CSV/TSV tables; images, including HEIC, TIFF and PSD; audio and video, subject to codec support; archives; and specialized formats including EPUB, email (EML/MSG), diagrams (Mermaid, draw.io, Excalidraw), XMind, Typst, 3D/CAD (GLB, OBJ, STL, STEP, DWG), geodata (GeoJSON, KML, GPX), fonts, and datasets (SQLite, Parquet). Other formats may work too; directories, missing files and unsupported content are reported back to you.
 
 Use it when the user asks to see a file, or when showing a file is clearer than describing it. At meaningful milestones, a real, readable intermediate result can help the user judge progress. Present only files that matter to the current request, do not make files or replace the preview just to look active, and keep the preview stable while the user may be reading it. Afterwards, say what you presented and why rather than assuming the user read it.
 

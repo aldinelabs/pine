@@ -64,6 +64,16 @@ export const UI_WORKBENCH_TOOL_NAMES = [
   UI_WORKBENCH_ARRANGE_TOOL_NAME,
 ] as const;
 
+/** The widths the agent can choose for its conversation's workbench. */
+export const WORKBENCH_WIDTH_CHOICES = ["standard", "wide"] as const;
+export type WorkbenchWidthChoice = (typeof WORKBENCH_WIDTH_CHOICES)[number];
+/** What the agent reads back; `custom` is a width the user dragged to. */
+export const WORKBENCH_WIDTH_MODES = [
+  ...WORKBENCH_WIDTH_CHOICES,
+  "custom",
+] as const;
+export type WorkbenchWidthMode = (typeof WORKBENCH_WIDTH_MODES)[number];
+
 export const WORKBENCH_STATE_RESPONSE_CHANNEL =
   "workbench:state-response" as const;
 
@@ -75,6 +85,7 @@ export interface WorkbenchState {
   top: AgentWorkbenchPanel | null;
   bottom: AgentWorkbenchPanel | null;
   split: number;
+  width: WorkbenchWidthMode;
 }
 
 export interface WorkbenchStateResponse {
@@ -101,6 +112,8 @@ export type WorkbenchCommand =
       top: WorkbenchPanel | null;
       bottom: WorkbenchPanel | null;
       split?: number;
+      /** Leaves the column's width as it is when absent. */
+      width?: WorkbenchWidthChoice;
       /** A card of the new arrangement to highlight. */
       highlight?: WorkbenchPanel;
     };
@@ -136,6 +149,8 @@ export function clampWorkbenchSplit(split: number): number {
 export const WORKBENCH_DEFAULT_WIDTH = 400;
 export const WORKBENCH_MIN_WIDTH = 320;
 export const WORKBENCH_MAX_WIDTH = 720;
+/** The conversation never narrows below this while the column widens. */
+export const WORKBENCH_MIN_CONVERSATION_WIDTH = 480;
 
 export function clampWorkbenchWidth(width: number): number {
   if (!Number.isFinite(width)) return WORKBENCH_DEFAULT_WIDTH;

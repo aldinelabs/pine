@@ -5,10 +5,14 @@ import {
 } from "@/shared/projectFiles";
 import {
   clampWorkbenchSplit,
+  clampWorkbenchWidth,
   isWorkbenchPanel,
+  WORKBENCH_MAX_WIDTH,
   type WorkbenchCommand,
   type WorkbenchPanel,
   type WorkbenchPosition,
+  type WorkbenchWidthChoice,
+  type WorkbenchWidthMode,
 } from "@/shared/workbench";
 
 /**
@@ -37,6 +41,13 @@ export interface WorkbenchLayout {
   top: WorkbenchPanel | null;
   bottom: WorkbenchPanel | null;
   split: number;
+  /**
+   * This session's own column width, once the agent widened it. Without one
+   * the column has the width all sessions share.
+   */
+  width?: number;
+  /** The user last sized the column here, so the agent leaves it alone. */
+  widthByUser?: boolean;
   preview: WorkbenchPreview | null;
 }
 
@@ -119,6 +130,28 @@ export function setWorkbenchOpen(
   });
 }
 
+/** The layout back at the width all sessions share. */
+export function withSharedWidth(layout: WorkbenchLayout): WorkbenchLayout {
+  const next = { ...layout };
+  delete next.width;
+  delete next.widthByUser;
+  return next;
+}
+
+export function widthMode(layout: WorkbenchLayout): WorkbenchWidthMode {
+  if (layout.widthByUser) return "custom";
+  return layout.width === undefined ? "standard" : "wide";
+}
+
+function withWidthChoice(
+  layout: WorkbenchLayout,
+  choice: WorkbenchWidthChoice | undefined,
+): WorkbenchLayout {
+  if (!choice) return layout;
+  const shared = withSharedWidth(layout);
+  return choice === "wide" ? { ...shared, width: WORKBENCH_MAX_WIDTH } : shared;
+}
+
 export function applyWorkbenchCommand(
   layout: WorkbenchLayout,
   command: WorkbenchCommand,
@@ -131,7 +164,7 @@ export function applyWorkbenchCommand(
     case "arrange": {
       if (!command.top && !command.bottom) return { ...layout, open: false };
       return normalize({
-        ...layout,
+        ...withWidthChoice(layout, command.width),
         open: true,
         top: command.top,
         bottom: command.bottom,
@@ -188,6 +221,17 @@ export function parseWorkbenchLayout(value: unknown): WorkbenchLayout | null {
       typeof stored.split === "number" && Number.isFinite(stored.split)
         ? stored.split
         : DEFAULT_WORKBENCH_LAYOUT.split,
+    ...(typeof stored.width === "number" && Number.isFinite(stored.width)
+      ? {
+          // A small window may have squeezed the agent's wide column; only a
+          // width the user picked is worth keeping as it was.
+          width:
+            stored.widthByUser === true
+              ? clampWorkbenchWidth(stored.width)
+              : WORKBENCH_MAX_WIDTH,
+        }
+      : {}),
+    ...(stored.widthByUser === true ? { widthByUser: true } : {}),
     preview:
       preview && isPreviewTarget(preview.target)
         ? {

@@ -2,14 +2,13 @@ import { screen, type BrowserWindow, type Rectangle } from "electron";
 import { clampWorkbenchWidth } from "../shared/workbench";
 import {
   PROJECT_LIST_WINDOW_SIZE,
+  SIDEBAR_WIDTH,
   type PineWindowLayout,
   type PineWindowResizeRequest,
 } from "../shared/window";
 
 /** Projects open at the list size with the sidebar open. */
 export const PROJECT_WINDOW_WIDTH = PROJECT_LIST_WINDOW_SIZE.width;
-/** Matches the renderer's 16rem sidebar. */
-export const SIDEBAR_WIDTH = 256;
 export const WINDOW_RESIZE_DURATION_MS = 500;
 const FRAME_INTERVAL_MS = 1000 / 60;
 
@@ -94,8 +93,10 @@ export function sidebarWidthChange(open: boolean): number {
 }
 
 /**
- * The workbench gives back its current width when it closes, which differs
- * from the width it opened with once the user drags its edge.
+ * The workbench gives back its current shared width when it closes, which
+ * differs from the width it opened with once the user drags its edge. A
+ * conversation's own width is traded with the conversation instead, so it
+ * never reaches the window.
  */
 export function workbenchWidthChange(open: boolean, width: number): number {
   const columnWidth = clampWorkbenchWidth(width);

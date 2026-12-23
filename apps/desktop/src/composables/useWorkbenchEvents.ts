@@ -1,3 +1,4 @@
+import { widthMode } from "@/lib/workbenchLayout";
 import { isWorkbenchPanel } from "@/shared/workbench";
 import { onBeforeUnmount, onMounted } from "vue";
 import type { PineSessionEvent } from "@/shared/agent";
@@ -77,6 +78,7 @@ export function useWorkbenchEvents(): void {
           top: isWorkbenchPanel(layout.top) ? layout.top : null,
           bottom: isWorkbenchPanel(layout.bottom) ? layout.bottom : null,
           split: layout.split,
+          width: widthMode(layout),
         },
       });
     }

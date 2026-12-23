@@ -198,3 +198,32 @@ it("cleans up its listener and settle timer on unmount", async () => {
   expect(store.width).toBe(500);
   expect(save).not.toHaveBeenCalled();
 });
+
+it("resizes a widened session's own width, not the shared one", () => {
+  const store = useWorkbenchStore();
+  store.apply("draft", {
+    kind: "arrange",
+    top: "preview",
+    bottom: null,
+    width: "wide",
+  });
+  const wrapper = mount(
+    defineComponent({
+      setup() {
+        useWorkbenchWindowResize(true, () =>
+          store.setWidthRoom(window.innerWidth - 256 - 480),
+        );
+        return () => null;
+      },
+    }),
+  );
+  wrappers.push(wrapper);
+  store.setWidthRoom(1400 - 256 - 480);
+  expect(store.width).toBe(664);
+
+  resize(1300);
+  expect(store.width).toBe(564);
+  resize(1400);
+  expect(store.width).toBe(664);
+  expect(store.sharedWidth).toBe(400);
+});

@@ -3,21 +3,19 @@ import { useEventListener } from "@vueuse/core";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import {
-  WORKBENCH_DEFAULT_WIDTH,
   WORKBENCH_MAX_WIDTH,
+  WORKBENCH_MIN_CONVERSATION_WIDTH,
   WORKBENCH_MIN_WIDTH,
 } from "@/shared/workbench";
 import { useWorkbenchStore } from "@/stores/workbench";
 
-/** The conversation never narrows below this while the column widens. */
-const MIN_CONVERSATION_WIDTH = 480;
 const KEYBOARD_STEP = 16;
 
 /**
  * The column's leading edge. Its line sits as far from the card as the card
  * sits from the window edge, over the conversation rather than in a gutter.
  * Dragging it trades width with the conversation inside a window that keeps
- * its size; double-clicking restores the default. A collapsed column sits
+ * its size; double-clicking restores the usual width. A collapsed column sits
  * just past the window edge, so the handle hides rather than poke into view.
  */
 const { t } = useI18n();
@@ -35,13 +33,13 @@ function maxWidth(): number {
     "[data-slot=sidebar-inset]",
   );
   const room = inset
-    ? workbench.width + inset.offsetWidth - MIN_CONVERSATION_WIDTH
+    ? workbench.width + inset.offsetWidth - WORKBENCH_MIN_CONVERSATION_WIDTH
     : WORKBENCH_MAX_WIDTH;
   return Math.max(WORKBENCH_MIN_WIDTH, Math.min(WORKBENCH_MAX_WIDTH, room));
 }
 
 function resizeTo(width: number, limit = maxWidth()): void {
-  workbench.setWidth(Math.min(width, limit));
+  workbench.setWidthByUser(Math.min(width, limit));
 }
 
 function start(event: PointerEvent): void {
@@ -74,9 +72,7 @@ useEventListener(handle, "pointercancel", stop);
 useEventListener(handle, "lostpointercapture", stop);
 
 function reset(): void {
-  if (!isActive.value) return;
-  resizeTo(WORKBENCH_DEFAULT_WIDTH);
-  workbench.setResizing(false);
+  if (isActive.value) workbench.resetWidth();
 }
 
 function nudge(event: KeyboardEvent): void {

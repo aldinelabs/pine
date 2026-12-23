@@ -15,6 +15,7 @@ function setup() {
     top: "files",
     bottom: "preview",
     split: 65,
+    width: "standard",
   });
   const tools = createWorkbenchToolDefinitions({ sendCommand, readState });
   const run = (name: string, params: unknown) => {
@@ -51,6 +52,7 @@ describe("workbench tools", () => {
         top: "files",
         bottom: "preview",
         split: 65,
+        width: "standard",
       },
     });
     readState.mockResolvedValue({
@@ -59,11 +61,19 @@ describe("workbench tools", () => {
       top: "tasks",
       bottom: null,
       split: 50,
+      width: "wide",
     });
     const second = await run(UI_WORKBENCH_STATE_TOOL_NAME, {});
     expect(second.content[0]).toMatchObject({
       text: JSON.stringify(
-        { open: false, visible: false, top: "tasks", bottom: null, split: 50 },
+        {
+          open: false,
+          visible: false,
+          top: "tasks",
+          bottom: null,
+          split: 50,
+          width: "wide",
+        },
         null,
         2,
       ),
@@ -150,5 +160,39 @@ describe("workbench tools", () => {
     expect(missed.content[0]).toMatchObject({
       text: "Workbench now shows preview. Did not highlight tasks: it is not one of the arranged cards.",
     });
+  });
+
+  it("sets the column's width with the cards, and only when asked", async () => {
+    const { run, sendCommand } = setup();
+    const wide = await run(UI_WORKBENCH_ARRANGE_TOOL_NAME, {
+      top: "preview",
+      bottom: null,
+      width: "wide",
+    });
+    await run(UI_WORKBENCH_ARRANGE_TOOL_NAME, {
+      top: null,
+      bottom: null,
+      width: "wide",
+    });
+
+    expect(sendCommand.mock.calls).toEqual([
+      [
+        "call-1",
+        { kind: "arrange", top: "preview", bottom: null, width: "wide" },
+      ],
+      ["call-1", { kind: "arrange", top: null, bottom: null }],
+    ]);
+    expect(wide.content[0]).toMatchObject({
+      text: "Workbench now shows preview at wide width.",
+    });
+  });
+
+  it("asks for a wide lone preview while one file is refined, and leaves a dragged width alone", () => {
+    const guidelines = setup()
+      .tools.flatMap((tool) => tool.promptGuidelines ?? [])
+      .join("\n");
+    expect(guidelines).toContain("preview as the only card and width wide");
+    expect(guidelines).toContain("set the width back to standard");
+    expect(guidelines).toContain("A custom width is the user's own choice");
   });
 });

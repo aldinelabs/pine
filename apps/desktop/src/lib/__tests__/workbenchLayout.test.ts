@@ -187,4 +187,13 @@ describe("workbench layout", () => {
       parseWorkbenchLayout({ open: true, top: "todos", bottom: null }),
     ).toMatchObject({ open: false, top: null, bottom: null });
   });
+
+  it("restores a wide column in full, and a dragged one as it was", () => {
+    const stored = { ...single, width: 340 };
+    expect(parseWorkbenchLayout(stored)?.width).toBe(720);
+    expect(
+      parseWorkbenchLayout({ ...stored, width: 560, widthByUser: true }),
+    ).toMatchObject({ width: 560, widthByUser: true });
+    expect(parseWorkbenchLayout({ ...single, width: "wide" })).toEqual(single);
+  });
 });
