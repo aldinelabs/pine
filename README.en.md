@@ -6,7 +6,10 @@ An AI agent workspace built to give everyone more possibilities.
 
 [Download](https://github.com/aldinelabs/pine/releases/latest) · [Documentation](https://docs.aldine.cn/en/pine/) · [Changelog](./CHANGELOG.md) · [Website](https://aldine.cn/en/pine/)
 
-![The main window of Pine: projects and sessions on the left; the agent's answer, task list and background tasks in the middle; artifacts and a PDF report preview on the right](./docs/images/screenshot.en.webp)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/images/screenshot-dark.en.webp" />
+  <img alt="The main window of Pine: projects and sessions on the left; the agent's answer, task list and background tasks in the middle; artifacts and a PDF report preview on the right" src="./docs/images/screenshot.en.webp" />
+</picture>
 
 > [!CAUTION]
 > Pine is currently an early developer preview. The interface, data formats, and agent behavior may change in incompatible ways. Don't use it for important data.

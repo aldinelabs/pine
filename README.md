@@ -6,7 +6,10 @@
 
 [下载](https://github.com/aldinelabs/pine/releases/latest) · [文档](https://docs.aldine.cn/zh/pine/) · [更新日志](./CHANGELOG.zh-CN.md) · [官网](https://aldine.cn/zh/pine/)
 
-![Pine 主界面：左侧是项目和会话，中间是智能体的回答、任务清单和后台任务，右侧是产出文件和 PDF 报告预览](./docs/images/screenshot.zh-CN.webp)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/images/screenshot-dark.zh-CN.webp" />
+  <img alt="Pine 主界面：左侧是项目和会话，中间是智能体的回答、任务清单和后台任务，右侧是产出文件和 PDF 报告预览" src="./docs/images/screenshot.zh-CN.webp" />
+</picture>
 
 > [!CAUTION]
 > Pine 目前是早期开发者预览版，界面、数据格式和智能体行为都可能发生不兼容变更，请勿用于重要数据。
