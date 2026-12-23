@@ -2272,7 +2272,7 @@ export default {
         hint: "Si este mensaje no desaparece tras varias decenas de segundos, comprueba tu conexión de red y la disponibilidad del proveedor del modelo.",
       },
       emptyDescription:
-        "Haz una pregunta, delega una tarea o persigue una idea descabellada.",
+        "Haz una pregunta, delega una tarea o persigue una idea descabellada",
       emptyTitle: "Atrévete con lo imposible",
       loadHistory: "Cargar mensajes anteriores",
       loadingHistory: "Cargando",

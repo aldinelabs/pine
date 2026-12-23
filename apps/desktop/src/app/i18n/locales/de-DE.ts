@@ -2284,7 +2284,7 @@ export default {
         hint: "Wenn diese Meldung länger als einige Dutzend Sekunden bleibt, prüfen Sie Ihre Netzwerkverbindung und die Verfügbarkeit des Modellanbieters.",
       },
       emptyDescription:
-        "Stellen Sie eine Frage, übergeben Sie eine Aufgabe oder verfolgen Sie eine verrückte Idee.",
+        "Stellen Sie eine Frage, übergeben Sie eine Aufgabe oder verfolgen Sie eine verrückte Idee",
       emptyTitle: "Wagen Sie das Unmögliche",
       loadHistory: "Frühere Nachrichten laden",
       loadingHistory: "Wird geladen",

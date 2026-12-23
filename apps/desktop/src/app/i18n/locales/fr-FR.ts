@@ -2279,7 +2279,7 @@ export default {
         hint: "Si ce message reste affiché pendant plusieurs dizaines de secondes, vérifiez votre connexion réseau et la disponibilité du fournisseur de modèles.",
       },
       emptyDescription:
-        "Posez une question, confiez une tâche ou lancez-vous dans une idée folle.",
+        "Posez une question, confiez une tâche ou lancez-vous dans une idée folle",
       emptyTitle: "Osez l’impossible",
       loadHistory: "Charger les messages précédents",
       loadingHistory: "Chargement",
