@@ -1659,7 +1659,7 @@ the user opens themselves do not pulse.
       cancelling (back to Free) and replacing the payment method are done
       there. Right below come its usage (see Usage) and then a list of Free,
       Plus and Pro with the price a month and
-      the usage as a multiple of Free's (Plus 8x, Pro 20x), "Current plan" on
+      the usage as a multiple of Free's (Plus 10x, Pro 20x), "Current plan" on
       the present one. Prices, here and for Usage Credits, come from Octavo
       before tax, in the currency chosen in General when there is a price set
       for it and otherwise in US dollars, never converted; the buyer's country

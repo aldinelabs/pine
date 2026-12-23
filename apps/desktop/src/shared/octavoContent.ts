@@ -30,7 +30,7 @@ export interface OctavoContentRequest {
 export const BUILT_IN_OCTAVO_CONTENT: OctavoContent = {
   plans: [
     { id: "free", name: "Free", paid: false, timesFree: 1 },
-    { id: "plus", name: "Plus", paid: true, timesFree: 8 },
+    { id: "plus", name: "Plus", paid: true, timesFree: 10 },
     { id: "pro", name: "Pro", paid: true, timesFree: 20 },
   ].map((plan) => ({ ...plan, usage: null, prices: null })),
   notes: { planValue: null, planPrice: null, credits: null },

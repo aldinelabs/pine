@@ -64,7 +64,7 @@ export const FAKE_CONTENT = {
       usage: "Basic weekly usage",
       prices: null,
     },
-    paidPlan("plus", "Plus", 8),
+    paidPlan("plus", "Plus", 10),
     paidPlan("pro", "Pro", 20),
   ],
   notes: { planValue: "Good value.", planPrice: "Monthly.", credits: "Once." },

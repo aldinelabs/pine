@@ -211,7 +211,7 @@ it("shows the plan and its use in shares, never in money", async () => {
   ).not.toMatch(CURRENCY);
   const plans = wrapper.get('[data-testid="octavo-plans"]').text();
   expect(plans).toContain("Free $0 / monthBasic weekly usageCurrent plan");
-  expect(plans).toContain("Plus $4.99 / month8x the usage of Free");
+  expect(plans).toContain("Plus $4.99 / month10x the usage of Free");
   expect(plans).toContain("Pro $9.99 / month20x the usage of Free");
   expect(
     wrapper
@@ -741,7 +741,7 @@ it("shows its own copy at once, then the last content, then Octavo's answer", as
   const plans = () => wrapper.get('[data-testid="octavo-plans"]');
   const text = () => wrapper.get('[data-testid="octavo-plan-note"]').text();
   expect(text()).toContain("Paid plans renew every month");
-  expect(plans().text()).toContain("8x the usage of Free");
+  expect(plans().text()).toContain("10x the usage of Free");
   expect(plans().find('[data-slot="skeleton"]').exists()).toBe(true);
   last(note("Last."));
   await flushPromises();
