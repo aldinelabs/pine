@@ -1075,6 +1075,23 @@ export default {
       empty: "No matching providers",
       all: "Providers",
     },
+    commandCode: {
+      sign_in: "Sign in with browser",
+      api_key: "API key",
+      finish_in_browser:
+        "Finish signing in to Command Code in your browser. Pine connects by itself.",
+      paste_instead: "Or paste a Command Code API key",
+      enter_key: "Enter Command Code API key",
+      sign_in_timed_out: "The Command Code sign-in took too long. Try again.",
+      invalid_key:
+        "Command Code did not accept this API key. Check the key, then connect Command Code again.",
+      plan_without_api:
+        "Your Command Code plan does not include API access, which Pine needs. The Go plan has none; choose a plan with Provider API access in Command Code, then try again.",
+      model_not_in_plan:
+        "Your Command Code plan does not include this model. Choose another model, or change your plan in Command Code.",
+      access_denied:
+        "Command Code refused this request. Check in Command Code what your plan and API key allow.",
+    },
     auth: {
       title: "Connect {provider}",
       method: "Authentication method",

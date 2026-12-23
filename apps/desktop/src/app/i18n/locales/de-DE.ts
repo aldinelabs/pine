@@ -1096,6 +1096,24 @@ export default {
       empty: "Keine passenden Anbieter",
       all: "Anbieter",
     },
+    commandCode: {
+      sign_in: "Im Browser anmelden",
+      api_key: "API-Schlüssel",
+      finish_in_browser:
+        "Schließen Sie die Anmeldung bei Command Code im Browser ab. Pine verbindet sich dann automatisch.",
+      paste_instead: "Oder einen Command Code-API-Schlüssel einfügen",
+      enter_key: "Command Code-API-Schlüssel eingeben",
+      sign_in_timed_out:
+        "Die Anmeldung bei Command Code hat zu lange gedauert. Versuchen Sie es erneut.",
+      invalid_key:
+        "Command Code hat diesen API-Schlüssel nicht akzeptiert. Prüfen Sie den Schlüssel und verbinden Sie Command Code erneut.",
+      plan_without_api:
+        "Ihr Command Code-Tarif enthält nicht den API-Zugriff, den Pine benötigt. Der Tarif Go bietet ihn nicht; wählen Sie in Command Code einen Tarif mit Zugriff auf die Provider API und versuchen Sie es erneut.",
+      model_not_in_plan:
+        "Ihr Command Code-Tarif enthält dieses Modell nicht. Wählen Sie ein anderes Modell oder ändern Sie Ihren Tarif in Command Code.",
+      access_denied:
+        "Command Code hat diese Anfrage abgelehnt. Prüfen Sie in Command Code, was Ihr Tarif und Ihr API-Schlüssel erlauben.",
+    },
     auth: {
       title: "{provider} verbinden",
       method: "Authentifizierungsmethode",

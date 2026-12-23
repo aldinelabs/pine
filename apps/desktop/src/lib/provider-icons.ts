@@ -62,6 +62,8 @@ import vertexaiMonoIcon from "@lobehub/icons-static-svg/icons/vertexai.svg";
 import workersaiMonoIcon from "@lobehub/icons-static-svg/icons/workersai.svg";
 import zhipuMonoIcon from "@lobehub/icons-static-svg/icons/zhipu.svg";
 import aldineIcon from "@/assets/aldine/aldine-symbol.svg";
+// Lucide's glyph, not the company's own mark.
+import commandCodeIcon from "@/assets/commandcode/command.svg";
 
 export interface ProviderIconDefinition {
   /** `src` is single-colour (black) and needs inverting on dark surfaces. */
@@ -100,6 +102,7 @@ const PROVIDER_ICONS = {
   bedrock: { monoSrc: bedrockMonoIcon, src: amazonBedrockIcon },
   cerebras: { monoSrc: cerebrasMonoIcon, src: cerebrasIcon },
   cloudflare: { monoSrc: cloudflareMonoIcon, src: cloudflareIcon },
+  commandcode: { monochrome: true, src: commandCodeIcon },
   deepseek: { monoSrc: deepseekMonoIcon, src: deepSeekIcon },
   fireworks: { monoSrc: fireworksMonoIcon, src: fireworksIcon },
   githubcopilot: { monochrome: true, src: githubCopilotIcon },
@@ -139,6 +142,7 @@ const PROVIDER_ALIASES: Readonly<Record<string, ProviderIconId>> = {
   cloudflare: "cloudflare",
   cloudflareaigateway: "cloudflare",
   cloudflareworkersai: "workersai",
+  commandcode: "commandcode",
   deepseek: "deepseek",
   fireworks: "fireworks",
   githubcopilot: "githubcopilot",

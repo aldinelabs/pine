@@ -4,6 +4,7 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { Button } from "@/components/ui/button";
 import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
+import { useCommandCodeText } from "@/composables/useCommandCodeText";
 import { useOctavoFailureText } from "@/composables/useOctavoFailureText";
 import type { PineSessionError } from "@/shared/sessions";
 
@@ -14,9 +15,12 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
+const commandCodeText = useCommandCodeText();
 const failureText = useOctavoFailureText();
 
-const message = computed(() => failureText(props.error.message));
+const message = computed(() =>
+  commandCodeText(failureText(props.error.message)),
+);
 </script>
 
 <template>

@@ -1086,6 +1086,24 @@ export default {
       empty: "一致するプロバイダがありません",
       all: "プロバイダ",
     },
+    commandCode: {
+      sign_in: "ブラウザでサインイン",
+      api_key: "API キー",
+      finish_in_browser:
+        "ブラウザで Command Code へのサインインを完了してください。Pine は自動的に接続します。",
+      paste_instead: "または Command Code の API キーを貼り付け",
+      enter_key: "Command Code の API キーを入力",
+      sign_in_timed_out:
+        "Command Code へのサインインがタイムアウトしました。もう一度お試しください。",
+      invalid_key:
+        "この API キーは Command Code で受け付けられませんでした。キーを確認し、Command Code に接続し直してください。",
+      plan_without_api:
+        "ご利用の Command Code プランには、Pine に必要な API アクセスが含まれていません。Go プランにはこの権限がないため、Command Code で Provider API を含むプランに変更してから、もう一度お試しください。",
+      model_not_in_plan:
+        "ご利用の Command Code プランには、このモデルが含まれていません。別のモデルを選ぶか、Command Code でプランを変更してください。",
+      access_denied:
+        "Command Code がこのリクエストを拒否しました。プランと API キーで許可されている内容を Command Code で確認してください。",
+    },
     auth: {
       title: "{provider} に接続",
       method: "認証方法",

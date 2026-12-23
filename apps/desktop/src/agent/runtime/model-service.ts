@@ -77,6 +77,7 @@ import type { LiveAgentSession } from "./session-state";
 import type { PiProvidersStatus } from "../../shared/piProviders";
 import { PiProviderSync } from "./pi-provider-sync";
 import { ModelBackportSync } from "../backports/sync";
+import { addCommandCode, refreshCommandCodeModels } from "../commandCode";
 import { fetchOctavoUsage, OCTAVO_BASE_URL, octavoProvider } from "../octavo";
 import {
   isForAnyChat,
@@ -94,6 +95,7 @@ import {
 } from "../../shared/octavo";
 import { followsOctavo } from "../../shared/octavoDefaults";
 import { isOctavoModelGone } from "../../shared/octavoErrors";
+import { COMMAND_CODE_PROVIDER_ID } from "../../shared/commandCode";
 import { ModelMetadataService } from "../modelMetadata";
 import {
   identifyAsPine,
@@ -214,6 +216,9 @@ export class PineModelService {
         const backports = new ModelBackportSync(created);
         this.backportSyncs.set(agentDir, backports);
         this.syncBackports(agentDir);
+        await addCommandCode(created).catch((error: unknown) =>
+          console.warn("[pine] Command Code was not added", error),
+        );
         await this.addOctavo(created, agentDir).catch((error: unknown) =>
           console.warn("[pine] Octavo was not added", error),
         );
@@ -531,6 +536,9 @@ export class PineModelService {
       const isCustom =
         isCustomProviderId(provider.id) &&
         config !== undefined &&
+        // The same goes for Command Code.
+        (provider.id !== COMMAND_CODE_PROVIDER_ID ||
+          config.baseUrl !== undefined) &&
         // Models added to Octavo by hand do not make it a custom provider.
         (provider.id !== OCTAVO_PROVIDER_ID || config.baseUrl !== undefined);
       const fromPi = this.isPiProvider(agentDir, provider.id);
@@ -859,6 +867,9 @@ export class PineModelService {
       this.syncBackports(agentDir);
       if (providerId === OCTAVO_PROVIDER_ID) {
         await this.refreshOctavoModels(runtime, providerId);
+      }
+      if (providerId === COMMAND_CODE_PROVIDER_ID) {
+        await refreshCommandCodeModels(runtime);
       }
       return { credentialType: credential.type };
     } finally {

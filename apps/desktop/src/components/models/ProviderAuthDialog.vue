@@ -29,6 +29,8 @@ import {
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { errorReason } from "@/app/errors/errorHandler";
+import { useCommandCodeText } from "@/composables/useCommandCodeText";
 import type { PineAuthType, PineProviderDescriptor } from "@/shared/models";
 import { useModelsStore } from "@/stores/models";
 
@@ -43,11 +45,15 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const modelsStore = useModelsStore();
+const commandCodeText = useCommandCodeText();
 const { login } = storeToRefs(modelsStore);
 const authType = ref<PineAuthType | undefined>();
 const response = ref("");
 const isStarting = ref(false);
 const activePrompt = computed(() => login.value?.prompt);
+const errorText = computed(() =>
+  commandCodeText(errorReason(login.value?.error) ?? login.value?.error ?? ""),
+);
 const isComplete = computed(
   () => login.value && !login.value.isRunning && !login.value.error,
 );
@@ -126,7 +132,7 @@ function openUrl(url: string): void {
               :value="method.type"
             >
               <KeyRoundIcon />
-              {{ method.label }}
+              {{ commandCodeText(method.label) }}
             </ToggleGroupItem>
           </ToggleGroup>
         </Field>
@@ -155,7 +161,9 @@ function openUrl(url: string): void {
             </Button>
           </template>
           <template v-else-if="notice.type === 'auth_url'">
-            <p v-if="notice.instructions">{{ notice.instructions }}</p>
+            <p v-if="notice.instructions">
+              {{ commandCodeText(notice.instructions) }}
+            </p>
             <Button
               type="button"
               variant="outline"
@@ -182,7 +190,7 @@ function openUrl(url: string): void {
         </div>
 
         <Field v-if="activePrompt">
-          <FieldLabel>{{ activePrompt.message }}</FieldLabel>
+          <FieldLabel>{{ commandCodeText(activePrompt.message) }}</FieldLabel>
           <Select v-if="activePrompt.type === 'select'" v-model="response">
             <SelectTrigger>
               <SelectValue :placeholder="t('providers.auth.chooseOption')" />
@@ -214,7 +222,7 @@ function openUrl(url: string): void {
         </Field>
 
         <p v-if="login.error" class="text-sm text-destructive">
-          {{ login.error }}
+          {{ errorText }}
         </p>
         <p v-else-if="isComplete" class="text-sm">
           {{ t("providers.auth.connected") }}

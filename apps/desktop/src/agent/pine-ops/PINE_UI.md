@@ -524,7 +524,9 @@ From top to bottom:
      and neither do errors in side chats. An error from Octavo through an
      Aldine Account says in the app's language what to do, such as that the
      allowance is used up and when it resets, or to sign in again in
-     Settings › Octavo;
+     Settings › Octavo. An error from Command Code does the same when the API
+     key is not accepted, the plan has no API access (its Go plan has none) or
+     the plan does not include the model;
    - a temporary "Pine is still waiting for the model provider to respond. …"
      note where the reply will appear, when about five seconds pass after a
      message is sent without any reply, reasoning or tool call arriving. Its
@@ -2025,7 +2027,12 @@ the user opens themselves do not pulse.
   opened from the composer's Model control or Pine Settings › Models.
   Providers and models from Pi's models.json carry a "Pi" badge, their
   provider IDs start with `pi-`, and they have no sign-in or disconnect
-  action. Every model list starts with Octavo's models, set apart by a border around
+  action. Command Code connects like the other providers, with an account and
+  plan of the user's own that includes Provider API access: "Sign in with
+  browser" shows Open browser and connects by itself once the user has signed in
+  there, or takes a pasted key when the browser is on another computer; "API
+  key" takes a key directly. Pine does not pick up a key saved by Command Code's own tool.
+  Every model list starts with Octavo's models, set apart by a border around
   the whole group, while an Aldine Account is signed in (or an earlier key is
   saved) and Octavo has models of that kind. The chat model list goes on with
   the user's "Favorites", then the other providers' models. The

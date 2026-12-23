@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dialog";
 import DialogScrollArea from "@/components/dialogs/DialogScrollArea.vue";
 import { Separator } from "@/components/ui/separator";
+import { useCommandCodeText } from "@/composables/useCommandCodeText";
 import { useOctavoFailureText } from "@/composables/useOctavoFailureText";
 import { approvalFailureText, approvalReasonText } from "@/lib/approvalReasons";
 import { PHONE_FULLSCREEN_DIALOG } from "@/lib/dialogLayout";
@@ -50,6 +51,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
+const commandCodeText = useCommandCodeText();
 const octavoFailureText = useOctavoFailureText();
 const isOpen = ref(false);
 // A transcript mounts one of these per tool call; keep the closed dialog's
@@ -201,7 +203,7 @@ function reviewReason(review: PineApprovalReview): string | undefined {
   if (!review.reason) return undefined;
   return review.kind === "model"
     ? approvalFailureText(review.reason, t)
-    : octavoFailureText(review.reason);
+    : commandCodeText(octavoFailureText(review.reason));
 }
 
 function formatDuration(durationMs: number): string {
