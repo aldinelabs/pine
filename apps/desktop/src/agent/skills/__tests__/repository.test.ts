@@ -2,7 +2,12 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import {
+  formatSkillsForPrompt,
+  type Skill as PiSkill,
+} from "@earendil-works/pi-coding-agent";
 import { afterEach, describe, expect, it } from "vitest";
+import { offerPiSkills } from "../piDiscovery";
 import { PineSkillRepository } from "../repository";
 
 const temporaryDirectories: string[] = [];
@@ -235,5 +240,78 @@ metadata:
         }),
       ]),
     );
+  });
+
+  it("offers and invokes skills found outside Pine's folders", async () => {
+    const { global, repository } = await createRepository();
+    const outside = path.join(path.dirname(global), "agents");
+    const browser = path.join(outside, "browser");
+    await mkdir(path.join(browser, "references"), { recursive: true });
+    await writeFile(
+      path.join(browser, "SKILL.md"),
+      content("browser", "Drive the browser."),
+    );
+    await writeFile(path.join(browser, "references", "flows.md"), "Flows");
+    await writeFile(
+      path.join(outside, "Loose_Note.md"),
+      content("Loose_Note", "One file."),
+    );
+    const found = (name: string, baseDir: string, file: string) => ({
+      baseDir,
+      description: name,
+      disableModelInvocation: false,
+      filePath: path.join(baseDir, file),
+      name,
+      scope: "global" as const,
+    });
+    repository.setDiscoveredSkills([
+      found("browser", browser, "SKILL.md"),
+      found("Loose_Note", outside, "Loose_Note.md"),
+    ]);
+
+    expect(repository.promptList()).toContain("<name>browser</name>");
+    await expect(repository.invoke("browser", "Open it")).resolves.toMatch(
+      /list_skill_resources[\s\S]*Drive the browser\.[\s\S]*User: Open it/,
+    );
+    await expect(
+      repository.readResource("browser", "references/flows.md"),
+    ).resolves.toMatchObject({ content: "Flows" });
+    await expect(repository.invoke("Loose_Note")).resolves.not.toContain(
+      "list_skill_resources",
+    );
+    await expect(repository.listResources("Loose_Note")).resolves.toMatchObject(
+      { resources: [] },
+    );
+    await expect(
+      repository.edit("global", "browser", content("browser", "Changed.")),
+    ).rejects.toThrow("was not found");
+
+    // Pine's own Skill of the same name wins, also while it is turned off.
+    await repository.create("global", "browser", content("browser", "Mine."));
+    await expect(repository.invoke("browser")).resolves.toContain("Mine.");
+    await repository.setGlobalSkillEnabled("browser", false);
+    expect(repository.promptList()).not.toContain("<name>browser</name>");
+  });
+
+  it("leaves Pi's own list of the skills Pine offers empty", async () => {
+    const { repository } = await createRepository();
+    const skill = {
+      baseDir: "/agents/browser",
+      description: "Drive the browser.",
+      disableModelInvocation: false,
+      filePath: "/agents/browser/SKILL.md",
+      name: "browser",
+      sourceInfo: { scope: "user" },
+    } as PiSkill;
+    const offered = offerPiSkills(
+      repository,
+      (result) => result,
+    )({
+      diagnostics: [],
+      skills: [skill],
+    });
+    expect(formatSkillsForPrompt(offered.skills)).toBe("");
+    expect(offered.skills.map(({ name }) => name)).toEqual(["browser"]);
+    expect(repository.promptList()).toContain("<name>browser</name>");
   });
 });

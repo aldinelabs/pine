@@ -260,6 +260,7 @@ import {
 } from "./runtime/tool-groups";
 import {
   filterPineManagedSkills,
+  offerPiSkills,
   piProjectSkillPaths,
 } from "./skills/piDiscovery";
 import { readPineAgentSettings } from "./pineSettings";
@@ -2455,11 +2456,14 @@ export class PineAgentRuntime {
               : []),
           ],
           noThemes: true,
-          skillsOverride: filterPineManagedSkills(
+          skillsOverride: offerPiSkills(
             skillRepository,
-            location.cwd,
-            location.agentDir,
-            loadSkills,
+            filterPineManagedSkills(
+              skillRepository,
+              location.cwd,
+              location.agentDir,
+              loadSkills,
+            ),
           ),
           systemPromptOverride: () =>
             systemPromptForPlatform(PINE_SYSTEM_PROMPT),

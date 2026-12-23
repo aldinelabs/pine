@@ -67,6 +67,37 @@ export function filterPineManagedSkills(
   };
 }
 
+/**
+ * Lets Pine's own Skill tools offer the Skills Pi discovers, so the model has
+ * one list and one way to load a Skill. Pi keeps them for explicit
+ * `/skill:name` use but leaves them out of its own prompt section.
+ */
+export function offerPiSkills(
+  repository: PineSkillRepository,
+  discover: (result: LoadSkillsResult) => LoadSkillsResult,
+) {
+  return (result: LoadSkillsResult): LoadSkillsResult => {
+    const discovered = discover(result);
+    repository.setDiscoveredSkills(
+      discovered.skills.map((skill) => ({
+        baseDir: skill.baseDir,
+        description: skill.description,
+        disableModelInvocation: skill.disableModelInvocation,
+        filePath: skill.filePath,
+        name: skill.name,
+        scope: pineScopeForPiSkill(skill),
+      })),
+    );
+    return {
+      ...discovered,
+      skills: discovered.skills.map((skill) => ({
+        ...skill,
+        disableModelInvocation: true,
+      })),
+    };
+  };
+}
+
 export function pineScopeForPiSkill(skill: PiSkill): PineSkillScope {
   return skill.sourceInfo.scope === "project" ? "project" : "global";
 }

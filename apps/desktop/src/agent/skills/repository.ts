@@ -466,8 +466,38 @@ export interface ResolvedPineSkill {
   skill: Skill;
 }
 
+/** A Skill found outside Pine's own folders, such as in `~/.agents/skills`. */
+export interface DiscoveredSkill {
+  baseDir: string;
+  description: string;
+  disableModelInvocation: boolean;
+  filePath: string;
+  name: string;
+  scope: PineSkillScope;
+}
+
+/** A single-file Skill shares its folder with others, so it bundles nothing. */
+async function skillResources(skill: Skill): Promise<PineSkillResource[]> {
+  return path.basename(skill.filePath) === "SKILL.md"
+    ? collectSkillResources(skill.baseDir)
+    : [];
+}
+
 export class PineSkillRepository {
+  private discovered: ResolvedPineSkill[] = [];
+
   constructor(private readonly roots: PineSkillRoots) {}
+
+  /**
+   * Offers Skills from outside Pine's folders beside its own, which win over
+   * them by name. They can be listed and invoked, never edited.
+   */
+  setDiscoveredSkills(skills: readonly DiscoveredSkill[]): void {
+    this.discovered = skills.map(({ scope, ...skill }) => ({
+      scope,
+      skill: { ...skill, metadata: {} },
+    }));
+  }
 
   /** Names stored in Pine-managed roots, including project-disabled globals. */
   managedSkillNames(): Set<string> {
@@ -536,6 +566,13 @@ export class PineSkillRepository {
         skills.push({ scope, skill });
       }
     }
+    for (const resolved of this.discovered) {
+      const { name } = resolved.skill;
+      // One turned off for this project stays off, whoever else provides it.
+      if (names.has(name) || disabledGlobalSkills.has(name)) continue;
+      names.add(name);
+      skills.push(resolved);
+    }
     return { diagnostics, skills };
   }
 
@@ -552,7 +589,7 @@ export class PineSkillRepository {
 
   async listResources(name: string): Promise<ListSkillResourcesResult> {
     const resolved = this.requireCombinedSkill(name);
-    const resources = await collectSkillResources(resolved.skill.baseDir);
+    const resources = await skillResources(resolved.skill);
     return {
       resources,
       skill: summary(resolved.skill, resolved.scope),
@@ -571,7 +608,7 @@ export class PineSkillRepository {
         "SKILL.md is not a bundled resource; load a skill's instructions with invoke_skill.",
       );
     }
-    const resources = await collectSkillResources(resolved.skill.baseDir);
+    const resources = await skillResources(resolved.skill);
     const resource = resources.find(
       (value) => value.kind === "file" && value.path === normalizedPath,
     );
@@ -615,12 +652,11 @@ export class PineSkillRepository {
   }
 
   async invoke(name: string, userRequest?: string): Promise<string> {
-    const normalizedName = validateSkillName(name);
-    const resolved = this.requireCombinedSkill(normalizedName);
+    const resolved = this.requireCombinedSkill(name);
     const content = await readFile(resolved.skill.filePath, "utf8");
     const body = stripFrontmatter(content).trim();
     const resourceHint =
-      (await collectSkillResources(resolved.skill.baseDir)).length > 0
+      (await skillResources(resolved.skill)).length > 0
         ? "This skill bundles supporting files: list them with list_skill_resources and read one with read_skill_resource when the instructions call for it."
         : "";
     const allowedToolsHint = resolved.skill.allowedTools
@@ -802,7 +838,8 @@ export class PineSkillRepository {
   }
 
   private requireCombinedSkill(name: string): ResolvedPineSkill {
-    const normalizedName = validateSkillName(name);
+    // Skills from elsewhere may have names Pine would not create.
+    const normalizedName = name.trim();
     const { skills } = this.listCombined();
     const resolved = skills.find(
       (value) => value.skill.name === normalizedName,

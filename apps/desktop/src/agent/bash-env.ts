@@ -1,10 +1,12 @@
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
 import { getPowerShellConfig } from "@earendil-works/pi-coding-agent";
 
 const FALLBACK_PATH = "/usr/bin:/bin:/usr/sbin:/sbin";
 const LOGIN_PATH_TIMEOUT_MS = 10_000;
+const INTERACTIVE_PATH_TIMEOUT_MS = 5_000;
+const PATH_MARKER = "__PINE_PATH__";
 
 let cachedLoginPath: string | null = null;
 let loginPathFailed = false;
@@ -23,11 +25,63 @@ export function resolveUserBunPath(
 }
 
 /**
+ * The PATH the user's terminal has. Many tools add themselves in `.zshrc`,
+ * which only an interactive shell reads. Startup files may print text, wait
+ * for input or leave programs running, so the PATH is read between markers
+ * and whatever is left of the shell is ended.
+ */
+export function resolveInteractivePath(
+  shell: string,
+  timeoutMs = INTERACTIVE_PATH_TIMEOUT_MS,
+): Promise<string | null> {
+  return new Promise((resolve) => {
+    let output = "";
+    // Its own session: an interactive shell would otherwise take over the
+    // terminal Pine may have been started from.
+    const child = spawn(
+      shell,
+      ["-i", "-l", "-c", `printf %s ${PATH_MARKER} "$PATH" ${PATH_MARKER}`],
+      { detached: true, stdio: ["ignore", "pipe", "ignore"] },
+    );
+    let settled = false;
+    const settle = (value: string | null) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      child.stdout.destroy();
+      try {
+        if (child.pid) process.kill(-child.pid, "SIGKILL");
+      } catch {
+        // Already gone.
+      }
+      resolve(value);
+    };
+    const timer = setTimeout(() => settle(null), timeoutMs);
+    child.stdout.setEncoding("utf8");
+    child.stdout.on("data", (chunk: string) => {
+      output += chunk;
+      const [, found, rest] = output.split(PATH_MARKER);
+      if (rest !== undefined) settle(found.trim() || null);
+    });
+    child.on("error", () => settle(null));
+    child.on("close", () => settle(null));
+  });
+}
+
+/** `base` first, so what it already finds stays the same. */
+export function extendPath(base: string, extra: string | null): string {
+  return [...new Set([...base.split(":"), ...(extra?.split(":") ?? [])])]
+    .filter(Boolean)
+    .join(":");
+}
+
+/**
  * Resolve the user's login-shell PATH once and cache it.
  *
  * Electron GUI processes inherit launchd's minimal PATH
  * (`/usr/bin:/bin:/usr/sbin:/sbin`), so tools installed via Homebrew, MacPorts,
  * nvm, or Bun are invisible unless the PATH is resolved from a login shell.
+ * Folders only an interactive shell adds come after it.
  * Elsewhere Pine is started from a shell or a service manager whose PATH is
  * already the one the operator configured.
  */
@@ -39,7 +93,8 @@ export async function resolveLoginPath(
   if (loginPathFailed) return FALLBACK_PATH;
 
   const shell = process.env.SHELL || "/bin/zsh";
-  const resolved = await new Promise<string | null>((resolve) => {
+  const interactive = resolveInteractivePath(shell);
+  const login = await new Promise<string | null>((resolve) => {
     execFile(
       shell,
       ["-l", "-c", "echo $PATH"],
@@ -51,12 +106,13 @@ export async function resolveLoginPath(
     );
   });
 
-  if (!resolved) {
+  const extra = await interactive;
+  if (!login && !extra) {
     loginPathFailed = true;
     return FALLBACK_PATH;
   }
-  cachedLoginPath = resolved;
-  return resolved;
+  cachedLoginPath = extendPath(login ?? FALLBACK_PATH, extra);
+  return cachedLoginPath;
 }
 
 /**

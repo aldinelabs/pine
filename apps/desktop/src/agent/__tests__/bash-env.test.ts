@@ -1,8 +1,12 @@
+import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   createBashEnvironment,
   createNativeBashEnvironment,
+  extendPath,
+  resolveInteractivePath,
   resolveLoginPath,
   resolveUserBunPath,
   sandboxShell,
@@ -88,6 +92,52 @@ describe("resolveLoginPath", () => {
 
   it("keeps the inherited PATH outside macOS", async () => {
     expect(await resolveLoginPath("linux")).toBe(process.env.PATH);
+  });
+});
+
+describe.skipIf(process.platform === "win32")("interactive PATH", () => {
+  async function withShell(
+    script: string,
+    run: (shell: string) => Promise<void>,
+  ) {
+    const directory = await mkdtemp(path.join(os.tmpdir(), "pine-shell-"));
+    const shell = path.join(directory, "shell");
+    await writeFile(shell, `#!/bin/sh\n${script}\n`);
+    await chmod(shell, 0o755);
+    try {
+      await run(shell);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }
+
+  it("reads the PATH past what startup files print and leave running", () =>
+    withShell(
+      'echo "Welcome back"; sleep 30 & PATH="/home/me/.local/bin:$PATH"; eval "$4"',
+      async (shell) => {
+        const started = Date.now();
+        const found = await resolveInteractivePath(shell);
+        expect(found?.startsWith("/home/me/.local/bin:")).toBe(true);
+        expect(found).not.toContain("Welcome");
+        expect(Date.now() - started).toBeLessThan(4_000);
+      },
+    ));
+
+  it("gives up on a shell that waits, fails or does not exist", async () => {
+    await withShell("sleep 30", async (shell) => {
+      expect(await resolveInteractivePath(shell, 200)).toBeNull();
+    });
+    await withShell("exit 1", async (shell) => {
+      expect(await resolveInteractivePath(shell)).toBeNull();
+    });
+    expect(await resolveInteractivePath("/no/such/shell")).toBeNull();
+  });
+
+  it("only adds folders after those already there", () => {
+    expect(extendPath("/opt/bin:/usr/bin", "/me/bin:/usr/bin:/opt/bin")).toBe(
+      "/opt/bin:/usr/bin:/me/bin",
+    );
+    expect(extendPath("/usr/bin", null)).toBe("/usr/bin");
   });
 });
 

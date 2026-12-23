@@ -13,6 +13,11 @@ Every release section here has a matching section in the Chinese changelog.
 
 - **Slash commands**: type `/` at the start of the message box for a list of commands, and keep typing to narrow it. They cover the session (`/compact`, `/stop`, `/rename`, `/export`, `/side`), the message (`/model`, `/effort`, `/mode`, `/attach`) and the rest of Pine (`/new`, `/search`, `/skills`, `/mcp`, `/settings` and more). `/btw` followed by a question asks it in a side chat right away. They work on a phone too.
 
+### Fixed
+
+- Skills outside Pine, such as those in `~/.agents/skills`, were offered to the agent but often failed to load with “Skill was not found”.
+- On a Mac, the agent could not find commands that only `.zshrc` puts on the path, such as those in `~/.local/bin`.
+
 ## [0.41.0] - 2026-12-23
 
 > **Highlights**: a new look for new sessions and the message box, where a scroll or a swipe switches the model and the approval mode; Usage, which shows what every model cost; settings you can scroll from top to bottom; and Octavo's new Max plan, with Octavo now used through an Aldine Account only.

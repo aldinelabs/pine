@@ -47,6 +47,11 @@ const skillNameSchema = Type.String({
   maxLength: 64,
   pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$",
 });
+const listedSkillNameSchema = Type.String({
+  description: "Exact skill name from the available skill list.",
+  minLength: 1,
+  maxLength: 256,
+});
 const skillContentSchema = Type.String({
   description:
     "The complete SKILL.md content: YAML frontmatter whose name matches the name parameter and whose description says specifically when to use the skill, followed by the instructions.",
@@ -107,7 +112,7 @@ function createDefinitions(
 ): ToolDefinition[] {
   const invokeParams = Type.Object(
     {
-      name: skillNameSchema,
+      name: listedSkillNameSchema,
       userRequest: Type.Optional(
         Type.String({
           description:
@@ -119,12 +124,12 @@ function createDefinitions(
     { additionalProperties: false },
   );
   const listResourcesParams = Type.Object(
-    { name: skillNameSchema },
+    { name: listedSkillNameSchema },
     { additionalProperties: false },
   );
   const readResourceParams = Type.Object(
     {
-      name: skillNameSchema,
+      name: listedSkillNameSchema,
       path: Type.String({
         description:
           "Path of the file relative to the skill's directory, as list_skill_resources returns it.",
@@ -158,7 +163,7 @@ function createDefinitions(
       name: INVOKE_SKILL_TOOL_NAME,
       label: "Invoke Skill",
       description:
-        "Return the full instructions of one available Pine skill. Call it before acting whenever the task matches a skill in the available skill list.",
+        "Return the full instructions of one available skill. Call it before acting whenever the task matches a skill in the available skill list.",
       promptSnippet:
         "Load a matching skill's full instructions on demand; only skill names and descriptions are listed up front",
       parameters: invokeParams,
