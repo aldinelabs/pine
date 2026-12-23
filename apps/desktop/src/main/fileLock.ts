@@ -1,12 +1,5 @@
 import { randomUUID } from "node:crypto";
-import {
-  link,
-  readFile,
-  rename,
-  stat,
-  unlink,
-  writeFile,
-} from "node:fs/promises";
+import { readFile, stat, unlink, writeFile } from "node:fs/promises";
 
 const POLL_MS = 100;
 /** Only for a lock whose process id now belongs to another program. */
@@ -50,28 +43,33 @@ async function create(file: string, mine: string): Promise<boolean> {
 
 /** Resolves to whether there is a reason to try again at once. */
 async function removeAbandoned(file: string): Promise<boolean> {
+  if (!(await isAbandoned(file))) return false;
+  // Only the process that has this second lock may remove the first, and it
+  // looks again once it has it: by then another may have taken over, and the
+  // newer lock has to stay. A second lock can be left behind as well, and is
+  // removed the same way.
+  const takeover = `${file}.takeover`;
+  if (!(await create(takeover, `${process.pid} ${randomUUID()}`)))
+    return removeAbandoned(takeover);
+  try {
+    if (await isAbandoned(file)) await unlink(file).catch(() => undefined);
+  } finally {
+    await unlink(takeover).catch(() => undefined);
+  }
+  return true;
+}
+
+async function isAbandoned(file: string): Promise<boolean> {
   const holder = await contents(file);
-  if (holder === undefined) return true;
+  if (holder === undefined) return false;
   const pid = Number.parseInt(holder, 10);
+  // Empty for the moment between being created and written.
+  if (!Number.isNaN(pid) && !isRunning(pid)) return true;
   const age = await stat(file).then(
     ({ mtimeMs }) => Date.now() - mtimeMs,
     () => 0,
   );
-  // Empty for the moment between being created and written.
-  if ((Number.isNaN(pid) || isRunning(pid)) && age < ABANDONED_AFTER_MS)
-    return false;
-  // Moved rather than deleted, so that of two processes only one removes it,
-  // and one that took a newer lock by mistake can put it back.
-  const moved = `${file}.${randomUUID()}`;
-  try {
-    await rename(file, moved);
-    if ((await contents(moved)) !== holder) await link(moved, file);
-  } catch {
-    // Another process was faster.
-  } finally {
-    await unlink(moved).catch(() => undefined);
-  }
-  return true;
+  return age >= ABANDONED_AFTER_MS;
 }
 
 function contents(file: string): Promise<string | undefined> {
