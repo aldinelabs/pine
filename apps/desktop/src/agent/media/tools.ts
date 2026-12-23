@@ -379,6 +379,9 @@ function createGenerateImageTool(options: MediaGenerationToolOptions) {
       if (viaOctavo && !octavo) {
         throw new Error(octavoFailureMessage({ problem: "signed_out" }));
       }
+      const isTestModel = octavo
+        ? (await octavo.find("image", selectedModelId))?.isTest === true
+        : false;
       const model = octavo
         ? await octavo.imageModel(selectedModelId)
         : imageModel(selectedModelId, selectedProviderId);
@@ -427,7 +430,7 @@ function createGenerateImageTool(options: MediaGenerationToolOptions) {
           evidence: subscription
             ? "This sends the prompt to ChatGPT, outside Pine's project sandbox, and uses the ChatGPT plan's Codex usage instead of money."
             : viaOctavo
-              ? "This sends the prompt to Octavo, outside Pine's project sandbox, and uses the Aldine Account's Octavo allowance or Usage Credits."
+              ? `This sends the prompt to Octavo, outside Pine's project sandbox, and uses ${isTestModel ? "the test model's own weekly limit" : "the Aldine Account's Octavo allowance or Usage Credits"}.`
               : "This sends the prompt to OpenRouter's image API, outside Pine's project sandbox, and the request may cost money.",
           signal,
         });

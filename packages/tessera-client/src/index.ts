@@ -42,6 +42,7 @@ export {
   type OctavoPlanUsage,
   type OctavoPrices,
   type OctavoSubscription,
+  type OctavoTestModelUsage,
   type OctavoUsageHistory,
   type OctavoUsageHistoryRequest,
   type OctavoUsageKind,

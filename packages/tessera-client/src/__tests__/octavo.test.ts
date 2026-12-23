@@ -70,6 +70,39 @@ describe("usage", () => {
     });
   });
 
+  it("reads the limits of test models, and leaves out what it cannot read", () => {
+    const next = {
+      id: "next",
+      kind: "chat",
+      name: "Next",
+      usedPercent: 12,
+      startsAt: "2027-01-12T18:00:00.000Z",
+      resetsAt: "2027-01-20T00:00:00.000Z",
+    };
+    const read = (testModels: unknown, more: object = {}) =>
+      parsePlanUsage({ ...FAKE_USAGE, ...more, testModels });
+    expect(read([next])).toEqual({ ...FAKE_USAGE, testModels: [next] });
+    expect(read([next], { open: false })?.testModels).toEqual([next]);
+    expect(
+      read([
+        { id: "bare", kind: "music", usedPercent: 0.2, resetsAt: null },
+        { ...next, usedPercent: undefined },
+        { ...next, id: "" },
+        null,
+      ])?.testModels,
+    ).toEqual([
+      {
+        id: "bare",
+        kind: "other",
+        name: "bare",
+        usedPercent: 1,
+        resetsAt: null,
+      },
+    ]);
+    for (const none of [undefined, null, [], {}])
+      expect(read(none)).toEqual(FAKE_USAGE);
+  });
+
   it("takes any plan by its id, also for a downgrade that waits", () => {
     const subscription = {
       status: "active",

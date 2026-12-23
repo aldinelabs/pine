@@ -129,16 +129,25 @@ type ModelReference = Pick<
 
 /**
  * The model of a sub-session for which nobody chose one: Octavo's default
- * model on the smaller plans, else the one of the conversation starting it.
+ * model on the smaller plans, else the one of the conversation starting it. A
+ * conversation on a test model does not draw on the plan, so it keeps its own.
  */
 export function subSessionModel(
   facts: OctavoPlanFacts,
   plan: string,
   { current, models }: UsableModels,
 ): ModelReference | undefined {
-  return sparesUsage(facts, plan)
+  const fromAccount = models.filter(
+    ({ providerId }) => providerId === OCTAVO_ACCOUNT_PROVIDER_ID,
+  );
+  const isOnTestModel =
+    current?.providerId === OCTAVO_ACCOUNT_PROVIDER_ID &&
+    fromAccount.some(
+      ({ modelId, isTest }) => isTest && modelId === current.modelId,
+    );
+  return sparesUsage(facts, plan) && !isOnTestModel
     ? // In Octavo's order, which puts the default model first.
-      models.find(({ providerId }) => providerId === OCTAVO_ACCOUNT_PROVIDER_ID)
+      fromAccount.find(({ isTest }) => !isTest)
     : current;
 }
 

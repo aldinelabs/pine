@@ -36,16 +36,16 @@ beforeEach(async () => {
   directory = await mkdtemp(path.join(os.tmpdir(), "pine-octavo-services-"));
   requests.length = 0;
   answers = {
-    "GET /models?output_modalities=image": () =>
+    "GET /models?output_modalities=image&test=true": () =>
       Response.json({
         data: [entry("image-1", "image", { notices: ["retains_data", 4] })],
       }),
-    "GET /models?output_modalities=video": () =>
+    "GET /models?output_modalities=video&test=true": () =>
       Response.json({
         data: [entry("video-1", "video", { supported_durations: [4] })],
       }),
     // An Octavo that ignores the parameter answers with its chat models.
-    "GET /models?output_modalities=decisions": () =>
+    "GET /models?output_modalities=decisions&test=true": () =>
       Response.json({ data: [{ id: "fish-1" }] }),
     "POST /images": () =>
       Response.json({
@@ -132,7 +132,7 @@ describe("Octavo's models beside chat", () => {
   });
 
   it("keeps Octavo's order, whose first model is the default", async () => {
-    answers["GET /models?output_modalities=image"] = () =>
+    answers["GET /models?output_modalities=image&test=true"] = () =>
       Response.json({
         data: [
           entry("z", "image", { badge: "default" }),
@@ -147,13 +147,26 @@ describe("Octavo's models beside chat", () => {
     ]);
   });
 
+  it("never takes a test model for the default", async () => {
+    answers["GET /models?output_modalities=image&test=true"] = () =>
+      Response.json({
+        data: [entry("next", "image", { test: true }), entry("a", "image")],
+      });
+    expect(await services.defaultModelId("image")).toBe("a");
+    expect(services.models.image.map(({ isTest }) => isTest)).toEqual([
+      true,
+      undefined,
+    ]);
+    expect(await services.replacementFor("image", "gone")).toBe("a");
+  });
+
   it("keeps what it knows when a list cannot be read", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
       await services.refresh();
-      answers["GET /models?output_modalities=image"] = () =>
+      answers["GET /models?output_modalities=image&test=true"] = () =>
         refusal("unavailable", 503);
-      answers["GET /models?output_modalities=video"] = () =>
+      answers["GET /models?output_modalities=video&test=true"] = () =>
         Response.json({ data: [] });
       vi.setSystemTime(Date.now() + 60_000);
       await services.refresh();
@@ -166,6 +179,13 @@ describe("Octavo's models beside chat", () => {
 });
 
 describe("media tools with Octavo", () => {
+  it("says that a test model's own limit is used up, and offers no purchase", async () => {
+    answers["POST /images"] = () => refusal("model_limit_reached", 429);
+    await expect(
+      execute("generate_image", { prompt: "A fish", output_path: "a.png" }),
+    ).rejects.toThrow(/own weekly limit .* Neither a larger plan nor/);
+  });
+
   it("makes an image with the account's token", async () => {
     await execute("generate_image", { prompt: "A fish", output_path: "a.png" });
     expect(requests.at(-1)).toEqual({
@@ -251,7 +271,7 @@ describe("media tools with Octavo", () => {
 });
 
 it("finds what took the place of a model that Octavo dropped", async () => {
-  const route = "GET /models?output_modalities=decisions";
+  const route = "GET /models?output_modalities=decisions&test=true";
   const list = (...ids: string[]) => {
     answers[route] = () =>
       Response.json({ data: ids.map((id) => entry(id, "decisions")) });

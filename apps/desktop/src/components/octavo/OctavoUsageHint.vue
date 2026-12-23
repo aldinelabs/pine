@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useOctavoAllowanceFormat } from "@/composables/useOctavoAllowanceFormat";
 import { useOctavoContent } from "@/composables/useOctavoContent";
 import { useOctavoResetFormat } from "@/composables/useOctavoResetFormat";
-import { octavoPaceWarning } from "@/lib/octavoPace";
+import { allowancePaceWarning, octavoPaceWarning } from "@/lib/octavoPace";
 import { preferenceStorage } from "@/lib/preferenceStorage";
 import type { OctavoOffer } from "@/shared/octavo";
 import { isFreeOctavoPlan, largerOctavoPlans } from "@/shared/octavoContent";
@@ -19,12 +19,15 @@ import { useOctavoOfferStore } from "@/stores/octavoOffer";
 /**
  * Tells a conversation on the account's models that the allowance runs out
  * early or has run out, and what to buy on the present plan. Dismissing it
- * lasts until the next reset or until it gets worse.
+ * lasts until the next reset or until it gets worse. On a test model it is
+ * about that model's own limit, which nothing can be bought for.
  */
 const props = defineProps<{
   /** The conversation is on screen and uses the account's models. */
   active: boolean;
   isRunning: boolean;
+  /** Set while the conversation uses a test model. */
+  testModelId?: string;
 }>();
 
 const RELOAD_MS = 5 * 60_000;
@@ -63,46 +66,65 @@ function readDismissed(): string | null {
 }
 const dismissed = ref(readDismissed());
 
-const warning = computed(() =>
-  props.active && store.usage
-    ? octavoPaceWarning(
-        store.usage,
-        store.usageUpdatedAt ?? Date.now(),
-        octavo.value.usageHints,
-      )
-    : undefined,
+const testModel = computed(() =>
+  store.usage?.testModels?.find(
+    ({ kind, id }) => kind === "chat" && id === props.testModelId,
+  ),
 );
+const warning = computed(() => {
+  if (!props.active || !store.usage) return undefined;
+  const now = store.usageUpdatedAt ?? Date.now();
+  const { usageHints } = octavo.value;
+  if (props.testModelId === undefined)
+    return octavoPaceWarning(store.usage, now, usageHints);
+  return testModel.value
+    ? allowancePaceWarning(testModel.value, now, usageHints)
+    : undefined;
+});
 const warningKey = computed(
   () =>
     warning.value &&
-    `${warning.value.level} ${store.usage?.plan} ${warning.value.window.resetsAt}`,
+    `${warning.value.level} ${props.testModelId ?? store.usage?.plan} ${warning.value.window.resetsAt}`,
 );
 const isShown = computed(
   () => warningKey.value !== undefined && warningKey.value !== dismissed.value,
 );
 
 /** Kept while the hint folds away. */
-const content = ref({ text: "", reset: "", resetFull: "", isUsedUp: false });
+const content = ref({
+  text: "",
+  reset: "",
+  resetFull: "",
+  isUsedUp: false,
+  canBuy: false,
+});
 watch(
   warning,
   (current) => {
     if (!current) return;
     const { level, window } = current;
     const resetAt = window.resetsAt ?? undefined;
+    const figures = {
+      used: formatPercent(window.usedPercent),
+      left: formatPercent(100 - window.usedPercent),
+    };
+    const model = testModel.value?.name;
     content.value = {
-      text: t(`project.octavoUsage.${level}`, {
-        used: formatPercent(window.usedPercent),
-        left: formatPercent(100 - window.usedPercent),
-      }),
+      text:
+        model === undefined
+          ? t(`project.octavoUsage.${level}`, figures)
+          : t(`project.octavoUsage.testModel.${level}`, { ...figures, model }),
       reset: formatResetShort(resetAt) ?? "",
       resetFull: formatResetFull({ resetAt }) ?? "",
       isUsedUp: level === "used-up",
+      canBuy: model === undefined,
     };
   },
   { immediate: true },
 );
 
 const actions = computed<{ offer: OctavoOffer; label: string }[]>(() => {
+  if (!content.value.canBuy) return [];
   const plan = store.usage?.plan ?? "";
   const next = largerOctavoPlans(octavo.value, plan)[0];
   return [

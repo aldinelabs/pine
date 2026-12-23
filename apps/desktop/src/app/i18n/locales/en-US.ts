@@ -333,6 +333,9 @@ export default {
       buy: "Buy",
       buyPack: "Buy {count} credits",
       creditsInUse: "Using credits now.",
+      testModels: "Test models",
+      testModelsDescription:
+        "Models that are being tried out and are open to your account. Each has a weekly limit of its own and uses neither your plan nor Usage Credits.",
       breakdown: "What it was used for",
       usageKind: {
         chat: "Conversations",
@@ -392,6 +395,8 @@ export default {
         already_subscribed:
           "This Aldine Account already has a paid Octavo plan.",
         usage_limit_reached: "Your Octavo allowance is used up.",
+        model_limit_reached:
+          "This test model's own weekly limit is used up. Other models still work.",
         rate_limited:
           "Octavo has too many requests right now. Try again in a moment.",
         upstream_error:
@@ -1011,7 +1016,12 @@ export default {
       failedDescription:
         "Some models may already have changed. Try again, or check them in Settings › Models.",
     },
-    tiers: { default: "Default", light: "Light", flagship: "Flagship" },
+    tiers: {
+      default: "Default",
+      light: "Light",
+      flagship: "Flagship",
+      test: "Test",
+    },
     thinkingLevels: {
       off: "Off",
       minimal: "Minimal",
@@ -1420,6 +1430,12 @@ export default {
       "used-up": "Your Octavo allowance is used up.",
       subscribe: "Subscribe",
       buyCredits: "Buy credits",
+      testModel: {
+        fast: "You're using {model}'s weekly limit faster than it renews: {used} is used already.",
+        low: "Only {left} of {model}'s weekly limit is left.",
+        "used-up":
+          "{model}'s weekly limit is used up. Other models still work.",
+      },
     },
     sideChat: {
       title: "Side chat",

@@ -341,6 +341,9 @@ export default {
       buy: "Acheter",
       buyPack: "Acheter {count} crédits",
       creditsInUse: "Crédits en cours d’utilisation.",
+      testModels: "Modèles de test",
+      testModelsDescription:
+        "Modèles à l’essai, ouverts à votre compte. Chacun a sa propre limite hebdomadaire et n’utilise ni votre forfait ni vos crédits.",
       breakdown: "Répartition de l’utilisation",
       usageKind: {
         chat: "Conversations",
@@ -400,6 +403,8 @@ export default {
         already_subscribed:
           "Cet Aldine Account a déjà un forfait Octavo payant.",
         usage_limit_reached: "Votre quota Octavo est épuisé.",
+        model_limit_reached:
+          "La limite hebdomadaire de ce modèle de test est épuisée. Les autres modèles restent utilisables.",
         rate_limited:
           "Octavo reçoit trop de requêtes pour le moment. Réessayez dans un instant.",
         upstream_error:
@@ -1031,7 +1036,12 @@ export default {
       failedDescription:
         "Certains modèles ont peut-être déjà changé. Réessayez ou vérifiez-les dans Réglages › Modèles.",
     },
-    tiers: { default: "Par défaut", light: "Léger", flagship: "Phare" },
+    tiers: {
+      default: "Par défaut",
+      light: "Léger",
+      flagship: "Phare",
+      test: "Test",
+    },
     thinkingLevels: {
       off: "Désactivé",
       minimal: "Minimal",
@@ -1441,6 +1451,12 @@ export default {
       "used-up": "Votre quota Octavo est épuisé.",
       subscribe: "S’abonner",
       buyCredits: "Acheter des crédits",
+      testModel: {
+        fast: "Vous consommez la limite hebdomadaire de {model} plus vite qu’elle ne se renouvelle : {used} déjà utilisés.",
+        low: "Il ne reste que {left} de la limite hebdomadaire de {model}.",
+        "used-up":
+          "La limite hebdomadaire de {model} est épuisée. Les autres modèles restent utilisables.",
+      },
     },
     sideChat: {
       title: "Chat latéral",

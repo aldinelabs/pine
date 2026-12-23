@@ -18,7 +18,9 @@ export const useOctavoSetupStore = defineStore("octavoSetup", () => {
 
   const chatModels = computed(() => modelsStore.models.filter(isFromAccount));
   const setup = computed(() => {
-    const chat = chatModels.value.find((model) => !model.specialized);
+    const chat = chatModels.value.find(
+      (model) => !model.specialized && !model.isTest,
+    );
     if (!chat) return undefined;
     const recommended = (task: string): PineModelDescriptor | undefined =>
       chatModels.value.find((model) => model.recommendedFor?.includes(task));
@@ -28,8 +30,8 @@ export const useOctavoSetupStore = defineStore("octavoSetup", () => {
       approval: recommended("approval"),
       prompt: recommended("prompt"),
       translation: recommended("translation"),
-      image: modelsStore.imageModels.find(isFromAccount),
-      decisions: modelsStore.decisionsModels.find(isFromAccount),
+      image: modelsStore.imageModels.find(isDefault),
+      decisions: modelsStore.decisionsModels.find(isDefault),
     };
   });
   /** A sign-in can come before the models, which the question waits for. */
@@ -37,6 +39,11 @@ export const useOctavoSetupStore = defineStore("octavoSetup", () => {
 
   function isFromAccount({ providerId }: { providerId: string }): boolean {
     return providerId === OCTAVO_ACCOUNT_PROVIDER_ID;
+  }
+
+  /** The first is Octavo's default; a test model never is. */
+  function isDefault(model: { providerId: string; isTest?: boolean }): boolean {
+    return isFromAccount(model) && !model.isTest;
   }
 
   async function offer(): Promise<void> {

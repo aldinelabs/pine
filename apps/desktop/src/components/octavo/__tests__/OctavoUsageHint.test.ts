@@ -26,7 +26,12 @@ function use(usedPercent: number, change: Partial<OctavoPlanUsage> = {}) {
   });
 }
 
-async function mountHint(props = { active: true, isRunning: false }) {
+async function mountHint(
+  props: { active: boolean; isRunning: boolean; testModelId?: string } = {
+    active: true,
+    isRunning: false,
+  },
+) {
   const pinia = createPinia();
   setActivePinia(pinia);
   const wrapper = mount(OctavoUsageHint, {
@@ -88,6 +93,36 @@ it("goes by the plans and limits that Octavo sets", async () => {
   const upgrade = wrapper.get('[data-testid="octavo-usage-hint-max"]');
   expect(upgrade.text()).toBe("Upgrade to Max");
   wrapper.unmount();
+});
+
+it("speaks of a test model's own limit, and sells nothing for it", async () => {
+  const testModel = (usedPercent: number) => ({
+    testModels: [
+      {
+        id: "next",
+        kind: "chat" as const,
+        name: "Next",
+        usedPercent,
+        startsAt,
+        resetsAt,
+      },
+    ],
+  });
+  const onTestModel = (testModelId = "next") =>
+    mountHint({ active: true, isRunning: false, testModelId });
+  use(10, testModel(100));
+  const usedUp = await onTestModel();
+  expect(usedUp.get(HINT).text()).toContain("Next's weekly limit is used up");
+  expect(usedUp.findAll(`${HINT} button`)).toHaveLength(1);
+  usedUp.unmount();
+
+  // The plan's figures say nothing about it, nor about one that is unknown.
+  use(100, testModel(10));
+  for (const id of ["next", "unknown"]) {
+    const wrapper = await onTestModel(id);
+    expect(wrapper.find(HINT).exists()).toBe(false);
+    wrapper.unmount();
+  }
 });
 
 it("asks for nothing in a conversation on another service", async () => {

@@ -286,6 +286,10 @@ const usesOctavoAccount = computed(
     modelsStore.selectedModelFor(props.sessionId)?.providerId ===
     OCTAVO_ACCOUNT_PROVIDER_ID,
 );
+const octavoTestModelId = computed(() => {
+  const model = modelsStore.selectedModelFor(props.sessionId);
+  return model?.isTest ? model.id : undefined;
+});
 const messages = computed(() => tabState.value?.messages ?? []);
 /** The live run has sent the user's message and no reply content is back yet. */
 const awaitingFirstResponse = computed(() =>
@@ -1377,6 +1381,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
                   v-if="renderedMessages.length > 0"
                   class="pointer-events-auto mt-8"
                   :active="isActive && usesOctavoAccount"
+                  :test-model-id="octavoTestModelId"
                   :is-running="isRunning"
                 />
                 <ProjectSessionStatus

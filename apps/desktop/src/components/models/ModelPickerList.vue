@@ -684,7 +684,10 @@ function withSearchReset(action: () => void): void {
           <span class="flex min-w-0 flex-1 flex-col gap-0.5">
             <span class="flex min-w-0 items-center gap-1.5">
               <span class="truncate">{{ row.model.name }}</span>
-              <ModelTierBadge :tier="row.model.tier" />
+              <ModelTierBadge
+                :tier="row.model.tier"
+                :is-test="row.model.isTest"
+              />
             </span>
             <span class="truncate text-xs font-normal text-muted-foreground">
               {{ imageModelDetail(row.model) }}
@@ -717,7 +720,10 @@ function withSearchReset(action: () => void): void {
           <span class="flex min-w-0 flex-1 flex-col gap-0.5">
             <span class="flex min-w-0 items-center gap-1.5">
               <span class="truncate">{{ row.model.name }}</span>
-              <ModelTierBadge :tier="row.model.tier" />
+              <ModelTierBadge
+                :tier="row.model.tier"
+                :is-test="row.model.isTest"
+              />
             </span>
             <span class="truncate text-xs font-normal text-muted-foreground">
               {{ row.model.id }}
@@ -755,7 +761,10 @@ function withSearchReset(action: () => void): void {
           <span class="flex min-w-0 flex-1 flex-col gap-0.5">
             <span class="flex min-w-0 items-center gap-1.5">
               <span class="truncate">{{ row.model.name }}</span>
-              <ModelTierBadge :tier="row.model.tier" />
+              <ModelTierBadge
+                :tier="row.model.tier"
+                :is-test="row.model.isTest"
+              />
             </span>
             <span class="truncate text-xs font-normal text-muted-foreground">{{
               row.model.id
@@ -895,7 +904,10 @@ function withSearchReset(action: () => void): void {
           <span class="flex min-w-0 flex-1 flex-col gap-0.5">
             <span class="flex min-w-0 items-center gap-1.5">
               <span class="truncate">{{ row.model.name }}</span>
-              <ModelTierBadge :tier="row.model.tier" />
+              <ModelTierBadge
+                :tier="row.model.tier"
+                :is-test="row.model.isTest"
+              />
             </span>
             <span class="truncate text-xs font-normal text-muted-foreground">
               {{ row.model.id }}

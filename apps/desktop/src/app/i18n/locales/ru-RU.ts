@@ -337,6 +337,9 @@ export default {
       buy: "Купить",
       buyPack: "Купить баллы: {count}",
       creditsInUse: "Расходуются баллы.",
+      testModels: "Тестовые модели",
+      testModelsDescription:
+        "Модели на испытании, открытые для вашего аккаунта. У каждой свой недельный лимит; квота тарифа и баллы не расходуются.",
       breakdown: "На что израсходовано",
       usageKind: {
         chat: "Беседы",
@@ -395,6 +398,8 @@ export default {
         already_subscribed:
           "У этого Aldine Account уже есть платный тариф Octavo.",
         usage_limit_reached: "Ваша квота Octavo исчерпана.",
+        model_limit_reached:
+          "Недельный лимит этой тестовой модели исчерпан. Остальные модели работают.",
         rate_limited:
           "Сейчас в Octavo слишком много запросов. Попробуйте чуть позже.",
         upstream_error:
@@ -1016,7 +1021,12 @@ export default {
       failedDescription:
         "Некоторые модели могли уже измениться. Повторите попытку или проверьте их в разделе «Настройки › Модели».",
     },
-    tiers: { default: "По умолчанию", light: "Лёгкая", flagship: "Флагман" },
+    tiers: {
+      default: "По умолчанию",
+      light: "Лёгкая",
+      flagship: "Флагман",
+      test: "Тест",
+    },
     thinkingLevels: {
       off: "Выкл.",
       minimal: "Минимальная",
@@ -1427,6 +1437,12 @@ export default {
       "used-up": "Квота Octavo исчерпана.",
       subscribe: "Оформить подписку",
       buyCredits: "Купить баллы",
+      testModel: {
+        fast: "Недельный лимит {model} расходуется быстрее, чем обновляется: уже использовано {used}.",
+        low: "Осталось всего {left} недельного лимита {model}.",
+        "used-up":
+          "Недельный лимит {model} исчерпан. Остальные модели работают.",
+      },
     },
     sideChat: {
       title: "Боковой чат",

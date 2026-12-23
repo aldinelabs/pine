@@ -102,6 +102,8 @@ export interface PineModelDescriptor {
   specialized?: boolean;
   /** What Octavo marks the model as. */
   tier?: PineModelTier;
+  /** Octavo tries it out with this account: used only when picked by hand. */
+  isTest?: boolean;
   /** Names of what to know before picking it; Octavo's content has the texts. */
   notices?: readonly string[];
   isCustom?: boolean;
@@ -167,6 +169,8 @@ export interface PineImageModelDescriptor {
   notices?: readonly string[];
   /** What Octavo marks the model as. */
   tier?: PineModelTier;
+  /** Octavo tries it out with this account: used only when picked by hand. */
+  isTest?: boolean;
 }
 
 export type PineImageModelSelection = Pick<
@@ -189,6 +193,8 @@ export interface PineDecisionsModelDescriptor {
   notices?: readonly string[];
   /** What Octavo marks the model as. */
   tier?: PineModelTier;
+  /** Octavo tries it out with this account: used only when picked by hand. */
+  isTest?: boolean;
 }
 
 export interface PineVideoModelDescriptor {
@@ -200,6 +206,8 @@ export interface PineVideoModelDescriptor {
   notices?: readonly string[];
   /** What Octavo marks the model as. */
   tier?: PineModelTier;
+  /** Octavo tries it out with this account: used only when picked by hand. */
+  isTest?: boolean;
   supportedDurations: number[];
   supportedResolutions: string[];
   supportedAspectRatios: string[];

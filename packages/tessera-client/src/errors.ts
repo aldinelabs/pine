@@ -41,6 +41,7 @@ export const OCTAVO_ERROR_CODES = [
   "payment_failed",
   "plan_change_unavailable",
   "usage_limit_reached",
+  "model_limit_reached",
   "rate_limited",
   "upstream_error",
   "unavailable",

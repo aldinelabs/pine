@@ -567,7 +567,7 @@ describe("Octavo's other models for a signed-in account", () => {
       architecture: { output_modalities: ["image"] },
     };
     respond = (url) =>
-      json({ data: url.endsWith("output_modalities=image") ? [image] : [] });
+      json({ data: url.includes("output_modalities=image") ? [image] : [] });
     await service.setOctavoAccount({
       octavoUrl: "https://octavo.test",
       accessToken: () => Promise.resolve("token"),
@@ -599,8 +599,10 @@ describe("Octavo's other models for a signed-in account", () => {
     respond = (url) => {
       const kind = new URL(url).searchParams.get("output_modalities");
       return json({
-        data: [...(kind ? [] : ["titles"]), "z", "a"].map((name) => ({
+        data: [...(kind ? [] : ["titles"]), "next", "z", "a"].map((name) => ({
           id: `${name}-${kind ?? "chat"}`,
+          // First, though Octavo lists them last: never a default all the same.
+          test: name === "next",
           specialized: name === "titles",
           badge: name === "z" ? "default" : "unheard-of",
           ...(name === "a" ? { notices: ["retains_data"] } : {}),
@@ -619,16 +621,18 @@ describe("Octavo's other models for a signed-in account", () => {
     expect(
       catalog.models
         .filter(({ providerId }) => providerId === "octavo-account")
-        .map(({ id, tier, specialized, notices }) => [
+        .map(({ id, tier, specialized, notices, isTest }) => [
           id,
           tier,
           specialized,
           notices,
+          isTest,
         ]),
     ).toEqual([
-      ["titles-chat", undefined, true, undefined],
-      ["z-chat", "default", undefined, undefined],
-      ["a-chat", undefined, undefined, ["retains_data"]],
+      ["titles-chat", undefined, true, undefined, undefined],
+      ["next-chat", undefined, undefined, undefined, true],
+      ["z-chat", "default", undefined, undefined, undefined],
+      ["a-chat", undefined, undefined, ["retains_data"], undefined],
     ]);
     expect(catalog.selection).toMatchObject({
       modelId: "z-chat",
@@ -649,7 +653,7 @@ describe("Octavo's other models for a signed-in account", () => {
   it("uses what Octavo recommends for work without a pick, and saves none of it", async () => {
     let recommended: Record<string, string[]> = {};
     respond = (url) =>
-      new URL(url).search
+      new URL(url).searchParams.has("output_modalities")
         ? json({ data: [] })
         : json({
             data: ["chat", "small", "strict"].map((id) => ({
@@ -701,7 +705,7 @@ describe("Octavo's other models for a signed-in account", () => {
   it("follows Octavo's recommendation after a pick of it, but not after another pick", async () => {
     let approval = "a";
     respond = (url) =>
-      new URL(url).search
+      new URL(url).searchParams.has("output_modalities")
         ? json({ data: [] })
         : json({
             data: ["chat", "a", "b"].map((id) => ({
@@ -855,7 +859,7 @@ describe("Octavo's other models for a signed-in account", () => {
             )
           : json({ error: { code: "model_not_found", message: "Gone." } }, 404);
       }
-      return new URL(url).search
+      return new URL(url).searchParams.has("output_modalities")
         ? json({ data: [] })
         : json({
             data: Object.entries(offered).map(([id, recommended_for]) => ({
@@ -923,7 +927,7 @@ describe("Octavo's other models for a signed-in account", () => {
 
   it("never puts Octavo in place of another service's model", async () => {
     respond = (url) =>
-      new URL(url).search
+      new URL(url).searchParams.has("output_modalities")
         ? json({ data: [] })
         : url === MODELS_URL
           ? modelList("mine")

@@ -137,3 +137,15 @@ it("picks Octavo's default model for sub-sessions on the smaller plans", () => {
   expect(subSessionModel(GROWN, "lite", usable)).toMatchObject(flash);
   expect(subSessionModel(GROWN, "max 2", usable)).toMatchObject(current);
 });
+
+it("starts sub-sessions on a test model only from a conversation on it", () => {
+  const next = { providerId: "octavo-account", modelId: "next" };
+  const flash = { providerId: "octavo-account", modelId: "flash" };
+  const usable = (current: object) =>
+    ({
+      current,
+      models: [{ ...next, isTest: true }, flash],
+    }) as unknown as UsableModels;
+  expect(subSessionModel(FACTS, "free", usable(flash))).toMatchObject(flash);
+  expect(subSessionModel(FACTS, "free", usable(next))).toMatchObject(next);
+});

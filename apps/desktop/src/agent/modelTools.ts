@@ -12,6 +12,9 @@ export interface PineModelToolContext {
   catalog(): Promise<PineModelCatalog>;
 }
 
+const TEST_MODEL_NOTE =
+  "A test model with a small weekly limit of its own, so use it only when the user asks for it.";
+
 /** Usable chat models: those whose provider is signed in or has a key. */
 export function listUsableModels(
   catalog: PineModelCatalog,
@@ -45,6 +48,7 @@ export function listUsableModels(
         input: model.input,
         reasoning: model.reasoning,
         thinkingLevels: model.supportedThinkingLevels,
+        ...(model.isTest ? { isTest: true, note: TEST_MODEL_NOTE } : {}),
       })),
   };
 }

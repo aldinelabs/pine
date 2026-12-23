@@ -761,3 +761,32 @@ it("shows no error and no placeholder when the content cannot be read", async ()
   await click(button("plus"));
   expect(api.checkout).toHaveBeenCalledWith("plus");
 });
+
+it("shows the limits of test models apart from the plan, also while Free is closed", async () => {
+  const TEST_MODELS = '[data-testid="aldine-account-test-models"]';
+  const plain = await mountSettings({ state: "signed-in" });
+  await flushPromises();
+  expect(plain.find(TEST_MODELS).exists()).toBe(false);
+
+  api.usage.mockResolvedValue({
+    status: "ready",
+    usage: {
+      ...FREE,
+      closed: true,
+      testModels: [
+        {
+          id: "next",
+          kind: "chat",
+          name: "Next",
+          usedPercent: 12,
+          resetsAt: null,
+        },
+      ],
+    },
+  });
+  const wrapper = await mountSettings({ state: "signed-in" });
+  await flushPromises();
+  expect(wrapper.get(TEST_MODELS).text()).toContain("Next");
+  expect(wrapper.get(TEST_MODELS).text()).toContain("12% used");
+  expect(wrapper.get(TEST_MODELS).text()).not.toMatch(CURRENCY);
+});

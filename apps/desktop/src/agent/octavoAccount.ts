@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import {
   createAssistantMessageEventStream,
   createProvider,
+  type Api,
   type AssistantMessageEventStream,
   type Model,
   type Provider,
@@ -118,7 +119,15 @@ export type OctavoAccountModel = Model<"openai-completions"> & {
   specialized?: boolean;
   /** Names of what to know before picking it. */
   notices?: string[];
+  /** Tried out with this account: used only when picked by hand. */
+  isTest?: boolean;
 };
+
+/** Whether it can be Octavo's default for chats, which is the first such model. */
+export function isForAnyChat(model: Model<Api>): boolean {
+  const { specialized, isTest } = model as Partial<OctavoAccountModel>;
+  return !specialized && !isTest;
+}
 
 /** The names of the notices that Octavo gives a model of any kind. */
 export function noticesOf(entry: Record<string, unknown>): {
@@ -169,6 +178,7 @@ function describeAccountModel(
       : {}),
     provider: OCTAVO_ACCOUNT_PROVIDER_ID,
     cost: NO_PRICE,
+    ...(entry.test === true ? { isTest: true } : {}),
     ...(isPineModelTier(entry.badge) ? { tier: entry.badge } : {}),
     ...(entry.specialized === true ? { specialized: true } : {}),
     ...noticesOf(entry),
@@ -187,7 +197,7 @@ async function fetchModelEntries(
   signal: AbortSignal,
 ): Promise<{ id: string; facts: Record<string, unknown> }[]> {
   const response = await createOctavoFetch({ ...access, fetch })(
-    `${access.octavoUrl}/v1/models`,
+    `${access.octavoUrl}/v1/models?test=true`,
     {
       headers: { ...pineIdentityHeaders(), Accept: "application/json" },
       signal: AbortSignal.any([signal, AbortSignal.timeout(MODELS_TIMEOUT_MS)]),

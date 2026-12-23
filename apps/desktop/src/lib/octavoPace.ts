@@ -1,14 +1,11 @@
 import { octavoElapsedPercent } from "@/lib/octavoPeriod";
-import type {
-  OctavoAllowanceWindow,
-  OctavoPlanUsage,
-} from "@/shared/aldineAccount";
+import type { OctavoAllowance, OctavoPlanUsage } from "@/shared/aldineAccount";
 import type { OctavoUsageHints } from "@/shared/octavoContent";
 
 export interface OctavoPaceWarning {
   /** `used-up`: nothing goes on until the reset, or a purchase. */
   level: "fast" | "low" | "used-up";
-  window: OctavoAllowanceWindow;
+  window: OctavoAllowance;
 }
 
 /**
@@ -22,9 +19,21 @@ export function octavoPaceWarning(
   limits: OctavoUsageHints,
 ): OctavoPaceWarning | undefined {
   if (usage.closed || (usage.credits ?? 0) > 0) return undefined;
-  const window = usage.windows.reduce((fullest, other) =>
-    other.usedPercent > fullest.usedPercent ? other : fullest,
+  return allowancePaceWarning(
+    usage.windows.reduce((fullest, other) =>
+      other.usedPercent > fullest.usedPercent ? other : fullest,
+    ),
+    now,
+    limits,
   );
+}
+
+/** The same for one allowance that nothing else pays for. */
+export function allowancePaceWarning(
+  window: OctavoAllowance,
+  now: number,
+  limits: OctavoUsageHints,
+): OctavoPaceWarning | undefined {
   const { usedPercent, resetsAt, startsAt } = window;
   // The figures are those of a week that is over.
   if (resetsAt && Date.parse(resetsAt) <= now) return undefined;

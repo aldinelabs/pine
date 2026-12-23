@@ -295,6 +295,27 @@ async function signOut(): Promise<void> {
         </FieldGroup>
       </OctavoPlanSettings>
 
+      <template v-if="usage?.testModels">
+        <FieldSeparator />
+
+        <FieldSet data-testid="aldine-account-test-models">
+          <FieldLegend variant="label" class="text-xs text-muted-foreground">
+            {{ t("preferences.aldineAccount.testModels") }}
+          </FieldLegend>
+          <FieldDescription>
+            {{ t("preferences.aldineAccount.testModelsDescription") }}
+          </FieldDescription>
+          <!-- Each limit resets together with the week. -->
+          <OctavoAllowanceRow
+            v-for="model in usage.testModels"
+            id="week"
+            :key="`${model.kind}:${model.id}`"
+            :name="model.name"
+            :allowance="model"
+          />
+        </FieldSet>
+      </template>
+
       <!-- An Octavo that tells no credits sells none. -->
       <template v-if="store.hasCredits">
         <FieldSeparator />
@@ -343,7 +364,7 @@ async function signOut(): Promise<void> {
                 class="inline-flex items-center gap-1"
               >
                 <Badge variant="secondary">{{ model.name }}</Badge>
-                <ModelTierBadge :tier="model.tier" />
+                <ModelTierBadge :tier="model.tier" :is-test="model.isTest" />
               </span>
             </dd>
           </template>

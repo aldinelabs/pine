@@ -338,6 +338,9 @@ export default {
       buy: "Kaufen",
       buyPack: "{count} Credits kaufen",
       creditsInUse: "Credits werden genutzt.",
+      testModels: "Testmodelle",
+      testModelsDescription:
+        "Modelle in Erprobung, die für dein Konto freigegeben sind. Jedes hat ein eigenes Wochenlimit und nutzt weder dein Kontingent noch Credits.",
       breakdown: "Wofür es genutzt wurde",
       usageKind: {
         chat: "Unterhaltungen",
@@ -400,6 +403,8 @@ export default {
         already_subscribed:
           "Dieser Aldine Account hat bereits einen bezahlten Octavo-Tarif.",
         usage_limit_reached: "Dein Octavo-Kontingent ist aufgebraucht.",
+        model_limit_reached:
+          "Das eigene Wochenlimit dieses Testmodells ist aufgebraucht. Andere Modelle funktionieren weiterhin.",
         rate_limited:
           "Octavo erhält gerade zu viele Anfragen. Versuche es gleich noch einmal.",
         upstream_error:
@@ -1032,7 +1037,12 @@ export default {
       failedDescription:
         "Einige Modelle wurden möglicherweise schon geändert. Versuche es erneut oder prüfe sie unter Einstellungen › Modelle.",
     },
-    tiers: { default: "Standard", light: "Leicht", flagship: "Flaggschiff" },
+    tiers: {
+      default: "Standard",
+      light: "Leicht",
+      flagship: "Flaggschiff",
+      test: "Test",
+    },
     thinkingLevels: {
       off: "Aus",
       minimal: "Minimal",
@@ -1445,6 +1455,12 @@ export default {
       "used-up": "Ihr Octavo-Kontingent ist aufgebraucht.",
       subscribe: "Abonnieren",
       buyCredits: "Credits kaufen",
+      testModel: {
+        fast: "Das Wochenlimit von {model} wird schneller verbraucht, als es sich erneuert: Bereits {used} sind aufgebraucht.",
+        low: "Vom Wochenlimit von {model} sind nur noch {left} übrig.",
+        "used-up":
+          "Das Wochenlimit von {model} ist aufgebraucht. Andere Modelle funktionieren weiterhin.",
+      },
     },
     sideChat: {
       title: "Seitenchat",

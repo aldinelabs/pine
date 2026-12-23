@@ -101,7 +101,10 @@ click.
   "Buy credits" alone on the largest. From which share on it shows is set by
   Octavo and can change.
   "Got it" hides it until the next reset, a change of plan, or until it gets
-  worse. Guide buttons off does not hide it.
+  worse. Guide buttons off does not hide it. In a conversation on a test model
+  of Octavo's it names that model's own weekly limit instead of the allowance,
+  also while Usage Credits remain, and has only "Got it", as nothing can be
+  bought for it.
 - Phone layout: below a phone-sized width (also when Pine is opened on a
   paired device) dialogs fill the screen and show lists and details one at a
   time, the new-session background animation is off, and keyboard shortcut
@@ -1706,6 +1709,11 @@ the user opens themselves do not pulse.
       day. The new
       number shows a little after the payment. When the packs cannot be read,
       "Retry" stands beside the reason.
+    - Test models: only for the few accounts to which Octavo opened models
+      that are being tried out. Each has a row with its name, the share used
+      of a weekly limit of its own and the reset. Using one takes nothing from
+      the plan or Usage Credits, and neither pays once its limit is used up;
+      other models still work then. Octavo can add and remove them at any time.
     - Available models: first "Octavo's optimized setup" with "Use setup",
       which asks the same question as after signing in, with the list of
       models, before it changes anything. Then all models by kind: Conversations, Specialized
@@ -2033,8 +2041,10 @@ the user opens themselves do not pulse.
   are only for work such as titles and approvals: they appear in those pickers
   but not in the Model menu, Browse all models… or the Default model's picker.
   Some carry a "Default",
-  "Light" or "Flagship" badge (blue, green and violet) beside the name, in every model list, the
-  composer's Model menu and the available models under Settings › Octavo. The selected
+  "Light" or "Flagship" badge (blue, green and violet), and a test model opened to the
+  account a "Test" badge (amber), beside the name, in every model list, the
+  composer's Model menu and the available models under Settings › Octavo. A test
+  model is never a default: Pine uses one only where it was picked. The selected
   model's row shows a check mark in its place.
 - Guides overview: opened from the sidebar's More menu › Guides. Every
   guide in one list, grouped under Getting started, Working with Pine,

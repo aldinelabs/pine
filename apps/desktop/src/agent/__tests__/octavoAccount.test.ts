@@ -20,6 +20,7 @@ import {
   createOctavoWebClient,
   octavoAccountProvider,
   type OctavoAccountAccess,
+  type OctavoAccountModel,
 } from "../octavoAccount";
 import { signedInAccess } from "./signedInAccess";
 
@@ -114,6 +115,18 @@ describe("models of a signed-in account", () => {
       "Good One",
       "Listed",
     ]);
+  });
+
+  it("asks for test models and marks them", async () => {
+    tessera.behavior.models = [{ id: "fish-1" }, { id: "next", test: true }];
+    const listed = (await models()).models as readonly OctavoAccountModel[];
+    expect(listed.map(({ id, isTest }) => [id, isTest])).toEqual([
+      ["fish-1", undefined],
+      ["next", true],
+    ]);
+    expect(tessera.requests.map(({ path }) => path)).toContain(
+      "/v1/models?test=true",
+    );
   });
 
   it("offers exactly the reasoning efforts Octavo states", async () => {
@@ -223,7 +236,9 @@ describe("a conversation through the account", () => {
 
   it("takes what the reply cost from Octavo", async () => {
     tessera.behavior.octavo = ({ path }) =>
-      path === "/v1/models" ? undefined : chatAnswer("Hi", "fish-1", 0.0125);
+      path.startsWith("/v1/models")
+        ? undefined
+        : chatAnswer("Hi", "fish-1", 0.0125);
     const { message } = await chat();
     expect(message.usage).toMatchObject({
       input: 1_000,
@@ -232,10 +247,12 @@ describe("a conversation through the account", () => {
     });
     // The next reply does not inherit it.
     tessera.behavior.octavo = ({ path }) =>
-      path === "/v1/models" ? undefined : chatAnswer("Hi", "fish-1");
+      path.startsWith("/v1/models") ? undefined : chatAnswer("Hi", "fish-1");
     expect((await chat()).message.usage.cost.total).toBe(0);
     tessera.behavior.octavo = ({ path }) =>
-      path === "/v1/models" ? undefined : chatAnswer("Hi", "fish-1", -1);
+      path.startsWith("/v1/models")
+        ? undefined
+        : chatAnswer("Hi", "fish-1", -1);
     expect((await chat()).message.usage.cost.total).toBe(0);
   });
 
@@ -458,6 +475,7 @@ describe("a conversation through the account", () => {
     ["invalid_request", false],
     ["model_not_found", false],
     ["usage_limit_reached", false],
+    ["model_limit_reached", false],
   ] as const)("is tried again after %s: %s", (problem, retried) => {
     expect(
       isRetryableAssistantError({
@@ -474,7 +492,9 @@ describe("a conversation through the account", () => {
 describe("while Free takes no new accounts", () => {
   beforeEach(() => {
     tessera.behavior.octavo = ({ path }) =>
-      path === "/v1/models" ? undefined : octavoError(403, "plan_closed");
+      path.startsWith("/v1/models")
+        ? undefined
+        : octavoError(403, "plan_closed");
   });
 
   it("says so in a conversation and asks once", async () => {

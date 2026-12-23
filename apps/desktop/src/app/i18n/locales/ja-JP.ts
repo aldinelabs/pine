@@ -336,6 +336,9 @@ export default {
       buy: "購入",
       buyPack: "{count} クレジットを購入",
       creditsInUse: "クレジットを使用中です。",
+      testModels: "テストモデル",
+      testModelsDescription:
+        "お使いのアカウントに公開されている試用中のモデルです。モデルごとに週間の上限があり、プランの利用枠もクレジットも使いません。",
       breakdown: "使用済み分の内訳",
       usageKind: {
         chat: "会話",
@@ -398,6 +401,8 @@ export default {
         already_subscribed:
           "この Aldine Account にはすでに Octavo の有料プランがあります。",
         usage_limit_reached: "Octavo の利用枠を使い切りました。",
+        model_limit_reached:
+          "このテストモデルの週間の上限に達しました。ほかのモデルは引き続き使えます。",
         rate_limited:
           "Octavo へのリクエストが多すぎます。しばらくしてからもう一度お試しください。",
         upstream_error:
@@ -1022,7 +1027,12 @@ export default {
       failedDescription:
         "すでに変更されたモデルがある可能性があります。もう一度試すか、「設定 › モデル」で確認してください。",
     },
-    tiers: { default: "デフォルト", light: "軽量", flagship: "フラッグシップ" },
+    tiers: {
+      default: "デフォルト",
+      light: "軽量",
+      flagship: "フラッグシップ",
+      test: "テスト",
+    },
     thinkingLevels: {
       off: "オフ",
       minimal: "最小",
@@ -1426,6 +1436,12 @@ export default {
       "used-up": "Octavo の利用枠を使い切りました。",
       subscribe: "Octavo に登録",
       buyCredits: "クレジットを購入",
+      testModel: {
+        fast: "{model} の週間の上限が通常より速いペースで減っています。すでに {used} を使用しました。",
+        low: "{model} の週間の上限は残り {left} です。",
+        "used-up":
+          "{model} の週間の上限に達しました。ほかのモデルは引き続き使えます。",
+      },
     },
     sideChat: {
       title: "サイドチャット",

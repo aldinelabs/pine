@@ -134,7 +134,7 @@ export class OctavoServices {
     if (this.known[kind].some(({ id }) => id === goneId))
       this.check = { at: Date.now(), done: this.read() };
     await this.check?.done;
-    const id = this.known[kind][0]?.id;
+    const id = this.knownDefault(kind);
     return id === goneId ? undefined : id;
   }
 
@@ -148,10 +148,15 @@ export class OctavoServices {
     return known();
   }
 
-  /** Octavo's default of a kind: the first it lists. */
+  /** Octavo's default of a kind as last read: the first that is no test. */
+  knownDefault(kind: keyof ServiceModels): string | undefined {
+    return this.known[kind].find(({ isTest }) => !isTest)?.id;
+  }
+
+  /** Octavo's default of a kind, looked up while nothing is known of it. */
   async defaultModelId(kind: keyof ServiceModels): Promise<string | undefined> {
     if (this.known[kind].length === 0) await this.refresh();
-    return this.known[kind][0]?.id;
+    return this.knownDefault(kind);
   }
 
   /** The image model in Pi's terms. Octavo states the cost of each image. */
@@ -205,7 +210,7 @@ export class OctavoServices {
 
   private async entries(kind: keyof ServiceModels): Promise<Entry[]> {
     const response = await this.fetch(
-      `${this.baseUrl}/models?output_modalities=${kind}`,
+      `${this.baseUrl}/models?output_modalities=${kind}&test=true`,
       {
         headers: { ...pineIdentityHeaders(), Accept: "application/json" },
         signal: AbortSignal.timeout(MODELS_TIMEOUT_MS),
@@ -231,6 +236,7 @@ function nameOf(entry: Entry) {
     name: typeof entry.name === "string" && entry.name ? entry.name : entry.id,
     ...PROVIDER,
     ...noticesOf(entry),
+    ...(entry.test === true ? { isTest: true } : {}),
     ...(isPineModelTier(entry.badge) ? { tier: entry.badge } : {}),
   };
 }
@@ -247,10 +253,11 @@ function modalities(
 
 /** For the agent: usage can be left and still not cover an image or a video. */
 function mediaFailureMessage(failure: OctavoFailure): string {
+  const resetOf = (limit: string) =>
+    failure.resetsAt ? ` The ${limit} resets on ${failure.resetsAt}.` : "";
+  if (failure.problem === "model_limit_reached")
+    return `What is left of this test model's own weekly limit does not cover the whole price of this request, so nothing was generated or charged.${resetOf("limit")} Neither a larger plan nor Usage Credits add to it. Tell the user, who can ask for something smaller or choose another model in Settings › Models.`;
   if (failure.problem !== "usage_limit_reached")
     return octavoFailureMessage(failure);
-  const reset = failure.resetsAt
-    ? ` The allowance resets on ${failure.resetsAt}.`
-    : "";
-  return `The Octavo allowance and Usage Credits that are left do not cover the whole price of this request, so nothing was generated or charged.${reset} Tell the user, who can ask for something smaller or get Usage Credits or a larger plan in Settings › Octavo.`;
+  return `The Octavo allowance and Usage Credits that are left do not cover the whole price of this request, so nothing was generated or charged.${resetOf("allowance")} Tell the user, who can ask for something smaller or get Usage Credits or a larger plan in Settings › Octavo.`;
 }

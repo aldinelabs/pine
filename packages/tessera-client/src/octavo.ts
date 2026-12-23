@@ -36,6 +36,17 @@ export interface OctavoAllowanceWindow extends OctavoAllowance {
   breakdown?: OctavoUsageShare[];
 }
 
+/**
+ * A model that is being tried out, opened to this account. Its limit is its
+ * own: neither the plan nor credits pay for it.
+ */
+export interface OctavoTestModelUsage extends OctavoAllowance {
+  id: string;
+  kind: OctavoUsageKind;
+  /** What to show for it. */
+  name: string;
+}
+
 export interface OctavoSubscription {
   status: "active" | "past_due" | "paused" | "canceled";
   renewsAt: string | null;
@@ -97,6 +108,8 @@ export interface OctavoPlanUsage {
   subscription: OctavoSubscription | null;
   /** Missing when Octavo does not tell. */
   limits?: OctavoPlanLimits;
+  /** Missing when the account has none. They can be used also when `closed`. */
+  testModels?: OctavoTestModelUsage[];
 }
 
 /** Calendar days in the time zone, both included; Octavo takes at most 400. */
@@ -381,8 +394,32 @@ export function parsePlanUsage(body: unknown): OctavoPlanUsage | undefined {
     ...parseCredits(body.credits),
     subscription: parseSubscription(body.subscription),
     ...parseLimits(body.limits),
+    ...parseTestModels(body.testModels),
   };
 }
+
+/** One that is unreadable is left out: the plan's figures hold without it. */
+function parseTestModels(value: unknown): Pick<OctavoPlanUsage, "testModels"> {
+  if (!Array.isArray(value)) return {};
+  const testModels = value.flatMap((entry: unknown) => {
+    const allowance = parseAllowance(entry);
+    const id = isRecord(entry) ? text(entry.id) : undefined;
+    return isRecord(entry) && allowance && id
+      ? [
+          {
+            id,
+            kind: usageKind(entry.kind),
+            name: text(entry.name) ?? id,
+            ...allowance,
+          },
+        ]
+      : [];
+  });
+  return testModels.length > 0 ? { testModels } : {};
+}
+
+const usageKind = (value: unknown): OctavoUsageKind =>
+  USAGE_KINDS.find((known) => known === value) ?? "other";
 
 function parseLimits(value: unknown): Pick<OctavoPlanUsage, "limits"> {
   if (!isRecord(value)) return {};
@@ -416,7 +453,7 @@ function parseBreakdown(value: unknown): OctavoUsageShare[] | undefined {
     const { share } = entry;
     if (typeof share !== "number" || !(share >= 0 && share <= 100))
       return undefined;
-    const kind = USAGE_KINDS.find((known) => known === entry.kind) ?? "other";
+    const kind = usageKind(entry.kind);
     if (share > 0) shares.set(kind, (shares.get(kind) ?? 0) + share);
   }
   return [...shares]
@@ -476,7 +513,7 @@ function parseUsageRecord(
     return undefined;
   return {
     start,
-    kind: USAGE_KINDS.find((known) => known === value.kind) ?? "other",
+    kind: usageKind(value.kind),
     model: text(value.model) ?? null,
     requests,
     inputTokens,

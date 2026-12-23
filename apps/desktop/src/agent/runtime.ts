@@ -414,7 +414,7 @@ import {
 } from "./runtime/title";
 import type { WebServiceCredential } from "../shared/webService";
 import { effectiveDecisionsSettings } from "../shared/decisionsModel";
-import type { OctavoAccountAccess } from "./octavoAccount";
+import type { OctavoAccountAccess, OctavoAccountModel } from "./octavoAccount";
 import {
   OctavoPlan,
   SUBSCRIPTION_STRATEGY_ENDED,
@@ -559,6 +559,10 @@ const LIVE_CONTEXT_READ_TIMEOUT_MS = 10_000;
 const LIVE_CONTEXT_CAPTURE_TIMEOUT_MS = 15_000;
 const usesOctavoAccount = (live: LiveAgentSession) =>
   live.session.model?.provider === OCTAVO_ACCOUNT_PROVIDER_ID;
+/** A test model takes nothing from the plan. */
+const usesOctavoAllowance = (live: LiveAgentSession) =>
+  usesOctavoAccount(live) &&
+  !(live.session.model as Partial<OctavoAccountModel>).isTest;
 
 export class PineAgentRuntime {
   private readonly liveSessions = new Map<string, LiveAgentSession>();
@@ -707,8 +711,8 @@ export class PineAgentRuntime {
 
   /**
    * What the conversation is told about the Octavo plan as a run begins: the
-   * strategy once it uses the account's models, and that it has ended once it
-   * uses another service's. Each is appended, so the cached prefix holds.
+   * strategy once it uses the plan's allowance, and that it has ended once it
+   * uses a test model or another service's. Each is appended, so the cached prefix holds.
    */
   private async subscriptionNoticeFor(
     live: LiveAgentSession,
@@ -729,7 +733,7 @@ export class PineAgentRuntime {
       last.customType === SUBSCRIPTION_STRATEGY_MESSAGE
         ? last
         : undefined;
-    if (!usesOctavoAccount(live))
+    if (!usesOctavoAllowance(live))
       return inForce
         ? {
             customType: SUBSCRIPTION_STRATEGY_ENDED_MESSAGE,
@@ -3896,9 +3900,7 @@ export class PineAgentRuntime {
       pineSettings.autoApproval ?? DEFAULT_AUTO_APPROVAL_SETTINGS,
       modelRuntime.hasConfiguredAuth("openrouter"),
       // As known now: an approval does not wait for a list.
-      (this.modelService.octavoServices?.models.decisions ?? []).map(
-        ({ id }) => id,
-      ),
+      this.modelService.octavoServices?.models.decisions ?? [],
     );
     const profile = pineSettings.userProfile ?? createDefaultPineUserProfile();
     return runApprovalReview({

@@ -8,10 +8,12 @@ import { useOctavoAllowanceFormat } from "@/composables/useOctavoAllowanceFormat
 import { useOctavoResetFormat } from "@/composables/useOctavoResetFormat";
 import type { OctavoAllowanceWindow } from "@/shared/aldineAccount";
 
-/** One allowance of the plan: the share used, a bar, when it returns, and what it was used for. */
+/** One allowance of the plan, or a test model's: the share used, a bar, when it returns, and what it was used for. */
 const props = defineProps<{
   id: string;
-  allowance: OctavoAllowanceWindow;
+  allowance: Omit<OctavoAllowanceWindow, "id">;
+  /** Instead of the period's. */
+  name?: string;
   /** Usage goes on with credits once the allowance is used up. */
   hasCredits?: boolean;
 }>();
@@ -21,7 +23,7 @@ const { formatPercent, allowanceName, allowancePeriod, allowanceParts } =
   useOctavoAllowanceFormat();
 const { formatResetShort, formatResetFull } = useOctavoResetFormat();
 
-const name = computed(() => allowanceName(props.id));
+const label = computed(() => props.name ?? allowanceName(props.id));
 const resetAt = computed(() => props.allowance.resetsAt ?? undefined);
 const isUsedUp = computed(() => props.allowance.usedPercent >= 100);
 </script>
@@ -29,7 +31,7 @@ const isUsedUp = computed(() => props.allowance.usedPercent >= 100);
 <template>
   <div class="flex flex-col gap-1.5 text-sm">
     <div class="flex items-baseline justify-between gap-4">
-      <span class="min-w-0 truncate" :title="name">{{ name }}</span>
+      <span class="min-w-0 truncate" :title="label">{{ label }}</span>
       <span
         class="shrink-0 tabular-nums"
         :class="isUsedUp ? 'text-destructive' : ''"
@@ -48,7 +50,7 @@ const isUsedUp = computed(() => props.allowance.usedPercent >= 100);
       :reset-at="resetAt"
       :start-at="allowance.startsAt"
       :parts="allowanceParts(id)"
-      :label="name"
+      :label="label"
       class="h-1.5"
     />
     <div class="mt-0.5 flex items-baseline justify-between gap-4">

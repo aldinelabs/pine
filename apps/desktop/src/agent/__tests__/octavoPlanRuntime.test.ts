@@ -239,6 +239,31 @@ describe("the subscription strategy", () => {
     ]);
   });
 
+  it("does not hold on a test model, which takes nothing from the plan", async () => {
+    tessera.behavior.models = [{ id: "fish-1" }, { id: "next", test: true }];
+    await connect();
+    const id = await begin();
+    for (const model of ["next", "fish-1", "next"]) {
+      await runtime.selectModel(
+        location.agentDir,
+        "octavo-account",
+        model,
+        "off",
+        id,
+      );
+      events.length = 0;
+      await runtime.prompt(id, "Hi");
+      await ended(id);
+    }
+    expect(
+      chats().map((request) =>
+        notices(request).map((text) =>
+          text.startsWith(ENDED) ? "ended" : "strategy",
+        ),
+      ),
+    ).toEqual([[], ["strategy"], ["strategy", "ended"]]);
+  });
+
   it("is left out where the plan cannot be read, and for sub-sessions", async () => {
     await connect();
     const sub = await begin("9b2e4f0c-0000-4000-8000-000000000000");

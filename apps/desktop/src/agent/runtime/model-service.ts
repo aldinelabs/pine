@@ -79,6 +79,7 @@ import { PiProviderSync } from "./pi-provider-sync";
 import { ModelBackportSync } from "../backports/sync";
 import { fetchOctavoUsage, OCTAVO_BASE_URL, octavoProvider } from "../octavo";
 import {
+  isForAnyChat,
   octavoAccountProvider,
   type OctavoAccountAccess,
   type OctavoAccountModel,
@@ -315,9 +316,9 @@ export class PineModelService {
     ]);
     const chat = runtime
       .getModels(OCTAVO_ACCOUNT_PROVIDER_ID)
-      .find((model) => !(model as Partial<OctavoAccountModel>).specialized);
-    const image = services?.models.image[0];
-    const decisions = services?.models.decisions[0];
+      .find(isForAnyChat);
+    const image = services?.knownDefault("image");
+    const decisions = services?.knownDefault("decisions");
     if (!chat || !image || !decisions || this.octavoAccount !== account) return;
 
     const pick = (modelId: string) => ({
@@ -344,11 +345,11 @@ export class PineModelService {
       ...(approval ? { approvalModel: approval } : {}),
       ...(prompt ? { promptRewriteModel: prompt } : {}),
       ...(translation ? { liveTranslationModel: translation } : {}),
-      imageModel: pick(image.id),
+      imageModel: pick(image),
       autoApproval: {
         strategy: (saved.autoApproval ?? DEFAULT_AUTO_APPROVAL_SETTINGS)
           .strategy,
-        decisionsModel: decisions.id,
+        decisionsModel: decisions,
         decisionsProviderId: OCTAVO_ACCOUNT_PROVIDER_ID,
         followsOctavo: true,
       },
@@ -612,7 +613,7 @@ export class PineModelService {
         chatGpt: chatGptSignedIn,
         openRouter: runtime.hasConfiguredAuth(IMAGE_MODEL_PROVIDER_ID),
         octavo: this.services !== undefined,
-        octavoDefault: this.services?.models.image[0]?.id,
+        octavoDefault: this.services?.knownDefault("image"),
       },
     );
 
@@ -696,7 +697,7 @@ export class PineModelService {
     if (settings.getDefaultProvider() || settings.getDefaultModel()) return;
     const model = runtime
       .getModels(OCTAVO_ACCOUNT_PROVIDER_ID)
-      .find((offered) => !(offered as Partial<OctavoAccountModel>).specialized);
+      .find(isForAnyChat);
     if (!model || !runtime.hasConfiguredAuth(OCTAVO_ACCOUNT_PROVIDER_ID))
       return;
     settings.setDefaultModelAndProvider(model.provider, model.id);
@@ -1117,7 +1118,7 @@ export class PineModelService {
         throw new Error("Image model not found.");
       await writeImageModelSelection(
         agentDir,
-        markPick(selection, this.services?.models.image[0]?.id),
+        markPick(selection, this.services?.knownDefault("image")),
       );
       return { updated: true };
     }
@@ -1361,7 +1362,7 @@ export class PineModelService {
           !Array.isArray(candidate) &&
           (candidate as { id?: unknown }).id === model.id,
       );
-    const { tier, recommendedFor, specialized, notices } =
+    const { tier, recommendedFor, specialized, notices, isTest } =
       model as Partial<OctavoAccountModel>;
     return {
       api: model.api,
@@ -1377,6 +1378,7 @@ export class PineModelService {
       reasoning: model.reasoning,
       supportedThinkingLevels: getSupportedThinkingLevels(model),
       ...(tier ? { tier } : {}),
+      ...(isTest ? { isTest } : {}),
       ...(recommendedFor?.length ? { recommendedFor } : {}),
       ...(specialized ? { specialized } : {}),
       ...(notices?.length ? { notices } : {}),

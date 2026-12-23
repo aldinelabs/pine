@@ -18,6 +18,7 @@ export type {
   OctavoPlanUsage,
   OctavoPrices,
   OctavoSubscription,
+  OctavoTestModelUsage,
   OctavoUsageHistory,
   OctavoUsageHistoryRequest,
   OctavoUsageShare,

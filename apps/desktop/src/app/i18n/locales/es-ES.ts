@@ -340,6 +340,9 @@ export default {
       buy: "Comprar",
       buyPack: "Comprar {count} créditos",
       creditsInUse: "Usando créditos.",
+      testModels: "Modelos de prueba",
+      testModelsDescription:
+        "Modelos en pruebas abiertos a tu cuenta. Cada uno tiene su propio límite semanal y no usa ni tu plan ni los créditos.",
       breakdown: "En qué se ha usado",
       usageKind: {
         chat: "Conversaciones",
@@ -399,6 +402,8 @@ export default {
         already_subscribed:
           "Este Aldine Account ya tiene un plan de pago de Octavo.",
         usage_limit_reached: "Tu cuota de Octavo está agotada.",
+        model_limit_reached:
+          "El límite semanal propio de este modelo de prueba está agotado. Los demás modelos siguen funcionando.",
         rate_limited:
           "Octavo recibe demasiadas solicitudes ahora mismo. Inténtalo de nuevo en un momento.",
         upstream_error:
@@ -1026,7 +1031,12 @@ export default {
       failedDescription:
         "Puede que algunos modelos ya hayan cambiado. Inténtalo de nuevo o revísalos en Ajustes › Modelos.",
     },
-    tiers: { default: "Predeterminado", light: "Ligero", flagship: "Insignia" },
+    tiers: {
+      default: "Predeterminado",
+      light: "Ligero",
+      flagship: "Insignia",
+      test: "Prueba",
+    },
     thinkingLevels: {
       off: "Desactivado",
       minimal: "Mínimo",
@@ -1436,6 +1446,12 @@ export default {
       "used-up": "Has agotado tu cuota de Octavo.",
       subscribe: "Suscribirse",
       buyCredits: "Comprar créditos",
+      testModel: {
+        fast: "El límite semanal de {model} se gasta más rápido de lo que se renueva: ya has usado el {used}.",
+        low: "Solo te queda el {left} del límite semanal de {model}.",
+        "used-up":
+          "Has agotado el límite semanal de {model}. Los demás modelos siguen funcionando.",
+      },
     },
     sideChat: {
       title: "Chat lateral",

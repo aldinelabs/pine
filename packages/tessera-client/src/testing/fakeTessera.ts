@@ -281,6 +281,7 @@ export async function startFakeTessera() {
       case "/v1/usage":
         return { body: behavior.usage };
       case "/v1/models":
+      case "/v1/models?test=true":
         return { body: { object: "list", data: behavior.models } };
       case "/v1/billing/checkout":
         return { body: { url: "https://pay.example.com/checkout" } };

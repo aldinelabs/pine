@@ -32,13 +32,18 @@ const catalog = {
       recommendedFor: ["title", "unheard-of"],
       specialized: true,
     }),
+    chat("next", { isTest: true }),
     chat("deep"),
     chat("strict", { recommendedFor: ["approval", "prompt"] }),
   ],
   imageModels: [
+    { id: "next-image", name: "Next", isTest: true, ...ACCOUNT },
     { id: "dream", name: "Dream", notices: ["retains_data"], ...ACCOUNT },
   ],
-  decisionsModels: [{ id: "d1", name: "D1", ...ACCOUNT }],
+  decisionsModels: [
+    { id: "next-d", name: "Next", isTest: true, ...ACCOUNT },
+    { id: "d1", name: "D1", ...ACCOUNT },
+  ],
   defaultSelection: { providerId: "maker", modelId: "other" },
 } as unknown as PineModelCatalog;
 
