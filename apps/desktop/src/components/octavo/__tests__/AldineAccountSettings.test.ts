@@ -72,19 +72,10 @@ async function mountSettings(status: AldineAccountStatus) {
   const pinia = createPinia();
   setActivePinia(pinia);
   useModelsStore().catalog = {
-    providers: [
-      {
-        id: "octavo",
-        name: "Octavo",
-        configured: false,
-        isCustom: false,
-        modelCount: 0,
-        authMethods: [{ type: "api_key", label: "Octavo API key" }],
-      },
-    ],
+    providers: [],
     models: [
       { id: "m1", name: "Account model", providerId: "octavo-account" },
-      { id: "m2", name: "Key model", providerId: "octavo" },
+      { id: "m2", name: "Other model", providerId: "openai" },
       {
         id: "m3",
         name: "Title model",
@@ -102,7 +93,6 @@ async function mountSettings(status: AldineAccountStatus) {
   const wrapper = mount(OctavoSettings, {
     global: {
       plugins: [pinia, createAppI18n("en-US")],
-      stubs: { ProviderAuthDialog: true },
     },
   });
   mounted.push(wrapper, { unmount: () => disposePinia(pinia) });
@@ -135,7 +125,6 @@ beforeEach(() => {
     configurable: true,
     value: {
       aldineAccount: api,
-      getOctavoUsage: vi.fn().mockResolvedValue({ status: "not-connected" }),
     },
   });
 });
@@ -144,17 +133,15 @@ afterEach(() => {
   for (const wrapper of mounted.splice(0)) wrapper.unmount();
 });
 
-it("shows only the key settings when there is no account service", async () => {
+it("shows nothing when there is no account service", async () => {
   const wrapper = await mountSettings({ state: "unavailable" });
   await flushPromises();
   expect(wrapper.find('[data-testid="aldine-account"]').exists()).toBe(false);
-  expect(wrapper.text()).not.toContain("Aldine Account");
-  expect(wrapper.get('[data-testid="octavo-connect"]').text()).toBe("Add key");
+  expect(wrapper.text()).toBe("");
 });
 
-it("signs in with browser pages in the app's language, beside the key", async () => {
+it("signs in with browser pages in the app's language", async () => {
   const wrapper = await mountSettings({ state: "signed-out" });
-  expect(wrapper.find('[data-testid="octavo-connect"]').exists()).toBe(true);
   expect(wrapper.find('[data-testid="aldine-account-usage"]').exists()).toBe(
     false,
   );

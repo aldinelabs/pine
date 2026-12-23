@@ -49,6 +49,10 @@ import {
   type UsageRange,
 } from "@/lib/usageSummary";
 import { formatCurrency } from "@/shared/currency";
+import {
+  OCTAVO_PROVIDER_NAME,
+  RETIRED_OCTAVO_PROVIDER_ID,
+} from "@/shared/octavo";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useCurrencyStore } from "@/stores/currency";
 import { useModelsStore } from "@/stores/models";
@@ -239,7 +243,9 @@ function providerOf({ sample }: UsageGroup): string | undefined {
   const { providerId } = sample;
   return (
     modelsStore.providers.find(({ id }) => id === providerId)?.name ??
-    providerId
+    (providerId === RETIRED_OCTAVO_PROVIDER_ID
+      ? OCTAVO_PROVIDER_NAME
+      : providerId)
   );
 }
 

@@ -215,46 +215,29 @@ export default {
         "이 기기는 지금 연결이 끊기며, 다시 연결하려면 다시 페어링해야 합니다.",
     },
     octavo: {
-      description: "Pine의 공식 확장 서비스로, 현재 비공개 테스트 중입니다.",
-      connected:
-        "연결되었습니다. 모델 메뉴에서 Octavo 모델을 선택할 수 있습니다.",
-      connect: "키 추가",
-      replaceKey: "키 변경",
       keyGroup: "키",
       keyUnnamed: "Octavo 키",
-      usageGroup: "사용량",
-      used: "사용함",
+      keyUnused:
+        "Pine은 이 키를 더 이상 사용하지 않습니다. 키는 이 컴퓨터에 저장되어 있습니다.",
+      removeKey: "키 삭제",
+      removeKeyTitle: "저장된 Octavo 키를 삭제할까요?",
+      removeKeyDescription: "키가 이 컴퓨터에서 삭제되며 되돌릴 수 없습니다.",
+      moveToAccount: {
+        title: "이제 Octavo는 Aldine Account로 사용합니다",
+        description:
+          "Pine은 더 이상 키로 Octavo에 연결하지 않으므로 저장된 키는 사용되지 않습니다. Aldine Account에 로그인하면 Octavo의 모델을 계속 사용할 수 있습니다. 새 계정을 만들려면 초대 코드가 필요할 수 있습니다.",
+        details:
+          "기존 대화는 모두 그대로 있습니다. 키로 Octavo를 사용하던 대화는 다른 모델로 바뀌므로, 계속하기 전에 모델 메뉴에서 확인하세요. 이전 키는 이 컴퓨터에 남아 있으며 설정 › Octavo에서 삭제할 수 있습니다.",
+      },
       usedOfProjected: "{used} 사용, 현재 시점 예상 {projected}",
-      remaining: "남음",
-      noLimit: "한도 없음",
-      noTotalLimit: "전체 한도 없음, 모델별 한도는 아래 참조",
-      remainingAmount: "{amount} 남음",
-      limitReached: "이 키의 한도를 모두 사용했습니다.",
-      reset: "다음 초기화",
       resetsOn: "{date} 초기화",
       every: "{period}마다",
-      resetsByModel: "모델별로 초기화",
-      windows: "기간별 한도",
-      windowsNote: "각 기간은 따로 계산됩니다.",
       window: "한도 기간: {period}",
-      modelLimits: "모델별 한도",
-      otherModels: "여기에 없는 모델에는 별도 한도가 없습니다.",
-      wholeKey: "키 전체",
-      rateLimits: "속도 제한",
-      requestsPerMinute: "분당 요청 {count}회",
-      tokensPerMinute: "분당 토큰 {count}개",
       modelsGroup: "사용 가능한 모델",
       noModels:
         "아직 모델이 없습니다. 설정 › 모델에서 모델 카탈로그를 새로 고치세요.",
       refresh: "새로 고침",
       updatedAt: "{time}에 업데이트됨",
-      problem: {
-        "invalid-key":
-          "Octavo가 이 키를 더 이상 허용하지 않습니다. 계속 사용하려면 키를 변경하세요.",
-        "not-allowed":
-          "이 키로는 자체 사용량을 확인할 수 없습니다. 발급한 사람에게 허용을 요청하세요.",
-        unavailable: "지금은 사용량을 가져올 수 없습니다.",
-      },
     },
     aldineAccount: {
       provider: "Octavo (Aldine Account)",

@@ -570,6 +570,32 @@ export async function writeWebServerSettings(
   await writePineAgentSettings(agentDir, { webServer });
 }
 
+/**
+ * Forgets the picks of a provider that Pine no longer has, so that the work
+ * goes on with the model it uses without a pick.
+ */
+export async function clearModelPicks(
+  agentDir: string,
+  providerId: string,
+): Promise<void> {
+  const settings = await readPineAgentSettings(agentDir);
+  const picks = (
+    [
+      "defaultSessionModel",
+      "utilityModel",
+      "approvalModel",
+      "promptRewriteModel",
+      "liveTranslationModel",
+    ] as const
+  ).filter((pick) => settings[pick]?.providerId === providerId);
+  if (picks.length === 0) return;
+  await updatePineAgentSettingsFile(agentDir, (current) => {
+    const next = { ...current };
+    for (const pick of picks) delete next[pick];
+    return next;
+  });
+}
+
 /** Saves the models of Octavo's setup together, and that it happened. */
 export async function writeOctavoSetupMove(
   agentDir: string,

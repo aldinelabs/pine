@@ -22,10 +22,7 @@ import { Switch } from "@/components/ui/switch";
 import CometDial from "@/components/vue-bits/CometDial.vue";
 import { isDeepSeekModel, isDeepSeekPeakTime } from "@/lib/deepseekPeakHours";
 import { formatTokenCount } from "@/lib/format-token-count";
-import {
-  OCTAVO_ACCOUNT_PROVIDER_ID,
-  OCTAVO_PROVIDER_ID,
-} from "@/shared/octavo";
+import { OCTAVO_ACCOUNT_PROVIDER_ID } from "@/shared/octavo";
 import { useAppearanceStore } from "@/stores/appearance";
 import { useCurrencyStore } from "@/stores/currency";
 import { useModelsStore } from "@/stores/models";
@@ -62,7 +59,6 @@ const isPeakTime = computed(() => {
   const { providerId, modelId } = modelsStore.selectionFor(sessionId) ?? {};
   return (
     providerId !== OCTAVO_ACCOUNT_PROVIDER_ID &&
-    providerId !== OCTAVO_PROVIDER_ID &&
     isDeepSeekModel(modelId, modelsStore.selectedModelFor(sessionId)?.name) &&
     isDeepSeekPeakTime(now.value)
   );

@@ -1032,8 +1032,7 @@ From top to bottom:
      or cleared; it can be set before a session starts. The notice that says
      so has "Learn why" (with Guide buttons on), which opens the tokens and
      cost step of "Context and tokens". The popover does not show Octavo's own usage: the
-     plan's is in the sidebar's account row and Settings › Octavo, a key's in
-     Settings › Octavo. With a model from Octavo the conversation's cost and its limit work as with any
+     plan's is in the sidebar's account row and Settings › Octavo. With a model from Octavo the conversation's cost and its limit work as with any
      other model: Octavo states what each reply cost, at the list price of the
      model's maker, which is also what counts towards the plan or the credits.
      It is not charged on top. A reply that was cut off adds no cost here.
@@ -1638,7 +1637,7 @@ the user opens themselves do not pulse.
   - Octavo: the official service that adds to Pine. It is
     used by signing in to an Aldine Account, which comes with a plan. Pine
     running as a server has no accounts, so the page is missing there (unless
-    a key was saved earlier, see below).
+    an old key is still saved, see below).
     "Aldine Account" has "Sign in", which
     opens the system browser; the page says "Finish signing in in your browser."
     with Cancel until that is done. Then Pine asks "Use Octavo's optimized
@@ -1735,43 +1734,31 @@ the user opens themselves do not pulse.
     shown beside Context usage is not charged on top. While signed in, Web search works without a key of
     its own (see Tools). Signing out takes these models and the search
     through Octavo away.
-    Octavo keys are no longer offered. Only someone who saved one earlier has
-    a "Key" part below the account, and keeps using its models. It has
-    "Replace key" and "Disconnect Octavo", which removes the key and with it this part for good, the key's name, Usage (used / limit
-    with a bar, remaining or "No limit", next reset and how often it resets,
-    rate limits when the key has any, when it was last updated, Refresh) and
-    Available models. A key can also have limits per stretch of time, such as
-    5 hours and 7 days, each counted separately; Usage lists them under "Limit
-    windows" with what is left, a bar, used / limit and the next reset, as a
-    time within 24 hours and otherwise as a date; resting the mouse on it shows
-    the full time and how often it resets. Using up any of them stops the key until that window
-    resets. With windows there is no
-    summary at the top: every limit is a row of its own, "Whole key" first when
-    the key also has a total limit. When Octavo limits single models of the key, Usage also
-    has "Limits by model": each such model with what is left, a bar, used /
-    limit and the next reset, then a note that a model not
-    listed has no limit of its own. Models show their display names, with
-    a variant in brackets, such as "(Fast)" for an id ending in `:fast`, or the
-    id Octavo uses when none is known. A name with `*`, such as `gpt-*`, is one
-    limit shared by every model it fits. If the key has only such limits,
-    Remaining says "No total limit; see the limits by model below" and Next
-    reset says "Resets by model". Every Octavo bar has a thin vertical line at the projected use, which is what even
-    use would come to by now in the limit's reset period: a bar that ends
-    before the line is behind that pace, one that goes past it is ahead. The
-    bar turns red when the limit is used up. Without a known reset date there
-    is no line. Amounts are in the currency chosen in General. When
-    usage cannot be read the last figures stay with a note beside them; it
-    does not mean the limit is used up. A key that Octavo rejects says so
-    and needs "Replace key". The model picker names it "Octavo by
-    Aldine". It, with a saved key, and "Octavo (Aldine Account)", while signed in, come first in
-    the provider list, set apart by a border and carrying the Aldine symbol
-    as their icon. The account's entry has no sign-in or disconnect action there; that
-    is done on this page. Their models appear in every model
-    picker for chat models.
-    Models added to or removed from the key or the plan show up by themselves: Pine
-    looks again when it starts and when a model picker or Settings opens.
-    Context window, thinking levels, image input and prices come from Octavo
-    and Pi's model catalog.
+    A line on a usage bar marks the projected use, which is what even use would
+    come to by now in the limit's reset period: a bar that ends before the line
+    is behind that pace, one that goes past it is ahead. The bar turns red when
+    the limit is used up. Without a known reset date there is no line.
+    "Octavo (Aldine Account)", while signed in, comes first in the provider
+    list of the model picker, set apart by a border and carrying the Aldine
+    symbol as its icon. It has no sign-in or disconnect action there; that is
+    done on this page. Its models appear in every model picker for chat models.
+    Models added to or removed from the plan show up by themselves: Pine looks
+    again when it starts and when a model picker or Settings opens. Context
+    window, thinking levels and image input come from Octavo and Pi's model
+    catalog.
+    Octavo no longer works with a key ("Octavo by Aldine" in the model picker
+    of earlier versions). At the first start after the update, someone who
+    saved one and is not signed in sees the dialog "Octavo now works with an
+    Aldine Account" on the computer that runs Pine: "Sign in" opens the
+    browser as above, "Not now" closes it. It does not come back after either;
+    signing in stays possible on this page and in the sidebar's account row.
+    Conversations that used the key all open and go on with another connected
+    model, so check the Model menu; models picked for new conversations or
+    special work that were the key's are back on their defaults, and an
+    automation set to one runs on the model of new conversations. Pine neither
+    uses the saved key nor deletes it by itself: while it is still on this
+    computer, the page has a "Key" part with "Remove key", which asks first
+    and cannot be undone. The part is gone after that.
 
   - Agent, in two titled groups:
     - Behavior: Interactive answers switch (enabled by default;
@@ -2026,8 +2013,7 @@ the user opens themselves do not pulse.
   Providers and models from Pi's models.json carry a "Pi" badge, their
   provider IDs start with `pi-`, and they have no sign-in or disconnect
   action. Every model list starts with Octavo's models, set apart by a border around
-  the whole group, while an Aldine Account is signed in (or an earlier key is
-  saved) and Octavo has models of that kind. The chat model list goes on with
+  the whole group, while an Aldine Account is signed in and Octavo has models of that kind. The chat model list goes on with
   the user's "Favorites", then the other providers' models. The
   composer's Model menu lists Octavo's models first too, in the same border,
   among the favorites it shows, or all of them when there are no favorites.

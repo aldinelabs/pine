@@ -26,6 +26,8 @@ export const HELP_GUIDES_PREFERENCE_KEY = "pine.help-guides";
 export const FIRST_USE_HINTS_PREFERENCE_KEY = "pine.first-use-hints.v1";
 /** The Octavo usage hint dismissed last: its level, plan and reset. */
 export const OCTAVO_USAGE_HINT_PREFERENCE_KEY = "pine.octavo-usage-hint";
+/** Set once the notice about a saved Octavo key was closed. */
+export const OCTAVO_KEY_NOTICE_PREFERENCE_KEY = "pine.octavo-key-notice";
 /** Set once the user asked not to see the question YOLO asks again. */
 export const YOLO_CONFIRMATION_OFF_PREFERENCE_KEY =
   "pine.yolo-confirmation-off";
@@ -48,6 +50,7 @@ export const LIVE_PREFERENCE_KEYS: ReadonlySet<string> = new Set([
   SHOW_COST_PREFERENCE_KEY,
   TRANSCRIPT_MODE_PREFERENCE_KEY,
   FIRST_USE_HINTS_PREFERENCE_KEY,
+  OCTAVO_KEY_NOTICE_PREFERENCE_KEY,
   YOLO_CONFIRMATION_OFF_PREFERENCE_KEY,
   YOLO_CONFIRMATION_SHOWN_PREFERENCE_KEY,
 ]);

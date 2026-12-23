@@ -215,46 +215,30 @@ export default {
         "This device disconnects now and must pair again to reconnect.",
     },
     octavo: {
-      description:
-        "The official service that adds to Pine, currently in closed beta.",
-      connected: "Connected. Octavo's models are in the model menu.",
-      connect: "Add key",
-      replaceKey: "Replace key",
       keyGroup: "Key",
       keyUnnamed: "Octavo key",
-      usageGroup: "Usage",
-      used: "Used",
+      keyUnused:
+        "Pine no longer uses this key. It is still saved on this computer.",
+      removeKey: "Remove key",
+      removeKeyTitle: "Remove the saved Octavo key?",
+      removeKeyDescription:
+        "The key is deleted from this computer. This cannot be undone.",
+      moveToAccount: {
+        title: "Octavo now works with an Aldine Account",
+        description:
+          "Pine no longer connects to Octavo with a key, so the key you saved is not used anymore. Sign in to an Aldine Account to keep using Octavo's models. Creating an account may need an invitation code.",
+        details:
+          "Your conversations are all still here. Those that used the key go on with another model, so check the model menu first. The old key stays on this computer until you remove it in Settings › Octavo.",
+      },
       usedOfProjected: "{used} used, {projected} projected by now",
-      remaining: "Remaining",
-      noLimit: "No limit",
-      noTotalLimit: "No total limit; see the limits by model below",
-      remainingAmount: "{amount} left",
-      limitReached: "This key has used up its limit.",
-      reset: "Next reset",
       resetsOn: "Resets {date}",
       every: "every {period}",
-      resetsByModel: "Resets by model",
-      windows: "Limit windows",
-      windowsNote: "Each window is counted separately.",
       window: "Limit window: {period}",
-      modelLimits: "Limits by model",
-      otherModels: "Models not listed here have no limit of their own.",
-      wholeKey: "Whole key",
-      rateLimits: "Rate limits",
-      requestsPerMinute: "{count} requests per minute",
-      tokensPerMinute: "{count} tokens per minute",
       modelsGroup: "Available models",
       noModels:
         "No models yet. Refresh the model catalog in Settings › Models to check again.",
       refresh: "Refresh",
       updatedAt: "Updated {time}",
-      problem: {
-        "invalid-key":
-          "Octavo no longer accepts this key. Replace it to keep using its models.",
-        "not-allowed":
-          "This key cannot read its own usage. Ask whoever issued it to allow that.",
-        unavailable: "Usage is unavailable right now.",
-      },
     },
     aldineAccount: {
       provider: "Octavo (Aldine Account)",

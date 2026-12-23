@@ -54,6 +54,7 @@ beforeEach(async () => {
   vi.spyOn(service, "getModelRuntime").mockResolvedValue({
     getModels: () => [],
     getProviders: () => [],
+    listCredentials: () => Promise.resolve([]),
     hasConfiguredAuth: () => true,
     getModel: (provider: string, id: string) =>
       MODELS.find((model) => model.provider === provider && model.id === id),

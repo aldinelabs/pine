@@ -219,49 +219,30 @@ export default {
         "Cet appareil est déconnecté immédiatement et devra être de nouveau associé pour se reconnecter.",
     },
     octavo: {
-      description:
-        "Le service officiel qui enrichit Pine, actuellement en bêta fermée.",
-      connected:
-        "Connecté. Les modèles d’Octavo se trouvent dans le menu des modèles.",
-      connect: "Ajouter une clé",
-      replaceKey: "Remplacer la clé",
       keyGroup: "Clé",
       keyUnnamed: "Clé Octavo",
-      usageGroup: "Utilisation",
-      used: "Utilisé",
+      keyUnused:
+        "Pine n’utilise plus cette clé. Elle est toujours enregistrée sur cet ordinateur.",
+      removeKey: "Supprimer la clé",
+      removeKeyTitle: "Supprimer la clé Octavo enregistrée ?",
+      removeKeyDescription:
+        "La clé sera supprimée de cet ordinateur. Cette action est irréversible.",
+      moveToAccount: {
+        title: "Octavo s’utilise désormais avec un Aldine Account",
+        description:
+          "Pine ne se connecte plus à Octavo avec une clé : celle que vous aviez enregistrée n’est plus utilisée. Connectez-vous à Aldine Account pour continuer à utiliser les modèles d’Octavo. La création d’un compte peut nécessiter un code d’invitation.",
+        details:
+          "Vos conversations sont toujours là. Celles qui utilisaient la clé continuent avec un autre modèle : vérifiez-le d’abord dans le menu des modèles. L’ancienne clé reste sur cet ordinateur jusqu’à ce que vous la supprimiez dans Réglages › Octavo.",
+      },
       usedOfProjected: "{used} utilisés, {projected} prévus à ce stade",
-      remaining: "Restant",
-      noLimit: "Sans limite",
-      noTotalLimit:
-        "Aucune limite globale ; voir les limites par modèle ci-dessous",
-      remainingAmount: "{amount} restants",
-      limitReached: "Cette clé a épuisé sa limite.",
-      reset: "Prochaine réinitialisation",
       resetsOn: "Réinit. : {date}",
       every: "tous les {period}",
-      resetsByModel: "Selon le modèle",
-      windows: "Limites par fenêtre de temps",
-      windowsNote: "Chaque fenêtre est comptée à part.",
       window: "Fenêtre : {period}",
-      modelLimits: "Limites par modèle",
-      otherModels:
-        "Les modèles absents de cette liste n’ont pas de limite propre.",
-      wholeKey: "Clé entière",
-      rateLimits: "Limites de débit",
-      requestsPerMinute: "{count} requêtes par minute",
-      tokensPerMinute: "{count} jetons par minute",
       modelsGroup: "Modèles disponibles",
       noModels:
         "Aucun modèle pour l’instant. Actualisez le catalogue dans Réglages › Modèles.",
       refresh: "Actualiser",
       updatedAt: "Mis à jour à {time}",
-      problem: {
-        "invalid-key":
-          "Octavo n’accepte plus cette clé. Remplacez-la pour continuer à utiliser ses modèles.",
-        "not-allowed":
-          "Cette clé ne peut pas consulter sa propre utilisation. Demandez à la personne qui l’a émise de l’autoriser.",
-        unavailable: "L’utilisation n’est pas disponible pour le moment.",
-      },
     },
     aldineAccount: {
       provider: "Octavo (Aldine Account)",

@@ -15,8 +15,7 @@ const elapsed = (
   resetPeriod: string | undefined,
   resetAt: string | undefined,
   now: string,
-  wholeKey = false,
-) => octavoElapsedPercent({ resetPeriod, resetAt, wholeKey }, Date.parse(now));
+) => octavoElapsedPercent({ resetPeriod, resetAt }, Date.parse(now));
 
 it("counts a model's period back from its reset", () => {
   expect(elapsed("30d", "2027-01-31T06:00:00Z", "2027-01-16T06:00:00Z")).toBe(
@@ -26,20 +25,6 @@ it("counts a model's period back from its reset", () => {
   expect(elapsed("daily", "2027-01-02T00:00:00Z", "2027-01-01T18:00:00Z")).toBe(
     75,
   );
-});
-
-it("takes a key's 30 days for the calendar month they are", () => {
-  // February has 28 days, so its 15th is halfway.
-  expect(
-    elapsed("30d", "2027-03-01T00:00:00Z", "2027-02-15T00:00:00Z", true),
-  ).toBe(50);
-  // Midnight on the 1st in Shanghai is the evening before in UTC.
-  expect(
-    elapsed("30d", "2027-02-28T16:00:00Z", "2027-01-31T16:00:00Z", true),
-  ).toBe(0);
-  expect(
-    elapsed("30d", "2027-02-28T16:00:00Z", "2027-02-14T16:00:00Z", true),
-  ).toBe(50);
 });
 
 it("moves by calendar months, also from a day the month before lacks", () => {

@@ -10,10 +10,7 @@ import type {
 import { randomUUID } from "node:crypto";
 import type { PineNetworkProxySettings } from "../shared/networkProxy";
 import type { PiProvidersStatus } from "../shared/piProviders";
-import type {
-  DiscoverOctavoModelsResult,
-  OctavoUsageResult,
-} from "../shared/octavo";
+import type { DiscoverOctavoModelsResult } from "../shared/octavo";
 import type { OctavoPlanFacts } from "../shared/octavoContent";
 import type { McpStatusSnapshot } from "pi-mcp-adapter";
 import type {
@@ -165,7 +162,6 @@ export interface AgentHost {
   refreshModelCatalog(agentDir: string): Promise<PineModelCatalog>;
   getPiProvidersStatus(agentDir: string): Promise<PiProvidersStatus>;
   syncPiProviders(agentDir: string): Promise<PiProvidersStatus>;
-  getOctavoUsage(agentDir: string): Promise<OctavoUsageResult>;
   discoverOctavoModels(agentDir: string): Promise<DiscoverOctavoModelsResult>;
   addCustomModel(
     agentDir: string,
@@ -501,10 +497,6 @@ export class AgentProcessHost implements AgentHost {
 
   discoverOctavoModels(agentDir: string): Promise<DiscoverOctavoModelsResult> {
     return this.request({ type: "octavo:discover-models", agentDir });
-  }
-
-  getOctavoUsage(agentDir: string): Promise<OctavoUsageResult> {
-    return this.request({ type: "octavo:usage", agentDir });
   }
 
   syncPiProviders(agentDir: string): Promise<PiProvidersStatus> {

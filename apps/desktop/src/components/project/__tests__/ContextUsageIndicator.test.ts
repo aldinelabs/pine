@@ -56,9 +56,8 @@ async function mountWithCost(
 describe("ContextUsageIndicator", () => {
   it("tells the conversation's cost but not Octavo's usage", async () => {
     const { wrapper, store } = await mountWithCost(0.25);
-    const getOctavoUsage = vi.fn();
     const usage = vi.fn();
-    Object.assign(window.pine, { getOctavoUsage, aldineAccount: { usage } });
+    Object.assign(window.pine, { aldineAccount: { usage } });
     useAldineAccountStore().status = { state: "signed-in" };
     (wrapper.vm as unknown as { isOpen: boolean }).isOpen = true;
     for (const providerId of ["octavo-account", "octavo"]) {
@@ -72,7 +71,6 @@ describe("ContextUsageIndicator", () => {
         "$0.25",
       );
     }
-    expect(getOctavoUsage).not.toHaveBeenCalled();
     expect(usage).not.toHaveBeenCalled();
 
     store.setCostLimit("session-cost", 0.1);
@@ -309,10 +307,8 @@ describe("ContextUsageIndicator", () => {
       await select("gpt-6");
       expect(badges()).toEqual([false, false]);
       // Octavo charges the lower price at every hour.
-      for (const octavo of ["octavo-account", "octavo"]) {
-        await select("deepseek-v4.1-flash", octavo);
-        expect(badges()).toEqual([false, false]);
-      }
+      await select("deepseek-v4.1-flash", "octavo-account");
+      expect(badges()).toEqual([false, false]);
       await select("deepseek-v4.1-flash:fast");
       expect(badges()).toEqual([true, true]);
       expect(

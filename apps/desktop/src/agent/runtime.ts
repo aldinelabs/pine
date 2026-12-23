@@ -25,10 +25,7 @@ import {
   type SessionRenamer,
 } from "../shared/sessions";
 import type { PiProvidersStatus } from "../shared/piProviders";
-import type {
-  DiscoverOctavoModelsResult,
-  OctavoUsageResult,
-} from "../shared/octavo";
+import type { DiscoverOctavoModelsResult } from "../shared/octavo";
 import { OCTAVO_ACCOUNT_PROVIDER_ID } from "../shared/octavo";
 import { octavoPlanFacts, type OctavoPlanFacts } from "../shared/octavoContent";
 import {
@@ -1670,10 +1667,6 @@ export class PineAgentRuntime {
 
   discoverOctavoModels(agentDir: string): Promise<DiscoverOctavoModelsResult> {
     return this.modelService.discoverOctavoModels(agentDir);
-  }
-
-  getOctavoUsage(agentDir: string): Promise<OctavoUsageResult> {
-    return this.modelService.getOctavoUsage(agentDir);
   }
 
   syncPiProviders(agentDir: string): Promise<PiProvidersStatus> {

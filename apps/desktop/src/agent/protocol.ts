@@ -87,10 +87,7 @@ import type {
 } from "../shared/liveContextAgent";
 import type { McpHostOperation } from "../shared/mcp";
 import type { PiProvidersStatus } from "../shared/piProviders";
-import type {
-  DiscoverOctavoModelsResult,
-  OctavoUsageResult,
-} from "../shared/octavo";
+import type { DiscoverOctavoModelsResult } from "../shared/octavo";
 import type { OctavoPlanFacts } from "../shared/octavoContent";
 import type { PineSessionMutator } from "../shared/sessionMutators";
 import type {
@@ -407,10 +404,7 @@ export type AgentWorkerRequest =
   | {
       id: string;
       type:
-        | "pi-providers:status"
-        | "pi-providers:sync"
-        | "octavo:usage"
-        | "octavo:discover-models";
+        "pi-providers:status" | "pi-providers:sync" | "octavo:discover-models";
       agentDir: string;
     }
   | ({
@@ -626,7 +620,6 @@ export type AgentWorkerResult =
   | AgentWorkerPromptResult
   | PineModelCatalog
   | PiProvidersStatus
-  | OctavoUsageResult
   | DiscoverOctavoModelsResult
   | ProviderLoginResult
   | { accepted: boolean }

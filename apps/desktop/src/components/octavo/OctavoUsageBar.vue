@@ -3,9 +3,8 @@ import { useIntervalFn, useNow } from "@vueuse/core";
 import { computed, type HTMLAttributes } from "vue";
 import { useI18n } from "vue-i18n";
 import { Progress } from "@/components/ui/progress";
-import { octavoElapsedPercent } from "@/lib/octavoPeriod";
+import { octavoElapsedPercent, octavoUsedPercent } from "@/lib/octavoPeriod";
 import { cn } from "@/lib/utils";
-import { octavoUsedPercent } from "@/stores/octavo";
 
 /**
  * How much of an Octavo limit is used, with a line at what even use would come
@@ -20,8 +19,6 @@ const props = defineProps<{
   resetPeriod?: string;
   resetAt?: string;
   startAt?: string;
-  /** The key's own limit rather than one model's. */
-  wholeKey?: boolean;
   /** Dots cut the bar into this many equal parts, such as the days of a week. */
   parts?: number;
   class?: HTMLAttributes["class"];

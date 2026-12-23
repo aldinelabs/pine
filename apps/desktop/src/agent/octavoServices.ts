@@ -21,7 +21,7 @@ import {
 } from "../shared/octavoErrors";
 import { pineIdentityHeaders } from "./clientIdentity";
 import { describeVideoModel, record } from "./media/video-models";
-import { dataOf } from "./octavo";
+import { dataOf } from "./octavoModels";
 import {
   accountFailureOf,
   failureOf,
