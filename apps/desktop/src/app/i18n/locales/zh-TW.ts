@@ -599,7 +599,7 @@ export default {
     about: {
       version: "版本 {version}",
       by: "{brand} 出品",
-      tagline: "致力於為所有人提供更多可能性的 AI 代理工作區。",
+      tagline: "致力於為所有人提供更多可能性的 AI 工作夥伴。",
       checkForUpdates: "檢查更新",
       checking: "正在檢查…",
       upToDate: "Pine 已是最新版本。",

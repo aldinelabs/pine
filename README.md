@@ -2,7 +2,7 @@
 
 **简体中文** | [English](./README.en.md)
 
-致力于为所有人提供更多可能性的 AI 代理工作区。
+致力于为所有人提供更多可能性的 AI 工作伙伴。
 
 [下载](https://github.com/aldinelabs/pine/releases/latest) · [文档](https://docs.aldine.cn/zh/pine/) · [更新日志](./CHANGELOG.zh-CN.md) · [官网](https://aldine.cn/zh/pine/)
 
