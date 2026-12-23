@@ -90,6 +90,7 @@ function mountPanel(
   target: FilePreviewTarget = projectTarget,
   access: "read-only" | "read-write" = "read-write",
   calls: PineToolCall[][] = [[legacyPresentation]],
+  pine: Record<string, unknown> = {},
 ) {
   const pinia = createPinia();
   setActivePinia(pinia);
@@ -132,6 +133,7 @@ function mountPanel(
       reopenPresentedToolFile,
       startProjectFileDrag,
       startPresentedFileDrag,
+      ...pine,
     },
   });
   const router = createRouter({
@@ -162,7 +164,7 @@ function mountPanel(
 function rowTexts(wrapper: ReturnType<typeof mount>): string[] {
   return wrapper
     .findAll('[data-testid="workbench-artifact"]:not([data-motion])')
-    .map((row) => row.text());
+    .map((row) => row.get('[data-slot="sidebar-menu-button"]').text());
 }
 
 function menuItem(text: string) {
@@ -182,6 +184,19 @@ async function openMenu(wrapper: ReturnType<typeof mount>) {
   await flushPromises();
 }
 
+async function openMore(wrapper: ReturnType<typeof mount>) {
+  await wrapper
+    .get('[data-testid="workbench-artifact-more"]')
+    .trigger("click", { button: 0 });
+  await flushPromises();
+}
+
+function menuLabels(): string[] {
+  return [...document.querySelectorAll('[role="menuitem"]')].map(
+    (item) => item.textContent?.trim() ?? "",
+  );
+}
+
 describe("WorkbenchArtifactsPanel", () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => {
@@ -198,6 +213,61 @@ describe("WorkbenchArtifactsPanel", () => {
       action: "reveal",
       target: { folderId, projectId: "p1", relativePath: "out/report.md" },
     });
+  });
+
+  it("opens a file with the default application from its row's button", async () => {
+    const { wrapper, operateProjectFile } = mountPanel();
+    const open = wrapper.get('[data-testid="workbench-artifact-open"]');
+    expect(open.text()).toBe("打开");
+    await open.trigger("click");
+    await flushPromises();
+    expect(operateProjectFile).toHaveBeenCalledExactlyOnceWith({
+      action: "open",
+      target: { folderId, projectId: "p1", relativePath: "out/report.md" },
+    });
+    // The button is not the row: nothing is previewed.
+    expect(useWorkbenchStore().activeLayout.preview).toBeNull();
+  });
+
+  it("lists the same actions beside the button and on right-click", async () => {
+    const { wrapper, operateProjectFile } = mountPanel(
+      projectTarget,
+      "read-write",
+      [[submission("submit-1", [{ path: "/project/out/report.md" }])]],
+    );
+    const actions = [
+      "在文件管理器中显示",
+      "复制路径",
+      "在工作台中预览",
+      "在标签页中打开",
+      "版本历史",
+      "重命名",
+      "移到废纸篓",
+    ];
+    await openMore(wrapper);
+    expect(menuLabels()).toEqual(actions);
+    expect(menuItem("重命名").attributes("data-disabled")).toBeUndefined();
+    await menuItem("在文件管理器中显示").trigger("click");
+    await flushPromises();
+    expect(operateProjectFile).toHaveBeenCalledExactlyOnceWith({
+      action: "reveal",
+      target: { folderId, projectId: "p1", relativePath: "out/report.md" },
+    });
+
+    await openMenu(wrapper);
+    expect(menuLabels()).toEqual(["打开", ...actions]);
+  });
+
+  it("offers a download in a browser, which has no file manager", async () => {
+    const { wrapper } = mountPanel(projectTarget, "read-write", undefined, {
+      runtime: "web",
+    });
+    expect(wrapper.get('[data-testid="workbench-artifact-open"]').text()).toBe(
+      "下载文件",
+    );
+    await openMore(wrapper);
+    expect(menuLabels()[0]).toBe("复制路径");
+    expect(menuLabels()).not.toContain("在文件管理器中显示");
   });
 
   it("renames a project file and lists it under its new name", async () => {
@@ -399,7 +469,9 @@ describe("WorkbenchArtifactsPanel", () => {
       path: "/project/out/data.csv",
     });
     await flushPromises();
-    const rows = wrapper.findAll('[data-testid="workbench-artifact"] button');
+    const rows = wrapper.findAll(
+      '[data-testid="workbench-artifact"] [data-slot="sidebar-menu-button"]',
+    );
     expect(rows.map((row) => row.attributes("data-active"))).toEqual([
       undefined,
       "true",
@@ -565,7 +637,10 @@ describe("WorkbenchArtifactsPanel", () => {
     expect(
       wrapper
         .findAll('[data-testid="workbench-artifact"]')
-        .map((row) => `${row.attributes("data-motion") ?? ""}${row.text()}`),
+        .map(
+          (row) =>
+            `${row.attributes("data-motion") ?? ""}${row.get('[data-slot="sidebar-menu-button"]').text()}`,
+        ),
     ).toEqual(["b.md", "a.md", "leaveb.md"]);
     const ghost = wrapper.get(
       '[data-testid="workbench-artifact"][data-motion]',

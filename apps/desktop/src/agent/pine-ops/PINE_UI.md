@@ -1357,9 +1357,17 @@ than the card that was closed. Collapsing it any other way keeps its cards. The 
   Each submission keeps a copy of the file (files up to 25 MB; up to 1 GB
   of copies per project, the oldest removed first); a file with more than
   one kept version shows a clock badge with the number of versions.
-  Right-click a submitted file › Version history previews it with the
-  Version history menu open (see Preview). Deleting a conversation deletes
-  its versions.
+  Hovering a file, or moving keyboard focus to it, shows an Open button with
+  a dropdown arrow at the right end of its row, in place of the clock badge.
+  Open opens the file with the system's default application; the arrow (More
+  actions) lists Show in file manager, Copy path, Preview in workbench, Open
+  in tab, Version history (submitted files), Rename and Move to Trash (both
+  only for files in a read-write project folder). Right-clicking the row
+  lists the same actions, with Open first. In the web interface and over
+  remote control, Open is Download file and there is no Show in file manager;
+  touch screens show no button, and a long press opens the menu.
+  Version history previews the file with the Version history menu open (see
+  Preview). Deleting a conversation deletes its versions.
   Files can be dragged out of the list: onto Finder, the desktop or another
   app (as the real file), or into the message box or the Files tree (like a
   file dragged from the tree). In the web interface only files inside the
