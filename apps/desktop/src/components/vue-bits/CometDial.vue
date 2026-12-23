@@ -5,8 +5,9 @@
 // updating the file with the CLI: it only shows a value, so the handle, the
 // dragging and the keys are gone and it is a meter instead of a slider; the
 // comet is gone too, which blurs a ring this small; when it appears it springs
-// from the minimum as it does to any new value; and the colours are the text's
-// and `accent`.
+// from the minimum as it does to any new value; the figure states the value
+// from the start instead of springing along with the ring; and the colours are
+// the text's and `accent`.
 import { animate, useMotionValue, useReducedMotion } from 'motion-v';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 
@@ -56,12 +57,13 @@ const arcPath = (a0: number, a1: number) => {
 
 const reduce = useReducedMotion();
 const litRef = ref<SVGPathElement | null>(null);
-const figure = ref<HTMLSpanElement | null>(null);
 
 const range = computed(() => Math.max(1e-9, props.max - props.min));
 const start = computed(() => 90 + (360 - props.sweep) / 2);
 const end = computed(() => start.value + props.sweep);
 const target = computed(() => clamp(props.value ?? props.min, props.min, props.max));
+
+const figure = computed(() => (props.value === null ? props.unknown : target.value.toFixed(props.decimals)));
 
 const reading = useMotionValue(props.min);
 
@@ -70,9 +72,6 @@ function paint() {
   const f = clamp((r - props.min) / range.value, 0, 1);
   const ang = start.value + f * props.sweep;
   litRef.value?.setAttribute('d', f > 0.0005 ? arcPath(start.value, ang) : '');
-  if (figure.value)
-    figure.value.textContent =
-      props.value === null ? props.unknown : clamp(r, props.min, props.max).toFixed(props.decimals);
 }
 
 function launch() {
@@ -93,7 +92,7 @@ onMounted(() => {
 });
 watch(target, launch);
 watch(
-  () => [props.value === null, props.min, props.max, props.sweep, props.thickness, props.decimals, props.unknown],
+  () => [props.min, props.max, props.sweep, props.thickness],
   paint,
   { flush: 'post' }
 );
@@ -122,7 +121,7 @@ const rootStyle = computed(
     :aria-valuemin="min"
     :aria-valuemax="max"
     :aria-valuenow="value === null ? undefined : target"
-    :aria-valuetext="value === null ? unknown : `${target.toFixed(decimals)}${unit}`"
+    :aria-valuetext="value === null ? unknown : `${figure}${unit}`"
   >
     <svg class="block size-full" viewBox="0 0 200 200" aria-hidden="true">
       <path
@@ -140,7 +139,7 @@ const rootStyle = computed(
       <span
         class="inline-flex items-baseline gap-[0.06em] font-semibold tabular-nums leading-none [font-size:var(--cd-figure)]"
       >
-        <span ref="figure" />
+        <span>{{ figure }}</span>
         <span v-if="unit && value !== null" class="text-[0.6em] opacity-60">{{ unit }}</span>
       </span>
     </div>
