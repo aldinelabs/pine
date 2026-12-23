@@ -21,6 +21,7 @@ Every release section here has a matching section in the Chinese changelog.
 
 - **YOLO asks for nothing**: adding an MCP server, saving an automation, deleting a session, changing a project, moving a session to another project and starting Live Context still asked in YOLO. They now go ahead.
 - **A quick look before installing from outside**: before the agent installs a Skill, an MCP server or a package from elsewhere, it skims the content for prompt injection and malicious instructions. It goes on when nothing looks wrong, and stops to tell you when something does.
+- **The new-session background on phones**: the drifting gradient of characters, and the snow in winter, now show on a phone too.
 
 ### Fixed
 

@@ -1257,7 +1257,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
           @after-leave="releaseCanvases"
         >
           <ProjectSessionBackground
-            v-if="isNewConversation && !hasSubmittedPrompt && !isPhone"
+            v-if="isNewConversation && !hasSubmittedPrompt"
             :active="isShown"
             class="-z-10"
           />
