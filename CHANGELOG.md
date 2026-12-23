@@ -9,15 +9,42 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-12-23
+
+> **Highlights**: a new look for new sessions and the message box, where a scroll or a swipe switches the model and the approval mode; Usage, which shows what every model cost; settings you can scroll from top to bottom; and Octavo's new Max plan, with Octavo now used through an Aldine Account only.
+
 ### Added
 
+#### Conversations and the message box
+
+- **A new page for new sessions**: the background is a drifting gradient of text characters in the project's accent color that reacts to the pointer and to clicks, and in December and January pixel snow falls over it. The animation pauses while the window is in the background and is off on phones.
+- **Wheels for the model and the approval mode**: scroll with the pointer on the Model or approval mode control in the message box, and a wheel of the options turns beside the conversation; the one it stops on is selected. On a touchpad you can also swipe sideways with two fingers in the conversation: left for the models, right for the approval modes. Another swipe left from the models sets the reasoning effort.
+- **A warning before switching models in a long conversation**: once a conversation is long, another model can make the next message slower and more expensive, or use more of your Octavo allowance. Pine asks first when you pick from a menu; on the wheel it shows a hint with a button to switch back.
+- **Hold to talk**: hold the dictation button while you speak and let go to finish, or slide left while holding to cancel and get back what the message box held before. While listening, the button opens to show a waveform and the time so far.
+
+#### Usage and models
+
 - **Usage**: the sidebar's More menu now has Usage, which shows the cost, tokens and requests of every model, not only Octavo's, over 7, 30 or 90 days or all time, broken down by model, purpose or project. Existing conversations count too; titles, approval reviews, prompt optimization, live translation and image generation are counted from the update on. While signed in to an Aldine Account you can switch to Octavo's own records, which cover every computer of the account.
+- **Octavo Max**: a plan with 40x the usage of Free and up to 16 sub-sessions at once, for people who have Pine working all day. Plus also goes from 8x to 10x the usage of Free at the same price.
 - **Command Code**: Command Code can now be connected in the model picker, by signing in in the browser or with an API key, and its models used in conversations. You need a Command Code account whose plan includes API access (its Go plan does not); Pine says so when the plan or key does not allow a request.
+
+#### Settings
+
+- **Search settings**: a search box at the bottom of the settings menu finds a section or a single setting and takes you straight to it.
 
 ### Changed
 
-- **Settings on one page**: Pine Settings can now be scrolled from the first section to the last. The menu on the left follows along, marks what you are reading and replaces the scroll bar. Phones still show one section at a time.
 - **Octavo only with an Aldine Account**: Pine no longer connects to Octavo with a key. If you saved one and are not signed in, Pine tells you once after the update and lets you sign in to an Aldine Account right there. Conversations that used the key still open and go on with another connected model; default models that were the key's are back to automatic. The old key is no longer used and stays on this computer until you remove it in Settings › Octavo.
+- **Settings on one page**: Pine Settings can now be scrolled from the first section to the last. The menu on the left lists the groups in each section, follows along, marks what you are reading and replaces the scroll bar. Phones still show one section at a time.
+- **YOLO no longer asks every time**: Pine confirms only the first switch to YOLO after each start, and "Don't show again" stops it from asking at all.
+- **A clearer reasoning effort**: the Model menu now has a wider slider from Faster to Smarter with a dot for each level and the name of the current one above it.
+- **A simpler context popover**: a ring in the message box's context popover shows the share in use and turns red from 80%. Your Octavo plan's usage is no longer there; find it at the bottom of the sidebar and in Settings › Octavo.
+
+### Fixed
+
+- The card of todos that were all completed came back above the message box when a conversation was opened again.
+- The conversation could not be scrolled with the pointer on a card or the message box that had nothing to scroll itself, and the message box could bounce.
+- When connecting a model provider failed, the message began with a confusing "Error invoking remote method".
 
 ## [0.40.3] - 2026-12-21
 
