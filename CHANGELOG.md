@@ -9,6 +9,21 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.42.1] - 2026-12-23
+
+### Added
+
+- **Delete a message**: point at a message you sent and there is now a Delete button at the far left. One click turns it into “Confirm delete”, and a second click deletes. The message goes, together with the agent’s work and replies up to your next message, from both the conversation and what the agent knows. This cannot be undone, and files the agent already changed stay as they are.
+- **Reply suggestions that sound like you**: suggestions now take after a batch of your recent short messages, to match your usual wording, tone and length. The batch comes from all your projects, is sent to the prompt optimization model and is replaced regularly. It is on by default; turn off “Match my prompt style” in Settings › Agent to stop it.
+
+### Changed
+
+- **The Open button no longer moves file names**: when you point at a file in Artifacts, its name stays where it is and fades out before the button instead of being cut short again.
+
+### Fixed
+
+- A slash command was sent to the agent as an ordinary message if you had pressed Esc while typing it, for example to cancel an input method’s unfinished text, or if there was a space or a line break around it.
+
 ## [0.42.0] - 2026-12-23
 
 > **Highlights**: type `/` in the message box to run common actions; the agent widens the preview while you refine a file; YOLO no longer asks about anything; Skills kept in `~/.agents/skills` now work.
