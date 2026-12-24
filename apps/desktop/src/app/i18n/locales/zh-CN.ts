@@ -2107,6 +2107,9 @@ export default {
       submit: "提交",
     },
     transcript: {
+      deleteMessage: "删除消息",
+      confirmDeleteMessage: "确认删除",
+      deleteMessageFailed: "无法删除消息",
       copyMessage: "复制消息",
       copyMessageFailed: "无法复制消息",
       editMessage: "编辑消息",

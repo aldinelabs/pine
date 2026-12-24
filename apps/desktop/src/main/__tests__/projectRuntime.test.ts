@@ -1385,6 +1385,47 @@ describe("ProjectRuntimeRegistry", () => {
     }
   });
 
+  it("opens a closed session to delete one of its turns", async () => {
+    const host = createAgentHost();
+    const openSession = vi
+      .spyOn(host, "openSession")
+      .mockResolvedValue({ session: sessionSummary });
+    const changed = { ...sessionSummary, messageCount: 0 };
+    const deleteTurn = vi
+      .spyOn(host, "deleteTurn")
+      .mockResolvedValue({ session: changed });
+    const registry = new ProjectRuntimeRegistry(host, "/pine/agent");
+    const { dataRoot, project } = await createRuntimeFixture();
+    await registry.open(1, project, {
+      attachmentsRoot: path.join(dataRoot, "attachments"),
+      cacheRoot: path.join(dataRoot, "cache"),
+      projectRoot: dataRoot,
+      sessionsRoot: path.join(dataRoot, "sessions"),
+    });
+    vi.spyOn(
+      ProjectSessionService.prototype,
+      "describeSession",
+    ).mockResolvedValue({
+      sessionFile: "/tmp/session.jsonl",
+      summary: sessionSummary,
+    });
+    const target = { messageId: "u1", userMessagesAfter: 0 };
+    try {
+      await expect(
+        registry.deleteTurn(1, {
+          projectId: project.id,
+          sessionId: sessionSummary.id,
+          target,
+        }),
+      ).resolves.toEqual(changed);
+      expect(openSession).toHaveBeenCalledOnce();
+      expect(deleteTurn).toHaveBeenCalledWith(sessionSummary.id, target);
+      expect(registry.summaryOfLiveSession(sessionSummary.id)).toEqual(changed);
+    } finally {
+      await registry.dispose(1);
+    }
+  });
+
   it("coalesces concurrent opens and releases a late open when the project closes", async () => {
     const host = createAgentHost();
     const disposeSession = vi.spyOn(host, "disposeSession");

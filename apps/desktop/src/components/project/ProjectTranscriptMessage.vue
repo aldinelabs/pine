@@ -46,6 +46,7 @@ import {
   type PineToolCall,
 } from "@/shared/sessions";
 import type { PineTranscriptMessage } from "@/stores/session";
+import ProjectMessageDeleteButton from "./ProjectMessageDeleteButton.vue";
 import ProjectAttachmentList from "./ProjectAttachmentList.vue";
 import ProjectQuoteList from "./ProjectQuoteList.vue";
 import { serializeQuoteMessage } from "@/shared/quotes";
@@ -85,6 +86,9 @@ const props = defineProps<{
   /** Replaces this user message and continues the session from it. Resolves
    * false when the rewrite was not accepted. */
   rewriteMessage?: (messageId: string, message: string) => Promise<boolean>;
+  /** Deletes this user message and what the agent did for it, once the
+   * session is idle. Settles when it is gone or could not be deleted. */
+  deleteMessage?: (messageId: string) => Promise<void>;
   /** Repeats the request this message's error ended. */
   retry?: () => void;
   /** Its first reply bubble joins the reply bubble above it. */
@@ -124,6 +128,24 @@ async function copyMessage(): Promise<void> {
     }, 1600);
   } catch {
     toast.error(t("project.transcript.copyMessageFailed"));
+  }
+}
+
+const deleteButton =
+  useTemplateRef<InstanceType<typeof ProjectMessageDeleteButton>>(
+    "deleteButton",
+  );
+const isDeleting = ref(false);
+/** Set while asking to confirm a deletion needs the other actions' room. */
+const deleteOverlap = ref<number | null>(null);
+
+async function deleteThisMessage(): Promise<void> {
+  if (!props.deleteMessage || isDeleting.value) return;
+  isDeleting.value = true;
+  try {
+    await props.deleteMessage(props.message.id);
+  } finally {
+    isDeleting.value = false;
   }
 }
 
@@ -942,19 +964,35 @@ onUnmounted(stopObservingUserText);
         <div
           v-else-if="text"
           data-slot="user-message-row"
-          class="group/user-message relative flex w-fit max-w-[80%] self-end items-start justify-end"
+          class="group/user-message relative flex w-fit max-w-[min(80%,calc(100%_-_--spacing(20)))] self-end items-start justify-end"
+          @mouseleave="deleteButton?.withdraw()"
         >
           <!-- Ghost icon buttons (size-7, size-4 glyph) carry 6px of invisible
                inset on each side; subtract it so the pencil glyph sits a true
                --spacing(5) from the bubble edge, wider than the glyph-to-glyph
                spacing inside the group. The group is as tall as a one-line
                bubble (1px borders, py-2.5, text-sm leading-relaxed) so it
-               stays centered on the first line of taller messages. -->
+               stays centered on the first line of taller messages. The row
+               leaves it room beside a full-width message on a phone. -->
           <div
             data-slot="user-message-actions"
-            class="absolute top-0 right-full mr-[calc(--spacing(5)_-_(--spacing(7)_-_--spacing(4))_/_2)] flex h-[calc(2px_+_2_*_--spacing(2.5)_+_var(--text-sm)_*_var(--leading-relaxed))] shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover/user-message:opacity-100 focus-within:opacity-100"
+            class="absolute top-0 right-full mr-[calc(--spacing(5)_-_(--spacing(7)_-_--spacing(4))_/_2)] flex h-[calc(2px_+_2_*_--spacing(2.5)_+_var(--text-sm)_*_var(--leading-relaxed))] w-max shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover/user-message:opacity-100 focus-within:opacity-100"
+            :class="deleteOverlap !== null && 'z-10 rounded-2xl bg-background'"
+            :style="
+              deleteOverlap
+                ? { transform: `translateX(${deleteOverlap}px)` }
+                : undefined
+            "
           >
+            <ProjectMessageDeleteButton
+              v-if="deleteMessage"
+              ref="deleteButton"
+              v-model:overlap="deleteOverlap"
+              :disabled="!canRewrite || isDeleting"
+              @confirm="deleteThisMessage"
+            />
             <Button
+              v-if="deleteOverlap === null"
               type="button"
               variant="ghost"
               size="icon-sm"
@@ -965,7 +1003,7 @@ onUnmounted(stopObservingUserText);
               <CopyIcon v-else />
             </Button>
             <Button
-              v-if="rewriteMessage"
+              v-if="rewriteMessage && deleteOverlap === null"
               type="button"
               variant="ghost"
               size="icon-sm"

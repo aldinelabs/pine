@@ -186,6 +186,33 @@ it("counts a video once, however often it was checked", async () => {
   ]);
 });
 
+it("still counts what a deleted turn used, as the kind it was", async () => {
+  await write("side/a.jsonl", [
+    session(),
+    {
+      type: "usage",
+      timestamp: START,
+      kind: "pine.deleted-reply",
+      provider: "openai",
+      model: "big",
+      usage: usage(10, 0.5),
+    },
+    {
+      type: "custom",
+      customType: "pine.deleted-media",
+      timestamp: START,
+      data: {
+        toolName: "generate_image",
+        details: { model: "painter", usage: usage(1, 0.25) },
+      },
+    },
+  ]);
+  expect(await rowsOf()).toMatchObject([
+    { kind: "sideChat", modelId: "big", input: 10, cost: 0.5 },
+    { kind: "image", modelId: "painter", cost: 0.25 },
+  ]);
+});
+
 it("skips damaged and unfinished lines, and reads long ones", async () => {
   await write("chats/a.jsonl", [
     session(),

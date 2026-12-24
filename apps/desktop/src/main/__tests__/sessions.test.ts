@@ -27,6 +27,7 @@ import {
   type PineTextMessage,
   replySuggestionFromBranch,
 } from "../../shared/sessions";
+import { deleteTurnFromSession } from "../../agent/runtime/turn-deletion";
 import { ProjectSessionService, SEARCH_INDEX_FILE } from "../sessions";
 import { serializeAttachmentMessage } from "../../shared/attachments";
 
@@ -267,6 +268,74 @@ describe("ProjectSessionService", () => {
       expect(
         replySuggestionFromBranch(SessionManager.open(sessionFile).getBranch()),
       ).toBeUndefined();
+    } finally {
+      await service.dispose();
+    }
+  });
+
+  it("shows and finds nothing of a deleted turn, and keeps an emptied session", async () => {
+    const rootPath = await createTemporaryProjectData();
+    const options = serviceOptions(rootPath);
+    await mkdir(options.cwd, { recursive: true });
+    const manager = SessionManager.create(
+      options.cwd,
+      path.join(options.sessionsRoot, "deleted"),
+    );
+    for (const text of ["alpha", "bravo", "charlie"]) {
+      manager.appendMessage({
+        role: "user",
+        content: `Question ${text}`,
+        timestamp: Date.now(),
+      });
+      manager.appendMessage(fauxAssistantMessage(`Answer ${text}`));
+    }
+    const sessionId = manager.getSessionId();
+    const service = await ProjectSessionService.create(options);
+    const deleteTurn = (text: string) => {
+      const target = manager
+        .getBranch()
+        .find(
+          (entry) =>
+            entry.type === "message" &&
+            entry.message.role === "user" &&
+            JSON.stringify(entry.message.content).includes(text),
+        )!;
+      deleteTurnFromSession(manager, target.id);
+    };
+    const texts = async (before?: string) =>
+      (await service.loadMessages(sessionId, before, 2)).messages.map(textOf);
+
+    try {
+      expect(await service.search("bravo")).toHaveLength(1);
+
+      deleteTurn("bravo");
+      expect(await service.search("bravo")).toEqual([]);
+      const newest = await service.loadMessages(sessionId, undefined, 2);
+      expect(newest.messages.map(textOf)).toEqual([
+        "Question charlie",
+        "Answer charlie",
+      ]);
+      expect(await texts(newest.nextBefore)).toEqual([
+        "Question alpha",
+        "Answer alpha",
+      ]);
+
+      // The oldest loaded message goes; its place still marks what is earlier.
+      deleteTurn("charlie");
+      expect(await texts(newest.nextBefore)).toEqual([
+        "Question alpha",
+        "Answer alpha",
+      ]);
+
+      deleteTurn("alpha");
+      expect(await texts()).toEqual([]);
+      expect((await service.search("")).map(({ id }) => id)).toEqual([
+        sessionId,
+      ]);
+      // Refreshing the list removes files nobody wrote in, not this one.
+      expect((await service.describeSession(sessionId)).summary.id).toBe(
+        sessionId,
+      );
     } finally {
       await service.dispose();
     }

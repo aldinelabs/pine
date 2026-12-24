@@ -4,6 +4,7 @@ import type { PineProject } from "../../../../shared/projects";
 import { SESSION_EVENT_CHANNEL } from "../../../../shared/agent";
 import { TEMPORARY_WORKSPACE_PROJECT_ID } from "../../../../shared/projects";
 import {
+  DELETE_SESSION_TURN_CHANNEL,
   LIST_ALL_RECENT_SESSIONS_CHANNEL,
   READ_SESSION_CHANNEL,
   RESUME_SESSION_CHANNEL,
@@ -1153,6 +1154,48 @@ it("tells browsers, and no desktop window, that a session was read", () => {
   });
   expect(sendSessionEvent).not.toHaveBeenCalled();
   expect(() => read({ clientId: 7 }, { sessionId: "../x" })).toThrow();
+});
+
+it("has the other windows, not its own, load a conversation again after a deletion", async () => {
+  const handlers = new Map<string, (...args: unknown[]) => unknown>();
+  const sendSessionEvent = vi.fn();
+  const session = { id: filedSession };
+  const claimRunSession = vi.fn().mockResolvedValue(undefined);
+  const clientsOfSession = vi.fn().mockReturnValue([7, 9]);
+  registerSessionRequests({
+    runtimes: {
+      clientsOfSession,
+      deleteTurn: vi.fn().mockResolvedValue(session),
+    },
+    assistant: { isConversation: vi.fn().mockResolvedValue(false) },
+    automations: { claimRunSession },
+    notifyLibraryChanged: vi.fn(),
+    sendSessionEvent,
+    handle: (channel: string, handler: (...args: unknown[]) => unknown) =>
+      handlers.set(channel, handler),
+  } as unknown as PineCore);
+  const projectId = "00000000-0000-4000-8000-000000000001";
+  const request = {
+    projectId,
+    sessionId: filedSession,
+    target: { messageId: "u1", userMessagesAfter: 0 },
+  };
+  const deleteTurn = handlers.get(DELETE_SESSION_TURN_CHANNEL)!;
+
+  await expect(deleteTurn({ clientId: 7 }, request)).resolves.toEqual({
+    session,
+  });
+  expect(claimRunSession).toHaveBeenCalledWith(projectId, filedSession);
+  expect(sendSessionEvent).toHaveBeenCalledExactlyOnceWith(
+    7,
+    { type: "session-reset", sessionId: filedSession, projectId },
+    [9],
+  );
+
+  // With nobody else watching, no event may fall back to the window itself.
+  clientsOfSession.mockReturnValue([7]);
+  await deleteTurn({ clientId: 7 }, request);
+  expect(sendSessionEvent).toHaveBeenCalledOnce();
 });
 
 it("tells the other windows, not itself, what a window read", () => {

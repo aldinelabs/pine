@@ -481,6 +481,9 @@ function applyAssistantMessageUpdates(
   return blocks;
 }
 
+/** Below this many loaded messages, a deletion loads the earlier ones. */
+const SHORT_HISTORY = 20;
+
 const COST_LIMITS_STORAGE_KEY = "pine.session-cost-limits";
 /** Sessions already stopped for hitting their limit, so a trailing usage
  * event does not abort or notify twice. */
@@ -1552,6 +1555,80 @@ export const useSessionStore = defineStore("session", () => {
   }
 
   /**
+   * Delete a user message and what the agent did for it, up to the next user
+   * message, from the conversation. The transcript drops them once they are
+   * deleted and `beforeRemoval`, which can animate them out, has finished.
+   */
+  async function deleteTurn(
+    sessionId: string,
+    messageId: string,
+    beforeRemoval?: (messageIds: readonly string[]) => Promise<void>,
+  ): Promise<void> {
+    const state = stateFor(sessionId);
+    const index = state.messages.findIndex((item) => item.id === messageId);
+    if (index < 0) throw new Error("The message to delete is not loaded.");
+    const following = state.messages.slice(index + 1);
+    const next = following.findIndex((item) => item.role === "user");
+    const turn = next < 0 ? following : following.slice(0, next);
+    const removed = [
+      messageId,
+      // A compaction during the turn summarized what came before it too, so
+      // it stays in the conversation.
+      ...turn
+        .filter(({ blocks }) =>
+          blocks.some(({ type }) => type !== "compaction"),
+        )
+        .map(({ id }) => id),
+    ];
+    const projectId = requireProjectOf(sessionId);
+    const result = await window.pine.deleteSessionTurn({
+      projectId,
+      sessionId,
+      target: {
+        messageId,
+        userMessagesAfter: following.filter((item) => item.role === "user")
+          .length,
+      },
+    });
+    forgetAutomationRun(projectId, sessionId);
+    applyChangedSummary(projectId, sessionId, result.session);
+    await beforeRemoval?.(removed).catch(() => undefined);
+    const ids = new Set(removed);
+    state.messages = state.messages.filter(({ id }) => !ids.has(id));
+    state.outlineMessages = state.outlineMessages.filter(
+      ({ id }) => !ids.has(id),
+    );
+    await Promise.all([
+      reloadTodos(state, projectId, sessionId),
+      // What is left may be too short to scroll, which loads the rest.
+      state.messages.length < SHORT_HISTORY
+        ? loadEarlierMessages(sessionId).catch(() => undefined)
+        : undefined,
+    ]);
+  }
+
+  /** The task list without the changes a deleted turn made to it. */
+  async function reloadTodos(
+    state: SessionState,
+    projectId: string,
+    sessionId: string,
+  ): Promise<void> {
+    const before = state.todos;
+    if (!before) return;
+    const saved = await window.pine
+      .loadSessionMessages({
+        includeOutline: true,
+        projectId,
+        sessionId,
+        limit: 1,
+      })
+      .catch(() => undefined);
+    // A run started meanwhile has the newer list.
+    if (saved?.todos && state.todos === before && !state.isRunning)
+      state.restoreTodos(saved.todos, saved.hiddenTodoIds);
+  }
+
+  /**
    * Repeat the model request the session's last run failed on. Nothing is
    * sent or removed: the transcript goes on below the error.
    */
@@ -1957,6 +2034,7 @@ export const useSessionStore = defineStore("session", () => {
       if (!previous) return;
       const state = createSessionState();
       state.summary = previous.summary;
+      state.contextUsage = previous.contextUsage;
       sessionCache.set(event.sessionId, state);
       sessionProjects.set(event.sessionId, event.projectId);
       void loadInitialMessages(event.sessionId).catch(() => undefined);
@@ -2675,6 +2753,7 @@ export const useSessionStore = defineStore("session", () => {
     resume,
     reviewingToolCallIds,
     rewrite,
+    deleteTurn,
     retry,
     search,
     searchResults,

@@ -2250,6 +2250,9 @@ export default {
       submit: "送信",
     },
     transcript: {
+      deleteMessage: "メッセージを削除",
+      confirmDeleteMessage: "削除を確認",
+      deleteMessageFailed: "メッセージを削除できませんでした",
       copyMessage: "メッセージをコピー",
       copyMessageFailed: "メッセージをコピーできませんでした",
       editMessage: "メッセージを編集",

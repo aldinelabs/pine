@@ -3,6 +3,7 @@ import {
   REPORT_PROGRESS_TOOL_NAME,
   type PineApprovalMode,
   type PineInteractionRequestEvent,
+  type PineMessageRewriteTarget,
 } from "./agent";
 import type { AutomationRunSession } from "./automation";
 import { parseAttachmentMessage, type PineAttachment } from "./attachments";
@@ -340,6 +341,27 @@ export const PINE_APPROVAL_DECISION_ENTRY = "pine.approval-decision" as const;
  * shows it as stopped rather than failed. Not part of the model's context.
  */
 export const PINE_STOPPED_TOOL_CALL_ENTRY = "pine.stopped-tool-call" as const;
+
+/**
+ * Closes a session file a turn was deleted from. It carries nothing for the
+ * model and never reaches it.
+ */
+export const PINE_DELETED_TURN_MESSAGE = "pine.deleted-turn" as const;
+/** The usage entry a deleted reply leaves, so spending still adds up. */
+export const PINE_DELETED_REPLY_USAGE = "pine.deleted-reply" as const;
+/** What a deleted image or video cost, as its tool result recorded it. */
+export const PINE_DELETED_MEDIA_ENTRY = "pine.deleted-media" as const;
+
+export const DELETE_SESSION_TURN_CHANNEL = "sessions:delete-turn" as const;
+
+/** Deletes a user message and what the agent did for it. */
+export interface DeleteSessionTurnRequest extends ProjectSessionReference {
+  target: PineMessageRewriteTarget;
+}
+
+export interface DeleteSessionTurnResult {
+  session: PineSessionSummary;
+}
 
 export type PineToolCallStatus = "pending" | "running" | "complete" | "error";
 

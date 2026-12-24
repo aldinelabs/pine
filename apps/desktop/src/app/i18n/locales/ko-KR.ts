@@ -2221,6 +2221,9 @@ export default {
       submit: "제출",
     },
     transcript: {
+      deleteMessage: "메시지 삭제",
+      confirmDeleteMessage: "삭제 확인",
+      deleteMessageFailed: "메시지를 삭제할 수 없습니다",
       copyMessage: "메시지 복사",
       copyMessageFailed: "메시지를 복사할 수 없습니다",
       editMessage: "메시지 편집",

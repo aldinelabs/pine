@@ -220,6 +220,7 @@ import {
   omitFailedResponse,
   PINE_RETRY_MESSAGE,
 } from "./runtime/retry";
+import { deleteTurnFromSession } from "./runtime/turn-deletion";
 import { createProgressRemindersExtension } from "./runtime/progress-reminders";
 import { createArtifactRemindersExtension } from "./runtime/artifact-reminders";
 import {
@@ -1095,6 +1096,60 @@ export class PineAgentRuntime {
     // tool active by default back on; keep the set the model saw before, so
     // the request still shares its cached prefix.
     this.syncActiveTools(live);
+  }
+
+  /**
+   * Delete a user message and what the agent did for it, up to the next user
+   * message, from the session and its file. Everything before it stays as it
+   * is, so the next request still shares that cached prefix.
+   */
+  deleteTurn(
+    sessionId: string,
+    target: PineMessageRewriteTarget,
+  ): AgentWorkerSessionResult {
+    const live = this.getSession(sessionId);
+    const { session } = live;
+    if (live.sideChat) throw new Error("This message cannot be deleted here.");
+    if (
+      !session.isIdle ||
+      session.isCompacting ||
+      live.resumingCompactionPrompts
+    )
+      throw new Error(
+        "Wait for the current response to finish before deleting.",
+      );
+    const manager = session.sessionManager;
+    const before = manager.getBranch();
+    // The renderer knows a message streamed since it opened by another id.
+    const streamed = this.eventForwarder.streamedMessage(
+      sessionId,
+      target.messageId,
+    );
+    const entryId =
+      (streamed === undefined
+        ? undefined
+        : before.find(
+            (entry) => entry.type === "message" && entry.message === streamed,
+          )?.id) ?? rewriteTargetEntryId(before, target);
+    deleteTurnFromSession(manager, entryId);
+
+    const idByMessage = new Map<unknown, string>(
+      before.flatMap((entry) =>
+        entry.type === "message" ? [[entry.message, entry.id]] : [],
+      ),
+    );
+    this.eventForwarder.replaceMessages(sessionId, (message) => {
+      const id = idByMessage.get(message);
+      const entry = id === undefined ? undefined : manager.getEntry(id);
+      return entry?.type === "message" ? entry.message : undefined;
+    });
+    session.refreshContext();
+    live.latestUserPrompt = undefined;
+    live.authorizationGrants = authorizationGrantsFromSessionEntries(
+      manager.getBranch(),
+    );
+    this.emitContextUsage(session);
+    return { session: this.emitSummary(session) };
   }
 
   private emitSteeringQueue(live: LiveAgentSession): void {

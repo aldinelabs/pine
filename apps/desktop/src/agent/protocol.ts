@@ -296,6 +296,13 @@ export type AgentWorkerRequest =
     }
   | {
       id: string;
+      /** Removes a user message and the work it started from the session. */
+      type: "session:delete-turn";
+      sessionId: string;
+      target: PineMessageRewriteTarget;
+    }
+  | {
+      id: string;
       type: "session:mutate";
       sessionId: string;
       mutators: PineSessionMutator[];

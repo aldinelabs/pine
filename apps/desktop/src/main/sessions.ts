@@ -36,6 +36,7 @@ import type {
 } from "../shared/sessions";
 import {
   PINE_APPROVAL_DECISION_ENTRY,
+  PINE_DELETED_TURN_MESSAGE,
   PINE_STOPPED_TOOL_CALL_ENTRY,
 } from "../shared/sessions";
 import {
@@ -379,7 +380,8 @@ function indexedTextMessages(entries: Entry[]): IndexedTextMessage[] {
   const stoppedToolCallIds = stoppedToolCallIdsFromEntries(entries);
 
   for (const [index, entry] of entries.entries()) {
-    // Entries are append-only, so file position is a stable cursor.
+    // Entries are only appended or, with a deleted turn, taken out behind
+    // the loaded history, so the position stays a stable cursor.
     const cursor = index + 1;
     if (entry.type === "compaction") {
       messages.push({
@@ -650,7 +652,10 @@ function messageCursorIndex(
   if (cursor.startsWith("seq:")) {
     const sequence = Number(cursor.slice(4));
     if (!Number.isSafeInteger(sequence) || sequence < 1) return -1;
-    return messages.findIndex((message) => message.cursor === sequence);
+    // The message the cursor named may have been deleted; what came before
+    // it is still what precedes its position.
+    const index = messages.findIndex((message) => message.cursor >= sequence);
+    return index < 0 ? messages.length : index;
   }
 
   // Accept entry-ID cursors returned by Pine before sequence cursors were
@@ -710,9 +715,13 @@ function firstUserMessage(entries: Entry[]): string | undefined {
   return undefined;
 }
 
+/** Whether anyone wrote in the session, even if it was all deleted since. */
 function hasUserMessage(entries: Entry[]): boolean {
   return entries.some(
-    (entry) => entry.type === "message" && entry.message.role === "user",
+    (entry) =>
+      (entry.type === "message" && entry.message.role === "user") ||
+      (entry.type === "custom_message" &&
+        entry.customType === PINE_DELETED_TURN_MESSAGE),
   );
 }
 

@@ -62,6 +62,11 @@ export function createAgentHost(sessionSummary: PineSessionSummary): AgentHost {
         Promise.resolve({ applied: mutators }),
       ),
     notifySession: vi.fn().mockResolvedValue({ delivered: true }),
+    deleteTurn: vi
+      .fn()
+      .mockImplementation((sessionId) =>
+        Promise.resolve({ session: { ...sessionSummary, id: sessionId } }),
+      ),
     renameSession: vi.fn().mockImplementation((sessionId, name) =>
       Promise.resolve({
         session: { ...sessionSummary, id: sessionId, name },

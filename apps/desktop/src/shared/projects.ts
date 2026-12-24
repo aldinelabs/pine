@@ -111,6 +111,8 @@ import type {
   RenameSessionResult,
   ReplyTitleSuggestionRequest,
   ReplyTitleSuggestionResult,
+  DeleteSessionTurnRequest,
+  DeleteSessionTurnResult,
   SetReplySuggestionRequest,
   SetReplySuggestionResult,
   ResumeSessionRequest,
@@ -736,6 +738,10 @@ export interface PineDesktopApi
   setReplySuggestion: (
     request: SetReplySuggestionRequest,
   ) => Promise<SetReplySuggestionResult>;
+  /** Deletes a user message and the agent's work up to the next one. */
+  deleteSessionTurn: (
+    request: DeleteSessionTurnRequest,
+  ) => Promise<DeleteSessionTurnResult>;
   searchSessions: (
     request: SearchSessionsRequest,
   ) => Promise<SearchSessionsResult>;

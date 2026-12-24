@@ -2111,6 +2111,9 @@ export default {
       submit: "提交",
     },
     transcript: {
+      deleteMessage: "刪除訊息",
+      confirmDeleteMessage: "確認刪除",
+      deleteMessageFailed: "無法刪除訊息",
       copyMessage: "複製訊息",
       copyMessageFailed: "無法複製訊息",
       editMessage: "編輯訊息",

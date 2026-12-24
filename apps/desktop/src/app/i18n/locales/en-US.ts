@@ -2240,6 +2240,9 @@ export default {
       submit: "Submit",
     },
     transcript: {
+      deleteMessage: "Delete message",
+      confirmDeleteMessage: "Confirm delete",
+      deleteMessageFailed: "Couldn’t delete the message",
       copyMessage: "Copy message",
       copyMessageFailed: "Couldn’t copy the message",
       editMessage: "Edit message",

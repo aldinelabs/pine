@@ -17,6 +17,10 @@ import {
   type UsageReport,
   type UsageRow,
 } from "../shared/usage";
+import {
+  PINE_DELETED_MEDIA_ENTRY,
+  PINE_DELETED_REPLY_USAGE,
+} from "../shared/sessions";
 
 /** Raise it when what is read from a file, or its place in a row, changes. */
 const CACHE_VERSION = 1;
@@ -87,6 +91,7 @@ function mayHaveUsage(head: string): boolean {
       head,
     ) ||
     head.includes('"role":"assistant"') ||
+    head.includes(`"customType":"${PINE_DELETED_MEDIA_ENTRY}"`) ||
     /"toolName":"(?:generate_image|generate_video|get_video_generation)"/.test(
       head,
     )
@@ -124,6 +129,8 @@ class FileUsage {
     const message = isRecord(entry.message) ? entry.message : undefined;
     if (message?.role === "assistant")
       this.follow(message.provider, message.model);
+    else if (entry.kind === PINE_DELETED_REPLY_USAGE)
+      this.follow(entry.provider, entry.model);
     if (Number.isNaN(at)) return;
     // A fork begins with copies of the original's entries, counted there.
     if (at < this.startedAt) return;
@@ -131,10 +138,18 @@ class FileUsage {
     if (message?.role === "assistant")
       this.add(at, this.replyKind, this.model, message.usage);
     else if (message?.role === "toolResult") this.readMedia(at, message);
+    else if (
+      entry.type === "custom" &&
+      entry.customType === PINE_DELETED_MEDIA_ENTRY &&
+      isRecord(entry.data)
+    )
+      this.readMedia(at, entry.data);
     else if (entry.type === "usage")
       this.add(
         at,
-        entryKind(entry.kind),
+        entry.kind === PINE_DELETED_REPLY_USAGE
+          ? this.replyKind
+          : entryKind(entry.kind),
         { providerId: text(entry.provider), modelId: text(entry.model) },
         entry.usage,
       );
