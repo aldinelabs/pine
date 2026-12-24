@@ -331,8 +331,8 @@ From top to bottom:
    order:
    - user messages, with Delete message, Copy message and Edit message
      (editing resends) to the left of the message while it is hovered.
-     Delete message (a trash icon, leftmost) first asks: the button turns red
-     and reads "Confirm delete", and a second click deletes. Moving the
+     Delete message (a trash icon, leftmost) first asks: its icon turns red
+     and it reads "Confirm delete", and a second click deletes. Moving the
      pointer away or pressing Esc withdraws it. Deleting removes that message
      and everything the agent did for it, up to the user's next message, from
      the conversation, its saved file and what the agent knows from then on;

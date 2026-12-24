@@ -71,11 +71,12 @@ defineExpose({ withdraw });
        where nothing follows it, so the actions beside it stay in place. -->
   <Button
     type="button"
-    :variant="asks ? 'destructive' : 'ghost'"
+    variant="ghost"
     size="icon-sm"
     data-slot="user-message-delete"
     :data-asks="asks ? '' : undefined"
     class="w-auto min-w-7 gap-0 px-[calc((--spacing(7)_-_--spacing(4))_/_2_-_1px)]"
+    :class="asks && 'text-destructive hover:text-destructive'"
     :disabled="disabled"
     :aria-label="
       asks
