@@ -45,6 +45,8 @@ export interface OctavoTestModelUsage extends OctavoAllowance {
   kind: OctavoUsageKind;
   /** What to show for it. */
   name: string;
+  /** The limit is a single amount that never resets. */
+  once?: true;
 }
 
 export interface OctavoSubscription {
@@ -411,6 +413,7 @@ function parseTestModels(value: unknown): Pick<OctavoPlanUsage, "testModels"> {
             kind: usageKind(entry.kind),
             name: text(entry.name) ?? id,
             ...allowance,
+            ...(entry.once === true ? { once: true as const } : {}),
           },
         ]
       : [];

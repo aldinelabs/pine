@@ -14,6 +14,8 @@ const props = defineProps<{
   allowance: Omit<OctavoAllowanceWindow, "id">;
   /** Instead of the period's. */
   name?: string;
+  /** A single amount that never comes back. */
+  isOneTime?: boolean;
   /** Usage goes on with credits once the allowance is used up. */
   hasCredits?: boolean;
 }>();
@@ -56,7 +58,11 @@ const isUsedUp = computed(() => props.allowance.usedPercent >= 100);
     <div class="mt-0.5 flex items-baseline justify-between gap-4">
       <FieldDescription class="shrink-0 tabular-nums">
         <span class="block" :title="formatResetFull({ resetAt })">
-          {{ formatResetShort(resetAt) ?? "&nbsp;" }}
+          {{
+            isOneTime
+              ? t("preferences.aldineAccount.oneTimeLimit")
+              : (formatResetShort(resetAt) ?? "&nbsp;")
+          }}
         </span>
         <span v-if="isUsedUp" class="block">
           {{

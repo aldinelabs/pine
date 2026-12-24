@@ -298,8 +298,9 @@ export default {
       buyPack: "購買 {count} 點",
       creditsInUse: "正在使用點數。",
       testModels: "測試模型",
+      oneTimeLimit: "一次性限額，不會重置",
       testModelsDescription:
-        "為你的帳戶開放的試用模型。每個模型有自己的每週限額，不占用方案用量，也不使用點數。",
+        "為你的帳戶開放的試用模型。每個模型有自己的限額，不占用方案用量，也不使用點數。",
       breakdown: "已用部分的構成",
       usageKind: {
         chat: "對話",
@@ -351,7 +352,7 @@ export default {
         model_not_found: "你的 Aldine 帳戶無法使用這個模型，請換一個模型。",
         already_subscribed: "此 Aldine 帳戶已有 Octavo 付費方案。",
         usage_limit_reached: "你的 Octavo 用量已用完。",
-        model_limit_reached: "這個測試模型本週的限額已用完，其他模型仍可使用。",
+        model_limit_reached: "這個測試模型的限額已用完，其他模型仍可使用。",
         rate_limited: "目前傳送至 Octavo 的請求過多，請稍後重試。",
         upstream_error: "模型供應商向 Octavo 傳回了錯誤，請重試。",
         unavailable: "Octavo 暫時無法使用，請稍後重試。",
@@ -1335,8 +1336,8 @@ export default {
       buyCredits: "購買用量點數",
       testModel: {
         fast: "{model} 的每週限額用得偏快，已用 {used}。",
-        low: "{model} 的每週限額只剩 {left} 了。",
-        "used-up": "{model} 的每週限額已經用完，其他模型仍可使用。",
+        low: "{model} 的限額只剩 {left} 了。",
+        "used-up": "{model} 的限額已經用完，其他模型仍可使用。",
       },
     },
     sideChat: {

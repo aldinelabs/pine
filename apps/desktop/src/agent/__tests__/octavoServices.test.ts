@@ -183,7 +183,7 @@ describe("media tools with Octavo", () => {
     answers["POST /images"] = () => refusal("model_limit_reached", 429);
     await expect(
       execute("generate_image", { prompt: "A fish", output_path: "a.png" }),
-    ).rejects.toThrow(/own weekly limit .* Neither a larger plan nor/);
+    ).rejects.toThrow(/own limit .* Neither a larger plan nor/);
   });
 
   it("makes an image with the account's token", async () => {

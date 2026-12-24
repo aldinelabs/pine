@@ -112,7 +112,7 @@ it("speaks of a test model's own limit, and sells nothing for it", async () => {
     mountHint({ active: true, isRunning: false, testModelId });
   use(10, testModel(100));
   const usedUp = await onTestModel();
-  expect(usedUp.get(HINT).text()).toContain("Next's weekly limit is used up");
+  expect(usedUp.get(HINT).text()).toContain("Next's limit is used up");
   expect(usedUp.findAll(`${HINT} button`)).toHaveLength(1);
   usedUp.unmount();
 

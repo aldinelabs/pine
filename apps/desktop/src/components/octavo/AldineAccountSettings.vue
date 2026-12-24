@@ -305,13 +305,14 @@ async function signOut(): Promise<void> {
           <FieldDescription>
             {{ t("preferences.aldineAccount.testModelsDescription") }}
           </FieldDescription>
-          <!-- Each limit resets together with the week. -->
+          <!-- A limit resets together with the week, unless it is a single amount. -->
           <OctavoAllowanceRow
             v-for="model in usage.testModels"
             id="week"
             :key="`${model.kind}:${model.id}`"
             :name="model.name"
             :allowance="model"
+            :is-one-time="model.once"
           />
         </FieldSet>
       </template>

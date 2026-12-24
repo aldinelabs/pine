@@ -316,8 +316,9 @@ export default {
       buyPack: "{count} 크레딧 구매",
       creditsInUse: "크레딧을 사용하고 있습니다.",
       testModels: "테스트 모델",
+      oneTimeLimit: "일회성 한도, 초기화되지 않음",
       testModelsDescription:
-        "이 계정에 공개된 시험 중인 모델입니다. 모델마다 주간 한도가 따로 있으며 요금제 사용 한도와 크레딧을 쓰지 않습니다.",
+        "이 계정에 공개된 시험 중인 모델입니다. 모델마다 한도가 따로 있으며 요금제 사용 한도와 크레딧을 쓰지 않습니다.",
       breakdown: "사용한 만큼의 구성",
       usageKind: {
         chat: "대화",
@@ -378,7 +379,7 @@ export default {
           "이 Aldine Account에는 이미 Octavo 유료 요금제가 있습니다.",
         usage_limit_reached: "Octavo 사용 한도를 모두 사용했습니다.",
         model_limit_reached:
-          "이 테스트 모델의 주간 한도를 모두 사용했습니다. 다른 모델은 계속 사용할 수 있습니다.",
+          "이 테스트 모델의 한도를 모두 사용했습니다. 다른 모델은 계속 사용할 수 있습니다.",
         rate_limited:
           "지금 Octavo에 요청이 너무 많습니다. 잠시 후 다시 시도하세요.",
         upstream_error:
@@ -1421,9 +1422,9 @@ export default {
       buyCredits: "크레딧 구매",
       testModel: {
         fast: "{model}의 주간 한도가 평소보다 빠르게 줄고 있습니다. 이미 {used}를 사용했습니다.",
-        low: "{model}의 주간 한도가 {left}만 남았습니다.",
+        low: "{model}의 한도가 {left}만 남았습니다.",
         "used-up":
-          "{model}의 주간 한도를 모두 사용했습니다. 다른 모델은 계속 사용할 수 있습니다.",
+          "{model}의 한도를 모두 사용했습니다. 다른 모델은 계속 사용할 수 있습니다.",
       },
     },
     sideChat: {

@@ -102,7 +102,7 @@ click.
   Octavo and can change.
   "Got it" hides it until the next reset, a change of plan, or until it gets
   worse. Guide buttons off does not hide it. In a conversation on a test model
-  of Octavo's it names that model's own weekly limit instead of the allowance,
+  of Octavo's it names that model's own limit instead of the allowance,
   also while Usage Credits remain, and has only "Got it", as nothing can be
   bought for it.
 - Phone layout: below a phone-sized width (also when Pine is opened on a
@@ -1791,7 +1791,8 @@ the user opens themselves do not pulse.
       "Retry" stands beside the reason.
     - Test models: only for the few accounts to which Octavo opened models
       that are being tried out. Each has a row with its name, the share used
-      of a weekly limit of its own and the reset. Using one takes nothing from
+      of a limit of its own and the reset, or "One-time limit, never resets"
+      where it is not a weekly one. Using one takes nothing from
       the plan or Usage Credits, and neither pays once its limit is used up;
       other models still work then. Octavo can add and remove them at any time.
     - Available models: first "Octavo's optimized setup" with "Use setup",

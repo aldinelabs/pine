@@ -322,8 +322,9 @@ export default {
       buyPack: "{count} クレジットを購入",
       creditsInUse: "クレジットを使用中です。",
       testModels: "テストモデル",
+      oneTimeLimit: "1 回限りの上限（リセットなし）",
       testModelsDescription:
-        "お使いのアカウントに公開されている試用中のモデルです。モデルごとに週間の上限があり、プランの利用枠もクレジットも使いません。",
+        "お使いのアカウントに公開されている試用中のモデルです。モデルごとに上限があり、プランの利用枠もクレジットも使いません。",
       breakdown: "使用済み分の内訳",
       usageKind: {
         chat: "会話",
@@ -387,7 +388,7 @@ export default {
           "この Aldine Account にはすでに Octavo の有料プランがあります。",
         usage_limit_reached: "Octavo の利用枠を使い切りました。",
         model_limit_reached:
-          "このテストモデルの週間の上限に達しました。ほかのモデルは引き続き使えます。",
+          "このテストモデルの上限に達しました。ほかのモデルは引き続き使えます。",
         rate_limited:
           "Octavo へのリクエストが多すぎます。しばらくしてからもう一度お試しください。",
         upstream_error:
@@ -1445,9 +1446,9 @@ export default {
       buyCredits: "クレジットを購入",
       testModel: {
         fast: "{model} の週間の上限が通常より速いペースで減っています。すでに {used} を使用しました。",
-        low: "{model} の週間の上限は残り {left} です。",
+        low: "{model} の上限は残り {left} です。",
         "used-up":
-          "{model} の週間の上限に達しました。ほかのモデルは引き続き使えます。",
+          "{model} の上限に達しました。ほかのモデルは引き続き使えます。",
       },
     },
     sideChat: {

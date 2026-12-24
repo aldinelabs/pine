@@ -767,6 +767,7 @@ it("shows the limits of test models apart from the plan, also while Free is clos
           name: "Next",
           usedPercent: 12,
           resetsAt: null,
+          once: true,
         },
       ],
     },
@@ -775,5 +776,6 @@ it("shows the limits of test models apart from the plan, also while Free is clos
   await flushPromises();
   expect(wrapper.get(TEST_MODELS).text()).toContain("Next");
   expect(wrapper.get(TEST_MODELS).text()).toContain("12% used");
+  expect(wrapper.get(TEST_MODELS).text()).toContain("never resets");
   expect(wrapper.get(TEST_MODELS).text()).not.toMatch(CURRENCY);
 });

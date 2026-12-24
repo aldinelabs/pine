@@ -256,7 +256,7 @@ function mediaFailureMessage(failure: OctavoFailure): string {
   const resetOf = (limit: string) =>
     failure.resetsAt ? ` The ${limit} resets on ${failure.resetsAt}.` : "";
   if (failure.problem === "model_limit_reached")
-    return `What is left of this test model's own weekly limit does not cover the whole price of this request, so nothing was generated or charged.${resetOf("limit")} Neither a larger plan nor Usage Credits add to it. Tell the user, who can ask for something smaller or choose another model in Settings › Models.`;
+    return `What is left of this test model's own limit does not cover the whole price of this request, so nothing was generated or charged.${resetOf("limit")} Neither a larger plan nor Usage Credits add to it. Tell the user, who can ask for something smaller or choose another model in Settings › Models.`;
   if (failure.problem !== "usage_limit_reached")
     return octavoFailureMessage(failure);
   return `The Octavo allowance and Usage Credits that are left do not cover the whole price of this request, so nothing was generated or charged.${resetOf("allowance")} Tell the user, who can ask for something smaller or get Usage Credits or a larger plan in Settings › Octavo.`;

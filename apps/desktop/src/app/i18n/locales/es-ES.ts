@@ -322,8 +322,9 @@ export default {
       buyPack: "Comprar {count} créditos",
       creditsInUse: "Usando créditos.",
       testModels: "Modelos de prueba",
+      oneTimeLimit: "Límite único, no se renueva",
       testModelsDescription:
-        "Modelos en pruebas abiertos a tu cuenta. Cada uno tiene su propio límite semanal y no usa ni tu plan ni los créditos.",
+        "Modelos en pruebas abiertos a tu cuenta. Cada uno tiene su propio límite y no usa ni tu plan ni los créditos.",
       breakdown: "En qué se ha usado",
       usageKind: {
         chat: "Conversaciones",
@@ -384,7 +385,7 @@ export default {
           "Este Aldine Account ya tiene un plan de pago de Octavo.",
         usage_limit_reached: "Tu cuota de Octavo está agotada.",
         model_limit_reached:
-          "El límite semanal propio de este modelo de prueba está agotado. Los demás modelos siguen funcionando.",
+          "El límite propio de este modelo de prueba está agotado. Los demás modelos siguen funcionando.",
         rate_limited:
           "Octavo recibe demasiadas solicitudes ahora mismo. Inténtalo de nuevo en un momento.",
         upstream_error:
@@ -1451,9 +1452,9 @@ export default {
       buyCredits: "Comprar créditos",
       testModel: {
         fast: "El límite semanal de {model} se gasta más rápido de lo que se renueva: ya has usado el {used}.",
-        low: "Solo te queda el {left} del límite semanal de {model}.",
+        low: "Solo te queda el {left} del límite de {model}.",
         "used-up":
-          "Has agotado el límite semanal de {model}. Los demás modelos siguen funcionando.",
+          "Has agotado el límite de {model}. Los demás modelos siguen funcionando.",
       },
     },
     sideChat: {

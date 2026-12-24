@@ -13,7 +13,7 @@ export interface PineModelToolContext {
 }
 
 const TEST_MODEL_NOTE =
-  "A test model with a small weekly limit of its own, so use it only when the user asks for it.";
+  "A test model with a small limit of its own, so use it only when the user asks for it.";
 
 /** Usable chat models: those whose provider is signed in or has a key. */
 export function listUsableModels(

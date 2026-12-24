@@ -83,6 +83,11 @@ describe("usage", () => {
       parsePlanUsage({ ...FAKE_USAGE, ...more, testModels });
     expect(read([next])).toEqual({ ...FAKE_USAGE, testModels: [next] });
     expect(read([next], { open: false })?.testModels).toEqual([next]);
+    const single = { ...next, startsAt: null, resetsAt: null, once: true };
+    expect(read([single])?.testModels?.[0]).toMatchObject({
+      resetsAt: null,
+      once: true,
+    });
     expect(
       read([
         { id: "bare", kind: "music", usedPercent: 0.2, resetsAt: null },
