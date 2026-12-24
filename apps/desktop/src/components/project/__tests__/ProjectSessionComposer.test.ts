@@ -1924,6 +1924,7 @@ describe("ProjectSessionComposer", () => {
       },
       sessionId: "session-1",
       requestId: expect.any(String),
+      matchStyle: true,
     });
     const suggestion = wrapper.get('[data-slot="reply-suggestion"]');
     expect(suggestion.text()).toContain("再按日期排序");
@@ -2428,6 +2429,32 @@ describe("ProjectSessionComposer", () => {
     await flushPromises();
     expect(suggestReply).not.toHaveBeenCalled();
     useAppearanceStore().setReplySuggestions(true);
+    wrapper.unmount();
+  });
+
+  it("does not ask for the user's style while that is off", async () => {
+    const suggestReply = vi.fn().mockResolvedValue({ suggestions: ["继续"] });
+    const wrapper = mountComposer(
+      { sessionId: "session-1", isRunning: true },
+      "high",
+      "zh-CN",
+      { suggestReply },
+    );
+    useAppearanceStore().setReplySuggestionStyle(false);
+    useSessionStore().stateFor("session-1").messages = [
+      {
+        id: "m1",
+        createdAt: "2026-11-17T00:00:00.000Z",
+        role: "user",
+        status: "complete",
+        blocks: [{ type: "text", text: "开始" }],
+      },
+    ];
+    await wrapper.setProps({ isRunning: false });
+    await flushPromises();
+    expect(suggestReply).toHaveBeenCalledTimes(1);
+    expect(suggestReply.mock.calls[0]?.[0]).not.toHaveProperty("matchStyle");
+    useAppearanceStore().setReplySuggestionStyle(true);
     wrapper.unmount();
   });
 });

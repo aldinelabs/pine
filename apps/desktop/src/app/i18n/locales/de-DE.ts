@@ -803,6 +803,9 @@ export default {
     replySuggestions: "Antwortvorschläge",
     replySuggestionsDescription:
       "Schlägt nach der Antwort des Agenten eine nächste Nachricht im Eingabefeld vor; mit Tab übernehmen. Nutzt das Modell für Prompt-Optimierung.",
+    replySuggestionStyle: "Meinen Prompt-Stil nachahmen",
+    replySuggestionStyleDescription:
+      "Formuliert Antwortvorschläge so, wie Sie schreiben. Sendet eine regelmäßig erneuerte Auswahl Ihrer letzten kurzen Nachrichten aus allen Projekten als Referenz an das Modell für Prompt-Optimierung.",
     sidebarVibrancy: "Natives Seitenleistenmaterial",
     sidebarVibrancyDescription:
       "Stellt die Seitenleiste mit dem nativen macOS-Seitenleistenmaterial dar",

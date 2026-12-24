@@ -1184,6 +1184,7 @@ async function requestReplySuggestion(): Promise<void> {
       context,
       sessionId,
       requestId,
+      ...(appearanceStore.replySuggestionStyle ? { matchStyle: true } : {}),
     });
     if (current() && suggestions[0]) replySuggestion.value = suggestions[0];
   } catch {

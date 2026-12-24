@@ -4,6 +4,7 @@ import {
   PROMPT_REWRITE_STEERING_NOTE,
   PROMPT_REWRITE_SYSTEM_PROMPT,
   promptRewriteContext,
+  REPLY_SUGGESTION_STYLE_PROMPT,
   REPLY_SUGGESTION_SYSTEM_PROMPT,
   replySuggestionContext,
   collectReplySuggestions,
@@ -135,6 +136,42 @@ describe("prompt rewrite", () => {
       replySuggestionContext({
         conversation: [{ role: "user", text: "x" }],
       }).systemPrompt,
+    );
+  });
+});
+
+describe("reply suggestion style", () => {
+  const samples = ["继续吧", "先别动代码\n说说看"];
+
+  it("ends the system prompt with the user's messages", () => {
+    const { systemPrompt, messages } = replySuggestionContext(
+      { conversation: [{ role: "user", text: "整理 docs" }] },
+      samples,
+    );
+    expect(systemPrompt?.startsWith(REPLY_SUGGESTION_SYSTEM_PROMPT)).toBe(true);
+    expect(systemPrompt).toContain(REPLY_SUGGESTION_STYLE_PROMPT);
+    expect(
+      systemPrompt?.endsWith(
+        "<user_messages>\n<message>\n继续吧\n</message>\n<message>\n先别动代码\n说说看\n</message>\n</user_messages>",
+      ),
+    ).toBe(true);
+    expect(JSON.stringify(messages)).not.toContain("继续吧");
+  });
+
+  it("stays identical across conversations with the same batch", () => {
+    expect(
+      replySuggestionContext({ conversation: [] }, samples).systemPrompt,
+    ).toBe(
+      replySuggestionContext(
+        { conversation: [{ role: "user", text: "x" }] },
+        samples,
+      ).systemPrompt,
+    );
+  });
+
+  it("leaves the prompt as it is without any", () => {
+    expect(replySuggestionContext({}, []).systemPrompt).toBe(
+      REPLY_SUGGESTION_SYSTEM_PROMPT,
     );
   });
 });

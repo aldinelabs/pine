@@ -207,6 +207,16 @@ describe("appearance store", () => {
     expect(useAppearanceStore().composerGlow).toBe(false);
   });
 
+  it("matches the user's prompt style unless turned off", () => {
+    const store = useAppearanceStore();
+    expect(store.replySuggestionStyle).toBe(true);
+
+    store.setReplySuggestionStyle(false);
+    expect(store.replySuggestionStyle).toBe(false);
+    setActivePinia(createPinia());
+    expect(useAppearanceStore().replySuggestionStyle).toBe(false);
+  });
+
   it("shows the cost beside context usage unless turned off", () => {
     const store = useAppearanceStore();
     expect(store.showCost).toBe(true);

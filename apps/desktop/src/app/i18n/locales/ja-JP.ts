@@ -801,6 +801,9 @@ export default {
     replySuggestions: "返信の提案",
     replySuggestionsDescription:
       "エージェントが回答した後、次のメッセージの候補を入力欄に表示します。Tab キーで採用します。指示最適化モデルを使用します。",
+    replySuggestionStyle: "自分のプロンプトの書き方に合わせる",
+    replySuggestionStyleDescription:
+      "返信の提案を自分の書き方に近づけます。すべてのプロジェクトで最近送信した短いメッセージの一部を参考として指示最適化モデルに送信し、定期的に入れ替えます。",
     sidebarVibrancy: "ネイティブのサイドバー素材",
     sidebarVibrancyDescription:
       "macOS ネイティブのサイドバー素材でサイドバーを描画します",

@@ -233,6 +233,7 @@ async function handleRequest(request: AgentWorkerRequest): Promise<void> {
         request.agentDir,
         request.context,
         request.stream,
+        request.styleSamples,
       );
       break;
     case "prompts:cancel-suggest-reply":

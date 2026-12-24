@@ -1902,6 +1902,7 @@ export class PineAgentRuntime {
     agentDir: string,
     context: PromptRewriteContext,
     stream?: ReplySuggestionStreamTarget,
+    styleSamples?: string[],
   ): Promise<{ suggestions: string[] }> {
     if (!context.conversation?.length) return { suggestions: [] };
     // Registered first, so a cancel during the model lookup still lands.
@@ -1927,7 +1928,7 @@ export class PineAgentRuntime {
           modelRuntime,
           "prompt",
           model,
-          replySuggestionContext(context),
+          replySuggestionContext(context, styleSamples),
           (used) => ({
             ...judgeStreamOptions(used, signal),
             maxTokens: REPLY_SUGGESTION_MAX_TOKENS,

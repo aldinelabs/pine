@@ -2748,6 +2748,28 @@ defineExpose({ open, sections });
                       @update:model-value="appearanceStore.setReplySuggestions"
                     />
                   </Field>
+                  <Field orientation="horizontal">
+                    <div class="flex min-w-0 flex-1 flex-col gap-1">
+                      <FieldTitle id="pine-reply-suggestion-style-setting">
+                        {{ t("preferences.replySuggestionStyle") }}
+                      </FieldTitle>
+                      <FieldDescription
+                        id="pine-reply-suggestion-style-description"
+                      >
+                        {{ t("preferences.replySuggestionStyleDescription") }}
+                      </FieldDescription>
+                    </div>
+                    <Switch
+                      data-testid="pine-reply-suggestion-style-toggle"
+                      :model-value="appearanceStore.replySuggestionStyle"
+                      :disabled="!appearanceStore.replySuggestions"
+                      aria-labelledby="pine-reply-suggestion-style-setting"
+                      aria-describedby="pine-reply-suggestion-style-description"
+                      @update:model-value="
+                        appearanceStore.setReplySuggestionStyle
+                      "
+                    />
+                  </Field>
                   <MemoryEnabledSetting @manage-memory="openMemoryManager" />
                   <Field orientation="horizontal">
                     <div class="flex min-w-0 flex-1 flex-col gap-1">

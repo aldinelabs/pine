@@ -805,7 +805,11 @@ From top to bottom:
      Pine and reopening it later shows it again, until the user sends a
      message, uses it with Tab or →, or the conversation changes (a newer
      reply, a rewind or a compaction). Suggestions can be turned off with
-     Reply suggestions in Pine Settings › Agent.
+     Reply suggestions in Pine Settings › Agent. They are written in the
+     user's own style, with a batch of up to 60 of the user's recent short
+     messages from all projects sent to the prompt optimization model as a
+     reference; the batch is replaced at least hourly while in use. Match my
+     prompt style in Pine Settings › Agent turns that off.
    - While the agent is working, a thin light runs clockwise along the text
      box's border, in the project's accent color (or, with "Pine Default",
      the Pine default color theme from Appearance settings; grey for
@@ -1829,6 +1833,10 @@ the user opens themselves do not pulse.
       Pine), Interim answers switch (enabled by default; applies
       from the next message), Reply suggestions switch (suggest the next
       message in the composer after the agent answers; on by default),
+      Match my prompt style switch (write those suggestions the way the user
+      writes, by sending a batch of their recent short messages from all
+      projects to the prompt optimization model; on by default, unavailable
+      while Reply suggestions is off),
       Remember across sessions switch (enabled by default, applies from the
       next message; off, Pine neither reads nor saves memory notes, which stay
       and can still be managed in the Memory manager; "More › Memory" in its

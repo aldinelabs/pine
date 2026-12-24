@@ -64,6 +64,7 @@ import {
   UpdateCustomModelRequestSchema,
   UpdateCustomProviderRequestSchema,
 } from "../requestSchemas";
+import { readRecentPrompts, RecentPromptBatch } from "../../recentPrompts";
 
 export function registerModelRequests(core: PineCore): void {
   function requireLoginOwner(loginId: string, clientId: number): void {
@@ -235,21 +236,40 @@ export function registerModelRequests(core: PineCore): void {
       ),
   );
 
+  const recentPrompts = new RecentPromptBatch(async () =>
+    readRecentPrompts(
+      (await core.repository.list()).map(
+        ({ id }) => core.repository.dataPaths(id).sessionsRoot,
+      ),
+    ),
+  );
+  /** Suggestions still reading the user's prompts, before the agent has them. */
+  const preparingSuggestions = new Set<string>();
+
   core.handle(
     SUGGEST_REPLY_CHANNEL,
-    (context, request: unknown): Promise<SuggestReplyResult> =>
-      core.runtimes.suggestReply(
-        SuggestReplyRequestSchema.parse(request),
-        context.clientId,
-      ),
+    async (context, request: unknown): Promise<SuggestReplyResult> => {
+      const parsed = SuggestReplyRequestSchema.parse(request);
+      if (!parsed.matchStyle)
+        return core.runtimes.suggestReply(parsed, context.clientId);
+      const { requestId } = parsed;
+      if (requestId) preparingSuggestions.add(requestId);
+      const samples = await recentPrompts.get();
+      // Cancelled in the meantime.
+      if (requestId && !preparingSuggestions.delete(requestId))
+        return { suggestions: [] };
+      return core.runtimes.suggestReply(parsed, context.clientId, samples);
+    },
   );
 
   core.handle(
     CANCEL_REPLY_SUGGESTION_CHANNEL,
-    (_context, request: unknown): Promise<{ cancelled: boolean }> =>
-      core.runtimes.cancelReplySuggestion(
-        CancelReplySuggestionRequestSchema.parse(request),
-      ),
+    async (_context, request: unknown): Promise<{ cancelled: boolean }> => {
+      const parsed = CancelReplySuggestionRequestSchema.parse(request);
+      if (preparingSuggestions.delete(parsed.requestId))
+        return { cancelled: true };
+      return core.runtimes.cancelReplySuggestion(parsed);
+    },
   );
 
   core.handle(

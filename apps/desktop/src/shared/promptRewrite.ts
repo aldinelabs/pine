@@ -6,6 +6,18 @@ export const CANCEL_REPLY_SUGGESTION_CHANNEL =
 /** The longest reply suggestion the composer shows. */
 export const MAX_REPLY_SUGGESTION_LENGTH = 200;
 
+/*
+ * The batch of the user's own recent prompts a reply suggestion takes its
+ * style from. Suggestions are one short sentence, so only messages up to a
+ * short paragraph count; longer ones are mostly briefs and pasted text. Sixty
+ * show habits that a handful would leave to chance, and with the instructions
+ * usually pass the 1,024 tokens most providers need to cache a prompt. The
+ * total bounds what each suggestion costs.
+ */
+export const REPLY_STYLE_SAMPLE_COUNT = 60;
+export const REPLY_STYLE_SAMPLE_LENGTH = 400;
+export const REPLY_STYLE_TOTAL_LENGTH = 6_000;
+
 /** The longest composer text Pine sends to be rewritten. */
 export const MAX_PROMPT_REWRITE_INPUT_LENGTH = 20_000;
 
@@ -75,6 +87,8 @@ export interface SuggestReplyRequest {
   context: PromptRewriteContext;
   sessionId?: string;
   requestId?: string;
+  /** Write the suggestion in the style of the user's own recent prompts. */
+  matchStyle?: boolean;
 }
 
 export interface SuggestReplyResult {
