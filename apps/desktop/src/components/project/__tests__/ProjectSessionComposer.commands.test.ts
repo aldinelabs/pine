@@ -308,7 +308,7 @@ describe("ProjectSessionComposer slash commands", () => {
     expect(wrapper.emitted("command")).toBeUndefined();
   });
 
-  it("closes with Escape, keeping the text as a message until it is cleared", async () => {
+  it("closes with Escape, keeping the text as a message", async () => {
     const { wrapper, press, type } = await mountComposer();
     await type("/compact");
     const escape = await press("Escape");
@@ -319,6 +319,26 @@ describe("ProjectSessionComposer slash commands", () => {
     await type("");
     await type("/");
     expect(items().length).toBeGreaterThan(0);
+  });
+
+  it("lists commands again once the name typed after Escape changes", async () => {
+    const { wrapper, press, type } = await mountComposer();
+    await type("/");
+    await press("Escape");
+    expect(items()).toEqual([]);
+    await type("/compact");
+    expect(highlighted()).toBe("compact");
+    await press("Enter");
+    expect(wrapper.emitted("command")).toEqual([["compact", ""]]);
+    expect(wrapper.emitted("submit")).toBeUndefined();
+  });
+
+  it("runs a command with space around it, which sending would trim", async () => {
+    const { wrapper, press, type } = await mountComposer();
+    await type(" /compact\n");
+    await press("Enter");
+    expect(wrapper.emitted("command")).toEqual([["compact", ""]]);
+    expect(wrapper.emitted("submit")).toBeUndefined();
   });
 
   it("completes a name with Tab", async () => {

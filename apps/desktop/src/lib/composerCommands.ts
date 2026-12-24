@@ -156,10 +156,13 @@ export interface CommandInput {
 /**
  * Reads a message as a command. Chinese input methods type "、" or "／" with
  * the slash key, so both count. A second slash is a path and a second line is
- * prose, so neither is a command.
+ * prose, so neither is a command. Sending trims the message, so space before
+ * it and empty lines after it do not make a command prose.
  */
 export function parseCommandInput(text: string): CommandInput | undefined {
-  const match = /^[/／、]([^\s/／、]*)(?:[^\S\n]+(.*))?$/.exec(text);
+  const match = /^[/／、]([^\s/／、]*)(?:[^\S\n]+(.*))?$/.exec(
+    text.trimStart().replace(/\s*\n\s*$/, ""),
+  );
   if (!match) return undefined;
   const query = match[1].toLocaleLowerCase();
   if (match[2] === undefined) return { query };

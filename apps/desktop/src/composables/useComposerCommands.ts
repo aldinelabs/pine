@@ -120,7 +120,7 @@ interface CommandMenu {
 /**
  * Slash commands in the composer: a message that starts with "/" lists them,
  * and choosing one runs it in place of sending the message. Escape leaves the
- * text as an ordinary message.
+ * text as an ordinary message until the name after the slash changes.
  */
 export function useComposerCommands(options: {
   message: Ref<string>;
@@ -136,12 +136,18 @@ export function useComposerCommands(options: {
   const { t } = useI18n();
   const { message } = options;
 
-  /** Escape was pressed: what is typed is a message until it is cleared. */
+  /** Escape was pressed: this name is a message, not a command. */
   const isDismissed = ref(false);
   const input = computed(() => parseCommandInput(message.value));
-  watch(message, (text) => {
-    if (!/^[/／、]/.test(text)) isDismissed.value = false;
-  });
+  // Escape also cancels an input method's composition, so one press too many
+  // must not turn the name typed after it into a message.
+  watch(
+    () => input.value?.query,
+    () => {
+      isDismissed.value = false;
+    },
+    { flush: "sync" },
+  );
 
   const hostCommands = computed<
     ReadonlyMap<ComposerCommandName, ComposerHostCommand>

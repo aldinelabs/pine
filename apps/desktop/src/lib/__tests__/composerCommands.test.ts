@@ -26,11 +26,20 @@ describe("parseCommandInput", () => {
     expect(parseCommandInput("／compact")).toEqual({ query: "compact" });
   });
 
+  it("ignores what sending trims off", () => {
+    expect(parseCommandInput(" /compact")).toEqual({ query: "compact" });
+    expect(parseCommandInput("\u3000/compact")).toEqual({ query: "compact" });
+    expect(parseCommandInput("/compact\n")).toEqual({ query: "compact" });
+    expect(parseCommandInput("/rename a \n\n")).toEqual({
+      query: "rename",
+      argument: "a",
+    });
+  });
+
   it("leaves paths, prose and later slashes alone", () => {
     for (const text of [
       "",
       "hello /compact",
-      " /compact",
       "/Users/me/notes.md",
       "//comment",
       "/ compact",

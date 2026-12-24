@@ -698,7 +698,7 @@ From top to bottom:
      typing on narrows the list by name or by what the command is called in
      the interface language. Up / Down choose, Enter or a click runs, Tab
      fills in the name, Esc closes the list and keeps the text as an ordinary
-     message. A command is never sent to the agent, and attachments and
+     message until the name after the slash is changed. A command is never sent to the agent, and attachments and
      quotes stay in the composer. Other text that starts with `/`, such as a
      path, is sent as a message. Other names a command answers to are shown
      in grey at the end of its row.
