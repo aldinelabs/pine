@@ -9,7 +9,7 @@ import {
 import { easeOutExpo } from "../lib/animateScroll";
 import { DURATION_MS } from "../lib/motion";
 import type { PineAttachment } from "../shared/attachments";
-import { PROJECT_LIST_WINDOW_SIZE } from "../shared/window";
+import { PROJECT_LIST_WINDOW_SIZE, SIDEBAR_WIDTH } from "../shared/window";
 import {
   QUICK_COMPOSER_ENTRANCE_SCALE,
   QUICK_COMPOSER_EXPAND_MS,
@@ -23,7 +23,7 @@ import {
   type QuickComposerRect,
   type SubmitQuickComposerRequest,
 } from "../shared/quickComposer";
-import { PROJECT_WINDOW_WIDTH, SIDEBAR_WIDTH } from "./windowExpansion";
+import { PROJECT_WINDOW_WIDTH } from "./windowExpansion";
 
 const DEFAULT_WINDOW_RADIUS = 16;
 /** A project window with both sidebars collapsed. */

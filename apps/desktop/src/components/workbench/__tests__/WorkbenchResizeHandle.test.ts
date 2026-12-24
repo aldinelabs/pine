@@ -84,3 +84,21 @@ it("hides and ignores input while the column is collapsed", async () => {
   expect(store.isResizing).toBe(false);
   expect(store.width).toBe(400);
 });
+
+it("resets a widened session to the shared width before the default", async () => {
+  const store = useWorkbenchStore();
+  store.setWidth(500);
+  store.apply("draft", {
+    kind: "arrange",
+    top: "preview",
+    bottom: null,
+    width: "wide",
+  });
+  store.applyOwnWidth(store.ownWidth);
+  const handle = mountHandle().get("[data-testid=workbench-resize-handle]");
+
+  await handle.trigger("dblclick");
+  expect(store.width).toBe(500);
+  await handle.trigger("dblclick");
+  expect(store.width).toBe(400);
+});

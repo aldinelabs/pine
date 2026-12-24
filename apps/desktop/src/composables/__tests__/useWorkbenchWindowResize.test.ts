@@ -198,3 +198,106 @@ it("cleans up its listener and settle timer on unmount", async () => {
   expect(store.width).toBe(500);
   expect(save).not.toHaveBeenCalled();
 });
+
+it("resizes a widened session's own width, not the shared one", () => {
+  const store = useWorkbenchStore();
+  store.apply("draft", {
+    kind: "arrange",
+    top: "preview",
+    bottom: null,
+    width: "wide",
+  });
+  store.applyOwnWidth(store.ownWidth);
+  const wrapper = mount(
+    defineComponent({
+      setup() {
+        useWorkbenchWindowResize(true, () =>
+          store.setWidthRoom(window.innerWidth - 256 - 480),
+        );
+        return () => null;
+      },
+    }),
+  );
+  wrappers.push(wrapper);
+  store.setWidthRoom(1400 - 256 - 480);
+  expect(store.width).toBe(664);
+
+  resize(1300);
+  expect(store.width).toBe(564);
+  resize(1400);
+  expect(store.width).toBe(664);
+  expect(store.sharedWidth).toBe(400);
+});
+
+it("restores the shared width after the agent widened a maximized window's column", () => {
+  const store = useWorkbenchStore();
+  const { enabled } = mountResize();
+  resize(2400);
+  expect(store.sharedWidth).toBe(720);
+
+  const arrange = (width: "standard" | "wide") => {
+    enabled.value = false;
+    store.apply("draft", {
+      kind: "arrange",
+      top: "preview",
+      bottom: null,
+      width,
+    });
+    store.applyOwnWidth(store.ownWidth);
+    enabled.value = true;
+  };
+  arrange("wide");
+  resize(1400);
+  expect([store.width, store.sharedWidth]).toEqual([400, 400]);
+
+  resize(2400);
+  arrange("wide");
+  arrange("standard");
+  resize(1400);
+  expect([store.width, store.sharedWidth]).toEqual([400, 400]);
+});
+
+it("keeps a wide column at least as wide as the usual one", () => {
+  const store = useWorkbenchStore();
+  store.apply("draft", {
+    kind: "arrange",
+    top: "preview",
+    bottom: null,
+    width: "wide",
+  });
+  store.applyOwnWidth(store.ownWidth);
+  mountResize();
+  resize(900);
+  expect([store.width, store.sharedWidth]).toEqual([400, 400]);
+  resize(1400);
+  expect([store.width, store.sharedWidth]).toEqual([720, 400]);
+});
+
+it("moves the shared width's anchor along when the app resizes the window", () => {
+  const store = useWorkbenchStore();
+  const { enabled } = mountResize();
+  /** The window makes room first, and the column takes its width after. */
+  const arrange = (width: "standard" | "wide", windowWidth: number) => {
+    enabled.value = false;
+    store.apply("draft", {
+      kind: "arrange",
+      top: "preview",
+      bottom: null,
+      width,
+    });
+    resize(windowWidth);
+    store.applyOwnWidth(store.ownWidth);
+    enabled.value = true;
+  };
+  arrange("wide", 1720);
+  resize(2400);
+  arrange("standard", 2400);
+  expect(store.width).toBe(400);
+  resize(1720);
+  expect(store.width).toBe(400);
+  // The restored window gives back what it still held.
+  enabled.value = false;
+  resize(1400);
+  enabled.value = true;
+  expect([store.width, store.sharedWidth]).toEqual([400, 400]);
+});

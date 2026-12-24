@@ -1470,6 +1470,7 @@ describe("PineAgentRuntime", () => {
       top: "files" as const,
       bottom: "preview" as const,
       split: 65,
+      width: "standard" as const,
     };
     const runtime = new PineAgentRuntime({
       emit: (event) => {

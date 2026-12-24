@@ -62,6 +62,9 @@ export function isPineHapticPattern(
 /** The project list is a fixed-size window. */
 export const PROJECT_LIST_WINDOW_SIZE = { width: 1120, height: 840 } as const;
 
+/** Matches the renderer's 16rem sidebar, in CSS pixels. */
+export const SIDEBAR_WIDTH = 256;
+
 /** `projects` locks the window to the list size; `project` unlocks it. */
 export type PineWindowLayout = "projects" | "project";
 
@@ -74,17 +77,39 @@ export function isPineWindowLayout(value: unknown): value is PineWindowLayout {
  * or narrow the window at its right edge so the content keeps its width.
  * Setting the workbench is idempotent per window; `width` is the column's
  * current width, which the user can change while it is open.
+ *
+ * A session the agent widened also sends `usualWidth`, the width the column
+ * has otherwise, and `spare`, how much the conversation can still narrow. The
+ * window provides the extra width where it can; main remembers what the
+ * conversation had to give instead, so it gets that back first.
  */
 export type PineWindowResizeRequest =
   | { kind: "fit-sidebar"; open: boolean }
   | { kind: "toggle-sidebar"; open: boolean }
-  | { kind: "set-workbench"; open: boolean; width: number };
+  | {
+      kind: "set-workbench";
+      open: boolean;
+      width: number;
+      usualWidth?: number;
+      spare?: number;
+    }
+  | {
+      kind: "resize-workbench";
+      from: number;
+      to: number;
+      usualWidth: number;
+      spare: number;
+    };
 
 export function isPineWindowResizeRequest(
   value: unknown,
 ): value is PineWindowResizeRequest {
   if (typeof value !== "object" || value === null || !("kind" in value))
     return false;
+  const sized = value as Record<string, unknown>;
+  const isNumber = (key: string) => Number.isFinite(sized[key]);
+  if (value.kind === "resize-workbench")
+    return ["from", "to", "usualWidth", "spare"].every(isNumber);
   if (!("open" in value) || typeof value.open !== "boolean") return false;
   if (value.kind === "fit-sidebar" || value.kind === "toggle-sidebar")
     return true;
@@ -93,7 +118,9 @@ export function isPineWindowResizeRequest(
     "width" in value &&
     typeof value.width === "number" &&
     Number.isFinite(value.width) &&
-    value.width > 0
+    value.width > 0 &&
+    (sized.usualWidth === undefined || isNumber("usualWidth")) &&
+    (sized.spare === undefined || isNumber("spare"))
   );
 }
 

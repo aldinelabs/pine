@@ -189,12 +189,14 @@ it("returns the requested conversation's current user layout and visibility", as
       top: "files",
       bottom: "preview",
       split: 65,
+      width: "standard",
     },
   });
   workbench.apply("background", {
     kind: "arrange",
     top: "tasks",
     bottom: null,
+    width: "wide",
   });
   listener?.({
     type: "workbench-state-request",
@@ -209,6 +211,7 @@ it("returns the requested conversation's current user layout and visibility", as
       top: "tasks",
       bottom: null,
       split: 65,
+      width: "wide",
     },
   });
   wrapper.unmount();

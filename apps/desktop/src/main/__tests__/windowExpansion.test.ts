@@ -126,10 +126,6 @@ describe("window layout sizing", () => {
     expect(deferWidthChange(0, false)).toBe(-256);
     expect(deferWidthChange(256, true)).toBe(256);
     expect(deferWidthChange(-256, false)).toBe(-256);
-    // The workbench owes its own, wider column.
-    expect(deferWidthChange(0, true, 400)).toBe(400);
-    expect(deferWidthChange(400, true, 400)).toBe(400);
-    expect(deferWidthChange(400, false, 400)).toBe(0);
   });
 
   it("gives back the workbench's current width, within its bounds", () => {

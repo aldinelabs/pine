@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { computed, reactive, ref, shallowReactive, watch } from "vue";
+import { computed, reactive, ref, shallowReactive, toRaw, watch } from "vue";
 import {
   DEFAULT_WORKBENCH_LAYOUT,
   applyWorkbenchCommand,
@@ -9,6 +9,7 @@ import {
   parseWorkbenchLayout,
   presentInWorkbench,
   setWorkbenchOpen,
+  withSharedWidth,
   type WorkbenchLayout,
   type WorkbenchPreview,
 } from "@/lib/workbenchLayout";
@@ -84,8 +85,23 @@ export const useWorkbenchStore = defineStore("workbench", () => {
   const displayedOpen = ref(false);
   /** The column still shows while the window edge clips it away. */
   const isClosing = ref(false);
-  /** One width for every session, so switching sessions never resizes. */
-  const width = ref(readWidth());
+  /**
+   * The width every session shares unless it has its own, so switching
+   * between them never resizes.
+   */
+  const sharedWidth = ref(readWidth());
+  /**
+   * The widest a session's own width may get in the window as it is now. It
+   * never falls below the shared width, which takes no account of the room.
+   */
+  const widthRoom = ref(Infinity);
+  /**
+   * The own width the column shows, `undefined` for the shared one. It trails
+   * `ownWidth`, as `displayedOpen` does, until the window has made room.
+   */
+  const appliedOwnWidth = ref<number>();
+  /** The column's width at one end of a window animation. */
+  const heldWidth = ref<number>();
   /** The user is dragging the column's edge. */
   const isResizing = ref(false);
   /**
@@ -201,9 +217,10 @@ export const useWorkbenchStore = defineStore("workbench", () => {
     const own = layouts.get(key);
     if (own && !(startsCollapsed && key === DRAFT_WORKBENCH_KEY)) return own;
     const draft = layouts.get(DRAFT_WORKBENCH_KEY);
-    // A session inherits the draft's arrangement, not the file it previewed.
+    // A session inherits the draft's arrangement, not the file it previewed
+    // or a width of its own.
     const inherited = draft
-      ? { ...draft, preview: null }
+      ? { ...withSharedWidth(draft), preview: null }
       : { ...DEFAULT_WORKBENCH_LAYOUT };
     return startsCollapsed ? { ...inherited, open: false } : inherited;
   }
@@ -218,6 +235,21 @@ export const useWorkbenchStore = defineStore("workbench", () => {
       frontSession.value !== sessionKey.value;
     return isTabless.value || waiting ? { ...layout, open: false } : layout;
   });
+
+  /** The width the session in front chose for itself, while it is open. */
+  const ownWidth = computed(() =>
+    activeLayout.value.open ? activeLayout.value.width : undefined,
+  );
+  const width = computed(
+    () =>
+      heldWidth.value ??
+      (appliedOwnWidth.value === undefined
+        ? sharedWidth.value
+        : Math.min(
+            appliedOwnWidth.value,
+            Math.max(widthRoom.value, sharedWidth.value),
+          )),
+  );
 
   /** A split drag changed the layouts without writing them yet. */
   let unsaved = false;
@@ -272,7 +304,7 @@ export const useWorkbenchStore = defineStore("workbench", () => {
         return;
       layouts.delete(DRAFT_WORKBENCH_KEY);
       layouts.set(DRAFT_WORKBENCH_KEY, {
-        ...withoutSideChat(layoutFor(previous)),
+        ...withSharedWidth(withoutSideChat(layoutFor(previous))),
         open: false,
         preview: null,
       });
@@ -295,8 +327,9 @@ export const useWorkbenchStore = defineStore("workbench", () => {
       return;
     }
     startsCollapsed = false;
-    // Re-inserting keeps the most recently arranged sessions last.
-    layouts.delete(key);
+    // Re-inserting keeps the most recently arranged sessions last. Removing it
+    // unseen first: without its layout, the open column would read as closed.
+    toRaw(layouts).delete(key);
     layouts.set(key, next);
     for (const stale of layouts.keys()) {
       if (layouts.size <= MAX_STORED_LAYOUTS) break;
@@ -411,16 +444,79 @@ export const useWorkbenchStore = defineStore("workbench", () => {
     if (unsaved) save();
   }
 
+  /**
+   * Sizes the column as it shows: the session's own width if it shows one,
+   * else the shared one. A width still waiting for the window keeps waiting.
+   */
   function setWidth(next: number): void {
-    width.value = clampWorkbenchWidth(next);
+    const clamped = clampWorkbenchWidth(next);
+    if (appliedOwnWidth.value === undefined) {
+      sharedWidth.value = clamped;
+      return;
+    }
+    if (ownWidth.value !== undefined && clamped !== ownWidth.value)
+      update(
+        activeKey.value,
+        (layout) => ({ ...layout, width: clamped }),
+        false,
+      );
+    applyOwnWidth(clamped);
+  }
+
+  /** Puts the shared width back after a window resize behind an own width. */
+  function setSharedWidth(next: number): void {
+    sharedWidth.value = clampWorkbenchWidth(next);
+  }
+
+  /**
+   * Shows the front session's width. Sizing by hand does so at once and so
+   * trades with the conversation; otherwise the window makes room first.
+   */
+  function applyOwnWidth(own: number | undefined): void {
+    appliedOwnWidth.value = own;
+  }
+
+  /** Remembers that the user sized this session's column. */
+  function markWidthByUser(): void {
+    if (activeFile.value || activeLayout.value.widthByUser) return;
+    update(
+      activeKey.value,
+      (layout) => ({ ...layout, widthByUser: true }),
+      false,
+    );
+  }
+
+  /** The user sized the column with its edge. */
+  function setWidthByUser(next: number): void {
+    setWidth(next);
+    markWidthByUser();
+  }
+
+  /** The user reset the column: back to the shared width, then the default. */
+  function resetWidth(): void {
+    if (ownWidth.value === undefined)
+      sharedWidth.value = WORKBENCH_DEFAULT_WIDTH;
+    else update(activeKey.value, withSharedWidth, false);
+    applyOwnWidth(ownWidth.value);
+    markWidthByUser();
+    saveWidth();
+  }
+
+  function setWidthRoom(room: number): void {
+    widthRoom.value = room;
+  }
+
+  function holdWidth(held: number | undefined): void {
+    heldWidth.value = held;
   }
 
   /** Stores the width once a divider drag or window resize settles. */
   function saveWidth(): void {
+    if (unsaved) save();
     try {
       preferenceStorage.setItem(
         WORKBENCH_WIDTH_STORAGE_KEY,
-        String(width.value),
+        String(sharedWidth.value),
       );
     } catch {
       // The width still applies until the window reloads.
@@ -498,15 +594,21 @@ export const useWorkbenchStore = defineStore("workbench", () => {
     isTabless,
     width,
     apply,
+    applyOwnWidth,
+    appliedOwnWidth,
+    ownWidth,
+    widthRoom,
     clearPreview,
     closeCard,
     highlight,
+    holdWidth,
     isHighlighted,
     layoutFor,
     panelPosition: (panel: WorkbenchPanel) =>
       panelPosition(activeLayout.value, panel),
     present,
     preview,
+    resetWidth,
     saveSplit,
     saveWidth,
     setClosing,
@@ -516,8 +618,12 @@ export const useWorkbenchStore = defineStore("workbench", () => {
     setFrontSession,
     setOpen,
     setResizing,
+    setSharedWidth,
     setSplit,
     setWidth,
+    setWidthByUser,
+    setWidthRoom,
+    sharedWidth,
     showFile,
     showPanel,
     showSideChat,

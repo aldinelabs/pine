@@ -5,6 +5,7 @@ import {
   WORKBENCH_MAX_SPLIT,
   WORKBENCH_MIN_SPLIT,
   WORKBENCH_PANELS,
+  WORKBENCH_WIDTH_MODES,
   type WorkbenchState,
 } from "../shared/workbench";
 
@@ -17,6 +18,7 @@ const responseSchema = z.object({
     top: z.enum(WORKBENCH_PANELS).nullable(),
     bottom: z.enum(WORKBENCH_PANELS).nullable(),
     split: z.number().min(WORKBENCH_MIN_SPLIT).max(WORKBENCH_MAX_SPLIT),
+    width: z.enum(WORKBENCH_WIDTH_MODES),
   }),
 });
 

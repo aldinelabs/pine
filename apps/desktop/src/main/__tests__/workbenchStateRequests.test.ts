@@ -7,6 +7,7 @@ const state = {
   top: "files",
   bottom: "preview",
   split: 65,
+  width: "standard",
 };
 
 afterEach(() => vi.useRealTimers());
@@ -29,6 +30,9 @@ describe("WorkbenchStateRequests", () => {
     ).toBe(false);
     expect(
       requests.respond(7, { ...response, state: { ...state, top: "unknown" } }),
+    ).toBe(false);
+    expect(
+      requests.respond(7, { ...response, state: { ...state, width: 720 } }),
     ).toBe(false);
     expect(requests.respond(7, response)).toBe(true);
     await expect(pending).resolves.toEqual(state);
