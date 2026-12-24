@@ -896,7 +896,8 @@ describe("ProjectTranscriptMessage", () => {
 
       await clickAt(1_000);
       expect(button.attributes("aria-label")).toBe("确认删除");
-      expect(button.attributes("data-variant")).toBe("destructive");
+      expect(button.attributes("data-variant")).toBe("ghost");
+      expect(button.classes()).toContain("text-destructive");
       expect(deleteMessage).not.toHaveBeenCalled();
 
       await clickAt(2_000);
