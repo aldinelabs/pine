@@ -639,17 +639,11 @@ async function submitDialog(): Promise<void> {
                         artifact.title ?? fileName(displayPath(artifact))
                       }}</span
                     >
-                    <!-- Holds the actions' place, so the name ends before them. -->
-                    <span
-                      aria-hidden="true"
-                      class="artifact-actions-space text-xs font-medium"
-                      :data-label="openLabel"
-                    />
                   </SidebarMenuButton>
                   <SidebarMenuBadge
                     v-if="versionCount(artifact) > 1"
                     data-testid="workbench-artifact-version-count"
-                    class="artifact-version-count gap-0.5 text-muted-foreground"
+                    class="gap-0.5 text-muted-foreground"
                   >
                     <HistoryIcon class="size-3" aria-hidden="true" />
                     <span aria-hidden="true">{{ versionCount(artifact) }}</span>
@@ -661,7 +655,7 @@ async function submitDialog(): Promise<void> {
                   </SidebarMenuBadge>
                   <ButtonGroup
                     data-testid="workbench-artifact-actions"
-                    class="artifact-actions absolute top-1/2 right-1.5 -translate-y-1/2"
+                    class="artifact-actions absolute inset-y-0 right-0 items-center pr-1.5 pl-12"
                     :aria-label="
                       artifact.title ?? fileName(displayPath(artifact))
                     "
@@ -796,11 +790,11 @@ async function submitDialog(): Promise<void> {
 <style scoped>
 /*
  * A row's actions show while the pointer or keyboard focus is on the row, or
- * while their menu is open, in place of its version count. Touch screens
- * have no hover: there, a long press opens the same menu.
+ * while their menu is open. They lie over the end of the row, which fades out
+ * beneath them, so its text never moves. Touch screens have no hover: there,
+ * a long press opens the same menu.
  */
-.artifact-actions,
-.artifact-actions-space {
+.artifact-actions {
   display: none;
 }
 
@@ -808,7 +802,19 @@ async function submitDialog(): Promise<void> {
   /* Stays in the tab order while it can't be seen. */
   .artifact-actions {
     display: flex;
+    border-radius: var(--workbench-inner-radius);
+    background-image: linear-gradient(
+      to right,
+      transparent,
+      var(--sidebar-accent) 2.5rem
+    );
     opacity: 0;
+    /* The fade is only seen: presses on it reach the row. */
+    pointer-events: none;
+  }
+
+  .artifact-actions > * {
+    pointer-events: auto;
   }
 
   .artifact-row:is(:hover, :has(:focus-visible), :has([aria-expanded="true"])) {
@@ -816,26 +822,9 @@ async function submitDialog(): Promise<void> {
       opacity: 1;
     }
 
-    .artifact-version-count {
-      opacity: 0;
-    }
-
     .artifact-row-button {
-      padding-right: 0.75rem;
       background-color: var(--sidebar-accent);
       color: var(--sidebar-accent-foreground);
-    }
-
-    /* As wide as the buttons, less the row's own padding beside them. */
-    .artifact-actions-space {
-      display: block;
-      flex-shrink: 0;
-      visibility: hidden;
-      padding-inline-start: 2.5rem;
-    }
-
-    .artifact-actions-space::after {
-      content: attr(data-label);
     }
   }
 }

@@ -1369,7 +1369,8 @@ than the card that was closed. Collapsing it any other way keeps its cards. The 
   of copies per project, the oldest removed first); a file with more than
   one kept version shows a clock badge with the number of versions.
   Hovering a file, or moving keyboard focus to it, shows an Open button with
-  a dropdown arrow at the right end of its row, in place of the clock badge.
+  a dropdown arrow over the right end of its row; the text and clock badge
+  beneath fade out there and do not move.
   Open opens the file with the system's default application; the arrow (More
   actions) lists Show in file manager, Copy path, Preview in workbench, Open
   in tab, Version history (submitted files), Rename and Move to Trash (both
