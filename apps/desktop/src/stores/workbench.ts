@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { computed, reactive, ref, shallowReactive, watch } from "vue";
+import { computed, reactive, ref, shallowReactive, toRaw, watch } from "vue";
 import {
   DEFAULT_WORKBENCH_LAYOUT,
   applyWorkbenchCommand,
@@ -20,7 +20,6 @@ import {
   FILE_DETAILS_PANEL,
   highlightedPanel,
   WORKBENCH_DEFAULT_WIDTH,
-  WORKBENCH_MIN_WIDTH,
   SIDE_CHAT_PANEL,
   WORKBENCH_PANELS,
   type FileWorkbenchPanel,
@@ -91,7 +90,10 @@ export const useWorkbenchStore = defineStore("workbench", () => {
    * between them never resizes.
    */
   const sharedWidth = ref(readWidth());
-  /** The widest a session's own width may get in the window as it is now. */
+  /**
+   * The widest a session's own width may get in the window as it is now. It
+   * never falls below the shared width, which takes no account of the room.
+   */
   const widthRoom = ref(Infinity);
   /**
    * The own width the column shows, `undefined` for the shared one. It trails
@@ -245,7 +247,7 @@ export const useWorkbenchStore = defineStore("workbench", () => {
         ? sharedWidth.value
         : Math.min(
             appliedOwnWidth.value,
-            Math.max(widthRoom.value, WORKBENCH_MIN_WIDTH),
+            Math.max(widthRoom.value, sharedWidth.value),
           )),
   );
 
@@ -325,8 +327,9 @@ export const useWorkbenchStore = defineStore("workbench", () => {
       return;
     }
     startsCollapsed = false;
-    // Re-inserting keeps the most recently arranged sessions last.
-    layouts.delete(key);
+    // Re-inserting keeps the most recently arranged sessions last. Removing it
+    // unseen first: without its layout, the open column would read as closed.
+    toRaw(layouts).delete(key);
     layouts.set(key, next);
     for (const stale of layouts.keys()) {
       if (layouts.size <= MAX_STORED_LAYOUTS) break;
@@ -458,6 +461,11 @@ export const useWorkbenchStore = defineStore("workbench", () => {
         false,
       );
     applyOwnWidth(clamped);
+  }
+
+  /** Puts the shared width back after a window resize behind an own width. */
+  function setSharedWidth(next: number): void {
+    sharedWidth.value = clampWorkbenchWidth(next);
   }
 
   /**
@@ -610,6 +618,7 @@ export const useWorkbenchStore = defineStore("workbench", () => {
     setFrontSession,
     setOpen,
     setResizing,
+    setSharedWidth,
     setSplit,
     setWidth,
     setWidthByUser,

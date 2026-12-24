@@ -111,8 +111,39 @@ it("gives a window's extra width back once it is restored", async () => {
   await window.resize(resize(400, 720, 384));
   window.maximize();
   expect(await window.resize(resize(720, 400, 1000))).toBe(0);
+  // Still maximized, so there is nothing to give back yet.
+  expect(await window.resize(resize(400, 400, 1000))).toBe(0);
   await window.restore();
+  expect(await window.resize(resize(400, 400, 700))).toBe(-320);
   expect(window.width()).toBe(1520);
+  expect(await window.resize(resize(400, 400, 384))).toBe(0);
+  await window.resize(close(400));
+  expect(window.width()).toBe(1120);
+});
+
+it("keeps count of widths that change between toggles while maximized", async () => {
+  const wide = { ...open, width: 720, usualWidth: 400, spare: 1500 };
+  const window = fakeWindow(1120);
+  await window.resize(wide);
+  window.maximize();
+  await window.resize(close(720));
+  await window.resize(open);
+  await window.resize({ ...open, open: false });
+  await window.resize(wide);
+  await window.resize(resize(720, 400, 680));
+  await window.resize(close(400));
+  await window.restore();
+  expect(window.width()).toBe(1120);
+});
+
+it("lets the usual width take more than the conversation can spare", async () => {
+  workArea.width = 1120;
+  const window = fakeWindow(1120);
+  await window.resize({ ...open, width: 720, usualWidth: 400, spare: 384 });
+  expect(window.width()).toBe(1120);
+  // The column shows at 400, so nothing beyond the usual width was lent.
+  await window.resize(close(400));
+  expect(window.width()).toBe(720);
 });
 
 it("closes a workbench opened wide while maximized without a trace", async () => {

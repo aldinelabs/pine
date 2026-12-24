@@ -564,8 +564,9 @@ it("keeps the conversation readable and holds a width for the window", () => {
   store.applyOwnWidth(store.ownWidth);
   store.setWidthRoom(560);
   expect(store.width).toBe(560);
-  store.setWidthRoom(100);
-  expect(store.width).toBe(320);
+  // Never narrower than the usual width, however little room there is.
+  store.setWidthRoom(384);
+  expect(store.width).toBe(400);
   store.setWidthRoom(2000);
   expect(store.width).toBe(720);
   store.holdWidth(400);
@@ -638,4 +639,14 @@ it("keeps a new width waiting for the window through a late resize event", () =>
   expect(store.width).toBe(401);
   expect(store.ownWidth).toBe(720);
   expect(store.appliedOwnWidth).toBeUndefined();
+});
+
+it("never reads as closed while an open layout changes", () => {
+  const store = useWorkbenchStore();
+  store.setOpen(true);
+  const changes = recordOpen(store);
+  store.apply(DRAFT_WORKBENCH_KEY, widen);
+  store.showPanel("bottom", "files");
+  expect(changes).toEqual([]);
+  expect(store.activeLayout).toMatchObject({ top: "preview", bottom: "files" });
 });

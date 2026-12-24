@@ -11,6 +11,7 @@ import {
   type PineProject,
 } from "@/shared/projects";
 import { useProjectStore } from "@/stores/project";
+import { useSessionStore } from "@/stores/session";
 import { useUpdaterStore } from "@/stores/updater";
 import { DRAFT_WORKBENCH_KEY, useWorkbenchStore } from "@/stores/workbench";
 import {
@@ -616,6 +617,36 @@ it("makes room in the window for a width asked for while it still opens", async 
     workbench.apply(DRAFT_WORKBENCH_KEY, arrange("wide"));
     await vi.waitFor(() => expect(workbench.width).toBe(720));
     await vi.waitFor(() => expect(window.innerWidth).toBe(1840));
+  } finally {
+    restore();
+  }
+});
+
+it("follows each session's width when switching, without drifting", async () => {
+  const { restore } = await mountResizableView(2560);
+  try {
+    const workbench = useWorkbenchStore();
+    const sessions = useSessionStore();
+    const show = (id: string) => {
+      sessions.activeSession = {
+        id,
+        createdAt: "",
+        updatedAt: "",
+        messageCount: 1,
+      };
+    };
+    workbench.apply("plain", arrange("standard"));
+    workbench.apply("refining", arrange("wide"));
+    show("plain");
+    await vi.waitFor(() => expect(window.innerWidth).toBe(1520));
+    for (let round = 0; round < 3; round += 1) {
+      show("refining");
+      await vi.waitFor(() => expect(window.innerWidth).toBe(1840));
+      await vi.waitFor(() => expect(workbench.width).toBe(720));
+      show("plain");
+      await vi.waitFor(() => expect(window.innerWidth).toBe(1520));
+      await vi.waitFor(() => expect(workbench.width).toBe(400));
+    }
   } finally {
     restore();
   }

@@ -150,8 +150,10 @@ const releaseTimer = window.setInterval(
 onBeforeUnmount(() => window.clearInterval(releaseTimer));
 
 const frozenResize = useFrozenWindowResize();
+/** The column is taking a new width, whether or not the window moves. */
+const isColumnResizing = ref(false);
 const { isResizing: isWorkbenchWindowResizing } = useWorkbenchWindowResize(
-  () => !frozenResize.isResizing.value,
+  () => !frozenResize.isResizing.value && !isColumnResizing.value,
   () => measureWorkbenchRoom(),
 );
 
@@ -357,6 +359,9 @@ function releaseHeldWidth(): void {
   workbench.holdWidth(undefined);
 }
 
+/** A maximized window kept width the column gave up; see `settleWindow`. */
+let windowOwesWidth = false;
+
 /**
  * The agent, or a switch of session, changes the open column's width. The
  * window grows or shrinks by the difference and the conversation keeps its
@@ -370,9 +375,10 @@ async function resizeWorkbenchColumn(): Promise<void> {
     isWorkbenchInstant.value = true;
     workbench.applyOwnWidth(own);
   };
+  isColumnResizing.value = true;
   // On a narrow window the column is a sheet over the conversation.
-  if (window.innerWidth > 768)
-    await frozenResize.run(
+  if (window.innerWidth > 768) {
+    const resized = await frozenResize.run(
       {
         kind: "resize-workbench",
         from,
@@ -405,10 +411,13 @@ async function resizeWorkbenchColumn(): Promise<void> {
         },
       },
     );
+    windowOwesWidth = !resized && to < from && isDesktopClient();
+  }
   isWorkbenchInstant.value = false;
   resetTrailingControls();
   workbench.applyOwnWidth(own);
   workbench.holdWidth(undefined);
+  isColumnResizing.value = false;
 }
 
 /**
@@ -436,6 +445,17 @@ watch(
   () => [workbench.activeLayout.open, workbench.ownWidth],
   () => void syncWorkbench(),
 );
+
+/** Once restored, the window gives back what it could not while maximized. */
+async function settleWindow(): Promise<void> {
+  if (!windowOwesWidth || !workbench.displayedOpen || !isWorkbenchInSync())
+    return;
+  await resizeWorkbenchColumn();
+  void syncWorkbench();
+}
+watch(isWorkbenchWindowResizing, (resizing) => {
+  if (!resizing) void settleWindow();
+});
 
 onBeforeUnmount(() => backgroundTasks.disconnect());
 // Opening a session, or coming back to its window, reads it.

@@ -1341,7 +1341,8 @@ while one file is being worked on, and set it back afterwards. The window
 grows and shrinks with it, so the conversation keeps its width; a window that
 is maximized or fullscreen, or already as wide as the screen, takes the extra
 width from the conversation instead, which stays readable, and so does Pine in
-a browser. Switching between sessions of different widths resizes the window
+a browser. A widened panel is never narrower than the usual width; restoring a
+window that was maximized meanwhile brings the panel back to it. Switching between sessions of different widths resizes the window
 the same way. Dragging the edge of a widened panel changes that session only;
 double-clicking the edge first restores the shared width, then the default.
 After the user drags the edge, the agent leaves the width in that session
