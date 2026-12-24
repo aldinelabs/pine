@@ -135,6 +135,10 @@ export interface AgentHost {
     locale: "en-US" | "zh-CN",
     channel?: PinePromptChannel,
   ): Promise<AgentWorkerPromptResult>;
+  deleteTurn(
+    sessionId: string,
+    target: PineMessageRewriteTarget,
+  ): Promise<AgentWorkerSessionResult>;
   renameSession(
     sessionId: string,
     name: string,
@@ -389,6 +393,13 @@ export class AgentProcessHost implements AgentHost {
       locale,
       ...(channel ? { channel } : {}),
     });
+  }
+
+  deleteTurn(
+    sessionId: string,
+    target: PineMessageRewriteTarget,
+  ): Promise<AgentWorkerSessionResult> {
+    return this.request({ type: "session:delete-turn", sessionId, target });
   }
 
   mutateSession(

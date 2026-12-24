@@ -158,6 +158,28 @@ export class PineAgentEventForwarder {
     return this.streamedMessages.get(sessionId)?.get(messageId);
   }
 
+  /**
+   * Rewriting a session file loads its messages anew. Points what is known
+   * about the old message objects to the ones that took their place.
+   */
+  replaceMessages(
+    sessionId: string,
+    replacementOf: (message: unknown) => object | undefined,
+  ): void {
+    const streamed = this.streamedMessages.get(sessionId);
+    if (!streamed) return;
+    for (const [messageId, message] of streamed) {
+      const replacement = replacementOf(message);
+      if (!replacement) {
+        streamed.delete(messageId);
+        continue;
+      }
+      streamed.set(messageId, replacement);
+      const speed = this.responseSpeeds.get(message as object);
+      if (speed !== undefined) this.responseSpeeds.set(replacement, speed);
+    }
+  }
+
   /** Estimated tokens per second of a response received since Pine started. */
   responseSpeed(message: object): number | null {
     return this.responseSpeeds.get(message) ?? null;

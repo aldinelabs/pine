@@ -329,7 +329,18 @@ From top to bottom:
    the top too, and stand still while another window has the focus or with
    reduced motion turned on. Otherwise the transcript lists messages in
    order:
-   - user messages, with Copy message and Edit message (editing resends);
+   - user messages, with Delete message, Copy message and Edit message
+     (editing resends) to the left of the message while it is hovered.
+     Delete message (a trash icon, leftmost) first asks: the button turns red
+     and reads "Confirm delete", and a second click deletes. Moving the
+     pointer away or pressing Esc withdraws it. Deleting removes that message
+     and everything the agent did for it, up to the user's next message, from
+     the conversation, its saved file and what the agent knows from then on;
+     it cannot be undone. The messages fade out and the rest moves into their
+     place. Files the agent changed and the session's cost stay as they are,
+     and a summary from an earlier compaction may still mention it. Delete
+     and Edit are unavailable while a reply is running; side chats have no
+     Delete;
    - assistant replies, with reasoning markers ("Thinking…", "Thought for …").
      Clicking a web link in a reply asks "Open external link?" before it
      opens in the browser. A link that names a file path (relative to the

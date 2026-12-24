@@ -27,6 +27,7 @@ function mountMessage(
     canRewrite?: boolean;
     retry?: () => void;
     rewriteMessage?: (messageId: string, message: string) => Promise<boolean>;
+    deleteMessage?: (messageId: string) => Promise<void>;
     standardItems?: readonly StandardItem[];
     followsAssistant?: boolean;
   } = {},
@@ -858,6 +859,76 @@ describe("ProjectTranscriptMessage", () => {
       wrapper.get('[aria-label="编辑消息"]').attributes("disabled"),
     ).toBeDefined();
   });
+
+  describe("deleting a user message", () => {
+    const mountDeletable = (canRewrite = true) => {
+      const deleteMessage = vi.fn().mockResolvedValue(undefined);
+      const wrapper = mountMessage(
+        {
+          createdAt: "2026-10-02T00:00:00.000Z",
+          id: "user-delete",
+          role: "user",
+          status: "complete",
+          blocks: [{ type: "text", text: "Delete me" }],
+        },
+        {
+          canRewrite,
+          rewriteMessage: vi.fn().mockResolvedValue(true),
+          deleteMessage,
+        },
+      );
+      const button = wrapper.get('[data-slot="user-message-delete"]');
+      /** Clicks `ms` after the page opened. */
+      const clickAt = async (ms: number) => {
+        const event = new MouseEvent("click", { bubbles: true });
+        Object.defineProperty(event, "timeStamp", { value: ms });
+        button.element.dispatchEvent(event);
+        await flushPromises();
+      };
+      return { button, clickAt, deleteMessage, wrapper };
+    };
+
+    it("asks in the leftmost button and deletes on the second click", async () => {
+      const { button, clickAt, deleteMessage, wrapper } = mountDeletable();
+      const actions = wrapper.get('[data-slot="user-message-actions"]');
+      expect(actions.element.firstElementChild).toBe(button.element);
+      expect(button.attributes("aria-label")).toBe("删除消息");
+
+      await clickAt(1_000);
+      expect(button.attributes("aria-label")).toBe("确认删除");
+      expect(button.attributes("data-variant")).toBe("destructive");
+      expect(deleteMessage).not.toHaveBeenCalled();
+
+      await clickAt(2_000);
+      expect(deleteMessage).toHaveBeenCalledExactlyOnceWith("user-delete");
+      expect(button.attributes("aria-label")).toBe("删除消息");
+    });
+
+    it("does not take a double click as the answer", async () => {
+      const { clickAt, deleteMessage } = mountDeletable();
+      await clickAt(1_000);
+      await clickAt(1_120);
+      expect(deleteMessage).not.toHaveBeenCalled();
+    });
+
+    it("withdraws the question when the pointer leaves or Esc is pressed", async () => {
+      const { button, clickAt, deleteMessage, wrapper } = mountDeletable();
+      await clickAt(1_000);
+      await wrapper.get('[data-slot="user-message-row"]').trigger("mouseleave");
+      expect(button.attributes("data-asks")).toBeUndefined();
+      await clickAt(2_000);
+      expect(button.attributes("data-asks")).toBeDefined();
+      await button.trigger("keydown", { key: "Escape" });
+      expect(button.attributes("data-asks")).toBeUndefined();
+      expect(deleteMessage).not.toHaveBeenCalled();
+    });
+
+    it("is unavailable while the session is running", () => {
+      const { button } = mountDeletable(false);
+      expect(button.attributes("disabled")).toBeDefined();
+    });
+  });
+
   it("settles an ended text block once its last fade has played", async () => {
     vi.useFakeTimers();
     const base: PineTranscriptMessage = {

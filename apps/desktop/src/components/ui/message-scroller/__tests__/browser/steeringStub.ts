@@ -18,7 +18,7 @@ export const SESSION = {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export function installPineStub(): void {
+export function installPineStub(extra: Record<string, unknown> = {}): void {
   const answers: Record<string, unknown> = {
     loadSessionMessages: async () => ({ hasMore: false, messages: [] }),
     resumeSession: async () => ({ session: SESSION }),
@@ -38,6 +38,7 @@ export function installPineStub(): void {
       await sleep(1);
       return { message, removed: index >= 0 };
     },
+    ...extra,
   };
   Object.defineProperty(window, "pine", {
     configurable: true,

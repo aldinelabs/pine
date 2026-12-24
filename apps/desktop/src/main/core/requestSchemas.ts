@@ -248,6 +248,8 @@ const MessageRewriteTargetSchema = z.object({
   messageId: z.string().min(1).max(200),
   userMessagesAfter: z.number().int().min(0).max(1_000_000),
 });
+export const DeleteSessionTurnRequestSchema =
+  ProjectSessionRequestSchema.extend({ target: MessageRewriteTargetSchema });
 export const PromptSessionRequestSchema = z.object({
   locale: z.enum(["en-US", "zh-CN"]).default("en-US"),
   message: z.string().trim().min(1).max(100_000),

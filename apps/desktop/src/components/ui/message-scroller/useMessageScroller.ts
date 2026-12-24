@@ -1399,6 +1399,16 @@ function createEngine(props: MessageScrollerProviderProps) {
     }
   }
 
+  /** A turn held by its top was deleted: nothing needs the room held below
+   * it any more. A rewrite has already let go of its turn. */
+  function releaseRemovedTurn(): void {
+    if (mode !== "anchored-to-message" || streamingTurn?.isConnected !== false)
+      return;
+    streamingTurn = null;
+    setMode("free-scrolling");
+    clearSpacer();
+  }
+
   /** Record the current items; returns the new ones and those after every
    * previously known message. A known item without a message id (such as
    * a status row kept after the last message) does not mark where new
@@ -1432,6 +1442,7 @@ function createEngine(props: MessageScrollerProviderProps) {
     const previousCount = itemCount;
     const previousFirst = firstItem;
     const { added, appended } = syncItems(children);
+    releaseRemovedTurn();
 
     applyContentChange(children, previousCount, previousFirst, added, appended);
     if (!isProgrammaticScroll.value) captureViewportAnchor();

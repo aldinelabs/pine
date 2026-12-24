@@ -5,8 +5,12 @@ import { createTodoToolDefinition } from "../todoTool";
 
 function contextWithBranch(branch: unknown[]) {
   const getBranch = vi.fn(() => branch);
+  const getEntry = (id: unknown) =>
+    branch.find((entry) => (entry as { id?: unknown }).id === id);
   return {
-    ctx: { sessionManager: { getBranch } } as unknown as ExtensionToolContext,
+    ctx: {
+      sessionManager: { getBranch, getEntry },
+    } as unknown as ExtensionToolContext,
     getBranch,
   };
 }

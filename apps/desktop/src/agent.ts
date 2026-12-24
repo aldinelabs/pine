@@ -52,6 +52,9 @@ async function handleRequest(request: AgentWorkerRequest): Promise<void> {
         request.channel,
       );
       break;
+    case "session:delete-turn":
+      result = runtime.deleteTurn(request.sessionId, request.target);
+      break;
     case "session:mutate":
       result = await runtime.mutateSession(request.sessionId, request.mutators);
       break;

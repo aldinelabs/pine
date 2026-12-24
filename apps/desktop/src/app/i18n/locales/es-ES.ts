@@ -2275,6 +2275,9 @@ export default {
       submit: "Enviar",
     },
     transcript: {
+      deleteMessage: "Eliminar mensaje",
+      confirmDeleteMessage: "Confirmar",
+      deleteMessageFailed: "No se pudo eliminar el mensaje",
       copyMessage: "Copiar mensaje",
       copyMessageFailed: "No se pudo copiar el mensaje",
       editMessage: "Editar mensaje",

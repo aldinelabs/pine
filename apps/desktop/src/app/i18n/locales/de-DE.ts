@@ -2289,6 +2289,9 @@ export default {
       submit: "Absenden",
     },
     transcript: {
+      deleteMessage: "Nachricht löschen",
+      confirmDeleteMessage: "Löschen bestätigen",
+      deleteMessageFailed: "Die Nachricht konnte nicht gelöscht werden",
       copyMessage: "Nachricht kopieren",
       copyMessageFailed: "Die Nachricht konnte nicht kopiert werden",
       editMessage: "Nachricht bearbeiten",

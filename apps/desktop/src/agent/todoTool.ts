@@ -22,6 +22,8 @@ import {
  */
 export function createTodoToolDefinition() {
   let state: TaskState | undefined;
+  /** The branch's last entry when the state was read from it. */
+  let readAt: { id: string } | undefined;
   return defineTool({
     name: TODO_TOOL_NAME,
     label: TODO_TOOL_LABEL,
@@ -33,7 +35,15 @@ export function createTodoToolDefinition() {
     execute: (_toolCallId, inputParams, _signal, _onUpdate, ctx) => {
       // Calls in one parallel batch run before any result reaches the branch,
       // so only the first call may read it.
-      state ??= replayTodoState(ctx.sessionManager.getBranch());
+      // Deleting a turn loads the entries anew: read the list again, without
+      // what that turn did to it.
+      if (readAt && ctx.sessionManager.getEntry(readAt.id) !== readAt)
+        state = undefined;
+      if (!state) {
+        const branch = ctx.sessionManager.getBranch();
+        state = replayTodoState(branch);
+        readAt = branch.at(-1);
+      }
       const params = structuredClone(inputParams) as TaskMutationParams;
       const result = applyTaskMutation(state, inputParams.action, params);
       state = result.state;

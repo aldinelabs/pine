@@ -1,4 +1,7 @@
-import type { KeptReplySuggestion } from "../shared/sessions";
+import type {
+  DeleteSessionTurnRequest,
+  KeptReplySuggestion,
+} from "../shared/sessions";
 import type {
   ProjectEntryReference,
   ProjectFileOperation,
@@ -1259,6 +1262,21 @@ export class ProjectRuntimeRegistry {
       live.approvalMode = approvalMode;
     }
     return { accepted: result.accepted, session: result.session };
+  }
+
+  /** Deletes a user message and what the agent did for it. */
+  async deleteTurn(
+    webContentsId: number,
+    { projectId, sessionId, target }: DeleteSessionTurnRequest,
+  ): Promise<PineSessionSummary> {
+    const runtime = this.get(webContentsId, projectId);
+    await this.resume(webContentsId, projectId, sessionId, { focus: false });
+    if (!this.isCurrent(webContentsId, runtime))
+      throw new Error("The project closed before deleting.");
+    const { session } = await this.agentHost.deleteTurn(sessionId, target);
+    const live = runtime.liveSessions.get(sessionId);
+    if (live) live.summary = session;
+    return session;
   }
 
   async abort(

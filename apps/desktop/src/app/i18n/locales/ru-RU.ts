@@ -2259,6 +2259,9 @@ export default {
       submit: "Отправить",
     },
     transcript: {
+      deleteMessage: "Удалить сообщение",
+      confirmDeleteMessage: "Подтвердить",
+      deleteMessageFailed: "Не удалось удалить сообщение",
       copyMessage: "Копировать сообщение",
       copyMessageFailed: "Не удалось скопировать сообщение",
       editMessage: "Изменить сообщение",

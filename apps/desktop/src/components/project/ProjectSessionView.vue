@@ -69,6 +69,7 @@ import { useOpenSubmittedArtifact } from "@/composables/useOpenSubmittedArtifact
 import { usePhoneLayout } from "@/composables/usePhoneLayout";
 import { useToolActivityExpansion } from "@/composables/useToolActivityExpansion";
 import { useSteeringMessageTransition } from "@/composables/useSteeringMessageTransition";
+import { useTurnDeletionMotion } from "@/composables/useTurnDeletionMotion";
 import { releaseCanvases } from "@/lib/releaseCanvases";
 import { renderWindowCut } from "./renderWindow";
 import { isOrchestratorTab, useContentTabsStore } from "@/stores/contentTabs";
@@ -922,6 +923,25 @@ async function rewriteMessage(
   }
 }
 
+const { closeGap, fadeOut } = useTurnDeletionMotion(
+  () => transcriptRegion.value,
+);
+
+async function deleteMessage(messageId: string): Promise<void> {
+  const sessionId = props.sessionId;
+  if (!sessionId || isRunning.value) return;
+  try {
+    await projectStore.ensureOpen(props.projectId);
+    await sessionStore.deleteTurn(sessionId, messageId, async (messageIds) => {
+      if (!isShown.value) return;
+      await fadeOut(messageIds);
+      closeGap();
+    });
+  } catch {
+    toast.error(t("project.transcript.deleteMessageFailed"));
+  }
+}
+
 /** The message whose error offers Retry, if the session stopped on one. */
 const retryMessage = computed(() =>
   props.sessionId
@@ -1364,6 +1384,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
                   :rewrite-message="
                     props.sessionId ? rewriteMessage : undefined
                   "
+                  :delete-message="props.sessionId ? deleteMessage : undefined"
                 />
               </MessageScrollerItem>
               <!-- A reply takes the typing bubble's place at once; a turn

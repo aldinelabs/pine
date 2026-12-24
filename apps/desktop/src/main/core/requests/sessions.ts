@@ -38,6 +38,7 @@ import {
   LOAD_SESSION_MESSAGES_CHANNEL,
   RENAME_SESSION_CHANNEL,
   REPLY_TITLE_SUGGESTION_CHANNEL,
+  DELETE_SESSION_TURN_CHANNEL,
   SET_REPLY_SUGGESTION_CHANNEL,
   READ_SESSION_CHANNEL,
   RESUME_SESSION_CHANNEL,
@@ -50,6 +51,7 @@ import {
   type PineSessionSummary,
   type RenameSessionResult,
   type ReplyTitleSuggestionResult,
+  type DeleteSessionTurnResult,
   type SetReplySuggestionResult,
   type ResumeSessionResult,
   type SearchAllSessionsResult,
@@ -103,6 +105,7 @@ import {
   SearchAllSessionsRequestSchema,
   SearchSessionsRequestSchema,
   RetrySessionRequestSchema,
+  DeleteSessionTurnRequestSchema,
   SessionIdRequestSchema,
   SetApprovalModeRequestSchema,
 } from "../requestSchemas";
@@ -1185,6 +1188,29 @@ export function registerSessionRequests(core: PineCore): void {
         parsed.sessionId,
       );
       return runtimes.retry(context.clientId, parsed);
+    },
+  );
+
+  core.handle(
+    DELETE_SESSION_TURN_CHANNEL,
+    async (context, request: unknown): Promise<DeleteSessionTurnResult> => {
+      const parsed = DeleteSessionTurnRequestSchema.parse(request);
+      const { projectId, sessionId } = parsed;
+      if (!(await core.assistant.isConversation(sessionId, projectId)))
+        await core.automations.claimRunSession(projectId, sessionId);
+      const session = await runtimes.deleteTurn(context.clientId, parsed);
+      // Other windows showing the conversation load it again.
+      const others = runtimes
+        .clientsOfSession(sessionId)
+        .filter((clientId) => clientId !== context.clientId);
+      if (others.length > 0)
+        core.sendSessionEvent(
+          context.clientId,
+          { type: "session-reset", sessionId, projectId },
+          others,
+        );
+      core.notifyLibraryChanged("sessions", context.clientId);
+      return { session };
     },
   );
 

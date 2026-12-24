@@ -983,6 +983,101 @@ describe("session store", () => {
     });
   });
 
+  describe("deleting a turn", () => {
+    const message = (
+      id: string,
+      role: "assistant" | "user",
+      block: object = { type: "text", text: id },
+    ) => ({
+      createdAt: "2026-10-02T00:00:00.000Z",
+      id,
+      role,
+      blocks: [block],
+    });
+    const setup = async (deleteSessionTurn: ReturnType<typeof vi.fn>) => {
+      const todos = {
+        tasks: [{ id: 1, subject: "Task", status: "pending" }],
+        nextId: 2,
+      };
+      const loadSessionMessages = vi.fn().mockResolvedValue({
+        hasMore: false,
+        messages: [
+          message("u1", "user"),
+          message("a1", "assistant"),
+          message("u2", "user"),
+          message("a2", "assistant"),
+          message("compaction-c", "assistant", {
+            type: "compaction",
+            compaction: { id: "c", status: "complete" },
+          }),
+          message("a3", "assistant"),
+          message("u3", "user"),
+          message("a4", "assistant"),
+        ],
+        todos,
+      });
+      Object.defineProperty(window, "pine", {
+        configurable: true,
+        value: {
+          deleteSessionTurn,
+          loadSessionMessages,
+          resumeSession: vi.fn().mockResolvedValue({ session }),
+        },
+      });
+      const store = useSessionStore();
+      await store.resume(PROJECT_ID, session.id);
+      return { loadSessionMessages, store };
+    };
+    const ids = (messages: readonly { id: string }[]) =>
+      messages.map(({ id }) => id);
+
+    it("drops the message and the work after it, once that has faded", async () => {
+      const deleteSessionTurn = vi.fn().mockResolvedValue({ session });
+      const { loadSessionMessages, store } = await setup(deleteSessionTurn);
+      loadSessionMessages.mockResolvedValue({
+        hasMore: false,
+        messages: [],
+        todos: { tasks: [], nextId: 1 },
+      });
+      const beforeRemoval = vi.fn((messageIds: readonly string[]) => {
+        expect(messageIds).toEqual(["u2", "a2", "a3"]);
+        expect(ids(store.messages)).toContain("u2");
+        return Promise.resolve();
+      });
+
+      await store.deleteTurn(session.id, "u2", beforeRemoval);
+
+      expect(deleteSessionTurn).toHaveBeenCalledWith({
+        projectId: PROJECT_ID,
+        sessionId: session.id,
+        target: { messageId: "u2", userMessagesAfter: 1 },
+      });
+      expect(beforeRemoval).toHaveBeenCalledOnce();
+      expect(ids(store.messages)).toEqual([
+        "u1",
+        "a1",
+        "compaction-c",
+        "u3",
+        "a4",
+      ]);
+      expect(ids(store.outlineMessages)).not.toContain("u2");
+      expect(store.todos?.tasks).toEqual([]);
+    });
+
+    it("keeps the transcript when the deletion fails", async () => {
+      const { store } = await setup(
+        vi.fn().mockRejectedValue(new Error("busy")),
+      );
+      const before = ids(store.messages);
+      const beforeRemoval = vi.fn();
+      await expect(
+        store.deleteTurn(session.id, "u2", beforeRemoval),
+      ).rejects.toThrow("busy");
+      expect(beforeRemoval).not.toHaveBeenCalled();
+      expect(ids(store.messages)).toEqual(before);
+    });
+  });
+
   it("restores the transcript when a rewrite is rejected", async () => {
     Object.defineProperty(window, "pine", {
       configurable: true,
