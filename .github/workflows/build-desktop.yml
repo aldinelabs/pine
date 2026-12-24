@@ -3,8 +3,19 @@ name: build-desktop
 on:
   # Manual runs build installers without publishing them.
   workflow_dispatch:
+    inputs:
+      arm64_on_intel:
+        description: Build the macOS arm64 installer on an Intel runner
+        required: false
+        type: boolean
+        default: false
   workflow_call:
     inputs:
+      arm64_on_intel:
+        description: Build the macOS arm64 installer on an Intel runner
+        required: false
+        type: boolean
+        default: false
       require_windows_signing:
         description: Fail when the Windows signing certificate is unavailable
         required: false
@@ -81,8 +92,9 @@ jobs:
   build-macos:
     name: Build macOS ${{ matrix.arch }}
     # x64 builds on a native Intel runner so it does not share the arm64
-    # pool's capacity.
-    runs-on: ${{ matrix.arch == 'x64' && 'macos-26-intel' || 'macos-latest' }}
+    # pool's capacity. arm64_on_intel moves arm64 there too, for when GitHub
+    # has no Apple silicon runner to give.
+    runs-on: ${{ (matrix.arch == 'x64' || inputs.arm64_on_intel) && 'macos-26-intel' || 'macos-latest' }}
     # Runs beside Check; callers that need a checked build depend on the
     # whole workflow, which still fails when Check does.
     strategy:
@@ -113,8 +125,14 @@ jobs:
           key: bun-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-${{ runner.arch }}-
 
+      # The build tools need the runner's binaries and the app needs the
+      # target's; they differ when arm64 is built on Intel.
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        env:
+          HOST_ARCH: ${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}
+        run: >-
+          bun install --frozen-lockfile
+          --cpu="$HOST_ARCH" --cpu=${{ matrix.arch }}
 
       - name: Apply release version
         if: inputs.release_version != ''
@@ -169,6 +187,12 @@ jobs:
         run: >-
           bunx electron-forge make --platform=darwin --arch=${{ matrix.arch }}
           --targets dmg
+
+      - name: Verify packaged architecture
+        run: >-
+          node apps/desktop/scripts/verify-mac-arch.mjs
+          "apps/desktop/out/Pine-darwin-${{ matrix.arch }}/Pine.app"
+          ${{ matrix.arch }}
 
       - name: Verify macOS code identity
         run: |

@@ -134,7 +134,20 @@ function injectAgentBuild(buildPath: string): void {
   });
 }
 
-function injectRuntimeDeps(buildPath: string): void {
+/**
+ * Whether a package may ship in a build for `arch`. An install that covers
+ * several architectures (packaging arm64 on an Intel Mac) also holds the
+ * build machine's own binaries, which the target cannot load.
+ */
+function supportsArch(packageDirectory: string, arch: string): boolean {
+  const manifest = JSON.parse(
+    readFileSync(path.join(packageDirectory, "package.json"), "utf8"),
+  ) as { cpu?: string | string[] };
+  const cpu = [manifest.cpu ?? []].flat();
+  return cpu.length === 0 || cpu.includes(arch);
+}
+
+function injectRuntimeDeps(buildPath: string, arch: string): void {
   const workspaceNodeModules = locateWorkspaceNodeModules();
   const runtimeDeps = collectRuntimeDeps(workspaceNodeModules, [
     ...AGENT_RUNTIME_ENTRYPOINTS,
@@ -146,6 +159,7 @@ function injectRuntimeDeps(buildPath: string): void {
     const source = path.join(workspaceNodeModules, dep);
     const target = path.join(targetNodeModules, dep);
     if (!existsSync(source) || existsSync(target)) continue;
+    if (!supportsArch(source, arch)) continue;
     cpSync(source, target, { recursive: true });
   }
 }
@@ -358,11 +372,11 @@ const config: ForgeConfig = {
         buildPath: string,
         _electronVersion: string,
         _platform: string,
-        _arch: string,
+        arch: string,
         callback: (err?: Error | null) => void,
       ) => {
         injectAgentBuild(buildPath);
-        injectRuntimeDeps(buildPath);
+        injectRuntimeDeps(buildPath, arch);
         callback();
       },
     ],

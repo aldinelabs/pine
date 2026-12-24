@@ -10,6 +10,13 @@ on:
         required: false
         type: string
         default: ""
+      arm64_on_intel:
+        description: >-
+          Build the macOS arm64 installer on an Intel runner. Use it when the
+          arm64 job fails because GitHub has no Apple silicon runner.
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -90,6 +97,7 @@ jobs:
     secrets: inherit
     with:
       require_windows_signing: false
+      arm64_on_intel: ${{ inputs.arm64_on_intel }}
       source_ref: ${{ needs.precheck.outputs.source_sha }}
       release_version: ${{ needs.precheck.outputs.version }}
 
