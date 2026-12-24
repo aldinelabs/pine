@@ -17,6 +17,7 @@ Every release section here has a matching section in the Chinese changelog.
 
 - **Slash commands**: type `/` at the start of the message box for a list of commands, and keep typing to narrow it. They cover the session (`/compact`, `/stop`, `/rename`, `/export`, `/side`), the message (`/model`, `/effort`, `/mode`, `/attach`) and the rest of Pine (`/new`, `/search`, `/skills`, `/mcp`, `/settings` and more). Most take what comes after them: `/btw` with a question asks it in a side chat right away, `/compact` with a few words says what the summary should focus on, `/new` with a message starts a session with it, `/search` with words looks for them, and `/skills`, `/mcp`, `/memory`, `/automations`, `/usage`, `/help` and `/settings` followed by a space list what you can open directly. They work on a phone too.
 - **More room for the file you are working on**: when you keep refining one file with the agent, it now widens the workbench and gives the preview its full height, then returns to your usual width when the work moves on. The window grows to make room, so the conversation is not squeezed, and other sessions keep their width; once you drag the edge yourself, the agent leaves the width alone.
+- **Open deliverables right from the list**: point at a file in the workbench’s Artifacts and an Open button appears on the right, which opens it with the system’s default application. The arrow beside it holds the other actions, starting with Show in file manager. The right-click menu now follows the same order.
 
 ### Changed
 

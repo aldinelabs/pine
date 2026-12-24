@@ -1,15 +1,12 @@
 <script setup lang="ts">
 import FirstUseHint from "@/components/help/FirstUseHint.vue";
 import {
-  AppWindowIcon,
+  ChevronDownIcon,
   ChevronRightIcon,
-  EyeIcon,
   FilesIcon,
   FolderIcon,
   FolderOpenIcon,
   HistoryIcon,
-  PencilIcon,
-  Trash2Icon,
 } from "@lucide/vue";
 import { storeToRefs } from "pinia";
 import { computed, ref, watch } from "vue";
@@ -26,12 +23,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
 import {
   ContextMenu,
   ContextMenuContent,
-  ContextMenuGroup,
-  ContextMenuItem,
-  ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import {
@@ -42,6 +37,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Empty,
   EmptyDescription,
@@ -60,6 +60,7 @@ import { useContentTabNavigation } from "@/composables/useContentTabNavigation";
 import { useListFold } from "@/composables/useListFold";
 import { useProjectFileChanges } from "@/composables/useProjectFileChanges";
 import { useArtifactChunks } from "@/composables/useSubmittedArtifacts";
+import { isWebClient } from "@/lib/clientRuntime";
 import { fileIcon } from "@/lib/fileIcon";
 import { dragFileTarget, startNativeFileDrag } from "@/lib/projectFileDrag";
 import {
@@ -87,6 +88,7 @@ import { useContentTabsStore } from "@/stores/contentTabs";
 import { useProjectStore } from "@/stores/project";
 import { useSessionStore } from "@/stores/session";
 import { useWorkbenchStore } from "@/stores/workbench";
+import WorkbenchArtifactMenuItems from "./WorkbenchArtifactMenuItems.vue";
 
 /** A listed artifact and the key its targets and removal are stored under. */
 type Artifact = SessionArtifact & { key: string };
@@ -105,6 +107,11 @@ type Row =
   | { kind: "file"; key: string; depth: number; artifact: Artifact };
 
 const { t } = useI18n();
+/** In a browser, opening a file downloads it. */
+const isWeb = isWebClient();
+const openLabel = computed(() =>
+  t(isWeb ? "common.downloadFile" : "project.files.open"),
+);
 const sessionStore = useSessionStore();
 const projectStore = useProjectStore();
 const contentTabs = useContentTabsStore();
@@ -424,6 +431,20 @@ function editableTarget(artifact: Artifact): ProjectTarget | null {
     : null;
 }
 
+/** Both of a row's menus act on its file the same way. */
+function menuActions(artifact: Artifact) {
+  return {
+    open: () => runNative(artifact, "open"),
+    reveal: () => runNative(artifact, "reveal"),
+    copyPath: () => runNative(artifact, "copy-path"),
+    preview: () => show(artifact),
+    openInTab: () => openInTab(artifact),
+    versions: () => showVersions(artifact),
+    rename: () => showDialog("rename", artifact),
+    trash: () => showDialog("trash", artifact),
+  };
+}
+
 const busy = ref(false);
 const dialog = ref<{
   mode: "rename" | "trash";
@@ -562,129 +583,135 @@ async function submitDialog(): Promise<void> {
             :key="artifact.path"
             :ref="(element) => setElement(row.renderKey, element)"
             data-testid="workbench-artifact"
+            class="artifact-row"
             :data-motion="row.motion"
             :class="row.motion && 'pointer-events-none'"
             :inert="row.motion === 'leave' || undefined"
           >
             <ContextMenu @update:open="loadMenuTarget(artifact, $event)">
               <ContextMenuTrigger as-child>
-                <SidebarMenuButton
-                  :is-active="isPreviewed(artifact)"
-                  :size="artifact.description ? 'lg' : 'default'"
-                  :class="versionCount(artifact) > 1 && 'pr-12'"
-                  :style="indent(row.depth)"
-                  :title="
-                    artifact.description
-                      ? `${displayPath(artifact)}\n${artifact.description}`
-                      : displayPath(artifact)
-                  "
-                  draggable="true"
-                  @pointerdown="prepareDrag($event, artifact)"
-                  @dragstart="startDrag($event, artifact)"
-                  @click="show(artifact)"
-                  @dblclick="openInTab(artifact)"
-                >
-                  <component
-                    :is="fileIcon(displayPath(artifact))"
-                    aria-hidden="true"
-                  />
-                  <span
-                    v-if="artifact.description"
-                    class="flex min-w-0 flex-1 flex-col"
+                <div>
+                  <SidebarMenuButton
+                    :is-active="isPreviewed(artifact)"
+                    :size="artifact.description ? 'lg' : 'default'"
+                    :class="[
+                      'artifact-row-button',
+                      versionCount(artifact) > 1 && 'pr-12',
+                    ]"
+                    :style="indent(row.depth)"
+                    :title="
+                      artifact.description
+                        ? `${displayPath(artifact)}\n${artifact.description}`
+                        : displayPath(artifact)
+                    "
+                    draggable="true"
+                    @pointerdown="prepareDrag($event, artifact)"
+                    @dragstart="startDrag($event, artifact)"
+                    @click="show(artifact)"
+                    @dblclick="openInTab(artifact)"
                   >
+                    <component
+                      :is="fileIcon(displayPath(artifact))"
+                      aria-hidden="true"
+                    />
                     <span
+                      v-if="artifact.description"
+                      class="flex min-w-0 flex-1 flex-col"
+                    >
+                      <span
+                        data-testid="workbench-artifact-name"
+                        class="truncate"
+                        >{{
+                          artifact.title ?? fileName(displayPath(artifact))
+                        }}</span
+                      >
+                      <span
+                        data-testid="workbench-artifact-description"
+                        class="truncate text-xs font-normal text-muted-foreground"
+                        >{{ artifact.description }}</span
+                      >
+                    </span>
+                    <span
+                      v-else
                       data-testid="workbench-artifact-name"
-                      class="truncate"
+                      class="min-w-0 flex-1 truncate"
                       >{{
                         artifact.title ?? fileName(displayPath(artifact))
                       }}</span
                     >
+                    <!-- Holds the actions' place, so the name ends before them. -->
                     <span
-                      data-testid="workbench-artifact-description"
-                      class="truncate text-xs font-normal text-muted-foreground"
-                      >{{ artifact.description }}</span
-                    >
-                  </span>
-                  <span
-                    v-else
-                    data-testid="workbench-artifact-name"
-                    class="min-w-0 flex-1 truncate"
-                    >{{
+                      aria-hidden="true"
+                      class="artifact-actions-space text-xs font-medium"
+                      :data-label="openLabel"
+                    />
+                  </SidebarMenuButton>
+                  <SidebarMenuBadge
+                    v-if="versionCount(artifact) > 1"
+                    data-testid="workbench-artifact-version-count"
+                    class="artifact-version-count gap-0.5 text-muted-foreground"
+                  >
+                    <HistoryIcon class="size-3" aria-hidden="true" />
+                    <span aria-hidden="true">{{ versionCount(artifact) }}</span>
+                    <span class="sr-only">{{
+                      t("project.workbench.artifacts.versions.count", {
+                        count: versionCount(artifact),
+                      })
+                    }}</span>
+                  </SidebarMenuBadge>
+                  <ButtonGroup
+                    data-testid="workbench-artifact-actions"
+                    class="artifact-actions absolute top-1/2 right-1.5 -translate-y-1/2"
+                    :aria-label="
                       artifact.title ?? fileName(displayPath(artifact))
-                    }}</span
+                    "
                   >
-                </SidebarMenuButton>
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      data-testid="workbench-artifact-open"
+                      :title="
+                        isWeb ? undefined : t('project.preview.openDefault')
+                      "
+                      @click="runNative(artifact, 'open')"
+                    >
+                      {{ openLabel }}
+                    </Button>
+                    <DropdownMenu
+                      @update:open="loadMenuTarget(artifact, $event)"
+                    >
+                      <DropdownMenuTrigger as-child>
+                        <Button
+                          size="icon-xs"
+                          variant="outline"
+                          data-testid="workbench-artifact-more"
+                          :aria-label="t('project.contentTabs.moreActions')"
+                          :title="t('project.contentTabs.moreActions')"
+                        >
+                          <ChevronDownIcon aria-hidden="true" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" class="w-56">
+                        <WorkbenchArtifactMenuItems
+                          menu="dropdown"
+                          :submitted="artifact.submitted"
+                          :editable="!busy && !!editableTarget(artifact)"
+                          v-on="menuActions(artifact)"
+                        />
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </ButtonGroup>
+                </div>
               </ContextMenuTrigger>
-              <ContextMenuContent class="w-52 [&_[data-inset]]:pl-8">
-                <ContextMenuGroup>
-                  <ContextMenuItem @select="show(artifact)">
-                    <EyeIcon aria-hidden="true" />
-                    {{ t("project.workbench.artifacts.preview") }}
-                  </ContextMenuItem>
-                  <ContextMenuItem @select="openInTab(artifact)">
-                    <AppWindowIcon aria-hidden="true" />
-                    {{ t("project.workbench.preview.openInTab") }}
-                  </ContextMenuItem>
-                  <ContextMenuItem
-                    v-if="artifact.submitted"
-                    data-testid="workbench-artifact-versions"
-                    @select="showVersions(artifact)"
-                  >
-                    <HistoryIcon aria-hidden="true" />
-                    {{ t("project.workbench.artifacts.versions.menu") }}
-                  </ContextMenuItem>
-                </ContextMenuGroup>
-                <ContextMenuSeparator />
-                <ContextMenuGroup>
-                  <ContextMenuItem inset @select="runNative(artifact, 'open')">
-                    {{ t("project.files.open") }}
-                  </ContextMenuItem>
-                  <ContextMenuItem
-                    inset
-                    @select="runNative(artifact, 'reveal')"
-                  >
-                    {{ t("project.files.reveal") }}
-                  </ContextMenuItem>
-                  <ContextMenuItem
-                    inset
-                    @select="runNative(artifact, 'copy-path')"
-                  >
-                    {{ t("project.files.copyPath") }}
-                  </ContextMenuItem>
-                </ContextMenuGroup>
-                <ContextMenuSeparator />
-                <ContextMenuGroup>
-                  <ContextMenuItem
-                    :disabled="busy || !editableTarget(artifact)"
-                    @select="showDialog('rename', artifact)"
-                  >
-                    <PencilIcon aria-hidden="true" />
-                    {{ t("project.files.rename") }}
-                  </ContextMenuItem>
-                  <ContextMenuItem
-                    variant="destructive"
-                    :disabled="busy || !editableTarget(artifact)"
-                    @select="showDialog('trash', artifact)"
-                  >
-                    <Trash2Icon aria-hidden="true" />
-                    {{ t("project.files.trash") }}
-                  </ContextMenuItem>
-                </ContextMenuGroup>
+              <ContextMenuContent class="w-56">
+                <WorkbenchArtifactMenuItems
+                  menu="context"
+                  :submitted="artifact.submitted"
+                  :editable="!busy && !!editableTarget(artifact)"
+                  v-on="menuActions(artifact)"
+                />
               </ContextMenuContent>
             </ContextMenu>
-            <SidebarMenuBadge
-              v-if="versionCount(artifact) > 1"
-              data-testid="workbench-artifact-version-count"
-              class="gap-0.5 text-muted-foreground"
-            >
-              <HistoryIcon class="size-3" aria-hidden="true" />
-              <span aria-hidden="true">{{ versionCount(artifact) }}</span>
-              <span class="sr-only">{{
-                t("project.workbench.artifacts.versions.count", {
-                  count: versionCount(artifact),
-                })
-              }}</span>
-            </SidebarMenuBadge>
           </SidebarMenuItem>
         </template>
       </template>
@@ -765,3 +792,51 @@ async function submitDialog(): Promise<void> {
     </AlertDialogContent>
   </AlertDialog>
 </template>
+
+<style scoped>
+/*
+ * A row's actions show while the pointer or keyboard focus is on the row, or
+ * while their menu is open, in place of its version count. Touch screens
+ * have no hover: there, a long press opens the same menu.
+ */
+.artifact-actions,
+.artifact-actions-space {
+  display: none;
+}
+
+@media (hover: hover) {
+  /* Stays in the tab order while it can't be seen. */
+  .artifact-actions {
+    display: flex;
+    opacity: 0;
+  }
+
+  .artifact-row:is(:hover, :has(:focus-visible), :has([aria-expanded="true"])) {
+    .artifact-actions {
+      opacity: 1;
+    }
+
+    .artifact-version-count {
+      opacity: 0;
+    }
+
+    .artifact-row-button {
+      padding-right: 0.75rem;
+      background-color: var(--sidebar-accent);
+      color: var(--sidebar-accent-foreground);
+    }
+
+    /* As wide as the buttons, less the row's own padding beside them. */
+    .artifact-actions-space {
+      display: block;
+      flex-shrink: 0;
+      visibility: hidden;
+      padding-inline-start: 2.5rem;
+    }
+
+    .artifact-actions-space::after {
+      content: attr(data-label);
+    }
+  }
+}
+</style>

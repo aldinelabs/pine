@@ -1183,9 +1183,12 @@ html.sidebar-vibrancy
   );
 }
 
+/* Joined buttons keep the corners their group gives them. */
 [data-workbench]
   [data-slot="card"]
-  :is([data-slot="button"], [data-sidebar="menu-button"]) {
+  :is([data-slot="button"], [data-sidebar="menu-button"]):not(
+    [data-slot="button-group"] > *
+  ) {
   border-radius: var(--workbench-inner-radius);
 }
 
