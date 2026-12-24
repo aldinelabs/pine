@@ -799,6 +799,9 @@ export default {
     replySuggestions: "Suggestions de réponse",
     replySuggestionsDescription:
       "Après la réponse de l'agent, propose un message suivant dans la zone de saisie ; appuyez sur Tab pour l'utiliser. Utilise le modèle d'optimisation des prompts.",
+    replySuggestionStyle: "Imiter le style de mes prompts",
+    replySuggestionStyleDescription:
+      "Rédige les suggestions de réponse à votre manière. Envoie comme référence au modèle d'optimisation des prompts un lot de vos messages courts récents, tous projets confondus, renouvelé régulièrement.",
     sidebarVibrancy: "Matériau natif de la barre latérale",
     sidebarVibrancyDescription:
       "Affiche la barre latérale avec le matériau natif de macOS",

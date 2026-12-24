@@ -3,6 +3,7 @@ import {
   COMPOSER_GLOW_PREFERENCE_KEY,
   HELP_GUIDES_PREFERENCE_KEY,
   REPLY_SUGGESTIONS_PREFERENCE_KEY,
+  REPLY_SUGGESTION_STYLE_PREFERENCE_KEY,
   SHOW_COST_PREFERENCE_KEY,
   TRANSCRIPT_MODE_PREFERENCE_KEY,
 } from "@/shared/preferenceStorage";
@@ -37,6 +38,8 @@ export const INVERT_DOCUMENTS_STORAGE_KEY = "pine.invert-documents";
 /** The light round the composer while the agent works. */
 export const COMPOSER_GLOW_STORAGE_KEY = COMPOSER_GLOW_PREFERENCE_KEY;
 export const REPLY_SUGGESTIONS_STORAGE_KEY = REPLY_SUGGESTIONS_PREFERENCE_KEY;
+export const REPLY_SUGGESTION_STYLE_STORAGE_KEY =
+  REPLY_SUGGESTION_STYLE_PREFERENCE_KEY;
 export const HELP_GUIDES_STORAGE_KEY = HELP_GUIDES_PREFERENCE_KEY;
 export const SHOW_COST_STORAGE_KEY = SHOW_COST_PREFERENCE_KEY;
 export const TRANSCRIPT_MODE_STORAGE_KEY = TRANSCRIPT_MODE_PREFERENCE_KEY;
@@ -212,6 +215,17 @@ function readStoredReplySuggestions(): boolean {
   }
 }
 
+/** Suggestions follow the user's own style unless they turned that off. */
+function readStoredReplySuggestionStyle(): boolean {
+  try {
+    return (
+      preferenceStorage.getItem(REPLY_SUGGESTION_STYLE_STORAGE_KEY) !== "false"
+    );
+  } catch {
+    return true;
+  }
+}
+
 function isMacOSPlatform(): boolean {
   return isDesktopClient() && window.pine?.platform === "darwin";
 }
@@ -227,6 +241,7 @@ export const useAppearanceStore = defineStore("appearance", () => {
   const composerGlow = ref(readStoredComposerGlow());
   const helpGuides = ref(readStoredHelpGuides());
   const replySuggestions = ref(readStoredReplySuggestions());
+  const replySuggestionStyle = ref(readStoredReplySuggestionStyle());
   const showCost = ref(readStoredShowCost());
   const transcriptMode = ref<TranscriptMode>(readStoredTranscriptMode());
   /** Whether previews that can invert their pages start inverted. */
@@ -302,6 +317,9 @@ export const useAppearanceStore = defineStore("appearance", () => {
     });
     subscribePreference(REPLY_SUGGESTIONS_STORAGE_KEY, (value) => {
       replySuggestions.value = value !== "false";
+    });
+    subscribePreference(REPLY_SUGGESTION_STYLE_STORAGE_KEY, (value) => {
+      replySuggestionStyle.value = value !== "false";
     });
     subscribePreference(SHOW_COST_STORAGE_KEY, (value) => {
       showCost.value = value !== "false";
@@ -444,6 +462,19 @@ export const useAppearanceStore = defineStore("appearance", () => {
     }
   }
 
+  function setReplySuggestionStyle(enabled: boolean): void {
+    replySuggestionStyle.value = enabled;
+
+    try {
+      preferenceStorage.setItem(
+        REPLY_SUGGESTION_STYLE_STORAGE_KEY,
+        enabled ? "true" : "false",
+      );
+    } catch {
+      // The choice still applies for this session if storage is unavailable.
+    }
+  }
+
   return {
     colorScheme,
     composerGlow,
@@ -452,6 +483,8 @@ export const useAppearanceStore = defineStore("appearance", () => {
     setHelpGuides,
     replySuggestions,
     setReplySuggestions,
+    replySuggestionStyle,
+    setReplySuggestionStyle,
     showCost,
     setShowCost,
     transcriptMode,

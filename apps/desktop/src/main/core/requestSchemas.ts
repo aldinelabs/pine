@@ -508,6 +508,7 @@ export const SuggestReplyRequestSchema = z
     context: PromptRewriteContextSchema,
     sessionId: z.string().trim().min(1).max(200).optional(),
     requestId: z.string().trim().min(1).max(64).optional(),
+    matchStyle: z.boolean().optional(),
   })
   .strict();
 export const CancelReplySuggestionRequestSchema = z

@@ -234,6 +234,7 @@ export interface AgentHost {
     agentDir: string,
     context: PromptRewriteContext,
     stream?: ReplySuggestionStreamTarget,
+    styleSamples?: string[],
   ): Promise<{ suggestions: string[] }>;
   cancelReplySuggestion(requestId: string): Promise<{ cancelled: boolean }>;
   translateLiveContext(
@@ -672,12 +673,14 @@ export class AgentProcessHost implements AgentHost {
     agentDir: string,
     context: PromptRewriteContext,
     stream?: ReplySuggestionStreamTarget,
+    styleSamples: string[] = [],
   ): Promise<{ suggestions: string[] }> {
     return this.request({
       type: "prompts:suggest-reply",
       agentDir,
       context,
       ...(stream ? { stream } : {}),
+      ...(styleSamples.length > 0 ? { styleSamples } : {}),
     });
   }
 

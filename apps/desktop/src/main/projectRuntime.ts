@@ -1458,6 +1458,7 @@ export class ProjectRuntimeRegistry {
   suggestReply(
     request: SuggestReplyRequest,
     clientId?: number,
+    styleSamples?: string[],
   ): Promise<SuggestReplyResult> {
     const { sessionId, requestId } = request;
     const stream =
@@ -1467,7 +1468,12 @@ export class ProjectRuntimeRegistry {
       this.controllerOfSession(sessionId) === clientId
         ? { sessionId, requestId }
         : undefined;
-    return this.agentHost.suggestReply(this.agentDir, request.context, stream);
+    return this.agentHost.suggestReply(
+      this.agentDir,
+      request.context,
+      stream,
+      styleSamples,
+    );
   }
 
   cancelReplySuggestion(

@@ -16,6 +16,9 @@ export const COMPOSER_GLOW_PREFERENCE_KEY = "pine.composer-glow";
 /** The composer suggesting a reply after the agent answers. */
 export const REPLY_SUGGESTIONS_PREFERENCE_KEY =
   "pine.composer-reply-suggestions";
+/** Reply suggestions written in the style of the user's own prompts. */
+export const REPLY_SUGGESTION_STYLE_PREFERENCE_KEY =
+  "pine.composer-reply-suggestion-style";
 /** The session cost beside the composer's context usage. */
 export const SHOW_COST_PREFERENCE_KEY = "pine.show-cost";
 /** How the transcript shows the agent's work: "verbose" or "standard". */
@@ -46,6 +49,7 @@ export const LAUNCH_PREFERENCE_KEYS: ReadonlySet<string> = new Set([
 export const LIVE_PREFERENCE_KEYS: ReadonlySet<string> = new Set([
   COMPOSER_GLOW_PREFERENCE_KEY,
   REPLY_SUGGESTIONS_PREFERENCE_KEY,
+  REPLY_SUGGESTION_STYLE_PREFERENCE_KEY,
   HELP_GUIDES_PREFERENCE_KEY,
   SHOW_COST_PREFERENCE_KEY,
   TRANSCRIPT_MODE_PREFERENCE_KEY,

@@ -1515,6 +1515,26 @@ describe("PinePreferencesDialog", () => {
     expect(setSidebarVibrancy).toHaveBeenCalledWith({ enabled: false });
   });
 
+  it("offers matching the prompt style while reply suggestions are on", async () => {
+    installPineApi("linux");
+    const { wrapper } = mountDialog();
+    await openSection(wrapper, "智能体");
+    const style = wrapper.get(
+      '[data-testid="pine-reply-suggestion-style-toggle"]',
+    );
+    const suggestions = wrapper.get(
+      '[data-testid="pine-reply-suggestions-toggle"]',
+    );
+
+    expect(wrapper.text()).toContain("模仿我的提示词风格");
+    expect(style.attributes("aria-checked")).toBe("true");
+    await style.trigger("click");
+    expect(style.attributes("aria-checked")).toBe("false");
+
+    await suggestions.trigger("click");
+    expect(style.attributes("disabled")).toBeDefined();
+  });
+
   it("turns the working glow off and on", async () => {
     installPineApi("linux");
     const { wrapper } = mountDialog();

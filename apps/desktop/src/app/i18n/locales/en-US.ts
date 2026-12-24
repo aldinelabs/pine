@@ -787,6 +787,9 @@ export default {
     replySuggestions: "Reply suggestions",
     replySuggestionsDescription:
       "After the agent answers, suggest a next message in the text box; press Tab to use it. Uses the prompt optimization model.",
+    replySuggestionStyle: "Match my prompt style",
+    replySuggestionStyleDescription:
+      "Write reply suggestions the way you write. Sends a batch of your recent short messages from all projects to the prompt optimization model as a reference, refreshed regularly.",
     sidebarVibrancy: "Native sidebar material",
     sidebarVibrancyDescription:
       "Render the sidebar with the native macOS sidebar material",

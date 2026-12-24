@@ -120,6 +120,7 @@ export const SETTINGS_INDEX: readonly SettingsIndexEntry[] = [
   entry("agent", "interactiveAnswers", "interactiveAnswersDescription"),
   entry("agent", "interimAnswers", "interimAnswersDescription"),
   entry("agent", "replySuggestions", "replySuggestionsDescription"),
+  entry("agent", "replySuggestionStyle", "replySuggestionStyleDescription"),
   entry("agent", "memory.title", "memory.description"),
   entry("agent", "approximateLocation", "approximateLocationDescription"),
   entry("agent", "autoApprovalStrategy", "autoApprovalHelp"),

@@ -510,6 +510,8 @@ export type AgentWorkerRequest =
       agentDir: string;
       context: PromptRewriteContext;
       stream?: ReplySuggestionStreamTarget;
+      /** The user's own recent prompts, to write the suggestion like them. */
+      styleSamples?: string[];
     }
   | {
       id: string;

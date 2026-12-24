@@ -798,6 +798,9 @@ export default {
     replySuggestions: "Sugerencias de respuesta",
     replySuggestionsDescription:
       "Cuando el agente responde, sugiere un siguiente mensaje en el cuadro de texto; pulsa Tab para usarlo. Usa el modelo de optimización de prompts.",
+    replySuggestionStyle: "Imitar el estilo de mis prompts",
+    replySuggestionStyleDescription:
+      "Redacta las sugerencias de respuesta como escribes tú. Envía como referencia al modelo de optimización de prompts un lote de tus mensajes cortos recientes de todos los proyectos, que se renueva periódicamente.",
     sidebarVibrancy: "Material nativo de la barra lateral",
     sidebarVibrancyDescription:
       "Dibuja la barra lateral con el material nativo de macOS",

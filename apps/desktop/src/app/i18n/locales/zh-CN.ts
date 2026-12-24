@@ -729,6 +729,9 @@ export default {
     replySuggestions: "回复建议",
     replySuggestionsDescription:
       "智能体回答后，在输入框中给出建议的下一条消息，按 Tab 采用。使用指令优化模型。",
+    replySuggestionStyle: "模仿我的提示词风格",
+    replySuggestionStyleDescription:
+      "让回复建议贴近你的写法。会把你在所有项目中最近发送的一批短消息一并发给指令优化模型作参考，并定期更换。",
     sidebarVibrancy: "侧栏原生材质",
     sidebarVibrancyDescription: "使用 macOS 原生侧栏材质渲染侧栏",
     modelCatalogRefresh: "模型目录",
