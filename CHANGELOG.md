@@ -11,7 +11,7 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [0.42.0] - 2026-12-23
 
-> **Highlights**: type `/` in the message box to run common actions; YOLO no longer asks about anything; Skills kept in `~/.agents/skills` now work.
+> **Highlights**: type `/` in the message box to run common actions; the agent widens the preview while you refine a file; YOLO no longer asks about anything; Skills kept in `~/.agents/skills` now work.
 
 ### Added
 
