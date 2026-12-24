@@ -288,7 +288,9 @@ function countMetrics(): Promise<CountMetrics> {
   return counted;
 }
 
-describe("ProjectTranscriptMessage streaming cost", () => {
+// Whole streams are rendered here, and nothing asserts how long that takes, so
+// a busy machine only makes these slower: far more time than Vitest's 5 s.
+describe("ProjectTranscriptMessage streaming cost", { timeout: 60_000 }, () => {
   it("[R1] re-renders only the Markdown block being written", async () => {
     const metrics = await countMetrics();
     expect(metrics.maxCharsPerFlush).toBeGreaterThan(0);
