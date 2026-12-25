@@ -9,6 +9,7 @@ import {
   fileViewerWorkers,
 } from "./vite.file-viewer-internals";
 import { vueCompiler } from "./vite.vue-compiler";
+import { evalFreeDependenciesPlugin } from "./src/build/evalFreeDependencies";
 import { flattenAncestorTestsPlugin } from "./src/build/flattenAncestorTests";
 import { markstreamWidthMediaPlugin } from "./src/build/markstreamWidthMedia";
 import { thirdPartyLicensesPlugin } from "./src/build/thirdPartyLicenses";
@@ -56,6 +57,7 @@ export default defineConfig({
       copyAssets: { baseDir: "file-viewer" },
     }),
     fileViewerWorkers(),
+    evalFreeDependenciesPlugin(),
     pineSplashLogo(),
     // The About page's open-source notice, read from node_modules per build.
     thirdPartyLicensesPlugin({
@@ -95,6 +97,8 @@ export default defineConfig({
   // Workspace packages are served as source. Left to discovery, one added
   // while the dev server runs is pre-bundled and then goes stale on edits.
   optimizeDeps: {
+    // Pre-bundling does not run the plugins above.
+    rolldownOptions: { plugins: [evalFreeDependenciesPlugin()] },
     include: [
       ...fileViewerCapabilities(),
       // The Photoshop renderer imports this UMD bundle, which only exports

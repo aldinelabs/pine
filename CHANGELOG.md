@@ -9,6 +9,10 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+### Fixed
+
+- Opening a Typst (`.typ`) file showed an endless spinner or a message that it doesn’t compile instead of the document.
+
 ## [0.42.1] - 2026-12-23
 
 ### Added
