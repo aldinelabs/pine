@@ -100,6 +100,7 @@ export default {
     installing: "正在啟動安裝程式",
     later: "稍後",
     failed: "無法安裝更新。",
+    keptDownload: "已下載的部分會保留，重試時接著下載。",
     failedShort: "更新失敗",
   },
   preferences: {

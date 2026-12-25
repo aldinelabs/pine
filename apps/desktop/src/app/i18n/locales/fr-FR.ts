@@ -107,6 +107,8 @@ export default {
     installing: "Lancement de l'installateur",
     later: "Plus tard",
     failed: "Impossible d'installer la mise à jour.",
+    keptDownload:
+      "La partie déjà téléchargée est conservée ; un nouvel essai reprendra là où il s'est arrêté.",
     failedShort: "Échec de la mise à jour",
   },
   preferences: {

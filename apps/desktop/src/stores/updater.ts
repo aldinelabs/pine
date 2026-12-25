@@ -9,6 +9,8 @@ export const useUpdaterStore = defineStore("updater", () => {
   const phase = ref<UpdatePhase>("idle");
   const update = ref<PineUpdateInfo>();
   const progress = ref(0);
+  /** Bytes of the running or interrupted download, once it has started. */
+  const downloaded = ref<{ total: number; transferred: number }>();
   const error = ref<string>();
   // Shared so the title bar notice and the first-found prompt open one dialog.
   const isDialogOpen = ref(false);
@@ -41,6 +43,7 @@ export const useUpdaterStore = defineStore("updater", () => {
           if (update.value?.version !== result.update.version) {
             phase.value = "available";
             progress.value = 0;
+            downloaded.value = undefined;
             error.value = undefined;
           }
           update.value = result.update;
@@ -84,6 +87,10 @@ export const useUpdaterStore = defineStore("updater", () => {
       if (event.type === "download-progress") {
         phase.value = "downloading";
         progress.value = event.percent;
+        downloaded.value = {
+          total: event.totalBytes,
+          transferred: event.transferredBytes,
+        };
       } else if (event.type === "download-ready") {
         phase.value = "ready";
         progress.value = 100;
@@ -100,6 +107,7 @@ export const useUpdaterStore = defineStore("updater", () => {
     if (typeof window.pine?.downloadUpdate !== "function") return;
     phase.value = "downloading";
     progress.value = 0;
+    downloaded.value = undefined;
     error.value = undefined;
     try {
       await window.pine.downloadUpdate();
@@ -125,6 +133,7 @@ export const useUpdaterStore = defineStore("updater", () => {
     check,
     checkFailed,
     download,
+    downloaded,
     error,
     initialize,
     install,

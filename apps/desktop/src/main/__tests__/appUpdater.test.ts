@@ -1,8 +1,15 @@
 import { createHash } from "node:crypto";
-import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AppUpdater,
   type AppUpdaterOptions,
@@ -95,6 +102,7 @@ describe("app updater", () => {
 
   it("reports a newer compatible release", async () => {
     const updater = new AppUpdater({
+      applyDelta: vi.fn(),
       arch: "arm64",
       currentExecutable: "/Applications/Pine.app/Contents/MacOS/Pine",
       currentVersion: "1.1.0",
@@ -108,7 +116,7 @@ describe("app updater", () => {
       manifestUrl,
       platform: "darwin",
       quit: vi.fn(),
-      tempDirectory: "/tmp",
+      workDirectory: "/nonexistent",
     });
 
     await expect(updater.check()).resolves.toEqual({
@@ -127,6 +135,7 @@ describe("app updater", () => {
       options: Partial<ConstructorParameters<typeof AppUpdater>[0]>,
     ) =>
       new AppUpdater({
+        applyDelta: vi.fn(),
         arch: "arm64",
         currentExecutable: "/Applications/Pine.app/Contents/MacOS/Pine",
         currentVersion: "1.2.0",
@@ -135,7 +144,7 @@ describe("app updater", () => {
         manifestUrl,
         platform: "darwin",
         quit: vi.fn(),
-        tempDirectory: "/tmp",
+        workDirectory: "/nonexistent",
         ...options,
       }).releasedVersion();
 
@@ -207,6 +216,7 @@ describe("app updater", () => {
       return Promise.resolve(new Response(body, { status: 200 }));
     });
     const updater = new AppUpdater({
+      applyDelta: vi.fn(),
       arch: "x64",
       currentExecutable: "C:\\Users\\pine\\AppData\\Local\\Pine\\Pine.exe",
       currentVersion: "1.1.0",
@@ -215,8 +225,8 @@ describe("app updater", () => {
       manifestUrl,
       platform: "win32",
       quit: vi.fn(),
-      tempDirectory,
       windowsUpdater,
+      workDirectory: tempDirectory,
     });
 
     await expect(updater.check()).resolves.toMatchObject({
@@ -267,6 +277,110 @@ describe("app updater", () => {
     await expect(updater.install()).rejects.toThrow(
       "No downloaded Windows update is ready",
     );
+  });
+
+  describe("with a patch", () => {
+    const patch = Buffer.from("a patch");
+    const image = Buffer.from("a whole disk image");
+    const digest = (data: Buffer) =>
+      createHash("sha256").update(data).digest("hex");
+    const root = "https://downloads.example.com/pine/releases/v1.2.0/";
+    const patched = {
+      ...manifest,
+      assets: {
+        "darwin-arm64": {
+          url: `${root}Pine-arm64.dmg`,
+          sha256: digest(image),
+          size: image.byteLength,
+        },
+      },
+      deltas: {
+        "darwin-arm64": [
+          { from: "1.0.0" },
+          {
+            from: "1.1.0",
+            installedSize: 10,
+            sha256: digest(patch),
+            size: patch.byteLength,
+            url: `${root}Pine-1.1.0-to-1.2.0-darwin-arm64.pdelta`,
+          },
+        ],
+      },
+    };
+    let workDirectory: string;
+    let requests: string[];
+
+    beforeEach(async () => {
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      workDirectory = await mkdtemp(path.join(tmpdir(), "pine-updater-"));
+      requests = [];
+    });
+    afterEach(async () => {
+      vi.restoreAllMocks();
+      await rm(workDirectory, { recursive: true });
+    });
+
+    async function download(options: Partial<AppUpdaterOptions> = {}) {
+      const updater = new AppUpdater({
+        applyDelta: ({ output }) => mkdir(output).then(() => undefined),
+        arch: "arm64",
+        currentExecutable: "/Applications/Pine.app/Contents/MacOS/Pine",
+        currentVersion: "1.1.0",
+        emit: vi.fn(),
+        fetch: (input) => {
+          const url = input instanceof URL ? input.href : (input as string);
+          if (url.includes("update.json"))
+            return Promise.resolve(Response.json(patched));
+          requests.push(path.posix.extname(url));
+          return Promise.resolve(
+            new Response(
+              new Uint8Array(url.endsWith(".pdelta") ? patch : image),
+            ),
+          );
+        },
+        manifestUrl,
+        platform: "darwin",
+        quit: vi.fn(),
+        verifyApp: () => Promise.resolve(),
+        workDirectory,
+        ...options,
+      });
+      await updater.check();
+      return updater.download();
+    }
+
+    it("downloads only the patch, and clears what older updates left", async () => {
+      await writeFile(path.join(workDirectory, "pine-1.1.5-old.dmg.part"), "");
+      await expect(download()).resolves.toEqual({ ready: true });
+      expect(requests).toEqual([".pdelta"]);
+      expect((await readdir(workDirectory)).sort()).toEqual([
+        `pine-1.2.0-${digest(patch).slice(0, 12)}.pdelta`,
+        "pine-1.2.0.app",
+      ]);
+    });
+
+    it.each<[string, Partial<AppUpdaterOptions>]>([
+      [
+        "does not fit",
+        { applyDelta: () => Promise.reject(new Error("does not fit")) },
+      ],
+      [
+        "builds an unsigned app",
+        { verifyApp: () => Promise.reject(new Error("not signed")) },
+      ],
+    ])("downloads everything when the patch %s", async (_reason, failure) => {
+      await expect(download(failure)).resolves.toEqual({ ready: true });
+      expect(requests).toEqual([".pdelta", ".dmg"]);
+      expect(await readdir(workDirectory)).not.toContain("pine-1.2.0.app");
+      // Trying again takes what is there already.
+      await download(failure);
+      expect(requests).toHaveLength(2);
+    });
+
+    it("downloads everything from a version without a patch", async () => {
+      await download({ currentVersion: "1.0.0" });
+      expect(requests).toEqual([".dmg"]);
+    });
   });
 
   it("keeps usable history entries and drops the rest", () => {
@@ -337,6 +451,7 @@ describe("app updater", () => {
       ],
     };
     const updater = new AppUpdater({
+      applyDelta: vi.fn(),
       arch: "arm64",
       currentExecutable: "/Applications/Pine.app/Contents/MacOS/Pine",
       currentVersion: "1.1.9",
@@ -349,7 +464,7 @@ describe("app updater", () => {
       manifestUrl,
       platform: "darwin",
       quit: vi.fn(),
-      tempDirectory: "/tmp",
+      workDirectory: "/nonexistent",
     });
 
     const result = await updater.check();

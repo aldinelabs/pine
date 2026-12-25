@@ -104,6 +104,8 @@ export default {
     installing: "설치 프로그램 시작 중",
     later: "나중에",
     failed: "업데이트를 설치할 수 없습니다.",
+    keptDownload:
+      "이미 다운로드한 부분은 유지되며 다시 시도하면 이어서 다운로드합니다.",
     failedShort: "업데이트 실패",
   },
   preferences: {

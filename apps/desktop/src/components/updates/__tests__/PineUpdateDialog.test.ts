@@ -74,6 +74,22 @@ describe("update dialog", () => {
     return { updater, wrapper };
   }
 
+  it("shows how much there is to download, and keeps it after a failure", async () => {
+    const { updater } = await open({});
+    updater.phase = "downloading";
+    updater.progress = 25;
+    updater.downloaded = { total: 4 * 1024 ** 2, transferred: 1024 ** 2 };
+    await flushPromises();
+    expect(document.body.textContent).toMatch(/1 MB \/ 4 MB\s*·\s*25%/);
+    updater.phase = "error";
+    await flushPromises();
+    expect(document.body.textContent).toContain("continues from there");
+    // Nothing is left to continue once the download was complete.
+    updater.progress = 100;
+    await flushPromises();
+    expect(document.body.textContent).not.toContain("continues from there");
+  });
+
   it("warns when the update is put off while Remote Control is paused", async () => {
     const { updater, wrapper } = await open({
       getRemoteControl: vi.fn().mockResolvedValue(paused),

@@ -106,6 +106,8 @@ export default {
     installing: "Iniciando el instalador",
     later: "Más tarde",
     failed: "No se pudo instalar la actualización.",
+    keptDownload:
+      "Lo que ya se descargó se conserva; al reintentarlo, la descarga continúa desde ahí.",
     failedShort: "Error al actualizar",
   },
   preferences: {

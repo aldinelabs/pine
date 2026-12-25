@@ -1,4 +1,7 @@
 {
+  "updates": {
+    "deltaFormat": 1
+  },
   "r2": {
     "enabled": true,
     "accountId": "d4f881390e201071826a3e788b050f7e",

@@ -95,6 +95,7 @@ import {
   TAKE_PENDING_PREFERENCES_SECTION_CHANNEL,
 } from "./shared/window";
 import { AppUpdater, readUpdateManifestUrl } from "./main/appUpdater";
+import { applyDeltaInWorker } from "./main/updateWorker";
 import {
   notifyPreferenceChange,
   PreferenceStore,
@@ -1218,6 +1219,8 @@ async function createAppUpdater(): Promise<AppUpdater> {
     ? await readUpdateManifestUrl(releaseConfigPath)
     : null;
   return new AppUpdater({
+    applyDelta: (request) =>
+      applyDeltaInWorker(path.join(__dirname, "updateWorker.js"), request),
     arch: process.arch,
     currentExecutable: process.execPath,
     currentVersion: app.getVersion(),
@@ -1225,8 +1228,8 @@ async function createAppUpdater(): Promise<AppUpdater> {
     manifestUrl,
     platform: process.platform,
     quit: () => app.quit(),
-    tempDirectory: app.getPath("temp"),
     windowsUpdater: process.platform === "win32" ? autoUpdater : undefined,
+    workDirectory: path.join(app.getPath("userData"), "updates"),
   });
 }
 
