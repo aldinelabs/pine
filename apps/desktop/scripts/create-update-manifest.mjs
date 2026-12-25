@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import {
   createReadStream,
+  existsSync,
   readdirSync,
   readFileSync,
   statSync,
@@ -57,6 +58,24 @@ assets["win32-x64"] = {
   url: `${publicBaseUrl}/${prefix}releases/v${version}/${windowsName}`,
 };
 
+// Patches from earlier versions; without them Pine downloads the installer.
+const deltas = {};
+const deltasDirectory = process.env.DELTAS_DIRECTORY;
+if (deltasDirectory && existsSync(deltasDirectory)) {
+  for (const name of readdirSync(deltasDirectory)) {
+    if (!/^deltas-.*\.json$/.test(name)) continue;
+    const created = JSON.parse(
+      readFileSync(path.join(deltasDirectory, name), "utf8"),
+    );
+    for (const [platform, entries] of Object.entries(created)) {
+      deltas[platform] = entries.map(({ file, ...entry }) => ({
+        ...entry,
+        url: `${publicBaseUrl}/${prefix}releases/v${version}/${file}`,
+      }));
+    }
+  }
+}
+
 const manifest = {
   schemaVersion: 1,
   version,
@@ -67,6 +86,8 @@ const manifest = {
   changelogs,
   history,
   assets,
+  // Versions before patches ignore this field.
+  deltas,
 };
 writeFileSync(
   path.join(assetsDirectory, "update.json"),

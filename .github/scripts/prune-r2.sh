@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Removes old Pine installers from R2; GitHub Releases keeps every version.
 # Keeps the newest KEEP_RELEASES folders under releases/ (always including the
-# version in latest/update.json) and, under latest/win32-x64/, the packages
-# that latest/win32-x64/RELEASES lists. Deletes nothing when either file is
+# version in latest/update.json), with the installers and the patches to that
+# version, and under latest/win32-x64/ the packages of those versions and what
+# latest/win32-x64/RELEASES lists: a slow download of the version before may
+# still be running. Deletes nothing when either file is
 # missing or unreadable, or when EXPECTED_VERSION is set and differs.
 #
 # Env: R2_ACCOUNT_ID, R2_BUCKET, R2_PREFIX (empty or ending in "/"),
@@ -63,13 +65,23 @@ for PACKAGE in $PACKAGES; do
 done
 
 KEEP=$(printf '%s\n' "$VERSIONS" | tail -n "$KEEP_RELEASES"; echo "$CURRENT")
+# Squirrel names its packages without the dots of a prerelease: 1.0.0-rc.1 is
+# Pine-1.0.0-rc1-full.nupkg.
+KEEP_PACKAGES=$(
+  printf '%s\n' "$PACKAGES"
+  for VERSION in $KEEP; do
+    CORE="${VERSION%%-*}"
+    PRERELEASE="${VERSION#"$CORE"}"
+    echo "Pine-${CORE}${PRERELEASE//./}-full.nupkg"
+  done
+)
 echo "Current version ${CURRENT}; keeping releases:" $(printf '%s\n' "$KEEP" | sort -Vu)
-echo "Keeping Windows packages:" $PACKAGES
+echo "Keeping Windows packages:" $(printf '%s\n' "$KEEP_PACKAGES" | sort -Vu)
 
 for OLD in $(printf '%s\n' "$VERSIONS" | grep -Fxv -f <(printf '%s\n' "$KEEP") || true); do
   aws s3 rm "${ROOT}releases/v${OLD}/" --endpoint-url "$ENDPOINT" \
     --recursive ${DRY_FLAG[@]+"${DRY_FLAG[@]}"}
 done
-for OLD in $(printf '%s\n' "$NUPKGS" | grep -Fxv -f <(printf '%s\n' "$PACKAGES") || true); do
+for OLD in $(printf '%s\n' "$NUPKGS" | grep -Fxv -f <(printf '%s\n' "$KEEP_PACKAGES") || true); do
   aws s3 rm "${ROOT}latest/win32-x64/${OLD}" --endpoint-url "$ENDPOINT" ${DRY_FLAG[@]+"${DRY_FLAG[@]}"}
 done

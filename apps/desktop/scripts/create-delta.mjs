@@ -72,7 +72,7 @@ function readPackage(source, folder) {
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
   })
-    .split("\n")
+    .split(/\r?\n/)
     .filter((name) => name && !name.endsWith("/"))
     .map((name) => ({
       basePath: installedPathOf(name) ?? "",
