@@ -1,5 +1,6 @@
 import { flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { compileTypst, typstErrorMessages } from "@/lib/typst";
 import TypstPreviewRenderer from "../TypstPreviewRenderer.vue";
 import { mountRenderer, stubObjectUrls } from "./visualRendererHarness";
 
@@ -69,5 +70,16 @@ describe("TypstPreviewRenderer", () => {
     expect(scrolled).toHaveBeenCalledOnce();
     await handle().revealAnnotation({ segment: "page:9" });
     expect(scrolled).toHaveBeenCalledOnce();
+  });
+
+  it("replaces the spinner with the reason when compiling fails", async () => {
+    stubObjectUrls();
+    vi.mocked(compileTypst).mockRejectedValueOnce(new Error("no compiler"));
+    vi.mocked(typstErrorMessages).mockReturnValueOnce(["no compiler"]);
+    const { wrapper } = mountRenderer(TypstPreviewRenderer, "/p/doc.typ");
+    expect(wrapper.find("[role=status]").exists()).toBe(true);
+    await flushPromises();
+    expect(wrapper.find("[role=status]").exists()).toBe(false);
+    expect(wrapper.text()).toContain("no compiler");
   });
 });

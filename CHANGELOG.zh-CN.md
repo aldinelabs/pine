@@ -8,6 +8,10 @@ English version: [CHANGELOG.md](./CHANGELOG.md).
 
 ## [Unreleased]
 
+### 修复
+
+- 打开 Typst（`.typ`）文件时，预览一直转圈或提示无法编译，看不到文档内容。
+
 ## [0.42.1] - 2026-12-23
 
 ### 新增

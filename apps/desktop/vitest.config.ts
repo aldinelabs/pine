@@ -2,6 +2,7 @@ import vue from "@vitejs/plugin-vue";
 import path from "node:path";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
+import { evalFreeDependenciesPlugin } from "./src/build/evalFreeDependencies";
 import { THIRD_PARTY_LICENSES_MODULE } from "./src/build/thirdPartyLicenses";
 import { fileViewerInternals } from "./vite.file-viewer-internals";
 import { renamePiVccRecallTool } from "./vite.pi-vcc-recall";
@@ -25,6 +26,7 @@ export default defineConfig({
     vue({ compiler: vueCompiler }),
     emptyThirdPartyLicenses(),
     renamePiVccRecallTool(),
+    evalFreeDependenciesPlugin(),
   ],
   resolve: {
     alias: {
@@ -41,6 +43,8 @@ export default defineConfig({
     },
     include: ["src/**/__tests__/**/*.test.ts"],
     setupFiles: ["src/__tests__/setup.ts"],
+    // Vite processes these so tests run them as rewritten for the app.
+    server: { deps: { inline: [/@myriaddreamin\//, /woff2-encoder/] } },
     clearMocks: true,
     restoreMocks: true,
     coverage: {
