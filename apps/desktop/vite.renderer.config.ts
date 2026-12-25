@@ -11,6 +11,7 @@ import {
 import { vueCompiler } from "./vite.vue-compiler";
 import { flattenAncestorTestsPlugin } from "./src/build/flattenAncestorTests";
 import { markstreamWidthMediaPlugin } from "./src/build/markstreamWidthMedia";
+import { sharedFileViewerAssets } from "./src/build/sharedAssets";
 import { thirdPartyLicensesPlugin } from "./src/build/thirdPartyLicenses";
 import {
   PINE_LOGO_PATH,
@@ -56,6 +57,7 @@ export default defineConfig({
       copyAssets: { baseDir: "file-viewer" },
     }),
     fileViewerWorkers(),
+    sharedFileViewerAssets(),
     pineSplashLogo(),
     // The About page's open-source notice, read from node_modules per build.
     thirdPartyLicensesPlugin({

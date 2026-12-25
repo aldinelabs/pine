@@ -15,6 +15,11 @@ import { MakerZIP } from "@electron-forge/maker-zip";
 import { MakerDeb } from "@electron-forge/maker-deb";
 import { MakerRpm } from "@electron-forge/maker-rpm";
 import { VitePlugin } from "@electron-forge/plugin-vite";
+import {
+  isOmittedFile,
+  isOmittedPackage,
+  type PackageTarget,
+} from "./src/build/packageContents";
 
 // The isolated agent process (vite.agent.config.ts) externalizes
 // @earendil-works/pi-coding-agent and @earendil-works/pi-ai so their ESM-only,
@@ -27,7 +32,11 @@ const AGENT_RUNTIME_ENTRYPOINTS = [
   "@ff-labs/fff-node",
   "@earendil-works/pi-coding-agent",
   "@earendil-works/pi-ai",
-  "pi-mcp-adapter",
+  // pi-mcp-adapter itself is bundled into the agent; these are the packages
+  // vite.agent.config.ts leaves for it to load.
+  "@napi-rs/keyring",
+  "cross-spawn",
+  "recheck",
 ] as const;
 // Packages the main process loads at runtime from their own folder (native
 // addons, a wasm file); optional per platform, so a missing one is skipped.
@@ -109,6 +118,7 @@ function collectRuntimeDeps(
       ...Object.keys(manifest.optionalDependencies ?? {}),
     ];
     for (const dep of transitive) {
+      if (isOmittedPackage(dep)) continue;
       queue.push({ name: dep, fromDirectory: packageDirectory });
     }
   }
@@ -147,7 +157,7 @@ function supportsArch(packageDirectory: string, arch: string): boolean {
   return cpu.length === 0 || cpu.includes(arch);
 }
 
-function injectRuntimeDeps(buildPath: string, arch: string): void {
+function injectRuntimeDeps(buildPath: string, target: PackageTarget): void {
   const workspaceNodeModules = locateWorkspaceNodeModules();
   const runtimeDeps = collectRuntimeDeps(workspaceNodeModules, [
     ...AGENT_RUNTIME_ENTRYPOINTS,
@@ -157,10 +167,17 @@ function injectRuntimeDeps(buildPath: string, arch: string): void {
   mkdirSync(targetNodeModules, { recursive: true });
   for (const dep of runtimeDeps) {
     const source = path.join(workspaceNodeModules, dep);
-    const target = path.join(targetNodeModules, dep);
-    if (!existsSync(source) || existsSync(target)) continue;
-    if (!supportsArch(source, arch)) continue;
-    cpSync(source, target, { recursive: true });
+    const destination = path.join(targetNodeModules, dep);
+    if (!existsSync(source) || existsSync(destination)) continue;
+    if (!supportsArch(source, target.arch)) continue;
+    cpSync(source, destination, {
+      recursive: true,
+      filter: (file) =>
+        !isOmittedFile(
+          path.relative(workspaceNodeModules, file).replaceAll(path.sep, "/"),
+          target,
+        ),
+    });
   }
 }
 
@@ -371,12 +388,12 @@ const config: ForgeConfig = {
       (
         buildPath: string,
         _electronVersion: string,
-        _platform: string,
+        platform: string,
         arch: string,
         callback: (err?: Error | null) => void,
       ) => {
         injectAgentBuild(buildPath);
-        injectRuntimeDeps(buildPath, arch);
+        injectRuntimeDeps(buildPath, { platform, arch });
         callback();
       },
     ],
@@ -418,7 +435,9 @@ const config: ForgeConfig = {
     new MakerZIP({}, ["darwin"]),
     new MakerDMG(
       {
-        format: "ULFO",
+        // LZMA: about 15% smaller than ULFO, opened by macOS 10.15 and later.
+        // appdmg takes it; the maker's own types stop at ULFO.
+        format: "ULMO" as "ULFO",
         // appdmg pairs dmg-background@2x.png with it into a Retina TIFF and
         // sizes the window to it; resources/generate-installer-art.mjs draws
         // the background around the same layout.

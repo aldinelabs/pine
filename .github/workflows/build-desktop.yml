@@ -194,6 +194,12 @@ jobs:
           "apps/desktop/out/Pine-darwin-${{ matrix.arch }}/Pine.app"
           ${{ matrix.arch }}
 
+      - name: Verify packaged contents
+        run: >-
+          node apps/desktop/scripts/verify-package.mjs
+          "apps/desktop/out/Pine-darwin-${{ matrix.arch }}/Pine.app"
+          ${{ matrix.arch }}
+
       - name: Verify macOS code identity
         run: |
           APP=$(find apps/desktop/out -type d -name 'Pine.app' -print -quit)
@@ -341,6 +347,11 @@ jobs:
             throw "The packaged Windows app did not finish its smoke test"
           }
           if ($process.ExitCode -ne 0) { throw "The packaged Windows app exited with code $($process.ExitCode)" }
+
+      - name: Verify packaged contents
+        run: >-
+          node apps/desktop/scripts/verify-package.mjs
+          apps/desktop/out/Pine-win32-x64 x64
 
       - name: Install and launch Squirrel package
         shell: pwsh
