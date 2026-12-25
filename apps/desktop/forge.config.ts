@@ -435,7 +435,9 @@ const config: ForgeConfig = {
     new MakerZIP({}, ["darwin"]),
     new MakerDMG(
       {
-        format: "ULFO",
+        // LZMA: about 15% smaller than ULFO, opened by macOS 10.15 and later.
+        // appdmg takes it; the maker's own types stop at ULFO.
+        format: "ULMO" as "ULFO",
         // appdmg pairs dmg-background@2x.png with it into a Retina TIFF and
         // sizes the window to it; resources/generate-installer-art.mjs draws
         // the background around the same layout.
