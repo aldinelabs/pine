@@ -104,6 +104,8 @@ export default {
     installing: "Starting installer",
     later: "Later",
     failed: "The update could not be installed.",
+    keptDownload:
+      "What was already downloaded is kept, so trying again continues from there.",
     failedShort: "Update failed",
   },
   preferences: {

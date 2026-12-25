@@ -106,6 +106,8 @@ export default {
     installing: "Installationsprogramm wird gestartet",
     later: "Später",
     failed: "Das Update konnte nicht installiert werden.",
+    keptDownload:
+      "Der bereits heruntergeladene Teil bleibt erhalten; ein neuer Versuch setzt dort fort.",
     failedShort: "Update fehlgeschlagen",
   },
   preferences: {

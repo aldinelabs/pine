@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
+import { formatBytes } from "@/lib/formatBytes";
 import type { RemoteStatus } from "@/shared/remoteControl";
 import { updateChangelogFor } from "@/shared/updates";
 import { useUpdaterStore } from "@/stores/updater";
@@ -24,7 +25,7 @@ import RemotePausedDialog from "./RemotePausedDialog.vue";
 const open = defineModel<boolean>("open", { default: false });
 const { locale, t } = useI18n();
 const updater = useUpdaterStore();
-const { error, phase, progress, update } = storeToRefs(updater);
+const { downloaded, error, phase, progress, update } = storeToRefs(updater);
 const isInstalling = computed(() => phase.value === "installing");
 const isDownloading = computed(() => phase.value === "downloading");
 
@@ -32,6 +33,15 @@ const isDownloading = computed(() => phase.value === "downloading");
 const downloadLabel = computed(() =>
   t(progress.value >= 100 ? "updater.preparing" : "updater.downloading"),
 );
+
+/** A patch is far smaller than the whole of Pine, so say how much it is. */
+const downloadAmount = computed(() => {
+  const amount = downloaded.value;
+  if (!amount || progress.value >= 100) return undefined;
+  return [amount.transferred, amount.total]
+    .map((bytes) => formatBytes(bytes, locale.value))
+    .join(" / ");
+});
 
 const changelog = computed(() =>
   update.value ? updateChangelogFor(update.value, locale.value) : "",
@@ -81,7 +91,10 @@ function updateAfterAll(): void {
       <div v-if="isDownloading" class="flex flex-col gap-2">
         <div class="flex items-center justify-between text-sm">
           <span>{{ downloadLabel }}</span>
-          <span class="text-muted-foreground">{{ Math.round(progress) }}%</span>
+          <span class="text-muted-foreground tabular-nums">
+            <template v-if="downloadAmount">{{ downloadAmount }} · </template
+            >{{ Math.round(progress) }}%
+          </span>
         </div>
         <Progress :model-value="progress" />
       </div>
@@ -91,6 +104,9 @@ function updateAfterAll(): void {
       </p>
       <p v-if="phase === 'error'" class="text-sm text-destructive">
         {{ t("updater.failed") }} {{ error }}
+        <template v-if="downloadAmount">
+          {{ t("updater.keptDownload") }}
+        </template>
       </p>
 
       <DialogFooter>

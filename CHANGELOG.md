@@ -9,8 +9,14 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+### Changed
+
+- **Smaller updates**: once this version is installed, updating to a later one usually downloads only what changed, a few MB instead of the whole of Pine. When a small update does not fit, for example from a much older version, Pine downloads the full version by itself. The update dialog now shows how much there is to download.
+
 ### Fixed
 
+- On a slow connection, an update failed after 30 minutes and started from zero the next time, so it might never finish. There is no time limit any more: an interrupted download continues where it stopped, even after restarting Pine.
+- On a Mac, cancelling the password prompt while installing an update left Pine closed; now the installed version opens again.
 - Opening a Typst (`.typ`) file showed an endless spinner or a message that it doesn’t compile instead of the document.
 
 ## [0.42.1] - 2026-12-23

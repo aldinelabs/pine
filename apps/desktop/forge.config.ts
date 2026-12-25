@@ -476,6 +476,10 @@ const config: ForgeConfig = {
           config: "vite.preload.config.ts",
         },
         {
+          entry: "src/updateWorker.ts",
+          config: "vite.main.config.ts",
+        },
+        {
           entry: "src/agent.ts",
           config: "vite.agent.config.ts",
         },

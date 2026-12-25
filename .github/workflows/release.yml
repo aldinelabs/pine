@@ -101,12 +101,73 @@ jobs:
       source_ref: ${{ needs.precheck.outputs.source_sha }}
       release_version: ${{ needs.precheck.outputs.version }}
 
+  # Patches that update recent versions without the full download. They only
+  # save time, so the release goes on without the ones that fail.
+  deltas:
+    name: Create ${{ matrix.platform }} patches
+    needs:
+      - precheck
+      - build
+    if: needs.precheck.outputs.r2_enabled == 'true'
+    # Reading a DMG takes macOS; the Windows package unpacks anywhere.
+    runs-on: ${{ inputs.arm64_on_intel && 'macos-26-intel' || 'macos-latest' }}
+    continue-on-error: true
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - darwin-arm64
+          - darwin-x64
+          - win32-x64
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Download new installer
+        uses: actions/download-artifact@v7
+        with:
+          name: pine-${{ matrix.platform }}-${{ needs.precheck.outputs.source_sha }}
+          path: release-assets
+
+      - name: Create patches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DELTA_PLATFORM: ${{ matrix.platform }}
+          RELEASE_VERSION: ${{ needs.precheck.outputs.version }}
+          ASSETS_DIRECTORY: release-assets
+          OUTPUT_DIRECTORY: release-deltas
+          RELEASES_FILE: ${{ runner.temp }}/releases.json
+        run: |
+          command -v zstd || brew install zstd
+          gh api --paginate --slurp \
+            "repos/${GITHUB_REPOSITORY}/releases?per_page=100" > "$RELEASES_FILE"
+          node --no-warnings apps/desktop/scripts/create-release-deltas.mjs
+
+      - name: Upload patches
+        uses: actions/upload-artifact@v6
+        with:
+          name: deltas-${{ matrix.platform }}-${{ needs.precheck.outputs.source_sha }}
+          path: release-deltas/*
+          if-no-files-found: error
+          retention-days: 14
+
   publish:
     name: Publish release
     runs-on: ubuntu-latest
     needs:
       - precheck
       - build
+      - deltas
+    if: >-
+      !cancelled() && needs.precheck.result == 'success'
+      && needs.build.result == 'success'
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -116,6 +177,14 @@ jobs:
         with:
           pattern: pine-*-${{ needs.precheck.outputs.source_sha }}
           path: release-assets
+          merge-multiple: true
+
+      - name: Download patches
+        continue-on-error: true
+        uses: actions/download-artifact@v7
+        with:
+          pattern: deltas-*-${{ needs.precheck.outputs.source_sha }}
+          path: release-deltas
           merge-multiple: true
 
       - name: Download release notes
@@ -137,6 +206,7 @@ jobs:
         env:
           ASSETS_DIRECTORY: release-assets
           CHANGELOG_FILE: release-metadata/release-changelogs.json
+          DELTAS_DIRECTORY: release-deltas
           HISTORY_FILE: release-metadata/release-history.json
           INTERNAL_VERSION: ${{ needs.precheck.outputs.short_sha }}
           R2_PREFIX: ${{ needs.precheck.outputs.r2_prefix }}
@@ -213,6 +283,18 @@ jobs:
             --endpoint-url "$ENDPOINT" --no-progress \
             --content-type text/plain \
             --cache-control "no-store,max-age=0"
+          # Beside the installers, so they are pruned together. Before
+          # update.json, which names them.
+          if compgen -G "release-deltas/*.pdelta" > /dev/null; then
+            aws s3 cp release-deltas \
+              "s3://${R2_BUCKET}/${R2_PREFIX}releases/v${VERSION}/" \
+              --recursive --exclude "*" --include "*.pdelta" \
+              --endpoint-url "$ENDPOINT" --no-progress \
+              --content-type application/octet-stream \
+              --cache-control "public,max-age=31536000,immutable"
+          else
+            echo "::warning::This release has no patches; everyone downloads the full version"
+          fi
           aws s3 cp release-assets/SHA256SUMS \
             "s3://${R2_BUCKET}/${R2_PREFIX}latest/SHA256SUMS" \
             --endpoint-url "$ENDPOINT" --no-progress \

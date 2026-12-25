@@ -2,10 +2,10 @@
 //   node scripts/verify-package.mjs <packaged app folder or Pine.app> [arch]
 //
 // Files that nothing uses (see src/build/packageContents.ts) must be absent, no
-// large file may be there twice, and the packages the app loads at runtime
-// must import inside the packaged app itself. Run it with Node 24 or later on
-// the platform the app was built for; an app for another architecture gets the
-// first two checks only.
+// large file may be there twice, Pine's own processes must be there, and the
+// packages the app loads at runtime must import inside the packaged app itself.
+// Run it with Node 24 or later on the platform the app was built for; an app
+// for another architecture skips the last check.
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -70,6 +70,11 @@ if (omittedFiles > 10)
   problems.push(`${omittedFiles - 10} more files have no use in the app`);
 for (const name of omittedPackages)
   problems.push(`the package ${name} has no use in the app`);
+
+// Pine's processes are separate entries, which a build could leave out.
+for (const entry of ["main.js", "agent.mjs", "updateWorker.js"])
+  if (!files.some(({ file }) => file === `.vite/build/${entry}`))
+    problems.push(`.vite/build/${entry} is missing`);
 
 const byHash = new Map();
 for (const { file, size, hash } of files) {

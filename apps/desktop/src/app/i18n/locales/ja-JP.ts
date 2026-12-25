@@ -105,6 +105,8 @@ export default {
     installing: "インストーラを起動中",
     later: "後で",
     failed: "アップデートをインストールできませんでした。",
+    keptDownload:
+      "ダウンロード済みの部分は保持され、再試行すると続きから再開します。",
     failedShort: "アップデートに失敗しました",
   },
   preferences: {

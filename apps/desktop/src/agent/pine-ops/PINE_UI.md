@@ -2185,9 +2185,17 @@ the user opens themselves do not pulse.
   first, each under its own version heading and date, in the interface
   language (English when that language has no notes). Clicking the update
   notice above the workbench checks again in place before opening the dialog.
-  Pine also checks for updates every two hours. While downloading, a
-  bar shows the percentage; at 100% it says "Preparing update" until the
-  update is ready to install. "Download in background" (or closing the
+  Pine also checks for updates every two hours. Pine usually downloads only
+  what changed since the installed version; when that is not possible, such as
+  from a much older version, it downloads all of Pine. While downloading, a
+  bar shows the amount and the percentage, such as "1.2 MB / 4.8 MB · 25%"; it
+  can start again with a larger amount when Pine turns to the full download. At
+  100% it says "Preparing update" until the update is ready to install. A
+  download has no time limit, reconnects by itself, and continues after Pine
+  was closed. When it fails, the dialog says that what was downloaded is kept,
+  and "Download update" continues from there. On a Mac, "Restart and install"
+  asks for the password of an administrator; when that is cancelled, the
+  installed version opens again. "Download in background" (or closing the
   dialog) then leaves the download running while the user works; the line in
   the left sidebar's footer follows it and opens the dialog again. An ongoing
   download or installation keeps its selected version. Closing it when nothing is

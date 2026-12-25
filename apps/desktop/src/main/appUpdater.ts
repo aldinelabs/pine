@@ -1,15 +1,18 @@
 import { createHash } from "node:crypto";
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
+import { createReadStream } from "node:fs";
 import {
   chmod,
   mkdir,
-  open,
+  readdir,
   readFile,
   rm,
-  unlink,
+  stat,
+  statfs,
   writeFile,
 } from "node:fs/promises";
 import path from "node:path";
+import { promisify } from "node:util";
 import type { AutoUpdater } from "electron";
 import {
   UPDATE_CHANGELOG_LOCALES,
@@ -26,6 +29,13 @@ import {
   isValidVersion,
   parseVersion,
 } from "../shared/semver";
+import type { ApplyDeltaRequest } from "./updateDelta";
+import {
+  DownloadConnectionError,
+  downloadResumable,
+  type ExpectedFile,
+} from "./updateDownload";
+import { INSTALL_HELPER } from "./updateInstallHelper";
 
 interface UpdateAsset {
   sha256: string;
@@ -33,23 +43,42 @@ interface UpdateAsset {
   url: string;
 }
 
+/** A patch that builds this release from an installed older one. */
+interface UpdateDelta extends UpdateAsset {
+  /** The version it starts from. */
+  from: string;
+  /** Bytes of the version it builds. */
+  installedSize: number;
+  /** Windows: the file name Squirrel knows the release's package by. */
+  packageName?: string;
+}
+
 interface UpdateManifest extends Omit<PineUpdateInfo, "releases"> {
   assets: Record<string, UpdateAsset>;
+  /** Per platform and architecture; versions before deltas ignore them. */
+  deltas?: Record<string, UpdateDelta[]>;
   /** Notes of earlier versions too, so a skipped range can be shown. */
   history?: PineReleaseNotes[];
   schemaVersion: 1;
 }
 
 export interface AppUpdaterOptions {
+  /** Builds an update from its patch, in a process of its own. */
+  applyDelta: (request: ApplyDeltaRequest) => Promise<void>;
   arch: NodeJS.Architecture;
   currentVersion: string;
   currentExecutable: string;
   emit: (event: PineUpdateEvent) => void;
   fetch?: typeof fetch;
+  /** Where macOS updates install; only tests install anywhere else. */
+  installPath?: string;
   manifestUrl: string | null;
   platform: NodeJS.Platform;
   quit: () => void;
-  tempDirectory: string;
+  /** Whether Pine opens again after a macOS update; it does by default. */
+  reopen?: boolean;
+  /** Throws unless the macOS app at this path is complete and signed. */
+  verifyApp?: (appPath: string) => Promise<void>;
   windowsUpdater?: Pick<
     AutoUpdater,
     | "checkForUpdates"
@@ -59,10 +88,17 @@ export interface AppUpdaterOptions {
     | "removeListener"
     | "setFeedURL"
   >;
+  /**
+   * Pine's own folder for downloads. It outlives a restart, so an unfinished
+   * download continues; what the current update does not need is removed.
+   */
+  workDirectory: string;
 }
 
 const SHA256_PATTERN = /^[a-f0-9]{64}$/;
 const MAX_INSTALLER_BYTES = 2 * 1024 * 1024 * 1024;
+const PACKAGE_NAME_PATTERN = /^[\w.+-]+-full\.nupkg$/i;
+const MACOS_INSTALL_PATH = "/Applications/Pine.app";
 
 export { compareVersions };
 
@@ -178,6 +214,71 @@ export function releasesForUpdate(
   return releases.length > 0 ? releases : undefined;
 }
 
+function parseAsset(
+  asset: Record<string, unknown>,
+  key: string,
+  manifestBase: URL,
+): UpdateAsset {
+  const url = new URL(
+    requireString(asset.url, `${key}.url`, { nonEmpty: true }),
+  );
+  if (
+    url.protocol !== "https:" ||
+    url.origin !== manifestBase.origin ||
+    !url.pathname.startsWith(manifestBase.pathname.replace(/latest\/$/, ""))
+  ) {
+    throw new Error(`Update asset ${key} must use the configured R2 origin`);
+  }
+  const sha256 = requireString(asset.sha256, `${key}.sha256`);
+  const size = asset.size;
+  if (!SHA256_PATTERN.test(sha256) || !Number.isSafeInteger(size)) {
+    throw new Error(`Update asset ${key} metadata is invalid`);
+  }
+  if ((size as number) <= 0 || (size as number) > MAX_INSTALLER_BYTES) {
+    throw new Error(`Update asset ${key} size is outside the allowed range`);
+  }
+  return { sha256, size: size as number, url: url.href };
+}
+
+/** Deltas only save time, so an unusable one is dropped rather than fatal. */
+function parseDeltas(
+  value: unknown,
+  manifestBase: URL,
+): UpdateManifest["deltas"] {
+  if (!value || typeof value !== "object") return undefined;
+  const deltas: Record<string, UpdateDelta[]> = {};
+  for (const [key, entries] of Object.entries(value)) {
+    if (!Array.isArray(entries)) continue;
+    deltas[key] = entries.flatMap((entry: unknown) => {
+      if (!entry || typeof entry !== "object") return [];
+      const raw = entry as Record<string, unknown>;
+      const { from, installedSize, packageName } = raw;
+      if (
+        typeof from !== "string" ||
+        !isValidVersion(from) ||
+        !Number.isSafeInteger(installedSize) ||
+        (packageName !== undefined &&
+          (typeof packageName !== "string" ||
+            !PACKAGE_NAME_PATTERN.test(packageName)))
+      )
+        return [];
+      try {
+        return [
+          {
+            ...parseAsset(raw, `${key} delta`, manifestBase),
+            from,
+            installedSize: installedSize as number,
+            ...(packageName ? { packageName } : {}),
+          },
+        ];
+      } catch {
+        return [];
+      }
+    });
+  }
+  return deltas;
+}
+
 export function parseUpdateManifest(
   input: unknown,
   manifestUrl: string,
@@ -219,30 +320,17 @@ export function parseUpdateManifest(
     if (!rawAsset || typeof rawAsset !== "object") {
       throw new Error(`Update asset ${key} is invalid`);
     }
-    const asset = rawAsset as Record<string, unknown>;
-    const url = new URL(
-      requireString(asset.url, `${key}.url`, { nonEmpty: true }),
+    assets[key] = parseAsset(
+      rawAsset as Record<string, unknown>,
+      key,
+      manifestBase,
     );
-    if (
-      url.protocol !== "https:" ||
-      url.origin !== manifestBase.origin ||
-      !url.pathname.startsWith(manifestBase.pathname.replace(/latest\/$/, ""))
-    ) {
-      throw new Error(`Update asset ${key} must use the configured R2 origin`);
-    }
-    const sha256 = requireString(asset.sha256, `${key}.sha256`);
-    const size = asset.size;
-    if (!SHA256_PATTERN.test(sha256) || !Number.isSafeInteger(size)) {
-      throw new Error(`Update asset ${key} metadata is invalid`);
-    }
-    if ((size as number) <= 0 || (size as number) > MAX_INSTALLER_BYTES) {
-      throw new Error(`Update asset ${key} size is outside the allowed range`);
-    }
-    assets[key] = { sha256, size: size as number, url: url.href };
   }
+  const deltas = parseDeltas(value.deltas, manifestBase);
 
   return {
     assets,
+    ...(deltas ? { deltas } : {}),
     changelog,
     ...(changelogs ? { changelogs } : {}),
     ...(history ? { history } : {}),
@@ -277,78 +365,29 @@ export async function readUpdateManifestUrl(
   }
 }
 
-const INSTALL_HELPER = `#!/bin/sh
-set -eu
-
-DMG_PATH="$1"
-PARENT_PID="$2"
-TARGET_APP="/Applications/Pine.app"
-HELPER_PATH="$0"
-WORK_DIR=$(/usr/bin/mktemp -d "/tmp/pine-update.XXXXXX")
-MOUNT_POINT="$WORK_DIR/mount"
-STAGED_APP="$WORK_DIR/Pine.app"
-APPLE_SCRIPT="$WORK_DIR/install.applescript"
-INSTALL_SCRIPT="$WORK_DIR/install.sh"
-
-cleanup() {
-  /usr/bin/hdiutil detach "$MOUNT_POINT" -quiet >/dev/null 2>&1 || true
-  /bin/rm -rf "$WORK_DIR"
-  /bin/rm -f "$DMG_PATH"
-  /bin/rm -f "$HELPER_PATH"
+async function verifySignature(appPath: string): Promise<void> {
+  await promisify(execFile)("/usr/bin/codesign", [
+    "--verify",
+    "--deep",
+    "--strict",
+    appPath,
+  ]);
 }
-trap cleanup EXIT
 
-/bin/mkdir "$MOUNT_POINT"
-/usr/bin/hdiutil attach "$DMG_PATH" -nobrowse -readonly -mountpoint "$MOUNT_POINT" -quiet
-if [ ! -d "$MOUNT_POINT/Pine.app" ]; then
-  exit 1
-fi
-/usr/bin/ditto "$MOUNT_POINT/Pine.app" "$STAGED_APP"
-/usr/bin/hdiutil detach "$MOUNT_POINT" -quiet
-
-while /bin/kill -0 "$PARENT_PID" >/dev/null 2>&1; do
-  /bin/sleep 1
-done
-
-/bin/cat > "$INSTALL_SCRIPT" <<'INSTALLSCRIPT'
-#!/bin/sh
-set -eu
-SOURCE_APP="$1"
-TARGET_APP="$2"
-BACKUP_APP="/Applications/.Pine.update-backup.app"
-if [ "$TARGET_APP" != "/Applications/Pine.app" ] || [ ! -d "$SOURCE_APP" ]; then
-  exit 1
-fi
-/bin/rm -rf "$BACKUP_APP"
-/bin/mv "$TARGET_APP" "$BACKUP_APP"
-if /usr/bin/ditto "$SOURCE_APP" "$TARGET_APP"; then
-  /usr/bin/xattr -dr com.apple.quarantine "$TARGET_APP" >/dev/null 2>&1 || true
-  /bin/rm -rf "$BACKUP_APP"
-else
-  /bin/rm -rf "$TARGET_APP"
-  /bin/mv "$BACKUP_APP" "$TARGET_APP"
-  exit 1
-fi
-INSTALLSCRIPT
-/bin/chmod 700 "$INSTALL_SCRIPT"
-
-/bin/cat > "$APPLE_SCRIPT" <<'APPLESCRIPT'
-on run argv
-  set installScript to item 1 of argv
-  set sourceApp to item 2 of argv
-  set targetApp to item 3 of argv
-  set installCommand to "/bin/sh " & quoted form of installScript & " " & quoted form of sourceApp & " " & quoted form of targetApp
-  do shell script installCommand with administrator privileges
-  do shell script "/usr/bin/open " & quoted form of targetApp
-end run
-APPLESCRIPT
-
-/usr/bin/osascript "$APPLE_SCRIPT" "$INSTALL_SCRIPT" "$STAGED_APP" "$TARGET_APP"
-`;
+async function sha1Of(file: string): Promise<string> {
+  const hash = createHash("sha1");
+  for await (const chunk of createReadStream(file) as AsyncIterable<Buffer>)
+    hash.update(chunk);
+  return hash.digest("hex");
+}
 
 export class AppUpdater {
   private readonly fetchImpl: typeof fetch;
+  /** The verified .dmg, or the Pine.app a delta built. */
   private downloadedPath: string | null = null;
+  private pendingDownload: Promise<DownloadUpdateResult> | null = null;
+  /** Deltas whose download lost its connection once already. */
+  private readonly interruptedDeltas = new Set<string>();
   private update: UpdateManifest | null = null;
   private windowsUpdateReady = false;
 
@@ -365,6 +404,8 @@ export class AppUpdater {
     const manifest = await this.readManifest(this.options.manifestUrl);
     if (compareVersions(manifest.version, this.options.currentVersion) <= 0) {
       this.update = null;
+      if (!this.pendingDownload)
+        await this.removeDownloadsExcept([]).catch(() => undefined);
       return { status: "current" };
     }
     const assetKey = `${this.options.platform}-${this.options.arch}`;
@@ -419,29 +460,55 @@ export class AppUpdater {
     return parseUpdateManifest(await response.json(), manifestUrl);
   }
 
-  async download(): Promise<DownloadUpdateResult> {
-    if (!this.update) throw new Error("No update is available");
+  download(): Promise<DownloadUpdateResult> {
+    this.pendingDownload ??= this.downloadUpdate().finally(() => {
+      this.pendingDownload = null;
+    });
+    return this.pendingDownload;
+  }
+
+  private async downloadUpdate(): Promise<DownloadUpdateResult> {
+    const { update } = this;
+    if (!update) throw new Error("No update is available");
     const asset =
-      this.update.assets[`${this.options.platform}-${this.options.arch}`];
+      update.assets[`${this.options.platform}-${this.options.arch}`];
     if (!asset) throw new Error("No compatible installer is available");
 
     if (this.options.platform === "win32") {
-      return await this.downloadWindowsUpdate();
+      await this.downloadWindowsUpdate(update);
+    } else {
+      this.downloadedPath = await this.downloadMacUpdate(update, asset);
     }
+    this.options.emit({ type: "download-ready" });
+    return { ready: true };
+  }
 
-    await mkdir(this.options.tempDirectory, { recursive: true });
-    const destination = path.join(
-      this.options.tempDirectory,
-      `pine-${this.update.version}-${asset.sha256.slice(0, 12)}.dmg`,
+  private async downloadMacUpdate(
+    update: UpdateManifest,
+    asset: UpdateAsset,
+  ): Promise<string> {
+    const { workDirectory } = this.options;
+    const image = path.join(
+      workDirectory,
+      `pine-${update.version}-${asset.sha256.slice(0, 12)}.dmg`,
     );
-    await this.downloadFile(asset.url, destination, {
+    const delta = this.findDelta(update, asset.size);
+    await this.removeDownloadsExcept([image, delta?.file]);
+
+    const installed = resolveCurrentAppPath(this.options.currentExecutable);
+    if (delta && installed) {
+      const unpacked = path.join(workDirectory, `pine-${update.version}.app`);
+      const built = await this.buildFromDelta(delta, installed, unpacked, () =>
+        (this.options.verifyApp ?? verifySignature)(unpacked),
+      );
+      if (built) return unpacked;
+    }
+    await this.downloadFile(asset.url, image, {
       algorithm: "sha256",
       digest: asset.sha256,
       size: asset.size,
     });
-    this.downloadedPath = destination;
-    this.options.emit({ type: "download-ready" });
-    return { ready: true };
+    return image;
   }
 
   async install(): Promise<InstallUpdateResult> {
@@ -455,10 +522,11 @@ export class AppUpdater {
     if (this.options.platform !== "darwin" || !this.downloadedPath) {
       throw new Error("No downloaded macOS update is ready");
     }
+    const installPath = this.options.installPath ?? MACOS_INSTALL_PATH;
     const installedPath = resolveCurrentAppPath(this.options.currentExecutable);
     if (
       installedPath === null ||
-      path.resolve(installedPath) !== "/Applications/Pine.app"
+      path.resolve(installedPath) !== path.resolve(installPath)
     ) {
       throw new Error(
         "Move Pine.app to /Applications before installing updates",
@@ -466,14 +534,20 @@ export class AppUpdater {
     }
 
     const helperPath = path.join(
-      this.options.tempDirectory,
+      this.options.workDirectory,
       `pine-update-helper-${process.pid}.sh`,
     );
     await writeFile(helperPath, INSTALL_HELPER, { mode: 0o700 });
     await chmod(helperPath, 0o700);
     const child = spawn(
       "/bin/sh",
-      [helperPath, this.downloadedPath, String(process.pid)],
+      [
+        helperPath,
+        this.downloadedPath,
+        String(process.pid),
+        installPath,
+        this.options.reopen === false ? "" : "open",
+      ],
       { detached: true, stdio: "ignore" },
     );
     child.unref();
@@ -481,76 +555,148 @@ export class AppUpdater {
     return { started: true };
   }
 
+  /** The patch from the installed version, if it beats the full download. */
+  private findDelta(
+    update: UpdateManifest,
+    fullSize: number,
+  ): (UpdateDelta & { file: string }) | undefined {
+    const { arch, currentVersion, platform, workDirectory } = this.options;
+    const delta = update.deltas?.[`${platform}-${arch}`]?.find(
+      (candidate) =>
+        candidate.from === currentVersion && candidate.size < fullSize,
+    );
+    return (
+      delta && {
+        ...delta,
+        file: path.join(
+          workDirectory,
+          `pine-${update.version}-${delta.sha256.slice(0, 12)}.pdelta`,
+        ),
+      }
+    );
+  }
+
+  /**
+   * Downloads a patch and builds `output` from it and the installed files.
+   * Answers false when that does not work out, whatever the reason: the full
+   * download follows then.
+   */
+  private async buildFromDelta(
+    delta: UpdateDelta & { file: string },
+    baseDirectory: string,
+    output: string,
+    verify: () => Promise<void>,
+  ): Promise<boolean> {
+    try {
+      const { bavail, bsize } = await statfs(this.options.workDirectory);
+      if (bavail * bsize < delta.size + delta.installedSize)
+        throw new Error("Not enough free disk space to apply the patch");
+      await this.downloadFile(delta.url, delta.file, {
+        algorithm: "sha256",
+        digest: delta.sha256,
+        size: delta.size,
+      });
+      await this.options.applyDelta({
+        baseDirectory,
+        deltaPath: delta.file,
+        output,
+      });
+      await verify();
+      return true;
+    } catch (error) {
+      await rm(output, { force: true, recursive: true }).catch(() => undefined);
+      // Offline, the full download would fail as well, or start needlessly
+      // once the connection is back. Only a patch that keeps failing is given
+      // up.
+      if (
+        error instanceof DownloadConnectionError &&
+        !this.interruptedDeltas.has(delta.sha256)
+      ) {
+        this.interruptedDeltas.add(delta.sha256);
+        throw error;
+      }
+      console.error("Updating with a patch failed; downloading all.", error);
+      return false;
+    }
+  }
+
+  /** Removes what earlier updates left in the download folder. */
+  private async removeDownloadsExcept(
+    kept: readonly (string | undefined)[],
+  ): Promise<void> {
+    const { workDirectory } = this.options;
+    await mkdir(workDirectory, { recursive: true });
+    for (const name of await readdir(workDirectory)) {
+      const file = path.join(workDirectory, name);
+      if (kept.includes(file) || kept.includes(file.replace(/\.part$/, "")))
+        continue;
+      // An installer that is just finishing may still hold a file.
+      await rm(file, { force: true, recursive: true }).catch(() => undefined);
+    }
+  }
+
   /** Downloads and verifies one file, reporting progress as it arrives. */
   private async downloadFile(
     url: string,
     destination: string,
-    expected: { algorithm: "sha1" | "sha256"; digest: string; size: number },
+    expected: ExpectedFile,
   ): Promise<void> {
-    const response = await this.fetchImpl(url, {
-      cache: "no-store",
-      redirect: "error",
-      signal: AbortSignal.timeout(30 * 60_000),
-    });
-    if (!response.ok || !response.body) {
-      throw new Error(`Update download failed with HTTP ${response.status}`);
-    }
-
-    const contentLength = Number(response.headers.get("content-length"));
-    if (
-      Number.isFinite(contentLength) &&
-      contentLength > 0 &&
-      contentLength !== expected.size
-    ) {
-      throw new Error("Update download size does not match the release");
-    }
-
-    const file = await open(destination, "w", 0o600);
-    const reader = response.body.getReader();
-    const hash = createHash(expected.algorithm);
-    let transferredBytes = 0;
-    try {
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        transferredBytes += value.byteLength;
-        if (transferredBytes > expected.size) {
-          throw new Error("Update download exceeds the release size");
-        }
-        hash.update(value);
-        await file.write(value);
+    await downloadResumable({
+      destination,
+      expected,
+      fetch: this.fetchImpl,
+      onProgress: (transferredBytes) =>
         this.options.emit({
           percent: Math.min(100, (transferredBytes / expected.size) * 100),
           totalBytes: expected.size,
           transferredBytes,
           type: "download-progress",
-        });
-      }
-    } catch (error) {
-      await unlink(destination).catch(() => undefined);
-      throw error;
-    } finally {
-      await file.close();
-    }
-
-    if (
-      transferredBytes !== expected.size ||
-      hash.digest("hex") !== expected.digest
-    ) {
-      await unlink(destination).catch(() => undefined);
-      throw new Error("Downloaded update failed its integrity check");
-    }
+        }),
+      url,
+    });
   }
 
   /**
-   * Electron's Windows updater reports no progress, so Pine downloads the
-   * package itself and has Squirrel install it from that folder.
+   * Electron's Windows updater reports no progress, so Pine puts the package
+   * in a folder itself, built from a patch or downloaded, and has Squirrel
+   * install it from there.
    */
-  private async downloadWindowsUpdate(): Promise<DownloadUpdateResult> {
+  private async downloadWindowsUpdate(update: UpdateManifest): Promise<void> {
     const updater = this.options.windowsUpdater;
-    if (!updater || !this.options.manifestUrl || !this.update) {
+    if (!updater || !this.options.manifestUrl) {
       throw new Error("Windows updates are not configured");
     }
+    const { workDirectory } = this.options;
+    const folder = path.join(workDirectory, `pine-update-${update.version}`);
+    const deltaFolder = path.join(workDirectory, "pine-update-patched");
+    const delta = this.findDelta(update, MAX_INSTALLER_BYTES);
+    await this.removeDownloadsExcept([folder, delta?.file]);
+
+    if (delta?.packageName) {
+      const { packageName } = delta;
+      const file = path.join(deltaFolder, packageName);
+      // Squirrel installs it as part of the attempt, so that a package it
+      // refuses still leads to the full download.
+      const installed = await this.buildFromDelta(
+        delta,
+        path.dirname(this.options.currentExecutable),
+        file,
+        async () => {
+          const { size } = await stat(file);
+          await writeFile(
+            path.join(deltaFolder, "RELEASES"),
+            `${await sha1Of(file)} ${packageName} ${size}`,
+          );
+          await this.runWindowsUpdater(updater, deltaFolder);
+        },
+      );
+      if (installed) {
+        this.windowsUpdateReady = true;
+        await this.removeDownloadsExcept([]);
+        return;
+      }
+    }
+
     const feedUrl = resolveWindowsFeedUrl(
       this.options.manifestUrl,
       this.options.arch,
@@ -568,42 +714,36 @@ export class AppUpdater {
       throw new Error("The Windows update feed has no compatible release");
     }
 
-    const folder = path.join(
-      this.options.tempDirectory,
-      `pine-update-${this.update.version}`,
+    await this.downloadFile(
+      new URL(release.name, feedUrl).href,
+      path.join(folder, release.name),
+      { algorithm: "sha1", digest: release.sha1, size: release.size },
     );
-    await rm(folder, { force: true, recursive: true });
-    await mkdir(folder, { recursive: true });
-    try {
-      await this.downloadFile(
-        new URL(release.name, feedUrl).href,
-        path.join(folder, release.name),
-        { algorithm: "sha1", digest: release.sha1, size: release.size },
-      );
-      await writeFile(path.join(folder, "RELEASES"), release.line);
-      await this.runWindowsUpdater(updater, folder).catch((error: unknown) => {
-        // Squirrel downloading for itself shows no progress but still updates.
-        console.error("Installing the downloaded update failed.", error);
-        return this.runWindowsUpdater(updater, feedUrl);
-      });
-    } finally {
-      await rm(folder, { force: true, recursive: true }).catch(() => undefined);
-    }
+    await writeFile(path.join(folder, "RELEASES"), release.line);
+    await this.runWindowsUpdater(updater, folder).catch((error: unknown) => {
+      // Squirrel downloading for itself shows no progress but still updates.
+      console.error("Installing the downloaded update failed.", error);
+      return this.runWindowsUpdater(updater, feedUrl);
+    });
     this.windowsUpdateReady = true;
-    this.options.emit({ type: "download-ready" });
-    return { ready: true };
+    await this.removeDownloadsExcept([]);
   }
 
-  /** Has Squirrel install what `feed`, a folder or a URL, offers. */
+  /**
+   * Has Squirrel install what `feed`, a folder or a URL, offers. Installing
+   * from a folder that takes half an hour hangs; a download may be that slow.
+   */
   private async runWindowsUpdater(
     updater: NonNullable<AppUpdaterOptions["windowsUpdater"]>,
     feed: string,
   ): Promise<void> {
     await new Promise<void>((resolve, reject) => {
-      const timeout = setTimeout(() => {
-        cleanup();
-        reject(new Error("Windows update download timed out"));
-      }, 30 * 60_000);
+      const timeout = /^https:/.test(feed)
+        ? undefined
+        : setTimeout(() => {
+            cleanup();
+            reject(new Error("Installing the Windows update timed out"));
+          }, 30 * 60_000);
       const onError = (error: Error): void => {
         cleanup();
         reject(error);
