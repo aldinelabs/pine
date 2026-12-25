@@ -1,0 +1,94 @@
+name: test-updates
+
+# Builds two versions of Pine and updates one to the other with the real
+# updater: from a patch, and from the full download across a restart. Run it
+# by hand after changing the updater or upgrading Electron. Publishes nothing.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-updates-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  OLD_VERSION: 0.0.1
+  NEW_VERSION: 0.0.2
+
+jobs:
+  test:
+    name: Update on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - windows-latest
+          - macos-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Install zstd
+        run: |
+          if ! command -v zstd; then
+            if [ "$RUNNER_OS" = Windows ]; then choco install zstandard -y; else brew install zstd; fi
+          fi
+
+      - name: Build computer-use runtime
+        run: bun run --filter @pine/computer-use-runtime build
+
+      - name: Build native addons
+        if: runner.os == 'macOS'
+        run: |
+          node apps/desktop/scripts/build-native.mjs
+          for pkg in macos-alias fs-xattr; do
+            pushd "node_modules/$pkg"
+            bunx node-gyp rebuild --python="$(command -v python3)"
+            popd
+          done
+
+      - name: Build both versions
+        run: |
+          for VERSION in "$OLD_VERSION" "$NEW_VERSION"; do
+            export VERSION
+            bun -e 'const p = "apps/desktop/package.json";
+              const j = await Bun.file(p).json();
+              j.version = process.env.VERSION;
+              await Bun.write(p, JSON.stringify(j, null, 2) + "\n");'
+            rm -rf apps/desktop/out
+            mkdir -p "packages-under-test/$VERSION"
+            if [ "$RUNNER_OS" = Windows ]; then
+              (cd apps/desktop && bunx electron-forge make --platform=win32 --arch=x64 --targets squirrel)
+              mv apps/desktop/out/make/squirrel.windows/x64/* "packages-under-test/$VERSION/"
+            else
+              (cd apps/desktop && bunx electron-forge make --platform=darwin --arch=arm64 --targets dmg)
+              mv "$(find apps/desktop/out/make -name '*.dmg' -print -quit)" "packages-under-test/$VERSION/Pine.dmg"
+            fi
+          done
+
+      - name: Update the old version to the new one
+        run: |
+          SUFFIX=""
+          if [ "$RUNNER_OS" = macOS ]; then SUFFIX=/Pine.dmg; fi
+          node --no-warnings apps/desktop/scripts/verify-update.mjs \
+            "packages-under-test/$OLD_VERSION$SUFFIX" \
+            "packages-under-test/$NEW_VERSION$SUFFIX"
