@@ -12,6 +12,7 @@ Every release section here has a matching section in the Chinese changelog.
 ### Changed
 
 - **Faster replies in conversations with many images**: Pine now makes screenshots and other PNG images smaller before sending them to the model, to a third of their size or less in conversations full of screenshots, so each step waits less for the upload. Up to 300 KB nothing is lost; larger images are sent at high quality, and always at the same dimensions. The conversation keeps the originals. This also works for existing conversations, whose next reply may take a few seconds longer to start once.
+- **The first message of a new conversation shows at once**: it appears with its animation as soon as you send it, without waiting until Pine has the new conversation ready.
 
 ### Fixed
 
