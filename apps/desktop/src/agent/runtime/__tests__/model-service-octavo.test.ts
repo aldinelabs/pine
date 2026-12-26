@@ -159,6 +159,33 @@ describe("Octavo models", () => {
     expect(await octavoModels()).toHaveLength(2);
   });
 
+  it("sends saved models to Octavo's new address before it was read again", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    await service.setOctavoAccount(ACCOUNT);
+    expect(await octavoModels()).toHaveLength(2);
+    service.dispose();
+    expect(JSON.stringify(await read("models-store.json"))).toContain(
+      `${ACCOUNT.octavoUrl}/v1`,
+    );
+    respond = () => json({}, 502);
+    service = createService();
+    const octavoUrl = "https://octavo.moved.test";
+    await service.setOctavoAccount({ ...ACCOUNT, octavoUrl });
+    const runtime = await service.getModelRuntime(agentDir);
+    const models = runtime.getModels("octavo-account");
+    expect(models.map(({ baseUrl }) => baseUrl)).toEqual([
+      `${octavoUrl}/v1`,
+      `${octavoUrl}/v1`,
+    ]);
+    requests.length = 0;
+    await runtime
+      .streamSimple(models[0], {
+        messages: [{ role: "user", content: "Hi", timestamp: 0 }],
+      })
+      .result();
+    expect(requests).toContain(`${octavoUrl}/v1/chat/completions`);
+  });
+
   it("finds models added to or removed from the plan while running", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     try {

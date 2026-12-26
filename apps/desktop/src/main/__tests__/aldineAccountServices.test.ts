@@ -5,7 +5,8 @@ describe("aldineAccountConfig", () => {
   it("reaches Aldine's own services", () => {
     expect(aldineAccountConfig({})).toEqual({
       issuer: "https://account.aldine.cn",
-      octavoUrl: "https://octavo.aldine.cn",
+      octavoUrl: "https://octavo.aldinelabs.com",
+      octavoResource: "https://octavo.aldine.cn",
     });
   });
 
@@ -18,6 +19,7 @@ describe("aldineAccountConfig", () => {
     ).toEqual({
       issuer: "http://localhost:4000",
       octavoUrl: "http://localhost:4001",
+      octavoResource: "http://localhost:4001",
     });
   });
 

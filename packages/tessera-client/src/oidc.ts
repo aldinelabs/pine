@@ -108,7 +108,7 @@ export class OidcClient {
       nonce: request.nonce,
       code_challenge: request.challenge,
       code_challenge_method: "S256",
-      resource: this.config.octavoUrl,
+      resource: this.config.octavoResource,
     };
     for (const [name, value] of Object.entries(parameters))
       url.searchParams.set(name, value);
@@ -286,7 +286,7 @@ export class OidcClient {
     const requestedAt = this.now();
     const response = await this.post(
       tokenEndpoint,
-      { ...grant, resource: this.config.octavoUrl },
+      { ...grant, resource: this.config.octavoResource },
       timeoutMs,
     );
     const body = await readJson(response);

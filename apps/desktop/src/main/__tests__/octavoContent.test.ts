@@ -16,9 +16,10 @@ const answer = (credits: string, maxAge = 300) =>
     { notes: { credits } },
     { headers: { "Cache-Control": `public, max-age=${maxAge}` } },
   );
-const start = () =>
+const start = (octavoUrl = "https://octavo.example") =>
   new OctavoContentService({
-    octavoUrl: "https://octavo.example",
+    octavoUrl,
+    octavoResource: "https://octavo.example",
     directory,
     fetch,
     onContent,
@@ -63,6 +64,17 @@ describe("OctavoContentService", () => {
     expect(await credits(second.latest("zh-CN"))).toBe("一");
     expect(await second.latest("fr-FR")).toBeUndefined();
     expect(onContent).toHaveBeenCalledTimes(2);
+  });
+
+  it("still has the last answer after Octavo moved to another address", async () => {
+    fetch.mockResolvedValueOnce(answer("One"));
+    await start().latest("en-US");
+    fetch.mockRejectedValue(new Error("offline"));
+    const moved = start("https://octavo.moved.example");
+    expect(await credits(moved.latest("en-US"))).toBe("One");
+    expect(fetch.mock.lastCall?.[0]).toMatch(
+      /^https:\/\/octavo\.moved\.example\//,
+    );
   });
 
   it("asks again soon after a failure, and keeps the last through nonsense", async () => {

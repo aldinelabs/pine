@@ -37,10 +37,11 @@ export { aldineAccountConfig } from "./aldineAccountServices";
 
 /**
  * One file per pair of services: a development build shares the installed
- * Pine's data folder and must not replace its sign-in with a local one.
+ * Pine's data folder and must not replace its sign-in with a local one. The name
+ * comes from what the tokens are for, so a sign-in outlives a new address.
  */
-export function accountFile({ issuer, octavoUrl }: TesseraConfig): string {
-  const services = createHash("sha256").update(`${issuer}\n${octavoUrl}`);
+export function accountFile({ issuer, octavoResource }: TesseraConfig): string {
+  const services = createHash("sha256").update(`${issuer}\n${octavoResource}`);
   return `aldine-account-${services.digest("hex").slice(0, 12)}`;
 }
 
@@ -49,6 +50,7 @@ const LOCK_TIMEOUT_MS = 30_000;
 
 const StoredAccountSchema = z.object({
   issuer: z.string(),
+  /** The resource, under the name it had when it was also the address. */
   octavoUrl: z.string(),
   refreshToken: z.string().min(1),
   identity: z.object({
@@ -89,7 +91,10 @@ class EncryptedAccountStore implements AccountStore {
       StoredAccountSchema.parse(
         JSON.parse(this.storage.decryptString(Buffer.from(encoded, "base64"))),
       );
-    if (issuer !== this.config.issuer || octavoUrl !== this.config.octavoUrl)
+    if (
+      issuer !== this.config.issuer ||
+      octavoUrl !== this.config.octavoResource
+    )
       throw new Error("The stored sign-in is for other services.");
     return { identity, refreshToken };
   }
@@ -102,7 +107,12 @@ class EncryptedAccountStore implements AccountStore {
 
   async write(account: StoredAccount): Promise<void> {
     this.requireEncryption();
-    const contents = JSON.stringify({ ...this.config, ...account });
+    // As every earlier Pine reads it, which may share the folder.
+    const contents = JSON.stringify({
+      issuer: this.config.issuer,
+      octavoUrl: this.config.octavoResource,
+      ...account,
+    });
     await writePrivateFile(
       this.file,
       this.storage.encryptString(contents).toString("base64"),

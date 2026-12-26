@@ -35,6 +35,7 @@ const note = (message: string) => console.log(`note  ${message}`);
 
 console.log(`Aldine Account  ${config.issuer}`);
 console.log(`Octavo          ${config.octavoUrl}`);
+console.log(`Tokens are for  ${config.octavoResource}`);
 
 const client = new OidcClient(config, fetch);
 const discovery = await client.discover().catch((error: unknown) => {

@@ -367,6 +367,7 @@ export class PineCore {
       this.account = account;
       this.octavoContent = new OctavoContentService({
         octavoUrl: accountConfig.octavoUrl,
+        octavoResource: accountConfig.octavoResource,
         directory: host.dataDirectory,
         fetch: (url, init) => host.fetch(url, init),
         onContent: (content) =>

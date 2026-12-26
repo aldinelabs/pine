@@ -87,7 +87,7 @@ export function octavoAccountProvider(
   onModelGone?: (modelId: string) => void,
 ): Provider<"openai-completions"> {
   const baseUrl = `${access.octavoUrl}/v1`;
-  return createProvider({
+  const provider = createProvider({
     id: OCTAVO_ACCOUNT_PROVIDER_ID,
     name: OCTAVO_ACCOUNT_PROVIDER_NAME,
     baseUrl,
@@ -115,6 +115,18 @@ export function octavoAccountProvider(
       );
     },
   });
+  return {
+    ...provider,
+    // Pi saves each model with the address Octavo had then. The token goes to
+    // the present one alone, so a saved model has to follow it.
+    refreshModels: async ({ stored, ...context }) => {
+      const models = stored?.models.map((model) => ({ ...model, baseUrl }));
+      await provider.refreshModels?.({
+        ...context,
+        ...(stored && models ? { stored: { ...stored, models } } : {}),
+      });
+    },
+  };
 }
 
 /** A model with what only Octavo says of it. Pi keeps and saves the extras. */
