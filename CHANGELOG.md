@@ -18,7 +18,8 @@ Every release section here has a matching section in the Chinese changelog.
 - On a slow connection, an update failed after 30 minutes and started from zero the next time, so it might never finish. There is no time limit any more: an interrupted download continues where it stopped, even after restarting Pine.
 - On a Mac, cancelling the password prompt while installing an update left Pine closed; now the installed version opens again.
 - Opening a Typst (`.typ`) file showed an endless spinner or a message that it doesn’t compile instead of the document.
-- On macOS 15 and earlier, with Pine windows of the same size on several desktops, the one in front could stand still: clicking Approve seemed to do nothing until you switched to another desktop and back.
+- On a Mac with Pine windows on several desktops, the one in front could stand still: clicking Approve seemed to do nothing until you switched to another desktop and back.
+- In dark mode, dark gray text in a PowerPoint preview turned light and all but vanished on the white slide. Text, shapes and tables now keep the colors and fonts of the file.
 
 ## [0.42.1] - 2026-12-23
 
