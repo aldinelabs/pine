@@ -8,7 +8,8 @@
     "packages/*"
   ],
   "scripts": {
-    "check": "bun run format:check && bun run lint && bun run typecheck && bun run test",
+    "check": "bun run check:static && bun run test",
+    "check:static": "bun run format:check && bun run lint && bun run typecheck",
     "dev": "bun run --filter @pine/desktop start",
     "build": "bun run --filter @pine/desktop make",
     "build:server": "bun run --filter @pine/desktop build:server",

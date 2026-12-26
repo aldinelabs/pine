@@ -12,11 +12,11 @@ on:
         default: ""
       arm64_on_intel:
         description: >-
-          Build the macOS arm64 installer on an Intel runner. Use it when the
-          arm64 job fails because GitHub has no Apple silicon runner.
+          Build the macOS arm64 installer and the patches on Intel runners.
+          GitHub often has no Apple silicon runner to give.
         required: false
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: write
@@ -110,7 +110,7 @@ jobs:
       - build
     if: needs.precheck.outputs.r2_enabled == 'true'
     # Reading a DMG takes macOS; the Windows package unpacks anywhere.
-    runs-on: ${{ inputs.arm64_on_intel && 'macos-26-intel' || 'macos-latest' }}
+    runs-on: ${{ matrix.platform == 'win32-x64' && 'ubuntu-latest' || inputs.arm64_on_intel && 'macos-26-intel' || 'macos-latest' }}
     continue-on-error: true
     timeout-minutes: 60
     strategy:

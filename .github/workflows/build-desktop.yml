@@ -8,14 +8,14 @@ on:
         description: Build the macOS arm64 installer on an Intel runner
         required: false
         type: boolean
-        default: false
+        default: true
   workflow_call:
     inputs:
       arm64_on_intel:
         description: Build the macOS arm64 installer on an Intel runner
         required: false
         type: boolean
-        default: false
+        default: true
       require_windows_signing:
         description: Fail when the Windows signing certificate is unavailable
         required: false
@@ -49,7 +49,16 @@ concurrency:
 
 jobs:
   check:
-    name: Check
+    name: Check (${{ matrix.part }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # Together these are `bun run check`.
+        include:
+          - part: static
+            script: check:static
+          - part: tests
+            script: test
     # Pinned: the sandbox tests need nested user namespaces, which Ubuntu 26.04
     # (the ubuntu-latest image) still blocks after the AppArmor sysctls below.
     runs-on: ubuntu-24.04
@@ -81,19 +90,21 @@ jobs:
       # The Linux sandbox tests need bubblewrap, socat and ripgrep, and
       # Ubuntu 24.04 blocks the unprivileged user namespaces bubblewrap uses.
       - name: Install Linux sandbox dependencies
+        if: matrix.part == 'tests'
         run: |
           sudo apt-get update
           sudo apt-get install -y bubblewrap socat ripgrep
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
       - name: Run checks
-        run: bun run check
+        run: bun run ${{ matrix.script }}
 
   build-macos:
     name: Build macOS ${{ matrix.arch }}
-    # x64 builds on a native Intel runner so it does not share the arm64
-    # pool's capacity. arm64_on_intel moves arm64 there too, for when GitHub
-    # has no Apple silicon runner to give.
+    # Both build on Intel runners by default: GitHub often has no Apple silicon
+    # runner to give, and a job that waits too long is cancelled. An Intel
+    # runner cannot start the arm64 app, so check that installer on a Mac with
+    # Apple silicon after a release (docs/release.md).
     runs-on: ${{ (matrix.arch == 'x64' || inputs.arm64_on_intel) && 'macos-26-intel' || 'macos-latest' }}
     # Runs beside Check; callers that need a checked build depend on the
     # whole workflow, which still fails when Check does.
@@ -118,7 +129,10 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
 
+      # Not on Intel runners: unpacking the cache there takes longer than a
+      # fresh install.
       - name: Cache Bun packages
+        if: runner.arch == 'ARM64'
         uses: actions/cache@v6
         with:
           path: ~/.bun/install/cache
@@ -146,8 +160,6 @@ jobs:
           await Bun.write(p, JSON.stringify(j, null, 2) + "\n");
           console.log("apps/desktop version set to " + j.version)'
 
-      # The helper only changes with its vendored source, so reuse the built
-      # output instead of compiling it on every run.
       # Once a month from the network: db-ip.com slows down repeated downloads.
       - name: Get month
         id: month
@@ -161,6 +173,8 @@ jobs:
           key: geoip-${{ steps.month.outputs.month }}
           enableCrossOsArchive: true
 
+      # The helper only changes with its vendored source, so reuse the built
+      # output instead of compiling it on every run.
       - name: Restore computer-use runtime
         id: computer-use-cache
         uses: actions/cache@v6
@@ -174,16 +188,58 @@ jobs:
           PINE_COMPUTER_USE_ARCH: ${{ matrix.arch }}
         run: bun run --filter @pine/computer-use-runtime build
 
+      # Universal binaries, so both architectures share them. They only change
+      # with their source and the script that builds them.
+      - name: Restore native addons
+        id: native-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: apps/desktop/native/*/build
+          key: native-addons-${{ hashFiles('apps/desktop/native/**', '!apps/desktop/native/live-context/bench/**', 'apps/desktop/scripts/build-native.mjs') }}
+
       # The speaker-label models are bundled; build-native.mjs fetches them
       # (pinned by SHA-256) only when this cache misses or no longer matches.
       - name: Restore Live Context speaker models
+        if: steps.native-cache.outputs.cache-hit != 'true'
         uses: actions/cache@v6
         with:
           path: apps/desktop/native/live-context/build/live-context-models
           key: live-context-models-${{ hashFiles('apps/desktop/native/live-context/speaker-models.json') }}
 
+      # The script rebuilds what is older than its source, and the checkout has
+      # just written the source. With everything restored it only checks the
+      # models.
       - name: Build native addons
-        run: node apps/desktop/scripts/build-native.mjs
+        env:
+          RESTORED: ${{ steps.native-cache.outputs.cache-hit }}
+        run: |
+          if [ "$RESTORED" = true ]; then
+            touch apps/desktop/native/*/build/*.node \
+              apps/desktop/native/live-context/build/pine-live-context
+          fi
+          node apps/desktop/scripts/build-native.mjs
+
+      # The script goes on without the Live Context parts it cannot build or
+      # download; such a result must not be reused.
+      - name: Check native addons are complete
+        id: native
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        run: |
+          cd apps/desktop/native/live-context/build
+          if [ -x pine-live-context ] && [ -f live-context-lib/.sha256 ] \
+            && [ -n "$(find live-context-models -name '*.onnx' -print -quit)" ]; then
+            echo "complete=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Live Context is incomplete in this build"
+          fi
+
+      - name: Cache native addons
+        if: steps.native.outputs.complete == 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: apps/desktop/native/*/build
+          key: ${{ steps.native-cache.outputs.cache-primary-key }}
 
       # MakerDMG -> electron-installer-dmg -> appdmg uses host-side native
       # addons which Bun does not compile automatically for this tool chain.
