@@ -9,6 +9,15 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.43.2] - 2026-12-26
+
+### Changed
+
+- **WeChat remote is no longer experimental**: the “Experimental” label is gone from Settings and from the replies in WeChat. It works as before.
+- **Pine follows the system proxy by default**: until now, model requests ignored the system proxy unless you entered one in Pine. “Proxy” in Settings now lets you follow the system, set a proxy manually, or use none. Following the system supports PAC files, exceptions and SOCKS5, and picks up changes without a restart. If the proxy switch was on, Pine keeps using the address you entered; if it was off, Pine now follows the system.
+- **See what the week was used for in the usage bar**: the weekly usage bar in Settings › Octavo is coloured by kind of use, and pointing at a segment shows its percentage of the weekly allowance. Below 10% the bar is not divided, and pointing at it lists every kind.
+- Octavo has a new address, octavo.aldinelabs.com. You don’t need to sign in again. If your network only allows certain addresses, add this one.
+
 ## [0.43.1] - 2026-12-26
 
 ### Fixed
