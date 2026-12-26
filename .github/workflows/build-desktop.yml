@@ -148,6 +148,19 @@ jobs:
 
       # The helper only changes with its vendored source, so reuse the built
       # output instead of compiling it on every run.
+      # Once a month from the network: db-ip.com slows down repeated downloads.
+      - name: Get month
+        id: month
+        shell: bash
+        run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache GeoIP database
+        uses: actions/cache@v6
+        with:
+          path: apps/desktop/resources/geoip/dbip-city-lite.mmdb.gz
+          key: geoip-${{ steps.month.outputs.month }}
+          enableCrossOsArchive: true
+
       - name: Restore computer-use runtime
         id: computer-use-cache
         uses: actions/cache@v6
@@ -288,6 +301,19 @@ jobs:
           j.version = process.env.RELEASE_VERSION;
           await Bun.write(p, JSON.stringify(j, null, 2) + "\n");
           console.log("apps/desktop version set to " + j.version)'
+
+      # Once a month from the network: db-ip.com slows down repeated downloads.
+      - name: Get month
+        id: month
+        shell: bash
+        run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache GeoIP database
+        uses: actions/cache@v6
+        with:
+          path: apps/desktop/resources/geoip/dbip-city-lite.mmdb.gz
+          key: geoip-${{ steps.month.outputs.month }}
+          enableCrossOsArchive: true
 
       - name: Restore computer-use runtime
         id: computer-use-cache

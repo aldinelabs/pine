@@ -20,7 +20,6 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
-  readFileSync,
   readlinkSync,
   realpathSync,
   rmSync,
@@ -33,6 +32,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { sha256Of } from "../src/build/createDelta.ts";
+import { unpackZip } from "./zip.mjs";
 
 const isWindows = process.platform === "win32";
 const [oldSource, newSource] = process.argv
@@ -222,6 +222,24 @@ const manifest = {
   schemaVersion: 1,
   version: created.to,
 };
+/** Sends a file from `start` on, in pieces small enough to stop within it. */
+async function send(file, start, size, response) {
+  const highWaterMark = Math.min(64 * 1024, Math.ceil(budget / 2));
+  let sent = 0;
+  for await (const chunk of createReadStream(file, { highWaterMark, start })) {
+    await new Promise((resolve) => response.write(chunk, resolve));
+    if (response.destroyed) return;
+    sent += chunk.length;
+    onBytes(file, start + sent);
+    if (sent >= budget && start + sent < size) {
+      // What was sent has to arrive before the connection drops.
+      await sleep(50);
+      response.destroy();
+      return;
+    }
+  }
+  response.end();
+}
 const server = createServer((request, response) => {
   const { pathname } = new URL(request.url, "http://localhost");
   if (pathname === "/pine/latest/update.json") {
@@ -244,19 +262,7 @@ const server = createServer((request, response) => {
       ? { "content-range": `bytes ${start}-${size - 1}/${size}` }
       : {}),
   });
-  let sent = 0;
-  const stream = createReadStream(file, { start });
-  stream.on("data", (chunk) => {
-    sent += chunk.length;
-    onBytes(file, start + sent);
-    if (sent >= budget && start + sent < size) {
-      stream.destroy();
-      response.destroy();
-    }
-  });
-  stream.on("error", () => response.destroy());
-  response.on("error", () => stream.destroy());
-  stream.pipe(response);
+  void send(file, start, size, response).catch(() => response.destroy());
 });
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
@@ -454,7 +460,7 @@ for (const name of readdirSync(from, { recursive: true })) {
 
   log("1. an update from the patch, over a connection that keeps dropping");
   let executable = await installOld();
-  budget = Math.max(64 * 1024, Math.ceil(created.size / 4));
+  budget = Math.ceil(created.size / 4);
   await runUpdater(executable).exited;
   console.log(output.trim());
   check(output.includes("READY"), "the update was downloaded");
@@ -488,7 +494,10 @@ for (const name of readdirSync(from, { recursive: true })) {
   await runUpdater(executable).exited;
   console.log(output.trim());
   check(output.includes("READY"), "the update was downloaded");
-  const full = requests.slice(before).filter((request) => !isPatch(request));
+  // Windows also reads the small RELEASES file first.
+  const full = requests
+    .slice(before)
+    .filter((request) => request.file === newPackage);
   check(
     full.length > 0 && full[0].start > fullSize / 3,
     `the full download went on from byte ${full[0]?.start}`,
@@ -529,6 +538,6 @@ for (const name of readdirSync(from, { recursive: true })) {
 
 function unzip(source, folder) {
   mkdirSync(folder);
-  execFileSync("unzip", ["-qq", source, "-d", folder]);
+  unpackZip(source, folder);
   return folder;
 }
