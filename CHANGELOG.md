@@ -9,16 +9,13 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
-### Changed
-
-- **Faster replies in conversations with many images**: Pine now makes screenshots and other PNG images smaller before sending them to the model, to a third of their size or less in conversations full of screenshots, so each step waits less for the upload. Up to 300 KB nothing is lost; larger images are sent at high quality, and always at the same dimensions. The conversation keeps the originals. This also works for existing conversations, whose next reply may take a few seconds longer to start once.
-- **The first message of a new conversation shows at once**: it appears with its animation as soon as you send it, without waiting until Pine has the new conversation ready.
+## [0.43.1] - 2026-12-26
 
 ### Fixed
 
-- A conversation with many screenshots could grow past the size a model’s service accepts, and every further message failed. It now takes far more images to get there.
-- After the first message of a new conversation on Octavo, the view stayed blank for a varying time, up to 3 seconds on a slow connection, and the reply started later as well. That wait is gone.
-- Right after signing in to an Aldine Account, Octavo's model list was occasionally empty, and the first message then failed with "No API key found for the selected model". Pine now reads the list again.
+- Conversations with many screenshots and images became slower and slower, with a long wait before each step, and failed to send once they were larger than a model’s service accepts. Pine now compresses images before sending them, which usually leaves 20 to 40 percent of the size. Their dimensions stay the same and the conversation keeps the originals. It works for existing conversations too; only the first reply after the update may start a few seconds later.
+- After the first message of a new conversation on Octavo, the view stayed blank for a varying time, up to 3 seconds on a slow connection, and the reply started later as well. The message now shows at once with its animation, and nothing holds the reply up.
+- Right after signing in to an Aldine Account, Octavo’s model list was occasionally empty, and the first message then failed with “No API key found for the selected model”. Pine now reads the list again.
 - When the first message of a new conversation could not be sent and you had opened another new conversation meanwhile, the text you wrote was lost. It now stays in its own tab.
 
 ## [0.43.0] - 2026-12-26
