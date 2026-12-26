@@ -1,3 +1,4 @@
+import { gunzipSync } from "node:zlib";
 import { createHash, randomUUID } from "node:crypto";
 import {
   createServer,
@@ -495,7 +496,10 @@ function send(response: ServerResponse, answer: Answer): void {
 async function readBody(request: IncomingMessage): Promise<string> {
   const chunks: Buffer[] = [];
   for await (const chunk of request) chunks.push(chunk as Buffer);
-  return Buffer.concat(chunks).toString("utf8");
+  const body = Buffer.concat(chunks);
+  return (
+    request.headers["content-encoding"] === "gzip" ? gunzipSync(body) : body
+  ).toString("utf8");
 }
 
 async function readForm(
