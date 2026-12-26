@@ -8,6 +8,7 @@
 // need macOS.
 import { execFile, execFileSync } from "node:child_process";
 import {
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -30,6 +31,7 @@ import {
   DELTA_FORMAT,
   DELTA_WINDOW_LOG,
 } from "../src/main/updateDelta.ts";
+import { listZip, testZip, unpackZip } from "./zip.mjs";
 
 const LEVEL = process.env.DELTA_LEVEL ?? "12";
 const [oldSource, newSource, output, option] = process.argv.slice(2);
@@ -46,7 +48,7 @@ function unpack(source, name) {
   const folder = path.join(work, name);
   mkdirSync(folder);
   if (source.endsWith(".nupkg")) {
-    execFileSync("unzip", ["-qq", source, "-d", folder]);
+    unpackZip(source, folder);
     return folder;
   }
   const mount = path.join(work, `${name}-mount`);
@@ -68,19 +70,13 @@ function unpack(source, name) {
 
 /** The package's files in their order; the names stay as they are encoded. */
 function readPackage(source, folder) {
-  return execFileSync("unzip", ["-Z1", source], {
-    encoding: "utf8",
-    maxBuffer: 64 * 1024 * 1024,
-  })
-    .split(/\r?\n/)
-    .filter((name) => name && !name.endsWith("/"))
-    .map((name) => ({
-      basePath: installedPathOf(name) ?? "",
-      file: path.join(folder, name),
-      mode: 0o644,
-      path: name,
-      type: "file",
-    }));
+  return listZip(source).map((name) => ({
+    basePath: installedPathOf(name) ?? "",
+    file: path.join(folder, name),
+    mode: 0o644,
+    path: name,
+    type: "file",
+  }));
 }
 
 function describe(source, name) {
@@ -186,12 +182,12 @@ try {
         const decoded = path.join(installed, name);
         if (decoded === file) continue;
         mkdirSync(path.dirname(decoded), { recursive: true });
-        execFileSync("cp", [file, decoded]);
+        copyFileSync(file, decoded);
       }
     } else if (!existsSync(installed)) installed = path.resolve(oldSource);
     const built = path.join(work, base.isPackage ? "built.nupkg" : "Pine.app");
     applyDelta({ baseDirectory: installed, deltaPath: output, output: built });
-    if (base.isPackage) execFileSync("unzip", ["-tqq", built]);
+    if (base.isPackage) testZip(built);
     else
       execFileSync("codesign", ["--verify", "--deep", "--strict", built], {
         stdio: "inherit",

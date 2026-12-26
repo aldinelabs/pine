@@ -20,7 +20,6 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
-  readFileSync,
   readlinkSync,
   realpathSync,
   rmSync,
@@ -33,6 +32,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { sha256Of } from "../src/build/createDelta.ts";
+import { unpackZip } from "./zip.mjs";
 
 const isWindows = process.platform === "win32";
 const [oldSource, newSource] = process.argv
@@ -529,6 +529,6 @@ for (const name of readdirSync(from, { recursive: true })) {
 
 function unzip(source, folder) {
   mkdirSync(folder);
-  execFileSync("unzip", ["-qq", source, "-d", folder]);
+  unpackZip(source, folder);
   return folder;
 }
