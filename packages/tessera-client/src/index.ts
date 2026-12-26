@@ -28,6 +28,12 @@ export {
 export type { CallbackPage, CallbackPages } from "./loopback";
 export { OidcClient, type AccountIdentity } from "./oidc";
 export {
+  CLIENT_VERSION_HEADER,
+  OCTAVO_NOTICE_HEADER,
+  parseOctavoNotice,
+  type OctavoNotice,
+} from "./notice";
+export {
   createOctavoFetch,
   OCTAVO_SESSION_HEADER,
   OctavoClient,

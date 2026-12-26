@@ -9,6 +9,10 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+### Added
+
+- **Service notices from Octavo**: Pine now tells you when Octavo is under maintenance or has trouble. Most messages show above the composer in conversations on Octavo’s models, important ones open as a dialog. “Got it” hides a message for good, and it also goes by itself once the maintenance is over.
+
 ### Changed
 
 - **Smaller updates**: once this version is installed, updating to a later one usually downloads only what changed, a few MB instead of the whole of Pine. When a small update does not fit, for example from a much older version, Pine downloads the full version by itself. The update dialog now shows how much there is to download.

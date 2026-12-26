@@ -414,6 +414,7 @@ import {
 import type { WebServiceCredential } from "../shared/webService";
 import { effectiveDecisionsSettings } from "../shared/decisionsModel";
 import type { OctavoAccountAccess, OctavoAccountModel } from "./octavoAccount";
+import { PINE_VERSION } from "./clientIdentity";
 import { OctavoConnection } from "./octavoConnection";
 import {
   OctavoPlan,
@@ -3405,7 +3406,7 @@ export class PineAgentRuntime {
   async setOctavoAccount(
     account: OctavoAccountConnection | undefined,
   ): Promise<{ updated: boolean }> {
-    const { requestAccessToken } = this.options;
+    const { requestAccessToken, onOctavoNotice } = this.options;
     this.octavoAccount?.connection?.close();
     this.octavoAccount =
       account && requestAccessToken
@@ -3413,6 +3414,8 @@ export class PineAgentRuntime {
             ...account,
             accessToken: requestAccessToken,
             connection: new OctavoConnection(account.octavoUrl),
+            version: PINE_VERSION,
+            ...(onOctavoNotice ? { onNotice: onOctavoNotice } : {}),
           }
         : undefined;
     if (this.octavoAccount) {

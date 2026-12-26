@@ -330,6 +330,49 @@ describe("an Aldine Account in Pine", () => {
     expect(await status()).toEqual(changed);
   });
 
+  it("tells the windows what Octavo says about itself, whoever asked it", async () => {
+    await startPine();
+    await signIn();
+    await octavoModels();
+    /** Says it in every reply to requests for one path. */
+    const say = (path: string, id: string | undefined, body: unknown) => {
+      const notice = {
+        id,
+        type: "banner",
+        level: "warning",
+        text: { "en-US": "Maintenance" },
+      };
+      const header = Buffer.from(JSON.stringify(notice)).toString("base64url");
+      tessera.behavior.octavo = (request) =>
+        request.path.startsWith(path)
+          ? { body, ...(id ? { headers: { "x-octavo-notice": header } } : {}) }
+          : undefined;
+    };
+    const shown = async () => (await status()).notice?.id;
+
+    // Asked by the main process.
+    say("/v1/usage", "n1", tessera.behavior.usage);
+    toWindows = [];
+    await invoke(aldine.GET_ALDINE_ACCOUNT_USAGE_CHANNEL);
+    expect(await shown()).toBe("n1");
+    await invoke(aldine.GET_ALDINE_ACCOUNT_USAGE_CHANNEL);
+    // Said again, it is no news.
+    expect(toWindows).toMatchObject([{ notice: { id: "n1" } }]);
+    expect(
+      tessera.requests.find(({ path }) => path === "/v1/usage")?.headers,
+    ).toHaveProperty("x-pine-version");
+
+    // Asked by the agent process.
+    say("/v1/models", "n2", { object: "list", data: tessera.behavior.models });
+    await core?.runtimes.refreshModelCatalog();
+    await vi.waitFor(async () => expect(await shown()).toBe("n2"));
+
+    // Over, by the next reply without it.
+    say("/v1/usage", undefined, tessera.behavior.usage);
+    await invoke(aldine.GET_ALDINE_ACCOUNT_USAGE_CHANNEL);
+    expect(await status()).not.toHaveProperty("notice");
+  });
+
   it("searches through Octavo only once someone is signed in to choose it", async () => {
     await startPine();
     const choose = (request: object) =>

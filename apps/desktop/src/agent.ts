@@ -18,6 +18,8 @@ const accessTokens = new AccessTokenRequests((message) =>
 const runtime = new PineAgentRuntime({
   emit: (event) => parentPort.postMessage({ type: "event", event }),
   requestAccessToken: (rejected) => accessTokens.request(rejected),
+  onOctavoNotice: (notice) =>
+    parentPort.postMessage({ type: "octavo-notice", notice }),
 });
 
 async function handleRequest(request: AgentWorkerRequest): Promise<void> {

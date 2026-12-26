@@ -24,6 +24,7 @@ import PinePreferencesDialog from "@/components/preferences/PinePreferencesDialo
 import SkillManagerDialog from "@/components/skills/SkillManagerDialog.vue";
 import SessionSearchOverlay from "@/components/sessions/SessionSearchOverlay.vue";
 import OctavoKeyNoticeDialog from "@/components/octavo/OctavoKeyNoticeDialog.vue";
+import OctavoNoticeDialog from "@/components/octavo/OctavoNoticeDialog.vue";
 import ProjectBackgroundTaskInspector from "@/components/project/ProjectBackgroundTaskInspector.vue";
 import ProjectContentTabs from "@/components/project/ProjectContentTabs.vue";
 import ProjectSidebar from "@/components/project/ProjectSidebar.vue";
@@ -705,6 +706,7 @@ onKeyStroke(Object.keys(sidebarShortcuts), (event) => {
     />
     <PineUpdateDialog v-model:open="updater.isDialogOpen" />
     <OctavoKeyNoticeDialog />
+    <OctavoNoticeDialog />
     <UsageDialog
       v-model:open="isUsageOpen"
       :initial-range="commandTargets.usage"

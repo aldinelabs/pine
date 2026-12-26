@@ -105,6 +105,15 @@ click.
   of Octavo's it names that model's own limit instead of the allowance,
   also while Usage Credits remain, and has only "Got it", as nothing can be
   bought for it.
+- Octavo service notice: while Octavo has something to say about itself, such
+  as maintenance, Pine shows it after Octavo's next reply to a signed-in
+  user, in one of two forms. A bar in the style of a one-time tip stands above
+  the composer in conversations on a model of the user's Octavo account: gray
+  for information, amber for a warning, red for an error. Or a dialog with one
+  button opens over the main window. "Got it" closes either for good, in every
+  window; a different notice shows again. It goes by itself once Octavo no
+  longer sends it. The words come from Octavo and can depend on Pine's
+  version. Guide buttons off does not hide it.
 - Phone layout: below a phone-sized width (also when Pine is opened on a
   paired device) dialogs fill the screen and show lists and details one at a
   time, the new-session background animation is off, and keyboard shortcut

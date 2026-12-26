@@ -346,6 +346,7 @@ export class PineCore {
         directory: host.dataDirectory,
         storage: host.credentialStorage,
         fetch: (url, init) => host.fetch(url, init),
+        version: host.version,
         openExternal: host.openExternal.bind(host),
         onStatus: (status) => {
           host.aldineAccountChanged?.(status);
@@ -366,6 +367,7 @@ export class PineCore {
             .setOctavoPlans(octavoPlanFacts(content))
             .catch(() => undefined),
       });
+      this.agentHost.onOctavoNotice((notice) => account.setNotice(notice));
       this.agentHost.provideAccessTokens((rejected) =>
         account.accessToken(rejected),
       );

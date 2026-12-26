@@ -1506,6 +1506,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
         class="relative z-20"
         :cache-loss="cacheLoss"
         :shows-yolo="showsYoloHint"
+        :uses-octavo="usesOctavoAccount"
         @dismiss-yolo="dismissYoloHint"
       />
 

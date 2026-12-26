@@ -1,3 +1,4 @@
+import type { OctavoNotice } from "@pine/tessera-client";
 import type { PineNetworkProxySettings } from "../shared/networkProxy";
 import type {
   AssistantHostOperation,
@@ -668,6 +669,8 @@ export type AgentWorkerMessage =
       error: { message: string; code?: string };
     }
   | { type: "event"; event: PineRuntimeEvent }
+  /** What a reply from Octavo said about the service; null for nothing. */
+  | { type: "octavo-notice"; notice: OctavoNotice | null }
   /** `rejected` is the token a server just refused. */
   | { type: "access-token:request"; requestId: string; rejected?: string };
 

@@ -72,7 +72,11 @@ import type {
   TitleSuggestionReply,
 } from "../shared/sessions";
 import type { WebServiceCredential } from "../shared/webService";
-import { AccountError, type AccessTokenSource } from "@pine/tessera-client";
+import {
+  AccountError,
+  type AccessTokenSource,
+  type OctavoNotice,
+} from "@pine/tessera-client";
 
 export interface AgentProcess {
   /** Unset until the process runs, and once it has exited. */
@@ -330,6 +334,7 @@ export class AgentProcessHost implements AgentHost {
   private octavoAccount: OctavoAccountConnection | undefined;
   private octavoPlans: OctavoPlanFacts | undefined;
   private accessTokens: AccessTokenSource | undefined;
+  private noticeListener: ((notice: OctavoNotice | null) => void) | undefined;
   private resolveReady: (() => void) | null = null;
   private rejectReady: ((reason: Error) => void) | null = null;
   private readonly pending = new Map<string, PendingRequest>();
@@ -772,6 +777,11 @@ export class AgentProcessHost implements AgentHost {
     this.accessTokens = source;
   }
 
+  /** Told what Octavo says about itself in its replies to the agent. */
+  onOctavoNotice(listener: (notice: OctavoNotice | null) => void): void {
+    this.noticeListener = listener;
+  }
+
   /** Every agent process hears of the account before its first request. */
   async setOctavoAccount(
     account: OctavoAccountConnection | undefined,
@@ -954,6 +964,11 @@ export class AgentProcessHost implements AgentHost {
     }
     if (workerMessage.type === "event") {
       for (const listener of this.listeners) listener(workerMessage.event);
+      return;
+    }
+
+    if (workerMessage.type === "octavo-notice") {
+      this.noticeListener?.(workerMessage.notice);
       return;
     }
 

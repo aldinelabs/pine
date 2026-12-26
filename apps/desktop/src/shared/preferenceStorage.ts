@@ -29,6 +29,8 @@ export const HELP_GUIDES_PREFERENCE_KEY = "pine.help-guides";
 export const FIRST_USE_HINTS_PREFERENCE_KEY = "pine.first-use-hints.v1";
 /** The Octavo usage hint dismissed last: its level, plan and reset. */
 export const OCTAVO_USAGE_HINT_PREFERENCE_KEY = "pine.octavo-usage-hint";
+/** The id of the notice from Octavo that was closed last. */
+export const OCTAVO_NOTICE_PREFERENCE_KEY = "pine.octavo-notice";
 /** Set once the notice about a saved Octavo key was closed. */
 export const OCTAVO_KEY_NOTICE_PREFERENCE_KEY = "pine.octavo-key-notice";
 /** Set once the user asked not to see the question YOLO asks again. */

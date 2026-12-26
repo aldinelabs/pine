@@ -3,6 +3,7 @@ import { DatabaseZapIcon, ShieldOffIcon } from "@lucide/vue";
 import { computed, ref, useId, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import HintBar from "@/components/help/HintBar.vue";
+import OctavoNoticeHint from "@/components/octavo/OctavoNoticeHint.vue";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -18,6 +19,8 @@ const props = defineProps<{
   cacheLoss: CacheLossControl;
   /** YOLO was just picked on the wheel. */
   showsYolo: boolean;
+  /** The conversation uses the models of the user's Octavo account. */
+  usesOctavo?: boolean;
 }>();
 const emit = defineEmits<{ dismissYolo: [] }>();
 
@@ -56,6 +59,7 @@ const isCacheLossShown = computed(() => loss.value !== undefined);
     data-slot="session-hints"
     class="mx-auto w-full max-w-[var(--session-composer-max-width)] px-[var(--session-composer-gutter)]"
   >
+    <OctavoNoticeHint class="mb-2" :active="usesOctavo === true" />
     <HintBar
       data-slot="yolo-hint"
       tone="danger"

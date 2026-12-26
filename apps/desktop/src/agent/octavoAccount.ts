@@ -18,6 +18,7 @@ import {
   type AccessTokenSource,
   type Fetch,
   type OctavoError,
+  type OctavoNotice,
 } from "@pine/tessera-client";
 import { ALDINE_ACCOUNT_NAME } from "../shared/aldineAccount";
 import {
@@ -50,6 +51,10 @@ export interface OctavoAccountAccess extends OctavoAccountConnection {
   accessToken: AccessTokenSource;
   /** Lets no more requests out at once than the plan runs. */
   plan?: OctavoPlan;
+  /** Pine's version, which a notice can be for. */
+  version?: string;
+  /** Told with every reply what Octavo has to say about itself now. */
+  onNotice?: (notice: OctavoNotice | null) => void;
   /** Keeps connections open between requests. */
   connection?: OctavoConnection;
 }
