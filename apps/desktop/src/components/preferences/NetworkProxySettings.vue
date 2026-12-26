@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Settings2Icon } from "@lucide/vue";
+import type { AcceptableValue } from "reka-ui";
 import { computed, onMounted, ref, shallowRef } from "vue";
 import { useI18n } from "vue-i18n";
 import { handleError } from "@/app/errors/errorHandler";
@@ -14,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import {
   Field,
+  FieldContent,
   FieldDescription,
   FieldError,
   FieldGroup,
@@ -21,20 +23,37 @@ import {
   FieldTitle,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   DEFAULT_NETWORK_PROXY_SETTINGS,
   MAX_NETWORK_PROXY_BYPASS_LENGTH,
   MAX_NETWORK_PROXY_URL_LENGTH,
+  NETWORK_PROXY_MODES,
   parseNetworkProxyAddress,
   parseNetworkProxyBypass,
+  type PineNetworkProxyMode,
   type PineNetworkProxySettings,
 } from "@/shared/networkProxy";
 
 /**
- * The proxy for Pine's own requests, set in a dialog of its own. Turning it on
- * without a saved address changes nothing until Save.
+ * The proxy for Pine's own requests, set in a dialog of its own. A choice
+ * applies at once, except manual without a saved address, which waits for Save.
  */
+const MODES = {
+  system: {
+    label: "preferences.networkProxy.modeSystem",
+    description: "preferences.networkProxy.modeSystemDescription",
+  },
+  manual: {
+    label: "preferences.networkProxy.modeManual",
+    description: "preferences.networkProxy.modeManualDescription",
+  },
+  none: {
+    label: "preferences.networkProxy.modeNone",
+    description: "preferences.networkProxy.modeNoneDescription",
+  },
+} as const satisfies Record<PineNetworkProxyMode, unknown>;
+
 const PROBLEM_KEYS = {
   invalid: "preferences.networkProxy.addressInvalid",
   protocol: "preferences.networkProxy.addressProtocol",
@@ -47,7 +66,7 @@ const saved = shallowRef<PineNetworkProxySettings>({
   ...DEFAULT_NETWORK_PROXY_SETTINGS,
 });
 const isOpen = ref(false);
-const enabled = ref(false);
+const mode = ref<PineNetworkProxyMode>(DEFAULT_NETWORK_PROXY_SETTINGS.mode);
 const address = ref("");
 const bypass = ref("");
 const addressError = ref("");
@@ -57,14 +76,14 @@ const isSaving = ref(false);
 
 const isDirty = computed(
   () =>
-    enabled.value !== saved.value.enabled ||
+    mode.value !== saved.value.mode ||
     address.value.trim() !== saved.value.url ||
     bypass.value.trim() !== saved.value.bypass.join(", "),
 );
 
 function show(settings: PineNetworkProxySettings): void {
   saved.value = settings;
-  enabled.value = settings.enabled;
+  mode.value = settings.mode;
   address.value = settings.url;
   bypass.value = settings.bypass.join(", ");
   addressError.value = "";
@@ -98,7 +117,7 @@ async function store(next: PineNetworkProxySettings): Promise<boolean> {
     show(await window.pine.setNetworkProxy(next));
     return true;
   } catch (error) {
-    enabled.value = saved.value.enabled;
+    mode.value = saved.value.mode;
     handleError(error, {
       id: "preferences.networkProxy.save",
       title: t("preferences.networkProxy.saveFailed"),
@@ -109,15 +128,17 @@ async function store(next: PineNetworkProxySettings): Promise<boolean> {
   }
 }
 
-async function toggle(next: boolean): Promise<void> {
-  if (isLoading.value || isSaving.value || next === enabled.value) return;
-  enabled.value = next;
-  if (next ? saved.value.url : saved.value.enabled)
-    await store({ ...saved.value, enabled: next });
+async function choose(value: AcceptableValue): Promise<void> {
+  const next = NETWORK_PROXY_MODES.find((known) => known === value);
+  if (!next || isSaving.value || next === mode.value) return;
+  mode.value = next;
+  if (next === saved.value.mode || (next === "manual" && !saved.value.url))
+    return;
+  await store({ ...saved.value, mode: next });
 }
 
 async function save(): Promise<void> {
-  if (!enabled.value || isSaving.value || !isDirty.value) return;
+  if (mode.value !== "manual" || isSaving.value || !isDirty.value) return;
   const { url, problem } = parseNetworkProxyAddress(address.value);
   const { hosts, invalid } = parseNetworkProxyBypass(bypass.value);
   addressError.value = problem ? t(PROBLEM_KEYS[problem]) : "";
@@ -128,7 +149,7 @@ async function save(): Promise<void> {
         })
       : "";
   if (url === undefined || invalid.length > 0) return;
-  if (await store({ enabled: true, url, bypass: hosts })) isOpen.value = false;
+  if (await store({ mode: "manual", url, bypass: hosts })) isOpen.value = false;
 }
 </script>
 
@@ -143,7 +164,7 @@ async function save(): Promise<void> {
         data-testid="pine-network-proxy-state"
         class="truncate"
       >
-        {{ saved.enabled ? saved.url : t("preferences.networkProxy.off") }}
+        {{ saved.mode === "manual" ? saved.url : t(MODES[saved.mode].label) }}
       </FieldDescription>
     </div>
     <Button
@@ -181,20 +202,39 @@ async function save(): Promise<void> {
         </DialogHeader>
 
         <FieldGroup>
-          <Field orientation="horizontal">
-            <FieldLabel for="pine-network-proxy-toggle" class="flex-1">
-              {{ t("preferences.networkProxy.title") }}
-            </FieldLabel>
-            <Switch
-              id="pine-network-proxy-toggle"
-              data-testid="pine-network-proxy-toggle"
-              :model-value="enabled"
-              :disabled="isSaving"
-              @update:model-value="(value: boolean) => void toggle(value)"
-            />
-          </Field>
+          <RadioGroup
+            :model-value="mode"
+            :aria-label="t('preferences.networkProxy.title')"
+            @update:model-value="(value) => void choose(value)"
+          >
+            <Field
+              v-for="option in NETWORK_PROXY_MODES"
+              :key="option"
+              orientation="horizontal"
+            >
+              <RadioGroupItem
+                :id="`pine-network-proxy-mode-${option}`"
+                :data-testid="`pine-network-proxy-mode-${option}`"
+                :value="option"
+                :aria-describedby="`pine-network-proxy-mode-${option}-note`"
+              />
+              <FieldContent>
+                <FieldLabel :for="`pine-network-proxy-mode-${option}`">
+                  {{ t(MODES[option].label) }}
+                </FieldLabel>
+                <FieldDescription
+                  :id="`pine-network-proxy-mode-${option}-note`"
+                >
+                  {{ t(MODES[option].description) }}
+                </FieldDescription>
+              </FieldContent>
+            </Field>
+          </RadioGroup>
 
-          <Field :data-invalid="addressError ? true : undefined">
+          <Field
+            v-if="mode === 'manual'"
+            :data-invalid="addressError ? true : undefined"
+          >
             <FieldLabel for="pine-network-proxy-address">
               {{ t("preferences.networkProxy.address") }}
             </FieldLabel>
@@ -206,7 +246,7 @@ async function save(): Promise<void> {
               autocapitalize="off"
               spellcheck="false"
               :maxlength="MAX_NETWORK_PROXY_URL_LENGTH"
-              :disabled="!enabled || isSaving"
+              :disabled="isSaving"
               :aria-invalid="addressError ? true : undefined"
               aria-describedby="pine-network-proxy-address-note"
               @update:model-value="addressError = ''"
@@ -222,7 +262,10 @@ async function save(): Promise<void> {
             </FieldDescription>
           </Field>
 
-          <Field :data-invalid="bypassError ? true : undefined">
+          <Field
+            v-if="mode === 'manual'"
+            :data-invalid="bypassError ? true : undefined"
+          >
             <FieldLabel for="pine-network-proxy-bypass">
               {{ t("preferences.networkProxy.bypass") }}
             </FieldLabel>
@@ -234,7 +277,7 @@ async function save(): Promise<void> {
               autocapitalize="off"
               spellcheck="false"
               :maxlength="MAX_NETWORK_PROXY_BYPASS_LENGTH"
-              :disabled="!enabled || isSaving"
+              :disabled="isSaving"
               :aria-invalid="bypassError ? true : undefined"
               aria-describedby="pine-network-proxy-bypass-note"
               @update:model-value="bypassError = ''"
@@ -248,11 +291,11 @@ async function save(): Promise<void> {
           </Field>
         </FieldGroup>
 
-        <DialogFooter>
+        <DialogFooter v-if="mode === 'manual'">
           <Button
             data-testid="pine-network-proxy-save"
             type="submit"
-            :disabled="!enabled || isSaving || !isDirty || !address.trim()"
+            :disabled="isSaving || !isDirty || !address.trim()"
           >
             {{ t("common.save") }}
           </Button>

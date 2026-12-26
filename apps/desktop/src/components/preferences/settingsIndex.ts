@@ -80,7 +80,12 @@ export const SETTINGS_INDEX: readonly SettingsIndexEntry[] = [
   ),
   entry("general", "quickComposer", "quickComposerDescription"),
   entry("general", "runInBackground"),
-  entry("general", "networkProxy.title", "networkProxy.dialogTitle"),
+  entry(
+    "general",
+    "networkProxy.title",
+    "networkProxy.dialogTitle",
+    "networkProxy.modeSystem",
+  ),
   entry("general", "diagnosticLogging", "diagnosticLoggingDescription"),
 
   entry("appearance", "appearance", "themeSystem", "themeLight", "themeDark"),

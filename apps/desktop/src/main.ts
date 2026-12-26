@@ -493,8 +493,7 @@ function desktopHost(dataDirectory: string): PineHost {
     version: app.getVersion(),
     systemRegion: app.getLocaleCountryCode() || undefined,
     runtime: { electron: process.versions.electron },
-    // net.fetch follows the default session: the proxy from Settings, or the
-    // system proxy.
+    // net.fetch follows the default session, which networkProxyChanged sets.
     fetch: (url, init) => net.fetch(url, init),
     createAgentProcess: () =>
       utilityProcess.fork(path.join(__dirname, "agent.mjs"), [], {
@@ -570,6 +569,7 @@ function desktopHost(dataDirectory: string): PineHost {
     },
     networkProxyChanged: (settings) =>
       session.defaultSession.setProxy(chromiumProxyConfig(settings)),
+    resolveSystemProxy: (url) => session.defaultSession.resolveProxy(url),
     automationPower: desktopAutomationPower(),
     notifyAutomation: (notification) =>
       showAutomationNotification(notification, () =>

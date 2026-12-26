@@ -14,7 +14,7 @@ import { registerSettingsRequests } from "../settings";
 type Handler = (context: unknown, request?: unknown) => unknown;
 
 const settings = {
-  enabled: true,
+  mode: "manual",
   url: "http://127.0.0.1:7890",
   bypass: ["example.com"],
 };

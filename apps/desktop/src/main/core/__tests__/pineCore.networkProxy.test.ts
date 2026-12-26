@@ -5,23 +5,35 @@ import path from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
 import { writeNetworkProxySettings } from "../../../agent/pineSettings";
 import { applyNetworkProxy } from "../../../agent/networkProxy";
+import { DEFAULT_NETWORK_PROXY_SETTINGS } from "../../../shared/networkProxy";
 import type { PineHost } from "../host";
 import { PineCore } from "../pineCore";
 
-const settings = { enabled: true, url: "http://127.0.0.1:9", bypass: [] };
+const settings = {
+  mode: "manual" as const,
+  url: "http://127.0.0.1:9",
+  bypass: [],
+};
 let dataDirectory: string;
 let core: PineCore | undefined;
 
 afterEach(async () => {
-  applyNetworkProxy({ ...settings, enabled: false });
+  applyNetworkProxy({ ...settings, mode: "none" });
   await core?.stop();
   await rm(dataDirectory, { recursive: true, force: true });
 });
 
-it("applies the saved proxy before Pine's first request", async () => {
+it.each([
+  { saved: settings, applied: settings },
+  { saved: undefined, applied: DEFAULT_NETWORK_PROXY_SETTINGS },
+])("applies $applied.mode before Pine's first request", async (each) => {
   dataDirectory = await mkdtemp(path.join(os.tmpdir(), "pine-core-proxy-"));
-  await writeNetworkProxySettings(path.join(dataDirectory, "agent"), settings);
-  const calls: string[] = [];
+  if (each.saved)
+    await writeNetworkProxySettings(
+      path.join(dataDirectory, "agent"),
+      each.saved,
+    );
+  const calls: unknown[] = [];
   core = await PineCore.create({
     dataDirectory,
     logsDirectory: path.join(dataDirectory, "logs"),
@@ -32,8 +44,8 @@ it("applies the saved proxy before Pine's first request", async () => {
       calls.push("fetch");
       return Promise.reject(new Error("offline"));
     },
-    networkProxyChanged: () => {
-      calls.push("proxy");
+    networkProxyChanged: (changed: unknown) => {
+      calls.push(changed);
       return Promise.resolve();
     },
     createAgentProcess: () => {
@@ -51,5 +63,5 @@ it("applies the saved proxy before Pine's first request", async () => {
     libraryChanged: () => undefined,
   } as unknown as PineHost);
   await vi.waitFor(() => expect(calls).toContain("fetch"));
-  expect(calls[0]).toBe("proxy");
+  expect(calls[0]).toEqual(each.applied);
 });

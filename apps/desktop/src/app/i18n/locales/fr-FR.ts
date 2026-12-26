@@ -739,12 +739,18 @@ export default {
     defaultColorThemeDescription:
       "Utilisé comme thème par défaut ; les couleurs d'accent des projets sont prioritaires.",
     networkProxy: {
-      title: "Utiliser un proxy",
+      title: "Proxy",
       open: "Configurer",
       dialogTitle: "Réglages du proxy",
-      off: "Désactivé",
       description:
-        "Les requêtes de Pine (modèles, recherche web, serveurs MCP distants, mises à jour, etc.) passent par ce proxy. Les commandes exécutées par l’agent et les serveurs MCP locaux ne l’utilisent pas.",
+        "Mode de connexion des requêtes de Pine (modèles, recherche web, serveurs MCP distants, mises à jour, etc.). Les commandes exécutées par l’agent et les serveurs MCP locaux ne sont pas concernés.",
+      modeSystem: "Suivre le système",
+      modeSystemDescription:
+        "Utilise le proxy des réglages système et suit ses changements",
+      modeManual: "Saisir manuellement",
+      modeManualDescription: "Utilise toujours l’adresse saisie",
+      modeNone: "Ne pas utiliser de proxy",
+      modeNoneDescription: "Se connecte toujours directement",
       address: "Adresse du proxy",
       addressDescription: "Un proxy HTTP ou HTTPS, par exemple 127.0.0.1:7890",
       addressInvalid: "Saisissez une adresse comme http://127.0.0.1:7890",

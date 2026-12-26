@@ -3,17 +3,28 @@ export const GET_NETWORK_PROXY_CHANNEL =
 export const SET_NETWORK_PROXY_CHANNEL =
   "preferences:set-network-proxy" as const;
 
-/** Settings › General › System › Use a proxy. */
+export const NETWORK_PROXY_MODES = ["system", "manual", "none"] as const;
+
+/**
+ * Follow the system's proxy settings, use the address given here, or always
+ * connect directly.
+ */
+export type PineNetworkProxyMode = (typeof NETWORK_PROXY_MODES)[number];
+
+/** Settings › General › System › Proxy. */
 export interface PineNetworkProxySettings {
-  enabled: boolean;
-  /** The proxy's origin, such as `http://127.0.0.1:7890`; empty until set. */
+  mode: PineNetworkProxyMode;
+  /**
+   * The manual proxy's origin, such as `http://127.0.0.1:7890`; empty until
+   * set, and kept while another mode is chosen.
+   */
   url: string;
-  /** Hosts reached directly, each with its subdomains. */
+  /** Hosts the manual proxy is not used for, each with its subdomains. */
   bypass: string[];
 }
 
 export const DEFAULT_NETWORK_PROXY_SETTINGS: PineNetworkProxySettings = {
-  enabled: false,
+  mode: "system",
   url: "",
   bypass: [],
 };
@@ -79,9 +90,9 @@ export function isNetworkProxySettings(
 ): value is PineNetworkProxySettings {
   if (typeof value !== "object" || value === null || Array.isArray(value))
     return false;
-  const { enabled, url, bypass } = value as Record<string, unknown>;
+  const { mode, url, bypass } = value as Record<string, unknown>;
   if (
-    typeof enabled !== "boolean" ||
+    !NETWORK_PROXY_MODES.some((known) => known === mode) ||
     typeof url !== "string" ||
     !Array.isArray(bypass) ||
     !bypass.every((host): host is string => typeof host === "string")
@@ -94,6 +105,24 @@ export function isNetworkProxySettings(
     invalid.length === 0 &&
     hosts.length === bypass.length &&
     hosts.every((host, index) => host === bypass[index]) &&
-    (url === "" ? !enabled : parseNetworkProxyAddress(url).url === url)
+    (url === "" ? mode !== "manual" : parseNetworkProxyAddress(url).url === url)
   );
+}
+
+/**
+ * Reads the saved settings. Pine up to 0.43 had only a switch: on is now
+ * manual, and off, which never meant that no proxy may be used, follows the
+ * system and keeps the address.
+ */
+export function readNetworkProxySettings(
+  value: unknown,
+): PineNetworkProxySettings | undefined {
+  if (typeof value !== "object" || value === null) return undefined;
+  const { mode, enabled, url, bypass } = value as Record<string, unknown>;
+  const settings = {
+    mode: mode ?? (enabled === true ? "manual" : "system"),
+    url,
+    bypass,
+  };
+  return isNetworkProxySettings(settings) ? settings : undefined;
 }

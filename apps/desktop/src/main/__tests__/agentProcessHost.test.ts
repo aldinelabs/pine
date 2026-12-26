@@ -85,7 +85,7 @@ describe("AgentProcessHost", () => {
       return process;
     });
     const settings = {
-      enabled: true,
+      mode: "manual" as const,
       url: "http://127.0.0.1:7890",
       bypass: [],
     };
@@ -109,11 +109,43 @@ describe("AgentProcessHost", () => {
     }
   });
 
+  it("answers which way the system sends the agent's requests", async () => {
+    const { host, process } = createHost();
+    const resolve = vi
+      .fn()
+      .mockResolvedValueOnce("PROXY 127.0.0.1:7890")
+      .mockRejectedValueOnce(new Error("failed"));
+    host.provideSystemProxy(resolve);
+    await host.setNetworkProxy({ mode: "system", url: "", bypass: [] });
+    void host.abort("session-1").catch(() => undefined);
+    await vi.waitFor(() => expect(process.requests).toHaveLength(2));
+    expect(process.requests[0]).toMatchObject({
+      type: "runtime:set-network-proxy",
+      hasSystemProxy: true,
+    });
+    for (const requestId of ["1", "2"])
+      process.emit("message", {
+        type: "system-proxy:request",
+        requestId,
+        url: "https://model.test/",
+      });
+    await vi.waitFor(() => expect(process.requests).toHaveLength(4));
+    expect(resolve).toHaveBeenCalledWith("https://model.test/");
+    expect(process.requests.slice(2)).toEqual([
+      {
+        type: "system-proxy:response",
+        requestId: "1",
+        proxies: "PROXY 127.0.0.1:7890",
+      },
+      { type: "system-proxy:response", requestId: "2", proxies: "DIRECT" },
+    ]);
+  });
+
   it("tells a running agent process about a changed proxy", async () => {
     const { host, process } = createHost();
     const aborting = host.abort("session-1");
     await vi.waitFor(() => expect(process.requests).toHaveLength(1));
-    const settings = { enabled: false, url: "", bypass: [] };
+    const settings = { mode: "none" as const, url: "", bypass: [] };
     const changing = host.setNetworkProxy(settings);
     await vi.waitFor(() => expect(process.requests).toHaveLength(2));
     expect(process.requests[1]).toMatchObject({

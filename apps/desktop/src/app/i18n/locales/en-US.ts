@@ -729,12 +729,18 @@ export default {
     defaultColorThemeDescription:
       "Used as the default theme; project accent colors take precedence.",
     networkProxy: {
-      title: "Use a proxy",
+      title: "Proxy",
       open: "Set up",
       dialogTitle: "Proxy settings",
-      off: "Off",
       description:
-        "Pine's own requests, such as models, web search, remote MCP servers and updates, go through this proxy. Commands the agent runs and local MCP servers do not use it.",
+        "How Pine's own requests, such as models, web search, remote MCP servers and updates, connect. Commands the agent runs and local MCP servers are not affected.",
+      modeSystem: "Follow system",
+      modeSystemDescription:
+        "Uses the proxy from the system settings and follows its changes",
+      modeManual: "Set manually",
+      modeManualDescription: "Always uses the address you enter",
+      modeNone: "Don't use a proxy",
+      modeNoneDescription: "Always connects directly",
       address: "Proxy address",
       addressDescription: "An HTTP or HTTPS proxy, such as 127.0.0.1:7890",
       addressInvalid: "Enter an address such as http://127.0.0.1:7890",

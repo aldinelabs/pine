@@ -43,8 +43,7 @@ export interface PineHost {
   /** Runtime details recorded with diagnostics, such as the Electron version. */
   runtime: Record<string, string>;
   /**
-   * Outgoing requests Pine makes itself, through the proxy from Settings. The
-   * desktop follows the system proxy when none is set.
+   * Outgoing requests Pine makes itself, the way the proxy setting says.
    */
   fetch: (url: string, init?: RequestInit) => Promise<Response>;
   createAgentProcess: AgentProcessFactory;
@@ -70,9 +69,14 @@ export interface PineHost {
   attentionNotificationsChanged?(enabled: boolean): void;
   /**
    * Routes requests that do not go through Node, such as Electron's. Called
-   * as Pine starts, when a proxy was ever set, and on every change.
+   * as Pine starts and on every change.
    */
   networkProxyChanged?(settings: PineNetworkProxySettings): Promise<void>;
+  /**
+   * The system's proxies for a URL now, as Chromium lists them. Without it,
+   * as on a server, the environment variables name the system's proxy.
+   */
+  resolveSystemProxy?(url: string): Promise<string>;
   /**
    * Asks the person at this computer whether a new device may pair for Remote
    * Control. Without it, no device can pair.

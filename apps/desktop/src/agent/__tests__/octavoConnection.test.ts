@@ -36,7 +36,7 @@ beforeEach(async () => {
   connection = new OctavoConnection(url, () => now);
 });
 afterEach(() => {
-  applyNetworkProxy({ enabled: false, url: "", bypass: [] });
+  applyNetworkProxy({ mode: "none", url: "", bypass: [] });
   connection.close();
   server.closeAllConnections();
   server.close();
@@ -114,13 +114,26 @@ it("follows a change of the proxy", async () => {
   );
   try {
     applyNetworkProxy({
-      enabled: true,
+      mode: "manual",
       url: `http://127.0.0.1:${(proxy.address() as AddressInfo).port}`,
       bypass: [],
     });
     const response = await connection.fetch("http://octavo.invalid/chat");
     expect(await response.text()).toBe("answer");
     expect(tunnelled).toEqual(["octavo.invalid:80"]);
+
+    // The system's proxy can change without a word to this class.
+    let system = "DIRECT";
+    applyNetworkProxy({ mode: "system", url: "", bypass: [] }, () =>
+      Promise.resolve(system),
+    );
+    await expect(
+      connection.fetch("http://octavo.invalid/chat"),
+    ).rejects.toThrow();
+    system = `PROXY 127.0.0.1:${(proxy.address() as AddressInfo).port}`;
+    const next = await connection.fetch("http://octavo.invalid/chat");
+    expect(await next.text()).toBe("answer");
+    expect(tunnelled).toHaveLength(2);
   } finally {
     connection.close();
     proxy.closeAllConnections();

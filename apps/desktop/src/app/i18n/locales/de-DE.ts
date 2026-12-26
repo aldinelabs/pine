@@ -745,12 +745,18 @@ export default {
     defaultColorThemeDescription:
       "Wird als Standarddesign verwendet; die Akzentfarben der Projekte haben Vorrang.",
     networkProxy: {
-      title: "Proxy verwenden",
+      title: "Proxy",
       open: "Einrichten",
       dialogTitle: "Proxy-Einstellungen",
-      off: "Aus",
       description:
-        "Pines eigene Anfragen, etwa an Modelle, Websuche, entfernte MCP-Server und für Updates, laufen über diesen Proxy. Vom Agenten ausgeführte Befehle und lokale MCP-Server verwenden ihn nicht.",
+        "So verbinden sich Pines eigene Anfragen, etwa an Modelle, Websuche, entfernte MCP-Server und für Updates. Vom Agenten ausgeführte Befehle und lokale MCP-Server sind nicht betroffen.",
+      modeSystem: "System folgen",
+      modeSystemDescription:
+        "Verwendet den Proxy aus den Systemeinstellungen und folgt dessen Änderungen",
+      modeManual: "Manuell festlegen",
+      modeManualDescription: "Verwendet immer die eingegebene Adresse",
+      modeNone: "Keinen Proxy verwenden",
+      modeNoneDescription: "Verbindet immer direkt",
       address: "Proxy-Adresse",
       addressDescription: "Ein HTTP- oder HTTPS-Proxy, z. B. 127.0.0.1:7890",
       addressInvalid: "Gib eine Adresse wie http://127.0.0.1:7890 ein",

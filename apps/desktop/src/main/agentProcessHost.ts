@@ -8,6 +8,7 @@ import type {
   LiveTranslationResult,
 } from "../shared/liveTranslation";
 import { randomUUID } from "node:crypto";
+import type { SystemProxyResolver } from "../agent/systemProxy";
 import type { PineNetworkProxySettings } from "../shared/networkProxy";
 import type { PiProvidersStatus } from "../shared/piProviders";
 import type { DiscoverOctavoModelsResult } from "../shared/octavo";
@@ -332,6 +333,7 @@ export class AgentProcessHost implements AgentHost {
   private disposed = false;
   private ready: Promise<void> | null = null;
   private networkProxy: PineNetworkProxySettings | undefined;
+  private resolveSystemProxy: SystemProxyResolver | undefined;
   private octavoAccount: OctavoAccountConnection | undefined;
   private octavoPlans: OctavoPlanFacts | undefined;
   private accessTokens: AccessTokenSource | undefined;
@@ -770,7 +772,16 @@ export class AgentProcessHost implements AgentHost {
     this.networkProxy = settings;
     // A process still starting receives it once it is ready.
     if (!this.process || this.resolveReady) return;
-    await this.request({ type: "runtime:set-network-proxy", settings });
+    await this.request({
+      type: "runtime:set-network-proxy",
+      settings,
+      hasSystemProxy: this.resolveSystemProxy !== undefined,
+    });
+  }
+
+  /** Answers which way the system sends the agent's requests. */
+  provideSystemProxy(resolve: SystemProxyResolver): void {
+    this.resolveSystemProxy = resolve;
   }
 
   /** Answers the agent's requests for the signed-in account's token. */
@@ -836,6 +847,21 @@ export class AgentProcessHost implements AgentHost {
         type: "access-token:response",
         requestId,
         ...reply,
+      });
+  }
+
+  private async answerSystemProxy(
+    process: AgentProcess | null,
+    requestId: string,
+    url: string,
+  ): Promise<void> {
+    const proxies =
+      (await this.resolveSystemProxy?.(url).catch(() => undefined)) ?? "DIRECT";
+    if (this.process === process)
+      process?.postMessage({
+        type: "system-proxy:response",
+        requestId,
+        proxies,
       });
   }
 
@@ -946,11 +972,12 @@ export class AgentProcessHost implements AgentHost {
   private handleMessage(message: unknown): void {
     const workerMessage = message as AgentWorkerMessage;
     if (workerMessage.type === "ready") {
-      if (this.networkProxy?.enabled)
+      if (this.networkProxy && this.networkProxy.mode !== "none")
         this.process?.postMessage({
           type: "runtime:set-network-proxy",
           id: randomUUID(),
           settings: this.networkProxy,
+          hasSystemProxy: this.resolveSystemProxy !== undefined,
         } satisfies AgentWorkerRequest);
       if (this.octavoPlans)
         this.process?.postMessage({
@@ -984,6 +1011,15 @@ export class AgentProcessHost implements AgentHost {
         this.process,
         workerMessage.requestId,
         workerMessage.rejected,
+      );
+      return;
+    }
+
+    if (workerMessage.type === "system-proxy:request") {
+      void this.answerSystemProxy(
+        this.process,
+        workerMessage.requestId,
+        workerMessage.url,
       );
       return;
     }

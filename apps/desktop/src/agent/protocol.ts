@@ -237,7 +237,9 @@ export type AgentWorkerInbound =
       requestId: string;
       submission: AskUserQuestionSubmission;
     }
-  | ({ type: "access-token:response"; requestId: string } & AccessTokenReply);
+  | ({ type: "access-token:response"; requestId: string } & AccessTokenReply)
+  /** Chromium's list, such as `PROXY 127.0.0.1:7890; DIRECT`. */
+  | { type: "system-proxy:response"; requestId: string; proxies: string };
 
 /** Octavo through the signed-in Aldine Account; tokens are asked for apart. */
 export interface OctavoAccountConnection {
@@ -586,6 +588,8 @@ export type AgentWorkerRequest =
       id: string;
       type: "runtime:set-network-proxy";
       settings: PineNetworkProxySettings;
+      /** Whether `system-proxy:request` is answered; else the environment counts. */
+      hasSystemProxy: boolean;
     };
 
 export type AgentWorkerRequestInput = AgentWorkerRequest extends infer TRequest
@@ -678,7 +682,8 @@ export type AgentWorkerMessage =
   /** What a reply from Octavo said about the service; null for nothing. */
   | { type: "octavo-notice"; notice: OctavoNotice | null }
   /** `rejected` is the token a server just refused. */
-  | { type: "access-token:request"; requestId: string; rejected?: string };
+  | { type: "access-token:request"; requestId: string; rejected?: string }
+  | { type: "system-proxy:request"; requestId: string; url: string };
 
 export type GateReviewInput = {
   sessionId: string;

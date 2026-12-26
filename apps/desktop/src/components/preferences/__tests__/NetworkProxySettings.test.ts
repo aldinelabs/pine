@@ -41,26 +41,29 @@ async function mountSettings(stored: PineNetworkProxySettings) {
     setNetworkProxy,
     open,
     state: () => wrapper.get('[data-testid="pine-network-proxy-state"]').text(),
-    toggle: page.get('[data-testid="pine-network-proxy-toggle"]'),
+    choose: async (mode: string) => {
+      await page
+        .get(`[data-testid="pine-network-proxy-mode-${mode}"]`)
+        .trigger("click");
+      await flushPromises();
+    },
+    chosen: () => page.get('[role="radio"][aria-checked="true"]').element.id,
   };
 }
 
 it("takes a first address on Save", async () => {
-  const { setNetworkProxy, open, state, toggle } = await mountSettings({
-    enabled: false,
+  const { setNetworkProxy, open, state, choose } = await mountSettings({
+    mode: "system",
     url: "",
     bypass: [],
   });
-  expect(state()).toBe("Off");
-  expect(
-    page.get("#pine-network-proxy-address").attributes("disabled"),
-  ).toBeDefined();
-  await toggle.trigger("click");
+  expect(state()).toBe("Follow system");
+  expect(page.find("#pine-network-proxy-address").exists()).toBe(false);
+  await choose("manual");
   expect(setNetworkProxy).not.toHaveBeenCalled();
 
   const address = page.get("#pine-network-proxy-address");
   const bypass = page.get("#pine-network-proxy-bypass");
-  expect(address.attributes("disabled")).toBeUndefined();
   await address.setValue("socks5://127.0.0.1:1080");
   await bypass.setValue("10.0.0.0/8");
   await page.get("form").trigger("submit");
@@ -73,7 +76,7 @@ it("takes a first address on Save", async () => {
   await page.get("form").trigger("submit");
   await flushPromises();
   expect(setNetworkProxy).toHaveBeenCalledExactlyOnceWith({
-    enabled: true,
+    mode: "manual",
     url: "http://127.0.0.1:7890",
     bypass: ["example.com", "nas"],
   });
@@ -85,26 +88,26 @@ it("takes a first address on Save", async () => {
   ).toBe("example.com, nas");
 });
 
-it("switches a saved proxy at once and keeps its address", async () => {
+it("applies a choice at once and keeps the manual address", async () => {
   const stored = {
-    enabled: true,
+    mode: "manual" as const,
     url: "http://127.0.0.1:7890",
     bypass: ["nas"],
   };
-  const { setNetworkProxy, state, toggle } = await mountSettings(stored);
-  await toggle.trigger("click");
-  await flushPromises();
+  const { setNetworkProxy, state, choose, chosen } =
+    await mountSettings(stored);
+  await choose("none");
+  expect(setNetworkProxy).toHaveBeenLastCalledWith({ ...stored, mode: "none" });
+  expect(state()).toBe("Don't use a proxy");
+  await choose("system");
   expect(setNetworkProxy).toHaveBeenLastCalledWith({
     ...stored,
-    enabled: false,
+    mode: "system",
   });
-  expect(state()).toBe("Off");
-  await toggle.trigger("click");
-  await flushPromises();
+  await choose("manual");
   expect(setNetworkProxy).toHaveBeenLastCalledWith(stored);
 
   setNetworkProxy.mockRejectedValueOnce(new Error("failed"));
-  await toggle.trigger("click");
-  await flushPromises();
-  expect(toggle.attributes("aria-checked")).toBe("true");
+  await choose("none");
+  expect(chosen()).toBe("pine-network-proxy-mode-manual");
 });

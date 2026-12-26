@@ -742,12 +742,17 @@ export default {
     defaultColorThemeDescription:
       "既定のテーマとして使用されます。プロジェクトのアクセントカラーが優先されます。",
     networkProxy: {
-      title: "プロキシを使用",
+      title: "プロキシ",
       open: "設定",
       dialogTitle: "プロキシ設定",
-      off: "オフ",
       description:
-        "モデル、ウェブ検索、リモート MCP サーバー、アップデートなど、Pine 自身の通信がこのプロキシを経由します。エージェントが実行するコマンドとローカル MCP サーバーには適用されません。",
+        "モデル、ウェブ検索、リモート MCP サーバー、アップデートなど、Pine 自身の通信の接続方法です。エージェントが実行するコマンドとローカル MCP サーバーには影響しません。",
+      modeSystem: "システムに従う",
+      modeSystemDescription: "システム設定のプロキシを使い、変更にも追従します",
+      modeManual: "手動で設定",
+      modeManualDescription: "入力したアドレスを常に使います",
+      modeNone: "使用しない",
+      modeNoneDescription: "常に直接接続します",
       address: "プロキシのアドレス",
       addressDescription: "HTTP または HTTPS プロキシ（例：127.0.0.1:7890）",
       addressInvalid:

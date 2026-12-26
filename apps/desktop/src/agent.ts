@@ -9,10 +9,14 @@ import { applyNetworkProxy } from "./agent/networkProxy";
 import { toErrorMessage } from "./agent/protocol";
 import { PineAgentRuntime } from "./agent/runtime";
 import { AccessTokenRequests } from "./agent/accessTokenRequests";
+import { SystemProxyRequests } from "./agent/systemProxyRequests";
 
 const parentPort = connectParentPort();
 
 const accessTokens = new AccessTokenRequests((message) =>
+  parentPort.postMessage(message),
+);
+const systemProxies = new SystemProxyRequests((message) =>
   parentPort.postMessage(message),
 );
 const runtime = new PineAgentRuntime({
@@ -288,7 +292,10 @@ async function handleRequest(request: AgentWorkerRequest): Promise<void> {
       result = runtime.setContextCompactionRoute(request.route);
       break;
     case "runtime:set-network-proxy":
-      applyNetworkProxy(request.settings);
+      applyNetworkProxy(
+        request.settings,
+        request.hasSystemProxy ? systemProxies.request : undefined,
+      );
       result = { updated: true };
       break;
   }
@@ -317,6 +324,10 @@ parentPort.onMessage((message) => {
   if (inbound.type === "access-token:response") {
     const { requestId, ...reply } = inbound;
     accessTokens.resolve(requestId, reply);
+    return;
+  }
+  if (inbound.type === "system-proxy:response") {
+    systemProxies.resolve(inbound.requestId, inbound.proxies);
     return;
   }
   if (inbound.type === "questionnaire:response") {

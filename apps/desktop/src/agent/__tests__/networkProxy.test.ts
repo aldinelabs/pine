@@ -4,7 +4,7 @@ import net, { type AddressInfo } from "node:net";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { applyNetworkProxy, chromiumProxyConfig } from "../networkProxy";
 
-const OFF = { enabled: false, url: "", bypass: [] };
+const OFF = { mode: "none" as const, url: "", bypass: [] };
 let origin: Server;
 let proxy: Server;
 let proxied: string[];
@@ -52,19 +52,19 @@ afterEach(() => {
 
 it("sends requests through the proxy until it is turned off", async () => {
   const environment = { ...process.env };
-  applyNetworkProxy({ enabled: true, url: proxyUrl(), bypass: [] });
+  applyNetworkProxy({ mode: "manual", url: proxyUrl(), bypass: [] });
   expect(await read("http://model.invalid/")).toBe("origin");
   expect(proxied).toEqual(["model.invalid"]);
   // Commands Pine starts must not inherit it.
   expect(process.env).toEqual(environment);
 
-  applyNetworkProxy({ enabled: false, url: proxyUrl(), bypass: [] });
+  applyNetworkProxy({ mode: "none", url: proxyUrl(), bypass: [] });
   expect(await read("http://model.invalid/")).toBeUndefined();
   expect(proxied).toEqual(["model.invalid"]);
 });
 
 it("opens WebSockets through the proxy", async () => {
-  applyNetworkProxy({ enabled: true, url: proxyUrl(), bypass: [] });
+  applyNetworkProxy({ mode: "manual", url: proxyUrl(), bypass: [] });
   await new Promise((resolve) => {
     const socket = new WebSocket("ws://model.invalid/");
     socket.onerror = resolve;
@@ -75,7 +75,7 @@ it("opens WebSockets through the proxy", async () => {
 
 it("reaches this computer and the listed hosts directly", async () => {
   applyNetworkProxy({
-    enabled: true,
+    mode: "manual",
     url: proxyUrl(),
     bypass: ["direct.invalid"],
   });
@@ -89,10 +89,13 @@ it("reaches this computer and the listed hosts directly", async () => {
 });
 
 it("tells Chromium the same", () => {
-  expect(chromiumProxyConfig(OFF)).toEqual({ mode: "system" });
+  expect(chromiumProxyConfig(OFF)).toEqual({ mode: "direct" });
+  expect(chromiumProxyConfig({ ...OFF, mode: "system" })).toEqual({
+    mode: "system",
+  });
   expect(
     chromiumProxyConfig({
-      enabled: true,
+      mode: "manual",
       url: "http://127.0.0.1:7890",
       bypass: ["example.com", "192.168.1.10"],
     }),
