@@ -55,11 +55,10 @@ const label = computed(() => {
           class="flex size-5 shrink-0 items-center justify-center"
           aria-hidden="true"
         >
-          <!-- The ring is drawn a little inside its box. -->
           <UsageRing
             v-if="isTransferring"
             :percent="roundedPercent"
-            class="size-5.5!"
+            class="size-5!"
           />
           <Spinner
             v-else-if="phase === 'downloading' || phase === 'installing'"
