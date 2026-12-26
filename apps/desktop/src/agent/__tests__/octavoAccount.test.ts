@@ -234,6 +234,32 @@ describe("a conversation through the account", () => {
     expect(JSON.stringify(message)).not.toContain("access-");
   });
 
+  it("compresses a long conversation, also when it is sent again", async () => {
+    // The first token is refused, so the same request leaves twice.
+    const content = "一段很长的对话。".repeat(5_000);
+    const { provider, models: list } = await models();
+    tessera.expireAccessTokens();
+    tessera.requests.length = 0;
+    const stream = provider.streamSimple(
+      list[0],
+      normalizeContext({ messages: [{ role: "user", content, timestamp: 0 }] }),
+      { apiKey: "aldine-account" },
+    );
+    expect((await stream.result()).stopReason).toBe("stop");
+    expect(tessera.requests).toHaveLength(2);
+    for (const { headers, body } of tessera.requests) {
+      expect(headers["content-encoding"]).toBe("gzip");
+      expect(headers["content-type"]).toBe("application/json");
+      expect(Number(headers["content-length"])).toBeLessThan(5_000);
+      expect(JSON.stringify(body)).toContain(content);
+    }
+  });
+
+  it("sends a short request as it is", async () => {
+    await chat();
+    expect(tessera.requests[0]?.headers).not.toHaveProperty("content-encoding");
+  });
+
   it("takes what the reply cost from Octavo", async () => {
     tessera.behavior.octavo = ({ path }) =>
       path.startsWith("/v1/models")

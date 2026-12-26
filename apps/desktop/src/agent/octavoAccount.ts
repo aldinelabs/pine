@@ -37,6 +37,7 @@ import {
   type KnownModels,
   type ModelListing,
 } from "./octavoModels";
+import { gzipFetch } from "./octavoGzip";
 import type { OctavoPlan } from "./octavoPlan";
 import { createParallelClient } from "./parallel";
 import type { OctavoAccountConnection } from "./protocol";
@@ -217,7 +218,7 @@ function accountStreams(
     const sessionId = options?.sessionId;
     const request = createOctavoFetch({
       ...access,
-      fetch: options?.fetch ?? fetch,
+      fetch: gzipFetch(options?.fetch ?? fetch),
     });
     const send: Fetch = async (url, init) => {
       failure = undefined;
