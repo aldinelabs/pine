@@ -20,6 +20,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { deltaBases } from "../src/release/deltas.ts";
+import { unpackDmg } from "./dmg.mjs";
 
 function required(name) {
   const value = process.env[name];
@@ -52,6 +53,12 @@ const target = path.join(assetsDirectory, targetName);
 const fullSize = statSync(target).size;
 mkdirSync(outputDirectory, { recursive: true });
 
+// Unpacked once here instead of again for every patch.
+const unpacked = target.endsWith(".dmg")
+  ? mkdtempSync(path.join(tmpdir(), "pine-target-"))
+  : undefined;
+const newVersion = unpacked ? unpackDmg(target, unpacked) : target;
+
 const deltas = [];
 for (const base of deltaBases(
   releases.flat(),
@@ -79,7 +86,7 @@ for (const base of deltaBases(
           "--no-warnings",
           createDelta,
           path.join(folder, asset),
-          target,
+          newVersion,
           output,
         ],
         { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] },
@@ -119,6 +126,7 @@ for (const base of deltaBases(
     rmSync(folder, { force: true, recursive: true });
   }
 }
+if (unpacked) rmSync(unpacked, { force: true, recursive: true });
 writeFileSync(
   path.join(outputDirectory, `deltas-${platform}.json`),
   `${JSON.stringify({ [platform]: deltas }, null, 2)}\n`,

@@ -46,6 +46,8 @@ export type CompressSegment = (
 const PARALLEL_SEGMENTS = 4;
 /** A frame above this fraction of its segment suggests the wrong base range. */
 const POOR_MATCH = 20;
+/** Below this fraction, another base range could hardly save anything. */
+const GOOD_MATCH = 1000;
 
 export async function sha256Of(file: string): Promise<string> {
   const hash = createHash("sha256");
@@ -231,27 +233,41 @@ export async function createDelta(
     const frames = await mapInParallel(offsets, async (offset) => {
       const length = Math.min(DELTA_SEGMENT_BYTES, size - offset);
       const data = readRange(entry.file, offset, length);
-      let best: { frame: Buffer; range?: { length: number; offset: number } } =
-        { frame: await options.compress(data) };
+      const found: {
+        best?: { frame: Buffer; range?: { length: number; offset: number } };
+      } = {};
+      const isAbove = (share: number): boolean =>
+        !found.best || found.best.frame.byteLength > length / share;
+      const offer = (
+        frame: Buffer,
+        range?: { length: number; offset: number },
+      ): void => {
+        if (!found.best || frame.byteLength < found.best.frame.byteLength)
+          found.best = { frame, range };
+      };
       if (base) {
         const consider = async (
           ranges: readonly { length: number; offset: number }[],
         ): Promise<void> => {
           for (const range of ranges) {
-            const frame = await options.compress(
-              data,
-              readRange(base.file, range.offset, range.length),
+            if (!isAbove(GOOD_MATCH)) return;
+            offer(
+              await options.compress(
+                data,
+                readRange(base.file, range.offset, range.length),
+              ),
+              range,
             );
-            if (frame.byteLength < best.frame.byteLength)
-              best = { frame, range };
           }
         };
         await consider(baseRanges(offset, length, size, baseSize));
         // Much was added or removed before it: look through the whole file.
-        if (best.frame.byteLength > length / POOR_MATCH)
-          await consider(everyBaseRange(baseSize));
+        if (isAbove(POOR_MATCH)) await consider(everyBaseRange(baseSize));
       }
-      return { ...best, size: length };
+      // A file that is new, or has little in common with the old one.
+      if (isAbove(POOR_MATCH)) offer(await options.compress(data));
+      if (!found.best) throw new Error(`Nothing compressed ${entry.path}`);
+      return { ...found.best, size: length };
     });
     const segments = frames.map(({ frame, range, size: length }) => {
       const segment: DeltaSegment = {

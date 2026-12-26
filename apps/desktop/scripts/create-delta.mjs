@@ -31,6 +31,7 @@ import {
   DELTA_FORMAT,
   DELTA_WINDOW_LOG,
 } from "../src/main/updateDelta.ts";
+import { unpackDmg } from "./dmg.mjs";
 import { listZip, testZip, unpackZip } from "./zip.mjs";
 
 const LEVEL = process.env.DELTA_LEVEL ?? "12";
@@ -51,21 +52,7 @@ function unpack(source, name) {
     unpackZip(source, folder);
     return folder;
   }
-  const mount = path.join(work, `${name}-mount`);
-  mkdirSync(mount);
-  execFileSync(
-    "hdiutil",
-    ["attach", source, "-nobrowse", "-readonly", "-mountpoint", mount],
-    { stdio: "ignore" },
-  );
-  try {
-    const app = path.join(folder, "Pine.app");
-    // As the installer copies it.
-    execFileSync("ditto", [path.join(mount, "Pine.app"), app]);
-    return app;
-  } finally {
-    execFileSync("hdiutil", ["detach", mount, "-force"], { stdio: "ignore" });
-  }
+  return unpackDmg(source, folder);
 }
 
 /** The package's files in their order; the names stay as they are encoded. */

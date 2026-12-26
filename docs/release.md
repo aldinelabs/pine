@@ -4,6 +4,14 @@
 
 CI 只在手动运行 `release` workflow 时构建并发布 macOS（Apple Silicon / Intel）DMG 与 Windows x64 安装包。
 
+两个 macOS 安装包和它们的补丁默认都在 Intel 机器上生成，因为 GitHub 经常没有空闲的 Apple 芯片机器，任务会一直排队直到被取消。运行 workflow 时取消勾选 `arm64_on_intel` 可以换回 Apple 芯片机器。Intel 机器无法启动 arm64 应用，会跳过“在打包好的应用里加载依赖”这项检查，所以每次发布后在 Apple 芯片 Mac 上补一次：
+
+```sh
+node apps/desktop/scripts/verify-package.mjs 解包后的/Pine.app arm64
+```
+
+原生组件（`native/*/build`）按源码缓存，源码和 `build-native.mjs` 没变就不重新编译。GitHub 的缓存按分支隔离，只有 `main` 上的缓存能给所有分支用。
+
 Release 正文先中文后英文；应用内更新提示按界面语言显示其中一种。可选的 Cloudflare R2 `latest` 镜像在 [`.pine/release.json`](../.pine/release.json) 中配置，自动更新检查和安装包下载走该域名。所需的 Secrets 与缓存规则见 [`.github/workflows/release.yml`](../.github/workflows/release.yml)。
 
 ## 增量更新
