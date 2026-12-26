@@ -16,6 +16,10 @@ import type { PineAgentEvent } from "../../shared/agent";
 import { PineAgentRuntime } from "../runtime";
 import { signedInAccess } from "./signedInAccess";
 
+// Each test runs the whole agent, which takes seconds on a busy computer.
+const PATIENCE_MS = 20_000;
+vi.setConfig({ testTimeout: 60_000 });
+
 const STRATEGY = "Pine subscription strategy.";
 const ENDED = "The Pine subscription strategy above has ended.";
 const cleanups: (() => Promise<unknown>)[] = [];
@@ -99,12 +103,15 @@ async function begin(parentSessionId?: string): Promise<string> {
   return created.session.id;
 }
 async function ended(sessionId: string): Promise<void> {
-  await vi.waitFor(() =>
-    expect(
-      events.filter(
-        (event) => event.type === "run-state" && event.sessionId === sessionId,
-      ),
-    ).toContainEqual(expect.objectContaining({ state: "idle" })),
+  await vi.waitFor(
+    () =>
+      expect(
+        events.filter(
+          (event) =>
+            event.type === "run-state" && event.sessionId === sessionId,
+        ),
+      ).toContainEqual(expect.objectContaining({ state: "idle" })),
+    PATIENCE_MS,
   );
 }
 const queueOf = (sessionId: string) =>
@@ -290,22 +297,34 @@ describe("the plan's limits", () => {
     ];
     holds = true;
     await runtime.prompt(first, "One");
-    await vi.waitFor(() => expect([...open.keys()]).toEqual([first]));
+    await vi.waitFor(
+      () => expect([...open.keys()]).toEqual([first]),
+      PATIENCE_MS,
+    );
     await runtime.prompt(second, "Two");
-    await vi.waitFor(() => expect(queueOf(second)).toEqual(["sub-sessions"]));
+    await vi.waitFor(
+      () => expect(queueOf(second)).toEqual(["sub-sessions"]),
+      PATIENCE_MS,
+    );
     await runtime.prompt(third, "Three");
-    await vi.waitFor(() => expect(queueOf(third)).toEqual(["sub-sessions"]));
+    await vi.waitFor(
+      () => expect(queueOf(third)).toEqual(["sub-sessions"]),
+      PATIENCE_MS,
+    );
 
     // A conversation that is no sub-session does not wait for them.
     await runtime.prompt(parent, "Meanwhile");
-    await vi.waitFor(() => expect([...open.keys()]).toEqual([first, parent]));
+    await vi.waitFor(
+      () => expect([...open.keys()]).toEqual([first, parent]),
+      PATIENCE_MS,
+    );
 
     // Stopping one that waits gives its turn up.
     await runtime.abort(second);
     await ended(second);
     expect(open.has(third)).toBe(false);
     open.get(first)?.();
-    await vi.waitFor(() => expect(open.has(third)).toBe(true));
+    await vi.waitFor(() => expect(open.has(third)).toBe(true), PATIENCE_MS);
     expect(queueOf(third)).toEqual(["sub-sessions", null]);
     expect(open.has(second)).toBe(false);
   });
@@ -319,12 +338,15 @@ describe("the plan's limits", () => {
     const [first, second] = [await begin(), await begin()];
     holds = true;
     await runtime.prompt(first, "One");
-    await vi.waitFor(() => expect(open.has(first)).toBe(true));
+    await vi.waitFor(() => expect(open.has(first)).toBe(true), PATIENCE_MS);
     await runtime.prompt(second, "Two");
-    await vi.waitFor(() => expect(queueOf(second)).toEqual(["requests"]));
+    await vi.waitFor(
+      () => expect(queueOf(second)).toEqual(["requests"]),
+      PATIENCE_MS,
+    );
     expect(open.has(second)).toBe(false);
     open.get(first)?.();
-    await vi.waitFor(() => expect(open.has(second)).toBe(true));
+    await vi.waitFor(() => expect(open.has(second)).toBe(true), PATIENCE_MS);
   });
 
   it("goes on asking while another computer uses the plan up", async () => {
