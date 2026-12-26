@@ -1,4 +1,4 @@
-import type { OctavoNotice } from "@pine/tessera-client";
+import type { OctavoNotice, OctavoPlanUsage } from "@pine/tessera-client";
 import type { PineNetworkProxySettings } from "../shared/networkProxy";
 import type {
   AssistantHostOperation,
@@ -564,6 +564,12 @@ export type AgentWorkerRequest =
       id: string;
       type: "runtime:set-octavo-plans";
       plans: OctavoPlanFacts;
+    }
+  | {
+      id: string;
+      type: "runtime:set-octavo-usage";
+      /** As one of Pine's windows just read it. */
+      usage: OctavoPlanUsage;
     }
   | { id: string; type: "runtime:prepare-octavo" }
   | {

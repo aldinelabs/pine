@@ -13,6 +13,7 @@ import {
 } from "@pine/tessera-client/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PineAgentEvent } from "../../shared/agent";
+import type { OctavoPlan } from "../octavoPlan";
 import { PineAgentRuntime } from "../runtime";
 import { signedInAccess } from "./signedInAccess";
 
@@ -183,8 +184,19 @@ afterEach(async () => {
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
 });
 
-const connect = () =>
+/** Signs in without waiting for the usage, as Pine does when it starts. */
+const connectOnly = () =>
   runtime.setOctavoAccount({ octavoUrl: tessera.config.octavoUrl });
+const readUsage = () =>
+  (
+    runtime as unknown as {
+      octavoAccount: { plan: OctavoPlan };
+    }
+  ).octavoAccount.plan.refresh();
+async function connect() {
+  await connectOnly();
+  await readUsage();
+}
 
 describe("the subscription strategy", () => {
   it("is told once and stays as it was", async () => {
@@ -270,6 +282,42 @@ describe("the subscription strategy", () => {
       ),
     ).toEqual([[], ["strategy"], ["strategy", "ended"]]);
   });
+
+  it.each(["slow", "failing"])(
+    "never holds the first message up while the usage is %s, and follows with a later one",
+    async (usage) => {
+      let answer = () => {};
+      const held = new Promise<void>((resolve) => (answer = resolve));
+      let isAway = true;
+      tessera.behavior.octavo = async ({ path }) => {
+        if (path !== "/v1/usage" || !isAway) return undefined;
+        if (usage === "failing") return octavoError(500, "unavailable");
+        await held;
+        return undefined;
+      };
+      await connectOnly();
+      const id = await begin();
+      // The usage does not come before this has ended.
+      await runtime.prompt(id, "Hi");
+      await ended(id);
+      expect(strategies(chats()[0])).toEqual([]);
+
+      isAway = false;
+      answer();
+      if (usage === "slow") await readUsage();
+      // What a window of Pine reads reaches the agent as well.
+      else runtime.setOctavoUsage(FAKE_USAGE);
+      events.length = 0;
+      await runtime.prompt(id, "And now?");
+      await ended(id);
+      const [first, second] = chats().map(
+        ({ body }) => (body as ChatBody).messages,
+      );
+      expect(strategies(chats()[1])).toHaveLength(1);
+      // It comes after all that was sent before, so the cache holds.
+      expect(second.slice(0, first.length)).toEqual(first);
+    },
+  );
 
   it("is left out where the plan cannot be read, and for sub-sessions", async () => {
     await connect();

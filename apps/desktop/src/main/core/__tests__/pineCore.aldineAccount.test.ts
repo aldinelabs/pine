@@ -424,10 +424,19 @@ describe("an Aldine Account in Pine", () => {
   it("tells usage in percent and follows a sign-in that ended", async () => {
     await startPine();
     await signIn();
+    // Starts the agent.
+    await octavoModels();
     expect(await invoke(aldine.GET_ALDINE_ACCOUNT_USAGE_CHANNEL)).toEqual({
       status: "ready",
       usage: tessera.behavior.usage,
     });
+    // The agent has it at hand when a conversation begins.
+    expect(toAgent).toContainEqual(
+      expect.objectContaining({
+        type: "runtime:set-octavo-usage",
+        usage: tessera.behavior.usage,
+      }),
+    );
     tessera.behavior.octavo = () => octavoError(403, "account_blocked");
     expect(await invoke(aldine.GET_ALDINE_ACCOUNT_USAGE_CHANNEL)).toEqual({
       status: "failed",

@@ -1,8 +1,12 @@
 import type { OctavoPlanUsage } from "@pine/tessera-client";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { planOfLink } from "../../shared/octavo";
 import { octavoPlanFacts } from "../../shared/octavoContent";
-import { subscriptionStrategy, subSessionModel } from "../octavoPlan";
+import {
+  OctavoPlan,
+  subscriptionStrategy,
+  subSessionModel,
+} from "../octavoPlan";
 import type { UsableModels } from "../sessionTools";
 
 const FACTS = octavoPlanFacts();
@@ -40,6 +44,32 @@ const strategy = (
   });
 const linkedPlans = (text: string) =>
   [...text.matchAll(/\]\(([^)]+)\)/g)].map(([, href]) => planOfLink(href));
+
+describe("the usage at hand", () => {
+  afterEach(() => void vi.useRealTimers());
+  const plan = () =>
+    new OctavoPlan({
+      octavoUrl: "http://127.0.0.1:1",
+      accessToken: () => Promise.reject(new Error("offline")),
+    });
+
+  it("is told for some minutes, and not once a window has reset", () => {
+    vi.useFakeTimers({ now: Date.parse("2026-12-27T17:00:00.000Z") });
+    const read = plan();
+    expect(read.recentUsage).toBeUndefined();
+    read.learn(usage("plus"));
+    vi.advanceTimersByTime(10 * 60_000);
+    expect(read.recentUsage).toEqual(usage("plus"));
+    vi.advanceTimersByTime(60_000);
+    expect(read.recentUsage).toBeUndefined();
+
+    vi.setSystemTime(Date.parse("2026-12-27T17:59:00.000Z"));
+    read.learn(usage("plus"));
+    expect(read.recentUsage).toBeDefined();
+    vi.advanceTimersByTime(60_000);
+    expect(read.recentUsage).toBeUndefined();
+  });
+});
 
 describe("the text of the subscription strategy", () => {
   it("states what is left and what runs at once", () => {

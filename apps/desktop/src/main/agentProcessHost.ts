@@ -76,6 +76,7 @@ import {
   AccountError,
   type AccessTokenSource,
   type OctavoNotice,
+  type OctavoPlanUsage,
 } from "@pine/tessera-client";
 
 export interface AgentProcess {
@@ -798,6 +799,12 @@ export class AgentProcessHost implements AgentHost {
   async prepareOctavo(): Promise<{ prepared: boolean }> {
     if (!this.process || this.resolveReady) return { prepared: false };
     return this.request({ type: "runtime:prepare-octavo" });
+  }
+
+  /** Spares a running agent a request; one that starts reads it itself. */
+  async setOctavoUsage(usage: OctavoPlanUsage): Promise<void> {
+    if (!this.process || this.resolveReady) return;
+    await this.request({ type: "runtime:set-octavo-usage", usage });
   }
 
   /** The plans as Octavo describes them now; built-in ones until then. */
