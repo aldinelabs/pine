@@ -461,9 +461,6 @@ function openServerGuide(): void {
       <div class="flex min-w-0 flex-1 flex-col gap-1">
         <FieldTitle id="pine-wechat-remote-setting">
           {{ t("preferences.wechatRemote.title") }}
-          <Badge variant="outline">
-            {{ t("preferences.wechatRemote.experimental") }}
-          </Badge>
         </FieldTitle>
         <FieldDescription>
           {{ t("preferences.wechatRemote.description") }}

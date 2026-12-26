@@ -1544,7 +1544,7 @@ describe("help", () => {
       ].join("\n"),
     );
     expect(renderSample("R-WELCOME", "en")).toMatch(
-      /^Connected to Pine on kw-mac \(experimental\)\.\n\n\*\*Pine WeChat commands\*\*/,
+      /^Connected to Pine on kw-mac\.\n\n\*\*Pine WeChat commands\*\*/,
     );
     expect(
       render("R-HELP", "en", { ...SAMPLES["R-HELP"], computer: "my_mac" }),

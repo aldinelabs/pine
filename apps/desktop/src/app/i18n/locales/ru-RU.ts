@@ -435,7 +435,6 @@ export default {
     },
     wechatRemote: {
       title: "WeChat",
-      experimental: "Экспериментально",
       description: "Задачи для Pine из WeChat через ClawBot.",
       notConnected: "Аккаунт WeChat не подключён.",
       connect: "Подключить WeChat",

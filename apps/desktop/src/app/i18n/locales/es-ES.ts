@@ -437,7 +437,6 @@ export default {
     },
     wechatRemote: {
       title: "WeChat",
-      experimental: "Experimental",
       description: "Envía tareas a Pine desde WeChat con ClawBot.",
       notConnected: "No hay ninguna cuenta de WeChat conectada.",
       connect: "Conectar WeChat",

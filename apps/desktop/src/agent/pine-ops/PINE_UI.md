@@ -1973,7 +1973,7 @@ the user opens themselves do not pulse.
     Pine on the computer. It resumes by itself after the update, with every
     device still paired. Browser access and WeChat are not affected.
     Browser access serves Pine to a browser behind an access
-    password. Below it, the "WeChat" group (marked Experimental) lets the
+    password. Below it, the "WeChat" group lets the
     user send tasks to Pine from their own WeChat through ClawBot. Not
     connected: "Connect WeChat" opens a dialog with a QR code to scan in
     WeChat (a placeholder of the same size holds its place while it loads),

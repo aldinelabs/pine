@@ -1561,7 +1561,7 @@ const TEMPLATES: { [K in ReplyId]: Template<K> } = {
     return pick(
       lang,
       blocks(
-        `**${computer}** · Pine ${version}（实验性功能）`,
+        `**${computer}** · Pine ${version}`,
         lines(
           `最高审批模式 ${modeLabel(lang, data.ceiling)} · 默认 ${modeLabel(lang, data.defaultMode)}`,
           `高风险审批：${data.highRisk ? "允许" : "仅电脑"} · 发文件：${onOff(lang, data.files)}`,
@@ -1570,7 +1570,7 @@ const TEMPLATES: { [K in ReplyId]: Template<K> } = {
         quote("这些设置只能在电脑上修改。"),
       ),
       blocks(
-        `**${computer}** · Pine ${version} (experimental)`,
+        `**${computer}** · Pine ${version}`,
         lines(
           `Highest approval mode ${modeLabel(lang, data.ceiling)} · Default ${modeLabel(lang, data.defaultMode)}`,
           `High-risk approvals: ${data.highRisk ? "allowed" : "computer only"} · Files: ${onOff(lang, data.files)}`,
@@ -1724,8 +1724,8 @@ const TEMPLATES: { [K in ReplyId]: Template<K> } = {
     blocks(
       pick(
         lang,
-        `已连接到 ${displayTitle(data.computer)} 上的 Pine（实验性功能）。`,
-        `Connected to Pine on ${displayTitle(data.computer)} (experimental).`,
+        `已连接到 ${displayTitle(data.computer)} 上的 Pine。`,
+        `Connected to Pine on ${displayTitle(data.computer)}.`,
       ),
       TEMPLATES["R-HELP"](lang, data),
     ),

@@ -157,7 +157,6 @@ describe("WeChat remote settings", () => {
       startWeChatBinding,
     });
     await flushPromises();
-    expect(wrapper.text()).toContain("Experimental");
     expect(wrapper.text()).toContain("No WeChat account is connected.");
     // Settings belong to a bound account.
     expect(wrapper.find('[data-testid="pine-wechat-receive"]').exists()).toBe(

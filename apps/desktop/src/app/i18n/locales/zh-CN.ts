@@ -398,7 +398,6 @@ export default {
     },
     wechatRemote: {
       title: "微信",
-      experimental: "实验性",
       description: "用微信通过腾讯 ClawBot 给 Pine 发送任务。",
       notConnected: "尚未连接微信账号。",
       connect: "连接微信",

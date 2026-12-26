@@ -440,7 +440,6 @@ export default {
     },
     wechatRemote: {
       title: "WeChat",
-      experimental: "試験運用",
       description: "WeChat から ClawBot 経由で Pine にタスクを送信。",
       notConnected: "WeChat アカウントは接続されていません。",
       connect: "WeChat を接続",

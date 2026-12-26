@@ -430,7 +430,6 @@ export default {
     },
     wechatRemote: {
       title: "WeChat",
-      experimental: "실험적",
       description: "ClawBot으로 WeChat에서 Pine에 작업을 보냅니다.",
       notConnected: "연결된 WeChat 계정이 없습니다.",
       connect: "WeChat 연결",
