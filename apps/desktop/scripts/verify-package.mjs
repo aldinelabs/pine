@@ -72,7 +72,12 @@ for (const name of omittedPackages)
   problems.push(`the package ${name} has no use in the app`);
 
 // Pine's processes are separate entries, which a build could leave out.
-for (const entry of ["main.js", "agent.mjs", "updateWorker.js"])
+for (const entry of [
+  "main.js",
+  "agent.mjs",
+  "image-codec-worker.mjs",
+  "updateWorker.js",
+])
   if (!files.some(({ file }) => file === `.vite/build/${entry}`))
     problems.push(`.vite/build/${entry} is missing`);
 
@@ -92,6 +97,7 @@ const probe = `
   import { readdirSync } from "node:fs";
   import path from "node:path";
   import { pathToFileURL } from "node:url";
+  import { Worker } from "node:worker_threads";
   const root = process.env.PINE_VERIFY_ARCHIVE;
   const entry = path.join(root, ".vite/build/agent.mjs");
   const names = ["@anthropic-ai/sandbox-runtime", "@earendil-works/pi-ai",
@@ -113,6 +119,18 @@ const probe = `
     const { checkSync } = createRequire(entry)("recheck");
     const { status } = checkSync("(a+)+$", "i", { timeout: 5000 });
     if (status !== "vulnerable") throw new Error("reported " + status);
+  });
+  // It reads the codecs' .wasm files, which importing alone would not show.
+  await attempt("the image codecs", async () => {
+    const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    const worker = new Worker(
+      pathToFileURL(path.join(root, ".vite/build/image-codec-worker.mjs")));
+    const { result } = await new Promise((resolve, reject) => {
+      worker.once("message", resolve);
+      worker.once("error", reject);
+      worker.postMessage({ data: png, format: "webp" });
+    });
+    if (result?.mimeType !== "image/webp") throw new Error("made no WebP");
   });
   process.stdout.write("PINE_PROBE" + JSON.stringify(failed));
   process.exit(0);

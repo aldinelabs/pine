@@ -69,8 +69,12 @@ export default defineConfig(({ mode }) => ({
     // builds; the packaging hook copies it into the final shared build folder.
     outDir: outputDirectory(mode),
     lib: {
-      entry: "src/agent.ts",
-      fileName: () => "agent.mjs",
+      entry: {
+        agent: "src/agent.ts",
+        // Started as a worker thread by path, so it needs a name of its own.
+        "image-codec-worker": "src/agent/media/image-codec-worker.mts",
+      },
+      fileName: (_format, name) => `${name}.mjs`,
       formats: ["es"],
     },
     rollupOptions: {
@@ -81,6 +85,9 @@ export default defineConfig(({ mode }) => ({
         "@earendil-works/pi-ai",
         "@earendil-works/pi-coding-agent",
         "@napi-rs/keyring",
+        // WebAssembly codecs, each reading its .wasm file beside it.
+        /^@jsquash\/webp\//,
+        "@silvia-odwyer/photon-node",
         // cross-spawn is CommonJS and calls require("child_process") at runtime.
         // Leave it to Node's CJS loader instead of wrapping it in ESM chunks.
         "cross-spawn",

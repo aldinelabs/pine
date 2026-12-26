@@ -102,6 +102,7 @@ import {
   PINE_CLIENT_NAME,
   PINE_CODEX_ORIGINATOR,
 } from "../clientIdentity";
+import { shrinkOutgoingImages } from "../media/outgoing-images";
 import { recordUsage } from "../usageLedger";
 
 const OCTAVO_MODELS_FRESH_FOR_MS = 60_000;
@@ -215,6 +216,7 @@ export class PineModelService {
         )
         .then(async (created) => {
           identifyAsPine(created);
+          shrinkOutgoingImages(created);
           const sync = new PiProviderSync(created, agentDir);
           this.piProviderSyncs.set(agentDir, sync);
           // Pi's providers are optional; a broken file never blocks Pine's own.
