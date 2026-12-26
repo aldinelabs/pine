@@ -1641,19 +1641,25 @@ the user opens themselves do not pulse.
     Guide buttons is on; Show again, enabled once a tip was dismissed,
     shows them all again), completion signal, attention
     notifications, quick composer shortcut, keep running in the background
-    (macOS and Windows desktop app), Use a proxy, diagnostic logging.
-    "Use a proxy" (off by default) shows the proxy's address or "Off", and its
-    "Set up" button opens the Proxy settings dialog, with the "Use a proxy"
-    switch, Proxy address, "Connect directly to" and Save. The two fields can
-    be edited while the switch is on. A first address takes effect on Save,
-    later the switch turns it on and off at once. It takes an HTTP or HTTPS proxy
-    without a sign-in, such as `127.0.0.1:7890`, not SOCKS. It covers Pine's
+    (macOS and Windows desktop app), Proxy, diagnostic logging.
+    "Proxy" shows the choice in use ("Follow system" by default, the
+    manual proxy's address, or "Don't use a proxy"), and its "Set up" button
+    opens the Proxy settings dialog with these three choices. "Follow
+    system" uses the proxy from the operating system's settings for each
+    address, PAC files and exceptions included, and follows a change without
+    a restart; HTTP, HTTPS and SOCKS5 proxies without a sign-in work. On a
+    Pine server it uses the variables `HTTP_PROXY`, `HTTPS_PROXY` and
+    `NO_PROXY` the server was started with. "Set manually" shows Proxy
+    address, "Connect directly to" and Save; it takes an HTTP or HTTPS proxy
+    without a sign-in, such as `127.0.0.1:7890`, not SOCKS. "Don't use a
+    proxy" always connects directly. A choice applies at once, except a first
+    manual address, which applies on Save; the address is kept while another
+    choice is in use. The setting covers Pine's
     own requests: models and provider sign-in, web search, remote MCP
     servers, Remote Control's signaling, WeChat, web images in replies and
     update checks and downloads. Commands the agent runs, local MCP servers
-    and Amazon Bedrock models do not use it. This computer (localhost) is
-    always reached directly. While it is off, Pine's model requests connect
-    directly and do not follow the system proxy.
+    and Amazon Bedrock models are not affected. This computer (localhost) is
+    always reached directly.
   - Appearance: color mode (System, Light, Dark), Pine default color theme
     (Neutral unless changed; the palettes are Neutral, Olive, Red, Rose,
     Orange, Green, Blue, Yellow, Violet), Working glow (the light running

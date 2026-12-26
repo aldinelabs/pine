@@ -633,7 +633,7 @@ export interface PineDesktopApi
   setToolGroupEnabled: (
     request: SetToolGroupEnabledRequest,
   ) => Promise<PineToolGroups>;
-  /** Settings › General › System › Use a proxy. */
+  /** Settings › General › System › Proxy. */
   getNetworkProxy: () => Promise<PineNetworkProxySettings>;
   setNetworkProxy: (
     request: PineNetworkProxySettings,

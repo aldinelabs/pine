@@ -1,6 +1,6 @@
 import { setImmediate } from "node:timers/promises";
 import type { Fetch } from "@pine/tessera-client";
-import { Agent, EnvHttpProxyAgent, fetch, type Dispatcher } from "undici";
+import { Agent, fetch, type Dispatcher } from "undici";
 import { networkProxyRoute, type NetworkProxyRoute } from "./networkProxy";
 
 /** How long an unused connection stays open. Node closes its own after 4 s. */
@@ -90,7 +90,7 @@ export class OctavoConnection {
 
   private current(): Dispatcher {
     const route = networkProxyRoute();
-    // Another proxy, or none any more: the old connections go around it.
+    // Another setting: the old connections go around it.
     if (this.dispatcher && this.route !== route) this.close();
     if (!this.dispatcher) {
       const options = {
@@ -100,13 +100,7 @@ export class OctavoConnection {
       };
       this.route = route;
       this.dispatcher = route
-        ? new EnvHttpProxyAgent({
-            ...options,
-            proxyTunnel: true,
-            httpProxy: route.http_proxy,
-            httpsProxy: route.https_proxy,
-            noProxy: route.no_proxy,
-          })
+        ? route.createDispatcher({ ...options, proxyTunnel: true })
         : new Agent(options);
     }
     return this.dispatcher;

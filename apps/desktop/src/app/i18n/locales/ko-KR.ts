@@ -723,12 +723,18 @@ export default {
     defaultColorThemeDescription:
       "기본 테마로 사용되며, 프로젝트 강조 색상이 우선합니다.",
     networkProxy: {
-      title: "프록시 사용",
+      title: "프록시",
       open: "설정",
       dialogTitle: "프록시 설정",
-      off: "꺼짐",
       description:
-        "모델, 웹 검색, 원격 MCP 서버, 업데이트 등 Pine 자체의 요청이 이 프록시를 거칩니다. 에이전트가 실행하는 명령과 로컬 MCP 서버에는 적용되지 않습니다.",
+        "모델, 웹 검색, 원격 MCP 서버, 업데이트 등 Pine 자체의 요청이 연결되는 방식입니다. 에이전트가 실행하는 명령과 로컬 MCP 서버에는 영향을 주지 않습니다.",
+      modeSystem: "시스템 설정 따르기",
+      modeSystemDescription:
+        "시스템 설정의 프록시를 사용하고 변경 사항도 따릅니다",
+      modeManual: "직접 입력",
+      modeManualDescription: "항상 입력한 주소를 사용합니다",
+      modeNone: "사용 안 함",
+      modeNoneDescription: "항상 직접 연결합니다",
       address: "프록시 주소",
       addressDescription: "HTTP 또는 HTTPS 프록시(예: 127.0.0.1:7890)",
       addressInvalid: "http://127.0.0.1:7890 형식의 주소를 입력하세요",

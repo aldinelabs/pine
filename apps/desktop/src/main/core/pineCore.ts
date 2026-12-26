@@ -1,5 +1,8 @@
 import { applyNetworkProxy } from "../../agent/networkProxy";
-import type { PineNetworkProxySettings } from "../../shared/networkProxy";
+import {
+  DEFAULT_NETWORK_PROXY_SETTINGS,
+  type PineNetworkProxySettings,
+} from "../../shared/networkProxy";
 import { SIDE_CHAT_EVENT_CHANNEL } from "../../shared/sideChats";
 import type { PineSessionNotice } from "../../shared/sessions";
 import { realpath } from "node:fs/promises";
@@ -130,7 +133,7 @@ async function routeThroughProxy(
   host: PineHost,
   settings: PineNetworkProxySettings,
 ): Promise<void> {
-  applyNetworkProxy(settings);
+  applyNetworkProxy(settings, host.resolveSystemProxy?.bind(host));
   await host.networkProxyChanged?.(settings);
 }
 
@@ -238,11 +241,12 @@ export class PineCore {
     await remoteStore.load();
     // Before the constructor, which already goes online. Pine still opens
     // when the proxy cannot be applied.
-    if (settings.networkProxy)
-      await routeThroughProxy(host, settings.networkProxy).catch(
-        (error: unknown) =>
-          console.error("The proxy could not be applied.", error),
-      );
+    const networkProxy = settings.networkProxy ?? {
+      ...DEFAULT_NETWORK_PROXY_SETTINGS,
+    };
+    await routeThroughProxy(host, networkProxy).catch((error: unknown) =>
+      console.error("The proxy could not be applied.", error),
+    );
     const core = new PineCore(
       host,
       settings,
@@ -250,8 +254,9 @@ export class PineCore {
       webAccess,
       remoteStore,
     );
-    if (settings.networkProxy)
-      await core.agentHost.setNetworkProxy(settings.networkProxy);
+    if (host.resolveSystemProxy)
+      core.agentHost.provideSystemProxy(host.resolveSystemProxy.bind(host));
+    await core.agentHost.setNetworkProxy(networkProxy);
     if (core.account) {
       await core.account.load();
       await core.followAccount(core.account.isSignedIn, true);
@@ -268,7 +273,7 @@ export class PineCore {
     return core;
   }
 
-  /** Sends Pine's own requests, and the agent's, through the proxy. */
+  /** Sends Pine's own requests, and the agent's, the way the settings say. */
   async applyNetworkProxy(settings: PineNetworkProxySettings): Promise<void> {
     await routeThroughProxy(this.host, settings);
     await this.agentHost.setNetworkProxy(settings);

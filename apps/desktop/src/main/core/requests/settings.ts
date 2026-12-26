@@ -323,10 +323,10 @@ export function registerSettingsRequests(core: PineCore): void {
   core.handle(
     SET_NETWORK_PROXY_CHANNEL,
     async (_context, request: unknown): Promise<PineNetworkProxySettings> => {
-      const { enabled, url, bypass } = z
+      const { mode, url, bypass } = z
         .custom<PineNetworkProxySettings>(isNetworkProxySettings)
         .parse(request);
-      const next = { enabled, url, bypass };
+      const next = { mode, url, bypass };
       // Applied first: a proxy this computer cannot use is not saved.
       await core.applyNetworkProxy(next);
       await writeNetworkProxySettings(core.agentDirectory, next);

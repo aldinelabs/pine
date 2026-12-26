@@ -1,23 +1,39 @@
 import http from "node:http";
 import { isIP } from "node:net";
+import {
+  EnvHttpProxyAgent,
+  getGlobalDispatcher,
+  setGlobalDispatcher,
+  type Dispatcher,
+} from "undici";
 import type { PineNetworkProxySettings } from "../shared/networkProxy";
+import {
+  SystemProxyDispatcher,
+  type NetworkDispatcherOptions,
+  type SystemProxyResolver,
+} from "./systemProxy";
 
-type SetGlobalProxyFromEnv = (environment: NetworkProxyRoute) => () => void;
+/** A fixed proxy, in the terms of the usual variables. */
+interface ProxyVariables {
+  http_proxy?: string;
+  https_proxy?: string;
+  no_proxy: string;
+}
+
+type SetGlobalProxyFromEnv = (environment: ProxyVariables) => () => void;
 
 /** Local services, such as Ollama, are never reached through the proxy. */
 const LOOPBACK_HOSTS = ["localhost", "127.0.0.1", "::1", "[::1]"];
 
-/** Where requests go through, in the terms of the usual variables. */
+/** The way requests take, for connections kept apart from the usual ones. */
 export interface NetworkProxyRoute {
-  http_proxy: string;
-  https_proxy: string;
-  no_proxy: string;
+  createDispatcher(options: NetworkDispatcherOptions): Dispatcher;
 }
 
 let restore: (() => void) | undefined;
 let route: NetworkProxyRoute | undefined;
 
-/** The proxy in use, a new object with every change; undefined for none. */
+/** The route in use, a new object with every change; undefined for direct. */
 export function networkProxyRoute(): NetworkProxyRoute | undefined {
   return route;
 }
@@ -33,39 +49,94 @@ function bypassEntries(bypass: readonly string[]): string[] {
   );
 }
 
-/**
- * Sends this process's `fetch`, `WebSocket` and `http(s)` requests through
- * the proxy, or undoes that. The environment stays untouched, so commands
- * and MCP servers Pine starts do not inherit the proxy. Requests already
- * under way finish on the route they started with.
- */
-export function applyNetworkProxy(settings: PineNetworkProxySettings): void {
-  restore?.();
-  restore = undefined;
-  route = undefined;
-  if (!settings.enabled || !settings.url) return;
+/** The proxy a computer without desktop settings names in its environment. */
+function proxyFromEnvironment(
+  environment: NodeJS.ProcessEnv,
+): ProxyVariables | undefined {
+  const httpProxy = environment.http_proxy || environment.HTTP_PROXY;
+  const httpsProxy = environment.https_proxy || environment.HTTPS_PROXY;
+  if (!httpProxy && !httpsProxy) return undefined;
+  const noProxy = environment.no_proxy || environment.NO_PROXY;
+  return {
+    ...(httpProxy ? { http_proxy: httpProxy } : {}),
+    ...(httpsProxy ? { https_proxy: httpsProxy } : {}),
+    no_proxy:
+      noProxy?.trim() === "*"
+        ? "*"
+        : [...LOOPBACK_HOSTS, ...(noProxy ? [noProxy] : [])].join(","),
+  };
+}
+
+function useFixedProxy(proxy: ProxyVariables): void {
   // Newer than the Node types Pine builds with; Electron's Node has it.
   const { setGlobalProxyFromEnv } = http as typeof http & {
     setGlobalProxyFromEnv?: SetGlobalProxyFromEnv;
   };
   if (!setGlobalProxyFromEnv)
     throw new Error("Using a proxy needs Node.js 24.14 or newer.");
-  const next: NetworkProxyRoute = {
-    http_proxy: settings.url,
-    https_proxy: settings.url,
-    no_proxy: [...LOOPBACK_HOSTS, ...bypassEntries(settings.bypass)].join(","),
+  restore = setGlobalProxyFromEnv(proxy);
+  route = {
+    createDispatcher: (options) =>
+      new EnvHttpProxyAgent({
+        ...options,
+        // Empty rather than absent, which would read the environment.
+        httpProxy: proxy.http_proxy ?? "",
+        httpsProxy: proxy.https_proxy ?? "",
+        noProxy: proxy.no_proxy,
+      }),
   };
-  restore = setGlobalProxyFromEnv(next);
-  route = next;
+}
+
+function useSystemProxy(resolve: SystemProxyResolver): void {
+  const usual = getGlobalDispatcher();
+  setGlobalDispatcher(new SystemProxyDispatcher(resolve, {}, usual));
+  restore = () => setGlobalDispatcher(usual);
+  route = {
+    createDispatcher: (options) => new SystemProxyDispatcher(resolve, options),
+  };
+}
+
+/**
+ * Sends this process's `fetch` and `WebSocket` requests, and with a fixed
+ * proxy also `http(s)` ones, the way the settings say. The environment stays
+ * untouched, so commands and MCP servers Pine starts do not inherit the
+ * proxy. Requests already under way finish on the route they started with.
+ *
+ * Without `resolveSystemProxy`, as on a server, the system's proxy is the one
+ * in the environment variables.
+ */
+export function applyNetworkProxy(
+  settings: PineNetworkProxySettings,
+  resolveSystemProxy?: SystemProxyResolver,
+): void {
+  restore?.();
+  restore = undefined;
+  route = undefined;
+  if (settings.mode === "manual")
+    useFixedProxy({
+      http_proxy: settings.url,
+      https_proxy: settings.url,
+      no_proxy: [...LOOPBACK_HOSTS, ...bypassEntries(settings.bypass)].join(
+        ",",
+      ),
+    });
+  else if (settings.mode === "system") {
+    if (resolveSystemProxy) useSystemProxy(resolveSystemProxy);
+    else {
+      const proxy = proxyFromEnvironment(process.env);
+      if (proxy) useFixedProxy(proxy);
+    }
+  }
 }
 
 /** The same choice for Chromium, which reaches loopback hosts directly. */
 export function chromiumProxyConfig(
   settings: PineNetworkProxySettings,
 ):
-  | { mode: "system" }
+  | { mode: "system" | "direct" }
   | { mode: "fixed_servers"; proxyRules: string; proxyBypassRules: string } {
-  if (!settings.enabled || !settings.url) return { mode: "system" };
+  if (settings.mode === "system") return { mode: "system" };
+  if (settings.mode === "none") return { mode: "direct" };
   return {
     mode: "fixed_servers",
     proxyRules: settings.url,

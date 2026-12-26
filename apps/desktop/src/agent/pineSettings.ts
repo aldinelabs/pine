@@ -31,7 +31,7 @@ import {
 } from "../shared/preferences";
 import type { PiProvidersSetting } from "../shared/piProviders";
 import {
-  isNetworkProxySettings,
+  readNetworkProxySettings,
   type PineNetworkProxySettings,
 } from "../shared/networkProxy";
 import {
@@ -57,7 +57,7 @@ export interface PineAgentSettings {
   diagnosticLoggingEnabled?: boolean;
   completionSignalMode?: PineCompletionSignalMode;
   attentionNotificationsEnabled?: boolean;
-  /** Settings › General › System › Use a proxy; absent means off. */
+  /** Settings › General › System › Proxy; absent follows the system. */
   networkProxy?: PineNetworkProxySettings;
   quickComposerEnabled?: boolean;
   runInBackground?: boolean;
@@ -247,6 +247,7 @@ export async function readPineAgentSettings(
     const imageModel = settings.imageModel;
     const videoModel = settings.videoModel;
     const defaultSessionModel = settings.defaultSessionModel;
+    const networkProxy = readNetworkProxySettings(settings.networkProxy);
     const modelThinkingLevels = readModelThinkingLevels(
       settings.modelThinkingLevels,
     );
@@ -285,15 +286,7 @@ export async function readPineAgentSettings(
               settings.attentionNotificationsEnabled,
           }
         : {}),
-      ...(isNetworkProxySettings(settings.networkProxy)
-        ? {
-            networkProxy: {
-              enabled: settings.networkProxy.enabled,
-              url: settings.networkProxy.url,
-              bypass: settings.networkProxy.bypass,
-            },
-          }
-        : {}),
+      ...(networkProxy ? { networkProxy } : {}),
       ...(typeof settings.quickComposerEnabled === "boolean"
         ? { quickComposerEnabled: settings.quickComposerEnabled }
         : {}),

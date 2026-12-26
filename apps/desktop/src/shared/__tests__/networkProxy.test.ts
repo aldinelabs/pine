@@ -4,6 +4,7 @@ import {
   isNetworkProxySettings,
   parseNetworkProxyAddress,
   parseNetworkProxyBypass,
+  readNetworkProxySettings,
 } from "../networkProxy";
 
 describe("parseNetworkProxyAddress", () => {
@@ -39,7 +40,7 @@ it("reads the hosts to reach directly", () => {
 
 it("accepts only settings it could have produced", () => {
   const settings = {
-    enabled: true,
+    mode: "manual",
     url: "http://127.0.0.1:7890",
     bypass: ["example.com"],
   };
@@ -51,7 +52,30 @@ it("accepts only settings it could have produced", () => {
     { url: "socks5://127.0.0.1:1080" },
     { bypass: ["a.com,b.com"] },
     { bypass: ["10.0.0.0/8"] },
-    { enabled: "yes" },
+    { mode: "auto" },
   ])
     expect(isNetworkProxySettings({ ...settings, ...change })).toBe(false);
+});
+
+it("carries over the switch of earlier versions", () => {
+  const url = "http://127.0.0.1:7890";
+  const bypass = ["nas"];
+  const read = readNetworkProxySettings;
+  expect(read({ enabled: true, url, bypass })).toEqual({
+    mode: "manual",
+    url,
+    bypass,
+  });
+  expect(read({ enabled: false, url, bypass })).toEqual({
+    mode: "system",
+    url,
+    bypass,
+  });
+  expect(read({ mode: "none", url, bypass })).toEqual({
+    mode: "none",
+    url,
+    bypass,
+  });
+  expect(read({ enabled: true, url: "", bypass: [] })).toBeUndefined();
+  expect(read(undefined)).toBeUndefined();
 });
