@@ -21,7 +21,7 @@ import {
 } from "../shared/octavoErrors";
 import { pineIdentityHeaders } from "./clientIdentity";
 import { describeVideoModel, record } from "./media/video-models";
-import { slimFetch } from "./octavoBody";
+import { gzipFetch } from "./octavoGzip";
 import { dataOf } from "./octavoModels";
 import {
   accountFailureOf,
@@ -75,7 +75,7 @@ export class OctavoServices {
     this.baseUrl = `${access.octavoUrl}/v1`;
     const request = createOctavoFetch({
       ...access,
-      fetch: slimFetch(
+      fetch: gzipFetch(
         access.connection?.fetch ?? ((url, init) => fetch(url, init)),
       ),
     });

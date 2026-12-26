@@ -38,8 +38,8 @@ import {
   type KnownModels,
   type ModelListing,
 } from "./octavoModels";
-import { SentBodies, slimFetch } from "./octavoBody";
 import type { OctavoConnection } from "./octavoConnection";
+import { gzipFetch } from "./octavoGzip";
 import type { OctavoPlan } from "./octavoPlan";
 import { createParallelClient } from "./parallel";
 import type { OctavoAccountConnection } from "./protocol";
@@ -218,7 +218,6 @@ function accountStreams(
   access: OctavoAccountAccess,
   onModelGone?: (modelId: string) => void,
 ): ProviderStreams {
-  const sent = new SentBodies();
   const connect = (modelId: string, options: StreamOptions | undefined) => {
     let failure: string | undefined;
     let cost: number | undefined;
@@ -227,11 +226,7 @@ function accountStreams(
     const sessionId = options?.sessionId;
     const request = createOctavoFetch({
       ...access,
-      fetch: slimFetch(
-        options?.fetch ?? access.connection?.fetch ?? fetch,
-        // A one-off call has nothing after it to build on it.
-        sessionId ? { id: sessionId, sent } : undefined,
-      ),
+      fetch: gzipFetch(options?.fetch ?? access.connection?.fetch ?? fetch),
     });
     const send: Fetch = async (url, init) => {
       failure = undefined;
