@@ -494,7 +494,10 @@ for (const name of readdirSync(from, { recursive: true })) {
   await runUpdater(executable).exited;
   console.log(output.trim());
   check(output.includes("READY"), "the update was downloaded");
-  const full = requests.slice(before).filter((request) => !isPatch(request));
+  // Windows also reads the small RELEASES file first.
+  const full = requests
+    .slice(before)
+    .filter((request) => request.file === newPackage);
   check(
     full.length > 0 && full[0].start > fullSize / 3,
     `the full download went on from byte ${full[0]?.start}`,
