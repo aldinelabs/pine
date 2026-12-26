@@ -40,31 +40,23 @@ it("hides when the version lookup fails", async () => {
   wrapper.unmount();
 });
 
-it("shows the update notice in place of the version and opens the update", async () => {
-  const updater = useUpdaterStore();
+it("still shows only the version while an update is ready", async () => {
+  useUpdaterStore().state = {
+    automatic: true,
+    phase: "ready",
+    update: {
+      changelog: "Changes",
+      internalVersion: "2.0.0",
+      publishedAt: "2026-09-15",
+      version: "2.0.0",
+    },
+  };
   const wrapper = mountVersion();
   await flushPromises();
-  updater.update = {
-    changelog: "Changes",
-    internalVersion: "2.0.0",
-    publishedAt: "2026-09-15",
-    version: "2.0.0",
-  };
-  await flushPromises();
-  const notice = wrapper.get('[data-testid="pine-version"]');
-  expect(notice.text()).toBe("新版本 Pine 可用");
-  expect(notice.classes()).toContain("text-info");
-  const check = vi.fn().mockResolvedValue({
-    status: "available",
-    update: { ...updater.update, version: "3.0.0" },
-  });
-  window.pine.checkForUpdate = check;
-  await notice.trigger("click");
-  await flushPromises();
-  expect(check).toHaveBeenCalledOnce();
-  expect(updater.update?.version).toBe("3.0.0");
-  expect(updater.isDialogOpen).toBe(true);
-  expect(window.pine.openExternalUrl).not.toHaveBeenCalled();
-  expect(wrapper.emitted("openAbout")).toBeUndefined();
+  const version = wrapper.get('[data-testid="pine-version"]');
+  expect(version.text()).toBe("版本 0.1.0");
+  await version.trigger("click");
+  expect(wrapper.emitted("openAbout")).toHaveLength(1);
+  expect(useUpdaterStore().isDialogOpen).toBe(false);
   wrapper.unmount();
 });

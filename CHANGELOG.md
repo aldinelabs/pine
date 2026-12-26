@@ -15,8 +15,11 @@ Every release section here has a matching section in the Chinese changelog.
 
 ### Changed
 
+- **Updates download in the background**: when a new version is out, Pine no longer asks in a dialog but downloads it right away. A ring above your picture in the left sidebar shows how far it is, then “Update ready to install”; click it to restart and install. A failed download is tried again by itself. To download updates yourself, turn off “Download updates automatically” in Settings › About.
+- **Release notes after the update**: the notes now open by themselves the first time the new version starts. To read them before updating, click the update line above your picture.
+- **The version number is only that**: the version above the workbench no longer turns into an update notice. Clicking it still opens Settings › About and checks for updates.
 - **Updating a Mac usually needs no password**: Pine asks for an administrator’s password only when you are not allowed to replace it yourself.
-- **Smaller updates**: once this version is installed, updating to a later one usually downloads only what changed, a few MB instead of the whole of Pine. When a small update does not fit, for example from a much older version, Pine downloads the full version by itself. The update dialog now shows how much there is to download.
+- **Smaller updates**: once this version is installed, updating to a later one usually downloads only what changed, a few MB instead of the whole of Pine. When a small update does not fit, for example from a much older version, Pine downloads the full version by itself. While downloading, the update dialog shows how much there is to download.
 - **Octavo starts replying sooner**: Pine now keeps its connection to Octavo open, connects while you type and compresses the conversation before sending it. Far from its servers, such as in mainland China, or on a slow upload, the wait for the first word is clearly shorter, most of all in long conversations.
 
 ### Fixed

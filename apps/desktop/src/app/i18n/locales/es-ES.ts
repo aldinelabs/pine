@@ -108,7 +108,9 @@ export default {
     failed: "No se pudo instalar la actualización.",
     keptDownload:
       "Lo que ya se descargó se conserva; al reintentarlo, la descarga continúa desde ahí.",
-    failedShort: "Error al actualizar",
+    downloadFailed: "No se pudo descargar la actualización.",
+    updatedTitle: "Pine se ha actualizado a la versión {version}",
+    updatedDescription: "Esto es lo que ha cambiado con esta actualización.",
   },
   preferences: {
     remoteControl: {
@@ -661,6 +663,12 @@ export default {
       by: "De {brand}",
       tagline:
         "Un espacio de trabajo de agentes de IA creado para dar a todos más posibilidades.",
+      automaticUpdates: "Descargar actualizaciones automáticamente",
+      automaticUpdatesDescription:
+        "Las versiones nuevas se descargan en segundo plano. Tú decides cuándo reiniciar.",
+      downloadFailed: "No se pudo descargar Pine {version}.",
+      downloadFailedRetrying:
+        "No se pudo descargar Pine {version}. Pine lo volverá a intentar automáticamente.",
       checkForUpdates: "Buscar actualizaciones",
       checking: "Comprobando…",
       upToDate: "Pine está actualizado.",

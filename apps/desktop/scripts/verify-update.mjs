@@ -8,8 +8,9 @@
 // No window opens. The packaged app runs as plain Node with Pine's own updater,
 // so everything but the dialog is real: the patch process inside app.asar, the
 // files on disk, the macOS install helper (without the administrator prompt,
-// which only /Applications needs) and Squirrel's Update.exe. A server on this
-// computer drops connections on purpose. Needs Node 24, Bun and zstd.
+// which only a folder this user may not change needs) and Squirrel's
+// Update.exe. A server on this computer drops connections on purpose. Needs
+// Node 24, Bun and zstd.
 import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
@@ -309,7 +310,7 @@ class SquirrelUpdater extends EventEmitter {
   }
 }
 
-const events: unknown[] = [];
+let progress: unknown;
 const updater = new AppUpdater({
   applyDelta: (request) =>
     applyDeltaInWorker(
@@ -319,14 +320,13 @@ const updater = new AppUpdater({
   arch: process.arch,
   currentExecutable: process.execPath,
   currentVersion,
-  emit: (event) => {
-    if (event.type !== "download-progress") events.push(event);
-    else events[0] = event;
-  },
   fetch: (url, init) =>
     fetch(String(url).replace("https://updates.test", origin), init),
   installPath,
   manifestUrl: "https://updates.test/pine/latest/update.json",
+  onProgress: (next) => {
+    progress = next;
+  },
   platform: process.platform,
   quit: () => process.exit(0),
   reopen: false,
@@ -339,7 +339,7 @@ const updater = new AppUpdater({
   const found = await updater.check();
   if (found.status !== "available") throw new Error("No update: " + found.status);
   await updater.download();
-  console.log("READY " + JSON.stringify(events[0]));
+  console.log("READY " + JSON.stringify(progress));
   await updater.install();
 })().catch((error) => {
   console.error(error);

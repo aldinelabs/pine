@@ -107,7 +107,9 @@ export default {
     failed: "アップデートをインストールできませんでした。",
     keptDownload:
       "ダウンロード済みの部分は保持され、再試行すると続きから再開します。",
-    failedShort: "アップデートに失敗しました",
+    downloadFailed: "アップデートをダウンロードできませんでした。",
+    updatedTitle: "Pine を {version} に更新しました",
+    updatedDescription: "今回のアップデートの変更点です。",
   },
   preferences: {
     remoteControl: {
@@ -665,6 +667,12 @@ export default {
       by: "{brand} 提供",
       tagline:
         "すべての人にもっと多くの可能性をもたらす AI エージェントワークスペース。",
+      automaticUpdates: "アップデートを自動でダウンロード",
+      automaticUpdatesDescription:
+        "新しいバージョンをバックグラウンドでダウンロードします。再起動のタイミングは自分で選べます。",
+      downloadFailed: "Pine {version} をダウンロードできませんでした。",
+      downloadFailedRetrying:
+        "Pine {version} をダウンロードできませんでした。後で自動的に再試行します。",
       checkForUpdates: "アップデートを確認",
       checking: "確認中…",
       upToDate: "Pine は最新です。",

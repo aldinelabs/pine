@@ -9,6 +9,7 @@ import {
   PINE_RELEASES_URL,
   PINE_REPOSITORY_URL,
 } from "@/shared/window";
+import type { PineUpdateState } from "@/shared/updates";
 import { useUpdaterStore } from "@/stores/updater";
 import AboutSettings from "../AboutSettings.vue";
 import { loadLicenseCatalog } from "../licenseCatalog";
@@ -42,19 +43,27 @@ const catalog: ThirdPartyLicenseCatalog = {
   texts: ["MIT License text", "OFL text"],
 };
 
+const update = {
+  changelog: "- Changes",
+  internalVersion: "0.24.0",
+  publishedAt: "2026-12-20",
+  version: "0.24.0",
+};
 const checkForUpdate = vi.fn();
+let updateState: PineUpdateState;
 const wrappers: ReturnType<typeof mount>[] = [];
 afterEach(() => wrappers.splice(0).forEach((wrapper) => wrapper.unmount()));
 
 beforeEach(() => {
   setActivePinia(createPinia());
+  updateState = { automatic: true, phase: "idle" };
   vi.mocked(loadLicenseCatalog).mockResolvedValue(catalog);
   window.pine = {
     getAppVersion: vi.fn().mockResolvedValue("0.23.0"),
     openExternalUrl: vi.fn().mockResolvedValue(undefined),
-    checkForUpdate: checkForUpdate.mockResolvedValue({
-      status: "not-available",
-    }),
+    checkForUpdate: checkForUpdate.mockResolvedValue(undefined),
+    getUpdateState: () => Promise.resolve(updateState),
+    setAutomaticUpdates: vi.fn().mockResolvedValue(undefined),
   } as unknown as typeof window.pine;
 });
 
@@ -220,10 +229,7 @@ it("keeps a failed check's message until the next check", async () => {
 });
 
 it("opens the update dialog when a release is available", async () => {
-  checkForUpdate.mockResolvedValue({
-    status: "available",
-    update: { version: "0.24.0" },
-  });
+  updateState = { automatic: true, phase: "downloading", update };
   const wrapper = await mountAbout();
 
   await wrapper
@@ -258,6 +264,28 @@ it("hides the update check where Pine cannot update itself", async () => {
   expect(
     wrapper.find('[data-testid="pine-about-check-updates"]').exists(),
   ).toBe(false);
+});
+
+it("turns automatic downloads on and off, and says when one failed", async () => {
+  const wrapper = await mountAbout();
+  const toggle = wrapper.get('[data-testid="pine-about-automatic-updates"]');
+  expect(toggle.attributes("aria-checked")).toBe("true");
+  await toggle.trigger("click");
+  expect(window.pine.setAutomaticUpdates).toHaveBeenCalledWith(false);
+
+  const failed = () =>
+    wrapper.find('[data-testid="pine-about-download-failed"]');
+  expect(failed().exists()).toBe(false);
+  const failure = { message: "Offline.", step: "download" as const };
+  const updater = useUpdaterStore();
+  updater.state = { automatic: true, failure, phase: "available", update };
+  await flushPromises();
+  expect(failed().text()).toBe(
+    "Pine 0.24.0 could not be downloaded. Pine will try again by itself. Offline.",
+  );
+  updater.state = { ...updater.state, automatic: false };
+  await flushPromises();
+  expect(failed().text()).toBe("Pine 0.24.0 could not be downloaded. Offline.");
 });
 
 it("folds license groups and opens packages in the browser", async () => {

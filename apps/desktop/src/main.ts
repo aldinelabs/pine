@@ -71,13 +71,13 @@ import {
 } from "./shared/remoteControl";
 import {
   CHECK_FOR_UPDATE_CHANNEL,
+  DISMISS_UPDATE_NOTES_CHANNEL,
   DOWNLOAD_UPDATE_CHANNEL,
+  GET_UPDATE_STATE_CHANNEL,
   INSTALL_UPDATE_CHANNEL,
+  SET_AUTOMATIC_UPDATES_CHANNEL,
   UPDATE_EVENT_CHANNEL,
-  type DownloadUpdateResult,
-  type InstallUpdateResult,
   type PineUpdateEvent,
-  type UpdateCheckResult,
 } from "./shared/updates";
 import {
   DEFAULT_WEB_SERVER_SETTINGS,
@@ -95,6 +95,7 @@ import {
   TAKE_PENDING_PREFERENCES_SECTION_CHANNEL,
 } from "./shared/window";
 import { AppUpdater, readUpdateManifestUrl } from "./main/appUpdater";
+import { UpdateService } from "./main/updateService";
 import { applyDeltaInWorker } from "./main/updateWorker";
 import {
   notifyPreferenceChange,
@@ -276,6 +277,7 @@ let userPickerWindow: BrowserWindow | null = null;
 /** The users as last read, for the tray menu, which is built synchronously. */
 let knownUsers: PineUser[] = [];
 let appUpdater: AppUpdater | null = null;
+let updateService: UpdateService | null = null;
 let windowsSandboxReady = process.platform !== "win32";
 let windowsSandboxSetupPromise: Promise<boolean> | null = null;
 
@@ -669,42 +671,36 @@ function broadcastUpdateEvent(event: PineUpdateEvent): void {
   }
 }
 
-ipcMain.handle(
-  CHECK_FOR_UPDATE_CHANNEL,
-  async (): Promise<UpdateCheckResult> => {
-    const result = await getAppUpdater().check();
-    // A new release can be what pauses Remote Control, so the two agree.
-    if (result.status === "available") void core?.remote.checkVersion();
-    return result;
-  },
-);
+function getUpdateService(): UpdateService {
+  if (!updateService) throw new Error("App updater is not ready.");
+  return updateService;
+}
 
-ipcMain.handle(
-  DOWNLOAD_UPDATE_CHANNEL,
-  async (): Promise<DownloadUpdateResult> => {
-    try {
-      return await getAppUpdater().download();
-    } catch (error) {
-      broadcastUpdateEvent({ message: String(error), type: "error" });
-      throw error;
-    }
-  },
+ipcMain.handle(GET_UPDATE_STATE_CHANNEL, () => getUpdateService().state());
+ipcMain.handle(CHECK_FOR_UPDATE_CHANNEL, () =>
+  getUpdateService().check({ asked: true }),
 );
+ipcMain.handle(DOWNLOAD_UPDATE_CHANNEL, () => getUpdateService().download());
+ipcMain.handle(
+  SET_AUTOMATIC_UPDATES_CHANNEL,
+  (_event, automatic: unknown): void =>
+    getUpdateService().setAutomatic(automatic === true),
+);
+ipcMain.handle(DISMISS_UPDATE_NOTES_CHANNEL, () =>
+  getUpdateService().dismissNotes(),
+);
+ipcMain.handle(INSTALL_UPDATE_CHANNEL, () => getUpdateService().install());
 
-ipcMain.handle(
-  INSTALL_UPDATE_CHANNEL,
-  async (): Promise<InstallUpdateResult> => {
-    // The user chose to restart into the update; the installer waits for exit.
-    quitSequence.agreed = true;
-    try {
-      return await getAppUpdater().install();
-    } catch (error) {
-      quitSequence.agreed = false;
-      broadcastUpdateEvent({ message: String(error), type: "error" });
-      throw error;
-    }
-  },
-);
+/** The user chose to restart into the update; the installer waits for exit. */
+async function installUpdate(): Promise<void> {
+  quitSequence.agreed = true;
+  try {
+    await getAppUpdater().install();
+  } catch (error) {
+    quitSequence.agreed = false;
+    throw error;
+  }
+}
 
 /**
  * The current user's UI preferences. While "Who's using Pine?" shows, the
@@ -1196,6 +1192,7 @@ function recordSystemEvents(pine: PineCore): void {
     diagnostics.record("power:resume");
     // The long poll may have died in the sleep; reconnect now, not later.
     pine.wechat.wake();
+    updateService?.wake();
   });
   powerMonitor.on("lock-screen", () => diagnostics.record("power:lock-screen"));
   powerMonitor.on("unlock-screen", () =>
@@ -1224,8 +1221,8 @@ async function createAppUpdater(): Promise<AppUpdater> {
     arch: process.arch,
     currentExecutable: process.execPath,
     currentVersion: app.getVersion(),
-    emit: broadcastUpdateEvent,
     manifestUrl,
+    onProgress: (progress) => updateService?.onProgress(progress),
     platform: process.platform,
     quit: () => app.quit(),
     windowsUpdater: process.platform === "win32" ? autoUpdater : undefined,
@@ -1274,13 +1271,28 @@ async function initializeApp(): Promise<void> {
       console.error("Could not remember the last user.", error),
     );
   // Remote Control starts with the core and asks which version is released.
-  appUpdater = await createAppUpdater();
+  const updater = await createAppUpdater();
+  appUpdater = updater;
+  updateService = new UpdateService({
+    currentVersion: app.getVersion(),
+    emit: broadcastUpdateEvent,
+    file: path.join(app.getPath("userData"), "update-state.json"),
+    // A new release can be what pauses Remote Control, so the two agree.
+    onAvailable: () => void core?.remote.checkVersion(),
+    updater: {
+      check: () => updater.check(),
+      download: () => updater.download(),
+      install: installUpdate,
+      notesSince: (version) => updater.notesSince(version),
+    },
+  });
   const pine = await PineCore.create(desktopHost(users.dataRoot(userId)));
   core = pine;
   pine.diagnostics.record("user:start", {
     primary: userId === PRIMARY_USER_ID,
   });
   recordSystemEvents(pine);
+  if (!isSmokeTest) void updateService.start();
   quickComposer.registerRequests(pine);
   exposeRequestsOverIpc(pine);
   registerNativeIpc(pine, quickComposer.controller);

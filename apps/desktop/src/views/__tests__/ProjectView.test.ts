@@ -127,26 +127,22 @@ async function mountView(
   return { closeProject, projectStore, router, wrapper };
 }
 
-it("opens the update notes once when a new version is found", async () => {
+it("does not open the update by itself when a new version is found", async () => {
   const { wrapper } = await mountView();
-  const dialog = () => wrapper.get("[data-update-dialog]");
-  expect(dialog().attributes("data-open")).toBe("false");
-
-  const update = {
-    changelog: "Changes",
-    internalVersion: "2.0.0",
-    publishedAt: "2026-09-15",
-    version: "2.0.0",
+  useUpdaterStore().state = {
+    automatic: true,
+    phase: "ready",
+    update: {
+      changelog: "Changes",
+      internalVersion: "2.0.0",
+      publishedAt: "2026-09-15",
+      version: "2.0.0",
+    },
   };
-  useUpdaterStore().update = update;
   await flushPromises();
-  expect(dialog().attributes("data-open")).toBe("true");
-
-  // Dismissed, a later check of the same version stays quiet.
-  await dialog().trigger("click");
-  useUpdaterStore().update = { ...update };
-  await flushPromises();
-  expect(dialog().attributes("data-open")).toBe("false");
+  expect(wrapper.get("[data-update-dialog]").attributes("data-open")).toBe(
+    "false",
+  );
   wrapper.unmount();
 });
 

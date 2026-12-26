@@ -106,7 +106,9 @@ export default {
     failed: "업데이트를 설치할 수 없습니다.",
     keptDownload:
       "이미 다운로드한 부분은 유지되며 다시 시도하면 이어서 다운로드합니다.",
-    failedShort: "업데이트 실패",
+    downloadFailed: "업데이트를 다운로드할 수 없습니다.",
+    updatedTitle: "Pine이 {version} 버전으로 업데이트되었습니다",
+    updatedDescription: "이번 업데이트에서 달라진 점입니다.",
   },
   preferences: {
     remoteControl: {
@@ -647,6 +649,12 @@ export default {
       by: "{brand} 제작",
       tagline:
         "모든 사람에게 더 많은 가능성을 열어 주는 AI 에이전트 작업 공간입니다.",
+      automaticUpdates: "업데이트 자동 다운로드",
+      automaticUpdatesDescription:
+        "새 버전을 백그라운드에서 다운로드합니다. 다시 시작할 시점은 직접 정할 수 있습니다.",
+      downloadFailed: "Pine {version} 버전을 다운로드하지 못했습니다.",
+      downloadFailedRetrying:
+        "Pine {version} 버전을 다운로드하지 못했습니다. 나중에 자동으로 다시 시도합니다.",
       checkForUpdates: "업데이트 확인",
       checking: "확인 중…",
       upToDate: "Pine이 최신 버전입니다.",

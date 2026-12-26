@@ -3,6 +3,9 @@ import { compareVersions, isPrerelease } from "./semver";
 export const CHECK_FOR_UPDATE_CHANNEL = "update:check" as const;
 export const DOWNLOAD_UPDATE_CHANNEL = "update:download" as const;
 export const INSTALL_UPDATE_CHANNEL = "update:install" as const;
+export const GET_UPDATE_STATE_CHANNEL = "update:state" as const;
+export const SET_AUTOMATIC_UPDATES_CHANNEL = "update:set-automatic" as const;
+export const DISMISS_UPDATE_NOTES_CHANNEL = "update:dismiss-notes" as const;
 export const UPDATE_EVENT_CHANNEL = "update:event" as const;
 
 export const UPDATE_CHANGELOG_LOCALES = ["zh-CN", "en-US"] as const;
@@ -32,6 +35,12 @@ export interface PineUpdateInfo {
   releases?: PineReleaseNotes[];
   version: string;
 }
+
+/** What a version brought, as far as showing it needs. */
+export type PineVersionNotes = Pick<
+  PineUpdateInfo,
+  "changelog" | "changelogs" | "releases" | "version"
+>;
 
 /**
  * The versions a user skips when updating from `installed` to `target`:
@@ -72,7 +81,7 @@ function releaseBodyFor(
 
 /** The notes to show in the given interface language. */
 export function updateChangelogFor(
-  update: PineUpdateInfo,
+  update: PineVersionNotes,
   locale: string,
 ): string {
   if (update.releases && update.releases.length > 0) {
@@ -103,14 +112,31 @@ export interface InstallUpdateResult {
   started: boolean;
 }
 
+export type UpdatePhase =
+  "idle" | "available" | "downloading" | "ready" | "installing";
+
+export interface UpdateProgress {
+  percent: number;
+  totalBytes: number;
+  transferredBytes: number;
+}
+
+/** Where updating stands. The main process owns it; every window shows it. */
+export interface PineUpdateState {
+  /** Whether Pine downloads a new version without being asked. */
+  automatic: boolean;
+  /** Why the last download or installation failed, until the next attempt. */
+  failure?: { message: string; step: "download" | "install" };
+  phase: UpdatePhase;
+  /** Of the running or interrupted download, once it has started. */
+  progress?: UpdateProgress;
+  update?: PineUpdateInfo;
+  /** What the version now running brought, until the user has seen it. */
+  updatedNotes?: PineVersionNotes;
+}
+
 export type PineUpdateEvent =
-  | {
-      percent: number;
-      totalBytes: number;
-      transferredBytes: number;
-      type: "download-progress";
-    }
-  | { type: "download-ready" }
-  | { message: string; type: "error" };
+  | { state: PineUpdateState; type: "state" }
+  | { progress: UpdateProgress; type: "progress" };
 
 export type UpdateEventListener = (event: PineUpdateEvent) => void;

@@ -1,6 +1,6 @@
 import { createPinia, setActivePinia } from "pinia";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { UpdateEventListener } from "@/shared/updates";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { PineUpdateState, UpdateEventListener } from "@/shared/updates";
 import { useUpdaterStore } from "../updater";
 
 const update = {
@@ -9,112 +9,94 @@ const update = {
   publishedAt: "2026-09-10T12:00:00.000Z",
   version: "1.1.0",
 };
+const downloading: PineUpdateState = {
+  automatic: true,
+  phase: "downloading",
+  update,
+};
 
 describe("updater store", () => {
-  afterEach(() => vi.useRealTimers());
+  let listener: UpdateEventListener;
+  let current: PineUpdateState;
 
   beforeEach(() => {
-    vi.useFakeTimers();
     setActivePinia(createPinia());
+    current = { automatic: true, phase: "idle" };
     window.pine = {
-      checkForUpdate: vi.fn().mockResolvedValue({
-        status: "available",
-        update,
+      checkForUpdate: vi.fn().mockResolvedValue(undefined),
+      getUpdateState: vi.fn(() => Promise.resolve(current)),
+      installUpdate: vi.fn().mockRejectedValue(new Error("no")),
+      onUpdateEvent: vi.fn((next: UpdateEventListener) => {
+        listener = next;
+        return () => undefined;
       }),
-      downloadUpdate: vi.fn().mockResolvedValue({ ready: true }),
-      installUpdate: vi.fn().mockResolvedValue({ started: true }),
-      onUpdateEvent: vi.fn(() => () => undefined),
       platform: "darwin",
     } as unknown as typeof window.pine;
   });
 
-  it("refreshes the release before opening and shares concurrent checks", async () => {
+  it("follows the main process, and initializes only once", async () => {
+    current = { ...downloading };
     const store = useUpdaterStore();
-    await store.check();
-    let finish!: (value: {
-      status: "available";
-      update: typeof update;
-    }) => void;
-    vi.mocked(window.pine.checkForUpdate!).mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          finish = resolve;
-        }),
+    store.initialize();
+    store.initialize();
+    expect(window.pine.onUpdateEvent).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(store.phase).toBe("downloading"));
+    listener({
+      progress: { percent: 42, totalBytes: 100, transferredBytes: 42 },
+      type: "progress",
+    });
+    expect(store.percent).toBe(42);
+    expect(store.update).toEqual(update);
+    listener({ state: { ...downloading, phase: "ready" }, type: "state" });
+    expect(store.phase).toBe("ready");
+    // Pine checks by itself in the main process, once for all windows.
+    expect(window.pine.checkForUpdate).not.toHaveBeenCalled();
+  });
+
+  it("checks before opening and shares concurrent checks", async () => {
+    const store = useUpdaterStore();
+    let finish!: () => void;
+    vi.mocked(window.pine.checkForUpdate!).mockReturnValueOnce(
+      new Promise((resolve) => (finish = resolve)),
     );
-    const opening = store.openDialog();
+    const opening = store.checkAndOpenDialog();
     const duplicate = store.check();
     expect(store.isChecking).toBe(true);
     expect(store.isDialogOpen).toBe(false);
-    expect(window.pine.checkForUpdate).toHaveBeenCalledTimes(2);
-    finish({ status: "available", update: { ...update, version: "1.2.0" } });
+    current = downloading;
+    finish();
     await Promise.all([opening, duplicate]);
-    expect(store.update?.version).toBe("1.2.0");
+    expect(window.pine.checkForUpdate).toHaveBeenCalledTimes(1);
     expect(store.isDialogOpen).toBe(true);
     expect(store.isChecking).toBe(false);
   });
 
-  it("checks every two hours and initializes only once", async () => {
-    const store = useUpdaterStore();
-    store.initialize();
-    store.initialize();
-    await vi.advanceTimersByTimeAsync(2 * 60 * 60_000 - 1);
-    expect(window.pine.checkForUpdate).toHaveBeenCalledTimes(1);
-    await vi.advanceTimersByTimeAsync(1);
-    expect(window.pine.checkForUpdate).toHaveBeenCalledTimes(2);
-  });
-
-  it("clears a withdrawn release and resets readiness for a newer one", async () => {
-    const store = useUpdaterStore();
-    await store.check();
-    store.phase = "ready";
-    store.progress = 100;
-    vi.mocked(window.pine.checkForUpdate!).mockResolvedValueOnce({
-      status: "available",
-      update: { ...update, version: "1.2.0" },
-    });
-    await store.openDialog();
-    expect(store.phase).toBe("available");
-    expect(store.progress).toBe(0);
-    vi.mocked(window.pine.checkForUpdate!).mockResolvedValueOnce({
-      status: "current",
-    });
-    await store.openDialog();
-    expect(store.isDialogOpen).toBe(false);
-    expect(store.isAvailable).toBe(false);
-    expect(store.phase).toBe("idle");
-  });
-
-  it("keeps the downloaded release on failed checks and during downloads", async () => {
-    const store = useUpdaterStore();
-    await store.check();
-    store.phase = "ready";
+  it("keeps a known release when the check fails", async () => {
+    current = { ...downloading, phase: "ready" };
     vi.mocked(window.pine.checkForUpdate!).mockRejectedValueOnce(
       new Error("offline"),
     );
-    await store.openDialog();
+    const store = useUpdaterStore();
+    await store.checkAndOpenDialog();
+    expect(store.checkFailed).toBe(true);
     expect(store.phase).toBe("ready");
-    expect(store.update).toEqual(update);
-    store.phase = "downloading";
-    await store.openDialog();
-    expect(window.pine.checkForUpdate).toHaveBeenCalledTimes(2);
+    expect(store.isDialogOpen).toBe(true);
+    await expect(store.install()).resolves.toBeUndefined();
   });
 
-  it("tracks download progress and readiness", () => {
-    let listener: UpdateEventListener | undefined;
-    window.pine.onUpdateEvent = vi.fn((nextListener) => {
-      listener = nextListener;
-      return () => undefined;
-    });
+  it.each<[string, Partial<PineUpdateState>, boolean]>([
+    ["nothing is new", { phase: "idle", update: undefined }, false],
+    ["it downloads", {}, true],
+    ["it is ready", { phase: "ready" }, true],
+    ["a failed download waits for its next try", { phase: "available" }, false],
+    [
+      "the user has to start the download",
+      { automatic: false, phase: "available" },
+      true,
+    ],
+  ])("tells the sidebar when %s: %o", (_case, state, isShown) => {
     const store = useUpdaterStore();
-    store.initialize();
-    listener?.({
-      percent: 42,
-      totalBytes: 100,
-      transferredBytes: 42,
-      type: "download-progress",
-    });
-    expect(store.progress).toBe(42);
-    listener?.({ type: "download-ready" });
-    expect(store.phase).toBe("ready");
+    store.state = { ...downloading, ...state };
+    expect(store.isInSidebar).toBe(isShown);
   });
 });

@@ -29,6 +29,7 @@ import ProjectBackgroundTaskInspector from "@/components/project/ProjectBackgrou
 import ProjectContentTabs from "@/components/project/ProjectContentTabs.vue";
 import ProjectSidebar from "@/components/project/ProjectSidebar.vue";
 import PineUpdateDialog from "@/components/updates/PineUpdateDialog.vue";
+import PineUpdatedDialog from "@/components/updates/PineUpdatedDialog.vue";
 import ProjectWorkbench from "@/components/workbench/ProjectWorkbench.vue";
 import WindowTitleBar from "@/components/window/WindowTitleBar.vue";
 import { Button } from "@/components/ui/button";
@@ -71,14 +72,6 @@ const preferencesDialog =
     "preferencesDialog",
   );
 const updater = useUpdaterStore();
-// A newly found version opens its notes once; the title bar notice reopens them.
-watch(
-  () => updater.update?.version,
-  (version, previous) => {
-    if (version && version !== previous) updater.isDialogOpen = true;
-  },
-  { immediate: true },
-);
 const sidebar = useProjectSidebarVisibilityStore();
 const workbench = useWorkbenchStore();
 useWorkbenchEvents();
@@ -705,6 +698,7 @@ onKeyStroke(Object.keys(sidebarShortcuts), (event) => {
       :initial-query="commandTargets.search"
     />
     <PineUpdateDialog v-model:open="updater.isDialogOpen" />
+    <PineUpdatedDialog />
     <OctavoKeyNoticeDialog />
     <OctavoNoticeDialog />
     <UsageDialog

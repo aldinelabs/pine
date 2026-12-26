@@ -109,7 +109,9 @@ export default {
     failed: "Impossible d'installer la mise à jour.",
     keptDownload:
       "La partie déjà téléchargée est conservée ; un nouvel essai reprendra là où il s'est arrêté.",
-    failedShort: "Échec de la mise à jour",
+    downloadFailed: "Impossible de télécharger la mise à jour.",
+    updatedTitle: "Pine est passé à la version {version}",
+    updatedDescription: "Voici ce que cette mise à jour a changé.",
   },
   preferences: {
     remoteControl: {
@@ -662,6 +664,12 @@ export default {
       by: "Par {brand}",
       tagline:
         "Un espace de travail d’agents IA conçu pour offrir plus de possibilités à chacun.",
+      automaticUpdates: "Télécharger les mises à jour automatiquement",
+      automaticUpdatesDescription:
+        "Les nouvelles versions se téléchargent en arrière-plan. Vous choisissez quand redémarrer.",
+      downloadFailed: "Impossible de télécharger Pine {version}.",
+      downloadFailedRetrying:
+        "Impossible de télécharger Pine {version}. Pine réessaiera automatiquement.",
       checkForUpdates: "Rechercher des mises à jour",
       checking: "Vérification…",
       upToDate: "Pine est à jour.",

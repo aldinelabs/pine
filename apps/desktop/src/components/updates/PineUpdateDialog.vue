@@ -25,20 +25,20 @@ import RemotePausedDialog from "./RemotePausedDialog.vue";
 const open = defineModel<boolean>("open", { default: false });
 const { locale, t } = useI18n();
 const updater = useUpdaterStore();
-const { downloaded, error, phase, progress, update } = storeToRefs(updater);
+const { failure, percent, phase, progress, update } = storeToRefs(updater);
 const isInstalling = computed(() => phase.value === "installing");
 const isDownloading = computed(() => phase.value === "downloading");
 
 // Unpacking follows the download and reports no progress of its own.
 const downloadLabel = computed(() =>
-  t(progress.value >= 100 ? "updater.preparing" : "updater.downloading"),
+  t(percent.value >= 100 ? "updater.preparing" : "updater.downloading"),
 );
 
 /** A patch is far smaller than the whole of Pine, so say how much it is. */
 const downloadAmount = computed(() => {
-  const amount = downloaded.value;
-  if (!amount || progress.value >= 100) return undefined;
-  return [amount.transferred, amount.total]
+  const amount = progress.value;
+  if (!amount || amount.percent >= 100) return undefined;
+  return [amount.transferredBytes, amount.totalBytes]
     .map((bytes) => formatBytes(bytes, locale.value))
     .join(" / ");
 });
@@ -68,7 +68,7 @@ async function warnIfRemotePaused(): Promise<void> {
 
 function updateAfterAll(): void {
   open.value = true;
-  if (phase.value !== "ready") void updater.download();
+  if (phase.value === "available") void updater.download();
 }
 </script>
 
@@ -93,18 +93,28 @@ function updateAfterAll(): void {
           <span>{{ downloadLabel }}</span>
           <span class="text-muted-foreground tabular-nums">
             <template v-if="downloadAmount">{{ downloadAmount }} · </template
-            >{{ Math.round(progress) }}%
+            >{{ Math.round(percent) }}%
           </span>
         </div>
-        <Progress :model-value="progress" />
+        <Progress :model-value="percent" />
       </div>
 
-      <p v-if="phase === 'ready'" class="text-sm text-muted-foreground">
+      <p
+        v-if="phase === 'ready' && !failure"
+        class="text-sm text-muted-foreground"
+      >
         {{ t("updater.ready") }}
       </p>
-      <p v-if="phase === 'error'" class="text-sm text-destructive">
-        {{ t("updater.failed") }} {{ error }}
-        <template v-if="downloadAmount">
+      <p v-if="failure" class="text-sm text-destructive">
+        {{
+          t(
+            failure.step === "install"
+              ? "updater.failed"
+              : "updater.downloadFailed",
+          )
+        }}
+        {{ failure.message }}
+        <template v-if="failure.step === 'download' && downloadAmount">
           {{ t("updater.keptDownload") }}
         </template>
       </p>
@@ -117,10 +127,7 @@ function updateAfterAll(): void {
         >
           {{ t(isDownloading ? "updater.background" : "updater.later") }}
         </Button>
-        <Button
-          v-if="phase === 'available' || phase === 'error'"
-          @click="updater.download"
-        >
+        <Button v-if="phase === 'available'" @click="updater.download">
           <Download data-icon="inline-start" />
           {{ t("updater.download") }}
         </Button>

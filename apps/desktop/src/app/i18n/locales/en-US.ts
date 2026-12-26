@@ -106,7 +106,9 @@ export default {
     failed: "The update could not be installed.",
     keptDownload:
       "What was already downloaded is kept, so trying again continues from there.",
-    failedShort: "Update failed",
+    downloadFailed: "The update could not be downloaded.",
+    updatedTitle: "Pine is now version {version}",
+    updatedDescription: "Here is what changed with this update.",
   },
   preferences: {
     remoteControl: {
@@ -653,6 +655,12 @@ export default {
       by: "By {brand}",
       tagline:
         "An AI agent workspace built to give everyone more possibilities.",
+      automaticUpdates: "Download updates automatically",
+      automaticUpdatesDescription:
+        "New versions download in the background. You decide when to restart into them.",
+      downloadFailed: "Pine {version} could not be downloaded.",
+      downloadFailedRetrying:
+        "Pine {version} could not be downloaded. Pine will try again by itself.",
       checkForUpdates: "Check for updates",
       checking: "Checking…",
       upToDate: "Pine is up to date.",

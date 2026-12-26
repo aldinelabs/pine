@@ -19,10 +19,10 @@ import {
   releaseNotesBetween,
   type DownloadUpdateResult,
   type InstallUpdateResult,
-  type PineUpdateEvent,
   type PineReleaseNotes,
   type PineUpdateInfo,
   type UpdateCheckResult,
+  type UpdateProgress,
 } from "../shared/updates";
 import {
   compareVersions,
@@ -68,7 +68,7 @@ export interface AppUpdaterOptions {
   arch: NodeJS.Architecture;
   currentVersion: string;
   currentExecutable: string;
-  emit: (event: PineUpdateEvent) => void;
+  onProgress: (progress: UpdateProgress) => void;
   fetch?: typeof fetch;
   /** Where macOS updates install; only tests install anywhere else. */
   installPath?: string;
@@ -446,6 +446,14 @@ export class AppUpdater {
       : undefined;
   }
 
+  /** The notes of every version after `since`, up to the one running. */
+  async notesSince(since: string): Promise<PineReleaseNotes[]> {
+    const { currentVersion, manifestUrl } = this.options;
+    if (!manifestUrl) return [];
+    const { history = [] } = await this.readManifest(manifestUrl);
+    return releaseNotesBetween(history, since, currentVersion);
+  }
+
   private async readManifest(manifestUrl: string): Promise<UpdateManifest> {
     const checkUrl = new URL(manifestUrl);
     checkUrl.searchParams.set("check", String(Date.now()));
@@ -479,7 +487,6 @@ export class AppUpdater {
     } else {
       this.downloadedPath = await this.downloadMacUpdate(update, asset);
     }
-    this.options.emit({ type: "download-ready" });
     return { ready: true };
   }
 
@@ -519,7 +526,9 @@ export class AppUpdater {
       this.options.windowsUpdater.quitAndInstall();
       return { started: true };
     }
-    if (this.options.platform !== "darwin" || !this.downloadedPath) {
+    // A check can meanwhile find a newer version and drop this one.
+    const { downloadedPath } = this;
+    if (this.options.platform !== "darwin" || !downloadedPath) {
       throw new Error("No downloaded macOS update is ready");
     }
     const installPath = this.options.installPath ?? MACOS_INSTALL_PATH;
@@ -543,7 +552,7 @@ export class AppUpdater {
       "/bin/sh",
       [
         helperPath,
-        this.downloadedPath,
+        downloadedPath,
         String(process.pid),
         installPath,
         this.options.reopen === false ? "" : "open",
@@ -646,11 +655,10 @@ export class AppUpdater {
       expected,
       fetch: this.fetchImpl,
       onProgress: (transferredBytes) =>
-        this.options.emit({
+        this.options.onProgress({
           percent: Math.min(100, (transferredBytes / expected.size) * 100),
           totalBytes: expected.size,
           transferredBytes,
-          type: "download-progress",
         }),
       url,
     });

@@ -88,15 +88,15 @@ useSidebarGlassWidth(() => {
 
     <SidebarFooter
       v-if="
-        updater.isAvailable ||
+        updater.isInSidebar ||
         accountStore.isAvailable ||
         usersStore.hasSeveralUsers
       "
       class="md:-me-px"
     >
       <SidebarUpdate
-        v-if="updater.isAvailable"
-        @open="handOff(() => void updater.openDialog())"
+        v-if="updater.isInSidebar"
+        @open="handOff(() => (updater.isDialogOpen = true))"
       />
       <SidebarAccount
         v-if="accountStore.isAvailable"
