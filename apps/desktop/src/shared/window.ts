@@ -138,7 +138,12 @@ export interface SetSidebarVibrancyResult {
  * offering the toggle.
  */
 export interface PineWindowApi {
-  checkForUpdate?: () => Promise<import("./updates").UpdateCheckResult>;
+  /** Rejects when the release feed cannot be reached. */
+  checkForUpdate?: () => Promise<void>;
+  getUpdateState?: () => Promise<import("./updates").PineUpdateState>;
+  setAutomaticUpdates?: (automatic: boolean) => Promise<void>;
+  /** The user has seen the notes of the version now running. */
+  dismissUpdateNotes?: () => Promise<void>;
   onCloseTabRequested: (listener: () => void) => () => void;
   onNewTabRequested: (listener: () => void) => () => void;
   /** The tray menu asks for a preferences section, such as `remote`. */
@@ -171,7 +176,7 @@ export interface PineWindowApi {
   commitWindowResize: () => Promise<void>;
   /** Fires when a committed resize starts, with its clock start (epoch ms). */
   onWindowResizeStarted: (listener: (startedAt: number) => void) => () => void;
-  downloadUpdate?: () => Promise<import("./updates").DownloadUpdateResult>;
+  downloadUpdate?: () => Promise<void>;
   getAppVersion: () => Promise<string>;
   /** Latest USD exchange rates and the system region, for showing costs. */
   getExchangeRates?: () => Promise<import("./currency").PineCurrencyInfo>;
@@ -179,7 +184,7 @@ export interface PineWindowApi {
   getUsageReport?: (
     request: import("./usage").UsageReportRequest,
   ) => Promise<import("./usage").UsageReport>;
-  installUpdate?: () => Promise<import("./updates").InstallUpdateResult>;
+  installUpdate?: () => Promise<void>;
   openExternalUrl: (url: string) => Promise<void>;
   /** Taps a Mac's trackpad under the finger; the desktop app only. */
   performHaptic?: (pattern: PineHapticPattern) => void;

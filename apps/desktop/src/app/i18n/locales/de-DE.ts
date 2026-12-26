@@ -108,7 +108,9 @@ export default {
     failed: "Das Update konnte nicht installiert werden.",
     keptDownload:
       "Der bereits heruntergeladene Teil bleibt erhalten; ein neuer Versuch setzt dort fort.",
-    failedShort: "Update fehlgeschlagen",
+    downloadFailed: "Das Update konnte nicht heruntergeladen werden.",
+    updatedTitle: "Pine wurde auf {version} aktualisiert",
+    updatedDescription: "Das hat sich mit diesem Update geändert.",
   },
   preferences: {
     remoteControl: {
@@ -668,6 +670,12 @@ export default {
       by: "Von {brand}",
       tagline:
         "Ein KI-Agenten-Arbeitsbereich, der allen mehr Möglichkeiten eröffnet.",
+      automaticUpdates: "Updates automatisch herunterladen",
+      automaticUpdatesDescription:
+        "Neue Versionen werden im Hintergrund geladen. Sie entscheiden, wann Pine neu startet.",
+      downloadFailed: "Pine {version} konnte nicht heruntergeladen werden.",
+      downloadFailedRetrying:
+        "Pine {version} konnte nicht heruntergeladen werden. Pine versucht es später automatisch erneut.",
       checkForUpdates: "Nach Updates suchen",
       checking: "Wird geprüft …",
       upToDate: "Pine ist auf dem neuesten Stand.",

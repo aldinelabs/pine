@@ -94,9 +94,9 @@ describe("relay remote settings", () => {
         ...enabled,
         outdated: { installedVersion: "0.29.0", pageVersion: "0.30.0" },
       }),
-      checkForUpdate: vi
-        .fn()
-        .mockResolvedValue({ status: "available", update }),
+      checkForUpdate: vi.fn().mockResolvedValue(undefined),
+      getUpdateState: () =>
+        Promise.resolve({ automatic: true, phase: "downloading", update }),
     });
     await flushPromises();
     const warning = wrapper.get('[data-testid="pine-relay-remote-outdated"]');

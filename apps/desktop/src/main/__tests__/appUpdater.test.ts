@@ -106,7 +106,7 @@ describe("app updater", () => {
       arch: "arm64",
       currentExecutable: "/Applications/Pine.app/Contents/MacOS/Pine",
       currentVersion: "1.1.0",
-      emit: vi.fn(),
+      onProgress: vi.fn(),
       fetch: vi.fn().mockResolvedValue(
         new Response(JSON.stringify(manifest), {
           headers: { "content-type": "application/json" },
@@ -139,7 +139,7 @@ describe("app updater", () => {
         arch: "arm64",
         currentExecutable: "/Applications/Pine.app/Contents/MacOS/Pine",
         currentVersion: "1.2.0",
-        emit: vi.fn(),
+        onProgress: vi.fn(),
         fetch: vi.fn().mockResolvedValue(Response.json(manifest)),
         manifestUrl,
         platform: "darwin",
@@ -199,7 +199,7 @@ describe("app updater", () => {
     const windowsUpdater = rawWindowsUpdater as unknown as NonNullable<
       AppUpdaterOptions["windowsUpdater"]
     >;
-    const emit = vi.fn();
+    const onProgress = vi.fn();
     const fetchManifest = vi.fn().mockImplementation((input: string | URL) => {
       const url = String(input);
       const body = url.endsWith("/RELEASES")
@@ -220,7 +220,7 @@ describe("app updater", () => {
       arch: "x64",
       currentExecutable: "C:\\Users\\pine\\AppData\\Local\\Pine\\Pine.exe",
       currentVersion: "1.1.0",
-      emit,
+      onProgress,
       fetch: fetchManifest,
       manifestUrl,
       platform: "win32",
@@ -244,9 +244,9 @@ describe("app updater", () => {
     expect(await readFile(path.join(folder, packageName))).toEqual(
       packageBytes,
     );
-    expect(emit.mock.calls.map(([event]) => Math.round(event.percent))).toEqual(
-      [33, 100],
-    );
+    expect(
+      onProgress.mock.calls.map(([event]) => Math.round(event.percent)),
+    ).toEqual([33, 100]);
 
     // A folder Squirrel cannot use falls back to its own download.
     listeners.get("error")?.(new Error("no"));
@@ -260,7 +260,6 @@ describe("app updater", () => {
     await expect(download).resolves.toEqual({ ready: true });
     expect(await readdir(tempDirectory)).toEqual([]);
     await rm(tempDirectory, { recursive: true });
-    expect(emit).toHaveBeenCalledWith({ type: "download-ready" });
 
     await expect(updater.install()).resolves.toEqual({ started: true });
     expect(rawWindowsUpdater.quitAndInstall).toHaveBeenCalledOnce();
@@ -326,7 +325,7 @@ describe("app updater", () => {
         arch: "arm64",
         currentExecutable: "/Applications/Pine.app/Contents/MacOS/Pine",
         currentVersion: "1.1.0",
-        emit: vi.fn(),
+        onProgress: vi.fn(),
         fetch: (input) => {
           const url = input instanceof URL ? input.href : (input as string);
           if (url.includes("update.json"))
@@ -455,7 +454,7 @@ describe("app updater", () => {
       arch: "arm64",
       currentExecutable: "/Applications/Pine.app/Contents/MacOS/Pine",
       currentVersion: "1.1.9",
-      emit: vi.fn(),
+      onProgress: vi.fn(),
       fetch: vi
         .fn()
         .mockResolvedValue(

@@ -25,7 +25,14 @@ import aldineOnDark from "@/assets/aldine/aldine-horizontal-on-dark.svg";
 import aldineOnLight from "@/assets/aldine/aldine-horizontal-on-light.svg";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { FieldDescription, FieldLegend, FieldSet } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLegend,
+  FieldSet,
+  FieldTitle,
+} from "@/components/ui/field";
 import {
   InputGroup,
   InputGroupAddon,
@@ -46,6 +53,7 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import { DURATION_MS, EASE_OUT_EXPO } from "@/lib/motion";
 import {
   PINE_DOCS_URL,
@@ -74,7 +82,14 @@ const PINE_COPYRIGHT = "© 2026 Aldine Labs";
 
 const { locale, t } = useI18n();
 const updater = useUpdaterStore();
-const { checkFailed, isAboutCheckRequested, isChecking } = storeToRefs(updater);
+const {
+  checkFailed,
+  failure,
+  isAboutCheckRequested,
+  isAutomatic,
+  isChecking,
+  update,
+} = storeToRefs(updater);
 const canCheckForUpdates = typeof window.pine?.checkForUpdate === "function";
 
 const pineVersion = ref<string | null>(null);
@@ -173,7 +188,7 @@ const UP_TO_DATE_VISIBLE_MS = 5000;
 async function checkForUpdates(): Promise<void> {
   clearTimeout(updateResultTimer);
   isUpdateResultShown.value = false;
-  await updater.openDialog();
+  await updater.checkAndOpenDialog();
   if (updater.isAvailable) return;
   if (isUnmounted) return;
   updateCheckResult.value = checkFailed.value ? "failed" : "current";
@@ -289,6 +304,37 @@ onBeforeUnmount(() => {
         }}
       </span>
     </div>
+
+    <Field v-if="canCheckForUpdates" orientation="horizontal">
+      <div class="flex min-w-0 flex-1 flex-col gap-1">
+        <FieldTitle id="pine-about-automatic-updates-setting">
+          {{ t("preferences.about.automaticUpdates") }}
+        </FieldTitle>
+        <FieldDescription>
+          {{ t("preferences.about.automaticUpdatesDescription") }}
+        </FieldDescription>
+        <FieldError
+          v-if="failure?.step === 'download'"
+          data-testid="pine-about-download-failed"
+        >
+          {{
+            t(
+              isAutomatic
+                ? "preferences.about.downloadFailedRetrying"
+                : "preferences.about.downloadFailed",
+              { version: update?.version },
+            )
+          }}
+          {{ failure.message }}
+        </FieldError>
+      </div>
+      <Switch
+        data-testid="pine-about-automatic-updates"
+        :model-value="isAutomatic"
+        aria-labelledby="pine-about-automatic-updates-setting"
+        @update:model-value="updater.setAutomatic"
+      />
+    </Field>
 
     <FieldSet>
       <FieldLegend variant="label" class="text-xs text-muted-foreground">

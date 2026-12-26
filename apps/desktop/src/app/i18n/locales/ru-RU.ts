@@ -107,7 +107,9 @@ export default {
     failed: "Не удалось установить обновление.",
     keptDownload:
       "Уже загруженная часть сохранена: повторная попытка продолжит загрузку с этого места.",
-    failedShort: "Не удалось обновить",
+    downloadFailed: "Не удалось скачать обновление.",
+    updatedTitle: "Pine обновлён до версии {version}",
+    updatedDescription: "Вот что изменилось в этом обновлении.",
   },
   preferences: {
     remoteControl: {
@@ -655,6 +657,12 @@ export default {
       by: "Разработано {brand}",
       tagline:
         "Рабочее пространство ИИ-агентов, которое открывает больше возможностей для каждого.",
+      automaticUpdates: "Скачивать обновления автоматически",
+      automaticUpdatesDescription:
+        "Новые версии загружаются в фоне. Когда перезапустить Pine, решаете вы.",
+      downloadFailed: "Не удалось скачать Pine {version}.",
+      downloadFailedRetrying:
+        "Не удалось скачать Pine {version}. Pine повторит попытку автоматически.",
       checkForUpdates: "Проверить обновления",
       checking: "Проверка…",
       upToDate: "У вас последняя версия Pine.",

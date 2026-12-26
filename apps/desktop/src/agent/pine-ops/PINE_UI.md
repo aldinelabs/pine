@@ -254,9 +254,13 @@ Session list, one collapsible group per project, below Pinned:
 - Show more: reveals five more older sessions of the project; collapsing and
   expanding the project goes back to five.
 
-Footer: while an update of Pine is available, a line on top that opens the
-update dialog: "New Pine version available", the download's percentage with a
-ring, "Preparing update", "Update ready to install" or "Update failed". Below
+Footer: a line on top, above the account, while an update of Pine downloads or
+is ready; it opens the update dialog. It shows "Downloading update" with a
+progress ring as large as the account's picture and the percentage, then
+"Preparing update", then "Update ready to install". With "Download updates
+automatically" off (Settings › About) it says "New Pine version available"
+until the user starts the download. A failed download is not mentioned here,
+only in Settings › About. Below
 it the Aldine Account, missing where Pine knows no account service.
 Signed in, one row with the person's picture (the first letter of their name
 when they have none or it does not load), the name, and at its end the plan (such as Free, Plus, Pro or Max) beside a ring like the composer's context
@@ -1567,8 +1571,8 @@ than the card that was closed. Collapsing it any other way keeps its cards. The 
   one message.
 
 Above the cards, the workbench's title bar shows Pine's version ("Version
-X.Y.Z"); clicking it opens Pine Settings › About and checks for updates there.
-While an update is available it shows the update notice instead.
+X.Y.Z"), and nothing about updates; clicking it opens Pine Settings › About
+and checks for updates there.
 
 #### Artifact versions
 
@@ -2020,7 +2024,12 @@ the user opens themselves do not pulse.
     Aldine logo (light or dark to match the theme) and
     a one-line description. "Check for updates" (desktop app only) opens the
     update dialog when a release is available and otherwise says "Pine is up
-    to date." (fading out after five seconds) or that the check failed. Links: Documentation (the Chinese
+    to date." (fading out after five seconds) or that the check failed.
+    "Download updates automatically" (desktop app only, on by default, for
+    everyone using Pine on this computer) downloads new versions in the
+    background; while the last download failed, the reason shows under it and
+    Pine tries again by itself. Turned off, Pine still looks for new versions
+    and leaves the download to the user. Links: Documentation (the Chinese
     guide for Chinese interfaces, else English), Source code, Release notes
     and Report an issue open in the browser. License shows "GNU Affero
     General Public License v3.0 or later" with the copyright line; selecting
@@ -2189,30 +2198,36 @@ the user opens themselves do not pulse.
   "Opened the “…” guide". Their text is written in Simplified Chinese and English;
   Traditional Chinese shows the Simplified text and other languages show
   English, while the dialog's buttons follow the interface language.
-- Update dialog: release notes and installing an update. The notes cover every
-  version released after the installed one, up to the new version, newest
+- Update dialog: release notes and installing an update. Pine checks at start
+  and every two hours and downloads a new version in the background without
+  opening anything; the line in the left sidebar's footer follows it and opens
+  this dialog, as does "Check for updates" in Settings › About. The notes cover
+  every version released after the installed one, up to the new version, newest
   first, each under its own version heading and date, in the interface
-  language (English when that language has no notes). Clicking the update
-  notice above the workbench checks again in place before opening the dialog.
-  Pine also checks for updates every two hours. Pine usually downloads only
-  what changed since the installed version; when that is not possible, such as
-  from a much older version, it downloads all of Pine. While downloading, a
-  bar shows the amount and the percentage, such as "1.2 MB / 4.8 MB · 25%"; it
-  can start again with a larger amount when Pine turns to the full download. At
-  100% it says "Preparing update" until the update is ready to install. A
-  download has no time limit, reconnects by itself, and continues after Pine
-  was closed. When it fails, the dialog says that what was downloaded is kept,
-  and "Download update" continues from there. On a Mac, "Restart and install"
-  asks for the password of an administrator; when that is cancelled, the
-  installed version opens again. "Download in background" (or closing the
-  dialog) then leaves the download running while the user works; the line in
-  the left sidebar's footer follows it and opens the dialog again. An ongoing
-  download or installation keeps its selected version. Closing it when nothing is
-  downloading while Remote control via
+  language (English when that language has no notes). Pine usually downloads
+  only what changed since the installed version; when that is not possible,
+  such as from a much older version, it downloads all of Pine. While
+  downloading, a bar shows the amount and the percentage, such as "1.2 MB /
+  4.8 MB · 25%"; it can start again with a larger amount when Pine turns to the
+  full download. At 100% it says "Preparing update" until the update is ready.
+  A download has no time limit, reconnects by itself, and continues after Pine
+  was closed. After a failure Pine tries again by itself, sooner when the
+  connection was lost than after another error; the dialog shows the reason and
+  "Download update" tries at once. "Download in background" or closing the
+  dialog leaves the download running. A version that comes out while another
+  one is ready replaces it, and Pine downloads that one.
+  "Restart and install" appears once the update is ready; Pine never restarts
+  by itself. On a Mac it asks for the password of an administrator only when
+  the user may not change the Applications folder or the installed Pine; when
+  that is cancelled or the installation fails, the installed version opens
+  again. Closing the dialog when nothing is downloading while Remote control via
   Aldine is paused because Pine is too old (see Settings › Remote control)
   opens "Remote control is paused", which explains the pause, with "Later" and
   "Update Pine" (returns to the update dialog and, if the update is not
   downloaded yet, starts the download).
+- "Pine is now version X.Y.Z": opens by itself when Pine first starts after an
+  update, with the notes of every version since the one used before. "Got it"
+  or closing it ends it for good.
 - Quit confirmation, when sessions are still running, Remote Control is on, or
   WeChat remote is listening ("WeChat remote is on. Tasks sent from WeChat
   will not arrive after you quit."; not shown while it is paused or needs a

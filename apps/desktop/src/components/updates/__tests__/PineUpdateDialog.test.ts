@@ -46,13 +46,16 @@ describe("update dialog", () => {
       value: { downloadUpdate, ...pine },
     });
     const updater = useUpdaterStore();
-    updater.update = {
-      changelog: "- Changes",
-      internalVersion: "0.30.0",
-      publishedAt: "2026-12-20",
-      version: "0.30.0",
+    updater.state = {
+      automatic: true,
+      phase: "available",
+      update: {
+        changelog: "- Changes",
+        internalVersion: "0.30.0",
+        publishedAt: "2026-12-20",
+        version: "0.30.0",
+      },
     };
-    updater.phase = "available";
     updater.isDialogOpen = true;
     const wrapper = mount(
       defineComponent(
@@ -76,18 +79,38 @@ describe("update dialog", () => {
 
   it("shows how much there is to download, and keeps it after a failure", async () => {
     const { updater } = await open({});
-    updater.phase = "downloading";
-    updater.progress = 25;
-    updater.downloaded = { total: 4 * 1024 ** 2, transferred: 1024 ** 2 };
+    const progress = {
+      percent: 25,
+      totalBytes: 4 * 1024 ** 2,
+      transferredBytes: 1024 ** 2,
+    };
+    updater.state = { ...updater.state, phase: "downloading", progress };
     await flushPromises();
     expect(document.body.textContent).toMatch(/1 MB \/ 4 MB\s*·\s*25%/);
-    updater.phase = "error";
+    updater.state = {
+      ...updater.state,
+      failure: { message: "offline", step: "download" },
+      phase: "available",
+    };
     await flushPromises();
     expect(document.body.textContent).toContain("continues from there");
     // Nothing is left to continue once the download was complete.
-    updater.progress = 100;
+    updater.state = {
+      ...updater.state,
+      progress: { ...progress, percent: 100 },
+    };
     await flushPromises();
     expect(document.body.textContent).not.toContain("continues from there");
+    updater.state = {
+      ...updater.state,
+      failure: { message: "Move Pine.app", step: "install" },
+      phase: "ready",
+    };
+    await flushPromises();
+    expect(document.body.textContent).toContain(
+      "The update could not be installed. Move Pine.app",
+    );
+    expect(button("Restart and install")).toBeTruthy();
   });
 
   it("warns when the update is put off while Remote Control is paused", async () => {
@@ -152,8 +175,7 @@ describe("update dialog", () => {
   it("leaves a download running in the background", async () => {
     const getRemoteControl = vi.fn().mockResolvedValue(paused);
     const { updater, wrapper } = await open({ getRemoteControl });
-    updater.phase = "downloading";
-    updater.progress = 22;
+    updater.state = { ...updater.state, phase: "downloading" };
     await flushPromises();
     button("Download in background").click();
     await flushPromises();
@@ -166,7 +188,7 @@ describe("update dialog", () => {
 
   it("stays open while the installer starts", async () => {
     const { updater, wrapper } = await open({});
-    updater.phase = "installing";
+    updater.state = { ...updater.state, phase: "installing" };
     await flushPromises();
     expect(button("Later").hasAttribute("disabled")).toBe(true);
     expect(query('[data-slot="dialog-close"]')).toBeNull();

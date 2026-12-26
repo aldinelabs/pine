@@ -15,13 +15,17 @@ Every release section here has a matching section in the Chinese changelog.
 
 ### Changed
 
-- **Smaller updates**: once this version is installed, updating to a later one usually downloads only what changed, a few MB instead of the whole of Pine. When a small update does not fit, for example from a much older version, Pine downloads the full version by itself. The update dialog now shows how much there is to download.
+- **Updates download in the background**: when a new version is out, Pine no longer asks in a dialog but downloads it right away. A ring above your picture in the left sidebar shows how far it is, then “Update ready to install”; click it to restart and install. A failed download is tried again by itself. To download updates yourself, turn off “Download updates automatically” in Settings › About.
+- **Release notes after the update**: the notes now open by themselves the first time the new version starts. To read them before updating, click the update line above your picture.
+- **The version number is only that**: the version above the workbench no longer turns into an update notice. Clicking it still opens Settings › About and checks for updates.
+- **Updating a Mac usually needs no password**: Pine asks for an administrator’s password only when you are not allowed to replace it yourself.
+- **Smaller updates**: once this version is installed, updating to a later one usually downloads only what changed, a few MB instead of the whole of Pine. When a small update does not fit, for example from a much older version, Pine downloads the full version by itself. While downloading, the update dialog shows how much there is to download.
 - **Octavo starts replying sooner**: Pine now keeps its connection to Octavo open, connects while you type and compresses the conversation before sending it. Far from its servers, such as in mainland China, or on a slow upload, the wait for the first word is clearly shorter, most of all in long conversations.
 
 ### Fixed
 
 - On a slow connection, an update failed after 30 minutes and started from zero the next time, so it might never finish. There is no time limit any more: an interrupted download continues where it stopped, even after restarting Pine.
-- On a Mac, cancelling the password prompt while installing an update left Pine closed; now the installed version opens again.
+- On a Mac, cancelling the password prompt while installing an update, or a failed installation, left Pine closed; now the installed version opens again.
 - Opening a Typst (`.typ`) file showed an endless spinner or a message that it doesn’t compile instead of the document.
 - On a Mac with Pine windows on several desktops, the one in front could stand still: clicking Approve seemed to do nothing until you switched to another desktop and back.
 - In dark mode, dark gray text in a PowerPoint preview turned light and all but vanished on the white slide. Text, shapes and tables now keep the colors and fonts of the file.

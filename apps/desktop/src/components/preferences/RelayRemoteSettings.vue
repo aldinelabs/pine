@@ -222,7 +222,7 @@ async function signIn(): Promise<void> {
 }
 
 async function updatePine(): Promise<void> {
-  await updater.openDialog();
+  await updater.checkAndOpenDialog();
   if (!updater.isAvailable) toast.error(t("preferences.about.checkFailed"));
 }
 

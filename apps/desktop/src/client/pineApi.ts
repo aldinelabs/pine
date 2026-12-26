@@ -385,13 +385,14 @@ import {
 } from "../shared/quickComposer";
 import {
   CHECK_FOR_UPDATE_CHANNEL,
+  DISMISS_UPDATE_NOTES_CHANNEL,
   DOWNLOAD_UPDATE_CHANNEL,
+  GET_UPDATE_STATE_CHANNEL,
   INSTALL_UPDATE_CHANNEL,
+  SET_AUTOMATIC_UPDATES_CHANNEL,
   UPDATE_EVENT_CHANNEL,
-  type DownloadUpdateResult,
-  type InstallUpdateResult,
   type PineUpdateEvent,
-  type UpdateCheckResult,
+  type PineUpdateState,
   type UpdateEventListener,
 } from "../shared/updates";
 import {
@@ -464,7 +465,7 @@ function createAutomationsApi(transport: PineTransport): PineAutomationsApi {
 
 export function createPineApi(transport: PineTransport): PineDesktopApi {
   return {
-    checkForUpdate: (): Promise<UpdateCheckResult> =>
+    checkForUpdate: (): Promise<void> =>
       transport.invoke(CHECK_FOR_UPDATE_CHANNEL),
     readProjectFilePreview: (request) =>
       transport.invoke(READ_PROJECT_FILE_PREVIEW_CHANNEL, request),
@@ -504,9 +505,9 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
     getExchangeRates: () => transport.invoke(GET_EXCHANGE_RATES_CHANNEL),
     getUsageReport: (request) =>
       transport.invoke(GET_USAGE_REPORT_CHANNEL, request),
-    downloadUpdate: (): Promise<DownloadUpdateResult> =>
+    downloadUpdate: (): Promise<void> =>
       transport.invoke(DOWNLOAD_UPDATE_CHANNEL),
-    installUpdate: (): Promise<InstallUpdateResult> =>
+    installUpdate: (): Promise<void> =>
       transport.invoke(INSTALL_UPDATE_CHANNEL),
     openExternalUrl: (url: string): Promise<void> =>
       transport.invoke(OPEN_EXTERNAL_URL_CHANNEL, url),
@@ -529,6 +530,12 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
     },
     takePendingPreferencesSection: (): Promise<string | null> =>
       transport.invoke(TAKE_PENDING_PREFERENCES_SECTION_CHANNEL),
+    getUpdateState: (): Promise<PineUpdateState> =>
+      transport.invoke(GET_UPDATE_STATE_CHANNEL),
+    setAutomaticUpdates: (automatic: boolean): Promise<void> =>
+      transport.invoke(SET_AUTOMATIC_UPDATES_CHANNEL, automatic),
+    dismissUpdateNotes: (): Promise<void> =>
+      transport.invoke(DISMISS_UPDATE_NOTES_CHANNEL),
     onUpdateEvent: (listener: UpdateEventListener) => {
       const handler = (_event: unknown, event: PineUpdateEvent) =>
         listener(event);

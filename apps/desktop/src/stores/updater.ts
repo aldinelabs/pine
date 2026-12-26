@@ -1,20 +1,30 @@
 import { computed, ref } from "vue";
 import { defineStore } from "pinia";
-import type { PineUpdateInfo } from "@/shared/updates";
+import type { PineUpdateState } from "@/shared/updates";
 
-export type UpdatePhase =
-  "idle" | "available" | "downloading" | "ready" | "installing" | "error";
-
+/**
+ * Where updating Pine stands. The main process checks, downloads and installs;
+ * every window shows the same state and passes on what the user asks for.
+ */
 export const useUpdaterStore = defineStore("updater", () => {
-  const phase = ref<UpdatePhase>("idle");
-  const update = ref<PineUpdateInfo>();
-  const progress = ref(0);
-  /** Bytes of the running or interrupted download, once it has started. */
-  const downloaded = ref<{ total: number; transferred: number }>();
-  const error = ref<string>();
-  // Shared so the title bar notice and the first-found prompt open one dialog.
-  const isDialogOpen = ref(false);
+  const state = ref<PineUpdateState>({ automatic: true, phase: "idle" });
+  const phase = computed(() => state.value.phase);
+  const update = computed(() => state.value.update);
+  const failure = computed(() => state.value.failure);
+  const isAutomatic = computed(() => state.value.automatic);
+  const updatedNotes = computed(() => state.value.updatedNotes);
+  const progress = computed(() => state.value.progress);
+  const percent = computed(() => state.value.progress?.percent ?? 0);
   const isAvailable = computed(() => update.value !== undefined);
+  /**
+   * Whether the sidebar mentions the update. What Pine sees to by itself, such
+   * as trying a failed download again, needs no attention.
+   */
+  const isInSidebar = computed(
+    () =>
+      isAvailable.value && (phase.value !== "available" || !isAutomatic.value),
+  );
+  const isDialogOpen = ref(false);
   let initialized = false;
   const isChecking = ref(false);
   // Whether the latest check could not reach the release feed.
@@ -24,44 +34,33 @@ export const useUpdaterStore = defineStore("updater", () => {
   // there; the title bar version asks for that before opening it.
   const isAboutCheckRequested = ref(false);
 
+  /** Checks now, and has a found update downloaded if that is automatic. */
   function check(): Promise<void> {
     if (pendingCheck) return pendingCheck;
     const checkForUpdate = window.pine?.checkForUpdate;
-    // Keep the release tied to an in-flight download or installation.
-    if (
-      typeof checkForUpdate !== "function" ||
-      phase.value === "downloading" ||
-      phase.value === "installing"
-    )
-      return Promise.resolve();
+    if (typeof checkForUpdate !== "function") return Promise.resolve();
     isChecking.value = true;
     pendingCheck = (async () => {
       try {
-        const result = await checkForUpdate();
+        await checkForUpdate();
         checkFailed.value = false;
-        if (result.status === "available") {
-          if (update.value?.version !== result.update.version) {
-            phase.value = "available";
-            progress.value = 0;
-            downloaded.value = undefined;
-            error.value = undefined;
-          }
-          update.value = result.update;
-        } else {
-          update.value = undefined;
-          phase.value = "idle";
-          progress.value = 0;
-          error.value = undefined;
-        }
       } catch {
+        // The last known release stays on offer.
         checkFailed.value = true;
-        // Background failures leave the last known release available.
       } finally {
+        await refresh();
         isChecking.value = false;
         pendingCheck = undefined;
       }
     })();
     return pendingCheck;
+  }
+
+  async function refresh(): Promise<void> {
+    const current = await window.pine
+      ?.getUpdateState?.()
+      .catch(() => undefined);
+    if (current) state.value = current;
   }
 
   function requestAboutCheck(): void {
@@ -75,7 +74,7 @@ export const useUpdaterStore = defineStore("updater", () => {
     return requested;
   }
 
-  async function openDialog(): Promise<void> {
+  async function checkAndOpenDialog(): Promise<void> {
     await check();
     isDialogOpen.value = isAvailable.value;
   }
@@ -84,68 +83,54 @@ export const useUpdaterStore = defineStore("updater", () => {
     if (initialized) return;
     initialized = true;
     window.pine?.onUpdateEvent?.((event) => {
-      if (event.type === "download-progress") {
-        phase.value = "downloading";
-        progress.value = event.percent;
-        downloaded.value = {
-          total: event.totalBytes,
-          transferred: event.transferredBytes,
-        };
-      } else if (event.type === "download-ready") {
-        phase.value = "ready";
-        progress.value = 100;
-      } else {
-        phase.value = "error";
-        error.value = event.message;
-      }
+      state.value =
+        event.type === "state"
+          ? event.state
+          : { ...state.value, progress: event.progress };
     });
-    void check();
-    window.setInterval(() => void check(), 2 * 60 * 60_000);
+    void refresh();
   }
 
   async function download(): Promise<void> {
-    if (typeof window.pine?.downloadUpdate !== "function") return;
-    phase.value = "downloading";
-    progress.value = 0;
-    downloaded.value = undefined;
-    error.value = undefined;
-    try {
-      await window.pine.downloadUpdate();
-    } catch (cause) {
-      phase.value = "error";
-      error.value = String(cause);
-    }
+    await window.pine?.downloadUpdate?.();
   }
 
   async function install(): Promise<void> {
-    if (typeof window.pine?.installUpdate !== "function") return;
-    phase.value = "installing";
-    error.value = undefined;
-    try {
-      await window.pine.installUpdate();
-    } catch (cause) {
-      phase.value = "error";
-      error.value = String(cause);
-    }
+    // The state says why it failed.
+    await window.pine?.installUpdate?.().catch(() => undefined);
+  }
+
+  async function setAutomatic(automatic: boolean): Promise<void> {
+    await window.pine?.setAutomaticUpdates?.(automatic);
+  }
+
+  async function dismissUpdatedNotes(): Promise<void> {
+    await window.pine?.dismissUpdateNotes?.();
   }
 
   return {
     check,
+    checkAndOpenDialog,
     checkFailed,
+    dismissUpdatedNotes,
     download,
-    downloaded,
-    error,
+    failure,
     initialize,
     install,
     isAboutCheckRequested,
+    isAutomatic,
     isAvailable,
     isChecking,
     isDialogOpen,
-    openDialog,
+    isInSidebar,
+    percent,
     phase,
     progress,
     requestAboutCheck,
+    setAutomatic,
+    state,
     takeAboutCheckRequest,
     update,
+    updatedNotes,
   };
 });
