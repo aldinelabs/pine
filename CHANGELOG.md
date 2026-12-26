@@ -9,6 +9,10 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-12-26
+
+> **Highlights**: updates download in the background and are installed with one click; later updates and the installers are smaller; Octavo starts replying sooner.
+
 ### Added
 
 - **Service notices from Octavo**: Pine now tells you when Octavo is under maintenance or has trouble. Most messages show above the composer in conversations on Octavo’s models, important ones open as a dialog. “Got it” hides a message for good, and it also goes by itself once the maintenance is over.
@@ -20,6 +24,7 @@ Every release section here has a matching section in the Chinese changelog.
 - **The version number is only that**: the version above the workbench no longer turns into an update notice. Clicking it still opens Settings › About and checks for updates.
 - **Updating a Mac usually needs no password**: Pine asks for an administrator’s password only when you are not allowed to replace it yourself.
 - **Smaller updates**: once this version is installed, updating to a later one usually downloads only what changed, a few MB instead of the whole of Pine. When a small update does not fit, for example from a much older version, Pine downloads the full version by itself. While downloading, the update dialog shows how much there is to download.
+- **Smaller installers**: the macOS installer went from about 390 MB to about 280 MB and the Windows one from about 400 MB to about 325 MB. Pine also takes up less space once installed.
 - **Octavo starts replying sooner**: Pine now keeps its connection to Octavo open, connects while you type and compresses the conversation before sending it. Far from its servers, such as in mainland China, or on a slow upload, the wait for the first word is clearly shorter, most of all in long conversations.
 
 ### Fixed
