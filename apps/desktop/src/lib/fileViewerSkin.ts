@@ -170,6 +170,13 @@ function mapFont(value: string): string {
 const PAPER =
   /page|paper|slide|canvas|svg|img|image|thumb|frame|docx|document|mxgraph|cell|chart|katex|markdown-body|epub-view/i;
 
+/**
+ * Classes the PPTX renderer writes for one document: the colors and fonts of
+ * its text, shapes and table cells. All of it is content on a white slide, so
+ * the dark gray most themes use for text must not turn into Pine's foreground.
+ */
+const SLIDE_CONTENT = /\._(css|svg_css|tbl_cell_css)_\d/;
+
 const WHITE =
   /^(#fff(f(ff)?)?|white|rgba?\(\s*255\s*[, ]\s*255\s*[, ]\s*255\s*(?:[,/]\s*1(?:\.0+)?\s*)?\))$/i;
 const BLACK =
@@ -309,6 +316,7 @@ export function skinFileViewerCss(css: string): string {
     /([^{}]*)\{([^{}]*)\}/g,
     (match, selector: string, body: string) => {
       if (/^\s*@(font-face|keyframes|page)/i.test(selector)) return match;
+      if (SLIDE_CONTENT.test(selector)) return match;
       const rule = {
         paper: PAPER.test(selector),
         surface: isSurface(selector),

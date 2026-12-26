@@ -39,6 +39,16 @@ describe("file-viewer skin", () => {
     expect(skinFileViewerCss(content)).toBe(content);
   });
 
+  it("keeps the colors a slide gives its text, shapes and table cells", () => {
+    // The classes the PPTX renderer writes for a document, on white slides.
+    const slide = [
+      ".flyfish-pptx-content ._css_3{color:#333333;font-family:Arial,sans-serif}",
+      ".flyfish-pptx-content ._svg_css_4_812_effects{color:#f2f2f2}",
+      ".flyfish-pptx-content ._tbl_cell_css_5{background-color:#0f766e;color:rgb(38,38,38)}",
+    ].join("\n");
+    expect(skinFileViewerCss(slide)).toBe(slide);
+  });
+
   it("treats white and black outside the document as chrome", () => {
     expect(
       skinFileViewerCss(
