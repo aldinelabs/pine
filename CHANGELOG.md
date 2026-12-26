@@ -9,6 +9,14 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+### Changed
+
+- **Faster replies in conversations with many images**: Pine now makes screenshots and other PNG images smaller before sending them to the model, to a third of their size or less in conversations full of screenshots, so each step waits less for the upload. Up to 300 KB nothing is lost; larger images are sent at high quality, and always at the same dimensions. The conversation keeps the originals. This also works for existing conversations, whose next reply may take a few seconds longer to start once.
+
+### Fixed
+
+- A conversation with many screenshots could grow past the size a model’s service accepts, and every further message failed. It now takes far more images to get there.
+
 ## [0.43.0] - 2026-12-26
 
 > **Highlights**: updates download in the background and are installed with one click; later updates and the installers are smaller; Octavo starts replying sooner.

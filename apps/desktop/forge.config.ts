@@ -32,6 +32,9 @@ const AGENT_RUNTIME_ENTRYPOINTS = [
   "@ff-labs/fff-node",
   "@earendil-works/pi-coding-agent",
   "@earendil-works/pi-ai",
+  // The image codecs vite.agent.config.ts leaves out; they read .wasm files.
+  "@jsquash/webp",
+  "@silvia-odwyer/photon-node",
   // pi-mcp-adapter itself is bundled into the agent; these are the packages
   // vite.agent.config.ts leaves for it to load.
   "@napi-rs/keyring",
