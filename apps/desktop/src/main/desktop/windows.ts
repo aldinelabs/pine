@@ -1,13 +1,7 @@
 import path from "node:path";
 import { setAppLocale } from "./attention";
 import { z } from "zod";
-import {
-  app,
-  BrowserWindow,
-  ipcMain,
-  nativeTheme,
-  type Rectangle,
-} from "electron";
+import { BrowserWindow, ipcMain, nativeTheme, type Rectangle } from "electron";
 import {
   QUICK_COMPOSER_GLASS_RADIUS,
   QUICK_COMPOSER_HANDOFF_ARGUMENT,
@@ -125,25 +119,6 @@ function loadRenderer(window: BrowserWindow, hash?: string): void {
 }
 
 /**
- * Whether Chromium works out by itself which windows cover one another, which
- * it does on macOS 13.3 to 15. It goes by the windows' order and frames, and
- * counts those on other desktops too, so the window in front can pass for
- * covered by one of the same size elsewhere. Its page is then hidden and stops
- * drawing: a click is carried out but nothing changes on screen.
- *
- * Fixed in Electron 45.4 (electron/electron#55483), not in any 44 release;
- * remove this with that upgrade.
- */
-function misjudgesCoveredWindows(): boolean {
-  if (process.platform !== "darwin") return false;
-  const [major = 0, minor = 0] = process
-    .getSystemVersion()
-    .split(".")
-    .map(Number);
-  return (major === 13 && minor >= 3) || (major > 13 && major < 26);
-}
-
-/**
  * Pine's windows and the native materials behind them: creation, background
  * colour, sidebar glass and the window-only IPC the renderer sends.
  */
@@ -164,11 +139,7 @@ export class DesktopWindows {
     }
   >();
 
-  constructor(private readonly options: DesktopWindowsOptions) {
-    // Covered windows then keep drawing; minimised and hidden ones still rest.
-    if (misjudgesCoveredWindows())
-      app.commandLine.appendSwitch("disable-backgrounding-occluded-windows");
-  }
+  constructor(private readonly options: DesktopWindowsOptions) {}
 
   create(options: CreateWindowOptions = {}): BrowserWindow {
     // Matches the theme before the renderer reports its exact colour, so a
@@ -253,6 +224,23 @@ export class DesktopWindows {
     // Focus stops the approval attention request (Windows flashes until the
     // window is focused; macOS bounces until the app activates).
     mainWindow.on("focus", () => this.options.focused());
+
+    // On macOS a page stops drawing while its window counts as covered, and
+    // the window in front can be taken for covered when others are open on
+    // more desktops: a click is carried out but nothing changes on screen.
+    // Up to macOS 15 Chromium misjudges it (electron/electron#55483, fixed in
+    // Electron 45.4); a user on macOS 27 reported the same, cause unconfirmed
+    // (see electron/electron#56266). The window in use therefore always
+    // draws, and any other rests while covered, as before.
+    if (process.platform === "darwin") {
+      mainWindow.on("focus", () =>
+        mainWindow.webContents.setBackgroundThrottling(false),
+      );
+      mainWindow.on("blur", () => {
+        if (!mainWindow.isDestroyed())
+          mainWindow.webContents.setBackgroundThrottling(true);
+      });
+    }
 
     mainWindow.once("ready-to-show", () => {
       if (this.options.smokeTestReady) {

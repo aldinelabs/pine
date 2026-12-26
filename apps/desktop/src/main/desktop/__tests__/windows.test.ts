@@ -1,56 +1,74 @@
 // @vitest-environment node
+import { EventEmitter } from "node:events";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { DesktopWindows } from "../windows";
 
-const { appendSwitch } = vi.hoisted(() => ({ appendSwitch: vi.fn() }));
-
-vi.mock("electron", () => ({
-  app: { commandLine: { appendSwitch } },
-  BrowserWindow: vi.fn(),
-  ipcMain: { handle: vi.fn(), on: vi.fn() },
-  nativeTheme: {},
+const electron = vi.hoisted(() => ({
+  appendSwitch: vi.fn(),
+  createWindow: vi.fn(),
 }));
 
-const electronProcess = process as { getSystemVersion?: () => string };
+vi.mock("electron", () => ({
+  app: { commandLine: { appendSwitch: electron.appendSwitch } },
+  BrowserWindow: class {
+    constructor() {
+      return electron.createWindow() as object;
+    }
+  },
+  ipcMain: { handle: vi.fn(), on: vi.fn() },
+  nativeTheme: { shouldUseDarkColors: false },
+}));
 
-function startOn(platform: NodeJS.Platform, systemVersion: string): void {
+function openWindow(platform: NodeJS.Platform) {
   vi.spyOn(process, "platform", "get").mockReturnValue(platform);
-  electronProcess.getSystemVersion = () => systemVersion;
+  const setBackgroundThrottling = vi.fn();
+  const window = Object.assign(new EventEmitter(), {
+    isDestroyed: () => false,
+    loadFile: vi.fn(() => Promise.resolve()),
+    webContents: Object.assign(new EventEmitter(), {
+      id: 1,
+      setBackgroundThrottling,
+      setWindowOpenHandler: vi.fn(),
+    }),
+  });
+  electron.createWindow.mockReturnValue(window);
+  const focused = vi.fn();
   new DesktopWindows({
     iconPath: "/icon.png",
     record: vi.fn(),
-    focused: vi.fn(),
+    focused,
     destroyed: vi.fn(),
-  });
+  }).create();
+  return { window, focused, setBackgroundThrottling };
 }
 
-beforeEach(() => appendSwitch.mockClear());
+beforeEach(() => {
+  vi.stubGlobal("MAIN_WINDOW_VITE_DEV_SERVER_URL", undefined);
+  vi.stubGlobal("MAIN_WINDOW_VITE_NAME", "main_window");
+});
 afterEach(() => {
   vi.restoreAllMocks();
-  delete electronProcess.getSystemVersion;
+  vi.unstubAllGlobals();
 });
 
-it.each(["13.3", "14.7.1", "15.6"])(
-  "keeps a window drawing when one on another desktop has its size (macOS %s)",
-  (version) => {
-    startOn("darwin", version);
-    expect(appendSwitch).toHaveBeenCalledExactlyOnceWith(
-      "disable-backgrounding-occluded-windows",
-    );
-  },
-);
+it("keeps the window in use drawing on macOS, and lets the others rest", () => {
+  const { window, focused, setBackgroundThrottling } = openWindow("darwin");
+  // Nothing keeps a window that is not in use drawing.
+  expect(electron.appendSwitch).not.toHaveBeenCalled();
+  expect(setBackgroundThrottling).not.toHaveBeenCalled();
 
-it.each([
-  ["darwin", "12.7.6"],
-  ["darwin", "13.2.1"],
-  ["darwin", "26.0"],
-  ["darwin", "27.0.1"],
-  ["win32", "10.0.26100"],
-  ["linux", "6.8.0"],
-] as const)(
-  "lets covered windows rest where they are told apart (%s %s)",
-  (platform, version) => {
-    startOn(platform, version);
-    expect(appendSwitch).not.toHaveBeenCalled();
-  },
-);
+  window.emit("focus");
+  expect(setBackgroundThrottling).toHaveBeenLastCalledWith(false);
+  expect(focused).toHaveBeenCalledOnce();
+
+  window.emit("blur");
+  expect(setBackgroundThrottling).toHaveBeenLastCalledWith(true);
+});
+
+it("leaves drawing to Chromium on other systems", () => {
+  const { window, focused, setBackgroundThrottling } = openWindow("win32");
+  window.emit("focus");
+  window.emit("blur");
+  expect(setBackgroundThrottling).not.toHaveBeenCalled();
+  expect(focused).toHaveBeenCalledOnce();
+});
