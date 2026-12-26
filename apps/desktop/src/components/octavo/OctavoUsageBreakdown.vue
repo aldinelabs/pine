@@ -1,50 +1,68 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
-import { Badge } from "@/components/ui/badge";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useOctavoAllowanceFormat } from "@/composables/useOctavoAllowanceFormat";
 import type { OctavoUsageShare } from "@/shared/aldineAccount";
 
-/** What an allowance was used for: shares of the use, so they do not add up to its bar. */
+/**
+ * What an allowance was used for, as parts of the fill of its bar. The shares
+ * are of the use, so they do not add up to the bar's percentage.
+ */
 defineProps<{ breakdown: OctavoUsageShare[] }>();
 
-/** One for each kind, so that it keeps its colour whatever its place. */
+/**
+ * One for each kind, so that it keeps its colour whatever its place. Any two
+ * can be neighbours, so they were picked to stay apart in both themes, also
+ * for colour-blind people.
+ */
 const KIND_COLORS: Record<OctavoUsageShare["kind"], string> = {
-  chat: "bg-sky-500/15 text-sky-800 dark:bg-sky-400/20 dark:text-sky-200",
-  image:
-    "bg-violet-500/15 text-violet-800 dark:bg-violet-400/25 dark:text-violet-200",
-  video: "bg-pink-500/15 text-pink-800 dark:bg-pink-400/20 dark:text-pink-200",
-  decisions:
-    "bg-amber-500/15 text-amber-800 dark:bg-amber-400/20 dark:text-amber-200",
-  search:
-    "bg-emerald-500/15 text-emerald-800 dark:bg-emerald-400/20 dark:text-emerald-200",
-  extract:
-    "bg-teal-500/15 text-teal-800 dark:bg-teal-400/20 dark:text-teal-200",
-  other: "",
+  chat: "bg-sky-400",
+  image: "bg-violet-500",
+  video: "bg-pink-600",
+  decisions: "bg-amber-500",
+  search: "bg-emerald-400",
+  extract: "bg-orange-600",
+  other: "bg-muted-foreground",
 };
 
 const { t } = useI18n();
 const { formatPercent } = useOctavoAllowanceFormat();
+
+const kindName = (kind: OctavoUsageShare["kind"]) =>
+  t(`preferences.aldineAccount.usageKind.${kind}`);
+const shareText = (share: number) =>
+  share < 1 ? `<${formatPercent(1)}` : formatPercent(share);
 </script>
 
 <template>
-  <dl
-    data-testid="octavo-usage-breakdown"
-    class="flex min-w-0 flex-wrap gap-1.5"
-    :title="t('preferences.aldineAccount.breakdown')"
-    :aria-label="t('preferences.aldineAccount.breakdown')"
-  >
-    <Badge
-      v-for="{ kind, share } in breakdown"
-      :key="kind"
-      as="div"
-      variant="secondary"
-      class="gap-1.5"
-      :class="KIND_COLORS[kind]"
+  <!-- Without hoverable content, the way to a neighbour is not held for the open tooltip. -->
+  <TooltipProvider :delay-duration="0" disable-hoverable-content>
+    <ul
+      data-testid="octavo-usage-breakdown"
+      class="flex size-full gap-px"
+      :aria-label="t('preferences.aldineAccount.breakdown')"
     >
-      <dt>{{ t(`preferences.aldineAccount.usageKind.${kind}`) }}</dt>
-      <dd class="tabular-nums">
-        {{ share < 1 ? `<${formatPercent(1)}` : formatPercent(share) }}
-      </dd>
-    </Badge>
-  </dl>
+      <Tooltip v-for="{ kind, share } in breakdown" :key="kind">
+        <!-- A small share stays wide enough to point at, and the area to point at is taller than the bar. -->
+        <TooltipTrigger
+          as="li"
+          tabindex="0"
+          :data-kind="kind"
+          :aria-label="`${kindName(kind)} ${shareText(share)}`"
+          class="focus-visible:ring-ring relative min-w-[min(4px,10%)] basis-0 outline-none first:rounded-l-full group-data-full/fill:last:rounded-r-full after:absolute after:inset-x-0 after:-inset-y-1.5 focus-visible:z-10 focus-visible:ring-2"
+          :class="KIND_COLORS[kind]"
+          :style="{ flexGrow: share }"
+        />
+        <TooltipContent side="top" :side-offset="6">
+          <span>{{ kindName(kind) }}</span>
+          <span class="tabular-nums">{{ shareText(share) }}</span>
+        </TooltipContent>
+      </Tooltip>
+    </ul>
+  </TooltipProvider>
 </template>

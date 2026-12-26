@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
  * How much of an Octavo limit is used, with a line at what even use would come
  * to by now in its reset period. Its track is the muted color, which is also
  * a hovered row's; such a row sets `--usage-bar-track` to keep it visible.
+ * The default slot takes the place of the plain fill, over the used part.
  */
 const props = defineProps<{
   /** What the limit is of, for screen readers. */
@@ -69,15 +70,28 @@ function valueText(): string {
       :aria-label="label"
       class="h-full bg-(--usage-bar-track,var(--muted))"
       :class="
-        used >= 100 ? '[&_[data-slot=progress-indicator]]:bg-destructive' : ''
+        $slots.default
+          ? '[&_[data-slot=progress-indicator]]:hidden'
+          : used >= 100
+            ? '[&_[data-slot=progress-indicator]]:bg-destructive'
+            : ''
       "
     />
+    <div
+      v-if="$slots.default"
+      data-slot="octavo-usage-fill"
+      :data-full="used >= 100 ? '' : undefined"
+      class="group/fill absolute inset-y-0 left-0 transition-[width]"
+      :style="{ width: `${used}%` }"
+    >
+      <slot />
+    </div>
     <span
       v-for="at in dots"
       :key="at"
       data-slot="octavo-usage-dot"
       aria-hidden="true"
-      class="absolute top-1/2 size-0.75 -translate-1/2 rounded-full"
+      class="pointer-events-none absolute top-1/2 size-0.75 -translate-1/2 rounded-full"
       :class="
         at < used
           ? 'bg-(--usage-bar-track,var(--muted))'
@@ -88,12 +102,12 @@ function valueText(): string {
     <template v-if="projected !== undefined">
       <!-- Track showing on both sides keeps the line apart from the fill. -->
       <div
-        class="absolute inset-y-0 bg-(--usage-bar-track,var(--muted)) w-1.5 -translate-x-1/2"
+        class="pointer-events-none absolute inset-y-0 bg-(--usage-bar-track,var(--muted)) w-1.5 -translate-x-1/2"
         :style="{ left: `${projected}%` }"
       />
       <div
         data-slot="octavo-usage-projected"
-        class="bg-foreground absolute -inset-y-0.5 w-0.5 -translate-x-1/2 rounded-full"
+        class="bg-foreground pointer-events-none absolute -inset-y-0.5 w-0.5 -translate-x-1/2 rounded-full"
         :style="{ left: `${projected}%` }"
       />
     </template>
