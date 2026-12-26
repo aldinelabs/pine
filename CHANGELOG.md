@@ -18,6 +18,7 @@ Every release section here has a matching section in the Chinese changelog.
 - A conversation with many screenshots could grow past the size a model’s service accepts, and every further message failed. It now takes far more images to get there.
 - After the first message of a new conversation on Octavo, the view stayed blank for a varying time, up to 3 seconds on a slow connection, and the reply started later as well. That wait is gone.
 - Right after signing in to an Aldine Account, Octavo's model list was occasionally empty, and the first message then failed with "No API key found for the selected model". Pine now reads the list again.
+- When the first message of a new conversation could not be sent and you had opened another new conversation meanwhile, the text you wrote was lost. It now stays in its own tab.
 
 ## [0.43.0] - 2026-12-26
 

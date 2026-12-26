@@ -129,11 +129,7 @@ export function useContentTabNavigation() {
   }
 
   function failPrompt(tabId: string): void {
-    const wasActive = activeTabId.value === tabId;
-    const fallbackTabId = store.failPrompt(tabId);
-    if (fallbackTabId && wasActive && fallbackTabId !== tabId) {
-      void navigate(fallbackTabId, true);
-    }
+    store.failPrompt(tabId);
   }
 
   /**
