@@ -140,6 +140,8 @@ export interface SetSidebarVibrancyResult {
 export interface PineWindowApi {
   /** Rejects when the release feed cannot be reached. */
   checkForUpdate?: () => Promise<void>;
+  /** The network is back; checks without counting as asked by the user. */
+  checkForUpdateOnline?: () => Promise<void>;
   getUpdateState?: () => Promise<import("./updates").PineUpdateState>;
   setAutomaticUpdates?: (automatic: boolean) => Promise<void>;
   /** The user has seen the notes of the version now running. */

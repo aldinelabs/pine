@@ -391,6 +391,7 @@ import {
   INSTALL_UPDATE_CHANNEL,
   SET_AUTOMATIC_UPDATES_CHANNEL,
   UPDATE_EVENT_CHANNEL,
+  UPDATE_ONLINE_CHANNEL,
   type PineUpdateEvent,
   type PineUpdateState,
   type UpdateEventListener,
@@ -534,6 +535,8 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
       transport.invoke(GET_UPDATE_STATE_CHANNEL),
     setAutomaticUpdates: (automatic: boolean): Promise<void> =>
       transport.invoke(SET_AUTOMATIC_UPDATES_CHANNEL, automatic),
+    checkForUpdateOnline: (): Promise<void> =>
+      transport.invoke(UPDATE_ONLINE_CHANNEL),
     dismissUpdateNotes: (): Promise<void> =>
       transport.invoke(DISMISS_UPDATE_NOTES_CHANNEL),
     onUpdateEvent: (listener: UpdateEventListener) => {

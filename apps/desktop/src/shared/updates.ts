@@ -6,6 +6,8 @@ export const INSTALL_UPDATE_CHANNEL = "update:install" as const;
 export const GET_UPDATE_STATE_CHANNEL = "update:state" as const;
 export const SET_AUTOMATIC_UPDATES_CHANNEL = "update:set-automatic" as const;
 export const DISMISS_UPDATE_NOTES_CHANNEL = "update:dismiss-notes" as const;
+/** From a window whose network came back, which the main process cannot see. */
+export const UPDATE_ONLINE_CHANNEL = "update:online" as const;
 export const UPDATE_EVENT_CHANNEL = "update:event" as const;
 
 export const UPDATE_CHANGELOG_LOCALES = ["zh-CN", "en-US"] as const;

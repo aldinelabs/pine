@@ -77,6 +77,7 @@ import {
   INSTALL_UPDATE_CHANNEL,
   SET_AUTOMATIC_UPDATES_CHANNEL,
   UPDATE_EVENT_CHANNEL,
+  UPDATE_ONLINE_CHANNEL,
   type PineUpdateEvent,
 } from "./shared/updates";
 import {
@@ -328,7 +329,10 @@ const windows = new DesktopWindows({
     };
   },
   record: (event, details) => core?.diagnostics.record(event, details),
-  focused: () => attention.clearApprovalAttention(),
+  focused: () => {
+    attention.clearApprovalAttention();
+    updateService?.focus();
+  },
   destroyed: (webContentsId) => core?.releaseClient(webContentsId),
 });
 windows.registerIpc();
@@ -690,6 +694,7 @@ ipcMain.handle(DISMISS_UPDATE_NOTES_CHANNEL, () =>
   getUpdateService().dismissNotes(),
 );
 ipcMain.handle(INSTALL_UPDATE_CHANNEL, () => getUpdateService().install());
+ipcMain.handle(UPDATE_ONLINE_CHANNEL, () => updateService?.online());
 
 /** The user chose to restart into the update; the installer waits for exit. */
 async function installUpdate(): Promise<void> {

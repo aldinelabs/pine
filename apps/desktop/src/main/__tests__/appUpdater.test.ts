@@ -130,6 +130,41 @@ describe("app updater", () => {
     });
   });
 
+  it("does not fetch an unchanged feed again", async () => {
+    const changed = { ...manifest, version: "1.3.0" };
+    const fetchFeed = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        Response.json(manifest, { headers: { etag: '"a"' } }),
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 304 }))
+      .mockResolvedValueOnce(
+        Response.json(changed, { headers: { etag: '"b"' } }),
+      );
+    const updater = new AppUpdater({
+      applyDelta: vi.fn(),
+      arch: "arm64",
+      currentExecutable: "/Applications/Pine.app/Contents/MacOS/Pine",
+      currentVersion: "1.1.0",
+      fetch: fetchFeed,
+      manifestUrl,
+      onProgress: vi.fn(),
+      platform: "darwin",
+      quit: vi.fn(),
+      workDirectory: "/nonexistent",
+    });
+    const versions = [];
+    for (let check = 0; check < 3; check += 1) {
+      const result = await updater.check();
+      versions.push(result.status === "available" && result.update.version);
+    }
+    expect(versions).toEqual(["1.2.0", "1.2.0", "1.3.0"]);
+    const sent = fetchFeed.mock.calls.map(([, init]) =>
+      new Headers(init?.headers).get("if-none-match"),
+    );
+    expect(sent).toEqual([null, '"a"', '"a"']);
+  });
+
   it("tells the released version only where Pine can install it", async () => {
     const released = (
       options: Partial<ConstructorParameters<typeof AppUpdater>[0]>,

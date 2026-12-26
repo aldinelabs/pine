@@ -78,7 +78,7 @@ describe("update service", () => {
   /** Lets the work a check or a timer began run to its end. */
   const advance = (ms = 0) => vi.advanceTimersByTimeAsync(ms);
 
-  it("downloads a new version by itself and checks every two hours", async () => {
+  it("downloads a new version by itself and checks every hour", async () => {
     const service = create();
     await service.start();
     await advance();
@@ -86,13 +86,56 @@ describe("update service", () => {
       phase: "ready",
       update: { version: "1.1.0" },
     });
-    await advance(2 * HOUR - 1);
+    await advance(HOUR - 1);
     expect(updater.check).toHaveBeenCalledTimes(1);
     await advance(1);
     expect(updater.check).toHaveBeenCalledTimes(2);
     // The same version stays ready.
     expect(updater.download).toHaveBeenCalledTimes(1);
     expect(service.state().phase).toBe("ready");
+  });
+
+  it("checks when the user comes back, but not at every switch", async () => {
+    updater.check.mockResolvedValue({ status: "current" });
+    const service = create();
+    await service.start();
+    service.focus();
+    await advance(5 * MINUTE - 1);
+    service.focus();
+    await advance();
+    expect(updater.check).toHaveBeenCalledTimes(1);
+    await advance(1);
+    service.focus();
+    await advance();
+    expect(updater.check).toHaveBeenCalledTimes(2);
+    // The hour counts from the latest check.
+    await advance(HOUR - 1);
+    expect(updater.check).toHaveBeenCalledTimes(2);
+    await advance(1);
+    expect(updater.check).toHaveBeenCalledTimes(3);
+  });
+
+  it("goes on at once when the network is back", async () => {
+    updater.download.mockRejectedValueOnce(new DownloadConnectionError("lost"));
+    const service = create();
+    await service.start();
+    await advance();
+    expect(service.state().phase).toBe("available");
+    service.online();
+    await advance();
+    expect(updater.download).toHaveBeenCalledTimes(2);
+    expect(service.state().phase).toBe("ready");
+  });
+
+  it("leaves a download that failed otherwise its turn when online", async () => {
+    updater.download.mockRejectedValueOnce(new Error("damaged"));
+    const service = create();
+    await service.start();
+    await advance();
+    service.online();
+    await advance();
+    expect(updater.check).toHaveBeenCalledTimes(2);
+    expect(updater.download).toHaveBeenCalledTimes(1);
   });
 
   it("prepares a newer version that comes out while one is ready", async () => {

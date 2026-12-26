@@ -88,6 +88,9 @@ export const useUpdaterStore = defineStore("updater", () => {
           ? event.state
           : { ...state.value, progress: event.progress };
     });
+    window.addEventListener("online", () => {
+      void window.pine?.checkForUpdateOnline?.();
+    });
     void refresh();
   }
 

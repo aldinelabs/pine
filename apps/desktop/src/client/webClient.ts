@@ -246,6 +246,7 @@ export async function initializeWebClient(): Promise<
     setSidebarVibrancy: () => Promise.resolve({ applied: false }),
     getQuickComposer: () => Promise.resolve(false),
     checkForUpdate: undefined,
+    checkForUpdateOnline: undefined,
     getUpdateState: undefined,
     setAutomaticUpdates: undefined,
     dismissUpdateNotes: undefined,

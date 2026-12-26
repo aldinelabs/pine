@@ -383,6 +383,9 @@ async function sha1Of(file: string): Promise<string> {
 
 export class AppUpdater {
   private readonly fetchImpl: typeof fetch;
+  /** The feed as last read, which the server need not send again unchanged. */
+  private lastManifest: { etag: string; manifest: UpdateManifest } | null =
+    null;
   /** The verified .dmg, or the Pine.app a delta built. */
   private downloadedPath: string | null = null;
   private pendingDownload: Promise<DownloadUpdateResult> | null = null;
@@ -457,15 +460,21 @@ export class AppUpdater {
   private async readManifest(manifestUrl: string): Promise<UpdateManifest> {
     const checkUrl = new URL(manifestUrl);
     checkUrl.searchParams.set("check", String(Date.now()));
+    const last = this.lastManifest;
     const response = await this.fetchImpl(checkUrl, {
       cache: "no-store",
+      ...(last ? { headers: { "if-none-match": last.etag } } : {}),
       redirect: "error",
       signal: AbortSignal.timeout(15_000),
     });
+    if (last && response.status === 304) return last.manifest;
     if (!response.ok) {
       throw new Error(`Update check failed with HTTP ${response.status}`);
     }
-    return parseUpdateManifest(await response.json(), manifestUrl);
+    const manifest = parseUpdateManifest(await response.json(), manifestUrl);
+    const etag = response.headers.get("etag");
+    this.lastManifest = etag ? { etag, manifest } : null;
+    return manifest;
   }
 
   download(): Promise<DownloadUpdateResult> {

@@ -12,7 +12,9 @@ import { DownloadConnectionError } from "./updateDownload";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
-const CHECK_INTERVAL_MS = 2 * HOUR;
+const CHECK_INTERVAL_MS = HOUR;
+/** Coming back to Pine checks again, but not each time windows are switched. */
+const FOCUS_CHECK_INTERVAL_MS = 5 * MINUTE;
 /** After a check or a download that lost its connection; the last repeats. */
 const CONNECTION_RETRY_MS = [1, 5, 15, 30, 60].map((min) => min * MINUTE);
 /** After any other failure: each attempt may download all of Pine again. */
@@ -46,15 +48,18 @@ function nth(delays: readonly number[], failures: number): number {
 }
 
 /**
- * Keeps Pine up to date in the background: checks at the start and every two
- * hours, downloads what it finds and tries again when that fails. Restarting
- * into the update is left to the user, whom the new version then shows what
- * changed.
+ * Keeps Pine up to date in the background: checks at the start, every hour and
+ * whenever the user or the network comes back, downloads what it finds and
+ * tries again when that fails. Restarting into the update is left to the user,
+ * whom the new version then shows what changed.
  */
 export class UpdateService {
   private checkFailures = 0;
   private downloadFailures = 0;
   private failedVersion: string | undefined;
+  private lastCheckAt = 0;
+  /** Whether the last download failed for want of a connection. */
+  private lostConnection = false;
   /** When a download that failed may start by itself again. */
   private retryAt = 0;
   private lastProgressAt = 0;
@@ -84,6 +89,17 @@ export class UpdateService {
     void this.check().catch(() => undefined);
   }
 
+  /** The user came back to one of Pine's windows. */
+  focus(): void {
+    if (Date.now() - this.lastCheckAt >= FOCUS_CHECK_INTERVAL_MS) this.wake();
+  }
+
+  /** The network is back: what failed without it need not wait its turn. */
+  online(): void {
+    if (this.lostConnection) this.retryAt = 0;
+    this.wake();
+  }
+
   /**
    * Looks for a newer version and, unless that is turned off, downloads it.
    * `asked` is a check by the user, which does not wait for a retry's turn.
@@ -107,6 +123,7 @@ export class UpdateService {
     try {
       await this.options.updater.download();
       this.downloadFailures = 0;
+      this.lostConnection = false;
       this.retryAt = 0;
       const { changelog, changelogs, releases, version } = update;
       this.save({ notes: { changelog, changelogs, releases, version } });
@@ -117,10 +134,9 @@ export class UpdateService {
       if (this.failedVersion !== update.version) this.downloadFailures = 0;
       this.failedVersion = update.version;
       this.downloadFailures += 1;
+      this.lostConnection = error instanceof DownloadConnectionError;
       const delay = nth(
-        error instanceof DownloadConnectionError
-          ? CONNECTION_RETRY_MS
-          : FAILURE_RETRY_MS,
+        this.lostConnection ? CONNECTION_RETRY_MS : FAILURE_RETRY_MS,
         this.downloadFailures,
       );
       this.retryAt = Date.now() + delay;
@@ -181,6 +197,7 @@ export class UpdateService {
 
   private async runCheck(): Promise<void> {
     clearTimeout(this.nextCheck);
+    this.lastCheckAt = Date.now();
     try {
       const result = await this.options.updater.check();
       this.checkFailures = 0;

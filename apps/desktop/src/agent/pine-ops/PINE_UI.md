@@ -2198,9 +2198,9 @@ the user opens themselves do not pulse.
   "Opened the “…” guide". Their text is written in Simplified Chinese and English;
   Traditional Chinese shows the Simplified text and other languages show
   English, while the dialog's buttons follow the interface language.
-- Update dialog: release notes and installing an update. Pine checks at start
-  and every two hours and downloads a new version in the background without
-  opening anything; the line in the left sidebar's footer follows it and opens
+- Update dialog: release notes and installing an update. Pine checks at
+  start, every hour, and when the user or the network comes back. It downloads
+  a new version in the background without opening anything; the line in the left sidebar's footer follows it and opens
   this dialog, as does "Check for updates" in Settings › About. The notes cover
   every version released after the installed one, up to the new version, newest
   first, each under its own version heading and date, in the interface
