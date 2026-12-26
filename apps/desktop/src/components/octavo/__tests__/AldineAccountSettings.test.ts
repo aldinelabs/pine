@@ -540,27 +540,75 @@ it("shows prices in the chosen currency, else in dollars, never converted", asyn
   }
 });
 
-it("lists what the week was used for once something was", async () => {
-  const shown = async (
+it("divides the used part of the week's bar by what it was used for", async () => {
+  const mountWith = async (
     breakdown?: OctavoPlanUsage["windows"][number]["breakdown"],
+    usedPercent = 42,
   ) => {
-    const window = { id: "week", usedPercent: 42, resetsAt: null };
+    const window = { id: "week", usedPercent, resetsAt: null };
     const { wrapper } = await mountPlan({
       ...PLUS,
       windows: [breakdown ? { ...window, breakdown } : window],
     });
-    const list = wrapper.find('[data-testid="octavo-usage-breakdown"]');
-    return list.exists() ? list.text() : undefined;
+    return wrapper;
   };
+  const breakdown = [
+    { kind: "chat" as const, share: 82 },
+    { kind: "search" as const, share: 17.6 },
+    { kind: "extract" as const, share: 0.4 },
+  ];
+  const wrapper = await mountWith(breakdown);
+  const segments = wrapper.findAll(
+    '[data-testid="octavo-usage-breakdown"] > li',
+  );
+  expect(segments.map((segment) => segment.attributes("aria-label"))).toEqual([
+    "Conversations 34.4%",
+    "Web search 7.4%",
+    "Reading web pages 0.2%",
+  ]);
   expect(
-    await shown([
-      { kind: "chat", share: 82 },
-      { kind: "search", share: 17.6 },
-      { kind: "extract", share: 0.4 },
-    ]),
-  ).toBe("Conversations82%Web search18%Reading web pages<1%");
-  expect(await shown([])).toBeUndefined();
-  expect(await shown()).toBeUndefined();
+    segments.map((segment) => (segment.element as HTMLElement).style.flexGrow),
+  ).toEqual(["82", "17.6", "0.4"]);
+  expect(
+    wrapper.get('[data-slot="octavo-usage-fill"]').attributes("style"),
+  ).toBe("width: 42%;");
+  // Names show in tooltips alone.
+  const usage = wrapper.get('[data-testid="aldine-account-usage"]');
+  expect(usage.text()).not.toContain("Web search");
+  await segments[1].trigger("focus");
+  await flushPromises();
+  expect(
+    document.querySelector('[data-slot="tooltip-content"]')?.textContent,
+  ).toContain("Web search7.4%");
+
+  // A used-up week keeps its parts.
+  const full = await mountWith(breakdown, 100);
+  expect(
+    full.findAll('[data-testid="octavo-usage-breakdown"] > li'),
+  ).toHaveLength(3);
+
+  // Too short to divide: plain, with one list for all of it.
+  const short = await mountWith(breakdown, 9);
+  expect(short.find('[data-testid="octavo-usage-breakdown"]').exists()).toBe(
+    false,
+  );
+  const summary = short.get('[data-testid="octavo-usage-summary"]');
+  expect(summary.classes()).toContain("bg-primary");
+  await summary.trigger("focus");
+  await flushPromises();
+  const lists = [
+    ...document.querySelectorAll('[data-slot="tooltip-content"] dl'),
+  ];
+  expect(lists.at(-1)?.textContent).toBe(
+    "Conversations7.4%Web search1.6%Reading web pages<0.1%",
+  );
+
+  for (const none of [await mountWith([]), await mountWith()]) {
+    expect(none.find('[data-slot="octavo-usage-fill"]').exists()).toBe(false);
+    expect(none.find('[data-testid="octavo-usage-breakdown"]').exists()).toBe(
+      false,
+    );
+  }
 });
 
 it("says which credits expire first", async () => {

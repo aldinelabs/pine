@@ -8,7 +8,7 @@ import { useOctavoAllowanceFormat } from "@/composables/useOctavoAllowanceFormat
 import { useOctavoResetFormat } from "@/composables/useOctavoResetFormat";
 import type { OctavoAllowanceWindow } from "@/shared/aldineAccount";
 
-/** One allowance of the plan, or a test model's: the share used, a bar, when it returns, and what it was used for. */
+/** One allowance of the plan, or a test model's: the share used, a bar in the colours of what it was used for, and when it returns. */
 const props = defineProps<{
   id: string;
   allowance: Omit<OctavoAllowanceWindow, "id">;
@@ -54,31 +54,31 @@ const isUsedUp = computed(() => props.allowance.usedPercent >= 100);
       :parts="allowanceParts(id)"
       :label="label"
       class="h-1.5"
-    />
-    <div class="mt-0.5 flex items-baseline justify-between gap-4">
-      <FieldDescription class="shrink-0 tabular-nums">
-        <span class="block" :title="formatResetFull({ resetAt })">
-          {{
-            isOneTime
-              ? t("preferences.aldineAccount.oneTimeLimit")
-              : (formatResetShort(resetAt) ?? "&nbsp;")
-          }}
-        </span>
-        <span v-if="isUsedUp" class="block">
-          {{
-            t(
-              hasCredits
-                ? "preferences.aldineAccount.creditsInUse"
-                : "preferences.aldineAccount.limitReached",
-            )
-          }}
-        </span>
-      </FieldDescription>
-      <OctavoUsageBreakdown
-        v-if="allowance.breakdown?.length"
-        :breakdown="allowance.breakdown"
-        class="justify-end"
-      />
-    </div>
+    >
+      <template v-if="allowance.breakdown?.length" #default>
+        <OctavoUsageBreakdown
+          :breakdown="allowance.breakdown"
+          :used-percent="allowance.usedPercent"
+        />
+      </template>
+    </OctavoUsageBar>
+    <FieldDescription class="mt-0.5 tabular-nums">
+      <span class="block" :title="formatResetFull({ resetAt })">
+        {{
+          isOneTime
+            ? t("preferences.aldineAccount.oneTimeLimit")
+            : (formatResetShort(resetAt) ?? "&nbsp;")
+        }}
+      </span>
+      <span v-if="isUsedUp" class="block">
+        {{
+          t(
+            hasCredits
+              ? "preferences.aldineAccount.creditsInUse"
+              : "preferences.aldineAccount.limitReached",
+          )
+        }}
+      </span>
+    </FieldDescription>
   </div>
 </template>
