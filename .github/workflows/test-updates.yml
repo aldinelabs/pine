@@ -53,6 +53,19 @@ jobs:
             if [ "$RUNNER_OS" = Windows ]; then choco install zstandard -y; else brew install zstd; fi
           fi
 
+      # Once a month from the network: db-ip.com slows down repeated downloads.
+      - name: Get month
+        id: month
+        shell: bash
+        run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache GeoIP database
+        uses: actions/cache@v6
+        with:
+          path: apps/desktop/resources/geoip/dbip-city-lite.mmdb.gz
+          key: geoip-${{ steps.month.outputs.month }}
+          enableCrossOsArchive: true
+
       - name: Build computer-use runtime
         run: bun run --filter @pine/computer-use-runtime build
 

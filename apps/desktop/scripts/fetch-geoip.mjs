@@ -20,6 +20,11 @@ const optional = process.argv.includes("--optional");
  * development start goes on without the database rather than wait.
  */
 const RETRY_DELAYS_MS = optional ? [] : [5_000, 15_000, 30_000];
+/**
+ * How long one try may take. The server sometimes sends so slowly that the
+ * download would never end; a new connection is usually fast again.
+ */
+const TIMEOUT_MS = (optional ? 10 : 3) * 60_000;
 /** Every MMDB file carries this marker before its metadata. */
 const METADATA_MARKER = Buffer.from("\xab\xcd\xefMaxMind.com", "binary");
 
@@ -41,7 +46,9 @@ async function download(url) {
   for (let attempt = 0; ; attempt += 1) {
     let refused = false;
     try {
-      const response = await fetch(url);
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
       if (response.ok) return Buffer.from(await response.arrayBuffer());
       // Such as 404 early in a month, before that month's database is out.
       refused =
