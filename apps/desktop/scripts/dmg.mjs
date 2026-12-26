@@ -8,7 +8,10 @@ export function unpackDmg(source, folder) {
   const mount = mkdtempSync(path.join(tmpdir(), "pine-mount-"));
   execFileSync(
     "hdiutil",
-    ["attach", source, "-nobrowse", "-readonly", "-mountpoint", mount],
+    [
+      ...["attach", source, "-nobrowse", "-readonly", "-noverify"],
+      ...["-mountpoint", mount],
+    ],
     { stdio: "ignore" },
   );
   try {

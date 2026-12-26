@@ -121,6 +121,11 @@ jobs:
           - darwin-x64
           - win32-x64
     steps:
+      # Indexing every file that is unpacked or built slows down the disk.
+      - name: Turn off Spotlight
+        if: runner.os == 'macOS'
+        run: sudo mdutil -a -i off || true
+
       - name: Checkout
         uses: actions/checkout@v7
 
