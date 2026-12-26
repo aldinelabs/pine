@@ -1795,10 +1795,13 @@ the user opens themselves do not pulse.
       (screening of tool calls, amber), Web search (green), Reading web pages
       (orange) and Other (use of a kind this version of Pine does not know,
       gray). Pointing at a segment, or reaching it with Tab, shows a tooltip
-      with its name and share. These are percentages of what was used, so they
-      make 100 together whatever the bar shows. The used part has one colour
-      when Octavo does not say what it was for. The smaller usage bars
-      elsewhere have no segments.
+      with its name and its percentage of the whole weekly allowance, such as
+      "Web search 1.9%"; together they make the percentage used. While less
+      than 10% is used, the used part is too short to divide: it has one
+      colour, and pointing at it shows a tooltip that lists every kind with its
+      percentage. It also has one colour, without a tooltip, when Octavo does
+      not say what it was for. The smaller usage bars elsewhere have no
+      segments.
     - Usage Credits: "Credits left" and the packs on sale, each with its
       number of credits, after it in small green how many times its price it
       pays for, such as "1.2×", its price, and

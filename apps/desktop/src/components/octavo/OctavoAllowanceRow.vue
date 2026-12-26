@@ -56,7 +56,10 @@ const isUsedUp = computed(() => props.allowance.usedPercent >= 100);
       class="h-1.5"
     >
       <template v-if="allowance.breakdown?.length" #default>
-        <OctavoUsageBreakdown :breakdown="allowance.breakdown" />
+        <OctavoUsageBreakdown
+          :breakdown="allowance.breakdown"
+          :used-percent="allowance.usedPercent"
+        />
       </template>
     </OctavoUsageBar>
     <FieldDescription class="mt-0.5 tabular-nums">

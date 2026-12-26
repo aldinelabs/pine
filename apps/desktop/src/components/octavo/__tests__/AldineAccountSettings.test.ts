@@ -562,9 +562,9 @@ it("divides the used part of the week's bar by what it was used for", async () =
     '[data-testid="octavo-usage-breakdown"] > li',
   );
   expect(segments.map((segment) => segment.attributes("aria-label"))).toEqual([
-    "Conversations 82%",
-    "Web search 18%",
-    "Reading web pages <1%",
+    "Conversations 34.4%",
+    "Web search 7.4%",
+    "Reading web pages 0.2%",
   ]);
   expect(
     segments.map((segment) => (segment.element as HTMLElement).style.flexGrow),
@@ -579,13 +579,29 @@ it("divides the used part of the week's bar by what it was used for", async () =
   await flushPromises();
   expect(
     document.querySelector('[data-slot="tooltip-content"]')?.textContent,
-  ).toContain("Web search18%");
+  ).toContain("Web search7.4%");
 
   // A used-up week keeps its parts.
   const full = await mountWith(breakdown, 100);
   expect(
     full.findAll('[data-testid="octavo-usage-breakdown"] > li'),
   ).toHaveLength(3);
+
+  // Too short to divide: plain, with one list for all of it.
+  const short = await mountWith(breakdown, 9);
+  expect(short.find('[data-testid="octavo-usage-breakdown"]').exists()).toBe(
+    false,
+  );
+  const summary = short.get('[data-testid="octavo-usage-summary"]');
+  expect(summary.classes()).toContain("bg-primary");
+  await summary.trigger("focus");
+  await flushPromises();
+  const lists = [
+    ...document.querySelectorAll('[data-slot="tooltip-content"] dl'),
+  ];
+  expect(lists.at(-1)?.textContent).toBe(
+    "Conversations7.4%Web search1.6%Reading web pages<0.1%",
+  );
 
   for (const none of [await mountWith([]), await mountWith()]) {
     expect(none.find('[data-slot="octavo-usage-fill"]').exists()).toBe(false);
