@@ -241,6 +241,8 @@ export interface AgentHost {
     styleSamples?: string[],
   ): Promise<{ suggestions: string[] }>;
   cancelReplySuggestion(requestId: string): Promise<{ cancelled: boolean }>;
+  /** Has a connection to Octavo open for a message being written. */
+  prepareOctavo(): Promise<{ prepared: boolean }>;
   translateLiveContext(
     agentDir: string,
     request: LiveTranslationRequest,
@@ -780,6 +782,12 @@ export class AgentProcessHost implements AgentHost {
       type: "runtime:set-octavo-account",
       ...(account ? { account } : {}),
     });
+  }
+
+  /** Nothing worth starting the agent for. */
+  async prepareOctavo(): Promise<{ prepared: boolean }> {
+    if (!this.process || this.resolveReady) return { prepared: false };
+    return this.request({ type: "runtime:prepare-octavo" });
   }
 
   /** The plans as Octavo describes them now; built-in ones until then. */

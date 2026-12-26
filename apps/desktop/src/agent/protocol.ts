@@ -564,6 +564,7 @@ export type AgentWorkerRequest =
       type: "runtime:set-octavo-plans";
       plans: OctavoPlanFacts;
     }
+  | { id: string; type: "runtime:prepare-octavo" }
   | {
       id: string;
       type: "runtime:set-context-compaction-strategy";
@@ -638,6 +639,7 @@ export type AgentWorkerResult =
   | { message?: string; removed: boolean }
   | { sent: boolean }
   | { cancelled: boolean }
+  | { prepared: boolean }
   | { disposed: boolean }
   | { delivered: boolean }
   | { updated: boolean }

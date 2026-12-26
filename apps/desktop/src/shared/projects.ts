@@ -592,6 +592,8 @@ export interface PineDesktopApi
   }) => Promise<MemoryEnabledResult>;
   getModelCatalog: () => Promise<PineModelCatalog>;
   refreshModelCatalog: () => Promise<PineModelCatalog>;
+  /** Opens a connection to Octavo ahead of the message being written. */
+  prepareOctavo: () => Promise<{ prepared: boolean }>;
   discoverOctavoModels: () => Promise<DiscoverOctavoModelsResult>;
   /** Missing where Pine has no accounts, like an older Pine's browser page. */
   aldineAccount?: AldineAccountApi;

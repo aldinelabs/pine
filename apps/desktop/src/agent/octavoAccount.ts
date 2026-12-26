@@ -37,7 +37,8 @@ import {
   type KnownModels,
   type ModelListing,
 } from "./octavoModels";
-import { gzipFetch } from "./octavoGzip";
+import { SentBodies, slimFetch } from "./octavoBody";
+import type { OctavoConnection } from "./octavoConnection";
 import type { OctavoPlan } from "./octavoPlan";
 import { createParallelClient } from "./parallel";
 import type { OctavoAccountConnection } from "./protocol";
@@ -49,6 +50,8 @@ export interface OctavoAccountAccess extends OctavoAccountConnection {
   accessToken: AccessTokenSource;
   /** Lets no more requests out at once than the plan runs. */
   plan?: OctavoPlan;
+  /** Keeps connections open between requests. */
+  connection?: OctavoConnection;
 }
 
 const MODELS_TIMEOUT_MS = 10_000;
@@ -210,6 +213,7 @@ function accountStreams(
   access: OctavoAccountAccess,
   onModelGone?: (modelId: string) => void,
 ): ProviderStreams {
+  const sent = new SentBodies();
   const connect = (modelId: string, options: StreamOptions | undefined) => {
     let failure: string | undefined;
     let cost: number | undefined;
@@ -218,7 +222,11 @@ function accountStreams(
     const sessionId = options?.sessionId;
     const request = createOctavoFetch({
       ...access,
-      fetch: gzipFetch(options?.fetch ?? fetch),
+      fetch: slimFetch(
+        options?.fetch ?? access.connection?.fetch ?? fetch,
+        // A one-off call has nothing after it to build on it.
+        sessionId ? { id: sessionId, sent } : undefined,
+      ),
     });
     const send: Fetch = async (url, init) => {
       failure = undefined;

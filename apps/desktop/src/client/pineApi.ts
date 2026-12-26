@@ -22,6 +22,7 @@ import {
 } from "../shared/networkProxy";
 import {
   DISCOVER_OCTAVO_MODELS_CHANNEL,
+  PREPARE_OCTAVO_CHANNEL,
   type DiscoverOctavoModelsResult,
 } from "../shared/octavo";
 import type { PineAgentEvent } from "../shared/agent";
@@ -665,6 +666,8 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
       transport.invoke(GET_MODEL_CATALOG_CHANNEL),
     refreshModelCatalog: (): Promise<PineModelCatalog> =>
       transport.invoke(REFRESH_MODEL_CATALOG_CHANNEL),
+    prepareOctavo: (): Promise<{ prepared: boolean }> =>
+      transport.invoke(PREPARE_OCTAVO_CHANNEL),
     discoverOctavoModels: (): Promise<DiscoverOctavoModelsResult> =>
       transport.invoke(DISCOVER_OCTAVO_MODELS_CHANNEL),
     aldineAccount: {

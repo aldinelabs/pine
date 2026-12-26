@@ -1346,6 +1346,10 @@ export class ProjectRuntimeRegistry {
     return this.agentHost.getPiProvidersStatus(this.agentDir);
   }
 
+  prepareOctavo(): Promise<{ prepared: boolean }> {
+    return this.agentHost.prepareOctavo();
+  }
+
   discoverOctavoModels(): Promise<DiscoverOctavoModelsResult> {
     return this.agentHost.discoverOctavoModels(this.agentDir);
   }
