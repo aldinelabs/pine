@@ -75,7 +75,9 @@ export class OctavoServices {
     this.baseUrl = `${access.octavoUrl}/v1`;
     const request = createOctavoFetch({
       ...access,
-      fetch: gzipFetch((url, init) => fetch(url, init)),
+      fetch: gzipFetch(
+        access.connection?.fetch ?? ((url, init) => fetch(url, init)),
+      ),
     });
     const send = async (
       describe: (failure: OctavoFailure) => string,

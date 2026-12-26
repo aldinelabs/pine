@@ -86,6 +86,7 @@ export function createAgentHost(sessionSummary: PineSessionSummary): AgentHost {
         },
       }),
     ),
+    prepareOctavo: vi.fn().mockResolvedValue({ prepared: false }),
     respondApproval: vi.fn(),
     respondQuestionnaire: vi.fn(),
     setApprovalMode: vi.fn().mockResolvedValue({ updated: true }),

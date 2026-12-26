@@ -18,6 +18,7 @@ import {
   type AccessTokenSource,
   type Fetch,
   type OctavoError,
+  type OctavoNotice,
 } from "@pine/tessera-client";
 import { ALDINE_ACCOUNT_NAME } from "../shared/aldineAccount";
 import {
@@ -37,6 +38,7 @@ import {
   type KnownModels,
   type ModelListing,
 } from "./octavoModels";
+import type { OctavoConnection } from "./octavoConnection";
 import { gzipFetch } from "./octavoGzip";
 import type { OctavoPlan } from "./octavoPlan";
 import { createParallelClient } from "./parallel";
@@ -49,6 +51,12 @@ export interface OctavoAccountAccess extends OctavoAccountConnection {
   accessToken: AccessTokenSource;
   /** Lets no more requests out at once than the plan runs. */
   plan?: OctavoPlan;
+  /** Pine's version, which a notice can be for. */
+  version?: string;
+  /** Told with every reply what Octavo has to say about itself now. */
+  onNotice?: (notice: OctavoNotice | null) => void;
+  /** Keeps connections open between requests. */
+  connection?: OctavoConnection;
 }
 
 const MODELS_TIMEOUT_MS = 10_000;
@@ -218,7 +226,7 @@ function accountStreams(
     const sessionId = options?.sessionId;
     const request = createOctavoFetch({
       ...access,
-      fetch: gzipFetch(options?.fetch ?? fetch),
+      fetch: gzipFetch(options?.fetch ?? access.connection?.fetch ?? fetch),
     });
     const send: Fetch = async (url, init) => {
       failure = undefined;

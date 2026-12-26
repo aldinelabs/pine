@@ -1,6 +1,7 @@
 import type {
   OctavoCharge,
   OctavoCreditPack,
+  OctavoNotice,
   OctavoPlanUsage,
   OctavoUsageHistory,
   OctavoUsageHistoryRequest,
@@ -15,6 +16,7 @@ export type {
   OctavoAllowanceWindow,
   OctavoCharge,
   OctavoCreditPack,
+  OctavoNotice,
   OctavoPlanUsage,
   OctavoPrices,
   OctavoSubscription,
@@ -60,6 +62,8 @@ export interface AldineAccountStatus {
   email?: string;
   /** The address of their picture, which changes with the picture. */
   picture?: string;
+  /** What Octavo says about itself now, such as maintenance. */
+  notice?: OctavoNotice;
 }
 
 /** What the browser shows after the sign-in, in the app's language. */

@@ -35,6 +35,8 @@ export function planOfLink(href: string): string | undefined {
   }
 }
 
+/** Sent while the user writes a message to one of Octavo's models. */
+export const PREPARE_OCTAVO_CHANNEL = "octavo:prepare" as const;
 export const DISCOVER_OCTAVO_MODELS_CHANNEL = "octavo:discover-models" as const;
 
 /** `connected` is false while signed out, so there is no list to read again. */

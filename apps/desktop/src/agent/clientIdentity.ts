@@ -9,6 +9,8 @@ import { version } from "../../package.json";
 /** Pine's name where a service shows or records which app is calling. */
 export const PINE_CLIENT_NAME = "Pine";
 
+export const PINE_VERSION: string = version;
+
 /** Codex expects every request to name the app it comes from. */
 export const PINE_CODEX_ORIGINATOR = "pine";
 

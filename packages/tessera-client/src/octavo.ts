@@ -1,6 +1,7 @@
 import { isSecureUrl, type Fetch } from "./config";
 import { AccountError, readOctavoError } from "./errors";
 import { isoTime, isRecord, readJson, text } from "./json";
+import { CLIENT_VERSION_HEADER, noticeIn, type OctavoNotice } from "./notice";
 
 export const OCTAVO_SESSION_HEADER = "x-octavo-session-id";
 
@@ -173,15 +174,27 @@ export function createOctavoFetch(options: {
   octavoUrl: string;
   accessToken: AccessTokenSource;
   fetch: Fetch;
+  /** The version of the app. */
+  version?: string;
+  /** Told with every reply what Octavo has to say about itself now. */
+  onNotice?: (notice: OctavoNotice | null) => void;
 }): Fetch {
   return async (url, init = {}) => {
     // Parsed, so that "octavo.example.evil" or "/../" cannot pass as Octavo.
     if (!new URL(url).href.startsWith(`${options.octavoUrl}/`))
       throw new Error("The account's token is only for Octavo.");
-    const send = (token: string) => {
+    const send = async (token: string) => {
       const headers = new Headers(init.headers);
       headers.set("Authorization", `Bearer ${token}`);
-      return options.fetch(url, { ...init, headers, redirect: "error" });
+      if (options.version) headers.set(CLIENT_VERSION_HEADER, options.version);
+      const response = await options.fetch(url, {
+        ...init,
+        headers,
+        redirect: "error",
+      });
+      const notice = noticeIn(response);
+      if (notice !== undefined) options.onNotice?.(notice);
+      return response;
     };
     const token = await options.accessToken();
     const response = await send(token);

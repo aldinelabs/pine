@@ -121,6 +121,7 @@ import { useDraftProjectOpener } from "@/composables/useDraftProjectOpener";
 import { useProjectDisplayName } from "@/composables/useProjectDisplayName";
 import { useProviderName } from "@/composables/useProviderName";
 import { levelHeight } from "@/lib/liveContextWaveform";
+import { prepareOctavo } from "@/lib/prepareOctavo";
 import { projectIconComponent } from "@/lib/projectIcons";
 import { projectNameMatches } from "@/lib/projectNameMatches";
 import {
@@ -1204,6 +1205,9 @@ function clearReplySuggestion(): void {
 }
 
 // Typing stops the stream; a suggestion already in stays for an emptied box.
+watch(message, (text) => {
+  if (text) prepareOctavo(selectedModel.value?.providerId);
+});
 watch(message, (text) => {
   if (text) stopReplySuggestionStream();
 });

@@ -414,6 +414,8 @@ import {
 import type { WebServiceCredential } from "../shared/webService";
 import { effectiveDecisionsSettings } from "../shared/decisionsModel";
 import type { OctavoAccountAccess, OctavoAccountModel } from "./octavoAccount";
+import { PINE_VERSION } from "./clientIdentity";
+import { OctavoConnection } from "./octavoConnection";
 import {
   OctavoPlan,
   SUBSCRIPTION_STRATEGY_ENDED,
@@ -3404,10 +3406,17 @@ export class PineAgentRuntime {
   async setOctavoAccount(
     account: OctavoAccountConnection | undefined,
   ): Promise<{ updated: boolean }> {
-    const { requestAccessToken } = this.options;
+    const { requestAccessToken, onOctavoNotice } = this.options;
+    this.octavoAccount?.connection?.close();
     this.octavoAccount =
       account && requestAccessToken
-        ? { ...account, accessToken: requestAccessToken }
+        ? {
+            ...account,
+            accessToken: requestAccessToken,
+            connection: new OctavoConnection(account.octavoUrl),
+            version: PINE_VERSION,
+            ...(onOctavoNotice ? { onNotice: onOctavoNotice } : {}),
+          }
         : undefined;
     if (this.octavoAccount) {
       this.octavoAccount.plan = new OctavoPlan(
@@ -3422,6 +3431,13 @@ export class PineAgentRuntime {
     for (const live of this.liveSessions.values()) this.syncActiveTools(live);
     await this.modelService.setOctavoAccount(this.octavoAccount);
     return { updated: true };
+  }
+
+  /** The user is writing a message that Octavo will answer. */
+  async prepareOctavo(): Promise<{ prepared: boolean }> {
+    const connection = this.octavoAccount?.connection;
+    await connection?.prepare();
+    return { prepared: connection !== undefined };
   }
 
   /** For what is written from now on; a strategy already told stays as it is. */

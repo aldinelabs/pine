@@ -11,6 +11,7 @@ import {
   signIn,
   type AccountStore,
   type Fetch,
+  type OctavoNotice,
   type StoredAccount,
   type TesseraConfig,
 } from "@pine/tessera-client";
@@ -123,6 +124,8 @@ export interface AldineAccountOptions {
   directory: string;
   storage: CredentialStorage;
   fetch: Fetch;
+  /** Pine's version, which a notice from Octavo can be for. */
+  version: string;
   /** Opens an address in the system browser. */
   openExternal: (url: string) => Promise<void>;
   onStatus: (status: AldineAccountStatus) => void;
@@ -141,6 +144,7 @@ export class AldineAccount {
   private readonly octavo: OctavoClient;
   private signingIn: AbortController | undefined;
   private isChangingPlan = false;
+  private notice: OctavoNotice | null = null;
 
   constructor(private readonly options: AldineAccountOptions) {
     const { config, fetch } = options;
@@ -159,6 +163,8 @@ export class AldineAccount {
         octavoUrl: config.octavoUrl,
         accessToken: (rejected) => this.session.accessToken(rejected),
         fetch,
+        version: options.version,
+        onNotice: (notice) => this.setNotice(notice),
       }),
     );
   }
@@ -189,8 +195,16 @@ export class AldineAccount {
           ...(identity.name ? { name: identity.name } : {}),
           ...(identity.email ? { email: identity.email } : {}),
           ...(identity.picture ? { picture: identity.picture } : {}),
+          ...(this.notice ? { notice: this.notice } : {}),
         }
       : { state: "signed-out" };
+  }
+
+  /** As the last reply from Octavo had it, here or in the agent process. */
+  setNotice(notice: OctavoNotice | null): void {
+    if (notice?.id === this.notice?.id) return;
+    this.notice = notice;
+    if (this.isSignedIn) this.options.onStatus(this.status());
   }
 
   /** For the agent process only. */
@@ -339,6 +353,7 @@ export class AldineAccount {
   }
 
   private async signedInChanged(): Promise<void> {
+    if (!this.isSignedIn) this.notice = null;
     await this.options
       .onSignedInChange(this.isSignedIn)
       .catch((error: unknown) =>

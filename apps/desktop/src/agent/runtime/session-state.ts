@@ -78,7 +78,7 @@ import { COMPUTER_USE_DYNAMIC_TOOL_NAMES } from "../computer-use/tools";
 import { SKILL_AUTHORING_DYNAMIC_TOOL_NAMES } from "../skills/tools";
 import { MEDIA_GENERATION_DYNAMIC_TOOL_NAMES } from "../media/tools";
 import type { WebServiceCredential } from "../../shared/webService";
-import type { AccessTokenSource } from "@pine/tessera-client";
+import type { AccessTokenSource, OctavoNotice } from "@pine/tessera-client";
 
 export interface LiveAgentSession {
   session: AgentSession;
@@ -179,6 +179,8 @@ export interface PineAgentRuntimeOptions {
   emit: (event: PineAgentEvent | PineProviderAuthEvent) => void;
   /** Asks the main process for the signed-in account's access token. */
   requestAccessToken?: AccessTokenSource;
+  /** Told with every reply from Octavo what it says about the service. */
+  onOctavoNotice?: (notice: OctavoNotice | null) => void;
 }
 
 export interface PendingUserApproval {

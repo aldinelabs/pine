@@ -38,6 +38,7 @@ import {
 } from "../../../shared/promptRewrite";
 import {
   DISCOVER_OCTAVO_MODELS_CHANNEL,
+  PREPARE_OCTAVO_CHANNEL,
   type DiscoverOctavoModelsResult,
 } from "../../../shared/octavo";
 import type { PineCore } from "../pineCore";
@@ -85,6 +86,8 @@ export function registerModelRequests(core: PineCore): void {
     (): Promise<DiscoverOctavoModelsResult> =>
       core.runtimes.discoverOctavoModels(),
   );
+
+  core.handle(PREPARE_OCTAVO_CHANNEL, () => core.runtimes.prepareOctavo());
 
   core.handle(
     LOOKUP_MODEL_METADATA_CHANNEL,

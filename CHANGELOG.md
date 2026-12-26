@@ -9,10 +9,14 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+### Added
+
+- **Service notices from Octavo**: Pine now tells you when Octavo is under maintenance or has trouble. Most messages show above the composer in conversations on Octavo’s models, important ones open as a dialog. “Got it” hides a message for good, and it also goes by itself once the maintenance is over.
+
 ### Changed
 
 - **Smaller updates**: once this version is installed, updating to a later one usually downloads only what changed, a few MB instead of the whole of Pine. When a small update does not fit, for example from a much older version, Pine downloads the full version by itself. The update dialog now shows how much there is to download.
-- **Octavo starts replying sooner in long conversations**: a conversation is now compressed before it is sent to Octavo, which shortens the wait for the first word far from its servers, such as in mainland China, or on a slow upload.
+- **Octavo starts replying sooner**: Pine now keeps its connection to Octavo open, connects while you type and compresses the conversation before sending it. Far from its servers, such as in mainland China, or on a slow upload, the wait for the first word is clearly shorter, most of all in long conversations.
 
 ### Fixed
 

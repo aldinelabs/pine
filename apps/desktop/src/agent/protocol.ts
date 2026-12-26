@@ -1,3 +1,4 @@
+import type { OctavoNotice } from "@pine/tessera-client";
 import type { PineNetworkProxySettings } from "../shared/networkProxy";
 import type {
   AssistantHostOperation,
@@ -564,6 +565,7 @@ export type AgentWorkerRequest =
       type: "runtime:set-octavo-plans";
       plans: OctavoPlanFacts;
     }
+  | { id: string; type: "runtime:prepare-octavo" }
   | {
       id: string;
       type: "runtime:set-context-compaction-strategy";
@@ -638,6 +640,7 @@ export type AgentWorkerResult =
   | { message?: string; removed: boolean }
   | { sent: boolean }
   | { cancelled: boolean }
+  | { prepared: boolean }
   | { disposed: boolean }
   | { delivered: boolean }
   | { updated: boolean }
@@ -666,6 +669,8 @@ export type AgentWorkerMessage =
       error: { message: string; code?: string };
     }
   | { type: "event"; event: PineRuntimeEvent }
+  /** What a reply from Octavo said about the service; null for nothing. */
+  | { type: "octavo-notice"; notice: OctavoNotice | null }
   /** `rejected` is the token a server just refused. */
   | { type: "access-token:request"; requestId: string; rejected?: string };
 
