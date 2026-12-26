@@ -134,8 +134,9 @@ describe("content tabs store", () => {
     expect(draft.mutators).toEqual([mutator]);
     expect(store.beginPrompt(draft.id, "Every morning")).toBe(true);
     expect(store.mutatorsFor(draft.id)).toEqual([mutator]);
-    // The message returns to a draft, here the window's other empty one.
+    // Back in its own tab, beside the window's other empty draft.
     const restored = store.failPrompt(draft.id)!;
+    expect(restored).toBe(draft.id);
     expect(store.mutatorsFor(restored)).toEqual([mutator]);
     store.bindSession(restored, firstSession);
     expect(store.mutatorsFor(restored)).toEqual([]);

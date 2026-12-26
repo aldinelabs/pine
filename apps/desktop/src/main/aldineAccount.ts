@@ -25,6 +25,7 @@ import type {
   AldineAccountStatus,
   AldineAccountUsageHistoryResult,
   AldineAccountUsageResult,
+  OctavoPlanUsage,
   OctavoUsageHistoryRequest,
   SignInAldineAccountRequest,
   SignOutAldineAccountResult,
@@ -131,6 +132,8 @@ export interface AldineAccountOptions {
   onStatus: (status: AldineAccountStatus) => void;
   /** Someone signed in or out; models and web search follow before it ends. */
   onSignedInChange: (signedIn: boolean) => Promise<void>;
+  /** Told each time a window has read the usage. */
+  onUsage?: (usage: OctavoPlanUsage) => void;
 }
 
 /**
@@ -260,7 +263,9 @@ export class AldineAccount {
     // Shown beside the usage, and as likely to have changed in the browser.
     void this.updateIdentity();
     try {
-      return { status: "ready", usage: await this.octavo.usage() };
+      const usage = await this.octavo.usage();
+      if (this.isSignedIn) this.options.onUsage?.(usage);
+      return { status: "ready", usage };
     } catch (error) {
       const problem = problemOf(error);
       return problem === "signed-out"

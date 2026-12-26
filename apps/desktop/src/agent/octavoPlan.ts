@@ -24,12 +24,18 @@ const LIMITS = new Map<string, OctavoPlanLimits>([
   ["max", { parallelRequests: 40, subSessions: 16 }],
 ]);
 const FRESH_FOR_MS = 10_000;
+/**
+ * How old the usage may be that a conversation is told. Pine's windows read it
+ * every five minutes, so one missed answer does not matter.
+ */
+const TELLABLE_FOR_MS = 11 * 60_000;
 /** How often a full line checks whether the plan has grown meanwhile. */
 const RECHECK_MS = 60_000;
 
 /** The signed-in account's plan: what is left of it and how much runs at once. */
 export class OctavoPlan {
   usage: OctavoPlanUsage | undefined;
+  private usageAt = 0;
   private readonly lines: Record<PineRunQueue, WaitingLine> = {
     requests: new WaitingLine(() => this.limits?.parallelRequests),
     "sub-sessions": new WaitingLine(() => this.limits?.subSessions),
@@ -64,6 +70,32 @@ export class OctavoPlan {
     return this.usage && (this.usage.limits ?? LIMITS.get(this.usage.plan));
   }
 
+  /**
+   * The usage as last read, for a run that is about to begin and does not wait
+   * for the network. Undefined when it says too little about this moment.
+   */
+  get recentUsage(): OctavoPlanUsage | undefined {
+    const { usage } = this;
+    const now = Date.now();
+    if (!usage || now - this.usageAt >= TELLABLE_FOR_MS) return undefined;
+    const hasReset = usage.windows.some(
+      ({ resetsAt }) => resetsAt && Date.parse(resetsAt) <= now,
+    );
+    return hasReset ? undefined : usage;
+  }
+
+  /** Takes over what Pine's windows just read, which spares a request. */
+  learn(usage: OctavoPlanUsage): void {
+    this.keep(usage);
+    this.check = { at: Date.now(), done: Promise.resolve(usage) };
+  }
+
+  private keep(usage: OctavoPlanUsage): void {
+    this.usage = usage;
+    this.usageAt = Date.now();
+    for (const line of Object.values(this.lines)) line.advance();
+  }
+
   /** Reads the plan again, unless that happened moments ago. */
   refresh(): Promise<OctavoPlanUsage | undefined> {
     if (!this.check || Date.now() - this.check.at >= FRESH_FOR_MS)
@@ -71,8 +103,7 @@ export class OctavoPlan {
         at: Date.now(),
         done: this.client.usage().then(
           (usage) => {
-            this.usage = usage;
-            for (const line of Object.values(this.lines)) line.advance();
+            this.keep(usage);
             return usage;
           },
           // Without it nothing is limited here; Octavo's own limits stand.

@@ -929,10 +929,77 @@ function createSessionState() {
     settledLiveMessageIds: new Set<string>(),
     historyLoaded: false,
     historyLoad: null as Promise<void> | null,
+    /** What the transcript calls a live message shown before it was reported. */
+    shownMessageIds: new Map<string, string>(),
+    /** The first message, shown as sent, until the agent reports it. */
+    unreportedMessageId: null as string | null,
+    /** The last run is over; nothing more comes of what was sent for it. */
+    runEnded: false,
   });
 }
 
 type SessionState = ReturnType<typeof createSessionState>;
+
+/** The agent's ids of the messages that were shown before it reported them. */
+const reportedMessageIds = new Map<string, string>();
+
+/** Keeps the row of a message shown early for the message the agent reports. */
+function identifyMessage(
+  state: SessionState,
+  reportedId: string,
+  shownId: string,
+): void {
+  state.shownMessageIds.set(reportedId, shownId);
+  reportedMessageIds.set(shownId, reportedId);
+}
+
+let sentMessages = 0;
+
+/**
+ * A new conversation as it looks from the moment its first message is sent,
+ * while the session for it is still being made.
+ */
+export function createStartingSession(message: string): SessionState {
+  const state = createSessionState();
+  const sent = transcriptMessageFromEvent(
+    {
+      type: "message-end",
+      // It has none yet, and the message does not say.
+      sessionId: "",
+      messageId: `sent-${++sentMessages}`,
+      message: {
+        role: "user",
+        content: [{ type: "text", text: message }],
+        timestamp: Date.now(),
+      },
+    },
+    undefined,
+  );
+  if (sent) state.putMessage(sent);
+  return state;
+}
+
+/**
+ * Goes on in the session with the message its starting view already shows. The
+ * agent's own copy takes that message's place and id, so its row stays the same
+ * and what it plays goes on.
+ */
+function continueStartingSession(
+  state: SessionState,
+  starting: SessionState,
+): void {
+  const shown = starting.messages[0];
+  if (!shown) return;
+  const index = state.messages.findIndex(({ role }) => role === "user");
+  const reported = state.messages[index];
+  if (reported) {
+    identifyMessage(state, reported.id, shown.id);
+    state.putMessage({ ...reported, id: shown.id }, index);
+  } else if (!state.runEnded) {
+    state.putMessage(shown);
+    state.unreportedMessageId = shown.id;
+  }
+}
 
 export const useSessionStore = defineStore("session", () => {
   const modelsStore = useModelsStore();
@@ -1405,6 +1472,8 @@ export const useSessionStore = defineStore("session", () => {
     approvalMode?: PineApprovalMode,
     streamingBehavior?: "follow-up" | "steer",
     mutators?: readonly PineSessionMutator[],
+    /** The view that shows a new session's first message already. */
+    starting?: SessionState,
   ): Promise<PineSessionSummary> {
     const { projectId, sessionId, orchestrator } = target;
     if (sessionId && isCostLimitReached(sessionId)) {
@@ -1466,6 +1535,9 @@ export const useSessionStore = defineStore("session", () => {
       // ids differ from the persisted ones. Loading history on top of them
       // (e.g. when its tab is reopened) would show every message twice.
       if (!sessionId) {
+        // The Assistant's message can land in a conversation known here already.
+        if (starting && !state.historyLoaded)
+          continueStartingSession(state, starting);
         state.historyLoaded = true;
         state.settledLiveMessageIds.clear();
       }
@@ -2075,6 +2147,13 @@ export const useSessionStore = defineStore("session", () => {
       if (event.state === "running" && !isRunning.value) {
         state.hideCompletedTodos();
       }
+      state.runEnded = event.state === "idle" || event.state === "failed";
+      if (state.runEnded && state.unreportedMessageId) {
+        // Handled without a turn, such as a command of an extension.
+        const id = state.unreportedMessageId;
+        state.unreportedMessageId = null;
+        messages.value = messages.value.filter((message) => message.id !== id);
+      }
       const wasRunning = isRunning.value;
       isRunning.value = event.state === "running" || event.state === "aborting";
       if (wasRunning && !isRunning.value)
@@ -2453,16 +2532,34 @@ export const useSessionStore = defineStore("session", () => {
       return;
     }
 
-    const previousIndex = indexOfMessage(event.messageId);
+    if (
+      state.unreportedMessageId &&
+      event.type !== "message-update" &&
+      messageRole(event.message) === "user"
+    ) {
+      identifyMessage(state, event.messageId, state.unreportedMessageId);
+      state.unreportedMessageId = null;
+    }
+    const messageId =
+      state.shownMessageIds.get(event.messageId) ?? event.messageId;
+    const previousIndex = indexOfMessage(messageId);
     const previous =
       previousIndex >= 0 ? messages.value[previousIndex] : undefined;
-    const nextMessage = transcriptMessageFromEvent(event, previous);
+    const nextMessage = transcriptMessageFromEvent(
+      { ...event, messageId },
+      previous,
+    );
     if (!nextMessage) return;
     putMessage(nextMessage, previousIndex);
     // A session running before it is opened (a sub-session, an automation
     // run, another window's session) builds live messages before its history.
     if (event.type === "message-end" && !state.historyLoaded)
-      state.settledLiveMessageIds.add(event.messageId);
+      state.settledLiveMessageIds.add(messageId);
+  }
+
+  /** The id the agent knows a message of the transcript by. */
+  function reportedMessageId(messageId: string): string {
+    return reportedMessageIds.get(messageId) ?? messageId;
   }
 
   function connectAgentEvents(): void {
@@ -2747,6 +2844,7 @@ export const useSessionStore = defineStore("session", () => {
     titleSuggestionFor,
     replySuggestionFor,
     setReplySuggestion,
+    reportedMessageId,
     reset,
     respondApproval,
     respondQuestionnaire,

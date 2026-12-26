@@ -11,10 +11,13 @@ import { createPinia, setActivePinia } from "pinia";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
 import { serializeAttachmentMessage } from "@/shared/attachments";
+import type { PineSessionEvent } from "@/shared/agent";
 import ProjectSessionView from "../ProjectSessionView.vue";
 
 const activeTabId = ref("session-1");
 const navigationTabs = ref([]);
+/** Sends the mounted view's window an event of the agent. */
+let tellWindow: (event: PineSessionEvent) => void;
 const activateTab = vi.fn();
 let followingBottom = true;
 const turnScroll = {
@@ -38,6 +41,7 @@ function setDocumentVisibility(state: "hidden" | "visible"): void {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   for (const view of mountedViews.splice(0)) view.unmount();
   if (documentVisibilityStubbed) {
     setDocumentVisibility("visible");
@@ -64,7 +68,7 @@ function fileTransfer(files: File[] = []): DataTransfer {
   } as unknown as DataTransfer;
 }
 
-function mountView() {
+function mountView(stubs: Record<string, unknown> = {}) {
   activeTabId.value = "session-1";
   const pinia = createPinia();
   setActivePinia(pinia);
@@ -84,7 +88,10 @@ function mountView() {
     value: {
       getPathForFile: (file: File) => `/tmp/${file.name}`,
       inspectAttachments,
-      onSessionEvent: () => () => undefined,
+      onSessionEvent: (listener: typeof tellWindow) => {
+        tellWindow = listener;
+        return () => undefined;
+      },
       openProject: vi.fn(({ id }: { id: string }) =>
         Promise.resolve({ project: { id } }),
       ),
@@ -153,6 +160,7 @@ function mountView() {
           template:
             '<div><button v-if="turns?.length" data-slot="ensure-message-stub" @click="$emit(\'navigationStateChange\', true); ensureMessageLoaded(turns[0].id)" /></div>',
         },
+        ...stubs,
       },
     },
   });
@@ -462,6 +470,118 @@ describe("ProjectSessionView file drop", () => {
     wrapper.unmount();
   });
 
+  /** A draft whose first message is on its way to a session of its own. */
+  function sendFirst() {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (frame: FrameRequestCallback) =>
+      frames.push(frame),
+    );
+    const { wrapper } = mountView({
+      MessageScrollerItem: {
+        props: ["messageId"],
+        template: '<div :data-message-id="messageId"><slot /></div>',
+      },
+    });
+    let answer!: (result: unknown) => void;
+    let fail!: (error: Error) => void;
+    window.pine.promptSession = vi.fn(
+      () =>
+        new Promise<never>((resolve, reject) => {
+          answer = resolve as typeof answer;
+          fail = reject;
+        }),
+    );
+    const rows = () => wrapper.findAll<HTMLElement>("[data-message-id]");
+    return {
+      wrapper,
+      /** Runs the animation frames that wait, at this time. */
+      paint: (time: number) => {
+        for (const frame of frames.splice(0)) frame(time);
+      },
+      rows,
+      emit: (event: object) =>
+        tellWindow({ sessionId: "new", ...event } as PineSessionEvent),
+      answer: () =>
+        answer({ accepted: true, session: { id: "new", preview: "Start" } }),
+      fail: () => fail(new Error("down")),
+    };
+  }
+  const reported = (type: string) => ({
+    type,
+    messageId: "live-1",
+    message: { role: "user", content: [{ type: "text", text: "Start" }] },
+  });
+
+  it.each(["before", "after"])(
+    "shows and animates the first message at once, and keeps its row when the agent reports it %s the session",
+    async (order) => {
+      const { wrapper, paint, rows, emit, answer } = sendFirst();
+      await wrapper.get('[data-slot="submit-new-stub"]').trigger("click");
+
+      // Nothing has answered yet.
+      expect(rows()).toHaveLength(1);
+      const row = rows()[0].element;
+      expect(row.style.opacity).toBe("0");
+      paint(0);
+      paint(60);
+      const { opacity } = row.style;
+      expect(Number(opacity)).toBeGreaterThan(0);
+
+      const report = () => {
+        emit({ type: "run-state", state: "running" });
+        emit(reported("message-start"));
+        emit(reported("message-end"));
+      };
+      if (order === "before") report();
+      await flushPromises();
+      expect(rows()).toHaveLength(1);
+      answer();
+      await flushPromises();
+      await wrapper.setProps({ sessionId: "new" });
+      if (order === "after") report();
+      await flushPromises();
+
+      expect(rows()).toHaveLength(1);
+      expect(rows()[0].element).toBe(row);
+      // The move goes on from where it was instead of starting over.
+      expect(row.style.opacity).toBe(opacity);
+      paint(120);
+      expect(Number(row.style.opacity)).toBeGreaterThan(Number(opacity));
+      const store = useSessionStore();
+      expect(store.reportedMessageId(row.dataset.messageId!)).toBe("live-1");
+    },
+  );
+
+  it("takes the first message back into the composer when it cannot be sent", async () => {
+    const { wrapper, rows, fail } = sendFirst();
+    await wrapper.get('[data-slot="submit-new-stub"]').trigger("click");
+    await flushPromises();
+    expect(rows()).toHaveLength(1);
+    const composer = () => wrapper.get('[data-slot="composer-stub"]');
+    expect(composer().attributes("data-draft")).toBe("");
+
+    fail();
+    await flushPromises();
+
+    expect(rows()).toHaveLength(0);
+    expect(composer().attributes("data-draft")).toBe("Start");
+    expect(wrapper.text()).toContain("不妨大胆想象");
+  });
+
+  it("drops the shown message when it was handled without a turn", async () => {
+    const { wrapper, rows, emit, answer } = sendFirst();
+    await wrapper.get('[data-slot="submit-new-stub"]').trigger("click");
+    await flushPromises();
+    emit({ type: "run-state", state: "running" });
+    answer();
+    await flushPromises();
+    await wrapper.setProps({ sessionId: "new" });
+    expect(rows()).toHaveLength(1);
+    emit({ type: "run-state", state: "idle" });
+    await flushPromises();
+    expect(rows()).toHaveLength(0);
+  });
+
   it("sends a Create with Pine draft's mutators with its first message", async () => {
     const { wrapper } = mountView();
     const sessionStore = useSessionStore();
@@ -485,6 +605,7 @@ describe("ProjectSessionView file drop", () => {
       "auto-approve",
       undefined,
       [mutator],
+      expect.anything(),
     );
     wrapper.unmount();
   });
@@ -1402,6 +1523,9 @@ describe("ProjectSessionView floating composer handoff", () => {
       serializeAttachmentMessage([context], "Hello"),
       expect.anything(),
       "auto-approve",
+      undefined,
+      undefined,
+      expect.anything(),
     );
     wrapper.unmount();
   });

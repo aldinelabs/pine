@@ -45,6 +45,7 @@ import {
   type Context,
   type Model,
 } from "@earendil-works/pi-ai";
+import type { OctavoPlanUsage } from "@pine/tessera-client";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -550,8 +551,6 @@ const SHELL_TOOL_NAMES = new Set([
 ]);
 /** Main answers from its cache; this only guards against a stuck reply. */
 const APPROXIMATE_LOCATION_TIMEOUT_MS = 1_000;
-/** The first run on the plan waits at most this long for its usage. */
-const SUBSCRIPTION_STRATEGY_TIMEOUT_MS = 3_000;
 /** A run start waits at most this long for the live transcript. */
 const LIVE_CONTEXT_NOTICE_TIMEOUT_MS = 1_000;
 /** `read_live_transcript` waits at most this long. */
@@ -681,7 +680,8 @@ export class PineAgentRuntime {
       !this.countsAsSubSession(live)
     )
       return;
-    if (!plan.limits) await plan.refresh();
+    // Unknown limits hold nothing back; they count once the answer is here.
+    if (!plan.limits) void plan.refresh();
     // A stopped wait ends the run: its request sees the same signal.
     const leave = await plan
       .enter("sub-sessions", sessionId, signal)
@@ -766,14 +766,13 @@ export class PineAgentRuntime {
   ): Promise<string | undefined> {
     const plan = this.octavoAccount?.plan;
     if (!plan) return undefined;
-    // A slow answer is not worth keeping the user waiting for.
-    const usage = await Promise.race([
-      plan.refresh(),
-      new Promise<undefined>((resolve) =>
-        setTimeout(() => resolve(undefined), SUBSCRIPTION_STRATEGY_TIMEOUT_MS),
-      ),
-    ]);
-    if (!usage) return undefined;
+    // The user's message shows only once this returns, so it never waits for
+    // the network. Without recent usage, the next run tells the strategy.
+    const usage = plan.recentUsage;
+    if (!usage) {
+      void plan.refresh();
+      return undefined;
+    }
     const usable = listUsableModels(
       await this.modelService.getModelCatalog(live.agentDir),
       this.currentModelSelection(live),
@@ -3433,9 +3432,18 @@ export class PineAgentRuntime {
     return { updated: true };
   }
 
+  /** The usage that one of Pine's windows just read. */
+  setOctavoUsage(usage: OctavoPlanUsage): { updated: boolean } {
+    const plan = this.octavoAccount?.plan;
+    plan?.learn(usage);
+    return { updated: plan !== undefined };
+  }
+
   /** The user is writing a message that Octavo will answer. */
   async prepareOctavo(): Promise<{ prepared: boolean }> {
-    const connection = this.octavoAccount?.connection;
+    const { connection, plan } = this.octavoAccount ?? {};
+    // Pine's windows read the usage too, but not while they are hidden.
+    if (plan && !plan.recentUsage) void plan.refresh();
     await connection?.prepare();
     return { prepared: connection !== undefined };
   }

@@ -609,30 +609,14 @@ export const useContentTabsStore = defineStore("content-tabs", () => {
     return true;
   }
 
+  /** The tab is a draft again, so its message can be sent once more. */
   function failPrompt(tabId: string): string | null {
     const target = tabs.value.find((tab) => tab.id === tabId);
     if (!target || target.kind !== "session" || target.state !== "creating") {
       return null;
     }
-    // A new session that failed joins the new-session draft; the
-    // Assistant's own tab stays itself.
-    const existingDraft = target.orchestrator
-      ? undefined
-      : tabs.value.find(
-          (tab): tab is DraftSessionTab =>
-            isNewSessionDraft(tab) && tab.id !== tabId,
-        );
-    if (existingDraft) {
-      addAttachments(existingDraft.id, attachmentsFor(tabId));
-      addQuotes(existingDraft.id, quotesFor(tabId));
-      if (target.mutators?.length)
-        setDraftMutators(existingDraft.id, [
-          ...(existingDraft.mutators ?? []),
-          ...target.mutators,
-        ]);
-      tabs.value = tabs.value.filter((tab) => tab.id !== tabId);
-      return existingDraft.id;
-    }
+    // A draft of its own, even beside another one: only this tab's composer
+    // has the text that was not sent.
     const draft: DraftSessionTab = {
       id: target.id,
       kind: "session",

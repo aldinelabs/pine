@@ -28,6 +28,7 @@ import {
   onMounted,
   provide,
   ref,
+  shallowRef,
   useTemplateRef,
   watch,
 } from "vue";
@@ -77,7 +78,11 @@ import { useProjectStore } from "@/stores/project";
 import { useAppearanceStore } from "@/stores/appearance";
 import { useCommandMessageStore } from "@/stores/commandMessage";
 import { useQuickComposerHandoffStore } from "@/stores/quickComposerHandoff";
-import { useSessionStore, type PineTranscriptMessage } from "@/stores/session";
+import {
+  createStartingSession,
+  useSessionStore,
+  type PineTranscriptMessage,
+} from "@/stores/session";
 import ProjectAwaitingResponseMarker from "./ProjectAwaitingResponseMarker.vue";
 import ProjectSessionBackground from "./ProjectSessionBackground.vue";
 import ProjectSessionComposer from "./ProjectSessionComposer.vue";
@@ -260,7 +265,22 @@ provide(markdownFileLinkOpener, (path) => {
 });
 // A retained tab always observes its own session, including background events.
 const tabState = computed(() =>
-  props.sessionId ? sessionStore.stateFor(props.sessionId) : null,
+  props.sessionId ? sessionStore.stateFor(props.sessionId) : starting.value,
+);
+/**
+ * The conversation this draft's first message begins, shown at once: making
+ * its session and preparing the run take a moment that varies.
+ */
+const starting = shallowRef<ReturnType<typeof createStartingSession> | null>(
+  null,
+);
+/** The session begun here. Its view goes on from the draft without a break. */
+const begunSessionId = ref<string>();
+watch(
+  () => props.sessionId,
+  () => {
+    starting.value = null;
+  },
 );
 const hasEarlierMessages = computed(
   () => tabState.value?.hasEarlierMessages ?? false,
@@ -662,7 +682,9 @@ const { glideStaged } = useSteeringMessageTransition({
   structureVersion,
   userMessages,
   active: isActive,
-  sessionId: computed(() => props.sessionId),
+  sessionId: computed(() =>
+    props.sessionId === begunSessionId.value ? undefined : props.sessionId,
+  ),
 });
 
 function messageRole(messageId: string): "assistant" | "user" | undefined {
@@ -676,7 +698,8 @@ const sideChatHighlights = useSideChatHighlights({
   enabled: isActive,
   highlights: computed(() => sideChatStore.highlightsFor(props.sessionId)),
   activeSideChatId: computed(() => sideChatStore.active(props.sessionId)?.id),
-  entryIdOf: (messageId) => sideChatStore.entryIdOf(messageId),
+  entryIdOf: (messageId) =>
+    sideChatStore.entryIdOf(sessionStore.reportedMessageId(messageId)),
   open: (sideChatId) => void sideChat.open({ sideChatId }),
 });
 
@@ -713,7 +736,7 @@ async function followUpSelection(
   if (!quote) return;
   await sideChat.open({
     anchor: {
-      messageId: selection.messageId,
+      messageId: sessionStore.reportedMessageId(selection.messageId),
       start: selection.start,
       end: selection.end,
       text: selection.text,
@@ -859,6 +882,8 @@ function submit(
   hasSubmittedPrompt.value = true;
   isSubmitting.value = true;
   if (!options?.keepDraft) draft.value = "";
+  const begins = sessionId ? undefined : createStartingSession(message);
+  if (begins) starting.value = begins;
   void projectStore
     .ensureOpen(projectId)
     .then(() => {
@@ -870,6 +895,7 @@ function submit(
             approvalMode.value,
             undefined,
             mutators,
+            begins,
           )
         : sessionStore.prompt(
             message,
@@ -879,14 +905,19 @@ function submit(
               ...(isAssistant.value ? { orchestrator: true as const } : {}),
             },
             approvalMode.value,
+            undefined,
+            undefined,
+            begins,
           );
     })
     .then((session) => {
+      if (begins) begunSessionId.value = session.id;
       tabNavigation.bindSession(props.tabId, session);
       options?.onSent?.(session.id);
     })
     .catch(() => {
       releaseHold();
+      starting.value = null;
       restoreComposerMessage(message);
       tabNavigation.failPrompt(props.tabId);
       hasSubmittedPrompt.value = false;

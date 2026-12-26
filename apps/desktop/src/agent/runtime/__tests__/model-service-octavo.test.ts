@@ -120,6 +120,34 @@ describe("Octavo models", () => {
     expect(models[1].contextWindow).toBeGreaterThan(128_000);
   });
 
+  it("reads a new account's models again when Pi's own refresh cut the first read off", async () => {
+    const runtime = await service.getModelRuntime(agentDir);
+    const answer = vi.mocked(fetch).getMockImplementation()!;
+    let cutOff = false;
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const response = await answer(input, init);
+      const url = input instanceof Request ? input.url : input.toString();
+      if (!cutOff && url.endsWith("/v1/models?test=true")) {
+        cutOff = true;
+        // What registering any provider sets off, arriving late.
+        await runtime.refresh({ allowNetwork: false });
+      }
+      return response;
+    });
+    await service.setOctavoAccount(ACCOUNT);
+    expect(cutOff).toBe(true);
+    expect(runtime.getModels("octavo-account")).toHaveLength(2);
+  });
+
+  it("does not keep asking for an account that is offered no models", async () => {
+    respond = () => modelList();
+    await service.setOctavoAccount(ACCOUNT);
+    expect(await octavoModels()).toEqual([]);
+    expect(
+      requests.filter((url) => url.endsWith("/v1/models?test=true")),
+    ).toHaveLength(3);
+  });
+
   it("keeps the last models when Octavo is out of reach at startup", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     await service.setOctavoAccount(ACCOUNT);

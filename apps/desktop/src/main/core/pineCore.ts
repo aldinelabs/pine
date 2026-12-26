@@ -356,6 +356,8 @@ export class PineCore {
           this.remote.accountChanged();
           return this.followAccount(signedIn);
         },
+        onUsage: (usage) =>
+          void this.agentHost.setOctavoUsage(usage).catch(() => undefined),
       });
       this.account = account;
       this.octavoContent = new OctavoContentService({
