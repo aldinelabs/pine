@@ -15,6 +15,7 @@ English version: [CHANGELOG.md](./CHANGELOG.md).
 ### 修复
 
 - 截图很多的对话可能超过模型服务能接收的大小，之后每条消息都发送失败；现在要多得多的图片才会达到这个上限。
+- 刚登录 Aldine 账户后，Octavo 的模型列表偶尔会是空的，这时发出的第一条消息会失败，并提示“No API key found for the selected model”。现在会重新读取列表。
 
 ## [0.43.0] - 2026-12-26
 

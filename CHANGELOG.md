@@ -16,6 +16,7 @@ Every release section here has a matching section in the Chinese changelog.
 ### Fixed
 
 - A conversation with many screenshots could grow past the size a model’s service accepts, and every further message failed. It now takes far more images to get there.
+- Right after signing in to an Aldine Account, Octavo's model list was occasionally empty, and the first message then failed with "No API key found for the selected model". Pine now reads the list again.
 
 ## [0.43.0] - 2026-12-26
 

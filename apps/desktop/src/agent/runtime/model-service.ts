@@ -106,6 +106,8 @@ import { shrinkOutgoingImages } from "../media/outgoing-images";
 import { recordUsage } from "../usageLedger";
 
 const OCTAVO_MODELS_FRESH_FOR_MS = 60_000;
+/** Reads of a list that stays empty: cut off each time, or truly without models. */
+const OCTAVO_MODELS_ATTEMPTS = 3;
 
 /** Pi's providers that are a model's maker, whose ids and limits are its own. */
 const MODEL_MAKERS = [
@@ -463,16 +465,31 @@ export class PineModelService {
     return done;
   }
 
-  /** Keeps the known models when Octavo cannot be reached. */
+  /**
+   * Keeps the known models when Octavo cannot be reached. Pi refreshes every
+   * provider in the background whenever one is registered, which cancels this
+   * read without an error; an account left without any models reads again.
+   */
   private async readOctavoModels(runtime: ModelRuntime): Promise<void> {
     const providerId = OCTAVO_ACCOUNT_PROVIDER_ID;
-    const result = await runtime
-      .refresh({ providers: [providerId], force: true })
-      .catch((error: unknown) => ({
-        errors: new Map([[providerId, error]]),
-      }));
-    const error = result.errors.get(providerId);
-    if (error) console.warn("[pine] Octavo models were not refreshed", error);
+    for (let attempt = 0; attempt < OCTAVO_MODELS_ATTEMPTS; attempt += 1) {
+      const result = await runtime
+        .refresh({ providers: [providerId], force: true })
+        .catch((error: unknown) => ({
+          errors: new Map([[providerId, error]]),
+        }));
+      const error = result.errors.get(providerId);
+      if (error) {
+        console.warn("[pine] Octavo models were not refreshed", error);
+        return;
+      }
+      // Signed out meanwhile, or the list is here.
+      if (
+        !runtime.getProvider(providerId) ||
+        runtime.getModels(providerId).length > 0
+      )
+        return;
+    }
   }
 
   /** What Pine reads from Pi's models.json; never includes keys. */
