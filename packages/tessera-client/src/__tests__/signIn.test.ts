@@ -213,7 +213,11 @@ describe("signing in", () => {
   it("refuses a configuration of another issuer or without protection", async () => {
     const answer = (changes: object) =>
       new OidcClient(
-        { issuer: "https://account.example", octavoUrl: "https://o.example" },
+        {
+          issuer: "https://account.example",
+          octavoUrl: "https://o.example",
+          octavoResource: "https://o.example",
+        },
         () =>
           Promise.resolve(
             Response.json({
@@ -243,6 +247,7 @@ describe("the addresses", () => {
     expect(tesseraConfig({ issuer, octavoUrl })).toEqual({
       issuer: "https://account.example",
       octavoUrl,
+      octavoResource: octavoUrl,
     });
     for (const broken of [
       undefined,
@@ -256,5 +261,28 @@ describe("the addresses", () => {
       expect(tesseraConfig({ issuer: broken, octavoUrl })).toBeUndefined();
       expect(tesseraConfig({ issuer, octavoUrl: broken })).toBeUndefined();
     }
+  });
+
+  it("asks for tokens by Octavo's resource, wherever Octavo is", async () => {
+    await tessera.close();
+    const octavoResource = "https://octavo.first.example";
+    tessera = await startFakeTessera({ octavoResource });
+    expect(tesseraConfig(tessera.config)).toEqual(tessera.config);
+    client = new OidcClient(tessera.config, fetch);
+    const flow = start();
+    const { tokens } = await flow.result;
+    await client.refresh(tokens.refreshToken);
+    expect(new URL(flow.opened()).searchParams.get("resource")).toBe(
+      octavoResource,
+    );
+    expect(
+      tessera.tokenRequests.map(({ grant_type, resource }) => [
+        grant_type,
+        resource,
+      ]),
+    ).toEqual([
+      ["authorization_code", octavoResource],
+      ["refresh_token", octavoResource],
+    ]);
   });
 });

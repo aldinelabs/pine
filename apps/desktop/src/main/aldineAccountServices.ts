@@ -1,12 +1,14 @@
 import { tesseraConfig, type TesseraConfig } from "@pine/tessera-client";
 
 /**
- * Where Aldine Account and Octavo are. Octavo's address is also what the
- * account's tokens are issued for, so both services must know it as this.
+ * Where Aldine Account and Octavo are. The account's tokens are issued for
+ * Octavo's first address, which both services still know it by. Changing the
+ * resource would sign everyone out.
  */
 export const ALDINE_ACCOUNT_SERVICES: TesseraConfig = {
   issuer: "https://account.aldine.cn",
-  octavoUrl: "https://octavo.aldine.cn",
+  octavoUrl: "https://octavo.aldinelabs.com",
+  octavoResource: "https://octavo.aldine.cn",
 };
 
 /**

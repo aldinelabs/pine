@@ -78,8 +78,13 @@ export const FAKE_CONTENT = {
   },
 };
 
-/** Aldine Account and Octavo in this process, for tests. */
-export async function startFakeTessera() {
+/**
+ * Aldine Account and Octavo in this process, for tests. Tokens are for the
+ * Octavo at its address unless a resource is named.
+ */
+export async function startFakeTessera(
+  options: { octavoResource?: string } = {},
+) {
   const codes = new Map<
     string,
     { challenge: string; nonce: string; redirectUri: string }
@@ -211,6 +216,7 @@ export async function startFakeTessera() {
   const config: TesseraConfig = {
     issuer: account.url,
     octavoUrl: octavo.url,
+    octavoResource: options.octavoResource ?? octavo.url,
   };
 
   function issueTokens(family: string, nonce?: string): Answer {
@@ -248,7 +254,10 @@ export async function startFakeTessera() {
 
   function answerToken(form: Record<string, string>): Answer {
     const refused = { status: 400, body: { error: "invalid_grant" } };
-    if (form.client_id !== "pine-desktop" || form.resource !== config.octavoUrl)
+    if (
+      form.client_id !== "pine-desktop" ||
+      form.resource !== config.octavoResource
+    )
       return { status: 400, body: { error: "invalid_request" } };
     if (form.grant_type === "authorization_code") {
       const grant = codes.get(form.code ?? "");

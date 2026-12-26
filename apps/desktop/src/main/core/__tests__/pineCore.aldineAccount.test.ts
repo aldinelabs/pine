@@ -256,7 +256,7 @@ it("offers Aldine's own account when nothing else is named", async () => {
   vi.stubEnv("PINE_ACCOUNT_ISSUER", undefined);
   vi.stubEnv("PINE_OCTAVO_URL", undefined);
   const pine = await startPine();
-  expect(pine.account?.octavoUrl).toBe("https://octavo.aldine.cn");
+  expect(pine.account?.octavoUrl).toBe("https://octavo.aldinelabs.com");
   expect(await status()).toEqual({ state: "signed-out" });
   expect(opened).toEqual([]);
 });

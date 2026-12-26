@@ -2,7 +2,13 @@
 export interface TesseraConfig {
   /** Aldine Account's issuer. */
   issuer: string;
+  /** Where requests to Octavo go. */
   octavoUrl: string;
+  /**
+   * What the account's tokens name as the service they are for (the OAuth
+   * resource). It stays the same when Octavo moves to another address.
+   */
+  octavoResource: string;
 }
 
 export const PINE_CLIENT_ID = "pine-desktop";
@@ -39,12 +45,19 @@ export function serviceUrl(value: string | undefined): string | undefined {
   return `${origin}${pathname}`.replace(/\/+$/, "");
 }
 
-/** Undefined unless both addresses are given and usable. */
+/**
+ * Undefined unless both addresses are given and usable. Tokens are for the
+ * Octavo at its address unless a resource is named.
+ */
 export function tesseraConfig(input: {
   issuer?: string;
   octavoUrl?: string;
+  octavoResource?: string;
 }): TesseraConfig | undefined {
   const issuer = serviceUrl(input.issuer);
   const octavoUrl = serviceUrl(input.octavoUrl);
-  return issuer && octavoUrl ? { issuer, octavoUrl } : undefined;
+  const octavoResource = serviceUrl(input.octavoResource ?? input.octavoUrl);
+  return issuer && octavoUrl && octavoResource
+    ? { issuer, octavoUrl, octavoResource }
+    : undefined;
 }

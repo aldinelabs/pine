@@ -17,6 +17,8 @@ const RETRY_AFTER_MS = 30_000;
 
 interface OctavoContentOptions {
   octavoUrl: string;
+  /** What names Octavo in the files, whatever its address. */
+  octavoResource: string;
   directory: string;
   fetch: Fetch;
   /** Told of every answer that Octavo gave. */
@@ -94,7 +96,7 @@ export class OctavoContentService {
 
   /** A development build that uses other services keeps files of its own. */
   private file(locale: string): string {
-    const service = createHash("sha256").update(this.options.octavoUrl);
+    const service = createHash("sha256").update(this.options.octavoResource);
     return path.join(
       this.options.directory,
       OCTAVO_CONTENT_DIRECTORY,
