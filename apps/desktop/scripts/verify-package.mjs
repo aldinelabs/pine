@@ -124,7 +124,9 @@ const probe = `
   await attempt("the image codecs", async () => {
     const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
     const worker = new Worker(
-      pathToFileURL(path.join(root, ".vite/build/image-codec-worker.mjs")));
+      pathToFileURL(path.join(root, ".vite/build/image-codec-worker.mjs")),
+      // This probe's own --input-type would keep a file from starting.
+      { execArgv: [] });
     const { result } = await new Promise((resolve, reject) => {
       worker.once("message", resolve);
       worker.once("error", reject);
