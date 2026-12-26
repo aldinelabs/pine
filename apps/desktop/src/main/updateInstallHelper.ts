@@ -5,8 +5,11 @@
  *
  * The new app is copied beside the installed one and checked there, then the
  * two trade places in one step, so stopping at any moment leaves a complete
- * app. When it fails, for example because the password prompt was cancelled,
- * the installed version opens again and the download stays for another try.
+ * app. That happens as the user first. Only when the user may not change the
+ * installed app or its folder does macOS ask for an administrator's password;
+ * a password would not help with any other failure. When it fails, for example
+ * because the password prompt was cancelled, the installed version opens again
+ * and the download stays for another try.
  */
 export const INSTALL_HELPER = `#!/bin/sh
 set -eu
@@ -56,20 +59,38 @@ done
 
 /bin/cat > "$INSTALL_SCRIPT" <<'INSTALLSCRIPT'
 #!/bin/sh
+# Exits with 77 when only the permission is missing.
 set -eu
+export LC_ALL=C
 SOURCE_APP="$1"
 TARGET_APP="$2"
+ERRORS="$3"
 FOLDER=$(/usr/bin/dirname "$TARGET_APP")
-NEW_APP="$FOLDER/.Pine.update-new.app"
-BACKUP_APP="$FOLDER/.Pine.update-backup.app"
+USER_ID=$(/usr/bin/id -u)
 if [ "$(/usr/bin/basename "$TARGET_APP")" != Pine.app ] || [ ! -d "$SOURCE_APP" ] || [ ! -d "$TARGET_APP" ]; then
   exit 1
 fi
-/bin/rm -rf "$NEW_APP"
-if ! /usr/bin/ditto "$SOURCE_APP" "$NEW_APP" || ! /usr/bin/codesign --verify --deep --strict "$NEW_APP"; then
-  /bin/rm -rf "$NEW_APP"
-  exit 1
+# The old app can only be removed by whoever owns its folders.
+if [ "$USER_ID" != 0 ]; then
+  if [ ! -w "$FOLDER" ] || [ ! -w "$TARGET_APP" ] ||
+    [ -n "$(/usr/bin/find "$TARGET_APP" -type d ! -user "$USER_ID" -print -quit)" ]; then
+    exit 77
+  fi
 fi
+fail() {
+  if [ "$USER_ID" != 0 ] && /usr/bin/grep -Eq 'Permission denied|Operation not permitted' "$ERRORS"; then
+    exit 77
+  fi
+  exit 1
+}
+# Leftovers of an installation that was stopped.
+/bin/rm -rf "$FOLDER"/.Pine.update-new* "$FOLDER/.Pine.update-backup.app" 2>/dev/null || true
+: > "$ERRORS"
+NEW_FOLDER=$(/usr/bin/mktemp -d "$FOLDER/.Pine.update-new.XXXXXX" 2>"$ERRORS") || fail
+trap '/bin/rm -rf "$NEW_FOLDER" 2>/dev/null || true' EXIT
+NEW_APP="$NEW_FOLDER/Pine.app"
+/usr/bin/ditto "$SOURCE_APP" "$NEW_APP" 2>"$ERRORS" || fail
+/usr/bin/codesign --verify --deep --strict "$NEW_APP" || exit 1
 /usr/bin/xattr -dr com.apple.quarantine "$NEW_APP" >/dev/null 2>&1 || true
 # RENAME_SWAP: both apps trade places at once.
 if /usr/bin/osascript -l JavaScript - "$NEW_APP" "$TARGET_APP" >/dev/null 2>&1 <<'SWAP'
@@ -79,33 +100,34 @@ function run(argv) {
 }
 SWAP
 then
-  /bin/rm -rf "$NEW_APP"
   exit 0
 fi
 # A volume that cannot swap: two renames, undone when the second fails.
-/bin/rm -rf "$BACKUP_APP"
-/bin/mv "$TARGET_APP" "$BACKUP_APP"
-if ! /bin/mv "$NEW_APP" "$TARGET_APP"; then
+BACKUP_APP="$FOLDER/.Pine.update-backup.app"
+/bin/mv "$TARGET_APP" "$BACKUP_APP" 2>"$ERRORS" || fail
+if ! /bin/mv "$NEW_APP" "$TARGET_APP" 2>"$ERRORS"; then
   /bin/mv "$BACKUP_APP" "$TARGET_APP"
-  exit 1
+  fail
 fi
-/bin/rm -rf "$BACKUP_APP"
+/bin/rm -rf "$BACKUP_APP" 2>/dev/null || true
 INSTALLSCRIPT
 /bin/chmod 700 "$INSTALL_SCRIPT"
 
-if [ "$(/usr/bin/dirname "$TARGET_APP")" = /Applications ]; then
+STATUS=0
+/bin/sh "$INSTALL_SCRIPT" "$STAGED_APP" "$TARGET_APP" "$WORK_DIR/errors" || STATUS=$?
+if [ "$STATUS" = 77 ]; then
   /bin/cat > "$APPLE_SCRIPT" <<'APPLESCRIPT'
 on run argv
-  set installScript to item 1 of argv
-  set sourceApp to item 2 of argv
-  set targetApp to item 3 of argv
-  set installCommand to "/bin/sh " & quoted form of installScript & " " & quoted form of sourceApp & " " & quoted form of targetApp
+  set installCommand to "/bin/sh"
+  repeat with argument in argv
+    set installCommand to installCommand & " " & quoted form of argument
+  end repeat
   do shell script installCommand with administrator privileges
 end run
 APPLESCRIPT
-  /usr/bin/osascript "$APPLE_SCRIPT" "$INSTALL_SCRIPT" "$STAGED_APP" "$TARGET_APP"
-else
-  /bin/sh "$INSTALL_SCRIPT" "$STAGED_APP" "$TARGET_APP"
+  /usr/bin/osascript "$APPLE_SCRIPT" "$INSTALL_SCRIPT" "$STAGED_APP" "$TARGET_APP" "$WORK_DIR/admin-errors"
+elif [ "$STATUS" != 0 ]; then
+  exit "$STATUS"
 fi
 INSTALLED=yes
 `;

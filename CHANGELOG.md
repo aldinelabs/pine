@@ -15,13 +15,14 @@ Every release section here has a matching section in the Chinese changelog.
 
 ### Changed
 
+- **Updating a Mac usually needs no password**: Pine asks for an administrator’s password only when you are not allowed to replace it yourself.
 - **Smaller updates**: once this version is installed, updating to a later one usually downloads only what changed, a few MB instead of the whole of Pine. When a small update does not fit, for example from a much older version, Pine downloads the full version by itself. The update dialog now shows how much there is to download.
 - **Octavo starts replying sooner**: Pine now keeps its connection to Octavo open, connects while you type and compresses the conversation before sending it. Far from its servers, such as in mainland China, or on a slow upload, the wait for the first word is clearly shorter, most of all in long conversations.
 
 ### Fixed
 
 - On a slow connection, an update failed after 30 minutes and started from zero the next time, so it might never finish. There is no time limit any more: an interrupted download continues where it stopped, even after restarting Pine.
-- On a Mac, cancelling the password prompt while installing an update left Pine closed; now the installed version opens again.
+- On a Mac, cancelling the password prompt while installing an update, or a failed installation, left Pine closed; now the installed version opens again.
 - Opening a Typst (`.typ`) file showed an endless spinner or a message that it doesn’t compile instead of the document.
 - On a Mac with Pine windows on several desktops, the one in front could stand still: clicking Approve seemed to do nothing until you switched to another desktop and back.
 - In dark mode, dark gray text in a PowerPoint preview turned light and all but vanished on the white slide. Text, shapes and tables now keep the colors and fonts of the file.

@@ -2203,8 +2203,9 @@ the user opens themselves do not pulse.
   download has no time limit, reconnects by itself, and continues after Pine
   was closed. When it fails, the dialog says that what was downloaded is kept,
   and "Download update" continues from there. On a Mac, "Restart and install"
-  asks for the password of an administrator; when that is cancelled, the
-  installed version opens again. "Download in background" (or closing the
+  asks for the password of an administrator only when the user may not change
+  the Applications folder or the installed Pine; when that is cancelled or the
+  installation fails, the installed version opens again. "Download in background" (or closing the
   dialog) then leaves the download running while the user works; the line in
   the left sidebar's footer follows it and opens the dialog again. An ongoing
   download or installation keeps its selected version. Closing it when nothing is
