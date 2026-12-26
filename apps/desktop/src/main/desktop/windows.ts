@@ -1,7 +1,13 @@
 import path from "node:path";
 import { setAppLocale } from "./attention";
 import { z } from "zod";
-import { BrowserWindow, ipcMain, nativeTheme, type Rectangle } from "electron";
+import {
+  app,
+  BrowserWindow,
+  ipcMain,
+  nativeTheme,
+  type Rectangle,
+} from "electron";
 import {
   QUICK_COMPOSER_GLASS_RADIUS,
   QUICK_COMPOSER_HANDOFF_ARGUMENT,
@@ -119,6 +125,25 @@ function loadRenderer(window: BrowserWindow, hash?: string): void {
 }
 
 /**
+ * Whether Chromium works out by itself which windows cover one another, which
+ * it does on macOS 13.3 to 15. It goes by the windows' order and frames, and
+ * counts those on other desktops too, so the window in front can pass for
+ * covered by one of the same size elsewhere. Its page is then hidden and stops
+ * drawing: a click is carried out but nothing changes on screen.
+ *
+ * Fixed in Electron 45.4 (electron/electron#55483), not in any 44 release;
+ * remove this with that upgrade.
+ */
+function misjudgesCoveredWindows(): boolean {
+  if (process.platform !== "darwin") return false;
+  const [major = 0, minor = 0] = process
+    .getSystemVersion()
+    .split(".")
+    .map(Number);
+  return (major === 13 && minor >= 3) || (major > 13 && major < 26);
+}
+
+/**
  * Pine's windows and the native materials behind them: creation, background
  * colour, sidebar glass and the window-only IPC the renderer sends.
  */
@@ -139,7 +164,11 @@ export class DesktopWindows {
     }
   >();
 
-  constructor(private readonly options: DesktopWindowsOptions) {}
+  constructor(private readonly options: DesktopWindowsOptions) {
+    // Covered windows then keep drawing; minimised and hidden ones still rest.
+    if (misjudgesCoveredWindows())
+      app.commandLine.appendSwitch("disable-backgrounding-occluded-windows");
+  }
 
   create(options: CreateWindowOptions = {}): BrowserWindow {
     // Matches the theme before the renderer reports its exact colour, so a
