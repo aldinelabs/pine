@@ -55,6 +55,7 @@ import RemoteKeepAwakeSettings from "./RemoteKeepAwakeSettings.vue";
 import RemoteControlSettings from "./RemoteControlSettings.vue";
 import WeChatRemoteSettings from "./WeChatRemoteSettings.vue";
 import SettingsSection from "./SettingsSection.vue";
+import FontSizeSlider from "./FontSizeSlider.vue";
 import SettingsMenu, { type SettingsMenuItem } from "./SettingsMenu.vue";
 import {
   searchSettings,
@@ -139,7 +140,7 @@ import {
   isThemePreference,
   useAppearanceStore,
 } from "@/stores/appearance";
-import { DEFAULT_FONT_SIZE, FONT_SIZES, parseFontSize } from "@/lib/fontScale";
+import type { FontSize } from "@/lib/fontScale";
 import { PROJECT_COLOR_THEME_OPTIONS } from "@/lib/projectColorThemes";
 import {
   DEFAULT_ATTENTION_NOTIFICATIONS_ENABLED,
@@ -1129,7 +1130,7 @@ function updateTheme(value: unknown): void {
 }
 
 /** Everything above the setting changes height too; it stays where it was. */
-function updateFontSize(value: unknown): void {
+function updateFontSize(size: FontSize): void {
   const setting = document.getElementById("pine-font-size-setting");
   const viewport = setting?.closest<HTMLElement>(
     '[data-slot="scroll-area-viewport"]',
@@ -1140,7 +1141,7 @@ function updateFontSize(value: unknown): void {
         viewport.getBoundingClientRect().top
       : 0;
   const before = offset();
-  appearanceStore.setFontSize(parseFontSize(value));
+  appearanceStore.setFontSize(size);
   if (viewport) viewport.scrollTop += offset() - before;
 }
 
@@ -2027,42 +2028,11 @@ defineExpose({ open, sections });
                     </Select>
                   </Field>
 
-                  <Field orientation="responsive">
-                    <div class="flex min-w-0 flex-1 flex-col gap-1">
-                      <FieldTitle id="pine-font-size-setting">
-                        {{ t("preferences.fontSize") }}
-                      </FieldTitle>
-                      <FieldDescription>
-                        {{ t("preferences.fontSizeDescription") }}
-                      </FieldDescription>
-                    </div>
-                    <Select
-                      :model-value="String(appearanceStore.fontSize)"
-                      @update:model-value="updateFontSize"
-                    >
-                      <SelectTrigger
-                        data-testid="pine-font-size-select"
-                        class="w-fit"
-                        aria-labelledby="pine-font-size-setting"
-                      >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          <SelectItem
-                            v-for="size in FONT_SIZES"
-                            :key="size"
-                            :value="String(size)"
-                          >
-                            {{
-                              size === DEFAULT_FONT_SIZE
-                                ? t("preferences.fontSizeDefault", { size })
-                                : t("preferences.fontSizeOption", { size })
-                            }}
-                          </SelectItem>
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
+                  <Field>
+                    <FontSizeSlider
+                      :size="appearanceStore.fontSize"
+                      @change="updateFontSize"
+                    />
                   </Field>
 
                   <Field orientation="responsive">

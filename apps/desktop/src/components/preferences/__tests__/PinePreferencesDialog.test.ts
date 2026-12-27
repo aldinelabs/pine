@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { APP_LOCALE_STORAGE_KEY, createAppI18n } from "@/app/i18n";
 import { ToggleGroup } from "@/components/ui/toggle-group";
 import { Select, SelectItem } from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
 import { DEFAULT_AUTO_APPROVAL_SETTINGS } from "@/shared/preferences";
 import type { PineModelCatalog } from "@/shared/models";
 import { createDefaultPineUserProfile } from "@/shared/userProfile";
@@ -1546,22 +1547,42 @@ describe("PinePreferencesDialog", () => {
     installPineApi("linux");
     const { wrapper } = mountDialog();
     await openSection(wrapper, "外观");
-    const trigger = wrapper.get('[data-testid="pine-font-size-select"]');
     expect(wrapper.text()).toContain("字体大小");
-    expect(trigger.text()).toBe("100%（默认）");
+    const root = document.documentElement;
+    const value = () =>
+      wrapper.get('[data-testid="pine-font-size-value"]').text();
+    const thumb = wrapper.get(
+      '[role="slider"][aria-labelledby="pine-font-size-setting"]',
+    );
+    expect(value()).toBe("100%（默认）");
+    expect(thumb.attributes("aria-valuetext")).toBe("100%（默认）");
 
-    const select = wrapper
-      .findAllComponents(Select)
-      .find((item) =>
-        item.find('[data-testid="pine-font-size-select"]').exists(),
+    // A drag shows its size on the way and applies it at the end.
+    const slider = wrapper
+      .findAllComponents(Slider)
+      .find(
+        (item) => item.attributes("data-testid") === "pine-font-size-slider",
       );
-    select?.vm.$emit("update:modelValue", "120");
+    slider?.vm.$emit("update:modelValue", [4]);
     await wrapper.vm.$nextTick();
-    expect(trigger.text()).toBe("120%");
-    expect(document.documentElement.style.fontSize).toBe("120%");
+    expect(value()).toBe("120%");
+    expect(root.style.fontSize).toBe("");
+    slider?.vm.$emit("valueCommit", [4]);
+    expect(root.style.fontSize).toBe("120%");
 
-    select?.vm.$emit("update:modelValue", "100");
-    expect(document.documentElement.style.fontSize).toBe("");
+    await wrapper.vm.$nextTick();
+    const ticks = wrapper.findAll('[data-testid="pine-font-size-tick"]');
+    expect(ticks.map((tick) => tick.text())).toEqual([
+      "85%",
+      "90%",
+      "100%",
+      "110%",
+      "120%",
+      "130%",
+    ]);
+    await ticks[2].trigger("click");
+    expect(root.style.fontSize).toBe("");
+    expect(value()).toBe("100%（默认）");
   });
 
   it("turns the working glow off and on", async () => {
