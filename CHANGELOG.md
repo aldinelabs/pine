@@ -9,6 +9,10 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-27
+
+> **Highlights**: once you are signed in, Octavo transcribes live context, with better accuracy for mixed languages and distant voices, and labels the speakers; the agent on Windows uses PowerShell 7 without setup; the interface font size is adjustable.
+
 ### Added
 
 - **Anonymous analytics data for Octavo**: at most once a day, Pine tells Octavo which of its addresses your computer could reach and how fast, so that Octavo can find addresses that work well on more networks. Reports contain no account or conversation data. Octavo reads the province and carrier from the connection and does not store the IP address; connections through a proxy are not counted. On by default; turn off “Share anonymous analytics data” in Settings › Octavo to opt out.
