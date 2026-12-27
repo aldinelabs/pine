@@ -8,6 +8,8 @@ English version: [CHANGELOG.md](./CHANGELOG.md).
 
 ## [Unreleased]
 
+## [0.44.1] - 2026-12-28
+
 ### 变更
 
 - **下载域名**：更新和安装包改从 `dl.aldinelabs.com` 下载；旧域名继续为更早的版本提供更新。

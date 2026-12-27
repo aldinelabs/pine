@@ -9,6 +9,8 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.44.1] - 2026-12-28
+
 ### Changed
 
 - **Download address**: updates and installers now come from `dl.aldinelabs.com`; the old address keeps serving updates to earlier versions.
