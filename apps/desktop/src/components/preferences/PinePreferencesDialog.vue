@@ -63,7 +63,6 @@ import {
   type PreferenceSection,
 } from "./settingsIndex";
 import AutoApprovalSettings from "./AutoApprovalSettings.vue";
-import ConnectionReportsSetting from "./ConnectionReportsSetting.vue";
 import DecisionsModelSettings from "./DecisionsModelSettings.vue";
 import DictationDeviceSetting from "./DictationDeviceSetting.vue";
 import MemoryEnabledSetting from "./MemoryEnabledSetting.vue";
@@ -1253,6 +1252,7 @@ const octavoOutline = computed(() => [
         "preferences.octavo.modelsGroup",
       ]
     : []),
+  ...(accountStore.isAvailable ? ["preferences.connectionReports.group"] : []),
   ...(modelsStore.hasRetiredOctavoKey ? ["preferences.octavo.keyGroup"] : []),
 ]);
 
@@ -1944,8 +1944,6 @@ defineExpose({ open, sections });
                   </Field>
 
                   <NetworkProxySettings />
-
-                  <ConnectionReportsSetting v-if="accountStore.isAvailable" />
 
                   <Field orientation="horizontal">
                     <div class="flex min-w-0 flex-1 items-baseline gap-2">

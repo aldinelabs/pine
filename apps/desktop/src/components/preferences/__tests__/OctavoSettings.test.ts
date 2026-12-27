@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
 import { useModelsStore } from "@/stores/models";
+import { useAldineAccountStore } from "@/stores/aldineAccount";
 import OctavoSettings from "../OctavoSettings.vue";
 
 const logoutProvider = vi.fn();
@@ -55,5 +56,19 @@ it("removes an old key only once that is confirmed", async () => {
     providerId: "octavo",
   });
   expect(wrapper.find(KEY).exists()).toBe(false);
+  wrapper.unmount();
+});
+
+it("offers to opt out of analytics data wherever accounts can be used", async () => {
+  const toggle = '[data-testid="pine-connection-reports-toggle"]';
+  Object.assign(window.pine, {
+    getConnectionReports: () => Promise.resolve(true),
+  });
+  const wrapper = mountSettings(false);
+  expect(wrapper.find(toggle).exists()).toBe(false);
+  useAldineAccountStore().status = { state: "signed-out" };
+  await flushPromises();
+  expect(wrapper.get(toggle).attributes("aria-checked")).toBe("true");
+  expect(wrapper.text()).toContain("Share anonymous analytics data");
   wrapper.unmount();
 });

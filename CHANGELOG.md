@@ -11,7 +11,7 @@ Every release section here has a matching section in the Chinese changelog.
 
 ### Added
 
-- **Octavo connection reports**: at most once a day, Pine tells Octavo which of its addresses your computer could reach and how fast, so that Octavo can find addresses that work well on more networks. Reports contain no account or conversation data. Octavo reads the province and carrier from the connection and does not store the IP address; connections through a proxy are not counted. On by default; turn it off in Settings › General.
+- **Anonymous analytics data for Octavo**: at most once a day, Pine tells Octavo which of its addresses your computer could reach and how fast, so that Octavo can find addresses that work well on more networks. Reports contain no account or conversation data. Octavo reads the province and carrier from the connection and does not store the IP address; connections through a proxy are not counted. On by default; turn off “Share anonymous analytics data” in Settings › Octavo to opt out.
 
 ## [0.43.4] - 2026-12-27
 

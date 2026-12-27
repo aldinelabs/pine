@@ -1649,8 +1649,7 @@ the user opens themselves do not pulse.
     shows them all again), completion signal, attention
     notifications, quick composer shortcut, Dictation microphone (only where
     Dictate is available), keep running in the background (macOS and Windows
-    desktop app), Proxy, Octavo connection reports (only where an Aldine
-    Account can be used), diagnostic logging.
+    desktop app), Proxy, diagnostic logging.
     "Dictation microphone" is a dropdown of the microphones connected now,
     read again each time it opens. "Follow system", the default, names the
     one macOS uses. Another choice applies from the next dictation, in every
@@ -1674,15 +1673,6 @@ the user opens themselves do not pulse.
     update checks and downloads. Commands the agent runs, local MCP servers
     and Amazon Bedrock models are not affected. This computer (localhost) is
     always reached directly.
-    "Octavo connection reports" is a switch, on by default. At most once a
-    day, while Octavo is in use, Pine tells Octavo which of its addresses
-    this computer could reach, how often that worked and how fast. Nothing
-    about the account, the computer or conversations is sent. Octavo reads
-    the province and the carrier from the connection and does not store the
-    IP address. Only direct connections to Octavo that Pine makes anyway
-    count, never those through a proxy; after a report Pine may also try one
-    more address that Octavo names, once. Off, nothing is counted or sent,
-    and results not sent yet are deleted.
   - Appearance: color mode (System, Light, Dark), Pine default color theme
     (Neutral unless changed; the palettes are Neutral, Olive, Red, Rose,
     Orange, Green, Blue, Yellow, Violet), Working glow (the light running
@@ -1768,6 +1758,16 @@ the user opens themselves do not pulse.
     picture or initial, name and email with "Sign out" and "Manage account",
     which opens the account page in the browser, where the picture is uploaded
     and changed. Pine shows the change when the user comes back to it.
+    Signed in or not, "Preferences" near the end of the page has the switch
+    "Share anonymous analytics data", on by default. At most once a day, while
+    Octavo is in use, Pine tells Octavo which of its addresses this computer
+    could reach, how often that worked and how fast. Nothing about the
+    account, the computer or conversations is sent. Octavo reads the province
+    and the carrier from the connection and does not store the IP address.
+    Only direct connections to Octavo that Pine makes anyway count, never
+    those through a proxy; after a report Pine may also try one more address
+    that Octavo names, once. Off, nothing is counted or sent, and results not
+    sent yet are deleted. The choice is kept on this computer.
     Signed in, the page also has:
 
     - Plan: the plans, their names, usage and prices, and the notes below them

@@ -768,11 +768,12 @@ export default {
       saveFailed: "プロキシ設定を保存できません",
     },
     connectionReports: {
-      title: "Octavo 接続レポート",
+      group: "環境設定",
+      title: "匿名の分析データを共有",
       description:
         "1 日 1 回まで、このコンピューターから Octavo のどのアドレスに接続できたかと速さを Octavo に伝え、つながりやすいアドレス選びに役立てます。アカウントや会話のデータは送りません。Octavo は接続から地域（省・州など）と通信事業者を読み取りますが、IP アドレスは保存しません。プロキシ経由の接続は数えません。",
-      loadFailed: "接続レポートの設定を読み込めません",
-      saveFailed: "接続レポートの設定を保存できません",
+      loadFailed: "分析データの設定を読み込めません",
+      saveFailed: "分析データの設定を保存できません",
     },
     quickComposer: "クイックコンポーザー",
     quickComposerDescription:

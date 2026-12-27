@@ -764,11 +764,12 @@ export default {
       saveFailed: "No se pudo guardar la configuración del proxy",
     },
     connectionReports: {
-      title: "Informes de conexión de Octavo",
+      group: "Preferencias",
+      title: "Compartir datos de análisis anónimos",
       description:
         "Como máximo una vez al día, indica a Octavo a cuáles de sus direcciones pudo conectarse este equipo y con qué rapidez, para ayudarle a elegir direcciones que funcionen mejor. No se envían datos de la cuenta ni de las conversaciones. Octavo obtiene de la conexión tu provincia o región y tu operador, y no guarda la dirección IP. Las conexiones a través de un proxy no se cuentan.",
-      loadFailed: "No se pudo cargar el ajuste de los informes de conexión",
-      saveFailed: "No se pudo guardar el ajuste de los informes de conexión",
+      loadFailed: "No se pudo cargar el ajuste de los datos de análisis",
+      saveFailed: "No se pudo guardar el ajuste de los datos de análisis",
     },
     quickComposer: "Redacción rápida",
     quickComposerDescription:

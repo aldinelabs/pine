@@ -59,7 +59,7 @@ export interface PineAgentSettings {
   attentionNotificationsEnabled?: boolean;
   /** Settings › General › System › Proxy; absent follows the system. */
   networkProxy?: PineNetworkProxySettings;
-  /** Settings › General › System › Octavo connection reports; absent is on. */
+  /** Settings › Octavo › Share anonymous analytics data; absent is on. */
   connectionReportsEnabled?: boolean;
   quickComposerEnabled?: boolean;
   runInBackground?: boolean;

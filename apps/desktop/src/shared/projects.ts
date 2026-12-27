@@ -642,7 +642,7 @@ export interface PineDesktopApi
   setNetworkProxy: (
     request: PineNetworkProxySettings,
   ) => Promise<PineNetworkProxySettings>;
-  /** Settings › General › System › Octavo connection reports. */
+  /** Settings › Octavo › Share anonymous analytics data. */
   getConnectionReports: () => Promise<boolean>;
   setConnectionReports: (
     request: SetConnectionReportsRequest,

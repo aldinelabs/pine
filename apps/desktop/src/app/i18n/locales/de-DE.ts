@@ -771,13 +771,13 @@ export default {
       saveFailed: "Proxy-Einstellungen konnten nicht gespeichert werden",
     },
     connectionReports: {
-      title: "Octavo-Verbindungsberichte",
+      group: "Präferenzen",
+      title: "Anonyme Analysedaten teilen",
       description:
         "Teilt Octavo höchstens einmal am Tag mit, welche seiner Adressen dieser Computer erreichen konnte und wie schnell, damit Octavo besser erreichbare Adressen wählen kann. Konto- oder Unterhaltungsdaten werden nicht gesendet. Octavo liest Provinz bzw. Region und Netzbetreiber aus der Verbindung ab und speichert die IP-Adresse nicht. Verbindungen über einen Proxy werden nicht gezählt.",
-      loadFailed:
-        "Einstellung für Verbindungsberichte konnte nicht geladen werden",
+      loadFailed: "Einstellung für Analysedaten konnte nicht geladen werden",
       saveFailed:
-        "Einstellung für Verbindungsberichte konnte nicht gespeichert werden",
+        "Einstellung für Analysedaten konnte nicht gespeichert werden",
     },
     quickComposer: "Schnelleingabe",
     quickComposerDescription:
