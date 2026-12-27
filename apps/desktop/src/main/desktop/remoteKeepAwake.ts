@@ -9,7 +9,7 @@ import {
 import type { RemoteKeepAwake } from "../remoteKeepAwake";
 
 /**
- * Keeps the system from sleeping while asked to (`on`). Repeated calls with
+ * Keeps the system from going to sleep by itself while asked to (`on`). Repeated calls with
  * the same value do nothing; the display may still turn off.
  */
 export function createPowerBlocker(): (on: boolean) => void {

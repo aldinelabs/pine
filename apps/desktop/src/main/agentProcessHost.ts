@@ -30,6 +30,7 @@ import type {
 } from "../shared/preferences";
 import type { AskUserQuestionSubmission } from "@pine/rpiv-ask-user-question";
 import { endProcessTree } from "./processTree.mjs";
+import { WorkingSessions } from "./workingSessions";
 import type {
   AddCustomModelRequest,
   DeleteCustomModelRequest,
@@ -342,6 +343,10 @@ export class AgentProcessHost implements AgentHost {
   private rejectReady: ((reason: Error) => void) | null = null;
   private readonly pending = new Map<string, PendingRequest>();
   private readonly listeners = new Set<(event: PineRuntimeEvent) => void>();
+  private workingListener: ((working: boolean) => void) | undefined;
+  private readonly workingSessions = new WorkingSessions((working) =>
+    this.workingListener?.(working),
+  );
 
   constructor(
     private readonly createProcess: AgentProcessFactory,
@@ -865,8 +870,20 @@ export class AgentProcessHost implements AgentHost {
       });
   }
 
-  disposeSession(sessionId: string): Promise<{ disposed: boolean }> {
-    return this.request({ type: "session:dispose", sessionId });
+  async disposeSession(sessionId: string): Promise<{ disposed: boolean }> {
+    try {
+      return await this.request<{ disposed: boolean }>({
+        type: "session:dispose",
+        sessionId,
+      });
+    } finally {
+      this.workingSessions.forget(sessionId);
+    }
+  }
+
+  /** Hears when the first agent starts to work and when the last one stops. */
+  onWorkingChange(listener: (working: boolean) => void): void {
+    this.workingListener = listener;
   }
 
   subscribe(listener: (event: PineRuntimeEvent) => void): () => void {
@@ -997,6 +1014,7 @@ export class AgentProcessHost implements AgentHost {
       return;
     }
     if (workerMessage.type === "event") {
+      this.workingSessions.observe(workerMessage.event);
       for (const listener of this.listeners) listener(workerMessage.event);
       return;
     }
@@ -1039,5 +1057,6 @@ export class AgentProcessHost implements AgentHost {
     this.rejectReady = null;
     for (const pending of this.pending.values()) pending.reject(error);
     this.pending.clear();
+    this.workingSessions.clear();
   }
 }

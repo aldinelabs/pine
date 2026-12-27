@@ -1960,7 +1960,8 @@ the user opens themselves do not pulse.
     while remote control is on" (off by default) keeps the computer from
     sleeping while Browser access is on or WeChat is receiving tasks; the
     display can still turn off and closing the lid still sleeps. While it is
-    on and no remote control is on, it notes the computer sleeps as usual.
+    on and no remote control is on, it notes the computer sleeps as usual. It
+    adds to what Pine always does while an agent works (see Tray and menu bar).
     Below it, "Remote control via Aldine" pairs other devices by QR code or
     pairing link (no port forwarding, end-to-end encrypted) and lists paired devices to rename or remove; it needs Browser
     access turned on. The pairing dialog recommends the system QR scanner
@@ -2293,6 +2294,12 @@ background" with its keys when shortcut hints are on; where dictation is
 available that button is the microphone, whose tooltip lists the same keys.
 
 ## Tray and menu bar
+
+While an agent works, sub-sessions and automations too, Pine keeps the
+computer from going to sleep by itself; there is no setting for it. The
+display can still turn off, and closing the lid or choosing Sleep still puts
+the computer to sleep. It may sleep again once every agent is done or waits
+for the user's approval or answer. A background task alone does not count.
 
 With "Keep running in the background" on, closing the last window keeps Pine in
 the menu bar (macOS) or notification area (Windows). On macOS the Dock icon and

@@ -445,6 +445,9 @@ const remoteKeepAwake = new RemoteKeepAwake({
   changed: broadcastRemoteKeepAwake,
 });
 
+/** Always on, unlike the one above: a computer asleep cuts off its agents. */
+const keepAwakeWhileWorking = createPowerBlocker();
+
 /** Saves the setting first, then applies it; shared by the settings page and the tray. */
 let remoteKeepAwakeSetting:
   ReturnType<typeof createRemoteKeepAwakeSetting> | undefined;
@@ -1299,6 +1302,7 @@ async function initializeApp(): Promise<void> {
   });
   const pine = await PineCore.create(desktopHost(users.dataRoot(userId)));
   core = pine;
+  pine.agentHost.onWorkingChange(keepAwakeWhileWorking);
   pine.diagnostics.record("user:start", {
     primary: userId === PRIMARY_USER_ID,
   });
@@ -1445,6 +1449,7 @@ app.on("will-quit", () => {
   quickComposer.dispose();
   background.dispose();
   remoteKeepAwake.dispose();
+  keepAwakeWhileWorking(false);
   liveContext.dispose();
   dictation.dispose();
   core?.dispose();

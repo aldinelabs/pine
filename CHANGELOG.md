@@ -12,6 +12,7 @@ Every release section here has a matching section in the Chinese changelog.
 ### Added
 
 - **Choose the microphone for dictation**: “Dictation microphone” in Settings › General lists the connected microphones. It follows the system by default, and also while the one you chose is not connected. macOS 26 or later.
+- **The computer stays awake while an agent works**: long tasks are no longer cut off because the computer went to sleep by itself. The display can still turn off, and closing the lid still puts it to sleep. Once the work is done, or waits for your approval or answer, the computer sleeps as usual.
 
 ### Fixed
 

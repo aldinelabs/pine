@@ -30,6 +30,34 @@ function createHost() {
 }
 
 describe("AgentProcessHost", () => {
+  it("says when agents work, also when a session closes or the process ends", async () => {
+    const { host, process } = createHost();
+    const changes: boolean[] = [];
+    host.onWorkingChange((working) => changes.push(working));
+    const run = (sessionId: string) =>
+      process.emit("message", {
+        type: "event",
+        event: { type: "run-state", sessionId, state: "running" },
+      });
+
+    const disposing = host.disposeSession("session-1");
+    await vi.waitFor(() => expect(process.requests).toHaveLength(1));
+    run("session-1");
+    expect(changes).toEqual([true]);
+    process.emit("message", {
+      type: "response",
+      id: process.requests[0].id,
+      ok: true,
+      result: { disposed: true },
+    });
+    await disposing;
+    expect(changes).toEqual([true, false]);
+
+    run("session-2");
+    process.emit("exit", 9);
+    expect(changes).toEqual([true, false, true, false]);
+  });
+
   it("drains agent output so full pipes cannot block requests", async () => {
     const { host, process } = createHost();
     const pending = host.abort("session-1");
