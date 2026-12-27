@@ -197,6 +197,13 @@ describe.skipIf(process.platform === "win32")("PowerShell program", () => {
     }
   });
 
+  it("leaves the version out when the program cannot even start", async () => {
+    // A null byte makes every system throw instead of reporting an error.
+    expect(
+      await resolvePowerShellProgram("win32", () => "C:\\damaged\0\\pwsh.exe"),
+    ).toEqual({ program: "pwsh.exe" });
+  });
+
   it("does not apply when there is no PowerShell", async () => {
     expect(await resolvePowerShellProgram("darwin")).toBeUndefined();
     expect(

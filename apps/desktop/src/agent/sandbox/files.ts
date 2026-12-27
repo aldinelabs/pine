@@ -2,7 +2,12 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { constants } from "node:fs";
 import path from "node:path";
 import type { PineToolAccessPolicy } from "../tool-access-policy";
-import { createBashEnvironment, sandboxShell } from "../bash-env";
+import {
+  createBashEnvironment,
+  sandboxShell,
+  type SessionPowerShell,
+} from "../bash-env";
+import { pinePowerShellRuntimePaths } from "../pinePowerShell";
 import { createSandboxConfig } from "./policy";
 import { quoteShell, runSandbox } from "./backend";
 import fileSource from "./file-worker.mjs?raw";
@@ -94,13 +99,14 @@ export function createSandboxFileIO(
   temporaryDirectory: string,
   loginPath: string,
   runtimeFiles: string[],
+  powerShell?: SessionPowerShell,
 ) {
   const invoke = async (
     operation: string,
     targetPath: string,
     extra: Record<string, unknown> = {},
   ): Promise<Buffer> => {
-    const shell = sandboxShell();
+    const shell = sandboxShell(process.platform, powerShell);
     const executable = quoteShell(process.execPath, shell.kind);
     const source = quoteShell(fileSource, shell.kind);
     const command =
@@ -118,10 +124,16 @@ export function createSandboxFileIO(
           temporaryDirectory,
           loginPath,
           policy.cwd,
+          shell.executable,
         ),
         config: createSandboxConfig(
           policy,
-          fileWorkerRuntimePaths(runtimeFiles),
+          // The same grants as shell commands, so that on Windows both share
+          // one sandbox supervisor.
+          fileWorkerRuntimePaths([
+            ...runtimeFiles,
+            ...pinePowerShellRuntimePaths(shell.executable),
+          ]),
         ),
         shell: shell.executable,
         stdin: JSON.stringify({ operation, path: targetPath, ...extra }),

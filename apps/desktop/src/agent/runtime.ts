@@ -1,5 +1,5 @@
 import type { KeptReplySuggestion } from "../shared/sessions";
-import { resolvePowerShellProgram } from "./bash-env";
+import { createSessionPowerShell } from "./bash-env";
 import {
   MAX_REPLY_SUGGESTION_LENGTH,
   type PromptRewriteContext,
@@ -2180,19 +2180,24 @@ export class PineAgentRuntime {
     });
     // Fixed for the session's life; differs per project, so it stays out of
     // the tool descriptions and system prompt that sessions share.
-    const [scratchDirectory, powerShell] = await Promise.all([
-      projectTemporaryDirectory(location),
-      // The Orchestrator has no shell tools.
-      live.orchestrator ? undefined : resolvePowerShellProgram(),
-    ]);
-    const workspace = workspaceNotice({
-      place: currentPlace({
-        name: location.projectName,
-        temporaryWorkspace: location.temporaryWorkspace === true,
-      }),
-      scratchDirectory,
-      powerShell,
-    });
+    const scratchDirectory = await projectTemporaryDirectory(location);
+    // The shell tools and this notice share it, so they always agree. The
+    // Orchestrator has no shell tools.
+    const powerShell =
+      process.platform === "win32" && !live.orchestrator
+        ? createSessionPowerShell()
+        : undefined;
+    // Asked now, so that the first message need not wait for the answer.
+    void powerShell?.program();
+    const workspace = async () =>
+      workspaceNotice({
+        place: currentPlace({
+          name: location.projectName,
+          temporaryWorkspace: location.temporaryWorkspace === true,
+        }),
+        scratchDirectory,
+        powerShell: await powerShell?.program(),
+      });
     const resourceLoader = live.orchestrator
       ? this.assistantResourceLoader(
           live,
@@ -2323,7 +2328,7 @@ export class PineAgentRuntime {
                     userProfile.interimAnswersEnabled,
                   );
                   const notices: PineContextNoticeState = {
-                    workspace,
+                    workspace: await workspace(),
                     user_profile: systemPromptWithUserProfile(
                       "",
                       userProfile,
@@ -2549,6 +2554,7 @@ export class PineAgentRuntime {
       : await createPineToolDefinitions(location, live.gate, attachedPaths, {
           getApprovalMode: () => live.approvalMode,
           getGate: () => live.gate,
+          ...(powerShell ? { powerShell } : {}),
           getSkillAuthoringFolders: () =>
             live.skillAuthoringActive
               ? skillRepository

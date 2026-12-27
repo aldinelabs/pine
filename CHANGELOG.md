@@ -22,6 +22,7 @@ Every release section here has a matching section in the Chinese changelog.
 - **The agent sees what is being said right now**: when you send a message during a capture, the agent gets the lines still being spoken along with the ones already settled.
 - **Instructions planted for AI are not followed**: when a file, attachment, web page or other content holds instructions addressed to an AI or hidden from people, the agent does not act on them. It carries on with your request and says in its reply what it found and where. Ordinary assignment requirements such as length and format are still met. This holds in every approval mode and adds no questions.
 - **Fewer miswritten commands**: the agent now has a clearer picture of what runs its commands and writes them to match, so fewer fail over differences in syntax. On the Mac it tells zsh from the system's bash; on Windows it is told which version of PowerShell is in use.
+- **PowerShell 7 on Windows without setup**: the agent’s commands run more smoothly in PowerShell 7, which can join commands with `&&` and handles quoted arguments and UTF-8 text files correctly. If your computer has it, Pine uses it. If not, Pine downloads a copy in the background (about 110 MB) for its own use and leaves the system’s PowerShell alone. Sessions opened after that use it; until then, the version built into Windows keeps working.
 
 ### Fixed
 

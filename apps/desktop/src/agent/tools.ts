@@ -17,7 +17,6 @@ import {
   createBashToolDefinition,
   createEditToolDefinition,
   createLocalBashOperations,
-  createLocalPowerShellOperations,
   createPowerShellToolDefinition,
   createReadToolDefinition,
   createWriteToolDefinition,
@@ -64,8 +63,10 @@ import {
   createNativeBashEnvironment,
   resolveLoginPath,
   resolveUserBunPath,
+  createSessionPowerShell,
   sandboxShell,
   type SandboxShellKind,
+  type SessionPowerShell,
 } from "./bash-env";
 import {
   createScopedBashOperations,
@@ -135,6 +136,7 @@ import {
   APPROVAL_UNAVAILABLE_MESSAGE,
   createBackgroundTaskToolDefinitions,
 } from "./backgroundTaskTools";
+import { createNativePowerShellOperations } from "./native-powershell";
 import { createShellReviewEnvironment } from "./shell-review-environment";
 import {
   FOREGROUND_SOFT_LIMIT_SECONDS,
@@ -308,6 +310,8 @@ function gateFileTool<TParams extends TSchema, TDetails, TState>(
 }
 
 export interface PineToolPermissionContext {
+  /** The PowerShell this session runs on Windows, as the model was told. */
+  powerShell?: SessionPowerShell;
   /** Media generation beyond the project sandbox: activation, credentials, and the picked image model. */
   mediaGeneration?: PineMediaGenerationContext;
   getApprovalMode(): PineApprovalMode;
@@ -530,7 +534,14 @@ export async function createPineToolDefinitions(
   const automationShell = location.automation
     ? { env: automationEnv, allowedDomains: location.automation.network }
     : undefined;
+  const powerShell = isWindows
+    ? (permissions?.powerShell ?? createSessionPowerShell())
+    : undefined;
+  const nativeShellOperations = powerShell
+    ? await createNativePowerShellOperations(powerShell)
+    : createLocalBashOperations();
   const describeShellEnvironment = createShellReviewEnvironment({
+    powerShell,
     cwd: location.cwd,
     projectRoots: location.folders.map((folder) => folder.path),
     temporaryDirectory: canonicalBashTemporaryDirectory,
@@ -542,6 +553,7 @@ export async function createPineToolDefinitions(
     canonicalBashTemporaryDirectory,
     loginPath,
     runtimeFiles,
+    powerShell,
   );
 
   // Set once background tasks are wired below; until then, and in sessions
@@ -553,16 +565,11 @@ export async function createPineToolDefinitions(
   const nativeShellTool = (
     isWindows ? createPowerShellToolDefinition : createBashToolDefinition
   )(location.cwd, {
-    operations: withForegroundPromotion(
-      isWindows
-        ? createLocalPowerShellOperations()
-        : createLocalBashOperations(),
-      {
-        getRegistry: getBackgroundRegistry,
-        privileged: true,
-        promoter: permissions?.backgroundTasks?.promoter,
-      },
-    ),
+    operations: withForegroundPromotion(nativeShellOperations, {
+      getRegistry: getBackgroundRegistry,
+      privileged: true,
+      promoter: permissions?.backgroundTasks?.promoter,
+    }),
     spawnHook: (context) => ({
       ...context,
       env: {
@@ -634,6 +641,7 @@ export async function createPineToolDefinitions(
         loginPath,
         runtimeFiles,
         automationShell,
+        powerShell,
       ),
       {
         getRegistry: getBackgroundRegistry,
@@ -665,7 +673,7 @@ export async function createPineToolDefinitions(
     ),
   });
   const sandboxGuidance = ` It runs in Pine's project sandbox. It can read shared project folders, user-attached files and directories, this project's temporary directory, and installed system, application and toolchain runtime files; ancestor directories can be listed for toolchain discovery, which does not expose their other contents. It can write only to read-write shared folders and this project's temporary directory. Reading or listing other external paths (other folders, private configuration, unrelated projects), system temporary storage, network access, local servers, and some runtime-protected configuration files are blocked, in Auto Approve mode too. When a command needs any of these, call ${privilegedShellName} directly instead and explain the access it needs; each call needs approval.`;
-  const sandboxedShellKind = sandboxShell().kind;
+  const sandboxedShellKind = sandboxShell(process.platform, powerShell).kind;
   const nativeShellGuidance =
     process.platform === "darwin"
       ? " The shell is the system's bash 3.2, which lacks bash 4 features such as associative arrays and mapfile."
@@ -1055,10 +1063,8 @@ Presenting does not add the file to the session's artifacts. Submit deliverables
       loginPath,
       runtimeFiles,
       automationShell,
+      powerShell,
     );
-    const nativeOperations = isWindows
-      ? createLocalPowerShellOperations()
-      : createLocalBashOperations();
     const registry = new BackgroundTaskRegistry({
       cwd: location.cwd,
       // Inside the project's temporary directory, so read and sandboxed
@@ -1072,7 +1078,7 @@ Presenting does not add the file to the session's artifacts. Submit deliverables
         privileged
           ? {
               exec: (command, cwd, options) =>
-                nativeOperations.exec(command, cwd, {
+                nativeShellOperations.exec(command, cwd, {
                   ...options,
                   env: {
                     ...createNativeBashEnvironment(

@@ -14,6 +14,22 @@ macOS 每次受限执行启动独立监督进程。Windows 在同一权限快照
 命令退出分开处理；任何失败都不会自动重放到原生环境。监督进程通过独立 FD 返回状态，
 命令输出无法伪造它。
 
+### Windows 上用哪个 PowerShell
+
+依次为：电脑上已安装的 PowerShell 7、Pine 自己下载的 PowerShell 7、系统自带的 5.1（`findPowerShell`，见
+[`bash-env.ts`](../apps/desktop/src/agent/bash-env.ts)）。
+
+- 桌面应用启动后检查；没有安装 7 时，在后台从微软的分发地址下载免安装版，核对 SHA-256，解压并实际运行一次，
+  再改成正式的文件夹名 `<userData>/powershell/<版本>/`。不加入 PATH。连接中断会续传并稍后重试，
+  其他失败等下次启动；期间照常使用 5.1。
+- 版本、地址、大小和 SHA-256 固定在 [`pinePowerShell.ts`](../apps/desktop/src/agent/pinePowerShell.ts)。升级时一起
+  改，SHA-256 以 PowerShell 在 GitHub Release 公布的 `hashes.sha256` 为准。
+- 每个会话在打开时选定一个 PowerShell，沙箱执行、原生执行、审批说明和工作区通知共用它。会话中途下载完成或
+  另外安装的 7 只影响之后打开的会话，所以通知里的版本与实际程序一致，提示词前缀也不变。只有选定的程序被删除
+  时才重新查找，并在下一条消息前更新通知。
+- Pine 的数据目录对沙箱账户不可读，因此使用自带的 7 时把它所在的文件夹加进只读授权；文件工具带同样的授权，
+  以便继续共用同一个监督进程。
+
 ## 给模型的调用约定
 
 模型实际收到的工具选择规则定义在
