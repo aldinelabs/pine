@@ -140,3 +140,29 @@ it("follows a change of the proxy", async () => {
     proxy.close();
   }
 });
+
+it("goes by another address once a connection breaks", async () => {
+  const broken = net.createServer((socket) =>
+    socket.once("data", () => socket.destroy()),
+  );
+  const { port } = server.address() as AddressInfo;
+  await new Promise<void>((resolve) => broken.listen(port, "::1", resolve));
+  const named = new OctavoConnection(
+    `http://octavo.invalid:${port}`,
+    () => now,
+    () =>
+      Promise.resolve([
+        { address: "::1", family: 6 },
+        { address: "127.0.0.1", family: 4 },
+      ]),
+  );
+  try {
+    const url = `http://octavo.invalid:${port}/chat`;
+    await expect(named.fetch(url)).rejects.toThrow();
+    const response = await named.fetch(url);
+    expect(await response.text()).toBe("answer");
+  } finally {
+    named.close();
+    broken.close();
+  }
+});

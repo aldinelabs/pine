@@ -9,6 +9,10 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+### Fixed
+
+- On some networks, mostly in mainland China, requests to Octavo often failed with “Connection error” or “Connect Timeout Error” when no proxy was used. Pine now tries Octavo’s addresses side by side and stays with one that works.
+
 ## [0.43.3] - 2026-12-27
 
 ### Added

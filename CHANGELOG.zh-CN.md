@@ -8,6 +8,10 @@ English version: [CHANGELOG.md](./CHANGELOG.md).
 
 ## [Unreleased]
 
+### 修复
+
+- 在部分网络上（多见于中国大陆），不使用代理时，Octavo 的请求经常报“Connection error”或“Connect Timeout Error”。现在 Pine 会同时尝试 Octavo 的多个地址，并一直使用能连通的那个。
+
 ## [0.43.3] - 2026-12-27
 
 ### 新增

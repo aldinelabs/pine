@@ -1,9 +1,11 @@
 import http from "node:http";
 import { isIP } from "node:net";
 import {
+  Agent,
   EnvHttpProxyAgent,
   getGlobalDispatcher,
   setGlobalDispatcher,
+  type buildConnector,
   type Dispatcher,
 } from "undici";
 import type { PineNetworkProxySettings } from "../shared/networkProxy";
@@ -27,7 +29,11 @@ const LOOPBACK_HOSTS = ["localhost", "127.0.0.1", "::1", "[::1]"];
 
 /** The way requests take, for connections kept apart from the usual ones. */
 export interface NetworkProxyRoute {
-  createDispatcher(options: NetworkDispatcherOptions): Dispatcher;
+  /** `connect` makes the connections that need no proxy. */
+  createDispatcher(
+    options: NetworkDispatcherOptions,
+    connect?: buildConnector.connector,
+  ): Dispatcher;
 }
 
 let restore: (() => void) | undefined;
@@ -92,7 +98,12 @@ function useSystemProxy(resolve: SystemProxyResolver): void {
   setGlobalDispatcher(new SystemProxyDispatcher(resolve, {}, usual));
   restore = () => setGlobalDispatcher(usual);
   route = {
-    createDispatcher: (options) => new SystemProxyDispatcher(resolve, options),
+    createDispatcher: (options, connect) =>
+      new SystemProxyDispatcher(
+        resolve,
+        options,
+        new Agent({ ...options, ...(connect ? { connect } : {}) }),
+      ),
   };
 }
 

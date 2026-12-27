@@ -1,6 +1,7 @@
 import { setImmediate } from "node:timers/promises";
 import type { Fetch } from "@pine/tessera-client";
 import { Agent, fetch, type Dispatcher } from "undici";
+import { AddressRace, type AddressRaceOptions } from "./addressRace";
 import { networkProxyRoute, type NetworkProxyRoute } from "./networkProxy";
 
 /** How long an unused connection stays open. Node closes its own after 4 s. */
@@ -9,6 +10,22 @@ const KEEP_OPEN_MS = 5 * 60_000;
 const TRUSTED_FOR_MS = 30_000;
 /** Several round trips, even from far away. */
 const PROBE_TIMEOUT_MS = 1_500;
+
+/**
+ * More of Cloudflare's addresses, any of which serves Octavo. From mainland
+ * China one of the two that DNS names cannot be reached from some networks.
+ */
+const SPARE_ADDRESSES: Readonly<Record<string, readonly string[]>> = {
+  "octavo.aldinelabs.com": ["104.26.1.1", "104.21.64.1", "172.66.40.10"],
+};
+
+/** Octavo answers errors in JSON; a page comes from something before it. */
+function isFromOctavo(response: { status: number; headers: Headers }): boolean {
+  return (
+    response.status < 400 ||
+    (response.headers.get("Content-Type") ?? "").includes("json")
+  );
+}
 
 /**
  * Pine's connections to Octavo, kept open between requests. A new one costs
@@ -21,11 +38,19 @@ export class OctavoConnection {
   /** When something last arrived on the connections open now; 0 for none. */
   private answeredAt = 0;
   private probing: Promise<void> | undefined;
+  private readonly addresses: AddressRace;
 
   constructor(
     private readonly octavoUrl: string,
     private readonly now: () => number = Date.now,
-  ) {}
+    resolve?: AddressRaceOptions["resolve"],
+  ) {
+    this.addresses = new AddressRace({
+      spares: SPARE_ADDRESSES[new URL(octavoUrl).hostname],
+      now,
+      resolve,
+    });
+  }
 
   /** `fetch` for Octavo. */
   readonly fetch: Fetch = async (url, init) => {
@@ -34,29 +59,55 @@ export class OctavoConnection {
     if (this.isOpen() && !this.isTrusted()) await this.probe();
     init?.signal?.throwIfAborted();
     const dispatcher = this.current();
+    const failed = () => {
+      if (!init?.signal?.aborted) this.failed(dispatcher);
+    };
     const response = await fetch(url, {
       ...(init as Parameters<typeof fetch>[1]),
       dispatcher,
+    }).catch((error: unknown) => {
+      failed();
+      throw error;
     });
     this.heard(dispatcher);
     // Callers know Node's own `Response`, which is another class. The body
     // arrives decompressed, so these two no longer describe it.
     const headers = new Headers([...response.headers]);
+    if (!isFromOctavo({ status: response.status, headers })) failed();
     headers.delete("Content-Encoding");
     headers.delete("Content-Length");
-    const body = response.body as ReadableStream<Uint8Array> | null;
-    return new Response(
-      body?.pipeThrough(
-        new TransformStream<Uint8Array, Uint8Array>({
-          transform: (chunk, controller) => {
+    const reader = (
+      response.body as ReadableStream<Uint8Array> | null
+    )?.getReader();
+    const body =
+      reader &&
+      new ReadableStream<Uint8Array>({
+        pull: async (controller) => {
+          try {
+            const { done, value } = await reader.read();
             this.heard(dispatcher);
-            controller.enqueue(chunk);
-          },
-        }),
-      ) ?? null,
-      { status: response.status, statusText: response.statusText, headers },
-    );
+            if (done) controller.close();
+            else controller.enqueue(value);
+          } catch (error) {
+            failed();
+            controller.error(error);
+          }
+        },
+        cancel: (reason) => reader.cancel(reason),
+      });
+    return new Response(body ?? null, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
   };
+
+  /** The next request connects anew, and by another address if it can. */
+  private failed(dispatcher: Dispatcher): void {
+    if (dispatcher !== this.dispatcher) return;
+    this.addresses.avoidCurrent();
+    this.close();
+  }
 
   /** Has a connection ready for a request that is likely to come soon. */
   prepare(): Promise<void> {
@@ -100,8 +151,11 @@ export class OctavoConnection {
       };
       this.route = route;
       this.dispatcher = route
-        ? route.createDispatcher({ ...options, proxyTunnel: true })
-        : new Agent(options);
+        ? route.createDispatcher(
+            { ...options, proxyTunnel: true },
+            this.addresses.connect,
+          )
+        : new Agent({ ...options, connect: this.addresses.connect });
     }
     return this.dispatcher;
   }
