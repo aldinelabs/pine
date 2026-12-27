@@ -112,7 +112,8 @@ jobs:
     # Reading a DMG takes macOS; the Windows package unpacks anywhere.
     runs-on: ${{ matrix.platform == 'win32-x64' && 'ubuntu-latest' || inputs.arm64_on_intel && 'macos-26-intel' || 'macos-latest' }}
     continue-on-error: true
-    timeout-minutes: 60
+    # They take under 10 minutes, and the release waits for them.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -135,7 +136,20 @@ jobs:
           node-version: 24
           package-manager-cache: false
 
+      # A download can hang without an end, which once held up a release. It
+      # takes seconds, so it is given up early and tried once more.
       - name: Download new installer
+        id: installer
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/download-artifact@v7
+        with:
+          name: pine-${{ matrix.platform }}-${{ needs.precheck.outputs.source_sha }}
+          path: release-assets
+
+      - name: Download new installer again
+        if: steps.installer.outcome != 'success'
+        timeout-minutes: 10
         uses: actions/download-artifact@v7
         with:
           name: pine-${{ matrix.platform }}-${{ needs.precheck.outputs.source_sha }}
@@ -178,6 +192,18 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Download installers
+        id: installers
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/download-artifact@v7
+        with:
+          pattern: pine-*-${{ needs.precheck.outputs.source_sha }}
+          path: release-assets
+          merge-multiple: true
+
+      - name: Download installers again
+        if: steps.installers.outcome != 'success'
+        timeout-minutes: 10
         uses: actions/download-artifact@v7
         with:
           pattern: pine-*-${{ needs.precheck.outputs.source_sha }}
@@ -186,6 +212,7 @@ jobs:
 
       - name: Download patches
         continue-on-error: true
+        timeout-minutes: 5
         uses: actions/download-artifact@v7
         with:
           pattern: deltas-*-${{ needs.precheck.outputs.source_sha }}
@@ -193,6 +220,17 @@ jobs:
           merge-multiple: true
 
       - name: Download release notes
+        id: notes
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/download-artifact@v7
+        with:
+          name: release-notes-${{ needs.precheck.outputs.version }}
+          path: release-metadata
+
+      - name: Download release notes again
+        if: steps.notes.outcome != 'success'
+        timeout-minutes: 10
         uses: actions/download-artifact@v7
         with:
           name: release-notes-${{ needs.precheck.outputs.version }}
