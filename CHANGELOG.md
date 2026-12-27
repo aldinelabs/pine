@@ -9,6 +9,8 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.43.3] - 2026-12-27
+
 ### Added
 
 - **Choose the microphone for dictation**: “Dictation microphone” in Settings › General lists the connected microphones. It follows the system by default, and also while the one you chose is not connected. macOS 26 or later.
