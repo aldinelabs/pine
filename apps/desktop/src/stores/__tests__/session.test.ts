@@ -110,6 +110,57 @@ describe("session store", () => {
     );
   });
 
+  it("shows the transcript while the agent is still opening the session", async () => {
+    let opened!: (result: { session: PineSessionSummary }) => void;
+    Object.defineProperty(window, "pine", {
+      configurable: true,
+      value: {
+        loadSessionMessages: vi.fn().mockResolvedValue({
+          hasMore: false,
+          messages: [
+            {
+              id: "m1",
+              blocks: [{ type: "text", text: "Earlier reply" }],
+              createdAt: "2026-01-01T00:00:00.000Z",
+              role: "assistant",
+            },
+          ],
+        }),
+        resumeSession: vi.fn(
+          () => new Promise((resolve) => (opened = resolve)),
+        ),
+      },
+    });
+    const store = useSessionStore();
+
+    const resumed = store.resume(PROJECT_ID, session.id);
+    await vi.waitFor(() => expect(store.messages).toHaveLength(1));
+    expect(store.isLoadingMessages).toBe(false);
+    expect(store.activeSession).toBeNull();
+
+    opened({ session });
+    await expect(resumed).resolves.toEqual(session);
+    expect(store.activeSession).toEqual(session);
+    expect(store.messages).toHaveLength(1);
+  });
+
+  it("reports a transcript that cannot be read once the session is open", async () => {
+    Object.defineProperty(window, "pine", {
+      configurable: true,
+      value: {
+        loadSessionMessages: vi.fn().mockRejectedValue(new Error("Damaged.")),
+        resumeSession: vi.fn().mockResolvedValue({ session }),
+      },
+    });
+    const store = useSessionStore();
+
+    await expect(store.resume(PROJECT_ID, session.id)).rejects.toThrow(
+      "Damaged.",
+    );
+    expect(store.activeSession).toBeNull();
+    expect(store.isLoadingMessages).toBe(false);
+  });
+
   it("reuses the cached transcript array across resumes without re-fetching", async () => {
     const loadedMessages = [
       {

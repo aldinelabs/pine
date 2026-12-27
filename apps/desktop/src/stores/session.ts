@@ -1304,7 +1304,11 @@ export const useSessionStore = defineStore("session", () => {
     const state = stateFor(sessionId);
     currentSessionId.value = sessionId;
     if (state.summary && state.historyLoaded) return state.summary;
-    state.isLoadingMessages = true;
+    // The transcript is on disk, so it shows without waiting for the agent to
+    // open the session, which can take much longer.
+    const history = loadInitialMessages(sessionId);
+    // Reported below, once the session is open.
+    history.catch(() => undefined);
     try {
       const result = await window.pine.resumeSession({ projectId, sessionId });
       if (epoch !== epochOf(projectId)) return result.session;
@@ -1315,7 +1319,8 @@ export const useSessionStore = defineStore("session", () => {
       // Joining a run under way: its `run-state` event went out before this
       // window was listening, yet its stream arrives from now on.
       if (result.running) state.isRunning = true;
-      // Before the history load, so an answer given meanwhile removes them.
+      // Before waiting for the history, so an answer given meanwhile removes
+      // them.
       const joined = (result.waitingFor ?? []).filter(
         ({ requestId }) =>
           ![...state.pendingApprovals, ...state.pendingQuestionnaires].some(
@@ -1323,7 +1328,7 @@ export const useSessionStore = defineStore("session", () => {
           ),
       );
       for (const request of joined) handleAgentEvent(request);
-      await loadInitialMessages(sessionId);
+      await history;
       // Their tool calls came with the history.
       if (joined.length)
         for (const { toolCallId } of state.pendingApprovals)
@@ -1334,8 +1339,6 @@ export const useSessionStore = defineStore("session", () => {
     } catch (error) {
       if (sequence === activationSequence) currentSessionId.value = null;
       throw error;
-    } finally {
-      state.isLoadingMessages = false;
     }
   }
 
