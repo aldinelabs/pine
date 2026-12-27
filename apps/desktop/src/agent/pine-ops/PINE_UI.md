@@ -1758,6 +1758,16 @@ the user opens themselves do not pulse.
     picture or initial, name and email with "Sign out" and "Manage account",
     which opens the account page in the browser, where the picture is uploaded
     and changed. Pine shows the change when the user comes back to it.
+    Signed in or not, "Preferences" near the end of the page has the switch
+    "Share anonymous analytics data", on by default. At most once a day, while
+    Octavo is in use, Pine tells Octavo which of its addresses this computer
+    could reach, how often that worked and how fast. Nothing about the
+    account, the computer or conversations is sent. Octavo reads the province
+    and the carrier from the connection and does not store the IP address.
+    Only direct connections to Octavo that Pine makes anyway count, never
+    those through a proxy; after a report Pine may also try one more address
+    that Octavo names, once. Off, nothing is counted or sent, and results not
+    sent yet are deleted. The choice is kept on this computer.
     Signed in, the page also has:
 
     - Plan: the plans, their names, usage and prices, and the notes below them

@@ -1229,6 +1229,7 @@ const unavailableSettings = computed(
         "preferences.dictationDevice.title": hasDictation.value,
         "preferences.runInBackground": supportsRunInBackground.value,
         "preferences.sidebarVibrancy": supportsSidebarVibrancy.value,
+        "preferences.connectionReports.title": accountStore.isAvailable,
         "preferences.piProviders.title": hasPiProviders,
         "preferences.piProviders.group": hasPiProviders,
         "preferences.remoteKeepAwake.title": hasRemoteKeepAwake,
@@ -1251,6 +1252,7 @@ const octavoOutline = computed(() => [
         "preferences.octavo.modelsGroup",
       ]
     : []),
+  ...(accountStore.isAvailable ? ["preferences.connectionReports.group"] : []),
   ...(modelsStore.hasRetiredOctavoKey ? ["preferences.octavo.keyGroup"] : []),
 ]);
 

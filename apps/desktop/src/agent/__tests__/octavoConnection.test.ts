@@ -1,8 +1,9 @@
 // @vitest-environment node
 import { createServer, type Server } from "node:http";
 import net, { type AddressInfo, type Socket } from "node:net";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { applyNetworkProxy } from "../networkProxy";
+import { ConnectionReports } from "../connectionReports";
 import { OctavoConnection } from "../octavoConnection";
 
 let server: Server;
@@ -33,7 +34,7 @@ beforeEach(async () => {
     server.listen(0, "127.0.0.1", () => resolve()),
   );
   url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  connection = new OctavoConnection(url, () => now);
+  connection = new OctavoConnection(url, { now: () => now });
 });
 afterEach(() => {
   applyNetworkProxy({ mode: "none", url: "", bypass: [] });
@@ -88,7 +89,7 @@ it("opens a connection ahead of a request, and only when there is none", async (
 });
 
 it("does not mind when nothing can be reached ahead of time", async () => {
-  const lost = new OctavoConnection("http://127.0.0.1:9", () => now);
+  const lost = new OctavoConnection("http://127.0.0.1:9", { now: () => now });
   await expect(lost.prepare()).resolves.toBeUndefined();
 });
 
@@ -147,15 +148,14 @@ it("goes by another address once a connection breaks", async () => {
   );
   const { port } = server.address() as AddressInfo;
   await new Promise<void>((resolve) => broken.listen(port, "::1", resolve));
-  const named = new OctavoConnection(
-    `http://octavo.invalid:${port}`,
-    () => now,
-    () =>
+  const named = new OctavoConnection(`http://octavo.invalid:${port}`, {
+    now: () => now,
+    resolve: () =>
       Promise.resolve([
         { address: "::1", family: 6 },
         { address: "127.0.0.1", family: 4 },
       ]),
-  );
+  });
   try {
     const url = `http://octavo.invalid:${port}/chat`;
     await expect(named.fetch(url)).rejects.toThrow();
@@ -164,5 +164,41 @@ it("goes by another address once a connection breaks", async () => {
   } finally {
     named.close();
     broken.close();
+  }
+});
+
+it("counts direct connections to a covered Octavo, and no others", async () => {
+  const { port } = server.address() as AddressInfo;
+  const origin = `http://octavo.invalid:${port}`;
+  const reports = new ConnectionReports("/nowhere/reports.json", { origin });
+  vi.spyOn(reports, "follows").mockReturnValue(true);
+  const add = vi.spyOn(reports, "add").mockReturnValue();
+  const options = {
+    resolve: () => Promise.resolve([{ address: "127.0.0.1", family: 4 }]),
+    reports: () => reports,
+  };
+  const covered = new OctavoConnection(origin, options);
+  const other = new OctavoConnection(`http://other.invalid:${port}`, options);
+  try {
+    await (await other.fetch(`http://other.invalid:${port}/chat`)).text();
+    expect(add).not.toHaveBeenCalled();
+    await (await covered.fetch(`${origin}/chat`)).text();
+    expect(add).toHaveBeenCalledOnce();
+    expect(add.mock.calls[0]?.[1]).toBe("127.0.0.1");
+
+    applyNetworkProxy({
+      mode: "manual",
+      url: "http://127.0.0.1:9",
+      bypass: [],
+    });
+    await expect(covered.fetch(`${origin}/chat`)).rejects.toThrow();
+    applyNetworkProxy({ mode: "system", url: "", bypass: [] }, () =>
+      Promise.resolve("PROXY 127.0.0.1:9"),
+    );
+    await expect(covered.fetch(`${origin}/chat`)).rejects.toThrow();
+    expect(add).toHaveBeenCalledOnce();
+  } finally {
+    covered.close();
+    other.close();
   }
 });

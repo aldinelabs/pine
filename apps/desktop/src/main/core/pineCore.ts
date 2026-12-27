@@ -3,9 +3,13 @@ import {
   DEFAULT_NETWORK_PROXY_SETTINGS,
   type PineNetworkProxySettings,
 } from "../../shared/networkProxy";
+import {
+  CONNECTION_REPORTS_FILE,
+  DEFAULT_CONNECTION_REPORTS_ENABLED,
+} from "../../shared/connectionReports";
 import { SIDE_CHAT_EVENT_CHANNEL } from "../../shared/sideChats";
 import type { PineSessionNotice } from "../../shared/sessions";
-import { realpath } from "node:fs/promises";
+import { realpath, rm } from "node:fs/promises";
 import { hostname } from "node:os";
 import path from "node:path";
 import {
@@ -258,6 +262,9 @@ export class PineCore {
       core.agentHost.provideSystemProxy(host.resolveSystemProxy.bind(host));
     await core.agentHost.setNetworkProxy(networkProxy);
     if (core.account) {
+      await core.applyConnectionReports(
+        settings.connectionReportsEnabled ?? DEFAULT_CONNECTION_REPORTS_ENABLED,
+      );
       await core.account.load();
       await core.followAccount(core.account.isSignedIn, true);
     }
@@ -277,6 +284,13 @@ export class PineCore {
   async applyNetworkProxy(settings: PineNetworkProxySettings): Promise<void> {
     await routeThroughProxy(this.host, settings);
     await this.agentHost.setNetworkProxy(settings);
+  }
+
+  /** Off leaves nothing behind that was counted before. */
+  async applyConnectionReports(enabled: boolean): Promise<void> {
+    const file = path.join(this.agentDirectory, CONNECTION_REPORTS_FILE);
+    await this.agentHost.setConnectionReports(enabled ? file : undefined);
+    if (!enabled) await rm(file, { force: true });
   }
 
   /** Gives the agent Octavo's models and web search, or takes them away. */

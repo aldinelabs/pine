@@ -764,6 +764,14 @@ export default {
       loadFailed: "Impossible de charger les réglages du proxy",
       saveFailed: "Impossible d’enregistrer les réglages du proxy",
     },
+    connectionReports: {
+      group: "Préférences",
+      title: "Partager des données d’analyse anonymes",
+      description:
+        "Une fois par jour au maximum, indique à Octavo lesquelles de ses adresses cet ordinateur a pu joindre et à quelle vitesse, pour l’aider à choisir des adresses qui fonctionnent mieux. Aucune donnée de compte ou de conversation n’est envoyée. Octavo déduit de la connexion votre province ou région et votre opérateur, et n’enregistre pas l’adresse IP. Les connexions passant par un proxy ne sont pas comptées.",
+      loadFailed: "Impossible de charger le réglage des données d’analyse",
+      saveFailed: "Impossible d’enregistrer le réglage des données d’analyse",
+    },
     quickComposer: "Zone de saisie rapide",
     quickComposerDescription:
       "Appuyez sur {shortcut} dans n'importe quelle application pour démarrer une conversation depuis une zone de saisie flottante.",

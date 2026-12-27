@@ -770,6 +770,15 @@ export default {
       loadFailed: "Proxy-Einstellungen konnten nicht geladen werden",
       saveFailed: "Proxy-Einstellungen konnten nicht gespeichert werden",
     },
+    connectionReports: {
+      group: "Präferenzen",
+      title: "Anonyme Analysedaten teilen",
+      description:
+        "Teilt Octavo höchstens einmal am Tag mit, welche seiner Adressen dieser Computer erreichen konnte und wie schnell, damit Octavo besser erreichbare Adressen wählen kann. Konto- oder Unterhaltungsdaten werden nicht gesendet. Octavo liest Provinz bzw. Region und Netzbetreiber aus der Verbindung ab und speichert die IP-Adresse nicht. Verbindungen über einen Proxy werden nicht gezählt.",
+      loadFailed: "Einstellung für Analysedaten konnte nicht geladen werden",
+      saveFailed:
+        "Einstellung für Analysedaten konnte nicht gespeichert werden",
+    },
     quickComposer: "Schnelleingabe",
     quickComposerDescription:
       "Drücken Sie {shortcut} in einer beliebigen App, um aus einem schwebenden Eingabefeld eine neue Unterhaltung zu starten.",

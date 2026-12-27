@@ -97,6 +97,7 @@ function mountDialog(options: { attachTo?: HTMLElement } = {}) {
     global: {
       plugins: [pinia, i18n],
       stubs: {
+        ConnectionReportsSetting: true,
         MemoryEnabledSetting: true,
         ToolGroupSettings: {
           template:
@@ -431,15 +432,21 @@ describe("PinePreferencesDialog", () => {
     };
     const account = useAldineAccountStore();
     account.status = { state: "signed-out" };
-    await expectGroups(["Aldine 账户"]);
+    await expectGroups(["Aldine 账户", "偏好设置"]);
 
     account.status = { state: "signed-in" };
     account.usageProblem = null;
-    await expectGroups(["Aldine 账户", "套餐", "用量包", "可用模型"]);
+    await expectGroups([
+      "Aldine 账户",
+      "套餐",
+      "用量包",
+      "可用模型",
+      "偏好设置",
+    ]);
 
     // An Octavo that tells no credits sells none.
     account.usage = { plan: "free", windows: [], subscription: null };
-    await expectGroups(["Aldine 账户", "套餐", "可用模型"]);
+    await expectGroups(["Aldine 账户", "套餐", "可用模型", "偏好设置"]);
 
     useModelsStore().catalog = {
       hasRetiredOctavoKey: true,
@@ -452,7 +459,7 @@ describe("PinePreferencesDialog", () => {
       imageSelection: null,
       videoSelection: null,
     } as unknown as PineModelCatalog;
-    await expectGroups(["Aldine 账户", "套餐", "可用模型", "密钥"]);
+    await expectGroups(["Aldine 账户", "套餐", "可用模型", "偏好设置", "密钥"]);
     wrapper.unmount();
   });
 

@@ -279,6 +279,9 @@ async function handleRequest(request: AgentWorkerRequest): Promise<void> {
     case "runtime:prepare-octavo":
       result = await runtime.prepareOctavo();
       break;
+    case "runtime:set-connection-reports":
+      result = await runtime.setConnectionReports(request.file);
+      break;
     case "runtime:set-octavo-usage":
       result = runtime.setOctavoUsage(request.usage);
       break;

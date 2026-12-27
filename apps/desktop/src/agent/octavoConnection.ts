@@ -2,6 +2,7 @@ import { setImmediate } from "node:timers/promises";
 import type { Fetch } from "@pine/tessera-client";
 import { Agent, fetch, type Dispatcher } from "undici";
 import { AddressRace, type AddressRaceOptions } from "./addressRace";
+import type { ConnectionReports } from "./connectionReports";
 import { networkProxyRoute, type NetworkProxyRoute } from "./networkProxy";
 
 /** How long an unused connection stays open. Node closes its own after 4 s. */
@@ -26,6 +27,13 @@ const SPARE_ADDRESSES: Readonly<
   },
 };
 
+export interface OctavoConnectionOptions {
+  now?: () => number;
+  resolve?: AddressRaceOptions["resolve"];
+  /** The reports to count connections for, undefined while they are off. */
+  reports?: () => ConnectionReports | undefined;
+}
+
 /** Octavo answers errors in JSON; a page comes from something before it. */
 function isFromOctavo(response: { status: number; headers: Headers }): boolean {
   return (
@@ -47,15 +55,21 @@ export class OctavoConnection {
   private probing: Promise<void> | undefined;
   private readonly addresses: AddressRace;
 
+  private readonly now: () => number;
+
   constructor(
     private readonly octavoUrl: string,
-    private readonly now: () => number = Date.now,
-    resolve?: AddressRaceOptions["resolve"],
+    { now = Date.now, resolve, reports }: OctavoConnectionOptions = {},
   ) {
+    this.now = now;
     this.addresses = new AddressRace({
       ...SPARE_ADDRESSES[new URL(octavoUrl).hostname],
       now,
       resolve,
+      observer: () => {
+        const current = reports?.();
+        return current?.covers(octavoUrl) ? current : undefined;
+      },
     });
   }
 

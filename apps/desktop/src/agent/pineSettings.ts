@@ -59,6 +59,8 @@ export interface PineAgentSettings {
   attentionNotificationsEnabled?: boolean;
   /** Settings › General › System › Proxy; absent follows the system. */
   networkProxy?: PineNetworkProxySettings;
+  /** Settings › Octavo › Share anonymous analytics data; absent is on. */
+  connectionReportsEnabled?: boolean;
   quickComposerEnabled?: boolean;
   runInBackground?: boolean;
   /** Desktop only: keep the computer awake while remote control is on; absent until migrated. */
@@ -287,6 +289,9 @@ export async function readPineAgentSettings(
           }
         : {}),
       ...(networkProxy ? { networkProxy } : {}),
+      ...(typeof settings.connectionReportsEnabled === "boolean"
+        ? { connectionReportsEnabled: settings.connectionReportsEnabled }
+        : {}),
       ...(typeof settings.quickComposerEnabled === "boolean"
         ? { quickComposerEnabled: settings.quickComposerEnabled }
         : {}),
@@ -465,6 +470,13 @@ export async function writeNetworkProxySettings(
   networkProxy: PineNetworkProxySettings,
 ): Promise<void> {
   await writePineAgentSettings(agentDir, { networkProxy });
+}
+
+export async function writeConnectionReportsEnabled(
+  agentDir: string,
+  connectionReportsEnabled: boolean,
+): Promise<void> {
+  await writePineAgentSettings(agentDir, { connectionReportsEnabled });
 }
 
 export async function writeQuickComposerEnabled(

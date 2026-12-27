@@ -11,6 +11,49 @@ const SPARES_FRESH_FOR_MS = 10 * 60_000;
 /** More than anyone needs; keeps a wrong DNS answer from adding many tries. */
 const MAX_NAMED_SPARES = 8;
 
+/** An address that takes longer than this for a handshake counts as silent. */
+export const ANSWERS_WITHIN_MS = 5_000;
+/** Longer than any attempt can last, so the computer slept in between. */
+const LONGEST_ATTEMPT_MS = 15_000;
+/** This computer had no way to go there, which says nothing of the address. */
+const LOCAL_FAILURES: ReadonlySet<string | undefined> = new Set([
+  "EADDRNOTAVAIL",
+  "EHOSTUNREACH",
+  "EMFILE",
+  "ENETDOWN",
+  "ENETUNREACH",
+  "ENFILE",
+  "ENOBUFS",
+]);
+
+/** How a connection to one address went. */
+export interface AddressAttempt {
+  address: string;
+  /** How long it took to be ready; absent when it failed. */
+  ms?: number;
+}
+
+/** Hears how the addresses did. */
+export interface AddressRaceObserver {
+  /** Whether attempts at these are worth following to their end. */
+  follows(addresses: readonly string[]): boolean;
+  /** `connectedTo` is given when a connection was just made there. */
+  add(attempts: readonly AddressAttempt[], connectedTo?: string): void;
+}
+
+/** Undefined when the attempt says nothing about the address. */
+export function attemptOf(
+  address: string,
+  tookMs: number,
+  error?: Error | null,
+): AddressAttempt | undefined {
+  if (tookMs < 0 || tookMs > LONGEST_ATTEMPT_MS) return undefined;
+  if (!error) return { address, ms: tookMs };
+  return LOCAL_FAILURES.has((error as NodeJS.ErrnoException).code)
+    ? undefined
+    : { address };
+}
+
 interface Address {
   address: string;
   family: number;
@@ -28,6 +71,8 @@ export interface AddressRaceOptions {
   resolve?: (hostname: string) => Promise<Address[]>;
   now?: () => number;
   connectorFor?: (address: string) => buildConnector.connector;
+  /** Asked for each connection, as it can come and go. */
+  observer?: () => AddressRaceObserver | undefined;
 }
 
 /** Families take turns, so that a broken IPv6 costs one head start only. */
@@ -40,7 +85,8 @@ function alternateFamilies(addresses: readonly Address[]): string[] {
     .map((each) => each.address);
 }
 
-function connectorFor(address: string): buildConnector.connector {
+/** Connects to this address, whatever DNS says about the host. */
+export function connectorFor(address: string): buildConnector.connector {
   const family = address.includes(":") ? 6 : 4;
   return buildConnector({
     allowH2: false,
@@ -73,6 +119,7 @@ export class AddressRace {
   private readonly resolve: (hostname: string) => Promise<Address[]>;
   private readonly now: () => number;
   private readonly newConnector: (address: string) => buildConnector.connector;
+  private readonly observer: () => AddressRaceObserver | undefined;
 
   constructor(options: AddressRaceOptions = {}) {
     this.spareHost = options.spareHost;
@@ -81,6 +128,7 @@ export class AddressRace {
       options.resolve ?? ((hostname) => lookup(hostname, { all: true }));
     this.now = options.now ?? Date.now;
     this.newConnector = options.connectorFor ?? connectorFor;
+    this.observer = options.observer ?? (() => undefined);
   }
 
   /** For undici's `connect` option. */
@@ -160,14 +208,45 @@ export class AddressRace {
     let firstError: Error | undefined;
     let done = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const observer = this.observer();
+    const isFollowed = observer?.follows(addresses) ?? false;
+    const startedAt = new Map<string, number>();
+    /** Failures count only once another address answers: else it is the network. */
+    const attempts: AddressAttempt[] = [];
+    const note = (address: string, error?: Error | null): void => {
+      if (!isFollowed) return;
+      const took = this.now() - (startedAt.get(address) ?? 0);
+      const attempt = attemptOf(address, took, error);
+      if (!attempt) return;
+      if (done) observer?.add([attempt]);
+      else attempts.push(attempt);
+    };
+    /**
+     * Another address was faster. That alone is no failure, so an attempt
+     * that is followed goes on until it is ready or clearly gets no answer.
+     */
+    const letGo = (address: string, socket: Socket): void => {
+      if (!isFollowed) {
+        socket.destroy();
+        return;
+      }
+      const took = this.now() - (startedAt.get(address) ?? 0);
+      setTimeout(() => {
+        if (!sockets.delete(address)) return;
+        note(address, new Error("No answer in time."));
+        socket.destroy();
+      }, ANSWERS_WITHIN_MS - took).unref();
+    };
 
     const startNext = (): void => {
       clearTimeout(timer);
       const address = waiting.shift();
       if (address === undefined) return;
+      startedAt.set(address, this.now());
       // The connector returns its socket, which the types leave out.
       const socket = this.connectorFor(address)(options, (error, connected) => {
-        sockets.delete(address);
+        const isWaitedFor = sockets.delete(address);
+        if (isWaitedFor) note(address, error);
         if (done) {
           connected?.destroy();
           return;
@@ -186,12 +265,13 @@ export class AddressRace {
         clearTimeout(timer);
         // Those that had a head start and are still not ready.
         for (const [slower, other] of sockets) {
-          other.destroy();
+          letGo(slower, other);
           this.avoided.set(slower, this.now());
         }
         this.best = address;
         this.avoided.delete(address);
         callback(null, connected);
+        if (isFollowed) observer?.add(attempts, address);
       }) as unknown as Socket;
       sockets.set(address, socket);
       if (waiting.length > 0) timer = setTimeout(startNext, HEAD_START_MS);

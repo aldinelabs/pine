@@ -754,6 +754,14 @@ export default {
       loadFailed: "Unable to load the proxy settings",
       saveFailed: "Unable to save the proxy settings",
     },
+    connectionReports: {
+      group: "Preferences",
+      title: "Share anonymous analytics data",
+      description:
+        "At most once a day, tells Octavo which of its addresses this computer could reach and how fast, so Octavo can pick addresses that work better. No account or conversation data is sent. Octavo reads your province and carrier from the connection and does not store your IP address. Connections through a proxy are not counted.",
+      loadFailed: "Unable to load the analytics data setting",
+      saveFailed: "Unable to save the analytics data setting",
+    },
     quickComposer: "Quick composer",
     quickComposerDescription:
       "Press {shortcut} in any app to start a new conversation from a floating composer.",

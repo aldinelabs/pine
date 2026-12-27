@@ -89,6 +89,8 @@ export const SETTINGS_INDEX: readonly SettingsIndexEntry[] = [
   ),
   entry("general", "diagnosticLogging", "diagnosticLoggingDescription"),
 
+  entry("octavo", "connectionReports.title", "connectionReports.description"),
+
   entry("appearance", "appearance", "themeSystem", "themeLight", "themeDark"),
   entry("appearance", "defaultColorTheme", "defaultColorThemeDescription"),
   entry("appearance", "composerGlow", "composerGlowDescription"),

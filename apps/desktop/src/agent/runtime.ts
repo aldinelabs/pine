@@ -416,6 +416,7 @@ import type { WebServiceCredential } from "../shared/webService";
 import { effectiveDecisionsSettings } from "../shared/decisionsModel";
 import type { OctavoAccountAccess, OctavoAccountModel } from "./octavoAccount";
 import { PINE_VERSION } from "./clientIdentity";
+import { ConnectionReports } from "./connectionReports";
 import { OctavoConnection } from "./octavoConnection";
 import {
   OctavoPlan,
@@ -584,6 +585,8 @@ export class PineAgentRuntime {
   >();
   /** Set while an Aldine Account is signed in. */
   private octavoAccount: OctavoAccountAccess | undefined;
+  /** Undefined while the user has them off. */
+  private connectionReports: ConnectionReports | undefined;
   private octavoPlans = octavoPlanFacts();
   private readonly titleGenerationAttempts = new Set<string>();
   /**
@@ -3412,7 +3415,9 @@ export class PineAgentRuntime {
         ? {
             ...account,
             accessToken: requestAccessToken,
-            connection: new OctavoConnection(account.octavoUrl),
+            connection: new OctavoConnection(account.octavoUrl, {
+              reports: () => this.connectionReports,
+            }),
             version: PINE_VERSION,
             ...(onOctavoNotice ? { onNotice: onOctavoNotice } : {}),
           }
@@ -3429,6 +3434,17 @@ export class PineAgentRuntime {
     }
     for (const live of this.liveSessions.values()) this.syncActiveTools(live);
     await this.modelService.setOctavoAccount(this.octavoAccount);
+    return { updated: true };
+  }
+
+  /** With a file, counts how Octavo's addresses do; without one, no more. */
+  async setConnectionReports(
+    file: string | undefined,
+  ): Promise<{ updated: boolean }> {
+    const previous = this.connectionReports;
+    this.connectionReports = undefined;
+    await previous?.stop();
+    if (file) this.connectionReports = new ConnectionReports(file);
     return { updated: true };
   }
 

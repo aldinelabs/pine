@@ -8,6 +8,7 @@ import {
   writeCompletionSignalMode,
   writeContextCompactionRoute,
   writeContextCompactionStrategy,
+  writeConnectionReportsEnabled,
   writeDiagnosticLoggingEnabled,
   writeNetworkProxySettings,
   writePiProvidersSetting,
@@ -21,6 +22,12 @@ import {
   isNetworkProxySettings,
   type PineNetworkProxySettings,
 } from "../../../shared/networkProxy";
+import {
+  DEFAULT_CONNECTION_REPORTS_ENABLED,
+  GET_CONNECTION_REPORTS_CHANNEL,
+  SET_CONNECTION_REPORTS_CHANNEL,
+  type SetConnectionReportsResult,
+} from "../../../shared/connectionReports";
 import {
   GET_PI_PROVIDERS_CHANNEL,
   SET_PI_PROVIDERS_CHANNEL,
@@ -331,6 +338,24 @@ export function registerSettingsRequests(core: PineCore): void {
       await core.applyNetworkProxy(next);
       await writeNetworkProxySettings(core.agentDirectory, next);
       return next;
+    },
+  );
+
+  core.handle(
+    GET_CONNECTION_REPORTS_CHANNEL,
+    async (): Promise<boolean> =>
+      (await settings()).connectionReportsEnabled ??
+      DEFAULT_CONNECTION_REPORTS_ENABLED,
+  );
+
+  core.handle(
+    SET_CONNECTION_REPORTS_CHANNEL,
+    async (_context, request: unknown): Promise<SetConnectionReportsResult> => {
+      const { enabled } = z.object({ enabled: z.boolean() }).parse(request);
+      // Saved first: a refusal must hold even if the agent cannot be told.
+      await writeConnectionReportsEnabled(core.agentDirectory, enabled);
+      await core.applyConnectionReports(enabled);
+      return { enabled };
     },
   );
 
