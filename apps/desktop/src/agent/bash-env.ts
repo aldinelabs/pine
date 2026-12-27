@@ -5,7 +5,7 @@ import path from "node:path";
 import { getPowerShellConfig } from "@earendil-works/pi-coding-agent";
 import {
   findPinePowerShell,
-  isStorePowerShell,
+  isPersonalPowerShell,
   sharedPowerShell7,
 } from "./pinePowerShell";
 
@@ -268,13 +268,13 @@ export function findPowerShell(
   let installed: string;
   try {
     installed = findInstalled();
-    if (isStorePowerShell(installed)) installed = findShared() ?? installed;
+    if (isPersonalPowerShell(installed)) installed = findShared() ?? installed;
   } catch (error) {
     const own = findOwn();
     if (own) return own;
     throw error;
   }
-  return isWindowsPowerShell(installed) || isStorePowerShell(installed)
+  return isWindowsPowerShell(installed) || isPersonalPowerShell(installed)
     ? (findOwn() ?? installed)
     : installed;
 }

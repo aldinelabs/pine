@@ -1,4 +1,5 @@
 import { existsSync, readdirSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { compareVersions, isValidVersion } from "../shared/semver";
 
@@ -98,12 +99,22 @@ export function pinePowerShellRuntimePaths(
 }
 
 /**
- * Whether this PowerShell 7 came as a Store package, which winget also
- * installs. Windows registers those for one user, so the sandbox account
- * cannot start them.
+ * Whether this PowerShell 7 is one user's alone, so that the sandbox account
+ * cannot start it: a Store package, which winget also installs and Windows
+ * registers for one user, or one in the user's own folder, as from scoop.
  */
-export function isStorePowerShell(executable: string): boolean {
-  return executable.toLowerCase().split(/[\\/]/).includes("windowsapps");
+export function isPersonalPowerShell(
+  executable: string,
+  home: string = os.homedir(),
+): boolean {
+  if (executable.toLowerCase().split(/[\\/]/).includes("windowsapps"))
+    return true;
+  const fromHome = path.win32.relative(home, executable);
+  return (
+    fromHome !== "" &&
+    !path.win32.isAbsolute(fromHome) &&
+    fromHome.split("\\")[0] !== ".."
+  );
 }
 
 /** Where the installers for all users put PowerShell 7. */

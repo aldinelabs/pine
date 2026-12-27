@@ -10,6 +10,7 @@ import {
 } from "../native-powershell";
 import {
   findPinePowerShell,
+  isPersonalPowerShell,
   PINE_POWERSHELL,
   pinePowerShellExecutable,
   pinePowerShellRuntimePaths,
@@ -100,6 +101,20 @@ describe("choosing a PowerShell", () => {
     expect(pick(undefined, windows)).toBe(windows);
     // Commands outside the sandbox can still run it.
     expect(pick()).toBe(store);
+  });
+
+  it.each([
+    [String.raw`C:\Users\me\scoop\shims\pwsh.exe`, true],
+    [String.raw`c:\users\ME\scoop\apps\pwsh\current\pwsh.exe`, true],
+    [String.raw`C:\Users\me\.dotnet\tools\pwsh.exe`, true],
+    [String.raw`C:\Users\meredith\pwsh.exe`, false],
+    [String.raw`C:\ProgramData\scoop\shims\pwsh.exe`, false],
+    [String.raw`D:\PowerShell\pwsh.exe`, false],
+    [installed7, false],
+  ])("knows whether %s is one user's alone: %s", (executable, personal) => {
+    expect(isPersonalPowerShell(executable, String.raw`C:\Users\me`)).toBe(
+      personal,
+    );
   });
 
   it("stays the same for a session until its program is gone", async () => {

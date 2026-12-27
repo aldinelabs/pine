@@ -27,7 +27,7 @@ Every release section here has a matching section in the Chinese changelog.
 ### Fixed
 
 - Live context heard only the left channel of stereo audio, so sound that was only on the right had no text. Both channels are now transcribed.
-- On Windows, all of the agent’s ordinary commands failed when PowerShell 7 had been installed from the Microsoft Store or with winget. Pine now uses its own copy of PowerShell 7 instead, and the version built into Windows until that has been downloaded.
+- On Windows, all of the agent’s ordinary commands failed when PowerShell 7 had been installed from the Microsoft Store or with winget or scoop. Pine now uses its own copy of PowerShell 7 instead, and the version built into Windows until that has been downloaded.
 
 ## [0.43.4] - 2026-12-27
 

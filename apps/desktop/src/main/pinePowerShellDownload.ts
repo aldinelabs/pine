@@ -4,7 +4,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import {
   findPinePowerShellVersion,
-  isStorePowerShell,
+  isPersonalPowerShell,
   pinePowerShellExecutable,
   sharedPowerShell7,
   type PinePowerShellRelease,
@@ -55,7 +55,7 @@ export async function hasInstalledPowerShell7(
       windowsHide: true,
     });
     const [first] = stdout.trim().split(/\r?\n/);
-    if (first && !isStorePowerShell(first) && (await exists(first)))
+    if (first && !isPersonalPowerShell(first) && (await exists(first)))
       return true;
   } catch {
     // `where` fails when it finds nothing.

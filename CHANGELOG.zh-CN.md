@@ -26,7 +26,7 @@ English version: [CHANGELOG.md](./CHANGELOG.md).
 ### 修复
 
 - 实时上下文转写立体声音频时只听左声道，只出现在右声道里的声音没有文字。现在两个声道都会转写。
-- 在 Windows 上，如果 PowerShell 7 是从 Microsoft Store 或用 winget 安装的，智能体的普通命令会全部失败。现在 Pine 会改用自己的那份 PowerShell 7，下载好之前使用系统自带的版本。
+- 在 Windows 上，如果 PowerShell 7 是从 Microsoft Store 或用 winget、scoop 安装的，智能体的普通命令会全部失败。现在 Pine 会改用自己的那份 PowerShell 7，下载好之前使用系统自带的版本。
 
 ## [0.43.4] - 2026-12-27
 
