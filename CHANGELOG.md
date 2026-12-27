@@ -9,6 +9,8 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.43.4] - 2026-12-27
+
 ### Changed
 
 - **Calmer when the network drops**: while Pine retries a broken connection, the conversation shows one plain “Network problem. Retrying (attempt 1 of 3)…” note, which goes once the reply comes through. A red error appears only when all retries fail, and says what to do.
