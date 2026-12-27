@@ -14,9 +14,16 @@ const PROBE_TIMEOUT_MS = 1_500;
 /**
  * More of Cloudflare's addresses, any of which serves Octavo. From mainland
  * China one of the two that DNS names cannot be reached from some networks.
+ * The records under `spareHost` list the ones that work now; the addresses
+ * here are for when DNS does not answer.
  */
-const SPARE_ADDRESSES: Readonly<Record<string, readonly string[]>> = {
-  "octavo.aldinelabs.com": ["104.26.1.1", "104.21.64.1", "172.66.40.10"],
+const SPARE_ADDRESSES: Readonly<
+  Record<string, Pick<AddressRaceOptions, "spareHost" | "spares">>
+> = {
+  "octavo.aldinelabs.com": {
+    spareHost: "spare.octavo.aldinelabs.com",
+    spares: ["104.26.1.1", "104.21.64.1", "172.66.40.10"],
+  },
 };
 
 /** Octavo answers errors in JSON; a page comes from something before it. */
@@ -46,7 +53,7 @@ export class OctavoConnection {
     resolve?: AddressRaceOptions["resolve"],
   ) {
     this.addresses = new AddressRace({
-      spares: SPARE_ADDRESSES[new URL(octavoUrl).hostname],
+      ...SPARE_ADDRESSES[new URL(octavoUrl).hostname],
       now,
       resolve,
     });

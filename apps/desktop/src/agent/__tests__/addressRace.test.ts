@@ -131,3 +131,55 @@ it("lets address families take turns", async () => {
   );
   expect(tried).toEqual(["six1", "four", "six2"]);
 });
+
+/** DNS that lists `c` under the spare host, after a while. */
+const withSpareHost = (listed: () => string[], after = 0) => {
+  const asked: string[] = [];
+  const resolve = async (hostname: string) => {
+    asked.push(hostname);
+    if (hostname !== "spare.test") return [{ address: "a", family: 4 }];
+    await new Promise((done) => setTimeout(done, after));
+    return listed().map((address) => ({ address, family: 4 }));
+  };
+  return {
+    asked,
+    options: { resolve, spareHost: "spare.test", spares: ["z"] },
+  };
+};
+
+it("tries what DNS lists as spares before those it knows itself", async () => {
+  addresses = { z: { ready: 10 } };
+  const { options } = withSpareHost(() => ["c", "d"]);
+  expect(await connect(race(options))).toBe("z");
+  expect(tried).toEqual(["a", "c", "d", "z"]);
+});
+
+it("hears of new spares without a restart, and asks only now and then", async () => {
+  let now = 0;
+  let listed = ["c"];
+  addresses = { a: { ready: 10 } };
+  const { asked, options } = withSpareHost(() => listed);
+  const from = race({ ...options, now: () => now });
+  await connect(from);
+  await connect(from);
+  expect(asked.filter((host) => host === "spare.test")).toHaveLength(1);
+  listed = ["d"];
+  now += 11 * 60_000;
+  await connect(from);
+  addresses = { d: { ready: 10 } };
+  expect(await connect(from)).toBe("d");
+});
+
+it("does not wait long for the spares, nor need them", async () => {
+  addresses = { a: { ready: 10 } };
+  const { options } = withSpareHost(() => ["c"], 60_000);
+  expect(await connect(race(options))).toBe("a");
+  const failing = {
+    ...options,
+    resolve: (hostname: string) =>
+      hostname === "spare.test"
+        ? Promise.reject(new Error("not found"))
+        : Promise.resolve([{ address: "a", family: 4 }]),
+  };
+  expect(await connect(race(failing))).toBe("a");
+});

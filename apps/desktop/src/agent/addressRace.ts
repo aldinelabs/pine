@@ -6,6 +6,10 @@ import { buildConnector } from "undici";
 const HEAD_START_MS = 400;
 /** How long an address that failed is tried after all others. */
 const AVOID_FOR_MS = 10 * 60_000;
+/** How long the addresses under the spare host stand before another look. */
+const SPARES_FRESH_FOR_MS = 10 * 60_000;
+/** More than anyone needs; keeps a wrong DNS answer from adding many tries. */
+const MAX_NAMED_SPARES = 8;
 
 interface Address {
   address: string;
@@ -13,7 +17,13 @@ interface Address {
 }
 
 export interface AddressRaceOptions {
-  /** Addresses that serve the same host, tried after those DNS names. */
+  /**
+   * A host whose DNS records list more addresses that serve the same host.
+   * They can change without a new Pine, and reading them needs no connection
+   * to the host itself.
+   */
+  spareHost?: string;
+  /** More of the same that Pine knows by itself, tried last. */
   spares?: readonly string[];
   resolve?: (hostname: string) => Promise<Address[]>;
   now?: () => number;
@@ -54,12 +64,18 @@ export class AddressRace {
   /** Addresses that failed, and when. */
   private readonly avoided = new Map<string, number>();
   private readonly connectors = new Map<string, buildConnector.connector>();
+  private readonly spareHost: string | undefined;
   private readonly spares: readonly string[];
+  /** What DNS last listed under the spare host, and when it was asked. */
+  private namedSpares: readonly string[] = [];
+  private sparesAskedAt = -Infinity;
+  private askingSpares: Promise<void> | undefined;
   private readonly resolve: (hostname: string) => Promise<Address[]>;
   private readonly now: () => number;
   private readonly newConnector: (address: string) => buildConnector.connector;
 
   constructor(options: AddressRaceOptions = {}) {
+    this.spareHost = options.spareHost;
     this.spares = options.spares ?? [];
     this.resolve =
       options.resolve ?? ((hostname) => lookup(hostname, { all: true }));
@@ -84,13 +100,27 @@ export class AddressRace {
 
   private async candidates(hostname: string): Promise<string[]> {
     let named: string[] = [];
+    const spares = this.lookUpSpares();
     try {
       named = alternateFamilies(await this.resolve(hostname));
     } catch (error) {
-      if (this.spares.length === 0) throw error;
+      if (!this.spareHost && this.spares.length === 0) throw error;
+      await spares;
+      if (this.namedSpares.length + this.spares.length === 0) throw error;
     }
+    // Only a first connection has to wait for them, and not for long.
+    if (!this.best && this.namedSpares.length === 0)
+      await Promise.race([
+        spares,
+        new Promise((resolve) => setTimeout(resolve, HEAD_START_MS)),
+      ]);
     const all = [
-      ...new Set([...(this.best ? [this.best] : []), ...named, ...this.spares]),
+      ...new Set([
+        ...(this.best ? [this.best] : []),
+        ...named,
+        ...this.namedSpares,
+        ...this.spares,
+      ]),
     ];
     const isAvoided = (address: string) =>
       this.now() - (this.avoided.get(address) ?? -Infinity) < AVOID_FOR_MS;
@@ -98,6 +128,26 @@ export class AddressRace {
       ...all.filter((address) => !isAvoided(address)),
       ...all.filter(isAvoided),
     ];
+  }
+
+  /** Asks at most once at a time, and keeps the last answer when none comes. */
+  private lookUpSpares(): Promise<void> {
+    const { spareHost } = this;
+    if (!spareHost || this.now() - this.sparesAskedAt < SPARES_FRESH_FOR_MS)
+      return this.askingSpares ?? Promise.resolve();
+    this.sparesAskedAt = this.now();
+    this.askingSpares = this.resolve(spareHost)
+      .then((addresses) => {
+        this.namedSpares = alternateFamilies(addresses).slice(
+          0,
+          MAX_NAMED_SPARES,
+        );
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        this.askingSpares = undefined;
+      });
+    return this.askingSpares;
   }
 
   private race(
