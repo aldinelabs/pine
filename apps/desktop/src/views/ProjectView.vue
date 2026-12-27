@@ -39,6 +39,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { isTemporaryWorkspace } from "@/shared/projects";
+import { fontScale, scaledPx } from "@/lib/fontScale";
 import { SIDEBAR_WIDTH } from "@/shared/window";
 import { WORKBENCH_MIN_CONVERSATION_WIDTH } from "@/shared/workbench";
 import { useBackgroundTasksStore } from "@/stores/backgroundTasks";
@@ -159,7 +160,7 @@ const { isResizing: isWorkbenchWindowResizing } = useWorkbenchWindowResize(
 function measureWorkbenchRoom(windowWidth = window.innerWidth): void {
   workbench.setWidthRoom(
     windowWidth -
-      (sidebar.open ? SIDEBAR_WIDTH : 0) -
+      (sidebar.open ? scaledPx(SIDEBAR_WIDTH) : 0) -
       WORKBENCH_MIN_CONVERSATION_WIDTH,
   );
 }
@@ -168,7 +169,12 @@ function fitWorkbench(): void {
     measureWorkbenchRoom();
 }
 watch(
-  [frozenResize.isResizing, isWorkbenchWindowResizing, () => sidebar.open],
+  [
+    frozenResize.isResizing,
+    isWorkbenchWindowResizing,
+    () => sidebar.open,
+    fontScale,
+  ],
   fitWorkbench,
   { immediate: true },
 );
@@ -261,7 +267,13 @@ const isWorkbenchOnWindowEdge = ref(false);
 async function setSidebarOpen(open: boolean): Promise<void> {
   if (frozenResize.isResizing.value || open === sidebar.open) return;
   const resized = await frozenResize.run(
-    { kind: "toggle-sidebar", open },
+    {
+      kind: "toggle-sidebar",
+      open,
+      ...(fontScale.value !== 1 && {
+        sidebarWidth: Math.round(scaledPx(SIDEBAR_WIDTH)),
+      }),
+    },
     {
       beforeCommit: (delta) => {
         freezeInset();

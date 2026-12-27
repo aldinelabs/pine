@@ -799,6 +799,11 @@ export default {
       "'모델'은 현재 모델이 요약을 작성하게 합니다. '시맨틱 알고리즘'은 모델을 호출하지 않고 대화에서 목표, 파일 변경, 커밋, 간단한 기록을 추출하므로 압축이 더 빠르고 토큰도 사용하지 않습니다.",
     contextCompactionRouteModel: "모델",
     contextCompactionRouteSemantic: "시맨틱 알고리즘(베타)",
+    fontSize: "글꼴 크기",
+    fontSizeDescription:
+      "Pine 전체의 텍스트, 컨트롤, 간격을 함께 조절하며 열려 있는 모든 창에 적용됩니다",
+    fontSizeDefault: "{size}%(기본값)",
+    fontSizeOption: "{size}%",
     monetFont: "Monet 글꼴",
     monetFontDescription:
       "답변, 세션 제목, 머리글을 세리프 읽기 글꼴로 표시합니다.",

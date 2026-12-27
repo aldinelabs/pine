@@ -13,7 +13,7 @@ const strategies = [
 <!-- Two context windows filling up: each empties back to a short summary
      when it reaches its strategy's mark. -->
 <template>
-  <div class="flex w-full max-w-md flex-col gap-4 px-4 text-[11px]">
+  <div class="flex w-full max-w-md flex-col gap-4 px-4 text-[0.6875rem]">
     <div
       v-for="strategy in strategies"
       :key="strategy.label"

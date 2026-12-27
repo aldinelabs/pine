@@ -55,6 +55,7 @@ import RemoteKeepAwakeSettings from "./RemoteKeepAwakeSettings.vue";
 import RemoteControlSettings from "./RemoteControlSettings.vue";
 import WeChatRemoteSettings from "./WeChatRemoteSettings.vue";
 import SettingsSection from "./SettingsSection.vue";
+import FontSizeSlider from "./FontSizeSlider.vue";
 import SettingsMenu, { type SettingsMenuItem } from "./SettingsMenu.vue";
 import {
   searchSettings,
@@ -139,6 +140,7 @@ import {
   isThemePreference,
   useAppearanceStore,
 } from "@/stores/appearance";
+import type { FontSize } from "@/lib/fontScale";
 import { PROJECT_COLOR_THEME_OPTIONS } from "@/lib/projectColorThemes";
 import {
   DEFAULT_ATTENTION_NOTIFICATIONS_ENABLED,
@@ -1127,6 +1129,22 @@ function updateTheme(value: unknown): void {
   appearanceStore.setThemePreference(value);
 }
 
+/** Everything above the setting changes height too; it stays where it was. */
+function updateFontSize(size: FontSize): void {
+  const setting = document.getElementById("pine-font-size-setting");
+  const viewport = setting?.closest<HTMLElement>(
+    '[data-slot="scroll-area-viewport"]',
+  );
+  const offset = () =>
+    setting && viewport
+      ? setting.getBoundingClientRect().top -
+        viewport.getBoundingClientRect().top
+      : 0;
+  const before = offset();
+  appearanceStore.setFontSize(size);
+  if (viewport) viewport.scrollTop += offset() - before;
+}
+
 function updateTranscriptMode(value: unknown): void {
   if (value === "standard" || value === "verbose")
     appearanceStore.setTranscriptMode(value);
@@ -2008,6 +2026,13 @@ defineExpose({ open, sections });
                         </SelectGroup>
                       </SelectContent>
                     </Select>
+                  </Field>
+
+                  <Field>
+                    <FontSizeSlider
+                      :size="appearanceStore.fontSize"
+                      @change="updateFontSize"
+                    />
                   </Field>
 
                   <Field orientation="responsive">

@@ -12,7 +12,9 @@ import { CloudIcon, KeyRoundIcon, LaptopMinimalIcon } from "@lucide/vue";
       >
         <LaptopMinimalIcon class="text-foreground size-6" />
       </div>
-      <span class="text-muted-foreground text-[11px] font-medium">Pine</span>
+      <span class="text-muted-foreground text-[0.6875rem] font-medium"
+        >Pine</span
+      >
     </div>
 
     <div class="flex w-16 flex-col gap-3 sm:w-24">

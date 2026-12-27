@@ -28,12 +28,12 @@ const { t } = useI18n();
       </div>
       <div class="flex gap-1.5">
         <span
-          class="ring-foreground/15 text-muted-foreground rounded-full px-2 py-0.5 text-[10px] font-medium ring-1"
+          class="ring-foreground/15 text-muted-foreground rounded-full px-2 py-0.5 text-[0.625rem] font-medium ring-1"
         >
           {{ t("project.composer.withdrawSteeringLabel") }}
         </span>
         <span
-          class="ring-foreground/15 text-muted-foreground rounded-full px-2 py-0.5 text-[10px] font-medium ring-1"
+          class="ring-foreground/15 text-muted-foreground rounded-full px-2 py-0.5 text-[0.625rem] font-medium ring-1"
         >
           {{ t("project.composer.sendSteeringNowLabel") }}
         </span>

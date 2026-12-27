@@ -92,6 +92,7 @@ export const SETTINGS_INDEX: readonly SettingsIndexEntry[] = [
   entry("octavo", "connectionReports.title", "connectionReports.description"),
 
   entry("appearance", "appearance", "themeSystem", "themeLight", "themeDark"),
+  entry("appearance", "fontSize", "fontSizeDescription"),
   entry("appearance", "defaultColorTheme", "defaultColorThemeDescription"),
   entry("appearance", "composerGlow", "composerGlowDescription"),
   entry("appearance", "sidebarVibrancy", "sidebarVibrancyDescription"),

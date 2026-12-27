@@ -10,6 +10,7 @@ import {
 } from "@/composables/useApprovalModes";
 import { useSessionWheels } from "@/composables/useSessionWheels";
 import { prefersReducedMotion } from "@/lib/animateScroll";
+import { scaledPx } from "@/lib/fontScale";
 import type { PineApprovalMode } from "@/shared/agent";
 import { pineModelKey } from "@/stores/models";
 
@@ -36,11 +37,11 @@ const GAP = 28;
 const effortWidth = computed(() => {
   const context = document.createElement("canvas").getContext("2d");
   if (!context) return 120;
-  context.font = `500 ${EFFORT_FONT_SIZE}px ${getComputedStyle(document.body).fontFamily}`;
+  context.font = `500 ${scaledPx(EFFORT_FONT_SIZE)}px ${getComputedStyle(document.body).fontFamily}`;
   const widths = levels.value.map(
     (level) => context.measureText(t(`models.thinkingLevels.${level}`)).width,
   );
-  return Math.ceil(Math.max(32, ...widths)) + GAP;
+  return Math.ceil(Math.max(scaledPx(32), ...widths)) + scaledPx(GAP);
 });
 const approvalModes = useApprovalModes(() => props.assistant);
 const {
@@ -109,23 +110,26 @@ watch(panel, (open) => {
   if (open === "model") shown.value = reveal.value;
 });
 
-/** Pixels from the edge to the options, and the radius they turn on. */
+/**
+ * Pixels from the edge to the options, and the radius they turn on. These and
+ * the lengths below are for the default font size.
+ */
 const INSET = 40;
 const RADIUS = 216;
 const REM = 16;
 /** Both wheels turn around one centre, beyond the edge. */
 function ring(outward: number, fontSize: number, row: number) {
-  const radius = RADIUS + outward;
+  const radius = scaledPx(RADIUS) + outward;
   return {
-    inset: INSET + outward,
+    inset: scaledPx(INSET) + outward,
     fontSize: fontSize / REM,
     spacing: row / fontSize,
-    tilt: ((row / radius) * 180) / Math.PI,
+    tilt: ((scaledPx(row) / radius) * 180) / Math.PI,
   };
 }
 /** How far the model wheel has made way. */
 const outward = computed(() => shown.value * effortWidth.value);
-const approvalRing = ring(0, 20, 40);
+const approvalRing = computed(() => ring(0, 20, 40));
 const modelRing = computed(() => ring(outward.value, 20, 36));
 const effortRing = computed(() =>
   ring(outward.value - effortWidth.value, EFFORT_FONT_SIZE, 30),
@@ -140,16 +144,16 @@ const BACKDROP_STOPS = Array.from({ length: 11 }, (_, index) => {
 });
 /** Keeps what lies behind from showing through, in the wheels' own shape. */
 function backdrop(side: "left" | "right", outward: number): string {
-  const start = RADIUS + outward + BACKDROP_SOLID;
+  const start = scaledPx(RADIUS + BACKDROP_SOLID) + outward;
   const stops = BACKDROP_STOPS.map(
     ({ share, opacity }) =>
-      `color-mix(in oklab, var(--background) ${(opacity * 100).toFixed(1)}%, transparent) ${start + share * (BACKDROP_REACH - BACKDROP_SOLID)}px`,
+      `color-mix(in oklab, var(--background) ${(opacity * 100).toFixed(1)}%, transparent) ${start + share * scaledPx(BACKDROP_REACH - BACKDROP_SOLID)}px`,
   );
-  return `radial-gradient(circle at ${side === "left" ? `${INSET - RADIUS}px` : `calc(100% + ${RADIUS - INSET}px)`} 50%, ${stops.join(", ")})`;
+  return `radial-gradient(circle at ${side === "left" ? `${scaledPx(INSET - RADIUS)}px` : `calc(100% + ${scaledPx(RADIUS - INSET)}px)`} 50%, ${stops.join(", ")})`;
 }
 const WHEEL_WIDTH = 352;
 /** The wheels' own width; the backdrop beyond it lets the pointer through. */
-const wheelWidth = computed(() => `${WHEEL_WIDTH + outward.value}px`);
+const wheelWidth = computed(() => `${scaledPx(WHEEL_WIDTH) + outward.value}px`);
 const smoothing = instant ? 1 : 90;
 </script>
 
@@ -167,7 +171,7 @@ const smoothing = instant ? 1 : 90;
         data-slot="approval-wheel"
         aria-hidden="true"
         class="session-wheel session-wheel--left pointer-events-none absolute inset-y-0 left-0 max-w-full overflow-hidden"
-        :style="{ width: `${INSET + BACKDROP_REACH}px` }"
+        :style="{ width: `${scaledPx(INSET + BACKDROP_REACH)}px` }"
         @pointerenter="hold(true)"
         @pointerleave="hold(false)"
       >
@@ -179,7 +183,7 @@ const smoothing = instant ? 1 : 90;
           v-slot="{ item, selected }"
           v-model:position="approvalPosition"
           class="pointer-events-auto absolute! inset-y-0 left-0 max-w-full"
-          :style="{ width: `${WHEEL_WIDTH}px` }"
+          :style="{ width: `${scaledPx(WHEEL_WIDTH)}px` }"
           side="left"
           text-color="var(--muted-foreground)"
           active-color="var(--foreground)"
@@ -208,7 +212,7 @@ const smoothing = instant ? 1 : 90;
         data-slot="model-wheel"
         aria-hidden="true"
         class="session-wheel pointer-events-none absolute inset-y-0 right-0 max-w-full overflow-hidden"
-        :style="{ width: `${INSET + BACKDROP_REACH + outward}px` }"
+        :style="{ width: `${scaledPx(INSET + BACKDROP_REACH) + outward}px` }"
         @pointerenter="hold(true)"
         @pointerleave="hold(false)"
       >
@@ -250,7 +254,7 @@ const smoothing = instant ? 1 : 90;
           data-slot="model-wheel-efforts"
           class="pointer-events-auto absolute! inset-y-0 right-0 left-auto!"
           :style="{
-            width: `${effortWidth + INSET}px`,
+            width: `${effortWidth + scaledPx(INSET)}px`,
             opacity: shown,
           }"
           side="right"

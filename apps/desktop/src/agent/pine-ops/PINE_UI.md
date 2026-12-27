@@ -1673,7 +1673,13 @@ the user opens themselves do not pulse.
     update checks and downloads. Commands the agent runs, local MCP servers
     and Amazon Bedrock models are not affected. This computer (localhost) is
     always reached directly.
-  - Appearance: color mode (System, Light, Dark), Pine default color theme
+  - Appearance: color mode (System, Light, Dark), Font size (a slider on
+    its own row with ticks at 85%, 90%, 100%, 110%, 120% and 130%; 100% by
+    default; drag it, click a tick or use the arrow keys; a drag applies when
+    released; scales text together with controls and spacing everywhere in
+    Pine, in every open window;
+    pages shown in file previews keep their own size and have their own
+    zoom), Pine default color theme
     (Neutral unless changed; the palettes are Neutral, Olive, Red, Rose,
     Orange, Green, Blue, Yellow, Violet), Working glow (the light running
     along the composer's border while the agent works; on by default,

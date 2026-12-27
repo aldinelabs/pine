@@ -266,8 +266,12 @@
       var(--session-input-padding-inline)
   );
   --window-titlebar-control-height: 2rem;
-  --window-titlebar-padding-block: 0.75rem;
-  --window-titlebar-leading-offset: 5.5625rem;
+  /* The native window buttons keep their size and place whatever the font
+     size, so the title bar stays 56px tall and starts 89px in. */
+  --window-titlebar-padding-block: calc(
+    (56px - var(--window-titlebar-control-height)) / 2
+  );
+  --window-titlebar-leading-offset: 89px;
   --window-titlebar-leading-extra: 0rem;
   /* Width reserved for the native Windows control overlay. */
   --window-titlebar-controls-width: 3rem;

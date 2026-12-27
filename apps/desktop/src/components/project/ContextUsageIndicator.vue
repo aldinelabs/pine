@@ -21,6 +21,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import CometDial from "@/components/vue-bits/CometDial.vue";
 import { isDeepSeekModel, isDeepSeekPeakTime } from "@/lib/deepseekPeakHours";
+import { scaledPx } from "@/lib/fontScale";
 import { formatTokenCount } from "@/lib/format-token-count";
 import { OCTAVO_ACCOUNT_PROVIDER_ID } from "@/shared/octavo";
 import { useAppearanceStore } from "@/stores/appearance";
@@ -300,8 +301,8 @@ async function compactContext(): Promise<void> {
         <CometDial
           :value="usage?.percent ?? null"
           :decimals="1"
-          :size="132"
-          :thickness="9"
+          :size="scaledPx(132)"
+          :thickness="scaledPx(9)"
           :bounce="0.3"
           :label="t('project.composer.contextUsage.label')"
           :unknown="t('project.composer.contextUsage.unknown')"

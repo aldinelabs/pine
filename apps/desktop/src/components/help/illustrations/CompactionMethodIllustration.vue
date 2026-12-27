@@ -15,7 +15,7 @@ const prose = [88, 72, 94, 60];
 <!-- The same history compacted two ways: the model writes a summary in
      prose; the semantic algorithm picks out goals, files and commits. -->
 <template>
-  <div class="flex w-full max-w-md gap-3 px-4 text-[11px]">
+  <div class="flex w-full max-w-md gap-3 px-4 text-[0.6875rem]">
     <div
       class="bg-background ring-foreground/10 flex flex-1 flex-col gap-2 rounded-2xl p-3 ring-1"
     >

@@ -10,6 +10,7 @@ import {
   resizedBounds,
   deferWidthChange,
   rightEdgeBounds,
+  sidebarWidthChange,
   workbenchWidthChange,
 } from "../windowExpansion";
 
@@ -126,6 +127,14 @@ describe("window layout sizing", () => {
     expect(deferWidthChange(0, false)).toBe(-256);
     expect(deferWidthChange(256, true)).toBe(256);
     expect(deferWidthChange(-256, false)).toBe(-256);
+  });
+
+  it("uses the sidebar's width at a larger font size", () => {
+    expect(sidebarWidthChange(true, 333)).toBe(333);
+    expect(sidebarWidthChange(false, 333)).toBe(-333);
+    expect(deferWidthChange(0, true, 333)).toBe(333);
+    expect(deferWidthChange(333, true, 333)).toBe(333);
+    expect(deferWidthChange(333, false, 333)).toBe(0);
   });
 
   it("gives back the workbench's current width, within its bounds", () => {

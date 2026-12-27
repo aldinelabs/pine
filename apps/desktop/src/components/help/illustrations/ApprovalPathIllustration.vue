@@ -16,7 +16,7 @@ const { t } = useI18n();
      approval model; the decision model screens first and hands only unclear
      calls on to it. -->
 <template>
-  <div class="flex w-full max-w-md flex-col gap-3 px-4 text-[11px]">
+  <div class="flex w-full max-w-md flex-col gap-3 px-4 text-[0.6875rem]">
     <div
       class="bg-background ring-foreground/10 flex flex-col gap-2 rounded-2xl p-3 ring-1"
     >

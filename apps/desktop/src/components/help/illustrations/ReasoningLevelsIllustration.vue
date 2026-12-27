@@ -17,7 +17,7 @@ const levels = ["low", "medium", "high", "xhigh"] as const;
       <span
         v-for="level in levels"
         :key="level"
-        class="text-muted-foreground truncate px-1 text-center text-[11px] font-medium"
+        class="text-muted-foreground truncate px-1 text-center text-[0.6875rem] font-medium"
       >
         {{ t(`models.thinkingLevels.${level}`) }}
       </span>

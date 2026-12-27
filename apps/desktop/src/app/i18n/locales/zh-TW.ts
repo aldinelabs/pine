@@ -748,6 +748,11 @@ export default {
       "大模型會呼叫當前模型撰寫摘要。語義化演算法不呼叫模型，直接從對話中提取目標、檔案改動、提交和簡要記錄，壓縮更快且不消耗 Token。",
     contextCompactionRouteModel: "大模型",
     contextCompactionRouteSemantic: "語義化演算法（Beta）",
+    fontSize: "字體大小",
+    fontSizeDescription:
+      "調整整個 Pine 的文字，控制項和間距隨之縮放，對所有開啟的視窗生效",
+    fontSizeDefault: "{size}%（預設）",
+    fontSizeOption: "{size}%",
     monetFont: "Monet 字體系列",
     monetFontDescription: "以襯線閱讀字體顯示回覆、工作階段標題和標題。",
     invertDocuments: "深色模式下反色文件",

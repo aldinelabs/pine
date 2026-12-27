@@ -2,6 +2,7 @@
 import { useVirtualizer } from "@tanstack/vue-virtual";
 import { computed, ref, shallowRef, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import { fontScale, scaledPx } from "@/lib/fontScale";
 import { cn } from "@/lib/utils";
 import { formatGridCell, type GridCell } from "@/lib/dataGrid";
 import {
@@ -41,7 +42,8 @@ const emit = defineEmits<{
 }>();
 const { t, locale } = useI18n();
 
-const ROW_HEIGHT = 32;
+/** Matches the cells' `leading-8`. */
+const rowHeight = computed(() => scaledPx(32));
 const PAGE_SIZE = 200;
 const MIN_WIDTH = 72;
 const MAX_WIDTH = 320;
@@ -53,10 +55,13 @@ const pages = shallowRef(new Map<number, GridCell[][]>());
 const requested = new Set<number>();
 /** Bumped whenever the data source changes, so stale pages are dropped. */
 let generation = 0;
+/** Column widths at the default font size. */
 const widths = ref<number[]>([]);
 
 const numberWidth = computed(() =>
-  props.rowNumbers ? Math.max(40, String(props.rowCount).length * 8 + 20) : 0,
+  props.rowNumbers
+    ? scaledPx(Math.max(40, String(props.rowCount).length * 8 + 20))
+    : 0,
 );
 const template = computed(() =>
   [
@@ -73,12 +78,14 @@ const totalWidth = computed(
 const virtualizer = useVirtualizer(
   computed(() => ({
     count: props.rowCount,
-    estimateSize: () => ROW_HEIGHT,
+    estimateSize: () => rowHeight.value,
     getItemKey: (index: number) => index,
     getScrollElement: () => scroller.value,
     overscan: 12,
   })),
 );
+// The virtualizer keeps the heights it has read until told otherwise.
+watch(fontScale, () => virtualizer.value.measure(), { flush: "post" });
 const visibleRows = computed(() => virtualizer.value.getVirtualItems());
 
 /** Approximate width in ems; wide (CJK) characters count double. */
@@ -169,7 +176,7 @@ function cell(index: number, column: number) {
 }
 
 function columnWidth(index: number): number {
-  return widths.value[index] ?? MIN_WIDTH * 1.5;
+  return scaledPx(widths.value[index] ?? MIN_WIDTH * 1.5);
 }
 
 function geometry(): DataGridGeometry | undefined {
@@ -187,7 +194,7 @@ function geometry(): DataGridGeometry | undefined {
     scrollTop: element.scrollTop,
     headerHeight: header.value?.offsetHeight ?? 0,
     numberWidth: numberWidth.value,
-    rowHeight: ROW_HEIGHT,
+    rowHeight: rowHeight.value,
     columnWidths: props.columns.map((_, index) => columnWidth(index)),
   };
 }
@@ -230,7 +237,7 @@ async function revealCells(cells: AnnotationCells): Promise<void> {
   if (target) scroller.value?.scrollTo(target);
 }
 
-watch(widths, () => emit("viewChange"), { flush: "post" });
+watch([widths, fontScale], () => emit("viewChange"), { flush: "post" });
 
 defineExpose({ cellSelection, cellRects, revealCells });
 </script>
@@ -288,7 +295,7 @@ defineExpose({ cellSelection, cellRects, revealCells });
           class="absolute inset-x-0 grid border-b border-border/60 hover:bg-muted/50 active:bg-muted/50"
           :style="{
             gridTemplateColumns: template,
-            height: `${ROW_HEIGHT}px`,
+            height: `${rowHeight}px`,
             transform: `translateY(${item.start}px)`,
           }"
         >

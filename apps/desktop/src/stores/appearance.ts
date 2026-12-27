@@ -1,6 +1,7 @@
 import { isDesktopClient } from "@/lib/clientRuntime";
 import {
   COMPOSER_GLOW_PREFERENCE_KEY,
+  FONT_SIZE_PREFERENCE_KEY,
   HELP_GUIDES_PREFERENCE_KEY,
   REPLY_SUGGESTIONS_PREFERENCE_KEY,
   REPLY_SUGGESTION_STYLE_PREFERENCE_KEY,
@@ -18,6 +19,12 @@ import {
   preferenceStorage,
   subscribePreference,
 } from "@/lib/preferenceStorage";
+import {
+  applyFontSize,
+  DEFAULT_FONT_SIZE,
+  parseFontSize,
+  type FontSize,
+} from "@/lib/fontScale";
 import { useUserProfileStore } from "@/stores/userProfile";
 
 export const THEME_PREFERENCE_STORAGE_KEY = "pine.theme-preference";
@@ -43,6 +50,7 @@ export const REPLY_SUGGESTION_STYLE_STORAGE_KEY =
 export const HELP_GUIDES_STORAGE_KEY = HELP_GUIDES_PREFERENCE_KEY;
 export const SHOW_COST_STORAGE_KEY = SHOW_COST_PREFERENCE_KEY;
 export const TRANSCRIPT_MODE_STORAGE_KEY = TRANSCRIPT_MODE_PREFERENCE_KEY;
+export const FONT_SIZE_STORAGE_KEY = FONT_SIZE_PREFERENCE_KEY;
 
 /**
  * How the transcript shows the agent's work. Verbose shows every thinking
@@ -206,6 +214,14 @@ function readStoredTranscriptMode(): TranscriptMode {
   }
 }
 
+function readStoredFontSize(): FontSize {
+  try {
+    return parseFontSize(preferenceStorage.getItem(FONT_SIZE_STORAGE_KEY));
+  } catch {
+    return DEFAULT_FONT_SIZE;
+  }
+}
+
 /** Reply suggestions are on unless the user turned them off. */
 function readStoredReplySuggestions(): boolean {
   try {
@@ -244,6 +260,7 @@ export const useAppearanceStore = defineStore("appearance", () => {
   const replySuggestionStyle = ref(readStoredReplySuggestionStyle());
   const showCost = ref(readStoredShowCost());
   const transcriptMode = ref<TranscriptMode>(readStoredTranscriptMode());
+  const fontSize = ref<FontSize>(readStoredFontSize());
   /** Whether previews that can invert their pages start inverted. */
   const invertsDocuments = computed(
     () => invertDocuments.value && colorScheme.value === "dark",
@@ -307,6 +324,7 @@ export const useAppearanceStore = defineStore("appearance", () => {
     mediaQuery.addEventListener("change", handleSystemColorSchemeChange);
     applyColorScheme();
     applyReadingFont();
+    applyFontSize(fontSize.value);
     followMonetMode();
     // Follows a change made in another window (or browser tab) right away.
     subscribePreference(COMPOSER_GLOW_STORAGE_KEY, (value) => {
@@ -326,6 +344,10 @@ export const useAppearanceStore = defineStore("appearance", () => {
     });
     subscribePreference(TRANSCRIPT_MODE_STORAGE_KEY, (value) => {
       transcriptMode.value = parseTranscriptMode(value);
+    });
+    subscribePreference(FONT_SIZE_STORAGE_KEY, (value) => {
+      fontSize.value = parseFontSize(value);
+      applyFontSize(fontSize.value);
     });
     if (supportsSidebarVibrancy.value) {
       migrateSidebarVibrancyOnce();
@@ -449,6 +471,17 @@ export const useAppearanceStore = defineStore("appearance", () => {
     }
   }
 
+  function setFontSize(size: FontSize): void {
+    fontSize.value = size;
+    applyFontSize(size);
+
+    try {
+      preferenceStorage.setItem(FONT_SIZE_STORAGE_KEY, String(size));
+    } catch {
+      // The choice still applies for this session if storage is unavailable.
+    }
+  }
+
   function setReplySuggestions(enabled: boolean): void {
     replySuggestions.value = enabled;
 
@@ -489,6 +522,8 @@ export const useAppearanceStore = defineStore("appearance", () => {
     setShowCost,
     transcriptMode,
     setTranscriptMode,
+    fontSize,
+    setFontSize,
     invertDocuments,
     invertsDocuments,
     setInvertDocuments,

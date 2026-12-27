@@ -27,7 +27,7 @@ const folders = [
       <span :class="['bg-foreground/50 h-2 rounded-full', folder.width]" />
       <span
         :class="[
-          'ms-auto flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium whitespace-nowrap',
+          'ms-auto flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.625rem] font-medium whitespace-nowrap',
           folder.writable
             ? 'bg-primary/10 text-primary'
             : 'bg-muted text-muted-foreground',

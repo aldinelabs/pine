@@ -94,7 +94,7 @@ function removeCustom(tool: string): void {
           class="gap-1.5 data-[state=on]:border-primary/40"
         >
           {{ t(`skills.tools.${option.label}`) }}
-          <code class="font-mono text-[11px] text-muted-foreground">
+          <code class="font-mono text-[0.6875rem] text-muted-foreground">
             {{ option.tool }}
           </code>
         </ToggleGroupItem>

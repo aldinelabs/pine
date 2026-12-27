@@ -62,7 +62,7 @@ export function isPineHapticPattern(
 /** The project list is a fixed-size window. */
 export const PROJECT_LIST_WINDOW_SIZE = { width: 1120, height: 840 } as const;
 
-/** Matches the renderer's 16rem sidebar, in CSS pixels. */
+/** The renderer's 16rem sidebar at the default font size, in CSS pixels. */
 export const SIDEBAR_WIDTH = 256;
 
 /** `projects` locks the window to the list size; `project` unlocks it. */
@@ -75,7 +75,8 @@ export function isPineWindowLayout(value: unknown): value is PineWindowLayout {
 /**
  * Project window resizes driven by the sidebar and the workbench, which widen
  * or narrow the window at its right edge so the content keeps its width.
- * Setting the workbench is idempotent per window; `width` is the column's
+ * `sidebarWidth` is the sidebar's width where the interface font size changes
+ * it. Setting the workbench is idempotent per window; `width` is the column's
  * current width, which the user can change while it is open.
  *
  * A session the agent widened also sends `usualWidth`, the width the column
@@ -85,7 +86,7 @@ export function isPineWindowLayout(value: unknown): value is PineWindowLayout {
  */
 export type PineWindowResizeRequest =
   | { kind: "fit-sidebar"; open: boolean }
-  | { kind: "toggle-sidebar"; open: boolean }
+  | { kind: "toggle-sidebar"; open: boolean; sidebarWidth?: number }
   | {
       kind: "set-workbench";
       open: boolean;
@@ -111,8 +112,12 @@ export function isPineWindowResizeRequest(
   if (value.kind === "resize-workbench")
     return ["from", "to", "usualWidth", "spare"].every(isNumber);
   if (!("open" in value) || typeof value.open !== "boolean") return false;
-  if (value.kind === "fit-sidebar" || value.kind === "toggle-sidebar")
-    return true;
+  if (value.kind === "fit-sidebar") return true;
+  if (value.kind === "toggle-sidebar")
+    return (
+      sized.sidebarWidth === undefined ||
+      (isNumber("sidebarWidth") && Number(sized.sidebarWidth) > 0)
+    );
   return (
     value.kind === "set-workbench" &&
     "width" in value &&

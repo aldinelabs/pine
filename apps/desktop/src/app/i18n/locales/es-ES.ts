@@ -816,6 +816,11 @@ export default {
       "«Modelo» pide al modelo actual que redacte el resumen. «Algoritmo semántico» no llama a ningún modelo: extrae de la conversación los objetivos, los cambios en archivos, los commits y una breve transcripción, por lo que la compactación es más rápida y no consume tokens.",
     contextCompactionRouteModel: "Modelo",
     contextCompactionRouteSemantic: "Algoritmo semántico (beta)",
+    fontSize: "Tamaño de letra",
+    fontSizeDescription:
+      "Ajusta el texto, los controles y los espacios en todo Pine, en todas las ventanas abiertas",
+    fontSizeDefault: "{size} % (predeterminado)",
+    fontSizeOption: "{size} %",
     monetFont: "Familia tipográfica Monet",
     monetFontDescription:
       "Muestra las respuestas, los títulos de sesión y los encabezados con una tipografía de lectura con serifa.",
