@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { cancelSlowFrame, requestSlowFrame } from "../slowFrames";
 
-beforeEach(() => {
+let cancelSlowFrame: typeof import("../slowFrames").cancelSlowFrame;
+let holdSlowFrames: typeof import("../slowFrames").holdSlowFrames;
+let requestSlowFrame: typeof import("../slowFrames").requestSlowFrame;
+
+// The module keeps the frame it waits for, which goes with a test's clock.
+beforeEach(async () => {
+  vi.resetModules();
+  ({ cancelSlowFrame, holdSlowFrames, requestSlowFrame } =
+    await import("../slowFrames"));
   vi.useFakeTimers({
     toFake: ["setTimeout", "requestAnimationFrame", "performance"],
   });
@@ -33,4 +40,39 @@ it("does not call a cancelled callback", () => {
   cancelSlowFrame(requestSlowFrame(callback));
   vi.advanceTimersByTime(200);
   expect(callback).not.toHaveBeenCalled();
+});
+
+it("draws nothing while held, and goes on by itself afterwards", () => {
+  const calls: number[] = [];
+  const frame = () => {
+    calls.push(performance.now());
+    requestSlowFrame(frame);
+  };
+  requestSlowFrame(frame);
+  vi.advanceTimersByTime(200);
+  const before = calls.length;
+  expect(before).toBeGreaterThan(0);
+
+  // Each call counts anew, as each key pressed does.
+  holdSlowFrames(1000);
+  vi.advanceTimersByTime(600);
+  holdSlowFrames(1000);
+  const released = performance.now() + 1000;
+  vi.advanceTimersByTime(990);
+  expect(calls).toHaveLength(before);
+
+  vi.advanceTimersByTime(200);
+  expect(calls.length).toBeGreaterThan(before);
+  expect(calls[before]).toBeGreaterThanOrEqual(released);
+  expect(calls[before]).toBeLessThan(released + 50);
+});
+
+it("holds a frame asked for during the hold", () => {
+  holdSlowFrames(500);
+  const callback = vi.fn();
+  requestSlowFrame(callback);
+  vi.advanceTimersByTime(490);
+  expect(callback).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(100);
+  expect(callback).toHaveBeenCalledOnce();
 });

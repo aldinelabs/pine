@@ -3,9 +3,15 @@ import { createPinia } from "pinia";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 import PixelSnow from "@/components/vue-bits/PixelSnow.vue";
+import * as slowFrames from "@/lib/slowFrames";
 import ProjectSessionBackground from "../ProjectSessionBackground.vue";
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  document.body.replaceChildren();
+});
 
 describe("ProjectSessionBackground", () => {
   it("moves only in the tab shown, while its window has the focus", async () => {
@@ -59,4 +65,37 @@ describe("ProjectSessionBackground", () => {
     expect(snow().props("intro")).toBe(false);
     wrapper.unmount();
   });
+
+  it.each([
+    ["win32", 1],
+    ["darwin", 0],
+  ])(
+    "on %s, holds its frames %i time(s) for a key typed",
+    async (platform, times) => {
+      vi.stubGlobal("pine", { platform });
+      const hold = vi.spyOn(slowFrames, "holdSlowFrames");
+      const wrapper = mount(ProjectSessionBackground, {
+        global: {
+          plugins: [createPinia()],
+          stubs: { GradientASCII: true, PixelSnow: true },
+        },
+      });
+      const press = (target: Element) =>
+        target.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true }));
+      const input = document.body.appendChild(
+        document.createElement("textarea"),
+      );
+      press(document.body);
+      expect(hold).not.toHaveBeenCalled();
+      press(input);
+      expect(hold).toHaveBeenCalledTimes(times);
+
+      await wrapper.setProps({ active: false });
+      press(input);
+      expect(hold).toHaveBeenCalledTimes(times);
+      wrapper.unmount();
+      press(input);
+      expect(hold).toHaveBeenCalledTimes(times);
+    },
+  );
 });
