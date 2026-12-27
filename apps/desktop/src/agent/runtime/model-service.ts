@@ -210,7 +210,9 @@ export class PineModelService {
         .catch(() => undefined)
         .then(() =>
           PiModelRuntime.create({
-            allowModelNetwork: true,
+            // Opening a session waits for this, so it starts on the saved
+            // catalogs; `refreshCatalogs` goes online afterwards.
+            allowModelNetwork: false,
             authPath: path.join(agentDir, "auth.json"),
             modelsPath: path.join(agentDir, "models.json"),
             modelsStorePath: path.join(agentDir, "models-store.json"),
@@ -242,6 +244,7 @@ export class PineModelService {
             ).catch((error: unknown) =>
               console.warn("[pine] Octavo's account was not added", error),
             );
+          void this.refreshCatalogs(agentDir, created);
           return created;
         });
       this.modelRuntimes.set(agentDir, runtime);
@@ -261,6 +264,32 @@ export class PineModelService {
     const result = await runtime.refresh(options);
     this.syncBackports(agentDir);
     return result;
+  }
+
+  /**
+   * Brings the saved catalogs up to date without holding anything up: a slow
+   * or unreachable catalog only means the models known so far. Octavo's list
+   * has a check of its own, which this must not cut off.
+   */
+  private async refreshCatalogs(
+    agentDir: string,
+    runtime: ModelRuntime,
+  ): Promise<void> {
+    const providers = runtime
+      .getProviders()
+      .map(({ id }) => id)
+      .filter((id) => id !== OCTAVO_ACCOUNT_PROVIDER_ID);
+    try {
+      // Registering a provider makes Pi restore every catalog, which cancels
+      // a refresh under way. This one ends after those already started.
+      await runtime.refresh({ allowNetwork: false, providers });
+      await runtime.refresh({ providers });
+      // Applying the backports can register a provider too.
+      await this.octavoChecks.get(runtime)?.done;
+      this.syncBackports(agentDir);
+    } catch (error) {
+      console.warn("[pine] model catalogs were not refreshed", error);
+    }
   }
 
   /** A broken backport never blocks the catalog pi-ai provides. */

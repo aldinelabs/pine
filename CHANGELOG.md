@@ -13,6 +13,10 @@ Every release section here has a matching section in the Chinese changelog.
 
 - **Download address**: updates and installers now come from `dl.aldinelabs.com`; the old address keeps serving updates to earlier versions.
 
+### Fixed
+
+- After opening Pine, the last conversation stayed blank for several seconds, most noticeably on a slow network or with OpenRouter signed in. Its content no longer waits for the network and shows along with the window; model lists also start from the saved ones and update in the background.
+
 ## [0.44.0] - 2026-12-27
 
 > **Highlights**: once you are signed in, Octavo transcribes live context, with better accuracy for mixed languages and distant voices, and labels the speakers; the agent on Windows uses PowerShell 7 without setup; the interface font size is adjustable.

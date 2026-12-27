@@ -110,6 +110,57 @@ describe("session store", () => {
     );
   });
 
+  it("shows the transcript while the agent is still opening the session", async () => {
+    let opened!: (result: { session: PineSessionSummary }) => void;
+    Object.defineProperty(window, "pine", {
+      configurable: true,
+      value: {
+        loadSessionMessages: vi.fn().mockResolvedValue({
+          hasMore: false,
+          messages: [
+            {
+              id: "m1",
+              blocks: [{ type: "text", text: "Earlier reply" }],
+              createdAt: "2026-01-01T00:00:00.000Z",
+              role: "assistant",
+            },
+          ],
+        }),
+        resumeSession: vi.fn(
+          () => new Promise((resolve) => (opened = resolve)),
+        ),
+      },
+    });
+    const store = useSessionStore();
+
+    const resumed = store.resume(PROJECT_ID, session.id);
+    await vi.waitFor(() => expect(store.messages).toHaveLength(1));
+    expect(store.isLoadingMessages).toBe(false);
+    expect(store.activeSession).toBeNull();
+
+    opened({ session });
+    await expect(resumed).resolves.toEqual(session);
+    expect(store.activeSession).toEqual(session);
+    expect(store.messages).toHaveLength(1);
+  });
+
+  it("reports a transcript that cannot be read once the session is open", async () => {
+    Object.defineProperty(window, "pine", {
+      configurable: true,
+      value: {
+        loadSessionMessages: vi.fn().mockRejectedValue(new Error("Damaged.")),
+        resumeSession: vi.fn().mockResolvedValue({ session }),
+      },
+    });
+    const store = useSessionStore();
+
+    await expect(store.resume(PROJECT_ID, session.id)).rejects.toThrow(
+      "Damaged.",
+    );
+    expect(store.activeSession).toBeNull();
+    expect(store.isLoadingMessages).toBe(false);
+  });
+
   it("reuses the cached transcript array across resumes without re-fetching", async () => {
     const loadedMessages = [
       {
@@ -240,6 +291,44 @@ describe("session store", () => {
 
     listener?.({ type: "run-state", sessionId: session.id, state: "idle" });
     expect(store.isRunning).toBe(false);
+  });
+
+  it("shows what a run finished between the first read and joining it", async () => {
+    const reply = (id: string, status: string) => ({
+      id,
+      role: "assistant",
+      createdAt: session.createdAt,
+      blocks: [
+        {
+          type: "toolCall",
+          toolCall: { id: `${id}-call`, name: "bash", status },
+        },
+      ],
+    });
+    Object.defineProperty(window, "pine", {
+      configurable: true,
+      value: {
+        loadSessionMessages: vi
+          .fn()
+          .mockResolvedValueOnce({
+            hasMore: false,
+            messages: [reply("m1", "pending")],
+          })
+          .mockResolvedValue({
+            hasMore: false,
+            messages: [reply("m1", "success"), reply("m2", "pending")],
+          }),
+        resumeSession: vi.fn().mockResolvedValue({ session, running: true }),
+      },
+    });
+    const store = useSessionStore();
+
+    await store.resume(PROJECT_ID, session.id);
+
+    expect(store.messages.map(({ id }) => id)).toEqual(["m1", "m2"]);
+    expect(store.messages[0]?.blocks[0]).toMatchObject({
+      toolCall: { status: "success" },
+    });
   });
 
   it("shows an approval requested before this window joined, once", async () => {
