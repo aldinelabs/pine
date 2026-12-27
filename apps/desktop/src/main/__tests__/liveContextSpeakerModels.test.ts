@@ -3,18 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import pins from "../../../native/live-context/speaker-models.json";
-import {
-  bundledSpeakerModels,
-  removeDownloadedSpeakerModels,
-  SPEAKER_MODELS,
-  type SpeakerModel,
-} from "../liveContextSpeakerModels";
-
-const MODELS: Record<keyof typeof SPEAKER_MODELS, SpeakerModel> = {
-  segmentation: { file: "segmentation.onnx", bytes: 4 },
-  embedding: { file: "embedding.onnx", bytes: 6 },
-};
+import { removeDownloadedSpeakerModels } from "../liveContextSpeakerModels";
 
 describe("speaker models", () => {
   let directory: string;
@@ -25,40 +14,6 @@ describe("speaker models", () => {
 
   afterEach(async () => {
     await rm(directory, { recursive: true, force: true });
-  });
-
-  it("pins every model by size, SHA-256 and URLs that cannot change", () => {
-    for (const model of [pins.segmentation, pins.embedding]) {
-      expect(model.sha256).toMatch(/^[0-9a-f]{64}$/);
-      expect(model.bytes).toBeGreaterThan(0);
-      expect(model.urls.length).toBeGreaterThan(0);
-      // A release asset can be re-uploaded under the same URL (sherpa-onnx's
-      // CAM++ was, one byte longer); a commit's file cannot.
-      for (const url of model.urls)
-        expect(url).toMatch(
-          /^https:\/\/[^/]+\/[^/]+\/[^/]+\/resolve\/[0-9a-f]{40}\//,
-        );
-    }
-    expect(SPEAKER_MODELS.embedding.file).toBe(pins.embedding.file);
-  });
-
-  it("finds the bundled models when both are there at their pinned size", async () => {
-    await writeFile(path.join(directory, "segmentation.onnx"), "abcd");
-    await writeFile(path.join(directory, "embedding.onnx"), "abcdef");
-    expect(bundledSpeakerModels(directory, MODELS)).toEqual({
-      segmentation: path.join(directory, "segmentation.onnx"),
-      embedding: path.join(directory, "embedding.onnx"),
-    });
-  });
-
-  it("has none when one is missing or cut short", async () => {
-    await writeFile(path.join(directory, "segmentation.onnx"), "abcd");
-    expect(bundledSpeakerModels(directory, MODELS)).toBeUndefined();
-    await writeFile(path.join(directory, "embedding.onnx"), "abc");
-    expect(bundledSpeakerModels(directory, MODELS)).toBeUndefined();
-    expect(
-      bundledSpeakerModels(path.join(directory, "absent"), MODELS),
-    ).toBeUndefined();
   });
 
   it("removes models an earlier version downloaded, and nothing else", async () => {

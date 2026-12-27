@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import {
   CircleAlertIcon,
+  LaptopIcon,
   LanguagesIcon,
   MessageSquareTextIcon,
   MicOffIcon,
   RadioIcon,
   SquareIcon,
-  UsersRoundIcon,
   Volume2Icon,
 } from "@lucide/vue";
 import { computed, ref, watch } from "vue";
@@ -23,16 +23,19 @@ import LiveContextNotice from "@/components/workbench/LiveContextNotice.vue";
 import LiveContextSetup from "@/components/workbench/LiveContextSetup.vue";
 import LiveContextStatusBar from "@/components/workbench/LiveContextStatusBar.vue";
 import LiveContextTranscript from "@/components/workbench/LiveContextTranscript.vue";
+import { useAldineSignIn } from "@/composables/useAldineSignIn";
 import { useContentTabNavigation } from "@/composables/useContentTabNavigation";
 import { useLiveContextTarget } from "@/composables/useLiveContextTarget";
 import {
   LIVE_CONTEXT_LOCALES,
   LIVE_CONTEXT_TRANSLATION_LANGUAGES,
   sameWrittenLanguage,
+  type LiveContextEngine,
   type LiveContextError,
   type LiveContextSource,
   type LiveContextSpeakerKey,
 } from "@/shared/liveContext";
+import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useContentTabsStore } from "@/stores/contentTabs";
 import { useLiveContextStore } from "@/stores/liveContext";
 import { useProjectStore } from "@/stores/project";
@@ -110,10 +113,16 @@ function showElsewhere(): void {
   if (session) tabNavigation.openSession(session, session.projectId);
 }
 
-const identifySpeakers = computed({
-  get: () => liveContext.identifySpeakers,
-  set: (value: boolean) => (liveContext.identifySpeakers = value),
+const account = useAldineAccountStore();
+const signIn = useAldineSignIn();
+const engine = computed({
+  get: () => liveContext.engine,
+  set: (value: LiveContextEngine) => (liveContext.engine = value),
 });
+/** Who transcribes: the capture here, else the next one. */
+const engineHere = computed(
+  () => (isHere.value && status.value.engine) || engine.value,
+);
 
 /** The language to translate into: the user's choice, else Pine's own. */
 const translateTo = computed({
@@ -134,7 +143,10 @@ const translateTo = computed({
 const translationLanguage = computed(() => {
   if (!liveContext.translation.enabled) return undefined;
   const spoken = (isHere.value && status.value.locale) || locale.value;
-  return sameWrittenLanguage(spoken, translateTo.value)
+  // Octavo hears which language it is; main leaves out what needs no
+  // translation.
+  return engineHere.value === "device" &&
+    sameWrittenLanguage(spoken, translateTo.value)
     ? undefined
     : translateTo.value;
 });
@@ -161,7 +173,8 @@ const translateLabel = computed(() => {
   });
   // The capture's own language: say why nothing is translated.
   const spoken = status.value.locale ?? locale.value;
-  return sameWrittenLanguage(spoken, translateTo.value)
+  return engineHere.value === "device" &&
+    sameWrittenLanguage(spoken, translateTo.value)
     ? `${label}\n${t("project.workbench.liveContext.translation.sameLanguage", { language })}`
     : label;
 });
@@ -307,16 +320,6 @@ const errorNotice = computed(() => {
       title: t(`${key}.permission.${last.source ?? "mic"}.title`),
       description: t(`${key}.permission.${last.source ?? "mic"}.description`),
     };
-  if (last.code === "speakers_unavailable")
-    return {
-      kind: "speakers" as const,
-      icon: UsersRoundIcon,
-      title: t("project.workbench.liveContext.speakers.failedTitle"),
-      // The message is technical (it is in the log); say what it means.
-      description: t(
-        "project.workbench.liveContext.speakers.failedDescription",
-      ),
-    };
   const known = ["unsupported_locale", "assets_failed"].includes(last.code)
     ? last.code
     : "generic";
@@ -327,6 +330,28 @@ const errorNotice = computed(() => {
     title: t(`${key}.${known}`),
     description: last.message,
   };
+});
+
+/** Why this Mac transcribes for Octavo, while it does. */
+const fallback = computed(() => {
+  const current = isHere.value ? status.value.fallback : undefined;
+  if (!current) return undefined;
+  const key = "project.workbench.liveContext.fallback";
+  const resetsAt = current.resetsAt ? new Date(current.resetsAt) : undefined;
+  if (
+    current.reason === "usage_limit" &&
+    resetsAt &&
+    !Number.isNaN(resetsAt.getTime())
+  )
+    return t(`${key}.usage_limit_until`, {
+      time: resetsAt.toLocaleString(uiLocale.value, {
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      }),
+    });
+  return t(`${key}.${current.reason}`);
 });
 
 function dismissError(): void {
@@ -439,6 +464,7 @@ watch(
         :pending="pending"
         :speakers="speakers"
         :capture="capture"
+        :engine="engineHere"
         :loading="loading"
         :translations="translations"
         :translation-pending="translationPending"
@@ -451,24 +477,18 @@ watch(
         class="flex shrink-0 flex-col gap-2 px-(--workbench-inset) pt-2 pb-(--workbench-inset)"
         data-testid="live-context-controls"
       >
-        <!-- Speaker labels failing is a side note to a capture that goes
-             on, so it stays calm: no tint, an amber icon. -->
         <LiveContextNotice
           v-if="errorNotice"
           :icon="errorNotice.icon"
           :title="errorNotice.title"
           :description="errorNotice.description"
-          :tone="errorNotice.kind === 'speakers' ? 'neutral' : 'destructive'"
-          :icon-tone="errorNotice.kind === 'speakers' ? 'warning' : undefined"
+          tone="destructive"
           :dismiss-label="t('project.workbench.liveContext.dismiss')"
           data-testid="live-context-error"
           :data-code="error?.code"
           @dismiss="dismissError"
         >
-          <template
-            v-if="errorNotice.kind !== 'speakers' && errorNotice.source"
-            #actions
-          >
+          <template v-if="errorNotice.source" #actions>
             <Button
               size="xs"
               variant="outline"
@@ -555,15 +575,15 @@ watch(
             </Button>
           </template>
         </LiveContextNotice>
+        <!-- The capture goes on, so this stays calm: an amber icon. -->
         <LiveContextNotice
-          v-if="isHere && status.speakersDegraded"
-          :icon="UsersRoundIcon"
-          :title="
-            t(
-              `project.workbench.liveContext.speakers.degraded.${status.speakersDegraded}`,
-            )
-          "
-          data-testid="live-context-speakers-degraded"
+          v-if="fallback"
+          :icon="LaptopIcon"
+          icon-tone="warning"
+          :title="t('project.workbench.liveContext.fallback.title')"
+          :description="fallback"
+          data-testid="live-context-fallback"
+          :data-reason="status.fallback?.reason"
         />
         <LiveContextNotice
           v-if="isElsewhere"
@@ -613,13 +633,15 @@ watch(
           v-else
           v-model:sources="sources"
           v-model:locale="locale"
-          v-model:identify-speakers="identifySpeakers"
+          v-model:engine="engine"
           v-model:translate="translate"
           v-model:translate-to="translateTo"
-          :speakers-available="status.speakersAvailable"
+          :signed-in="account.isSignedIn"
+          :can-sign-in="account.isAvailable"
           :continues="segments.length > 0"
           :disabled="isBusy"
           @start="start"
+          @sign-in="signIn"
         />
       </div>
     </template>

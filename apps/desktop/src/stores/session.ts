@@ -124,18 +124,17 @@ function liveContextCaptureSettings(
   value: unknown,
 ): LiveContextCaptureSettings | undefined {
   if (typeof value !== "object" || value === null) return undefined;
-  const { sources, locale, speakers } = value as Record<string, unknown>;
-  if (
-    !Array.isArray(sources) ||
-    typeof locale !== "string" ||
-    typeof speakers !== "boolean"
-  )
-    return undefined;
+  const { sources, locale, engine } = value as Record<string, unknown>;
+  if (!Array.isArray(sources) || typeof locale !== "string") return undefined;
   const known = sources.filter((source): source is LiveContextSource =>
     (LIVE_CONTEXT_SOURCES as readonly unknown[]).includes(source),
   );
   if (known.length === 0) return undefined;
-  return { sources: known, locale, speakers };
+  return {
+    sources: known,
+    locale,
+    engine: engine === "octavo" ? "octavo" : "device",
+  };
 }
 
 const MCP_CHANGE_ACTIONS: ReadonlySet<unknown> = new Set([

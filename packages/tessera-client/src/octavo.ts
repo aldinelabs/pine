@@ -157,6 +157,7 @@ const USAGE_KINDS = [
   "decisions",
   "search",
   "extract",
+  "transcription",
   "other",
 ] as const;
 const SUBSCRIPTION_STATUSES = [

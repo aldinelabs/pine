@@ -6,6 +6,7 @@
  * docs/live-context.md §7.
  */
 import type {
+  LiveContextEngine,
   LiveContextSegment,
   LiveContextSource,
   LiveContextSpeakerKey,
@@ -29,7 +30,8 @@ export const LIVE_CONTEXT_CAPTURE_TOOL_NAME = "live_context_capture" as const;
 export interface LiveContextCaptureSettings {
   sources: LiveContextSource[];
   locale: string;
-  speakers: boolean;
+  /** Who transcribes, and so where the audio goes. */
+  engine: LiveContextEngine;
 }
 
 export type LiveContextCaptureOperation =
@@ -38,7 +40,6 @@ export type LiveContextCaptureOperation =
       op: "plan-start";
       sources?: LiveContextSource[];
       locale?: string;
-      speakers?: boolean;
     }
   /** Starts the approved capture into the asking conversation. */
   | { op: "start"; settings: LiveContextCaptureSettings }
@@ -60,7 +61,7 @@ export type LiveContextCaptureResult =
       state: LiveContextState;
       sources: LiveContextSource[];
       locale?: string;
-      speakers?: boolean;
+      engine?: LiveContextEngine;
       error?: { code: string; source?: LiveContextSource };
     };
 
@@ -133,8 +134,13 @@ export interface LiveContextIncrement {
   lines: LiveContextAgentLine[];
   /** Set when the new content is over the inline budget. */
   skipped?: LiveContextSkipped;
-  /** The last final segment, for the next increment. */
-  cursor: string;
+  /**
+   * The latest words, which may still change. They come again once they are
+   * final, so the cursor stays before them.
+   */
+  forming?: LiveContextAgentLine[];
+  /** The last final segment, for the next increment; none is final yet. */
+  cursor?: string;
   /** `after` is gone: the transcript was deleted and started again. */
   cursorMissing: boolean;
   /** Every speaker key heard, resolved to its current label. */
@@ -166,6 +172,8 @@ export interface LiveContextAgentSource {
   transcript: LiveContextTranscript;
   /** Set while this session is the one capturing. */
   capture?: { state: LiveContextState; sources: LiveContextSource[] };
+  /** What is being said now: text that may still change. */
+  drafts?: LiveContextSegment[];
   now: number;
 }
 
@@ -272,6 +280,16 @@ function mergeLines(
 }
 
 /**
+ * As it was said. The transcript is in the order the text became final, and
+ * one source can be many seconds behind the other.
+ */
+function inOrder(
+  segments: readonly LiveContextSegment[],
+): LiveContextSegment[] {
+  return [...segments].sort((a, b) => a.start - b.start);
+}
+
+/**
  * Segments as speaker lines: echoes dropped when the system audio they
  * repeat is in the transcript too, and one speaker's consecutive words
  * joined into one line.
@@ -282,7 +300,7 @@ export function transcriptLines(
   hasSystem: boolean,
 ): LiveContextAgentLine[] {
   return mergeLines(
-    segments
+    inOrder(segments)
       .filter((segment) => !(segment.echo && hasSystem))
       .flatMap((segment) => segmentLines(segment, speakers)),
   );
@@ -375,6 +393,25 @@ function tailOf(
   return text === line.text ? line : { ...line, text: `…${text}` };
 }
 
+/** The last lines that fit; the last one is always there, if only its end. */
+function latestLines(
+  lines: readonly LiveContextAgentLine[],
+  maxTokens: number,
+): LiveContextAgentLine[] {
+  const latest: LiveContextAgentLine[] = [];
+  let room = maxTokens;
+  for (let at = lines.length - 1; at >= 0; at -= 1) {
+    const cost = lineTokens(lines[at]);
+    if (cost > room) {
+      if (latest.length === 0) latest.unshift(tailOf(lines[at], room));
+      break;
+    }
+    latest.unshift(lines[at]);
+    room -= cost;
+  }
+  return latest;
+}
+
 /**
  * The final segments after `after`: all of them when they fit the inline
  * budget, otherwise only the latest lines plus a summary of the rest. The
@@ -386,40 +423,35 @@ export function liveContextIncrement(
   operation: Extract<LiveContextHostOperation, { op: "increment" }>,
 ): LiveContextIncrement | null {
   const segments = finalSegments(source);
+  const drafts = (source.drafts ?? []).filter(({ text }) => text.trim());
   const cursor = segments.at(-1)?.id;
-  if (!cursor) return null;
+  if (!cursor && !drafts.length) return null;
   const { speakers } = source.transcript;
   const index =
     operation.after === undefined
       ? -1
       : segments.findIndex((segment) => segment.id === operation.after);
   const cursorMissing = operation.after !== undefined && index < 0;
-  const sources = sourcesOf(segments);
+  const sources = sourcesOf([...segments, ...drafts]);
   const lines = transcriptLines(
     segments.slice(index + 1),
     speakers,
     sources.includes("system"),
   );
+  const forming = latestLines(
+    transcriptLines(drafts, speakers, sources.includes("system")),
+    LIVE_CONTEXT_TAIL_MAX_TOKENS,
+  );
   const base = {
     sources,
-    cursor,
+    ...(cursor ? { cursor } : {}),
+    ...(forming.length ? { forming } : {}),
     cursorMissing,
     labels: speakerLabels(segments, speakers),
   };
   const total = lines.reduce((sum, line) => sum + lineTokens(line), 0);
   if (total <= LIVE_CONTEXT_INLINE_MAX_TOKENS) return { ...base, lines };
-  const tail: LiveContextAgentLine[] = [];
-  let room = LIVE_CONTEXT_TAIL_MAX_TOKENS;
-  for (let at = lines.length - 1; at >= 0; at -= 1) {
-    const cost = lineTokens(lines[at]);
-    if (cost > room) {
-      // The latest exchange is always visible, if only its end.
-      if (tail.length === 0) tail.unshift(tailOf(lines[at], room));
-      break;
-    }
-    tail.unshift(lines[at]);
-    room -= cost;
-  }
+  const tail = latestLines(lines, LIVE_CONTEXT_TAIL_MAX_TOKENS);
   const rest = lines.slice(0, lines.length - tail.length);
   // A cut line's start is skipped too.
   if (tail[0] !== lines[lines.length - tail.length])
@@ -456,7 +488,7 @@ export function readLiveContext(
   source: LiveContextAgentSource,
   operation: Extract<LiveContextHostOperation, { op: "read" }>,
 ): LiveContextRead | null {
-  const segments = finalSegments(source);
+  const segments = inOrder(finalSegments(source));
   if (segments.length === 0) return null;
   const from =
     operation.from === undefined ? undefined : parseClockTime(operation.from);

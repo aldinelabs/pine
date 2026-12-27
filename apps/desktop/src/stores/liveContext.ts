@@ -4,6 +4,8 @@ import { preferenceStorage } from "@/lib/preferenceStorage";
 import {
   IDLE_LIVE_CONTEXT_STATUS,
   LIVE_CONTEXT_TRANSLATION_LANGUAGES,
+  parseLiveContextEngine,
+  type LiveContextEngine,
   type LiveContextEvent,
   type LiveContextLevels,
   type LiveContextSegment,
@@ -13,9 +15,10 @@ import {
   type LiveContextStatus,
   type LiveContextTarget,
   type LiveContextTranslations,
-  type LiveContextTurn,
 } from "@/shared/liveContext";
 import { emptySpeakers } from "@/shared/liveContextSpeakers";
+import { LIVE_CONTEXT_ENGINE_PREFERENCE_KEY } from "@/shared/preferenceStorage";
+import { useAldineAccountStore } from "@/stores/aldineAccount";
 
 /** One reading of the input levels and when it arrived (performance.now). */
 export interface LiveContextLevelSample {
@@ -34,6 +37,21 @@ export interface LiveContextTranslationPreference {
   enabled: boolean;
   /** Unset: the language Pine's interface speaks. */
   language?: string;
+}
+
+/**
+ * Puts new segments where they were said: one source can become final many
+ * seconds after the other.
+ */
+function insertByTime(
+  list: LiveContextSegment[],
+  segments: readonly LiveContextSegment[],
+): void {
+  for (const segment of segments) {
+    let index = list.length;
+    while (index > 0 && list[index - 1].start > segment.start) index -= 1;
+    list.splice(index, 0, segment);
+  }
 }
 
 function isTranslationLanguage(value: unknown): value is string {
@@ -60,6 +78,16 @@ function readTranslationPreference(): LiveContextTranslationPreference {
   }
 }
 
+function readEngine(): LiveContextEngine {
+  try {
+    return parseLiveContextEngine(
+      preferenceStorage.getItem(LIVE_CONTEXT_ENGINE_PREFERENCE_KEY),
+    );
+  } catch {
+    return "octavo";
+  }
+}
+
 /**
  * The app-wide Live Context capture and the transcripts of the sessions the
  * workbench has shown. Only desktop windows have the API; elsewhere the
@@ -72,11 +100,23 @@ export const useLiveContextStore = defineStore("liveContext", () => {
   /** Final segments per session, oldest first. */
   const transcripts = reactive(new Map<string, LiveContextSegment[]>());
   /** The text still forming, per source, for the capturing session. */
-  const volatile = reactive(new Map<LiveContextSource, LiveContextSegment>());
+  const volatile = reactive(new Map<LiveContextSource, LiveContextSegment[]>());
   /** Speaker names and merges per session. */
   const speakers = reactive(new Map<string, LiveContextSpeakers>());
-  /** Whether the next capture labels speakers; off until the user opts in. */
-  const identifySpeakers = ref(false);
+  const account = useAldineAccountStore();
+  const preferredEngine = ref(readEngine());
+  /** Who transcribes the next capture: Octavo only while signed in. */
+  const engine = computed<LiveContextEngine>({
+    get: () => (account.isSignedIn ? preferredEngine.value : "device"),
+    set: (value) => {
+      preferredEngine.value = value;
+      try {
+        preferenceStorage.setItem(LIVE_CONTEXT_ENGINE_PREFERENCE_KEY, value);
+      } catch {
+        // Not kept; it still applies in this window.
+      }
+    },
+  });
   /** Translating final segments; off until the user turns it on. */
   const translation = ref<LiveContextTranslationPreference>(
     readTranslationPreference(),
@@ -168,25 +208,6 @@ export const useLiveContextStore = defineStore("liveContext", () => {
     return Math.max(0, end - startedAt - pausedMs);
   }
 
-  function applyTurns(
-    sessionId: string,
-    segmentId: string,
-    turns: LiveContextTurn[],
-    echo: boolean,
-  ): void {
-    const label = (segment: LiveContextSegment): LiveContextSegment => {
-      const next: LiveContextSegment = { ...segment, turns };
-      if (echo) next.echo = true;
-      else delete next.echo;
-      return next;
-    };
-    for (const [source, segment] of volatile)
-      if (segment.id === segmentId) volatile.set(source, label(segment));
-    const list = transcripts.get(sessionId);
-    const index = list?.findIndex(({ id }) => id === segmentId) ?? -1;
-    if (list && index >= 0) list[index] = label(list[index]);
-  }
-
   function apply(event: LiveContextEvent): void {
     if (event.kind === "levels") {
       addLevels(event.levels);
@@ -211,13 +232,11 @@ export const useLiveContextStore = defineStore("liveContext", () => {
           pendingTranslations.get(event.sessionId)?.delete(id);
       return;
     }
-    if (event.kind === "turns") {
-      applyTurns(
-        event.sessionId,
-        event.segmentId,
-        event.turns,
-        event.echo === true,
-      );
+    if (event.kind === "echo") {
+      const list = transcripts.get(event.sessionId);
+      for (const [index, segment] of (list ?? []).entries())
+        if (list && event.segmentIds.includes(segment.id))
+          list[index] = { ...segment, echo: true };
       return;
     }
     if (event.kind === "speakers") {
@@ -228,23 +247,15 @@ export const useLiveContextStore = defineStore("liveContext", () => {
       forget(event.sessionId);
       return;
     }
-    const { segment, sessionId } = event;
-    if (!segment.final) {
-      volatile.set(segment.source, segment);
-      return;
-    }
-    // A label that reached the volatile text first carries over.
-    const forming = volatile.get(segment.source);
-    if (forming?.id === segment.id) {
-      volatile.delete(segment.source);
-      if (!segment.turns && forming.turns) {
-        segment.turns = forming.turns;
-        if (forming.echo) segment.echo = true;
-      }
-    }
-    const list = transcripts.get(sessionId);
-    if (list && segment.text && !list.some(({ id }) => id === segment.id))
-      list.push(segment);
+    if (event.drafts.length) volatile.set(event.source, event.drafts);
+    else volatile.delete(event.source);
+    const list = transcripts.get(event.sessionId);
+    if (!list) return;
+    const known = new Set(list.map(({ id }) => id));
+    insertByTime(
+      list,
+      event.finals.filter(({ id, text }) => text && !known.has(id)),
+    );
   }
 
   if (api) {
@@ -261,10 +272,12 @@ export const useLiveContextStore = defineStore("liveContext", () => {
     // Segments that arrived while reading stay, without duplicates.
     const live = transcripts.get(target.sessionId) ?? [];
     const ids = new Set(saved.segments.map(({ id }) => id));
-    transcripts.set(target.sessionId, [
-      ...saved.segments,
-      ...live.filter(({ id }) => !ids.has(id)),
-    ]);
+    transcripts.set(
+      target.sessionId,
+      [...saved.segments, ...live.filter(({ id }) => !ids.has(id))].sort(
+        (a, b) => a.start - b.start,
+      ),
+    );
     speakers.set(target.sessionId, saved.speakers);
     for (const [language, entries] of Object.entries(saved.translations ?? {}))
       if (entries) {
@@ -335,7 +348,7 @@ export const useLiveContextStore = defineStore("liveContext", () => {
   /** Volatile text, shown only in the capturing session. */
   function volatileOf(sessionId: string): LiveContextSegment[] {
     if (status.value.sessionId !== sessionId) return [];
-    return [...volatile.values()].sort((a, b) => a.start - b.start);
+    return [...volatile.values()].flat().sort((a, b) => a.start - b.start);
   }
 
   async function start(
@@ -355,7 +368,7 @@ export const useLiveContextStore = defineStore("liveContext", () => {
         // which Electron cannot clone into an IPC message.
         sources: [...sources],
         locale,
-        speakers: identifySpeakers.value && status.value.speakersAvailable,
+        engine: engine.value,
         ...(translateTo ? { translation: translateTo } : {}),
       }),
     );
@@ -419,7 +432,7 @@ export const useLiveContextStore = defineStore("liveContext", () => {
     status,
     available,
     isCapturing,
-    identifySpeakers,
+    engine,
     translation,
     translationsOf,
     pendingTranslationsOf,

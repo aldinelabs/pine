@@ -1429,29 +1429,36 @@ than the card that was closed. Collapsing it any other way keeps its cards. The 
 - Live context (macOS 26 or later; listed only when available): marked
   with a small grey "BETA" badge beside its name, both in the card title
   and in the panel switcher's menu. It transcribes the microphone and/or
-  system audio on this Mac for the active conversation. Audio is never
-  saved, only the text.
+  system audio for the active conversation. Signed in to Aldine Account,
+  Octavo does this by default: the audio is sent to Octavo, which tells
+  speakers apart and recognizes languages by itself, also several in one
+  conversation, and it counts towards the Octavo usage. Otherwise, or when
+  "On this Mac" is chosen, this Mac transcribes in the one language
+  chosen, free and offline, without telling speakers apart. Audio is
+  never saved, only the text.
   The transcript fills the card; the controls sit in a row at the bottom of
   the card, like the composer, and stay there while the transcript scrolls.
   Before a capture the row shows two toggle buttons, Microphone and System
   audio (icons; each turns its source on or off on its own, and the last
-  one on stays on), then Identify speakers (a people icon toggle, off by
-  default, pressed when on; shown only when this build includes the
-  speaker models, which ship with the macOS app; its tooltip says it runs
-  on this Mac and labels arrive a few seconds late and can be wrong),
+  one on stays on), then
   Translate (a languages icon toggle, off by default and remembered; its
   tooltip says "Translate into {language}", and adds that nothing will be
-  translated when the speech is already in that language), a
-  language button showing the spoken language as a
-  short code such as "EN (US)", "ZH (CN)" or "JA (JP)" (hover for the full
-  name), and Start ("Continue" when the conversation already has a
+  translated when the speech is already in that language), a button that
+  shows "Octavo", or on this Mac the spoken language as a short code such
+  as "EN (US)", "ZH (CN)" or "JA (JP)" (hover for the full name), and Start ("Continue" when the conversation already has a
   transcript). When the card is too narrow for its label, Start shows
   only its microphone icon (hover for "Start" or "Continue"); the
-  language code is always shown in full. The language button opens a menu listing the languages by
-  their full names, such as "Chinese (China)", then "Translate into" with
+  button beside it is always shown in full. That button opens a menu:
+  "Transcribe with" offers "Octavo" ("Tells speakers apart and recognizes
+  the language") and "On this Mac" ("Free, and works offline"), and the
+  choice is remembered; signed out, "Sign in to use Octavo" stands there.
+  Below are the languages by their full names, such as "Chinese (China)";
+  with Octavo they are under "Language if this Mac takes over". Then comes
+  "Translate into" with
   the target's short code, a submenu of Pine's interface languages
-  (default: the interface language). When the spoken language and the
-  target are the same, the menu says nothing will be translated.
+  (default: the interface language). When this Mac transcribes and the spoken
+  language and the target are the same, the menu says nothing will be
+  translated.
   On a new session's page, Start first creates an empty conversation in the
   project the composer shows, opens it in that tab and captures into it;
   messages sent later go to that conversation, which stays in the session
@@ -1465,7 +1472,9 @@ than the card that was closed. Collapsing it any other way keeps its cards. The 
   icon). The
   waveform shows the microphone in the text colour and system audio in
   grey; silence is a flat line. Hovering the time shows the sources and
-  the language.
+  what transcribes (Octavo, or this Mac and the language). While Pine
+  connects to Octavo the dot is amber and "Connecting…" shows beside it;
+  what is said meanwhile is not lost.
   Paused shows an amber dot, "Paused", a still waveform and a play button
   to resume. "Preparing…" shows while it gets ready. While macOS
   downloads the speech model for the language, the same row shows a small
@@ -1478,43 +1487,44 @@ than the card that was closed. Collapsing it any other way keeps its cards. The 
   Privacy & Security pane); "No system audio yet" with Open
   System Settings while capturing; other problems ("Live context ran into a
   problem", unsupported language, model download failed) with the details;
-  and "Speaker labels are off for this capture" (a plain grey notice with
-  an amber people icon, "The transcript goes on without them.") when
-  speaker labels could not start. Error notices close with the × (Dismiss) at their top right.
-  There is also a note when speaker labels run lighter or pause to save
-  power or keep up (they recover on their own). Translation problems show
+  and "This Mac is transcribing now", a plain notice with the reason, when
+  Octavo cannot go on: the usage is used up (with the time it returns), the
+  plan doesn't include Octavo at the moment, the person is signed out, or
+  Octavo can't be reached for about 12 seconds. The capture goes on in the
+  chosen language without telling speakers apart, and returns to Octavo by
+  itself when it is reachable again or the usage is back. Error notices
+  close with the × (Dismiss) at their top right. Translation problems show
   a plain grey notice with an amber languages icon: "No model to translate
   with" (choose a live translation model in Settings › Models, then turn
   translation on again) or "Translation isn't working right now" (Pine
   keeps trying); transcription goes on either way, and the × dismisses it.
-  When about 15 seconds of speech sound like another language than the one
-  chosen (for example an English lecture captured as Chinese), a plain
+  While this Mac transcribes and about 15 seconds of speech sound like
+  another language than the one chosen (for example an English lecture captured as Chinese), a plain
   grey notice with an amber languages icon says "Sounds like <language>"
   with "Switch to <language>": it stops and restarts the capture in that
   language, with the same sources, and the transcript goes on in the same
   conversation. The × closes it for that conversation until Pine
   restarts; Pine never switches on its own.
-  Before any text the transcript explains what live context does (or says
+  Before any text the transcript explains what live context does and where
+  the audio goes (or says
   "Listening for the first words…" while capturing). Each block starts
   with who spoke and the time; a speaker's consecutive lines stay under
-  one label until someone else speaks or two minutes pass. Without speaker
-  labels the label is "Me" (microphone) or "Others" (system audio). Words
-  still forming are grey with a blinking caret at the end. The card
+  one label until someone else speaks or two minutes pass. When this Mac
+  transcribes, the label is "Me" (microphone) or "Others" (system audio).
+  Words still forming are grey with a blinking caret at the end. The card
   follows new text while it is scrolled to the bottom. Scrolled well up
   (a card height, at least 400px), the same round "Scroll to bottom"
   button as the conversation's (a down chevron) fades in at the bottom right
   of the transcript, above the controls; it goes away near the bottom and
   when the transcript is deleted. The transcript's
   top and bottom edges fade wherever more text is hidden past them.
-  With Identify speakers, labels are colored "Speaker n" pills (a
-  microphone or speaker icon shows the source). Labels appear a few seconds
-  late, look faded while they may still change, and are revised once more
-  after Stop. Words that have not been analyzed yet carry the neighboring
-  speaker's label, faded, instead of "Me" or "Others". "?" means the voice
-  is not known yet: a new voice gets its own number once it has spoken for
-  several seconds, usually in two separate stretches. Two labels found to be
-  one voice later show as one name throughout. "Speaker 1 + Speaker 2"
-  marks people talking at once; "· Echo of system audio" with dimmed text
+  With Octavo, labels are colored "Speaker n" pills (a microphone or speaker
+  icon shows the source), also on words still forming; there they can still
+  change. The microphone and system audio number their speakers separately.
+  "?" means the voice is not known yet. Two labels found to be one voice
+  later show as one name throughout. After stopping and continuing, or a
+  long interruption, the same person may get a new number; Merge into joins
+  them. "· Echo of system audio" with dimmed text
   marks other people's audio picked up by the microphone. Speaker labels
   look clickable (pointer, hover tint, tooltip "Click to rename or merge");
   clicking one opens Rename, "Use “Speaker n”" (once renamed) and Merge into
@@ -1523,14 +1533,14 @@ than the card that was closed. Collapsing it any other way keeps its cards. The 
   and an empty name goes back to "Speaker n". Names are trimmed and at most
   40 characters; two speakers may share a name (merge them if they are one
   person). A new name shows on every block of that speaker, in every
-  window, and stays after Stop and restarts. "Me" and "Others" (shown
-  without Identify speakers) stand for the microphone and system audio, not
+  window, and stays after Stop and restarts. "Me" and "Others" (shown when this Mac transcribes) stand for the microphone and system audio, not
   people, and cannot be renamed.
   The agent can start live context itself when asked (for example "take
   notes of this class"): an Approval required card appears in every
   approval mode but YOLO, reading "Pine wants to start live context in this
-  conversation.", listing Sources, Language (full name) and Identify
-  speakers (On or Off), with a note that it can be paused or stopped from
+  conversation.", listing Sources, "Transcribe with" (Octavo or On this
+  Mac) and, on this Mac, Language (full name), saying where the audio goes,
+  with a note that it can be paused or stopped from
   the Live context card, and Start in place of Approve. After Start the
   Live context card opens and pulses. The agent can pause, resume and stop
   this conversation's capture without asking, but never another
@@ -1538,7 +1548,7 @@ than the card that was closed. Collapsing it any other way keeps its cards. The 
   context", "Resumed live context" or "Stopped live context".
   The conversation's agent sees the transcript: each message the user
   sends carries the lines finalized since the previous message (only the
-  most recent part when there is a lot), with the speaker names the card
+  most recent part when there is a lot) and the words being said right then, with the speaker names the card
   shows, and the agent can read earlier or complete ranges
   itself, which shows in the transcript as "Read the live context
   transcript" with an audio-lines icon. Nothing shows in the conversation

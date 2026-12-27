@@ -73,15 +73,8 @@ function proxyFromEnvironment(
   };
 }
 
-function useFixedProxy(proxy: ProxyVariables): void {
-  // Newer than the Node types Pine builds with; Electron's Node has it.
-  const { setGlobalProxyFromEnv } = http as typeof http & {
-    setGlobalProxyFromEnv?: SetGlobalProxyFromEnv;
-  };
-  if (!setGlobalProxyFromEnv)
-    throw new Error("Using a proxy needs Node.js 24.14 or newer.");
-  restore = setGlobalProxyFromEnv(proxy);
-  route = {
+function fixedProxyRoute(proxy: ProxyVariables): NetworkProxyRoute {
+  return {
     createDispatcher: (options) =>
       new EnvHttpProxyAgent({
         ...options,
@@ -93,11 +86,8 @@ function useFixedProxy(proxy: ProxyVariables): void {
   };
 }
 
-function useSystemProxy(resolve: SystemProxyResolver): void {
-  const usual = getGlobalDispatcher();
-  setGlobalDispatcher(new SystemProxyDispatcher(resolve, {}, usual));
-  restore = () => setGlobalDispatcher(usual);
-  route = {
+function systemProxyRoute(resolve: SystemProxyResolver): NetworkProxyRoute {
+  return {
     createDispatcher: (options, connect) =>
       new SystemProxyDispatcher(
         resolve,
@@ -105,6 +95,45 @@ function useSystemProxy(resolve: SystemProxyResolver): void {
         new Agent({ ...options, ...(connect ? { connect } : {}) }),
       ),
   };
+}
+
+function manualProxy(
+  settings: Pick<PineNetworkProxySettings, "url" | "bypass">,
+): ProxyVariables {
+  return {
+    http_proxy: settings.url,
+    https_proxy: settings.url,
+    no_proxy: [...LOOPBACK_HOSTS, ...bypassEntries(settings.bypass)].join(","),
+  };
+}
+
+/** The route the settings name, for a process whose own requests go another way. */
+export function networkProxyRouteFor(
+  settings: PineNetworkProxySettings,
+  resolveSystemProxy: SystemProxyResolver,
+): NetworkProxyRoute | undefined {
+  if (settings.mode === "manual") return fixedProxyRoute(manualProxy(settings));
+  return settings.mode === "system"
+    ? systemProxyRoute(resolveSystemProxy)
+    : undefined;
+}
+
+function useFixedProxy(proxy: ProxyVariables): void {
+  // Newer than the Node types Pine builds with; Electron's Node has it.
+  const { setGlobalProxyFromEnv } = http as typeof http & {
+    setGlobalProxyFromEnv?: SetGlobalProxyFromEnv;
+  };
+  if (!setGlobalProxyFromEnv)
+    throw new Error("Using a proxy needs Node.js 24.14 or newer.");
+  restore = setGlobalProxyFromEnv(proxy);
+  route = fixedProxyRoute(proxy);
+}
+
+function useSystemProxy(resolve: SystemProxyResolver): void {
+  const usual = getGlobalDispatcher();
+  setGlobalDispatcher(new SystemProxyDispatcher(resolve, {}, usual));
+  restore = () => setGlobalDispatcher(usual);
+  route = systemProxyRoute(resolve);
 }
 
 /**
@@ -123,14 +152,7 @@ export function applyNetworkProxy(
   restore?.();
   restore = undefined;
   route = undefined;
-  if (settings.mode === "manual")
-    useFixedProxy({
-      http_proxy: settings.url,
-      https_proxy: settings.url,
-      no_proxy: [...LOOPBACK_HOSTS, ...bypassEntries(settings.bypass)].join(
-        ",",
-      ),
-    });
+  if (settings.mode === "manual") useFixedProxy(manualProxy(settings));
   else if (settings.mode === "system") {
     if (resolveSystemProxy) useSystemProxy(resolveSystemProxy);
     else {

@@ -34,6 +34,7 @@ const KIND_COLORS: Record<OctavoUsageShare["kind"], string> = {
   decisions: "bg-amber-500",
   search: "bg-emerald-400",
   extract: "bg-orange-600",
+  transcription: "bg-teal-600",
   other: "bg-muted-foreground",
 };
 

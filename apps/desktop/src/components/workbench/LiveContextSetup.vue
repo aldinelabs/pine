@@ -2,9 +2,9 @@
 import {
   ChevronDownIcon,
   LanguagesIcon,
+  LogInIcon,
   MicIcon,
   MicOffIcon,
-  UsersRoundIcon,
   Volume2Icon,
   VolumeOffIcon,
 } from "@lucide/vue";
@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -32,35 +33,38 @@ import {
   LIVE_CONTEXT_SOURCES,
   LIVE_CONTEXT_TRANSLATION_LANGUAGES,
   sameWrittenLanguage,
+  type LiveContextEngine,
   type LiveContextSource,
 } from "@/shared/liveContext";
 
 /**
  * Before a capture, one row like the composer's footer: the sources as two
- * independent toggles (at least one stays on), speaker labels as a third,
- * translation as a fourth, the spoken language (and the one to translate
- * into) in a menu, and Start. The language code never
- * truncates: when Start's label does not fit beside the rest, Start gives
+ * independent toggles (at least one stays on), translation as a third, who
+ * transcribes (and the languages) in a menu, and Start. The menu's label
+ * never truncates: when Start's label does not fit beside the rest, Start gives
  * way to its microphone icon (the label stays its name and tooltip).
  */
 const sources = defineModel<LiveContextSource[]>("sources", {
   required: true,
 });
 const locale = defineModel<string>("locale", { required: true });
-const identifySpeakers = defineModel<boolean>("identifySpeakers", {
-  default: false,
-});
+/** Who transcribes; "octavo" only while signed in. */
+const engine = defineModel<LiveContextEngine>("engine", { required: true });
 /** Translate final segments into `translateTo`. */
 const translate = defineModel<boolean>("translate", { default: false });
 const translateTo = defineModel<string>("translateTo", { required: true });
+/** A name, the same in every language. */
+const OCTAVO_NAME = "Octavo";
 const props = defineProps<{
-  /** This build can label speakers. */
-  speakersAvailable?: boolean;
+  /** Signed in to Aldine Account, which Octavo needs. */
+  signedIn?: boolean;
+  /** Pine has accounts to sign in to. */
+  canSignIn?: boolean;
   /** There is a transcript already, so Start continues it. */
   continues?: boolean;
   disabled?: boolean;
 }>();
-const emit = defineEmits<{ start: [] }>();
+const emit = defineEmits<{ start: []; signIn: [] }>();
 const { t, locale: uiLocale } = useI18n();
 const startLabel = computed(() =>
   t(
@@ -95,7 +99,7 @@ function fit(): void {
     container.clientWidth;
 }
 useResizeObserver(row, fit);
-watch([startLabel, locale, () => props.speakersAvailable], () => nextTick(fit));
+watch([startLabel, locale, engine], () => nextTick(fit));
 
 const ICONS = {
   mic: { on: MicIcon, off: MicOffIcon },
@@ -125,13 +129,29 @@ function updateLocale(value: unknown): void {
   if (typeof value === "string") locale.value = value;
 }
 
+function updateEngine(value: unknown): void {
+  if (value === "octavo" || value === "device") engine.value = value;
+}
+
+const optionsLabel = computed(() =>
+  engine.value === "octavo" ? OCTAVO_NAME : localeShortLabel(locale.value),
+);
+const optionsTitle = computed(() =>
+  engine.value === "octavo"
+    ? t("project.workbench.liveContext.engine.octavo")
+    : `${t("project.workbench.liveContext.engine.device")} · ${languageName(locale.value)}`,
+);
+
 function updateTranslateTo(value: unknown): void {
   if (typeof value === "string") translateTo.value = value;
 }
 
 /** Speech already in the language to translate into: nothing to do. */
-const sameLanguage = computed(() =>
-  sameWrittenLanguage(locale.value, translateTo.value),
+const sameLanguage = computed(
+  () =>
+    // Octavo hears for itself which language is spoken.
+    engine.value === "device" &&
+    sameWrittenLanguage(locale.value, translateTo.value),
 );
 const translateLabel = computed(() =>
   t("project.workbench.liveContext.translation.toggle", {
@@ -184,21 +204,6 @@ const sameLanguageNote = computed(() =>
         />
       </ToggleGroupItem>
     </ToggleGroup>
-    <!-- Speaker labels: one more on/off for the capture, next to the
-         sources, with what they cost in the tooltip. -->
-    <Toggle
-      v-if="speakersAvailable"
-      v-model="identifySpeakers"
-      size="sm"
-      class="text-muted-foreground data-[state=on]:bg-muted data-[state=on]:text-foreground size-7 shrink-0 px-0"
-      :disabled="disabled"
-      :aria-label="t('project.workbench.liveContext.speakers.identify')"
-      :aria-description="t('project.workbench.liveContext.speakers.note')"
-      :title="`${t('project.workbench.liveContext.speakers.identify')}\n${t('project.workbench.liveContext.speakers.note')}`"
-      data-testid="live-context-identify-speakers"
-    >
-      <UsersRoundIcon aria-hidden="true" />
-    </Toggle>
     <!-- Translation of final segments; the language is in the menu. -->
     <Toggle
       v-model="translate"
@@ -222,19 +227,68 @@ const sameLanguageNote = computed(() =>
           size="sm"
           class="shrink-0"
           :disabled="disabled"
-          :aria-label="`${t('project.workbench.liveContext.options')}: ${languageName(locale)}`"
-          :title="languageName(locale)"
+          :aria-label="`${t('project.workbench.liveContext.options')}: ${optionsTitle}`"
+          :title="optionsTitle"
           data-testid="live-context-options"
         >
           <span class="whitespace-nowrap" data-testid="live-context-language">{{
-            localeShortLabel(locale)
+            optionsLabel
           }}</span>
           <ChevronDownIcon data-icon="inline-end" aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start" class="w-64">
+        <template v-if="signedIn || canSignIn">
+          <DropdownMenuLabel>
+            {{ t("project.workbench.liveContext.engine.label") }}
+          </DropdownMenuLabel>
+          <DropdownMenuRadioGroup
+            :model-value="engine"
+            @update:model-value="updateEngine"
+          >
+            <DropdownMenuRadioItem
+              value="octavo"
+              :disabled="!signedIn"
+              data-engine="octavo"
+            >
+              <span class="flex flex-col">
+                <span>{{
+                  t("project.workbench.liveContext.engine.octavo")
+                }}</span>
+                <span class="text-muted-foreground text-xs font-normal">{{
+                  t("project.workbench.liveContext.engine.octavoNote")
+                }}</span>
+              </span>
+            </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="device" data-engine="device">
+              <span class="flex flex-col">
+                <span>{{
+                  t("project.workbench.liveContext.engine.device")
+                }}</span>
+                <span class="text-muted-foreground text-xs font-normal">{{
+                  t("project.workbench.liveContext.engine.deviceNote")
+                }}</span>
+              </span>
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+          <DropdownMenuItem
+            v-if="!signedIn"
+            data-testid="live-context-sign-in"
+            @select="emit('signIn')"
+          >
+            <LogInIcon aria-hidden="true" />
+            {{ t("project.workbench.liveContext.engine.signIn") }}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+        </template>
         <DropdownMenuLabel>
-          {{ t("project.workbench.liveContext.language") }}
+          {{
+            t(
+              engine === "octavo"
+                ? "project.workbench.liveContext.engine.fallbackLanguage"
+                : "project.workbench.liveContext.language",
+            )
+          }}
         </DropdownMenuLabel>
         <DropdownMenuRadioGroup
           :model-value="locale"

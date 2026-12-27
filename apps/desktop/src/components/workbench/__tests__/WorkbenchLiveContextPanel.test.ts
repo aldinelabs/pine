@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
 import type { LiveContextEvent, LiveContextStatus } from "@/shared/liveContext";
+import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useContentTabsStore } from "@/stores/contentTabs";
 import { defineComponent, h } from "vue";
 import LiveContextHeaderMenu from "../LiveContextHeaderMenu.vue";
@@ -332,16 +333,20 @@ describe("WorkbenchLiveContextPanel", () => {
     const { api, emit } = stubApi(listeningHere);
     const wrapper = await mountPanel();
     emit({
-      kind: "segment",
+      kind: "text",
       sessionId: "session-1",
-      segment: {
-        id: "b",
-        source: "mic",
-        start: 2,
-        end: 3,
-        text: "那评审",
-        final: false,
-      },
+      source: "mic",
+      finals: [],
+      drafts: [
+        {
+          id: "b",
+          source: "mic",
+          start: 2,
+          end: 3,
+          text: "那评审",
+          final: false,
+        },
+      ],
     });
     await flushPromises();
     const items = wrapper.findAll("[data-testid=live-context-transcript] li");
@@ -381,41 +386,42 @@ describe("WorkbenchLiveContextPanel", () => {
     expect(api.stop).toHaveBeenCalled();
   });
 
-  it("offers speaker labels as a toggle in the row, off by default", async () => {
-    const { api } = stubApi({ ...idle, speakersAvailable: true });
+  it("captures with Octavo once signed in, and says where the audio goes", async () => {
+    const { api } = stubApi(idle, {
+      segments: [],
+      speakers: { names: {}, merges: {} },
+    });
     const wrapper = await mountPanel();
-    const toggle = wrapper.get("[data-testid=live-context-identify-speakers]");
-    expect(toggle.attributes("aria-pressed")).toBe("false");
-    expect(toggle.attributes("aria-label")).toBe("Identify speakers");
-    expect(toggle.attributes("title")).toContain("a few seconds late");
-    expect(toggle.attributes("title")).not.toContain("MB");
-    await toggle.trigger("click");
-    expect(toggle.attributes("aria-pressed")).toBe("true");
+    const empty = () => wrapper.get("[data-testid=live-context-empty]").text();
+    expect(empty()).toContain("on this Mac");
+    useAldineAccountStore().status = { state: "signed-in" };
+    await flushPromises();
+    expect(empty()).toContain("The audio goes to Octavo");
     await wrapper.get("[data-testid=live-context-start]").trigger("click");
     await flushPromises();
     expect(api.start).toHaveBeenCalledWith(
-      expect.objectContaining({ speakers: true }),
+      expect.objectContaining({ engine: "octavo" }),
     );
   });
 
-  it("leaves speakers out when this build cannot label them, and out of the language menu", async () => {
-    stubApi({ ...idle, speakersAvailable: true });
+  it("says why this Mac transcribes for Octavo, and until when", async () => {
+    stubApi({
+      ...listeningHere,
+      engine: "octavo",
+      fallback: { reason: "usage_limit", resetsAt: "2027-01-02T03:04:05Z" },
+    });
     const wrapper = await mountPanel();
-    await wrapper.get("[data-testid=live-context-options]").trigger("click");
-    await flushPromises();
-    expect(document.body.textContent).toContain("Language");
-    expect(
-      document.querySelector(
-        "[role=menu] [data-testid=live-context-identify-speakers]",
-      ),
-    ).toBeNull();
-    wrapper.unmount();
+    const notice = wrapper.get("[data-testid=live-context-fallback]");
+    expect(notice.text()).toContain("This Mac is transcribing now");
+    expect(notice.text()).toMatch(/used up until Jan [12], /);
+  });
 
-    stubApi(idle);
-    const without = await mountPanel();
-    expect(
-      without.find("[data-testid=live-context-identify-speakers]").exists(),
-    ).toBe(false);
+  it("shows that it is connecting", async () => {
+    stubApi({ ...listeningHere, engine: "octavo", connecting: true });
+    const wrapper = await mountPanel();
+    const state = wrapper.get("[data-testid=live-context-state]");
+    expect(state.text()).toBe("Connecting…");
+    expect(state.classes()).not.toContain("sr-only");
   });
 
   it("splits labeled segments by speaker, with names and merges applied", async () => {
@@ -495,14 +501,6 @@ describe("WorkbenchLiveContextPanel", () => {
     expect(wrapper.get("[data-testid=live-context-echo]").text()).toContain(
       "Echo of system audio",
     );
-  });
-
-  it("says when speaker labels run lighter", async () => {
-    stubApi({ ...listeningHere, speakersDegraded: "paused" });
-    const wrapper = await mountPanel();
-    expect(
-      wrapper.get("[data-testid=live-context-speakers-degraded]").text(),
-    ).toContain("Speaker labels are paused");
   });
 
   it("invites a first capture when there is no transcript yet", async () => {
@@ -585,7 +583,7 @@ describe("WorkbenchLiveContextPanel", () => {
     expect(button.get("[data-testid=live-context-language]").text()).toBe(
       "JA (JP)",
     );
-    expect(button.attributes("title")).toBe("Japanese (Japan)");
+    expect(button.attributes("title")).toBe("On this Mac · Japanese (Japan)");
     expect(button.attributes("aria-label")).toContain("Japanese (Japan)");
     await wrapper.get("[data-testid=live-context-start]").trigger("click");
     await flushPromises();
@@ -907,28 +905,6 @@ describe("WorkbenchLiveContextPanel", () => {
     );
   });
 
-  it("says in plain words why speaker labels are off, not the raw error", async () => {
-    stubApi({
-      ...listeningHere,
-      lastError: {
-        code: "speakers_unavailable",
-        message: "Missing 3dspeaker-campplus-zh-en-16k-advanced.onnx.",
-      },
-    });
-    const wrapper = await mountPanel();
-    const notice = wrapper.get("[data-testid=live-context-error]");
-    expect(notice.attributes("data-tone")).toBe("neutral");
-    expect(notice.text()).toContain("Speaker labels are off for this capture");
-    expect(notice.text()).toContain("The transcript goes on without them.");
-    expect(notice.text()).not.toContain("onnx");
-    // Nothing to download or retry: the models ship with the app.
-    expect(
-      notice
-        .find("button:not([data-testid=live-context-dismiss-error])")
-        .exists(),
-    ).toBe(false);
-  });
-
   it("explains other errors with the helper's message", async () => {
     stubApi({
       ...idle,
@@ -1143,16 +1119,20 @@ describe("WorkbenchLiveContextPanel", () => {
         pending: ["b"],
       });
       emit({
-        kind: "segment",
+        kind: "text",
         sessionId: "session-1",
-        segment: {
-          id: "c",
-          source: "mic",
-          start: 4,
-          end: 5,
-          text: "So",
-          final: false,
-        },
+        source: "mic",
+        finals: [],
+        drafts: [
+          {
+            id: "c",
+            source: "mic",
+            start: 4,
+            end: 5,
+            text: "So",
+            final: false,
+          },
+        ],
       });
       await flushPromises();
       const translations = wrapper.findAll(

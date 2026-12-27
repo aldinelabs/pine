@@ -6,8 +6,10 @@
  */
 import { z } from "zod";
 import {
+  LIVE_CONTEXT_ENGINES,
   LIVE_CONTEXT_LOCALES,
   LIVE_CONTEXT_SOURCES,
+  type LiveContextEngine,
   type LiveContextStatus,
   type LiveContextTarget,
 } from "../shared/liveContext";
@@ -29,14 +31,13 @@ const operationSchema = z.discriminatedUnion("op", [
     op: z.literal("plan-start"),
     sources: sourcesSchema.optional(),
     locale: localeSchema.optional(),
-    speakers: z.boolean().optional(),
   }),
   z.object({
     op: z.literal("start"),
     settings: z.object({
       sources: sourcesSchema,
       locale: localeSchema,
-      speakers: z.boolean(),
+      engine: z.enum(LIVE_CONTEXT_ENGINES),
     }),
   }),
   z.object({ op: z.literal("pause") }),
@@ -51,6 +52,8 @@ const SETTLE_POLL_MS = 100;
 export interface LiveContextCaptureOptions {
   /** Pine's interface language, the default when nothing was captured yet. */
   uiLocale: () => string;
+  /** The user's choice, as far as it is possible now. */
+  engine: () => LiveContextEngine;
   /** Waits between status checks; replaced in tests. */
   sleep?: (ms: number) => Promise<void>;
 }
@@ -72,7 +75,9 @@ function statusResult(status: LiveContextStatus): LiveContextCaptureResult {
     state: status.state,
     sources: [...status.sources],
     ...(status.locale ? { locale: status.locale } : {}),
-    ...(status.speakers !== undefined ? { speakers: status.speakers } : {}),
+    ...(status.engine
+      ? { engine: status.fallback ? ("device" as const) : status.engine }
+      : {}),
     ...(status.lastError
       ? {
           error: {
@@ -119,10 +124,7 @@ export async function answerLiveContextCapture(
           operation.locale ??
           last.locale ??
           defaultCaptureLocale(options.uiLocale()),
-        // Only what this build can do; the user's last choice otherwise.
-        speakers:
-          status.speakersAvailable === true &&
-          (operation.speakers ?? last.speakers ?? false),
+        engine: options.engine(),
       };
       return { outcome: "ready", settings };
     }
@@ -134,7 +136,7 @@ export async function answerLiveContextCapture(
         ...target,
         sources: settings.sources,
         locale: settings.locale,
-        speakers: settings.speakers && status.speakersAvailable === true,
+        engine: settings.engine,
       });
       const sleep =
         options.sleep ??

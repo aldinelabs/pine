@@ -29,6 +29,7 @@ export type { CallbackPage, CallbackPages } from "./loopback";
 export { OidcClient, type AccountIdentity } from "./oidc";
 export {
   CLIENT_VERSION_HEADER,
+  noticeIn,
   OCTAVO_NOTICE_HEADER,
   parseOctavoNotice,
   type OctavoNotice,

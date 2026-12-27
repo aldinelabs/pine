@@ -1,6 +1,7 @@
 import AVFoundation
 
-/// Slow automatic gain for what the transcriber hears. A lecturer across the
+/// Slow automatic gain for what the on-device transcriber hears, and only
+/// that one: audio for Pine's transcription service stays as it was heard. A lecturer across the
 /// room reaches the microphone 20–25 dB below someone at the keyboard, and
 /// SpeechTranscriber loses words on such quiet input; raising it toward
 /// speech level cut word errors on far-field English lecture audio from

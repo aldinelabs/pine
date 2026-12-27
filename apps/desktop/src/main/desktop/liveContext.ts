@@ -5,6 +5,7 @@ import { app, BrowserWindow, ipcMain, shell } from "electron";
 import { z } from "zod";
 import {
   LIVE_CONTEXT_DELETE_CHANNEL,
+  LIVE_CONTEXT_ENGINES,
   LIVE_CONTEXT_EVENT_CHANNEL,
   LIVE_CONTEXT_MERGE_SPEAKERS_CHANNEL,
   LIVE_CONTEXT_OPEN_PRIVACY_SETTINGS_CHANNEL,
@@ -38,12 +39,8 @@ import {
   createVoiceTranscriber,
   type VoiceTranscriber,
 } from "../voiceTranscription";
-import {
-  bundledSpeakerModels,
-  removeDownloadedSpeakerModels,
-  SPEAKER_MODELS_FOLDER,
-  type SpeakerModelPaths,
-} from "../liveContextSpeakerModels";
+import type { OpenTranscription } from "../liveContextSocket";
+import { removeDownloadedSpeakerModels } from "../liveContextSpeakerModels";
 
 /** Packaged apps carry it in Resources; dev runs use the build folder. */
 export function liveContextHelperPath(): string | undefined {
@@ -51,23 +48,6 @@ export function liveContextHelperPath(): string | undefined {
     path.join(process.resourcesPath, "pine-live-context"),
     path.join(app.getAppPath(), "native/live-context/build/pine-live-context"),
   ].find((candidate) => existsSync(candidate));
-}
-
-/**
- * sherpa-onnx and the speaker models ship beside the helper (see
- * scripts/build-native.mjs); a build without either has no speaker labels.
- */
-function speakerModels(): SpeakerModelPaths | undefined {
-  const helper = liveContextHelperPath();
-  if (!helper) return undefined;
-  const folder = path.dirname(helper);
-  if (
-    !existsSync(
-      path.join(folder, "live-context-lib/libsherpa-onnx-c-api.dylib"),
-    )
-  )
-    return undefined;
-  return bundledSpeakerModels(path.join(folder, SPEAKER_MODELS_FOLDER));
 }
 
 export function liveContextUnavailableReason(): LiveContextUnavailableReason | null {
@@ -115,7 +95,7 @@ const startSchema = targetSchema.extend({
     .string()
     .regex(/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/)
     .max(35),
-  speakers: z.boolean().optional(),
+  engine: z.enum(LIVE_CONTEXT_ENGINES).optional(),
   translation: z.enum(LIVE_CONTEXT_TRANSLATION_LANGUAGES).optional(),
 });
 const translationSchema = targetSchema.extend({
@@ -154,6 +134,8 @@ export function createLiveContext(options: {
   ): Promise<PineSessionSummary>;
   /** Calls the live translation model in the agent process. */
   translate(request: LiveTranslationRequest): Promise<LiveTranslationResult>;
+  /** Octavo's live transcription, while somebody is signed in. */
+  octavo(): OpenTranscription | undefined;
 }): LiveContextService {
   const service = new LiveContextService({
     unavailableReason: liveContextUnavailableReason,
@@ -167,16 +149,9 @@ export function createLiveContext(options: {
     projectRoot: (projectId) => options.projectRoot(projectId),
     emit: broadcast,
     translate: (request) => options.translate(request),
-    speakers: {
-      available: () => speakerModels() !== undefined,
-      models: () => {
-        const models = speakerModels();
-        if (!models) throw new Error("The speaker models are missing.");
-        return models;
-      },
-    },
+    octavo: () => options.octavo(),
   });
-  // Earlier versions downloaded the models; the app carries them now.
+  // Earlier versions downloaded models that told speakers apart.
   void removeDownloadedSpeakerModels(app.getPath("userData"));
   ipcMain.handle(LIVE_CONTEXT_STATUS_CHANNEL, () => service.status());
   ipcMain.handle(LIVE_CONTEXT_START_CHANNEL, (_event, request: unknown) =>

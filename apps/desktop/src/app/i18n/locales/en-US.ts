@@ -333,6 +333,7 @@ export default {
         decisions: "Decisions",
         search: "Web search",
         extract: "Reading web pages",
+        transcription: "Live transcription",
         other: "Other",
       },
       pageDone: "You are signed in",
@@ -1558,12 +1559,37 @@ export default {
           preparing: "Preparing…",
           downloading: "Downloading speech model…",
           listening: "Listening",
+          connecting: "Connecting…",
           paused: "Paused",
           stopping: "Stopping…",
         },
+        engine: {
+          label: "Transcribe with",
+          octavo: "Octavo",
+          octavoNote: "Tells speakers apart and recognizes the language",
+          device: "On this Mac",
+          deviceNote: "Free, and works offline",
+          signIn: "Sign in to use Octavo",
+          fallbackLanguage: "Language if this Mac takes over",
+        },
+        fallback: {
+          title: "This Mac is transcribing now",
+          usage_limit:
+            "Your Octavo usage is used up. Speakers aren't told apart for now.",
+          usage_limit_until:
+            "Your Octavo usage is used up until {time}. Speakers aren't told apart for now.",
+          plan_closed:
+            "Your plan doesn't include Octavo at the moment. Speakers aren't told apart for now.",
+          account:
+            "Octavo isn't available for your account. Speakers aren't told apart for now.",
+          signed_out:
+            "You're signed out of Aldine Account. Speakers aren't told apart for now.",
+          unreachable:
+            "Octavo can't be reached. Pine keeps trying and goes back to it by itself.",
+          unavailable:
+            "Octavo can't transcribe right now. Speakers aren't told apart for now.",
+        },
         speakers: {
-          identify: "Identify speakers",
-          note: "Runs on this Mac. Labels arrive a few seconds late and can be wrong.",
           numbered: "Speaker {n}",
           rename: "Rename",
           mergeInto: "Merge into",
@@ -1574,20 +1600,16 @@ export default {
           nameOf: "Name for {name}",
           segments: "{n} segment | {n} segments",
           mergeLabel: "Merge {name} into",
-          failedTitle: "Speaker labels are off for this capture",
-          failedDescription: "The transcript goes on without them.",
           unknown: "Not sure who this is yet",
           echo: "Echo of system audio",
-          degraded: {
-            reduced:
-              "Speaker labels are running lighter to save power or keep up; they may be less exact.",
-            paused:
-              "Speaker labels are paused to save power or keep up; they resume on their own.",
-          },
         },
         elsewhere: "Another conversation is capturing live context.",
-        empty:
-          "Transcribes a meeting or class on this Mac, for this conversation. Audio is never saved.",
+        empty: {
+          octavo:
+            "Transcribes a meeting or class for this conversation and tells speakers apart. The audio goes to Octavo to be transcribed and is never saved.",
+          device:
+            "Transcribes a meeting or class on this Mac, for this conversation. Audio is never saved.",
+        },
         systemSilent: {
           title: "No system audio yet",
           description:
@@ -2238,10 +2260,12 @@ export default {
       },
       liveContext: {
         title: "Pine wants to start live context in this conversation.",
-        intro:
-          "It transcribes what it hears on this Mac, and the agent can read the transcript. Audio is never saved.",
-        speakersOn: "On",
-        speakersOff: "Off",
+        intro: {
+          octavo:
+            "It sends what it hears to Octavo to be transcribed, and the agent can read the transcript. Audio is never saved.",
+          device:
+            "It transcribes what it hears on this Mac, and the agent can read the transcript. Audio is never saved.",
+        },
         note: "You can pause or stop it at any time from the Live context card.",
       },
       detailsReviewerNotes: "Reviewer notes",

@@ -17,6 +17,13 @@ Every release section here has a matching section in the Chinese changelog.
 ### Changed
 
 - **Quitting installs a ready update on the Mac**: when an update is ready and you quit Pine, the new version opens the next time. Before, only “Restart and install” did that.
+- **Octavo transcribes live context**: when you are signed in to Aldine Account, live context uses Octavo by default. Chinese, English, a mix of both and voices far from the microphone are recognized more accurately, without choosing a language, and speakers are labeled along with the words, without turning anything on. The microphone and system audio are transcribed separately. The audio is sent to Octavo to be transcribed, is never saved, and counts towards your Octavo usage. When the usage is used up or Octavo can't be reached, this Mac takes over and hands back by itself.
+- **Transcribing on this Mac no longer tells speakers apart**: to stay signed out, offline or free of charge, set “Transcribe with” to “On this Mac” in the live context menu; the audio then stays on your computer. The “Identify speakers” toggle is gone.
+- **The agent sees what is being said right now**: when you send a message during a capture, the agent gets the lines still being spoken along with the ones already settled.
+
+### Fixed
+
+- Live context heard only the left channel of stereo audio, so sound that was only on the right had no text. Both channels are now transcribed.
 
 ## [0.43.4] - 2026-12-27
 

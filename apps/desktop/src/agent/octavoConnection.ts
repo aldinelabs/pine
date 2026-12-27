@@ -1,6 +1,7 @@
+import { brotliDecompressSync, unzipSync } from "node:zlib";
 import { setImmediate } from "node:timers/promises";
 import type { Fetch } from "@pine/tessera-client";
-import { Agent, fetch, type Dispatcher } from "undici";
+import { Agent, fetch, WebSocket, type Dispatcher } from "undici";
 import { AddressRace, type AddressRaceOptions } from "./addressRace";
 import type { ConnectionReports } from "./connectionReports";
 import { networkProxyRoute, type NetworkProxyRoute } from "./networkProxy";
@@ -30,6 +31,8 @@ const SPARE_ADDRESSES: Readonly<
 export interface OctavoConnectionOptions {
   now?: () => number;
   resolve?: AddressRaceOptions["resolve"];
+  /** The way to take; by default the one this process's requests go. */
+  proxyRoute?: () => NetworkProxyRoute | undefined;
   /** The reports to count connections for, undefined while they are off. */
   reports?: () => ConnectionReports | undefined;
 }
@@ -40,6 +43,59 @@ function isFromOctavo(response: { status: number; headers: Headers }): boolean {
     response.status < 400 ||
     (response.headers.get("Content-Type") ?? "").includes("json")
   );
+}
+
+/** The WebSocket asks for compressed answers, and leaves them so. */
+function decoded(
+  body: Buffer<ArrayBuffer>,
+  encoding: string | null,
+): Buffer<ArrayBuffer> {
+  if (encoding === "br") return brotliDecompressSync(body);
+  if (encoding === "gzip" || encoding === "deflate") return unzipSync(body);
+  return body;
+}
+
+/** A WebSocket fails without telling the answer it got; this keeps it. */
+function keepRefusal(
+  keep: (response: Response) => void,
+): Dispatcher.DispatcherComposeInterceptor {
+  return (dispatch) => (options, handler) => {
+    const chunks: Buffer[] = [];
+    let status = 0;
+    let headers = new Headers();
+    return dispatch(options, {
+      onRequestStart: (...args) => handler.onRequestStart?.(...args),
+      onRequestUpgrade: (...args) => handler.onRequestUpgrade?.(...args),
+      onResponseStart: (_controller, statusCode, received) => {
+        status = statusCode;
+        headers = new Headers(
+          Object.entries(received).flatMap(([name, value]) =>
+            value === undefined
+              ? []
+              : [[name, String(value)] as [string, string]],
+          ),
+        );
+      },
+      onResponseData: (_controller, chunk) => {
+        chunks.push(chunk);
+      },
+      onResponseEnd: (controller) => {
+        if (status >= 200) {
+          let body = Buffer.concat(chunks);
+          try {
+            body = decoded(body, headers.get("content-encoding"));
+          } catch {
+            // Cut short: the status still tells something.
+          }
+          headers.delete("content-encoding");
+          headers.delete("content-length");
+          keep(new Response(status === 204 ? null : body, { status, headers }));
+        }
+        handler.onResponseError?.(controller, new Error("No WebSocket."));
+      },
+      onResponseError: (...args) => handler.onResponseError?.(...args),
+    });
+  };
 }
 
 /**
@@ -56,12 +112,19 @@ export class OctavoConnection {
   private readonly addresses: AddressRace;
 
   private readonly now: () => number;
+  private readonly proxyRoute: () => NetworkProxyRoute | undefined;
 
   constructor(
     private readonly octavoUrl: string,
-    { now = Date.now, resolve, reports }: OctavoConnectionOptions = {},
+    {
+      now = Date.now,
+      resolve,
+      reports,
+      proxyRoute = networkProxyRoute,
+    }: OctavoConnectionOptions = {},
   ) {
     this.now = now;
+    this.proxyRoute = proxyRoute;
     this.addresses = new AddressRace({
       ...SPARE_ADDRESSES[new URL(octavoUrl).hostname],
       now,
@@ -123,6 +186,39 @@ export class OctavoConnection {
     });
   };
 
+  /**
+   * Opens a WebSocket the way requests go. `attach` gets it before anything
+   * can arrive on it. An ordinary answer instead of the socket is returned as
+   * a response, so that its reason can be read; without any answer it throws.
+   */
+  async openWebSocket(
+    url: string,
+    {
+      headers,
+      attach,
+    }: { headers: Record<string, string>; attach: (socket: WebSocket) => void },
+  ): Promise<Response | undefined> {
+    if (this.isOpen() && !this.isTrusted()) await this.probe();
+    const dispatcher = this.current();
+    let refusal: Response | undefined;
+    const socket = new WebSocket(url, {
+      headers,
+      dispatcher: dispatcher.compose(
+        keepRefusal((response) => (refusal = response)),
+      ),
+    });
+    attach(socket);
+    const isOpen = await new Promise<boolean>((resolve) => {
+      socket.addEventListener("open", () => resolve(true), { once: true });
+      socket.addEventListener("close", () => resolve(false), { once: true });
+    });
+    if (isOpen || (refusal && isFromOctavo(refusal))) this.heard(dispatcher);
+    else this.failed(dispatcher);
+    if (isOpen) return undefined;
+    if (refusal) return refusal;
+    throw new Error("Octavo could not be reached.");
+  }
+
   /** The next request connects anew, and by another address if it can. */
   private failed(dispatcher: Dispatcher): void {
     if (dispatcher !== this.dispatcher) return;
@@ -146,7 +242,7 @@ export class OctavoConnection {
   private isOpen(): boolean {
     return (
       this.dispatcher !== undefined &&
-      this.route === networkProxyRoute() &&
+      this.route === this.proxyRoute() &&
       this.answeredAt > 0 &&
       this.now() - this.answeredAt < KEEP_OPEN_MS
     );
@@ -161,7 +257,7 @@ export class OctavoConnection {
   }
 
   private current(): Dispatcher {
-    const route = networkProxyRoute();
+    const route = this.proxyRoute();
     // Another setting: the old connections go around it.
     if (this.dispatcher && this.route !== route) this.close();
     if (!this.dispatcher) {

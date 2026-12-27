@@ -312,6 +312,7 @@ export default {
         decisions: "Decisions 初筛",
         search: "网页搜索",
         extract: "读取网页",
+        transcription: "实时转写",
         other: "其他",
       },
       pageDone: "登录成功",
@@ -1447,12 +1448,31 @@ export default {
           preparing: "正在准备…",
           downloading: "正在下载语音模型…",
           listening: "正在收听",
+          connecting: "正在连接…",
           paused: "已暂停",
           stopping: "正在停止…",
         },
+        engine: {
+          label: "转写方式",
+          octavo: "Octavo",
+          octavoNote: "区分说话人，自动识别语言",
+          device: "在这台 Mac 上",
+          deviceNote: "免费，离线也能用",
+          signIn: "登录以使用 Octavo",
+          fallbackLanguage: "改由这台 Mac 转写时的语言",
+        },
+        fallback: {
+          title: "现在由这台 Mac 转写",
+          usage_limit: "Octavo 用量已用完，暂时不区分说话人。",
+          usage_limit_until:
+            "Octavo 用量已用完，{time} 恢复。这期间不区分说话人。",
+          plan_closed: "你的方案目前不能使用 Octavo，暂时不区分说话人。",
+          account: "你的账户目前不能使用 Octavo，暂时不区分说话人。",
+          signed_out: "你已退出 Aldine 账户，暂时不区分说话人。",
+          unreachable: "暂时连不上 Octavo。Pine 会继续尝试，连上后自动切回。",
+          unavailable: "Octavo 暂时无法转写，这期间不区分说话人。",
+        },
         speakers: {
-          identify: "识别说话人",
-          note: "在本机运行。标签会晚几秒出现，也可能出错。",
           numbered: "说话人 {n}",
           rename: "重命名",
           mergeInto: "合并到",
@@ -1463,18 +1483,15 @@ export default {
           nameOf: "{name} 的名字",
           segments: "{n} 段 | {n} 段",
           mergeLabel: "将 {name} 合并到",
-          failedTitle: "本次记录未启用说话人识别",
-          failedDescription: "转写会继续，只是不标注说话人。",
           unknown: "暂不确定是谁",
           echo: "系统音频的回声",
-          degraded: {
-            reduced:
-              "为节省电量或跟上进度，说话人识别已降级，标签可能不够准确。",
-            paused: "为节省电量或跟上进度，说话人识别已暂停，稍后会自动恢复。",
-          },
         },
         elsewhere: "另一个对话正在记录实时上下文。",
-        empty: "在本机转写会议或课堂内容，供这个对话使用。不会保存音频。",
+        empty: {
+          octavo:
+            "转写会议或课堂内容并区分说话人，供这个对话使用。音频会发送到 Octavo 转写，不会保存。",
+          device: "在本机转写会议或课堂内容，供这个对话使用。不会保存音频。",
+        },
         systemSilent: {
           title: "还没有系统音频",
           description:
@@ -2105,10 +2122,12 @@ export default {
       },
       liveContext: {
         title: "Pine 想在这个对话里开始实时上下文。",
-        intro:
-          "它会在这台 Mac 上转写听到的内容，智能体可以读取转写。音频不会被保存。",
-        speakersOn: "开",
-        speakersOff: "关",
+        intro: {
+          octavo:
+            "它会把听到的内容发送到 Octavo 转写，智能体可以读取转写。音频不会被保存。",
+          device:
+            "它会在这台 Mac 上转写听到的内容，智能体可以读取转写。音频不会被保存。",
+        },
         note: "你随时可以在实时上下文卡片里暂停或停止。",
       },
       detailsReviewerNotes: "审查记录",
