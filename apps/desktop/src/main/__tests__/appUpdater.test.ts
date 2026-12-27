@@ -63,7 +63,7 @@ describe("app updater", () => {
     );
   });
 
-  it("accepts assets on the configured R2 origin and prefix", () => {
+  it("accepts assets under the configured R2 prefix", () => {
     expect(parseUpdateManifest(manifest, manifestUrl).version).toBe("1.2.0");
     expect(() =>
       parseUpdateManifest(
@@ -78,7 +78,39 @@ describe("app updater", () => {
         },
         manifestUrl,
       ),
-    ).toThrow("configured R2 origin");
+    ).toThrow("configured R2 prefix");
+  });
+
+  it("downloads from its own address when the manifest names an older one", () => {
+    const named = "https://old.example.org/pine/releases/v1.2.0";
+    const parsed = parseUpdateManifest(
+      {
+        ...manifest,
+        assets: {
+          "darwin-arm64": {
+            ...manifest.assets["darwin-arm64"],
+            url: `${named}/Pine-arm64.dmg`,
+          },
+        },
+        deltas: {
+          "darwin-arm64": [
+            {
+              from: "1.1.0",
+              installedSize: 200,
+              sha256: "c".repeat(64),
+              size: 10,
+              url: `${named}/from-1.1.0.pdelta`,
+            },
+          ],
+        },
+      },
+      manifestUrl,
+    );
+    const own = "https://downloads.example.com/pine/releases/v1.2.0";
+    expect(parsed.assets["darwin-arm64"]?.url).toBe(`${own}/Pine-arm64.dmg`);
+    expect(parsed.deltas?.["darwin-arm64"]?.[0]?.url).toBe(
+      `${own}/from-1.1.0.pdelta`,
+    );
   });
 
   it("keeps per-language notes and ignores unusable ones", () => {

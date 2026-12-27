@@ -213,6 +213,11 @@ export function releasesForUpdate(
   return releases.length > 0 ? releases : undefined;
 }
 
+/**
+ * The manifest names files at the address that versions up to 0.44.0 insist
+ * on. This version keeps the path and downloads from the origin its own
+ * manifest came from, so no other host is ever contacted.
+ */
 function parseAsset(
   asset: Record<string, unknown>,
   key: string,
@@ -223,10 +228,9 @@ function parseAsset(
   );
   if (
     url.protocol !== "https:" ||
-    url.origin !== manifestBase.origin ||
     !url.pathname.startsWith(manifestBase.pathname.replace(/latest\/$/, ""))
   ) {
-    throw new Error(`Update asset ${key} must use the configured R2 origin`);
+    throw new Error(`Update asset ${key} must use the configured R2 prefix`);
   }
   const sha256 = requireString(asset.sha256, `${key}.sha256`);
   const size = asset.size;
@@ -236,7 +240,11 @@ function parseAsset(
   if ((size as number) <= 0 || (size as number) > MAX_INSTALLER_BYTES) {
     throw new Error(`Update asset ${key} size is outside the allowed range`);
   }
-  return { sha256, size: size as number, url: url.href };
+  return {
+    sha256,
+    size: size as number,
+    url: new URL(url.pathname, manifestBase).href,
+  };
 }
 
 /** Deltas only save time, so an unusable one is dropped rather than fatal. */

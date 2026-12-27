@@ -9,6 +9,10 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+### Changed
+
+- **Download address**: updates and installers now come from `dl.aldinelabs.com`; the old address keeps serving updates to earlier versions.
+
 ## [0.44.0] - 2026-12-27
 
 > **Highlights**: once you are signed in, Octavo transcribes live context, with better accuracy for mixed languages and distant voices, and labels the speakers; the agent on Windows uses PowerShell 7 without setup; the interface font size is adjustable.

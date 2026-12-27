@@ -148,6 +148,27 @@ const accountId = r2.accountId ?? "";
 const bucket = r2.bucket ?? "";
 let prefix = r2.prefix ?? "";
 let publicBaseUrl = r2.publicBaseUrl ?? "";
+// Versions up to 0.44.0 only accept files named at the address built into
+// them, so update.json keeps naming it; later versions use their own.
+let manifestBaseUrl = r2.manifestBaseUrl ?? publicBaseUrl;
+
+function httpsOrigin(value, name) {
+  try {
+    const url = new URL(value);
+    if (
+      url.protocol !== "https:" ||
+      url.pathname !== "/" ||
+      url.search ||
+      url.hash
+    )
+      throw new Error();
+    return url.href.replace(/\/$/, "");
+  } catch {
+    throw new Error(
+      `r2.${name} must be an HTTPS R2 custom domain origin without a path`,
+    );
+  }
+}
 
 if (r2Enabled) {
   if (!/^[a-f0-9]{32}$/.test(accountId)) {
@@ -168,21 +189,8 @@ if (r2Enabled) {
     );
   }
   if (prefix && !prefix.endsWith("/")) prefix += "/";
-  try {
-    const publicUrl = new URL(publicBaseUrl);
-    if (
-      publicUrl.protocol !== "https:" ||
-      publicUrl.pathname !== "/" ||
-      publicUrl.search ||
-      publicUrl.hash
-    )
-      throw new Error();
-    publicBaseUrl = publicUrl.href.replace(/\/$/, "");
-  } catch {
-    throw new Error(
-      "r2.publicBaseUrl must be an HTTPS R2 custom domain origin without a path",
-    );
-  }
+  publicBaseUrl = httpsOrigin(publicBaseUrl, "publicBaseUrl");
+  manifestBaseUrl = httpsOrigin(manifestBaseUrl, "manifestBaseUrl");
 }
 
 const runnerTemp = process.env.RUNNER_TEMP ?? join(repositoryRoot, ".tmp");
@@ -207,7 +215,7 @@ const outputs = {
   r2_account_id: accountId,
   r2_bucket: bucket,
   r2_prefix: prefix,
-  r2_public_base_url: publicBaseUrl,
+  r2_manifest_base_url: manifestBaseUrl,
 };
 appendFileSync(
   outputPath,
