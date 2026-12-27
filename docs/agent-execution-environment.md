@@ -14,6 +14,28 @@ macOS 每次受限执行启动独立监督进程。Windows 在同一权限快照
 命令退出分开处理；任何失败都不会自动重放到原生环境。监督进程通过独立 FD 返回状态，
 命令输出无法伪造它。
 
+### Windows 上用哪个 PowerShell
+
+依次为：电脑上已安装的 PowerShell 7、Pine 自己下载的 PowerShell 7、系统自带的 5.1（`findPowerShell`，见
+[`bash-env.ts`](../apps/desktop/src/agent/bash-env.ts)）。
+
+- MSIX 版的 7（来自 Microsoft Store；winget 从 7.6 起默认也装它）按没有安装处理：它只为当前用户注册，沙箱账户无法启动，
+  实测别名报 0x80070780，`Program Files\WindowsApps` 里的程序报“拒绝访问”。
+- 桌面应用每次启动后检查；没有可用的 7 时，在后台从微软的分发地址下载免安装版，核对 SHA-256，解压并实际运行一次，
+  再改成正式的文件夹名 `<userData>/powershell/<版本>/`。不加入 PATH。连接中断会续传并稍后重试，
+  其他失败等下次启动；期间照常使用已有的版本或 5.1。
+- 跟随最新的正式版 7.x，不跟到 8（见 [`pinePowerShellRelease.ts`](../apps/desktop/src/main/pinePowerShellRelease.ts)）。
+  版本号来自微软的 `aka.ms/pwsh-buildinfo-stable`；只有出现新版时才向 GitHub API 查它的 SHA-256 和大小，不从下载地址或镜像取。
+  查不到时用 [`pinePowerShell.ts`](../apps/desktop/src/agent/pinePowerShell.ts) 里固定的版本，已经装好的照常使用。
+  新版装好后旧版先留着，下次启动时删除。
+- 时区或系统语言显示可能在中国大陆时（`mayBeInMainlandChina`），先从清华镜像下载；取不到或校验不对就改用微软的地址。
+  镜像只保留最新一版。
+- 每个会话在打开时选定一个 PowerShell，沙箱执行、原生执行、审批说明和工作区通知共用它。会话中途下载完成或
+  另外安装的 7 只影响之后打开的会话，所以通知里的版本与实际程序一致，提示词前缀也不变。只有选定的程序被删除
+  时才重新查找，并在下一条消息前更新通知。
+- Pine 的数据目录对沙箱账户不可读，因此使用自带的 7 时把它所在的文件夹加进只读授权；文件工具带同样的授权，
+  以便继续共用同一个监督进程。
+
 ## 给模型的调用约定
 
 模型实际收到的工具选择规则定义在

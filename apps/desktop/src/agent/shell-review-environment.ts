@@ -1,12 +1,10 @@
-import {
-  getPowerShellConfig,
-  getShellConfig,
-} from "@earendil-works/pi-coding-agent";
+import { getShellConfig } from "@earendil-works/pi-coding-agent";
 import path from "node:path";
 import {
   createBashEnvironment,
   createNativeBashEnvironment,
   sandboxShell,
+  type SessionPowerShell,
 } from "./bash-env";
 import {
   describeReviewEnvironment,
@@ -23,6 +21,8 @@ export interface ShellReviewEnvironmentOptions {
   /** Extra variables the command receives, such as automation secrets. */
   extraEnv?: Readonly<Record<string, string>>;
   platform?: NodeJS.Platform;
+  /** The session's PowerShell on Windows. */
+  powerShell?: SessionPowerShell;
   /** Host environment; defaults to `process.env`. */
   hostEnv?: NodeJS.ProcessEnv;
 }
@@ -55,7 +55,7 @@ export function createShellReviewEnvironment(
       // Both executors run PowerShell without a profile on Windows.
       sandboxed ??= native ??= {
         ...common,
-        shell: `${getPowerShellConfig().shell} -NoProfile -NonInteractive (PowerShell, no profile)`,
+        shell: `${sandboxShell(platform, options.powerShell).executable} -NoProfile -NonInteractive (PowerShell, no profile)`,
         shellKind: "powershell",
       };
       return sandboxed;
@@ -91,6 +91,7 @@ export function createShellReviewEnvironment(
             options.temporaryDirectory,
             options.loginPath,
             options.cwd,
+            sandboxShell(platform, options.powerShell).executable,
           )
         : createNativeBashEnvironment(
             { ...hostEnv() },

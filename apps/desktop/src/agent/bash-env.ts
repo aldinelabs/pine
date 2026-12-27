@@ -1,7 +1,13 @@
 import { execFile, spawn } from "node:child_process";
+import { accessSync, existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { getPowerShellConfig } from "@earendil-works/pi-coding-agent";
+import {
+  findPinePowerShell,
+  isStorePowerShell,
+  sharedPowerShell7,
+} from "./pinePowerShell";
 
 const FALLBACK_PATH = "/usr/bin:/bin:/usr/sbin:/sbin";
 const LOGIN_PATH_TIMEOUT_MS = 10_000;
@@ -151,6 +157,7 @@ export function createBashEnvironment(
   temporaryDirectory: string,
   loginPath: string,
   cwd: string,
+  shell: string = sandboxShell().executable,
 ): NodeJS.ProcessEnv {
   const source = environment ?? process.env;
   const result: NodeJS.ProcessEnv = {
@@ -160,7 +167,7 @@ export function createBashEnvironment(
     PATH: [path.join(cwd, "node_modules", ".bin"), loginPath]
       .filter(Boolean)
       .join(path.delimiter),
-    SHELL: source.SHELL ?? sandboxShell().executable,
+    SHELL: source.SHELL ?? shell,
     TERM: source.TERM,
     TMPDIR: temporaryDirectory,
     // zsh uses TMPPREFIX for here-docs independently of TMPDIR.
@@ -202,13 +209,20 @@ export type SandboxShellKind = "powershell" | "zsh" | "bash";
 /**
  * Resolve the trusted host shell used for sandboxed commands. macOS ships zsh
  * but only an outdated bash; Linux distributions ship bash but often no zsh.
+ * On Windows a session passes its own PowerShell, which stays the same.
  */
-export function sandboxShell(platform: NodeJS.Platform = process.platform): {
+export function sandboxShell(
+  platform: NodeJS.Platform = process.platform,
+  powerShell?: SessionPowerShell,
+): {
   executable: string;
   kind: SandboxShellKind;
 } {
   if (platform === "win32") {
-    return { executable: getPowerShellConfig().shell, kind: "powershell" };
+    return {
+      executable: powerShell?.executable() ?? findPowerShell(),
+      kind: "powershell",
+    };
   }
   if (platform === "darwin") return { executable: "/bin/zsh", kind: "zsh" };
   return { executable: "/bin/bash", kind: "bash" };
@@ -223,6 +237,106 @@ export interface PowerShellProgram {
 
 const powerShellVersions = new Map<string, string>();
 
+export function isWindowsPowerShell(executable: string): boolean {
+  return path.win32.basename(executable).toLowerCase() === "powershell.exe";
+}
+
+/** Undefined when the computer has none that every account can start. */
+function findSharedPowerShell(): string | undefined {
+  const { SystemRoot = "C:\\Windows" } = process.env;
+  return [
+    sharedPowerShell7(),
+    path.join(
+      SystemRoot,
+      "System32",
+      "WindowsPowerShell",
+      "v1.0",
+      "powershell.exe",
+    ),
+  ].find((file) => file && existsSync(file));
+}
+
+/**
+ * The PowerShell to use on this computer: an installed PowerShell 7 that the
+ * sandbox can start, then the one Pine downloaded, then Windows PowerShell 5.1.
+ */
+export function findPowerShell(
+  findInstalled: () => string = () => getPowerShellConfig().shell,
+  findOwn: () => string | undefined = findPinePowerShell,
+  findShared: () => string | undefined = findSharedPowerShell,
+): string {
+  let installed: string;
+  try {
+    installed = findInstalled();
+    if (isStorePowerShell(installed)) installed = findShared() ?? installed;
+  } catch (error) {
+    const own = findOwn();
+    if (own) return own;
+    throw error;
+  }
+  return isWindowsPowerShell(installed) || isStorePowerShell(installed)
+    ? (findOwn() ?? installed)
+    : installed;
+}
+
+/**
+ * PowerShell 7 colors errors even when nobody sees the terminal; the escape
+ * codes would reach the model. 5.1 has no `$PSStyle` and skips this.
+ */
+export const PLAIN_POWERSHELL_OUTPUT =
+  "if ($PSStyle) { $PSStyle.OutputRendering = 'PlainText' }";
+
+/** The PowerShell one session runs and the model was told about. */
+export interface SessionPowerShell {
+  executable(): string;
+  /** Undefined when the computer has none. */
+  program(): Promise<PowerShellProgram | undefined>;
+}
+
+/**
+ * Keeps the first PowerShell found for the session's life, so one that is
+ * installed or downloaded meanwhile does not change the syntax commands need.
+ * It is looked up again only when its program is gone.
+ */
+export function createSessionPowerShell(
+  find: () => string = findPowerShell,
+): SessionPowerShell {
+  let current: string | undefined;
+  let told:
+    | { executable: string; program: Promise<PowerShellProgram | undefined> }
+    | undefined;
+  const executable = () => {
+    if (current) {
+      try {
+        accessSync(current);
+        return current;
+      } catch {
+        // Uninstalled or removed since.
+      }
+    }
+    current = find();
+    return current;
+  };
+  return {
+    executable,
+    program: async () => {
+      let shell: string;
+      try {
+        shell = executable();
+      } catch {
+        return undefined;
+      }
+      // Asked once, so that a slow answer does not hold up every message.
+      if (told?.executable !== shell)
+        told = {
+          executable: shell,
+          program: resolvePowerShellProgram("win32", () => shell),
+        };
+      return await told.program;
+    },
+  };
+}
+
 /**
  * The PowerShell that both shell tools run on this computer. PowerShell 7 and
  * Windows PowerShell 5.1 accept different syntax, and which one is found
@@ -230,7 +344,7 @@ const powerShellVersions = new Map<string, string>();
  */
 export async function resolvePowerShellProgram(
   platform: NodeJS.Platform = process.platform,
-  findExecutable: () => string = () => getPowerShellConfig().shell,
+  findExecutable: () => string = findPowerShell,
 ): Promise<PowerShellProgram | undefined> {
   if (platform !== "win32") return undefined;
   let executable: string;
@@ -242,7 +356,8 @@ export async function resolvePowerShellProgram(
   const program = path.win32.basename(executable);
   let version = powerShellVersions.get(executable);
   if (!version) {
-    version = await readPowerShellVersion(executable);
+    // Windows refuses a damaged program by throwing at once.
+    version = await readPowerShellVersion(executable).catch(() => undefined);
     if (version) powerShellVersions.set(executable, version);
   }
   return version ? { program, version } : { program };
@@ -260,7 +375,11 @@ function readPowerShellVersion(
         "-Command",
         "$PSVersionTable.PSVersion.ToString()",
       ],
-      { timeout: POWERSHELL_VERSION_TIMEOUT_MS, windowsHide: true },
+      {
+        env: { ...process.env, POWERSHELL_TELEMETRY_OPTOUT: "1" },
+        timeout: POWERSHELL_VERSION_TIMEOUT_MS,
+        windowsHide: true,
+      },
       (error, stdout) => {
         const version = stdout.trim();
         resolve(

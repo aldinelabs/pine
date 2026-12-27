@@ -4,9 +4,12 @@ import { runSandbox, quoteShell } from "./sandbox/backend";
 import { createSandboxConfig } from "./sandbox/policy";
 import {
   createBashEnvironment,
+  PLAIN_POWERSHELL_OUTPUT,
   sandboxShell,
   type SandboxShellKind,
+  type SessionPowerShell,
 } from "./bash-env";
+import { pinePowerShellRuntimePaths } from "./pinePowerShell";
 import type { PineToolAccessPolicy } from "./tool-access-policy";
 
 /**
@@ -59,14 +62,16 @@ export function createScopedBashOperations(
     env?: Readonly<Record<string, string>>;
     allowedDomains?: readonly string[];
   },
+  powerShell?: SessionPowerShell,
 ): BashOperations {
   return {
     exec: async (command, cwd, options) => {
       await policy.authorize(cwd, "write");
-      const shell = sandboxShell();
+      const shell = sandboxShell(process.platform, powerShell);
       const windowsCommand = [
         "[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)",
         "$OutputEncoding = [Console]::OutputEncoding",
+        PLAIN_POWERSHELL_OUTPUT,
         `$env:PINE_TMPDIR=${quoteShell(temporaryDirectory, "powershell")}`,
         `$env:BUN_INSTALL_CACHE_DIR=${quoteShell(path.join(temporaryDirectory, "bun-cache"), "powershell")}`,
         `$env:XDG_CACHE_HOME=${quoteShell(path.join(temporaryDirectory, "xdg-cache"), "powershell")}`,
@@ -90,12 +95,13 @@ export function createScopedBashOperations(
               temporaryDirectory,
               loginPath,
               policy.cwd,
+              shell.executable,
             ),
             ...automation?.env,
           },
           config: createSandboxConfig(
             policy,
-            runtimeFiles,
+            [...runtimeFiles, ...pinePowerShellRuntimePaths(shell.executable)],
             process.platform,
             automation?.allowedDomains,
           ),

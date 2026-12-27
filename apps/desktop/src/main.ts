@@ -20,7 +20,11 @@ import started from "electron-squirrel-startup";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
-import { SYSTEM_LANGUAGES_ENV } from "./agent/network-region";
+import {
+  mayBeInMainlandChina,
+  SYSTEM_LANGUAGES_ENV,
+} from "./agent/network-region";
+import { PINE_POWERSHELL_DIRECTORY_ENV } from "./agent/pinePowerShell";
 import {
   chromiumProxyConfig,
   networkProxyRouteFor,
@@ -104,6 +108,7 @@ import {
   TAKE_PENDING_PREFERENCES_SECTION_CHANNEL,
 } from "./shared/window";
 import { AppUpdater, readUpdateManifestUrl } from "./main/appUpdater";
+import { startPinePowerShell } from "./main/pinePowerShellDownload";
 import { UpdateService } from "./main/updateService";
 import { applyDeltaInWorker } from "./main/updateWorker";
 import {
@@ -515,6 +520,7 @@ function desktopHost(dataDirectory: string): PineHost {
         env: {
           ...process.env,
           [SYSTEM_LANGUAGES_ENV]: app.getPreferredSystemLanguages().join(","),
+          [PINE_POWERSHELL_DIRECTORY_ENV]: pinePowerShellDirectory(),
         },
       }),
     credentialStorage: safeStorage,
@@ -1267,6 +1273,11 @@ function recordSystemEvents(pine: PineCore): void {
   });
 }
 
+/** For everyone using Pine on this computer, like the updates. */
+function pinePowerShellDirectory(): string {
+  return path.join(app.getPath("userData"), "powershell");
+}
+
 async function createAppUpdater(): Promise<AppUpdater> {
   const releaseConfigPath = app.isPackaged
     ? path.join(process.resourcesPath, "release.json")
@@ -1352,7 +1363,18 @@ async function initializeApp(): Promise<void> {
     primary: userId === PRIMARY_USER_ID,
   });
   recordSystemEvents(pine);
-  if (!isSmokeTest) void updateService.start();
+  if (!isSmokeTest) {
+    void updateService.start();
+    if (app.isPackaged)
+      startPinePowerShell({
+        directory: pinePowerShellDirectory(),
+        fetch,
+        preferMirror: mayBeInMainlandChina(
+          Intl.DateTimeFormat().resolvedOptions().timeZone,
+          app.getPreferredSystemLanguages(),
+        ),
+      });
+  }
   quickComposer.registerRequests(pine);
   exposeRequestsOverIpc(pine);
   registerNativeIpc(pine, quickComposer.controller);
