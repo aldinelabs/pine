@@ -6,9 +6,11 @@ import { compareVersions, isValidVersion } from "../shared/semver";
  * The PowerShell 7 Pine downloads for itself on Windows computers that have
  * only Windows PowerShell 5.1: the portable package Microsoft publishes with
  * each release (MIT license, listed in the About page's notice). `sha256` is
- * from the `hashes.sha256` of that release on GitHub. The file comes from the
- * address Microsoft's own installers and container images use, because GitHub
- * is often unreachable in mainland China.
+ * from the `hashes.sha256` of that release on GitHub and holds for both
+ * addresses. `url` is the one Microsoft's own installers and container images
+ * use, because GitHub is often unreachable in mainland China. `mirrorUrl` is
+ * Tsinghua University's mirror, much faster there; it keeps only the newest
+ * release, so the file goes away once PowerShell has a newer one.
  */
 export const PINE_POWERSHELL = {
   version: "7.7.1",
@@ -16,6 +18,8 @@ export const PINE_POWERSHELL = {
   sha256: "8f4c3878c8da9a5a599c23294fd585ab3c4269a4ec140cf18b7904cdca132a48",
   size: 115_465_936,
   url: "https://powershellinfraartifacts-gkhedzdeaghdezhr.z01.azurefd.net/install/v7.7.1/PowerShell-7.7.1-win-x64.zip",
+  mirrorUrl:
+    "https://mirrors.tuna.tsinghua.edu.cn/github-release/PowerShell/PowerShell/v7.7.1%20Release%20of%20PowerShell/PowerShell-7.7.1-win-x64.zip",
 } as const;
 
 /** Tells the agent process where Pine keeps its own PowerShell. */

@@ -22,6 +22,8 @@ macOS 每次受限执行启动独立监督进程。Windows 在同一权限快照
 - 桌面应用启动后检查；没有安装 7 时，在后台从微软的分发地址下载免安装版，核对 SHA-256，解压并实际运行一次，
   再改成正式的文件夹名 `<userData>/powershell/<版本>/`。不加入 PATH。连接中断会续传并稍后重试，
   其他失败等下次启动；期间照常使用 5.1。
+- 时区或系统语言显示可能在中国大陆时（`mayBeInMainlandChina`），先从清华镜像下载；取不到或校验不对就改用微软的地址。
+  镜像只保留最新一版，PowerShell 出新版后旧文件会消失。
 - 版本、地址、大小和 SHA-256 固定在 [`pinePowerShell.ts`](../apps/desktop/src/agent/pinePowerShell.ts)。升级时一起
   改，SHA-256 以 PowerShell 在 GitHub Release 公布的 `hashes.sha256` 为准。
 - 每个会话在打开时选定一个 PowerShell，沙箱执行、原生执行、审批说明和工作区通知共用它。会话中途下载完成或

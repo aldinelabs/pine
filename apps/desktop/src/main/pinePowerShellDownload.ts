@@ -10,6 +10,8 @@ import { DownloadConnectionError, downloadResumable } from "./updateDownload";
 
 const execFileAsync = promisify(execFile);
 const CONNECTION_RETRY_MS = 30 * 60_000;
+/** Fewer than usual: the other address is a better next attempt. */
+const MIRROR_RETRY_MS = [1_000, 2_000] as const;
 const RENAME_RETRY_MS = [200, 500, 1_000, 2_000, 5_000] as const;
 
 export interface PinePowerShellOptions {
@@ -17,9 +19,11 @@ export interface PinePowerShellOptions {
   directory: string;
   fetch: typeof fetch;
   /** What to download; only tests use anything but the real package. */
-  archive?: { sha256: string; size: number; url: string };
+  archive?: { mirrorUrl: string; sha256: string; size: number; url: string };
   hasPowerShell7?: () => Promise<boolean>;
   platform?: NodeJS.Platform;
+  /** Try the mirror in mainland China first. */
+  preferMirror?: boolean;
   readVersion?: (executable: string) => Promise<string>;
   retryDelaysMs?: readonly number[];
   unpack?: (archive: string, folder: string) => Promise<void>;
@@ -108,6 +112,34 @@ async function removeOthers(directory: string): Promise<void> {
   }
 }
 
+/**
+ * Both addresses have the same file, so the second goes on where the first
+ * stopped. It fails only when Microsoft's address does.
+ */
+async function download(
+  options: PinePowerShellOptions,
+  destination: string,
+): Promise<void> {
+  const { mirrorUrl, sha256, size, url } = options.archive ?? PINE_POWERSHELL;
+  const from = (address: string, retryDelaysMs?: readonly number[]) =>
+    downloadResumable({
+      destination,
+      expected: { algorithm: "sha256", digest: sha256, size },
+      fetch: options.fetch,
+      onProgress: () => undefined,
+      ...(retryDelaysMs ? { retryDelaysMs } : {}),
+      url: address,
+    });
+  if (options.preferMirror) {
+    try {
+      return await from(mirrorUrl, options.retryDelaysMs ?? MIRROR_RETRY_MS);
+    } catch (error) {
+      console.warn("The PowerShell mirror failed; asking Microsoft.", error);
+    }
+  }
+  await from(url, options.retryDelaysMs);
+}
+
 export type PinePowerShellResult = "not-needed" | "present" | "downloaded";
 
 /**
@@ -129,15 +161,7 @@ export async function ensurePinePowerShell(
     return "not-needed";
 
   const archive = path.join(directory, PINE_POWERSHELL.fileName);
-  const { sha256, size, url } = options.archive ?? PINE_POWERSHELL;
-  await downloadResumable({
-    destination: archive,
-    expected: { algorithm: "sha256", digest: sha256, size },
-    fetch: options.fetch,
-    onProgress: () => undefined,
-    ...(options.retryDelaysMs ? { retryDelaysMs: options.retryDelaysMs } : {}),
-    url,
-  });
+  await download(options, archive);
   // An earlier attempt may have stopped halfway through unpacking.
   const unpacked = path.join(directory, `${PINE_POWERSHELL.version}.partial`);
   await rm(unpacked, { force: true, recursive: true });

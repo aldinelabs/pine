@@ -20,7 +20,10 @@ import started from "electron-squirrel-startup";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
-import { SYSTEM_LANGUAGES_ENV } from "./agent/network-region";
+import {
+  mayBeInMainlandChina,
+  SYSTEM_LANGUAGES_ENV,
+} from "./agent/network-region";
 import { PINE_POWERSHELL_DIRECTORY_ENV } from "./agent/pinePowerShell";
 import {
   chromiumProxyConfig,
@@ -1363,7 +1366,14 @@ async function initializeApp(): Promise<void> {
   if (!isSmokeTest) {
     void updateService.start();
     if (app.isPackaged)
-      startPinePowerShell({ directory: pinePowerShellDirectory(), fetch });
+      startPinePowerShell({
+        directory: pinePowerShellDirectory(),
+        fetch,
+        preferMirror: mayBeInMainlandChina(
+          Intl.DateTimeFormat().resolvedOptions().timeZone,
+          app.getPreferredSystemLanguages(),
+        ),
+      });
   }
   quickComposer.registerRequests(pine);
   exposeRequestsOverIpc(pine);

@@ -25,6 +25,7 @@ const content = Buffer.from("a portable PowerShell");
 const archive = {
   sha256: createHash("sha256").update(content).digest("hex"),
   size: content.byteLength,
+  mirrorUrl: "https://mirror.example.com/p.zip",
   url: "https://downloads.example.com/p.zip",
 };
 const { fileName, version } = PINE_POWERSHELL;
@@ -86,6 +87,67 @@ describe("Pine's PowerShell 7 download", () => {
     expect(await ensurePinePowerShell(second)).toBe("present");
     expect(second.fetch).not.toHaveBeenCalled();
     expect(await readdir(directory)).toEqual([version]);
+  });
+
+  it("asks only Microsoft unless the mirror is preferred", async () => {
+    const given = options();
+    await ensurePinePowerShell(given);
+    expect(vi.mocked(given.fetch).mock.calls.map(([url]) => url)).toEqual([
+      archive.url,
+    ]);
+  });
+
+  it.each([
+    ["has it", () => new Response(content), false],
+    ["no longer has it", () => new Response(null, { status: 404 }), true],
+    ["has another file", () => new Response("x".repeat(archive.size)), true],
+    [
+      "cannot be reached",
+      () => {
+        throw new Error("offline");
+      },
+      true,
+    ],
+    ["stops halfway", () => new Response(content.subarray(0, 5)), true],
+  ])("when the mirror %s", async (_name, answer, asksMicrosoft) => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const fetch = vi.fn((url: unknown, init?: RequestInit) => {
+      if (url === archive.mirrorUrl)
+        return new Promise<Response>((resolve) => resolve(answer()));
+      const range = new Headers(init?.headers).get("range");
+      const from = Number(/^bytes=(\d+)-$/.exec(range ?? "")?.[1] ?? 0);
+      return Promise.resolve(
+        new Response(content.subarray(from), {
+          status: from ? 206 : 200,
+          headers: from
+            ? {
+                "content-range": `bytes ${from}-${archive.size - 1}/${archive.size}`,
+              }
+            : {},
+        }),
+      );
+    });
+    expect(
+      await ensurePinePowerShell(options({ fetch, preferMirror: true })),
+    ).toBe("downloaded");
+    expect(fetch.mock.calls[0][0]).toBe(archive.mirrorUrl);
+    expect(fetch.mock.calls.some(([url]) => url === archive.url)).toBe(
+      asksMicrosoft,
+    );
+    expect(await readFile(pinePowerShellExecutable(directory))).toEqual(
+      content,
+    );
+  });
+
+  it("fails only when both addresses do", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const fetch = vi.fn(() =>
+      Promise.resolve(new Response(null, { status: 404 })),
+    );
+    await expect(
+      ensurePinePowerShell(options({ fetch, preferMirror: true })),
+    ).rejects.toThrow("404");
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 
   it("does not unpack a file with the wrong checksum", async () => {
