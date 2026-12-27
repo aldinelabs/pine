@@ -1,4 +1,5 @@
 import type { KeptReplySuggestion } from "../shared/sessions";
+import { resolvePowerShellProgram } from "./bash-env";
 import {
   MAX_REPLY_SUGGESTION_LENGTH,
   type PromptRewriteContext,
@@ -2179,12 +2180,18 @@ export class PineAgentRuntime {
     });
     // Fixed for the session's life; differs per project, so it stays out of
     // the tool descriptions and system prompt that sessions share.
+    const [scratchDirectory, powerShell] = await Promise.all([
+      projectTemporaryDirectory(location),
+      // The Orchestrator has no shell tools.
+      live.orchestrator ? undefined : resolvePowerShellProgram(),
+    ]);
     const workspace = workspaceNotice({
       place: currentPlace({
         name: location.projectName,
         temporaryWorkspace: location.temporaryWorkspace === true,
       }),
-      scratchDirectory: await projectTemporaryDirectory(location),
+      scratchDirectory,
+      powerShell,
     });
     const resourceLoader = live.orchestrator
       ? this.assistantResourceLoader(

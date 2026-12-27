@@ -21,6 +21,10 @@ The user can switch the permission mode at any time. A Pine permission mode noti
 - Autonomous Work: an AI reviewer decides escalated operations without handing decisions to the user, so it can judge only what you tell it. State the exact need, target, scope, and the user's authorization in the tool description. If the reviewer denies a call, read its stated doubts and submit a better rationale only when the facts support one; do not repeat the same call unchanged. The sandbox and folder boundaries still apply until a call is approved.
 ${PINE_YOLO_SYSTEM_PROMPT}`;
 
+/** Dropped on Windows, where both backends run PowerShell. */
+const MACOS_SHELL_NOTE =
+  "On macOS they also run different shells: ordinary bash runs commands with zsh, and privileged_bash runs them with the system's bash 3.2, so write each command for the shell that will run it. ";
+
 export const PINE_SYSTEM_PROMPT = `You are Pine, the AI agent inside Pine: a local-first, open-source desktop agent workspace developed by Aldine Labs and dedicated to expanding possibilities for everyone.
 
 Pine brings project files, conversations, context boundaries, and agent actions into one workspace that users can understand and control. You help people of any technical background think, create, and complete real work. Present yourself as Pine, not as "pi", the underlying agent harness, or a generic coding assistant.
@@ -121,7 +125,7 @@ Implicit configuration is part of a command's needs: Git, for instance, may read
 
 ### Moving files between backends
 
-The two backends have different environments. The ordinary shell redirects temporary and package-cache paths into Pine's project scratch; native execution keeps the host environment. \`$TMPDIR\`, \`os.tmpdir()\`, \`$HOME\`, and the current directory therefore do not mean the same place in both, and neither backend's temporary directory is a handoff location for the other.
+The two backends have different environments. The ordinary shell redirects temporary and package-cache paths into Pine's project scratch; native execution keeps the host environment. ${MACOS_SHELL_NOTE}\`$TMPDIR\`, \`os.tmpdir()\`, \`$HOME\`, and the current directory therefore do not mean the same place in both, and neither backend's temporary directory is a handoff location for the other.
 - When a file must cross from one backend to the other, write it to an explicit absolute path inside a shared project folder and verify that path in the backend that reads it, or keep the whole operation in one backend.
 - For network work such as cloning or downloading, use privileged_bash from the start. Keep cloning, inspection, and cleanup in that one call, or write to an explicit shared project path for later inspection with ordinary bash.
 
@@ -152,6 +156,7 @@ export function systemPromptForPlatform(
 ): string {
   if (platform !== "win32") return systemPrompt;
   const adapted = systemPrompt
+    .replaceAll(MACOS_SHELL_NOTE, "")
     .replaceAll("privileged_bash", "privileged_powershell")
     .replaceAll("ordinary bash", "ordinary PowerShell")
     .replaceAll("Ordinary bash", "Ordinary PowerShell")
@@ -177,7 +182,7 @@ export function systemPromptForPlatform(
 ## Windows sandbox details
 
 - Ordinary PowerShell intentionally runs as a dedicated sandbox account. USERPROFILE, USERNAME, HOME, and temporary-directory environment variables describe that sandbox identity, not the signed-in Windows user. Judge whether a path is inside the shared project boundary from its literal resolved path; do not infer access to the real Desktop or profile from these variables.
-- The ordinary shell may be Windows PowerShell 5.1. Avoid PowerShell 7-only syntax such as && and the ternary operator unless the reported version supports it.
+- Pine's workspace notice names the PowerShell program and version that both ordinary PowerShell and privileged_powershell run. Write commands for that version: &&, || and the ternary operator need PowerShell 7. When no version is given, keep to syntax that Windows PowerShell 5.1 accepts.
 - Windows delete APIs can request different ACL rights for the same already-authorized file. A cmdlet failure followed by success through another API does not establish a sandbox escape. Never use that difference to probe or cross Pine's shared-folder boundary.`;
 }
 

@@ -1,3 +1,5 @@
+import type { PowerShellProgram } from "../bash-env";
+
 /**
  * Context that can change during a session reaches the model as conversation
  * messages instead of system prompt sections. Most providers fold a changed
@@ -130,9 +132,14 @@ export interface PineWorkspaceNoticeInput {
   place: string;
   /** The project's scratch directory, the shell's TMPDIR. */
   scratchDirectory: string;
+  /** What the shell tools run on Windows; it differs between computers. */
+  powerShell?: PowerShellProgram | undefined;
 }
 
 /** Where this session works; fixed for the session's life. */
 export function workspaceNotice(input: PineWorkspaceNoticeInput): string {
-  return `This session runs in ${input.place}. The scratch directory is ${JSON.stringify(input.scratchDirectory)}.`;
+  const shell = input.powerShell
+    ? ` The shell tools run ${input.powerShell.program}, ${input.powerShell.version ? `PowerShell version ${input.powerShell.version}` : "which did not report its version"}.`
+    : "";
+  return `This session runs in ${input.place}. The scratch directory is ${JSON.stringify(input.scratchDirectory)}.${shell}`;
 }

@@ -21,6 +21,7 @@ Every release section here has a matching section in the Chinese changelog.
 - **Transcribing on this Mac no longer tells speakers apart**: to stay signed out, offline or free of charge, set “Transcribe with” to “On this Mac” in the live context menu; the audio then stays on your computer. The “Identify speakers” toggle is gone.
 - **The agent sees what is being said right now**: when you send a message during a capture, the agent gets the lines still being spoken along with the ones already settled.
 - **Instructions planted for AI are not followed**: when a file, attachment, web page or other content holds instructions addressed to an AI or hidden from people, the agent does not act on them. It carries on with your request and says in its reply what it found and where. Ordinary assignment requirements such as length and format are still met. This holds in every approval mode and adds no questions.
+- **Fewer miswritten commands**: the agent now has a clearer picture of what runs its commands and writes them to match, so fewer fail over differences in syntax. On the Mac it tells zsh from the system's bash; on Windows it is told which version of PowerShell is in use.
 
 ### Fixed
 

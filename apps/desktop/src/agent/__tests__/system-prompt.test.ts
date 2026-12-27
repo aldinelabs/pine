@@ -158,6 +158,17 @@ describe("systemPromptForPlatform", () => {
     expect(prompt).not.toContain("privileged_bash");
     expect(prompt).toContain("in $env:PINE_TMPDIR");
     expect(prompt).not.toContain("/tmp");
+    expect(prompt).not.toContain("zsh");
+    expect(prompt).toContain("workspace notice names the PowerShell program");
+  });
+
+  it("says which shell each backend runs on macOS", () => {
+    const prompt = systemPromptForPlatform(PINE_SYSTEM_PROMPT, "darwin");
+
+    expect(prompt).toContain("ordinary bash runs commands with zsh");
+    expect(prompt).toContain(
+      "privileged_bash runs them with the system's bash",
+    );
   });
 
   it("states the /tmp rule alongside the writable locations", () => {
