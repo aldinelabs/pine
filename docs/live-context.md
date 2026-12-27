@@ -63,6 +63,7 @@ stdin 命令：
 
 ```jsonc
 {"type":"start","sources":["mic","system"],"locale":"zh-CN"}
+{"type":"start","sources":["mic"],"locale":"zh-CN","micDevice":"BuiltInMicrophoneDevice"}
 {"type":"pause"}   {"type":"resume"}   {"type":"stop"}   {"type":"check"}
 ```
 
@@ -80,6 +81,7 @@ stdout 事件：
 {"type":"segment","id":"system-3","source":"system","t0":16014,"t1":26874,"text":"…","final":true,"at":1795037372391}
 {"type":"error","code":"permission_denied|unsupported_locale|assets_failed|system_audio_failed|transcription_failed|…","message":"…","source":"mic"}
 {"type":"capabilities","available":true,"supportedLocales":[…],"installedLocales":[…],"microphone":"undetermined","systemAudio":"unknown"}
+{"type":"input-devices","devices":[{"id":"BuiltInMicrophoneDevice","name":"MacBook Pro Microphone","default":true}]}
 ```
 
 `id` 在同一段 volatile 更新与其 final 版本间保持不变；`t0/t1` 是距采集开始的毫秒；`at` 是发出时的 Unix 毫秒，用于测延迟。
@@ -88,6 +90,7 @@ stdout 事件：
 
 ```sh
 apps/desktop/native/live-context/build/pine-live-context --check
+apps/desktop/native/live-context/build/pine-live-context --input-devices
 apps/desktop/native/live-context/build/pine-live-context --start --sources system --locale zh-CN --seconds 30
 ```
 
@@ -538,13 +541,14 @@ Live Context 不再需要实验开关。在 macOS 26 及以上、构建包含 he
 
 ## 13. 输入框语音输入（dictation）
 
-输入框的语音输入复用同一个 helper（Swift 部分没有为它改动），但与实时上下文的采集互不相干：
+输入框的语音输入复用同一个 helper，但与实时上下文的采集互不相干：
 
 - **进程**：`src/main/dictation.ts` 的 `DictationService` 每次启动一个自己的 helper，只开 `mic`。全应用同时只有一次语音输入，新的会结束旧的；可以和实时上下文的采集同时进行。
 - **不落盘**：音频和文字都不写文件；事件只发给发起的窗口（`DICTATION_EVENT_CHANNEL`），不广播。
 - **IPC**：`window.pine.dictation`，只注册在 `ipcMain`（`src/main/desktop/dictation.ts`），浏览器访问和配对手机没有这个接口，输入框保留发送键。
 - **语言**：取界面语言；`SpeechTranscriber` 不支持俄语，俄语界面保留发送键（`canDictateIn`）。
 - **停止**：`stop` 发送 `stop` 并关闭 stdin，等 helper 的输出读完（`close`，最多 5 秒）后发 `ended`，所以按 Enter 发送时最后几个字已经写入。还没开始听时直接结束进程。60 秒没有识别到语音、窗口关闭或重新加载、切换标签页或会话、快速提问窗口隐藏时也会停止。
+- **输入设备**：设置 › 通用的“语音输入设备”。列表来自 helper 的 `--input-devices`（只读 Core Audio 属性，不打开设备、不触发授权）；选择以 Core Audio UID 加名称存在界面偏好 `pine.dictation-input-device`，由 main 在每次开始时读取并作为 `micDevice` 传给 helper。没有选择或设备未连接时用系统默认输入。实时上下文不传 `micDevice`，始终用系统默认。
 - **权限**：第一次使用时 macOS 会询问麦克风权限；询问期间快速提问窗口不因失焦而隐藏（`whileModal`）。
 - **写入文本框**：`src/lib/dictationText.ts`。正在说的一段原地改写，直到 final；用户在别处编辑时它跟着移动，改到这一段时以用户的为准，只追加后面新说的。输入法组字期间先不写入。未定稿的字显示为灰色：`<textarea>` 不能给部分文字上色，所以这时它自己的文字透明，由 `ComposerDictationText.vue` 在上面用同样的排版和滚动位置重画；组字期间不重画。
 

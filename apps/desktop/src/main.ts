@@ -36,6 +36,7 @@ import {
 } from "./shared/background";
 import {
   CURRENCY_PREFERENCE_KEY,
+  DICTATION_INPUT_DEVICE_PREFERENCE_KEY,
   PREFERENCES_ADOPT_WEB_STORAGE_CHANNEL,
   PREFERENCES_REMOVE_CHANNEL,
   PREFERENCES_SET_CHANNEL,
@@ -120,6 +121,7 @@ import {
   createLiveContext,
   createWeChatVoiceTranscriber,
 } from "./main/desktop/liveContext";
+import { parseDictationInputDevice } from "./shared/dictation";
 import { createDictation } from "./main/desktop/dictation";
 import { answerLiveContextOperation } from "./shared/liveContextAgent";
 import { answerLiveContextCapture } from "./main/liveContextCapture";
@@ -1020,6 +1022,10 @@ const liveContext = createLiveContext({
 });
 
 const dictation = createDictation({
+  inputDevice: () =>
+    parseDictationInputDevice(
+      preferences().get(DICTATION_INPUT_DEVICE_PREFERENCE_KEY),
+    )?.id,
   whileModal: (contents, answered) =>
     quickComposer.controller.whileModal(contents, answered),
 });

@@ -4,6 +4,8 @@
 // Commands arrive as JSON Lines on stdin:
 //   {"type":"start","sources":["mic","system"],"locale":"zh-CN",
 //    "speakers":{"segmentation":"…/x.onnx","embedding":"…/y.onnx"}}
+// An optional "micDevice" names the microphone by the id `--input-devices`
+// prints; without it, or while it is not connected, the system's is used.
 //   {"type":"pause"} {"type":"resume"} {"type":"stop"} {"type":"check"}
 // While listening it also sends each source's input level 25 times a second:
 //   {"type":"level","levels":{"mic":{"rms":0.021,"peak":0.134}}}
@@ -14,7 +16,8 @@
 // one transcript and exits (FileTranscription.swift).
 //
 // For a terminal test, `--start --sources mic,system --locale zh-CN` starts
-// at once, and `--check` prints what this Mac supports. `--file x.wav`
+// at once (`--mic-device <id>` picks the microphone), `--check` prints what
+// this Mac supports and `--input-devices` its microphones. `--file x.wav`
 // (with `--speed 4`) plays a file into the first source instead of a device,
 // `--mic-file`/`--system-file` into that source (both at once to test echo);
 // `--segmentation a.onnx --embedding b.onnx` turns speaker labels on.
@@ -34,6 +37,7 @@ final class Controller: @unchecked Sendable {
   private var silenceTask: Task<Void, Never>?
   private var levelTask: Task<Void, Never>?
   private var diarization: DiarizationEngine?
+  private var micDevice: String?
   /// Testing: feed these files instead of devices.
   var fileInputs: [String: URL] = [:]
   var fileSpeed = 1.0
@@ -46,7 +50,9 @@ final class Controller: @unchecked Sendable {
       let sources = (command["sources"] as? [String]) ?? ["mic"]
       let locale = (command["locale"] as? String) ?? Locale.current.identifier
       let speakers = (command["speakers"] as? [String: Any]).flatMap(DiarizationOptions.init)
-      await start(sources: sources, localeIdentifier: locale, speakers: speakers)
+      await start(
+        sources: sources, localeIdentifier: locale, speakers: speakers,
+        micDevice: command["micDevice"] as? String)
     case "pause": await pause()
     case "resume": resume()
     case "stop": await stop()
@@ -68,9 +74,10 @@ final class Controller: @unchecked Sendable {
     ])
   }
 
-  func start(sources: [String], localeIdentifier: String, speakers: DiarizationOptions? = nil)
-    async
-  {
+  func start(
+    sources: [String], localeIdentifier: String, speakers: DiarizationOptions? = nil,
+    micDevice: String? = nil
+  ) async {
     guard state == "idle" else {
       Output.error("already_started", "A capture is already running.")
       return
@@ -79,6 +86,7 @@ final class Controller: @unchecked Sendable {
       Output.error("unavailable", "On-device transcription is not available on this Mac.")
       return
     }
+    self.micDevice = micDevice
     state = "preparing"
     Output.status("preparing")
     guard
@@ -167,7 +175,7 @@ final class Controller: @unchecked Sendable {
       }
       return capture
     }
-    return source == "mic" ? MicrophoneCapture() : SystemAudioCapture()
+    return source == "mic" ? MicrophoneCapture(deviceUID: micDevice) : SystemAudioCapture()
   }
 
   private func installAssets(for locale: Locale) async throws {
@@ -284,6 +292,11 @@ if CommandLine.arguments.contains("--check") {
   exit(0)
 }
 
+if CommandLine.arguments.contains("--input-devices") {
+  InputDevices.emit()
+  exit(0)
+}
+
 // A WeChat voice message: one file in, one transcript out.
 if let file = argument("--transcribe") {
   exit(
@@ -333,7 +346,8 @@ if CommandLine.arguments.contains("--start") {
   }
   await controller.start(
     sources: (argument("--sources") ?? "mic").split(separator: ",").map(String.init),
-    localeIdentifier: argument("--locale") ?? Locale.current.identifier, speakers: speakers)
+    localeIdentifier: argument("--locale") ?? Locale.current.identifier, speakers: speakers,
+    micDevice: argument("--mic-device"))
   if let seconds = argument("--seconds").flatMap(Double.init) {
     Task {
       try? await Task.sleep(for: .seconds(seconds))

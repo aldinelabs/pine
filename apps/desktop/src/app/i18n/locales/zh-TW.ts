@@ -701,6 +701,14 @@ export default {
     quickComposer: "快速提問",
     quickComposerDescription:
       "在任意應用中按 {shortcut} 喚出浮空輸入框，快速發起新對話。",
+    dictationDevice: {
+      title: "語音輸入裝置",
+      description: "所選裝置未連接時，使用系統的麥克風。",
+      system: "跟隨系統",
+      systemNamed: "跟隨系統（{name}）",
+      notConnected: "{name}（未連接）",
+      loadFailed: "無法讀取麥克風清單",
+    },
     runInBackground: "在背景繼續執行",
     runInBackgroundDescriptionMac:
       "關閉最後一個視窗後，Pine 會留在選單列中，遠端控制和快速輸入仍然可用。可從選單列圖示結束。",

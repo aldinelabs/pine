@@ -9,6 +9,10 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+### Added
+
+- **Choose the microphone for dictation**: “Dictation microphone” in Settings › General lists the connected microphones. It follows the system by default, and also while the one you chose is not connected. macOS 26 or later.
+
 ### Fixed
 
 - On Windows and Linux, typing on the new-session page could lag behind the animated background. The background now stands still while you type and moves again once you stop.

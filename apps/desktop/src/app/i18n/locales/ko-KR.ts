@@ -751,6 +751,15 @@ export default {
     quickComposer: "빠른 입력창",
     quickComposerDescription:
       "어떤 앱에서든 {shortcut}을(를) 누르면 떠 있는 입력창에서 새 대화를 시작할 수 있습니다.",
+    dictationDevice: {
+      title: "음성 입력 마이크",
+      description:
+        "선택한 마이크가 연결되어 있지 않으면 시스템 마이크를 사용합니다.",
+      system: "시스템 설정 따르기",
+      systemNamed: "시스템 설정 따르기({name})",
+      notConnected: "{name}(연결 안 됨)",
+      loadFailed: "마이크 목록을 불러오지 못했습니다",
+    },
     runInBackground: "백그라운드에서 계속 실행",
     runInBackgroundDescriptionMac:
       "마지막 창을 닫아도 Pine이 메뉴 막대에 남아 원격 제어와 빠른 작성기를 계속 사용할 수 있습니다. 종료는 메뉴 막대 아이콘에서 하세요.",

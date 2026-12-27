@@ -773,6 +773,15 @@ export default {
     quickComposer: "Schnelleingabe",
     quickComposerDescription:
       "Drücken Sie {shortcut} in einer beliebigen App, um aus einem schwebenden Eingabefeld eine neue Unterhaltung zu starten.",
+    dictationDevice: {
+      title: "Mikrofon für das Diktat",
+      description:
+        "Ist es nicht angeschlossen, verwendet das Diktat das Mikrofon des Systems.",
+      system: "System folgen",
+      systemNamed: "System folgen ({name})",
+      notConnected: "{name} (nicht angeschlossen)",
+      loadFailed: "Mikrofone konnten nicht aufgelistet werden",
+    },
     runInBackground: "Im Hintergrund weiterlaufen",
     runInBackgroundDescriptionMac:
       "Wenn Sie das letzte Fenster schließen, bleibt Pine in der Menüleiste, sodass Fernsteuerung und Schnelleingabe verfügbar bleiben. Beenden Sie Pine über das Menüleistensymbol.",

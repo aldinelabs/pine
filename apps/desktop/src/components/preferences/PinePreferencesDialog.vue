@@ -64,6 +64,7 @@ import {
 } from "./settingsIndex";
 import AutoApprovalSettings from "./AutoApprovalSettings.vue";
 import DecisionsModelSettings from "./DecisionsModelSettings.vue";
+import DictationDeviceSetting from "./DictationDeviceSetting.vue";
 import MemoryEnabledSetting from "./MemoryEnabledSetting.vue";
 import NetworkProxySettings from "./NetworkProxySettings.vue";
 import SettingsLink from "./SettingsLink.vue";
@@ -125,6 +126,8 @@ import {
 } from "@/shared/webService";
 import ModifierShortcut from "@/components/window/ModifierShortcut.vue";
 import { useCurrencyStore } from "@/stores/currency";
+import { canDictateIn } from "@/shared/dictation";
+import { useDictationStore } from "@/stores/dictation";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useOctavoOfferStore } from "@/stores/octavoOffer";
 import { OCTAVO_PROVIDER_NAME } from "@/shared/octavo";
@@ -190,6 +193,8 @@ onMounted(() => void accountStore.connect());
 const userProfileStore = useUserProfileStore();
 const currencyStore = useCurrencyStore();
 void currencyStore.load();
+const dictationStore = useDictationStore();
+void dictationStore.load();
 const { supportsSidebarVibrancy, themePreference, pineColorTheme } =
   storeToRefs(appearanceStore);
 const {
@@ -1211,12 +1216,17 @@ function showSectionList(): void {
   showPage("back", () => (isSectionShown.value = false));
 }
 
+/** Dictation does not transcribe every interface language. */
+const hasDictation = computed(
+  () => dictationStore.available && canDictateIn(locale.value),
+);
 /** What this platform or window does not offer: not in the search or menu. */
 const unavailableSettings = computed(
   () =>
     new Set(
       Object.entries({
         "preferences.quickComposer": isDesktop,
+        "preferences.dictationDevice.title": hasDictation.value,
         "preferences.runInBackground": supportsRunInBackground.value,
         "preferences.sidebarVibrancy": supportsSidebarVibrancy.value,
         "preferences.piProviders.title": hasPiProviders,
@@ -1905,6 +1915,8 @@ defineExpose({ open, sections });
                       @update:model-value="updateQuickComposer"
                     />
                   </Field>
+
+                  <DictationDeviceSetting v-if="hasDictation" />
 
                   <Field
                     v-if="supportsRunInBackground"
