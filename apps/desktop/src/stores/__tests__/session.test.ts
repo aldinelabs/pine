@@ -293,6 +293,44 @@ describe("session store", () => {
     expect(store.isRunning).toBe(false);
   });
 
+  it("shows what a run finished between the first read and joining it", async () => {
+    const reply = (id: string, status: string) => ({
+      id,
+      role: "assistant",
+      createdAt: session.createdAt,
+      blocks: [
+        {
+          type: "toolCall",
+          toolCall: { id: `${id}-call`, name: "bash", status },
+        },
+      ],
+    });
+    Object.defineProperty(window, "pine", {
+      configurable: true,
+      value: {
+        loadSessionMessages: vi
+          .fn()
+          .mockResolvedValueOnce({
+            hasMore: false,
+            messages: [reply("m1", "pending")],
+          })
+          .mockResolvedValue({
+            hasMore: false,
+            messages: [reply("m1", "success"), reply("m2", "pending")],
+          }),
+        resumeSession: vi.fn().mockResolvedValue({ session, running: true }),
+      },
+    });
+    const store = useSessionStore();
+
+    await store.resume(PROJECT_ID, session.id);
+
+    expect(store.messages.map(({ id }) => id)).toEqual(["m1", "m2"]);
+    expect(store.messages[0]?.blocks[0]).toMatchObject({
+      toolCall: { status: "success" },
+    });
+  });
+
   it("shows an approval requested before this window joined, once", async () => {
     let listener: ((event: PineAgentEvent) => void) | undefined;
     const request = {

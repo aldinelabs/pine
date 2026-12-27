@@ -1329,6 +1329,8 @@ export const useSessionStore = defineStore("session", () => {
       );
       for (const request of joined) handleAgentEvent(request);
       await history;
+      // What the run finished before this window joined it may be missing.
+      if (result.running) await rereadMessages(sessionId);
       // Their tool calls came with the history.
       if (joined.length)
         for (const { toolCallId } of state.pendingApprovals)
@@ -1421,6 +1423,23 @@ export const useSessionStore = defineStore("session", () => {
       state.historyLoad = null;
       state.isLoadingMessages = false;
     }
+  }
+
+  /** Replaces what was read before with the same messages as they are now. */
+  async function rereadMessages(sessionId: string): Promise<void> {
+    const state = stateFor(sessionId);
+    // Everything closed by now is in the result; what still streams is not.
+    const closed = new Set(
+      state.messages
+        .filter(({ status }) => status !== "streaming")
+        .map(({ id }) => id),
+    );
+    const result = await fetchInitialMessages(
+      requireProjectOf(sessionId),
+      sessionId,
+    );
+    state.messages = state.messages.filter(({ id }) => !closed.has(id));
+    applyHistory(state, result);
   }
 
   function loadEarlierMessages(
