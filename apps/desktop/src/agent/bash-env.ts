@@ -1,9 +1,13 @@
 import { execFile, spawn } from "node:child_process";
-import { accessSync } from "node:fs";
+import { accessSync, existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { getPowerShellConfig } from "@earendil-works/pi-coding-agent";
-import { findPinePowerShell } from "./pinePowerShell";
+import {
+  findPinePowerShell,
+  isStorePowerShell,
+  sharedPowerShell7,
+} from "./pinePowerShell";
 
 const FALLBACK_PATH = "/usr/bin:/bin:/usr/sbin:/sbin";
 const LOGIN_PATH_TIMEOUT_MS = 10_000;
@@ -237,23 +241,42 @@ export function isWindowsPowerShell(executable: string): boolean {
   return path.win32.basename(executable).toLowerCase() === "powershell.exe";
 }
 
+/** Undefined when the computer has none that every account can start. */
+function findSharedPowerShell(): string | undefined {
+  const { SystemRoot = "C:\\Windows" } = process.env;
+  return [
+    sharedPowerShell7(),
+    path.join(
+      SystemRoot,
+      "System32",
+      "WindowsPowerShell",
+      "v1.0",
+      "powershell.exe",
+    ),
+  ].find((file) => file && existsSync(file));
+}
+
 /**
- * The PowerShell to use on this computer: an installed PowerShell 7, then the
- * one Pine downloaded, then Windows PowerShell 5.1.
+ * The PowerShell to use on this computer: an installed PowerShell 7 that the
+ * sandbox can start, then the one Pine downloaded, then Windows PowerShell 5.1.
  */
 export function findPowerShell(
   findInstalled: () => string = () => getPowerShellConfig().shell,
   findOwn: () => string | undefined = findPinePowerShell,
+  findShared: () => string | undefined = findSharedPowerShell,
 ): string {
   let installed: string;
   try {
     installed = findInstalled();
+    if (isStorePowerShell(installed)) installed = findShared() ?? installed;
   } catch (error) {
     const own = findOwn();
     if (own) return own;
     throw error;
   }
-  return isWindowsPowerShell(installed) ? (findOwn() ?? installed) : installed;
+  return isWindowsPowerShell(installed) || isStorePowerShell(installed)
+    ? (findOwn() ?? installed)
+    : installed;
 }
 
 /**

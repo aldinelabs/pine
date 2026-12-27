@@ -1,13 +1,6 @@
 // @vitest-environment node
 import { createHash } from "node:crypto";
-import {
-  mkdir,
-  mkdtemp,
-  readdir,
-  readFile,
-  rm,
-  writeFile,
-} from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -23,6 +16,7 @@ import {
 
 const content = Buffer.from("a portable PowerShell");
 const archive = {
+  ...PINE_POWERSHELL,
   sha256: createHash("sha256").update(content).digest("hex"),
   size: content.byteLength,
   mirrorUrl: "https://mirror.example.com/p.zip",
@@ -43,8 +37,8 @@ afterEach(async () => {
 
 function options(overrides: Partial<PinePowerShellOptions> = {}) {
   return {
-    archive,
     directory,
+    findRelease: () => Promise.resolve(archive),
     fetch: vi.fn(() => Promise.resolve(new Response(content))),
     hasPowerShell7: () => Promise.resolve(false),
     platform: "win32",
@@ -59,9 +53,9 @@ function options(overrides: Partial<PinePowerShellOptions> = {}) {
 describe("Pine's PowerShell 7 download", () => {
   it("downloads, checks and unpacks it, leaving nothing else", async () => {
     expect(await ensurePinePowerShell(options())).toBe("downloaded");
-    expect(await readFile(pinePowerShellExecutable(directory))).toEqual(
-      content,
-    );
+    expect(
+      await readFile(pinePowerShellExecutable(directory, version)),
+    ).toEqual(content);
     expect(await readdir(directory)).toEqual([version]);
   });
 
@@ -77,16 +71,35 @@ describe("Pine's PowerShell 7 download", () => {
     expect(given.fetch).not.toHaveBeenCalled();
   });
 
-  it("keeps the one it has and removes older ones at the next start", async () => {
-    const old = pinePowerShellExecutable(directory, "7.6.0");
-    await mkdir(path.dirname(old), { recursive: true });
-    await writeFile(old, "old");
+  it("follows newer versions and removes older ones at the next start", async () => {
     await ensurePinePowerShell(options());
-    expect(await readdir(directory)).toEqual(["7.6.0", version]);
-    const second = options();
-    expect(await ensurePinePowerShell(second)).toBe("present");
-    expect(second.fetch).not.toHaveBeenCalled();
-    expect(await readdir(directory)).toEqual([version]);
+    const newer = { ...archive, version: "7.8.0", fileName: "p-7.8.0.zip" };
+    const findRelease = vi.fn(() => Promise.resolve(newer));
+    const readVersion = () => Promise.resolve("7.8.0");
+    // Open sessions may still run the older one.
+    expect(
+      await ensurePinePowerShell(options({ findRelease, readVersion })),
+    ).toBe("downloaded");
+    expect(findRelease).toHaveBeenCalledWith(version);
+    expect(await readdir(directory)).toEqual([version, "7.8.0"]);
+
+    const latest = options({ findRelease: () => Promise.resolve(undefined) });
+    expect(await ensurePinePowerShell(latest)).toBe("present");
+    expect(latest.fetch).not.toHaveBeenCalled();
+    expect(await readdir(directory)).toEqual(["7.8.0"]);
+  });
+
+  it("keeps the older version and what has arrived when an update fails", async () => {
+    await ensurePinePowerShell(options());
+    const newer = { ...archive, version: "7.8.0", fileName: "p-7.8.0.zip" };
+    const stopped = options({
+      fetch: vi.fn(() => Promise.resolve(new Response(content.subarray(0, 5)))),
+      findRelease: () => Promise.resolve(newer),
+    });
+    const kept = [version, "p-7.8.0.zip.part"];
+    await writeFile(path.join(directory, "p-7.7.0.zip.part"), "old");
+    await expect(ensurePinePowerShell(stopped)).rejects.toThrow();
+    expect(await readdir(directory)).toEqual(kept);
   });
 
   it("asks only Microsoft unless the mirror is preferred", async () => {
@@ -134,9 +147,9 @@ describe("Pine's PowerShell 7 download", () => {
     expect(fetch.mock.calls.some(([url]) => url === archive.url)).toBe(
       asksMicrosoft,
     );
-    expect(await readFile(pinePowerShellExecutable(directory))).toEqual(
-      content,
-    );
+    expect(
+      await readFile(pinePowerShellExecutable(directory, version)),
+    ).toEqual(content);
   });
 
   it("fails only when both addresses do", async () => {
@@ -154,7 +167,9 @@ describe("Pine's PowerShell 7 download", () => {
     const unpack = vi.fn();
     const wrong = { ...archive, sha256: "0".repeat(64) };
     await expect(
-      ensurePinePowerShell(options({ archive: wrong, unpack })),
+      ensurePinePowerShell(
+        options({ findRelease: () => Promise.resolve(wrong), unpack }),
+      ),
     ).rejects.toThrow("integrity");
     expect(unpack).not.toHaveBeenCalled();
     expect(await readdir(directory)).toEqual([]);

@@ -3,9 +3,13 @@ import { access, mkdir, readdir, rename, rm } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import {
-  PINE_POWERSHELL,
+  findPinePowerShellVersion,
+  isStorePowerShell,
   pinePowerShellExecutable,
+  sharedPowerShell7,
+  type PinePowerShellRelease,
 } from "../agent/pinePowerShell";
+import { findPowerShellRelease } from "./pinePowerShellRelease";
 import { DownloadConnectionError, downloadResumable } from "./updateDownload";
 
 const execFileAsync = promisify(execFile);
@@ -18,8 +22,10 @@ export interface PinePowerShellOptions {
   /** Pine's own folder for it, shared by everyone using this computer. */
   directory: string;
   fetch: typeof fetch;
-  /** What to download; only tests use anything but the real package. */
-  archive?: { mirrorUrl: string; sha256: string; size: number; url: string };
+  /** Undefined when nothing is newer than the version Pine has. */
+  findRelease?: (
+    current: string | undefined,
+  ) => Promise<PinePowerShellRelease | undefined>;
   hasPowerShell7?: () => Promise<boolean>;
   platform?: NodeJS.Platform;
   /** Try the mirror in mainland China first. */
@@ -36,7 +42,10 @@ async function exists(file: string): Promise<boolean> {
   );
 }
 
-/** Whether the computer has one, looked for where the agent's tools look. */
+/**
+ * Whether the computer has one that the agent's tools can use, looked for
+ * where they look.
+ */
 export async function hasInstalledPowerShell7(
   environment: NodeJS.ProcessEnv = process.env,
 ): Promise<boolean> {
@@ -46,14 +55,13 @@ export async function hasInstalledPowerShell7(
       windowsHide: true,
     });
     const [first] = stdout.trim().split(/\r?\n/);
-    if (first && (await exists(first))) return true;
+    if (first && !isStorePowerShell(first) && (await exists(first)))
+      return true;
   } catch {
     // `where` fails when it finds nothing.
   }
-  const { ProgramFiles } = environment;
-  return ProgramFiles
-    ? await exists(path.join(ProgramFiles, "PowerShell", "7", "pwsh.exe"))
-    : false;
+  const shared = sharedPowerShell7(environment);
+  return shared ? await exists(shared) : false;
 }
 
 /** Windows has carried tar, which also reads zip files, since 2018. */
@@ -101,10 +109,18 @@ async function renameFolder(from: string, to: string): Promise<void> {
   await rename(from, to);
 }
 
-/** Leaves only the current version. Before any session runs an older one. */
-async function removeOthers(directory: string): Promise<void> {
-  for (const name of await readdir(directory)) {
-    if (name === PINE_POWERSHELL.version) continue;
+/**
+ * Leaves only the newest version and what has arrived of the next one. Not
+ * after a download, when open sessions may still run the older version.
+ */
+async function removeOthers(
+  directory: string,
+  current: string | undefined,
+  next: string | undefined,
+): Promise<void> {
+  const names = await readdir(directory).catch(() => []);
+  for (const name of names) {
+    if (name === current || (next && name.startsWith(next))) continue;
     await rm(path.join(directory, name), {
       force: true,
       recursive: true,
@@ -118,9 +134,9 @@ async function removeOthers(directory: string): Promise<void> {
  */
 async function download(
   options: PinePowerShellOptions,
+  { mirrorUrl, sha256, size, url }: PinePowerShellRelease,
   destination: string,
 ): Promise<void> {
-  const { mirrorUrl, sha256, size, url } = options.archive ?? PINE_POWERSHELL;
   const from = (address: string, retryDelaysMs?: readonly number[]) =>
     downloadResumable({
       destination,
@@ -143,27 +159,30 @@ async function download(
 export type PinePowerShellResult = "not-needed" | "present" | "downloaded";
 
 /**
- * Gives Pine a PowerShell 7 of its own when the computer has none. It stays in
- * Pine's data folder and is not added to PATH, so nothing else sees it.
- * Sessions opened once the folder is there use it; until then, and whenever
- * this fails, they run Windows PowerShell 5.1.
+ * Gives Pine a PowerShell 7 of its own when the computer has none, and keeps
+ * it at the newest 7.x. It stays in Pine's data folder and is not added to
+ * PATH, so nothing else sees it. Sessions opened once a version is there use
+ * it; until then, and whenever this fails, they run what they ran before.
  */
 export async function ensurePinePowerShell(
   options: PinePowerShellOptions,
 ): Promise<PinePowerShellResult> {
   const { directory } = options;
   if ((options.platform ?? process.platform) !== "win32") return "not-needed";
-  if (await exists(pinePowerShellExecutable(directory))) {
-    await removeOthers(directory);
-    return "present";
-  }
   if (await (options.hasPowerShell7 ?? hasInstalledPowerShell7)())
     return "not-needed";
 
-  const archive = path.join(directory, PINE_POWERSHELL.fileName);
-  await download(options, archive);
+  const current = findPinePowerShellVersion(directory);
+  const release = await (options.findRelease
+    ? options.findRelease(current)
+    : findPowerShellRelease(options.fetch, current));
+  await removeOthers(directory, current, release?.fileName);
+  if (!release) return "present";
+
+  const archive = path.join(directory, release.fileName);
+  await download(options, release, archive);
   // An earlier attempt may have stopped halfway through unpacking.
-  const unpacked = path.join(directory, `${PINE_POWERSHELL.version}.partial`);
+  const unpacked = path.join(directory, `${release.version}.partial`);
   await rm(unpacked, { force: true, recursive: true });
   await mkdir(unpacked, { recursive: true });
   try {
@@ -171,9 +190,11 @@ export async function ensurePinePowerShell(
     const version = await (options.readVersion ?? readPowerShellVersion)(
       path.join(unpacked, "pwsh.exe"),
     );
-    if (version !== PINE_POWERSHELL.version)
+    if (version !== release.version)
       throw new Error(`The downloaded PowerShell reports version ${version}`);
-    const folder = path.dirname(pinePowerShellExecutable(directory));
+    const folder = path.dirname(
+      pinePowerShellExecutable(directory, release.version),
+    );
     // Here without its program: something removed that alone.
     await rm(folder, { force: true, recursive: true });
     await renameFolder(unpacked, folder);

@@ -85,6 +85,23 @@ describe("choosing a PowerShell", () => {
     expect(() => findPowerShell(none, () => undefined)).toThrow("No Power");
   });
 
+  it.each([
+    String.raw`C:\Users\me\AppData\Local\Microsoft\WindowsApps\pwsh.exe`,
+    String.raw`C:\Program Files\WindowsApps\Microsoft.PowerShell_7.7.1.0_x64__8wekyb3d8bbwe\pwsh.exe`,
+  ])("passes over a Store package: %s", (store) => {
+    const pick = (own?: string, shared?: string) =>
+      findPowerShell(
+        () => store,
+        () => own,
+        () => shared,
+      );
+    expect(pick("own", installed7)).toBe(installed7);
+    expect(pick("own", windows)).toBe("own");
+    expect(pick(undefined, windows)).toBe(windows);
+    // Commands outside the sandbox can still run it.
+    expect(pick()).toBe(store);
+  });
+
   it("stays the same for a session until its program is gone", async () => {
     const first = path.join(directory, "powershell.exe");
     const second = path.join(directory, "pwsh.exe");
