@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { CircleXIcon, RotateCwIcon } from "@lucide/vue";
+import { CircleXIcon, RotateCwIcon, WifiSyncIcon } from "@lucide/vue";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { Button } from "@/components/ui/button";
 import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
 import { useCommandCodeText } from "@/composables/useCommandCodeText";
 import { useOctavoFailureText } from "@/composables/useOctavoFailureText";
+import { isNetworkError, networkErrorDetail } from "@/lib/networkErrors";
 import type { PineSessionError } from "@/shared/sessions";
 
 const props = defineProps<{
@@ -21,14 +22,46 @@ const failureText = useOctavoFailureText();
 const message = computed(() =>
   commandCodeText(failureText(props.error.message)),
 );
+
+const retryingText = computed(() => {
+  const { attempt, maxAttempts } = props.error.retrying ?? {};
+  return attempt !== undefined && maxAttempts !== undefined
+    ? t("project.transcript.networkError.retryingCount", {
+        attempt,
+        max: maxAttempts,
+      })
+    : t("project.transcript.networkError.retrying");
+});
+
+/** The connection stayed broken: what to do, then the words to report. */
+const networkFailure = computed(() => {
+  if (!isNetworkError(props.error.message)) return undefined;
+  const { detail, retries } = networkErrorDetail(props.error.message);
+  return {
+    text: retries
+      ? t("project.transcript.networkError.failedAfterRetries", { retries })
+      : t("project.transcript.networkError.failed"),
+    detail,
+  };
+});
 </script>
 
 <template>
-  <Marker>
+  <Marker v-if="error.retrying" role="status" aria-live="polite">
+    <MarkerIcon>
+      <WifiSyncIcon />
+    </MarkerIcon>
+    <MarkerContent class="shimmer">{{ retryingText }}</MarkerContent>
+  </Marker>
+  <Marker v-else>
     <MarkerIcon>
       <CircleXIcon class="text-destructive" />
     </MarkerIcon>
-    <MarkerContent class="text-destructive">
+    <MarkerContent v-if="networkFailure" class="flex flex-col">
+      <span class="text-destructive">{{ networkFailure.text }}</span>
+      <span class="text-xs">{{ networkFailure.detail }}</span>
+    </MarkerContent>
+    <MarkerContent v-else class="text-destructive">
       <span class="font-medium">{{ t("project.transcript.error") }}: </span>
       <span>{{ message }}</span>
     </MarkerContent>

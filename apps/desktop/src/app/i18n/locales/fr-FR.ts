@@ -2320,6 +2320,15 @@ export default {
       sendEditedMessage: "Envoyer",
       error: "Erreur",
       stopped: "Arrêté",
+      networkError: {
+        retrying: "Problème de réseau. Nouvelle tentative…",
+        retryingCount:
+          "Problème de réseau. Nouvelle tentative ({attempt} sur {max})…",
+        failed:
+          "La connexion a été interrompue et cette réponse n’a pas pu être terminée. Vérifiez votre réseau, puis réessayez.",
+        failedAfterRetries:
+          "La connexion a été interrompue et n’est pas revenue après {retries} nouvelles tentatives. Vérifiez votre réseau, puis réessayez.",
+      },
       queuedSubSession: {
         status: "Cette sous-session attend son tour.",
         hint: "Votre forfait Octavo exécute déjà autant de sous-sessions simultanées que possible. Celle-ci démarrera d’elle-même dès qu’une autre sera terminée.",

@@ -549,6 +549,11 @@ export interface PineSessionError {
   message: string;
   /** The model request failed, so the session can repeat it. */
   retryable?: true;
+  /**
+   * Only as shown in a transcript: Pine is trying again, and for which time
+   * once that is known.
+   */
+  retrying?: { attempt?: number; maxAttempts?: number };
 }
 
 export type PineContentBlock =

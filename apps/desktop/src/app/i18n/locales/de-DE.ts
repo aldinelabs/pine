@@ -2328,6 +2328,14 @@ export default {
       sendEditedMessage: "Senden",
       error: "Fehler",
       stopped: "Gestoppt",
+      networkError: {
+        retrying: "Netzwerkproblem. Neuer Versuch…",
+        retryingCount: "Netzwerkproblem. Neuer Versuch ({attempt} von {max})…",
+        failed:
+          "Die Verbindung wurde unterbrochen, daher ist diese Antwort unvollständig. Prüfen Sie Ihr Netzwerk und versuchen Sie es erneut.",
+        failedAfterRetries:
+          "Die Verbindung wurde unterbrochen und kam auch nach {retries} neuen Versuchen nicht zurück. Prüfen Sie Ihr Netzwerk und versuchen Sie es erneut.",
+      },
       queuedSubSession: {
         status: "Diese Untersitzung wartet, bis sie an der Reihe ist.",
         hint: "Ihr Octavo-Tarif führt bereits so viele Untersitzungen gleichzeitig aus wie möglich. Diese beginnt von selbst, sobald eine andere fertig ist.",

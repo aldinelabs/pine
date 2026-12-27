@@ -2290,6 +2290,15 @@ export default {
       sendEditedMessage: "送信",
       error: "エラー",
       stopped: "停止しました",
+      networkError: {
+        retrying: "ネットワークに問題があります。再試行しています…",
+        retryingCount:
+          "ネットワークに問題があります。再試行しています（{attempt}/{max} 回目）…",
+        failed:
+          "接続が切れたため、この返信を完了できませんでした。ネットワークを確認して、もう一度お試しください。",
+        failedAfterRetries:
+          "接続が切れ、{retries} 回再試行しても回復しませんでした。ネットワークを確認して、もう一度お試しください。",
+      },
       queuedSubSession: {
         status: "このサブセッションは順番を待っています。",
         hint: "同時に実行できるサブセッションが Octavo プランの上限に達しています。ほかのサブセッションが終わると、自動的に始まります。",

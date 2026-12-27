@@ -2313,6 +2313,14 @@ export default {
       sendEditedMessage: "Enviar",
       error: "Error",
       stopped: "Detenido",
+      networkError: {
+        retrying: "Problema de red. Reintentando…",
+        retryingCount: "Problema de red. Reintentando ({attempt} de {max})…",
+        failed:
+          "Se perdió la conexión y no se pudo completar esta respuesta. Comprueba tu red e inténtalo de nuevo.",
+        failedAfterRetries:
+          "Se perdió la conexión y no se recuperó tras {retries} reintentos. Comprueba tu red e inténtalo de nuevo.",
+      },
       queuedSubSession: {
         status: "Esta subsesión está esperando su turno.",
         hint: "Tu plan de Octavo ya ejecuta a la vez todas las subsesiones que permite. Esta empezará sola cuando termine otra.",

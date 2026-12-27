@@ -159,7 +159,12 @@ describe("PineAgentEventForwarder tool output", () => {
     forward({ type: "auto_retry_end", success: false, attempt: 2 });
     vi.advanceTimersByTime(1_000);
 
-    expect(trace()).toEqual(["update:a", "update:ab", "session-error"]);
+    expect(trace()).toEqual([
+      "update:a",
+      "update:ab",
+      "run-retry",
+      "session-error",
+    ]);
   });
 
   it("marks the error after exhausted retries as retryable", () => {
@@ -181,7 +186,32 @@ describe("PineAgentEventForwarder tool output", () => {
     });
 
     expect(emitted).toEqual([
+      expect.objectContaining({ type: "run-retry", retry: null }),
       expect.objectContaining({ type: "session-error", retryable: true }),
+    ]);
+  });
+
+  it("tells which retry the run is on, and reports no error for a stop", () => {
+    const { emitted, forward } = createForwarder();
+    forward({
+      type: "auto_retry_start",
+      attempt: 1,
+      maxAttempts: 3,
+      delayMs: 2_000,
+      errorMessage: "Connection error.",
+    });
+    forward({
+      type: "auto_retry_end",
+      success: false,
+      attempt: 1,
+      finalError: "Retry cancelled",
+    });
+    expect(emitted).toEqual([
+      expect.objectContaining({
+        type: "run-retry",
+        retry: { attempt: 1, maxAttempts: 3 },
+      }),
+      expect.objectContaining({ type: "run-retry", retry: null }),
     ]);
   });
 

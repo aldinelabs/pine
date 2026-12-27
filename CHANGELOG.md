@@ -9,6 +9,10 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+### Changed
+
+- **Calmer when the network drops**: while Pine retries a broken connection, the conversation shows one plain “Network problem. Retrying (attempt 1 of 3)…” note, which goes once the reply comes through. A red error appears only when all retries fail, and says what to do.
+
 ### Fixed
 
 - On some networks, mostly in mainland China, requests to Octavo often failed with “Connection error” or “Connect Timeout Error” when no proxy was used. Pine now tries Octavo’s addresses side by side and stays with one that works.

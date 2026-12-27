@@ -62,6 +62,9 @@ function withoutRepeatedTail(partialResult: unknown): unknown {
   };
 }
 
+/** What Pi gives as the error when a stop ends the wait for a retry. */
+const RETRY_CANCELLED = "Retry cancelled";
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -359,8 +362,17 @@ export class PineAgentEventForwarder {
         }
         break;
       }
+      case "auto_retry_start":
+        this.options.emit({
+          type: "run-retry",
+          sessionId,
+          retry: { attempt: event.attempt, maxAttempts: event.maxAttempts },
+        });
+        break;
       case "auto_retry_end":
-        if (!event.success) {
+        this.options.emit({ type: "run-retry", sessionId, retry: null });
+        // The user's stop is no error of its own.
+        if (!event.success && event.finalError !== RETRY_CANCELLED) {
           this.options.emit({
             type: "session-error",
             sessionId,

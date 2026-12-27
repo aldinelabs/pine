@@ -14,6 +14,7 @@ import {
   type PineAutoApprovalFailure,
   type PineJsonValue,
   type PineRunQueue,
+  type PineRunRetry,
 } from "@/shared/agent";
 import type {
   PineApprovalExplanation,
@@ -650,6 +651,8 @@ function createSessionState() {
   const isRunning = ref(false);
   /** What the run waits its turn for, under the Octavo plan's limits. */
   const runQueue = ref<PineRunQueue | null>(null);
+  /** The repetition of a failed model request the run is on. */
+  const runRetry = ref<PineRunRetry | null>(null);
   const contextUsage = ref<PineContextUsage | null>(null);
   const pendingApprovals = ref<PinePendingApproval[]>([]);
   const pendingQuestionnaires = ref<PinePendingQuestionnaire[]>([]);
@@ -897,6 +900,7 @@ function createSessionState() {
     isLoadingMessages,
     isRunning,
     runQueue,
+    runRetry,
     contextUsage,
     pendingApprovals,
     pendingQuestionnaires,
@@ -2142,8 +2146,15 @@ export const useSessionStore = defineStore("session", () => {
       state.runQueue = event.waitingFor;
       return;
     }
+    if (event.type === "run-retry") {
+      state.runRetry = event.retry;
+      return;
+    }
     if (event.type === "run-state") {
-      if (event.state !== "running") state.runQueue = null;
+      if (event.state !== "running") {
+        state.runQueue = null;
+        state.runRetry = null;
+      }
       if (event.state === "running" && !isRunning.value) {
         state.hideCompletedTodos();
       }

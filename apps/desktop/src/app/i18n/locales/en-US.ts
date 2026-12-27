@@ -2280,6 +2280,15 @@ export default {
       sendEditedMessage: "Send",
       error: "Error",
       stopped: "Stopped",
+      networkError: {
+        retrying: "Network problem. Retrying…",
+        retryingCount:
+          "Network problem. Retrying (attempt {attempt} of {max})…",
+        failed:
+          "The connection was lost, so this reply could not be finished. Check your network and try again.",
+        failedAfterRetries:
+          "The connection was lost and did not come back after {retries} retries. Check your network and try again.",
+      },
       queuedSubSession: {
         status: "This sub-session is waiting for its turn.",
         hint: "Your Octavo plan already runs as many sub-sessions as it can at once. This one starts on its own when another finishes.",

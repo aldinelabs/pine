@@ -2144,6 +2144,14 @@ export default {
       sendEditedMessage: "发送",
       error: "错误",
       stopped: "已停止",
+      networkError: {
+        retrying: "遇到网络问题，正在重试…",
+        retryingCount:
+          "遇到网络问题，正在重试（第 {attempt} 次，共 {max} 次）…",
+        failed: "网络连接中断，这次回复没能完成。请检查网络后重试。",
+        failedAfterRetries:
+          "网络连接中断，重试 {retries} 次后仍未恢复。请检查网络后重试。",
+      },
       queuedSubSession: {
         status: "这个子会话正在排队。",
         hint: "同时运行的子会话已达到您的 Octavo 套餐上限，前面的子会话完成后，它会自动开始。",

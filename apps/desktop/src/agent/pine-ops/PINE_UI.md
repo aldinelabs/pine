@@ -546,7 +546,12 @@ From top to bottom:
      chosen in the composer. The button is hidden while Pine works or retries
      on its own, and is still there when the conversation is reopened. The
      notice that a response reached the maximum output length has no Retry,
-     and neither do errors in side chats. An error from Octavo through an
+     and neither do errors in side chats. While Pine repeats a request whose
+     connection broke, a plain marker in the usual color says "Network
+     problem. Retrying (attempt 1 of 3)…"; it goes once the reply comes
+     through. Only when the retries run out does a red error say that the
+     connection was lost and to check the network, with the technical message
+     in small type below it. An error from Octavo through an
      Aldine Account says in the app's language what to do, such as that the
      allowance is used up and when it resets, or to sign in again in
      Settings › Octavo. An error from Command Code does the same when the API

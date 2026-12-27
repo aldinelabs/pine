@@ -2148,6 +2148,14 @@ export default {
       sendEditedMessage: "傳送",
       error: "錯誤",
       stopped: "已停止",
+      networkError: {
+        retrying: "遇到網路問題，正在重試…",
+        retryingCount:
+          "遇到網路問題，正在重試（第 {attempt} 次，共 {max} 次）…",
+        failed: "網路連線中斷，這次回覆未能完成。請檢查網路後重試。",
+        failedAfterRetries:
+          "網路連線中斷，重試 {retries} 次後仍未恢復。請檢查網路後重試。",
+      },
       queuedSubSession: {
         status: "這個子會話正在排隊。",
         hint: "同時執行的子會話已達到您的 Octavo 方案上限，前面的子會話完成後，它會自動開始。",

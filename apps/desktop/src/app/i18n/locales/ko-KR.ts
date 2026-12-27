@@ -2262,6 +2262,15 @@ export default {
       sendEditedMessage: "보내기",
       error: "오류",
       stopped: "중지됨",
+      networkError: {
+        retrying: "네트워크에 문제가 있어 다시 시도하는 중…",
+        retryingCount:
+          "네트워크에 문제가 있어 다시 시도하는 중({max}회 중 {attempt}회)…",
+        failed:
+          "연결이 끊겨 이 답변을 완료하지 못했습니다. 네트워크를 확인한 후 다시 시도하세요.",
+        failedAfterRetries:
+          "연결이 끊겼고 {retries}회 다시 시도해도 복구되지 않았습니다. 네트워크를 확인한 후 다시 시도하세요.",
+      },
       queuedSubSession: {
         status: "이 하위 세션은 차례를 기다리고 있습니다.",
         hint: "동시에 실행되는 하위 세션이 Octavo 요금제의 한도에 도달했습니다. 다른 하위 세션이 끝나면 자동으로 시작됩니다.",

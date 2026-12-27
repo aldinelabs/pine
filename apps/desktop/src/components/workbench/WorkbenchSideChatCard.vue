@@ -44,6 +44,7 @@ import {
 import { useSideChat } from "@/composables/useSideChat";
 import type { PineQuote } from "@/shared/quotes";
 import { SIDE_CHAT_PANEL, type WorkbenchPosition } from "@/shared/workbench";
+import { createNetworkErrorLayout, isNetworkError } from "@/lib/networkErrors";
 import { useSessionStore } from "@/stores/session";
 import { useSideChatStore } from "@/stores/sideChat";
 import { useWorkbenchStore } from "@/stores/workbench";
@@ -63,7 +64,20 @@ const sideChats = useSideChatStore();
 const sideChat = useSideChat();
 const workbench = useWorkbenchStore();
 const chat = computed(() => sideChats.active(sessionStore.activeSession?.id));
-const messages = computed(() => chat.value?.messages ?? []);
+const layoutNetworkErrors = createNetworkErrorLayout();
+const messages = computed(() =>
+  layoutNetworkErrors(
+    chat.value?.messages ?? [],
+    chat.value?.isRunning ?? false,
+    null,
+  ),
+);
+/** A broken connection already shows where the reply ended. */
+const chatError = computed(() => {
+  const error = chat.value?.error;
+  const shown = messages.value.at(-1)?.blocks.at(-1)?.type === "error";
+  return error && isNetworkError(error) && shown ? undefined : error;
+});
 const draft = ref("");
 const isSending = ref(false);
 const isConfirmingDelete = ref(false);
@@ -276,11 +290,11 @@ watch(
                 />
               </MessageScrollerItem>
               <MessageScrollerItem
-                v-if="chat?.error"
+                v-if="chatError"
                 class="flex items-start gap-2 text-sm text-destructive"
               >
                 <CircleAlertIcon class="mt-0.5 size-4 shrink-0" />
-                {{ chat?.error }}
+                {{ chatError }}
               </MessageScrollerItem>
             </MessageScrollerContent>
           </MessageScrollerViewport>

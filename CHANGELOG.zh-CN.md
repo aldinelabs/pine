@@ -8,6 +8,10 @@ English version: [CHANGELOG.md](./CHANGELOG.md).
 
 ## [Unreleased]
 
+### 变更
+
+- **断网重试时不再刷红色错误**：连接中断、Pine 自动重试时，对话里只显示一条普通颜色的“遇到网络问题，正在重试（第 1 次，共 3 次）…”，恢复后自动消失。重试全部失败才显示红色错误，并说明该怎么做。
+
 ### 修复
 
 - 在部分网络上（多见于中国大陆），不使用代理时，Octavo 的请求经常报“Connection error”或“Connect Timeout Error”。现在 Pine 会同时尝试 Octavo 的多个地址，并一直使用能连通的那个。

@@ -275,6 +275,12 @@ export type PineAssistantMessageUpdate =
       input?: PineJsonValue;
     };
 
+/** Which automatic repetition of a failed model request a run is on. */
+export interface PineRunRetry {
+  attempt: number;
+  maxAttempts: number;
+}
+
 /** What a waiting run needs a place among. */
 export type PineRunQueue = "sub-sessions" | "requests";
 
@@ -291,6 +297,13 @@ export type PineAgentEvent =
       sessionId: string;
       /** Null once it goes on. */
       waitingFor: PineRunQueue | null;
+    }
+  | {
+      /** The model request failed and the run repeats it by itself. */
+      type: "run-retry";
+      sessionId: string;
+      /** Null once a request succeeds, or no more follow. */
+      retry: PineRunRetry | null;
     }
   | {
       type: "session-error";
