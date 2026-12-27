@@ -88,8 +88,11 @@ export function projectWindowSize(
   };
 }
 
-export function sidebarWidthChange(open: boolean): number {
-  return open ? SIDEBAR_WIDTH : -SIDEBAR_WIDTH;
+export function sidebarWidthChange(
+  open: boolean,
+  width = SIDEBAR_WIDTH,
+): number {
+  return open ? width : -width;
 }
 
 /**
@@ -151,9 +154,13 @@ export function lentAfterResize(
  * Accumulates sidebar toggles made while maximized or fullscreen. Opposite
  * toggles cancel out, so the debt never exceeds the sidebar's width.
  */
-export function deferWidthChange(pending: number, open: boolean): number {
-  const change = sidebarWidthChange(open);
-  return Math.max(-SIDEBAR_WIDTH, Math.min(SIDEBAR_WIDTH, pending + change));
+export function deferWidthChange(
+  pending: number,
+  open: boolean,
+  width = SIDEBAR_WIDTH,
+): number {
+  const change = sidebarWidthChange(open, width);
+  return Math.max(-width, Math.min(width, pending + change));
 }
 
 /**
@@ -356,7 +363,7 @@ export function planWindowResize(
     // apply the column's width once the window is restored instead.
     if (request.kind === "toggle-sidebar")
       deferWidth(window, "sidebar", (pending) =>
-        deferWidthChange(pending, request.open),
+        deferWidthChange(pending, request.open, request.sidebarWidth),
       );
     if (request.kind === "set-workbench") {
       markWorkbench(window, request.open);
@@ -398,7 +405,7 @@ export function planWindowResize(
             ? workbenchWidthChange(request.open, request.width) + lent
             : request.kind === "resize-workbench"
               ? columnWidthChange(request, lent)
-              : sidebarWidthChange(request.open),
+              : sidebarWidthChange(request.open, request.sidebarWidth),
           window.getMinimumSize()[0],
         );
   settleLent(to ? to.width - from.width : 0);

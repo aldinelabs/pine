@@ -2,6 +2,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   COMPOSER_GLOW_STORAGE_KEY,
+  FONT_SIZE_STORAGE_KEY,
   INVERT_DOCUMENTS_STORAGE_KEY,
   PINE_COLOR_THEME_STORAGE_KEY,
   SIDEBAR_VIBRANCY_STORAGE_KEY,
@@ -9,6 +10,7 @@ import {
   SHOW_COST_STORAGE_KEY,
   useAppearanceStore,
 } from "../appearance";
+import { scaledPx } from "@/lib/fontScale";
 
 const setSidebarVibrancy = vi.fn().mockResolvedValue({ applied: true });
 const setThemeSource = vi.fn().mockResolvedValue(undefined);
@@ -33,6 +35,7 @@ function installPineApi(platform: string | undefined): void {
 describe("appearance store", () => {
   beforeEach(() => {
     window.localStorage.clear();
+    document.documentElement.style.fontSize = "";
     document.documentElement.className = "";
     setSidebarVibrancy.mockClear();
     installPineApi(undefined);
@@ -228,6 +231,38 @@ describe("appearance store", () => {
     expect(useAppearanceStore().showCost).toBe(false);
   });
 
+  it("scales the interface with the stored font size", () => {
+    const root = document.documentElement;
+    const store = useAppearanceStore();
+    store.initialize();
+    expect(store.fontSize).toBe(100);
+    expect(root.style.fontSize).toBe("");
+
+    store.setFontSize(120);
+    expect(root.style.fontSize).toBe("120%");
+    expect(scaledPx(50)).toBe(60);
+    expect(window.localStorage.getItem(FONT_SIZE_STORAGE_KEY)).toBe("120");
+
+    root.style.fontSize = "";
+    setActivePinia(createPinia());
+    const restored = useAppearanceStore();
+    restored.initialize();
+    expect(restored.fontSize).toBe(120);
+    expect(root.style.fontSize).toBe("120%");
+
+    restored.setFontSize(100);
+    expect(root.style.fontSize).toBe("");
+    expect(scaledPx(50)).toBe(50);
+  });
+
+  it("ignores a stored font size Pine does not offer", () => {
+    for (const value of ["400", "", "large"]) {
+      window.localStorage.setItem(FONT_SIZE_STORAGE_KEY, value);
+      setActivePinia(createPinia());
+      expect(useAppearanceStore().fontSize).toBe(100);
+    }
+  });
+
   it("follows a working glow change made in another window", () => {
     type Listener = (key: string, value: string | null) => void;
     const listeners: Listener[] = [];
@@ -263,5 +298,12 @@ describe("appearance store", () => {
     expect(store.showCost).toBe(false);
     report(SHOW_COST_STORAGE_KEY, null);
     expect(store.showCost).toBe(true);
+
+    report(FONT_SIZE_STORAGE_KEY, "130");
+    expect(store.fontSize).toBe(130);
+    expect(document.documentElement.style.fontSize).toBe("130%");
+    report(FONT_SIZE_STORAGE_KEY, null);
+    expect(store.fontSize).toBe(100);
+    expect(document.documentElement.style.fontSize).toBe("");
   });
 });

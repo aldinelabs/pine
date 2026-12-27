@@ -822,6 +822,11 @@ export default {
       "„Modell“ lässt das aktuelle Modell die Zusammenfassung schreiben. Der „Semantische Algorithmus“ ruft kein Modell auf: Er extrahiert Ziele, Dateiänderungen, Commits und ein kurzes Protokoll aus der Unterhaltung, sodass die Verdichtung schneller ist und keine Token verbraucht.",
     contextCompactionRouteModel: "Modell",
     contextCompactionRouteSemantic: "Semantischer Algorithmus (Beta)",
+    fontSize: "Schriftgröße",
+    fontSizeDescription:
+      "Skaliert Text, Bedienelemente und Abstände in ganz Pine, in allen offenen Fenstern",
+    fontSizeDefault: "{size} % (Standard)",
+    fontSizeOption: "{size} %",
     monetFont: "Monet-Schriftfamilie",
     monetFontDescription:
       "Zeigt Antworten, Sitzungstitel und Überschriften in einer Serifen-Leseschrift.",

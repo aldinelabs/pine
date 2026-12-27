@@ -14,7 +14,9 @@ const answer = ["w-full", "w-5/6"];
   <div
     class="bg-background ring-foreground/10 flex w-full max-w-xs flex-col gap-3 rounded-3xl p-4 shadow-sm ring-1"
   >
-    <div class="text-muted-foreground flex items-center gap-1.5 text-[11px]">
+    <div
+      class="text-muted-foreground flex items-center gap-1.5 text-[0.6875rem]"
+    >
       <BrainIcon class="size-3.5 shrink-0" />
       <span class="font-medium">
         {{ t("project.transcript.thinkingComplete", { duration: "12s" }) }}

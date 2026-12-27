@@ -30,6 +30,7 @@ import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { nestedScrollerTakes } from "@/components/ui/message-scroller/nestedScroll";
 import { prefersReducedMotion } from "@/lib/animateScroll";
+import { scaledPx } from "@/lib/fontScale";
 import { DURATION_MS, EASE_OUT_EXPO } from "@/lib/motion";
 import { useThinkingDuration } from "@/composables/useThinkingDuration";
 import type { PineToolCall } from "@/shared/sessions";
@@ -344,7 +345,7 @@ onMounted(() => {
   if (props.unfold.gap)
     block.animate(
       [
-        { marginTop: `${blockGap - BLOCK_GAP_PX}px` },
+        { marginTop: `${blockGap - scaledPx(BLOCK_GAP_PX)}px` },
         { marginTop: `${blockGap}px` },
       ],
       timing,

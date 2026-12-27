@@ -14,6 +14,7 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { scaledPx } from "@/lib/fontScale";
 
 /**
  * Faded example rows filling an empty process list, with the label on the
@@ -23,14 +24,15 @@ defineProps<{ label: string }>();
 
 const root = ref<HTMLElement | null>(null);
 const { height } = useElementSize(root);
-// Match the sidebar's 36px rows and 2px gaps; keep a single middle row.
+// Match the sidebar's 36px rows and 2px gaps at the default font size; keep a
+// single middle row.
 const ROW_HEIGHT = 36;
 const ROW_GAP = 2;
 const ROW_PITCH = ROW_HEIGHT + ROW_GAP;
 const rowCount = computed(() => {
   const available = Math.max(
     1,
-    Math.floor((height.value + ROW_GAP) / ROW_PITCH),
+    Math.floor((height.value + scaledPx(ROW_GAP)) / scaledPx(ROW_PITCH)),
   );
   return available % 2 === 0 ? available - 1 : available;
 });

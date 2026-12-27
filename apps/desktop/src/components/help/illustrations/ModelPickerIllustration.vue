@@ -22,7 +22,9 @@ const rows = [
       <SearchIcon class="size-3.5 shrink-0" />
       <span class="bg-foreground/15 h-1.5 w-24 rounded-full" />
     </div>
-    <span class="text-muted-foreground px-3 pt-1.5 text-[11px] font-medium">
+    <span
+      class="text-muted-foreground px-3 pt-1.5 text-[0.6875rem] font-medium"
+    >
       {{ OCTAVO_PROVIDER_NAME }}
     </span>
     <div

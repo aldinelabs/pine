@@ -8,6 +8,7 @@ import {
   type Task,
   type TodoGraphEdge,
 } from "@pine/rpiv-todo";
+import { scaledPx } from "@/lib/fontScale";
 import { cn } from "@/lib/utils";
 
 const props = defineProps<{
@@ -30,9 +31,9 @@ const CURVE = 8;
  * A card row is a single `h-6` line, so the node centres are computed, not
  * measured.
  */
-const ROW_HEIGHT = 24;
+const rowHeight = computed(() => scaledPx(24));
 /** Estimated height of a progress label in the full list, before measuring. */
-const DETAIL_HEIGHT = 16;
+const detailHeight = computed(() => scaledPx(16));
 
 const layout = computed(() => layoutTodoGraph(props.tasks));
 const laneWidth = computed(() => (props.detailed ? 16 : LANE_WIDTH));
@@ -76,8 +77,8 @@ const offsets = computed(() => {
       top +
         (props.detailed
           ? (measuredHeights.value[row.task.id] ??
-            ROW_HEIGHT * 2 + (detail(row.task) ? DETAIL_HEIGHT : 0))
-          : ROW_HEIGHT),
+            rowHeight.value * 2 + (detail(row.task) ? detailHeight.value : 0))
+          : rowHeight.value),
     );
   }
   return result;
@@ -87,7 +88,9 @@ const height = computed(() => offsets.value.at(-1) ?? 0);
 /** Nodes sit on a row's first line. */
 function centerY(index: number): number {
   return (
-    (offsets.value[index] ?? 0) + ROW_HEIGHT / 2 + (props.detailed ? 12 : 0)
+    (offsets.value[index] ?? 0) +
+    rowHeight.value / 2 +
+    (props.detailed ? scaledPx(12) : 0)
   );
 }
 

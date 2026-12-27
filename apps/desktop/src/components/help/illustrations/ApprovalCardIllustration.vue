@@ -19,24 +19,24 @@ const { t } = useI18n();
       <span class="bg-foreground/15 h-1.5 w-4/5 rounded-full" />
     </div>
     <div
-      class="bg-muted text-muted-foreground truncate rounded-lg px-2 py-1 font-mono text-[11px]"
+      class="bg-muted text-muted-foreground truncate rounded-lg px-2 py-1 font-mono text-[0.6875rem]"
     >
       rm -r ~/Downloads/old-drafts
     </div>
     <div class="flex flex-wrap gap-1.5">
       <span
-        class="help-choice bg-primary text-primary-foreground rounded-full px-2.5 py-1 text-[11px] font-medium"
+        class="help-choice bg-primary text-primary-foreground rounded-full px-2.5 py-1 text-[0.6875rem] font-medium"
       >
         {{ t("project.approvalRequest.approve") }}
       </span>
       <span
-        class="help-choice ring-foreground/15 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1"
+        class="help-choice ring-foreground/15 rounded-full px-2.5 py-1 text-[0.6875rem] font-medium ring-1"
         style="animation-delay: 1.5s"
       >
         {{ t("project.approvalRequest.reject") }}
       </span>
       <span
-        class="help-choice ring-foreground/15 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1"
+        class="help-choice ring-foreground/15 rounded-full px-2.5 py-1 text-[0.6875rem] font-medium ring-1"
         style="animation-delay: 3s"
       >
         {{ t("project.approvalRequest.guide") }}

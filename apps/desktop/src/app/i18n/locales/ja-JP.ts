@@ -818,6 +818,11 @@ export default {
       "「モデル」は、現在のモデルに要約を書かせます。「セマンティックアルゴリズム」はモデルを呼び出さず、会話から目標、ファイルの変更、コミット、簡単な経緯を抽出するため、圧縮が速く、トークンも消費しません。",
     contextCompactionRouteModel: "モデル",
     contextCompactionRouteSemantic: "セマンティックアルゴリズム（ベータ）",
+    fontSize: "文字サイズ",
+    fontSizeDescription:
+      "Pine 全体の文字、コントロール、余白を拡大・縮小します。開いているすべてのウインドウに適用されます",
+    fontSizeDefault: "{size}%（デフォルト）",
+    fontSizeOption: "{size}%",
     monetFont: "Monet フォントファミリー",
     monetFontDescription:
       "返信、セッションタイトル、見出しをセリフ体の読書用フォントで表示します。",

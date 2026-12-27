@@ -745,6 +745,11 @@ export default {
       "大模型会调用当前模型撰写摘要。语义化算法不调用模型，直接从对话中提取目标、文件改动、提交和简要记录，压缩更快且不消耗 Token。",
     contextCompactionRouteModel: "大模型",
     contextCompactionRouteSemantic: "语义化算法（Beta）",
+    fontSize: "字体大小",
+    fontSizeDescription:
+      "调整整个 Pine 的文字，控件和间距随之缩放，对所有打开的窗口生效",
+    fontSizeDefault: "{size}%（默认）",
+    fontSizeOption: "{size}%",
     monetFont: "Monet 字体系列",
     monetFontDescription: "以衬线阅读字体显示回复、会话标题和标题。",
     invertDocuments: "深色模式下反色文档",

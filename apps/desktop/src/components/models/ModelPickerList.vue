@@ -24,6 +24,7 @@ import { CommandSeparator, useCommand } from "@/components/ui/command";
 import { Spinner } from "@/components/ui/spinner";
 import { useModelNotices } from "@/composables/useModelNotices";
 import { useProviderName } from "@/composables/useProviderName";
+import { scaledPx } from "@/lib/fontScale";
 import { cn } from "@/lib/utils";
 import type {
   PineDecisionsModelDescriptor,
@@ -81,6 +82,7 @@ interface PickerGroup {
   rows: PickerRow[];
 }
 
+/** In pixels at the default font size. */
 const ROW_HEIGHT = {
   action: 32,
   heading: 28,
@@ -94,7 +96,7 @@ const ROW_HEIGHT = {
   separator: 9,
 } as const;
 /** Clear above and below a group's border, and again inside it. */
-const FRAME_GAP = 4;
+const frameGap = computed(() => scaledPx(4));
 
 /**
  * Rows render through reka's ListboxItem instead of the generated CommandItem:
@@ -160,9 +162,11 @@ const sessionSelection = computed(() =>
 
 /** A model's row grows with what has to be said about the model. */
 const modelRowHeight = (model: { notices?: readonly string[] }) =>
-  ROW_HEIGHT.model +
+  scaledPx(ROW_HEIGHT.model) +
   modelNotices(model).length *
-    (isNarrow.value ? ROW_HEIGHT.noticeNarrow : ROW_HEIGHT.notice);
+    (isNarrow.value
+      ? scaledPx(ROW_HEIGHT.noticeNarrow)
+      : scaledPx(ROW_HEIGHT.notice));
 
 const chatGroups = computed<PickerGroup[]>(() => {
   const isForConversations =
@@ -308,7 +312,7 @@ const rows = computed<PickerRow[]>(() => {
     const actionRows: PickerRow[] = [
       {
         action: "back",
-        height: ROW_HEIGHT.action,
+        height: scaledPx(ROW_HEIGHT.action),
         icon: ArrowLeftIcon,
         id: rowId("action", "back"),
         kind: "action",
@@ -318,7 +322,7 @@ const rows = computed<PickerRow[]>(() => {
       },
       {
         action: "add-custom-model",
-        height: ROW_HEIGHT.action,
+        height: scaledPx(ROW_HEIGHT.action),
         icon: PlusIcon,
         id: rowId("action", "add-custom-model"),
         kind: "action",
@@ -331,7 +335,7 @@ const rows = computed<PickerRow[]>(() => {
 
     if (actions.length > 0) {
       result.push(...actions, {
-        height: ROW_HEIGHT.separator,
+        height: scaledPx(ROW_HEIGHT.separator),
         id: rowId("separator", "providers"),
         kind: "separator",
         text: "",
@@ -349,15 +353,15 @@ const rows = computed<PickerRow[]>(() => {
       result.push(
         {
           heading: t("providers.picker.all"),
-          height: ROW_HEIGHT.heading,
+          height: scaledPx(ROW_HEIGHT.heading),
           id: rowId("heading", "providers"),
           kind: "heading",
           text: t("providers.picker.all"),
         },
         ...providers.map((provider): PickerRow => ({
           height: isFeatured(provider)
-            ? ROW_HEIGHT.featuredProvider
-            : ROW_HEIGHT.provider,
+            ? scaledPx(ROW_HEIGHT.featuredProvider)
+            : scaledPx(ROW_HEIGHT.provider),
           id: rowId("provider", provider.id),
           kind: "provider",
           provider,
@@ -372,7 +376,7 @@ const rows = computed<PickerRow[]>(() => {
   if (includes(t("models.picker.manageServiceOrModel"))) {
     result.push({
       action: "manage",
-      height: ROW_HEIGHT.action,
+      height: scaledPx(ROW_HEIGHT.action),
       icon: WrenchIcon,
       id: rowId("action", "manage"),
       kind: "action",
@@ -381,7 +385,7 @@ const rows = computed<PickerRow[]>(() => {
       value: "manage configure provider service model",
     });
     result.push({
-      height: ROW_HEIGHT.separator,
+      height: scaledPx(ROW_HEIGHT.separator),
       id: rowId("separator", "models"),
       kind: "separator",
       text: "",
@@ -395,7 +399,7 @@ const rows = computed<PickerRow[]>(() => {
     const shown: PickerRow[] = [
       {
         heading: group.heading,
-        height: ROW_HEIGHT.heading,
+        height: scaledPx(ROW_HEIGHT.heading),
         id: rowId("heading", group.id),
         kind: "heading",
         text: group.heading,
@@ -418,7 +422,7 @@ function framed(
   return {
     ...row,
     frame: index === 0 ? "first" : "last",
-    height: row.height + 2 * FRAME_GAP,
+    height: row.height + 2 * frameGap.value,
   };
 }
 
@@ -431,10 +435,10 @@ const frames = computed(() => {
   let offset = 0;
   let top = 0;
   for (const row of rows.value) {
-    if (row.frame === "first") top = offset + FRAME_GAP;
+    if (row.frame === "first") top = offset + frameGap.value;
     offset += row.height;
     if (row.frame === "last")
-      result.push({ id: row.id, top, height: offset - FRAME_GAP - top });
+      result.push({ id: row.id, top, height: offset - frameGap.value - top });
   }
   return result;
 });
@@ -455,7 +459,7 @@ const virtualizer = useVirtualizer(
   computed(() => ({
     count: rows.value.length,
     estimateSize: (index: number) =>
-      rows.value[index]?.height ?? ROW_HEIGHT.model,
+      rows.value[index]?.height ?? scaledPx(ROW_HEIGHT.model),
     getItemKey: (index: number) => rows.value[index]?.id ?? index,
     getScrollElement: () => scrollElement.value,
     overscan: 8,

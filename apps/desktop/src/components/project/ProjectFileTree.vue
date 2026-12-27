@@ -22,6 +22,7 @@ import { isValidProjectEntryName } from "@/shared/fileNames";
 import { handleError } from "@/app/errors/errorHandler";
 import { fileIcon } from "@/lib/fileIcon";
 import { projectFileDirectory } from "@/lib/filePreviewTarget";
+import { fontScale, scaledPx } from "@/lib/fontScale";
 import { Badge } from "@/components/ui/badge";
 import {
   Empty,
@@ -981,7 +982,8 @@ onUnmounted(() => {
   >
     <TreeVirtualizer
       v-slot="{ item }"
-      :estimate-size="28"
+      :key="fontScale"
+      :estimate-size="scaledPx(28)"
       :overscan="12"
       :text-content="(node) => node.name"
       class="overflow-hidden"

@@ -14,7 +14,7 @@ const rows = ["w-16", "w-24", "w-20"];
     class="bg-background ring-foreground/10 flex w-full max-w-xs flex-col gap-1 rounded-3xl p-2 shadow-sm ring-1"
   >
     <span
-      class="text-muted-foreground px-3 pt-1.5 pb-1 text-[11px] font-medium"
+      class="text-muted-foreground px-3 pt-1.5 pb-1 text-[0.6875rem] font-medium"
     >
       {{ t("providers.picker.all") }}
     </span>
@@ -35,7 +35,7 @@ const rows = ["w-16", "w-24", "w-20"];
           <KeyRoundIcon class="size-3" />
         </span>
         <span
-          class="help-connected bg-primary/10 text-primary absolute end-0 flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium whitespace-nowrap"
+          class="help-connected bg-primary/10 text-primary absolute end-0 flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.625rem] font-medium whitespace-nowrap"
         >
           <CheckIcon class="size-3" />
           {{ t("providers.connected") }}

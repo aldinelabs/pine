@@ -817,6 +817,11 @@ export default {
       "« Modèle » demande au modèle actuel de rédiger le résumé. « Algorithme sémantique » n'appelle aucun modèle : il extrait de la conversation les objectifs, les modifications de fichiers, les commits et une courte transcription, de sorte que le compactage est plus rapide et ne consomme aucun token.",
     contextCompactionRouteModel: "Modèle",
     contextCompactionRouteSemantic: "Algorithme sémantique (bêta)",
+    fontSize: "Taille du texte",
+    fontSizeDescription:
+      "Ajuste le texte, les commandes et les espacements dans tout Pine, dans toutes les fenêtres ouvertes",
+    fontSizeDefault: "{size} % (par défaut)",
+    fontSizeOption: "{size} %",
     monetFont: "Famille de polices Monet",
     monetFontDescription:
       "Affiche les réponses, les titres de session et les intertitres dans une police de lecture à empattements.",

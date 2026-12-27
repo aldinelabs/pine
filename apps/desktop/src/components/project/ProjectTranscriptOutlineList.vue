@@ -3,6 +3,7 @@ import { useVirtualizer } from "@tanstack/vue-virtual";
 import { computed, nextTick, onMounted, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { Button } from "@/components/ui/button";
+import { scaledPx } from "@/lib/fontScale";
 import type { PineTranscriptMessage } from "@/stores/session";
 import ProjectToolIcons from "./ProjectToolIcons.vue";
 import { toolIcons, type ToolIcon } from "./toolKinds";
@@ -22,7 +23,10 @@ const props = defineProps<{
 const emit = defineEmits<{ select: [messageId: string] }>();
 const { t } = useI18n();
 
-/** The lines' heights below, with the 4px above the second and third. */
+/**
+ * The lines' heights below, with the 4px above the second and third, at the
+ * default font size.
+ */
 const PROMPT_HEIGHT = 20;
 const TOOLS_HEIGHT = 20;
 const REPLY_HEIGHT = 20;
@@ -69,11 +73,12 @@ function describe(
     icons,
     reply,
     working,
-    height:
+    height: scaledPx(
       ITEM_PADDING +
-      PROMPT_HEIGHT +
-      (icons.length > 0 ? TOOLS_HEIGHT : 0) +
-      (reply || working ? REPLY_HEIGHT : 0),
+        PROMPT_HEIGHT +
+        (icons.length > 0 ? TOOLS_HEIGHT : 0) +
+        (reply || working ? REPLY_HEIGHT : 0),
+    ),
   };
 }
 

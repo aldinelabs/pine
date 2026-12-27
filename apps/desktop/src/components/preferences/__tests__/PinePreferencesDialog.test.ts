@@ -1542,6 +1542,28 @@ describe("PinePreferencesDialog", () => {
     expect(style.attributes("disabled")).toBeDefined();
   });
 
+  it("changes the font size from Appearance", async () => {
+    installPineApi("linux");
+    const { wrapper } = mountDialog();
+    await openSection(wrapper, "外观");
+    const trigger = wrapper.get('[data-testid="pine-font-size-select"]');
+    expect(wrapper.text()).toContain("字体大小");
+    expect(trigger.text()).toBe("100%（默认）");
+
+    const select = wrapper
+      .findAllComponents(Select)
+      .find((item) =>
+        item.find('[data-testid="pine-font-size-select"]').exists(),
+      );
+    select?.vm.$emit("update:modelValue", "120");
+    await wrapper.vm.$nextTick();
+    expect(trigger.text()).toBe("120%");
+    expect(document.documentElement.style.fontSize).toBe("120%");
+
+    select?.vm.$emit("update:modelValue", "100");
+    expect(document.documentElement.style.fontSize).toBe("");
+  });
+
   it("turns the working glow off and on", async () => {
     installPineApi("linux");
     const { wrapper } = mountDialog();

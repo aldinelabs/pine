@@ -805,6 +805,11 @@ export default {
       "Model asks the current model to write the summary. Semantic algorithm makes no model call: it extracts goals, file changes, commits, and a brief transcript from the conversation, so compaction is faster and uses no tokens.",
     contextCompactionRouteModel: "Model",
     contextCompactionRouteSemantic: "Semantic algorithm (Beta)",
+    fontSize: "Font size",
+    fontSizeDescription:
+      "Scales text, controls and spacing across Pine, in every open window",
+    fontSizeDefault: "{size}% (default)",
+    fontSizeOption: "{size}%",
     monetFont: "Monet font family",
     monetFontDescription:
       "Show replies, session titles and headings in a serif reading font.",

@@ -12,7 +12,7 @@ import {
      versions, and a file at the top level. -->
 <template>
   <div
-    class="bg-background ring-foreground/10 flex w-64 flex-col gap-0.5 rounded-2xl p-1.5 text-[11px] shadow-sm ring-1"
+    class="bg-background ring-foreground/10 flex w-64 flex-col gap-0.5 rounded-2xl p-1.5 text-[0.6875rem] shadow-sm ring-1"
   >
     <div class="flex items-center gap-2 rounded-xl px-2.5 py-1.5">
       <ChevronDownIcon class="text-muted-foreground size-3.5 shrink-0" />

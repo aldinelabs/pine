@@ -26,6 +26,8 @@ export const DICTATION_INPUT_DEVICE_PREFERENCE_KEY =
 export const SHOW_COST_PREFERENCE_KEY = "pine.show-cost";
 /** How the transcript shows the agent's work: "verbose" or "standard". */
 export const TRANSCRIPT_MODE_PREFERENCE_KEY = "pine.transcript-mode";
+/** The interface font size, in percent of the default. */
+export const FONT_SIZE_PREFERENCE_KEY = "pine.font-size";
 /** The buttons that open Pine's illustrated guides. */
 export const HELP_GUIDES_PREFERENCE_KEY = "pine.help-guides";
 /** The one-time hints the user has already dismissed. */
@@ -59,6 +61,7 @@ export const LIVE_PREFERENCE_KEYS: ReadonlySet<string> = new Set([
   DICTATION_INPUT_DEVICE_PREFERENCE_KEY,
   SHOW_COST_PREFERENCE_KEY,
   TRANSCRIPT_MODE_PREFERENCE_KEY,
+  FONT_SIZE_PREFERENCE_KEY,
   FIRST_USE_HINTS_PREFERENCE_KEY,
   OCTAVO_KEY_NOTICE_PREFERENCE_KEY,
   YOLO_CONFIRMATION_OFF_PREFERENCE_KEY,

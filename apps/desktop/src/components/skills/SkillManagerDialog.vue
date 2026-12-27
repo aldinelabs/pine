@@ -910,7 +910,7 @@ watch(activeScope, () => {
                             :id="`skill-${scope}-body`"
                             v-model="body"
                             :disabled="isReadOnly"
-                            class="scroll-fade-y max-h-80 min-h-40 overflow-y-auto contain-scroll [field-sizing:content] font-mono text-[13px] leading-relaxed placeholder:font-sans"
+                            class="scroll-fade-y max-h-80 min-h-40 overflow-y-auto contain-scroll [field-sizing:content] font-mono text-[0.8125rem] leading-relaxed placeholder:font-sans"
                             spellcheck="false"
                             :placeholder="t('skills.contentPlaceholder')"
                           />

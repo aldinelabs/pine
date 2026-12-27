@@ -24,7 +24,7 @@ const { t } = useI18n();
           <span class="bg-foreground/40 h-2 w-20 rounded-full" />
         </span>
         <span
-          class="help-stopped text-muted-foreground absolute inset-y-0 start-0 flex items-center gap-2 text-[11px] font-medium"
+          class="help-stopped text-muted-foreground absolute inset-y-0 start-0 flex items-center gap-2 text-[0.6875rem] font-medium"
         >
           <SquareIcon class="size-3.5 shrink-0" />
           <span class="bg-foreground/40 h-2 w-20 rounded-full" />

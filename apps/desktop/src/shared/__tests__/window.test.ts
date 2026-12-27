@@ -23,6 +23,15 @@ it("requires a usable width to set the workbench", () => {
     isPineWindowResizeRequest({ kind: "toggle-sidebar", open: true }),
   ).toBe(true);
   expect(isPineWindowResizeRequest({ kind: "toggle-sidebar" })).toBe(false);
+  const scaled = (sidebarWidth: unknown) =>
+    isPineWindowResizeRequest({
+      kind: "toggle-sidebar",
+      open: true,
+      sidebarWidth,
+    });
+  expect(scaled(333)).toBe(true);
+  for (const width of [0, -256, Number.NaN, "333"])
+    expect(scaled(width)).toBe(false);
 });
 
 it("requires every size to resize an open workbench", () => {

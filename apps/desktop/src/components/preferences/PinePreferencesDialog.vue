@@ -139,6 +139,7 @@ import {
   isThemePreference,
   useAppearanceStore,
 } from "@/stores/appearance";
+import { DEFAULT_FONT_SIZE, FONT_SIZES, parseFontSize } from "@/lib/fontScale";
 import { PROJECT_COLOR_THEME_OPTIONS } from "@/lib/projectColorThemes";
 import {
   DEFAULT_ATTENTION_NOTIFICATIONS_ENABLED,
@@ -1127,6 +1128,22 @@ function updateTheme(value: unknown): void {
   appearanceStore.setThemePreference(value);
 }
 
+/** Everything above the setting changes height too; it stays where it was. */
+function updateFontSize(value: unknown): void {
+  const setting = document.getElementById("pine-font-size-setting");
+  const viewport = setting?.closest<HTMLElement>(
+    '[data-slot="scroll-area-viewport"]',
+  );
+  const offset = () =>
+    setting && viewport
+      ? setting.getBoundingClientRect().top -
+        viewport.getBoundingClientRect().top
+      : 0;
+  const before = offset();
+  appearanceStore.setFontSize(parseFontSize(value));
+  if (viewport) viewport.scrollTop += offset() - before;
+}
+
 function updateTranscriptMode(value: unknown): void {
   if (value === "standard" || value === "verbose")
     appearanceStore.setTranscriptMode(value);
@@ -2004,6 +2021,44 @@ defineExpose({ open, sections });
                           </SelectItem>
                           <SelectItem value="dark">
                             {{ t("preferences.themeDark") }}
+                          </SelectItem>
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                  </Field>
+
+                  <Field orientation="responsive">
+                    <div class="flex min-w-0 flex-1 flex-col gap-1">
+                      <FieldTitle id="pine-font-size-setting">
+                        {{ t("preferences.fontSize") }}
+                      </FieldTitle>
+                      <FieldDescription>
+                        {{ t("preferences.fontSizeDescription") }}
+                      </FieldDescription>
+                    </div>
+                    <Select
+                      :model-value="String(appearanceStore.fontSize)"
+                      @update:model-value="updateFontSize"
+                    >
+                      <SelectTrigger
+                        data-testid="pine-font-size-select"
+                        class="w-fit"
+                        aria-labelledby="pine-font-size-setting"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          <SelectItem
+                            v-for="size in FONT_SIZES"
+                            :key="size"
+                            :value="String(size)"
+                          >
+                            {{
+                              size === DEFAULT_FONT_SIZE
+                                ? t("preferences.fontSizeDefault", { size })
+                                : t("preferences.fontSizeOption", { size })
+                            }}
                           </SelectItem>
                         </SelectGroup>
                       </SelectContent>
