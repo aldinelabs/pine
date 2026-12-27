@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  useEventListener,
   useMutationObserver,
   useTimeoutFn,
   useWindowFocus,
@@ -9,6 +10,7 @@ import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 import GradientASCII from "@/components/vue-bits/GradientASCII.vue";
 import PixelSnow from "@/components/vue-bits/PixelSnow.vue";
 import { accentGradient } from "@/lib/accentGradient";
+import { holdSlowFrames } from "@/lib/slowFrames";
 import { isSnowSeason } from "@/lib/snowSeason";
 import { useAppearanceStore } from "@/stores/appearance";
 
@@ -29,6 +31,24 @@ const snowDpr = Number.isInteger(window.devicePixelRatio) ? 1 : undefined;
 const windowFocused = useWindowFocus();
 /** They stand still while the user works in another window. */
 const moves = computed(() => props.active && windowFocused.value);
+
+/**
+ * On integrated graphics, common on Windows, a frame can take longer to draw
+ * than the time between two, and the text typed waits behind it. So they
+ * stand still while the user types, their entrance too, and go on from there.
+ * On a Mac they keep moving.
+ */
+const TYPING_HOLD_MS = 1000;
+if ((window.pine?.platform ?? "darwin") !== "darwin")
+  useEventListener(
+    window,
+    "keydown",
+    (event: KeyboardEvent) => {
+      if (props.active && event.target instanceof HTMLTextAreaElement)
+        holdSlowFrames(TYPING_HOLD_MS);
+    },
+    { capture: true, passive: true },
+  );
 
 /**
  * A tab left in the background gives its canvases up after a while: they

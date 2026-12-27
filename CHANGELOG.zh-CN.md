@@ -8,6 +8,10 @@ English version: [CHANGELOG.md](./CHANGELOG.md).
 
 ## [Unreleased]
 
+### 修复
+
+- 在 Windows 和 Linux 上，新会话页面的背景动画可能让打字卡顿。现在打字时背景会静止，停下后继续播放。
+
 ## [0.43.2] - 2026-12-26
 
 ### 变更

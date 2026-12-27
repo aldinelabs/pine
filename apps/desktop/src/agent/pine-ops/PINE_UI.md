@@ -340,7 +340,8 @@ From top to bottom:
    and January, by the computer's date, pixel snow falls over it and the
    pointer pushes it aside. Both fade out above the composer, the gradient at
    the top too, and stand still while another window has the focus or with
-   reduced motion turned on. Otherwise the transcript lists messages in
+   reduced motion turned on. On Windows and Linux they also stand still while
+   the user types, and go on a second after the last key. Otherwise the transcript lists messages in
    order:
    - user messages, with Delete message, Copy message and Edit message
      (editing resends) to the left of the message while it is hovered.

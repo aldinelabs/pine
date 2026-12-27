@@ -9,6 +9,10 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+### Fixed
+
+- On Windows and Linux, typing on the new-session page could lag behind the animated background. The background now stands still while you type and moves again once you stop.
+
 ## [0.43.2] - 2026-12-26
 
 ### Changed

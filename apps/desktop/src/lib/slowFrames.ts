@@ -14,8 +14,14 @@ let waiting = new Map<number, FrameRequestCallback>();
 let nextId = 1;
 let last = -Infinity;
 let scheduled = false;
+let heldUntil = -Infinity;
 
 function tick(now: number): void {
+  const held = heldUntil - performance.now();
+  if (held > 0) {
+    setTimeout(wait, held);
+    return;
+  }
   if (now - last < FRAME_MS - SLACK_MS) {
     requestAnimationFrame(tick);
     return;
@@ -38,7 +44,8 @@ export function requestSlowFrame(callback: FrameRequestCallback): number {
   waiting.set(id, callback);
   if (!scheduled) {
     scheduled = true;
-    const rest = last + FRAME_MS - LEAD_MS - performance.now();
+    const due = Math.max(last + FRAME_MS - LEAD_MS, heldUntil);
+    const rest = due - performance.now();
     if (rest > 0) setTimeout(wait, rest);
     else wait();
   }
@@ -47,4 +54,12 @@ export function requestSlowFrame(callback: FrameRequestCallback): number {
 
 export function cancelSlowFrame(id: number): void {
   waiting.delete(id);
+}
+
+/**
+ * Puts every slow frame off for this long, counted anew at each call. What
+ * the user is doing meanwhile then has the graphics processor to itself.
+ */
+export function holdSlowFrames(ms: number): void {
+  heldUntil = Math.max(heldUntil, performance.now() + ms);
 }
