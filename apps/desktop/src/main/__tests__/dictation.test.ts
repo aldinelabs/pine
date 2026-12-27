@@ -2,7 +2,11 @@ import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DictationEvent } from "../../shared/dictation";
-import { DictationService, type DictationHelperProcess } from "../dictation";
+import {
+  DictationService,
+  parseInputDevices,
+  type DictationHelperProcess,
+} from "../dictation";
 
 class FakeHelper extends EventEmitter implements DictationHelperProcess {
   stdin = new PassThrough();
@@ -31,6 +35,7 @@ describe("DictationService", () => {
   let helpers: FakeHelper[];
   let events: DictationEvent[];
   let available: boolean;
+  let inputDevice: string | undefined;
   let prompts: { ownerId: number; answered: boolean }[];
   let service: DictationService;
   const owner = (id = 1) => ({
@@ -43,6 +48,7 @@ describe("DictationService", () => {
     events = [];
     prompts = [];
     available = true;
+    inputDevice = undefined;
     service = new DictationService({
       available: () => available,
       spawnHelper: () => {
@@ -50,6 +56,7 @@ describe("DictationService", () => {
         helpers.push(helper);
         return helper;
       },
+      inputDevice: () => inputDevice,
       onPermissionPrompt: (ownerId, answered) => {
         const prompt = { ownerId, answered: false };
         prompts.push(prompt);
@@ -85,6 +92,14 @@ describe("DictationService", () => {
         kind: "segment",
         segment: { id: "mic-0", text: "你好", final: false },
       },
+    ]);
+  });
+
+  it("listens to the microphone chosen when it starts", async () => {
+    inputDevice = "usb-1";
+    const helper = await listen();
+    expect(helper.commands).toEqual([
+      { type: "start", sources: ["mic"], locale: "zh-CN", micDevice: "usb-1" },
     ]);
   });
 
@@ -182,5 +197,31 @@ describe("DictationService", () => {
       /unavailable/,
     );
     expect(helpers).toHaveLength(0);
+  });
+});
+
+describe("parseInputDevices", () => {
+  it("reads the helper's list and skips its other lines", () => {
+    const output = [
+      { type: "ready", protocol: 1 },
+      {
+        type: "input-devices",
+        devices: [
+          { id: "built-in", name: "Mac Microphone", default: true },
+          { id: "usb-1", name: "Podcast Mic", default: false },
+          { name: "No id" },
+        ],
+      },
+    ]
+      .map((event) => JSON.stringify(event))
+      .join("\n");
+    expect(parseInputDevices(`${output}\n`)).toEqual([
+      { id: "built-in", name: "Mac Microphone", isDefault: true },
+      { id: "usb-1", name: "Podcast Mic", isDefault: false },
+    ]);
+  });
+
+  it("fails when the helper lists nothing", () => {
+    expect(() => parseInputDevices('{"type":"ready"}\n')).toThrow();
   });
 });

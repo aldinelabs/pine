@@ -19,6 +19,9 @@ export const REPLY_SUGGESTIONS_PREFERENCE_KEY =
 /** Reply suggestions written in the style of the user's own prompts. */
 export const REPLY_SUGGESTION_STYLE_PREFERENCE_KEY =
   "pine.composer-reply-suggestion-style";
+/** The microphone dictation listens to; absent means the system's. */
+export const DICTATION_INPUT_DEVICE_PREFERENCE_KEY =
+  "pine.dictation-input-device";
 /** The session cost beside the composer's context usage. */
 export const SHOW_COST_PREFERENCE_KEY = "pine.show-cost";
 /** How the transcript shows the agent's work: "verbose" or "standard". */
@@ -53,6 +56,7 @@ export const LIVE_PREFERENCE_KEYS: ReadonlySet<string> = new Set([
   REPLY_SUGGESTIONS_PREFERENCE_KEY,
   REPLY_SUGGESTION_STYLE_PREFERENCE_KEY,
   HELP_GUIDES_PREFERENCE_KEY,
+  DICTATION_INPUT_DEVICE_PREFERENCE_KEY,
   SHOW_COST_PREFERENCE_KEY,
   TRANSCRIPT_MODE_PREFERENCE_KEY,
   FIRST_USE_HINTS_PREFERENCE_KEY,

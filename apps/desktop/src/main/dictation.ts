@@ -1,6 +1,7 @@
 import { createInterface } from "node:readline";
 import type { Readable, Writable } from "node:stream";
 import type {
+  ConnectedInputDevice,
   DictationEvent,
   DictationStartRequest,
 } from "../shared/dictation";
@@ -24,6 +25,8 @@ export interface DictationOwner {
 export interface DictationServiceOptions {
   available(): boolean;
   spawnHelper(): DictationHelperProcess;
+  /** The id of the microphone to use; undefined for the system's. */
+  inputDevice?(): string | undefined;
   /** macOS is asking for the microphone, until `answered` resolves. */
   onPermissionPrompt?(ownerId: number, answered: Promise<void>): void;
   /** How long `stop` waits for the last words before killing the helper. */
@@ -61,6 +64,7 @@ export class DictationService {
   start(owner: DictationOwner, request: DictationStartRequest): void {
     if (!this.available()) throw new Error("Dictation is unavailable.");
     if (this.current) this.end(this.current);
+    const micDevice = this.options.inputDevice?.();
     const helper = this.options.spawnHelper();
     const dictation: Dictation = {
       id: request.id,
@@ -90,6 +94,8 @@ export class DictationService {
         type: "start",
         sources: ["mic"],
         locale: request.locale,
+        // While it is not connected, the helper uses the system's.
+        ...(micDevice ? { micDevice } : {}),
       })}\n`,
     );
   }
@@ -237,6 +243,32 @@ export class DictationService {
       this.options.silenceMs ?? 60_000,
     );
   }
+}
+
+/** What the helper's `--input-devices` prints. */
+export function parseInputDevices(output: string): ConnectedInputDevice[] {
+  for (const line of output.split("\n")) {
+    let event: { type?: unknown; devices?: unknown } | null;
+    try {
+      event = JSON.parse(line) as typeof event;
+    } catch {
+      continue;
+    }
+    if (event?.type !== "input-devices" || !Array.isArray(event.devices))
+      continue;
+    return (event.devices as Record<string, unknown>[]).flatMap((device) =>
+      typeof device.id === "string" && typeof device.name === "string"
+        ? [
+            {
+              id: device.id,
+              name: device.name,
+              isDefault: device.default === true,
+            },
+          ]
+        : [],
+    );
+  }
+  throw new Error("The Live Context helper listed no input devices.");
 }
 
 function clampUnit(value: number): number {

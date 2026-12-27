@@ -698,6 +698,14 @@ export default {
     quickComposer: "快速提问",
     quickComposerDescription:
       "在任意应用中按 {shortcut} 唤出浮空输入框，快速发起新对话。",
+    dictationDevice: {
+      title: "语音输入设备",
+      description: "所选设备未连接时，使用系统的麦克风。",
+      system: "跟随系统",
+      systemNamed: "跟随系统（{name}）",
+      notConnected: "{name}（未连接）",
+      loadFailed: "无法读取麦克风列表",
+    },
     runInBackground: "在后台继续运行",
     runInBackgroundDescriptionMac:
       "关闭最后一个窗口后，Pine 会留在菜单栏中，远程控制和快速输入仍然可用。可从菜单栏图标退出。",

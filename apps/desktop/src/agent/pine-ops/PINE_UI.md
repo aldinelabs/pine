@@ -775,7 +775,8 @@ From top to bottom:
      after a minute without speech, and when the user switches tabs or the
      quick composer closes. Neither audio nor a transcript is saved. The first
      time, macOS asks to let Pine use the microphone and may download a
-     speech model (shown with its progress). If access is off, "Microphone
+     speech model (shown with its progress). It listens to the microphone set
+     as Dictation microphone in Pine Settings › General. If access is off, "Microphone
      access is off" offers Open System Settings. On Windows, on Linux, on
      earlier macOS versions, in a browser and on a phone the button stays Send.
    - Optimize prompt (or Cmd+Enter / Ctrl+Enter in the text box). In a new
@@ -1641,8 +1642,14 @@ the user opens themselves do not pulse.
     the one-time tips, in every open window), One-time tips (shown while
     Guide buttons is on; Show again, enabled once a tip was dismissed,
     shows them all again), completion signal, attention
-    notifications, quick composer shortcut, keep running in the background
-    (macOS and Windows desktop app), Proxy, diagnostic logging.
+    notifications, quick composer shortcut, Dictation microphone (only where
+    Dictate is available), keep running in the background (macOS and Windows
+    desktop app), Proxy, diagnostic logging.
+    "Dictation microphone" is a dropdown of the microphones connected now,
+    read again each time it opens. "Follow system", the default, names the
+    one macOS uses. Another choice applies from the next dictation, in every
+    window; while it is not connected it is marked "(not connected)" and
+    dictation uses the system's. Live context always uses the system's.
     "Proxy" shows the choice in use ("Follow system" by default, the
     manual proxy's address, or "Don't use a proxy"), and its "Set up" button
     opens the Proxy settings dialog with these three choices. "Follow

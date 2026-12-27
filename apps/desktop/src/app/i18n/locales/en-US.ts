@@ -757,6 +757,15 @@ export default {
     quickComposer: "Quick composer",
     quickComposerDescription:
       "Press {shortcut} in any app to start a new conversation from a floating composer.",
+    dictationDevice: {
+      title: "Dictation microphone",
+      description:
+        "If it isn’t connected, dictation uses the system’s microphone.",
+      system: "Follow system",
+      systemNamed: "Follow system ({name})",
+      notConnected: "{name} (not connected)",
+      loadFailed: "Couldn’t list the microphones",
+    },
     runInBackground: "Keep running in the background",
     runInBackgroundDescriptionMac:
       "Closing the last window keeps Pine in the menu bar, so Remote Control and the quick composer stay available. Quit from the menu bar icon.",

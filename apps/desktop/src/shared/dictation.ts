@@ -11,12 +11,26 @@ export const DICTATION_STOP_CHANNEL = "dictation:stop" as const;
 export const DICTATION_CANCEL_CHANNEL = "dictation:cancel" as const;
 export const DICTATION_OPEN_SETTINGS_CHANNEL =
   "dictation:open-settings" as const;
+export const DICTATION_INPUT_DEVICES_CHANNEL =
+  "dictation:input-devices" as const;
 export const DICTATION_EVENT_CHANNEL = "dictation:event" as const;
 
 /** One dictation, named by the window that starts it. */
 export interface DictationStartRequest {
   id: string;
   locale: string;
+}
+
+/** A microphone, by an id that stays the same when it is reconnected. */
+export interface DictationInputDevice {
+  id: string;
+  name: string;
+}
+
+/** A microphone that is connected now. */
+export interface ConnectedInputDevice extends DictationInputDevice {
+  /** The one macOS uses unless told otherwise. */
+  isDefault: boolean;
 }
 
 /** A stretch of speech; its text changes until it is final. */
@@ -52,10 +66,27 @@ export interface PineDictationApi {
   cancel(id: string): Promise<void>;
   /** Opens System Settings where Pine is allowed to use the microphone. */
   openSettings(): Promise<void>;
+  /** The microphones connected now. */
+  inputDevices(): Promise<ConnectedInputDevice[]>;
   subscribe(listener: (event: DictationEvent) => void): () => void;
 }
 
 /** macOS transcribes the interface language (it has no Russian). */
 export function canDictateIn(locale: string): boolean {
   return LIVE_CONTEXT_LOCALES.some((option) => option === locale);
+}
+
+/** The microphone chosen in Settings, or null for the system's. */
+export function parseDictationInputDevice(
+  stored: string | null | undefined,
+): DictationInputDevice | null {
+  if (!stored) return null;
+  try {
+    const { id, name } = JSON.parse(stored) as Record<string, unknown>;
+    return typeof id === "string" && id && typeof name === "string"
+      ? { id, name }
+      : null;
+  } catch {
+    return null;
+  }
 }

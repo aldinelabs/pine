@@ -766,6 +766,15 @@ export default {
     quickComposer: "Redacción rápida",
     quickComposerDescription:
       "Pulsa {shortcut} en cualquier aplicación para iniciar una conversación nueva desde un cuadro de redacción flotante.",
+    dictationDevice: {
+      title: "Micrófono para el dictado",
+      description:
+        "Si no está conectado, el dictado usa el micrófono del sistema.",
+      system: "Seguir el sistema",
+      systemNamed: "Seguir el sistema ({name})",
+      notConnected: "{name} (no conectado)",
+      loadFailed: "No se pudo obtener la lista de micrófonos",
+    },
     runInBackground: "Seguir en segundo plano",
     runInBackgroundDescriptionMac:
       "Al cerrar la última ventana, Pine permanece en la barra de menús y el control remoto y el compositor rápido siguen disponibles. Sal desde el icono de la barra de menús.",

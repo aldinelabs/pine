@@ -79,6 +79,7 @@ export const SETTINGS_INDEX: readonly SettingsIndexEntry[] = [
     "attentionNotificationsDescription",
   ),
   entry("general", "quickComposer", "quickComposerDescription"),
+  entry("general", "dictationDevice.title", "dictationDevice.description"),
   entry("general", "runInBackground"),
   entry(
     "general",

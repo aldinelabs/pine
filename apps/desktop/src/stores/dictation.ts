@@ -1,10 +1,35 @@
 import { defineStore } from "pinia";
-import { ref } from "vue";
+import { ref, shallowRef } from "vue";
+import {
+  preferenceStorage,
+  subscribePreference,
+} from "@/lib/preferenceStorage";
+import {
+  parseDictationInputDevice,
+  type DictationInputDevice,
+} from "@/shared/dictation";
+import { DICTATION_INPUT_DEVICE_PREFERENCE_KEY } from "@/shared/preferenceStorage";
 
-/** Whether this computer can dictate, asked once per window. */
+function readInputDevice(): DictationInputDevice | null {
+  try {
+    return parseDictationInputDevice(
+      preferenceStorage.getItem(DICTATION_INPUT_DEVICE_PREFERENCE_KEY),
+    );
+  } catch {
+    return null;
+  }
+}
+
+/** Whether this computer can dictate, asked once per window, and with what. */
 export const useDictationStore = defineStore("dictation", () => {
   const available = ref(false);
+  /** The chosen microphone; null for the system's. The main process reads it. */
+  const inputDevice = shallowRef(readInputDevice());
   let asked: Promise<void> | undefined;
+
+  subscribePreference(DICTATION_INPUT_DEVICE_PREFERENCE_KEY, (value) => {
+    inputDevice.value = parseDictationInputDevice(value);
+  });
 
   function load(): Promise<void> {
     asked ??= (async () => {
@@ -17,5 +42,15 @@ export const useDictationStore = defineStore("dictation", () => {
     return asked;
   }
 
-  return { available, load };
+  function setInputDevice(device: DictationInputDevice | null): void {
+    inputDevice.value = device;
+    if (device)
+      preferenceStorage.setItem(
+        DICTATION_INPUT_DEVICE_PREFERENCE_KEY,
+        JSON.stringify({ id: device.id, name: device.name }),
+      );
+    else preferenceStorage.removeItem(DICTATION_INPUT_DEVICE_PREFERENCE_KEY);
+  }
+
+  return { available, inputDevice, load, setInputDevice };
 });

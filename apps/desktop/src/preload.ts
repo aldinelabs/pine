@@ -38,6 +38,7 @@ import {
   DICTATION_AVAILABLE_CHANNEL,
   DICTATION_CANCEL_CHANNEL,
   DICTATION_EVENT_CHANNEL,
+  DICTATION_INPUT_DEVICES_CHANNEL,
   DICTATION_OPEN_SETTINGS_CHANNEL,
   DICTATION_START_CHANNEL,
   DICTATION_STOP_CHANNEL,
@@ -211,6 +212,7 @@ const pineApi: PineDesktopApi = {
     stop: (id) => ipcRenderer.invoke(DICTATION_STOP_CHANNEL, id),
     cancel: (id) => ipcRenderer.invoke(DICTATION_CANCEL_CHANNEL, id),
     openSettings: () => ipcRenderer.invoke(DICTATION_OPEN_SETTINGS_CHANNEL),
+    inputDevices: () => ipcRenderer.invoke(DICTATION_INPUT_DEVICES_CHANNEL),
     subscribe: (listener) => {
       const handler = (_event: unknown, event: DictationEvent) =>
         listener(event);

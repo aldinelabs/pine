@@ -767,6 +767,15 @@ export default {
     quickComposer: "Zone de saisie rapide",
     quickComposerDescription:
       "Appuyez sur {shortcut} dans n'importe quelle application pour démarrer une conversation depuis une zone de saisie flottante.",
+    dictationDevice: {
+      title: "Micro de la dictée",
+      description:
+        "S’il n’est pas connecté, la dictée utilise le micro du système.",
+      system: "Suivre le système",
+      systemNamed: "Suivre le système ({name})",
+      notConnected: "{name} (non connecté)",
+      loadFailed: "Impossible de lister les micros",
+    },
     runInBackground: "Continuer en arrière-plan",
     runInBackgroundDescriptionMac:
       "Fermer la dernière fenêtre laisse Pine dans la barre des menus : le contrôle à distance et le compositeur rapide restent disponibles. Quittez depuis l’icône de la barre des menus.",

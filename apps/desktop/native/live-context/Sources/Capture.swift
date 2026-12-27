@@ -7,14 +7,33 @@ protocol AudioCapture: AnyObject {
   func stop()
 }
 
-/// The default input device through AVAudioEngine.
+/// One input device through AVAudioEngine: the one with `deviceUID`, or the
+/// system's default without it or while that one is not connected.
 final class MicrophoneCapture: AudioCapture {
   private var engine: AVAudioEngine?
+  private let deviceUID: String?
+
+  init(deviceUID: String? = nil) {
+    self.deviceUID = deviceUID
+  }
 
   func start(_ onBuffer: @escaping (AVAudioPCMBuffer) -> Void) throws {
     let engine = AVAudioEngine()
     let input = engine.inputNode
-    let format = input.outputFormat(forBus: 0)
+    var format = input.outputFormat(forBus: 0)
+    if let device = InputDevices.all().first(where: { $0.uid == deviceUID }) {
+      try input.auAudioUnit.setDeviceID(device.objectID)
+      format = input.outputFormat(forBus: 0)
+      // The node can keep the default device's sample rate, and a tap at
+      // another rate than the hardware's raises an exception.
+      let rate = input.inputFormat(forBus: 0).sampleRate
+      if rate > 0, rate != format.sampleRate,
+        let matching = AVAudioFormat(
+          standardFormatWithSampleRate: rate, channels: format.channelCount)
+      {
+        format = matching
+      }
+    }
     guard format.sampleRate > 0, format.channelCount > 0 else {
       throw HelperError("no_microphone", "No microphone is available.")
     }

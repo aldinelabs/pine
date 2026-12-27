@@ -770,6 +770,15 @@ export default {
     quickComposer: "クイックコンポーザー",
     quickComposerDescription:
       "どのアプリでも {shortcut} を押すと、フローティングのコンポーザーから新しい会話を始められます。",
+    dictationDevice: {
+      title: "音声入力のマイク",
+      description:
+        "選んだマイクが接続されていないときは、システムのマイクを使います。",
+      system: "システムに従う",
+      systemNamed: "システムに従う（{name}）",
+      notConnected: "{name}（未接続）",
+      loadFailed: "マイクの一覧を読み込めませんでした",
+    },
     runInBackground: "バックグラウンドで実行を続ける",
     runInBackgroundDescriptionMac:
       "最後のウインドウを閉じても Pine はメニューバーに残り、リモートコントロールとクイックコンポーザーを使えます。終了はメニューバーのアイコンから行います。",
