@@ -39,7 +39,7 @@ export interface UpdateServiceOptions {
   /** A newer version was found. */
   onAvailable?: () => void;
   updater: Pick<AppUpdater, "check" | "download" | "notesSince"> & {
-    install: () => Promise<unknown>;
+    install: () => unknown;
   };
 }
 
@@ -50,8 +50,8 @@ function nth(delays: readonly number[], failures: number): number {
 /**
  * Keeps Pine up to date in the background: checks at the start, every hour and
  * whenever the user or the network comes back, downloads what it finds and
- * tries again when that fails. Restarting into the update is left to the user,
- * whom the new version then shows what changed.
+ * tries again when that fails. Restarting into the update is left to the user;
+ * quitting installs it too. The new version then shows what changed.
  */
 export class UpdateService {
   private checkFailures = 0;

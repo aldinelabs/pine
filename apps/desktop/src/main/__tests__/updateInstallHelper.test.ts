@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
 import {
   chmodSync,
   existsSync,
@@ -53,7 +54,11 @@ describe.runIf(process.platform === "darwin")(
      * No password is ever asked for here. `admin` stands in for it: it is
      * what an administrator's rights would allow, or a cancelled prompt.
      */
-    function install(source: string, admin = "exit 1"): number | null {
+    function install(
+      source: string,
+      admin = "exit 1",
+      mode = "",
+    ): number | null {
       const helper = path.join(folder, "helper.sh");
       const administrator = path.join(folder, "administrator.sh");
       writeFileSync(administrator, `echo asked >> "${adminLog()}"\n${admin}\n`);
@@ -64,7 +69,7 @@ describe.runIf(process.platform === "darwin")(
         { mode: 0o700 },
       );
       const gone = spawnSync("/usr/bin/true").pid;
-      return spawnSync("/bin/sh", [helper, source, String(gone), target, ""])
+      return spawnSync("/bin/sh", [helper, source, String(gone), target, mode])
         .status;
     }
 
@@ -148,6 +153,38 @@ describe.runIf(process.platform === "darwin")(
       expect(versionOf(target)).toBe("old");
       expect(existsSync(source)).toBe(true);
       expect(readdirSync(path.dirname(target))).toEqual(["Pine.app"]);
+    });
+
+    it("installs on quitting without ever asking for a password", () => {
+      const source = path.join(folder, "Pine.app");
+      writeApp(source, "new");
+      lock();
+      expect(install(source, unlocked, "quiet")).not.toBe(0);
+      expect(existsSync(adminLog())).toBe(false);
+      expect(versionOf(target)).toBe("old");
+      expect(existsSync(source)).toBe(true);
+
+      chmodSync(path.dirname(target), 0o755);
+      expect(install(source, unlocked, "quiet")).toBe(0);
+      expect(versionOf(target)).toBe("new");
+    });
+
+    it("leaves a Pine that was opened again alone", async () => {
+      const source = path.join(folder, "Pine.app");
+      writeApp(source, "new");
+      const reopened = spawn("/bin/sleep", ["60"], {
+        argv0: path.join(target, "Contents/MacOS/Pine"),
+        stdio: "ignore",
+      });
+      const ended = once(reopened, "exit");
+      await once(reopened, "spawn");
+      expect(install(source, undefined, "quiet")).not.toBe(0);
+      expect(versionOf(target)).toBe("old");
+      expect(existsSync(source)).toBe(true);
+      reopened.kill();
+      await ended;
+      expect(install(source, undefined, "quiet")).toBe(0);
+      expect(versionOf(target)).toBe("new");
     });
 
     it("clears what a stopped installation left", () => {

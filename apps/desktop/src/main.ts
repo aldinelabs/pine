@@ -701,11 +701,17 @@ ipcMain.handle(DISMISS_UPDATE_NOTES_CHANNEL, () =>
 ipcMain.handle(INSTALL_UPDATE_CHANNEL, () => getUpdateService().install());
 ipcMain.handle(UPDATE_ONLINE_CHANNEL, () => updateService?.online());
 
+/**
+ * Quitting installs an update that is ready. Not when Pine starts again at
+ * once for another user, and not at a shutdown, which leaves no time for it.
+ */
+let installUpdateOnQuit = true;
+
 /** The user chose to restart into the update; the installer waits for exit. */
-async function installUpdate(): Promise<void> {
+function installUpdate(): void {
   quitSequence.agreed = true;
   try {
-    await getAppUpdater().install();
+    getAppUpdater().install();
   } catch (error) {
     quitSequence.agreed = false;
     throw error;
@@ -875,6 +881,7 @@ async function switchUser(id: string): Promise<SwitchPineUserResult> {
       : await dialog.showMessageBox(options);
     if (response !== 0) return "cancelled";
   }
+  installUpdateOnQuit = false;
   app.relaunch({ args: relaunchArguments(process.argv.slice(1), id) });
   await quitSequence.leave();
   return "restarting";
@@ -1201,7 +1208,10 @@ function recordSystemEvents(pine: PineCore): void {
   const { diagnostics } = pine;
   powerMonitor.on("suspend", () => diagnostics.record("power:suspend"));
   // The system is shutting down or logging out; never hold that up.
-  powerMonitor.on("shutdown", () => quitSequence.letGo());
+  powerMonitor.on("shutdown", () => {
+    installUpdateOnQuit = false;
+    quitSequence.letGo();
+  });
   powerMonitor.on("resume", () => {
     diagnostics.record("power:resume");
     // The long poll may have died in the sleep; reconnect now, not later.
@@ -1454,6 +1464,12 @@ app.on("will-quit", () => {
   dictation.dispose();
   core?.dispose();
   releaseWindowsSandboxRuntimeAccess();
+  if (!installUpdateOnQuit) return;
+  try {
+    appUpdater?.installAfterQuit();
+  } catch (error) {
+    console.error("Could not install the update after quitting.", error);
+  }
 });
 
 // Quit when all windows are closed, except on macOS and while Pine runs in

@@ -1,7 +1,9 @@
 /**
  * Replaces the installed Pine.app once Pine has quit. Arguments: the downloaded
  * .dmg or an unpacked Pine.app, Pine's process ID, the installed app, and
- * "open" to start it afterwards.
+ * "open" to start it afterwards or "quiet" for an installation nobody asked
+ * for: it never asks for a password, and leaves everything as it is when Pine
+ * was opened again meanwhile.
  *
  * The new app is copied beside the installed one and checked there, then the
  * two trade places in one step, so stopping at any moment leaves a complete
@@ -65,6 +67,7 @@ export LC_ALL=C
 SOURCE_APP="$1"
 TARGET_APP="$2"
 ERRORS="$3"
+MODE="$4"
 FOLDER=$(/usr/bin/dirname "$TARGET_APP")
 USER_ID=$(/usr/bin/id -u)
 if [ "$(/usr/bin/basename "$TARGET_APP")" != Pine.app ] || [ ! -d "$SOURCE_APP" ] || [ ! -d "$TARGET_APP" ]; then
@@ -92,6 +95,10 @@ NEW_APP="$NEW_FOLDER/Pine.app"
 /usr/bin/ditto "$SOURCE_APP" "$NEW_APP" 2>"$ERRORS" || fail
 /usr/bin/codesign --verify --deep --strict "$NEW_APP" || exit 1
 /usr/bin/xattr -dr com.apple.quarantine "$NEW_APP" >/dev/null 2>&1 || true
+# A running Pine must keep the files it was started from.
+if [ "$MODE" = quiet ] && /usr/bin/pgrep -f "^$TARGET_APP/Contents/MacOS/" >/dev/null; then
+  exit 1
+fi
 # RENAME_SWAP: both apps trade places at once.
 if /usr/bin/osascript -l JavaScript - "$NEW_APP" "$TARGET_APP" >/dev/null 2>&1 <<'SWAP'
 function run(argv) {
@@ -114,8 +121,8 @@ INSTALLSCRIPT
 /bin/chmod 700 "$INSTALL_SCRIPT"
 
 STATUS=0
-/bin/sh "$INSTALL_SCRIPT" "$STAGED_APP" "$TARGET_APP" "$WORK_DIR/errors" || STATUS=$?
-if [ "$STATUS" = 77 ]; then
+/bin/sh "$INSTALL_SCRIPT" "$STAGED_APP" "$TARGET_APP" "$WORK_DIR/errors" "$OPEN_APP" || STATUS=$?
+if [ "$STATUS" = 77 ] && [ "$OPEN_APP" != quiet ]; then
   /bin/cat > "$APPLE_SCRIPT" <<'APPLESCRIPT'
 on run argv
   set installCommand to "/bin/sh"
@@ -125,7 +132,7 @@ on run argv
   do shell script installCommand with administrator privileges
 end run
 APPLESCRIPT
-  /usr/bin/osascript "$APPLE_SCRIPT" "$INSTALL_SCRIPT" "$STAGED_APP" "$TARGET_APP" "$WORK_DIR/admin-errors"
+  /usr/bin/osascript "$APPLE_SCRIPT" "$INSTALL_SCRIPT" "$STAGED_APP" "$TARGET_APP" "$WORK_DIR/admin-errors" "$OPEN_APP"
 elif [ "$STATUS" != 0 ]; then
   exit "$STATUS"
 fi

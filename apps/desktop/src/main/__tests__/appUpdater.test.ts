@@ -296,19 +296,19 @@ describe("app updater", () => {
     expect(await readdir(tempDirectory)).toEqual([]);
     await rm(tempDirectory, { recursive: true });
 
-    await expect(updater.install()).resolves.toEqual({ started: true });
+    expect(updater.install()).toEqual({ started: true });
     expect(rawWindowsUpdater.quitAndInstall).toHaveBeenCalledOnce();
 
     // Rechecking the same release retains its ready installer.
     await updater.check();
-    await expect(updater.install()).resolves.toEqual({ started: true });
+    expect(updater.install()).toEqual({ started: true });
     fetchManifest.mockResolvedValueOnce(
       new Response(JSON.stringify({ ...manifest, version: "1.3.0" }), {
         status: 200,
       }),
     );
     await updater.check();
-    await expect(updater.install()).rejects.toThrow(
+    expect(() => updater.install()).toThrow(
       "No downloaded Windows update is ready",
     );
   });
@@ -380,12 +380,13 @@ describe("app updater", () => {
         ...options,
       });
       await updater.check();
-      return updater.download();
+      await expect(updater.download()).resolves.toEqual({ ready: true });
+      return updater;
     }
 
     it("downloads only the patch, and clears what older updates left", async () => {
       await writeFile(path.join(workDirectory, "pine-1.1.5-old.dmg.part"), "");
-      await expect(download()).resolves.toEqual({ ready: true });
+      await download();
       expect(requests).toEqual([".pdelta"]);
       expect((await readdir(workDirectory)).sort()).toEqual([
         `pine-1.2.0-${digest(patch).slice(0, 12)}.pdelta`,
@@ -403,7 +404,7 @@ describe("app updater", () => {
         { verifyApp: () => Promise.reject(new Error("not signed")) },
       ],
     ])("downloads everything when the patch %s", async (_reason, failure) => {
-      await expect(download(failure)).resolves.toEqual({ ready: true });
+      await download(failure);
       expect(requests).toEqual([".pdelta", ".dmg"]);
       expect(await readdir(workDirectory)).not.toContain("pine-1.2.0.app");
       // Trying again takes what is there already.
@@ -415,6 +416,31 @@ describe("app updater", () => {
       await download({ currentVersion: "1.0.0" });
       expect(requests).toEqual([".dmg"]);
     });
+
+    it("installs nothing on quitting from outside its folder", async () => {
+      const updater = await download({
+        currentExecutable: "/Volumes/Pine/Pine.app/Contents/MacOS/Pine",
+      });
+      expect(updater.installAfterQuit()).toBe(false);
+      expect(
+        (await readdir(workDirectory)).filter((name) => name.endsWith(".sh")),
+      ).toEqual([]);
+    });
+  });
+
+  it("installs nothing on quitting before an update is downloaded", () => {
+    const updater = new AppUpdater({
+      applyDelta: vi.fn(),
+      arch: "arm64",
+      currentExecutable: "/Applications/Pine.app/Contents/MacOS/Pine",
+      currentVersion: "1.1.0",
+      onProgress: vi.fn(),
+      manifestUrl,
+      platform: "darwin",
+      quit: vi.fn(),
+      workDirectory: tmpdir(),
+    });
+    expect(updater.installAfterQuit()).toBe(false);
   });
 
   it("keeps usable history entries and drops the rest", () => {

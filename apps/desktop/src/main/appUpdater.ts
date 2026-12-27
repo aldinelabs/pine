@@ -1,8 +1,7 @@
 import { createHash } from "node:crypto";
 import { execFile, spawn } from "node:child_process";
-import { createReadStream } from "node:fs";
+import { chmodSync, createReadStream, writeFileSync } from "node:fs";
 import {
-  chmod,
   mkdir,
   readdir,
   readFile,
@@ -392,6 +391,8 @@ export class AppUpdater {
   /** Deltas whose download lost its connection once already. */
   private readonly interruptedDeltas = new Set<string>();
   private update: UpdateManifest | null = null;
+  /** An installation already waits for Pine to quit. */
+  private helperStarted = false;
   private windowsUpdateReady = false;
 
   constructor(private readonly options: AppUpdaterOptions) {
@@ -527,7 +528,7 @@ export class AppUpdater {
     return image;
   }
 
-  async install(): Promise<InstallUpdateResult> {
+  install(): InstallUpdateResult {
     if (this.options.platform === "win32") {
       if (!this.windowsUpdateReady || !this.options.windowsUpdater) {
         throw new Error("No downloaded Windows update is ready");
@@ -540,37 +541,65 @@ export class AppUpdater {
     if (this.options.platform !== "darwin" || !downloadedPath) {
       throw new Error("No downloaded macOS update is ready");
     }
-    const installPath = this.options.installPath ?? MACOS_INSTALL_PATH;
-    const installedPath = resolveCurrentAppPath(this.options.currentExecutable);
-    if (
-      installedPath === null ||
-      path.resolve(installedPath) !== path.resolve(installPath)
-    ) {
+    if (!this.isInstalledCopy()) {
       throw new Error(
         "Move Pine.app to /Applications before installing updates",
       );
     }
+    this.startHelper(
+      downloadedPath,
+      this.options.reopen === false ? "" : "open",
+    );
+    setTimeout(this.options.quit, 250);
+    return { started: true };
+  }
 
+  /**
+   * Pine is quitting with an update ready: the next start is the new version.
+   * On Windows Squirrel has put it in place already. Answers whether an
+   * installation follows; the download stays when it does not work out.
+   */
+  installAfterQuit(): boolean {
+    const { downloadedPath } = this;
+    if (
+      this.options.platform !== "darwin" ||
+      !downloadedPath ||
+      this.helperStarted ||
+      !this.isInstalledCopy()
+    )
+      return false;
+    this.startHelper(downloadedPath, "quiet");
+    return true;
+  }
+
+  private get installPath(): string {
+    return this.options.installPath ?? MACOS_INSTALL_PATH;
+  }
+
+  /** Whether the running Pine is the one an update replaces. */
+  private isInstalledCopy(): boolean {
+    const running = resolveCurrentAppPath(this.options.currentExecutable);
+    return (
+      running !== null &&
+      path.resolve(running) === path.resolve(this.installPath)
+    );
+  }
+
+  /** Synchronous, because Pine may be about to exit. */
+  private startHelper(source: string, mode: "" | "open" | "quiet"): void {
     const helperPath = path.join(
       this.options.workDirectory,
       `pine-update-helper-${process.pid}.sh`,
     );
-    await writeFile(helperPath, INSTALL_HELPER, { mode: 0o700 });
-    await chmod(helperPath, 0o700);
+    writeFileSync(helperPath, INSTALL_HELPER, { mode: 0o700 });
+    chmodSync(helperPath, 0o700);
     const child = spawn(
       "/bin/sh",
-      [
-        helperPath,
-        downloadedPath,
-        String(process.pid),
-        installPath,
-        this.options.reopen === false ? "" : "open",
-      ],
+      [helperPath, source, String(process.pid), this.installPath, mode],
       { detached: true, stdio: "ignore" },
     );
     child.unref();
-    setTimeout(this.options.quit, 250);
-    return { started: true };
+    this.helperStarted = true;
   }
 
   /** The patch from the installed version, if it beats the full download. */

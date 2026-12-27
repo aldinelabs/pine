@@ -2254,7 +2254,11 @@ the user opens themselves do not pulse.
   dialog leaves the download running. A version that comes out while another
   one is ready replaces it, and Pine downloads that one.
   "Restart and install" appears once the update is ready; Pine never restarts
-  by itself. On a Mac it asks for the password of an administrator only when
+  by itself. Quitting Pine while an update is ready installs it without opening
+  Pine again, so the next start is the new version. On a Mac this is skipped
+  when it would need an administrator's password, when Pine is opened again
+  before it is done, and when the computer shuts down; the update then stays
+  ready to install. On a Mac "Restart and install" asks for the password of an administrator only when
   the user may not change the Applications folder or the installed Pine; when
   that is cancelled or the installation fails, the installed version opens
   again. Closing the dialog when nothing is downloading while Remote control via
