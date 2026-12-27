@@ -12,7 +12,7 @@ node apps/desktop/scripts/verify-package.mjs 解包后的/Pine.app arm64
 
 原生组件（`native/*/build`）按源码缓存，源码和 `build-native.mjs` 没变就不重新编译。GitHub 的缓存按分支隔离，只有 `main` 上的缓存能给所有分支用。
 
-Release 正文先中文后英文；应用内更新提示按界面语言显示其中一种。可选的 Cloudflare R2 `latest` 镜像在 [`.pine/release.json`](../.pine/release.json) 中配置，自动更新检查和安装包下载走该域名。所需的 Secrets 与缓存规则见 [`.github/workflows/release.yml`](../.github/workflows/release.yml)。
+Release 正文先中文后英文；应用内更新提示按界面语言显示其中一种。可选的 Cloudflare R2 `latest` 镜像在 [`.pine/release.json`](../.pine/release.json) 中配置，自动更新检查和安装包下载走 `publicBaseUrl`。`update.json` 里的文件地址写 `manifestBaseUrl`（旧域名），因为 0.44.0 及更早的版本只接受它们自带的域名；之后的版本只取路径，从自己的域名下载。旧域名要保留到不再支持这些版本为止。所需的 Secrets 与缓存规则见 [`.github/workflows/release.yml`](../.github/workflows/release.yml)。
 
 ## 增量更新
 

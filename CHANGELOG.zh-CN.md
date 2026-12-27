@@ -8,6 +8,10 @@ English version: [CHANGELOG.md](./CHANGELOG.md).
 
 ## [Unreleased]
 
+### 变更
+
+- **下载域名**：更新和安装包改从 `dl.aldinelabs.com` 下载；旧域名继续为更早的版本提供更新。
+
 ## [0.44.0] - 2026-12-27
 
 > **本次重点**：登录后，实时上下文由 Octavo 转写，中英混说和远处的声音更准，并标出说话人；Windows 上的智能体自动用上 PowerShell 7；界面字体可以调大调小。

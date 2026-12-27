@@ -25,7 +25,7 @@ async function sha256(filePath) {
 const assetsDirectory = required("ASSETS_DIRECTORY");
 const version = required("RELEASE_VERSION");
 const internalVersion = required("INTERNAL_VERSION");
-const publicBaseUrl = required("R2_PUBLIC_BASE_URL").replace(/\/$/, "");
+const manifestBaseUrl = required("R2_MANIFEST_BASE_URL").replace(/\/$/, "");
 const prefix = process.env.R2_PREFIX ?? "";
 const changelogs = JSON.parse(readFileSync(required("CHANGELOG_FILE"), "utf8"));
 // Earlier versions' notes, so a client several versions behind sees them all.
@@ -43,7 +43,7 @@ for (const arch of ["arm64", "x64"]) {
   assets[`darwin-${arch}`] = {
     sha256: await sha256(filePath),
     size: statSync(filePath).size,
-    url: `${publicBaseUrl}/${objectKey}`,
+    url: `${manifestBaseUrl}/${objectKey}`,
   };
 }
 
@@ -55,7 +55,7 @@ const windowsPath = path.join(assetsDirectory, windowsName);
 assets["win32-x64"] = {
   sha256: await sha256(windowsPath),
   size: statSync(windowsPath).size,
-  url: `${publicBaseUrl}/${prefix}releases/v${version}/${windowsName}`,
+  url: `${manifestBaseUrl}/${prefix}releases/v${version}/${windowsName}`,
 };
 
 // Patches from earlier versions; without them Pine downloads the installer.
@@ -70,7 +70,7 @@ if (deltasDirectory && existsSync(deltasDirectory)) {
     for (const [platform, entries] of Object.entries(created)) {
       deltas[platform] = entries.map(({ file, ...entry }) => ({
         ...entry,
-        url: `${publicBaseUrl}/${prefix}releases/v${version}/${file}`,
+        url: `${manifestBaseUrl}/${prefix}releases/v${version}/${file}`,
       }));
     }
   }

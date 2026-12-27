@@ -40,7 +40,7 @@ jobs:
       r2_account_id: ${{ steps.metadata.outputs.r2_account_id }}
       r2_bucket: ${{ steps.metadata.outputs.r2_bucket }}
       r2_prefix: ${{ steps.metadata.outputs.r2_prefix }}
-      r2_public_base_url: ${{ steps.metadata.outputs.r2_public_base_url }}
+      r2_manifest_base_url: ${{ steps.metadata.outputs.r2_manifest_base_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -253,7 +253,7 @@ jobs:
           HISTORY_FILE: release-metadata/release-history.json
           INTERNAL_VERSION: ${{ needs.precheck.outputs.short_sha }}
           R2_PREFIX: ${{ needs.precheck.outputs.r2_prefix }}
-          R2_PUBLIC_BASE_URL: ${{ needs.precheck.outputs.r2_public_base_url }}
+          R2_MANIFEST_BASE_URL: ${{ needs.precheck.outputs.r2_manifest_base_url }}
           RELEASE_VERSION: ${{ needs.precheck.outputs.version }}
         run: bun apps/desktop/scripts/create-update-manifest.mjs
 
