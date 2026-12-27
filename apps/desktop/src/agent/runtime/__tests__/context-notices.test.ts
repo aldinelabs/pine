@@ -106,4 +106,17 @@ describe("context notices", () => {
       'This session runs in the Pine project "Thesis". The scratch directory is "/data/tmp/abc".',
     );
   });
+
+  it("names the PowerShell program and version on Windows", () => {
+    const input = { place: "a chat", scratchDirectory: "C:\\tmp" };
+    expect(
+      workspaceNotice({
+        ...input,
+        powerShell: { program: "pwsh.exe", version: "7.4.6" },
+      }),
+    ).toContain("The shell tools run pwsh.exe, PowerShell version 7.4.6.");
+    expect(
+      workspaceNotice({ ...input, powerShell: { program: "powershell.exe" } }),
+    ).toContain("powershell.exe, which did not report its version.");
+  });
 });

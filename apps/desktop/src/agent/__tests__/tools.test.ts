@@ -1016,6 +1016,21 @@ describeSandbox("createPineToolDefinitions", { timeout: 30_000 }, () => {
     );
   });
 
+  it.runIf(process.platform === "darwin")(
+    "names the shell each tool runs on macOS",
+    async () => {
+      const { location } = await createFixture();
+      const tools = await createPineToolDefinitions(location, createFakeGate());
+      const bash = tools.find((tool) => tool.name === "bash")!;
+      const privileged = tools.find((tool) => tool.name === "privileged_bash")!;
+      expect(bash.description).toContain("Execute a zsh command");
+      expect(bash.description).toContain("The shell is zsh");
+      expect(bash.description).not.toContain("Execute a bash command");
+      expect(privileged.description).toContain("the system's bash 3.2");
+      expect(JSON.stringify(bash.parameters)).not.toContain("Bash command");
+    },
+  );
+
   describe.runIf(process.platform === "darwin" && !process.env.CODEX_SANDBOX)(
     "native shell read boundaries",
     () => {

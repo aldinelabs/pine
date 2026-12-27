@@ -6,6 +6,7 @@ import { getPowerShellConfig } from "@earendil-works/pi-coding-agent";
 const FALLBACK_PATH = "/usr/bin:/bin:/usr/sbin:/sbin";
 const LOGIN_PATH_TIMEOUT_MS = 10_000;
 const INTERACTIVE_PATH_TIMEOUT_MS = 5_000;
+const POWERSHELL_VERSION_TIMEOUT_MS = 5_000;
 const PATH_MARKER = "__PINE_PATH__";
 
 let cachedLoginPath: string | null = null;
@@ -211,4 +212,63 @@ export function sandboxShell(platform: NodeJS.Platform = process.platform): {
   }
   if (platform === "darwin") return { executable: "/bin/zsh", kind: "zsh" };
   return { executable: "/bin/bash", kind: "bash" };
+}
+
+export interface PowerShellProgram {
+  /** File name of the program, such as `pwsh.exe`. */
+  program: string;
+  /** Absent when the program did not report one. */
+  version?: string;
+}
+
+const powerShellVersions = new Map<string, string>();
+
+/**
+ * The PowerShell that both shell tools run on this computer. PowerShell 7 and
+ * Windows PowerShell 5.1 accept different syntax, and which one is found
+ * depends on what the user installed. Undefined on other systems.
+ */
+export async function resolvePowerShellProgram(
+  platform: NodeJS.Platform = process.platform,
+  findExecutable: () => string = () => getPowerShellConfig().shell,
+): Promise<PowerShellProgram | undefined> {
+  if (platform !== "win32") return undefined;
+  let executable: string;
+  try {
+    executable = findExecutable();
+  } catch {
+    return undefined;
+  }
+  const program = path.win32.basename(executable);
+  let version = powerShellVersions.get(executable);
+  if (!version) {
+    version = await readPowerShellVersion(executable);
+    if (version) powerShellVersions.set(executable, version);
+  }
+  return version ? { program, version } : { program };
+}
+
+function readPowerShellVersion(
+  executable: string,
+): Promise<string | undefined> {
+  return new Promise((resolve) => {
+    execFile(
+      executable,
+      [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        "$PSVersionTable.PSVersion.ToString()",
+      ],
+      { timeout: POWERSHELL_VERSION_TIMEOUT_MS, windowsHide: true },
+      (error, stdout) => {
+        const version = stdout.trim();
+        resolve(
+          !error && /^\d+(?:\.\d+)+(?:-[\w.]+)?$/.test(version)
+            ? version
+            : undefined,
+        );
+      },
+    );
+  });
 }

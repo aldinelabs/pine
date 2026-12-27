@@ -80,7 +80,7 @@ export function createBackgroundTaskToolDefinitions(
   const sandboxGuidance = sandboxAvailable
     ? ` Without privileged, the command runs in the same project sandbox as ordinary ${shellName}: it can read shared folders and runtime files, write only to read-write shared folders and the project's temporary directory, and has no network access or local servers. Set privileged:true for dev servers, network access, or paths outside the sandbox; every privileged launch is reviewed before it starts unless YOLO mode is active.`
     : ` On this platform every background task runs with the user's native permissions, outside Pine's project sandbox, and is reviewed before it starts unless YOLO mode is active.`;
-  const shellGuidance = ` bg_run uses the same shell as ${shellName}. Use bg_run only for a command that should keep running while you continue; run short commands with ${shellName}.`;
+  const shellGuidance = ` bg_run uses the same shell as ${sandboxAvailable ? `${shellName}, or as privileged_${shellName} when it runs privileged` : `privileged_${shellName}`}. Use bg_run only for a command that should keep running while you continue; run short commands with ${shellName}.`;
 
   const runTool = defineTool({
     name: BG_RUN_TOOL_NAME,

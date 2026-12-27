@@ -8,6 +8,7 @@ import {
   extendPath,
   resolveInteractivePath,
   resolveLoginPath,
+  resolvePowerShellProgram,
   resolveUserBunPath,
   sandboxShell,
 } from "../bash-env";
@@ -160,6 +161,49 @@ describe("sandbox shell", () => {
     expect(shellInvocation("zsh", "true")).toBe(
       "exec /bin/zsh -f -o pipefail -o no_bg_nice -c 'true'",
     );
+  });
+});
+
+describe.skipIf(process.platform === "win32")("PowerShell program", () => {
+  async function fakePowerShell(script: string) {
+    const directory = await mkdtemp(path.join(os.tmpdir(), "pine-pwsh-"));
+    const executable = path.join(directory, "pwsh.exe");
+    await writeFile(executable, `#!/bin/sh\n${script}\n`);
+    await chmod(executable, 0o755);
+    return { directory, executable };
+  }
+
+  it("asks the program for its version once", async () => {
+    const { directory, executable } = await fakePowerShell("echo 7.4.6");
+    try {
+      const resolve = () => resolvePowerShellProgram("win32", () => executable);
+      const expected = { version: "7.4.6" };
+      expect(await resolve()).toMatchObject(expected);
+      await writeFile(executable, "#!/bin/sh\nexit 1\n");
+      expect(await resolve()).toMatchObject(expected);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("leaves the version out when the program gives none", async () => {
+    const { directory, executable } = await fakePowerShell("echo oops; exit 1");
+    try {
+      expect(
+        await resolvePowerShellProgram("win32", () => executable),
+      ).not.toHaveProperty("version");
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("does not apply when there is no PowerShell", async () => {
+    expect(await resolvePowerShellProgram("darwin")).toBeUndefined();
+    expect(
+      await resolvePowerShellProgram("win32", () => {
+        throw new Error("No PowerShell executable found.");
+      }),
+    ).toBeUndefined();
   });
 });
 

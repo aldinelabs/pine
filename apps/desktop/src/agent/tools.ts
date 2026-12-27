@@ -65,6 +65,7 @@ import {
   resolveLoginPath,
   resolveUserBunPath,
   sandboxShell,
+  type SandboxShellKind,
 } from "./bash-env";
 import {
   createScopedBashOperations,
@@ -457,6 +458,23 @@ export async function projectTemporaryDirectory(
   return realpath(directory);
 }
 
+/** Which shell ordinary bash really runs, and where its syntax surprises. */
+const SANDBOXED_SHELL_GUIDANCE: Record<SandboxShellKind, string> = {
+  powershell: "The shell is PowerShell without a profile.",
+  zsh: "The shell is zsh with no user startup files, whatever the tool's name suggests. Unlike bash, it aborts a command whose glob matches nothing, does not split unquoted variables into words, and numbers array elements from 1.",
+  bash: "The shell is bash with no user startup files.",
+};
+
+/** pi names the shell after the tool; name the one Pine actually runs. */
+function describeShellTool(
+  description: string,
+  kind: SandboxShellKind,
+): string {
+  return kind === "zsh"
+    ? description.replace("Execute a bash command", "Execute a zsh command")
+    : description;
+}
+
 export async function createPineToolDefinitions(
   location: AgentSessionLocation,
   gate?: ToolGate | null,
@@ -637,7 +655,8 @@ export async function createPineToolDefinitions(
         "What this command does, as a short imperative phrase. The user reads it in the transcript, so write it in the language the user is using and for the reader the user profile describes: for a general user, say what it does for them in everyday words, without program names or command terms. Write this argument first, before command, so the user sees the intent while the call streams in.",
     }),
     command: Type.String({
-      description: `The ${isWindows ? "PowerShell" : "Bash"} command to run.`,
+      description:
+        "The command to run, written for the shell this tool's description names.",
     }),
     timeout: Type.Optional(
       Type.Number({
@@ -646,6 +665,13 @@ export async function createPineToolDefinitions(
     ),
   });
   const sandboxGuidance = ` It runs in Pine's project sandbox. It can read shared project folders, user-attached files and directories, this project's temporary directory, and installed system, application and toolchain runtime files; ancestor directories can be listed for toolchain discovery, which does not expose their other contents. It can write only to read-write shared folders and this project's temporary directory. Reading or listing other external paths (other folders, private configuration, unrelated projects), system temporary storage, network access, local servers, and some runtime-protected configuration files are blocked, in Auto Approve mode too. When a command needs any of these, call ${privilegedShellName} directly instead and explain the access it needs; each call needs approval.`;
+  const sandboxedShellKind = sandboxShell().kind;
+  const nativeShellGuidance =
+    process.platform === "darwin"
+      ? " The shell is the system's bash 3.2, which lacks bash 4 features such as associative arrays and mapfile."
+      : isWindows
+        ? ""
+        : " The shell is bash.";
   const backgroundGuidance = permissions?.backgroundTasks
     ? ` A command still running after ${FOREGROUND_SOFT_LIMIT_SECONDS} seconds keeps running in the background: the call returns its task ID, and its completion arrives later as a background task notification.`
     : "";
@@ -703,7 +729,7 @@ export async function createPineToolDefinitions(
         throw error;
       }
     },
-    description: `${shellTool.description}${sandboxGuidance} The shell is ${isWindows ? "PowerShell without a profile" : `${sandboxShell().kind} with no user startup files`}. The scratch directory is the project temporary directory, in the ${isWindows ? "PINE_TMPDIR" : "TMPDIR"} environment variable; Pine's workspace notice gives its absolute path. Keep diagnostic stderr visible, because it explains failures.${backgroundGuidance}`,
+    description: `${describeShellTool(shellTool.description, sandboxedShellKind)}${sandboxGuidance} ${SANDBOXED_SHELL_GUIDANCE[sandboxedShellKind]} The scratch directory is the project temporary directory, in the ${isWindows ? "PINE_TMPDIR" : "TMPDIR"} environment variable; Pine's workspace notice gives its absolute path. Keep diagnostic stderr visible, because it explains failures.${backgroundGuidance}`,
     promptSnippet: `${shellTool.promptSnippet}. Runs in the project sandbox; use ${privilegedShellName} directly to read or list other external paths, subject to approval`,
   });
 
@@ -760,7 +786,7 @@ export async function createPineToolDefinitions(
               throw error;
             }
           },
-          description: `Run a ${isWindows ? "PowerShell" : "shell"} command with the user's native permissions, outside Pine's project sandbox. Call it directly when any part of a command needs out-of-project filesystem access (reads, listings or writes), system temporary storage, network access, a local server, GUI application or external process control, or an operation that ordinary ${shellName} reported the project sandbox denied. Do not use it for normal project commands or to get past ordinary command errors. Every call requires a fresh approval unless YOLO mode is active, so keep the command narrow and say in description which access outside the project it needs.${backgroundGuidance}`,
+          description: `Run a ${isWindows ? "PowerShell" : "shell"} command with the user's native permissions, outside Pine's project sandbox. Call it directly when any part of a command needs out-of-project filesystem access (reads, listings or writes), system temporary storage, network access, a local server, GUI application or external process control, or an operation that ordinary ${shellName} reported the project sandbox denied. Do not use it for normal project commands or to get past ordinary command errors.${nativeShellGuidance} Every call requires a fresh approval unless YOLO mode is active, so keep the command narrow and say in description which access outside the project it needs.${backgroundGuidance}`,
           promptSnippet: `Run a command outside the project sandbox for external files, network, GUI or process control; each call needs approval unless YOLO mode is active`,
         })
       : null;
