@@ -336,6 +336,7 @@ export class AgentProcessHost implements AgentHost {
   private networkProxy: PineNetworkProxySettings | undefined;
   private resolveSystemProxy: SystemProxyResolver | undefined;
   private octavoAccount: OctavoAccountConnection | undefined;
+  private connectionReportsFile: string | undefined;
   private octavoPlans: OctavoPlanFacts | undefined;
   private accessTokens: AccessTokenSource | undefined;
   private noticeListener: ((notice: OctavoNotice | null) => void) | undefined;
@@ -811,6 +812,19 @@ export class AgentProcessHost implements AgentHost {
     });
   }
 
+  /**
+   * Has the agent report how Octavo's addresses do, keeping results in this
+   * file until then. Without one it stops, and has let go of the file.
+   */
+  async setConnectionReports(file: string | undefined): Promise<void> {
+    this.connectionReportsFile = file;
+    if (!this.process || this.resolveReady) return;
+    await this.request({
+      type: "runtime:set-connection-reports",
+      ...(file ? { file } : {}),
+    });
+  }
+
   /** Nothing worth starting the agent for. */
   async prepareOctavo(): Promise<{ prepared: boolean }> {
     if (!this.process || this.resolveReady) return { prepared: false };
@@ -1001,6 +1015,12 @@ export class AgentProcessHost implements AgentHost {
           type: "runtime:set-octavo-plans",
           id: randomUUID(),
           plans: this.octavoPlans,
+        } satisfies AgentWorkerRequest);
+      if (this.connectionReportsFile)
+        this.process?.postMessage({
+          type: "runtime:set-connection-reports",
+          id: randomUUID(),
+          file: this.connectionReportsFile,
         } satisfies AgentWorkerRequest);
       if (this.octavoAccount)
         this.process?.postMessage({

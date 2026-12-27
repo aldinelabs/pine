@@ -1,4 +1,8 @@
 import type { PineNetworkProxySettings } from "./networkProxy";
+import type {
+  SetConnectionReportsRequest,
+  SetConnectionReportsResult,
+} from "./connectionReports";
 import type { DiscoverOctavoModelsResult } from "./octavo";
 import type { AssistantState } from "./assistant";
 import type { PineSideChatApi } from "./sideChats";
@@ -638,6 +642,11 @@ export interface PineDesktopApi
   setNetworkProxy: (
     request: PineNetworkProxySettings,
   ) => Promise<PineNetworkProxySettings>;
+  /** Settings › General › System › Octavo connection reports. */
+  getConnectionReports: () => Promise<boolean>;
+  setConnectionReports: (
+    request: SetConnectionReportsRequest,
+  ) => Promise<SetConnectionReportsResult>;
   getAttentionNotifications: () => Promise<boolean>;
   setAttentionNotifications: (
     request: SetAttentionNotificationsRequest,

@@ -698,6 +698,13 @@ export default {
       loadFailed: "無法載入代理伺服器設定",
       saveFailed: "無法儲存代理伺服器設定",
     },
+    connectionReports: {
+      title: "Octavo 連線報告",
+      description:
+        "每天最多一次，告訴 Octavo 這台電腦能連上它的哪些位址、速度如何，協助 Octavo 選出更好用的位址。不包含帳號或對話資料。Octavo 會從連線中讀取所在省份和電信業者，但不儲存 IP 位址。經過代理伺服器的連線不計入。",
+      loadFailed: "無法載入連線報告設定",
+      saveFailed: "無法儲存連線報告設定",
+    },
     quickComposer: "快速提問",
     quickComposerDescription:
       "在任意應用中按 {shortcut} 喚出浮空輸入框，快速發起新對話。",

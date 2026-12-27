@@ -695,6 +695,13 @@ export default {
       loadFailed: "无法加载代理设置",
       saveFailed: "无法保存代理设置",
     },
+    connectionReports: {
+      title: "Octavo 连接报告",
+      description:
+        "每天最多一次，告诉 Octavo 这台电脑能连通它的哪些地址、速度如何，帮助 Octavo 选出更好用的地址。不包含账户或对话数据。Octavo 会从连接中读取所在省份和运营商，但不保存 IP 地址。经过代理的连接不计入。",
+      loadFailed: "无法加载连接报告设置",
+      saveFailed: "无法保存连接报告设置",
+    },
     quickComposer: "快速提问",
     quickComposerDescription:
       "在任意应用中按 {shortcut} 唤出浮空输入框，快速发起新对话。",

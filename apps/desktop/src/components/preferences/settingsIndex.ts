@@ -87,6 +87,7 @@ export const SETTINGS_INDEX: readonly SettingsIndexEntry[] = [
     "networkProxy.dialogTitle",
     "networkProxy.modeSystem",
   ),
+  entry("general", "connectionReports.title", "connectionReports.description"),
   entry("general", "diagnosticLogging", "diagnosticLoggingDescription"),
 
   entry("appearance", "appearance", "themeSystem", "themeLight", "themeDark"),

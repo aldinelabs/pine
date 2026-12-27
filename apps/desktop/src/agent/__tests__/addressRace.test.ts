@@ -2,7 +2,12 @@
 import type { Socket } from "node:net";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { buildConnector } from "undici";
-import { AddressRace, type AddressRaceOptions } from "../addressRace";
+import {
+  AddressRace,
+  attemptOf,
+  type AddressAttempt,
+  type AddressRaceOptions,
+} from "../addressRace";
 
 /** What each address does: ready after so long, an error after so long, or nothing. */
 let addresses: Record<string, { ready?: number; fails?: number }>;
@@ -182,4 +187,103 @@ it("does not wait long for the spares, nor need them", async () => {
         : Promise.resolve([{ address: "a", family: 4 }]),
   };
   expect(await connect(race(failing))).toBe("a");
+});
+
+/** Attempts as they are counted, and the address in use when they were. */
+function observed(follows = true) {
+  const attempts: AddressAttempt[] = [];
+  const inUse: (string | undefined)[] = [];
+  return {
+    attempts,
+    inUse,
+    options: {
+      observer: () => ({
+        follows: () => follows,
+        add: (added: readonly AddressAttempt[], connectedTo?: string) => {
+          attempts.push(...added);
+          inUse.push(connectedTo);
+        },
+      }),
+    },
+  };
+}
+
+it("counts the connection it made, and how long it took", async () => {
+  addresses = { a: { ready: 200 } };
+  const { attempts, inUse, options } = observed();
+  await connect(race(options));
+  expect(attempts).toEqual([{ address: "a", ms: 200 }]);
+  expect(inUse).toEqual(["a"]);
+});
+
+it("counts an address that was only slower as working", async () => {
+  addresses = { a: { ready: 700 }, b: { ready: 200 } };
+  const { attempts, options } = observed();
+  expect(await connect(race(options))).toBe("b");
+  expect(attempts).toEqual([
+    { address: "b", ms: 200 },
+    { address: "a", ms: 700 },
+  ]);
+  expect(destroyed).toEqual(["a"]);
+});
+
+it("counts a silent address as failed only after a fair wait", async () => {
+  addresses = { b: { ready: 200 } };
+  const { attempts, options } = observed();
+  const from = race(options);
+  const connecting = new Promise((resolve) =>
+    from.connect(
+      { hostname: "octavo.test", protocol: "https:", port: "443" },
+      (_error, socket) => resolve(socket),
+    ),
+  );
+  await vi.advanceTimersByTimeAsync(4_900);
+  await connecting;
+  expect(attempts).toEqual([{ address: "b", ms: 200 }]);
+  expect(destroyed).toEqual([]);
+  await vi.advanceTimersByTimeAsync(200);
+  expect(attempts.slice(1)).toEqual([{ address: "a" }]);
+  expect(destroyed).toEqual(["a"]);
+});
+
+it("counts an error before or after another address is ready", async () => {
+  addresses = { a: { fails: 10 }, b: { ready: 10 } };
+  const early = observed();
+  await connect(race(early.options));
+  expect(early.attempts).toEqual([{ address: "a" }, { address: "b", ms: 10 }]);
+  addresses = { a: { fails: 900 }, b: { ready: 10 } };
+  const late = observed();
+  await connect(race(late.options));
+  expect(late.attempts).toEqual([{ address: "b", ms: 10 }, { address: "a" }]);
+});
+
+it("counts nothing when no address answers, as without a network", async () => {
+  addresses = { a: { fails: 10 }, b: { fails: 10 } };
+  const { attempts, inUse, options } = observed();
+  await expect(connect(race(options))).rejects.toThrow("a failed");
+  expect(attempts).toEqual([]);
+  expect(inUse).toEqual([]);
+});
+
+it("drops the slower attempts at once when nobody counts", async () => {
+  addresses = { b: { ready: 200 } };
+  const { attempts, options } = observed(false);
+  const from = race(options);
+  from.connect(
+    { hostname: "octavo.test", protocol: "https:", port: "443" },
+    () => undefined,
+  );
+  await vi.advanceTimersByTimeAsync(700);
+  expect(destroyed).toEqual(["a"]);
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(attempts).toEqual([]);
+});
+
+it("blames no address for this computer's network or its sleep", () => {
+  const noRoute = Object.assign(new Error("no"), { code: "ENETUNREACH" });
+  const reset = Object.assign(new Error("no"), { code: "ECONNRESET" });
+  expect(attemptOf("a", 1, noRoute)).toBeUndefined();
+  expect(attemptOf("a", 1, reset)).toEqual({ address: "a" });
+  expect(attemptOf("a", 3_600_000)).toBeUndefined();
+  expect(attemptOf("a", 3_600_000, reset)).toBeUndefined();
 });

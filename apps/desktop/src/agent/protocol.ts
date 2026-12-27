@@ -576,6 +576,12 @@ export type AgentWorkerRequest =
   | { id: string; type: "runtime:prepare-octavo" }
   | {
       id: string;
+      type: "runtime:set-connection-reports";
+      /** Where results are kept until they are sent; undefined turns them off. */
+      file?: string;
+    }
+  | {
+      id: string;
       type: "runtime:set-context-compaction-strategy";
       strategy: PineContextCompactionStrategy;
     }

@@ -748,6 +748,13 @@ export default {
       loadFailed: "프록시 설정을 불러올 수 없음",
       saveFailed: "프록시 설정을 저장할 수 없음",
     },
+    connectionReports: {
+      title: "Octavo 연결 보고",
+      description:
+        "하루에 최대 한 번, 이 컴퓨터가 Octavo의 어느 주소에 연결할 수 있었는지와 속도를 Octavo에 알려 더 잘 연결되는 주소를 고르는 데 도움을 줍니다. 계정이나 대화 데이터는 보내지 않습니다. Octavo는 연결에서 지역(성/주)과 통신사를 확인하지만 IP 주소는 저장하지 않습니다. 프록시를 거친 연결은 세지 않습니다.",
+      loadFailed: "연결 보고 설정을 불러올 수 없음",
+      saveFailed: "연결 보고 설정을 저장할 수 없음",
+    },
     quickComposer: "빠른 입력창",
     quickComposerDescription:
       "어떤 앱에서든 {shortcut}을(를) 누르면 떠 있는 입력창에서 새 대화를 시작할 수 있습니다.",

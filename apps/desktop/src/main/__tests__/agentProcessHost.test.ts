@@ -137,6 +137,24 @@ describe("AgentProcessHost", () => {
     }
   });
 
+  it("has the agent report connections before it hears of the account", async () => {
+    const { host, process } = createHost();
+    await host.setConnectionReports("/data/connection-reports.json");
+    await host.setOctavoAccount({ octavoUrl: "https://octavo.test" });
+    void host.abort("session-1").catch(() => undefined);
+    await vi.waitFor(() => expect(process.requests).toHaveLength(3));
+    expect(process.requests.slice(0, 2)).toMatchObject([
+      {
+        type: "runtime:set-connection-reports",
+        file: "/data/connection-reports.json",
+      },
+      { type: "runtime:set-octavo-account" },
+    ]);
+    void host.setConnectionReports(undefined).catch(() => undefined);
+    await vi.waitFor(() => expect(process.requests).toHaveLength(4));
+    expect(process.requests[3]).not.toHaveProperty("file");
+  });
+
   it("answers which way the system sends the agent's requests", async () => {
     const { host, process } = createHost();
     const resolve = vi

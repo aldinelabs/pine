@@ -21,6 +21,12 @@ import {
   type PineNetworkProxySettings,
 } from "../shared/networkProxy";
 import {
+  GET_CONNECTION_REPORTS_CHANNEL,
+  SET_CONNECTION_REPORTS_CHANNEL,
+  type SetConnectionReportsRequest,
+  type SetConnectionReportsResult,
+} from "../shared/connectionReports";
+import {
   DISCOVER_OCTAVO_MODELS_CHANNEL,
   PREPARE_OCTAVO_CHANNEL,
   type DiscoverOctavoModelsResult,
@@ -772,6 +778,12 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
       request: PineNetworkProxySettings,
     ): Promise<PineNetworkProxySettings> =>
       transport.invoke(SET_NETWORK_PROXY_CHANNEL, request),
+    getConnectionReports: (): Promise<boolean> =>
+      transport.invoke(GET_CONNECTION_REPORTS_CHANNEL),
+    setConnectionReports: (
+      request: SetConnectionReportsRequest,
+    ): Promise<SetConnectionReportsResult> =>
+      transport.invoke(SET_CONNECTION_REPORTS_CHANNEL, request),
     getAttentionNotifications: (): Promise<boolean> =>
       transport.invoke(GET_ATTENTION_NOTIFICATIONS_CHANNEL),
     setAttentionNotifications: (

@@ -63,6 +63,7 @@ import {
   type PreferenceSection,
 } from "./settingsIndex";
 import AutoApprovalSettings from "./AutoApprovalSettings.vue";
+import ConnectionReportsSetting from "./ConnectionReportsSetting.vue";
 import DecisionsModelSettings from "./DecisionsModelSettings.vue";
 import DictationDeviceSetting from "./DictationDeviceSetting.vue";
 import MemoryEnabledSetting from "./MemoryEnabledSetting.vue";
@@ -1229,6 +1230,7 @@ const unavailableSettings = computed(
         "preferences.dictationDevice.title": hasDictation.value,
         "preferences.runInBackground": supportsRunInBackground.value,
         "preferences.sidebarVibrancy": supportsSidebarVibrancy.value,
+        "preferences.connectionReports.title": accountStore.isAvailable,
         "preferences.piProviders.title": hasPiProviders,
         "preferences.piProviders.group": hasPiProviders,
         "preferences.remoteKeepAwake.title": hasRemoteKeepAwake,
@@ -1942,6 +1944,8 @@ defineExpose({ open, sections });
                   </Field>
 
                   <NetworkProxySettings />
+
+                  <ConnectionReportsSetting v-if="accountStore.isAvailable" />
 
                   <Field orientation="horizontal">
                     <div class="flex min-w-0 flex-1 items-baseline gap-2">

@@ -2,6 +2,10 @@ import {
   GET_NETWORK_PROXY_CHANNEL,
   SET_NETWORK_PROXY_CHANNEL,
 } from "../shared/networkProxy";
+import {
+  GET_CONNECTION_REPORTS_CHANNEL,
+  SET_CONNECTION_REPORTS_CHANNEL,
+} from "../shared/connectionReports";
 import { realpath } from "node:fs/promises";
 import { z } from "zod";
 import * as agent from "../shared/agent";
@@ -273,6 +277,8 @@ export function createWebChannels(
     [preferences.SET_ATTENTION_NOTIFICATIONS_CHANNEL, command("none")],
     [GET_NETWORK_PROXY_CHANNEL, query("none")],
     [SET_NETWORK_PROXY_CHANNEL, command("none")],
+    [GET_CONNECTION_REPORTS_CHANNEL, query("none")],
+    [SET_CONNECTION_REPORTS_CHANNEL, command("none")],
     [preferences.GET_DIAGNOSTIC_LOGGING_CHANNEL, query("none")],
     [preferences.SET_DIAGNOSTIC_LOGGING_CHANNEL, command("none")],
 
