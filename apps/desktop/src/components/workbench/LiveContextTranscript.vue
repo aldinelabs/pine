@@ -22,6 +22,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import LiveContextSpeakerChip from "@/components/workbench/LiveContextSpeakerChip.vue";
 import type {
+  LiveContextEngine,
   LiveContextSegment,
   LiveContextSource,
   LiveContextSpeakerKey,
@@ -47,6 +48,8 @@ const props = defineProps<{
   speakers: LiveContextSpeakers;
   /** "listening" or "paused" while this conversation captures. */
   capture?: "listening" | "paused" | "starting";
+  /** Who transcribes, for where the audio goes. */
+  engine: LiveContextEngine;
   loading?: boolean;
   /** Translations of final segments, by id, when translation is shown. */
   translations?: Record<string, string>;
@@ -114,7 +117,11 @@ interface Block {
 const blocks = computed<Block[]>(() => {
   const result: Block[] = [];
   let last: { block: Block; identity: string; end: number } | undefined;
-  for (const segment of [...props.segments, ...props.pending]) {
+  // What is final can be younger than what the other source still forms.
+  const ordered = [...props.segments, ...props.pending].sort(
+    (a, b) => a.start - b.start,
+  );
+  for (const segment of ordered) {
     const labeled = Boolean(segment.turns?.length);
     const pieces = segmentTurns(segment, merges.value);
     pieces.forEach((piece, index) => {
@@ -315,7 +322,7 @@ watch(isEmpty, async (empty) => {
                   ? t("project.workbench.liveContext.waitingPaused")
                   : capture
                     ? t("project.workbench.liveContext.waiting")
-                    : t("project.workbench.liveContext.empty")
+                    : t(`project.workbench.liveContext.empty.${engine}`)
               }}
             </EmptyDescription>
           </EmptyHeader>

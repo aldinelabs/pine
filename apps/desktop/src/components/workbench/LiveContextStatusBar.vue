@@ -46,6 +46,11 @@ const elapsed = computed(() => {
 const progress = computed(() => props.status.downloadProgress ?? 0);
 const percent = computed(() => `${Math.round(progress.value * 100)}%`);
 
+/** It hears already; the text comes once Octavo is there. */
+const connecting = computed(
+  () => state.value === "listening" && props.status.connecting === true,
+);
+
 const label = computed(() => {
   switch (state.value) {
     case "preparing":
@@ -53,7 +58,9 @@ const label = computed(() => {
     case "downloading":
       return t("project.workbench.liveContext.state.downloading");
     case "listening":
-      return t("project.workbench.liveContext.state.listening");
+      return connecting.value
+        ? t("project.workbench.liveContext.state.connecting")
+        : t("project.workbench.liveContext.state.listening");
     case "paused":
       return t("project.workbench.liveContext.state.paused");
     case "stopping":
@@ -68,8 +75,13 @@ const details = computed(() => {
   const parts = props.status.sources.map((source) =>
     t(`project.workbench.liveContext.source.${source}`),
   );
-  const locale = props.status.locale;
-  if (locale)
+  const { engine, fallback, locale } = props.status;
+  const byOctavo = engine === "octavo" && !fallback;
+  parts.push(
+    t(`project.workbench.liveContext.engine.${byOctavo ? "octavo" : "device"}`),
+  );
+  // Octavo hears the language for itself.
+  if (locale && !byOctavo)
     parts.push(
       new Intl.DisplayNames([uiLocale.value], { type: "language" }).of(
         locale,
@@ -93,6 +105,7 @@ const details = computed(() => {
         <span
           v-if="state === 'listening'"
           class="live-context-dot size-2 rounded-full bg-red-500"
+          :class="connecting && 'bg-amber-500'"
         />
         <span
           v-else-if="state === 'paused'"
@@ -114,7 +127,7 @@ const details = computed(() => {
              waveform gets the room; screen readers still hear it. -->
         <span
           class="max-w-40 truncate font-medium"
-          :class="state === 'listening' && 'sr-only'"
+          :class="state === 'listening' && !connecting && 'sr-only'"
           data-testid="live-context-state"
           >{{ label }}</span
         >

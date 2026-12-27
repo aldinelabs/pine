@@ -53,6 +53,23 @@ describe("live context notices", () => {
     });
   });
 
+  it("marks what is being said now as not settled", () => {
+    const [line] = increment().lines;
+    const message = liveContextNoticeMessage(
+      [],
+      increment({
+        lines: [],
+        cursor: undefined,
+        forming: [{ ...line, text: "And then" }],
+      }),
+    );
+    expect(message?.content).toBe(
+      '<live_context from="18:34:05" to="18:34:10" sources="system audio">\nBeing said now; these words may still change and come again once they are settled:\n[18:34:05] Speaker 2 (system audio): And then\n</live_context>',
+    );
+    // The next notice says it again, from the same place.
+    expect(liveContextCursor([asStored(message!)])).toBeUndefined();
+  });
+
   it("renders the same bytes for the same input", () => {
     const history = [asStored(liveContextNoticeMessage([], increment())!)];
     const next = increment({

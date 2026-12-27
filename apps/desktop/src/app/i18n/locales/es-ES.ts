@@ -337,6 +337,7 @@ export default {
         decisions: "Decisions",
         search: "Búsqueda web",
         extract: "Lectura de páginas web",
+        transcription: "Transcripción en directo",
         other: "Otros",
       },
       pageDone: "Has iniciado sesión",
@@ -1573,12 +1574,37 @@ export default {
           preparing: "Preparando…",
           downloading: "Descargando el modelo de voz…",
           listening: "Escuchando",
+          connecting: "Conectando…",
           paused: "En pausa",
           stopping: "Deteniendo…",
         },
+        engine: {
+          label: "Transcribir con",
+          octavo: "Octavo",
+          octavoNote: "Distingue a los hablantes y reconoce el idioma",
+          device: "En este Mac",
+          deviceNote: "Gratis, también sin conexión",
+          signIn: "Iniciar sesión para usar Octavo",
+          fallbackLanguage: "Idioma si este Mac toma el relevo",
+        },
+        fallback: {
+          title: "Ahora transcribe este Mac",
+          usage_limit:
+            "Has agotado tu uso de Octavo. Por ahora no se distingue a los hablantes.",
+          usage_limit_until:
+            "Has agotado tu uso de Octavo hasta el {time}. Hasta entonces no se distingue a los hablantes.",
+          plan_closed:
+            "Tu plan no permite usar Octavo en este momento. Por ahora no se distingue a los hablantes.",
+          account:
+            "Octavo no está disponible para tu cuenta. Por ahora no se distingue a los hablantes.",
+          signed_out:
+            "Has cerrado la sesión de Aldine Account. Por ahora no se distingue a los hablantes.",
+          unreachable:
+            "No se puede conectar con Octavo. Pine sigue intentándolo y volverá por sí solo.",
+          unavailable:
+            "Octavo no puede transcribir ahora mismo. Por ahora no se distingue a los hablantes.",
+        },
         speakers: {
-          identify: "Identificar hablantes",
-          note: "Se ejecuta en este Mac. Las etiquetas llegan unos segundos tarde y pueden equivocarse.",
           numbered: "Hablante {n}",
           rename: "Cambiar nombre",
           mergeInto: "Combinar con",
@@ -1589,22 +1615,16 @@ export default {
           nameOf: "Nombre de {name}",
           segments: "{n} segmento | {n} segmentos",
           mergeLabel: "Combinar {name} con",
-          failedTitle:
-            "Las etiquetas de hablantes están desactivadas en esta captura",
-          failedDescription: "La transcripción sigue sin ellas.",
-
           unknown: "Aún no se sabe quién es",
           echo: "Eco del audio del sistema",
-          degraded: {
-            reduced:
-              "Las etiquetas de hablantes funcionan en modo reducido para ahorrar energía o no quedarse atrás; pueden ser menos precisas.",
-            paused:
-              "Las etiquetas de hablantes están en pausa para ahorrar energía o no quedarse atrás; se reanudan solas.",
-          },
         },
         elsewhere: "Otra conversación está capturando contexto en directo.",
-        empty:
-          "Transcribe una reunión o clase en este Mac para esta conversación. Nunca se guarda el audio.",
+        empty: {
+          octavo:
+            "Transcribe una reunión o clase para esta conversación y distingue a los hablantes. El audio se envía a Octavo para transcribirlo y nunca se guarda.",
+          device:
+            "Transcribe una reunión o clase en este Mac para esta conversación. Nunca se guarda el audio.",
+        },
         systemSilent: {
           title: "Aún no llega audio del sistema",
           description:
@@ -2271,10 +2291,12 @@ export default {
       liveContext: {
         title:
           "Pine quiere iniciar el contexto en directo en esta conversación.",
-        intro:
-          "Transcribe lo que oye en este Mac y el agente puede leer la transcripción. El audio nunca se guarda.",
-        speakersOn: "Activado",
-        speakersOff: "Desactivado",
+        intro: {
+          octavo:
+            "Envía lo que oye a Octavo para transcribirlo y el agente puede leer la transcripción. El audio nunca se guarda.",
+          device:
+            "Transcribe lo que oye en este Mac y el agente puede leer la transcripción. El audio nunca se guarda.",
+        },
         note: "Puedes pausarlo o detenerlo en cualquier momento desde la tarjeta de contexto en directo.",
       },
       detailsReviewerNotes: "Notas de la revisión",

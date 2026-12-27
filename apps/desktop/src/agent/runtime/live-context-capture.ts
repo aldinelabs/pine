@@ -14,6 +14,7 @@ import { Type } from "typebox";
 import {
   LIVE_CONTEXT_LOCALES,
   LIVE_CONTEXT_SOURCES,
+  type LiveContextEngine,
   type LiveContextSource,
 } from "../../shared/liveContext";
 import {
@@ -84,31 +85,27 @@ const captureParameters = Type.Object({
       LIVE_CONTEXT_LOCALES.map((locale) => Type.Literal(locale)),
       {
         description:
-          "Start only: the spoken language. Defaults to the user's last choice, else Pine's interface language.",
+          "Start only: the language this Mac listens for when it transcribes; Octavo recognizes the language by itself. Defaults to the user's last choice, else Pine's interface language.",
       },
     ),
   ),
-  identify_speakers: Type.Optional(
-    Type.Boolean({
-      description:
-        "Start only: label who is speaking, where this Mac supports it. Defaults to the user's last choice.",
-    }),
-  ),
 });
 
-export const LIVE_CONTEXT_CAPTURE_DESCRIPTION = `Start, pause, resume or stop Live Context for this conversation: on-device transcription of the audio around the user (a meeting, class or call). Use it when the user asks you to listen, take notes or follow along. Starting always shows the user an approval card with the sources and language; once they approve, the Live Context card opens and new speech reaches you in <live_context> blocks (read more with ${READ_LIVE_TRANSCRIPT_TOOL_NAME}). Pause, resume and stop need no approval. Only this conversation's capture can be changed: if another conversation is capturing, this says so and leaves it alone.`;
+export const LIVE_CONTEXT_CAPTURE_DESCRIPTION = `Start, pause, resume or stop Live Context for this conversation: live transcription of the audio around the user (a meeting, class or call), by Octavo, which also tells speakers apart, or by this Mac itself, as the user has chosen. Use it when the user asks you to listen, take notes or follow along. Starting always shows the user an approval card with the sources and who transcribes; once they approve, the Live Context card opens and new speech reaches you in <live_context> blocks (read more with ${READ_LIVE_TRANSCRIPT_TOOL_NAME}). Pause, resume and stop need no approval. Only this conversation's capture can be changed: if another conversation is capturing, this says so and leaves it alone.`;
 
 function settingsText(settings: {
   sources: readonly LiveContextSource[];
   locale?: string;
-  speakers?: boolean;
+  engine?: LiveContextEngine;
 }): string {
   return [
     settings.sources.map((source) => SOURCE_NAMES[source]).join(" and "),
-    ...(settings.locale ? [settings.locale] : []),
-    ...(settings.speakers !== undefined
-      ? [settings.speakers ? "speaker labels on" : "speaker labels off"]
-      : []),
+    ...(settings.engine === "octavo"
+      ? ["transcribed by Octavo"]
+      : [
+          ...(settings.locale ? [settings.locale] : []),
+          "transcribed on this Mac",
+        ]),
   ].join(", ");
 }
 
@@ -177,9 +174,6 @@ export function createLiveContextCaptureToolDefinition(
         op: "plan-start",
         ...(params.sources ? { sources: params.sources } : {}),
         ...(params.language ? { locale: params.language } : {}),
-        ...(params.identify_speakers !== undefined
-          ? { speakers: params.identify_speakers }
-          : {}),
       });
       // Already capturing here, elsewhere, or unavailable: nothing to ask.
       if (plan.outcome !== "ready") return result(plan);

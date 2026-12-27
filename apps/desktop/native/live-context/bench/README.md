@@ -21,6 +21,17 @@ scratch directory outside the repo (`$S` below).
 | `wk_stream.py`     | Times `whisperkit-cli --stream-simulated` (step wall times, confirmation lag).                            |
 | `webgpu/`          | Electron harness: transformers.js / ONNX Runtime Web in a hidden, sandboxed, Node-free `BrowserWindow`.   |
 
+`levels/main.swift` is a separate tool: it reports how loud a clip is and
+writes it quieter or with the helper's own far-field gain, to compare what a
+transcriber makes of the same speech with and without it. Octavo gets audio
+without that gain (`docs/live-context.md` §3.3).
+
+```sh
+cd apps/desktop/native/live-context
+swiftc -O bench/levels/main.swift Sources/InputGain.swift -o $S/bin/levels
+$S/bin/levels in.wav out.wav [--attenuate dB] [--gain]
+```
+
 ## Reproduce
 
 ```sh

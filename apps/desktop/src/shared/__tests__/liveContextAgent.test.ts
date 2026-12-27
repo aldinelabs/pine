@@ -67,6 +67,41 @@ const read = (extra: Record<string, unknown> = {}) => ({
 });
 
 describe("liveContextIncrement", () => {
+  it("attaches what is being said now, without moving past it", () => {
+    const drafts = [segment(2, "And the deadl", { id: "d", final: false })];
+    const only = liveContextIncrement(source([], { drafts }), increment());
+    expect(only).toMatchObject({ lines: [], sources: ["system"] });
+    expect(only?.forming?.map(({ text }) => text)).toEqual(["And the deadl"]);
+    expect(only?.cursor).toBeUndefined();
+    const both = liveContextIncrement(
+      source([segment(0, "First.")], { drafts }),
+      increment(),
+    );
+    expect(both?.cursor).toBe("cap-system-0");
+    expect(both?.lines.map(({ text }) => text)).toEqual(["First."]);
+    expect(both?.forming).toHaveLength(1);
+  });
+
+  it("puts what became final late where it was said", () => {
+    const segments = [
+      segment(0, "Known."),
+      segment(3, "Answer.", { source: "mic", id: "m-1" }),
+      segment(2, "Question?"),
+    ];
+    const next = liveContextIncrement(
+      source(segments),
+      increment("cap-system-0"),
+    );
+    expect(next?.lines.map(({ text }) => text)).toEqual([
+      "Question?",
+      "Answer.",
+    ]);
+    expect(next?.cursor).toBe("cap-system-2");
+    expect(
+      readLiveContext(source(segments), read())?.lines.map(({ text }) => text),
+    ).toEqual(["Known. Question?", "Answer."]);
+  });
+
   it("is null without a final segment, even while capturing", () => {
     expect(liveContextIncrement(source([]), increment())).toBeNull();
     expect(

@@ -16,7 +16,7 @@ type Execute = (
 
 const READY: LiveContextCaptureResult = {
   outcome: "ready",
-  settings: { sources: ["mic", "system"], locale: "zh-CN", speakers: false },
+  settings: { sources: ["mic", "system"], locale: "zh-CN", engine: "octavo" },
 };
 
 const LISTENING: LiveContextCaptureResult = {
@@ -24,7 +24,7 @@ const LISTENING: LiveContextCaptureResult = {
   state: "listening",
   sources: ["mic", "system"],
   locale: "zh-CN",
-  speakers: false,
+  engine: "octavo",
 };
 
 function setup(
@@ -83,7 +83,7 @@ describe("live_context_capture", () => {
         liveContextCapture: {
           sources: ["mic", "system"],
           locale: "zh-CN",
-          speakers: false,
+          engine: "octavo",
         },
       }),
     );
@@ -93,7 +93,7 @@ describe("live_context_capture", () => {
       highlight: true,
     });
     expect(result.content[0].text).toBe(
-      "Live Context is listening (microphone and system audio, zh-CN, speaker labels off).",
+      "Live Context is listening (microphone and system audio, transcribed by Octavo).",
     );
   });
 

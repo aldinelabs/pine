@@ -22,6 +22,8 @@ export const REPLY_SUGGESTION_STYLE_PREFERENCE_KEY =
 /** The microphone dictation listens to; absent means the system's. */
 export const DICTATION_INPUT_DEVICE_PREFERENCE_KEY =
   "pine.dictation-input-device";
+/** What transcribes Live Context: "octavo", also when absent, or "device". */
+export const LIVE_CONTEXT_ENGINE_PREFERENCE_KEY = "pine.live-context-engine";
 /** The session cost beside the composer's context usage. */
 export const SHOW_COST_PREFERENCE_KEY = "pine.show-cost";
 /** How the transcript shows the agent's work: "verbose" or "standard". */
@@ -59,6 +61,7 @@ export const LIVE_PREFERENCE_KEYS: ReadonlySet<string> = new Set([
   REPLY_SUGGESTION_STYLE_PREFERENCE_KEY,
   HELP_GUIDES_PREFERENCE_KEY,
   DICTATION_INPUT_DEVICE_PREFERENCE_KEY,
+  LIVE_CONTEXT_ENGINE_PREFERENCE_KEY,
   SHOW_COST_PREFERENCE_KEY,
   TRANSCRIPT_MODE_PREFERENCE_KEY,
   FONT_SIZE_PREFERENCE_KEY,

@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from "pinia";
 import { flushPromises } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { ref } from "vue";
 import type {
   LiveContextEvent,
@@ -138,9 +139,11 @@ describe("useLiveContextStore", () => {
     await store.start(TARGET, ["mic"], "en-US");
 
     emit({
-      kind: "segment",
+      kind: "text",
       sessionId: TARGET.sessionId,
-      segment: segment("We", false),
+      source: "mic",
+      finals: [],
+      drafts: [segment("We", false)],
     });
     expect(store.volatileOf(TARGET.sessionId).map(({ text }) => text)).toEqual([
       "We",
@@ -148,8 +151,14 @@ describe("useLiveContextStore", () => {
     expect(store.volatileOf("other-session")).toEqual([]);
 
     const final = segment("We are live.", true);
-    emit({ kind: "segment", sessionId: TARGET.sessionId, segment: final });
-    emit({ kind: "segment", sessionId: TARGET.sessionId, segment: final });
+    for (let times = 0; times < 2; times += 1)
+      emit({
+        kind: "text",
+        sessionId: TARGET.sessionId,
+        source: "mic",
+        finals: [final],
+        drafts: [],
+      });
     expect(store.volatileOf(TARGET.sessionId)).toEqual([]);
     expect(store.segmentsOf(TARGET.sessionId).map(({ text }) => text)).toEqual([
       "saved",
@@ -161,9 +170,11 @@ describe("useLiveContextStore", () => {
     const store = useLiveContextStore();
     await store.start(TARGET, ["mic"], "en-US");
     emit({
-      kind: "segment",
+      kind: "text",
       sessionId: TARGET.sessionId,
-      segment: segment("half", false),
+      source: "mic",
+      finals: [],
+      drafts: [segment("half", false)],
     });
     emit({ kind: "status", status: { ...listening, state: "idle" } });
     expect(store.isCapturing).toBe(false);
@@ -188,80 +199,53 @@ describe("useLiveContextStore", () => {
     vi.restoreAllMocks();
   });
 
-  it("asks for speaker labels only when the user opted in", async () => {
+  it("asks for Octavo only while signed in, and remembers another choice", async () => {
     const store = useLiveContextStore();
-    await flushPromises();
     await store.start(TARGET, ["mic"], "en-US");
     expect(api.start).toHaveBeenLastCalledWith(
-      expect.objectContaining({ speakers: false }),
+      expect.objectContaining({ engine: "device" }),
     );
-    store.identifySpeakers = true;
-    api.status.mockResolvedValue({ ...listening, state: "idle" });
-    setActivePinia(createPinia());
-    const fresh = useLiveContextStore();
-    await flushPromises();
-    fresh.identifySpeakers = true;
-    await fresh.start(TARGET, ["mic"], "en-US");
-    // This build cannot label speakers: nothing is asked for.
+    useAldineAccountStore().status = { state: "signed-in" };
+    await store.start(TARGET, ["mic"], "en-US");
     expect(api.start).toHaveBeenLastCalledWith(
-      expect.not.objectContaining({ speakers: true }),
+      expect.objectContaining({ engine: "octavo" }),
     );
+    store.engine = "device";
+    setActivePinia(createPinia());
+    useAldineAccountStore().status = { state: "signed-in" };
+    const fresh = useLiveContextStore();
+    expect(fresh.engine).toBe("device");
+    fresh.engine = "octavo";
   });
 
-  it("applies labels to forming and final text", async () => {
+  it("puts text that is final late where it was said, and marks echoes", async () => {
     const store = useLiveContextStore();
     await store.load(TARGET);
-    await store.start(TARGET, ["mic"], "en-US");
+    await store.start(TARGET, ["mic", "system"], "en-US");
+    const late = segment("Before that.", true);
+    const start = store.segmentsOf(TARGET.sessionId)[0].start;
     emit({
-      kind: "segment",
+      kind: "text",
       sessionId: TARGET.sessionId,
-      segment: segment("We", false),
+      source: "system",
+      finals: [{ ...late, id: "s-1", source: "system", start: start + 9_000 }],
+      drafts: [],
     });
-    const turns = [{ offset: 0, speaker: "mic-1" as const }];
     emit({
-      kind: "turns",
+      kind: "text",
       sessionId: TARGET.sessionId,
-      segmentId: "c-mic-0",
-      turns,
+      source: "mic",
+      finals: [{ ...late, id: "m-1", start: start + 5_000 }],
+      drafts: [],
     });
-    expect(store.volatileOf(TARGET.sessionId)[0]?.turns).toEqual(turns);
-
-    // The final version keeps a label that came first.
-    emit({
-      kind: "segment",
-      sessionId: TARGET.sessionId,
-      segment: segment("We are live.", true),
-    });
-    expect(store.segmentsOf(TARGET.sessionId)[1]?.turns).toEqual(turns);
-
-    const relabeled = [
-      { offset: 0, speaker: "mic-1" as const },
-      { offset: 3, speaker: "mic-2" as const },
-    ];
-    emit({
-      kind: "turns",
-      sessionId: TARGET.sessionId,
-      segmentId: "c-mic-0",
-      turns: relabeled,
-    });
-    expect(store.segmentsOf(TARGET.sessionId)[1]?.turns).toEqual(relabeled);
-    expect(store.segmentsOf(TARGET.sessionId)[1]?.echo).toBeUndefined();
-
-    emit({
-      kind: "turns",
-      sessionId: TARGET.sessionId,
-      segmentId: "c-mic-0",
-      turns: relabeled,
-      echo: true,
-    });
-    expect(store.segmentsOf(TARGET.sessionId)[1]?.echo).toBe(true);
-    emit({
-      kind: "turns",
-      sessionId: TARGET.sessionId,
-      segmentId: "c-mic-0",
-      turns: relabeled,
-    });
-    expect(store.segmentsOf(TARGET.sessionId)[1]?.echo).toBeUndefined();
+    const ids = () => store.segmentsOf(TARGET.sessionId).map(({ id }) => id);
+    expect(ids().slice(1)).toEqual(["m-1", "s-1"]);
+    emit({ kind: "echo", sessionId: TARGET.sessionId, segmentIds: ["m-1"] });
+    expect(store.segmentsOf(TARGET.sessionId).map(({ echo }) => echo)).toEqual([
+      undefined,
+      true,
+      undefined,
+    ]);
   });
 
   it("renames and merges speakers through the API", async () => {

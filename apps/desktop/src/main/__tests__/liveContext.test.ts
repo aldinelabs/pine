@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { PassThrough } from "node:stream";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { encodeFloat16 } from "../liveContextDiarizer";
+import type { TranscriptionHandlers } from "../liveContextSocket";
 import type { LiveContextEvent } from "../../shared/liveContext";
 import { LIVE_CONTEXT_SPEAKER_NAME_MAX } from "../../shared/liveContextSpeakers";
 import type {
@@ -19,7 +19,6 @@ import {
   liveTranslationsPath,
   readTranslations,
   textHash,
-  readSpeakerRecords,
   readTranscript,
   type LiveContextHelperProcess,
 } from "../liveContext";
@@ -142,9 +141,11 @@ describe("LiveContextService", () => {
       type: "start",
       sources: ["mic", "system"],
       locale: "zh-CN",
+      echo: true,
     });
     expect(service.status()).toMatchObject({
       available: true,
+      engine: "device",
       state: "listening",
       sessionId: "session-1",
       startedAt: 1_000_000,
@@ -186,7 +187,7 @@ describe("LiveContextService", () => {
     await tick();
 
     const segments = events.flatMap((event) =>
-      event.kind === "segment" ? [event.segment] : [],
+      event.kind === "text" ? [...event.finals, ...event.drafts] : [],
     );
     expect(segments.map((segment) => [segment.text, segment.final])).toEqual([
       ["大家好", true],
@@ -262,9 +263,7 @@ describe("LiveContextService", () => {
       });
     await tick();
     const volatile = events.flatMap((event) =>
-      event.kind === "segment" && !event.segment.final
-        ? [event.segment.text]
-        : [],
+      event.kind === "text" ? event.drafts.map(({ text }) => text) : [],
     );
     expect(volatile).toEqual(["We are live"]);
   });
@@ -280,6 +279,7 @@ describe("LiveContextService", () => {
   it("reports a helper that dies on its own", async () => {
     await startListening();
     helper.exit(5);
+    await tick();
     expect(service.status()).toMatchObject({
       state: "idle",
       lastError: { code: "helper_exited" },
@@ -492,9 +492,7 @@ describe("LiveContextService", () => {
         segments: ["Hello everyone.", "Let's start."],
       });
       const ids = events.flatMap((event) =>
-        event.kind === "segment" && event.segment.final
-          ? [event.segment.id]
-          : [],
+        event.kind === "text" ? event.finals.map(({ id }) => id) : [],
       );
       expect(
         events.filter((event) => event.kind === "translation").at(-1),
@@ -672,14 +670,63 @@ describe("LiveContextService", () => {
     });
   });
 
-  describe("speaker labels", () => {
-    let models: () => { segmentation: string; embedding: string };
+  it("marks what the microphone heard from the loudspeaker, also later", async () => {
+    await startListening();
+    helper.write({
+      type: "segment",
+      id: "mic-0",
+      source: "mic",
+      t0: 0,
+      t1: 3_000,
+      text: "so the budget is fine for this year",
+      final: true,
+    });
+    helper.write({
+      type: "segment",
+      id: "mic-1",
+      source: "mic",
+      t0: 4_000,
+      t1: 6_000,
+      text: "I do not agree with that at all",
+      final: true,
+    });
+    await tick();
+    expect(events.some(({ kind }) => kind === "echo")).toBe(false);
+    // The same words of the other source come after it.
+    helper.write({
+      type: "segment",
+      id: "system-0",
+      source: "system",
+      t0: 100,
+      t1: 3_100,
+      text: "So the budget is fine for this year.",
+      final: true,
+    });
+    await tick();
+    const target = { projectId: PROJECT_ID, sessionId: "session-1" };
+    const echoed = async () =>
+      (await service.transcript(target)).segments.map(({ echo }) => echo);
+    expect(await echoed()).toEqual([true, undefined, undefined]);
+    // By its sound, whatever was understood.
+    helper.write({ type: "echo", source: "mic", t0: 4_000, t1: 6_000 });
+    await tick();
+    expect(await echoed()).toEqual([true, true, undefined]);
+    expect(events.filter(({ kind }) => kind === "echo")).toHaveLength(2);
+  });
+
+  describe("with Octavo", () => {
+    const target = { projectId: PROJECT_ID, sessionId: "session-1" };
+    let isSignedIn: boolean;
+    let connections: {
+      handlers: TranscriptionHandlers;
+      bytes: number;
+      isFinished: boolean;
+    }[];
 
     beforeEach(() => {
-      models = () => ({
-        segmentation: "/m/seg.onnx",
-        embedding: "/m/emb.onnx",
-      });
+      isSignedIn = true;
+      connections = [];
+      service.dispose();
       service = new LiveContextService({
         unavailableReason: () => null,
         spawnHelper: () => {
@@ -690,236 +737,239 @@ describe("LiveContextService", () => {
         emit: (event) => events.push(event),
         volatileIntervalMs: 1,
         stopTimeoutMs: 50,
-        speakers: {
-          available: () => true,
-          models: () => models(),
-        },
+        octavo: () =>
+          isSignedIn
+            ? (handlers) => {
+                const connection = { handlers, bytes: 0, isFinished: false };
+                connections.push(connection);
+                return {
+                  send: (data) => {
+                    if (typeof data === "string") connection.isFinished = true;
+                    else connection.bytes += data.byteLength;
+                  },
+                  close: () => handlers.closed(),
+                };
+              }
+            : undefined,
       });
     });
 
-    async function startWithSpeakers(): Promise<void> {
+    async function listen(
+      sources: ("mic" | "system")[] = ["mic", "system"],
+    ): Promise<void> {
       await service.start({
-        projectId: PROJECT_ID,
-        sessionId: "session-1",
-        sources: ["system"],
+        ...target,
+        sources,
         locale: "zh-CN",
-        speakers: true,
+        engine: "octavo",
       });
       helper.write({
         type: "status",
         state: "listening",
-        startedAt: 1_000_000,
-        sources: ["system"],
-        speakers: true,
+        startedAt: Date.now(),
+        sources,
+        locale: "zh-CN",
       });
       await tick();
     }
 
+    function hear(source: "mic" | "system", t: number, ms = 100): void {
+      const pcm = Buffer.alloc(ms * 32, Buffer.from([0, 16]));
+      helper.write({ type: "audio", source, t, pcm: pcm.toString("base64") });
+    }
+
+    function final(
+      index: number,
+      segment: number,
+      speaker: string,
+      text: string,
+      start: number,
+      end: number,
+    ): void {
+      connections[index].handlers.event({
+        type: "final",
+        segment,
+        turns: [{ speaker, text, start, end, words: [[text, start, end]] }],
+      });
+    }
+
+    async function ready(): Promise<void> {
+      hear("mic", 0, 3_000);
+      hear("system", 0, 3_000);
+      await tick();
+      for (const { handlers } of connections) {
+        handlers.opened();
+        handlers.event({ type: "ready" });
+      }
+    }
+
+    it("sends each source on its own connection and numbers its speakers", async () => {
+      await listen();
+      expect(helper.commands[0]).toEqual({
+        type: "start",
+        sources: ["mic", "system"],
+        locale: "zh-CN",
+        audio: true,
+        echo: true,
+      });
+      expect(service.status()).toMatchObject({
+        state: "listening",
+        engine: "octavo",
+      });
+      hear("mic", 0, 3_000);
+      hear("system", 0, 3_000);
+      await tick();
+      expect(connections).toHaveLength(2);
+      expect(service.status().connecting).toBe(true);
+      await ready();
+      expect(service.status().connecting).toBeUndefined();
+      expect(connections.map(({ bytes }) => bytes)).toEqual([96_000, 96_000]);
+
+      connections[0].handlers.event({
+        type: "draft",
+        segment: 0,
+        turns: [{ speaker: "s1", text: "Hel", start: 0, end: 500 }],
+      });
+      final(1, 0, "s1", "Good morning.", 0, 1_000);
+      const agent = await service.agentSource(target);
+      expect(agent.drafts?.map(({ text }) => text)).toEqual(["Hel"]);
+      expect(agent.transcript.segments).toMatchObject([
+        { text: "Good morning.", turns: [{ offset: 0, speaker: "system-1" }] },
+      ]);
+      final(0, 0, "s1", "Hello.", 0, 800);
+      final(0, 1, "s2", "Hi there.", 1_000, 2_000);
+      const saved = await service.transcript(target);
+      expect(
+        saved.segments.map(({ source, text, turns }) => [
+          source,
+          text,
+          turns?.[0]?.speaker,
+        ]),
+      ).toEqual([
+        ["system", "Good morning.", "system-1"],
+        ["mic", "Hello.", "mic-1"],
+        ["mic", "Hi there.", "mic-2"],
+      ]);
+      expect((await service.agentSource(target)).drafts).toEqual([]);
+
+      // Two that were one person, saved without rewriting anything.
+      connections[0].handlers.event({
+        type: "speakers_merged",
+        from: "s2",
+        into: "s1",
+      });
+      await tick();
+      expect((await service.transcript(target)).speakers).toMatchObject({
+        aliases: { "mic-2": "mic-1" },
+      });
+    });
+
+    it("pauses, goes on, and waits for the last words at Stop", async () => {
+      await listen(["mic"]);
+      hear("mic", 0, 2_000);
+      await tick();
+      connections[0].handlers.opened();
+      connections[0].handlers.event({ type: "ready" });
+      await service.pause();
+      helper.write({ type: "status", state: "paused" });
+      await tick();
+      expect(connections[0].isFinished).toBe(true);
+      final(0, 0, "s1", "Before the pause.", 0, 1_900);
+      connections[0].handlers.event({ type: "ended", reason: "finished" });
+      connections[0].handlers.closed();
+
+      await service.resume();
+      helper.write({
+        type: "status",
+        state: "listening",
+        startedAt: service.status().startedAt,
+        sources: ["mic"],
+      });
+      await tick();
+      hear("mic", 9_000, 1_000);
+      await tick();
+      expect(connections).toHaveLength(2);
+      connections[1].handlers.opened();
+      connections[1].handlers.event({ type: "ready" });
+
+      const stopped = service.stop();
+      await vi.waitFor(() => expect(connections[1].isFinished).toBe(true));
+      expect(service.status().state).toBe("stopping");
+      final(1, 0, "s1", "After it.", 2_100, 2_900);
+      connections[1].handlers.event({ type: "ended", reason: "finished" });
+      connections[1].handlers.closed();
+      expect(await stopped).toMatchObject({ state: "idle" });
+      const { segments } = await service.transcript(target);
+      expect(segments.map(({ text }) => text)).toEqual([
+        "Before the pause.",
+        "After it.",
+      ]);
+    });
+
+    it("lets the Mac transcribe both sources when the usage is used up", async () => {
+      await listen();
+      await ready();
+      const resetsAt = new Date(Date.now() + 3_600_000).toISOString();
+      for (const { handlers } of connections) {
+        handlers.event({
+          type: "error",
+          error: {
+            code: "usage_limit_reached",
+            message: "",
+            type: "",
+            resetsAt,
+          },
+        });
+        handlers.closed();
+      }
+      await tick();
+      expect(service.status()).toMatchObject({
+        state: "listening",
+        engine: "octavo",
+        fallback: { reason: "usage_limit", resetsAt },
+      });
+      expect(
+        helper.commands.filter(({ type }) => type === "transcribe"),
+      ).toEqual([
+        { type: "transcribe", source: "mic", locale: "zh-CN", from: 0 },
+        { type: "transcribe", source: "system", locale: "zh-CN", from: 0 },
+      ]);
+      // Getting the Mac's model does not look like starting anew.
+      helper.write({ type: "status", state: "downloading", progress: 0.5 });
+      helper.write({
+        type: "segment",
+        id: "mic-local2-0",
+        source: "mic",
+        t0: 0,
+        t1: 900,
+        text: "你好",
+        final: true,
+      });
+      await tick();
+      expect(service.status().state).toBe("listening");
+      const { segments } = await service.transcript(target);
+      expect(segments).toMatchObject([{ source: "mic", text: "你好" }]);
+      expect(segments[0].turns).toBeUndefined();
+    });
+
+    it("transcribes on the Mac when nobody is signed in", async () => {
+      isSignedIn = false;
+      await listen(["mic"]);
+      expect(helper.commands[0]).toEqual({
+        type: "start",
+        sources: ["mic"],
+        locale: "zh-CN",
+      });
+      expect(service.status()).toMatchObject({ engine: "device" });
+      expect(connections).toHaveLength(0);
+    });
+  });
+
+  describe("speakers", () => {
     const target = { projectId: PROJECT_ID, sessionId: "session-1" };
 
-    it("starts with the bundled models, without downloading anything", async () => {
-      await startWithSpeakers();
-      expect(
-        events.some(
-          (event) =>
-            event.kind === "status" && event.status.state === "downloading",
-        ),
-      ).toBe(false);
-      expect(helper.commands[0]).toMatchObject({
-        type: "start",
-        sources: ["system"],
-        speakers: { segmentation: "/m/seg.onnx", embedding: "/m/emb.onnx" },
-      });
-      expect(service.status()).toMatchObject({
-        state: "listening",
-        speakers: true,
-        speakersAvailable: true,
-      });
-    });
-
-    it("starts without labels, and says so, when they cannot start", async () => {
-      models = () => {
-        throw new Error("The speaker models are missing.");
-      };
-      vi.spyOn(console, "warn").mockImplementation(() => undefined);
-      await startWithSpeakers();
-      expect(helper.commands[0]).not.toHaveProperty("speakers");
-      expect(service.status()).toMatchObject({
-        state: "listening",
-        lastError: { code: "speakers_unavailable" },
-      });
-    });
-
-    /** One voice talking for `seconds`, as the helper measures it. */
-    function speak(
-      vector: Float32Array,
-      from: number,
-      seconds: number,
-      firstId: number,
-    ) {
-      const vectorText = encodeFloat16(vector);
-      let id = firstId;
-      helper.write({
-        type: "window",
-        source: "system",
-        id,
-        t0: Math.max(0, from - 7),
-        t1: from + 3,
-        slow: true,
-        turns: [[from, from + 3, 0]],
-      });
-      helper.write({
-        type: "embedding",
-        source: "system",
-        window: id,
-        local: 0,
-        t0: from,
-        t1: from + 3,
-        seconds: 3,
-        quality: 1,
-        vector: vectorText,
-      });
-      for (let end = from + 4.5; end <= from + seconds; end += 1.5) {
-        id += 1;
-        helper.write({
-          type: "window",
-          source: "system",
-          id,
-          t0: end - 3,
-          t1: end,
-          slow: false,
-          turns: [[end - 3, end, 0]],
-          after: id - 1,
-        });
-        helper.write({
-          type: "embedding",
-          source: "system",
-          window: id,
-          local: 0,
-          t0: end - 3,
-          t1: end,
-          seconds: 3,
-          quality: 1,
-          vector: vectorText,
-        });
-      }
-      return id + 1;
-    }
-
-    const voiceA = Float32Array.from({ length: 16 }, (_, i) =>
-      i === 0 ? 1 : 0.02,
-    );
-    const voiceB = Float32Array.from({ length: 16 }, (_, i) =>
-      i === 1 ? 1 : 0.02,
-    );
-
-    it("labels segments from the helper's measurements, saves them, and finishes at stop", async () => {
-      await startWithSpeakers();
-      const next = speak(voiceA, 0.5, 9, 0);
-      helper.write({
-        type: "segment",
-        id: "system-0",
-        source: "system",
-        t0: 500,
-        t1: 9000,
-        a0: 0.5,
-        a1: 9,
-        words: [
-          [0, 0.5, 4],
-          [4, 4, 9],
-        ],
-        text: "大家好。好的。",
-        final: true,
-      });
-      await tick();
-      speak(voiceB, 10, 9, next);
-      helper.write({
-        type: "segment",
-        id: "system-1",
-        source: "system",
-        t0: 10000,
-        t1: 19000,
-        a0: 10,
-        a1: 19,
-        words: [[0, 10, 19]],
-        text: "我补充一下。",
-        final: true,
-      });
-      await tick();
-      const final = events.flatMap((event) =>
-        event.kind === "segment" && event.segment.final ? [event.segment] : [],
-      );
-      expect(final.map((segment) => segment.turns?.[0]?.speaker)).toEqual([
-        "system-1",
-        "system-2",
-      ]);
-      await service.stop();
-      const { segments } = await service.transcript(target);
-      expect(segments.map((segment) => segment.turns)).toEqual([
-        [{ offset: 0, speaker: "system-1" }],
-        [{ offset: 0, speaker: "system-2" }],
-      ]);
-      // The speaker file keeps the measurements and the final pass, not audio.
-      const records = readSpeakerRecords(
-        await readFile(liveSpeakersPath(root, "session-1"), "utf8"),
-      );
-      expect(new Set(records.map((record) => record.type))).toEqual(
-        new Set(["capture", "window", "embedding", "segment", "relabel"]),
-      );
-      await deleteLiveTranscript(root, "session-1");
-      await expect(
-        readFile(liveSpeakersPath(root, "session-1"), "utf8"),
-      ).rejects.toThrow();
-    });
-
-    it("keeps the same speaker numbers in a later capture of the session", async () => {
-      await startWithSpeakers();
-      speak(voiceA, 0.5, 9, 0);
-      speak(voiceB, 10, 9, 100);
-      await tick();
-      await service.stop();
-      events.length = 0;
-      await startWithSpeakers();
-      // Window ids and analyzer time restart with each capture.
-      speak(voiceB, 0.5, 6, 0);
-      helper.write({
-        type: "segment",
-        id: "system-0",
-        source: "system",
-        t0: 500,
-        t1: 6000,
-        a0: 0.5,
-        a1: 6,
-        words: [[0, 0.5, 6]],
-        text: "又是我。",
-        final: true,
-      });
-      // The earlier capture's speakers are read from disk first.
-      await vi.waitFor(() => {
-        const final = events.find(
-          (event) => event.kind === "segment" && event.segment.final,
-        );
-        expect(final).toMatchObject({
-          segment: { turns: [{ offset: 0, speaker: "system-2" }] },
-        });
-      });
-    });
-
-    it("reports when labels are scaled back to keep the Mac cool", async () => {
-      await startWithSpeakers();
-      helper.write({ type: "speakers-state", level: 2, reason: "thermal" });
-      await tick();
-      expect(service.status().speakersDegraded).toBe("reduced");
-      helper.write({ type: "speakers-state", level: 4, reason: "thermal" });
-      await tick();
-      expect(service.status().speakersDegraded).toBe("paused");
-      helper.write({ type: "speakers-state", level: 0, reason: null });
-      await tick();
-      expect(service.status().speakersDegraded).toBeUndefined();
-    });
-
     it("renames and merges speakers by appending records", async () => {
-      await startWithSpeakers();
+      await startListening();
       await service.renameSpeaker({
         ...target,
         speaker: "system-1",
@@ -941,7 +991,7 @@ describe("LiveContextService", () => {
     });
 
     it("keeps a trimmed, capped name past Stop, and clears it back", async () => {
-      await startWithSpeakers();
+      await startListening();
       await service.renameSpeaker({
         ...target,
         speaker: "system-1",

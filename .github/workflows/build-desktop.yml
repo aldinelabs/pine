@@ -201,18 +201,8 @@ jobs:
           path: apps/desktop/native/*/build
           key: native-addons-${{ hashFiles('apps/desktop/native/**', '!apps/desktop/native/live-context/bench/**', 'apps/desktop/scripts/build-native.mjs') }}
 
-      # The speaker-label models are bundled; build-native.mjs fetches them
-      # (pinned by SHA-256) only when this cache misses or no longer matches.
-      - name: Restore Live Context speaker models
-        if: steps.native-cache.outputs.cache-hit != 'true'
-        uses: actions/cache@v6
-        with:
-          path: apps/desktop/native/live-context/build/live-context-models
-          key: live-context-models-${{ hashFiles('apps/desktop/native/live-context/speaker-models.json') }}
-
       # The script rebuilds what is older than its source, and the checkout has
-      # just written the source. With everything restored it only checks the
-      # models.
+      # just written the source.
       - name: Build native addons
         env:
           RESTORED: ${{ steps.native-cache.outputs.cache-hit }}
@@ -223,18 +213,17 @@ jobs:
           fi
           node apps/desktop/scripts/build-native.mjs
 
-      # The script goes on without the Live Context parts it cannot build or
-      # download; such a result must not be reused.
+      # The script goes on without the Live Context helper when it cannot build
+      # it; such a result must not be reused.
       - name: Check native addons are complete
         id: native
         if: steps.native-cache.outputs.cache-hit != 'true'
         run: |
           cd apps/desktop/native/live-context/build
-          if [ -x pine-live-context ] && [ -f live-context-lib/.sha256 ] \
-            && [ -n "$(find live-context-models -name '*.onnx' -print -quit)" ]; then
+          if [ -x pine-live-context ]; then
             echo "complete=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning::Live Context is incomplete in this build"
+            echo "::warning::Live Context is missing in this build"
           fi
 
       - name: Cache native addons

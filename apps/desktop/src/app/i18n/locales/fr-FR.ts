@@ -338,6 +338,7 @@ export default {
         decisions: "Decisions",
         search: "Recherche web",
         extract: "Lecture de pages web",
+        transcription: "Transcription en direct",
         other: "Autres",
       },
       pageDone: "Vous êtes connecté",
@@ -1578,12 +1579,37 @@ export default {
           preparing: "Préparation…",
           downloading: "Téléchargement du modèle vocal…",
           listening: "Écoute en cours",
+          connecting: "Connexion…",
           paused: "En pause",
           stopping: "Arrêt…",
         },
+        engine: {
+          label: "Transcrire avec",
+          octavo: "Octavo",
+          octavoNote: "Distingue les intervenants et reconnaît la langue",
+          device: "Sur ce Mac",
+          deviceNote: "Gratuit, même hors ligne",
+          signIn: "Se connecter pour utiliser Octavo",
+          fallbackLanguage: "Langue si ce Mac prend le relais",
+        },
+        fallback: {
+          title: "Ce Mac transcrit en ce moment",
+          usage_limit:
+            "Votre utilisation d’Octavo est épuisée. Les intervenants ne sont pas distingués pour l’instant.",
+          usage_limit_until:
+            "Votre utilisation d’Octavo est épuisée jusqu’au {time}. Les intervenants ne sont pas distingués d’ici là.",
+          plan_closed:
+            "Votre offre ne permet pas d’utiliser Octavo actuellement. Les intervenants ne sont pas distingués pour l’instant.",
+          account:
+            "Octavo n’est pas disponible pour votre compte. Les intervenants ne sont pas distingués pour l’instant.",
+          signed_out:
+            "Vous êtes déconnecté d’Aldine Account. Les intervenants ne sont pas distingués pour l’instant.",
+          unreachable:
+            "Octavo est injoignable. Pine continue d’essayer et y reviendra de lui-même.",
+          unavailable:
+            "Octavo ne peut pas transcrire pour le moment. Les intervenants ne sont pas distingués pour l’instant.",
+        },
         speakers: {
-          identify: "Identifier les locuteurs",
-          note: "Fonctionne sur ce Mac. Les étiquettes arrivent avec quelques secondes de retard et peuvent se tromper.",
           numbered: "Locuteur {n}",
           rename: "Renommer",
           mergeInto: "Fusionner avec",
@@ -1594,22 +1620,16 @@ export default {
           nameOf: "Nom de {name}",
           segments: "{n} segment | {n} segments",
           mergeLabel: "Fusionner {name} avec",
-          failedTitle:
-            "Les étiquettes de locuteurs sont désactivées pour cette capture",
-          failedDescription: "La transcription continue sans elles.",
-
           unknown: "Locuteur pas encore identifié",
           echo: "Écho du son système",
-          degraded: {
-            reduced:
-              "Les étiquettes de locuteurs tournent en mode allégé pour économiser l’énergie ou suivre le rythme ; elles peuvent être moins précises.",
-            paused:
-              "Les étiquettes de locuteurs sont en pause pour économiser l’énergie ou suivre le rythme ; elles reprendront d’elles-mêmes.",
-          },
         },
         elsewhere: "Une autre conversation capture déjà le contexte en direct.",
-        empty:
-          "Transcrit une réunion ou un cours sur ce Mac, pour cette conversation. L’audio n’est jamais enregistré.",
+        empty: {
+          octavo:
+            "Transcrit une réunion ou un cours pour cette conversation et distingue les intervenants. L’audio est envoyé à Octavo pour être transcrit et n’est jamais enregistré.",
+          device:
+            "Transcrit une réunion ou un cours sur ce Mac, pour cette conversation. L’audio n’est jamais enregistré.",
+        },
         systemSilent: {
           title: "Aucun audio système pour l’instant",
           description:
@@ -2278,10 +2298,12 @@ export default {
       liveContext: {
         title:
           "Pine veut démarrer le contexte en direct dans cette conversation.",
-        intro:
-          "Il transcrit ce qu’il entend sur ce Mac, et l’agent peut lire la transcription. L’audio n’est jamais enregistré.",
-        speakersOn: "Activée",
-        speakersOff: "Désactivée",
+        intro: {
+          octavo:
+            "Il envoie ce qu’il entend à Octavo pour le transcrire, et l’agent peut lire la transcription. L’audio n’est jamais enregistré.",
+          device:
+            "Il transcrit ce qu’il entend sur ce Mac, et l’agent peut lire la transcription. L’audio n’est jamais enregistré.",
+        },
         note: "Vous pouvez le mettre en pause ou l’arrêter à tout moment depuis la carte Contexte en direct.",
       },
       detailsReviewerNotes: "Notes de vérification",

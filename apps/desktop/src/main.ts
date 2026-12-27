@@ -21,7 +21,13 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import { SYSTEM_LANGUAGES_ENV } from "./agent/network-region";
-import { chromiumProxyConfig } from "./agent/networkProxy";
+import {
+  chromiumProxyConfig,
+  networkProxyRouteFor,
+  type NetworkProxyRoute,
+} from "./agent/networkProxy";
+import { OctavoConnection } from "./agent/octavoConnection";
+import { transcriptionOpener } from "./main/liveContextSocket";
 import {
   readPineAgentSettings,
   writeRemoteKeepAwake,
@@ -37,6 +43,7 @@ import {
 import {
   CURRENCY_PREFERENCE_KEY,
   DICTATION_INPUT_DEVICE_PREFERENCE_KEY,
+  LIVE_CONTEXT_ENGINE_PREFERENCE_KEY,
   PREFERENCES_ADOPT_WEB_STORAGE_CHANNEL,
   PREFERENCES_REMOVE_CHANNEL,
   PREFERENCES_SET_CHANNEL,
@@ -123,6 +130,7 @@ import {
 } from "./main/desktop/liveContext";
 import { parseDictationInputDevice } from "./shared/dictation";
 import { createDictation } from "./main/desktop/dictation";
+import { parseLiveContextEngine } from "./shared/liveContext";
 import { answerLiveContextOperation } from "./shared/liveContextAgent";
 import { answerLiveContextCapture } from "./main/liveContextCapture";
 import {
@@ -560,6 +568,12 @@ function desktopHost(dataDirectory: string): PineHost {
               operation,
               {
                 uiLocale: currentAppLocale,
+                engine: () =>
+                  core?.account?.isSignedIn
+                    ? parseLiveContextEngine(
+                        preferences().get(LIVE_CONTEXT_ENGINE_PREFERENCE_KEY),
+                      )
+                    : "device",
               },
             ),
           },
@@ -572,8 +586,12 @@ function desktopHost(dataDirectory: string): PineHost {
     attentionNotificationsChanged: (enabled) => {
       if (!enabled) attention.closeAttentionNotifications();
     },
-    networkProxyChanged: (settings) =>
-      session.defaultSession.setProxy(chromiumProxyConfig(settings)),
+    networkProxyChanged: (settings) => {
+      octavoProxyRoute = networkProxyRouteFor(settings, (url) =>
+        session.defaultSession.resolveProxy(url),
+      );
+      return session.defaultSession.setProxy(chromiumProxyConfig(settings));
+    },
     resolveSystemProxy: (url) => session.defaultSession.resolveProxy(url),
     automationPower: desktopAutomationPower(),
     notifyAutomation: (notification) =>
@@ -1012,6 +1030,9 @@ registerRemoteKeepAwakeIpc({
   set: setRemoteKeepAwake,
 });
 const videoDecoder = createVideoDecoder();
+/** How this process reaches Octavo; `net.fetch` cannot open a WebSocket. */
+let octavoProxyRoute: NetworkProxyRoute | undefined;
+let octavoConnection: OctavoConnection | undefined;
 const liveContext = createLiveContext({
   projectRoot: (projectId) => {
     if (!core) throw new Error("Pine is still starting.");
@@ -1028,6 +1049,20 @@ const liveContext = createLiveContext({
   translate: (request) => {
     if (!core) throw new Error("Pine is still starting.");
     return core.runtimes.translateLiveContext(request);
+  },
+  octavo: () => {
+    const account = core?.account;
+    if (!account?.isSignedIn) return undefined;
+    octavoConnection ??= new OctavoConnection(account.octavoUrl, {
+      proxyRoute: () => octavoProxyRoute,
+    });
+    return transcriptionOpener({
+      octavoUrl: account.octavoUrl,
+      connection: octavoConnection,
+      accessToken: (rejected) => account.accessToken(rejected),
+      appVersion: app.getVersion(),
+      onNotice: (notice) => account.setNotice(notice),
+    });
   },
 });
 

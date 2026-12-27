@@ -135,7 +135,7 @@ describe("ProjectApprovalCard", () => {
           liveContextCapture: {
             sources: ["mic", "system"],
             locale: "zh-CN",
-            speakers: false,
+            engine: "octavo",
           },
         },
       },
@@ -148,10 +148,14 @@ describe("ProjectApprovalCard", () => {
     expect(
       wrapper.get('[data-slot="approval-live-context-sources"]').text(),
     ).toBe("Microphone · System audio");
+    // Where the audio goes; Octavo hears the language for itself.
+    expect(text).toContain("It sends what it hears to Octavo");
     expect(
-      wrapper.get('[data-slot="approval-live-context-language"]').text(),
-    ).toContain("Chinese");
-    expect(text).toContain("Off");
+      wrapper.get('[data-slot="approval-live-context-engine"]').text(),
+    ).toBe("Octavo");
+    expect(
+      wrapper.find('[data-slot="approval-live-context-language"]').exists(),
+    ).toBe(false);
     // The settings replace the sandbox notice, the summary and the details.
     expect(text).not.toContain("native execution");
     expect(text).not.toContain("Start transcribing");

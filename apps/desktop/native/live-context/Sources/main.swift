@@ -1,16 +1,24 @@
-// pine-live-context: captures the microphone and/or system audio, transcribes
-// them on device with SpeechAnalyzer, and writes JSON Lines to stdout.
+// pine-live-context: captures the microphone and/or system audio and either
+// transcribes them on device with SpeechAnalyzer or sends the audio to Pine,
+// as JSON Lines on stdout.
 //
 // Commands arrive as JSON Lines on stdin:
-//   {"type":"start","sources":["mic","system"],"locale":"zh-CN",
-//    "speakers":{"segmentation":"…/x.onnx","embedding":"…/y.onnx"}}
+//   {"type":"start","sources":["mic","system"],"locale":"zh-CN"}
+// With "audio":true nothing is transcribed; the audio goes to Pine instead,
+// 16 kHz mono 16-bit samples with the time they began, in ms since the start:
+//   {"type":"audio","source":"mic","t":1200,"pcm":"<base64>"}
+// Such a source can be transcribed here for a while, beginning with audio of
+// up to half a minute ago:
+//   {"type":"transcribe","source":"mic","locale":"zh-CN","from":1200}
+//   {"type":"transcribe","source":"mic","stop":true}
+// "echo":true reports mic audio that is the loudspeaker's:
+//   {"type":"echo","source":"mic","t0":1500,"t1":3000}
 // An optional "micDevice" names the microphone by the id `--input-devices`
 // prints; without it, or while it is not connected, the system's is used.
 //   {"type":"pause"} {"type":"resume"} {"type":"stop"} {"type":"check"}
 // While listening it also sends each source's input level 25 times a second:
 //   {"type":"level","levels":{"mic":{"rms":0.021,"peak":0.134}}}
 // Closing stdin stops the capture and exits, so the helper never outlives Pine.
-// `speakers` is optional; without it nothing about diarization is loaded.
 //
 // `--transcribe x.wav --locale zh-CN` transcribes one recording, prints
 // one transcript and exits (FileTranscription.swift).
@@ -20,9 +28,7 @@
 // this Mac supports and `--input-devices` its microphones. `--file x.wav`
 // (with `--speed 4`) plays a file into the first source instead of a device,
 // `--mic-file`/`--system-file` into that source (both at once to test echo);
-// `--segmentation a.onnx --embedding b.onnx` turns speaker labels on.
-// Speaker events (window, embedding, echo, device, speakers-state) are
-// measurements only; Pine clusters them (docs/live-context.md §3.4).
+// `--audio` and `--echo` are the start command's fields.
 import AVFoundation
 import Foundation
 import Speech
@@ -30,13 +36,14 @@ import Speech
 let protocolVersion = 1
 
 final class Controller: @unchecked Sendable {
-  private var pipelines: [String: SourcePipeline] = [:]
+  private var taps: [String: SourceTap] = [:]
+  /// Transcribers that left a source and still finish their last words.
+  private var finishing: [Task<Void, Never>] = []
   private var captures: [String: AudioCapture] = [:]
   private var state = "idle"
   private var startedAt = Date()
   private var silenceTask: Task<Void, Never>?
   private var levelTask: Task<Void, Never>?
-  private var diarization: DiarizationEngine?
   private var micDevice: String?
   /// Testing: feed these files instead of devices.
   var fileInputs: [String: URL] = [:]
@@ -49,10 +56,20 @@ final class Controller: @unchecked Sendable {
     case "start":
       let sources = (command["sources"] as? [String]) ?? ["mic"]
       let locale = (command["locale"] as? String) ?? Locale.current.identifier
-      let speakers = (command["speakers"] as? [String: Any]).flatMap(DiarizationOptions.init)
       await start(
-        sources: sources, localeIdentifier: locale, speakers: speakers,
+        sources: sources, localeIdentifier: locale, sendsAudio: command["audio"] as? Bool ?? false,
+        reportsEcho: command["echo"] as? Bool ?? false,
         micDevice: command["micDevice"] as? String)
+    case "transcribe":
+      guard let source = command["source"] as? String, let tap = taps[source], tap.sendsAudio
+      else { return }
+      if command["stop"] as? Bool == true {
+        endTranscribing(tap)
+      } else {
+        beginTranscribing(
+          tap, localeIdentifier: (command["locale"] as? String) ?? Locale.current.identifier,
+          from: (command["from"] as? NSNumber)?.intValue ?? 0)
+      }
     case "pause": await pause()
     case "resume": resume()
     case "stop": await stop()
@@ -75,34 +92,36 @@ final class Controller: @unchecked Sendable {
   }
 
   func start(
-    sources: [String], localeIdentifier: String, speakers: DiarizationOptions? = nil,
-    micDevice: String? = nil
+    sources: [String], localeIdentifier: String, sendsAudio: Bool = false,
+    reportsEcho: Bool = false, micDevice: String? = nil
   ) async {
     guard state == "idle" else {
       Output.error("already_started", "A capture is already running.")
       return
     }
-    guard SpeechTranscriber.isAvailable else {
+    guard sendsAudio || SpeechTranscriber.isAvailable else {
       Output.error("unavailable", "On-device transcription is not available on this Mac.")
       return
     }
     self.micDevice = micDevice
     state = "preparing"
     Output.status("preparing")
-    guard
-      let locale = await SpeechTranscriber.supportedLocale(
+    var locale: Locale?
+    if !sendsAudio {
+      locale = await SpeechTranscriber.supportedLocale(
         equivalentTo: Locale(identifier: localeIdentifier))
-    else {
-      state = "idle"
-      Output.error("unsupported_locale", "Transcription does not support \(localeIdentifier).")
-      return
-    }
-    do {
-      try await installAssets(for: locale)
-    } catch {
-      state = "idle"
-      Output.error("assets_failed", error.localizedDescription)
-      return
+      guard let locale else {
+        state = "idle"
+        Output.error("unsupported_locale", "Transcription does not support \(localeIdentifier).")
+        return
+      }
+      do {
+        try await installAssets(for: locale)
+      } catch {
+        state = "idle"
+        Output.error("assets_failed", error.localizedDescription)
+        return
+      }
     }
 
     var wanted = Array(Set(sources.filter { $0 == "mic" || $0 == "system" })).sorted()
@@ -113,27 +132,22 @@ final class Controller: @unchecked Sendable {
       Output.error("permission_denied", "Microphone access is off for Pine.", source: "mic")
       wanted.removeAll { $0 == "mic" }
     }
-    // Speakers are a bonus: without them the capture goes on as before.
-    if let speakers {
-      do {
-        diarization = try DiarizationEngine.load(speakers)
-      } catch let error as HelperError {
-        Output.error(error.code, error.message)
-      } catch {
-        Output.error("speakers_unavailable", error.localizedDescription)
-      }
-    }
     startedAt = Date()
+    // Echo needs both sides to compare.
+    let echo = reportsEcho && wanted.count == 2 ? EchoGuard() : nil
     for source in wanted {
       do {
-        let pipeline = try await SourcePipeline.start(
-          source: source, locale: locale, startedAt: startedAt)
-        pipelines[source] = pipeline
-        if let diarization {
-          pipeline.tracker = SpeakerTracker(source: source, engine: diarization)
+        var pipeline: SourcePipeline?
+        if let locale {
+          pipeline = try await SourcePipeline.start(
+            source: source, locale: locale, startedAt: startedAt)
         }
+        let tap = SourceTap(
+          source: source, startedAt: startedAt, sendsAudio: sendsAudio, echo: echo,
+          pipeline: pipeline)
+        taps[source] = tap
         let capture = try makeCapture(source)
-        try capture.start { pipeline.append($0) }
+        try capture.start { tap.append($0) }
         captures[source] = capture
       } catch let error as HelperError {
         Output.error(error.code, error.message, source: source)
@@ -142,7 +156,7 @@ final class Controller: @unchecked Sendable {
       }
     }
     guard !captures.isEmpty else {
-      await finishPipelines()
+      await finishTaps()
       state = "idle"
       Output.status("stopped")
       return
@@ -153,8 +167,7 @@ final class Controller: @unchecked Sendable {
       [
         "startedAt": (startedAt.timeIntervalSince1970 * 1000).rounded(),
         "sources": captures.keys.sorted(),
-        "locale": locale.identifier(.bcp47),
-        "speakers": diarization != nil,
+        "locale": locale?.identifier(.bcp47) ?? localeIdentifier,
       ])
     watchSilence()
     reportLevels()
@@ -200,7 +213,7 @@ final class Controller: @unchecked Sendable {
       var silentFor = 0
       while !Task.isCancelled {
         try? await Task.sleep(for: .seconds(1))
-        guard let self, self.state == "listening", let system = self.pipelines["system"]
+        guard let self, self.state == "listening", let system = self.taps["system"]
         else { continue }
         silentFor = system.takePeak() > 0 ? 0 : silentFor + 1
         if silentFor == 10 {
@@ -219,8 +232,8 @@ final class Controller: @unchecked Sendable {
         try? await Task.sleep(for: .milliseconds(40))
         guard let self, self.state == "listening" else { continue }
         var levels: [String: Any] = [:]
-        for (source, pipeline) in self.pipelines where self.captures[source] != nil {
-          let level = pipeline.takeLevel()
+        for (source, tap) in self.taps where self.captures[source] != nil {
+          let level = tap.takeLevel()
           levels[source] = ["rms": roundedLevel(level.rms), "peak": roundedLevel(level.peak)]
         }
         if !levels.isEmpty { Output.emit(["type": "level", "levels": levels]) }
@@ -231,6 +244,7 @@ final class Controller: @unchecked Sendable {
   func pause() async {
     guard state == "listening" else { return }
     for capture in captures.values { capture.stop() }
+    for tap in taps.values { tap.pause() }
     // Volatile text stays pending until resume or stop: finalizing the
     // analyzer mid-stream (`finalize(through:)`) either garbles what follows
     // a resume or never returns (macOS 27.0.1).
@@ -241,10 +255,10 @@ final class Controller: @unchecked Sendable {
   func resume() {
     guard state == "paused" else { return }
     for (source, capture) in captures {
-      guard let pipeline = pipelines[source] else { continue }
-      pipeline.resetConverter()
+      guard let tap = taps[source] else { continue }
+      tap.restart()
       do {
-        try capture.start { pipeline.append($0) }
+        try capture.start { tap.append($0) }
       } catch {
         Output.error("capture_failed", error.localizedDescription, source: source)
       }
@@ -259,15 +273,50 @@ final class Controller: @unchecked Sendable {
     levelTask?.cancel()
     for capture in captures.values { capture.stop() }
     captures.removeAll()
-    await finishPipelines()
+    for tap in taps.values { tap.pause() }
+    await finishTaps()
     state = "idle"
     Output.status("stopped")
   }
 
-  private func finishPipelines() async {
-    for pipeline in pipelines.values { await pipeline.finish() }
-    pipelines.removeAll()
-    diarization = nil
+  private func finishTaps() async {
+    for tap in taps.values { await tap.detach()?.finish() }
+    taps.removeAll()
+    for task in finishing { await task.value }
+    finishing.removeAll()
+  }
+
+  /// Pine cannot use its transcription service for this source right now.
+  /// The model may have to be downloaded first, so this waits for nothing.
+  private func beginTranscribing(_ tap: SourceTap, localeIdentifier: String, from: Int) {
+    endTranscribing(tap)
+    let generation = tap.beginJoining()
+    let startedAt = startedAt
+    Task {
+      do {
+        guard SpeechTranscriber.isAvailable,
+          let locale = await SpeechTranscriber.supportedLocale(
+            equivalentTo: Locale(identifier: localeIdentifier))
+        else {
+          throw HelperError(
+            "unsupported_locale", "Transcription does not support \(localeIdentifier).")
+        }
+        try await installAssets(for: locale)
+        let pipeline = try await SourcePipeline.start(
+          source: tap.source, idPrefix: "\(tap.source)-local\(generation)", locale: locale,
+          startedAt: startedAt)
+        if !tap.join(pipeline, from: from, generation: generation) { await pipeline.finish() }
+      } catch let error as HelperError {
+        Output.error(error.code, error.message, source: tap.source)
+      } catch {
+        Output.error("assets_failed", error.localizedDescription, source: tap.source)
+      }
+    }
+  }
+
+  private func endTranscribing(_ tap: SourceTap) {
+    guard let pipeline = tap.detach() else { return }
+    finishing.append(Task { await pipeline.finish() })
   }
 }
 
@@ -335,18 +384,11 @@ stopSignal.setEventHandler {
 stopSignal.resume()
 
 if CommandLine.arguments.contains("--start") {
-  var speakers: DiarizationOptions?
-  if let segmentation = argument("--segmentation"), let embedding = argument("--embedding") {
-    speakers = DiarizationOptions(
-      library: argument("--speaker-library") ?? DiarizationOptions.defaultLibrary,
-      segmentationModel: segmentation, embeddingModel: embedding)
-    if let continuity = argument("--continuity").flatMap(Float.init) {
-      speakers?.continuity = continuity
-    }
-  }
   await controller.start(
     sources: (argument("--sources") ?? "mic").split(separator: ",").map(String.init),
-    localeIdentifier: argument("--locale") ?? Locale.current.identifier, speakers: speakers,
+    localeIdentifier: argument("--locale") ?? Locale.current.identifier,
+    sendsAudio: CommandLine.arguments.contains("--audio"),
+    reportsEcho: CommandLine.arguments.contains("--echo"),
     micDevice: argument("--mic-device"))
   if let seconds = argument("--seconds").flatMap(Double.init) {
     Task {

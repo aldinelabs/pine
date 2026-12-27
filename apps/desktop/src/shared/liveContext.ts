@@ -1,6 +1,6 @@
 /**
- * Live Context: a meeting or class transcribed on device, bound to one
- * session, so the conversation can draw on what is being said. Desktop only
+ * Live Context: a meeting or class transcribed live, by Octavo or on this
+ * Mac, bound to one session, so the conversation can draw on what is being said. Desktop only
  * (macOS 26+) with the helper built in. See docs/live-context.md.
  */
 
@@ -44,9 +44,36 @@ export const LIVE_CONTEXT_REQUEST_CHANNELS = [
 ] as const;
 
 /**
- * Where speech comes from. Without speaker labels the channel stands in for
- * the speaker (mic = me, system = others); with them, each source has its
- * own numbered speakers.
+ * What turns speech into text: Octavo, which also tells speakers apart and
+ * needs a sign-in, or the Mac itself, which is free and works offline.
+ */
+export const LIVE_CONTEXT_ENGINES = ["octavo", "device"] as const;
+export type LiveContextEngine = (typeof LIVE_CONTEXT_ENGINES)[number];
+
+/** Octavo, unless the person chose the Mac. */
+export function parseLiveContextEngine(
+  value: string | null | undefined,
+): LiveContextEngine {
+  return value === "device" ? "device" : "octavo";
+}
+
+/** Why this Mac transcribes a capture that began with Octavo. */
+export const LIVE_CONTEXT_FALLBACK_REASONS = [
+  "usage_limit",
+  "plan_closed",
+  "account",
+  "signed_out",
+  /** Tried again meanwhile. */
+  "unreachable",
+  "unavailable",
+] as const;
+export type LiveContextFallbackReason =
+  (typeof LIVE_CONTEXT_FALLBACK_REASONS)[number];
+
+/**
+ * Where speech comes from. On this Mac the channel stands in for the
+ * speaker (mic = me, system = others); with Octavo each source has its own
+ * numbered speakers.
  */
 export const LIVE_CONTEXT_SOURCES = ["mic", "system"] as const;
 export type LiveContextSource = (typeof LIVE_CONTEXT_SOURCES)[number];
@@ -143,15 +170,16 @@ export interface LiveContextStatus {
   downloadProgress?: number;
   /** What is downloading: the on-device speech model. */
   download?: "speech";
-  /** This build can label speakers (the library and models ship with it). */
-  speakersAvailable?: boolean;
-  /** The current capture labels speakers. */
-  speakers?: boolean;
-  /**
-   * Speaker labels are scaled back to keep the Mac cool or fast: "reduced"
-   * labels less often, "paused" not at all (transcription goes on).
-   */
-  speakersDegraded?: "reduced" | "paused";
+  /** Who transcribes the current capture. */
+  engine?: LiveContextEngine;
+  /** Octavo is not listening yet, or not at the moment. */
+  connecting?: boolean;
+  /** This Mac transcribes for Octavo now. */
+  fallback?: {
+    reason: LiveContextFallbackReason;
+    /** ISO time at which Octavo's usage returns. */
+    resetsAt?: string;
+  };
   /** The system source has heard nothing for a while: access may be off. */
   systemSilent?: boolean;
   /**
@@ -236,10 +264,8 @@ export interface LiveContextTarget {
 export interface LiveContextStartRequest extends LiveContextTarget {
   sources: LiveContextSource[];
   locale: string;
-  /** Label speakers within each source (downloads the models once). */
-  speakers?: boolean;
-  /** "About N people", if the user knows. */
-  expectedSpeakers?: number;
+  /** The Mac transcribes when this is missing or nobody is signed in. */
+  engine?: LiveContextEngine;
   /** Translate final segments into this language. */
   translation?: string;
 }
@@ -275,15 +301,19 @@ export type LiveContextEvent =
   | { kind: "status"; status: LiveContextStatus }
   /** Input levels while listening, about 25 a second; never saved. */
   | { kind: "levels"; levels: LiveContextLevels }
-  | { kind: "segment"; sessionId: string; segment: LiveContextSegment }
-  /** New or changed labels for a segment (volatile or final). */
+  /**
+   * New final segments of a source, and all of its text that may still
+   * change, which replaces what was sent before.
+   */
   | {
-      kind: "turns";
+      kind: "text";
       sessionId: string;
-      segmentId: string;
-      turns: LiveContextTurn[];
-      echo?: boolean;
+      source: LiveContextSource;
+      finals: LiveContextSegment[];
+      drafts: LiveContextSegment[];
     }
+  /** Final mic segments that turned out to be the loudspeaker. */
+  | { kind: "echo"; sessionId: string; segmentIds: string[] }
   | { kind: "speakers"; sessionId: string; speakers: LiveContextSpeakers }
   /**
    * Segments translated, or (`pending`) every segment still waiting for

@@ -25,13 +25,19 @@ function stubLayout(rowWidth: number) {
   );
 }
 
-function mountSetup(continues: boolean, translateTo = "en-US") {
+function mountSetup(
+  continues: boolean,
+  translateTo = "en-US",
+  engine: "octavo" | "device" = "device",
+) {
   return mount(LiveContextSetup, {
     attachTo: document.body,
     props: {
       sources: ["mic", "system"],
       locale: "zh-CN",
-      speakersAvailable: true,
+      engine,
+      signedIn: engine === "octavo",
+      canSignIn: true,
       continues,
       translateTo,
     },
@@ -56,9 +62,9 @@ describe("LiveContextSetup", () => {
   });
 
   it("drops Start to its icon when its label does not fit, keeping its name", async () => {
-    // Sources, speakers, translation and language: 4 × 40 (jsdom has no
-    // gap), leaving 80 for "Start", 5 × 8 + 40 for its icon and padding.
-    stubLayout(240);
+    // Sources, translation and options: 3 × 40 (jsdom has no gap), leaving
+    // 80 for "Start", 5 × 8 + 40 for its icon and padding.
+    stubLayout(200);
     const wrapper = mountSetup(false);
     await wrapper.setProps({ locale: "en-US" });
     await flushPromises();
@@ -96,5 +102,39 @@ describe("LiveContextSetup", () => {
     // Traditional Chinese is a different written language.
     await wrapper.setProps({ translateTo: "zh-TW" });
     expect(toggle.attributes("data-same-language")).toBeUndefined();
+    // Octavo recognizes whatever is spoken.
+    await wrapper.setProps({ translateTo: "zh-CN", engine: "octavo" });
+    expect(toggle.attributes("data-same-language")).toBeUndefined();
+  });
+
+  it("chooses who transcribes in the menu, which names it", async () => {
+    const wrapper = mountSetup(false, "en-US", "octavo");
+    expect(wrapper.get("[data-testid=live-context-language]").text()).toBe(
+      "Octavo",
+    );
+    await wrapper.get("[data-testid=live-context-options]").trigger("click");
+    await flushPromises();
+    expect(document.querySelector("[data-testid=live-context-sign-in]")).toBe(
+      null,
+    );
+    document.querySelector<HTMLElement>("[data-engine=device]")?.click();
+    await flushPromises();
+    expect(wrapper.emitted("update:engine")).toEqual([["device"]]);
+  });
+
+  it("offers to sign in for Octavo while nobody is signed in", async () => {
+    const wrapper = mountSetup(false);
+    await wrapper.get("[data-testid=live-context-options]").trigger("click");
+    await flushPromises();
+    expect(
+      document
+        .querySelector("[data-engine=octavo]")
+        ?.hasAttribute("data-disabled"),
+    ).toBe(true);
+    document
+      .querySelector<HTMLElement>("[data-testid=live-context-sign-in]")
+      ?.click();
+    await flushPromises();
+    expect(wrapper.emitted("signIn")).toHaveLength(1);
   });
 });

@@ -364,7 +364,11 @@ function startGuidance(): void {
         class="flex flex-col gap-3 text-sm"
         data-slot="approval-live-context"
       >
-        <p>{{ t("project.approvalRequest.liveContext.intro") }}</p>
+        <p>
+          {{
+            t(`project.approvalRequest.liveContext.intro.${liveCapture.engine}`)
+          }}
+        </p>
         <dl class="flex flex-col gap-2.5">
           <div class="flex flex-col gap-1">
             <dt class="text-xs font-medium text-muted-foreground">
@@ -380,7 +384,10 @@ function startGuidance(): void {
               }}
             </dd>
           </div>
-          <div class="flex flex-col gap-1">
+          <div
+            v-if="liveCapture.engine === 'device'"
+            class="flex flex-col gap-1"
+          >
             <dt class="text-xs font-medium text-muted-foreground">
               {{ t("project.workbench.liveContext.language") }}
             </dt>
@@ -390,15 +397,11 @@ function startGuidance(): void {
           </div>
           <div class="flex flex-col gap-1">
             <dt class="text-xs font-medium text-muted-foreground">
-              {{ t("project.workbench.liveContext.speakers.identify") }}
+              {{ t("project.workbench.liveContext.engine.label") }}
             </dt>
-            <dd>
+            <dd data-slot="approval-live-context-engine">
               {{
-                t(
-                  liveCapture.speakers
-                    ? "project.approvalRequest.liveContext.speakersOn"
-                    : "project.approvalRequest.liveContext.speakersOff",
-                )
+                t(`project.workbench.liveContext.engine.${liveCapture.engine}`)
               }}
             </dd>
           </div>

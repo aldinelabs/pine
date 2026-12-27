@@ -5,6 +5,7 @@ import type { Readable, Writable } from "node:stream";
 import {
   LIVE_CONTEXT_LOCALES,
   LIVE_CONTEXT_SOURCES,
+  type LiveContextEngine,
   type LiveContextError,
   type LiveContextEvent,
   type LiveContextLevels,
@@ -20,7 +21,6 @@ import {
   type LiveContextTranslationError,
   type LiveContextTranslationRequest,
   type LiveContextTranslations,
-  type LiveContextTurn,
   type LiveContextUnavailableReason,
   sameWrittenLanguage,
 } from "../shared/liveContext";
@@ -33,19 +33,22 @@ import {
   emptySpeakers,
   isSpeakerKey,
   mergeSpeakers,
+  parseSpeakerKey,
   parseTurns,
   renameSpeaker,
+  speakerKey,
 } from "../shared/liveContextSpeakers";
 import type {
   LiveContextAgentSource,
   LiveContextCaptureSettings,
 } from "../shared/liveContextAgent";
+import { isEchoOf } from "./liveContextEcho";
+import type { OpenTranscription } from "./liveContextSocket";
 import {
-  SpeakerSession,
-  type SourcedLabel,
-  type SpeakerRecord,
-} from "./liveContextDiarizer";
-import type { SpeakerModelPaths } from "./liveContextSpeakerModels";
+  LiveContextStream,
+  type Span,
+  type StreamState,
+} from "./liveContextStream";
 import {
   LiveTranslator,
   type LiveTranslatedSegment,
@@ -73,13 +76,8 @@ export interface LiveContextServiceOptions {
   volatileIntervalMs?: number;
   /** How long `stop` waits for the helper to flush before killing it. */
   stopTimeoutMs?: number;
-  /** Speaker labels; without it they are unavailable. */
-  speakers?: {
-    /** The library and the models ship with this build. */
-    available(): boolean;
-    /** The bundled models' paths. */
-    models(): SpeakerModelPaths;
-  };
+  /** Octavo's live transcription; undefined while nobody is signed in. */
+  octavo?(): OpenTranscription | undefined;
   /** Translation with the live translation model; without it, none. */
   translate?(request: LiveTranslationRequest): Promise<LiveTranslationResult>;
   translationTiming?: Partial<LiveTranslatorTiming>;
@@ -90,6 +88,8 @@ export const LIVE_TRANSLATION_BACKFILL = 20;
 
 const SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const TRANSCRIPT_VERSION = 1;
+/** Both sides of an echo are final within this. */
+const ECHO_KEPT_MS = 90_000;
 
 /**
  * The session's transcript: final segments only, text only (never audio),
@@ -104,10 +104,8 @@ export function liveTranscriptPath(
 }
 
 /**
- * What the session's speaker labels were made from: analysis windows,
- * voice embeddings (192 numbers derived from speech, never audio, about
- * 1 MB an hour) and the final pass's result, so a later capture keeps the
- * same speakers and the labels can be recomputed. Deleted with the session.
+ * Voice measurements that earlier versions kept beside the transcript.
+ * Nothing reads them any more; they go with the session.
  */
 export function liveSpeakersPath(
   projectRoot: string,
@@ -250,6 +248,12 @@ export function readTranscript(text: string): LiveContextTranscript {
         }
         continue;
       }
+      case "echo": {
+        const segment =
+          typeof value.id === "string" ? byId.get(value.id) : undefined;
+        if (segment) segment.echo = true;
+        continue;
+      }
       case "speaker-alias":
         if (isSpeakerKey(value.from) && isSpeakerKey(value.into))
           speakers = aliasSpeaker(speakers, value.from, value.into);
@@ -269,40 +273,24 @@ export function readTranscript(text: string): LiveContextTranscript {
   return { segments, speakers };
 }
 
-/** The speaker file's records, oldest first; damaged lines are skipped. */
-export function readSpeakerRecords(text: string): SpeakerRecord[] {
-  const records: SpeakerRecord[] = [];
-  for (const line of text.split("\n")) {
-    if (!line) continue;
-    try {
-      const value = JSON.parse(line) as Record<string, unknown>;
-      if (typeof value.type === "string") records.push(value as SpeakerRecord);
-    } catch {
-      continue;
-    }
-  }
-  return records;
-}
-
-interface PendingLabel {
-  turns: LiveContextTurn[];
-  echo?: boolean;
-}
-
 interface Capture {
   target: LiveContextTarget;
   /** Prefix that keeps segment ids unique across captures of a session. */
   id: string;
   helper: LiveContextHelperProcess;
   exited: Promise<void>;
+  /** The helper exited and Octavo's last words are in. */
+  ended: Promise<void>;
   file: string;
-  /** Final segments written to the transcript (full ids). */
-  saved: Set<string>;
-  /** Labels for segments not final yet (full ids). */
-  pendingTurns: Map<string, PendingLabel>;
-  /** Speaker clustering, when this capture labels speakers. */
-  speakers?: SpeakerSession;
-  speakersFile: string;
+  /** Octavo's transcription of each source; empty when the Mac does it. */
+  streams: Map<LiveContextSource, LiveContextStream>;
+  states: Map<LiveContextSource, StreamState>;
+  /** The highest number a speaker of each source has so far. */
+  speakerCount: Map<LiveContextSource, number>;
+  /** Where the microphone heard the loudspeaker, on the capture's timeline. */
+  echoes: Span[];
+  /** The last minute or so of final text, to find echoes in. */
+  recent: LiveContextSegment[];
   translationsFile: string;
   /** Translating final segments, when the user turned it on. */
   translator?: LiveTranslator;
@@ -316,16 +304,15 @@ interface Capture {
  */
 export class LiveContextService {
   private capture: Capture | undefined;
-  /** Set while speaker labels get ready before the helper starts. */
-  private starting:
-    { target: LiveContextTarget; translation?: string } | undefined;
   private current: LiveContextStatus;
   private writes: Promise<void> = Promise.resolve();
-  private readonly pendingVolatile = new Map<
+  /** Text that may still change, by who heard it. */
+  private readonly drafts = new Map<
     LiveContextSource,
-    LiveContextSegment
+    { octavo: LiveContextSegment[]; device: LiveContextSegment[] }
   >();
-  private volatileTimer: ReturnType<typeof setTimeout> | undefined;
+  private readonly changedDrafts = new Set<LiveContextSource>();
+  private draftTimer: ReturnType<typeof setTimeout> | undefined;
   /** The last capture's settings, which an agent-started one defaults to. */
   private lastSettings: Partial<LiveContextCaptureSettings> = {};
 
@@ -337,10 +324,6 @@ export class LiveContextService {
     return this.options.now?.() ?? Date.now();
   }
 
-  private speakersAvailable(): boolean {
-    return this.options.speakers?.available() ?? false;
-  }
-
   private idleStatus(lastError?: LiveContextError): LiveContextStatus {
     const reason = this.options.unavailableReason();
     return {
@@ -348,7 +331,6 @@ export class LiveContextService {
       ...(reason ? { unavailableReason: reason } : {}),
       state: "idle",
       sources: [],
-      speakersAvailable: this.speakersAvailable(),
       ...(lastError ? { lastError } : {}),
     };
   }
@@ -360,8 +342,7 @@ export class LiveContextService {
 
   status(): LiveContextStatus {
     // Availability can change while idle (e.g. the flag in tests).
-    if (!this.capture && !this.starting)
-      this.current = this.idleStatus(this.current.lastError);
+    if (!this.capture) this.current = this.idleStatus(this.current.lastError);
     return { ...this.current, sources: [...this.current.sources] };
   }
 
@@ -381,92 +362,54 @@ export class LiveContextService {
         return this.resume();
       throw new Error("Live Context is already capturing a conversation.");
     }
-    if (this.starting)
-      throw new Error("Live Context is already capturing a conversation.");
     const target = {
       projectId: request.projectId,
       sessionId: request.sessionId,
     };
     const projectRoot = this.options.projectRoot(request.projectId);
     const file = liveTranscriptPath(projectRoot, request.sessionId);
-    const speakersFile = liveSpeakersPath(projectRoot, request.sessionId);
     await mkdir(path.dirname(file), { recursive: true });
+    const transcript = await this.readTranscriptFile(file);
+    // Another start was quicker.
+    if (this.capture)
+      throw new Error("Live Context is already capturing a conversation.");
     const sources = [...new Set(request.sources)];
-    this.lastSettings = {
-      sources,
-      locale: request.locale,
-      speakers: request.speakers === true,
-    };
+    const octavo =
+      request.engine === "octavo" ? this.options.octavo?.() : undefined;
+    this.lastSettings = { sources, locale: request.locale };
     this.current = {
       available: true,
       state: "preparing",
       ...target,
       sources,
       locale: request.locale,
-      speakersAvailable: this.speakersAvailable(),
+      engine: octavo ? "octavo" : "device",
     };
 
-    // Speaker labels are a bonus: if they cannot start, the capture runs
-    // without them and says so.
-    let speakers: Record<string, unknown> | undefined;
-    let session: SpeakerSession | undefined;
-    let translation = request.translation;
-    if (request.speakers && this.options.speakers && this.speakersAvailable()) {
-      const token: { target: LiveContextTarget; translation?: string } = {
-        target,
-        ...(translation ? { translation } : {}),
-      };
-      this.starting = token;
-      this.options.emit({ kind: "status", status: this.status() });
-      try {
-        const models = this.options.speakers.models();
-        session = await this.loadSpeakerSession(
-          file,
-          speakersFile,
-          request.expectedSpeakers,
-        );
-        speakers = {
-          segmentation: models.segmentation,
-          embedding: models.embedding,
-        };
-      } catch (error) {
-        // The technical detail is for the log; the notice says it plainly.
-        console.warn("Live Context speaker labels are off.", error);
-        this.current.lastError = {
-          code: "speakers_unavailable",
-          message: error instanceof Error ? error.message : String(error),
-        };
-        session = undefined;
-      }
-      // Stopped meanwhile.
-      if (this.starting !== token) return this.status();
-      this.starting = undefined;
-      // Turned on or off meanwhile.
-      translation = token.translation;
-    }
-
     const helper = this.options.spawnHelper();
-    const exited = new Promise<void>((resolve) => {
-      helper.once("exit", (code) => {
-        this.helperExited(helper, code);
-        resolve();
-      });
+    const exited = new Promise<number | null>((resolve) => {
+      helper.once("exit", resolve);
     });
     const capture: Capture = {
       target,
       id: this.now().toString(36),
       helper,
-      exited,
+      exited: exited.then(() => undefined),
+      ended: exited.then((code) => this.helperExited(helper, code)),
       file,
-      saved: new Set(),
-      pendingTurns: new Map(),
-      speakersFile,
+      streams: new Map(),
+      states: new Map(),
+      speakerCount: highestSpeakers(transcript.segments),
+      echoes: [],
+      recent: [],
       translationsFile: liveTranslationsPath(projectRoot, request.sessionId),
-      ...(session && speakers ? { speakers: session } : {}),
     };
+    if (octavo)
+      for (const source of sources)
+        capture.streams.set(source, this.createStream(capture, source, octavo));
+    this.drafts.clear();
+    this.changedDrafts.clear();
     this.capture = capture;
-    if (capture.speakers)
-      this.appendSpeakerRecords(capture, [capture.speakers.beginCapture()]);
     createInterface({ input: helper.stdout }).on("line", (line) =>
       this.handleLine(capture, line),
     );
@@ -474,13 +417,15 @@ export class LiveContextService {
     helper.stderr.on("data", () => undefined);
     helper.stdin.on("error", () => undefined);
 
-    if (translation) this.startTranslation(capture, translation);
+    if (request.translation)
+      this.startTranslation(capture, request.translation);
     this.options.emit({ kind: "status", status: this.status() });
     this.send({
       type: "start",
       sources,
       locale: request.locale,
-      ...(speakers ? { speakers } : {}),
+      ...(octavo ? { audio: true } : {}),
+      ...(sources.length > 1 ? { echo: true } : {}),
     });
     return this.status();
   }
@@ -495,18 +440,16 @@ export class LiveContextService {
     return Promise.resolve(this.status());
   }
 
-  /** Stops and waits for the helper to flush its last segments. */
+  /** Stops and waits for the last words. */
   async stop(): Promise<LiveContextStatus> {
-    if (!this.capture && this.starting) {
-      this.starting = undefined;
-      this.current = this.idleStatus(this.current.lastError);
-      this.options.emit({ kind: "status", status: this.status() });
-      return this.status();
-    }
     const capture = this.capture;
     if (!capture) return this.status();
     // What is still waiting stays untranslated.
     this.stopTranslation(capture);
+    if (this.current.state === "stopping") {
+      await capture.ended;
+      return this.status();
+    }
     this.update({ state: "stopping" });
     this.send({ type: "stop" });
     capture.helper.stdin.end();
@@ -515,7 +458,7 @@ export class LiveContextService {
     );
     if ((await Promise.race([capture.exited, timeout])) === "timeout")
       capture.helper.kill();
-    await capture.exited;
+    await capture.ended;
     await this.writes;
     return this.status();
   }
@@ -552,11 +495,6 @@ export class LiveContextService {
    * choice for the next capture itself.
    */
   setTranslation(request: LiveContextTranslationRequest): LiveContextStatus {
-    if (this.starting?.target.sessionId === request.sessionId) {
-      if (request.language) this.starting.translation = request.language;
-      else delete this.starting.translation;
-      return this.status();
-    }
     const capture = this.capture;
     if (capture?.target.sessionId !== request.sessionId) return this.status();
     if (capture.translator?.language === request.language) return this.status();
@@ -568,7 +506,9 @@ export class LiveContextService {
 
   private startTranslation(capture: Capture, language: string): void {
     const { options } = this;
-    const sourceLanguage = this.current.locale;
+    // Octavo recognizes the language, whichever is spoken.
+    const sourceLanguage =
+      this.current.engine === "octavo" ? undefined : this.current.locale;
     // Nothing to translate into the language already spoken.
     if (
       !options.translate ||
@@ -584,8 +524,13 @@ export class LiveContextService {
       ...(this.options.translationTiming
         ? { timing: this.options.translationTiming }
         : {}),
-      translated: (segments) => {
+      translated: (all) => {
         if (capture.translator !== translator) return;
+        // Said in that language already.
+        const segments = all.filter(
+          ({ text, translation }) => text.trim() !== translation.trim(),
+        );
+        if (!segments.length) return;
         this.saveTranslations(capture, language, segments);
         this.options.emit({
           kind: "translation",
@@ -685,6 +630,14 @@ export class LiveContextService {
   async agentSource(
     target: LiveContextTarget,
   ): Promise<LiveContextAgentSource> {
+    // What is being said now is not in the file.
+    const drafts =
+      this.capture?.target.sessionId === target.sessionId
+        ? [...this.drafts.values()].flatMap(({ octavo, device }) => [
+            ...octavo,
+            ...device,
+          ])
+        : [];
     const transcript = await this.transcript(target);
     const status = this.status();
     const here =
@@ -694,7 +647,12 @@ export class LiveContextService {
     return {
       transcript,
       ...(here
-        ? { capture: { state: status.state, sources: [...status.sources] } }
+        ? {
+            capture: { state: status.state, sources: [...status.sources] },
+            drafts: drafts.filter(
+              ({ id }) => !transcript.segments.some((each) => each.id === id),
+            ),
+          }
         : {}),
       now: this.now(),
     };
@@ -707,10 +665,7 @@ export class LiveContextService {
   async deleteTranscript(
     target: LiveContextTarget,
   ): Promise<LiveContextStatus> {
-    const capturing =
-      this.capture?.target.sessionId === target.sessionId ||
-      this.starting?.target.sessionId === target.sessionId;
-    if (capturing) await this.stop();
+    if (this.capture?.target.sessionId === target.sessionId) await this.stop();
     await this.writes;
     await deleteLiveTranscript(
       this.options.projectRoot(target.projectId),
@@ -746,11 +701,7 @@ export class LiveContextService {
     return this.changeSpeakers(
       request,
       { type: "speaker-merge", from: request.from, into: request.into },
-      (speakers) => {
-        if (this.capture?.target.sessionId === request.sessionId)
-          this.capture.speakers?.userMerged(request.from, request.into);
-        return mergeSpeakers(speakers, request.from, request.into);
-      },
+      (speakers) => mergeSpeakers(speakers, request.from, request.into),
     );
   }
 
@@ -784,120 +735,65 @@ export class LiveContextService {
     return result;
   }
 
-  /**
-   * The session's speakers so far, replayed from its speaker file, with
-   * what the transcript already shows as the starting point.
-   */
-  private async loadSpeakerSession(
-    file: string,
-    speakersFile: string,
-    expectedSpeakers?: number,
-  ): Promise<SpeakerSession> {
-    const session = new SpeakerSession(
-      expectedSpeakers ? { expectedSpeakers } : {},
-    );
-    let text = "";
-    try {
-      text = await readFile(speakersFile, "utf8");
-    } catch {
-      // A first capture with speakers.
-    }
-    session.replay(readSpeakerRecords(text));
-    const transcript = await this.readTranscriptFile(file);
-    for (const segment of transcript.segments)
-      if (segment.turns)
-        session.setEmitted(segment.source, segment.id, {
-          turns: segment.turns,
-          ...(segment.echo ? { echo: true } : {}),
-        });
-    for (const [from, into] of Object.entries(transcript.speakers.merges))
-      if (into) session.userMerged(from, into);
-    return session;
-  }
-
-  private appendSpeakerRecords(
+  /** Octavo's transcription of one source, for as long as the capture. */
+  private createStream(
     capture: Capture,
-    records: readonly SpeakerRecord[],
-  ): void {
-    if (!records.length) return;
-    const text = records
-      .map(
-        (record) => `${JSON.stringify({ v: TRANSCRIPT_VERSION, ...record })}\n`,
-      )
-      .join("");
-    this.writes = this.writes
-      .then(() => appendFile(capture.speakersFile, text))
-      .catch((error: unknown) =>
-        console.error("Failed to save Live Context speakers.", error),
-      );
-  }
-
-  /** A measurement from the helper: store it, then show changed labels. */
-  private handleSpeakerEvent(
-    capture: Capture,
-    event: Record<string, unknown>,
-    segmentId?: string,
-  ): void {
-    const session = capture.speakers;
-    if (!session) return;
-    const { record, labels, aliases } = session.handle(event, segmentId);
-    if (record) this.appendSpeakerRecords(capture, [record]);
-    this.applyLabels(capture, labels);
-    for (const [from, into] of aliases)
-      void this.changeSpeakers(
-        capture.target,
-        { type: "speaker-alias", from, into },
-        (speakers) =>
-          isSpeakerKey(from) && isSpeakerKey(into)
-            ? aliasSpeaker(speakers, from, into)
-            : speakers,
-      ).catch((error: unknown) =>
-        console.error("Failed to save a Live Context speaker alias.", error),
-      );
-  }
-
-  private applyLabels(capture: Capture, labels: readonly SourcedLabel[]): void {
-    for (const { id, turns, echo } of labels) {
-      this.options.emit({
-        kind: "turns",
-        sessionId: capture.target.sessionId,
-        segmentId: id,
-        turns,
-        ...(echo ? { echo: true } : {}),
-      });
-      if (!capture.saved.has(id)) {
-        capture.pendingTurns.set(id, {
-          turns,
-          ...(echo ? { echo: true } : {}),
+    source: LiveContextSource,
+    open: OpenTranscription,
+  ): LiveContextStream {
+    const isCurrent = () => this.capture === capture;
+    return new LiveContextStream({
+      source,
+      idPrefix: `${capture.id}-${source}`,
+      open,
+      now: () => this.now() - (this.current.startedAt ?? this.now()),
+      startedAt: () => this.current.startedAt ?? this.now(),
+      newSpeaker: () => {
+        const number = (capture.speakerCount.get(source) ?? 0) + 1;
+        capture.speakerCount.set(source, number);
+        return speakerKey(source, number);
+      },
+      ...(source === "mic" ? { echoes: () => capture.echoes } : {}),
+      text: (finals, drafts) => {
+        if (isCurrent())
+          this.handleText(capture, source, "octavo", finals, drafts);
+      },
+      sameSpeaker: (from, into) => {
+        void this.changeSpeakers(
+          capture.target,
+          { type: "speaker-alias", from, into },
+          (speakers) => aliasSpeaker(speakers, from, into),
+        ).catch((error: unknown) =>
+          console.error("Failed to save a Live Context speaker alias.", error),
+        );
+      },
+      state: (state) => {
+        capture.states.set(source, state);
+        if (!isCurrent()) return;
+        const states = [...capture.states.values()];
+        this.update({
+          connecting: states.includes("connecting") || undefined,
+          ...(states.includes("local") ? {} : { fallback: undefined }),
         });
-        continue;
-      }
-      this.append(capture, {
-        type: "turns",
-        id,
-        turns,
-        ...(echo ? { echo: true } : {}),
-      });
-    }
-  }
-
-  /**
-   * The capture ended: the final pass over the session's embeddings, with
-   * the user's renames and merges as hard constraints.
-   */
-  private finishSpeakers(capture: Capture): void {
-    const session = capture.speakers;
-    if (!session) return;
-    this.writes = this.writes
-      .then(async () => {
-        const { speakers } = await this.readTranscriptFile(capture.file);
-        const { labels, records } = session.finish(speakers);
-        this.applyLabels(capture, labels);
-        this.appendSpeakerRecords(capture, records);
-      })
-      .catch((error: unknown) =>
-        console.error("Failed to finish Live Context speakers.", error),
-      );
+      },
+      localNeeded: (from, reason, resetsAt) => {
+        if (!isCurrent()) return;
+        this.update({
+          fallback: { reason, ...(resetsAt ? { resetsAt } : {}) },
+        });
+        // Another reason, but it transcribes already.
+        if (capture.states.get(source) === "local") return;
+        this.send({
+          type: "transcribe",
+          source,
+          locale: this.current.locale,
+          from: Math.round(from),
+        });
+      },
+      localEnded: () => {
+        if (isCurrent()) this.send({ type: "transcribe", source, stop: true });
+      },
+    });
   }
 
   /** Quitting: no flush, the helper must not outlive Pine. */
@@ -905,6 +801,7 @@ export class LiveContextService {
     const capture = this.capture;
     if (!capture) return;
     capture.translator?.cancel();
+    for (const stream of capture.streams.values()) stream.dispose();
     capture.helper.stdin.end();
     capture.helper.kill();
   }
@@ -915,16 +812,23 @@ export class LiveContextService {
     helper.stdin.write(`${JSON.stringify(command)}\n`);
   }
 
-  private helperExited(
+  private async helperExited(
     helper: LiveContextHelperProcess,
     code: number | null,
-  ): void {
-    if (this.capture?.helper !== helper) return;
-    this.stopTranslation(this.capture);
-    this.flushVolatile();
-    this.finishSpeakers(this.capture);
+  ): Promise<void> {
+    const capture = this.capture;
+    if (capture?.helper !== helper) return;
     const unexpected = this.current.state !== "stopping" && code !== 0;
+    this.stopTranslation(capture);
+    if (capture.streams.size) {
+      if (this.current.state !== "stopping") this.update({ state: "stopping" });
+      await Promise.all(
+        [...capture.streams.values()].map((stream) => stream.stop()),
+      );
+    }
+    this.flushDrafts();
     this.capture = undefined;
+    this.drafts.clear();
     this.current = this.idleStatus(
       unexpected
         ? {
@@ -946,7 +850,7 @@ export class LiveContextService {
     if (this.capture !== capture) return;
     switch (event.type) {
       case "status":
-        this.handleStatus(event);
+        this.handleStatus(capture, event);
         return;
       case "error":
         this.update({
@@ -958,16 +862,27 @@ export class LiveContextService {
         });
         return;
       case "segment":
-        // Labels first, so a final segment is saved with them.
-        if (typeof event.id === "string")
-          this.handleSpeakerEvent(capture, event, `${capture.id}-${event.id}`);
         this.handleSegment(capture, event);
         return;
-      case "window":
-      case "embedding":
+      case "audio":
+        if (
+          isSource(event.source) &&
+          typeof event.t === "number" &&
+          typeof event.pcm === "string"
+        )
+          capture.streams
+            .get(event.source)
+            ?.push(event.t, Buffer.from(event.pcm, "base64"));
+        return;
       case "echo":
-      case "device":
-        this.handleSpeakerEvent(capture, event);
+        if (typeof event.t0 === "number" && typeof event.t1 === "number") {
+          const oldest = event.t1 - ECHO_KEPT_MS;
+          capture.echoes = [
+            ...capture.echoes.filter(({ end }) => end > oldest),
+            { start: event.t0, end: event.t1 },
+          ];
+          this.findEchoes(capture);
+        }
         return;
       case "level": {
         // Only for the waveform: broadcast as it comes, never saved.
@@ -980,21 +895,12 @@ export class LiveContextService {
         // The helper judged a long stretch of speech to be in another of
         // the languages Pine captures.
         if (
+          this.current.engine !== "octavo" &&
           isLiveContextLocale(event.locale) &&
           event.locale !== this.current.locale &&
           !this.current.suggestedLocale
         )
           this.update({ suggestedLocale: event.locale });
-        return;
-      case "speakers-state":
-        this.update({
-          speakersDegraded:
-            event.level === 4
-              ? "paused"
-              : typeof event.level === "number" && event.level > 0
-                ? "reduced"
-                : undefined,
-        });
         return;
       default:
         return;
@@ -1014,12 +920,14 @@ export class LiveContextService {
       );
   }
 
-  private handleStatus(event: Record<string, unknown>): void {
+  private handleStatus(capture: Capture, event: Record<string, unknown>): void {
     switch (event.state) {
       case "preparing":
         this.update({ state: "preparing" });
         return;
       case "downloading":
+        // The Mac gets ready to transcribe for Octavo; it listens already.
+        if (this.current.state === "listening") return;
         this.update({
           state: "downloading",
           download: "speech",
@@ -1035,17 +943,19 @@ export class LiveContextService {
           state: "listening",
           downloadProgress: undefined,
           download: undefined,
-          speakers: event.speakers === true,
           sources,
           ...(typeof event.startedAt === "number"
             ? { startedAt: event.startedAt }
             : {}),
           ...(typeof event.locale === "string" ? { locale: event.locale } : {}),
         });
+        for (const [source, stream] of capture.streams)
+          if (sources.includes(source)) stream.start();
         return;
       }
       case "paused":
-        this.flushVolatile();
+        for (const stream of capture.streams.values()) stream.pause();
+        this.flushDrafts();
         this.update({ state: "paused" });
         return;
       case "silent":
@@ -1079,54 +989,144 @@ export class LiveContextService {
       text: event.text,
       final: event.final === true,
     };
+    if (!segment.final) {
+      const drafts = this.drafts.get(segment.source);
+      this.handleText(
+        capture,
+        segment.source,
+        "device",
+        [],
+        [
+          ...(drafts?.device ?? []).filter(({ id }) => id !== segment.id),
+          segment,
+        ],
+      );
+      return;
+    }
+    this.handleText(
+      capture,
+      segment.source,
+      "device",
+      [segment],
+      (this.drafts.get(segment.source)?.device ?? []).filter(
+        ({ id }) => id !== segment.id,
+      ),
+    );
+  }
+
+  /** New final text of a source, and all of it that may still change. */
+  private handleText(
+    capture: Capture,
+    source: LiveContextSource,
+    engine: LiveContextEngine,
+    finals: readonly LiveContextSegment[],
+    drafts: LiveContextSegment[],
+  ): void {
+    const current = this.drafts.get(source) ?? { octavo: [], device: [] };
+    if (!finals.length && !drafts.length && !current[engine].length) return;
+    this.drafts.set(source, { ...current, [engine]: drafts });
+    this.changedDrafts.add(source);
     if (
-      segment.source === "system" &&
-      segment.text &&
-      this.current.systemSilent
+      source === "system" &&
+      this.current.systemSilent &&
+      (finals.some(({ text }) => text) || drafts.some(({ text }) => text))
     )
       this.update({ systemSilent: false });
-    const sessionId = capture.target.sessionId;
-    const label = capture.pendingTurns.get(segment.id);
-    if (label) {
-      segment.turns = label.turns;
-      if (label.echo) segment.echo = true;
-    }
-    if (!segment.final) {
-      this.pendingVolatile.set(segment.source, segment);
-      this.volatileTimer ??= setTimeout(
-        () => this.flushVolatile(),
+    if (!finals.length) {
+      this.draftTimer ??= setTimeout(
+        () => this.flushDrafts(),
         this.options.volatileIntervalMs ?? 150,
       );
       return;
     }
-    if (this.pendingVolatile.get(segment.source)?.id === segment.id)
-      this.pendingVolatile.delete(segment.source);
-    capture.pendingTurns.delete(segment.id);
-    this.options.emit({ kind: "segment", sessionId, segment });
-    if (!segment.text) return;
-    capture.saved.add(segment.id);
+    const spoken = finals.filter(({ text }) => text);
+    this.emitText(source, spoken);
     // Only final text is translated, after it is saved.
-    capture.translator?.add([segment]);
-    this.append(capture, {
-      id: segment.id,
-      source: segment.source,
-      start: segment.start,
-      end: segment.end,
-      text: segment.text,
-      ...(label ? { turns: label.turns } : {}),
-      ...(label?.echo ? { echo: true } : {}),
+    capture.translator?.add(spoken);
+    for (const { id, start, end, text, turns, echo } of spoken)
+      this.append(capture, {
+        id,
+        source,
+        start,
+        end,
+        text,
+        ...(turns ? { turns } : {}),
+        ...(echo ? { echo: true } : {}),
+      });
+    if (this.current.sources.length < 2) return;
+    const latest = Math.max(...finals.map(({ end }) => end));
+    capture.recent = [
+      ...capture.recent.filter(({ end }) => end > latest - ECHO_KEPT_MS),
+      ...spoken,
+    ];
+    this.findEchoes(capture);
+  }
+
+  /**
+   * Mic text that is the loudspeaker's: by its sound, or because the system
+   * audio says the same at that moment, which may be known only later.
+   */
+  private findEchoes(capture: Capture): void {
+    const startedAt = this.current.startedAt ?? 0;
+    const system = capture.recent.filter(({ source }) => source === "system");
+    const found = capture.recent.filter(
+      (segment) =>
+        segment.source === "mic" &&
+        !segment.echo &&
+        isEchoOf(segment, system, capture.echoes, startedAt),
+    );
+    if (!found.length) return;
+    for (const segment of found) {
+      segment.echo = true;
+      this.append(capture, { type: "echo", id: segment.id });
+    }
+    this.options.emit({
+      kind: "echo",
+      sessionId: capture.target.sessionId,
+      segmentIds: found.map(({ id }) => id),
     });
   }
 
-  private flushVolatile(): void {
-    if (this.volatileTimer) clearTimeout(this.volatileTimer);
-    this.volatileTimer = undefined;
+  private emitText(
+    source: LiveContextSource,
+    finals: LiveContextSegment[],
+  ): void {
     const sessionId = this.capture?.target.sessionId;
-    if (sessionId)
-      for (const segment of this.pendingVolatile.values())
-        this.options.emit({ kind: "segment", sessionId, segment });
-    this.pendingVolatile.clear();
+    this.changedDrafts.delete(source);
+    if (!sessionId) return;
+    const { octavo, device } = this.drafts.get(source) ?? {
+      octavo: [],
+      device: [],
+    };
+    this.options.emit({
+      kind: "text",
+      sessionId,
+      source,
+      finals: finals.map((segment) => ({ ...segment })),
+      drafts: [...octavo, ...device],
+    });
   }
+
+  private flushDrafts(): void {
+    if (this.draftTimer) clearTimeout(this.draftTimer);
+    this.draftTimer = undefined;
+    for (const source of [...this.changedDrafts]) this.emitText(source, []);
+  }
+}
+
+/** The highest speaker number of each source in a transcript. */
+function highestSpeakers(
+  segments: readonly LiveContextSegment[],
+): Map<LiveContextSource, number> {
+  const highest = new Map<LiveContextSource, number>();
+  for (const segment of segments)
+    for (const { speaker, overlap } of segment.turns ?? [])
+      for (const key of [speaker, overlap]) {
+        if (!key) continue;
+        const { source, speaker: number } = parseSpeakerKey(key);
+        highest.set(source, Math.max(highest.get(source) ?? 0, number));
+      }
+  return highest;
 }
 
 function clampLevel(value: unknown): number {

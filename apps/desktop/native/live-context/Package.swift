@@ -8,11 +8,7 @@ let package = Package(
   name: "pine-live-context",
   platforms: [.macOS("26.0")],
   targets: [
-    // Opens sherpa-onnx with dlopen for optional speaker diarization; the
-    // helper never links it.
-    .target(name: "CSherpaOnnx", path: "CSherpaOnnx"),
-    .executableTarget(
-      name: "pine-live-context", dependencies: ["CSherpaOnnx"], path: "Sources"),
+    .executableTarget(name: "pine-live-context", path: "Sources"),
     // `swift test` from this folder; not part of the app build.
     .testTarget(
       name: "pine-live-context-tests", dependencies: ["pine-live-context"], path: "__tests__"),

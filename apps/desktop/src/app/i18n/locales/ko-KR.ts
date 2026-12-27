@@ -331,6 +331,7 @@ export default {
         decisions: "Decisions",
         search: "웹 검색",
         extract: "웹페이지 읽기",
+        transcription: "실시간 받아쓰기",
         other: "기타",
       },
       pageDone: "로그인되었습니다",
@@ -1543,12 +1544,37 @@ export default {
           preparing: "준비 중…",
           downloading: "음성 모델 다운로드 중…",
           listening: "듣는 중",
+          connecting: "연결 중…",
           paused: "일시정지됨",
           stopping: "중지하는 중…",
         },
+        engine: {
+          label: "기록 방식",
+          octavo: "Octavo",
+          octavoNote: "화자를 구분하고 언어를 자동으로 인식",
+          device: "이 Mac에서",
+          deviceNote: "무료이며 오프라인에서도 작동",
+          signIn: "로그인하여 Octavo 사용",
+          fallbackLanguage: "이 Mac이 대신 기록할 때의 언어",
+        },
+        fallback: {
+          title: "지금은 이 Mac이 기록하고 있습니다",
+          usage_limit:
+            "Octavo 사용량을 모두 썼습니다. 당분간 화자를 구분하지 않습니다.",
+          usage_limit_until:
+            "Octavo 사용량을 모두 썼습니다. {time}에 다시 채워지며, 그때까지 화자를 구분하지 않습니다.",
+          plan_closed:
+            "현재 요금제로는 Octavo를 사용할 수 없습니다. 당분간 화자를 구분하지 않습니다.",
+          account:
+            "이 계정으로는 Octavo를 사용할 수 없습니다. 당분간 화자를 구분하지 않습니다.",
+          signed_out:
+            "Aldine Account에서 로그아웃되었습니다. 당분간 화자를 구분하지 않습니다.",
+          unreachable:
+            "Octavo에 연결할 수 없습니다. Pine이 계속 시도하며 연결되면 자동으로 돌아갑니다.",
+          unavailable:
+            "지금은 Octavo로 기록할 수 없습니다. 당분간 화자를 구분하지 않습니다.",
+        },
         speakers: {
-          identify: "화자 구분",
-          note: "이 Mac에서 실행됩니다. 라벨은 몇 초 늦게 표시되며 틀릴 수 있습니다.",
           numbered: "화자 {n}",
           rename: "이름 변경",
           mergeInto: "병합 대상",
@@ -1559,20 +1585,16 @@ export default {
           nameOf: "{name}의 이름",
           segments: "{n}개 구간 | {n}개 구간",
           mergeLabel: "{name}을(를) 병합할 대상",
-          failedTitle: "이번 기록에서는 화자 구분이 꺼져 있습니다",
-          failedDescription: "기록은 라벨 없이 계속됩니다.",
           unknown: "아직 누구인지 알 수 없음",
           echo: "시스템 오디오의 에코",
-          degraded: {
-            reduced:
-              "전력을 아끼거나 처리 지연을 막기 위해 화자 구분을 간소화했습니다. 정확도가 낮아질 수 있습니다.",
-            paused:
-              "전력을 아끼거나 처리 지연을 막기 위해 화자 구분을 일시 중지했습니다. 자동으로 다시 시작됩니다.",
-          },
         },
         elsewhere: "다른 대화에서 실시간 컨텍스트를 기록하고 있습니다.",
-        empty:
-          "이 Mac에서 회의나 수업을 받아 적어 이 대화에 사용합니다. 오디오는 저장하지 않습니다.",
+        empty: {
+          octavo:
+            "회의나 수업을 받아 적고 화자를 구분해 이 대화에 사용합니다. 오디오는 기록을 위해 Octavo로 전송되며 저장되지 않습니다.",
+          device:
+            "이 Mac에서 회의나 수업을 받아 적어 이 대화에 사용합니다. 오디오는 저장하지 않습니다.",
+        },
         systemSilent: {
           title: "아직 시스템 오디오가 없음",
           description:
@@ -2220,10 +2242,12 @@ export default {
       },
       liveContext: {
         title: "Pine이 이 대화에서 실시간 컨텍스트를 시작하려고 합니다.",
-        intro:
-          "이 Mac에서 들리는 내용을 기록하며, 에이전트가 그 기록을 읽을 수 있습니다. 오디오는 저장되지 않습니다.",
-        speakersOn: "켬",
-        speakersOff: "끔",
+        intro: {
+          octavo:
+            "들리는 내용을 Octavo로 보내 기록하며, 에이전트가 그 기록을 읽을 수 있습니다. 오디오는 저장되지 않습니다.",
+          device:
+            "이 Mac에서 들리는 내용을 기록하며, 에이전트가 그 기록을 읽을 수 있습니다. 오디오는 저장되지 않습니다.",
+        },
         note: "실시간 컨텍스트 카드에서 언제든지 일시 정지하거나 중지할 수 있습니다.",
       },
       detailsReviewerNotes: "검토 메모",

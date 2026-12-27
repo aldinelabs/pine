@@ -338,6 +338,7 @@ export default {
         decisions: "Decisions",
         search: "Websuche",
         extract: "Lesen von Webseiten",
+        transcription: "Live-Transkription",
         other: "Sonstiges",
       },
       pageDone: "Du bist angemeldet",
@@ -1586,12 +1587,37 @@ export default {
           preparing: "Wird vorbereitet …",
           downloading: "Sprachmodell wird geladen …",
           listening: "Hört zu",
+          connecting: "Verbindung wird hergestellt …",
           paused: "Pausiert",
           stopping: "Wird beendet …",
         },
+        engine: {
+          label: "Transkribieren mit",
+          octavo: "Octavo",
+          octavoNote: "Unterscheidet Sprecher und erkennt die Sprache",
+          device: "Auf diesem Mac",
+          deviceNote: "Kostenlos, auch offline",
+          signIn: "Für Octavo anmelden",
+          fallbackLanguage: "Sprache, falls dieser Mac übernimmt",
+        },
+        fallback: {
+          title: "Gerade transkribiert dieser Mac",
+          usage_limit:
+            "Deine Octavo-Nutzung ist aufgebraucht. Sprecher werden vorerst nicht unterschieden.",
+          usage_limit_until:
+            "Deine Octavo-Nutzung ist bis {time} aufgebraucht. Sprecher werden so lange nicht unterschieden.",
+          plan_closed:
+            "Dein Tarif umfasst Octavo derzeit nicht. Sprecher werden vorerst nicht unterschieden.",
+          account:
+            "Octavo ist für dein Konto nicht verfügbar. Sprecher werden vorerst nicht unterschieden.",
+          signed_out:
+            "Du bist bei Aldine Account abgemeldet. Sprecher werden vorerst nicht unterschieden.",
+          unreachable:
+            "Octavo ist nicht erreichbar. Pine versucht es weiter und wechselt von selbst zurück.",
+          unavailable:
+            "Octavo kann gerade nicht transkribieren. Sprecher werden vorerst nicht unterschieden.",
+        },
         speakers: {
-          identify: "Sprecher erkennen",
-          note: "Läuft auf diesem Mac. Beschriftungen erscheinen einige Sekunden später und können falsch sein.",
           numbered: "Sprecher {n}",
           rename: "Umbenennen",
           mergeInto: "Zusammenführen mit",
@@ -1602,21 +1628,16 @@ export default {
           nameOf: "Name für {name}",
           segments: "{n} Abschnitt | {n} Abschnitte",
           mergeLabel: "{name} zusammenführen mit",
-          failedTitle: "Sprecherbeschriftungen sind für diese Aufnahme aus",
-          failedDescription: "Die Transkription läuft ohne sie weiter.",
-
           unknown: "Noch unklar, wer spricht",
           echo: "Echo des Systemtons",
-          degraded: {
-            reduced:
-              "Sprecherbeschriftungen laufen reduziert, um Energie zu sparen oder mitzuhalten; sie können ungenauer sein.",
-            paused:
-              "Sprecherbeschriftungen sind pausiert, um Energie zu sparen oder mitzuhalten; sie setzen von selbst wieder ein.",
-          },
         },
         elsewhere: "Eine andere Unterhaltung nimmt gerade Live-Kontext auf.",
-        empty:
-          "Transkribiert ein Meeting oder eine Vorlesung auf diesem Mac für diese Unterhaltung. Audio wird nie gespeichert.",
+        empty: {
+          octavo:
+            "Transkribiert ein Meeting oder eine Vorlesung für diese Unterhaltung und unterscheidet die Sprecher. Das Audio geht zum Transkribieren an Octavo und wird nie gespeichert.",
+          device:
+            "Transkribiert ein Meeting oder eine Vorlesung auf diesem Mac für diese Unterhaltung. Audio wird nie gespeichert.",
+        },
         systemSilent: {
           title: "Noch kein Systemaudio",
           description:
@@ -2286,10 +2307,12 @@ export default {
       },
       liveContext: {
         title: "Pine möchte in diesem Gespräch den Live-Kontext starten.",
-        intro:
-          "Er transkribiert, was dieser Mac hört, und der Agent kann das Transkript lesen. Audio wird nie gespeichert.",
-        speakersOn: "Ein",
-        speakersOff: "Aus",
+        intro: {
+          octavo:
+            "Er sendet, was er hört, zum Transkribieren an Octavo, und der Agent kann das Transkript lesen. Audio wird nie gespeichert.",
+          device:
+            "Er transkribiert, was dieser Mac hört, und der Agent kann das Transkript lesen. Audio wird nie gespeichert.",
+        },
         note: "Du kannst ihn jederzeit über die Live-Kontext-Karte pausieren oder beenden.",
       },
       detailsReviewerNotes: "Hinweise der Prüfung",

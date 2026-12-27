@@ -13,7 +13,6 @@ const IDLE: LiveContextStatus = {
   available: true,
   state: "idle",
   sources: [],
-  speakersAvailable: true,
 };
 
 /** A Live Context that walks through the given statuses as it is asked. */
@@ -42,7 +41,11 @@ function fakeService(
   return service as typeof service & LiveContextService;
 }
 
-const options = { uiLocale: () => "de", sleep: () => Promise.resolve() };
+const options = {
+  uiLocale: () => "de",
+  engine: () => "device" as const,
+  sleep: () => Promise.resolve(),
+};
 
 function capturing(extra: Partial<LiveContextStatus> = {}): LiveContextStatus {
   return {
@@ -51,7 +54,7 @@ function capturing(extra: Partial<LiveContextStatus> = {}): LiveContextStatus {
     ...HERE,
     sources: ["mic"],
     locale: "en-US",
-    speakers: false,
+    engine: "device",
     ...extra,
   };
 }
@@ -70,7 +73,7 @@ describe("answerLiveContextCapture", () => {
       settings: {
         sources: ["mic", "system"],
         locale: "de-DE",
-        speakers: false,
+        engine: "device",
       },
     });
     expect(
@@ -78,32 +81,30 @@ describe("answerLiveContextCapture", () => {
         fakeService([IDLE], {
           sources: ["system"],
           locale: "ja-JP",
-          speakers: true,
         }),
         HERE,
         { op: "plan-start" },
-        options,
+        { ...options, engine: () => "octavo" },
       ),
     ).toEqual({
       outcome: "ready",
-      settings: { sources: ["system"], locale: "ja-JP", speakers: true },
+      settings: { sources: ["system"], locale: "ja-JP", engine: "octavo" },
     });
-    // What the agent asked for wins; speaker labels only where supported.
+    // What the agent asked for wins; who transcribes is the user's choice.
     expect(
       await answerLiveContextCapture(
-        fakeService([{ ...IDLE, speakersAvailable: false }]),
+        fakeService([IDLE]),
         HERE,
         {
           op: "plan-start",
           sources: ["mic", "mic"],
           locale: "fr-FR",
-          speakers: true,
         },
         options,
       ),
     ).toEqual({
       outcome: "ready",
-      settings: { sources: ["mic"], locale: "fr-FR", speakers: false },
+      settings: { sources: ["mic"], locale: "fr-FR", engine: "device" },
     });
   });
 
@@ -129,7 +130,7 @@ describe("answerLiveContextCapture", () => {
         HERE,
         {
           op: "start",
-          settings: { sources: ["camera"], locale: "en-US", speakers: false },
+          settings: { sources: ["camera"], locale: "en-US", engine: "device" },
         },
         options,
       ),
@@ -184,7 +185,7 @@ describe("answerLiveContextCapture", () => {
     const settings = {
       sources: ["mic", "system"] as const,
       locale: "zh-CN",
-      speakers: false,
+      engine: "device",
     };
     const result = await answerLiveContextCapture(
       service,
@@ -199,14 +200,14 @@ describe("answerLiveContextCapture", () => {
       ...HERE,
       sources: ["mic", "system"],
       locale: "zh-CN",
-      speakers: false,
+      engine: "device",
     });
     expect(result).toEqual({
       outcome: "status",
       state: "listening",
       sources: ["mic", "system"],
       locale: "zh-CN",
-      speakers: false,
+      engine: "device",
     });
   });
 
@@ -226,7 +227,7 @@ describe("answerLiveContextCapture", () => {
       HERE,
       {
         op: "start",
-        settings: { sources: ["system"], locale: "en-US", speakers: false },
+        settings: { sources: ["system"], locale: "en-US", engine: "device" },
       },
       options,
     );

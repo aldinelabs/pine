@@ -337,6 +337,7 @@ export default {
         decisions: "Decisions",
         search: "ウェブ検索",
         extract: "ウェブページの読み取り",
+        transcription: "ライブ文字起こし",
         other: "その他",
       },
       pageDone: "サインインしました",
@@ -1566,12 +1567,37 @@ export default {
           preparing: "準備中…",
           downloading: "音声モデルをダウンロード中…",
           listening: "聞き取り中",
+          connecting: "接続中…",
           paused: "一時停止中",
           stopping: "停止中…",
         },
+        engine: {
+          label: "文字起こしの方法",
+          octavo: "Octavo",
+          octavoNote: "話者を区別し、言語を自動で認識",
+          device: "この Mac",
+          deviceNote: "無料で、オフラインでも使えます",
+          signIn: "サインインして Octavo を使う",
+          fallbackLanguage: "この Mac に切り替わったときの言語",
+        },
+        fallback: {
+          title: "いまはこの Mac が文字起こししています",
+          usage_limit:
+            "Octavo の利用枠を使い切りました。しばらく話者は区別されません。",
+          usage_limit_until:
+            "Octavo の利用枠を使い切りました。{time} に回復します。それまで話者は区別されません。",
+          plan_closed:
+            "現在のプランでは Octavo を使えません。しばらく話者は区別されません。",
+          account:
+            "このアカウントでは Octavo を使えません。しばらく話者は区別されません。",
+          signed_out:
+            "Aldine Account からサインアウトしています。しばらく話者は区別されません。",
+          unreachable:
+            "Octavo に接続できません。Pine が再試行を続け、つながると自動で戻ります。",
+          unavailable:
+            "Octavo で文字起こしできません。しばらく話者は区別されません。",
+        },
         speakers: {
-          identify: "話者を識別",
-          note: "この Mac 上で動作します。ラベルは数秒遅れて表示され、誤ることもあります。",
           numbered: "話者 {n}",
           rename: "名前を変更",
           mergeInto: "統合先",
@@ -1582,20 +1608,16 @@ export default {
           nameOf: "{name} の名前",
           segments: "{n} 件 | {n} 件",
           mergeLabel: "{name} を統合する先",
-          failedTitle: "今回の記録では話者識別がオフです",
-          failedDescription: "文字起こしはラベルなしで続きます。",
           unknown: "まだ誰か分かりません",
           echo: "システム音声のエコー",
-          degraded: {
-            reduced:
-              "電力の節約または処理の遅れを防ぐため、話者ラベルを簡易モードで実行しています。精度が下がることがあります。",
-            paused:
-              "電力の節約または処理の遅れを防ぐため、話者ラベルを一時停止しています。自動で再開します。",
-          },
         },
         elsewhere: "別の会話がライブコンテキストを記録しています。",
-        empty:
-          "この Mac で会議や授業を文字起こしし、この会話で使います。音声は保存しません。",
+        empty: {
+          octavo:
+            "会議や授業を文字起こしし、話者を区別して、この会話で使います。音声は文字起こしのため Octavo に送信され、保存されません。",
+          device:
+            "この Mac で会議や授業を文字起こしし、この会話で使います。音声は保存しません。",
+        },
         systemSilent: {
           title: "システムオーディオがまだありません",
           description:
@@ -2248,10 +2270,12 @@ export default {
       },
       liveContext: {
         title: "Pine がこの会話でライブコンテキストを開始しようとしています。",
-        intro:
-          "この Mac で聞こえた内容を文字起こしし、エージェントがその文字起こしを読めるようになります。音声は保存されません。",
-        speakersOn: "オン",
-        speakersOff: "オフ",
+        intro: {
+          octavo:
+            "聞こえた内容を Octavo に送って文字起こしし、エージェントがその文字起こしを読めるようになります。音声は保存されません。",
+          device:
+            "この Mac で聞こえた内容を文字起こしし、エージェントがその文字起こしを読めるようになります。音声は保存されません。",
+        },
         note: "ライブコンテキストのカードからいつでも一時停止・停止できます。",
       },
       detailsReviewerNotes: "レビューのメモ",

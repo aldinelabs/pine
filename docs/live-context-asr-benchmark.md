@@ -2,6 +2,8 @@
 
 日期：2026-11-18。机器：MacBook Pro M5 Pro，48 GB，macOS 27.0.1，插电。目的：给 Live Context（见 `docs/live-context.md`）选默认的本地 ASR 引擎，并确定说话人分离和可选引擎的方向。复现用的脚本在 `apps/desktop/native/live-context/bench/`，数据、模型和结果都留在仓库外的临时目录。
 
+> **2026-12 更新**：实时上下文现在默认由 Octavo 转写，本机的 Apple SpeechTranscriber 是免费、离线的备选，本机说话人识别已移除（见 `docs/live-context.md` §3.3）。下面是当时选本机引擎的评测，关于说话人分离和 sherpa-onnx 的建议不再执行。
+
 ## 结论
 
 > **建议**：macOS 26+ 默认引擎**继续用 Apple SpeechTranscriber**；**sherpa-onnx + SenseVoice-Small** 作为第一个可选引擎（“术语 / 中英混说增强”，同时覆盖 macOS 26 以下和以后的 Windows），复用说话人分离分支已经接入的 sherpa-onnx 运行时；说话人分离下一步对比 **FluidAudio Sortformer**。WhisperKit 只适合会后“高精度重转”，不适合实时默认；WebGPU 路线在 macOS 上不划算，只作为 Windows 的储备。
