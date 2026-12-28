@@ -439,8 +439,8 @@ async function startInFolder(folder: ProjectFolderInput): Promise<void> {
         <div class="relative min-h-0 flex-1 overflow-hidden">
           <Transition
             type="transition"
-            enter-active-class="transition-transform duration-700 ease-in-out-expo motion-reduce:transition-none"
-            leave-active-class="pointer-events-none transition-transform duration-700 ease-in-out-expo motion-reduce:transition-none"
+            enter-active-class="transition-transform duration-500 ease-in-out-expo motion-reduce:transition-none"
+            leave-active-class="pointer-events-none transition-transform duration-500 ease-in-out-expo motion-reduce:transition-none"
             :enter-from-class="
               isTurningBack ? '-translate-x-full' : 'translate-x-full'
             "
