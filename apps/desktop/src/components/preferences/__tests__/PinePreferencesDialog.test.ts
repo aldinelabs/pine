@@ -834,22 +834,23 @@ describe("PinePreferencesDialog", () => {
       approvalSelection: glm,
       promptRewriteSelection: { ...glm, automatic: "octavo" },
     };
-    const summary = (work: string) =>
-      wrapper
-        .get(`#pine-${work}-model-setting`)
-        .element.parentElement?.querySelector('[data-slot="field-description"]')
-        ?.textContent?.trim();
+    const row = (work: string) => {
+      const title = wrapper.get(`#pine-${work}-model-setting`);
+      const badge = title.find('[data-testid="automatic-model"]');
+      const summary = title.element.parentElement?.querySelector(
+        '[data-slot="field-description"]',
+      );
+      return [badge.exists() && badge.text(), summary?.textContent?.trim()];
+    };
 
     useModelsStore(pinia).catalog = catalog;
     await openSection(wrapper, "模型");
     await wrapper.vm.$nextTick();
 
-    expect(summary("utility")).toBe("跟随新会话的模型：GLM 4.5 Air");
-    expect(summary("approval")).toBe("GLM 4.5 Air");
-    expect(summary("prompt-rewrite")).toBe(
-      "自动使用 Octavo 推荐的模型：GLM 4.5 Air",
-    );
-    expect(summary("live-translation")).toBe("跟随标题生成模型：GLM 4.5 Air");
+    expect(row("utility")).toEqual(["跟随新会话", "GLM 4.5 Air"]);
+    expect(row("approval")).toEqual([false, "GLM 4.5 Air"]);
+    expect(row("prompt-rewrite")).toEqual(["Octavo 推荐", "GLM 4.5 Air"]);
+    expect(row("live-translation")).toEqual(["跟随标题生成", "GLM 4.5 Air"]);
   });
 
   it("shows the default model and clears it back to not specified", async () => {

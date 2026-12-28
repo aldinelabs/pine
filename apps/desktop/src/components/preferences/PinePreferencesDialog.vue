@@ -67,6 +67,7 @@ import {
   type PreferenceSection,
 } from "./settingsIndex";
 import AutoApprovalSettings from "./AutoApprovalSettings.vue";
+import AutomaticModelBadge from "./AutomaticModelBadge.vue";
 import DecisionsModelSettings from "./DecisionsModelSettings.vue";
 import DictationDeviceSetting from "./DictationDeviceSetting.vue";
 import MemoryEnabledSetting from "./MemoryEnabledSetting.vue";
@@ -481,40 +482,22 @@ const menuItems = computed<SettingsMenuItem<PreferenceSection>[]>(() =>
 );
 
 const modelNotices = useModelNotices();
-/** The model a kind of work uses; one the user did not pick says why. */
-function taskModelSummary(
-  model: PineModelDescriptor | undefined,
-  automatic: PineAutomaticSelection["automatic"] | "title",
-): string {
-  if (!model) return t("preferences.noUtilityModelSelected");
-  return automatic
-    ? t(`preferences.automaticModel.${automatic}`, { model: model.name })
-    : model.name;
-}
-
 /** Without a model of its own, the work goes to the title model. */
-function ownOrTitleModelSummary(
+function followedBy(
   own: PineModelDescriptor | undefined,
   selection: PineAutomaticSelection | undefined,
-): string {
-  return own
-    ? taskModelSummary(own, selection?.automatic)
-    : taskModelSummary(utilitySelectedModel.value, "title");
+): PineAutomaticSelection["automatic"] | "title" {
+  if (own) return selection?.automatic;
+  return utilitySelectedModel.value ? "title" : undefined;
 }
 
-const imageModelName = computed(() => {
-  const name = imageSelectedModel.value?.name;
-  if (!name) return t("preferences.noImageModelSelected");
-  return modelsStore.imageSelection?.automatic
-    ? t("preferences.automaticModel.default", { model: name })
-    : name;
-});
 const imageModelSummary = computed(() =>
   imageSelectedModel.value?.usesSubscription
     ? t("preferences.imageModelChatGpt")
-    : [imageModelName.value, ...modelNotices(imageSelectedModel.value)].join(
-        " · ",
-      ),
+    : [
+        imageSelectedModel.value?.name ?? t("preferences.noImageModelSelected"),
+        ...modelNotices(imageSelectedModel.value),
+      ].join(" · "),
 );
 const videoModelSummary = computed(() =>
   [
@@ -2553,16 +2536,21 @@ defineExpose({ open, sections });
                 <FieldGroup>
                   <Field orientation="responsive">
                     <div class="flex min-w-0 flex-1 flex-col gap-1">
-                      <FieldTitle id="pine-utility-model-setting">
+                      <FieldTitle
+                        id="pine-utility-model-setting"
+                        class="flex-wrap"
+                      >
                         <OctavoInUseIcon :model="utilitySelectedModel" />
                         {{ t("preferences.utilityModel") }}
+                        <AutomaticModelBadge
+                          v-if="utilitySelectedModel"
+                          :source="modelsStore.utilitySelection?.automatic"
+                        />
                       </FieldTitle>
                       <FieldDescription>
                         {{
-                          taskModelSummary(
-                            utilitySelectedModel,
-                            modelsStore.utilitySelection?.automatic,
-                          )
+                          utilitySelectedModel?.name ??
+                          t("preferences.noUtilityModelSelected")
                         }}
                       </FieldDescription>
                     </div>
@@ -2580,18 +2568,28 @@ defineExpose({ open, sections });
 
                   <Field orientation="responsive">
                     <div class="flex min-w-0 flex-1 flex-col gap-1">
-                      <FieldTitle id="pine-approval-model-setting">
+                      <FieldTitle
+                        id="pine-approval-model-setting"
+                        class="flex-wrap"
+                      >
                         <OctavoInUseIcon
                           :model="approvalSelectedModel ?? utilitySelectedModel"
                         />
                         {{ t("preferences.approvalModel") }}
+                        <AutomaticModelBadge
+                          :source="
+                            followedBy(
+                              approvalSelectedModel,
+                              modelsStore.approvalSelection,
+                            )
+                          "
+                        />
                       </FieldTitle>
                       <FieldDescription>
                         {{
-                          ownOrTitleModelSummary(
-                            approvalSelectedModel,
-                            modelsStore.approvalSelection,
-                          )
+                          approvalSelectedModel?.name ??
+                          utilitySelectedModel?.name ??
+                          t("preferences.noUtilityModelSelected")
                         }}
                       </FieldDescription>
                     </div>
@@ -2609,20 +2607,30 @@ defineExpose({ open, sections });
 
                   <Field orientation="responsive">
                     <div class="flex min-w-0 flex-1 flex-col gap-1">
-                      <FieldTitle id="pine-prompt-rewrite-model-setting">
+                      <FieldTitle
+                        id="pine-prompt-rewrite-model-setting"
+                        class="flex-wrap"
+                      >
                         <OctavoInUseIcon
                           :model="
                             promptRewriteSelectedModel ?? utilitySelectedModel
                           "
                         />
                         {{ t("preferences.promptRewriteModel") }}
+                        <AutomaticModelBadge
+                          :source="
+                            followedBy(
+                              promptRewriteSelectedModel,
+                              modelsStore.promptRewriteSelection,
+                            )
+                          "
+                        />
                       </FieldTitle>
                       <FieldDescription>
                         {{
-                          ownOrTitleModelSummary(
-                            promptRewriteSelectedModel,
-                            modelsStore.promptRewriteSelection,
-                          )
+                          promptRewriteSelectedModel?.name ??
+                          utilitySelectedModel?.name ??
+                          t("preferences.noUtilityModelSelected")
                         }}
                       </FieldDescription>
                     </div>
@@ -2640,20 +2648,30 @@ defineExpose({ open, sections });
 
                   <Field orientation="responsive">
                     <div class="flex min-w-0 flex-1 flex-col gap-1">
-                      <FieldTitle id="pine-live-translation-model-setting">
+                      <FieldTitle
+                        id="pine-live-translation-model-setting"
+                        class="flex-wrap"
+                      >
                         <OctavoInUseIcon
                           :model="
                             liveTranslationSelectedModel ?? utilitySelectedModel
                           "
                         />
                         {{ t("preferences.liveTranslationModel") }}
+                        <AutomaticModelBadge
+                          :source="
+                            followedBy(
+                              liveTranslationSelectedModel,
+                              modelsStore.liveTranslationSelection,
+                            )
+                          "
+                        />
                       </FieldTitle>
                       <FieldDescription>
                         {{
-                          ownOrTitleModelSummary(
-                            liveTranslationSelectedModel,
-                            modelsStore.liveTranslationSelection,
-                          )
+                          liveTranslationSelectedModel?.name ??
+                          utilitySelectedModel?.name ??
+                          t("preferences.noUtilityModelSelected")
                         }}
                       </FieldDescription>
                     </div>
@@ -2671,9 +2689,20 @@ defineExpose({ open, sections });
 
                   <Field orientation="responsive">
                     <div class="flex min-w-0 flex-1 flex-col gap-1">
-                      <FieldTitle id="pine-image-model-setting">
+                      <FieldTitle
+                        id="pine-image-model-setting"
+                        class="flex-wrap"
+                      >
                         <OctavoInUseIcon :model="imageSelectedModel" />
                         {{ t("preferences.imageModel") }}
+                        <AutomaticModelBadge
+                          v-if="
+                            imageSelectedModel &&
+                            (imageSelectedModel.usesSubscription ||
+                              imageProviderConfigured)
+                          "
+                          :source="modelsStore.imageSelection?.automatic"
+                        />
                       </FieldTitle>
                       <FieldDescription
                         v-if="

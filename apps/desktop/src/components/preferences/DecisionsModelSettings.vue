@@ -12,6 +12,7 @@ import { followsOctavo } from "@/shared/octavoDefaults";
 import { DEFAULT_AUTO_APPROVAL_SETTINGS } from "@/shared/preferences";
 import { useAutoApprovalStore } from "@/stores/autoApproval";
 import { useModelsStore } from "@/stores/models";
+import AutomaticModelBadge from "./AutomaticModelBadge.vue";
 import OctavoInUseIcon from "./OctavoInUseIcon.vue";
 import SettingsLink from "./SettingsLink.vue";
 
@@ -54,11 +55,8 @@ const modelSummary = computed(() => {
       candidate.providerId === providerId.value &&
       candidate.id === settings.value.decisionsModel,
   );
-  const name = model?.name ?? settings.value.decisionsModel;
   return [
-    isDefault.value
-      ? t("preferences.automaticModel.default", { model: name })
-      : name,
+    model?.name ?? settings.value.decisionsModel,
     ...modelNotices(model),
   ].join(" · ");
 });
@@ -85,9 +83,13 @@ onMounted(async () => {
 <template>
   <Field orientation="responsive" :data-disabled="disabled">
     <div class="flex min-w-0 flex-1 flex-col gap-1">
-      <FieldTitle id="pine-decisions-model-label">
+      <FieldTitle id="pine-decisions-model-label" class="flex-wrap">
         <OctavoInUseIcon :model="isConfigured ? { providerId } : undefined" />
         {{ t("preferences.decisionsModel") }}
+        <AutomaticModelBadge
+          v-if="isConfigured && isDefault"
+          source="default"
+        />
       </FieldTitle>
       <FieldDescription v-if="isConfigured">{{
         modelSummary

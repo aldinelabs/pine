@@ -88,7 +88,9 @@ describe("automatic approval preferences", () => {
     };
     await flushPromises();
     expect(logo()).toBe(true);
-    expect(wrapper.text()).toContain("默认模型：Liquid D1.3");
+    const badge = () => wrapper.find('[data-testid="automatic-model"]');
+    expect(badge().text()).toBe("默认");
+    expect(wrapper.text()).toContain("Liquid D1.3");
 
     store.settings = {
       ...DEFAULT_AUTO_APPROVAL_SETTINGS,
@@ -97,7 +99,7 @@ describe("automatic approval preferences", () => {
     };
     await flushPromises();
     expect(wrapper.text()).toContain("Liquid D1.3");
-    expect(wrapper.text()).not.toContain("默认模型：");
+    expect(badge().exists()).toBe(false);
   });
 
   it("defaults to model review and keeps the Decisions selector disabled", async () => {

@@ -11,7 +11,7 @@ Every release section here has a matching section in the Chinese changelog.
 
 ### Changed
 
-- **Models you haven't chosen say what they follow**: under Settings › Models, a kind of work without a model of its own now says where its model comes from, such as "Follows the title generation model: …", "Automatic, recommended by Octavo: …" or "Default model: …". One you chose yourself shows only the model's name, so the two no longer look the same.
+- **Models you haven't chosen say what they follow**: under Settings › Models, a kind of work without a model of its own now has a badge after its name that says where its model comes from, such as "Follows title generation", "Recommended by Octavo" or "Default". One you chose yourself has no badge, so the two no longer look the same.
 - **Answers draw on more kinds of components**: with Interactive answers on, the agent picks components that fit the content, such as numbered steps for a procedure, a timeline for a schedule, tabs and collapsible sections for long material, and flashcards for things to remember, instead of leaning on tables and charts. Results vary by model.
 
 ### Fixed
