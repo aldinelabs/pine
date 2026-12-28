@@ -130,6 +130,12 @@ import {
   DeviceWindows,
   registerDeviceWindowIpc,
 } from "./main/desktop/deviceWindows";
+import {
+  DEVICE_SCHEME,
+  forgetDeviceFrame,
+  registerDeviceFrames,
+  serveDeviceFrames,
+} from "./main/desktop/deviceFrames";
 import { registerNativeIpc } from "./main/desktop/nativeIpc";
 import {
   broadcastRemoteKeepAwake,
@@ -249,6 +255,7 @@ async function acquireInstanceLock(): Promise<boolean> {
 // Must run before app ready. The attachment image protocol lets the renderer
 // display local images without granting it general filesystem access.
 protocol.registerSchemesAsPrivileged([
+  DEVICE_SCHEME,
   {
     privileges: {
       standard: true,
@@ -1090,7 +1097,19 @@ ipcMain.handle(
 
 // Desktop only, like Remote Control's: registered on ipcMain, not the router.
 registerWeChatIpc(() => core);
-registerDeviceWindowIpc(deviceWindows, () => core?.deviceLinks);
+registerDeviceWindowIpc(
+  deviceWindows,
+  () => core?.deviceLinks,
+  async (id) => {
+    const origin = core?.deviceConversations?.origin(id);
+    if (origin) await forgetDeviceFrame(origin);
+  },
+);
+registerDeviceFrames({
+  service: () => core?.deviceConversations,
+  mayRead: async (filePath) =>
+    (await core?.isServableAttachmentRequest(filePath)) === true,
+});
 registerRemoteKeepAwakeIpc({
   controller: remoteKeepAwake,
   set: setRemoteKeepAwake,
@@ -1367,6 +1386,7 @@ async function initializeApp(): Promise<void> {
   // loads, and the floating composer's panel loads early.
   registerAttachmentImageProtocol();
   registerProjectMediaProtocol();
+  serveDeviceFrames(() => core?.deviceConversations);
   // Dev runs inside Electron.app, so it cannot use Pine's bundle asset catalog.
   // Preview Apple's generated compatibility image here. Packaged apps retain
   // the native Icon Composer resource; never override it with dock.setIcon().

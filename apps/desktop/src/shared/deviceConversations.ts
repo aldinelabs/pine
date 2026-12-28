@@ -47,6 +47,8 @@ export interface DeviceConversation {
   /** ISO time of its latest message. */
   updatedAt: string;
   status: DeviceConversationStatus;
+  /** Set for a sub-session: the conversation it belongs to. */
+  parentSessionId?: string;
 }
 
 export type DeviceConnection =

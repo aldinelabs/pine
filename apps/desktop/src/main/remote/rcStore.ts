@@ -187,6 +187,10 @@ export class RemoteControlStore {
     );
   }
 
+  hosts(userId: string): LinkedHost[] {
+    return this.stored.hosts.filter((host) => host.userId === userId);
+  }
+
   saveHost(host: LinkedHost): Promise<void> {
     return this.update((stored) => ({
       ...stored,

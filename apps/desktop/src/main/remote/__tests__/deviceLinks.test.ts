@@ -19,8 +19,8 @@ import {
 } from "@pine/rc-protocol";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AccountDevices } from "../accountDevices";
-import type { DeviceLink, DeviceLinkState } from "../deviceLink";
-import { DeviceLinks } from "../deviceLinks";
+import type { DeviceLinkState } from "../deviceLink";
+import { DeviceLinks, type DeviceUse } from "../deviceLinks";
 import { RemoteHost } from "../rcHost";
 import { RemoteControlStore } from "../rcStore";
 import { FakeDirectory } from "./fakeDirectory";
@@ -150,7 +150,7 @@ function open(from: Pine, id: string) {
   return { link, states };
 }
 
-const reaches = (link: DeviceLink, state: DeviceLinkState["state"]) =>
+const reaches = (link: DeviceUse, state: DeviceLinkState["state"]) =>
   until(() => link.state.state === state, WAIT);
 
 async function ask(desk: Pine, laptop: Pine) {
@@ -276,6 +276,39 @@ describe("opening another device of the account", () => {
     await desk.host.start();
     expect(await (await answer).text()).toBe("GET /late ");
     expect(states.at(-1)).toEqual({ state: "connected" });
+  }, 30_000);
+
+  it("shares one connection until the last one leaves", async () => {
+    const desk = await Pine.start("Desk", "ann", true);
+    const laptop = await Pine.start("Laptop", "ann");
+    const { link } = await connect(desk, laptop);
+    const second = open(laptop, await desk.id());
+    expect(second.link.state).toEqual({ state: "connected" });
+    laptop.links.disconnect(link);
+    const answer = await second.link.handle(new Request("https://d.test/x"));
+    expect(await answer.text()).toBe("GET /x ");
+    laptop.links.disconnect(second.link);
+    expect(
+      await until(() => !desk.host.status().devices[0]?.online, WAIT),
+    ).toBe(true);
+  }, 30_000);
+
+  it("asks nobody for what no person wants to see", async () => {
+    const desk = await Pine.start("Desk", "ann", true);
+    const laptop = await Pine.start("Laptop", "ann");
+    const quiet = laptop.links.connect(await desk.id(), () => undefined, {
+      isWanted: false,
+    });
+    expect(await reaches(quiet, "failed")).toBe(true);
+    expect(desk.host.requests.list()).toEqual([]);
+    // A person asks, then gives up; the other one goes on without asking.
+    const { link } = await ask(desk, laptop);
+    laptop.links.disconnect(link);
+    expect(
+      await until(() => desk.host.requests.list().length === 0, WAIT),
+    ).toBe(true);
+    expect(await reaches(quiet, "failed")).toBe(true);
+    expect(desk.host.requests.list()).toEqual([]);
   }, 30_000);
 
   it("stops when the person there says no", async () => {

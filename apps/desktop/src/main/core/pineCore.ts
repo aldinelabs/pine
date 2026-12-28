@@ -88,6 +88,8 @@ import { DeviceDirectory } from "@pine/rc-protocol";
 import { DEVICE_LINK_REQUESTS_CHANGED_CHANNEL } from "../../shared/deviceLinks";
 import { AccountDevices } from "../remote/accountDevices";
 import { DeviceLinks } from "../remote/deviceLinks";
+import { DeviceConversationsService } from "../remote/deviceConversations";
+import { ConversationFeed } from "../conversationFeed";
 import { RemoteHost } from "../remote/rcHost";
 import { DEFAULT_PAGE_ORIGIN, RemoteControlStore } from "../remote/rcStore";
 import { WebSessionState } from "../webSessionState";
@@ -115,6 +117,7 @@ import { TurnAuthors, type TurnAuthorship } from "./turnAuthors";
 import { AssistantService } from "./assistant";
 import {
   answerSessionOperation,
+  listConversations,
   sessionLibrary,
   startBackgroundSession,
 } from "./requests/sessions";
@@ -183,6 +186,8 @@ export class PineCore {
   readonly remote: RemoteHost;
   /** The account's other devices; comes with `account`. */
   readonly deviceLinks: DeviceLinks | undefined;
+  /** What is on them, for windows that show it beside their own. */
+  readonly deviceConversations: DeviceConversationsService | undefined;
   private readonly accountDevices: AccountDevices | undefined;
   /** Lets the bound WeChat account send tasks to Pine. */
   readonly wechat: WeChatBridge;
@@ -535,6 +540,9 @@ export class PineCore {
       router: this.router,
       runtimes: this.runtimes,
       state: this.webSessionState,
+      conversations: new ConversationFeed({
+        list: () => listConversations(this),
+      }),
       rendererRoot: host.renderer.root,
       devUrl: host.renderer.devUrl,
       previewPath: (ownerId, request) => this.previewPath(ownerId, request),
@@ -626,6 +634,15 @@ export class PineCore {
         account: this.accountDevices,
         host: this.remote,
         fetch: (url, init) => host.fetch(url, init),
+      });
+    this.deviceConversations =
+      account &&
+      this.deviceLinks &&
+      new DeviceConversationsService({
+        links: this.deviceLinks,
+        userId: () => account.userId,
+        filePath: path.join(this.agentDirectory, "device-conversations.json"),
+        scope: host.dataDirectory,
       });
     // WeChat calls the core directly, as its own client, never the router.
     this.runtimes.isWeChatSession = (sessionId) =>
@@ -1037,6 +1054,7 @@ export class PineCore {
     const deadline = Date.now() + STOP_TIMEOUT_MS;
     this.sessionListChanges.dispose();
     this.accountDevices?.stop();
+    this.deviceConversations?.close();
     this.deviceLinks?.closeAll();
     this.remote.stop();
     await settledWithin(REMOTE_STOP_TIMEOUT_MS, [
@@ -1057,6 +1075,7 @@ export class PineCore {
   dispose(): void {
     this.sessionListChanges.dispose();
     this.accountDevices?.stop();
+    this.deviceConversations?.close();
     this.deviceLinks?.closeAll();
     this.remote.dispose();
     this.tellWeChat((wechat) => wechat.dispose());

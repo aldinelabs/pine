@@ -10,6 +10,7 @@ import {
   type Identity,
   type ReachHostOptions,
 } from "@pine/rc-protocol";
+import type { DeviceConnection } from "../../shared/deviceConversations";
 import type { DeviceLinkProblem } from "../../shared/deviceLinks";
 import type { AccountDevices } from "./accountDevices";
 import {
@@ -27,15 +28,38 @@ const PING_TIMEOUT_MS = 45_000;
 /** How long a lost connection comes back quietly, with the page left as it is. */
 const QUIET_RECONNECT_MS = 20_000;
 const RETRY_DELAYS_MS = [500, 1_000, 2_000, 4_000, 8_000, 15_000, 30_000];
+/** Each try asks the directory and the signaling service. */
+const BACKGROUND_RETRY_DELAYS_MS = [2_000, 15_000, 60_000, 120_000, 300_000];
 
-export type DeviceLinkState =
-  | { state: "connecting" }
-  /** Someone has to agree on the other device, which shows the same digits. */
-  | { state: "confirming"; code: string }
-  | { state: "connected" }
-  /** Lost a moment ago and coming back; requests wait for it. */
-  | { state: "reconnecting" }
-  | { state: "failed"; problem: DeviceLinkProblem };
+export type DeviceLinkState = DeviceConnection;
+
+/**
+ * A way to another Pine that answers a page's requests with its own. This is
+ * one over WebRTC to a device; Pine in the cloud can have another.
+ */
+export interface DeviceRoute {
+  readonly state: DeviceLinkState;
+  /**
+   * Connects. `ask`: the person here wants it, so someone there may be asked
+   * to let this computer in. Without, only a device that did so before.
+   */
+  connect(options?: { ask?: boolean }): void;
+  /** Whether it may go on is open; finds out without asking anyone. */
+  recheck(): void;
+  close(): void;
+  handle(request: Request): Promise<Response>;
+}
+
+export interface DeviceRouteEvents {
+  onState(state: DeviceLinkState): void;
+  /** Nobody looks at the device, so trying again can take its time. */
+  isBackground(): boolean;
+}
+
+export type DeviceRouteFactory = (
+  deviceId: string,
+  events: DeviceRouteEvents,
+) => DeviceRoute;
 
 /** Trying again by itself changes nothing about these. */
 const FINAL = new Set<DeviceLinkProblem>([
@@ -62,6 +86,7 @@ export interface DeviceLinkOptions {
   fetch: Fetch;
   createPeer?: OfferingPeerFactory;
   onState?: (state: DeviceLinkState) => void;
+  isBackground?: () => boolean;
   quietReconnectMs?: number;
   retryDelaysMs?: number[];
   answerTimeoutMs?: number;
@@ -78,7 +103,7 @@ interface Connection {
  * device, asks to be let in when it is new there, comes back after an
  * interruption, and answers a page's requests with those of the other Pine.
  */
-export class DeviceLink {
+export class DeviceLink implements DeviceRoute {
   private current: DeviceLinkState = { state: "connecting" };
   private connection: Connection | undefined;
   private attempt: AbortController | undefined;
@@ -92,7 +117,7 @@ export class DeviceLink {
    * Whether asking someone on the other device is what the person here
    * wants: not when a lost connection merely comes back.
    */
-  private mayAsk = true;
+  private mayAsk = false;
 
   constructor(
     readonly deviceId: string,
@@ -103,12 +128,18 @@ export class DeviceLink {
     return this.current;
   }
 
-  /** Connects; also when the person asks to try again. */
-  connect(): void {
+  /** Also when the person asks to try again. */
+  connect({ ask = true }: { ask?: boolean } = {}): void {
     if (this.closed || this.connection) return;
-    // Asking twice would take back the question that is being answered.
-    if (this.attempt && this.current.state === "confirming") return;
-    this.mayAsk = true;
+    // What was lost comes back by itself, and nothing new is to be asked.
+    if (this.current.state === "reconnecting") return;
+    if (this.attempt && (this.mayAsk || !ask)) {
+      // Starting over would take back a question that is being answered.
+      if (ask && this.current.state === "failed")
+        this.set({ state: "connecting" });
+      return;
+    }
+    this.mayAsk = ask;
     this.failures = 0;
     this.set({ state: "connecting" });
     this.run();
@@ -186,7 +217,11 @@ export class DeviceLink {
     }
     this.lastProblem = problem;
     if (isFinal) return;
-    const delays = this.options.retryDelaysMs ?? RETRY_DELAYS_MS;
+    const delays =
+      this.options.retryDelaysMs ??
+      (this.options.isBackground?.()
+        ? BACKGROUND_RETRY_DELAYS_MS
+        : RETRY_DELAYS_MS);
     const delay = delays[Math.min(this.failures, delays.length - 1)];
     this.failures += 1;
     this.retryTimer = setTimeout(() => this.run(), delay);

@@ -17,8 +17,8 @@ import {
   type DeviceWindowTexts,
   type OpenAccountDeviceRequest,
 } from "../../shared/deviceLinks";
-import type { DeviceLink, DeviceLinkState } from "../remote/deviceLink";
-import type { DeviceLinks } from "../remote/deviceLinks";
+import type { DeviceLinkState } from "../remote/deviceLink";
+import type { DeviceLinks, DeviceUse } from "../remote/deviceLinks";
 import {
   RETRY_PATH,
   STATUS_PATH,
@@ -48,7 +48,7 @@ export interface DeviceWindowsOptions {
 
 interface OpenDevice {
   window: BrowserWindow;
-  link: DeviceLink;
+  link: DeviceUse;
   name: string;
   texts: DeviceWindowTexts;
   /** The page to come back to once the device answers again. */
@@ -73,10 +73,15 @@ export class DeviceWindows {
   }
 
   /** Opens the device, or brings its window forward and tries again. */
-  show({ id, name, texts }: OpenAccountDeviceRequest): void {
+  show({ id, name, texts, path }: OpenAccountDeviceRequest): void {
+    const page = path === undefined ? undefined : devicePage(path);
     const existing = this.open.get(id);
     if (existing) {
       existing.texts = texts;
+      if (page) {
+        existing.returnTo = page;
+        if (existing.status === undefined) load(existing.window, page);
+      }
       if (existing.window.isMinimized()) existing.window.restore();
       existing.window.show();
       existing.window.focus();
@@ -113,8 +118,9 @@ export class DeviceWindows {
       link,
       name,
       texts,
-      returnTo: `${DEVICE_ORIGIN}/`,
-      status: undefined,
+      returnTo: page ?? `${DEVICE_ORIGIN}/`,
+      // Not Pine yet, also where the device is connected already.
+      status: "",
     };
     opened.device = device;
     this.open.set(id, device);
@@ -234,6 +240,12 @@ function load(window: BrowserWindow, url: string): void {
   window.loadURL(url).catch(() => undefined);
 }
 
+function devicePage(path: string): string {
+  const url = new URL(path, DEVICE_ORIGIN);
+  if (url.origin !== DEVICE_ORIGIN) throw new Error("Not a page of Pine.");
+  return url.href;
+}
+
 function isDevicePage(url: string): boolean {
   const parsed = URL.parse(url);
   return (
@@ -269,6 +281,7 @@ const OpenSchema = z.object({
     confirming: TextSchema,
     problems: z.record(z.enum(DEVICE_LINK_PROBLEMS), TextSchema),
   }),
+  path: z.string().startsWith("/").max(2_000).optional(),
 });
 
 /**
@@ -278,6 +291,8 @@ const OpenSchema = z.object({
 export function registerDeviceWindowIpc(
   windows: DeviceWindows,
   links: () => DeviceLinks | undefined,
+  /** Clears what the device's page kept as a frame. */
+  forgetFrame: (id: string) => Promise<void>,
 ): void {
   ipcMain.handle(
     GET_ACCOUNT_DEVICES_CHANNEL,
@@ -289,7 +304,7 @@ export function registerDeviceWindowIpc(
     async (_event, request: unknown): Promise<AccountDevicesResult> => {
       const id = DeviceIdSchema.parse(request);
       const result = await links()?.remove(id);
-      await windows.forget(id);
+      await Promise.all([windows.forget(id), forgetFrame(id)]);
       return result ?? { status: "signed-out" };
     },
   );

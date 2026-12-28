@@ -15,6 +15,7 @@ import { mkdir, realpath, stat, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { z } from "zod";
+import { CONVERSATIONS_PATH, type ConversationFeed } from "./conversationFeed";
 import { LocalWebServer, type WebAccess } from "./localWebServer";
 import { WebSessionState } from "./webSessionState";
 import type { PineRequestContext, PineRequestRouter } from "./requestRouter";
@@ -43,6 +44,7 @@ interface WebApplicationOptions {
   router: PineRequestRouter;
   runtimes: ProjectRuntimeRegistry;
   state: WebSessionState;
+  conversations: ConversationFeed;
   rendererRoot: string;
   devUrl?: string;
   previewPath(owner: number, request: unknown): Promise<string>;
@@ -131,6 +133,7 @@ export class WebApplication {
         await Promise.allSettled([...this.opening.values()]);
         this.subscriptions.clear();
         this.options.state.clear();
+        this.options.conversations.clear();
         this.options.releaseSubscriptions();
         await this.options.runtimes.dispose(WEB_CLIENT_ID);
       }
@@ -172,6 +175,7 @@ export class WebApplication {
    */
   publishSession(event: PineSessionEvent): void {
     if (!this.server.isRunning()) return;
+    this.options.conversations.observe(event);
     if (event.type === "session-reset")
       this.options.state.forget(event.sessionId);
     const project = this.options.runtimes.projectOfLiveSession(event.sessionId);
@@ -256,6 +260,8 @@ export class WebApplication {
 
   private async resource(request: Request): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname === CONVERSATIONS_PATH)
+      return this.options.conversations.response();
     if (url.pathname === "/api/media") {
       const projectId = url.searchParams.get("projectId");
       if (projectId) await this.open(projectId);
@@ -284,10 +290,12 @@ export class WebApplication {
   }
 
   libraryChanged(change: unknown): void {
+    this.options.conversations.libraryChanged();
     this.server.publish(LIBRARY_CHANGED_CHANNEL, change);
   }
 
   sessionsDeleted(sessionIds: string[]): void {
+    this.options.conversations.sessionsDeleted(sessionIds);
     this.server.publish(SESSIONS_DELETED_CHANNEL, sessionIds);
   }
 }
