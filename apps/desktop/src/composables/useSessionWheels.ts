@@ -49,8 +49,13 @@ const MOUSE: Intent = {
   step: 0.05,
   reveal: 0.02,
 };
-/** How much more sideways than upright a swipe between levels is. */
-const SIDEWAYS = 1.5;
+/**
+ * How much more sideways than upright a swipe between levels is. Opening a
+ * wheel takes a flatter one, within about 18 degrees, since scrolling the
+ * conversation drifts sideways too.
+ */
+const SIDEWAYS = 2;
+const OPENING_SIDEWAYS = 3;
 /** Scrolling in one event that is no tremble, in pixels. */
 const CLEAR_MOVE = 12;
 
@@ -65,6 +70,10 @@ interface Gesture {
   axis?: "x" | "y";
   x: number;
   y: number;
+  /** All its scrolling up and down, which does not cancel out as `y` does. */
+  upright: number;
+  /** The time of its last event. */
+  at: number;
   /** The effort wheel was out when it began, so up and down turn that one. */
   onEffort: boolean;
   /** Where the wheel it turns began. */
@@ -373,28 +382,43 @@ export function useSessionWheels({
       last = undefined;
       settle();
     }
-    if (gesture && isFresh(gesture, x, y)) settle();
+    if (gesture && !panel.value && !isMouse && gesture.axis === "y") {
+      // Fingers veer off as they end a scroll, so one that scrolls the
+      // conversation stays that until they are set down anew.
+      if (event.timeStamp - gesture.at > LIFT_MS) settle();
+    } else if (gesture && isFresh(gesture, x, y)) settle();
     gesture ??= {
       isMouse,
       x: 0,
       y: 0,
+      upright: 0,
+      at: event.timeStamp,
       onEffort: false,
       start: 0,
       spent: false,
     };
     gesture.x += x;
     gesture.y += y;
+    gesture.upright += Math.abs(y);
+    gesture.at = event.timeStamp;
     settling.start();
     if (gesture.spent) return;
     if (!gesture.axis) {
-      const [sideways, upright] = [Math.abs(gesture.x), Math.abs(gesture.y)];
+      const sideways = Math.abs(gesture.x);
+      const { upright } = gesture;
       if (
         Math.max(sideways, upright) <
         (panel.value ? intent.axis : intent.openingAxis)
       )
         return;
-      if (sideways > upright * SIDEWAYS) gesture.axis = "x";
-      else if (upright >= sideways) gesture.axis = "y";
+      if (upright >= sideways) gesture.axis = "y";
+      else if (
+        panel.value
+          ? sideways > upright * SIDEWAYS
+          : // Judged on all of the way, not on how it began.
+            sideways >= intent.level && sideways > upright * OPENING_SIDEWAYS
+      )
+        gesture.axis = "x";
       else return;
       if (gesture.axis === "y" && !panel.value) {
         if (wheel) open(wheel);
@@ -414,7 +438,6 @@ export function useSessionWheels({
     closing.stop();
     if (gesture.axis === "x") {
       if (!panel.value) {
-        if (Math.abs(gesture.x) < intent.level) return;
         gesture.spent = true;
         last = begun(gesture.x, event.timeStamp);
         const next = gesture.x > 0 ? "model" : "approval";

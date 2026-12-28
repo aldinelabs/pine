@@ -13,6 +13,7 @@ Every release section here has a matching section in the Chinese changelog.
 
 - The agent can read, message, stop, delete and file older sessions again. Once a project had more than 50 sessions, it was told that any older one does not exist, even right after finding it by search.
 - Projects with more than 50 sessions list up to 100 recent ones in the sidebar, and pinned sessions stay listed however old they are.
+- Scrolling up or down in a conversation no longer opens the model or approval mode wheel by accident when the fingers drift sideways on the touchpad; opening one takes a more level swipe.
 
 ## [0.44.1] - 2026-12-28
 

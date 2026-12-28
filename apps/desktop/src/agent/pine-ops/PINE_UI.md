@@ -928,7 +928,9 @@ From top to bottom:
      top; models with a single level have none. The opposite swipe goes one
      level back, and closes the wheel from the models or the approval modes.
      Each swipe has to be a clear one, and goes one level only; going on to
-     the next level the same way takes another swipe. While a wheel
+     the next level the same way takes another swipe. Opening a wheel with a
+     touchpad takes a nearly level swipe, begun with the fingers set down
+     anew: scrolling up or down that drifts sideways opens none. While a wheel
      is open, scrolling up or down in the conversation turns it. A Mac
      trackpad with haptic feedback taps the finger with each option and level.
      With the pointer on a wheel it stays open and also takes clicks and

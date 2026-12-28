@@ -343,6 +343,37 @@ describe("useSessionWheels", () => {
     expect(wheel.panel.value).toBe("model");
   });
 
+  it("is not opened by scrolling up or down that drifts sideways", async () => {
+    const { rest, swipe, wheel } = mounted;
+    // Slanted, though more sideways than upright.
+    for (let index = 0; index < 8; index += 1) swipe(20, 9);
+    await rest();
+    expect(wheel.panel.value).toBeNull();
+    // Beginning sideways, then going up and down.
+    for (const [x, y] of [
+      [30, 2],
+      [8, 25],
+      [9, -25],
+      [20, 10],
+    ] as const)
+      swipe(x, y);
+    await rest();
+    expect(wheel.panel.value).toBeNull();
+    // Veering off as the fingers leave.
+    for (const y of [30, 60, 40]) swipe(0, y);
+    for (const x of [30, 50, 30, 10]) swipe(x, 1);
+    expect(wheel.panel.value).toBeNull();
+  });
+
+  it("opens with a level swipe soon after scrolling", async () => {
+    const { swipe, wheel } = mounted;
+    for (const y of [30, 60, 40]) swipe(0, y);
+    // The fingers are set down anew, before the scroll has settled.
+    await vi.advanceTimersByTimeAsync(80);
+    for (const x of [10, 30, 30]) swipe(x, 3);
+    expect(wheel.panel.value).toBe("model");
+  });
+
   it("opens nothing while its controls are out of reach", () => {
     const { state, swipe, wheel } = mounted;
     state.isEnabled = false;
