@@ -372,6 +372,12 @@ export type AgentWorkerRequest =
     }
   | {
       id: string;
+      /** The user did something in a sub-session of this running session. */
+      type: "session:deliver-updates";
+      sessionId: string;
+    }
+  | {
+      id: string;
       type: "session:dispose";
       sessionId: string;
     }

@@ -391,7 +391,8 @@ export default {
         ],
         points: [
           "Sub-sessions appear in the sidebar under their parent, indented one level. The arrow beside the parent shows or hides them; open any of them to see how it's going.",
-          "When a sub-session finishes a turn or waits for approval, Pine tells the parent, so nothing needs watching.",
+          "When a sub-session finishes the work its parent gave it, or waits for approval, Pine tells the parent, so nothing needs watching.",
+          "You can open a sub-session and talk with it yourself. That doesn't interrupt the parent: Pine fills it in on what was said the next time you send it a message, or at its next step if it is working.",
           "Sub-sessions work in the parent's project and go one level deep, and their approval mode is never looser than the parent's. Deleting the parent deletes them too.",
           "With models from your Octavo account, your plan decides how many sub-sessions run at once. Any others queue and start on their own.",
           "To start a separate conversation in another project, ask Pine for a separate session.",

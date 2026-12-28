@@ -26,6 +26,7 @@ Every release section here has a matching section in the Chinese changelog.
 
 - **New startup animation**: on macOS and Windows, the two halves of the Pine logo fly together on the bare desktop, and the window then fades in behind them; Pine loads while it plays. Windows opened later fade in as well. With reduced motion turned on, there is only the fade; “Startup animation” in Settings › Appearance also turns the logo animation off.
 - **"Peak" badge explained**: open the context usage button, and a line under the "Peak" badge says that DeepSeek charges double at this time of day.
+- **Talking with a sub-session no longer interrupts its parent**: when you write in a sub-session yourself, its parent session no longer shows a marker or starts working because of it. The parent is told briefly what you said and what the last reply was when you next send it a message, or before its next step if it is working. Work the parent gave a sub-session is still reported right away.
 - **No extra images without asking**: the agent makes one image for each picture you need instead of several to pick from. When comparing versions would help, it asks you first, and says how many it would make and that they cost more.
 
 ### Fixed

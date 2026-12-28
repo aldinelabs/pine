@@ -116,6 +116,10 @@ function fixture({
     providerLoginOwners: new Map(),
     runningSessions: new Set(),
     liveOutputs: new SessionLiveOutputs(),
+    turnAuthors: {
+      observe: vi.fn(),
+      end: vi.fn(() => ({ said: [], ran: true })),
+    },
     sessionsWithRunningTasks: new Set(),
     afterReply: new Map(),
   });

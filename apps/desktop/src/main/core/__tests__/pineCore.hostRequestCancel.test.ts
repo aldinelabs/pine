@@ -29,6 +29,10 @@ describe("a stopped host request", () => {
       },
       automations: { observeAgentEvent: vi.fn(() => false) },
       liveOutputs: { observe: vi.fn() },
+      turnAuthors: {
+        observe: vi.fn(),
+        end: vi.fn(() => ({ said: [], ran: true })),
+      },
       hostRequestAborts: new Map(),
     });
     const route = (event: PineAgentEvent) =>

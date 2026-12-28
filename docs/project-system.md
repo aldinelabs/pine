@@ -27,12 +27,15 @@ Project 不会复制、移动或接管用户文件夹，也不会在用户文件
 └── projects/
     └── <project-id>/
         ├── project.json
+        ├── sub-session-updates.json
         ├── sessions/
         └── cache/
             └── session-search.sqlite
 ```
 
 Project 列表通过扫描 `projects/*/project.json` 获得，不维护重复的全局索引文件。`project.json` 使用同目录临时文件加 rename 原子替换。
+
+`sub-session-updates.json` 只在有内容时存在：它暂存用户自己和子会话聊过、主会话还不知道的几轮（用户的话和最后的回复，均截短），写进主会话的会话文件后即删除。
 
 “使用情况”从会话和旁聊的 JSONL 文件统计用量。标题、审批、提示词优化和实时翻译不属于任何会话，它们的用量记在 `agent/usage/`，每月一个文件，只含时间、用途、模型和用量，不含内容。`usage-cache.json` 保存每个文件的统计结果，只有大小或修改时间变化的文件才会重新读取；删除它只会让下次统计重新读取全部文件。
 
