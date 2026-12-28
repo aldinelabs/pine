@@ -2253,8 +2253,9 @@ the user opens themselves do not pulse.
   listed on the left beside Pine's face, or above the step in a narrower
   window and on a phone; a step that is done shows a check mark. At the
   bottom, "Skip" passes over a step and "Back" returns to the one before.
-  "Close" at the top right ends the setup for good. The window still moves by
-  its top edge. While the page is open, the keyboard shortcuts for tabs,
+  The page has no close button: it ends with its last step, by finishing or
+  skipping it, and then does not open by itself again. The window still moves
+  by its top edge. While the page is open, the keyboard shortcuts for tabs,
   panels and dialogs do nothing, except that Mod+W closes the window.
   - Model, "Connect a model": two equal cards. "Aldine Account" signs in
     through the browser with "Sign in", to use Octavo's models and web search
@@ -2271,7 +2272,7 @@ the user opens themselves do not pulse.
     "Continue" keeps it. "I'll use my own settings later" puts the models back
     as they were before signing in and goes on; someone who had none keeps
     Octavo's chat model as the current one. If not all of it could be applied,
-    the step says so and offers "Try again".
+    the step says so and offers "Try again" and "Skip".
   - About you, "How should Pine talk with you?": name and pronouns,
     communication style, technical background and work style. They are the
     settings of the same names in Settings › User profile, which has more.

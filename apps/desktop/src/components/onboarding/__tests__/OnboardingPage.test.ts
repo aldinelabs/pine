@@ -343,8 +343,8 @@ describe("OnboardingPage", () => {
     expect(document.activeElement?.textContent).toContain("Connect a model");
     await click("onboarding-skip");
     expect(document.activeElement?.tagName).toBe("H1");
-    await click("onboarding-close");
-    expect(byId("onboarding")).toBeNull();
+    expect(byId("onboarding-close")).toBeNull();
+    while (byId("onboarding")) await click("onboarding-skip");
     expect(store.isCovering).toBe(false);
   });
 
@@ -460,6 +460,17 @@ describe("OnboardingPage", () => {
     await click("onboarding-octavo-retry");
     expect(isDone("octavo")).toBe("true");
     expect(getModelPicks).toHaveBeenCalledTimes(1);
+  });
+
+  it("leads on when the setup can be neither applied nor undone", async () => {
+    await mountPage();
+    selectUtilityModel.mockRejectedValue(new Error("no"));
+    restoreModelPicks.mockRejectedValue(new Error("no"));
+    await signedIn(BOTH);
+    await click("onboarding-own-models");
+    expect(step()).toBe("octavo");
+    await click("onboarding-skip");
+    expect(step()).toBe("you");
   });
 
   it("still asks where the setup is not open", async () => {

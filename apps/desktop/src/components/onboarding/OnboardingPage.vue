@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { XIcon } from "@lucide/vue";
 import { useDocumentVisibility, useEventListener } from "@vueuse/core";
 import {
   computed,
@@ -211,6 +210,12 @@ const canContinue = computed(
     store.step === "work" ||
     (store.step !== "start" && isStepDone.value[store.step]),
 );
+
+/** Nothing else leads on when Octavo's setup can be neither kept nor undone. */
+const canSkip = computed(() => {
+  if (store.step === "octavo") return octavoSetup.adoption === "failed";
+  return store.step !== "model" || !canContinue.value;
+});
 
 function goTo(step: OnboardingStep): void {
   store.step = step;
@@ -492,7 +497,7 @@ async function startInFolder(folder: ProjectFolderInput): Promise<void> {
             {{ t("onboarding.octavo.useOwn") }}
           </Button>
           <Button
-            v-else-if="!(store.step === 'model' && canContinue)"
+            v-if="canSkip"
             data-testid="onboarding-skip"
             type="button"
             variant="ghost"
@@ -521,24 +526,7 @@ async function startInFolder(folder: ProjectFolderInput): Promise<void> {
       <div
         data-slot="onboarding-titlebar"
         class="window-drag absolute inset-x-0 top-(--safe-area-top) h-[var(--window-titlebar-height)]"
-      >
-        <div
-          class="flex h-full w-[env(titlebar-area-width,100%)] items-center justify-end pr-3 [margin-left:env(titlebar-area-x,0px)]"
-        >
-          <Button
-            data-testid="onboarding-close"
-            type="button"
-            variant="ghost"
-            size="sm"
-            class="window-no-drag"
-            :disabled="isSaving || isOpening"
-            @click="store.close()"
-          >
-            <XIcon data-icon="inline-start" aria-hidden="true" />
-            {{ t("common.close") }}
-          </Button>
-        </div>
-      </div>
+      />
     </section>
   </Transition>
 </template>
