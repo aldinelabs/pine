@@ -1270,6 +1270,7 @@ const unavailableSettings = computed(
         "preferences.quickComposerCapture.title": hasQuickComposerCapture,
         "preferences.dictationDevice.title": hasDictation.value,
         "preferences.runInBackground": supportsRunInBackground.value,
+        "preferences.keepAwakeWhileWorking.title": hasDesktopSwitches,
         "preferences.sidebarVibrancy": supportsSidebarVibrancy.value,
         "preferences.connectionReports.title": accountStore.isAvailable,
         "preferences.piProviders.title": hasPiProviders,
@@ -2008,6 +2009,11 @@ defineExpose({ open, sections });
                       @update:model-value="updateRunInBackground"
                     />
                   </Field>
+
+                  <DesktopSwitchSetting
+                    v-if="hasDesktopSwitches"
+                    name="keepAwakeWhileWorking"
+                  />
 
                   <NetworkProxySettings />
 

@@ -23,14 +23,16 @@ const name = "quickComposerCapture";
 
 describe("the desktop switches", () => {
   const write = vi.fn(() => Promise.resolve());
+  const applied = vi.fn();
   let switches: DesktopSwitches;
   const invoke = (channel: string, request?: unknown) =>
     Promise.resolve().then(() => electron.handlers.get(channel)?.({}, request));
 
   beforeEach(() => {
     write.mockReset().mockResolvedValue(undefined);
+    applied.mockReset();
     electron.windows.length = 0;
-    switches = new DesktopSwitches(write);
+    switches = new DesktopSwitches(write, applied);
     switches.registerIpc();
   });
 
@@ -54,6 +56,7 @@ describe("the desktop switches", () => {
       false,
     );
     expect(write).toHaveBeenCalledWith(state);
+    expect(applied).toHaveBeenCalledOnce();
     expect(send).toHaveBeenCalledWith(DESKTOP_SWITCH_CHANGED_CHANNEL, state);
     expect(closed).not.toHaveBeenCalled();
     await expect(invoke(GET_DESKTOP_SWITCH_CHANNEL, name)).resolves.toBe(false);
@@ -67,6 +70,7 @@ describe("the desktop switches", () => {
     await expect(
       invoke(SET_DESKTOP_SWITCH_CHANNEL, { name, enabled: false }),
     ).rejects.toThrow("disk full");
+    expect(applied).not.toHaveBeenCalled();
     expect(switches.isOn(name)).toBe(true);
   });
 

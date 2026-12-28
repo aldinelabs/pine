@@ -731,6 +731,11 @@ export default {
       "關閉最後一個視窗後，Pine 會留在選單列中，遠端控制和快速輸入仍然可用。可從選單列圖示結束。",
     runInBackgroundDescriptionWindows:
       "關閉最後一個視窗後，Pine 會留在通知區域中，遠端控制和快速輸入仍然可用。可從系統匣圖示結束。",
+    keepAwakeWhileWorking: {
+      title: "智慧代理工作時保持電腦喚醒",
+      description:
+        "離開電腦時，工作不會因電腦自動睡眠而中斷。螢幕仍會關閉，闔上螢幕仍會讓電腦睡眠。",
+    },
     approximateLocation: "向 AI 提供大致位置",
     approximateLocationDescription:
       "透過 Cloudflare 獲取本機公網 IP，用 Pine 內建的 GeoIP 資料庫（IP Geolocation by DB-IP）在本地估算所在城市，只把城市、地區和國家告訴 AI。使用 VPN 或代理時位置可能不準。",

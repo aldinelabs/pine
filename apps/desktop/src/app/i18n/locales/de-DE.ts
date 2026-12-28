@@ -805,6 +805,11 @@ export default {
       "Wenn Sie das letzte Fenster schließen, bleibt Pine in der Menüleiste, sodass Fernsteuerung und Schnelleingabe verfügbar bleiben. Beenden Sie Pine über das Menüleistensymbol.",
     runInBackgroundDescriptionWindows:
       "Wenn Sie das letzte Fenster schließen, bleibt Pine im Infobereich, sodass Fernsteuerung und Schnelleingabe verfügbar bleiben. Beenden Sie Pine über das Symbol im Infobereich.",
+    keepAwakeWhileWorking: {
+      title: "Computer wach halten, während ein Agent arbeitet",
+      description:
+        "Die Arbeit wird nicht unterbrochen, wenn der Computer unbeaufsichtigt ist. Der Bildschirm kann sich weiterhin ausschalten, und ein geschlossener Deckel versetzt den Computer trotzdem in den Ruhezustand.",
+    },
     approximateLocation: "Ungefähren Standort mit der KI teilen",
     approximateLocationDescription:
       "Ermittelt die öffentliche IP-Adresse dieses Computers über Cloudflare und schätzt Ihre Stadt auf diesem Gerät mit der in Pine integrierten GeoIP-Datenbank (IP Geolocation by DB-IP). Nur Stadt, Region und Land gelangen zur KI. Ein VPN oder Proxy kann den Standort ungenau machen.",

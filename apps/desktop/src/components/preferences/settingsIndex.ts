@@ -89,6 +89,11 @@ export const SETTINGS_INDEX: readonly SettingsIndexEntry[] = [
   entry("general", "runInBackground"),
   entry(
     "general",
+    "keepAwakeWhileWorking.title",
+    "keepAwakeWhileWorking.description",
+  ),
+  entry(
+    "general",
     "networkProxy.title",
     "networkProxy.dialogTitle",
     "networkProxy.modeSystem",

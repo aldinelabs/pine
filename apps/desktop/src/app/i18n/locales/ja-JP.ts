@@ -801,6 +801,11 @@ export default {
       "最後のウインドウを閉じても Pine はメニューバーに残り、リモートコントロールとクイックコンポーザーを使えます。終了はメニューバーのアイコンから行います。",
     runInBackgroundDescriptionWindows:
       "最後のウインドウを閉じても Pine は通知領域に残り、リモートコントロールとクイックコンポーザーを使えます。終了はトレイのアイコンから行います。",
+    keepAwakeWhileWorking: {
+      title: "エージェントの作業中はスリープしない",
+      description:
+        "席を離れても、自動スリープで作業が中断されません。画面は通常どおりオフになり、蓋を閉じるとスリープします。",
+    },
     approximateLocation: "おおよその位置情報を AI と共有",
     approximateLocationDescription:
       "Cloudflare からこのコンピュータのパブリック IP アドレスを取得し、Pine に内蔵された GeoIP データベース（IP Geolocation by DB-IP）でこのデバイス上で市区町村を推定します。AI に渡されるのは市区町村、地域、国のみです。VPN やプロキシを使用していると、位置が不正確になることがあります。",

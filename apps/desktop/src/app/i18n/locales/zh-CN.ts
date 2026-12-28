@@ -728,6 +728,11 @@ export default {
       "关闭最后一个窗口后，Pine 会留在菜单栏中，远程控制和快速输入仍然可用。可从菜单栏图标退出。",
     runInBackgroundDescriptionWindows:
       "关闭最后一个窗口后，Pine 会留在通知区域中，远程控制和快速输入仍然可用。可从托盘图标退出。",
+    keepAwakeWhileWorking: {
+      title: "智能体工作时保持电脑唤醒",
+      description:
+        "离开电脑时，工作不会因电脑自动睡眠而中断。屏幕仍会关闭，合上盖子仍会让电脑睡眠。",
+    },
     approximateLocation: "向 AI 提供大致位置",
     approximateLocationDescription:
       "通过 Cloudflare 获取本机公网 IP，用 Pine 内置的 GeoIP 数据库（IP Geolocation by DB-IP）在本地估算所在城市，只把城市、地区和国家告诉 AI。使用 VPN 或代理时位置可能不准。",

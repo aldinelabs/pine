@@ -15,6 +15,7 @@ Every release section here has a matching section in the Chinese changelog.
 - **Connect a model from the composer**: while no model is connected, a line above the composer says so, with a button to connect one.
 - **Swipe gestures can be turned off**: with “Swipe gestures” off in Settings › General, swiping sideways in a conversation or scrolling over the Model or approval mode control no longer opens their wheels; you change both from their menus.
 - **The quick composer can leave the app in front alone**: on the Mac, turn off “Quick composer captures the app in front” in Settings › General and opening the quick composer no longer takes a screenshot, reads the selected text or asks for the permissions to do so.
+- **Choose whether agents keep the computer awake**: with “Keep the computer awake while an agent works” off in Settings › General, the computer sleeps as your system is set, even in the middle of the work. The setting for remote control is separate and stays as it is.
 
 ### Fixed
 

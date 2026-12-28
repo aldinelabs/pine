@@ -145,6 +145,7 @@ import {
   migrateRemoteKeepAwake,
   RemoteKeepAwake,
 } from "./main/remoteKeepAwake";
+import { WorkKeepAwake } from "./main/workKeepAwake";
 import type { RemoteKeepAwakeStatus } from "./shared/remoteKeepAwake";
 import {
   broadcastWeChatStatus,
@@ -354,10 +355,13 @@ const windows = new DesktopWindows({
 });
 windows.registerIpc();
 
-const desktopSwitches = new DesktopSwitches(async (state) => {
-  if (!core) throw new Error("Pine is still starting.");
-  await writeDesktopSwitch(core.agentDirectory, state);
-});
+const desktopSwitches = new DesktopSwitches(
+  async (state) => {
+    if (!core) throw new Error("Pine is still starting.");
+    await writeDesktopSwitch(core.agentDirectory, state);
+  },
+  () => workKeepAwake.refresh(),
+);
 desktopSwitches.registerIpc();
 
 const quickComposer = new DesktopQuickComposer({
@@ -467,8 +471,10 @@ const remoteKeepAwake = new RemoteKeepAwake({
   changed: broadcastRemoteKeepAwake,
 });
 
-/** Always on, unlike the one above: a computer asleep cuts off its agents. */
-const keepAwakeWhileWorking = createPowerBlocker();
+const workKeepAwake = new WorkKeepAwake({
+  isOn: () => desktopSwitches.isOn("keepAwakeWhileWorking"),
+  block: createPowerBlocker(),
+});
 
 /** Saves the setting first, then applies it; shared by the settings page and the tray. */
 let remoteKeepAwakeSetting:
@@ -1367,7 +1373,9 @@ async function initializeApp(): Promise<void> {
   });
   const pine = await PineCore.create(desktopHost(users.dataRoot(userId)));
   core = pine;
-  pine.agentHost.onWorkingChange(keepAwakeWhileWorking);
+  pine.agentHost.onWorkingChange((working) =>
+    workKeepAwake.setWorking(working),
+  );
   pine.diagnostics.record("user:start", {
     primary: userId === PRIMARY_USER_ID,
   });
@@ -1526,7 +1534,7 @@ app.on("will-quit", () => {
   quickComposer.dispose();
   background.dispose();
   remoteKeepAwake.dispose();
-  keepAwakeWhileWorking(false);
+  workKeepAwake.setWorking(false);
   liveContext.dispose();
   dictation.dispose();
   core?.dispose();

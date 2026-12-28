@@ -797,6 +797,11 @@ export default {
       "Al cerrar la última ventana, Pine permanece en la barra de menús y el control remoto y el compositor rápido siguen disponibles. Sal desde el icono de la barra de menús.",
     runInBackgroundDescriptionWindows:
       "Al cerrar la última ventana, Pine permanece en el área de notificaciones y el control remoto y el compositor rápido siguen disponibles. Sal desde el icono de la bandeja.",
+    keepAwakeWhileWorking: {
+      title: "Mantener el equipo activo mientras trabaja un agente",
+      description:
+        "El trabajo no se interrumpe cuando te alejas. La pantalla puede apagarse igualmente, y cerrar la tapa sigue suspendiendo el equipo.",
+    },
     approximateLocation: "Compartir ubicación aproximada con la IA",
     approximateLocationDescription:
       "Obtiene la dirección IP pública de este ordenador a través de Cloudflare y estima tu ciudad en este dispositivo con la base de datos GeoIP integrada en Pine (IP Geolocation by DB-IP). A la IA solo le llegan la ciudad, la región y el país. Una VPN o un proxy pueden hacer que la ubicación sea inexacta.",

@@ -355,6 +355,34 @@ describe("PinePreferencesDialog", () => {
     }
   });
 
+  it("offers keeping awake for agents where the desktop app has it", async () => {
+    for (const offered of [true, false]) {
+      installPineApi("linux");
+      if (offered)
+        Object.assign(window.pine, {
+          desktopSwitches: {
+            get: () => Promise.resolve(true),
+            set: vi.fn(),
+            onChanged: () => () => undefined,
+          },
+        });
+      const { wrapper } = mountDialog();
+      await openSection(wrapper, "通用");
+      expect(
+        wrapper
+          .find('[data-testid="pine-keepAwakeWhileWorking-toggle"]')
+          .exists(),
+      ).toBe(offered);
+      await wrapper
+        .get('[data-testid="pine-preferences-search"]')
+        .setValue("智能体工作时保持");
+      expect(
+        wrapper.findAll('[data-slot="settings-search-result"]'),
+      ).toHaveLength(offered ? 1 : 0);
+      wrapper.unmount();
+    }
+  });
+
   it("shows the section list and one section at a time on a phone", async () => {
     vi.stubGlobal(
       "matchMedia",

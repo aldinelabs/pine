@@ -18,6 +18,8 @@ export const DESKTOP_SWITCH_REQUEST_CHANNELS = [
 export const DESKTOP_SWITCHES = [
   /** The quick composer captures the app the user was in. */
   "quickComposerCapture",
+  /** The computer does not go to sleep by itself while an agent works. */
+  "keepAwakeWhileWorking",
 ] as const;
 export type DesktopSwitch = (typeof DESKTOP_SWITCHES)[number];
 

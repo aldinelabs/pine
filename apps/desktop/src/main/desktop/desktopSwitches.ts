@@ -18,6 +18,8 @@ export class DesktopSwitches {
 
   constructor(
     private readonly write: (state: DesktopSwitchState) => Promise<void>,
+    /** A switch may have been turned; what follows it looks again. */
+    private readonly applied: () => void,
   ) {}
 
   /** Takes over what was saved, once the settings are read. */
@@ -52,5 +54,6 @@ export class DesktopSwitches {
   private apply({ name, enabled }: DesktopSwitchState): void {
     if (enabled) this.off.delete(name);
     else this.off.add(name);
+    this.applied();
   }
 }

@@ -782,6 +782,11 @@ export default {
       "마지막 창을 닫아도 Pine이 메뉴 막대에 남아 원격 제어와 빠른 작성기를 계속 사용할 수 있습니다. 종료는 메뉴 막대 아이콘에서 하세요.",
     runInBackgroundDescriptionWindows:
       "마지막 창을 닫아도 Pine이 알림 영역에 남아 원격 제어와 빠른 작성기를 계속 사용할 수 있습니다. 종료는 트레이 아이콘에서 하세요.",
+    keepAwakeWhileWorking: {
+      title: "에이전트가 작업하는 동안 컴퓨터가 잠자기 상태가 되지 않게 하기",
+      description:
+        "자리를 비워도 자동 잠자기로 작업이 중단되지 않습니다. 화면은 평소처럼 꺼지며, 덮개를 닫으면 여전히 잠자기 상태가 됩니다.",
+    },
     approximateLocation: "AI와 대략적인 위치 공유",
     approximateLocationDescription:
       "Cloudflare에서 이 컴퓨터의 공용 IP 주소를 가져와 Pine에 내장된 GeoIP 데이터베이스(IP Geolocation by DB-IP)로 이 기기에서 도시를 추정합니다. AI에는 도시, 지역, 국가만 전달됩니다. VPN이나 프록시를 사용하면 위치가 부정확할 수 있습니다.",

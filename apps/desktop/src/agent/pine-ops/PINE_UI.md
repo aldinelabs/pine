@@ -1671,8 +1671,9 @@ the user opens themselves do not pulse.
     notifications, quick composer shortcut, "Quick composer captures the app
     in front" (macOS desktop app only; on by default, greyed out while the
     quick composer is off; see Quick composer window), Dictation microphone
-    (only where Dictate is available), keep running in the background (macOS and Windows
-    desktop app), Proxy, diagnostic logging.
+    (only where Dictate is available), keep running in the background (macOS
+    and Windows desktop app), "Keep the computer awake while an agent works" (desktop
+    app only; on by default; see Tray and menu bar), Proxy, diagnostic logging.
     "Dictation microphone" is a dropdown of the microphones connected now,
     read again each time it opens. "Follow system", the default, names the
     one macOS uses. Another choice applies from the next dictation, in every
@@ -2005,7 +2006,8 @@ the user opens themselves do not pulse.
     sleeping while Browser access is on or WeChat is receiving tasks; the
     display can still turn off and closing the lid still sleeps. While it is
     on and no remote control is on, it notes the computer sleeps as usual. It
-    adds to what Pine always does while an agent works (see Tray and menu bar).
+    works by itself, whether or not "Keep the computer awake while an agent
+    works" in General is on (see Tray and menu bar).
     Below it, "Remote control via Aldine" pairs other devices by QR code or
     pairing link (no port forwarding, end-to-end encrypted) and lists paired devices to rename or remove; it needs Browser
     access turned on. The pairing dialog recommends the system QR scanner
@@ -2375,7 +2377,8 @@ available that button is the microphone, whose tooltip lists the same keys.
 ## Tray and menu bar
 
 While an agent works, sub-sessions and automations too, Pine keeps the
-computer from going to sleep by itself; there is no setting for it. The
+computer from going to sleep by itself, unless "Keep the computer awake while
+an agent works" is off in Pine Settings › General; it is on by default. The
 display can still turn off, and closing the lid or choosing Sleep still puts
 the computer to sleep. It may sleep again once every agent is done or waits
 for the user's approval or answer. A background task alone does not count.
