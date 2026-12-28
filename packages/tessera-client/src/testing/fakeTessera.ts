@@ -416,13 +416,18 @@ function refusedChat(body: unknown): string | undefined {
   const parts = ((request.messages ?? []) as { content: unknown }[]).flatMap(
     ({ content }) =>
       Array.isArray(content)
-        ? (content as { type: string; image_url?: { url: string } }[])
+        ? (content as {
+            type: string;
+            image_url?: { url: string };
+            video_url?: { url: string };
+          }[])
         : [],
   );
   return parts.every(
-    ({ type, image_url }) =>
+    ({ type, image_url, video_url }) =>
       type === "text" ||
-      (type === "image_url" && image_url?.url.startsWith("data:")),
+      (type === "image_url" && image_url?.url.startsWith("data:")) ||
+      (type === "video_url" && video_url?.url.startsWith("data:")),
   )
     ? undefined
     : "A message part has an unsupported type.";

@@ -151,7 +151,10 @@ export async function readVideoFile(
   }
 }
 
-async function pruneVideoCache(cacheDirectory: string, now: () => number) {
+export async function pruneVideoCache(
+  cacheDirectory: string,
+  now: () => number,
+) {
   let entries: string[];
   try {
     entries = await readdir(cacheDirectory);

@@ -141,6 +141,8 @@ export type OctavoAccountModel = Model<"openai-completions"> & {
   notices?: string[];
   /** Tried out with this account: used only when picked by hand. */
   isTest?: boolean;
+  /** Takes video in a chat, which Pi's `input` cannot say. */
+  watchesVideo?: boolean;
 };
 
 /** Whether it can be Octavo's default for chats, which is the first such model. */
@@ -190,6 +192,9 @@ function describeAccountModel(
       ? { name: entry.name }
       : {}),
     ...(entry.test === true ? { isTest: true } : {}),
+    ...(Array.isArray(inputs) && inputs.includes("video")
+      ? { watchesVideo: true }
+      : {}),
     ...(isPineModelTier(entry.badge) ? { tier: entry.badge } : {}),
     ...(entry.specialized === true ? { specialized: true } : {}),
     ...noticesOf(entry),

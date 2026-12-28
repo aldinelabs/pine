@@ -244,7 +244,9 @@ import { CHATGPT_AUTH_PROVIDER_ID } from "./media/codex-images";
 import {
   NativeMediaUploads,
   transformNativeMediaPayload,
+  withoutNativeMedia,
 } from "./media/native-media";
+import { transformChatVideoPayload } from "./media/chat-video";
 import { nativeMediaSupport, supportsFilesApi } from "./backports/catalog";
 import { PineSkillRepository } from "./skills/repository";
 import { PineMemoryRepository } from "./memory/repository";
@@ -2219,6 +2221,11 @@ export class PineAgentRuntime {
                 // read_media follows the model, so switching models
                 // updates the tool set before the next request.
                 pi.on("model_select", () => this.syncActiveTools(live));
+                pi.on("context", (event, ctx) => {
+                  if (nativeMediaSupport(ctx.model)) return undefined;
+                  const messages = withoutNativeMedia(event.messages);
+                  return messages ? { messages } : undefined;
+                });
                 pi.on("before_provider_request", (_event, ctx) =>
                   this.awaitSubSessionPlace(live, ctx.signal),
                 );
@@ -3086,7 +3093,8 @@ export class PineAgentRuntime {
    */
   /**
    * Sends `read_media` attachments as the provider's own audio and video
-   * input; see {@link transformNativeMediaPayload}.
+   * input; see {@link transformNativeMediaPayload} and
+   * {@link transformChatVideoPayload}.
    */
   private async transformNativeMedia(
     live: LiveAgentSession,
@@ -3101,6 +3109,11 @@ export class PineAgentRuntime {
       (payload as { model?: unknown } | null)?.model !== model.id
     ) {
       return undefined;
+    }
+    if (media.videoFile) {
+      return transformChatVideoPayload(payload, (filePath) =>
+        readFile(filePath),
+      );
     }
     const agentDir = live.agentDir;
     const uploads =
