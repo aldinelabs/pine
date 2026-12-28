@@ -1,4 +1,5 @@
 import type { PineCore } from "../pineCore";
+import { registerAccountSyncRequests } from "./accountSync";
 import { registerAldineAccountRequests } from "./aldineAccount";
 import { registerAssistantRequests } from "./assistant";
 import { registerAutomationRequests } from "./automations";
@@ -17,6 +18,7 @@ export function registerCoreRequests(core: PineCore): void {
   registerSettingsRequests(core);
   registerModelRequests(core);
   registerAldineAccountRequests(core);
+  registerAccountSyncRequests(core);
   registerProjectRequests(core);
   registerSessionRequests(core);
   registerSideChatRequests(core);

@@ -171,6 +171,7 @@ import type {
   SaveMemoryRequest,
 } from "./memory";
 import type { SetWebServiceRequest, WebServiceStatus } from "./webService";
+import type { AccountSyncApi } from "./accountSyncApi";
 import type { AldineAccountApi } from "./aldineAccount";
 import type {
   PineMcpCatalog,
@@ -604,6 +605,8 @@ export interface PineDesktopApi
   discoverOctavoModels: () => Promise<DiscoverOctavoModelsResult>;
   /** Missing where Pine has no accounts, like an older Pine's browser page. */
   aldineAccount?: AldineAccountApi;
+  /** Missing in an older Pine's browser page. */
+  accountSync?: AccountSyncApi;
   lookupModelMetadata: (
     request: LookupModelMetadataRequest,
   ) => Promise<PineModelMetadata>;

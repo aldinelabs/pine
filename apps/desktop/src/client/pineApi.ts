@@ -14,6 +14,32 @@ import {
   SIGN_OUT_ALDINE_ACCOUNT_CHANNEL,
   type AldineAccountStatus,
 } from "../shared/aldineAccount";
+import type { AccountSyncStatus } from "../shared/accountSync";
+import {
+  GET_ACCOUNT_SYNC_CHANNEL,
+  REFRESH_ACCOUNT_SYNC_CHANNEL,
+  SET_SETTINGS_SYNC_CHANNEL,
+  LIST_CLOUD_WORKSPACES_CHANNEL,
+  PREVIEW_WORKSPACE_SYNC_CHANNEL,
+  START_WORKSPACE_SYNC_CHANNEL,
+  STOP_WORKSPACE_SYNC_CHANNEL,
+  ADD_CLOUD_WORKSPACE_CHANNEL,
+  DELETE_CLOUD_WORKSPACE_CHANNEL,
+  GET_WORKSPACE_SYNC_FILES_CHANNEL,
+  CHOOSE_WORKSPACE_SYNC_CHANNEL,
+  RESOLVE_SYNC_CONFLICT_CHANNEL,
+  MERGE_SYNC_CONFLICT_CHANNEL,
+  CONFIRM_SYNC_DELETIONS_CHANNEL,
+  GET_SYNC_PRIVACY_CHANNEL,
+  NEW_RECOVERY_CODE_CHANNEL,
+  MAKE_SYNC_PRIVATE_CHANNEL,
+  UNLOCK_SYNC_CHANNEL,
+  REQUEST_SYNC_UNLOCK_CHANNEL,
+  ANSWER_SYNC_UNLOCK_CHANNEL,
+  REMOVE_SYNC_LOCK_CHANNEL,
+  ACCOUNT_SYNC_CHANGED_CHANNEL,
+  SYNCED_SETTINGS_APPLIED_CHANNEL,
+} from "../shared/accountSyncApi";
 import { GET_OCTAVO_CONTENT_CHANNEL } from "../shared/octavoContent";
 import {
   GET_NETWORK_PROXY_CHANNEL,
@@ -720,6 +746,55 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
         return () =>
           transport.removeListener(ALDINE_ACCOUNT_CHANGED_CHANNEL, handler);
       },
+    },
+    accountSync: {
+      status: () => transport.invoke(GET_ACCOUNT_SYNC_CHANNEL),
+      refresh: () => transport.invoke(REFRESH_ACCOUNT_SYNC_CHANNEL),
+      onChanged: (listener) => {
+        const handler = (_event: unknown, status: AccountSyncStatus) =>
+          listener(status);
+        transport.on(ACCOUNT_SYNC_CHANGED_CHANNEL, handler);
+        return () =>
+          transport.removeListener(ACCOUNT_SYNC_CHANGED_CHANNEL, handler);
+      },
+      onSettingsApplied: (listener) => {
+        const handler = (_event: unknown, ids: string[]) => listener(ids);
+        transport.on(SYNCED_SETTINGS_APPLIED_CHANNEL, handler);
+        return () =>
+          transport.removeListener(SYNCED_SETTINGS_APPLIED_CHANNEL, handler);
+      },
+      setSettings: (request) =>
+        transport.invoke(SET_SETTINGS_SYNC_CHANNEL, request),
+      cloudWorkspaces: () => transport.invoke(LIST_CLOUD_WORKSPACES_CHANNEL),
+      preview: (projectId) =>
+        transport.invoke(PREVIEW_WORKSPACE_SYNC_CHANNEL, projectId),
+      start: (request) =>
+        transport.invoke(START_WORKSPACE_SYNC_CHANNEL, request),
+      stop: (request) => transport.invoke(STOP_WORKSPACE_SYNC_CHANNEL, request),
+      addWorkspace: (request) =>
+        transport.invoke(ADD_CLOUD_WORKSPACE_CHANNEL, request),
+      deleteWorkspace: (workspaceId) =>
+        transport.invoke(DELETE_CLOUD_WORKSPACE_CHANNEL, workspaceId),
+      files: (projectId) =>
+        transport.invoke(GET_WORKSPACE_SYNC_FILES_CHANNEL, projectId),
+      choose: (request) =>
+        transport.invoke(CHOOSE_WORKSPACE_SYNC_CHANNEL, request),
+      resolve: (request) =>
+        transport.invoke(RESOLVE_SYNC_CONFLICT_CHANNEL, request),
+      mergeWithAgent: (request) =>
+        transport.invoke(MERGE_SYNC_CONFLICT_CHANNEL, request),
+      confirmDeletions: (request) =>
+        transport.invoke(CONFIRM_SYNC_DELETIONS_CHANNEL, request),
+      privacy: () => transport.invoke(GET_SYNC_PRIVACY_CHANNEL),
+      newRecoveryCode: () => transport.invoke(NEW_RECOVERY_CODE_CHANNEL),
+      makePrivate: (typed) =>
+        transport.invoke(MAKE_SYNC_PRIVATE_CHANNEL, typed),
+      unlock: (recoveryCode) =>
+        transport.invoke(UNLOCK_SYNC_CHANNEL, recoveryCode),
+      requestUnlock: () => transport.invoke(REQUEST_SYNC_UNLOCK_CHANNEL),
+      answerUnlock: (request) =>
+        transport.invoke(ANSWER_SYNC_UNLOCK_CHANNEL, request),
+      removeLock: (id) => transport.invoke(REMOVE_SYNC_LOCK_CHANNEL, id),
     },
     lookupModelMetadata: (
       request: LookupModelMetadataRequest,

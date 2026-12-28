@@ -55,6 +55,15 @@ export const YOLO_CONFIRMATION_SHOWN_PREFERENCE_KEY =
 /** Set once the user asked not to be told what switching models costs. */
 export const CACHE_LOSS_CONFIRMATION_OFF_PREFERENCE_KEY =
   "pine.cache-loss-confirmation-off";
+/** Preferences only the interface reads, and which follow the account. */
+export const SYNCED_UI_PREFERENCE_KEYS = {
+  locale: "pine.locale",
+  theme: "pine.theme-preference",
+  colorTheme: "pine.color-theme",
+  sidebarVibrancy: "pine.sidebar-vibrancy",
+  invertDocuments: "pine.invert-documents",
+  modelFavorites: "pine.models.favorites",
+} as const;
 /** Kept in memory only, for every window until Pine quits. */
 export const LAUNCH_PREFERENCE_KEYS: ReadonlySet<string> = new Set([
   YOLO_CONFIRMATION_SHOWN_PREFERENCE_KEY,
@@ -65,6 +74,8 @@ export const LAUNCH_PREFERENCE_KEYS: ReadonlySet<string> = new Set([
  * never broadcast.
  */
 export const LIVE_PREFERENCE_KEYS: ReadonlySet<string> = new Set([
+  ...Object.values(SYNCED_UI_PREFERENCE_KEYS),
+  CURRENCY_PREFERENCE_KEY,
   COMPOSER_GLOW_PREFERENCE_KEY,
   STARTUP_ANIMATION_PREFERENCE_KEY,
   REPLY_SUGGESTIONS_PREFERENCE_KEY,

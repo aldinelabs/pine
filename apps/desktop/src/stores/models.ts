@@ -21,7 +21,11 @@ import { rememberedThinkingLevel } from "@/shared/models";
 import { isOctavoProvider } from "@/shared/octavo";
 import { effectiveDecisionsSettings } from "@/shared/decisionsModel";
 import type { PineAutoApprovalSettings } from "@/shared/preferences";
-import { preferenceStorage } from "@/lib/preferenceStorage";
+import {
+  preferenceStorage,
+  subscribePreference,
+} from "@/lib/preferenceStorage";
+import { SYNCED_UI_PREFERENCE_KEYS } from "@/shared/preferenceStorage";
 
 interface ProviderLoginState {
   authType: PineAuthType;
@@ -33,7 +37,8 @@ interface ProviderLoginState {
   providerId: string;
 }
 
-export const MODEL_FAVORITES_STORAGE_KEY = "pine.models.favorites";
+export const MODEL_FAVORITES_STORAGE_KEY =
+  SYNCED_UI_PREFERENCE_KEYS.modelFavorites;
 export const MODEL_RECENTS_STORAGE_KEY = "pine.models.recents";
 const RECENT_MODEL_LIMIT = 5;
 const DEFAULT_THINKING_LEVEL_PRIORITY: readonly PineModelSelection["thinkingLevel"][] =
@@ -104,6 +109,9 @@ export const useModelsStore = defineStore("models", () => {
   const favoriteModelKeys = ref<string[]>(
     readStoredModelKeys(MODEL_FAVORITES_STORAGE_KEY),
   );
+  subscribePreference(MODEL_FAVORITES_STORAGE_KEY, () => {
+    favoriteModelKeys.value = readStoredModelKeys(MODEL_FAVORITES_STORAGE_KEY);
+  });
   const recentModelKeys = ref<string[]>(
     readStoredModelKeys(MODEL_RECENTS_STORAGE_KEY),
   );
