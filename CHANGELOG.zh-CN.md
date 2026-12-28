@@ -27,6 +27,7 @@ English version: [CHANGELOG.md](./CHANGELOG.md).
 ### 修复
 
 - 在 Linux 服务器上运行 Pine 时，如果系统带有较新的 bubblewrap（0.12 起，Debian 12 的安全更新也包含它），智能体的普通命令会全部失败，并提示 `Can't mount on symlink destination /bin`。现在可以正常在沙盒里运行。
+- 重新加载窗口后，在已有对话里发消息会让标签页的名称变成“新会话”。
 
 ## [0.45.2] - 2026-12-28
 

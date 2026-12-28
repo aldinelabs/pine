@@ -142,7 +142,9 @@ interface ClosedTab {
 const CLOSED_TABS_LIMIT = 20;
 
 function sessionLabel(session: PineSessionSummary): string | undefined {
-  return session.name || session.automationRun?.name || session.preview;
+  return (
+    session.name || session.automationRun?.name || session.preview || undefined
+  );
 }
 
 /** Where new drafts go: the project the user last chose for one. */
@@ -871,13 +873,19 @@ export const useContentTabsStore = defineStore("content-tabs", () => {
     }
 
     draftApprovalModes.delete(tabId);
+    // A conversation that is taken up again may come without its title.
+    const label =
+      sessionLabel(session) ??
+      (target.state === "bound" && target.sessionId === session.id
+        ? target.label
+        : undefined);
     const bound: BoundSessionTab = {
       id: tabId,
       kind: "session",
       projectId: target.projectId,
       state: "bound",
       sessionId: session.id,
-      ...(sessionLabel(session) ? { label: sessionLabel(session) } : {}),
+      ...(label ? { label } : {}),
       ...(session.orchestrator || target.orchestrator
         ? { orchestrator: true as const }
         : {}),

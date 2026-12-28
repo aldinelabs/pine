@@ -15,6 +15,17 @@ const firstSession: PineSessionSummary = {
 };
 
 describe("content tabs store", () => {
+  it("keeps a tab's name when the conversation comes back without one", () => {
+    const store = useContentTabsStore();
+    store.bindSession("session-1", { ...firstSession, name: "Report" });
+    store.bindSession("session-1", {
+      ...firstSession,
+      name: undefined,
+      preview: "",
+    });
+    expect(store.tabs[0]).toMatchObject({ label: "Report" });
+  });
+
   it("keeps a draft's approval mode per tab until it becomes a session", () => {
     const store = useContentTabsStore();
     const draft = store.createSessionTab({ reuseDraft: false });
