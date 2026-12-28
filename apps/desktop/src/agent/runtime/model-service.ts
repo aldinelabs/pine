@@ -77,7 +77,10 @@ import {
 } from "../../shared/preferences";
 import { decisionsModelDescriptors } from "./decisions-models";
 import { videoModelDescriptors } from "../media/video-models";
-import type { LiveAgentSession } from "./session-state";
+import {
+  sessionsWithMissingModel,
+  type LiveAgentSession,
+} from "./session-state";
 import type { PiProvidersStatus } from "../../shared/piProviders";
 import { PiProviderSync } from "./pi-provider-sync";
 import { ModelBackportSync } from "../backports/sync";
@@ -992,6 +995,7 @@ export class PineModelService {
         !transient &&
         !(await readPineAgentSettings(agentDir)).defaultSessionModel;
       await live.session.setModel(model, { persist });
+      sessionsWithMissingModel.delete(live.session);
       live.session.setThinkingLevel(normalizedThinkingLevel, { persist });
       this.options.applyContextCompactionStrategy(
         live,

@@ -45,6 +45,7 @@ import {
   PROJECT_FILES_CHANGED_CHANNEL,
 } from "../../shared/projectFiles";
 import {
+  TEMPORARY_WORKSPACE_PROJECT_ID,
   PROJECT_ATTACHMENTS_DIRECTORY,
   PROJECTS_DIRECTORY,
   isTemporaryWorkspace,
@@ -107,6 +108,10 @@ import { agentHostProject, answerProjectOperation } from "./requests/projects";
 import { movePin } from "./sessionPins";
 import { notifyParentOf, unlinkSession } from "./subSessions";
 import { SubSessionUpdates } from "./subSessionUpdates";
+import { SESSION_MOVES_CHANGED_CHANNEL } from "../../shared/sessionMoves";
+import { createSessionMovePorts } from "../sessionMove/ports";
+import { DeviceOpenings } from "../sessionMove/openings";
+import { SessionMoves } from "../sessionMove/sessionMoves";
 import { TurnAuthors, type TurnAuthorship } from "./turnAuthors";
 import { AssistantService } from "./assistant";
 import {
@@ -177,6 +182,10 @@ export class PineCore {
   readonly web: WebApplication;
   /** Lets paired devices reach the local web server without port forwarding. */
   readonly remote: RemoteHost;
+  /** Moves conversations between the account's devices. */
+  readonly sessionMoves: SessionMoves;
+  /** What windows of this Pine on other devices start with. */
+  readonly openings: DeviceOpenings;
   /** Lets the bound WeChat account send tasks to Pine. */
   readonly wechat: WeChatBridge;
   /** Pine's Assistant: its tools, dispatches and reports (main/core/assistant.ts). */
@@ -273,6 +282,9 @@ export class PineCore {
       await core.account.load();
       await core.followAccount(core.account.isSignedIn, true);
     }
+    // Before anything can continue a conversation that is not here.
+    await core.sessionMoves.load();
+    core.sessionMoves.start();
     // Remote Control is optional; a failure to start it must not stop Pine.
     void core.remote.start().catch(() => undefined);
     // Likewise WeChat remote; it reports its own failures in its status.
@@ -642,6 +654,17 @@ export class PineCore {
           dispatch.projectId,
         ),
       );
+    this.sessionMoves = this.createSessionMoves();
+    this.runtimes.moves = this.sessionMoves;
+    this.openings = new DeviceOpenings({
+      directory: path.join(host.dataDirectory, "incoming-drafts"),
+      attachmentsRoot: (projectId) =>
+        this.repository.dataPaths(projectId ?? TEMPORARY_WORKSPACE_PROJECT_ID)
+          .attachmentsRoot,
+      projectOf: (workspaceId) => this.sessionMoves.projectOf(workspaceId),
+      workspace: async (projectId) =>
+        this.sessionMoves.ports?.workspace(projectId),
+    });
     registerCoreRequests(this);
     this.agentHost.subscribe((event) => this.routeAgentEvent(event));
     // Ready before the first message, so no turn waits on the lookup.
@@ -650,6 +673,45 @@ export class PineCore {
       DEFAULT_APPROXIMATE_LOCATION_ENABLED
     )
       void this.location().current();
+  }
+
+  private createSessionMoves(): SessionMoves {
+    const { host, repository, runtimes } = this;
+    return new SessionMoves(
+      {
+        device: {
+          name: hostname().replace(/\.local$/, ""),
+          platform: process.platform,
+        },
+        projects: () => repository.list(),
+        project: (projectId) => repository.get(projectId),
+        dataPaths: (projectId) => repository.dataPaths(projectId),
+        isBusy: (sessionId) =>
+          this.sessionActivity(sessionId) !== "idle" ||
+          host.listeningSession?.() === sessionId,
+        hasRunningTasks: (sessionId) =>
+          this.sessionsWithRunningTasks.has(sessionId),
+        isAssistant: (projectId, sessionId) =>
+          this.assistant.isConversation(sessionId, projectId),
+        release: async (_projectId, sessionId) => {
+          await runtimes.releaseSession(sessionId);
+          this.sessionsWithRunningTasks.delete(sessionId);
+        },
+        link: async (projectId, parent, children) => {
+          await repository.updateSessionParents(projectId, (parents) => ({
+            ...parents,
+            ...Object.fromEntries(children.map((child) => [child, parent])),
+          }));
+          this.notifyLibraryChanged("projects");
+        },
+        sessionsChanged: () => this.notifyLibraryChanged("sessions"),
+        changed: (change) => {
+          host.sessionMovesChanged?.(change);
+          this.web.server.publish(SESSION_MOVES_CHANGED_CHANNEL, change);
+        },
+      },
+      createSessionMovePorts(),
+    );
   }
 
   handle(channel: string, handler: PineRequestHandler): void {
@@ -988,6 +1050,7 @@ export class PineCore {
     const deadline = Date.now() + STOP_TIMEOUT_MS;
     this.sessionListChanges.dispose();
     this.remote.stop();
+    this.sessionMoves.stop();
     await settledWithin(REMOTE_STOP_TIMEOUT_MS, [
       this.wechat.stop(),
       this.automations.stop(),

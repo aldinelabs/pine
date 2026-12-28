@@ -3,6 +3,7 @@ import type { PineNetworkProxySettings } from "../../shared/networkProxy";
 import type { AldineAccountStatus } from "../../shared/aldineAccount";
 import type { PineLibraryChange } from "../../shared/projects";
 import type { RemoteStatus } from "../../shared/remoteControl";
+import type { SessionMovesChange } from "../../shared/sessionMoves";
 import type { LiveContextTarget } from "../../shared/liveContext";
 import type {
   LiveContextHostOperation,
@@ -94,6 +95,10 @@ export interface PineHost {
   openExternal?(url: string): Promise<void>;
   /** Someone signed in to or out of Aldine Account, or is about to. */
   aldineAccountChanged?(status: AldineAccountStatus): void;
+  /** Tells every desktop window which conversations are on other devices. */
+  sessionMovesChanged?(change: SessionMovesChange): void;
+  /** The session Live Context writes to, if any. */
+  listeningSession?(): string | undefined;
   /** Remote Control's pairing, devices or connections changed. */
   remoteControlChanged?(status: RemoteStatus): void;
   /** Sleep, lock and idle signals; automations' system triggers need them. */

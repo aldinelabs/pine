@@ -322,6 +322,12 @@ import {
   PineModelService,
 } from "./runtime/model-service";
 import { PineAgentEventForwarder } from "./runtime/event-forwarder";
+import {
+  keepOriginalPlaces,
+  movedSessionNotice,
+  movesOfSession,
+} from "./runtime/moved-session";
+import { sessionMovesOf } from "../shared/movedSessions";
 import type {
   LiveAgentSession,
   PendingQuestionnaire,
@@ -331,6 +337,8 @@ import type {
 
 import {
   approvalActionDigest,
+  branchModel,
+  sessionsWithMissingModel,
   attachedPathsFromSessionEntries,
   attachedSessionsFromSessionEntries,
   authorizationGrantsFromSessionEntries,
@@ -553,6 +561,34 @@ async function saveEmptySession(manager: SessionManager): Promise<void> {
     { flag: "wx" },
   );
   manager.setSessionFile(file);
+}
+
+/**
+ * A conversation from another device may be on a model this one does not
+ * have. Pi has then picked another; which one it is, is the user's choice.
+ */
+function noteMissingModel(session: AgentSession): void {
+  const branch = session.sessionManager.getBranch();
+  const lastMove = sessionMovesOf(branch).at(-1);
+  const model = lastMove && branchModel(branch);
+  if (
+    model &&
+    model.index < lastMove.index &&
+    (session.model?.provider !== model.providerId ||
+      session.model.id !== model.modelId)
+  )
+    sessionsWithMissingModel.set(session, {
+      providerId: model.providerId,
+      modelId: model.modelId,
+    });
+}
+
+function assertModel(session: AgentSession): void {
+  const model = sessionsWithMissingModel.get(session);
+  if (model)
+    throw new Error(
+      `${model.modelId} is not available on this device. Choose another model to continue.`,
+    );
 }
 
 /** Shell tools whose running command can move to the background. */
@@ -954,6 +990,7 @@ export class PineAgentRuntime {
     channel?: PinePromptChannel,
   ): Promise<AgentWorkerPromptResult> {
     const live = this.getSession(sessionId);
+    assertModel(live.session);
     // Once WeChat has used the session it stays a WeChat session.
     live.promptChannel ??= channel;
     approvalMode ??= live.approvalMode;
@@ -1051,6 +1088,7 @@ export class PineAgentRuntime {
   ): AgentWorkerPromptResult {
     const live = this.getSession(sessionId);
     const { session } = live;
+    assertModel(session);
     if (!session.isIdle || live.resumingCompactionPrompts)
       throw new Error("Wait for the current response to finish.");
     if (!omitFailedResponse(session))
@@ -1641,6 +1679,7 @@ export class PineAgentRuntime {
     focus?: string,
   ): Promise<{ compacted: boolean }> {
     const live = this.getSession(sessionId);
+    assertModel(live.session);
     await live.session.compact(focus);
     return { compacted: true };
   }
@@ -2268,8 +2307,14 @@ export class PineAgentRuntime {
       gate: undefined as never,
       mcpScriptApprovals: new McpScriptApprovalCache(),
       preapprovedActivations: new Set<string>(),
+      // What was allowed on another computer was not allowed on this one.
       authorizationGrants: authorizationGrantsFromSessionEntries(
-        sessionManager.getBranch(),
+        sessionManager
+          .getBranch()
+          .slice(
+            (sessionMovesOf(sessionManager.getBranch()).at(-1)?.index ?? -1) +
+              1,
+          ),
       ),
       attachedPaths,
       availableToolNames: [],
@@ -2564,6 +2609,14 @@ export class PineAgentRuntime {
                       ? approximateLocationNotice(location)
                       : announcedContextNotices(live.session.messages)
                           .approximate_location;
+                  }
+                  const moves = movesOfSession(
+                    live.session.sessionManager.getBranch(),
+                  );
+                  const device = movedSessionNotice(moves, live.cwd);
+                  if (device) {
+                    notices.device = device;
+                    keepOriginalPlaces(event.systemPromptOptions, moves);
                   }
                   const message = contextNoticeMessage(
                     live.session.messages,
@@ -2987,6 +3040,7 @@ export class PineAgentRuntime {
       ...(live.orchestrator ? { tools: [...ASSISTANT_TOOL_NAMES] } : {}),
     });
     live.session = session;
+    noteMissingModel(session);
     await session.bindExtensions({ mode: "rpc" });
     this.persistApprovalMode(live);
     this.applyContextCompactionStrategy(live, contextCompactionStrategy);
@@ -3559,6 +3613,8 @@ export class PineAgentRuntime {
       await session.waitForIdle();
     }
     if (!this.liveSessions.has(sessionId)) return;
+    if (sessionsWithMissingModel.has(session))
+      options = { ...options, triggerTurn: false };
     if (options.triggerTurn) await this.resetAssistantContextIfDue(live);
     const startsTurn = options.triggerTurn && session.isIdle;
     if (!startsTurn) {

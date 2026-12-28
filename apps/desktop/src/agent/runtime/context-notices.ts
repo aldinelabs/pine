@@ -13,6 +13,7 @@ export const PINE_CONTEXT_NOTICE = "pine.context-notice";
 /** Notice names, in the order a combined notice lists them. */
 export const PINE_CONTEXT_NOTICE_KEYS = [
   "workspace",
+  "device",
   "user_profile",
   // Now the pine_interface_elements system section; kept for sessions that
   // were given the text as a notice before the move.

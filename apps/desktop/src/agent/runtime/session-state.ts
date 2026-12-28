@@ -33,6 +33,7 @@ import type {
   PineContextCompactionRoute,
   PineContextCompactionStrategy,
 } from "../../shared/preferences";
+import { pathAfterMoves, sessionMovesOf } from "../../shared/movedSessions";
 import { sessionActivityAt } from "../../shared/sessionActivity";
 import type { PineSessionSummary } from "../../shared/sessions";
 import {
@@ -212,6 +213,33 @@ export interface PendingQuestionnaire {
 
 export { projectSessionDirectory } from "../../shared/sessionPaths";
 
+/**
+ * Conversations from another device whose model this one does not have, and
+ * that model. Pi would go on with some other model; here the person chooses.
+ */
+export const sessionsWithMissingModel = new WeakMap<
+  AgentSession,
+  { providerId: string; modelId: string }
+>();
+
+/** The model a branch was on, as its last model change or answer says. */
+export function branchModel(
+  entries: readonly SessionEntry[],
+): { providerId: string; modelId: string; index: number } | undefined {
+  for (let index = entries.length - 1; index >= 0; index -= 1) {
+    const entry = entries[index];
+    if (entry.type === "model_change")
+      return { providerId: entry.provider, modelId: entry.modelId, index };
+    if (entry.type === "message" && entry.message.role === "assistant")
+      return {
+        providerId: entry.message.provider,
+        modelId: entry.message.model,
+        index,
+      };
+  }
+  return undefined;
+}
+
 export function sessionSummary(session: AgentSession): PineSessionSummary {
   const header = session.sessionManager.getHeader();
   const entries = session.sessionManager.getEntries();
@@ -233,6 +261,7 @@ export function sessionSummary(session: AgentSession): PineSessionSummary {
           modelSelection: {
             providerId: session.model.provider,
             modelId: session.model.id,
+            ...sessionsWithMissingModel.get(session),
             thinkingLevel: session.thinkingLevel,
           },
         }
@@ -763,10 +792,19 @@ export function attachedPathsFromSessionEntries(
   entries: readonly unknown[],
 ): string[] {
   const paths = new Set<string>();
-  for (const attachmentPath of attachmentFilePaths(
-    userAttachmentsFromSessionEntries(entries),
-  )) {
-    if (attachmentPath.length <= 4_096) paths.add(attachmentPath);
+  const moves = sessionMovesOf(entries);
+  let start = 0;
+  // The files a message attached before a move are at another path since.
+  for (let next = 0; next <= moves.length; next += 1) {
+    const end = moves[next]?.index ?? entries.length;
+    const later = moves.slice(next).map(({ move }) => move);
+    for (const attachmentPath of attachmentFilePaths(
+      userAttachmentsFromSessionEntries(entries.slice(start, end)),
+    )) {
+      if (attachmentPath.length <= 4_096)
+        paths.add(pathAfterMoves(attachmentPath, later));
+    }
+    start = end;
   }
   return [...paths];
 }

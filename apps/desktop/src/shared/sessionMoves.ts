@@ -1,0 +1,155 @@
+import type { AccountDevice } from "@pine/account-sync";
+import type { PineApprovalMode } from "./agent";
+import type { PineAttachment } from "./attachments";
+
+/** For the interface of this device. */
+export const LIST_ENVIRONMENTS_CHANNEL = "session-moves:environments" as const;
+export const LIST_SESSION_MOVES_CHANNEL = "session-moves:list" as const;
+export const MOVE_SESSION_CHANNEL = "session-moves:move" as const;
+export const CANCEL_SESSION_MOVE_CHANNEL = "session-moves:cancel" as const;
+export const MOVE_SESSION_BACK_CHANNEL = "session-moves:move-back" as const;
+export const SYNC_FOR_MOVE_CHANNEL = "session-moves:sync-now" as const;
+export const OPEN_MOVED_SESSION_CHANNEL = "session-moves:open" as const;
+export const SEND_DRAFT_CHANNEL = "session-moves:send-draft" as const;
+export const TAKE_OPENING_CHANNEL = "session-moves:take-opening" as const;
+/** Main → renderer: `SessionMovesChange` of one project. */
+export const SESSION_MOVES_CHANGED_CHANNEL = "session-moves:changed" as const;
+
+/** What one device of the account asks another. */
+export const HAS_WORKSPACE_CHANNEL = "session-moves:has-workspace" as const;
+export const BRING_SESSION_CHANNEL = "session-moves:bring" as const;
+export const CHECK_MOVES_CHANNEL = "session-moves:check" as const;
+export const PREPARE_OPENING_CHANNEL = "session-moves:prepare-opening" as const;
+export const RECEIVE_DRAFT_FILE_CHANNEL = "session-moves:draft-file" as const;
+export const RECEIVE_DRAFT_CHANNEL = "session-moves:draft" as const;
+
+export interface MoveDevice {
+  id: string;
+  name: string;
+}
+
+/** Why a device cannot be chosen now. */
+export type EnvironmentProblem =
+  | "offline"
+  /** Moving needs the project's cloud workspace on both devices. */
+  | "no-workspace"
+  /** A page in a browser cannot open another device's window. */
+  | "browser";
+
+export interface WorkEnvironment extends MoveDevice {
+  kind: AccountDevice["kind"];
+  isThisDevice: boolean;
+  problem?: EnvironmentProblem;
+}
+
+/** Why the conversation cannot leave this device now. */
+export type SessionMoveBlocker =
+  /** The project is not a cloud workspace. */
+  | "no-sync"
+  /** Its files are not up to date in the cloud. */
+  | "not-synced"
+  | "running"
+  /** It goes along with the conversation that started it. */
+  | "sub-session"
+  | "assistant";
+
+export interface EnvironmentsRequest {
+  projectId: string;
+  /** Absent for a draft. */
+  sessionId?: string;
+}
+
+export interface EnvironmentsResult {
+  /** This device first; empty when there is nothing to choose. */
+  environments: WorkEnvironment[];
+  blocker?: SessionMoveBlocker;
+}
+
+export type SessionMoveState =
+  /** Being uploaded; `percent` once that is known. */
+  | { phase: "uploading"; device: MoveDevice; percent?: number }
+  /** Uploaded; the other device has not taken it yet. */
+  | { phase: "waiting"; device: MoveDevice }
+  /** Goes on there; here it can only be read. */
+  | { phase: "away"; device: MoveDevice; isReturning?: true };
+
+export type ProjectSessionMoves = Record<string, SessionMoveState>;
+
+export interface SessionMovesChange {
+  projectId: string;
+  moves: ProjectSessionMoves;
+  /** Conversations that just arrived; their history has to be read again. */
+  arrived?: string[];
+}
+
+export type SessionMoveProblem =
+  | SessionMoveBlocker
+  | Exclude<EnvironmentProblem, "browser">
+  /** Background tasks would end; ask, then send `endsTasks`. */
+  | "background-tasks"
+  | "full"
+  | "cancelled"
+  | "failed";
+
+export type SessionMoveResult =
+  { ok: true } | { ok: false; problem: SessionMoveProblem };
+
+export interface SessionMoveTarget {
+  projectId: string;
+  sessionId: string;
+}
+
+export interface MoveSessionRequest extends SessionMoveTarget {
+  deviceId: string;
+  /** The person agreed that background tasks end, or is never asked. */
+  endsTasks?: boolean;
+}
+
+export interface MoveSessionBackRequest extends SessionMoveTarget {
+  endsTasks?: boolean;
+}
+
+export interface SendDraftRequest {
+  deviceId: string;
+  projectId: string;
+  text: string;
+  approvalMode: PineApprovalMode;
+  attachments: PineAttachment[];
+}
+
+/** `left`: attachments that could not go along, by name. */
+export type SendDraftResult =
+  | { ok: true; left: string[] }
+  | { ok: false; problem: "offline" | "browser" | "failed" };
+
+/** What a window opened from another device starts with. */
+export type DeviceOpening =
+  | { kind: "session"; projectId: string; sessionId: string }
+  | {
+      kind: "draft";
+      /** Absent when the project is not on this device. */
+      projectId?: string;
+      text: string;
+      approvalMode: PineApprovalMode;
+      attachments: PineAttachment[];
+    };
+
+/** Names the opening in the address of such a window. */
+export const DEVICE_OPENING_QUERY = "opening" as const;
+
+export function deviceOpeningPath(id: string): string {
+  return `/#/?${DEVICE_OPENING_QUERY}=${encodeURIComponent(id)}`;
+}
+
+export interface PineSessionMovesApi {
+  environments(request: EnvironmentsRequest): Promise<EnvironmentsResult>;
+  list(projectId: string): Promise<ProjectSessionMoves>;
+  onChanged(listener: (change: SessionMovesChange) => void): () => void;
+  move(request: MoveSessionRequest): Promise<SessionMoveResult>;
+  cancel(request: SessionMoveTarget): Promise<SessionMoveResult>;
+  moveBack(request: MoveSessionBackRequest): Promise<SessionMoveResult>;
+  syncNow(projectId: string): Promise<{ ok: boolean }>;
+  openMoved(request: SessionMoveTarget): Promise<SessionMoveResult>;
+  sendDraft(request: SendDraftRequest): Promise<SendDraftResult>;
+  takeOpening(id: string): Promise<DeviceOpening | null>;
+}

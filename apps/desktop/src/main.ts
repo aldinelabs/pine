@@ -64,6 +64,7 @@ import {
   LIBRARY_CHANGED_CHANNEL,
   SESSIONS_DELETED_CHANNEL,
 } from "./shared/projects";
+import { SESSION_MOVES_CHANGED_CHANNEL } from "./shared/sessionMoves";
 import { AUTOMATIONS_CHANGED_CHANNEL } from "./shared/automation";
 import {
   automationLocale,
@@ -581,6 +582,12 @@ function desktopHost(dataDirectory: string): PineHost {
         if (!window.isDestroyed() && window.webContents.id !== sourceClientId)
           window.webContents.send(LIBRARY_CHANGED_CHANNEL, change);
     },
+    sessionMovesChanged: (change) => {
+      for (const window of appWindows())
+        if (!window.isDestroyed())
+          window.webContents.send(SESSION_MOVES_CHANGED_CHANNEL, change);
+    },
+    listeningSession: () => liveContext.status().sessionId,
     sessionsDeleted: (sessionIds) => {
       for (const window of appWindows())
         if (!window.isDestroyed())
