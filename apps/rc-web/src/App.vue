@@ -8,7 +8,8 @@ import {
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import PairingScanner from "@/components/PairingScanner.vue";
-import PineLogo from "@/components/PineLogo.vue";
+import ShellPage from "@/components/ShellPage.vue";
+import ShellStatus from "@/components/ShellStatus.vue";
 import { extractPairingUrl } from "@/pairingInput";
 import {
   AlertDialog,
@@ -22,11 +23,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
-  Empty,
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
@@ -39,7 +38,6 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
-import { Spinner } from "@/components/ui/spinner";
 import type { StoredHost } from "@/store";
 import { view } from "@/view";
 
@@ -90,146 +88,108 @@ function confirmForget(): void {
 </script>
 
 <template>
-  <main
-    v-if="current.kind !== 'pine'"
-    class="fixed inset-0 z-10 flex overflow-y-auto bg-background px-4 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
-  >
-    <Empty class="m-auto w-full max-w-sm border-0 p-0 md:p-0">
-      <EmptyHeader>
-        <EmptyMedia>
-          <PineLogo class="size-10" />
-        </EmptyMedia>
-        <template v-if="current.kind === 'list'">
-          <EmptyTitle>{{
-            t(scanning ? "scanCode" : mode === "paste" ? "pasteLink" : "title")
-          }}</EmptyTitle>
-          <EmptyDescription v-if="idle && current.hosts.length === 0">
-            {{ t("emptyList") }}
-          </EmptyDescription>
-        </template>
-        <EmptyDescription
-          v-else-if="current.kind === 'status'"
-          class="flex items-center justify-center gap-2"
-          data-testid="rc-status"
-        >
-          <Spinner v-if="current.busy" class="shrink-0" />
-          <span>{{
-            t(current.message.key, current.message.values ?? {})
-          }}</span>
-        </EmptyDescription>
-      </EmptyHeader>
+  <ShellPage v-if="current.kind !== 'pine'">
+    <ShellStatus v-if="current.kind === 'status'" :status="current" />
+    <EmptyHeader v-else>
+      <EmptyTitle>{{
+        t(scanning ? "scanCode" : mode === "paste" ? "pasteLink" : "title")
+      }}</EmptyTitle>
+      <EmptyDescription v-if="idle && current.hosts.length === 0">
+        {{ t("emptyList") }}
+      </EmptyDescription>
+    </EmptyHeader>
 
-      <EmptyContent
-        v-if="current.kind === 'status' && current.actions.length"
-        class="w-full"
-      >
-        <Button
-          v-for="action in current.actions"
-          :key="action.label"
-          type="button"
-          class="w-full"
-          :variant="action.primary ? 'default' : 'outline'"
-          @click="action.run"
-        >
-          {{ t(action.label) }}
+    <EmptyContent v-if="current.kind === 'list'" class="w-full">
+      <PairingScanner
+        v-if="scanning"
+        @scanned="scanned"
+        @cancel="mode = 'idle'"
+      />
+      <div v-else-if="idle" class="flex w-full flex-wrap justify-center gap-2">
+        <Button type="button" @click="mode = 'scan'">
+          <ScanLineIcon data-icon="inline-start" />
+          {{ t("scanCode") }}
         </Button>
-      </EmptyContent>
-
-      <EmptyContent v-if="current.kind === 'list'" class="w-full">
-        <PairingScanner
-          v-if="scanning"
-          @scanned="scanned"
-          @cancel="mode = 'idle'"
-        />
-        <div
-          v-else-if="idle"
-          class="flex w-full flex-wrap justify-center gap-2"
-        >
-          <Button type="button" @click="mode = 'scan'">
-            <ScanLineIcon data-icon="inline-start" />
-            {{ t("scanCode") }}
-          </Button>
-          <Button type="button" variant="outline" @click="mode = 'paste'">
-            <ClipboardPasteIcon data-icon="inline-start" />
-            {{ t("pasteLink") }}
-          </Button>
-        </div>
-        <form
-          v-else
-          class="flex w-full flex-col gap-2"
-          @submit.prevent="pairWithLink"
-        >
-          <Input
-            v-model="pastedLink"
-            type="text"
-            inputmode="url"
-            autocomplete="off"
-            autocapitalize="none"
-            spellcheck="false"
-            autofocus
-            :placeholder="t('pasteLink')"
-            :aria-label="t('pasteLink')"
-            data-testid="rc-paste-link"
-          />
-          <Button type="submit" :disabled="!pastedLink.trim()">
-            {{ t("pairWithLink") }}
-          </Button>
-          <Button type="button" variant="ghost" @click="mode = 'idle'">
-            {{ t("cancel") }}
-          </Button>
-        </form>
-      </EmptyContent>
-
-      <ItemGroup
-        v-if="current.kind === 'list' && idle && current.hosts.length"
-        class="w-full gap-2 text-left"
-        data-testid="rc-hosts"
+        <Button type="button" variant="outline" @click="mode = 'paste'">
+          <ClipboardPasteIcon data-icon="inline-start" />
+          {{ t("pasteLink") }}
+        </Button>
+      </div>
+      <form
+        v-else
+        class="flex w-full flex-col gap-2"
+        @submit.prevent="pairWithLink"
       >
-        <Item
-          v-for="host in current.hosts"
-          :key="host.id"
-          variant="outline"
-          size="sm"
-          class="relative"
-        >
-          <ItemMedia variant="icon">
-            <MonitorIcon />
-          </ItemMedia>
-          <ItemContent class="min-w-0">
-            <button
-              type="button"
-              class="text-left outline-none after:absolute after:inset-0 after:rounded-[inherit]"
-              @click="current.open(host)"
-            >
-              <ItemTitle class="w-full">
-                <span class="truncate">{{ host.name }}</span>
-              </ItemTitle>
-            </button>
-            <ItemDescription class="truncate">
-              {{
-                t("lastConnected", {
-                  date: dateFormat.format(
-                    host.lastConnectedAt ?? host.pairedAt,
-                  ),
-                })
-              }}
-            </ItemDescription>
-          </ItemContent>
-          <ItemActions class="relative z-10">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              :aria-label="t('forget')"
-              @click="askForget(host)"
-            >
-              <TrashIcon />
-            </Button>
-          </ItemActions>
-        </Item>
-      </ItemGroup>
-    </Empty>
-  </main>
+        <Input
+          v-model="pastedLink"
+          type="text"
+          inputmode="url"
+          autocomplete="off"
+          autocapitalize="none"
+          spellcheck="false"
+          autofocus
+          :placeholder="t('pasteLink')"
+          :aria-label="t('pasteLink')"
+          data-testid="rc-paste-link"
+        />
+        <Button type="submit" :disabled="!pastedLink.trim()">
+          {{ t("pairWithLink") }}
+        </Button>
+        <Button type="button" variant="ghost" @click="mode = 'idle'">
+          {{ t("cancel") }}
+        </Button>
+      </form>
+    </EmptyContent>
+
+    <ItemGroup
+      v-if="
+        current.kind === 'list' && idle && current.hosts.length
+      "
+      class="w-full gap-2 text-left"
+      data-testid="rc-hosts"
+    >
+      <Item
+        v-for="host in current.hosts"
+        :key="host.id"
+        variant="outline"
+        size="sm"
+        class="relative"
+      >
+        <ItemMedia variant="icon">
+          <MonitorIcon />
+        </ItemMedia>
+        <ItemContent class="min-w-0">
+          <button
+            type="button"
+            class="text-left outline-none after:absolute after:inset-0 after:rounded-[inherit]"
+            @click="current.open(host)"
+          >
+            <ItemTitle class="w-full">
+              <span class="truncate">{{ host.name }}</span>
+            </ItemTitle>
+          </button>
+          <ItemDescription class="truncate">
+            {{
+              t("lastConnected", {
+                date: dateFormat.format(host.lastConnectedAt ?? host.pairedAt),
+              })
+            }}
+          </ItemDescription>
+        </ItemContent>
+        <ItemActions class="relative z-10">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            :aria-label="t('forget')"
+            @click="askForget(host)"
+          >
+            <TrashIcon />
+          </Button>
+        </ItemActions>
+      </Item>
+    </ItemGroup>
+  </ShellPage>
 
   <AlertDialog v-model:open="isForgetOpen">
     <AlertDialogContent>

@@ -15,6 +15,8 @@ import App from "./App.vue";
 import { i18n, t } from "./i18n";
 import "./index.css";
 import { LinkError, connect, type Link, type LinkStage } from "./link";
+import { answerPine, createPineFrame } from "./pineFrame";
+import { followScheme } from "./scheme";
 import {
   deviceIdentity,
   forgetHost,
@@ -103,11 +105,7 @@ function showPine(): void {
   view.value = { kind: "pine" };
   if (frame && frame.dataset.host === host?.id) return;
   frame?.remove();
-  frame = document.createElement("iframe");
-  frame.id = "pine";
-  frame.src = `${PINE_PREFIX}${token}/`;
-  frame.title = "Pine";
-  frame.allow = "clipboard-read; clipboard-write; fullscreen";
+  frame = createPineFrame(`${PINE_PREFIX}${token}/`);
   frame.dataset.host = host?.id ?? "";
   root.append(frame);
 }
@@ -303,20 +301,10 @@ async function boot(): Promise<void> {
     "controllerchange",
     () => void hello(),
   );
-  // Pine's "switch computer" button, from the embedded Pine. It shows only
-  // when there is another computer to switch to, so Pine asks how many.
-  window.addEventListener("message", (event) => {
-    const pine = frame?.contentWindow;
-    if (event.origin !== location.origin || !pine || event.source !== pine)
-      return;
-    if (event.data?.type === "pine-switch-computer") void showList();
-    else if (event.data?.type === "pine-computers-request")
-      void listHosts().then((hosts) =>
-        pine.postMessage(
-          { type: "pine-computers", count: hosts.length },
-          location.origin,
-        ),
-      );
+  answerPine({
+    frame: () => frame,
+    count: async () => (await listHosts()).length,
+    onSwitch: () => void showList(),
   });
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && !link && host && frame)
@@ -342,14 +330,7 @@ async function boot(): Promise<void> {
   else await showList();
 }
 
-// Pine's own palette, light or dark with the system like the desktop app.
-const darkScheme = matchMedia("(prefers-color-scheme: dark)");
-function applyScheme(): void {
-  document.documentElement.classList.toggle("dark", darkScheme.matches);
-}
-applyScheme();
-darkScheme.addEventListener("change", applyScheme);
-
+followScheme();
 createApp(App).use(i18n).mount("#ui");
 void boot().catch((error: unknown) => {
   console.error(error);
