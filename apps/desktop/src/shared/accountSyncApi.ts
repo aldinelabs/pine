@@ -5,6 +5,7 @@ import type {
   SkippedEntry,
   SyncChoice,
   SyncConflict,
+  UntrustedKeyReason,
   UploadSummary,
 } from "./accountSync";
 
@@ -35,6 +36,8 @@ export const REQUEST_SYNC_UNLOCK_CHANNEL =
   "account-sync:request-unlock" as const;
 export const ANSWER_SYNC_UNLOCK_CHANNEL = "account-sync:answer-unlock" as const;
 export const REMOVE_SYNC_LOCK_CHANNEL = "account-sync:remove-lock" as const;
+export const REMOVE_SYNC_DEVICE_CHANNEL = "account-sync:remove-device" as const;
+export const TRUST_SYNC_KEY_CHANNEL = "account-sync:trust-key" as const;
 
 /** Main → renderer: the whole status, on every change. */
 export const ACCOUNT_SYNC_CHANGED_CHANNEL = "account-sync:changed" as const;
@@ -53,6 +56,8 @@ export const SYNC_PROBLEMS = [
   "many-deletions",
   /** A folder of the project is not there. */
   "folder-missing",
+  /** The person has to say whether a changed account key is right. */
+  "key-untrusted",
   "failed",
 ] as const;
 export type SyncProblem = (typeof SYNC_PROBLEMS)[number];
@@ -69,6 +74,9 @@ export type SyncRequestProblem =
   | "full"
   | "not-allowed"
   | "wrong-code"
+  | "key-untrusted"
+  /** What an earlier key sealed is still being sealed with the new one. */
+  | "unfinished"
   | "failed";
 
 export type SyncResult<T extends object = object> =
@@ -149,6 +157,11 @@ export type UnlockRequestView = Pick<
   "id" | "name" | "createdAt"
 >;
 
+export interface RemoveSyncDeviceRequest {
+  lockId: string;
+  typed: string;
+}
+
 export interface SyncPrivacy {
   locks: SyncLockView[];
   /** Other devices waiting to be let in. */
@@ -212,4 +225,11 @@ export interface AccountSyncApi {
     code: string | null;
   }): Promise<SyncResult>;
   removeLock(id: string): Promise<SyncResult>;
+  /**
+   * Shuts a device out with a new key and recovery code. `typed` must be the
+   * code from `newRecoveryCode`.
+   */
+  removeDevice(request: RemoveSyncDeviceRequest): Promise<SyncResult>;
+  /** Goes on although the key changed. `reason` is what the person was told. */
+  trustKey(reason: UntrustedKeyReason): Promise<SyncResult>;
 }

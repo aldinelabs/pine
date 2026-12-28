@@ -15,6 +15,7 @@ import { z } from "zod";
 import type {
   AccountSyncStatus,
   ProjectSyncStatus,
+  UntrustedKeyReason,
 } from "../../shared/accountSync";
 import {
   isSyncProblem,
@@ -23,6 +24,7 @@ import {
   type ProjectSyncFiles,
   type ProjectSyncProblem,
   type ProjectSyncResult,
+  type RemoveSyncDeviceRequest,
   type ResolveSyncConflictRequest,
   type SetSettingsSyncRequest,
   type SetSettingsSyncResult,
@@ -38,7 +40,12 @@ import {
   type ProjectMutationInput,
 } from "../../shared/projects";
 import { syncIndicator } from "./indicator";
-import type { OpenedKey, ProjectSync, SyncParts } from "./ports";
+import {
+  UntrustedKeyError,
+  type OpenedKey,
+  type ProjectSync,
+  type SyncParts,
+} from "./ports";
 import {
   pathOnDevice,
   ProjectRunner,
@@ -198,6 +205,7 @@ interface Prepared {
 export class AccountSync {
   private readonly store: SyncStateStore;
   private key: OpenedKey | undefined;
+  private untrusted: UntrustedKeyReason | undefined;
   private usage: StorageUsage | undefined;
   private usageReadAt = 0;
   private settingsSync: SettingsSync | undefined;
@@ -275,7 +283,11 @@ export class AccountSync {
         this.store.value = { ...emptySyncState(), accountId };
         await this.store.save();
       }
-      this.key = await this.options.parts.keys.load();
+      try {
+        this.key = await this.trusted(() => this.options.parts.keys.load());
+      } catch (error) {
+        if (!this.untrusted) throw error;
+      }
       this.isAllowed = true;
       this.isConnected = true;
     } catch (error) {
@@ -293,7 +305,10 @@ export class AccountSync {
   /** Starts whatever is on, with the key as it is now. */
   private async follow(): Promise<void> {
     if (this.isStopped || !this.isConnected) return;
-    if (this.key) this.stopListening ??= this.service.listen(this.onEvent);
+    if (this.key || this.untrusted)
+      this.stopListening ??= this.service.listen(this.onEvent);
+    // The service may offer the right key again.
+    if (this.untrusted) this.scheduleRoutine();
     const cipher = this.key?.cipher;
     if (!cipher) return;
     if (this.state.rekey) await this.finishRekey(cipher);
@@ -305,6 +320,26 @@ export class AccountSync {
     }
   }
 
+  /**
+   * Every key from the service comes through here: one that this device must
+   * not use unasked stops everything before anything is sealed with it.
+   */
+  private async trusted<T>(request: () => Promise<T>): Promise<T> {
+    try {
+      const result = await request();
+      this.untrusted = undefined;
+      return result;
+    } catch (error) {
+      if (!(error instanceof UntrustedKeyError)) throw error;
+      this.key = undefined;
+      this.untrusted = error.reason;
+      this.waitingUnlock = undefined;
+      await this.pause();
+      await this.follow();
+      throw new SyncProblemError("key-untrusted");
+    }
+  }
+
   private async disconnect(): Promise<void> {
     this.isConnected = false;
     this.stopListening?.();
@@ -312,6 +347,7 @@ export class AccountSync {
     for (const timer of this.timers.values()) clearTimeout(timer);
     this.timers.clear();
     this.key = undefined;
+    this.untrusted = undefined;
     this.usage = undefined;
     this.waitingUnlock = undefined;
     this.isRefused = false;
@@ -362,8 +398,10 @@ export class AccountSync {
     return this.exclusive(async () => {
       if (!this.isConnected) return;
       try {
-        const key = await this.options.parts.keys.load();
+        const wasUntrusted = this.untrusted !== undefined;
+        const key = await this.trusted(() => this.options.parts.keys.load());
         const isSame =
+          !wasUntrusted &&
           key?.state.keyId === this.key?.state.keyId &&
           Boolean(key?.cipher) === Boolean(this.key?.cipher);
         this.key = key;
@@ -372,7 +410,8 @@ export class AccountSync {
           await this.follow();
         }
       } catch (error) {
-        if (!isOffline(error)) console.error("The account key did not load.");
+        if (!isOffline(error) && !this.untrusted)
+          console.error("The account key did not load.");
       }
       this.publish();
     });
@@ -397,6 +436,7 @@ export class AccountSync {
 
   private async answer<T extends object>(
     run: () => Promise<T>,
+    options: { isAboutTrust?: boolean } = {},
   ): Promise<SyncResult<T>> {
     try {
       if (!this.options.isSignedIn()) throw new SyncProblemError("signed-out");
@@ -404,6 +444,8 @@ export class AccountSync {
         if (!this.isConnected) await this.connect();
         if (!this.isAllowed) throw new SyncProblemError("not-allowed");
         if (!this.isConnected) throw new SyncProblemError("offline");
+        if (this.untrusted && !options.isAboutTrust)
+          throw new SyncProblemError("key-untrusted");
         return run();
       });
       return { ok: true, ...value };
@@ -417,7 +459,7 @@ export class AccountSync {
   /** The open key; makes the account's first one when there is none. */
   private async cipher(): Promise<AccountCipher> {
     if (!this.key) {
-      this.key = await this.options.parts.keys.create();
+      this.key = await this.trusted(() => this.options.parts.keys.create());
       this.stopListening ??= this.service.listen(this.onEvent);
     }
     if (!this.key.cipher) throw new SyncProblemError("locked");
@@ -433,7 +475,11 @@ export class AccountSync {
           ([projectId, { workspaceId }]) =>
             this.runners.get(projectId)?.status() ?? {
               ...IDLE_STATUS,
-              phase: this.isLocked ? ("locked" as const) : ("offline" as const),
+              phase: this.untrusted
+                ? ("paused" as const)
+                : this.isLocked
+                  ? ("locked" as const)
+                  : ("offline" as const),
               projectId,
               workspaceId,
             },
@@ -455,12 +501,14 @@ export class AccountSync {
         : { settingsSyncedAt: this.state.settingsSyncedAt }),
       ...(this.key ? { keyMode: this.key.state.mode } : {}),
       isLocked: this.isLocked,
+      ...(this.untrusted ? { untrustedKey: this.untrusted } : {}),
       ...(this.usage ? { usage: this.usage } : {}),
       projects,
       indicator: isAvailable
         ? syncIndicator({
             isOn: this.isOn,
             isLocked: this.isLocked,
+            isUntrusted: this.untrusted !== undefined,
             isBusy:
               this.busySince !== undefined &&
               Date.now() - this.busySince >= BUSY_NOTICE_MS,
@@ -803,7 +851,7 @@ export class AccountSync {
     return this.answer(async () => {
       // Another device may have made the key since this one connected.
       if (!this.key) {
-        this.key = await this.options.parts.keys.load();
+        this.key = await this.trusted(() => this.options.parts.keys.load());
         if (!this.key) return { workspaces: [] };
         await this.follow();
       }
@@ -1038,6 +1086,7 @@ export class AccountSync {
     else await this.queue;
     if (!this.isAllowed) return no("not-allowed");
     if (!this.state.projects[projectId]) return no("off");
+    if (this.untrusted) return no("key-untrusted");
     if (this.isLocked) return no("locked");
     if (!this.isConnected) return no("offline");
     const runner = this.runners.get(projectId);
@@ -1174,7 +1223,49 @@ export class AccountSync {
     return this.recoveryCode;
   }
 
-  async makePrivate(typed: string): Promise<SyncResult> {
+  makePrivate(typed: string): Promise<SyncResult> {
+    return this.replaceKey(typed, (code) =>
+      this.options.parts.keys.makePrivate(code),
+    );
+  }
+
+  /**
+   * Shuts a device out. It keeps the key it has, so there is a new one that
+   * it does not get, and everything is sealed anew.
+   */
+  removeDevice({
+    lockId,
+    typed,
+  }: RemoveSyncDeviceRequest): Promise<SyncResult> {
+    return this.replaceKey(
+      typed,
+      (code) => this.options.parts.keys.replaceKey(code, [lockId]),
+      async (before) => {
+        const { keys } = this.options.parts;
+        const lock = this.key?.state.locks.find(({ id }) => id === lockId);
+        if (lock?.kind !== "device" || lockId === keys.thisDeviceLock())
+          throw new SyncProblemError("failed");
+        const [{ items }, workspaces] = await Promise.all([
+          this.service.settings(),
+          this.service.workspaces(),
+        ]);
+        // Only one key at a time is moved away from.
+        if (
+          this.state.rekey ||
+          [...Object.values(items), ...workspaces].some(
+            ({ keyId }) => keyId !== before.keyId,
+          )
+        )
+          throw new SyncProblemError("unfinished");
+      },
+    );
+  }
+
+  private async replaceKey(
+    typed: string,
+    replace: (recoveryCode: string) => Promise<OpenedKey>,
+    check?: (before: AccountCipher) => Promise<void>,
+  ): Promise<SyncResult> {
     const code = this.recoveryCode;
     const plain = (text: string) =>
       text.replace(/[^0-9a-z]/gi, "").toLowerCase();
@@ -1182,18 +1273,76 @@ export class AccountSync {
       return { ok: false, problem: "wrong-code" };
     return this.answer(async () => {
       const before = await this.cipher();
+      await check?.(before);
+      await this.requireRoomToMove();
       await this.pause();
       // Before the key changes, so a crash right after is noticed.
       this.state.rekey = { from: before.keyId, workspaces: {} };
       await this.store.save();
       try {
-        this.key = await this.options.parts.keys.makePrivate(code);
+        this.key = await this.trusted(() => replace(code));
         this.recoveryCode = undefined;
-      } finally {
-        await this.follow();
+      } catch (error) {
+        await this.reloadAfterFailure();
+        throw error;
       }
+      await this.follow();
       return {};
     });
+  }
+
+  /** A workspace is in the cloud twice while it moves to a new key. */
+  private async requireRoomToMove(): Promise<void> {
+    const [usage, workspaces] = await Promise.all([
+      this.service.usage(),
+      this.service.workspaces(),
+    ]);
+    const largest = Math.max(0, ...workspaces.map(({ bytes }) => bytes));
+    if (largest > 0 && usage.bytes + largest > usage.limit)
+      throw new SyncProblemError("full");
+  }
+
+  /** The new key may be in place all the same, with only the reply lost. */
+  private async reloadAfterFailure(): Promise<void> {
+    if (this.untrusted) return;
+    try {
+      this.key = await this.trusted(() => this.options.parts.keys.load());
+      await this.follow();
+    } catch {
+      if (this.untrusted) return;
+      // Going on with the old key would forget what is left to move.
+      await this.disconnect();
+      this.later("connect", RECONNECT_MS, () => this.accountChanged());
+    }
+  }
+
+  /**
+   * Goes on with what the service offers. Where the account has no key any
+   * more, sync is turned off here, so confirming uploads nothing by itself.
+   */
+  trustKey(reason: UntrustedKeyReason): Promise<SyncResult> {
+    const { keys } = this.options.parts;
+    return this.answer(
+      async () => {
+        try {
+          // It must still be what the person was told.
+          this.key = await this.trusted(() => keys.load());
+        } catch (error) {
+          if (this.untrusted !== reason) throw error;
+          if (reason === "missing") {
+            await this.forgetProjects();
+            const { accountId } = this.state;
+            this.store.value = { ...emptySyncState(), accountId };
+            await this.store.save();
+          }
+          this.key = await this.trusted(() => keys.trustService());
+        }
+        await this.pause();
+        await this.follow();
+        return {};
+      },
+      { isAboutTrust: true },
+    );
   }
 
   /** Moves what the old key sealed to the new one, from where it stopped. */

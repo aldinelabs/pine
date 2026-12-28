@@ -19,6 +19,7 @@ const project = (
 const base = {
   isOn: true,
   isLocked: false,
+  isUntrusted: false,
   isBusy: false,
   hasSettingsProblem: false,
   usage: { bytes: 9, limit: 10 },

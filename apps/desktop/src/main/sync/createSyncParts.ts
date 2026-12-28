@@ -15,7 +15,12 @@ import {
 } from "@pine/account-sync";
 import { createWorkspaceSync } from "@pine/workspace-sync";
 import { writePrivateFile, type CredentialStorage } from "../webCredentials";
-import type { AccountKeys, OpenedKey, SyncParts } from "./ports";
+import {
+  UntrustedKeyError,
+  type AccountKeys,
+  type OpenedKey,
+  type SyncParts,
+} from "./ports";
 
 /** Gives an access token for one service, a new one if `rejected` is not valid. */
 export type AccessTokenFor = (
@@ -96,10 +101,21 @@ function accountKeys(
 
   async function opened(status: AccountKeyStatus): Promise<OpenedKey> {
     // Neither locked nor without a key: going on could hand the service
-    // content under a key it chose. Sync stops with an error instead.
-    if (status.kind === "untrusted")
-      throw new SyncError("rejected", "key_untrusted");
-    const state = await service.keys();
+    // content under a key it chose.
+    if (status.kind === "untrusted") throw new UntrustedKeyError(status.reason);
+    const offered = await service.keys();
+    // The service could name a device that nobody let in.
+    const isForged = new Set(
+      status.kind === "none"
+        ? []
+        : status.locks
+            .filter(({ isAuthentic }) => isAuthentic === false)
+            .map(({ id }) => id),
+    );
+    const state = offered && {
+      ...offered,
+      locks: offered.locks.filter(({ id }) => !isForged.has(id)),
+    };
     if (
       !state ||
       status.kind === "none" ||
@@ -112,10 +128,15 @@ function accountKeys(
       : { state };
   }
 
+  const openedIfAny = async (status: AccountKeyStatus) =>
+    status.kind === "none" ? undefined : opened(status);
+
   return {
     async load() {
-      const status = await (await deviceKeys()).load();
-      return status.kind === "none" ? undefined : opened(status);
+      return openedIfAny(await (await deviceKeys()).load());
+    },
+    async trustService() {
+      return openedIfAny(await (await deviceKeys()).trustService());
     },
     async create() {
       return opened(await (await deviceKeys()).create());
@@ -126,6 +147,13 @@ function accountKeys(
       // `AccountSync` compared it with what the person typed.
       const confirmation = recoveryCode;
       return opened(await keys.makePrivate({ recoveryCode, confirmation }));
+    },
+    async replaceKey(recoveryCode, withoutLocks) {
+      const keys = await deviceKeys();
+      const confirmation = recoveryCode;
+      return opened(
+        await keys.replaceKey({ recoveryCode, confirmation, withoutLocks }),
+      );
     },
     async unlockWithRecoveryCode(code) {
       const keys = await deviceKeys();
