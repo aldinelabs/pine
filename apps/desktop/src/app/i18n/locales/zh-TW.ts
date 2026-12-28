@@ -95,12 +95,15 @@ export default {
       syncing: "正在同步",
     },
     problem: {
+      "key-untrusted": "同步需要你確認",
       "cloud-deleted": "雲端副本已刪除",
       "many-deletions": "刪除檔案前需要你確認",
       "folder-missing": "找不到專案資料夾",
       failed: "同步遇到問題",
     },
     problemDetail: {
+      "key-untrusted":
+        "帳戶的金鑰和這台裝置記得的不一樣。在你確認之前，Pine 不會上傳任何內容。",
       "cloud-deleted":
         "它在另一台裝置上被刪除了。這台裝置上的檔案都還在。你可以停止同步，之後再重新開啟。",
       "many-deletions":
@@ -110,6 +113,8 @@ export default {
       failed: "Pine 會自動重試，你的檔案沒有受影響。",
     },
     requestProblem: {
+      "key-untrusted": "請先在「設定 › 同步」裡確認帳戶的金鑰。",
+      unfinished: "雲端的內容還在重新加密，請等它完成後再試。",
       "signed-out": "請先登入 Aldine 帳戶。",
       offline: "連線不上同步服務，請檢查網路後再試。",
       locked: "請先在「設定 › 同步」裡解鎖這台裝置。",
@@ -119,6 +124,7 @@ export default {
       failed: "沒有成功，請稍後再試。",
     },
     details: {
+      review: "查看",
       title: "同步",
       description: "需要你處理的事，以及正在進行的同步。",
       quiet: "一切都已同步",
@@ -782,7 +788,36 @@ export default {
       locks: "解鎖方式",
       lockAdded: "新增於 {time}",
       thisDevice: "這台裝置",
-      removeLock: "移除解鎖方式",
+      keyTitle: "同步已停下，需要你確認",
+      keyMissing:
+        "這台裝置開啟過私密模式，但同步服務現在說，你的帳戶裡沒有金鑰。",
+      keyMissingMeaning:
+        "如果是你清空了帳戶裡的同步資料，可以繼續。如果不是，請先不要繼續：雲端的內容可能已被刪除，也可能是同步服務出了問題。",
+      keyExposed:
+        "你的帳戶原來使用私密模式，現在換成了一把 Aldine 也能打開的金鑰。",
+      keyExposedMeaning:
+        "如果是你在另一台裝置上重新開始了同步，可以繼續。如果不是，請先不要繼續：可能有人登入了你的帳戶，也可能是同步服務出了問題。",
+      keySafe:
+        "在你確認之前，Pine 不會上傳任何內容。這台裝置上的檔案和設定都還在。",
+      keyMine: "是我做的…",
+      keyCheckAgain: "再檢查一次",
+      keyConfirmTitle: "確定是你做的？",
+      keyMissingConfirm:
+        "這台裝置會停止同步設定和所有專案，檔案都會保留。之後可以重新開啟同步，那時金鑰由 Aldine 保管；想要只有你能打開，請再開啟私密模式。",
+      keyExposedConfirm:
+        "這台裝置會繼續同步，之後上傳的內容 Aldine 也能打開。想要只有你能打開，請再開啟私密模式。",
+      keyMissingAction: "停止同步",
+      keyExposedAction: "繼續同步",
+      keyMissingDone: "同步已停止，可以重新開啟",
+      keyExposedDone: "已確認",
+      removeDevice: "移除裝置",
+      removeDeviceIntro:
+        "Pine 會換一把新金鑰，不再給那台裝置，並把雲端的內容重新加密上傳。內容多時需要一些時間。你的其他裝置不用重新解鎖。",
+      removeDeviceCode: "現在的恢復碼會失效，下一步會給你一個新的。",
+      removeDevicePasskeys: "已有的通行密鑰也會失效。",
+      removeDeviceKeeps:
+        "它已經下載的檔案仍在那台裝置上，它也仍然登入著你的帳戶。",
+      removeDeviceDone: "已移除「{name}」",
       removeLockTitle: "移除「{name}」？",
       removeLockDescription: "以後不能再用它解鎖。已經解鎖的裝置不會立即鎖上。",
       remove: "移除",

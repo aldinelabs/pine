@@ -97,12 +97,15 @@ export default {
       syncing: "동기화 중",
     },
     problem: {
+      "key-untrusted": "동기화 확인 필요",
       "cloud-deleted": "클라우드 사본이 삭제됨",
       "many-deletions": "파일 삭제 전 확인 필요",
       "folder-missing": "프로젝트 폴더를 찾을 수 없음",
       failed: "동기화 중 문제가 발생함",
     },
     problemDetail: {
+      "key-untrusted":
+        "계정의 키가 이 기기가 알고 있는 것과 다릅니다. 확인하기 전까지 Pine은 아무것도 업로드하지 않습니다.",
       "cloud-deleted":
         "다른 기기에서 삭제되었습니다. 이 기기의 파일은 모두 그대로 있습니다. 동기화를 중지한 뒤 다시 켤 수 있습니다.",
       "many-deletions":
@@ -112,6 +115,9 @@ export default {
       failed: "Pine이 자동으로 다시 시도합니다. 파일에는 영향이 없습니다.",
     },
     requestProblem: {
+      "key-untrusted": "먼저 ‘설정 › 동기화’에서 계정의 키를 확인하세요.",
+      unfinished:
+        "클라우드의 내용을 아직 다시 암호화하고 있습니다. 완료된 후 다시 시도하세요.",
       "signed-out": "먼저 Aldine Account에 로그인하세요.",
       offline:
         "동기화 서비스에 연결할 수 없습니다. 네트워크를 확인하고 다시 시도하세요.",
@@ -122,6 +128,7 @@ export default {
       failed: "완료하지 못했습니다. 잠시 후 다시 시도하세요.",
     },
     details: {
+      review: "검토",
       title: "동기화",
       description: "확인이 필요한 일과 진행 중인 동기화입니다.",
       quiet: "모두 동기화되었습니다",
@@ -831,7 +838,37 @@ export default {
       locks: "잠금 해제 방법",
       lockAdded: "추가: {time}",
       thisDevice: "이 기기",
-      removeLock: "이 잠금 해제 방법 제거",
+      keyTitle: "동기화가 멈췄으며 확인이 필요합니다",
+      keyMissing:
+        "이 기기에서는 비공개 모드를 사용했지만, 동기화 서비스는 이제 계정에 키가 없다고 합니다.",
+      keyMissingMeaning:
+        "계정의 동기화 데이터를 직접 지웠다면 계속해도 됩니다. 그렇지 않다면 아직 계속하지 마세요. 클라우드의 내용이 삭제되었거나 동기화 서비스에 문제가 있을 수 있습니다.",
+      keyExposed:
+        "계정은 비공개 모드를 사용했지만, 지금은 Aldine도 열 수 있는 키로 바뀌었습니다.",
+      keyExposedMeaning:
+        "다른 기기에서 직접 동기화를 처음부터 다시 시작했다면 계속해도 됩니다. 그렇지 않다면 아직 계속하지 마세요. 누군가 계정에 로그인했거나 동기화 서비스에 문제가 있을 수 있습니다.",
+      keySafe:
+        "확인하기 전까지 Pine은 아무것도 업로드하지 않습니다. 이 기기의 파일과 설정은 모두 그대로 있습니다.",
+      keyMine: "제가 했습니다…",
+      keyCheckAgain: "다시 확인",
+      keyConfirmTitle: "직접 하신 것이 맞나요?",
+      keyMissingConfirm:
+        "이 기기는 설정과 모든 프로젝트의 동기화를 중지하며 파일은 그대로 남습니다. 나중에 동기화를 다시 켤 수 있고, 그때 키는 Aldine이 보관합니다. 본인만 열 수 있게 하려면 그 후 비공개 모드를 켜세요.",
+      keyExposedConfirm:
+        "이 기기는 동기화를 계속하며, 앞으로 업로드하는 내용은 Aldine도 열 수 있습니다. 본인만 열 수 있게 하려면 비공개 모드를 다시 켜세요.",
+      keyMissingAction: "동기화 중지",
+      keyExposedAction: "동기화 계속",
+      keyMissingDone: "동기화를 중지했습니다. 다시 켤 수 있습니다.",
+      keyExposedDone: "확인했습니다",
+      removeDevice: "기기 제거",
+      removeDeviceIntro:
+        "Pine이 그 기기에는 주지 않는 새 키를 만들고, 클라우드의 내용을 다시 암호화해 업로드합니다. 데이터가 많으면 시간이 걸립니다. 다른 기기는 잠금 해제된 상태로 유지됩니다.",
+      removeDeviceCode:
+        "현재 복구 코드는 더 이상 쓸 수 없습니다. 다음 단계에서 새 코드를 드립니다.",
+      removeDevicePasskeys: "추가한 패스키도 더 이상 쓸 수 없습니다.",
+      removeDeviceKeeps:
+        "이미 다운로드한 파일은 그 기기에 남아 있고, 계정에도 로그인된 상태로 유지됩니다.",
+      removeDeviceDone: "“{name}”을(를) 제거했습니다",
       removeLockTitle: "“{name}”을(를) 제거할까요?",
       removeLockDescription:
         "더 이상 이 방법으로 잠금을 해제할 수 없습니다. 이미 잠금 해제된 기기가 바로 잠기지는 않습니다.",

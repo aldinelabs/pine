@@ -269,7 +269,7 @@ automatically" off (Settings › About) it says "New Pine version available"
 until the user starts the download. A failed download is not mentioned here,
 only in Settings › About. The same line is about sync first (see Settings ›
 Sync), one thing at a time in this order: "Files in conflict: N", a problem
-such as "Confirm file deletions" or "Project folder not found",
+such as "Sync needs you", "Confirm file deletions" or "Project folder not found",
 "Cloud storage is full", "Unlock to sync", "Syncing" with a ring and the
 percentage once it takes longer than a moment, and only then the update. The
 first four are amber. Clicking it opens the Sync dialog. Below
@@ -2126,12 +2126,24 @@ the user opens themselves do not pulse.
     back, then encrypts everything again and uploads it. If the recovery code
     and every unlocked device are lost, nobody can open the data again,
     including Aldine. With it on, the page lists the ways to unlock (each
-    device and the recovery code) and
-    requests from other devices: type the code that device shows and choose
+    device and the recovery code). The trash button beside another device
+    removes it, for one that was lost: Pine explains it, shows a new recovery
+    code (the old one stops working), asks for it to be typed back, then
+    encrypts everything again with a new key. Other devices stay unlocked; the
+    removed one keeps what it downloaded and stays signed in. The page also
+    lists requests from other devices: type the code that device shows and choose
     "Approve", or "Refuse". On a locked device the page takes the recovery code
     or "Ask another device", which shows a code to type on an unlocked device
     within 15 minutes. In a browser or through Remote Control, private mode and
     unlocking are not available.
+    "Sync stopped and needs you" replaces the whole page on a device that used
+    private mode when the sync service says the account has no key, or offers
+    one that Aldine can open. Nothing is uploaded until the user decides:
+    "Check again", or "I did this…" with a confirmation if they made that change
+    themselves. With no key, confirming turns sync off on this device ("Stop
+    syncing"; files stay, and it can be turned on again); with a new key it goes
+    on ("Go on syncing"). If they did not make the change, advise them not to
+    go on.
   - Remote control (desktop app only): at the top, "Keep the computer awake
     while remote control is on" (off by default) keeps the computer from
     sleeping while Browser access is on or WeChat is receiving tasks; the

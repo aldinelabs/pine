@@ -98,12 +98,15 @@ export default {
       syncing: "Syncing",
     },
     problem: {
+      "key-untrusted": "Sync needs you",
       "cloud-deleted": "Cloud copy was deleted",
       "many-deletions": "Confirm file deletions",
       "folder-missing": "Project folder not found",
       failed: "Sync ran into a problem",
     },
     problemDetail: {
+      "key-untrusted":
+        "The account's key is not the one this device knows. Pine uploads nothing until you confirm.",
       "cloud-deleted":
         "It was deleted on another device. The files on this device are all still here. You can stop syncing, then turn it on again.",
       "many-deletions":
@@ -113,6 +116,9 @@ export default {
       failed: "Pine keeps trying by itself. Your files are not affected.",
     },
     requestProblem: {
+      "key-untrusted": "Confirm the account's key in Settings › Sync first.",
+      unfinished:
+        "What is in the cloud is still being encrypted again. Try again once that is done.",
       "signed-out": "Sign in to your Aldine Account first.",
       offline:
         "The sync service can't be reached. Check your connection and try again.",
@@ -123,6 +129,7 @@ export default {
       failed: "That didn't work. Try again in a moment.",
     },
     details: {
+      review: "Review",
       title: "Sync",
       description: "What needs you, and what is syncing now.",
       quiet: "Everything is in sync",
@@ -837,7 +844,37 @@ export default {
       locks: "Ways to unlock",
       lockAdded: "Added {time}",
       thisDevice: "This device",
-      removeLock: "Remove this way to unlock",
+      keyTitle: "Sync stopped and needs you",
+      keyMissing:
+        "This device used private mode, but the sync service now says that your account has no key.",
+      keyMissingMeaning:
+        "Go on if you cleared the sync data of your account. If you did not, do not go on yet: what is in the cloud may have been deleted, or something is wrong with the sync service.",
+      keyExposed:
+        "Your account used private mode, and now has a key that Aldine can open too.",
+      keyExposedMeaning:
+        "Go on if you started sync over on another device. If you did not, do not go on yet: someone may have signed in to your account, or something is wrong with the sync service.",
+      keySafe:
+        "Pine uploads nothing until you confirm. The files and settings on this device are all still here.",
+      keyMine: "I did this…",
+      keyCheckAgain: "Check again",
+      keyConfirmTitle: "Are you sure you did this?",
+      keyMissingConfirm:
+        "This device stops syncing its settings and every project; the files stay. You can turn sync on again later, and Aldine will then keep the key. Turn private mode on after that if only you should be able to open your data.",
+      keyExposedConfirm:
+        "This device goes on syncing, and Aldine can open what it uploads from now on. Turn private mode on again if only you should be able to open your data.",
+      keyMissingAction: "Stop syncing",
+      keyExposedAction: "Go on syncing",
+      keyMissingDone: "Sync has stopped. You can turn it on again.",
+      keyExposedDone: "Confirmed",
+      removeDevice: "Remove device",
+      removeDeviceIntro:
+        "Pine makes a new key that the removed device does not get, then encrypts what is in the cloud again and uploads it. With a lot of data this takes a while. Your other devices stay unlocked.",
+      removeDeviceCode:
+        "Your current recovery code stops working. The next step gives you a new one.",
+      removeDevicePasskeys: "Passkeys you added stop working too.",
+      removeDeviceKeeps:
+        "The removed device keeps the files it has downloaded and stays signed in to your account.",
+      removeDeviceDone: 'Removed "{name}"',
       removeLockTitle: 'Remove "{name}"?',
       removeLockDescription:
         "It can no longer unlock your data. A device that is already unlocked does not lock at once.",

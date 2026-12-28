@@ -17,11 +17,19 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useSyncRequest } from "@/composables/useSyncRequest";
+import type { SyncLockView } from "@/shared/accountSyncApi";
 
 /**
- * Turns private mode on: what it means, the recovery code, and the code typed
+ * Puts a new private key in place, to turn private mode on or to shut out the
+ * device in `removing`: what it means, the recovery code, and the code typed
  * back, so nobody goes on without having kept it.
  */
+const props = defineProps<{
+  removing?: SyncLockView;
+  /** They do not open the new key. */
+  hasPasskeys?: boolean;
+}>();
+const emit = defineEmits<{ done: [] }>();
 const open = defineModel<boolean>("open", { default: false });
 const { t } = useI18n();
 const { isBusy, run } = useSyncRequest();
@@ -41,16 +49,21 @@ watch(open, (isOpen) => {
 });
 watch(typed, () => (isWrong.value = false));
 
-const title = computed(() =>
-  t(
-    `preferences.sync.${{ intro: "wizardTitle", code: "codeTitle", confirm: "confirmTitle" }[step.value]}`,
-  ),
-);
-const description = computed(() =>
-  t(
-    `preferences.sync.${{ intro: "wizardIntro", code: "codeDescription", confirm: "confirmDescription" }[step.value]}`,
-  ),
-);
+const name = computed(() => props.removing?.name ?? "");
+const title = computed(() => {
+  if (step.value === "code") return t("preferences.sync.codeTitle");
+  if (step.value === "confirm") return t("preferences.sync.confirmTitle");
+  return props.removing
+    ? t("preferences.sync.removeLockTitle", { name: name.value })
+    : t("preferences.sync.wizardTitle");
+});
+const description = computed(() => {
+  if (step.value === "code") return t("preferences.sync.codeDescription");
+  if (step.value === "confirm") return t("preferences.sync.confirmDescription");
+  return props.removing
+    ? t("preferences.sync.removeDeviceIntro")
+    : t("preferences.sync.wizardIntro");
+});
 
 function updateOpen(next: boolean): void {
   // The new key is being put in place.
@@ -79,9 +92,20 @@ async function finish(): Promise<void> {
     isWrong.value = true;
     return;
   }
-  if (!(await run((api) => api.makePrivate(typed.value)))) return;
-  toast.success(t("preferences.sync.privateDone"));
+  const lockId = props.removing?.id;
+  const isDone = await run((api) =>
+    lockId
+      ? api.removeDevice({ lockId, typed: typed.value })
+      : api.makePrivate(typed.value),
+  );
+  if (!isDone) return;
+  toast.success(
+    lockId
+      ? t("preferences.sync.removeDeviceDone", { name: name.value })
+      : t("preferences.sync.privateDone"),
+  );
   open.value = false;
+  emit("done");
 }
 </script>
 
@@ -101,10 +125,21 @@ async function finish(): Promise<void> {
         <p
           class="rounded-2xl bg-amber-500/10 px-4 py-3 text-amber-700 dark:text-amber-300"
         >
-          {{ t("preferences.sync.wizardLoss") }}
+          {{
+            removing
+              ? t("preferences.sync.removeDeviceCode")
+              : t("preferences.sync.wizardLoss")
+          }}
+          <template v-if="removing && hasPasskeys">
+            {{ t("preferences.sync.removeDevicePasskeys") }}
+          </template>
         </p>
         <p class="text-muted-foreground">
-          {{ t("preferences.sync.wizardCloudRun") }}
+          {{
+            removing
+              ? t("preferences.sync.removeDeviceKeeps")
+              : t("preferences.sync.wizardCloudRun")
+          }}
         </p>
       </div>
 
@@ -195,11 +230,16 @@ async function finish(): Promise<void> {
           v-else
           type="submit"
           form="private-mode-confirm"
+          :variant="removing ? 'destructive' : 'default'"
           data-testid="private-mode-finish"
           :disabled="!typed.trim() || isBusy"
         >
           <Spinner v-if="isBusy" data-icon="inline-start" />
-          {{ t("preferences.sync.privateTurnOn") }}
+          {{
+            removing
+              ? t("preferences.sync.removeDevice")
+              : t("preferences.sync.privateTurnOn")
+          }}
         </Button>
       </DialogFooter>
     </DialogContent>
