@@ -11,9 +11,11 @@ import { commitWindowResize, planWindowResize } from "../windowExpansion";
 function fakeWindow(width: number) {
   let bounds: Rectangle = { x: 0, y: 0, width, height: 840 };
   let maximized = false;
+  let visible = true;
   const listeners = new Map<string, () => void>();
   const window = {
     isDestroyed: () => false,
+    isVisible: () => visible,
     isMaximized: () => maximized,
     isFullScreen: () => false,
     isResizable: () => true,
@@ -31,6 +33,8 @@ function fakeWindow(width: number) {
       return change;
     },
     width: () => bounds.width,
+    hide: () => (visible = false),
+    window,
     maximize: () => (maximized = true),
     async restore() {
       maximized = false;
@@ -153,4 +157,14 @@ it("closes a workbench opened wide while maximized without a trace", async () =>
   await window.resize(close(720));
   await window.restore();
   expect(window.width()).toBe(1120);
+});
+
+it("gives a hidden window its size at once", async () => {
+  const window = fakeWindow(1120);
+  window.hide();
+  planWindowResize(window.window, open);
+  const started = vi.fn();
+  await commitWindowResize(window.window, started);
+  expect(window.width()).toBe(1520);
+  expect(started).toHaveBeenCalledOnce();
 });

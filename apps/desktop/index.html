@@ -63,6 +63,29 @@
           opacity: 1;
         }
       }
+      /* The window Pine starts with takes over the animated logo, which stands
+         still at full size: the breathing waits, then starts from there. */
+      html[data-startup] #pine-splash svg {
+        animation: none;
+      }
+      html[data-startup="in"] #pine-splash svg {
+        animation: pine-splash-breathe-from-rest 2400ms
+          cubic-bezier(0.37, 0, 0.63, 1) 300ms infinite;
+      }
+      html[data-startup] #pine-splash[data-state="leaving"] svg {
+        animation-play-state: paused;
+      }
+      @keyframes pine-splash-breathe-from-rest {
+        0%,
+        100% {
+          transform: scale(1);
+          opacity: 1;
+        }
+        50% {
+          transform: scale(0.9);
+          opacity: 0.55;
+        }
+      }
       @media (prefers-color-scheme: dark) {
         #pine-splash {
           background: var(--background, #0c0c09);
@@ -70,7 +93,8 @@
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        #pine-splash svg {
+        #pine-splash svg,
+        html[data-startup] #pine-splash svg {
           animation: none;
         }
       }

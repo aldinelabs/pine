@@ -10,6 +10,7 @@ import type { PineModelCatalog } from "@/shared/models";
 import { createDefaultPineUserProfile } from "@/shared/userProfile";
 import {
   COMPOSER_GLOW_STORAGE_KEY,
+  STARTUP_ANIMATION_STORAGE_KEY,
   SIDEBAR_VIBRANCY_STORAGE_KEY,
   THEME_PREFERENCE_STORAGE_KEY,
   useAppearanceStore,
@@ -1610,6 +1611,33 @@ describe("PinePreferencesDialog", () => {
     await ticks[2].trigger("click");
     expect(root.style.fontSize).toBe("");
     expect(value()).toBe("100%（默认）");
+  });
+
+  it.each(["darwin", "win32"] as const)(
+    "turns the startup animation off on %s",
+    async (platform) => {
+      installPineApi(platform);
+      const { wrapper } = mountDialog();
+      await openSection(wrapper, "外观");
+      const toggle = wrapper.get(
+        '[data-testid="pine-startup-animation-toggle"]',
+      );
+      expect(toggle.attributes("aria-checked")).toBe("true");
+      await toggle.trigger("click");
+      expect(toggle.attributes("aria-checked")).toBe("false");
+      expect(window.localStorage.getItem(STARTUP_ANIMATION_STORAGE_KEY)).toBe(
+        "false",
+      );
+    },
+  );
+
+  it("offers no startup animation switch where none plays", async () => {
+    installPineApi("linux");
+    const { wrapper } = mountDialog();
+    await openSection(wrapper, "外观");
+    expect(
+      wrapper.find('[data-testid="pine-startup-animation-toggle"]').exists(),
+    ).toBe(false);
   });
 
   it("turns the working glow off and on", async () => {

@@ -829,6 +829,9 @@ export default {
     replySuggestionStyle: "Match my prompt style",
     replySuggestionStyleDescription:
       "Write reply suggestions the way you write. Sends a batch of your recent short messages from all projects to the prompt optimization model as a reference, refreshed regularly.",
+    startupAnimation: "Startup animation",
+    startupAnimationDescription:
+      "Play the logo animation when Pine opens. When off, the window simply fades in",
     sidebarVibrancy: "Native sidebar material",
     sidebarVibrancyDescription:
       "Render the sidebar with the native macOS sidebar material",

@@ -841,6 +841,9 @@ export default {
     replySuggestionStyle: "Imiter le style de mes prompts",
     replySuggestionStyleDescription:
       "Rédige les suggestions de réponse à votre manière. Envoie comme référence au modèle d'optimisation des prompts un lot de vos messages courts récents, tous projets confondus, renouvelé régulièrement.",
+    startupAnimation: "Animation de démarrage",
+    startupAnimationDescription:
+      "Joue l’animation du logo à l’ouverture de Pine. Si l’option est désactivée, la fenêtre apparaît simplement en fondu",
     sidebarVibrancy: "Matériau natif de la barre latérale",
     sidebarVibrancyDescription:
       "Affiche la barre latérale avec le matériau natif de macOS",

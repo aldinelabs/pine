@@ -164,6 +164,12 @@ export interface PineWindowApi {
   ) => () => void;
   closeWindow: () => Promise<void>;
   /**
+   * Only in the window Pine starts with, behind the startup animation.
+   * Resolves once the window has faded in: true when its splash just took
+   * over from the animated logo.
+   */
+  startupWindowIn?: () => Promise<boolean>;
+  /**
    * Sets the opaque colour shown where the page has not painted yet, such as
    * the edge of a window that is still resizing.
    */
@@ -179,7 +185,10 @@ export interface PineWindowApi {
    * (0 when skipped). The renderer freezes its layout before committing.
    */
   planWindowResize: (request: PineWindowResizeRequest) => Promise<number>;
-  /** Animates the planned resize; resolves when it settles. */
+  /**
+   * Animates the planned resize; resolves when it settles. A hidden window
+   * takes its new size at once.
+   */
   commitWindowResize: () => Promise<void>;
   /** Fires when a committed resize starts, with its clock start (epoch ms). */
   onWindowResizeStarted: (listener: (startedAt: number) => void) => () => void;

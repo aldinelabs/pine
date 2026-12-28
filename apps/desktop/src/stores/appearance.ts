@@ -6,6 +6,7 @@ import {
   REPLY_SUGGESTIONS_PREFERENCE_KEY,
   REPLY_SUGGESTION_STYLE_PREFERENCE_KEY,
   SHOW_COST_PREFERENCE_KEY,
+  STARTUP_ANIMATION_PREFERENCE_KEY,
   TRANSCRIPT_MODE_PREFERENCE_KEY,
 } from "@/shared/preferenceStorage";
 import { defineStore } from "pinia";
@@ -25,6 +26,7 @@ import {
   parseFontSize,
   type FontSize,
 } from "@/lib/fontScale";
+import { canFadeWindows } from "@/shared/startupAnimation";
 import { useUserProfileStore } from "@/stores/userProfile";
 
 export const THEME_PREFERENCE_STORAGE_KEY = "pine.theme-preference";
@@ -44,6 +46,7 @@ const LEGACY_TRANSCRIPT_SERIF_STORAGE_KEY = "pine.transcript-serif";
 export const INVERT_DOCUMENTS_STORAGE_KEY = "pine.invert-documents";
 /** The light round the composer while the agent works. */
 export const COMPOSER_GLOW_STORAGE_KEY = COMPOSER_GLOW_PREFERENCE_KEY;
+export const STARTUP_ANIMATION_STORAGE_KEY = STARTUP_ANIMATION_PREFERENCE_KEY;
 export const REPLY_SUGGESTIONS_STORAGE_KEY = REPLY_SUGGESTIONS_PREFERENCE_KEY;
 export const REPLY_SUGGESTION_STYLE_STORAGE_KEY =
   REPLY_SUGGESTION_STYLE_PREFERENCE_KEY;
@@ -186,6 +189,15 @@ function readStoredComposerGlow(): boolean {
   }
 }
 
+/** Pine opens with its logo animation unless the user turned it off. */
+function readStoredStartupAnimation(): boolean {
+  try {
+    return preferenceStorage.getItem(STARTUP_ANIMATION_STORAGE_KEY) !== "false";
+  } catch {
+    return true;
+  }
+}
+
 /** Guide buttons show unless the user turned them off. */
 function readStoredHelpGuides(): boolean {
   try {
@@ -255,6 +267,10 @@ export const useAppearanceStore = defineStore("appearance", () => {
   const readingFont = ref(readStoredReadingFont());
   const invertDocuments = ref(readStoredInvertDocuments());
   const composerGlow = ref(readStoredComposerGlow());
+  const supportsStartupAnimation = ref(
+    isDesktopClient() && canFadeWindows(window.pine?.platform ?? ""),
+  );
+  const startupAnimation = ref(readStoredStartupAnimation());
   const helpGuides = ref(readStoredHelpGuides());
   const replySuggestions = ref(readStoredReplySuggestions());
   const replySuggestionStyle = ref(readStoredReplySuggestionStyle());
@@ -329,6 +345,9 @@ export const useAppearanceStore = defineStore("appearance", () => {
     // Follows a change made in another window (or browser tab) right away.
     subscribePreference(COMPOSER_GLOW_STORAGE_KEY, (value) => {
       composerGlow.value = value !== "false";
+    });
+    subscribePreference(STARTUP_ANIMATION_STORAGE_KEY, (value) => {
+      startupAnimation.value = value !== "false";
     });
     subscribePreference(HELP_GUIDES_STORAGE_KEY, (value) => {
       helpGuides.value = value !== "false";
@@ -448,6 +467,20 @@ export const useAppearanceStore = defineStore("appearance", () => {
     }
   }
 
+  /** Takes effect the next time Pine opens. */
+  function setStartupAnimation(enabled: boolean): void {
+    startupAnimation.value = enabled;
+
+    try {
+      preferenceStorage.setItem(
+        STARTUP_ANIMATION_STORAGE_KEY,
+        enabled ? "true" : "false",
+      );
+    } catch {
+      // Without storage Pine opens with the animation, as by default.
+    }
+  }
+
   function setShowCost(enabled: boolean): void {
     showCost.value = enabled;
 
@@ -512,6 +545,9 @@ export const useAppearanceStore = defineStore("appearance", () => {
     colorScheme,
     composerGlow,
     setComposerGlow,
+    supportsStartupAnimation,
+    startupAnimation,
+    setStartupAnimation,
     helpGuides,
     setHelpGuides,
     replySuggestions,

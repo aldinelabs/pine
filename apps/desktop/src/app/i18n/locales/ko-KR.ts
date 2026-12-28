@@ -823,6 +823,9 @@ export default {
     replySuggestionStyle: "내 프롬프트 스타일 따라 하기",
     replySuggestionStyleDescription:
       "답장 제안을 내 말투에 맞춥니다. 모든 프로젝트에서 최근에 보낸 짧은 메시지 일부를 프롬프트 최적화 모델에 참고용으로 보내며, 주기적으로 교체합니다.",
+    startupAnimation: "시작 애니메이션",
+    startupAnimationDescription:
+      "Pine을 열 때 로고 애니메이션을 재생합니다. 끄면 창이 페이드 인으로만 나타납니다",
     sidebarVibrancy: "기본 사이드바 소재",
     sidebarVibrancyDescription:
       "macOS 기본 사이드바 소재로 사이드바를 표시합니다",

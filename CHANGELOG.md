@@ -14,6 +14,10 @@ Every release section here has a matching section in the Chinese changelog.
 - **Set up Pine**: the first time you open Pine, three short steps connect a model, choose how Pine works and start your first conversation, in a folder or without one. Each step can be skipped, and Guides in the sidebar's More menu opens them again at any time. If you already have a model connected, Pine shows your current setup once for you to confirm or change.
 - **Connect a model from the composer**: while no model is connected, a line above the composer says so, with a button to connect one.
 
+### Changed
+
+- **New startup animation**: on macOS and Windows, the two halves of the Pine logo fly together on the bare desktop, and the window then fades in behind them; Pine loads while it plays. Windows opened later fade in as well. With reduced motion turned on, there is only the fade; “Startup animation” in Settings › Appearance also turns the logo animation off.
+
 ### Fixed
 
 - The agent can read, message, stop, delete and file older sessions again. Once a project had more than 50 sessions, it was told that any older one does not exist, even right after finding it by search.

@@ -5,6 +5,8 @@
  * fades out and leaves the page.
  */
 
+import { STARTUP_SPLASH_MS } from "../shared/startupAnimation";
+
 const SPLASH_ID = "pine-splash";
 /** Matches the splash's opacity transition in index.html. */
 const FADE_MS = 320;
@@ -73,6 +75,26 @@ export async function holdSplashWhile<T>(task: Promise<T>): Promise<T> {
   } finally {
     release();
   }
+}
+
+/**
+ * In the window Pine starts with, the splash takes over from the animated
+ * logo and stays a moment, however soon the app is ready.
+ */
+export function holdSplashForStartup(): void {
+  const windowIn = window.pine?.startupWindowIn?.();
+  if (!windowIn) return;
+  void holdSplashWhile(
+    windowIn
+      .catch(() => false)
+      .then((tookOver) =>
+        tookOver
+          ? new Promise<void>((resolve) =>
+              setTimeout(resolve, STARTUP_SPLASH_MS),
+            )
+          : undefined,
+      ),
+  );
 }
 
 /** Removes the splash now, for windows and views that show without it. */
