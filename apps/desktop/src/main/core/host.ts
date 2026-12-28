@@ -17,6 +17,7 @@ import type {
   VideoDecodeRequest,
   VideoDecodeResult,
 } from "../../shared/videoDecode";
+import type { AccessTokenSource } from "@pine/tessera-client";
 import type { AgentProcessFactory } from "../agentProcessHost";
 import type {
   AutomationNotification,
@@ -25,6 +26,18 @@ import type {
 import type { ProjectFileNativeActions } from "../projectFileOperations";
 import type { WeChatHostPorts } from "../wechat/ports";
 import type { CredentialStorage } from "../webCredentials";
+
+/** What Pine is doing, as far as it matters for stopping it. */
+export interface PineActivity {
+  running: { sessionId: string; projectId: string }[];
+  /** How many of `running` wait for the user's answer. */
+  waiting: number;
+  /** Sessions with a command running in the background. */
+  tasks: number;
+  automations: number;
+  /** When a schedule is next due. */
+  nextRunAt?: string;
+}
 
 /**
  * What Pine needs from the place it runs: the Electron app or the headless
@@ -48,6 +61,14 @@ export interface PineHost {
   fetch: (url: string, init?: RequestInit) => Promise<Response>;
   createAgentProcess: AgentProcessFactory;
   credentialStorage: CredentialStorage;
+  /**
+   * Octavo without a sign-in of its own: whoever runs this Pine provides the
+   * tokens. Only where people cannot sign in here.
+   */
+  octavoAccess?: {
+    octavoUrl: string;
+    accessToken: AccessTokenSource;
+  };
   /** The built renderer the browser interface serves, or a dev server. */
   renderer: { root: string; devUrl?: string };
   fileActions: ProjectFileNativeActions;

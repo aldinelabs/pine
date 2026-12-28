@@ -2053,6 +2053,18 @@ export class AutomationService {
   // ---------------------------------------------------------------------
   // Queries
 
+  /** What keeps Pine working now, and when a schedule next needs it. */
+  activity(): { running: number; nextRunAt?: string } {
+    let running = 0;
+    let next: string | undefined;
+    for (const armed of this.armed.values()) {
+      if (armed.run || armed.queued) running += 1;
+      const at = this.nextRunAt(armed);
+      if (at && (!next || at < next)) next = at;
+    }
+    return { running, ...(next ? { nextRunAt: next } : {}) };
+  }
+
   private nextRunAt(armed: Armed): string | undefined {
     if (!this.isActive(armed.record)) return undefined;
     let next: Date | undefined;
