@@ -3771,6 +3771,7 @@ export default {
   onboarding: {
     steps: {
       model: "模型",
+      octavo: "Octavo",
       work: "工作方式",
       start: "开始",
     },
@@ -3790,6 +3791,15 @@ export default {
       connectedTo: "已连接 {providers}。",
       ownAction: "连接",
       noneChosen: "尚未选择",
+    },
+    octavo: {
+      applying: "正在套用 Octavo 优化配置",
+      title: "已自动套用 Octavo 优化配置",
+      description:
+        "你已登录 Aldine 账户，Pine 会用下列 Octavo 模型完成这些工作。之后可以在“设置 › 模型”里逐项修改。",
+      useOwn: "我想稍后使用自己的设置",
+      retry: "重试",
+      undoFailed: "未能恢复全部原有设置",
     },
     work: {
       title: "选择 Pine 的工作方式",

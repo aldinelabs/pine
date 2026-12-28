@@ -3994,6 +3994,7 @@ export default {
   onboarding: {
     steps: {
       model: "Модель",
+      octavo: "Octavo",
       work: "Как работает Pine",
       start: "Начать",
     },
@@ -4014,6 +4015,15 @@ export default {
       connectedTo: "Подключено: {providers}.",
       ownAction: "Подключить",
       noneChosen: "Пока не выбрана",
+    },
+    octavo: {
+      applying: "Применяется конфигурация Octavo",
+      title: "Оптимальная конфигурация Octavo применена",
+      description:
+        "Вы вошли в аккаунт, и Pine теперь использует для этих задач модели Octavo из списка ниже. Позже каждую можно изменить в разделе «Настройки › Модели».",
+      useOwn: "Позже использую свои настройки",
+      retry: "Повторить",
+      undoFailed: "Не удалось вернуть все прежние настройки",
     },
     work: {
       title: "Выберите, как работает Pine",

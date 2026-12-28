@@ -2231,6 +2231,7 @@ the user opens themselves do not pulse.
 - Set up Pine: a page that fills the whole window rather than a dialog. It
   opens by itself the first time Pine starts without a model connected, and
   any time from the first row of the Guides overview. It has three steps,
+  and a fourth after signing in to an Aldine Account,
   listed on the left beside Pine's face, or above the step in a narrower
   window and on a phone; a step that is done shows a check mark. At the
   bottom, "Skip" passes over a step and "Back" returns to the one before.
@@ -2245,6 +2246,14 @@ the user opens themselves do not pulse.
     can be used. "Current model" with "Choose model" then appears below. On
     another device than Pine's computer, signing in to an account happens on
     that computer.
+  - Octavo, "Octavo's optimized setup is on": a step that is only there after
+    signing in to an Aldine Account on this page. Pine applies Octavo's
+    optimized setup at once, without the question that follows a sign-in
+    elsewhere, and this step lists each kind of work with its model.
+    "Continue" keeps it. "I'll use my own settings later" puts the models back
+    as they were before signing in and goes on; someone who had none keeps
+    Octavo's chat model as the current one. If not all of it could be applied,
+    the step says so and offers "Try again".
   - How Pine works, "Choose how Pine works": the approval mode (Let Me Review,
     Auto Approve, marked "Recommended", or Autonomous Work; YOLO is only in
     the composer's menu), work style and technical background. "Continue"

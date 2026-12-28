@@ -3993,6 +3993,7 @@ export default {
   onboarding: {
     steps: {
       model: "モデル",
+      octavo: "Octavo",
       work: "Pine の働き方",
       start: "開始",
     },
@@ -4015,6 +4016,15 @@ export default {
       connectedTo: "{providers} に接続しています。",
       ownAction: "接続",
       noneChosen: "まだ選択されていません",
+    },
+    octavo: {
+      applying: "Octavo の最適化設定を適用しています",
+      title: "Octavo の最適化設定を適用しました",
+      description:
+        "サインインしたため、これらの作業には次の Octavo モデルを使用します。あとで「設定 › モデル」から個別に変更できます。",
+      useOwn: "あとで自分の設定を使う",
+      retry: "もう一度試す",
+      undoFailed: "以前の設定をすべては元に戻せませんでした",
     },
     work: {
       title: "Pine の働き方を選ぶ",

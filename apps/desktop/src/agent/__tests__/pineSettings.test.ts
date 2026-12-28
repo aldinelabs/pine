@@ -3,6 +3,9 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  readModelPicks,
+  writeImageModelSelection,
+  restoreModelPicks,
   readPineAgentSettings,
   writeAutoApprovalSettings,
   writeContextCompactionRoute,
@@ -44,6 +47,31 @@ afterEach(async () => {
 });
 
 describe("Pine agent settings", () => {
+  it("puts model picks back as they were, and only those", async () => {
+    const agentDir = await mkdtemp(path.join(os.tmpdir(), "pine-picks-"));
+    try {
+      const own = { providerId: "openai", modelId: "gpt" };
+      await writeUtilityModelSelection(agentDir, own);
+      const before = await readModelPicks(agentDir);
+      expect(before).toEqual({ utilityModel: own });
+      const octavo = {
+        providerId: "octavo-account",
+        modelId: "light",
+        followsOctavo: true,
+      };
+      await writeUtilityModelSelection(agentDir, octavo);
+      await writeImageModelSelection(agentDir, octavo);
+      await writeMemoryEnabled(agentDir, false);
+      await restoreModelPicks(agentDir, before);
+      expect(await readModelPicks(agentDir)).toEqual(before);
+      expect(await readPineAgentSettings(agentDir)).toMatchObject({
+        memoryEnabled: false,
+      });
+    } finally {
+      await rm(agentDir, { recursive: true, force: true });
+    }
+  });
+
   it("persists approval screening settings alongside existing preferences", async () => {
     const agentDir = await mkdtemp(
       path.join(os.tmpdir(), "pine-approval-settings-"),

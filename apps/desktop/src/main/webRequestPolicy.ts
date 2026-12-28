@@ -243,6 +243,8 @@ export function createWebChannels(
     [GET_OCTAVO_CONTENT_CHANNEL, query("none")],
     [models.LOOKUP_MODEL_METADATA_CHANNEL, query("none")],
     [models.SELECT_MODEL_CHANNEL, command("optional-session")],
+    [models.GET_MODEL_PICKS_CHANNEL, query("none")],
+    [models.RESTORE_MODEL_PICKS_CHANNEL, command("none")],
     [models.SELECT_IMAGE_MODEL_CHANNEL, command("none")],
     [models.SELECT_VIDEO_MODEL_CHANNEL, command("none")],
     [models.SELECT_DEFAULT_MODEL_CHANNEL, command("none")],

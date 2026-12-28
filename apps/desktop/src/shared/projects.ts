@@ -72,6 +72,7 @@ import type {
   SelectVideoModelRequest,
   SelectApprovalModelRequest,
   SelectPromptRewriteModelRequest,
+  PineModelPicks,
   SelectLiveTranslationModelRequest,
   SelectUtilityModelRequest,
   SelectDefaultModelRequest,
@@ -694,6 +695,8 @@ export interface PineDesktopApi
   selectDefaultModel: (
     request: SelectDefaultModelRequest,
   ) => Promise<{ updated: boolean }>;
+  getModelPicks: () => Promise<PineModelPicks>;
+  restoreModelPicks: (picks: PineModelPicks) => Promise<{ updated: boolean }>;
   selectUtilityModel: (
     request: SelectUtilityModelRequest,
   ) => Promise<{ updated: boolean }>;

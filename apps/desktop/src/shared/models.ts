@@ -1,4 +1,5 @@
 import type { OctavoPick } from "./octavoDefaults";
+import type { PineAutoApprovalSettings } from "./preferences";
 export const GET_MODEL_CATALOG_CHANNEL = "models:catalog" as const;
 export const REFRESH_MODEL_CATALOG_CHANNEL = "models:refresh-catalog" as const;
 export const ADD_CUSTOM_MODEL_CHANNEL = "models:add-custom" as const;
@@ -17,6 +18,8 @@ export const SELECT_PROMPT_REWRITE_MODEL_CHANNEL =
   "models:select-prompt-rewrite" as const;
 export const SELECT_LIVE_TRANSLATION_MODEL_CHANNEL =
   "models:select-live-translation" as const;
+export const GET_MODEL_PICKS_CHANNEL = "models:get-picks" as const;
+export const RESTORE_MODEL_PICKS_CHANNEL = "models:restore-picks" as const;
 export const SELECT_IMAGE_MODEL_CHANNEL = "models:select-image" as const;
 export const SELECT_VIDEO_MODEL_CHANNEL = "models:select-video" as const;
 export const LOGIN_PROVIDER_CHANNEL = "providers:login" as const;
@@ -385,6 +388,20 @@ export type SelectModelRequest = PineModelSelection & {
   projectId?: string;
 };
 /** `null` clears the default, so new sessions start on the last model picked. */
+/**
+ * The models picked for each kind of work, as saved. Without a pick, Pine
+ * chooses by itself, and restoring one that is absent goes back to that.
+ */
+export interface PineModelPicks {
+  defaultSessionModel?: PineDefaultModelSelection;
+  utilityModel?: PineUtilityModelSelection;
+  approvalModel?: PineApprovalModelSelection;
+  promptRewriteModel?: PinePromptRewriteModelSelection;
+  liveTranslationModel?: PineLiveTranslationModelSelection;
+  imageModel?: PineImageModelSelection;
+  autoApproval?: PineAutoApprovalSettings;
+}
+
 export interface SelectDefaultModelRequest {
   selection: PineDefaultModelSelection | null;
 }

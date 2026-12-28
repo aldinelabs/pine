@@ -4055,6 +4055,7 @@ export default {
   onboarding: {
     steps: {
       model: "Modell",
+      octavo: "Octavo",
       work: "Arbeitsweise",
       start: "Loslegen",
     },
@@ -4076,6 +4077,15 @@ export default {
       connectedTo: "Verbunden mit {providers}.",
       ownAction: "Verbinden",
       noneChosen: "Noch keines ausgewählt",
+    },
+    octavo: {
+      applying: "Octavos optimierte Konfiguration wird übernommen",
+      title: "Octavos optimierte Konfiguration ist aktiv",
+      description:
+        "Da Sie angemeldet sind, nutzt Pine für diese Aufgaben jetzt die folgenden Octavo-Modelle. Sie können jedes später unter Einstellungen › Modelle ändern.",
+      useOwn: "Später eigene Einstellungen nutzen",
+      retry: "Erneut versuchen",
+      undoFailed: "Frühere Einstellungen nicht vollständig wiederhergestellt",
     },
     work: {
       title: "Arbeitsweise von Pine wählen",

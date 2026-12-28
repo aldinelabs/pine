@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
 import { handleError } from "@/app/errors/errorHandler";
@@ -14,36 +13,17 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Spinner } from "@/components/ui/spinner";
-import { useModelNotices } from "@/composables/useModelNotices";
 import { useOctavoSetupStore } from "@/stores/octavoSetup";
+import { useOnboardingStore } from "@/stores/onboarding";
+import OctavoSetupRows from "./OctavoSetupRows.vue";
 
-/** Asks after signing in whether Pine should use Octavo's choice of models. */
+/**
+ * Asks after signing in whether Pine should use Octavo's choice of models. The
+ * first-run setup applies it instead and shows it on a step of its own.
+ */
 const { t } = useI18n();
 const store = useOctavoSetupStore();
-const modelNotices = useModelNotices();
-
-const rows = computed(() => {
-  const setup = store.setup;
-  return [
-    { label: t("models.current"), model: setup?.chat },
-    { label: t("preferences.utilityModel"), model: setup?.title },
-    { label: t("preferences.approvalModel"), model: setup?.approval },
-    { label: t("preferences.promptRewriteModel"), model: setup?.prompt },
-    { label: t("preferences.liveTranslationModel"), model: setup?.translation },
-    { label: t("preferences.imageModel"), model: setup?.image },
-    { label: t("preferences.decisionsModel"), model: setup?.decisions },
-  ].flatMap(({ label, model }) =>
-    model
-      ? [
-          {
-            label,
-            name: model.name,
-            notices: modelNotices(model),
-          },
-        ]
-      : [],
-  );
-});
+const onboarding = useOnboardingStore();
 
 async function apply(): Promise<void> {
   try {
@@ -61,7 +41,7 @@ async function apply(): Promise<void> {
 
 <template>
   <AlertDialog
-    :open="store.isOpen"
+    :open="store.isOpen && !onboarding.isCovering"
     @update:open="(open) => !open && store.dismiss()"
   >
     <AlertDialogContent data-testid="octavo-setup">
@@ -71,27 +51,7 @@ async function apply(): Promise<void> {
           {{ t("models.octavoSetup.description") }}
         </AlertDialogDescription>
       </AlertDialogHeader>
-      <dl class="flex max-h-[45vh] flex-col gap-2.5 overflow-y-auto text-sm">
-        <div
-          v-for="row in rows"
-          :key="row.label"
-          data-testid="octavo-setup-row"
-        >
-          <div class="flex items-baseline justify-between gap-4">
-            <dt class="text-muted-foreground">{{ row.label }}</dt>
-            <dd class="max-w-1/2 shrink-0 text-end font-medium">
-              {{ row.name }}
-            </dd>
-          </div>
-          <dd
-            v-for="notice in row.notices"
-            :key="notice"
-            class="text-end text-xs text-balance text-muted-foreground"
-          >
-            {{ notice }}
-          </dd>
-        </div>
-      </dl>
+      <OctavoSetupRows class="max-h-[45vh] overflow-y-auto" />
       <AlertDialogFooter>
         <AlertDialogCancel :disabled="store.isApplying">
           {{ t("models.octavoSetup.later") }}

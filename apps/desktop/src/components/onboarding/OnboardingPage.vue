@@ -33,11 +33,13 @@ import {
 import { isNewSessionDraft, useContentTabsStore } from "@/stores/contentTabs";
 import { useModelsStore } from "@/stores/models";
 import { useOctavoKeyNoticeStore } from "@/stores/octavoKeyNotice";
+import { useOctavoSetupStore } from "@/stores/octavoSetup";
 import { useOnboardingStore, type OnboardingStep } from "@/stores/onboarding";
 import { useProjectStore } from "@/stores/project";
 import { useUpdaterStore } from "@/stores/updater";
 import { useUserProfileStore } from "@/stores/userProfile";
 import OnboardingModelStep from "./OnboardingModelStep.vue";
+import OnboardingOctavoStep from "./OnboardingOctavoStep.vue";
 import OnboardingStartStep from "./OnboardingStartStep.vue";
 import OnboardingSteps from "./OnboardingSteps.vue";
 import OnboardingWorkStep from "./OnboardingWorkStep.vue";
@@ -72,10 +74,26 @@ const isWaiting = computed(
 const isShown = computed(
   () => store.isOpen && !store.isModelOnly && !isWaiting.value,
 );
+const octavoSetup = useOctavoSetupStore();
 const stepIndex = computed(() => store.steps.indexOf(store.step));
 const isLastStep = computed(() => stepIndex.value === store.steps.length - 1);
 
 const heading = computed(() => {
+  if (store.step === "octavo") {
+    if (octavoSetup.adoption === "failed")
+      return {
+        title: t("models.octavoSetup.failed"),
+        description: t("models.octavoSetup.failedDescription"),
+      };
+    return {
+      title: t(
+        octavoSetup.adoption === "applying"
+          ? "onboarding.octavo.applying"
+          : "onboarding.octavo.title",
+      ),
+      description: t("onboarding.octavo.description"),
+    };
+  }
   if (store.isConfirming && store.step === "work")
     return {
       title: t("onboarding.confirm.workTitle"),
@@ -179,6 +197,7 @@ watch(
 
 const isStepDone = computed<Record<OnboardingStep, boolean>>(() => ({
   model: store.hasModel,
+  octavo: octavoSetup.adoption === "applied",
   work: isWorkDone.value,
   start: false,
 }));
@@ -186,7 +205,8 @@ const isStepDone = computed<Record<OnboardingStep, boolean>>(() => ({
 /** The footer's main button goes on; until then the step can be skipped. */
 const canContinue = computed(
   () =>
-    store.step === "work" || (store.step === "model" && isStepDone.value.model),
+    store.step === "work" ||
+    (store.step !== "start" && isStepDone.value[store.step]),
 );
 
 function goTo(step: OnboardingStep): void {
@@ -227,17 +247,63 @@ async function saveWork(): Promise<void> {
   }
 }
 
+function goOn(): void {
+  const following = store.steps[stepIndex.value + 1];
+  if (following) goTo(following);
+}
+
 function next(): void {
-  if (store.step === "model") goTo("work");
-  else void saveWork();
+  if (store.step === "work") void saveWork();
+  else goOn();
 }
 
 function skip(): void {
   if (isLastStep.value) store.close();
-  else if (store.step === "model") goTo("work");
   else {
-    if (!isWorkDone.value) readChoices();
-    goTo("start");
+    if (store.step === "work" && !isWorkDone.value) readChoices();
+    goOn();
+  }
+}
+
+/**
+ * Signing in here applies Octavo's setup, whichever step it finds the person
+ * on: their choices there stay while the step tells them of it.
+ */
+async function adoptOctavoSetup(): Promise<void> {
+  const adopting = octavoSetup.adopt();
+  goTo("octavo");
+  try {
+    await adopting;
+  } catch (error) {
+    console.error("[Pine] octavo-setup", error);
+    if (!isShown.value)
+      handleError(error, {
+        id: "octavo-setup",
+        title: t("models.octavoSetup.failed"),
+        description: t("models.octavoSetup.failedDescription"),
+      });
+  }
+}
+watch(
+  () =>
+    isShown.value && octavoSetup.isOpen && !isSaving.value && !isOpening.value,
+  (ready) => {
+    if (ready) void adoptOctavoSetup();
+  },
+  { immediate: true },
+);
+
+async function useOwnModels(): Promise<void> {
+  try {
+    await octavoSetup.undo();
+    // Its step is gone from the list by now.
+    goTo("work");
+  } catch (error) {
+    handleError(error, {
+      id: "octavo-setup",
+      title: t("onboarding.octavo.undoFailed"),
+      description: t("models.octavoSetup.failedDescription"),
+    });
   }
 }
 
@@ -368,6 +434,10 @@ async function startInFolder(folder: ProjectFolderInput): Promise<void> {
                 </p>
               </header>
               <OnboardingModelStep v-if="store.step === 'model'" />
+              <OnboardingOctavoStep
+                v-else-if="store.step === 'octavo'"
+                @retry="adoptOctavoSetup"
+              />
               <OnboardingWorkStep
                 v-else-if="store.step === 'work'"
                 v-model:approval-mode="approvalMode"
@@ -386,7 +456,7 @@ async function startInFolder(folder: ProjectFolderInput): Promise<void> {
         </div>
 
         <footer
-          class="mx-auto flex w-full max-w-2xl shrink-0 items-center gap-2 px-5 py-5 sm:px-10 lg:pb-8"
+          class="mx-auto flex w-full max-w-2xl shrink-0 flex-wrap items-center gap-2 px-5 py-5 sm:px-10 lg:pb-8"
         >
           <Button
             v-if="stepIndex > 0"
@@ -402,7 +472,19 @@ async function startInFolder(folder: ProjectFolderInput): Promise<void> {
           </Button>
           <span class="flex-1" />
           <Button
-            v-if="!(store.step === 'model' && canContinue)"
+            v-if="store.step === 'octavo'"
+            data-testid="onboarding-own-models"
+            type="button"
+            variant="secondary"
+            size="lg"
+            class="max-sm:order-last max-sm:w-full"
+            :disabled="octavoSetup.isApplying"
+            @click="useOwnModels"
+          >
+            {{ t("onboarding.octavo.useOwn") }}
+          </Button>
+          <Button
+            v-else-if="!(store.step === 'model' && canContinue)"
             data-testid="onboarding-skip"
             type="button"
             variant="ghost"
@@ -413,14 +495,14 @@ async function startInFolder(folder: ProjectFolderInput): Promise<void> {
             {{ t("onboarding.skip") }}
           </Button>
           <Button
-            v-if="canContinue"
+            v-if="canContinue || octavoSetup.adoption === 'applying'"
             data-testid="onboarding-continue"
             type="button"
             size="lg"
-            :disabled="isSaving"
+            :disabled="isSaving || !canContinue"
             @click="next"
           >
-            <Spinner v-if="isSaving" data-icon="inline-start" />
+            <Spinner v-if="isSaving || !canContinue" data-icon="inline-start" />
             {{ isLastStep ? t("common.done") : t("providers.auth.continue") }}
           </Button>
         </footer>

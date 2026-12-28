@@ -6,8 +6,9 @@ import {
 } from "@/lib/preferenceStorage";
 import { ONBOARDING_PREFERENCE_KEY } from "@/shared/preferenceStorage";
 import { useModelsStore } from "@/stores/models";
+import { useOctavoSetupStore } from "@/stores/octavoSetup";
 
-export const ONBOARDING_STEPS = ["model", "work", "start"] as const;
+export const ONBOARDING_STEPS = ["model", "octavo", "work", "start"] as const;
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 
 function wasSeenBefore(): boolean {
@@ -26,6 +27,7 @@ function wasSeenBefore(): boolean {
  */
 export const useOnboardingStore = defineStore("onboarding", () => {
   const modelsStore = useModelsStore();
+  const octavoSetup = useOctavoSetupStore();
   const wasSeen = ref(wasSeenBefore());
   const isOpen = ref(false);
   const step = ref<OnboardingStep>("model");
@@ -43,9 +45,12 @@ export const useOnboardingStore = defineStore("onboarding", () => {
   /** Whether it opens by itself is known only with the catalog. */
   const isUndecided = computed(() => !wasSeen.value && !isCatalogKnown.value);
   const steps = computed<readonly OnboardingStep[]>(() =>
-    isConfirming.value
-      ? ONBOARDING_STEPS.filter((name) => name !== "start")
-      : ONBOARDING_STEPS,
+    ONBOARDING_STEPS.filter(
+      (name) =>
+        (name !== "start" || !isConfirming.value) &&
+        // Only after signing in here, which applies Octavo's setup.
+        (name !== "octavo" || octavoSetup.adoption !== undefined),
+    ),
   );
   const hasModel = computed(() => modelsStore.availableModels.length > 0);
   const needsModel = computed(() => isCatalogKnown.value && !hasModel.value);
@@ -67,6 +72,7 @@ export const useOnboardingStore = defineStore("onboarding", () => {
       confirming?: boolean;
     } = {},
   ): void {
+    octavoSetup.settle();
     step.value = "model";
     isModelOnly.value = options.modelOnly === true;
     isAutomatic.value = options.automatic === true;
