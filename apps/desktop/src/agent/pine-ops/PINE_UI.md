@@ -524,7 +524,8 @@ From top to bottom:
    - audio and video the agent listens to or watches itself ("Read audio
      interview.m4a", "Read video demo.mp4 2:34–2:59 · 25 frames"), with an
      icon for each. A video names the stretch the agent asked for, if not the
-     whole clip, and how many frames Pine took from it. Clicking a finished one
+     whole clip, and how many frames Pine took from it, if it was not sent as a
+     whole file. Clicking a finished one
      previews the file in the workbench, as for other files read. Stopping the
      response ends the reading at once;
    - Computer Use and webpage key presses ("Pressed a key ⌘ + F"), which
@@ -871,9 +872,14 @@ From top to bottom:
      (OpenAI Codex) audio up to 36 MiB is sent with the request. For an
      attached video (MP4, MOV, WebM) Pine takes up to 32 frames, one per
      second at most, plus the soundtrack, on this computer, and sends those;
-     the agent can ask for a shorter stretch to look more closely. Video
-     works in the desktop app only. Other models work from the file's name
-     and any transcript instead.
+     the agent can ask for a shorter stretch to look more closely. These
+     frames are taken in the desktop app only.
+     With an Octavo model that watches video (Kimi K3.2 Flash), the agent
+     watches an attached video (MP4, MOV, WebM) itself: the whole file is
+     sent, up to 14 MB and 500 seconds. The videos of a conversation share
+     500 seconds and a 20 MB request, and the oldest are left out first; for
+     a longer or larger video the agent is told to make a shorter or smaller
+     copy. Other models work from the file's name and any transcript instead.
    - Footer controls: project target ("Send to {name}", beside the action
      button in a new session), Model, Reasoning effort, approval mode, the
      Optimize prompt button in a new session or Context usage once the

@@ -3,7 +3,10 @@ import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { defineTool } from "@earendil-works/pi-coding-agent";
 import { Type, type Static } from "typebox";
-import type { NativeMediaSupport } from "../backports/catalog";
+import {
+  nativeMediaSupport,
+  type NativeMediaSupport,
+} from "../backports/catalog";
 import type {
   VideoDecodeRequest,
   VideoDecodeResult,
@@ -21,10 +24,12 @@ import {
   storeDecodedVideo,
 } from "./native-video";
 import { pineIdentityHeaders } from "../clientIdentity";
+import { storeWholeVideo } from "./whole-video";
 
 /**
  * Native audio and video input for models whose API reads audio and images:
- * the OpenAI Responses API and Codex's Responses route.
+ * the OpenAI Responses API and Codex's Responses route. Octavo's models that
+ * watch video get the file itself instead; see chat-video.ts.
  *
  * Audio goes as an `input_audio` part. Video goes the way Codex sends it:
  * sampled frames as `input_image` parts plus the soundtrack as `input_audio`,
@@ -59,6 +64,10 @@ export interface NativeMediaMarker {
    * Markers from 0.25.4 and 0.25.5 have none and are not sent.
    */
   manifest?: string;
+  /** Video sent as the file itself: Pine's copy of it, instead of a manifest. */
+  file?: string;
+  /** Goes with `file`. */
+  durationSeconds?: number;
 }
 
 export function encodeMarker(marker: NativeMediaMarker): string {
@@ -84,7 +93,10 @@ export function decodeMarker(
       typeof value.mimeType !== "string" ||
       typeof value.sha256 !== "string" ||
       typeof value.bytes !== "number" ||
-      (value.manifest !== undefined && typeof value.manifest !== "string")
+      (value.manifest !== undefined && typeof value.manifest !== "string") ||
+      (value.file !== undefined && typeof value.file !== "string") ||
+      (value.durationSeconds !== undefined &&
+        typeof value.durationSeconds !== "number")
     ) {
       return undefined;
     }
@@ -114,14 +126,14 @@ const readMediaParams = Type.Object({
     Type.Number({
       minimum: 0,
       description:
-        "Video only: where the range starts, in seconds from the beginning. Defaults to 0.",
+        "Only for a video sent as frames: where the range starts, in seconds from the beginning. Defaults to 0.",
     }),
   ),
   end_seconds: Type.Optional(
     Type.Number({
       exclusiveMinimum: 0,
       description:
-        "Video only: where the range ends, in seconds from the beginning, exclusive. Defaults to the end of the video.",
+        "Only for a video sent as frames: where the range ends, in seconds from the beginning, exclusive. Defaults to the end of the video.",
     }),
   ),
 });
@@ -145,10 +157,11 @@ export function createReadMediaTool(options: ReadMediaToolOptions) {
     name: READ_MEDIA_TOOL_NAME,
     label: "Read Media",
     description:
-      "Attach an audio or video file so you can hear it or see it yourself instead of relying on a transcript or description. Audio is sent whole, up to 20 minutes and 100 MiB. For a video, Pine samples frames spread evenly over the range, at most one per second and 32 per call, and adds the range's soundtrack, up to 20 minutes; each frame comes with its timestamp. To look at a moment more closely, call it again with start_seconds and end_seconds around that moment. The media is sent to the model provider with your next request and stays in the conversation, so later turns can refer to it without attaching it again. Use it when the user shares or points to a recording or clip and the answer depends on what it sounds or looks like. For images, use read.",
+      "Attach an audio or video file so you can hear it or see it yourself instead of relying on a transcript or description. What is sent depends on the current model, and the result says what it was. Audio goes whole, up to 20 minutes and 100 MiB, to models that hear audio. A video goes to some models as the file itself, up to 14 MB and 500 seconds. All videos in the conversation share those 500 seconds and a 20 MB request, and the oldest are left out first, so attach a copy cut to the part you need or scaled down when the original is long or large. To other models, Pine sends frames spread evenly over the range, at most one per second and 32 per call, each with its timestamp, and the range's soundtrack, up to 20 minutes; to look at a moment more closely, call it again with start_seconds and end_seconds around that moment. The media is sent to the model provider with your next request and stays in the conversation, so later turns can refer to it without attaching it again. Use it when the user shares or points to a recording or clip and the answer depends on what it sounds or looks like. For images, use read.",
     parameters: readMediaParams,
     prepareArguments: (args) => args as Static<typeof readMediaParams>,
-    execute: async (_toolCallId, params, signal) => {
+    execute: async (_toolCallId, params, signal, _onUpdate, ctx) => {
+      const media = nativeMediaSupport(ctx.model);
       const requested = path.resolve(options.cwd, params.path.trim());
       const type = nativeMediaKind(requested);
       if (!type) {
@@ -171,6 +184,11 @@ export function createReadMediaTool(options: ReadMediaToolOptions) {
       ) {
         throw new Error("end_seconds must be greater than start_seconds.");
       }
+      if (type.kind === "audio" && media && !media.audio) {
+        throw new Error(
+          "The current model cannot listen to audio. Work from a transcript instead.",
+        );
+      }
       const target = await options.authorizeRead(requested);
       const info = await stat(target);
       if (!info.isFile()) throw new Error(`${params.path} is not a file.`);
@@ -179,6 +197,15 @@ export function createReadMediaTool(options: ReadMediaToolOptions) {
       if (info.size > limit) {
         throw new Error(
           `${params.path} is ${formatBytes(info.size)}; the ${type.kind} limit is ${formatBytes(limit)}. Trim or compress it first.`,
+        );
+      }
+      if (type.kind === "video" && media?.videoFile) {
+        return attachWholeVideo(
+          options,
+          target,
+          type.mimeType,
+          info.size,
+          params,
         );
       }
       if (type.kind === "video") {
@@ -214,6 +241,45 @@ export function createReadMediaTool(options: ReadMediaToolOptions) {
       };
     },
   });
+}
+
+async function attachWholeVideo(
+  options: ReadMediaToolOptions,
+  target: string,
+  mimeType: string,
+  size: number,
+  params: Static<typeof readMediaParams>,
+) {
+  if (params.start_seconds || params.end_seconds !== undefined) {
+    throw new Error(
+      "The current model takes the video file as it is, so start_seconds and end_seconds do not apply. Attach the whole file without them, or cut the part you need into its own file with a video tool on this computer and attach that.",
+    );
+  }
+  const video = await storeWholeVideo(
+    options.videoCacheDirectory,
+    target,
+    size,
+  );
+  const marker: NativeMediaMarker = {
+    kind: "video",
+    path: target,
+    mimeType,
+    ...video,
+  };
+  return {
+    content: [
+      {
+        type: "text" as const,
+        text: `Attached ${path.basename(target)} (video, ${formatTimestamp(video.durationSeconds)} long, ${formatBytes(video.bytes)}). The video file follows this result. Its sound may not reach you, so use a transcript when the answer depends on what is said.\n${encodeMarker(marker)}`,
+      },
+    ],
+    details: {
+      kind: "video",
+      path: target,
+      bytes: video.bytes,
+      durationSeconds: video.durationSeconds,
+    },
+  };
 }
 
 async function attachVideo(
@@ -376,6 +442,46 @@ export interface NativeMediaTransformOptions {
   uploadFileId?(marker: NativeMediaMarker, bytes: Uint8Array): Promise<string>;
 }
 
+export const AUDIO_NOT_HEARD =
+  "The current model cannot listen to audio, so this file was not sent.";
+const VIDEO_NOT_SEEN =
+  "The current model cannot see video, so this file was not sent.";
+
+/**
+ * The conversation for a model without native media: each marker, which would
+ * mean nothing to it, becomes a note. Returns undefined when there is none.
+ */
+export function withoutNativeMedia<T extends { role: string }>(
+  messages: readonly T[],
+): T[] | undefined {
+  let changed = false;
+  const result = messages.map((message) => {
+    const { toolName, content } = message as {
+      toolName?: unknown;
+      content?: unknown;
+    };
+    if (
+      message.role !== "toolResult" ||
+      toolName !== READ_MEDIA_TOOL_NAME ||
+      !Array.isArray(content)
+    )
+      return message;
+    return {
+      ...message,
+      content: content.map((part: unknown) => {
+        if (!isRecord(part) || typeof part.text !== "string") return part;
+        const decoded = decodeMarker(part.text);
+        if (!decoded) return part;
+        changed = true;
+        const note =
+          decoded.marker.kind === "audio" ? AUDIO_NOT_HEARD : VIDEO_NOT_SEEN;
+        return { ...part, text: `${decoded.text}\n${note}` };
+      }),
+    };
+  });
+  return changed ? result : undefined;
+}
+
 /** Inline audio data URLs are capped at 50 MiB including base64 overhead. */
 const MAX_INLINE_AUDIO_BYTES = 36 * 1024 * 1024;
 
@@ -465,11 +571,14 @@ async function videoParts(
   options: NativeMediaTransformOptions,
 ): Promise<JsonRecord[] | string> {
   const again = "Call read_media again to attach it.";
+  if (marker.file) {
+    return `This video was attached as a file for another model, so it was not sent. ${again}`;
+  }
   if (!marker.manifest) {
     return `This video was attached by an earlier version of Pine, which could not send it. ${again}`;
   }
   if (!options.media.video) {
-    return "The current model cannot see video, so this file was not sent.";
+    return VIDEO_NOT_SEEN;
   }
   const manifest = await loadVideoManifest(marker.manifest, marker.sha256);
   if (!manifest) {
@@ -521,7 +630,7 @@ async function mediaPart(
   options: NativeMediaTransformOptions,
 ): Promise<JsonRecord | string> {
   if (!options.media.audio) {
-    return "The current model cannot listen to audio, so this file was not sent.";
+    return AUDIO_NOT_HEARD;
   }
   let bytes: Uint8Array;
   try {

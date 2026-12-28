@@ -1,4 +1,6 @@
 import type { AnyModel, Api, Model } from "@earendil-works/pi-ai";
+import { OCTAVO_ACCOUNT_PROVIDER_ID } from "../../shared/octavo";
+import type { OctavoAccountModel } from "../octavoAccount";
 
 /**
  * Media a model reads natively beyond pi-ai's `text` and `image` inputs.
@@ -8,9 +10,11 @@ export interface NativeMediaSupport {
   audio: boolean;
   /**
    * Video as Pine sends it: sampled frames as images plus the soundtrack as
-   * audio, so it also needs image input and `audio`.
+   * audio, so it also needs image input and `audio`, unless `videoFile`.
    */
   video: boolean;
+  /** Takes the video file itself, as a `video_url` part of a chat. */
+  videoFile?: boolean;
 }
 
 /**
@@ -93,13 +97,21 @@ const NATIVE_MEDIA_APIS = new Set<string>([
  * Native audio and video support of a model, or undefined when it only reads
  * what pi-ai's `Model.input` says. Only the OpenAI Responses API and Codex's
  * Responses route take these parts, so the same id behind another API
- * reports nothing.
+ * reports nothing. Octavo's own model list says which of its models watch
+ * video.
  */
 export function nativeMediaSupport(
   model: Pick<Model<Api>, "provider" | "id" | "api"> | undefined,
   backports: readonly ModelBackport[] = MODEL_BACKPORTS,
 ): NativeMediaSupport | undefined {
-  if (!model || !NATIVE_MEDIA_APIS.has(model.api)) return undefined;
+  if (!model) return undefined;
+  if (
+    model.provider === OCTAVO_ACCOUNT_PROVIDER_ID &&
+    model.api === "openai-completions" &&
+    (model as Partial<OctavoAccountModel>).watchesVideo
+  )
+    return { audio: false, video: true, videoFile: true };
+  if (!NATIVE_MEDIA_APIS.has(model.api)) return undefined;
   return backports.find(
     (entry) => entry.provider === model.provider && entry.id === model.id,
   )?.media;

@@ -22,6 +22,7 @@ import {
   type OctavoAccountAccess,
   type OctavoAccountModel,
 } from "../octavoAccount";
+import { nativeMediaSupport } from "../backports/catalog";
 import { signedInAccess } from "./signedInAccess";
 
 const known = {
@@ -127,6 +128,21 @@ describe("models of a signed-in account", () => {
     expect(tessera.requests.map(({ path }) => path)).toContain(
       "/v1/models?test=true",
     );
+  });
+
+  it("knows which models watch video from Octavo alone", async () => {
+    tessera.behavior.models = [
+      { id: "watches", input_modalities: ["text", "image", "video"] },
+      { id: "sees", input_modalities: ["text", "image"] },
+      { id: "unsaid" },
+    ];
+    const listed = (await models()).models;
+    expect(listed.map((model) => nativeMediaSupport(model))).toEqual([
+      { audio: false, video: true, videoFile: true },
+      undefined,
+      undefined,
+    ]);
+    expect(listed[0].input).toEqual(["text", "image"]);
   });
 
   it("offers exactly the reasoning efforts Octavo states", async () => {
