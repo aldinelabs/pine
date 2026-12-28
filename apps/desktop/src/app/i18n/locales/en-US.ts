@@ -2172,6 +2172,7 @@ export default {
       sendSteeringNow: "Send staged message now",
       sendSteeringNowLabel: "Send now",
       sendSteeringNowFailed: "Could not send the staged message",
+      sendAllSteeringNowFailed: "Could not send the staged messages",
       model: "Model",
       selectModel: "Choose model",
       reasoningEffort: "Reasoning effort",
@@ -4052,7 +4053,8 @@ export default {
         "This is an automation run: Pine did this work on its own.",
       memorySaved: "Pine saved a note it can use in later conversations.",
       stopped: "Stopped. Changes so far are kept; just say what's next.",
-      steering: "Pine picks this up after its current step, or use Send now.",
+      steering:
+        "Pine picks this up after its current step, or press Enter again to send it now.",
       skillUsed: "Pine used a Skill and follows its instructions.",
       mcpUsed: "Pine used an outside tool through an MCP server.",
     },

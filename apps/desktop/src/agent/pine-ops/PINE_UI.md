@@ -615,6 +615,10 @@ From top to bottom:
      After Send now, the message stays staged until the agent takes it: a
      step already running (such as a tool call) finishes first, and until
      then the message can still be withdrawn.
+     Enter in the empty text box sends all staged messages now, in order and
+     together. As with Send now, running shell commands move to the background
+     and any other work is interrupted; while the context is being compacted,
+     they go out together once that is done.
      Their attachments, quotes and text use the same layout as sent messages.
      When the agent consumes one, its complete content moves smoothly into
      the transcript and blends into the sent message without stretching text
@@ -725,6 +729,8 @@ From top to bottom:
      scrolls the conversation to the new message; Option+Enter (Alt+Enter)
      sends without moving the conversation, which keeps following the reply
      only if it was already at the bottom; Shift+Enter starts a new line.
+     With the text box empty (no text, attachment or quote) and messages
+     staged above it, Enter sends all of those now.
      Send, where the composer has it (see Dictate), behaves like Enter; its
      tooltip lists both: "Send message ↵" and
      "Send without scrolling to the bottom ⌥ ↵" (Alt ↵ on Windows and Linux),
@@ -2295,7 +2301,8 @@ the user opens themselves do not pulse.
   (where models come from, connecting a provider, picking a model, good
   habits), "Reasoning effort" (thinking before answering, setting the
   effort, good habits), "Steering and stopping" (steering while Pine works,
-  Withdraw and Send now, stopping, what a stop keeps, good habits) and
+  Withdraw and Send now, Enter to send all waiting messages, stopping, what a
+  stop keeps, good habits) and
   "Projects and folder access" (projects as sets of folders, Read only and
   Read and write, the sandbox, good habits),
   "Memory" (asking Pine to remember, project and global notes, the Memory
@@ -2471,6 +2478,7 @@ and Quit Pine. Quitting from the menu is the way to stop automations, Remote Con
 - Composer text box: Enter sends and scrolls the conversation smoothly to
   the new message; Option+Enter (Alt+Enter) sends without moving the
   conversation; Shift+Enter starts a new line
+- Enter in the empty composer while messages are staged: send all of them now
 - Mod+Enter: Optimize prompt in the composer; Esc cancels it
 - Quick composer: Control+Enter on macOS (Alt+Enter on Windows and Linux)
   sends in the background and notifies with the answer; Backspace or \ in an

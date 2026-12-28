@@ -1132,11 +1132,18 @@ async function withdrawSteering(message: string): Promise<void> {
   }
 }
 
-async function sendSteeringNow(message: string): Promise<void> {
+/** Without a `message`, Enter in the empty composer sends all of them. */
+async function sendSteeringNow(message?: string): Promise<void> {
   try {
     await sessionStore.sendSteeringNow(message, props.sessionId ?? null);
   } catch {
-    toast.error(t("project.composer.sendSteeringNowFailed"));
+    toast.error(
+      t(
+        message === undefined
+          ? "project.composer.sendAllSteeringNowFailed"
+          : "project.composer.sendSteeringNowFailed",
+      ),
+    );
   }
 }
 
@@ -1561,6 +1568,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
         :context-animates="false"
         :authoring="draftAuthoring"
         :is-running="isRunning"
+        :has-staged-messages="steeringMessages.length > 0"
         :is-active="isActive"
         :pending-approval="pendingApproval"
         :is-responding="
@@ -1580,6 +1588,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
         @select-project="selectDraftProject"
         @remove-authoring="removeDraftAuthoring"
         @abort="abort"
+        @send-staged="sendSteeringNow()"
         @respond="respondToApproval"
         @respond-questionnaire="respondToQuestionnaire"
         @submit="

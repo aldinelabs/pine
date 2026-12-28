@@ -1846,12 +1846,17 @@ export const useSessionStore = defineStore("session", () => {
     return result.removed ? result.message : undefined;
   }
 
+  /** Every staged message goes, in order, without a `message`. */
   async function sendSteeringNow(
-    message: string,
+    message?: string,
     sessionId = currentSessionId.value,
   ): Promise<boolean> {
     if (!sessionId) return false;
-    return (await window.pine.sendSteeringNow({ message, sessionId })).sent;
+    const request = {
+      sessionId,
+      ...(message === undefined ? {} : { message }),
+    };
+    return (await window.pine.sendSteeringNow(request)).sent;
   }
 
   async function setApprovalMode(

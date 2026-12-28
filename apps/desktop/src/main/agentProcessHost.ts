@@ -113,7 +113,7 @@ export interface AgentHost {
   ): Promise<{ message?: string; removed: boolean }>;
   sendSteeringNow(
     sessionId: string,
-    message: string,
+    message?: string,
   ): Promise<{ sent: boolean }>;
   createSession(
     location: AgentSessionLocation,
@@ -450,12 +450,12 @@ export class AgentProcessHost implements AgentHost {
 
   sendSteeringNow(
     sessionId: string,
-    message: string,
+    message?: string,
   ): Promise<{ sent: boolean }> {
     return this.request({
       type: "session:send-steering-now",
       sessionId,
-      message,
+      ...(message === undefined ? {} : { message }),
     });
   }
 

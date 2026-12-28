@@ -2206,6 +2206,7 @@ export default {
       sendSteeringNow: "Envoyer maintenant le message en attente",
       sendSteeringNowLabel: "Envoyer maintenant",
       sendSteeringNowFailed: "Impossible d'envoyer le message en attente",
+      sendAllSteeringNowFailed: "Impossible d'envoyer les messages en attente",
       model: "Modèle",
       selectModel: "Choisir un modèle",
       reasoningEffort: "Niveau de raisonnement",
@@ -4157,7 +4158,7 @@ export default {
       stopped:
         "Arrêté. Les modifications déjà faites sont conservées ; dites la suite.",
       steering:
-        "Pine le lira après l'étape en cours, ou utilisez Envoyer maintenant.",
+        "Pine le lira après l'étape en cours. Entrée à nouveau l'envoie maintenant.",
       skillUsed: "Pine a utilisé une Skill et suit ses instructions.",
       mcpUsed: "Pine a utilisé un outil externe via un serveur MCP.",
     },

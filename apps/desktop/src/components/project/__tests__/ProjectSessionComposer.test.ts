@@ -42,6 +42,7 @@ interface ComposerProps {
   backgroundSend?: boolean;
   approvalMode?: "let-me-review" | "auto-approve" | "autonomous" | "YOLO";
   isRunning?: boolean;
+  hasStagedMessages?: boolean;
   isActive?: boolean;
   sessionId?: string;
   pendingApproval?: PinePendingApproval | null;
@@ -1040,6 +1041,35 @@ describe("ProjectSessionComposer", () => {
 
     expect(wrapper.emitted("submit")).toEqual([["先修复类型错误"]]);
     expect(wrapper.emitted("abort")).toBeUndefined();
+  });
+
+  it("sends the staged messages with Enter in the empty text box", async () => {
+    const wrapper = mountComposer({ isRunning: true, hasStagedMessages: true });
+    const textarea = wrapper.get("textarea");
+
+    await textarea.trigger("keydown", { key: "Enter" });
+    expect(wrapper.emitted("sendStaged")).toEqual([[]]);
+
+    // Still held down from sending a message, or a chord of its own.
+    await textarea.trigger("keydown", { key: "Enter", repeat: true });
+    await textarea.trigger("keydown", { key: "Enter", shiftKey: true });
+    await textarea.trigger("keydown", { key: "Enter", altKey: true });
+    await textarea.trigger("keydown", { key: "Enter", isComposing: true });
+    expect(wrapper.emitted("sendStaged")).toHaveLength(1);
+
+    // With something in the composer, Enter stages that as before.
+    await textarea.setValue("先修复类型错误");
+    await textarea.trigger("keydown", { key: "Enter" });
+    expect(wrapper.emitted("submit")).toEqual([["先修复类型错误"]]);
+    expect(wrapper.emitted("sendStaged")).toHaveLength(1);
+    expect(wrapper.emitted("abort")).toBeUndefined();
+  });
+
+  it("does nothing on Enter in the empty text box with nothing staged", async () => {
+    const wrapper = mountComposer({ isRunning: true });
+    await wrapper.get("textarea").trigger("keydown", { key: "Enter" });
+    expect(wrapper.emitted("sendStaged")).toBeUndefined();
+    expect(wrapper.emitted("submit")).toBeUndefined();
   });
 
   it("saves pathless pasted images into Pine-managed attachment storage", async () => {

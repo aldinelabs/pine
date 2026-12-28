@@ -175,6 +175,8 @@ const emit = defineEmits<{
   removeAuthoring: [target: PineAuthoringTarget];
   respond: [action: PineApprovalAction, guidance?: string];
   respondQuestionnaire: [submission: AskUserQuestionSubmission];
+  /** Enter in the empty text box while messages are staged. */
+  sendStaged: [];
   /** Scrolling over the Model control. */
   /** Scrolling over the control that a wheel of the session belongs to. */
   scrollWheel: [event: WheelEvent, wheel: SessionWheel];
@@ -192,6 +194,8 @@ const emit = defineEmits<{
 const props = withDefaults(
   defineProps<{
     isRunning?: boolean;
+    /** Messages wait above the composer for the agent to take them. */
+    hasStagedMessages?: boolean;
     /**
      * Taken from the app the user was in; shown on its own and dropped with
      * Backspace or \\ in an empty message. The parent sends it.
@@ -1546,6 +1550,18 @@ function handleKeydown(event: KeyboardEvent): void {
   // moving the transcript; Cmd/Ctrl+Enter optimizes the prompt instead.
   if (event.metaKey || event.ctrlKey) {
     if (!event.altKey) void rewritePrompt();
+    return;
+  }
+  // Holding Enter to send a message must not also send it on from the queue.
+  if (
+    props.hasStagedMessages &&
+    !hasMessage.value &&
+    !isDictating.value &&
+    !isRewriting.value &&
+    !event.altKey &&
+    !event.repeat
+  ) {
+    emit("sendStaged");
     return;
   }
   submitMessage({ holdView: event.altKey });

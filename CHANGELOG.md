@@ -19,6 +19,7 @@ Every release section here has a matching section in the Chinese changelog.
 - **More kinds of input for video models**: with an OpenRouter video model, the agent now sees whether it takes images, video or audio, and can edit or extend an existing video, choose the rendering quality, let the model decide the length, and combine a source video with a first or last frame, as far as the model supports it. Most models take audio and video only from a public link; the agent now says so before anything is submitted.
 - **"Cache expired" badge**: the context usage button by the composer says "Cache expired" when the next message can't use the prompt cache, so it may be slower and use more. It appears once a conversation with an Octavo model has been idle for longer than the cache is kept (five minutes when that is not known), or after switching models in a long conversation, and goes when you send a message. Open the button to read why it is there and what it means.
 - **Stop asking about switching models**: the dialog that confirms switching models in a long conversation has a "Don't show again" checkbox. Tick it and switch, and Pine no longer asks, nor shows the matching hint above the composer.
+- **Send all waiting messages with Enter**: when messages you sent while the agent works are still waiting above the composer, press Enter in the empty text box to send them all right away, in order. Send now under a message still sends just that one.
 
 ### Changed
 

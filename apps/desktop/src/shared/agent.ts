@@ -659,7 +659,8 @@ export interface DequeueSteeringResult {
 }
 
 export interface SendSteeringNowRequest extends SessionControlRequest {
-  message: string;
+  /** Every staged message, in order, when left out. */
+  message?: string;
 }
 
 export interface SendSteeringNowResult {
