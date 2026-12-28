@@ -31,6 +31,11 @@ export interface OfferEnvelope {
   hostKey: string;
   clientKey: string;
   sdp: string;
+  /**
+   * The device is on the host's account and asks to connect without a QR
+   * code. Signed. It proves no membership: the host asks the directory.
+   */
+  kind?: "account";
   /** Present on a first pairing: HMAC of the offer under the QR secret. */
   proof?: string;
   sig: string;
@@ -58,6 +63,7 @@ function offerBytes(offer: OfferFields): Bytes {
     offer.hostKey,
     offer.clientKey,
     offer.sdp,
+    ...(offer.kind === undefined ? [] : [offer.kind]),
   ]);
 }
 
@@ -95,6 +101,8 @@ export async function createOffer(options: {
   now: number;
   /** Only on the first connection, from the scanned QR code. */
   pairingSecret?: Uint8Array;
+  /** Asks as a device of the same account, in the host's own room. */
+  kind?: "account";
 }): Promise<OfferEnvelope> {
   const fields: OfferFields = {
     v: HANDSHAKE_VERSION,
@@ -103,6 +111,7 @@ export async function createOffer(options: {
     hostKey: toBase64Url(options.hostKey),
     clientKey: toBase64Url(options.identity.publicKey),
     sdp: options.sdp,
+    ...(options.kind ? { kind: options.kind } : {}),
   };
   const body = offerBytes(fields);
   const offer: OfferEnvelope = {
@@ -136,6 +145,15 @@ export type OfferResult =
        * its user, then spends the one-time secret and remembers the key.
        */
       kind: "pairing";
+      clientKey: Uint8Array;
+    }
+  | {
+      ok: true;
+      /**
+       * Holds the key it names and says it is on the same account. Whether it
+       * is, and whether the person agrees, is still to be found out.
+       */
+      kind: "account";
       clientKey: Uint8Array;
     }
   | {
@@ -190,6 +208,8 @@ export async function verifyOffer(
   const offer = value as OfferEnvelope;
   const clientKey = decodeKey(offer.clientKey);
   const hostKey = decodeKey(offer.hostKey);
+  if (offer.kind !== undefined && offer.kind !== "account")
+    return { ok: false, reason: "malformed" };
   let signature: Bytes;
   try {
     if (fromBase64Url(offer.session).length !== SESSION_BYTES)
@@ -206,6 +226,7 @@ export async function verifyOffer(
   const body = offerBytes(offer);
   if (!(await verify(clientKey, body, signature)))
     return { ok: false, reason: "bad-signature" };
+  if (offer.kind === "account") return { ok: true, kind: "account", clientKey };
   if (options.isKnownClient(clientKey))
     return { ok: true, kind: "known", clientKey };
   if (!options.pairingSecret || typeof offer.proof !== "string")
