@@ -801,7 +801,12 @@ export class AccountSync {
 
   cloudWorkspaces(): Promise<SyncResult<{ workspaces: CloudWorkspaceView[] }>> {
     return this.answer(async () => {
-      if (!this.key) return { workspaces: [] };
+      // Another device may have made the key since this one connected.
+      if (!this.key) {
+        this.key = await this.options.parts.keys.load();
+        if (!this.key) return { workspaces: [] };
+        await this.follow();
+      }
       const cipher = await this.cipher();
       const workspaces: CloudWorkspaceView[] = [];
       for (const workspace of await this.service.workspaces()) {

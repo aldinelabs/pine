@@ -10,22 +10,12 @@ import type { AldineAccount } from "../aldineAccount";
 import type { PineCore } from "../core/pineCore";
 import type { RemoteControlStore } from "../remote/rcStore";
 import { AccountSync } from "./accountSync";
-import {
-  createSyncParts,
-  syncServiceUrl,
-  type AccessTokenFor,
-} from "./createSyncParts";
+import { createSyncParts, syncServiceUrl } from "./createSyncParts";
 import { watchFolders } from "./folderWatch";
 import { PineSettingsSource } from "./settingsSource";
 
 const SETTINGS_FILE = "pine-settings.json";
 const SETTINGS_FILE_SETTLE_MS = 200;
-
-/** `AldineAccount` gives tokens for other services on a branch not merged yet. */
-function accessTokens(account: AldineAccount): AccessTokenFor | undefined {
-  const { accessTokenFor } = account as { accessTokenFor?: AccessTokenFor };
-  return accessTokenFor?.bind(account);
-}
 
 /** Puts account sync into Pine; undefined where it is not set up. */
 export async function createPineSync(
@@ -34,8 +24,7 @@ export async function createPineSync(
   remoteStore: RemoteControlStore,
 ): Promise<AccountSync | undefined> {
   const url = syncServiceUrl(process.env);
-  const accessTokenFor = accessTokens(account);
-  if (!url || !accessTokenFor) return undefined;
+  if (!url) return undefined;
   const { host, agentDirectory, repository } = core;
   const identity = await remoteStore.hostIdentity();
   const device = {
@@ -44,13 +33,13 @@ export async function createPineSync(
   };
   const parts = createSyncParts({
     url,
-    accessTokenFor,
+    accessTokenFor: (resource, rejected) =>
+      account.accessTokenFor(resource, rejected),
     fetch: (address, init) => host.fetch(address, init),
     storage: host.credentialStorage,
     directory: host.dataDirectory,
     device,
   });
-  if (!parts) return undefined;
 
   return new AccountSync({
     parts,
