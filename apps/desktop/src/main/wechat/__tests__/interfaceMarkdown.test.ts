@@ -506,6 +506,12 @@ describe("newer components", () => {
     expect(out).toBe("- ✓ Install\n- **2** Sign in · With email\n- **3** Go");
   });
 
+  it("takes a string as a step with only a title", () => {
+    expect(md(`root = Steps(["Install", Step("Go")], 2)`)).toBe(
+      "- ✓ Install\n- **2** Go",
+    );
+  });
+
   it("infers a chart's x and series and draws component table cells", () => {
     const out = md(
       `root = Stack([Chart("pie", [{part: "A", n: 3}, {part: "B", n: 5}]), Table(["Item", "State"], [["One", Badge("Ready")]])])`,

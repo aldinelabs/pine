@@ -104,6 +104,17 @@ $left = 2`,
     }
   });
 
+  it("shows a string among Steps as a step with only a title", async () => {
+    const wrapper = await mountBlock(
+      `root = Steps(["Install the app", Step("Sign in", "With your account")])`,
+    );
+
+    const steps = wrapper.find('[data-iui="steps"]');
+    expect(steps.text()).toMatch(
+      /1\s*Install the app.*2\s*Sign in\s*With your account/su,
+    );
+  });
+
   it("shows earlier Steps as done", async () => {
     const wrapper = await mountBlock(
       `root = Steps([Step("One"), Step("Two"), Step("Three")], 2)`,

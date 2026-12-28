@@ -312,7 +312,7 @@ export const intelligentUiSchemas = {
     height: z.number().optional(),
   }),
   Steps: z.object({
-    items: z.array(Step),
+    items: z.array(z.union([z.string(), Step])),
     current: z.number().int().min(1).optional(),
   }),
   Step,

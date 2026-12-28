@@ -651,11 +651,16 @@ class Converter {
 
   private steps(props: Record<string, unknown>): string {
     const current = Number(this.value(props, "current"));
-    return elements(props.items)
-      .filter((item) => item.typeName === "Step")
-      .map((item, index) => {
-        const title = this.text(item.props, "title");
-        const description = this.text(item.props, "description");
+    const items = Array.isArray(props.items) ? props.items.flat() : [];
+    return items
+      .flatMap((item: unknown): Record<string, unknown>[] => {
+        // A string stands for a step with only a title.
+        if (typeof item === "string") return [{ title: item }];
+        return isElement(item) && item.typeName === "Step" ? [item.props] : [];
+      })
+      .map((step, index) => {
+        const title = this.text(step, "title");
+        const description = this.text(step, "description");
         const mark =
           Number.isFinite(current) && index + 1 < current
             ? "✓"

@@ -13,6 +13,10 @@ Every release section here has a matching section in the Chinese changelog.
 
 - **Models you haven't chosen say what they follow**: under Settings › Models, a kind of work without a model of its own now says where its model comes from, such as "Follows the title generation model: …", "Automatic, recommended by Octavo: …" or "Default model: …". One you chose yourself shows only the model's name, so the two no longer look the same.
 
+### Fixed
+
+- Steps in an answer that were written as titles without descriptions no longer show up blank.
+
 ## [0.45.0] - 2026-12-28
 
 > **Highlights**: a setup page takes you to your first conversation in a few steps, Pine has a new startup animation, and Kimi K3.2 Flash can watch videos.
