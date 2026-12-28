@@ -86,6 +86,8 @@ export interface LiveAgentSession {
     message: string;
     approvalMode: PineApprovalMode;
     locale: "en-US" | "zh-CN";
+    /** Sent now during a compaction: goes out with the others marked so. */
+    together?: boolean;
   }>;
   resumingCompactionPrompts: boolean;
   cwd: string;
@@ -162,6 +164,11 @@ export interface LiveAgentSession {
   sendNow?: {
     target: string;
     held: string[];
+    /**
+     * Every staged message goes at once. `target` is the first; the others
+     * are held only while the turn they interrupt stops.
+     */
+    all?: boolean;
     /** Set once events for the sent message are expected. */
     armed: boolean;
     consumed: boolean;

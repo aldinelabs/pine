@@ -2156,6 +2156,7 @@ export default {
       sendSteeringNow: "대기 중인 메시지 지금 보내기",
       sendSteeringNowLabel: "지금 보내기",
       sendSteeringNowFailed: "대기 중인 메시지를 보낼 수 없습니다",
+      sendAllSteeringNowFailed: "대기 중인 메시지를 한꺼번에 보낼 수 없습니다",
       model: "모델",
       selectModel: "모델 선택",
       reasoningEffort: "추론 강도",
@@ -4057,7 +4058,8 @@ export default {
       memorySaved: "Pine이 메모를 저장했어요. 다음 대화에서도 쓸 수 있어요.",
       stopped:
         "멈췄어요. 지금까지의 변경은 남아 있으니 다음 할 일을 말해 주세요.",
-      steering: "Pine이 지금 단계를 마치면 읽어요. 지금 보내기도 할 수 있어요.",
+      steering:
+        "Pine이 지금 단계를 마치면 읽어요. Enter를 한 번 더 누르면 지금 보내요.",
       skillUsed: "Pine이 스킬을 사용해 그 방법대로 작업하고 있어요.",
       mcpUsed: "Pine이 MCP 서버를 통해 외부 도구를 사용했어요.",
     },

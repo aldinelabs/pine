@@ -2216,6 +2216,8 @@ export default {
       sendSteeringNowLabel: "Jetzt senden",
       sendSteeringNowFailed:
         "Die vorgemerkte Nachricht konnte nicht gesendet werden",
+      sendAllSteeringNowFailed:
+        "Die vorgemerkten Nachrichten konnten nicht gesendet werden",
       model: "Modell",
       selectModel: "Modell auswählen",
       reasoningEffort: "Denkaufwand",
@@ -4178,7 +4180,7 @@ export default {
       stopped:
         "Gestoppt. Bisherige Änderungen bleiben erhalten; sagen Sie einfach, wie es weitergeht.",
       steering:
-        "Pine liest das nach dem aktuellen Schritt, oder nutzen Sie Jetzt senden.",
+        "Pine liest das nach dem aktuellen Schritt. Nochmals Enter sendet es jetzt.",
       skillUsed: "Pine hat einen Skill verwendet und folgt seinen Anweisungen.",
       mcpUsed:
         "Pine hat über einen MCP-Server ein externes Werkzeug verwendet.",

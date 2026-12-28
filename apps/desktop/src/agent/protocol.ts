@@ -331,7 +331,8 @@ export type AgentWorkerRequest =
       id: string;
       type: "session:send-steering-now";
       sessionId: string;
-      message: string;
+      /** Every staged message when left out. */
+      message?: string;
     }
   | {
       id: string;

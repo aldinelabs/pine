@@ -1313,7 +1313,7 @@ export class ProjectRuntimeRegistry {
 
   async sendSteeringNow(
     webContentsId: number,
-    message: string,
+    message: string | undefined,
     sessionId: string,
   ): Promise<{ sent: boolean }> {
     const live = this.targetSession(webContentsId, sessionId);

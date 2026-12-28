@@ -266,6 +266,31 @@ describe("AgentProcessHost", () => {
     );
   });
 
+  it("asks for one staged message, or all of them, to be sent now", async () => {
+    const { host, process } = createHost();
+    const one = host.sendSteeringNow("session-1", "Change direction");
+    const all = host.sendSteeringNow("session-1");
+    await vi.waitFor(() => expect(process.requests).toHaveLength(2));
+    const type = "session:send-steering-now";
+    const sessionId = "session-1";
+    const [{ id: first }, { id: second }] = process.requests;
+    expect(process.requests).toEqual([
+      { id: first, type, sessionId, message: "Change direction" },
+      { id: second, type, sessionId },
+    ]);
+    for (const { id } of process.requests)
+      process.emit("message", {
+        type: "response",
+        id,
+        ok: true,
+        result: { sent: true },
+      });
+    await expect(Promise.all([one, all])).resolves.toEqual([
+      { sent: true },
+      { sent: true },
+    ]);
+  });
+
   it("sends typed steering dequeue requests", async () => {
     const { host, process } = createHost();
     const pending = host.dequeueSteering("session-1", "Change direction");

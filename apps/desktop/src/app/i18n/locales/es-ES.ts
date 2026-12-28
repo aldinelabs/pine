@@ -2198,6 +2198,7 @@ export default {
       sendSteeringNow: "Enviar ahora el mensaje en cola",
       sendSteeringNowLabel: "Enviar ahora",
       sendSteeringNowFailed: "No se pudo enviar el mensaje en cola",
+      sendAllSteeringNowFailed: "No se pudieron enviar los mensajes en cola",
       model: "Modelo",
       selectModel: "Elegir modelo",
       reasoningEffort: "Nivel de razonamiento",
@@ -4145,7 +4146,8 @@ export default {
       memorySaved:
         "Pine guardó una nota que podrá usar en próximas conversaciones.",
       stopped: "Detenido. Los cambios hechos se conservan; di qué sigue.",
-      steering: "Pine lo leerá al terminar el paso actual, o usa Enviar ahora.",
+      steering:
+        "Pine lo leerá al terminar el paso actual. Pulsa Intro otra vez para enviarlo ya.",
       skillUsed: "Pine usó una Skill y sigue sus instrucciones.",
       mcpUsed: "Pine usó una herramienta externa a través de un servidor MCP.",
     },

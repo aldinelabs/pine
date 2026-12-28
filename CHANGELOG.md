@@ -20,6 +20,7 @@ Every release section here has a matching section in the Chinese changelog.
 - **Kimi K3.2 Flash watches videos**: with this Octavo model, the agent can watch an MP4, MOV or WebM video you attach or point to, up to 14 MB and 500 seconds, instead of working from its name or a transcript. For a longer or larger video, it is told to make a shorter or smaller copy.
 - **"Cache expired" badge**: the context usage button by the composer says "Cache expired" when the next message can't use the prompt cache, so it may be slower and use more. It appears once a conversation with an Octavo model has been idle for longer than the cache is kept (five minutes when that is not known), or after switching models in a long conversation, and goes when you send a message. Open the button to read why it is there and what it means.
 - **Stop asking about switching models**: the dialog that confirms switching models in a long conversation has a "Don't show again" checkbox. Tick it and switch, and Pine no longer asks, nor shows the matching hint above the composer.
+- **Send all waiting messages with Enter**: when messages you sent while the agent works are still waiting above the composer, press Enter in the empty text box to send them all right away, in order. Send now under a message still sends just that one.
 
 ### Changed
 

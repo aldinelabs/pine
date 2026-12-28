@@ -212,7 +212,7 @@ export default {
         title: "Talk while it works",
         body: [
           "The text box keeps working while Pine does. Type a new requirement and press Enter: the message waits above the text box until Pine finishes its current step, then goes to the model. Pine carries on with the new requirement instead of starting over.",
-          "Until the message is taken, two buttons sit below it: Withdraw puts it back in the text box; Send now interrupts the current work and handles your message right away.",
+          "Until the message is taken, two buttons sit below it: Withdraw puts it back in the text box; Send now interrupts the current work and handles your message right away. With the text box empty, press Enter to send every waiting message at once.",
         ],
         note: {
           tone: "tip",

@@ -3171,6 +3171,285 @@ describe("PineAgentRuntime", () => {
       }
     });
 
+    /** Lets the interrupted turn stop only when asked to. */
+    function holdAbort(abort: { mockImplementation: (fn: never) => unknown }) {
+      let stop!: () => void;
+      const implementation = () =>
+        new Promise((resolve) => {
+          stop = () => resolve({ aborted: true });
+        });
+      abort.mockImplementation(implementation as never);
+      return () => stop();
+    }
+
+    it("sends every staged message, in order, with one prompt", async () => {
+      const {
+        runtime,
+        dispose,
+        sessionId,
+        live,
+        abort,
+        prompt,
+        takeMessage,
+        stagedMessages,
+      } = await setupSendNow();
+      try {
+        await expect(runtime.sendSteeringNow(sessionId)).resolves.toEqual({
+          sent: true,
+        });
+        expect(abort).toHaveBeenCalledTimes(1);
+        expect(prompt.mock.calls.map(([message]) => message)).toEqual([
+          "Keep this steering",
+        ]);
+        // The agent takes these right after the prompt.
+        expect(live.session.getSteeringMessages()).toEqual(["Send this now"]);
+        expect(stagedMessages()).toMatchObject({
+          messages: ["Keep this steering", "Send this now"],
+        });
+
+        // Pressing Enter again does not interrupt the turn they started.
+        await expect(runtime.sendSteeringNow(sessionId)).resolves.toEqual({
+          sent: true,
+        });
+        await expect(
+          runtime.sendSteeringNow(sessionId, "Send this now"),
+        ).resolves.toEqual({ sent: true });
+        expect(abort).toHaveBeenCalledTimes(1);
+        expect(prompt).toHaveBeenCalledTimes(1);
+
+        takeMessage("Keep this steering");
+        expect(stagedMessages()).toMatchObject({ messages: ["Send this now"] });
+      } finally {
+        await dispose();
+      }
+    });
+
+    it("moves shell commands to the background and delivers every message", async () => {
+      const {
+        runtime,
+        dispose,
+        sessionId,
+        live,
+        abort,
+        prompt,
+        stagedMessages,
+      } = await setupSendNow();
+      try {
+        live.activeToolCalls.set("call-1", "bash");
+        const promote = vi
+          .spyOn(live.foregroundPromoter, "promote")
+          .mockReturnValue(true);
+        await runtime.sendSteeringNow(sessionId);
+        expect(promote).toHaveBeenCalledTimes(1);
+        expect(abort).not.toHaveBeenCalled();
+        expect(prompt).not.toHaveBeenCalled();
+        expect(live.session.getSteeringMessages()).toEqual([
+          "Keep this steering",
+          "Send this now",
+        ]);
+
+        // Until the calls return, the first one can still be taken back.
+        await expect(
+          runtime.dequeueSteering(sessionId, "Keep this steering"),
+        ).resolves.toEqual({ message: "Keep this steering", removed: true });
+        expect(stagedMessages()).toMatchObject({ messages: ["Send this now"] });
+      } finally {
+        await dispose();
+      }
+    });
+
+    it("interrupts with every message when a shell command cannot move", async () => {
+      const { runtime, dispose, sessionId, live, abort, prompt } =
+        await setupSendNow();
+      try {
+        live.activeToolCalls.set("call-1", "bash");
+        vi.spyOn(live.foregroundPromoter, "promote").mockReturnValue(false);
+        await runtime.sendSteeringNow(sessionId);
+        expect(abort).toHaveBeenCalledTimes(1);
+        expect(prompt.mock.calls.map(([message]) => message)).toEqual([
+          "Keep this steering",
+        ]);
+        expect(live.session.getSteeringMessages()).toEqual(["Send this now"]);
+      } finally {
+        await dispose();
+      }
+    });
+
+    it("sends the rest when some are withdrawn or added while the turn stops", async () => {
+      const {
+        runtime,
+        dispose,
+        sessionId,
+        live,
+        abort,
+        prompt,
+        stagedMessages,
+      } = await setupSendNow();
+      try {
+        await live.session.steer("Third");
+        const stop = holdAbort(abort);
+        const sending = runtime.sendSteeringNow(sessionId);
+        await vi.waitFor(() => expect(abort).toHaveBeenCalledTimes(1));
+        await expect(
+          runtime.dequeueSteering(sessionId, "Keep this steering"),
+        ).resolves.toEqual({ message: "Keep this steering", removed: true });
+        await live.session.steer("Added late");
+        stop();
+        await expect(sending).resolves.toEqual({ sent: true });
+        expect(prompt.mock.calls.map(([message]) => message)).toEqual([
+          "Send this now",
+        ]);
+        expect(live.session.getSteeringMessages()).toEqual([
+          "Third",
+          "Added late",
+        ]);
+        expect(stagedMessages()).toMatchObject({
+          messages: ["Send this now", "Third", "Added late"],
+        });
+      } finally {
+        await dispose();
+      }
+    });
+
+    it("sends nothing when every message is withdrawn while the turn stops", async () => {
+      const { runtime, dispose, sessionId, abort, prompt, stagedMessages } =
+        await setupSendNow();
+      try {
+        const stop = holdAbort(abort);
+        const sending = runtime.sendSteeringNow(sessionId);
+        await vi.waitFor(() => expect(abort).toHaveBeenCalledTimes(1));
+        await runtime.dequeueSteering(sessionId, "Keep this steering");
+        await runtime.dequeueSteering(sessionId, "Send this now");
+        stop();
+        await expect(sending).resolves.toEqual({ sent: false });
+        expect(prompt).not.toHaveBeenCalled();
+        expect(stagedMessages()).toMatchObject({ messages: [] });
+      } finally {
+        await dispose();
+      }
+    });
+
+    it("takes the others along when one message is already being sent", async () => {
+      const { runtime, dispose, sessionId, live, abort, prompt } =
+        await setupSendNow();
+      try {
+        const stop = holdAbort(abort);
+        const sending = runtime.sendSteeringNow(sessionId, "Send this now");
+        await vi.waitFor(() => expect(abort).toHaveBeenCalledTimes(1));
+        await expect(runtime.sendSteeringNow(sessionId)).resolves.toEqual({
+          sent: true,
+        });
+        stop();
+        await sending;
+        expect(abort).toHaveBeenCalledTimes(1);
+        expect(prompt.mock.calls.map(([message]) => message)).toEqual([
+          "Send this now",
+        ]);
+        expect(live.session.getSteeringMessages()).toEqual([
+          "Keep this steering",
+        ]);
+      } finally {
+        await dispose();
+      }
+    });
+
+    it("keeps every message staged when the prompt is refused", async () => {
+      const { runtime, dispose, sessionId, prompt, stagedMessages } =
+        await setupSendNow();
+      try {
+        prompt.mockRejectedValueOnce(new Error("No API key"));
+        await expect(runtime.sendSteeringNow(sessionId)).rejects.toThrow(
+          "No API key",
+        );
+        expect(stagedMessages()).toMatchObject({
+          messages: ["Keep this steering", "Send this now"],
+        });
+      } finally {
+        await dispose();
+      }
+    });
+
+    it("lets a compaction finish, then sends what waits for it together", async () => {
+      const { runtime, dispose, sessionId, live, abort, prompt } =
+        await setupSendNow();
+      try {
+        live.session.clearQueue();
+        let finish!: () => void;
+        vi.spyOn(live.session, "waitForIdle").mockReturnValue(
+          new Promise<void>((resolve) => {
+            finish = resolve;
+          }),
+        );
+        const compacting = vi
+          .spyOn(live.session, "isCompacting", "get")
+          .mockReturnValue(true);
+        for (const message of ["One", "Two", "Three"])
+          await runtime.prompt(sessionId, message, "steer");
+        await expect(runtime.sendSteeringNow(sessionId)).resolves.toEqual({
+          sent: true,
+        });
+        expect(abort).not.toHaveBeenCalled();
+        expect(prompt).not.toHaveBeenCalled();
+
+        compacting.mockReturnValue(false);
+        finish();
+        await vi.waitFor(() => expect(prompt).toHaveBeenCalledTimes(1));
+        expect(prompt.mock.calls[0]?.[0]).toBe("One");
+        expect(live.session.getSteeringMessages()).toEqual(["Two", "Three"]);
+      } finally {
+        await dispose();
+      }
+    });
+
+    it("can send again after a prompt that waited for a compaction failed", async () => {
+      const {
+        runtime,
+        dispose,
+        sessionId,
+        live,
+        abort,
+        prompt,
+        stagedMessages,
+      } = await setupSendNow();
+      try {
+        vi.spyOn(live.session, "waitForIdle").mockResolvedValue(undefined);
+        const compacting = vi
+          .spyOn(live.session, "isCompacting", "get")
+          .mockReturnValue(false);
+        abort.mockImplementationOnce(() => {
+          compacting.mockReturnValue(true);
+          return Promise.resolve({ aborted: true });
+        });
+        prompt.mockRejectedValueOnce(new Error("No API key"));
+        await runtime.sendSteeringNow(sessionId);
+        await vi.waitFor(() =>
+          expect(stagedMessages()).toMatchObject({
+            messages: ["Send this now"],
+          }),
+        );
+
+        compacting.mockReturnValue(false);
+        await runtime.sendSteeringNow(sessionId);
+        expect(abort).toHaveBeenCalledTimes(2);
+        expect(prompt.mock.calls.at(-1)?.[0]).toBe("Send this now");
+      } finally {
+        await dispose();
+      }
+    });
+
+    it("has nothing to send without staged messages", async () => {
+      const { runtime, dispose, sessionId, live, abort } = await setupSendNow();
+      try {
+        live.session.clearQueue();
+        await expect(runtime.sendSteeringNow(sessionId)).resolves.toEqual({
+          sent: false,
+        });
+        expect(abort).not.toHaveBeenCalled();
+      } finally {
+        await dispose();
+      }
+    });
+
     it("does nothing for a message that is no longer queued", async () => {
       const { runtime, dispose, sessionId, abort } = await setupSendNow();
       try {

@@ -1054,6 +1054,25 @@ describe("ProjectSessionView file drop", () => {
     ).toBe("");
   });
 
+  it("sends every staged message when the empty composer asks to", async () => {
+    const { wrapper } = mountView();
+    const sessionStore = useSessionStore().stateFor("session-a");
+    await wrapper.setProps({ sessionId: "session-a" });
+    const sendSteeringNow = vi.fn().mockResolvedValue({ sent: true });
+    window.pine.sendSteeringNow = sendSteeringNow;
+    const composer = wrapper.findComponent({ name: "ProjectSessionComposer" });
+    await flushPromises();
+    expect(composer.attributes("has-staged-messages")).toBe("false");
+
+    sessionStore.steeringMessages = ["Change direction", "And test it"];
+    await flushPromises();
+    expect(composer.attributes("has-staged-messages")).toBe("true");
+    composer.vm.$emit("sendStaged");
+    await flushPromises();
+
+    expect(sendSteeringNow.mock.calls).toEqual([[{ sessionId: "session-a" }]]);
+  });
+
   it("stages steering above the status cards, which then drop their top gap", async () => {
     const { wrapper } = mountView();
     const sessionStore = useSessionStore().stateFor("session-a");

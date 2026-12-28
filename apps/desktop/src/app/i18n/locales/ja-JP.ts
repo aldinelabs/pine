@@ -2181,6 +2181,8 @@ export default {
       sendSteeringNow: "待機中のメッセージを今すぐ送信",
       sendSteeringNowLabel: "今すぐ送信",
       sendSteeringNowFailed: "待機中のメッセージを送信できませんでした",
+      sendAllSteeringNowFailed:
+        "待機中のメッセージをまとめて送信できませんでした",
       model: "モデル",
       selectModel: "モデルを選択",
       reasoningEffort: "推論の強度",
@@ -4114,7 +4116,7 @@ export default {
       stopped:
         "停止しました。ここまでの変更は残っています。次にやることを伝えてください。",
       steering:
-        "Pine は今のステップが終わると読みます。「今すぐ送信」もできます。",
+        "Pine は今のステップが終わると読みます。もう一度 Enter で今すぐ送信できます。",
       skillUsed: "Pine がスキルを使い、その手順に沿って作業しています。",
       mcpUsed: "Pine が MCP サーバー経由で外部ツールを使いました。",
     },

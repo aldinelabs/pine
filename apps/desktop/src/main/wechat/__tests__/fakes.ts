@@ -579,7 +579,7 @@ export class FakeRuntimes {
   );
 
   sendSteeringNow = vi.fn(
-    (clientId: number, message: string, sessionId: string) => {
+    (clientId: number, message: string | undefined, sessionId: string) => {
       void message;
       this.requireLiveFor(clientId, sessionId);
       return Promise.resolve({ sent: true });
