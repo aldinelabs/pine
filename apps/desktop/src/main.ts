@@ -1,4 +1,5 @@
 import { ALDINE_ACCOUNT_CHANGED_CHANNEL } from "./shared/aldineAccount";
+import { DEVICE_LINK_REQUESTS_CHANGED_CHANNEL } from "./shared/deviceLinks";
 import {
   app,
   autoUpdater,
@@ -125,6 +126,10 @@ import {
   isChineseLocale,
 } from "./main/desktop/attention";
 import { DesktopBackground } from "./main/desktop/background";
+import {
+  DeviceWindows,
+  registerDeviceWindowIpc,
+} from "./main/desktop/deviceWindows";
 import { registerNativeIpc } from "./main/desktop/nativeIpc";
 import {
   broadcastRemoteKeepAwake,
@@ -312,6 +317,14 @@ const appIconPath = app.isPackaged
   ? path.join(process.resourcesPath, "icon.png")
   : path.join(app.getAppPath(), "resources/icon.png");
 
+/** Other devices' Pines, each in a window that has nothing of this one's. */
+const deviceWindows = new DeviceWindows({
+  links: () => core?.deviceLinks,
+  scope: () => requireCore().host.dataDirectory,
+  iconPath: appIconPath,
+});
+let deviceLinkRequestCount = 0;
+
 function windowForWebContentsId(
   webContentsId: number,
 ): BrowserWindow | undefined {
@@ -420,8 +433,13 @@ ipcMain.handle(STARTUP_WINDOW_IN_CHANNEL, (event) =>
 );
 
 /** The quick composer's own windows and the logo Pine starts with. */
-function isAuxiliaryWindow(window: BrowserWindow): boolean {
+function isHiddenHelper(window: BrowserWindow): boolean {
   return quickComposer.isAuxiliary(window) || startup.owns(window);
+}
+
+/** Those and other devices' windows, which hold no page of this Pine. */
+function isAuxiliaryWindow(window: BrowserWindow): boolean {
+  return isHiddenHelper(window) || deviceWindows.owns(window);
 }
 
 /** Windows the user sees as Pine's, without the auxiliary ones. */
@@ -575,6 +593,19 @@ function desktopHost(dataDirectory: string): PineHost {
       for (const window of appWindows())
         if (!window.isDestroyed())
           window.webContents.send(ALDINE_ACCOUNT_CHANGED_CHANNEL, status);
+    },
+    deviceLinkRequestsChanged: (requests) => {
+      for (const window of appWindows())
+        if (!window.isDestroyed())
+          window.webContents.send(
+            DEVICE_LINK_REQUESTS_CHANGED_CHANNEL,
+            requests,
+          );
+      // Someone waits at the other device, so the question comes forward.
+      const isNew = requests.length > deviceLinkRequestCount;
+      deviceLinkRequestCount = requests.length;
+      if (isNew && !appWindows().some((window) => window.isFocused()))
+        openPine();
     },
     libraryChanged: (change, sourceClientId) => {
       for (const window of appWindows())
@@ -1059,6 +1090,7 @@ ipcMain.handle(
 
 // Desktop only, like Remote Control's: registered on ipcMain, not the router.
 registerWeChatIpc(() => core);
+registerDeviceWindowIpc(deviceWindows, () => core?.deviceLinks);
 registerRemoteKeepAwakeIpc({
   controller: remoteKeepAwake,
   set: setRemoteKeepAwake,
@@ -1591,8 +1623,10 @@ app.on("browser-window-created", (_event, window) => {
     if (
       process.platform !== "darwin" &&
       !background.active &&
-      !isAuxiliaryWindow(window) &&
-      appWindows().every((other) => other === window)
+      !isHiddenHelper(window) &&
+      BrowserWindow.getAllWindows().every(
+        (other) => other === window || isHiddenHelper(other),
+      )
     )
       app.quit();
   });
