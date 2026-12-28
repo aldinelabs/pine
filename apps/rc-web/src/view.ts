@@ -15,15 +15,19 @@ export interface ViewAction {
   primary?: boolean;
 }
 
+export interface StatusView {
+  kind: "status";
+  /** Above the message, where the message alone would not say what this is. */
+  title?: MessageKey;
+  message: Message;
+  /** Still working, rather than waiting for the person. */
+  busy: boolean;
+  actions: ViewAction[];
+}
+
 /** What the page shows above, or instead of, the embedded Pine. */
 export type View =
-  | {
-      kind: "status";
-      message: Message;
-      /** Still working, rather than waiting for the person. */
-      busy: boolean;
-      actions: ViewAction[];
-    }
+  | StatusView
   | {
       kind: "list";
       hosts: StoredHost[];

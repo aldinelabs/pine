@@ -45,6 +45,7 @@ import {
   PROJECT_FILES_CHANGED_CHANNEL,
 } from "../../shared/projectFiles";
 import {
+  OPEN_PROJECT_CHANNEL,
   PROJECT_ATTACHMENTS_DIRECTORY,
   PROJECTS_DIRECTORY,
   isTemporaryWorkspace,
@@ -93,7 +94,7 @@ import {
 } from "./sessionLiveOutput";
 import { WeChatBridge } from "../wechat/bridge";
 import { WorkbenchStateRequests } from "../workbenchStateRequests";
-import type { PineHost } from "./host";
+import type { PineActivity, PineHost } from "./host";
 import { LibraryChangeThrottle } from "./libraryChangeThrottle";
 import {
   PROJECT_ID_PATTERN,
@@ -272,7 +273,11 @@ export class PineCore {
       );
       await core.account.load();
       await core.followAccount(core.account.isSignedIn, true);
-    }
+    } else if (host.octavoAccess)
+      await core.agentHost.setOctavoAccount({
+        octavoUrl: host.octavoAccess.octavoUrl,
+        isRestored: true,
+      });
     // Remote Control is optional; a failure to start it must not stop Pine.
     void core.remote.start().catch(() => undefined);
     // Likewise WeChat remote; it reports its own failures in its status.
@@ -399,6 +404,8 @@ export class PineCore {
         account.accessToken(rejected),
       );
     }
+    if (!this.account && host.octavoAccess)
+      this.agentHost.provideAccessTokens(host.octavoAccess.accessToken);
     this.repository = new ProjectRepository(this.projectsRoot);
     this.usage = new UsageReportService({
       cacheFile: path.join(host.dataDirectory, "usage-cache.json"),
@@ -887,6 +894,42 @@ export class PineCore {
     this.projectFileWatchers?.disposeSender(clientId);
     this.filePreviewWatchers.disposeSender(clientId);
     void this.runtimes.dispose(clientId);
+  }
+
+  /** What is under way, for whoever decides when this Pine may stop. */
+  activity(): PineActivity {
+    const sessions = (ids: Iterable<string>) =>
+      [...ids].flatMap((sessionId) => {
+        const projectId = this.runtimes.projectOfLiveSession(sessionId)?.id;
+        return projectId ? [{ sessionId, projectId }] : [];
+      });
+    const running = sessions(this.runningSessions);
+    const automations = this.automations.activity();
+    return {
+      running,
+      waiting: running.filter(({ sessionId }) =>
+        this.runtimes.hasPendingApproval(sessionId),
+      ).length,
+      tasks: this.sessionsWithRunningTasks.size,
+      automations: automations.running,
+      ...(automations.nextRunAt ? { nextRunAt: automations.nextRunAt } : {}),
+    };
+  }
+
+  /** Takes up a turn that ended with Pine's process, as a browser would. */
+  async continueCutOff(projectId: string, sessionId: string): Promise<void> {
+    if (await this.assistant.isConversation(sessionId, projectId)) return;
+    if (!this.runtimes.isOpen(WEB_CLIENT_ID, projectId))
+      await this.router.invoke(
+        OPEN_PROJECT_CHANNEL,
+        { clientId: WEB_CLIENT_ID, source: "web" },
+        { id: projectId },
+      );
+    await this.runtimes.retry(
+      WEB_CLIENT_ID,
+      { projectId, sessionId },
+      { focus: false },
+    );
   }
 
   /** Sessions still running or holding a running background task. */

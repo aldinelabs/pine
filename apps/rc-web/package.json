@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:cloud": "vite build --config vite.cloud.config.ts",
     "preview": "vite preview",
     "test:run": "vitest run",
     "typecheck": "vue-tsc --noEmit",

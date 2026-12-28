@@ -47,4 +47,26 @@ export default {
   "signed-out":
     "{name}의 Pine이 Aldine Account에 로그인되어 있지 않아 원격 제어가 일시 중지되었습니다. 컴퓨터에서 로그인한 후 다시 연결하세요.",
   failed: "컴퓨터에 연결할 수 없습니다. 나중에 다시 시도하세요.",
+
+  cloudTitle: "Pine 클라우드",
+  cloudEntry: "컴퓨터를 켜 둘 필요가 없습니다",
+  cloudSignedOut: "Aldine Account로 로그인하여 클라우드의 Pine을 여세요.",
+  cloudSignIn: "Aldine Account로 로그인",
+  cloudSignInFailed: "로그인이 완료되지 않았습니다. 다시 시도하세요.",
+  cloudRefused: "이 계정은 아직 Pine 클라우드를 사용할 수 없습니다.",
+  cloudOtherAccount: "다른 계정 사용",
+  yourComputers: "내 컴퓨터",
+  signOut: "로그아웃",
+  cloudStarting: "Pine을 시작하는 중…",
+  cloudOffline: "연결이 끊어졌습니다. 다시 연결하는 중…",
+  cloudFailed: "Pine을 시작하지 못했습니다. 잠시 후 다시 시도하세요.",
+  cloudEmpty:
+    "Octavo 사용량을 모두 써서 지금은 클라우드에서 Pine을 실행할 수 없습니다. 대화와 파일은 유지됩니다.",
+  cloudNotReady: "Pine 클라우드가 아직 준비되지 않았습니다.",
+  cloudUnreachable:
+    "Pine 클라우드에 연결할 수 없습니다. 네트워크를 확인하고 다시 시도하세요.",
+  cloudChecking: "상태를 확인하는 중…",
+  cloudAsleep: "절전 중입니다. 열면 시작됩니다.",
+  cloudStopping: "저장하고 절전 모드로 전환하는 중…",
+  cloudAwake: "실행 중",
 } satisfies typeof zhCN;

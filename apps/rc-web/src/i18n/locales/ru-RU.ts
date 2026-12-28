@@ -47,4 +47,26 @@ export default {
   "signed-out":
     "Удалённое управление приостановлено: в Pine на компьютере {name} не выполнен вход в Aldine Account. Войдите на компьютере и подключитесь снова.",
   failed: "Не удалось подключиться к компьютеру. Повторите попытку позже.",
+
+  cloudTitle: "Pine в облаке",
+  cloudEntry: "Работает без вашего компьютера",
+  cloudSignedOut: "Войдите в Aldine Account, чтобы открыть Pine в облаке.",
+  cloudSignIn: "Войти в Aldine Account",
+  cloudSignInFailed: "Вход не завершён. Попробуйте ещё раз.",
+  cloudRefused: "Этот аккаунт пока не может использовать Pine в облаке.",
+  cloudOtherAccount: "Другой аккаунт",
+  yourComputers: "Ваши компьютеры",
+  signOut: "Выйти",
+  cloudStarting: "Запуск Pine…",
+  cloudOffline: "Соединение потеряно. Переподключение…",
+  cloudFailed: "Не удалось запустить Pine. Попробуйте ещё раз чуть позже.",
+  cloudEmpty:
+    "Лимит Octavo исчерпан, поэтому Pine сейчас не может работать в облаке. Ваши беседы и файлы сохранены.",
+  cloudNotReady: "Pine в облаке ещё не готов.",
+  cloudUnreachable:
+    "Не удаётся связаться с Pine в облаке. Проверьте сеть и попробуйте ещё раз.",
+  cloudChecking: "Проверка…",
+  cloudAsleep: "Спит. Запустится, когда вы его откроете.",
+  cloudStopping: "Сохранение и переход в сон…",
+  cloudAwake: "Работает",
 } satisfies typeof zhCN;

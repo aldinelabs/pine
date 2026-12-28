@@ -47,4 +47,26 @@ export default {
   "signed-out":
     "Remote Control is paused because Pine on {name} is not signed in to Aldine Account. Sign in on the computer, then reconnect.",
   failed: "Could not connect to the computer. Try again later.",
+
+  cloudTitle: "Pine Cloud",
+  cloudEntry: "Works without your computer",
+  cloudSignedOut: "Sign in with your Aldine Account to open Pine in the cloud.",
+  cloudSignIn: "Sign in with Aldine Account",
+  cloudSignInFailed: "The sign-in was not completed. Try again.",
+  cloudRefused: "This account cannot use Pine Cloud yet.",
+  cloudOtherAccount: "Use another account",
+  yourComputers: "Your computers",
+  signOut: "Sign out",
+  cloudStarting: "Starting Pine…",
+  cloudOffline: "The connection was lost. Reconnecting…",
+  cloudFailed: "Pine could not start. Try again in a moment.",
+  cloudEmpty:
+    "Your Octavo allowance is used up, so Pine cannot run in the cloud right now. Your conversations and files are kept.",
+  cloudNotReady: "Pine Cloud is not ready yet.",
+  cloudUnreachable:
+    "Cannot reach Pine Cloud. Check your network and try again.",
+  cloudChecking: "Checking…",
+  cloudAsleep: "Asleep. It starts when you open it.",
+  cloudStopping: "Saving and going to sleep…",
+  cloudAwake: "Running",
 } satisfies typeof zhCN;

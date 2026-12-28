@@ -18,6 +18,7 @@
     "src/**/*.ts",
     "src/**/*.vue",
     "vite.config.ts",
+    "vite.cloud.config.ts",
     "vitest.config.ts"
   ]
 }
