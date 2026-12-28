@@ -97,7 +97,7 @@ class Pine {
     this.userId = userId;
     this.host.accountChanged();
     this.links.accountChanged();
-    await this.account.ensureRegistered();
+    await until(() => this.store.membership?.userId === userId, WAIT);
   }
 
   stop() {
@@ -315,7 +315,15 @@ describe("leaving the account", () => {
       true,
     );
     laptop.links.disconnect(link);
+    // Neither a restart nor opening a device brings it back by itself.
     laptop.account.update();
+    const refused = open(laptop, await desk.id());
+    expect(await reaches(refused.link, "failed")).toBe(true);
+    expect(refused.link.state).toMatchObject({ problem: "removed" });
+    laptop.links.disconnect(refused.link);
+    expect(desk.host.requests.list()).toEqual([]);
+
+    await laptop.host.enable();
     await laptop.account.ensureRegistered();
     const again = await ask(desk, laptop);
     expect(again.link.state.state).not.toBe("connected");
@@ -333,6 +341,15 @@ describe("leaving the account", () => {
     expect(await until(() => link.state.state !== "connected", WAIT)).toBe(
       true,
     );
+  }, 30_000);
+
+  it("lists a device again when someone signs in to it again", async () => {
+    const desk = await Pine.start("Desk", "ann", true);
+    await desk.account.leave();
+    await desk.signIn(undefined);
+    expect(accounts.devices("ann").size).toBe(0);
+    await desk.signIn("ann");
+    expect(accounts.devices("ann").size).toBe(1);
   }, 30_000);
 
   it("closes the window's connection when this computer signs out", async () => {

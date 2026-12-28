@@ -1,4 +1,5 @@
 import {
+  DirectoryError,
   toDeviceId,
   type AccountDevice,
   type DeviceDirectory,
@@ -15,7 +16,7 @@ export interface AccountDevicesOptions {
   userId: () => string | undefined;
   name: string;
   kind: AccountDevice["kind"];
-  /** Someone took this device out of the account, and it is back anew. */
+  /** Someone took this device out of the account. */
   onRemoved?: () => void;
   retryMs?: number;
 }
@@ -31,6 +32,9 @@ export class AccountDevices {
   /** Registered since Pine started, so the directory should list it. */
   private isRegistered = false;
   private isTakenOut = false;
+  /** The person did something here that brings a removed device back. */
+  private mayRejoin = false;
+  private lastUserId: string | undefined;
 
   constructor(private readonly options: AccountDevicesOptions) {}
 
@@ -44,6 +48,7 @@ export class AccountDevices {
 
   start(): void {
     this.stopped = false;
+    this.lastUserId = this.userId;
     this.update();
   }
 
@@ -52,8 +57,20 @@ export class AccountDevices {
     clearTimeout(this.timer);
   }
 
-  /** Tells the directory how this device is now; tries again when it cannot. */
-  update(): void {
+  /** Someone signed in or out. Signing in adds this device, removed or not. */
+  accountChanged(): void {
+    if (this.userId === this.lastUserId) return;
+    this.lastUserId = this.userId;
+    this.mayRejoin = this.userId !== undefined;
+    this.update();
+  }
+
+  /**
+   * Tells the directory how this device is now; tries again when it cannot.
+   * `rejoin` when the person turned Remote Control on here.
+   */
+  update({ rejoin = false } = {}): void {
+    if (rejoin) this.mayRejoin = true;
     this.isTakenOut = false;
     this.isRegistered = false;
     this.refresh();
@@ -94,7 +111,8 @@ export class AccountDevices {
     const { store, directory, name, kind } = this.options;
     const userId = this.userId;
     if (!userId) return;
-    const saved = await directory.register(await store.hostIdentity(), userId, {
+    const identity = await store.hostIdentity();
+    const device = {
       name,
       kind,
       ...(store.enabled
@@ -105,8 +123,22 @@ export class AccountDevices {
             },
           }
         : {}),
-    });
+    };
+    const rejoin = this.mayRejoin;
+    let saved: AccountDevice;
+    try {
+      saved = await directory.register(identity, userId, device, { rejoin });
+    } catch (error) {
+      if (
+        error instanceof DirectoryError &&
+        error.code === "device_removed" &&
+        this.userId === userId
+      )
+        this.takenOut();
+      throw error;
+    }
     if (this.userId !== userId) return;
+    this.mayRejoin = false;
     const before = store.membership;
     this.isRegistered = true;
     this.isTakenOut = false;
@@ -119,12 +151,15 @@ export class AccountDevices {
   async list(): Promise<AccountDevice[]> {
     const devices = await this.options.directory.list();
     const ownId = await this.ownId();
-    if (this.isRegistered && !devices.some(({ id }) => id === ownId)) {
-      this.isRegistered = false;
-      this.isTakenOut = true;
-      this.options.onRemoved?.();
-    }
+    if (this.isRegistered && !devices.some(({ id }) => id === ownId))
+      this.takenOut();
     return devices;
+  }
+
+  private takenOut(): void {
+    this.isRegistered = false;
+    this.isTakenOut = true;
+    this.options.onRemoved?.();
   }
 
   /** The device's entry if it is in the account now, and not this device. */

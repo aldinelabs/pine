@@ -1,4 +1,5 @@
 import {
+  DirectoryError,
   LinkError,
   TunnelClient,
   deriveRoomId,
@@ -407,6 +408,8 @@ function isRoomSecret(value: unknown): value is string {
 
 function problemOf(error: unknown): DeviceLinkProblem {
   if (error instanceof ProblemError) return error.problem;
+  if (error instanceof DirectoryError && error.code === "device_removed")
+    return "removed";
   if (error instanceof LinkError)
     return error.reason === "cancelled" ? "failed" : error.reason;
   return "network";

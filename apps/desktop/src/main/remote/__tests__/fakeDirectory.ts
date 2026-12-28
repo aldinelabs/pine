@@ -13,6 +13,7 @@ export class FakeDirectory {
   readonly origin = "https://account.test";
   readonly accounts = new Map<string, Map<string, AccountDevice>>();
   isReachable = true;
+  private readonly removed = new Set<string>();
   private clock = 1_000;
 
   devices(userId: string): Map<string, AccountDevice> {
@@ -29,13 +30,14 @@ export class FakeDirectory {
     const url = new URL(String(input));
     const headers = new Headers(init?.headers);
     const sub = headers.get("Authorization")?.replace(/^Bearer /, "");
-    if (url.origin !== this.origin || !sub) return failure(401, "unauthorized");
+    if (url.origin !== this.origin || !sub)
+      return failure(401, "invalid_token");
     const devices = this.devices(sub);
     if (url.pathname === "/api/devices")
       return Response.json({ devices: [...devices.values()] });
     const id = decodeURIComponent(url.pathname.split("/").at(-1)!);
     if (init?.method === "DELETE") {
-      if (!devices.delete(id)) return failure(404, "not_found");
+      if (devices.delete(id)) this.removed.add(`${sub} ${id}`);
       return new Response(null, { status: 204 });
     }
     const body = init?.body as string;
@@ -46,10 +48,16 @@ export class FakeDirectory {
       signature: headers.get("X-Device-Signature") ?? "",
       body,
     });
-    if (!isGenuine) return failure(403, "bad_signature");
+    if (!isGenuine) return failure(403, "invalid_signature");
+    const { rejoin, ...registration } = JSON.parse(body) as AccountDevice & {
+      rejoin?: boolean;
+    };
+    if (this.removed.has(`${sub} ${id}`) && !rejoin)
+      return failure(410, "device_removed");
+    this.removed.delete(`${sub} ${id}`);
     const now = (this.clock += 1);
     const device = {
-      ...(JSON.parse(body) as AccountDevice),
+      ...registration,
       id,
       createdAt: devices.get(id)?.createdAt ?? now,
       lastSeenAt: now,

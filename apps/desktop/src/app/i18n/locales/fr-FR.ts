@@ -3622,6 +3622,8 @@ export default {
         "Connectez-vous au même Aldine Account dans Pine sur chaque appareil pour les retrouver ici.",
       failed:
         "Impossible de charger vos appareils. Vérifiez votre connexion et réessayez.",
+      notListed:
+        "Cet ordinateur a été retiré de vos appareils. Pour l'ajouter de nouveau, reconnectez-vous, ou désactivez puis réactivez ici « Contrôle à distance via Aldine ».",
       empty:
         "Aucun autre appareil pour l'instant. Sur un autre appareil, connectez-vous au même Aldine Account dans Pine et activez « Contrôle à distance via Aldine ».",
     },
@@ -3634,7 +3636,7 @@ export default {
       remove: "Retirer",
       removeTitle: "Retirer « {name} » ?",
       removeDescription:
-        "Il est déconnecté de vos appareils et devra être autorisé de nouveau pour se connecter. Pour qu'il ne réapparaisse pas, déconnectez-y aussi Aldine Account.",
+        "Il est déconnecté de vos appareils et disparaît de la liste. Pour le rétablir, reconnectez-vous à Aldine Account dans Pine sur cet appareil, ou désactivez puis réactivez-y « Contrôle à distance via Aldine ».",
     },
     request: {
       title: "Autoriser « {name} » à utiliser ce Pine ?",
@@ -3697,7 +3699,7 @@ export default {
         removed: {
           title: "Cet appareil a été retiré",
           description:
-            "Il ne fait plus partie de votre compte. Reconnectez-vous dans Pine sur l'appareil pour le rétablir.",
+            "Cet appareil ou cet ordinateur ne fait plus partie de votre compte. Dans Pine sur celui qui a été retiré, reconnectez-vous, ou désactivez puis réactivez « Contrôle à distance via Aldine ».",
         },
         failed: {
           title: "Connexion impossible",

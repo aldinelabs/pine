@@ -299,8 +299,10 @@ has no bearing on this question, as it is not about what an agent does. A
 headless server is answered there with `pine-server remote allow` and the six
 digits. Later openings do not ask. The window reconnects by itself; until it is
 connected it says why it is not and has "Try again". The trash button removes a
-device from the account after asking: it disconnects and has to be allowed
-again. Devices that were allowed also appear under the paired devices in
+device from the account after asking: it disconnects, leaves the list and does
+not come back by itself. Signing in again on it, or turning Remote control via
+Aldine off and on there, brings it back, and it has to be allowed again. A
+computer that was itself removed says so under the list. Devices that were allowed also appear under the paired devices in
 Settings › Remote control; signing out of the Aldine Account disconnects them,
 while devices paired by QR code stay.
 

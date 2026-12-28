@@ -3386,6 +3386,8 @@ export default {
       signInDescription:
         "在每臺裝置的 Pine 中登入同一個 Aldine 帳戶，就能在這裡找到它們。",
       failed: "無法載入你的裝置。請檢查網路後重試。",
+      notListed:
+        "本機已從你的裝置中移除。要重新加入，請重新登入，或在本機將「經 Aldine 遠端控制」關閉再開啟。",
       empty:
         "還沒有其他裝置。請在另一臺裝置的 Pine 中登入同一個 Aldine 帳戶，並開啟「經 Aldine 遠端控制」。",
     },
@@ -3398,7 +3400,7 @@ export default {
       remove: "移除",
       removeTitle: "移除「{name}」？",
       removeDescription:
-        "它會與你的裝置斷開，再次連線需要重新允許。如果不想讓它再出現，請同時在那臺裝置上登出 Aldine 帳戶。",
+        "它會與你的裝置斷開，並從列表中消失。要恢復它，請在它的 Pine 中重新登入 Aldine 帳戶，或將「經 Aldine 遠端控制」關閉再開啟。",
     },
     request: {
       title: "允許「{name}」使用這個 Pine？",
@@ -3453,7 +3455,7 @@ export default {
         removed: {
           title: "這臺裝置已被移除",
           description:
-            "它已不在你的帳戶中。在那臺裝置的 Pine 中重新登入即可恢復。",
+            "這臺裝置或本機已不在你的帳戶中。請在被移除的那臺裝置的 Pine 中重新登入，或將「經 Aldine 遠端控制」關閉再開啟。",
         },
         failed: {
           title: "無法連線",

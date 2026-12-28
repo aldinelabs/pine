@@ -83,6 +83,11 @@ const hasOthers = computed(() =>
   devices.value.some(({ isThisDevice }) => !isThisDevice),
 );
 
+/** Someone took this computer out; the list is of the others then. */
+const isListed = computed(() =>
+  devices.value.some(({ isThisDevice }) => isThisDevice),
+);
+
 const reload = useIntervalFn(() => void store.load(), RELOAD_MS, {
   immediate: false,
 });
@@ -272,7 +277,14 @@ function retry(): void {
             </ItemActions>
           </Item>
         </ItemGroup>
-        <p v-if="!hasOthers" class="text-sm text-muted-foreground">
+        <p
+          v-if="!isListed"
+          class="text-sm text-amber-600 dark:text-amber-400"
+          data-testid="account-devices-not-listed"
+        >
+          {{ t("deviceLinks.dialog.notListed") }}
+        </p>
+        <p v-else-if="!hasOthers" class="text-sm text-muted-foreground">
           {{ t("deviceLinks.dialog.empty") }}
         </p>
       </template>

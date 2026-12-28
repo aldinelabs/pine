@@ -3538,6 +3538,8 @@ export default {
         "Sign in to the same Aldine Account in Pine on each device to find them here.",
       failed:
         "Your devices could not be loaded. Check your connection and try again.",
+      notListed:
+        "This computer was removed from your devices. To add it back, sign in again, or turn Remote control via Aldine off and on here.",
       empty:
         "No other devices yet. On another device, sign in to the same Aldine Account in Pine and turn on Remote control via Aldine.",
     },
@@ -3550,7 +3552,7 @@ export default {
       remove: "Remove",
       removeTitle: "Remove “{name}”?",
       removeDescription:
-        "It is disconnected from your devices and has to be allowed again to connect. To keep it out, also sign out of Aldine Account on it.",
+        "It is disconnected from your devices and leaves the list. To bring it back, sign in to Aldine Account again in Pine on it, or turn Remote control via Aldine off and on there.",
     },
     request: {
       title: "Allow “{name}” to use this Pine?",
@@ -3612,7 +3614,7 @@ export default {
         removed: {
           title: "This device was removed",
           description:
-            "It is no longer in your account. Sign in again in Pine on it to bring it back.",
+            "This device or this computer is no longer in your account. In Pine on the one that was removed, sign in again, or turn Remote control via Aldine off and on.",
         },
         failed: {
           title: "Couldn't connect",

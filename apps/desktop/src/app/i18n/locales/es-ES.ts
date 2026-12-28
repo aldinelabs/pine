@@ -3599,6 +3599,8 @@ export default {
         "Inicia sesión en la misma Aldine Account en Pine en cada dispositivo para encontrarlos aquí.",
       failed:
         "No se han podido cargar tus dispositivos. Comprueba la conexión e inténtalo de nuevo.",
+      notListed:
+        "Este ordenador se ha quitado de tus dispositivos. Para volver a añadirlo, inicia sesión de nuevo, o desactiva y vuelve a activar aquí «Control remoto mediante Aldine».",
       empty:
         "Aún no hay otros dispositivos. En otro dispositivo, inicia sesión en la misma Aldine Account en Pine y activa «Control remoto mediante Aldine».",
     },
@@ -3611,7 +3613,7 @@ export default {
       remove: "Quitar",
       removeTitle: "¿Quitar «{name}»?",
       removeDescription:
-        "Se desconecta de tus dispositivos y habrá que permitirlo de nuevo para que se conecte. Para que no vuelva a aparecer, cierra también la sesión de Aldine Account en él.",
+        "Se desconecta de tus dispositivos y desaparece de la lista. Para recuperarlo, vuelve a iniciar sesión en Aldine Account en Pine en él, o desactiva y vuelve a activar allí «Control remoto mediante Aldine».",
     },
     request: {
       title: "¿Permitir que «{name}» use este Pine?",
@@ -3674,7 +3676,7 @@ export default {
         removed: {
           title: "Este dispositivo se ha quitado",
           description:
-            "Ya no está en tu cuenta. Vuelve a iniciar sesión en Pine en él para recuperarlo.",
+            "Este dispositivo o este ordenador ya no está en tu cuenta. En Pine en el que se quitó, vuelve a iniciar sesión, o desactiva y vuelve a activar «Control remoto mediante Aldine».",
         },
         failed: {
           title: "No se pudo conectar",

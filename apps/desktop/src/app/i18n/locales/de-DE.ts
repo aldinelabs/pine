@@ -3623,6 +3623,8 @@ export default {
         "Melden Sie sich in Pine auf jedem Gerät mit demselben Aldine Account an, um sie hier zu finden.",
       failed:
         "Ihre Geräte konnten nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
+      notListed:
+        "Dieser Computer wurde aus Ihren Geräten entfernt. Um ihn wieder hinzuzufügen, melden Sie sich erneut an oder schalten Sie hier „Fernsteuerung über Aldine“ aus und wieder ein.",
       empty:
         "Noch keine anderen Geräte. Melden Sie sich auf einem anderen Gerät in Pine mit demselben Aldine Account an und aktivieren Sie „Fernsteuerung über Aldine“.",
     },
@@ -3635,7 +3637,7 @@ export default {
       remove: "Entfernen",
       removeTitle: "„{name}“ entfernen?",
       removeDescription:
-        "Es wird von Ihren Geräten getrennt und muss für eine neue Verbindung wieder erlaubt werden. Damit es nicht wieder erscheint, melden Sie sich dort auch vom Aldine Account ab.",
+        "Es wird von Ihren Geräten getrennt und verschwindet aus der Liste. Um es zurückzuholen, melden Sie sich dort in Pine erneut beim Aldine Account an oder schalten Sie „Fernsteuerung über Aldine“ dort aus und wieder ein.",
     },
     request: {
       title: "„{name}“ die Nutzung dieses Pine erlauben?",
@@ -3698,7 +3700,7 @@ export default {
         removed: {
           title: "Dieses Gerät wurde entfernt",
           description:
-            "Es gehört nicht mehr zu Ihrem Konto. Melden Sie sich dort in Pine erneut an, um es zurückzuholen.",
+            "Dieses Gerät oder dieser Computer gehört nicht mehr zu Ihrem Konto. Melden Sie sich in Pine auf dem entfernten Gerät erneut an oder schalten Sie dort „Fernsteuerung über Aldine“ aus und wieder ein.",
         },
         failed: {
           title: "Verbindung fehlgeschlagen",

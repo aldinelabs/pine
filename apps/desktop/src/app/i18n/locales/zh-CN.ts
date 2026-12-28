@@ -3382,6 +3382,8 @@ export default {
       signInDescription:
         "在每台设备的 Pine 中登录同一个 Aldine 账户，就能在这里找到它们。",
       failed: "无法载入你的设备。请检查网络后重试。",
+      notListed:
+        "本机已从你的设备中移除。要重新加入，请重新登录，或在本机将“经 Aldine 远程控制”关闭再开启。",
       empty:
         "还没有其他设备。请在另一台设备的 Pine 中登录同一个 Aldine 账户，并开启“经 Aldine 远程控制”。",
     },
@@ -3394,7 +3396,7 @@ export default {
       remove: "移除",
       removeTitle: "移除“{name}”？",
       removeDescription:
-        "它会与你的设备断开，再次连接需要重新允许。如果不想让它再出现，请同时在那台设备上退出 Aldine 账户。",
+        "它会与你的设备断开，并从列表中消失。要恢复它，请在它的 Pine 中重新登录 Aldine 账户，或将“经 Aldine 远程控制”关闭再开启。",
     },
     request: {
       title: "允许“{name}”使用这个 Pine？",
@@ -3449,7 +3451,7 @@ export default {
         removed: {
           title: "这台设备已被移除",
           description:
-            "它已不在你的账户中。在那台设备的 Pine 中重新登录即可恢复。",
+            "这台设备或本机已不在你的账户中。请在被移除的那台设备的 Pine 中重新登录，或将“经 Aldine 远程控制”关闭再开启。",
         },
         failed: {
           title: "无法连接",

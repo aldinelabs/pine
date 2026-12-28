@@ -199,7 +199,7 @@ export class RemoteHost {
     await this.forgetAccounts(account.userId);
     if (!account.userId) await store.setMembership(undefined);
     await this.syncRooms();
-    account.update();
+    account.accountChanged();
   }
 
   /** Disconnects and forgets the account's devices, except those of `keep`. */
@@ -310,7 +310,7 @@ export class RemoteHost {
     if (this.needsAccount) throw new Error("Sign in to Aldine Account first.");
     await this.options.store.setEnabled(true);
     await this.start();
-    this.options.account?.update();
+    this.options.account?.update({ rejoin: true });
     this.changed();
   }
 

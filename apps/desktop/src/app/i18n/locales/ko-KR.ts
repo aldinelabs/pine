@@ -3526,6 +3526,8 @@ export default {
       signInDescription:
         "각 기기의 Pine에서 같은 Aldine Account에 로그인하면 여기에 표시됩니다.",
       failed: "기기를 불러오지 못했습니다. 연결을 확인하고 다시 시도하세요.",
+      notListed:
+        "이 컴퓨터가 내 기기에서 제거되었습니다. 다시 추가하려면 다시 로그인하거나 여기에서 'Aldine을 통한 원격 제어'를 껐다가 켜세요.",
       empty:
         "아직 다른 기기가 없습니다. 다른 기기의 Pine에서 같은 Aldine Account에 로그인하고 'Aldine을 통한 원격 제어'를 켜세요.",
     },
@@ -3538,7 +3540,7 @@ export default {
       remove: "제거",
       removeTitle: "'{name}'을(를) 제거할까요?",
       removeDescription:
-        "내 기기들과 연결이 끊기며, 다시 연결하려면 다시 허용해야 합니다. 다시 나타나지 않게 하려면 그 기기에서 Aldine Account도 로그아웃하세요.",
+        "내 기기들과 연결이 끊기고 목록에서 사라집니다. 되돌리려면 그 기기의 Pine에서 Aldine Account에 다시 로그인하거나 'Aldine을 통한 원격 제어'를 껐다가 켜세요.",
     },
     request: {
       title: "'{name}'이(가) 이 Pine을 사용하도록 허용할까요?",
@@ -3596,7 +3598,7 @@ export default {
         removed: {
           title: "이 기기는 제거되었습니다",
           description:
-            "더 이상 내 계정에 없습니다. 그 기기의 Pine에서 다시 로그인하면 돌아옵니다.",
+            "그 기기 또는 이 컴퓨터가 더 이상 내 계정에 없습니다. 제거된 쪽의 Pine에서 다시 로그인하거나 'Aldine을 통한 원격 제어'를 껐다가 켜세요.",
         },
         failed: {
           title: "연결할 수 없음",

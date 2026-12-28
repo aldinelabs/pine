@@ -143,6 +143,13 @@ it("asks before it removes a device", async () => {
   expect(text()).toContain("No other devices yet.");
 });
 
+it("says when this computer was removed", async () => {
+  api.devices.mockResolvedValue(ready(device({})));
+  await show(AccountDevicesDialog);
+  await flushPromises();
+  expect(find("account-devices-not-listed")).not.toBeNull();
+});
+
 it("says when the list cannot be read, and reads it again", async () => {
   api.devices.mockResolvedValueOnce({ status: "failed" });
   await show(AccountDevicesDialog);
