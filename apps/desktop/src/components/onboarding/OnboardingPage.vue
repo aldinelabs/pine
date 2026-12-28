@@ -488,9 +488,8 @@ async function startInFolder(folder: ProjectFolderInput): Promise<void> {
             v-if="stepIndex > 0"
             data-testid="onboarding-back"
             type="button"
-            variant="ghost"
+            variant="outline"
             size="lg"
-            class="-ms-4"
             :disabled="isSaving || isOpening"
             @click="goTo(store.steps[stepIndex - 1])"
           >
