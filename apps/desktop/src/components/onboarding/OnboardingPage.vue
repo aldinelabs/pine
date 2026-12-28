@@ -32,11 +32,7 @@ import { isNewSessionDraft, useContentTabsStore } from "@/stores/contentTabs";
 import { useModelsStore } from "@/stores/models";
 import { useOctavoKeyNoticeStore } from "@/stores/octavoKeyNotice";
 import { useOctavoSetupStore } from "@/stores/octavoSetup";
-import {
-  ONBOARDING_STEPS,
-  useOnboardingStore,
-  type OnboardingStep,
-} from "@/stores/onboarding";
+import { useOnboardingStore, type OnboardingStep } from "@/stores/onboarding";
 import { useProjectStore } from "@/stores/project";
 import { useUpdaterStore } from "@/stores/updater";
 import { useUserProfileStore } from "@/stores/userProfile";
@@ -79,16 +75,6 @@ const isShown = computed(
   () => store.isOpen && !store.isModelOnly && !isWaiting.value,
 );
 const octavoSetup = useOctavoSetupStore();
-/** A later step comes up from behind, an earlier one from the front. */
-const isGoingBack = ref(false);
-watch(
-  () => store.step,
-  (step, previous) => {
-    isGoingBack.value =
-      ONBOARDING_STEPS.indexOf(step) < ONBOARDING_STEPS.indexOf(previous);
-  },
-  { flush: "sync" },
-);
 const stepIndex = computed(() => store.steps.indexOf(store.step));
 const isLastStep = computed(() => stepIndex.value === store.steps.length - 1);
 
@@ -437,20 +423,15 @@ async function startInFolder(folder: ProjectFolderInput): Promise<void> {
           :done="isStepDone"
         />
         <div class="relative min-h-0 flex-1 overflow-hidden">
+          <!-- One step sinks away before the next comes up. -->
           <Transition
+            mode="out-in"
             type="transition"
-            enter-active-class="transition-[opacity,scale,filter] duration-500 ease-out-expo motion-reduce:transition-none"
-            leave-active-class="pointer-events-none transition-[opacity,scale,filter] duration-500 ease-out-expo motion-reduce:transition-none"
-            :enter-from-class="
-              isGoingBack
-                ? 'scale-104 opacity-0 blur-sm'
-                : 'scale-96 opacity-0 blur-sm'
-            "
-            :leave-to-class="
-              isGoingBack
-                ? 'scale-96 opacity-0 blur-sm'
-                : 'scale-104 opacity-0 blur-sm'
-            "
+            leave-active-class="pointer-events-none transition-[opacity,scale,filter] duration-200 ease-in motion-reduce:transition-none"
+            leave-to-class="scale-96 opacity-0 blur-sm"
+            enter-active-class="transition-[opacity,scale,filter] duration-400 ease-out-expo motion-reduce:transition-none"
+            enter-from-class="scale-96 opacity-0 blur-sm"
+            @enter="focusHeading"
           >
             <div
               :key="store.step"
