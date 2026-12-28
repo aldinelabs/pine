@@ -2,9 +2,11 @@
 // Copyright (c) 2025 David Haz, MIT + Commons Clause: see
 // src/components/vue-bits/LICENSE.md.
 // From Vue Bits (https://vue-bits.dev). Pine draws it through
-// `requestSlowFrame`, takes `colors` for a spectrum and blurs the ink of the light mode as it does the glow
-// of the dark one (`uInk`, `uShade`); put that back after updating the file
-// with the CLI.
+// `requestSlowFrame`, takes `colors` for a spectrum, blurs the ink of the light
+// mode as it does the glow of the dark one (`uInk`, `uShade`), draws only the
+// stretch of each ribbon that is in view (`stretchInView`) and lets the
+// browser compile the shaders side by side; put that back after updating the
+// file with the CLI.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { cancelSlowFrame, requestSlowFrame } from '@/lib/slowFrames';
 
@@ -194,6 +196,8 @@ uniform vec2 uViewport;
 uniform float uDpr;
 uniform float uFibers;
 uniform float uDots;
+uniform float uBeads;
+uniform float uStart;
 uniform float uFlow;
 uniform float uSize;
 uniform float uFocus;
@@ -236,13 +240,13 @@ vec2 part(vec2 px) {
 }
 
 void main() {
-  int perFiber = int(uDots);
+  int perFiber = int(uBeads);
   int fiber = gl_InstanceID / perFiber;
   int bead = gl_InstanceID - fiber * perFiber;
   float fi = float(fiber);
-  float fk = float(bead);
 
   float seed = hash11(fi * 1.731 + uRibbon * 17.0);
+  float fk = mod(floor(uStart * uDots - uFlow - seed * uDots) + float(bead), uDots);
   float s = fract((fk + uFlow + seed * uDots) / uDots) - 0.5;
   float sNext = s + 1.0 / uDots;
   float layer = mod(fi, 3.0) - 1.0;
@@ -529,6 +533,8 @@ const DOT_UNIFORMS = [
   'uDpr',
   'uFibers',
   'uDots',
+  'uBeads',
+  'uStart',
   'uFlow',
   'uSize',
   'uFocus',
@@ -600,17 +606,11 @@ const compile = (gl: WebGL2RenderingContext, type: number, source: string) => {
   if (!shader) return null;
   gl.shaderSource(shader, source);
   gl.compileShader(shader);
-  if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
-  gl.deleteShader(shader);
-  return null;
+  return shader;
 };
 
-const link = (
-  gl: WebGL2RenderingContext,
-  vertexSource: string,
-  fragmentSource: string,
-  names: string[]
-): Program | null => {
+/** Asking for a result waits for it, so every program is started before `finish`. */
+const link = (gl: WebGL2RenderingContext, vertexSource: string, fragmentSource: string): WebGLProgram | null => {
   const vertex = compile(gl, gl.VERTEX_SHADER, vertexSource);
   const fragment = compile(gl, gl.FRAGMENT_SHADER, fragmentSource);
   const program = gl.createProgram();
@@ -620,6 +620,11 @@ const link = (
   gl.linkProgram(program);
   gl.deleteShader(vertex);
   gl.deleteShader(fragment);
+  return program;
+};
+
+const finish = (gl: WebGL2RenderingContext, program: WebGLProgram | null, names: string[]): Program | null => {
+  if (!program) return null;
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
     gl.deleteProgram(program);
     return null;
@@ -775,12 +780,20 @@ const setup = (): (() => void) | undefined => {
   if (!container || !canvas || !gl) return undefined;
 
   const floatTargets = !!gl.getExtension('EXT_color_buffer_float');
-  const dots = link(gl, DOT_VERTEX, DOT_FRAGMENT, DOT_UNIFORMS);
-  const dust = link(gl, DUST_VERTEX, DOT_FRAGMENT, DUST_UNIFORMS);
-  const bright = link(gl, FULLSCREEN, BRIGHT_FRAGMENT, PASS_UNIFORMS);
-  const down = link(gl, FULLSCREEN, DOWN_FRAGMENT, PASS_UNIFORMS);
-  const up = link(gl, FULLSCREEN, UP_FRAGMENT, PASS_UNIFORMS);
-  const composite = link(gl, FULLSCREEN, COMPOSITE_FRAGMENT, COMPOSITE_UNIFORMS);
+  const linked = [
+    link(gl, DOT_VERTEX, DOT_FRAGMENT),
+    link(gl, DUST_VERTEX, DOT_FRAGMENT),
+    link(gl, FULLSCREEN, BRIGHT_FRAGMENT),
+    link(gl, FULLSCREEN, DOWN_FRAGMENT),
+    link(gl, FULLSCREEN, UP_FRAGMENT),
+    link(gl, FULLSCREEN, COMPOSITE_FRAGMENT)
+  ];
+  const dots = finish(gl, linked[0], DOT_UNIFORMS);
+  const dust = finish(gl, linked[1], DUST_UNIFORMS);
+  const bright = finish(gl, linked[2], PASS_UNIFORMS);
+  const down = finish(gl, linked[3], PASS_UNIFORMS);
+  const up = finish(gl, linked[4], PASS_UNIFORMS);
+  const composite = finish(gl, linked[5], COMPOSITE_UNIFORMS);
   if (!dots || !dust || !bright || !down || !up || !composite) return undefined;
 
   const format = floatTargets ? gl.RGBA16F : gl.RGBA8;
@@ -885,6 +898,35 @@ const setup = (): (() => void) | undefined => {
     const y = m[1] * world[0] + m[5] * world[1] + m[9] * world[2] + m[13];
     const w = m[3] * world[0] + m[7] * world[1] + m[11] * world[2] + m[15];
     return { x: ((x / w) * 0.5 + 0.5) * state.width, y: (0.5 - (y / w) * 0.5) * state.height, depth: w };
+  };
+
+  /**
+   * From where to where on a ribbon, 0 to 1, a dot can touch the canvas; null
+   * if none can. Steps along its middle, with the ribbon's own width, a step
+   * and the largest blur, in pixels, to spare.
+   */
+  const stretchInView = (s: Settings, camera: Camera, ribbon: number, blur: number): [number, number] | null => {
+    const steps = 96;
+    const size = s.scale * state.fit;
+    const spare = (0.62 * s.spread * (1.2 + 0.2 * s.volume) + (2 * RIBBON_LENGTH) / steps) * size;
+    const m = camera.viewProj;
+    let from = -1;
+    let to = -1;
+    for (let i = 0; i <= steps; i += 1) {
+      const local = centerLocal(i / steps - 0.5, state.time, ribbon, s.waves).map(c => c * size);
+      const world = applyMat3(camera.orient, local);
+      const [x, y, w] = [0, 1, 3].map(
+        row => m[row] * world[0] + m[4 + row] * world[1] + m[8 + row] * world[2] + m[12 + row]
+      );
+      const nearest = Math.max(w + spare, 0);
+      const beyondX = Math.abs(x) - m[0] * spare - nearest * (1 + (2 * blur) / canvas.width);
+      const beyondY = Math.abs(y) - m[5] * spare - nearest * (1 + (2 * blur) / canvas.height);
+      if (beyondX > 0 || beyondY > 0) continue;
+      if (from < 0) from = i;
+      to = i;
+    }
+    if (from < 0) return null;
+    return [Math.max(0, from - 1) / steps, Math.min(steps, to + 1) / steps];
   };
 
   const nearestOnRibbon = (s: Settings, px: number, py: number): Nearest | null => {
@@ -1004,13 +1046,20 @@ const setup = (): (() => void) | undefined => {
     gl.uniform1f(u.uTips, s.tips);
     gl.uniform1f(u.uGradient, s.gradient);
     gl.uniform1f(u.uFold, s.foldGlow);
+    // A dot nearer than 1.6 is not drawn; `part` pushes them by less than its radius.
+    const blur = ratio * (blurCap + (0.5 * 1.6 * s.thickness * CAMERA) / 1.6 + (s.hover === 1 ? 140 * s.mouseStrength : 0));
     for (let ribbon = 0; ribbon < s.layers; ribbon += 1) {
+      const stretch = stretchInView(s, camera, ribbon, blur);
+      if (!stretch) continue;
+      const beads = Math.min(dotsPerFiber, Math.ceil((stretch[1] - stretch[0]) * dotsPerFiber) + 2);
+      gl.uniform1f(u.uStart, stretch[0]);
+      gl.uniform1f(u.uBeads, beads);
       const place = PLACEMENTS[ribbon];
       gl.uniform1f(u.uRibbon, ribbon);
       gl.uniform4f(u.uPlace, place[0], place[1], place[2], place[3]);
       gl.uniform1f(u.uGain, RIBBON_GAIN[ribbon] * load);
       gl.uniform1f(u.uTint, RIBBON_TINT[ribbon]);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, s.threads * dotsPerFiber);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, s.threads * beads);
     }
 
     const dustCount = Math.round(420 * s.particles);
