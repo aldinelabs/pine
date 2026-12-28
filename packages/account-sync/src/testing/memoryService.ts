@@ -2,6 +2,7 @@ import {
   type AccountKeyState,
   type CloudWorkspace,
   type FileChange,
+  type KeyLock,
   MOST_CHANGES_PER_COMMIT,
   type RemoteFile,
   type SettingsState,
@@ -102,14 +103,18 @@ export class MemorySyncServer {
         run("removeLock", () => {
           const state = this.currentKeys(keyId);
           if (!state.locks.some(({ id }) => id === lockId)) return;
-          if (state.locks.length <= 2) throw rejected("last_locks");
-          state.locks = state.locks.filter(({ id }) => id !== lockId);
+          const left = state.locks.filter(({ id }) => id !== lockId);
+          if (state.mode === "private" && !isEnough(left))
+            throw rejected("locks_required");
+          state.locks = left;
           this.announce({ type: "keys" });
         }),
       requestUnlock: (request) =>
         run("requestUnlock", () => {
           this.dropExpiredRequests();
-          if (this.requests.has(request.id)) throw rejected("conflict");
+          const same = this.requests.get(request.id)?.request;
+          if (same?.publicKey === request.publicKey) return;
+          if (same) throw rejected("already_exists");
           this.requests.set(request.id, {
             request: { ...request, createdAt: this.now() },
           });
@@ -125,7 +130,8 @@ export class MemorySyncServer {
       answerUnlock: (requestId, sealedKey) =>
         run("answerUnlock", () => {
           const stored = this.request(requestId);
-          if (stored.answer !== undefined) throw rejected("conflict");
+          if (stored.answer === sealedKey) return;
+          if (stored.answer !== undefined) throw rejected("already_answered");
           stored.answer = sealedKey;
           this.announce({ type: "keys" });
         }),
@@ -141,7 +147,9 @@ export class MemorySyncServer {
       createWorkspace: ({ id, keyId, info }) =>
         run("createWorkspace", () => {
           this.requireCurrentKey(keyId);
-          if (this.stored.has(id)) throw rejected("conflict");
+          const same = this.stored.get(id)?.info;
+          if (same?.keyId === keyId && same.info === info) return same;
+          if (same) throw rejected("already_exists");
           const now = this.now();
           const workspace: CloudWorkspace = {
             id,
@@ -231,14 +239,17 @@ export class MemorySyncServer {
     state: AccountKeyState,
     previous: string | undefined,
   ): AccountKeyState {
-    if (this.keyState?.keyId !== previous) throw rejected("conflict");
+    if (this.keyState?.keyId !== previous) throw rejected("key_changed");
     const isValid =
       state.mode === "managed"
         ? state.key !== undefined
-        : state.key === undefined &&
-          state.locks.length >= 2 &&
-          state.locks.some(({ kind }) => kind === "recovery");
-    if (!isValid) throw rejected("invalid_request");
+        : state.key === undefined && isEnough(state.locks);
+    // The service has seen a managed key, so a private one must be another.
+    const isExposed =
+      this.keyState?.keyId === state.keyId &&
+      this.keyState.mode === "managed" &&
+      state.mode === "private";
+    if (!isValid || isExposed) throw rejected("invalid_request");
     this.keyState = state;
     this.announce({ type: "keys" });
     return state;
@@ -252,7 +263,8 @@ export class MemorySyncServer {
       item.changedAt = Math.min(item.changedAt, now);
       const existing = this.settingsState.items[name];
       if (
-        existing &&
+        // What an earlier key sealed loses against anything.
+        existing?.keyId === item.keyId &&
         (item.changedAt < existing.changedAt ||
           (item.changedAt === existing.changedAt &&
             item.deviceId <= existing.deviceId))
@@ -318,7 +330,9 @@ export class MemorySyncServer {
 
   private bytes(): number {
     let bytes = 0;
-    for (const { info } of this.stored.values()) bytes += info.bytes;
+    // Workspaces under an earlier key take no room from their successors.
+    for (const { info } of this.stored.values())
+      if (info.keyId === this.keyState?.keyId) bytes += info.bytes;
     return bytes;
   }
 
@@ -328,7 +342,7 @@ export class MemorySyncServer {
   }
 
   private requireCurrentKey(keyId: string): void {
-    if (this.keyState?.keyId !== keyId) throw rejected("key_not_current");
+    if (this.keyState?.keyId !== keyId) throw rejected("key_changed");
   }
 
   private workspace(id: string): StoredWorkspace {
@@ -369,6 +383,10 @@ function usedChunks({ files }: Pick<StoredWorkspace, "files">): Set<string> {
   for (const { file } of files.values())
     for (const chunk of file?.chunks ?? []) used.add(chunk);
   return used;
+}
+
+function isEnough(locks: KeyLock[]): boolean {
+  return locks.length >= 2 && locks.some(({ kind }) => kind === "recovery");
 }
 
 function rejected(code: string): SyncError {

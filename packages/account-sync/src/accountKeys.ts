@@ -604,7 +604,7 @@ export class AccountKeys {
       this.stored(),
     ]);
     if (stored.current?.keyId !== state?.keyId || !stored.current || !state)
-      throw new SyncError("rejected", "conflict");
+      throw new SyncError("rejected", "key_changed");
     if (state.mode !== mode) throw new AccountKeyError("wrong-mode");
     const { keyId, key } = stored.current;
     return { state, stored, held: { keyId, key: fromBase64Url(key) } };
@@ -661,7 +661,7 @@ export class AccountKeys {
       { keyId: next.keyId, mode: "private", locks },
       state.keyId,
     );
-    if (!outcome) throw new SyncError("rejected", "conflict");
+    if (!outcome) throw new SyncError("rejected", "key_changed");
     return this.adopt(next, outcome);
   }
 

@@ -487,15 +487,15 @@ describe("a service that lies", () => {
   });
 
   it("cannot call a key private that it has had", async () => {
-    const { server, a } = await privateAccount();
-    const locks = (await a.service.keys())!.locks;
+    const { a } = await privateAccount();
+    const before = (await a.service.keys())!;
     await a.keys.makeManaged();
-    await forge(server, (state) => {
-      state.mode = "private";
-      delete state.key;
-      state.locks = locks;
+    const keys = new AccountKeys({
+      service: { ...a.service, keys: async () => before },
+      deviceName: "A",
+      store: { read: async () => a.stored(), write: async () => undefined },
     });
-    expect(await a.keys.load()).toEqual({
+    expect(await keys.load()).toEqual({
       kind: "untrusted",
       reason: "exposed",
     });

@@ -44,7 +44,7 @@ describe("MemorySyncServer", () => {
     };
     await expect(service.setKeys(next, undefined)).rejects.toMatchObject({
       reason: "rejected",
-      message: "conflict",
+      message: "key_changed",
     });
     await service.setKeys(next, "k1");
     expect((await service.keys())?.key).toBeUndefined();
@@ -52,7 +52,7 @@ describe("MemorySyncServer", () => {
     await expect(service.addLock("k1", lock("c"))).rejects.toThrow(SyncError);
     await expect(
       service.createWorkspace({ id: "w", keyId: "k1", info: "" }),
-    ).rejects.toThrow("key_not_current");
+    ).rejects.toThrow("key_changed");
   });
 
   it("commits at the head and says when it moved", async () => {
@@ -117,6 +117,23 @@ describe("MemorySyncServer", () => {
     const outcome = await service.putSettings(item("5", 999, "a"));
     expect(outcome.items.a).toMatchObject({ value: "5", changedAt: 100 });
     expect(outcome.revision).toBe(3);
+  });
+
+  it("lets a setting under the current key replace an older one's", async () => {
+    const { service } = await managed({ now: () => 100 });
+    const item = (keyId: string, changedAt: number) => ({
+      a: { value: keyId, changedAt, deviceId: "d", keyId },
+    });
+    await service.putSettings(item("k1", 50));
+    await service.setKeys(
+      { keyId: "k2", mode: "managed", key: "other", locks: [] },
+      "k1",
+    );
+    await expect(service.putSettings(item("k1", 60))).rejects.toThrow(
+      "key_changed",
+    );
+    const { items } = await service.putSettings(item("k2", 50));
+    expect(items.a?.value).toBe("k2");
   });
 
   it("forgets unlock requests after 15 minutes", async () => {
