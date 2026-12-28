@@ -69,6 +69,8 @@ export interface OpenAccountDeviceRequest {
   id: string;
   name: string;
   texts: DeviceWindowTexts;
+  /** The page of its Pine to show, such as `/?a=b#/c`; else the last one. */
+  path?: string;
 }
 
 /**

@@ -23,6 +23,15 @@ import {
   REMOVE_ACCOUNT_DEVICE_CHANNEL,
   type DeviceLinkRequest,
 } from "../shared/deviceLinks";
+import {
+  DEVICE_CONVERSATIONS_CHANGED_CHANNEL,
+  GET_DEVICE_CONVERSATIONS_CHANNEL,
+  HOLD_DEVICE_CHANNEL,
+  RELEASE_DEVICE_CHANNEL,
+  RETRY_DEVICE_CHANNEL,
+  SEND_FILES_TO_DEVICE_CHANNEL,
+  type DeviceConversations,
+} from "../shared/deviceConversations";
 import { GET_OCTAVO_CONTENT_CHANNEL } from "../shared/octavoContent";
 import {
   GET_NETWORK_PROXY_CHANNEL,
@@ -747,6 +756,24 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
       devices: () => transport.invoke(GET_ACCOUNT_DEVICES_CHANNEL),
       remove: (id) => transport.invoke(REMOVE_ACCOUNT_DEVICE_CHANNEL, id),
       open: (request) => transport.invoke(OPEN_ACCOUNT_DEVICE_CHANNEL, request),
+    },
+    deviceConversations: {
+      list: () => transport.invoke(GET_DEVICE_CONVERSATIONS_CHANNEL),
+      onChanged: (listener) => {
+        const handler = (_event: unknown, devices: DeviceConversations[]) =>
+          listener(devices);
+        transport.on(DEVICE_CONVERSATIONS_CHANGED_CHANNEL, handler);
+        return () =>
+          transport.removeListener(
+            DEVICE_CONVERSATIONS_CHANGED_CHANNEL,
+            handler,
+          );
+      },
+      hold: (request) => transport.invoke(HOLD_DEVICE_CHANNEL, request),
+      release: (holder) => transport.invoke(RELEASE_DEVICE_CHANNEL, holder),
+      retry: (deviceId) => transport.invoke(RETRY_DEVICE_CHANNEL, deviceId),
+      sendFiles: (request) =>
+        transport.invoke(SEND_FILES_TO_DEVICE_CHANNEL, request),
     },
     lookupModelMetadata: (
       request: LookupModelMetadataRequest,

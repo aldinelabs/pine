@@ -172,6 +172,7 @@ import type {
 } from "./memory";
 import type { SetWebServiceRequest, WebServiceStatus } from "./webService";
 import type { AldineAccountApi } from "./aldineAccount";
+import type { PineDeviceConversationsApi } from "./deviceConversations";
 import type { PineDeviceLinksApi } from "./deviceLinks";
 import type {
   PineMcpCatalog,
@@ -607,6 +608,8 @@ export interface PineDesktopApi
   aldineAccount?: AldineAccountApi;
   /** Missing in an older Pine's browser page. */
   deviceLinks?: PineDeviceLinksApi;
+  /** Left out in a browser, also for one connected to this computer. */
+  deviceConversations?: PineDeviceConversationsApi;
   lookupModelMetadata: (
     request: LookupModelMetadataRequest,
   ) => Promise<PineModelMetadata>;
