@@ -19,13 +19,31 @@ const strings = (value: unknown): string[] =>
     ? value.filter((item): item is string => typeof item === "string")
     : [];
 
-/** What a catalog entry says the model can do. */
+/** The typed descriptors of an entry; absent in older entries. */
+const descriptors = (
+  value: unknown,
+): (Record<string, unknown> & { type: string })[] | undefined =>
+  Array.isArray(value)
+    ? value.filter(
+        (item): item is Record<string, unknown> & { type: string } =>
+          record(item) && typeof item.type === "string",
+      )
+    : undefined;
+
+/**
+ * What a catalog entry says the model can do. A field an older entry lacks
+ * stays absent, which means unknown rather than unsupported.
+ */
 export function describeVideoModel(item: Record<string, unknown>) {
+  const inputs = descriptors(item.input_modalities);
+  const output = descriptors(item.output_modalities)?.find(
+    ({ type }) => type === "video",
+  );
   return {
     supportedDurations: Array.isArray(item.supported_durations)
       ? item.supported_durations.filter(
           (n): n is number =>
-            typeof n === "number" && Number.isInteger(n) && n > 0,
+            typeof n === "number" && Number.isInteger(n) && (n > 0 || n === -1),
         )
       : [],
     supportedResolutions: strings(item.supported_resolutions),
@@ -36,8 +54,27 @@ export function describeVideoModel(item: Record<string, unknown>) {
     ...(Array.isArray(item.supported_frame_images)
       ? { supportedFrameImages: strings(item.supported_frame_images) }
       : {}),
+    ...(inputs ? { inputModalities: inputs.map(({ type }) => type) } : {}),
+    ...(Array.isArray(item.required_input_modalities)
+      ? { requiredInputModalities: strings(item.required_input_modalities) }
+      : {}),
+    // The service defines null as "generates only" and "takes no quality".
+    ...(item.supported_tasks !== undefined
+      ? {
+          supportedTasks:
+            item.supported_tasks === null
+              ? ["generate"]
+              : strings(item.supported_tasks),
+        }
+      : {}),
+    ...(item.supported_qualities !== undefined
+      ? { supportedQualities: strings(item.supported_qualities) }
+      : {}),
     ...(typeof item.generate_audio === "boolean"
       ? { generatesAudio: item.generate_audio }
+      : {}),
+    ...(output && record(output.supported_parameters)
+      ? { audioOptional: "generate_audio" in output.supported_parameters }
       : {}),
     ...(typeof item.seed === "boolean" ? { supportsSeed: item.seed } : {}),
     ...(record(item.upscale_factor) &&
@@ -74,25 +111,51 @@ export function describeVideoModel(item: Record<string, unknown>) {
   } satisfies Partial<PineVideoModelDescriptor>;
 }
 
+/**
+ * The models OpenRouter takes audio or video for as a base64 data URL, which is
+ * how a local file is sent. Every other model takes them only from a public
+ * https:// link, and the catalog does not say so. Images work as data URLs
+ * everywhere. Listed at
+ * https://openrouter.ai/docs/api_reference/videos#reference-urls (2026-12-28).
+ */
+const OPENROUTER_LOCAL_MEDIA: ReadonlyMap<string, "audio" | "video"> = new Map([
+  ["google/gemini-omni-1.1-flash", "video"],
+  ["google/gemini-omni-1.2-flash", "video"],
+  ["heygen/heygen-avatar-6", "audio"],
+  ["heygen/heygen-avatar-6-turbo", "audio"],
+  ["heygen/heygen-video-1", "audio"],
+]);
+
+function localFileInputs(id: string, accepted?: string[]): string[] {
+  const media = OPENROUTER_LOCAL_MEDIA.get(id);
+  return ["image", ...(media ? [media] : [])].filter(
+    (type) => accepted?.includes(type) ?? true,
+  );
+}
+
 export function parseVideoModels(value: unknown): PineVideoModelDescriptor[] {
   if (!record(value) || !Array.isArray(value.data))
     throw new Error("Invalid video model catalog.");
-  const models = value.data.flatMap((item): PineVideoModelDescriptor[] =>
-    record(item) &&
-    typeof item.id === "string" &&
-    item.id &&
-    typeof item.name === "string"
-      ? [
-          {
-            id: item.id,
-            name: item.name,
-            providerId: "openrouter",
-            providerName: "OpenRouter",
-            ...describeVideoModel(item),
-          },
-        ]
-      : [],
-  );
+  const models = value.data.flatMap((item): PineVideoModelDescriptor[] => {
+    if (
+      !record(item) ||
+      typeof item.id !== "string" ||
+      !item.id ||
+      typeof item.name !== "string"
+    )
+      return [];
+    const described = describeVideoModel(item);
+    return [
+      {
+        id: item.id,
+        name: item.name,
+        providerId: "openrouter",
+        providerName: "OpenRouter",
+        ...described,
+        localFileInputs: localFileInputs(item.id, described.inputModalities),
+      },
+    ];
+  });
   if (!models.length) throw new Error("Empty video model catalog.");
   return models.sort((a, b) => a.name.localeCompare(b.name));
 }

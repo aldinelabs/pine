@@ -78,12 +78,67 @@ describe("OpenRouter video transport", () => {
         name: "A",
         providerId: "openrouter",
         providerName: "OpenRouter",
-        supportedDurations: [4],
+        supportedDurations: [4, -1],
         supportedResolutions: ["720p"],
         supportedAspectRatios: [],
         allowedPassthroughParameters: [],
+        localFileInputs: ["image"],
       },
     ]);
     expect(() => parseVideoModels({ data: [] })).toThrow("Empty");
+  });
+  it("keeps what an entry says about inputs, tasks and quality", () => {
+    const [omni, seedance] = parseVideoModels({
+      data: [
+        {
+          id: "google/gemini-omni-1.2-flash",
+          name: "A",
+          supported_tasks: ["generate", "edit", "extend"],
+          supported_qualities: ["low", "high"],
+          required_input_modalities: ["text"],
+          input_modalities: [
+            { type: "text" },
+            {
+              type: "image",
+              supported_inputs: {
+                role: { type: "enum", values: ["first_frame"] },
+              },
+            },
+            { type: "video" },
+            null,
+          ],
+          output_modalities: [{ type: "video", supported_parameters: {} }],
+        },
+        {
+          id: "bytedance/seedance-2.6",
+          name: "B",
+          supported_tasks: null,
+          supported_qualities: null,
+          required_input_modalities: ["text"],
+          input_modalities: [{ type: "text" }, { type: "audio" }],
+          output_modalities: [
+            {
+              type: "video",
+              supported_parameters: { generate_audio: { type: "boolean" } },
+            },
+          ],
+        },
+      ],
+    });
+    expect(omni).toMatchObject({
+      inputModalities: ["text", "image", "video"],
+      requiredInputModalities: ["text"],
+      localFileInputs: ["image", "video"],
+      supportedTasks: ["generate", "edit", "extend"],
+      supportedQualities: ["low", "high"],
+      audioOptional: false,
+    });
+    expect(seedance).toMatchObject({
+      inputModalities: ["text", "audio"],
+      localFileInputs: [],
+      supportedTasks: ["generate"],
+      supportedQualities: [],
+      audioOptional: true,
+    });
   });
 });

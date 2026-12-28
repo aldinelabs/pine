@@ -16,6 +16,7 @@ Every release section here has a matching section in the Chinese changelog.
 - **Swipe gestures can be turned off**: with “Swipe gestures” off in Settings › General, swiping sideways in a conversation or scrolling over the Model or approval mode control no longer opens their wheels; you change both from their menus.
 - **The quick composer can leave the app in front alone**: on the Mac, turn off “Quick composer captures the app in front” in Settings › General and opening the quick composer no longer takes a screenshot, reads the selected text or asks for the permissions to do so.
 - **Choose whether agents keep the computer awake**: with “Keep the computer awake while an agent works” off in Settings › General, the computer sleeps as your system is set, even in the middle of the work. The setting for remote control is separate and stays as it is.
+- **More kinds of input for video models**: with an OpenRouter video model, the agent now sees whether it takes images, video or audio, and can edit or extend an existing video, choose the rendering quality, let the model decide the length, and combine a source video with a first or last frame, as far as the model supports it. Most models take audio and video only from a public link; the agent now says so before anything is submitted.
 
 ### Changed
 
