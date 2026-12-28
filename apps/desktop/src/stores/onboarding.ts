@@ -33,11 +33,15 @@ export const useOnboardingStore = defineStore("onboarding", () => {
   const isModelOnly = ref(false);
   /** It shows someone with a provider what they have, to confirm it. */
   const isConfirming = ref(false);
+  /** Its page covers the window, whose own shortcuts then rest. */
+  const isCovering = ref(false);
   /** It opened by itself rather than on request. */
   const isAutomatic = ref(false);
 
   /** The catalog always lists providers, so an empty one is not loaded yet. */
   const isCatalogKnown = computed(() => modelsStore.providers.length > 0);
+  /** Whether it opens by itself is known only with the catalog. */
+  const isUndecided = computed(() => !wasSeen.value && !isCatalogKnown.value);
   const steps = computed<readonly OnboardingStep[]>(() =>
     isConfirming.value
       ? ONBOARDING_STEPS.filter((name) => name !== "start")
@@ -107,6 +111,8 @@ export const useOnboardingStore = defineStore("onboarding", () => {
     isModelOnly,
     isConfirming,
     isAutomatic,
+    isCovering,
+    isUndecided,
     hasModel,
     needsModel,
     open,

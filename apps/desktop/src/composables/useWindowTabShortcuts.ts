@@ -8,6 +8,7 @@ import {
 } from "vue";
 import { useContentTabNavigation } from "./useContentTabNavigation";
 import { useContentTabsStore } from "@/stores/contentTabs";
+import { useOnboardingStore } from "@/stores/onboarding";
 
 export type WindowTabCloseHandler = (tabId: string) => void;
 export const WINDOW_TAB_CLOSE_HANDLER_KEY: InjectionKey<
@@ -17,15 +18,18 @@ export const WINDOW_TAB_CLOSE_HANDLER_KEY: InjectionKey<
 export function useWindowTabShortcuts(): void {
   const navigation = useContentTabNavigation();
   const tabs = useContentTabsStore();
+  const onboarding = useOnboardingStore();
   const closeTabHandler = inject(WINDOW_TAB_CLOSE_HANDLER_KEY);
   let unsubscribe: (() => void) | undefined;
   let unsubscribeNewTab: (() => void) | undefined;
   onMounted(() => {
     unsubscribeNewTab = window.pine.onNewTabRequested(() => {
+      if (onboarding.isCovering) return;
       navigation.activate(tabs.createSessionTab({ reuseDraft: false }).id);
     });
     unsubscribe = window.pine.onCloseTabRequested(() => {
-      if (navigation.activeTab.value) {
+      // The setup hides the tabs, so closing means the window.
+      if (navigation.activeTab.value && !onboarding.isCovering) {
         const tabId = navigation.activeTabId.value;
         if (closeTabHandler?.value) closeTabHandler.value(tabId);
         else void navigation.close(tabId);

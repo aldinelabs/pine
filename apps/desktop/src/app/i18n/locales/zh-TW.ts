@@ -4,6 +4,7 @@ export default {
     back: "返回",
     downloadFile: "下載檔案",
     cancel: "取消",
+    close: "關閉",
     delete: "刪除",
     edit: "編輯",
     done: "完成",

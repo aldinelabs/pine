@@ -125,7 +125,10 @@ function setPickerOpen(open: boolean): void {
           {{ accountText }}
         </ItemDescription>
       </ItemContent>
-      <ItemActions v-if="accountStore.status !== null">
+      <ItemActions
+        v-if="accountStore.status !== null"
+        class="max-sm:basis-full max-sm:justify-end"
+      >
         <span
           v-if="isAccountReady"
           data-testid="onboarding-account-connected"
@@ -180,7 +183,7 @@ function setPickerOpen(open: boolean): void {
         <ItemTitle>{{ t("onboarding.model.ownTitle") }}</ItemTitle>
         <ItemDescription class="line-clamp-none">{{ ownText }}</ItemDescription>
       </ItemContent>
-      <ItemActions>
+      <ItemActions class="max-sm:basis-full max-sm:justify-end">
         <span
           v-if="ownProviders.length > 0"
           data-testid="onboarding-own-connected"
@@ -219,7 +222,7 @@ function setPickerOpen(open: boolean): void {
           }}
         </ItemDescription>
       </ItemContent>
-      <ItemActions>
+      <ItemActions class="max-sm:basis-full max-sm:justify-end">
         <Button
           data-testid="onboarding-choose-model"
           type="button"

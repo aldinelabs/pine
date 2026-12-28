@@ -1,0 +1,454 @@
+<script setup lang="ts">
+import { XIcon } from "@lucide/vue";
+import { useDocumentVisibility, useEventListener } from "@vueuse/core";
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  ref,
+  useId,
+  useTemplateRef,
+  watch,
+} from "vue";
+import { useI18n } from "vue-i18n";
+import { handleError } from "@/app/errors/errorHandler";
+import PineCharacter from "@/components/pine/PineCharacter.vue";
+import ProjectSessionBackground from "@/components/project/ProjectSessionBackground.vue";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import { useContentTabNavigation } from "@/composables/useContentTabNavigation";
+import { useDraftProjectOpener } from "@/composables/useDraftProjectOpener";
+import { isDesktopClient } from "@/lib/clientRuntime";
+import { holdSplashWhile } from "@/lib/splash";
+import type { PineApprovalMode } from "@/shared/agent";
+import {
+  TEMPORARY_WORKSPACE_PROJECT_ID,
+  type ProjectFolderInput,
+} from "@/shared/projects";
+import {
+  createDefaultPineUserProfile,
+  type PineTechnicalBackground,
+  type PineWorkStyle,
+} from "@/shared/userProfile";
+import { isNewSessionDraft, useContentTabsStore } from "@/stores/contentTabs";
+import { useModelsStore } from "@/stores/models";
+import { useOctavoKeyNoticeStore } from "@/stores/octavoKeyNotice";
+import { useOnboardingStore, type OnboardingStep } from "@/stores/onboarding";
+import { useProjectStore } from "@/stores/project";
+import { useUpdaterStore } from "@/stores/updater";
+import { useUserProfileStore } from "@/stores/userProfile";
+import OnboardingModelStep from "./OnboardingModelStep.vue";
+import OnboardingStartStep from "./OnboardingStartStep.vue";
+import OnboardingSteps from "./OnboardingSteps.vue";
+import OnboardingWorkStep from "./OnboardingWorkStep.vue";
+
+/**
+ * From installing Pine to the first message, on a page of its own that covers
+ * the window: three steps that can each be skipped. Whoever has a provider
+ * already confirms the first two. Dialogs the steps need open on top of it.
+ */
+const { t } = useI18n();
+const store = useOnboardingStore();
+const updater = useUpdaterStore();
+const keyNotice = useOctavoKeyNoticeStore();
+const isDesktop = isDesktopClient();
+const profileStore = useUserProfileStore();
+const projectStore = useProjectStore();
+const contentTabsStore = useContentTabsStore();
+const tabNavigation = useContentTabNavigation();
+const openForDraft = useDraftProjectOpener();
+
+// Opening by itself, it follows the startup splash: the window below does not
+// show in between.
+if (store.isUndecided)
+  void holdSplashWhile(useModelsStore().load()).catch(() => undefined);
+
+/** Notes on a new version and on an old Octavo key come first. */
+const isWaiting = computed(
+  () =>
+    store.isAutomatic &&
+    (updater.updatedNotes !== undefined || (isDesktop && keyNotice.isOpen)),
+);
+const isShown = computed(
+  () => store.isOpen && !store.isModelOnly && !isWaiting.value,
+);
+const stepIndex = computed(() => store.steps.indexOf(store.step));
+const isLastStep = computed(() => stepIndex.value === store.steps.length - 1);
+
+const heading = computed(() => {
+  if (store.isConfirming && store.step === "work")
+    return {
+      title: t("onboarding.confirm.workTitle"),
+      description: t("onboarding.confirm.workDescription"),
+    };
+  if (store.isConfirming && store.step === "model" && store.hasModel)
+    return {
+      title: t("onboarding.confirm.modelTitle"),
+      description: t("onboarding.confirm.modelDescription"),
+    };
+  return {
+    title: t(`onboarding.${store.step}.title`),
+    description: t(`onboarding.${store.step}.description`),
+  };
+});
+
+const approvalMode = ref<PineApprovalMode>();
+const defaults = createDefaultPineUserProfile();
+const workStyle = ref<PineWorkStyle>(defaults.workStyle);
+const technicalBackground = ref<PineTechnicalBackground>(
+  defaults.technicalBackground,
+);
+/** The second step's choices were taken over, rather than skipped. */
+const isWorkDone = ref(false);
+const isSaving = ref(false);
+const isOpening = ref(false);
+
+const headingId = useId();
+const title = useTemplateRef<HTMLElement>("title");
+const documentVisibility = useDocumentVisibility();
+/** Had the focus before the page took it. */
+let returnFocus: HTMLElement | undefined;
+
+// At once, so the window below takes the focus again as soon as it goes.
+watch(isShown, (shown) => (store.isCovering = shown), {
+  immediate: true,
+  flush: "sync",
+});
+onBeforeUnmount(() => (store.isCovering = false));
+
+/** Each step starts at its heading, for the keyboard and screen readers. */
+async function focusHeading(): Promise<void> {
+  await nextTick();
+  title.value?.focus({ preventScroll: true });
+}
+
+/** What the window's shortcuts change would happen unseen below the page. */
+useEventListener(
+  window,
+  "keydown",
+  (event: KeyboardEvent) => {
+    if (!isShown.value || !(event.metaKey || event.ctrlKey)) return;
+    const { target } = event;
+    if (
+      target instanceof Element &&
+      target.closest('[role="dialog"], [role="alertdialog"]')
+    )
+      return;
+    event.stopPropagation();
+  },
+  { capture: true },
+);
+
+/** Shows what applies now, dropping choices that were skipped. */
+function readChoices(): void {
+  const draft = tabNavigation.activeTab.value;
+  const mode = isNewSessionDraft(draft)
+    ? contentTabsStore.draftApprovalModeFor(draft.id)
+    : "auto-approve";
+  approvalMode.value = mode === "YOLO" ? undefined : mode;
+  workStyle.value = profileStore.profile.workStyle;
+  technicalBackground.value = profileStore.profile.technicalBackground;
+}
+
+watch(
+  isShown,
+  async (shown) => {
+    if (!shown) {
+      await nextTick();
+      if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+      returnFocus = undefined;
+      return;
+    }
+    const focused = document.activeElement;
+    returnFocus =
+      focused instanceof HTMLElement && focused !== document.body
+        ? focused
+        : undefined;
+    isWorkDone.value = false;
+    readChoices();
+    void focusHeading();
+    try {
+      await profileStore.load();
+    } catch (error) {
+      console.error("[Pine] onboarding", error);
+    }
+    if (!isWorkDone.value && store.step === "model") readChoices();
+  },
+  { immediate: true },
+);
+
+const isStepDone = computed<Record<OnboardingStep, boolean>>(() => ({
+  model: store.hasModel,
+  work: isWorkDone.value,
+  start: false,
+}));
+
+/** The footer's main button goes on; until then the step can be skipped. */
+const canContinue = computed(
+  () =>
+    store.step === "work" || (store.step === "model" && isStepDone.value.model),
+);
+
+function goTo(step: OnboardingStep): void {
+  store.step = step;
+  void focusHeading();
+}
+
+async function saveWork(): Promise<void> {
+  isSaving.value = true;
+  try {
+    const { profile } = profileStore;
+    if (
+      profile.workStyle !== workStyle.value ||
+      profile.technicalBackground !== technicalBackground.value
+    )
+      await profileStore.save({
+        ...profile,
+        workStyle: workStyle.value,
+        technicalBackground: technicalBackground.value,
+      });
+    isWorkDone.value = true;
+    if (store.isConfirming) {
+      store.close();
+      return;
+    }
+    const draft = tabNavigation.activeTab.value;
+    if (approvalMode.value && isNewSessionDraft(draft))
+      contentTabsStore.setDraftApprovalMode(draft.id, approvalMode.value);
+    goTo("start");
+  } catch (error) {
+    handleError(error, {
+      id: "user-profile.save",
+      title: t("errors.userProfile.title"),
+      description: t("errors.userProfile.description"),
+    });
+  } finally {
+    isSaving.value = false;
+  }
+}
+
+function next(): void {
+  if (store.step === "model") goTo("work");
+  else void saveWork();
+}
+
+function skip(): void {
+  if (isLastStep.value) store.close();
+  else if (store.step === "model") goTo("work");
+  else {
+    if (!isWorkDone.value) readChoices();
+    goTo("start");
+  }
+}
+
+/** Ends in a new session's composer, in the given project. */
+async function land(projectId: string): Promise<void> {
+  if (!(await openForDraft(projectId))) return;
+  const tab = contentTabsStore.createSessionTab({ projectId });
+  contentTabsStore.rememberDraftProject(projectId);
+  if (isWorkDone.value && approvalMode.value)
+    contentTabsStore.setDraftApprovalMode(tab.id, approvalMode.value);
+  tabNavigation.activate(tab.id);
+  returnFocus = undefined;
+  store.close();
+  // The composer takes the focus only once the page no longer covers it.
+  await nextTick();
+  contentTabsStore.composerFocusTabId = tab.id;
+}
+
+async function startChat(): Promise<void> {
+  if (isOpening.value) return;
+  isOpening.value = true;
+  try {
+    await land(TEMPORARY_WORKSPACE_PROJECT_ID);
+  } finally {
+    isOpening.value = false;
+  }
+}
+
+async function startInFolder(folder: ProjectFolderInput): Promise<void> {
+  if (isOpening.value) return;
+  isOpening.value = true;
+  try {
+    const existing = projectStore.projects.find((project) =>
+      project.folders.some(
+        ({ id, path }) =>
+          id === project.defaultFolderId && path === folder.path,
+      ),
+    );
+    const project =
+      existing ??
+      (await projectStore.createProject({
+        name: folder.name,
+        defaultFolderId: folder.id,
+        folders: [{ ...folder, access: "read-write" }],
+      }));
+    await land(project.id);
+  } catch (error) {
+    handleError(error, {
+      id: "project.create",
+      title: t("errors.projectCreate.title"),
+      description: t("errors.projectCreate.description"),
+    });
+  } finally {
+    isOpening.value = false;
+  }
+}
+</script>
+
+<template>
+  <Transition
+    :enter-active-class="
+      store.isAutomatic
+        ? ''
+        : 'transition-opacity duration-300 motion-reduce:transition-none'
+    "
+    :enter-from-class="store.isAutomatic ? '' : 'opacity-0'"
+    leave-active-class="pointer-events-none transition-opacity duration-300 motion-reduce:transition-none"
+    leave-to-class="opacity-0"
+  >
+    <!-- Below the dialogs, above the window's own controls. -->
+    <section
+      v-if="isShown"
+      data-testid="onboarding"
+      :data-step="store.step"
+      :aria-labelledby="headingId"
+      class="fixed inset-0 z-45 flex bg-background pt-(--safe-area-top) pr-(--safe-area-right) pb-(--safe-area-bottom) pl-(--safe-area-left) text-foreground"
+    >
+      <aside
+        class="relative isolate hidden w-2/5 max-w-lg shrink-0 flex-col overflow-hidden border-e bg-muted/40 px-10 pt-[calc(var(--window-titlebar-height)+2rem)] pb-10 lg:flex"
+      >
+        <PineCharacter decorative size="lg" class="-ms-5 self-start" />
+        <p class="mt-6 text-2xl font-semibold tracking-tight">
+          {{ t("onboarding.reopen.title") }}
+        </p>
+        <OnboardingSteps
+          class="mt-8 flex-col items-start gap-4"
+          :steps="store.steps"
+          :current="store.step"
+          :done="isStepDone"
+        />
+        <div class="absolute inset-x-0 top-2/5 bottom-0 -z-10">
+          <ProjectSessionBackground
+            :active="documentVisibility === 'visible'"
+          />
+        </div>
+      </aside>
+
+      <div
+        class="flex min-w-0 flex-1 flex-col pt-[var(--window-titlebar-height)]"
+      >
+        <div
+          :key="store.step"
+          class="scroll-fade-y min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable_both-edges]"
+        >
+          <div
+            class="mx-auto flex min-h-full w-full max-w-2xl flex-col gap-8 px-5 py-4 sm:px-10"
+          >
+            <OnboardingSteps
+              class="flex-wrap gap-x-5 gap-y-2 lg:hidden"
+              :steps="store.steps"
+              :current="store.step"
+              :done="isStepDone"
+            />
+            <div
+              class="my-auto flex flex-col gap-8 text-pretty [line-break:strict] animate-in duration-300 fade-in-0 slide-in-from-bottom-2 motion-reduce:animate-none"
+            >
+              <header class="flex flex-col gap-2">
+                <h1
+                  :id="headingId"
+                  ref="title"
+                  tabindex="-1"
+                  class="text-2xl font-semibold tracking-tight outline-none sm:text-3xl"
+                >
+                  {{ heading.title }}
+                </h1>
+                <p class="text-base text-muted-foreground">
+                  {{ heading.description }}
+                </p>
+              </header>
+              <OnboardingModelStep v-if="store.step === 'model'" />
+              <OnboardingWorkStep
+                v-else-if="store.step === 'work'"
+                v-model:approval-mode="approvalMode"
+                v-model:work-style="workStyle"
+                v-model:technical-background="technicalBackground"
+                :has-approval="!store.isConfirming"
+              />
+              <OnboardingStartStep
+                v-else
+                :is-opening="isOpening"
+                @folder="startInFolder"
+                @chat="startChat"
+              />
+            </div>
+          </div>
+        </div>
+
+        <footer
+          class="mx-auto flex w-full max-w-2xl shrink-0 items-center gap-2 px-5 py-5 sm:px-10 lg:pb-8"
+        >
+          <Button
+            v-if="stepIndex > 0"
+            data-testid="onboarding-back"
+            type="button"
+            variant="ghost"
+            size="lg"
+            class="-ms-4"
+            :disabled="isSaving || isOpening"
+            @click="goTo(store.steps[stepIndex - 1])"
+          >
+            {{ t("common.back") }}
+          </Button>
+          <span class="flex-1" />
+          <Button
+            v-if="!(store.step === 'model' && canContinue)"
+            data-testid="onboarding-skip"
+            type="button"
+            variant="ghost"
+            size="lg"
+            :disabled="isSaving || isOpening"
+            @click="skip"
+          >
+            {{ t("onboarding.skip") }}
+          </Button>
+          <Button
+            v-if="canContinue"
+            data-testid="onboarding-continue"
+            type="button"
+            size="lg"
+            :disabled="isSaving"
+            @click="next"
+          >
+            <Spinner v-if="isSaving" data-icon="inline-start" />
+            {{ isLastStep ? t("common.done") : t("providers.auth.continue") }}
+          </Button>
+        </footer>
+      </div>
+
+      <!-- Last, as Electron applies drag regions in DOM order: the window
+           moves by its top edge, clear of the native buttons on either side. -->
+      <div
+        data-slot="onboarding-titlebar"
+        class="window-drag absolute inset-x-0 top-(--safe-area-top) h-[var(--window-titlebar-height)]"
+      >
+        <div
+          class="flex h-full w-[env(titlebar-area-width,100%)] items-center justify-end pr-3 [margin-left:env(titlebar-area-x,0px)]"
+        >
+          <Button
+            data-testid="onboarding-close"
+            type="button"
+            variant="ghost"
+            size="sm"
+            class="window-no-drag"
+            :disabled="isSaving || isOpening"
+            @click="store.close()"
+          >
+            <XIcon data-icon="inline-start" aria-hidden="true" />
+            {{ t("common.close") }}
+          </Button>
+        </div>
+      </div>
+    </section>
+  </Transition>
+</template>

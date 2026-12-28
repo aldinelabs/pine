@@ -1,6 +1,7 @@
 import { DOMWrapper, flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { h } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { createAppI18n } from "@/app/i18n";
 import {
@@ -15,7 +16,8 @@ import { useOctavoKeyNoticeStore } from "@/stores/octavoKeyNotice";
 import { useOnboardingStore } from "@/stores/onboarding";
 import { useProjectStore } from "@/stores/project";
 import { useUpdaterStore } from "@/stores/updater";
-import OnboardingDialog from "../OnboardingDialog.vue";
+import ConnectModelDialog from "../ConnectModelDialog.vue";
+import OnboardingPage from "../OnboardingPage.vue";
 
 type Catalog = ReturnType<typeof useModelsStore>["catalog"];
 const provider = (id: string, name: string, configured: boolean) => ({
@@ -83,7 +85,7 @@ const step = () => byId("onboarding")?.dataset.step;
 const isDone = (name: string) =>
   document.querySelector<HTMLElement>(`li[data-step="${name}"]`)?.dataset.done;
 
-async function mountDialog(
+async function mountPage(
   first: Catalog = NOTHING,
   accountState: "signed-out" | "signed-in" | "unavailable" = "signed-out",
 ) {
@@ -115,10 +117,16 @@ async function mountDialog(
   useProjectStore().projects = [project(TEMPORARY_WORKSPACE_PROJECT_ID)];
   await useAldineAccountStore().connect();
   useModelsStore().catalog = first;
-  const wrapper = mount(OnboardingDialog, {
-    attachTo: document.body,
-    global: { plugins: [pinia, router, createAppI18n("en-US")] },
-  });
+  const wrapper = mount(
+    { render: () => [h(OnboardingPage), h(ConnectModelDialog)] },
+    {
+      attachTo: document.body,
+      global: {
+        plugins: [pinia, router, createAppI18n("en-US")],
+        stubs: { ProjectSessionBackground: true, PineCharacter: true },
+      },
+    },
+  );
   mounted.push(wrapper);
   await flushPromises();
   return { store: useOnboardingStore(), tabs: useContentTabsStore() };
@@ -143,9 +151,9 @@ afterEach(() => {
   Reflect.deleteProperty(window, "pine");
 });
 
-describe("OnboardingDialog", () => {
+describe("OnboardingPage", () => {
   it("can be skipped step by step, changing nothing", async () => {
-    const { store } = await mountDialog();
+    const { store } = await mountPage();
     expect(step()).toBe("model");
     expect(byId("onboarding-continue")).toBeNull();
     await click("onboarding-skip");
@@ -166,7 +174,7 @@ describe("OnboardingDialog", () => {
   });
 
   it("offers both ways alike, and marks one done once it has a model", async () => {
-    await mountDialog();
+    await mountPage();
     expect(byId("onboarding-account-sign-in")?.dataset.variant).toBe(
       byId("onboarding-own-connect")?.dataset.variant,
     );
@@ -182,7 +190,7 @@ describe("OnboardingDialog", () => {
   });
 
   it("is not done by a sign-in alone, only once Octavo's models are there", async () => {
-    const { store } = await mountDialog(NOTHING, "signed-in");
+    const { store } = await mountPage(NOTHING, "signed-in");
     store.open();
     await flushPromises();
     expect(byId("onboarding-account-connected")).toBeNull();
@@ -196,13 +204,13 @@ describe("OnboardingDialog", () => {
   });
 
   it("leaves the account out where there are none", async () => {
-    await mountDialog(NOTHING, "unavailable");
+    await mountPage(NOTHING, "unavailable");
     expect(byId("onboarding-account")).toBeNull();
     expect(byId("onboarding-own")).not.toBeNull();
   });
 
   it("saves how Pine works and starts without a folder in the composer", async () => {
-    const { store, tabs } = await mountDialog();
+    const { store, tabs } = await mountPage();
     await click("onboarding-skip");
     const review = document.querySelector(
       '[data-testid="onboarding-approval"] [value="let-me-review"]',
@@ -232,7 +240,7 @@ describe("OnboardingDialog", () => {
   });
 
   it("makes the chosen folder a project, and reuses the one it already is", async () => {
-    const { store, tabs } = await mountDialog();
+    const { store, tabs } = await mountPage();
     store.step = "start";
     await flushPromises();
     await click("onboarding-folder");
@@ -254,7 +262,7 @@ describe("OnboardingDialog", () => {
   });
 
   it("stays when the folder dialog is cancelled or the project fails", async () => {
-    const { store } = await mountDialog();
+    const { store } = await mountPage();
     store.step = "start";
     await flushPromises();
     pickProjectFolders.mockResolvedValueOnce({ folders: [] });
@@ -266,23 +274,59 @@ describe("OnboardingDialog", () => {
     expect(byId("onboarding-folder")?.hasAttribute("disabled")).toBe(false);
   });
 
-  it("shows only the first step when asked to connect a model", async () => {
-    const { store } = await mountDialog();
+  it("connects a model in a dialog over the conversation when asked for that alone", async () => {
+    const { store } = await mountPage();
+    expect(store.isCovering).toBe(true);
     store.connectModel();
     await flushPromises();
-    expect(document.querySelector("[data-slot=onboarding-steps]")).toBeNull();
+    expect(byId("onboarding")).toBeNull();
+    expect(store.isCovering).toBe(false);
+    expect(byId("connect-model-close")?.textContent).toContain("Cancel");
     useModelsStore().catalog = OWN;
     await flushPromises();
-    await click("onboarding-continue");
+    expect(byId("connect-model-close")?.textContent).toContain("Done");
+    await click("connect-model-close");
     expect(store.isOpen).toBe(false);
   });
 
+  it("covers the window until it is closed, starting each step at its heading", async () => {
+    const { store } = await mountPage();
+    expect(byId("connect-model")).toBeNull();
+    expect(document.activeElement?.textContent).toContain("Connect a model");
+    await click("onboarding-skip");
+    expect(document.activeElement?.tagName).toBe("H1");
+    await click("onboarding-close");
+    expect(byId("onboarding")).toBeNull();
+    expect(store.isCovering).toBe(false);
+  });
+
+  it("keeps the window's shortcuts from acting below it", async () => {
+    const { store } = await mountPage();
+    const shortcut = vi.fn();
+    window.addEventListener("keydown", shortcut);
+    const press = () =>
+      document.body.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "k",
+          metaKey: true,
+          bubbles: true,
+        }),
+      );
+    press();
+    expect(shortcut).not.toHaveBeenCalled();
+    store.close();
+    await flushPromises();
+    press();
+    expect(shortcut).toHaveBeenCalledTimes(1);
+    window.removeEventListener("keydown", shortcut);
+  });
+
   it("has someone connected confirm, writing nothing that stays the same", async () => {
-    const { store, tabs } = await mountDialog(OWN);
+    const { store, tabs } = await mountPage(OWN);
     const before = tabs.tabs.length;
     expect(byId("onboarding")?.textContent).toContain("Check your models");
     expect(byId("onboarding-own-connected")).not.toBeNull();
-    expect(document.querySelectorAll("li[data-step]")).toHaveLength(2);
+    expect(document.querySelectorAll("aside li[data-step]")).toHaveLength(2);
     await click("onboarding-continue");
     expect(byId("onboarding")?.textContent).toContain("Check how Pine works");
     expect(byId("onboarding-approval")).toBeNull();
@@ -294,7 +338,7 @@ describe("OnboardingDialog", () => {
   });
 
   it("saves what someone changes while confirming", async () => {
-    const { store } = await mountDialog(OWN);
+    const { store } = await mountPage(OWN);
     await click("onboarding-continue");
     await new DOMWrapper(
       document.querySelector(
@@ -309,7 +353,7 @@ describe("OnboardingDialog", () => {
   });
 
   it("waits behind the notice about an old Octavo key", async () => {
-    const { store } = await mountDialog(
+    const { store } = await mountPage(
       catalog({ ...NOTHING, hasRetiredOctavoKey: true }),
     );
     expect(store.isOpen).toBe(true);
@@ -320,7 +364,7 @@ describe("OnboardingDialog", () => {
   });
 
   it("waits behind the notes of an update", async () => {
-    const { store } = await mountDialog();
+    const { store } = await mountPage();
     const updater = useUpdaterStore();
     updater.state = {
       ...updater.state,
@@ -328,6 +372,7 @@ describe("OnboardingDialog", () => {
     } as unknown as typeof updater.state;
     await flushPromises();
     expect(store.isOpen).toBe(true);
-    expect(byId("onboarding")?.dataset.state).not.toBe("open");
+    expect(byId("onboarding")).toBeNull();
+    expect(store.isCovering).toBe(false);
   });
 });

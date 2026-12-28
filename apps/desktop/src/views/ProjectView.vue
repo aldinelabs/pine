@@ -25,7 +25,8 @@ import SkillManagerDialog from "@/components/skills/SkillManagerDialog.vue";
 import SessionSearchOverlay from "@/components/sessions/SessionSearchOverlay.vue";
 import OctavoKeyNoticeDialog from "@/components/octavo/OctavoKeyNoticeDialog.vue";
 import OctavoNoticeDialog from "@/components/octavo/OctavoNoticeDialog.vue";
-import OnboardingDialog from "@/components/onboarding/OnboardingDialog.vue";
+import ConnectModelDialog from "@/components/onboarding/ConnectModelDialog.vue";
+import OnboardingPage from "@/components/onboarding/OnboardingPage.vue";
 import ProjectBackgroundTaskInspector from "@/components/project/ProjectBackgroundTaskInspector.vue";
 import ProjectContentTabs from "@/components/project/ProjectContentTabs.vue";
 import ProjectSidebar from "@/components/project/ProjectSidebar.vue";
@@ -46,6 +47,7 @@ import { WORKBENCH_MIN_CONVERSATION_WIDTH } from "@/shared/workbench";
 import { useBackgroundTasksStore } from "@/stores/backgroundTasks";
 import { useContentTabsStore } from "@/stores/contentTabs";
 import { useOctavoOfferStore } from "@/stores/octavoOffer";
+import { useOnboardingStore } from "@/stores/onboarding";
 import { useProjectStore } from "@/stores/project";
 import { useSessionStore } from "@/stores/session";
 import { useSessionUnreadStore } from "@/stores/sessionUnread";
@@ -82,6 +84,7 @@ const automations = useAutomationsStore();
 const backgroundTasks = useBackgroundTasksStore();
 const sessionStore = useSessionStore();
 const contentTabsStore = useContentTabsStore();
+const onboarding = useOnboardingStore();
 const tabNavigation = useContentTabNavigation();
 
 /** "Create with Pine": a new draft in the project with that authoring on. */
@@ -586,6 +589,7 @@ onKeyStroke(Object.keys(sidebarShortcuts), (event) => {
     class="relative h-full min-h-0 [&_[data-slot=sidebar-container]]:duration-500 [&_[data-slot=sidebar-container]]:ease-out-expo [&_[data-slot=sidebar-gap]]:duration-500 [&_[data-slot=sidebar-gap]]:ease-out-expo"
     :style="frozenLayoutStyle"
     :open="sidebar.open"
+    :inert="onboarding.isCovering"
     @update:open="setSidebarOpen"
   >
     <ProjectSidebar
@@ -710,7 +714,7 @@ onKeyStroke(Object.keys(sidebarShortcuts), (event) => {
       v-model:open="isSessionSearchOpen"
       :initial-query="commandTargets.search"
     />
-    <OnboardingDialog />
+    <ConnectModelDialog />
     <PineUpdateDialog v-model:open="updater.isDialogOpen" />
     <PineUpdatedDialog />
     <OctavoKeyNoticeDialog />
@@ -747,4 +751,7 @@ onKeyStroke(Object.keys(sidebarShortcuts), (event) => {
     </template>
     <ProjectBackgroundTaskInspector />
   </SidebarProvider>
+  <!-- Beside the window's content, which rests while the page covers it, and
+       after it, so its drag region applies over the ones below. -->
+  <OnboardingPage />
 </template>
