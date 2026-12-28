@@ -109,8 +109,11 @@ export class SessionMover {
 
   constructor(private readonly options: SessionMoverOptions) {}
 
-  /** Where the conversations of the workspace are, as the cloud has it now. */
-  places(): Promise<Map<string, SessionPlace>> {
+  /**
+   * Where the conversations of the workspace are, as the cloud has it now.
+   * Undefined stands for a place that cannot be read.
+   */
+  places(): Promise<Map<string, SessionPlace | undefined>> {
     return this.run(async () => {
       await this.refresh();
       const found = [...this.known.values()].filter(({ meta }) =>
@@ -123,9 +126,14 @@ export class SessionMover {
       for (let start = 0; start < unread.length; start += MOST_BATCH_CHUNKS)
         for (const [id, content] of await this.fetch(
           unread.slice(start, start + MOST_BATCH_CHUNKS),
-        ))
+        ).catch((error: unknown) => {
+          // Read one by one below, to find the damaged one.
+          if (error instanceof SessionMoveError)
+            return new Map<string, Uint8Array>();
+          throw error;
+        }))
           contents.set(id, content);
-      const places = new Map<string, SessionPlace>();
+      const places = new Map<string, SessionPlace | undefined>();
       for (const { meta } of found) {
         const id = meta.path.split("/")[2]!;
         try {
@@ -134,6 +142,7 @@ export class SessionMover {
         } catch (error) {
           // One damaged conversation must not hide the others.
           if (!(error instanceof SessionMoveError)) throw error;
+          places.set(id, undefined);
         }
       }
       return places;
@@ -735,7 +744,13 @@ export class SessionMover {
     const contents = new Map<string, Uint8Array>();
     const left = new Set(ids);
     while (left.size > 0) {
-      const chunks = await service.downloadChunks(workspaceId, [...left]);
+      const chunks = await service
+        .downloadChunks(workspaceId, [...left])
+        .catch((error: unknown) => {
+          if (error instanceof SyncError && error.message === "not_found")
+            throw new SessionMoveError("damaged", "A part is missing.");
+          throw error;
+        });
       const before = left.size;
       for (const { id, data } of chunks) {
         if (!left.delete(id)) continue;

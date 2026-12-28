@@ -381,6 +381,21 @@ describe("cancelling and taking at once", () => {
   });
 });
 
+describe("reading places", () => {
+  it("does not let one damaged conversation hide the others", async () => {
+    const a = mover("a");
+    await a.handOver("first", await fill({ one: "1" }), "b");
+    const before = new Set(server.chunks.keys());
+    await a.handOver("second", await fill({ one: "2" }), "c");
+    for (const id of server.chunks.keys())
+      if (!before.has(id)) server.chunks.delete(id);
+    const places = await mover("b").places();
+    expect(places.get("first")).toMatchObject({ to: "b" });
+    expect(places.has("second")).toBe(true);
+    expect(places.get("second")).toBeUndefined();
+  });
+});
+
 describe("removing", () => {
   it("removes the cloud's copy only where the conversation is", async () => {
     const a = mover("a");
