@@ -208,12 +208,25 @@ export interface PineVideoModelDescriptor {
   tier?: PineModelTier;
   /** Octavo tries it out with this account: used only when picked by hand. */
   isTest?: boolean;
+  /** In seconds; -1 lets the model choose the length. */
   supportedDurations: number[];
   supportedResolutions: string[];
   supportedAspectRatios: string[];
   supportedSizes?: string[];
   supportedFrameImages?: string[];
+  /** The kinds of input the model takes: text, image, video, audio. */
+  inputModalities?: string[];
+  /** The kinds every request to the model has to bring. */
+  requiredInputModalities?: string[];
+  /** The kinds a local file can be sent as; the others need a public link. */
+  localFileInputs?: string[];
+  /** What a request can ask for: generate, edit, extend. */
+  supportedTasks?: string[];
+  supportedQualities?: string[];
+  /** Whether the model makes sound unless told otherwise. */
   generatesAudio?: boolean;
+  /** Whether a request can turn the sound on and off. */
+  audioOptional?: boolean;
   supportsSeed?: boolean;
   upscaleFactor?: { min: number; max: number };
   creativity?: number[];

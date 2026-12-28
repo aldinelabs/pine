@@ -13,6 +13,7 @@ Every release section here has a matching section in the Chinese changelog.
 
 - **Set up Pine**: the first time you open Pine, three short steps connect a model, choose how Pine works and start your first conversation, in a folder or without one. Each step can be skipped, and Guides in the sidebar's More menu opens them again at any time. If you already have a model connected, Pine shows your current setup once for you to confirm or change.
 - **Connect a model from the composer**: while no model is connected, a line above the composer says so, with a button to connect one.
+- **More kinds of input for video models**: with an OpenRouter video model, the agent now sees whether it takes images, video or audio, and can edit or extend an existing video, choose the rendering quality, let the model decide the length, and combine a source video with a first or last frame, as far as the model supports it. Most models take audio and video only from a public link; the agent now says so before anything is submitted.
 
 ### Fixed
 

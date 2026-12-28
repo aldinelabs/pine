@@ -12,16 +12,27 @@ const reference = Type.String({
     "A local file path, an HTTP(S) URL, or a base64 data URL. A relative path resolves against the project root.",
 });
 const url = Type.Object({ url: reference }, { additionalProperties: false });
+const mediaUrlObject = Type.Object(
+  {
+    url: Type.String({
+      minLength: 1,
+      maxLength: 150_000_000,
+      description:
+        "A public https:// link to the file itself. A local file path or a base64 data URL works only when the model's localFileInputs in list_video_models includes this kind of media. A relative path resolves against the project root.",
+    }),
+  },
+  { additionalProperties: false },
+);
 const image = Type.Object(
   { type: Type.Literal("image_url"), image_url: url },
   { additionalProperties: false },
 );
 const audio = Type.Object(
-  { type: Type.Literal("audio_url"), audio_url: url },
+  { type: Type.Literal("audio_url"), audio_url: mediaUrlObject },
   { additionalProperties: false },
 );
 const video = Type.Object(
-  { type: Type.Literal("video_url"), video_url: url },
+  { type: Type.Literal("video_url"), video_url: mediaUrlObject },
   { additionalProperties: false },
 );
 export const generateVideoParams = Type.Object(
@@ -34,11 +45,24 @@ export const generateVideoParams = Type.Object(
           "A self-contained description of the scene, motion, camera, lighting and sound. Omit it only for models that support generating from input media alone, or for upscaling.",
       }),
     ),
+    task: Type.Optional(
+      Type.Union(
+        [
+          Type.Literal("generate"),
+          Type.Literal("edit"),
+          Type.Literal("extend"),
+        ],
+        {
+          description:
+            "What to do with the input: generate makes a new video and uses any input video as a reference, edit changes the input video, extend continues it. The input video is a video entry in input_references or, on models that can continue a job, previous_job_id. Allowed values are the model's supportedTasks in list_video_models. When omitted, the model decides from the prompt and input, and may edit a lone input video.",
+        },
+      ),
+    ),
     duration: Type.Optional(
       Type.Integer({
-        minimum: 1,
+        minimum: -1,
         description:
-          "Length in seconds; one of the durations list_video_models gives for the model.",
+          "Length in seconds; one of the durations list_video_models gives for the model, where -1 lets the model choose the length. With task extend, the length of the added part.",
       }),
     ),
     resolution: Type.Optional(
@@ -46,6 +70,13 @@ export const generateVideoParams = Type.Object(
         maxLength: 32,
         description:
           "Output resolution, one of the values list_video_models gives for the model.",
+      }),
+    ),
+    quality: Type.Optional(
+      Type.String({
+        maxLength: 32,
+        description:
+          "Rendering quality, which trades speed and price for fidelity; one of the model's supportedQualities in list_video_models.",
       }),
     ),
     aspect_ratio: Type.Optional(
@@ -65,7 +96,7 @@ export const generateVideoParams = Type.Object(
     generate_audio: Type.Optional(
       Type.Boolean({
         description:
-          "Whether the model also generates sound; only for models that support it.",
+          "Whether the model also generates sound. It can be changed only on models whose audioOptional in list_video_models is true.",
       }),
     ),
     seed: Type.Optional(
@@ -106,15 +137,15 @@ export const generateVideoParams = Type.Object(
         {
           maxItems: 2,
           description:
-            "Exact first and last frames as separate image entries. Do not combine with first_frame, last_frame or input_references.",
+            "Exact first and last frames as separate image entries. Use it instead of first_frame and last_frame, not with them.",
         },
       ),
     ),
     input_references: Type.Optional(
       Type.Array(Type.Union([reference, image, audio, video]), {
-        maxItems: 32,
+        maxItems: 70,
         description:
-          "Reference media, in order; a plain string is an image. Audio and video references work only where the provider supports them, and other providers may ignore them. For exact first or last frames, use first_frame, last_frame or frame_images instead.",
+          "Input media, in order; a plain string is an image. Images guide subject and style, or show who speaks on an avatar model. Videos are the source to edit, extend or upscale, or a reference for motion and style. Audio gives the voice, the sound or the speech to lip-sync. The model's inputModalities in list_video_models say which kinds it takes. For exact first or last frames, use first_frame, last_frame or frame_images. Together with frames, some models reject the references or ignore them, so combine the two only when the model is known to use both.",
       }),
     ),
     previous_job_id: Type.Optional(
@@ -150,7 +181,7 @@ export const generateVideoParams = Type.Object(
         {
           additionalProperties: false,
           description:
-            "Provider-specific options, keyed by provider slug; only the options of the provider that serves the request apply. Allowed keys come from list_video_models, nested as the provider expects (e.g. google-vertex.parameters.negativePrompt). Put local file references in frame_images or input_references, not here.",
+            "Provider-specific options, keyed by provider slug; only the options of the provider that serves the request apply. Allowed keys come from list_video_models, placed directly under the slug; only Google Veo models nest them in a parameters object there. Put local file references in frame_images or input_references, not here.",
         },
       ),
     ),
@@ -180,10 +211,6 @@ export function validateVideoParameters(
     throw new Error("Use frame_images or first_frame/last_frame, not both.");
   if (new Set(frames.map((frame) => frame.frame_type)).size !== frames.length)
     throw new Error("Each frame type can only be specified once.");
-  if (frames.length && params.input_references?.length)
-    throw new Error(
-      "Frame images and input_references select different generation modes; choose one.",
-    );
   if (
     !params.prompt?.trim() &&
     !frames.length &&
@@ -191,11 +218,13 @@ export function validateVideoParameters(
     !params.previous_job_id
   )
     throw new Error("Provide a prompt, input media, or previous_job_id.");
+  validateInputMedia(params, model, frames.length > 0);
   if (params.size && (params.resolution || params.aspect_ratio))
     throw new Error("Use size or resolution/aspect_ratio, not both.");
   for (const [field, allowed, value] of [
     ["duration", model.supportedDurations, params.duration],
     ["resolution", model.supportedResolutions, params.resolution],
+    ["quality", model.supportedQualities ?? [], params.quality],
     ["aspect_ratio", model.supportedAspectRatios, params.aspect_ratio],
     ["size", model.supportedSizes ?? [], params.size],
   ] as const) {
@@ -208,14 +237,37 @@ export function validateVideoParameters(
         `Unsupported ${field}. Supported values: ${allowed.join(", ")}.`,
       );
   }
+  // The service takes an automatic length only where the model lists it.
+  if (
+    params.duration !== undefined &&
+    params.duration < 1 &&
+    !model.supportedDurations.includes(params.duration)
+  )
+    throw new Error(
+      `${model.name} cannot choose the length itself; give a duration in seconds or leave it out.`,
+    );
+  if (params.quality !== undefined && model.supportedQualities?.length === 0)
+    throw new Error(`${model.name} has no quality setting; leave quality out.`);
   for (const frame of frames)
     if (
       model.supportedFrameImages &&
       !model.supportedFrameImages.includes(frame.frame_type)
     )
       throw new Error(`${model.name} does not support ${frame.frame_type}.`);
-  if (params.generate_audio === true && model.generatesAudio === false)
+  if (
+    params.generate_audio === true &&
+    model.generatesAudio === false &&
+    !model.audioOptional
+  )
     throw new Error(`${model.name} does not support generated audio.`);
+  if (
+    params.generate_audio === false &&
+    model.generatesAudio === true &&
+    model.audioOptional === false
+  )
+    throw new Error(
+      `${model.name} always generates sound; leave generate_audio out.`,
+    );
   if (params.seed !== undefined && model.supportsSeed === false)
     throw new Error(`${model.name} does not support seed.`);
   if (
@@ -230,6 +282,76 @@ export function validateVideoParameters(
     !model.creativity?.includes(params.creativity)
   )
     throw new Error(`Unsupported creativity for ${model.name}.`);
+}
+
+type InputMedia = { kind: "image" | "audio" | "video"; url: string };
+
+function inputMedia(
+  reference: NonNullable<GenerateVideoParams["input_references"]>[number],
+): InputMedia {
+  if (typeof reference === "string") return { kind: "image", url: reference };
+  switch (reference.type) {
+    case "image_url":
+      return { kind: "image", url: reference.image_url.url };
+    case "audio_url":
+      return { kind: "audio", url: reference.audio_url.url };
+    case "video_url":
+      return { kind: "video", url: reference.video_url.url };
+  }
+}
+
+/** Check the task and the input media against what the catalog says. */
+function validateInputMedia(
+  params: GenerateVideoParams,
+  model: PineVideoModelDescriptor,
+  hasFrames: boolean,
+): void {
+  const media = (params.input_references ?? []).map(inputMedia);
+  const given = new Set<string>(media.map(({ kind }) => kind));
+  if (hasFrames) given.add("image");
+  const accepted = model.inputModalities;
+  for (const kind of given)
+    if (accepted && !accepted.includes(kind))
+      throw new Error(
+        `${model.name} does not take ${kind} input. It takes: ${accepted.join(", ")}.`,
+      );
+  const { task } = params;
+  if (task && model.supportedTasks && !model.supportedTasks.includes(task))
+    throw new Error(
+      `${model.name} does not support task ${task}. Supported values: ${model.supportedTasks.join(", ")}. If its allowedPassthroughParameters include a task type option, leave task out and set that option under provider.options instead.`,
+    );
+  if (
+    (task === "edit" || task === "extend") &&
+    !given.has("video") &&
+    !params.previous_job_id
+  )
+    throw new Error(
+      `Task ${task} needs the video to work on: add it to input_references as a video_url entry, or give previous_job_id.`,
+    );
+  // A continued job brings its own input, and a provider option can stand in
+  // for audio, such as a script with a voice. The service checks those.
+  if (!params.previous_job_id)
+    for (const kind of model.requiredInputModalities ?? []) {
+      if (given.has(kind)) continue;
+      if (kind === "text" && (params.prompt?.trim() || hasFrames)) continue;
+      if (kind === "audio" && params.provider?.options) continue;
+      throw new Error(
+        kind === "text"
+          ? `${model.name} needs a prompt.`
+          : `${model.name} needs ${kind} input; add it to input_references.`,
+      );
+    }
+  const local = model.localFileInputs;
+  for (const { kind, url } of media)
+    if (
+      kind !== "image" &&
+      local &&
+      !local.includes(kind) &&
+      !/^https:\/\//iu.test(url)
+    )
+      throw new Error(
+        `${model.providerName} takes ${kind} for ${model.name} only from a public https:// link, not from a local file, a data URL or an http:// link. Use a link that already exists or ask the user for one; uploading the file somewhere would make it public, so leave that choice to the user.`,
+      );
 }
 
 async function mediaUrl(
@@ -283,8 +405,10 @@ export async function videoRequestBody(
   const body: Record<string, unknown> = { model: modelId };
   for (const field of [
     "prompt",
+    "task",
     "duration",
     "resolution",
+    "quality",
     "aspect_ratio",
     "size",
     "generate_audio",
@@ -316,51 +440,12 @@ export async function videoRequestBody(
   if (params.input_references?.length)
     body.input_references = await Promise.all(
       params.input_references.map(async (reference) => {
-        if (typeof reference === "string")
-          return {
-            type: "image_url",
-            image_url: {
-              url: await mediaUrl(reference, "image", options, signal),
-            },
-          };
-        switch (reference.type) {
-          case "image_url":
-            return {
-              type: reference.type,
-              image_url: {
-                url: await mediaUrl(
-                  reference.image_url.url,
-                  "image",
-                  options,
-                  signal,
-                ),
-              },
-            };
-          case "audio_url":
-            return {
-              type: reference.type,
-              audio_url: {
-                url: await mediaUrl(
-                  reference.audio_url.url,
-                  "audio",
-                  options,
-                  signal,
-                ),
-              },
-            };
-          case "video_url":
-            return {
-              type: reference.type,
-              video_url: {
-                url: await mediaUrl(
-                  reference.video_url.url,
-                  "video",
-                  options,
-                  signal,
-                ),
-              },
-            };
-        }
+        const { kind, url } = inputMedia(reference);
+        const type = `${kind}_url`;
+        return {
+          type,
+          [type]: { url: await mediaUrl(url, kind, options, signal) },
+        };
       }),
     );
   return body;

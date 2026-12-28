@@ -93,6 +93,36 @@ const posts = () =>
   fetchMock.mock.calls.filter(([, init]) => init?.method === "POST");
 
 describe("video tools", () => {
+  it("refuses a local clip the service cannot take before asking or submitting", async () => {
+    await expect(
+      execute("generate_video", {
+        prompt: "Make it snow",
+        input_references: [
+          { type: "video_url", video_url: { url: "clip.mp4" } },
+        ],
+      }),
+    ).rejects.toThrow("public https:// link");
+    expect(review).not.toHaveBeenCalled();
+    expect(posts()).toHaveLength(0);
+  });
+  it("names the task in the approval and submits it with the source clip", async () => {
+    const reference = {
+      type: "video_url",
+      video_url: { url: "https://example.com/clip.mp4" },
+    };
+    await execute("generate_video", {
+      prompt: "Make it snow",
+      task: "edit",
+      input_references: [reference],
+    });
+    expect(review.mock.calls[0]?.[0]).toMatchObject({
+      evidence: expect.stringContaining('"task":"edit"') as string,
+    });
+    expect(JSON.parse(posts()[0]?.[1]?.body as string)).toMatchObject({
+      task: "edit",
+      input_references: [reference],
+    });
+  });
   it("submits approved text and first-frame generation, preserves false audio, and saves an MP4", async () => {
     const result = await execute("generate_video", {
       prompt: "A river",
