@@ -9,7 +9,7 @@ import {
 } from "../intelligentUi";
 
 function examplesFrom(prompt: string): string[] {
-  const section = prompt.split("### Examples")[1] ?? "";
+  const section = prompt.split("### Examples")[1]?.split(/^### /mu)[0] ?? "";
   return section
     .split(/\n\s*\n/u)
     .map((block) => block.trim())
@@ -47,6 +47,37 @@ describe("intelligentUiSystemPrompt", () => {
       expect(result.meta.errors, example).toEqual([]);
       expect(result.meta.unresolved, example).toEqual([]);
     }
+  });
+
+  it("ends by matching content shapes to components beyond tables and charts", () => {
+    const choosing = prompt.split("### Choosing components")[1] ?? "";
+    expect(choosing).not.toMatch(/^#/mu);
+    for (const name of [
+      "Steps",
+      "timeline",
+      "Card",
+      "Tabs",
+      "Accordion",
+      "Carousel",
+      "Popover",
+      "Callout",
+      "Stat",
+      "Progress",
+      "Timer",
+      "Flashcard",
+      "Slider",
+    ])
+      expect(choosing).toContain(name);
+    // OpenUI's own advice names only tables, charts and forms. If an upgrade
+    // rewords it, update UPSTREAM_CHOICE_RULE so it stays out.
+    expect(prompt).not.toMatch(/tables for comparisons|Choose components/u);
+    expect(prompt).not.toContain("### Important Rules");
+  });
+
+  it("shows the nested components in its examples", () => {
+    const examples = examplesFrom(prompt).join("\n");
+    for (const name of ["Tab", "Step", "ListItem", "AccordionItem"])
+      expect(examples).toContain(`${name}(`);
   });
 
   it("teaches chart rows whose keys are the series, quoted when not ASCII", () => {

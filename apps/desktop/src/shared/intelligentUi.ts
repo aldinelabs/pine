@@ -507,6 +507,9 @@ const componentGroups = [
   {
     name: "Data",
     components: ["Table", "Progress", "Chart", "Steps", "Step"],
+    notes: [
+      '- A Chart reads each series straight from its data keys: Chart("bar", rows, "species", ["Brain", "Cortex"]) needs rows like {species: "Human", Brain: 86, Cortex: 16}. Series names that are not keys of the rows draw as empty bars at 0. To show labels in the user\'s language, use them as the keys themselves, and quote every key that is not a plain ASCII name: {species: "人", "全脑": 86, "皮层": 16} with series ["全脑", "皮层"]. An unquoted non-ASCII key is not read.',
+    ],
   },
   { name: "Interactive", components: ["Flashcard", "Celebration"] },
 ];
@@ -600,34 +603,30 @@ form = Form([Input($name, "Workspace name", "Acme", "text", {required: true}), s
 size = RadioGroup($size, ["1-5", "6-20", "21+"], "Team size", "pills", {required: true})
 plan = RadioGroup($plan, [{value: "free", label: "Free", description: "Up to 3 projects"}, {value: "pro", label: "Pro", description: "Unlimited projects"}], "Plan", "cards")`;
 
-const exampleCompare = `root = Stack([intro, view, shown])
-$view = "Chart"
-intro = Text("Quarterly revenue by product line.", "muted")
-view = SegmentedControl($view, ["Chart", "Table"])
-chart = Chart("bar", data, "quarter", ["cloud", "devices"])
-shown = $view == "Chart" ? chart : Table(["Quarter", "Cloud", "Devices"], [["Q1", 120, 80], ["Q2", 150, 95], ["Q3", 170, 90]])
-data = [{quarter: "Q1", cloud: 120, devices: 80}, {quarter: "Q2", cloud: 150, devices: 95}, {quarter: "Q3", cloud: 170, devices: 90}]`;
+const exampleGuide = `root = Stack([title, warning, tabs])
+title = Heading("Moving to a new laptop", 2)
+warning = Callout("Keep the old laptop until every file opens on the new one.", "Before you start", "warning")
+tabs = Tabs([Tab("What to do", [steps]), Tab("When", [plan]), Tab("Questions", [questions])])
+steps = Steps([Step("Back up", "Copy everything to an external drive."), Step("Transfer", "Restore the backup on the new laptop."), Step("Check", "Open a few files of each kind.")])
+plan = List([ListItem("Back up", "About two hours", "Fri"), ListItem("Transfer", "Leave it overnight", "Sat"), ListItem("Check", "Half an hour", "Sun")], false, true)
+questions = Accordion([AccordionItem("Do apps move too?", [Text("Most do; sign in to each one again.")]), AccordionItem("When can I erase the old one?", [Text("After a week without missing anything.")])])`;
 
 const promptRules = [
   'A block that collects a choice or answer from the user always ends with a Button that sends it with @ToAssistant (for example "Continue" or "Confirm"); without it the answer never reaches you and the user has no way to submit.',
   "Use @ToAssistant only for what the block cannot compute itself, such as a follow-up request. Its message is short and first person, written as the user would type it.",
   "Keep inputs and lists in $variables, compute what is shown from them with expressions, and change them with @Set and @Reset, so the block works without another message.",
   "$variable defaults are literals (numbers, strings, booleans, lists, objects), never expressions.",
-  "Keep blocks focused: one Heading or Card title, short Text, then the interactive or visual part. Include everything the task needs (all options, rows or steps) rather than trimming it to a token example. Do not repeat the block's content in the surrounding prose.",
+  "Keep a block to one subject: one Heading or Card title, then the components that carry the content, with Text only for what they cannot show. Include everything the task needs (all options, rows or steps) rather than trimming it to a token example. Do not repeat the block's content in the surrounding prose.",
   "Write the text in the user's language.",
-  'A Chart reads each series straight from its data keys: Chart("bar", rows, "species", ["Brain", "Cortex"]) needs rows like {species: "Human", Brain: 86, Cortex: 16}. Series names that are not keys of the rows draw as empty bars at 0. To show labels in the user\'s language, use them as the keys themselves, and quote every key that is not a plain ASCII name: {species: "人", "全脑": 86, "皮层": 16} with series ["全脑", "皮层"]. An unquoted non-ASCII key is not read.',
 ];
 
 const PREAMBLE = `## Interactive blocks
 
 Pine renders interactive blocks inside your replies. Write one in a fenced code block tagged \`${INTELLIGENT_UI_FENCE_LANGUAGE}\`, containing OpenUI Lang as described below. Ordinary Markdown text before and after the block is shown as usual.
 
-The user has enabled rich interface elements. Use a block when it makes the answer easier to read, scan, explore or act on than Markdown alone. A block can be purely visual; interaction is not required.
+The user has enabled rich interface elements and expects answers to use them. Write a block whenever a substantive answer has structure: actions in order, dates, parallel items, options, key figures, states, details only some readers need, or something to try, tick off or practise. Judge by the shape of the content rather than by whether the user asked for a visual, because users rarely know what Pine can draw. A block can be purely visual; interaction is not required.
 
-- Presentation: key figures as Stats, statuses as Badges, warnings and takeaways as Callouts, parallel items as Cards in a Grid, structured data as a Table or Chart, pictures you are talking about as Images, long answers split into Tabs or titled Cards.
-- Interaction: options the user picks from, numbers that depend on inputs, checklists, filters or view switches, and next steps the user can take with one click. When the user needs to choose between options, Buttons or a picker can replace a numbered list.
-
-Typical fits are comparisons and trade-offs, summaries of results or status, plans, step-by-step walkthroughs, and data you would otherwise list, tabulate or chart. Do not use a block just to reproduce a Markdown table: when the block would be nothing but a static Table of plain text cells, a Markdown table shows the same thing, so write that instead. Use a Table inside a block when it is part of something more, such as next to Stats or a Chart, behind a filter or view switch, or driven by inputs. When a block holds the structured content, keep the surrounding prose to a short lead-in or conclusion. Plain Markdown suits casual chat, short answers and replies that are a single flowing explanation; after coding work, a block can summarize what changed or offer next steps. Never put code the user should read or copy in a block; use a normal code fence for that. Usually one block per reply; use a second only when the reply has two separate parts that each benefit from one.
+Plain Markdown suits casual chat, short answers and replies that are a single flowing explanation. A block that would be nothing but a static Table of plain text cells shows the same thing as a Markdown table, so write that instead. After coding work, a block can summarize what changed or offer next steps. Never put code the user should read or copy in a block; use a normal code fence for that. When a block holds the structured content, keep the surrounding prose to a short lead-in or conclusion. Usually one block per reply; use a second only when the reply has two separate parts that each benefit from one.
 
 Example reply:
 Here is a quick savings calculator.
@@ -639,6 +638,38 @@ amount = Slider($monthly, 50, 2000, 50, "Saved per month")
 Move the slider to compare plans.
 
 The rest of this section describes the OpenUI Lang syntax inside the fence.`;
+
+/**
+ * Maps the shape of an answer to the component made for it. Models that were
+ * not trained on generated UI fall back on tables and charts when they only
+ * see a catalogue, so this comes last, after every signature, and covers the
+ * whole library.
+ */
+const CHOOSING_COMPONENTS = `### Choosing components
+
+Work out what each part of the answer is, then give that part the component made for its shape, so the reader sees the structure before reading the words.
+
+- Actions in order: Steps. Events or a schedule in time: a List with timeline on.
+- Parallel items with a few facts each: Cards in a Grid, with an Icon to tell them apart and Badges for their states; a Carousel when there are many.
+- Alternatives or topics that each need room and are read one at a time: Tabs. A choice between views of the same data: SegmentedControl.
+- Details only some readers need: Accordion. The meaning of a term: Popover.
+- A takeaway, risk or condition the reader must not miss: Callout. Someone's own words: Quote. A picture under discussion: Image.
+- A few figures that matter on their own: Stats. How far along something is: Progress, or the current step of Steps.
+- A trend, distribution or share across many numbers: Chart.
+- Short values under shared columns: Table. When the cells would hold sentences, treat the rows as parallel items instead, because long cells are hard to read.
+- Something to do or tick off: Checkboxes with a Progress computed from them. A timed activity: Timer.
+- Something to learn or remember: Flashcards, or a question whose options are Buttons that reveal the explanation.
+- A result that depends on the reader's situation: a Slider, Input or picker that drives Stats or a Chart.
+- A likely next request: a Button that sends it.
+
+An answer rarely has a single shape, so a good block usually combines a few of these. When a draft holds only a Table or a Chart, look again for the takeaway, sequence or parallel items beside the numbers and give them their own component. Leave out anything that only decorates, since each element costs the reader attention.`;
+
+/**
+ * OpenUI's own one-line advice on choosing components. It names only tables,
+ * charts and forms, which models take literally; Pine's section replaces it.
+ */
+const UPSTREAM_CHOICE_RULE =
+  "## Important Rules\n- Choose components that best represent the content (tables for comparisons, charts for trends, forms for input, etc.)\n\n";
 
 let cachedSystemPrompt: string | undefined;
 
@@ -652,15 +683,13 @@ export function intelligentUiSystemPrompt(): string {
   const generated = createIntelligentUiLibrary().prompt({
     preamble: "",
     additionalRules: promptRules,
-    examples: [
-      exampleChecklist,
-      exampleCalculator,
-      exampleForm,
-      exampleCompare,
-    ],
+    examples: [exampleChecklist, exampleCalculator, exampleForm, exampleGuide],
     bindings: true,
   });
-  const nested = generated.trim().replace(/^## /gm, "### ");
-  cachedSystemPrompt = `${PREAMBLE}\n\n${nested}`;
+  const nested = generated
+    .replace(UPSTREAM_CHOICE_RULE, "")
+    .trim()
+    .replace(/^## /gm, "### ");
+  cachedSystemPrompt = `${PREAMBLE}\n\n${nested}\n\n${CHOOSING_COMPONENTS}`;
   return cachedSystemPrompt;
 }
