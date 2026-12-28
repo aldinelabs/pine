@@ -547,6 +547,22 @@ onMounted(() => {
   void loadDiagnosticLogging();
 });
 
+/** The first-run setup saves here too; a closed dialog keeps no old copy. */
+watch(
+  () => userProfileStore.profile,
+  (profile, previous) => {
+    if (isOpen.value || !hasHydratedProfile.value) return;
+    const isUntouched = userProfilesEqual(
+      normalizePineUserProfile({ ...profileDraft }),
+      normalizePineUserProfile(previous),
+    );
+    if (!isUntouched) return;
+    isHydratingProfile.value = true;
+    Object.assign(profileDraft, profile);
+    isHydratingProfile.value = false;
+  },
+);
+
 function userProfilesEqual(a: PineUserProfile, b: PineUserProfile): boolean {
   return (
     a.communicationStyle === b.communicationStyle &&
