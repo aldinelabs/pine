@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { PineRequestRouter } from "../requestRouter";
 import { ProjectRuntimeRegistry } from "../projectRuntime";
 import { ProjectRepository } from "../projects/projectRepository";
+import { ConversationFeed } from "../conversationFeed";
 import { WebApplication } from "../webApplication";
 import { WebSessionState } from "../webSessionState";
 import type {
@@ -98,6 +99,18 @@ async function fixture() {
     router,
     runtimes: registry,
     state: new WebSessionState(),
+    conversations: new ConversationFeed({
+      list: () =>
+        Promise.resolve([
+          {
+            sessionId: "s1",
+            projectId: "p1",
+            projectName: "Pine",
+            title: "Fix it",
+            updatedAt: "2026-12-28T00:00:00.000Z",
+          },
+        ]),
+    }),
     rendererRoot: root,
     previewPath: () => Promise.reject(new Error("Not used")),
     presentedPath: () => Promise.reject(new Error("Not authorized")),
@@ -244,6 +257,19 @@ describe("browser application adapter", () => {
       400,
     );
     expect((await rpc("web-control:sign-out", undefined)).status).toBe(400);
+  });
+
+  it("streams its conversations to who is signed in", async () => {
+    const { origin, headers } = await fixture();
+    const url = `${origin}/api/conversations`;
+    expect((await fetch(url)).status).toBe(401);
+    const answer = await fetch(url, { headers });
+    const reader = answer.body!.getReader();
+    const { value } = await reader.read();
+    expect(JSON.parse(new TextDecoder().decode(value))).toMatchObject({
+      conversations: [{ title: "Fix it", status: "idle" }],
+    });
+    await reader.cancel();
   });
 
   it("rolls back a listener change when persisting settings fails", async () => {

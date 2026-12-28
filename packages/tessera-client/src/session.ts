@@ -35,9 +35,13 @@ const RENEW_BEFORE_MS = 60_000;
  */
 export class AccountSession {
   private account: StoredAccount | undefined;
-  /** In memory only. */
-  private access: { token: string; expiresAt: number } | undefined;
-  private refreshing: Promise<string> | undefined;
+  /** By the service (resource) each is for. In memory only. */
+  private readonly access = new Map<
+    string,
+    { token: string; expiresAt: number }
+  >();
+  /** Also by service. The store lets only one of them run at a time. */
+  private readonly refreshing = new Map<string, Promise<string>>();
   private updating: Promise<boolean> | undefined;
   /** The used-up token the store may still hold because a write failed. */
   private spent: string | undefined;
@@ -66,7 +70,7 @@ export class AccountSession {
 
   /** Waits for a refresh under way, whose new token must not be lost. */
   async settled(): Promise<void> {
-    await this.refreshing?.catch(() => undefined);
+    await Promise.allSettled(this.refreshing.values());
   }
 
   /** Replaces whoever was signed in. Nothing changes if it cannot be stored. */
@@ -79,7 +83,7 @@ export class AccountSession {
       await this.store.write(account);
       this.forget();
       this.account = account;
-      this.access = { token: tokens.accessToken, expiresAt: tokens.expiresAt };
+      this.keepAccess(this.client.config.octavoResource, tokens);
       return former;
     });
     if (previous)
@@ -87,20 +91,27 @@ export class AccountSession {
   }
 
   /**
-   * An access token that works now. `rejected` is one a server just refused:
-   * it is renewed, unless another request has already had it renewed.
+   * An access token for Octavo that works now. `rejected` is one a server just
+   * refused: it is renewed, unless another request has already had it renewed.
    */
   accessToken(rejected?: string): Promise<string> {
+    return this.accessTokenFor(this.client.config.octavoResource, rejected);
+  }
+
+  /** The same for any service of the account, named by its resource. */
+  accessTokenFor(resource: string, rejected?: string): Promise<string> {
     if (!this.account) return Promise.reject(signedOut());
-    if (this.refreshing) return this.refreshing;
-    const usable = this.usableToken(rejected);
+    const underWay = this.refreshing.get(resource);
+    if (underWay) return underWay;
+    const usable = this.usableToken(resource, rejected);
     if (usable) return Promise.resolve(usable);
     const refreshing = this.store
-      .exclusively(() => this.refresh(rejected))
+      .exclusively(() => this.refresh(resource, rejected))
       .finally(() => {
-        if (this.refreshing === refreshing) this.refreshing = undefined;
+        if (this.refreshing.get(resource) === refreshing)
+          this.refreshing.delete(resource);
       });
-    this.refreshing = refreshing;
+    this.refreshing.set(resource, refreshing);
     return refreshing;
   }
 
@@ -155,7 +166,7 @@ export class AccountSession {
     const account = this.account;
     if (!account) return true;
     const before = account.refreshToken;
-    const refreshing = this.refreshing;
+    const refreshing = [...this.refreshing.values()];
     // Another process may have renewed it since.
     const stored = this.readStored().catch(() => undefined);
     this.forget();
@@ -163,19 +174,27 @@ export class AccountSession {
     await this.store.clear();
     // A refresh under way has already used the stored token up; what it
     // brings is in `account` by then, and that is what has to be revoked.
-    await refreshing?.catch(() => undefined);
+    await Promise.allSettled(refreshing);
     return this.client
       .revoke(account.refreshToken === before ? latest : account.refreshToken)
       .catch(() => false);
   }
 
-  private usableToken(rejected?: string): string | undefined {
+  private usableToken(resource: string, rejected?: string): string | undefined {
     const now = (this.options.now ?? Date.now)();
-    return this.access &&
-      this.access.token !== rejected &&
-      this.access.expiresAt - RENEW_BEFORE_MS > now
-      ? this.access.token
+    const access = this.access.get(resource);
+    return access &&
+      access.token !== rejected &&
+      access.expiresAt - RENEW_BEFORE_MS > now
+      ? access.token
       : undefined;
+  }
+
+  private keepAccess(resource: string, tokens: TokenSet): void {
+    this.access.set(resource, {
+      token: tokens.accessToken,
+      expiresAt: tokens.expiresAt,
+    });
   }
 
   /** What the store holds, unless that is known to be used up. */
@@ -186,14 +205,14 @@ export class AccountSession {
   }
 
   /** Runs with the store to itself. */
-  private async refresh(rejected?: string): Promise<string> {
+  private async refresh(resource: string, rejected?: string): Promise<string> {
     // While this waited for its turn, the person may have signed in anew.
-    const usable = this.usableToken(rejected);
+    const usable = this.usableToken(resource, rejected);
     if (usable) return usable;
     const account = await this.catchUp();
     let tokens: TokenSet;
     try {
-      tokens = await this.client.refresh(account.refreshToken);
+      tokens = await this.client.refresh(account.refreshToken, resource);
     } catch (error) {
       if (
         error instanceof AccountError &&
@@ -224,7 +243,7 @@ export class AccountSession {
       await this.store.clear();
       throw signedOut();
     }
-    this.access = { token: tokens.accessToken, expiresAt: tokens.expiresAt };
+    this.keepAccess(resource, tokens);
     return tokens.accessToken;
   }
 
@@ -247,6 +266,8 @@ export class AccountSession {
         return account;
       }
       this.account = stored;
+      // These are still the former person's.
+      this.access.clear();
       this.options.onChange?.();
       return stored;
     }
@@ -282,8 +303,8 @@ export class AccountSession {
 
   private forget(): void {
     this.account = undefined;
-    this.access = undefined;
-    this.refreshing = undefined;
+    this.access.clear();
+    this.refreshing.clear();
     this.spent = undefined;
   }
 }

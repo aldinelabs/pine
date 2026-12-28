@@ -2,6 +2,7 @@ import type { PineCore } from "../pineCore";
 import { registerAldineAccountRequests } from "./aldineAccount";
 import { registerAssistantRequests } from "./assistant";
 import { registerAutomationRequests } from "./automations";
+import { registerDeviceLinkRequests } from "./deviceLinks";
 import { registerFileRequests } from "./files";
 import { registerMcpRequests } from "./mcp";
 import { registerModelRequests } from "./models";
@@ -18,6 +19,7 @@ export function registerCoreRequests(core: PineCore): void {
   registerSettingsRequests(core);
   registerModelRequests(core);
   registerAldineAccountRequests(core);
+  registerDeviceLinkRequests(core);
   registerProjectRequests(core);
   registerSessionRequests(core);
   registerSessionMoveRequests(core);

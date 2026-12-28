@@ -136,12 +136,16 @@ export class OidcClient {
 
   /**
    * Trades a refresh token for new tokens. `signed-out` means the token is
-   * no longer good; any other failure leaves open whether it still is.
+   * no longer good; any other failure leaves open whether it still is. The
+   * access token is for the service that `resource` names.
    */
-  async refresh(refreshToken: string): Promise<TokenSet> {
+  async refresh(
+    refreshToken: string,
+    resource = this.config.octavoResource,
+  ): Promise<TokenSet> {
     const attempt = () =>
       this.requestTokens(
-        { grant_type: "refresh_token", refresh_token: refreshToken },
+        { grant_type: "refresh_token", refresh_token: refreshToken, resource },
         REFRESH_TIMEOUT_MS,
       );
     try {
@@ -286,7 +290,7 @@ export class OidcClient {
     const requestedAt = this.now();
     const response = await this.post(
       tokenEndpoint,
-      { ...grant, resource: this.config.octavoResource },
+      { resource: this.config.octavoResource, ...grant },
       timeoutMs,
     );
     const body = await readJson(response);

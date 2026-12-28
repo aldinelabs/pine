@@ -1,3 +1,4 @@
+import type { DeviceConversation } from "../../../shared/deviceConversations";
 import { randomUUID } from "node:crypto";
 import { sessionAttachment } from "../../../shared/attachments";
 import {
@@ -975,6 +976,30 @@ export async function answerSessionOperation(
     approvalMode: parsed.approvalMode,
     ...(parentSessionId ? { parentSessionId } : {}),
   };
+}
+
+/** What other devices of the account list of this Pine. */
+export async function listConversations(
+  core: PineCore,
+): Promise<Array<Omit<DeviceConversation, "status">>> {
+  const projects = await core.repository.list();
+  const sessions = (
+    await listAllRecentSessions(projects, sessionLibrary(core))
+  ).filter(({ orchestrator }) => !orchestrator);
+  const listed = new Set(sessions.map(({ id }) => id));
+  const byId = new Map(projects.map((project) => [project.id, project]));
+  return sessions.map((session) => {
+    const project = byId.get(session.projectId);
+    const parent = project?.sessionParents?.[session.id];
+    return {
+      sessionId: session.id,
+      projectId: session.projectId,
+      projectName: project?.name ?? "",
+      title: (session.name ?? session.preview ?? "").slice(0, 300),
+      updatedAt: session.updatedAt,
+      ...(parent && listed.has(parent) ? { parentSessionId: parent } : {}),
+    };
+  });
 }
 
 export function registerSessionRequests(core: PineCore): void {

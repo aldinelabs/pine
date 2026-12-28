@@ -112,3 +112,8 @@ export async function fingerprint(publicKey: Uint8Array): Promise<string> {
   ).join("");
   return hex.match(/.{4}/g)!.join(" ");
 }
+
+/** How the account's directory and paired devices name a device. */
+export function toDeviceId(publicKey: Uint8Array): string {
+  return toBase64Url(publicKey);
+}

@@ -97,7 +97,8 @@ export async function startFakeTessera(
   >();
   /** Refresh tokens that were sent more than once. */
   const reused: string[] = [];
-  const accessTokens = new Set<string>();
+  /** Access tokens that still work, with the service they are for. */
+  const accessTokens = new Map<string, string>();
   const tokenRequests: Record<string, string>[] = [];
   const revoked: string[] = [];
   const requests: OctavoRequest[] = [];
@@ -205,7 +206,7 @@ export async function startFakeTessera(
     if (received.path.startsWith("/v1/content?"))
       return send(response, behavior.content());
     const token = request.headers.authorization?.replace(/^Bearer /, "");
-    if (!token || !accessTokens.has(token))
+    if (!token || accessTokens.get(token) !== config.octavoResource)
       return send(response, octavoError(401, "invalid_token"));
     send(
       response,
@@ -219,11 +220,18 @@ export async function startFakeTessera(
     octavoResource: options.octavoResource ?? octavo.url,
   };
 
-  function issueTokens(family: string, nonce?: string): Answer {
+  /** The services it issues tokens for; it is one of them itself. */
+  const resources = new Set([config.octavoResource, config.issuer]);
+
+  function issueTokens(
+    family: string,
+    resource: string,
+    nonce?: string,
+  ): Answer {
     const refreshToken = `refresh-${randomUUID()}`;
     const accessToken = `access-${randomUUID()}`;
     refreshTokens.set(refreshToken, family);
-    accessTokens.add(accessToken);
+    accessTokens.set(accessToken, resource);
     const claims = {
       iss: config.issuer,
       aud: "pine-desktop",
@@ -256,9 +264,10 @@ export async function startFakeTessera(
     const refused = { status: 400, body: { error: "invalid_grant" } };
     if (
       form.client_id !== "pine-desktop" ||
-      form.resource !== config.octavoResource
+      !resources.has(form.resource ?? "")
     )
-      return { status: 400, body: { error: "invalid_request" } };
+      return { status: 400, body: { error: "invalid_target" } };
+    const resource = form.resource ?? "";
     if (form.grant_type === "authorization_code") {
       const grant = codes.get(form.code ?? "");
       codes.delete(form.code ?? "");
@@ -267,7 +276,7 @@ export async function startFakeTessera(
         .digest("base64url");
       return grant?.challenge === challenge &&
         grant.redirectUri === form.redirect_uri
-        ? issueTokens(randomUUID(), grant.nonce)
+        ? issueTokens(randomUUID(), resource, grant.nonce)
         : refused;
     }
     const token = form.refresh_token ?? "";
@@ -281,7 +290,7 @@ export async function startFakeTessera(
     const family = refreshTokens.get(token);
     if (!family) return refused;
     refreshTokens.delete(token);
-    const answer = issueTokens(family);
+    const answer = issueTokens(family, resource);
     spentTokens.set(token, { family, at: Date.now(), answer });
     return answer;
   }
@@ -392,6 +401,9 @@ export async function startFakeTessera(
       const response = await fetch(callback);
       return { status: response.status, text: await response.text() };
     },
+    resources,
+    /** The service a working access token is for. */
+    resourceOf: (token: string) => accessTokens.get(token),
     /** Octavo refuses every access token given out so far. */
     expireAccessTokens: () => accessTokens.clear(),
     /** The account's sign-ins end on the server. */

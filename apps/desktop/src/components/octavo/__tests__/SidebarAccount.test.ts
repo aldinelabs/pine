@@ -25,6 +25,7 @@ const dialog = () => document.querySelector('[role="alertdialog"]');
 async function mountAccount(
   status: AldineAccountStatus,
   change: Partial<OctavoPlanUsage> = {},
+  deviceLinks?: object,
 ) {
   usage.mockResolvedValue({
     status: "ready",
@@ -38,6 +39,7 @@ async function mountAccount(
   Object.defineProperty(window, "pine", {
     configurable: true,
     value: {
+      deviceLinks,
       aldineAccount: {
         status: () => Promise.resolve(status),
         usage,
@@ -96,6 +98,30 @@ it("shows who is signed in, the plan and its use, and opens the settings", async
   await row.trigger("click");
   expect(wrapper.emitted("openOctavo")).toHaveLength(1);
   expect(dialog()).toBeNull();
+});
+
+it("offers the settings and the account's devices where it can open them", async () => {
+  const wrapper = await mountAccount(
+    { state: "signed-in", name: "Ada" },
+    {},
+    { devices: () => Promise.resolve({ status: "ready", devices: [] }) },
+  );
+  const pick = async (item: string) => {
+    wrapper
+      .get(ROW)
+      .element.dispatchEvent(
+        new MouseEvent("click", { bubbles: true, button: 0 }),
+      );
+    await flushPromises();
+    document.querySelector<HTMLElement>(`[data-testid="${item}"]`)?.click();
+    await flushPromises();
+  };
+  await pick("sidebar-account-usage");
+  expect(wrapper.emitted("openOctavo")).toHaveLength(1);
+  await pick("sidebar-account-devices");
+  expect(
+    document.querySelector('[data-testid="account-devices"]'),
+  ).not.toBeNull();
 });
 
 it("shows the use and its reset on hover, until clicked", async () => {

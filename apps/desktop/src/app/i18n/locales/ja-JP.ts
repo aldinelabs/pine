@@ -193,6 +193,9 @@ export default {
         "Aldine 経由のリモート操作には Aldine Account へのサインインが必要です。プランの契約は不要です。",
       accountPausedDescription:
         "Aldine 経由のリモート操作には Aldine Account へのサインインが必要です。プランの契約は不要です。サインインすると自動的に再開し、ペアリング済みのデバイスはそのまま残ります。",
+      takenOutTitle: "このコンピュータはデバイス一覧から削除されました",
+      takenOutDescription:
+        "リモート操作はオフになりました。これまで接続できたデバイスも、もう一度許可が必要です。オンにすると、このコンピュータが再び追加されます。",
       outdatedTitle: "リモート操作は一時停止中です",
       outdatedDescription:
         "このコンピュータの Pine {version} はリモート操作ページ（{page}）より古いため、現在、他のデバイスは Aldine 経由で接続できません。Pine を更新すると自動的に再開します。",
@@ -3633,6 +3636,120 @@ export default {
       both: "使用中のアプリをキャプチャし、選択テキストを Pine が読み取れるようにする",
     },
     openSettings: "設定を開く",
+  },
+  deviceLinks: {
+    retry: "再試行",
+    menu: { usage: "プランと使用量", devices: "自分のデバイス" },
+    settings: {
+      description:
+        "同じ Aldine Account にサインインしている他のデバイスの Pine を、コードなしで開きます。",
+      show: "デバイスを表示",
+    },
+    dialog: {
+      title: "自分のデバイス",
+      description:
+        "あなたの Aldine Account にサインインしているデバイスです。開くと、そのデバイスの Pine をここのウィンドウで使えます。",
+      signInTitle: "サインインするとデバイスが表示されます",
+      signInDescription:
+        "各デバイスの Pine で同じ Aldine Account にサインインすると、ここに表示されます。",
+      failed:
+        "デバイスを読み込めませんでした。接続を確認して、もう一度お試しください。",
+      notListed:
+        "このコンピュータはデバイス一覧から削除されました。再び追加するには、サインインし直すか、ここで「Aldine 経由のリモート操作」をオンにしてください。",
+      empty:
+        "他のデバイスはまだありません。別のデバイスの Pine で同じ Aldine Account にサインインし、「Aldine 経由のリモート操作」をオンにしてください。",
+    },
+    device: {
+      thisDevice: "このデバイス",
+      lastSeenAt: "最終オンライン {date}",
+      remoteOff: "そのデバイスではリモート操作がオフです",
+      browser: "ブラウザ",
+      open: "開く",
+      remove: "削除",
+      removeTitle: "「{name}」を削除しますか？",
+      removeDescription:
+        "他のデバイスとの接続が切れ、一覧から消えます。元に戻すには、そのデバイスの Pine で Aldine Account にサインインし直すか、「Aldine 経由のリモート操作」をオンにしてください。",
+    },
+    request: {
+      title: "「{name}」にこの Pine の使用を許可しますか？",
+      description:
+        "このデバイスは同じ Aldine Account にサインインしています。許可すると、この Pine であなたができることをすべて行えます。自分のデバイスで、同じ番号が表示されている場合だけ許可してください：",
+      allow: "許可",
+      deny: "許可しない",
+    },
+    window: {
+      connecting: {
+        title: "接続中",
+        description: "このデバイスを探しています。",
+      },
+      confirming: {
+        title: "もう一方のデバイスで許可してください",
+        description:
+          "そのデバイスの Pine が、このコンピュータを許可するか尋ねています。同じ番号が表示されていることを確認してください。",
+      },
+      problems: {
+        network: {
+          title: "接続がありません",
+          description:
+            "このコンピュータのインターネット接続を確認してください。Pine は接続を試み続けます。",
+        },
+        offline: {
+          title: "そのデバイスで Pine が動作していません",
+          description:
+            "そのデバイスで Pine を開き、スリープさせないでください。接続できるようになると、このウィンドウは自動的に接続します。",
+        },
+        "remote-off": {
+          title: "そのデバイスではリモート操作がオフです",
+          description:
+            "そのデバイスの Pine で、設定 › リモート操作の「Aldine 経由のリモート操作」をオンにしてください。",
+        },
+        busy: {
+          title: "相手のデバイスは別のリクエストを処理中です",
+          description:
+            "別のデバイスを確認しているか、短時間にリクエストが多すぎました。そのデバイスでリクエストに応答するか、数分後にもう一度お試しください。",
+        },
+        declined: {
+          title: "許可されませんでした",
+          description:
+            "もう一方のデバイスで拒否されたか、応答がありませんでした。",
+        },
+        unavailable: {
+          title: "そのデバイスではブラウザアクセスがオフです",
+          description:
+            "そのデバイスの Pine で、設定 › リモート操作の「ブラウザアクセス」をオンにしてください。",
+        },
+        outdated: {
+          title: "そのデバイスの Pine が古くなっています",
+          description:
+            "そのデバイスの Pine を更新してから、もう一度接続してください。",
+        },
+        "signed-out": {
+          title: "そのデバイスはサインアウトしています",
+          description:
+            "そのデバイスの Pine で同じ Aldine Account にサインインしてください。",
+        },
+        "not-signed-in": {
+          title: "サインインしていません",
+          description:
+            "このコンピュータの Pine で Aldine Account にサインインしてから、もう一度お試しください。",
+        },
+        removed: {
+          title: "このデバイスは削除されました",
+          description:
+            "そのデバイスまたはこのコンピュータは、もうあなたのアカウントにありません。削除された方の Pine でサインインし直すか、「Aldine 経由のリモート操作」をオンにしてください。",
+        },
+        failed: {
+          title: "接続できませんでした",
+          description:
+            "2 台のデバイスが互いに接続できませんでした。Pine は接続を試み続けます。",
+        },
+      },
+    },
+    errors: {
+      open: "このデバイスを開けません",
+      remove: "このデバイスを削除できません",
+      answer: "リクエストに応答できません",
+    },
   },
   users: {
     title: "Pine を使っているのは誰ですか？",

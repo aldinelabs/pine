@@ -23,6 +23,7 @@ describe("readServerCommand", () => {
         requirePassword: true,
       },
       pair: false,
+      signIn: false,
       wechatBind: false,
     });
   });
@@ -59,6 +60,13 @@ describe("readServerCommand", () => {
       dataDirectory: "/srv/pine",
       action: { kind: "remove", id: "abc" },
     });
+    for (const digits of [["012345"], ["012", "345"]])
+      expect(
+        readServerCommand(["remote", "allow", ...digits], {}, HOME),
+      ).toMatchObject({ action: { kind: "allow", code: "012345" } });
+    expect(() =>
+      readServerCommand(["remote", "allow", "12345"], {}, HOME),
+    ).toThrow(/six digits/);
     expect(() => readServerCommand(["remote", "remove"], {}, HOME)).toThrow(
       /remote list/,
     );

@@ -317,3 +317,80 @@ describe("a hostile signaling service", () => {
     });
   });
 });
+
+describe("a device of the same account", () => {
+  const verifyAccount = (offer: unknown) =>
+    verifyOffer(offer, {
+      hostKey: host.publicKey,
+      now: NOW,
+      isKnownClient: () => true,
+    });
+  const accountOffer = () =>
+    createOffer({
+      identity: phone,
+      hostKey: host.publicKey,
+      sdp: SDP,
+      now: NOW,
+      account: { nonce: new Uint8Array(32) },
+    });
+
+  it("is told apart even when it is already known", async () => {
+    expect(await verifyAccount(await accountOffer())).toMatchObject({
+      ok: true,
+      kind: "account",
+    });
+  });
+
+  it("cannot have its kind added, removed or changed", async () => {
+    const { kind: _kind, ...plain } = await accountOffer();
+    expect(await verifyAccount(plain)).toMatchObject({
+      reason: "bad-signature",
+    });
+    const known = await createOffer({
+      identity: phone,
+      hostKey: host.publicKey,
+      sdp: SDP,
+      now: NOW,
+    });
+    expect(
+      await verifyAccount({
+        ...known,
+        kind: "account",
+        commitment: (await accountOffer()).commitment,
+      }),
+    ).toMatchObject({
+      reason: "bad-signature",
+    });
+    expect(await verifyAccount({ ...known, kind: "other" })).toMatchObject({
+      reason: "malformed",
+    });
+  });
+
+  it("commits to its nonce under its signature", async () => {
+    const offer = await accountOffer();
+    const other = await accountOffer();
+    expect(
+      await verifyAccount({ ...offer, commitment: other.commitment }),
+    ).toMatchObject({ reason: "bad-signature" });
+    for (const commitment of [undefined, "", "AAAA"])
+      expect(await verifyAccount({ ...offer, commitment })).toMatchObject({
+        reason: "malformed",
+      });
+  });
+
+  it("must hold the key it names", async () => {
+    const other = await generateIdentity();
+    const offer = await accountOffer();
+    offer.clientKey = (
+      await createOffer({
+        identity: other,
+        hostKey: host.publicKey,
+        sdp: SDP,
+        now: NOW,
+      })
+    ).clientKey;
+    expect(await verifyAccount(offer)).toMatchObject({
+      reason: "bad-signature",
+    });
+  });
+});

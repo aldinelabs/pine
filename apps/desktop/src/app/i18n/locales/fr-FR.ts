@@ -193,6 +193,9 @@ export default {
         "Le contrôle à distance via Aldine nécessite un compte Aldine Account. Aucun forfait n'est nécessaire.",
       accountPausedDescription:
         "Le contrôle à distance via Aldine nécessite un compte Aldine Account. Aucun forfait n'est nécessaire. Il se réactivera automatiquement après la connexion et vos appareils resteront associés.",
+      takenOutTitle: "Cet ordinateur a été retiré de vos appareils",
+      takenOutDescription:
+        "Le contrôle à distance a été désactivé, et les appareils qui pouvaient se connecter doivent être autorisés de nouveau. Activez-le pour ajouter de nouveau cet ordinateur.",
       outdatedTitle: "Le contrôle à distance est en pause",
       outdatedDescription:
         "Pine {version} sur cet ordinateur est en retard sur la page de contrôle à distance ({page}) ; les autres appareils ne peuvent donc pas se connecter via Aldine pour le moment. Il se réactivera automatiquement après la mise à jour de Pine.",
@@ -3685,6 +3688,120 @@ export default {
       both: "Autoriser Pine à capturer l'application dans laquelle vous êtes et à lire son texte sélectionné",
     },
     openSettings: "Ouvrir les réglages",
+  },
+  deviceLinks: {
+    retry: "Réessayer",
+    menu: { usage: "Forfait et utilisation", devices: "Vos appareils" },
+    settings: {
+      description:
+        "Ouvrez Pine sur vos autres appareils connectés au même Aldine Account, sans code.",
+      show: "Afficher les appareils",
+    },
+    dialog: {
+      title: "Vos appareils",
+      description:
+        "Appareils connectés à votre Aldine Account. Ouvrez-en un pour utiliser son Pine dans une fenêtre ici.",
+      signInTitle: "Connectez-vous pour voir vos appareils",
+      signInDescription:
+        "Connectez-vous au même Aldine Account dans Pine sur chaque appareil pour les retrouver ici.",
+      failed:
+        "Impossible de charger vos appareils. Vérifiez votre connexion et réessayez.",
+      notListed:
+        "Cet ordinateur a été retiré de vos appareils. Pour l'ajouter de nouveau, reconnectez-vous, ou activez ici « Contrôle à distance via Aldine ».",
+      empty:
+        "Aucun autre appareil pour l'instant. Sur un autre appareil, connectez-vous au même Aldine Account dans Pine et activez « Contrôle à distance via Aldine ».",
+    },
+    device: {
+      thisDevice: "Cet appareil",
+      lastSeenAt: "Vu pour la dernière fois le {date}",
+      remoteOff: "Le contrôle à distance y est désactivé",
+      browser: "Navigateur",
+      open: "Ouvrir",
+      remove: "Retirer",
+      removeTitle: "Retirer « {name} » ?",
+      removeDescription:
+        "Il est déconnecté de vos appareils et disparaît de la liste. Pour le rétablir, reconnectez-vous à Aldine Account dans Pine sur cet appareil, ou activez-y « Contrôle à distance via Aldine ».",
+    },
+    request: {
+      title: "Autoriser « {name} » à utiliser ce Pine ?",
+      description:
+        "Cet appareil est connecté au même Aldine Account. Une fois autorisé, il pourra faire tout ce que vous pouvez faire dans ce Pine. Autorisez-le seulement s'il est à vous et affiche ce code :",
+      allow: "Autoriser",
+      deny: "Ne pas autoriser",
+    },
+    window: {
+      connecting: {
+        title: "Connexion",
+        description: "Recherche de cet appareil.",
+      },
+      confirming: {
+        title: "Autorisez-le sur l'autre appareil",
+        description:
+          "Pine y demande s'il faut autoriser cet ordinateur. Vérifiez que le même code est affiché.",
+      },
+      problems: {
+        network: {
+          title: "Pas de connexion",
+          description:
+            "Vérifiez la connexion Internet de cet ordinateur. Pine continue d'essayer.",
+        },
+        offline: {
+          title: "Pine n'est pas ouvert sur cet appareil",
+          description:
+            "Ouvrez Pine sur l'appareil et empêchez-le de se mettre en veille. Cette fenêtre se connectera dès qu'il sera joignable.",
+        },
+        "remote-off": {
+          title: "Le contrôle à distance y est désactivé",
+          description:
+            "Dans Pine sur l'appareil, activez « Contrôle à distance via Aldine » dans Réglages › Contrôle à distance.",
+        },
+        busy: {
+          title: "L'autre appareil traite déjà une demande",
+          description:
+            "Il demande déjà une confirmation pour un autre appareil ou a reçu trop de demandes. Répondez-y sur cet appareil ou réessayez dans quelques minutes.",
+        },
+        declined: {
+          title: "Non autorisé",
+          description:
+            "La demande a été refusée sur l'autre appareil, ou personne n'y a répondu.",
+        },
+        unavailable: {
+          title: "L'accès par navigateur y est désactivé",
+          description:
+            "Dans Pine sur l'appareil, activez « Accès par navigateur » dans Réglages › Contrôle à distance.",
+        },
+        outdated: {
+          title: "Pine y est trop ancien",
+          description:
+            "Mettez Pine à jour sur l'appareil, puis reconnectez-vous.",
+        },
+        "signed-out": {
+          title: "Déconnecté sur cet appareil",
+          description:
+            "Connectez-vous au même Aldine Account dans Pine sur l'appareil.",
+        },
+        "not-signed-in": {
+          title: "Non connecté",
+          description:
+            "Connectez-vous à Aldine Account dans Pine sur cet ordinateur, puis réessayez.",
+        },
+        removed: {
+          title: "Cet appareil a été retiré",
+          description:
+            "Cet appareil ou cet ordinateur ne fait plus partie de votre compte. Dans Pine sur celui qui a été retiré, reconnectez-vous, ou activez « Contrôle à distance via Aldine ».",
+        },
+        failed: {
+          title: "Connexion impossible",
+          description:
+            "Les deux appareils n'ont pas pu se joindre. Pine continue d'essayer.",
+        },
+      },
+    },
+    errors: {
+      open: "Impossible d'ouvrir cet appareil",
+      remove: "Impossible de retirer cet appareil",
+      answer: "Impossible de répondre à la demande",
+    },
   },
   users: {
     title: "Qui utilise Pine ?",

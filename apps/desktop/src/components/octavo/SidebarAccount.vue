@@ -1,8 +1,14 @@
 <script setup lang="ts">
-import { KeyRoundIcon, UserRoundIcon } from "@lucide/vue";
+import {
+  GaugeIcon,
+  KeyRoundIcon,
+  MonitorSmartphoneIcon,
+  UserRoundIcon,
+} from "@lucide/vue";
 import { useDocumentVisibility, useIntervalFn } from "@vueuse/core";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import AccountDevicesDialog from "@/components/devices/AccountDevicesDialog.vue";
 import OctavoUsageCard from "@/components/octavo/OctavoUsageCard.vue";
 import {
   AlertDialog,
@@ -14,6 +20,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   SidebarMenu,
   SidebarMenuButton,
@@ -35,8 +47,9 @@ import { isDesktopClient } from "@/lib/clientRuntime";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 
 /**
- * The sidebar footer's Aldine Account with its Octavo plan and usage, which
- * opens Settings › Octavo. Signed out, it asks whether to sign in, which
+ * The sidebar footer's Aldine Account with its Octavo plan and usage. Signed
+ * in, its menu opens Settings › Octavo or the account's devices; a browser,
+ * which cannot open devices, goes straight to the settings. Signed out, it asks whether to sign in, which
  * happens in the browser of Pine's own computer.
  */
 const emit = defineEmits<{ openOctavo: [] }>();
@@ -49,6 +62,11 @@ const { planName } = useOctavoContent();
 const isDesktop = isDesktopClient();
 const isAsking = ref(false);
 const signIn = useAldineSignIn();
+const isMenuOpen = ref(false);
+const isDevicesOpen = ref(false);
+const hasMenu = computed(
+  () => isDesktop && store.isSignedIn && window.pine?.deviceLinks !== undefined,
+);
 
 const isSigningIn = computed(() => store.status?.state === "signing-in");
 const name = computed(
@@ -95,6 +113,7 @@ const octavo = computed(() => {
 });
 
 function open(): void {
+  if (hasMenu.value) return;
   // Signing in can be cancelled there.
   if (store.isSignedIn || (isSigningIn.value && isDesktop)) emit("openOctavo");
   else isAsking.value = true;
@@ -105,81 +124,112 @@ function open(): void {
   <SidebarMenu data-slot="sidebar-account">
     <SidebarMenuItem>
       <!-- Focus also comes back here when the settings close. -->
-      <Tooltip :delay-duration="300" ignore-non-keyboard-focus>
-        <TooltipTrigger as-child>
-          <!-- The thin ring looks further from the side than the avatar, so it is nearer. -->
-          <SidebarMenuButton
-            class="ps-2 pe-1.5"
-            data-testid="sidebar-account"
-            aria-haspopup="dialog"
-            @click="open"
-          >
-            <template v-if="store.isSignedIn">
-              <UserAvatar
-                :name="name"
-                :avatar="null"
-                :picture="store.status?.picture"
-                color="green"
-                size="xs"
-              />
-              <span class="min-w-0 flex-1 truncate">{{ name }}</span>
-              <span
-                v-if="octavo"
-                data-testid="sidebar-account-octavo"
-                class="flex shrink-0 items-center gap-2"
-                :class="
-                  octavo.isUsedUp ? 'text-destructive' : 'text-muted-foreground'
-                "
-              >
-                {{ octavo.plan }}
-                <template v-if="octavo.percent !== undefined">
-                  <UsageRing :percent="octavo.percent" />
-                  <span class="sr-only">{{ octavo.use }}</span>
-                </template>
-              </span>
-              <Skeleton v-else-if="!store.usageProblem" class="h-5 w-15" />
-            </template>
-            <template v-else>
-              <span
-                class="bg-muted text-muted-foreground flex size-5 shrink-0 items-center justify-center rounded-full [&_svg]:size-3.5"
-                aria-hidden="true"
-              >
-                <Spinner v-if="isSigningIn" />
-                <UserRoundIcon v-else />
-              </span>
-              <span class="min-w-0 flex-1 truncate">
-                {{
-                  t(
-                    isSigningIn
-                      ? "preferences.aldineAccount.signingInShort"
-                      : "preferences.aldineAccount.notSignedIn",
-                  )
-                }}
-              </span>
-              <!-- Signed out, Pine runs on the person's own keys. -->
-              <span
-                v-if="!isSigningIn"
-                data-testid="sidebar-account-byok"
-                class="me-1.5 flex shrink-0 items-center gap-1.5 text-muted-foreground"
-              >
-                <KeyRoundIcon aria-hidden="true" />
-                BYOK
-              </span>
-            </template>
-          </SidebarMenuButton>
-        </TooltipTrigger>
-        <TooltipContent
-          v-if="octavo?.percent !== undefined && store.usage"
-          side="top"
-          :side-offset="4"
-          :aria-label="octavo.use"
-          class="block w-(--reka-tooltip-trigger-width) max-w-none py-2.5 [--usage-bar-track:color-mix(in_oklch,var(--background)_22%,var(--foreground))]"
+      <DropdownMenu
+        :open="isMenuOpen"
+        @update:open="(open) => (isMenuOpen = open && hasMenu)"
+      >
+        <Tooltip
+          :delay-duration="300"
+          :disabled="isMenuOpen"
+          ignore-non-keyboard-focus
         >
-          <OctavoUsageCard :usage="store.usage" />
-        </TooltipContent>
-      </Tooltip>
+          <TooltipTrigger as-child>
+            <DropdownMenuTrigger as-child>
+              <!-- The thin ring looks further from the side than the avatar, so it is nearer. -->
+              <SidebarMenuButton
+                class="ps-2 pe-1.5"
+                data-testid="sidebar-account"
+                :aria-haspopup="hasMenu ? 'menu' : 'dialog'"
+                @click="open"
+              >
+                <template v-if="store.isSignedIn">
+                  <UserAvatar
+                    :name="name"
+                    :avatar="null"
+                    :picture="store.status?.picture"
+                    color="green"
+                    size="xs"
+                  />
+                  <span class="min-w-0 flex-1 truncate">{{ name }}</span>
+                  <span
+                    v-if="octavo"
+                    data-testid="sidebar-account-octavo"
+                    class="flex shrink-0 items-center gap-2"
+                    :class="
+                      octavo.isUsedUp
+                        ? 'text-destructive'
+                        : 'text-muted-foreground'
+                    "
+                  >
+                    {{ octavo.plan }}
+                    <template v-if="octavo.percent !== undefined">
+                      <UsageRing :percent="octavo.percent" />
+                      <span class="sr-only">{{ octavo.use }}</span>
+                    </template>
+                  </span>
+                  <Skeleton v-else-if="!store.usageProblem" class="h-5 w-15" />
+                </template>
+                <template v-else>
+                  <span
+                    class="bg-muted text-muted-foreground flex size-5 shrink-0 items-center justify-center rounded-full [&_svg]:size-3.5"
+                    aria-hidden="true"
+                  >
+                    <Spinner v-if="isSigningIn" />
+                    <UserRoundIcon v-else />
+                  </span>
+                  <span class="min-w-0 flex-1 truncate">
+                    {{
+                      t(
+                        isSigningIn
+                          ? "preferences.aldineAccount.signingInShort"
+                          : "preferences.aldineAccount.notSignedIn",
+                      )
+                    }}
+                  </span>
+                  <!-- Signed out, Pine runs on the person's own keys. -->
+                  <span
+                    v-if="!isSigningIn"
+                    data-testid="sidebar-account-byok"
+                    class="me-1.5 flex shrink-0 items-center gap-1.5 text-muted-foreground"
+                  >
+                    <KeyRoundIcon aria-hidden="true" />
+                    BYOK
+                  </span>
+                </template>
+              </SidebarMenuButton>
+            </DropdownMenuTrigger>
+          </TooltipTrigger>
+          <TooltipContent
+            v-if="octavo?.percent !== undefined && store.usage"
+            side="top"
+            :side-offset="4"
+            :aria-label="octavo.use"
+            class="block w-(--reka-tooltip-trigger-width) max-w-none py-2.5 [--usage-bar-track:color-mix(in_oklch,var(--background)_22%,var(--foreground))]"
+          >
+            <OctavoUsageCard :usage="store.usage" />
+          </TooltipContent>
+        </Tooltip>
+        <DropdownMenuContent side="top" align="start" class="w-56">
+          <DropdownMenuItem
+            data-testid="sidebar-account-usage"
+            @select="emit('openOctavo')"
+          >
+            <GaugeIcon />
+            {{ t("deviceLinks.menu.usage") }}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            data-testid="sidebar-account-devices"
+            @select="isDevicesOpen = true"
+          >
+            <MonitorSmartphoneIcon />
+            {{ t("deviceLinks.menu.devices") }}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </SidebarMenuItem>
   </SidebarMenu>
+
+  <AccountDevicesDialog v-if="hasMenu" v-model:open="isDevicesOpen" />
 
   <AlertDialog v-model:open="isAsking">
     <AlertDialogContent data-testid="sidebar-account-sign-in">

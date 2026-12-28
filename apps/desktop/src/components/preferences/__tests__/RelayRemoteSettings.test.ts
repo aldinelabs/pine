@@ -64,6 +64,24 @@ describe("relay remote settings", () => {
     wrapper.unmount();
   });
 
+  it("opens the account's devices, also while it is off itself", async () => {
+    const wrapper = mountWith({
+      getRemoteControl: vi.fn().mockResolvedValue(DEFAULT_REMOTE_STATUS),
+      aldineAccount: {
+        status: () => Promise.resolve({ state: "signed-out" }),
+        onChanged: () => () => undefined,
+      },
+      deviceLinks: {},
+    });
+    await flushPromises();
+    await wrapper
+      .get('[data-testid="pine-relay-remote-account-devices"]')
+      .trigger("click");
+    await flushPromises();
+    expect(document.body.textContent).toContain("Sign in to see your devices");
+    wrapper.unmount();
+  });
+
   it("asks for browser access before a device can pair", async () => {
     const wrapper = mountWith({
       getRemoteControl: vi
@@ -359,5 +377,17 @@ describe("relay remote settings", () => {
     expect(removeRemoteDevice).toHaveBeenCalledWith("device-key");
     expect(wrapper.text()).toContain("还没有配对的设备。");
     wrapper.unmount();
+  });
+
+  it("says why it went off once this computer was removed", async () => {
+    const wrapper = mountWith({
+      getRemoteControl: vi
+        .fn()
+        .mockResolvedValue({ ...enabled, enabled: false, takenOut: true }),
+    });
+    await flushPromises();
+    expect(
+      wrapper.get('[data-testid="pine-relay-remote-taken-out"]').text(),
+    ).toContain("This computer was removed from your devices");
   });
 });
