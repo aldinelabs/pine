@@ -24,7 +24,7 @@ import {
   storeDecodedVideo,
 } from "./native-video";
 import { pineIdentityHeaders } from "../clientIdentity";
-import { storeWholeVideo } from "./whole-video";
+import { MAX_WHOLE_VIDEO_BYTES, storeWholeVideo } from "./whole-video";
 
 /**
  * Native audio and video input for models whose API reads audio and images:
@@ -158,7 +158,7 @@ export function createReadMediaTool(options: ReadMediaToolOptions) {
     name: READ_MEDIA_TOOL_NAME,
     label: "Read Media",
     description:
-      "Attach an audio or video file so you can hear it or see it yourself instead of relying on a transcript or description. What is sent depends on the current model, and the result says what it was. Audio goes whole, up to 20 minutes and 100 MiB, to models that hear audio. A video goes to some models as the file itself, up to 14 MB and 500 seconds. All videos in the conversation share those 500 seconds and a 20 MB request, and the oldest are left out first, so attach a copy cut to the part you need or scaled down when the original is long or large. To other models, Pine sends frames spread evenly over the range, at most one per second and 32 per call, each with its timestamp, and to those that hear audio also the range's soundtrack, up to 20 minutes; to look at a moment more closely, call it again with start_seconds and end_seconds around that moment. The media is sent to the model provider with your next request and stays in the conversation, so later turns can refer to it without attaching it again. Use it when the user shares or points to a recording or clip and the answer depends on what it sounds or looks like. For images, use read.",
+      "Attach an audio or video file so you can hear it or see it yourself instead of relying on a transcript or description. What is sent depends on the current model, and the result says what it was. Audio goes whole to models that hear audio, up to 20 minutes and 100 MiB; some of them take only 14 MB. A video goes to some models as the file itself, up to 14 MB and 500 seconds. All videos in the conversation share those 500 seconds and a 20 MB request, and the oldest are left out first, so attach a copy cut to the part you need or scaled down when the original is long or large. To other models, Pine sends frames spread evenly over the range, at most one per second and 32 per call, each with its timestamp, and to those that hear audio also the range's soundtrack, up to 20 minutes; to look at a moment more closely, call it again with start_seconds and end_seconds around that moment. The media is sent to the model provider with your next request and stays in the conversation, so later turns can refer to it without attaching it again. Use it when the user shares or points to a recording or clip and the answer depends on what it sounds or looks like. For images, use read.",
     parameters: readMediaParams,
     prepareArguments: (args) => args as Static<typeof readMediaParams>,
     execute: async (_toolCallId, params, signal, _onUpdate, ctx) => {
@@ -194,7 +194,12 @@ export function createReadMediaTool(options: ReadMediaToolOptions) {
       const info = await stat(target);
       if (!info.isFile()) throw new Error(`${params.path} is not a file.`);
       if (info.size === 0) throw new Error(`${params.path} is empty.`);
-      const limit = type.kind === "audio" ? MAX_AUDIO_BYTES : MAX_VIDEO_BYTES;
+      const limit =
+        type.kind === "video"
+          ? MAX_VIDEO_BYTES
+          : ctx.model?.api === "openai-completions"
+            ? MAX_WHOLE_VIDEO_BYTES
+            : MAX_AUDIO_BYTES;
       if (info.size > limit) {
         throw new Error(
           `${params.path} is ${formatBytes(info.size)}; the ${type.kind} limit is ${formatBytes(limit)}. Trim or compress it first.`,
@@ -630,7 +635,7 @@ export async function videoParts(
 }
 
 /** The media part for a marker, or a note for the model when it cannot be sent. */
-async function mediaPart(
+export async function mediaPart(
   marker: NativeMediaMarker,
   options: NativeMediaTransformOptions,
 ): Promise<JsonRecord | string> {

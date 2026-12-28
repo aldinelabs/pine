@@ -139,6 +139,12 @@ describe("models of a signed-in account", () => {
         input_modalities: ["text", "image"],
         video_frames: true,
       },
+      {
+        id: "hears",
+        input_modalities: ["text", "image"],
+        video_frames: true,
+        audio_input: true,
+      },
       { id: "blind", input_modalities: ["text"], video_frames: true },
       { id: "unsaid" },
     ];
@@ -147,6 +153,7 @@ describe("models of a signed-in account", () => {
       { audio: false, video: true, videoFile: true },
       undefined,
       { audio: false, video: true },
+      { audio: true, video: true },
       undefined,
       undefined,
     ]);

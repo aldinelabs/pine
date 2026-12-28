@@ -99,7 +99,7 @@ const NATIVE_MEDIA_APIS = new Set<string>([
  * what pi-ai's `Model.input` says. Only the OpenAI Responses API and Codex's
  * Responses route take these parts, so the same id behind another API
  * reports nothing. Octavo's own model list says which of its models watch
- * video, and which only as frames.
+ * video, which only as frames, and which hear.
  */
 export function nativeMediaSupport(
   model: Pick<Model<Api>, "provider" | "id" | "api"> | undefined,
@@ -110,10 +110,11 @@ export function nativeMediaSupport(
     model.provider === OCTAVO_ACCOUNT_PROVIDER_ID &&
     model.api === "openai-completions"
   ) {
-    const { watchesVideo, watchesFrames } =
+    const { watchesVideo, watchesFrames, hears } =
       model as Partial<OctavoAccountModel>;
     if (watchesVideo) return { audio: false, video: true, videoFile: true };
-    if (watchesFrames) return { audio: false, video: true };
+    if (watchesFrames || hears)
+      return { audio: hears === true, video: watchesFrames === true };
   }
   if (!NATIVE_MEDIA_APIS.has(model.api)) return undefined;
   return backports.find(

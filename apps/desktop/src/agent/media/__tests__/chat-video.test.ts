@@ -283,7 +283,11 @@ describe("a chat model that takes frames", () => {
   const frames = (payload: unknown) =>
     transformChatVideoPayload(payload, (file) => readFile(file), media);
 
-  async function attachFrames(name: string, frameBytes: number) {
+  async function attachFrames(
+    name: string,
+    frameBytes: number,
+    { hears = false, soundBytes = 2 } = {},
+  ) {
     await writeFile(path.join(root, name), "video");
     const tool = createReadMediaTool({
       cwd: root,
@@ -306,7 +310,7 @@ describe("a chat model that takes frames", () => {
             startSeconds: 0,
             endSeconds: 75,
             sampleRate: 16_000,
-            pcm16Base64: "AAA=",
+            pcm16Base64: Buffer.alloc(soundBytes).toString("base64"),
           },
         }),
     });
@@ -316,7 +320,12 @@ describe("a chat model that takes frames", () => {
       undefined,
       undefined,
       {
-        model: { ...watching, watchesVideo: false, watchesFrames: true },
+        model: {
+          ...watching,
+          watchesVideo: false,
+          watchesFrames: true,
+          hears,
+        },
       } as never,
     );
     return (result.content[0] as { text: string }).text;
@@ -356,7 +365,61 @@ describe("a chat model that takes frames", () => {
       ...["user", "assistant", "tool"],
       ...["user", "assistant", "tool", "user"],
     ]);
-    expect(sent.messages[2].content).toMatch(/frames .* not sent.*20 MB/);
+    expect(sent.messages[2].content).toMatch(/not sent.*20 MB/);
+  });
+
+  const hearing = (payload: unknown) =>
+    transformChatVideoPayload(payload, (file) => readFile(file), {
+      audio: true,
+      video: true,
+    }) as Promise<{ messages: Message[] }>;
+
+  it("gets the soundtrack too when it hears", async () => {
+    const text = await attachFrames("clip.mp4", 3, { hears: true });
+    expect(text).toContain("with its soundtrack");
+    const { messages } = await hearing(conversation([text]));
+    expect((messages.at(-1)!.content as unknown[]).slice(-2)).toEqual([
+      { type: "text", text: "Soundtrack from 0:00.0 to 1:15.0:" },
+      {
+        type: "input_audio",
+        input_audio: { data: expect.stringMatching(/^UklG/), format: "wav" },
+      },
+    ]);
+  });
+
+  it("keeps the frames when the soundtrack has no room", async () => {
+    const sound = { hears: true, soundBytes: 16_000_000 };
+    const { messages } = await hearing(
+      conversation([await attachFrames("clip.mp4", 3, sound)]),
+    );
+    const parts = messages.at(-1)!.content as { type: string; text?: string }[];
+    expect(parts.map(({ type }) => type)).toContain("image_url");
+    expect(parts.map(({ type }) => type)).not.toContain("input_audio");
+    expect(parts.at(-1)!.text).toMatch(/shorter range/);
+  });
+
+  it("sends a recording, up to what a request has room for", async () => {
+    const listen = async (name: string, bytes: Uint8Array) => {
+      await writeFile(path.join(root, name), bytes);
+      const result = await createReadMediaTool({
+        cwd: root,
+        authorizeRead: (target) => Promise.resolve(target),
+        videoCacheDirectory: path.join(root, "cache"),
+      }).execute("call", { path: name }, undefined, undefined, {
+        model: { ...watching, watchesVideo: false, hears: true },
+      } as never);
+      return (result.content[0] as { text: string }).text;
+    };
+    const { messages } = await hearing(
+      conversation([await listen("talk.mp3", Buffer.from("ID3"))]),
+    );
+    expect(messages.at(-1)!.content).toEqual([
+      { type: "text", text: "Media attached by read_media (talk.mp3):" },
+      { type: "input_audio", input_audio: { data: "SUQz", format: "mp3" } },
+    ]);
+    await expect(listen("long.mp3", Buffer.alloc(14_000_001))).rejects.toThrow(
+      /audio limit is/,
+    );
   });
 
   it("asks for a file attached for another model again", async () => {

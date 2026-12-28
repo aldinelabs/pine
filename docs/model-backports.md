@@ -58,7 +58,7 @@ Octavo 的模型不需要 backport。`GET /v1/models` 里某个模型的 `input_
 
 ### Octavo：只看帧的模型
 
-有些模型能看图，但它的线路不接受视频文件。Octavo 对这类模型返回 `"video_frames": true`（同时 `input_modalities` 含 `"image"`），`octavoAccount.ts` 记上 `watchesFrames`。`read_media` 照 Codex 的做法在本机抽帧，`media/chat-video.ts` 把同样的帧改写成 Chat Completions 的 `image_url`，每帧前面是它的时间。这条线路不发送声音：工具结果会说明听不到音轨，音频文件直接报错。整个请求同样不超过 20,000,000 字节，放不下时从最早的视频开始换成说明。
+有些模型能看图，但它的线路不接受视频文件。Octavo 对这类模型返回 `"video_frames": true`（同时 `input_modalities` 含 `"image"`），`octavoAccount.ts` 记上 `watchesFrames`。`read_media` 照 Codex 的做法在本机抽帧，`media/chat-video.ts` 把同样的帧改写成 Chat Completions 的 `image_url`，每帧前面是它的时间。默认不发送声音：工具结果会说明听不到音轨，音频文件直接报错。Octavo 另外返回 `"audio_input": true` 时（记为 `hears`），音频文件和视频音轨作为 `input_audio` 发送，单个音频文件不超过 14 MB。整个请求同样不超过 20,000,000 字节：放不下时先去掉视频的音轨、保留画面，再从最早的附件开始换成说明。
 
 切换到没有原生媒体能力的模型时，`context` 钩子把标记换成一句说明，对所有 API 都有效。帧和整个文件是两种不同的附件，在这两类模型之间切换时，会请模型重新调用 `read_media`。
 

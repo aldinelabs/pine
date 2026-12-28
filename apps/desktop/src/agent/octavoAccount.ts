@@ -145,6 +145,8 @@ export type OctavoAccountModel = Model<"openai-completions"> & {
   watchesVideo?: boolean;
   /** Takes a video only as frames, which are images to it. */
   watchesFrames?: boolean;
+  /** Takes audio in a chat. */
+  hears?: boolean;
 };
 
 /** Whether it can be Octavo's default for chats, which is the first such model. */
@@ -202,6 +204,7 @@ function describeAccountModel(
     inputs.includes("image")
       ? { watchesFrames: true }
       : {}),
+    ...(entry.audio_input === true ? { hears: true } : {}),
     ...(isPineModelTier(entry.badge) ? { tier: entry.badge } : {}),
     ...(entry.specialized === true ? { specialized: true } : {}),
     ...noticesOf(entry),
