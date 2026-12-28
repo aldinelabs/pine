@@ -54,7 +54,7 @@ Most agent tools are made for programming. Pine is a desktop app for people who 
 
 1. Download the installer from [Releases](https://github.com/aldinelabs/pine/releases/latest) and install it with the [getting-started guide](https://docs.aldine.cn/en/pine/getting-started/).
 2. Connect a model. You can use both ways side by side:
-   - **[Octavo](https://docs.aldine.cn/en/pine/octavo/) (recommended)**: the official service for Pine. Sign in to an Aldine Account, and chat models, web search, image generation, and automatic approvals are ready. There is a free plan. Signing up takes an invitation code for now. See its models and plans on the [Octavo website](https://aldinelabs.com/en/octavo/).
+   - **[Octavo](https://docs.aldine.cn/en/pine/octavo/) (recommended)**: the official service for Pine. Sign in to an Aldine Account, and chat models, web search, image generation, and automatic approvals are ready. There is a free plan. See its models and plans on the [Octavo website](https://aldinelabs.com/en/octavo/).
    - **[Your own key or subscription](https://docs.aldine.cn/en/pine/connect-models/)**: Anthropic, OpenAI, Google, DeepSeek, OpenRouter, and others, or a custom endpoint. Requests go straight from your computer to the provider.
 3. Continue with [Using Pine](https://docs.aldine.cn/en/pine/using-pine/) to create your first project.
 

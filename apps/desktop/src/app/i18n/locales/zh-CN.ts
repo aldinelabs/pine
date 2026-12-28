@@ -217,7 +217,7 @@ export default {
       moveToAccount: {
         title: "Octavo 改为通过 Aldine 账户使用",
         description:
-          "Pine 不再支持用密钥连接 Octavo，你之前保存的密钥不会再被使用。登录 Aldine 账户后，就能继续使用 Octavo 的模型。注册新账户可能需要邀请码。",
+          "Pine 不再支持用密钥连接 Octavo，你之前保存的密钥不会再被使用。登录 Aldine 账户后，就能继续使用 Octavo 的模型。",
         details:
           "已有的对话都还在。原来通过密钥使用 Octavo 的对话会改用其他模型，继续前请先在模型菜单里确认。旧密钥仍保存在这台电脑上，可以在“设置 › Octavo”里删除。",
       },

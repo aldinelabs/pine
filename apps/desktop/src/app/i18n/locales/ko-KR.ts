@@ -229,7 +229,7 @@ export default {
       moveToAccount: {
         title: "이제 Octavo는 Aldine Account로 사용합니다",
         description:
-          "Pine은 더 이상 키로 Octavo에 연결하지 않으므로 저장된 키는 사용되지 않습니다. Aldine Account에 로그인하면 Octavo의 모델을 계속 사용할 수 있습니다. 새 계정을 만들려면 초대 코드가 필요할 수 있습니다.",
+          "Pine은 더 이상 키로 Octavo에 연결하지 않으므로 저장된 키는 사용되지 않습니다. Aldine Account에 로그인하면 Octavo의 모델을 계속 사용할 수 있습니다.",
         details:
           "기존 대화는 모두 그대로 있습니다. 키로 Octavo를 사용하던 대화는 다른 모델로 바뀌므로, 계속하기 전에 모델 메뉴에서 확인하세요. 이전 키는 이 컴퓨터에 남아 있으며 설정 › Octavo에서 삭제할 수 있습니다.",
       },
