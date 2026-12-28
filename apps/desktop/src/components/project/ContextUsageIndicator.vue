@@ -50,9 +50,8 @@ const isCompacting = ref(false);
 /** A menu separator's look: edge to edge across the popover's padding. */
 const DIVIDER_CLASS =
   "bg-border/50 -mx-1.5 my-1.5 data-[orientation=horizontal]:w-auto";
-/** Amber, as the hint about switching models. */
-const CACHE_BADGE_CLASS =
-  "bg-amber-500/15 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300";
+/** Peak prices and a lost cache cost more, but are no errors. */
+const WARNING_BADGE_CLASS = "bg-warning/10 text-warning dark:bg-warning/20";
 const isOpen = ref(false);
 /** The labels are short enough for a narrower popover. */
 const isCompactScript = computed(() => /^(zh|ja|ko)/.test(locale.value));
@@ -313,9 +312,9 @@ async function compactContext(): Promise<void> {
             <Badge
               v-if="isPeakTime"
               data-testid="context-usage-trigger-peak"
-              variant="destructive"
+              variant="secondary"
               class="-my-1 pt-[2.5px]"
-              :class="isCacheExpired ? '' : '-mr-[9px]'"
+              :class="[WARNING_BADGE_CLASS, isCacheExpired ? '' : '-mr-[9px]']"
             >
               {{ t("project.composer.contextUsage.peak") }}
             </Badge>
@@ -329,7 +328,7 @@ async function compactContext(): Promise<void> {
           data-testid="context-usage-trigger-cache"
           variant="secondary"
           class="-my-1 -mr-[9px]"
-          :class="CACHE_BADGE_CLASS"
+          :class="WARNING_BADGE_CLASS"
         >
           <DatabaseZapIcon
             data-slot="context-usage-cache-icon"
@@ -374,7 +373,7 @@ async function compactContext(): Promise<void> {
             data-testid="context-cache"
             variant="secondary"
             class="-my-1 pt-[2.5px]"
-            :class="CACHE_BADGE_CLASS"
+            :class="WARNING_BADGE_CLASS"
           >
             {{ t("project.composer.contextUsage.cacheExpired") }}
           </Badge>
@@ -470,8 +469,9 @@ async function compactContext(): Promise<void> {
             <Badge
               v-if="isPeakTime"
               data-testid="cost-peak"
-              variant="destructive"
+              variant="secondary"
               class="-my-1 pt-[2.5px]"
+              :class="WARNING_BADGE_CLASS"
             >
               {{ t("project.composer.contextUsage.peak") }}
             </Badge>
