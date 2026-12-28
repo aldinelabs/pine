@@ -3837,10 +3837,9 @@ export default {
     start: {
       title: "開始對話",
       description: "選好從哪裡開始，然後告訴 Pine 你想做什麼。",
-      folderTitle: "在資料夾中工作",
-      folderDescription:
-        "Pine 會讀取和修改你所選資料夾中的檔案，這個資料夾會成為一個專案。",
-      folderAction: "選擇資料夾",
+      projectTitle: "建立專案",
+      projectDescription: "讓 Pine 在你選擇的資料夾中工作。",
+      projectAction: "建立",
       chatTitle: "直接開始對話",
       chatDescription: "馬上提問或交代任務，之後也可以再選擇資料夾。",
       chatAction: "開始",

@@ -3832,10 +3832,9 @@ export default {
     start: {
       title: "开始对话",
       description: "选好从哪里开始，然后告诉 Pine 你想做什么。",
-      folderTitle: "在文件夹中工作",
-      folderDescription:
-        "Pine 会读取和修改你所选文件夹中的文件，这个文件夹会成为一个项目。",
-      folderAction: "选择文件夹",
+      projectTitle: "创建项目",
+      projectDescription: "让 Pine 在你选择的文件夹中工作。",
+      projectAction: "创建",
       chatTitle: "直接开始对话",
       chatDescription: "马上提问或交代任务，之后也可以再选择文件夹。",
       chatAction: "开始",

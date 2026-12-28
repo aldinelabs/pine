@@ -4004,10 +4004,9 @@ export default {
     start: {
       title: "대화 시작",
       description: "시작할 곳을 고른 다음 Pine에게 하고 싶은 일을 알려 주세요.",
-      folderTitle: "폴더에서 작업",
-      folderDescription:
-        "Pine이 선택한 폴더의 파일을 읽고 편집합니다. 이 폴더는 프로젝트가 됩니다.",
-      folderAction: "폴더 선택",
+      projectTitle: "프로젝트 만들기",
+      projectDescription: "선택한 폴더에서 Pine이 작업합니다.",
+      projectAction: "만들기",
       chatTitle: "폴더 없이 시작",
       chatDescription:
         "바로 질문하거나 작업을 맡기세요. 폴더는 나중에 선택할 수 있습니다.",

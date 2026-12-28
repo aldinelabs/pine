@@ -4014,10 +4014,9 @@ export default {
     start: {
       title: "Start a conversation",
       description: "Pick a place to begin, then tell Pine what you want done.",
-      folderTitle: "Work in a folder",
-      folderDescription:
-        "Pine reads and edits the files in the folder you choose, which becomes a project.",
-      folderAction: "Choose folder",
+      projectTitle: "Create a project",
+      projectDescription: "Let Pine work in the folders you choose.",
+      projectAction: "Create",
       chatTitle: "Start without a folder",
       chatDescription:
         "Ask a question or hand over a task right away. You can choose a folder later.",

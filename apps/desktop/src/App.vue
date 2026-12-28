@@ -14,9 +14,11 @@ import {
   useWindowTabShortcuts,
 } from "@/composables/useWindowTabShortcuts";
 import { useAppearanceStore } from "@/stores/appearance";
+import { useOnboardingStore } from "@/stores/onboarding";
 import { useProjectDisplayName } from "@/composables/useProjectDisplayName";
 import { useSessionStore } from "@/stores/session";
 import { useProjectStore } from "@/stores/project";
+import { DEFAULT_PINE_COLOR_THEME } from "@/shared/projects";
 
 const closeTabHandler = shallowRef<WindowTabCloseHandler | null>(null);
 provide(WINDOW_TAB_CLOSE_HANDLER_KEY, closeTabHandler);
@@ -25,6 +27,7 @@ useWindowTabShortcuts();
 const appearanceStore = useAppearanceStore();
 const sessionStore = useSessionStore();
 const projectStore = useProjectStore();
+const onboarding = useOnboardingStore();
 const { colorScheme, pineColorTheme } = storeToRefs(appearanceStore);
 const { activeSession } = storeToRefs(sessionStore);
 const { activeProject } = storeToRefs(projectStore);
@@ -41,7 +44,9 @@ watchEffect(() => {
 watch(
   () =>
     [
-      activeProject.value?.projectColorTheme,
+      onboarding.isNeutral
+        ? DEFAULT_PINE_COLOR_THEME
+        : activeProject.value?.projectColorTheme,
       pineColorTheme.value,
       colorScheme.value,
     ] as const,

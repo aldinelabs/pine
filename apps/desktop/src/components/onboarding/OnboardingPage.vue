@@ -11,6 +11,8 @@ import {
 } from "vue";
 import { useI18n } from "vue-i18n";
 import { handleError } from "@/app/errors/errorHandler";
+import aldineOnDark from "@/assets/aldine/aldine-horizontal-on-dark.svg";
+import aldineOnLight from "@/assets/aldine/aldine-horizontal-on-light.svg";
 import PineCharacter from "@/components/pine/PineCharacter.vue";
 import { PINE_LOGO_VIEW_BOX } from "@/components/pine/pineLogoPath";
 import ProjectSessionBackground from "@/components/project/ProjectSessionBackground.vue";
@@ -21,10 +23,7 @@ import { useDraftProjectOpener } from "@/composables/useDraftProjectOpener";
 import { isDesktopClient } from "@/lib/clientRuntime";
 import { holdSplashWhile } from "@/lib/splash";
 import type { PineApprovalMode } from "@/shared/agent";
-import {
-  TEMPORARY_WORKSPACE_PROJECT_ID,
-  type ProjectFolderInput,
-} from "@/shared/projects";
+import { TEMPORARY_WORKSPACE_PROJECT_ID } from "@/shared/projects";
 import {
   createDefaultPineUserProfile,
   normalizePineUserProfile,
@@ -35,7 +34,6 @@ import { useModelsStore } from "@/stores/models";
 import { useOctavoKeyNoticeStore } from "@/stores/octavoKeyNotice";
 import { useOctavoSetupStore } from "@/stores/octavoSetup";
 import { useOnboardingStore, type OnboardingStep } from "@/stores/onboarding";
-import { useProjectStore } from "@/stores/project";
 import { useUpdaterStore } from "@/stores/updater";
 import { useUserProfileStore } from "@/stores/userProfile";
 import OnboardingModelStep from "./OnboardingModelStep.vue";
@@ -59,7 +57,6 @@ const appearanceStore = useAppearanceStore();
 const keyNotice = useOctavoKeyNoticeStore();
 const isDesktop = isDesktopClient();
 const profileStore = useUserProfileStore();
-const projectStore = useProjectStore();
 const contentTabsStore = useContentTabsStore();
 const tabNavigation = useContentTabNavigation();
 const openForDraft = useDraftProjectOpener();
@@ -145,6 +142,7 @@ watch(
     if (shown) pageKey.value += 1;
     // Making way for a dialog, it is not done and just goes.
     store.isLeaving = !shown && wasShown === true && !store.isOpen;
+    if (shown || !store.isLeaving) store.isNeutral = shown;
     if (store.isLeaving) void leave();
   },
   { immediate: true, flush: "sync" },
@@ -155,11 +153,18 @@ async function leave(): Promise<void> {
   if (page.value)
     await playOnboardingExit(page.value, {
       withLogo: appearanceStore.startupAnimation,
+      // The window that comes through already has its own colour.
+      onFade: () => {
+        if (pageKey.value === key) store.isNeutral = false;
+      },
     });
-  if (pageKey.value === key) store.isLeaving = false;
+  if (pageKey.value !== key) return;
+  store.isNeutral = false;
+  store.isLeaving = false;
 }
 onBeforeUnmount(() => {
   store.isCovering = false;
+  store.isNeutral = false;
   store.isLeaving = false;
 });
 
@@ -366,40 +371,11 @@ async function land(projectId: string): Promise<void> {
   contentTabsStore.composerFocusTabId = tab.id;
 }
 
-async function startChat(): Promise<void> {
+async function startIn(projectId: string): Promise<void> {
   if (isOpening.value) return;
   isOpening.value = true;
   try {
-    await land(TEMPORARY_WORKSPACE_PROJECT_ID);
-  } finally {
-    isOpening.value = false;
-  }
-}
-
-async function startInFolder(folder: ProjectFolderInput): Promise<void> {
-  if (isOpening.value) return;
-  isOpening.value = true;
-  try {
-    const existing = projectStore.projects.find((project) =>
-      project.folders.some(
-        ({ id, path }) =>
-          id === project.defaultFolderId && path === folder.path,
-      ),
-    );
-    const project =
-      existing ??
-      (await projectStore.createProject({
-        name: folder.name,
-        defaultFolderId: folder.id,
-        folders: [{ ...folder, access: "read-write" }],
-      }));
-    await land(project.id);
-  } catch (error) {
-    handleError(error, {
-      id: "project.create",
-      title: t("errors.projectCreate.title"),
-      description: t("errors.projectCreate.description"),
-    });
+    await land(projectId);
   } finally {
     isOpening.value = false;
   }
@@ -442,6 +418,7 @@ async function startInFolder(folder: ProjectFolderInput): Promise<void> {
         />
         <div class="absolute inset-x-0 top-2/5 bottom-0 -z-10">
           <ProjectSessionBackground
+            spectrum
             :active="documentVisibility === 'visible'"
           />
         </div>
@@ -507,9 +484,9 @@ async function startInFolder(folder: ProjectFolderInput): Promise<void> {
                   />
                   <OnboardingStartStep
                     v-else
-                    :is-opening="isOpening"
-                    @folder="startInFolder"
-                    @chat="startChat"
+                    :disabled="isBusy"
+                    @project="startIn"
+                    @chat="startIn(TEMPORARY_WORKSPACE_PROJECT_ID)"
                   />
                 </div>
               </div>
@@ -578,6 +555,16 @@ async function startInFolder(folder: ProjectFolderInput): Promise<void> {
       >
         <path fill="currentColor" fill-rule="evenodd" />
       </svg>
+      <!-- As far above the logo as the welcome is below it. The files have
+           about a quarter of their height as clear space on either side. -->
+      <div
+        data-exit-maker
+        class="pointer-events-none absolute inset-x-0 bottom-1/2 mb-18 flex justify-center opacity-0"
+        aria-hidden="true"
+      >
+        <img :src="aldineOnLight" alt="" class="h-12 dark:hidden" />
+        <img :src="aldineOnDark" alt="" class="hidden h-12 dark:block" />
+      </div>
       <p
         data-exit-welcome
         class="pointer-events-none absolute inset-x-0 top-1/2 mt-20 text-center text-2xl font-semibold tracking-tight opacity-0"

@@ -2,6 +2,7 @@ import {
   playStartupLogo,
   startupLogoArgs,
 } from "@/components/pine/pineLogoFlight";
+import { STARTUP_LOGO } from "@/shared/startupAnimation";
 
 const PART_MS = 500;
 const EASE_IN_EXPO = "cubic-bezier(0.7, 0, 0.84, 0)";
@@ -9,11 +10,12 @@ const EASE_IN_EXPO = "cubic-bezier(0.7, 0, 0.84, 0)";
 const FADE_MS = 320;
 /** The plain page stands a moment before the logo comes. */
 const PLAIN_MS = 120;
-/** The welcome comes as the logo's halves close, and stays to be read. */
-const WELCOME_DELAY_MS = 450;
-const WELCOME_MS = 500;
-const WELCOME_HOLD_MS = 700;
-const EASE_OUT_EXPO = "cubic-bezier(0.16, 1, 0.3, 1)";
+/** How long all of it stays once the welcome is in. */
+const WELCOME_HOLD_MS = 500;
+/** The curve the logo's halves fly on, `1 - 2 ** (-10 * time)`. */
+const EASE_OUT_EXPO = `linear(${Array.from({ length: 41 }, (_, step) =>
+  step === 40 ? 1 : (1 - 2 ** (-step / 4)).toFixed(4),
+).join(", ")})`;
 const FADE_EASING = "cubic-bezier(0.4, 0, 0.2, 1)";
 
 const wait = (ms: number) =>
@@ -33,11 +35,12 @@ const ended = (animations: (Animation | undefined)[]) =>
 /**
  * The end of the first-run setup: its two sides leave, each its own way, and
  * the page they leave plain ends like Pine's startup. The logo comes together
- * on it with a welcome, if it is to, and it fades away. Undefined when nothing is to move.
+ * on it between Aldine's logo and a welcome, if it is to, and it fades away.
+ * Undefined when nothing is to move.
  */
 export function playOnboardingExit(
   page: HTMLElement,
-  { withLogo }: { withLogo: boolean },
+  { withLogo, onFade }: { withLogo: boolean; onFade?: () => void },
 ): Promise<void> | undefined {
   if (
     typeof page.animate !== "function" ||
@@ -52,6 +55,20 @@ export function playOnboardingExit(
         easing: EASE_IN_EXPO,
         fill: "forwards",
       });
+  // Like the logo's halves, and after them: there at once, then into place.
+  const arrive = (part: string, distance: number, turn: number) =>
+    page.querySelector(`[data-exit-${part}]`)?.animate(
+      [
+        { opacity: 1, transform: `translateY(${distance}px)` },
+        { opacity: 1, transform: "none" },
+      ],
+      {
+        delay: turn * STARTUP_LOGO.staggerMs,
+        duration: STARTUP_LOGO.flyMs,
+        easing: EASE_OUT_EXPO,
+        fill: "forwards",
+      },
+    );
   const play = async () => {
     await ended([leave("left", "-100%"), leave("right", "100%")]);
     if (withLogo) {
@@ -60,21 +77,14 @@ export function playOnboardingExit(
         startupLogoArgs(),
         page.querySelector<SVGPathElement>("[data-exit-logo] path"),
       );
-      page.querySelector("[data-exit-welcome]")?.animate(
-        [
-          { opacity: 0, transform: "translateY(8px)" },
-          { opacity: 1, transform: "none" },
-        ],
-        {
-          delay: WELCOME_DELAY_MS,
-          duration: WELCOME_MS,
-          easing: EASE_OUT_EXPO,
-          fill: "both",
-        },
+      arrive("maker", -STARTUP_LOGO.topDistance, 2);
+      arrive("welcome", STARTUP_LOGO.bottomDistance, 3);
+      await wait(
+        3 * STARTUP_LOGO.staggerMs + STARTUP_LOGO.flyMs + WELCOME_HOLD_MS,
       );
-      await wait(WELCOME_DELAY_MS + WELCOME_MS + WELCOME_HOLD_MS);
     }
     page.style.pointerEvents = "none";
+    onFade?.();
     page.animate([{ opacity: 1 }, { opacity: 0 }], {
       duration: FADE_MS,
       easing: FADE_EASING,

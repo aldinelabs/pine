@@ -4122,10 +4122,9 @@ export default {
       title: "Unterhaltung beginnen",
       description:
         "Wählen Sie einen Ausgangspunkt und sagen Sie Pine, was Sie vorhaben.",
-      folderTitle: "In einem Ordner arbeiten",
-      folderDescription:
-        "Pine liest und bearbeitet die Dateien im gewählten Ordner, der zu einem Projekt wird.",
-      folderAction: "Ordner wählen",
+      projectTitle: "Projekt erstellen",
+      projectDescription: "Pine arbeitet in den Ordnern, die Sie wählen.",
+      projectAction: "Erstellen",
       chatTitle: "Ohne Ordner beginnen",
       chatDescription:
         "Stellen Sie gleich eine Frage oder übergeben Sie eine Aufgabe. Einen Ordner können Sie später wählen.",

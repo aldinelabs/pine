@@ -46,6 +46,8 @@ export const useOnboardingStore = defineStore("onboarding", () => {
   const isCovering = ref(false);
   /** Closed, its page is still leaving the window. */
   const isLeaving = ref(false);
+  /** Until its page fades, the window has Pine's own colour, not a project's. */
+  const isNeutral = ref(false);
   /** It opened by itself rather than on request. */
   const isAutomatic = ref(false);
 
@@ -134,6 +136,7 @@ export const useOnboardingStore = defineStore("onboarding", () => {
     isAutomatic,
     isCovering,
     isLeaving,
+    isNeutral,
     isUndecided,
     isFirstRun,
     hasModel,

@@ -4089,10 +4089,9 @@ export default {
     start: {
       title: "Empieza una conversación",
       description: "Elige por dónde empezar y dile a Pine qué quieres hacer.",
-      folderTitle: "Trabajar en una carpeta",
-      folderDescription:
-        "Pine lee y edita los archivos de la carpeta que elijas, que se convierte en un proyecto.",
-      folderAction: "Elegir carpeta",
+      projectTitle: "Crear un proyecto",
+      projectDescription: "Pine trabaja en las carpetas que elijas.",
+      projectAction: "Crear",
       chatTitle: "Empezar sin carpeta",
       chatDescription:
         "Haz una pregunta o encarga una tarea ahora mismo. Puedes elegir una carpeta más adelante.",

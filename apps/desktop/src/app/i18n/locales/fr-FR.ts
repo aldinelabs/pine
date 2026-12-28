@@ -4115,10 +4115,10 @@ export default {
       title: "Commencez une conversation",
       description:
         "Choisissez un point de départ, puis dites à Pine ce que vous voulez faire.",
-      folderTitle: "Travailler dans un dossier",
-      folderDescription:
-        "Pine lit et modifie les fichiers du dossier choisi, qui devient un projet.",
-      folderAction: "Choisir un dossier",
+      projectTitle: "Créer un projet",
+      projectDescription:
+        "Pine travaille dans les dossiers que vous choisissez.",
+      projectAction: "Créer",
       chatTitle: "Commencer sans dossier",
       chatDescription:
         "Posez une question ou confiez une tâche tout de suite. Vous pourrez choisir un dossier plus tard.",

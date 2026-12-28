@@ -4059,10 +4059,9 @@ export default {
     start: {
       title: "会話を始める",
       description: "始める場所を選んで、やりたいことを Pine に伝えてください。",
-      folderTitle: "フォルダで作業する",
-      folderDescription:
-        "Pine は選んだフォルダのファイルを読み取り、編集します。フォルダはプロジェクトになります。",
-      folderAction: "フォルダを選択",
+      projectTitle: "プロジェクトを作成",
+      projectDescription: "選んだフォルダで Pine が作業します。",
+      projectAction: "作成",
       chatTitle: "フォルダなしで始める",
       chatDescription:
         "すぐに質問したり、作業を任せたりできます。フォルダは後からでも選べます。",

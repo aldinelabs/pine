@@ -15,6 +15,7 @@ import { useModelsStore } from "@/stores/models";
 import { useOctavoSetupStore } from "@/stores/octavoSetup";
 import { useOctavoKeyNoticeStore } from "@/stores/octavoKeyNotice";
 import { useOnboardingStore } from "@/stores/onboarding";
+import ProjectDialog from "@/components/project/ProjectDialog.vue";
 import { useProjectStore } from "@/stores/project";
 import { useUpdaterStore } from "@/stores/updater";
 import OctavoSetupDialog from "@/components/octavo/OctavoSetupDialog.vue";
@@ -91,9 +92,7 @@ const project = (id: string, path = "/tmp/x") =>
   }) as PineProject;
 
 const setUserProfile = vi.fn();
-const createProject = vi.fn();
 const openProject = vi.fn();
-const pickProjectFolders = vi.fn();
 const selectUtilityModel = vi.fn();
 const selectModel = vi.fn();
 const getModelPicks = vi.fn();
@@ -142,9 +141,7 @@ async function mountPage(
       getUserProfile: () =>
         Promise.resolve({ ...createDefaultPineUserProfile(), nickname: "Kim" }),
       setUserProfile,
-      createProject,
       openProject,
-      pickProjectFolders,
       selectUtilityModel,
       selectModel,
       getModelPicks,
@@ -181,7 +178,11 @@ async function mountPage(
   );
   mounted.push(wrapper);
   await flushPromises();
-  return { store: useOnboardingStore(), tabs: useContentTabsStore() };
+  return {
+    store: useOnboardingStore(),
+    tabs: useContentTabsStore(),
+    wrapper,
+  };
 }
 
 beforeEach(() => {
@@ -191,15 +192,11 @@ beforeEach(() => {
   getModelPicks.mockReset().mockResolvedValue({ utilityModel: OWN_TITLE });
   restoreModelPicks.mockReset().mockResolvedValue({ updated: true });
   setUserProfile.mockReset().mockResolvedValue({ updated: true });
-  createProject
-    .mockReset()
-    .mockResolvedValue({ project: project("p-new", folder.path) });
   openProject
     .mockReset()
     .mockImplementation(({ id }: { id: string }) =>
       Promise.resolve({ project: project(id) }),
     );
-  pickProjectFolders.mockReset().mockResolvedValue({ folders: [folder] });
 });
 afterEach(() => {
   for (const wrapper of mounted.splice(0)) wrapper.unmount();
@@ -293,47 +290,33 @@ describe("OnboardingPage", () => {
     expect(tabs.composerFocusTabId).toBe(draft.id);
   });
 
-  it("makes the chosen folder a project, and reuses the one it already is", async () => {
-    const { store, tabs } = await mountPage();
+  it("creates a project in its usual dialog and starts there", async () => {
+    const { store, tabs, wrapper } = await mountPage();
     store.step = "start";
     await flushPromises();
-    await click("onboarding-folder");
-    expect(createProject).toHaveBeenCalledWith({
-      name: "Reports",
-      defaultFolderId: "folder-1",
-      folders: [folder],
-    });
+    await click("onboarding-project");
+    const dialog = wrapper.getComponent(ProjectDialog);
+    expect(dialog.props("open")).toBe(true);
+    expect(store.isOpen).toBe(true);
+
+    dialog.vm.$emit("update:open", false);
+    await flushPromises();
+    expect(store.isOpen).toBe(true);
+
+    dialog.vm.$emit("saved", project("p-new", folder.path));
+    await flushPromises();
     expect(tabs.tabs.at(-1)?.projectId).toBe("p-new");
     expect(store.isOpen).toBe(false);
-
-    useProjectStore().projects = [project("p-old", folder.path)];
-    store.open();
-    store.step = "start";
-    await flushPromises();
-    await click("onboarding-folder");
-    expect(createProject).toHaveBeenCalledTimes(1);
-    expect(tabs.tabs.at(-1)?.projectId).toBe("p-old");
-  });
-
-  it("stays when the folder dialog is cancelled or the project fails", async () => {
-    const { store } = await mountPage();
-    store.step = "start";
-    await flushPromises();
-    pickProjectFolders.mockResolvedValueOnce({ folders: [] });
-    await click("onboarding-folder");
-    expect(createProject).not.toHaveBeenCalled();
-    createProject.mockRejectedValueOnce(new Error("no"));
-    await click("onboarding-folder");
-    expect(store.isOpen).toBe(true);
-    expect(byId("onboarding-folder")?.hasAttribute("disabled")).toBe(false);
   });
 
   it("connects a model in a dialog over the conversation when asked for that alone", async () => {
     const { store } = await mountPage();
     expect(store.isCovering).toBe(true);
+    expect(store.isNeutral).toBe(true);
     store.connectModel();
     await flushPromises();
     expect(byId("onboarding")).toBeNull();
+    expect(store.isNeutral).toBe(false);
     expect(store.isCovering).toBe(false);
     expect(byId("connect-model-close")?.textContent).toContain("Cancel");
     useModelsStore().catalog = OWN;
@@ -360,6 +343,7 @@ describe("OnboardingPage", () => {
     exit.play.mockReturnValueOnce(new Promise(() => undefined));
     await click("onboarding-continue");
     expect(store.isOpen).toBe(false);
+    expect(store.isNeutral).toBe(true);
     const buttons = document.querySelectorAll<HTMLButtonElement>(
       "[data-testid=onboarding] footer button",
     );

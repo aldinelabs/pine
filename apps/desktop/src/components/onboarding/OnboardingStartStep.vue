@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { FolderOpenIcon, MessageCircleIcon } from "@lucide/vue";
+import { ArrowRightIcon, FolderOpenIcon, MessageCircleIcon } from "@lucide/vue";
+import { ref } from "vue";
 import { useI18n } from "vue-i18n";
-import ProjectFolderPicker from "@/components/project/ProjectFolderPicker.vue";
+import ProjectDialog from "@/components/project/ProjectDialog.vue";
 import { Button } from "@/components/ui/button";
 import {
   Item,
@@ -12,18 +13,12 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
-import { Spinner } from "@/components/ui/spinner";
-import type { ProjectFolderInput } from "@/shared/projects";
-
-/** Where the first conversation begins: in a folder, or without one. */
-defineProps<{ isOpening: boolean }>();
-const emit = defineEmits<{ folder: [folder: ProjectFolderInput]; chat: [] }>();
+/** Where the first conversation begins: in a new project, or without one. */
+defineProps<{ disabled: boolean }>();
+const emit = defineEmits<{ project: [projectId: string]; chat: [] }>();
 
 const { t } = useI18n();
-
-function picked([folder]: ProjectFolderInput[]): void {
-  if (folder) emit("folder", folder);
-}
+const isCreateOpen = ref(false);
 </script>
 
 <template>
@@ -33,23 +28,21 @@ function picked([folder]: ProjectFolderInput[]): void {
         <FolderOpenIcon aria-hidden="true" />
       </ItemMedia>
       <ItemContent>
-        <ItemTitle>{{ t("onboarding.start.folderTitle") }}</ItemTitle>
-        <ItemDescription class="line-clamp-none">
-          {{ t("onboarding.start.folderDescription") }}
+        <ItemTitle>{{ t("onboarding.start.projectTitle") }}</ItemTitle>
+        <ItemDescription class="line-clamp-none text-pretty">
+          {{ t("onboarding.start.projectDescription") }}
         </ItemDescription>
       </ItemContent>
       <ItemActions class="max-sm:basis-full max-sm:justify-end">
-        <ProjectFolderPicker mode="default" @picked="picked">
-          <Button
-            data-testid="onboarding-folder"
-            type="button"
-            variant="outline"
-            :disabled="isOpening"
-          >
-            <Spinner v-if="isOpening" data-icon="inline-start" />
-            {{ t("onboarding.start.folderAction") }}
-          </Button>
-        </ProjectFolderPicker>
+        <Button
+          data-testid="onboarding-project"
+          type="button"
+          variant="outline"
+          :disabled="disabled"
+          @click="isCreateOpen = true"
+        >
+          {{ t("onboarding.start.projectAction") }}
+        </Button>
       </ItemActions>
     </Item>
     <Item variant="outline">
@@ -58,7 +51,7 @@ function picked([folder]: ProjectFolderInput[]): void {
       </ItemMedia>
       <ItemContent>
         <ItemTitle>{{ t("onboarding.start.chatTitle") }}</ItemTitle>
-        <ItemDescription class="line-clamp-none">
+        <ItemDescription class="line-clamp-none text-pretty">
           {{ t("onboarding.start.chatDescription") }}
         </ItemDescription>
       </ItemContent>
@@ -66,13 +59,17 @@ function picked([folder]: ProjectFolderInput[]): void {
         <Button
           data-testid="onboarding-chat"
           type="button"
-          variant="outline"
-          :disabled="isOpening"
+          :disabled="disabled"
           @click="emit('chat')"
         >
           {{ t("onboarding.start.chatAction") }}
+          <ArrowRightIcon data-icon="inline-end" />
         </Button>
       </ItemActions>
     </Item>
   </ItemGroup>
+  <ProjectDialog
+    v-model:open="isCreateOpen"
+    @saved="emit('project', $event.id)"
+  />
 </template>

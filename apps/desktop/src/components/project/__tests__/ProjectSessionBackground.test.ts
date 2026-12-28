@@ -2,6 +2,7 @@ import { mount } from "@vue/test-utils";
 import { createPinia } from "pinia";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
+import GradientASCII from "@/components/vue-bits/GradientASCII.vue";
 import PixelSnow from "@/components/vue-bits/PixelSnow.vue";
 import * as slowFrames from "@/lib/slowFrames";
 import ProjectSessionBackground from "../ProjectSessionBackground.vue";
@@ -35,6 +36,37 @@ describe("ProjectSessionBackground", () => {
     await wrapper.setProps({ active: false });
     expect(paused()).toBe(true);
     wrapper.unmount();
+  });
+
+  it("draws the whole spectrum side by side where asked to", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-15T12:00") });
+    const spectrum = [55, 355, 295, 260, 215].map(
+      (hue) => `oklch(0.6 0.1 ${hue})`,
+    );
+    const style = document.createElement("style");
+    style.textContent = `* { caret-color: red; ${spectrum
+      .map((color, index) => `--spectrum-${index + 1}: ${color};`)
+      .join(" ")} }`;
+    document.head.append(style);
+    const wrapper = mount(ProjectSessionBackground, {
+      attachTo: document.body,
+      props: { spectrum: true },
+      global: {
+        plugins: [createPinia()],
+        stubs: { GradientASCII: true, PixelSnow: true },
+      },
+    });
+    await nextTick();
+    expect(wrapper.getComponent(PixelSnow).props("colors")).toEqual(spectrum);
+    const gradients = wrapper
+      .getComponent(GradientASCII)
+      .props("colors") as string[][];
+    expect(gradients.map((gradient) => gradient.length)).toEqual([
+      4, 4, 4, 4, 4,
+    ]);
+    expect(new Set(gradients.map(([first]) => first)).size).toBe(5);
+    wrapper.unmount();
+    style.remove();
   });
 
   it("gives its canvases up in a tab left in the background", async () => {

@@ -8,8 +8,8 @@
 // Copyright (c) 2025 David Haz, MIT + Commons Clause: see
 // src/components/vue-bits/LICENSE.md.
 // From Vue Bits (https://vue-bits.dev). Pine draws it through
-// `requestSlowFrame` and ignores the pointer without `mouseInteraction`; put
-// that back after updating the file with the CLI.
+// `requestSlowFrame`, ignores the pointer without `mouseInteraction` and takes
+// `colors`; put that back after updating the file with the CLI.
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { cancelSlowFrame, requestSlowFrame } from '@/lib/slowFrames';
 
@@ -17,6 +17,8 @@ type PixelSnowVariant = 'snowflake' | 'square' | 'round';
 
 interface PixelSnowProps {
   color?: string;
+  /** Instead of `color`: up to five, from the left edge to the right. */
+  colors?: string[];
   variant?: PixelSnowVariant;
   density?: number;
   speed?: number;
@@ -40,7 +42,7 @@ interface PixelSnowProps {
 }
 
 type Settings = {
-  color: string;
+  colors: string[];
   variant: number;
   density: number;
   speed: number;
@@ -270,7 +272,8 @@ uniform sampler2D uGlowMap;
 uniform vec2 uResolution;
 uniform vec2 uGrid;
 uniform float uPixel;
-uniform vec3 uColor;
+uniform vec3 uColors[5];
+uniform int uCount;
 uniform float uBrightness;
 uniform float uGlow;
 uniform float uFade;
@@ -288,6 +291,9 @@ void main() {
   ivec2 cell = ivec2(floor(gl_FragCoord.xy / uPixel));
   vec4 snow = texelFetch(uSnow, clamp(cell, ivec2(0), ivec2(uGrid) - 1), 0);
   vec2 glow = texture(uGlowMap, gl_FragCoord.xy / (uGrid * uPixel)).rg;
+  float along = clamp(uv.x, 0.0, 1.0) * float(uCount - 1);
+  int left = int(floor(along));
+  vec3 tone = mix(uColors[left], uColors[min(left + 1, uCount - 1)], fract(along));
   float edge = uFade * 0.5;
   float mask = smootherstep(edge, uv.x) * smootherstep(edge, 1.0 - uv.x) * smootherstep(edge, uv.y) * smootherstep(edge, 1.0 - uv.y);
   mask *= uOpacity;
@@ -295,14 +301,14 @@ void main() {
   float core = clamp(snow.g * uBrightness, 0.0, 1.0);
   float halo = clamp(glow.r * uGlow * uBrightness, 0.0, 1.0);
   if (uLightMode > 0.5) {
-    vec3 tint = mix(uColor, vec3(1.0), clamp(core / max(body, 0.001), 0.0, 1.0) * 0.45);
+    vec3 tint = mix(tone, vec3(1.0), clamp(core / max(body, 0.001), 0.0, 1.0) * 0.45);
     float alpha = body * 0.95;
     vec4 color = vec4(tint * alpha, alpha);
     float soft = halo * 0.22 * (1.0 - alpha);
-    color += vec4(uColor * soft, soft);
+    color += vec4(tone * soft, soft);
     outColor = color * mask;
   } else {
-    vec3 color = uColor * (body * 0.82 + core * 0.18) + uColor * halo * 0.55;
+    vec3 color = tone * (body * 0.82 + core * 0.18) + tone * halo * 0.55;
     color = 1.0 - exp(-color * 1.6);
     color *= mask;
     outColor = vec4(color, max(color.r, max(color.g, color.b)));
@@ -412,7 +418,7 @@ let wakeHandler: (() => void) | null = null;
 let teardown: (() => void) | null = null;
 
 const settings = computed<Settings>(() => ({
-  color: String(P.color),
+  colors: P.colors?.length ? P.colors.slice(0, 5) : [String(P.color)],
   variant: Math.max(0, VARIANTS.indexOf(P.variant)),
   density: clamp(P.density, 0, 1),
   speed: P.speed,
@@ -781,7 +787,8 @@ onMounted(() => {
     gl.uniform2f(c.uResolution, canvas.width, canvas.height);
     gl.uniform2f(c.uGrid, snow.width, snow.height);
     gl.uniform1f(c.uPixel, view.pixel * view.ratio);
-    gl.uniform3fv(c.uColor, toRgb(s.color));
+    gl.uniform3fv(c['uColors[0]'], s.colors.flatMap(toRgb));
+    gl.uniform1i(c.uCount, s.colors.length);
     gl.uniform1f(c.uBrightness, s.brightness);
     gl.uniform1f(c.uGlow, s.glow);
     gl.uniform1f(c.uFade, s.fade);

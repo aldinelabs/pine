@@ -15,7 +15,7 @@ beforeEach(() => {
     configurable: true,
     value: animate,
   });
-  document.body.innerHTML = `<section><aside data-exit="left"></aside><div data-exit="right"></div><svg data-exit-logo><path /></svg><p data-exit-welcome></p></section>`;
+  document.body.innerHTML = `<section><aside data-exit="left"></aside><div data-exit="right"></div><svg data-exit-logo><path /></svg><div data-exit-maker></div><p data-exit-welcome></p></section>`;
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -27,8 +27,9 @@ const page = () => document.querySelector("section")!;
 const outline = () => document.querySelector("path")!.getAttribute("d");
 
 it("lets both sides leave, then the logo come together, then fades", async () => {
+  const onFade = vi.fn();
   const done = vi.fn();
-  void playOnboardingExit(page(), { withLogo: true })?.then(done);
+  void playOnboardingExit(page(), { withLogo: true, onFade })?.then(done);
   expect(animate).toHaveBeenCalledTimes(2);
   expect(outline()).toBeNull();
 
@@ -38,14 +39,16 @@ it("lets both sides leave, then the logo come together, then fades", async () =>
   endAnimations();
   await vi.advanceTimersByTimeAsync(300);
   expect(outline()).toMatch(/^M/);
-  expect(animate).toHaveBeenCalledTimes(3);
-  expect(animate.mock.contexts[2]).toBe(
+  expect(animate.mock.contexts.slice(2)).toEqual([
+    document.querySelector("[data-exit-maker]"),
     document.querySelector("[data-exit-welcome]"),
-  );
+  ]);
 
+  expect(onFade).not.toHaveBeenCalled();
   await vi.advanceTimersByTimeAsync(1_500);
-  expect(animate).toHaveBeenCalledTimes(4);
-  expect(animate.mock.contexts[3]).toBe(page());
+  expect(onFade).toHaveBeenCalledOnce();
+  expect(animate).toHaveBeenCalledTimes(5);
+  expect(animate.mock.contexts[4]).toBe(page());
   expect(done).not.toHaveBeenCalled();
   await vi.advanceTimersByTimeAsync(320);
   expect(done).toHaveBeenCalledOnce();
