@@ -1344,6 +1344,21 @@ export const useSessionStore = defineStore("session", () => {
     }
   }
 
+  /**
+   * A conversation can be continued here again, such as after it moved back
+   * from another device. What this window shows of it is read anew.
+   */
+  async function rejoin(projectId: string, sessionId: string): Promise<void> {
+    const state = sessionCache.get(sessionId);
+    if (!state?.historyLoaded) return;
+    const result = await window.pine.resumeSession({ projectId, sessionId });
+    const summary = upsertRecentSession(projectId, result.session);
+    state.summary = mergeSessionSummary(summary, state.summary ?? undefined);
+    modelsStore.setSessionSelection(sessionId, summary.modelSelection);
+    state.contextUsage = result.contextUsage ?? null;
+    await rereadMessages(sessionId);
+  }
+
   function mergeHistory(
     source: readonly PineTextMessage[],
     live: PineTranscriptMessage[],
@@ -2886,6 +2901,7 @@ export const useSessionStore = defineStore("session", () => {
     reset,
     respondApproval,
     respondQuestionnaire,
+    rejoin,
     resume,
     reviewingToolCallIds,
     rewrite,

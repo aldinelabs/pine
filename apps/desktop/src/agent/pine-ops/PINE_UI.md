@@ -905,8 +905,8 @@ From top to bottom:
      Octavo's default chat model.
    - Narrow composer (a phone, a split or narrow window): the footer
      compacts step by step instead of letting controls overlap. The "Cache
-     expired" badge shrinks to an amber database icon, then the approval
-     mode shows only its icon, then Context usage drops the session cost and its badges, the
+     expired" badge shrinks to an amber database icon, then the environment
+     and after it the approval mode show only their icons, then Context usage drops the session cost and its badges, the
      Model control drops the reasoning effort ("· High"), Context usage drops
      its percentage (leaving the ring), and at the narrowest the Model control
      shows only the provider icon and arrow. In between, the model name is
@@ -924,6 +924,40 @@ From top to bottom:
      (General settings), the first item of the approval mode menu, "How
      approval modes work", above a divider, opens the "Tool calls and
      approvals" guide.
+   - Environment: shown only when the user is signed in to an Aldine Account
+     and has another device with remote control on, or Pine Cloud. The approval
+     mode button then starts with where the conversation works ("This
+     device" and a laptop icon), and its menu has an Environment part above
+     Approval mode. Scrolling over the button and /mode only change the
+     approval mode. The Orchestrator and the quick composer have no
+     Environment part.
+     - In a new session it lists This device, the other devices and Pine
+       Cloud. One that is Offline is listed but cannot be picked. Picking
+       another opens that device's Pine in a window with the draft's text,
+       attachments and approval mode; the conversation begins there with
+       the first message. Without the project on that device the draft is
+       in No Project. Attachments that could not go along are named in a
+       message. In a browser other devices cannot be picked for a draft.
+     - Once the session has started it shows This device and "Move to…",
+       which opens the list of devices. A device that is Offline or does not
+       have the project cannot be picked. When the conversation cannot leave,
+       "Move to…" says why, with a button where one step helps: "Set up"
+       (the project does not sync with the cloud; opens Project settings),
+       "Sync now" (its files are not fully synced), "Stop" (a response is
+       running). Conversations in No Project cannot move, a sub-session moves
+       with its conversation, and the Orchestrator stays.
+     - "End background processes?" asks before running background processes
+       end, except in YOLO. API keys, unsent drafts, background processes
+       and automations do not move.
+     - From then on a card takes the composer's place on this device:
+       "Moving to {device}" with the progress and "Waiting for {device}",
+       both with Cancel move, then "This conversation continues on
+       {device}" with Move back and Open (not in a browser). The conversation
+       can be read but not continued or edited here. Move back needs the other
+       device online.
+     - When a moved conversation used a model this device does not have, the
+       Model control says Choose model, and nothing is sent until the user
+       picks one. What was approved on the other device is asked again.
    - Model menu: Favorites (when there are none, Octavo's models, or Recently
      used without those), above them "Current model" when the model in use is
      not among them, Browse all models…, and a Reasoning effort slider, from

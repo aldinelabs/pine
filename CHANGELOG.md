@@ -9,6 +9,11 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+### Added
+
+- **Choose the device a new conversation works on**: when you are signed in to an Aldine Account with other devices available, the approval mode menu in the composer also lists this device, your other devices and Pine Cloud. Pick one, and the text, attachments and approval mode you already set go along to that device's window.
+- **Move a conversation to another device**: once a project syncs with the cloud, "Move to…" in the same menu takes a conversation there with its history, attachments and sub-sessions. You can still read it on the device it left, which shows where it is now and lets you open that device or move the conversation back.
+
 ### Changed
 
 - **A busy model service is no longer an error right away**: while a model provider limits requests or fails for a moment and Pine tries again by itself, the conversation just says "The model service is busy. Retrying", which goes once it works. A red error appears only when every retry failed. Octavo's own message no longer speaks of "too many requests" either.

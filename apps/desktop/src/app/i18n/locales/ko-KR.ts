@@ -1148,6 +1148,83 @@ export default {
       continue: "계속",
     },
   },
+  environments: {
+    title: "작업 환경",
+    approvalMode: "승인 모드",
+    thisDevice: "이 기기",
+    cloud: "Pine 클라우드",
+    anotherDevice: "다른 기기",
+    available: "사용 가능",
+    checking: "확인 중…",
+    moveTo: "이동…",
+    moveDescription: "이 대화를 다른 기기에서 계속합니다.",
+    moveFailed: "대화를 이동할 수 없습니다",
+    opening: "{device}에서 여는 중…",
+    openFailed: "{device}에서 열 수 없습니다",
+    attachmentsLeft: "일부 첨부 파일이 이 기기에 남았습니다",
+    draftWithoutProject:
+      "이 프로젝트가 이 기기에 없어 초안을 ‘프로젝트 없음’에 두었습니다.",
+    syncFailed:
+      "프로젝트를 동기화하지 못했습니다. 연결을 확인하고 다시 시도하세요.",
+    cancelFailed: "이동을 취소할 수 없습니다",
+    tooLate: "{device}에서 이미 대화를 넘겨받았습니다.",
+    unavailable: {
+      offline: "오프라인",
+      "no-workspace": "그 기기에 이 프로젝트가 없습니다",
+      browser: "컴퓨터의 Pine 앱에서 선택하세요",
+    },
+    blockers: {
+      "no-sync": "먼저 이 프로젝트의 클라우드 동기화를 켜세요.",
+      "no-project": "‘프로젝트 없음’의 대화는 이동할 수 없습니다.",
+      "not-synced": "프로젝트 파일이 아직 모두 동기화되지 않았습니다.",
+      running: "현재 응답이 끝날 때까지 기다리세요.",
+      "sub-session": "하위 세션은 속한 대화와 함께 이동합니다.",
+      assistant: "지휘자는 이 기기에 남습니다.",
+    },
+    fixes: {
+      "set-up": "설정하기",
+      sync: "지금 동기화",
+      stop: "중지",
+    },
+    problems: {
+      "no-sync": "먼저 이 프로젝트의 클라우드 동기화를 켜세요.",
+      "not-synced":
+        "프로젝트 파일을 모두 동기화하지 못했습니다. 동기화가 끝난 뒤 다시 시도하세요.",
+      running: "현재 응답이 끝날 때까지 기다리세요.",
+      "sub-session": "하위 세션은 속한 대화와 함께 이동합니다.",
+      assistant: "지휘자는 이 기기에 남습니다.",
+      offline:
+        "{device}에 연결할 수 없습니다. 온라인 상태이고 Pine이 열려 있는지 확인하세요.",
+      "no-workspace": "먼저 이 프로젝트를 {device}에 추가하세요.",
+      browser: "컴퓨터의 Pine 앱에서 진행하세요.",
+      full: "클라우드 저장 공간이 가득 찼습니다. 공간을 확보한 뒤 다시 시도하세요.",
+      failed:
+        "문제가 발생했습니다. 대화는 여기에 그대로 있으니 나중에 다시 시도하세요.",
+      cancelled: "이동을 취소했습니다.",
+    },
+    tasks: {
+      title: "백그라운드 프로세스를 종료할까요?",
+      description:
+        "이 대화에서 백그라운드 프로세스가 아직 실행 중입니다. 함께 이동할 수 없어 종료됩니다.",
+      confirm: "종료하고 이동",
+    },
+    card: {
+      moving: "{device}(으)로 이동 중",
+      preparing: "대화를 준비하는 중…",
+      uploading: "업로드 중… {percent}%",
+      waiting: "{device}에서 넘겨받기를 기다리는 중",
+      waitingDescription:
+        "대화를 업로드했습니다. 그 기기가 넘겨받으면 거기서 계속됩니다.",
+      away: "이 대화는 {device}에서 계속됩니다",
+      awayDescription:
+        "여기서는 읽을 수 있습니다. 이 기기에서 계속하려면 다시 가져오세요.",
+      returning: "이 기기로 다시 가져오는 중",
+      returningDescription: "{device}에서 대화를 업로드하고 있습니다.",
+      cancel: "이동 취소",
+      moveBack: "다시 가져오기",
+      open: "열기",
+    },
+  },
   projects: {
     title: "프로젝트",
     temporaryWorkspace: "프로젝트 없음",

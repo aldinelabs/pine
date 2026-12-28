@@ -59,6 +59,7 @@ import { useWindowEdgeTransitionDelay } from "@/composables/useWindowEdgeTransit
 import { WINDOW_COMMANDS_KEY } from "@/composables/useSessionCommands";
 import { useWindowCommands } from "@/composables/useWindowCommands";
 import { useWorkbenchEvents } from "@/composables/useWorkbenchEvents";
+import { useDeviceOpening } from "@/composables/useDeviceOpening";
 import { useContentTabNavigation } from "@/composables/useContentTabNavigation";
 import type { PineAuthoringTarget } from "@/shared/sessionMutators";
 import { useWorkbenchStore } from "@/stores/workbench";
@@ -86,6 +87,7 @@ const sessionStore = useSessionStore();
 const contentTabsStore = useContentTabsStore();
 const onboarding = useOnboardingStore();
 const tabNavigation = useContentTabNavigation();
+const showDeviceOpening = useDeviceOpening();
 
 /** "Create with Pine": a new draft in the project with that authoring on. */
 function createWithPine(projectId: string, target: PineAuthoringTarget): void {
@@ -511,7 +513,7 @@ onMounted(async () => {
   void automations.start();
   // The startup splash covers the window until the projects are listed and
   // the window has taken its layout.
-  void holdSplashWhile(loadProjects());
+  void holdSplashWhile(loadProjects().then(showDeviceOpening));
   const releaseSplash = holdSplash();
   try {
     await window.pine?.setWindowLayout?.("project");

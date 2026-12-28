@@ -1156,6 +1156,83 @@ export default {
       continue: "Continue",
     },
   },
+  environments: {
+    title: "Environment",
+    approvalMode: "Approval mode",
+    thisDevice: "This device",
+    cloud: "Pine Cloud",
+    anotherDevice: "another device",
+    available: "Available",
+    checking: "Checking…",
+    moveTo: "Move to…",
+    moveDescription: "Continue this conversation on another device.",
+    moveFailed: "Couldn’t move the conversation",
+    opening: "Opening on {device}…",
+    openFailed: "Couldn’t open on {device}",
+    attachmentsLeft: "Some attachments stayed on this device",
+    draftWithoutProject:
+      "This project isn’t on this device, so the draft is in No Project.",
+    syncFailed:
+      "Couldn’t sync the project. Check your connection and try again.",
+    cancelFailed: "Couldn’t cancel the move",
+    tooLate: "{device} already has the conversation.",
+    unavailable: {
+      offline: "Offline",
+      "no-workspace": "This project isn’t on that device",
+      browser: "Use the Pine app on your computer to choose it",
+    },
+    blockers: {
+      "no-sync": "Sync this project with the cloud first.",
+      "no-project": "Conversations in No Project can’t move.",
+      "not-synced": "The project’s files aren’t fully synced yet.",
+      running: "Wait for the current response to finish.",
+      "sub-session": "A sub-session moves with the conversation it belongs to.",
+      assistant: "The Orchestrator stays on this device.",
+    },
+    fixes: {
+      "set-up": "Set up",
+      sync: "Sync now",
+      stop: "Stop",
+    },
+    problems: {
+      "no-sync": "Sync this project with the cloud first.",
+      "not-synced":
+        "The project’s files couldn’t be fully synced. Try again once they are.",
+      running: "Wait for the current response to finish.",
+      "sub-session": "A sub-session moves with the conversation it belongs to.",
+      assistant: "The Orchestrator stays on this device.",
+      offline:
+        "{device} can’t be reached. Make sure it’s online with Pine open.",
+      "no-workspace": "Add this project to {device} first.",
+      browser: "Use the Pine app on your computer for this.",
+      full: "Your cloud storage is full. Free up some space and try again.",
+      failed:
+        "Something went wrong. The conversation is still here; try again later.",
+      cancelled: "The move was canceled.",
+    },
+    tasks: {
+      title: "End background processes?",
+      description:
+        "This conversation still has background processes running. They can’t move along and will end.",
+      confirm: "End and move",
+    },
+    card: {
+      moving: "Moving to {device}",
+      preparing: "Preparing the conversation…",
+      uploading: "Uploading… {percent}%",
+      waiting: "Waiting for {device}",
+      waitingDescription:
+        "The conversation is uploaded. It continues there once that device picks it up.",
+      away: "This conversation continues on {device}",
+      awayDescription:
+        "You can read it here. Move it back to continue on this device.",
+      returning: "Moving back to this device",
+      returningDescription: "{device} is uploading the conversation.",
+      cancel: "Cancel move",
+      moveBack: "Move back",
+      open: "Open",
+    },
+  },
   projects: {
     title: "Projects",
     temporaryWorkspace: "No Project",
