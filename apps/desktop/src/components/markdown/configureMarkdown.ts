@@ -1,5 +1,6 @@
 import type { MarkdownIt } from "markstream-vue";
 import { resolveMarkdownImageSrc } from "@/lib/markdownImage";
+import { allowCjkEmphasis } from "./cjkEmphasis";
 
 interface InlineImageState {
   src: string;
@@ -25,6 +26,7 @@ export function configurePineMarkdown(md: MarkdownIt): MarkdownIt {
   md.core.ruler.disable("replacements");
   if (configured.has(md)) return md;
   configured.add(md);
+  allowCjkEmphasis(md);
 
   // The upstream image rule deliberately rejects file:// before our Vue
   // renderer sees it. Parse only that local form with the parser's CommonMark
