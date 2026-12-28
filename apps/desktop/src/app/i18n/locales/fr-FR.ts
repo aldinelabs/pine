@@ -100,12 +100,15 @@ export default {
       syncing: "Synchronisation",
     },
     problem: {
+      "key-untrusted": "Confirmez la clé",
       "cloud-deleted": "La copie du cloud a été supprimée",
       "many-deletions": "Suppression à confirmer",
       "folder-missing": "Dossier du projet introuvable",
       failed: "Problème de synchronisation",
     },
     problemDetail: {
+      "key-untrusted":
+        "La clé du compte n’est pas celle que cet appareil connaît. Pine n’envoie rien avant votre confirmation.",
       "cloud-deleted":
         "Elle a été supprimée sur un autre appareil. Les fichiers de cet appareil sont toujours là. Vous pouvez arrêter la synchronisation, puis la réactiver.",
       "many-deletions":
@@ -116,6 +119,10 @@ export default {
         "Pine réessaie automatiquement. Vos fichiers ne sont pas affectés.",
     },
     requestProblem: {
+      "key-untrusted":
+        "Confirmez d’abord la clé du compte dans Réglages › Synchronisation.",
+      unfinished:
+        "Le contenu du cloud est encore en cours de rechiffrement. Réessayez ensuite.",
       "signed-out": "Connectez-vous d’abord à Aldine Account.",
       offline:
         "Le service de synchronisation est injoignable. Vérifiez votre connexion et réessayez.",
@@ -128,6 +135,7 @@ export default {
       failed: "Cela n’a pas fonctionné. Réessayez dans un instant.",
     },
     details: {
+      review: "Examiner",
       title: "Synchronisation",
       description: "Ce qui demande votre attention et ce qui se synchronise.",
       quiet: "Tout est synchronisé",
@@ -855,7 +863,39 @@ export default {
       locks: "Moyens de déverrouillage",
       lockAdded: "Ajouté : {time}",
       thisDevice: "Cet appareil",
-      removeLock: "Retirer ce moyen de déverrouillage",
+      keyTitle: "Synchronisation arrêtée : votre confirmation est requise",
+      keyMissing:
+        "Cet appareil utilisait le mode privé, mais le service de synchronisation indique maintenant que votre compte n’a pas de clé.",
+      keyMissingMeaning:
+        "Continuez si vous avez vous-même effacé les données de synchronisation de votre compte. Sinon, ne continuez pas encore : le contenu du cloud a peut-être été supprimé, ou le service rencontre un problème.",
+      keyExposed:
+        "Votre compte utilisait le mode privé et possède maintenant une clé qu’Aldine peut aussi ouvrir.",
+      keyExposedMeaning:
+        "Continuez si vous avez recommencé la synchronisation sur un autre appareil. Sinon, ne continuez pas encore : quelqu’un s’est peut-être connecté à votre compte, ou le service rencontre un problème.",
+      keySafe:
+        "Pine n’envoie rien avant votre confirmation. Les fichiers et réglages de cet appareil sont toujours là.",
+      keyMine: "C’était moi…",
+      keyCheckAgain: "Vérifier à nouveau",
+      keyConfirmTitle: "Était-ce bien vous ?",
+      keyMissingConfirm:
+        "Cet appareil cessera de synchroniser ses réglages et tous les projets ; les fichiers restent. Vous pourrez réactiver la synchronisation, et Aldine conservera alors la clé. Activez ensuite le mode privé si vous seul devez pouvoir ouvrir vos données.",
+      keyExposedConfirm:
+        "Cet appareil continuera la synchronisation, et Aldine pourra ouvrir ce qu’il enverra désormais. Réactivez le mode privé si vous seul devez pouvoir ouvrir vos données.",
+      keyMissingAction: "Arrêter la synchronisation",
+      keyExposedAction: "Continuer la synchronisation",
+      keyMissingDone:
+        "La synchronisation est arrêtée. Vous pouvez la réactiver.",
+      keyExposedDone: "Confirmé",
+      removeDevice: "Retirer l’appareil",
+      removeDeviceIntro:
+        "Pine crée une nouvelle clé que l’appareil retiré ne reçoit pas, puis chiffre à nouveau le contenu du cloud et l’envoie. Avec beaucoup de données, cela prend un moment. Vos autres appareils restent déverrouillés.",
+      removeDeviceCode:
+        "Votre code de récupération actuel ne fonctionnera plus. L’étape suivante vous en donne un nouveau.",
+      removeDevicePasskeys:
+        "Les clés d’accès que vous avez ajoutées ne fonctionneront plus non plus.",
+      removeDeviceKeeps:
+        "L’appareil retiré garde les fichiers déjà téléchargés et reste connecté à votre compte.",
+      removeDeviceDone: "« {name} » a été retiré",
       removeLockTitle: "Retirer « {name} » ?",
       removeLockDescription:
         "Il ne pourra plus déverrouiller vos données. Un appareil déjà déverrouillé ne se verrouille pas aussitôt.",

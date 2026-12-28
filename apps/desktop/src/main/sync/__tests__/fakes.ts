@@ -237,6 +237,13 @@ export function fakeKeys(
         ),
       );
     },
+    // `twoDevices.test.ts` covers these with the real keys.
+    replaceKey: async () => {
+      throw new Error("Not in this double.");
+    },
+    trustService: async () => {
+      throw new Error("Not in this double.");
+    },
     unlockWithRecoveryCode: async (code) => {
       const state = await service.keys();
       if (!state?.locks.some(({ data }) => data === code)) return undefined;

@@ -98,12 +98,15 @@ export default {
       syncing: "同期中",
     },
     problem: {
+      "key-untrusted": "同期の確認が必要です",
       "cloud-deleted": "クラウドのコピーが削除されました",
       "many-deletions": "ファイル削除の確認",
       "folder-missing": "プロジェクトのフォルダが見つかりません",
       failed: "同期で問題が発生しました",
     },
     problemDetail: {
+      "key-untrusted":
+        "アカウントの鍵が、このデバイスが知っているものと異なります。確認するまで、Pine は何もアップロードしません。",
       "cloud-deleted":
         "別のデバイスで削除されました。このデバイスのファイルはすべて残っています。同期を停止してから、もう一度オンにできます。",
       "many-deletions":
@@ -113,6 +116,10 @@ export default {
       failed: "Pine が自動で再試行します。ファイルに影響はありません。",
     },
     requestProblem: {
+      "key-untrusted":
+        "先に「設定 › 同期」でアカウントの鍵を確認してください。",
+      unfinished:
+        "クラウドの内容をまだ暗号化し直しています。完了してからもう一度お試しください。",
       "signed-out": "先に Aldine Account にサインインしてください。",
       offline:
         "同期サービスに接続できません。接続を確認してもう一度お試しください。",
@@ -125,6 +132,7 @@ export default {
         "うまくいきませんでした。しばらくしてからもう一度お試しください。",
     },
     details: {
+      review: "確認する",
       title: "同期",
       description: "対応が必要なことと、進行中の同期です。",
       quiet: "すべて同期済みです",
@@ -854,7 +862,37 @@ export default {
       locks: "ロック解除の方法",
       lockAdded: "追加：{time}",
       thisDevice: "このデバイス",
-      removeLock: "この解除方法を削除",
+      keyTitle: "同期を停止しました。確認が必要です",
+      keyMissing:
+        "このデバイスではプライベートモードを使っていましたが、同期サービスはアカウントに鍵がないと答えています。",
+      keyMissingMeaning:
+        "アカウントの同期データを自分で消去した場合は続けられます。心当たりがなければ、まだ続けないでください。クラウドの内容が削除されたか、同期サービスに問題がある可能性があります。",
+      keyExposed:
+        "アカウントはプライベートモードでしたが、今は Aldine も開ける鍵に変わっています。",
+      keyExposedMeaning:
+        "別のデバイスで自分が同期を最初からやり直した場合は続けられます。心当たりがなければ、まだ続けないでください。誰かがアカウントにサインインしたか、同期サービスに問題がある可能性があります。",
+      keySafe:
+        "確認するまで、Pine は何もアップロードしません。このデバイスのファイルと設定はそのまま残っています。",
+      keyMine: "自分で行いました…",
+      keyCheckAgain: "もう一度確認",
+      keyConfirmTitle: "本当に自分で行いましたか？",
+      keyMissingConfirm:
+        "このデバイスは設定とすべてのプロジェクトの同期を停止します。ファイルは残ります。同期はあとで再びオンにでき、そのときの鍵は Aldine が保管します。自分だけが開けるようにするには、その後プライベートモードをオンにしてください。",
+      keyExposedConfirm:
+        "このデバイスは同期を続け、これからアップロードする内容は Aldine も開けます。自分だけが開けるようにするには、もう一度プライベートモードをオンにしてください。",
+      keyMissingAction: "同期を停止",
+      keyExposedAction: "同期を続ける",
+      keyMissingDone: "同期を停止しました。再びオンにできます。",
+      keyExposedDone: "確認しました",
+      removeDevice: "デバイスを削除",
+      removeDeviceIntro:
+        "Pine はそのデバイスに渡さない新しい鍵を作り、クラウドの内容を暗号化し直してアップロードします。データが多いと時間がかかります。ほかのデバイスはロック解除されたままです。",
+      removeDeviceCode:
+        "現在の復旧コードは使えなくなります。次の手順で新しいコードを表示します。",
+      removeDevicePasskeys: "追加済みのパスキーも使えなくなります。",
+      removeDeviceKeeps:
+        "すでにダウンロードしたファイルはそのデバイスに残り、アカウントにもサインインしたままです。",
+      removeDeviceDone: "「{name}」を削除しました",
       removeLockTitle: "「{name}」を削除しますか？",
       removeLockDescription:
         "今後この方法ではロックを解除できません。すでに解除済みのデバイスがすぐにロックされるわけではありません。",

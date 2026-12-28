@@ -15,7 +15,7 @@ Every release section here has a matching section in the Chinese changelog.
 - **One project on several devices**: Edit Project now has "Cloud sync". Before it starts, Pine shows how much will be uploaded, which files are not synced and why, and lets you sync any of them anyway. On another device, add the project from Settings › Sync and carry on. The file list marks files that are not synced or in conflict, and its right-click menu has "Always sync" and "Don't sync".
 - **You settle conflicts**: when a file was changed on two devices, both versions are kept. Pick one, keep both, or let the agent merge them.
 - **Sync status at a glance**: the line above your picture in the sidebar shows what matters most, such as a conflict, full storage or sync in progress, and opens the details.
-- **Private mode**: what you sync is encrypted before it is uploaded. With private mode on, under Settings › Sync, only your devices and your recovery code can open it, and Aldine cannot.
+- **Private mode**: what you sync is encrypted before it is uploaded. With private mode on, under Settings › Sync, only your devices and your recovery code can open it, and Aldine cannot. If you lose a device, remove it on the same page and Pine puts a new key and recovery code in place. If the key ever changes without you, Pine stops and asks before it uploads anything.
 
 ### Changed
 

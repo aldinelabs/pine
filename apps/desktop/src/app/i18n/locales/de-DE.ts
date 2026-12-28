@@ -99,12 +99,15 @@ export default {
       syncing: "Wird synchronisiert",
     },
     problem: {
+      "key-untrusted": "Bitte Schlüssel bestätigen",
       "cloud-deleted": "Cloud-Kopie wurde gelöscht",
       "many-deletions": "Löschen bestätigen",
       "folder-missing": "Projektordner nicht gefunden",
       failed: "Problem beim Synchronisieren",
     },
     problemDetail: {
+      "key-untrusted":
+        "Der Schlüssel des Kontos ist nicht der, den dieses Gerät kennt. Pine lädt nichts hoch, bis du bestätigst.",
       "cloud-deleted":
         "Sie wurde auf einem anderen Gerät gelöscht. Die Dateien auf diesem Gerät sind alle noch da. Du kannst die Synchronisierung beenden und später neu aktivieren.",
       "many-deletions":
@@ -115,6 +118,10 @@ export default {
         "Pine versucht es von selbst weiter. Deine Dateien sind nicht betroffen.",
     },
     requestProblem: {
+      "key-untrusted":
+        "Bestätige zuerst den Schlüssel des Kontos unter Einstellungen › Synchronisierung.",
+      unfinished:
+        "Die Inhalte in der Cloud werden noch neu verschlüsselt. Versuche es danach erneut.",
       "signed-out": "Melde dich zuerst bei Aldine Account an.",
       offline:
         "Der Synchronisierungsdienst ist nicht erreichbar. Prüfe die Verbindung und versuche es erneut.",
@@ -127,6 +134,7 @@ export default {
       failed: "Das hat nicht geklappt. Versuche es gleich noch einmal.",
     },
     details: {
+      review: "Prüfen",
       title: "Synchronisierung",
       description:
         "Was deine Aufmerksamkeit braucht und was gerade synchronisiert wird.",
@@ -864,7 +872,38 @@ export default {
       locks: "Wege zum Entsperren",
       lockAdded: "Hinzugefügt: {time}",
       thisDevice: "Dieses Gerät",
-      removeLock: "Diesen Weg zum Entsperren entfernen",
+      keyTitle: "Synchronisierung angehalten: Bestätigung nötig",
+      keyMissing:
+        "Dieses Gerät hat den privaten Modus verwendet, aber der Synchronisierungsdienst meldet jetzt, dass dein Konto keinen Schlüssel hat.",
+      keyMissingMeaning:
+        "Fahre fort, wenn du die Synchronisierungsdaten deines Kontos selbst gelöscht hast. Wenn nicht, fahre noch nicht fort: Die Inhalte in der Cloud wurden vielleicht gelöscht, oder mit dem Dienst stimmt etwas nicht.",
+      keyExposed:
+        "Dein Konto hat den privaten Modus verwendet und hat jetzt einen Schlüssel, den auch Aldine öffnen kann.",
+      keyExposedMeaning:
+        "Fahre fort, wenn du die Synchronisierung auf einem anderen Gerät neu begonnen hast. Wenn nicht, fahre noch nicht fort: Vielleicht hat sich jemand in deinem Konto angemeldet, oder mit dem Dienst stimmt etwas nicht.",
+      keySafe:
+        "Pine lädt nichts hoch, bis du bestätigst. Die Dateien und Einstellungen auf diesem Gerät sind alle noch da.",
+      keyMine: "Das war ich …",
+      keyCheckAgain: "Erneut prüfen",
+      keyConfirmTitle: "Warst das wirklich du?",
+      keyMissingConfirm:
+        "Dieses Gerät synchronisiert seine Einstellungen und alle Projekte nicht mehr; die Dateien bleiben. Du kannst die Synchronisierung später wieder einschalten, dann verwahrt Aldine den Schlüssel. Schalte danach den privaten Modus ein, wenn nur du deine Daten öffnen können sollst.",
+      keyExposedConfirm:
+        "Dieses Gerät synchronisiert weiter, und Aldine kann öffnen, was es ab jetzt hochlädt. Schalte den privaten Modus wieder ein, wenn nur du deine Daten öffnen können sollst.",
+      keyMissingAction: "Nicht mehr synchronisieren",
+      keyExposedAction: "Weiter synchronisieren",
+      keyMissingDone:
+        "Die Synchronisierung ist aus. Du kannst sie wieder einschalten.",
+      keyExposedDone: "Bestätigt",
+      removeDevice: "Gerät entfernen",
+      removeDeviceIntro:
+        "Pine erstellt einen neuen Schlüssel, den das entfernte Gerät nicht erhält, verschlüsselt die Inhalte in der Cloud neu und lädt sie hoch. Bei vielen Daten dauert das eine Weile. Deine anderen Geräte bleiben entsperrt.",
+      removeDeviceCode:
+        "Dein aktueller Wiederherstellungscode wird ungültig. Im nächsten Schritt bekommst du einen neuen.",
+      removeDevicePasskeys: "Auch hinzugefügte Passkeys werden ungültig.",
+      removeDeviceKeeps:
+        "Das entfernte Gerät behält bereits heruntergeladene Dateien und bleibt in deinem Konto angemeldet.",
+      removeDeviceDone: "„{name}“ wurde entfernt",
       removeLockTitle: "„{name}“ entfernen?",
       removeLockDescription:
         "Damit lassen sich deine Daten nicht mehr entsperren. Ein bereits entsperrtes Gerät wird nicht sofort gesperrt.",

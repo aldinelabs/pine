@@ -9,6 +9,8 @@ export interface IndicatorInput {
   /** Whether anything syncs on this device; if not, there is nothing to say. */
   isOn: boolean;
   isLocked: boolean;
+  /** The person has to say whether a changed account key is right. */
+  isUntrusted: boolean;
   /** Work has gone on long enough to be worth a line. */
   isBusy: boolean;
   hasSettingsProblem: boolean;
@@ -26,6 +28,8 @@ const isWorking = ({ phase }: ProjectSyncStatus) =>
 export function syncIndicator(input: IndicatorInput): SyncIndicator {
   const { projects } = input;
   if (!input.isOn) return { kind: "quiet" };
+  // Nothing else goes on until this is settled.
+  if (input.isUntrusted) return { kind: "error", message: "key-untrusted" };
   const conflicted = projects.find(({ conflicts }) => conflicts > 0);
   if (conflicted)
     return {

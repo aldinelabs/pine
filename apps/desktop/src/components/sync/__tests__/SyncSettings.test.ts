@@ -2,6 +2,7 @@ import { flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Switch } from "@/components/ui/switch";
 import PrivateModeDialog from "../PrivateModeDialog.vue";
+import SyncDetailsDialog from "../SyncDetailsDialog.vue";
 import SyncSettings from "../SyncSettings.vue";
 import { inBody, mountSync, syncStatus } from "./syncTesting";
 
@@ -102,7 +103,8 @@ describe("sync settings", () => {
     });
     await flushPromises();
     expect(wrapper.findAll('[data-testid="sync-lock"]')).toHaveLength(2);
-    expect(wrapper.find('[data-testid="sync-lock"] button').exists()).toBe(
+    // Neither this device nor the recovery code can be removed.
+    expect(wrapper.find('[data-testid="sync-remove-lock"]').exists()).toBe(
       false,
     );
     const request = wrapper.get('[data-testid="sync-unlock-request"]');
@@ -112,6 +114,107 @@ describe("sync settings", () => {
     expect(answerUnlock).toHaveBeenCalledWith({ id: "r1", code: "0987654321" });
     wrapper.unmount();
   });
+});
+
+describe("a key that is not trusted", () => {
+  it("says what happened and goes on only once confirmed", async () => {
+    const trustKey = vi.fn().mockResolvedValue({ ok: true });
+    const { wrapper } = mountSync(SyncSettings, {
+      status: syncStatus({ untrustedKey: "missing" }),
+      api: { trustKey },
+    });
+    await flushPromises();
+    const page = wrapper.get('[data-testid="sync-untrusted-key"]');
+    expect(page.text()).toContain("your account has no key");
+    // Nothing else can be started from here.
+    expect(wrapper.findComponent(Switch).exists()).toBe(false);
+    expect(wrapper.find('[data-testid="sync-privacy"]').exists()).toBe(false);
+    await wrapper.get('[data-testid="sync-trust-key"]').trigger("click");
+    await flushPromises();
+    expect(trustKey).not.toHaveBeenCalled();
+    inBody("sync-trust-key-confirm")?.click();
+    await flushPromises();
+    expect(trustKey).toHaveBeenCalledWith("missing");
+    wrapper.unmount();
+  });
+
+  it("explains a key that Aldine can open differently", async () => {
+    const { wrapper } = mountSync(SyncSettings, {
+      status: syncStatus({ untrustedKey: "exposed" }),
+    });
+    await flushPromises();
+    expect(wrapper.text()).toContain("a key that Aldine can open too");
+    await wrapper.get('[data-testid="sync-trust-key"]').trigger("click");
+    await flushPromises();
+    expect(document.body.textContent).toContain("goes on syncing");
+    wrapper.unmount();
+  });
+
+  it("leads from the sidebar's dialog to the settings", async () => {
+    const { store, wrapper } = mountSync(SyncDetailsDialog, {
+      status: syncStatus({
+        settingsEnabled: true,
+        untrustedKey: "exposed",
+        indicator: { kind: "error", message: "key-untrusted" },
+      }),
+    });
+    store.isDetailsOpen = true;
+    await flushPromises();
+    const dialog = inBody("sync-details");
+    expect(dialog?.textContent).toContain("Sync needs you");
+    expect(inBody("sync-problem")).toBeNull();
+    [...(dialog?.querySelectorAll("button") ?? [])]
+      .find((button) => button.textContent?.trim() === "Review")
+      ?.click();
+    expect(store.settingsRequests).toBe(1);
+    wrapper.unmount();
+  });
+});
+
+it("removes a device with a new recovery code typed back", async () => {
+  const removeDevice = vi.fn().mockResolvedValue({ ok: true });
+  const lock = (id: string, isThisDevice: boolean) => ({
+    id,
+    kind: "device",
+    name: id,
+    createdAt: 1,
+    isThisDevice,
+  });
+  const { wrapper } = mountSync(SyncSettings, {
+    status: syncStatus({ keyMode: "private" }),
+    api: {
+      removeDevice,
+      newRecoveryCode: vi.fn().mockResolvedValue("ABCD-EFGH"),
+      privacy: vi.fn().mockResolvedValue({
+        locks: [lock("own", true), lock("lost", false)],
+        requests: [],
+        isRefused: false,
+      }),
+    },
+  });
+  await flushPromises();
+  await wrapper.get('[data-testid="sync-remove-lock"]').trigger("click");
+  await flushPromises();
+  expect(inBody("private-mode")?.textContent).toContain(
+    "current recovery code stops working",
+  );
+  inBody("private-mode-continue")?.click();
+  await flushPromises();
+  inBody("private-mode-saved")?.click();
+  await flushPromises();
+  const input = document.querySelector<HTMLInputElement>("#private-mode-code")!;
+  input.value = "abcd efgh";
+  input.dispatchEvent(new Event("input"));
+  await flushPromises();
+  document
+    .querySelector("#private-mode-confirm")!
+    .dispatchEvent(new Event("submit", { cancelable: true }));
+  await flushPromises();
+  expect(removeDevice).toHaveBeenCalledWith({
+    lockId: "lost",
+    typed: "abcd efgh",
+  });
+  wrapper.unmount();
 });
 
 it("turns private mode on only with the code typed back", async () => {

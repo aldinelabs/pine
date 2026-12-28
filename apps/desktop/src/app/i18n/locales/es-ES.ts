@@ -99,12 +99,15 @@ export default {
       syncing: "Sincronizando",
     },
     problem: {
+      "key-untrusted": "Confirma la clave",
       "cloud-deleted": "Se eliminó la copia en la nube",
       "many-deletions": "Confirma la eliminación",
       "folder-missing": "No se encuentra la carpeta del proyecto",
       failed: "Hubo un problema al sincronizar",
     },
     problemDetail: {
+      "key-untrusted":
+        "La clave de la cuenta no es la que conoce este dispositivo. Pine no sube nada hasta que lo confirmes.",
       "cloud-deleted":
         "Se eliminó en otro dispositivo. Los archivos de este dispositivo siguen aquí. Puedes detener la sincronización y volver a activarla.",
       "many-deletions":
@@ -114,6 +117,10 @@ export default {
       failed: "Pine lo sigue intentando. Tus archivos no se ven afectados.",
     },
     requestProblem: {
+      "key-untrusted":
+        "Confirma primero la clave de la cuenta en Ajustes › Sincronización.",
+      unfinished:
+        "El contenido de la nube aún se está cifrando de nuevo. Inténtalo cuando termine.",
       "signed-out": "Inicia sesión primero en Aldine Account.",
       offline:
         "No se puede conectar con el servicio de sincronización. Revisa la conexión e inténtalo de nuevo.",
@@ -126,6 +133,7 @@ export default {
       failed: "No ha funcionado. Inténtalo de nuevo en un momento.",
     },
     details: {
+      review: "Revisar",
       title: "Sincronización",
       description:
         "Lo que necesita tu atención y lo que se está sincronizando.",
@@ -856,7 +864,39 @@ export default {
       locks: "Formas de desbloquear",
       lockAdded: "Añadido: {time}",
       thisDevice: "Este dispositivo",
-      removeLock: "Quitar esta forma de desbloquear",
+      keyTitle: "Sincronización detenida: necesita tu confirmación",
+      keyMissing:
+        "Este dispositivo usaba el modo privado, pero el servicio de sincronización dice ahora que tu cuenta no tiene ninguna clave.",
+      keyMissingMeaning:
+        "Continúa si has borrado tú los datos de sincronización de tu cuenta. Si no, no continúes todavía: puede que se haya eliminado el contenido de la nube o que algo falle en el servicio.",
+      keyExposed:
+        "Tu cuenta usaba el modo privado y ahora tiene una clave que Aldine también puede abrir.",
+      keyExposedMeaning:
+        "Continúa si has vuelto a empezar la sincronización en otro dispositivo. Si no, no continúes todavía: puede que alguien haya iniciado sesión en tu cuenta o que algo falle en el servicio.",
+      keySafe:
+        "Pine no sube nada hasta que lo confirmes. Los archivos y ajustes de este dispositivo siguen aquí.",
+      keyMine: "He sido yo…",
+      keyCheckAgain: "Comprobar de nuevo",
+      keyConfirmTitle: "¿Seguro que has sido tú?",
+      keyMissingConfirm:
+        "Este dispositivo dejará de sincronizar los ajustes y todos los proyectos; los archivos se conservan. Podrás volver a activar la sincronización, y entonces Aldine guardará la clave. Activa después el modo privado si solo tú debes poder abrir tus datos.",
+      keyExposedConfirm:
+        "Este dispositivo seguirá sincronizando, y Aldine podrá abrir lo que suba a partir de ahora. Vuelve a activar el modo privado si solo tú debes poder abrir tus datos.",
+      keyMissingAction: "Dejar de sincronizar",
+      keyExposedAction: "Seguir sincronizando",
+      keyMissingDone:
+        "La sincronización se ha detenido. Puedes volver a activarla.",
+      keyExposedDone: "Confirmado",
+      removeDevice: "Quitar dispositivo",
+      removeDeviceIntro:
+        "Pine crea una clave nueva que ese dispositivo no recibe, vuelve a cifrar el contenido de la nube y lo sube. Con muchos datos tarda un rato. Tus otros dispositivos siguen desbloqueados.",
+      removeDeviceCode:
+        "Tu código de recuperación actual dejará de funcionar. En el siguiente paso recibirás uno nuevo.",
+      removeDevicePasskeys:
+        "Las llaves de acceso que añadiste también dejarán de funcionar.",
+      removeDeviceKeeps:
+        "Los archivos que ya descargó siguen en ese dispositivo, y su sesión en tu cuenta sigue iniciada.",
+      removeDeviceDone: "Se ha quitado «{name}»",
       removeLockTitle: "¿Quitar «{name}»?",
       removeLockDescription:
         "Ya no podrá desbloquear tus datos. Un dispositivo ya desbloqueado no se bloquea de inmediato.",

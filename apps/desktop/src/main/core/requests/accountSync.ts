@@ -16,12 +16,14 @@ import {
   NEW_RECOVERY_CODE_CHANNEL,
   PREVIEW_WORKSPACE_SYNC_CHANNEL,
   REFRESH_ACCOUNT_SYNC_CHANNEL,
+  REMOVE_SYNC_DEVICE_CHANNEL,
   REMOVE_SYNC_LOCK_CHANNEL,
   REQUEST_SYNC_UNLOCK_CHANNEL,
   RESOLVE_SYNC_CONFLICT_CHANNEL,
   SET_SETTINGS_SYNC_CHANNEL,
   START_WORKSPACE_SYNC_CHANNEL,
   STOP_WORKSPACE_SYNC_CHANNEL,
+  TRUST_SYNC_KEY_CHANNEL,
   UNLOCK_SYNC_CHANNEL,
   type SyncResult,
 } from "../../../shared/accountSyncApi";
@@ -71,6 +73,8 @@ const MergeRequest = z.object({
   locale: z.enum(["en-US", "zh-CN"]),
 });
 const DeletionsRequest = z.object({ projectId: z.uuid(), allow: z.boolean() });
+const RemoveDeviceRequest = z.object({ lockId: Id, typed: Code });
+const UntrustedReason = z.enum(["missing", "exposed"]);
 const AnswerRequest = z.object({ id: Id, code: Code.nullable() });
 
 const UNAVAILABLE: AccountSyncStatus = {
@@ -197,5 +201,11 @@ export function registerAccountSyncRequests(core: PineCore): void {
   );
   core.handle(REMOVE_SYNC_LOCK_CHANNEL, async (_context, id: unknown) =>
     sync().removeLock(Id.parse(id)),
+  );
+  core.handle(REMOVE_SYNC_DEVICE_CHANNEL, async (_context, request: unknown) =>
+    sync().removeDevice(RemoveDeviceRequest.parse(request)),
+  );
+  core.handle(TRUST_SYNC_KEY_CHANNEL, async (_context, reason: unknown) =>
+    sync().trustKey(UntrustedReason.parse(reason)),
   );
 }

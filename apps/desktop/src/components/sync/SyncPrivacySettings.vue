@@ -61,6 +61,7 @@ const codes = ref<Record<string, string>>({});
 /** Kept after the dialog closes: its action closes it before the click runs. */
 const removing = ref<SyncLockView>();
 const isRemoveOpen = ref(false);
+const isRemoveDeviceOpen = ref(false);
 
 const LOCK_ICONS = {
   device: MonitorSmartphoneIcon,
@@ -104,7 +105,9 @@ async function answer(id: string, code: string | null): Promise<void> {
 
 function openRemove(lock: SyncLockView): void {
   removing.value = lock;
-  isRemoveOpen.value = true;
+  // A device keeps the key it has, so only a new key shuts it out.
+  if (lock.kind === "device") isRemoveDeviceOpen.value = true;
+  else isRemoveOpen.value = true;
 }
 
 async function remove(): Promise<void> {
@@ -293,13 +296,15 @@ async function remove(): Promise<void> {
                 }}
               </ItemDescription>
             </ItemContent>
-            <!-- A device keeps the key it has, so only a new key shuts it out. -->
-            <ItemActions v-if="lock.kind === 'passkey'">
+            <ItemActions v-if="lock.kind !== 'recovery' && !lock.isThisDevice">
               <Button
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                :aria-label="t('preferences.sync.removeLock')"
+                data-testid="sync-remove-lock"
+                :aria-label="
+                  t('preferences.sync.removeLockTitle', { name: lock.name })
+                "
                 :disabled="isBusy"
                 @click="openRemove(lock)"
               >
@@ -316,6 +321,13 @@ async function remove(): Promise<void> {
   </FieldGroup>
 
   <PrivateModeDialog v-model:open="isWizardOpen" />
+  <PrivateModeDialog
+    v-if="removing"
+    v-model:open="isRemoveDeviceOpen"
+    :removing="removing"
+    :has-passkeys="privacy?.locks.some(({ kind }) => kind === 'passkey')"
+    @done="load"
+  />
   <AlertDialog v-model:open="isRemoveOpen">
     <AlertDialogContent>
       <AlertDialogHeader>

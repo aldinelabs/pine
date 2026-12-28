@@ -51,6 +51,8 @@ import {
   GET_SYNC_PRIVACY_CHANNEL,
   NEW_RECOVERY_CODE_CHANNEL,
   MAKE_SYNC_PRIVATE_CHANNEL,
+  REMOVE_SYNC_DEVICE_CHANNEL,
+  TRUST_SYNC_KEY_CHANNEL,
   UNLOCK_SYNC_CHANNEL,
   REQUEST_SYNC_UNLOCK_CHANNEL,
   ANSWER_SYNC_UNLOCK_CHANNEL,
@@ -841,6 +843,9 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
         transport.invoke(CONFIRM_SYNC_DELETIONS_CHANNEL, request),
       privacy: () => transport.invoke(GET_SYNC_PRIVACY_CHANNEL),
       newRecoveryCode: () => transport.invoke(NEW_RECOVERY_CODE_CHANNEL),
+      removeDevice: (request) =>
+        transport.invoke(REMOVE_SYNC_DEVICE_CHANNEL, request),
+      trustKey: (reason) => transport.invoke(TRUST_SYNC_KEY_CHANNEL, reason),
       makePrivate: (typed) =>
         transport.invoke(MAKE_SYNC_PRIVATE_CHANNEL, typed),
       unlock: (recoveryCode) =>

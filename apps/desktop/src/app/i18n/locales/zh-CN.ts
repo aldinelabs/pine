@@ -95,12 +95,15 @@ export default {
       syncing: "正在同步",
     },
     problem: {
+      "key-untrusted": "同步需要你确认",
       "cloud-deleted": "云端副本已删除",
       "many-deletions": "删除文件前需要你确认",
       "folder-missing": "找不到项目文件夹",
       failed: "同步遇到问题",
     },
     problemDetail: {
+      "key-untrusted":
+        "账户的密钥和这台设备记得的不一样。在你确认之前，Pine 不会上传任何内容。",
       "cloud-deleted":
         "它在另一台设备上被删除了。这台设备上的文件都还在。你可以停止同步，之后再重新开启。",
       "many-deletions":
@@ -110,6 +113,8 @@ export default {
       failed: "Pine 会自动重试，你的文件没有受影响。",
     },
     requestProblem: {
+      "key-untrusted": "请先在“设置 › 同步”里确认账户的密钥。",
+      unfinished: "云端的内容还在重新加密，请等它完成后再试。",
       "signed-out": "请先登录 Aldine 账户。",
       offline: "连接不上同步服务，请检查网络后再试。",
       locked: "请先在“设置 › 同步”里解锁这台设备。",
@@ -119,6 +124,7 @@ export default {
       failed: "没有成功，请稍后再试。",
     },
     details: {
+      review: "查看",
       title: "同步",
       description: "需要你处理的事，以及正在进行的同步。",
       quiet: "一切都已同步",
@@ -779,7 +785,36 @@ export default {
       locks: "解锁方式",
       lockAdded: "添加于 {time}",
       thisDevice: "这台设备",
-      removeLock: "移除解锁方式",
+      keyTitle: "同步已停下，需要你确认",
+      keyMissing:
+        "这台设备开启过私密模式，但同步服务现在说，你的账户里没有密钥。",
+      keyMissingMeaning:
+        "如果是你清空了账户里的同步数据，可以继续。如果不是，请先不要继续：云端的内容可能已被删除，也可能是同步服务出了问题。",
+      keyExposed:
+        "你的账户原来使用私密模式，现在换成了一把 Aldine 也能打开的密钥。",
+      keyExposedMeaning:
+        "如果是你在另一台设备上重新开始了同步，可以继续。如果不是，请先不要继续：可能有人登录了你的账户，也可能是同步服务出了问题。",
+      keySafe:
+        "在你确认之前，Pine 不会上传任何内容。这台设备上的文件和设置都还在。",
+      keyMine: "是我做的…",
+      keyCheckAgain: "再检查一次",
+      keyConfirmTitle: "确定是你做的？",
+      keyMissingConfirm:
+        "这台设备会停止同步设置和所有项目，文件都会保留。之后可以重新开启同步，那时密钥由 Aldine 保管；想要只有你能打开，请再开启私密模式。",
+      keyExposedConfirm:
+        "这台设备会继续同步，之后上传的内容 Aldine 也能打开。想要只有你能打开，请再开启私密模式。",
+      keyMissingAction: "停止同步",
+      keyExposedAction: "继续同步",
+      keyMissingDone: "同步已停止，可以重新开启",
+      keyExposedDone: "已确认",
+      removeDevice: "移除设备",
+      removeDeviceIntro:
+        "Pine 会换一把新密钥，不再给那台设备，并把云端的内容重新加密上传。内容多时需要一些时间。你的其他设备不用重新解锁。",
+      removeDeviceCode: "现在的恢复码会失效，下一步会给你一个新的。",
+      removeDevicePasskeys: "已有的通行密钥也会失效。",
+      removeDeviceKeeps:
+        "它已经下载的文件仍在那台设备上，它也仍然登录着你的账户。",
+      removeDeviceDone: "已移除“{name}”",
       removeLockTitle: "移除“{name}”？",
       removeLockDescription: "以后不能再用它解锁。已经解锁的设备不会立即锁上。",
       remove: "移除",

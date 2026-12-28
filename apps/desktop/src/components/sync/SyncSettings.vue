@@ -39,6 +39,7 @@ import { useAccountSyncStore } from "@/stores/accountSync";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 import CloudWorkspaces from "./CloudWorkspaces.vue";
 import SyncPrivacySettings from "./SyncPrivacySettings.vue";
+import UntrustedKey from "./UntrustedKey.vue";
 
 /** The Sync page of the settings. */
 const { t } = useI18n();
@@ -150,6 +151,11 @@ function choose(keep: "account" | "device"): void {
         </Button>
       </ItemActions>
     </Item>
+
+    <UntrustedKey
+      v-else-if="sync.status?.untrustedKey"
+      :reason="sync.status.untrustedKey"
+    />
 
     <template v-else>
       <Field orientation="horizontal">

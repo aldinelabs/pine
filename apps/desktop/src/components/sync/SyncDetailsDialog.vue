@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { CloudCheckIcon, CloudOffIcon, LockIcon } from "@lucide/vue";
+import {
+  CloudCheckIcon,
+  CloudOffIcon,
+  LockIcon,
+  ShieldAlertIcon,
+} from "@lucide/vue";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import DialogScrollArea from "@/components/dialogs/DialogScrollArea.vue";
@@ -49,9 +54,12 @@ const projects = computed(() => {
     )
     .sort((left, right) => weight(left) - weight(right));
 });
+const isUntrusted = computed(() => sync.status?.untrustedKey !== undefined);
 const settingsProblem = computed(() => {
   const { indicator } = sync;
-  return indicator.kind === "error" && !indicator.projectId
+  return indicator.kind === "error" &&
+    !indicator.projectId &&
+    !isUntrusted.value
     ? indicator
     : undefined;
 });
@@ -66,7 +74,8 @@ const isQuiet = computed(
     !projects.value.length &&
     !settingsProblem.value &&
     !isFull.value &&
-    !isLocked.value,
+    !isLocked.value &&
+    !isUntrusted.value,
 );
 
 async function loadConflicts(projectId: string): Promise<void> {
@@ -159,6 +168,23 @@ watch(
                 {{ t("sync.details.fullDescription") }}
               </ItemDescription>
             </ItemContent>
+          </Item>
+
+          <Item v-if="isUntrusted" variant="muted" size="sm" role="status">
+            <ItemMedia variant="icon">
+              <ShieldAlertIcon class="text-amber-600 dark:text-amber-400" />
+            </ItemMedia>
+            <ItemContent class="min-w-56">
+              <ItemTitle>{{ t("sync.problem.key-untrusted") }}</ItemTitle>
+              <ItemDescription class="line-clamp-none">
+                {{ t("sync.problemDetail.key-untrusted") }}
+              </ItemDescription>
+            </ItemContent>
+            <ItemActions class="ml-auto">
+              <Button type="button" size="sm" @click="sync.openSettings()">
+                {{ t("sync.details.review") }}
+              </Button>
+            </ItemActions>
           </Item>
 
           <Item v-if="isLocked" variant="muted" size="sm" role="status">

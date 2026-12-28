@@ -4,6 +4,7 @@ import type {
   SyncService,
   UnlockRequest,
 } from "@pine/account-sync";
+import type { UntrustedKeyReason } from "../../shared/accountSync";
 import type { WorkspaceSync, WorkspaceSyncOptions } from "@pine/workspace-sync";
 
 /** The account key as this device has it; without a cipher it is locked. */
@@ -12,7 +13,17 @@ export interface OpenedKey {
   cipher?: AccountCipher;
 }
 
-/** Makes, opens and shares the account key. */
+/** The service offers a key that this device must not use unasked. */
+export class UntrustedKeyError extends Error {
+  constructor(readonly reason: UntrustedKeyReason) {
+    super(`The account key is not trusted: ${reason}.`);
+  }
+}
+
+/**
+ * Makes, opens and shares the account key. What returns a key rejects with
+ * an `UntrustedKeyError` where only the person can say whether it is right.
+ */
 export interface AccountKeys {
   /** Undefined while the account has no key. */
   load(): Promise<OpenedKey | undefined>;
@@ -21,6 +32,10 @@ export interface AccountKeys {
   newRecoveryCode(): Promise<string>;
   /** Replaces the key; only this device and the code open the new one. */
   makePrivate(recoveryCode: string): Promise<OpenedKey>;
+  /** Replaces a private key for every device but those with these locks. */
+  replaceKey(recoveryCode: string, withoutLocks: string[]): Promise<OpenedKey>;
+  /** Takes what the service offers, because the person said it is right. */
+  trustService(): Promise<OpenedKey | undefined>;
   /** Undefined when the code is wrong. */
   unlockWithRecoveryCode(code: string): Promise<OpenedKey | undefined>;
   requestUnlock(): Promise<{ id: string; code?: string }>;
