@@ -19,23 +19,29 @@ const { t } = useI18n();
 const commandCodeText = useCommandCodeText();
 const failureText = useOctavoFailureText();
 
-const message = computed(() =>
-  commandCodeText(failureText(props.error.message)),
-);
+/** Known errors in the app's language, also once retries ran out; others as written. */
+const message = computed(() => {
+  const { detail } = networkErrorDetail(props.error.message);
+  const text = commandCodeText(failureText(detail));
+  return text === detail ? props.error.message : text;
+});
+
+const isNetwork = computed(() => isNetworkError(props.error.message));
 
 const retryingText = computed(() => {
   const { attempt, maxAttempts } = props.error.retrying ?? {};
+  const kind = isNetwork.value ? "networkError" : "busyError";
   return attempt !== undefined && maxAttempts !== undefined
-    ? t("project.transcript.networkError.retryingCount", {
+    ? t(`project.transcript.${kind}.retryingCount`, {
         attempt,
         max: maxAttempts,
       })
-    : t("project.transcript.networkError.retrying");
+    : t(`project.transcript.${kind}.retrying`);
 });
 
 /** The connection stayed broken: what to do, then the words to report. */
 const networkFailure = computed(() => {
-  if (!isNetworkError(props.error.message)) return undefined;
+  if (!isNetwork.value) return undefined;
   const { detail, retries } = networkErrorDetail(props.error.message);
   return {
     text: retries
@@ -49,7 +55,8 @@ const networkFailure = computed(() => {
 <template>
   <Marker v-if="error.retrying" role="status" aria-live="polite">
     <MarkerIcon>
-      <WifiSyncIcon />
+      <WifiSyncIcon v-if="isNetwork" />
+      <RotateCwIcon v-else />
     </MarkerIcon>
     <MarkerContent class="shimmer">{{ retryingText }}</MarkerContent>
   </Marker>

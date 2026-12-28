@@ -393,7 +393,7 @@ export default {
         model_limit_reached:
           "El límite propio de este modelo de prueba está agotado. Los demás modelos siguen funcionando.",
         rate_limited:
-          "Octavo recibe demasiadas solicitudes ahora mismo. Inténtalo de nuevo en un momento.",
+          "Octavo está muy ocupado ahora mismo. Inténtalo de nuevo en un momento.",
         upstream_error:
           "El proveedor del modelo ha devuelto un error a Octavo. Inténtalo de nuevo.",
         unavailable:
@@ -2388,6 +2388,11 @@ export default {
       sendEditedMessage: "Enviar",
       error: "Error",
       stopped: "Detenido",
+      busyError: {
+        retrying: "El servicio del modelo está muy ocupado. Reintentando…",
+        retryingCount:
+          "El servicio del modelo está muy ocupado. Reintentando ({attempt} de {max})…",
+      },
       networkError: {
         retrying: "Problema de red. Reintentando…",
         retryingCount: "Problema de red. Reintentando ({attempt} de {max})…",

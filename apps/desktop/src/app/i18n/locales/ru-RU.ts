@@ -391,8 +391,7 @@ export default {
         usage_limit_reached: "Ваша квота Octavo исчерпана.",
         model_limit_reached:
           "Лимит этой тестовой модели исчерпан. Остальные модели работают.",
-        rate_limited:
-          "Сейчас в Octavo слишком много запросов. Попробуйте чуть позже.",
+        rate_limited: "Octavo сейчас перегружен. Попробуйте чуть позже.",
         upstream_error:
           "Провайдер модели вернул Octavo ошибку. Попробуйте ещё раз.",
         unavailable: "Octavo сейчас недоступен. Попробуйте чуть позже.",
@@ -2371,6 +2370,11 @@ export default {
       sendEditedMessage: "Отправить",
       error: "Ошибка",
       stopped: "Остановлено",
+      busyError: {
+        retrying: "Сервис модели перегружен. Повторяем попытку…",
+        retryingCount:
+          "Сервис модели перегружен. Повторяем попытку ({attempt} из {max})…",
+      },
       networkError: {
         retrying: "Проблема с сетью. Повторяем попытку…",
         retryingCount:

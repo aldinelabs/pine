@@ -54,3 +54,13 @@ it("says what to do once the connection stays broken", () => {
   expect(text).toContain("Connection error.: read ECONNRESET");
   expect(text).not.toContain("Retry failed");
 });
+
+it("says calmly that a busy service is asked again, then names it in red", () => {
+  const message = octavoFailureMessage({ problem: "rate_limited" });
+  const marker = show({ message, retrying: { attempt: 1, maxAttempts: 3 } });
+  expect(marker.text()).toBe("模型服务暂时繁忙，正在重试（第 1 次，共 3 次）…");
+  expect(marker.find(".text-destructive").exists()).toBe(false);
+  expect(textOf(`Retry failed after 3 attempts: ${message}`)).toContain(
+    "Octavo 暂时繁忙，请稍后重试。",
+  );
+});

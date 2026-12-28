@@ -7,12 +7,21 @@ import type { PineTranscriptMessage } from "@/stores/session";
 const NETWORK_ERROR =
   /\b(?:connection error|connect timeout|request timed out|network error|fetch failed|socket hang up|other side closed|premature close|UND_ERR_[A-Z_]+|ECONN(?:RESET|REFUSED|ABORTED)|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|EPIPE|ENETUNREACH|ENETDOWN|EHOSTUNREACH)\b/i;
 
+/** How providers and gateways word that they are busy or stumbled, much as Pi reads it before it tries again. */
+const BUSY_ERROR =
+  /overloaded|server.?busy|high demand|at capacity|rate.?limit|too many requests|temporarily unavailable|provider returned (?:an )?error|(?:server|internal).?error|(?<![a-z0-9])(?:429|50[0234]|52[045]|529)(?![a-z0-9])/i;
+
 /** Pi's words once it gives up, around the last error. */
 const RETRIES_EXHAUSTED = /^Retry failed after (\d+) attempts: /;
 
 /** The connection to the provider broke, as opposed to an answer it gave. */
 export function isNetworkError(message: string): boolean {
   return NETWORK_ERROR.test(message);
+}
+
+/** Pine tries again by itself, so while it does this is no error yet. */
+export function isPassingError(message: string): boolean {
+  return isNetworkError(message) || BUSY_ERROR.test(message);
 }
 
 /** What went wrong, and how often Pine tried again when the error says so. */
@@ -47,7 +56,7 @@ interface MessageFacts {
 function readFacts({ role, blocks }: PineTranscriptMessage): MessageFacts {
   const last = blocks.at(-1);
   return {
-    ...(last?.type === "error" && isNetworkError(last.error.message)
+    ...(last?.type === "error" && isPassingError(last.error.message)
       ? { error: last.error }
       : {}),
     counts:
@@ -59,14 +68,14 @@ function readFacts({ role, blocks }: PineTranscriptMessage): MessageFacts {
 }
 
 /**
- * Turns the broken connections of a transcript into what the user needs to
- * know: while the run goes on, that Pine tries again; once another attempt
+ * Turns the broken connections and busy providers of a transcript into what
+ * the user needs to know: while the run goes on, that Pine tries again; once another attempt
  * shows something, nothing; and an error only where the run ended on it. The
  * messages that stay the same keep their identity, and so do the results. The
  * store replaces a message object whenever it changes, so each is read once:
  * history costs nothing per update.
  */
-export function createNetworkErrorLayout() {
+export function createRetryLayout() {
   const known = new WeakMap<PineTranscriptMessage, MessageFacts>();
   function factsOf(message: PineTranscriptMessage): MessageFacts {
     let facts = known.get(message);

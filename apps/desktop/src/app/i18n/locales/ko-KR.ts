@@ -386,8 +386,7 @@ export default {
         usage_limit_reached: "Octavo 사용 한도를 모두 사용했습니다.",
         model_limit_reached:
           "이 테스트 모델의 한도를 모두 사용했습니다. 다른 모델은 계속 사용할 수 있습니다.",
-        rate_limited:
-          "지금 Octavo에 요청이 너무 많습니다. 잠시 후 다시 시도하세요.",
+        rate_limited: "지금 Octavo가 혼잡합니다. 잠시 후 다시 시도하세요.",
         upstream_error:
           "모델 제공자가 Octavo에 오류를 반환했습니다. 다시 시도하세요.",
         unavailable:
@@ -2339,6 +2338,11 @@ export default {
       sendEditedMessage: "보내기",
       error: "오류",
       stopped: "중지됨",
+      busyError: {
+        retrying: "모델 서비스가 혼잡하여 다시 시도하는 중…",
+        retryingCount:
+          "모델 서비스가 혼잡하여 다시 시도하는 중({max}회 중 {attempt}회)…",
+      },
       networkError: {
         retrying: "네트워크에 문제가 있어 다시 시도하는 중…",
         retryingCount:

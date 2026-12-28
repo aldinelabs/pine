@@ -9,6 +9,10 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+### Changed
+
+- **A busy model service is no longer an error right away**: while a model provider limits requests or fails for a moment and Pine tries again by itself, the conversation just says "The model service is busy. Retrying", which goes once it works. A red error appears only when every retry failed. Octavo's own message no longer speaks of "too many requests" either.
+
 ## [0.45.2] - 2026-12-28
 
 ### Changed

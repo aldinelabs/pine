@@ -670,7 +670,7 @@ describe("ProjectSessionView file drop", () => {
       blocks: [
         {
           type: "error" as const,
-          error: { message: "Overloaded", retryable: true as const },
+          error: { message: "400 bad request", retryable: true as const },
         },
       ],
     }));

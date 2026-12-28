@@ -388,8 +388,7 @@ export default {
         usage_limit_reached: "Your Octavo allowance is used up.",
         model_limit_reached:
           "This test model's own limit is used up. Other models still work.",
-        rate_limited:
-          "Octavo has too many requests right now. Try again in a moment.",
+        rate_limited: "Octavo is busy right now. Try again in a moment.",
         upstream_error:
           "The model provider returned an error to Octavo. Try again.",
         unavailable: "Octavo is unavailable right now. Try again shortly.",
@@ -2357,6 +2356,11 @@ export default {
       sendEditedMessage: "Send",
       error: "Error",
       stopped: "Stopped",
+      busyError: {
+        retrying: "The model service is busy. Retrying…",
+        retryingCount:
+          "The model service is busy. Retrying (attempt {attempt} of {max})…",
+      },
       networkError: {
         retrying: "Network problem. Retrying…",
         retryingCount:

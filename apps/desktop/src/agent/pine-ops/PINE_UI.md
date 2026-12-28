@@ -557,8 +557,11 @@ From top to bottom:
      and neither do errors in side chats. While Pine repeats a request whose
      connection broke, a plain marker in the usual color says "Network
      problem. Retrying (attempt 1 of 3)…"; it goes once the reply comes
-     through. Only when the retries run out does a red error say that the
-     connection was lost and to check the network, with the technical message
+     through. When the model provider or Octavo is busy or failed for a
+     moment, the marker says "The model service is busy. Retrying (attempt 1
+     of 3)…" instead; this does not mean that the user sent too much. Only
+     when the retries run out does a red error show what went wrong; for a
+     lost connection it says to check the network, with the technical message
      in small type below it. An error from Octavo through an
      Aldine Account says in the app's language what to do, such as that the
      allowance is used up and when it resets, or to sign in again in

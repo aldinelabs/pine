@@ -396,7 +396,7 @@ export default {
         model_limit_reached:
           "このテストモデルの上限に達しました。ほかのモデルは引き続き使えます。",
         rate_limited:
-          "Octavo へのリクエストが多すぎます。しばらくしてからもう一度お試しください。",
+          "Octavo は現在混み合っています。しばらくしてからもう一度お試しください。",
         upstream_error:
           "モデルプロバイダが Octavo にエラーを返しました。もう一度お試しください。",
         unavailable:
@@ -2368,6 +2368,11 @@ export default {
       sendEditedMessage: "送信",
       error: "エラー",
       stopped: "停止しました",
+      busyError: {
+        retrying: "モデルのサービスが混み合っています。再試行しています…",
+        retryingCount:
+          "モデルのサービスが混み合っています。再試行しています（{attempt}/{max} 回目）…",
+      },
       networkError: {
         retrying: "ネットワークに問題があります。再試行しています…",
         retryingCount:

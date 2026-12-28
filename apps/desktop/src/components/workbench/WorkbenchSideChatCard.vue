@@ -44,7 +44,7 @@ import {
 import { useSideChat } from "@/composables/useSideChat";
 import type { PineQuote } from "@/shared/quotes";
 import { SIDE_CHAT_PANEL, type WorkbenchPosition } from "@/shared/workbench";
-import { createNetworkErrorLayout, isNetworkError } from "@/lib/networkErrors";
+import { createRetryLayout, isPassingError } from "@/lib/networkErrors";
 import { useSessionStore } from "@/stores/session";
 import { useSideChatStore } from "@/stores/sideChat";
 import { useWorkbenchStore } from "@/stores/workbench";
@@ -64,19 +64,19 @@ const sideChats = useSideChatStore();
 const sideChat = useSideChat();
 const workbench = useWorkbenchStore();
 const chat = computed(() => sideChats.active(sessionStore.activeSession?.id));
-const layoutNetworkErrors = createNetworkErrorLayout();
+const layoutRetries = createRetryLayout();
 const messages = computed(() =>
-  layoutNetworkErrors(
+  layoutRetries(
     chat.value?.messages ?? [],
     chat.value?.isRunning ?? false,
     null,
   ),
 );
-/** A broken connection already shows where the reply ended. */
+/** An error that Pine tried to get past already shows where the reply ended. */
 const chatError = computed(() => {
   const error = chat.value?.error;
   const shown = messages.value.at(-1)?.blocks.at(-1)?.type === "error";
-  return error && isNetworkError(error) && shown ? undefined : error;
+  return error && isPassingError(error) && shown ? undefined : error;
 });
 const draft = ref("");
 const isSending = ref(false);

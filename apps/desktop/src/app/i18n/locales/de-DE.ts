@@ -397,7 +397,7 @@ export default {
         model_limit_reached:
           "Das eigene Limit dieses Testmodells ist aufgebraucht. Andere Modelle funktionieren weiterhin.",
         rate_limited:
-          "Octavo erhält gerade zu viele Anfragen. Versuche es gleich noch einmal.",
+          "Octavo ist gerade ausgelastet. Versuche es gleich noch einmal.",
         upstream_error:
           "Der Modellanbieter hat Octavo einen Fehler gemeldet. Versuche es erneut.",
         unavailable:
@@ -2407,6 +2407,11 @@ export default {
       sendEditedMessage: "Senden",
       error: "Fehler",
       stopped: "Gestoppt",
+      busyError: {
+        retrying: "Der Modelldienst ist ausgelastet. Neuer Versuch…",
+        retryingCount:
+          "Der Modelldienst ist ausgelastet. Neuer Versuch ({attempt} von {max})…",
+      },
       networkError: {
         retrying: "Netzwerkproblem. Neuer Versuch…",
         retryingCount: "Netzwerkproblem. Neuer Versuch ({attempt} von {max})…",

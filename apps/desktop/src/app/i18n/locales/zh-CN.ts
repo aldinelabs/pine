@@ -358,7 +358,7 @@ export default {
         already_subscribed: "此 Aldine 账户已有 Octavo 付费套餐。",
         usage_limit_reached: "你的 Octavo 用量已用完。",
         model_limit_reached: "这个测试模型的限额已用完，其他模型仍可使用。",
-        rate_limited: "当前发往 Octavo 的请求过多，请稍后重试。",
+        rate_limited: "Octavo 暂时繁忙，请稍后重试。",
         upstream_error: "模型提供商向 Octavo 返回了错误，请重试。",
         unavailable: "Octavo 暂时不可用，请稍后重试。",
       },
@@ -2215,6 +2215,11 @@ export default {
       sendEditedMessage: "发送",
       error: "错误",
       stopped: "已停止",
+      busyError: {
+        retrying: "模型服务暂时繁忙，正在重试…",
+        retryingCount:
+          "模型服务暂时繁忙，正在重试（第 {attempt} 次，共 {max} 次）…",
+      },
       networkError: {
         retrying: "遇到网络问题，正在重试…",
         retryingCount:

@@ -83,7 +83,7 @@ import {
   useSessionStore,
   type PineTranscriptMessage,
 } from "@/stores/session";
-import { createNetworkErrorLayout } from "@/lib/networkErrors";
+import { createRetryLayout } from "@/lib/networkErrors";
 import ProjectAwaitingResponseMarker from "./ProjectAwaitingResponseMarker.vue";
 import ProjectSessionBackground from "./ProjectSessionBackground.vue";
 import ProjectSessionComposer from "./ProjectSessionComposer.vue";
@@ -353,8 +353,8 @@ const renderStart = computed(() => {
     ? index
     : Math.max(0, messages.value.length - RENDER_WINDOW_KEEP);
 });
-/** A broken connection shows as an error only once Pine gives up. */
-const layoutNetworkErrors = createNetworkErrorLayout();
+/** A broken connection or busy provider shows as an error only once Pine gives up. */
+const layoutRetries = createRetryLayout();
 /**
  * The messages the transcript renders. A background tab, or any tab of a
  * hidden window, holds its last frame: stream updates for it only land in the
@@ -364,7 +364,7 @@ const renderedMessages = computed(
   (previous?: readonly PineTranscriptMessage[]) => {
     if (!isShown.value && previous) return previous;
     const start = renderStart.value;
-    return layoutNetworkErrors(
+    return layoutRetries(
       start > 0 ? messages.value.slice(start) : messages.value,
       isRunning.value,
       tabState.value?.runRetry ?? null,
