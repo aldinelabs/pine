@@ -11,6 +11,11 @@ type BranchEntry = ReturnType<
   AgentSession["sessionManager"]["getBranch"]
 >[number];
 
+/** Starts a run that takes up a turn cut off when Pine itself was stopped. */
+export const PINE_CUT_OFF_MESSAGE = "pine.cut-off";
+export const CUT_OFF_NOTICE =
+  "<pine_notice>\nPine was stopped and started again in the middle of this turn. Continue it from where it stopped. A tool call without a result may have run in part, so check what it changed before repeating it.\n</pine_notice>";
+
 /** Whether a message only started a retry and carries nothing for the model. */
 export function isRetryMessage(message: unknown): boolean {
   return (
@@ -35,6 +40,29 @@ export function failedResponseEntry(
     return entry.message.stopReason === "error" ? entry : undefined;
   }
   return undefined;
+}
+
+/**
+ * Whether the branch ends inside a turn: a request or a tool result nobody
+ * answered, or tool calls that were still running. Pi saves each message as it
+ * ends, so this is what a session looks like after its process was killed.
+ */
+export function isCutOff(branch: readonly BranchEntry[]): boolean {
+  for (let index = branch.length - 1; index >= 0; index -= 1) {
+    const entry = branch[index];
+    if (entry?.type === "custom_message" || entry?.type !== "message") {
+      if (
+        entry?.type === "custom_message" &&
+        entry.customType === PINE_CUT_OFF_MESSAGE
+      )
+        return true;
+      continue;
+    }
+    const { message } = entry;
+    if (message.role === "user" || message.role === "toolResult") return true;
+    if (message.role === "assistant") return message.stopReason === "toolUse";
+  }
+  return false;
 }
 
 /**

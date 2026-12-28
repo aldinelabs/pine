@@ -45,6 +45,7 @@ import {
   PROJECT_FILES_CHANGED_CHANNEL,
 } from "../../shared/projectFiles";
 import {
+  OPEN_PROJECT_CHANNEL,
   TEMPORARY_WORKSPACE_PROJECT_ID,
   PROJECT_ATTACHMENTS_DIRECTORY,
   PROJECTS_DIRECTORY,
@@ -83,6 +84,8 @@ import { OctavoContentService } from "../octavoContent";
 import { RETIRED_OCTAVO_PROVIDER_ID } from "../../shared/octavo";
 import { octavoPlanFacts } from "../../shared/octavoContent";
 import { ALDINE_ACCOUNT_CHANGED_CHANNEL } from "../../shared/aldineAccount";
+import { createPineSync } from "../sync/pineSync";
+import type { AccountSync } from "../sync/accountSync";
 import { WebAccessStore } from "../webAccess";
 import { WebApplication } from "../webApplication";
 import { DeviceDirectory } from "@pine/rc-protocol";
@@ -100,7 +103,7 @@ import {
 } from "./sessionLiveOutput";
 import { WeChatBridge } from "../wechat/bridge";
 import { WorkbenchStateRequests } from "../workbenchStateRequests";
-import type { PineHost } from "./host";
+import type { PineActivity, PineHost } from "./host";
 import { LibraryChangeThrottle } from "./libraryChangeThrottle";
 import {
   PROJECT_ID_PATTERN,
@@ -204,6 +207,8 @@ export class PineCore {
   readonly assistant: AssistantService;
   /** Undefined while Pine knows no account service; see `aldineAccountConfig`. */
   readonly account: AldineAccount | undefined;
+  /** Undefined where no sync service is set up; see `createSyncParts`. */
+  accountSync: AccountSync | undefined;
   /** Comes with `account`. */
   readonly octavoContent: OctavoContentService | undefined;
   readonly presentedFiles = new PresentedFileRegistry();
@@ -293,7 +298,18 @@ export class PineCore {
       );
       await core.account.load();
       await core.followAccount(core.account.isSignedIn, true);
-    }
+      core.accountSync = await createPineSync(core, core.account, remoteStore);
+      // Whatever sync meets, Pine opens without it.
+      void core.accountSync
+        ?.start()
+        .catch((error: unknown) =>
+          console.error("Account sync failed to start.", error),
+        );
+    } else if (host.octavoAccess)
+      await core.agentHost.setOctavoAccount({
+        octavoUrl: host.octavoAccess.octavoUrl,
+        isRestored: true,
+      });
     // Before anything can continue a conversation that is not here.
     await core.sessionMoves.load();
     core.sessionMoves.start();
@@ -404,6 +420,7 @@ export class PineCore {
         onSignedInChange: (signedIn) => {
           this.remote.accountChanged();
           this.deviceLinks?.accountChanged();
+          void this.accountSync?.accountChanged();
           return this.followAccount(signedIn);
         },
         onSigningOut: () => this.accountDevices?.leave() ?? Promise.resolve(),
@@ -426,6 +443,8 @@ export class PineCore {
         account.accessToken(rejected),
       );
     }
+    if (!this.account && host.octavoAccess)
+      this.agentHost.provideAccessTokens(host.octavoAccess.accessToken);
     this.repository = new ProjectRepository(this.projectsRoot);
     this.usage = new UsageReportService({
       cacheFile: path.join(host.dataDirectory, "usage-cache.json"),
@@ -625,6 +644,7 @@ export class PineCore {
       pageOrigin: process.env.PINE_RC_PAGE_ORIGIN || DEFAULT_PAGE_ORIGIN,
       hostName,
       ...(this.accountDevices ? { account: this.accountDevices } : {}),
+      asksNothing: () => this.runtimes.hasLiveSessionIn("YOLO"),
       onRequests: () => {
         const requests = this.remote.requests.list();
         host.deviceLinkRequestsChanged?.(requests);
@@ -891,7 +911,10 @@ export class PineCore {
   ): void {
     this.host.libraryChanged(change, sourceClientId);
     this.web.libraryChanged(change);
-    if (change === "projects") void this.automations.projectsChanged();
+    if (change === "projects") {
+      void this.automations.projectsChanged();
+      void this.accountSync?.projectsChanged();
+    }
   }
 
   /** Closes the tabs of deleted sessions in every interface. */
@@ -1017,6 +1040,42 @@ export class PineCore {
     void this.runtimes.dispose(clientId);
   }
 
+  /** What is under way, for whoever decides when this Pine may stop. */
+  activity(): PineActivity {
+    const sessions = (ids: Iterable<string>) =>
+      [...ids].flatMap((sessionId) => {
+        const projectId = this.runtimes.projectOfLiveSession(sessionId)?.id;
+        return projectId ? [{ sessionId, projectId }] : [];
+      });
+    const running = sessions(this.runningSessions);
+    const automations = this.automations.activity();
+    return {
+      running,
+      waiting: running.filter(({ sessionId }) =>
+        this.runtimes.hasPendingApproval(sessionId),
+      ).length,
+      tasks: this.sessionsWithRunningTasks.size,
+      automations: automations.running,
+      ...(automations.nextRunAt ? { nextRunAt: automations.nextRunAt } : {}),
+    };
+  }
+
+  /** Takes up a turn that ended with Pine's process, as a browser would. */
+  async continueCutOff(projectId: string, sessionId: string): Promise<void> {
+    if (await this.assistant.isConversation(sessionId, projectId)) return;
+    if (!this.runtimes.isOpen(WEB_CLIENT_ID, projectId))
+      await this.router.invoke(
+        OPEN_PROJECT_CHANNEL,
+        { clientId: WEB_CLIENT_ID, source: "web" },
+        { id: projectId },
+      );
+    await this.runtimes.retry(
+      WEB_CLIENT_ID,
+      { projectId, sessionId },
+      { focus: false },
+    );
+  }
+
   /** Sessions still running or holding a running background task. */
   runningWorkCount(): number {
     return new Set([...this.runningSessions, ...this.sessionsWithRunningTasks])
@@ -1130,6 +1189,7 @@ export class PineCore {
       settledWithin(remaining, [
         this.stopWeb(),
         this.account?.settled() ?? Promise.resolve(),
+        this.accountSync?.stop() ?? Promise.resolve(),
       ]),
     ]);
   }
@@ -1143,6 +1203,7 @@ export class PineCore {
     this.remote.dispose();
     this.tellWeChat((wechat) => wechat.dispose());
     void this.automations.stop();
+    void this.accountSync?.stop();
     void this.stopWeb();
     this.projectFileWatchers?.dispose();
     this.filePreviewWatchers.dispose();

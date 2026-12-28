@@ -30,6 +30,13 @@ export interface AccountDeviceView extends AccountDevice {
   isOnline: boolean;
 }
 
+/**
+ * Why this device does not trust the key the service offers, after it had a
+ * private one. `missing`: the service says there is none. `exposed`: it has
+ * one that the service can read.
+ */
+export type UntrustedKeyReason = "missing" | "exposed";
+
 export interface AccountSyncStatus {
   isAvailable: boolean;
   /** Whether settings follow the account on this device. */
@@ -37,6 +44,8 @@ export interface AccountSyncStatus {
   settingsSyncedAt?: number;
   keyMode?: KeyMode;
   isLocked: boolean;
+  /** Nothing is uploaded until the person says that this is right. */
+  untrustedKey?: UntrustedKeyReason;
   usage?: StorageUsage;
   projects: ProjectSyncStatus[];
   indicator: SyncIndicator;

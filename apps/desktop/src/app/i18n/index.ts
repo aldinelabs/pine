@@ -9,6 +9,7 @@ import jaJP from "./locales/ja-JP";
 import zhCN from "./locales/zh-CN";
 import zhTW from "./locales/zh-TW";
 import { preferenceStorage } from "@/lib/preferenceStorage";
+import { SYNCED_UI_PREFERENCE_KEYS } from "@/shared/preferenceStorage";
 
 export const APP_LOCALES = [
   "zh-CN",
@@ -34,7 +35,7 @@ export const APP_LOCALE_NAMES: Record<AppLocale, string> = {
   "ko-KR": "한국어",
   "ru-RU": "Русский",
 };
-export const APP_LOCALE_STORAGE_KEY = "pine.locale";
+export const APP_LOCALE_STORAGE_KEY = SYNCED_UI_PREFERENCE_KEYS.locale;
 
 export type AppLocale = (typeof APP_LOCALES)[number];
 

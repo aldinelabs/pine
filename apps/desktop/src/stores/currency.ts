@@ -1,6 +1,9 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
-import { preferenceStorage } from "@/lib/preferenceStorage";
+import {
+  preferenceStorage,
+  subscribePreference,
+} from "@/lib/preferenceStorage";
 import { CURRENCY_PREFERENCE_KEY } from "@/shared/preferenceStorage";
 import {
   PINE_CURRENCIES,
@@ -32,6 +35,9 @@ function readPreference(): CurrencyPreference {
  */
 export const useCurrencyStore = defineStore("currency", () => {
   const preference = ref<CurrencyPreference>(readPreference());
+  subscribePreference(CURRENCY_STORAGE_KEY, (value) => {
+    preference.value = isPineCurrency(value) ? value : "auto";
+  });
   const rates = ref<PineExchangeRates | null>(null);
   const systemRegion = ref<string | null>(null);
   let loadPromise: Promise<void> | null = null;

@@ -1,11 +1,14 @@
 import {
   GatherWatch,
+  LinkError,
   SignalingRoom,
   createOffer,
+  refusal,
   wantedCandidate,
   verifyAnswer,
   type IceServer,
   type Identity,
+  type LinkFailure,
   type OfferEnvelope,
 } from "@pine/rc-protocol";
 import { TunnelClient } from "./tunnelClient";
@@ -19,27 +22,7 @@ const PING_TIMEOUT_MS = 45_000;
 const BUFFER_HIGH = 1024 * 1024;
 const BUFFER_LOW = 256 * 1024;
 
-export type LinkFailure =
-  /** The signaling service could not be reached. */
-  | "network"
-  /** The computer is not listening: Pine is closed or Remote Control is off. */
-  | "offline"
-  /** The person at the computer said no. */
-  | "declined"
-  /** The computer cannot accept devices right now. */
-  | "unavailable"
-  /** The computer's Pine is too old for this page. */
-  | "outdated"
-  /** Nobody is signed in to Aldine Account in the computer's Pine. */
-  | "signed-out"
-  /** The devices could not reach each other. */
-  | "failed";
-
-export class LinkError extends Error {
-  constructor(readonly reason: LinkFailure) {
-    super(reason);
-  }
-}
+export { LinkError, refusal };
 
 export type LinkStage = "signaling" | "waiting" | "connecting";
 
@@ -60,17 +43,6 @@ export interface LinkOptions {
 export interface Link {
   tunnel: TunnelClient;
   close(): void;
-}
-
-/** Why the computer turned the offer down, or nothing when it answered. */
-export function refusal(
-  reply: Record<string, unknown>,
-): LinkFailure | undefined {
-  if (reply.type === "declined") return "declined";
-  if (reply.type !== "unavailable") return undefined;
-  return reply.reason === "outdated" || reply.reason === "signed-out"
-    ? reply.reason
-    : "unavailable";
 }
 
 function withTimeout<T>(promise: Promise<T>, ms: number, failure: LinkFailure) {
@@ -105,6 +77,49 @@ function watchGathering(
   return watch;
 }
 
+/** This side's WebRTC connection, before and after the handshake. */
+export interface LinkPeer {
+  /** Its SDP, with the candidates that arrived in time. */
+  offer(): Promise<string>;
+  accept(answerSdp: string): Promise<void>;
+  /** Waits for the channel and starts the tunnel. */
+  open(options: Pick<LinkOptions, "onControl" | "onClose">): Promise<Link>;
+  close(): void;
+}
+
+export function createPeer(iceServers: IceServer[]): LinkPeer {
+  const peer = new RTCPeerConnection({ iceServers });
+  const channel = peer.createDataChannel("pine-rc");
+  channel.binaryType = "arraybuffer";
+  channel.bufferedAmountLowThreshold = BUFFER_LOW;
+  return {
+    async offer() {
+      const gathering = watchGathering(peer, iceServers);
+      await peer.setLocalDescription(await peer.createOffer());
+      await gathering.ready;
+      return peer.localDescription!.sdp;
+    },
+    accept: (sdp) => peer.setRemoteDescription({ type: "answer", sdp }),
+    async open(options) {
+      await withTimeout(
+        new Promise<void>((resolve, reject) => {
+          if (channel.readyState === "open") return resolve();
+          channel.addEventListener("open", () => resolve(), { once: true });
+          channel.addEventListener(
+            "close",
+            () => reject(new LinkError("failed")),
+            { once: true },
+          );
+        }),
+        OPEN_TIMEOUT_MS,
+        "failed",
+      );
+      return attach(peer, channel, options);
+    },
+    close: () => peer.close(),
+  };
+}
+
 /**
  * Reaches the desktop: meets it in a signaling room, sends an offer signed
  * with this device's key, checks the desktop's signed answer against the key
@@ -128,25 +143,20 @@ export async function connect(options: LinkOptions): Promise<Link> {
     },
     onState: (state) => state === "open" && signalingOpen(),
   });
-  let peer: RTCPeerConnection | undefined;
+  let peer: LinkPeer | undefined;
   try {
     options.onStage?.("signaling");
     room.start();
     await withTimeout(opened, SIGNALING_TIMEOUT_MS, "network");
 
     const iceServers = (await room.turn()) ?? FALLBACK_ICE;
-    peer = new RTCPeerConnection({ iceServers });
-    const channel = peer.createDataChannel("pine-rc");
-    channel.binaryType = "arraybuffer";
-    channel.bufferedAmountLowThreshold = BUFFER_LOW;
-    const gathering = watchGathering(peer, iceServers);
-    await peer.setLocalDescription(await peer.createOffer());
-    await gathering.ready;
+    peer = createPeer(iceServers);
+    const sdp = await peer.offer();
 
     const offer: OfferEnvelope = await createOffer({
       identity: options.identity,
       hostKey: options.hostKey,
-      sdp: peer.localDescription!.sdp,
+      sdp,
       now: Date.now(),
       pairingSecret: options.pairingSecret,
     });
@@ -184,27 +194,10 @@ export async function connect(options: LinkOptions): Promise<Link> {
     });
     if (!verified.ok) throw new LinkError("failed");
     options.onStage?.("connecting");
-    await peer.setRemoteDescription({
-      type: "answer",
-      sdp: (reply.answer as { sdp: string }).sdp,
-    });
-    await withTimeout(
-      new Promise<void>((resolve, reject) => {
-        if (channel.readyState === "open") return resolve();
-        channel.addEventListener("open", () => resolve(), { once: true });
-        channel.addEventListener(
-          "close",
-          () => reject(new LinkError("failed")),
-          {
-            once: true,
-          },
-        );
-      }),
-      OPEN_TIMEOUT_MS,
-      "failed",
-    );
+    await peer.accept((reply.answer as { sdp: string }).sdp);
+    const link = await peer.open(options);
     room.stop();
-    return attach(peer, channel, options);
+    return link;
   } catch (error) {
     room.stop();
     peer?.close();
@@ -215,7 +208,7 @@ export async function connect(options: LinkOptions): Promise<Link> {
 function attach(
   peer: RTCPeerConnection,
   channel: RTCDataChannel,
-  options: LinkOptions,
+  options: Pick<LinkOptions, "onControl" | "onClose">,
 ): Link {
   let closed = false;
   let lastHeard = Date.now();

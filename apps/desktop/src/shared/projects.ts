@@ -171,6 +171,7 @@ import type {
   SaveMemoryRequest,
 } from "./memory";
 import type { SetWebServiceRequest, WebServiceStatus } from "./webService";
+import type { AccountSyncApi } from "./accountSyncApi";
 import type { AldineAccountApi } from "./aldineAccount";
 import type { PineDeviceConversationsApi } from "./deviceConversations";
 import type { PineDeviceLinksApi } from "./deviceLinks";
@@ -612,6 +613,7 @@ export interface PineDesktopApi
   deviceLinks?: PineDeviceLinksApi;
   /** Left out in a browser, also for one connected to this computer. */
   deviceConversations?: PineDeviceConversationsApi;
+  accountSync?: AccountSyncApi;
   lookupModelMetadata: (
     request: LookupModelMetadataRequest,
   ) => Promise<PineModelMetadata>;

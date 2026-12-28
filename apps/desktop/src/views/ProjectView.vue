@@ -31,6 +31,8 @@ import ProjectBackgroundTaskInspector from "@/components/project/ProjectBackgrou
 import ProjectContentTabs from "@/components/project/ProjectContentTabs.vue";
 import ProjectSidebar from "@/components/project/ProjectSidebar.vue";
 import PineUpdateDialog from "@/components/updates/PineUpdateDialog.vue";
+import SyncDetailsDialog from "@/components/sync/SyncDetailsDialog.vue";
+import WorkspaceSyncDialog from "@/components/sync/WorkspaceSyncDialog.vue";
 import PineUpdatedDialog from "@/components/updates/PineUpdatedDialog.vue";
 import ProjectWorkbench from "@/components/workbench/ProjectWorkbench.vue";
 import WindowTitleBar from "@/components/window/WindowTitleBar.vue";
@@ -52,6 +54,7 @@ import { useOnboardingStore } from "@/stores/onboarding";
 import { useProjectStore } from "@/stores/project";
 import { useSessionStore } from "@/stores/session";
 import { useSessionUnreadStore } from "@/stores/sessionUnread";
+import { useAccountSyncStore } from "@/stores/accountSync";
 import { useUpdaterStore } from "@/stores/updater";
 import { useProjectSidebarVisibilityStore } from "@/stores/projectSidebarVisibility";
 import { useFrozenWindowResize } from "@/composables/useFrozenWindowResize";
@@ -78,6 +81,11 @@ const preferencesDialog =
     "preferencesDialog",
   );
 const updater = useUpdaterStore();
+const accountSync = useAccountSyncStore();
+watch(
+  () => accountSync.settingsRequests,
+  () => preferencesDialog.value?.open("sync"),
+);
 const sidebar = useProjectSidebarVisibilityStore();
 const workbench = useWorkbenchStore();
 useWorkbenchEvents();
@@ -736,6 +744,8 @@ onKeyStroke(Object.keys(sidebarShortcuts), (event) => {
       <PineUpdatedDialog />
       <OctavoKeyNoticeDialog />
       <OctavoNoticeDialog />
+      <SyncDetailsDialog />
+      <WorkspaceSyncDialog />
     </template>
     <UsageDialog
       v-model:open="isUsageOpen"

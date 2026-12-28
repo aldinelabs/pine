@@ -1952,6 +1952,17 @@ export class ProjectRuntimeRegistry {
     ]);
   }
 
+  /** Whether any live session is in this approval mode. */
+  hasLiveSessionIn(mode: PineApprovalMode): boolean {
+    return [...this.runtimes.values()].some((windowRuntimes) =>
+      [...windowRuntimes.values()].some(({ liveSessions }) =>
+        [...liveSessions.values()].some(
+          ({ approvalMode }) => approvalMode === mode,
+        ),
+      ),
+    );
+  }
+
   /** A live session's current approval mode, if any window holds it. */
   approvalModeOfLiveSession(sessionId: string): PineApprovalMode | undefined {
     return this.entryForSession(sessionId)?.runtime.liveSessions.get(sessionId)

@@ -1,0 +1,293 @@
+<script setup lang="ts">
+import { LogInIcon, RefreshCwIcon, UserRoundIcon } from "@lucide/vue";
+import { computed, onMounted, ref } from "vue";
+import { useI18n } from "vue-i18n";
+import { signInPages } from "@/components/octavo/signInPages";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLegend,
+  FieldSet,
+  FieldTitle,
+} from "@/components/ui/field";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
+import { Progress } from "@/components/ui/progress";
+import { Spinner } from "@/components/ui/spinner";
+import { Switch } from "@/components/ui/switch";
+import { useSyncFormat } from "@/composables/useSyncFormat";
+import { useSyncRequest } from "@/composables/useSyncRequest";
+import type { AldineAccountProblem } from "@/shared/aldineAccount";
+import { syncedSettingLabel } from "@/shared/syncedSettings";
+import { useAccountSyncStore } from "@/stores/accountSync";
+import { useAldineAccountStore } from "@/stores/aldineAccount";
+import CloudWorkspaces from "./CloudWorkspaces.vue";
+import SyncPrivacySettings from "./SyncPrivacySettings.vue";
+import UntrustedKey from "./UntrustedKey.vue";
+
+/** The Sync page of the settings. */
+const { t } = useI18n();
+const { size, time } = useSyncFormat();
+const { isBusy, run } = useSyncRequest();
+const sync = useAccountSyncStore();
+const account = useAldineAccountStore();
+const signInProblem = ref<AldineAccountProblem>();
+const isRefreshing = ref(false);
+/** Kept after the dialog closes, so its text stays while it fades out. */
+const choice = ref<{ labels: string[]; count: number; changedAt: number }>();
+const isChoiceOpen = ref(false);
+/** Named one by one up to here; the rest is counted. */
+const MOST_NAMES = 8;
+
+const isSigningIn = computed(() => account.status?.state === "signing-in");
+const usage = computed(() => sync.status?.usage);
+
+onMounted(() => {
+  void account.connect();
+  void sync.connect().then(() => {
+    if (account.isSignedIn) void refresh();
+  });
+});
+
+async function refresh(): Promise<void> {
+  isRefreshing.value = true;
+  await sync.refresh().catch(() => undefined);
+  isRefreshing.value = false;
+}
+
+async function signIn(): Promise<void> {
+  signInProblem.value = undefined;
+  try {
+    const problem = await account.signIn({ pages: signInPages(t) });
+    if (problem !== "cancelled") signInProblem.value = problem;
+  } catch (error) {
+    signInProblem.value = "failed";
+    console.error("[Pine] aldine-account", error);
+  }
+}
+
+async function setSettings(
+  enabled: boolean,
+  keep?: "account" | "device",
+): Promise<void> {
+  const result = await run((api) =>
+    api.setSettings({ enabled, ...(keep ? { keep } : {}) }),
+  );
+  if (!result?.choice) return;
+  const { differing, accountChangedAt } = result.choice;
+  const labels = new Set(
+    differing.flatMap((id) => {
+      const label = syncedSettingLabel(id);
+      return label ? [t(label)] : [];
+    }),
+  );
+  choice.value = {
+    labels: [...labels],
+    count: differing.length,
+    changedAt: accountChangedAt,
+  };
+  isChoiceOpen.value = true;
+}
+
+function choose(keep: "account" | "device"): void {
+  isChoiceOpen.value = false;
+  void setSettings(true, keep);
+}
+</script>
+
+<template>
+  <FieldGroup data-testid="sync-settings">
+    <Item v-if="!account.isSignedIn" variant="outline" role="status">
+      <ItemMedia variant="icon"><UserRoundIcon /></ItemMedia>
+      <ItemContent class="min-w-56">
+        <ItemTitle>{{ t("preferences.sync.signInTitle") }}</ItemTitle>
+        <ItemDescription class="line-clamp-none">
+          {{
+            isSigningIn
+              ? t("preferences.aldineAccount.signingIn")
+              : t("preferences.sync.signInDescription")
+          }}
+        </ItemDescription>
+        <p v-if="signInProblem" role="alert" class="text-sm text-destructive">
+          {{ t(`preferences.aldineAccount.problem.${signInProblem}`) }}
+        </p>
+      </ItemContent>
+      <ItemActions class="ml-auto">
+        <Button
+          v-if="isSigningIn"
+          type="button"
+          variant="outline"
+          size="sm"
+          @click="account.cancelSignIn()"
+        >
+          <Spinner data-icon="inline-start" />
+          {{ t("common.cancel") }}
+        </Button>
+        <Button
+          v-else
+          type="button"
+          size="sm"
+          data-testid="sync-sign-in"
+          @click="signIn"
+        >
+          <LogInIcon data-icon="inline-start" />
+          {{ t("preferences.aldineAccount.signIn") }}
+        </Button>
+      </ItemActions>
+    </Item>
+
+    <UntrustedKey
+      v-else-if="sync.status?.untrustedKey"
+      :reason="sync.status.untrustedKey"
+    />
+
+    <template v-else>
+      <Field orientation="horizontal">
+        <div class="flex min-w-0 flex-1 flex-col gap-1">
+          <FieldTitle id="pine-settings-sync">
+            {{ t("preferences.sync.settings") }}
+          </FieldTitle>
+          <FieldDescription id="pine-settings-sync-description">
+            {{ t("preferences.sync.settingsDescription") }}
+          </FieldDescription>
+          <FieldDescription v-if="sync.status?.settingsSyncedAt">
+            {{
+              t("preferences.sync.lastSynced", {
+                time: time(sync.status.settingsSyncedAt),
+              })
+            }}
+          </FieldDescription>
+        </div>
+        <Switch
+          data-testid="settings-sync-toggle"
+          :model-value="sync.status?.settingsEnabled ?? false"
+          :disabled="isBusy || sync.status?.isLocked"
+          aria-labelledby="pine-settings-sync"
+          aria-describedby="pine-settings-sync-description"
+          @update:model-value="(on: boolean) => void setSettings(on)"
+        />
+      </Field>
+
+      <FieldSet>
+        <FieldLegend variant="label" class="text-xs text-muted-foreground">
+          {{ t("preferences.sync.cloud") }}
+        </FieldLegend>
+        <FieldGroup>
+          <FieldDescription>
+            {{ t("preferences.sync.cloudDescription") }}
+          </FieldDescription>
+          <CloudWorkspaces v-if="!sync.status?.isLocked" />
+          <Field v-if="usage">
+            <div class="flex items-center justify-between gap-3">
+              <FieldTitle>{{ t("preferences.sync.usage") }}</FieldTitle>
+              <span class="text-sm text-muted-foreground tabular-nums">
+                {{
+                  t("preferences.sync.usageAmount", {
+                    used: size(usage.bytes),
+                    limit: size(usage.limit),
+                  })
+                }}
+              </span>
+            </div>
+            <Progress
+              :model-value="
+                usage.limit
+                  ? Math.min(100, (usage.bytes / usage.limit) * 100)
+                  : 0
+              "
+            />
+          </Field>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            class="self-start"
+            data-testid="sync-now"
+            :disabled="isRefreshing"
+            @click="refresh"
+          >
+            <Spinner v-if="isRefreshing" data-icon="inline-start" />
+            <RefreshCwIcon v-else data-icon="inline-start" />
+            {{ t("preferences.sync.syncNow") }}
+          </Button>
+        </FieldGroup>
+      </FieldSet>
+
+      <FieldSet>
+        <FieldLegend variant="label" class="text-xs text-muted-foreground">
+          {{ t("preferences.sync.private") }}
+        </FieldLegend>
+        <SyncPrivacySettings />
+      </FieldSet>
+    </template>
+  </FieldGroup>
+
+  <Dialog v-model:open="isChoiceOpen">
+    <DialogContent class="sm:max-w-md" data-testid="settings-sync-choice">
+      <DialogHeader>
+        <DialogTitle>{{ t("preferences.sync.choiceTitle") }}</DialogTitle>
+        <DialogDescription>
+          {{
+            t("preferences.sync.choiceDescription", { count: choice?.count })
+          }}
+        </DialogDescription>
+      </DialogHeader>
+      <div v-if="choice" class="flex flex-col gap-3 text-sm">
+        <ul
+          class="list-disc rounded-2xl bg-muted/50 py-3 ps-9 pe-4 marker:text-muted-foreground"
+        >
+          <li v-for="label in choice.labels.slice(0, MOST_NAMES)" :key="label">
+            {{ label }}
+          </li>
+          <li v-if="choice.labels.length > MOST_NAMES">
+            {{
+              t("sync.project.more", {
+                count: choice.labels.length - MOST_NAMES,
+              })
+            }}
+          </li>
+        </ul>
+        <p class="text-muted-foreground">
+          {{
+            t("preferences.sync.choiceChanged", {
+              time: time(choice.changedAt),
+            })
+          }}
+        </p>
+      </div>
+      <DialogFooter>
+        <Button
+          type="button"
+          variant="outline"
+          data-testid="settings-sync-device"
+          @click="choose('device')"
+        >
+          {{ t("preferences.sync.useDevice") }}
+        </Button>
+        <Button
+          type="button"
+          data-testid="settings-sync-account"
+          @click="choose('account')"
+        >
+          {{ t("preferences.sync.useAccount") }}
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
+</template>

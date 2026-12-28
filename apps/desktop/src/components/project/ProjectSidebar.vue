@@ -10,8 +10,10 @@ import {
 import { useSidebarGlassWidth } from "@/composables/useSidebarGlassWidth";
 import { useContentTabNavigation } from "@/composables/useContentTabNavigation";
 import SidebarAccount from "@/components/octavo/SidebarAccount.vue";
+import SidebarSync from "@/components/sync/SidebarSync.vue";
 import SidebarUpdate from "@/components/updates/SidebarUpdate.vue";
 import UserSwitcher from "@/components/users/UserSwitcher.vue";
+import { useAccountSyncStore } from "@/stores/accountSync";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useUpdaterStore } from "@/stores/updater";
 import { useUsersStore } from "@/stores/users";
@@ -32,9 +34,11 @@ const emit = defineEmits<{
 const usersStore = useUsersStore();
 const accountStore = useAldineAccountStore();
 const updater = useUpdaterStore();
+const sync = useAccountSyncStore();
 // These decide what the footer holds; a web client has no users.
 void usersStore.load().catch(() => undefined);
 void accountStore.connect();
+void sync.connect();
 
 // On a phone the sidebar is a sheet over the content. It steps aside once
 // a tab opens or one of its dialogs takes over the screen.
@@ -89,13 +93,19 @@ useSidebarGlassWidth(() => {
     <SidebarFooter
       v-if="
         updater.isInSidebar ||
+        sync.isInSidebar ||
         accountStore.isAvailable ||
         usersStore.hasSeveralUsers
       "
       class="md:-me-px"
     >
+      <!-- One line for both; an update waits until sync has nothing to say. -->
+      <SidebarSync
+        v-if="sync.isInSidebar"
+        @open="handOff(() => (sync.isDetailsOpen = true))"
+      />
       <SidebarUpdate
-        v-if="updater.isInSidebar"
+        v-else-if="updater.isInSidebar"
         @open="handOff(() => (updater.isDialogOpen = true))"
       />
       <SidebarAccount

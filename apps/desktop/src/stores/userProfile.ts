@@ -31,6 +31,14 @@ export const useUserProfileStore = defineStore("userProfile", () => {
     return loadPromise;
   }
 
+  /** Reads the profile again after it changed elsewhere. */
+  async function reload(): Promise<void> {
+    await loadPromise;
+    if (isSaving.value) return;
+    isLoaded.value = false;
+    await load();
+  }
+
   async function save(nextProfile: PineUserProfile): Promise<void> {
     const normalized = normalizePineUserProfile(nextProfile);
     isSaving.value = true;
@@ -45,5 +53,5 @@ export const useUserProfileStore = defineStore("userProfile", () => {
     }
   }
 
-  return { isLoaded, isSaving, load, profile, save };
+  return { isLoaded, isSaving, load, profile, reload, save };
 });

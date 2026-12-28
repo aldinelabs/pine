@@ -91,6 +91,144 @@ export default {
       noMatches: "Keine Zeilen entsprechen deiner Suche.",
     },
   },
+  sync: {
+    indicator: {
+      conflict: "Dateien im Konflikt: {count}",
+      full: "Cloud-Speicher ist voll",
+      locked: "Zum Synchronisieren entsperren",
+      syncing: "Wird synchronisiert",
+    },
+    problem: {
+      "key-untrusted": "Bitte Schlüssel bestätigen",
+      "cloud-deleted": "Cloud-Kopie wurde gelöscht",
+      "many-deletions": "Löschen bestätigen",
+      "folder-missing": "Projektordner nicht gefunden",
+      failed: "Problem beim Synchronisieren",
+    },
+    problemDetail: {
+      "key-untrusted":
+        "Der Schlüssel des Kontos ist nicht der, den dieses Gerät kennt. Pine lädt nichts hoch, bis du bestätigst.",
+      "cloud-deleted":
+        "Sie wurde auf einem anderen Gerät gelöscht. Die Dateien auf diesem Gerät sind alle noch da. Du kannst die Synchronisierung beenden und später neu aktivieren.",
+      "many-deletions":
+        "Viele Dateien würden auf einmal gelöscht, daher hat Pine angehalten. Fahre fort, wenn das beabsichtigt war, oder stelle die Dateien wieder her.",
+      "folder-missing":
+        "Der Ordner wurde vielleicht verschoben oder umbenannt, oder sein Laufwerk ist nicht verbunden. Sobald er wieder da ist, geht es weiter; die Dateien in der Cloud sind sicher.",
+      failed:
+        "Pine versucht es von selbst weiter. Deine Dateien sind nicht betroffen.",
+    },
+    requestProblem: {
+      "key-untrusted":
+        "Bestätige zuerst den Schlüssel des Kontos unter Einstellungen › Synchronisierung.",
+      unfinished:
+        "Die Inhalte in der Cloud werden noch neu verschlüsselt. Versuche es danach erneut.",
+      "signed-out": "Melde dich zuerst bei Aldine Account an.",
+      offline:
+        "Der Synchronisierungsdienst ist nicht erreichbar. Prüfe die Verbindung und versuche es erneut.",
+      locked:
+        "Entsperre dieses Gerät zuerst unter Einstellungen › Synchronisierung.",
+      full: "Der Cloud-Speicher reicht nicht aus. Lösche einige Projekte aus der Cloud und versuche es erneut.",
+      "not-allowed":
+        "Für dieses Konto ist die Synchronisierung noch nicht verfügbar.",
+      "wrong-code": "Der Code stimmt nicht. Prüfe ihn und versuche es erneut.",
+      failed: "Das hat nicht geklappt. Versuche es gleich noch einmal.",
+    },
+    details: {
+      review: "Prüfen",
+      title: "Synchronisierung",
+      description:
+        "Was deine Aufmerksamkeit braucht und was gerade synchronisiert wird.",
+      quiet: "Alles ist synchronisiert",
+      openSettings: "Synchronisierungseinstellungen",
+      settingsProblem: "Einstellungen wurden nicht synchronisiert",
+      fullDescription:
+        "Neue Änderungen werden vorerst nicht hochgeladen; die Dateien auf diesem Gerät sind nicht betroffen. Lösche Projekte aus der Cloud oder nimm große Dateien aus, um fortzufahren.",
+      manage: "Verwalten",
+      progress: "{done} von {total}",
+    },
+    phase: {
+      idle: "Synchronisiert",
+      scanning: "Dateien werden geprüft",
+      syncing: "Wird synchronisiert",
+      waiting: "Synchronisiert, sobald der Agent pausiert",
+      paused: "Pausiert",
+      offline: "Offline, geht nach dem Verbinden weiter",
+      locked: "Gesperrt",
+      full: "Cloud-Speicher ist voll",
+      error: "Problem beim Synchronisieren",
+    },
+    project: {
+      label: "Cloud-Synchronisierung",
+      off: "Nutze die Dateien dieses Projekts auch auf deinen anderen Geräten.",
+      setUp: "Einrichten",
+      setUpTitle: "„{name}“ synchronisieren",
+      setUpDescription:
+        "Sieh vor dem Start, was hochgeladen wird. Dateien werden auf diesem Gerät verschlüsselt und dann in dein Konto geladen.",
+      upload: "Wird hochgeladen",
+      stays: "Bleibt auf diesem Gerät",
+      amount: "Dateien: {count} · {size}",
+      allSynced: "Alle Dateien werden synchronisiert",
+      skippedTitle: "Nicht synchronisierte Dateien",
+      skippedDescription:
+        "Schalte einen Eintrag ein, um ihn auch zu synchronisieren.",
+      syncItem: "„{name}“ synchronisieren",
+      more: "{count} weitere",
+      notEnough:
+        "In der Cloud sind nur noch {size} frei, zu wenig für alle Dateien.",
+      start: "Synchronisierung starten",
+      tryAgain: "Erneut versuchen",
+      manageTitle: "Synchronisierung von „{name}“",
+      manageDescription:
+        "Geräte mit demselben Konto können dieses Projekt unter Einstellungen › Synchronisierung hinzufügen.",
+      elsewhere: "Nur auf anderen Geräten",
+      elsewhereOn: "Nur auf „{device}“",
+      stop: "Synchronisierung beenden",
+      stopTitle: "Synchronisierung von „{name}“ beenden?",
+      stopDescription:
+        "Die Dateien auf diesem Gerät bleiben. Behalte die Cloud-Kopie, dann synchronisieren deine anderen Geräte weiter, oder lösche sie mit, dann hören alle auf.",
+      stopOnly: "Beenden, Cloud-Kopie behalten",
+      stopAndDelete: "Beenden und Cloud-Kopie löschen",
+      allowDeletions: "Weiter löschen",
+      restoreFiles: "Dateien wiederherstellen",
+    },
+    reason: {
+      rebuildable:
+        "Lassen sich neu erzeugen: Abhängigkeiten, Caches und Build-Ergebnisse",
+      temporary: "System- und temporäre Dateien",
+      secret: "Enthalten möglicherweise Passwörter oder Schlüssel",
+      large: "Sehr große Dateien",
+      project: "Das Projekt selbst kennzeichnet sie als nicht aufzubewahren",
+      chosen: "Von dir ausgenommen",
+      unsupported:
+        "Verknüpfungen und besondere Dateien, die sich nicht synchronisieren lassen",
+      unreadable: "Derzeit nicht lesbar; Pine versucht es erneut",
+      always: "Von dir hinzugefügt",
+    },
+    conflict: {
+      title: "Dateien im Konflikt",
+      both: "Dieses Gerät und „{device}“ haben sie geändert. Beide Versionen liegen im Ordner.",
+      deletedHere:
+        "Du hast sie auf diesem Gerät gelöscht, aber „{device}“ hat sie geändert.",
+      deletedThere:
+        "„{device}“ hat sie gelöscht, aber du hast sie auf diesem Gerät geändert.",
+      otherDevice: "einem anderen Gerät",
+      merge: "Agent zusammenführen lassen",
+      merging:
+        "Der Agent führt diese Datei in einer neuen Unterhaltung zusammen",
+      keepThis: "Version dieses Geräts behalten",
+      keepOther: "Die andere behalten",
+      keepBoth: "Beide behalten",
+      keepFile: "Datei behalten",
+      deleteFile: "Datei löschen",
+    },
+    files: {
+      synced: "Synchronisiert",
+      notSynced: "Nicht synchronisiert",
+      conflict: "Im Konflikt",
+      always: "Immer synchronisieren",
+      never: "Nicht synchronisieren",
+    },
+  },
   updater: {
     available: "Neue Pine-Version verfügbar",
     title: "Pine aktualisieren?",
@@ -662,12 +800,134 @@ export default {
       appearance: "Darstellung",
       models: "Modelle",
       octavo: "Octavo",
+      sync: "Synchronisierung",
       agent: "Agent",
       personalization: "Benutzerprofil",
       projects: "Projekte",
       remote: "Fernsteuerung",
       users: "Mehrere Benutzer",
       about: "Über",
+    },
+    sync: {
+      favoriteModels: "Favorisierte Modelle",
+      thinkingLevels: "Denkaufwand jedes Modells",
+      signInTitle: "Zum Synchronisieren anmelden",
+      signInDescription:
+        "Einstellungen und Projekte folgen deinem Aldine Account und bleiben auf jedem Gerät gleich.",
+      settings: "Einstellungen synchronisieren",
+      settingsDescription:
+        "Darstellung, Sprache, Profil, Modellauswahl und Agent-Schalter folgen deinem Konto. API-Schlüssel, Mikrofon, Proxy und Ordnerpfade bleiben auf diesem Gerät.",
+      lastSynced: "Zuletzt synchronisiert: {time}",
+      syncNow: "Jetzt synchronisieren",
+      choiceTitle: "Welche Einstellungen verwenden?",
+      choiceDescription:
+        "Dein Konto hat bereits Einstellungen, {count} davon weichen von diesem Gerät ab. Die nicht gewählten werden ersetzt.",
+      choiceChanged: "Kontoeinstellungen zuletzt geändert: {time}",
+      useAccount: "Die des Kontos verwenden",
+      useDevice: "Die dieses Geräts verwenden",
+      cloud: "Projekte in der Cloud",
+      cloudDescription:
+        "Füge ein synchronisiertes Projekt zu diesem Gerät hinzu oder lösche seine Kopie in der Cloud. Um ein Projekt dieses Geräts zu synchronisieren, bearbeite es.",
+      cloudEmpty: "Noch keine Projekte in der Cloud.",
+      cloudDetail: "{size} · aktualisiert: {time}",
+      onThisDevice: "Auf diesem Gerät",
+      addToDevice: "Zu diesem Gerät hinzufügen",
+      added: "„{name}“ hinzugefügt. Die Dateien werden geladen.",
+      deleteCloud: "Cloud-Kopie löschen",
+      deleteCloudTitle: "Cloud-Kopie von „{name}“ löschen?",
+      deleteCloudDescription:
+        "Alle Geräte beenden die Synchronisierung dieses Projekts. Die Dateien auf deinen Geräten bleiben erhalten.",
+      usage: "Cloud-Speicher",
+      usageAmount: "{used} von {limit} belegt",
+      private: "Privater Modus",
+      privateOff:
+        "Alles wird vor dem Hochladen verschlüsselt. Derzeit verwahrt Aldine den Schlüssel für dich, sodass die Anmeldung auf einem neuen Gerät genügt. Im privaten Modus kannst nur du deine Daten öffnen.",
+      privateOn:
+        "Aktiv. Nur die folgenden Wege öffnen deine Daten; Aldine kann es nicht.",
+      privateTurnOn: "Aktivieren",
+      privateNeedsSync:
+        "Aktiviere zuerst die Synchronisierung der Einstellungen oder eines Projekts, um den privaten Modus zu nutzen.",
+      privateOnComputer:
+        "Privater Modus und Entsperren sind nur auf dem Computer verfügbar, auf dem Pine läuft.",
+      wizardTitle: "Privaten Modus aktivieren",
+      wizardIntro:
+        "Pine erstellt einen neuen Schlüssel, den nur du besitzt, verschlüsselt den Cloud-Inhalt neu und lädt ihn hoch. Bei vielen Daten dauert das eine Weile.",
+      wizardLoss:
+        "Verlierst du den Wiederherstellungscode und alle entsperrten Geräte, kann niemand mehr den Cloud-Inhalt öffnen, auch Aldine nicht.",
+      wizardCloudRun:
+        "Läuft ein Projekt in der Cloud, erhält diese Cloud-Maschine den Schlüssel, weil sie ohne ihn nicht arbeiten kann.",
+      wizardContinue: "Weiter",
+      codeTitle: "Wiederherstellungscode sichern",
+      codeDescription:
+        "Speichere ihn in einem Passwortmanager oder schreibe ihn auf. Er wird nur dieses eine Mal angezeigt.",
+      copyCode: "Wiederherstellungscode kopieren",
+      copied: "Kopiert",
+      codeSaved: "Ich habe ihn gesichert",
+      confirmTitle: "Wiederherstellungscode eingeben",
+      confirmDescription:
+        "Gib ihn einmal von dort ein, wo du ihn gesichert hast, damit du weißt, dass du ihn wiederfindest.",
+      recoveryCode: "Wiederherstellungscode",
+      reencrypting: "Wird neu verschlüsselt und hochgeladen …",
+      privateDone: "Privater Modus ist aktiv",
+      locks: "Wege zum Entsperren",
+      lockAdded: "Hinzugefügt: {time}",
+      thisDevice: "Dieses Gerät",
+      keyTitle: "Synchronisierung angehalten: Bestätigung nötig",
+      keyMissing:
+        "Dieses Gerät hat den privaten Modus verwendet, aber der Synchronisierungsdienst meldet jetzt, dass dein Konto keinen Schlüssel hat.",
+      keyMissingMeaning:
+        "Fahre fort, wenn du die Synchronisierungsdaten deines Kontos selbst gelöscht hast. Wenn nicht, fahre noch nicht fort: Die Inhalte in der Cloud wurden vielleicht gelöscht, oder mit dem Dienst stimmt etwas nicht.",
+      keyExposed:
+        "Dein Konto hat den privaten Modus verwendet und hat jetzt einen Schlüssel, den auch Aldine öffnen kann.",
+      keyExposedMeaning:
+        "Fahre fort, wenn du die Synchronisierung auf einem anderen Gerät neu begonnen hast. Wenn nicht, fahre noch nicht fort: Vielleicht hat sich jemand in deinem Konto angemeldet, oder mit dem Dienst stimmt etwas nicht.",
+      keySafe:
+        "Pine lädt nichts hoch, bis du bestätigst. Die Dateien und Einstellungen auf diesem Gerät sind alle noch da.",
+      keyMine: "Das war ich …",
+      keyCheckAgain: "Erneut prüfen",
+      keyConfirmTitle: "Warst das wirklich du?",
+      keyMissingConfirm:
+        "Dieses Gerät synchronisiert seine Einstellungen und alle Projekte nicht mehr; die Dateien bleiben. Du kannst die Synchronisierung später wieder einschalten, dann verwahrt Aldine den Schlüssel. Schalte danach den privaten Modus ein, wenn nur du deine Daten öffnen können sollst.",
+      keyExposedConfirm:
+        "Dieses Gerät synchronisiert weiter, und Aldine kann öffnen, was es ab jetzt hochlädt. Schalte den privaten Modus wieder ein, wenn nur du deine Daten öffnen können sollst.",
+      keyMissingAction: "Nicht mehr synchronisieren",
+      keyExposedAction: "Weiter synchronisieren",
+      keyMissingDone:
+        "Die Synchronisierung ist aus. Du kannst sie wieder einschalten.",
+      keyExposedDone: "Bestätigt",
+      removeDevice: "Gerät entfernen",
+      removeDeviceIntro:
+        "Pine erstellt einen neuen Schlüssel, den das entfernte Gerät nicht erhält, verschlüsselt die Inhalte in der Cloud neu und lädt sie hoch. Bei vielen Daten dauert das eine Weile. Deine anderen Geräte bleiben entsperrt.",
+      removeDeviceCode:
+        "Dein aktueller Wiederherstellungscode wird ungültig. Im nächsten Schritt bekommst du einen neuen.",
+      removeDevicePasskeys: "Auch hinzugefügte Passkeys werden ungültig.",
+      removeDeviceKeeps:
+        "Das entfernte Gerät behält bereits heruntergeladene Dateien und bleibt in deinem Konto angemeldet.",
+      removeDeviceDone: "„{name}“ wurde entfernt",
+      removeLockTitle: "„{name}“ entfernen?",
+      removeLockDescription:
+        "Damit lassen sich deine Daten nicht mehr entsperren. Ein bereits entsperrtes Gerät wird nicht sofort gesperrt.",
+      remove: "Entfernen",
+      lockedTitle: "Dieses Gerät ist gesperrt",
+      lockedDescription:
+        "Dein Konto nutzt den privaten Modus. Gib den Wiederherstellungscode ein oder genehmige dieses Gerät auf einem entsperrten, um weiter zu synchronisieren.",
+      unlock: "Entsperren",
+      unlocked: "Entsperrt",
+      wrongCode:
+        "Der Wiederherstellungscode stimmt nicht. Prüfe ihn und versuche es erneut.",
+      askDevice: "Anderes Gerät fragen",
+      waitingTitle: "Gib diesen Code auf einem anderen Gerät ein",
+      waitingDescription:
+        "Öffne auf einem entsperrten Gerät Einstellungen › Synchronisierung; dort erscheint die Anfrage. Sie gilt 15 Minuten.",
+      refused: "Das andere Gerät hat die Anfrage abgelehnt.",
+      requestTitle: "„{name}“ möchte entsperrt werden",
+      requestDescription:
+        "Gib den Code ein, den das Gerät anzeigt. Lehne ab, wenn es nicht dein eigenes ist.",
+      requestCode: "Code auf dem Gerät",
+      requestWrongCode:
+        "Der Code stimmt nicht überein. Prüfe die Anzeige des anderen Geräts.",
+      approve: "Genehmigen",
+      refuse: "Ablehnen",
     },
     about: {
       version: "Version {version}",

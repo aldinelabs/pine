@@ -224,6 +224,9 @@ import {
   failedResponseEntry,
   isRetryMessage,
   omitFailedResponse,
+  CUT_OFF_NOTICE,
+  isCutOff,
+  PINE_CUT_OFF_MESSAGE,
   PINE_RETRY_MESSAGE,
 } from "./runtime/retry";
 import { deleteTurnFromSession } from "./runtime/turn-deletion";
@@ -1078,7 +1081,8 @@ export class PineAgentRuntime {
   /**
    * Repeat the model request a run failed on. The failed response leaves the
    * model's context and nothing takes its place, so finished tool calls keep
-   * their results and the request matches the cached one.
+   * their results and the request matches the cached one. A turn that was cut
+   * off with Pine's process has no failed response; it continues with a notice.
    */
   retry(
     sessionId: string,
@@ -1091,7 +1095,8 @@ export class PineAgentRuntime {
     assertModel(session);
     if (!session.isIdle || live.resumingCompactionPrompts)
       throw new Error("Wait for the current response to finish.");
-    if (!omitFailedResponse(session))
+    const failed = omitFailedResponse(session);
+    if (!failed && !isCutOff(session.sessionManager.getBranch()))
       throw new Error("The last response did not fail.");
     live.promptChannel ??= channel;
     live.locale = locale;
@@ -1100,8 +1105,8 @@ export class PineAgentRuntime {
       live.automation ? "autonomous" : (approvalMode ?? live.approvalMode),
     );
     this.startCustomMessageTurn(live, {
-      customType: PINE_RETRY_MESSAGE,
-      content: "",
+      customType: failed ? PINE_RETRY_MESSAGE : PINE_CUT_OFF_MESSAGE,
+      content: failed ? "" : CUT_OFF_NOTICE,
       display: false,
     });
     return {

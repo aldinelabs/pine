@@ -1,5 +1,6 @@
 import type { PineAgentEvent } from "../../shared/agent";
 import type { PineNetworkProxySettings } from "../../shared/networkProxy";
+import type { AccountSyncStatus } from "../../shared/accountSync";
 import type { AldineAccountStatus } from "../../shared/aldineAccount";
 import type { PineLibraryChange } from "../../shared/projects";
 import type { AccountDevice } from "@pine/account-sync";
@@ -20,6 +21,7 @@ import type {
   VideoDecodeRequest,
   VideoDecodeResult,
 } from "../../shared/videoDecode";
+import type { AccessTokenSource } from "@pine/tessera-client";
 import type { AgentProcessFactory } from "../agentProcessHost";
 import type {
   AutomationNotification,
@@ -27,7 +29,20 @@ import type {
 } from "../automation/service";
 import type { ProjectFileNativeActions } from "../projectFileOperations";
 import type { WeChatHostPorts } from "../wechat/ports";
+import type { SyncedPreferences } from "../sync/settingsSource";
 import type { CredentialStorage } from "../webCredentials";
+
+/** What Pine is doing, as far as it matters for stopping it. */
+export interface PineActivity {
+  running: { sessionId: string; projectId: string }[];
+  /** How many of `running` wait for the user's answer. */
+  waiting: number;
+  /** Sessions with a command running in the background. */
+  tasks: number;
+  automations: number;
+  /** When a schedule is next due. */
+  nextRunAt?: string;
+}
 
 /**
  * What Pine needs from the place it runs: the Electron app or the headless
@@ -51,6 +66,14 @@ export interface PineHost {
   fetch: (url: string, init?: RequestInit) => Promise<Response>;
   createAgentProcess: AgentProcessFactory;
   credentialStorage: CredentialStorage;
+  /**
+   * Octavo without a sign-in of its own: whoever runs this Pine provides the
+   * tokens. Only where people cannot sign in here.
+   */
+  octavoAccess?: {
+    octavoUrl: string;
+    accessToken: AccessTokenSource;
+  };
   /** The built renderer the browser interface serves, or a dev server. */
   renderer: { root: string; devUrl?: string };
   fileActions: ProjectFileNativeActions;
@@ -108,6 +131,15 @@ export interface PineHost {
   deviceLinkRequestsChanged?(requests: DeviceLinkRequest[]): void;
   /** What this Pine runs on, for the account's devices; a desktop if left out. */
   deviceKind?: AccountDevice["kind"];
+  /** Something about the account's sync changed. */
+  accountSyncChanged?(status: AccountSyncStatus): void;
+  /** Settings from another device of the account were applied here. */
+  syncedSettingsApplied?(ids: string[]): void;
+  /** The interface preferences, which follow the account; a server has none. */
+  preferences?: SyncedPreferences & {
+    /** Reports every change the person makes. Returns the unsubscribe. */
+    onChange(listener: () => void): () => void;
+  };
   /** Remote Control's pairing, devices or connections changed. */
   remoteControlChanged?(status: RemoteStatus): void;
   /** Sleep, lock and idle signals; automations' system triggers need them. */

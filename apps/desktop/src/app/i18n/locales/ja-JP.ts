@@ -90,6 +90,137 @@ export default {
       noMatches: "検索に一致する行はありません。",
     },
   },
+  sync: {
+    indicator: {
+      conflict: "競合しているファイル：{count}",
+      full: "クラウドの容量がいっぱいです",
+      locked: "ロック解除が必要です",
+      syncing: "同期中",
+    },
+    problem: {
+      "key-untrusted": "同期の確認が必要です",
+      "cloud-deleted": "クラウドのコピーが削除されました",
+      "many-deletions": "ファイル削除の確認",
+      "folder-missing": "プロジェクトのフォルダが見つかりません",
+      failed: "同期で問題が発生しました",
+    },
+    problemDetail: {
+      "key-untrusted":
+        "アカウントの鍵が、このデバイスが知っているものと異なります。確認するまで、Pine は何もアップロードしません。",
+      "cloud-deleted":
+        "別のデバイスで削除されました。このデバイスのファイルはすべて残っています。同期を停止してから、もう一度オンにできます。",
+      "many-deletions":
+        "一度に多くのファイルが削除されるため、Pine は同期を止めました。意図した削除なら続行し、そうでなければファイルを元に戻してください。",
+      "folder-missing":
+        "フォルダが移動または名前変更されたか、ディスクが接続されていない可能性があります。元に戻ると自動で再開します。クラウドのファイルには影響ありません。",
+      failed: "Pine が自動で再試行します。ファイルに影響はありません。",
+    },
+    requestProblem: {
+      "key-untrusted":
+        "先に「設定 › 同期」でアカウントの鍵を確認してください。",
+      unfinished:
+        "クラウドの内容をまだ暗号化し直しています。完了してからもう一度お試しください。",
+      "signed-out": "先に Aldine Account にサインインしてください。",
+      offline:
+        "同期サービスに接続できません。接続を確認してもう一度お試しください。",
+      locked: "先に「設定 › 同期」でこのデバイスのロックを解除してください。",
+      full: "クラウドの容量が足りません。クラウドのプロジェクトをいくつか削除してからお試しください。",
+      "not-allowed": "このアカウントではまだ同期を利用できません。",
+      "wrong-code":
+        "コードが正しくありません。確認してもう一度お試しください。",
+      failed:
+        "うまくいきませんでした。しばらくしてからもう一度お試しください。",
+    },
+    details: {
+      review: "確認する",
+      title: "同期",
+      description: "対応が必要なことと、進行中の同期です。",
+      quiet: "すべて同期済みです",
+      openSettings: "同期の設定",
+      settingsProblem: "設定を同期できませんでした",
+      fullDescription:
+        "新しい変更は今のところアップロードされません。このデバイスのファイルに影響はありません。クラウドのプロジェクトを削除するか、大きなファイルの同期をやめると再開できます。",
+      manage: "管理",
+      progress: "{done} / {total}",
+    },
+    phase: {
+      idle: "同期済み",
+      scanning: "ファイルを確認中",
+      syncing: "同期中",
+      waiting: "エージェントが一段落したら同期します",
+      paused: "一時停止中",
+      offline: "オフライン（接続後に再開）",
+      locked: "ロック中",
+      full: "クラウドの容量がいっぱいです",
+      error: "同期で問題が発生しました",
+    },
+    project: {
+      label: "クラウド同期",
+      off: "このプロジェクトのファイルを他のデバイスでも使えます。",
+      setUp: "同期を設定",
+      setUpTitle: "「{name}」を同期",
+      setUpDescription:
+        "始める前に、アップロードされる内容を確認しましょう。ファイルはこのデバイスで暗号化されてから、アカウントにアップロードされます。",
+      upload: "アップロード対象",
+      stays: "このデバイスに残す",
+      amount: "ファイル {count} 件 · {size}",
+      allSynced: "すべてのファイルが同期されます",
+      skippedTitle: "同期しないファイル",
+      skippedDescription: "スイッチをオンにすると、その項目も同期します。",
+      syncItem: "「{name}」を同期",
+      more: "ほか {count} 件",
+      notEnough: "クラウドの残りは {size} で、すべてのファイルは入りません。",
+      start: "同期を開始",
+      tryAgain: "再試行",
+      manageTitle: "「{name}」の同期",
+      manageDescription:
+        "同じアカウントでサインインしたデバイスは、「設定 › 同期」でこのプロジェクトを追加できます。",
+      elsewhere: "他のデバイスにのみあるファイル",
+      elsewhereOn: "「{device}」にのみあります",
+      stop: "同期を停止",
+      stopTitle: "「{name}」の同期を停止しますか？",
+      stopDescription:
+        "このデバイスのファイルは残ります。クラウドのコピーを残せば他のデバイスは同期を続け、一緒に削除するとすべてのデバイスで停止します。",
+      stopOnly: "停止してクラウドのコピーを残す",
+      stopAndDelete: "停止してクラウドのコピーを削除",
+      allowDeletions: "削除を続ける",
+      restoreFiles: "ファイルを元に戻す",
+    },
+    reason: {
+      rebuildable: "作り直せるもの：依存関係、キャッシュ、ビルド結果",
+      temporary: "システムファイルと一時ファイル",
+      secret: "パスワードや鍵を含む可能性があるもの",
+      large: "とても大きなファイル",
+      project: "プロジェクト側で保存不要とされているもの",
+      chosen: "同期しないように選んだもの",
+      unsupported: "リンクや特殊なファイル（同期できません）",
+      unreadable: "今は読み取れません（Pine が再試行します）",
+      always: "同期するように選んだもの",
+    },
+    conflict: {
+      title: "競合しているファイル",
+      both: "このデバイスと「{device}」の両方で変更されました。両方の版がフォルダにあります。",
+      deletedHere:
+        "このデバイスで削除しましたが、「{device}」で変更されました。",
+      deletedThere:
+        "「{device}」で削除されましたが、このデバイスで変更しました。",
+      otherDevice: "別のデバイス",
+      merge: "エージェントに統合させる",
+      merging: "エージェントが新しい会話でこのファイルを統合しています",
+      keepThis: "このデバイスの版を残す",
+      keepOther: "もう一方の版を残す",
+      keepBoth: "両方残す",
+      keepFile: "ファイルを残す",
+      deleteFile: "ファイルを削除",
+    },
+    files: {
+      synced: "同期済み",
+      notSynced: "同期しない",
+      conflict: "競合あり",
+      always: "常に同期",
+      never: "同期しない",
+    },
+  },
   updater: {
     available: "Pine の新しいバージョンがあります",
     title: "Pine を更新しますか？",
@@ -659,12 +790,133 @@ export default {
       appearance: "外観",
       models: "モデル",
       octavo: "Octavo",
+      sync: "同期",
       agent: "エージェント",
       personalization: "ユーザープロフィール",
       projects: "プロジェクト",
       remote: "リモート操作",
       users: "複数ユーザー",
       about: "情報",
+    },
+    sync: {
+      favoriteModels: "お気に入りのモデル",
+      thinkingLevels: "モデルごとの推論の強さ",
+      signInTitle: "サインインすると同期できます",
+      signInDescription:
+        "設定とプロジェクトが Aldine Account に紐づき、どのデバイスでも同じ状態に保たれます。",
+      settings: "設定を同期",
+      settingsDescription:
+        "外観、言語、ユーザープロフィール、モデルの選択、エージェントのスイッチがアカウントに紐づきます。API キー、マイク、プロキシ、フォルダの場所はこのデバイスにだけ残ります。",
+      lastSynced: "前回の同期：{time}",
+      syncNow: "今すぐ同期",
+      choiceTitle: "どちらの設定を使いますか？",
+      choiceDescription:
+        "アカウントにはすでに設定があり、このデバイスと {count} 件が異なります。選ばなかった方は置き換えられます。",
+      choiceChanged: "アカウントの設定の最終変更：{time}",
+      useAccount: "アカウントの設定を使う",
+      useDevice: "このデバイスの設定を使う",
+      cloud: "クラウドのプロジェクト",
+      cloudDescription:
+        "同期済みのプロジェクトをこのデバイスに追加したり、クラウドのコピーを削除したりできます。このデバイスのプロジェクトを同期するには、そのプロジェクトを編集してください。",
+      cloudEmpty: "クラウドにはまだプロジェクトがありません。",
+      cloudDetail: "{size} · 更新：{time}",
+      onThisDevice: "このデバイスにあります",
+      addToDevice: "このデバイスに追加",
+      added: "「{name}」を追加しました。ファイルをダウンロードしています。",
+      deleteCloud: "クラウドのコピーを削除",
+      deleteCloudTitle: "「{name}」のクラウドのコピーを削除しますか？",
+      deleteCloudDescription:
+        "すべてのデバイスでこのプロジェクトの同期が停止します。各デバイスのファイルは残ります。",
+      usage: "クラウドの容量",
+      usageAmount: "{limit} 中 {used} を使用",
+      private: "プライベートモード",
+      privateOff:
+        "すべてのデータは暗号化してからアップロードされます。現在は Aldine が鍵を預かっているため、新しいデバイスでもサインインするだけで使えます。プライベートモードでは、あなただけがデータを開けます。",
+      privateOn:
+        "オンです。下の方法でのみデータを開けます。Aldine には開けません。",
+      privateTurnOn: "オンにする",
+      privateNeedsSync:
+        "プライベートモードを使うには、先に設定の同期をオンにするか、プロジェクトを同期してください。",
+      privateOnComputer:
+        "プライベートモードとロック解除は、Pine を実行しているコンピュータでのみ操作できます。",
+      wizardTitle: "プライベートモードをオンにする",
+      wizardIntro:
+        "Pine はあなただけが持つ新しい鍵を作り、クラウドの内容を暗号化し直してアップロードします。データが多いと時間がかかります。",
+      wizardLoss:
+        "復旧コードとロック解除済みのデバイスをすべて失うと、クラウドの内容は誰にも開けなくなります。Aldine にも開けません。",
+      wizardCloudRun:
+        "プロジェクトをクラウドで実行するときは、そのクラウドのマシンに鍵が渡されます。鍵がなければ動作できないためです。",
+      wizardContinue: "続ける",
+      codeTitle: "復旧コードを保存",
+      codeDescription:
+        "パスワードマネージャーに保存するか、紙に書き留めてください。表示されるのは今回だけです。",
+      copyCode: "復旧コードをコピー",
+      copied: "コピーしました",
+      codeSaved: "保存しました",
+      confirmTitle: "復旧コードを入力",
+      confirmDescription:
+        "保存した場所から取り出して一度入力し、あとで見つけられることを確認してください。",
+      recoveryCode: "復旧コード",
+      reencrypting: "暗号化し直してアップロードしています…",
+      privateDone: "プライベートモードをオンにしました",
+      locks: "ロック解除の方法",
+      lockAdded: "追加：{time}",
+      thisDevice: "このデバイス",
+      keyTitle: "同期を停止しました。確認が必要です",
+      keyMissing:
+        "このデバイスではプライベートモードを使っていましたが、同期サービスはアカウントに鍵がないと答えています。",
+      keyMissingMeaning:
+        "アカウントの同期データを自分で消去した場合は続けられます。心当たりがなければ、まだ続けないでください。クラウドの内容が削除されたか、同期サービスに問題がある可能性があります。",
+      keyExposed:
+        "アカウントはプライベートモードでしたが、今は Aldine も開ける鍵に変わっています。",
+      keyExposedMeaning:
+        "別のデバイスで自分が同期を最初からやり直した場合は続けられます。心当たりがなければ、まだ続けないでください。誰かがアカウントにサインインしたか、同期サービスに問題がある可能性があります。",
+      keySafe:
+        "確認するまで、Pine は何もアップロードしません。このデバイスのファイルと設定はそのまま残っています。",
+      keyMine: "自分で行いました…",
+      keyCheckAgain: "もう一度確認",
+      keyConfirmTitle: "本当に自分で行いましたか？",
+      keyMissingConfirm:
+        "このデバイスは設定とすべてのプロジェクトの同期を停止します。ファイルは残ります。同期はあとで再びオンにでき、そのときの鍵は Aldine が保管します。自分だけが開けるようにするには、その後プライベートモードをオンにしてください。",
+      keyExposedConfirm:
+        "このデバイスは同期を続け、これからアップロードする内容は Aldine も開けます。自分だけが開けるようにするには、もう一度プライベートモードをオンにしてください。",
+      keyMissingAction: "同期を停止",
+      keyExposedAction: "同期を続ける",
+      keyMissingDone: "同期を停止しました。再びオンにできます。",
+      keyExposedDone: "確認しました",
+      removeDevice: "デバイスを削除",
+      removeDeviceIntro:
+        "Pine はそのデバイスに渡さない新しい鍵を作り、クラウドの内容を暗号化し直してアップロードします。データが多いと時間がかかります。ほかのデバイスはロック解除されたままです。",
+      removeDeviceCode:
+        "現在の復旧コードは使えなくなります。次の手順で新しいコードを表示します。",
+      removeDevicePasskeys: "追加済みのパスキーも使えなくなります。",
+      removeDeviceKeeps:
+        "すでにダウンロードしたファイルはそのデバイスに残り、アカウントにもサインインしたままです。",
+      removeDeviceDone: "「{name}」を削除しました",
+      removeLockTitle: "「{name}」を削除しますか？",
+      removeLockDescription:
+        "今後この方法ではロックを解除できません。すでに解除済みのデバイスがすぐにロックされるわけではありません。",
+      remove: "削除",
+      lockedTitle: "このデバイスはロックされています",
+      lockedDescription:
+        "アカウントはプライベートモードです。復旧コードを入力するか、ロック解除済みのデバイスで許可すると、同期を続けられます。",
+      unlock: "ロック解除",
+      unlocked: "ロックを解除しました",
+      wrongCode:
+        "復旧コードが正しくありません。確認してもう一度お試しください。",
+      askDevice: "別のデバイスに許可を求める",
+      waitingTitle: "別のデバイスでこのコードを入力",
+      waitingDescription:
+        "ロック解除済みのデバイスで「設定 › 同期」を開くと、このデバイスのリクエストが表示されます。有効期限は 15 分です。",
+      refused: "別のデバイスがリクエストを拒否しました。",
+      requestTitle: "「{name}」がロック解除を求めています",
+      requestDescription:
+        "そのデバイスに表示されているコードを入力してください。自分のデバイスでない場合は拒否してください。",
+      requestCode: "そのデバイスのコード",
+      requestWrongCode:
+        "コードが一致しません。もう一方のデバイスの表示を確認してください。",
+      approve: "許可",
+      refuse: "拒否",
     },
     about: {
       version: "バージョン {version}",

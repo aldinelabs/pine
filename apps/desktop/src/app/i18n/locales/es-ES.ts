@@ -91,6 +91,142 @@ export default {
       noMatches: "Ninguna fila coincide con tu búsqueda.",
     },
   },
+  sync: {
+    indicator: {
+      conflict: "Archivos en conflicto: {count}",
+      full: "Espacio en la nube lleno",
+      locked: "Desbloquea para sincronizar",
+      syncing: "Sincronizando",
+    },
+    problem: {
+      "key-untrusted": "Confirma la clave",
+      "cloud-deleted": "Se eliminó la copia en la nube",
+      "many-deletions": "Confirma la eliminación",
+      "folder-missing": "No se encuentra la carpeta del proyecto",
+      failed: "Hubo un problema al sincronizar",
+    },
+    problemDetail: {
+      "key-untrusted":
+        "La clave de la cuenta no es la que conoce este dispositivo. Pine no sube nada hasta que lo confirmes.",
+      "cloud-deleted":
+        "Se eliminó en otro dispositivo. Los archivos de este dispositivo siguen aquí. Puedes detener la sincronización y volver a activarla.",
+      "many-deletions":
+        "Se iban a eliminar muchos archivos a la vez y Pine se detuvo. Continúa si querías eliminarlos o recupera los archivos si no era así.",
+      "folder-missing":
+        "Puede que la carpeta se haya movido o renombrado, o que su disco no esté conectado. La sincronización seguirá cuando vuelva; los archivos en la nube están a salvo.",
+      failed: "Pine lo sigue intentando. Tus archivos no se ven afectados.",
+    },
+    requestProblem: {
+      "key-untrusted":
+        "Confirma primero la clave de la cuenta en Ajustes › Sincronización.",
+      unfinished:
+        "El contenido de la nube aún se está cifrando de nuevo. Inténtalo cuando termine.",
+      "signed-out": "Inicia sesión primero en Aldine Account.",
+      offline:
+        "No se puede conectar con el servicio de sincronización. Revisa la conexión e inténtalo de nuevo.",
+      locked:
+        "Desbloquea primero este dispositivo en Ajustes › Sincronización.",
+      full: "No hay espacio suficiente en la nube. Elimina algunos proyectos de la nube e inténtalo de nuevo.",
+      "not-allowed":
+        "La sincronización aún no está disponible para esta cuenta.",
+      "wrong-code": "El código no es correcto. Revísalo e inténtalo de nuevo.",
+      failed: "No ha funcionado. Inténtalo de nuevo en un momento.",
+    },
+    details: {
+      review: "Revisar",
+      title: "Sincronización",
+      description:
+        "Lo que necesita tu atención y lo que se está sincronizando.",
+      quiet: "Todo está sincronizado",
+      openSettings: "Ajustes de sincronización",
+      settingsProblem: "Los ajustes no se sincronizaron",
+      fullDescription:
+        "Por ahora no se suben cambios nuevos; los archivos de este dispositivo no se ven afectados. Para seguir, elimina proyectos de la nube o deja de sincronizar archivos grandes.",
+      manage: "Gestionar",
+      progress: "{done} de {total}",
+    },
+    phase: {
+      idle: "Sincronizado",
+      scanning: "Comprobando archivos",
+      syncing: "Sincronizando",
+      waiting: "Se sincroniza cuando el agente haga una pausa",
+      paused: "En pausa",
+      offline: "Sin conexión; seguirá al conectarte",
+      locked: "Bloqueado",
+      full: "Espacio en la nube lleno",
+      error: "Hubo un problema al sincronizar",
+    },
+    project: {
+      label: "Sincronización en la nube",
+      off: "Usa los archivos de este proyecto también en tus otros dispositivos.",
+      setUp: "Configurar sincronización",
+      setUpTitle: "Sincronizar «{name}»",
+      setUpDescription:
+        "Mira qué se subirá antes de empezar. Los archivos se cifran en este dispositivo y luego se suben a tu cuenta.",
+      upload: "Se subirá",
+      stays: "Se queda en este dispositivo",
+      amount: "Archivos: {count} · {size}",
+      allSynced: "Se sincronizan todos los archivos",
+      skippedTitle: "Archivos que no se sincronizan",
+      skippedDescription:
+        "Activa un interruptor para sincronizar también ese elemento.",
+      syncItem: "Sincronizar «{name}»",
+      more: "{count} más",
+      notEnough: "Solo quedan {size} en la nube; no caben todos los archivos.",
+      start: "Empezar a sincronizar",
+      tryAgain: "Reintentar",
+      manageTitle: "Sincronización de «{name}»",
+      manageDescription:
+        "Los dispositivos con la misma cuenta pueden añadir este proyecto en Ajustes › Sincronización.",
+      elsewhere: "Solo en otros dispositivos",
+      elsewhereOn: "Solo en «{device}»",
+      stop: "Dejar de sincronizar",
+      stopTitle: "¿Dejar de sincronizar «{name}»?",
+      stopDescription:
+        "Los archivos de este dispositivo se conservan. Si mantienes la copia en la nube, tus otros dispositivos seguirán sincronizando; si la eliminas, todos se detienen.",
+      stopOnly: "Detener y conservar la copia",
+      stopAndDelete: "Detener y eliminar la copia",
+      allowDeletions: "Seguir eliminando",
+      restoreFiles: "Recuperar archivos",
+    },
+    reason: {
+      rebuildable:
+        "Se pueden volver a generar: dependencias, cachés y compilaciones",
+      temporary: "Archivos temporales y del sistema",
+      secret: "Pueden contener contraseñas o claves",
+      large: "Archivos muy grandes",
+      project: "El propio proyecto indica que no hace falta guardarlos",
+      chosen: "Elegiste no sincronizarlos",
+      unsupported:
+        "Enlaces y archivos especiales, que no se pueden sincronizar",
+      unreadable: "No se pueden leer ahora; Pine volverá a intentarlo",
+      always: "Elegiste sincronizarlos",
+    },
+    conflict: {
+      title: "Archivos en conflicto",
+      both: "Este dispositivo y «{device}» lo cambiaron. Ambas versiones están en la carpeta.",
+      deletedHere:
+        "Lo eliminaste en este dispositivo, pero «{device}» lo cambió.",
+      deletedThere:
+        "«{device}» lo eliminó, pero tú lo cambiaste en este dispositivo.",
+      otherDevice: "otro dispositivo",
+      merge: "Que el agente los combine",
+      merging:
+        "El agente está combinando este archivo en una conversación nueva",
+      keepThis: "Conservar la de este dispositivo",
+      keepOther: "Conservar la otra",
+      keepBoth: "Conservar ambas",
+      keepFile: "Conservar el archivo",
+      deleteFile: "Eliminar el archivo",
+    },
+    files: {
+      synced: "Sincronizado",
+      notSynced: "Sin sincronizar",
+      conflict: "En conflicto",
+      always: "Sincronizar siempre",
+      never: "No sincronizar",
+    },
+  },
   updater: {
     available: "Hay una nueva versión de Pine",
     title: "¿Actualizar Pine?",
@@ -655,12 +791,136 @@ export default {
       appearance: "Apariencia",
       models: "Modelos",
       octavo: "Octavo",
+      sync: "Sincronización",
       agent: "Agente",
       personalization: "Perfil de usuario",
       projects: "Proyectos",
       remote: "Control remoto",
       users: "Varios usuarios",
       about: "Acerca de",
+    },
+    sync: {
+      favoriteModels: "Modelos favoritos",
+      thinkingLevels: "Esfuerzo de razonamiento de cada modelo",
+      signInTitle: "Inicia sesión para sincronizar",
+      signInDescription:
+        "Tus ajustes y proyectos acompañan a tu Aldine Account y son iguales en todos tus dispositivos.",
+      settings: "Sincronizar ajustes",
+      settingsDescription:
+        "La apariencia, el idioma, el perfil, los modelos elegidos y los interruptores del agente acompañan a tu cuenta. Las claves de API, el micrófono, el proxy y las ubicaciones de carpetas se quedan en este dispositivo.",
+      lastSynced: "Última sincronización: {time}",
+      syncNow: "Sincronizar ahora",
+      choiceTitle: "¿Qué ajustes quieres usar?",
+      choiceDescription:
+        "Tu cuenta ya tiene ajustes y {count} son distintos de los de este dispositivo. Los que no elijas se reemplazan.",
+      choiceChanged:
+        "Los ajustes de la cuenta cambiaron por última vez: {time}",
+      useAccount: "Usar los de la cuenta",
+      useDevice: "Usar los de este dispositivo",
+      cloud: "Proyectos en la nube",
+      cloudDescription:
+        "Añade un proyecto sincronizado a este dispositivo o elimina su copia en la nube. Para sincronizar un proyecto de este dispositivo, edítalo.",
+      cloudEmpty: "Todavía no hay proyectos en la nube.",
+      cloudDetail: "{size} · actualizado: {time}",
+      onThisDevice: "En este dispositivo",
+      addToDevice: "Añadir a este dispositivo",
+      added: "Se añadió «{name}». Sus archivos se están descargando.",
+      deleteCloud: "Eliminar copia en la nube",
+      deleteCloudTitle: "¿Eliminar la copia en la nube de «{name}»?",
+      deleteCloudDescription:
+        "Todos los dispositivos dejan de sincronizar este proyecto. Los archivos de tus dispositivos se conservan.",
+      usage: "Espacio en la nube",
+      usageAmount: "{used} de {limit} en uso",
+      private: "Modo privado",
+      privateOff:
+        "Todo se cifra antes de subirse. Por ahora Aldine guarda la clave por ti, así que basta con iniciar sesión en un dispositivo nuevo. En el modo privado, solo tú puedes abrir tus datos.",
+      privateOn:
+        "Activado. Solo los métodos de abajo abren tus datos; Aldine no puede.",
+      privateTurnOn: "Activar",
+      privateNeedsSync:
+        "Para usar el modo privado, activa antes la sincronización de ajustes o sincroniza un proyecto.",
+      privateOnComputer:
+        "El modo privado y el desbloqueo solo están disponibles en el ordenador donde se ejecuta Pine.",
+      wizardTitle: "Activar el modo privado",
+      wizardIntro:
+        "Pine crea una clave nueva que solo tú tienes, vuelve a cifrar lo que hay en la nube y lo sube. Si hay muchos datos, tarda un rato.",
+      wizardLoss:
+        "Si pierdes el código de recuperación y todos los dispositivos desbloqueados, nadie podrá volver a abrir lo que hay en la nube, ni siquiera Aldine.",
+      wizardCloudRun:
+        "Cuando un proyecto se ejecuta en la nube, esa máquina recibe la clave, porque sin ella no puede trabajar.",
+      wizardContinue: "Continuar",
+      codeTitle: "Guarda tu código de recuperación",
+      codeDescription:
+        "Guárdalo en un gestor de contraseñas o anótalo. Solo se muestra esta vez.",
+      copyCode: "Copiar código de recuperación",
+      copied: "Copiado",
+      codeSaved: "Ya lo guardé",
+      confirmTitle: "Introduce tu código de recuperación",
+      confirmDescription:
+        "Escríbelo una vez desde donde lo guardaste, para comprobar que podrás encontrarlo.",
+      recoveryCode: "Código de recuperación",
+      reencrypting: "Cifrando y subiendo de nuevo…",
+      privateDone: "El modo privado está activado",
+      locks: "Formas de desbloquear",
+      lockAdded: "Añadido: {time}",
+      thisDevice: "Este dispositivo",
+      keyTitle: "Sincronización detenida: necesita tu confirmación",
+      keyMissing:
+        "Este dispositivo usaba el modo privado, pero el servicio de sincronización dice ahora que tu cuenta no tiene ninguna clave.",
+      keyMissingMeaning:
+        "Continúa si has borrado tú los datos de sincronización de tu cuenta. Si no, no continúes todavía: puede que se haya eliminado el contenido de la nube o que algo falle en el servicio.",
+      keyExposed:
+        "Tu cuenta usaba el modo privado y ahora tiene una clave que Aldine también puede abrir.",
+      keyExposedMeaning:
+        "Continúa si has vuelto a empezar la sincronización en otro dispositivo. Si no, no continúes todavía: puede que alguien haya iniciado sesión en tu cuenta o que algo falle en el servicio.",
+      keySafe:
+        "Pine no sube nada hasta que lo confirmes. Los archivos y ajustes de este dispositivo siguen aquí.",
+      keyMine: "He sido yo…",
+      keyCheckAgain: "Comprobar de nuevo",
+      keyConfirmTitle: "¿Seguro que has sido tú?",
+      keyMissingConfirm:
+        "Este dispositivo dejará de sincronizar los ajustes y todos los proyectos; los archivos se conservan. Podrás volver a activar la sincronización, y entonces Aldine guardará la clave. Activa después el modo privado si solo tú debes poder abrir tus datos.",
+      keyExposedConfirm:
+        "Este dispositivo seguirá sincronizando, y Aldine podrá abrir lo que suba a partir de ahora. Vuelve a activar el modo privado si solo tú debes poder abrir tus datos.",
+      keyMissingAction: "Dejar de sincronizar",
+      keyExposedAction: "Seguir sincronizando",
+      keyMissingDone:
+        "La sincronización se ha detenido. Puedes volver a activarla.",
+      keyExposedDone: "Confirmado",
+      removeDevice: "Quitar dispositivo",
+      removeDeviceIntro:
+        "Pine crea una clave nueva que ese dispositivo no recibe, vuelve a cifrar el contenido de la nube y lo sube. Con muchos datos tarda un rato. Tus otros dispositivos siguen desbloqueados.",
+      removeDeviceCode:
+        "Tu código de recuperación actual dejará de funcionar. En el siguiente paso recibirás uno nuevo.",
+      removeDevicePasskeys:
+        "Las llaves de acceso que añadiste también dejarán de funcionar.",
+      removeDeviceKeeps:
+        "Los archivos que ya descargó siguen en ese dispositivo, y su sesión en tu cuenta sigue iniciada.",
+      removeDeviceDone: "Se ha quitado «{name}»",
+      removeLockTitle: "¿Quitar «{name}»?",
+      removeLockDescription:
+        "Ya no podrá desbloquear tus datos. Un dispositivo ya desbloqueado no se bloquea de inmediato.",
+      remove: "Quitar",
+      lockedTitle: "Este dispositivo está bloqueado",
+      lockedDescription:
+        "Tu cuenta usa el modo privado. Introduce el código de recuperación o aprueba este dispositivo desde uno desbloqueado para seguir sincronizando.",
+      unlock: "Desbloquear",
+      unlocked: "Desbloqueado",
+      wrongCode:
+        "El código de recuperación no es correcto. Revísalo e inténtalo de nuevo.",
+      askDevice: "Pedir a otro dispositivo",
+      waitingTitle: "Introduce este código en otro dispositivo",
+      waitingDescription:
+        "Abre Ajustes › Sincronización en un dispositivo desbloqueado; allí aparece la solicitud. Es válida durante 15 minutos.",
+      refused: "El otro dispositivo rechazó la solicitud.",
+      requestTitle: "«{name}» pide que lo desbloquees",
+      requestDescription:
+        "Introduce el código que muestra ese dispositivo. Recházalo si no es tuyo.",
+      requestCode: "Código de ese dispositivo",
+      requestWrongCode:
+        "El código no coincide. Comprueba lo que muestra el otro dispositivo.",
+      approve: "Aprobar",
+      refuse: "Rechazar",
     },
     about: {
       version: "Versión {version}",

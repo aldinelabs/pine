@@ -29,6 +29,7 @@ import "vue-sonner/style.css";
 import {
   adoptWebStoragePreferences,
   preferenceStorage,
+  subscribePreference,
 } from "@/lib/preferenceStorage";
 
 async function startRenderer(): Promise<void> {
@@ -60,6 +61,14 @@ async function startRenderer(): Promise<void> {
   const pinia = createPinia();
   const i18n = createAppI18n(locale);
   window.pine?.setAppLocale?.(locale);
+
+  // Another window, or another device of the account, changed the language.
+  subscribePreference(APP_LOCALE_STORAGE_KEY, (stored) => {
+    const next = resolveAppLocale(navigator.languages, stored);
+    i18n.global.locale.value = next;
+    document.documentElement.lang = next;
+    window.pine?.setAppLocale?.(next);
+  });
 
   document.documentElement.lang = locale;
   document.documentElement.dataset.platform = window.pine?.platform ?? "darwin";
