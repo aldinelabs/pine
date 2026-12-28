@@ -668,6 +668,9 @@ export default {
     transcriptModeVerbose: "詳細",
     showCost: "顯示花費",
     showCostDescription: "在輸入框左下方的上下文佔用旁顯示本次對話的花費",
+    swipeGestures: "滑動手勢",
+    swipeGesturesDescription:
+      "在對話中左右滑動，或在模型、審批模式按鈕上捲動，即可切換模型和審批模式。關閉後只能從選單切換。",
     appearance: "配色模式",
     themeSystem: "跟隨系統",
     themeLight: "淺色",

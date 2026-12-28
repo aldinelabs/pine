@@ -665,6 +665,9 @@ export default {
     transcriptModeVerbose: "详细",
     showCost: "显示花费",
     showCostDescription: "在输入框左下方的上下文占用旁显示本次对话的花费",
+    swipeGestures: "滑动手势",
+    swipeGesturesDescription:
+      "在对话中左右滑动，或在模型、审批模式按钮上滚动，即可切换模型和审批模式。关闭后只能从菜单切换。",
     appearance: "配色模式",
     themeSystem: "跟随系统",
     themeLight: "浅色",

@@ -349,6 +349,8 @@ describe("PinePreferencesDialog", () => {
       await openSection(wrapper, "通用");
       expect(nav().style.display).toBe("none");
       expect(wrapper.text()).toContain("语言");
+      // A phone's conversation has no wheels to swipe for.
+      expect(wrapper.text()).not.toContain("滑动手势");
 
       await wrapper
         .get('[data-testid="pine-preferences-back"]')
@@ -495,6 +497,25 @@ describe("PinePreferencesDialog", () => {
         .get('[data-testid="settings-menu-item"][aria-current="true"]')
         .text(),
     ).toBe("智能体");
+    wrapper.unmount();
+  });
+
+  it("turns swipe gestures off, which the search finds", async () => {
+    installPineApi("darwin");
+    const { wrapper } = mountDialog();
+    await wrapper
+      .get('[data-testid="pine-preferences-search"]')
+      .setValue("滑动手势");
+    expect(
+      wrapper.get('[data-slot="settings-search-result"]').text(),
+    ).toContain("通用");
+    const toggle = () =>
+      wrapper.get('[data-testid="pine-swipe-gestures-toggle"]');
+    expect(toggle().attributes("aria-checked")).toBe("true");
+    await toggle().trigger("click");
+    expect(toggle().attributes("aria-checked")).toBe("false");
+    expect(useAppearanceStore().swipeGestures).toBe(false);
+    useAppearanceStore().setSwipeGestures(true);
     wrapper.unmount();
   });
 

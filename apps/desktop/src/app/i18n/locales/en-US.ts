@@ -721,6 +721,9 @@ export default {
     showCost: "Show cost",
     showCostDescription:
       "Show the conversation's cost next to context usage at the bottom left of the text box",
+    swipeGestures: "Swipe gestures",
+    swipeGesturesDescription:
+      "Swipe sideways in a conversation, or scroll over the Model or approval mode control, to change the model or approval mode. When off, they change only from their menus.",
     appearance: "Color mode",
     themeSystem: "System",
     themeLight: "Light",

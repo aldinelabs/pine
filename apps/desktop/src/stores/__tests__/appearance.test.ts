@@ -8,6 +8,7 @@ import {
   SIDEBAR_VIBRANCY_STORAGE_KEY,
   READING_FONT_STORAGE_KEY,
   SHOW_COST_STORAGE_KEY,
+  SWIPE_GESTURES_STORAGE_KEY,
   useAppearanceStore,
 } from "../appearance";
 import { scaledPx } from "@/lib/fontScale";
@@ -231,6 +232,19 @@ describe("appearance store", () => {
     expect(useAppearanceStore().showCost).toBe(false);
   });
 
+  it("opens the wheels by swiping unless turned off", () => {
+    const store = useAppearanceStore();
+    expect(store.swipeGestures).toBe(true);
+
+    store.setSwipeGestures(false);
+    expect(store.swipeGestures).toBe(false);
+    setActivePinia(createPinia());
+    const restored = useAppearanceStore();
+    expect(restored.swipeGestures).toBe(false);
+    restored.setSwipeGestures(true);
+    expect(restored.swipeGestures).toBe(true);
+  });
+
   it("scales the interface with the stored font size", () => {
     const root = document.documentElement;
     const store = useAppearanceStore();
@@ -298,6 +312,11 @@ describe("appearance store", () => {
     expect(store.showCost).toBe(false);
     report(SHOW_COST_STORAGE_KEY, null);
     expect(store.showCost).toBe(true);
+
+    report(SWIPE_GESTURES_STORAGE_KEY, "false");
+    expect(store.swipeGestures).toBe(false);
+    report(SWIPE_GESTURES_STORAGE_KEY, null);
+    expect(store.swipeGestures).toBe(true);
 
     report(FONT_SIZE_STORAGE_KEY, "130");
     expect(store.fontSize).toBe(130);

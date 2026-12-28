@@ -737,6 +737,9 @@ export default {
     showCost: "Kosten anzeigen",
     showCostDescription:
       "Zeigt die Kosten des Gesprächs neben der Kontextauslastung unten links im Textfeld",
+    swipeGestures: "Wischgesten",
+    swipeGesturesDescription:
+      "Seitliches Wischen in einer Unterhaltung oder Scrollen über der Schaltfläche für Modell oder Freigabemodus wechselt das Modell oder den Freigabemodus. Wenn deaktiviert, geht das nur über die Menüs.",
     appearance: "Farbmodus",
     themeSystem: "System",
     themeLight: "Hell",

@@ -6,6 +6,7 @@ import {
   REPLY_SUGGESTIONS_PREFERENCE_KEY,
   REPLY_SUGGESTION_STYLE_PREFERENCE_KEY,
   SHOW_COST_PREFERENCE_KEY,
+  SWIPE_GESTURES_PREFERENCE_KEY,
   TRANSCRIPT_MODE_PREFERENCE_KEY,
 } from "@/shared/preferenceStorage";
 import { defineStore } from "pinia";
@@ -49,6 +50,7 @@ export const REPLY_SUGGESTION_STYLE_STORAGE_KEY =
   REPLY_SUGGESTION_STYLE_PREFERENCE_KEY;
 export const HELP_GUIDES_STORAGE_KEY = HELP_GUIDES_PREFERENCE_KEY;
 export const SHOW_COST_STORAGE_KEY = SHOW_COST_PREFERENCE_KEY;
+export const SWIPE_GESTURES_STORAGE_KEY = SWIPE_GESTURES_PREFERENCE_KEY;
 export const TRANSCRIPT_MODE_STORAGE_KEY = TRANSCRIPT_MODE_PREFERENCE_KEY;
 export const FONT_SIZE_STORAGE_KEY = FONT_SIZE_PREFERENCE_KEY;
 
@@ -204,6 +206,15 @@ function readStoredShowCost(): boolean {
   }
 }
 
+/** The wheels open by swiping unless the user turned that off. */
+function readStoredSwipeGestures(): boolean {
+  try {
+    return preferenceStorage.getItem(SWIPE_GESTURES_STORAGE_KEY) !== "false";
+  } catch {
+    return true;
+  }
+}
+
 function readStoredTranscriptMode(): TranscriptMode {
   try {
     return parseTranscriptMode(
@@ -259,6 +270,7 @@ export const useAppearanceStore = defineStore("appearance", () => {
   const replySuggestions = ref(readStoredReplySuggestions());
   const replySuggestionStyle = ref(readStoredReplySuggestionStyle());
   const showCost = ref(readStoredShowCost());
+  const swipeGestures = ref(readStoredSwipeGestures());
   const transcriptMode = ref<TranscriptMode>(readStoredTranscriptMode());
   const fontSize = ref<FontSize>(readStoredFontSize());
   /** Whether previews that can invert their pages start inverted. */
@@ -341,6 +353,9 @@ export const useAppearanceStore = defineStore("appearance", () => {
     });
     subscribePreference(SHOW_COST_STORAGE_KEY, (value) => {
       showCost.value = value !== "false";
+    });
+    subscribePreference(SWIPE_GESTURES_STORAGE_KEY, (value) => {
+      swipeGestures.value = value !== "false";
     });
     subscribePreference(TRANSCRIPT_MODE_STORAGE_KEY, (value) => {
       transcriptMode.value = parseTranscriptMode(value);
@@ -461,6 +476,19 @@ export const useAppearanceStore = defineStore("appearance", () => {
     }
   }
 
+  function setSwipeGestures(enabled: boolean): void {
+    swipeGestures.value = enabled;
+
+    try {
+      preferenceStorage.setItem(
+        SWIPE_GESTURES_STORAGE_KEY,
+        enabled ? "true" : "false",
+      );
+    } catch {
+      // The choice still applies for this session if storage is unavailable.
+    }
+  }
+
   function setTranscriptMode(mode: TranscriptMode): void {
     transcriptMode.value = mode;
 
@@ -520,6 +548,8 @@ export const useAppearanceStore = defineStore("appearance", () => {
     setReplySuggestionStyle,
     showCost,
     setShowCost,
+    swipeGestures,
+    setSwipeGestures,
     transcriptMode,
     setTranscriptMode,
     fontSize,

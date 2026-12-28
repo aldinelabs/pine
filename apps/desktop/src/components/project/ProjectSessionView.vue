@@ -1516,7 +1516,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
 
         <!-- A pending decision takes the place of the controls they are for. -->
         <ProjectSessionWheels
-          v-if="!isPhone"
+          v-if="!isPhone && appearanceStore.swipeGestures"
           ref="wheels"
           :active="
             isShown &&

@@ -936,7 +936,9 @@ From top to bottom:
      With the pointer on a wheel it stays open and also takes clicks and
      drags; otherwise it leaves after a moment, on a click elsewhere or on
      typing. There are none while an approval or a question waits in the
-     composer's place, and none in the quick composer.
+     composer's place, none in the quick composer and none on a phone.
+     "Swipe gestures" in Pine Settings › General turns them off, haptic
+     feedback included; the menus are then the only way to change these.
    - Hints above the composer, bars in the style of a one-time tip:
      - "Connect a model to start talking with Pine.", for as long as no model
        is connected. It has no close button. "Connect a model" opens the
@@ -1658,7 +1660,10 @@ the user opens themselves do not pulse.
     price is shown), Show cost (on by default;
     off hides the conversation cost beside Context usage at the bottom left
     of the composer, in every open window; the Context usage popover still
-    shows it), Guide buttons (on by
+    shows it), Swipe gestures (on by default, not shown on a phone; off,
+    neither swiping sideways in a conversation nor scrolling over the Model
+    or approval mode control opens the model and approval wheels, in every
+    open window), Guide buttons (on by
     default; off hides every button and menu item that opens a guide, and
     the one-time tips, in every open window), One-time tips (shown while
     Guide buttons is on; Show again, enabled once a tip was dismissed,

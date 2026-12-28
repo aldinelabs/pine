@@ -730,6 +730,9 @@ export default {
     showCost: "Mostrar coste",
     showCostDescription:
       "Muestra el coste de la conversación junto al uso del contexto, abajo a la izquierda del cuadro de texto",
+    swipeGestures: "Gestos de deslizamiento",
+    swipeGesturesDescription:
+      "Deslizar hacia los lados en una conversación, o desplazarse sobre el botón del modelo o del modo de aprobación, permite cambiarlos. Si se desactiva, solo se cambian desde los menús.",
     appearance: "Modo de color",
     themeSystem: "Sistema",
     themeLight: "Claro",

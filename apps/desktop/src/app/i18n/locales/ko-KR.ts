@@ -715,6 +715,9 @@ export default {
     showCost: "비용 표시",
     showCostDescription:
       "입력창 왼쪽 아래의 컨텍스트 사용량 옆에 대화 비용을 표시합니다",
+    swipeGestures: "스와이프 제스처",
+    swipeGesturesDescription:
+      "대화에서 좌우로 스와이프하거나 모델 또는 승인 모드 버튼 위에서 스크롤하여 모델과 승인 모드를 바꿉니다. 끄면 메뉴에서만 바꿀 수 있습니다.",
     appearance: "색상 모드",
     themeSystem: "시스템",
     themeLight: "라이트",

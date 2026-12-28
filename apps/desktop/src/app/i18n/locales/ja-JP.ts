@@ -734,6 +734,9 @@ export default {
     showCost: "コストを表示",
     showCostDescription:
       "入力欄左下のコンテキスト使用量の横に会話のコストを表示します",
+    swipeGestures: "スワイプ操作",
+    swipeGesturesDescription:
+      "会話を左右にスワイプするか、モデルや承認モードのボタンの上でスクロールして、モデルと承認モードを切り替えます。オフのときはメニューからのみ切り替えられます。",
     appearance: "カラーモード",
     themeSystem: "システム",
     themeLight: "ライト",

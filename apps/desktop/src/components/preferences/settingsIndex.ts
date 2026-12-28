@@ -71,6 +71,7 @@ export const SETTINGS_INDEX: readonly SettingsIndexEntry[] = [
   entry("general", "language"),
   entry("general", "currency", "currencyDescription"),
   entry("general", "showCost", "showCostDescription"),
+  entry("general", "swipeGestures", "swipeGesturesDescription"),
   entry("general", "helpGuides", "helpGuidesDescription"),
   entry("general", "completionSignal", "completionSignalNotificationSound"),
   entry(

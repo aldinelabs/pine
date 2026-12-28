@@ -13,6 +13,7 @@ Every release section here has a matching section in the Chinese changelog.
 
 - **Set up Pine**: the first time you open Pine, three short steps connect a model, choose how Pine works and start your first conversation, in a folder or without one. Each step can be skipped, and Guides in the sidebar's More menu opens them again at any time. If you already have a model connected, Pine shows your current setup once for you to confirm or change.
 - **Connect a model from the composer**: while no model is connected, a line above the composer says so, with a button to connect one.
+- **Swipe gestures can be turned off**: with “Swipe gestures” off in Settings › General, swiping sideways in a conversation or scrolling over the Model or approval mode control no longer opens their wheels; you change both from their menus.
 
 ### Fixed
 

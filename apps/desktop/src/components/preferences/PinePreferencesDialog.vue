@@ -1259,6 +1259,7 @@ const unavailableSettings = computed(
   () =>
     new Set(
       Object.entries({
+        "preferences.swipeGestures": !isPhone.value,
         "preferences.quickComposer": isDesktop,
         "preferences.dictationDevice.title": hasDictation.value,
         "preferences.runInBackground": supportsRunInBackground.value,
@@ -1801,6 +1802,24 @@ defineExpose({ open, sections });
                       :model-value="appearanceStore.showCost"
                       aria-labelledby="pine-show-cost-setting"
                       @update:model-value="appearanceStore.setShowCost"
+                    />
+                  </Field>
+
+                  <!-- A phone's conversation has no wheels. -->
+                  <Field v-if="!isPhone" orientation="horizontal">
+                    <div class="flex min-w-0 flex-1 flex-col gap-1">
+                      <FieldTitle id="pine-swipe-gestures-setting">
+                        {{ t("preferences.swipeGestures") }}
+                      </FieldTitle>
+                      <FieldDescription>
+                        {{ t("preferences.swipeGesturesDescription") }}
+                      </FieldDescription>
+                    </div>
+                    <Switch
+                      data-testid="pine-swipe-gestures-toggle"
+                      :model-value="appearanceStore.swipeGestures"
+                      aria-labelledby="pine-swipe-gestures-setting"
+                      @update:model-value="appearanceStore.setSwipeGestures"
                     />
                   </Field>
 

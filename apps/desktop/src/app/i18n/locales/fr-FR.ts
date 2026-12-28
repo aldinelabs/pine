@@ -731,6 +731,9 @@ export default {
     showCost: "Afficher le coût",
     showCostDescription:
       "Affiche le coût de la conversation à côté de l’utilisation du contexte, en bas à gauche de la zone de texte",
+    swipeGestures: "Gestes de balayage",
+    swipeGesturesDescription:
+      "Balayer latéralement dans une conversation, ou faire défiler sur le bouton du modèle ou du mode d’approbation, permet d’en changer. Si l’option est désactivée, le changement se fait uniquement depuis les menus.",
     appearance: "Mode de couleur",
     themeSystem: "Système",
     themeLight: "Clair",

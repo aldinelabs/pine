@@ -2,6 +2,7 @@ import { PROJECT_ENTRY_DRAG_TYPE } from "@/lib/projectFileDrag";
 import { SESSION_DRAG_TYPE } from "@/lib/sessionDrag";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { computed, ref } from "vue";
+import { useAppearanceStore } from "@/stores/appearance";
 import { useSessionStore } from "@/stores/session";
 import { useContentTabsStore } from "@/stores/contentTabs";
 import { useProjectStore } from "@/stores/project";
@@ -194,6 +195,36 @@ describe("ProjectSessionView file drop", () => {
     await pick("auto-approve");
     await pick("YOLO");
     expect(hint().exists()).toBe(false);
+  });
+
+  it("has the wheels only while swipe gestures are on", async () => {
+    const scroll = vi.fn();
+    const { wrapper } = mountView({
+      ProjectSessionWheels: {
+        name: "ProjectSessionWheels",
+        template: "<div />",
+        methods: { scroll, scrollOpen: vi.fn(), scrollContent: vi.fn() },
+      },
+    });
+    const composer = wrapper.findComponent({ name: "ProjectSessionComposer" });
+    const hasWheels = () =>
+      wrapper.findComponent({ name: "ProjectSessionWheels" }).exists();
+    const overModel = () =>
+      composer.vm.$emit("scrollWheel", new WheelEvent("wheel"), "model");
+    expect(hasWheels()).toBe(true);
+    overModel();
+    expect(scroll).toHaveBeenCalledOnce();
+
+    const appearance = useAppearanceStore();
+    appearance.setSwipeGestures(false);
+    await flushPromises();
+    expect(hasWheels()).toBe(false);
+    overModel();
+    expect(scroll).toHaveBeenCalledOnce();
+
+    appearance.setSwipeGestures(true);
+    await flushPromises();
+    expect(hasWheels()).toBe(true);
   });
 
   it("reads the session approval preference without writing a default on open", async () => {
