@@ -125,11 +125,18 @@ const documentVisibility = useDocumentVisibility();
 let returnFocus: HTMLElement | undefined;
 
 // At once, so the window below takes the focus again as soon as it goes.
-watch(isShown, (shown) => (store.isCovering = shown), {
-  immediate: true,
-  flush: "sync",
+watch(
+  isShown,
+  (shown, wasShown) => {
+    store.isCovering = shown;
+    store.isLeaving = !shown && wasShown === true;
+  },
+  { immediate: true, flush: "sync" },
+);
+onBeforeUnmount(() => {
+  store.isCovering = false;
+  store.isLeaving = false;
 });
-onBeforeUnmount(() => (store.isCovering = false));
 
 /** Each step starts at its heading, for the keyboard and screen readers. */
 async function focusHeading(): Promise<void> {
@@ -382,8 +389,9 @@ async function startInFolder(folder: ProjectFolderInput): Promise<void> {
         : 'transition-opacity duration-300 motion-reduce:transition-none'
     "
     :enter-from-class="store.isAutomatic ? '' : 'opacity-0'"
-    leave-active-class="pointer-events-none transition-opacity duration-300 motion-reduce:transition-none"
-    leave-to-class="opacity-0"
+    leave-active-class="pointer-events-none transition-[opacity,scale,filter] duration-500 ease-in-out motion-reduce:transition-none"
+    leave-to-class="scale-104 opacity-0 blur-sm"
+    @after-leave="store.isLeaving = false"
   >
     <!-- Below the dialogs, above the window's own controls. -->
     <section

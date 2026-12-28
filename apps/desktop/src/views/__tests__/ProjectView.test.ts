@@ -684,6 +684,11 @@ it("opens the remembered workbench only after the first-run setup", async () => 
   expect(planWindowResize).not.toHaveBeenCalledWith(widened);
 
   onboarding.close();
+  await flushPromises();
+  // Its page fades out first.
+  expect(onboarding.isLeaving).toBe(true);
+  expect(planWindowResize).not.toHaveBeenCalledWith(widened);
+  onboarding.isLeaving = false;
   await vi.waitFor(() => expect(workbench.displayedOpen).toBe(true));
   expect(planWindowResize).toHaveBeenCalledWith(widened);
   wrapper.unmount();

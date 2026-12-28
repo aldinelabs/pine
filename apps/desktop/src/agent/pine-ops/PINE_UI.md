@@ -2281,7 +2281,7 @@ the user opens themselves do not pulse.
   by its top edge. While the page is open, the keyboard shortcuts for tabs,
   panels and dialogs do nothing, except that Mod+W closes the window. When
   the page opens by itself, a workbench that was left open appears, and widens
-  the window, only once the page is closed.
+  the window, only once the page has faded out.
   - Model, "Connect a model": two equal cards. "Aldine Account" signs in
     through the browser with "Sign in", to use Octavo's models and web search
     without a key. "My own

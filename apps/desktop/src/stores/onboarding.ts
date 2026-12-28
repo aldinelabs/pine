@@ -44,6 +44,8 @@ export const useOnboardingStore = defineStore("onboarding", () => {
   const isConfirming = ref(false);
   /** Its page covers the window, whose own shortcuts then rest. */
   const isCovering = ref(false);
+  /** Closed, its page is still fading out over the window. */
+  const isLeaving = ref(false);
   /** It opened by itself rather than on request. */
   const isAutomatic = ref(false);
 
@@ -51,9 +53,11 @@ export const useOnboardingStore = defineStore("onboarding", () => {
   const isCatalogKnown = computed(() => modelsStore.providers.length > 0);
   /** Whether it opens by itself is known only with the catalog. */
   const isUndecided = computed(() => !wasSeen.value && !isCatalogKnown.value);
-  /** From startup until it is closed, when it opens by itself. */
+  /** From startup until its page is gone, when it opens by itself. */
   const isFirstRun = computed(
-    () => !wasSeen.value && (isCatalogKnown.value || modelsStore.isLoading),
+    () =>
+      (!wasSeen.value && (isCatalogKnown.value || modelsStore.isLoading)) ||
+      (isAutomatic.value && isLeaving.value),
   );
   const steps = computed<readonly OnboardingStep[]>(() =>
     ONBOARDING_STEPS.filter(
@@ -129,6 +133,7 @@ export const useOnboardingStore = defineStore("onboarding", () => {
     isConfirming,
     isAutomatic,
     isCovering,
+    isLeaving,
     isUndecided,
     isFirstRun,
     hasModel,
