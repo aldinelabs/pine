@@ -1,7 +1,8 @@
 # @pine/rc-web
 
 The page other devices open for Pine's Remote Control, served at
-`https://rc.aldine.cn`. It pairs by QR code or link, keeps the device's key and the
+`https://rc.aldine.cn`. It needs a sign-in with Aldine Account and then lists the
+computers of that account. It also pairs by QR code or link, keeps the device's key and the
 paired computers in IndexedDB, and opens one WebRTC DataChannel to the
 desktop. A service worker sends every request from the embedded
 `/pine/<token>/` page through that channel to the desktop's local web
@@ -31,6 +32,19 @@ PINE_RC_PAGE_ORIGIN=http://localhost:5180 \
 PINE_RC_SIGNALING=http://localhost:8788 bun run dev
 ```
 
+Set `VITE_ALDINE_ACCOUNT_URL` when building to sign in with a local Aldine
+Account. It has to know the client `pine-rc` with the redirect address
+`http://localhost:5180/callback`, and allow that origin (CORS) for
+`/oauth2/token`, `/oauth2/revoke` and `/api/devices`.
+
+## Signing in
+
+`src/account/` signs in, remembers who did, and loads the list;
+`src/accountDevices.ts` is the only file that talks to the device directory
+and connects to computers of the account. What is kept where, and how
+tabs share one refresh token, is in
+[远程控制](../../docs/architecture/remote-control.md#网页的登录).
+
 ## Interface
 
 The page uses Vue with shadcn-vue in the same style and olive palette as the
@@ -39,6 +53,34 @@ components from this directory with `bun run --bun shadcn-vue add <name>`, and
 keep `src/components/ui/` as the CLI generates it. Text lives in
 `src/i18n/locales/`; the page follows the language chosen inside the embedded
 Pine, which shares its origin, and otherwise the browser's.
+
+## Pine in the cloud
+
+`bun run build:cloud` builds another page into `dist-cloud`, from
+`src/cloud/` and the same components, texts and styles: signing in with
+Aldine Account, starting, and the way back to the list of computers. The
+service that runs Pine serves it at the root of its own site, with Pine at
+`/pine/` in a frame, and answers:
+
+| Request                     | Answer                                                                |
+| --------------------------- | --------------------------------------------------------------------- |
+| `GET /cloud/session`        | `204` signed in, `401` not, `503` not set up                          |
+| `GET /cloud/sign-in`        | Starts signing in; comes back to `/`, `/?sign-in=refused` or `failed` |
+| `POST /cloud/sign-out`      | `204`                                                                 |
+| `GET /cloud/machine/status` | `{ "state": "asleep" \| "stopping" \| "waking" \| "awake" }`          |
+
+Pine's frame reports with `pine-cloud-state` (`state` as above, or
+`offline`, `failed`, `empty`) and `pine-cloud-signed-out`.
+
+The two pages must never share an origin: this one holds the keys of paired
+computers. They only link to each other, each address set when the page is
+built:
+
+- `VITE_PINE_CLOUD_URL` for `bun run build`: adds Pine in the cloud to the
+  list of computers. Unset, as on the live page, the list does not mention it.
+- `VITE_PINE_RC_URL` for `bun run build:cloud`: the way back, by default
+  `https://rc.aldine.cn`. The link ends in `#computers`, which shows the list
+  instead of connecting to the last computer.
 
 ## Deploy to EdgeOne Pages
 
@@ -51,7 +93,8 @@ EdgeOne builds the site from `main` on every push:
 | Build command    | `bun run build`                                                                   |
 | Output directory | `dist`                                                                            |
 
-`dist/edgeone.json` sets the response headers. The custom domain
+`dist/edgeone.json` sets the response headers, and serves the page at
+`/callback`, where Aldine Account sends people back to. The custom domain
 `rc.aldine.cn` needs HTTPS: service workers, WebRTC and Web Crypto refuse
 plain HTTP.
 

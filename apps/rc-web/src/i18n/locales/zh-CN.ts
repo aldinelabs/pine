@@ -26,7 +26,7 @@ export default {
   forgetDescription: "这台设备将不再能连接它，之后需要重新配对。",
   cancel: "取消",
   emptyList:
-    "还没有配对的电脑。在电脑上打开 Pine 设置 → 远程控制，点击「配对新设备」，然后扫描二维码或打开配对链接。",
+    "还没有可以连接的电脑。在电脑上的 Pine 中登录同一个 Aldine 账户，并在设置 → 远程控制中开启「经 Aldine 远程控制」。也可以扫描配对二维码。",
   lastConnected: "上次连接 {date}",
   expired: "二维码已过期。请在电脑上重新生成。",
   invalid: "这不是有效的 Pine 配对链接。",
@@ -40,4 +40,49 @@ export default {
   "signed-out":
     "{name} 上的 Pine 没有登录 Aldine 账户，远程控制已暂停。在电脑上登录后即可重新连接。",
   failed: "无法与电脑建立连接。请稍后重试。",
+
+  signInLead: "使用 Aldine 账户登录，连接你的电脑。",
+  signInToPair:
+    "登录后会继续与电脑配对。请使用电脑上 Pine 登录的同一个 Aldine 账户。",
+  signInExpired: "登录已过期，请重新登录。",
+  signInCancelled: "登录已取消。",
+  signingIn: "正在前往 Aldine 账户…",
+  accountUnreachable: "无法连接到 Aldine 账户，请检查网络后重试。",
+  signingOut: "正在退出登录…",
+  signOutTitle: "退出登录？",
+  signOutDescription:
+    "这个浏览器会断开连接，并忘记已保存的电脑。下次登录后，需要在每台电脑上重新允许。",
+  compareCode: "请在 {name} 上核对这个数字，一致时点击「允许」。",
+  online: "在线",
+  notOnline: "离线",
+  notConnectedYet: "还没有连接过",
+  remoteControlOff: "没有开启远程控制",
+  refreshDevices: "刷新设备",
+  devicesFailed: "无法加载账户中的设备，请稍后重试。",
+  deviceRemoved:
+    "这个浏览器已从账户的设备中移除，因此退出了登录。重新登录即可再次使用。",
+  tooManyDevices:
+    "账户的设备已达到上限。请在其他设备上移除不用的设备，然后重试。",
+  clockWrong: "这台设备的时间不准确。请校准系统时间后重试。",
+
+  cloudTitle: "Pine 云端",
+  cloudEntry: "不需要开着电脑",
+  cloudSignedOut: "使用 Aldine 账户登录，打开云端的 Pine。",
+  cloudSignIn: "使用 Aldine 账户登录",
+  cloudSignInFailed: "登录没有完成，请重试。",
+  cloudRefused: "这个账户还不能使用 Pine 云端。",
+  cloudOtherAccount: "换一个账户",
+  yourComputers: "我的电脑",
+  signOut: "退出登录",
+  cloudStarting: "正在启动 Pine…",
+  cloudOffline: "连接已断开，正在重新连接…",
+  cloudFailed: "Pine 没能启动。请稍后重试。",
+  cloudEmpty:
+    "Octavo 用量已用完，暂时无法在云端运行 Pine。对话和文件都会保留。",
+  cloudNotReady: "Pine 云端还没有准备好。",
+  cloudUnreachable: "无法连接到 Pine 云端，请检查网络后重试。",
+  cloudChecking: "正在查看状态…",
+  cloudAsleep: "休眠中，打开后自动启动",
+  cloudStopping: "正在保存并进入休眠…",
+  cloudAwake: "运行中",
 };

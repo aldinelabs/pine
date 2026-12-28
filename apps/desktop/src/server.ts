@@ -17,6 +17,7 @@ import { forkAgentProcess } from "./server/agentProcess";
 import { fileCredentialStorage } from "./server/credentialStorage";
 import { linuxSandboxProblems } from "./server/sandboxCheck";
 import { formatPairing, runRemoteAction } from "./server/remoteCli";
+import { Supervision, supervisorChannel } from "./server/supervision";
 import { serverFileActions } from "./server/fileActions";
 import {
   WECHAT_BIND_NEEDS_TTY,
@@ -48,8 +49,10 @@ function serverHost(
   },
   signIn: TerminalSignIn,
   wechat: { changed: (status: WeChatStatus) => void },
+  octavoAccess: PineHost["octavoAccess"],
 ): PineHost {
   return {
+    ...(octavoAccess ? { octavoAccess } : {}),
     dataDirectory: options.dataDirectory,
     logsDirectory: path.join(options.dataDirectory, "logs"),
     geoipDatabasePath: path.join(buildDirectory, "dbip-city-lite.mmdb.gz"),
@@ -159,6 +162,8 @@ async function main(): Promise<void> {
     write: (text) => process.stdout.write(`\n${text}\n`),
     prompt: terminalPrompt,
   });
+  const channel = supervisorChannel(process.env);
+  const supervision = channel ? new Supervision(channel) : undefined;
   const core: PineCore = await PineCore.create(
     serverHost(
       options,
@@ -176,6 +181,7 @@ async function main(): Promise<void> {
           wechatBinding?.update(status);
         },
       },
+      supervision?.octavoAccess(process.env),
     ),
   );
   if (password) await core.web.ensurePassword(password);
@@ -190,6 +196,7 @@ async function main(): Promise<void> {
     stopping = true;
     console.log(`Received ${signal}; stopping Pine.`);
     wechatBinding?.cancel();
+    supervision?.stop();
     void core.stop().finally(() => process.exit(0));
   };
   process.on("SIGINT", stop);
@@ -199,6 +206,7 @@ async function main(): Promise<void> {
   if (status.error) throw new Error(status.error);
   console.log(`Pine ${core.host.version} is serving ${options.dataDirectory}`);
   for (const address of status.addresses ?? []) console.log(`  ${address}`);
+  supervision?.start(core);
   if (process.platform === "linux")
     for (const problem of linuxSandboxProblems()) console.warn(problem);
 

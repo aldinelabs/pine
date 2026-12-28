@@ -1,5 +1,6 @@
 coverage
 dist
+dist-cloud
 node_modules
 src/components/ui
 src/styles/shadcn-vue.css

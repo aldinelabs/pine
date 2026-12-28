@@ -31,7 +31,7 @@ export default {
     "Cet appareil ne pourra plus s'y connecter tant que vous ne l'aurez pas de nouveau associé.",
   cancel: "Annuler",
   emptyList:
-    "Aucun ordinateur n'est encore associé. Sur votre ordinateur, ouvrez Réglages de Pine → Contrôle à distance, cliquez sur Associer un appareil, puis scannez le code ou ouvrez le lien d'association.",
+    "Aucun ordinateur disponible pour le moment. Dans Pine sur votre ordinateur, connectez-vous avec le même Aldine Account et activez le contrôle à distance via Aldine dans Réglages → Contrôle à distance. Vous pouvez aussi scanner un code d'association.",
   lastConnected: "Dernière connexion {date}",
   expired: "Ce code a expiré. Créez-en un nouveau sur votre ordinateur.",
   invalid: "Ce n'est pas un lien d'association Pine.",
@@ -47,4 +47,56 @@ export default {
   "signed-out":
     "Le contrôle à distance est en pause, car Pine sur {name} n'est pas connecté à Aldine Account. Connectez-vous sur l'ordinateur, puis réessayez.",
   failed: "Impossible de se connecter à l'ordinateur. Réessayez plus tard.",
+
+  signInLead:
+    "Connectez-vous avec votre Aldine Account pour accéder à vos ordinateurs.",
+  signInToPair:
+    "Connectez-vous pour poursuivre l'association. Utilisez le même Aldine Account que Pine sur l'ordinateur.",
+  signInExpired: "Votre session a expiré. Connectez-vous à nouveau.",
+  signInCancelled: "La connexion a été annulée.",
+  signingIn: "Ouverture d'Aldine Account…",
+  accountUnreachable:
+    "Impossible de joindre Aldine Account. Vérifiez votre réseau et réessayez.",
+  signingOut: "Déconnexion…",
+  signOutTitle: "Se déconnecter ?",
+  signOutDescription:
+    "Ce navigateur sera déconnecté et oubliera les ordinateurs enregistrés. Après une nouvelle connexion, chaque ordinateur devra l'autoriser à nouveau.",
+  compareCode:
+    "Vérifiez que {name} affiche le même numéro, puis cliquez-y sur Autoriser.",
+  online: "En ligne",
+  notOnline: "Hors ligne",
+  notConnectedYet: "Jamais connecté",
+  remoteControlOff: "Le contrôle à distance est désactivé",
+  refreshDevices: "Actualiser les appareils",
+  devicesFailed:
+    "Impossible de charger les appareils de votre compte. Réessayez plus tard.",
+  deviceRemoved:
+    "Ce navigateur a été retiré des appareils de votre compte et a donc été déconnecté. Connectez-vous à nouveau pour l'utiliser.",
+  tooManyDevices:
+    "Votre compte a atteint le nombre maximal d'appareils. Retirez ceux que vous n'utilisez plus, puis réessayez.",
+  clockWrong:
+    "L'heure de cet appareil est incorrecte. Corrigez l'heure du système, puis réessayez.",
+
+  cloudTitle: "Pine dans le cloud",
+  cloudEntry: "Fonctionne sans votre ordinateur",
+  cloudSignedOut:
+    "Connectez-vous à Aldine Account pour ouvrir Pine dans le cloud.",
+  cloudSignIn: "Se connecter à Aldine Account",
+  cloudSignInFailed: "La connexion n'a pas abouti. Réessayez.",
+  cloudRefused: "Ce compte ne peut pas encore utiliser Pine dans le cloud.",
+  cloudOtherAccount: "Utiliser un autre compte",
+  yourComputers: "Vos ordinateurs",
+  signOut: "Se déconnecter",
+  cloudStarting: "Démarrage de Pine…",
+  cloudOffline: "La connexion a été perdue. Reconnexion…",
+  cloudFailed: "Pine n'a pas pu démarrer. Réessayez dans un instant.",
+  cloudEmpty:
+    "Votre quota Octavo est épuisé, Pine ne peut donc pas s'exécuter dans le cloud pour le moment. Vos conversations et fichiers sont conservés.",
+  cloudNotReady: "Pine dans le cloud n'est pas encore prêt.",
+  cloudUnreachable:
+    "Impossible de joindre Pine dans le cloud. Vérifiez votre réseau et réessayez.",
+  cloudChecking: "Vérification…",
+  cloudAsleep: "En veille. Il démarre quand vous l'ouvrez.",
+  cloudStopping: "Enregistrement et mise en veille…",
+  cloudAwake: "En cours d'exécution",
 } satisfies typeof zhCN;
