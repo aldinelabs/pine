@@ -33,6 +33,9 @@
   "trustedDependencies": [
     "electron-winstaller"
   ],
+  "overrides": {
+    "dompurify": "3.5.0"
+  },
   "patchedDependencies": {
     "@file-viewer/renderer-spreadsheet@3.2.2": "patches/@file-viewer%2Frenderer-spreadsheet@3.2.2.patch",
     "@ff-labs/fff-node@0.11.0": "patches/@ff-labs%2Ffff-node@0.11.0.patch",
