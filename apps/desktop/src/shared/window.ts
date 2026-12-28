@@ -179,7 +179,10 @@ export interface PineWindowApi {
    * (0 when skipped). The renderer freezes its layout before committing.
    */
   planWindowResize: (request: PineWindowResizeRequest) => Promise<number>;
-  /** Animates the planned resize; resolves when it settles. */
+  /**
+   * Animates the planned resize; resolves when it settles. A hidden window
+   * takes its new size at once.
+   */
   commitWindowResize: () => Promise<void>;
   /** Fires when a committed resize starts, with its clock start (epoch ms). */
   onWindowResizeStarted: (listener: (startedAt: number) => void) => () => void;

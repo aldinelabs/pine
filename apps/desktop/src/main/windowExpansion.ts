@@ -426,6 +426,13 @@ export function commitWindowResize(
   const planned = plannedResizes.get(window);
   plannedResizes.delete(window);
   if (!planned || window.isDestroyed()) return Promise.resolve();
+  // Nobody sees a hidden window move, and a start would wait for it.
+  if (!window.isVisible()) {
+    stopAnimation(window);
+    onStart?.(Date.now());
+    window.setBounds(planned.to);
+    return Promise.resolve();
+  }
   return animateBounds(window, planned.from, planned.to, onStart);
 }
 
