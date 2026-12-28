@@ -508,6 +508,23 @@ it("asks a computer anew that no longer knows this browser", async () => {
   await vi.waitFor(() => expect(mocks.connectDevice).toHaveBeenCalledOnce());
 });
 
+it("offers to try again when the computer is busy with another request", async () => {
+  signedIn();
+  mocks.listDevices.mockResolvedValue([deviceNamed("mac")]);
+  const { LinkError } = await import("../link");
+  mocks.connectDevice.mockRejectedValue(new LinkError("busy"));
+  const shown = await visit();
+  const list = await listed(shown);
+  list.open(list.devices[0]!);
+  const view = await settled(shown, "busy");
+  expect(view).toMatchObject({
+    busy: false,
+    message: { values: { name: "mac" } },
+  });
+  press(view, "retry");
+  await vi.waitFor(() => expect(mocks.connectDevice).toHaveBeenCalledTimes(2));
+});
+
 it("keeps paired computers usable when the account does not answer", async () => {
   mocks.hosts.set("a", hostNamed("a"));
   let shown = await visit();

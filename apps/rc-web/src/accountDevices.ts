@@ -6,13 +6,7 @@ import {
   type AccountDevice,
   type Identity,
 } from "@pine/rc-protocol";
-import {
-  LinkError,
-  createPeer,
-  type Link,
-  type LinkFailure,
-  type LinkStage,
-} from "./link";
+import { createPeer, type Link, type LinkStage } from "./link";
 
 /**
  * The one place where this page meets the account's device directory and the
@@ -86,31 +80,25 @@ export async function connectDevice(
   options: AccountLinkOptions,
 ): Promise<Link> {
   const { host, id } = options.device;
+  const peer = await reachHost({
+    signaling: host.signaling,
+    room: host.room,
+    identity: options.identity,
+    hostKey: fromBase64Url(id),
+    as: { kind: "account" },
+    fetch: request,
+    createPeer,
+    onStage: (progress) =>
+      progress.stage === "confirming"
+        ? options.onCode(progress.code)
+        : options.onStage(progress.stage),
+    signal: options.signal,
+  });
   try {
-    const peer = await reachHost({
-      signaling: host.signaling,
-      room: host.room,
-      identity: options.identity,
-      hostKey: fromBase64Url(id),
-      as: { kind: "account" },
-      fetch: request,
-      createPeer,
-      onStage: (progress) =>
-        progress.stage === "confirming"
-          ? options.onCode(progress.code)
-          : options.onStage(progress.stage),
-      signal: options.signal,
-    });
-    try {
-      return await peer.open(options);
-    } catch (error) {
-      peer.close();
-      throw error;
-    }
+    return await peer.open(options);
   } catch (error) {
-    // The package has a `LinkError` of its own, with the same reasons.
-    const reason = (error as { reason?: LinkFailure | "cancelled" }).reason;
-    throw new LinkError(!reason || reason === "cancelled" ? "failed" : reason);
+    peer.close();
+    throw error;
   }
 }
 

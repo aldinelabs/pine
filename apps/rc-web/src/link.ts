@@ -1,11 +1,14 @@
 import {
   GatherWatch,
+  LinkError,
   SignalingRoom,
   createOffer,
+  refusal,
   wantedCandidate,
   verifyAnswer,
   type IceServer,
   type Identity,
+  type LinkFailure,
   type OfferEnvelope,
 } from "@pine/rc-protocol";
 import { TunnelClient } from "./tunnelClient";
@@ -19,27 +22,7 @@ const PING_TIMEOUT_MS = 45_000;
 const BUFFER_HIGH = 1024 * 1024;
 const BUFFER_LOW = 256 * 1024;
 
-export type LinkFailure =
-  /** The signaling service could not be reached. */
-  | "network"
-  /** The computer is not listening: Pine is closed or Remote Control is off. */
-  | "offline"
-  /** The person at the computer said no. */
-  | "declined"
-  /** The computer cannot accept devices right now. */
-  | "unavailable"
-  /** The computer's Pine is too old for this page. */
-  | "outdated"
-  /** Nobody is signed in to Aldine Account in the computer's Pine. */
-  | "signed-out"
-  /** The devices could not reach each other. */
-  | "failed";
-
-export class LinkError extends Error {
-  constructor(readonly reason: LinkFailure) {
-    super(reason);
-  }
-}
+export { LinkError, refusal };
 
 export type LinkStage = "signaling" | "waiting" | "connecting";
 
@@ -60,17 +43,6 @@ export interface LinkOptions {
 export interface Link {
   tunnel: TunnelClient;
   close(): void;
-}
-
-/** Why the computer turned the offer down, or nothing when it answered. */
-export function refusal(
-  reply: Record<string, unknown>,
-): LinkFailure | undefined {
-  if (reply.type === "declined") return "declined";
-  if (reply.type !== "unavailable") return undefined;
-  return reply.reason === "outdated" || reply.reason === "signed-out"
-    ? reply.reason
-    : "unavailable";
 }
 
 function withTimeout<T>(promise: Promise<T>, ms: number, failure: LinkFailure) {

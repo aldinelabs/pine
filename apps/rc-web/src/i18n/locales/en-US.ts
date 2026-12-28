@@ -42,6 +42,7 @@ export default {
   declined: "The pairing was declined on the computer.",
   unavailable:
     "The computer cannot accept devices right now. Make sure browser access is on in Pine.",
+  busy: "{name} is handling another connection request, or has received too many in a short time. Try again later.",
   outdated:
     "Remote Control is paused because Pine on {name} is out of date. Update Pine on the computer, then reconnect.",
   "signed-out":

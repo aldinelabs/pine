@@ -42,6 +42,7 @@ export default {
   declined: "La vinculación se rechazó en el ordenador.",
   unavailable:
     "El ordenador no puede aceptar dispositivos ahora mismo. Comprueba que el acceso desde el navegador está activado en Pine.",
+  busy: "{name} está atendiendo otra solicitud de conexión o ha recibido demasiadas en poco tiempo. Inténtalo de nuevo más tarde.",
   outdated:
     "El control remoto está en pausa porque Pine en {name} no está actualizado. Actualiza Pine en el ordenador y vuelve a conectarte.",
   "signed-out":

@@ -88,7 +88,11 @@ const chooseAnother: ViewAction = {
 
 function failure(error: unknown, name: string): Message {
   const reason = error instanceof LinkError ? error.reason : "failed";
-  return { key: reason, values: { name } };
+  // Whoever cancels goes elsewhere, so nobody gets to read about it.
+  return {
+    key: reason === "cancelled" ? "failed" : reason,
+    values: { name },
+  };
 }
 
 function stageMessage(
