@@ -13,6 +13,7 @@ import path from "node:path";
 import {
   CHUNK_BYTES,
   MOST_CHANGES_PER_COMMIT,
+  SESSIONS_FOLDER,
   SyncError,
   type FileChange,
   type FileMeta,
@@ -203,6 +204,7 @@ class Engine implements WorkspaceSyncEngine {
         !folder.id ||
         folder.id.includes("/") ||
         folder.id === PRIVATE_ROOT ||
+        folder.id === SESSIONS_FOLDER ||
         folder.id !== folder.id.normalize("NFC") ||
         ids.has(folder.id)
       )
@@ -462,14 +464,17 @@ class Engine implements WorkspaceSyncEngine {
     }
   }
 
-  /** Brings the picture of the cloud up to date. */
-  private async pull(): Promise<void> {
+  /**
+   * Brings the picture of the cloud up to date. False when nothing changed
+   * that concerns files; conversations are moved by someone else.
+   */
+  private async pull(): Promise<boolean> {
     const { service, cipher, workspaceId } = this.options;
     const head = this.store.head;
     let changes = await service.changes(workspaceId, head);
     if (!changes.isComplete && changes.head < head)
       changes = await service.changes(workspaceId, 0);
-    if (changes.head === head) return;
+    if (changes.head === head) return false;
 
     const updates: Array<{
       key: string;
@@ -494,6 +499,8 @@ class Engine implements WorkspaceSyncEngine {
             const meta = parseMeta(content, file.chunks);
             if (!meta || (await cipher.fileKey(workspaceId, meta.path)) !== key)
               return { key, version: undefined, isInvalid: true };
+            if (folderOf(meta.path) === SESSIONS_FOLDER)
+              return { key, isConversation: true };
             return {
               key,
               path: meta.path,
@@ -516,6 +523,7 @@ class Engine implements WorkspaceSyncEngine {
     const pathsByKey = new Map(
       [...this.store.remote()].map(([path, version]) => [version.key, path]),
     );
+    let isConcerned = changes.isComplete;
     this.store.transaction(() => {
       if (changes.isComplete) {
         // An older history than the one seen before proves no deletion.
@@ -523,6 +531,9 @@ class Engine implements WorkspaceSyncEngine {
         this.store.clearRemote();
       }
       for (const update of updates) {
+        if ("isConversation" in update) continue;
+        // Something deleted that was never a file here is a conversation too.
+        if (update.version || pathsByKey.has(update.key)) isConcerned = true;
         if (update.path && update.version) {
           this.store.setRemote(update.path, update.version);
           continue;
@@ -536,6 +547,7 @@ class Engine implements WorkspaceSyncEngine {
       }
       this.store.head = changes.head;
     });
+    return isConcerned;
   }
 
   private async unsealFailure(): Promise<Error> {
@@ -1541,7 +1553,10 @@ class Engine implements WorkspaceSyncEngine {
       });
     });
 
-    for (let attempt = 0; attempt < 3; attempt++) {
+    let lost = 0;
+    let behind = 0;
+    while (lost < 3) {
+      this.assertOpen();
       await this.checkpoint("before-commit");
       const result = await service.commit(
         workspaceId,
@@ -1549,14 +1564,20 @@ class Engine implements WorkspaceSyncEngine {
         changes,
       );
       await this.checkpoint("committed");
-      if (result.kind === "behind" || result.kind === "full")
-        return result.kind;
+      if (result.kind === "full") return "full";
+      if (result.kind === "behind") {
+        // After a change to a conversation the plan still holds. Scanning
+        // again each time would never catch up with a busy one.
+        if (++behind > MOST_BEHIND || (await this.pull())) return "behind";
+        continue;
+      }
       if (result.kind === "missing-chunks") {
         const late = await this.transfer.upload(uploads, result.chunks);
         if (late.size > 0) {
           pass.isAgain = true;
           return "done";
         }
+        lost++;
         continue;
       }
       this.store.transaction(() => {

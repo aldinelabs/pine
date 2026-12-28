@@ -15,7 +15,15 @@ import {
 } from "node:fs";
 import { mkdir, readFile, rename, rm, stat } from "node:fs/promises";
 import path from "node:path";
-import { CHUNK_BYTES, SyncError } from "@pine/account-sync";
+import {
+  CHUNK_BYTES,
+  createAccountCipher,
+  generateAccountKey,
+  SESSIONS_FOLDER,
+  SyncError,
+  type FileChange,
+} from "@pine/account-sync";
+import { MemorySyncServer } from "@pine/account-sync/testing";
 import { afterEach, describe, expect, it } from "vitest";
 import { createWorkspaceSync } from "../engine";
 import { DAY, Device, makeTemporary, removeTemporary } from "./device";
@@ -822,4 +830,156 @@ describe("the exchange", () => {
     await expect(a.engine.preview()).rejects.toThrow("stopped");
     expect((await stat(a.folder)).isDirectory()).toBe(true);
   });
+});
+
+describe("conversations in the same workspace", () => {
+  const cipher = createCipher();
+
+  async function conversation(name: string, text: string): Promise<FileChange> {
+    const file = `${SESSIONS_FOLDER}/sessions/${name}`;
+    const key = await cipher.fileKey("w", file);
+    const content = Buffer.from(`talk ${text}`);
+    const id = await cipher.chunkId("w", content);
+    const meta = {
+      path: file,
+      size: content.length,
+      mtimeMs: 1,
+      hash: createHash("sha256").update(content).digest("base64url"),
+    };
+    return {
+      key,
+      file: {
+        key,
+        meta: await cipher.seal(
+          `workspace/w/file/${key}`,
+          Buffer.from(JSON.stringify(meta)),
+        ),
+        chunks: [id],
+      },
+    };
+  }
+
+  async function commit(service: MemoryService, changes: FileChange[]) {
+    for (const { file } of changes)
+      for (const id of file?.chunks ?? [])
+        service.chunks.set(id, new Uint8Array([1]));
+    const result = await service.forDevice().commit("w", service.head, changes);
+    expect(result.kind).toBe("committed");
+  }
+
+  it("leaves them alone, however many come and go", async () => {
+    const { service, a, b } = await makePair({ x: "1" });
+    const talks = await Promise.all(
+      Array.from({ length: 30 }, (_, index) =>
+        conversation(`s${index}/log.jsonl`, `${index}`),
+      ),
+    );
+    await commit(service, talks);
+    await a.write("y", "2");
+    await settle(a, b);
+    expect(await b.tree()).toEqual({ x: "1", y: "2" });
+    for (const { key } of talks) expect(service.files.has(key)).toBe(true);
+    expect(await b.engine.skipped()).toEqual([]);
+    expect(await b.engine.elsewhere()).toEqual([]);
+
+    // A device that starts now, and one that reads the whole list again.
+    service.prunedUntil = service.head + 1;
+    const c = await Device.make("C", service, { now });
+    expect(await c.sync()).toMatchObject({ phase: "idle", filesTotal: 2 });
+    expect(await c.tree()).toEqual({ x: "1", y: "2" });
+
+    // Removing them is not taken for deleting many files.
+    await commit(
+      service,
+      talks.map(({ key }) => ({ key, file: null })),
+    );
+    expect(await b.sync()).toMatchObject({ phase: "idle", conflicts: 0 });
+    expect(await b.tree()).toEqual({ x: "1", y: "2" });
+    expect(readdirSync(path.join(b.state, "replaced"))).toEqual([]);
+  });
+
+  it("commits between their changes without scanning again", async () => {
+    const { service, a, b } = await makePair({ x: "1" });
+    let turns = 0;
+    let scans = 0;
+    a.hooks.checkpoint = async (point) => {
+      if (point === "scanned") scans++;
+      if (point !== "before-commit" || turns >= 25) return;
+      turns++;
+      await commit(service, [await conversation("s/log.jsonl", `${turns}`)]);
+    };
+    await a.write("y", "2");
+    expect((await a.sync()).phase).toBe("idle");
+    expect(turns).toBe(25);
+    expect(scans).toBe(1);
+    await b.sync();
+    expect(await b.tree()).toEqual({ x: "1", y: "2" });
+  });
+
+  it("still plans again when a file changed along with one", async () => {
+    const { service, a, b } = await makePair({ x: "0" });
+    await a.write("x", "a");
+    let isDone = false;
+    a.hooks.checkpoint = async (point) => {
+      if (point !== "before-commit" || isDone) return;
+      isDone = true;
+      await commit(service, [await conversation("s/log.jsonl", "1")]);
+      await b.write("x", "b");
+      await b.sync();
+    };
+    await settle(a, b);
+    expect(await a.tree()).toEqual({ x: "a", "x (B 2026-12-28)": "b" });
+    expect(await b.tree()).toEqual(await a.tree());
+  });
+
+  it("does not take their folder id for a folder of the person", async () => {
+    const { a } = await makePair();
+    expect(() =>
+      a.open({
+        statePath: path.join(a.root, "other"),
+        folders: [{ id: SESSIONS_FOLDER, path: a.folder }],
+      }),
+    ).toThrow("valid id");
+    await expect(
+      a.engine.choose(`${SESSIONS_FOLDER}/sessions`, "never"),
+    ).rejects.toThrow();
+  });
+});
+
+it("works with the real cipher and the shared in-memory service", async () => {
+  const key = generateAccountKey();
+  const cipher = await createAccountCipher(key);
+  const server = new MemorySyncServer();
+  const service = server.connect();
+  await service.setKeys(
+    {
+      keyId: cipher.keyId,
+      mode: "managed",
+      key: Buffer.from(key).toString("base64url"),
+      locks: [],
+    },
+    undefined,
+  );
+  await service.createWorkspace({
+    id: "w",
+    keyId: cipher.keyId,
+    info: await cipher.seal("workspace/w/info", Buffer.from("{}")),
+  });
+  const make = (name: string) =>
+    Device.make(name, new MemoryService(), {
+      now,
+      cipher,
+      service: server.connect(),
+    });
+  const [a, b] = [await make("A"), await make("B")];
+  await a.write("t", "1\n2\n3\n4\n");
+  await a.write("large", Buffer.alloc(CHUNK_BYTES * 5 + 1, "x"));
+  await settle(a, b);
+  await a.write("t", "a\n2\n3\n4\n");
+  await b.write("t", "1\n2\n3\nb\n");
+  await b.remove("large");
+  await settle(a, b);
+  expect(await a.tree()).toEqual({ t: "a\n2\n3\nb\n" });
+  expect(await b.tree()).toEqual(await a.tree());
+  expect(a.engine.status().phase).toBe("idle");
 });
