@@ -9,6 +9,8 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.45.1] - 2026-12-28
+
 ### Changed
 
 - **Models you haven't chosen say what they follow**: under Settings › Models, a kind of work without a model of its own now has a badge after its name that says where its model comes from, such as "Follows title generation", "Recommended by Octavo" or "Default". One you chose yourself has no badge, so the two no longer look the same.
