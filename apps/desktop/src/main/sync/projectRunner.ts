@@ -74,7 +74,7 @@ export class ProjectRunner {
   private changedAt = 0;
   private waitingSince: number | undefined;
   private failures = 0;
-  private isClosed = false;
+  private hasClosed = false;
   private stopWatching: () => void;
 
   constructor(readonly options: ProjectRunnerOptions) {
@@ -87,6 +87,10 @@ export class ProjectRunner {
         this.request(SETTLE_MS);
       },
     );
+  }
+
+  get isClosed(): boolean {
+    return this.hasClosed;
   }
 
   private now(): number {
@@ -237,7 +241,7 @@ export class ProjectRunner {
 
   async close(): Promise<void> {
     if (this.isClosed) return;
-    this.isClosed = true;
+    this.hasClosed = true;
     clearTimeout(this.timer);
     this.stopWatching();
     await this.sync.close();

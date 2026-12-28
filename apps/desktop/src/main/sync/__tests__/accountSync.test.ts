@@ -205,6 +205,97 @@ describe("AccountSync", () => {
     expect(cloud.workspaces.size).toBe(1);
   });
 
+  it("gives the workspace of a project only while its sync is on", async () => {
+    const mac = await device("mac");
+    const project = await mac.addProject();
+    expect(mac.sync.projectWorkspace(project.id)).toBeUndefined();
+    expect(await mac.sync.syncProject(project.id)).toEqual({
+      ok: false,
+      problem: "off",
+    });
+    await mac.sync.startProject({ projectId: project.id, choices: {} });
+    expect(mac.sync.projectWorkspace(project.id)).toMatchObject({
+      workspaceId: [...cloud.workspaces.keys()][0],
+      status: { projectId: project.id },
+      cipher: { keyId: "key-1" },
+    });
+
+    cloud.workspaces.clear();
+    await mac.sync.projectsChanged();
+    expect(mac.sync.projectWorkspace(project.id)?.cipher).toBeUndefined();
+    expect(await mac.sync.syncProject(project.id)).toEqual({
+      ok: false,
+      problem: "cloud-deleted",
+    });
+  });
+
+  it("waits for a round that began after the call", async () => {
+    const mac = await device("mac");
+    const project = await mac.addProject();
+    await mac.sync.startProject({ projectId: project.id, choices: {} });
+    const [engine] = mac.syncs;
+    let open = () => undefined as void;
+    engine.gate = new Promise((resolve) => (open = resolve));
+    await vi.waitFor(() => expect(engine.rounds).toBe(1));
+    const done = vi.fn();
+    const result = mac.sync.syncProject(project.id).finally(done);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(done).not.toHaveBeenCalled();
+    open();
+    expect(await result).toEqual({ ok: true });
+    expect(engine.rounds).toBe(2);
+  });
+
+  it("does not call a round done that failed or was cut off", async () => {
+    const mac = await device("mac");
+    const project = await mac.addProject();
+    await mac.sync.startProject({ projectId: project.id, choices: {} });
+    const [engine] = mac.syncs;
+    engine.failure = new SyncError("offline");
+    expect(await mac.sync.syncProject(project.id)).toEqual({
+      ok: false,
+      problem: "offline",
+    });
+    engine.failure = undefined;
+    engine.phase = { ...engine.phase, phase: "paused" };
+    expect(await mac.sync.syncProject(project.id)).toEqual({
+      ok: false,
+      problem: "many-deletions",
+    });
+    engine.phase = { ...engine.phase, phase: "idle" };
+    let open = () => undefined as void;
+    engine.gate = new Promise((resolve) => (open = resolve));
+    const before = engine.rounds;
+    const result = mac.sync.syncProject(project.id);
+    await vi.waitFor(() => expect(engine.rounds).toBe(before + 1));
+    const stopped = mac.sync.stopProject({
+      projectId: project.id,
+      deleteCloud: false,
+    });
+    await vi.waitFor(() => expect(engine.isClosed).toBe(true));
+    open();
+    await stopped;
+    expect(await result).toEqual({ ok: false, problem: "busy" });
+  });
+
+  it("does not show conversations as files", async () => {
+    const mac = await device("mac");
+    const project = await mac.addProject();
+    await mac.sync.startProject({ projectId: project.id, choices: {} });
+    const conflict = (id: string, filePath: string) => ({
+      id,
+      path: filePath,
+      kind: "both-changed" as const,
+      createdAt: 1,
+    });
+    mac.syncs[0].found = [
+      conflict("talk", "pine/sessions/s1/place.json"),
+      conflict("file", `${FOLDER_ID}/pine/notes.md`),
+    ];
+    const { conflicts } = await mac.sync.files(project.id);
+    expect(conflicts.map(({ id }) => id)).toEqual(["file"]);
+  });
+
   it("says when the copy in the cloud was deleted elsewhere", async () => {
     const mac = await device("mac");
     const project = await mac.addProject();

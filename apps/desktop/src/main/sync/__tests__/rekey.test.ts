@@ -102,22 +102,26 @@ describe("replacing the account key", () => {
     expect(commits).toBe(2);
   });
 
-  it("seals settings again and lets a change made meanwhile win", async () => {
+  it("seals settings again as the same change", async () => {
     const cloud = new FakeCloud();
     const service = cloud.connect();
     cloud.settings.items = {
       a: {
         value: await sealSetting(before, "a", "dark"),
         changedAt: 10,
-        deviceId: "mac",
+        deviceId: "pc",
         keyId: "key-1",
       },
       b: { value: null, changedAt: 10, deviceId: "mac", keyId: "key-1" },
     };
-    await rekeySettings(service, before, after, "mac");
+    await rekeySettings(service, before, after);
     const { a, b } = cloud.settings.items;
     expect(await openSetting(after, "a", a.value ?? "")).toBe("dark");
-    expect(a).toMatchObject({ keyId: "key-2", changedAt: 11 });
+    expect(a).toMatchObject({
+      keyId: "key-2",
+      changedAt: 10,
+      deviceId: "pc",
+    });
     expect(b).toMatchObject({ value: null, keyId: "key-2" });
   });
 });

@@ -101,6 +101,7 @@ export class FakeCloud {
           const known = this.settings.items[id] as SyncedSetting | undefined;
           if (
             !known ||
+            item.keyId !== known.keyId ||
             item.changedAt > known.changedAt ||
             (item.changedAt === known.changedAt &&
               item.deviceId > known.deviceId)
@@ -280,6 +281,8 @@ export class FakeProjectSync implements ProjectSync {
   chosen: Record<string, SyncChoice> = {};
   found: SyncConflict[] = [];
   resolved: Array<[string, string]> = [];
+  /** Holds a round up, as a large upload would. */
+  gate: Promise<void> | undefined;
   allowed: boolean | undefined;
 
   constructor(readonly options?: WorkspaceSyncOptions) {}
@@ -287,6 +290,7 @@ export class FakeProjectSync implements ProjectSync {
   preview = async () => ({ files: 2, bytes: 20, skipped: [] });
   sync = async () => {
     this.rounds += 1;
+    await this.gate;
     if (this.failure) throw this.failure;
   };
   choices = async () => this.chosen;

@@ -1,27 +1,35 @@
 import { mkdir, readdir, rm } from "node:fs/promises";
 import path from "node:path";
 import {
+  SESSIONS_FOLDER,
   SyncError,
   type AccountCipher,
   type CloudWorkspace,
   type StorageUsage,
   type SyncEvent,
+  type SyncService,
   type WorkspaceInfo,
 } from "@pine/account-sync";
 import type { UploadSummary, WorkspaceSyncStatus } from "@pine/workspace-sync";
 import { z } from "zod";
-import type { AccountSyncStatus } from "../../shared/accountSync";
 import type {
-  AddCloudWorkspaceRequest,
-  CloudWorkspaceView,
-  ProjectSyncFiles,
-  ResolveSyncConflictRequest,
-  SetSettingsSyncRequest,
-  SetSettingsSyncResult,
-  StartWorkspaceSyncRequest,
-  SyncPrivacy,
-  SyncRequestProblem,
-  SyncResult,
+  AccountSyncStatus,
+  ProjectSyncStatus,
+} from "../../shared/accountSync";
+import {
+  isSyncProblem,
+  type AddCloudWorkspaceRequest,
+  type CloudWorkspaceView,
+  type ProjectSyncFiles,
+  type ProjectSyncProblem,
+  type ProjectSyncResult,
+  type ResolveSyncConflictRequest,
+  type SetSettingsSyncRequest,
+  type SetSettingsSyncResult,
+  type StartWorkspaceSyncRequest,
+  type SyncPrivacy,
+  type SyncRequestProblem,
+  type SyncResult,
 } from "../../shared/accountSyncApi";
 import type { SyncChoice } from "../../shared/accountSync";
 import {
@@ -93,6 +101,20 @@ export interface AccountSyncOptions {
   onChanged(status: AccountSyncStatus): void;
   onSettingsApplied(ids: string[]): void;
 }
+
+/** The cloud side of a project that syncs, for moving its conversations. */
+export interface ProjectWorkspace {
+  /** Changes when the account key is replaced. */
+  workspaceId: string;
+  status: ProjectSyncStatus;
+  service: SyncService;
+  /** Missing while this device cannot read or write the workspace. */
+  cipher?: AccountCipher;
+}
+
+/** Conversations are kept in the workspace too, but are nobody's files. */
+const isPersonsFile = ({ path: filePath }: { path: string }) =>
+  filePath.split("/", 1)[0] !== SESSIONS_FOLDER;
 
 class SyncProblemError extends Error {
   constructor(readonly problem: SyncRequestProblem) {
@@ -975,6 +997,60 @@ export class AccountSync {
     });
   }
 
+  // ---- For moving conversations -----------------------------------------
+
+  /**
+   * Undefined while sync is off for the project. Ask again before each use
+   * instead of keeping it: the key and the workspace can be replaced.
+   */
+  projectWorkspace(projectId: string): ProjectWorkspace | undefined {
+    const status = this.status().projects.find(
+      (project) => project.projectId === projectId,
+    );
+    if (!status) return undefined;
+    const runner = this.runners.get(projectId);
+    const cipher = runner?.isClosed === false ? this.key?.cipher : undefined;
+    return {
+      workspaceId: status.workspaceId,
+      status,
+      service: this.service,
+      ...(cipher ? { cipher } : {}),
+    };
+  }
+
+  /**
+   * Runs a whole round and waits for it. `ok` means that everything written
+   * before the call is in the cloud; conflicts may still be open.
+   */
+  async syncProject(projectId: string): Promise<ProjectSyncResult> {
+    const no = (problem: ProjectSyncProblem): ProjectSyncResult => ({
+      ok: false,
+      problem,
+    });
+    if (!this.options.isSignedIn()) return no("signed-out");
+    if (!this.isConnected) await this.accountChanged();
+    // Work on the key or the projects may be about to replace the runner.
+    else await this.queue;
+    if (!this.isAllowed) return no("not-allowed");
+    if (!this.state.projects[projectId]) return no("off");
+    if (this.isLocked) return no("locked");
+    if (!this.isConnected) return no("offline");
+    const runner = this.runners.get(projectId);
+    if (!runner) return no("busy");
+    await runner.runNow();
+    const { phase, message } = runner.status();
+    if (phase === "error")
+      return no(isSyncProblem(message) ? message : "failed");
+    // A round that was cut off looks like one that is done.
+    if (runner.isClosed) return no("busy");
+    if (phase === "idle") return { ok: true };
+    return no(
+      phase === "offline" || phase === "locked" || phase === "full"
+        ? phase
+        : "busy",
+    );
+  }
+
   // ---- Files and conflicts ----------------------------------------------
 
   async files(projectId: string): Promise<ProjectSyncFiles> {
@@ -987,7 +1063,12 @@ export class AccountSync {
       sync.conflicts(),
       sync.elsewhere?.() ?? [],
     ]);
-    return { skipped, choices, conflicts, elsewhere };
+    return {
+      skipped: skipped.filter(isPersonsFile),
+      choices,
+      conflicts: conflicts.filter(isPersonsFile),
+      elsewhere: elsewhere.filter(isPersonsFile),
+    };
   }
 
   private async withRunner(
@@ -1128,7 +1209,7 @@ export class AccountSync {
     this.isWorking += 1;
     this.publish();
     try {
-      await rekeySettings(this.service, before, cipher, this.options.device.id);
+      await rekeySettings(this.service, before, cipher);
       for (const old of await this.service.workspaces()) {
         if (old.keyId !== before.keyId) continue;
         const id = (rekey.workspaces[old.id] ??= newWorkspaceId());

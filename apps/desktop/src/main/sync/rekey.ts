@@ -25,7 +25,6 @@ export async function rekeySettings(
   service: SyncService,
   before: AccountCipher,
   after: AccountCipher,
-  deviceId: string,
 ): Promise<void> {
   const { items } = await service.settings();
   const moved = Object.fromEntries(
@@ -43,9 +42,9 @@ export async function rekeySettings(
                     id,
                     await openSetting(before, id, item.value),
                   ),
-            // Only just later, so a change made meanwhile still wins.
-            changedAt: item.changedAt + 1,
-            deviceId,
+            // It is the same change, and the new key wins over the old one.
+            changedAt: item.changedAt,
+            deviceId: item.deviceId,
             keyId: after.keyId,
           },
         ]),

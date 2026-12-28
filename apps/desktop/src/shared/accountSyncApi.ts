@@ -74,6 +74,18 @@ export type SyncRequestProblem =
 export type SyncResult<T extends object = object> =
   ({ ok: true } & T) | { ok: false; problem: SyncRequestProblem };
 
+/** Why a project is not in step with the cloud after a round for it. */
+export type ProjectSyncProblem =
+  | SyncRequestProblem
+  | SyncProblem
+  /** Sync is not on for the project. */
+  | "off"
+  /** Files are being written or the key is being replaced; try again soon. */
+  | "busy";
+
+export type ProjectSyncResult =
+  { ok: true } | { ok: false; problem: ProjectSyncProblem };
+
 export interface SetSettingsSyncRequest {
   enabled: boolean;
   /** Which settings win where the account and this device differ. */
