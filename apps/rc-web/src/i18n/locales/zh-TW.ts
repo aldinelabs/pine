@@ -45,4 +45,22 @@ export default {
 
   cloudTitle: "Pine 雲端",
   cloudEntry: "不需要開著電腦",
+  cloudSignedOut: "使用 Aldine 帳戶登入，開啟雲端的 Pine。",
+  cloudSignIn: "使用 Aldine 帳戶登入",
+  cloudSignInFailed: "登入沒有完成，請重試。",
+  cloudRefused: "這個帳戶還不能使用 Pine 雲端。",
+  cloudOtherAccount: "換一個帳戶",
+  yourComputers: "我的電腦",
+  signOut: "登出",
+  cloudStarting: "正在啟動 Pine…",
+  cloudOffline: "連線已斷開，正在重新連線…",
+  cloudFailed: "Pine 沒能啟動。請稍後重試。",
+  cloudEmpty:
+    "Octavo 用量已用完，暫時無法在雲端執行 Pine。對話和檔案都會保留。",
+  cloudNotReady: "Pine 雲端還沒有準備好。",
+  cloudUnreachable: "無法連線到 Pine 雲端，請檢查網路後重試。",
+  cloudChecking: "正在查看狀態…",
+  cloudAsleep: "休眠中，開啟後自動啟動",
+  cloudStopping: "正在儲存並進入休眠…",
+  cloudAwake: "執行中",
 } satisfies typeof zhCN;

@@ -50,4 +50,24 @@ export default {
 
   cloudTitle: "Pine dans le cloud",
   cloudEntry: "Fonctionne sans votre ordinateur",
+  cloudSignedOut:
+    "Connectez-vous à Aldine Account pour ouvrir Pine dans le cloud.",
+  cloudSignIn: "Se connecter à Aldine Account",
+  cloudSignInFailed: "La connexion n'a pas abouti. Réessayez.",
+  cloudRefused: "Ce compte ne peut pas encore utiliser Pine dans le cloud.",
+  cloudOtherAccount: "Utiliser un autre compte",
+  yourComputers: "Vos ordinateurs",
+  signOut: "Se déconnecter",
+  cloudStarting: "Démarrage de Pine…",
+  cloudOffline: "La connexion a été perdue. Reconnexion…",
+  cloudFailed: "Pine n'a pas pu démarrer. Réessayez dans un instant.",
+  cloudEmpty:
+    "Votre quota Octavo est épuisé, Pine ne peut donc pas s'exécuter dans le cloud pour le moment. Vos conversations et fichiers sont conservés.",
+  cloudNotReady: "Pine dans le cloud n'est pas encore prêt.",
+  cloudUnreachable:
+    "Impossible de joindre Pine dans le cloud. Vérifiez votre réseau et réessayez.",
+  cloudChecking: "Vérification…",
+  cloudAsleep: "En veille. Il démarre quand vous l'ouvrez.",
+  cloudStopping: "Enregistrement et mise en veille…",
+  cloudAwake: "En cours d'exécution",
 } satisfies typeof zhCN;

@@ -52,4 +52,26 @@ export default {
 
   cloudTitle: "Pine Cloud",
   cloudEntry: "Funktioniert ohne deinen Computer",
+  cloudSignedOut:
+    "Melde dich bei Aldine Account an, um Pine in der Cloud zu öffnen.",
+  cloudSignIn: "Bei Aldine Account anmelden",
+  cloudSignInFailed:
+    "Die Anmeldung wurde nicht abgeschlossen. Versuche es erneut.",
+  cloudRefused: "Dieses Konto kann Pine Cloud noch nicht nutzen.",
+  cloudOtherAccount: "Anderes Konto verwenden",
+  yourComputers: "Deine Computer",
+  signOut: "Abmelden",
+  cloudStarting: "Pine wird gestartet…",
+  cloudOffline: "Die Verbindung wurde unterbrochen. Neuer Versuch…",
+  cloudFailed:
+    "Pine konnte nicht gestartet werden. Versuche es gleich noch einmal.",
+  cloudEmpty:
+    "Dein Octavo-Kontingent ist aufgebraucht, daher kann Pine gerade nicht in der Cloud laufen. Deine Unterhaltungen und Dateien bleiben erhalten.",
+  cloudNotReady: "Pine Cloud ist noch nicht bereit.",
+  cloudUnreachable:
+    "Pine Cloud ist nicht erreichbar. Prüfe dein Netzwerk und versuche es erneut.",
+  cloudChecking: "Wird geprüft…",
+  cloudAsleep: "Im Ruhezustand. Startet beim Öffnen.",
+  cloudStopping: "Wird gespeichert und in den Ruhezustand versetzt…",
+  cloudAwake: "Läuft",
 } satisfies typeof zhCN;

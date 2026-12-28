@@ -71,13 +71,22 @@ export const i18n = createI18n({
   },
 });
 
+let titleKey: MessageKey = "title";
+
 function applyLocale(locale: Locale): void {
   i18n.global.locale.value = locale;
   document.documentElement.lang = locale;
-  document.title = i18n.global.t("title");
+  document.title = i18n.global.t(titleKey);
 }
 
 applyLocale(i18n.global.locale.value as Locale);
+
+/** Names the page, in whichever language it is shown. */
+export function setPageTitle(key: MessageKey): void {
+  titleKey = key;
+  document.title = i18n.global.t(key);
+}
+
 window.addEventListener("storage", (event) => {
   if (event.key === PINE_LOCALE_KEY || event.key === null)
     applyLocale(resolveLocale(navigator.languages, storedLocale()));

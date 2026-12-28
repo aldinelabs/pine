@@ -43,4 +43,22 @@ export default {
 
   cloudTitle: "Pine 云端",
   cloudEntry: "不需要开着电脑",
+  cloudSignedOut: "使用 Aldine 账户登录，打开云端的 Pine。",
+  cloudSignIn: "使用 Aldine 账户登录",
+  cloudSignInFailed: "登录没有完成，请重试。",
+  cloudRefused: "这个账户还不能使用 Pine 云端。",
+  cloudOtherAccount: "换一个账户",
+  yourComputers: "我的电脑",
+  signOut: "退出登录",
+  cloudStarting: "正在启动 Pine…",
+  cloudOffline: "连接已断开，正在重新连接…",
+  cloudFailed: "Pine 没能启动。请稍后重试。",
+  cloudEmpty:
+    "Octavo 用量已用完，暂时无法在云端运行 Pine。对话和文件都会保留。",
+  cloudNotReady: "Pine 云端还没有准备好。",
+  cloudUnreachable: "无法连接到 Pine 云端，请检查网络后重试。",
+  cloudChecking: "正在查看状态…",
+  cloudAsleep: "休眠中，打开后自动启动",
+  cloudStopping: "正在保存并进入休眠…",
+  cloudAwake: "运行中",
 };
