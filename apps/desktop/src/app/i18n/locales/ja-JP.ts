@@ -2195,6 +2195,7 @@ export default {
         cacheHitRate: "キャッシュヒット率",
         responseSpeed: "応答速度",
         peak: "ピーク",
+        cacheExpired: "キャッシュ切れ",
         unknown: "不明",
         compactNow: "コンテキストを今すぐ圧縮",
         compacting: "圧縮中…",

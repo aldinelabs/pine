@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { DatabaseZapIcon } from "@lucide/vue";
 import { useIntervalFn, useNow } from "@vueuse/core";
 import { storeToRefs } from "pinia";
 import { computed, onMounted, ref, watch } from "vue";
@@ -23,7 +24,8 @@ import CometDial from "@/components/vue-bits/CometDial.vue";
 import { isDeepSeekModel, isDeepSeekPeakTime } from "@/lib/deepseekPeakHours";
 import { scaledPx } from "@/lib/fontScale";
 import { formatTokenCount } from "@/lib/format-token-count";
-import { OCTAVO_ACCOUNT_PROVIDER_ID } from "@/shared/octavo";
+import { LONG_CONTEXT_TOKENS } from "@/shared/longContext";
+import { isOctavoProvider, OCTAVO_ACCOUNT_PROVIDER_ID } from "@/shared/octavo";
 import { useAppearanceStore } from "@/stores/appearance";
 import { useCurrencyStore } from "@/stores/currency";
 import { useModelsStore } from "@/stores/models";
@@ -31,7 +33,11 @@ import { useSessionStore } from "@/stores/session";
 
 const { locale, t } = useI18n();
 const sessionStore = useSessionStore();
-const { activeSession, contextUsage: usage } = storeToRefs(sessionStore);
+const {
+  activeSession,
+  contextUsage: usage,
+  isRunning,
+} = storeToRefs(sessionStore);
 const currencyStore = useCurrencyStore();
 const appearanceStore = useAppearanceStore();
 const isCompacting = ref(false);
@@ -39,6 +45,9 @@ const isCompacting = ref(false);
 /** A menu separator's look: edge to edge across the popover's padding. */
 const DIVIDER_CLASS =
   "bg-border/50 -mx-1.5 my-1.5 data-[orientation=horizontal]:w-auto";
+/** Amber, as the hint about switching models. */
+const CACHE_BADGE_CLASS =
+  "bg-amber-500/15 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300";
 const isOpen = ref(false);
 /** The labels are short enough for a narrower popover. */
 const isCompactScript = computed(() => /^(zh|ja|ko)/.test(locale.value));
@@ -62,6 +71,28 @@ const isPeakTime = computed(() => {
     providerId !== OCTAVO_ACCOUNT_PROVIDER_ID &&
     isDeepSeekModel(modelId, modelsStore.selectedModelFor(sessionId)?.name) &&
     isDeepSeekPeakTime(now.value)
+  );
+});
+
+/**
+ * The next message finds no prompt cache: a long conversation has moved to
+ * another model than the one that replied last, or Octavo's cache ran out
+ * while it was idle. Told from the reply itself, so it also holds for a
+ * conversation opened again. A message under way builds the cache anew.
+ */
+const isCacheExpired = computed(() => {
+  const cache = usage.value?.promptCache;
+  const selection = modelsStore.selectionFor(activeSession.value?.id);
+  if (!cache || !selection || isRunning.value) return false;
+  const isSwitched =
+    selection.providerId !== cache.providerId ||
+    selection.modelId !== cache.modelId;
+  if (isSwitched && (usage.value?.tokens ?? 0) >= LONG_CONTEXT_TOKENS)
+    return true;
+  return (
+    isOctavoProvider(selection.providerId) &&
+    cache.expiresAt !== null &&
+    now.value.getTime() >= cache.expiresAt
   );
 });
 
@@ -180,6 +211,9 @@ const triggerLabel = computed(() =>
     triggerCostText.value && isPeakTime.value
       ? t("project.composer.contextUsage.peak")
       : null,
+    isCacheExpired.value
+      ? t("project.composer.contextUsage.cacheExpired")
+      : null,
   ]
     .filter(Boolean)
     .join(", "),
@@ -263,12 +297,31 @@ async function compactContext(): Promise<void> {
               v-if="isPeakTime"
               data-testid="context-usage-trigger-peak"
               variant="destructive"
-              class="-my-1 -mr-[9px] pt-[2.5px]"
+              class="-my-1 pt-[2.5px]"
+              :class="isCacheExpired ? '' : '-mr-[9px]'"
             >
               {{ t("project.composer.contextUsage.peak") }}
             </Badge>
           </span>
         </span>
+        <!-- Also without a cost. A narrow composer footer shows the icon for
+             the text, and a narrower one hides it with the cost. -->
+        <Badge
+          v-if="isCacheExpired"
+          data-slot="context-usage-cache"
+          data-testid="context-usage-trigger-cache"
+          variant="secondary"
+          class="-my-1 -mr-[9px]"
+          :class="CACHE_BADGE_CLASS"
+        >
+          <DatabaseZapIcon
+            data-slot="context-usage-cache-icon"
+            class="hidden"
+          />
+          <span data-slot="context-usage-cache-text" class="pt-[0.5px]">
+            {{ t("project.composer.contextUsage.cacheExpired") }}
+          </span>
+        </Badge>
       </Button>
     </PopoverTrigger>
 
@@ -295,9 +348,20 @@ async function compactContext(): Promise<void> {
         <Separator :class="DIVIDER_CLASS" />
       </template>
       <Field data-testid="context-section" class="gap-2 p-2.5">
-        <FieldTitle>
-          {{ t("project.composer.contextUsage.label") }}
-        </FieldTitle>
+        <div class="flex items-center justify-between gap-2">
+          <FieldTitle class="block min-w-0 truncate">
+            {{ t("project.composer.contextUsage.label") }}
+          </FieldTitle>
+          <Badge
+            v-if="isCacheExpired"
+            data-testid="context-cache"
+            variant="secondary"
+            class="-my-1 pt-[2.5px]"
+            :class="CACHE_BADGE_CLASS"
+          >
+            {{ t("project.composer.contextUsage.cacheExpired") }}
+          </Badge>
+        </div>
         <CometDial
           :value="usage?.percent ?? null"
           :decimals="1"

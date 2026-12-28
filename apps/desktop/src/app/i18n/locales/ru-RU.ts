@@ -2198,6 +2198,7 @@ export default {
         cacheHitRate: "Доля попаданий в кэш",
         responseSpeed: "Скорость ответа",
         peak: "Пик",
+        cacheExpired: "Кэш истёк",
         unknown: "Неизвестно",
         compactNow: "Сжать контекст сейчас",
         compacting: "Сжатие…",

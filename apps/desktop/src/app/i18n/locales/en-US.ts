@@ -2185,6 +2185,7 @@ export default {
         cacheHitRate: "Cache hit rate",
         responseSpeed: "Response speed",
         peak: "Peak",
+        cacheExpired: "Cache expired",
         unknown: "Unknown",
         compactNow: "Compact context now",
         compacting: "Compacting…",

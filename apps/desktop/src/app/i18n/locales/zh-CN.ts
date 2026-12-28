@@ -2055,6 +2055,7 @@ export default {
         cacheHitRate: "缓存命中率",
         responseSpeed: "响应速度",
         peak: "高峰",
+        cacheExpired: "缓存失效",
         unknown: "未知",
         compactNow: "立即压缩上下文",
         compacting: "正在压缩……",

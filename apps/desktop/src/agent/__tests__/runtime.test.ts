@@ -59,7 +59,7 @@ import {
   type ComputerUseController,
 } from "../computer-use/tools";
 import { UI_WORKBENCH_STATE_TOOL_NAME } from "../../shared/workbench";
-import { getLatestResponse } from "../runtime/context-metrics";
+import { getLatestResponse, getPromptCache } from "../runtime/context-metrics";
 import { TODO_REMINDER_HEADING } from "../runtime/progress-reminders";
 import { writePineUserProfile, writeToolGroupEnabled } from "../pineSettings";
 import {
@@ -113,6 +113,70 @@ describe("getLatestResponse", () => {
       ]),
     ).toBe(last);
     expect(getLatestResponse([])).toBeUndefined();
+  });
+});
+
+describe("getPromptCache", () => {
+  const ENDED_AT = Date.parse("2026-12-28T12:00:00.000Z");
+  /** A reply that ended `minute` minutes in. */
+  const reply = (
+    minute: number,
+    cacheTtlSeconds?: number,
+    changes: Partial<AssistantMessage> = {},
+  ) => {
+    const message = assistantMessage(1, 0, 0);
+    return {
+      type: "message",
+      id: String(minute),
+      parentId: null,
+      timestamp: new Date(ENDED_AT + minute * 60_000).toISOString(),
+      message: {
+        ...message,
+        provider: "octavo-account",
+        model: "fish-1",
+        content: [{ type: "text", text: "Hi" }],
+        ...changes,
+        usage: {
+          ...message.usage,
+          ...(cacheTtlSeconds === undefined ? {} : { cacheTtlSeconds }),
+        },
+      },
+    } as SessionEntry;
+  };
+  const minutesLeft = (...branch: SessionEntry[]) => {
+    const expiresAt = getPromptCache(branch)?.expiresAt;
+    return expiresAt == null ? expiresAt : (expiresAt - ENDED_AT) / 60_000;
+  };
+
+  it("lasts as long as Octavo says, or else five minutes", () => {
+    expect(getPromptCache([])).toBeNull();
+    expect(getPromptCache([reply(0, 3_600)])).toEqual({
+      providerId: "octavo-account",
+      modelId: "fish-1",
+      expiresAt: ENDED_AT + 3_600_000,
+    });
+    expect(minutesLeft(reply(0, 3_600), reply(1))).toBe(6);
+  });
+
+  it("does not run out without a cache, or with another provider", () => {
+    expect(minutesLeft(reply(0, 0))).toBeNull();
+    expect(
+      getPromptCache([reply(0, 60, { provider: "anthropic", model: "opus" })]),
+    ).toEqual({ providerId: "anthropic", modelId: "opus", expiresAt: null });
+  });
+
+  it("skips a failed reply, and counts from a stopped one", () => {
+    const failed = reply(9, undefined, { stopReason: "error" });
+    expect(minutesLeft(reply(0, 600), failed)).toBe(10);
+    const stopped = reply(8, undefined, { stopReason: "aborted" });
+    expect(minutesLeft(reply(0, 600), stopped)).toBe(18);
+    expect(minutesLeft(stopped)).toBe(13);
+    expect(minutesLeft(reply(0, 600, { model: "fish-2" }), stopped)).toBe(13);
+    const unanswered = reply(8, undefined, {
+      stopReason: "aborted",
+      content: [],
+    });
+    expect(minutesLeft(reply(0, 600), unanswered)).toBe(10);
   });
 });
 

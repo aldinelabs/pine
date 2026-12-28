@@ -2769,8 +2769,19 @@ function handleRootSubmit(event: Event): void {
    the context percentage, and at the narrowest the Model control keeps only
    its provider icon. In between, the model name truncates. Everything hidden
    stays in the controls' accessible names and their menus. */
+@container composer-footer (width < 38rem) {
+  .session-composer-footer :deep([data-slot="context-usage-cache-text"]) {
+    display: none;
+  }
+
+  .session-composer-footer :deep([data-slot="context-usage-cache-icon"]) {
+    display: block;
+  }
+}
+
 @container composer-footer (width < 26rem) {
-  .session-composer-footer :deep([data-slot="context-usage-cost"]) {
+  .session-composer-footer :deep([data-slot="context-usage-cost"]),
+  .session-composer-footer :deep([data-slot="context-usage-cache"]) {
     display: none;
   }
 }

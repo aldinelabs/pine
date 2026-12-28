@@ -353,6 +353,7 @@ import {
 import {
   getLatestCacheHitRate,
   getLatestResponse,
+  getPromptCache,
 } from "./runtime/context-metrics";
 import {
   createSessionSummaryCompactionExtension,
@@ -4413,7 +4414,8 @@ export class PineAgentRuntime {
     if (!usage) return undefined;
     const hasCacheUsage =
       stats.tokens.cacheRead > 0 || stats.tokens.cacheWrite > 0;
-    const response = getLatestResponse(session.sessionManager.getBranch());
+    const branch = session.sessionManager.getBranch();
+    const response = getLatestResponse(branch);
     return {
       tokens: usage.tokens,
       contextWindow: usage.contextWindow,
@@ -4425,6 +4427,7 @@ export class PineAgentRuntime {
       responseSpeed: response
         ? this.eventForwarder.responseSpeed(response)
         : null,
+      promptCache: getPromptCache(branch),
     };
   }
 

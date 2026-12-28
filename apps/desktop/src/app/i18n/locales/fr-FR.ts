@@ -2220,6 +2220,7 @@ export default {
         cacheHitRate: "Taux de réussite du cache",
         responseSpeed: "Vitesse de réponse",
         peak: "Pointe",
+        cacheExpired: "Cache expiré",
         unknown: "Inconnu",
         compactNow: "Compacter le contexte maintenant",
         compacting: "Compactage…",

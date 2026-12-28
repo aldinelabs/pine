@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import os from "node:os";
@@ -410,5 +410,45 @@ describe("the plan's limits", () => {
     expect(refused).toBeGreaterThan(4);
     expect(queueOf(id)).toEqual(["requests", null]);
     expect(events.some(({ type }) => type === "session-error")).toBe(false);
+  });
+
+  it("still knows when the cache runs out after a restart", async () => {
+    tessera.behavior.octavo = ({ path }) =>
+      path === "/v1/chat/completions"
+        ? chatAnswer("Done", "fish-1", 0.01, 3_600)
+        : undefined;
+    await connect();
+    const { session } = await runtime.createSession(location);
+    const startedAt = Date.now();
+    await runtime.prompt(session.id, "Hi");
+    await ended(session.id);
+    const promptCache = events
+      .flatMap((event) =>
+        event.type === "context-usage" ? [event.promptCache] : [],
+      )
+      .at(-1);
+    expect(promptCache).toMatchObject({
+      providerId: "octavo-account",
+      modelId: "fish-1",
+    });
+    const { expiresAt } = promptCache as { expiresAt: number };
+    expect(expiresAt).toBeGreaterThanOrEqual(startedAt + 3_600_000);
+    expect(expiresAt).toBeLessThanOrEqual(Date.now() + 3_600_000);
+
+    const files = await readdir(location.sessionsRoot, { recursive: true });
+    const file = files.find((name) => name.endsWith(".jsonl"));
+    await runtime.dispose();
+    const { accessToken } = await signedInAccess(tessera);
+    const restarted = new PineAgentRuntime({
+      requestAccessToken: accessToken,
+      emit: () => undefined,
+    });
+    cleanups.push(() => restarted.dispose());
+    await restarted.setOctavoAccount({ octavoUrl: tessera.config.octavoUrl });
+    const reopened = await restarted.openSession(
+      location,
+      path.join(location.sessionsRoot, file!),
+    );
+    expect(reopened.contextUsage?.promptCache).toEqual(promptCache);
   });
 });

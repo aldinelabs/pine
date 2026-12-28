@@ -882,8 +882,9 @@ From top to bottom:
      When no model was ever picked and an Aldine Account is signed in, that is
      Octavo's default chat model.
    - Narrow composer (a phone, a split or narrow window): the footer
-     compacts step by step instead of letting controls overlap. The approval
-     mode shows only its icon, then Context usage drops the session cost, the
+     compacts step by step instead of letting controls overlap. The "Cache
+     expired" badge shrinks to an amber database icon, then the approval
+     mode shows only its icon, then Context usage drops the session cost and its badges, the
      Model control drops the reasoning effort ("· High"), Context usage drops
      its percentage (leaving the ring), and at the narrowest the Model control
      shows only the provider icon and arrow. In between, the model name is
@@ -1098,7 +1099,17 @@ From top to bottom:
      (by its name, from any provider but Octavo), a red "Peak" badge follows the cost,
      here and in the popover, during DeepSeek's peak hours, when it charges
      double (Octavo always charges the lower price): 9:00-12:00 and 14:00-18:00 Beijing time, Monday to Friday, except
-     China's public holidays. It opens a
+     China's public holidays. An amber "Cache expired" badge comes last on the
+     button, also without a cost, and beside the popover's Context usage
+     heading, when the next message can't use the prompt cache, so it can be
+     slower and use more of the allowance or cost more: with a model from
+     Octavo, once the conversation has been idle for as long as Octavo keeps
+     its cache (it says so with each reply; five minutes when it does not, and
+     no badge when it keeps none), and with any model after switching to
+     another one in a conversation with a long context (from 131,072 tokens).
+     It appears by itself when the time runs out, also in a conversation
+     opened again later, and goes once a message is sent, or on switching
+     back while the cache still lasts. The button opens a
      popover with a Context usage section (a round dial with the share of the
      context window in use, red from 80% or once the cost limit is reached,
      then tokens used, context window, cache hit rate, Response speed, Compact

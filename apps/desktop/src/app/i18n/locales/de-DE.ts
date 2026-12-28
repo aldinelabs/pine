@@ -2229,6 +2229,7 @@ export default {
         cacheHitRate: "Cache-Trefferquote",
         responseSpeed: "Antworttempo",
         peak: "Spitze",
+        cacheExpired: "Cache abgelaufen",
         unknown: "Unbekannt",
         compactNow: "Kontext jetzt verdichten",
         compacting: "Wird verdichtet…",

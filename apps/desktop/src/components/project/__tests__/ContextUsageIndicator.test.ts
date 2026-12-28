@@ -1,7 +1,9 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
+import { LONG_CONTEXT_TOKENS } from "@/shared/longContext";
+import type { PineContextUsage } from "@/shared/sessions";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useAppearanceStore } from "@/stores/appearance";
 import { useModelsStore } from "@/stores/models";
@@ -357,5 +359,135 @@ describe("ContextUsageIndicator", () => {
     } finally {
       appearanceStore.setShowCost(true);
     }
+  });
+
+  describe("the cache expired badge", () => {
+    const REPLIED_AT = Date.parse("2026-12-28T12:00:00.000Z");
+    const octavo = { providerId: "octavo-account", modelId: "fish-1" };
+    const other = { providerId: "anthropic", modelId: "opus" };
+    const LABEL = "Context usage, 10%, $0.42";
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+      vi.setSystemTime(REPLIED_AT);
+    });
+    afterEach(() => vi.useRealTimers());
+
+    async function mountWithCache(
+      expiresAt: number | null,
+      {
+        reader = octavo,
+        selected,
+        tokens = 12_800,
+        cost = 0.42,
+      }: {
+        reader?: typeof octavo;
+        selected?: typeof octavo;
+        tokens?: number;
+        cost?: number;
+      } = {},
+    ) {
+      const mounted = await mountWithCost(cost);
+      const { store, wrapper } = mounted;
+      const select = async (model: typeof octavo) => {
+        useModelsStore().setSessionSelection("session-cost", {
+          ...model,
+          thinkingLevel: "off",
+        });
+        await flushPromises();
+      };
+      const reply = async (
+        promptCache: PineContextUsage["promptCache"],
+      ): Promise<void> => {
+        const state = store.stateFor("session-cost");
+        state.contextUsage = { ...state.contextUsage!, tokens, promptCache };
+        await flushPromises();
+      };
+      await reply({ ...reader, expiresAt });
+      await select(selected ?? reader);
+      const shows = () => {
+        const shown = ["context-usage-trigger-cache", "context-cache"].map(
+          (id) => wrapper.find(`[data-testid="${id}"]`).exists(),
+        );
+        expect(shown[0]).toBe(shown[1]);
+        return shown[0];
+      };
+      const label = () =>
+        wrapper
+          .get('[data-slot="context-usage-trigger"]')
+          .attributes("aria-label");
+      return { ...mounted, label, reply, select, shows };
+    }
+
+    it("appears by itself when Octavo's cache runs out, until a message is sent", async () => {
+      const { label, reply, shows, store, wrapper } = await mountWithCache(
+        REPLIED_AT + 300_000,
+      );
+      await vi.advanceTimersByTimeAsync(285_000);
+      expect(shows()).toBe(false);
+      expect(label()).toBe(LABEL);
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(shows()).toBe(true);
+      expect(label()).toBe(`${LABEL}, Cache expired`);
+
+      const state = store.stateFor("session-cost");
+      state.isRunning = true;
+      await flushPromises();
+      expect(shows()).toBe(false);
+      await reply({ ...octavo, expiresAt: Date.now() + 300_000 });
+      state.isRunning = false;
+      await flushPromises();
+      expect(shows()).toBe(false);
+      wrapper.unmount();
+    });
+
+    it("shows at once in a conversation opened again later", async () => {
+      const { shows, wrapper } = await mountWithCache(REPLIED_AT - 1);
+      expect(shows()).toBe(true);
+      wrapper.unmount();
+    });
+
+    it("shows without a cost", async () => {
+      const { label, shows, wrapper } = await mountWithCache(REPLIED_AT - 1, {
+        cost: 0,
+      });
+      expect(shows()).toBe(true);
+      expect(label()).toBe("Context usage, 10%, Cache expired");
+      wrapper.unmount();
+    });
+
+    it("never runs out without a cache, or with another provider", async () => {
+      const { reply, select, shows, wrapper } = await mountWithCache(null);
+      await vi.advanceTimersByTimeAsync(3_600_000);
+      expect(shows()).toBe(false);
+      await reply({ ...other, expiresAt: null });
+      await select(other);
+      expect(shows()).toBe(false);
+      await reply(null);
+      expect(shows()).toBe(false);
+      wrapper.unmount();
+    });
+
+    it("shows for another model in a long conversation, and goes on switching back", async () => {
+      const { select, shows, wrapper } = await mountWithCache(null, {
+        reader: other,
+        tokens: LONG_CONTEXT_TOKENS,
+      });
+      expect(shows()).toBe(false);
+      await select({ ...other, modelId: "sonnet" });
+      expect(shows()).toBe(true);
+      await select(other);
+      expect(shows()).toBe(false);
+      wrapper.unmount();
+    });
+
+    it("stays away for another model in a short conversation", async () => {
+      const { shows, wrapper } = await mountWithCache(REPLIED_AT + 300_000, {
+        selected: { ...octavo, modelId: "fish-2" },
+        tokens: LONG_CONTEXT_TOKENS - 1,
+      });
+      expect(shows()).toBe(false);
+      wrapper.unmount();
+    });
   });
 });
