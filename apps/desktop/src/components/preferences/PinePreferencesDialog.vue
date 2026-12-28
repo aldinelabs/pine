@@ -1246,6 +1246,8 @@ const unavailableSettings = computed(
         "preferences.quickComposer": isDesktop,
         "preferences.dictationDevice.title": hasDictation.value,
         "preferences.runInBackground": supportsRunInBackground.value,
+        "preferences.startupAnimation":
+          appearanceStore.supportsStartupAnimation,
         "preferences.sidebarVibrancy": supportsSidebarVibrancy.value,
         "preferences.connectionReports.title": accountStore.isAvailable,
         "preferences.piProviders.title": hasPiProviders,
@@ -2099,6 +2101,26 @@ defineExpose({ open, sections });
                       :model-value="appearanceStore.composerGlow"
                       aria-labelledby="pine-composer-glow-setting"
                       @update:model-value="appearanceStore.setComposerGlow"
+                    />
+                  </Field>
+
+                  <Field
+                    v-if="appearanceStore.supportsStartupAnimation"
+                    orientation="horizontal"
+                  >
+                    <div class="flex min-w-0 flex-1 flex-col gap-1">
+                      <FieldTitle id="pine-startup-animation-setting">
+                        {{ t("preferences.startupAnimation") }}
+                      </FieldTitle>
+                      <FieldDescription>
+                        {{ t("preferences.startupAnimationDescription") }}
+                      </FieldDescription>
+                    </div>
+                    <Switch
+                      data-testid="pine-startup-animation-toggle"
+                      :model-value="appearanceStore.startupAnimation"
+                      aria-labelledby="pine-startup-animation-setting"
+                      @update:model-value="appearanceStore.setStartupAnimation"
                     />
                   </Field>
 

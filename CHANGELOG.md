@@ -11,7 +11,7 @@ Every release section here has a matching section in the Chinese changelog.
 
 ### Changed
 
-- **New startup animation**: on macOS and Windows, the two halves of the Pine logo fly together on the bare desktop, and the window then fades in behind them; Pine loads while it plays. Windows opened later fade in as well. With reduced motion turned on, there is only the fade.
+- **New startup animation**: on macOS and Windows, the two halves of the Pine logo fly together on the bare desktop, and the window then fades in behind them; Pine loads while it plays. Windows opened later fade in as well. With reduced motion turned on, there is only the fade; “Startup animation” in Settings › Appearance also turns the logo animation off.
 
 ### Fixed
 

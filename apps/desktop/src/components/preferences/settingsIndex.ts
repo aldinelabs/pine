@@ -95,6 +95,7 @@ export const SETTINGS_INDEX: readonly SettingsIndexEntry[] = [
   entry("appearance", "fontSize", "fontSizeDescription"),
   entry("appearance", "defaultColorTheme", "defaultColorThemeDescription"),
   entry("appearance", "composerGlow", "composerGlowDescription"),
+  entry("appearance", "startupAnimation", "startupAnimationDescription"),
   entry("appearance", "sidebarVibrancy", "sidebarVibrancyDescription"),
   entry("appearance", "monetFont", "monetFontDescription"),
   entry("appearance", "transcriptMode", "transcriptModeDescription"),

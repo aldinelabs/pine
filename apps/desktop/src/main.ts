@@ -52,6 +52,7 @@ import {
   PREFERENCES_REMOVE_CHANNEL,
   PREFERENCES_SET_CHANNEL,
   PREFERENCES_SNAPSHOT_CHANNEL,
+  STARTUP_ANIMATION_PREFERENCE_KEY,
 } from "./shared/preferenceStorage";
 import { PROJECT_MEDIA_PROTOCOL } from "./shared/projectFiles";
 import {
@@ -1355,7 +1356,12 @@ async function initializeApp(): Promise<void> {
   // The logo comes together while Pine loads. Someone who just picked who is
   // using Pine already has a window, and a smoke test shows none.
   const opensBehindLogo =
-    !isSmokeTest && !userPickerWindow && !app.isHidden?.() && startup.start();
+    !isSmokeTest &&
+    !userPickerWindow &&
+    !app.isHidden?.() &&
+    startup.start(
+      preferenceStore.get(STARTUP_ANIMATION_PREFERENCE_KEY) !== "false",
+    );
   // Remote Control starts with the core and asks which version is released.
   const updater = await createAppUpdater();
   appUpdater = updater;

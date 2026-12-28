@@ -124,8 +124,9 @@ function setPlatform(platform: NodeJS.Platform): void {
 }
 
 /** Starts Pine up to its main window existing, still loading. */
-function startPine(startup = new StartupAnimation()) {
-  const plays = startup.start();
+function startPine({ enabled = true } = {}) {
+  const startup = new StartupAnimation();
+  const plays = startup.start(enabled);
   const logo = plays ? created[0] : undefined;
   windowsWith().create(plays ? { startup } : {});
   const main = created.at(-1)!;
@@ -232,6 +233,22 @@ describe.each(["darwin", "win32"] as const)(
       expect(main.opacity).toBe(1);
     });
 
+    it("only fades when the user turned the animation off", async () => {
+      const { startup, plays, main } = startPine({ enabled: false });
+      expect(plays).toBe(false);
+      expect(created).toHaveLength(1);
+      expect(main.options).not.toHaveProperty(
+        "webPreferences.additionalArguments",
+      );
+      main.emit("ready-to-show");
+      expect(main.show).toHaveBeenCalledOnce();
+      await pass(300);
+      expect(main.opacity).toBe(1);
+      await expect(startup.whenIn(main.webContents as never)).resolves.toBe(
+        false,
+      );
+    });
+
     it("shows the window as soon as it is ready when the logo is late", async () => {
       const { startup, logo, main } = startPine();
       const windowIn = startup.whenIn(main.webContents as never);
@@ -249,7 +266,7 @@ describe.each(["darwin", "win32"] as const)(
         throw new Error("no window");
       });
       const startup = new StartupAnimation();
-      expect(startup.start()).toBe(true);
+      expect(startup.start(true)).toBe(true);
       windowsWith().create({ startup });
       created[0].emit("ready-to-show");
       await pass(300);
@@ -300,7 +317,7 @@ describe.each(["darwin", "win32"] as const)(
     it("only hides a failed logo while it is the one window there is", async () => {
       vi.spyOn(console, "error").mockImplementation(() => undefined);
       const startup = new StartupAnimation();
-      startup.start();
+      startup.start(true);
       const logo = created[0];
       logo.failsToPlay = true;
       logo.emit("ready-to-show");

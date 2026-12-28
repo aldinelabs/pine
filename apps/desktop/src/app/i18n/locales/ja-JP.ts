@@ -842,6 +842,9 @@ export default {
     replySuggestionStyle: "自分のプロンプトの書き方に合わせる",
     replySuggestionStyleDescription:
       "返信の提案を自分の書き方に近づけます。すべてのプロジェクトで最近送信した短いメッセージの一部を参考として指示最適化モデルに送信し、定期的に入れ替えます。",
+    startupAnimation: "起動アニメーション",
+    startupAnimationDescription:
+      "Pine を開くときにロゴのアニメーションを再生します。オフにすると、ウィンドウはフェードインだけで表示されます",
     sidebarVibrancy: "ネイティブのサイドバー素材",
     sidebarVibrancyDescription:
       "macOS ネイティブのサイドバー素材でサイドバーを描画します",

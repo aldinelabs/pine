@@ -7,6 +7,7 @@ import {
   type WebContents,
 } from "electron";
 import {
+  canFadeWindows,
   STARTUP_LOGO,
   STARTUP_WINDOW_IN_MS,
 } from "../../shared/startupAnimation";
@@ -26,7 +27,7 @@ import {
   startupLogoHtml,
   STARTUP_LOGO_WINDOW_SIZE,
 } from "./startupLogoPage";
-import { canFadeWindows, showWindow } from "./windowFade";
+import { showWindow } from "./windowFade";
 
 /** A logo still waiting for its window after this leaves the screen. */
 const LOGO_LIMIT_MS = 30_000;
@@ -138,11 +139,12 @@ export class StartupAnimation implements StartupWindow {
 
   /**
    * Starts the logo, unless there is nothing to animate: call it only on a
-   * start that ends with a window. Returns whether the first window should be
+   * start that ends with a window. `enabled` is the user's setting. Returns whether the first window should be
    * opened through this.
    */
-  start(): boolean {
+  start(enabled: boolean): boolean {
     if (
+      !enabled ||
       !canFadeWindows(process.platform) ||
       systemPreferences.getAnimationSettings().prefersReducedMotion
     )

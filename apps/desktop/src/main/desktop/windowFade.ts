@@ -1,12 +1,7 @@
 import type { BrowserWindow } from "electron";
-import { WINDOW_FADE_MS } from "../../shared/startupAnimation";
+import { canFadeWindows, WINDOW_FADE_MS } from "../../shared/startupAnimation";
 import { setWindowAnimates } from "../sidebarGlass";
 import { tween } from "../tween";
-
-/** Electron sets no window opacity on Linux. */
-export function canFadeWindows(platform: NodeJS.Platform): boolean {
-  return platform === "darwin" || platform === "win32";
-}
 
 const smooth = (time: number) => time * time * (3 - 2 * time);
 

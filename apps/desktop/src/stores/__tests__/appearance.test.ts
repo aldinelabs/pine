@@ -2,6 +2,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   COMPOSER_GLOW_STORAGE_KEY,
+  STARTUP_ANIMATION_STORAGE_KEY,
   FONT_SIZE_STORAGE_KEY,
   INVERT_DOCUMENTS_STORAGE_KEY,
   PINE_COLOR_THEME_STORAGE_KEY,
@@ -208,6 +209,17 @@ describe("appearance store", () => {
     );
     setActivePinia(createPinia());
     expect(useAppearanceStore().composerGlow).toBe(false);
+  });
+
+  it("keeps the startup animation unless turned off", () => {
+    const store = useAppearanceStore();
+    expect(store.startupAnimation).toBe(true);
+    store.setStartupAnimation(false);
+    expect(window.localStorage.getItem(STARTUP_ANIMATION_STORAGE_KEY)).toBe(
+      "false",
+    );
+    setActivePinia(createPinia());
+    expect(useAppearanceStore().startupAnimation).toBe(false);
   });
 
   it("matches the user's prompt style unless turned off", () => {

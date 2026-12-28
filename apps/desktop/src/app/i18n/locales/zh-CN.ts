@@ -767,6 +767,8 @@ export default {
     replySuggestionStyle: "模仿我的提示词风格",
     replySuggestionStyleDescription:
       "让回复建议贴近你的写法。会把你在所有项目中最近发送的一批短消息一并发给指令优化模型作参考，并定期更换。",
+    startupAnimation: "启动动画",
+    startupAnimationDescription: "打开 Pine 时播放标志动画；关闭后窗口直接淡入",
     sidebarVibrancy: "侧栏原生材质",
     sidebarVibrancyDescription: "使用 macOS 原生侧栏材质渲染侧栏",
     modelCatalogRefresh: "模型目录",

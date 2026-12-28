@@ -13,6 +13,8 @@ export const PREFERENCE_KEY_PREFIX = "pine.";
 export const CURRENCY_PREFERENCE_KEY = "pine.currency";
 /** The light round the composer while the agent works. */
 export const COMPOSER_GLOW_PREFERENCE_KEY = "pine.composer-glow";
+/** The logo animation Pine opens with; the main process reads it. */
+export const STARTUP_ANIMATION_PREFERENCE_KEY = "pine.startup-animation";
 /** The composer suggesting a reply after the agent answers. */
 export const REPLY_SUGGESTIONS_PREFERENCE_KEY =
   "pine.composer-reply-suggestions";
@@ -57,6 +59,7 @@ export const LAUNCH_PREFERENCE_KEYS: ReadonlySet<string> = new Set([
  */
 export const LIVE_PREFERENCE_KEYS: ReadonlySet<string> = new Set([
   COMPOSER_GLOW_PREFERENCE_KEY,
+  STARTUP_ANIMATION_PREFERENCE_KEY,
   REPLY_SUGGESTIONS_PREFERENCE_KEY,
   REPLY_SUGGESTION_STYLE_PREFERENCE_KEY,
   HELP_GUIDES_PREFERENCE_KEY,

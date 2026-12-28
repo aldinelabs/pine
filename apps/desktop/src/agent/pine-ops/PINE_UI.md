@@ -143,7 +143,8 @@ ready, that fades away to the full window. If this takes longer, the logo gently
 pulses. Windows opened later fade in without the animation, as does the first
 one when Pine asks who is using it. On Linux and in a browser, there is only the
 pulsing logo on a plain background until everything is ready. With reduced
-motion turned on, the halves do not fly in and the logo stays still.
+motion turned on, the halves do not fly in and the logo stays still. Startup
+animation in Appearance settings turns the flying logo off.
 
 On macOS, scrolling uses normal inertia and native rubber-banding at the
 content's edges. Scrollable dialog bodies use an overlay scrollbar at their
@@ -1701,7 +1702,10 @@ the user opens themselves do not pulse.
     (Neutral unless changed; the palettes are Neutral, Olive, Red, Rose,
     Orange, Green, Blue, Yellow, Violet), Working glow (the light running
     along the composer's border while the agent works; on by default,
-    applies to every open window), sidebar blur (macOS), Monet font family
+    applies to every open window), Startup animation (macOS and Windows
+    desktop app; on by default; off, the logo does not fly together when
+    Pine opens and the window just fades in, from the next start on),
+    sidebar blur (macOS), Monet font family
     (a switch, off by default: a serif reading font for assistant replies,
     session titles, headings, input placeholders and the model picker; your
     own messages, buttons, menus and the sidebar keep the interface font; it

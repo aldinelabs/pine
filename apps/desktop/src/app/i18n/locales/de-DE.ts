@@ -846,6 +846,9 @@ export default {
     replySuggestionStyle: "Meinen Prompt-Stil nachahmen",
     replySuggestionStyleDescription:
       "Formuliert Antwortvorschläge so, wie Sie schreiben. Sendet eine regelmäßig erneuerte Auswahl Ihrer letzten kurzen Nachrichten aus allen Projekten als Referenz an das Modell für Prompt-Optimierung.",
+    startupAnimation: "Startanimation",
+    startupAnimationDescription:
+      "Spielt beim Öffnen von Pine die Logo-Animation ab. Wenn aus, wird das Fenster einfach eingeblendet",
     sidebarVibrancy: "Natives Seitenleistenmaterial",
     sidebarVibrancyDescription:
       "Stellt die Seitenleiste mit dem nativen macOS-Seitenleistenmaterial dar",
