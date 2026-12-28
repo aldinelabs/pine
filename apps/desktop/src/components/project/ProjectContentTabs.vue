@@ -1151,7 +1151,7 @@ watch(activeSession, (session) => {
         data-slot="empty-tabs-brand"
         role="img"
         aria-label="Aldine"
-        class="relative -mt-8 -mb-12 block h-6 w-[73px] bg-muted-foreground"
+        class="relative -mt-8 -mb-12 block h-6 w-[78px] bg-muted-foreground"
         :style="{
           maskImage: `url(${aldineOnLight})`,
           WebkitMaskImage: `url(${aldineOnLight})`,
