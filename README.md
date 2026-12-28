@@ -54,7 +54,7 @@
 
 1. 从 [Releases](https://github.com/aldinelabs/pine/releases/latest) 下载安装包，按[快速开始](https://docs.aldine.cn/zh/pine/getting-started/)安装。
 2. 连接模型，两种方式可以同时使用：
-   - **[Octavo](https://docs.aldine.cn/zh/pine/octavo/)（推荐）**：Pine 的官方增强服务。登录 Aldine 账户后，对话模型、网页搜索、图像生成和自动审批都已准备好，有免费套餐。注册目前需要邀请码。模型和套餐见 [Octavo 官网](https://aldinelabs.com/zh/octavo/)。
+   - **[Octavo](https://docs.aldine.cn/zh/pine/octavo/)（推荐）**：Pine 的官方增强服务。登录 Aldine 账户后，对话模型、网页搜索、图像生成和自动审批都已准备好，有免费套餐。模型和套餐见 [Octavo 官网](https://aldinelabs.com/zh/octavo/)。
    - **[自己的密钥或订阅](https://docs.aldine.cn/zh/pine/connect-models/)**：Anthropic、OpenAI、Google、DeepSeek、OpenRouter 等，也可以添加自定义接口。请求由你的电脑直接发给对应的服务商。
 3. 接着看[使用 Pine](https://docs.aldine.cn/zh/pine/using-pine/)，创建第一个项目。
 

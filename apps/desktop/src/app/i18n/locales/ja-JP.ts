@@ -234,7 +234,7 @@ export default {
       moveToAccount: {
         title: "Octavo は Aldine Account で使うようになりました",
         description:
-          "Pine はキーによる Octavo への接続に対応しなくなり、保存済みのキーは使われません。Aldine Account にサインインすると、Octavo のモデルを引き続き使えます。アカウントの新規登録には招待コードが必要な場合があります。",
+          "Pine はキーによる Octavo への接続に対応しなくなり、保存済みのキーは使われません。Aldine Account にサインインすると、Octavo のモデルを引き続き使えます。",
         details:
           "これまでの会話はそのまま残っています。キーで Octavo を使っていた会話は別のモデルに切り替わるため、続ける前にモデルメニューで確認してください。古いキーはこのコンピュータに残っており、「設定 › Octavo」で削除できます。",
       },

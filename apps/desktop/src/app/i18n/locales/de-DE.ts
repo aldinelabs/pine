@@ -235,7 +235,7 @@ export default {
       moveToAccount: {
         title: "Octavo nutzt du jetzt mit einem Aldine Account",
         description:
-          "Pine verbindet sich nicht mehr per Schlüssel mit Octavo. Dein gespeicherter Schlüssel wird daher nicht mehr verwendet. Melde dich bei Aldine Account an, um die Modelle von Octavo weiter zu nutzen. Für ein neues Konto brauchst du eventuell einen Einladungscode.",
+          "Pine verbindet sich nicht mehr per Schlüssel mit Octavo. Dein gespeicherter Schlüssel wird daher nicht mehr verwendet. Melde dich bei Aldine Account an, um die Modelle von Octavo weiter zu nutzen.",
         details:
           "Deine Unterhaltungen sind alle noch da. Wo der Schlüssel genutzt wurde, geht es mit einem anderen Modell weiter; prüfe es vorher im Modellmenü. Der alte Schlüssel bleibt auf diesem Computer, bis du ihn unter Einstellungen › Octavo entfernst.",
       },

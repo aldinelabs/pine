@@ -230,7 +230,7 @@ export default {
       moveToAccount: {
         title: "Octavo now works with an Aldine Account",
         description:
-          "Pine no longer connects to Octavo with a key, so the key you saved is not used anymore. Sign in to an Aldine Account to keep using Octavo's models. Creating an account may need an invitation code.",
+          "Pine no longer connects to Octavo with a key, so the key you saved is not used anymore. Sign in to an Aldine Account to keep using Octavo's models.",
         details:
           "Your conversations are all still here. Those that used the key go on with another model, so check the model menu first. The old key stays on this computer until you remove it in Settings › Octavo.",
       },

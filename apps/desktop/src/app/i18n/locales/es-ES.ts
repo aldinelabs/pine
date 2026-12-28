@@ -234,7 +234,7 @@ export default {
       moveToAccount: {
         title: "Octavo ahora se usa con un Aldine Account",
         description:
-          "Pine ya no se conecta a Octavo con una clave, así que la que guardaste ha dejado de usarse. Inicia sesión en Aldine Account para seguir usando los modelos de Octavo. Para crear una cuenta puede hacer falta un código de invitación.",
+          "Pine ya no se conecta a Octavo con una clave, así que la que guardaste ha dejado de usarse. Inicia sesión en Aldine Account para seguir usando los modelos de Octavo.",
         details:
           "Tus conversaciones siguen aquí. Las que usaban la clave continúan con otro modelo; compruébalo antes en el menú de modelos. La clave antigua permanece en este ordenador hasta que la elimines en Ajustes › Octavo.",
       },
