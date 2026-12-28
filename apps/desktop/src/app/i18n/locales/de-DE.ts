@@ -738,6 +738,9 @@ export default {
     showCost: "Kosten anzeigen",
     showCostDescription:
       "Zeigt die Kosten des Gesprächs neben der Kontextauslastung unten links im Textfeld",
+    swipeGestures: "Wischgesten",
+    swipeGesturesDescription:
+      "Seitliches Wischen in einer Unterhaltung oder Scrollen über der Schaltfläche für Modell oder Freigabemodus wechselt das Modell oder den Freigabemodus. Wenn deaktiviert, geht das nur über die Menüs.",
     appearance: "Farbmodus",
     themeSystem: "System",
     themeLight: "Hell",
@@ -784,6 +787,11 @@ export default {
     quickComposer: "Schnelleingabe",
     quickComposerDescription:
       "Drücken Sie {shortcut} in einer beliebigen App, um aus einem schwebenden Eingabefeld eine neue Unterhaltung zu starten.",
+    quickComposerCapture: {
+      title: "Schnelleingabe erfasst die aktuelle App",
+      description:
+        "Beim Öffnen der Schnelleingabe wird das zuletzt verwendete Fenster als Bildschirmfoto aufgenommen und der dort ausgewählte Text gelesen, um beides mit der Nachricht zu senden.",
+    },
     dictationDevice: {
       title: "Mikrofon für das Diktat",
       description:
@@ -798,6 +806,11 @@ export default {
       "Wenn Sie das letzte Fenster schließen, bleibt Pine in der Menüleiste, sodass Fernsteuerung und Schnelleingabe verfügbar bleiben. Beenden Sie Pine über das Menüleistensymbol.",
     runInBackgroundDescriptionWindows:
       "Wenn Sie das letzte Fenster schließen, bleibt Pine im Infobereich, sodass Fernsteuerung und Schnelleingabe verfügbar bleiben. Beenden Sie Pine über das Symbol im Infobereich.",
+    keepAwakeWhileWorking: {
+      title: "Computer wach halten, während ein Agent arbeitet",
+      description:
+        "Die Arbeit wird nicht unterbrochen, wenn der Computer unbeaufsichtigt ist. Der Bildschirm kann sich weiterhin ausschalten, und ein geschlossener Deckel versetzt den Computer trotzdem in den Ruhezustand.",
+    },
     approximateLocation: "Ungefähren Standort mit der KI teilen",
     approximateLocationDescription:
       "Ermittelt die öffentliche IP-Adresse dieses Computers über Cloudflare und schätzt Ihre Stadt auf diesem Gerät mit der in Pine integrierten GeoIP-Datenbank (IP Geolocation by DB-IP). Nur Stadt, Region und Land gelangen zur KI. Ein VPN oder Proxy kann den Standort ungenau machen.",
@@ -3701,6 +3714,11 @@ export default {
     piProviders: {
       loadTitle: "Pi-Anbieter konnten nicht geladen werden",
       saveTitle: "Pi-Anbieter konnten nicht aktualisiert werden",
+      description: "Bitte versuche es später erneut.",
+    },
+    desktopSwitches: {
+      loadTitle: "Diese Einstellung konnte nicht geladen werden",
+      saveTitle: "Diese Einstellung konnte nicht aktualisiert werden",
       description: "Bitte versuche es später erneut.",
     },
     remoteKeepAwake: {

@@ -34,6 +34,7 @@ import { OctavoConnection } from "./agent/octavoConnection";
 import { transcriptionOpener } from "./main/liveContextSocket";
 import {
   readPineAgentSettings,
+  writeDesktopSwitch,
   writeRemoteKeepAwake,
   writeRunInBackground,
 } from "./agent/pineSettings";
@@ -145,6 +146,7 @@ import {
   migrateRemoteKeepAwake,
   RemoteKeepAwake,
 } from "./main/remoteKeepAwake";
+import { WorkKeepAwake } from "./main/workKeepAwake";
 import type { RemoteKeepAwakeStatus } from "./shared/remoteKeepAwake";
 import {
   broadcastWeChatStatus,
@@ -152,6 +154,7 @@ import {
   showWeChatNotification,
   type WeChatNotificationTarget,
 } from "./main/desktop/wechatHost";
+import { DesktopSwitches } from "./main/desktop/desktopSwitches";
 import { DesktopQuickComposer } from "./main/desktop/quickComposer";
 import { StartupAnimation } from "./main/desktop/startupAnimation";
 import { STARTUP_WINDOW_IN_CHANNEL } from "./shared/startupAnimation";
@@ -355,12 +358,22 @@ const windows = new DesktopWindows({
 });
 windows.registerIpc();
 
+const desktopSwitches = new DesktopSwitches(
+  async (state) => {
+    if (!core) throw new Error("Pine is still starting.");
+    await writeDesktopSwitch(core.agentDirectory, state);
+  },
+  () => workKeepAwake.refresh(),
+);
+desktopSwitches.registerIpc();
+
 const quickComposer = new DesktopQuickComposer({
   core: () => core,
   windows,
   windowForClient: windowForWebContentsId,
   appWindows: () => appWindows(),
   focus: focusWindow,
+  capturesContext: () => desktopSwitches.isOn("quickComposerCapture"),
   watchReply: (sessionId) => attention.watchReply(sessionId),
 });
 quickComposer.registerIpc();
@@ -471,8 +484,10 @@ const remoteKeepAwake = new RemoteKeepAwake({
   changed: broadcastRemoteKeepAwake,
 });
 
-/** Always on, unlike the one above: a computer asleep cuts off its agents. */
-const keepAwakeWhileWorking = createPowerBlocker();
+const workKeepAwake = new WorkKeepAwake({
+  isOn: () => desktopSwitches.isOn("keepAwakeWhileWorking"),
+  block: createPowerBlocker(),
+});
 
 /** Saves the setting first, then applies it; shared by the settings page and the tray. */
 let remoteKeepAwakeSetting:
@@ -1380,7 +1395,9 @@ async function initializeApp(): Promise<void> {
   });
   const pine = await PineCore.create(desktopHost(users.dataRoot(userId)));
   core = pine;
-  pine.agentHost.onWorkingChange(keepAwakeWhileWorking);
+  pine.agentHost.onWorkingChange((working) =>
+    workKeepAwake.setWorking(working),
+  );
   pine.diagnostics.record("user:start", {
     primary: userId === PRIMARY_USER_ID,
   });
@@ -1397,6 +1414,7 @@ async function initializeApp(): Promise<void> {
         ),
       });
   }
+  desktopSwitches.start(pine.settings);
   quickComposer.registerRequests(pine);
   exposeRequestsOverIpc(pine);
   registerNativeIpc(pine, quickComposer.controller);
@@ -1542,7 +1560,7 @@ app.on("will-quit", () => {
   quickComposer.dispose();
   background.dispose();
   remoteKeepAwake.dispose();
-  keepAwakeWhileWorking(false);
+  workKeepAwake.setWorking(false);
   liveContext.dispose();
   dictation.dispose();
   core?.dispose();

@@ -722,6 +722,9 @@ export default {
     showCost: "Show cost",
     showCostDescription:
       "Show the conversation's cost next to context usage at the bottom left of the text box",
+    swipeGestures: "Swipe gestures",
+    swipeGesturesDescription:
+      "Swipe sideways in a conversation, or scroll over the Model or approval mode control, to change the model or approval mode. When off, they change only from their menus.",
     appearance: "Color mode",
     themeSystem: "System",
     themeLight: "Light",
@@ -767,6 +770,11 @@ export default {
     quickComposer: "Quick composer",
     quickComposerDescription:
       "Press {shortcut} in any app to start a new conversation from a floating composer.",
+    quickComposerCapture: {
+      title: "Quick composer captures the app in front",
+      description:
+        "Opening the quick composer takes a screenshot of the window you were in and reads the text selected there, to send along with your message.",
+    },
     dictationDevice: {
       title: "Dictation microphone",
       description:
@@ -781,6 +789,11 @@ export default {
       "Closing the last window keeps Pine in the menu bar, so Remote Control and the quick composer stay available. Quit from the menu bar icon.",
     runInBackgroundDescriptionWindows:
       "Closing the last window keeps Pine in the notification area, so Remote Control and the quick composer stay available. Quit from the tray icon.",
+    keepAwakeWhileWorking: {
+      title: "Keep the computer awake while an agent works",
+      description:
+        "Work isn't cut off when you step away. The display can still turn off, and closing the lid still puts the computer to sleep.",
+    },
     approximateLocation: "Share approximate location with AI",
     approximateLocationDescription:
       "Gets this computer's public IP address from Cloudflare and estimates your city on this device with the GeoIP database built into Pine (IP Geolocation by DB-IP). Only the city, region, and country reach the AI. A VPN or proxy can make the location inaccurate.",
@@ -3611,6 +3624,11 @@ export default {
     piProviders: {
       loadTitle: "Unable to load Pi providers",
       saveTitle: "Unable to update Pi providers",
+      description: "Please try again later.",
+    },
+    desktopSwitches: {
+      loadTitle: "Unable to load this setting",
+      saveTitle: "Unable to update this setting",
       description: "Please try again later.",
     },
     remoteKeepAwake: {

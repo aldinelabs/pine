@@ -943,7 +943,9 @@ From top to bottom:
      With the pointer on a wheel it stays open and also takes clicks and
      drags; otherwise it leaves after a moment, on a click elsewhere or on
      typing. There are none while an approval or a question waits in the
-     composer's place, and none in the quick composer.
+     composer's place, none in the quick composer and none on a phone.
+     "Swipe gestures" in Pine Settings › General turns them off, haptic
+     feedback included; the menus are then the only way to change these.
    - Hints above the composer, bars in the style of a one-time tip:
      - "Connect a model to start talking with Pine.", for as long as no model
        is connected. It has no close button. "Connect a model" opens a
@@ -1667,14 +1669,20 @@ the user opens themselves do not pulse.
     price is shown), Show cost (on by default;
     off hides the conversation cost beside Context usage at the bottom left
     of the composer, in every open window; the Context usage popover still
-    shows it), Guide buttons (on by
+    shows it), Swipe gestures (on by default, not shown on a phone; off,
+    neither swiping sideways in a conversation nor scrolling over the Model
+    or approval mode control opens the model and approval wheels, in every
+    open window), Guide buttons (on by
     default; off hides every button and menu item that opens a guide, and
     the one-time tips, in every open window), One-time tips (shown while
     Guide buttons is on; Show again, enabled once a tip was dismissed,
     shows them all again), completion signal, attention
-    notifications, quick composer shortcut, Dictation microphone (only where
-    Dictate is available), keep running in the background (macOS and Windows
-    desktop app), Proxy, diagnostic logging.
+    notifications, quick composer shortcut, "Quick composer captures the app
+    in front" (macOS desktop app only; on by default, greyed out while the
+    quick composer is off; see Quick composer window), Dictation microphone
+    (only where Dictate is available), keep running in the background (macOS
+    and Windows desktop app), "Keep the computer awake while an agent works" (desktop
+    app only; on by default; see Tray and menu bar), Proxy, diagnostic logging.
     "Dictation microphone" is a dropdown of the microphones connected now,
     read again each time it opens. "Follow system", the default, names the
     one macOS uses. Another choice applies from the next dictation, in every
@@ -2010,7 +2018,8 @@ the user opens themselves do not pulse.
     sleeping while Browser access is on or WeChat is receiving tasks; the
     display can still turn off and closing the lid still sleeps. While it is
     on and no remote control is on, it notes the computer sleeps as usual. It
-    adds to what Pine always does while an agent works (see Tray and menu bar).
+    works by itself, whether or not "Keep the computer awake while an agent
+    works" in General is on (see Tray and menu bar).
     Below it, "Remote control via Aldine" pairs other devices by QR code or
     pairing link (no port forwarding, end-to-end encrypted) and lists paired devices to rename or remove; it needs Browser
     access turned on. The pairing dialog recommends the system QR scanner
@@ -2351,9 +2360,11 @@ the user opens themselves do not pulse.
 ## Quick composer window
 
 A floating composer opened with a global shortcut from any app (set in Pine
-Settings › General). It can capture the frontmost app's window and selected
-text as context when the user grants the screen and accessibility permissions,
-then hands the new conversation to the main window. Its project picker also
+Settings › General). On macOS it captures the frontmost app's window and
+selected text as context when the user grants the screen and accessibility
+permissions; with "Quick composer captures the app in front" off in Pine
+Settings › General it captures nothing, shows no context strip and asks for
+neither permission. It then hands the new conversation to the main window. Its project picker also
 offers "Orchestrator" ("Hands the work to the right project"): the message then
 goes to the Orchestrator's conversation with its attachments and captured
 context, as to any conversation. The context shows as a
@@ -2382,7 +2393,8 @@ available that button is the microphone, whose tooltip lists the same keys.
 ## Tray and menu bar
 
 While an agent works, sub-sessions and automations too, Pine keeps the
-computer from going to sleep by itself; there is no setting for it. The
+computer from going to sleep by itself, unless "Keep the computer awake while
+an agent works" is off in Pine Settings › General; it is on by default. The
 display can still turn off, and closing the lid or choosing Sleep still puts
 the computer to sleep. It may sleep again once every agent is done or waits
 for the user's approval or answer. A background task alone does not count.

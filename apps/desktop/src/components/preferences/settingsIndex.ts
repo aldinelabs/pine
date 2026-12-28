@@ -71,6 +71,7 @@ export const SETTINGS_INDEX: readonly SettingsIndexEntry[] = [
   entry("general", "language"),
   entry("general", "currency", "currencyDescription"),
   entry("general", "showCost", "showCostDescription"),
+  entry("general", "swipeGestures", "swipeGesturesDescription"),
   entry("general", "helpGuides", "helpGuidesDescription"),
   entry("general", "completionSignal", "completionSignalNotificationSound"),
   entry(
@@ -79,8 +80,18 @@ export const SETTINGS_INDEX: readonly SettingsIndexEntry[] = [
     "attentionNotificationsDescription",
   ),
   entry("general", "quickComposer", "quickComposerDescription"),
+  entry(
+    "general",
+    "quickComposerCapture.title",
+    "quickComposerCapture.description",
+  ),
   entry("general", "dictationDevice.title", "dictationDevice.description"),
   entry("general", "runInBackground"),
+  entry(
+    "general",
+    "keepAwakeWhileWorking.title",
+    "keepAwakeWhileWorking.description",
+  ),
   entry(
     "general",
     "networkProxy.title",

@@ -51,6 +51,7 @@ import {
   persistAppLocale,
 } from "@/app/i18n";
 import RelayRemoteSettings from "./RelayRemoteSettings.vue";
+import DesktopSwitchSetting from "./DesktopSwitchSetting.vue";
 import RemoteKeepAwakeSettings from "./RemoteKeepAwakeSettings.vue";
 import RemoteControlSettings from "./RemoteControlSettings.vue";
 import WeChatRemoteSettings from "./WeChatRemoteSettings.vue";
@@ -179,6 +180,11 @@ const supportsRemoteControl =
   isDesktop && typeof window.pine?.getWebServer === "function";
 const hasPiProviders =
   isDesktop && typeof window.pine?.getPiProviders === "function";
+const hasDesktopSwitches =
+  isDesktop && window.pine?.desktopSwitches !== undefined;
+// Only macOS has the native helper that captures the app in front.
+const hasQuickComposerCapture =
+  hasDesktopSwitches && window.pine?.platform === "darwin";
 const hasRemoteKeepAwake =
   isDesktop && typeof window.pine?.getRemoteKeepAwake === "function";
 const hasRelayRemote =
@@ -1259,11 +1265,14 @@ const unavailableSettings = computed(
   () =>
     new Set(
       Object.entries({
+        "preferences.swipeGestures": !isPhone.value,
         "preferences.quickComposer": isDesktop,
+        "preferences.quickComposerCapture.title": hasQuickComposerCapture,
         "preferences.dictationDevice.title": hasDictation.value,
         "preferences.runInBackground": supportsRunInBackground.value,
         "preferences.startupAnimation":
           appearanceStore.supportsStartupAnimation,
+        "preferences.keepAwakeWhileWorking.title": hasDesktopSwitches,
         "preferences.sidebarVibrancy": supportsSidebarVibrancy.value,
         "preferences.connectionReports.title": accountStore.isAvailable,
         "preferences.piProviders.title": hasPiProviders,
@@ -1806,6 +1815,24 @@ defineExpose({ open, sections });
                     />
                   </Field>
 
+                  <!-- A phone's conversation has no wheels. -->
+                  <Field v-if="!isPhone" orientation="horizontal">
+                    <div class="flex min-w-0 flex-1 flex-col gap-1">
+                      <FieldTitle id="pine-swipe-gestures-setting">
+                        {{ t("preferences.swipeGestures") }}
+                      </FieldTitle>
+                      <FieldDescription>
+                        {{ t("preferences.swipeGesturesDescription") }}
+                      </FieldDescription>
+                    </div>
+                    <Switch
+                      data-testid="pine-swipe-gestures-toggle"
+                      :model-value="appearanceStore.swipeGestures"
+                      aria-labelledby="pine-swipe-gestures-setting"
+                      @update:model-value="appearanceStore.setSwipeGestures"
+                    />
+                  </Field>
+
                   <Field orientation="horizontal">
                     <div class="flex min-w-0 flex-1 flex-col gap-1">
                       <FieldTitle id="pine-help-guides-setting">
@@ -1954,6 +1981,12 @@ defineExpose({ open, sections });
                     />
                   </Field>
 
+                  <DesktopSwitchSetting
+                    v-if="hasQuickComposerCapture"
+                    name="quickComposerCapture"
+                    :disabled="!quickComposerEnabled"
+                  />
+
                   <DictationDeviceSetting v-if="hasDictation" />
 
                   <Field
@@ -1978,6 +2011,11 @@ defineExpose({ open, sections });
                       @update:model-value="updateRunInBackground"
                     />
                   </Field>
+
+                  <DesktopSwitchSetting
+                    v-if="hasDesktopSwitches"
+                    name="keepAwakeWhileWorking"
+                  />
 
                   <NetworkProxySettings />
 

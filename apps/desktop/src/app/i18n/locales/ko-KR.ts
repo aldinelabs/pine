@@ -716,6 +716,9 @@ export default {
     showCost: "비용 표시",
     showCostDescription:
       "입력창 왼쪽 아래의 컨텍스트 사용량 옆에 대화 비용을 표시합니다",
+    swipeGestures: "스와이프 제스처",
+    swipeGesturesDescription:
+      "대화에서 좌우로 스와이프하거나 모델 또는 승인 모드 버튼 위에서 스크롤하여 모델과 승인 모드를 바꿉니다. 끄면 메뉴에서만 바꿀 수 있습니다.",
     appearance: "색상 모드",
     themeSystem: "시스템",
     themeLight: "라이트",
@@ -761,6 +764,11 @@ export default {
     quickComposer: "빠른 입력창",
     quickComposerDescription:
       "어떤 앱에서든 {shortcut}을(를) 누르면 떠 있는 입력창에서 새 대화를 시작할 수 있습니다.",
+    quickComposerCapture: {
+      title: "빠른 입력창에서 사용 중인 앱 캡처",
+      description:
+        "빠른 입력창을 열면 사용 중이던 창을 캡처하고 선택한 텍스트를 읽어 메시지와 함께 보냅니다.",
+    },
     dictationDevice: {
       title: "음성 입력 마이크",
       description:
@@ -775,6 +783,11 @@ export default {
       "마지막 창을 닫아도 Pine이 메뉴 막대에 남아 원격 제어와 빠른 작성기를 계속 사용할 수 있습니다. 종료는 메뉴 막대 아이콘에서 하세요.",
     runInBackgroundDescriptionWindows:
       "마지막 창을 닫아도 Pine이 알림 영역에 남아 원격 제어와 빠른 작성기를 계속 사용할 수 있습니다. 종료는 트레이 아이콘에서 하세요.",
+    keepAwakeWhileWorking: {
+      title: "에이전트가 작업하는 동안 컴퓨터가 잠자기 상태가 되지 않게 하기",
+      description:
+        "자리를 비워도 자동 잠자기로 작업이 중단되지 않습니다. 화면은 평소처럼 꺼지며, 덮개를 닫으면 여전히 잠자기 상태가 됩니다.",
+    },
     approximateLocation: "AI와 대략적인 위치 공유",
     approximateLocationDescription:
       "Cloudflare에서 이 컴퓨터의 공용 IP 주소를 가져와 Pine에 내장된 GeoIP 데이터베이스(IP Geolocation by DB-IP)로 이 기기에서 도시를 추정합니다. AI에는 도시, 지역, 국가만 전달됩니다. VPN이나 프록시를 사용하면 위치가 부정확할 수 있습니다.",
@@ -3601,6 +3614,11 @@ export default {
     piProviders: {
       loadTitle: "Pi 제공자를 불러올 수 없습니다",
       saveTitle: "Pi 제공자를 업데이트할 수 없습니다",
+      description: "잠시 후 다시 시도하세요.",
+    },
+    desktopSwitches: {
+      loadTitle: "이 설정을 불러올 수 없습니다",
+      saveTitle: "이 설정을 업데이트할 수 없습니다",
       description: "잠시 후 다시 시도하세요.",
     },
     remoteKeepAwake: {

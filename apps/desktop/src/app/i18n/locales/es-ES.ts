@@ -731,6 +731,9 @@ export default {
     showCost: "Mostrar coste",
     showCostDescription:
       "Muestra el coste de la conversación junto al uso del contexto, abajo a la izquierda del cuadro de texto",
+    swipeGestures: "Gestos de deslizamiento",
+    swipeGesturesDescription:
+      "Deslizar hacia los lados en una conversación, o desplazarse sobre el botón del modelo o del modo de aprobación, permite cambiarlos. Si se desactiva, solo se cambian desde los menús.",
     appearance: "Modo de color",
     themeSystem: "Sistema",
     themeLight: "Claro",
@@ -776,6 +779,11 @@ export default {
     quickComposer: "Redacción rápida",
     quickComposerDescription:
       "Pulsa {shortcut} en cualquier aplicación para iniciar una conversación nueva desde un cuadro de redacción flotante.",
+    quickComposerCapture: {
+      title: "La redacción rápida captura la aplicación en uso",
+      description:
+        "Al abrir la redacción rápida, se captura la ventana que estabas usando y se lee el texto seleccionado en ella, para enviarlos con tu mensaje.",
+    },
     dictationDevice: {
       title: "Micrófono para el dictado",
       description:
@@ -790,6 +798,11 @@ export default {
       "Al cerrar la última ventana, Pine permanece en la barra de menús y el control remoto y el compositor rápido siguen disponibles. Sal desde el icono de la barra de menús.",
     runInBackgroundDescriptionWindows:
       "Al cerrar la última ventana, Pine permanece en el área de notificaciones y el control remoto y el compositor rápido siguen disponibles. Sal desde el icono de la bandeja.",
+    keepAwakeWhileWorking: {
+      title: "Mantener el equipo activo mientras trabaja un agente",
+      description:
+        "El trabajo no se interrumpe cuando te alejas. La pantalla puede apagarse igualmente, y cerrar la tapa sigue suspendiendo el equipo.",
+    },
     approximateLocation: "Compartir ubicación aproximada con la IA",
     approximateLocationDescription:
       "Obtiene la dirección IP pública de este ordenador a través de Cloudflare y estima tu ciudad en este dispositivo con la base de datos GeoIP integrada en Pine (IP Geolocation by DB-IP). A la IA solo le llegan la ciudad, la región y el país. Una VPN o un proxy pueden hacer que la ubicación sea inexacta.",
@@ -3676,6 +3689,11 @@ export default {
     piProviders: {
       loadTitle: "No se pudieron cargar los proveedores de Pi",
       saveTitle: "No se pudieron actualizar los proveedores de Pi",
+      description: "Inténtalo de nuevo más tarde.",
+    },
+    desktopSwitches: {
+      loadTitle: "No se puede cargar este ajuste",
+      saveTitle: "No se puede actualizar este ajuste",
       description: "Inténtalo de nuevo más tarde.",
     },
     remoteKeepAwake: {

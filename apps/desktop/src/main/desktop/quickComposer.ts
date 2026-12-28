@@ -70,6 +70,8 @@ interface DesktopQuickComposerOptions {
   /** Pine's own windows, hidden ones included. */
   appWindows(): BrowserWindow[];
   focus(window: BrowserWindow): void;
+  /** Whether opening it captures the app in front. */
+  capturesContext(): boolean;
   /** Notifies with the session's answer once it finishes. */
   watchReply(sessionId: string): void;
 }
@@ -104,6 +106,7 @@ export class DesktopQuickComposer {
         return window;
       },
       captureContext: () => {
+        if (!options.capturesContext()) return null;
         const app = frontmostApp();
         const root = options.core()?.projectsRoot;
         if (!app || !root) return null;

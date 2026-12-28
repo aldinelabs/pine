@@ -666,6 +666,9 @@ export default {
     transcriptModeVerbose: "详细",
     showCost: "显示花费",
     showCostDescription: "在输入框左下方的上下文占用旁显示本次对话的花费",
+    swipeGestures: "滑动手势",
+    swipeGesturesDescription:
+      "在对话中左右滑动，或在模型、审批模式按钮上滚动，即可切换模型和审批模式。关闭后只能从菜单切换。",
     appearance: "配色模式",
     themeSystem: "跟随系统",
     themeLight: "浅色",
@@ -708,6 +711,11 @@ export default {
     quickComposer: "快速提问",
     quickComposerDescription:
       "在任意应用中按 {shortcut} 唤出浮空输入框，快速发起新对话。",
+    quickComposerCapture: {
+      title: "快速提问时附带当前应用的内容",
+      description:
+        "唤出快速提问时，截取正在使用的窗口并读取选中的文字，随消息一起发送。",
+    },
     dictationDevice: {
       title: "语音输入设备",
       description: "所选设备未连接时，使用系统的麦克风。",
@@ -721,6 +729,11 @@ export default {
       "关闭最后一个窗口后，Pine 会留在菜单栏中，远程控制和快速输入仍然可用。可从菜单栏图标退出。",
     runInBackgroundDescriptionWindows:
       "关闭最后一个窗口后，Pine 会留在通知区域中，远程控制和快速输入仍然可用。可从托盘图标退出。",
+    keepAwakeWhileWorking: {
+      title: "智能体工作时保持电脑唤醒",
+      description:
+        "离开电脑时，工作不会因电脑自动睡眠而中断。屏幕仍会关闭，合上盖子仍会让电脑睡眠。",
+    },
     approximateLocation: "向 AI 提供大致位置",
     approximateLocationDescription:
       "通过 Cloudflare 获取本机公网 IP，用 Pine 内置的 GeoIP 数据库（IP Geolocation by DB-IP）在本地估算所在城市，只把城市、地区和国家告诉 AI。使用 VPN 或代理时位置可能不准。",
@@ -3452,6 +3465,11 @@ export default {
     piProviders: {
       loadTitle: "无法加载 Pi 供应商",
       saveTitle: "无法更新 Pi 供应商",
+      description: "请稍后重试。",
+    },
+    desktopSwitches: {
+      loadTitle: "无法加载此设置",
+      saveTitle: "无法更新此设置",
       description: "请稍后重试。",
     },
     remoteKeepAwake: {

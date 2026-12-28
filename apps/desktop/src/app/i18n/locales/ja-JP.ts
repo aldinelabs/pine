@@ -735,6 +735,9 @@ export default {
     showCost: "コストを表示",
     showCostDescription:
       "入力欄左下のコンテキスト使用量の横に会話のコストを表示します",
+    swipeGestures: "スワイプ操作",
+    swipeGesturesDescription:
+      "会話を左右にスワイプするか、モデルや承認モードのボタンの上でスクロールして、モデルと承認モードを切り替えます。オフのときはメニューからのみ切り替えられます。",
     appearance: "カラーモード",
     themeSystem: "システム",
     themeLight: "ライト",
@@ -780,6 +783,11 @@ export default {
     quickComposer: "クイックコンポーザー",
     quickComposerDescription:
       "どのアプリでも {shortcut} を押すと、フローティングのコンポーザーから新しい会話を始められます。",
+    quickComposerCapture: {
+      title: "クイックコンポーザーで使用中のアプリを取り込む",
+      description:
+        "クイックコンポーザーを開くと、使用中のウィンドウをキャプチャし、選択中のテキストを読み取って、メッセージと一緒に送信します。",
+    },
     dictationDevice: {
       title: "音声入力のマイク",
       description:
@@ -794,6 +802,11 @@ export default {
       "最後のウインドウを閉じても Pine はメニューバーに残り、リモートコントロールとクイックコンポーザーを使えます。終了はメニューバーのアイコンから行います。",
     runInBackgroundDescriptionWindows:
       "最後のウインドウを閉じても Pine は通知領域に残り、リモートコントロールとクイックコンポーザーを使えます。終了はトレイのアイコンから行います。",
+    keepAwakeWhileWorking: {
+      title: "エージェントの作業中はスリープしない",
+      description:
+        "席を離れても、自動スリープで作業が中断されません。画面は通常どおりオフになり、蓋を閉じるとスリープします。",
+    },
     approximateLocation: "おおよその位置情報を AI と共有",
     approximateLocationDescription:
       "Cloudflare からこのコンピュータのパブリック IP アドレスを取得し、Pine に内蔵された GeoIP データベース（IP Geolocation by DB-IP）でこのデバイス上で市区町村を推定します。AI に渡されるのは市区町村、地域、国のみです。VPN やプロキシを使用していると、位置が不正確になることがあります。",
@@ -3650,6 +3663,11 @@ export default {
     piProviders: {
       loadTitle: "Pi のプロバイダーを読み込めません",
       saveTitle: "Pi のプロバイダーを更新できません",
+      description: "しばらくしてからもう一度お試しください。",
+    },
+    desktopSwitches: {
+      loadTitle: "この設定を読み込めません",
+      saveTitle: "この設定を更新できません",
       description: "しばらくしてからもう一度お試しください。",
     },
     remoteKeepAwake: {

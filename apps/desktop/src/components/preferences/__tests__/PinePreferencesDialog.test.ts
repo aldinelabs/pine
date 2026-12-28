@@ -328,6 +328,62 @@ describe("PinePreferencesDialog", () => {
     wrapper.unmount();
   });
 
+  it("offers the quick composer's capture only on a Mac", async () => {
+    const desktopSwitches = {
+      get: vi.fn().mockResolvedValue(true),
+      set: vi.fn(),
+      onChanged: vi.fn(() => () => undefined),
+    };
+    for (const [platform, offered] of [
+      ["darwin", true],
+      ["win32", false],
+    ] as const) {
+      installPineApi(platform);
+      Object.assign(window.pine, { desktopSwitches });
+      const { wrapper } = mountDialog();
+      await openSection(wrapper, "通用");
+      const toggle = wrapper.find(
+        '[data-testid="pine-quickComposerCapture-toggle"]',
+      );
+      expect(toggle.exists()).toBe(offered);
+      await wrapper
+        .get('[data-testid="pine-preferences-search"]')
+        .setValue("附带当前应用");
+      expect(
+        wrapper.findAll('[data-slot="settings-search-result"]'),
+      ).toHaveLength(offered ? 1 : 0);
+      wrapper.unmount();
+    }
+  });
+
+  it("offers keeping awake for agents where the desktop app has it", async () => {
+    for (const offered of [true, false]) {
+      installPineApi("linux");
+      if (offered)
+        Object.assign(window.pine, {
+          desktopSwitches: {
+            get: () => Promise.resolve(true),
+            set: vi.fn(),
+            onChanged: () => () => undefined,
+          },
+        });
+      const { wrapper } = mountDialog();
+      await openSection(wrapper, "通用");
+      expect(
+        wrapper
+          .find('[data-testid="pine-keepAwakeWhileWorking-toggle"]')
+          .exists(),
+      ).toBe(offered);
+      await wrapper
+        .get('[data-testid="pine-preferences-search"]')
+        .setValue("智能体工作时保持");
+      expect(
+        wrapper.findAll('[data-slot="settings-search-result"]'),
+      ).toHaveLength(offered ? 1 : 0);
+      wrapper.unmount();
+    }
+  });
+
   it("shows the section list and one section at a time on a phone", async () => {
     vi.stubGlobal(
       "matchMedia",
@@ -350,6 +406,8 @@ describe("PinePreferencesDialog", () => {
       await openSection(wrapper, "通用");
       expect(nav().style.display).toBe("none");
       expect(wrapper.text()).toContain("语言");
+      // A phone's conversation has no wheels to swipe for.
+      expect(wrapper.text()).not.toContain("滑动手势");
 
       await wrapper
         .get('[data-testid="pine-preferences-back"]')
@@ -496,6 +554,25 @@ describe("PinePreferencesDialog", () => {
         .get('[data-testid="settings-menu-item"][aria-current="true"]')
         .text(),
     ).toBe("智能体");
+    wrapper.unmount();
+  });
+
+  it("turns swipe gestures off, which the search finds", async () => {
+    installPineApi("darwin");
+    const { wrapper } = mountDialog();
+    await wrapper
+      .get('[data-testid="pine-preferences-search"]')
+      .setValue("滑动手势");
+    expect(
+      wrapper.get('[data-slot="settings-search-result"]').text(),
+    ).toContain("通用");
+    const toggle = () =>
+      wrapper.get('[data-testid="pine-swipe-gestures-toggle"]');
+    expect(toggle().attributes("aria-checked")).toBe("true");
+    await toggle().trigger("click");
+    expect(toggle().attributes("aria-checked")).toBe("false");
+    expect(useAppearanceStore().swipeGestures).toBe(false);
+    useAppearanceStore().setSwipeGestures(true);
     wrapper.unmount();
   });
 

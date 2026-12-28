@@ -732,6 +732,9 @@ export default {
     showCost: "Afficher le coût",
     showCostDescription:
       "Affiche le coût de la conversation à côté de l’utilisation du contexte, en bas à gauche de la zone de texte",
+    swipeGestures: "Gestes de balayage",
+    swipeGesturesDescription:
+      "Balayer latéralement dans une conversation, ou faire défiler sur le bouton du modèle ou du mode d’approbation, permet d’en changer. Si l’option est désactivée, le changement se fait uniquement depuis les menus.",
     appearance: "Mode de couleur",
     themeSystem: "Système",
     themeLight: "Clair",
@@ -777,6 +780,11 @@ export default {
     quickComposer: "Zone de saisie rapide",
     quickComposerDescription:
       "Appuyez sur {shortcut} dans n'importe quelle application pour démarrer une conversation depuis une zone de saisie flottante.",
+    quickComposerCapture: {
+      title: "La saisie rapide capture l’application en cours",
+      description:
+        "À l’ouverture de la saisie rapide, la fenêtre que vous utilisiez est capturée et le texte sélectionné y est lu, pour être envoyés avec votre message.",
+    },
     dictationDevice: {
       title: "Micro de la dictée",
       description:
@@ -791,6 +799,11 @@ export default {
       "Fermer la dernière fenêtre laisse Pine dans la barre des menus : le contrôle à distance et le compositeur rapide restent disponibles. Quittez depuis l’icône de la barre des menus.",
     runInBackgroundDescriptionWindows:
       "Fermer la dernière fenêtre laisse Pine dans la zone de notification : le contrôle à distance et le compositeur rapide restent disponibles. Quittez depuis l’icône de la zone de notification.",
+    keepAwakeWhileWorking: {
+      title: "Garder l’ordinateur éveillé pendant qu’un agent travaille",
+      description:
+        "Le travail n’est pas interrompu quand vous vous absentez. L’écran peut toujours s’éteindre, et fermer le capot met quand même l’ordinateur en veille.",
+    },
     approximateLocation: "Partager la position approximative avec l'IA",
     approximateLocationDescription:
       "Récupère l'adresse IP publique de cet ordinateur auprès de Cloudflare et estime votre ville sur cet appareil grâce à la base GeoIP intégrée à Pine (IP Geolocation by DB-IP). Seuls la ville, la région et le pays parviennent à l'IA. Un VPN ou un proxy peut rendre la position inexacte.",
@@ -3700,6 +3713,11 @@ export default {
     piProviders: {
       loadTitle: "Impossible de charger les fournisseurs Pi",
       saveTitle: "Impossible de mettre à jour les fournisseurs Pi",
+      description: "Veuillez réessayer plus tard.",
+    },
+    desktopSwitches: {
+      loadTitle: "Impossible de charger ce réglage",
+      saveTitle: "Impossible de mettre à jour ce réglage",
       description: "Veuillez réessayer plus tard.",
     },
     remoteKeepAwake: {
