@@ -849,6 +849,10 @@ export default {
     helpGuides: "Boutons des guides",
     helpGuidesDescription:
       "Affiche les boutons qui ouvrent les guides illustrés, par exemple dans le menu des modes d’approbation et l’utilisation du contexte",
+    setupAssistant: "Assistant de configuration",
+    setupAssistantDescription:
+      "Reprendre la connexion d’un modèle, la façon dont Pine vous parle et sa façon de travailler",
+    setupAssistantRun: "Relancer",
     replySuggestions: "Suggestions de réponse",
     replySuggestionsDescription:
       "Après la réponse de l'agent, propose un message suivant dans la zone de saisie ; appuyez sur Tab pour l'utiliser. Utilise le modèle d'optimisation des prompts.",

@@ -73,6 +73,7 @@ export const SETTINGS_INDEX: readonly SettingsIndexEntry[] = [
   entry("general", "showCost", "showCostDescription"),
   entry("general", "swipeGestures", "swipeGesturesDescription"),
   entry("general", "helpGuides", "helpGuidesDescription"),
+  entry("general", "setupAssistant", "setupAssistantDescription"),
   entry("general", "completionSignal", "completionSignalNotificationSound"),
   entry(
     "general",

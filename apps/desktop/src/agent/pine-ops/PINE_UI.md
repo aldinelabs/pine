@@ -1715,7 +1715,8 @@ the user opens themselves do not pulse.
     default; off hides every button and menu item that opens a guide, and
     the one-time tips, in every open window), One-time tips (shown while
     Guide buttons is on; Show again, enabled once a tip was dismissed,
-    shows them all again), completion signal, attention
+    shows them all again), Setup assistant (Run again closes the settings and
+    opens the Set up Pine page), completion signal, attention
     notifications, quick composer shortcut, "Quick composer captures the app
     in front" (macOS desktop app only; on by default, greyed out while the
     quick composer is off; see Quick composer window), Dictation microphone
@@ -2269,7 +2270,8 @@ the user opens themselves do not pulse.
   is not a guide: it closes the list and opens the Set up Pine page.
 - Set up Pine: a page that fills the whole window rather than a dialog. It
   opens by itself the first time Pine starts without a model connected, and
-  any time from the first row of the Guides overview. It has four steps,
+  any time from the first row of the Guides overview, or with Setup assistant ›
+  Run again in Settings › General. It has four steps,
   and one more after signing in to an Aldine Account,
   listed on the left beside Pine's face, or above the step in a narrower
   window and on a phone; a step that is done shows a check mark. At the

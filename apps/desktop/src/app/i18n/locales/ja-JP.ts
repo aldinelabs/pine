@@ -850,6 +850,10 @@ export default {
     helpGuides: "図解ガイドのボタン",
     helpGuidesDescription:
       "承認モードのメニューやコンテキスト使用量などに、図解ガイドを開くボタンを表示します",
+    setupAssistant: "セットアップアシスタント",
+    setupAssistantDescription:
+      "モデルの接続、会話のしかた、働き方の設定をもう一度行います",
+    setupAssistantRun: "もう一度実行",
     replySuggestions: "返信の提案",
     replySuggestionsDescription:
       "エージェントが回答した後、次のメッセージの候補を入力欄に表示します。Tab キーで採用します。指示最適化モデルを使用します。",

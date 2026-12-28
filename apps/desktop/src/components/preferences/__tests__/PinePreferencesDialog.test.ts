@@ -18,6 +18,7 @@ import {
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useModelsStore } from "@/stores/models";
 import { useUserProfileStore } from "@/stores/userProfile";
+import { useOnboardingStore } from "@/stores/onboarding";
 import PinePreferencesDialog from "../PinePreferencesDialog.vue";
 
 const passthroughStub = { template: "<div><slot /></div>" };
@@ -573,6 +574,24 @@ describe("PinePreferencesDialog", () => {
     expect(toggle().attributes("aria-checked")).toBe("false");
     expect(useAppearanceStore().swipeGestures).toBe(false);
     useAppearanceStore().setSwipeGestures(true);
+    wrapper.unmount();
+  });
+
+  it("runs the setup assistant again in place of the settings", async () => {
+    installPineApi("darwin");
+    Object.assign(window.pine, {
+      getModelCatalog: vi.fn().mockReturnValue(new Promise(() => undefined)),
+    });
+    const { wrapper } = mountDialog();
+    wrapper.vm.open();
+    await flushPromises();
+    const isOpen = () => wrapper.find("div").attributes("open");
+    expect(isOpen()).toBe("true");
+    await wrapper
+      .get('[data-testid="pine-setup-assistant-run"]')
+      .trigger("click");
+    expect(useOnboardingStore().isOpen).toBe(true);
+    expect(isOpen()).toBe("false");
     wrapper.unmount();
   });
 

@@ -27,6 +27,7 @@ import {
   CpuIcon,
   KeyRoundIcon,
   RefreshCwIcon,
+  RocketIcon,
   RotateCcwIcon,
 } from "@lucide/vue";
 import { storeToRefs } from "pinia";
@@ -133,6 +134,7 @@ import { canDictateIn } from "@/shared/dictation";
 import { useDictationStore } from "@/stores/dictation";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useOctavoOfferStore } from "@/stores/octavoOffer";
+import { useOnboardingStore } from "@/stores/onboarding";
 import { OCTAVO_PROVIDER_NAME } from "@/shared/octavo";
 import { useModelsStore } from "@/stores/models";
 import { useFirstUseHintsStore } from "@/stores/firstUseHints";
@@ -192,6 +194,7 @@ const hasWeChatRemote =
 const hasUsers = isDesktop && window.pine?.users !== undefined;
 const appearanceStore = useAppearanceStore();
 const firstUseHints = useFirstUseHintsStore();
+const onboarding = useOnboardingStore();
 const modelsStore = useModelsStore();
 const accountStore = useAldineAccountStore();
 onMounted(() => void accountStore.connect());
@@ -1501,6 +1504,12 @@ function openMemoryManager(): void {
   emit("manageMemory");
 }
 
+/** The first-run setup covers the window, so it takes the settings' place. */
+function runSetupAssistant(): void {
+  isOpen.value = false;
+  onboarding.open();
+}
+
 /** A phone builds only the section it shows. */
 const isInPage = (section: PreferenceSection) =>
   sections.value.some(({ id }) => id === section) &&
@@ -1830,6 +1839,28 @@ defineExpose({ open, sections });
                     >
                       <RotateCcwIcon data-icon="inline-start" />
                       {{ t("help.firstUseHintsReset") }}
+                    </Button>
+                  </Field>
+
+                  <Field orientation="horizontal">
+                    <div class="flex min-w-0 flex-1 flex-col gap-1">
+                      <FieldTitle id="pine-setup-assistant-setting">
+                        {{ t("preferences.setupAssistant") }}
+                      </FieldTitle>
+                      <FieldDescription>
+                        {{ t("preferences.setupAssistantDescription") }}
+                      </FieldDescription>
+                    </div>
+                    <Button
+                      data-testid="pine-setup-assistant-run"
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      aria-describedby="pine-setup-assistant-setting"
+                      @click="runSetupAssistant"
+                    >
+                      <RocketIcon data-icon="inline-start" />
+                      {{ t("preferences.setupAssistantRun") }}
                     </Button>
                   </Field>
                 </FieldGroup>

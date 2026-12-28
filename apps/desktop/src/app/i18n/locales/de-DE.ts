@@ -854,6 +854,10 @@ export default {
     helpGuides: "Schaltflächen für Anleitungen",
     helpGuidesDescription:
       "Zeigt Schaltflächen, die bebilderte Anleitungen öffnen, etwa im Menü der Freigabemodi und bei der Kontextnutzung",
+    setupAssistant: "Einrichtungsassistent",
+    setupAssistantDescription:
+      "Modell verbinden, Umgangston und Arbeitsweise noch einmal durchgehen",
+    setupAssistantRun: "Erneut starten",
     replySuggestions: "Antwortvorschläge",
     replySuggestionsDescription:
       "Schlägt nach der Antwort des Agenten eine nächste Nachricht im Eingabefeld vor; mit Tab übernehmen. Nutzt das Modell für Prompt-Optimierung.",

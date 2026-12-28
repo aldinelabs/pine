@@ -831,6 +831,10 @@ export default {
     helpGuides: "그림 가이드 버튼",
     helpGuidesDescription:
       "승인 모드 메뉴, 컨텍스트 사용량 등에 그림 가이드를 여는 버튼을 표시합니다",
+    setupAssistant: "설정 도우미",
+    setupAssistantDescription:
+      "모델 연결, 대화 방식, 작업 방식 설정을 다시 진행합니다",
+    setupAssistantRun: "다시 실행",
     replySuggestions: "답장 제안",
     replySuggestionsDescription:
       "에이전트가 답한 뒤 입력란에 다음 메시지를 제안합니다. Tab 키로 사용할 수 있습니다. 프롬프트 최적화 모델을 사용합니다.",

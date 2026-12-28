@@ -777,6 +777,10 @@ export default {
     helpGuides: "圖解教學按鈕",
     helpGuidesDescription:
       "在審批模式選單、上下文用量等處顯示開啟圖解教學的按鈕",
+    setupAssistant: "設定精靈",
+    setupAssistantDescription:
+      "重新走一遍連接模型、與你交流的方式和工作方式等設定",
+    setupAssistantRun: "重新執行",
     replySuggestions: "回覆建議",
     replySuggestionsDescription:
       "智慧體回答後，在輸入框中提供建議的下一則訊息，按 Tab 採用。使用指令最佳化模型。",

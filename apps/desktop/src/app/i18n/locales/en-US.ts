@@ -837,6 +837,10 @@ export default {
     helpGuides: "Guide buttons",
     helpGuidesDescription:
       "Show buttons that open illustrated guides, such as in the approval mode menu and Context usage",
+    setupAssistant: "Setup assistant",
+    setupAssistantDescription:
+      "Go through connecting a model, how Pine talks with you and how it works again",
+    setupAssistantRun: "Run again",
     replySuggestions: "Reply suggestions",
     replySuggestionsDescription:
       "After the agent answers, suggest a next message in the text box; press Tab to use it. Uses the prompt optimization model.",
