@@ -123,6 +123,15 @@ describe("createMediaGenerationToolDefinitions", () => {
     ]);
   });
 
+  it("has the agent ask before it makes alternatives of a picture", () => {
+    const tool = createMediaGenerationToolDefinitions(createOptions()).find(
+      ({ name }) => name === GENERATE_IMAGE_TOOL_NAME,
+    );
+    expect(tool?.description).toContain("one image for each picture");
+    expect(tool?.description).toContain("first ask the user");
+    expect(tool?.description).toContain("ask_user_question");
+  });
+
   it("activates image generation and returns prompt guidance", async () => {
     const activateMediaGeneration = vi.fn();
     const options = createOptions({ activateMediaGeneration });
