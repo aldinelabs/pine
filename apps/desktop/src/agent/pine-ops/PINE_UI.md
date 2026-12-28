@@ -2278,8 +2278,8 @@ the user opens themselves do not pulse.
     without a key. "My own
     subscription or API key" opens the list of providers with "Connect". A
     card reads "Connected", and the step counts as done, only once its models
-    can be used. "Current model" with "Choose model" then appears below. On
-    another device than Pine's computer, signing in to an account happens on
+    can be used. "Current model", with its provider's icon and "Choose
+    model", then appears below. On another device than Pine's computer, signing in to an account happens on
     that computer.
   - Octavo, "Octavo's optimized setup is on": a step that is only there after
     signing in to an Aldine Account on this page. Pine applies Octavo's

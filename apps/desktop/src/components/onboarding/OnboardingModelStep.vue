@@ -214,6 +214,13 @@ function setPickerOpen(open: boolean): void {
       variant="muted"
       data-testid="onboarding-current-model"
     >
+      <ItemMedia v-if="modelsStore.selectedModel" variant="icon">
+        <ProviderIcon
+          mono
+          :provider-id="modelsStore.selectedModel.providerId"
+          :provider-name="modelsStore.selectedModel.providerName"
+        />
+      </ItemMedia>
       <ItemContent>
         <ItemTitle>{{ t("models.current") }}</ItemTitle>
         <ItemDescription>
