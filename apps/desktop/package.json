@@ -32,7 +32,7 @@
   },
   "license": "AGPL-3.0-or-later",
   "dependencies": {
-    "@anthropic-ai/sandbox-runtime": "0.0.75",
+    "@anthropic-ai/sandbox-runtime": "0.0.80",
     "@earendil-works/pi-agent-core": "1.11.0",
     "@earendil-works/pi-ai": "latest",
     "@earendil-works/pi-coding-agent": "1.11.0",
