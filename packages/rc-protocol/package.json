@@ -11,6 +11,9 @@
     "typecheck": "tsc --noEmit",
     "format:check": "prettier --check ."
   },
+  "dependencies": {
+    "@pine/account-sync": "workspace:*"
+  },
   "devDependencies": {
     "prettier": "3.9.6",
     "typescript": "5.9.3",

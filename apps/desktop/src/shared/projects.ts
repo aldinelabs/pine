@@ -172,6 +172,8 @@ import type {
 } from "./memory";
 import type { SetWebServiceRequest, WebServiceStatus } from "./webService";
 import type { AldineAccountApi } from "./aldineAccount";
+import type { PineDeviceConversationsApi } from "./deviceConversations";
+import type { PineDeviceLinksApi } from "./deviceLinks";
 import type {
   PineMcpCatalog,
   PineMcpMutation,
@@ -604,6 +606,10 @@ export interface PineDesktopApi
   discoverOctavoModels: () => Promise<DiscoverOctavoModelsResult>;
   /** Missing where Pine has no accounts, like an older Pine's browser page. */
   aldineAccount?: AldineAccountApi;
+  /** Missing in an older Pine's browser page. */
+  deviceLinks?: PineDeviceLinksApi;
+  /** Left out in a browser, also for one connected to this computer. */
+  deviceConversations?: PineDeviceConversationsApi;
   lookupModelMetadata: (
     request: LookupModelMetadataRequest,
   ) => Promise<PineModelMetadata>;

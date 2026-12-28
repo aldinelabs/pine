@@ -1,11 +1,18 @@
+import { existsSync } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 import { SYSTEM_LANGUAGES_ENV } from "./agent/network-region";
+import { accountFile, aldineAccountConfig } from "./main/aldineAccount";
 import type { PineHost } from "./main/core/host";
 import { PineCore } from "./main/core/pineCore";
+import {
+  SIGN_IN_NEEDS_TTY,
+  TerminalLinkRequests,
+  TerminalSignIn,
+} from "./server/accountCli";
 import { forkAgentProcess } from "./server/agentProcess";
 import { fileCredentialStorage } from "./server/credentialStorage";
 import { linuxSandboxProblems } from "./server/sandboxCheck";
@@ -35,7 +42,11 @@ const buildDirectory = path.dirname(fileURLToPath(import.meta.url));
 
 function serverHost(
   options: ServerOptions,
-  remote: { fingerprint: (print: string) => void },
+  remote: {
+    fingerprint: (print: string) => void;
+    requests: TerminalLinkRequests;
+  },
+  signIn: TerminalSignIn,
   wechat: { changed: (status: WeChatStatus) => void },
 ): PineHost {
   return {
@@ -66,6 +77,13 @@ function serverHost(
       remote.fingerprint(fingerprint);
       return Promise.resolve(true);
     },
+    // Someone who signed in once stays so; without that and without
+    // --sign-in the server has no account, as nobody could sign in.
+    ...(options.signIn || isSignedInBefore(options.dataDirectory)
+      ? { openExternal: (url) => signIn.open(url) }
+      : {}),
+    deviceKind: "server",
+    deviceLinkRequestsChanged: (requests) => remote.requests.update(requests),
     // WeChat remote logs what it does; binding happens only at a terminal
     // (--wechat-bind) and nothing about it is approved on its own.
     wechatChanged: (status) => wechat.changed(status),
@@ -74,6 +92,14 @@ function serverHost(
     // Automation approvals are answered on a desktop only.
     localAutomationApprovals: false,
   };
+}
+
+function isSignedInBefore(dataDirectory: string): boolean {
+  const config = aldineAccountConfig(process.env);
+  return (
+    config !== undefined &&
+    existsSync(path.join(dataDirectory, accountFile(config)))
+  );
 }
 
 /** Questions on the terminal; Ctrl+C still stops the server. */
@@ -124,13 +150,24 @@ async function main(): Promise<void> {
   const password = await readPassword(options);
   let wechatStatus: WeChatStatus | undefined;
   let wechatBinding: WeChatTerminalBinding | undefined;
-  const core = await PineCore.create(
+  const linkRequests = new TerminalLinkRequests({
+    dataDirectory: options.dataDirectory,
+    requests: () => core.remote.requests,
+    write: (line) => console.log(line),
+  });
+  const signIn = new TerminalSignIn({
+    write: (text) => process.stdout.write(`\n${text}\n`),
+    prompt: terminalPrompt,
+  });
+  const core: PineCore = await PineCore.create(
     serverHost(
       options,
       {
+        requests: linkRequests,
         fingerprint: (print) =>
           console.log(`Pairing a new device (fingerprint ${print}).`),
       },
+      signIn,
       {
         changed: (status) => {
           const line = describeWeChatChange(wechatStatus, status);
@@ -164,6 +201,15 @@ async function main(): Promise<void> {
   for (const address of status.addresses ?? []) console.log(`  ${address}`);
   if (process.platform === "linux")
     for (const problem of linuxSandboxProblems()) console.warn(problem);
+
+  if (options.signIn) {
+    if (!core.account) console.warn("This Pine has no account service.");
+    else if (core.account.isSignedIn)
+      console.log("Already signed in to Aldine Account.");
+    else if (process.stdin.isTTY && process.stdout.isTTY)
+      await signIn.run(core.account);
+    else console.warn(SIGN_IN_NEEDS_TTY);
+  }
 
   if (options.remote === false) await core.remote.disable();
   else if (options.remote) await core.remote.enable();

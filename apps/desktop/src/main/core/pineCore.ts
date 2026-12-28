@@ -84,6 +84,12 @@ import { octavoPlanFacts } from "../../shared/octavoContent";
 import { ALDINE_ACCOUNT_CHANGED_CHANNEL } from "../../shared/aldineAccount";
 import { WebAccessStore } from "../webAccess";
 import { WebApplication } from "../webApplication";
+import { DeviceDirectory } from "@pine/rc-protocol";
+import { DEVICE_LINK_REQUESTS_CHANGED_CHANNEL } from "../../shared/deviceLinks";
+import { AccountDevices } from "../remote/accountDevices";
+import { DeviceLinks } from "../remote/deviceLinks";
+import { DeviceConversationsService } from "../remote/deviceConversations";
+import { ConversationFeed } from "../conversationFeed";
 import { RemoteHost } from "../remote/rcHost";
 import { DEFAULT_PAGE_ORIGIN, RemoteControlStore } from "../remote/rcStore";
 import { WebSessionState } from "../webSessionState";
@@ -111,6 +117,7 @@ import { TurnAuthors, type TurnAuthorship } from "./turnAuthors";
 import { AssistantService } from "./assistant";
 import {
   answerSessionOperation,
+  listConversations,
   sessionLibrary,
   startBackgroundSession,
 } from "./requests/sessions";
@@ -177,6 +184,11 @@ export class PineCore {
   readonly web: WebApplication;
   /** Lets paired devices reach the local web server without port forwarding. */
   readonly remote: RemoteHost;
+  /** The account's other devices; comes with `account`. */
+  readonly deviceLinks: DeviceLinks | undefined;
+  /** What is on them, for windows that show it beside their own. */
+  readonly deviceConversations: DeviceConversationsService | undefined;
+  private readonly accountDevices: AccountDevices | undefined;
   /** Lets the bound WeChat account send tasks to Pine. */
   readonly wechat: WeChatBridge;
   /** Pine's Assistant: its tools, dispatches and reports (main/core/assistant.ts). */
@@ -275,6 +287,7 @@ export class PineCore {
     }
     // Remote Control is optional; a failure to start it must not stop Pine.
     void core.remote.start().catch(() => undefined);
+    core.accountDevices?.start();
     // Likewise WeChat remote; it reports its own failures in its status.
     void core.wechat.start().catch(() => undefined);
     void core.automations
@@ -378,8 +391,10 @@ export class PineCore {
         },
         onSignedInChange: (signedIn) => {
           this.remote.accountChanged();
+          this.deviceLinks?.accountChanged();
           return this.followAccount(signedIn);
         },
+        onSigningOut: () => this.accountDevices?.leave() ?? Promise.resolve(),
         onUsage: (usage) =>
           void this.agentHost.setOctavoUsage(usage).catch(() => undefined),
       });
@@ -525,6 +540,9 @@ export class PineCore {
       router: this.router,
       runtimes: this.runtimes,
       state: this.webSessionState,
+      conversations: new ConversationFeed({
+        list: () => listConversations(this),
+      }),
       rendererRoot: host.renderer.root,
       devUrl: host.renderer.devUrl,
       previewPath: (ownerId, request) => this.previewPath(ownerId, request),
@@ -563,12 +581,43 @@ export class PineCore {
       },
     });
     const { account } = this;
+    const hostName = hostname().replace(/\.local$/, "");
+    this.accountDevices =
+      account &&
+      new AccountDevices({
+        store: remoteStore,
+        directory: new DeviceDirectory({
+          origin: account.issuer,
+          fetch: (url, init) => host.fetch(url, init),
+          accessToken: (rejected) =>
+            account.accessTokenFor(account.issuer, rejected),
+        }),
+        userId: () => account.userId,
+        name: hostName,
+        kind: host.deviceKind ?? "desktop",
+        onRemoved: () =>
+          void this.remote
+            .takenOut()
+            .catch(() => undefined)
+            .then(() => this.deviceLinks?.accountChanged()),
+        onRenewed: () =>
+          void this.remote
+            .membershipEnded()
+            .catch(() => undefined)
+            .then(() => this.deviceLinks?.accountChanged()),
+      });
     this.remote = new RemoteHost({
       store: remoteStore,
       fetch: (url, init) => host.fetch(url, init),
       web: () => this.web.server.loopbackAccess(),
       pageOrigin: process.env.PINE_RC_PAGE_ORIGIN || DEFAULT_PAGE_ORIGIN,
-      hostName: hostname().replace(/\.local$/, ""),
+      hostName,
+      ...(this.accountDevices ? { account: this.accountDevices } : {}),
+      onRequests: () => {
+        const requests = this.remote.requests.list();
+        host.deviceLinkRequestsChanged?.(requests);
+        this.web.server.publish(DEVICE_LINK_REQUESTS_CHANGED_CHANNEL, requests);
+      },
       ...(account && remoteNeedsAccount()
         ? { signedIn: () => account.isSignedIn }
         : {}),
@@ -578,6 +627,23 @@ export class PineCore {
         host.approveRemotePairing?.(request) ?? Promise.resolve(false),
       onChange: () => host.remoteControlChanged?.(this.remote.status()),
     });
+    this.deviceLinks =
+      this.accountDevices &&
+      new DeviceLinks({
+        store: remoteStore,
+        account: this.accountDevices,
+        host: this.remote,
+        fetch: (url, init) => host.fetch(url, init),
+      });
+    this.deviceConversations =
+      account &&
+      this.deviceLinks &&
+      new DeviceConversationsService({
+        links: this.deviceLinks,
+        userId: () => account.userId,
+        filePath: path.join(this.agentDirectory, "device-conversations.json"),
+        scope: host.dataDirectory,
+      });
     // WeChat calls the core directly, as its own client, never the router.
     this.runtimes.isWeChatSession = (sessionId) =>
       this.wechat.originOf(sessionId) !== undefined;
@@ -987,6 +1053,9 @@ export class PineCore {
   private async stopAll(): Promise<void> {
     const deadline = Date.now() + STOP_TIMEOUT_MS;
     this.sessionListChanges.dispose();
+    this.accountDevices?.stop();
+    this.deviceConversations?.close();
+    this.deviceLinks?.closeAll();
     this.remote.stop();
     await settledWithin(REMOTE_STOP_TIMEOUT_MS, [
       this.wechat.stop(),
@@ -1005,6 +1074,9 @@ export class PineCore {
   /** Releases watchers and processes as Pine exits, without waiting. */
   dispose(): void {
     this.sessionListChanges.dispose();
+    this.accountDevices?.stop();
+    this.deviceConversations?.close();
+    this.deviceLinks?.closeAll();
     this.remote.dispose();
     this.tellWeChat((wechat) => wechat.dispose());
     void this.automations.stop();

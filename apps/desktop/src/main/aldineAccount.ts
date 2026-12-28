@@ -45,6 +45,9 @@ export function accountFile({ issuer, octavoResource }: TesseraConfig): string {
   return `aldine-account-${services.digest("hex").slice(0, 12)}`;
 }
 
+/** Signing out goes on without the service that does not answer. */
+const FAREWELL_TIMEOUT_MS = 3_000;
+
 /** A refresh takes at most 25 seconds, so a running one is waited for. */
 const LOCK_TIMEOUT_MS = 30_000;
 
@@ -142,6 +145,8 @@ export interface AldineAccountOptions {
   onStatus: (status: AldineAccountStatus) => void;
   /** Someone signed in or out; models and web search follow before it ends. */
   onSignedInChange: (signedIn: boolean) => Promise<void>;
+  /** The last requests that still need the sign-in; not waited for long. */
+  onSigningOut?: () => Promise<void>;
   /** Told each time a window has read the usage. */
   onUsage?: (usage: OctavoPlanUsage) => void;
 }
@@ -190,6 +195,16 @@ export class AldineAccount {
     return this.session.identity !== undefined;
   }
 
+  /** The account's own address, which is also its device directory's. */
+  get issuer(): string {
+    return this.options.config.issuer;
+  }
+
+  /** The stable id of the signed-in person. */
+  get userId(): string | undefined {
+    return this.session.identity?.sub;
+  }
+
   load(): Promise<void> {
     return this.session.load();
   }
@@ -223,6 +238,14 @@ export class AldineAccount {
   /** For the agent process only. */
   accessToken(rejected?: string): Promise<string> {
     return this.session.accessToken(rejected);
+  }
+
+  /**
+   * A token for another service of the account, such as the device directory
+   * or the sync service. `rejected` is one that service just refused.
+   */
+  accessTokenFor(resource: string, rejected?: string): Promise<string> {
+    return this.session.accessTokenFor(resource, rejected);
   }
 
   async signIn({
@@ -263,6 +286,11 @@ export class AldineAccount {
 
   async signOut(): Promise<SignOutAldineAccountResult> {
     this.cancelSignIn();
+    if (this.isSignedIn)
+      await Promise.race([
+        this.options.onSigningOut?.().catch(() => undefined),
+        new Promise((resolve) => setTimeout(resolve, FAREWELL_TIMEOUT_MS)),
+      ]);
     const revoked = await this.session.signOut();
     await this.signedInChanged();
     return { revoked };

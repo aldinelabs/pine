@@ -194,6 +194,9 @@ export default {
         "El control remoto mediante Aldine requiere una cuenta de Aldine Account. No hace falta ningún plan.",
       accountPausedDescription:
         "El control remoto mediante Aldine requiere una cuenta de Aldine Account. No hace falta ningún plan. Se reactivará automáticamente cuando inicies sesión y tus dispositivos seguirán vinculados.",
+      takenOutTitle: "Este ordenador se ha quitado de tus dispositivos",
+      takenOutDescription:
+        "El control remoto se ha desactivado y hay que volver a permitir los dispositivos que podían conectarse. Actívalo para volver a añadir este ordenador.",
       outdatedTitle: "El control remoto está en pausa",
       outdatedDescription:
         "Pine {version} en este ordenador es anterior a la página de control remoto ({page}), así que otros dispositivos no pueden conectarse mediante Aldine por ahora. Se reactivará automáticamente cuando actualices Pine.",
@@ -3581,6 +3584,120 @@ export default {
       both: "Permite que Pine capture la aplicación en la que estás y lea su texto seleccionado",
     },
     openSettings: "Abrir ajustes",
+  },
+  deviceLinks: {
+    retry: "Reintentar",
+    menu: { usage: "Plan y uso", devices: "Tus dispositivos" },
+    settings: {
+      description:
+        "Abre Pine en tus otros dispositivos con la sesión iniciada en la misma Aldine Account, sin códigos.",
+      show: "Ver dispositivos",
+    },
+    dialog: {
+      title: "Tus dispositivos",
+      description:
+        "Dispositivos con la sesión iniciada en tu Aldine Account. Abre uno para usar su Pine en una ventana aquí.",
+      signInTitle: "Inicia sesión para ver tus dispositivos",
+      signInDescription:
+        "Inicia sesión en la misma Aldine Account en Pine en cada dispositivo para encontrarlos aquí.",
+      failed:
+        "No se han podido cargar tus dispositivos. Comprueba la conexión e inténtalo de nuevo.",
+      notListed:
+        "Este ordenador se ha quitado de tus dispositivos. Para volver a añadirlo, inicia sesión de nuevo, o activa aquí «Control remoto mediante Aldine».",
+      empty:
+        "Aún no hay otros dispositivos. En otro dispositivo, inicia sesión en la misma Aldine Account en Pine y activa «Control remoto mediante Aldine».",
+    },
+    device: {
+      thisDevice: "Este dispositivo",
+      lastSeenAt: "Última conexión el {date}",
+      remoteOff: "El control remoto está desactivado allí",
+      browser: "Navegador",
+      open: "Abrir",
+      remove: "Quitar",
+      removeTitle: "¿Quitar «{name}»?",
+      removeDescription:
+        "Se desconecta de tus dispositivos y desaparece de la lista. Para recuperarlo, vuelve a iniciar sesión en Aldine Account en Pine en él, o activa allí «Control remoto mediante Aldine».",
+    },
+    request: {
+      title: "¿Permitir que «{name}» use este Pine?",
+      description:
+        "Este dispositivo tiene la sesión iniciada en la misma Aldine Account. Si lo permites, podrá hacer todo lo que tú puedes hacer en este Pine. Permítelo solo si es tuyo y muestra este código:",
+      allow: "Permitir",
+      deny: "No permitir",
+    },
+    window: {
+      connecting: {
+        title: "Conectando",
+        description: "Buscando este dispositivo.",
+      },
+      confirming: {
+        title: "Permítelo en el otro dispositivo",
+        description:
+          "Pine pregunta allí si se permite este ordenador. Comprueba que muestra el mismo código.",
+      },
+      problems: {
+        network: {
+          title: "Sin conexión",
+          description:
+            "Comprueba la conexión a Internet de este ordenador. Pine sigue intentándolo.",
+        },
+        offline: {
+          title: "Pine no está abierto allí",
+          description:
+            "Abre Pine en ese dispositivo y evita que entre en reposo. Esta ventana se conectará en cuanto esté disponible.",
+        },
+        "remote-off": {
+          title: "El control remoto está desactivado allí",
+          description:
+            "En Pine en ese dispositivo, activa «Control remoto mediante Aldine» en Ajustes › Control remoto.",
+        },
+        busy: {
+          title: "El otro dispositivo está atendiendo una solicitud",
+          description:
+            "Ya está preguntando por otro dispositivo o ha recibido demasiadas solicitudes. Responde a la solicitud allí o vuelve a intentarlo en unos minutos.",
+        },
+        declined: {
+          title: "No permitido",
+          description:
+            "La solicitud se rechazó en el otro dispositivo o nadie respondió.",
+        },
+        unavailable: {
+          title: "El acceso desde el navegador está desactivado allí",
+          description:
+            "En Pine en ese dispositivo, activa «Acceso desde el navegador» en Ajustes › Control remoto.",
+        },
+        outdated: {
+          title: "Pine está desactualizado allí",
+          description:
+            "Actualiza Pine en ese dispositivo y vuelve a conectarte.",
+        },
+        "signed-out": {
+          title: "Sesión cerrada allí",
+          description:
+            "Inicia sesión en la misma Aldine Account en Pine en ese dispositivo.",
+        },
+        "not-signed-in": {
+          title: "Sesión no iniciada",
+          description:
+            "Inicia sesión en Aldine Account en Pine en este ordenador e inténtalo de nuevo.",
+        },
+        removed: {
+          title: "Este dispositivo se ha quitado",
+          description:
+            "Este dispositivo o este ordenador ya no está en tu cuenta. En Pine en el que se quitó, vuelve a iniciar sesión, o activa «Control remoto mediante Aldine».",
+        },
+        failed: {
+          title: "No se pudo conectar",
+          description:
+            "Los dos dispositivos no han podido comunicarse. Pine sigue intentándolo.",
+        },
+      },
+    },
+    errors: {
+      open: "No se puede abrir este dispositivo",
+      remove: "No se puede quitar este dispositivo",
+      answer: "No se puede responder a la solicitud",
+    },
   },
   users: {
     title: "¿Quién usa Pine?",

@@ -33,6 +33,8 @@ export interface RemoteStatus {
    * in to one. It cannot be turned on then, and is paused if it is on.
    */
   needsAccount?: true;
+  /** It went off because this device was taken out of the account. */
+  takenOut?: true;
 }
 
 export interface RenameRemoteDeviceRequest {

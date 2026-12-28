@@ -234,6 +234,7 @@ export async function initializeWebClient(): Promise<
     },
     // Native presentation is owned by the browser.
     closeWindow: () => Promise.resolve(),
+    deviceConversations: undefined,
     setWindowBackground: () => Promise.resolve(),
     setWindowLayout: () => Promise.resolve(),
     planWindowResize: () => Promise.resolve(0),

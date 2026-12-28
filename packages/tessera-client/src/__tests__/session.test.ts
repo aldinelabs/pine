@@ -334,3 +334,48 @@ it("stores no person who signs out while they are read again", async () => {
   await expect(session.updateIdentity()).resolves.toBe(false);
   expect(stored).toBeUndefined();
 });
+
+it("gets tokens for other services with the same sign-in and keeps them apart", async () => {
+  const session = await signedIn();
+  const { issuer, octavoResource } = tessera.config;
+  const [directory, octavo, again] = await Promise.all([
+    session.accessTokenFor(issuer),
+    session.accessToken(),
+    session.accessTokenFor(issuer),
+  ]);
+  expect(tessera.resourceOf(directory)).toBe(issuer);
+  expect(tessera.resourceOf(octavo)).toBe(octavoResource);
+  expect(again).toBe(directory);
+  expect(await session.accessTokenFor(issuer)).toBe(directory);
+  expect(tessera.tokenRequests).toHaveLength(1);
+
+  // One that is refused is renewed alone.
+  expect(await session.accessTokenFor(issuer, directory)).not.toBe(directory);
+  expect(await session.accessToken()).toBe(octavo);
+});
+
+it("uses each refresh token once when several services need one", async () => {
+  tessera.behavior.graceMs = 0;
+  tessera.behavior.tokenDelayMs = 20;
+  const session = await signedIn();
+  now += 900_000;
+  await Promise.all([
+    session.accessToken(),
+    session.accessTokenFor(tessera.config.issuer),
+  ]);
+  expect(tessera.reused).toEqual([]);
+  expect(tessera.isRefreshTokenValid(stored?.refreshToken ?? "")).toBe(true);
+  await session.signOut();
+  await expect(
+    session.accessTokenFor(tessera.config.issuer),
+  ).rejects.toMatchObject({ code: "signed-out" });
+});
+
+it("stays signed in when a service is not known", async () => {
+  const session = await signedIn();
+  await expect(
+    session.accessTokenFor("https://other.example"),
+  ).rejects.toMatchObject({ code: "unreachable" });
+  expect(session.identity).toBeDefined();
+  await expect(session.accessToken()).resolves.toMatch(/^access-/);
+});

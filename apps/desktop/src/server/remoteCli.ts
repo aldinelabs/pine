@@ -1,6 +1,7 @@
 import path from "node:path";
 import { renderUnicodeCompact } from "uqr";
 import { RemoteControlStore, type PairedDevice } from "../main/remote/rcStore";
+import { allowDevice } from "./accountCli";
 import type { RemoteAction } from "./options";
 
 /** Where the core keeps Remote Control's state, under the data directory. */
@@ -42,12 +43,14 @@ export function formatPairing(pairing: {
 
 /**
  * Lists or removes paired devices straight from the state file. A running
- * server keeps its own copy, so it has to be stopped first.
+ * server keeps its own copy, so it has to be stopped first. Allowing a device
+ * is the other way round: only a running server is asked.
  */
 export async function runRemoteAction(
   dataDirectory: string,
   action: RemoteAction,
 ): Promise<string> {
+  if (action.kind === "allow") return allowDevice(dataDirectory, action.code);
   const store = new RemoteControlStore(remoteStorePath(dataDirectory));
   await store.load();
   if (action.kind === "list") return formatDevices(store.devices());

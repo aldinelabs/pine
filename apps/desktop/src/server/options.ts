@@ -52,9 +52,15 @@ Options:
                          (PINE_REMOTE=1; PINE_REMOTE=0 turns it off)
   --pair                 Print a pairing link and QR code to add a device
                          (PINE_PAIR=1); turns remote control on
+  --sign-in              Sign in to Aldine Account from this terminal, so the
+                         account's other devices can find this server while
+                         remote control is on; it stays signed in
   --wechat-bind          Connect a WeChat account: shows a QR code here and
                          asks for the codes WeChat sends; needs a terminal
   -h, --help             Show this help
+
+A device of the account that wants to connect (while the server runs):
+  pine-server remote allow <the six digits it shows> [--data-dir <dir>]
 
 Paired devices (stop the server first; ids come from the list):
   pine-server remote list   [--data-dir <dir>]
@@ -107,11 +113,16 @@ export interface ServerOptions {
   remote?: boolean;
   /** Show a pairing link for one new device once the server is up. */
   pair: boolean;
+  /** Sign in to Aldine Account from this terminal once the server is up. */
+  signIn: boolean;
   /** Connect a WeChat account from this terminal once the server is up. */
   wechatBind: boolean;
 }
 
-export type RemoteAction = { kind: "list" } | { kind: "remove"; id: string };
+export type RemoteAction =
+  | { kind: "list" }
+  | { kind: "remove"; id: string }
+  | { kind: "allow"; code: string };
 
 export type ServerCommand =
   | { kind: "help" }
@@ -159,7 +170,13 @@ function readRemoteCommand(
     return { kind: "remote", dataDirectory, action: { kind: "list" } };
   if (verb === "remove" && id && rest.length === 0)
     return { kind: "remote", dataDirectory, action: { kind: "remove", id } };
-  throw new Error("Use `remote list` or `remote remove <id>`.");
+  // The digits may be typed in groups, as they are shown.
+  const code = [id, ...rest].join("");
+  if (verb === "allow" && /^\d{6}$/.test(code))
+    return { kind: "remote", dataDirectory, action: { kind: "allow", code } };
+  throw new Error(
+    "Use `remote list`, `remote remove <id>` or `remote allow <six digits>`.",
+  );
 }
 
 function wechatMode(option: string, value: string): PineApprovalMode {
@@ -314,7 +331,8 @@ export function readServerCommand(
       password: { type: "boolean" },
       remote: { type: "boolean" },
       pair: { type: "boolean" },
-      // Interactive only, so there is deliberately no environment variable.
+      // Interactive only, so there are deliberately no environment variables.
+      "sign-in": { type: "boolean" },
       "wechat-bind": { type: "boolean" },
       "no-password": { type: "boolean" },
       help: { type: "boolean", short: "h" },
@@ -381,6 +399,7 @@ export function readServerCommand(
       dataDirectory,
       web,
       pair,
+      signIn: values["sign-in"] ?? false,
       wechatBind: values["wechat-bind"] ?? false,
       ...(remote !== undefined ? { remote } : {}),
       ...(password !== undefined ? { password } : {}),

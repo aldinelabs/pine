@@ -45,6 +45,7 @@ import {
 import type { DiagnosticDetails } from "../runtimeDiagnostics";
 import { installWindowShortcuts } from "../windowShortcuts";
 import type { MediaSourceResolvers } from "../mediaContextMenu";
+import { guardDeviceFrames } from "./deviceFrames";
 import { installMediaContextMenu } from "./mediaContextMenu";
 import type { StartupWindow } from "./startupAnimation";
 import { showWindow } from "./windowFade";
@@ -269,6 +270,7 @@ export class DesktopWindows {
     mainWindow.webContents.on("will-navigate", (event) => {
       event.preventDefault();
     });
+    guardDeviceFrames(mainWindow.webContents);
 
     loadRenderer(mainWindow, options.hash);
     if (MAIN_WINDOW_VITE_DEV_SERVER_URL && !options.quickComposerHandoff) {
