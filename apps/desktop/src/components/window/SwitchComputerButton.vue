@@ -3,6 +3,7 @@ import { MonitorIcon } from "@lucide/vue";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { Button } from "@/components/ui/button";
+import { isConversationFrame } from "@/lib/conversationFrame";
 import {
   isRemoteShell,
   switchComputer,
@@ -15,7 +16,9 @@ import {
  */
 const { t } = useI18n();
 const pairedComputers = usePairedComputerCount();
-const shown = computed(() => isRemoteShell() && pairedComputers.value >= 1);
+const shown = computed(
+  () => isRemoteShell() && !isConversationFrame() && pairedComputers.value >= 1,
+);
 </script>
 
 <template>

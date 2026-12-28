@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
 import { serializeAttachmentMessage } from "@/shared/attachments";
 import type { PineSessionEvent } from "@/shared/agent";
+import type { SessionMovesChange } from "@/shared/sessionMoves";
 import ProjectSessionView from "../ProjectSessionView.vue";
 
 const activeTabId = ref("session-1");
@@ -691,6 +692,51 @@ describe("ProjectSessionView file drop", () => {
     await flushPromises();
     expect(retry).toHaveBeenCalledOnce();
     expect(retry).toHaveBeenCalledWith("session-a", expect.any(String));
+  });
+
+  it("only shows a conversation that continues on another device", async () => {
+    const { wrapper } = mountView();
+    let announce!: (change: SessionMovesChange) => void;
+    Object.assign(window.pine, {
+      sessionMoves: {
+        list: vi.fn().mockResolvedValue({
+          "session-a": { phase: "away", device: { id: "b", name: "Studio" } },
+        }),
+        onChanged: (listener: typeof announce) => {
+          announce = listener;
+          return () => undefined;
+        },
+      },
+    });
+    const sessionStore = useSessionStore();
+    vi.spyOn(sessionStore, "rejoin").mockResolvedValue(undefined);
+    await wrapper.setProps({ sessionId: "session-a" });
+    sessionStore.stateFor("session-a").messages = [
+      {
+        id: "last",
+        createdAt: "2026-09-03T00:00:00Z",
+        role: "assistant",
+        status: "complete",
+        blocks: [{ type: "error", error: { message: "400", retryable: true } }],
+      },
+    ];
+    await flushPromises();
+    const row = () =>
+      wrapper.getComponent({ name: "ProjectTranscriptMessage" });
+    expect(wrapper.find('[data-slot="session-elsewhere"]').exists()).toBe(true);
+    expect(wrapper.find('[data-slot="composer-stub"]').exists()).toBe(false);
+    expect(row().props("retry")).toBeUndefined();
+    expect(row().props("rewriteMessage")).toBeUndefined();
+    expect(row().props("deleteMessage")).toBeUndefined();
+
+    announce({ projectId: "p1", moves: {}, arrived: ["session-a"] });
+    await flushPromises();
+    expect(wrapper.find('[data-slot="session-elsewhere"]').exists()).toBe(
+      false,
+    );
+    expect(wrapper.find('[data-slot="composer-stub"]').exists()).toBe(true);
+    expect(row().props("retry")).toBeTypeOf("function");
+    expect(row().props("rewriteMessage")).toBeTypeOf("function");
   });
 
   it("shows a loading indicator while earlier messages are fetched", async () => {

@@ -410,6 +410,22 @@ export const useAppearanceStore = defineStore("appearance", () => {
     }
   }
 
+  /**
+   * Looks like the window around this page, which shows a conversation of
+   * this device on another one. Nothing of it is kept.
+   */
+  function adopt(look: {
+    colorScheme: ColorScheme;
+    colorTheme?: ProjectColorTheme;
+    fontSize: number;
+  }): void {
+    themePreference.value = look.colorScheme;
+    if (look.colorTheme) pineColorTheme.value = look.colorTheme;
+    fontSize.value = parseFontSize(look.fontSize);
+    applyColorScheme();
+    applyFontSize(fontSize.value);
+  }
+
   function setThemePreference(preference: ThemePreference): void {
     themePreference.value = preference;
     applyColorScheme();
@@ -590,6 +606,7 @@ export const useAppearanceStore = defineStore("appearance", () => {
   }
 
   return {
+    adopt,
     colorScheme,
     composerGlow,
     setComposerGlow,

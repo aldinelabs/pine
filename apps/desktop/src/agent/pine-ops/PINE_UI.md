@@ -260,6 +260,15 @@ Session list, one collapsible group per project, below Pinned:
   it: {count}.").
 - Show more: reveals five more older sessions of the project; collapsing and
   expanding the project goes back to five.
+- Conversations on other devices (desktop app only): below the projects, one
+  collapsible group per device of the Aldine Account that was connected
+  before, with a screen icon and its name, and one for Pine Cloud with a cloud
+  icon. A device that cannot be reached stays listed as "Offline" with the
+  conversations last known. Rows show the title, the same status marks as
+  sessions here (running, unread, waiting for approval or an answer),
+  sub-sessions under their parent, and Show more; pointing at one names its
+  project and device. They have no right-click menu. Clicking one opens it in
+  a tab (see Conversations on other devices).
 
 Footer: a line on top, above the account, while an update of Pine downloads or
 is ready; it opens the update dialog. It shows "Downloading update" with a
@@ -360,6 +369,8 @@ Tab bar ("Open content"):
   other session tabs. The Orchestrator's tab is titled "Orchestrator" with a
   network icon (one node branching to others); a session the Orchestrator dispatched shows the same network
   icon.
+- A conversation on another device has a screen icon, or a cloud for Pine
+  Cloud, and no More actions.
 - Switch computer: shown only when Pine is opened in a browser through Remote
   Control and at least one computer is paired; returns to the list of
   computers. The workbench header has the same button.
@@ -367,6 +378,32 @@ Tab bar ("Open content"):
   (new tab, close tab, new window, toggle left sidebar). The workbench closes
   with the last tab and cannot be opened until a tab is open again; the next
   tab brings back its own workbench.
+
+#### Conversations on other devices
+
+A tab can show a conversation that works on another device of the account or in
+Pine Cloud. It is opened from the sidebar, by choosing that device for a new
+session, or by moving a conversation there. That device's Pine shows it, with
+the composer and the workbench (its toggle is at the top right of the tab), in
+this window's theme, font size and language. Files, models, skills, memory,
+settings and the approval mode are that device's. Several can be open at once.
+
+- The approval mode button names the device. Its menu has "Environment", which
+  opens the list of devices, and that device's approval modes. "This device" in
+  the list is the one the user sits at. A new session can go to another device
+  until something is typed or attached. After that "Move to…" works as
+  described under Environment, but without "Stop", "Set up" and "Review".
+- A file or sub-session opened from the conversation covers it, with "Back to
+  conversation" above.
+- Until it shows, the tab says "Opening on {device}…". A device that is
+  connected for the first time asks to be allowed there and shows the same six
+  digits as the tab. When it cannot connect, the tab says why, with "Try
+  again", and "Continue on this device" for a new session, which keeps the
+  text and attachments. When Pine there is too old, it offers "Open in its own
+  window".
+- When the connection drops, the page stays, with what was typed, under
+  "Reconnecting to {device}…"; after a while it says "Can’t reach {device}"
+  with "Try again".
 
 #### Session tab
 
@@ -939,8 +976,8 @@ From top to bottom:
      Octavo's default chat model.
    - Narrow composer (a phone, a split or narrow window): the footer
      compacts step by step instead of letting controls overlap. The "Cache
-     expired" badge shrinks to an amber database icon, then the approval
-     mode shows only its icon, then Context usage drops the session cost and its badges, the
+     expired" badge shrinks to an amber database icon, then the environment
+     and after it the approval mode show only their icons, then Context usage drops the session cost and its badges, the
      Model control drops the reasoning effort ("· High"), Context usage drops
      its percentage (leaving the ring), and at the narrowest the Model control
      shows only the provider icon and arrow. In between, the model name is
@@ -958,6 +995,47 @@ From top to bottom:
      (General settings), the first item of the approval mode menu, "How
      approval modes work", above a divider, opens the "Tool calls and
      approvals" guide.
+   - Environment: shown only when the user is signed in to an Aldine Account
+     and has another device with remote control on, or Pine Cloud. The approval
+     mode button then starts with where the conversation works ("This
+     device" and a laptop icon), and its menu has an Environment part above
+     Approval mode. Scrolling over the button and /mode only change the
+     approval mode. The Orchestrator and the quick composer have no
+     Environment part.
+     - In a new session it lists This device, the other devices and Pine
+       Cloud. One that is Offline is listed but cannot be picked. Picking
+       another keeps the draft in the same tab, with its text, attachments
+       and approval mode, and the conversation begins on that device with
+       the first message (see Conversations on other devices). Attachments
+       that could not go along are named in a message. In a browser other
+       devices cannot be picked for a draft.
+     - Where cloud sync is not available, a session that has started has no
+       Environment part.
+     - Once the session has started it shows This device and "Move to…",
+       which opens the list of devices. A device that is Offline, does not have
+       the project or was never connected to ("Connect to it once first":
+       starting a new session on it does that) cannot be picked. When the
+       conversation cannot leave, "Move to…" says why, with a button where one
+       step helps: "Set up" (the project does not sync with the cloud; opens
+       the dialog that sets it up), "Review" (the account's key changed; opens
+       Settings › Sync, where it is confirmed), "Sync now" (its files are not
+       fully synced), "Stop" (a response is running). Conversations in No
+       Project cannot move, a sub-session moves with its conversation, and the
+       Orchestrator stays.
+     - "End background processes?" asks before running background processes
+       end, except in YOLO. API keys, unsent drafts, background processes
+       and automations do not move.
+     - From then on a card takes the composer's place on this device:
+       "Moving to {device}" with the progress and "Waiting for {device}",
+       both with Cancel move, then "This conversation continues on
+       {device}" with Move back and Open (not in a browser). A tab that was
+       open during the move shows the conversation on the other device by
+       itself; Open does the same in a tab opened later. The conversation
+       can be read but not continued or edited here. Move back needs the other
+       device online.
+     - When a moved conversation used a model this device does not have, the
+       Model control says Choose model, and nothing is sent until the user
+       picks one. What was approved on the other device is asked again.
    - Model menu: Favorites (when there are none, Octavo's models, or Recently
      used without those), above them "Current model" when the model in use is
      not among them, Browse all models…, and a Reasoning effort slider, from

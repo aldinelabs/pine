@@ -6,6 +6,7 @@ import type { PineLibraryChange } from "../../shared/projects";
 import type { AccountDevice } from "@pine/account-sync";
 import type { DeviceLinkRequest } from "../../shared/deviceLinks";
 import type { RemoteStatus } from "../../shared/remoteControl";
+import type { SessionMovesChange } from "../../shared/sessionMoves";
 import type { LiveContextTarget } from "../../shared/liveContext";
 import type {
   LiveContextHostOperation,
@@ -119,6 +120,10 @@ export interface PineHost {
   openExternal?(url: string): Promise<void>;
   /** Someone signed in to or out of Aldine Account, or is about to. */
   aldineAccountChanged?(status: AldineAccountStatus): void;
+  /** Tells every desktop window which conversations are on other devices. */
+  sessionMovesChanged?(change: SessionMovesChange): void;
+  /** The session Live Context writes to, if any. */
+  listeningSession?(): string | undefined;
   /**
    * Devices of the account wait for someone to agree to them, or no longer
    * do. The interfaces that are open ask by themselves.

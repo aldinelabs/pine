@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import SwitchComputerButton from "@/components/window/SwitchComputerButton.vue";
 import {
+  ArrowLeftIcon,
   ChevronDownIcon,
   MessageSquareTextIcon,
   MessagesSquareIcon,
@@ -50,7 +51,11 @@ import {
 } from "@/composables/useAttachmentDrop";
 import { useContentTabNavigation } from "@/composables/useContentTabNavigation";
 import { useAssistantEntry } from "@/composables/useAssistantEntry";
+import { deviceIcon } from "@/composables/useEnvironments";
+import { isConversationFrame } from "@/lib/conversationFrame";
 import { cn } from "@/lib/utils";
+import { useDeviceConversationsStore } from "@/stores/deviceConversations";
+import { useDeviceOpeningStore } from "@/stores/deviceOpening";
 import { fileIcon } from "@/lib/fileIcon";
 import { fileTargetPath } from "@/lib/filePreviewTarget";
 import {
@@ -67,6 +72,7 @@ import { onSessionEvent } from "@/client/sessionEvents";
 import { useProjectStore } from "@/stores/project";
 import { useQuickComposerHandoffStore } from "@/stores/quickComposerHandoff";
 import { Spinner } from "@/components/ui/spinner";
+import DeviceConversationView from "./DeviceConversationView.vue";
 import ProjectSessionView from "./ProjectSessionView.vue";
 import ProjectFilePreview from "./ProjectFilePreview.vue";
 import ProjectTabsOverflowMenu from "./ProjectTabsOverflowMenu.vue";
@@ -79,6 +85,7 @@ const contentTabsStore = useContentTabsStore();
 const attentionFlash = useAttentionFlashStore();
 const tabNavigation = useContentTabNavigation();
 const sessionStore = useSessionStore();
+const deviceConversations = useDeviceConversationsStore();
 const projectStore = useProjectStore();
 const { activeTab: activeContentTab, activeTabId, tabs } = tabNavigation;
 const { activeSession } = storeToRefs(sessionStore);
@@ -119,6 +126,30 @@ onBeforeUnmount(() => {
   stopQuickComposerReveal?.();
 });
 
+/**
+ * In an order that does not follow the tabs: a frame that moves within the
+ * page loads again, and would lose what was typed in it.
+ */
+const panels = computed(() =>
+  [...tabs.value].sort((a, b) => (a.id < b.id ? -1 : 1)),
+);
+
+/** In a window of another device, which has the tabs, one conversation. */
+const isFrame = isConversationFrame();
+const deviceOpening = useDeviceOpeningStore();
+const isAsideFrame = computed(
+  () =>
+    isFrame &&
+    !!deviceOpening.shownTabId &&
+    !!activeContentTab.value &&
+    activeContentTab.value.id !== deviceOpening.shownTabId,
+);
+async function returnToConversation(): Promise<void> {
+  const conversation = deviceOpening.shownTabId;
+  if (conversation && (await tabNavigation.close(activeTabId.value)))
+    tabNavigation.activate(conversation, true);
+}
+
 const sessionTabs = computed(() =>
   tabs.value.filter((tab) => tab.kind === "session"),
 );
@@ -148,6 +179,8 @@ watch(
   () => {
     const tab = activeContentTab.value;
     if (!tab) return null;
+    // The workbench of a conversation elsewhere is in its frame.
+    if (tab.kind === "device") return null;
     if (tab.kind !== "session") return undefined;
     return tab.state === "bound" ? tab.sessionId : DRAFT_WORKBENCH_KEY;
   },
@@ -605,6 +638,8 @@ function getTabLabel(tab: ProjectContentTab): string {
 }
 
 function isTabRunning(tab: ProjectContentTab): boolean {
+  if (tab.kind === "device")
+    return deviceConversations.frames.get(tab.id)?.status === "running";
   return (
     tab.kind === "session" &&
     tab.state === "bound" &&
@@ -620,6 +655,7 @@ watch(
 );
 
 function tabIcon(tab: ProjectContentTab) {
+  if (tab.kind === "device") return deviceIcon(tab.device.kind);
   if (tab.kind !== "session") return fileIcon(fileTargetPath(tab));
   if (tab.orchestrator) return OrchestratorIcon;
   if (tab.state !== "bound") return MessageSquareTextIcon;
@@ -699,7 +735,7 @@ watch(
     const tab = activeContentTab.value;
     return tab?.kind === "session" && tab.state === "bound"
       ? `${tab.id}:${tab.projectId}:${tab.sessionId}`
-      : `${tab?.id}:${tab?.projectId}:${tab?.kind === "session" ? tab.state : "file"}`;
+      : `${tab?.id}:${tab?.projectId}:${tab?.kind === "session" ? tab.state : tab?.kind}`;
   },
   async () => {
     const tab = activeContentTab.value;
@@ -715,7 +751,11 @@ watch(
     const sequence = ++activationSequence;
     projectStore.setCurrentProject(tab.projectId);
 
-    if (tab.kind === "session" && tab.state === "draft") {
+    // With a conversation elsewhere in front, none of this device's is.
+    if (
+      tab.kind === "device" ||
+      (tab.kind === "session" && tab.state === "draft")
+    ) {
       sessionStore.startDraft();
     }
     try {
@@ -755,7 +795,23 @@ watch(activeSession, (session) => {
     class="relative flex h-full min-h-0 flex-col bg-background"
     @pointerdown="rippleEmptyPage"
   >
+    <!-- A file or sub-session opened from the conversation covers it, and
+         the window's tabs do not have it. -->
     <div
+      v-if="isAsideFrame && activeContentTab"
+      data-slot="conversation-frame-bar"
+      class="flex h-(--window-titlebar-height) shrink-0 items-center gap-2 border-b pr-14 pl-2"
+    >
+      <Button variant="ghost" size="sm" @click="returnToConversation">
+        <ArrowLeftIcon data-icon="inline-start" />
+        {{ t("environments.deviceTab.back") }}
+      </Button>
+      <span class="truncate text-sm text-muted-foreground">
+        {{ getTabLabel(activeContentTab) }}
+      </span>
+    </div>
+    <div
+      v-if="!isFrame"
       data-slot="project-content-tabs-titlebar"
       data-window-edge-follower
       :class="
@@ -1081,7 +1137,9 @@ watch(activeSession, (session) => {
         <PlusIcon />
       </Button>
 
-      <ProjectTabsOverflowMenu v-if="tabs.length" />
+      <ProjectTabsOverflowMenu
+        v-if="activeContentTab && activeContentTab.kind !== 'device'"
+      />
     </div>
 
     <div
@@ -1089,17 +1147,23 @@ watch(activeSession, (session) => {
       class="relative min-h-0 flex-1 overflow-hidden"
     >
       <RetainedPanel
-        v-for="tab in tabs"
+        v-for="tab in panels"
         :id="`project-content-panel-${tab.id}`"
         :key="tab.id"
         role="tabpanel"
         :aria-labelledby="`project-content-tab-${tab.id}`"
         :active="activeTabId === tab.id"
       >
+        <DeviceConversationView
+          v-if="tab.kind === 'device'"
+          :key="tab.device.id"
+          :tab="tab"
+          :active="activeTabId === tab.id"
+        />
         <!-- A tab's views talk to its project's runtime, so they wait
              for the project to open in this window. -->
         <div
-          v-if="!projectStore.isOpen(tab.projectId)"
+          v-else-if="!projectStore.isOpen(tab.projectId)"
           class="flex flex-1 items-center justify-center"
         >
           <Spinner class="text-muted-foreground" />

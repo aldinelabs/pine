@@ -12,6 +12,7 @@ import {
   type MaybeRefOrGetter,
   type Ref,
 } from "vue";
+import { frameSettings, isConversationFrame } from "@/lib/conversationFrame";
 import { isRemoteShell } from "@/lib/remoteShell";
 import { preferenceStorage } from "@/lib/preferenceStorage";
 
@@ -40,21 +41,30 @@ function readUnread(): Set<string> {
  * after its own buttons, while Pine is what the user sees.
  */
 function remoteShellWindow(): Window | null {
-  return isRemoteShell() ? window.parent : null;
+  return isRemoteShell() && !isConversationFrame() ? window.parent : null;
 }
 
 /** Whether the user can see this window's content right now. */
 function isWindowAttentive(): boolean {
   if (typeof document === "undefined") return false;
+  if (isConversationFrame() && !frameSettings.value?.isShown) return false;
   return (
     document.visibilityState === "visible" &&
-    (document.hasFocus() || !!remoteShellWindow()?.document.hasFocus())
+    (document.hasFocus() ||
+      !!frameSettings.value?.isFocused ||
+      !!remoteShellWindow()?.document.hasFocus())
   );
 }
 
 /** Follows the focus of this window or the Remote Control page around it. */
 function usePageFocus(): Readonly<Ref<boolean>> {
   const ownFocus = useWindowFocus();
+  // The window around a frame says whether the frame's tab is in front.
+  if (isConversationFrame())
+    return computed(() => {
+      const around = frameSettings.value;
+      return !!around?.isShown && (ownFocus.value || around.isFocused);
+    });
   const shell = remoteShellWindow();
   if (!shell) return ownFocus;
   const shellFocus = ref(shell.document.hasFocus());

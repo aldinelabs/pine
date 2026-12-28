@@ -8,6 +8,7 @@ import HelpOverviewDialog from "@/components/help/HelpOverviewDialog.vue";
 import HelpTutorialDialog from "@/components/help/HelpTutorialDialog.vue";
 import OctavoSetupDialog from "@/components/octavo/OctavoSetupDialog.vue";
 import { Toaster } from "@/components/ui/sonner";
+import { isConversationFrame } from "@/lib/conversationFrame";
 import { syncWindowBackground } from "@/lib/windowBackground";
 import {
   WINDOW_TAB_CLOSE_HANDLER_KEY,
@@ -47,7 +48,10 @@ watch(
     [
       onboarding.isNeutral
         ? DEFAULT_PINE_COLOR_THEME
-        : activeProject.value?.projectColorTheme,
+        : // A frame looks like the window around it, not like its project.
+          isConversationFrame()
+          ? undefined
+          : activeProject.value?.projectColorTheme,
       pineColorTheme.value,
       colorScheme.value,
     ] as const,
@@ -73,6 +77,6 @@ watch(
     <HelpOverviewDialog />
     <HelpTutorialDialog />
     <OctavoSetupDialog />
-    <DeviceLinkRequestDialog />
+    <DeviceLinkRequestDialog v-if="!isConversationFrame()" />
   </main>
 </template>

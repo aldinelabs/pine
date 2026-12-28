@@ -6,6 +6,7 @@ import {
   ArrowRightIcon,
   ArrowUpIcon,
   ChevronDownIcon,
+  ChevronRightIcon,
   CircleHelpIcon,
   CornerDownRightIcon,
   FileIcon,
@@ -42,6 +43,8 @@ import ProjectComposerWorkingBorder from "@/components/project/ProjectComposerWo
 import type { PineAuthoringTarget } from "@/shared/sessionMutators";
 import AutomationApprovalCard from "@/components/automations/AutomationApprovalCard.vue";
 import ProjectApprovalCard from "@/components/project/ProjectApprovalCard.vue";
+import ComposerEnvironmentItems from "@/components/project/ComposerEnvironmentItems.vue";
+import MoveEndsTasksDialog from "@/components/project/MoveEndsTasksDialog.vue";
 import ProjectQuestionnaireCard from "@/components/project/ProjectQuestionnaireCard.vue";
 import ProjectAttachmentList from "@/components/project/ProjectAttachmentList.vue";
 import ProjectQuoteList from "@/components/project/ProjectQuoteList.vue";
@@ -101,6 +104,10 @@ import type {
   ComposerHostCommand,
   ComposerHostCommandName,
 } from "@/lib/composerCommands";
+import {
+  environmentIcon,
+  useEnvironments,
+} from "@/composables/useEnvironments";
 import { useModelMenu } from "@/composables/useModelMenu";
 import type { SessionWheel } from "@/composables/useSessionWheels";
 import { useDictation } from "@/composables/useDictation";
@@ -131,7 +138,9 @@ import {
 import { ASSISTANT_COMPOSER_TARGET } from "@/shared/assistant";
 import { useAppearanceStore } from "@/stores/appearance";
 import { useProjectStore } from "@/stores/project";
+import { isConversationFrame, tellWindow } from "@/lib/conversationFrame";
 import { cn } from "@/lib/utils";
+import type { WorkEnvironment } from "@/shared/sessionMoves";
 import type { PineApprovalAction, PineApprovalMode } from "@/shared/agent";
 import type { AutomationApprovalRequest } from "@/shared/automation";
 import {
@@ -172,6 +181,8 @@ const emit = defineEmits<{
    * while there is context to drop.
    */
   dismissContext: [];
+  /** The draft goes on in an environment that was chosen for it. */
+  continueOn: [environment: WorkEnvironment];
   removeAuthoring: [target: PineAuthoringTarget];
   respond: [action: PineApprovalAction, guidance?: string];
   respondQuestionnaire: [submission: AskUserQuestionSubmission];
@@ -358,6 +369,37 @@ const selectedApprovalMode = computed(
 const thinkingLevels = computed(
   () => selectedModel.value?.supportedThinkingLevels ?? [],
 );
+
+/**
+ * Where the conversation works, above the approval modes in the same menu.
+ * The floating composer and the Assistant always work here.
+ */
+const environmentMenu = useEnvironments({
+  projectId: () => props.projectId,
+  sessionId: () => props.sessionId,
+  isOpen: () => isApprovalMenuOpen.value,
+  isRunning: () => props.isRunning,
+  isAvailable: () =>
+    !props.assistant && !props.backgroundSend && !props.assistantTarget,
+  neverAsks: () => approvalMode.value === "YOLO",
+  startOn: (chosen) => emit("continueOn", chosen),
+  abort: () => emit("abort"),
+});
+const { current: environment, asksAboutTasks } = environmentMenu;
+/** In a window of another device, which shows its own menu over this one. */
+const isFrame = isConversationFrame();
+const approvalTrigger =
+  useTemplateRef<InstanceType<typeof Button>>("approvalTrigger");
+function openWindowEnvironments(): void {
+  const button: unknown = approvalTrigger.value?.$el;
+  if (!(button instanceof HTMLElement)) return;
+  const { x, y, width, height } = button.getBoundingClientRect();
+  tellWindow({
+    type: "open-environments",
+    anchor: { x, y, width, height },
+    neverAsks: approvalMode.value === "YOLO",
+  });
+}
 
 function selectApprovalMode(value: unknown): void {
   if (value === "YOLO") {
@@ -2307,14 +2349,33 @@ function handleRootSubmit(event: Event): void {
         <DropdownMenu v-model:open="isApprovalMenuOpen">
           <DropdownMenuTrigger as-child>
             <Button
+              ref="approvalTrigger"
               data-slot="approval-mode-trigger"
               class="min-w-0"
-              :aria-label="selectedApprovalMode.label"
+              :aria-label="
+                environment
+                  ? `${environmentMenu.nameOf(environment)}, ${selectedApprovalMode.label}`
+                  : selectedApprovalMode.label
+              "
               type="button"
               variant="ghost"
               size="sm"
               @wheel="emit('scrollWheel', $event, 'approval')"
             >
+              <template v-if="environment">
+                <component
+                  :is="environmentIcon(environment)"
+                  data-slot="environment-icon"
+                  data-icon="inline-start"
+                />
+                <span class="session-composer-environment-label truncate">
+                  {{ environmentMenu.nameOf(environment) }}
+                </span>
+                <span
+                  class="h-3.5 w-px shrink-0 bg-border"
+                  aria-hidden="true"
+                />
+              </template>
               <component
                 :is="selectedApprovalMode.icon"
                 :class="approvalModeColorClasses[selectedApprovalMode.value]"
@@ -2362,6 +2423,33 @@ function handleRootSubmit(event: Event): void {
               </DropdownMenuItem>
               <DropdownMenuSeparator />
             </template>
+            <template v-if="environment && isFrame">
+              <DropdownMenuItem
+                data-slot="window-environments"
+                @select="openWindowEnvironments"
+              >
+                <component :is="environmentIcon(environment)" />
+                <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span>{{ t("environments.title") }}</span>
+                  <span
+                    class="truncate text-xs font-normal text-muted-foreground"
+                  >
+                    {{ environmentMenu.nameOf(environment) }}
+                  </span>
+                </span>
+                <ChevronRightIcon aria-hidden="true" />
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>
+                {{ t("environments.approvalMode") }}
+              </DropdownMenuLabel>
+            </template>
+            <ComposerEnvironmentItems
+              v-else-if="environment"
+              has-approval-modes
+              :environments="environmentMenu"
+              :is-draft="!props.sessionId"
+            />
             <DropdownMenuRadioGroup
               :model-value="approvalMode"
               @update:model-value="selectApprovalMode"
@@ -2551,6 +2639,10 @@ function handleRootSubmit(event: Event): void {
       </DropdownMenu>
     </div>
 
+    <MoveEndsTasksDialog
+      v-model:open="asksAboutTasks"
+      @confirm="environmentMenu.confirmMove"
+    />
     <AlertDialog v-model:open="isYoloConfirmationOpen">
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -2806,6 +2898,12 @@ function handleRootSubmit(event: Event): void {
    the context percentage, and at the narrowest the Model control keeps only
    its provider icon. In between, the model name truncates. Everything hidden
    stays in the controls' accessible names and their menus. */
+@container composer-footer (width < 34rem) {
+  .session-composer-environment-label {
+    display: none;
+  }
+}
+
 @container composer-footer (width < 38rem) {
   .session-composer-footer :deep([data-slot="context-usage-cache-text"]) {
     display: none;

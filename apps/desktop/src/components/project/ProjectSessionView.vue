@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { isConversationFrame } from "@/lib/conversationFrame";
+import type { WorkEnvironment } from "@/shared/sessionMoves";
 import { useAutomationsStore } from "@/stores/automations";
 import SwitchComputerButton from "@/components/window/SwitchComputerButton.vue";
 import {
@@ -76,6 +78,8 @@ import { renderWindowCut } from "./renderWindow";
 import { isOrchestratorTab, useContentTabsStore } from "@/stores/contentTabs";
 import { useProjectStore } from "@/stores/project";
 import { useAppearanceStore } from "@/stores/appearance";
+import { useDeviceOpeningStore } from "@/stores/deviceOpening";
+import { useSessionMovesStore } from "@/stores/sessionMoves";
 import { useCommandMessageStore } from "@/stores/commandMessage";
 import { useQuickComposerHandoffStore } from "@/stores/quickComposerHandoff";
 import {
@@ -87,6 +91,7 @@ import { createRetryLayout } from "@/lib/networkErrors";
 import ProjectAwaitingResponseMarker from "./ProjectAwaitingResponseMarker.vue";
 import ProjectSessionBackground from "./ProjectSessionBackground.vue";
 import ProjectSessionComposer from "./ProjectSessionComposer.vue";
+import SessionElsewhereCard from "./SessionElsewhereCard.vue";
 import ProjectSessionStatus from "./ProjectSessionStatus.vue";
 import ProjectStagedSteering from "./ProjectStagedSteering.vue";
 import ProjectTitleSuggestion from "./ProjectTitleSuggestion.vue";
@@ -304,6 +309,18 @@ const showsWelcome = computed(() => {
   const summary = tabState.value?.summary;
   return Boolean(summary) && !summary?.liveContext;
 });
+const sessionMoves = useSessionMovesStore();
+/** Set while the conversation leaves, or continues on another device. */
+const elsewhere = computed(() =>
+  sessionMoves.stateOf(props.projectId, props.sessionId),
+);
+watch(
+  [isActive, () => props.projectId, () => props.sessionId],
+  ([active, projectId, sessionId]) => {
+    if (active && sessionId) void sessionMoves.load(projectId);
+  },
+  { immediate: true },
+);
 const isRunning = computed(
   () => isSubmitting.value || (tabState.value?.isRunning ?? false),
 );
@@ -594,7 +611,20 @@ const titleSuggestion = computed(() =>
 const reviewingToolCallIds = computed(
   () => tabState.value?.reviewingToolCallIds ?? new Set<string>(),
 );
-const draft = ref("");
+const draft = ref(useDeviceOpeningStore().takeText(props.tabId) ?? "");
+// The window around this page asks before it leaves a draft behind.
+if (isConversationFrame())
+  watch(
+    () => draft.value.trim() === "",
+    (isEmpty) => useDeviceOpeningStore().noteDraft(props.tabId, isEmpty),
+    { immediate: true },
+  );
+/** The tab goes on with the draft on another device. */
+function continueDraftOn({ id, name, kind }: WorkEnvironment): void {
+  useDeviceOpeningStore().keepText(props.tabId, draft.value);
+  contentTabsStore.setDraftApprovalMode(props.tabId, approvalMode.value);
+  contentTabsStore.sendDraftTo(props.tabId, { id, name, kind });
+}
 const hasSubmittedPrompt = ref(false);
 const hasConversation = computed(
   () => messages.value.length > 0 || outlineMessages.value.length > 0,
@@ -982,9 +1012,12 @@ async function deleteMessage(messageId: string): Promise<void> {
   }
 }
 
+/** Messages of a conversation on another device stay as they are. */
+const canChange = computed(() => !!props.sessionId && !elsewhere.value);
+
 /** The message whose error offers Retry, if the session stopped on one. */
 const retryMessage = computed(() =>
-  props.sessionId
+  props.sessionId && !elsewhere.value
     ? retryableErrorMessage(renderedMessages.value, isRunning.value)
     : undefined,
 );
@@ -1410,6 +1443,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
                   joinSignature(message),
                   standardItemsOf(message),
                   message === retryMessage,
+                  canChange,
                 ]"
                 :message-id="message.id"
                 :scroll-anchor="!isAssistant && message.role === 'user'"
@@ -1429,10 +1463,8 @@ async function handleDrop(event: DragEvent): Promise<void> {
                   :follows-assistant="
                     standardRows?.get(message)?.followsAssistant
                   "
-                  :rewrite-message="
-                    props.sessionId ? rewriteMessage : undefined
-                  "
-                  :delete-message="props.sessionId ? deleteMessage : undefined"
+                  :rewrite-message="canChange ? rewriteMessage : undefined"
+                  :delete-message="canChange ? deleteMessage : undefined"
                 />
               </MessageScrollerItem>
               <!-- A reply takes the typing bubble's place at once; a turn
@@ -1470,7 +1502,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
                   @send-steering-now="sendSteeringNow"
                 />
                 <ProjectTitleSuggestion
-                  v-if="props.sessionId && titleSuggestion"
+                  v-if="props.sessionId && titleSuggestion && !elsewhere"
                   :session-id="props.sessionId"
                   :suggestion="titleSuggestion"
                 />
@@ -1530,6 +1562,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
           ref="wheels"
           :active="
             isShown &&
+            !elsewhere &&
             !pendingApproval &&
             !pendingQuestionnaire &&
             automationApprovals.length === 0
@@ -1558,7 +1591,15 @@ async function handleDrop(event: DragEvent): Promise<void> {
         @dismiss-yolo="dismissYoloHint"
       />
 
+      <SessionElsewhereCard
+        v-if="elsewhere && props.sessionId"
+        :move="elsewhere"
+        :project-id="props.projectId"
+        :session-id="props.sessionId"
+        :is-yolo="approvalMode === 'YOLO'"
+      />
       <ProjectSessionComposer
+        v-else
         ref="composer"
         v-model="draft"
         v-model:attachments="attachments"
@@ -1585,6 +1626,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
         :commands="sessionCommands.commands.value"
         @command="sessionCommands.run"
         @scroll-wheel="(event, wheel) => wheels?.scroll(event, wheel)"
+        @continue-on="continueDraftOn"
         @select-project="selectDraftProject"
         @remove-authoring="removeDraftAuthoring"
         @abort="abort"

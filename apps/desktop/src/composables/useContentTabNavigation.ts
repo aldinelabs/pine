@@ -5,7 +5,7 @@ import type { PineSessionSummary } from "@/shared/sessions";
 import type { ProjectFilePreviewRequest } from "@/shared/projectFiles";
 import type { PineAuthoringTarget } from "@/shared/sessionMutators";
 import { useAssistantStore } from "@/stores/assistant";
-import { useContentTabsStore } from "@/stores/contentTabs";
+import { useContentTabsStore, type TabDevice } from "@/stores/contentTabs";
 import { useSideChatStore } from "@/stores/sideChat";
 
 const CONTENT_TAB_QUERY = "tab";
@@ -108,6 +108,16 @@ export function useContentTabNavigation() {
     );
   }
 
+  /** Shows a conversation of another device, as a casual open. */
+  function openOnDevice(
+    device: TabDevice,
+    conversation: Parameters<typeof store.openOnDevice>[1],
+  ): void {
+    void navigate(
+      store.openOnDevice(device, conversation, { preview: true }).id,
+    );
+  }
+
   function openFile(
     file: ProjectFilePreviewRequest,
     options?: { preview?: boolean },
@@ -172,6 +182,7 @@ export function useContentTabNavigation() {
     openNewDraft,
     failPrompt,
     openFile,
+    openOnDevice,
     openSession,
     removeSession,
     reopenClosedTab,

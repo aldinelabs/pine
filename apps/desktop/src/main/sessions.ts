@@ -60,6 +60,7 @@ import {
   progressReportText,
   withoutRelayPrefix,
 } from "../shared/sessions";
+import { sessionMovesOf, valueAfterMoves } from "../shared/movedSessions";
 import { sessionMutationToolCall } from "../shared/sessionMutators";
 import { backgroundTaskNotificationTask } from "@pine/pi-background-tasks";
 
@@ -531,6 +532,21 @@ function indexedTextMessages(entries: Entry[]): IndexedTextMessage[] {
         : block,
     );
   }
+
+  // Files named before the conversation moved here are somewhere else now.
+  const moves = sessionMovesOf(entries);
+  if (moves.length > 0)
+    for (const { cursor, message } of messages) {
+      const later = moves
+        .filter(({ index }) => index >= cursor)
+        .map(({ move }) => move);
+      if (later.length === 0) continue;
+      message.blocks = message.blocks.map((block) =>
+        block.type === "toolCall" || block.type === "attachments"
+          ? valueAfterMoves(block, later)
+          : block,
+      );
+    }
 
   return messages;
 }

@@ -78,6 +78,7 @@ import {
   type DiscoverOctavoModelsResult,
 } from "../shared/octavo";
 import type { PineAgentEvent } from "../shared/agent";
+import { createSessionMovesApi } from "./sessionMovesApi";
 import {
   GET_ASSISTANT_CHANNEL,
   type AssistantState,
@@ -879,6 +880,7 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
       request: DeleteCustomProviderRequest,
     ): Promise<PineModelCatalog> =>
       transport.invoke(DELETE_CUSTOM_PROVIDER_CHANNEL, request),
+    sessionMoves: createSessionMovesApi(transport),
     getAssistant: (): Promise<AssistantState> =>
       transport.invoke(GET_ASSISTANT_CHANNEL),
     getAutoApprovalSettings: (): Promise<PineAutoApprovalSettings> =>

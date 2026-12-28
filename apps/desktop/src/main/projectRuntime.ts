@@ -206,6 +206,15 @@ interface ProjectRuntime {
   sessions: ProjectSessionService;
 }
 
+export interface SessionMoveGuard {
+  isElsewhere(sessionId: string): boolean;
+  /** Throws when the session continues on another device. */
+  assertHere(sessionId: string): void;
+  /** Throws while the session is on its way to another device. */
+  assertDeletable(sessionId: string): void;
+  deleted(projectId: string, sessionId: string): Promise<void>;
+}
+
 export class ProjectRuntimeRegistry {
   async reloadMcp(webContentsId: number, projectId: string): Promise<void> {
     const runtime = this.get(webContentsId, projectId);
@@ -329,6 +338,32 @@ export class ProjectRuntimeRegistry {
    * message, so the system prompt stays the same across the conversation.
    */
   isWeChatSession: (sessionId: string) => boolean = () => false;
+
+  /**
+   * Which sessions continue on another device (main/sessionMove). Here they
+   * can be read and deleted, and nothing else is written to them.
+   */
+  moves: SessionMoveGuard = {
+    isElsewhere: () => false,
+    assertHere: () => undefined,
+    assertDeletable: () => undefined,
+    deleted: () => Promise.resolve(),
+  };
+
+  /**
+   * Closes a session in every window, so its file is complete. Whoever
+   * calls it keeps the session from being opened again meanwhile.
+   */
+  async releaseSession(sessionId: string): Promise<void> {
+    for (const runtime of this.allRuntimes()) {
+      await runtime.openingSessions.get(sessionId)?.catch(() => undefined);
+      await this.disposeSideChatsOf(runtime, sessionId);
+      if (!runtime.liveSessions.has(sessionId)) continue;
+      await this.releaseAgentSession(sessionId);
+      runtime.liveSessions.delete(sessionId);
+    }
+    this.clearSessionInteractions(sessionId);
+  }
 
   private async releaseAgentSession(sessionId: string): Promise<void> {
     if (!this.heldElsewhere(sessionId))
@@ -684,6 +719,7 @@ export class ProjectRuntimeRegistry {
   ): Promise<OpenSideChatResult> {
     const runtime = this.get(webContentsId, request.projectId);
     const parentSessionId = request.sessionId;
+    this.moves.assertHere(parentSessionId);
     const directory = sideChatsDirectory(
       runtime.dataPaths.projectRoot,
       parentSessionId,
@@ -848,6 +884,7 @@ export class ProjectRuntimeRegistry {
     sessionId: string,
   ): Promise<boolean> {
     const runtime = this.get(webContentsId, projectId);
+    this.moves.assertDeletable(sessionId);
     await runtime.openingSessions.get(sessionId);
     if (runtime.liveSessions.has(sessionId)) {
       await this.releaseAgentSession(sessionId);
@@ -869,6 +906,7 @@ export class ProjectRuntimeRegistry {
       ).catch((error: unknown) =>
         console.error("Failed to remove a session's artifact versions.", error),
       );
+      await this.moves.deleted(projectId, sessionId);
     }
     return deleted;
   }
@@ -881,6 +919,7 @@ export class ProjectRuntimeRegistry {
     by: SessionRenamer = "user",
   ): Promise<PineSessionSummary> {
     const runtime = this.get(webContentsId, projectId);
+    this.moves.assertHere(sessionId);
     const live = runtime.liveSessions.get(sessionId);
     if (live) {
       const result = await this.agentHost.renameSession(sessionId, name, by);
@@ -897,6 +936,7 @@ export class ProjectRuntimeRegistry {
     reply: TitleSuggestionReply,
   ): Promise<PineSessionSummary> {
     const runtime = this.get(webContentsId, projectId);
+    this.moves.assertHere(sessionId);
     const live = runtime.liveSessions.get(sessionId);
     if (live) {
       const result = await this.agentHost.replyTitleSuggestion(
@@ -916,6 +956,7 @@ export class ProjectRuntimeRegistry {
     suggestion: KeptReplySuggestion | null,
   ): Promise<PineSessionSummary> {
     const runtime = this.get(webContentsId, projectId);
+    this.moves.assertHere(sessionId);
     const live = runtime.liveSessions.get(sessionId);
     if (live) {
       const result = await this.agentHost.setReplySuggestion(
@@ -1007,6 +1048,11 @@ export class ProjectRuntimeRegistry {
       throw new Error("This session is open in another window.");
     }
     if (focus) runtime.focusedSessionId = sessionId;
+    // Shown from its file; the agent opens it only where it continues.
+    if (this.moves.isElsewhere(sessionId))
+      return {
+        session: (await runtime.sessions.describeSession(sessionId)).summary,
+      };
     const live = runtime.liveSessions.get(sessionId);
     if (live) {
       live.controllerId = webContentsId;
@@ -1141,6 +1187,8 @@ export class ProjectRuntimeRegistry {
     } = {},
   ): Promise<PromptSessionResult> {
     const runtime = this.get(webContentsId, request.target.projectId);
+    if (request.target.kind === "session")
+      this.moves.assertHere(request.target.sessionId);
     let approvalMode = request.approvalMode ?? "auto-approve";
     if (
       request.rewrite &&
@@ -1173,6 +1221,8 @@ export class ProjectRuntimeRegistry {
     if (!this.isCurrent(webContentsId, runtime)) {
       throw new Error("The project closed before submitting a prompt.");
     }
+    // It may have started to leave while it was being opened.
+    this.moves.assertHere(activeSession.id);
     if (model && request.target.kind === "new")
       await this.agentHost.selectModel(
         this.agentDir,
@@ -1242,6 +1292,7 @@ export class ProjectRuntimeRegistry {
     const { session } = await this.resume(webContentsId, projectId, sessionId, {
       focus,
     });
+    this.moves.assertHere(sessionId);
     if (!this.isCurrent(webContentsId, runtime))
       throw new Error("The project closed before retrying.");
     const controlled = runtime.liveSessions.get(sessionId);
@@ -1271,6 +1322,7 @@ export class ProjectRuntimeRegistry {
   ): Promise<PineSessionSummary> {
     const runtime = this.get(webContentsId, projectId);
     await this.resume(webContentsId, projectId, sessionId, { focus: false });
+    this.moves.assertHere(sessionId);
     if (!this.isCurrent(webContentsId, runtime))
       throw new Error("The project closed before deleting.");
     const { session } = await this.agentHost.deleteTurn(sessionId, target);
@@ -1410,6 +1462,7 @@ export class ProjectRuntimeRegistry {
     webContentsId: number,
     request: SelectModelRequest,
   ): Promise<{ disposed: boolean }> {
+    if (request.sessionId) this.moves.assertHere(request.sessionId);
     if (
       request.sessionId &&
       !this.liveEntry(webContentsId, request.sessionId)
@@ -1952,6 +2005,7 @@ export class ProjectRuntimeRegistry {
     project: PineProject,
     dataPaths: ProjectDataPaths,
   ): Promise<{ fromProjectId: string; webContentsId: number }> {
+    this.moves.assertHere(sessionId);
     const entry = this.entryForSession(sessionId);
     if (!entry) throw new Error("The session is no longer open.");
     if (entry.runtime.project.id === project.id)

@@ -1434,6 +1434,108 @@ export default {
       continue: "Continuar",
     },
   },
+  environments: {
+    title: "Entorno",
+    approvalMode: "Modo de aprobación",
+    thisDevice: "Este dispositivo",
+    cloud: "Pine Cloud",
+    anotherDevice: "otro dispositivo",
+    available: "Disponible",
+    checking: "Comprobando…",
+    moveTo: "Mover a…",
+    moveDescription: "Continúa esta conversación en otro dispositivo.",
+    moveFailed: "No se pudo mover la conversación",
+    opening: "Abriendo en {device}…",
+    openFailed: "No se pudo abrir en {device}",
+    attachmentsLeft: "Algunos adjuntos se quedaron en este dispositivo",
+    draftHeld:
+      "Elige otro dispositivo antes de escribir, o borra primero el texto y los adjuntos.",
+    syncFailed:
+      "No se pudo sincronizar el proyecto. Comprueba la conexión e inténtalo de nuevo.",
+    cancelFailed: "No se pudo cancelar el traslado",
+    tooLate: "{device} ya tiene la conversación.",
+    unavailable: {
+      "not-paired": "Conéctate a él una vez antes",
+      offline: "Sin conexión",
+      "no-workspace": "Este proyecto no está en ese dispositivo",
+      browser: "Elígelo en la aplicación Pine de tu ordenador",
+    },
+    blockers: {
+      "key-untrusted":
+        "La clave de la cuenta ha cambiado. Confírmala para seguir sincronizando.",
+      "no-sync": "Sincroniza antes este proyecto con la nube.",
+      "no-project": "Las conversaciones sin proyecto no se pueden mover.",
+      "not-synced":
+        "Los archivos del proyecto aún no están del todo sincronizados.",
+      running: "Espera a que termine la respuesta actual.",
+      "sub-session":
+        "Una subsesión se mueve con la conversación a la que pertenece.",
+      assistant: "El Director se queda en este dispositivo.",
+    },
+    fixes: {
+      "confirm-key": "Revisar",
+      "set-up": "Configurar",
+      sync: "Sincronizar",
+      stop: "Detener",
+    },
+    problems: {
+      "not-paired":
+        "Empieza antes una conversación nueva en {device} para que admita este dispositivo.",
+      "key-untrusted":
+        "La clave de la cuenta ha cambiado. Confírmala en tus dispositivos en Ajustes › Sincronización e inténtalo de nuevo.",
+      "no-sync": "Sincroniza antes este proyecto con la nube.",
+      "not-synced":
+        "No se pudieron sincronizar todos los archivos del proyecto. Inténtalo cuando lo estén.",
+      running: "Espera a que termine la respuesta actual.",
+      "sub-session":
+        "Una subsesión se mueve con la conversación a la que pertenece.",
+      assistant: "El Director se queda en este dispositivo.",
+      offline:
+        "No se puede acceder a {device}. Comprueba que esté en línea y con Pine abierto.",
+      "no-workspace": "Añade antes este proyecto a {device}.",
+      browser: "Hazlo en la aplicación Pine de tu ordenador.",
+      full: "Tu espacio en la nube está lleno. Libera espacio e inténtalo de nuevo.",
+      failed:
+        "Algo salió mal. La conversación sigue aquí; inténtalo más tarde.",
+      cancelled: "El traslado se canceló.",
+    },
+    tasks: {
+      title: "¿Finalizar los procesos en segundo plano?",
+      description:
+        "Esta conversación aún tiene procesos en segundo plano en curso. No pueden moverse con ella y se finalizarán.",
+      confirm: "Finalizar y mover",
+    },
+    deviceTab: {
+      reconnecting: "Reconectando con {device}…",
+      lost: "No se puede conectar con {device}. Lo que hay en esta página se conserva.",
+      silent:
+        "Pine no respondió en ese dispositivo. Comprueba la conexión e inténtalo de nuevo.",
+      draftFailed:
+        "No se pudo enviar el borrador. Sigue aquí; inténtalo más tarde.",
+      tooOldTitle: "Pine está desactualizado en {device}",
+      tooOldDescription:
+        "Actualiza Pine allí para usar sus conversaciones en esta ventana, o ábrelo en su propia ventana.",
+      openWindow: "Abrir en su propia ventana",
+      continueHere: "Continuar en este dispositivo",
+      back: "Volver a la conversación",
+    },
+    card: {
+      moving: "Moviendo a {device}",
+      preparing: "Preparando la conversación…",
+      uploading: "Subiendo… {percent} %",
+      waiting: "Esperando a {device}",
+      waitingDescription:
+        "La conversación ya está subida. Continuará allí cuando ese dispositivo la recoja.",
+      away: "Esta conversación continúa en {device}",
+      awayDescription:
+        "Puedes leerla aquí. Tráela de vuelta para continuar en este dispositivo.",
+      returning: "Volviendo a este dispositivo",
+      returningDescription: "{device} está subiendo la conversación.",
+      cancel: "Cancelar traslado",
+      moveBack: "Traer de vuelta",
+      open: "Abrir",
+    },
+  },
   projects: {
     title: "Proyectos",
     temporaryWorkspace: "Sin proyecto",

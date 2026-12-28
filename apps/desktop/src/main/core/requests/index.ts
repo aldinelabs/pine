@@ -9,6 +9,7 @@ import { registerMcpRequests } from "./mcp";
 import { registerModelRequests } from "./models";
 import { registerProjectRequests } from "./projects";
 import { registerSessionRequests } from "./sessions";
+import { registerSessionMoveRequests } from "./sessionMoves";
 import { registerSettingsRequests } from "./settings";
 import { registerSideChatRequests } from "./sideChats";
 import { registerMemoryRequests } from "./memory";
@@ -23,6 +24,7 @@ export function registerCoreRequests(core: PineCore): void {
   registerAccountSyncRequests(core);
   registerProjectRequests(core);
   registerSessionRequests(core);
+  registerSessionMoveRequests(core);
   registerSideChatRequests(core);
   registerFileRequests(core);
   registerSkillRequests(core);

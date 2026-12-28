@@ -88,6 +88,74 @@ afterEach(async () => {
 });
 
 describe("ProjectRuntimeRegistry", () => {
+  it("only shows a session that continues on another device", async () => {
+    const host = createAgentHost();
+    const openSession = vi.fn();
+    host.openSession = openSession;
+    const registry = new ProjectRuntimeRegistry(host, "/pine/agent");
+    const { dataRoot, project } = await createRuntimeFixture();
+    const sessionsRoot = path.join(dataRoot, "sessions");
+    const cwd = project.folders[0].path;
+    const directory = projectSessionDirectory(sessionsRoot, cwd);
+    await mkdir(directory, { recursive: true });
+    await writeFile(
+      path.join(directory, "session.jsonl"),
+      JSON.stringify({
+        type: "session",
+        version: 3,
+        id: sessionSummary.id,
+        timestamp: sessionSummary.createdAt,
+        cwd,
+      }),
+    );
+    let isElsewhere = true;
+    registry.moves = {
+      isElsewhere: () => isElsewhere,
+      assertHere: () => {
+        if (isElsewhere) throw new Error("elsewhere");
+      },
+      assertDeletable: () => undefined,
+      deleted: () => Promise.resolve(),
+    };
+    try {
+      await registry.open(1, project, {
+        attachmentsRoot: path.join(dataRoot, "attachments"),
+        cacheRoot: path.join(dataRoot, "cache"),
+        projectRoot: dataRoot,
+        sessionsRoot,
+      });
+      const { session } = await registry.resume(
+        1,
+        project.id,
+        sessionSummary.id,
+      );
+      expect(session.id).toBe(sessionSummary.id);
+      await expect(
+        registry.prompt(1, {
+          message: "Go on",
+          target: {
+            kind: "session",
+            projectId: project.id,
+            sessionId: sessionSummary.id,
+          },
+        }),
+      ).rejects.toThrow("elsewhere");
+      expect(openSession).not.toHaveBeenCalled();
+
+      // Closing it for a move lets it be opened again once it is back.
+      isElsewhere = false;
+      openSession.mockResolvedValue({ session: sessionSummary });
+      await registry.resume(1, project.id, sessionSummary.id);
+      const disposeSession = vi.fn().mockResolvedValue({ disposed: true });
+      host.disposeSession = disposeSession;
+      await registry.releaseSession(sessionSummary.id);
+      expect(disposeSession).toHaveBeenCalledWith(sessionSummary.id);
+      expect(registry.clientsOfSession(sessionSummary.id)).toEqual([]);
+    } finally {
+      await registry.dispose(1);
+    }
+  });
+
   it("shares one live session with a browser and keeps it alive when its desktop window closes", async () => {
     const host = createAgentHost();
     const disposeSession = vi.fn().mockResolvedValue({ disposed: true });

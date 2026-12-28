@@ -6,6 +6,8 @@ import {
   type Router,
   type RouterHistory,
 } from "vue-router";
+import { isConversationFrame } from "@/lib/conversationFrame";
+import { DEVICE_FRAME_ROUTE } from "@/shared/deviceFrame";
 import { ROUTE_NAMES } from "./routes";
 
 const routes: RouteRecordRaw[] = [
@@ -19,6 +21,13 @@ const routes: RouteRecordRaw[] = [
     path: "/quick-composer",
     name: ROUTE_NAMES.quickComposer,
     component: () => import("@/views/QuickComposerView.vue"),
+  },
+  {
+    // One conversation, inside a window of Pine on another device.
+    path: DEVICE_FRAME_ROUTE,
+    name: ROUTE_NAMES.conversationFrame,
+    component: () => import("@/views/ProjectView.vue"),
+    beforeEnter: () => isConversationFrame() || { name: ROUTE_NAMES.workspace },
   },
   {
     path: "/:pathMatch(.*)*",

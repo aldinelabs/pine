@@ -63,6 +63,7 @@ import {
   SidebarMenuSubItem,
 } from "@/components/ui/sidebar";
 import AssistantSidebarEntry from "@/components/assistant/AssistantSidebarEntry.vue";
+import DeviceSessionGroups from "@/components/project/DeviceSessionGroups.vue";
 import ProjectDeleteDialog from "@/components/project/ProjectDeleteDialog.vue";
 import ProjectDialog from "@/components/project/ProjectDialog.vue";
 import {
@@ -1329,6 +1330,7 @@ function drop(event: DragEvent, projectId: string, groupId: string | null) {
                   </CollapsibleContent>
                 </SidebarMenuItem>
               </Collapsible>
+              <DeviceSessionGroups />
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

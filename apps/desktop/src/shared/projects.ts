@@ -451,6 +451,8 @@ export interface PineDesktopApi
   dictation?: import("./dictation").PineDictationApi;
   /** Desktop only; see docs/multi-profile.md. */
   users?: import("./users").PineUsersApi;
+  /** Conversations and drafts on the account's other devices. */
+  sessionMoves?: import("./sessionMoves").PineSessionMovesApi;
   getWebServer?: () => Promise<import("./webControl").WebServerStatus>;
   setWebServer?: (
     request: import("./webControl").WebServerSettings,

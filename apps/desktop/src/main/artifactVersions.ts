@@ -5,6 +5,7 @@ import cacache from "cacache";
 import { structuredPatch } from "diff";
 import {
   backupEntryKey,
+  submissionEntryKey,
   integrityOf,
   newBackupId,
   ARTIFACT_STORE_DIRECTORY,
@@ -396,6 +397,54 @@ export async function pruneStore(
     }
   }
   await cacache.verify(store);
+}
+
+export interface MovedVersion {
+  /** The name of the file with its content. */
+  file: string;
+  metadata: ArtifactEntryMetadata;
+}
+
+/** Copies the stored versions of these sessions out, one file per content. */
+export async function exportVersions(
+  store: string,
+  sessionIds: ReadonlySet<string>,
+  directory: string,
+): Promise<MovedVersion[]> {
+  const versions: MovedVersion[] = [];
+  const written = new Set<string>();
+  for (const { integrity, metadata } of await storeEntries(store)) {
+    if (!sessionIds.has(metadata.sessionId)) continue;
+    if (!(await hasContent(store, integrity))) continue;
+    const file = digestFolder(integrity).slice(0, 40);
+    if (!written.has(file)) {
+      await mkdir(directory, { recursive: true });
+      await writeFile(
+        path.join(directory, file),
+        await cacache.get.byDigest(store, integrity),
+      );
+      written.add(file);
+    }
+    versions.push({ file, metadata });
+  }
+  return versions;
+}
+
+/** Stores a version that came with a conversation. Doing it again is safe. */
+export async function importVersion(
+  store: string,
+  content: string,
+  metadata: ArtifactEntryMetadata,
+): Promise<void> {
+  const key =
+    metadata.kind === "backup"
+      ? backupEntryKey(metadata.sessionId, metadata.backupId ?? "")
+      : submissionEntryKey(
+          metadata.sessionId,
+          metadata.toolCallId ?? "",
+          metadata.path,
+        );
+  await cacache.put(store, key, await readFile(content), { metadata });
 }
 
 /** Forgets a deleted session's versions and collects their content. */

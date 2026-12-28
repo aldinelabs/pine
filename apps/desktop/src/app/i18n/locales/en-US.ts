@@ -1405,6 +1405,104 @@ export default {
       continue: "Continue",
     },
   },
+  environments: {
+    title: "Environment",
+    approvalMode: "Approval mode",
+    thisDevice: "This device",
+    cloud: "Pine Cloud",
+    anotherDevice: "another device",
+    available: "Available",
+    checking: "Checking…",
+    moveTo: "Move to…",
+    moveDescription: "Continue this conversation on another device.",
+    moveFailed: "Couldn’t move the conversation",
+    opening: "Opening on {device}…",
+    openFailed: "Couldn’t open on {device}",
+    attachmentsLeft: "Some attachments stayed on this device",
+    draftHeld:
+      "Pick another device before you type, or clear the text and attachments first.",
+    syncFailed:
+      "Couldn’t sync the project. Check your connection and try again.",
+    cancelFailed: "Couldn’t cancel the move",
+    tooLate: "{device} already has the conversation.",
+    unavailable: {
+      "not-paired": "Connect to it once first",
+      offline: "Offline",
+      "no-workspace": "This project isn’t on that device",
+      browser: "Use the Pine app on your computer to choose it",
+    },
+    blockers: {
+      "key-untrusted":
+        "The account’s key changed. Confirm it before anything syncs.",
+      "no-sync": "Sync this project with the cloud first.",
+      "no-project": "Conversations in No Project can’t move.",
+      "not-synced": "The project’s files aren’t fully synced yet.",
+      running: "Wait for the current response to finish.",
+      "sub-session": "A sub-session moves with the conversation it belongs to.",
+      assistant: "The Orchestrator stays on this device.",
+    },
+    fixes: {
+      "confirm-key": "Review",
+      "set-up": "Set up",
+      sync: "Sync now",
+      stop: "Stop",
+    },
+    problems: {
+      "not-paired":
+        "Start a new conversation on {device} once first, so it can let this device in.",
+      "key-untrusted":
+        "The account’s key changed. Confirm it in Settings › Sync on your devices, then try again.",
+      "no-sync": "Sync this project with the cloud first.",
+      "not-synced":
+        "The project’s files couldn’t be fully synced. Try again once they are.",
+      running: "Wait for the current response to finish.",
+      "sub-session": "A sub-session moves with the conversation it belongs to.",
+      assistant: "The Orchestrator stays on this device.",
+      offline:
+        "{device} can’t be reached. Make sure it’s online with Pine open.",
+      "no-workspace": "Add this project to {device} first.",
+      browser: "Use the Pine app on your computer for this.",
+      full: "Your cloud storage is full. Free up some space and try again.",
+      failed:
+        "Something went wrong. The conversation is still here; try again later.",
+      cancelled: "The move was canceled.",
+    },
+    tasks: {
+      title: "End background processes?",
+      description:
+        "This conversation still has background processes running. They can’t move along and will end.",
+      confirm: "End and move",
+    },
+    deviceTab: {
+      reconnecting: "Reconnecting to {device}…",
+      lost: "Can’t reach {device}. What’s on this page is kept.",
+      silent: "Pine there didn’t answer. Check the connection and try again.",
+      draftFailed:
+        "The draft couldn’t be sent there. It’s still here; try again later.",
+      tooOldTitle: "Pine on {device} is out of date",
+      tooOldDescription:
+        "Update Pine there to use its conversations in this window, or open it in its own window.",
+      openWindow: "Open in its own window",
+      continueHere: "Continue on this device",
+      back: "Back to conversation",
+    },
+    card: {
+      moving: "Moving to {device}",
+      preparing: "Preparing the conversation…",
+      uploading: "Uploading… {percent}%",
+      waiting: "Waiting for {device}",
+      waitingDescription:
+        "The conversation is uploaded. It continues there once that device picks it up.",
+      away: "This conversation continues on {device}",
+      awayDescription:
+        "You can read it here. Move it back to continue on this device.",
+      returning: "Moving back to this device",
+      returningDescription: "{device} is uploading the conversation.",
+      cancel: "Cancel move",
+      moveBack: "Move back",
+      open: "Open",
+    },
+  },
   projects: {
     title: "Projects",
     temporaryWorkspace: "No Project",

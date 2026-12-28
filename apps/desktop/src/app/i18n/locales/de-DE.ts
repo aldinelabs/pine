@@ -1444,6 +1444,109 @@ export default {
       continue: "Weiter",
     },
   },
+  environments: {
+    title: "Umgebung",
+    approvalMode: "Freigabemodus",
+    thisDevice: "Dieses Gerät",
+    cloud: "Pine Cloud",
+    anotherDevice: "einem anderen Gerät",
+    available: "Verfügbar",
+    checking: "Wird geprüft…",
+    moveTo: "Verschieben nach…",
+    moveDescription: "Diese Unterhaltung auf einem anderen Gerät fortsetzen.",
+    moveFailed: "Unterhaltung konnte nicht verschoben werden",
+    opening: "Wird auf {device} geöffnet…",
+    openFailed: "Öffnen auf {device} nicht möglich",
+    attachmentsLeft: "Einige Anhänge sind auf diesem Gerät geblieben",
+    draftHeld:
+      "Wähle ein anderes Gerät, bevor du tippst, oder lösche zuerst Text und Anhänge.",
+    syncFailed:
+      "Das Projekt konnte nicht synchronisiert werden. Prüfe die Verbindung und versuche es erneut.",
+    cancelFailed: "Verschieben konnte nicht abgebrochen werden",
+    tooLate: "{device} hat die Unterhaltung bereits übernommen.",
+    unavailable: {
+      "not-paired": "Zuerst einmal verbinden",
+      offline: "Offline",
+      "no-workspace": "Dieses Projekt ist nicht auf dem Gerät",
+      browser: "In der Pine-App auf dem Computer auswählbar",
+    },
+    blockers: {
+      "key-untrusted":
+        "Der Schlüssel des Kontos hat sich geändert. Bestätige ihn, damit die Synchronisierung weitergeht.",
+      "no-sync": "Synchronisiere dieses Projekt zuerst mit der Cloud.",
+      "no-project":
+        "Unterhaltungen ohne Projekt lassen sich nicht verschieben.",
+      "not-synced":
+        "Die Projektdateien sind noch nicht vollständig synchronisiert.",
+      running: "Warte, bis die aktuelle Antwort fertig ist.",
+      "sub-session":
+        "Eine Untersitzung wird mit ihrer Unterhaltung verschoben.",
+      assistant: "Der Dirigent bleibt auf diesem Gerät.",
+    },
+    fixes: {
+      "confirm-key": "Prüfen",
+      "set-up": "Einrichten",
+      sync: "Synchronisieren",
+      stop: "Stoppen",
+    },
+    problems: {
+      "not-paired":
+        "Beginne zuerst eine neue Unterhaltung auf {device}, damit es dieses Gerät zulässt.",
+      "key-untrusted":
+        "Der Schlüssel des Kontos hat sich geändert. Bestätige ihn auf deinen Geräten unter Einstellungen › Synchronisierung und versuche es erneut.",
+      "no-sync": "Synchronisiere dieses Projekt zuerst mit der Cloud.",
+      "not-synced":
+        "Die Projektdateien konnten nicht vollständig synchronisiert werden. Versuche es danach erneut.",
+      running: "Warte, bis die aktuelle Antwort fertig ist.",
+      "sub-session":
+        "Eine Untersitzung wird mit ihrer Unterhaltung verschoben.",
+      assistant: "Der Dirigent bleibt auf diesem Gerät.",
+      offline:
+        "{device} ist nicht erreichbar. Prüfe, ob es online und Pine geöffnet ist.",
+      "no-workspace": "Füge dieses Projekt zuerst auf {device} hinzu.",
+      browser: "Nutze dafür die Pine-App auf dem Computer.",
+      full: "Dein Cloud-Speicher ist voll. Gib Speicherplatz frei und versuche es erneut.",
+      failed:
+        "Etwas ist schiefgelaufen. Die Unterhaltung ist noch hier; versuche es später erneut.",
+      cancelled: "Das Verschieben wurde abgebrochen.",
+    },
+    tasks: {
+      title: "Hintergrundprozesse beenden?",
+      description:
+        "In dieser Unterhaltung laufen noch Hintergrundprozesse. Sie können nicht mitkommen und werden beendet.",
+      confirm: "Beenden und verschieben",
+    },
+    deviceTab: {
+      reconnecting: "Verbindung zu {device} wird wiederhergestellt…",
+      lost: "{device} ist nicht erreichbar. Der Inhalt dieser Seite bleibt erhalten.",
+      silent:
+        "Pine hat dort nicht geantwortet. Prüfe die Verbindung und versuche es erneut.",
+      draftFailed:
+        "Der Entwurf konnte nicht gesendet werden. Er ist noch hier; versuche es später erneut.",
+      tooOldTitle: "Pine auf {device} ist veraltet",
+      tooOldDescription:
+        "Aktualisiere Pine dort, um die Unterhaltungen in diesem Fenster zu nutzen, oder öffne es in einem eigenen Fenster.",
+      openWindow: "In eigenem Fenster öffnen",
+      continueHere: "Auf diesem Gerät fortfahren",
+      back: "Zurück zur Unterhaltung",
+    },
+    card: {
+      moving: "Wird nach {device} verschoben",
+      preparing: "Unterhaltung wird vorbereitet…",
+      uploading: "Wird hochgeladen… {percent} %",
+      waiting: "Warten auf {device}",
+      waitingDescription:
+        "Die Unterhaltung ist hochgeladen. Sie geht dort weiter, sobald das Gerät sie übernimmt.",
+      away: "Diese Unterhaltung geht auf {device} weiter",
+      awayDescription:
+        "Hier kannst du sie lesen. Hole sie zurück, um auf diesem Gerät weiterzumachen.",
+      returning: "Wird auf dieses Gerät zurückgeholt",
+      returningDescription: "{device} lädt die Unterhaltung hoch.",
+      cancel: "Verschieben abbrechen",
+      moveBack: "Zurückholen",
+      open: "Öffnen",
+    },
+  },
   projects: {
     title: "Projekte",
     temporaryWorkspace: "Kein Projekt",

@@ -20,6 +20,7 @@ import * as memory from "../shared/memory";
 import * as background from "../shared/backgroundTasks";
 import * as attachments from "../shared/attachments";
 import * as sideChats from "../shared/sideChats";
+import * as moves from "../shared/sessionMoves";
 import * as assistant from "../shared/assistant";
 import * as sync from "../shared/accountSyncApi";
 import { GET_EXCHANGE_RATES_CHANNEL } from "../shared/currency";
@@ -289,6 +290,21 @@ export function createWebChannels(
     [models.LOGOUT_PROVIDER_CHANNEL, command("none")],
 
     [assistant.GET_ASSISTANT_CHANNEL, query("none")],
+
+    [moves.LIST_ENVIRONMENTS_CHANNEL, query("project")],
+    [moves.LIST_SESSION_MOVES_CHANNEL, query("project")],
+    [moves.MOVE_SESSION_CHANNEL, command("project")],
+    [moves.CANCEL_SESSION_MOVE_CHANNEL, command("project")],
+    [moves.MOVE_SESSION_BACK_CHANNEL, command("project")],
+    [moves.SYNC_FOR_MOVE_CHANNEL, query("project")],
+    [moves.TAKE_OPENING_CHANNEL, command("none")],
+    // What the account's other devices ask, over the same connection.
+    [moves.HAS_WORKSPACE_CHANNEL, query("none")],
+    [moves.BRING_SESSION_CHANNEL, command("none")],
+    [moves.CHECK_MOVES_CHANNEL, query("none")],
+    [moves.LOCATE_WORKSPACE_CHANNEL, query("none")],
+    [moves.RECEIVE_DRAFT_FILE_CHANNEL, query("none")],
+    [moves.RECEIVE_DRAFT_CHANNEL, command("none")],
 
     [preferences.GET_AUTO_APPROVAL_SETTINGS_CHANNEL, query("none")],
     [preferences.SET_AUTO_APPROVAL_SETTINGS_CHANNEL, command("none")],

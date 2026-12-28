@@ -1437,6 +1437,109 @@ export default {
       continue: "Continuer",
     },
   },
+  environments: {
+    title: "Environnement",
+    approvalMode: "Mode d’approbation",
+    thisDevice: "Cet appareil",
+    cloud: "Pine Cloud",
+    anotherDevice: "un autre appareil",
+    available: "Disponible",
+    checking: "Vérification…",
+    moveTo: "Déplacer vers…",
+    moveDescription: "Continuer cette conversation sur un autre appareil.",
+    moveFailed: "Impossible de déplacer la conversation",
+    opening: "Ouverture sur {device}…",
+    openFailed: "Impossible d’ouvrir sur {device}",
+    attachmentsLeft: "Certaines pièces jointes sont restées sur cet appareil",
+    draftHeld:
+      "Choisissez un autre appareil avant d’écrire, ou effacez d’abord le texte et les pièces jointes.",
+    syncFailed:
+      "Impossible de synchroniser le projet. Vérifiez votre connexion et réessayez.",
+    cancelFailed: "Impossible d’annuler le déplacement",
+    tooLate: "{device} a déjà repris la conversation.",
+    unavailable: {
+      "not-paired": "Connectez-vous-y d’abord une fois",
+      offline: "Hors ligne",
+      "no-workspace": "Ce projet n’est pas sur cet appareil-là",
+      browser: "Choisissez-le dans l’application Pine de votre ordinateur",
+    },
+    blockers: {
+      "key-untrusted":
+        "La clé du compte a changé. Confirmez-la pour reprendre la synchronisation.",
+      "no-sync": "Synchronisez d’abord ce projet avec le cloud.",
+      "no-project":
+        "Les conversations sans projet ne peuvent pas être déplacées.",
+      "not-synced":
+        "Les fichiers du projet ne sont pas encore tous synchronisés.",
+      running: "Attendez la fin de la réponse en cours.",
+      "sub-session":
+        "Une sous-session se déplace avec la conversation à laquelle elle appartient.",
+      assistant: "Le Chef d’orchestre reste sur cet appareil.",
+    },
+    fixes: {
+      "confirm-key": "Vérifier",
+      "set-up": "Configurer",
+      sync: "Synchroniser",
+      stop: "Arrêter",
+    },
+    problems: {
+      "not-paired":
+        "Commencez d’abord une nouvelle conversation sur {device} pour qu’il autorise cet appareil.",
+      "key-untrusted":
+        "La clé du compte a changé. Confirmez-la sur vos appareils dans Réglages › Synchronisation, puis réessayez.",
+      "no-sync": "Synchronisez d’abord ce projet avec le cloud.",
+      "not-synced":
+        "Les fichiers du projet n’ont pas tous été synchronisés. Réessayez une fois la synchronisation terminée.",
+      running: "Attendez la fin de la réponse en cours.",
+      "sub-session":
+        "Une sous-session se déplace avec la conversation à laquelle elle appartient.",
+      assistant: "Le Chef d’orchestre reste sur cet appareil.",
+      offline:
+        "{device} est injoignable. Vérifiez qu’il est en ligne et que Pine est ouvert.",
+      "no-workspace": "Ajoutez d’abord ce projet sur {device}.",
+      browser: "Utilisez l’application Pine de votre ordinateur.",
+      full: "Votre espace cloud est plein. Libérez de l’espace, puis réessayez.",
+      failed:
+        "Un problème est survenu. La conversation est toujours ici ; réessayez plus tard.",
+      cancelled: "Le déplacement a été annulé.",
+    },
+    tasks: {
+      title: "Arrêter les processus en arrière-plan ?",
+      description:
+        "Des processus en arrière-plan sont encore en cours dans cette conversation. Ils ne peuvent pas être déplacés et seront arrêtés.",
+      confirm: "Arrêter et déplacer",
+    },
+    deviceTab: {
+      reconnecting: "Reconnexion à {device}…",
+      lost: "Impossible de joindre {device}. Le contenu de cette page est conservé.",
+      silent:
+        "Pine n’a pas répondu sur cet appareil. Vérifiez la connexion et réessayez.",
+      draftFailed:
+        "Le brouillon n’a pas pu être envoyé. Il est toujours ici ; réessayez plus tard.",
+      tooOldTitle: "Pine n’est pas à jour sur {device}",
+      tooOldDescription:
+        "Mettez Pine à jour sur cet appareil pour utiliser ses conversations dans cette fenêtre, ou ouvrez-le dans sa propre fenêtre.",
+      openWindow: "Ouvrir dans sa propre fenêtre",
+      continueHere: "Continuer sur cet appareil",
+      back: "Retour à la conversation",
+    },
+    card: {
+      moving: "Déplacement vers {device}",
+      preparing: "Préparation de la conversation…",
+      uploading: "Envoi… {percent} %",
+      waiting: "En attente de {device}",
+      waitingDescription:
+        "La conversation est envoyée. Elle continuera là-bas dès que l’appareil l’aura reprise.",
+      away: "Cette conversation continue sur {device}",
+      awayDescription:
+        "Vous pouvez la lire ici. Ramenez-la pour continuer sur cet appareil.",
+      returning: "Retour vers cet appareil",
+      returningDescription: "{device} envoie la conversation.",
+      cancel: "Annuler le déplacement",
+      moveBack: "Ramener ici",
+      open: "Ouvrir",
+    },
+  },
   projects: {
     title: "Projets",
     temporaryWorkspace: "Aucun projet",

@@ -31,6 +31,7 @@ async function fixture() {
   Object.assign(core, {
     sessionListChanges: { dispose: vi.fn() },
     remote: { stop: vi.fn() },
+    sessionMoves: { stop: vi.fn() },
     // WeChat closes its sessions through the agent before it is done.
     wechat: { stop: () => agentHost.disposeSession("session") },
     automations,

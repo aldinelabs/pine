@@ -1425,6 +1425,105 @@ export default {
       continue: "続行",
     },
   },
+  environments: {
+    title: "作業環境",
+    approvalMode: "承認モード",
+    thisDevice: "このデバイス",
+    cloud: "Pine クラウド",
+    anotherDevice: "別のデバイス",
+    available: "利用できます",
+    checking: "確認中…",
+    moveTo: "移動先…",
+    moveDescription: "この会話を別のデバイスで続けます。",
+    moveFailed: "会話を移動できませんでした",
+    opening: "{device} で開いています…",
+    openFailed: "{device} で開けませんでした",
+    attachmentsLeft: "一部の添付ファイルはこのデバイスに残りました",
+    draftHeld:
+      "入力する前に別のデバイスを選ぶか、先に文章と添付ファイルを消してください。",
+    syncFailed:
+      "プロジェクトを同期できませんでした。接続を確認して、もう一度お試しください。",
+    cancelFailed: "移動を取り消せませんでした",
+    tooLate: "{device} がすでに会話を引き継いでいます。",
+    unavailable: {
+      "not-paired": "先に一度接続してください",
+      offline: "オフライン",
+      "no-workspace": "そのデバイスにこのプロジェクトがありません",
+      browser: "パソコンの Pine アプリで選んでください",
+    },
+    blockers: {
+      "key-untrusted":
+        "アカウントの鍵が変わりました。確認するまで同期は再開しません。",
+      "no-sync": "先にこのプロジェクトのクラウド同期をオンにしてください。",
+      "no-project": "「プロジェクトなし」の会話は移動できません。",
+      "not-synced": "プロジェクトのファイルがまだすべて同期されていません。",
+      running: "現在の応答が終わるまでお待ちください。",
+      "sub-session": "サブセッションは元の会話と一緒に移動します。",
+      assistant: "指揮者はこのデバイスに残ります。",
+    },
+    fixes: {
+      "confirm-key": "確認する",
+      "set-up": "設定する",
+      sync: "今すぐ同期",
+      stop: "停止",
+    },
+    problems: {
+      "not-paired":
+        "先に {device} で新しい会話を一度始め、このデバイスの接続を許可してください。",
+      "key-untrusted":
+        "アカウントの鍵が変わりました。各デバイスの「設定 › 同期」で確認してからお試しください。",
+      "no-sync": "先にこのプロジェクトのクラウド同期をオンにしてください。",
+      "not-synced":
+        "プロジェクトのファイルをすべて同期できませんでした。同期が終わってからお試しください。",
+      running: "現在の応答が終わるまでお待ちください。",
+      "sub-session": "サブセッションは元の会話と一緒に移動します。",
+      assistant: "指揮者はこのデバイスに残ります。",
+      offline:
+        "{device} に接続できません。オンラインで Pine が開いているか確認してください。",
+      "no-workspace": "先にこのプロジェクトを {device} に追加してください。",
+      browser: "パソコンの Pine アプリで操作してください。",
+      full: "クラウドの空き容量がありません。容量を空けてからお試しください。",
+      failed:
+        "問題が発生しました。会話はここに残っています。しばらくしてからお試しください。",
+      cancelled: "移動を取り消しました。",
+    },
+    tasks: {
+      title: "バックグラウンドプロセスを終了しますか？",
+      description:
+        "この会話ではバックグラウンドプロセスがまだ実行中です。一緒に移動できないため、終了します。",
+      confirm: "終了して移動",
+    },
+    deviceTab: {
+      reconnecting: "{device} に再接続しています…",
+      lost: "{device} に接続できません。このページの内容は保持されます。",
+      silent:
+        "相手の Pine が応答しませんでした。接続を確認して、もう一度お試しください。",
+      draftFailed:
+        "下書きを送れませんでした。内容はここに残っています。しばらくしてからお試しください。",
+      tooOldTitle: "{device} の Pine が古いバージョンです",
+      tooOldDescription:
+        "そのデバイスで Pine を更新すると、会話をこのウインドウで使えます。別のウインドウで開くこともできます。",
+      openWindow: "別のウインドウで開く",
+      continueHere: "このデバイスで続ける",
+      back: "会話に戻る",
+    },
+    card: {
+      moving: "{device} に移動しています",
+      preparing: "会話を準備しています…",
+      uploading: "アップロード中… {percent}%",
+      waiting: "{device} が引き継ぐのを待っています",
+      waitingDescription:
+        "会話はアップロード済みです。デバイスが引き継ぐと、そちらで続きます。",
+      away: "この会話は {device} で続いています",
+      awayDescription:
+        "ここでは閲覧できます。このデバイスで続けるには、戻してください。",
+      returning: "このデバイスに戻しています",
+      returningDescription: "{device} が会話をアップロードしています。",
+      cancel: "移動を取り消す",
+      moveBack: "ここに戻す",
+      open: "開く",
+    },
+  },
   projects: {
     title: "プロジェクト",
     temporaryWorkspace: "プロジェクトなし",
