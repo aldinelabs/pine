@@ -76,6 +76,8 @@ export interface RemoteHostOptions {
   account?: AccountDevices;
   /** Devices of the account wait for an answer, or none does any more. */
   onRequests?(): void;
+  /** Whether a conversation is in YOLO, where Pine never asks anything. */
+  asksNothing?(): boolean;
   /** This Pine's version. */
   version: string;
   /**
@@ -549,6 +551,7 @@ export class RemoteHost {
       const { name, account: before } = store.device(member.id)!;
       return { ...caller, pairing: { name, account: before } };
     }
+    if (this.options.asksNothing?.()) return caller;
     const { session } = offer;
     const revealed = this.requests.begin(member.id, session);
     if (!revealed) {

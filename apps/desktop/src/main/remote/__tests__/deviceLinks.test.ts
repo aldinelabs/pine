@@ -40,6 +40,7 @@ let rooms: SignalingRoom[];
 /** What one computer runs, with an account that a test signs in and out. */
 class Pine {
   userId: string | undefined;
+  isInYolo = false;
   store!: RemoteControlStore;
   account!: AccountDevices;
   host!: RemoteHost;
@@ -77,6 +78,7 @@ class Pine {
       hostName: name,
       approve: () => Promise.resolve(true),
       account: pine.account,
+      asksNothing: () => pine.isInYolo,
       backoff: () => 5,
       gatherTimeoutMs: 3000,
     });
@@ -251,6 +253,29 @@ describe("opening another device of the account", () => {
       ],
     });
   }, 30_000);
+
+  it("lets it in without asking while a conversation is in YOLO", async () => {
+    const desk = await Pine.start("Desk", "ann", true);
+    const laptop = await Pine.start("Laptop", "ann");
+    desk.isInYolo = true;
+    const { link, states } = open(laptop, await desk.id());
+    expect(await reaches(link, "connected")).toBe(true);
+    expect(states.map(({ state }) => state)).not.toContain("confirming");
+    expect(desk.host.requests.list()).toEqual([]);
+    expect(desk.store.devices()).toMatchObject([{ name: "Laptop" }]);
+  });
+
+  it("still answers no other account in YOLO", async () => {
+    const desk = await Pine.start("Desk", "ann", true);
+    const other = await Pine.start("Other", "bob");
+    desk.isInYolo = true;
+    const { heard, offer } = await stranger(desk);
+    await offer(await other.store.hostIdentity());
+    await offer(await generateIdentity());
+    await settled();
+    expect(heard).toEqual([]);
+    expect(desk.store.devices()).toEqual([]);
+  });
 
   it("asks nobody the second time", async () => {
     const desk = await Pine.start("Desk", "ann", true);

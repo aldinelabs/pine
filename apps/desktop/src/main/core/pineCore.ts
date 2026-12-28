@@ -632,6 +632,7 @@ export class PineCore {
       pageOrigin: process.env.PINE_RC_PAGE_ORIGIN || DEFAULT_PAGE_ORIGIN,
       hostName,
       ...(this.accountDevices ? { account: this.accountDevices } : {}),
+      asksNothing: () => this.runtimes.hasLiveSessionIn("YOLO"),
       onRequests: () => {
         const requests = this.remote.requests.list();
         host.deviceLinkRequestsChanged?.(requests);

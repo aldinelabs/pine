@@ -299,8 +299,9 @@ device's name; it needs Remote control via Aldine and Browser access turned on
 there, no QR code. The first time, both screens show the same six digits: the
 window says "Allow it on the other device", and the other Pine asks "Allow
 “{name}” to use this Pine?" with "Allow" and "Don't allow", in its windows and
-in browsers connected to it, for two minutes. The approval mode, YOLO included,
-has no bearing on this question, as it is not about what an agent does. A
+in browsers connected to it, for two minutes. While a conversation that is
+open on the other Pine is in YOLO, it does not ask: the device is allowed at
+once, without digits. A
 headless server is answered there with `pine-server remote allow` and the six
 digits. It asks about one device at a time; another one meanwhile, or a sixth
 try within ten minutes, is told that the device is busy. Later openings do not

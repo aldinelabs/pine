@@ -1380,6 +1380,8 @@ describe("ProjectRuntimeRegistry", () => {
       expect(registry.approvalModeOfLiveSession(sessionSummary.id)).toBe(
         "let-me-review",
       );
+      expect(registry.hasLiveSessionIn("let-me-review")).toBe(true);
+      expect(registry.hasLiveSessionIn("YOLO")).toBe(false);
     } finally {
       await registry.dispose(1);
     }
