@@ -387,7 +387,6 @@ export type SelectModelRequest = PineModelSelection & {
   /** Project that owns `sessionId`; required to resume it when not live. */
   projectId?: string;
 };
-/** `null` clears the default, so new sessions start on the last model picked. */
 /**
  * The models picked for each kind of work, as saved. Without a pick, Pine
  * chooses by itself, and restoring one that is absent goes back to that.
@@ -402,6 +401,7 @@ export interface PineModelPicks {
   autoApproval?: PineAutoApprovalSettings;
 }
 
+/** `null` clears the default, so new sessions start on the last model picked. */
 export interface SelectDefaultModelRequest {
   selection: PineDefaultModelSelection | null;
 }
