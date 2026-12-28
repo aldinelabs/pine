@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { AccountLinkOptions } from "../accountDevices";
+import type { AccessToken, AccountLinkOptions } from "../accountDevices";
 import type { LinkOptions } from "../link";
 import type { StoredHost } from "../store";
 import type { View } from "../view";
@@ -48,7 +48,10 @@ vi.mock("../link", () => ({
 vi.mock("../accountDevices", () => ({
   ACCOUNT_ORIGIN: "https://account.aldine.cn",
   DirectoryError: class extends Error {
-    constructor(readonly reason: string) {
+    constructor(
+      readonly reason: string,
+      readonly code?: string,
+    ) {
       super(reason);
     }
   },
@@ -65,7 +68,6 @@ vi.mock("@pine/rc-protocol", async (original) => ({
   readPairingUrl: mocks.readPairingUrl,
 }));
 
-const DAY = 24 * 60 * 60_000;
 const hostNamed = (id: string): StoredHost => ({
   id,
   name: id,
@@ -89,10 +91,14 @@ let frames: Array<{
   contentWindow: { postMessage: ReturnType<typeof vi.fn> };
   remove: () => void;
 }>;
-let tabs: { onmessage?: () => void; postMessage: ReturnType<typeof vi.fn> };
+let tabs: {
+  onmessage?: (event: { data: string | null }) => void;
+  postMessage: ReturnType<typeof vi.fn>;
+};
 let assign: ReturnType<typeof vi.fn>;
 let tokenAnswer: () => Response | Promise<Response>;
 let tokenRequests: URLSearchParams[];
+let revoked: Array<string | null>;
 
 beforeEach(() => {
   mocks.connect.mockImplementation(async (options: LinkOptions) => ({
@@ -124,6 +130,7 @@ async function visit(address = "/"): Promise<() => View> {
   listeners = new Map();
   frames = [];
   tokenRequests = [];
+  revoked = [];
   assign = vi.fn();
   tabs = { postMessage: vi.fn() };
   const url = new URL(address, "https://rc.test");
@@ -157,6 +164,7 @@ async function visit(address = "/"): Promise<() => View> {
   vi.stubGlobal("history", { replaceState: vi.fn() });
   vi.stubGlobal("navigator", {
     userAgent: "iPhone",
+    locks: { request: (_: string, work: () => unknown) => work() },
     serviceWorker: {
       ready: Promise.resolve({ active: { postMessage: vi.fn() } }),
       register: vi.fn(),
@@ -182,7 +190,12 @@ async function visit(address = "/"): Promise<() => View> {
         issuer: ISSUER,
         authorization_endpoint: `${ISSUER}/oauth2/authorize`,
         token_endpoint: `${ISSUER}/oauth2/token`,
+        revocation_endpoint: `${ISSUER}/oauth2/revoke`,
       });
+    if (target === `${ISSUER}/oauth2/revoke`) {
+      revoked.push((init.body as URLSearchParams).get("token"));
+      return new Response();
+    }
     if (target !== `${ISSUER}/oauth2/token`) throw new Error(target);
     tokenRequests.push(init.body as URLSearchParams);
     return tokenAnswer();
@@ -192,8 +205,18 @@ async function visit(address = "/"): Promise<() => View> {
   return () => view.value;
 }
 
-function signedIn(sub = "me", signedInAt = Date.now()): void {
-  mocks.records.set("account", { sub, signedInAt });
+function signedIn(): void {
+  mocks.records.set("account", { sub: "me", refreshToken: "kept" });
+}
+
+/** Like the real directory, which asks for a token before each request. */
+async function useToken({ accessToken }: { accessToken: AccessToken }) {
+  await accessToken();
+}
+
+async function directoryError(reason: "signed-out" | "rejected", code: string) {
+  const { DirectoryError } = await import("../accountDevices");
+  return new DirectoryError(reason, code);
 }
 
 function message(view: View): string {
@@ -232,6 +255,7 @@ function comeBack(left: URL, sub = "me", expiresIn = 900): string {
   tokenAnswer = () =>
     Response.json({
       access_token: "token",
+      refresh_token: "first",
       expires_in: expiresIn,
       id_token: idToken({
         iss: ISSUER,
@@ -275,7 +299,7 @@ it("signs in with PKCE and lists the devices, paired ones included", async () =>
   expect(left.origin + left.pathname).toBe(`${ISSUER}/oauth2/authorize`);
   expect(Object.fromEntries(left.searchParams)).toMatchObject({
     client_id: "pine-rc",
-    scope: "openid",
+    scope: "openid offline_access",
     resource: ISSUER,
     redirect_uri: "https://rc.test/callback",
     code_challenge_method: "S256",
@@ -294,9 +318,13 @@ it("signs in with PKCE and lists the devices, paired ones included", async () =>
   expect(history.replaceState).toHaveBeenCalledWith(null, "", "/");
   expect(tokenRequests[0]!.get("code_verifier")).toBe(verifier);
   expect(mocks.registerDevice).toHaveBeenCalledWith(
-    expect.objectContaining({ token: "token", sub: "me", name: "iPhone" }),
+    expect.objectContaining({ sub: "me", name: "iPhone", rejoin: true }),
   );
-  // Nothing that was kept has the token in it.
+  expect(mocks.records.get("account")).toEqual({
+    sub: "me",
+    refreshToken: "first",
+  });
+  // Nothing that was kept has the access token in it.
   expect(JSON.stringify([...mocks.records])).not.toContain('"token"');
   expect(mocks.records.has("sign-in")).toBe(false);
 
@@ -391,18 +419,23 @@ it("keeps the scanned code when the sign-in is cancelled", async () => {
   });
 });
 
-it("asks to sign in again once the sign-in is too old", async () => {
-  signedIn("me", Date.now() - 31 * DAY);
+it("asks to sign in again once the account refuses to renew", async () => {
+  signedIn();
   mocks.hosts.set("a", hostNamed("a"));
-  const shown = await visit();
+  mocks.registerDevice.mockImplementation(useToken);
+  tokenAnswer = () =>
+    Response.json({ error: "invalid_grant" }, { status: 400 });
+  let shown = await visit();
   await settled(shown, "signInExpired");
-  expect(mocks.connect).not.toHaveBeenCalled();
+  expect(tabs.postMessage).toHaveBeenCalledWith("signInExpired");
+  shown = await visit();
+  await settled(shown, "signInExpired");
   // Signing in again finds the computer still paired.
   expect(mocks.hosts.has("a")).toBe(true);
 });
 
 it("forgets the computers when another account signs in", async () => {
-  signedIn("someone", Date.now() - 31 * DAY);
+  mocks.records.set("account", { sub: "someone" });
   mocks.hosts.set("a", hostNamed("a"));
   let shown = await visit();
   await settled(shown, "signInExpired");
@@ -414,10 +447,13 @@ it("shows the number to compare and pairs once the computer agrees", async () =>
   let shown = await visit();
   await settled(shown, "signInLead");
   mocks.listDevices.mockResolvedValue([deviceNamed("mac")]);
+  let tell: () => void = () => undefined;
   let agree: () => void = () => undefined;
   mocks.connectDevice.mockImplementation(
     async (options: AccountLinkOptions) => {
-      options.onStage({ stage: "confirming", code: "012345" });
+      options.onStage("waiting");
+      await new Promise<void>((resolve) => (tell = resolve));
+      options.onCode("012345");
       await new Promise<void>((resolve) => (agree = resolve));
       options.onControl({ type: "paired", roomSecret: "cm9vbQ" });
       return { tunnel: { send: vi.fn() }, close: vi.fn() };
@@ -426,6 +462,10 @@ it("shows the number to compare and pairs once the computer agrees", async () =>
   shown = await visit(comeBack(await leaveFor(shown)));
   const list = await listed(shown);
   list.open(list.devices[0]!);
+  // Its place is kept until the number is known.
+  expect(await settled(shown, "connecting")).toMatchObject({ code: null });
+  await vi.waitFor(() => expect(mocks.connectDevice).toHaveBeenCalled());
+  tell();
   expect(await settled(shown, "compareCode")).toMatchObject({
     code: "012345",
     busy: true,
@@ -440,11 +480,11 @@ it("shows the number to compare and pairs once the computer agrees", async () =>
 
 it("gives up waiting for the computer when another is chosen", async () => {
   signedIn();
-  mocks.records.set("devices", [deviceNamed("mac")]);
+  mocks.listDevices.mockResolvedValue([deviceNamed("mac")]);
   let signal: AbortSignal | undefined;
   mocks.connectDevice.mockImplementation((options: AccountLinkOptions) => {
     signal = options.signal;
-    options.onStage({ stage: "confirming", code: "012345" });
+    options.onCode("012345");
     return new Promise(() => undefined);
   });
   const shown = await visit();
@@ -458,7 +498,7 @@ it("gives up waiting for the computer when another is chosen", async () => {
 it("asks a computer anew that no longer knows this browser", async () => {
   signedIn();
   mocks.hosts.set("mac", hostNamed("mac"));
-  mocks.records.set("devices", [deviceNamed("mac")]);
+  mocks.listDevices.mockResolvedValue([deviceNamed("mac")]);
   const { LinkError } = await import("../link");
   mocks.connect.mockRejectedValue(new LinkError("offline"));
   mocks.connectDevice.mockRejectedValue(new LinkError("declined"));
@@ -487,8 +527,9 @@ it("signs out here and in the other tabs", async () => {
   shown = await visit(comeBack(await leaveFor(shown)));
   (await listed(shown)).signOut();
   await settled(shown, "signInLead");
-  expect(mocks.removeDevice).toHaveBeenCalledWith("token", "Bw");
-  expect(tabs.postMessage).toHaveBeenCalledWith("signed-out");
+  expect(mocks.removeDevice).toHaveBeenCalledWith(expect.any(Function), "Bw");
+  expect(revoked).toEqual(["first"]);
+  expect(tabs.postMessage).toHaveBeenCalledWith(null);
   expect(mocks.hosts.size + mocks.records.size).toBe(0);
 });
 
@@ -497,28 +538,63 @@ it("disconnects when another tab signs out", async () => {
   mocks.hosts.set("a", hostNamed("a"));
   const shown = await visit();
   await settled(shown, "pine");
-  tabs.onmessage!();
+  tabs.onmessage!({ data: null });
   await settled(shown, "signInLead");
   const link = await mocks.connect.mock.results[0]!.value;
   expect(link.close).toHaveBeenCalledOnce();
   expect(frames[0]!.remove).toHaveBeenCalledOnce();
 });
 
-it("has no token left once Pine is shown", async () => {
+it("signs out without a network", async () => {
+  signedIn();
   mocks.hosts.set("a", hostNamed("a"));
-  let shown = await visit();
+  mocks.removeDevice.mockImplementation(async (accessToken: AccessToken) =>
+    useToken({ accessToken }),
+  );
+  tokenAnswer = () => Promise.reject(new TypeError("offline"));
+  const shown = await visit("/#computers");
+  (await listed(shown)).signOut();
   await settled(shown, "signInLead");
-  shown = await visit(comeBack(await leaveFor(shown)));
-  const list = await listed(shown);
-  mocks.listDevices.mockClear();
-  list.open(list.devices[0]!);
+  expect(mocks.hosts.size + mocks.records.size).toBe(0);
+});
+
+it("leaves the computer when this browser was removed, and may come back", async () => {
+  signedIn();
+  mocks.hosts.set("a", hostNamed("a"));
+  let refuse: (error: Error) => void = () => undefined;
+  mocks.registerDevice.mockReturnValueOnce(
+    new Promise((_, reject) => (refuse = reject)),
+  );
+  let shown = await visit();
   await settled(shown, "pine");
-  switchComputer();
-  const again = await listed(shown);
-  expect(mocks.listDevices).not.toHaveBeenCalled();
-  // So a fresh list goes by way of Aldine Account.
-  again.refresh();
-  await vi.waitFor(() => expect(assign).toHaveBeenCalled());
+  expect(mocks.registerDevice).toHaveBeenLastCalledWith(
+    expect.objectContaining({ rejoin: false }),
+  );
+  refuse(await directoryError("rejected", "device_removed"));
+  await settled(shown, "deviceRemoved");
+  const link = await mocks.connect.mock.results[0]!.value;
+  expect(link.close).toHaveBeenCalledOnce();
+  expect(revoked).toEqual(["kept"]);
+  expect(tabs.postMessage).toHaveBeenCalledWith("deviceRemoved");
+  expect(mocks.hosts.size + mocks.records.size).toBe(0);
+
+  shown = await visit(comeBack(await leaveFor(shown)));
+  await listed(shown);
+  expect(mocks.registerDevice).toHaveBeenLastCalledWith(
+    expect.objectContaining({ rejoin: true }),
+  );
+});
+
+it("stays connected when the account cannot be asked", async () => {
+  signedIn();
+  mocks.hosts.set("a", hostNamed("a"));
+  mocks.registerDevice.mockImplementation(useToken);
+  tokenAnswer = () => new Response(null, { status: 503 });
+  const shown = await visit();
+  await settled(shown, "pine");
+  await vi.waitFor(() => expect(tokenRequests).toHaveLength(1));
+  expect(message(shown())).toBe("pine");
+  expect(mocks.records.get("account")).toMatchObject({ refreshToken: "kept" });
 });
 
 it("switches between two computers without reconnecting the closed one", async () => {

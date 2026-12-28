@@ -35,14 +35,14 @@ PINE_RC_SIGNALING=http://localhost:8788 bun run dev
 Set `VITE_ALDINE_ACCOUNT_URL` when building to sign in with a local Aldine
 Account. It has to know the client `pine-rc` with the redirect address
 `http://localhost:5180/callback`, and allow that origin (CORS) for
-`/oauth2/token` and `/api/devices`.
+`/oauth2/token`, `/oauth2/revoke` and `/api/devices`.
 
 ## Signing in
 
 `src/account/` signs in, remembers who did, and loads the list;
 `src/accountDevices.ts` is the only file that talks to the device directory
-and connects to computers of the account. What is kept where, and why the
-token never is, is in
+and connects to computers of the account. What is kept where, and how
+tabs share one refresh token, is in
 [远程控制](../../docs/architecture/remote-control.md#网页的登录).
 
 ## Interface

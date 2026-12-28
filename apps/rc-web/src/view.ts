@@ -21,8 +21,8 @@ export interface StatusView {
   /** Above the message, where the message alone would not say what this is. */
   title?: MessageKey;
   message: Message;
-  /** Six digits to compare with the ones on the other device. */
-  code?: string;
+  /** Six digits to compare with the other device; null until they are known. */
+  code?: string | null;
   /** Still working, rather than waiting for the person. */
   busy: boolean;
   actions: ViewAction[];

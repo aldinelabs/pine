@@ -4,7 +4,8 @@ import { deleteRecord, readRecord, writeRecord } from "../store";
 
 /**
  * Signs in with Aldine Account: OAuth authorization code with PKCE, as the
- * public client `pine-rc`, which learns only which account it is.
+ * public client `pine-rc`, which learns only which account it is, and stays
+ * signed in with a refresh token.
  */
 
 const CLIENT_ID = "pine-rc";
@@ -17,6 +18,8 @@ export type SignInFailure =
   | "cancelled"
   /** Aldine Account did not answer. */
   | "network"
+  /** The refresh token no longer counts. */
+  | "refused"
   | "failed";
 
 export class SignInError extends Error {
@@ -30,9 +33,15 @@ export interface AccountToken {
   expiresAt: number;
 }
 
+export interface Tokens {
+  access: AccountToken;
+  /** Good for one use, which gives the next one. */
+  refreshToken: string;
+}
+
 export interface SignedIn {
   sub: string;
-  token: AccountToken;
+  tokens: Tokens;
 }
 
 /** Kept while the browser is at Aldine Account, and read once. */
@@ -48,6 +57,8 @@ interface Attempt {
 interface Endpoints {
   authorize: string;
   token: string;
+  /** Not needed to sign in, so its absence is not a failure. */
+  revoke?: string;
 }
 
 const random = () => toBase64Url(randomBytes(32));
@@ -90,6 +101,9 @@ async function endpoints(): Promise<Endpoints> {
   return {
     authorize: own(metadata.authorization_endpoint),
     token: own(metadata.token_endpoint),
+    ...(metadata.revocation_endpoint
+      ? { revoke: own(metadata.revocation_endpoint) }
+      : {}),
   };
 }
 
@@ -113,7 +127,7 @@ export async function beginSignIn(pairing?: string): Promise<string> {
     response_type: "code",
     client_id: CLIENT_ID,
     redirect_uri: redirectUri(),
-    scope: "openid",
+    scope: "openid offline_access",
     // The directory accepts only tokens made for it.
     resource: ACCOUNT_ORIGIN,
     state: attempt.state,
@@ -150,28 +164,83 @@ export async function finishSignIn(
     throw new SignInError("cancelled");
   const code = query.get("code");
   if (!code) throw new SignInError("failed");
+  const { answer, tokens } = await askForTokens({
+    grant_type: "authorization_code",
+    redirect_uri: redirectUri(),
+    code,
+    code_verifier: attempt.verifier,
+  });
+  return { sub: readSubject(answer.id_token, attempt.nonce), tokens };
+}
+
+async function askForTokens(
+  grant: Record<string, string>,
+): Promise<{ answer: Record<string, unknown>; tokens: Tokens }> {
   const { token } = await endpoints();
   const askedAt = Date.now();
-  const answer = await json(
-    await request(token, {
+  const ask = () =>
+    request(token, {
       method: "POST",
       body: new URLSearchParams({
-        grant_type: "authorization_code",
         client_id: CLIENT_ID,
-        redirect_uri: redirectUri(),
         resource: ACCOUNT_ORIGIN,
-        code,
-        code_verifier: attempt.verifier,
+        ...grant,
       }),
-    }),
-  );
-  const { access_token: value, expires_in: seconds } = answer;
-  if (typeof value !== "string" || typeof seconds !== "number")
+    });
+  // When only the answer got lost, the refresh token is spent. Asking again
+  // within 30 seconds still gives the next one; later ends the sign-in.
+  const response = await ask().catch((error: unknown) => {
+    if (grant.grant_type === "refresh_token") return ask();
+    throw error;
+  });
+  if (response.status === 400) {
+    const body = (await response.json().catch(() => undefined)) as
+      { error?: unknown } | undefined;
+    throw new SignInError(
+      body?.error === "invalid_grant" ? "refused" : "failed",
+    );
+  }
+  const answer = await json(response);
+  const {
+    access_token: value,
+    expires_in: seconds,
+    refresh_token: refreshToken,
+  } = answer;
+  if (
+    typeof value !== "string" ||
+    typeof seconds !== "number" ||
+    typeof refreshToken !== "string"
+  )
     throw new SignInError("failed");
   return {
-    sub: readSubject(answer.id_token, attempt.nonce),
-    token: { value, expiresAt: askedAt + seconds * 1000 },
+    answer,
+    tokens: {
+      access: { value, expiresAt: askedAt + seconds * 1000 },
+      refreshToken,
+    },
   };
+}
+
+/** Only one at a time in the whole browser; see `session.ts`. */
+export async function refreshTokens(refreshToken: string): Promise<Tokens> {
+  const { tokens } = await askForTokens({
+    grant_type: "refresh_token",
+    refresh_token: refreshToken,
+  });
+  return tokens;
+}
+
+export async function revoke(refreshToken: string): Promise<void> {
+  const address = (await endpoints()).revoke;
+  if (!address) return;
+  await request(address, {
+    method: "POST",
+    body: new URLSearchParams({
+      client_id: CLIENT_ID,
+      token: refreshToken,
+      token_type_hint: "refresh_token",
+    }),
+  });
 }
 
 /**

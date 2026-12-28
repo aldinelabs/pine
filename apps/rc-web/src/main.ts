@@ -5,13 +5,14 @@ import {
   toBase64Url,
   type Identity,
 } from "@pine/rc-protocol";
-import { loadDevices, type ListedDevice } from "./account/devices";
+import { endOf, loadDevices, type ListedDevice } from "./account/devices";
 import {
+  accessToken,
   accountState,
   adopt,
-  currentToken,
   dropToken,
   endSession,
+  expire,
 } from "./account/session";
 import {
   CALLBACK_PATH,
@@ -25,7 +26,6 @@ import {
   registerDevice,
   removeDevice,
   type AccountDevice,
-  type AccountLinkStage,
 } from "./accountDevices";
 import { serveRequest } from "./bridge";
 import {
@@ -132,8 +132,6 @@ function deviceName(): string {
 }
 
 function showPine(): void {
-  // From here on the computer's own page runs in this origin.
-  dropToken();
   view.value = { kind: "pine" };
   if (frame && frame.dataset.host === host?.id) return;
   frame?.remove();
@@ -266,18 +264,6 @@ async function finishPairing(
   );
 }
 
-function showDeviceStage(stage: AccountLinkStage, name: string): void {
-  if (stage.stage !== "confirming")
-    return status(stageMessage(stage.stage, name, false), chooseAnother);
-  view.value = {
-    kind: "status",
-    message: { key: "compareCode", values: { name } },
-    code: stage.code,
-    busy: true,
-    actions: [chooseAnother],
-  };
-}
-
 /** Connects to a computer of the account that does not know this browser. */
 async function openDevice(device: AccountDevice): Promise<void> {
   const mine = ++attempt;
@@ -288,7 +274,23 @@ async function openDevice(device: AccountDevice): Promise<void> {
   const controller = new AbortController();
   waiting = controller;
   const agreement = awaitPaired();
-  status({ key: "connecting", values: { name } }, chooseAnother);
+  let code: string | null = null;
+  const showStage = (stage: LinkStage) => {
+    if (mine !== attempt) return;
+    const hasAgreed = stage === "connecting";
+    view.value = {
+      kind: "status",
+      message:
+        code && !hasAgreed
+          ? { key: "compareCode", values: { name } }
+          : stageMessage(stage, name, false),
+      // Its place is kept from the start, as the number comes later.
+      ...(hasAgreed ? {} : { code }),
+      busy: true,
+      actions: [chooseAnother],
+    };
+  };
+  showStage("signaling");
   let next: Link | undefined;
   try {
     next = await connectDevice({
@@ -297,8 +299,10 @@ async function openDevice(device: AccountDevice): Promise<void> {
       signal: controller.signal,
       onControl: agreement.onControl,
       onClose: () => next && lost(next),
-      onStage: (stage) => {
-        if (mine === attempt) showDeviceStage(stage, name);
+      onStage: showStage,
+      onCode: (shown) => {
+        code = shown;
+        showStage("waiting");
       },
     });
     await finishPairing(next, await agreement.message(), mine, {
@@ -379,7 +383,8 @@ function releaseConnection(preserveFrame = false): void {
   }
 }
 
-async function showList(): Promise<void> {
+/** `rejoin` right after signing in, which lets a removed browser back in. */
+async function showList(rejoin = false): Promise<void> {
   const mine = ++attempt;
   releaseConnection();
   const current = await accountState();
@@ -397,38 +402,72 @@ async function showList(): Promise<void> {
       open: ({ host: paired, device }) =>
         void (paired ? open(paired, device) : device && openDevice(device)),
       forget,
-      refresh: refreshDevices,
+      refresh: () => void showList(),
       signOut: () => void signOut(),
     });
-  const { devices, problem } = await loadDevices({
-    sub: current.account.sub,
-    identity,
-    name: deviceName(),
-    onRows: (loadingRows) => {
-      if (mine === attempt) show({ devices: [], loadingRows });
-    },
-  });
+  let loaded;
+  try {
+    loaded = await loadDevices({
+      sub: current.account.sub,
+      identity,
+      name: deviceName(),
+      rejoin,
+      onRows: (loadingRows) => {
+        if (mine === attempt) show({ devices: [], loadingRows });
+      },
+    });
+  } catch (error) {
+    if (await accountEnded(error)) return;
+    throw error;
+  }
   if (mine !== attempt) return;
+  const { devices, problem } = loaded;
   show({
     devices,
     ...(problem
       ? {
           problem: {
             message: { key: problem },
-            action: {
-              label: problem === "signInExpired" ? "cloudSignIn" : "retry",
-              run: refreshDevices,
-            },
+            action: { label: "retry", run: () => void showList(rejoin) },
           },
         }
       : {}),
   });
 }
 
-/** Asking the account needs a token, and a new one means going there. */
-function refreshDevices(): void {
-  if (currentToken()) void showList();
-  else void signIn(() => void showList());
+/** Leaves the computer and says why, when the account ended this sign-in. */
+async function accountEnded(error: unknown): Promise<boolean> {
+  const reason = endOf(error);
+  if (!reason) return false;
+  attempt += 1;
+  releaseConnection();
+  status({ key: "signingOut" });
+  if (reason === "deviceRemoved") await endSession();
+  else await expire();
+  tabs.postMessage(reason);
+  showSignIn(reason);
+  return true;
+}
+
+/**
+ * Tells the account that this browser is still here, and learns whether it
+ * may be. Connecting does not wait for it.
+ */
+async function checkIn(rejoin = false): Promise<void> {
+  const current = await accountState();
+  if (current.state !== "signed-in") return;
+  try {
+    await registerDevice({
+      accessToken,
+      sub: current.account.sub,
+      identity,
+      name: deviceName(),
+      rejoin,
+    });
+  } catch (error) {
+    // Anything else can wait for the next time.
+    await accountEnded(error);
+  }
 }
 
 function showSignIn(message?: MessageKey, pairing?: string): void {
@@ -484,8 +523,7 @@ async function finish(query: URLSearchParams): Promise<void> {
     await adopt(await finishSignIn(query, begun));
   } catch (error) {
     const key = signInMessage(error);
-    // Refreshing the list also comes through here, and leaves the person
-    // signed in when it does not work out.
+    // Another tab may have signed in meanwhile.
     if ((await accountState()).state === "signed-in")
       notice(
         { key },
@@ -495,36 +533,22 @@ async function finish(query: URLSearchParams): Promise<void> {
     return;
   }
   identity = await deviceIdentity();
-  if (!begun?.pairing) return showList();
+  if (!begun?.pairing) return showList(true);
   // The computer looks this browser up in the account before it agrees.
-  await registerSelf();
-  await pair(begun.pairing);
-}
-
-async function registerSelf(): Promise<void> {
-  const current = await accountState();
-  const token = currentToken();
-  if (current.state !== "signed-in" || !token) return;
-  await registerDevice({
-    token,
-    sub: current.account.sub,
-    identity,
-    name: deviceName(),
-    // Computers from before accounts do not ask, so pairing goes on anyway.
-  }).catch(() => undefined);
+  // Computers from before accounts do not ask, so a failure does not matter.
+  await checkIn(true);
+  if (await requireAccount(begun.pairing)) await pair(begun.pairing);
 }
 
 async function signOut(): Promise<void> {
   attempt += 1;
   releaseConnection();
   status({ key: "signingOut" });
-  const token = currentToken();
-  if (token)
-    await removeDevice(token, toBase64Url(identity.publicKey)).catch(
-      () => undefined,
-    );
+  await removeDevice(accessToken, toBase64Url(identity.publicKey)).catch(
+    () => undefined,
+  );
   await endSession();
-  tabs.postMessage("signed-out");
+  tabs.postMessage(null);
   showSignIn();
 }
 
@@ -551,12 +575,14 @@ async function boot(): Promise<void> {
   if (pathname === CALLBACK_PATH || hash) history.replaceState(null, "", "/");
   if (
     !("serviceWorker" in navigator) ||
+    !("locks" in navigator) ||
     typeof RTCPeerConnection === "undefined"
   ) {
     notice({ key: "unsupported" });
     return;
   }
-  tabs.onmessage = () => showSignIn();
+  tabs.onmessage = (event: MessageEvent<MessageKey | null>) =>
+    showSignIn(event.data ?? undefined);
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) beforeSignIn?.();
   });
@@ -593,11 +619,15 @@ async function boot(): Promise<void> {
   const pairing = hash.startsWith("#pair=") ? href : undefined;
   if (!(await requireAccount(pairing))) return;
   identity = await deviceIdentity();
-  if (pairing) return pair(pairing);
   if (hash === COMPUTERS_HASH) return showList();
+  if (pairing) {
+    void checkIn();
+    return pair(pairing);
+  }
   const hosts = await listHosts();
-  if (hosts[0]) await open(hosts[0]);
-  else await showList();
+  if (!hosts[0]) return showList();
+  void checkIn();
+  await open(hosts[0]);
 }
 
 followScheme();

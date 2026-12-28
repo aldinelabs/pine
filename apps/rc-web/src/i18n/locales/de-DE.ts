@@ -72,6 +72,12 @@ export default {
   refreshDevices: "Geräte aktualisieren",
   devicesFailed:
     "Die Geräte Ihres Kontos konnten nicht geladen werden. Versuchen Sie es später erneut.",
+  deviceRemoved:
+    "Dieser Browser wurde aus den Geräten Ihres Kontos entfernt und daher abgemeldet. Melden Sie sich erneut an, um ihn zu verwenden.",
+  tooManyDevices:
+    "Ihr Konto hat die maximale Anzahl an Geräten erreicht. Entfernen Sie nicht mehr verwendete Geräte und versuchen Sie es erneut.",
+  clockWrong:
+    "Die Uhrzeit dieses Geräts ist falsch. Korrigieren Sie die Systemzeit und versuchen Sie es erneut.",
 
   cloudTitle: "Pine Cloud",
   cloudEntry: "Funktioniert ohne deinen Computer",

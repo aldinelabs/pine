@@ -68,6 +68,12 @@ export default {
   remoteControlOff: "Remote Control is off",
   refreshDevices: "Refresh devices",
   devicesFailed: "Could not load the devices of your account. Try again later.",
+  deviceRemoved:
+    "This browser was removed from your account's devices, so it was signed out. Sign in again to use it.",
+  tooManyDevices:
+    "Your account has reached its device limit. Remove devices you no longer use, then try again.",
+  clockWrong:
+    "The clock on this device is wrong. Correct the system time, then try again.",
 
   cloudTitle: "Pine Cloud",
   cloudEntry: "Works without your computer",

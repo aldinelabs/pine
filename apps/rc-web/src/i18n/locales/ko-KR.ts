@@ -68,6 +68,12 @@ export default {
   remoteControlOff: "원격 제어가 꺼져 있음",
   refreshDevices: "기기 새로 고침",
   devicesFailed: "계정의 기기를 불러올 수 없습니다. 나중에 다시 시도하세요.",
+  deviceRemoved:
+    "이 브라우저가 계정의 기기에서 제거되어 로그아웃되었습니다. 다시 사용하려면 로그인하세요.",
+  tooManyDevices:
+    "계정의 기기 수가 한도에 도달했습니다. 사용하지 않는 기기를 제거한 후 다시 시도하세요.",
+  clockWrong:
+    "이 기기의 시간이 올바르지 않습니다. 시스템 시간을 맞춘 후 다시 시도하세요.",
 
   cloudTitle: "Pine 클라우드",
   cloudEntry: "컴퓨터를 켜 둘 필요가 없습니다",

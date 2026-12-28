@@ -1,10 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { loadDevices } from "../devices";
+import { endOf, loadDevices } from "../devices";
 import type { AccountDevice } from "../../accountDevices";
 import type { StoredHost } from "../../store";
 
 const mocks = vi.hoisted(() => ({
-  token: undefined as string | undefined,
   hosts: [] as unknown[],
   known: undefined as unknown,
   writeRecord: vi.fn(),
@@ -12,7 +11,7 @@ const mocks = vi.hoisted(() => ({
   registerDevice: vi.fn(),
   isListening: vi.fn(),
 }));
-vi.mock("../session", () => ({ currentToken: () => mocks.token }));
+vi.mock("../session", () => ({ accessToken: vi.fn() }));
 vi.mock("../../store", () => ({
   listHosts: async () => mocks.hosts,
   readRecord: async () => mocks.known,
@@ -20,7 +19,10 @@ vi.mock("../../store", () => ({
 }));
 vi.mock("../../accountDevices", () => ({
   DirectoryError: class extends Error {
-    constructor(readonly reason: string) {
+    constructor(
+      readonly reason: string,
+      readonly code?: string,
+    ) {
       super(reason);
     }
   },
@@ -50,11 +52,11 @@ const load = (onRows = vi.fn()) =>
     sub: "me",
     identity: { publicKey: new Uint8Array([7]), privateKey: {} as CryptoKey },
     name: "iPhone",
+    rejoin: false,
     onRows,
   });
 
 beforeEach(() => {
-  mocks.token = "token";
   mocks.hosts = [];
   mocks.known = undefined;
   mocks.registerDevice.mockResolvedValue(undefined);
@@ -106,30 +108,38 @@ it("does not wait for signaling that never answers", async () => {
   expect((await loading).devices[0]).not.toHaveProperty("isOnline");
 });
 
-it("uses the last known list without a token, and says how long it is", async () => {
-  mocks.token = undefined;
+it("says how long the list is before it is there", async () => {
   mocks.known = [device("mac")];
   mocks.hosts = [paired("mac", 1), paired("old", 1)];
+  mocks.listDevices.mockResolvedValue([device("mac")]);
   const onRows = vi.fn();
-  const { devices, problem } = await load(onRows);
+  await load(onRows);
   expect(onRows).toHaveBeenCalledWith(2);
-  expect(devices).toHaveLength(2);
-  expect(problem).toBeUndefined();
-  expect(mocks.listDevices).not.toHaveBeenCalled();
 });
 
 it.each([
-  ["signed-out", "signInExpired"],
-  ["unreachable", "accountUnreachable"],
-  ["rejected", "devicesFailed"],
-] as const)("explains a directory that is %s", async (reason, problem) => {
+  ["unreachable", undefined, "accountUnreachable"],
+  ["rejected", "device_limit_reached", "tooManyDevices"],
+  ["rejected", "invalid_time", "clockWrong"],
+  ["rejected", "invalid_signature", "devicesFailed"],
+] as const)("explains %s (%s)", async (reason, code, problem) => {
   const { DirectoryError } = await import("../../accountDevices");
   mocks.known = [device("mac")];
-  mocks.listDevices.mockRejectedValue(new DirectoryError(reason));
+  mocks.listDevices.mockRejectedValue(new DirectoryError(reason, code));
   const loaded = await load();
   expect(loaded.problem).toBe(problem);
   expect(loaded.devices).toHaveLength(1);
   expect(mocks.writeRecord).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["signed-out", undefined, "signInExpired"],
+  ["rejected", "device_removed", "deviceRemoved"],
+] as const)("gives up when it is %s (%s)", async (reason, code, end) => {
+  const { DirectoryError } = await import("../../accountDevices");
+  mocks.listDevices.mockResolvedValue([]);
+  mocks.registerDevice.mockRejectedValue(new DirectoryError(reason, code));
+  expect(endOf(await load().catch((error: unknown) => error))).toBe(end);
 });
 
 it("says when this browser could not be added to the account", async () => {

@@ -8,7 +8,7 @@ import {
   type AccountDevice,
 } from "../accountDevices";
 import { listHosts, readRecord, writeRecord, type StoredHost } from "../store";
-import { currentToken } from "./session";
+import { accessToken } from "./session";
 
 /** A computer to connect to: paired with this browser, on the account, or both. */
 export interface ListedDevice {
@@ -22,11 +22,20 @@ export interface ListedDevice {
 }
 
 export type DevicesProblem =
-  "signInExpired" | "accountUnreachable" | "devicesFailed";
+  "accountUnreachable" | "tooManyDevices" | "clockWrong" | "devicesFailed";
 
 export interface LoadedDevices {
   devices: ListedDevice[];
   problem?: DevicesProblem;
+}
+
+/** Why the account lets this browser in no longer, if that is what failed. */
+export function endOf(
+  error: unknown,
+): "signInExpired" | "deviceRemoved" | undefined {
+  if (!(error instanceof DirectoryError)) return undefined;
+  if (error.code === "device_removed") return "deviceRemoved";
+  return error.reason === "signed-out" ? "signInExpired" : undefined;
 }
 
 /** The list waits this long to learn who is online, so rows do not move. */
@@ -34,10 +43,9 @@ const PROBE_MS = 2_500;
 
 function problemOf(error: unknown): DevicesProblem {
   if (!(error instanceof DirectoryError)) return "devicesFailed";
-  if (error.reason === "signed-out") return "signInExpired";
-  return error.reason === "unreachable"
-    ? "accountUnreachable"
-    : "devicesFailed";
+  if (error.reason === "unreachable") return "accountUnreachable";
+  if (error.code === "device_limit_reached") return "tooManyDevices";
+  return error.code === "invalid_time" ? "clockWrong" : "devicesFailed";
 }
 
 /** Pine in the cloud has a page of its own, and browsers host nothing. */
@@ -63,14 +71,16 @@ async function isOnline({
 }
 
 /**
- * The account's computers and the paired ones, those online first. Without a
- * token, and when the account does not answer, its last known list is used.
+ * The account's computers and the paired ones, those online first. When the
+ * account does not answer, its last known list is used. Throws only what
+ * `endOf` knows.
  */
 export async function loadDevices(options: {
   sub: string;
   identity: Identity;
   /** What this browser is called on the account. */
   name: string;
+  rejoin: boolean;
   /** Told how many rows to expect, as soon as that can be guessed. */
   onRows(rows: number): void;
 }): Promise<LoadedDevices> {
@@ -83,24 +93,24 @@ export async function loadDevices(options: {
 
   let computers = known;
   let problem: DevicesProblem | undefined;
-  const token = currentToken();
-  if (token) {
-    const { sub, identity, name } = options;
-    const [listed, registered] = await Promise.allSettled([
-      listDevices(token),
-      registerDevice({ token, sub, identity, name }),
-    ]);
-    if (listed.status === "fulfilled") {
-      const self = toBase64Url(identity.publicKey);
-      computers = listed.value.filter(
-        (device) => isComputer(device) && device.id !== self,
-      );
-      await writeRecord("devices", computers);
-    } else problem = problemOf(listed.reason);
-    // Computers turn away a browser that the account does not know.
-    if (registered.status === "rejected")
-      problem ??= problemOf(registered.reason);
-  }
+  const { sub, identity, name, rejoin } = options;
+  const [listed, registered] = await Promise.allSettled([
+    listDevices(accessToken),
+    registerDevice({ accessToken, sub, identity, name, rejoin }),
+  ]);
+  for (const answer of [registered, listed])
+    if (answer.status === "rejected" && endOf(answer.reason))
+      throw answer.reason;
+  if (listed.status === "fulfilled") {
+    const self = toBase64Url(identity.publicKey);
+    computers = listed.value.filter(
+      (device) => isComputer(device) && device.id !== self,
+    );
+    await writeRecord("devices", computers);
+  } else problem = problemOf(listed.reason);
+  // Computers turn away a browser that the account does not know.
+  if (registered.status === "rejected")
+    problem ??= problemOf(registered.reason);
 
   const rows = new Map<string, ListedDevice>();
   for (const host of hosts)

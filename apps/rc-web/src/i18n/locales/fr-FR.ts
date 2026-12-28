@@ -70,6 +70,12 @@ export default {
   refreshDevices: "Actualiser les appareils",
   devicesFailed:
     "Impossible de charger les appareils de votre compte. Réessayez plus tard.",
+  deviceRemoved:
+    "Ce navigateur a été retiré des appareils de votre compte et a donc été déconnecté. Connectez-vous à nouveau pour l'utiliser.",
+  tooManyDevices:
+    "Votre compte a atteint le nombre maximal d'appareils. Retirez ceux que vous n'utilisez plus, puis réessayez.",
+  clockWrong:
+    "L'heure de cet appareil est incorrecte. Corrigez l'heure du système, puis réessayez.",
 
   cloudTitle: "Pine dans le cloud",
   cloudEntry: "Fonctionne sans votre ordinateur",

@@ -70,6 +70,12 @@ export default {
   refreshDevices: "Actualizar dispositivos",
   devicesFailed:
     "No se pudieron cargar los dispositivos de tu cuenta. Inténtalo de nuevo más tarde.",
+  deviceRemoved:
+    "Este navegador se quitó de los dispositivos de tu cuenta, por lo que se cerró la sesión. Vuelve a iniciar sesión para usarlo.",
+  tooManyDevices:
+    "Tu cuenta ha alcanzado el límite de dispositivos. Quita los que ya no uses e inténtalo de nuevo.",
+  clockWrong:
+    "La hora de este dispositivo no es correcta. Corrige la hora del sistema e inténtalo de nuevo.",
 
   cloudTitle: "Pine en la nube",
   cloudEntry: "Funciona sin tu ordenador",

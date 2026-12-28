@@ -61,6 +61,11 @@ export default {
   remoteControlOff: "未開啟遠端控制",
   refreshDevices: "重新整理裝置",
   devicesFailed: "無法載入帳戶中的裝置，請稍後重試。",
+  deviceRemoved:
+    "這個瀏覽器已從帳戶的裝置中移除，因此已登出。重新登入即可再次使用。",
+  tooManyDevices:
+    "帳戶的裝置已達上限。請在其他裝置上移除不用的裝置，然後重試。",
+  clockWrong: "這台裝置的時間不正確。請校正系統時間後重試。",
 
   cloudTitle: "Pine 雲端",
   cloudEntry: "不需要開著電腦",

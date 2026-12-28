@@ -59,6 +59,11 @@ export default {
   remoteControlOff: "没有开启远程控制",
   refreshDevices: "刷新设备",
   devicesFailed: "无法加载账户中的设备，请稍后重试。",
+  deviceRemoved:
+    "这个浏览器已从账户的设备中移除，因此退出了登录。重新登录即可再次使用。",
+  tooManyDevices:
+    "账户的设备已达到上限。请在其他设备上移除不用的设备，然后重试。",
+  clockWrong: "这台设备的时间不准确。请校准系统时间后重试。",
 
   cloudTitle: "Pine 云端",
   cloudEntry: "不需要开着电脑",

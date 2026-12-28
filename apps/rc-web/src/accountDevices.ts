@@ -1,5 +1,5 @@
 import { SignalingRoom, type Identity } from "@pine/rc-protocol";
-import { LinkError, type Link } from "./link";
+import { LinkError, type Link, type LinkStage } from "./link";
 
 /**
  * The one place where this page meets the account's device directory and the
@@ -30,44 +30,58 @@ export interface AccountDevice {
 export type DirectoryFailure = "signed-out" | "rejected" | "unreachable";
 
 export class DirectoryError extends Error {
-  constructor(readonly reason: DirectoryFailure) {
-    super(reason);
+  constructor(
+    readonly reason: DirectoryFailure,
+    /** The directory's own word for it, when it gave one. */
+    readonly code?: string,
+  ) {
+    super(code ?? reason);
   }
 }
 
-export type AccountLinkStage =
-  | { stage: "signaling" | "waiting" | "connecting" }
-  /** Someone has to agree on the other device; both show this number. */
-  | { stage: "confirming"; code: string };
+/** A token for the directory. `rejected` is one that it just refused. */
+export type AccessToken = (rejected?: string) => Promise<string>;
 
 export interface AccountLinkOptions {
   device: AccountDevice & Required<Pick<AccountDevice, "host">>;
   identity: Identity;
-  onStage(stage: AccountLinkStage): void;
+  onStage(stage: LinkStage): void;
+  /**
+   * Someone has to agree on the other device, and both show this number. It
+   * comes from the handshake, some time after the connection began.
+   */
+  onCode(code: string): void;
   onControl(message: Record<string, unknown>): void;
   onClose(): void;
   signal: AbortSignal;
 }
 
 /** Every method may throw a `DirectoryError`. */
-export async function listDevices(token: string): Promise<AccountDevice[]> {
-  void token;
+export async function listDevices(
+  accessToken: AccessToken,
+): Promise<AccountDevice[]> {
+  void accessToken;
   throw new DirectoryError("unreachable");
 }
 
 /** Adds this browser to the account, so its computers can recognize it. */
 export async function registerDevice(options: {
-  token: string;
+  accessToken: AccessToken;
   sub: string;
   identity: Identity;
   name: string;
+  /** The person just signed in here, so a removed device may come back. */
+  rejoin: boolean;
 }): Promise<void> {
   void options;
   throw new DirectoryError("unreachable");
 }
 
-export async function removeDevice(token: string, id: string): Promise<void> {
-  void token;
+export async function removeDevice(
+  accessToken: AccessToken,
+  id: string,
+): Promise<void> {
+  void accessToken;
   void id;
   throw new DirectoryError("unreachable");
 }
