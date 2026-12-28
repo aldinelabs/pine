@@ -1,6 +1,7 @@
 import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
+  createAccountRoom,
   exportIdentity,
   fingerprint,
   fromBase64Url,
@@ -17,6 +18,15 @@ export const DEFAULT_SIGNALING_ORIGIN = "https://api.aldine.cn";
 export const DEFAULT_PAGE_ORIGIN = "https://rc.aldine.cn";
 const MAX_DEVICES = 20;
 
+/**
+ * Which account a device was in when it was agreed to. The directory gives a
+ * device that was removed and came back another `createdAt`.
+ */
+const membershipSchema = z.object({
+  userId: z.string().min(1),
+  createdAt: z.number(),
+});
+
 const deviceSchema = z.object({
   /** The device's public key, base64url. It is also the device's id. */
   id: z.string().min(1),
@@ -25,6 +35,18 @@ const deviceSchema = z.object({
   roomSecret: z.string().min(1),
   pairedAt: z.number(),
   lastSeenAt: z.number().optional(),
+  /** Present when it paired as a device of the account rather than by QR code. */
+  account: membershipSchema.optional(),
+});
+
+/** Another computer that this one may open. */
+const hostSchema = z.object({
+  /** Its public key, base64url. */
+  id: z.string().min(1),
+  name: z.string().max(100),
+  signaling: z.string().min(1),
+  roomSecret: z.string().min(1),
+  userId: z.string().min(1),
 });
 
 const storedSchema = z.object({
@@ -34,10 +56,17 @@ const storedSchema = z.object({
     .object({ publicKey: z.string().min(1), privateKey: z.string().min(1) })
     .optional(),
   devices: z.array(deviceSchema).default([]),
+  /** Where other devices of the account find this one; new each time it is on. */
+  accountRoom: z.string().optional(),
+  /** This device's own entry in the account's directory, as last registered. */
+  membership: membershipSchema.optional(),
+  hosts: z.array(hostSchema).default([]),
 });
 type Stored = z.infer<typeof storedSchema>;
 
 export type PairedDevice = z.infer<typeof deviceSchema>;
+export type LinkedHost = z.infer<typeof hostSchema>;
+export type AccountMembership = z.infer<typeof membershipSchema>;
 
 /**
  * Remote Control's state on this computer: whether it is on, this computer's
@@ -84,7 +113,11 @@ export class RemoteControlStore {
         return this.identity;
       } catch {
         // An unreadable key is replaced; every device must pair again.
-        await this.update((stored) => ({ ...stored, devices: [] }));
+        await this.update((stored) => ({
+          ...stored,
+          devices: [],
+          hosts: [],
+        }));
       }
     }
     const identity = await generateIdentity(true);
@@ -100,7 +133,72 @@ export class RemoteControlStore {
   }
 
   setEnabled(enabled: boolean): Promise<void> {
-    return this.update((stored) => ({ ...stored, enabled }));
+    return this.update((stored) => ({
+      ...stored,
+      enabled,
+      ...(enabled ? {} : { accountRoom: undefined }),
+    }));
+  }
+
+  /** The room for devices of the account that are not paired yet. */
+  async accountRoom(): Promise<string> {
+    if (!this.stored.accountRoom)
+      await this.update((stored) => ({
+        ...stored,
+        accountRoom: stored.accountRoom ?? createAccountRoom(),
+      }));
+    return this.stored.accountRoom!;
+  }
+
+  get membership(): AccountMembership | undefined {
+    return this.stored.membership;
+  }
+
+  setMembership(membership: AccountMembership | undefined): Promise<void> {
+    return this.update((stored) => ({ ...stored, membership }));
+  }
+
+  host(id: string, userId: string): LinkedHost | undefined {
+    return this.stored.hosts.find(
+      (host) => host.id === id && host.userId === userId,
+    );
+  }
+
+  saveHost(host: LinkedHost): Promise<void> {
+    return this.update((stored) => ({
+      ...stored,
+      hosts: [
+        ...stored.hosts.filter(({ id }) => id !== host.id),
+        { ...host, name: host.name.slice(0, 100) },
+      ],
+    }));
+  }
+
+  removeHost(id: string): Promise<void> {
+    return this.update((stored) => ({
+      ...stored,
+      hosts: stored.hosts.filter((host) => host.id !== id),
+    }));
+  }
+
+  /**
+   * Forgets everything that was agreed to within an account, except within
+   * `keep`. Devices paired by QR code stay.
+   */
+  async forgetAccounts(keep?: string): Promise<void> {
+    const { devices, hosts } = this.stored;
+    if (
+      devices.every(({ account }) => !account || account.userId === keep) &&
+      hosts.every(({ userId }) => userId === keep)
+    )
+      return;
+    await this.update((stored) => ({
+      ...stored,
+      devices: stored.devices.filter(
+        ({ account }) => !account || account.userId === keep,
+      ),
+      hosts: stored.hosts.filter(({ userId }) => userId === keep),
+    }));
   }
 
   isKnown(publicKey: Uint8Array): boolean {
@@ -118,12 +216,14 @@ export class RemoteControlStore {
     name: string,
     roomSecret: Uint8Array,
     now: number,
+    account?: AccountMembership,
   ): Promise<PairedDevice> {
     const device: PairedDevice = {
       id: toBase64Url(publicKey),
       name: name.slice(0, 100),
       roomSecret: toBase64Url(roomSecret),
       pairedAt: now,
+      ...(account ? { account } : {}),
     };
     await this.update((stored) => {
       const others = stored.devices.filter((entry) => entry.id !== device.id);

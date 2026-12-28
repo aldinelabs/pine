@@ -2,6 +2,8 @@ import type { PineAgentEvent } from "../../shared/agent";
 import type { PineNetworkProxySettings } from "../../shared/networkProxy";
 import type { AldineAccountStatus } from "../../shared/aldineAccount";
 import type { PineLibraryChange } from "../../shared/projects";
+import type { AccountDevice } from "@pine/account-sync";
+import type { DeviceLinkRequest } from "../../shared/deviceLinks";
 import type { RemoteStatus } from "../../shared/remoteControl";
 import type { LiveContextTarget } from "../../shared/liveContext";
 import type {
@@ -94,6 +96,13 @@ export interface PineHost {
   openExternal?(url: string): Promise<void>;
   /** Someone signed in to or out of Aldine Account, or is about to. */
   aldineAccountChanged?(status: AldineAccountStatus): void;
+  /**
+   * Devices of the account wait for someone to agree to them, or no longer
+   * do. The interfaces that are open ask by themselves.
+   */
+  deviceLinkRequestsChanged?(requests: DeviceLinkRequest[]): void;
+  /** What this Pine runs on, for the account's devices; a desktop if left out. */
+  deviceKind?: AccountDevice["kind"];
   /** Remote Control's pairing, devices or connections changed. */
   remoteControlChanged?(status: RemoteStatus): void;
   /** Sleep, lock and idle signals; automations' system triggers need them. */

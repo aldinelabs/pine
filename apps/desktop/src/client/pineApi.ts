@@ -14,6 +14,15 @@ import {
   SIGN_OUT_ALDINE_ACCOUNT_CHANNEL,
   type AldineAccountStatus,
 } from "../shared/aldineAccount";
+import {
+  ANSWER_DEVICE_LINK_REQUEST_CHANNEL,
+  DEVICE_LINK_REQUESTS_CHANGED_CHANNEL,
+  GET_ACCOUNT_DEVICES_CHANNEL,
+  GET_DEVICE_LINK_REQUESTS_CHANNEL,
+  OPEN_ACCOUNT_DEVICE_CHANNEL,
+  REMOVE_ACCOUNT_DEVICE_CHANNEL,
+  type DeviceLinkRequest,
+} from "../shared/deviceLinks";
 import { GET_OCTAVO_CONTENT_CHANNEL } from "../shared/octavoContent";
 import {
   GET_NETWORK_PROXY_CHANNEL,
@@ -720,6 +729,24 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
         return () =>
           transport.removeListener(ALDINE_ACCOUNT_CHANGED_CHANNEL, handler);
       },
+    },
+    deviceLinks: {
+      requests: () => transport.invoke(GET_DEVICE_LINK_REQUESTS_CHANNEL),
+      answer: (answer) =>
+        transport.invoke(ANSWER_DEVICE_LINK_REQUEST_CHANNEL, answer),
+      onRequestsChanged: (listener) => {
+        const handler = (_event: unknown, requests: DeviceLinkRequest[]) =>
+          listener(requests);
+        transport.on(DEVICE_LINK_REQUESTS_CHANGED_CHANNEL, handler);
+        return () =>
+          transport.removeListener(
+            DEVICE_LINK_REQUESTS_CHANGED_CHANNEL,
+            handler,
+          );
+      },
+      devices: () => transport.invoke(GET_ACCOUNT_DEVICES_CHANNEL),
+      remove: (id) => transport.invoke(REMOVE_ACCOUNT_DEVICE_CHANNEL, id),
+      open: (request) => transport.invoke(OPEN_ACCOUNT_DEVICE_CHANNEL, request),
     },
     lookupModelMetadata: (
       request: LookupModelMetadataRequest,

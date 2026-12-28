@@ -37,6 +37,10 @@ import {
   GET_ALDINE_ACCOUNT_USAGE_CHANNEL,
   GET_ALDINE_ACCOUNT_USAGE_HISTORY_CHANNEL,
 } from "../shared/aldineAccount";
+import {
+  ANSWER_DEVICE_LINK_REQUEST_CHANNEL,
+  GET_DEVICE_LINK_REQUESTS_CHANNEL,
+} from "../shared/deviceLinks";
 import { GET_OCTAVO_CONTENT_CHANNEL } from "../shared/octavoContent";
 import { GET_APP_VERSION_CHANNEL } from "../shared/window";
 import {
@@ -241,6 +245,9 @@ export function createWebChannels(
     [GET_ALDINE_ACCOUNT_USAGE_CHANNEL, query("none")],
     [GET_ALDINE_ACCOUNT_USAGE_HISTORY_CHANNEL, query("none")],
     [GET_OCTAVO_CONTENT_CHANNEL, query("none")],
+    // Agreeing to a device of the same account, nothing else about devices.
+    [GET_DEVICE_LINK_REQUESTS_CHANNEL, query("none")],
+    [ANSWER_DEVICE_LINK_REQUEST_CHANNEL, command("none")],
     [models.LOOKUP_MODEL_METADATA_CHANNEL, query("none")],
     [models.SELECT_MODEL_CHANNEL, command("optional-session")],
     [models.GET_MODEL_PICKS_CHANNEL, query("none")],

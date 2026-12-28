@@ -1,4 +1,5 @@
 import {
+  FALLBACK_ICE,
   GATHER_MAX_MS,
   ReplayGuard,
   SignalingRoom,
@@ -9,12 +10,14 @@ import {
   encodeFrame,
   fingerprint,
   fromBase64Url,
+  matchCode,
   pairingUrl,
   randomBytes,
   toBase64Url,
+  toDeviceId,
   verifyOffer,
+  type AccountDevice,
   type Fetch,
-  type IceServer,
   type OfferEnvelope,
   type OfferResult,
 } from "@pine/rc-protocol";
@@ -28,16 +31,20 @@ import {
   type PeerFactory,
   type PeerHandle,
 } from "./peer";
-import type { RemoteControlStore } from "./rcStore";
+import type { AccountDevices } from "./accountDevices";
+import { LinkRequests } from "./linkRequests";
+import type { AccountMembership, RemoteControlStore } from "./rcStore";
 import { Tunnel } from "./tunnel";
 
-/** Used when the signaling service has no relay to offer. */
-const FALLBACK_ICE: IceServer[] = [{ urls: ["stun:stun.cloudflare.com:3478"] }];
 const CONNECT_TIMEOUT_MS = 30_000;
 /** Written by the page's build, `apps/rc-web/vite.config.ts`. */
 const PAGE_VERSION_PATH = "/version.json";
 const VERSION_CHECK_INTERVAL_MS = 30 * 60_000;
 const VERSION_CHECK_TIMEOUT_MS = 10_000;
+/** How soon a device taken out of the account loses its connection. */
+const MEMBER_CHECK_INTERVAL_MS = 5 * 60_000;
+/** A device that connects waits no longer than this for the directory. */
+const MEMBER_CHECK_TIMEOUT_MS = 4_000;
 /** Until the device sends its own name. */
 const DEFAULT_DEVICE_NAME = "Device";
 
@@ -62,6 +69,10 @@ export interface RemoteHostOptions {
    * Control needs no account: nothing is asked for.
    */
   signedIn?: () => boolean;
+  /** The account's other devices, which may ask to connect without a code. */
+  account?: AccountDevices;
+  /** Devices of the account wait for an answer, or none does any more. */
+  onRequests?(): void;
   /** This Pine's version. */
   version: string;
   /**
@@ -78,6 +89,8 @@ export interface RemoteHostOptions {
   backoff?: (attempt: number) => number;
   gatherTimeoutMs?: number;
   connectTimeoutMs?: number;
+  confirmTimeoutMs?: number;
+  memberCheckIntervalMs?: number;
 }
 
 interface Pairing {
@@ -98,7 +111,19 @@ interface Connection {
   closed: boolean;
 }
 
-type RoomKind = { kind: "pairing" } | { kind: "device"; deviceId: string };
+type RoomKind =
+  | { kind: "pairing" }
+  | { kind: "device"; deviceId: string }
+  /** Where devices of the account that are not paired yet ask. */
+  | { kind: "account" };
+
+/** A device whose offer is being answered. */
+interface Caller {
+  id: string;
+  key: Uint8Array;
+  /** Set when it gets a new room secret, and is saved, once connected. */
+  pairing?: { name: string; account?: AccountMembership };
+}
 
 /**
  * Lets paired devices reach this computer's local web server without port
@@ -117,8 +142,17 @@ export class RemoteHost {
   private hostFingerprintCache: string | undefined;
   private outdated: RemoteStatus["outdated"];
   private versionTimer: ReturnType<typeof setInterval> | undefined;
+  private memberTimer: ReturnType<typeof setInterval> | undefined;
+  private accountRoom: { id: string; room: SignalingRoom } | undefined;
+  /** Devices of the account that wait for someone to agree. */
+  readonly requests: LinkRequests;
 
-  constructor(private readonly options: RemoteHostOptions) {}
+  constructor(private readonly options: RemoteHostOptions) {
+    this.requests = new LinkRequests({
+      onChange: () => options.onRequests?.(),
+      timeoutMs: options.confirmTimeoutMs,
+    });
+  }
 
   private now(): number {
     return (this.options.now ?? Date.now)();
@@ -143,12 +177,61 @@ export class RemoteHost {
    * outdated Pine does: it stays on and paired, and signing in resumes it.
    */
   accountChanged(): void {
+    void this.followAccount().catch((error: unknown) =>
+      console.error("Remote Control did not follow the account.", error),
+    );
     if (!this.options.signedIn) return;
     if (this.needsAccount) {
       this.cancelPairing();
       this.dropAll();
     }
     this.changed();
+  }
+
+  /**
+   * What was agreed to within an account ends with it; signing in again, even
+   * to the same one, asks anew.
+   */
+  private async followAccount(): Promise<void> {
+    const { account, store } = this.options;
+    if (!account) return;
+    this.requests.cancelAll();
+    await this.forgetAccounts(account.userId);
+    if (!account.userId) await store.setMembership(undefined);
+    await this.syncRooms();
+    account.update();
+  }
+
+  /** Disconnects and forgets the account's devices, except those of `keep`. */
+  private async forgetAccounts(keep?: string): Promise<void> {
+    const { store } = this.options;
+    const before = store.devices();
+    await store.forgetAccounts(keep);
+    const forgotten = before.filter(({ id }) => !store.device(id));
+    for (const { id } of forgotten) this.drop(id);
+    if (forgotten.length > 0) this.changed();
+  }
+
+  /** This device was taken out of the account, so every device asks anew. */
+  async membershipEnded(): Promise<void> {
+    this.requests.cancelAll();
+    await this.forgetAccounts();
+    await this.syncRooms();
+  }
+
+  /** Disconnects devices that are no longer in the account. */
+  async checkMembers(): Promise<void> {
+    const { account, store } = this.options;
+    const userId = account?.userId;
+    if (!account || !userId) return;
+    const members = await account.list();
+    if (account.userId !== userId) return;
+    for (const device of store.devices()) {
+      if (device.account?.userId !== userId) continue;
+      const member = members.find(({ id }) => id === device.id);
+      if (member?.createdAt !== device.account.createdAt)
+        await this.removeDevice(device.id);
+    }
   }
 
   /** Starts listening for paired devices if Remote Control is on. */
@@ -162,6 +245,13 @@ export class RemoteHost {
       VERSION_CHECK_INTERVAL_MS,
     );
     this.versionTimer.unref?.();
+    clearInterval(this.memberTimer);
+    this.memberTimer = setInterval(() => {
+      const { store } = this.options;
+      if ([...this.connections.keys()].some((id) => store.device(id)?.account))
+        void this.checkMembers().catch(() => undefined);
+    }, this.options.memberCheckIntervalMs ?? MEMBER_CHECK_INTERVAL_MS);
+    this.memberTimer.unref?.();
     await this.syncRooms();
   }
 
@@ -220,12 +310,14 @@ export class RemoteHost {
     if (this.needsAccount) throw new Error("Sign in to Aldine Account first.");
     await this.options.store.setEnabled(true);
     await this.start();
+    this.options.account?.update();
     this.changed();
   }
 
   async disable(): Promise<void> {
     await this.options.store.setEnabled(false);
     this.stop();
+    this.options.account?.update();
     this.changed();
   }
 
@@ -233,7 +325,10 @@ export class RemoteHost {
   stop(): void {
     this.stopped = true;
     clearInterval(this.versionTimer);
+    clearInterval(this.memberTimer);
+    this.requests.cancelAll();
     this.cancelPairing();
+    this.closeAccountRoom();
     for (const room of this.deviceRooms.values()) room.stop();
     this.deviceRooms.clear();
     this.dropAll();
@@ -333,9 +428,26 @@ export class RemoteHost {
     this.changed();
   }
 
-  /** Keeps one open room per paired device, and no others. */
+  private closeAccountRoom(): void {
+    this.accountRoom?.room.stop();
+    this.accountRoom = undefined;
+  }
+
+  private async syncAccountRoom(): Promise<void> {
+    const { account, store } = this.options;
+    if (!account?.userId) return this.closeAccountRoom();
+    const id = await store.accountRoom();
+    if (this.stopped || !account.userId || this.accountRoom?.id === id) return;
+    this.closeAccountRoom();
+    const room = this.openRoom(store.signaling, id, { kind: "account" });
+    this.accountRoom = { id, room };
+    room.start();
+  }
+
+  /** Keeps one open room per paired device, the account's, and no others. */
   private async syncRooms(): Promise<void> {
-    if (this.stopped) return;
+    if (this.stopped || !this.options.store.enabled) return;
+    await this.syncAccountRoom();
     const wanted = new Set(this.options.store.devices().map((d) => d.id));
     for (const [id, room] of this.deviceRooms)
       if (!wanted.has(id)) {
@@ -356,6 +468,91 @@ export class RemoteHost {
     }
   }
 
+  /**
+   * Whether a paired device may still connect. One that paired within the
+   * account has to be in it; when the directory cannot tell, what was agreed
+   * to stands, and a late answer still disconnects it.
+   */
+  private async isStillWelcome(id: string): Promise<boolean> {
+    const { store, account } = this.options;
+    const paired = store.device(id);
+    if (!paired?.account) return paired !== undefined;
+    if (account?.userId !== paired.account.userId) return false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([
+      this.checkMembers().catch(() => undefined),
+      new Promise((resolve) => {
+        timer = setTimeout(resolve, MEMBER_CHECK_TIMEOUT_MS);
+      }),
+    ]);
+    clearTimeout(timer);
+    return store.device(id) !== undefined;
+  }
+
+  /** Whether the person agreed to this device before, as it is now. */
+  private isAgreedTo(member: AccountDevice, userId: string): boolean {
+    const paired = this.options.store.device(member.id);
+    if (!paired) return false;
+    const { account } = paired;
+    return (
+      !account ||
+      (account.userId === userId && account.createdAt === member.createdAt)
+    );
+  }
+
+  /**
+   * A device that says it is in the account. Undefined when it is not, or
+   * when it may not connect; then it has been told what it may know.
+   */
+  private async admit(
+    room: SignalingRoom,
+    offer: OfferEnvelope,
+    key: Uint8Array,
+    hostKey: Uint8Array,
+  ): Promise<Caller | undefined> {
+    const { account, store } = this.options;
+    const userId = account?.userId;
+    if (!account || !userId) return undefined;
+    const member = await account.member(toDeviceId(key)).catch(() => undefined);
+    // Not in the account, or that cannot be told: a stranger learns nothing.
+    if (!member || this.stopped || account.userId !== userId) return undefined;
+    if (this.pause || !this.options.web()) {
+      await this.refuse(room, offer, this.pause);
+      return undefined;
+    }
+    const caller: Caller = {
+      id: member.id,
+      key,
+      pairing: {
+        name: member.name || DEFAULT_DEVICE_NAME,
+        account: { userId, createdAt: member.createdAt },
+      },
+    };
+    if (this.isAgreedTo(member, userId)) {
+      // One that paired by QR code stays that way, with the name it has.
+      const { name, account: before } = store.device(member.id)!;
+      return { ...caller, pairing: { name, account: before } };
+    }
+    const answer = this.requests.ask({
+      deviceId: member.id,
+      session: offer.session,
+      name: member.name,
+      kind: member.kind,
+      code: await matchCode(hostKey, key),
+    });
+    await room
+      .send({ type: "confirming", session: offer.session })
+      .catch(() => undefined);
+    const decided = await answer;
+    if (this.stopped || account.userId !== userId || decided === "gone")
+      return undefined;
+    if (decided === "allowed") return caller;
+    await room
+      .send({ type: "declined", session: offer.session })
+      .catch(() => undefined);
+    return undefined;
+  }
+
   private openRoom(
     origin: string,
     room: string,
@@ -372,6 +569,8 @@ export class RemoteHost {
           void this.onOffer(signaling, context, message.offer).catch(
             () => undefined,
           );
+        else if (message.type === "withdrawn" && context.kind === "account")
+          this.requests.withdraw(message.session);
       },
     });
     return signaling;
@@ -397,22 +596,33 @@ export class RemoteHost {
     if (!result.ok) return;
     const offer = raw as OfferEnvelope;
     if (!this.replay.accept(offer.session, now)) return;
-    if ((context.kind === "pairing") !== (result.kind === "pairing")) return;
-    if (
-      context.kind === "device" &&
-      toBase64Url(result.clientKey) !== context.deviceId
-    )
-      return;
-
-    if (this.pause) {
-      await this.refusePaused(room, offer, this.pause);
-      return;
+    // Each kind of offer counts only in the room that is meant for it.
+    const expected = {
+      pairing: "pairing",
+      device: "known",
+      account: "account",
+    };
+    if (result.kind !== expected[context.kind]) return;
+    const deviceId = toDeviceId(result.clientKey);
+    if (context.kind === "device") {
+      if (deviceId !== context.deviceId) return;
+      if (!(await this.isStillWelcome(deviceId)) || this.stopped) return;
     }
+    let caller: Caller = { id: deviceId, key: result.clientKey };
+    if (context.kind === "account") {
+      const admitted = await this.admit(
+        room,
+        offer,
+        result.clientKey,
+        identity.publicKey,
+      );
+      if (!admitted) return;
+      caller = admitted;
+    }
+
     const web = this.options.web();
-    if (!web) {
-      await room
-        .send({ type: "unavailable", session: offer.session })
-        .catch(() => undefined);
+    if (this.pause || !web) {
+      await this.refuse(room, offer, this.pause);
       return;
     }
     if (result.kind === "pairing" && pairing) {
@@ -426,7 +636,7 @@ export class RemoteHost {
         pairing.busy = false;
       }
       if (this.pause) {
-        await this.refusePaused(room, offer, this.pause);
+        await this.refuse(room, offer, this.pause);
         return;
       }
       if (!allowed || this.pairing !== pairing) {
@@ -435,9 +645,9 @@ export class RemoteHost {
           .catch(() => undefined);
         return;
       }
+      caller.pairing = { name: DEFAULT_DEVICE_NAME };
     }
 
-    const deviceId = toBase64Url(result.clientKey);
     this.drop(deviceId);
     const attempt = Symbol(deviceId);
     this.answering.set(deviceId, attempt);
@@ -475,7 +685,7 @@ export class RemoteHost {
       if (state === "closed") this.drop(deviceId, connection);
     });
     peer.onChannel((channel) =>
-      this.attach(deviceId, connection, channel, web, result, now),
+      this.attach(connection, channel, web, caller, now),
     );
     try {
       const sdp = await peer.answer(
@@ -492,24 +702,28 @@ export class RemoteHost {
   }
 
   /** Pages that do not know the reason still show that they cannot connect. */
-  private async refusePaused(
+  private async refuse(
     room: SignalingRoom,
     offer: OfferEnvelope,
-    reason: NonNullable<RemoteHost["pause"]>,
+    reason?: RemoteHost["pause"],
   ): Promise<void> {
     await room
-      .send({ type: "unavailable", session: offer.session, reason })
+      .send({
+        type: "unavailable",
+        session: offer.session,
+        ...(reason ? { reason } : {}),
+      })
       .catch(() => undefined);
   }
 
   private attach(
-    deviceId: string,
     connection: Connection,
     channel: ChannelHandle,
     web: NonNullable<ReturnType<RemoteHostOptions["web"]>>,
-    result: Extract<OfferResult, { ok: true }>,
+    caller: Caller,
     now: number,
   ): void {
+    const deviceId = caller.id;
     if (connection.channel || connection.closed) {
       channel.close();
       return;
@@ -526,7 +740,7 @@ export class RemoteHost {
       if (started) return;
       started = true;
       clearTimeout(connection.timer);
-      void this.opened(deviceId, connection, channel, result, now);
+      void this.opened(connection, channel, caller, now);
     };
     channel.onOpen(start);
     if (channel.isOpen()) start();
@@ -558,14 +772,13 @@ export class RemoteHost {
 
   /** A new device is paired only once the channel is up and it has its secret. */
   private async opened(
-    deviceId: string,
     connection: Connection,
     channel: ChannelHandle,
-    result: Extract<OfferResult, { ok: true }>,
+    { id: deviceId, key, pairing }: Caller,
     now: number,
   ): Promise<void> {
     try {
-      if (result.kind === "pairing") {
+      if (pairing) {
         const roomSecret = randomBytes(32);
         channel.send(
           encodeFrame({
@@ -581,12 +794,16 @@ export class RemoteHost {
           }),
         );
         await this.options.store.addDevice(
-          result.clientKey,
-          DEFAULT_DEVICE_NAME,
+          key,
+          pairing.name,
           roomSecret,
           now,
+          pairing.account,
         );
-        this.cancelPairing();
+        if (!pairing.account) this.cancelPairing();
+        // Its former room, if it had one, went with the former secret.
+        this.deviceRooms.get(deviceId)?.stop();
+        this.deviceRooms.delete(deviceId);
         await this.syncRooms();
       } else {
         await this.options.store.touch(deviceId, this.now());

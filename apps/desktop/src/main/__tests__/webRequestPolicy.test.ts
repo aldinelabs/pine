@@ -1,4 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
+import {
+  ANSWER_DEVICE_LINK_REQUEST_CHANNEL,
+  GET_ACCOUNT_DEVICES_CHANNEL,
+  GET_DEVICE_LINK_REQUESTS_CHANNEL,
+  OPEN_ACCOUNT_DEVICE_CHANNEL,
+  REMOVE_ACCOUNT_DEVICE_CHANNEL,
+} from "../../shared/deviceLinks";
 import { DESKTOP_SWITCH_REQUEST_CHANNELS } from "../../shared/desktopSwitches";
 import { PI_PROVIDERS_REQUEST_CHANNELS } from "../../shared/piProviders";
 import { REMOTE_KEEP_AWAKE_REQUEST_CHANNELS } from "../../shared/remoteKeepAwake";
@@ -53,6 +60,20 @@ describe("browser request policy", () => {
 
   it("never exposes the host's Pi provider settings to the browser", () => {
     for (const channel of PI_PROVIDERS_REQUEST_CHANNELS)
+      expect(() => webChannel(channels, channel)).toThrow("unavailable");
+  });
+
+  it("lets the browser answer a device that asks, and nothing else about them", () => {
+    for (const channel of [
+      GET_DEVICE_LINK_REQUESTS_CHANNEL,
+      ANSWER_DEVICE_LINK_REQUEST_CHANNEL,
+    ])
+      expect(() => webChannel(channels, channel)).not.toThrow();
+    for (const channel of [
+      GET_ACCOUNT_DEVICES_CHANNEL,
+      REMOVE_ACCOUNT_DEVICE_CHANNEL,
+      OPEN_ACCOUNT_DEVICE_CHANNEL,
+    ])
       expect(() => webChannel(channels, channel)).toThrow("unavailable");
   });
 

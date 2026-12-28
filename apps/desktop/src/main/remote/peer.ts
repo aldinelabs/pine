@@ -1,8 +1,10 @@
-import type { DataChannel } from "node-datachannel";
+import type { DataChannel, PeerConnection } from "node-datachannel";
 import {
+  GATHER_MAX_MS,
   GatherWatch,
   wantedCandidate,
   type IceServer,
+  type OfferingPeer,
 } from "@pine/rc-protocol";
 
 /**
@@ -120,19 +122,77 @@ export function releasePeers(): void {
   }
 }
 
-export const nodePeer: PeerFactory = async (iceServers) => {
+async function openConnection(
+  iceServers: IceServer[],
+): Promise<PeerConnection> {
   const { default: nodeDataChannel } = await import("node-datachannel");
   library = nodeDataChannel;
-  const connection = new nodeDataChannel.PeerConnection("pine-rc", {
+  return new nodeDataChannel.PeerConnection("pine-rc", {
     iceServers: iceUrls(iceServers),
   });
+}
+
+function watchGathering(
+  connection: PeerConnection,
+  iceServers: IceServer[],
+  timeoutMs: number,
+): GatherWatch {
+  const watch = new GatherWatch(wantedCandidate(iceServers), timeoutMs);
+  connection.onLocalCandidate((candidate) => watch.candidate(candidate));
+  connection.onGatheringStateChange((state) => {
+    if (state === "complete") watch.complete();
+  });
+  return watch;
+}
+
+function hasEnded(state: string): boolean {
+  return state === "closed" || state === "failed" || state === "disconnected";
+}
+
+/** This computer's end of a connection to another device's Pine. */
+export interface NodeOfferingPeer extends OfferingPeer {
+  readonly channel: ChannelHandle;
+  onClosed(handler: () => void): void;
+}
+
+export type OfferingPeerFactory = (
+  iceServers: IceServer[],
+) => Promise<NodeOfferingPeer>;
+
+export const nodeOfferingPeer: OfferingPeerFactory = async (iceServers) => {
+  const connection = await openConnection(iceServers);
+  // Making the channel starts the gathering, which can end inside the call.
+  const watch = watchGathering(connection, iceServers, GATHER_MAX_MS);
+  const channel = wrapChannel(connection.createDataChannel("pine-rc"));
+  return {
+    channel,
+    async offer() {
+      if (connection.gatheringState() === "complete") watch.complete();
+      await watch.ready;
+      const description = connection.localDescription();
+      if (!description) throw new Error("No offer was produced.");
+      return description.sdp;
+    },
+    accept(answerSdp) {
+      connection.setRemoteDescription(answerSdp, "answer");
+      return Promise.resolve();
+    },
+    onClosed: (handler) =>
+      connection.onStateChange((state) => {
+        if (hasEnded(state)) handler();
+      }),
+    close() {
+      channel.close();
+      connection.close();
+    },
+  };
+};
+
+export const nodePeer: PeerFactory = async (iceServers) => {
+  const connection = await openConnection(iceServers);
   return {
     async answer(offerSdp, timeoutMs) {
-      const watch = new GatherWatch(wantedCandidate(iceServers), timeoutMs);
-      connection.onLocalCandidate((candidate) => watch.candidate(candidate));
-      connection.onGatheringStateChange((state) => {
-        if (state === "complete") watch.complete();
-      });
+      const watch = watchGathering(connection, iceServers, timeoutMs);
       connection.setRemoteDescription(offerSdp, "offer");
       // Gathering can finish inside the call above, before any event is heard.
       if (connection.gatheringState() === "complete") watch.complete();
@@ -146,12 +206,7 @@ export const nodePeer: PeerFactory = async (iceServers) => {
     onState: (handler) =>
       connection.onStateChange((state) => {
         if (state === "connected") handler("connected");
-        else if (
-          state === "closed" ||
-          state === "failed" ||
-          state === "disconnected"
-        )
-          handler("closed");
+        else if (hasEnded(state)) handler("closed");
       }),
     close: () => connection.close(),
   };
