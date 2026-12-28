@@ -589,6 +589,11 @@ export class PineCore {
         kind: host.deviceKind ?? "desktop",
         onRemoved: () =>
           void this.remote
+            .takenOut()
+            .catch(() => undefined)
+            .then(() => this.deviceLinks?.accountChanged()),
+        onRenewed: () =>
+          void this.remote
             .membershipEnded()
             .catch(() => undefined)
             .then(() => this.deviceLinks?.accountChanged()),

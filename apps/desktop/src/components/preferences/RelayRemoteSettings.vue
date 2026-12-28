@@ -332,6 +332,23 @@ function confirmRemove(): void {
     </Field>
 
     <Item
+      v-if="status.takenOut"
+      variant="outline"
+      role="status"
+      data-testid="pine-relay-remote-taken-out"
+    >
+      <ItemMedia variant="icon">
+        <TriangleAlertIcon class="text-amber-600 dark:text-amber-400" />
+      </ItemMedia>
+      <ItemContent class="min-w-56">
+        <ItemTitle>{{ t("preferences.relayRemote.takenOutTitle") }}</ItemTitle>
+        <ItemDescription class="line-clamp-none">
+          {{ t("preferences.relayRemote.takenOutDescription") }}
+        </ItemDescription>
+      </ItemContent>
+    </Item>
+
+    <Item
       v-if="status.needsAccount"
       variant="outline"
       role="status"

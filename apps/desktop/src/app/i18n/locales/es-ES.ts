@@ -194,6 +194,9 @@ export default {
         "El control remoto mediante Aldine requiere una cuenta de Aldine Account. No hace falta ningún plan.",
       accountPausedDescription:
         "El control remoto mediante Aldine requiere una cuenta de Aldine Account. No hace falta ningún plan. Se reactivará automáticamente cuando inicies sesión y tus dispositivos seguirán vinculados.",
+      takenOutTitle: "Este ordenador se ha quitado de tus dispositivos",
+      takenOutDescription:
+        "El control remoto se ha desactivado y hay que volver a permitir los dispositivos que podían conectarse. Actívalo para volver a añadir este ordenador.",
       outdatedTitle: "El control remoto está en pausa",
       outdatedDescription:
         "Pine {version} en este ordenador es anterior a la página de control remoto ({page}), así que otros dispositivos no pueden conectarse mediante Aldine por ahora. Se reactivará automáticamente cuando actualices Pine.",
@@ -3600,7 +3603,7 @@ export default {
       failed:
         "No se han podido cargar tus dispositivos. Comprueba la conexión e inténtalo de nuevo.",
       notListed:
-        "Este ordenador se ha quitado de tus dispositivos. Para volver a añadirlo, inicia sesión de nuevo, o desactiva y vuelve a activar aquí «Control remoto mediante Aldine».",
+        "Este ordenador se ha quitado de tus dispositivos. Para volver a añadirlo, inicia sesión de nuevo, o activa aquí «Control remoto mediante Aldine».",
       empty:
         "Aún no hay otros dispositivos. En otro dispositivo, inicia sesión en la misma Aldine Account en Pine y activa «Control remoto mediante Aldine».",
     },
@@ -3613,7 +3616,7 @@ export default {
       remove: "Quitar",
       removeTitle: "¿Quitar «{name}»?",
       removeDescription:
-        "Se desconecta de tus dispositivos y desaparece de la lista. Para recuperarlo, vuelve a iniciar sesión en Aldine Account en Pine en él, o desactiva y vuelve a activar allí «Control remoto mediante Aldine».",
+        "Se desconecta de tus dispositivos y desaparece de la lista. Para recuperarlo, vuelve a iniciar sesión en Aldine Account en Pine en él, o activa allí «Control remoto mediante Aldine».",
     },
     request: {
       title: "¿Permitir que «{name}» use este Pine?",
@@ -3648,6 +3651,11 @@ export default {
           description:
             "En Pine en ese dispositivo, activa «Control remoto mediante Aldine» en Ajustes › Control remoto.",
         },
+        busy: {
+          title: "El otro dispositivo está atendiendo una solicitud",
+          description:
+            "Ya está preguntando por otro dispositivo o ha recibido demasiadas solicitudes. Responde a la solicitud allí o vuelve a intentarlo en unos minutos.",
+        },
         declined: {
           title: "No permitido",
           description:
@@ -3676,7 +3684,7 @@ export default {
         removed: {
           title: "Este dispositivo se ha quitado",
           description:
-            "Este dispositivo o este ordenador ya no está en tu cuenta. En Pine en el que se quitó, vuelve a iniciar sesión, o desactiva y vuelve a activar «Control remoto mediante Aldine».",
+            "Este dispositivo o este ordenador ya no está en tu cuenta. En Pine en el que se quitó, vuelve a iniciar sesión, o activa «Control remoto mediante Aldine».",
         },
         failed: {
           title: "No se pudo conectar",

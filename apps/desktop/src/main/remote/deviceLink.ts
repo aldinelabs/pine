@@ -40,6 +40,7 @@ export type DeviceLinkState =
 /** Trying again by itself changes nothing about these. */
 const FINAL = new Set<DeviceLinkProblem>([
   "declined",
+  "busy",
   "removed",
   "not-signed-in",
 ]);

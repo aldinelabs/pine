@@ -10,7 +10,10 @@ import {
   encodeFrame,
   fingerprint,
   fromBase64Url,
+  MATCH_NONCE_BYTES,
+  isCommittedTo,
   matchCode,
+  readNonce,
   pairingUrl,
   randomBytes,
   toBase64Url,
@@ -117,6 +120,8 @@ type RoomKind =
   /** Where devices of the account that are not paired yet ask. */
   | { kind: "account" };
 
+type AccountOffer = Extract<OfferResult, { kind: "account" }>;
+
 /** A device whose offer is being answered. */
 interface Caller {
   id: string;
@@ -212,7 +217,17 @@ export class RemoteHost {
     if (forgotten.length > 0) this.changed();
   }
 
-  /** This device was taken out of the account, so every device asks anew. */
+  /**
+   * Someone took this device out of the account, perhaps because it is lost:
+   * Remote Control goes off here until the person turns it on again.
+   */
+  async takenOut(): Promise<void> {
+    await this.options.store.takeOut();
+    this.stop();
+    this.changed();
+  }
+
+  /** This device is in the account anew, so every device of it asks again. */
   async membershipEnded(): Promise<void> {
     this.requests.cancelAll();
     await this.forgetAccounts();
@@ -369,6 +384,7 @@ export class RemoteHost {
         ? { outdated: this.outdated }
         : {}),
       ...(this.needsAccount ? { needsAccount: true } : {}),
+      ...(this.options.store.isTakenOut ? { takenOut: true } : {}),
     };
   }
 
@@ -507,7 +523,7 @@ export class RemoteHost {
   private async admit(
     room: SignalingRoom,
     offer: OfferEnvelope,
-    key: Uint8Array,
+    { clientKey: key, commitment }: AccountOffer,
     hostKey: Uint8Array,
   ): Promise<Caller | undefined> {
     const { account, store } = this.options;
@@ -533,16 +549,37 @@ export class RemoteHost {
       const { name, account: before } = store.device(member.id)!;
       return { ...caller, pairing: { name, account: before } };
     }
-    const answer = this.requests.ask({
-      deviceId: member.id,
-      session: offer.session,
+    const { session } = offer;
+    const revealed = this.requests.begin(member.id, session);
+    if (!revealed) {
+      await this.refuse(room, offer, "busy");
+      return undefined;
+    }
+    const hostNonce = randomBytes(MATCH_NONCE_BYTES);
+    await room
+      .send({ type: "challenge", session, nonce: toBase64Url(hostNonce) })
+      .catch(() => undefined);
+    const clientNonce = readNonce(await revealed);
+    // Without the nonce it committed to there is nothing to show or to say.
+    if (
+      !clientNonce ||
+      !(await isCommittedTo(commitment, session, clientNonce))
+    ) {
+      this.requests.drop(session);
+      return undefined;
+    }
+    const answer = this.requests.ask(session, {
       name: member.name,
       kind: member.kind,
-      code: await matchCode(hostKey, key),
+      code: await matchCode({
+        session,
+        hostKey,
+        clientKey: key,
+        hostNonce,
+        clientNonce,
+      }),
     });
-    await room
-      .send({ type: "confirming", session: offer.session })
-      .catch(() => undefined);
+    await room.send({ type: "confirming", session }).catch(() => undefined);
     const decided = await answer;
     if (this.stopped || account.userId !== userId || decided === "gone")
       return undefined;
@@ -571,6 +608,8 @@ export class RemoteHost {
           );
         else if (message.type === "withdrawn" && context.kind === "account")
           this.requests.withdraw(message.session);
+        else if (message.type === "reveal" && context.kind === "account")
+          this.requests.reveal(message.session, message.nonce);
       },
     });
     return signaling;
@@ -609,11 +648,11 @@ export class RemoteHost {
       if (!(await this.isStillWelcome(deviceId)) || this.stopped) return;
     }
     let caller: Caller = { id: deviceId, key: result.clientKey };
-    if (context.kind === "account") {
+    if (result.kind === "account") {
       const admitted = await this.admit(
         room,
         offer,
-        result.clientKey,
+        result,
         identity.publicKey,
       );
       if (!admitted) return;
@@ -705,7 +744,7 @@ export class RemoteHost {
   private async refuse(
     room: SignalingRoom,
     offer: OfferEnvelope,
-    reason?: RemoteHost["pause"],
+    reason?: RemoteHost["pause"] | "busy",
   ): Promise<void> {
     await room
       .send({

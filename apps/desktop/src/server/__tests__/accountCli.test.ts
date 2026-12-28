@@ -38,14 +38,14 @@ describe("a device that asks a server", () => {
     await rm(directory, { recursive: true, force: true });
   });
 
-  const ask = () =>
-    requests.ask({
-      deviceId: "laptop",
-      session: "s",
+  const ask = () => {
+    void requests.begin("laptop", "s");
+    return requests.ask("s", {
       name: "Lap\u001b[2Jtop",
       kind: "desktop",
       code: "012345",
     });
+  };
 
   it("is let in by the digits it shows, which are not printed", async () => {
     const answer = ask();

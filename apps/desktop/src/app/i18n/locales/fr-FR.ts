@@ -193,6 +193,9 @@ export default {
         "Le contrôle à distance via Aldine nécessite un compte Aldine Account. Aucun forfait n'est nécessaire.",
       accountPausedDescription:
         "Le contrôle à distance via Aldine nécessite un compte Aldine Account. Aucun forfait n'est nécessaire. Il se réactivera automatiquement après la connexion et vos appareils resteront associés.",
+      takenOutTitle: "Cet ordinateur a été retiré de vos appareils",
+      takenOutDescription:
+        "Le contrôle à distance a été désactivé, et les appareils qui pouvaient se connecter doivent être autorisés de nouveau. Activez-le pour ajouter de nouveau cet ordinateur.",
       outdatedTitle: "Le contrôle à distance est en pause",
       outdatedDescription:
         "Pine {version} sur cet ordinateur est en retard sur la page de contrôle à distance ({page}) ; les autres appareils ne peuvent donc pas se connecter via Aldine pour le moment. Il se réactivera automatiquement après la mise à jour de Pine.",
@@ -3623,7 +3626,7 @@ export default {
       failed:
         "Impossible de charger vos appareils. Vérifiez votre connexion et réessayez.",
       notListed:
-        "Cet ordinateur a été retiré de vos appareils. Pour l'ajouter de nouveau, reconnectez-vous, ou désactivez puis réactivez ici « Contrôle à distance via Aldine ».",
+        "Cet ordinateur a été retiré de vos appareils. Pour l'ajouter de nouveau, reconnectez-vous, ou activez ici « Contrôle à distance via Aldine ».",
       empty:
         "Aucun autre appareil pour l'instant. Sur un autre appareil, connectez-vous au même Aldine Account dans Pine et activez « Contrôle à distance via Aldine ».",
     },
@@ -3636,7 +3639,7 @@ export default {
       remove: "Retirer",
       removeTitle: "Retirer « {name} » ?",
       removeDescription:
-        "Il est déconnecté de vos appareils et disparaît de la liste. Pour le rétablir, reconnectez-vous à Aldine Account dans Pine sur cet appareil, ou désactivez puis réactivez-y « Contrôle à distance via Aldine ».",
+        "Il est déconnecté de vos appareils et disparaît de la liste. Pour le rétablir, reconnectez-vous à Aldine Account dans Pine sur cet appareil, ou activez-y « Contrôle à distance via Aldine ».",
     },
     request: {
       title: "Autoriser « {name} » à utiliser ce Pine ?",
@@ -3671,6 +3674,11 @@ export default {
           description:
             "Dans Pine sur l'appareil, activez « Contrôle à distance via Aldine » dans Réglages › Contrôle à distance.",
         },
+        busy: {
+          title: "L'autre appareil traite déjà une demande",
+          description:
+            "Il demande déjà une confirmation pour un autre appareil ou a reçu trop de demandes. Répondez-y sur cet appareil ou réessayez dans quelques minutes.",
+        },
         declined: {
           title: "Non autorisé",
           description:
@@ -3699,7 +3707,7 @@ export default {
         removed: {
           title: "Cet appareil a été retiré",
           description:
-            "Cet appareil ou cet ordinateur ne fait plus partie de votre compte. Dans Pine sur celui qui a été retiré, reconnectez-vous, ou désactivez puis réactivez « Contrôle à distance via Aldine ».",
+            "Cet appareil ou cet ordinateur ne fait plus partie de votre compte. Dans Pine sur celui qui a été retiré, reconnectez-vous, ou activez « Contrôle à distance via Aldine ».",
         },
         failed: {
           title: "Connexion impossible",

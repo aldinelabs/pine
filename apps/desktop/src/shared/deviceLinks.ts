@@ -37,6 +37,8 @@ export const DEVICE_LINK_PROBLEMS = [
   "offline",
   "remote-off",
   "declined",
+  /** Another device is being asked about there, or too many asked. */
+  "busy",
   /** Browser access is off there. */
   "unavailable",
   "outdated",

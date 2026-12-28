@@ -189,6 +189,9 @@ export default {
         "Aldine을 통한 원격 제어에는 Aldine Account 로그인이 필요합니다. 요금제는 필요 없습니다.",
       accountPausedDescription:
         "Aldine을 통한 원격 제어에는 Aldine Account 로그인이 필요합니다. 요금제는 필요 없습니다. 로그인하면 자동으로 다시 켜지며 페어링된 기기는 그대로 유지됩니다.",
+      takenOutTitle: "이 컴퓨터가 내 기기에서 제거되었습니다",
+      takenOutDescription:
+        "원격 제어가 꺼졌으며, 연결할 수 있던 기기는 다시 허용해야 합니다. 켜면 이 컴퓨터가 다시 추가됩니다.",
       outdatedTitle: "원격 제어가 일시 중지되었습니다",
       outdatedDescription:
         "이 컴퓨터의 Pine {version}이(가) 원격 제어 페이지({page})보다 오래되어 지금은 다른 기기가 Aldine을 통해 연결할 수 없습니다. Pine을 업데이트하면 자동으로 다시 켜집니다.",
@@ -3527,7 +3530,7 @@ export default {
         "각 기기의 Pine에서 같은 Aldine Account에 로그인하면 여기에 표시됩니다.",
       failed: "기기를 불러오지 못했습니다. 연결을 확인하고 다시 시도하세요.",
       notListed:
-        "이 컴퓨터가 내 기기에서 제거되었습니다. 다시 추가하려면 다시 로그인하거나 여기에서 'Aldine을 통한 원격 제어'를 껐다가 켜세요.",
+        "이 컴퓨터가 내 기기에서 제거되었습니다. 다시 추가하려면 다시 로그인하거나 여기에서 'Aldine을 통한 원격 제어'를 켜세요.",
       empty:
         "아직 다른 기기가 없습니다. 다른 기기의 Pine에서 같은 Aldine Account에 로그인하고 'Aldine을 통한 원격 제어'를 켜세요.",
     },
@@ -3540,7 +3543,7 @@ export default {
       remove: "제거",
       removeTitle: "'{name}'을(를) 제거할까요?",
       removeDescription:
-        "내 기기들과 연결이 끊기고 목록에서 사라집니다. 되돌리려면 그 기기의 Pine에서 Aldine Account에 다시 로그인하거나 'Aldine을 통한 원격 제어'를 껐다가 켜세요.",
+        "내 기기들과 연결이 끊기고 목록에서 사라집니다. 되돌리려면 그 기기의 Pine에서 Aldine Account에 다시 로그인하거나 'Aldine을 통한 원격 제어'를 켜세요.",
     },
     request: {
       title: "'{name}'이(가) 이 Pine을 사용하도록 허용할까요?",
@@ -3572,6 +3575,11 @@ export default {
           description:
             "그 기기의 Pine에서 설정 › 원격 제어의 'Aldine을 통한 원격 제어'를 켜세요.",
         },
+        busy: {
+          title: "상대 기기가 다른 요청을 처리하고 있습니다",
+          description:
+            "다른 기기를 확인하고 있거나 짧은 시간에 요청이 너무 많았습니다. 그 기기에서 요청에 답하거나 몇 분 뒤에 다시 시도하세요.",
+        },
         declined: {
           title: "허용되지 않음",
           description:
@@ -3598,7 +3606,7 @@ export default {
         removed: {
           title: "이 기기는 제거되었습니다",
           description:
-            "그 기기 또는 이 컴퓨터가 더 이상 내 계정에 없습니다. 제거된 쪽의 Pine에서 다시 로그인하거나 'Aldine을 통한 원격 제어'를 껐다가 켜세요.",
+            "그 기기 또는 이 컴퓨터가 더 이상 내 계정에 없습니다. 제거된 쪽의 Pine에서 다시 로그인하거나 'Aldine을 통한 원격 제어'를 켜세요.",
         },
         failed: {
           title: "연결할 수 없음",

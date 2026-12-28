@@ -179,6 +179,9 @@ export default {
         "经 Aldine 远程控制需要登录 Aldine 账户，无需订阅套餐。",
       accountPausedDescription:
         "经 Aldine 远程控制需要登录 Aldine 账户，无需订阅套餐。登录后会自动恢复，已配对的设备都会保留。",
+      takenOutTitle: "本机已从你的设备中移除",
+      takenOutDescription:
+        "远程控制已关闭，之前能连接的设备都需要重新允许。开启后，本机会重新加入。",
       outdatedTitle: "远程控制已暂停",
       outdatedDescription:
         "这台电脑上的 Pine {version} 落后于远程控制页面（{page}），其他设备暂时无法经 Aldine 连接。更新 Pine 后会自动恢复。",
@@ -3383,7 +3386,7 @@ export default {
         "在每台设备的 Pine 中登录同一个 Aldine 账户，就能在这里找到它们。",
       failed: "无法载入你的设备。请检查网络后重试。",
       notListed:
-        "本机已从你的设备中移除。要重新加入，请重新登录，或在本机将“经 Aldine 远程控制”关闭再开启。",
+        "本机已从你的设备中移除。要重新加入，请重新登录，或在本机开启“经 Aldine 远程控制”。",
       empty:
         "还没有其他设备。请在另一台设备的 Pine 中登录同一个 Aldine 账户，并开启“经 Aldine 远程控制”。",
     },
@@ -3396,7 +3399,7 @@ export default {
       remove: "移除",
       removeTitle: "移除“{name}”？",
       removeDescription:
-        "它会与你的设备断开，并从列表中消失。要恢复它，请在它的 Pine 中重新登录 Aldine 账户，或将“经 Aldine 远程控制”关闭再开启。",
+        "它会与你的设备断开，并从列表中消失。要恢复它，请在它的 Pine 中重新登录 Aldine 账户，或开启“经 Aldine 远程控制”。",
     },
     request: {
       title: "允许“{name}”使用这个 Pine？",
@@ -3427,6 +3430,11 @@ export default {
           description:
             "请在那台设备的 Pine 设置 › 远程控制中开启“经 Aldine 远程控制”。",
         },
+        busy: {
+          title: "对方正在处理另一个请求",
+          description:
+            "那台设备正在确认另一台设备，或短时间内收到了太多请求。请先在那里处理，或过几分钟再试。",
+        },
         declined: {
           title: "未获允许",
           description: "另一台设备拒绝了请求，或者一直没有人回应。",
@@ -3451,7 +3459,7 @@ export default {
         removed: {
           title: "这台设备已被移除",
           description:
-            "这台设备或本机已不在你的账户中。请在被移除的那台设备的 Pine 中重新登录，或将“经 Aldine 远程控制”关闭再开启。",
+            "这台设备或本机已不在你的账户中。请在被移除的那台设备的 Pine 中重新登录，或开启“经 Aldine 远程控制”。",
         },
         failed: {
           title: "无法连接",

@@ -331,7 +331,7 @@ describe("a device of the same account", () => {
       hostKey: host.publicKey,
       sdp: SDP,
       now: NOW,
-      kind: "account",
+      account: { nonce: new Uint8Array(32) },
     });
 
   it("is told apart even when it is already known", async () => {
@@ -352,12 +352,30 @@ describe("a device of the same account", () => {
       sdp: SDP,
       now: NOW,
     });
-    expect(await verifyAccount({ ...known, kind: "account" })).toMatchObject({
+    expect(
+      await verifyAccount({
+        ...known,
+        kind: "account",
+        commitment: (await accountOffer()).commitment,
+      }),
+    ).toMatchObject({
       reason: "bad-signature",
     });
     expect(await verifyAccount({ ...known, kind: "other" })).toMatchObject({
       reason: "malformed",
     });
+  });
+
+  it("commits to its nonce under its signature", async () => {
+    const offer = await accountOffer();
+    const other = await accountOffer();
+    expect(
+      await verifyAccount({ ...offer, commitment: other.commitment }),
+    ).toMatchObject({ reason: "bad-signature" });
+    for (const commitment of [undefined, "", "AAAA"])
+      expect(await verifyAccount({ ...offer, commitment })).toMatchObject({
+        reason: "malformed",
+      });
   });
 
   it("must hold the key it names", async () => {

@@ -18,6 +18,8 @@ export interface AccountDevicesOptions {
   kind: AccountDevice["kind"];
   /** Someone took this device out of the account. */
   onRemoved?: () => void;
+  /** It was taken out and is back, so what was agreed to before is over. */
+  onRenewed?: () => void;
   retryMs?: number;
 }
 
@@ -145,15 +147,18 @@ export class AccountDevices {
     if (before?.userId === userId && before.createdAt === saved.createdAt)
       return;
     await store.setMembership({ userId, createdAt: saved.createdAt });
-    if (before?.userId === userId) this.options.onRemoved?.();
+    if (before?.userId === userId) this.options.onRenewed?.();
   }
 
   async list(): Promise<AccountDevice[]> {
     const devices = await this.options.directory.list();
     const ownId = await this.ownId();
-    if (this.isRegistered && !devices.some(({ id }) => id === ownId))
-      this.takenOut();
-    return devices;
+    if (!this.isRegistered || devices.some(({ id }) => id === ownId))
+      return devices;
+    // Registering tells whether someone took it out, or the entry just went.
+    this.isRegistered = false;
+    await this.register().catch(() => undefined);
+    return this.isTakenOut ? devices : this.options.directory.list();
   }
 
   private takenOut(): void {

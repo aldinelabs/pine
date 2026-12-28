@@ -7,6 +7,7 @@ import {
   toBase64Url,
 } from "./encoding";
 import { type Identity, PUBLIC_KEY_BYTES, sign, verify } from "./identity";
+import { commitTo } from "./matchCode";
 
 /**
  * WebRTC already encrypts the connection with DTLS, and the SDP carries the
@@ -21,6 +22,7 @@ export const HANDSHAKE_VERSION = 1;
 export const MAX_HANDSHAKE_SKEW_MS = 2 * 60_000;
 const MAX_SDP_LENGTH = 64 * 1024;
 const SESSION_BYTES = 16;
+const COMMITMENT_BYTES = 32;
 
 export interface OfferEnvelope {
   v: typeof HANDSHAKE_VERSION;
@@ -36,6 +38,8 @@ export interface OfferEnvelope {
    * code. Signed. It proves no membership: the host asks the directory.
    */
   kind?: "account";
+  /** With `kind`, and signed too: what `commitTo` makes of the nonce. */
+  commitment?: string;
   /** Present on a first pairing: HMAC of the offer under the QR secret. */
   proof?: string;
   sig: string;
@@ -63,7 +67,7 @@ function offerBytes(offer: OfferFields): Bytes {
     offer.hostKey,
     offer.clientKey,
     offer.sdp,
-    ...(offer.kind === undefined ? [] : [offer.kind]),
+    ...(offer.kind === undefined ? [] : [offer.kind, offer.commitment ?? ""]),
   ]);
 }
 
@@ -101,17 +105,28 @@ export async function createOffer(options: {
   now: number;
   /** Only on the first connection, from the scanned QR code. */
   pairingSecret?: Uint8Array;
-  /** Asks as a device of the same account, in the host's own room. */
-  kind?: "account";
+  /**
+   * Asks as a device of the same account, in the host's own room. The nonce
+   * goes into the digits and stays secret until the host sent its own.
+   */
+  account?: { nonce: Uint8Array };
 }): Promise<OfferEnvelope> {
+  const session = toBase64Url(randomBytes(SESSION_BYTES));
   const fields: OfferFields = {
     v: HANDSHAKE_VERSION,
-    session: toBase64Url(randomBytes(SESSION_BYTES)),
+    session,
     timestamp: options.now,
     hostKey: toBase64Url(options.hostKey),
     clientKey: toBase64Url(options.identity.publicKey),
     sdp: options.sdp,
-    ...(options.kind ? { kind: options.kind } : {}),
+    ...(options.account
+      ? {
+          kind: "account" as const,
+          commitment: toBase64Url(
+            await commitTo(session, options.account.nonce),
+          ),
+        }
+      : {}),
   };
   const body = offerBytes(fields);
   const offer: OfferEnvelope = {
@@ -155,6 +170,7 @@ export type OfferResult =
        */
       kind: "account";
       clientKey: Uint8Array;
+      commitment: Uint8Array;
     }
   | {
       ok: false;
@@ -211,7 +227,13 @@ export async function verifyOffer(
   if (offer.kind !== undefined && offer.kind !== "account")
     return { ok: false, reason: "malformed" };
   let signature: Bytes;
+  let commitment: Bytes | undefined;
   try {
+    if (offer.kind === "account") {
+      commitment = fromBase64Url(offer.commitment ?? "");
+      if (commitment.length !== COMMITMENT_BYTES)
+        return { ok: false, reason: "malformed" };
+    }
     if (fromBase64Url(offer.session).length !== SESSION_BYTES)
       return { ok: false, reason: "malformed" };
     signature = fromBase64Url(offer.sig);
@@ -226,7 +248,7 @@ export async function verifyOffer(
   const body = offerBytes(offer);
   if (!(await verify(clientKey, body, signature)))
     return { ok: false, reason: "bad-signature" };
-  if (offer.kind === "account") return { ok: true, kind: "account", clientKey };
+  if (commitment) return { ok: true, kind: "account", clientKey, commitment };
   if (options.isKnownClient(clientKey))
     return { ok: true, kind: "known", clientKey };
   if (!options.pairingSecret || typeof offer.proof !== "string")

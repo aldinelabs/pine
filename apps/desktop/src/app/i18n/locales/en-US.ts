@@ -189,6 +189,9 @@ export default {
         "Remote control via Aldine needs an Aldine Account. You don't need a plan.",
       accountPausedDescription:
         "Remote control via Aldine needs an Aldine Account. You don't need a plan. It turns back on by itself once you sign in, with your devices still paired.",
+      takenOutTitle: "This computer was removed from your devices",
+      takenOutDescription:
+        "Remote control was turned off, and devices that could connect must be allowed again. Turn it on to add this computer back.",
       outdatedTitle: "Remote control is paused",
       outdatedDescription:
         "Pine {version} on this computer is behind the remote control page ({page}), so other devices can't connect via Aldine for now. It turns back on by itself once you update Pine.",
@@ -3539,7 +3542,7 @@ export default {
       failed:
         "Your devices could not be loaded. Check your connection and try again.",
       notListed:
-        "This computer was removed from your devices. To add it back, sign in again, or turn Remote control via Aldine off and on here.",
+        "This computer was removed from your devices. To add it back, sign in again, or turn Remote control via Aldine on here.",
       empty:
         "No other devices yet. On another device, sign in to the same Aldine Account in Pine and turn on Remote control via Aldine.",
     },
@@ -3552,7 +3555,7 @@ export default {
       remove: "Remove",
       removeTitle: "Remove “{name}”?",
       removeDescription:
-        "It is disconnected from your devices and leaves the list. To bring it back, sign in to Aldine Account again in Pine on it, or turn Remote control via Aldine off and on there.",
+        "It is disconnected from your devices and leaves the list. To bring it back, sign in to Aldine Account again in Pine on it, or turn Remote control via Aldine on there.",
     },
     request: {
       title: "Allow “{name}” to use this Pine?",
@@ -3587,6 +3590,11 @@ export default {
           description:
             "In Pine on that device, turn on Remote control via Aldine in Settings › Remote control.",
         },
+        busy: {
+          title: "The other device is busy with a request",
+          description:
+            "It is already asking about another device, or was asked too often. Answer the request there, or try again in a few minutes.",
+        },
         declined: {
           title: "Not allowed",
           description:
@@ -3614,7 +3622,7 @@ export default {
         removed: {
           title: "This device was removed",
           description:
-            "This device or this computer is no longer in your account. In Pine on the one that was removed, sign in again, or turn Remote control via Aldine off and on.",
+            "This device or this computer is no longer in your account. In Pine on the one that was removed, sign in again, or turn Remote control via Aldine on.",
         },
         failed: {
           title: "Couldn't connect",

@@ -61,6 +61,8 @@ const storedSchema = z.object({
   /** This device's own entry in the account's directory, as last registered. */
   membership: membershipSchema.optional(),
   hosts: z.array(hostSchema).default([]),
+  /** Turned off because this device was taken out of the account. */
+  takenOut: z.boolean().optional(),
 });
 type Stored = z.infer<typeof storedSchema>;
 
@@ -136,7 +138,28 @@ export class RemoteControlStore {
     return this.update((stored) => ({
       ...stored,
       enabled,
+      takenOut: undefined,
       ...(enabled ? {} : { accountRoom: undefined }),
+    }));
+  }
+
+  get isTakenOut(): boolean {
+    return this.stored.takenOut === true;
+  }
+
+  /**
+   * Someone took this device out of the account: it lets nobody in any more,
+   * and whoever could connect has to be agreed to again.
+   */
+  takeOut(): Promise<void> {
+    return this.update((stored) => ({
+      ...stored,
+      enabled: false,
+      ...(stored.enabled || stored.takenOut ? { takenOut: true } : {}),
+      accountRoom: undefined,
+      membership: undefined,
+      devices: [],
+      hosts: [],
     }));
   }
 

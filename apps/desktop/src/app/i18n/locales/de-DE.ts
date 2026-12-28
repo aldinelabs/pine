@@ -194,6 +194,9 @@ export default {
         "Die Fernsteuerung über Aldine erfordert einen Aldine Account. Ein Tarif ist nicht nötig.",
       accountPausedDescription:
         "Die Fernsteuerung über Aldine erfordert einen Aldine Account. Ein Tarif ist nicht nötig. Nach der Anmeldung wird sie automatisch fortgesetzt, und Ihre Geräte bleiben gekoppelt.",
+      takenOutTitle: "Dieser Computer wurde aus Ihren Geräten entfernt",
+      takenOutDescription:
+        "Die Fernsteuerung wurde ausgeschaltet, und bisher verbundene Geräte müssen erneut zugelassen werden. Schalten Sie sie ein, um diesen Computer wieder hinzuzufügen.",
       outdatedTitle: "Fernsteuerung ist pausiert",
       outdatedDescription:
         "Pine {version} auf diesem Computer ist älter als die Fernsteuerungsseite ({page}). Andere Geräte können sich daher vorerst nicht über Aldine verbinden. Nach dem Update von Pine wird die Fernsteuerung automatisch fortgesetzt.",
@@ -3624,7 +3627,7 @@ export default {
       failed:
         "Ihre Geräte konnten nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
       notListed:
-        "Dieser Computer wurde aus Ihren Geräten entfernt. Um ihn wieder hinzuzufügen, melden Sie sich erneut an oder schalten Sie hier „Fernsteuerung über Aldine“ aus und wieder ein.",
+        "Dieser Computer wurde aus Ihren Geräten entfernt. Um ihn wieder hinzuzufügen, melden Sie sich erneut an oder schalten Sie hier „Fernsteuerung über Aldine“ ein.",
       empty:
         "Noch keine anderen Geräte. Melden Sie sich auf einem anderen Gerät in Pine mit demselben Aldine Account an und aktivieren Sie „Fernsteuerung über Aldine“.",
     },
@@ -3637,7 +3640,7 @@ export default {
       remove: "Entfernen",
       removeTitle: "„{name}“ entfernen?",
       removeDescription:
-        "Es wird von Ihren Geräten getrennt und verschwindet aus der Liste. Um es zurückzuholen, melden Sie sich dort in Pine erneut beim Aldine Account an oder schalten Sie „Fernsteuerung über Aldine“ dort aus und wieder ein.",
+        "Es wird von Ihren Geräten getrennt und verschwindet aus der Liste. Um es zurückzuholen, melden Sie sich dort in Pine erneut beim Aldine Account an oder schalten Sie „Fernsteuerung über Aldine“ dort ein.",
     },
     request: {
       title: "„{name}“ die Nutzung dieses Pine erlauben?",
@@ -3672,6 +3675,11 @@ export default {
           description:
             "Aktivieren Sie in Pine auf dem Gerät unter Einstellungen › Fernsteuerung „Fernsteuerung über Aldine“.",
         },
+        busy: {
+          title: "Das andere Gerät bearbeitet gerade eine Anfrage",
+          description:
+            "Es fragt bereits nach einem anderen Gerät oder hat zu viele Anfragen erhalten. Beantworten Sie dort die Anfrage oder versuchen Sie es in einigen Minuten erneut.",
+        },
         declined: {
           title: "Nicht erlaubt",
           description:
@@ -3700,7 +3708,7 @@ export default {
         removed: {
           title: "Dieses Gerät wurde entfernt",
           description:
-            "Dieses Gerät oder dieser Computer gehört nicht mehr zu Ihrem Konto. Melden Sie sich in Pine auf dem entfernten Gerät erneut an oder schalten Sie dort „Fernsteuerung über Aldine“ aus und wieder ein.",
+            "Dieses Gerät oder dieser Computer gehört nicht mehr zu Ihrem Konto. Melden Sie sich in Pine auf dem entfernten Gerät erneut an oder schalten Sie dort „Fernsteuerung über Aldine“ ein.",
         },
         failed: {
           title: "Verbindung fehlgeschlagen",

@@ -1,6 +1,7 @@
 import { type OfferEnvelope, createOffer, verifyAnswer } from "./handshake";
 import type { Identity } from "./identity";
-import { matchCode } from "./matchCode";
+import { randomBytes, toBase64Url } from "./encoding";
+import { MATCH_NONCE_BYTES, matchCode, readNonce } from "./matchCode";
 import { type Fetch, type IceServer, SignalingRoom } from "./signaling";
 
 /** Used when the signaling service has no relay to offer. */
@@ -21,6 +22,8 @@ export type LinkFailure =
   | "declined"
   /** The host cannot accept devices right now. */
   | "unavailable"
+  /** Someone is being asked there already, or was asked too often. */
+  | "busy"
   /** The host's Pine is too old. */
   | "outdated"
   /** Nobody is signed in to Aldine Account in the host's Pine. */
@@ -80,11 +83,16 @@ export interface ReachHostOptions<Peer extends OfferingPeer> {
 
 type Message = Record<string, unknown>;
 
+/** What a host says before its answer. */
+const STEPS = new Set(["challenge", "confirming"]);
+
 /** Why the host turned the offer down, or nothing when it did not. */
 export function refusal(reply: Message): LinkFailure | undefined {
   if (reply.type === "declined") return "declined";
   if (reply.type !== "unavailable") return undefined;
-  return reply.reason === "outdated" || reply.reason === "signed-out"
+  return reply.reason === "outdated" ||
+    reply.reason === "signed-out" ||
+    reply.reason === "busy"
     ? reply.reason
     : "unavailable";
 }
@@ -151,6 +159,7 @@ export async function reachHost<Peer extends OfferingPeer>(
     room.start();
     const signalingMs = options.signalingTimeoutMs ?? SIGNALING_TIMEOUT_MS;
     await wait(isOpen, signalingMs, "network");
+    const nonce = randomBytes(MATCH_NONCE_BYTES);
     peer = await options.createPeer((await room.turn()) ?? FALLBACK_ICE);
     const offer = await createOffer({
       identity: options.identity,
@@ -160,7 +169,7 @@ export async function reachHost<Peer extends OfferingPeer>(
       ...(options.as.kind === "pairing"
         ? { pairingSecret: options.as.secret }
         : {}),
-      ...(options.as.kind === "account" ? { kind: "account" as const } : {}),
+      ...(options.as.kind === "account" ? { account: { nonce } } : {}),
     });
     if (signal?.aborted) throw new LinkError("cancelled");
     const sent = await room.send({ type: "offer", offer }).catch(() => {
@@ -180,37 +189,61 @@ export async function reachHost<Peer extends OfferingPeer>(
         };
         heard();
       });
-    const isConfirming = (message: Message) => message.type === "confirming";
-    let reply = await wait(
-      next(
-        (message) => options.as.kind === "account" || !isConfirming(message),
-      ),
-      options.as.kind === "pairing"
-        ? (options.confirmTimeoutMs ?? CONFIRM_TIMEOUT_MS)
-        : (options.answerTimeoutMs ?? ANSWER_TIMEOUT_MS),
+    /** The answer or a refusal, or one of the `steps` on the way there. */
+    const nextReply = (steps: string[], ms: number, failure: LinkFailure) =>
+      wait(
+        next(
+          ({ type }) =>
+            !STEPS.has(String(type)) || steps.includes(String(type)),
+        ),
+        ms,
+        failure,
+      );
+    const answerMs = options.answerTimeoutMs ?? ANSWER_TIMEOUT_MS;
+    const confirmMs = options.confirmTimeoutMs ?? CONFIRM_TIMEOUT_MS;
+    let heardReply = await nextReply(
+      options.as.kind === "account" ? ["challenge"] : [],
+      options.as.kind === "pairing" ? confirmMs : answerMs,
       "offline",
     );
-    if (isConfirming(reply)) {
-      const code = await matchCode(options.hostKey, options.identity.publicKey);
+    if (heardReply.type === "challenge") {
+      const hostNonce = readNonce(heardReply.nonce);
+      if (!hostNonce) throw new LinkError("failed");
       asked = offer;
-      options.onStage?.({ stage: "confirming", code });
-      reply = await wait(
-        next((message) => !isConfirming(message)),
-        options.confirmTimeoutMs ?? CONFIRM_TIMEOUT_MS,
-        "declined",
-      );
+      await room
+        .send({
+          type: "reveal",
+          session: offer.session,
+          nonce: toBase64Url(nonce),
+        })
+        .catch(() => {
+          throw new LinkError("network");
+        });
+      // The host checks the commitment before anyone gets to see digits.
+      heardReply = await nextReply(["confirming"], answerMs, "failed");
+      if (heardReply.type === "confirming") {
+        const code = await matchCode({
+          session: offer.session,
+          hostKey: options.hostKey,
+          clientKey: options.identity.publicKey,
+          hostNonce,
+          clientNonce: nonce,
+        });
+        options.onStage?.({ stage: "confirming", code });
+        heardReply = await nextReply([], confirmMs, "declined");
+      }
       asked = undefined;
     }
-    const refused = refusal(reply);
+    const refused = refusal(heardReply);
     if (refused) throw new LinkError(refused);
-    const verified = await verifyAnswer(reply.answer, {
+    const verified = await verifyAnswer(heardReply.answer, {
       offer,
       now: Date.now(),
     });
     if (!verified.ok) throw new LinkError("failed");
     if (signal?.aborted) throw new LinkError("cancelled");
     options.onStage?.({ stage: "connecting" });
-    await peer.accept((reply.answer as { sdp: string }).sdp);
+    await peer.accept((heardReply.answer as { sdp: string }).sdp);
     return peer;
   } catch (error) {
     peer?.close();
@@ -237,7 +270,7 @@ function isAbout(message: Message, offer: OfferEnvelope): boolean {
   return (
     (message.type === "declined" ||
       message.type === "unavailable" ||
-      message.type === "confirming") &&
+      STEPS.has(String(message.type))) &&
     message.session === offer.session
   );
 }

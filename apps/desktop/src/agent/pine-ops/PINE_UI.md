@@ -297,12 +297,16 @@ window says "Allow it on the other device", and the other Pine asks "Allow
 in browsers connected to it, for two minutes. The approval mode, YOLO included,
 has no bearing on this question, as it is not about what an agent does. A
 headless server is answered there with `pine-server remote allow` and the six
-digits. Later openings do not ask. The window reconnects by itself; until it is
+digits. It asks about one device at a time; another one meanwhile, or a sixth
+try within ten minutes, is told that the device is busy. Later openings do not
+ask. The window reconnects by itself; until it is
 connected it says why it is not and has "Try again". The trash button removes a
 device from the account after asking: it disconnects, leaves the list and does
-not come back by itself. Signing in again on it, or turning Remote control via
-Aldine off and on there, brings it back, and it has to be allowed again. A
-computer that was itself removed says so under the list. Devices that were allowed also appear under the paired devices in
+not come back by itself. Remote control via Aldine turns off on it, and
+Settings › Remote control there says "This computer was removed from your
+devices". Signing in again on it, or turning the switch on, brings it back;
+every device, also those paired by QR code, then has to be allowed or paired
+again. A computer that was itself removed says so under the list. Devices that were allowed also appear under the paired devices in
 Settings › Remote control; signing out of the Aldine Account disconnects them,
 while devices paired by QR code stay.
 

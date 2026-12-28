@@ -10,6 +10,9 @@ import {
   createOffer,
   generateIdentity,
   matchCode,
+  randomBytes,
+  readNonce,
+  toBase64Url,
   toDeviceId,
   type Identity,
   type OfferEnvelope,
@@ -59,7 +62,8 @@ class Pine {
       userId: () => pine.userId,
       name,
       kind: "desktop",
-      onRemoved: () => void pine.host.membershipEnded(),
+      onRemoved: () => void pine.host.takenOut(),
+      onRenewed: () => void pine.host.membershipEnded(),
     });
     pine.host = new RemoteHost({
       store: pine.store,
@@ -164,8 +168,10 @@ async function connect(desk: Pine, laptop: Pine) {
   return { link, states };
 }
 
+const nonce = randomBytes(32);
+
 /** Speaks in the desk's room for the account's devices, as anyone could. */
-async function stranger(desk: Pine) {
+async function stranger(desk: Pine, { shows = nonce } = {}) {
   const heard: Array<Record<string, unknown>> = [];
   let isOpen = false;
   const room = new SignalingRoom({
@@ -173,7 +179,15 @@ async function stranger(desk: Pine) {
     room: await desk.store.accountRoom(),
     role: "client",
     fetch,
-    onMessage: (message) => heard.push(message),
+    onMessage: (message) => {
+      heard.push(message);
+      if (message.type === "challenge")
+        void room.send({
+          type: "reveal",
+          session: message.session,
+          nonce: toBase64Url(shows),
+        });
+    },
     onState: (state) => (isOpen = state === "open"),
   });
   rooms.push(room);
@@ -187,7 +201,7 @@ async function stranger(desk: Pine) {
         hostKey: (await desk.store.hostIdentity()).publicKey,
         sdp: "v=0",
         now: Date.now(),
-        kind: "account",
+        account: { nonce },
       });
       const sent = { ...offer, ...change };
       await room.send({ type: "offer", offer: sent });
@@ -329,6 +343,44 @@ describe("leaving the account", () => {
     expect(again.link.state.state).not.toBe("connected");
   }, 30_000);
 
+  it("turns Remote Control off on a device that was taken out", async () => {
+    const desk = await Pine.start("Desk", "ann", true);
+    const laptop = await Pine.start("Laptop", "ann");
+    const { link } = await connect(desk, laptop);
+    await until(() => desk.store.devices().length > 0, WAIT);
+    await laptop.links.remove(await desk.id());
+    await desk.account.list();
+    expect(await until(() => !desk.store.enabled, WAIT)).toBe(true);
+    expect(desk.host.status()).toMatchObject({
+      enabled: false,
+      takenOut: true,
+      devices: [],
+    });
+    expect(await until(() => link.state.state !== "connected", WAIT)).toBe(
+      true,
+    );
+    // It says so after a restart as well, until it is turned on again.
+    desk.account.update();
+    await expect(desk.account.ensureRegistered()).rejects.toMatchObject({
+      code: "device_removed",
+    });
+    expect(accounts.devices("ann").has(await desk.id())).toBe(false);
+
+    await desk.host.enable();
+    await desk.account.ensureRegistered();
+    expect(desk.host.status()).not.toHaveProperty("takenOut");
+    expect(accounts.devices("ann").has(await desk.id())).toBe(true);
+  }, 30_000);
+
+  it("stays when only its entry in the list went", async () => {
+    const desk = await Pine.start("Desk", "ann", true);
+    accounts.devices("ann").delete(await desk.id());
+    expect((await desk.account.list()).map(({ name }) => name)).toEqual([
+      "Desk",
+    ]);
+    expect(desk.store.enabled).toBe(true);
+  }, 30_000);
+
   it("ends what was agreed to when the host signs out", async () => {
     const desk = await Pine.start("Desk", "ann", true);
     const laptop = await Pine.start("Laptop", "ann");
@@ -380,18 +432,40 @@ describe("a request that is not what it says", () => {
 
   it("is asked about only when it is genuine", async () => {
     const { offer, heard } = await stranger(desk);
-    await offer(laptop);
-    expect(await until(() => heard.length > 0, WAIT)).toBe(true);
-    expect(heard[0]).toMatchObject({ type: "confirming" });
+    const { session } = await offer(laptop);
+    expect(await until(() => heard.length > 1, WAIT)).toBe(true);
+    expect(heard.map(({ type }) => type)).toEqual(["challenge", "confirming"]);
     expect(desk.host.requests.list()).toMatchObject([
       {
         name: "Laptop",
-        code: await matchCode(
-          (await desk.store.hostIdentity()).publicKey,
-          laptop.publicKey,
-        ),
+        code: await matchCode({
+          session,
+          hostKey: (await desk.store.hostIdentity()).publicKey,
+          clientKey: laptop.publicKey,
+          hostNonce: readNonce(heard[0].nonce)!,
+          clientNonce: nonce,
+        }),
       },
     ]);
+  });
+
+  it("is dropped without a word when the nonce is another one", async () => {
+    const { offer, heard } = await stranger(desk, { shows: randomBytes(32) });
+    await offer(laptop);
+    expect(await until(() => heard.length > 0, WAIT)).toBe(true);
+    await settled();
+    expect(heard.map(({ type }) => type)).toEqual(["challenge"]);
+    expect(desk.host.requests.list()).toEqual([]);
+  });
+
+  it("hears when someone is being asked about another", async () => {
+    const other = await Pine.start("Other", "ann");
+    await ask(desk, other);
+    const { offer, heard } = await stranger(desk);
+    await offer(laptop);
+    expect(await until(() => heard.length > 0, WAIT)).toBe(true);
+    expect(heard[0]).toMatchObject({ type: "unavailable", reason: "busy" });
+    expect(desk.host.requests.list()).toMatchObject([{ name: "Other" }]);
   });
 
   it("is ignored from a device of another account", async () => {
@@ -422,10 +496,14 @@ describe("a request that is not what it says", () => {
     const sent = await offer(laptop);
     await until(() => desk.host.requests.list().length > 0, WAIT);
     desk.host.requests.answer(desk.host.requests.list()[0].id, false);
-    await until(() => heard.length === 2, WAIT);
+    await until(() => heard.length === 3, WAIT);
     await resend(sent);
     await settled();
-    expect(heard.map(({ type }) => type)).toEqual(["confirming", "declined"]);
+    expect(heard.map(({ type }) => type)).toEqual([
+      "challenge",
+      "confirming",
+      "declined",
+    ]);
     expect(desk.host.requests.list()).toEqual([]);
   });
 

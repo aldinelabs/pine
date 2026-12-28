@@ -378,4 +378,16 @@ describe("relay remote settings", () => {
     expect(wrapper.text()).toContain("还没有配对的设备。");
     wrapper.unmount();
   });
+
+  it("says why it went off once this computer was removed", async () => {
+    const wrapper = mountWith({
+      getRemoteControl: vi
+        .fn()
+        .mockResolvedValue({ ...enabled, enabled: false, takenOut: true }),
+    });
+    await flushPromises();
+    expect(
+      wrapper.get('[data-testid="pine-relay-remote-taken-out"]').text(),
+    ).toContain("This computer was removed from your devices");
+  });
 });
