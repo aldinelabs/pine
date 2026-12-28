@@ -9,23 +9,38 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-28
+
+> **Highlights**: a setup page takes you to your first conversation in a few steps, Pine has a new startup animation, and Kimi K3.2 Flash can watch videos.
+
 ### Added
+
+#### Getting started
 
 - **Set up Pine**: the first time you open Pine, a full-window page takes you through a few short steps: connecting a model, telling Pine what to call you and how to talk with you, choosing when it asks you first, and starting your first conversation, in a new project or without one. If you sign in to an Aldine Account there, Pine applies Octavo's optimized setup right away and shows you which models it uses, and one click brings your own settings back. Each step can be skipped, and Guides in the sidebar's More menu or Settings › General opens them again at any time. If you already have a model connected, Pine shows your current setup once for you to confirm or change.
 - **Connect a model from the composer**: while no model is connected, a line above the composer says so, with a button to connect one.
-- **Swipe gestures can be turned off**: with “Swipe gestures” off in Settings › General, swiping sideways in a conversation or scrolling over the Model or approval mode control no longer opens their wheels; you change both from their menus.
-- **The quick composer can leave the app in front alone**: on the Mac, turn off “Quick composer captures the app in front” in Settings › General and opening the quick composer no longer takes a screenshot, reads the selected text or asks for the permissions to do so.
-- **Choose whether agents keep the computer awake**: with “Keep the computer awake while an agent works” off in Settings › General, the computer sleeps as your system is set, even in the middle of the work. The setting for remote control is separate and stays as it is.
-- **More kinds of input for video models**: with an OpenRouter video model, the agent now sees whether it takes images, video or audio, and can edit or extend an existing video, choose the rendering quality, let the model decide the length, and combine a source video with a first or last frame, as far as the model supports it. Most models take audio and video only from a public link; the agent now says so before anything is submitted.
-- **Kimi K3.2 Flash watches videos**: with this Octavo model, the agent can watch an MP4, MOV or WebM video you attach or point to, up to 14 MB and 500 seconds, instead of working from its name or a transcript. For a longer or larger video, it is told to make a shorter or smaller copy.
+
+#### Sessions and agents
+
 - **"Cache expired" badge**: the context usage button by the composer says "Cache expired" when the next message can't use the prompt cache, so it may be slower and use more. It appears once a conversation with an Octavo model has been idle for longer than the cache is kept (five minutes when that is not known), or after switching models in a long conversation, and goes when you send a message. Open the button to read why it is there and what it means.
 - **Stop asking about switching models**: the dialog that confirms switching models in a long conversation has a "Don't show again" checkbox. Tick it and switch, and Pine no longer asks, nor shows the matching hint above the composer.
 - **Send all waiting messages with Enter**: when messages you sent while the agent works are still waiting above the composer, press Enter in the empty text box to send them all right away, in order. Send now under a message still sends just that one.
 
+#### Video
+
+- **More kinds of input for video models**: with an OpenRouter video model, the agent now sees whether it takes images, video or audio, and can edit or extend an existing video, choose the rendering quality, let the model decide the length, and combine a source video with a first or last frame, as far as the model supports it. Most models take audio and video only from a public link; the agent now says so before anything is submitted.
+- **Kimi K3.2 Flash watches videos**: with this Octavo model, the agent can watch an MP4, MOV or WebM video you attach or point to, up to 14 MB and 500 seconds, instead of working from its name or a transcript. For a longer or larger video, it is told to make a shorter or smaller copy.
+
+#### New switches
+
+- **Swipe gestures can be turned off**: with “Swipe gestures” off in Settings › General, swiping sideways in a conversation or scrolling over the Model or approval mode control no longer opens their wheels; you change both from their menus.
+- **The quick composer can leave the app in front alone**: on the Mac, turn off “Quick composer captures the app in front” in Settings › General and opening the quick composer no longer takes a screenshot, reads the selected text or asks for the permissions to do so.
+- **Choose whether agents keep the computer awake**: with “Keep the computer awake while an agent works” off in Settings › General, the computer sleeps as your system is set, even in the middle of the work. The setting for remote control is separate and stays as it is.
+
 ### Changed
 
 - **New startup animation**: on macOS and Windows, the two halves of the Pine logo fly together on the bare desktop, and the window then fades in behind them; Pine loads while it plays. Windows opened later fade in as well. With reduced motion turned on, there is only the fade; “Startup animation” in Settings › Appearance also turns the logo animation off.
-- **"Peak" badge explained**: open the context usage button, and a line under the "Peak" badge says that DeepSeek charges double at this time of day.
+- **"Peak" badge explained**: open the context usage button, and a line under the "Peak" badge says that DeepSeek charges double at this time of day. The badge is now amber instead of red, as it is not an error.
 - **Talking with a sub-session no longer interrupts its parent**: when you write in a sub-session yourself, its parent session no longer shows a marker or starts working because of it. The parent is told briefly what you said and what the last reply was when you next send it a message, or before its next step if it is working. Work the parent gave a sub-session is still reported right away.
 - **No extra images without asking**: the agent makes one image for each picture you need instead of several to pick from. When comparing versions would help, it asks you first, and says how many it would make and that they cost more.
 
