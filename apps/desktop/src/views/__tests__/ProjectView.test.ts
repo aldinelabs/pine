@@ -24,6 +24,12 @@ import ProjectView from "../ProjectView.vue";
 import { showProject } from "@/stores/__tests__/showProject";
 
 const openPreferences = vi.fn();
+const exit = vi.hoisted(() => ({
+  play: vi.fn<() => Promise<void> | undefined>(),
+}));
+vi.mock("@/components/onboarding/onboardingExit", () => ({
+  playOnboardingExit: exit.play,
+}));
 
 const project: PineProject = {
   createdAt: "2026-08-19T12:00:00.000Z",
@@ -683,12 +689,18 @@ it("opens the remembered workbench only after the first-run setup", async () => 
   expect(onboarding.isOpen).toBe(true);
   expect(planWindowResize).not.toHaveBeenCalledWith(widened);
 
+  let finishExit: () => void = () => undefined;
+  exit.play.mockReturnValueOnce(
+    new Promise((resolve) => {
+      finishExit = resolve;
+    }),
+  );
   onboarding.close();
   await flushPromises();
-  // Its page fades out first.
+  // Its page leaves first.
   expect(onboarding.isLeaving).toBe(true);
   expect(planWindowResize).not.toHaveBeenCalledWith(widened);
-  onboarding.isLeaving = false;
+  finishExit();
   await vi.waitFor(() => expect(workbench.displayedOpen).toBe(true));
   expect(planWindowResize).toHaveBeenCalledWith(widened);
   wrapper.unmount();

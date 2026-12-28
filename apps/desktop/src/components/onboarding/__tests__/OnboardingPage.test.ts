@@ -22,6 +22,9 @@ import ConnectModelDialog from "../ConnectModelDialog.vue";
 import OnboardingPage from "../OnboardingPage.vue";
 
 type Catalog = ReturnType<typeof useModelsStore>["catalog"];
+/** Its timing has tests of its own. */
+vi.mock("../onboardingExit", () => ({ playOnboardingExit: () => undefined }));
+
 const provider = (id: string, name: string, configured: boolean) => ({
   id,
   name,

@@ -2277,11 +2277,14 @@ the user opens themselves do not pulse.
   One step fades out, shrinking and blurring slightly, before the next fades
   in the opposite way.
   The page has no close button: it ends with its last step, by finishing or
-  skipping it, and then does not open by itself again. The window still moves
+  skipping it, and then does not open by itself again. Its two sides then
+  slide out to the left and right, the logo comes together on the plain window
+  as at startup (not with Startup animation turned off), and that fades away;
+  with reduced motion the page just closes. The window still moves
   by its top edge. While the page is open, the keyboard shortcuts for tabs,
   panels and dialogs do nothing, except that Mod+W closes the window. When
   the page opens by itself, a workbench that was left open appears, and widens
-  the window, only once the page has faded out.
+  the window, only once the page is gone.
   - Model, "Connect a model": two equal cards. "Aldine Account" signs in
     through the browser with "Sign in", to use Octavo's models and web search
     without a key. "My own

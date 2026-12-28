@@ -12,6 +12,7 @@ import {
 import { useI18n } from "vue-i18n";
 import { handleError } from "@/app/errors/errorHandler";
 import PineCharacter from "@/components/pine/PineCharacter.vue";
+import { PINE_LOGO_VIEW_BOX } from "@/components/pine/pineLogoPath";
 import ProjectSessionBackground from "@/components/project/ProjectSessionBackground.vue";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -29,6 +30,7 @@ import {
   normalizePineUserProfile,
 } from "@/shared/userProfile";
 import { isNewSessionDraft, useContentTabsStore } from "@/stores/contentTabs";
+import { useAppearanceStore } from "@/stores/appearance";
 import { useModelsStore } from "@/stores/models";
 import { useOctavoKeyNoticeStore } from "@/stores/octavoKeyNotice";
 import { useOctavoSetupStore } from "@/stores/octavoSetup";
@@ -42,6 +44,7 @@ import OnboardingStartStep from "./OnboardingStartStep.vue";
 import OnboardingSteps from "./OnboardingSteps.vue";
 import OnboardingWorkStep from "./OnboardingWorkStep.vue";
 import OnboardingYouStep from "./OnboardingYouStep.vue";
+import { playOnboardingExit } from "./onboardingExit";
 import { hasSameChoices, profileChoicesOf } from "./profileChoices";
 
 /**
@@ -52,6 +55,7 @@ import { hasSameChoices, profileChoicesOf } from "./profileChoices";
 const { t } = useI18n();
 const store = useOnboardingStore();
 const updater = useUpdaterStore();
+const appearanceStore = useAppearanceStore();
 const keyNotice = useOctavoKeyNoticeStore();
 const isDesktop = isDesktopClient();
 const profileStore = useUserProfileStore();
@@ -121,6 +125,11 @@ const isOpening = ref(false);
 const headingId = useId();
 const title = useTemplateRef<HTMLElement>("title");
 const documentVisibility = useDocumentVisibility();
+const page = useTemplateRef<HTMLElement>("page");
+/** A page opened while the last one is still leaving is a new one. */
+const pageKey = ref(0);
+const { x, y, width, height } = PINE_LOGO_VIEW_BOX;
+const logoViewBox = `${x} ${y} ${width} ${height}`;
 /** Had the focus before the page took it. */
 let returnFocus: HTMLElement | undefined;
 
@@ -129,10 +138,22 @@ watch(
   isShown,
   (shown, wasShown) => {
     store.isCovering = shown;
-    store.isLeaving = !shown && wasShown === true;
+    if (shown) pageKey.value += 1;
+    // Making way for a dialog, it is not done and just goes.
+    store.isLeaving = !shown && wasShown === true && !store.isOpen;
+    if (store.isLeaving) void leave();
   },
   { immediate: true, flush: "sync" },
 );
+/** The page stays until it has left, as its background goes blank with it. */
+async function leave(): Promise<void> {
+  const key = pageKey.value;
+  if (page.value)
+    await playOnboardingExit(page.value, {
+      withLogo: appearanceStore.startupAnimation,
+    });
+  if (pageKey.value === key) store.isLeaving = false;
+}
 onBeforeUnmount(() => {
   store.isCovering = false;
   store.isLeaving = false;
@@ -389,19 +410,20 @@ async function startInFolder(folder: ProjectFolderInput): Promise<void> {
         : 'transition-opacity duration-300 motion-reduce:transition-none'
     "
     :enter-from-class="store.isAutomatic ? '' : 'opacity-0'"
-    leave-active-class="pointer-events-none transition-[opacity,scale,filter] duration-500 ease-in-out motion-reduce:transition-none"
-    leave-to-class="scale-104 opacity-0 blur-sm"
-    @after-leave="store.isLeaving = false"
   >
     <!-- Below the dialogs, above the window's own controls. -->
     <section
-      v-if="isShown"
+      v-if="isShown || store.isLeaving"
+      :key="pageKey"
+      ref="page"
       data-testid="onboarding"
       :data-step="store.step"
       :aria-labelledby="headingId"
-      class="fixed inset-0 z-45 flex bg-background pt-(--safe-area-top) pr-(--safe-area-right) pb-(--safe-area-bottom) pl-(--safe-area-left) text-foreground"
+      class="fixed inset-0 z-45 flex overflow-hidden bg-background pt-(--safe-area-top) pr-(--safe-area-right) pb-(--safe-area-bottom) pl-(--safe-area-left) text-foreground"
     >
       <aside
+        data-exit="left"
+        :inert="!isShown"
         class="relative isolate hidden w-2/5 max-w-lg shrink-0 flex-col overflow-hidden border-e bg-muted/40 px-10 pt-[calc(var(--window-titlebar-height)+2rem)] pb-10 lg:flex"
       >
         <PineCharacter decorative size="lg" class="-ms-5 self-start" />
@@ -422,6 +444,8 @@ async function startInFolder(folder: ProjectFolderInput): Promise<void> {
       </aside>
 
       <div
+        data-exit="right"
+        :inert="!isShown"
         class="flex min-w-0 flex-1 flex-col pt-[var(--window-titlebar-height)]"
       >
         <OnboardingSteps
@@ -540,6 +564,16 @@ async function startInFolder(folder: ProjectFolderInput): Promise<void> {
           </Button>
         </footer>
       </div>
+
+      <!-- Drawn as the page is left; see onboardingExit.ts. -->
+      <svg
+        data-exit-logo
+        :viewBox="logoViewBox"
+        class="pointer-events-none absolute inset-0 m-auto size-28 overflow-visible"
+        aria-hidden="true"
+      >
+        <path fill="currentColor" fill-rule="evenodd" />
+      </svg>
 
       <!-- Last, as Electron applies drag regions in DOM order: the window
            moves by its top edge, clear of the native buttons on either side. -->

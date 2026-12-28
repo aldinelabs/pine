@@ -15,15 +15,17 @@ import {
   PROJECT_LIST_WINDOW_SIZE,
   TRANSPARENT_WINDOW_BACKGROUND,
 } from "../../shared/window";
+import {
+  playStartupLogo,
+  startupLogoArgs,
+} from "../../components/pine/pineLogoFlight";
 import { setWindowAnimates } from "../sidebarGlass";
 import { PROJECT_WINDOW_WIDTH } from "../windowExpansion";
 import {
   blendStartupLogo,
   offsetStartupLogo,
   pageCall,
-  playStartupLogo,
   readSplashColor,
-  startupLogoArgs,
   startupLogoHtml,
   STARTUP_LOGO_WINDOW_SIZE,
 } from "./startupLogoPage";

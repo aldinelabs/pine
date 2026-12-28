@@ -44,7 +44,7 @@ export const useOnboardingStore = defineStore("onboarding", () => {
   const isConfirming = ref(false);
   /** Its page covers the window, whose own shortcuts then rest. */
   const isCovering = ref(false);
-  /** Closed, its page is still fading out over the window. */
+  /** Closed, its page is still leaving the window. */
   const isLeaving = ref(false);
   /** It opened by itself rather than on request. */
   const isAutomatic = ref(false);

@@ -5,10 +5,12 @@ import {
   blendStartupLogo,
   offsetStartupLogo,
   pageCall,
-  playStartupLogo,
-  startupLogoArgs,
   startupLogoHtml,
 } from "../startupLogoPage";
+import {
+  playStartupLogo,
+  startupLogoArgs,
+} from "../../../components/pine/pineLogoFlight";
 
 /** Runs source the way `executeJavaScript` does, without this module. */
 function runInPage(source: string): unknown {
