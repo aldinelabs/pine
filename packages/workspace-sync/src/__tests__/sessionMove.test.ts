@@ -230,6 +230,61 @@ describe("interruptions", () => {
     expect(place).toMatchObject({ state: "moving", to: "b" });
   });
 
+  /**
+   * The service's client sends a commit again when its reply got lost, and
+   * hears that it is behind: its own first attempt went through.
+   */
+  function repeating(meanwhile?: () => Promise<unknown>) {
+    const service = server.connect();
+    let commits = 0;
+    const commit: typeof service.commit = async (...request) => {
+      const result = await service.commit(...request);
+      if (result.kind !== "committed") return result;
+      commits += 1;
+      if (commits === 2) await meanwhile?.();
+      return service.commit(...request);
+    };
+    const mover = new SessionMover({
+      workspaceId: WORKSPACE,
+      deviceId: "a",
+      service: { ...service, commit },
+      cipher: createTestCipher(),
+    });
+    return { mover, commits: () => commits };
+  }
+
+  it("knows its own commit when the repeated one is behind", async () => {
+    const { mover: a, commits } = repeating();
+    expect(
+      await a.handOver(SESSION, await fill({ one: "1" }), "b"),
+    ).toMatchObject({ state: "moving", to: "b" });
+    // The files and the handover, each only once.
+    expect(commits()).toBe(2);
+    expect(await a.cancel(SESSION)).toMatchObject({ deviceId: "a" });
+    expect(commits()).toBe(3);
+
+    const b = mover("b");
+    await a.handOver(SESSION, await fill({ one: "2" }), "b");
+    await b.take(SESSION, await b.retrieve(SESSION, path.join(root, "b")));
+    await b.handOver(SESSION, await fill({ one: "3" }), "a");
+    const before = commits();
+    const back = await a.retrieve(SESSION, path.join(root, "a"));
+    expect(await a.take(SESSION, back)).toMatchObject({ deviceId: "a" });
+    expect(commits()).toBe(before + 1);
+    await a.remove(SESSION);
+    expect(await mover("c").place(SESSION)).toBeUndefined();
+  });
+
+  it("knows that it handed over when the other already took it", async () => {
+    const b = mover("b");
+    const { mover: a } = repeating(async () => {
+      await b.take(SESSION, await b.retrieve(SESSION, path.join(root, "b")));
+    });
+    expect(
+      await a.handOver(SESSION, await fill({ one: "1" }), "b"),
+    ).toMatchObject({ state: "here", deviceId: "b" });
+  });
+
   it("says so when it cannot know, and cancelling settles it", async () => {
     let commits = 0;
     let isOffline = false;

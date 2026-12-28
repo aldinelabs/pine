@@ -1418,11 +1418,14 @@ export default {
     cancelFailed: "이동을 취소할 수 없습니다",
     tooLate: "{device}에서 이미 대화를 넘겨받았습니다.",
     unavailable: {
+      "not-paired": "먼저 한 번 연결하세요",
       offline: "오프라인",
       "no-workspace": "그 기기에 이 프로젝트가 없습니다",
       browser: "컴퓨터의 Pine 앱에서 선택하세요",
     },
     blockers: {
+      "key-untrusted":
+        "계정의 키가 변경되었습니다. 확인해야 동기화가 계속됩니다.",
       "no-sync": "먼저 이 프로젝트의 클라우드 동기화를 켜세요.",
       "no-project": "‘프로젝트 없음’의 대화는 이동할 수 없습니다.",
       "not-synced": "프로젝트 파일이 아직 모두 동기화되지 않았습니다.",
@@ -1431,11 +1434,16 @@ export default {
       assistant: "지휘자는 이 기기에 남습니다.",
     },
     fixes: {
+      "confirm-key": "확인하기",
       "set-up": "설정하기",
       sync: "지금 동기화",
       stop: "중지",
     },
     problems: {
+      "not-paired":
+        "먼저 {device}에서 새 대화를 한 번 시작해 이 기기의 연결을 허용하세요.",
+      "key-untrusted":
+        "계정의 키가 변경되었습니다. 각 기기의 ‘설정 › 동기화’에서 확인한 뒤 다시 시도하세요.",
       "no-sync": "먼저 이 프로젝트의 클라우드 동기화를 켜세요.",
       "not-synced":
         "프로젝트 파일을 모두 동기화하지 못했습니다. 동기화가 끝난 뒤 다시 시도하세요.",

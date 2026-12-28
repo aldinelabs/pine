@@ -29,7 +29,6 @@ const props = defineProps<{
   /** The approval modes follow in the same menu. */
   hasApprovalModes?: boolean;
 }>();
-const emit = defineEmits<{ setUpSync: [] }>();
 
 const { t } = useI18n();
 const {
@@ -60,11 +59,7 @@ function chooseById(id: unknown): void {
 
 /** The menu stays open for what changes the reason it shows. */
 function runFix(event: Event): void {
-  if (fix.value === "set-up") {
-    emit("setUpSync");
-    return;
-  }
-  event.preventDefault();
+  if (fix.value === "sync" || fix.value === "stop") event.preventDefault();
   void applyFix();
 }
 </script>

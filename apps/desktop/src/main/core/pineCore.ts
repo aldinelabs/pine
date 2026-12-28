@@ -762,7 +762,7 @@ export class PineCore {
   }
 
   private createSessionMoves(): SessionMoves {
-    const { host, repository, runtimes } = this;
+    const { host, repository, runtimes, accountDevices } = this;
     return new SessionMoves(
       {
         device: {
@@ -796,7 +796,14 @@ export class PineCore {
           this.web.server.publish(SESSION_MOVES_CHANGED_CHANNEL, change);
         },
       },
-      createSessionMovePorts(),
+      this.deviceLinks &&
+        accountDevices &&
+        createSessionMovePorts({
+          links: this.deviceLinks,
+          ownId: () => accountDevices.ownId(),
+          sync: () => this.accountSync,
+          project: (projectId) => repository.get(projectId),
+        }),
     );
   }
 

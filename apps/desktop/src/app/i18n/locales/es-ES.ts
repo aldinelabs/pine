@@ -1455,11 +1455,14 @@ export default {
     cancelFailed: "No se pudo cancelar el traslado",
     tooLate: "{device} ya tiene la conversación.",
     unavailable: {
+      "not-paired": "Conéctate a él una vez antes",
       offline: "Sin conexión",
       "no-workspace": "Este proyecto no está en ese dispositivo",
       browser: "Elígelo en la aplicación Pine de tu ordenador",
     },
     blockers: {
+      "key-untrusted":
+        "La clave de la cuenta ha cambiado. Confírmala para seguir sincronizando.",
       "no-sync": "Sincroniza antes este proyecto con la nube.",
       "no-project": "Las conversaciones sin proyecto no se pueden mover.",
       "not-synced":
@@ -1470,11 +1473,16 @@ export default {
       assistant: "El Director se queda en este dispositivo.",
     },
     fixes: {
+      "confirm-key": "Revisar",
       "set-up": "Configurar",
       sync: "Sincronizar",
       stop: "Detener",
     },
     problems: {
+      "not-paired":
+        "Empieza antes una conversación nueva en {device} para que admita este dispositivo.",
+      "key-untrusted":
+        "La clave de la cuenta ha cambiado. Confírmala en tus dispositivos en Ajustes › Sincronización e inténtalo de nuevo.",
       "no-sync": "Sincroniza antes este proyecto con la nube.",
       "not-synced":
         "No se pudieron sincronizar todos los archivos del proyecto. Inténtalo cuando lo estén.",

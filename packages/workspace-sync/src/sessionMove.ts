@@ -246,6 +246,12 @@ export class SessionMover {
         since,
       };
       const list: FileList = { since, files };
+      /** The other device may have gone on with it before this one knows. */
+      const isHandedOver = (now: SessionPlace | undefined) =>
+        now?.state === "moving"
+          ? now.since === since && now.from === deviceId
+          : now?.deviceId === to && now.since > since;
+      let handedOver: SessionPlace | undefined;
       const last = [
         await this.sealRecord(`${folder}${LIST_FILE}`, list, sources),
         await this.sealRecord(`${folder}${PLACE_FILE}`, place, sources),
@@ -254,8 +260,13 @@ export class SessionMover {
       options.signal?.throwIfAborted();
       await options.beforeHandover?.();
       try {
-        await this.commit(last, sources, stillHere);
+        await this.commit(last, sources, async () => {
+          const now = await this.readPlace(sessionId);
+          if (isHandedOver(now)) handedOver = now;
+          this.assertHere(now);
+        });
       } catch (error) {
+        if (handedOver) return handedOver;
         if (error instanceof SessionMoveError && error.reason !== "busy")
           throw error;
         // The reply may be all that was lost.
@@ -263,8 +274,7 @@ export class SessionMover {
           () => this.readPlace(sessionId),
           () => undefined,
         );
-        if (current?.state === "moving" && current.since === since)
-          return current;
+        if (current && isHandedOver(current)) return current;
         throw new SessionMoveError("unsettled", messageOf(error));
       }
       return place;
@@ -546,7 +556,10 @@ export class SessionMover {
     };
   }
 
-  /** `check` runs again whenever others committed in between. */
+  /**
+   * `check` runs again whenever others committed in between. That may also
+   * have been this very commit, sent again after its reply was lost.
+   */
   private async commit(
     changes: FileChange[],
     sources: Map<string, ChunkSource>,
@@ -568,6 +581,7 @@ export class SessionMover {
           return;
         case "behind":
           await this.refresh();
+          if (this.isCommitted(changes)) return;
           await check();
           break;
         case "missing-chunks":
@@ -578,6 +592,16 @@ export class SessionMover {
       }
     }
     throw new SessionMoveError("busy");
+  }
+
+  /** Each sealing differs, so the same one can only be from this commit. */
+  private isCommitted(changes: FileChange[]): boolean {
+    const files = new Map(
+      [...this.known.values()].map(({ file }) => [file.key, file]),
+    );
+    return changes.every(
+      ({ key, file }) => files.get(key)?.meta === file?.meta,
+    );
   }
 
   private async refresh(): Promise<void> {

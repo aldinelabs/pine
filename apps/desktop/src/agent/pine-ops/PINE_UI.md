@@ -392,7 +392,7 @@ settings and the approval mode are that device's. Several can be open at once.
   opens the list of devices, and that device's approval modes. "This device" in
   the list is the one the user sits at. A new session can go to another device
   until something is typed or attached. After that "Move to…" works as
-  described under Environment, but without "Stop" and "Set up".
+  described under Environment, but without "Stop", "Set up" and "Review".
 - A file or sub-session opened from the conversation covers it, with "Back to
   conversation" above.
 - Until it shows, the tab says "Opening on {device}…". A device that is
@@ -1009,14 +1009,19 @@ From top to bottom:
        the first message (see Conversations on other devices). Attachments
        that could not go along are named in a message. In a browser other
        devices cannot be picked for a draft.
+     - Where cloud sync is not available, a session that has started has no
+       Environment part.
      - Once the session has started it shows This device and "Move to…",
-       which opens the list of devices. A device that is Offline or does not
-       have the project cannot be picked. When the conversation cannot leave,
-       "Move to…" says why, with a button where one step helps: "Set up"
-       (the project does not sync with the cloud; opens Project settings),
-       "Sync now" (its files are not fully synced), "Stop" (a response is
-       running). Conversations in No Project cannot move, a sub-session moves
-       with its conversation, and the Orchestrator stays.
+       which opens the list of devices. A device that is Offline, does not have
+       the project or was never connected to ("Connect to it once first":
+       starting a new session on it does that) cannot be picked. When the
+       conversation cannot leave, "Move to…" says why, with a button where one
+       step helps: "Set up" (the project does not sync with the cloud; opens
+       the dialog that sets it up), "Review" (the account's key changed; opens
+       Settings › Sync, where it is confirmed), "Sync now" (its files are not
+       fully synced), "Stop" (a response is running). Conversations in No
+       Project cannot move, a sub-session moves with its conversation, and the
+       Orchestrator stays.
      - "End background processes?" asks before running background processes
        end, except in YOLO. API keys, unsent drafts, background processes
        and automations do not move.

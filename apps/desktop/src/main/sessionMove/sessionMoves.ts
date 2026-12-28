@@ -27,12 +27,16 @@ import {
   type WorkEnvironment,
 } from "../../shared/sessionMoves";
 import type { ProjectDataPaths } from "../projects/projectRepository";
-// The package only exposes its index, which another branch is changing.
+// Not in the package's index: only the main process moves conversations.
 import {
   SessionMoveError,
   SessionMover,
 } from "../../../../../packages/workspace-sync/src/sessionMove";
-import type { MoveWorkspace, SessionMovePorts } from "./ports";
+import {
+  FilesNotSyncedError,
+  type MoveWorkspace,
+  type SessionMovePorts,
+} from "./ports";
 import {
   MoveRecordFile,
   emptyRecords,
@@ -173,27 +177,34 @@ export class SessionMoves {
     return this.statesOf(await this.open(projectId));
   }
 
+  /** `askedBy`: another device that shows the conversation. */
   async environments({
     projectId,
     sessionId,
-  }: EnvironmentsRequest): Promise<EnvironmentsResult> {
+    askedBy,
+  }: EnvironmentsRequest & {
+    askedBy?: string;
+  }): Promise<EnvironmentsResult> {
     const { ports } = this;
+    // What cannot move anywhere needs no menu about it.
+    if (sessionId && !ports?.hasSync()) return { environments: [] };
     const devices = await ports?.devices().catch(() => undefined);
-    const known = devices ? this.selectable(devices) : [];
+    const known = devices ? this.selectable(devices, askedBy) : [];
     if (!ports || !known.some(({ isThisDevice }) => !isThisDevice))
       return { environments: [] };
     const workspace = sessionId ? await ports.workspace(projectId) : undefined;
     const environments = await Promise.all(
       known.map(async (device): Promise<WorkEnvironment> => {
         const { id, name, kind, isThisDevice } = device;
+        // The device that asks knows best how it is there.
         const problem =
-          isThisDevice || !device.isOnline
-            ? isThisDevice
-              ? undefined
-              : ("offline" as const)
-            : workspace
-              ? await this.problemOf(id, workspace.id)
-              : undefined;
+          isThisDevice || id === askedBy
+            ? undefined
+            : !device.isOnline
+              ? "offline"
+              : workspace
+                ? await this.problemOf(device, workspace.id)
+                : undefined;
         return {
           id,
           name,
@@ -212,14 +223,25 @@ export class SessionMoves {
     const blocker = sessionId
       ? await this.blockerOf(projectId, sessionId, workspace)
       : undefined;
-    return { environments, ...(blocker ? { blocker } : {}) };
+    return {
+      environments,
+      ...(blocker ? { blocker } : {}),
+      ...(workspace ? { workspaceId: workspace.id } : {}),
+    };
   }
 
-  /** Devices a conversation can run on; the page on the web is none. */
-  private selectable(devices: AccountDeviceView[]): AccountDeviceView[] {
+  /**
+   * Devices a conversation can run on; the page on the web is none. The one
+   * that asks need not be reachable: it comes for the conversation itself.
+   */
+  private selectable(
+    devices: AccountDeviceView[],
+    askedBy?: string,
+  ): AccountDeviceView[] {
     return devices.filter(
       (device) =>
         device.isThisDevice ||
+        device.id === askedBy ||
         (device.kind !== "web" &&
           device.host !== undefined &&
           (device.kind !== "cloud" || this.ports?.cloudUrl !== undefined)),
@@ -227,11 +249,12 @@ export class SessionMoves {
   }
 
   private async problemOf(
-    deviceId: string,
+    device: Pick<AccountDeviceView, "id" | "isPaired">,
     workspaceId: string,
-  ): Promise<"offline" | "no-workspace" | undefined> {
+  ): Promise<"offline" | "no-workspace" | "not-paired" | undefined> {
+    if (!device.isPaired) return "not-paired";
     try {
-      const answer = await this.ask(deviceId, HAS_WORKSPACE_CHANNEL, {
+      const answer = await this.ask(device.id, HAS_WORKSPACE_CHANNEL, {
         workspaceId,
       });
       return answer === true ? undefined : "no-workspace";
@@ -275,6 +298,7 @@ export class SessionMoves {
     )
       return "sub-session";
     if (!workspace) return "no-sync";
+    if (workspace.isKeyUntrusted) return "key-untrusted";
     if (this.familyOf(project, sessionId).some((id) => this.host.isBusy(id)))
       return "running";
     return workspace.isSynced ? undefined : "not-synced";
@@ -344,9 +368,10 @@ export class SessionMoves {
       ports.devices(),
       ports.workspace(projectId),
     ]);
-    const target = this.selectable(devices ?? []).find(
-      ({ id, isThisDevice }) => id === deviceId && !isThisDevice,
-    );
+    const target = this.selectable(
+      devices ?? [],
+      isAsked ? deviceId : undefined,
+    ).find(({ id, isThisDevice }) => id === deviceId && !isThisDevice);
     if (!target || (!isAsked && !target.isOnline))
       throw new MoveFailure("offline");
     const blocker = await this.blockerOf(projectId, sessionId, workspace);
@@ -354,7 +379,7 @@ export class SessionMoves {
     if (blocker && blocker !== "not-synced") throw new MoveFailure(blocker);
     if (!workspace) throw new MoveFailure("no-sync");
     if (!isAsked) {
-      const problem = await this.problemOf(deviceId, workspace.id);
+      const problem = await this.problemOf(target, workspace.id);
       if (problem) throw new MoveFailure(problem);
     }
 
@@ -381,8 +406,13 @@ export class SessionMoves {
       await this.save(projectId, state);
       for (const id of sessions) await host.release(projectId, id);
       // Its last answer may have changed files after the previous round.
-      await ports.syncNow(projectId).catch(() => {
-        throw new MoveFailure("not-synced");
+      await ports.syncNow(projectId).catch((error: unknown) => {
+        throw new MoveFailure(
+          error instanceof FilesNotSyncedError &&
+            error.problem === "key-untrusted"
+            ? "key-untrusted"
+            : "not-synced",
+        );
       });
       signal.throwIfAborted();
       const mover = await this.moverOf(projectId, workspace.id);
@@ -463,6 +493,7 @@ export class SessionMoves {
       if (!record || record.phase === "away" || active)
         throw new MoveFailure("failed");
       const workspace = await this.ports?.workspace(projectId);
+      if (workspace?.isKeyUntrusted) throw new MoveFailure("key-untrusted");
       const mover = workspace && (await this.moverOf(projectId, workspace.id));
       if (!mover) throw new MoveFailure("offline");
       try {
@@ -491,7 +522,9 @@ export class SessionMoves {
       const workspace = await ports?.workspace(projectId);
       if (!ports || record?.phase !== "away") throw new MoveFailure("failed");
       if (!workspace) throw new MoveFailure("no-sync");
-      const cloud = await ports.cloud();
+      // It could not be received here.
+      if (workspace.isKeyUntrusted) throw new MoveFailure("key-untrusted");
+      const cloud = await ports.cloud(projectId);
       if (!cloud) throw new MoveFailure("offline");
       this.setReturning(projectId, state, sessionId, true);
       let result: SessionMoveResult;
@@ -536,7 +569,6 @@ export class SessionMoves {
     this.announce(projectId, state);
   }
 
-  /** Shows a conversation in the window of the device that has it. */
   /** Where a conversation that moved away can be shown. */
   async findMoved({
     projectId,
@@ -579,18 +611,25 @@ export class SessionMoves {
       ({ isThisDevice }) => isThisDevice,
     );
     if (!own) return { environments: [] };
-    const result = (await this.ask(
-      deviceId,
-      LIST_ENVIRONMENTS_CHANNEL,
-      request,
-    )) as EnvironmentsResult;
+    const result = (await this.ask(deviceId, LIST_ENVIRONMENTS_CHANNEL, {
+      ...request,
+      askedBy: own.id,
+    })) as EnvironmentsResult;
+    const isMissingHere =
+      result.workspaceId !== undefined &&
+      (await this.projectOf(result.workspaceId)) === undefined;
     return {
       ...result,
       environments: result.environments
-        .map((environment) => ({
-          ...environment,
-          isThisDevice: environment.id === own.id,
-        }))
+        .map(({ problem, ...environment }) => {
+          const isThisDevice = environment.id === own.id;
+          const now = isThisDevice
+            ? isMissingHere
+              ? ("no-workspace" as const)
+              : undefined
+            : problem;
+          return { ...environment, isThisDevice, ...(now && { problem: now }) };
+        })
         .sort((a, b) => Number(b.isThisDevice) - Number(a.isThisDevice)),
     };
   }
@@ -601,13 +640,45 @@ export class SessionMoves {
   ): Promise<SessionMoveResult> {
     let result: SessionMoveResult = { ok: true };
     return this.answer(async () => {
+      const { ports } = this;
+      if (!ports) throw new MoveFailure("failed");
+      const isHere = (await ports.devices())?.some(
+        ({ id, isThisDevice }) => isThisDevice && id === request.deviceId,
+      );
       // It answers once everything is uploaded, however long that takes.
-      result = (await this.ports
-        ?.invoke(deviceId, MOVE_SESSION_CHANNEL, request)
-        .catch(() => {
-          throw new MoveFailure("offline");
-        })) as SessionMoveResult;
+      result = (await (
+        isHere
+          ? this.fetchFrom(deviceId, request)
+          : ports.invoke(deviceId, MOVE_SESSION_CHANNEL, request)
+      ).catch((error: unknown) => {
+        throw error instanceof MoveFailure ? error : new MoveFailure("offline");
+      })) as SessionMoveResult;
     }).then((answer) => (answer.ok ? result : answer));
+  }
+
+  /** The other device may have no way here, so it is asked to let go. */
+  private async fetchFrom(
+    deviceId: string,
+    { projectId, sessionId, deviceId: to, endsTasks }: MoveSessionRequest,
+  ): Promise<unknown> {
+    const { blocker, workspaceId } = (await this.ask(
+      deviceId,
+      LIST_ENVIRONMENTS_CHANNEL,
+      { projectId, sessionId, askedBy: to },
+    )) as EnvironmentsResult;
+    if (!workspaceId) throw new MoveFailure(blocker ?? "no-sync");
+    const here = await this.projectOf(workspaceId);
+    if (!here) throw new MoveFailure("no-workspace");
+    if ((await this.ports!.workspace(here))?.isKeyUntrusted)
+      throw new MoveFailure("key-untrusted");
+    const result = await this.ports!.invoke(deviceId, BRING_SESSION_CHANNEL, {
+      workspaceId,
+      sessionId,
+      to,
+      ...(endsTasks ? { endsTasks } : {}),
+    });
+    void this.check(here);
+    return result;
   }
 
   async syncOn(deviceId: string, projectId: string): Promise<{ ok: boolean }> {
@@ -697,7 +768,10 @@ export class SessionMoves {
           await this.checkNow(projectId, state);
           state.failures = 0;
         } catch (error) {
-          if (!(error instanceof SyncError))
+          if (
+            !(error instanceof SyncError) &&
+            !(error instanceof FilesNotSyncedError)
+          )
             console.error("Moving a conversation failed.", error);
           this.checkSoon(projectId, state);
           return;
@@ -748,7 +822,9 @@ export class SessionMoves {
       if (failure) throw failure as Error;
       return;
     }
-    const { deviceId } = (await this.ports!.cloud())!;
+    const deviceId = (await this.ports!.cloud(projectId))?.deviceId;
+    // The key was replaced just now; the next check has the new one.
+    if (deviceId === undefined) return;
     for (const sessionId of [...records.removed]) {
       await mover.remove(sessionId);
       records.removed = records.removed.filter((id) => id !== sessionId);
@@ -803,7 +879,7 @@ export class SessionMoves {
     place: SessionPlace | undefined,
   ): Promise<void> {
     const { records } = state;
-    const deviceId = (await this.ports?.cloud())?.deviceId;
+    const deviceId = (await this.ports?.cloud(projectId))?.deviceId;
     if (deviceId === undefined) return;
     const record = records.outgoing[sessionId];
     const owner =
@@ -949,7 +1025,7 @@ export class SessionMoves {
     projectId: string,
     workspaceId: string,
   ): Promise<SessionMover | undefined> {
-    const cloud = await this.ports?.cloud();
+    const cloud = await this.ports?.cloud(projectId);
     if (!cloud) return undefined;
     const { service, cipher, deviceId } = cloud;
     const key = `${projectId}/${workspaceId}/${deviceId}`;

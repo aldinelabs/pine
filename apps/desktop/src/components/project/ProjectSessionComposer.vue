@@ -45,7 +45,6 @@ import AutomationApprovalCard from "@/components/automations/AutomationApprovalC
 import ProjectApprovalCard from "@/components/project/ProjectApprovalCard.vue";
 import ComposerEnvironmentItems from "@/components/project/ComposerEnvironmentItems.vue";
 import MoveEndsTasksDialog from "@/components/project/MoveEndsTasksDialog.vue";
-import ProjectDialog from "@/components/project/ProjectDialog.vue";
 import ProjectQuestionnaireCard from "@/components/project/ProjectQuestionnaireCard.vue";
 import ProjectAttachmentList from "@/components/project/ProjectAttachmentList.vue";
 import ProjectQuoteList from "@/components/project/ProjectQuoteList.vue";
@@ -401,7 +400,6 @@ function openWindowEnvironments(): void {
     neverAsks: approvalMode.value === "YOLO",
   });
 }
-const isProjectDialogOpen = ref(false);
 
 function selectApprovalMode(value: unknown): void {
   if (value === "YOLO") {
@@ -2451,7 +2449,6 @@ function handleRootSubmit(event: Event): void {
               has-approval-modes
               :environments="environmentMenu"
               :is-draft="!props.sessionId"
-              @set-up-sync="isProjectDialogOpen = true"
             />
             <DropdownMenuRadioGroup
               :model-value="approvalMode"
@@ -2642,10 +2639,6 @@ function handleRootSubmit(event: Event): void {
       </DropdownMenu>
     </div>
 
-    <ProjectDialog
-      v-model:open="isProjectDialogOpen"
-      :project="projectStore.projectById(props.projectId)"
-    />
     <MoveEndsTasksDialog
       v-model:open="asksAboutTasks"
       @confirm="environmentMenu.confirmMove"

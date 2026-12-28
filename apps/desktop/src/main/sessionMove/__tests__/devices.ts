@@ -20,7 +20,7 @@ import {
 } from "../../../shared/sessionMoves";
 import type { ProjectDataPaths } from "../../projects/projectRepository";
 import { DeviceOpenings, DraftFileSchema, DraftSchema } from "../openings";
-import type { SessionMovePorts } from "../ports";
+import { FilesNotSyncedError, type SessionMovePorts } from "../ports";
 import { SessionMoves, type SessionMoveHost } from "../sessionMoves";
 import { findSessionFiles } from "../sessionPackage";
 
@@ -39,6 +39,13 @@ export class TestDevice {
   isSynced = true;
   hasWorkspace = true;
   canSync = true;
+  canSyncAtAll = true;
+  isKeyUntrusted = false;
+  /** Why a round of file sync does not finish. */
+  syncProblem?: string;
+  /** Nobody let other devices in here, so none of them can call it. */
+  isRemoteOff = false;
+  readonly unpaired = new Set<string>();
   parents: Record<string, string> = {};
   readonly busy = new Set<string>();
   readonly tasks = new Set<string>();
@@ -113,6 +120,7 @@ export class TestDevice {
             id: WORKSPACE,
             folders: [{ id: "shared", path: this.folder }],
             isSynced: this.isSynced,
+            isKeyUntrusted: this.isKeyUntrusted,
           }
         : undefined,
     );
@@ -134,17 +142,21 @@ export class TestDevice {
             kind: device.kind,
             host: `${device.id}.test`,
             isThisDevice: device === this,
-            isPaired: true,
+            isPaired: !this.unpaired.has(device.id),
+            ...(device.isRemoteOff ? { host: undefined } : {}),
             isOnline: device.isOnline,
           })) as never,
         ),
       invoke: (id, channel, request) =>
         this.network.invoke(id, channel, request),
+      hasSync: () => this.canSyncAtAll,
       workspace: () => this.workspace(),
       syncNow: () =>
-        this.canSync
+        this.canSync && !this.syncProblem
           ? Promise.resolve()
-          : Promise.reject(new Error("The files are not up to date.")),
+          : Promise.reject(
+              new FilesNotSyncedError(this.syncProblem ?? "offline"),
+            ),
       cloud: () => {
         this.service.current ??= this.network.server.connect();
         return Promise.resolve({

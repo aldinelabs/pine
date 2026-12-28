@@ -1330,11 +1330,13 @@ export default {
     cancelFailed: "无法取消移动",
     tooLate: "{device} 已经接手了这段对话。",
     unavailable: {
+      "not-paired": "请先连接一次",
       offline: "离线",
       "no-workspace": "那台设备上没有这个项目",
       browser: "请在电脑的 Pine 应用中选择",
     },
     blockers: {
+      "key-untrusted": "账户的密钥有变化，确认后才能继续同步。",
       "no-sync": "请先开启这个项目的云端同步。",
       "no-project": "“无项目”中的对话不能移动。",
       "not-synced": "项目文件还没有全部同步。",
@@ -1343,11 +1345,15 @@ export default {
       assistant: "指挥中心留在本机。",
     },
     fixes: {
+      "confirm-key": "去确认",
       "set-up": "去设置",
       sync: "立即同步",
       stop: "停止",
     },
     problems: {
+      "not-paired": "请先在 {device} 上开始一次新对话，让它允许这台设备连接。",
+      "key-untrusted":
+        "账户的密钥有变化。请在各台设备的“设置 › 同步”里确认，然后再试。",
       "no-sync": "请先开启这个项目的云端同步。",
       "not-synced": "项目文件没有全部同步，同步完成后再试。",
       running: "请等当前回复结束。",

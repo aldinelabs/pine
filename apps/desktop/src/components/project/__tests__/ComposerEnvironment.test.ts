@@ -15,6 +15,7 @@ import type {
   EnvironmentsResult,
   PineSessionMovesApi,
 } from "@/shared/sessionMoves";
+import { useAccountSyncStore } from "@/stores/accountSync";
 import { useModelsStore } from "@/stores/models";
 import ProjectSessionComposer from "../ProjectSessionComposer.vue";
 
@@ -116,10 +117,6 @@ async function compose(props: Record<string, unknown> = {}) {
         TooltipContent: true,
         TooltipTrigger: { template: "<span><slot /></span>" },
         SessionSearchOverlay: true,
-        ProjectDialog: {
-          props: ["open"],
-          template: '<div v-if="open" data-test="project-dialog" />',
-        },
       },
     },
   });
@@ -306,12 +303,25 @@ describe("a conversation's environment", () => {
     expect(find('[data-slot="environment-move"]')).not.toBeNull();
   });
 
-  it("opens the project where it is not in the cloud", async () => {
+  it("sets sync up where the project is not in the cloud", async () => {
     result.blocker = "no-sync";
     const wrapper = await compose(session);
     await openMenu(wrapper);
     await click('[data-slot="environment-blocker"]');
-    expect(find('[data-test="project-dialog"]')).not.toBeNull();
+    const sync = useAccountSyncStore();
+    expect(sync.isProjectOpen).toBe(true);
+    expect(sync.openedProjectId).toBe("project-1");
+  });
+
+  it("leads to the account's key when that has to be confirmed", async () => {
+    result.blocker = "key-untrusted";
+    const wrapper = await compose(session);
+    await openMenu(wrapper);
+    const item = find('[data-slot="environment-blocker"]')!;
+    expect(item.textContent).toContain("The account’s key changed");
+    await click('[data-slot="environment-blocker"]');
+    expect(useAccountSyncStore().settingsRequests).toBe(1);
+    expect(api.syncNow).not.toHaveBeenCalled();
   });
 
   it.each([

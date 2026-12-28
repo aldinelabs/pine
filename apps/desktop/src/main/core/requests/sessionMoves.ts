@@ -49,6 +49,7 @@ export function registerSessionMoveRequests(core: PineCore): void {
   core.handle(LIST_ENVIRONMENTS_CHANNEL, async (context, request) => {
     const { onDevice, ...parsed } = Project.extend({
       sessionId: z.uuid().optional(),
+      askedBy: z.string().min(1).optional(),
       ...OnDevice,
     }).parse(request);
     if (onDevice) {

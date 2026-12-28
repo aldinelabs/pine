@@ -1465,11 +1465,14 @@ export default {
     cancelFailed: "Verschieben konnte nicht abgebrochen werden",
     tooLate: "{device} hat die Unterhaltung bereits übernommen.",
     unavailable: {
+      "not-paired": "Zuerst einmal verbinden",
       offline: "Offline",
       "no-workspace": "Dieses Projekt ist nicht auf dem Gerät",
       browser: "In der Pine-App auf dem Computer auswählbar",
     },
     blockers: {
+      "key-untrusted":
+        "Der Schlüssel des Kontos hat sich geändert. Bestätige ihn, damit die Synchronisierung weitergeht.",
       "no-sync": "Synchronisiere dieses Projekt zuerst mit der Cloud.",
       "no-project":
         "Unterhaltungen ohne Projekt lassen sich nicht verschieben.",
@@ -1481,11 +1484,16 @@ export default {
       assistant: "Der Dirigent bleibt auf diesem Gerät.",
     },
     fixes: {
+      "confirm-key": "Prüfen",
       "set-up": "Einrichten",
       sync: "Synchronisieren",
       stop: "Stoppen",
     },
     problems: {
+      "not-paired":
+        "Beginne zuerst eine neue Unterhaltung auf {device}, damit es dieses Gerät zulässt.",
+      "key-untrusted":
+        "Der Schlüssel des Kontos hat sich geändert. Bestätige ihn auf deinen Geräten unter Einstellungen › Synchronisierung und versuche es erneut.",
       "no-sync": "Synchronisiere dieses Projekt zuerst mit der Cloud.",
       "not-synced":
         "Die Projektdateien konnten nicht vollständig synchronisiert werden. Versuche es danach erneut.",

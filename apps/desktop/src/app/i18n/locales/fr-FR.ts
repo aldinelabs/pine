@@ -1458,11 +1458,14 @@ export default {
     cancelFailed: "Impossible d’annuler le déplacement",
     tooLate: "{device} a déjà repris la conversation.",
     unavailable: {
+      "not-paired": "Connectez-vous-y d’abord une fois",
       offline: "Hors ligne",
       "no-workspace": "Ce projet n’est pas sur cet appareil-là",
       browser: "Choisissez-le dans l’application Pine de votre ordinateur",
     },
     blockers: {
+      "key-untrusted":
+        "La clé du compte a changé. Confirmez-la pour reprendre la synchronisation.",
       "no-sync": "Synchronisez d’abord ce projet avec le cloud.",
       "no-project":
         "Les conversations sans projet ne peuvent pas être déplacées.",
@@ -1474,11 +1477,16 @@ export default {
       assistant: "Le Chef d’orchestre reste sur cet appareil.",
     },
     fixes: {
+      "confirm-key": "Vérifier",
       "set-up": "Configurer",
       sync: "Synchroniser",
       stop: "Arrêter",
     },
     problems: {
+      "not-paired":
+        "Commencez d’abord une nouvelle conversation sur {device} pour qu’il autorise cet appareil.",
+      "key-untrusted":
+        "La clé du compte a changé. Confirmez-la sur vos appareils dans Réglages › Synchronisation, puis réessayez.",
       "no-sync": "Synchronisez d’abord ce projet avec le cloud.",
       "not-synced":
         "Les fichiers du projet n’ont pas tous été synchronisés. Réessayez une fois la synchronisation terminée.",

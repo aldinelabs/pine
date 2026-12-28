@@ -529,8 +529,12 @@ describe("environments", () => {
     expect(await blocker()).toBe("not-synced");
     a.busy.add(ROOT);
     expect(await blocker()).toBe("running");
+    a.isKeyUntrusted = true;
+    expect(await blocker()).toBe("key-untrusted");
     a.hasWorkspace = false;
     expect(await blocker()).toBe("no-sync");
+    a.canSyncAtAll = false;
+    expect(await a.moves.environments(target)).toEqual({ environments: [] });
   });
 });
 
@@ -552,6 +556,83 @@ it("finds the conversation on the device that has it", async () => {
   expect(await a.moves.findMoved(target)).toEqual({
     ok: false,
     problem: "offline",
+  });
+});
+
+describe("a key that has to be confirmed", () => {
+  const untrusted = { ok: false, problem: "key-untrusted" };
+
+  it("keeps a conversation where it is", async () => {
+    a.isKeyUntrusted = true;
+    expect(await a.moves.move(toB)).toEqual(untrusted);
+    expect(await a.canContinue()).toBe(true);
+    a.isKeyUntrusted = false;
+    expect(await a.moves.move(toB)).toEqual(ok);
+    a.isKeyUntrusted = true;
+    expect(await a.moves.cancel(target)).toEqual(untrusted);
+  });
+
+  it("says so when it only shows while the files sync", async () => {
+    a.syncProblem = "key-untrusted";
+    expect(await a.moves.move(toB)).toEqual(untrusted);
+    expect(await a.canContinue()).toBe(true);
+  });
+
+  it("asks for nothing back that could not arrive", async () => {
+    await a.moves.move(toB);
+    await settle();
+    a.isKeyUntrusted = true;
+    expect(await a.moves.moveBack(target)).toEqual(untrusted);
+    expect(await a.moves.moveOn("b", { ...target, deviceId: "a" })).toEqual(
+      untrusted,
+    );
+    expect(await b.canContinue()).toBe(true);
+  });
+});
+
+it("needs a person to connect to a device for the first time", async () => {
+  a.unpaired.add("b");
+  expect((await a.moves.environments(target)).environments[1]).toMatchObject({
+    problem: "not-paired",
+  });
+  expect(await a.moves.move(toB)).toEqual({
+    ok: false,
+    problem: "not-paired",
+  });
+});
+
+describe("a device that the others have no way to", () => {
+  beforeEach(async () => {
+    await a.moves.move(toB);
+    await settle();
+    a.isRemoteOff = true;
+    b.unpaired.add("a");
+  });
+
+  it("still gets its conversation back", async () => {
+    expect(await a.moves.moveBack(target)).toEqual(ok);
+    await settle();
+    expect(await a.canContinue()).toBe(true);
+    await expectOneOwner();
+  });
+
+  it("still moves what it shows from there", async () => {
+    const { environments } = await a.moves.environmentsOn("b", target);
+    expect(environments[0]).toMatchObject({ id: "a", isThisDevice: true });
+    expect(environments[0]).not.toHaveProperty("problem");
+    expect(await a.moves.moveOn("b", { ...target, deviceId: "a" })).toEqual(ok);
+    await settle();
+    expect(await a.canContinue()).toBe(true);
+  });
+
+  it("needs the project all the same", async () => {
+    a.hasWorkspace = false;
+    const { environments } = await a.moves.environmentsOn("b", target);
+    expect(environments[0]).toMatchObject({ id: "a", problem: "no-workspace" });
+    expect(await a.moves.moveOn("b", { ...target, deviceId: "a" })).toEqual({
+      ok: false,
+      problem: "no-workspace",
+    });
   });
 });
 

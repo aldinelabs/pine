@@ -1332,11 +1332,13 @@ export default {
     cancelFailed: "無法取消移動",
     tooLate: "{device} 已經接手了這段對話。",
     unavailable: {
+      "not-paired": "請先連線一次",
       offline: "離線",
       "no-workspace": "那台裝置上沒有這個專案",
       browser: "請在電腦的 Pine 應用程式中選擇",
     },
     blockers: {
+      "key-untrusted": "帳戶的金鑰有變化，確認後才能繼續同步。",
       "no-sync": "請先開啟這個專案的雲端同步。",
       "no-project": "「無專案」中的對話不能移動。",
       "not-synced": "專案檔案還沒有全部同步。",
@@ -1345,11 +1347,15 @@ export default {
       assistant: "指揮中心留在本機。",
     },
     fixes: {
+      "confirm-key": "前往確認",
       "set-up": "前往設定",
       sync: "立即同步",
       stop: "停止",
     },
     problems: {
+      "not-paired": "請先在 {device} 上開始一次新對話，讓它允許這台裝置連線。",
+      "key-untrusted":
+        "帳戶的金鑰有變化。請在各台裝置的「設定 › 同步」裡確認，然後再試一次。",
       "no-sync": "請先開啟這個專案的雲端同步。",
       "not-synced": "專案檔案沒有全部同步，同步完成後再試一次。",
       running: "請等目前的回覆結束。",

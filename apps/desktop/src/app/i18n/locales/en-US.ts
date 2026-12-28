@@ -1426,11 +1426,14 @@ export default {
     cancelFailed: "Couldn’t cancel the move",
     tooLate: "{device} already has the conversation.",
     unavailable: {
+      "not-paired": "Connect to it once first",
       offline: "Offline",
       "no-workspace": "This project isn’t on that device",
       browser: "Use the Pine app on your computer to choose it",
     },
     blockers: {
+      "key-untrusted":
+        "The account’s key changed. Confirm it before anything syncs.",
       "no-sync": "Sync this project with the cloud first.",
       "no-project": "Conversations in No Project can’t move.",
       "not-synced": "The project’s files aren’t fully synced yet.",
@@ -1439,11 +1442,16 @@ export default {
       assistant: "The Orchestrator stays on this device.",
     },
     fixes: {
+      "confirm-key": "Review",
       "set-up": "Set up",
       sync: "Sync now",
       stop: "Stop",
     },
     problems: {
+      "not-paired":
+        "Start a new conversation on {device} once first, so it can let this device in.",
+      "key-untrusted":
+        "The account’s key changed. Confirm it in Settings › Sync on your devices, then try again.",
       "no-sync": "Sync this project with the cloud first.",
       "not-synced":
         "The project’s files couldn’t be fully synced. Try again once they are.",

@@ -16,6 +16,7 @@ import type {
   SessionMoveProblem,
   WorkEnvironment,
 } from "@/shared/sessionMoves";
+import { useAccountSyncStore } from "@/stores/accountSync";
 
 /** Long enough to be read, short enough to notice a device coming online. */
 const REFRESH_MS = 10_000;
@@ -72,6 +73,7 @@ export function useEnvironments(options: {
   abort?: () => void;
 }) {
   const { t } = useI18n();
+  const accountSync = useAccountSyncStore();
   const reportMoveProblem = useMoveProblem();
   const result = shallowRef<EnvironmentsResult>({ environments: [] });
   /** Whether `result` says what can be done with this conversation now. */
@@ -184,6 +186,11 @@ export function useEnvironments(options: {
         return options.onDevice || isTemporaryWorkspace(options.projectId())
           ? undefined
           : ("set-up" as const);
+      case "key-untrusted":
+        // Only the person at the device it is about can confirm it.
+        return options.onDevice?.() || isConversationFrame()
+          ? undefined
+          : ("confirm-key" as const);
       default:
         return undefined;
     }
@@ -197,9 +204,16 @@ export function useEnvironments(options: {
       : t(`environments.blockers.${blocker.value}`);
   });
 
-  /** Runs `sync` or `stop`; setting a project up is the caller's dialog. */
   async function applyFix(): Promise<void> {
     if (isFixing.value) return;
+    if (fix.value === "set-up") {
+      accountSync.openProject(options.projectId());
+      return;
+    }
+    if (fix.value === "confirm-key") {
+      accountSync.openSettings();
+      return;
+    }
     if (fix.value === "stop") {
       options.abort?.();
       return;

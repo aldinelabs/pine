@@ -33,6 +33,8 @@ export type EnvironmentProblem =
   | "offline"
   /** Moving needs the project's cloud workspace on both devices. */
   | "no-workspace"
+  /** This device has yet to be let in there, which a person has to ask for. */
+  | "not-paired"
   /** A page in a browser cannot show another device's Pine. */
   | "browser";
 
@@ -48,6 +50,8 @@ export type SessionMoveBlocker =
   | "no-sync"
   /** Its files are not up to date in the cloud. */
   | "not-synced"
+  /** The account's key changed, and nothing syncs until that is confirmed. */
+  | "key-untrusted"
   | "running"
   /** It goes along with the conversation that started it. */
   | "sub-session"
@@ -71,6 +75,8 @@ export interface EnvironmentsResult {
   /** This device first; empty when there is nothing to choose. */
   environments: WorkEnvironment[];
   blocker?: SessionMoveBlocker;
+  /** The project in the cloud, for the device that asked. */
+  workspaceId?: string;
 }
 
 export type SessionMoveState =
