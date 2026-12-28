@@ -2281,7 +2281,7 @@ the user opens themselves do not pulse.
   The page has no close button: it ends with its last step, by finishing or
   skipping it, and then does not open by itself again. Its two sides then
   slide out to the left and right, the logo comes together on the plain window
-  as at startup (not with Startup animation turned off), and that fades away;
+  as at startup, with "Welcome" below it (not with Startup animation turned off), and that fades away;
   with reduced motion the page just closes. The window still moves
   by its top edge. While the page is open, the keyboard shortcuts for tabs,
   panels and dialogs do nothing, except that Mod+W closes the window. When

@@ -3787,6 +3787,7 @@ export default {
     },
   },
   onboarding: {
+    welcome: "歡迎",
     steps: {
       model: "模型",
       octavo: "Octavo",

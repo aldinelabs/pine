@@ -4005,6 +4005,7 @@ export default {
     },
   },
   onboarding: {
+    welcome: "Добро пожаловать",
     steps: {
       model: "Модель",
       octavo: "Octavo",

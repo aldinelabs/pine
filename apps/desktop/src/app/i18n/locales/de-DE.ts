@@ -4068,6 +4068,7 @@ export default {
     },
   },
   onboarding: {
+    welcome: "Willkommen",
     steps: {
       model: "Modell",
       octavo: "Octavo",

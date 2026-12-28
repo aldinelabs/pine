@@ -1,16 +1,21 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { playOnboardingExit } from "../onboardingExit";
 
+/** Ends when told to, unlike the time it was given. */
+let endAnimations: () => void = () => undefined;
 const animate = vi.fn();
 
 beforeEach(() => {
   vi.useFakeTimers();
-  animate.mockClear();
+  const finished = new Promise<void>((resolve) => {
+    endAnimations = resolve;
+  });
+  animate.mockReset().mockReturnValue({ finished });
   Object.defineProperty(Element.prototype, "animate", {
     configurable: true,
     value: animate,
   });
-  document.body.innerHTML = `<section><aside data-exit="left"></aside><div data-exit="right"></div><svg data-exit-logo><path /></svg></section>`;
+  document.body.innerHTML = `<section><aside data-exit="left"></aside><div data-exit="right"></div><svg data-exit-logo><path /></svg><p data-exit-welcome></p></section>`;
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -27,13 +32,20 @@ it("lets both sides leave, then the logo come together, then fades", async () =>
   expect(animate).toHaveBeenCalledTimes(2);
   expect(outline()).toBeNull();
 
-  await vi.advanceTimersByTimeAsync(600);
+  // Late: the logo waits for the sides to be gone.
+  await vi.advanceTimersByTimeAsync(800);
+  expect(outline()).toBeNull();
+  endAnimations();
+  await vi.advanceTimersByTimeAsync(300);
   expect(outline()).toMatch(/^M/);
-  expect(animate).toHaveBeenCalledTimes(2);
-
-  await vi.advanceTimersByTimeAsync(1_050);
   expect(animate).toHaveBeenCalledTimes(3);
-  expect(animate.mock.contexts[2]).toBe(page());
+  expect(animate.mock.contexts[2]).toBe(
+    document.querySelector("[data-exit-welcome]"),
+  );
+
+  await vi.advanceTimersByTimeAsync(1_500);
+  expect(animate).toHaveBeenCalledTimes(4);
+  expect(animate.mock.contexts[3]).toBe(page());
   expect(done).not.toHaveBeenCalled();
   await vi.advanceTimersByTimeAsync(320);
   expect(done).toHaveBeenCalledOnce();
@@ -42,8 +54,16 @@ it("lets both sides leave, then the logo come together, then fades", async () =>
 it("fades right after the sides left without the logo", async () => {
   const done = vi.fn();
   void playOnboardingExit(page(), { withLogo: false })?.then(done);
-  await vi.advanceTimersByTimeAsync(820);
+  endAnimations();
+  await vi.advanceTimersByTimeAsync(320);
   expect(outline()).toBeNull();
+  expect(done).toHaveBeenCalledOnce();
+});
+
+it("goes on in a hidden window, where animations never end", async () => {
+  const done = vi.fn();
+  void playOnboardingExit(page(), { withLogo: false })?.then(done);
+  await vi.advanceTimersByTimeAsync(1_320);
   expect(done).toHaveBeenCalledOnce();
 });
 

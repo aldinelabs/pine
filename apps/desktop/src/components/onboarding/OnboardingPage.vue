@@ -574,6 +574,13 @@ async function startInFolder(folder: ProjectFolderInput): Promise<void> {
       >
         <path fill="currentColor" fill-rule="evenodd" />
       </svg>
+      <p
+        data-exit-welcome
+        class="pointer-events-none absolute inset-x-0 top-1/2 mt-20 text-center text-2xl font-semibold tracking-tight opacity-0"
+        aria-hidden="true"
+      >
+        {{ t("onboarding.welcome") }}
+      </p>
 
       <!-- Last, as Electron applies drag regions in DOM order: the window
            moves by its top edge, clear of the native buttons on either side. -->

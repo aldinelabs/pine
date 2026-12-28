@@ -3951,6 +3951,7 @@ export default {
     },
   },
   onboarding: {
+    welcome: "환영합니다",
     steps: {
       model: "모델",
       octavo: "Octavo",

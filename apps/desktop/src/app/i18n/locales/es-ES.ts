@@ -4035,6 +4035,7 @@ export default {
     },
   },
   onboarding: {
+    welcome: "Te damos la bienvenida",
     steps: {
       model: "Modelo",
       octavo: "Octavo",
