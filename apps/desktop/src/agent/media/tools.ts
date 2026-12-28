@@ -85,13 +85,13 @@ const ACTIVATION_GUIDANCE = `Media generation is active for this session.
 ## Videos
 
 - Call ${LIST_VIDEO_MODELS_TOOL_NAME} first to see the video model selected in Pine's settings and what it supports. ${GENERATE_VIDEO_TOOL_NAME} always runs on that model, except that previous_job_id continues on the original job's model.
-- Use only the capabilities the selected model lists. Exact first and last frames (first_frame and last_frame, or frame_images) and general input_references are different modes; do not combine them. Provider option keys come from the model's allowedPassthroughParameters, nested as the provider's documentation specifies.
+- Use only the capabilities the selected model lists. Provider option keys come from the model's allowedPassthroughParameters.
 - After an interruption or timeout, call ${GET_VIDEO_GENERATION_TOOL_NAME} to list saved jobs or resume one by job_id instead of submitting again. Stopping the local wait does not cancel generation or billing in the cloud.
 - Save the MP4 in a folder shared with Pine, call ${UI_PRESENT_FILE_TOOL_NAME} to show it and, if it is a deliverable, submit it with ${UI_SUBMIT_ARTIFACT_TOOL_NAME}.
 
 ## Images
 
-- Write the ${GENERATE_IMAGE_TOOL_NAME} prompt in the language the user is using unless another language serves the image better. Ask for variants with separate calls instead of stacking contradictory instructions in one prompt.
+- Write the ${GENERATE_IMAGE_TOOL_NAME} prompt in the language the user is using unless another language serves the image better. Give each version the user agreed to its own call instead of stacking contradictory instructions in one prompt.
 - The image model is the user's choice: every call runs on the model they picked in Pine's settings, and ${GENERATE_IMAGE_TOOL_NAME} has no model argument. Use parameters only for model-specific options the user asked for.`;
 
 function textResult(
@@ -357,7 +357,7 @@ function createGenerateImageTool(options: MediaGenerationToolOptions) {
     name: GENERATE_IMAGE_TOOL_NAME,
     label: "Generate Image",
     description:
-      "Generate images from a text prompt and optional reference images with the image model the user picked in Pine's settings, and save them as files. The call sends the prompt to an outside service and may cost money or use the user's ChatGPT plan allowance, so it is reviewed like other privileged actions unless the permission mode is YOLO. Prefer one image per call and iterate on the prompt instead of asking for many unrelated images at once. Pine does not open the files, and generated images do not enter the conversation. When the user should look at an image, save it into a folder shared with Pine (see output_path), call " +
+      "Generate images from a text prompt and optional reference images with the image model the user picked in Pine's settings, and save them as files. The call sends the prompt to an outside service and may cost money or use the user's ChatGPT plan allowance, so it is reviewed like other privileged actions unless the permission mode is YOLO. Every image costs money or allowance, so make one image for each picture the user needs. Do not generate alternatives of the same picture, whether through n or further calls, to compare them or pick the best unless the user asked for several versions. When alternatives are needed or would clearly help, first ask the user, with ask_user_question when available, and say how many you would make and that each one adds to the cost. If you cannot ask, make one. Pine does not open the files, and generated images do not enter the conversation. When the user should look at an image, save it into a folder shared with Pine (see output_path), call " +
       UI_PRESENT_FILE_TOOL_NAME +
       " on that path and, if it is a deliverable, submit it with " +
       UI_SUBMIT_ARTIFACT_TOOL_NAME +
