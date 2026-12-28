@@ -68,7 +68,9 @@ import {
   loadLicenseCatalog,
   normalizeQuery,
   packageUrl,
+  type LicenseGroup,
   type ThirdPartyLicenseCatalog,
+  type ThirdPartyPackage,
 } from "./licenseCatalog";
 
 /**
@@ -98,6 +100,9 @@ const catalog = ref<ThirdPartyLicenseCatalog | null>(null);
 const catalogFailed = ref(false);
 const query = ref("");
 const openGroups = ref(new Set<string>());
+/** Open groups whose animation is over, so all of their rows can be there. */
+const settledGroups = ref(new Set<string>());
+const settleTimers = new Map<string, ReturnType<typeof setTimeout>>();
 const updateCheckResult = ref<"current" | "failed" | null>(null);
 /** The result line keeps its place; it only fades, so nothing shifts. */
 const isUpdateResultShown = ref(false);
@@ -156,6 +161,22 @@ function setGroupOpen(license: string, open: boolean): void {
   if (open) next.add(license);
   else next.delete(license);
   openGroups.value = next;
+  clearTimeout(settleTimers.get(license));
+  if (!open) return;
+  settledGroups.value.delete(license);
+  settleTimers.set(
+    license,
+    setTimeout(() => settledGroups.value.add(license), DURATION_MS),
+  );
+}
+
+/** More rows than a window is high; the others wait for the animation. */
+const FIRST_ROWS = 60;
+
+function rowsOf(group: LicenseGroup): readonly ThirdPartyPackage[] {
+  return isSearching.value || settledGroups.value.has(group.license)
+    ? group.packages
+    : group.packages.slice(0, FIRST_ROWS);
 }
 
 const referenced = computed(() =>
@@ -219,6 +240,7 @@ watch(
 onBeforeUnmount(() => {
   isUnmounted = true;
   clearTimeout(updateResultTimer);
+  for (const timer of settleTimers.values()) clearTimeout(timer);
 });
 </script>
 
@@ -516,7 +538,7 @@ onBeforeUnmount(() => {
               <div class="flex flex-col gap-0.5 pt-0.5 pl-7">
                 <!-- Plain buttons: a group can hold hundreds of packages. -->
                 <button
-                  v-for="entry in group.packages"
+                  v-for="entry in rowsOf(group)"
                   :key="`${entry.name}@${entry.version}`"
                   data-slot="pine-about-package-row"
                   type="button"
@@ -565,20 +587,24 @@ onBeforeUnmount(() => {
   contain-intrinsic-size: auto 2.25rem;
 }
 
+/*
+ * What lies further than a window below the group's row is out of view, so the
+ * animation covers one window at most and spends its time on what can be seen.
+ */
 @keyframes license-group-expand {
   from {
     height: 0;
     opacity: 0;
   }
   to {
-    height: var(--reka-collapsible-content-height);
+    height: min(var(--reka-collapsible-content-height), 100vh);
     opacity: 1;
   }
 }
 
 @keyframes license-group-collapse {
   from {
-    height: var(--reka-collapsible-content-height);
+    height: min(var(--reka-collapsible-content-height), 100vh);
     opacity: 1;
   }
   to {

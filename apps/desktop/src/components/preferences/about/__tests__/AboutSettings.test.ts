@@ -328,6 +328,30 @@ it("folds license groups and opens packages in the browser", async () => {
   );
 });
 
+it("fills a long group in once its animation is over", async () => {
+  const packages = Array.from({ length: 200 }, (_, index) => ({
+    name: `package-${index}`,
+    version: "1.0.0",
+    license: "MIT",
+    text: 0,
+  }));
+  vi.mocked(loadLicenseCatalog).mockResolvedValue({ ...catalog, packages });
+  const wrapper = await mountAbout();
+  const rows = () => wrapper.findAll('[data-slot="pine-about-package-row"]');
+
+  vi.useFakeTimers();
+  try {
+    await wrapper
+      .get('[data-slot="pine-about-license-group"]')
+      .trigger("click");
+    expect(rows()).toHaveLength(60);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(rows()).toHaveLength(200);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("opens referenced projects at their homepage", async () => {
   const wrapper = await mountAbout();
 
