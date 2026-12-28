@@ -200,6 +200,11 @@ export function describeSessionTree(tree: AgentHostSessionTree): string {
   return lines.join("\n");
 }
 
+/** Names the session in the transcript while the call is still running. */
+function sessionProgress(sessionId: string, title: string | undefined) {
+  return { content: [], details: { sessionId, title } as never };
+}
+
 function denied(decision: GateDecision, what: string) {
   return {
     content: [
@@ -799,7 +804,7 @@ export function createSessionToolDefinitions(
     parameters: readParams,
     prepareArguments: (args) => args as Static<typeof readParams>,
     executionMode: "sequential",
-    execute: async (toolCallId, params, signal) => {
+    execute: async (toolCallId, params, signal, onUpdate) => {
       const before = params.before?.trim();
       const sessionId = params.sessionId.trim();
       const limit = Math.min(Math.max(Math.trunc(params.limit ?? 10), 1), 50);
@@ -829,6 +834,7 @@ export function createSessionToolDefinitions(
             projectId,
             sessionId,
           });
+          onUpdate?.(sessionProgress(sessionId, session.title));
           if (!session.current) {
             const decision = await context.reviewOutOfScope({
               toolCallId,
@@ -853,7 +859,7 @@ export function createSessionToolDefinitions(
                     text: `Reading that session was not approved, so nothing was read.${decision.kind === "deny" && decision.reason ? ` ${decision.reason}` : ""}`,
                   },
                 ],
-                details: { sessionId, title: undefined },
+                details: { sessionId, title: session.title },
               };
           }
           approvedReads.add(sessionId);
@@ -898,19 +904,20 @@ export function createSessionToolDefinitions(
     parameters: sendParams,
     prepareArguments: (args) => args as Static<typeof sendParams>,
     executionMode: "sequential",
-    execute: async (toolCallId, params, signal) => {
+    execute: async (toolCallId, params, signal, onUpdate) => {
       const message = params.message.trim();
       if (!message)
         throw new Error("The message is empty. Pass what to tell the session.");
       const sessionId = params.sessionId.trim();
       const relatives = await callSessionHost(context, { op: "relatives" });
-      const isRelative = [
+      const relative = [
         relatives.parent,
         ...relatives.children,
         ...relatives.siblings,
-      ].some((relative) => relative?.id === sessionId);
+      ].find((candidate) => candidate?.id === sessionId);
       let projectId: string | undefined;
-      if (!isRelative) {
+      let title = relative?.title;
+      if (!relative) {
         projectId = params.projectId?.trim();
         if (!projectId)
           throw new Error(
@@ -923,6 +930,8 @@ export function createSessionToolDefinitions(
         });
         if (session.current)
           throw new Error("A session cannot message itself.");
+        title = session.title;
+        onUpdate?.(sessionProgress(sessionId, title));
         // Each message is new work for that session, so each one is reviewed.
         const decision = await context.reviewOutOfScope({
           toolCallId,
@@ -945,7 +954,7 @@ export function createSessionToolDefinitions(
                 text: `Messaging that session was not approved, so nothing was sent.${decision.kind === "deny" && decision.reason ? ` ${decision.reason}` : ""}`,
               },
             ],
-            details: { sessionId, delivered: undefined as SendDelivery },
+            details: { sessionId, title, delivered: undefined as SendDelivery },
           };
       }
       if (signal?.aborted) throw new Error("aborted");
@@ -966,7 +975,7 @@ export function createSessionToolDefinitions(
                 : `Sent to ${sessionId}, which started a new turn.`,
           },
         ],
-        details: { sessionId, delivered: result.delivered },
+        details: { sessionId, title, delivered: result.delivered },
       };
     },
   });

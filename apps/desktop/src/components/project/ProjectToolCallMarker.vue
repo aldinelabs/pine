@@ -489,6 +489,19 @@ function firstString(
   return undefined;
 }
 
+/** The session a call acts on, by title. Empty while Pine does not know the
+ * session, such as when the lookup failed: "untitled" would be wrong there. */
+function sessionTarget(
+  known: { name?: string } | undefined,
+  details: Record<string, unknown>,
+): string {
+  const title = known?.name || firstString(details, ["title"]);
+  if (title) return title;
+  return known || firstString(details, ["sessionId"])
+    ? t("project.transcript.sessionNotice.untitled")
+    : "";
+}
+
 /** The automation a call acts on, by name: from the definition it sends, or
  * the one the host returned. Ids alone are not worth showing. */
 function automationTarget(
@@ -1569,12 +1582,7 @@ const presentation = computed(() => {
         before: t(`project.transcript.tools.session.${action}.${tense}`),
         operation: undefined,
         separator: "",
-        target:
-          action === "relatives"
-            ? ""
-            : known?.name ||
-              firstString(details, ["title"]) ||
-              t("project.transcript.sessionNotice.untitled"),
+        target: action === "relatives" ? "" : sessionTarget(known, details),
         targetMono: false,
         purpose: undefined,
         faviconDataUrl: undefined,
@@ -1601,10 +1609,7 @@ const presentation = computed(() => {
         before: t(`project.transcript.tools.session.stop.${outcome}`),
         operation: undefined,
         separator: "",
-        target:
-          known?.name ||
-          firstString(details, ["title"]) ||
-          t("project.transcript.sessionNotice.untitled"),
+        target: sessionTarget(known, details),
         targetMono: false,
         purpose: undefined,
         faviconDataUrl: undefined,

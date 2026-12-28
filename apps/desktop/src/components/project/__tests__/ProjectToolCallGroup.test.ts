@@ -204,6 +204,34 @@ describe("ProjectToolCallGroup", () => {
     wrapper.unmount();
   });
 
+  it("calls a session untitled only when Pine found it", () => {
+    const wrapper = mountGroup({
+      expanded: true,
+      toolCalls: [
+        {
+          id: "t-missing",
+          input: { sessionId: "s1" },
+          name: "ui_session_read",
+          status: "error",
+          output: { details: {} },
+        },
+        {
+          id: "t-untitled",
+          input: { sessionId: "s2" },
+          name: "ui_session_read",
+          status: "complete",
+          output: { details: { sessionId: "s2" } },
+        },
+      ],
+    });
+
+    const text = wrapper.text();
+    expect(text).toContain("无法读取会话");
+    expect(text).not.toMatch(/无法读取会话\s*未命名/u);
+    expect(text).toMatch(/已读取会话\s*未命名/u);
+    wrapper.unmount();
+  });
+
   it("describes stopping sessions", () => {
     const wrapper = mountGroup({
       expanded: true,

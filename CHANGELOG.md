@@ -9,6 +9,11 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+### Fixed
+
+- The agent can read, message, stop, delete and file older sessions again. Once a project had more than 50 sessions, it was told that any older one does not exist, even right after finding it by search.
+- Projects with more than 50 sessions list up to 100 recent ones in the sidebar, and pinned sessions stay listed however old they are.
+
 ## [0.44.1] - 2026-12-28
 
 ### Changed

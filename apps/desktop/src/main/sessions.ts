@@ -1106,6 +1106,11 @@ export class ProjectSessionService {
     return summary;
   }
 
+  /**
+   * The best matches for a query. An empty query lists every session, newest
+   * first: callers look a session up by id in that list, so a limit there
+   * would make older sessions look deleted.
+   */
   async search(query: string): Promise<SessionSearchResult[]> {
     await this.refreshIndex();
     const normalizedQuery = query.trim();
@@ -1117,10 +1122,9 @@ export class ProjectSessionService {
                   message_count, orchestrator, NULL AS snippet
              FROM session_search
             WHERE orchestrator IS NOT 1
-            ORDER BY updated_at DESC
-            LIMIT ?`,
+            ORDER BY updated_at DESC`,
         )
-        .all(SEARCH_RESULT_LIMIT) as unknown as SessionSearchRow[];
+        .all() as unknown as SessionSearchRow[];
       return rows.map(rowToSearchResult);
     }
 

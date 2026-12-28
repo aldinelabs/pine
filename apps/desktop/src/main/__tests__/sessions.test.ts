@@ -120,6 +120,33 @@ async function appendCompaction(
 }
 
 describe("ProjectSessionService", () => {
+  it("lists every session for an empty query, however many there are", async () => {
+    const rootPath = await createTemporaryProjectData();
+    const options = serviceOptions(rootPath);
+    await mkdir(options.cwd, { recursive: true });
+    const repository = createRepository(options.sessionsRoot);
+    const ids: string[] = [];
+    for (let index = 0; index < 60; index += 1) {
+      const session = await createSession(repository, options.cwd);
+      await appendMessage(session, {
+        role: "user",
+        content: `Question ${index}`,
+        timestamp: Date.UTC(2026, 0, 1, 0, index),
+      });
+      await appendMessage(session, fauxAssistantMessage("Answer"));
+      ids.push(session.metadata.id);
+    }
+
+    const service = await ProjectSessionService.create(options);
+    try {
+      const listed = (await service.search("")).map(({ id }) => id);
+      expect(new Set(listed)).toEqual(new Set(ids));
+      expect(listed).toHaveLength(60);
+    } finally {
+      await service.dispose();
+    }
+  });
+
   it("heals legacy context edits for history reads without changing agent context or the source file", async () => {
     const rootPath = await createTemporaryProjectData();
     const options = serviceOptions(rootPath);

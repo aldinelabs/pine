@@ -646,6 +646,23 @@ describe("session tools", () => {
     expect(reviewOutOfScope).toHaveBeenCalledTimes(1);
   });
 
+  it("names the session it reads before the review is answered", async () => {
+    const { read } = setup("auto-approve", { kind: "deny" });
+    const onUpdate = vi.fn();
+
+    const result = await read.execute(
+      "call-1",
+      { sessionId: "s2", projectId: "p1" },
+      undefined,
+      onUpdate,
+      {} as ExtensionToolContext,
+    );
+
+    const details = { sessionId: "s2", title: "Release notes" };
+    expect(onUpdate).toHaveBeenCalledWith({ content: [], details });
+    expect(result.details).toEqual(details);
+  });
+
   it("reads a session the user attached without review", async () => {
     const { read, requestHost, reviewOutOfScope } = setup(
       "auto-approve",
