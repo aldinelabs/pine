@@ -11,8 +11,6 @@ import {
 } from "vue";
 import { useI18n } from "vue-i18n";
 import { handleError } from "@/app/errors/errorHandler";
-import aldineOnDark from "@/assets/aldine/aldine-horizontal-on-dark.svg";
-import aldineOnLight from "@/assets/aldine/aldine-horizontal-on-light.svg";
 import PineCharacter from "@/components/pine/PineCharacter.vue";
 import { PINE_LOGO_VIEW_BOX } from "@/components/pine/pineLogoPath";
 import ProjectSessionBackground from "@/components/project/ProjectSessionBackground.vue";
@@ -555,16 +553,6 @@ async function startIn(projectId: string): Promise<void> {
       >
         <path fill="currentColor" fill-rule="evenodd" />
       </svg>
-      <!-- As far above the logo as the welcome is below it. The files have
-           about a quarter of their height as clear space on either side. -->
-      <div
-        data-exit-maker
-        class="pointer-events-none absolute inset-x-0 bottom-1/2 mb-18 flex justify-center opacity-0"
-        aria-hidden="true"
-      >
-        <img :src="aldineOnLight" alt="" class="h-12 dark:hidden" />
-        <img :src="aldineOnDark" alt="" class="hidden h-12 dark:block" />
-      </div>
       <p
         data-exit-welcome
         class="pointer-events-none absolute inset-x-0 top-1/2 mt-20 text-center text-2xl font-semibold tracking-tight opacity-0"

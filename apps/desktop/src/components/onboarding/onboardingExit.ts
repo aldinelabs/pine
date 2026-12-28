@@ -10,6 +10,8 @@ const EASE_IN_EXPO = "cubic-bezier(0.7, 0, 0.84, 0)";
 const FADE_MS = 320;
 /** The plain page stands a moment before the logo comes. */
 const PLAIN_MS = 120;
+/** As long after the logo's lower half as that comes after the upper. */
+const WELCOME_DELAY_MS = 2 * STARTUP_LOGO.staggerMs;
 /** How long all of it stays once the welcome is in. */
 const WELCOME_HOLD_MS = 500;
 /** The curve the logo's halves fly on, `1 - 2 ** (-10 * time)`. */
@@ -35,7 +37,7 @@ const ended = (animations: (Animation | undefined)[]) =>
 /**
  * The end of the first-run setup: its two sides leave, each its own way, and
  * the page they leave plain ends like Pine's startup. The logo comes together
- * on it between Aldine's logo and a welcome, if it is to, and it fades away.
+ * on it above a welcome, if it is to, and it fades away.
  * Undefined when nothing is to move.
  */
 export function playOnboardingExit(
@@ -56,14 +58,17 @@ export function playOnboardingExit(
         fill: "forwards",
       });
   // Like the logo's halves, and after them: there at once, then into place.
-  const arrive = (part: string, distance: number, turn: number) =>
-    page.querySelector(`[data-exit-${part}]`)?.animate(
+  const arriveWelcome = () =>
+    page.querySelector("[data-exit-welcome]")?.animate(
       [
-        { opacity: 1, transform: `translateY(${distance}px)` },
+        {
+          opacity: 1,
+          transform: `translateY(${STARTUP_LOGO.bottomDistance}px)`,
+        },
         { opacity: 1, transform: "none" },
       ],
       {
-        delay: turn * STARTUP_LOGO.staggerMs,
+        delay: WELCOME_DELAY_MS,
         duration: STARTUP_LOGO.flyMs,
         easing: EASE_OUT_EXPO,
         fill: "forwards",
@@ -77,11 +82,8 @@ export function playOnboardingExit(
         startupLogoArgs(),
         page.querySelector<SVGPathElement>("[data-exit-logo] path"),
       );
-      arrive("maker", -STARTUP_LOGO.topDistance, 2);
-      arrive("welcome", STARTUP_LOGO.bottomDistance, 3);
-      await wait(
-        3 * STARTUP_LOGO.staggerMs + STARTUP_LOGO.flyMs + WELCOME_HOLD_MS,
-      );
+      arriveWelcome();
+      await wait(WELCOME_DELAY_MS + STARTUP_LOGO.flyMs + WELCOME_HOLD_MS);
     }
     page.style.pointerEvents = "none";
     onFade?.();

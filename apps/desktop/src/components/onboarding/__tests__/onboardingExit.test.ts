@@ -15,7 +15,7 @@ beforeEach(() => {
     configurable: true,
     value: animate,
   });
-  document.body.innerHTML = `<section><aside data-exit="left"></aside><div data-exit="right"></div><svg data-exit-logo><path /></svg><div data-exit-maker></div><p data-exit-welcome></p></section>`;
+  document.body.innerHTML = `<section><aside data-exit="left"></aside><div data-exit="right"></div><svg data-exit-logo><path /></svg><p data-exit-welcome></p></section>`;
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -40,15 +40,14 @@ it("lets both sides leave, then the logo come together, then fades", async () =>
   await vi.advanceTimersByTimeAsync(300);
   expect(outline()).toMatch(/^M/);
   expect(animate.mock.contexts.slice(2)).toEqual([
-    document.querySelector("[data-exit-maker]"),
     document.querySelector("[data-exit-welcome]"),
   ]);
 
   expect(onFade).not.toHaveBeenCalled();
   await vi.advanceTimersByTimeAsync(1_500);
   expect(onFade).toHaveBeenCalledOnce();
-  expect(animate).toHaveBeenCalledTimes(5);
-  expect(animate.mock.contexts[4]).toBe(page());
+  expect(animate).toHaveBeenCalledTimes(4);
+  expect(animate.mock.contexts[3]).toBe(page());
   expect(done).not.toHaveBeenCalled();
   await vi.advanceTimersByTimeAsync(320);
   expect(done).toHaveBeenCalledOnce();
