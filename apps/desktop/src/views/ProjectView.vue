@@ -436,8 +436,12 @@ async function resizeWorkbenchColumn(): Promise<void> {
  * follows one resize at a time and catches up on whatever changed meanwhile.
  */
 let isWorkbenchReady = false;
+/** The first-run setup covers the window, which gains the column after it. */
+const isWorkbenchWanted = computed(
+  () => workbench.activeLayout.open && !onboarding.isFirstRun,
+);
 function isWorkbenchInSync(): boolean {
-  const { open } = workbench.activeLayout;
+  const open = isWorkbenchWanted.value;
   return (
     open === workbench.displayedOpen &&
     (!open || workbench.ownWidth === workbench.appliedOwnWidth)
@@ -446,13 +450,13 @@ function isWorkbenchInSync(): boolean {
 async function syncWorkbench(force = false): Promise<void> {
   if (!isWorkbenchReady || frozenResize.isResizing.value) return;
   if (!force && isWorkbenchInSync()) return;
-  const { open } = workbench.activeLayout;
+  const open = isWorkbenchWanted.value;
   if (open && workbench.displayedOpen) await resizeWorkbenchColumn();
   else await resizeWorkbench(open);
   if (!isWorkbenchInSync()) void syncWorkbench();
 }
 watch(
-  () => [workbench.activeLayout.open, workbench.ownWidth],
+  () => [isWorkbenchWanted.value, workbench.ownWidth],
   () => void syncWorkbench(),
 );
 

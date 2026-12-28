@@ -51,6 +51,10 @@ export const useOnboardingStore = defineStore("onboarding", () => {
   const isCatalogKnown = computed(() => modelsStore.providers.length > 0);
   /** Whether it opens by itself is known only with the catalog. */
   const isUndecided = computed(() => !wasSeen.value && !isCatalogKnown.value);
+  /** From startup until it is closed, when it opens by itself. */
+  const isFirstRun = computed(
+    () => !wasSeen.value && (isCatalogKnown.value || modelsStore.isLoading),
+  );
   const steps = computed<readonly OnboardingStep[]>(() =>
     ONBOARDING_STEPS.filter(
       (name) =>
@@ -126,6 +130,7 @@ export const useOnboardingStore = defineStore("onboarding", () => {
     isAutomatic,
     isCovering,
     isUndecided,
+    isFirstRun,
     hasModel,
     needsModel,
     open,

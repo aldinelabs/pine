@@ -10,6 +10,8 @@ import {
   TEMPORARY_WORKSPACE_PROJECT_ID,
   type PineProject,
 } from "@/shared/projects";
+import { useModelsStore } from "@/stores/models";
+import { useOnboardingStore } from "@/stores/onboarding";
 import { useProjectStore } from "@/stores/project";
 import { useSessionStore } from "@/stores/session";
 import { useUpdaterStore } from "@/stores/updater";
@@ -646,4 +648,43 @@ it("follows each session's width when switching, without drifting", async () => 
   } finally {
     restore();
   }
+});
+
+it("opens the remembered workbench only after the first-run setup", async () => {
+  const planWindowResize = vi.fn().mockResolvedValue(0);
+  let finishLoading: (catalog: unknown) => void = () => undefined;
+  const { wrapper } = await mountView(
+    vi.fn().mockResolvedValue(undefined),
+    "darwin",
+    {
+      planWindowResize,
+      getModelCatalog: () =>
+        new Promise((resolve) => {
+          finishLoading = resolve;
+        }),
+    },
+  );
+  const widened = expect.objectContaining({
+    kind: "set-workbench",
+    open: true,
+  });
+  const workbench = useWorkbenchStore();
+  const onboarding = useOnboardingStore();
+  workbench.apply(DRAFT_WORKBENCH_KEY, arrange("standard"));
+  await flushPromises();
+  expect(workbench.activeLayout.open).toBe(true);
+  expect(planWindowResize).not.toHaveBeenCalledWith(widened);
+
+  finishLoading({
+    ...useModelsStore().catalog,
+    providers: [{ id: "anthropic", name: "Anthropic", configured: false }],
+  });
+  await flushPromises();
+  expect(onboarding.isOpen).toBe(true);
+  expect(planWindowResize).not.toHaveBeenCalledWith(widened);
+
+  onboarding.close();
+  await vi.waitFor(() => expect(workbench.displayedOpen).toBe(true));
+  expect(planWindowResize).toHaveBeenCalledWith(widened);
+  wrapper.unmount();
 });
