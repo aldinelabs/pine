@@ -265,6 +265,7 @@
       "version": "0.1.0",
       "dependencies": {
         "@pine/account-sync": "workspace:*",
+        "diff": "9.0.0",
         "ignore": "7.0.5",
       },
       "devDependencies": {
