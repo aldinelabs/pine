@@ -28,6 +28,8 @@ const PING_TIMEOUT_MS = 45_000;
 /** How long a lost connection comes back quietly, with the page left as it is. */
 const QUIET_RECONNECT_MS = 20_000;
 const RETRY_DELAYS_MS = [500, 1_000, 2_000, 4_000, 8_000, 15_000, 30_000];
+/** A connection that ended sooner was not a working one. */
+const LASTING_MS = 10_000;
 /** Each try asks the directory and the signaling service. */
 const BACKGROUND_RETRY_DELAYS_MS = [2_000, 15_000, 60_000, 120_000, 300_000];
 
@@ -193,7 +195,7 @@ export class DeviceLink implements DeviceRoute {
       (connection) => {
         if (attempt.signal.aborted) return connection.close();
         this.attempt = undefined;
-        this.failures = 0;
+        this.connectedAt = Date.now();
         this.mayAsk = false;
         this.connection = connection;
         this.set({ state: "connected" });
@@ -216,7 +218,10 @@ export class DeviceLink implements DeviceRoute {
         this.set({ state: "failed", problem });
     }
     this.lastProblem = problem;
-    if (isFinal) return;
+    if (!isFinal) this.tryLater();
+  }
+
+  private tryLater(): void {
     const delays =
       this.options.retryDelaysMs ??
       (this.options.isBackground?.()
@@ -229,6 +234,7 @@ export class DeviceLink implements DeviceRoute {
   }
 
   private lastProblem: DeviceLinkProblem = "failed";
+  private connectedAt = 0;
 
   private lost(connection: Connection): void {
     if (this.connection !== connection) return;
@@ -242,6 +248,8 @@ export class DeviceLink implements DeviceRoute {
     }, this.options.quietReconnectMs ?? QUIET_RECONNECT_MS);
     this.quietTimer.unref?.();
     this.lastProblem = "failed";
+    // One that ends as soon as it is made would otherwise be made without end.
+    if (Date.now() - this.connectedAt < LASTING_MS) return this.tryLater();
     this.failures = 0;
     this.run();
   }

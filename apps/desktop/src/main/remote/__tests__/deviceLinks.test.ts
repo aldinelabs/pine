@@ -303,6 +303,24 @@ describe("opening another device of the account", () => {
     expect(states.at(-1)).toEqual({ state: "connected" });
   }, 30_000);
 
+  it("takes longer each time while connections end as soon as they are made", async () => {
+    const desk = await Pine.start("Desk", "ann", true);
+    const laptop = await Pine.start("Laptop", "ann");
+    const { link } = await connect(desk, laptop);
+    await until(() => desk.store.devices().length > 0, WAIT);
+    const waits: number[] = [];
+    for (let time = 0; time < 2; time += 1) {
+      desk.host.stop();
+      expect(await reaches(link, "reconnecting")).toBe(true);
+      const since = Date.now();
+      await desk.host.start();
+      expect(await reaches(link, "connected")).toBe(true);
+      waits.push(Date.now() - since);
+    }
+    expect(waits[0]).toBeGreaterThan(400);
+    expect(waits[1]).toBeGreaterThan(900);
+  }, 30_000);
+
   it("shares one connection until the last one leaves", async () => {
     const desk = await Pine.start("Desk", "ann", true);
     const laptop = await Pine.start("Laptop", "ann");
