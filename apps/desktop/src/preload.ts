@@ -57,6 +57,12 @@ import {
   type PineUsersState,
 } from "./shared/users";
 import {
+  DESKTOP_SWITCH_CHANGED_CHANNEL,
+  GET_DESKTOP_SWITCH_CHANNEL,
+  SET_DESKTOP_SWITCH_CHANNEL,
+  type DesktopSwitchState,
+} from "./shared/desktopSwitches";
+import {
   GET_REMOTE_KEEP_AWAKE_CHANNEL,
   REMOTE_KEEP_AWAKE_CHANGED_CHANNEL,
   SET_REMOTE_KEEP_AWAKE_CHANNEL,
@@ -233,6 +239,17 @@ const pineApi: PineDesktopApi = {
         listener(state);
       ipcRenderer.on(USERS_CHANGED_CHANNEL, handler);
       return () => ipcRenderer.removeListener(USERS_CHANGED_CHANNEL, handler);
+    },
+  },
+  desktopSwitches: {
+    get: (name) => ipcRenderer.invoke(GET_DESKTOP_SWITCH_CHANNEL, name),
+    set: (state) => ipcRenderer.invoke(SET_DESKTOP_SWITCH_CHANNEL, state),
+    onChanged: (listener) => {
+      const handler = (_event: unknown, state: DesktopSwitchState) =>
+        listener(state);
+      ipcRenderer.on(DESKTOP_SWITCH_CHANGED_CHANNEL, handler);
+      return () =>
+        ipcRenderer.removeListener(DESKTOP_SWITCH_CHANGED_CHANNEL, handler);
     },
   },
   getRemoteKeepAwake: () => ipcRenderer.invoke(GET_REMOTE_KEEP_AWAKE_CHANNEL),

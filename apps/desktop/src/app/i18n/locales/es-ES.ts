@@ -778,6 +778,11 @@ export default {
     quickComposer: "Redacción rápida",
     quickComposerDescription:
       "Pulsa {shortcut} en cualquier aplicación para iniciar una conversación nueva desde un cuadro de redacción flotante.",
+    quickComposerCapture: {
+      title: "La redacción rápida captura la aplicación en uso",
+      description:
+        "Al abrir la redacción rápida, se captura la ventana que estabas usando y se lee el texto seleccionado en ella, para enviarlos con tu mensaje.",
+    },
     dictationDevice: {
       title: "Micrófono para el dictado",
       description:
@@ -3675,6 +3680,11 @@ export default {
     piProviders: {
       loadTitle: "No se pudieron cargar los proveedores de Pi",
       saveTitle: "No se pudieron actualizar los proveedores de Pi",
+      description: "Inténtalo de nuevo más tarde.",
+    },
+    desktopSwitches: {
+      loadTitle: "No se puede cargar este ajuste",
+      saveTitle: "No se puede actualizar este ajuste",
       description: "Inténtalo de nuevo más tarde.",
     },
     remoteKeepAwake: {

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { DESKTOP_SWITCH_REQUEST_CHANNELS } from "../../shared/desktopSwitches";
 import { PI_PROVIDERS_REQUEST_CHANNELS } from "../../shared/piProviders";
 import { REMOTE_KEEP_AWAKE_REQUEST_CHANNELS } from "../../shared/remoteKeepAwake";
 import { WECHAT_REQUEST_CHANNELS } from "../../shared/wechatRemote";
@@ -42,8 +43,11 @@ describe("browser request policy", () => {
       expect(() => webChannel(channels, channel)).toThrow("unavailable");
   });
 
-  it("never exposes the keep-awake setting to the browser", () => {
-    for (const channel of REMOTE_KEEP_AWAKE_REQUEST_CHANNELS)
+  it("never exposes the desktop app's own switches to the browser", () => {
+    for (const channel of [
+      ...REMOTE_KEEP_AWAKE_REQUEST_CHANNELS,
+      ...DESKTOP_SWITCH_REQUEST_CHANNELS,
+    ])
       expect(() => webChannel(channels, channel)).toThrow("unavailable");
   });
 

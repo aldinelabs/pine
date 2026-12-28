@@ -779,6 +779,11 @@ export default {
     quickComposer: "Zone de saisie rapide",
     quickComposerDescription:
       "Appuyez sur {shortcut} dans n'importe quelle application pour démarrer une conversation depuis une zone de saisie flottante.",
+    quickComposerCapture: {
+      title: "La saisie rapide capture l’application en cours",
+      description:
+        "À l’ouverture de la saisie rapide, la fenêtre que vous utilisiez est capturée et le texte sélectionné y est lu, pour être envoyés avec votre message.",
+    },
     dictationDevice: {
       title: "Micro de la dictée",
       description:
@@ -3699,6 +3704,11 @@ export default {
     piProviders: {
       loadTitle: "Impossible de charger les fournisseurs Pi",
       saveTitle: "Impossible de mettre à jour les fournisseurs Pi",
+      description: "Veuillez réessayer plus tard.",
+    },
+    desktopSwitches: {
+      loadTitle: "Impossible de charger ce réglage",
+      saveTitle: "Impossible de mettre à jour ce réglage",
       description: "Veuillez réessayer plus tard.",
     },
     remoteKeepAwake: {

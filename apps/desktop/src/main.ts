@@ -34,6 +34,7 @@ import { OctavoConnection } from "./agent/octavoConnection";
 import { transcriptionOpener } from "./main/liveContextSocket";
 import {
   readPineAgentSettings,
+  writeDesktopSwitch,
   writeRemoteKeepAwake,
   writeRunInBackground,
 } from "./agent/pineSettings";
@@ -151,6 +152,7 @@ import {
   showWeChatNotification,
   type WeChatNotificationTarget,
 } from "./main/desktop/wechatHost";
+import { DesktopSwitches } from "./main/desktop/desktopSwitches";
 import { DesktopQuickComposer } from "./main/desktop/quickComposer";
 import {
   DesktopWindows,
@@ -352,12 +354,19 @@ const windows = new DesktopWindows({
 });
 windows.registerIpc();
 
+const desktopSwitches = new DesktopSwitches(async (state) => {
+  if (!core) throw new Error("Pine is still starting.");
+  await writeDesktopSwitch(core.agentDirectory, state);
+});
+desktopSwitches.registerIpc();
+
 const quickComposer = new DesktopQuickComposer({
   core: () => core,
   windows,
   windowForClient: windowForWebContentsId,
   appWindows: () => appWindows(),
   focus: focusWindow,
+  capturesContext: () => desktopSwitches.isOn("quickComposerCapture"),
   watchReply: (sessionId) => attention.watchReply(sessionId),
 });
 quickComposer.registerIpc();
@@ -1375,6 +1384,7 @@ async function initializeApp(): Promise<void> {
         ),
       });
   }
+  desktopSwitches.start(pine.settings);
   quickComposer.registerRequests(pine);
   exposeRequestsOverIpc(pine);
   registerNativeIpc(pine, quickComposer.controller);

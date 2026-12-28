@@ -11,12 +11,14 @@ import {
   writeMemoryEnabled,
   writeToolGroupEnabled,
   writePineUserProfile,
+  writeDesktopSwitch,
   writeRemoteKeepAwake,
   writeApprovalModelSelection,
   writeLiveTranslationModelSelection,
   writeUtilityModelSelection,
   writeModelThinkingLevel,
 } from "../pineSettings";
+import { DESKTOP_SWITCHES } from "../../shared/desktopSwitches";
 import { createDefaultPineUserProfile } from "../../shared/userProfile";
 
 vi.mock("../runtime/decisions-models", () => ({
@@ -206,6 +208,23 @@ describe("Pine agent settings", () => {
     await writeFile(
       path.join(agentDir, "pine-settings.json"),
       JSON.stringify({ remoteKeepAwake: "yes" }),
+    );
+    await expect(readPineAgentSettings(agentDir)).resolves.toEqual({});
+  });
+
+  it("persists the desktop switches and drops a non-boolean value", async () => {
+    const agentDir = await mkdtemp(
+      path.join(os.tmpdir(), "pine-desktop-switches-"),
+    );
+    temporaryDirectories.push(agentDir);
+    for (const name of DESKTOP_SWITCHES)
+      await writeDesktopSwitch(agentDir, { name, enabled: false });
+    await expect(readPineAgentSettings(agentDir)).resolves.toEqual(
+      Object.fromEntries(DESKTOP_SWITCHES.map((name) => [name, false])),
+    );
+    await writeFile(
+      path.join(agentDir, "pine-settings.json"),
+      JSON.stringify({ [DESKTOP_SWITCHES[0]]: "no" }),
     );
     await expect(readPineAgentSettings(agentDir)).resolves.toEqual({});
   });

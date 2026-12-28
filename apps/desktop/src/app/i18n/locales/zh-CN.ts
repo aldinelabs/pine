@@ -710,6 +710,11 @@ export default {
     quickComposer: "快速提问",
     quickComposerDescription:
       "在任意应用中按 {shortcut} 唤出浮空输入框，快速发起新对话。",
+    quickComposerCapture: {
+      title: "快速提问时附带当前应用的内容",
+      description:
+        "唤出快速提问时，截取正在使用的窗口并读取选中的文字，随消息一起发送。",
+    },
     dictationDevice: {
       title: "语音输入设备",
       description: "所选设备未连接时，使用系统的麦克风。",
@@ -3452,6 +3457,11 @@ export default {
     piProviders: {
       loadTitle: "无法加载 Pi 供应商",
       saveTitle: "无法更新 Pi 供应商",
+      description: "请稍后重试。",
+    },
+    desktopSwitches: {
+      loadTitle: "无法加载此设置",
+      saveTitle: "无法更新此设置",
       description: "请稍后重试。",
     },
     remoteKeepAwake: {

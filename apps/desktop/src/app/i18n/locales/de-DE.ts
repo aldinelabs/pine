@@ -786,6 +786,11 @@ export default {
     quickComposer: "Schnelleingabe",
     quickComposerDescription:
       "Drücken Sie {shortcut} in einer beliebigen App, um aus einem schwebenden Eingabefeld eine neue Unterhaltung zu starten.",
+    quickComposerCapture: {
+      title: "Schnelleingabe erfasst die aktuelle App",
+      description:
+        "Beim Öffnen der Schnelleingabe wird das zuletzt verwendete Fenster als Bildschirmfoto aufgenommen und der dort ausgewählte Text gelesen, um beides mit der Nachricht zu senden.",
+    },
     dictationDevice: {
       title: "Mikrofon für das Diktat",
       description:
@@ -3700,6 +3705,11 @@ export default {
     piProviders: {
       loadTitle: "Pi-Anbieter konnten nicht geladen werden",
       saveTitle: "Pi-Anbieter konnten nicht aktualisiert werden",
+      description: "Bitte versuche es später erneut.",
+    },
+    desktopSwitches: {
+      loadTitle: "Diese Einstellung konnte nicht geladen werden",
+      saveTitle: "Diese Einstellung konnte nicht aktualisiert werden",
       description: "Bitte versuche es später erneut.",
     },
     remoteKeepAwake: {

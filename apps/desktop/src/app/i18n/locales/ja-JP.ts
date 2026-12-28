@@ -782,6 +782,11 @@ export default {
     quickComposer: "クイックコンポーザー",
     quickComposerDescription:
       "どのアプリでも {shortcut} を押すと、フローティングのコンポーザーから新しい会話を始められます。",
+    quickComposerCapture: {
+      title: "クイックコンポーザーで使用中のアプリを取り込む",
+      description:
+        "クイックコンポーザーを開くと、使用中のウィンドウをキャプチャし、選択中のテキストを読み取って、メッセージと一緒に送信します。",
+    },
     dictationDevice: {
       title: "音声入力のマイク",
       description:
@@ -3649,6 +3654,11 @@ export default {
     piProviders: {
       loadTitle: "Pi のプロバイダーを読み込めません",
       saveTitle: "Pi のプロバイダーを更新できません",
+      description: "しばらくしてからもう一度お試しください。",
+    },
+    desktopSwitches: {
+      loadTitle: "この設定を読み込めません",
+      saveTitle: "この設定を更新できません",
       description: "しばらくしてからもう一度お試しください。",
     },
     remoteKeepAwake: {

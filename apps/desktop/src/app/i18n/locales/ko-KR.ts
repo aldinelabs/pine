@@ -763,6 +763,11 @@ export default {
     quickComposer: "빠른 입력창",
     quickComposerDescription:
       "어떤 앱에서든 {shortcut}을(를) 누르면 떠 있는 입력창에서 새 대화를 시작할 수 있습니다.",
+    quickComposerCapture: {
+      title: "빠른 입력창에서 사용 중인 앱 캡처",
+      description:
+        "빠른 입력창을 열면 사용 중이던 창을 캡처하고 선택한 텍스트를 읽어 메시지와 함께 보냅니다.",
+    },
     dictationDevice: {
       title: "음성 입력 마이크",
       description:
@@ -3600,6 +3605,11 @@ export default {
     piProviders: {
       loadTitle: "Pi 제공자를 불러올 수 없습니다",
       saveTitle: "Pi 제공자를 업데이트할 수 없습니다",
+      description: "잠시 후 다시 시도하세요.",
+    },
+    desktopSwitches: {
+      loadTitle: "이 설정을 불러올 수 없습니다",
+      saveTitle: "이 설정을 업데이트할 수 없습니다",
       description: "잠시 후 다시 시도하세요.",
     },
     remoteKeepAwake: {

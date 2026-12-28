@@ -14,7 +14,9 @@ vi.mock("electron", () => ({
   shell: {},
   systemPreferences: {},
 }));
-vi.mock("../../appContext", () => ({}));
+const captureAppContext = vi.hoisted(() => vi.fn());
+const frontmostApp = vi.hoisted(() => vi.fn(() => ({ pid: 1 })));
+vi.mock("../../appContext", () => ({ captureAppContext, frontmostApp }));
 vi.mock("../../sidebarGlass", () => ({ windowCornerRadius: vi.fn() }));
 vi.mock("../../quickComposer", () => ({
   QuickComposerController: class {
@@ -42,6 +44,7 @@ describe("the window a quick composer message goes to", () => {
   let loaded: number[];
   let projectOwner: number | undefined;
   let composer: DesktopQuickComposer;
+  let captures: boolean;
   const target = (project: string, background: boolean) =>
     (created.windows as QuickComposerWindows).ownerWindow?.(
       project,
@@ -52,9 +55,12 @@ describe("the window a quick composer message goes to", () => {
     windows = [];
     loaded = [];
     projectOwner = undefined;
+    captures = true;
+    frontmostApp.mockClear();
     composer = new DesktopQuickComposer({
       core: () =>
         ({
+          projectsRoot: "/projects",
           runtimes: {
             ownerOfProject: () => projectOwner,
             projectIdsOf: (id: number) =>
@@ -68,6 +74,7 @@ describe("the window a quick composer message goes to", () => {
         windows.find((window) => window.webContents.id === id),
       appWindows: () => windows,
       focus: vi.fn(),
+      capturesContext: () => captures,
       watchReply: vi.fn(),
     });
   });
@@ -102,6 +109,22 @@ describe("the window a quick composer message goes to", () => {
     projectOwner = 1;
     expect(target(projectId, true)).toBe(holder);
     expect(target(projectId, false)).toBe(holder);
+  });
+
+  it("captures the app in front only while that is on", () => {
+    const capture = () =>
+      (created.windows as QuickComposerWindows).captureContext?.();
+    void capture()?.();
+    expect(captureAppContext).toHaveBeenCalledOnce();
+
+    // Off, it does not even look which app that is.
+    captures = false;
+    frontmostApp.mockClear();
+    expect(capture()).toBeNull();
+    expect(frontmostApp).not.toHaveBeenCalled();
+
+    captures = true;
+    expect(capture()).toBeTypeOf("function");
   });
 
   it("remembers which windows it opened", () => {

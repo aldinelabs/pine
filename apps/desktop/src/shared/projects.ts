@@ -139,6 +139,7 @@ import type { PineWindowApi } from "./window";
 import type { PineBackgroundApi } from "./background";
 import type { PinePreferenceStorageApi } from "./preferenceStorage";
 import type { PineQuickComposerApi } from "./quickComposer";
+import type { PineDesktopSwitchesApi } from "./desktopSwitches";
 import type { PineRemoteKeepAwakeApi } from "./remoteKeepAwake";
 import type { PinePiProvidersApi } from "./piProviders";
 import type { PineWeChatApi } from "./wechatRemote";
@@ -437,6 +438,7 @@ export interface PineDesktopApi
     PineSideChatApi,
     PineWeChatApi,
     PineRemoteKeepAwakeApi,
+    PineDesktopSwitchesApi,
     PinePiProvidersApi {
   runtime?: "desktop" | "web";
   /** Desktop only; see docs/live-context.md. */

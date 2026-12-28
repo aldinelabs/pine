@@ -508,11 +508,13 @@ describe("QuickComposerController", () => {
     let captures: Array<(context: Captured) => void>;
     let visibleWhenNoted: boolean[];
     let discarded: unknown[][];
+    let captureNothing: boolean;
 
     beforeEach(() => {
       captures = [];
       visibleWhenNoted = [];
       discarded = [];
+      captureNothing = false;
       controller.dispose();
       controller = new QuickComposerController({
         createPanel: (bounds) => {
@@ -526,6 +528,7 @@ describe("QuickComposerController", () => {
         },
         captureContext: () => {
           visibleWhenNoted.push(panel.visible);
+          if (captureNothing) return null;
           return () => new Promise((resolve) => captures.push(resolve));
         },
         discardContext: (attachments) => discarded.push([...attachments]),
@@ -605,6 +608,15 @@ describe("QuickComposerController", () => {
     it("tells the panel a capture is coming as it shows", () => {
       controller.show();
       expect(shownMessages().at(-1)).toEqual({ id: 1, capturing: true });
+    });
+
+    it("shows no place for context when there is nothing to capture", () => {
+      captureNothing = true;
+      controller.show();
+      expect(shownMessages().at(-1)).toEqual({ id: 1, capturing: false });
+      vi.advanceTimersByTime(600);
+      expect(captures).toHaveLength(0);
+      expect(sentContexts()).toEqual([]);
     });
 
     it("deletes context the user removed, even while it is captured", async () => {

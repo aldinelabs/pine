@@ -327,6 +327,34 @@ describe("PinePreferencesDialog", () => {
     wrapper.unmount();
   });
 
+  it("offers the quick composer's capture only on a Mac", async () => {
+    const desktopSwitches = {
+      get: vi.fn().mockResolvedValue(true),
+      set: vi.fn(),
+      onChanged: vi.fn(() => () => undefined),
+    };
+    for (const [platform, offered] of [
+      ["darwin", true],
+      ["win32", false],
+    ] as const) {
+      installPineApi(platform);
+      Object.assign(window.pine, { desktopSwitches });
+      const { wrapper } = mountDialog();
+      await openSection(wrapper, "通用");
+      const toggle = wrapper.find(
+        '[data-testid="pine-quickComposerCapture-toggle"]',
+      );
+      expect(toggle.exists()).toBe(offered);
+      await wrapper
+        .get('[data-testid="pine-preferences-search"]')
+        .setValue("附带当前应用");
+      expect(
+        wrapper.findAll('[data-slot="settings-search-result"]'),
+      ).toHaveLength(offered ? 1 : 0);
+      wrapper.unmount();
+    }
+  });
+
   it("shows the section list and one section at a time on a phone", async () => {
     vi.stubGlobal(
       "matchMedia",

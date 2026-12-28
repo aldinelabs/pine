@@ -1668,8 +1668,10 @@ the user opens themselves do not pulse.
     the one-time tips, in every open window), One-time tips (shown while
     Guide buttons is on; Show again, enabled once a tip was dismissed,
     shows them all again), completion signal, attention
-    notifications, quick composer shortcut, Dictation microphone (only where
-    Dictate is available), keep running in the background (macOS and Windows
+    notifications, quick composer shortcut, "Quick composer captures the app
+    in front" (macOS desktop app only; on by default, greyed out while the
+    quick composer is off; see Quick composer window), Dictation microphone
+    (only where Dictate is available), keep running in the background (macOS and Windows
     desktop app), Proxy, diagnostic logging.
     "Dictation microphone" is a dropdown of the microphones connected now,
     read again each time it opens. "Follow system", the default, names the
@@ -2340,9 +2342,11 @@ the user opens themselves do not pulse.
 ## Quick composer window
 
 A floating composer opened with a global shortcut from any app (set in Pine
-Settings › General). It can capture the frontmost app's window and selected
-text as context when the user grants the screen and accessibility permissions,
-then hands the new conversation to the main window. Its project picker also
+Settings › General). On macOS it captures the frontmost app's window and
+selected text as context when the user grants the screen and accessibility
+permissions; with "Quick composer captures the app in front" off in Pine
+Settings › General it captures nothing, shows no context strip and asks for
+neither permission. It then hands the new conversation to the main window. Its project picker also
 offers "Orchestrator" ("Hands the work to the right project"): the message then
 goes to the Orchestrator's conversation with its attachments and captured
 context, as to any conversation. The context shows as a

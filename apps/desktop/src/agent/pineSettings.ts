@@ -29,6 +29,11 @@ import {
   type PineContextCompactionRoute,
   type PineContextCompactionStrategy,
 } from "../shared/preferences";
+import {
+  DESKTOP_SWITCHES,
+  type DesktopSwitch,
+  type DesktopSwitchState,
+} from "../shared/desktopSwitches";
 import type { PiProvidersSetting } from "../shared/piProviders";
 import {
   readNetworkProxySettings,
@@ -51,7 +56,10 @@ import {
 
 const PINE_SETTINGS_FILE = "pine-settings.json";
 
-export interface PineAgentSettings {
+/** Each `DesktopSwitch` is saved under its own name; one absent is on. */
+export interface PineAgentSettings extends Partial<
+  Record<DesktopSwitch, boolean>
+> {
   webServer?: WebServerSettings;
   autoApproval?: PineAutoApprovalSettings;
   diagnosticLoggingEnabled?: boolean;
@@ -295,6 +303,11 @@ export async function readPineAgentSettings(
       ...(typeof settings.quickComposerEnabled === "boolean"
         ? { quickComposerEnabled: settings.quickComposerEnabled }
         : {}),
+      ...Object.fromEntries(
+        DESKTOP_SWITCHES.filter(
+          (name) => typeof settings[name] === "boolean",
+        ).map((name) => [name, settings[name]]),
+      ),
       ...(typeof settings.runInBackground === "boolean"
         ? { runInBackground: settings.runInBackground }
         : {}),
@@ -484,6 +497,13 @@ export async function writeQuickComposerEnabled(
   quickComposerEnabled: boolean,
 ): Promise<void> {
   await writePineAgentSettings(agentDir, { quickComposerEnabled });
+}
+
+export async function writeDesktopSwitch(
+  agentDir: string,
+  { name, enabled }: DesktopSwitchState,
+): Promise<void> {
+  await writePineAgentSettings(agentDir, { [name]: enabled });
 }
 
 export async function writeRunInBackground(

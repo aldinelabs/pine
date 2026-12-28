@@ -769,6 +769,11 @@ export default {
     quickComposer: "Quick composer",
     quickComposerDescription:
       "Press {shortcut} in any app to start a new conversation from a floating composer.",
+    quickComposerCapture: {
+      title: "Quick composer captures the app in front",
+      description:
+        "Opening the quick composer takes a screenshot of the window you were in and reads the text selected there, to send along with your message.",
+    },
     dictationDevice: {
       title: "Dictation microphone",
       description:
@@ -3610,6 +3615,11 @@ export default {
     piProviders: {
       loadTitle: "Unable to load Pi providers",
       saveTitle: "Unable to update Pi providers",
+      description: "Please try again later.",
+    },
+    desktopSwitches: {
+      loadTitle: "Unable to load this setting",
+      saveTitle: "Unable to update this setting",
       description: "Please try again later.",
     },
     remoteKeepAwake: {

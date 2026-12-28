@@ -51,6 +51,7 @@ import {
   persistAppLocale,
 } from "@/app/i18n";
 import RelayRemoteSettings from "./RelayRemoteSettings.vue";
+import DesktopSwitchSetting from "./DesktopSwitchSetting.vue";
 import RemoteKeepAwakeSettings from "./RemoteKeepAwakeSettings.vue";
 import RemoteControlSettings from "./RemoteControlSettings.vue";
 import WeChatRemoteSettings from "./WeChatRemoteSettings.vue";
@@ -179,6 +180,11 @@ const supportsRemoteControl =
   isDesktop && typeof window.pine?.getWebServer === "function";
 const hasPiProviders =
   isDesktop && typeof window.pine?.getPiProviders === "function";
+const hasDesktopSwitches =
+  isDesktop && window.pine?.desktopSwitches !== undefined;
+// Only macOS has the native helper that captures the app in front.
+const hasQuickComposerCapture =
+  hasDesktopSwitches && window.pine?.platform === "darwin";
 const hasRemoteKeepAwake =
   isDesktop && typeof window.pine?.getRemoteKeepAwake === "function";
 const hasRelayRemote =
@@ -1261,6 +1267,7 @@ const unavailableSettings = computed(
       Object.entries({
         "preferences.swipeGestures": !isPhone.value,
         "preferences.quickComposer": isDesktop,
+        "preferences.quickComposerCapture.title": hasQuickComposerCapture,
         "preferences.dictationDevice.title": hasDictation.value,
         "preferences.runInBackground": supportsRunInBackground.value,
         "preferences.sidebarVibrancy": supportsSidebarVibrancy.value,
@@ -1970,6 +1977,12 @@ defineExpose({ open, sections });
                       @update:model-value="updateQuickComposer"
                     />
                   </Field>
+
+                  <DesktopSwitchSetting
+                    v-if="hasQuickComposerCapture"
+                    name="quickComposerCapture"
+                    :disabled="!quickComposerEnabled"
+                  />
 
                   <DictationDeviceSetting v-if="hasDictation" />
 

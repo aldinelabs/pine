@@ -713,6 +713,11 @@ export default {
     quickComposer: "快速提問",
     quickComposerDescription:
       "在任意應用中按 {shortcut} 喚出浮空輸入框，快速發起新對話。",
+    quickComposerCapture: {
+      title: "快速提問時附帶目前應用的內容",
+      description:
+        "喚出快速提問時，擷取正在使用的視窗並讀取選中的文字，隨訊息一起傳送。",
+    },
     dictationDevice: {
       title: "語音輸入裝置",
       description: "所選裝置未連接時，使用系統的麥克風。",
@@ -3457,6 +3462,11 @@ export default {
     piProviders: {
       loadTitle: "無法載入 Pi 供應商",
       saveTitle: "無法更新 Pi 供應商",
+      description: "請稍後再試。",
+    },
+    desktopSwitches: {
+      loadTitle: "無法載入此設定",
+      saveTitle: "無法更新此設定",
       description: "請稍後再試。",
     },
     remoteKeepAwake: {
