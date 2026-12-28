@@ -214,19 +214,19 @@ function setPickerOpen(open: boolean): void {
       variant="muted"
       data-testid="onboarding-current-model"
     >
-      <ItemMedia v-if="modelsStore.selectedModel" variant="icon">
-        <ProviderIcon
-          mono
-          :provider-id="modelsStore.selectedModel.providerId"
-          :provider-name="modelsStore.selectedModel.providerName"
-        />
-      </ItemMedia>
       <ItemContent>
         <ItemTitle>{{ t("models.current") }}</ItemTitle>
-        <ItemDescription>
-          {{
+        <ItemDescription class="flex items-center gap-1.5">
+          <ProviderIcon
+            v-if="modelsStore.selectedModel"
+            mono
+            class="size-4 shrink-0"
+            :provider-id="modelsStore.selectedModel.providerId"
+            :provider-name="modelsStore.selectedModel.providerName"
+          />
+          <span class="truncate">{{
             modelsStore.selectedModel?.name ?? t("onboarding.model.noneChosen")
-          }}
+          }}</span>
         </ItemDescription>
       </ItemContent>
       <ItemActions class="max-sm:basis-full max-sm:justify-end">
