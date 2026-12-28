@@ -18,6 +18,7 @@ import {
   type IntelligentUiProps,
 } from "@/shared/intelligentUi";
 import { useBoundValue, useFieldRules } from "./context";
+import { CHOICE_CARD_CLASS, TOGGLE_SELECTION_CLASS } from "./selection";
 
 const props =
   defineProps<ComponentRenderProps<IntelligentUiProps<"RadioGroup">>>();
@@ -62,7 +63,7 @@ const error = useFieldRules(
         v-for="option in options"
         :key="option.value"
         :value="option.value"
-        class="rounded-full"
+        :class="['rounded-full', TOGGLE_SELECTION_CLASS]"
       >
         {{ option.label }}
       </ToggleGroupItem>
@@ -77,6 +78,7 @@ const error = useFieldRules(
         v-for="(option, index) in options"
         :key="option.value"
         :for="`${id}-${index}`"
+        :class="CHOICE_CARD_CLASS"
       >
         <Field orientation="horizontal">
           <FieldContent>

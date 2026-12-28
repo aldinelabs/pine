@@ -3,6 +3,7 @@ import { useIsStreaming, type ComponentRenderProps } from "@openuidev/vue-lang";
 import { cn } from "@/lib/utils";
 import type { IntelligentUiProps } from "@/shared/intelligentUi";
 import { IuiNodes, useRunAction } from "./context";
+import { pressableSelectionClass } from "./selection";
 
 const props =
   defineProps<ComponentRenderProps<IntelligentUiProps<"Pressable">>>();
@@ -26,9 +27,8 @@ function press(event: MouseEvent): void {
     :disabled="isStreaming"
     :class="
       cn(
-        'flex min-w-0 cursor-pointer flex-col gap-2 rounded-lg border border-border p-3 text-left text-sm transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-60',
-        props.props.selected === true &&
-          'border-primary bg-primary/5 hover:bg-primary/10',
+        'flex min-w-0 cursor-pointer flex-col gap-2 rounded-lg border border-border p-3 text-left text-sm transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-60',
+        pressableSelectionClass(props.props.selected === true),
       )
     "
     @click="press"

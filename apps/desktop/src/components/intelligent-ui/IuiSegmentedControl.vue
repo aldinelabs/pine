@@ -4,6 +4,7 @@ import { computed } from "vue";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { IntelligentUiProps } from "@/shared/intelligentUi";
 import { useBoundValue } from "./context";
+import { TOGGLE_SELECTION_CLASS } from "./selection";
 
 const props =
   defineProps<ComponentRenderProps<IntelligentUiProps<"SegmentedControl">>>();
@@ -33,6 +34,7 @@ const model = computed({
       v-for="option in props.props.options ?? []"
       :key="option"
       :value="option"
+      :class="TOGGLE_SELECTION_CLASS"
     >
       {{ option }}
     </ToggleGroupItem>
