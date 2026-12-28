@@ -190,6 +190,16 @@ export class AldineAccount {
     return this.session.identity !== undefined;
   }
 
+  /** The account's own address, which is also its device directory's. */
+  get issuer(): string {
+    return this.options.config.issuer;
+  }
+
+  /** The stable id of the signed-in person. */
+  get userId(): string | undefined {
+    return this.session.identity?.sub;
+  }
+
   load(): Promise<void> {
     return this.session.load();
   }
@@ -223,6 +233,14 @@ export class AldineAccount {
   /** For the agent process only. */
   accessToken(rejected?: string): Promise<string> {
     return this.session.accessToken(rejected);
+  }
+
+  /**
+   * A token for another service of the account, such as the device directory
+   * or the sync service. `rejected` is one that service just refused.
+   */
+  accessTokenFor(resource: string, rejected?: string): Promise<string> {
+    return this.session.accessTokenFor(resource, rejected);
   }
 
   async signIn({
