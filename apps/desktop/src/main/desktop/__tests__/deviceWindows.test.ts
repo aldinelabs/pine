@@ -9,7 +9,8 @@ import {
 } from "../../../shared/deviceLinks";
 import type { DeviceLinkState } from "../../remote/deviceLink";
 import type { DeviceLinks } from "../../remote/deviceLinks";
-import { DEVICE_ORIGIN, DeviceWindows } from "../deviceWindows";
+import { DEVICE_ORIGIN } from "../../../shared/deviceLinks";
+import { DeviceWindows } from "../deviceWindows";
 
 type Handler = (request: Request) => Promise<Response> | Response;
 

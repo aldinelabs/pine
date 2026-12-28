@@ -215,6 +215,9 @@ describe("in a window of another device", () => {
     await openMenu(wrapper);
     expect(document.querySelectorAll('[role="menuitemradio"]')).toHaveLength(4);
     await click('[data-slot="window-environments"]');
+    await vi.waitFor(() => expect(frame.tellWindow).toHaveBeenCalled());
+    // The window's menu would close if this one took the focus back.
+    expect(document.activeElement).not.toBe(trigger(wrapper).element);
     expect(frame.tellWindow).toHaveBeenCalledWith({
       type: "open-environments",
       anchor: expect.objectContaining({ x: expect.any(Number) }) as unknown,

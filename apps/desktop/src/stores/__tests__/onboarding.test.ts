@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from "pinia";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
+import { DEVICE_ORIGIN } from "@/shared/deviceLinks";
 import { ONBOARDING_PREFERENCE_KEY } from "@/shared/preferenceStorage";
 import { useModelsStore } from "@/stores/models";
 import { useOnboardingStore } from "@/stores/onboarding";
@@ -46,6 +47,17 @@ describe("who sees the first-run setup", () => {
     expect(store.needsModel).toBe(true);
     // Leaving Pine halfway shows it again.
     expect(seen()).toBeNull();
+  });
+
+  it("stays away in the window of another computer", async () => {
+    vi.stubGlobal("location", { origin: DEVICE_ORIGIN });
+    try {
+      const store = useOnboardingStore();
+      await load(catalog(true));
+      expect(store.isOpen).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("has someone connected confirm the setup, once", async () => {

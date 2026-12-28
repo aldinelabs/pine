@@ -34,6 +34,8 @@ export class ConversationFeed {
   constructor(
     private readonly options: {
       list(): Promise<Array<Omit<DeviceConversation, "status">>>;
+      /** Moved to another device, which lists it itself. */
+      isElsewhere?(sessionId: string): boolean;
       settleMs?: number;
     },
   ) {}
@@ -89,6 +91,11 @@ export class ConversationFeed {
   /** Titles, projects or the conversations themselves are other ones now. */
   libraryChanged(): void {
     this.listed = undefined;
+    this.schedule();
+  }
+
+  /** A conversation moved to another device, or here. */
+  placesChanged(): void {
     this.schedule();
   }
 
@@ -153,10 +160,12 @@ export class ConversationFeed {
       const listed = this.listed ?? (await this.options.list());
       if (!this.isStale) this.listed = listed;
       const line = JSON.stringify({
-        conversations: listed.map((conversation) => ({
-          ...conversation,
-          status: this.statusOf(conversation.sessionId),
-        })),
+        conversations: listed
+          .filter(({ sessionId }) => !this.options.isElsewhere?.(sessionId))
+          .map((conversation) => ({
+            ...conversation,
+            status: this.statusOf(conversation.sessionId),
+          })),
       });
       if (line !== this.lastLine) {
         this.lastLine = line;

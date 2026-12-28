@@ -30,6 +30,7 @@ import {
 } from "../shared/webControl";
 import { SESSION_EVENT_CHANNEL, type PineSessionEvent } from "../shared/agent";
 import type { PineAttachment } from "../shared/attachments";
+import { SESSION_MOVES_CHANGED_CHANNEL } from "../shared/sessionMoves";
 import { OPEN_PROJECT_CHANNEL } from "../shared/projects";
 import {
   LIBRARY_CHANGED_CHANNEL,
@@ -292,6 +293,11 @@ export class WebApplication {
   libraryChanged(change: unknown): void {
     this.options.conversations.libraryChanged();
     this.server.publish(LIBRARY_CHANGED_CHANNEL, change);
+  }
+
+  sessionMovesChanged(change: unknown): void {
+    this.options.conversations.placesChanged();
+    this.server.publish(SESSION_MOVES_CHANGED_CHANNEL, change);
   }
 
   sessionsDeleted(sessionIds: string[]): void {

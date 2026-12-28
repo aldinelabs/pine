@@ -55,7 +55,11 @@ beforeEach(() => {
     canEmbed: "yes",
     conversations: [],
   };
-  moves.sendDraft.mockResolvedValue({ ok: true, opening: "o", left: [] });
+  moves.sendDraft.mockImplementation((draft: unknown) => {
+    // As the bridge does, which refuses a reactive object.
+    structuredClone(draft);
+    return Promise.resolve({ ok: true, opening: "o", left: [] });
+  });
   moves.environments.mockResolvedValue({
     environments: [
       { id: "a", name: "MacBook", kind: "desktop", isThisDevice: true },
@@ -182,6 +186,20 @@ describe("showing a conversation", () => {
     });
     view.wrapper.unmount();
     expect(api.release).toHaveBeenCalledWith(id);
+  });
+
+  it("loads no page before the device knows of the tab", async () => {
+    let answer = () => {};
+    api.hold.mockImplementationOnce(
+      () => new Promise((resolve) => (answer = () => resolve(known))),
+    );
+    const view = show(openConversation());
+    // The list alone says that the device is connected.
+    await connect({ state: "connected" });
+    expect(view.wrapper.find("iframe").exists()).toBe(false);
+    answer();
+    await flushPromises();
+    expect(view.wrapper.find("iframe").exists()).toBe(true);
   });
 
   it("ignores messages from anywhere else", async () => {

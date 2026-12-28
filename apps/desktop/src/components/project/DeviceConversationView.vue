@@ -40,6 +40,7 @@ import {
   type DeviceFrameTarget,
   type DeviceHostMessage,
 } from "@/shared/deviceFrame";
+import type { PineAttachment } from "@/shared/attachments";
 import { useAppearanceStore } from "@/stores/appearance";
 import {
   useContentTabsStore,
@@ -81,6 +82,8 @@ const deviceName = computed(() =>
     : (device.value?.name ?? props.tab.device.name),
 );
 
+/** The device answers a tab's page only once it knows of the tab. */
+const isHeld = ref(false);
 /** What the page is to show; it loads once this is known. */
 const target = shallowRef<DeviceFrameTarget>();
 /** The page asked for its settings, so it hears of changes from then on. */
@@ -106,6 +109,7 @@ async function hold(): Promise<void> {
     await store.hold(deviceId, tabId);
     // The tab closed while the device was being asked.
     if (isGone) store.release(tabId);
+    isHeld.value = true;
   } catch {
     problem.value = t("environments.problems.offline", {
       device: deviceName.value,
@@ -125,13 +129,17 @@ async function sendDraft(): Promise<void> {
   if (!api || isSending.value) return;
   isSending.value = true;
   try {
+    // The bridge takes no reactive objects, at any depth.
+    const attachments = JSON.parse(
+      JSON.stringify(contentTabs.attachmentsFor(tabId)),
+    ) as PineAttachment[];
     const sent = await api
       .sendDraft({
         deviceId,
         projectId: props.tab.projectId,
         approvalMode: contentTabs.draftApprovalModeFor(tabId),
         text: openings.textOf(tabId),
-        attachments: [...contentTabs.attachmentsFor(tabId)],
+        attachments,
       })
       .catch(() => ({ ok: false as const, problem: "failed" as const }));
     if (isGone) return;
@@ -175,9 +183,11 @@ watch(
     () => device.value?.canEmbed,
     deviceProjectId,
     problem,
+    isHeld,
   ],
   () => {
     if (
+      !isHeld.value ||
       target.value ||
       problem.value ||
       connection.value?.state !== "connected" ||
@@ -488,6 +498,7 @@ const interruption = computed(() => {
       :tab="tab"
       :anchor="menuAnchor"
       :never-asks="neverAsks"
+      @closed="frame?.focus()"
     />
   </div>
 </template>

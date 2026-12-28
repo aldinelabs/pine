@@ -2,6 +2,13 @@ import type { AccountDevice } from "@pine/account-sync";
 import type { AccountDeviceView } from "./accountSync";
 
 export const GET_DEVICE_LINK_REQUESTS_CHANNEL = "device-links:requests";
+/**
+ * Where a device's Pine appears to be in its own window. No such site exists:
+ * the window's session answers for it, and `https` makes the page a secure
+ * context.
+ */
+export const DEVICE_ORIGIN = "https://device.pine.invalid";
+
 export const ANSWER_DEVICE_LINK_REQUEST_CHANNEL = "device-links:answer";
 export const DEVICE_LINK_REQUESTS_CHANGED_CHANNEL =
   "device-links:requests-changed";

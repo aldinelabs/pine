@@ -4,6 +4,7 @@ import {
   preferenceStorage,
   subscribePreference,
 } from "@/lib/preferenceStorage";
+import { DEVICE_ORIGIN } from "@/shared/deviceLinks";
 import { ONBOARDING_PREFERENCE_KEY } from "@/shared/preferenceStorage";
 import { useModelsStore } from "@/stores/models";
 import { useOctavoSetupStore } from "@/stores/octavoSetup";
@@ -18,6 +19,8 @@ export const ONBOARDING_STEPS = [
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 
 function wasSeenBefore(): boolean {
+  // Another computer in a window of its own was set up at that computer.
+  if (window.location.origin === DEVICE_ORIGIN) return true;
   try {
     return preferenceStorage.getItem(ONBOARDING_PREFERENCE_KEY) !== null;
   } catch {

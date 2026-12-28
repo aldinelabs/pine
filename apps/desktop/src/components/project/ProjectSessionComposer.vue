@@ -390,6 +390,20 @@ const { current: environment, asksAboutTasks } = environmentMenu;
 const isFrame = isConversationFrame();
 const approvalTrigger =
   useTemplateRef<InstanceType<typeof Button>>("approvalTrigger");
+/**
+ * The window's menu takes the focus, and closes when it leaves. So it opens
+ * only once this one is gone, which would otherwise take the focus back.
+ */
+let isWindowMenuNext = false;
+function chooseWindowEnvironments(): void {
+  isWindowMenuNext = true;
+}
+function onApprovalMenuClosed(event: Event): void {
+  if (!isWindowMenuNext) return;
+  isWindowMenuNext = false;
+  event.preventDefault();
+  openWindowEnvironments();
+}
 function openWindowEnvironments(): void {
   const button: unknown = approvalTrigger.value?.$el;
   if (!(button instanceof HTMLElement)) return;
@@ -2410,7 +2424,12 @@ function handleRootSubmit(event: Event): void {
             </Button>
           </DropdownMenuTrigger>
 
-          <DropdownMenuContent side="top" align="start" class="w-72">
+          <DropdownMenuContent
+            side="top"
+            align="start"
+            class="w-72"
+            @close-auto-focus="onApprovalMenuClosed"
+          >
             <!-- Guide first: the menu opens upwards, so it stays out of the
                  way between the button and the modes. -->
             <template v-if="appearanceStore.helpGuides">
@@ -2426,7 +2445,7 @@ function handleRootSubmit(event: Event): void {
             <template v-if="environment && isFrame">
               <DropdownMenuItem
                 data-slot="window-environments"
-                @select="openWindowEnvironments"
+                @select="chooseWindowEnvironments"
               >
                 <component :is="environmentIcon(environment)" />
                 <span class="flex min-w-0 flex-1 flex-col gap-0.5">

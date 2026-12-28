@@ -117,7 +117,6 @@ import { agentHostProject, answerProjectOperation } from "./requests/projects";
 import { movePin } from "./sessionPins";
 import { notifyParentOf, unlinkSession } from "./subSessions";
 import { SubSessionUpdates } from "./subSessionUpdates";
-import { SESSION_MOVES_CHANGED_CHANNEL } from "../../shared/sessionMoves";
 import { createSessionMovePorts } from "../sessionMove/ports";
 import { DeviceOpenings } from "../sessionMove/openings";
 import { SessionMoves } from "../sessionMove/sessionMoves";
@@ -573,6 +572,7 @@ export class PineCore {
       state: this.webSessionState,
       conversations: new ConversationFeed({
         list: () => listConversations(this),
+        isElsewhere: (sessionId) => this.sessionMoves.isElsewhere(sessionId),
       }),
       rendererRoot: host.renderer.root,
       devUrl: host.renderer.devUrl,
@@ -793,7 +793,7 @@ export class PineCore {
         sessionsChanged: () => this.notifyLibraryChanged("sessions"),
         changed: (change) => {
           host.sessionMovesChanged?.(change);
-          this.web.server.publish(SESSION_MOVES_CHANGED_CHANNEL, change);
+          this.web.sessionMovesChanged(change);
         },
       },
       this.deviceLinks &&

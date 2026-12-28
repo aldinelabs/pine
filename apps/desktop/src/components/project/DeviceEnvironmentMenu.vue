@@ -26,6 +26,8 @@ const props = defineProps<{
   anchor: DeviceFrameRect;
   neverAsks: boolean;
 }>();
+/** The menu is gone, and the frame may have the focus again. */
+const emit = defineEmits<{ closed: [] }>();
 const open = defineModel<boolean>("open", { default: false });
 
 const contentTabs = useContentTabsStore();
@@ -64,6 +66,10 @@ const environments = useEnvironments({
   },
 });
 const { asksAboutTasks } = environments;
+
+function onClosed(): void {
+  if (!asksAboutTasks.value) emit("closed");
+}
 </script>
 
 <template>
@@ -80,7 +86,12 @@ const { asksAboutTasks } = environments;
         }"
       />
     </DropdownMenuTrigger>
-    <DropdownMenuContent side="top" align="start" class="w-72">
+    <DropdownMenuContent
+      side="top"
+      align="start"
+      class="w-72"
+      @close-auto-focus.prevent="onClosed"
+    >
       <ComposerEnvironmentItems
         :environments="environments"
         :is-draft="!tab.sessionId"

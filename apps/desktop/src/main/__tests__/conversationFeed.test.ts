@@ -66,6 +66,24 @@ it("reads the list again when conversations change", async () => {
   expect((await reader.next())[0].title).toBe("Fixed");
 });
 
+it("leaves out what moved to another device, until it is back", async () => {
+  let isAway = false;
+  feed = new ConversationFeed({
+    list,
+    isElsewhere: () => isAway,
+    settleMs: 5,
+  });
+  const reader = follow();
+  expect(await reader.next()).toHaveLength(1);
+  isAway = true;
+  feed.placesChanged();
+  expect(await reader.next()).toEqual([]);
+  isAway = false;
+  feed.placesChanged();
+  expect(await reader.next()).toHaveLength(1);
+  expect(list).toHaveBeenCalledTimes(1);
+});
+
 it("does nothing while nobody follows, and is up to date afterwards", async () => {
   const first = follow();
   await first.next();

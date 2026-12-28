@@ -10,6 +10,7 @@ import {
 import { z } from "zod";
 import {
   DEVICE_LINK_PROBLEMS,
+  DEVICE_ORIGIN,
   GET_ACCOUNT_DEVICES_CHANNEL,
   OPEN_ACCOUNT_DEVICE_CHANNEL,
   REMOVE_ACCOUNT_DEVICE_CHANNEL,
@@ -26,11 +27,6 @@ import {
   statusResponse,
 } from "./deviceStatusPage";
 
-/**
- * Where a device's Pine appears to be. No such site exists: the window's own
- * session answers for it, and `https` makes the page a secure context.
- */
-export const DEVICE_ORIGIN = "https://device.pine.invalid";
 const SMALLEST = { minWidth: 720, minHeight: 540 };
 
 /** The other Pine's page may do these; everything else is refused. */
