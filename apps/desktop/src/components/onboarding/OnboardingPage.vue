@@ -121,6 +121,10 @@ const isYouDone = ref(false);
 const isWorkDone = ref(false);
 const isSaving = ref(false);
 const isOpening = ref(false);
+/** The footer's buttons rest, also while the finished page leaves. */
+const isBusy = computed(
+  () => isSaving.value || isOpening.value || store.isLeaving,
+);
 
 const headingId = useId();
 const title = useTemplateRef<HTMLElement>("title");
@@ -522,7 +526,7 @@ async function startInFolder(folder: ProjectFolderInput): Promise<void> {
             type="button"
             variant="outline"
             size="lg"
-            :disabled="isSaving || isOpening"
+            :disabled="isBusy"
             @click="goTo(store.steps[stepIndex - 1])"
           >
             {{ t("common.back") }}
@@ -535,7 +539,7 @@ async function startInFolder(folder: ProjectFolderInput): Promise<void> {
             variant="secondary"
             size="lg"
             class="max-sm:order-last max-sm:w-full"
-            :disabled="octavoSetup.isApplying"
+            :disabled="isBusy || octavoSetup.isApplying"
             @click="useOwnModels"
           >
             {{ t("onboarding.octavo.useOwn") }}
@@ -546,7 +550,7 @@ async function startInFolder(folder: ProjectFolderInput): Promise<void> {
             type="button"
             variant="ghost"
             size="lg"
-            :disabled="isSaving || isOpening"
+            :disabled="isBusy"
             @click="skip"
           >
             {{ t("onboarding.skip") }}
@@ -556,7 +560,7 @@ async function startInFolder(folder: ProjectFolderInput): Promise<void> {
             data-testid="onboarding-continue"
             type="button"
             size="lg"
-            :disabled="isSaving || !canContinue"
+            :disabled="isBusy || !canContinue"
             @click="next"
           >
             <Spinner v-if="isSaving || !canContinue" data-icon="inline-start" />

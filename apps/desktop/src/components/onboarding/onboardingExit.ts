@@ -22,7 +22,11 @@ const wait = (ms: number) =>
 /** Each one's own end, which a busy window reaches late and a hidden never. */
 const ended = (animations: (Animation | undefined)[]) =>
   Promise.race([
-    Promise.allSettled(animations.map((animation) => animation?.finished)),
+    Promise.allSettled(
+      animations.map(async (animation) => {
+        await animation?.finished;
+      }),
+    ),
     wait(PART_MS * 2),
   ]);
 

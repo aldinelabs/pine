@@ -23,7 +23,10 @@ import OnboardingPage from "../OnboardingPage.vue";
 
 type Catalog = ReturnType<typeof useModelsStore>["catalog"];
 /** Its timing has tests of its own. */
-vi.mock("../onboardingExit", () => ({ playOnboardingExit: () => undefined }));
+const exit = vi.hoisted(() => ({
+  play: vi.fn<() => Promise<void> | undefined>(),
+}));
+vi.mock("../onboardingExit", () => ({ playOnboardingExit: exit.play }));
 
 const provider = (id: string, name: string, configured: boolean) => ({
   id,
@@ -349,6 +352,19 @@ describe("OnboardingPage", () => {
     expect(byId("onboarding-close")).toBeNull();
     while (byId("onboarding")) await click("onboarding-skip");
     expect(store.isCovering).toBe(false);
+  });
+
+  it("disables its buttons once finished, while the page leaves", async () => {
+    const { store } = await mountPage(OWN);
+    await click("onboarding-continue");
+    exit.play.mockReturnValueOnce(new Promise(() => undefined));
+    await click("onboarding-continue");
+    expect(store.isOpen).toBe(false);
+    const buttons = document.querySelectorAll<HTMLButtonElement>(
+      "[data-testid=onboarding] footer button",
+    );
+    expect(buttons.length).toBeGreaterThan(1);
+    expect([...buttons].every((button) => button.disabled)).toBe(true);
   });
 
   it("keeps the window's shortcuts from acting below it", async () => {
