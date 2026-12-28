@@ -7,9 +7,12 @@ import {
   BRING_SESSION_CHANNEL,
   CHECK_MOVES_CHANNEL,
   HAS_WORKSPACE_CHANNEL,
-  PREPARE_OPENING_CHANNEL,
-  deviceOpeningPath,
+  LIST_ENVIRONMENTS_CHANNEL,
+  LOCATE_WORKSPACE_CHANNEL,
+  MOVE_SESSION_CHANNEL,
+  SYNC_FOR_MOVE_CHANNEL,
   type EnvironmentsRequest,
+  type FindMovedResult,
   type EnvironmentsResult,
   type MoveDevice,
   type MoveSessionBackRequest,
@@ -534,32 +537,87 @@ export class SessionMoves {
   }
 
   /** Shows a conversation in the window of the device that has it. */
-  openMoved({
+  /** Where a conversation that moved away can be shown. */
+  async findMoved({
     projectId,
     sessionId,
-  }: SessionMoveTarget): Promise<SessionMoveResult> {
-    return this.answer(async () => {
+  }: SessionMoveTarget): Promise<FindMovedResult> {
+    let found: Omit<FindMovedResult & { ok: true }, "ok"> | undefined;
+    const result = await this.answer(async () => {
       const { ports } = this;
       const state = await this.open(projectId);
       const record = state.records.outgoing[this.movedOf(state, sessionId)];
       const workspace = await ports?.workspace(projectId);
       if (!ports || !record) throw new MoveFailure("failed");
-      let opening: unknown;
-      try {
-        opening =
-          workspace &&
-          (await this.ask(record.device.id, PREPARE_OPENING_CHANNEL, {
-            workspaceId: workspace.id,
-            sessionId,
-          }));
-      } catch {
+      if (!workspace) throw new MoveFailure("no-sync");
+      const there = await this.ask(record.device.id, LOCATE_WORKSPACE_CHANNEL, {
+        workspaceId: workspace.id,
+      }).catch(() => {
         throw new MoveFailure("offline");
-      }
-      await ports.openDevice(
-        record.device,
-        typeof opening === "string" ? deviceOpeningPath(opening) : "/",
-      );
+      });
+      if (typeof there !== "string") throw new MoveFailure("no-workspace");
+      const { id, name } = record.device;
+      const device = (await ports.devices())?.find((known) => known.id === id);
+      found = {
+        device: { id, name, kind: device?.kind ?? "desktop" },
+        projectId: there,
+      };
     });
+    if (!result.ok) return result;
+    return found ? { ok: true, ...found } : { ok: false, problem: "failed" };
+  }
+
+  /**
+   * The same questions about a conversation that is on another device, which
+   * answers them; "this device" stays the one the person sits at.
+   */
+  async environmentsOn(
+    deviceId: string,
+    request: EnvironmentsRequest,
+  ): Promise<EnvironmentsResult> {
+    const own = (await this.ports?.devices().catch(() => undefined))?.find(
+      ({ isThisDevice }) => isThisDevice,
+    );
+    if (!own) return { environments: [] };
+    const result = (await this.ask(
+      deviceId,
+      LIST_ENVIRONMENTS_CHANNEL,
+      request,
+    )) as EnvironmentsResult;
+    return {
+      ...result,
+      environments: result.environments
+        .map((environment) => ({
+          ...environment,
+          isThisDevice: environment.id === own.id,
+        }))
+        .sort((a, b) => Number(b.isThisDevice) - Number(a.isThisDevice)),
+    };
+  }
+
+  moveOn(
+    deviceId: string,
+    request: MoveSessionRequest,
+  ): Promise<SessionMoveResult> {
+    let result: SessionMoveResult = { ok: true };
+    return this.answer(async () => {
+      // It answers once everything is uploaded, however long that takes.
+      result = (await this.ports
+        ?.invoke(deviceId, MOVE_SESSION_CHANNEL, request)
+        .catch(() => {
+          throw new MoveFailure("offline");
+        })) as SessionMoveResult;
+    }).then((answer) => (answer.ok ? result : answer));
+  }
+
+  async syncOn(deviceId: string, projectId: string): Promise<{ ok: boolean }> {
+    try {
+      return (await this.ports?.invoke(deviceId, SYNC_FOR_MOVE_CHANNEL, {
+        projectId,
+      })) as { ok: boolean };
+    } catch {
+      return { ok: false };
+    }
   }
 
   /** A sub-session is wherever the conversation it belongs to is. */

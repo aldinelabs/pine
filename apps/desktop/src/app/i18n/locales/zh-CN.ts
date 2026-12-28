@@ -1089,7 +1089,7 @@ export default {
     opening: "正在 {device} 上打开…",
     openFailed: "无法在 {device} 上打开",
     attachmentsLeft: "有些附件留在了本机",
-    draftWithoutProject: "这台设备上没有这个项目，草稿已放在“无项目”中。",
+    draftHeld: "请在输入之前更换设备，或先清空文字和附件。",
     syncFailed: "项目没有同步成功，请检查网络后重试。",
     cancelFailed: "无法取消移动",
     tooLate: "{device} 已经接手了这段对话。",
@@ -1128,6 +1128,18 @@ export default {
       title: "要结束后台进程吗？",
       description: "这段对话还有后台进程在运行。它们不能一起移动，会被结束。",
       confirm: "结束并移动",
+    },
+    deviceTab: {
+      reconnecting: "正在重新连接 {device}…",
+      lost: "连接不上 {device}，页面上的内容会保留。",
+      silent: "那边的 Pine 没有回应，请检查网络后重试。",
+      draftFailed: "草稿没有发过去，内容还在这里，请稍后重试。",
+      tooOldTitle: "{device} 上的 Pine 版本太旧",
+      tooOldDescription:
+        "在那台设备上更新 Pine 后，就能在这个窗口里使用它的对话。也可以在独立窗口里打开。",
+      openWindow: "在独立窗口里打开",
+      continueHere: "在本机继续",
+      back: "返回对话",
     },
     card: {
       moving: "正在移动到 {device}",

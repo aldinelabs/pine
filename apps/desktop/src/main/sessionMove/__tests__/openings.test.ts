@@ -4,7 +4,10 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { PineAttachment } from "../../../shared/attachments";
-import type { DeviceOpening } from "../../../shared/sessionMoves";
+import type {
+  DeviceOpening,
+  SendDraftResult,
+} from "../../../shared/sessionMoves";
 import { sendDraft } from "../openings";
 import { PROJECT, TestNetwork, type TestDevice } from "./devices";
 
@@ -47,11 +50,11 @@ const send = (attachments: PineAttachment[] = []) =>
     attachments,
   });
 
-async function taken(): Promise<Extract<DeviceOpening, { kind: "draft" }>> {
-  const id = decodeURIComponent(a.opened.at(-1)!.path.split("opening=")[1]);
-  const opening = await b.openings.take(id);
-  if (opening?.kind !== "draft") throw new Error("No draft arrived.");
-  expect(await b.openings.take(id)).toBeNull();
+async function taken(sent: SendDraftResult): Promise<DeviceOpening> {
+  if (!sent.ok) throw new Error("The draft was not sent.");
+  const opening = await b.openings.take(sent.opening);
+  if (!opening) throw new Error("No draft arrived.");
+  expect(await b.openings.take(sent.opening)).toBeNull();
   return opening;
 }
 
@@ -62,13 +65,12 @@ it("takes text, approval mode and files along", async () => {
   await writeFile(outside, large);
   await writeFile(path.join(a.folder, "notes.md"), "here");
   await writeFile(path.join(b.folder, "notes.md"), "there");
-  expect(
-    await send([
-      attachment(outside),
-      attachment(path.join(a.folder, "notes.md")),
-    ]),
-  ).toEqual({ ok: true, left: [] });
-  const draft = await taken();
+  const sent = await send([
+    attachment(outside),
+    attachment(path.join(a.folder, "notes.md")),
+  ]);
+  expect(sent).toMatchObject({ ok: true, left: [] });
+  const draft = await taken(sent);
   expect(draft).toMatchObject({
     projectId: PROJECT,
     text: "Hello",
@@ -84,19 +86,17 @@ it("takes text, approval mode and files along", async () => {
 
 it("names what could not come along", async () => {
   await writeFile(path.join(a.folder, "only-here.md"), "x");
-  expect(
-    await send([
-      attachment(path.join(root, "gone.txt")),
-      attachment(path.join(a.folder, "only-here.md")),
-    ]),
-  ).toEqual({ ok: true, left: ["gone.txt", "only-here.md"] });
-  expect((await taken()).attachments).toEqual([]);
+  const sent = await send([
+    attachment(path.join(root, "gone.txt")),
+    attachment(path.join(a.folder, "only-here.md")),
+  ]);
+  expect(sent).toMatchObject({ left: ["gone.txt", "only-here.md"] });
+  expect((await taken(sent)).attachments).toEqual([]);
 });
 
 it("arrives without a project where the project is missing", async () => {
   b.hasWorkspace = false;
-  expect(await send()).toEqual({ ok: true, left: [] });
-  expect(await taken()).not.toHaveProperty("projectId");
+  expect(await taken(await send())).not.toHaveProperty("projectId");
 });
 
 it("keeps the draft here when the other device does not answer", async () => {
@@ -105,7 +105,6 @@ it("keeps the draft here when the other device does not answer", async () => {
   b.isOnline = true;
   network.isCut = true;
   expect(await send()).toEqual({ ok: false, problem: "failed" });
-  expect(a.opened).toEqual([]);
 });
 
 it("does not follow a path out of the workspace", async () => {

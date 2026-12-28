@@ -260,6 +260,15 @@ Session list, one collapsible group per project, below Pinned:
   it: {count}.").
 - Show more: reveals five more older sessions of the project; collapsing and
   expanding the project goes back to five.
+- Conversations on other devices (desktop app only): below the projects, one
+  collapsible group per device of the Aldine Account that was connected
+  before, with a screen icon and its name, and one for Pine Cloud with a cloud
+  icon. A device that cannot be reached stays listed as "Offline" with the
+  conversations last known. Rows show the title, the same status marks as
+  sessions here (running, unread, waiting for approval or an answer),
+  sub-sessions under their parent, and Show more; pointing at one names its
+  project and device. They have no right-click menu. Clicking one opens it in
+  a tab (see Conversations on other devices).
 
 Footer: a line on top, above the account, while an update of Pine downloads or
 is ready; it opens the update dialog. It shows "Downloading update" with a
@@ -354,6 +363,8 @@ Tab bar ("Open content"):
   other session tabs. The Orchestrator's tab is titled "Orchestrator" with a
   network icon (one node branching to others); a session the Orchestrator dispatched shows the same network
   icon.
+- A conversation on another device has a screen icon, or a cloud for Pine
+  Cloud, and no More actions.
 - Switch computer: shown only when Pine is opened in a browser through Remote
   Control and at least one computer is paired; returns to the list of
   computers. The workbench header has the same button.
@@ -361,6 +372,32 @@ Tab bar ("Open content"):
   (new tab, close tab, new window, toggle left sidebar). The workbench closes
   with the last tab and cannot be opened until a tab is open again; the next
   tab brings back its own workbench.
+
+#### Conversations on other devices
+
+A tab can show a conversation that works on another device of the account or in
+Pine Cloud. It is opened from the sidebar, by choosing that device for a new
+session, or by moving a conversation there. That device's Pine shows it, with
+the composer and the workbench (its toggle is at the top right of the tab), in
+this window's theme, font size and language. Files, models, skills, memory,
+settings and the approval mode are that device's. Several can be open at once.
+
+- The approval mode button names the device. Its menu has "Environment", which
+  opens the list of devices, and that device's approval modes. "This device" in
+  the list is the one the user sits at. A new session can go to another device
+  until something is typed or attached. After that "Move to…" works as
+  described under Environment, but without "Stop" and "Set up".
+- A file or sub-session opened from the conversation covers it, with "Back to
+  conversation" above.
+- Until it shows, the tab says "Opening on {device}…". A device that is
+  connected for the first time asks to be allowed there and shows the same six
+  digits as the tab. When it cannot connect, the tab says why, with "Try
+  again", and "Continue on this device" for a new session, which keeps the
+  text and attachments. When Pine there is too old, it offers "Open in its own
+  window".
+- When the connection drops, the page stays, with what was typed, under
+  "Reconnecting to {device}…"; after a while it says "Can’t reach {device}"
+  with "Try again".
 
 #### Session tab
 
@@ -961,11 +998,11 @@ From top to bottom:
      Environment part.
      - In a new session it lists This device, the other devices and Pine
        Cloud. One that is Offline is listed but cannot be picked. Picking
-       another opens that device's Pine in a window with the draft's text,
-       attachments and approval mode; the conversation begins there with
-       the first message. Without the project on that device the draft is
-       in No Project. Attachments that could not go along are named in a
-       message. In a browser other devices cannot be picked for a draft.
+       another keeps the draft in the same tab, with its text, attachments
+       and approval mode, and the conversation begins on that device with
+       the first message (see Conversations on other devices). Attachments
+       that could not go along are named in a message. In a browser other
+       devices cannot be picked for a draft.
      - Once the session has started it shows This device and "Move to…",
        which opens the list of devices. A device that is Offline or does not
        have the project cannot be picked. When the conversation cannot leave,
@@ -980,7 +1017,9 @@ From top to bottom:
      - From then on a card takes the composer's place on this device:
        "Moving to {device}" with the progress and "Waiting for {device}",
        both with Cancel move, then "This conversation continues on
-       {device}" with Move back and Open (not in a browser). The conversation
+       {device}" with Move back and Open (not in a browser). A tab that was
+       open during the move shows the conversation on the other device by
+       itself; Open does the same in a tab opened later. The conversation
        can be read but not continued or edited here. Move back needs the other
        device online.
      - When a moved conversation used a model this device does not have, the

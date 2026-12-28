@@ -9,8 +9,7 @@ import {
 } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
-import type { PineApprovalMode } from "@/shared/agent";
-import type { PineAttachment } from "@/shared/attachments";
+import { frameSettings, isConversationFrame } from "@/lib/conversationFrame";
 import { isTemporaryWorkspace } from "@/shared/projects";
 import type {
   EnvironmentsResult,
@@ -21,9 +20,14 @@ import type {
 /** Long enough to be read, short enough to notice a device coming online. */
 const REFRESH_MS = 10_000;
 
+export function deviceIcon(kind: WorkEnvironment["kind"]): Component {
+  return kind === "cloud" ? CloudIcon : MonitorIcon;
+}
+
 export function environmentIcon(environment: WorkEnvironment): Component {
-  if (environment.kind === "cloud") return CloudIcon;
-  return environment.isThisDevice ? LaptopIcon : MonitorIcon;
+  return environment.isThisDevice && environment.kind !== "cloud"
+    ? LaptopIcon
+    : deviceIcon(environment.kind);
 }
 
 /** Tells why a conversation did not move; asking to end tasks is a dialog. */
@@ -54,10 +58,18 @@ export function useEnvironments(options: {
   isRunning: () => boolean;
   /** Not every composer belongs to a project of this window. */
   isAvailable: () => boolean;
-  approvalMode: () => PineApprovalMode;
-  takeDraft: () => { text: string; attachments: PineAttachment[] };
-  clearDraft: () => void;
-  abort: () => void;
+  /** The conversation is in YOLO, so background tasks end without asking. */
+  neverAsks: () => boolean;
+  /** The draft goes on in the environment that was chosen. */
+  startOn: (environment: WorkEnvironment) => void;
+  /** The device a conversation is on, unless it is this one. */
+  onDevice?: () => string;
+  /** The draft cannot leave the device it is on. */
+  isDraftHeld?: () => boolean;
+  /** The conversation has left for another device. */
+  onMoved?: (environment: WorkEnvironment) => void;
+  /** Without it, a run cannot be stopped from here. */
+  abort?: () => void;
 }) {
   const { t } = useI18n();
   const reportMoveProblem = useMoveProblem();
@@ -65,7 +77,6 @@ export function useEnvironments(options: {
   /** Whether `result` says what can be done with this conversation now. */
   const isChecked = ref(false);
   const isFixing = ref(false);
-  const isSending = ref(false);
   /** The device a move waits to go to until the person agrees. */
   const pendingMove = shallowRef<WorkEnvironment>();
   const asksAboutTasks = ref(false);
@@ -78,11 +89,23 @@ export function useEnvironments(options: {
       result.value = { environments: [] };
       return;
     }
+    if (isConversationFrame()) {
+      // The window around the page knows the devices, and has their menu.
+      const device = frameSettings.value?.device;
+      result.value = {
+        environments: device
+          ? [{ id: "frame", ...device, isThisDevice: false }]
+          : [],
+      };
+      return;
+    }
     const sessionId = checks ? options.sessionId() : undefined;
+    const onDevice = options.sessionId() ? options.onDevice?.() : undefined;
     const next = await api
       .environments({
         projectId: options.projectId(),
         ...(sessionId ? { sessionId } : {}),
+        ...(onDevice ? { onDevice } : {}),
       })
       .catch(() => undefined);
     if (current !== sequence || !next) return;
@@ -108,6 +131,7 @@ export function useEnvironments(options: {
     void refresh();
     timer = setInterval(() => void refresh(), REFRESH_MS);
   });
+  if (isConversationFrame()) watch(frameSettings, () => void refresh());
   watch(options.isRunning, () => {
     if (options.isOpen()) void refresh();
   });
@@ -117,11 +141,17 @@ export function useEnvironments(options: {
   });
 
   const environments = computed(() => result.value.environments);
-  const current = computed(() =>
-    environments.value.find(({ isThisDevice }) => isThisDevice),
-  );
+  const isCurrent = ({ id, isThisDevice }: WorkEnvironment): boolean => {
+    if (isConversationFrame()) return true;
+    const onDevice = options.onDevice?.();
+    return onDevice ? id === onDevice : isThisDevice;
+  };
+  const current = computed(() => environments.value.find(isCurrent));
   const others = computed(() =>
-    environments.value.filter(({ isThisDevice }) => !isThisDevice),
+    environments.value.filter((environment) => !isCurrent(environment)),
+  );
+  const isDraftHeld = computed(
+    () => !options.sessionId() && !!options.isDraftHeld?.(),
   );
   const blocker = computed(() => result.value.blocker);
 
@@ -135,6 +165,7 @@ export function useEnvironments(options: {
   /** What stands below a device's name. */
   function detailOf(environment: WorkEnvironment): string {
     if (environment.isThisDevice) return environment.name;
+    if (isCurrent(environment)) return t("environments.available");
     if (environment.problem)
       return t(`environments.unavailable.${environment.problem}`);
     return isChecked.value
@@ -146,11 +177,11 @@ export function useEnvironments(options: {
   const fix = computed(() => {
     switch (blocker.value) {
       case "running":
-        return "stop" as const;
+        return options.abort ? ("stop" as const) : undefined;
       case "not-synced":
         return "sync" as const;
       case "no-sync":
-        return isTemporaryWorkspace(options.projectId())
+        return options.onDevice || isTemporaryWorkspace(options.projectId())
           ? undefined
           : ("set-up" as const);
       default:
@@ -170,7 +201,7 @@ export function useEnvironments(options: {
   async function applyFix(): Promise<void> {
     if (isFixing.value) return;
     if (fix.value === "stop") {
-      options.abort();
+      options.abort?.();
       return;
     }
     if (fix.value !== "sync") return;
@@ -178,6 +209,7 @@ export function useEnvironments(options: {
     try {
       const { ok } = (await window.pine.sessionMoves?.syncNow(
         options.projectId(),
+        options.onDevice?.(),
       )) ?? { ok: false };
       if (!ok) toast.error(t("environments.syncFailed"));
       await refresh();
@@ -186,53 +218,27 @@ export function useEnvironments(options: {
     }
   }
 
-  async function sendDraft(environment: WorkEnvironment): Promise<void> {
-    const api = window.pine?.sessionMoves;
-    if (!api || isSending.value) return;
-    isSending.value = true;
-    const device = nameOf(environment);
-    const progress = toast.loading(t("environments.opening", { device }));
-    try {
-      const sent = await api
-        .sendDraft({
-          deviceId: environment.id,
-          projectId: options.projectId(),
-          approvalMode: options.approvalMode(),
-          ...options.takeDraft(),
-        })
-        .catch(() => ({ ok: false as const, problem: "failed" as const }));
-      if (!sent.ok) {
-        toast.error(t("environments.openFailed", { device }), {
-          description: t(`environments.problems.${sent.problem}`, { device }),
-        });
-        return;
-      }
-      options.clearDraft();
-      if (sent.left.length > 0)
-        toast.warning(t("environments.attachmentsLeft"), {
-          description: sent.left.join(", "),
-        });
-    } finally {
-      toast.dismiss(progress);
-      isSending.value = false;
-    }
-  }
-
   async function move(
     environment: WorkEnvironment,
-    endsTasks = options.approvalMode() === "YOLO",
+    endsTasks = options.neverAsks(),
   ): Promise<void> {
     const sessionId = options.sessionId();
     if (!sessionId) return;
+    const onDevice = options.onDevice?.();
     const moved = await window.pine.sessionMoves
       ?.move({
         projectId: options.projectId(),
         sessionId,
         deviceId: environment.id,
         ...(endsTasks ? { endsTasks } : {}),
+        ...(onDevice ? { onDevice } : {}),
       })
       .catch(() => ({ ok: false as const, problem: "failed" as const }));
-    if (!moved || moved.ok) return;
+    if (!moved) return;
+    if (moved.ok) {
+      options.onMoved?.(environment);
+      return;
+    }
     if (moved.problem === "background-tasks") {
       pendingMove.value = environment;
       asksAboutTasks.value = true;
@@ -246,8 +252,9 @@ export function useEnvironments(options: {
   }
 
   function choose(environment: WorkEnvironment): void {
-    if (environment.isThisDevice || environment.problem) return;
-    void (options.sessionId() ? move(environment) : sendDraft(environment));
+    if (isCurrent(environment) || environment.problem) return;
+    if (options.sessionId()) void move(environment);
+    else if (!isDraftHeld.value) options.startOn(environment);
   }
 
   return {
@@ -262,6 +269,8 @@ export function useEnvironments(options: {
     environments,
     fix,
     isChecked,
+    isCurrent,
+    isDraftHeld,
     isFixing,
     nameOf,
     others,

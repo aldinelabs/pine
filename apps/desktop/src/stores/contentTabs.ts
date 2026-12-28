@@ -8,6 +8,7 @@ import {
 } from "@/lib/contentTabStorage";
 import { TEMPORARY_WORKSPACE_PROJECT_ID } from "@/shared/projects";
 import { isQuickComposerHandoffWindow } from "@/stores/quickComposerHandoff";
+import type { AccountDevice } from "@pine/account-sync";
 import type { PineApprovalMode } from "@/shared/agent";
 import type { PineSessionSummary } from "@/shared/sessions";
 import type {
@@ -20,6 +21,7 @@ import { isSameQuote, type PineQuote } from "@/shared/quotes";
 import { fileName, fileTargetKey } from "@/lib/filePreviewTarget";
 import { randomId } from "@/lib/randomId";
 import { parseFileReveal } from "@/shared/projectFiles";
+import { isConversationFrame } from "@/lib/conversationFrame";
 import { preferenceStorage } from "@/lib/preferenceStorage";
 import { useSessionStore } from "@/stores/session";
 import {
@@ -87,7 +89,32 @@ export interface BoundSessionTab {
 
 export type SessionContentTab =
   DraftSessionTab | CreatingSessionTab | BoundSessionTab;
-export type ProjectContentTab = FileContentTab | SessionContentTab;
+
+/** Another device of the account, as a tab remembers it. */
+export interface TabDevice {
+  id: string;
+  name: string;
+  kind: AccountDevice["kind"];
+}
+
+/** A conversation on another device, shown by that device's own Pine. */
+export interface DeviceContentTab {
+  id: string;
+  kind: "device";
+  label?: string;
+  /** The project here that the window follows, and a draft would return to. */
+  projectId: string;
+  device: TabDevice;
+  /** Absent until a draft has begun there. */
+  sessionId?: string;
+  /** The conversation's project on the device; absent until it is known. */
+  deviceProjectId?: string;
+  /** The draft this tab was, until its first message is sent there. */
+  draft?: DraftSessionTab;
+}
+
+export type ProjectContentTab =
+  FileContentTab | SessionContentTab | DeviceContentTab;
 
 /** The Assistant's tab, in any state. */
 export function isOrchestratorTab(
@@ -108,7 +135,7 @@ export function isNewSessionDraft(
 
 /** A closed tab that can come back, with the slot it left. */
 interface ClosedTab {
-  tab: BoundSessionTab | FileContentTab;
+  tab: BoundSessionTab | FileContentTab | DeviceContentTab;
   index: number;
 }
 
@@ -163,12 +190,13 @@ export const useContentTabsStore = defineStore("content-tabs", () => {
     }
   }
 
-  const saved = isHandoffWindow ? null : readContentTabs();
+  /** Pages of one device share its storage, and each shows one conversation. */
+  const isFrame = isConversationFrame();
+  const saved = isHandoffWindow || isFrame ? null : readContentTabs();
   const tabs = ref<ProjectContentTab[]>(saved?.tabs ?? initialTabs());
   /** Presented files open before a reload, until `restorePresentedTab`. */
-  const restorablePresented = isHandoffWindow
-    ? new Set<string>()
-    : readPresentedTabKeys();
+  const restorablePresented =
+    isHandoffWindow || isFrame ? new Set<string>() : readPresentedTabKeys();
   /** A tab whose composer should take focus once it is shown. */
   const composerFocusTabId = ref<string | null>(null);
   // Main resolves a presentation to the exact file target, including its
@@ -226,7 +254,7 @@ export const useContentTabsStore = defineStore("content-tabs", () => {
     tabId: string,
     attachments: PineAttachment[],
   ): boolean {
-    if (!tabs.value.some((tab) => tab.id === tabId && tab.kind === "session"))
+    if (!tabs.value.some((tab) => tab.id === tabId && tab.kind !== "file"))
       return false;
     composerAttachments.value[tabId] = [
       ...new Map(attachments.map((file) => [file.path, file])).values(),
@@ -248,7 +276,7 @@ export const useContentTabsStore = defineStore("content-tabs", () => {
 
   /** Replaces a session tab's staged quotes, dropping repeats. */
   function setQuotes(tabId: string, quotes: PineQuote[]): boolean {
-    if (!tabs.value.some((tab) => tab.id === tabId && tab.kind === "session"))
+    if (!tabs.value.some((tab) => tab.id === tabId && tab.kind !== "file"))
       return false;
     composerQuotes.value[tabId] = quotes.filter(
       (quote, index) =>
@@ -296,7 +324,9 @@ export const useContentTabsStore = defineStore("content-tabs", () => {
         : (tabs.value[0]?.id ?? null),
     };
   }
-  const writeContentTabs = createContentTabWriter(currentState());
+  const writeContentTabs = isFrame
+    ? () => undefined
+    : createContentTabWriter(currentState());
   function persist(): void {
     writeContentTabs(currentState());
   }
@@ -675,6 +705,149 @@ export const useContentTabsStore = defineStore("content-tabs", () => {
     return tab;
   }
 
+  function replaceTab(tabId: string, tab: ProjectContentTab): void {
+    tabs.value = tabs.value.map((candidate) =>
+      candidate.id === tabId ? tab : candidate,
+    );
+  }
+
+  /** Another tab already shows what this one was to become. */
+  function giveWay(tabId: string, otherId: string): void {
+    if (fallbackActiveTabId.value === tabId)
+      fallbackActiveTabId.value = otherId;
+    tabs.value = tabs.value.filter(({ id }) => id !== tabId);
+  }
+
+  function deviceTabOf(
+    deviceId: string,
+    sessionId: string,
+  ): DeviceContentTab | undefined {
+    return tabs.value.find(
+      (tab): tab is DeviceContentTab =>
+        tab.kind === "device" &&
+        tab.device.id === deviceId &&
+        tab.sessionId === sessionId,
+    );
+  }
+
+  /**
+   * Opens or reuses the tab of a conversation on another device. `inTabId`
+   * names the tab that becomes it, in place; it closes when another tab
+   * already shows the conversation.
+   */
+  function openOnDevice(
+    device: TabDevice,
+    conversation: {
+      sessionId: string;
+      projectId?: string;
+      label?: string;
+    },
+    { preview = false, inTabId }: { preview?: boolean; inTabId?: string } = {},
+  ): DeviceContentTab {
+    const { sessionId, projectId: deviceProjectId, label } = conversation;
+    const existing = deviceTabOf(device.id, sessionId);
+    if (existing) {
+      if (inTabId && inTabId !== existing.id) giveWay(inTabId, existing.id);
+      if (!preview) keepTab(existing.id);
+      return existing;
+    }
+    const current = tabs.value.find((tab) => tab.id === inTabId);
+    const projectId = current?.projectId ?? TEMPORARY_WORKSPACE_PROJECT_ID;
+    const tab: DeviceContentTab = {
+      id: current?.id ?? makeDraftTab(projectId).id,
+      kind: "device",
+      projectId,
+      device,
+      sessionId,
+      ...(deviceProjectId ? { deviceProjectId } : {}),
+      ...(label ? { label } : {}),
+    };
+    if (current) {
+      replaceTab(current.id, tab);
+      keepTab(tab.id);
+    } else placeTab(tab, preview);
+    return tab;
+  }
+
+  /** The draft in a tab goes on, on another device. */
+  function sendDraftTo(tabId: string, device: TabDevice): boolean {
+    const current = tabs.value.find((tab) => tab.id === tabId);
+    const draft =
+      current?.kind === "device"
+        ? (current.draft ?? makeReturningDraft(current))
+        : current;
+    if (!isNewSessionDraft(draft)) return false;
+    keepTab(tabId);
+    replaceTab(tabId, {
+      id: tabId,
+      kind: "device",
+      projectId: draft.projectId,
+      device,
+      draft,
+    });
+    return true;
+  }
+
+  function makeReturningDraft(tab: DeviceContentTab): DraftSessionTab {
+    return {
+      id: tab.id,
+      kind: "session",
+      projectId: tab.projectId,
+      state: "draft",
+    };
+  }
+
+  /** A draft that has not begun on another device goes on here instead. */
+  function returnDraft(tabId: string): void {
+    const tab = tabs.value.find((candidate) => candidate.id === tabId);
+    if (tab?.kind !== "device" || tab.sessionId) return;
+    replaceTab(tabId, tab.draft ?? makeReturningDraft(tab));
+  }
+
+  /** What the device says of the conversation in a tab. */
+  function updateDeviceTab(
+    tabId: string,
+    known: { sessionId?: string; deviceProjectId?: string; label?: string },
+  ): void {
+    const tab = tabs.value.find((candidate) => candidate.id === tabId);
+    if (tab?.kind !== "device") return;
+    const next: DeviceContentTab = { ...tab };
+    if (known.label) next.label = known.label;
+    if (known.sessionId) {
+      next.sessionId = known.sessionId;
+      delete next.draft;
+      keepTab(tabId);
+    }
+    if (known.deviceProjectId && next.sessionId)
+      next.deviceProjectId = known.deviceProjectId;
+    if (JSON.stringify(next) !== JSON.stringify(tab)) replaceTab(tabId, next);
+  }
+
+  /** The conversations that tabs show from other devices came to this one. */
+  function arriveFromDevice(sessionId: string, projectId: string): void {
+    for (const tab of tabs.value) {
+      if (tab.kind !== "device" || tab.sessionId !== sessionId) continue;
+      const here = tabs.value.find(
+        (other) =>
+          other.kind === "session" &&
+          other.state === "bound" &&
+          other.sessionId === sessionId,
+      );
+      if (here) {
+        giveWay(tab.id, here.id);
+        continue;
+      }
+      replaceTab(tab.id, {
+        id: tab.id,
+        kind: "session",
+        state: "bound",
+        projectId,
+        sessionId,
+        ...(tab.label ? { label: tab.label } : {}),
+      });
+    }
+  }
+
   function bindSession(
     tabId: string,
     session: PineSessionSummary,
@@ -747,6 +920,7 @@ export const useContentTabsStore = defineStore("content-tabs", () => {
     if (
       closing &&
       ((closing.kind === "session" && closing.state === "bound") ||
+        (closing.kind === "device" && closing.sessionId) ||
         (closing.kind === "file" && closing.source === "project"))
     ) {
       closedTabs.value = [
@@ -769,6 +943,13 @@ export const useContentTabsStore = defineStore("content-tabs", () => {
         a.kind === "file" &&
         b.kind === "file" &&
         fileTargetKey(a) === fileTargetKey(b)
+      );
+    if (a.kind === "device" || b.kind === "device")
+      return (
+        a.kind === "device" &&
+        b.kind === "device" &&
+        a.device.id === b.device.id &&
+        a.sessionId === b.sessionId
       );
     return (
       a.state === "bound" && b.state === "bound" && a.sessionId === b.sessionId
@@ -887,6 +1068,11 @@ export const useContentTabsStore = defineStore("content-tabs", () => {
   }
 
   return {
+    arriveFromDevice,
+    openOnDevice,
+    returnDraft,
+    sendDraftTo,
+    updateDeviceTab,
     draftApprovalModeFor,
     setDraftApprovalMode,
     addAttachments,

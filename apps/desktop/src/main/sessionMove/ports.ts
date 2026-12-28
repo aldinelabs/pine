@@ -1,6 +1,5 @@
 import type { AccountCipher, SyncService } from "@pine/account-sync";
 import type { AccountDeviceView } from "../../shared/accountSync";
-import type { MoveDevice } from "../../shared/sessionMoves";
 
 /** A project as the workspace it is in the cloud. */
 export interface MoveWorkspace {
@@ -19,8 +18,6 @@ export interface SessionMovePorts {
   cloudUrl?: string;
   /** Calls a request channel of another device's Pine, like a browser does. */
   invoke(deviceId: string, channel: string, request: unknown): Promise<unknown>;
-  /** Shows the other device's Pine in its window, at this path. */
-  openDevice(device: MoveDevice, path: string): Promise<void>;
   /** Undefined for a project that is not a cloud workspace. */
   workspace(projectId: string): Promise<MoveWorkspace | undefined>;
   /** One full round of file sync; rejects when it did not finish. */
@@ -36,7 +33,7 @@ export interface SessionMovePorts {
 
 /**
  * The one place where moving conversations meets the other parts:
- * - `devices`, `invoke`, `openDevice`: `core.deviceLinks` in `main/remote`;
+ * - `devices`, `invoke`: `core.deviceLinks` in `main/remote`;
  * - `workspace`, `syncNow`, `cloud`, `onChange`: account sync in `main/sync`.
  * Pass it the core once they are there. Until then it returns undefined, and nothing about it shows.
  */

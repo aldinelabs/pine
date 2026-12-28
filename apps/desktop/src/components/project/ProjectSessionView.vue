@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { isConversationFrame } from "@/lib/conversationFrame";
+import type { WorkEnvironment } from "@/shared/sessionMoves";
 import { useAutomationsStore } from "@/stores/automations";
 import SwitchComputerButton from "@/components/window/SwitchComputerButton.vue";
 import {
@@ -610,6 +612,19 @@ const reviewingToolCallIds = computed(
   () => tabState.value?.reviewingToolCallIds ?? new Set<string>(),
 );
 const draft = ref(useDeviceOpeningStore().takeText(props.tabId) ?? "");
+// The window around this page asks before it leaves a draft behind.
+if (isConversationFrame())
+  watch(
+    () => draft.value.trim() === "",
+    (isEmpty) => useDeviceOpeningStore().noteDraft(props.tabId, isEmpty),
+    { immediate: true },
+  );
+/** The tab goes on with the draft on another device. */
+function continueDraftOn({ id, name, kind }: WorkEnvironment): void {
+  useDeviceOpeningStore().keepText(props.tabId, draft.value);
+  contentTabsStore.setDraftApprovalMode(props.tabId, approvalMode.value);
+  contentTabsStore.sendDraftTo(props.tabId, { id, name, kind });
+}
 const hasSubmittedPrompt = ref(false);
 const hasConversation = computed(
   () => messages.value.length > 0 || outlineMessages.value.length > 0,
@@ -1611,6 +1626,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
         :commands="sessionCommands.commands.value"
         @command="sessionCommands.run"
         @scroll-wheel="(event, wheel) => wheels?.scroll(event, wheel)"
+        @continue-on="continueDraftOn"
         @select-project="selectDraftProject"
         @remove-authoring="removeDraftAuthoring"
         @abort="abort"

@@ -1165,8 +1165,8 @@ export default {
     opening: "{device}에서 여는 중…",
     openFailed: "{device}에서 열 수 없습니다",
     attachmentsLeft: "일부 첨부 파일이 이 기기에 남았습니다",
-    draftWithoutProject:
-      "이 프로젝트가 이 기기에 없어 초안을 ‘프로젝트 없음’에 두었습니다.",
+    draftHeld:
+      "입력하기 전에 다른 기기를 선택하거나, 먼저 글과 첨부 파일을 지우세요.",
     syncFailed:
       "프로젝트를 동기화하지 못했습니다. 연결을 확인하고 다시 시도하세요.",
     cancelFailed: "이동을 취소할 수 없습니다",
@@ -1210,6 +1210,20 @@ export default {
       description:
         "이 대화에서 백그라운드 프로세스가 아직 실행 중입니다. 함께 이동할 수 없어 종료됩니다.",
       confirm: "종료하고 이동",
+    },
+    deviceTab: {
+      reconnecting: "{device}에 다시 연결하는 중…",
+      lost: "{device}에 연결할 수 없습니다. 이 페이지의 내용은 유지됩니다.",
+      silent:
+        "그 기기의 Pine이 응답하지 않았습니다. 연결을 확인하고 다시 시도하세요.",
+      draftFailed:
+        "초안을 보내지 못했습니다. 내용은 여기에 남아 있으니 나중에 다시 시도하세요.",
+      tooOldTitle: "{device}의 Pine 버전이 오래되었습니다",
+      tooOldDescription:
+        "그 기기에서 Pine을 업데이트하면 이 창에서 대화를 사용할 수 있습니다. 별도 창에서 열 수도 있습니다.",
+      openWindow: "별도 창에서 열기",
+      continueHere: "이 기기에서 계속",
+      back: "대화로 돌아가기",
     },
     card: {
       moving: "{device}(으)로 이동 중",

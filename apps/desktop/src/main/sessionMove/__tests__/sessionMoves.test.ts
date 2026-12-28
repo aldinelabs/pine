@@ -18,14 +18,7 @@ import {
 import { pathAfterMoves, sessionMovesOf } from "../../../shared/movedSessions";
 import { projectSessionDirectory } from "../../../shared/sessionPaths";
 import { sideChatsDirectory } from "../../sideChats";
-import {
-  CHILD,
-  PROJECT,
-  ROOT,
-  TestNetwork,
-  WORKSPACE,
-  type TestDevice,
-} from "./devices";
+import { CHILD, PROJECT, ROOT, TestNetwork, type TestDevice } from "./devices";
 
 let root: string;
 let network: TestNetwork;
@@ -541,16 +534,58 @@ describe("environments", () => {
   });
 });
 
-it("opens the conversation in the window of the device that has it", async () => {
+it("finds the conversation on the device that has it", async () => {
+  expect(await a.moves.findMoved(target)).toMatchObject({ ok: false });
   await a.moves.move(toB);
   await settle();
-  expect(await a.moves.openMoved(target)).toEqual(ok);
-  const [{ device, path: opened }] = a.opened as [
-    { device: string; path: string },
-  ];
-  expect(device).toBe("b");
-  const id = decodeURIComponent(opened.split("opening=")[1]);
-  expect(await b.openings.take(id)).toEqual({ kind: "session", ...target });
-  expect(await b.openings.take(id)).toBeNull();
-  expect(await b.moves.projectOf(WORKSPACE)).toBe(PROJECT);
+  expect(await a.moves.findMoved(target)).toEqual({
+    ok: true,
+    device: { id: "b", name: "b", kind: "desktop" },
+    projectId: PROJECT,
+  });
+  b.hasWorkspace = false;
+  expect(await a.moves.findMoved(target)).toEqual({
+    ok: false,
+    problem: "no-workspace",
+  });
+  b.isOnline = false;
+  expect(await a.moves.findMoved(target)).toEqual({
+    ok: false,
+    problem: "offline",
+  });
+});
+
+describe("a conversation shown from another device", () => {
+  it("is asked about there, seen from here", async () => {
+    b.isSynced = false;
+    const there = await a.moves.environmentsOn("b", target);
+    expect(there.blocker).toBe("not-synced");
+    expect(
+      there.environments.map(({ id, isThisDevice }) => [id, isThisDevice]),
+    ).toEqual([
+      ["a", true],
+      ["b", false],
+    ]);
+    b.canSync = false;
+    expect(await a.moves.syncOn("b", PROJECT)).toEqual({ ok: false });
+  });
+
+  it("comes here when moved", async () => {
+    await a.moves.move(toB);
+    await settle();
+    expect(await a.canContinue()).toBe(false);
+    expect(await a.moves.moveOn("b", { ...target, deviceId: "a" })).toEqual(ok);
+    await settle();
+    expect(await a.canContinue()).toBe(true);
+    expect(await b.canContinue()).toBe(false);
+  });
+
+  it("stays there when that device cannot be reached", async () => {
+    b.isOnline = false;
+    expect(await a.moves.moveOn("b", { ...target, deviceId: "a" })).toEqual({
+      ok: false,
+      problem: "offline",
+    });
+    expect(await a.moves.syncOn("b", PROJECT)).toEqual({ ok: false });
+  });
 });

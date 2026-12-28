@@ -286,7 +286,7 @@ export function createWebChannels(
     [moves.HAS_WORKSPACE_CHANNEL, query("none")],
     [moves.BRING_SESSION_CHANNEL, command("none")],
     [moves.CHECK_MOVES_CHANNEL, query("none")],
-    [moves.PREPARE_OPENING_CHANNEL, query("none")],
+    [moves.LOCATE_WORKSPACE_CHANNEL, query("none")],
     [moves.RECEIVE_DRAFT_FILE_CHANNEL, query("none")],
     [moves.RECEIVE_DRAFT_CHANNEL, command("none")],
 

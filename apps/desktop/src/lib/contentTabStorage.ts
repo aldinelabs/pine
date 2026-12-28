@@ -53,6 +53,19 @@ const stateSchema = z.object({
         projectId: id,
         orchestrator: z.literal(true).optional(),
       }),
+      z.object({
+        id,
+        kind: z.literal("device"),
+        label: z.string().optional(),
+        projectId: id,
+        device: z.object({
+          id,
+          name: z.string(),
+          kind: z.enum(["desktop", "server", "cloud", "web"]),
+        }),
+        sessionId: id.optional(),
+        deviceProjectId: id.optional(),
+      }),
     ]),
   ),
 });
@@ -109,22 +122,28 @@ export function readContentTabs(): ContentTabState | null {
       if (saved.kind === "file" && saved.source === "presented") continue;
       if (ids.has(saved.id)) continue;
       // A process restart cannot continue an unbound in-flight prompt.
+      // Nor is a draft on another device still there.
       const tab: ProjectContentTab =
-        saved.kind === "session" && saved.state !== "bound"
+        (saved.kind === "session" && saved.state !== "bound") ||
+        (saved.kind === "device" && !saved.sessionId)
           ? {
               id: saved.id,
               kind: "session",
               projectId: saved.projectId,
               state: "draft",
-              ...(saved.orchestrator ? { orchestrator: true as const } : {}),
+              ...("orchestrator" in saved && saved.orchestrator
+                ? { orchestrator: true as const }
+                : {}),
             }
           : saved;
       const identity =
         tab.kind === "file"
           ? fileTargetKey(tab)
-          : tab.state === "bound"
-            ? `session:${tab.sessionId}`
-            : `draft:${tab.id}`;
+          : tab.kind === "device"
+            ? `device:${tab.device.id}:${tab.sessionId}`
+            : tab.state === "bound"
+              ? `session:${tab.sessionId}`
+              : `draft:${tab.id}`;
       if (entries.has(identity)) continue;
       ids.add(tab.id);
       entries.add(identity);

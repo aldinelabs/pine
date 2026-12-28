@@ -41,6 +41,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { isTemporaryWorkspace } from "@/shared/projects";
+import { isConversationFrame } from "@/lib/conversationFrame";
 import { fontScale, scaledPx } from "@/lib/fontScale";
 import { SIDEBAR_WIDTH } from "@/shared/window";
 import { WORKBENCH_MIN_CONVERSATION_WIDTH } from "@/shared/workbench";
@@ -59,7 +60,7 @@ import { useWindowEdgeTransitionDelay } from "@/composables/useWindowEdgeTransit
 import { WINDOW_COMMANDS_KEY } from "@/composables/useSessionCommands";
 import { useWindowCommands } from "@/composables/useWindowCommands";
 import { useWorkbenchEvents } from "@/composables/useWorkbenchEvents";
-import { useDeviceOpening } from "@/composables/useDeviceOpening";
+import { useConversationFrame } from "@/composables/useConversationFrame";
 import { useContentTabNavigation } from "@/composables/useContentTabNavigation";
 import type { PineAuthoringTarget } from "@/shared/sessionMutators";
 import { useWorkbenchStore } from "@/stores/workbench";
@@ -87,7 +88,10 @@ const sessionStore = useSessionStore();
 const contentTabsStore = useContentTabsStore();
 const onboarding = useOnboardingStore();
 const tabNavigation = useContentTabNavigation();
-const showDeviceOpening = useDeviceOpening();
+/** Only the conversation shows, in a window of Pine on another device. */
+const isFrame = isConversationFrame();
+const conversationFrame = useConversationFrame();
+const isSidebarOpen = computed(() => !isFrame && sidebar.open);
 
 /** "Create with Pine": a new draft in the project with that authoring on. */
 function createWithPine(projectId: string, target: PineAuthoringTarget): void {
@@ -166,7 +170,7 @@ const { isResizing: isWorkbenchWindowResizing } = useWorkbenchWindowResize(
 function measureWorkbenchRoom(windowWidth = window.innerWidth): void {
   workbench.setWidthRoom(
     windowWidth -
-      (sidebar.open ? scaledPx(SIDEBAR_WIDTH) : 0) -
+      (isSidebarOpen.value ? scaledPx(SIDEBAR_WIDTH) : 0) -
       WORKBENCH_MIN_CONVERSATION_WIDTH,
   );
 }
@@ -440,7 +444,7 @@ async function resizeWorkbenchColumn(): Promise<void> {
 let isWorkbenchReady = false;
 /** The first-run setup covers the window, which gains the column after it. */
 const isWorkbenchWanted = computed(
-  () => workbench.activeLayout.open && !onboarding.isFirstRun,
+  () => workbench.activeLayout.open && (isFrame || !onboarding.isFirstRun),
 );
 function isWorkbenchInSync(): boolean {
   const open = isWorkbenchWanted.value;
@@ -513,7 +517,7 @@ onMounted(async () => {
   void automations.start();
   // The startup splash covers the window until the projects are listed and
   // the window has taken its layout.
-  void holdSplashWhile(loadProjects().then(showDeviceOpening));
+  void holdSplashWhile(loadProjects().then(() => conversationFrame.start()));
   const releaseSplash = holdSplash();
   try {
     await window.pine?.setWindowLayout?.("project");
@@ -594,11 +598,12 @@ onKeyStroke(Object.keys(sidebarShortcuts), (event) => {
     ref="layoutRoot"
     class="relative h-full min-h-0 [&_[data-slot=sidebar-container]]:duration-500 [&_[data-slot=sidebar-container]]:ease-out-expo [&_[data-slot=sidebar-gap]]:duration-500 [&_[data-slot=sidebar-gap]]:ease-out-expo"
     :style="frozenLayoutStyle"
-    :open="sidebar.open"
-    :inert="onboarding.isCovering"
+    :open="isSidebarOpen"
+    :inert="!isFrame && onboarding.isCovering"
     @update:open="setSidebarOpen"
   >
     <ProjectSidebar
+      v-if="!isFrame"
       @manage-projects="preferencesDialog?.open('projects')"
       @manage-users="preferencesDialog?.open('users')"
       @open-octavo="preferencesDialog?.open('octavo')"
@@ -664,7 +669,7 @@ onKeyStroke(Object.keys(sidebarShortcuts), (event) => {
           ref="preferencesDialog"
           @manage-memory="isMemoryManagerOpen = true"
         />
-        <SidebarTrigger />
+        <SidebarTrigger v-if="!isFrame" />
       </template>
       <template #trailing>
         <div
@@ -707,11 +712,16 @@ onKeyStroke(Object.keys(sidebarShortcuts), (event) => {
               <PanelRight aria-hidden="true" />
             </Button>
           </div>
-          <PinePreferencesDialog
+          <!-- Commands of the composer open it, also in a frame. -->
+          <span
             v-if="!isWindowsPlatform"
-            ref="preferencesDialog"
-            @manage-memory="isMemoryManagerOpen = true"
-          />
+            :class="isFrame ? 'hidden' : 'contents'"
+          >
+            <PinePreferencesDialog
+              ref="preferencesDialog"
+              @manage-memory="isMemoryManagerOpen = true"
+            />
+          </span>
         </div>
       </template>
     </WindowTitleBar>
@@ -721,10 +731,12 @@ onKeyStroke(Object.keys(sidebarShortcuts), (event) => {
       :initial-query="commandTargets.search"
     />
     <ConnectModelDialog />
-    <PineUpdateDialog v-model:open="updater.isDialogOpen" />
-    <PineUpdatedDialog />
-    <OctavoKeyNoticeDialog />
-    <OctavoNoticeDialog />
+    <template v-if="!isFrame">
+      <PineUpdateDialog v-model:open="updater.isDialogOpen" />
+      <PineUpdatedDialog />
+      <OctavoKeyNoticeDialog />
+      <OctavoNoticeDialog />
+    </template>
     <UsageDialog
       v-model:open="isUsageOpen"
       :initial-range="commandTargets.usage"
@@ -759,5 +771,5 @@ onKeyStroke(Object.keys(sidebarShortcuts), (event) => {
   </SidebarProvider>
   <!-- Beside the window's content, which rests while the page covers it, and
        after it, so its drag region applies over the ones below. -->
-  <OnboardingPage />
+  <OnboardingPage v-if="!isFrame" />
 </template>

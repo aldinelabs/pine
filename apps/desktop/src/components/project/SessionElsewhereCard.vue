@@ -18,6 +18,7 @@ import type {
   SessionMoveResult,
   SessionMoveState,
 } from "@/shared/sessionMoves";
+import { useSessionMovesStore } from "@/stores/sessionMoves";
 import MoveEndsTasksDialog from "./MoveEndsTasksDialog.vue";
 
 /**
@@ -34,9 +35,10 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const reportMoveProblem = useMoveProblem();
+const sessionMoves = useSessionMovesStore();
 const isBusy = ref(false);
 const asksAboutTasks = ref(false);
-// A page cannot open another device's window.
+// A page in a browser cannot show another device's Pine.
 const canOpen = !isWebClient();
 
 const device = computed(
@@ -72,7 +74,7 @@ const description = computed(() => {
   }
 });
 
-type Action = "cancel" | "moveBack" | "openMoved";
+type Action = "cancel" | "moveBack" | "open";
 
 async function run(action: Action, endsTasks = false): Promise<void> {
   const api = window.pine?.sessionMoves;
@@ -83,13 +85,15 @@ async function run(action: Action, endsTasks = false): Promise<void> {
     const result = await (
       action === "moveBack"
         ? api.moveBack({ ...target, ...(endsTasks ? { endsTasks } : {}) })
-        : api[action](target)
+        : action === "open"
+          ? sessionMoves.follow(props.projectId, props.sessionId)
+          : api.cancel(target)
     ).catch((): SessionMoveResult => ({ ok: false, problem: "failed" }));
     if (result.ok) return;
     if (result.problem === "background-tasks") asksAboutTasks.value = true;
     else if (action === "moveBack")
       reportMoveProblem(result.problem, device.value);
-    else if (action === "openMoved")
+    else if (action === "open")
       toast.error(t("environments.openFailed", { device: device.value }), {
         description: t(`environments.problems.${result.problem}`, {
           device: device.value,
@@ -160,7 +164,7 @@ function endTasks(): void {
             v-if="canOpen"
             type="button"
             :disabled="isBusy"
-            @click="run('openMoved')"
+            @click="run('open')"
           >
             {{ t("environments.card.open") }}
           </Button>

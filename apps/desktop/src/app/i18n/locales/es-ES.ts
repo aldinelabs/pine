@@ -1188,8 +1188,8 @@ export default {
     opening: "Abriendo en {device}…",
     openFailed: "No se pudo abrir en {device}",
     attachmentsLeft: "Algunos adjuntos se quedaron en este dispositivo",
-    draftWithoutProject:
-      "Este proyecto no está en este dispositivo, así que el borrador está en «Sin proyecto».",
+    draftHeld:
+      "Elige otro dispositivo antes de escribir, o borra primero el texto y los adjuntos.",
     syncFailed:
       "No se pudo sincronizar el proyecto. Comprueba la conexión e inténtalo de nuevo.",
     cancelFailed: "No se pudo cancelar el traslado",
@@ -1236,6 +1236,20 @@ export default {
       description:
         "Esta conversación aún tiene procesos en segundo plano en curso. No pueden moverse con ella y se finalizarán.",
       confirm: "Finalizar y mover",
+    },
+    deviceTab: {
+      reconnecting: "Reconectando con {device}…",
+      lost: "No se puede conectar con {device}. Lo que hay en esta página se conserva.",
+      silent:
+        "Pine no respondió en ese dispositivo. Comprueba la conexión e inténtalo de nuevo.",
+      draftFailed:
+        "No se pudo enviar el borrador. Sigue aquí; inténtalo más tarde.",
+      tooOldTitle: "Pine está desactualizado en {device}",
+      tooOldDescription:
+        "Actualiza Pine allí para usar sus conversaciones en esta ventana, o ábrelo en su propia ventana.",
+      openWindow: "Abrir en su propia ventana",
+      continueHere: "Continuar en este dispositivo",
+      back: "Volver a la conversación",
     },
     card: {
       moving: "Moviendo a {device}",

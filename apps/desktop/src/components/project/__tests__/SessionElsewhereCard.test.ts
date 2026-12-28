@@ -1,7 +1,9 @@
 import { flushPromises, mount } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
 import type { SessionMoveState } from "@/shared/sessionMoves";
+import { useContentTabsStore } from "@/stores/contentTabs";
 import SessionElsewhereCard from "../SessionElsewhereCard.vue";
 
 const toast = vi.hoisted(() => ({ error: vi.fn(), info: vi.fn() }));
@@ -9,9 +11,10 @@ vi.mock("vue-sonner", () => ({ toast }));
 
 const device = { id: "b", name: "Studio" };
 const target = { projectId: "project-1", sessionId: "session-1" };
-const api = { cancel: vi.fn(), moveBack: vi.fn(), openMoved: vi.fn() };
+const api = { cancel: vi.fn(), moveBack: vi.fn(), findMoved: vi.fn() };
 
 beforeEach(() => {
+  setActivePinia(createPinia());
   for (const method of Object.values(api))
     method.mockReset().mockResolvedValue({ ok: true });
   Object.defineProperty(window, "pine", {
@@ -60,11 +63,30 @@ it("says when the other device was faster than Cancel", async () => {
   );
 });
 
-it("opens the device that has the conversation", async () => {
+it("shows the conversation from the other device in the same tab", async () => {
+  const tabs = useContentTabsStore();
+  const { id } = tabs.openSession(
+    { id: "session-1", name: "Report" } as never,
+    "project-1",
+  );
+  api.findMoved.mockResolvedValue({
+    ok: true,
+    device: { ...device, kind: "desktop" },
+    projectId: "project-there",
+  });
   const wrapper = show({ phase: "away", device });
   expect(wrapper.text()).toContain("This conversation continues on Studio");
   await press("Open");
-  expect(api.openMoved).toHaveBeenCalledWith(target);
+  expect(api.findMoved).toHaveBeenCalledWith(target);
+  expect(tabs.tabs.find((tab) => tab.id === id)).toEqual({
+    id,
+    kind: "device",
+    projectId: "project-1",
+    device: { ...device, kind: "desktop" },
+    sessionId: "session-1",
+    deviceProjectId: "project-there",
+    label: "Report",
+  });
 });
 
 it("moves it back, asking about background tasks", async () => {

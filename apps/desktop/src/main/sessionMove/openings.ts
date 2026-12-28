@@ -18,7 +18,6 @@ import {
 import {
   RECEIVE_DRAFT_CHANNEL,
   RECEIVE_DRAFT_FILE_CHANNEL,
-  deviceOpeningPath,
   type DeviceOpening,
   type SendDraftRequest,
   type SendDraftResult,
@@ -62,9 +61,9 @@ export const DraftSchema = z.object({
 });
 type Draft = z.infer<typeof DraftSchema>;
 
-/** What windows opened from other devices are to start with. */
+/** What becomes of drafts that other devices send. */
 export interface OpeningHost {
-  /** Holds drafts that arrived, until their window takes them. */
+  /** Holds drafts that arrived, until a page takes them. */
   directory: string;
   attachmentsRoot(projectId: string | undefined): string;
   projectOf(workspaceId: string): Promise<string | undefined>;
@@ -80,7 +79,7 @@ function relativeInside(folder: string, file: string): string | undefined {
     : relative.split(path.sep).join("/");
 }
 
-/** Sends a draft to another device and shows it in that device's window. */
+/** Sends a draft to another device, whose page then takes it. */
 export async function sendDraft(
   ports: SessionMovePorts,
   request: SendDraftRequest,
@@ -133,11 +132,11 @@ export async function sendDraft(
     const answer = z
       .object({ id: Id, left: z.array(z.string()) })
       .parse(await ports.invoke(device.id, RECEIVE_DRAFT_CHANNEL, draft));
-    await ports.openDevice(
-      { id: device.id, name: device.name },
-      deviceOpeningPath(answer.id),
-    );
-    return { ok: true, left: [...left, ...answer.left] };
+    return {
+      ok: true,
+      opening: answer.id,
+      left: [...left, ...answer.left],
+    };
   } catch (error) {
     console.error("A draft could not be sent to another device.", error);
     return { ok: false, problem: "failed" };
@@ -170,18 +169,9 @@ async function sendFile(
   }
 }
 
-/** Keeps what another device wants to show here until its window asks. */
+/** Keeps the drafts other devices sent until their page asks for them. */
 export class DeviceOpenings {
-  private readonly sessions = new Map<string, DeviceOpening>();
-
   constructor(private readonly host: OpeningHost) {}
-
-  prepareSession(projectId: string, sessionId: string): string {
-    const id = randomUUID();
-    this.sessions.set(id, { kind: "session", projectId, sessionId });
-    setTimeout(() => this.sessions.delete(id), KEPT_MS).unref?.();
-    return id;
-  }
 
   async receiveFile(part: z.infer<typeof DraftFileSchema>): Promise<void> {
     if (part.index === 0 && part.offset === 0) await this.removeOld();
@@ -248,7 +238,6 @@ export class DeviceOpenings {
       });
     }
     const opening: DeviceOpening = {
-      kind: "draft",
       ...(projectId ? { projectId } : {}),
       text: draft.text,
       approvalMode: draft.approvalMode,
@@ -263,11 +252,6 @@ export class DeviceOpenings {
 
   /** Each opening is given out once; a reload starts with nothing. */
   async take(id: string): Promise<DeviceOpening | null> {
-    const session = this.sessions.get(id);
-    if (session) {
-      this.sessions.delete(id);
-      return session;
-    }
     if (!Id.safeParse(id).success) return null;
     const directory = path.join(this.host.directory, id);
     try {

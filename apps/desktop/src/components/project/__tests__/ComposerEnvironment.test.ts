@@ -27,6 +27,23 @@ const toast = vi.hoisted(() => ({
 }));
 vi.mock("vue-sonner", () => ({ toast }));
 
+const frame = vi.hoisted(
+  (): {
+    isFrame: boolean;
+    settings: { value?: unknown };
+    tellWindow: Mock;
+  } => ({ isFrame: false, settings: {}, tellWindow: vi.fn() }),
+);
+vi.mock("@/lib/conversationFrame", async () => {
+  const { shallowRef } = await import("vue");
+  frame.settings = shallowRef();
+  return {
+    frameSettings: frame.settings,
+    isConversationFrame: () => frame.isFrame,
+    tellWindow: frame.tellWindow,
+  };
+});
+
 const thisDevice = {
   id: "a",
   name: "MacBook",
@@ -60,8 +77,8 @@ beforeEach(() => {
     cancel: vi.fn().mockResolvedValue({ ok: true }),
     moveBack: vi.fn().mockResolvedValue({ ok: true }),
     syncNow: vi.fn().mockResolvedValue({ ok: true }),
-    openMoved: vi.fn().mockResolvedValue({ ok: true }),
-    sendDraft: vi.fn().mockResolvedValue({ ok: true, left: [] }),
+    findMoved: vi.fn(),
+    sendDraft: vi.fn(),
     takeOpening: vi.fn().mockResolvedValue(null),
   };
 });
@@ -179,53 +196,34 @@ describe("a draft's environment", () => {
     expect(find('[data-slot="environment-move"]')).toBeNull();
   });
 
-  it("goes along with its text, files and approval mode", async () => {
-    const attachment = {
-      path: "/tmp/a.txt",
-      name: "a.txt",
-      kind: "file",
-      extension: "txt",
-      size: 1,
-      modifiedAt: "2026-12-01T00:00:00.000Z",
-    };
-    const wrapper = await compose({
-      modelValue: "Hello",
-      attachments: [attachment],
-      approvalMode: "autonomous",
-    });
-    await openMenu(wrapper);
-    await click('[data-environment="b"]');
-    expect(api.sendDraft).toHaveBeenCalledWith({
-      deviceId: "b",
-      projectId: "project-1",
-      text: "Hello",
-      approvalMode: "autonomous",
-      attachments: [attachment],
-    });
-    expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual([""]);
-    expect(wrapper.emitted("update:attachments")?.at(-1)).toEqual([[]]);
-  });
-
-  it("stays here when it could not be sent", async () => {
-    api.sendDraft.mockResolvedValue({ ok: false, problem: "offline" });
+  it("hands the draft over to the tab, which keeps it until then", async () => {
     const wrapper = await compose({ modelValue: "Hello" });
     await openMenu(wrapper);
     await click('[data-environment="b"]');
+    expect(wrapper.emitted("continueOn")).toEqual([[studio]]);
     expect(wrapper.emitted("update:modelValue")).toBeUndefined();
-    expect(toast.error).toHaveBeenCalledWith(
-      "Couldn’t open on Studio",
-      expect.anything(),
-    );
   });
+});
 
-  it("names the files that stayed", async () => {
-    api.sendDraft.mockResolvedValue({ ok: true, left: ["big.mov"] });
-    const wrapper = await compose({ modelValue: "Hello" });
+describe("in a window of another device", () => {
+  beforeEach(() => {
+    frame.isFrame = true;
+    frame.settings.value = { device: { name: "Studio", kind: "desktop" } };
+  });
+  afterEach(() => (frame.isFrame = false));
+
+  it("leaves the devices to that window and keeps the approval modes", async () => {
+    const wrapper = await compose({ approvalMode: "YOLO" });
+    expect(trigger(wrapper).attributes("aria-label")).toContain("Studio");
     await openMenu(wrapper);
-    await click('[data-environment="b"]');
-    expect(toast.warning).toHaveBeenCalledWith(expect.any(String), {
-      description: "big.mov",
+    expect(document.querySelectorAll('[role="menuitemradio"]')).toHaveLength(4);
+    await click('[data-slot="window-environments"]');
+    expect(frame.tellWindow).toHaveBeenCalledWith({
+      type: "open-environments",
+      anchor: expect.objectContaining({ x: expect.any(Number) }) as unknown,
+      neverAsks: true,
     });
+    expect(api.environments).not.toHaveBeenCalled();
   });
 });
 
@@ -304,7 +302,7 @@ describe("a conversation's environment", () => {
       return Promise.resolve({ ok: true });
     });
     await click('[data-slot="environment-blocker"]');
-    expect(api.syncNow).toHaveBeenCalledWith("project-1");
+    expect(api.syncNow).toHaveBeenCalledWith("project-1", undefined);
     expect(find('[data-slot="environment-move"]')).not.toBeNull();
   });
 

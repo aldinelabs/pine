@@ -6,6 +6,7 @@ import {
   ArrowRightIcon,
   ArrowUpIcon,
   ChevronDownIcon,
+  ChevronRightIcon,
   CircleHelpIcon,
   CornerDownRightIcon,
   FileIcon,
@@ -138,7 +139,9 @@ import {
 import { ASSISTANT_COMPOSER_TARGET } from "@/shared/assistant";
 import { useAppearanceStore } from "@/stores/appearance";
 import { useProjectStore } from "@/stores/project";
+import { isConversationFrame, tellWindow } from "@/lib/conversationFrame";
 import { cn } from "@/lib/utils";
+import type { WorkEnvironment } from "@/shared/sessionMoves";
 import type { PineApprovalAction, PineApprovalMode } from "@/shared/agent";
 import type { AutomationApprovalRequest } from "@/shared/automation";
 import {
@@ -179,6 +182,8 @@ const emit = defineEmits<{
    * while there is context to drop.
    */
   dismissContext: [];
+  /** The draft goes on in an environment that was chosen for it. */
+  continueOn: [environment: WorkEnvironment];
   removeAuthoring: [target: PineAuthoringTarget];
   respond: [action: PineApprovalAction, guidance?: string];
   respondQuestionnaire: [submission: AskUserQuestionSubmission];
@@ -377,18 +382,25 @@ const environmentMenu = useEnvironments({
   isRunning: () => props.isRunning,
   isAvailable: () =>
     !props.assistant && !props.backgroundSend && !props.assistantTarget,
-  approvalMode: () => approvalMode.value,
-  takeDraft: () => ({
-    text: message.value,
-    attachments: [...attachments.value],
-  }),
-  clearDraft: () => {
-    message.value = "";
-    attachments.value = [];
-  },
+  neverAsks: () => approvalMode.value === "YOLO",
+  startOn: (chosen) => emit("continueOn", chosen),
   abort: () => emit("abort"),
 });
 const { current: environment, asksAboutTasks } = environmentMenu;
+/** In a window of another device, which shows its own menu over this one. */
+const isFrame = isConversationFrame();
+const approvalTrigger =
+  useTemplateRef<InstanceType<typeof Button>>("approvalTrigger");
+function openWindowEnvironments(): void {
+  const button: unknown = approvalTrigger.value?.$el;
+  if (!(button instanceof HTMLElement)) return;
+  const { x, y, width, height } = button.getBoundingClientRect();
+  tellWindow({
+    type: "open-environments",
+    anchor: { x, y, width, height },
+    neverAsks: approvalMode.value === "YOLO",
+  });
+}
 const isProjectDialogOpen = ref(false);
 
 function selectApprovalMode(value: unknown): void {
@@ -2339,6 +2351,7 @@ function handleRootSubmit(event: Event): void {
         <DropdownMenu v-model:open="isApprovalMenuOpen">
           <DropdownMenuTrigger as-child>
             <Button
+              ref="approvalTrigger"
               data-slot="approval-mode-trigger"
               class="min-w-0"
               :aria-label="
@@ -2412,8 +2425,30 @@ function handleRootSubmit(event: Event): void {
               </DropdownMenuItem>
               <DropdownMenuSeparator />
             </template>
+            <template v-if="environment && isFrame">
+              <DropdownMenuItem
+                data-slot="window-environments"
+                @select="openWindowEnvironments"
+              >
+                <component :is="environmentIcon(environment)" />
+                <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span>{{ t("environments.title") }}</span>
+                  <span
+                    class="truncate text-xs font-normal text-muted-foreground"
+                  >
+                    {{ environmentMenu.nameOf(environment) }}
+                  </span>
+                </span>
+                <ChevronRightIcon aria-hidden="true" />
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>
+                {{ t("environments.approvalMode") }}
+              </DropdownMenuLabel>
+            </template>
             <ComposerEnvironmentItems
-              v-if="environment"
+              v-else-if="environment"
+              has-approval-modes
               :environments="environmentMenu"
               :is-draft="!props.sessionId"
               @set-up-sync="isProjectDialogOpen = true"

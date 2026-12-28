@@ -1091,7 +1091,7 @@ export default {
     opening: "正在 {device} 上開啟…",
     openFailed: "無法在 {device} 上開啟",
     attachmentsLeft: "有些附件留在了本機",
-    draftWithoutProject: "這台裝置上沒有這個專案，草稿已放在「無專案」中。",
+    draftHeld: "請在輸入之前更換裝置，或先清空文字和附件。",
     syncFailed: "專案沒有同步成功，請檢查網路後再試一次。",
     cancelFailed: "無法取消移動",
     tooLate: "{device} 已經接手了這段對話。",
@@ -1130,6 +1130,18 @@ export default {
       title: "要結束後臺程序嗎？",
       description: "這段對話還有後臺程序在執行。它們無法一起移動，會被結束。",
       confirm: "結束並移動",
+    },
+    deviceTab: {
+      reconnecting: "正在重新連線到 {device}…",
+      lost: "無法連線到 {device}，頁面上的內容會保留。",
+      silent: "那邊的 Pine 沒有回應，請檢查網路後再試一次。",
+      draftFailed: "草稿沒有傳過去，內容還在這裡，請稍後再試。",
+      tooOldTitle: "{device} 上的 Pine 版本太舊",
+      tooOldDescription:
+        "在那台裝置上更新 Pine 後，就能在這個視窗裡使用它的對話。也可以在獨立視窗中開啟。",
+      openWindow: "在獨立視窗中開啟",
+      continueHere: "在本機繼續",
+      back: "返回對話",
     },
     card: {
       moving: "正在移動到 {device}",

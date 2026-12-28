@@ -7,6 +7,7 @@ import {
   type Ref,
 } from "vue";
 import { useContentTabNavigation } from "./useContentTabNavigation";
+import { isConversationFrame } from "@/lib/conversationFrame";
 import { useContentTabsStore } from "@/stores/contentTabs";
 import { useOnboardingStore } from "@/stores/onboarding";
 
@@ -16,6 +17,8 @@ export const WINDOW_TAB_CLOSE_HANDLER_KEY: InjectionKey<
 > = Symbol("window-tab-close-handler");
 
 export function useWindowTabShortcuts(): void {
+  // The window around a frame has the tabs, and the frame passes the keys on.
+  if (isConversationFrame()) return;
   const navigation = useContentTabNavigation();
   const tabs = useContentTabsStore();
   const onboarding = useOnboardingStore();

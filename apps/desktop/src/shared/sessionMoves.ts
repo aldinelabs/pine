@@ -9,7 +9,7 @@ export const MOVE_SESSION_CHANNEL = "session-moves:move" as const;
 export const CANCEL_SESSION_MOVE_CHANNEL = "session-moves:cancel" as const;
 export const MOVE_SESSION_BACK_CHANNEL = "session-moves:move-back" as const;
 export const SYNC_FOR_MOVE_CHANNEL = "session-moves:sync-now" as const;
-export const OPEN_MOVED_SESSION_CHANNEL = "session-moves:open" as const;
+export const FIND_MOVED_SESSION_CHANNEL = "session-moves:find" as const;
 export const SEND_DRAFT_CHANNEL = "session-moves:send-draft" as const;
 export const TAKE_OPENING_CHANNEL = "session-moves:take-opening" as const;
 /** Main → renderer: `SessionMovesChange` of one project. */
@@ -19,7 +19,7 @@ export const SESSION_MOVES_CHANGED_CHANNEL = "session-moves:changed" as const;
 export const HAS_WORKSPACE_CHANNEL = "session-moves:has-workspace" as const;
 export const BRING_SESSION_CHANNEL = "session-moves:bring" as const;
 export const CHECK_MOVES_CHANNEL = "session-moves:check" as const;
-export const PREPARE_OPENING_CHANNEL = "session-moves:prepare-opening" as const;
+export const LOCATE_WORKSPACE_CHANNEL = "session-moves:locate" as const;
 export const RECEIVE_DRAFT_FILE_CHANNEL = "session-moves:draft-file" as const;
 export const RECEIVE_DRAFT_CHANNEL = "session-moves:draft" as const;
 
@@ -33,7 +33,7 @@ export type EnvironmentProblem =
   | "offline"
   /** Moving needs the project's cloud workspace on both devices. */
   | "no-workspace"
-  /** A page in a browser cannot open another device's window. */
+  /** A page in a browser cannot show another device's Pine. */
   | "browser";
 
 export interface WorkEnvironment extends MoveDevice {
@@ -53,7 +53,15 @@ export type SessionMoveBlocker =
   | "sub-session"
   | "assistant";
 
-export interface EnvironmentsRequest {
+/**
+ * The other device a conversation is on, which then answers; its project and
+ * session ids are the ones there. Absent for one of this device.
+ */
+export interface OnDevice {
+  onDevice?: string;
+}
+
+export interface EnvironmentsRequest extends OnDevice {
   projectId: string;
   /** Absent for a draft. */
   sessionId?: string;
@@ -99,7 +107,7 @@ export interface SessionMoveTarget {
   sessionId: string;
 }
 
-export interface MoveSessionRequest extends SessionMoveTarget {
+export interface MoveSessionRequest extends SessionMoveTarget, OnDevice {
   deviceId: string;
   /** The person agreed that background tasks end, or is never asked. */
   endsTasks?: boolean;
@@ -119,26 +127,30 @@ export interface SendDraftRequest {
 
 /** `left`: attachments that could not go along, by name. */
 export type SendDraftResult =
-  | { ok: true; left: string[] }
+  | {
+      ok: true;
+      /** Names the draft there; the device's page takes it with this. */
+      opening: string;
+      left: string[];
+    }
   | { ok: false; problem: "offline" | "browser" | "failed" };
 
-/** What a window opened from another device starts with. */
-export type DeviceOpening =
-  | { kind: "session"; projectId: string; sessionId: string }
+/** Where a conversation that moved away continues. */
+export type FindMovedResult =
   | {
-      kind: "draft";
-      /** Absent when the project is not on this device. */
-      projectId?: string;
-      text: string;
-      approvalMode: PineApprovalMode;
-      attachments: PineAttachment[];
-    };
+      ok: true;
+      device: MoveDevice & Pick<WorkEnvironment, "kind">;
+      projectId: string;
+    }
+  | { ok: false; problem: SessionMoveProblem };
 
-/** Names the opening in the address of such a window. */
-export const DEVICE_OPENING_QUERY = "opening" as const;
-
-export function deviceOpeningPath(id: string): string {
-  return `/#/?${DEVICE_OPENING_QUERY}=${encodeURIComponent(id)}`;
+/** A draft that another device sent here. */
+export interface DeviceOpening {
+  /** Absent when the project is not on this device. */
+  projectId?: string;
+  text: string;
+  approvalMode: PineApprovalMode;
+  attachments: PineAttachment[];
 }
 
 export interface PineSessionMovesApi {
@@ -148,8 +160,8 @@ export interface PineSessionMovesApi {
   move(request: MoveSessionRequest): Promise<SessionMoveResult>;
   cancel(request: SessionMoveTarget): Promise<SessionMoveResult>;
   moveBack(request: MoveSessionBackRequest): Promise<SessionMoveResult>;
-  syncNow(projectId: string): Promise<{ ok: boolean }>;
-  openMoved(request: SessionMoveTarget): Promise<SessionMoveResult>;
+  syncNow(projectId: string, onDevice?: string): Promise<{ ok: boolean }>;
+  findMoved(request: SessionMoveTarget): Promise<FindMovedResult>;
   sendDraft(request: SendDraftRequest): Promise<SendDraftResult>;
   takeOpening(id: string): Promise<DeviceOpening | null>;
 }

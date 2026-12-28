@@ -1193,8 +1193,8 @@ export default {
     opening: "Ouverture sur {device}…",
     openFailed: "Impossible d’ouvrir sur {device}",
     attachmentsLeft: "Certaines pièces jointes sont restées sur cet appareil",
-    draftWithoutProject:
-      "Ce projet n’est pas sur cet appareil ; le brouillon est dans « Aucun projet ».",
+    draftHeld:
+      "Choisissez un autre appareil avant d’écrire, ou effacez d’abord le texte et les pièces jointes.",
     syncFailed:
       "Impossible de synchroniser le projet. Vérifiez votre connexion et réessayez.",
     cancelFailed: "Impossible d’annuler le déplacement",
@@ -1242,6 +1242,20 @@ export default {
       description:
         "Des processus en arrière-plan sont encore en cours dans cette conversation. Ils ne peuvent pas être déplacés et seront arrêtés.",
       confirm: "Arrêter et déplacer",
+    },
+    deviceTab: {
+      reconnecting: "Reconnexion à {device}…",
+      lost: "Impossible de joindre {device}. Le contenu de cette page est conservé.",
+      silent:
+        "Pine n’a pas répondu sur cet appareil. Vérifiez la connexion et réessayez.",
+      draftFailed:
+        "Le brouillon n’a pas pu être envoyé. Il est toujours ici ; réessayez plus tard.",
+      tooOldTitle: "Pine n’est pas à jour sur {device}",
+      tooOldDescription:
+        "Mettez Pine à jour sur cet appareil pour utiliser ses conversations dans cette fenêtre, ou ouvrez-le dans sa propre fenêtre.",
+      openWindow: "Ouvrir dans sa propre fenêtre",
+      continueHere: "Continuer sur cet appareil",
+      back: "Retour à la conversation",
     },
     card: {
       moving: "Déplacement vers {device}",

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ArrowRightLeftIcon } from "@lucide/vue";
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   DropdownMenuItem,
@@ -25,6 +26,8 @@ import {
 const props = defineProps<{
   environments: ReturnType<typeof useEnvironments>;
   isDraft: boolean;
+  /** The approval modes follow in the same menu. */
+  hasApprovalModes?: boolean;
 }>();
 const emit = defineEmits<{ setUpSync: [] }>();
 
@@ -38,10 +41,17 @@ const {
   detailOf,
   environments: all,
   fix,
+  isCurrent,
+  isDraftHeld,
   isFixing,
   nameOf,
   others,
 } = props.environments;
+
+/** A conversation shows only where it is; the others are in Move to. */
+const listed = computed(() =>
+  props.isDraft ? all.value : current.value ? [current.value] : [],
+);
 
 function chooseById(id: unknown): void {
   const environment = all.value.find((item) => item.id === id);
@@ -67,10 +77,12 @@ function runFix(event: Event): void {
     @update:model-value="chooseById"
   >
     <DropdownMenuRadioItem
-      v-for="environment in isDraft ? all : all.slice(0, 1)"
+      v-for="environment in listed"
       :key="environment.id"
       :value="environment.id"
-      :disabled="!!environment.problem"
+      :disabled="
+        !!environment.problem || (isDraftHeld && !isCurrent(environment))
+      "
       :data-environment="environment.id"
     >
       <component :is="environmentIcon(environment)" />
@@ -85,6 +97,14 @@ function runFix(event: Event): void {
       </span>
     </DropdownMenuRadioItem>
   </DropdownMenuRadioGroup>
+
+  <p
+    v-if="isDraftHeld"
+    data-slot="environment-draft-held"
+    class="px-3 py-1.5 text-xs text-muted-foreground"
+  >
+    {{ t("environments.draftHeld") }}
+  </p>
 
   <template v-if="!isDraft">
     <!-- The reason takes the place of the description and the step that
@@ -151,6 +171,8 @@ function runFix(event: Event): void {
       </DropdownMenuPortal>
     </DropdownMenuSub>
   </template>
-  <DropdownMenuSeparator />
-  <DropdownMenuLabel>{{ t("environments.approvalMode") }}</DropdownMenuLabel>
+  <template v-if="hasApprovalModes">
+    <DropdownMenuSeparator />
+    <DropdownMenuLabel>{{ t("environments.approvalMode") }}</DropdownMenuLabel>
+  </template>
 </template>

@@ -22,6 +22,7 @@ import {
 import { EXPORT_SESSION_CHANNEL } from "../shared/sessions";
 import type { PineSessionExportDocument } from "../shared/sessionExport";
 import { randomId } from "../lib/randomId";
+import { isConversationFrame, tellWindow } from "../lib/conversationFrame";
 import { isRemoteShell } from "../lib/remoteShell";
 
 const browserClientId = randomId();
@@ -257,8 +258,10 @@ export async function initializeWebClient(): Promise<
     startPresentedFileDrag: () => undefined,
     openExternalUrl: (url) => {
       const target = new URL(url);
-      if (target.protocol === "https:" || target.protocol === "http:")
-        window.open(url, "_blank", "noopener,noreferrer");
+      if (target.protocol !== "https:" && target.protocol !== "http:")
+        return Promise.resolve();
+      if (isConversationFrame()) tellWindow({ type: "open-link", url });
+      else window.open(url, "_blank", "noopener,noreferrer");
       return Promise.resolve();
     },
     openProviderAuthUrl: (url) => api.openExternalUrl(url),

@@ -10,7 +10,10 @@ import {
   BRING_SESSION_CHANNEL,
   CHECK_MOVES_CHANNEL,
   HAS_WORKSPACE_CHANNEL,
-  PREPARE_OPENING_CHANNEL,
+  LIST_ENVIRONMENTS_CHANNEL,
+  LOCATE_WORKSPACE_CHANNEL,
+  MOVE_SESSION_CHANNEL,
+  SYNC_FOR_MOVE_CHANNEL,
   RECEIVE_DRAFT_CHANNEL,
   RECEIVE_DRAFT_FILE_CHANNEL,
   type SessionMovesChange,
@@ -41,7 +44,6 @@ export class TestDevice {
   readonly tasks = new Set<string>();
   readonly released: string[] = [];
   readonly changes: SessionMovesChange[] = [];
-  readonly opened: Array<{ device: string; path: string }> = [];
   onRelease?: () => void | Promise<void>;
   kind: "desktop" | "cloud" = "desktop";
   cloudUrl?: string;
@@ -138,10 +140,6 @@ export class TestDevice {
         ),
       invoke: (id, channel, request) =>
         this.network.invoke(id, channel, request),
-      openDevice: (device, target) => {
-        this.opened.push({ device: device.id, path: target });
-        return Promise.resolve();
-      },
       workspace: () => this.workspace(),
       syncNow: () =>
         this.canSync
@@ -233,8 +231,14 @@ export class TestNetwork {
         return (await moves.projectOf(body.workspaceId)) !== undefined;
       case BRING_SESSION_CHANNEL:
         return moves.bring(body);
-      case PREPARE_OPENING_CHANNEL:
-        return openings.prepareSession(PROJECT, body.sessionId);
+      case LOCATE_WORKSPACE_CHANNEL:
+        return (await moves.projectOf(body.workspaceId)) ?? null;
+      case LIST_ENVIRONMENTS_CHANNEL:
+        return moves.environments(request as never);
+      case MOVE_SESSION_CHANNEL:
+        return moves.move(request as never);
+      case SYNC_FOR_MOVE_CHANNEL:
+        return moves.syncNow((request as { projectId: string }).projectId);
       case RECEIVE_DRAFT_FILE_CHANNEL:
         return openings.receiveFile(DraftFileSchema.parse(request));
       case RECEIVE_DRAFT_CHANNEL:

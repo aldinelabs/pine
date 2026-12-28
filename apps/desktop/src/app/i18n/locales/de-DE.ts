@@ -1198,8 +1198,8 @@ export default {
     opening: "Wird auf {device} geöffnet…",
     openFailed: "Öffnen auf {device} nicht möglich",
     attachmentsLeft: "Einige Anhänge sind auf diesem Gerät geblieben",
-    draftWithoutProject:
-      "Dieses Projekt ist nicht auf diesem Gerät. Der Entwurf liegt unter „Kein Projekt“.",
+    draftHeld:
+      "Wähle ein anderes Gerät, bevor du tippst, oder lösche zuerst Text und Anhänge.",
     syncFailed:
       "Das Projekt konnte nicht synchronisiert werden. Prüfe die Verbindung und versuche es erneut.",
     cancelFailed: "Verschieben konnte nicht abgebrochen werden",
@@ -1247,6 +1247,20 @@ export default {
       description:
         "In dieser Unterhaltung laufen noch Hintergrundprozesse. Sie können nicht mitkommen und werden beendet.",
       confirm: "Beenden und verschieben",
+    },
+    deviceTab: {
+      reconnecting: "Verbindung zu {device} wird wiederhergestellt…",
+      lost: "{device} ist nicht erreichbar. Der Inhalt dieser Seite bleibt erhalten.",
+      silent:
+        "Pine hat dort nicht geantwortet. Prüfe die Verbindung und versuche es erneut.",
+      draftFailed:
+        "Der Entwurf konnte nicht gesendet werden. Er ist noch hier; versuche es später erneut.",
+      tooOldTitle: "Pine auf {device} ist veraltet",
+      tooOldDescription:
+        "Aktualisiere Pine dort, um die Unterhaltungen in diesem Fenster zu nutzen, oder öffne es in einem eigenen Fenster.",
+      openWindow: "In eigenem Fenster öffnen",
+      continueHere: "Auf diesem Gerät fortfahren",
+      back: "Zurück zur Unterhaltung",
     },
     card: {
       moving: "Wird nach {device} verschoben",

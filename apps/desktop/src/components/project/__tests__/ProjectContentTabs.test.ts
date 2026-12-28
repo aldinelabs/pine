@@ -62,6 +62,14 @@ vi.mock("../ProjectSessionView.vue", () => ({
   },
 }));
 
+vi.mock("../DeviceConversationView.vue", () => ({
+  default: {
+    props: ["tab", "active"],
+    template:
+      '<iframe :data-device-view="tab.sessionId" :data-active="active" />',
+  },
+}));
+
 async function mountTabs(withFile = false) {
   const pinia = createPinia();
   setActivePinia(pinia);
@@ -1247,5 +1255,59 @@ describe("ProjectContentTabs", () => {
     expect(store.tabs).toHaveLength(0);
     expect(projectStore.currentProjectId).toBe(TEMPORARY_WORKSPACE_PROJECT_ID);
     wrapper.unmount();
+  });
+});
+
+describe("conversations on other devices", () => {
+  const studio = { id: "b", name: "Studio", kind: "desktop" as const };
+  const cloud = { id: "c", name: "cloud-1", kind: "cloud" as const };
+
+  it("keep their frames where they are when tabs open, move and close", async () => {
+    const { wrapper } = await mountTabs();
+    const store = useContentTabsStore();
+    const opened = [
+      store.openOnDevice(studio, { sessionId: "one", label: "One" }),
+      store.openOnDevice(cloud, { sessionId: "two", label: "Two" }),
+    ];
+    await nextTick();
+    for (const { id } of opened) {
+      await wrapper.get(`#project-content-tab-${id}`).trigger("click");
+      await flushPromises();
+    }
+    const frames = () =>
+      wrapper.findAll("iframe").map(({ element }) => element);
+    const before = frames();
+    expect(before).toHaveLength(2);
+    // A frame that is put in the page again loads again.
+    const moved: Node[] = [];
+    const observer = new MutationObserver((records) => {
+      for (const { addedNodes } of records) moved.push(...addedNodes);
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    store.moveTab(opened[1].id, store.tabs[0].id, "before");
+    await flushPromises();
+    store.moveTab(opened[0].id, opened[1].id, "before");
+    store.createSessionTab({ projectId: "p1", reuseDraft: false });
+    store.close("session-1", opened[1].id);
+    await flushPromises();
+    observer.disconnect();
+    expect(frames()).toEqual(before);
+    for (const frame of before)
+      expect(moved.some((node) => node.contains(frame))).toBe(false);
+    expect(
+      frames().map((frame) => (frame as HTMLElement).dataset.active),
+    ).toEqual(["false", "true"]);
+  });
+
+  it("leave this device's sessions and workbench alone", async () => {
+    const { wrapper } = await mountTabs();
+    const store = useContentTabsStore();
+    const { id } = store.openOnDevice(studio, { sessionId: "one" });
+    await nextTick();
+    await wrapper.get(`#project-content-tab-${id}`).trigger("click");
+    await flushPromises();
+    expect(useWorkbenchStore().isTabless).toBe(true);
+    expect(useSessionStore().activeSession).toBeNull();
+    expect(wrapper.find('[aria-label="More actions"]').exists()).toBe(false);
   });
 });

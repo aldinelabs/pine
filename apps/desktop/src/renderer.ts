@@ -8,6 +8,11 @@ import {
   createAppI18n,
   resolveAppLocale,
 } from "./app/i18n";
+import { followFrameSettings } from "./composables/useConversationFrame";
+import {
+  connectConversationFrame,
+  isConversationFrame,
+} from "./lib/conversationFrame";
 import { isWebClient } from "./lib/clientRuntime";
 import { playCompletionSound } from "./lib/completionSound";
 import { trackModalOverlays } from "./lib/modalOverlayState";
@@ -35,6 +40,11 @@ async function startRenderer(): Promise<void> {
   // stays behind the password.
   const needsSignIn = !window.pine && (await browserNeedsSignIn());
   const browserClient = needsSignIn ? undefined : await initializeWebClient();
+  // The window that shows this page decides how it looks and what it shows.
+  const frame =
+    browserClient && isConversationFrame()
+      ? await connectConversationFrame()
+      : undefined;
   let storedLocale: string | null = null;
 
   try {
@@ -43,7 +53,10 @@ async function startRenderer(): Promise<void> {
     // Fall back to the operating system language if storage is unavailable.
   }
 
-  const locale = resolveAppLocale(navigator.languages, storedLocale);
+  const locale = resolveAppLocale(
+    navigator.languages,
+    frame?.locale ?? storedLocale,
+  );
   const pinia = createPinia();
   const i18n = createAppI18n(locale);
   window.pine?.setAppLocale?.(locale);
@@ -62,6 +75,7 @@ async function startRenderer(): Promise<void> {
     dismissSplash();
   }
   useAppearanceStore(pinia).initialize();
+  if (frame) followFrameSettings(pinia, i18n);
   trackModalOverlays();
   if (document.documentElement.dataset.client === "web") syncThemeColor();
   if (needsSignIn) {
@@ -85,7 +99,7 @@ async function startRenderer(): Promise<void> {
   }
   const app = createApp(App);
   const router = createAppRouter(pinia);
-  useUpdaterStore(pinia).initialize();
+  if (!frame) useUpdaterStore(pinia).initialize();
   useQuickComposerHandoffStore(pinia).initialize();
   window.pine?.onCompletionSound?.(playCompletionSound);
 

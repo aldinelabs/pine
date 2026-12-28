@@ -1173,8 +1173,8 @@ export default {
     opening: "Opening on {device}…",
     openFailed: "Couldn’t open on {device}",
     attachmentsLeft: "Some attachments stayed on this device",
-    draftWithoutProject:
-      "This project isn’t on this device, so the draft is in No Project.",
+    draftHeld:
+      "Pick another device before you type, or clear the text and attachments first.",
     syncFailed:
       "Couldn’t sync the project. Check your connection and try again.",
     cancelFailed: "Couldn’t cancel the move",
@@ -1218,6 +1218,19 @@ export default {
       description:
         "This conversation still has background processes running. They can’t move along and will end.",
       confirm: "End and move",
+    },
+    deviceTab: {
+      reconnecting: "Reconnecting to {device}…",
+      lost: "Can’t reach {device}. What’s on this page is kept.",
+      silent: "Pine there didn’t answer. Check the connection and try again.",
+      draftFailed:
+        "The draft couldn’t be sent there. It’s still here; try again later.",
+      tooOldTitle: "Pine on {device} is out of date",
+      tooOldDescription:
+        "Update Pine there to use its conversations in this window, or open it in its own window.",
+      openWindow: "Open in its own window",
+      continueHere: "Continue on this device",
+      back: "Back to conversation",
     },
     card: {
       moving: "Moving to {device}",

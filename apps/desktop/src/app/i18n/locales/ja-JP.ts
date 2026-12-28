@@ -1187,8 +1187,8 @@ export default {
     opening: "{device} で開いています…",
     openFailed: "{device} で開けませんでした",
     attachmentsLeft: "一部の添付ファイルはこのデバイスに残りました",
-    draftWithoutProject:
-      "このプロジェクトはこのデバイスにないため、下書きを「プロジェクトなし」に置きました。",
+    draftHeld:
+      "入力する前に別のデバイスを選ぶか、先に文章と添付ファイルを消してください。",
     syncFailed:
       "プロジェクトを同期できませんでした。接続を確認して、もう一度お試しください。",
     cancelFailed: "移動を取り消せませんでした",
@@ -1232,6 +1232,20 @@ export default {
       description:
         "この会話ではバックグラウンドプロセスがまだ実行中です。一緒に移動できないため、終了します。",
       confirm: "終了して移動",
+    },
+    deviceTab: {
+      reconnecting: "{device} に再接続しています…",
+      lost: "{device} に接続できません。このページの内容は保持されます。",
+      silent:
+        "相手の Pine が応答しませんでした。接続を確認して、もう一度お試しください。",
+      draftFailed:
+        "下書きを送れませんでした。内容はここに残っています。しばらくしてからお試しください。",
+      tooOldTitle: "{device} の Pine が古いバージョンです",
+      tooOldDescription:
+        "そのデバイスで Pine を更新すると、会話をこのウインドウで使えます。別のウインドウで開くこともできます。",
+      openWindow: "別のウインドウで開く",
+      continueHere: "このデバイスで続ける",
+      back: "会話に戻る",
     },
     card: {
       moving: "{device} に移動しています",

@@ -4,7 +4,7 @@ import {
   LIST_SESSION_MOVES_CHANNEL,
   MOVE_SESSION_BACK_CHANNEL,
   MOVE_SESSION_CHANNEL,
-  OPEN_MOVED_SESSION_CHANNEL,
+  FIND_MOVED_SESSION_CHANNEL,
   SEND_DRAFT_CHANNEL,
   SESSION_MOVES_CHANGED_CHANNEL,
   SYNC_FOR_MOVE_CHANNEL,
@@ -32,10 +32,13 @@ export function createSessionMovesApi(
     move: (request) => transport.invoke(MOVE_SESSION_CHANNEL, request),
     cancel: (request) => transport.invoke(CANCEL_SESSION_MOVE_CHANNEL, request),
     moveBack: (request) => transport.invoke(MOVE_SESSION_BACK_CHANNEL, request),
-    syncNow: (projectId) =>
-      transport.invoke(SYNC_FOR_MOVE_CHANNEL, { projectId }),
-    openMoved: (request) =>
-      transport.invoke(OPEN_MOVED_SESSION_CHANNEL, request),
+    syncNow: (projectId, onDevice) =>
+      transport.invoke(SYNC_FOR_MOVE_CHANNEL, {
+        projectId,
+        ...(onDevice ? { onDevice } : {}),
+      }),
+    findMoved: (request) =>
+      transport.invoke(FIND_MOVED_SESSION_CHANNEL, request),
     sendDraft: (request) => transport.invoke(SEND_DRAFT_CHANNEL, request),
     takeOpening: (id) => transport.invoke(TAKE_OPENING_CHANNEL, { id }),
   };

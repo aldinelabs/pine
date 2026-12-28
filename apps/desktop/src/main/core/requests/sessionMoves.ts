@@ -8,8 +8,8 @@ import {
   LIST_SESSION_MOVES_CHANNEL,
   MOVE_SESSION_BACK_CHANNEL,
   MOVE_SESSION_CHANNEL,
-  OPEN_MOVED_SESSION_CHANNEL,
-  PREPARE_OPENING_CHANNEL,
+  FIND_MOVED_SESSION_CHANNEL,
+  LOCATE_WORKSPACE_CHANNEL,
   RECEIVE_DRAFT_CHANNEL,
   RECEIVE_DRAFT_FILE_CHANNEL,
   SEND_DRAFT_CHANNEL,
@@ -26,6 +26,8 @@ import type { PineCore } from "../pineCore";
 
 const Project = z.object({ projectId: z.uuid() });
 const Target = Project.extend({ sessionId: z.uuid() });
+/** Pages in a browser see only the device they are connected to. */
+const OnDevice = { onDevice: z.string().min(1).optional() };
 const EndsTasks = { endsTasks: z.boolean().optional() };
 const Workspace = z.object({ workspaceId: z.string().min(1) });
 const Draft = Project.extend({
@@ -35,16 +37,26 @@ const Draft = Project.extend({
   attachments: z.array(z.looseObject({ path: z.string(), name: z.string() })),
 });
 
+function refuseWeb(source: string | undefined): void {
+  if (source === "web")
+    throw new Error("Only this device's own windows reach other devices.");
+}
+
 /** Moving conversations and drafts between the account's devices. */
 export function registerSessionMoveRequests(core: PineCore): void {
   const { sessionMoves: moves, openings } = core;
 
   core.handle(LIST_ENVIRONMENTS_CHANNEL, async (context, request) => {
-    const parsed = Project.extend({ sessionId: z.uuid().optional() }).parse(
-      request,
-    );
+    const { onDevice, ...parsed } = Project.extend({
+      sessionId: z.uuid().optional(),
+      ...OnDevice,
+    }).parse(request);
+    if (onDevice) {
+      refuseWeb(context.source);
+      return moves.environmentsOn(onDevice, parsed);
+    }
     const result = await moves.environments(parsed);
-    // A page cannot open the window a draft would continue in.
+    // A page cannot show the device a draft would continue on.
     if (context.source === "web" && !parsed.sessionId)
       result.environments = result.environments.map((environment) =>
         environment.isThisDevice || environment.problem
@@ -56,26 +68,31 @@ export function registerSessionMoveRequests(core: PineCore): void {
   core.handle(LIST_SESSION_MOVES_CHANNEL, (_context, request) =>
     moves.list(Project.parse(request).projectId),
   );
-  core.handle(MOVE_SESSION_CHANNEL, (_context, request) =>
-    moves.move(
-      Target.extend({ deviceId: z.string().min(1), ...EndsTasks }).parse(
-        request,
-      ),
-    ),
-  );
+  core.handle(MOVE_SESSION_CHANNEL, (context, request) => {
+    const { onDevice, ...move } = Target.extend({
+      deviceId: z.string().min(1),
+      ...EndsTasks,
+      ...OnDevice,
+    }).parse(request);
+    if (!onDevice) return moves.move(move);
+    refuseWeb(context.source);
+    return moves.moveOn(onDevice, move);
+  });
   core.handle(CANCEL_SESSION_MOVE_CHANNEL, (_context, request) =>
     moves.cancel(Target.parse(request)),
   );
   core.handle(MOVE_SESSION_BACK_CHANNEL, (_context, request) =>
     moves.moveBack(Target.extend(EndsTasks).parse(request)),
   );
-  core.handle(SYNC_FOR_MOVE_CHANNEL, (_context, request) =>
-    moves.syncNow(Project.parse(request).projectId),
-  );
-  core.handle(OPEN_MOVED_SESSION_CHANNEL, (context, request) => {
-    if (context.source === "web")
-      throw new Error("A page cannot open another device's window.");
-    return moves.openMoved(Target.parse(request));
+  core.handle(SYNC_FOR_MOVE_CHANNEL, (context, request) => {
+    const { projectId, onDevice } = Project.extend(OnDevice).parse(request);
+    if (!onDevice) return moves.syncNow(projectId);
+    refuseWeb(context.source);
+    return moves.syncOn(onDevice, projectId);
+  });
+  core.handle(FIND_MOVED_SESSION_CHANNEL, (context, request) => {
+    refuseWeb(context.source);
+    return moves.findMoved(Target.parse(request));
   });
   core.handle(SEND_DRAFT_CHANNEL, (context, request) => {
     if (context.source === "web") return { ok: false, problem: "browser" };
@@ -87,7 +104,7 @@ export function registerSessionMoveRequests(core: PineCore): void {
   core.handle(TAKE_OPENING_CHANNEL, async (context, request) => {
     const { id } = z.object({ id: z.string() }).parse(request);
     const opening = await openings.take(id);
-    if (opening?.kind === "draft")
+    if (opening)
       core.rememberAttachments(
         context.clientId,
         opening.attachments.map((attachment) => attachment.path),
@@ -114,13 +131,11 @@ export function registerSessionMoveRequests(core: PineCore): void {
   core.handle(CHECK_MOVES_CHANNEL, (_context, request) => {
     void moves.checkWorkspace(Workspace.parse(request).workspaceId);
   });
-  core.handle(PREPARE_OPENING_CHANNEL, async (_context, request) => {
-    const { workspaceId, sessionId } = Workspace.extend({
-      sessionId: z.uuid(),
-    }).parse(request);
-    const projectId = await moves.projectOf(workspaceId);
-    return projectId ? openings.prepareSession(projectId, sessionId) : null;
-  });
+  core.handle(
+    LOCATE_WORKSPACE_CHANNEL,
+    async (_context, request) =>
+      (await moves.projectOf(Workspace.parse(request).workspaceId)) ?? null,
+  );
   core.handle(RECEIVE_DRAFT_FILE_CHANNEL, (_context, request) =>
     openings.receiveFile(DraftFileSchema.parse(request)),
   );
