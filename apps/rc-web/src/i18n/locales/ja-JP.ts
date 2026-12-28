@@ -49,4 +49,7 @@ export default {
     "{name} の Pine が Aldine Account にサインインしていないため、リモート操作は一時停止中です。コンピュータでサインインしてから、もう一度接続してください。",
   failed:
     "コンピュータに接続できませんでした。しばらくしてからもう一度お試しください。",
+
+  cloudTitle: "Pine クラウド",
+  cloudEntry: "コンピュータを起動しておく必要はありません",
 } satisfies typeof zhCN;

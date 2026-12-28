@@ -49,4 +49,7 @@ export default {
     "Die Fernsteuerung ist pausiert, weil Pine auf {name} nicht bei Aldine Account angemeldet ist. Melden Sie sich auf dem Computer an und verbinden Sie sich dann erneut.",
   failed:
     "Verbindung zum Computer fehlgeschlagen. Versuchen Sie es später erneut.",
+
+  cloudTitle: "Pine Cloud",
+  cloudEntry: "Funktioniert ohne deinen Computer",
 } satisfies typeof zhCN;

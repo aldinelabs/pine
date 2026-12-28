@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   ClipboardPasteIcon,
+  CloudIcon,
   MonitorIcon,
   TrashIcon,
   ScanLineIcon,
@@ -38,6 +39,7 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
+import { CLOUD_URL } from "@/siteLinks";
 import type { StoredHost } from "@/store";
 import { view } from "@/view";
 
@@ -143,7 +145,7 @@ function confirmForget(): void {
 
     <ItemGroup
       v-if="
-        current.kind === 'list' && idle && current.hosts.length
+        current.kind === 'list' && idle && (current.hosts.length || CLOUD_URL)
       "
       class="w-full gap-2 text-left"
       data-testid="rc-hosts"
@@ -187,6 +189,23 @@ function confirmForget(): void {
             <TrashIcon />
           </Button>
         </ItemActions>
+      </Item>
+      <Item
+        v-if="CLOUD_URL"
+        as-child
+        variant="outline"
+        size="sm"
+        data-testid="rc-cloud"
+      >
+        <a :href="CLOUD_URL">
+          <ItemMedia variant="icon">
+            <CloudIcon />
+          </ItemMedia>
+          <ItemContent class="min-w-0">
+            <ItemTitle>{{ t("cloudTitle") }}</ItemTitle>
+            <ItemDescription>{{ t("cloudEntry") }}</ItemDescription>
+          </ItemContent>
+        </a>
       </Item>
     </ItemGroup>
   </ShellPage>

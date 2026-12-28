@@ -47,4 +47,7 @@ export default {
   "signed-out":
     "El control remoto está en pausa porque Pine en {name} no ha iniciado sesión en Aldine Account. Inicia sesión en el ordenador y vuelve a conectarte.",
   failed: "No se pudo conectar con el ordenador. Inténtalo de nuevo más tarde.",
+
+  cloudTitle: "Pine en la nube",
+  cloudEntry: "Funciona sin tu ordenador",
 } satisfies typeof zhCN;

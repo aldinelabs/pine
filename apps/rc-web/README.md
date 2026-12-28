@@ -40,6 +40,14 @@ keep `src/components/ui/` as the CLI generates it. Text lives in
 `src/i18n/locales/`; the page follows the language chosen inside the embedded
 Pine, which shares its origin, and otherwise the browser's.
 
+## Pine in the cloud
+
+Pine in the cloud is a site of its own, since this one holds the keys of
+paired computers. Building with `VITE_PINE_CLOUD_URL` adds a link to it to the
+list of computers. Unset, as on the live page, the list does not mention it.
+The way back is `#computers`, which shows the list instead of connecting to
+the last computer.
+
 ## Deploy to EdgeOne Pages
 
 EdgeOne builds the site from `main` on every push:

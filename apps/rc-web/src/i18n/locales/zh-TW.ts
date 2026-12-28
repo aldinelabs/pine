@@ -42,4 +42,7 @@ export default {
   "signed-out":
     "{name} 上的 Pine 沒有登入 Aldine 帳戶，遠端控制已暫停。在電腦上登入後即可重新連線。",
   failed: "無法與電腦建立連線。請稍後重試。",
+
+  cloudTitle: "Pine 雲端",
+  cloudEntry: "不需要開著電腦",
 } satisfies typeof zhCN;

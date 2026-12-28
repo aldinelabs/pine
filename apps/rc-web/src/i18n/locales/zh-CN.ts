@@ -40,4 +40,7 @@ export default {
   "signed-out":
     "{name} 上的 Pine 没有登录 Aldine 账户，远程控制已暂停。在电脑上登录后即可重新连接。",
   failed: "无法与电脑建立连接。请稍后重试。",
+
+  cloudTitle: "Pine 云端",
+  cloudEntry: "不需要开着电脑",
 };

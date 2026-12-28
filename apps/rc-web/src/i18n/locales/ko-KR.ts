@@ -47,4 +47,7 @@ export default {
   "signed-out":
     "{name}의 Pine이 Aldine Account에 로그인되어 있지 않아 원격 제어가 일시 중지되었습니다. 컴퓨터에서 로그인한 후 다시 연결하세요.",
   failed: "컴퓨터에 연결할 수 없습니다. 나중에 다시 시도하세요.",
+
+  cloudTitle: "Pine 클라우드",
+  cloudEntry: "컴퓨터를 켜 둘 필요가 없습니다",
 } satisfies typeof zhCN;

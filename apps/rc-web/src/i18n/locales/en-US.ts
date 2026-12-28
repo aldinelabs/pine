@@ -47,4 +47,7 @@ export default {
   "signed-out":
     "Remote Control is paused because Pine on {name} is not signed in to Aldine Account. Sign in on the computer, then reconnect.",
   failed: "Could not connect to the computer. Try again later.",
+
+  cloudTitle: "Pine Cloud",
+  cloudEntry: "Works without your computer",
 } satisfies typeof zhCN;

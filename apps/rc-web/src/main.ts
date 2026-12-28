@@ -17,6 +17,7 @@ import "./index.css";
 import { LinkError, connect, type Link, type LinkStage } from "./link";
 import { answerPine, createPineFrame } from "./pineFrame";
 import { followScheme } from "./scheme";
+import { CLOUD_URL, COMPUTERS_HASH } from "./siteLinks";
 import {
   deviceIdentity,
   forgetHost,
@@ -303,7 +304,8 @@ async function boot(): Promise<void> {
   );
   answerPine({
     frame: () => frame,
-    count: async () => (await listHosts()).length,
+    // Pine in the cloud is on the list too.
+    count: async () => (await listHosts()).length + (CLOUD_URL ? 1 : 0),
     onSwitch: () => void showList(),
   });
   document.addEventListener("visibilitychange", () => {
@@ -323,6 +325,11 @@ async function boot(): Promise<void> {
     // The code's secret should not linger in history or the address bar.
     history.replaceState(null, "", "/");
     await pair(url);
+    return;
+  }
+  if (location.hash === COMPUTERS_HASH) {
+    history.replaceState(null, "", "/");
+    await showList();
     return;
   }
   const hosts = await listHosts();
