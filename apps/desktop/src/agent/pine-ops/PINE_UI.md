@@ -2265,8 +2265,7 @@ the user opens themselves do not pulse.
   listed on the left beside Pine's face, or above the step in a narrower
   window and on a phone; a step that is done shows a check mark. At the
   bottom, "Skip" passes over a step and "Back" returns to the one before.
-  Steps turn sideways like pages: the next comes in from the right, an
-  earlier one from the left.
+  One step fades into another with a slight blur and change of size.
   The page has no close button: it ends with its last step, by finishing or
   skipping it, and then does not open by itself again. The window still moves
   by its top edge. While the page is open, the keyboard shortcuts for tabs,

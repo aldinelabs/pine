@@ -79,12 +79,12 @@ const isShown = computed(
   () => store.isOpen && !store.isModelOnly && !isWaiting.value,
 );
 const octavoSetup = useOctavoSetupStore();
-/** Steps turn like pages: a later one comes in from the right. */
-const isTurningBack = ref(false);
+/** A later step comes up from behind, an earlier one from the front. */
+const isGoingBack = ref(false);
 watch(
   () => store.step,
   (step, previous) => {
-    isTurningBack.value =
+    isGoingBack.value =
       ONBOARDING_STEPS.indexOf(step) < ONBOARDING_STEPS.indexOf(previous);
   },
   { flush: "sync" },
@@ -439,13 +439,17 @@ async function startInFolder(folder: ProjectFolderInput): Promise<void> {
         <div class="relative min-h-0 flex-1 overflow-hidden">
           <Transition
             type="transition"
-            enter-active-class="transition-transform duration-500 ease-in-out-expo motion-reduce:transition-none"
-            leave-active-class="pointer-events-none transition-transform duration-500 ease-in-out-expo motion-reduce:transition-none"
+            enter-active-class="transition-[opacity,scale,filter] duration-500 ease-out-expo motion-reduce:transition-none"
+            leave-active-class="pointer-events-none transition-[opacity,scale,filter] duration-500 ease-out-expo motion-reduce:transition-none"
             :enter-from-class="
-              isTurningBack ? '-translate-x-full' : 'translate-x-full'
+              isGoingBack
+                ? 'scale-104 opacity-0 blur-sm'
+                : 'scale-96 opacity-0 blur-sm'
             "
             :leave-to-class="
-              isTurningBack ? 'translate-x-full' : '-translate-x-full'
+              isGoingBack
+                ? 'scale-96 opacity-0 blur-sm'
+                : 'scale-104 opacity-0 blur-sm'
             "
           >
             <div
