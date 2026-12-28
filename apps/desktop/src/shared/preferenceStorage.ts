@@ -34,6 +34,8 @@ export const FONT_SIZE_PREFERENCE_KEY = "pine.font-size";
 export const HELP_GUIDES_PREFERENCE_KEY = "pine.help-guides";
 /** The one-time hints the user has already dismissed. */
 export const FIRST_USE_HINTS_PREFERENCE_KEY = "pine.first-use-hints.v1";
+/** Set once the first-run setup was closed, or was not needed. */
+export const ONBOARDING_PREFERENCE_KEY = "pine.onboarding";
 /** The Octavo usage hint dismissed last: its level, plan and reset. */
 export const OCTAVO_USAGE_HINT_PREFERENCE_KEY = "pine.octavo-usage-hint";
 /** The id of the notice from Octavo that was closed last. */
@@ -66,6 +68,7 @@ export const LIVE_PREFERENCE_KEYS: ReadonlySet<string> = new Set([
   TRANSCRIPT_MODE_PREFERENCE_KEY,
   FONT_SIZE_PREFERENCE_KEY,
   FIRST_USE_HINTS_PREFERENCE_KEY,
+  ONBOARDING_PREFERENCE_KEY,
   OCTAVO_KEY_NOTICE_PREFERENCE_KEY,
   YOLO_CONFIRMATION_OFF_PREFERENCE_KEY,
   YOLO_CONFIRMATION_SHOWN_PREFERENCE_KEY,

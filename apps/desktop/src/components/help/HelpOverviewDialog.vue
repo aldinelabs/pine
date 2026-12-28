@@ -17,6 +17,7 @@ import {
   BlocksIcon,
   WorkflowIcon,
   SparklesIcon,
+  RocketIcon,
 } from "@lucide/vue";
 import OrchestratorIcon from "@/components/assistant/OrchestratorIcon.vue";
 import { storeToRefs } from "pinia";
@@ -46,6 +47,7 @@ import {
 } from "@/components/ui/item";
 import { PHONE_FULLSCREEN_DIALOG } from "@/lib/dialogLayout";
 import { useHelpStore } from "@/stores/help";
+import { useOnboardingStore } from "@/stores/onboarding";
 
 /**
  * Guides: every guide in one list, grouped from first steps to the settings
@@ -54,6 +56,7 @@ import { useHelpStore } from "@/stores/help";
  */
 const { t, locale } = useI18n();
 const help = useHelpStore();
+const onboarding = useOnboardingStore();
 const { isOverviewOpen } = storeToRefs(help);
 
 const TOPIC_ICONS: Record<HelpTopicId, Component> = {
@@ -86,6 +89,12 @@ const groups = computed(() =>
     })),
   })),
 );
+
+/** The setup leads into a conversation, so it takes the list's place. */
+function openOnboarding(): void {
+  help.closeOverview();
+  onboarding.open();
+}
 
 const open = computed({
   get: () => isOverviewOpen.value,
@@ -124,6 +133,26 @@ const open = computed({
             {{ t(`help.groups.${group.id}`) }}
           </h3>
           <ItemGroup class="gap-0.5">
+            <Item
+              v-if="group.id === 'start'"
+              as="button"
+              type="button"
+              size="sm"
+              data-testid="open-onboarding"
+              aria-haspopup="dialog"
+              class="hover:bg-accent text-start"
+              @click="openOnboarding"
+            >
+              <ItemMedia variant="icon">
+                <RocketIcon class="text-muted-foreground" aria-hidden="true" />
+              </ItemMedia>
+              <ItemContent>
+                <ItemTitle>{{ t("onboarding.reopen.title") }}</ItemTitle>
+                <ItemDescription class="line-clamp-2">
+                  {{ t("onboarding.reopen.description") }}
+                </ItemDescription>
+              </ItemContent>
+            </Item>
             <Item
               v-for="topic in group.topics"
               :key="topic.id"

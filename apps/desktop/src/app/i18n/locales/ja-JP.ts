@@ -3968,6 +3968,70 @@ export default {
       defaultModel: "既定のモデル",
     },
   },
+  onboarding: {
+    steps: {
+      model: "モデル",
+      work: "Pine の働き方",
+      start: "開始",
+    },
+    skip: "スキップ",
+    model: {
+      title: "モデルを接続",
+      description:
+        "Pine は、あなたが選んだ AI モデルで動きます。どちらの方法でもかまいません。もう一方もいつでも追加できます。",
+      accountTitle: "Aldine Account",
+      accountDescription:
+        "サインインすると、キーなしで Octavo のモデルとウェブ検索を使えます。",
+      signedInAs:
+        "{name} としてサインインしています。Octavo のモデルを使えます。",
+      modelsPending:
+        "サインインしましたが、Octavo のモデルはまだ読み込まれていません。",
+      loadModels: "モデルを読み込む",
+      ownTitle: "自分のサブスクリプションまたは API キー",
+      ownDescription:
+        "ChatGPT など、お持ちのサブスクリプションでサインインするか、モデルプロバイダの API キーを入力します。",
+      connectedTo: "{providers} に接続しています。",
+      ownAction: "接続",
+      noneChosen: "まだ選択されていません",
+    },
+    work: {
+      title: "Pine の働き方を選ぶ",
+      description:
+        "まずは合いそうなものを選んでください。すべて後から変更できます。",
+      approvalLabel: "Pine が事前に確認するタイミング",
+      recommended: "おすすめ",
+      approvalNote:
+        "これから始める会話に適用されます。その後の会話は「自動承認」で始まり、入力欄の下でいつでも切り替えられます。",
+    },
+    start: {
+      title: "会話を始める",
+      description: "始める場所を選んで、やりたいことを Pine に伝えてください。",
+      folderTitle: "フォルダで作業する",
+      folderDescription:
+        "Pine は選んだフォルダのファイルを読み取り、編集します。フォルダはプロジェクトになります。",
+      folderAction: "フォルダを選択",
+      chatTitle: "フォルダなしで始める",
+      chatDescription:
+        "すぐに質問したり、作業を任せたりできます。フォルダは後からでも選べます。",
+      chatAction: "開始",
+    },
+    confirm: {
+      modelTitle: "モデルを確認",
+      modelDescription:
+        "Pine はすでにモデルに接続しています。このまま使うことも、別の方法を追加することもできます。",
+      workTitle: "Pine の働き方を確認",
+      workDescription:
+        "現在の設定です。ここで変更することも、後から設定で変更することもできます。",
+    },
+    hint: {
+      text: "モデルを接続すると、Pine と会話を始められます。",
+      action: "モデルを接続",
+    },
+    reopen: {
+      title: "Pine をセットアップ",
+      description: "モデルを接続し、Pine の働き方を選んで、会話を始めます。",
+    },
+  },
   help: {
     previous: "前へ",
     next: "次へ",

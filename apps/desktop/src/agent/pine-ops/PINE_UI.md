@@ -938,6 +938,10 @@ From top to bottom:
      typing. There are none while an approval or a question waits in the
      composer's place, and none in the quick composer.
    - Hints above the composer, bars in the style of a one-time tip:
+     - "Connect a model to start talking with Pine.", for as long as no model
+       is connected. It has no close button. "Connect a model" opens the
+       first step of the Set up Pine dialog (see Dialogs and overlays) on its
+       own.
      - Red, after picking YOLO on the wheel, when the menu's dialog would ask:
        YOLO is on at once and the hint only says so, with its risk. "Got it"
        hides it, and it goes by itself on changing to another mode, by any
@@ -952,7 +956,7 @@ From top to bottom:
        returns to the model and reasoning effort before, "Got it" hides the
        hint. It goes by itself on returning to that model, by any way, and
        once a message is sent.
-     - Neither shows for a pick in the menus, which asks in a dialog before
+     - The red and the amber one never show for a pick in the menus, which asks in a dialog before
        anything changes: YOLO as described above, and a model from the Model
        menu or Browse all models… in such a long conversation with "Switch
        to …?", the same explanation, Cancel and Switch.
@@ -2201,7 +2205,36 @@ the user opens themselves do not pulse.
   guide in one list, grouped under Getting started, Working with Pine,
   Extending Pine and Settings explained; each row shows the guide's icon,
   title and one-line summary. Clicking a row opens that guide on top of the
-  list; closing the guide returns to the list.
+  list; closing the guide returns to the list. The first row, "Set up Pine",
+  is not a guide: it closes the list and opens the Set up Pine dialog.
+- Set up Pine: opens by itself the first time Pine starts without a model
+  connected, and any time from the first row of the Guides overview. It has
+  three steps, named at the top, and a step that is done shows a check
+  mark. Each can be skipped with "Skip", "Back" returns to the one before, and
+  the X ends it for good; a click beside it does nothing.
+  - Model, "Connect a model": two equal cards. "Aldine Account" signs in
+    through the browser with "Sign in", to use Octavo's models and web search
+    without a key. "My own
+    subscription or API key" opens the list of providers with "Connect". A
+    card reads "Connected", and the step counts as done, only once its models
+    can be used. "Current model" with "Choose model" then appears below. On
+    another device than Pine's computer, signing in to an account happens on
+    that computer.
+  - How Pine works, "Choose how Pine works": the approval mode (Let Me Review,
+    Auto Approve, marked "Recommended", or Autonomous Work; YOLO is only in
+    the composer's menu), work style and technical background. "Continue"
+    keeps the choices, "Skip" leaves everything as it was. The approval mode
+    applies to the conversation started from here; later ones begin with Auto
+    Approve. The other two are the settings in Settings › User profile.
+  - Start, "Start a conversation": "Choose folder" makes the folder a project,
+    or uses the project that already has it as its default folder, and "Start"
+    begins without one. Both close the dialog and put the cursor in the
+    composer of a new session.
+  - Someone who already has a model provider connected sees it by itself once
+    too, to confirm the setup: "Check your models" shows what is connected and
+    "Check how Pine works with you" the current work style and technical
+    background, without the approval modes and the Start step. "Continue" and
+    "Done" keep everything that was not changed.
 - Guides: one dialog that teaches a feature in plain language, opened from a
   guide button or menu item such as "How approval modes work", or from the
   Guides overview. An animated

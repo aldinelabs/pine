@@ -8,6 +8,7 @@ import { useCacheLoss } from "@/composables/useCacheLoss";
 import { LONG_CONTEXT_TOKENS } from "@/shared/longContext";
 import type { PineContextUsage } from "@/shared/sessions";
 import { useModelsStore } from "@/stores/models";
+import { useOnboardingStore } from "@/stores/onboarding";
 import ProjectSessionHints from "../ProjectSessionHints.vue";
 
 const HINT = '[data-slot="cache-loss-hint"]';
@@ -163,4 +164,39 @@ it("tells about YOLO, and never again on request", async () => {
   await wrapper.get('[data-slot="yolo-hint-dont-show-again"]').trigger("click");
   await wrapper.setProps({ showsYolo: false });
   expect(localStorage.getItem(OFF)).toBe("true");
+});
+
+describe("the connect a model hint", () => {
+  const CONNECT = '[data-slot="connect-model-hint"]';
+  const setConfigured = async (configured: boolean) => {
+    const store = useModelsStore();
+    store.catalog = {
+      ...store.catalog,
+      providers: [{ id: "anthropic", name: "Anthropic", configured }],
+    } as unknown as typeof store.catalog;
+    await flushPromises();
+  };
+
+  it("stays until a model is connected, whatever was skipped", async () => {
+    const { wrapper } = await mountHints();
+    // Nothing is known yet, so nothing flashes.
+    expect(wrapper.find(CONNECT).exists()).toBe(false);
+    await setConfigured(false);
+    const onboarding = useOnboardingStore();
+    onboarding.close();
+    await flushPromises();
+    expect(wrapper.find(CONNECT).exists()).toBe(true);
+
+    await wrapper
+      .get('[data-slot="connect-model-hint-action"]')
+      .trigger("click");
+    expect(onboarding.isOpen).toBe(true);
+    expect(onboarding.isModelOnly).toBe(true);
+    onboarding.close();
+    await flushPromises();
+    expect(wrapper.find(CONNECT).exists()).toBe(true);
+
+    await setConfigured(true);
+    expect(wrapper.find(CONNECT).exists()).toBe(false);
+  });
 });

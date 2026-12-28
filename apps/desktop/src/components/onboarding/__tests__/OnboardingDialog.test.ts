@@ -1,0 +1,333 @@
+import { DOMWrapper, flushPromises, mount } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createMemoryHistory, createRouter } from "vue-router";
+import { createAppI18n } from "@/app/i18n";
+import {
+  TEMPORARY_WORKSPACE_PROJECT_ID,
+  type PineProject,
+} from "@/shared/projects";
+import { createDefaultPineUserProfile } from "@/shared/userProfile";
+import { useAldineAccountStore } from "@/stores/aldineAccount";
+import { useContentTabsStore } from "@/stores/contentTabs";
+import { useModelsStore } from "@/stores/models";
+import { useOctavoKeyNoticeStore } from "@/stores/octavoKeyNotice";
+import { useOnboardingStore } from "@/stores/onboarding";
+import { useProjectStore } from "@/stores/project";
+import { useUpdaterStore } from "@/stores/updater";
+import OnboardingDialog from "../OnboardingDialog.vue";
+
+type Catalog = ReturnType<typeof useModelsStore>["catalog"];
+const provider = (id: string, name: string, configured: boolean) => ({
+  id,
+  name,
+  configured,
+  authMethods: [],
+});
+const model = (providerId: string, id: string) => ({
+  id,
+  name: id,
+  providerId,
+  supportedThinkingLevels: ["medium"],
+});
+const catalog = (value: object) => value as unknown as Catalog;
+const NOTHING = catalog({
+  providers: [provider("openai", "OpenAI", false)],
+  models: [model("openai", "gpt")],
+});
+const OWN = catalog({
+  providers: [provider("openai", "OpenAI", true)],
+  models: [model("openai", "gpt")],
+  selection: { providerId: "openai", modelId: "gpt", thinkingLevel: "medium" },
+});
+const OCTAVO = catalog({
+  providers: [
+    provider("openai", "OpenAI", false),
+    provider("octavo-account", "Octavo", true),
+  ],
+  models: [model("octavo-account", "octavo-chat")],
+});
+
+const folder = {
+  id: "folder-1",
+  access: "read-write" as const,
+  name: "Reports",
+  path: "/work/Reports",
+};
+const project = (id: string, path = "/tmp/x") =>
+  ({
+    id,
+    name: id,
+    defaultFolderId: "f",
+    folders: [{ ...folder, id: "f", path, isAvailable: true }],
+    createdAt: "2026-12-01T00:00:00.000Z",
+    updatedAt: "2026-12-01T00:00:00.000Z",
+    schemaVersion: 1,
+  }) as PineProject;
+
+const setUserProfile = vi.fn();
+const createProject = vi.fn();
+const openProject = vi.fn();
+const pickProjectFolders = vi.fn();
+const mounted: { unmount: () => void }[] = [];
+
+const byId = (id: string) =>
+  document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+async function click(id: string): Promise<void> {
+  const element = byId(id);
+  if (!element) throw new Error(`No ${id}`);
+  await new DOMWrapper(element).trigger("click");
+  await flushPromises();
+}
+const step = () => byId("onboarding")?.dataset.step;
+const isDone = (name: string) =>
+  document.querySelector<HTMLElement>(`li[data-step="${name}"]`)?.dataset.done;
+
+async function mountDialog(
+  first: Catalog = NOTHING,
+  accountState: "signed-out" | "signed-in" | "unavailable" = "signed-out",
+) {
+  Object.defineProperty(window, "pine", {
+    configurable: true,
+    value: {
+      aldineAccount: {
+        status: () => Promise.resolve({ state: accountState, name: "Kim" }),
+        onChanged: () => () => undefined,
+        signIn: vi.fn().mockResolvedValue({ ok: false, problem: "cancelled" }),
+      },
+      getModelCatalog: () => Promise.resolve(useModelsStore().catalog),
+      discoverOctavoModels: () => Promise.resolve({ connected: false }),
+      getUserProfile: () =>
+        Promise.resolve({ ...createDefaultPineUserProfile(), nickname: "Kim" }),
+      setUserProfile,
+      createProject,
+      openProject,
+      pickProjectFolders,
+    },
+  });
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: "/", component: { template: "<div />" } }],
+  });
+  await router.push("/");
+  useProjectStore().projects = [project(TEMPORARY_WORKSPACE_PROJECT_ID)];
+  await useAldineAccountStore().connect();
+  useModelsStore().catalog = first;
+  const wrapper = mount(OnboardingDialog, {
+    attachTo: document.body,
+    global: { plugins: [pinia, router, createAppI18n("en-US")] },
+  });
+  mounted.push(wrapper);
+  await flushPromises();
+  return { store: useOnboardingStore(), tabs: useContentTabsStore() };
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  setUserProfile.mockReset().mockResolvedValue({ updated: true });
+  createProject
+    .mockReset()
+    .mockResolvedValue({ project: project("p-new", folder.path) });
+  openProject
+    .mockReset()
+    .mockImplementation(({ id }: { id: string }) =>
+      Promise.resolve({ project: project(id) }),
+    );
+  pickProjectFolders.mockReset().mockResolvedValue({ folders: [folder] });
+});
+afterEach(() => {
+  for (const wrapper of mounted.splice(0)) wrapper.unmount();
+  document.body.innerHTML = "";
+  Reflect.deleteProperty(window, "pine");
+});
+
+describe("OnboardingDialog", () => {
+  it("can be skipped step by step, changing nothing", async () => {
+    const { store } = await mountDialog();
+    expect(step()).toBe("model");
+    expect(byId("onboarding-continue")).toBeNull();
+    await click("onboarding-skip");
+    expect(step()).toBe("work");
+    expect(isDone("model")).toBe("false");
+    await new DOMWrapper(
+      document.querySelector(
+        '[data-testid="onboarding-work-style"] button:last-child',
+      ),
+    ).trigger("click");
+    await click("onboarding-skip");
+    expect(step()).toBe("start");
+    expect(isDone("work")).toBe("false");
+    await click("onboarding-skip");
+    expect(store.isOpen).toBe(false);
+    expect(store.needsModel).toBe(true);
+    expect(setUserProfile).not.toHaveBeenCalled();
+  });
+
+  it("offers both ways alike, and marks one done once it has a model", async () => {
+    await mountDialog();
+    expect(byId("onboarding-account-sign-in")?.dataset.variant).toBe(
+      byId("onboarding-own-connect")?.dataset.variant,
+    );
+    expect(isDone("model")).toBe("false");
+    useModelsStore().catalog = OWN;
+    await flushPromises();
+    expect(byId("onboarding-own-connected")).not.toBeNull();
+    expect(byId("onboarding-account-connected")).toBeNull();
+    expect(byId("onboarding-current-model")?.textContent).toContain("gpt");
+    expect(isDone("model")).toBe("true");
+    await click("onboarding-continue");
+    expect(step()).toBe("work");
+  });
+
+  it("is not done by a sign-in alone, only once Octavo's models are there", async () => {
+    const { store } = await mountDialog(NOTHING, "signed-in");
+    store.open();
+    await flushPromises();
+    expect(byId("onboarding-account-connected")).toBeNull();
+    expect(byId("onboarding-account-retry")).not.toBeNull();
+    expect(isDone("model")).toBe("false");
+    useModelsStore().catalog = OCTAVO;
+    await flushPromises();
+    expect(byId("onboarding-account-connected")).not.toBeNull();
+    expect(byId("onboarding-account")?.textContent).toContain("Kim");
+    expect(isDone("model")).toBe("true");
+  });
+
+  it("leaves the account out where there are none", async () => {
+    await mountDialog(NOTHING, "unavailable");
+    expect(byId("onboarding-account")).toBeNull();
+    expect(byId("onboarding-own")).not.toBeNull();
+  });
+
+  it("saves how Pine works and starts without a folder in the composer", async () => {
+    const { store, tabs } = await mountDialog();
+    await click("onboarding-skip");
+    const review = document.querySelector(
+      '[data-testid="onboarding-approval"] [value="let-me-review"]',
+    );
+    await new DOMWrapper(review).trigger("click");
+    expect(
+      document.querySelector(
+        '[data-testid="onboarding-approval"] [value="YOLO"]',
+      ),
+    ).toBeNull();
+    await new DOMWrapper(
+      document.querySelector(
+        '[data-testid="onboarding-work-style"] button:last-child',
+      ),
+    ).trigger("click");
+    await click("onboarding-continue");
+    expect(setUserProfile).toHaveBeenCalledWith(
+      expect.objectContaining({ nickname: "Kim", workStyle: "collaborate" }),
+    );
+    expect(isDone("work")).toBe("true");
+    await click("onboarding-chat");
+    expect(store.isOpen).toBe(false);
+    const draft = tabs.tabs.at(-1)!;
+    expect(draft.projectId).toBe(TEMPORARY_WORKSPACE_PROJECT_ID);
+    expect(tabs.draftApprovalModeFor(draft.id)).toBe("let-me-review");
+    expect(tabs.composerFocusTabId).toBe(draft.id);
+  });
+
+  it("makes the chosen folder a project, and reuses the one it already is", async () => {
+    const { store, tabs } = await mountDialog();
+    store.step = "start";
+    await flushPromises();
+    await click("onboarding-folder");
+    expect(createProject).toHaveBeenCalledWith({
+      name: "Reports",
+      defaultFolderId: "folder-1",
+      folders: [folder],
+    });
+    expect(tabs.tabs.at(-1)?.projectId).toBe("p-new");
+    expect(store.isOpen).toBe(false);
+
+    useProjectStore().projects = [project("p-old", folder.path)];
+    store.open();
+    store.step = "start";
+    await flushPromises();
+    await click("onboarding-folder");
+    expect(createProject).toHaveBeenCalledTimes(1);
+    expect(tabs.tabs.at(-1)?.projectId).toBe("p-old");
+  });
+
+  it("stays when the folder dialog is cancelled or the project fails", async () => {
+    const { store } = await mountDialog();
+    store.step = "start";
+    await flushPromises();
+    pickProjectFolders.mockResolvedValueOnce({ folders: [] });
+    await click("onboarding-folder");
+    expect(createProject).not.toHaveBeenCalled();
+    createProject.mockRejectedValueOnce(new Error("no"));
+    await click("onboarding-folder");
+    expect(store.isOpen).toBe(true);
+    expect(byId("onboarding-folder")?.hasAttribute("disabled")).toBe(false);
+  });
+
+  it("shows only the first step when asked to connect a model", async () => {
+    const { store } = await mountDialog();
+    store.connectModel();
+    await flushPromises();
+    expect(document.querySelector("[data-slot=onboarding-steps]")).toBeNull();
+    useModelsStore().catalog = OWN;
+    await flushPromises();
+    await click("onboarding-continue");
+    expect(store.isOpen).toBe(false);
+  });
+
+  it("has someone connected confirm, writing nothing that stays the same", async () => {
+    const { store, tabs } = await mountDialog(OWN);
+    const before = tabs.tabs.length;
+    expect(byId("onboarding")?.textContent).toContain("Check your models");
+    expect(byId("onboarding-own-connected")).not.toBeNull();
+    expect(document.querySelectorAll("li[data-step]")).toHaveLength(2);
+    await click("onboarding-continue");
+    expect(byId("onboarding")?.textContent).toContain("Check how Pine works");
+    expect(byId("onboarding-approval")).toBeNull();
+    expect(byId("onboarding-continue")?.textContent).toContain("Done");
+    await click("onboarding-continue");
+    expect(store.isOpen).toBe(false);
+    expect(setUserProfile).not.toHaveBeenCalled();
+    expect(tabs.tabs).toHaveLength(before);
+  });
+
+  it("saves what someone changes while confirming", async () => {
+    const { store } = await mountDialog(OWN);
+    await click("onboarding-continue");
+    await new DOMWrapper(
+      document.querySelector(
+        '[data-testid="onboarding-work-style"] button:last-child',
+      ),
+    ).trigger("click");
+    await click("onboarding-continue");
+    expect(setUserProfile).toHaveBeenCalledWith(
+      expect.objectContaining({ nickname: "Kim", workStyle: "collaborate" }),
+    );
+    expect(store.isOpen).toBe(false);
+  });
+
+  it("waits behind the notice about an old Octavo key", async () => {
+    const { store } = await mountDialog(
+      catalog({ ...NOTHING, hasRetiredOctavoKey: true }),
+    );
+    expect(store.isOpen).toBe(true);
+    expect(byId("onboarding")).toBeNull();
+    useOctavoKeyNoticeStore().dismiss();
+    await flushPromises();
+    expect(step()).toBe("model");
+  });
+
+  it("waits behind the notes of an update", async () => {
+    const { store } = await mountDialog();
+    const updater = useUpdaterStore();
+    updater.state = {
+      ...updater.state,
+      updatedNotes: { version: "9.9.9" },
+    } as unknown as typeof updater.state;
+    await flushPromises();
+    expect(store.isOpen).toBe(true);
+    expect(byId("onboarding")?.dataset.state).not.toBe("open");
+  });
+});

@@ -4023,6 +4023,72 @@ export default {
       defaultModel: "votre modèle par défaut",
     },
   },
+  onboarding: {
+    steps: {
+      model: "Modèle",
+      work: "Façon de travailler",
+      start: "Commencer",
+    },
+    skip: "Passer",
+    model: {
+      title: "Connectez un modèle",
+      description:
+        "Pine travaille avec les modèles d'IA de votre choix. Prenez l'option qui vous convient ; vous pourrez ajouter l'autre à tout moment.",
+      accountTitle: "Aldine Account",
+      accountDescription:
+        "Connectez-vous pour utiliser les modèles et la recherche web d'Octavo sans clé.",
+      signedInAs:
+        "Connecté en tant que {name}. Les modèles d'Octavo sont prêts.",
+      modelsPending:
+        "Vous êtes connecté. Les modèles d'Octavo ne sont pas encore arrivés.",
+      loadModels: "Charger les modèles",
+      ownTitle: "Mon abonnement ou ma clé API",
+      ownDescription:
+        "Connectez-vous avec un abonnement que vous avez déjà, comme ChatGPT, ou saisissez la clé API d'un fournisseur de modèles.",
+      connectedTo: "Connecté à {providers}.",
+      ownAction: "Connecter",
+      noneChosen: "Aucun choisi pour l'instant",
+    },
+    work: {
+      title: "Choisissez comment Pine travaille",
+      description:
+        "Commencez par ce qui vous convient. Tout pourra être modifié plus tard.",
+      approvalLabel: "Quand Pine vous consulte d'abord",
+      recommended: "Recommandé",
+      approvalNote:
+        "S'applique à la conversation que vous commencez maintenant. Les suivantes débutent avec « Approbation automatique » ; vous pouvez changer à tout moment sous la zone de texte.",
+    },
+    start: {
+      title: "Commencez une conversation",
+      description:
+        "Choisissez un point de départ, puis dites à Pine ce que vous voulez faire.",
+      folderTitle: "Travailler dans un dossier",
+      folderDescription:
+        "Pine lit et modifie les fichiers du dossier choisi, qui devient un projet.",
+      folderAction: "Choisir un dossier",
+      chatTitle: "Commencer sans dossier",
+      chatDescription:
+        "Posez une question ou confiez une tâche tout de suite. Vous pourrez choisir un dossier plus tard.",
+      chatAction: "Commencer",
+    },
+    confirm: {
+      modelTitle: "Vérifiez vos modèles",
+      modelDescription:
+        "Pine est déjà connecté à un modèle. Gardez-le tel quel ou ajoutez une autre option.",
+      workTitle: "Vérifiez comment Pine travaille",
+      workDescription:
+        "Voici vos choix actuels. Vous pouvez les modifier ici, ou plus tard dans les réglages.",
+    },
+    hint: {
+      text: "Connectez un modèle pour commencer à discuter avec Pine.",
+      action: "Connecter un modèle",
+    },
+    reopen: {
+      title: "Configurer Pine",
+      description:
+        "Connectez un modèle, choisissez comment Pine travaille et commencez une conversation.",
+    },
+  },
   help: {
     previous: "Précédent",
     next: "Suivant",

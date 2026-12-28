@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { DatabaseZapIcon, ShieldOffIcon } from "@lucide/vue";
+import { CpuIcon, DatabaseZapIcon, ShieldOffIcon } from "@lucide/vue";
 import { computed, ref, useId, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import HintBar from "@/components/help/HintBar.vue";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import type { CacheLossControl } from "@/composables/useCacheLoss";
+import { useOnboardingStore } from "@/stores/onboarding";
 import { useYoloConfirmationStore } from "@/stores/yoloConfirmation";
 
 /**
@@ -25,6 +26,7 @@ const props = defineProps<{
 const emit = defineEmits<{ dismissYolo: [] }>();
 
 const { t } = useI18n();
+const onboarding = useOnboardingStore();
 
 const yoloConfirmation = useYoloConfirmationStore();
 const dontShowAgain = ref(false);
@@ -59,6 +61,28 @@ const isCacheLossShown = computed(() => loss.value !== undefined);
     data-slot="session-hints"
     class="mx-auto w-full max-w-[var(--session-composer-max-width)] px-[var(--session-composer-gutter)]"
   >
+    <!-- Stays until a model is connected: without one nothing can be sent. -->
+    <HintBar
+      data-slot="connect-model-hint"
+      class="mb-2"
+      :shown="onboarding.needsModel"
+      appear
+    >
+      <template #icon><CpuIcon /></template>
+      {{ t("onboarding.hint.text") }}
+      <template #actions>
+        <Button
+          data-slot="connect-model-hint-action"
+          type="button"
+          variant="outline"
+          size="xs"
+          aria-haspopup="dialog"
+          @click="onboarding.connectModel()"
+        >
+          {{ t("onboarding.hint.action") }}
+        </Button>
+      </template>
+    </HintBar>
     <OctavoNoticeHint class="mb-2" :active="usesOctavo === true" />
     <HintBar
       data-slot="yolo-hint"

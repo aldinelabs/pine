@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { HELP_TOPIC_GROUPS } from "@/app/help";
 import { createAppI18n } from "@/app/i18n";
 import { useHelpStore } from "@/stores/help";
+import { useOnboardingStore } from "@/stores/onboarding";
 import HelpOverviewDialog from "../HelpOverviewDialog.vue";
 import HelpTutorialDialog from "../HelpTutorialDialog.vue";
 
@@ -65,5 +66,16 @@ describe("HelpOverviewDialog", () => {
     expect(overview.text()).toContain("指南");
     expect(overview.text()).toContain("从这里开始");
     expect(overview.text()).toContain("工具调用与审批");
+  });
+
+  it("opens the first-run setup again, in place of the list", async () => {
+    const help = await mountDialogs();
+    help.openOverview();
+    await flushPromises();
+    await new DOMWrapper(
+      document.querySelector("[data-testid=open-onboarding]"),
+    ).trigger("click");
+    expect(help.isOverviewOpen).toBe(false);
+    expect(useOnboardingStore().isOpen).toBe(true);
   });
 });
