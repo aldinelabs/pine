@@ -91,6 +91,17 @@ import {
   type WeChatStatus,
 } from "./shared/wechatRemote";
 import { PERFORM_HAPTIC_CHANNEL } from "./shared/window";
+import {
+  STARTUP_WINDOW_ARGUMENT,
+  STARTUP_WINDOW_IN_CHANNEL,
+} from "./shared/startupAnimation";
+import { markStartupSplash } from "./client/startupSplash";
+
+/** Set in the window the startup animation leads to. */
+const startupWindowIn = process.argv.includes(STARTUP_WINDOW_ARGUMENT)
+  ? (ipcRenderer.invoke(STARTUP_WINDOW_IN_CHANNEL) as Promise<boolean>)
+  : undefined;
+if (startupWindowIn) markStartupSplash(document, startupWindowIn);
 
 const pineApi: PineDesktopApi = {
   ...createPineApi({
@@ -110,6 +121,7 @@ const pineApi: PineDesktopApi = {
     },
   }),
   runtime: "desktop",
+  ...(startupWindowIn && { startupWindowIn: () => startupWindowIn }),
   performHaptic: (pattern) => ipcRenderer.send(PERFORM_HAPTIC_CHANNEL, pattern),
   // Stores read their preferences while they are created, so the snapshot is
   // fetched synchronously before any renderer code runs.

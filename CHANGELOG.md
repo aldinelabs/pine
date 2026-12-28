@@ -9,6 +9,10 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+### Changed
+
+- **New startup animation**: on macOS and Windows, the two halves of the Pine logo fly together on the bare desktop, and the window then fades in behind them; Pine loads while it plays. Windows opened later fade in as well. With reduced motion turned on, there is only the fade.
+
 ### Fixed
 
 - The agent can read, message, stop, delete and file older sessions again. Once a project had more than 50 sessions, it was told that any older one does not exist, even right after finding it by search.

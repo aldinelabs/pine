@@ -164,6 +164,12 @@ export interface PineWindowApi {
   ) => () => void;
   closeWindow: () => Promise<void>;
   /**
+   * Only in the window Pine starts with, behind the startup animation.
+   * Resolves once the window has faded in: true when its splash just took
+   * over from the animated logo.
+   */
+  startupWindowIn?: () => Promise<boolean>;
+  /**
    * Sets the opaque colour shown where the page has not painted yet, such as
    * the edge of a window that is still resizing.
    */

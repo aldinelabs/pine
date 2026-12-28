@@ -11,7 +11,7 @@ import {
 import { isWebClient } from "./lib/clientRuntime";
 import { playCompletionSound } from "./lib/completionSound";
 import { trackModalOverlays } from "./lib/modalOverlayState";
-import { dismissSplash, holdSplash } from "./lib/splash";
+import { dismissSplash, holdSplash, holdSplashForStartup } from "./lib/splash";
 import { syncThemeColor } from "./lib/themeColor";
 import { createAppRouter } from "./router";
 import { useAppearanceStore } from "./stores/appearance";
@@ -29,6 +29,7 @@ import {
 async function startRenderer(): Promise<void> {
   // The splash stays until the app has mounted and its views have loaded.
   const releaseSplash = holdSplash();
+  holdSplashForStartup();
   adoptWebStoragePreferences();
   // A browser that is not signed in loads only the sign-in view; Pine's data
   // stays behind the password.

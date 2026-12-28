@@ -152,6 +152,8 @@ import {
   type WeChatNotificationTarget,
 } from "./main/desktop/wechatHost";
 import { DesktopQuickComposer } from "./main/desktop/quickComposer";
+import { StartupAnimation } from "./main/desktop/startupAnimation";
+import { STARTUP_WINDOW_IN_CHANNEL } from "./shared/startupAnimation";
 import {
   DesktopWindows,
   rendererDevUrl,
@@ -398,10 +400,20 @@ const background = new DesktopBackground({
   }),
 });
 
-/** Windows the user sees as Pine's, without the quick composer's own. */
+const startup = new StartupAnimation();
+ipcMain.handle(STARTUP_WINDOW_IN_CHANNEL, (event) =>
+  startup.whenIn(event.sender),
+);
+
+/** The quick composer's own windows and the logo Pine starts with. */
+function isAuxiliaryWindow(window: BrowserWindow): boolean {
+  return quickComposer.isAuxiliary(window) || startup.owns(window);
+}
+
+/** Windows the user sees as Pine's, without the auxiliary ones. */
 function appWindows(): BrowserWindow[] {
   return BrowserWindow.getAllWindows().filter(
-    (window) => !quickComposer.isAuxiliary(window),
+    (window) => !isAuxiliaryWindow(window),
   );
 }
 
@@ -1340,6 +1352,10 @@ async function initializeApp(): Promise<void> {
     .catch((error: unknown) =>
       console.error("Could not remember the last user.", error),
     );
+  // The logo comes together while Pine loads. Someone who just picked who is
+  // using Pine already has a window, and a smoke test shows none.
+  const opensBehindLogo =
+    !isSmokeTest && !userPickerWindow && !app.isHidden?.() && startup.start();
   // Remote Control starts with the core and asks which version is released.
   const updater = await createAppUpdater();
   appUpdater = updater;
@@ -1412,7 +1428,7 @@ async function initializeApp(): Promise<void> {
   const picker = userPickerWindow;
   userPickerWindow = null;
   if (picker && !picker.isDestroyed()) windows.showWorkspace(picker);
-  else createWindow();
+  else windows.create(opensBehindLogo ? { startup } : {});
 }
 
 /** Who Pine starts as: decided without asking when it can be. */
@@ -1442,7 +1458,11 @@ function showUserPicker(): void {
 }
 
 app.on("ready", () => {
-  void initializeApp();
+  void initializeApp().catch((error: unknown) => {
+    // No window will follow the logo.
+    startup.dispose();
+    throw error;
+  });
 });
 
 /** The whole quit, well past what `PineCore.stop` allows itself. */
@@ -1542,12 +1562,12 @@ app.on("window-all-closed", () => {
 // last of the user's windows closing is what quits on Windows and Linux.
 app.on("browser-window-created", (_event, window) => {
   // The panel is marked as the composer's only after its window exists.
-  background.watch(window, () => quickComposer.isAuxiliary(window));
+  background.watch(window, () => isAuxiliaryWindow(window));
   window.once("closed", () => {
     if (
       process.platform !== "darwin" &&
       !background.active &&
-      !quickComposer.isAuxiliary(window) &&
+      !isAuxiliaryWindow(window) &&
       appWindows().every((other) => other === window)
     )
       app.quit();

@@ -135,9 +135,15 @@ the same window. Pine skips this screen when it restarts to switch users.
 
 ## Main window
 
-While Pine starts, the window shows only the Pine logo, gently pulsing, on a
-plain background; once the projects, tabs and layout are ready, it fades away
-to the full window. With reduced motion turned on, the logo stays still.
+When Pine opens on macOS or Windows, the two halves of its logo fly together in
+the middle of the screen, with no window around them; clicks go through to
+whatever is underneath. The window then fades in behind the logo, showing only
+the Pine logo on a plain background, and once the projects, tabs and layout are
+ready, that fades away to the full window. If this takes longer, the logo gently
+pulses. Windows opened later fade in without the animation, as does the first
+one when Pine asks who is using it. On Linux and in a browser, there is only the
+pulsing logo on a plain background until everything is ready. With reduced
+motion turned on, the halves do not fly in and the logo stays still.
 
 On macOS, scrolling uses normal inertia and native rubber-banding at the
 content's edges. Scrollable dialog bodies use an overlay scrollbar at their
