@@ -28,6 +28,7 @@ import {
   type PineThinkingLevel,
   rememberedThinkingLevel,
   type PineApprovalModelSelection,
+  type PineAutomaticSelection,
   type PineDefaultModelSelection,
   type PinePromptRewriteModelSelection,
   type PineLiveTranslationModelSelection,
@@ -141,7 +142,12 @@ export interface PineModelServiceOptions {
 
 /** Its own when picked or recommended for the work, not the fallback. */
 type TaskModel =
-  | { model: Model<Api>; isOwn: true }
+  | {
+      model: Model<Api>;
+      isOwn: true;
+      /** Octavo's recommendation, without a pick that stands for it. */
+      isAutomatic?: boolean;
+    }
   | { model: Model<Api> | undefined; isOwn: false };
 type TaskModels = Record<
   "title" | "approval" | "prompt" | "translation",
@@ -155,6 +161,18 @@ function isOctavoKeyRetired(runtime: ModelRuntime): boolean {
 
 function selectionOf(model: Model<Api>): PineUtilityModelSelection {
   return { providerId: model.provider, modelId: model.id };
+}
+
+/** The selection for the catalog, marked when it is not the user's pick. */
+function taskSelectionOf(
+  task: TaskModel & { model: Model<Api> },
+): PineUtilityModelSelection & PineAutomaticSelection {
+  const automatic = !task.isOwn
+    ? "session"
+    : task.isAutomatic
+      ? "octavo"
+      : undefined;
+  return { ...selectionOf(task.model), ...(automatic ? { automatic } : {}) };
 }
 
 /** The model Octavo has for the work; undefined while it names none. */
@@ -664,7 +682,14 @@ export class PineModelService {
         ...imageModelDescriptors({ chatGptSignedIn }),
       ],
       ...(effectiveImageSelection
-        ? { imageSelection: effectiveImageSelection }
+        ? {
+            imageSelection: isImagePick(
+              pineSettings.imageModel,
+              effectiveImageSelection,
+            )
+              ? effectiveImageSelection
+              : { ...effectiveImageSelection, automatic: "default" as const },
+          }
         : {}),
       providers,
       models: models.map((model) => {
@@ -684,17 +709,22 @@ export class PineModelService {
         ? { modelThinkingLevels: pineSettings.modelThinkingLevels }
         : {}),
       ...(tasks.title.model
-        ? { utilitySelection: selectionOf(tasks.title.model) }
+        ? {
+            utilitySelection: taskSelectionOf({
+              ...tasks.title,
+              model: tasks.title.model,
+            }),
+          }
         : {}),
       // Absent while the title model does the work.
       ...(tasks.approval.isOwn
-        ? { approvalSelection: selectionOf(tasks.approval.model) }
+        ? { approvalSelection: taskSelectionOf(tasks.approval) }
         : {}),
       ...(tasks.prompt.isOwn
-        ? { promptRewriteSelection: selectionOf(tasks.prompt.model) }
+        ? { promptRewriteSelection: taskSelectionOf(tasks.prompt) }
         : {}),
       ...(tasks.translation.isOwn
-        ? { liveTranslationSelection: selectionOf(tasks.translation.model) }
+        ? { liveTranslationSelection: taskSelectionOf(tasks.translation) }
         : {}),
       ...(sessionModel
         ? {
@@ -1323,14 +1353,18 @@ export class PineModelService {
         isGone(pick) ||
         (!pick &&
           (!fallback || fallback.provider === OCTAVO_ACCOUNT_PROVIDER_ID));
-      const own =
-        (mayRecommend ? recommendedModel(runtime, task) : undefined) ?? picked;
-      return own
-        ? { model: own, isOwn: true }
+      const recommended = mayRecommend
+        ? recommendedModel(runtime, task)
+        : undefined;
+      if (recommended)
+        return { model: recommended, isOwn: true, isAutomatic: !follows };
+      return picked
+        ? { model: picked, isOwn: true }
         : { model: fallback, isOwn: false };
     };
 
     const picks = await readPineAgentSettings(agentDir);
+    let titlePick = picks.utilityModel;
     let sessionModel: Model<Api> | undefined;
     if (!picks.utilityModel || isGone(picks.utilityModel)) {
       sessionModel = await this.savedSessionModel(agentDir, runtime, settings);
@@ -1339,10 +1373,12 @@ export class PineModelService {
         !picks.utilityModel &&
         sessionModel &&
         sessionModel.provider !== OCTAVO_ACCOUNT_PROVIDER_ID
-      )
-        await writeUtilityModelSelection(agentDir, selectionOf(sessionModel));
+      ) {
+        titlePick = selectionOf(sessionModel);
+        await writeUtilityModelSelection(agentDir, titlePick);
+      }
     }
-    const title = choose("title", picks.utilityModel, sessionModel);
+    const title = choose("title", titlePick, sessionModel);
     return {
       title,
       approval: choose("approval", picks.approvalModel, title.model),
@@ -1455,6 +1491,17 @@ export class PineModelService {
       pending.reject(new Error(message));
     }
   }
+}
+
+/** Whether the image model in use is the saved pick, or what it follows. */
+function isImagePick(
+  stored: PineImageModelSelection | undefined,
+  used: PineImageModelSelection,
+): boolean {
+  return (
+    stored?.providerId === used.providerId &&
+    (stored.modelId === used.modelId || followsOctavo(stored))
+  );
 }
 
 /**

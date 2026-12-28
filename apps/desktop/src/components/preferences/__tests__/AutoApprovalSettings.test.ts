@@ -62,7 +62,7 @@ afterEach(() => {
 
 describe("automatic approval preferences", () => {
   it("marks the Decisions row with Aldine's logo while Octavo's model is in use", async () => {
-    const { wrapper, models } = mountSettings();
+    const { wrapper, store, models } = mountSettings();
     await flushPromises();
     const logo = () => wrapper.find('[data-testid="octavo-in-use"]').exists();
     expect(logo()).toBe(false);
@@ -88,6 +88,16 @@ describe("automatic approval preferences", () => {
     };
     await flushPromises();
     expect(logo()).toBe(true);
+    expect(wrapper.text()).toContain("默认模型：Liquid D1.3");
+
+    store.settings = {
+      ...DEFAULT_AUTO_APPROVAL_SETTINGS,
+      decisionsModel: "d1.3",
+      decisionsProviderId: "octavo-account",
+    };
+    await flushPromises();
+    expect(wrapper.text()).toContain("Liquid D1.3");
+    expect(wrapper.text()).not.toContain("默认模型：");
   });
 
   it("defaults to model review and keeps the Decisions selector disabled", async () => {

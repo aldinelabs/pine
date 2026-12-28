@@ -897,6 +897,12 @@ export default {
     clearDefaultModel: "Retirer",
     selectUtilityModel: "Choisir un modèle",
     noUtilityModelSelected: "Aucun modèle sélectionné",
+    automaticModel: {
+      title: "Suit le modèle de génération de titres : {model}",
+      session: "Suit le modèle des nouvelles sessions : {model}",
+      octavo: "Automatique, recommandé par Octavo : {model}",
+      default: "Modèle par défaut : {model}",
+    },
     imageModel: "Modèle de génération d'images",
     selectImageModel: "Choisir un modèle",
     noImageModelSelected: "Modèle par défaut",

@@ -895,6 +895,12 @@ export default {
     clearDefaultModel: "Quitar",
     selectUtilityModel: "Elegir modelo",
     noUtilityModelSelected: "Ningún modelo seleccionado",
+    automaticModel: {
+      title: "Sigue el modelo de generación de títulos: {model}",
+      session: "Sigue el modelo de las sesiones nuevas: {model}",
+      octavo: "Automático, recomendado por Octavo: {model}",
+      default: "Modelo predeterminado: {model}",
+    },
     imageModel: "Modelo de generación de imágenes",
     selectImageModel: "Elegir modelo",
     noImageModelSelected: "Modelo predeterminado",

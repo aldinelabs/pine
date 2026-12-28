@@ -811,6 +811,47 @@ describe("PinePreferencesDialog", () => {
     expect(wrapper.text()).not.toContain("未选择任何模型");
   });
 
+  it("tells a model in use without a pick from the same one picked", async () => {
+    const { pinia, wrapper } = mountDialog();
+    const glm = { modelId: "glm-4.5-air", providerId: "zai" };
+    const catalog: PineModelCatalog = {
+      models: [
+        {
+          api: "test",
+          contextWindow: 128_000,
+          id: "glm-4.5-air",
+          input: ["text"],
+          maxTokens: 8_192,
+          name: "GLM 4.5 Air",
+          providerId: "zai",
+          providerName: "Z.AI",
+          reasoning: false,
+          supportedThinkingLevels: ["off"],
+        },
+      ],
+      providers: [],
+      utilitySelection: { ...glm, automatic: "session" },
+      approvalSelection: glm,
+      promptRewriteSelection: { ...glm, automatic: "octavo" },
+    };
+    const summary = (work: string) =>
+      wrapper
+        .get(`#pine-${work}-model-setting`)
+        .element.parentElement?.querySelector('[data-slot="field-description"]')
+        ?.textContent?.trim();
+
+    useModelsStore(pinia).catalog = catalog;
+    await openSection(wrapper, "模型");
+    await wrapper.vm.$nextTick();
+
+    expect(summary("utility")).toBe("跟随新会话的模型：GLM 4.5 Air");
+    expect(summary("approval")).toBe("GLM 4.5 Air");
+    expect(summary("prompt-rewrite")).toBe(
+      "自动使用 Octavo 推荐的模型：GLM 4.5 Air",
+    );
+    expect(summary("live-translation")).toBe("跟随标题生成模型：GLM 4.5 Air");
+  });
+
   it("shows the default model and clears it back to not specified", async () => {
     const { pinia, wrapper } = mountDialog();
     const store = useModelsStore(pinia);

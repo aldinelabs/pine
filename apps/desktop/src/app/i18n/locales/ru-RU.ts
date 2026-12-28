@@ -887,6 +887,12 @@ export default {
     clearDefaultModel: "Сбросить",
     selectUtilityModel: "Выбрать модель",
     noUtilityModelSelected: "Модель не выбрана",
+    automaticModel: {
+      title: "Как у модели генерации заголовков: {model}",
+      session: "Как у новых сеансов: {model}",
+      octavo: "Автоматически, рекомендация Octavo: {model}",
+      default: "Модель по умолчанию: {model}",
+    },
     imageModel: "Модель генерации изображений",
     selectImageModel: "Выбрать модель",
     noImageModelSelected: "Модель по умолчанию",

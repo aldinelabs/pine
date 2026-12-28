@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldTitle } from "@/components/ui/field";
 import { useModelNotices } from "@/composables/useModelNotices";
 import { isOctavoProvider } from "@/shared/octavo";
+import { followsOctavo } from "@/shared/octavoDefaults";
+import { DEFAULT_AUTO_APPROVAL_SETTINGS } from "@/shared/preferences";
 import { useAutoApprovalStore } from "@/stores/autoApproval";
 import { useModelsStore } from "@/stores/models";
 import OctavoInUseIcon from "./OctavoInUseIcon.vue";
@@ -36,14 +38,27 @@ const isConfigured = computed(() =>
     (provider) => provider.id === providerId.value && provider.configured,
   ),
 );
+/** The default does the work: nothing else was picked, or it is gone. */
+const isDefault = computed(() => {
+  const saved = store.settings;
+  return (
+    !followsOctavo({ ...saved, providerId: saved.decisionsProviderId }) &&
+    (settings.value.decisionsModel !== saved.decisionsModel ||
+      (!saved.decisionsProviderId &&
+        saved.decisionsModel === DEFAULT_AUTO_APPROVAL_SETTINGS.decisionsModel))
+  );
+});
 const modelSummary = computed(() => {
   const model = modelsStore.decisionsModels.find(
     (candidate) =>
       candidate.providerId === providerId.value &&
       candidate.id === settings.value.decisionsModel,
   );
+  const name = model?.name ?? settings.value.decisionsModel;
   return [
-    model?.name ?? settings.value.decisionsModel,
+    isDefault.value
+      ? t("preferences.automaticModel.default", { model: name })
+      : name,
     ...modelNotices(model),
   ].join(" · ");
 });

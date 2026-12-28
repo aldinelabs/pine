@@ -818,6 +818,12 @@ export default {
     clearDefaultModel: "不指定",
     selectUtilityModel: "选择模型",
     noUtilityModelSelected: "未选择任何模型",
+    automaticModel: {
+      title: "跟随标题生成模型：{model}",
+      session: "跟随新会话的模型：{model}",
+      octavo: "自动使用 Octavo 推荐的模型：{model}",
+      default: "默认模型：{model}",
+    },
     imageModel: "图像生成模型",
     selectImageModel: "选择模型",
     noImageModelSelected: "默认模型",

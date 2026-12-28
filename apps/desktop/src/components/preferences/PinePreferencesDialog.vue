@@ -135,6 +135,10 @@ import { useDictationStore } from "@/stores/dictation";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useOctavoOfferStore } from "@/stores/octavoOffer";
 import { useOnboardingStore } from "@/stores/onboarding";
+import type {
+  PineAutomaticSelection,
+  PineModelDescriptor,
+} from "@/shared/models";
 import { OCTAVO_PROVIDER_NAME } from "@/shared/octavo";
 import { useModelsStore } from "@/stores/models";
 import { useFirstUseHintsStore } from "@/stores/firstUseHints";
@@ -477,13 +481,40 @@ const menuItems = computed<SettingsMenuItem<PreferenceSection>[]>(() =>
 );
 
 const modelNotices = useModelNotices();
+/** The model a kind of work uses; one the user did not pick says why. */
+function taskModelSummary(
+  model: PineModelDescriptor | undefined,
+  automatic: PineAutomaticSelection["automatic"] | "title",
+): string {
+  if (!model) return t("preferences.noUtilityModelSelected");
+  return automatic
+    ? t(`preferences.automaticModel.${automatic}`, { model: model.name })
+    : model.name;
+}
+
+/** Without a model of its own, the work goes to the title model. */
+function ownOrTitleModelSummary(
+  own: PineModelDescriptor | undefined,
+  selection: PineAutomaticSelection | undefined,
+): string {
+  return own
+    ? taskModelSummary(own, selection?.automatic)
+    : taskModelSummary(utilitySelectedModel.value, "title");
+}
+
+const imageModelName = computed(() => {
+  const name = imageSelectedModel.value?.name;
+  if (!name) return t("preferences.noImageModelSelected");
+  return modelsStore.imageSelection?.automatic
+    ? t("preferences.automaticModel.default", { model: name })
+    : name;
+});
 const imageModelSummary = computed(() =>
   imageSelectedModel.value?.usesSubscription
     ? t("preferences.imageModelChatGpt")
-    : [
-        imageSelectedModel.value?.name ?? t("preferences.noImageModelSelected"),
-        ...modelNotices(imageSelectedModel.value),
-      ].join(" · "),
+    : [imageModelName.value, ...modelNotices(imageSelectedModel.value)].join(
+        " · ",
+      ),
 );
 const videoModelSummary = computed(() =>
   [
@@ -2528,8 +2559,10 @@ defineExpose({ open, sections });
                       </FieldTitle>
                       <FieldDescription>
                         {{
-                          utilitySelectedModel?.name ??
-                          t("preferences.noUtilityModelSelected")
+                          taskModelSummary(
+                            utilitySelectedModel,
+                            modelsStore.utilitySelection?.automatic,
+                          )
                         }}
                       </FieldDescription>
                     </div>
@@ -2555,9 +2588,10 @@ defineExpose({ open, sections });
                       </FieldTitle>
                       <FieldDescription>
                         {{
-                          approvalSelectedModel?.name ??
-                          utilitySelectedModel?.name ??
-                          t("preferences.noUtilityModelSelected")
+                          ownOrTitleModelSummary(
+                            approvalSelectedModel,
+                            modelsStore.approvalSelection,
+                          )
                         }}
                       </FieldDescription>
                     </div>
@@ -2585,9 +2619,10 @@ defineExpose({ open, sections });
                       </FieldTitle>
                       <FieldDescription>
                         {{
-                          promptRewriteSelectedModel?.name ??
-                          utilitySelectedModel?.name ??
-                          t("preferences.noUtilityModelSelected")
+                          ownOrTitleModelSummary(
+                            promptRewriteSelectedModel,
+                            modelsStore.promptRewriteSelection,
+                          )
                         }}
                       </FieldDescription>
                     </div>
@@ -2615,9 +2650,10 @@ defineExpose({ open, sections });
                       </FieldTitle>
                       <FieldDescription>
                         {{
-                          liveTranslationSelectedModel?.name ??
-                          utilitySelectedModel?.name ??
-                          t("preferences.noUtilityModelSelected")
+                          ownOrTitleModelSummary(
+                            liveTranslationSelectedModel,
+                            modelsStore.liveTranslationSelection,
+                          )
                         }}
                       </FieldDescription>
                     </div>

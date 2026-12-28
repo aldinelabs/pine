@@ -238,6 +238,15 @@ export interface PineVideoModelDescriptor {
   pricingSkus?: Record<string, string>;
 }
 
+/** Marks a selection of the catalog that Pine made because no pick is in use. */
+export interface PineAutomaticSelection {
+  /**
+   * Where the model comes from: the one new sessions start on, Octavo's
+   * recommendation for the work, or the default for this kind of model.
+   */
+  automatic?: "session" | "octavo" | "default";
+}
+
 export interface PineModelCatalog {
   /** A key for Octavo is still saved, though Pine no longer uses it. */
   hasRetiredOctavoKey?: boolean;
@@ -245,7 +254,7 @@ export interface PineModelCatalog {
   videoSelection?: PineVideoModelSelection;
   decisionsModels?: readonly PineDecisionsModelDescriptor[];
   imageModels?: readonly PineImageModelDescriptor[];
-  imageSelection?: PineImageModelSelection;
+  imageSelection?: PineImageModelSelection & PineAutomaticSelection;
   models: readonly PineModelDescriptor[];
   providers: readonly PineProviderDescriptor[];
   selection?: PineModelSelection;
@@ -253,10 +262,13 @@ export interface PineModelCatalog {
   defaultSelection?: PineDefaultModelSelection;
   /** The thinking level last picked for each model. */
   modelThinkingLevels?: PineModelThinkingLevels;
-  utilitySelection?: PineUtilityModelSelection;
-  approvalSelection?: PineApprovalModelSelection;
-  promptRewriteSelection?: PinePromptRewriteModelSelection;
-  liveTranslationSelection?: PineLiveTranslationModelSelection;
+  utilitySelection?: PineUtilityModelSelection & PineAutomaticSelection;
+  /** This and the two below are absent while the title model does the work. */
+  approvalSelection?: PineApprovalModelSelection & PineAutomaticSelection;
+  promptRewriteSelection?: PinePromptRewriteModelSelection &
+    PineAutomaticSelection;
+  liveTranslationSelection?: PineLiveTranslationModelSelection &
+    PineAutomaticSelection;
 }
 
 export interface CustomModelDefinition {

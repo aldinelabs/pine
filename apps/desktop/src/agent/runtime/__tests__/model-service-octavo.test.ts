@@ -413,6 +413,7 @@ describe("Octavo's other models for a signed-in account", () => {
       providerId: "octavo-account",
     });
     expect(catalog.imageSelection).toEqual({
+      automatic: "default",
       modelId: "z-image",
       providerId: "octavo-account",
     });
@@ -455,12 +456,23 @@ describe("Octavo's other models for a signed-in account", () => {
     await service.setOctavoAccount(account);
     await service.getModelCatalog(agentDir);
     expect(await inUse()).toEqual(["chat", "chat", "chat", "chat"]);
+    expect((await service.getModelCatalog(agentDir)).utilitySelection).toEqual({
+      automatic: "session",
+      modelId: "chat",
+      providerId: "octavo-account",
+    });
 
     recommended = { small: ["title", "unheard-of"], strict: ["approval"] };
     expect(await inUse()).toEqual(["small", "strict", "small", "small"]);
     const catalog = await service.getModelCatalog(agentDir);
-    expect(catalog.utilitySelection?.modelId).toBe("small");
-    expect(catalog.approvalSelection?.modelId).toBe("strict");
+    expect(catalog.utilitySelection).toMatchObject({
+      automatic: "octavo",
+      modelId: "small",
+    });
+    expect(catalog.approvalSelection).toMatchObject({
+      automatic: "octavo",
+      modelId: "strict",
+    });
     expect(catalog.promptRewriteSelection).toBeUndefined();
 
     // Another recommendation takes effect: the last one was not saved.
@@ -474,6 +486,10 @@ describe("Octavo's other models for a signed-in account", () => {
       modelId: "strict",
     });
     expect(await inUse()).toEqual(["strict", "small", "strict", "strict"]);
+    expect((await service.getModelCatalog(agentDir)).utilitySelection).toEqual({
+      modelId: "strict",
+      providerId: "octavo-account",
+    });
   });
 
   it("follows Octavo's recommendation after a pick of it, but not after another pick", async () => {
@@ -507,6 +523,10 @@ describe("Octavo's other models for a signed-in account", () => {
     await pick("a");
     await recommend("b");
     expect(await used()).toBe("b");
+    // The user chose it, so Settings does not call it automatic.
+    expect((await service.getModelCatalog(agentDir)).approvalSelection).toEqual(
+      { modelId: "b", providerId: "octavo-account" },
+    );
 
     // Picked while something else was recommended: it stays.
     await pick("a");

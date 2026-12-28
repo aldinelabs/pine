@@ -878,6 +878,12 @@ export default {
     clearDefaultModel: "지정 해제",
     selectUtilityModel: "모델 선택",
     noUtilityModelSelected: "선택된 모델 없음",
+    automaticModel: {
+      title: "제목 생성 모델을 따름: {model}",
+      session: "새 세션의 모델을 따름: {model}",
+      octavo: "Octavo 추천 모델 자동 사용: {model}",
+      default: "기본 모델: {model}",
+    },
     imageModel: "이미지 생성 모델",
     selectImageModel: "모델 선택",
     noImageModelSelected: "기본 모델",

@@ -884,6 +884,12 @@ export default {
     clearDefaultModel: "Clear",
     selectUtilityModel: "Choose model",
     noUtilityModelSelected: "No model selected",
+    automaticModel: {
+      title: "Follows the title generation model: {model}",
+      session: "Follows the model of new sessions: {model}",
+      octavo: "Automatic, recommended by Octavo: {model}",
+      default: "Default model: {model}",
+    },
     imageModel: "Image generation model",
     selectImageModel: "Choose model",
     noImageModelSelected: "Default model",

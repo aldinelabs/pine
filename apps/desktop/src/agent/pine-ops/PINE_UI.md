@@ -1790,7 +1790,13 @@ the user opens themselves do not pulse.
     For each of these four that the user never picked, Pine uses the model
     Octavo recommends for that work, if there is one, when it would otherwise
     use an Octavo model from the Aldine Account or none at all, and never in
-    place of another service's model; the row shows the model in use. On this
+    place of another service's model. A row with a model the user picked shows
+    only its name. Otherwise it says where the model in use comes from, before
+    its name: "Follows the title generation model:" (approval, prompt
+    optimization, live translation), "Follows the model of new sessions:"
+    (title generation), "Automatic, recommended by Octavo:", or "Default
+    model:" (images and Decisions; the Decisions row also says so after
+    OpenRouter's default was picked by hand). On this
     page Aldine's logo stands left of the name of every kind of work that uses
     an Octavo model, picked or automatic. Next come
     image generation model (an OpenRouter image model by default, or "GPT

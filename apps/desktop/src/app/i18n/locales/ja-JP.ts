@@ -897,6 +897,12 @@ export default {
     clearDefaultModel: "指定を解除",
     selectUtilityModel: "モデルを選択",
     noUtilityModelSelected: "モデルが選択されていません",
+    automaticModel: {
+      title: "タイトル生成用モデルに従う：{model}",
+      session: "新しいセッションのモデルに従う：{model}",
+      octavo: "Octavo のおすすめを自動使用：{model}",
+      default: "既定のモデル：{model}",
+    },
     imageModel: "画像生成モデル",
     selectImageModel: "モデルを選択",
     noImageModelSelected: "既定のモデル",
