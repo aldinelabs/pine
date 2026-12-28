@@ -46,7 +46,7 @@ async function replaceLost(): Promise<void> {
   <div
     aria-hidden="true"
     data-slot="onboarding-background"
-    class="pointer-events-none absolute inset-0 mask-t-from-[calc(100%-8rem)] mask-t-to-100%"
+    class="pointer-events-none absolute inset-0 mask-[linear-gradient(to_bottom,transparent,rgb(0_0_0/0.12)_10%,rgb(0_0_0/0.45)_24%,rgb(0_0_0/0.82)_38%,#000_52%)]"
     @webglcontextlost.capture="replaceLost"
   >
     <!-- Its Classic preset, which is its defaults, in several colours. The panel
@@ -55,7 +55,7 @@ async function replaceLost(): Promise<void> {
       v-if="isDrawn && colors.length"
       :colors="colors"
       :vignette="0"
-      :scale="0.9"
+      :scale="0.8"
       :light-mode="colorScheme === 'light'"
       :intro="!wasLost"
       :paused="!moves"
