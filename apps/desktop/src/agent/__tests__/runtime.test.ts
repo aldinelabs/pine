@@ -148,6 +148,13 @@ describe("getPromptCache", () => {
     return expiresAt == null ? expiresAt : (expiresAt - ENDED_AT) / 60_000;
   };
 
+  it("tells the level the reply was made at", () => {
+    const at = (thinkingLevel: AssistantMessage["thinkingLevel"]) =>
+      getPromptCache([reply(0, 60, { thinkingLevel })])?.thinkingLevel;
+    expect(at("high")).toBe("high");
+    expect(at(undefined)).toBeUndefined();
+  });
+
   it("lasts as long as Octavo says, or else five minutes", () => {
     expect(getPromptCache([])).toBeNull();
     expect(getPromptCache([reply(0, 3_600)])).toEqual({

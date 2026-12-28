@@ -9,6 +9,10 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+### Changed
+
+- **"Cache expired" also covers the reasoning effort**: after you change the reasoning effort in a long conversation (from 131,072 tokens), the context usage button says "Cache expired" unless the model is known to keep its cache, which DeepSeek, for one, does not. The next message can then be slower and use more. Changing the effort back removes the badge.
+
 ## [0.45.1] - 2026-12-28
 
 ### Changed

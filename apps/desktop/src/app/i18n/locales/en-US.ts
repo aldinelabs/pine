@@ -2221,6 +2221,10 @@ export default {
           "The new model has to process the whole conversation first. The next message can be slower and use more of your allowance.",
         cacheExpiredSwitchedCost:
           "The new model has to process the whole conversation first. The next message can be slower and cost more.",
+        cacheExpiredLevelAllowance:
+          "The reasoning effort changed, so the model may have to process the whole conversation again. The next message can be slower and use more of your allowance.",
+        cacheExpiredLevelCost:
+          "The reasoning effort changed, so the model may have to process the whole conversation again. The next message can be slower and cost more.",
         unknown: "Unknown",
         compactNow: "Compact context now",
         compacting: "Compacting…",

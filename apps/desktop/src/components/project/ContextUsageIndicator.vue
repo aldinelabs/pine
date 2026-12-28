@@ -30,7 +30,9 @@ import { isDeepSeekModel, isDeepSeekPeakTime } from "@/lib/deepseekPeakHours";
 import { scaledPx } from "@/lib/fontScale";
 import { formatTokenCount } from "@/lib/format-token-count";
 import { LONG_CONTEXT_TOKENS } from "@/shared/longContext";
+import type { PineModelSelection } from "@/shared/models";
 import { isOctavoProvider, OCTAVO_ACCOUNT_PROVIDER_ID } from "@/shared/octavo";
+import type { PinePromptCache } from "@/shared/sessions";
 import { useAppearanceStore } from "@/stores/appearance";
 import { useCurrencyStore } from "@/stores/currency";
 import { useModelsStore } from "@/stores/models";
@@ -78,21 +80,40 @@ const isPeakTime = computed(() => {
   );
 });
 
+/** Whether the level picked now may lose what the last reply left cached. */
+function losesCacheAtLevel(
+  cache: PinePromptCache,
+  { thinkingLevel }: PineModelSelection,
+): boolean {
+  const before = cache.thinkingLevel;
+  if (!before || before === thinkingLevel) return false;
+  const kept = modelsStore.selectedModelFor(
+    activeSession.value?.id,
+  )?.cacheKeptAcrossLevels;
+  return !(
+    kept === "all" ||
+    (kept === "thinking" && before !== "off" && thinkingLevel !== "off")
+  );
+}
+
 /**
  * The next message finds no prompt cache: a long conversation has moved to
- * another model than the one that replied last, or Octavo's cache ran out
- * while it was idle. Told from the reply itself, so it also holds for a
+ * another model than the one that replied last, or to another thinking level
+ * without a known way to keep the cache, or Octavo's cache ran out while it
+ * was idle. Told from the reply itself, so it also holds for a
  * conversation opened again. A message under way builds the cache anew.
  */
-const cacheExpiry = computed<"switched" | "idle" | undefined>(() => {
+const cacheExpiry = computed<"switched" | "level" | "idle" | undefined>(() => {
   const cache = usage.value?.promptCache;
   const selection = modelsStore.selectionFor(activeSession.value?.id);
   if (!cache || !selection || isRunning.value) return undefined;
   const isSwitched =
     selection.providerId !== cache.providerId ||
     selection.modelId !== cache.modelId;
-  if (isSwitched && (usage.value?.tokens ?? 0) >= LONG_CONTEXT_TOKENS)
-    return "switched";
+  const isLong = (usage.value?.tokens ?? 0) >= LONG_CONTEXT_TOKENS;
+  if (isSwitched && isLong) return "switched";
+  if (!isSwitched && isLong && losesCacheAtLevel(cache, selection))
+    return "level";
   return isOctavoProvider(selection.providerId) &&
     cache.expiresAt !== null &&
     now.value.getTime() >= cache.expiresAt
@@ -107,9 +128,10 @@ const cacheExpiryText = computed(() => {
     return t("project.composer.contextUsage.cacheExpiredIdle");
   const { providerId } =
     modelsStore.selectionFor(activeSession.value?.id) ?? {};
-  return providerId && isOctavoProvider(providerId)
-    ? t("project.composer.contextUsage.cacheExpiredSwitchedAllowance")
-    : t("project.composer.contextUsage.cacheExpiredSwitchedCost");
+  const cause = cacheExpiry.value === "level" ? "Level" : "Switched";
+  const cost =
+    providerId && isOctavoProvider(providerId) ? "Allowance" : "Cost";
+  return t(`project.composer.contextUsage.cacheExpired${cause}${cost}`);
 });
 
 /** Integer percentage shown next to the ring; ? while unknown. */

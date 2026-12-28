@@ -24,6 +24,7 @@ import {
   type PineImageModelSelection,
   type PineVideoModelSelection,
   type PineModelCatalog,
+  type PineModelDescriptor,
   type PineProviderAuthEvent,
   type PineThinkingLevel,
   rememberedThinkingLevel,
@@ -697,6 +698,7 @@ export class PineModelService {
           model,
           providers,
           customModelsFile,
+          () => runtime.isUsingOAuth(model.provider),
         );
         return this.isPiProvider(agentDir, model.provider)
           ? { ...descriptor, source: "pi" as const }
@@ -1420,6 +1422,7 @@ export class PineModelService {
     model: Model<Api>,
     providers: PineModelCatalog["providers"],
     customModelsFile: Awaited<ReturnType<typeof readCustomModelsFile>>,
+    usesOAuth: () => boolean,
   ): PineModelCatalog["models"][number] {
     const providerConfig = customModelsFile.providers[model.provider];
     const customModels = providerConfig?.models;
@@ -1434,6 +1437,7 @@ export class PineModelService {
       );
     const { tier, recommendedFor, specialized, notices, isTest } =
       model as Partial<OctavoAccountModel>;
+    const keptAcross = cacheKeptAcrossLevels(model, usesOAuth);
     return {
       api: model.api,
       contextWindow: model.contextWindow,
@@ -1447,6 +1451,7 @@ export class PineModelService {
         model.provider,
       reasoning: model.reasoning,
       supportedThinkingLevels: getSupportedThinkingLevels(model),
+      ...(keptAcross ? { cacheKeptAcrossLevels: keptAcross } : {}),
       ...(tier ? { tier } : {}),
       ...(isTest ? { isTest } : {}),
       ...(recommendedFor?.length ? { recommendedFor } : {}),
@@ -1490,6 +1495,32 @@ export class PineModelService {
       this.pendingAuthPrompts.delete(promptId);
       pending.reject(new Error(message));
     }
+  }
+}
+
+/**
+ * Pi changes the level of these models by adding to the conversation, which
+ * leaves what is cached as it is. Everything else gets the level as a parameter
+ * of the request, which providers may put ahead of the conversation.
+ */
+export function cacheKeptAcrossLevels(
+  model: Model<Api>,
+  usesOAuth: () => boolean,
+): PineModelDescriptor["cacheKeptAcrossLevels"] {
+  const compat = model.compat as
+    { supportsMidConvoEffort?: boolean } | undefined;
+  if (!compat?.supportsMidConvoEffort) return undefined;
+  switch (model.api) {
+    case "anthropic-messages":
+      // Turning thinking off is still a parameter.
+      return "thinking";
+    case "openai-codex-responses":
+      return "all";
+    case "openai-responses":
+      // OpenAI's API refuses the addition with a ChatGPT sign-in.
+      return model.provider === "openai" && usesOAuth() ? undefined : "all";
+    default:
+      return undefined;
   }
 }
 

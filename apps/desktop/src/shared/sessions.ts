@@ -8,7 +8,7 @@ import {
 import type { AutomationRunSession } from "./automation";
 import { parseAttachmentMessage, type PineAttachment } from "./attachments";
 import { parseQuoteMessage, type PineQuote } from "./quotes";
-import type { PineModelSelection } from "./models";
+import type { PineModelSelection, PineThinkingLevel } from "./models";
 import { sessionMutationToolCall } from "./sessionMutators";
 import type { MessageArtifacts } from "./artifacts";
 import type { PineTurnOutline } from "./turnOutline";
@@ -862,6 +862,8 @@ export interface PinePromptCache {
   /** The model that replied, the only one that can use it. */
   providerId: string;
   modelId: string;
+  /** The level it replied at; absent when the reply does not say. */
+  thinkingLevel?: PineThinkingLevel;
   /** When it runs out, in epoch ms; null when that is not known. */
   expiresAt: number | null;
 }

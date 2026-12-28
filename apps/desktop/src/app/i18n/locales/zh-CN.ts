@@ -2090,6 +2090,10 @@ export default {
           "新模型需要先处理整个对话，下一条消息可能更慢，用量消耗也更多。",
         cacheExpiredSwitchedCost:
           "新模型需要先处理整个对话，下一条消息可能更慢，花费也更高。",
+        cacheExpiredLevelAllowance:
+          "推理强度变了，模型可能需要重新处理整个对话，下一条消息可能更慢，用量消耗也更多。",
+        cacheExpiredLevelCost:
+          "推理强度变了，模型可能需要重新处理整个对话，下一条消息可能更慢，花费也更高。",
         unknown: "未知",
         compactNow: "立即压缩上下文",
         compacting: "正在压缩……",

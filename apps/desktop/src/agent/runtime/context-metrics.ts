@@ -52,12 +52,18 @@ export function getPromptCache(
     const entry = branch[index];
     if (entry?.type !== "message" || entry.message.role !== "assistant")
       continue;
-    const { content, model, provider, stopReason, usage } = entry.message;
+    const { content, model, provider, stopReason, thinkingLevel, usage } =
+      entry.message;
     const isStopped = stopReason === "aborted";
     // It may never have reached the model.
     if (stopReason === "error" || (isStopped && content.length === 0)) continue;
     if (!cache) {
-      cache = { providerId: provider, modelId: model, expiresAt: null };
+      cache = {
+        providerId: provider,
+        modelId: model,
+        ...(thinkingLevel ? { thinkingLevel } : {}),
+        expiresAt: null,
+      };
       endedAt = Date.parse(entry.timestamp);
       if (!isOctavoProvider(provider)) return cache;
     }

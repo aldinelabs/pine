@@ -2267,6 +2267,10 @@ export default {
           "Das neue Modell muss zuerst die ganze Unterhaltung verarbeiten. Die nächste Nachricht kann langsamer sein und mehr Kontingent verbrauchen.",
         cacheExpiredSwitchedCost:
           "Das neue Modell muss zuerst die ganze Unterhaltung verarbeiten. Die nächste Nachricht kann langsamer sein und mehr kosten.",
+        cacheExpiredLevelAllowance:
+          "Der Denkaufwand wurde geändert, daher muss das Modell eventuell die ganze Unterhaltung erneut verarbeiten. Die nächste Nachricht kann langsamer sein und mehr Kontingent verbrauchen.",
+        cacheExpiredLevelCost:
+          "Der Denkaufwand wurde geändert, daher muss das Modell eventuell die ganze Unterhaltung erneut verarbeiten. Die nächste Nachricht kann langsamer sein und mehr kosten.",
         unknown: "Unbekannt",
         compactNow: "Kontext jetzt verdichten",
         compacting: "Wird verdichtet…",

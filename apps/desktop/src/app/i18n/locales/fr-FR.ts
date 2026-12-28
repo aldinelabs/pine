@@ -2257,6 +2257,10 @@ export default {
           "Le nouveau modèle doit d’abord traiter toute la conversation. Le prochain message peut être plus lent et consommer davantage de quota.",
         cacheExpiredSwitchedCost:
           "Le nouveau modèle doit d’abord traiter toute la conversation. Le prochain message peut être plus lent et coûter plus cher.",
+        cacheExpiredLevelAllowance:
+          "Le niveau de raisonnement a changé : le modèle devra peut-être retraiter toute la conversation. Le prochain message peut être plus lent et consommer davantage de quota.",
+        cacheExpiredLevelCost:
+          "Le niveau de raisonnement a changé : le modèle devra peut-être retraiter toute la conversation. Le prochain message peut être plus lent et coûter plus cher.",
         unknown: "Inconnu",
         compactNow: "Compacter le contexte maintenant",
         compacting: "Compactage…",

@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
 import { LONG_CONTEXT_TOKENS } from "@/shared/longContext";
+import type { PineThinkingLevel } from "@/shared/models";
 import type { PineContextUsage } from "@/shared/sessions";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useAppearanceStore } from "@/stores/appearance";
@@ -395,10 +396,13 @@ describe("ContextUsageIndicator", () => {
     ) {
       const mounted = await mountWithCost(cost);
       const { store, wrapper } = mounted;
-      const select = async (model: typeof octavo) => {
+      const select = async (
+        model: typeof octavo,
+        thinkingLevel: PineThinkingLevel = "off",
+      ) => {
         useModelsStore().setSessionSelection("session-cost", {
           ...model,
-          thinkingLevel: "off",
+          thinkingLevel,
         });
         await flushPromises();
       };
@@ -496,6 +500,50 @@ describe("ContextUsageIndicator", () => {
       expect(shows()).toBe(true);
       expect(description().text()).toMatch(/^The new model .* allowance\.$/);
       await select(other);
+      expect(shows()).toBe(false);
+      wrapper.unmount();
+    });
+
+    it.each([
+      [undefined, "high", "low", true],
+      [undefined, "high", "high", false],
+      ["all", "high", "off", false],
+      ["thinking", "high", "low", false],
+      ["thinking", "high", "off", true],
+      ["thinking", "off", "high", true],
+    ] as const)(
+      "with a cache kept across %s levels, from %s to %s: %s",
+      async (cacheKeptAcrossLevels, before, after, expected) => {
+        const { description, reply, select, shows, wrapper } =
+          await mountWithCache(null, {
+            reader: other,
+            tokens: LONG_CONTEXT_TOKENS,
+          });
+        useModelsStore().catalog = {
+          providers: [],
+          models: [
+            { id: other.modelId, ...other, cacheKeptAcrossLevels } as never,
+          ],
+        };
+        await reply({ ...other, thinkingLevel: before, expiresAt: null });
+        await select(other, after);
+        expect(shows()).toBe(expected);
+        if (expected)
+          expect(description().text()).toMatch(
+            /^The reasoning effort .* cost more\.$/,
+          );
+        await select(other, before);
+        expect(shows()).toBe(false);
+        wrapper.unmount();
+      },
+    );
+
+    it("stays away for another effort in a short conversation", async () => {
+      const { reply, select, shows, wrapper } = await mountWithCache(null, {
+        tokens: LONG_CONTEXT_TOKENS - 1,
+      });
+      await reply({ ...octavo, thinkingLevel: "high", expiresAt: null });
+      await select(octavo, "low");
       expect(shows()).toBe(false);
       wrapper.unmount();
     });

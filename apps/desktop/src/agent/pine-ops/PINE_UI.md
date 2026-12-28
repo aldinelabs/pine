@@ -1142,12 +1142,19 @@ From top to bottom:
      its cache (it says so with each reply; five minutes when it does not, and
      no badge when it keeps none), and with any model after switching to
      another one in a conversation with a long context (from 131,072 tokens).
+     In such a long conversation it also appears after changing the reasoning
+     effort, except with models known to keep the cache then: newer Claude
+     models (unless thinking is turned on or off) and GPT-6 and later. Through
+     Octavo, and through the OpenAI provider signed in with ChatGPT, it appears
+     for these too.
      It appears by itself when the time runs out, also in a conversation
      opened again later, and goes once a message is sent, or on switching
-     back while the cache still lasts. In the popover a line under each
+     back to the model or effort of the last reply while the cache still
+     lasts. In the popover a line under each
      badge explains it: that DeepSeek charges double at this time of day; that
      the model has to process the whole conversation again after it was idle,
-     or that the new model has to process it first, so the next message can be
+     that the new model has to process it first, or that the model may have
+     to process it again at the new effort, so the next message can be
      slower and use more of the allowance, or cost more. The button opens a
      popover with a Context usage section (a round dial with the share of the
      context window in use, red from 80% or once the cost limit is reached,

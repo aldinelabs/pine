@@ -99,6 +99,11 @@ export interface PineModelDescriptor {
   providerName: string;
   reasoning: boolean;
   supportedThinkingLevels: readonly PineThinkingLevel[];
+  /**
+   * The levels among which a change is known to keep the prompt cache: all, or
+   * all but "off". Absent when a change loses it or nobody can tell.
+   */
+  cacheKeptAcrossLevels?: "all" | "thinking";
   /** The work besides the chat that Octavo recommends the model for. */
   recommendedFor?: readonly string[];
   /** Only for the work it is recommended for: not offered for conversations. */

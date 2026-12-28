@@ -2248,6 +2248,10 @@ export default {
           "El nuevo modelo tiene que procesar primero toda la conversación. El próximo mensaje puede ser más lento y consumir más cuota.",
         cacheExpiredSwitchedCost:
           "El nuevo modelo tiene que procesar primero toda la conversación. El próximo mensaje puede ser más lento y costar más.",
+        cacheExpiredLevelAllowance:
+          "El nivel de razonamiento ha cambiado, así que es posible que el modelo tenga que procesar de nuevo toda la conversación. El próximo mensaje puede ser más lento y consumir más cuota.",
+        cacheExpiredLevelCost:
+          "El nivel de razonamiento ha cambiado, así que es posible que el modelo tenga que procesar de nuevo toda la conversación. El próximo mensaje puede ser más lento y costar más.",
         unknown: "Desconocido",
         compactNow: "Compactar el contexto ahora",
         compacting: "Compactando…",

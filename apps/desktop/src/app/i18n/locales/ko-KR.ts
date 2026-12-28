@@ -2205,6 +2205,10 @@ export default {
           "새 모델이 먼저 대화 전체를 처리해야 합니다. 다음 메시지는 더 느리고 사용량도 늘 수 있습니다.",
         cacheExpiredSwitchedCost:
           "새 모델이 먼저 대화 전체를 처리해야 합니다. 다음 메시지는 더 느리고 비용도 늘 수 있습니다.",
+        cacheExpiredLevelAllowance:
+          "추론 강도가 바뀌어 모델이 대화 전체를 다시 처리해야 할 수 있습니다. 다음 메시지는 더 느리고 사용량도 늘 수 있습니다.",
+        cacheExpiredLevelCost:
+          "추론 강도가 바뀌어 모델이 대화 전체를 다시 처리해야 할 수 있습니다. 다음 메시지는 더 느리고 비용도 늘 수 있습니다.",
         unknown: "알 수 없음",
         compactNow: "지금 컨텍스트 압축",
         compacting: "압축 중…",
