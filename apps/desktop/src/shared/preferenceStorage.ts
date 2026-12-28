@@ -52,6 +52,9 @@ export const YOLO_CONFIRMATION_OFF_PREFERENCE_KEY =
 /** Set once that question has been shown since Pine started. */
 export const YOLO_CONFIRMATION_SHOWN_PREFERENCE_KEY =
   "pine.yolo-confirmation-shown";
+/** Set once the user asked not to be told what switching models costs. */
+export const CACHE_LOSS_CONFIRMATION_OFF_PREFERENCE_KEY =
+  "pine.cache-loss-confirmation-off";
 /** Kept in memory only, for every window until Pine quits. */
 export const LAUNCH_PREFERENCE_KEYS: ReadonlySet<string> = new Set([
   YOLO_CONFIRMATION_SHOWN_PREFERENCE_KEY,
@@ -78,6 +81,7 @@ export const LIVE_PREFERENCE_KEYS: ReadonlySet<string> = new Set([
   OCTAVO_KEY_NOTICE_PREFERENCE_KEY,
   YOLO_CONFIRMATION_OFF_PREFERENCE_KEY,
   YOLO_CONFIRMATION_SHOWN_PREFERENCE_KEY,
+  CACHE_LOSS_CONFIRMATION_OFF_PREFERENCE_KEY,
 ]);
 export const MAX_PREFERENCE_KEY_LENGTH = 256;
 export const MAX_PREFERENCE_VALUE_LENGTH = 1_000_000;

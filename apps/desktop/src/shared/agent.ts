@@ -5,6 +5,7 @@ import type {
   PineApprovalExplanation,
   PineApprovalReasonCode,
   PineApprovalReview,
+  PinePromptCache,
   PineSessionSummary,
   SessionHostOperation,
 } from "./sessions";
@@ -366,6 +367,7 @@ export type PineAgentEvent =
       /** Latest response's estimated output tokens per second, or null when
        * it could not be measured. */
       responseSpeed: number | null;
+      promptCache?: PinePromptCache | null;
     }
   | {
       type: "compaction-start";

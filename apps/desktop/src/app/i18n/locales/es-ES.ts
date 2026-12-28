@@ -2229,6 +2229,14 @@ export default {
         cacheHitRate: "Tasa de aciertos de caché",
         responseSpeed: "Velocidad de respuesta",
         peak: "Punta",
+        peakDescription: "DeepSeek cobra el doble a esta hora del día.",
+        cacheExpired: "Caché caducada",
+        cacheExpiredIdle:
+          "La conversación ha estado inactiva un rato, así que el modelo tiene que volver a procesarla entera. El próximo mensaje puede ser más lento y consumir más cuota.",
+        cacheExpiredSwitchedAllowance:
+          "El nuevo modelo tiene que procesar primero toda la conversación. El próximo mensaje puede ser más lento y consumir más cuota.",
+        cacheExpiredSwitchedCost:
+          "El nuevo modelo tiene que procesar primero toda la conversación. El próximo mensaje puede ser más lento y costar más.",
         unknown: "Desconocido",
         compactNow: "Compactar el contexto ahora",
         compacting: "Compactando…",
