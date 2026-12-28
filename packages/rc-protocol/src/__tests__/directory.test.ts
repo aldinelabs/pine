@@ -32,6 +32,18 @@ const entry = (more: object = {}) => ({
   ...more,
 });
 
+it("comes back after a removal only when told to", async () => {
+  fetch.mockImplementation(() => Promise.resolve(Response.json(entry())));
+  const device = { name: "Mac", kind: "desktop" } as const;
+  await directory.register(identity, "user-1", device);
+  await directory.register(identity, "user-1", device, { rejoin: true });
+  const bodies = fetch.mock.calls.map(
+    ([, init]) => JSON.parse(init!.body as string) as object,
+  );
+  expect(bodies[0]).not.toHaveProperty("rejoin");
+  expect(bodies[1]).toMatchObject({ ...device, rejoin: true });
+});
+
 it("registers with a signature over the exact body", async () => {
   fetch.mockResolvedValue(Response.json(entry()));
   await directory.register(identity, "user-1", {

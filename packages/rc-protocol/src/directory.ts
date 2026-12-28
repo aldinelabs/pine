@@ -117,15 +117,23 @@ export class DeviceDirectory {
     return body.devices.flatMap((device) => readDevice(device) ?? []);
   }
 
-  /** Adds this device to the account, or updates what the account knows. */
+  /**
+   * Adds this device to the account, or updates what the account knows. One
+   * that was removed is refused with the code `device_removed`, unless it may
+   * `rejoin`: only because the person just asked for that on this device.
+   */
   async register(
     identity: Identity,
     sub: string,
     device: Omit<DeviceRegistration, "id">,
+    options: { rejoin?: boolean } = {},
   ): Promise<AccountDevice> {
     const id = toDeviceId(identity.publicKey);
     const registration: DeviceRegistration = { id, ...device };
-    const body = JSON.stringify(registration);
+    const body = JSON.stringify({
+      ...registration,
+      ...(options.rejoin ? { rejoin: true } : {}),
+    });
     const now = (this.options.now ?? Date.now)();
     const saved = readDevice(
       await this.request("PUT", `/api/devices/${id}`, {
