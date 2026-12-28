@@ -2,9 +2,11 @@
 import { isWebClient } from "@/lib/clientRuntime";
 import {
   ChevronRight,
+  CloudOff,
   Folder,
   FolderOpen,
   FolderPlus,
+  GitCompareArrows,
   Pencil,
   Trash2,
 } from "@lucide/vue";
@@ -48,6 +50,7 @@ import {
   ContextMenuContent,
   ContextMenuGroup,
   ContextMenuItem,
+  ContextMenuLabel,
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
@@ -66,6 +69,7 @@ import { useProjectSidebarStore } from "@/stores/projectSidebar";
 import { useProjectStore } from "@/stores/project";
 import { useContentTabsStore } from "@/stores/contentTabs";
 import { useContentTabNavigation } from "@/composables/useContentTabNavigation";
+import { useFileSync } from "@/composables/useFileSync";
 import { useScopedProject } from "@/composables/useScopedProject";
 import { useWorkbenchStore } from "@/stores/workbench";
 import { useProjectFileChanges } from "@/composables/useProjectFileChanges";
@@ -92,6 +96,14 @@ const isCurrentProject = computed(
     activeProject.value !== null &&
     activeProject.value.id === projectStore.currentProjectId,
 );
+const fileSync = useFileSync(() => activeProject.value?.id, isCurrentProject);
+/** A path as sync names it: the folder's id, then the path inside. */
+const syncPath = (node: ProjectTreeNode) =>
+  node.relativePath ? `${node.folderId}/${node.relativePath}` : node.folderId;
+const syncState = (node: ProjectTreeNode) =>
+  node.isPlaceholder || node.isUnavailable
+    ? undefined
+    : fileSync.stateOf(syncPath(node));
 const { onProjectFilesChanged } = useProjectFileChanges();
 const unsubscribeLocalProjectFilesChanged = onProjectFilesChanged(() => {
   void refresh()
@@ -1068,6 +1080,21 @@ onUnmounted(() => {
                   aria-hidden="true"
                 />
                 <span class="truncate">{{ item.value.name }}</span>
+                <!-- Only what differs from the rest is marked. -->
+                <CloudOff
+                  v-if="syncState(item.value) === 'notSynced'"
+                  class="ml-auto size-3.5 shrink-0 text-muted-foreground"
+                  role="img"
+                  data-testid="file-not-synced"
+                  :aria-label="t('sync.files.notSynced')"
+                />
+                <GitCompareArrows
+                  v-else-if="syncState(item.value) === 'conflict'"
+                  class="ml-auto size-3.5 shrink-0 text-amber-600 dark:text-amber-400"
+                  role="img"
+                  data-testid="file-sync-conflict"
+                  :aria-label="t('sync.files.conflict')"
+                />
                 <Badge
                   v-if="item.value.isUnavailable"
                   class="ml-auto"
@@ -1133,6 +1160,24 @@ onUnmounted(() => {
                 ><Pencil />{{ t("project.files.rename") }}</ContextMenuItem
               >
             </ContextMenuGroup>
+            <template v-if="fileSync.isOn.value && !item.value.isRoot">
+              <ContextMenuSeparator />
+              <ContextMenuGroup data-testid="file-sync-menu">
+                <ContextMenuLabel v-if="syncState(item.value)" inset>
+                  {{ t(`sync.files.${syncState(item.value)}`) }}
+                </ContextMenuLabel>
+                <ContextMenuItem
+                  inset
+                  @select="fileSync.choose(syncPath(item.value), 'always')"
+                  >{{ t("sync.files.always") }}</ContextMenuItem
+                >
+                <ContextMenuItem
+                  inset
+                  @select="fileSync.choose(syncPath(item.value), 'never')"
+                  >{{ t("sync.files.never") }}</ContextMenuItem
+                >
+              </ContextMenuGroup>
+            </template>
             <ContextMenuSeparator />
             <ContextMenuItem
               inset

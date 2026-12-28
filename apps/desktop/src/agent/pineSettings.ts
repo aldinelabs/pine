@@ -254,114 +254,110 @@ export async function readPineAgentSettings(
     ) {
       return {};
     }
-    const settings = parsed as Record<string, unknown>;
-    const imageModel = settings.imageModel;
-    const videoModel = settings.videoModel;
-    const defaultSessionModel = settings.defaultSessionModel;
-    const networkProxy = readNetworkProxySettings(settings.networkProxy);
-    const modelThinkingLevels = readModelThinkingLevels(
-      settings.modelThinkingLevels,
-    );
-    const utilityModel = settings.utilityModel;
-    const approvalModel = settings.approvalModel;
-    const promptRewriteModel = settings.promptRewriteModel;
-    const liveTranslationModel = settings.liveTranslationModel;
-    const userProfile = migrateUserProfile(settings.userProfile);
-    const contextCompactionStrategy = settings.contextCompactionStrategy;
-    const contextCompactionRoute = settings.contextCompactionRoute;
-    const toolGroups = readToolGroups(settings);
-    const webServer = readWebServerSettings(settings.webServer);
-    return {
-      ...(webServer ? { webServer } : {}),
-      ...(isPineAutoApprovalSettings(settings.autoApproval)
-        ? {
-            autoApproval: normalizeAutoApprovalSettings(settings.autoApproval),
-          }
-        : {}),
-      ...(typeof settings.diagnosticLoggingEnabled === "boolean"
-        ? { diagnosticLoggingEnabled: settings.diagnosticLoggingEnabled }
-        : {}),
-      ...(isPineCompletionSignalMode(settings.completionSignalMode)
-        ? { completionSignalMode: settings.completionSignalMode }
-        : // Before the sound existed this was an on/off switch for notifications.
-          typeof settings.completionSignalEnabled === "boolean"
-          ? {
-              completionSignalMode: settings.completionSignalEnabled
-                ? "notification"
-                : "off",
-            }
-          : {}),
-      ...(typeof settings.attentionNotificationsEnabled === "boolean"
-        ? {
-            attentionNotificationsEnabled:
-              settings.attentionNotificationsEnabled,
-          }
-        : {}),
-      ...(networkProxy ? { networkProxy } : {}),
-      ...(typeof settings.connectionReportsEnabled === "boolean"
-        ? { connectionReportsEnabled: settings.connectionReportsEnabled }
-        : {}),
-      ...(typeof settings.quickComposerEnabled === "boolean"
-        ? { quickComposerEnabled: settings.quickComposerEnabled }
-        : {}),
-      ...Object.fromEntries(
-        DESKTOP_SWITCHES.filter(
-          (name) => typeof settings[name] === "boolean",
-        ).map((name) => [name, settings[name]]),
-      ),
-      ...(typeof settings.runInBackground === "boolean"
-        ? { runInBackground: settings.runInBackground }
-        : {}),
-      ...(typeof settings.remoteKeepAwake === "boolean"
-        ? { remoteKeepAwake: settings.remoteKeepAwake }
-        : {}),
-      ...(typeof settings.approximateLocationEnabled === "boolean"
-        ? { approximateLocationEnabled: settings.approximateLocationEnabled }
-        : {}),
-      ...(typeof settings.memoryEnabled === "boolean"
-        ? { memoryEnabled: settings.memoryEnabled }
-        : {}),
-      ...(toolGroups ? { toolGroups } : {}),
-      ...(isPineContextCompactionStrategy(contextCompactionStrategy)
-        ? { contextCompactionStrategy }
-        : {}),
-      ...(isPineContextCompactionRoute(contextCompactionRoute)
-        ? { contextCompactionRoute }
-        : {}),
-      ...(isModelSelection(imageModel) ? { imageModel } : {}),
-      ...(isModelSelection(videoModel) ? { videoModel } : {}),
-      ...(isModelSelection(defaultSessionModel) ? { defaultSessionModel } : {}),
-      ...(modelThinkingLevels ? { modelThinkingLevels } : {}),
-      ...(isModelSelection(utilityModel) ? { utilityModel } : {}),
-      ...(isModelSelection(approvalModel) ? { approvalModel } : {}),
-      ...(isModelSelection(promptRewriteModel) ? { promptRewriteModel } : {}),
-      ...(isModelSelection(liveTranslationModel)
-        ? { liveTranslationModel }
-        : {}),
-      ...(settings.octavoSetupMoved === true ? { octavoSetupMoved: true } : {}),
-      ...(isPineUserProfile(userProfile) ? { userProfile } : {}),
-      ...(isPiProvidersSetting(settings.piProviders)
-        ? {
-            piProviders: {
-              enabled: settings.piProviders.enabled,
-              ...(settings.piProviders.agentDir
-                ? { agentDir: settings.piProviders.agentDir }
-                : {}),
-            },
-          }
-        : {}),
-    };
-  } catch (error) {
-    if (
-      typeof error === "object" &&
-      error !== null &&
-      "code" in error &&
-      error.code === "ENOENT"
-    ) {
-      return {};
-    }
+    return parsePineAgentSettings(parsed as Record<string, unknown>);
+  } catch {
+    // Missing or damaged, so everything is at its default.
     return {};
   }
+}
+
+/** What the settings hold, without anything Pine does not understand. */
+export function parsePineAgentSettings(
+  settings: Record<string, unknown>,
+): PineAgentSettings {
+  const imageModel = settings.imageModel;
+  const videoModel = settings.videoModel;
+  const defaultSessionModel = settings.defaultSessionModel;
+  const networkProxy = readNetworkProxySettings(settings.networkProxy);
+  const modelThinkingLevels = readModelThinkingLevels(
+    settings.modelThinkingLevels,
+  );
+  const utilityModel = settings.utilityModel;
+  const approvalModel = settings.approvalModel;
+  const promptRewriteModel = settings.promptRewriteModel;
+  const liveTranslationModel = settings.liveTranslationModel;
+  const userProfile = migrateUserProfile(settings.userProfile);
+  const contextCompactionStrategy = settings.contextCompactionStrategy;
+  const contextCompactionRoute = settings.contextCompactionRoute;
+  const toolGroups = readToolGroups(settings);
+  const webServer = readWebServerSettings(settings.webServer);
+  return {
+    ...(webServer ? { webServer } : {}),
+    ...(isPineAutoApprovalSettings(settings.autoApproval)
+      ? {
+          autoApproval: normalizeAutoApprovalSettings(settings.autoApproval),
+        }
+      : {}),
+    ...(typeof settings.diagnosticLoggingEnabled === "boolean"
+      ? { diagnosticLoggingEnabled: settings.diagnosticLoggingEnabled }
+      : {}),
+    ...(isPineCompletionSignalMode(settings.completionSignalMode)
+      ? { completionSignalMode: settings.completionSignalMode }
+      : // Before the sound existed this was an on/off switch for notifications.
+        typeof settings.completionSignalEnabled === "boolean"
+        ? {
+            completionSignalMode: settings.completionSignalEnabled
+              ? "notification"
+              : "off",
+          }
+        : {}),
+    ...(typeof settings.attentionNotificationsEnabled === "boolean"
+      ? {
+          attentionNotificationsEnabled: settings.attentionNotificationsEnabled,
+        }
+      : {}),
+    ...(networkProxy ? { networkProxy } : {}),
+    ...(typeof settings.connectionReportsEnabled === "boolean"
+      ? { connectionReportsEnabled: settings.connectionReportsEnabled }
+      : {}),
+    ...(typeof settings.quickComposerEnabled === "boolean"
+      ? { quickComposerEnabled: settings.quickComposerEnabled }
+      : {}),
+    ...Object.fromEntries(
+      DESKTOP_SWITCHES.filter(
+        (name) => typeof settings[name] === "boolean",
+      ).map((name) => [name, settings[name]]),
+    ),
+    ...(typeof settings.runInBackground === "boolean"
+      ? { runInBackground: settings.runInBackground }
+      : {}),
+    ...(typeof settings.remoteKeepAwake === "boolean"
+      ? { remoteKeepAwake: settings.remoteKeepAwake }
+      : {}),
+    ...(typeof settings.approximateLocationEnabled === "boolean"
+      ? { approximateLocationEnabled: settings.approximateLocationEnabled }
+      : {}),
+    ...(typeof settings.memoryEnabled === "boolean"
+      ? { memoryEnabled: settings.memoryEnabled }
+      : {}),
+    ...(toolGroups ? { toolGroups } : {}),
+    ...(isPineContextCompactionStrategy(contextCompactionStrategy)
+      ? { contextCompactionStrategy }
+      : {}),
+    ...(isPineContextCompactionRoute(contextCompactionRoute)
+      ? { contextCompactionRoute }
+      : {}),
+    ...(isModelSelection(imageModel) ? { imageModel } : {}),
+    ...(isModelSelection(videoModel) ? { videoModel } : {}),
+    ...(isModelSelection(defaultSessionModel) ? { defaultSessionModel } : {}),
+    ...(modelThinkingLevels ? { modelThinkingLevels } : {}),
+    ...(isModelSelection(utilityModel) ? { utilityModel } : {}),
+    ...(isModelSelection(approvalModel) ? { approvalModel } : {}),
+    ...(isModelSelection(promptRewriteModel) ? { promptRewriteModel } : {}),
+    ...(isModelSelection(liveTranslationModel) ? { liveTranslationModel } : {}),
+    ...(settings.octavoSetupMoved === true ? { octavoSetupMoved: true } : {}),
+    ...(isPineUserProfile(userProfile) ? { userProfile } : {}),
+    ...(isPiProvidersSetting(settings.piProviders)
+      ? {
+          piProviders: {
+            enabled: settings.piProviders.enabled,
+            ...(settings.piProviders.agentDir
+              ? { agentDir: settings.piProviders.agentDir }
+              : {}),
+          },
+        }
+      : {}),
+  };
 }
 
 /** Saves the default model for new sessions; `undefined` clears it. */
@@ -673,6 +669,22 @@ export async function writeOctavoSetupMove(
   > = {},
 ): Promise<void> {
   await writePineAgentSettings(agentDir, { ...picks, octavoSetupMoved: true });
+}
+
+/** Saves settings that came from another device; undefined clears one. */
+export async function writeSyncedAgentSettings(
+  agentDir: string,
+  update: (current: PineAgentSettings) => Partial<PineAgentSettings>,
+): Promise<void> {
+  await updatePineAgentSettingsFile(agentDir, (current) => {
+    const patch = update(parsePineAgentSettings(current));
+    const next: Record<string, unknown> = { ...current, ...patch };
+    for (const [key, value] of Object.entries(patch))
+      if (value === undefined) delete next[key];
+    // Folded into `toolGroups`, which reading would let it override.
+    if (patch.toolGroups) delete next.computerUseEnabled;
+    return next;
+  });
 }
 
 async function writePineAgentSettings(

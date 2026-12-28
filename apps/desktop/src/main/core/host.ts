@@ -1,5 +1,6 @@
 import type { PineAgentEvent } from "../../shared/agent";
 import type { PineNetworkProxySettings } from "../../shared/networkProxy";
+import type { AccountSyncStatus } from "../../shared/accountSync";
 import type { AldineAccountStatus } from "../../shared/aldineAccount";
 import type { PineLibraryChange } from "../../shared/projects";
 import type { AccountDevice } from "@pine/account-sync";
@@ -26,6 +27,7 @@ import type {
 } from "../automation/service";
 import type { ProjectFileNativeActions } from "../projectFileOperations";
 import type { WeChatHostPorts } from "../wechat/ports";
+import type { SyncedPreferences } from "../sync/settingsSource";
 import type { CredentialStorage } from "../webCredentials";
 
 /**
@@ -103,6 +105,15 @@ export interface PineHost {
   deviceLinkRequestsChanged?(requests: DeviceLinkRequest[]): void;
   /** What this Pine runs on, for the account's devices; a desktop if left out. */
   deviceKind?: AccountDevice["kind"];
+  /** Something about the account's sync changed. */
+  accountSyncChanged?(status: AccountSyncStatus): void;
+  /** Settings from another device of the account were applied here. */
+  syncedSettingsApplied?(ids: string[]): void;
+  /** The interface preferences, which follow the account; a server has none. */
+  preferences?: SyncedPreferences & {
+    /** Reports every change the person makes. Returns the unsubscribe. */
+    onChange(listener: () => void): () => void;
+  };
   /** Remote Control's pairing, devices or connections changed. */
   remoteControlChanged?(status: RemoteStatus): void;
   /** Sleep, lock and idle signals; automations' system triggers need them. */

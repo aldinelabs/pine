@@ -13,6 +13,7 @@ import {
   ChevronLeftIcon,
   BotIcon,
   FolderKanbanIcon,
+  CloudIcon,
   InfoIcon,
   MonitorSmartphoneIcon,
   SettingsIcon,
@@ -75,6 +76,7 @@ import NetworkProxySettings from "./NetworkProxySettings.vue";
 import SettingsLink from "./SettingsLink.vue";
 import ToolGroupSettings from "./ToolGroupSettings.vue";
 import OctavoSettings from "./OctavoSettings.vue";
+import SyncSettings from "@/components/sync/SyncSettings.vue";
 import PiProvidersSettings from "./PiProvidersSettings.vue";
 import AboutSettings from "./about/AboutSettings.vue";
 import ProjectManagementSettings from "./ProjectManagementSettings.vue";
@@ -134,6 +136,7 @@ import { useCurrencyStore } from "@/stores/currency";
 import { canDictateIn } from "@/shared/dictation";
 import { useDictationStore } from "@/stores/dictation";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
+import { useAccountSyncStore } from "@/stores/accountSync";
 import { useOctavoOfferStore } from "@/stores/octavoOffer";
 import { useOnboardingStore } from "@/stores/onboarding";
 import type {
@@ -202,7 +205,9 @@ const firstUseHints = useFirstUseHintsStore();
 const onboarding = useOnboardingStore();
 const modelsStore = useModelsStore();
 const accountStore = useAldineAccountStore();
+const syncStore = useAccountSyncStore();
 onMounted(() => void accountStore.connect());
+onMounted(() => void syncStore.connect());
 const userProfileStore = useUserProfileStore();
 const currencyStore = useCurrencyStore();
 void currencyStore.load();
@@ -386,6 +391,24 @@ watch(hasOctavo, (shown) => {
     activeSection.value = "general";
 });
 
+watch(
+  () => syncStore.isAvailable,
+  (shown) => {
+    if (!shown && activeSection.value === "sync")
+      activeSection.value = "general";
+  },
+);
+/** Settings from another device: show those, and not what was read before. */
+watch(
+  () => syncStore.appliedRevision,
+  () => {
+    if (!isOpen.value) return;
+    void loadUserProfile();
+    void loadContextCompactionStrategy();
+    void loadContextCompactionRoute();
+  },
+);
+
 /** Aldine's logo, in the text colour like the other icons. */
 const AldineIcon = () => h(ProviderIcon, { providerId: "octavo", mono: true });
 
@@ -431,6 +454,15 @@ const sections = computed<
     id: "projects",
     label: t("preferences.sections.projects"),
   },
+  ...(syncStore.isAvailable
+    ? [
+        {
+          icon: CloudIcon,
+          id: "sync" as const,
+          label: t("preferences.sections.sync"),
+        },
+      ]
+    : []),
   // Only the desktop window can host browser access.
   ...(supportsRemoteControl
     ? [
@@ -1235,30 +1267,33 @@ const hasDictation = computed(
   () => dictationStore.available && canDictateIn(locale.value),
 );
 /** What this platform or window does not offer: not in the search or menu. */
-const unavailableSettings = computed(
-  () =>
-    new Set(
-      Object.entries({
-        "preferences.swipeGestures": !isPhone.value,
-        "preferences.quickComposer": isDesktop,
-        "preferences.quickComposerCapture.title": hasQuickComposerCapture,
-        "preferences.dictationDevice.title": hasDictation.value,
-        "preferences.runInBackground": supportsRunInBackground.value,
-        "preferences.startupAnimation":
-          appearanceStore.supportsStartupAnimation,
-        "preferences.keepAwakeWhileWorking.title": hasDesktopSwitches,
-        "preferences.sidebarVibrancy": supportsSidebarVibrancy.value,
-        "preferences.connectionReports.title": accountStore.isAvailable,
-        "preferences.piProviders.title": hasPiProviders,
-        "preferences.piProviders.group": hasPiProviders,
-        "preferences.remoteKeepAwake.title": hasRemoteKeepAwake,
-        "preferences.relayRemote.title": hasRelayRemote,
-        "preferences.wechatRemote.title": hasWeChatRemote,
-      })
-        .filter(([, available]) => !available)
-        .map(([title]) => title),
-    ),
-);
+const unavailableSettings = computed(() => {
+  // Signed out, its page only offers to sign in.
+  const hasSync = syncStore.isAvailable && accountStore.isSignedIn;
+  return new Set(
+    Object.entries({
+      "preferences.swipeGestures": !isPhone.value,
+      "preferences.quickComposer": isDesktop,
+      "preferences.quickComposerCapture.title": hasQuickComposerCapture,
+      "preferences.dictationDevice.title": hasDictation.value,
+      "preferences.runInBackground": supportsRunInBackground.value,
+      "preferences.startupAnimation": appearanceStore.supportsStartupAnimation,
+      "preferences.keepAwakeWhileWorking.title": hasDesktopSwitches,
+      "preferences.sidebarVibrancy": supportsSidebarVibrancy.value,
+      "preferences.connectionReports.title": accountStore.isAvailable,
+      "preferences.sync.settings": hasSync,
+      "preferences.sync.cloud": hasSync,
+      "preferences.sync.private": hasSync,
+      "preferences.piProviders.title": hasPiProviders,
+      "preferences.piProviders.group": hasPiProviders,
+      "preferences.remoteKeepAwake.title": hasRemoteKeepAwake,
+      "preferences.relayRemote.title": hasRelayRemote,
+      "preferences.wechatRemote.title": hasWeChatRemote,
+    })
+      .filter(([, available]) => !available)
+      .map(([title]) => title),
+  );
+});
 /** What Octavo's section shows for the account and an old key. */
 const octavoOutline = computed(() => [
   ...(accountStore.isAvailable ? ["preferences.aldineAccount.name"] : []),
@@ -2876,7 +2911,10 @@ defineExpose({ open, sections });
                       "
                     />
                   </Field>
-                  <MemoryEnabledSetting @manage-memory="openMemoryManager" />
+                  <MemoryEnabledSetting
+                    :key="`memory-${syncStore.appliedRevision}`"
+                    @manage-memory="openMemoryManager"
+                  />
                   <Field orientation="horizontal">
                     <div class="flex min-w-0 flex-1 flex-col gap-1">
                       <FieldTitle id="pine-approximate-location-setting">
@@ -2989,7 +3027,9 @@ defineExpose({ open, sections });
                   {{ t("preferences.toolGroups.description") }}
                 </FieldDescription>
                 <FieldGroup>
-                  <ToolGroupSettings>
+                  <ToolGroupSettings
+                    :key="`tools-${syncStore.appliedRevision}`"
+                  >
                     <template #media-description>
                       <I18nT
                         keypath="preferences.toolGroups.media.description"
@@ -3043,6 +3083,12 @@ defineExpose({ open, sections });
             v-bind="sectionProps('projects')"
           >
             <ProjectManagementSettings />
+          </SettingsSection>
+          <SettingsSection
+            v-if="isInPage('sync')"
+            v-bind="sectionProps('sync')"
+          >
+            <SyncSettings />
           </SettingsSection>
           <SettingsSection
             v-if="isInPage('remote')"

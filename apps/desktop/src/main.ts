@@ -1,3 +1,7 @@
+import {
+  ACCOUNT_SYNC_CHANGED_CHANNEL,
+  SYNCED_SETTINGS_APPLIED_CHANNEL,
+} from "./shared/accountSyncApi";
 import { ALDINE_ACCOUNT_CHANGED_CHANNEL } from "./shared/aldineAccount";
 import { DEVICE_LINK_REQUESTS_CHANGED_CHANNEL } from "./shared/deviceLinks";
 import {
@@ -614,6 +618,32 @@ function desktopHost(dataDirectory: string): PineHost {
       if (isNew && !appWindows().some((window) => window.isFocused()))
         openPine();
     },
+    accountSyncChanged: (status) => {
+      for (const window of appWindows())
+        if (!window.isDestroyed())
+          window.webContents.send(ACCOUNT_SYNC_CHANGED_CHANNEL, status);
+    },
+    syncedSettingsApplied: (ids) => {
+      for (const window of appWindows())
+        if (!window.isDestroyed())
+          window.webContents.send(SYNCED_SETTINGS_APPLIED_CHANNEL, ids);
+    },
+    preferences: {
+      get: (key) => preferences().get(key),
+      set: (key, value) => {
+        const isChanged =
+          value === null
+            ? preferences().remove(key)
+            : preferences().set(key, value);
+        // No window sent it, so all of them are told.
+        if (isChanged)
+          notifyPreferenceChange(preferenceTargets(), NO_SENDER, key, value);
+      },
+      onChange: (listener) => {
+        preferenceListeners.add(listener);
+        return () => preferenceListeners.delete(listener);
+      },
+    },
     libraryChanged: (change, sourceClientId) => {
       for (const window of appWindows())
         if (!window.isDestroyed() && window.webContents.id !== sourceClientId)
@@ -827,25 +857,26 @@ ipcMain.on(PREFERENCES_ADOPT_WEB_STORAGE_CHANNEL, (event) => {
   // preferences were ever kept there.
   event.returnValue = currentUserId === PRIMARY_USER_ID;
 });
+/** Told when the person changes a preference in any window. */
+const preferenceListeners = new Set<() => void>();
+const NO_SENDER = -1;
+function preferenceChanged(
+  senderId: number,
+  key: string,
+  value: string | null,
+): void {
+  notifyPreferenceChange(preferenceTargets(), senderId, key, value);
+  for (const listener of preferenceListeners) listener();
+}
 const preferenceTargets = () =>
   BrowserWindow.getAllWindows().map((window) => window.webContents);
 ipcMain.on(PREFERENCES_SET_CHANNEL, (event, key: unknown, value: unknown) => {
   if (preferences().set(key, value))
-    notifyPreferenceChange(
-      preferenceTargets(),
-      event.sender.id,
-      key as string,
-      value as string,
-    );
+    preferenceChanged(event.sender.id, key as string, value as string);
 });
 ipcMain.on(PREFERENCES_REMOVE_CHANNEL, (event, key: unknown) => {
   if (preferences().remove(key))
-    notifyPreferenceChange(
-      preferenceTargets(),
-      event.sender.id,
-      key as string,
-      null,
-    );
+    preferenceChanged(event.sender.id, key as string, null);
 });
 
 async function usersState(): Promise<PineUsersState> {

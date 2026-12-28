@@ -82,6 +82,8 @@ import { OctavoContentService } from "../octavoContent";
 import { RETIRED_OCTAVO_PROVIDER_ID } from "../../shared/octavo";
 import { octavoPlanFacts } from "../../shared/octavoContent";
 import { ALDINE_ACCOUNT_CHANGED_CHANNEL } from "../../shared/aldineAccount";
+import { createPineSync } from "../sync/pineSync";
+import type { AccountSync } from "../sync/accountSync";
 import { WebAccessStore } from "../webAccess";
 import { WebApplication } from "../webApplication";
 import { DeviceDirectory } from "@pine/rc-protocol";
@@ -195,6 +197,8 @@ export class PineCore {
   readonly assistant: AssistantService;
   /** Undefined while Pine knows no account service; see `aldineAccountConfig`. */
   readonly account: AldineAccount | undefined;
+  /** Undefined where no sync service is set up; see `createSyncParts`. */
+  accountSync: AccountSync | undefined;
   /** Comes with `account`. */
   readonly octavoContent: OctavoContentService | undefined;
   readonly presentedFiles = new PresentedFileRegistry();
@@ -284,6 +288,13 @@ export class PineCore {
       );
       await core.account.load();
       await core.followAccount(core.account.isSignedIn, true);
+      core.accountSync = await createPineSync(core, core.account, remoteStore);
+      // Whatever sync meets, Pine opens without it.
+      void core.accountSync
+        ?.start()
+        .catch((error: unknown) =>
+          console.error("Account sync failed to start.", error),
+        );
     }
     // Remote Control is optional; a failure to start it must not stop Pine.
     void core.remote.start().catch(() => undefined);
@@ -392,6 +403,7 @@ export class PineCore {
         onSignedInChange: (signedIn) => {
           this.remote.accountChanged();
           this.deviceLinks?.accountChanged();
+          void this.accountSync?.accountChanged();
           return this.followAccount(signedIn);
         },
         onSigningOut: () => this.accountDevices?.leave() ?? Promise.resolve(),
@@ -829,7 +841,10 @@ export class PineCore {
   ): void {
     this.host.libraryChanged(change, sourceClientId);
     this.web.libraryChanged(change);
-    if (change === "projects") void this.automations.projectsChanged();
+    if (change === "projects") {
+      void this.automations.projectsChanged();
+      void this.accountSync?.projectsChanged();
+    }
   }
 
   /** Closes the tabs of deleted sessions in every interface. */
@@ -1067,6 +1082,7 @@ export class PineCore {
       settledWithin(remaining, [
         this.stopWeb(),
         this.account?.settled() ?? Promise.resolve(),
+        this.accountSync?.stop() ?? Promise.resolve(),
       ]),
     ]);
   }
@@ -1080,6 +1096,7 @@ export class PineCore {
     this.remote.dispose();
     this.tellWeChat((wechat) => wechat.dispose());
     void this.automations.stop();
+    void this.accountSync?.stop();
     void this.stopWeb();
     this.projectFileWatchers?.dispose();
     this.filePreviewWatchers.dispose();

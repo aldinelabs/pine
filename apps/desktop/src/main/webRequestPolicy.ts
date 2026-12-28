@@ -21,6 +21,7 @@ import * as background from "../shared/backgroundTasks";
 import * as attachments from "../shared/attachments";
 import * as sideChats from "../shared/sideChats";
 import * as assistant from "../shared/assistant";
+import * as sync from "../shared/accountSyncApi";
 import { GET_EXCHANGE_RATES_CHANNEL } from "../shared/currency";
 import { GET_USAGE_REPORT_CHANNEL } from "../shared/usage";
 import {
@@ -141,6 +142,21 @@ export function createWebChannels(
   return new Map<string, WebChannel>([
     [GET_APP_VERSION_CHANNEL, query("none")],
     [GET_EXCHANGE_RATES_CHANNEL, query("none")],
+    // The account key and who may open it are for the computer itself.
+    [sync.GET_ACCOUNT_SYNC_CHANNEL, query("none")],
+    [sync.REFRESH_ACCOUNT_SYNC_CHANNEL, query("none")],
+    [sync.LIST_CLOUD_WORKSPACES_CHANNEL, query("none")],
+    [sync.PREVIEW_WORKSPACE_SYNC_CHANNEL, query("none")],
+    [sync.GET_WORKSPACE_SYNC_FILES_CHANNEL, query("none")],
+    [sync.SET_SETTINGS_SYNC_CHANNEL, command("none")],
+    [sync.START_WORKSPACE_SYNC_CHANNEL, command("none")],
+    [sync.STOP_WORKSPACE_SYNC_CHANNEL, command("none")],
+    [sync.ADD_CLOUD_WORKSPACE_CHANNEL, command("none")],
+    [sync.DELETE_CLOUD_WORKSPACE_CHANNEL, command("none")],
+    [sync.CHOOSE_WORKSPACE_SYNC_CHANNEL, command("none")],
+    [sync.RESOLVE_SYNC_CONFLICT_CHANNEL, command("none")],
+    [sync.CONFIRM_SYNC_DELETIONS_CHANNEL, command("none")],
+    [sync.MERGE_SYNC_CONFLICT_CHANNEL, command("project")],
     [GET_USAGE_REPORT_CHANNEL, query("none")],
     [GET_USER_PROFILE_CHANNEL, query("none")],
     [SET_USER_PROFILE_CHANNEL, command("none")],

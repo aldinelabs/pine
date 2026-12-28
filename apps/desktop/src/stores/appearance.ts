@@ -8,6 +8,7 @@ import {
   SHOW_COST_PREFERENCE_KEY,
   STARTUP_ANIMATION_PREFERENCE_KEY,
   SWIPE_GESTURES_PREFERENCE_KEY,
+  SYNCED_UI_PREFERENCE_KEYS,
   TRANSCRIPT_MODE_PREFERENCE_KEY,
 } from "@/shared/preferenceStorage";
 import { defineStore } from "pinia";
@@ -30,12 +31,14 @@ import {
 import { canFadeWindows } from "@/shared/startupAnimation";
 import { useUserProfileStore } from "@/stores/userProfile";
 
-export const THEME_PREFERENCE_STORAGE_KEY = "pine.theme-preference";
-export const PINE_COLOR_THEME_STORAGE_KEY = "pine.color-theme";
+export const THEME_PREFERENCE_STORAGE_KEY = SYNCED_UI_PREFERENCE_KEYS.theme;
+export const PINE_COLOR_THEME_STORAGE_KEY =
+  SYNCED_UI_PREFERENCE_KEYS.colorTheme;
 /** Set once the stored olive theme has been moved to neutral. */
 export const PINE_COLOR_THEME_MIGRATED_STORAGE_KEY =
   "pine.color-theme-neutral-migrated";
-export const SIDEBAR_VIBRANCY_STORAGE_KEY = "pine.sidebar-vibrancy";
+export const SIDEBAR_VIBRANCY_STORAGE_KEY =
+  SYNCED_UI_PREFERENCE_KEYS.sidebarVibrancy;
 /** Set once the 0.13.0 migration has turned native sidebar on for everyone. */
 export const SIDEBAR_VIBRANCY_MIGRATED_STORAGE_KEY =
   "pine.sidebar-vibrancy-migrated-0.13";
@@ -44,7 +47,8 @@ export const READING_FONT_STORAGE_KEY = "pine.reading-font";
 export const READING_FONT_CLASS = "reading-font";
 /** Before 0.14.1 the reading font was a serif option kept under this key. */
 const LEGACY_TRANSCRIPT_SERIF_STORAGE_KEY = "pine.transcript-serif";
-export const INVERT_DOCUMENTS_STORAGE_KEY = "pine.invert-documents";
+export const INVERT_DOCUMENTS_STORAGE_KEY =
+  SYNCED_UI_PREFERENCE_KEYS.invertDocuments;
 /** The light round the composer while the agent works. */
 export const COMPOSER_GLOW_STORAGE_KEY = COMPOSER_GLOW_PREFERENCE_KEY;
 export const STARTUP_ANIMATION_STORAGE_KEY = STARTUP_ANIMATION_PREFERENCE_KEY;
@@ -355,6 +359,18 @@ export const useAppearanceStore = defineStore("appearance", () => {
     applyFontSize(fontSize.value);
     followMonetMode();
     // Follows a change made in another window (or browser tab) right away.
+    subscribePreference(THEME_PREFERENCE_STORAGE_KEY, (value) => {
+      themePreference.value = isThemePreference(value) ? value : "system";
+      applyColorScheme();
+    });
+    subscribePreference(PINE_COLOR_THEME_STORAGE_KEY, (value) => {
+      pineColorTheme.value = isProjectColorTheme(value)
+        ? value
+        : DEFAULT_PINE_COLOR_THEME;
+    });
+    subscribePreference(INVERT_DOCUMENTS_STORAGE_KEY, (value) => {
+      invertDocuments.value = value !== "false";
+    });
     subscribePreference(COMPOSER_GLOW_STORAGE_KEY, (value) => {
       composerGlow.value = value !== "false";
     });
@@ -387,6 +403,10 @@ export const useAppearanceStore = defineStore("appearance", () => {
       migrateSidebarVibrancyOnce();
       sidebarVibrancy.value = readStoredSidebarVibrancy();
       applySidebarVibrancy();
+      subscribePreference(SIDEBAR_VIBRANCY_STORAGE_KEY, (value) => {
+        sidebarVibrancy.value = value !== "false";
+        applySidebarVibrancy();
+      });
     }
   }
 
