@@ -4030,6 +4030,71 @@ export default {
       defaultModel: "Ihr Standardmodell",
     },
   },
+  onboarding: {
+    steps: {
+      model: "Modell",
+      work: "Arbeitsweise",
+      start: "Loslegen",
+    },
+    skip: "Überspringen",
+    model: {
+      title: "Modell verbinden",
+      description:
+        "Pine arbeitet mit den KI-Modellen Ihrer Wahl. Nehmen Sie den Weg, der Ihnen passt; den anderen können Sie jederzeit hinzufügen.",
+      accountTitle: "Aldine Account",
+      accountDescription:
+        "Melden Sie sich an, um die Modelle und die Websuche von Octavo ohne Schlüssel zu nutzen.",
+      signedInAs: "Angemeldet als {name}. Die Modelle von Octavo sind bereit.",
+      modelsPending:
+        "Sie sind angemeldet. Die Modelle von Octavo sind noch nicht angekommen.",
+      loadModels: "Modelle laden",
+      ownTitle: "Eigenes Abo oder eigener API-Schlüssel",
+      ownDescription:
+        "Melden Sie sich mit einem vorhandenen Abo an, etwa ChatGPT, oder geben Sie den API-Schlüssel eines Modellanbieters ein.",
+      connectedTo: "Verbunden mit {providers}.",
+      ownAction: "Verbinden",
+      noneChosen: "Noch keines ausgewählt",
+    },
+    work: {
+      title: "Arbeitsweise von Pine wählen",
+      description:
+        "Beginnen Sie mit dem, was Ihnen zusagt. Alles lässt sich später ändern.",
+      approvalLabel: "Wann Pine Sie vorher fragt",
+      recommended: "Empfohlen",
+      approvalNote:
+        "Gilt für die Unterhaltung, die Sie jetzt beginnen. Spätere starten mit „Automatisch genehmigen“; unter dem Textfeld können Sie jederzeit wechseln.",
+    },
+    start: {
+      title: "Unterhaltung beginnen",
+      description:
+        "Wählen Sie einen Ausgangspunkt und sagen Sie Pine, was Sie vorhaben.",
+      folderTitle: "In einem Ordner arbeiten",
+      folderDescription:
+        "Pine liest und bearbeitet die Dateien im gewählten Ordner, der zu einem Projekt wird.",
+      folderAction: "Ordner wählen",
+      chatTitle: "Ohne Ordner beginnen",
+      chatDescription:
+        "Stellen Sie gleich eine Frage oder übergeben Sie eine Aufgabe. Einen Ordner können Sie später wählen.",
+      chatAction: "Loslegen",
+    },
+    confirm: {
+      modelTitle: "Modelle prüfen",
+      modelDescription:
+        "Pine ist bereits mit einem Modell verbunden. Behalten Sie es bei oder fügen Sie einen weiteren Weg hinzu.",
+      workTitle: "Arbeitsweise von Pine prüfen",
+      workDescription:
+        "Das ist Ihre aktuelle Auswahl. Sie können sie hier oder später in den Einstellungen ändern.",
+    },
+    hint: {
+      text: "Verbinden Sie ein Modell, um mit Pine zu sprechen.",
+      action: "Modell verbinden",
+    },
+    reopen: {
+      title: "Pine einrichten",
+      description:
+        "Modell verbinden, Arbeitsweise wählen und eine Unterhaltung beginnen.",
+    },
+  },
   help: {
     previous: "Zurück",
     next: "Weiter",

@@ -3752,6 +3752,65 @@ export default {
       defaultModel: "你的預設模型",
     },
   },
+  onboarding: {
+    steps: {
+      model: "模型",
+      work: "工作方式",
+      start: "開始",
+    },
+    skip: "略過",
+    model: {
+      title: "連接模型",
+      description:
+        "Pine 使用你選擇的 AI 模型工作。兩種方式任選其一，另一種隨時可以再新增。",
+      accountTitle: "Aldine 帳戶",
+      accountDescription: "登入後即可使用 Octavo 的模型和網頁搜尋，無需金鑰。",
+      signedInAs: "已登入為 {name}，Octavo 的模型已就緒。",
+      modelsPending: "你已登入，Octavo 的模型還沒有載入完成。",
+      loadModels: "載入模型",
+      ownTitle: "我有自己的訂閱或 API 金鑰",
+      ownDescription:
+        "用已有的訂閱（例如 ChatGPT）登入，或者填寫模型供應商的 API 金鑰。",
+      connectedTo: "已連接 {providers}。",
+      ownAction: "連接",
+      noneChosen: "尚未選擇",
+    },
+    work: {
+      title: "選擇 Pine 的工作方式",
+      description: "先選合適的就好，之後都可以修改。",
+      approvalLabel: "Pine 什麼時候先問你",
+      recommended: "推薦",
+      approvalNote:
+        "適用於現在開始的這個對話。之後的新對話預設使用「自動審批」，你隨時可以在輸入框下方切換。",
+    },
+    start: {
+      title: "開始對話",
+      description: "選好從哪裡開始，然後告訴 Pine 你想做什麼。",
+      folderTitle: "在資料夾中工作",
+      folderDescription:
+        "Pine 會讀取和修改你所選資料夾中的檔案，這個資料夾會成為一個專案。",
+      folderAction: "選擇資料夾",
+      chatTitle: "直接開始對話",
+      chatDescription: "馬上提問或交代任務，之後也可以再選擇資料夾。",
+      chatAction: "開始",
+    },
+    confirm: {
+      modelTitle: "確認你的模型",
+      modelDescription:
+        "Pine 已經連接了模型。可以保持不變，也可以再新增一種方式。",
+      workTitle: "確認 Pine 的工作方式",
+      workDescription:
+        "這是你現在的選擇。可以在這裡修改，也可以之後在設定中修改。",
+    },
+    hint: {
+      text: "連接模型後，就可以開始和 Pine 對話。",
+      action: "連接模型",
+    },
+    reopen: {
+      title: "設定 Pine",
+      description: "連接模型，選擇 Pine 的工作方式，然後開始對話。",
+    },
+  },
   help: {
     previous: "上一步",
     next: "下一步",

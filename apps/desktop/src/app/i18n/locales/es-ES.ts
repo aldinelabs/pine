@@ -3999,6 +3999,71 @@ export default {
       defaultModel: "tu modelo predeterminado",
     },
   },
+  onboarding: {
+    steps: {
+      model: "Modelo",
+      work: "Cómo trabaja Pine",
+      start: "Empezar",
+    },
+    skip: "Omitir",
+    model: {
+      title: "Conecta un modelo",
+      description:
+        "Pine trabaja con los modelos de IA que elijas. Usa la opción que prefieras; puedes añadir la otra cuando quieras.",
+      accountTitle: "Aldine Account",
+      accountDescription:
+        "Inicia sesión para usar los modelos y la búsqueda web de Octavo sin clave.",
+      signedInAs:
+        "Has iniciado sesión como {name}. Los modelos de Octavo están listos.",
+      modelsPending:
+        "Has iniciado sesión. Los modelos de Octavo aún no han llegado.",
+      loadModels: "Cargar modelos",
+      ownTitle: "Mi propia suscripción o clave de API",
+      ownDescription:
+        "Inicia sesión con una suscripción que ya tengas, como ChatGPT, o introduce una clave de API de un proveedor de modelos.",
+      connectedTo: "Conectado a {providers}.",
+      ownAction: "Conectar",
+      noneChosen: "Ninguno elegido todavía",
+    },
+    work: {
+      title: "Elige cómo trabaja Pine",
+      description:
+        "Empieza con lo que te encaje. Podrás cambiarlo todo más adelante.",
+      approvalLabel: "Cuándo te pregunta Pine antes",
+      recommended: "Recomendado",
+      approvalNote:
+        "Se aplica a la conversación que empieces ahora. Las siguientes empiezan con «Aprobar automáticamente» y puedes cambiarlo cuando quieras debajo del cuadro de texto.",
+    },
+    start: {
+      title: "Empieza una conversación",
+      description: "Elige por dónde empezar y dile a Pine qué quieres hacer.",
+      folderTitle: "Trabajar en una carpeta",
+      folderDescription:
+        "Pine lee y edita los archivos de la carpeta que elijas, que se convierte en un proyecto.",
+      folderAction: "Elegir carpeta",
+      chatTitle: "Empezar sin carpeta",
+      chatDescription:
+        "Haz una pregunta o encarga una tarea ahora mismo. Puedes elegir una carpeta más adelante.",
+      chatAction: "Empezar",
+    },
+    confirm: {
+      modelTitle: "Revisa tus modelos",
+      modelDescription:
+        "Pine ya está conectado a un modelo. Déjalo como está o añade otra opción.",
+      workTitle: "Revisa cómo trabaja Pine",
+      workDescription:
+        "Estas son tus opciones actuales. Puedes cambiarlas aquí o más adelante en los ajustes.",
+    },
+    hint: {
+      text: "Conecta un modelo para empezar a hablar con Pine.",
+      action: "Conectar un modelo",
+    },
+    reopen: {
+      title: "Configurar Pine",
+      description:
+        "Conecta un modelo, elige cómo trabaja Pine y empieza una conversación.",
+    },
+  },
   help: {
     previous: "Anterior",
     next: "Siguiente",

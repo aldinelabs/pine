@@ -16,6 +16,7 @@ import {
 } from "@/stores/appearance";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useModelsStore } from "@/stores/models";
+import { useUserProfileStore } from "@/stores/userProfile";
 import PinePreferencesDialog from "../PinePreferencesDialog.vue";
 
 const passthroughStub = { template: "<div><slot /></div>" };
@@ -1223,6 +1224,32 @@ describe("PinePreferencesDialog", () => {
     if (!select) throw new Error("Missing pronouns select");
     return select;
   }
+
+  it("shows a profile saved elsewhere while the settings were closed", async () => {
+    installPineApi("linux");
+    getUserProfile.mockResolvedValue(createDefaultPineUserProfile());
+    const { wrapper } = mountDialog();
+    const store = useUserProfileStore();
+    await vi.waitFor(() => expect(store.isLoaded).toBe(true));
+    await flushPromises();
+
+    await store.save({
+      ...createDefaultPineUserProfile(),
+      workStyle: "collaborate",
+    });
+    await flushPromises();
+    setUserProfile.mockClear();
+    await openSection(wrapper, "自定义");
+
+    expect(
+      wrapper
+        .getComponent<typeof ToggleGroup>(
+          '[aria-labelledby="pine-user-profile-work-style-label"]',
+        )
+        .props("modelValue"),
+    ).toBe("collaborate");
+    expect(setUserProfile).not.toHaveBeenCalled();
+  });
 
   it("puts the name field first in the user profile", async () => {
     installPineApi("linux");

@@ -9,6 +9,11 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+### Added
+
+- **Set up Pine**: the first time you open Pine, three short steps connect a model, choose how Pine works and start your first conversation, in a folder or without one. Each step can be skipped, and Guides in the sidebar's More menu opens them again at any time. If you already have a model connected, Pine shows your current setup once for you to confirm or change.
+- **Connect a model from the composer**: while no model is connected, a line above the composer says so, with a button to connect one.
+
 ### Fixed
 
 - The agent can read, message, stop, delete and file older sessions again. Once a project had more than 50 sessions, it was told that any older one does not exist, even right after finding it by search.
@@ -230,7 +235,7 @@ Every release section here has a matching section in the Chinese changelog.
 
 #### Aldine Account and Octavo
 
-- **Sign in, no key needed**: Sign in to an Aldine Account in Settings › Octavo or at the foot of the left sidebar to use Octavo's chat models, image models and web search. You sign in in your browser; creating a new account needs an invitation code for now. Connecting other model services with your own keys works as before, and so does using Pine without signing in.
+- **Sign in, no key needed**: Sign in to an Aldine Account in Settings › Octavo or at the foot of the left sidebar to use Octavo's chat models, image models and web search. You sign in in your browser. Connecting other model services with your own keys works as before, and so does using Pine without signing in.
 - **Optimized setup in one click**: After you sign in, Pine asks whether to use Octavo's optimized setup, which picks the models for conversations, titles, approvals, prompt optimization, live translation, image generation and Decisions at once. "Not now" changes nothing, and you can use the setup later in Settings › Octavo.
 - **Free, Plus and Pro plans**: Plans are paid by the month, and their usage resets every week and is shared by conversations, images and web searches. In Settings › Octavo you can compare plans, upgrade, switch to a smaller plan or resume a cancelled subscription. When your saved payment method is charged directly, you see the exact amount first.
 - **Usage Credits**: Once the weekly usage is used up, credits let you go on without switching anything on. You buy them once, on Free as well, they last a year, and those that expire first are used first.

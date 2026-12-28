@@ -3926,6 +3926,69 @@ export default {
       defaultModel: "your default model",
     },
   },
+  onboarding: {
+    steps: {
+      model: "Model",
+      work: "How Pine works",
+      start: "Start",
+    },
+    skip: "Skip",
+    model: {
+      title: "Connect a model",
+      description:
+        "Pine works with the AI models you choose. Take whichever way suits you; you can add the other any time.",
+      accountTitle: "Aldine Account",
+      accountDescription:
+        "Sign in to use Octavo's models and web search without a key.",
+      signedInAs: "Signed in as {name}. Octavo's models are ready.",
+      modelsPending: "You are signed in. Octavo's models have not arrived yet.",
+      loadModels: "Load models",
+      ownTitle: "My own subscription or API key",
+      ownDescription:
+        "Sign in with a subscription you already have, such as ChatGPT, or enter an API key from a model provider.",
+      connectedTo: "Connected to {providers}.",
+      ownAction: "Connect",
+      noneChosen: "None chosen yet",
+    },
+    work: {
+      title: "Choose how Pine works",
+      description:
+        "Start with what sounds right. You can change all of it later.",
+      approvalLabel: "When Pine asks you first",
+      recommended: "Recommended",
+      approvalNote:
+        "This applies to the conversation you start now. Later ones begin with Auto Approve, and you can switch any time below the text box.",
+    },
+    start: {
+      title: "Start a conversation",
+      description: "Pick a place to begin, then tell Pine what you want done.",
+      folderTitle: "Work in a folder",
+      folderDescription:
+        "Pine reads and edits the files in the folder you choose, which becomes a project.",
+      folderAction: "Choose folder",
+      chatTitle: "Start without a folder",
+      chatDescription:
+        "Ask a question or hand over a task right away. You can choose a folder later.",
+      chatAction: "Start",
+    },
+    confirm: {
+      modelTitle: "Check your models",
+      modelDescription:
+        "Pine is already connected to a model. Keep it as it is, or add another way.",
+      workTitle: "Check how Pine works with you",
+      workDescription:
+        "These are your current choices. You can change them here, or later in Settings.",
+    },
+    hint: {
+      text: "Connect a model to start talking with Pine.",
+      action: "Connect a model",
+    },
+    reopen: {
+      title: "Set up Pine",
+      description:
+        "Connect a model, choose how Pine works and start a conversation.",
+    },
+  },
   help: {
     previous: "Previous",
     next: "Next",

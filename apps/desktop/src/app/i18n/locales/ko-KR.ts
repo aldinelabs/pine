@@ -3915,6 +3915,70 @@ export default {
       defaultModel: "기본 모델",
     },
   },
+  onboarding: {
+    steps: {
+      model: "모델",
+      work: "Pine의 작업 방식",
+      start: "시작",
+    },
+    skip: "건너뛰기",
+    model: {
+      title: "모델 연결",
+      description:
+        "Pine은 선택한 AI 모델로 작동합니다. 편한 방법을 고르세요. 다른 방법도 언제든지 추가할 수 있습니다.",
+      accountTitle: "Aldine Account",
+      accountDescription:
+        "로그인하면 키 없이 Octavo의 모델과 웹 검색을 사용할 수 있습니다.",
+      signedInAs:
+        "{name}(으)로 로그인했습니다. Octavo의 모델을 사용할 수 있습니다.",
+      modelsPending: "로그인했지만 Octavo의 모델을 아직 불러오지 못했습니다.",
+      loadModels: "모델 불러오기",
+      ownTitle: "내 구독 또는 API 키",
+      ownDescription:
+        "ChatGPT처럼 이미 사용 중인 구독으로 로그인하거나 모델 제공업체의 API 키를 입력하세요.",
+      connectedTo: "{providers}에 연결되었습니다.",
+      ownAction: "연결",
+      noneChosen: "아직 선택하지 않음",
+    },
+    work: {
+      title: "Pine의 작업 방식 선택",
+      description:
+        "마음에 드는 것으로 시작하세요. 나중에 모두 바꿀 수 있습니다.",
+      approvalLabel: "Pine이 먼저 물어보는 시점",
+      recommended: "추천",
+      approvalNote:
+        "지금 시작하는 대화에 적용됩니다. 이후 대화는 ‘자동 승인’으로 시작하며, 입력란 아래에서 언제든지 바꿀 수 있습니다.",
+    },
+    start: {
+      title: "대화 시작",
+      description: "시작할 곳을 고른 다음 Pine에게 하고 싶은 일을 알려 주세요.",
+      folderTitle: "폴더에서 작업",
+      folderDescription:
+        "Pine이 선택한 폴더의 파일을 읽고 편집합니다. 이 폴더는 프로젝트가 됩니다.",
+      folderAction: "폴더 선택",
+      chatTitle: "폴더 없이 시작",
+      chatDescription:
+        "바로 질문하거나 작업을 맡기세요. 폴더는 나중에 선택할 수 있습니다.",
+      chatAction: "시작",
+    },
+    confirm: {
+      modelTitle: "모델 확인",
+      modelDescription:
+        "Pine이 이미 모델에 연결되어 있습니다. 그대로 두거나 다른 방법을 추가할 수 있습니다.",
+      workTitle: "Pine의 작업 방식 확인",
+      workDescription:
+        "현재 선택한 내용입니다. 여기에서 바꾸거나 나중에 설정에서 바꿀 수 있습니다.",
+    },
+    hint: {
+      text: "모델을 연결하면 Pine과 대화를 시작할 수 있습니다.",
+      action: "모델 연결",
+    },
+    reopen: {
+      title: "Pine 설정",
+      description:
+        "모델을 연결하고 Pine의 작업 방식을 고른 뒤 대화를 시작합니다.",
+    },
+  },
   help: {
     previous: "이전",
     next: "다음",
