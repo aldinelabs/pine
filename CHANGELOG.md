@@ -14,6 +14,7 @@ Every release section here has a matching section in the Chinese changelog.
 - **Set up Pine**: the first time you open Pine, three short steps connect a model, choose how Pine works and start your first conversation, in a folder or without one. Each step can be skipped, and Guides in the sidebar's More menu opens them again at any time. If you already have a model connected, Pine shows your current setup once for you to confirm or change.
 - **Connect a model from the composer**: while no model is connected, a line above the composer says so, with a button to connect one.
 - **"Cache expired" badge**: the context usage button by the composer says "Cache expired" when the next message can't use the prompt cache, so it may be slower and use more. It appears once a conversation with an Octavo model has been idle for longer than the cache is kept (five minutes when that is not known), or after switching models in a long conversation, and goes when you send a message.
+- **Stop asking about switching models**: the dialog that confirms switching models in a long conversation has a "Don't show again" checkbox. Tick it and switch, and Pine no longer asks, nor shows the matching hint above the composer.
 
 ### Fixed
 

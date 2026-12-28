@@ -960,7 +960,10 @@ From top to bottom:
      - The red and the amber one never show for a pick in the menus, which asks in a dialog before
        anything changes: YOLO as described above, and a model from the Model
        menu or Browse all models… in such a long conversation with "Switch
-       to …?", the same explanation, Cancel and Switch.
+       to …?", the same explanation, a Don't show again checkbox, Cancel and
+       Switch. With the box ticked, Switch stops both this dialog and the
+       amber hint for good, in every conversation; the "Cache expired" badge
+       (see Context usage) still shows.
    - Sessions the agent starts: when asked, the agent can start a separate
      session that works in the background in this or another project. It
      appears in the left sidebar without opening a tab or changing the active

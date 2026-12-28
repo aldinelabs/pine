@@ -160,6 +160,7 @@ import type {
 } from "@/stores/session";
 import type { AskUserQuestionSubmission } from "@pine/rpiv-ask-user-question";
 import { pineModelKey, useModelsStore } from "@/stores/models";
+import { useCacheLossConfirmationStore } from "@/stores/cacheLossConfirmation";
 import { useYoloConfirmationStore } from "@/stores/yoloConfirmation";
 
 const emit = defineEmits<{
@@ -1582,6 +1583,9 @@ function selectModelByKey(key: string): void {
 /** The switch the dialog asks about; its content stays while it closes. */
 const askedLoss = shallowRef<CacheLoss>();
 const isCacheLossOpen = ref(false);
+const cacheLossConfirmation = useCacheLossConfirmationStore();
+const cacheLossDontShowAgain = ref(false);
+const cacheLossDontShowAgainId = useId();
 let answerCacheLoss: ((confirmed: boolean) => void) | undefined;
 
 /** Asks first when switching to `model` loses a long conversation's cache. */
@@ -1593,12 +1597,16 @@ function confirmModel(model: PineModelDescriptor): Promise<boolean> {
       : undefined;
   if (!loss) return Promise.resolve(true);
   askedLoss.value = loss;
+  cacheLossDontShowAgain.value = false;
   isCacheLossOpen.value = true;
   return new Promise((resolve) => {
     answerCacheLoss = (confirmed) => {
       answerCacheLoss = undefined;
-      // Said already, so no hint about it.
-      if (confirmed) props.cacheLoss?.note(model);
+      if (confirmed) {
+        if (cacheLossDontShowAgain.value) cacheLossConfirmation.turnOff();
+        // Said already, so no hint about it.
+        props.cacheLoss?.note(model);
+      }
       resolve(confirmed);
     };
   });
@@ -2580,7 +2588,20 @@ function handleRootSubmit(event: Event): void {
             {{ t(`project.cacheLoss.${askedLoss.kind}`) }}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter>
+        <AlertDialogFooter class="sm:flex-wrap sm:items-center">
+          <div class="flex items-center gap-2 max-sm:py-2 sm:me-auto">
+            <Checkbox
+              :id="cacheLossDontShowAgainId"
+              v-model="cacheLossDontShowAgain"
+              data-slot="cache-loss-dont-show-again"
+            />
+            <Label
+              :for="cacheLossDontShowAgainId"
+              class="font-normal text-muted-foreground"
+            >
+              {{ t("project.composer.approval.yoloDontShowAgain") }}
+            </Label>
+          </div>
           <AlertDialogCancel>{{ t("common.cancel") }}</AlertDialogCancel>
           <AlertDialogAction
             data-slot="cache-loss-confirm"

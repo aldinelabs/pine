@@ -716,7 +716,8 @@ describe("ProjectSessionComposer", () => {
     });
     for (const model of store.models)
       if (!store.isFavorite(model)) store.toggleFavorite(model);
-    const pick = async (answer: string) => {
+    const OFF = "pine.cache-loss-confirmation-off";
+    const pick = async (answer: string, dontShowAgain = false) => {
       await wrapper
         .get('[data-slot="model-selector-trigger"]')
         .trigger("click");
@@ -730,15 +731,24 @@ describe("ProjectSessionComposer", () => {
       const dialog = document.querySelector('[data-slot="cache-loss-dialog"]');
       expect(dialog?.textContent).toContain("切换到 Claude Opus？");
       expect(window.pine.selectModel).not.toHaveBeenCalled();
+      const checkbox = dialog?.querySelector<HTMLElement>(
+        '[data-slot="cache-loss-dont-show-again"]',
+      );
+      expect(checkbox?.getAttribute("aria-checked")).toBe("false");
+      if (dontShowAgain) checkbox?.click();
+      await flushPromises();
       Array.from(dialog?.querySelectorAll("button") ?? [])
         .find((button) => button.textContent?.trim() === answer)
         ?.click();
       await flushPromises();
     };
-    await pick("取消");
+    await pick("取消", true);
     expect(window.pine.selectModel).not.toHaveBeenCalled();
     expect(note).not.toHaveBeenCalled();
-    await pick("切换");
+    expect(localStorage.getItem(OFF)).toBeNull();
+    await pick("切换", true);
+    expect(localStorage.getItem(OFF)).toBe("true");
+    localStorage.removeItem(OFF);
     expect(window.pine.selectModel).toHaveBeenCalledWith(
       expect.objectContaining({ modelId: "claude-opus", sessionId: "s1" }),
     );
