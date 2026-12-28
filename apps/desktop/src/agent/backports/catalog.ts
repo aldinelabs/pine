@@ -10,7 +10,8 @@ export interface NativeMediaSupport {
   audio: boolean;
   /**
    * Video as Pine sends it: sampled frames as images plus the soundtrack as
-   * audio, so it also needs image input and `audio`, unless `videoFile`.
+   * audio, so it also needs image input, unless `videoFile`. Without `audio`
+   * the frames go alone.
    */
   video: boolean;
   /** Takes the video file itself, as a `video_url` part of a chat. */
@@ -98,7 +99,7 @@ const NATIVE_MEDIA_APIS = new Set<string>([
  * what pi-ai's `Model.input` says. Only the OpenAI Responses API and Codex's
  * Responses route take these parts, so the same id behind another API
  * reports nothing. Octavo's own model list says which of its models watch
- * video.
+ * video, and which only as frames.
  */
 export function nativeMediaSupport(
   model: Pick<Model<Api>, "provider" | "id" | "api"> | undefined,
@@ -107,10 +108,13 @@ export function nativeMediaSupport(
   if (!model) return undefined;
   if (
     model.provider === OCTAVO_ACCOUNT_PROVIDER_ID &&
-    model.api === "openai-completions" &&
-    (model as Partial<OctavoAccountModel>).watchesVideo
-  )
-    return { audio: false, video: true, videoFile: true };
+    model.api === "openai-completions"
+  ) {
+    const { watchesVideo, watchesFrames } =
+      model as Partial<OctavoAccountModel>;
+    if (watchesVideo) return { audio: false, video: true, videoFile: true };
+    if (watchesFrames) return { audio: false, video: true };
+  }
   if (!NATIVE_MEDIA_APIS.has(model.api)) return undefined;
   return backports.find(
     (entry) => entry.provider === model.provider && entry.id === model.id,

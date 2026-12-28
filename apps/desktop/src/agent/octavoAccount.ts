@@ -143,6 +143,8 @@ export type OctavoAccountModel = Model<"openai-completions"> & {
   isTest?: boolean;
   /** Takes video in a chat, which Pi's `input` cannot say. */
   watchesVideo?: boolean;
+  /** Takes a video only as frames, which are images to it. */
+  watchesFrames?: boolean;
 };
 
 /** Whether it can be Octavo's default for chats, which is the first such model. */
@@ -194,6 +196,11 @@ function describeAccountModel(
     ...(entry.test === true ? { isTest: true } : {}),
     ...(Array.isArray(inputs) && inputs.includes("video")
       ? { watchesVideo: true }
+      : {}),
+    ...(entry.video_frames === true &&
+    Array.isArray(inputs) &&
+    inputs.includes("image")
+      ? { watchesFrames: true }
       : {}),
     ...(isPineModelTier(entry.badge) ? { tier: entry.badge } : {}),
     ...(entry.specialized === true ? { specialized: true } : {}),

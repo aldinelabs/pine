@@ -3281,9 +3281,11 @@ export class PineAgentRuntime {
     ) {
       return undefined;
     }
-    if (media.videoFile) {
-      return transformChatVideoPayload(payload, (filePath) =>
-        readFile(filePath),
+    if (model.api === "openai-completions") {
+      return transformChatVideoPayload(
+        payload,
+        (filePath) => readFile(filePath),
+        media,
       );
     }
     const agentDir = live.agentDir;

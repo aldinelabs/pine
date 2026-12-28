@@ -80,7 +80,11 @@ function conversation(...turns: string[][]): { messages: Message[] } {
 }
 
 const send = async (payload: unknown) =>
-  (await transformChatVideoPayload(payload, (file) => readFile(file))) as {
+  (await transformChatVideoPayload(payload, (file) => readFile(file), {
+    audio: false,
+    video: true,
+    videoFile: true,
+  })) as {
     messages: Message[];
   };
 const videosIn = ({ messages }: { messages: Message[] }) =>
@@ -271,6 +275,96 @@ describe("transformChatVideoPayload", () => {
     call.function.name = "bash";
     expect(await send(payload)).toBeUndefined();
     expect(await send({ messages: [] })).toBeUndefined();
+  });
+});
+
+describe("a chat model that takes frames", () => {
+  const media = { audio: false, video: true };
+  const frames = (payload: unknown) =>
+    transformChatVideoPayload(payload, (file) => readFile(file), media);
+
+  async function attachFrames(name: string, frameBytes: number) {
+    await writeFile(path.join(root, name), "video");
+    const tool = createReadMediaTool({
+      cwd: root,
+      authorizeRead: (target) => Promise.resolve(target),
+      videoCacheDirectory: path.join(root, "cache"),
+      decodeVideo: () =>
+        Promise.resolve({
+          durationSeconds: 75,
+          width: 1280,
+          height: 720,
+          startSeconds: 0,
+          endSeconds: 75,
+          frames: [
+            {
+              timestampSeconds: 61.5,
+              jpegBase64: Buffer.alloc(frameBytes, 1).toString("base64"),
+            },
+          ],
+          audio: {
+            startSeconds: 0,
+            endSeconds: 75,
+            sampleRate: 16_000,
+            pcm16Base64: "AAA=",
+          },
+        }),
+    });
+    const result = await tool.execute(
+      "call",
+      { path: name },
+      undefined,
+      undefined,
+      {
+        model: { ...watching, watchesVideo: false, watchesFrames: true },
+      } as never,
+    );
+    return (result.content[0] as { text: string }).text;
+  }
+
+  it("gets each frame as an image, and is told there is no sound", async () => {
+    const text = await attachFrames("clip.mp4", 3);
+    expect(text).toMatch(/1 frames .*cannot hear the soundtrack/);
+    const payload = conversation([text]);
+    const sent = (await frames(payload)) as { messages: Message[] };
+    expect(sent.messages.at(-1)).toEqual({
+      role: "user",
+      content: [
+        { type: "text", text: expect.stringContaining("clip.mp4") },
+        { type: "text", text: "1:01.5" },
+        {
+          type: "image_url",
+          image_url: { url: "data:image/jpeg;base64,AQEB" },
+        },
+        { type: "text", text: expect.stringMatching(/cannot listen/) },
+      ],
+    });
+    const all = JSON.stringify(sent);
+    expect(all).not.toContain("input_audio");
+    expect(all).not.toContain("pine-native-media");
+    expect(await frames(payload)).toEqual(sent);
+  });
+
+  it("leaves out the oldest frames when they are too large together", async () => {
+    const sent = (await frames(
+      conversation(
+        [await attachFrames("a.mp4", 8_000_000)],
+        [await attachFrames("b.mp4", 8_000_000)],
+      ),
+    )) as { messages: Message[] };
+    expect(sent.messages.map(({ role }) => role)).toEqual([
+      ...["user", "assistant", "tool"],
+      ...["user", "assistant", "tool", "user"],
+    ]);
+    expect(sent.messages[2].content).toMatch(/frames .* not sent.*20 MB/);
+  });
+
+  it("asks for a file attached for another model again", async () => {
+    const sent = (await frames(
+      conversation([await attach("clip.mp4", testMp4(10))]),
+    )) as { messages: Message[] };
+    expect(sent.messages).toHaveLength(3);
+    expect(sent.messages[2].content).toMatch(/as a file for another model/);
   });
 });
 

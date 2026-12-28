@@ -56,6 +56,10 @@ Octavo 的模型不需要 backport。`GET /v1/models` 里某个模型的 `input_
 3. `media/chat-video.ts` 改写 Chat Completions 请求：同一条 assistant 消息的全部 tool 结果之后，插入一条 user 消息，内容是文件名和 `{"type": "video_url", "video_url": {"url": "data:video/mp4;base64,…"}}`。这是 [OpenRouter 的统一格式](https://openrouter.ai/docs/guides/overview/multimodal/videos)。
 4. 整个请求不超过 20,000,000 字节，全部视频合计不超过 500 秒（[Moonshot 的限制](https://platform.kimi.ai/docs/guide/use-kimi-vision-model)，对所有模型统一使用）。放不下时从最早的视频开始换成说明；取舍只取决于对话内容，所以同一段对话每次发送的内容相同。
 
+### Octavo：只看帧的模型
+
+有些模型能看图，但它的线路不接受视频文件。Octavo 对这类模型返回 `"video_frames": true`（同时 `input_modalities` 含 `"image"`），`octavoAccount.ts` 记上 `watchesFrames`。`read_media` 照 Codex 的做法在本机抽帧，`media/chat-video.ts` 把同样的帧改写成 Chat Completions 的 `image_url`，每帧前面是它的时间。这条线路不发送声音：工具结果会说明听不到音轨，音频文件直接报错。整个请求同样不超过 20,000,000 字节，放不下时从最早的视频开始换成说明。
+
 切换到没有原生媒体能力的模型时，`context` 钩子把标记换成一句说明，对所有 API 都有效。帧和整个文件是两种不同的附件，在这两类模型之间切换时，会请模型重新调用 `read_media`。
 
 接口依据：Codex 的 [模型页](https://learn.chatgpt.com/docs/models)、[计价页](https://learn.chatgpt.com/codex/pricing)；OpenAI 的 [GPT-6.3 Astra 模型页](https://developers.openai.com/api/docs/models/gpt-6.3-astra)、[音频理解](https://developers.openai.com/api/docs/guides/audio-understanding)、[视频理解](https://developers.openai.com/api/docs/guides/tools-video-understanding)。

@@ -134,11 +134,19 @@ describe("models of a signed-in account", () => {
     tessera.behavior.models = [
       { id: "watches", input_modalities: ["text", "image", "video"] },
       { id: "sees", input_modalities: ["text", "image"] },
+      {
+        id: "frames",
+        input_modalities: ["text", "image"],
+        video_frames: true,
+      },
+      { id: "blind", input_modalities: ["text"], video_frames: true },
       { id: "unsaid" },
     ];
     const listed = (await models()).models;
     expect(listed.map((model) => nativeMediaSupport(model))).toEqual([
       { audio: false, video: true, videoFile: true },
+      undefined,
+      { audio: false, video: true },
       undefined,
       undefined,
     ]);

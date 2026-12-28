@@ -77,6 +77,11 @@ beforeEach(async () => {
   tessera.behavior.models = [
     { id: "watches", input_modalities: ["text", "image", "video"] },
     { id: "sees", input_modalities: ["text", "image"] },
+    {
+      id: "frames",
+      input_modalities: ["text", "image"],
+      video_frames: true,
+    },
   ].map((model) => ({ ...model, context_window: 200_000 }));
   let asked = false;
   tessera.behavior.octavo = (request) => {
@@ -113,6 +118,23 @@ beforeEach(async () => {
     emit: (event) => {
       if (event.type !== "host-request") {
         events.push(event as PineAgentEvent);
+        return;
+      }
+      if (event.request.kind === "video") {
+        runtime.resolveHostRequest(event.requestId, {
+          ok: true,
+          response: {
+            kind: "video",
+            result: {
+              durationSeconds: 12,
+              width: 640,
+              height: 360,
+              startSeconds: 0,
+              endSeconds: 12,
+              frames: [{ timestampSeconds: 6, jpegBase64: "AQEB" }],
+            },
+          },
+        });
         return;
       }
       runtime.resolveHostRequest(event.requestId, {
@@ -183,4 +205,29 @@ it("shows a video to a model that Octavo says watches it", async () => {
   expect(sent).toContain("cannot see video");
   expect(sent).not.toContain("video_url");
   expect(sent).not.toContain("pine-native-media");
+});
+
+it("shows the frames to a model that Octavo says takes only those", async () => {
+  await writeFile(path.join(location.cwd, "clip.mp4"), testMp4(12));
+  const { session } = await runtime.createSession(location);
+  await runtime.selectModel(
+    location.agentDir,
+    "octavo-account",
+    "frames",
+    "off",
+    session.id,
+  );
+  await say(session.id, "What happens in clip.mp4?");
+
+  const [asked, shown] = chats();
+  expect(asked.model).toBe("frames");
+  expect(toolsOf(asked)).toContain(READ_MEDIA_TOOL_NAME);
+  expect(shown.messages.at(-1)).toEqual({
+    role: "user",
+    content: [
+      { type: "text", text: expect.stringContaining("clip.mp4") },
+      { type: "text", text: "0:06.0" },
+      { type: "image_url", image_url: { url: "data:image/jpeg;base64,AQEB" } },
+    ],
+  });
 });

@@ -1,8 +1,10 @@
 import path from "node:path";
+import type { NativeMediaSupport } from "../backports/catalog";
 import { READ_MEDIA_TOOL_NAME } from "../../shared/nativeMedia";
 import {
   AUDIO_NOT_HEARD,
   decodeMarker,
+  videoParts,
   type NativeMediaMarker,
 } from "./native-media";
 import { sha256Hex } from "./native-video";
@@ -11,6 +13,7 @@ import { MAX_REQUEST_BYTES, MAX_WHOLE_VIDEO_SECONDS } from "./whole-video";
 /**
  * `read_media` videos in a Chat Completions request, in the format OpenRouter
  * defines for every model: a `video_url` part with the file as a data URL.
+ * A model that takes no video gets the frames Pine took from it as images.
  */
 
 type JsonRecord = Record<string, unknown>;
@@ -23,6 +26,7 @@ function isRecord(value: unknown): value is JsonRecord {
 const PART_OVERHEAD_BYTES = 1_000;
 
 const NO_ROOM = `This video is not sent with this request: one request takes ${MAX_WHOLE_VIDEO_SECONDS} seconds of video and ${MAX_REQUEST_BYTES / 1_000_000} MB with the whole conversation, and newer videos and other content come first. If you still need it, attach a shorter or smaller copy with ${READ_MEDIA_TOOL_NAME}.`;
+const NO_ROOM_FOR_FRAMES = `The frames of this video are not sent with this request: one request takes ${MAX_REQUEST_BYTES / 1_000_000} MB with the whole conversation, and newer videos and other content come first. If you still need them, call ${READ_MEDIA_TOOL_NAME} again.`;
 const AGAIN = `Call ${READ_MEDIA_TOOL_NAME} again to attach it.`;
 
 interface Attachment {
@@ -123,6 +127,46 @@ async function videoPart(
   };
 }
 
+/** The same frames that go to the Responses API, as parts of a chat. */
+async function frameParts(
+  marker: NativeMediaMarker,
+  media: NativeMediaSupport,
+  readFile: (filePath: string) => Promise<Uint8Array>,
+): Promise<JsonRecord[] | string> {
+  if (marker.kind === "audio") return AUDIO_NOT_HEARD;
+  const parts = await videoParts(marker, { media, readFile });
+  if (typeof parts === "string") return parts;
+  return parts.map((part) =>
+    part.type === "input_image"
+      ? { type: "image_url", image_url: { url: part.image_url } }
+      : { type: "text", text: part.text },
+  );
+}
+
+/** What each result shows, newest first while there is room, or a note. */
+async function framesThatFit(
+  attachments: Iterable<Attachment>,
+  otherBytes: number,
+  media: NativeMediaSupport,
+  readFile: (filePath: string) => Promise<Uint8Array>,
+): Promise<Map<Attachment, JsonRecord[] | string>> {
+  const shown = new Map<Attachment, JsonRecord[] | string>();
+  let bytes = otherBytes;
+  for (const attachment of [...attachments].reverse()) {
+    const parts = await frameParts(attachment.marker, media, readFile);
+    // Once one is left out, older ones stay out too: see `thatFit`.
+    if (typeof parts !== "string")
+      bytes += Buffer.byteLength(JSON.stringify(parts)) + PART_OVERHEAD_BYTES;
+    shown.set(
+      attachment,
+      typeof parts !== "string" && bytes > MAX_REQUEST_BYTES
+        ? NO_ROOM_FOR_FRAMES
+        : parts,
+    );
+  }
+  return shown;
+}
+
 /**
  * Puts the videos into a Chat Completions payload. All results of one
  * assistant message must follow it directly, so their videos come in a user
@@ -131,14 +175,16 @@ async function videoPart(
 export async function transformChatVideoPayload(
   payload: unknown,
   readFile: (filePath: string) => Promise<Uint8Array>,
+  media: NativeMediaSupport,
 ): Promise<unknown> {
   if (!isRecord(payload) || !Array.isArray(payload.messages)) return undefined;
   const attachments = attachmentsIn(payload.messages);
   if (attachments.size === 0) return undefined;
-  const fitting = thatFit(
-    attachments.values(),
-    Buffer.byteLength(JSON.stringify(payload)),
-  );
+  const otherBytes = Buffer.byteLength(JSON.stringify(payload));
+  const fitting = thatFit(attachments.values(), otherBytes);
+  const frames = media.videoFile
+    ? undefined
+    : await framesThatFit(attachments.values(), otherBytes, media, readFile);
 
   const messages: unknown[] = [];
   let parts: JsonRecord[] = [];
@@ -154,18 +200,20 @@ export async function transformChatVideoPayload(
       continue;
     }
     const { marker, text } = attachment;
-    const part = await videoPart(marker, fitting.has(attachment), readFile);
-    if (typeof part === "string") {
-      messages.push(withText(attachment.message, `${text}\n${part}`));
+    const shown =
+      frames?.get(attachment) ??
+      (await videoPart(marker, fitting.has(attachment), readFile));
+    if (typeof shown === "string") {
+      messages.push(withText(attachment.message, `${text}\n${shown}`));
       continue;
     }
     messages.push(withText(attachment.message, text));
     parts.push(
       {
         type: "text",
-        text: `Video attached by ${READ_MEDIA_TOOL_NAME} (${path.basename(marker.path)}):`,
+        text: `Video attached by ${READ_MEDIA_TOOL_NAME} (${path.basename(marker.path)})${frames ? ". Each frame follows its timestamp" : ""}:`,
       },
-      part,
+      ...(Array.isArray(shown) ? shown : [shown]),
     );
   }
   flush();
