@@ -55,6 +55,7 @@ async function replaceLost(): Promise<void> {
       v-if="isDrawn && colors.length"
       :colors="colors"
       :vignette="0"
+      :scale="0.9"
       :light-mode="colorScheme === 'light'"
       :intro="!wasLost"
       :paused="!moves"

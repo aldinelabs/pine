@@ -421,7 +421,8 @@ async function startIn(projectId: string): Promise<void> {
           :current="store.step"
           :done="isStepDone"
         />
-        <div class="absolute inset-x-0 top-2/5 bottom-0 -z-10">
+        <!-- Its middle is on the lower third line. -->
+        <div class="absolute inset-x-0 top-1/3 bottom-0 -z-10">
           <OnboardingBackground :active="documentVisibility === 'visible'" />
         </div>
       </aside>
