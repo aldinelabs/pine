@@ -846,6 +846,15 @@ export interface SearchAllSessionsResult {
 
 export type ResumeSessionRequest = ProjectSessionReference;
 
+/** The prompt cache the latest reply left for the next message. */
+export interface PinePromptCache {
+  /** The model that replied, the only one that can use it. */
+  providerId: string;
+  modelId: string;
+  /** When it runs out, in epoch ms; null when that is not known. */
+  expiresAt: number | null;
+}
+
 export interface PineContextUsage {
   tokens: number | null;
   contextWindow: number;
@@ -855,6 +864,8 @@ export interface PineContextUsage {
   cacheHitRate: number | null;
   /** Latest response's estimated output tokens per second, when measured. */
   responseSpeed: number | null;
+  /** Null, or left out, before the first reply. */
+  promptCache?: PinePromptCache | null;
 }
 
 export interface ResumeSessionResult {

@@ -1,27 +1,11 @@
 import { acceptHMRUpdate, defineStore } from "pinia";
-import { computed, ref } from "vue";
-import {
-  preferenceStorage,
-  subscribePreference,
-} from "@/lib/preferenceStorage";
+import { computed } from "vue";
+import { usePreferenceFlag } from "@/lib/preferenceFlag";
+import { preferenceStorage } from "@/lib/preferenceStorage";
 import {
   YOLO_CONFIRMATION_OFF_PREFERENCE_KEY,
   YOLO_CONFIRMATION_SHOWN_PREFERENCE_KEY,
 } from "@/shared/preferenceStorage";
-
-/** A flag every window shares, off when storage is unavailable. */
-function useFlag(key: string, read = true) {
-  const flag = ref(false);
-  try {
-    if (read) flag.value = preferenceStorage.getItem(key) === "true";
-  } catch {
-    // Asks again.
-  }
-  subscribePreference(key, (value) => {
-    flag.value = value === "true";
-  });
-  return flag;
-}
 
 /**
  * Whether switching to YOLO asks first: once until Pine quits, whatever the
@@ -31,8 +15,11 @@ export const useYoloConfirmationStore = defineStore("yolo-confirmation", () => {
   // A browser client has no launch of its own: there it lasts until the page
   // is loaded again.
   const hasLaunch = Boolean(window.pine?.preferences);
-  const isOff = useFlag(YOLO_CONFIRMATION_OFF_PREFERENCE_KEY);
-  const wasShown = useFlag(YOLO_CONFIRMATION_SHOWN_PREFERENCE_KEY, hasLaunch);
+  const isOff = usePreferenceFlag(YOLO_CONFIRMATION_OFF_PREFERENCE_KEY);
+  const wasShown = usePreferenceFlag(
+    YOLO_CONFIRMATION_SHOWN_PREFERENCE_KEY,
+    hasLaunch,
+  );
   const isNeeded = computed(() => !isOff.value && !wasShown.value);
 
   function markShown(): void {

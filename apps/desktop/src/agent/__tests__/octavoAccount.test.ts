@@ -282,6 +282,57 @@ describe("a conversation through the account", () => {
     expect((await chat()).message.usage.cost.total).toBe(0);
   });
 
+  it("keeps how long the cache lasts with the reply", async () => {
+    const usageWith = async (cost?: number, ttl?: unknown) => {
+      tessera.behavior.octavo = ({ path }) =>
+        path.startsWith("/v1/models")
+          ? undefined
+          : chatAnswer("Hi", "fish-1", cost, ttl as number);
+      return (await chat()).message.usage;
+    };
+    expect(await usageWith(0.0125, 3_600)).toMatchObject({
+      cost: { total: 0.0125 },
+      cacheTtlSeconds: 3_600,
+    });
+    expect(await usageWith(undefined, 0)).toHaveProperty("cacheTtlSeconds", 0);
+    for (const ttl of [undefined, -1, "300"])
+      expect(await usageWith(0.0125, ttl)).not.toHaveProperty(
+        "cacheTtlSeconds",
+      );
+  });
+
+  it("never sends the cache's duration back to the model", async () => {
+    tessera.behavior.octavo = ({ path }) =>
+      path.startsWith("/v1/models")
+        ? undefined
+        : chatAnswer("Hi", "fish-1", 0.0125, 3_600);
+    const { message } = await chat();
+    expect(message.usage).toHaveProperty("cacheTtlSeconds");
+    const { provider, models: list } = await models();
+    tessera.requests.length = 0;
+    const next = (reply: AssistantMessage) =>
+      provider
+        .streamSimple(
+          list[0],
+          normalizeContext({
+            messages: [
+              { role: "user", content: "Hi", timestamp: 0 },
+              reply,
+              { role: "user", content: "Go on", timestamp: 1 },
+            ],
+          }),
+          { apiKey: "aldine-account" },
+        )
+        .result();
+    await next(message);
+    const usage = { ...message.usage };
+    Reflect.deleteProperty(usage, "cacheTtlSeconds");
+    await next({ ...message, usage });
+    const [withIt, without] = tessera.requests.map(({ body }) => body);
+    expect(withIt).toBeDefined();
+    expect(withIt).toEqual(without);
+  });
+
   it("renews a refused token once and goes on", async () => {
     const before = await access.accessToken();
     const { provider, models: list } = await models();

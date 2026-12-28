@@ -24,6 +24,7 @@ import { ALDINE_ACCOUNT_NAME } from "../shared/aldineAccount";
 import {
   OCTAVO_ACCOUNT_PROVIDER_ID,
   OCTAVO_ACCOUNT_PROVIDER_NAME,
+  type OctavoUsageFacts,
 } from "../shared/octavo";
 import {
   octavoFailureMessage,
@@ -224,7 +225,7 @@ async function fetchModelEntries(
   );
 }
 
-/** Adds the conversation and the token to each request, and to its reply what it cost and readable errors. */
+/** Adds the conversation and the token to each request, and to its reply what it cost, how long the cache lasts and readable errors. */
 function accountStreams(
   streams: ProviderStreams,
   access: OctavoAccountAccess,
@@ -232,7 +233,7 @@ function accountStreams(
 ): ProviderStreams {
   const connect = (modelId: string, options: StreamOptions | undefined) => {
     let failure: string | undefined;
-    let cost: number | undefined;
+    let stated: StatedUsage = {};
     let leaveLine: (() => void) | undefined;
     const { plan } = access;
     const sessionId = options?.sessionId;
@@ -242,7 +243,7 @@ function accountStreams(
     });
     const send: Fetch = async (url, init) => {
       failure = undefined;
-      cost = undefined;
+      stated = {};
       try {
         leaveLine ??= await plan?.enter(
           "requests",
@@ -253,8 +254,8 @@ function accountStreams(
           plan ? plan.whileWaiting("requests", sessionId, wait) : wait(),
         );
         if (answer instanceof Response)
-          return watchCost(answer, (stated) => {
-            cost = stated;
+          return watchUsage(answer, (usage) => {
+            stated = { ...stated, ...usage };
           });
         failure = octavoFailureMessage(failureOf(answer));
         if (answer.code === "model_not_found") onModelGone?.(modelId);
@@ -279,7 +280,7 @@ function accountStreams(
       },
       outcome: {
         failure: () => failure,
-        cost: () => cost,
+        usage: () => stated,
         settled: () => leaveLine?.(),
       },
     };
@@ -396,26 +397,38 @@ export function accountFailureOf(error: AccountError): OctavoFailure {
   };
 }
 
+interface StatedUsage extends OctavoUsageFacts {
+  /** In USD. */
+  cost?: number;
+}
+
+const isAmount = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value) && value >= 0;
+
 /**
- * Passes a streamed reply on and tells the cost in USD that Octavo states with
- * its token counts, which Pi reads from OpenRouter alone. The last one counts.
+ * Passes a streamed reply on and tells what Octavo states with its token
+ * counts and Pi does not read: the cost, which Pi takes from OpenRouter alone,
+ * and how long the prompt cache is kept. The last of each counts.
  */
-function watchCost(
+function watchUsage(
   response: Response,
-  onCost: (cost: number) => void,
+  onUsage: (usage: StatedUsage) => void,
 ): Response {
   if (!response.body) return response;
   const decoder = new TextDecoder();
   let rest = "";
   const read = (line: string) => {
-    if (!line.startsWith("data:") || !line.includes('"cost"')) return;
+    if (!line.startsWith("data:") || !line.includes('"usage"')) return;
     try {
       const { usage } = JSON.parse(line.slice("data:".length)) as {
-        usage?: { cost?: unknown } | null;
+        usage?: { cost?: unknown; cache_ttl_seconds?: unknown } | null;
       };
       const cost = usage?.cost;
-      if (typeof cost === "number" && Number.isFinite(cost) && cost >= 0)
-        onCost(cost);
+      const cacheTtlSeconds = usage?.cache_ttl_seconds;
+      onUsage({
+        ...(isAmount(cost) ? { cost } : {}),
+        ...(isAmount(cacheTtlSeconds) ? { cacheTtlSeconds } : {}),
+      });
     } catch {
       // Pi reads the same line and reports what is wrong with it.
     }
@@ -442,13 +455,14 @@ function watchCost(
 
 /**
  * Pi words a failed request for developers; this puts Octavo's meaning in, and
- * the cost that Octavo stated in place of Pi's, which knows no price.
+ * the cost that Octavo stated in place of Pi's, which knows no price, and
+ * keeps how long the cache lasts with the reply, for after a restart too.
  */
 function withOutcome(
   source: AssistantMessageEventStream,
   outcome: {
     failure: () => string | undefined;
-    cost: () => number | undefined;
+    usage: () => StatedUsage;
     /** The reply has ended, whichever way. */
     settled: () => void;
   },
@@ -456,15 +470,16 @@ function withOutcome(
   const result = createAssistantMessageEventStream();
   void (async () => {
     for await (const event of source) {
-      if (event.type === "done" || event.type === "error") outcome.settled();
-      const cost = outcome.cost();
-      if (
-        cost !== undefined &&
-        (event.type === "done" || event.type === "error")
-      ) {
+      if (event.type === "done" || event.type === "error") {
+        outcome.settled();
+        const { cost, cacheTtlSeconds } = outcome.usage();
         const { usage } = event.type === "done" ? event.message : event.error;
-        usage.cost.total = cost;
-        usage.cost.totalFromProvider = true;
+        if (cost !== undefined) {
+          usage.cost.total = cost;
+          usage.cost.totalFromProvider = true;
+        }
+        if (cacheTtlSeconds !== undefined)
+          Object.assign(usage, { cacheTtlSeconds } satisfies OctavoUsageFacts);
       }
       if (event.type === "error" && event.reason === "error") {
         const message =

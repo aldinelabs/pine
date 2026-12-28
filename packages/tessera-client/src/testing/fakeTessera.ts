@@ -447,6 +447,8 @@ export function chatAnswer(
   model: string,
   /** In USD, as Octavo states it; left out when it cannot tell. */
   cost?: number,
+  /** How long the prompt cache is kept, in seconds; left out when unknown. */
+  cacheTtlSeconds?: number,
 ): Answer {
   const base = { id: "chat-1", object: "chat.completion.chunk", created: 0 };
   const chunks = [
@@ -461,6 +463,9 @@ export function chatAnswer(
         completion_tokens: 500,
         total_tokens: 1_500,
         ...(cost === undefined ? {} : { cost }),
+        ...(cacheTtlSeconds === undefined
+          ? {}
+          : { cache_ttl_seconds: cacheTtlSeconds }),
       },
     },
   ];

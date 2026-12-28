@@ -13,6 +13,17 @@ export function isOctavoProvider(providerId: string): boolean {
   return providerId === OCTAVO_ACCOUNT_PROVIDER_ID;
 }
 
+/**
+ * What Octavo states with a reply's token counts beyond what Pi reads. It is
+ * saved in the reply's `usage`, which is never sent to a model.
+ */
+export interface OctavoUsageFacts {
+  /** How long the provider that answered keeps the prompt cache; 0 if not at all. */
+  cacheTtlSeconds?: number;
+}
+/** Assumed when a reply does not say how long the prompt cache is kept. */
+export const DEFAULT_PROMPT_CACHE_TTL_SECONDS = 300;
+
 /** What can be bought in Settings › Octavo: the `id` of a plan, or "credits". */
 export type OctavoOffer = string;
 

@@ -3,6 +3,7 @@ import { LONG_CONTEXT_TOKENS } from "@/shared/longContext";
 import type { PineModelDescriptor, PineModelSelection } from "@/shared/models";
 import { isOctavoProvider } from "@/shared/octavo";
 import type { PineContextUsage } from "@/shared/sessions";
+import { useCacheLossConfirmationStore } from "@/stores/cacheLossConfirmation";
 import { pineModelKey, useModelsStore } from "@/stores/models";
 
 const keyOf = (selection: PineModelSelection | undefined) =>
@@ -18,7 +19,8 @@ export interface CacheLoss {
 
 /**
  * Whether the next message loses a long conversation's prompt cache, because
- * its model is another than the one that has read the context so far.
+ * its model is another than the one that has read the context so far. Nothing
+ * is said about it after "Don't show again".
  */
 export function useCacheLoss({
   sessionId,
@@ -30,6 +32,7 @@ export function useCacheLoss({
   isRunning: () => boolean;
 }) {
   const modelsStore = useModelsStore();
+  const confirmation = useCacheLossConfirmationStore();
   const current = computed(() => modelsStore.selectionFor(sessionId()));
 
   /** The model that has read the context, whose cache there is. */
@@ -65,6 +68,7 @@ export function useCacheLoss({
 
   /** What the next message loses by using `model`, if anything. */
   function lossOf(model: PineModelDescriptor): CacheLoss | undefined {
+    if (confirmation.isOff) return undefined;
     const tokens = contextUsage()?.tokens;
     if (!sessionId() || tokens == null || tokens < LONG_CONTEXT_TOKENS)
       return undefined;

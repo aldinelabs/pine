@@ -2212,6 +2212,14 @@ export default {
         cacheHitRate: "キャッシュヒット率",
         responseSpeed: "応答速度",
         peak: "ピーク",
+        peakDescription: "この時間帯は、DeepSeek の料金が 2 倍になります。",
+        cacheExpired: "キャッシュ切れ",
+        cacheExpiredIdle:
+          "会話がしばらく止まっていたため、モデルは全体を処理し直します。次のメッセージは時間がかかり、使用量も増えることがあります。",
+        cacheExpiredSwitchedAllowance:
+          "新しいモデルは、まず会話全体を処理します。次のメッセージは時間がかかり、使用量も増えることがあります。",
+        cacheExpiredSwitchedCost:
+          "新しいモデルは、まず会話全体を処理します。次のメッセージは時間がかかり、費用も増えることがあります。",
         unknown: "不明",
         compactNow: "コンテキストを今すぐ圧縮",
         compacting: "圧縮中…",

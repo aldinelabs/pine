@@ -2246,6 +2246,15 @@ export default {
         cacheHitRate: "Cache-Trefferquote",
         responseSpeed: "Antworttempo",
         peak: "Spitze",
+        peakDescription:
+          "DeepSeek berechnet zu dieser Tageszeit den doppelten Preis.",
+        cacheExpired: "Cache abgelaufen",
+        cacheExpiredIdle:
+          "Die Unterhaltung hat eine Weile geruht, daher muss das Modell sie ganz neu verarbeiten. Die nächste Nachricht kann langsamer sein und mehr Kontingent verbrauchen.",
+        cacheExpiredSwitchedAllowance:
+          "Das neue Modell muss zuerst die ganze Unterhaltung verarbeiten. Die nächste Nachricht kann langsamer sein und mehr Kontingent verbrauchen.",
+        cacheExpiredSwitchedCost:
+          "Das neue Modell muss zuerst die ganze Unterhaltung verarbeiten. Die nächste Nachricht kann langsamer sein und mehr kosten.",
         unknown: "Unbekannt",
         compactNow: "Kontext jetzt verdichten",
         compacting: "Wird verdichtet…",

@@ -7,6 +7,7 @@ import { createAppI18n } from "@/app/i18n";
 import { useCacheLoss } from "@/composables/useCacheLoss";
 import { LONG_CONTEXT_TOKENS } from "@/shared/longContext";
 import type { PineContextUsage } from "@/shared/sessions";
+import { useCacheLossConfirmationStore } from "@/stores/cacheLossConfirmation";
 import { useModelsStore } from "@/stores/models";
 import { useOnboardingStore } from "@/stores/onboarding";
 import ProjectSessionHints from "../ProjectSessionHints.vue";
@@ -127,6 +128,13 @@ describe("the cache loss hint", () => {
     expect(wrapper.find(HINT).exists()).toBe(false);
     await use("three");
     expect(wrapper.find(HINT).exists()).toBe(true);
+  });
+
+  it("never shows again on request", async () => {
+    const { use, wrapper } = await mountHints();
+    useCacheLossConfirmationStore().turnOff();
+    await use("two");
+    expect(wrapper.find(HINT).exists()).toBe(false);
   });
 
   it("goes once a message is sent, and the new model has the cache", async () => {
