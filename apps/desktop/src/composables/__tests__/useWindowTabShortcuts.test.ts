@@ -4,6 +4,7 @@ import { defineComponent, shallowRef } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { describe, expect, it, vi } from "vitest";
 import { useContentTabsStore } from "@/stores/contentTabs";
+import { useOnboardingStore } from "@/stores/onboarding";
 import {
   useWindowTabShortcuts,
   WINDOW_TAB_CLOSE_HANDLER_KEY,
@@ -81,6 +82,51 @@ describe("window close navigation", () => {
     wrapper.unmount();
     expect(unsubscribe).toHaveBeenCalledOnce();
     expect(unsubscribeNewTab).toHaveBeenCalledOnce();
+  });
+
+  it("leaves the tabs below the first-run setup alone and closes the window", async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: "/", component: {} }],
+    });
+    await router.push({ path: "/", query: { tab: "session-1" } });
+    let requestClose!: () => void;
+    let requestNewTab!: () => void;
+    const closeWindow = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(window, "pine", {
+      configurable: true,
+      value: {
+        closeWindow,
+        onNewTabRequested: (listener: () => void) => {
+          requestNewTab = listener;
+          return () => undefined;
+        },
+        onCloseTabRequested: (listener: () => void) => {
+          requestClose = listener;
+          return () => undefined;
+        },
+      },
+    });
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          useWindowTabShortcuts();
+          return () => null;
+        },
+      }),
+      { global: { plugins: [pinia, router] } },
+    );
+    const store = useContentTabsStore();
+    const before = store.tabs.map((tab) => tab.id);
+    useOnboardingStore().isCovering = true;
+    requestNewTab();
+    requestClose();
+    await flushPromises();
+    expect(store.tabs.map((tab) => tab.id)).toEqual(before);
+    expect(closeWindow).toHaveBeenCalledOnce();
+    wrapper.unmount();
   });
 
   it("delegates project close shortcuts to the registered tab close handler", async () => {

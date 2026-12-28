@@ -4,6 +4,7 @@ export default {
     back: "Назад",
     downloadFile: "Скачать файл",
     cancel: "Отмена",
+    close: "Закрыть",
     delete: "Удалить",
     edit: "Изменить",
     done: "Готово",

@@ -4,6 +4,7 @@ export default {
     back: "戻る",
     downloadFile: "ファイルをダウンロード",
     cancel: "キャンセル",
+    close: "閉じる",
     delete: "削除",
     edit: "編集",
     done: "完了",

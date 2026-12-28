@@ -98,6 +98,7 @@ import ProjectTranscriptSelectionMenu from "./ProjectTranscriptSelectionMenu.vue
 import { normalizeQuoteText, type PineQuote } from "@/shared/quotes";
 import OctavoUsageHint from "@/components/octavo/OctavoUsageHint.vue";
 import { useModelsStore } from "@/stores/models";
+import { useOnboardingStore } from "@/stores/onboarding";
 import { useYoloConfirmationStore } from "@/stores/yoloConfirmation";
 import { OCTAVO_ACCOUNT_PROVIDER_ID } from "@/shared/octavo";
 import { isAwaitingFirstResponse } from "@/lib/sessionStatus";
@@ -143,6 +144,7 @@ const props = defineProps<{
  * no files, attachments, mode or model of its own to choose here.
  */
 const contentTabsStore = useContentTabsStore();
+const onboarding = useOnboardingStore();
 const isAssistant = computed(() =>
   isOrchestratorTab(
     contentTabsStore.tabs.find((tab) => tab.id === props.tabId),
@@ -1185,6 +1187,7 @@ const NO_HIDDEN_TODOS: ReadonlySet<number> = new Set();
 /** Esc already belongs to whatever dialog, menu, or list is open. */
 const OPEN_OVERLAY_SELECTOR = [
   '[role="dialog"][data-state="open"]',
+  '[data-testid="onboarding"]',
   '[role="alertdialog"][data-state="open"]',
   '[role="menu"][data-state="open"]',
   '[role="listbox"][data-state="open"]',
@@ -1316,7 +1319,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
         >
           <ProjectSessionBackground
             v-if="isNewConversation && !hasSubmittedPrompt"
-            :active="isShown"
+            :active="isShown && !onboarding.isCovering"
             class="-z-10"
           />
         </Transition>

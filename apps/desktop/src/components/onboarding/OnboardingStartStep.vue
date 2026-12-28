@@ -38,7 +38,7 @@ function picked([folder]: ProjectFolderInput[]): void {
           {{ t("onboarding.start.folderDescription") }}
         </ItemDescription>
       </ItemContent>
-      <ItemActions>
+      <ItemActions class="max-sm:basis-full max-sm:justify-end">
         <ProjectFolderPicker mode="default" @picked="picked">
           <Button
             data-testid="onboarding-folder"
@@ -62,7 +62,7 @@ function picked([folder]: ProjectFolderInput[]): void {
           {{ t("onboarding.start.chatDescription") }}
         </ItemDescription>
       </ItemContent>
-      <ItemActions>
+      <ItemActions class="max-sm:basis-full max-sm:justify-end">
         <Button
           data-testid="onboarding-chat"
           type="button"

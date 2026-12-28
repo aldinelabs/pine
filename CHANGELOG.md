@@ -11,7 +11,7 @@ Every release section here has a matching section in the Chinese changelog.
 
 ### Added
 
-- **Set up Pine**: the first time you open Pine, three short steps connect a model, choose how Pine works and start your first conversation, in a folder or without one. Each step can be skipped, and Guides in the sidebar's More menu opens them again at any time. If you already have a model connected, Pine shows your current setup once for you to confirm or change.
+- **Set up Pine**: the first time you open Pine, a full-window page takes you through three short steps: connecting a model, choosing how Pine works and starting your first conversation, in a folder or without one. Each step can be skipped, and Guides in the sidebar's More menu opens them again at any time. If you already have a model connected, Pine shows your current setup once for you to confirm or change.
 - **Connect a model from the composer**: while no model is connected, a line above the composer says so, with a button to connect one.
 
 ### Fixed

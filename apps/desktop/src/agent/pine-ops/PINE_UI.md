@@ -939,9 +939,11 @@ From top to bottom:
      composer's place, and none in the quick composer.
    - Hints above the composer, bars in the style of a one-time tip:
      - "Connect a model to start talking with Pine.", for as long as no model
-       is connected. It has no close button. "Connect a model" opens the
-       first step of the Set up Pine dialog (see Dialogs and overlays) on its
-       own.
+       is connected. It has no close button. "Connect a model" opens a
+       dialog of that name over the conversation, with the two cards of Set
+       up Pine's first step (see Dialogs and overlays). "Cancel" closes it,
+       and reads "Done" once a model is connected; a click beside it does
+       nothing.
      - Red, after picking YOLO on the wheel, when the menu's dialog would ask:
        YOLO is on at once and the hint only says so, with its risk. "Got it"
        hides it, and it goes by itself on changing to another mode, by any
@@ -2206,12 +2208,16 @@ the user opens themselves do not pulse.
   Extending Pine and Settings explained; each row shows the guide's icon,
   title and one-line summary. Clicking a row opens that guide on top of the
   list; closing the guide returns to the list. The first row, "Set up Pine",
-  is not a guide: it closes the list and opens the Set up Pine dialog.
-- Set up Pine: opens by itself the first time Pine starts without a model
-  connected, and any time from the first row of the Guides overview. It has
-  three steps, named at the top, and a step that is done shows a check
-  mark. Each can be skipped with "Skip", "Back" returns to the one before, and
-  the X ends it for good; a click beside it does nothing.
+  is not a guide: it closes the list and opens the Set up Pine page.
+- Set up Pine: a page that fills the whole window rather than a dialog. It
+  opens by itself the first time Pine starts without a model connected, and
+  any time from the first row of the Guides overview. It has three steps,
+  listed on the left beside Pine's face, or above the step in a narrower
+  window and on a phone; a step that is done shows a check mark. At the
+  bottom, "Skip" passes over a step and "Back" returns to the one before.
+  "Close" at the top right ends the setup for good. The window still moves by
+  its top edge. While the page is open, the keyboard shortcuts for tabs,
+  panels and dialogs do nothing, except that Mod+W closes the window.
   - Model, "Connect a model": two equal cards. "Aldine Account" signs in
     through the browser with "Sign in", to use Octavo's models and web search
     without a key. "My own
@@ -2228,7 +2234,7 @@ the user opens themselves do not pulse.
     Approve. The other two are the settings in Settings › User profile.
   - Start, "Start a conversation": "Choose folder" makes the folder a project,
     or uses the project that already has it as its default folder, and "Start"
-    begins without one. Both close the dialog and put the cursor in the
+    begins without one. Both close the page and put the cursor in the
     composer of a new session.
   - Someone who already has a model provider connected sees it by itself once
     too, to confirm the setup: "Check your models" shows what is connected and
