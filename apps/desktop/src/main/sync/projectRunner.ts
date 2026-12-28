@@ -138,7 +138,9 @@ export class ProjectRunner {
     await this.run();
   }
 
+  /** What a round finds. Why it stopped for good outlasts one under way. */
   private setOverride(override: Partial<ProjectSyncStatus> | undefined): void {
+    if (this.isClosed) return;
     this.override = override;
     this.options.onStatus();
   }
@@ -235,7 +237,8 @@ export class ProjectRunner {
 
   /** Stops with a problem only the person can solve. */
   async fail(problem: SyncProblem): Promise<void> {
-    this.setOverride({ phase: "error", message: problem });
+    this.override = { phase: "error", message: problem };
+    this.options.onStatus();
     await this.close();
   }
 

@@ -68,6 +68,21 @@ describe("ProjectRunner", () => {
     expect(runner.status().phase).toBe("idle");
   });
 
+  it("still says why it stopped after the round under way", async () => {
+    let open = () => undefined as void;
+    sync.gate = new Promise((resolve) => (open = resolve));
+    sync.failure = new SyncError("unavailable");
+    const round = runner.runNow();
+    await vi.waitFor(() => expect(sync.rounds).toBe(1));
+    const failed = runner.fail("cloud-deleted");
+    open();
+    await Promise.all([round, failed]);
+    expect(runner.status()).toMatchObject({
+      phase: "error",
+      message: "cloud-deleted",
+    });
+  });
+
   it("does not sync a folder that is not there", async () => {
     await rm(root, { recursive: true });
     await runner.runNow();
