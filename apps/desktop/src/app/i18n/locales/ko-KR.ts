@@ -2169,7 +2169,14 @@ export default {
         cacheHitRate: "캐시 적중률",
         responseSpeed: "응답 속도",
         peak: "피크",
+        peakDescription: "지금 시간대에는 DeepSeek 요금이 두 배입니다.",
         cacheExpired: "캐시 만료",
+        cacheExpiredIdle:
+          "대화가 한동안 멈춰 있어 모델이 전체 내용을 다시 처리해야 합니다. 다음 메시지는 더 느리고 사용량도 늘 수 있습니다.",
+        cacheExpiredSwitchedAllowance:
+          "새 모델이 먼저 대화 전체를 처리해야 합니다. 다음 메시지는 더 느리고 사용량도 늘 수 있습니다.",
+        cacheExpiredSwitchedCost:
+          "새 모델이 먼저 대화 전체를 처리해야 합니다. 다음 메시지는 더 느리고 비용도 늘 수 있습니다.",
         unknown: "알 수 없음",
         compactNow: "지금 컨텍스트 압축",
         compacting: "압축 중…",

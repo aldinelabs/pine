@@ -1112,7 +1112,11 @@ From top to bottom:
      another one in a conversation with a long context (from 131,072 tokens).
      It appears by itself when the time runs out, also in a conversation
      opened again later, and goes once a message is sent, or on switching
-     back while the cache still lasts. The button opens a
+     back while the cache still lasts. In the popover a line under each
+     badge explains it: that DeepSeek charges double at this time of day; that
+     the model has to process the whole conversation again after it was idle,
+     or that the new model has to process it first, so the next message can be
+     slower and use more of the allowance, or cost more. The button opens a
      popover with a Context usage section (a round dial with the share of the
      context window in use, red from 80% or once the cost limit is reached,
      then tokens used, context window, cache hit rate, Response speed, Compact

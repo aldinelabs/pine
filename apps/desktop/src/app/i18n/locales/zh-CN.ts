@@ -2055,7 +2055,14 @@ export default {
         cacheHitRate: "缓存命中率",
         responseSpeed: "响应速度",
         peak: "高峰",
+        peakDescription: "DeepSeek 在当前时段按双倍价格计费。",
         cacheExpired: "缓存失效",
+        cacheExpiredIdle:
+          "对话闲置了一段时间，模型需要重新处理全部内容，下一条消息可能更慢，用量消耗也更多。",
+        cacheExpiredSwitchedAllowance:
+          "新模型需要先处理整个对话，下一条消息可能更慢，用量消耗也更多。",
+        cacheExpiredSwitchedCost:
+          "新模型需要先处理整个对话，下一条消息可能更慢，花费也更高。",
         unknown: "未知",
         compactNow: "立即压缩上下文",
         compacting: "正在压缩……",

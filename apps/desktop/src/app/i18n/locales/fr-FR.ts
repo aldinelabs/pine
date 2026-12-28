@@ -2220,7 +2220,15 @@ export default {
         cacheHitRate: "Taux de réussite du cache",
         responseSpeed: "Vitesse de réponse",
         peak: "Pointe",
+        peakDescription:
+          "DeepSeek facture le double à cette heure de la journée.",
         cacheExpired: "Cache expiré",
+        cacheExpiredIdle:
+          "La conversation est restée inactive un moment : le modèle doit la retraiter en entier. Le prochain message peut être plus lent et consommer davantage de quota.",
+        cacheExpiredSwitchedAllowance:
+          "Le nouveau modèle doit d’abord traiter toute la conversation. Le prochain message peut être plus lent et consommer davantage de quota.",
+        cacheExpiredSwitchedCost:
+          "Le nouveau modèle doit d’abord traiter toute la conversation. Le prochain message peut être plus lent et coûter plus cher.",
         unknown: "Inconnu",
         compactNow: "Compacter le contexte maintenant",
         compacting: "Compactage…",

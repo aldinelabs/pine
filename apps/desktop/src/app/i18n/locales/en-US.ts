@@ -2185,7 +2185,14 @@ export default {
         cacheHitRate: "Cache hit rate",
         responseSpeed: "Response speed",
         peak: "Peak",
+        peakDescription: "DeepSeek charges double at this time of day.",
         cacheExpired: "Cache expired",
+        cacheExpiredIdle:
+          "This conversation has been idle for a while, so the model has to process all of it again. The next message can be slower and use more of your allowance.",
+        cacheExpiredSwitchedAllowance:
+          "The new model has to process the whole conversation first. The next message can be slower and use more of your allowance.",
+        cacheExpiredSwitchedCost:
+          "The new model has to process the whole conversation first. The next message can be slower and cost more.",
         unknown: "Unknown",
         compactNow: "Compact context now",
         compacting: "Compacting…",

@@ -318,9 +318,15 @@ describe("ContextUsageIndicator", () => {
           .get('[data-slot="context-usage-trigger"]')
           .attributes("aria-label"),
       ).toBe("Context usage, 10%, $0.42, Peak");
+      expect(wrapper.get('[data-testid="cost-peak-description"]').text()).toBe(
+        "DeepSeek charges double at this time of day.",
+      );
       // It goes by itself when the peak ends.
       await vi.advanceTimersByTimeAsync(15_000);
       expect(badges()).toEqual([false, false]);
+      expect(
+        wrapper.find('[data-testid="cost-peak-description"]').exists(),
+      ).toBe(false);
       wrapper.unmount();
     } finally {
       vi.useRealTimers();
@@ -405,18 +411,21 @@ describe("ContextUsageIndicator", () => {
       };
       await reply({ ...reader, expiresAt });
       await select(selected ?? reader);
+      const description = () =>
+        wrapper.find('[data-testid="context-cache-description"]');
       const shows = () => {
         const shown = ["context-usage-trigger-cache", "context-cache"].map(
           (id) => wrapper.find(`[data-testid="${id}"]`).exists(),
         );
         expect(shown[0]).toBe(shown[1]);
+        expect(description().exists()).toBe(shown[0]);
         return shown[0];
       };
       const label = () =>
         wrapper
           .get('[data-slot="context-usage-trigger"]')
           .attributes("aria-label");
-      return { ...mounted, label, reply, select, shows };
+      return { ...mounted, description, label, reply, select, shows };
     }
 
     it("appears by itself when Octavo's cache runs out, until a message is sent", async () => {
@@ -442,8 +451,11 @@ describe("ContextUsageIndicator", () => {
     });
 
     it("shows at once in a conversation opened again later", async () => {
-      const { shows, wrapper } = await mountWithCache(REPLIED_AT - 1);
+      const { description, shows, wrapper } = await mountWithCache(
+        REPLIED_AT - 1,
+      );
       expect(shows()).toBe(true);
+      expect(description().text()).toContain("has been idle");
       wrapper.unmount();
     });
 
@@ -469,13 +481,20 @@ describe("ContextUsageIndicator", () => {
     });
 
     it("shows for another model in a long conversation, and goes on switching back", async () => {
-      const { select, shows, wrapper } = await mountWithCache(null, {
-        reader: other,
-        tokens: LONG_CONTEXT_TOKENS,
-      });
+      const { description, select, shows, wrapper } = await mountWithCache(
+        null,
+        {
+          reader: other,
+          tokens: LONG_CONTEXT_TOKENS,
+        },
+      );
       expect(shows()).toBe(false);
       await select({ ...other, modelId: "sonnet" });
       expect(shows()).toBe(true);
+      expect(description().text()).toMatch(/^The new model .* cost more\.$/);
+      await select(octavo);
+      expect(shows()).toBe(true);
+      expect(description().text()).toMatch(/^The new model .* allowance\.$/);
       await select(other);
       expect(shows()).toBe(false);
       wrapper.unmount();

@@ -9,7 +9,12 @@ import HelpGuideButton from "@/components/help/HelpGuideButton.vue";
 import UsageRing from "@/components/UsageRing.vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Field, FieldLabel, FieldTitle } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldLabel,
+  FieldTitle,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Popover,
@@ -80,20 +85,32 @@ const isPeakTime = computed(() => {
  * while it was idle. Told from the reply itself, so it also holds for a
  * conversation opened again. A message under way builds the cache anew.
  */
-const isCacheExpired = computed(() => {
+const cacheExpiry = computed<"switched" | "idle" | undefined>(() => {
   const cache = usage.value?.promptCache;
   const selection = modelsStore.selectionFor(activeSession.value?.id);
-  if (!cache || !selection || isRunning.value) return false;
+  if (!cache || !selection || isRunning.value) return undefined;
   const isSwitched =
     selection.providerId !== cache.providerId ||
     selection.modelId !== cache.modelId;
   if (isSwitched && (usage.value?.tokens ?? 0) >= LONG_CONTEXT_TOKENS)
-    return true;
-  return (
-    isOctavoProvider(selection.providerId) &&
+    return "switched";
+  return isOctavoProvider(selection.providerId) &&
     cache.expiresAt !== null &&
     now.value.getTime() >= cache.expiresAt
-  );
+    ? "idle"
+    : undefined;
+});
+const isCacheExpired = computed(() => cacheExpiry.value !== undefined);
+/** Why, and what it brings: Octavo's models draw on an allowance. */
+const cacheExpiryText = computed(() => {
+  if (!cacheExpiry.value) return null;
+  if (cacheExpiry.value === "idle")
+    return t("project.composer.contextUsage.cacheExpiredIdle");
+  const { providerId } =
+    modelsStore.selectionFor(activeSession.value?.id) ?? {};
+  return providerId && isOctavoProvider(providerId)
+    ? t("project.composer.contextUsage.cacheExpiredSwitchedAllowance")
+    : t("project.composer.contextUsage.cacheExpiredSwitchedCost");
 });
 
 /** Integer percentage shown next to the ring; ? while unknown. */
@@ -362,6 +379,13 @@ async function compactContext(): Promise<void> {
             {{ t("project.composer.contextUsage.cacheExpired") }}
           </Badge>
         </div>
+        <FieldDescription
+          v-if="cacheExpiryText"
+          data-testid="context-cache-description"
+          class="text-xs"
+        >
+          {{ cacheExpiryText }}
+        </FieldDescription>
         <CometDial
           :value="usage?.percent ?? null"
           :decimals="1"
@@ -453,6 +477,13 @@ async function compactContext(): Promise<void> {
             </Badge>
           </span>
         </div>
+        <FieldDescription
+          v-if="isPeakTime"
+          data-testid="cost-peak-description"
+          class="text-xs"
+        >
+          {{ t("project.composer.contextUsage.peakDescription") }}
+        </FieldDescription>
         <Progress
           v-if="costPercent != null"
           :model-value="costPercent"

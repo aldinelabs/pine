@@ -2059,7 +2059,14 @@ export default {
         cacheHitRate: "快取命中率",
         responseSpeed: "回應速度",
         peak: "尖峰",
+        peakDescription: "DeepSeek 在目前時段按雙倍價格計費。",
         cacheExpired: "快取失效",
+        cacheExpiredIdle:
+          "對話閒置了一段時間，模型需要重新處理全部內容，下一則訊息可能更慢，用量消耗也更多。",
+        cacheExpiredSwitchedAllowance:
+          "新模型需要先處理整個對話，下一則訊息可能更慢，用量消耗也更多。",
+        cacheExpiredSwitchedCost:
+          "新模型需要先處理整個對話，下一則訊息可能更慢，花費也更高。",
         unknown: "未知",
         compactNow: "立即壓縮上下文",
         compacting: "正在壓縮……",
