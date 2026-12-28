@@ -1042,12 +1042,21 @@ From top to bottom:
      reviewed the same way first ("Stop session …"). The marker reads
      "Stopped session {name}", or "Nothing to stop in session {name}" when
      it was idle. A session cannot stop itself. When a
-     sub-session finishes a turn, fails, or waits for an approval, the
+     sub-session finishes a turn its parent (or another session) started,
+     fails in it, or waits for an approval in it, the
      parent's transcript shows a marker ("Sub-session {name} finished",
      "Sub-session {name} failed", "Sub-session {name} is waiting for your
      approval") that opens the sub-session, and the parent's agent reads
      the sub-session's reply and continues, even when the parent has no tab
-     open. When the user presses Stop in a sub-session, the parent shows
+     open. When the user writes in a sub-session themselves, the turns that
+     follow add no marker and do not wake the parent, not even for an
+     approval. The parent's agent learns of them without anything showing in
+     its transcript: with the next message the parent gets, or before its
+     next step while it is working, it reads which sub-sessions had updates,
+     what the user said there and the last reply, all in one summary. Updates
+     not passed on yet survive a restart of Pine. Sessions the Orchestrator
+     dispatched differ: it hears of every turn, the user's own included. When
+     the user presses Stop in a sub-session, the parent shows
      "You stopped sub-session {name}" instead, and its agent does not pick
      the work up on its own: it finishes any step it is in the middle of,
      then asks the user what to do next (resume or redirect the

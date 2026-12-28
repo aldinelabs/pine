@@ -165,6 +165,8 @@ export interface AgentHost {
     content: string,
     options?: { triggerTurn?: boolean },
   ): Promise<{ delivered: boolean }>;
+  /** Has a running session take its sub-sessions' updates; idle, it waits. */
+  deliverSessionUpdates(sessionId: string): Promise<{ delivered: boolean }>;
   mutateSession(
     sessionId: string,
     mutators: PineSessionMutator[],
@@ -513,6 +515,10 @@ export class AgentProcessHost implements AgentHost {
       content,
       ...(options.triggerTurn === false ? { triggerTurn: false } : {}),
     });
+  }
+
+  deliverSessionUpdates(sessionId: string): Promise<{ delivered: boolean }> {
+    return this.request({ type: "session:deliver-updates", sessionId });
   }
 
   getModelCatalog(agentDir: string): Promise<PineModelCatalog> {

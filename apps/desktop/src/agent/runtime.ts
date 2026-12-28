@@ -102,7 +102,11 @@ import {
   type PineContextUsage,
   withoutRelayPrefix,
 } from "../shared/sessions";
-import type { RenameCurrentSessionResult, UsableModels } from "./sessionTools";
+import {
+  callSessionHost,
+  type RenameCurrentSessionResult,
+  type UsableModels,
+} from "./sessionTools";
 import { attachmentMessagePreview } from "../shared/attachments";
 import { REVIEW_FAILURE_MESSAGES } from "../shared/approvalReasons";
 import {
@@ -291,6 +295,10 @@ import {
   liveContextCursor,
   liveContextNoticeMessage,
 } from "./runtime/live-context";
+import {
+  SessionUpdatesInbox,
+  updatesLeftBehind,
+} from "./runtime/session-updates";
 import { createLiveContextCaptureToolDefinition } from "./runtime/live-context-capture";
 import type {
   LiveContextHostOperation,
@@ -558,6 +566,25 @@ const SHELL_TOOL_NAMES = new Set([
 const APPROXIMATE_LOCATION_TIMEOUT_MS = 1_000;
 /** A run start waits at most this long for the live transcript. */
 const LIVE_CONTEXT_NOTICE_TIMEOUT_MS = 1_000;
+const SESSION_UPDATES_TIMEOUT_MS = 1_000;
+const SESSION_UPDATES_STORED_TIMEOUT_MS = 30_000;
+
+async function withTimeout<T>(
+  work: Promise<T>,
+  timeoutMs: number,
+  message: string,
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), timeoutMs);
+  });
+  try {
+    return await Promise.race([work, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** `read_live_transcript` waits at most this long. */
 const LIVE_CONTEXT_READ_TIMEOUT_MS = 10_000;
 /** A start waits up to five seconds in main to report how it went. */
@@ -2247,6 +2274,7 @@ export class PineAgentRuntime {
       attachedPaths,
       availableToolNames: [],
       subSession: subSessionParentOf(sessionManager.getEntries()) !== undefined,
+      sessionUpdates: this.createSessionUpdatesInbox(() => live),
       interimAnswersEnabled:
         pineSettings.userProfile?.interimAnswersEnabled ?? true,
       memoryEnabled: pineSettings.memoryEnabled ?? DEFAULT_MEMORY_ENABLED,
@@ -2551,6 +2579,19 @@ export class PineAgentRuntime {
                 pi.on("before_agent_start", async () => {
                   const notice = await this.subscriptionNoticeFor(live);
                   return notice && { message: { ...notice, display: false } };
+                });
+              },
+            },
+            {
+              name: "pine-session-updates",
+              factory: (pi) => {
+                pi.on("before_agent_start", async () => {
+                  // Sub-sessions go one level deep, and a side chat or an
+                  // automation run has none.
+                  if (live.sideChat || live.automation || live.subSession)
+                    return undefined;
+                  const message = await live.sessionUpdates.forRunStart();
+                  return message && { message };
                 });
               },
             },
@@ -2969,6 +3010,8 @@ export class PineAgentRuntime {
       else if (event.type === "tool_execution_end")
         live.activeToolCalls.delete(event.toolCallId);
       else if (event.type === "agent_end") live.activeToolCalls.clear();
+      else if (event.type === "message_end")
+        live.sessionUpdates.observe(event.message);
       this.trackSendNow(live, event);
       this.forwardEvent(session, event);
     });
@@ -3168,25 +3211,14 @@ export class PineAgentRuntime {
     operation: LiveContextHostOperation,
     timeoutMs: number,
   ): Promise<LiveContextHostResult> {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const timeout = new Promise<never>((_resolve, reject) => {
-      timer = setTimeout(
-        () =>
-          reject(new Error("Pine did not return the live transcript in time.")),
-        timeoutMs,
-      );
-    });
-    try {
-      const response = await Promise.race([
-        this.requestHost(live, { kind: "live-context", operation }),
-        timeout,
-      ]);
-      if (response.kind !== "live-context")
-        throw new Error("Pine returned an unexpected live transcript.");
-      return response.result;
-    } finally {
-      clearTimeout(timer);
-    }
+    const response = await withTimeout(
+      this.requestHost(live, { kind: "live-context", operation }),
+      timeoutMs,
+      "Pine did not return the live transcript in time.",
+    );
+    if (response.kind !== "live-context")
+      throw new Error("Pine returned an unexpected live transcript.");
+    return response.result;
   }
 
   /** Preferences › Agent › Memory, read at each run start. */
@@ -3454,6 +3486,56 @@ export class PineAgentRuntime {
       { triggerTurn },
     );
     return { delivered: true };
+  }
+
+  /**
+   * Has a running session take what the user did in its sub-sessions before
+   * its next step. An idle one is not woken: its next run start asks.
+   */
+  async deliverSessionUpdates(
+    sessionId: string,
+  ): Promise<{ delivered: boolean }> {
+    const live = this.liveSessions.get(sessionId);
+    if (!live || live.orchestrator) return { delivered: false };
+    return { delivered: await live.sessionUpdates.deliverWhileRunning() };
+  }
+
+  private createSessionUpdatesInbox(
+    live: () => LiveAgentSession,
+  ): SessionUpdatesInbox {
+    const host = (timeoutMs: number) => ({
+      requestHost: (request: AgentHostRequest) =>
+        withTimeout(
+          this.requestHost(live(), request),
+          timeoutMs,
+          "Pine did not answer about sub-session updates in time.",
+        ),
+    });
+    return new SessionUpdatesInbox({
+      pull: async (except) =>
+        (
+          await callSessionHost(host(SESSION_UPDATES_TIMEOUT_MS), {
+            op: "updates",
+            except,
+          })
+        ).updates,
+      stored: async (ids) => {
+        await callSessionHost(host(SESSION_UPDATES_STORED_TIMEOUT_MS), {
+          op: "updates-stored",
+          ids,
+        });
+      },
+      leftBehind: () => {
+        const { sessionManager } = live().session;
+        return updatesLeftBehind(
+          sessionManager.getEntries(),
+          sessionManager.getBranch(),
+        );
+      },
+      isRunning: () => live().session.isStreaming,
+      append: (message) =>
+        live().session.sendCustomMessage(message, { triggerTurn: false }),
+    });
   }
 
   private async deliverBackgroundTaskNotification(

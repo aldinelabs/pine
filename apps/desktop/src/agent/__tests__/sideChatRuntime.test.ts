@@ -86,7 +86,18 @@ async function setup() {
       approximateLocationEnabled: false,
     }),
   );
-  const runtime = new PineAgentRuntime({ emit: () => undefined });
+  const runtime: PineAgentRuntime = new PineAgentRuntime({
+    emit: (event) => {
+      // No main process answers here; say so instead of timing out.
+      if (event.type === "host-request")
+        queueMicrotask(() =>
+          runtime.resolveHostRequest(event.requestId, {
+            ok: false,
+            error: "Unavailable",
+          }),
+        );
+    },
+  });
   const live = (id: string) =>
     (
       runtime as unknown as {

@@ -112,6 +112,9 @@ async function handleRequest(request: AgentWorkerRequest): Promise<void> {
         request.triggerTurn ?? true,
       );
       break;
+    case "session:deliver-updates":
+      result = await runtime.deliverSessionUpdates(request.sessionId);
+      break;
     case "session:dispose":
       result = await runtime.disposeSession(request.sessionId);
       break;

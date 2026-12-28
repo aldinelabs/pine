@@ -149,6 +149,10 @@ function answer(operation: SessionHostOperation): SessionHostResult {
       return { op: "send", delivered: "steer" };
     case "stop":
       return { op: "stop", stopped: true };
+    case "updates":
+      return { op: "updates", updates: null };
+    case "updates-stored":
+      return { op: "updates-stored" };
   }
 }
 

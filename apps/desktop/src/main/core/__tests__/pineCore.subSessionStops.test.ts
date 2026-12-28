@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PineAgentEvent } from "../../../shared/agent";
 import { PineCore } from "../pineCore";
 import { SessionLiveOutputs } from "../sessionLiveOutput";
+import { TurnAuthors } from "../turnAuthors";
 
 const notifyParentOf = vi.hoisted(() => vi.fn());
 vi.mock("../subSessions", async (importOriginal) => ({
@@ -48,6 +49,7 @@ function fixture() {
     sessionListChanges: { notify: vi.fn(), flush: vi.fn(() => true) },
     runningSessions: new Set(),
     liveOutputs: new SessionLiveOutputs(),
+    turnAuthors: new TurnAuthors(),
     sessionsWithRunningTasks: new Set(),
     afterReply: new Map(),
     agentStops: new Map(),
@@ -76,6 +78,7 @@ describe("a sub-session's stopped turn", () => {
       core,
       sessionId,
       "finished",
+      expect.anything(),
     );
   });
 
@@ -87,8 +90,8 @@ describe("a sub-session's stopped turn", () => {
     internals.routeAgentEvent(runState("idle"));
 
     expect(notifyParentOf.mock.calls).toEqual([
-      [core, sessionId, "stopped"],
-      [core, sessionId, "finished"],
+      [core, sessionId, "stopped", expect.anything()],
+      [core, sessionId, "finished", expect.anything()],
     ]);
   });
 
@@ -117,6 +120,7 @@ describe("a sub-session's stopped turn", () => {
       core,
       sessionId,
       "finished",
+      expect.anything(),
     );
   });
 
@@ -133,7 +137,50 @@ describe("a sub-session's stopped turn", () => {
       core,
       sessionId,
       "stopped",
+      expect.anything(),
     );
+  });
+});
+
+describe("whose turn the parent hears about", () => {
+  function userMessage(text: string) {
+    return {
+      type: "message-start",
+      sessionId,
+      messageId: "u",
+      message: { role: "user", content: [{ type: "text", text }] },
+    } as PineAgentEvent;
+  }
+
+  it("says what the user wrote, and who wrote", () => {
+    const { internals } = fixture();
+    internals.routeAgentEvent(runState("running"));
+    internals.routeAgentEvent(userMessage("Shorter, please"));
+    internals.routeAgentEvent(runState("idle"));
+    expect(notifyParentOf.mock.lastCall?.[3]).toEqual({
+      by: "user",
+      said: ["Shorter, please"],
+      ran: true,
+    });
+  });
+
+  it("counts a turn as the session's when the user only adds to it", () => {
+    const { internals } = fixture();
+    internals.routeAgentEvent(runState("running"));
+    internals.routeAgentEvent(
+      userMessage('[Message from session "Plan" (p)]\n\nLook into it'),
+    );
+    internals.routeAgentEvent(userMessage("And the tests"));
+    internals.routeAgentEvent(runState("idle"));
+    expect(notifyParentOf.mock.lastCall?.[3]).toMatchObject({ by: "session" });
+    // A background task ends later: still that session's work.
+    internals.routeAgentEvent(runState("running"));
+    internals.routeAgentEvent(runState("idle"));
+    expect(notifyParentOf.mock.lastCall?.[3]).toEqual({
+      by: "session",
+      said: [],
+      ran: true,
+    });
   });
 });
 

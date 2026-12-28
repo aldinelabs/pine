@@ -1,3 +1,4 @@
+import type { SessionUpdatesInbox } from "./session-updates";
 import { READ_MEDIA_TOOL_NAME } from "../media/native-media";
 import {
   approvalModeFromEntries,
@@ -124,6 +125,8 @@ export interface LiveAgentSession {
   mcpReloadPending?: boolean;
   /** Whether the session file names a parent: this is a sub-session. */
   subSession: boolean;
+  /** Takes what the user did in this session's sub-sessions on their own. */
+  sessionUpdates: SessionUpdatesInbox;
   /** Preferences › Agent › Interim answers, read at each run start. */
   interimAnswersEnabled: boolean;
   /** Preferences › Agent › Memory, read at each run start. */

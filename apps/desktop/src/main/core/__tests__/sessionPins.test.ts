@@ -20,7 +20,9 @@ function fixture(pins: Record<string, Pins>) {
     repository: {
       get: vi.fn((id: string) => Promise.resolve(projectOf(id))),
       updatePinnedSessions,
+      dataPaths: () => ({ projectRoot: "/nowhere" }),
     },
+    subSessionUpdates: { forget: vi.fn().mockResolvedValue(undefined) },
     runtimes: { deleteSession: vi.fn().mockResolvedValue(true) },
     assistant: { isConversation: vi.fn().mockResolvedValue(false) },
     notifySessionsDeleted: vi.fn(),

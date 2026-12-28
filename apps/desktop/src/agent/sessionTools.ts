@@ -102,7 +102,7 @@ const DEFAULT_SEARCH_LIMIT = 20;
 const MAX_SEARCH_LIMIT = 50;
 
 export async function callSessionHost<Op extends SessionHostOperation["op"]>(
-  context: PineSessionToolContext,
+  context: Pick<PineSessionToolContext, "requestHost">,
   operation: Extract<SessionHostOperation, { op: Op }>,
 ): Promise<Extract<SessionHostResult, { op: Op }>> {
   const response = await context.requestHost({ kind: "session", operation });
@@ -399,7 +399,7 @@ export function createSessionToolDefinitions(
     relation: Type.Optional(
       Type.Union([Type.Literal("child"), Type.Literal("sibling")], {
         description:
-          "child: a sub-session of this one, shown under it in the sidebar, that reports back each time it finishes a turn; the default for a top-level session. sibling: a separate session beside this one. For a sub-session, sibling means another sub-session of the same parent, and it is the only choice.",
+          "child: a sub-session of this one, shown under it in the sidebar, that reports back when it finishes the work you give it; the default for a top-level session. sibling: a separate session beside this one. For a sub-session, sibling means another sub-session of the same parent, and it is the only choice.",
       }),
     ),
     projectId: Type.Optional(
@@ -429,7 +429,7 @@ export function createSessionToolDefinitions(
     // Pine passes its own system prompt, so pi does not render promptSnippet
     // or promptGuidelines: the description has to carry the guidance.
     description: [
-      "Start a Pine session that works on its own in the background, beginning with the given message. By default it is a sub-session of this one: it works like a subagent, appears under this session in the sidebar, and reports back each time it finishes a turn. Returns the new session's id at once, without waiting for it. Use it on your own judgment when splitting the work gives a better or faster result; the user does not need to ask.",
+      "Start a Pine session that works on its own in the background, beginning with the given message. By default it is a sub-session of this one: it works like a subagent, appears under this session in the sidebar, and reports back when it finishes the work you give it. Returns the new session's id at once, without waiting for it. Use it on your own judgment when splitting the work gives a better or faster result; the user does not need to ask.",
       "",
       "Good uses:",
       "- Parallel work: pieces that need nothing from each other, such as separate research questions, changes to separate files or modules, or broad searches of a large codebase or the web. Start them all in the same step, one call each.",
@@ -440,7 +440,7 @@ export function createSessionToolDefinitions(
       "",
       "- A sub-session has no memory of this conversation, so its first message must include everything it needs and say what to report back.",
       "- Give each sub-session a short title that names its task, so the user can tell them apart in the sidebar.",
-      `- Keep working here on what is left instead of waiting. Pine delivers a notice each time a sub-session finishes a turn or waits for approval, so do not poll or sleep to wait; end your turn when nothing else is left. Use ${UI_SESSION_READ_TOOL_NAME} for more of its messages and ${UI_SESSION_SEND_TOOL_NAME} to give it follow-up work.`,
+      `- Keep working here on what is left instead of waiting. Pine delivers a notice each time a sub-session finishes, fails or waits for approval on work you gave it, so do not poll or sleep to wait; end your turn when nothing else is left. When the user talks with a sub-session directly, what was said reaches you in a <sub-session-updates> block with the next message here, or before your next step while you work. Use ${UI_SESSION_READ_TOOL_NAME} for more of its messages and ${UI_SESSION_SEND_TOOL_NAME} to give it follow-up work.`,
       "- A sub-session's report is a lead, not a verified fact. Check what a sub-session reports against the files or sources before relying on it.",
       `- Leave model and thinkingLevel out unless the user explicitly asks for a lighter or a different model or thinking level; then pick one from ${UI_LIST_MODELS_TOOL_NAME}.`,
     ].join("\n"),
@@ -529,7 +529,7 @@ export function createSessionToolDefinitions(
           {
             type: "text" as const,
             text: result.parentSessionId
-              ? `Started sub-session ${result.sessionId} (${result.approvalMode}${on}).${queued} Pine tells ${isSubSession ? "the parent session" : "you"} when it finishes a turn or waits for approval; do not poll it, and keep working on what is left here.`
+              ? `Started sub-session ${result.sessionId} (${result.approvalMode}${on}).${queued} Pine tells ${isSubSession ? "the parent session" : "you"} when it finishes this work or waits for approval; do not poll it, and keep working on what is left here.`
               : `Started session ${result.sessionId} in ${result.projectName} (${result.approvalMode}${on}). It runs on its own and does not report back; find it later with ${UI_SESSION_SEARCH_TOOL_NAME}.`,
           },
         ],

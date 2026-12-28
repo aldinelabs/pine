@@ -74,6 +74,8 @@ import {
   localParentOf,
   parentOf,
   relativesOf,
+  updatesFor,
+  updatesStored,
 } from "../subSessions";
 import type {
   AgentHostRelative,
@@ -337,6 +339,8 @@ const SessionHostOperationSchema = z.discriminatedUnion("op", [
     sessionId: z.uuid(),
     projectId: z.uuid().optional(),
   }),
+  z.object({ op: z.literal("updates"), except: z.array(z.string()) }),
+  z.object({ op: z.literal("updates-stored"), ids: z.array(z.string()) }),
 ]);
 
 /** A folder created earlier in the same call is named `new:1`, `new:2`, … */
@@ -496,6 +500,15 @@ export async function answerSessionOperation(
   operation: SessionHostOperation,
 ): Promise<SessionHostResult> {
   const parsed = SessionHostOperationSchema.parse(operation);
+  if (parsed.op === "updates")
+    return {
+      op: "updates",
+      updates: await updatesFor(core, requester.sessionId, parsed.except),
+    };
+  if (parsed.op === "updates-stored") {
+    await updatesStored(core, requester.sessionId, parsed.ids);
+    return { op: "updates-stored" };
+  }
   const { repository, runtimes } = core;
   const projects = await repository.list();
   const projectName = (project: PineProject) =>

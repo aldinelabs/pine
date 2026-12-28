@@ -20,6 +20,7 @@ import {
   PINE_DELETED_REPLY_USAGE,
   PINE_DELETED_TURN_MESSAGE,
   PINE_REPLY_SUGGESTION_ENTRY,
+  PINE_SESSION_UPDATES_TYPE,
   PINE_STOPPED_TOOL_CALL_ENTRY,
 } from "../../shared/sessions";
 import { PINE_SESSION_MUTATION_MESSAGE } from "../../shared/sessionMutators";
@@ -40,6 +41,8 @@ const STATE_MESSAGES: ReadonlySet<string> = new Set([
   PINE_APPROVAL_MODE_NOTICE,
   PINE_LIVE_CONTEXT_NOTICE,
   PINE_SESSION_MUTATION_MESSAGE,
+  // Told once, and about sub-sessions rather than the turn it came with.
+  PINE_SESSION_UPDATES_TYPE,
   SUBSCRIPTION_STRATEGY_MESSAGE,
   SUBSCRIPTION_STRATEGY_ENDED_MESSAGE,
 ]);

@@ -106,6 +106,8 @@ import { answerMcpOperation, listMcpCatalog } from "./requests/mcp";
 import { agentHostProject, answerProjectOperation } from "./requests/projects";
 import { movePin } from "./sessionPins";
 import { notifyParentOf, unlinkSession } from "./subSessions";
+import { SubSessionUpdates } from "./subSessionUpdates";
+import { TurnAuthors, type TurnAuthorship } from "./turnAuthors";
 import { AssistantService } from "./assistant";
 import {
   answerSessionOperation,
@@ -202,6 +204,9 @@ export class PineCore {
   private readonly attachedPreviewPaths = new Map<number, Set<string>>();
   private readonly webSessionState = new WebSessionState();
   private readonly liveOutputs = new SessionLiveOutputs();
+  private readonly turnAuthors = new TurnAuthors();
+  /** What users did in sub-sessions that the parents have yet to hear. */
+  readonly subSessionUpdates = new SubSessionUpdates();
   private projectFileWatchers: ProjectFileWatcherRegistry | null = null;
   private approximateLocation: ApproximateLocationService | undefined;
   /**
@@ -925,12 +930,13 @@ export class PineCore {
     }
   }
 
-  /** A sub-session's parent hears each turn it ends and each approval it needs. */
+  /** A sub-session's parent hears what comes of each turn (see notifyParentOf). */
   private reportToParent(
     sessionId: string,
     state: PineSessionNotice["state"],
+    turn: TurnAuthorship,
   ): void {
-    void notifyParentOf(this, sessionId, state).catch((error: unknown) =>
+    void notifyParentOf(this, sessionId, state, turn).catch((error: unknown) =>
       console.error("Failed to tell a session about its sub-session.", error),
     );
   }
@@ -1026,6 +1032,7 @@ export class PineCore {
 
   private trackSessionWork(agentEvent: PineAgentEvent): void {
     this.liveOutputs.observe(agentEvent);
+    this.turnAuthors.observe(agentEvent);
     if (agentEvent.type === "run-state") {
       if (agentEvent.state === "running" || agentEvent.state === "aborting")
         this.runningSessions.add(agentEvent.sessionId);
@@ -1100,7 +1107,11 @@ export class PineCore {
         agentEvent.sessionId,
         agentEvent,
       );
-      this.reportToParent(agentEvent.sessionId, "awaiting-approval");
+      this.reportToParent(
+        agentEvent.sessionId,
+        "awaiting-approval",
+        this.turnAuthors.current(agentEvent.sessionId),
+      );
     } else if (agentEvent.type === "approval-explanation") {
       this.runtimes.explainApproval(agentEvent);
     } else if (agentEvent.type === "approval-decided") {
@@ -1126,6 +1137,7 @@ export class PineCore {
     const finished =
       agentEvent.type === "run-state" &&
       (agentEvent.state === "idle" || agentEvent.state === "failed");
+    const turn = finished && this.turnAuthors.end(agentEvent.sessionId);
     let teleportProjectId: string | undefined;
     const aborted = finished
       ? this.abortsInFlight.get(agentEvent.sessionId)
@@ -1158,7 +1170,7 @@ export class PineCore {
       this.notifyLibraryChanged("sessions", ownerId);
     if (teleportProjectId)
       void this.teleportSession(agentEvent.sessionId, teleportProjectId);
-    else if (finished) {
+    else if (turn) {
       // The parent's own stop already told it what happened; a stop by
       // another session reads as an ordinary end of the turn.
       if (aborted !== "parent")
@@ -1169,6 +1181,7 @@ export class PineCore {
             : agentEvent.state === "failed"
               ? "failed"
               : "finished",
+          turn,
         );
     }
     const scheduled = finished && this.afterReply.get(agentEvent.sessionId);

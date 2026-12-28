@@ -157,6 +157,7 @@ function fixture({
       abort,
     },
     sessionActivity: vi.fn().mockReturnValue(activity),
+    subSessionUpdates: { forget: vi.fn().mockResolvedValue(undefined) },
     sessionLiveOutput,
     stopForSession: vi.fn(
       (_id: string, _by: string, stop: () => Promise<unknown>) => stop(),

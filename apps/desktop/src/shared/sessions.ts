@@ -458,6 +458,17 @@ export interface PineCompaction {
 
 /** Custom message a sub-session's progress leaves in its parent. */
 export const PINE_SESSION_NOTICE_TYPE = "pine.session-notice" as const;
+/**
+ * Hidden custom message that tells a session what the user did in its
+ * sub-sessions on their own. Written once and never changed.
+ */
+export const PINE_SESSION_UPDATES_TYPE = "pine.session-updates" as const;
+
+/** What such a message says, and the updates it says it about. */
+export interface SessionUpdatesBatch {
+  ids: string[];
+  content: string;
+}
 /** Marks a session file as a sub-session of the session that started it. */
 export const PINE_SUB_SESSION_ENTRY = "pine.sub-session" as const;
 /**
@@ -1031,7 +1042,14 @@ export type SessionHostOperation =
    * tool stops anything but its own sub-sessions only after that was
    * approved.
    */
-  | { op: "stop"; sessionId: string; projectId?: string };
+  | { op: "stop"; sessionId: string; projectId?: string }
+  /**
+   * What the user did in the asking session's sub-sessions that it has not
+   * been told, but for the updates named. Pine asks this itself; no tool does.
+   */
+  | { op: "updates"; except: string[] }
+  /** These updates are now in the asking session's file. */
+  | { op: "updates-stored"; ids: string[] };
 
 /** The part of its turn a running session is in. */
 export type AgentHostActivity =
@@ -1144,7 +1162,9 @@ export type SessionHostResult =
     }
   | { op: "send"; delivered: "steer" | "turn" }
   /** `stopped` is false when it had no turn running by then. */
-  | { op: "stop"; stopped: boolean };
+  | { op: "stop"; stopped: boolean }
+  | { op: "updates"; updates: SessionUpdatesBatch | null }
+  | { op: "updates-stored" };
 
 /** A bare `*` (or nothing) lists sessions instead of searching their text. */
 export function sessionSearchQuery(query: string): string {
