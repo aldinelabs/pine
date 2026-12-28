@@ -3,7 +3,7 @@
 ## 执行与审批
 
 普通 shell 以及 read/edit/write 的实际文件操作使用
-`@anthropic-ai/sandbox-runtime@0.0.75`。macOS 使用 zsh/Seatbelt；Windows 使用
+`@anthropic-ai/sandbox-runtime@0.0.80`。macOS 使用 zsh/Seatbelt；Windows 使用
 PowerShell，以及库提供的专用低权限账户、NTFS ACL 和 WFP 网络隔离后端。Linux 仍失败关闭。
 `privileged_bash` / `privileged_powershell` 审批通过后走原生执行器，不添加 Pine 沙箱。
 它仍受宿主 OS/TCC/上游沙箱约束，不是 sudo，也不会移除命令自行创建的沙箱。

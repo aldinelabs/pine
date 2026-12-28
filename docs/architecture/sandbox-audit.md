@@ -119,7 +119,7 @@
 
 ## 后端接入结果
 
-已接入固定版本 sandbox-runtime 0.0.75 并移除手写 Seatbelt profile 生成器；
+已接入固定版本 sandbox-runtime（现为 0.0.80）并移除手写 Seatbelt profile 生成器；
 `bash-sandbox.ts` 只保留运行时路径类别，`sandbox/policy.ts` 统一编译 SRT 权限。
 
 已落地：

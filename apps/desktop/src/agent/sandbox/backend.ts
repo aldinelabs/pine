@@ -5,10 +5,12 @@ import { pathToFileURL } from "node:url";
 import { randomUUID } from "node:crypto";
 import { appendFileSync } from "node:fs";
 import os from "node:os";
-import type { SandboxRuntimeConfig } from "@anthropic-ai/sandbox-runtime";
 import hostSource from "./host.mjs?raw";
 import windowsHostSource from "./windows-host.mjs?raw";
-import { windowsRequiredDenyWritePaths } from "./policy";
+import {
+  windowsRequiredDenyWritePaths,
+  type PineSandboxConfig,
+} from "./policy";
 import { sandboxShell } from "../bash-env";
 
 export function quoteShell(
@@ -24,7 +26,7 @@ export interface SandboxRequest {
   command: string;
   cwd: string;
   env: NodeJS.ProcessEnv;
-  config: SandboxRuntimeConfig;
+  config: PineSandboxConfig;
   shell?: string;
   stdin?: string;
   windowsDirect?: {
@@ -174,7 +176,7 @@ class PersistentWindowsSandboxHost {
 
   async run(
     request: SandboxRequest & {
-      config: SandboxRuntimeConfig;
+      config: PineSandboxConfig;
       runtimeUrl: string;
       id: string;
     },
@@ -250,7 +252,7 @@ let windowsQueue: Promise<void> = Promise.resolve();
 
 function windowsHostKey(
   request: SandboxRequest,
-  config: SandboxRuntimeConfig,
+  config: PineSandboxConfig,
   runtimeUrl: string,
   environment: NodeJS.ProcessEnv,
 ): string {
@@ -266,7 +268,7 @@ function windowsHostKey(
 
 async function runPersistentWindowsSandbox(
   request: SandboxRequest,
-  config: SandboxRuntimeConfig,
+  config: PineSandboxConfig,
   runtimeUrl: string,
   options: SandboxRunOptions,
   prepareStartedAt: number,
@@ -393,7 +395,7 @@ export async function runSandbox(
   // On Linux SRT starts the command through its seccomp helper from inside
   // bubblewrap, so the helper must be readable there.
   if (process.platform === "linux")
-    config.filesystem.allowRead?.push(
+    config.filesystem.allowRead.push(
       path.join(path.dirname(path.dirname(runtimeEntry)), "vendor", "seccomp"),
     );
   if (process.platform === "win32")

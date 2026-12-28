@@ -29,6 +29,13 @@ export function windowsRequiredDenyWritePaths(
   );
 }
 
+/** Pine names every path as plain text, which is only one of SRT's two forms. */
+export type PineSandboxConfig = Omit<SandboxRuntimeConfig, "filesystem"> & {
+  filesystem: Omit<SandboxRuntimeConfig["filesystem"], PathList> &
+    Record<PathList, string[]>;
+};
+type PathList = "denyRead" | "allowRead" | "allowWrite" | "denyWrite";
+
 /** Authority snapshot; no project-controlled config or implicit HOME grants. */
 export function createSandboxConfig(
   policy: PineToolAccessPolicy,
@@ -36,7 +43,7 @@ export function createSandboxConfig(
   platform: NodeJS.Platform = process.platform,
   /** Exact hosts an automation run approved; the network is closed otherwise. */
   allowedDomains: readonly string[] = [],
-): SandboxRuntimeConfig {
+): PineSandboxConfig {
   // Electron's executable depends on frameworks elsewhere in its app bundle.
   // Grant the containing installation, including when run outside /Applications.
   runtimeFiles = [
