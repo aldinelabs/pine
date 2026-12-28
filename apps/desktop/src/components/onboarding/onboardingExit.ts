@@ -10,8 +10,10 @@ const EASE_IN_EXPO = "cubic-bezier(0.7, 0, 0.84, 0)";
 const FADE_MS = 320;
 /** The plain page stands a moment before the logo comes. */
 const PLAIN_MS = 120;
-/** As long after the logo's lower half as that comes after the upper. */
-const WELCOME_DELAY_MS = 2 * STARTUP_LOGO.staggerMs;
+/** How long the logo's first frame is waited for. */
+const FIRST_FRAME_MS = 300;
+/** Twice as long after the logo's lower half as that comes after the upper. */
+const WELCOME_DELAY_MS = 3 * STARTUP_LOGO.staggerMs;
 /** How long all of it stays once the welcome is in. */
 const WELCOME_HOLD_MS = 500;
 /** The curve the logo's halves fly on, `1 - 2 ** (-10 * time)`. */
@@ -78,10 +80,14 @@ export function playOnboardingExit(
     await ended([leave("left", "-100%"), leave("right", "100%")]);
     if (withLogo) {
       await wait(PLAIN_MS);
-      void playStartupLogo(
-        startupLogoArgs(),
-        page.querySelector<SVGPathElement>("[data-exit-logo] path"),
-      );
+      // Its first frame can be late; a hidden window draws none.
+      await Promise.race([
+        playStartupLogo(
+          startupLogoArgs(),
+          page.querySelector<SVGPathElement>("[data-exit-logo] path"),
+        ),
+        wait(FIRST_FRAME_MS),
+      ]);
       arriveWelcome();
       await wait(WELCOME_DELAY_MS + STARTUP_LOGO.flyMs + WELCOME_HOLD_MS);
     }

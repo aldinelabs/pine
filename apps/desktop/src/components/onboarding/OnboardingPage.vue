@@ -13,7 +13,6 @@ import { useI18n } from "vue-i18n";
 import { handleError } from "@/app/errors/errorHandler";
 import PineCharacter from "@/components/pine/PineCharacter.vue";
 import { PINE_LOGO_VIEW_BOX } from "@/components/pine/pineLogoPath";
-import ProjectSessionBackground from "@/components/project/ProjectSessionBackground.vue";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useContentTabNavigation } from "@/composables/useContentTabNavigation";
@@ -34,6 +33,7 @@ import { useOctavoSetupStore } from "@/stores/octavoSetup";
 import { useOnboardingStore, type OnboardingStep } from "@/stores/onboarding";
 import { useUpdaterStore } from "@/stores/updater";
 import { useUserProfileStore } from "@/stores/userProfile";
+import OnboardingBackground from "./OnboardingBackground.vue";
 import OnboardingModelStep from "./OnboardingModelStep.vue";
 import OnboardingOctavoStep from "./OnboardingOctavoStep.vue";
 import OnboardingStartStep from "./OnboardingStartStep.vue";
@@ -243,12 +243,15 @@ const canContinue = computed(
   () =>
     store.step === "you" ||
     store.step === "work" ||
-    (store.step !== "start" && isStepDone.value[store.step]),
+    store.step === "start" ||
+    isStepDone.value[store.step],
 );
 
 /** Nothing else leads on when Octavo's setup can be neither kept nor undone. */
 const canSkip = computed(() => {
   if (store.step === "octavo") return octavoSetup.adoption === "failed";
+  // Done leaves it just the same.
+  if (store.step === "start") return false;
   return store.step !== "model" || !canContinue.value;
 });
 
@@ -296,6 +299,10 @@ function goOn(): void {
 function next(): void {
   if (store.step === "you") {
     void saveProfile();
+    return;
+  }
+  if (store.step === "start") {
+    store.close();
     return;
   }
   if (store.step === "work") keepApprovalMode();
@@ -415,10 +422,7 @@ async function startIn(projectId: string): Promise<void> {
           :done="isStepDone"
         />
         <div class="absolute inset-x-0 top-2/5 bottom-0 -z-10">
-          <ProjectSessionBackground
-            spectrum
-            :active="documentVisibility === 'visible'"
-          />
+          <OnboardingBackground :active="documentVisibility === 'visible'" />
         </div>
       </aside>
 

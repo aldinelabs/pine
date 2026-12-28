@@ -2274,15 +2274,15 @@ the user opens themselves do not pulse.
   Run again in Settings › General. It has four steps,
   and one more after signing in to an Aldine Account,
   listed on the left beside Pine's face, or above the step in a narrower
-  window and on a phone; a step that is done shows a check mark. Behind that
-  side moves the background of a new session, in several colors instead of the
-  accent color, and the whole page keeps Pine's neutral color whatever the
+  window and on a phone; a step that is done shows a check mark. Below
+  the steps on the left drift ribbons of fine fibers in several
+  colors. The whole page keeps Pine's neutral color whatever the
   project's. At the
   bottom, "Skip" passes over a step and "Back" returns to the one before.
   One step fades out, shrinking and blurring slightly, before the next fades
   in the opposite way.
-  The page has no close button: it ends with its last step, by finishing or
-  skipping it, and then does not open by itself again. Its two sides then
+  The page has no close button: it ends with its last step, by "Done",
+  or by "Skip" where that step can be skipped, and then does not open by itself again. Its two sides then
   slide out to the left and right, the logo comes together on the plain window
   as at startup, with "Welcome" below it (not with Startup animation turned off), and that fades away;
   with reduced motion the page just closes. The window still moves
@@ -2316,7 +2316,8 @@ the user opens themselves do not pulse.
     later ones begin with Auto Approve.
   - Start, "Start a conversation": "Create" beside "Create a project" opens the
     dialog that creates projects elsewhere too, and the conversation then
-    starts in the new project; "Start" begins without one. Both close the page and put the cursor in the
+    starts in the new project; "Start" begins without one. "Done" just closes the
+    page. The other two close it and put the cursor in the
     composer of a new session.
   - Someone who already has a model provider connected sees it by itself once
     too, to confirm the setup: "Check your models" shows what is connected and

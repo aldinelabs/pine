@@ -4,8 +4,7 @@
 // From Vue Bits (https://vue-bits.dev). Pine's changes, to put back after
 // updating the file with the CLI: `paused`, frames from `requestSlowFrame`,
 // pointer handlers that do nothing without `mouseInteraction`, a CELLS pass that works each character out once instead of at every pixel of
-// it, a smaller field, and `colors` that can also be up to five gradients,
-// spread from left to right.
+// it, and a smaller field.
 import { computed, onMounted, onUnmounted, ref, watch, type CSSProperties } from 'vue';
 import { cancelSlowFrame, requestSlowFrame } from '@/lib/slowFrames';
 
@@ -14,8 +13,7 @@ export type GradientASCIIShape = 'horizon' | 'pinch' | 'rise' | 'eclipse';
 export type GradientASCIIClickEffect = 'wave' | 'burst' | 'none';
 
 export interface GradientASCIIProps {
-  /** One gradient, or several of the same length from left to right. */
-  colors?: string[] | string[][];
+  colors?: string[];
   shape?: GradientASCIIShape;
   characters?: string;
   cellSize?: number;
@@ -44,7 +42,7 @@ export interface GradientASCIIProps {
 }
 
 type Settings = {
-  colors: string[][];
+  colors: string[];
   shape: number;
   characters: string;
   cellSize: number;
@@ -84,7 +82,6 @@ type Atlas = { texture: WebGLTexture | null; count: number; grid: number[] };
 type Point = { x: number; y: number; age: number };
 
 const MAX_COLORS = 8;
-const MAX_SETS = 5;
 const MAX_CLICKS = 4;
 const MAX_TRAIL = 24;
 const CLICK_LIFE = 1.2;
@@ -126,8 +123,7 @@ precision highp int;
 uniform float uAspect;
 uniform float uTime;
 uniform int uShape;
-uniform vec3 uRamp[40];
-uniform int uSets;
+uniform vec3 uRamp[8];
 uniform int uCount;
 uniform float uScale;
 uniform float uSoftness;
@@ -228,17 +224,10 @@ vec3 eclipse(vec2 p, float time, out float order) {
   return vec3(t, t, 0.0);
 }
 
-vec3 stop(int index) {
-  float along = clamp(vUv.x, 0.0, 1.0) * float(uSets - 1);
-  int left = int(floor(along));
-  int right = min(left + 1, uSets - 1);
-  return mix(uRamp[left * 8 + index], uRamp[right * 8 + index], smoothstep(0.0, 1.0, fract(along)));
-}
-
 vec4 tone(float t) {
   float x = smoothstep(0.3, 1.0, t) * float(uCount - 1);
   int index = int(floor(x));
-  return vec4(mix(stop(index), stop(min(index + 1, uCount - 1)), fract(x)), smoothstep(0.0, 0.38, t));
+  return vec4(mix(uRamp[index], uRamp[min(index + 1, uCount - 1)], fract(x)), smoothstep(0.0, 0.38, t));
 }
 
 void main() {
@@ -563,10 +552,12 @@ let wakeHandler: (() => void) | null = null;
 let teardown: (() => void) | null = null;
 
 const settings = computed<Settings>(() => {
-  const given = Array.isArray(props.colors) && props.colors.length ? props.colors : DEFAULT_COLORS;
-  const sets = (Array.isArray(given[0]) ? given : [given]) as string[][];
+  const palette = (Array.isArray(props.colors) && props.colors.length ? props.colors : DEFAULT_COLORS).slice(
+    0,
+    MAX_COLORS
+  );
   return {
-    colors: sets.slice(0, MAX_SETS).map(set => (set.length > 1 ? set.slice(0, MAX_COLORS) : [set[0], set[0]])),
+    colors: palette.length > 1 ? palette : [palette[0], palette[0]],
     shape: SHAPES[props.shape] ?? 0,
     characters: props.characters || DEFAULT_CHARACTERS,
     cellSize: clamp(props.cellSize, 6, 64),
@@ -644,7 +635,7 @@ const setup = () => {
 
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   const view = { width: 1, height: 1, ratio: 1 };
-  const ramp = new Float32Array(MAX_SETS * MAX_COLORS * 3);
+  const ramp = new Float32Array(MAX_COLORS * 3);
   const clickData = new Float32Array(MAX_CLICKS * 4);
   const clicks: Point[] = [];
   const trailData = new Float32Array(MAX_TRAIL * 4);
@@ -696,12 +687,10 @@ const setup = () => {
 
   const syncPalette = () => {
     const s = settings.value;
-    const key = s.colors.map(set => set.join(',')).join(';');
+    const key = s.colors.join(',');
     if (key === paletteKey) return;
     paletteKey = key;
-    s.colors.forEach((set, i) =>
-      set.forEach((color, j) => ramp.set(toLab(parse(color)), (i * MAX_COLORS + j) * 3))
-    );
+    s.colors.forEach((color, i) => ramp.set(toLab(parse(color)), i * 3));
   };
 
   const bindTexture = (location: WebGLUniformLocation | null, unit: number, texture: WebGLTexture | null) => {
@@ -781,8 +770,7 @@ const setup = () => {
     gl.uniform1f(fu.uTime, time);
     gl.uniform1i(fu.uShape, s.shape);
     gl.uniform3fv(fu.uRamp, ramp);
-    gl.uniform1i(fu.uCount, s.colors[0].length);
-    gl.uniform1i(fu.uSets, s.colors.length);
+    gl.uniform1i(fu.uCount, s.colors.length);
     gl.uniform1f(fu.uScale, s.scale);
     gl.uniform1f(fu.uSoftness, s.softness);
     gl.uniform1f(fu.uFlow, s.flow);

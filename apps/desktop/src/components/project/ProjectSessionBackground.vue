@@ -18,10 +18,8 @@ const props = withDefaults(
   defineProps<{
     /** False while the tab is not shown: nothing is drawn then. */
     active?: boolean;
-    /** In the colours of Optimize prompt, side by side, not the accent. */
-    spectrum?: boolean;
   }>(),
-  { active: true, spectrum: false },
+  { active: true },
 );
 
 const { colorScheme } = storeToRefs(useAppearanceStore());
@@ -89,23 +87,12 @@ async function replaceLost(): Promise<void> {
 const root = useTemplateRef<HTMLElement>("root");
 const primary = ref("#ffffff");
 const accent = ref("");
-const spectrumColors = ref<string[]>([]);
-const colors = computed(() =>
-  props.spectrum
-    ? spectrumColors.value.map((color) =>
-        accentGradient(color, colorScheme.value),
-      )
-    : accentGradient(accent.value, colorScheme.value),
-);
+const colors = computed(() => accentGradient(accent.value, colorScheme.value));
 function readColors(): void {
   if (!root.value) return;
   const style = getComputedStyle(root.value);
   primary.value = style.color;
   accent.value = style.caretColor;
-  if (props.spectrum)
-    spectrumColors.value = [1, 2, 3, 4, 5].map((index) =>
-      style.getPropertyValue(`--spectrum-${index}`).trim(),
-    );
 }
 onMounted(readColors);
 useMutationObserver(() => document.documentElement, readColors, {
@@ -140,7 +127,6 @@ useMutationObserver(() => document.documentElement, readColors, {
       data-slot="session-snow"
       class="[&>canvas]:[image-rendering:pixelated] absolute! inset-0"
       :color="primary"
-      :colors="props.spectrum ? spectrumColors : undefined"
       :light-mode="isLight"
       :opacity="isLight ? 0.35 : 0.6"
       :density="0.35"

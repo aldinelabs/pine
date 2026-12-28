@@ -172,7 +172,7 @@ async function mountPage(
       attachTo: document.body,
       global: {
         plugins: [pinia, router, createAppI18n("en-US")],
-        stubs: { ProjectSessionBackground: true, PineCharacter: true },
+        stubs: { OnboardingBackground: true, PineCharacter: true },
       },
     },
   );
@@ -220,7 +220,9 @@ describe("OnboardingPage", () => {
     await click("onboarding-skip");
     expect(step()).toBe("start");
     expect(isDone("work")).toBe("false");
-    await click("onboarding-skip");
+    expect(byId("onboarding-skip")).toBeNull();
+    expect(byId("onboarding-continue")?.textContent).toContain("Done");
+    await click("onboarding-continue");
     expect(store.isOpen).toBe(false);
     expect(store.needsModel).toBe(true);
     expect(setUserProfile).not.toHaveBeenCalled();
@@ -333,7 +335,8 @@ describe("OnboardingPage", () => {
     await click("onboarding-skip");
     expect(document.activeElement?.tagName).toBe("H1");
     expect(byId("onboarding-close")).toBeNull();
-    while (byId("onboarding")) await click("onboarding-skip");
+    while (byId("onboarding-skip")) await click("onboarding-skip");
+    await click("onboarding-continue");
     expect(store.isCovering).toBe(false);
   });
 
