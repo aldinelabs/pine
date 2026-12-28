@@ -427,9 +427,9 @@ async function startInFolder(folder: ProjectFolderInput): Promise<void> {
           <Transition
             mode="out-in"
             type="transition"
-            leave-active-class="pointer-events-none transition-[opacity,scale,filter] duration-200 ease-in-expo motion-reduce:transition-none"
+            leave-active-class="pointer-events-none transition-[opacity,scale,filter] duration-500 ease-in-expo motion-reduce:transition-none"
             leave-to-class="scale-96 opacity-0 blur-sm"
-            enter-active-class="transition-[opacity,scale,filter] duration-400 ease-out-expo motion-reduce:transition-none"
+            enter-active-class="transition-[opacity,scale,filter] duration-500 ease-out-expo motion-reduce:transition-none"
             enter-from-class="scale-96 opacity-0 blur-sm"
             @enter="focusHeading"
           >
