@@ -6,7 +6,6 @@ import {
   type Rectangle,
   type WebContents,
 } from "electron";
-import { easeOutExpo } from "../lib/animateScroll";
 import { DURATION_MS } from "../lib/motion";
 import type { PineAttachment } from "../shared/attachments";
 import { PROJECT_LIST_WINDOW_SIZE, SIDEBAR_WIDTH } from "../shared/window";
@@ -23,6 +22,7 @@ import {
   type QuickComposerRect,
   type SubmitQuickComposerRequest,
 } from "../shared/quickComposer";
+import { tween } from "./tween";
 import { PROJECT_WINDOW_WIDTH } from "./windowExpansion";
 
 const DEFAULT_WINDOW_RADIUS = 16;
@@ -32,7 +32,6 @@ export const COLLAPSED_WINDOW_WIDTH = PROJECT_WINDOW_WIDTH - SIDEBAR_WIDTH;
 const HANDOFF_PRESENT_TIMEOUT_MS = 3000;
 /** How far above the bottom of the screen the area the composer sits in ends. */
 export const QUICK_COMPOSER_BOTTOM_GAP = 48;
-const ENTRANCE_FRAME_MS = 16;
 /** The window fades in over this long once the glass fills its place. */
 const HANDOFF_FADE_MS = 300;
 /** Then the panel and its glass fade out over the window. */
@@ -87,32 +86,6 @@ export function alignedWindowBounds(
     x: Math.round(window.x + dx),
     y: Math.round(window.y + dy),
   };
-}
-
-/**
- * Plays `onFrame` with eased progress from 0 to 1 over `duration`, then
- * `onDone`. Returns a function that stops it early.
- */
-function tween(
-  duration: number,
-  onFrame: (progress: number) => void,
-  onDone?: () => void,
-): () => void {
-  const startedAt = Date.now();
-  let timer: ReturnType<typeof setInterval> | null = null;
-  const stop = () => {
-    if (timer) clearInterval(timer);
-    timer = null;
-  };
-  const step = () => {
-    const time = duration > 0 ? (Date.now() - startedAt) / duration : 1;
-    onFrame(easeOutExpo(Math.min(1, time)));
-    if (time < 1) return;
-    stop();
-    onDone?.();
-  };
-  timer = setInterval(step, ENTRANCE_FRAME_MS);
-  return stop;
 }
 
 function prefersReducedMotion(): boolean {
