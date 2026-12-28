@@ -24,7 +24,10 @@ export interface AccountDevice {
 export type DeviceRegistration = Pick<
   AccountDevice,
   "id" | "name" | "kind" | "host"
->;
+> & {
+  /** The person turned Remote Control on again after removing this device. */
+  rejoin?: true;
+};
 
 /**
  * Who can open the account's key. `managed`: the service keeps it for the
@@ -89,6 +92,15 @@ export interface WorkspaceInfo {
   name: string;
   folders: Array<{ id: string; name: string }>;
 }
+
+/** The folder id that holds conversations. No folder of a person has it. */
+export const SESSIONS_FOLDER = "pine";
+
+/** Where a conversation can go on. Kept beside it in the workspace. */
+export type SessionPlace =
+  | { state: "here"; deviceId: string; since: number }
+  /** Handed over, and not taken yet. `from` may still take it back. */
+  | { state: "moving"; from: string; to: string; since: number };
 
 /** A file as the service sees it: no name, no content. */
 export interface RemoteFile {
