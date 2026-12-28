@@ -56,6 +56,7 @@ import RemoteKeepAwakeSettings from "./RemoteKeepAwakeSettings.vue";
 import RemoteControlSettings from "./RemoteControlSettings.vue";
 import WeChatRemoteSettings from "./WeChatRemoteSettings.vue";
 import SettingsSection from "./SettingsSection.vue";
+import UserProfileAddressField from "./UserProfileAddressField.vue";
 import FontSizeSlider from "./FontSizeSlider.vue";
 import SettingsMenu, { type SettingsMenuItem } from "./SettingsMenu.vue";
 import {
@@ -164,13 +165,9 @@ import { DEFAULT_APPROXIMATE_LOCATION_ENABLED } from "@/shared/approximateLocati
 import {
   createDefaultPineUserProfile,
   isPineCommunicationStyle,
-  isPinePronouns,
   isPineTechnicalBackground,
   isPineWorkStyle,
   normalizePineUserProfile,
-  PINE_CUSTOM_PRONOUNS_MAX_LENGTH,
-  PINE_PRONOUNS,
-  type PinePronouns,
   type PineUserProfile,
 } from "@/shared/userProfile";
 
@@ -345,13 +342,6 @@ const COMMUNICATION_STYLE_DESCRIPTION_KEYS = {
   neutral: "preferences.userProfileStyleNeutralDescription",
   "warm-friendly": "preferences.userProfileStyleWarmDescription",
 } as const;
-const PRONOUN_LABEL_KEYS = {
-  unspecified: "preferences.userProfilePronounsUnspecified",
-  he: "preferences.userProfilePronounsHe",
-  she: "preferences.userProfilePronounsShe",
-  they: "preferences.userProfilePronounsThey",
-  custom: "preferences.userProfilePronounsCustom",
-} as const satisfies Record<PinePronouns, string>;
 const communicationStyleDescription = computed(() =>
   t(COMMUNICATION_STYLE_DESCRIPTION_KEYS[profileDraft.communicationStyle]),
 );
@@ -699,39 +689,6 @@ async function refreshModelCatalog(): Promise<void> {
 function updateCommunicationStyle(value: unknown): void {
   if (typeof value === "string" && isPineCommunicationStyle(value)) {
     profileDraft.communicationStyle = value;
-  }
-}
-
-const CUSTOM_PRONOUNS_INPUT_ID = "pine-user-profile-custom-pronouns";
-// Set when the user switches to Custom, so the Select's close does not
-// hand focus back to its trigger instead of the field that just appeared.
-let focusCustomPronounsOnClose = false;
-
-function focusCustomPronounsInput(): void {
-  document.getElementById(CUSTOM_PRONOUNS_INPUT_ID)?.focus();
-}
-
-function updatePronouns(value: unknown): void {
-  if (!isPinePronouns(value)) {
-    return;
-  }
-  const switchedToCustom =
-    value === "custom" && profileDraft.pronouns !== "custom";
-  profileDraft.pronouns = value;
-  if (switchedToCustom) {
-    focusCustomPronounsOnClose = true;
-    void nextTick(focusCustomPronounsInput);
-  }
-}
-
-function onPronounsCloseAutoFocus(event: Event): void {
-  if (!focusCustomPronounsOnClose) {
-    return;
-  }
-  focusCustomPronounsOnClose = false;
-  if (profileDraft.pronouns === "custom") {
-    event.preventDefault();
-    focusCustomPronounsInput();
   }
 }
 
@@ -2291,74 +2248,12 @@ defineExpose({ open, sections });
               @submit.prevent="flushUserProfileSave"
             >
               <FieldGroup class="gap-5">
-                <Field>
-                  <FieldLabel for="pine-user-profile-nickname">
-                    {{ t("preferences.userProfileAddressLabel") }}
-                  </FieldLabel>
-                  <InputGroup data-testid="pine-user-profile-address">
-                    <InputGroupInput
-                      id="pine-user-profile-nickname"
-                      v-model="profileDraft.nickname"
-                      maxlength="100"
-                      autocomplete="nickname"
-                      :placeholder="
-                        t('preferences.userProfileNicknamePlaceholder')
-                      "
-                    />
-                    <!-- 4px inset from the bar's outer edge on top, right and
-                       bottom (3px plus its 1px border); the trigger's full
-                       rounding (14px) is the bar's 18px minus that inset. -->
-                    <InputGroupAddon
-                      align="inline-end"
-                      class="py-0 pr-[3px] has-[>button]:mr-0"
-                    >
-                      <Select
-                        :model-value="profileDraft.pronouns"
-                        @update:model-value="updatePronouns"
-                      >
-                        <SelectTrigger
-                          data-testid="pine-user-profile-pronouns-select"
-                          size="sm"
-                          class="hover:bg-foreground/5 data-[state=open]:bg-foreground/5 dark:hover:bg-foreground/10 dark:data-[state=open]:bg-foreground/10 text-foreground h-7 max-w-40 rounded-full bg-transparent px-3 dark:bg-transparent"
-                          :aria-label="
-                            t('preferences.userProfilePronounsLabel')
-                          "
-                        >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent
-                          @close-auto-focus="onPronounsCloseAutoFocus"
-                        >
-                          <SelectGroup>
-                            <SelectItem
-                              v-for="option in PINE_PRONOUNS"
-                              :key="option"
-                              :value="option"
-                            >
-                              {{ t(PRONOUN_LABEL_KEYS[option]) }}
-                            </SelectItem>
-                          </SelectGroup>
-                        </SelectContent>
-                      </Select>
-                    </InputGroupAddon>
-                  </InputGroup>
-                  <Input
-                    v-if="profileDraft.pronouns === 'custom'"
-                    :id="CUSTOM_PRONOUNS_INPUT_ID"
-                    v-model="profileDraft.customPronouns"
-                    :maxlength="PINE_CUSTOM_PRONOUNS_MAX_LENGTH"
-                    autocomplete="off"
-                    :aria-label="
-                      t('preferences.userProfilePronounsCustomLabel')
-                    "
-                    :placeholder="
-                      t('preferences.userProfilePronounsCustomPlaceholder')
-                    "
-                  />
-                  <FieldDescription>
-                    {{ t("preferences.userProfileAddressDescription") }}
-                  </FieldDescription>
-                </Field>
+                <UserProfileAddressField
+                  v-model:nickname="profileDraft.nickname"
+                  v-model:pronouns="profileDraft.pronouns"
+                  v-model:custom-pronouns="profileDraft.customPronouns"
+                  id-prefix="pine-user-profile"
+                />
 
                 <Field>
                   <FieldLabel id="pine-user-profile-style-label">

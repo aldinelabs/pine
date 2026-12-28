@@ -24,6 +24,11 @@ import {
   PINE_WORK_STYLES,
   sanitizeCustomPronouns,
 } from "../../shared/userProfile";
+import {
+  isPineAutoApprovalSettings,
+  normalizeAutoApprovalSettings,
+  type PineAutoApprovalSettings,
+} from "../../shared/preferences";
 import { ProjectEntryReferenceSchema } from "../projectFileOperations";
 import { WEB_SERVICE_IDS } from "../../shared/webService";
 
@@ -455,6 +460,24 @@ export const SelectLiveTranslationModelRequestSchema =
     modelId: true,
     providerId: true,
   });
+const SavedModelPickSchema = SelectModelRequestSchema.pick({
+  modelId: true,
+  providerId: true,
+}).extend({ followsOctavo: z.boolean().optional() });
+export const RestoreModelPicksRequestSchema = z
+  .object({
+    defaultSessionModel: SavedModelPickSchema.optional(),
+    utilityModel: SavedModelPickSchema.optional(),
+    approvalModel: SavedModelPickSchema.optional(),
+    promptRewriteModel: SavedModelPickSchema.optional(),
+    liveTranslationModel: SavedModelPickSchema.optional(),
+    imageModel: SavedModelPickSchema.optional(),
+    autoApproval: z
+      .custom<PineAutoApprovalSettings>(isPineAutoApprovalSettings)
+      .transform(normalizeAutoApprovalSettings)
+      .optional(),
+  })
+  .strict();
 const PromptRewriteContextSchema = z
   .object({
     project: z

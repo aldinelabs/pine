@@ -3948,6 +3948,8 @@ export default {
   onboarding: {
     steps: {
       model: "모델",
+      octavo: "Octavo",
+      you: "사용자 정보",
       work: "Pine의 작업 방식",
       start: "시작",
     },
@@ -3969,6 +3971,20 @@ export default {
       connectedTo: "{providers}에 연결되었습니다.",
       ownAction: "연결",
       noneChosen: "아직 선택하지 않음",
+    },
+    octavo: {
+      applying: "Octavo 최적화 구성을 적용하는 중",
+      title: "Octavo 최적화 구성을 적용했습니다",
+      description:
+        "로그인했으므로 이제 이 작업들에 아래 Octavo 모델을 사용합니다. 나중에 설정 › 모델에서 하나씩 바꿀 수 있습니다.",
+      useOwn: "나중에 내 설정을 사용할게요",
+      retry: "다시 시도",
+      undoFailed: "이전 설정을 모두 되돌리지 못했습니다",
+    },
+    you: {
+      title: "Pine이 어떻게 대화하면 좋을까요?",
+      description:
+        "Pine이 대화하고 작업할 때 이 내용을 참고합니다. 나중에 ‘설정 › 사용자 프로필’에서 바꿀 수 있습니다.",
     },
     work: {
       title: "Pine의 작업 방식 선택",
@@ -3995,8 +4011,8 @@ export default {
       modelTitle: "모델 확인",
       modelDescription:
         "Pine이 이미 모델에 연결되어 있습니다. 그대로 두거나 다른 방법을 추가할 수 있습니다.",
-      workTitle: "Pine의 작업 방식 확인",
-      workDescription:
+      youTitle: "Pine의 대화 방식 확인",
+      youDescription:
         "현재 선택한 내용입니다. 여기에서 바꾸거나 나중에 설정에서 바꿀 수 있습니다.",
     },
     hint: {

@@ -42,7 +42,7 @@ describe("who sees the first-run setup", () => {
     await load(catalog(false));
     expect(store.isOpen).toBe(true);
     expect(store.step).toBe("model");
-    expect(store.steps).toEqual(["model", "work", "start"]);
+    expect(store.steps).toEqual(["model", "you", "work", "start"]);
     expect(store.needsModel).toBe(true);
     // Leaving Pine halfway shows it again.
     expect(seen()).toBeNull();
@@ -53,7 +53,7 @@ describe("who sees the first-run setup", () => {
     await load(catalog(true));
     expect(store.isOpen).toBe(true);
     expect(store.isConfirming).toBe(true);
-    expect(store.steps).toEqual(["model", "work"]);
+    expect(store.steps).toEqual(["model", "you"]);
     expect(seen()).toBeNull();
     store.close();
     expect(seen()).not.toBeNull();

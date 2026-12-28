@@ -12,10 +12,12 @@ import { createDefaultPineUserProfile } from "@/shared/userProfile";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useContentTabsStore } from "@/stores/contentTabs";
 import { useModelsStore } from "@/stores/models";
+import { useOctavoSetupStore } from "@/stores/octavoSetup";
 import { useOctavoKeyNoticeStore } from "@/stores/octavoKeyNotice";
 import { useOnboardingStore } from "@/stores/onboarding";
 import { useProjectStore } from "@/stores/project";
 import { useUpdaterStore } from "@/stores/updater";
+import OctavoSetupDialog from "@/components/octavo/OctavoSetupDialog.vue";
 import ConnectModelDialog from "../ConnectModelDialog.vue";
 import OnboardingPage from "../OnboardingPage.vue";
 
@@ -50,6 +52,21 @@ const OCTAVO = catalog({
   models: [model("octavo-account", "octavo-chat")],
 });
 
+/** Someone with a model of their own who also signs in. */
+const BOTH = catalog({
+  providers: [
+    provider("openai", "OpenAI", true),
+    provider("octavo-account", "Octavo", true),
+  ],
+  models: [
+    model("openai", "gpt"),
+    model("octavo-account", "octavo-chat"),
+    { ...model("octavo-account", "octavo-light"), recommendedFor: ["title"] },
+  ],
+  selection: { providerId: "openai", modelId: "gpt", thinkingLevel: "medium" },
+});
+const OWN_TITLE = { providerId: "openai", modelId: "gpt" };
+
 const folder = {
   id: "folder-1",
   access: "read-write" as const,
@@ -71,6 +88,10 @@ const setUserProfile = vi.fn();
 const createProject = vi.fn();
 const openProject = vi.fn();
 const pickProjectFolders = vi.fn();
+const selectUtilityModel = vi.fn();
+const selectModel = vi.fn();
+const getModelPicks = vi.fn();
+const restoreModelPicks = vi.fn();
 const mounted: { unmount: () => void }[] = [];
 
 const byId = (id: string) =>
@@ -80,6 +101,19 @@ async function click(id: string): Promise<void> {
   if (!element) throw new Error(`No ${id}`);
   await new DOMWrapper(element).trigger("click");
   await flushPromises();
+}
+/** Picks the last of a step's options. */
+async function choose(field: string): Promise<void> {
+  await new DOMWrapper(
+    document.querySelector(
+      `[data-testid="onboarding-${field}"] button:last-child`,
+    ),
+  ).trigger("click");
+}
+async function type(id: string, value: string): Promise<void> {
+  await new DOMWrapper(
+    document.querySelector<HTMLInputElement>(`#onboarding-${id}`),
+  ).setValue(value);
 }
 const step = () => byId("onboarding")?.dataset.step;
 const isDone = (name: string) =>
@@ -105,6 +139,12 @@ async function mountPage(
       createProject,
       openProject,
       pickProjectFolders,
+      selectUtilityModel,
+      selectModel,
+      getModelPicks,
+      restoreModelPicks,
+      getAutoApprovalSettings: () =>
+        Promise.resolve({ strategy: "model", decisionsModel: "jev" }),
     },
   });
   const pinia = createPinia();
@@ -118,7 +158,13 @@ async function mountPage(
   await useAldineAccountStore().connect();
   useModelsStore().catalog = first;
   const wrapper = mount(
-    { render: () => [h(OnboardingPage), h(ConnectModelDialog)] },
+    {
+      render: () => [
+        h(OnboardingPage),
+        h(ConnectModelDialog),
+        h(OctavoSetupDialog),
+      ],
+    },
     {
       attachTo: document.body,
       global: {
@@ -134,6 +180,10 @@ async function mountPage(
 
 beforeEach(() => {
   localStorage.clear();
+  selectUtilityModel.mockReset().mockResolvedValue({ updated: true });
+  selectModel.mockReset().mockResolvedValue({ disposed: false });
+  getModelPicks.mockReset().mockResolvedValue({ utilityModel: OWN_TITLE });
+  restoreModelPicks.mockReset().mockResolvedValue({ updated: true });
   setUserProfile.mockReset().mockResolvedValue({ updated: true });
   createProject
     .mockReset()
@@ -157,13 +207,13 @@ describe("OnboardingPage", () => {
     expect(step()).toBe("model");
     expect(byId("onboarding-continue")).toBeNull();
     await click("onboarding-skip");
-    expect(step()).toBe("work");
+    expect(step()).toBe("you");
     expect(isDone("model")).toBe("false");
-    await new DOMWrapper(
-      document.querySelector(
-        '[data-testid="onboarding-work-style"] button:last-child',
-      ),
-    ).trigger("click");
+    await choose("work-style");
+    await type("nickname", "Someone");
+    await click("onboarding-skip");
+    expect(step()).toBe("work");
+    expect(isDone("you")).toBe("false");
     await click("onboarding-skip");
     expect(step()).toBe("start");
     expect(isDone("work")).toBe("false");
@@ -186,7 +236,7 @@ describe("OnboardingPage", () => {
     expect(byId("onboarding-current-model")?.textContent).toContain("gpt");
     expect(isDone("model")).toBe("true");
     await click("onboarding-continue");
-    expect(step()).toBe("work");
+    expect(step()).toBe("you");
   });
 
   it("is not done by a sign-in alone, only once Octavo's models are there", async () => {
@@ -212,6 +262,12 @@ describe("OnboardingPage", () => {
   it("saves how Pine works and starts without a folder in the composer", async () => {
     const { store, tabs } = await mountPage();
     await click("onboarding-skip");
+    await choose("work-style");
+    await click("onboarding-continue");
+    expect(setUserProfile).toHaveBeenCalledWith(
+      expect.objectContaining({ nickname: "Kim", workStyle: "collaborate" }),
+    );
+    expect(isDone("you")).toBe("true");
     const review = document.querySelector(
       '[data-testid="onboarding-approval"] [value="let-me-review"]',
     );
@@ -221,15 +277,7 @@ describe("OnboardingPage", () => {
         '[data-testid="onboarding-approval"] [value="YOLO"]',
       ),
     ).toBeNull();
-    await new DOMWrapper(
-      document.querySelector(
-        '[data-testid="onboarding-work-style"] button:last-child',
-      ),
-    ).trigger("click");
     await click("onboarding-continue");
-    expect(setUserProfile).toHaveBeenCalledWith(
-      expect.objectContaining({ nickname: "Kim", workStyle: "collaborate" }),
-    );
     expect(isDone("work")).toBe("true");
     await click("onboarding-chat");
     expect(store.isOpen).toBe(false);
@@ -295,8 +343,8 @@ describe("OnboardingPage", () => {
     expect(document.activeElement?.textContent).toContain("Connect a model");
     await click("onboarding-skip");
     expect(document.activeElement?.tagName).toBe("H1");
-    await click("onboarding-close");
-    expect(byId("onboarding")).toBeNull();
+    expect(byId("onboarding-close")).toBeNull();
+    while (byId("onboarding")) await click("onboarding-skip");
     expect(store.isCovering).toBe(false);
   });
 
@@ -328,8 +376,11 @@ describe("OnboardingPage", () => {
     expect(byId("onboarding-own-connected")).not.toBeNull();
     expect(document.querySelectorAll("aside li[data-step]")).toHaveLength(2);
     await click("onboarding-continue");
-    expect(byId("onboarding")?.textContent).toContain("Check how Pine works");
+    expect(byId("onboarding")?.textContent).toContain("Check how Pine talks");
     expect(byId("onboarding-approval")).toBeNull();
+    expect(
+      document.querySelector<HTMLInputElement>("#onboarding-nickname")?.value,
+    ).toBe("Kim");
     expect(byId("onboarding-continue")?.textContent).toContain("Done");
     await click("onboarding-continue");
     expect(store.isOpen).toBe(false);
@@ -340,16 +391,95 @@ describe("OnboardingPage", () => {
   it("saves what someone changes while confirming", async () => {
     const { store } = await mountPage(OWN);
     await click("onboarding-continue");
-    await new DOMWrapper(
-      document.querySelector(
-        '[data-testid="onboarding-work-style"] button:last-child',
-      ),
-    ).trigger("click");
+    await type("nickname", " Robin ");
+    await choose("communication-style");
     await click("onboarding-continue");
-    expect(setUserProfile).toHaveBeenCalledWith(
-      expect.objectContaining({ nickname: "Kim", workStyle: "collaborate" }),
-    );
+    expect(setUserProfile).toHaveBeenCalledTimes(1);
+    expect(setUserProfile).toHaveBeenCalledWith({
+      ...createDefaultPineUserProfile(),
+      nickname: "Robin",
+      communicationStyle: "warm-friendly",
+    });
     expect(store.isOpen).toBe(false);
+  });
+
+  /** As after a sign-in, whose models have just arrived. */
+  async function signedIn(models: Catalog): Promise<void> {
+    useModelsStore().catalog = models;
+    await useOctavoSetupStore().offer();
+    await flushPromises();
+  }
+  const steps = () =>
+    [...document.querySelectorAll<HTMLElement>("aside li[data-step]")].map(
+      (item) => item.dataset.step,
+    );
+
+  it("applies Octavo's setup after signing in and tells so on a step", async () => {
+    await mountPage();
+    expect(steps()).toEqual(["model", "you", "work", "start"]);
+    await signedIn(BOTH);
+    expect(byId("octavo-setup")).toBeNull();
+    expect(step()).toBe("octavo");
+    expect(steps()).toEqual(["model", "octavo", "you", "work", "start"]);
+    expect(isDone("octavo")).toBe("true");
+    expect(byId("onboarding")?.textContent).toContain(
+      "Octavo's optimized setup is on",
+    );
+    expect(
+      document.querySelectorAll('[data-testid="octavo-setup-row"]'),
+    ).toHaveLength(2);
+    expect(selectUtilityModel).toHaveBeenCalledWith({
+      providerId: "octavo-account",
+      modelId: "octavo-light",
+    });
+    expect(useModelsStore().selection?.modelId).toBe("octavo-chat");
+    await click("onboarding-continue");
+    expect(step()).toBe("you");
+    expect(restoreModelPicks).not.toHaveBeenCalled();
+  });
+
+  it("brings the person's own choices back when they prefer them", async () => {
+    await mountPage(OWN);
+    await signedIn(BOTH);
+    expect(steps()).toEqual(["model", "octavo", "you"]);
+    await click("onboarding-own-models");
+    expect(restoreModelPicks).toHaveBeenCalledWith({ utilityModel: OWN_TITLE });
+    expect(selectModel).toHaveBeenLastCalledWith(
+      expect.objectContaining({ ...OWN_TITLE, thinkingLevel: "medium" }),
+    );
+    expect(step()).toBe("you");
+    expect(steps()).toEqual(["model", "you"]);
+  });
+
+  it("offers to try again when not all of the setup was applied", async () => {
+    await mountPage();
+    selectUtilityModel.mockRejectedValueOnce(new Error("no"));
+    await signedIn(BOTH);
+    expect(isDone("octavo")).toBe("false");
+    expect(byId("onboarding-continue")).toBeNull();
+    await click("onboarding-octavo-retry");
+    expect(isDone("octavo")).toBe("true");
+    expect(getModelPicks).toHaveBeenCalledTimes(1);
+  });
+
+  it("leads on when the setup can be neither applied nor undone", async () => {
+    await mountPage();
+    selectUtilityModel.mockRejectedValue(new Error("no"));
+    restoreModelPicks.mockRejectedValue(new Error("no"));
+    await signedIn(BOTH);
+    await click("onboarding-own-models");
+    expect(step()).toBe("octavo");
+    await click("onboarding-skip");
+    expect(step()).toBe("you");
+  });
+
+  it("still asks where the setup is not open", async () => {
+    const { store } = await mountPage();
+    store.close();
+    await flushPromises();
+    await signedIn(BOTH);
+    expect(byId("octavo-setup")).not.toBeNull();
+    expect(selectModel).not.toHaveBeenCalled();
   });
 
   it("waits behind the notice about an old Octavo key", async () => {

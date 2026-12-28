@@ -14,6 +14,9 @@ import {
   SELECT_MODEL_CHANNEL,
   SELECT_APPROVAL_MODEL_CHANNEL,
   SELECT_PROMPT_REWRITE_MODEL_CHANNEL,
+  GET_MODEL_PICKS_CHANNEL,
+  RESTORE_MODEL_PICKS_CHANNEL,
+  type PineModelPicks,
   SELECT_LIVE_TRANSLATION_MODEL_CHANNEL,
   SELECT_UTILITY_MODEL_CHANNEL,
   SELECT_DEFAULT_MODEL_CHANNEL,
@@ -41,6 +44,7 @@ import {
   PREPARE_OCTAVO_CHANNEL,
   type DiscoverOctavoModelsResult,
 } from "../../../shared/octavo";
+import { readModelPicks, restoreModelPicks } from "../../../agent/pineSettings";
 import type { PineCore } from "../pineCore";
 import {
   AddCustomModelRequestSchema,
@@ -56,6 +60,7 @@ import {
   SelectModelRequestSchema,
   SelectApprovalModelRequestSchema,
   SelectPromptRewriteModelRequestSchema,
+  RestoreModelPicksRequestSchema,
   SelectLiveTranslationModelRequestSchema,
   RewritePromptRequestSchema,
   SuggestReplyRequestSchema,
@@ -237,6 +242,21 @@ export function registerModelRequests(core: PineCore): void {
       core.runtimes.selectLiveTranslationModel(
         SelectLiveTranslationModelRequestSchema.parse(request),
       ),
+  );
+
+  core.handle(GET_MODEL_PICKS_CHANNEL, (): Promise<PineModelPicks> =>
+    readModelPicks(core.agentDirectory),
+  );
+
+  core.handle(
+    RESTORE_MODEL_PICKS_CHANNEL,
+    async (_context, request: unknown): Promise<{ updated: boolean }> => {
+      await restoreModelPicks(
+        core.agentDirectory,
+        RestoreModelPicksRequestSchema.parse(request),
+      );
+      return { updated: true };
+    },
   );
 
   const recentPrompts = new RecentPromptBatch(async () =>

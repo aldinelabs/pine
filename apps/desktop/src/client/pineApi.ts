@@ -189,6 +189,8 @@ import {
   SELECT_VIDEO_MODEL_CHANNEL,
   SELECT_APPROVAL_MODEL_CHANNEL,
   SELECT_PROMPT_REWRITE_MODEL_CHANNEL,
+  GET_MODEL_PICKS_CHANNEL,
+  RESTORE_MODEL_PICKS_CHANNEL,
   SELECT_LIVE_TRANSLATION_MODEL_CHANNEL,
   SELECT_UTILITY_MODEL_CHANNEL,
   SELECT_DEFAULT_MODEL_CHANNEL,
@@ -213,6 +215,7 @@ import {
   type SelectVideoModelRequest,
   type SelectApprovalModelRequest,
   type SelectPromptRewriteModelRequest,
+  type PineModelPicks,
   type SelectLiveTranslationModelRequest,
   type SelectUtilityModelRequest,
   type SelectDefaultModelRequest,
@@ -927,6 +930,10 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
       request: SelectPromptRewriteModelRequest,
     ): Promise<{ updated: boolean }> =>
       transport.invoke(SELECT_PROMPT_REWRITE_MODEL_CHANNEL, request),
+    getModelPicks: (): Promise<PineModelPicks> =>
+      transport.invoke(GET_MODEL_PICKS_CHANNEL),
+    restoreModelPicks: (picks: PineModelPicks): Promise<{ updated: boolean }> =>
+      transport.invoke(RESTORE_MODEL_PICKS_CHANNEL, picks),
     selectLiveTranslationModel: (
       request: SelectLiveTranslationModelRequest,
     ): Promise<{ updated: boolean }> =>

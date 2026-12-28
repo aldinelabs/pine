@@ -3959,6 +3959,8 @@ export default {
   onboarding: {
     steps: {
       model: "Model",
+      octavo: "Octavo",
+      you: "About you",
       work: "How Pine works",
       start: "Start",
     },
@@ -3979,6 +3981,20 @@ export default {
       connectedTo: "Connected to {providers}.",
       ownAction: "Connect",
       noneChosen: "None chosen yet",
+    },
+    octavo: {
+      applying: "Applying Octavo's optimized setup",
+      title: "Octavo's optimized setup is on",
+      description:
+        "You're signed in, so Pine now uses the Octavo models below for this work. You can change each one later in Settings › Models.",
+      useOwn: "I'll use my own settings later",
+      retry: "Try again",
+      undoFailed: "Couldn't bring back every earlier setting",
+    },
+    you: {
+      title: "How should Pine talk with you?",
+      description:
+        "Pine keeps this in mind when it talks and works with you. You can change it later in Settings › User profile.",
     },
     work: {
       title: "Choose how Pine works",
@@ -4005,8 +4021,8 @@ export default {
       modelTitle: "Check your models",
       modelDescription:
         "Pine is already connected to a model. Keep it as it is, or add another way.",
-      workTitle: "Check how Pine works with you",
-      workDescription:
+      youTitle: "Check how Pine talks with you",
+      youDescription:
         "These are your current choices. You can change them here, or later in Settings.",
     },
     hint: {

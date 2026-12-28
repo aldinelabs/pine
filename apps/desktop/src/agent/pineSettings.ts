@@ -7,6 +7,7 @@ import {
 } from "../shared/webControl";
 import { decisionsModelDescriptors } from "./runtime/decisions-models";
 import type {
+  PineModelPicks,
   PineImageModelSelection,
   PineVideoModelSelection,
   PineApprovalModelSelection,
@@ -617,6 +618,42 @@ export async function clearModelPicks(
   await updatePineAgentSettingsFile(agentDir, (current) => {
     const next = { ...current };
     for (const pick of picks) delete next[pick];
+    return next;
+  });
+}
+
+const MODEL_PICKS = [
+  "defaultSessionModel",
+  "utilityModel",
+  "approvalModel",
+  "promptRewriteModel",
+  "liveTranslationModel",
+  "imageModel",
+  "autoApproval",
+] as const satisfies readonly (keyof PineModelPicks)[];
+
+export async function readModelPicks(
+  agentDir: string,
+): Promise<PineModelPicks> {
+  const settings = await readPineAgentSettings(agentDir);
+  return Object.fromEntries(
+    MODEL_PICKS.flatMap((pick) =>
+      settings[pick] ? [[pick, settings[pick]]] : [],
+    ),
+  );
+}
+
+/** Puts the picks back as they were read, forgetting those made since. */
+export async function restoreModelPicks(
+  agentDir: string,
+  picks: PineModelPicks,
+): Promise<void> {
+  await updatePineAgentSettingsFile(agentDir, (current) => {
+    const next = { ...current };
+    for (const pick of MODEL_PICKS) {
+      if (picks[pick]) next[pick] = picks[pick];
+      else delete next[pick];
+    }
     return next;
   });
 }

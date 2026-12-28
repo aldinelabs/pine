@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { XIcon } from "@lucide/vue";
 import { useDocumentVisibility, useEventListener } from "@vueuse/core";
 import {
   computed,
@@ -27,25 +26,28 @@ import {
 } from "@/shared/projects";
 import {
   createDefaultPineUserProfile,
-  type PineTechnicalBackground,
-  type PineWorkStyle,
+  normalizePineUserProfile,
 } from "@/shared/userProfile";
 import { isNewSessionDraft, useContentTabsStore } from "@/stores/contentTabs";
 import { useModelsStore } from "@/stores/models";
 import { useOctavoKeyNoticeStore } from "@/stores/octavoKeyNotice";
+import { useOctavoSetupStore } from "@/stores/octavoSetup";
 import { useOnboardingStore, type OnboardingStep } from "@/stores/onboarding";
 import { useProjectStore } from "@/stores/project";
 import { useUpdaterStore } from "@/stores/updater";
 import { useUserProfileStore } from "@/stores/userProfile";
 import OnboardingModelStep from "./OnboardingModelStep.vue";
+import OnboardingOctavoStep from "./OnboardingOctavoStep.vue";
 import OnboardingStartStep from "./OnboardingStartStep.vue";
 import OnboardingSteps from "./OnboardingSteps.vue";
 import OnboardingWorkStep from "./OnboardingWorkStep.vue";
+import OnboardingYouStep from "./OnboardingYouStep.vue";
+import { hasSameChoices, profileChoicesOf } from "./profileChoices";
 
 /**
  * From installing Pine to the first message, on a page of its own that covers
- * the window: three steps that can each be skipped. Whoever has a provider
- * already confirms the first two. Dialogs the steps need open on top of it.
+ * the window: steps that can each be skipped. Whoever has a provider already
+ * confirms their models and profile. Dialogs the steps need open on top of it.
  */
 const { t } = useI18n();
 const store = useOnboardingStore();
@@ -72,14 +74,30 @@ const isWaiting = computed(
 const isShown = computed(
   () => store.isOpen && !store.isModelOnly && !isWaiting.value,
 );
+const octavoSetup = useOctavoSetupStore();
 const stepIndex = computed(() => store.steps.indexOf(store.step));
 const isLastStep = computed(() => stepIndex.value === store.steps.length - 1);
 
 const heading = computed(() => {
-  if (store.isConfirming && store.step === "work")
+  if (store.step === "octavo") {
+    if (octavoSetup.adoption === "failed")
+      return {
+        title: t("models.octavoSetup.failed"),
+        description: t("models.octavoSetup.failedDescription"),
+      };
     return {
-      title: t("onboarding.confirm.workTitle"),
-      description: t("onboarding.confirm.workDescription"),
+      title: t(
+        octavoSetup.adoption === "applying"
+          ? "onboarding.octavo.applying"
+          : "onboarding.octavo.title",
+      ),
+      description: t("onboarding.octavo.description"),
+    };
+  }
+  if (store.isConfirming && store.step === "you")
+    return {
+      title: t("onboarding.confirm.youTitle"),
+      description: t("onboarding.confirm.youDescription"),
     };
   if (store.isConfirming && store.step === "model" && store.hasModel)
     return {
@@ -93,12 +111,9 @@ const heading = computed(() => {
 });
 
 const approvalMode = ref<PineApprovalMode>();
-const defaults = createDefaultPineUserProfile();
-const workStyle = ref<PineWorkStyle>(defaults.workStyle);
-const technicalBackground = ref<PineTechnicalBackground>(
-  defaults.technicalBackground,
-);
-/** The second step's choices were taken over, rather than skipped. */
+const profileChoices = ref(profileChoicesOf(createDefaultPineUserProfile()));
+/** The choices of these steps were taken over, rather than skipped. */
+const isYouDone = ref(false);
 const isWorkDone = ref(false);
 const isSaving = ref(false);
 const isOpening = ref(false);
@@ -140,14 +155,15 @@ useEventListener(
 );
 
 /** Shows what applies now, dropping choices that were skipped. */
-function readChoices(): void {
+function readApprovalMode(): void {
   const draft = tabNavigation.activeTab.value;
   const mode = isNewSessionDraft(draft)
     ? contentTabsStore.draftApprovalModeFor(draft.id)
     : "auto-approve";
   approvalMode.value = mode === "YOLO" ? undefined : mode;
-  workStyle.value = profileStore.profile.workStyle;
-  technicalBackground.value = profileStore.profile.technicalBackground;
+}
+function readProfile(): void {
+  profileChoices.value = profileChoicesOf(profileStore.profile);
 }
 
 watch(
@@ -164,21 +180,25 @@ watch(
       focused instanceof HTMLElement && focused !== document.body
         ? focused
         : undefined;
+    isYouDone.value = false;
     isWorkDone.value = false;
-    readChoices();
+    readApprovalMode();
+    readProfile();
     void focusHeading();
     try {
       await profileStore.load();
     } catch (error) {
       console.error("[Pine] onboarding", error);
     }
-    if (!isWorkDone.value && store.step === "model") readChoices();
+    if (!isYouDone.value && store.step === "model") readProfile();
   },
   { immediate: true },
 );
 
 const isStepDone = computed<Record<OnboardingStep, boolean>>(() => ({
   model: store.hasModel,
+  octavo: octavoSetup.adoption === "applied",
+  you: isYouDone.value,
   work: isWorkDone.value,
   start: false,
 }));
@@ -186,36 +206,35 @@ const isStepDone = computed<Record<OnboardingStep, boolean>>(() => ({
 /** The footer's main button goes on; until then the step can be skipped. */
 const canContinue = computed(
   () =>
-    store.step === "work" || (store.step === "model" && isStepDone.value.model),
+    store.step === "you" ||
+    store.step === "work" ||
+    (store.step !== "start" && isStepDone.value[store.step]),
 );
+
+/** Nothing else leads on when Octavo's setup can be neither kept nor undone. */
+const canSkip = computed(() => {
+  if (store.step === "octavo") return octavoSetup.adoption === "failed";
+  return store.step !== "model" || !canContinue.value;
+});
 
 function goTo(step: OnboardingStep): void {
   store.step = step;
   void focusHeading();
 }
 
-async function saveWork(): Promise<void> {
+async function saveProfile(): Promise<void> {
   isSaving.value = true;
   try {
-    const { profile } = profileStore;
-    if (
-      profile.workStyle !== workStyle.value ||
-      profile.technicalBackground !== technicalBackground.value
-    )
-      await profileStore.save({
-        ...profile,
-        workStyle: workStyle.value,
-        technicalBackground: technicalBackground.value,
-      });
-    isWorkDone.value = true;
-    if (store.isConfirming) {
-      store.close();
-      return;
-    }
-    const draft = tabNavigation.activeTab.value;
-    if (approvalMode.value && isNewSessionDraft(draft))
-      contentTabsStore.setDraftApprovalMode(draft.id, approvalMode.value);
-    goTo("start");
+    const profile = normalizePineUserProfile({
+      ...profileStore.profile,
+      ...profileChoices.value,
+    });
+    if (!hasSameChoices(profile, profileStore.profile))
+      await profileStore.save(profile);
+    readProfile();
+    isYouDone.value = true;
+    if (isLastStep.value) store.close();
+    else goOn();
   } catch (error) {
     handleError(error, {
       id: "user-profile.save",
@@ -227,17 +246,76 @@ async function saveWork(): Promise<void> {
   }
 }
 
+function keepApprovalMode(): void {
+  isWorkDone.value = true;
+  const draft = tabNavigation.activeTab.value;
+  if (approvalMode.value && isNewSessionDraft(draft))
+    contentTabsStore.setDraftApprovalMode(draft.id, approvalMode.value);
+}
+
+function goOn(): void {
+  const following = store.steps[stepIndex.value + 1];
+  if (following) goTo(following);
+}
+
 function next(): void {
-  if (store.step === "model") goTo("work");
-  else void saveWork();
+  if (store.step === "you") {
+    void saveProfile();
+    return;
+  }
+  if (store.step === "work") keepApprovalMode();
+  goOn();
 }
 
 function skip(): void {
-  if (isLastStep.value) store.close();
-  else if (store.step === "model") goTo("work");
-  else {
-    if (!isWorkDone.value) readChoices();
-    goTo("start");
+  if (isLastStep.value) {
+    store.close();
+    return;
+  }
+  if (store.step === "you") readProfile();
+  if (store.step === "work" && !isWorkDone.value) readApprovalMode();
+  goOn();
+}
+
+/**
+ * Signing in here applies Octavo's setup, whichever step it finds the person
+ * on: their choices there stay while the step tells them of it.
+ */
+async function adoptOctavoSetup(): Promise<void> {
+  const adopting = octavoSetup.adopt();
+  goTo("octavo");
+  try {
+    await adopting;
+  } catch (error) {
+    console.error("[Pine] octavo-setup", error);
+    if (!isShown.value)
+      handleError(error, {
+        id: "octavo-setup",
+        title: t("models.octavoSetup.failed"),
+        description: t("models.octavoSetup.failedDescription"),
+      });
+  }
+}
+watch(
+  () =>
+    isShown.value && octavoSetup.isOpen && !isSaving.value && !isOpening.value,
+  (ready) => {
+    if (ready) void adoptOctavoSetup();
+  },
+  { immediate: true },
+);
+
+async function useOwnModels(): Promise<void> {
+  try {
+    await octavoSetup.undo();
+    // Its step is gone from the list by now.
+    goTo("you");
+  } catch (error) {
+    handleError(error, {
+      id: "octavo-setup",
+      title: t("onboarding.octavo.undoFailed"),
+      description: t("models.octavoSetup.failedDescription"),
+    });
   }
 }
 
@@ -368,12 +446,17 @@ async function startInFolder(folder: ProjectFolderInput): Promise<void> {
                 </p>
               </header>
               <OnboardingModelStep v-if="store.step === 'model'" />
+              <OnboardingOctavoStep
+                v-else-if="store.step === 'octavo'"
+                @retry="adoptOctavoSetup"
+              />
+              <OnboardingYouStep
+                v-else-if="store.step === 'you'"
+                v-model="profileChoices"
+              />
               <OnboardingWorkStep
                 v-else-if="store.step === 'work'"
                 v-model:approval-mode="approvalMode"
-                v-model:work-style="workStyle"
-                v-model:technical-background="technicalBackground"
-                :has-approval="!store.isConfirming"
               />
               <OnboardingStartStep
                 v-else
@@ -386,7 +469,7 @@ async function startInFolder(folder: ProjectFolderInput): Promise<void> {
         </div>
 
         <footer
-          class="mx-auto flex w-full max-w-2xl shrink-0 items-center gap-2 px-5 py-5 sm:px-10 lg:pb-8"
+          class="mx-auto flex w-full max-w-2xl shrink-0 flex-wrap items-center gap-2 px-5 py-5 sm:px-10 lg:pb-8"
         >
           <Button
             v-if="stepIndex > 0"
@@ -402,7 +485,19 @@ async function startInFolder(folder: ProjectFolderInput): Promise<void> {
           </Button>
           <span class="flex-1" />
           <Button
-            v-if="!(store.step === 'model' && canContinue)"
+            v-if="store.step === 'octavo'"
+            data-testid="onboarding-own-models"
+            type="button"
+            variant="secondary"
+            size="lg"
+            class="max-sm:order-last max-sm:w-full"
+            :disabled="octavoSetup.isApplying"
+            @click="useOwnModels"
+          >
+            {{ t("onboarding.octavo.useOwn") }}
+          </Button>
+          <Button
+            v-if="canSkip"
             data-testid="onboarding-skip"
             type="button"
             variant="ghost"
@@ -413,14 +508,14 @@ async function startInFolder(folder: ProjectFolderInput): Promise<void> {
             {{ t("onboarding.skip") }}
           </Button>
           <Button
-            v-if="canContinue"
+            v-if="canContinue || octavoSetup.adoption === 'applying'"
             data-testid="onboarding-continue"
             type="button"
             size="lg"
-            :disabled="isSaving"
+            :disabled="isSaving || !canContinue"
             @click="next"
           >
-            <Spinner v-if="isSaving" data-icon="inline-start" />
+            <Spinner v-if="isSaving || !canContinue" data-icon="inline-start" />
             {{ isLastStep ? t("common.done") : t("providers.auth.continue") }}
           </Button>
         </footer>
@@ -431,24 +526,7 @@ async function startInFolder(folder: ProjectFolderInput): Promise<void> {
       <div
         data-slot="onboarding-titlebar"
         class="window-drag absolute inset-x-0 top-(--safe-area-top) h-[var(--window-titlebar-height)]"
-      >
-        <div
-          class="flex h-full w-[env(titlebar-area-width,100%)] items-center justify-end pr-3 [margin-left:env(titlebar-area-x,0px)]"
-        >
-          <Button
-            data-testid="onboarding-close"
-            type="button"
-            variant="ghost"
-            size="sm"
-            class="window-no-drag"
-            :disabled="isSaving || isOpening"
-            @click="store.close()"
-          >
-            <XIcon data-icon="inline-start" aria-hidden="true" />
-            {{ t("common.close") }}
-          </Button>
-        </div>
-      </div>
+      />
     </section>
   </Transition>
 </template>
