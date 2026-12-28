@@ -64,6 +64,24 @@ describe("relay remote settings", () => {
     wrapper.unmount();
   });
 
+  it("opens the account's devices, also while it is off itself", async () => {
+    const wrapper = mountWith({
+      getRemoteControl: vi.fn().mockResolvedValue(DEFAULT_REMOTE_STATUS),
+      aldineAccount: {
+        status: () => Promise.resolve({ state: "signed-out" }),
+        onChanged: () => () => undefined,
+      },
+      deviceLinks: {},
+    });
+    await flushPromises();
+    await wrapper
+      .get('[data-testid="pine-relay-remote-account-devices"]')
+      .trigger("click");
+    await flushPromises();
+    expect(document.body.textContent).toContain("Sign in to see your devices");
+    wrapper.unmount();
+  });
+
   it("asks for browser access before a device can pair", async () => {
     const wrapper = mountWith({
       getRemoteControl: vi

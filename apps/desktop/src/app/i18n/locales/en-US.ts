@@ -3521,6 +3521,112 @@ export default {
     },
     openSettings: "Open Settings",
   },
+  deviceLinks: {
+    retry: "Try again",
+    menu: { usage: "Plan and usage", devices: "Your devices" },
+    settings: {
+      description:
+        "Open Pine on your other devices signed in to the same Aldine Account, without a code.",
+      show: "Show devices",
+    },
+    dialog: {
+      title: "Your devices",
+      description:
+        "Devices signed in to your Aldine Account. Open one to use its Pine in a window here.",
+      signInTitle: "Sign in to see your devices",
+      signInDescription:
+        "Sign in to the same Aldine Account in Pine on each device to find them here.",
+      failed:
+        "Your devices could not be loaded. Check your connection and try again.",
+      empty:
+        "No other devices yet. On another device, sign in to the same Aldine Account in Pine and turn on Remote control via Aldine.",
+    },
+    device: {
+      thisDevice: "This device",
+      lastSeenAt: "Last seen {date}",
+      remoteOff: "Remote control is off there",
+      browser: "Browser",
+      open: "Open",
+      remove: "Remove",
+      removeTitle: "Remove “{name}”?",
+      removeDescription:
+        "It is disconnected from your devices and has to be allowed again to connect. To keep it out, also sign out of Aldine Account on it.",
+    },
+    request: {
+      title: "Allow “{name}” to use this Pine?",
+      description:
+        "This device is signed in to the same Aldine Account. Once allowed, it can do everything you can in this Pine. Allow it only if it is yours and shows this code:",
+      allow: "Allow",
+      deny: "Don't allow",
+    },
+    window: {
+      connecting: {
+        title: "Connecting",
+        description: "Finding the way to this device.",
+      },
+      confirming: {
+        title: "Allow it on the other device",
+        description:
+          "Pine there asks whether to allow this computer. Check that it shows the same code.",
+      },
+      problems: {
+        network: {
+          title: "No connection",
+          description:
+            "Check this computer's internet connection. Pine keeps trying.",
+        },
+        offline: {
+          title: "Pine isn't running there",
+          description:
+            "Open Pine on that device and keep it awake. This window connects once it can be reached.",
+        },
+        "remote-off": {
+          title: "Remote control is off there",
+          description:
+            "In Pine on that device, turn on Remote control via Aldine in Settings › Remote control.",
+        },
+        declined: {
+          title: "Not allowed",
+          description:
+            "The request was declined on the other device, or nobody answered it.",
+        },
+        unavailable: {
+          title: "Browser access is off there",
+          description:
+            "In Pine on that device, turn on Browser access in Settings › Remote control.",
+        },
+        outdated: {
+          title: "Pine is out of date there",
+          description: "Update Pine on that device, then connect again.",
+        },
+        "signed-out": {
+          title: "Signed out there",
+          description:
+            "Sign in to the same Aldine Account in Pine on that device.",
+        },
+        "not-signed-in": {
+          title: "Not signed in",
+          description:
+            "Sign in to Aldine Account in Pine on this computer, then try again.",
+        },
+        removed: {
+          title: "This device was removed",
+          description:
+            "It is no longer in your account. Sign in again in Pine on it to bring it back.",
+        },
+        failed: {
+          title: "Couldn't connect",
+          description:
+            "The two devices couldn't reach each other. Pine keeps trying.",
+        },
+      },
+    },
+    errors: {
+      open: "Unable to open this device",
+      remove: "Unable to remove this device",
+      answer: "Unable to answer the request",
+    },
+  },
   users: {
     title: "Who's using Pine?",
     add: "Add user",

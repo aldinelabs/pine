@@ -3371,6 +3371,102 @@ export default {
     },
     openSettings: "開啟設定",
   },
+  deviceLinks: {
+    retry: "重試",
+    menu: { usage: "方案與用量", devices: "我的裝置" },
+    settings: {
+      description: "開啟登入了同一 Aldine 帳戶的其他裝置上的 Pine，無需掃碼。",
+      show: "檢視裝置",
+    },
+    dialog: {
+      title: "我的裝置",
+      description:
+        "登入了你的 Aldine 帳戶的裝置。開啟其中一臺，就能在這裡的視窗中使用它的 Pine。",
+      signInTitle: "登入後檢視你的裝置",
+      signInDescription:
+        "在每臺裝置的 Pine 中登入同一個 Aldine 帳戶，就能在這裡找到它們。",
+      failed: "無法載入你的裝置。請檢查網路後重試。",
+      empty:
+        "還沒有其他裝置。請在另一臺裝置的 Pine 中登入同一個 Aldine 帳戶，並開啟「經 Aldine 遠端控制」。",
+    },
+    device: {
+      thisDevice: "本機",
+      lastSeenAt: "上次上線 {date}",
+      remoteOff: "那臺裝置未開啟遠端控制",
+      browser: "瀏覽器",
+      open: "開啟",
+      remove: "移除",
+      removeTitle: "移除「{name}」？",
+      removeDescription:
+        "它會與你的裝置斷開，再次連線需要重新允許。如果不想讓它再出現，請同時在那臺裝置上登出 Aldine 帳戶。",
+    },
+    request: {
+      title: "允許「{name}」使用這個 Pine？",
+      description:
+        "這臺裝置登入了同一個 Aldine 帳戶。允許後，它能在這個 Pine 中做你能做的所有事。請確認它是你的裝置，並且顯示著相同的數字：",
+      allow: "允許",
+      deny: "不允許",
+    },
+    window: {
+      connecting: { title: "正在連線", description: "正在尋找這臺裝置。" },
+      confirming: {
+        title: "請在另一臺裝置上允許",
+        description:
+          "那臺裝置上的 Pine 正在詢問是否允許這臺電腦。請核對兩邊顯示的數字相同。",
+      },
+      problems: {
+        network: {
+          title: "沒有網路連線",
+          description: "請檢查這臺電腦的網路。Pine 會繼續嘗試。",
+        },
+        offline: {
+          title: "那臺裝置上的 Pine 沒有執行",
+          description:
+            "請在那臺裝置上開啟 Pine，並保持裝置喚醒。能連上時，這個視窗會自動連線。",
+        },
+        "remote-off": {
+          title: "那臺裝置未開啟遠端控制",
+          description:
+            "請在那臺裝置的 Pine 設定 › 遠端控制中開啟「經 Aldine 遠端控制」。",
+        },
+        declined: {
+          title: "未獲允許",
+          description: "另一臺裝置拒絕了請求，或者一直沒有人回應。",
+        },
+        unavailable: {
+          title: "那臺裝置未開啟瀏覽器存取",
+          description:
+            "請在那臺裝置的 Pine 設定 › 遠端控制中開啟「瀏覽器存取」。",
+        },
+        outdated: {
+          title: "那臺裝置上的 Pine 版本過舊",
+          description: "請更新那臺裝置上的 Pine，然後重新連線。",
+        },
+        "signed-out": {
+          title: "那臺裝置已登出",
+          description: "請在那臺裝置的 Pine 中登入同一個 Aldine 帳戶。",
+        },
+        "not-signed-in": {
+          title: "尚未登入",
+          description: "請在這臺電腦的 Pine 中登入 Aldine 帳戶，然後重試。",
+        },
+        removed: {
+          title: "這臺裝置已被移除",
+          description:
+            "它已不在你的帳戶中。在那臺裝置的 Pine 中重新登入即可恢復。",
+        },
+        failed: {
+          title: "無法連線",
+          description: "兩臺裝置之間沒能建立連線。Pine 會繼續嘗試。",
+        },
+      },
+    },
+    errors: {
+      open: "無法開啟這臺裝置",
+      remove: "無法移除這臺裝置",
+      answer: "無法回應這個請求",
+    },
+  },
   users: {
     title: "誰在使用 Pine？",
     add: "新增使用者",

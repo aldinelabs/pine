@@ -3606,6 +3606,113 @@ export default {
     },
     openSettings: "Einstellungen öffnen",
   },
+  deviceLinks: {
+    retry: "Erneut versuchen",
+    menu: { usage: "Tarif und Nutzung", devices: "Ihre Geräte" },
+    settings: {
+      description:
+        "Öffnen Sie Pine auf Ihren anderen Geräten, die mit demselben Aldine Account angemeldet sind – ohne Code.",
+      show: "Geräte anzeigen",
+    },
+    dialog: {
+      title: "Ihre Geräte",
+      description:
+        "Geräte, die mit Ihrem Aldine Account angemeldet sind. Öffnen Sie eines, um dessen Pine hier in einem Fenster zu nutzen.",
+      signInTitle: "Melden Sie sich an, um Ihre Geräte zu sehen",
+      signInDescription:
+        "Melden Sie sich in Pine auf jedem Gerät mit demselben Aldine Account an, um sie hier zu finden.",
+      failed:
+        "Ihre Geräte konnten nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
+      empty:
+        "Noch keine anderen Geräte. Melden Sie sich auf einem anderen Gerät in Pine mit demselben Aldine Account an und aktivieren Sie „Fernsteuerung über Aldine“.",
+    },
+    device: {
+      thisDevice: "Dieses Gerät",
+      lastSeenAt: "Zuletzt online am {date}",
+      remoteOff: "Fernsteuerung ist dort deaktiviert",
+      browser: "Browser",
+      open: "Öffnen",
+      remove: "Entfernen",
+      removeTitle: "„{name}“ entfernen?",
+      removeDescription:
+        "Es wird von Ihren Geräten getrennt und muss für eine neue Verbindung wieder erlaubt werden. Damit es nicht wieder erscheint, melden Sie sich dort auch vom Aldine Account ab.",
+    },
+    request: {
+      title: "„{name}“ die Nutzung dieses Pine erlauben?",
+      description:
+        "Dieses Gerät ist mit demselben Aldine Account angemeldet. Danach kann es in diesem Pine alles tun, was Sie können. Erlauben Sie es nur, wenn es Ihres ist und denselben Code zeigt:",
+      allow: "Erlauben",
+      deny: "Nicht erlauben",
+    },
+    window: {
+      connecting: {
+        title: "Verbindung wird hergestellt",
+        description: "Dieses Gerät wird gesucht.",
+      },
+      confirming: {
+        title: "Erlauben Sie es auf dem anderen Gerät",
+        description:
+          "Pine fragt dort, ob dieser Computer erlaubt werden soll. Prüfen Sie, ob derselbe Code angezeigt wird.",
+      },
+      problems: {
+        network: {
+          title: "Keine Verbindung",
+          description:
+            "Prüfen Sie die Internetverbindung dieses Computers. Pine versucht es weiter.",
+        },
+        offline: {
+          title: "Pine läuft dort nicht",
+          description:
+            "Öffnen Sie Pine auf dem Gerät und lassen Sie es nicht in den Ruhezustand gehen. Dieses Fenster verbindet sich, sobald es erreichbar ist.",
+        },
+        "remote-off": {
+          title: "Fernsteuerung ist dort deaktiviert",
+          description:
+            "Aktivieren Sie in Pine auf dem Gerät unter Einstellungen › Fernsteuerung „Fernsteuerung über Aldine“.",
+        },
+        declined: {
+          title: "Nicht erlaubt",
+          description:
+            "Die Anfrage wurde auf dem anderen Gerät abgelehnt oder nicht beantwortet.",
+        },
+        unavailable: {
+          title: "Browserzugriff ist dort deaktiviert",
+          description:
+            "Aktivieren Sie in Pine auf dem Gerät unter Einstellungen › Fernsteuerung den „Browserzugriff“.",
+        },
+        outdated: {
+          title: "Pine ist dort veraltet",
+          description:
+            "Aktualisieren Sie Pine auf dem Gerät und verbinden Sie sich dann erneut.",
+        },
+        "signed-out": {
+          title: "Dort abgemeldet",
+          description:
+            "Melden Sie sich in Pine auf dem Gerät mit demselben Aldine Account an.",
+        },
+        "not-signed-in": {
+          title: "Nicht angemeldet",
+          description:
+            "Melden Sie sich in Pine auf diesem Computer beim Aldine Account an und versuchen Sie es erneut.",
+        },
+        removed: {
+          title: "Dieses Gerät wurde entfernt",
+          description:
+            "Es gehört nicht mehr zu Ihrem Konto. Melden Sie sich dort in Pine erneut an, um es zurückzuholen.",
+        },
+        failed: {
+          title: "Verbindung fehlgeschlagen",
+          description:
+            "Die beiden Geräte konnten einander nicht erreichen. Pine versucht es weiter.",
+        },
+      },
+    },
+    errors: {
+      open: "Dieses Gerät kann nicht geöffnet werden",
+      remove: "Dieses Gerät kann nicht entfernt werden",
+      answer: "Die Anfrage kann nicht beantwortet werden",
+    },
+  },
   users: {
     title: "Wer verwendet Pine?",
     add: "Benutzer hinzufügen",

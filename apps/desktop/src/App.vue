@@ -3,6 +3,7 @@ import { storeToRefs } from "pinia";
 import { provide, shallowRef, watch, watchEffect } from "vue";
 import { RouterView } from "vue-router";
 import { formatWindowTitle } from "@/app/windowTitle";
+import DeviceLinkRequestDialog from "@/components/devices/DeviceLinkRequestDialog.vue";
 import HelpOverviewDialog from "@/components/help/HelpOverviewDialog.vue";
 import HelpTutorialDialog from "@/components/help/HelpTutorialDialog.vue";
 import OctavoSetupDialog from "@/components/octavo/OctavoSetupDialog.vue";
@@ -72,5 +73,6 @@ watch(
     <HelpOverviewDialog />
     <HelpTutorialDialog />
     <OctavoSetupDialog />
+    <DeviceLinkRequestDialog />
   </main>
 </template>

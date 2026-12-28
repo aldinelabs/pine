@@ -3367,6 +3367,102 @@ export default {
     },
     openSettings: "打开设置",
   },
+  deviceLinks: {
+    retry: "重试",
+    menu: { usage: "套餐与用量", devices: "我的设备" },
+    settings: {
+      description: "打开登录了同一 Aldine 账户的其他设备上的 Pine，无需扫码。",
+      show: "查看设备",
+    },
+    dialog: {
+      title: "我的设备",
+      description:
+        "登录了你的 Aldine 账户的设备。打开其中一台，就能在这里的窗口中使用它的 Pine。",
+      signInTitle: "登录后查看你的设备",
+      signInDescription:
+        "在每台设备的 Pine 中登录同一个 Aldine 账户，就能在这里找到它们。",
+      failed: "无法载入你的设备。请检查网络后重试。",
+      empty:
+        "还没有其他设备。请在另一台设备的 Pine 中登录同一个 Aldine 账户，并开启“经 Aldine 远程控制”。",
+    },
+    device: {
+      thisDevice: "本机",
+      lastSeenAt: "上次在线 {date}",
+      remoteOff: "那台设备未开启远程控制",
+      browser: "浏览器",
+      open: "打开",
+      remove: "移除",
+      removeTitle: "移除“{name}”？",
+      removeDescription:
+        "它会与你的设备断开，再次连接需要重新允许。如果不想让它再出现，请同时在那台设备上退出 Aldine 账户。",
+    },
+    request: {
+      title: "允许“{name}”使用这个 Pine？",
+      description:
+        "这台设备登录了同一个 Aldine 账户。允许后，它能在这个 Pine 中做你能做的所有事。请确认它是你的设备，并且显示着相同的数字：",
+      allow: "允许",
+      deny: "不允许",
+    },
+    window: {
+      connecting: { title: "正在连接", description: "正在寻找这台设备。" },
+      confirming: {
+        title: "请在另一台设备上允许",
+        description:
+          "那台设备上的 Pine 正在询问是否允许这台电脑。请核对两边显示的数字相同。",
+      },
+      problems: {
+        network: {
+          title: "没有网络连接",
+          description: "请检查这台电脑的网络。Pine 会继续尝试。",
+        },
+        offline: {
+          title: "那台设备上的 Pine 没有运行",
+          description:
+            "请在那台设备上打开 Pine，并保持设备唤醒。能连上时，这个窗口会自动连接。",
+        },
+        "remote-off": {
+          title: "那台设备未开启远程控制",
+          description:
+            "请在那台设备的 Pine 设置 › 远程控制中开启“经 Aldine 远程控制”。",
+        },
+        declined: {
+          title: "未获允许",
+          description: "另一台设备拒绝了请求，或者一直没有人回应。",
+        },
+        unavailable: {
+          title: "那台设备未开启浏览器访问",
+          description:
+            "请在那台设备的 Pine 设置 › 远程控制中开启“浏览器访问”。",
+        },
+        outdated: {
+          title: "那台设备上的 Pine 版本过旧",
+          description: "请更新那台设备上的 Pine，然后重新连接。",
+        },
+        "signed-out": {
+          title: "那台设备已退出登录",
+          description: "请在那台设备的 Pine 中登录同一个 Aldine 账户。",
+        },
+        "not-signed-in": {
+          title: "尚未登录",
+          description: "请在这台电脑的 Pine 中登录 Aldine 账户，然后重试。",
+        },
+        removed: {
+          title: "这台设备已被移除",
+          description:
+            "它已不在你的账户中。在那台设备的 Pine 中重新登录即可恢复。",
+        },
+        failed: {
+          title: "无法连接",
+          description: "两台设备之间没能建立连接。Pine 会继续尝试。",
+        },
+      },
+    },
+    errors: {
+      open: "无法打开这台设备",
+      remove: "无法移除这台设备",
+      answer: "无法回应这个请求",
+    },
+  },
   users: {
     title: "谁在使用 Pine？",
     add: "添加用户",

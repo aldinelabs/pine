@@ -275,12 +275,34 @@ usage ring, which fills with the share of the Octavo allowance used. Pointing at
 the row shows a tooltip as wide as the row with, for each allowance, the share
 used, a bar whose line marks where even use would be by now ("Projected by
 now"), and "Next reset" with the time left; below, the credits left, if any. Plan and ring turn red once the allowance is used up. Clicking the row opens
-Settings › Octavo. Signed out, the row says "Not signed in", with a
+a menu with "Plan and usage", which opens Settings › Octavo, and "Your devices"
+(see Your devices). In a browser or through Remote Control there is no menu and
+the row opens Settings › Octavo. Signed out, the row says "Not signed in", with a
 key and "BYOK" (bring your own key) where the plan would be; clicking it asks
 "Sign in to Aldine Account?", and "Sign in" opens the browser to do so. In a
 browser or through Remote Control it says to sign in on the computer that
 runs Pine instead. While signing in the row says "Signing in…" and opens
 Settings › Octavo, where it can be cancelled.
+
+Your devices (desktop app only), opened from the account's menu in the sidebar
+or from Settings › Remote control: a dialog with the devices signed in to the
+same Aldine Account, this one first ("This device"). Signed out, it offers to
+sign in. Each row has the name, an "Online" badge when it can be reached now,
+and "Last seen" with the date, "Remote control is off there" or "Browser".
+"Open" shows that device's Pine in a window of its own, titled with the
+device's name; it needs Remote control via Aldine and Browser access turned on
+there, no QR code. The first time, both screens show the same six digits: the
+window says "Allow it on the other device", and the other Pine asks "Allow
+“{name}” to use this Pine?" with "Allow" and "Don't allow", in its windows and
+in browsers connected to it, for two minutes. The approval mode, YOLO included,
+has no bearing on this question, as it is not about what an agent does. A
+headless server is answered there with `pine-server remote allow` and the six
+digits. Later openings do not ask. The window reconnects by itself; until it is
+connected it says why it is not and has "Try again". The trash button removes a
+device from the account after asking: it disconnects and has to be allowed
+again. Devices that were allowed also appear under the paired devices in
+Settings › Remote control; signing out of the Aldine Account disconnects them,
+while devices paired by QR code stay.
 
 Below it, only with more than one user: the current user's avatar and name.
 Clicking it opens a menu headed "Using Pine as {name}" that lists the other
@@ -2095,6 +2117,9 @@ the user opens themselves do not pulse.
     "Update Pine", which opens the update dialog. Devices are told to update
     Pine on the computer. It resumes by itself after the update, with every
     device still paired. Browser access and WeChat are not affected.
+    Below the paired devices, "Your devices" with "Show devices" opens the
+    devices of the Aldine Account (see Your devices); missing where Pine knows
+    no account service.
     Browser access serves Pine to a browser behind an access
     password. Below it, the "WeChat" group lets the
     user send tasks to Pine from their own WeChat through ClawBot. Not

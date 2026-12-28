@@ -3510,6 +3510,107 @@ export default {
     },
     openSettings: "설정 열기",
   },
+  deviceLinks: {
+    retry: "다시 시도",
+    menu: { usage: "요금제 및 사용량", devices: "내 기기" },
+    settings: {
+      description:
+        "같은 Aldine Account에 로그인한 다른 기기의 Pine을 코드 없이 엽니다.",
+      show: "기기 보기",
+    },
+    dialog: {
+      title: "내 기기",
+      description:
+        "내 Aldine Account에 로그인한 기기입니다. 기기를 열면 그 기기의 Pine을 여기 창에서 사용할 수 있습니다.",
+      signInTitle: "로그인하면 내 기기가 표시됩니다",
+      signInDescription:
+        "각 기기의 Pine에서 같은 Aldine Account에 로그인하면 여기에 표시됩니다.",
+      failed: "기기를 불러오지 못했습니다. 연결을 확인하고 다시 시도하세요.",
+      empty:
+        "아직 다른 기기가 없습니다. 다른 기기의 Pine에서 같은 Aldine Account에 로그인하고 'Aldine을 통한 원격 제어'를 켜세요.",
+    },
+    device: {
+      thisDevice: "이 기기",
+      lastSeenAt: "마지막 접속 {date}",
+      remoteOff: "그 기기에서 원격 제어가 꺼져 있습니다",
+      browser: "브라우저",
+      open: "열기",
+      remove: "제거",
+      removeTitle: "'{name}'을(를) 제거할까요?",
+      removeDescription:
+        "내 기기들과 연결이 끊기며, 다시 연결하려면 다시 허용해야 합니다. 다시 나타나지 않게 하려면 그 기기에서 Aldine Account도 로그아웃하세요.",
+    },
+    request: {
+      title: "'{name}'이(가) 이 Pine을 사용하도록 허용할까요?",
+      description:
+        "이 기기는 같은 Aldine Account에 로그인되어 있습니다. 허용하면 이 Pine에서 내가 할 수 있는 모든 일을 할 수 있습니다. 내 기기이고 같은 숫자가 표시될 때만 허용하세요:",
+      allow: "허용",
+      deny: "허용 안 함",
+    },
+    window: {
+      connecting: { title: "연결 중", description: "이 기기를 찾고 있습니다." },
+      confirming: {
+        title: "다른 기기에서 허용하세요",
+        description:
+          "그 기기의 Pine이 이 컴퓨터를 허용할지 묻고 있습니다. 같은 숫자가 표시되는지 확인하세요.",
+      },
+      problems: {
+        network: {
+          title: "연결 없음",
+          description:
+            "이 컴퓨터의 인터넷 연결을 확인하세요. Pine이 계속 시도합니다.",
+        },
+        offline: {
+          title: "그 기기에서 Pine이 실행 중이 아닙니다",
+          description:
+            "그 기기에서 Pine을 열고 절전 모드로 들어가지 않게 하세요. 연결할 수 있게 되면 이 창이 자동으로 연결됩니다.",
+        },
+        "remote-off": {
+          title: "그 기기에서 원격 제어가 꺼져 있습니다",
+          description:
+            "그 기기의 Pine에서 설정 › 원격 제어의 'Aldine을 통한 원격 제어'를 켜세요.",
+        },
+        declined: {
+          title: "허용되지 않음",
+          description:
+            "다른 기기에서 요청을 거부했거나 아무도 응답하지 않았습니다.",
+        },
+        unavailable: {
+          title: "그 기기에서 브라우저 접속이 꺼져 있습니다",
+          description:
+            "그 기기의 Pine에서 설정 › 원격 제어의 '브라우저 접속'을 켜세요.",
+        },
+        outdated: {
+          title: "그 기기의 Pine이 오래되었습니다",
+          description: "그 기기의 Pine을 업데이트한 다음 다시 연결하세요.",
+        },
+        "signed-out": {
+          title: "그 기기에서 로그아웃됨",
+          description: "그 기기의 Pine에서 같은 Aldine Account에 로그인하세요.",
+        },
+        "not-signed-in": {
+          title: "로그인하지 않음",
+          description:
+            "이 컴퓨터의 Pine에서 Aldine Account에 로그인한 다음 다시 시도하세요.",
+        },
+        removed: {
+          title: "이 기기는 제거되었습니다",
+          description:
+            "더 이상 내 계정에 없습니다. 그 기기의 Pine에서 다시 로그인하면 돌아옵니다.",
+        },
+        failed: {
+          title: "연결할 수 없음",
+          description:
+            "두 기기가 서로 연결되지 못했습니다. Pine이 계속 시도합니다.",
+        },
+      },
+    },
+    errors: {
+      open: "이 기기를 열 수 없습니다",
+      remove: "이 기기를 제거할 수 없습니다",
+      answer: "요청에 응답할 수 없습니다",
+    },
+  },
   users: {
     title: "누가 Pine을 사용하나요?",
     add: "사용자 추가",
