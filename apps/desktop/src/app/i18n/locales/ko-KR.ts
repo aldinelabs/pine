@@ -3949,6 +3949,7 @@ export default {
     steps: {
       model: "모델",
       octavo: "Octavo",
+      you: "사용자 정보",
       work: "Pine의 작업 방식",
       start: "시작",
     },
@@ -3980,6 +3981,11 @@ export default {
       retry: "다시 시도",
       undoFailed: "이전 설정을 모두 되돌리지 못했습니다",
     },
+    you: {
+      title: "Pine이 어떻게 대화하면 좋을까요?",
+      description:
+        "Pine이 대화하고 작업할 때 이 내용을 참고합니다. 나중에 ‘설정 › 사용자 프로필’에서 바꿀 수 있습니다.",
+    },
     work: {
       title: "Pine의 작업 방식 선택",
       description:
@@ -4005,8 +4011,8 @@ export default {
       modelTitle: "모델 확인",
       modelDescription:
         "Pine이 이미 모델에 연결되어 있습니다. 그대로 두거나 다른 방법을 추가할 수 있습니다.",
-      workTitle: "Pine의 작업 방식 확인",
-      workDescription:
+      youTitle: "Pine의 대화 방식 확인",
+      youDescription:
         "현재 선택한 내용입니다. 여기에서 바꾸거나 나중에 설정에서 바꿀 수 있습니다.",
     },
     hint: {

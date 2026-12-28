@@ -27,8 +27,7 @@ import {
 } from "@/shared/projects";
 import {
   createDefaultPineUserProfile,
-  type PineTechnicalBackground,
-  type PineWorkStyle,
+  normalizePineUserProfile,
 } from "@/shared/userProfile";
 import { isNewSessionDraft, useContentTabsStore } from "@/stores/contentTabs";
 import { useModelsStore } from "@/stores/models";
@@ -43,11 +42,13 @@ import OnboardingOctavoStep from "./OnboardingOctavoStep.vue";
 import OnboardingStartStep from "./OnboardingStartStep.vue";
 import OnboardingSteps from "./OnboardingSteps.vue";
 import OnboardingWorkStep from "./OnboardingWorkStep.vue";
+import OnboardingYouStep from "./OnboardingYouStep.vue";
+import { hasSameChoices, profileChoicesOf } from "./profileChoices";
 
 /**
  * From installing Pine to the first message, on a page of its own that covers
- * the window: three steps that can each be skipped. Whoever has a provider
- * already confirms the first two. Dialogs the steps need open on top of it.
+ * the window: steps that can each be skipped. Whoever has a provider already
+ * confirms their models and profile. Dialogs the steps need open on top of it.
  */
 const { t } = useI18n();
 const store = useOnboardingStore();
@@ -94,10 +95,10 @@ const heading = computed(() => {
       description: t("onboarding.octavo.description"),
     };
   }
-  if (store.isConfirming && store.step === "work")
+  if (store.isConfirming && store.step === "you")
     return {
-      title: t("onboarding.confirm.workTitle"),
-      description: t("onboarding.confirm.workDescription"),
+      title: t("onboarding.confirm.youTitle"),
+      description: t("onboarding.confirm.youDescription"),
     };
   if (store.isConfirming && store.step === "model" && store.hasModel)
     return {
@@ -111,12 +112,9 @@ const heading = computed(() => {
 });
 
 const approvalMode = ref<PineApprovalMode>();
-const defaults = createDefaultPineUserProfile();
-const workStyle = ref<PineWorkStyle>(defaults.workStyle);
-const technicalBackground = ref<PineTechnicalBackground>(
-  defaults.technicalBackground,
-);
-/** The second step's choices were taken over, rather than skipped. */
+const profileChoices = ref(profileChoicesOf(createDefaultPineUserProfile()));
+/** The choices of these steps were taken over, rather than skipped. */
+const isYouDone = ref(false);
 const isWorkDone = ref(false);
 const isSaving = ref(false);
 const isOpening = ref(false);
@@ -158,14 +156,15 @@ useEventListener(
 );
 
 /** Shows what applies now, dropping choices that were skipped. */
-function readChoices(): void {
+function readApprovalMode(): void {
   const draft = tabNavigation.activeTab.value;
   const mode = isNewSessionDraft(draft)
     ? contentTabsStore.draftApprovalModeFor(draft.id)
     : "auto-approve";
   approvalMode.value = mode === "YOLO" ? undefined : mode;
-  workStyle.value = profileStore.profile.workStyle;
-  technicalBackground.value = profileStore.profile.technicalBackground;
+}
+function readProfile(): void {
+  profileChoices.value = profileChoicesOf(profileStore.profile);
 }
 
 watch(
@@ -182,15 +181,17 @@ watch(
       focused instanceof HTMLElement && focused !== document.body
         ? focused
         : undefined;
+    isYouDone.value = false;
     isWorkDone.value = false;
-    readChoices();
+    readApprovalMode();
+    readProfile();
     void focusHeading();
     try {
       await profileStore.load();
     } catch (error) {
       console.error("[Pine] onboarding", error);
     }
-    if (!isWorkDone.value && store.step === "model") readChoices();
+    if (!isYouDone.value && store.step === "model") readProfile();
   },
   { immediate: true },
 );
@@ -198,6 +199,7 @@ watch(
 const isStepDone = computed<Record<OnboardingStep, boolean>>(() => ({
   model: store.hasModel,
   octavo: octavoSetup.adoption === "applied",
+  you: isYouDone.value,
   work: isWorkDone.value,
   start: false,
 }));
@@ -205,6 +207,7 @@ const isStepDone = computed<Record<OnboardingStep, boolean>>(() => ({
 /** The footer's main button goes on; until then the step can be skipped. */
 const canContinue = computed(
   () =>
+    store.step === "you" ||
     store.step === "work" ||
     (store.step !== "start" && isStepDone.value[store.step]),
 );
@@ -214,28 +217,19 @@ function goTo(step: OnboardingStep): void {
   void focusHeading();
 }
 
-async function saveWork(): Promise<void> {
+async function saveProfile(): Promise<void> {
   isSaving.value = true;
   try {
-    const { profile } = profileStore;
-    if (
-      profile.workStyle !== workStyle.value ||
-      profile.technicalBackground !== technicalBackground.value
-    )
-      await profileStore.save({
-        ...profile,
-        workStyle: workStyle.value,
-        technicalBackground: technicalBackground.value,
-      });
-    isWorkDone.value = true;
-    if (store.isConfirming) {
-      store.close();
-      return;
-    }
-    const draft = tabNavigation.activeTab.value;
-    if (approvalMode.value && isNewSessionDraft(draft))
-      contentTabsStore.setDraftApprovalMode(draft.id, approvalMode.value);
-    goTo("start");
+    const profile = normalizePineUserProfile({
+      ...profileStore.profile,
+      ...profileChoices.value,
+    });
+    if (!hasSameChoices(profile, profileStore.profile))
+      await profileStore.save(profile);
+    readProfile();
+    isYouDone.value = true;
+    if (isLastStep.value) store.close();
+    else goOn();
   } catch (error) {
     handleError(error, {
       id: "user-profile.save",
@@ -247,22 +241,35 @@ async function saveWork(): Promise<void> {
   }
 }
 
+function keepApprovalMode(): void {
+  isWorkDone.value = true;
+  const draft = tabNavigation.activeTab.value;
+  if (approvalMode.value && isNewSessionDraft(draft))
+    contentTabsStore.setDraftApprovalMode(draft.id, approvalMode.value);
+}
+
 function goOn(): void {
   const following = store.steps[stepIndex.value + 1];
   if (following) goTo(following);
 }
 
 function next(): void {
-  if (store.step === "work") void saveWork();
-  else goOn();
+  if (store.step === "you") {
+    void saveProfile();
+    return;
+  }
+  if (store.step === "work") keepApprovalMode();
+  goOn();
 }
 
 function skip(): void {
-  if (isLastStep.value) store.close();
-  else {
-    if (store.step === "work" && !isWorkDone.value) readChoices();
-    goOn();
+  if (isLastStep.value) {
+    store.close();
+    return;
   }
+  if (store.step === "you") readProfile();
+  if (store.step === "work" && !isWorkDone.value) readApprovalMode();
+  goOn();
 }
 
 /**
@@ -297,7 +304,7 @@ async function useOwnModels(): Promise<void> {
   try {
     await octavoSetup.undo();
     // Its step is gone from the list by now.
-    goTo("work");
+    goTo("you");
   } catch (error) {
     handleError(error, {
       id: "octavo-setup",
@@ -438,12 +445,13 @@ async function startInFolder(folder: ProjectFolderInput): Promise<void> {
                 v-else-if="store.step === 'octavo'"
                 @retry="adoptOctavoSetup"
               />
+              <OnboardingYouStep
+                v-else-if="store.step === 'you'"
+                v-model="profileChoices"
+              />
               <OnboardingWorkStep
                 v-else-if="store.step === 'work'"
                 v-model:approval-mode="approvalMode"
-                v-model:work-style="workStyle"
-                v-model:technical-background="technicalBackground"
-                :has-approval="!store.isConfirming"
               />
               <OnboardingStartStep
                 v-else

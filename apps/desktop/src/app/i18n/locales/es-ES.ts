@@ -4033,6 +4033,7 @@ export default {
     steps: {
       model: "Modelo",
       octavo: "Octavo",
+      you: "Sobre ti",
       work: "Cómo trabaja Pine",
       start: "Empezar",
     },
@@ -4065,6 +4066,11 @@ export default {
       retry: "Reintentar",
       undoFailed: "No se pudieron recuperar todos los ajustes anteriores",
     },
+    you: {
+      title: "¿Cómo quieres que Pine hable contigo?",
+      description:
+        "Pine lo tiene en cuenta al hablar y trabajar contigo. Podrás cambiarlo más adelante en Ajustes › Perfil de usuario.",
+    },
     work: {
       title: "Elige cómo trabaja Pine",
       description:
@@ -4090,8 +4096,8 @@ export default {
       modelTitle: "Revisa tus modelos",
       modelDescription:
         "Pine ya está conectado a un modelo. Déjalo como está o añade otra opción.",
-      workTitle: "Revisa cómo trabaja Pine",
-      workDescription:
+      youTitle: "Revisa cómo te habla Pine",
+      youDescription:
         "Estas son tus opciones actuales. Puedes cambiarlas aquí o más adelante en los ajustes.",
     },
     hint: {

@@ -2248,8 +2248,8 @@ the user opens themselves do not pulse.
   is not a guide: it closes the list and opens the Set up Pine page.
 - Set up Pine: a page that fills the whole window rather than a dialog. It
   opens by itself the first time Pine starts without a model connected, and
-  any time from the first row of the Guides overview. It has three steps,
-  and a fourth after signing in to an Aldine Account,
+  any time from the first row of the Guides overview. It has four steps,
+  and one more after signing in to an Aldine Account,
   listed on the left beside Pine's face, or above the step in a narrower
   window and on a phone; a step that is done shows a check mark. At the
   bottom, "Skip" passes over a step and "Back" returns to the one before.
@@ -2272,21 +2272,23 @@ the user opens themselves do not pulse.
     as they were before signing in and goes on; someone who had none keeps
     Octavo's chat model as the current one. If not all of it could be applied,
     the step says so and offers "Try again".
+  - About you, "How should Pine talk with you?": name and pronouns,
+    communication style, technical background and work style. They are the
+    settings of the same names in Settings › User profile, which has more.
+    "Continue" saves the choices, "Skip" leaves everything as it was.
   - How Pine works, "Choose how Pine works": the approval mode (Let Me Review,
     Auto Approve, marked "Recommended", or Autonomous Work; YOLO is only in
-    the composer's menu), work style and technical background. "Continue"
-    keeps the choices, "Skip" leaves everything as it was. The approval mode
-    applies to the conversation started from here; later ones begin with Auto
-    Approve. The other two are the settings in Settings › User profile.
+    the composer's menu). It applies to the conversation started from here;
+    later ones begin with Auto Approve.
   - Start, "Start a conversation": "Choose folder" makes the folder a project,
     or uses the project that already has it as its default folder, and "Start"
     begins without one. Both close the page and put the cursor in the
     composer of a new session.
   - Someone who already has a model provider connected sees it by itself once
     too, to confirm the setup: "Check your models" shows what is connected and
-    "Check how Pine works with you" the current work style and technical
-    background, without the approval modes and the Start step. "Continue" and
-    "Done" keep everything that was not changed.
+    "Check how Pine talks with you" the current choices of the About you
+    step; the two steps after it are left out. "Continue" and "Done" keep
+    everything that was not changed.
 - Guides: one dialog that teaches a feature in plain language, opened from a
   guide button or menu item such as "How approval modes work", or from the
   Guides overview. An animated

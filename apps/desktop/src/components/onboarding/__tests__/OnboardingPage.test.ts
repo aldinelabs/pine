@@ -102,6 +102,19 @@ async function click(id: string): Promise<void> {
   await new DOMWrapper(element).trigger("click");
   await flushPromises();
 }
+/** Picks the last of a step's options. */
+async function choose(field: string): Promise<void> {
+  await new DOMWrapper(
+    document.querySelector(
+      `[data-testid="onboarding-${field}"] button:last-child`,
+    ),
+  ).trigger("click");
+}
+async function type(id: string, value: string): Promise<void> {
+  await new DOMWrapper(
+    document.querySelector<HTMLInputElement>(`#onboarding-${id}`),
+  ).setValue(value);
+}
 const step = () => byId("onboarding")?.dataset.step;
 const isDone = (name: string) =>
   document.querySelector<HTMLElement>(`li[data-step="${name}"]`)?.dataset.done;
@@ -194,13 +207,13 @@ describe("OnboardingPage", () => {
     expect(step()).toBe("model");
     expect(byId("onboarding-continue")).toBeNull();
     await click("onboarding-skip");
-    expect(step()).toBe("work");
+    expect(step()).toBe("you");
     expect(isDone("model")).toBe("false");
-    await new DOMWrapper(
-      document.querySelector(
-        '[data-testid="onboarding-work-style"] button:last-child',
-      ),
-    ).trigger("click");
+    await choose("work-style");
+    await type("nickname", "Someone");
+    await click("onboarding-skip");
+    expect(step()).toBe("work");
+    expect(isDone("you")).toBe("false");
     await click("onboarding-skip");
     expect(step()).toBe("start");
     expect(isDone("work")).toBe("false");
@@ -223,7 +236,7 @@ describe("OnboardingPage", () => {
     expect(byId("onboarding-current-model")?.textContent).toContain("gpt");
     expect(isDone("model")).toBe("true");
     await click("onboarding-continue");
-    expect(step()).toBe("work");
+    expect(step()).toBe("you");
   });
 
   it("is not done by a sign-in alone, only once Octavo's models are there", async () => {
@@ -249,6 +262,12 @@ describe("OnboardingPage", () => {
   it("saves how Pine works and starts without a folder in the composer", async () => {
     const { store, tabs } = await mountPage();
     await click("onboarding-skip");
+    await choose("work-style");
+    await click("onboarding-continue");
+    expect(setUserProfile).toHaveBeenCalledWith(
+      expect.objectContaining({ nickname: "Kim", workStyle: "collaborate" }),
+    );
+    expect(isDone("you")).toBe("true");
     const review = document.querySelector(
       '[data-testid="onboarding-approval"] [value="let-me-review"]',
     );
@@ -258,15 +277,7 @@ describe("OnboardingPage", () => {
         '[data-testid="onboarding-approval"] [value="YOLO"]',
       ),
     ).toBeNull();
-    await new DOMWrapper(
-      document.querySelector(
-        '[data-testid="onboarding-work-style"] button:last-child',
-      ),
-    ).trigger("click");
     await click("onboarding-continue");
-    expect(setUserProfile).toHaveBeenCalledWith(
-      expect.objectContaining({ nickname: "Kim", workStyle: "collaborate" }),
-    );
     expect(isDone("work")).toBe("true");
     await click("onboarding-chat");
     expect(store.isOpen).toBe(false);
@@ -365,8 +376,11 @@ describe("OnboardingPage", () => {
     expect(byId("onboarding-own-connected")).not.toBeNull();
     expect(document.querySelectorAll("aside li[data-step]")).toHaveLength(2);
     await click("onboarding-continue");
-    expect(byId("onboarding")?.textContent).toContain("Check how Pine works");
+    expect(byId("onboarding")?.textContent).toContain("Check how Pine talks");
     expect(byId("onboarding-approval")).toBeNull();
+    expect(
+      document.querySelector<HTMLInputElement>("#onboarding-nickname")?.value,
+    ).toBe("Kim");
     expect(byId("onboarding-continue")?.textContent).toContain("Done");
     await click("onboarding-continue");
     expect(store.isOpen).toBe(false);
@@ -377,15 +391,15 @@ describe("OnboardingPage", () => {
   it("saves what someone changes while confirming", async () => {
     const { store } = await mountPage(OWN);
     await click("onboarding-continue");
-    await new DOMWrapper(
-      document.querySelector(
-        '[data-testid="onboarding-work-style"] button:last-child',
-      ),
-    ).trigger("click");
+    await type("nickname", " Robin ");
+    await choose("communication-style");
     await click("onboarding-continue");
-    expect(setUserProfile).toHaveBeenCalledWith(
-      expect.objectContaining({ nickname: "Kim", workStyle: "collaborate" }),
-    );
+    expect(setUserProfile).toHaveBeenCalledTimes(1);
+    expect(setUserProfile).toHaveBeenCalledWith({
+      ...createDefaultPineUserProfile(),
+      nickname: "Robin",
+      communicationStyle: "warm-friendly",
+    });
     expect(store.isOpen).toBe(false);
   });
 
@@ -402,11 +416,11 @@ describe("OnboardingPage", () => {
 
   it("applies Octavo's setup after signing in and tells so on a step", async () => {
     await mountPage();
-    expect(steps()).toEqual(["model", "work", "start"]);
+    expect(steps()).toEqual(["model", "you", "work", "start"]);
     await signedIn(BOTH);
     expect(byId("octavo-setup")).toBeNull();
     expect(step()).toBe("octavo");
-    expect(steps()).toEqual(["model", "octavo", "work", "start"]);
+    expect(steps()).toEqual(["model", "octavo", "you", "work", "start"]);
     expect(isDone("octavo")).toBe("true");
     expect(byId("onboarding")?.textContent).toContain(
       "Octavo's optimized setup is on",
@@ -420,21 +434,21 @@ describe("OnboardingPage", () => {
     });
     expect(useModelsStore().selection?.modelId).toBe("octavo-chat");
     await click("onboarding-continue");
-    expect(step()).toBe("work");
+    expect(step()).toBe("you");
     expect(restoreModelPicks).not.toHaveBeenCalled();
   });
 
   it("brings the person's own choices back when they prefer them", async () => {
     await mountPage(OWN);
     await signedIn(BOTH);
-    expect(steps()).toEqual(["model", "octavo", "work"]);
+    expect(steps()).toEqual(["model", "octavo", "you"]);
     await click("onboarding-own-models");
     expect(restoreModelPicks).toHaveBeenCalledWith({ utilityModel: OWN_TITLE });
     expect(selectModel).toHaveBeenLastCalledWith(
       expect.objectContaining({ ...OWN_TITLE, thinkingLevel: "medium" }),
     );
-    expect(step()).toBe("work");
-    expect(steps()).toEqual(["model", "work"]);
+    expect(step()).toBe("you");
+    expect(steps()).toEqual(["model", "you"]);
   });
 
   it("offers to try again when not all of the setup was applied", async () => {

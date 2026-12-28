@@ -8,7 +8,13 @@ import { ONBOARDING_PREFERENCE_KEY } from "@/shared/preferenceStorage";
 import { useModelsStore } from "@/stores/models";
 import { useOctavoSetupStore } from "@/stores/octavoSetup";
 
-export const ONBOARDING_STEPS = ["model", "octavo", "work", "start"] as const;
+export const ONBOARDING_STEPS = [
+  "model",
+  "octavo",
+  "you",
+  "work",
+  "start",
+] as const;
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 
 function wasSeenBefore(): boolean {
@@ -20,9 +26,10 @@ function wasSeenBefore(): boolean {
 }
 
 /**
- * The first-run setup: connecting a model, how Pine works, and the first
- * conversation. It opens by itself once; whoever has a provider by then only
- * confirms what is set up, without the last step. Closing it in one
+ * The first-run setup: connecting a model, how Pine talks and works with the
+ * person, when it asks first, and the first conversation. It opens by itself
+ * once; whoever has a provider by then only confirms what is set up, without
+ * the last two steps, which are about the first conversation. Closing it in one
  * window closes it in every other, and Guides opens it again.
  */
 export const useOnboardingStore = defineStore("onboarding", () => {
@@ -47,7 +54,7 @@ export const useOnboardingStore = defineStore("onboarding", () => {
   const steps = computed<readonly OnboardingStep[]>(() =>
     ONBOARDING_STEPS.filter(
       (name) =>
-        (name !== "start" || !isConfirming.value) &&
+        (!isConfirming.value || (name !== "work" && name !== "start")) &&
         // Only after signing in here, which applies Octavo's setup.
         (name !== "octavo" || octavoSetup.adoption !== undefined),
     ),

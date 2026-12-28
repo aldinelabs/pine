@@ -3780,6 +3780,7 @@ export default {
     steps: {
       model: "模型",
       octavo: "Octavo",
+      you: "关于你",
       work: "工作方式",
       start: "开始",
     },
@@ -3809,6 +3810,11 @@ export default {
       retry: "重试",
       undoFailed: "未能恢复全部原有设置",
     },
+    you: {
+      title: "Pine 怎样和你交流？",
+      description:
+        "Pine 和你交流、为你工作时会参考这些选择，之后可以在“设置 › 自定义”里修改。",
+    },
     work: {
       title: "选择 Pine 的工作方式",
       description: "先选合适的就好，之后都可以修改。",
@@ -3832,8 +3838,8 @@ export default {
       modelTitle: "确认你的模型",
       modelDescription:
         "Pine 已经连接了模型。可以保持不变，也可以再添加一种方式。",
-      workTitle: "确认 Pine 的工作方式",
-      workDescription:
+      youTitle: "确认 Pine 和你交流的方式",
+      youDescription:
         "这是你现在的选择。可以在这里修改，也可以之后在设置里修改。",
     },
     hint: {

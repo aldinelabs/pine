@@ -4058,6 +4058,7 @@ export default {
     steps: {
       model: "Modèle",
       octavo: "Octavo",
+      you: "À propos de vous",
       work: "Façon de travailler",
       start: "Commencer",
     },
@@ -4090,6 +4091,11 @@ export default {
       retry: "Réessayer",
       undoFailed: "Certains réglages précédents n’ont pas pu être rétablis",
     },
+    you: {
+      title: "Comment Pine doit-il vous parler ?",
+      description:
+        "Pine en tient compte lorsqu'il vous parle et travaille avec vous. Vous pourrez le modifier plus tard dans Réglages › Profil utilisateur.",
+    },
     work: {
       title: "Choisissez comment Pine travaille",
       description:
@@ -4116,8 +4122,8 @@ export default {
       modelTitle: "Vérifiez vos modèles",
       modelDescription:
         "Pine est déjà connecté à un modèle. Gardez-le tel quel ou ajoutez une autre option.",
-      workTitle: "Vérifiez comment Pine travaille",
-      workDescription:
+      youTitle: "Vérifiez comment Pine vous parle",
+      youDescription:
         "Voici vos choix actuels. Vous pouvez les modifier ici, ou plus tard dans les réglages.",
     },
     hint: {
