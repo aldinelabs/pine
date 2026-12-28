@@ -36,6 +36,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import ProjectSyncField from "@/components/sync/ProjectSyncField.vue";
 import ProjectFolderPicker from "./ProjectFolderPicker.vue";
 import {
   Table,
@@ -506,6 +507,12 @@ watch(() => props.project, reset, { immediate: true });
             </Table>
           </div>
         </Field>
+
+        <ProjectSyncField
+          v-if="project"
+          :project-id="project.id"
+          @leave="emit('cancel')"
+        />
       </FieldGroup>
     </ScrollArea>
 

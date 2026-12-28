@@ -9,6 +9,7 @@ export type PreferenceSection =
   | "personalization"
   | "users"
   | "projects"
+  | "sync"
   | "remote"
   | "about";
 
@@ -37,6 +38,7 @@ export const SETTINGS_OUTLINE: Partial<
     "preferences.remoteControl.browserAccess",
     "preferences.wechatRemote.title",
   ],
+  sync: ["preferences.sync.cloud", "preferences.sync.private"],
   about: [
     "preferences.about.links",
     "preferences.about.license",
@@ -155,6 +157,10 @@ export const SETTINGS_INDEX: readonly SettingsIndexEntry[] = [
   ...PINE_TOOL_GROUP_IDS.map((id) =>
     entry("agent", `toolGroups.${id}.title`, `toolGroups.${id}.description`),
   ),
+
+  entry("sync", "sync.settings", "sync.settingsDescription"),
+  entry("sync", "sync.cloud", "sync.cloudDescription", "sync.usage"),
+  entry("sync", "sync.private", "sync.privateOff", "sync.recoveryCode"),
 
   entry("remote", "remoteKeepAwake.title", "remoteKeepAwake.description"),
   entry("remote", "relayRemote.title", "relayRemote.description"),

@@ -267,7 +267,12 @@ progress ring as large as the account's picture and the percentage, then
 "Preparing update", then "Update ready to install". With "Download updates
 automatically" off (Settings › About) it says "New Pine version available"
 until the user starts the download. A failed download is not mentioned here,
-only in Settings › About. Below
+only in Settings › About. The same line is about sync first (see Settings ›
+Sync), one thing at a time in this order: "Files in conflict: N", a problem
+such as "Confirm file deletions" or "Project folder not found",
+"Cloud storage is full", "Unlock to sync", "Syncing" with a ring and the
+percentage once it takes longer than a moment, and only then the update. The
+first four are amber. Clicking it opens the Sync dialog. Below
 it the Aldine Account, missing where Pine knows no account service.
 Signed in, one row with the person's picture (the first letter of their name
 when they have none or it does not load), the name, and at its end the plan (such as Free, Plus, Pro or Max) beside a ring like the composer's context
@@ -1491,7 +1496,12 @@ than the card that was closed. Collapsing it any other way keeps its cards. The 
   clock button; see Artifact versions below). A file the agent presented
   gains it as soon as the agent submits that file, and each later
   submission joins the list right away, without reopening the preview.
-- Files: the project's file tree, with its folders and access levels.
+- Files: the project's file tree, with its folders and access levels. In a
+  project that syncs, a crossed-out cloud at the end of a row marks what is not
+  synced and an amber icon a file in conflict; other files have no mark. The
+  right-click menu then says how the item syncs and has "Always sync" and
+  "Don't sync", which also cover everything inside a folder and apply on every
+  device.
 - Live context (macOS 26 or later; listed only when available): marked
   with a small grey "BETA" badge beside its name, both in the card title
   and in the panel switcher's menu. It transcribes the microphone and/or
@@ -1696,7 +1706,7 @@ the user opens themselves do not pulse.
 ## Dialogs and overlays
 
 - Pine Settings. The menu on the left lists the sections (General,
-  Appearance, User profile, Models, Octavo, Agent, Projects, Remote control,
+  Appearance, User profile, Models, Octavo, Agent, Projects, Sync, Remote control,
   Multiple users, About), and under each, always listed, the groups inside it, such as
   Interface, Notifications and System under General. The groups under Octavo
   depend on whether the user is signed in and has a key. On the right, all
@@ -2069,6 +2079,31 @@ the user opens themselves do not pulse.
     running or remote control is on.
   - Projects: every project with its data usage; New Project, Edit, clear
     temporary files, clear attachments.
+  - Sync (only where Pine has a sync service): signed out, it only offers
+    "Sign in". Signed in: "Sync settings" (off by default) makes appearance,
+    language, user profile, model choices and agent switches follow the Aldine
+    Account, and shows when they last synced; a change from another device shows
+    at once. API keys, the microphone, the proxy and folder locations stay on
+    each device. If the account already has settings that differ, a dialog lists
+    them and asks "Use the account's" or "Use this device's"; the other set is
+    replaced, and closing the dialog leaves sync off. "Projects in the cloud"
+    lists the account's synced projects with size and last update: "Add to this
+    device" asks for a folder and makes the project's folder inside it, and the
+    trash button deletes the cloud copy after asking (every device stops
+    syncing, files on the devices stay). Below are "Cloud storage" (used and
+    total) and "Sync now". "Private mode": files and settings are always
+    encrypted before upload; without it Aldine keeps the key, so signing in on
+    a new device is enough. "Turn on" (available once settings or a project
+    sync) explains it, shows a recovery code once, asks for the code to be typed
+    back, then encrypts everything again and uploads it. If the recovery code
+    and every unlocked device are lost, nobody can open the data again,
+    including Aldine. With it on, the page lists the ways to unlock (each
+    device and the recovery code) and
+    requests from other devices: type the code that device shows and choose
+    "Approve", or "Refuse". On a locked device the page takes the recovery code
+    or "Ask another device", which shows a code to type on an unlocked device
+    within 15 minutes. In a browser or through Remote Control, private mode and
+    unlocking are not available.
   - Remote control (desktop app only): at the top, "Keep the computer awake
     while remote control is on" (off by default) keeps the computer from
     sleeping while Browser access is on or WeChat is receiving tasks; the
@@ -2191,7 +2226,27 @@ the user opens themselves do not pulse.
   folder), and "Add folders" skips such folders with a notice. Saving
   a new name or folders restarts the project's sessions; a save that changes
   only the icon or accent color applies at once and leaves open sessions and
-  their tabs as they are.
+  their tabs as they are. Edit Project of an existing project also has "Cloud
+  sync" where Pine has a sync service: its state, and "Set up sync" or
+  "Manage" (signed out, the button leads to Settings › Sync).
+- Sync a project ("Set up sync" in Edit Project): counts what will be uploaded
+  and what stays on this device, before anything is sent. "Files that are not
+  synced" are grouped by reason: may hold passwords or keys, very large files,
+  marked by the project itself, can be made again (dependencies, caches, build
+  results), system and temporary files; a switch syncs an item anyway. Links
+  and special files can't be synced. "Start syncing" is unavailable when the
+  cloud has too little space left. Once it syncs, the same dialog ("Manage")
+  shows progress, conflicts, the files that are not synced and those only on
+  other devices. "Stop syncing" asks whether to keep or delete the cloud copy;
+  the files on this device stay either way.
+- Sync dialog (the sync line in the left sidebar's footer): conflicts,
+  problems and progress of each project, with "Manage", and "Sync settings". A
+  file changed on two devices keeps both versions in the folder until one of
+  "Let the agent merge" (starts a new conversation in the project), "Keep this
+  device's", "Keep the other one" or "Keep both" is chosen; a file deleted on
+  one device and changed on another offers "Keep the file" and "Delete the
+  file". Before many files are deleted at once Pine stops and offers "Bring
+  files back" and "Go on deleting".
 - Automations manager ("How automations work" beside the title opens the
   "Automations" guide), with tabs: Activity (runs with status such as Running,
   Found something, Nothing new, Failed; Refresh, Mark all as read, Show runs
