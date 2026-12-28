@@ -31,7 +31,7 @@ export default {
     "Este dispositivo ya no podrá conectarse hasta que lo vincules de nuevo.",
   cancel: "Cancelar",
   emptyList:
-    "Aún no hay ordenadores vinculados. En tu ordenador, abre Ajustes de Pine → Control remoto, haz clic en Vincular un dispositivo y escanea el código o abre el enlace de vinculación.",
+    "Aún no hay ordenadores a los que conectarse. En Pine en tu ordenador, inicia sesión con la misma Aldine Account y activa el control remoto mediante Aldine en Ajustes → Control remoto. También puedes escanear un código de vinculación.",
   lastConnected: "Última conexión {date}",
   expired: "Este código ha caducado. Crea uno nuevo en tu ordenador.",
   invalid: "Este no es un enlace de vinculación de Pine.",
@@ -47,6 +47,29 @@ export default {
   "signed-out":
     "El control remoto está en pausa porque Pine en {name} no ha iniciado sesión en Aldine Account. Inicia sesión en el ordenador y vuelve a conectarte.",
   failed: "No se pudo conectar con el ordenador. Inténtalo de nuevo más tarde.",
+
+  signInLead:
+    "Inicia sesión con tu Aldine Account para conectarte a tus ordenadores.",
+  signInToPair:
+    "Inicia sesión para continuar con la vinculación. Usa la misma Aldine Account que Pine en el ordenador.",
+  signInExpired: "Tu sesión ha caducado. Vuelve a iniciar sesión.",
+  signInCancelled: "Se canceló el inicio de sesión.",
+  signingIn: "Abriendo Aldine Account…",
+  accountUnreachable:
+    "No se puede acceder a Aldine Account. Comprueba tu red e inténtalo de nuevo.",
+  signingOut: "Cerrando sesión…",
+  signOutTitle: "¿Cerrar sesión?",
+  signOutDescription:
+    "Este navegador se desconectará y olvidará los ordenadores guardados. Cuando vuelvas a iniciar sesión, cada ordenador tendrá que permitirlo de nuevo.",
+  compareCode:
+    "Comprueba que {name} muestra el mismo número y haz clic allí en Permitir.",
+  online: "En línea",
+  notOnline: "Sin conexión",
+  notConnectedYet: "Aún sin conectar",
+  remoteControlOff: "El control remoto está desactivado",
+  refreshDevices: "Actualizar dispositivos",
+  devicesFailed:
+    "No se pudieron cargar los dispositivos de tu cuenta. Inténtalo de nuevo más tarde.",
 
   cloudTitle: "Pine en la nube",
   cloudEntry: "Funciona sin tu ordenador",

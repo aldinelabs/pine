@@ -12,6 +12,9 @@ export interface StoredHost {
   lastConnectedAt?: number;
 }
 
+/** The sign-in, the one under way, and the account's devices as last seen. */
+export type RecordName = "account" | "sign-in" | "devices";
+
 const DB_NAME = "pine-rc";
 const IDENTITY = "identity";
 const HOSTS = "hosts";
@@ -75,6 +78,32 @@ export async function saveHost(host: StoredHost): Promise<void> {
 
 export async function forgetHost(id: string): Promise<void> {
   await run(HOSTS, "readwrite", (s) => s.delete(id));
+}
+
+/**
+ * What belongs to the sign-in. It shares the store of the device's key: a new
+ * store needs a new database version, which waits for every open tab of the
+ * page before it, and which an earlier page could not open any more.
+ */
+export async function readRecord<T>(name: RecordName): Promise<T | undefined> {
+  return run<T | undefined>(IDENTITY, "readonly", (s) => s.get(name));
+}
+
+export async function writeRecord(
+  name: RecordName,
+  value: unknown,
+): Promise<void> {
+  await run(IDENTITY, "readwrite", (s) => s.put(value, name));
+}
+
+export async function deleteRecord(name: RecordName): Promise<void> {
+  await run(IDENTITY, "readwrite", (s) => s.delete(name));
+}
+
+/** Forgets the computers and the key they know this browser by. */
+export async function forgetEverything(): Promise<void> {
+  await run(HOSTS, "readwrite", (s) => s.clear());
+  await run(IDENTITY, "readwrite", (s) => s.clear());
 }
 
 /** Asks the browser not to clear this storage when space runs low. */

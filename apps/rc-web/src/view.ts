@@ -1,5 +1,6 @@
 import { shallowRef } from "vue";
 import type { MessageKey } from "./i18n";
+import type { ListedDevice } from "./account/devices";
 import type { StoredHost } from "./store";
 
 /** Text kept untranslated, so it follows a language change. */
@@ -20,6 +21,8 @@ export interface StatusView {
   /** Above the message, where the message alone would not say what this is. */
   title?: MessageKey;
   message: Message;
+  /** Six digits to compare with the ones on the other device. */
+  code?: string;
   /** Still working, rather than waiting for the person. */
   busy: boolean;
   actions: ViewAction[];
@@ -30,10 +33,16 @@ export type View =
   | StatusView
   | {
       kind: "list";
-      hosts: StoredHost[];
+      devices: ListedDevice[];
+      /** How many rows to hold open while the devices are still loading. */
+      loadingRows?: number;
+      /** Why the account's devices may be out of date. */
+      problem?: { message: Message; action: ViewAction };
       pair: (url: string) => void;
-      open: (host: StoredHost) => void;
+      open: (device: ListedDevice) => void;
       forget: (host: StoredHost) => Promise<void>;
+      refresh: () => void;
+      signOut: () => void;
     }
   | { kind: "pine" };
 

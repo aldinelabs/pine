@@ -1,7 +1,8 @@
 # @pine/rc-web
 
 The page other devices open for Pine's Remote Control, served at
-`https://rc.aldine.cn`. It pairs by QR code or link, keeps the device's key and the
+`https://rc.aldine.cn`. It needs a sign-in with Aldine Account and then lists the
+computers of that account. It also pairs by QR code or link, keeps the device's key and the
 paired computers in IndexedDB, and opens one WebRTC DataChannel to the
 desktop. A service worker sends every request from the embedded
 `/pine/<token>/` page through that channel to the desktop's local web
@@ -30,6 +31,19 @@ signaling service that allows `http://localhost:5180` and start Pine with:
 PINE_RC_PAGE_ORIGIN=http://localhost:5180 \
 PINE_RC_SIGNALING=http://localhost:8788 bun run dev
 ```
+
+Set `VITE_ALDINE_ACCOUNT_URL` when building to sign in with a local Aldine
+Account. It has to know the client `pine-rc` with the redirect address
+`http://localhost:5180/callback`, and allow that origin (CORS) for
+`/oauth2/token` and `/api/devices`.
+
+## Signing in
+
+`src/account/` signs in, remembers who did, and loads the list;
+`src/accountDevices.ts` is the only file that talks to the device directory
+and connects to computers of the account. What is kept where, and why the
+token never is, is in
+[远程控制](../../docs/architecture/remote-control.md#网页的登录).
 
 ## Interface
 
@@ -79,7 +93,8 @@ EdgeOne builds the site from `main` on every push:
 | Build command    | `bun run build`                                                                   |
 | Output directory | `dist`                                                                            |
 
-`dist/edgeone.json` sets the response headers. The custom domain
+`dist/edgeone.json` sets the response headers, and serves the page at
+`/callback`, where Aldine Account sends people back to. The custom domain
 `rc.aldine.cn` needs HTTPS: service workers, WebRTC and Web Crypto refuse
 plain HTTP.
 

@@ -31,7 +31,7 @@ export default {
     "Cet appareil ne pourra plus s'y connecter tant que vous ne l'aurez pas de nouveau associé.",
   cancel: "Annuler",
   emptyList:
-    "Aucun ordinateur n'est encore associé. Sur votre ordinateur, ouvrez Réglages de Pine → Contrôle à distance, cliquez sur Associer un appareil, puis scannez le code ou ouvrez le lien d'association.",
+    "Aucun ordinateur disponible pour le moment. Dans Pine sur votre ordinateur, connectez-vous avec le même Aldine Account et activez le contrôle à distance via Aldine dans Réglages → Contrôle à distance. Vous pouvez aussi scanner un code d'association.",
   lastConnected: "Dernière connexion {date}",
   expired: "Ce code a expiré. Créez-en un nouveau sur votre ordinateur.",
   invalid: "Ce n'est pas un lien d'association Pine.",
@@ -47,6 +47,29 @@ export default {
   "signed-out":
     "Le contrôle à distance est en pause, car Pine sur {name} n'est pas connecté à Aldine Account. Connectez-vous sur l'ordinateur, puis réessayez.",
   failed: "Impossible de se connecter à l'ordinateur. Réessayez plus tard.",
+
+  signInLead:
+    "Connectez-vous avec votre Aldine Account pour accéder à vos ordinateurs.",
+  signInToPair:
+    "Connectez-vous pour poursuivre l'association. Utilisez le même Aldine Account que Pine sur l'ordinateur.",
+  signInExpired: "Votre session a expiré. Connectez-vous à nouveau.",
+  signInCancelled: "La connexion a été annulée.",
+  signingIn: "Ouverture d'Aldine Account…",
+  accountUnreachable:
+    "Impossible de joindre Aldine Account. Vérifiez votre réseau et réessayez.",
+  signingOut: "Déconnexion…",
+  signOutTitle: "Se déconnecter ?",
+  signOutDescription:
+    "Ce navigateur sera déconnecté et oubliera les ordinateurs enregistrés. Après une nouvelle connexion, chaque ordinateur devra l'autoriser à nouveau.",
+  compareCode:
+    "Vérifiez que {name} affiche le même numéro, puis cliquez-y sur Autoriser.",
+  online: "En ligne",
+  notOnline: "Hors ligne",
+  notConnectedYet: "Jamais connecté",
+  remoteControlOff: "Le contrôle à distance est désactivé",
+  refreshDevices: "Actualiser les appareils",
+  devicesFailed:
+    "Impossible de charger les appareils de votre compte. Réessayez plus tard.",
 
   cloudTitle: "Pine dans le cloud",
   cloudEntry: "Fonctionne sans votre ordinateur",

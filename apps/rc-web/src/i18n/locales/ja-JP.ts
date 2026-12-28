@@ -31,7 +31,7 @@ export default {
     "このデバイスは、再度ペアリングするまでこのコンピュータに接続できなくなります。",
   cancel: "キャンセル",
   emptyList:
-    "ペアリング済みのコンピュータはまだありません。コンピュータで Pine の設定 → リモート操作を開き、「デバイスをペアリング」をクリックして、コードを読み取るかペアリングリンクを開いてください。",
+    "接続できるコンピュータはまだありません。コンピュータの Pine で同じ Aldine Account にサインインし、設定 → リモート操作で「Aldine 経由のリモート操作」をオンにしてください。ペアリングコードを読み取ることもできます。",
   lastConnected: "最終接続 {date}",
   expired:
     "このコードの有効期限が切れました。コンピュータで新しいコードを作成してください。",
@@ -49,6 +49,29 @@ export default {
     "{name} の Pine が Aldine Account にサインインしていないため、リモート操作は一時停止中です。コンピュータでサインインしてから、もう一度接続してください。",
   failed:
     "コンピュータに接続できませんでした。しばらくしてからもう一度お試しください。",
+
+  signInLead: "Aldine Account でサインインして、コンピュータに接続します。",
+  signInToPair:
+    "サインインするとペアリングを続行します。コンピュータの Pine と同じ Aldine Account を使用してください。",
+  signInExpired:
+    "サインインの有効期限が切れました。もう一度サインインしてください。",
+  signInCancelled: "サインインはキャンセルされました。",
+  signingIn: "Aldine Account を開いています…",
+  accountUnreachable:
+    "Aldine Account に接続できません。ネットワークを確認して、もう一度お試しください。",
+  signingOut: "サインアウトしています…",
+  signOutTitle: "サインアウトしますか？",
+  signOutDescription:
+    "このブラウザは切断され、保存したコンピュータの情報も消去されます。次にサインインした後は、各コンピュータでもう一度許可が必要です。",
+  compareCode:
+    "{name} に同じ番号が表示されていることを確認し、そちらで「許可」をクリックしてください。",
+  online: "オンライン",
+  notOnline: "オフライン",
+  notConnectedYet: "未接続",
+  remoteControlOff: "リモート操作がオフです",
+  refreshDevices: "デバイスを更新",
+  devicesFailed:
+    "アカウントのデバイスを読み込めませんでした。しばらくしてからもう一度お試しください。",
 
   cloudTitle: "Pine クラウド",
   cloudEntry: "コンピュータを起動しておく必要はありません",

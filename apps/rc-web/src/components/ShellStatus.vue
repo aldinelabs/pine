@@ -21,9 +21,18 @@ const { t } = useI18n();
       class="flex items-center justify-center gap-2"
       data-testid="rc-status"
     >
-      <Spinner v-if="status.busy" class="shrink-0" />
+      <Spinner v-if="status.busy && !status.code" class="shrink-0" />
       <span>{{ t(status.message.key, status.message.values ?? {}) }}</span>
     </EmptyDescription>
+    <!-- Read out digit by digit, not as one large number. -->
+    <p
+      v-if="status.code"
+      class="mt-2 font-heading text-4xl font-semibold tracking-[0.2em] text-foreground tabular-nums"
+      :aria-label="[...status.code].join(' ')"
+      data-testid="rc-code"
+    >
+      {{ status.code.slice(0, 3) }} {{ status.code.slice(3) }}
+    </p>
   </EmptyHeader>
 
   <EmptyContent v-if="status.actions.length" class="w-full">

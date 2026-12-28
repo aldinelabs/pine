@@ -2,9 +2,12 @@
 import {
   ClipboardPasteIcon,
   CloudIcon,
+  LogOutIcon,
   MonitorIcon,
-  TrashIcon,
+  RefreshCwIcon,
   ScanLineIcon,
+  ServerIcon,
+  TrashIcon,
 } from "@lucide/vue";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
@@ -39,6 +42,8 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
+import { Skeleton } from "@/components/ui/skeleton";
+import type { ListedDevice } from "@/account/devices";
 import { CLOUD_URL } from "@/siteLinks";
 import type { StoredHost } from "@/store";
 import { view } from "@/view";
@@ -55,6 +60,8 @@ const dateFormat = computed(
 /** Kept after the dialog closes: its action closes it before the click runs. */
 const forgetting = ref<StoredHost>();
 const isForgetOpen = ref(false);
+
+const isSignOutOpen = ref(false);
 
 const mode = ref<"idle" | "scan" | "paste">("idle");
 const scanning = computed(() => mode.value === "scan");
@@ -77,6 +84,37 @@ function pairWithLink(): void {
 
 const current = computed(() => view.value);
 
+const isEmpty = computed(
+  () =>
+    current.value.kind === "list" &&
+    !current.value.loadingRows &&
+    !current.value.devices.length,
+);
+
+function canOpen({ host, device }: ListedDevice): boolean {
+  return Boolean(host || device?.host);
+}
+
+function describe(device: ListedDevice): string {
+  if (!canOpen(device)) return t("remoteControlOff");
+  const { host, isOnline } = device;
+  return [
+    isOnline === undefined ? "" : t(isOnline ? "online" : "notOnline"),
+    host
+      ? t("lastConnected", {
+          date: dateFormat.value.format(host.lastConnectedAt ?? host.pairedAt),
+        })
+      : t("notConnectedYet"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function confirmSignOut(): void {
+  const shown = view.value;
+  if (shown.kind === "list") shown.signOut();
+}
+
 function askForget(host: StoredHost): void {
   forgetting.value = host;
   isForgetOpen.value = true;
@@ -96,10 +134,121 @@ function confirmForget(): void {
       <EmptyTitle>{{
         t(scanning ? "scanCode" : mode === "paste" ? "pasteLink" : "title")
       }}</EmptyTitle>
-      <EmptyDescription v-if="idle && current.hosts.length === 0">
+      <EmptyDescription v-if="idle && isEmpty && !current.problem">
         {{ t("emptyList") }}
       </EmptyDescription>
     </EmptyHeader>
+
+    <ItemGroup
+      v-if="
+        current.kind === 'list' &&
+        idle &&
+        (current.loadingRows || current.devices.length || CLOUD_URL)
+      "
+      class="w-full gap-2 text-left"
+      :aria-busy="Boolean(current.loadingRows)"
+      data-testid="rc-hosts"
+    >
+      <!-- As tall as the rows that take its place. -->
+      <Item
+        v-for="row in current.loadingRows ?? 0"
+        :key="`loading-${row}`"
+        variant="outline"
+        size="sm"
+        aria-hidden="true"
+        data-testid="rc-loading"
+      >
+        <ItemMedia variant="icon">
+          <Skeleton class="size-4 rounded-md" />
+        </ItemMedia>
+        <ItemContent class="min-w-0">
+          <div class="flex h-[1lh] items-center text-sm leading-snug">
+            <Skeleton class="h-3.5 w-32 rounded-md" />
+          </div>
+          <div class="flex h-5 items-center">
+            <Skeleton class="h-3 w-48 max-w-full rounded-md" />
+          </div>
+        </ItemContent>
+        <ItemActions class="h-8" />
+      </Item>
+      <Item
+        v-for="device in current.devices"
+        :key="device.id"
+        variant="outline"
+        size="sm"
+        class="relative"
+        :class="{ 'opacity-60': !canOpen(device) }"
+        data-testid="rc-device"
+      >
+        <ItemMedia variant="icon">
+          <ServerIcon v-if="device.kind === 'server'" />
+          <MonitorIcon v-else />
+        </ItemMedia>
+        <ItemContent class="min-w-0">
+          <button
+            type="button"
+            class="text-left outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+            :disabled="!canOpen(device)"
+            @click="current.open(device)"
+          >
+            <ItemTitle class="w-full">
+              <span class="truncate">{{ device.name }}</span>
+            </ItemTitle>
+          </button>
+          <ItemDescription class="truncate">
+            {{ describe(device) }}
+          </ItemDescription>
+        </ItemContent>
+        <ItemActions class="relative z-10 h-8">
+          <Button
+            v-if="device.host"
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            :aria-label="t('forget')"
+            @click="askForget(device.host)"
+          >
+            <TrashIcon />
+          </Button>
+        </ItemActions>
+      </Item>
+      <Item
+        v-if="CLOUD_URL"
+        as-child
+        variant="outline"
+        size="sm"
+        data-testid="rc-cloud"
+      >
+        <a :href="CLOUD_URL">
+          <ItemMedia variant="icon">
+            <CloudIcon />
+          </ItemMedia>
+          <ItemContent class="min-w-0">
+            <ItemTitle>{{ t("cloudTitle") }}</ItemTitle>
+            <ItemDescription>{{ t("cloudEntry") }}</ItemDescription>
+          </ItemContent>
+        </a>
+      </Item>
+    </ItemGroup>
+
+    <div
+      v-if="current.kind === 'list' && idle && current.problem"
+      class="flex w-full flex-col items-center gap-2 text-sm"
+      role="status"
+      data-testid="rc-problem"
+    >
+      <p class="text-balance text-muted-foreground">
+        {{ t(current.problem.message.key) }}
+      </p>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        @click="current.problem.action.run"
+      >
+        {{ t(current.problem.action.label) }}
+      </Button>
+    </div>
 
     <EmptyContent v-if="current.kind === 'list'" class="w-full">
       <PairingScanner
@@ -108,7 +257,11 @@ function confirmForget(): void {
         @cancel="mode = 'idle'"
       />
       <div v-else-if="idle" class="flex w-full flex-wrap justify-center gap-2">
-        <Button type="button" @click="mode = 'scan'">
+        <Button
+          type="button"
+          :variant="isEmpty ? 'default' : 'outline'"
+          @click="mode = 'scan'"
+        >
           <ScanLineIcon data-icon="inline-start" />
           {{ t("scanCode") }}
         </Button>
@@ -143,71 +296,31 @@ function confirmForget(): void {
       </form>
     </EmptyContent>
 
-    <ItemGroup
-      v-if="
-        current.kind === 'list' && idle && (current.hosts.length || CLOUD_URL)
-      "
-      class="w-full gap-2 text-left"
-      data-testid="rc-hosts"
+    <div
+      v-if="current.kind === 'list' && idle"
+      class="flex w-full flex-wrap justify-center gap-2"
     >
-      <Item
-        v-for="host in current.hosts"
-        :key="host.id"
-        variant="outline"
+      <Button
+        v-if="!current.problem"
+        type="button"
+        variant="ghost"
         size="sm"
-        class="relative"
+        :disabled="Boolean(current.loadingRows)"
+        @click="current.refresh"
       >
-        <ItemMedia variant="icon">
-          <MonitorIcon />
-        </ItemMedia>
-        <ItemContent class="min-w-0">
-          <button
-            type="button"
-            class="text-left outline-none after:absolute after:inset-0 after:rounded-[inherit]"
-            @click="current.open(host)"
-          >
-            <ItemTitle class="w-full">
-              <span class="truncate">{{ host.name }}</span>
-            </ItemTitle>
-          </button>
-          <ItemDescription class="truncate">
-            {{
-              t("lastConnected", {
-                date: dateFormat.format(host.lastConnectedAt ?? host.pairedAt),
-              })
-            }}
-          </ItemDescription>
-        </ItemContent>
-        <ItemActions class="relative z-10">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            :aria-label="t('forget')"
-            @click="askForget(host)"
-          >
-            <TrashIcon />
-          </Button>
-        </ItemActions>
-      </Item>
-      <Item
-        v-if="CLOUD_URL"
-        as-child
-        variant="outline"
+        <RefreshCwIcon data-icon="inline-start" />
+        {{ t("refreshDevices") }}
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
         size="sm"
-        data-testid="rc-cloud"
+        @click="isSignOutOpen = true"
       >
-        <a :href="CLOUD_URL">
-          <ItemMedia variant="icon">
-            <CloudIcon />
-          </ItemMedia>
-          <ItemContent class="min-w-0">
-            <ItemTitle>{{ t("cloudTitle") }}</ItemTitle>
-            <ItemDescription>{{ t("cloudEntry") }}</ItemDescription>
-          </ItemContent>
-        </a>
-      </Item>
-    </ItemGroup>
+        <LogOutIcon data-icon="inline-start" />
+        {{ t("signOut") }}
+      </Button>
+    </div>
   </ShellPage>
 
   <AlertDialog v-model:open="isForgetOpen">
@@ -224,6 +337,23 @@ function confirmForget(): void {
         <AlertDialogCancel>{{ t("cancel") }}</AlertDialogCancel>
         <AlertDialogAction variant="destructive" @click="confirmForget">
           {{ t("forget") }}
+        </AlertDialogAction>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  </AlertDialog>
+
+  <AlertDialog v-model:open="isSignOutOpen">
+    <AlertDialogContent>
+      <AlertDialogHeader>
+        <AlertDialogTitle>{{ t("signOutTitle") }}</AlertDialogTitle>
+        <AlertDialogDescription>
+          {{ t("signOutDescription") }}
+        </AlertDialogDescription>
+      </AlertDialogHeader>
+      <AlertDialogFooter>
+        <AlertDialogCancel>{{ t("cancel") }}</AlertDialogCancel>
+        <AlertDialogAction @click="confirmSignOut">
+          {{ t("signOut") }}
         </AlertDialogAction>
       </AlertDialogFooter>
     </AlertDialogContent>

@@ -31,7 +31,7 @@ export default {
     "This device will no longer be able to reach it until you pair again.",
   cancel: "Cancel",
   emptyList:
-    "No computers are paired yet. On your computer, open Pine Settings → Remote Control, click Pair a device, and scan the code or open the pairing link.",
+    "No computers to connect to yet. In Pine on your computer, sign in with the same Aldine Account and turn on Remote control via Aldine in Settings → Remote Control. You can also scan a pairing code.",
   lastConnected: "Last connected {date}",
   expired: "This code has expired. Create a new one on your computer.",
   invalid: "This is not a Pine pairing link.",
@@ -47,6 +47,27 @@ export default {
   "signed-out":
     "Remote Control is paused because Pine on {name} is not signed in to Aldine Account. Sign in on the computer, then reconnect.",
   failed: "Could not connect to the computer. Try again later.",
+
+  signInLead: "Sign in with your Aldine Account to connect to your computers.",
+  signInToPair:
+    "Sign in to continue pairing. Use the same Aldine Account as Pine on the computer.",
+  signInExpired: "Your sign-in has expired. Sign in again.",
+  signInCancelled: "The sign-in was cancelled.",
+  signingIn: "Opening Aldine Account…",
+  accountUnreachable:
+    "Cannot reach Aldine Account. Check your network and try again.",
+  signingOut: "Signing out…",
+  signOutTitle: "Sign out?",
+  signOutDescription:
+    "This browser will disconnect and forget its saved computers. After you sign in again, each computer has to allow it again.",
+  compareCode:
+    "Check that {name} shows the same number, then click Allow there.",
+  online: "Online",
+  notOnline: "Offline",
+  notConnectedYet: "Not connected yet",
+  remoteControlOff: "Remote Control is off",
+  refreshDevices: "Refresh devices",
+  devicesFailed: "Could not load the devices of your account. Try again later.",
 
   cloudTitle: "Pine Cloud",
   cloudEntry: "Works without your computer",

@@ -31,7 +31,7 @@ export default {
     "이 기기는 다시 페어링하기 전까지 해당 컴퓨터에 연결할 수 없습니다.",
   cancel: "취소",
   emptyList:
-    "페어링된 컴퓨터가 아직 없습니다. 컴퓨터에서 Pine 설정 → 원격 제어를 열고 '기기 페어링'을 클릭한 다음 코드를 스캔하거나 페어링 링크를 여세요.",
+    "아직 연결할 수 있는 컴퓨터가 없습니다. 컴퓨터의 Pine에서 같은 Aldine Account로 로그인하고 설정 → 원격 제어에서 'Aldine을 통한 원격 제어'를 켜세요. 페어링 코드를 스캔할 수도 있습니다.",
   lastConnected: "마지막 연결 {date}",
   expired: "이 코드가 만료되었습니다. 컴퓨터에서 새로 만드세요.",
   invalid: "Pine 페어링 링크가 아닙니다.",
@@ -47,6 +47,27 @@ export default {
   "signed-out":
     "{name}의 Pine이 Aldine Account에 로그인되어 있지 않아 원격 제어가 일시 중지되었습니다. 컴퓨터에서 로그인한 후 다시 연결하세요.",
   failed: "컴퓨터에 연결할 수 없습니다. 나중에 다시 시도하세요.",
+
+  signInLead: "Aldine Account로 로그인하여 컴퓨터에 연결하세요.",
+  signInToPair:
+    "로그인하면 페어링이 계속됩니다. 컴퓨터의 Pine과 같은 Aldine Account를 사용하세요.",
+  signInExpired: "로그인이 만료되었습니다. 다시 로그인하세요.",
+  signInCancelled: "로그인이 취소되었습니다.",
+  signingIn: "Aldine Account를 여는 중…",
+  accountUnreachable:
+    "Aldine Account에 연결할 수 없습니다. 네트워크를 확인하고 다시 시도하세요.",
+  signingOut: "로그아웃하는 중…",
+  signOutTitle: "로그아웃할까요?",
+  signOutDescription:
+    "이 브라우저의 연결이 끊어지고 저장된 컴퓨터가 삭제됩니다. 다시 로그인하면 각 컴퓨터에서 다시 허용해야 합니다.",
+  compareCode:
+    "{name}에 같은 숫자가 표시되는지 확인한 다음 그 컴퓨터에서 '허용'을 클릭하세요.",
+  online: "온라인",
+  notOnline: "오프라인",
+  notConnectedYet: "아직 연결한 적 없음",
+  remoteControlOff: "원격 제어가 꺼져 있음",
+  refreshDevices: "기기 새로 고침",
+  devicesFailed: "계정의 기기를 불러올 수 없습니다. 나중에 다시 시도하세요.",
 
   cloudTitle: "Pine 클라우드",
   cloudEntry: "컴퓨터를 켜 둘 필요가 없습니다",

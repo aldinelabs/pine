@@ -2,8 +2,31 @@ import {
   deriveRoomId,
   fromBase64Url,
   readPairingUrl,
+  toBase64Url,
   type Identity,
 } from "@pine/rc-protocol";
+import { loadDevices, type ListedDevice } from "./account/devices";
+import {
+  accountState,
+  adopt,
+  currentToken,
+  dropToken,
+  endSession,
+} from "./account/session";
+import {
+  CALLBACK_PATH,
+  SignInError,
+  beginSignIn,
+  finishSignIn,
+  takeAttempt,
+} from "./account/signIn";
+import {
+  connectDevice,
+  registerDevice,
+  removeDevice,
+  type AccountDevice,
+  type AccountLinkStage,
+} from "./accountDevices";
 import { serveRequest } from "./bridge";
 import {
   PINE_PREFIX,
@@ -12,7 +35,7 @@ import {
 } from "./bridgeMessages";
 import { createApp } from "vue";
 import App from "./App.vue";
-import { i18n, t } from "./i18n";
+import { i18n, t, type MessageKey } from "./i18n";
 import "./index.css";
 import { LinkError, connect, type Link, type LinkStage } from "./link";
 import { answerPine, createPineFrame } from "./pineFrame";
@@ -41,6 +64,12 @@ let host: StoredHost | undefined;
 let frame: HTMLIFrameElement | undefined;
 /** Each connection attempt; a newer one makes older results irrelevant. */
 let attempt = 0;
+/** Ends a first connection that waits for someone to agree. */
+let waiting: AbortController | undefined;
+/** What to show again if the browser comes back without signing in. */
+let beforeSignIn: (() => void) | undefined;
+/** The person's other tabs of this page. */
+const tabs = new BroadcastChannel("pine-rc");
 
 /** Shows a message above Pine, or in its place before Pine has loaded. */
 function status(message: Message, ...actions: ViewAction[]): void {
@@ -103,6 +132,8 @@ function deviceName(): string {
 }
 
 function showPine(): void {
+  // From here on the computer's own page runs in this origin.
+  dropToken();
   view.value = { kind: "pine" };
   if (frame && frame.dataset.host === host?.id) return;
   frame?.remove();
@@ -138,8 +169,21 @@ async function finishLink(next: Link, target: StoredHost, mine: number) {
   if (mine === attempt && link === next) showPine();
 }
 
-async function open(target: StoredHost): Promise<void> {
+/** False, with the sign-in page on screen, when nobody is signed in. */
+async function requireAccount(pairing?: string): Promise<boolean> {
+  const { state } = await accountState();
+  if (state === "signed-in") return true;
+  showSignIn(state === "expired" ? "signInExpired" : undefined, pairing);
+  return false;
+}
+
+/**
+ * Connects to a paired computer. `device` is the same computer as the account
+ * knows it: if it no longer listens for this pair, it is asked anew.
+ */
+async function open(target: StoredHost, device?: AccountDevice): Promise<void> {
   const mine = ++attempt;
+  if (!(await requireAccount()) || mine !== attempt) return;
   releaseConnection(host?.id === target.id);
   status({ key: "connecting", values: { name: target.name } }, chooseAnother);
   let next: Link | undefined;
@@ -159,14 +203,118 @@ async function open(target: StoredHost): Promise<void> {
     });
   } catch (error) {
     if (mine !== attempt) return;
+    if (
+      device?.host &&
+      error instanceof LinkError &&
+      error.reason === "offline"
+    )
+      return openDevice(device);
     notice(
       failure(error, target.name),
-      { label: "retry", run: () => void open(target), primary: true },
+      { label: "retry", run: () => void open(target, device), primary: true },
       chooseAnother,
     );
     return;
   }
   await finishLink(next, target, mine);
+}
+
+/** The computer sends `paired` over the new connection once it agreed. */
+function awaitPaired() {
+  let paired: (message: Record<string, unknown>) => void = () => undefined;
+  const received = new Promise<Record<string, unknown>>((resolve) => {
+    paired = resolve;
+  });
+  return {
+    onControl: (message: Record<string, unknown>) => {
+      if (message.type === "paired") paired(message);
+    },
+    message: () =>
+      Promise.race([
+        received,
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new LinkError("failed")), PAIRED_TIMEOUT_MS),
+        ),
+      ]),
+  };
+}
+
+async function finishPairing(
+  next: Link,
+  message: Record<string, unknown>,
+  mine: number,
+  computer: Pick<StoredHost, "id" | "name" | "signaling">,
+): Promise<void> {
+  if (typeof message.roomSecret !== "string") throw new LinkError("failed");
+  next.tunnel.send({
+    type: "control",
+    stream: 0,
+    message: { type: "name", name: deviceName() },
+  });
+  await finishLink(
+    next,
+    {
+      ...computer,
+      name:
+        typeof message.hostName === "string" && message.hostName
+          ? message.hostName.slice(0, 60)
+          : computer.name,
+      roomSecret: message.roomSecret,
+      pairedAt: Date.now(),
+    },
+    mine,
+  );
+}
+
+function showDeviceStage(stage: AccountLinkStage, name: string): void {
+  if (stage.stage !== "confirming")
+    return status(stageMessage(stage.stage, name, false), chooseAnother);
+  view.value = {
+    kind: "status",
+    message: { key: "compareCode", values: { name } },
+    code: stage.code,
+    busy: true,
+    actions: [chooseAnother],
+  };
+}
+
+/** Connects to a computer of the account that does not know this browser. */
+async function openDevice(device: AccountDevice): Promise<void> {
+  const mine = ++attempt;
+  if (!(await requireAccount()) || mine !== attempt) return;
+  const { host: address, name } = device;
+  releaseConnection();
+  if (!address) return showList();
+  const controller = new AbortController();
+  waiting = controller;
+  const agreement = awaitPaired();
+  status({ key: "connecting", values: { name } }, chooseAnother);
+  let next: Link | undefined;
+  try {
+    next = await connectDevice({
+      device: { ...device, host: address },
+      identity,
+      signal: controller.signal,
+      onControl: agreement.onControl,
+      onClose: () => next && lost(next),
+      onStage: (stage) => {
+        if (mine === attempt) showDeviceStage(stage, name);
+      },
+    });
+    await finishPairing(next, await agreement.message(), mine, {
+      id: device.id,
+      name,
+      signaling: address.signaling,
+    });
+  } catch (error) {
+    next?.close();
+    if (mine !== attempt) return;
+    notice(
+      failure(error, name),
+      { label: "retry", run: () => void openDevice(device), primary: true },
+      chooseAnother,
+    );
+  }
 }
 
 async function pair(url: string): Promise<void> {
@@ -185,10 +333,7 @@ async function pair(url: string): Promise<void> {
   releaseConnection();
   const secret = fromBase64Url(offer.secret);
   const name = t("computer");
-  let paired: (message: Record<string, unknown>) => void = () => undefined;
-  const pairedMessage = new Promise<Record<string, unknown>>((resolve) => {
-    paired = resolve;
-  });
+  const agreement = awaitPaired();
   status({ key: "pairing" });
   let next: Link | undefined;
   try {
@@ -199,37 +344,17 @@ async function pair(url: string): Promise<void> {
       hostKey: fromBase64Url(offer.hostKey),
       pairingSecret: secret,
       answerTimeoutMs: PAIRING_ANSWER_TIMEOUT_MS,
-      onControl: (message) => {
-        if (message.type === "paired") paired(message);
-      },
+      onControl: agreement.onControl,
       onClose: () => next && lost(next),
       onStage: (stage) => {
         if (mine === attempt) status(stageMessage(stage, name, true));
       },
     });
-    const message = await Promise.race([
-      pairedMessage,
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new LinkError("failed")), PAIRED_TIMEOUT_MS),
-      ),
-    ]);
-    if (typeof message.roomSecret !== "string") throw new LinkError("failed");
-    const target: StoredHost = {
+    await finishPairing(next, await agreement.message(), mine, {
       id: offer.hostKey,
-      name:
-        typeof message.hostName === "string" && message.hostName
-          ? message.hostName.slice(0, 60)
-          : name,
+      name,
       signaling: offer.signaling,
-      roomSecret: message.roomSecret,
-      pairedAt: Date.now(),
-    };
-    next.tunnel.send({
-      type: "control",
-      stream: 0,
-      message: { type: "name", name: deviceName() },
     });
-    await finishLink(next, target, mine);
   } catch (error) {
     next?.close();
     if (mine !== attempt) return;
@@ -242,6 +367,8 @@ async function pair(url: string): Promise<void> {
 }
 
 function releaseConnection(preserveFrame = false): void {
+  waiting?.abort();
+  waiting = undefined;
   const previous = link;
   link = undefined;
   host = undefined;
@@ -255,15 +382,150 @@ function releaseConnection(preserveFrame = false): void {
 async function showList(): Promise<void> {
   const mine = ++attempt;
   releaseConnection();
-  const hosts = await listHosts();
+  const current = await accountState();
   if (mine !== attempt) return;
+  if (current.state !== "signed-in") return void (await requireAccount());
+  const show = (shown: {
+    devices: ListedDevice[];
+    loadingRows?: number;
+    problem?: { message: Message; action: ViewAction };
+  }) =>
+    (view.value = {
+      kind: "list",
+      ...shown,
+      pair: (url) => void pair(url),
+      open: ({ host: paired, device }) =>
+        void (paired ? open(paired, device) : device && openDevice(device)),
+      forget,
+      refresh: refreshDevices,
+      signOut: () => void signOut(),
+    });
+  const { devices, problem } = await loadDevices({
+    sub: current.account.sub,
+    identity,
+    name: deviceName(),
+    onRows: (loadingRows) => {
+      if (mine === attempt) show({ devices: [], loadingRows });
+    },
+  });
+  if (mine !== attempt) return;
+  show({
+    devices,
+    ...(problem
+      ? {
+          problem: {
+            message: { key: problem },
+            action: {
+              label: problem === "signInExpired" ? "cloudSignIn" : "retry",
+              run: refreshDevices,
+            },
+          },
+        }
+      : {}),
+  });
+}
+
+/** Asking the account needs a token, and a new one means going there. */
+function refreshDevices(): void {
+  if (currentToken()) void showList();
+  else void signIn(() => void showList());
+}
+
+function showSignIn(message?: MessageKey, pairing?: string): void {
+  attempt += 1;
+  releaseConnection();
+  dropToken();
+  const back = () => showSignIn(message, pairing);
   view.value = {
-    kind: "list",
-    hosts,
-    pair: (url) => void pair(url),
-    open: (item) => void open(item),
-    forget,
+    kind: "status",
+    title: "title",
+    message: { key: message ?? (pairing ? "signInToPair" : "signInLead") },
+    busy: false,
+    actions: [
+      {
+        label: "cloudSignIn",
+        run: () => void signIn(back, pairing),
+        primary: true,
+      },
+    ],
   };
+}
+
+function signInMessage(error: unknown): MessageKey {
+  if (!(error instanceof SignInError)) return "cloudSignInFailed";
+  if (error.reason === "network") return "accountUnreachable";
+  return error.reason === "cancelled" ? "signInCancelled" : "cloudSignInFailed";
+}
+
+/** Off to Aldine Account, which comes back to `CALLBACK_PATH`. */
+async function signIn(back: () => void, pairing?: string): Promise<void> {
+  const mine = ++attempt;
+  releaseConnection();
+  beforeSignIn = back;
+  status({ key: "signingIn" }, { label: "back", run: back });
+  try {
+    const address = await beginSignIn(pairing);
+    if (mine === attempt) location.assign(address);
+  } catch (error) {
+    if (mine !== attempt) return;
+    notice(
+      { key: signInMessage(error) },
+      { label: "retry", run: () => void signIn(back, pairing), primary: true },
+      { label: "back", run: back },
+    );
+  }
+}
+
+/** Back from Aldine Account, in a page that has not shown Pine yet. */
+async function finish(query: URLSearchParams): Promise<void> {
+  status({ key: "signingIn" });
+  const begun = await takeAttempt();
+  try {
+    await adopt(await finishSignIn(query, begun));
+  } catch (error) {
+    const key = signInMessage(error);
+    // Refreshing the list also comes through here, and leaves the person
+    // signed in when it does not work out.
+    if ((await accountState()).state === "signed-in")
+      notice(
+        { key },
+        { label: "back", run: () => void showList(), primary: true },
+      );
+    else showSignIn(key, begun?.pairing);
+    return;
+  }
+  identity = await deviceIdentity();
+  if (!begun?.pairing) return showList();
+  // The computer looks this browser up in the account before it agrees.
+  await registerSelf();
+  await pair(begun.pairing);
+}
+
+async function registerSelf(): Promise<void> {
+  const current = await accountState();
+  const token = currentToken();
+  if (current.state !== "signed-in" || !token) return;
+  await registerDevice({
+    token,
+    sub: current.account.sub,
+    identity,
+    name: deviceName(),
+    // Computers from before accounts do not ask, so pairing goes on anyway.
+  }).catch(() => undefined);
+}
+
+async function signOut(): Promise<void> {
+  attempt += 1;
+  releaseConnection();
+  status({ key: "signingOut" });
+  const token = currentToken();
+  if (token)
+    await removeDevice(token, toBase64Url(identity.publicKey)).catch(
+      () => undefined,
+    );
+  await endSession();
+  tabs.postMessage("signed-out");
+  showSignIn();
 }
 
 async function forget(item: StoredHost): Promise<void> {
@@ -283,6 +545,10 @@ async function hello(): Promise<void> {
 }
 
 async function boot(): Promise<void> {
+  // Neither the sign-in's code nor a pairing secret should linger in history
+  // or the address bar.
+  const { pathname, search, hash, href } = location;
+  if (pathname === CALLBACK_PATH || hash) history.replaceState(null, "", "/");
   if (
     !("serviceWorker" in navigator) ||
     typeof RTCPeerConnection === "undefined"
@@ -290,6 +556,10 @@ async function boot(): Promise<void> {
     notice({ key: "unsupported" });
     return;
   }
+  tabs.onmessage = () => showSignIn();
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) beforeSignIn?.();
+  });
   navigator.serviceWorker.addEventListener(
     "message",
     (event: MessageEvent<BridgeRequest>) => {
@@ -318,20 +588,13 @@ async function boot(): Promise<void> {
   );
   await hello();
   void keepStorage();
-  identity = await deviceIdentity();
 
-  if (location.hash.startsWith("#pair=")) {
-    const url = location.href;
-    // The code's secret should not linger in history or the address bar.
-    history.replaceState(null, "", "/");
-    await pair(url);
-    return;
-  }
-  if (location.hash === COMPUTERS_HASH) {
-    history.replaceState(null, "", "/");
-    await showList();
-    return;
-  }
+  if (pathname === CALLBACK_PATH) return finish(new URLSearchParams(search));
+  const pairing = hash.startsWith("#pair=") ? href : undefined;
+  if (!(await requireAccount(pairing))) return;
+  identity = await deviceIdentity();
+  if (pairing) return pair(pairing);
+  if (hash === COMPUTERS_HASH) return showList();
   const hosts = await listHosts();
   if (hosts[0]) await open(hosts[0]);
   else await showList();

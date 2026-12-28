@@ -28,7 +28,7 @@ export default {
   forgetDescription: "這臺裝置將不再能連線它，之後需要重新配對。",
   cancel: "取消",
   emptyList:
-    "還沒有配對的電腦。在電腦上開啟 Pine 設定 → 遠端控制，點選「配對新裝置」，然後掃描QR Code或開啟配對連結。",
+    "還沒有可以連線的電腦。在電腦上的 Pine 中登入同一個 Aldine 帳戶，並在設定 → 遠端控制中開啟「經 Aldine 遠端控制」。也可以掃描配對 QR Code。",
   lastConnected: "上次連線 {date}",
   expired: "QR Code已過期。請在電腦上重新產生。",
   invalid: "這不是有效的 Pine 配對連結。",
@@ -42,6 +42,25 @@ export default {
   "signed-out":
     "{name} 上的 Pine 沒有登入 Aldine 帳戶，遠端控制已暫停。在電腦上登入後即可重新連線。",
   failed: "無法與電腦建立連線。請稍後重試。",
+
+  signInLead: "使用 Aldine 帳戶登入，連線你的電腦。",
+  signInToPair:
+    "登入後會繼續與電腦配對。請使用電腦上 Pine 登入的同一個 Aldine 帳戶。",
+  signInExpired: "登入已過期，請重新登入。",
+  signInCancelled: "登入已取消。",
+  signingIn: "正在前往 Aldine 帳戶…",
+  accountUnreachable: "無法連線到 Aldine 帳戶，請檢查網路後重試。",
+  signingOut: "正在登出…",
+  signOutTitle: "要登出嗎？",
+  signOutDescription:
+    "這個瀏覽器會中斷連線，並忘記已儲存的電腦。下次登入後，需要在每台電腦上重新允許。",
+  compareCode: "請在 {name} 上核對這個數字，一致時點選「允許」。",
+  online: "線上",
+  notOnline: "離線",
+  notConnectedYet: "尚未連線過",
+  remoteControlOff: "未開啟遠端控制",
+  refreshDevices: "重新整理裝置",
+  devicesFailed: "無法載入帳戶中的裝置，請稍後重試。",
 
   cloudTitle: "Pine 雲端",
   cloudEntry: "不需要開著電腦",
