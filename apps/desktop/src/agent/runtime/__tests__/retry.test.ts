@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import {
@@ -233,6 +233,34 @@ describe("retrying a failed run", () => {
     reopened.retry(context.sessionId);
     await session.waitForIdle();
     expect(context.requests[2]).toEqual(context.requests[1]);
+  });
+
+  it.each([
+    ["an unanswered request", "user"],
+    ["a tool call without a result", "assistant"],
+  ])("continues a turn cut off at %s", async (_name, last) => {
+    const context = await setup(["tool", "text"]);
+    await context.session.prompt("Check the workbench.");
+    const file = context.session.sessionFile!;
+    await context.runtime.dispose();
+    // What the file holds when the process was killed in the middle.
+    const lines = (await readFile(file, "utf8")).trimEnd().split("\n");
+    const end = lines.findIndex(
+      (line) =>
+        (JSON.parse(line) as { message?: { role: string } }).message?.role ===
+        last,
+    );
+    await writeFile(file, `${lines.slice(0, end + 1).join("\n")}\n`);
+
+    const reopened = context.start();
+    await reopened.openSession(context.location, file);
+    const session = context.sessionOf(reopened, context.sessionId);
+    reopened.retry(context.sessionId);
+    await session.waitForIdle();
+    const request = JSON.stringify(context.requests.at(-1));
+    expect(request).toContain("Check the workbench.");
+    expect(request).toContain("Pine was stopped");
+    expect(() => reopened.retry(context.sessionId)).toThrow("did not fail");
   });
 
   it("refuses when the last response did not fail", async () => {
