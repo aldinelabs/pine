@@ -32,7 +32,11 @@ import { isNewSessionDraft, useContentTabsStore } from "@/stores/contentTabs";
 import { useModelsStore } from "@/stores/models";
 import { useOctavoKeyNoticeStore } from "@/stores/octavoKeyNotice";
 import { useOctavoSetupStore } from "@/stores/octavoSetup";
-import { useOnboardingStore, type OnboardingStep } from "@/stores/onboarding";
+import {
+  ONBOARDING_STEPS,
+  useOnboardingStore,
+  type OnboardingStep,
+} from "@/stores/onboarding";
 import { useProjectStore } from "@/stores/project";
 import { useUpdaterStore } from "@/stores/updater";
 import { useUserProfileStore } from "@/stores/userProfile";
@@ -75,6 +79,16 @@ const isShown = computed(
   () => store.isOpen && !store.isModelOnly && !isWaiting.value,
 );
 const octavoSetup = useOctavoSetupStore();
+/** Steps turn like pages: a later one comes in from the right. */
+const isTurningBack = ref(false);
+watch(
+  () => store.step,
+  (step, previous) => {
+    isTurningBack.value =
+      ONBOARDING_STEPS.indexOf(step) < ONBOARDING_STEPS.indexOf(previous);
+  },
+  { flush: "sync" },
+);
 const stepIndex = computed(() => store.steps.indexOf(store.step));
 const isLastStep = computed(() => stepIndex.value === store.steps.length - 1);
 
@@ -416,56 +430,70 @@ async function startInFolder(folder: ProjectFolderInput): Promise<void> {
       <div
         class="flex min-w-0 flex-1 flex-col pt-[var(--window-titlebar-height)]"
       >
-        <div
-          :key="store.step"
-          class="scroll-fade-y min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable_both-edges]"
-        >
-          <div
-            class="mx-auto flex min-h-full w-full max-w-2xl flex-col gap-8 px-5 py-4 sm:px-10"
+        <OnboardingSteps
+          class="mx-auto w-full max-w-2xl shrink-0 flex-wrap gap-x-5 gap-y-2 px-5 py-4 sm:px-10 lg:hidden"
+          :steps="store.steps"
+          :current="store.step"
+          :done="isStepDone"
+        />
+        <div class="relative min-h-0 flex-1 overflow-hidden">
+          <Transition
+            type="transition"
+            enter-active-class="transition-transform duration-700 ease-in-out-expo motion-reduce:transition-none"
+            leave-active-class="pointer-events-none transition-transform duration-700 ease-in-out-expo motion-reduce:transition-none"
+            :enter-from-class="
+              isTurningBack ? '-translate-x-full' : 'translate-x-full'
+            "
+            :leave-to-class="
+              isTurningBack ? 'translate-x-full' : '-translate-x-full'
+            "
           >
-            <OnboardingSteps
-              class="flex-wrap gap-x-5 gap-y-2 lg:hidden"
-              :steps="store.steps"
-              :current="store.step"
-              :done="isStepDone"
-            />
             <div
-              class="my-auto flex flex-col gap-8 text-pretty [line-break:strict] animate-in duration-300 fade-in-0 slide-in-from-bottom-2 motion-reduce:animate-none"
+              :key="store.step"
+              class="scroll-fade-y absolute inset-0 overflow-y-auto [scrollbar-gutter:stable_both-edges]"
             >
-              <header class="flex flex-col gap-2">
-                <h1
-                  :id="headingId"
-                  ref="title"
-                  tabindex="-1"
-                  class="text-2xl font-semibold tracking-tight outline-none sm:text-3xl"
+              <div
+                class="mx-auto flex min-h-full w-full max-w-2xl flex-col px-5 py-4 sm:px-10"
+              >
+                <div
+                  class="my-auto flex flex-col gap-8 text-pretty [line-break:strict]"
                 >
-                  {{ heading.title }}
-                </h1>
-                <p class="text-base text-muted-foreground">
-                  {{ heading.description }}
-                </p>
-              </header>
-              <OnboardingModelStep v-if="store.step === 'model'" />
-              <OnboardingOctavoStep
-                v-else-if="store.step === 'octavo'"
-                @retry="adoptOctavoSetup"
-              />
-              <OnboardingYouStep
-                v-else-if="store.step === 'you'"
-                v-model="profileChoices"
-              />
-              <OnboardingWorkStep
-                v-else-if="store.step === 'work'"
-                v-model:approval-mode="approvalMode"
-              />
-              <OnboardingStartStep
-                v-else
-                :is-opening="isOpening"
-                @folder="startInFolder"
-                @chat="startChat"
-              />
+                  <header class="flex flex-col gap-2">
+                    <h1
+                      :id="headingId"
+                      ref="title"
+                      tabindex="-1"
+                      class="text-2xl font-semibold tracking-tight outline-none sm:text-3xl"
+                    >
+                      {{ heading.title }}
+                    </h1>
+                    <p class="text-base text-muted-foreground">
+                      {{ heading.description }}
+                    </p>
+                  </header>
+                  <OnboardingModelStep v-if="store.step === 'model'" />
+                  <OnboardingOctavoStep
+                    v-else-if="store.step === 'octavo'"
+                    @retry="adoptOctavoSetup"
+                  />
+                  <OnboardingYouStep
+                    v-else-if="store.step === 'you'"
+                    v-model="profileChoices"
+                  />
+                  <OnboardingWorkStep
+                    v-else-if="store.step === 'work'"
+                    v-model:approval-mode="approvalMode"
+                  />
+                  <OnboardingStartStep
+                    v-else
+                    :is-opening="isOpening"
+                    @folder="startInFolder"
+                    @chat="startChat"
+                  />
+                </div>
+              </div>
             </div>
-          </div>
+          </Transition>
         </div>
 
         <footer
