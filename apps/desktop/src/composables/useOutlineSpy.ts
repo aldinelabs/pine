@@ -76,8 +76,9 @@ export function useOutlineSpy(options: {
   /** Watches a page that is still loading push the picked heading away. */
   let growth: ResizeObserver | undefined;
 
-  /** The user takes over scrolling. */
+  /** The user takes over scrolling, from the heading that was picked. */
   function release(): void {
+    if (picked.value !== undefined) read.value = picked.value;
     picked.value = undefined;
     growth?.disconnect();
     growth = undefined;
