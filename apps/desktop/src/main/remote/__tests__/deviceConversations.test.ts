@@ -11,6 +11,7 @@ import type {
   DeviceRouteEvents,
 } from "../deviceLink";
 import { DeviceLinks, type DeviceLinksOptions } from "../deviceLinks";
+import { cloudConversation, connectTo, FakeCloud } from "./fakeCloud";
 
 const conversation = {
   sessionId: "s1",
@@ -254,4 +255,74 @@ it("forgets everything when the person signs out", async () => {
   await expect(
     readFile(path.join(directory, "lists.json"), "utf8"),
   ).rejects.toThrow();
+});
+
+it("has Pine Cloud among the devices once the service allows it", async () => {
+  const machine = new FakeCloud();
+  machine.view = { state: "asleep", conversations: [cloudConversation] };
+  const cloud = connectTo(machine, {
+    filePath: path.join(directory, "pine-cloud.json"),
+    userId: () => userId,
+  });
+  const box = new DeviceLinks({
+    store: { hosts: () => [], removeHost: () => Promise.resolve() },
+    account: {
+      get userId() {
+        return userId;
+      },
+      ownId: () => Promise.resolve("own"),
+      list: () => Promise.reject(new Error("offline")),
+    },
+    host: { checkMembers: () => Promise.resolve() },
+    cloud,
+  } as unknown as DeviceLinksOptions);
+  const cloudService = new DeviceConversationsService({
+    links: box,
+    userId: () => userId,
+    filePath: path.join(directory, "cloud-lists.json"),
+    scope: "/data",
+    onChange,
+    settleMs: 1,
+  });
+  try {
+    expect(await cloudService.list(1)).toEqual([]);
+    await cloud.start();
+    await vi.waitFor(() =>
+      expect(latest()).toMatchObject([
+        {
+          deviceId: "pine-cloud",
+          kind: "cloud",
+          connection: { state: "connected" },
+          cloud: { state: "asleep" },
+          // Nothing runs there while it sleeps.
+          conversations: [{ sessionId: "c1", status: "idle" }],
+        },
+      ]),
+    );
+    expect(machine.wakes).toEqual([]);
+    machine.set({ state: "awake" });
+    await vi.waitFor(() =>
+      expect(latest()[0]).toMatchObject({
+        cloud: { state: "awake" },
+        conversations: [{ status: "running" }],
+      }),
+    );
+    machine.set({ state: "asleep" });
+    // Opening one of its conversations is what a person does.
+    await cloudService.hold(1, { deviceId: "pine-cloud", holder: "tab" });
+    await vi.waitFor(() => expect(machine.wakes).toEqual(["own"]));
+    machine.set({ state: "asleep" });
+    cloudService.use("pine-cloud");
+    await vi.waitFor(() => expect(machine.wakes).toEqual(["own", "own"]));
+    cloudService.release(1, "tab");
+    await expect(box.remove("pine-cloud")).rejects.toThrow("can be removed");
+    machine.isAllowed = false;
+    machine.cut();
+    machine.isDown = false;
+    await vi.waitFor(() => expect(latest()).toEqual([]));
+  } finally {
+    cloudService.close();
+    box.closeAll();
+    await cloudService.settled();
+  }
 });

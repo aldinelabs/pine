@@ -89,9 +89,12 @@ import type { AccountSync } from "../sync/accountSync";
 import { WebAccessStore } from "../webAccess";
 import { WebApplication } from "../webApplication";
 import { DeviceDirectory } from "@pine/rc-protocol";
+import type { SyncResult } from "../../shared/accountSyncApi";
 import { DEVICE_LINK_REQUESTS_CHANGED_CHANNEL } from "../../shared/deviceLinks";
 import { AccountDevices } from "../remote/accountDevices";
 import { DeviceLinks } from "../remote/deviceLinks";
+import { PineCloud, pineCloudUrl } from "../remote/pineCloud";
+import { unlockCloud } from "../remote/cloudUnlock";
 import { DeviceConversationsService } from "../remote/deviceConversations";
 import { ConversationFeed } from "../conversationFeed";
 import { RemoteHost } from "../remote/rcHost";
@@ -315,6 +318,7 @@ export class PineCore {
     // Remote Control is optional; a failure to start it must not stop Pine.
     void core.remote.start().catch(() => undefined);
     core.accountDevices?.start();
+    await core.deviceLinks?.cloud?.start();
     // Likewise WeChat remote; it reports its own failures in its status.
     void core.wechat.start().catch(() => undefined);
     void core.automations
@@ -659,6 +663,23 @@ export class PineCore {
         host.approveRemotePairing?.(request) ?? Promise.resolve(false),
       onChange: () => host.remoteControlChanged?.(this.remote.status()),
     });
+    const cloudUrl = pineCloudUrl(process.env);
+    const { accountDevices } = this;
+    const cloud =
+      account && accountDevices && cloudUrl
+        ? new PineCloud({
+            url: cloudUrl,
+            userId: () => account.userId,
+            accessTokenFor: (resource, rejected) =>
+              account.accessTokenFor(resource, rejected),
+            fetch: (url, init) => host.fetch(url, init),
+            device: async () => ({
+              id: await accountDevices.ownId(),
+              name: hostName,
+            }),
+            filePath: path.join(this.agentDirectory, "pine-cloud.json"),
+          })
+        : undefined;
     this.deviceLinks =
       this.accountDevices &&
       new DeviceLinks({
@@ -666,6 +687,7 @@ export class PineCore {
         account: this.accountDevices,
         host: this.remote,
         fetch: (url, init) => host.fetch(url, init),
+        ...(cloud ? { cloud } : {}),
       });
     this.deviceConversations =
       account &&
@@ -805,6 +827,20 @@ export class PineCore {
           project: (projectId) => repository.get(projectId),
         }),
     );
+  }
+
+  /** Lets Pine Cloud open what the account's private key seals. */
+  async unlockCloud(): Promise<SyncResult> {
+    const { accountSync, deviceLinks, sessionMoves } = this;
+    if (!accountSync || !deviceLinks?.cloud || !sessionMoves.ports)
+      return { ok: false, problem: "failed" };
+    const { ports } = sessionMoves;
+    return unlockCloud({
+      cloud: deviceLinks.cloud,
+      invoke: (deviceId, channel, request) =>
+        ports.invoke(deviceId, channel, request),
+      sync: accountSync,
+    });
   }
 
   handle(channel: string, handler: PineRequestHandler): void {

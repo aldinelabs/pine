@@ -18,6 +18,7 @@ import {
   type DeviceWindowTexts,
   type OpenAccountDeviceRequest,
 } from "../../shared/deviceLinks";
+import { cloudConnection } from "../../shared/pineCloud";
 import type { DeviceLinkState } from "../remote/deviceLink";
 import type { DeviceLinks, DeviceUse } from "../remote/deviceLinks";
 import {
@@ -81,7 +82,8 @@ export class DeviceWindows {
       if (existing.window.isMinimized()) existing.window.restore();
       existing.window.show();
       existing.window.focus();
-      if (existing.link.state.state === "failed") existing.link.connect();
+      const { link } = existing;
+      if (link.cloud || link.state.state === "failed") link.connect();
       return;
     }
     const links = this.options.links();
@@ -142,9 +144,13 @@ export class DeviceWindows {
   }
 
   /** Shows the state, or the device's Pine once it answers. */
-  private follow(device: OpenDevice, state: DeviceLinkState): void {
+  private follow(device: OpenDevice, reached: DeviceLinkState): void {
     const { window } = device;
     if (window.isDestroyed()) return;
+    const state = cloudConnection(reached, device.link.cloud);
+    // Pine Cloud went to sleep or wakes up, which the page waits for.
+    if (reached.state === "connected" && state.state === "connecting")
+      if (device.status === undefined) return;
     // The page stays while its requests wait for the connection.
     if (state.state === "reconnecting") return;
     if (state.state === "connected") {
@@ -174,6 +180,11 @@ export class DeviceWindows {
           ? `${title} — ${device.name}`
           : device.name,
       );
+    });
+    // Someone at work here keeps Pine Cloud awake, or wakes it.
+    webContents.on("input-event", (_event, { type }) => {
+      if (type === "mouseDown" || type === "rawKeyDown" || type === "keyDown")
+        link.use();
     });
     webContents.on("will-navigate", (event) => {
       const url = new URL(event.url);

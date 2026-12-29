@@ -30,6 +30,8 @@ import {
   RELEASE_DEVICE_CHANNEL,
   RETRY_DEVICE_CHANNEL,
   SEND_FILES_TO_DEVICE_CHANNEL,
+  UNLOCK_CLOUD_CHANNEL,
+  USE_DEVICE_CHANNEL,
   type DeviceConversations,
 } from "../shared/deviceConversations";
 import type { AccountSyncStatus } from "../shared/accountSync";
@@ -801,6 +803,8 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
       hold: (request) => transport.invoke(HOLD_DEVICE_CHANNEL, request),
       release: (holder) => transport.invoke(RELEASE_DEVICE_CHANNEL, holder),
       retry: (deviceId) => transport.invoke(RETRY_DEVICE_CHANNEL, deviceId),
+      use: (deviceId) => transport.invoke(USE_DEVICE_CHANNEL, deviceId),
+      unlockCloud: () => transport.invoke(UNLOCK_CLOUD_CHANNEL),
       sendFiles: (request) =>
         transport.invoke(SEND_FILES_TO_DEVICE_CHANNEL, request),
     },

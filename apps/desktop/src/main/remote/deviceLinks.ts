@@ -3,7 +3,13 @@ import {
   type AccountDevice,
   type Fetch,
 } from "@pine/rc-protocol";
+import type { AccountDeviceView } from "../../shared/accountSync";
 import type { AccountDevicesResult } from "../../shared/deviceLinks";
+import {
+  PINE_CLOUD_ID,
+  PINE_CLOUD_NAME,
+  type CloudStatus,
+} from "../../shared/pineCloud";
 import type { AccountDevices } from "./accountDevices";
 import {
   DeviceLink,
@@ -11,6 +17,7 @@ import {
   type DeviceRoute,
   type DeviceRouteFactory,
 } from "./deviceLink";
+import { CloudRoute, type PineCloud } from "./pineCloud";
 import type { RemoteHost } from "./rcHost";
 import type { RemoteControlStore } from "./rcStore";
 
@@ -19,8 +26,29 @@ export interface DeviceLinksOptions {
   account: AccountDevices;
   host: Pick<RemoteHost, "checkMembers">;
   fetch: Fetch;
+  /** Undefined without an address for it. */
+  cloud?: PineCloud;
   /** How to reach a device; over WebRTC unless something else is given. */
   route?: DeviceRouteFactory;
+}
+
+/** The account's list has no entry for it: every account has at most one. */
+const CLOUD_DEVICE: AccountDevice = {
+  id: PINE_CLOUD_ID,
+  name: PINE_CLOUD_NAME,
+  kind: "cloud",
+  createdAt: 0,
+  lastSeenAt: 0,
+};
+
+function cloudDeviceView({ status, connection }: PineCloud): AccountDeviceView {
+  return {
+    ...CLOUD_DEVICE,
+    isThisDevice: false,
+    isPaired: true,
+    isOnline: connection.state === "connected",
+    ...(status ? { cloud: status } : {}),
+  };
 }
 
 interface SharedRoute {
@@ -36,7 +64,13 @@ export class DeviceUse {
     readonly isWanted: boolean,
     private readonly route: DeviceRoute,
     readonly onState: (state: DeviceLinkState) => void,
+    private readonly machine?: PineCloud,
   ) {}
+
+  /** What the machine does, for Pine Cloud. */
+  get cloud(): CloudStatus | undefined {
+    return this.machine?.status;
+  }
 
   get state(): DeviceLinkState {
     return this.route.state;
@@ -47,8 +81,13 @@ export class DeviceUse {
     this.route.connect({ ask: this.isWanted });
   }
 
-  handle(request: Request): Promise<Response> {
-    return this.route.handle(request);
+  /** Someone uses what it shows. */
+  use(): void {
+    this.route.use?.();
+  }
+
+  handle(request: Request, options?: { wakes?: boolean }): Promise<Response> {
+    return this.route.handle(request, options);
   }
 }
 
@@ -62,24 +101,55 @@ export class DeviceLinks {
   /** Devices were agreed to, forgotten, or the account changed. */
   onDevicesChanged: () => void = () => undefined;
 
-  constructor(private readonly options: DeviceLinksOptions) {}
+  constructor(private readonly options: DeviceLinksOptions) {
+    let isListed = false;
+    options.cloud?.subscribe(() => {
+      const { isAllowed } = options.cloud!;
+      if (isAllowed === isListed) return;
+      isListed = isAllowed;
+      this.onDevicesChanged();
+    });
+  }
 
-  /** The devices this computer was let in to, by the account's list. */
+  get cloud(): PineCloud | undefined {
+    return this.options.cloud;
+  }
+
+  /**
+   * The devices this computer was let in to, by the account's list, and Pine
+   * Cloud, which needs no one to let it in.
+   */
   paired(): Array<{ id: string; name: string }> {
-    const { store, account } = this.options;
-    return account.userId ? store.hosts(account.userId) : [];
+    const { store, account, cloud } = this.options;
+    if (!account.userId) return [];
+    return [
+      ...store.hosts(account.userId),
+      ...(cloud?.isAllowed
+        ? [{ id: PINE_CLOUD_ID, name: PINE_CLOUD_NAME }]
+        : []),
+    ];
   }
 
   /** Every device of the account but this one. */
   async others(): Promise<AccountDevice[]> {
-    const { account } = this.options;
+    const { account, cloud } = this.options;
     if (!account.userId) return [];
+    await cloud?.refresh();
+    const own = cloud?.isAllowed ? [CLOUD_DEVICE] : [];
     const ownId = await account.ownId();
-    return (await account.list()).filter(({ id }) => id !== ownId);
+    try {
+      return [
+        ...(await account.list()).filter(({ id }) => id !== ownId),
+        ...own,
+      ];
+    } catch (error) {
+      if (own.length > 0) return own;
+      throw error;
+    }
   }
 
   async devices(): Promise<AccountDevicesResult> {
-    const { account, store, fetch } = this.options;
+    const { account, store, fetch, cloud } = this.options;
     const { userId } = account;
     if (!userId) return { status: "signed-out" };
     try {
@@ -88,23 +158,27 @@ export class DeviceLinks {
       const [devices, ownId] = await Promise.all([
         account.list(),
         account.ownId(),
+        cloud?.refresh(),
       ]);
       return {
         status: "ready",
-        devices: await Promise.all(
-          devices.map(async (device) => ({
-            ...device,
-            isThisDevice: device.id === ownId,
-            isPaired:
-              store.host(device.id, userId) !== undefined ||
-              store.device(device.id) !== undefined,
-            isOnline:
-              device.id === ownId ||
-              this.shared.get(device.id)?.route.state.state === "connected" ||
-              (device.host !== undefined &&
-                (await isHostListening({ ...device.host, fetch })) === true),
-          })),
-        ),
+        devices: [
+          ...(await Promise.all(
+            devices.map(async (device) => ({
+              ...device,
+              isThisDevice: device.id === ownId,
+              isPaired:
+                store.host(device.id, userId) !== undefined ||
+                store.device(device.id) !== undefined,
+              isOnline:
+                device.id === ownId ||
+                this.shared.get(device.id)?.route.state.state === "connected" ||
+                (device.host !== undefined &&
+                  (await isHostListening({ ...device.host, fetch })) === true),
+            })),
+          )),
+          ...(cloud?.isAllowed ? [cloudDeviceView(cloud)] : []),
+        ],
       };
     } catch {
       return { status: account.userId ? "failed" : "signed-out" };
@@ -114,6 +188,8 @@ export class DeviceLinks {
   /** Takes a device out of the account, which ends its connections here. */
   async remove(id: string): Promise<AccountDevicesResult> {
     const { account, store, host } = this.options;
+    if (id === PINE_CLOUD_ID)
+      throw new Error("Pine Cloud is not a device that can be removed.");
     await account.remove(id);
     await store.removeHost(id);
     this.shared.get(id)?.route.recheck();
@@ -132,7 +208,13 @@ export class DeviceLinks {
     { isWanted = true }: { isWanted?: boolean } = {},
   ): DeviceUse {
     const shared = this.shared.get(id) ?? this.open(id);
-    const use = new DeviceUse(id, isWanted, shared.route, onState);
+    const use = new DeviceUse(
+      id,
+      isWanted,
+      shared.route,
+      onState,
+      id === PINE_CLOUD_ID ? this.cloud : undefined,
+    );
     shared.uses.add(use);
     use.connect();
     return use;
@@ -158,11 +240,14 @@ export class DeviceLinks {
   }
 
   private open(id: string): SharedRoute {
+    const { cloud } = this.options;
     const uses = new Set<DeviceUse>();
     const make: DeviceRouteFactory =
       this.options.route ??
       ((deviceId, events) =>
-        new DeviceLink(deviceId, { ...this.options, ...events }));
+        cloud && deviceId === PINE_CLOUD_ID
+          ? new CloudRoute(cloud, events)
+          : new DeviceLink(deviceId, { ...this.options, ...events }));
     const shared: SharedRoute = {
       uses,
       route: make(id, {
@@ -180,11 +265,13 @@ export class DeviceLinks {
 
   /** Someone signed in or out; what is open says so if it cannot go on. */
   accountChanged(): void {
+    this.options.cloud?.accountChanged();
     for (const { route } of this.shared.values()) route.recheck();
     this.onDevicesChanged();
   }
 
   closeAll(): void {
+    this.options.cloud?.stop();
     for (const { route } of this.shared.values()) route.close();
     this.shared.clear();
   }
