@@ -2390,6 +2390,12 @@ export default {
       addFile: "添加文件",
       addFolder: "添加文件夹",
       addSession: "会话",
+      addProject: "项目",
+      projectAttachment: "项目",
+      attachProjectTitle: "添加项目",
+      attachProjectDescription:
+        "智能体也可以在它的文件夹里工作，权限和在那个项目里一样。",
+      noOtherProjects: "没有其他可以添加的项目。",
       folderAttachment: "文件夹",
       sessionAttachment: "会话",
       untitledSessionAttachment: "未命名会话",

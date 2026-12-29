@@ -888,6 +888,59 @@ describe("ProjectSessionComposer", () => {
     }
   });
 
+  it("attaches another project with the access of its folders", async () => {
+    const wrapper = mountComposer();
+    const other: PineProject = {
+      ...testProject("project-2", "Library"),
+      updatedAt: "2026-12-29T00:00:00.000Z",
+      folders: [
+        {
+          id: "f",
+          name: "fonts",
+          access: "read-only",
+          path: "/work/fonts",
+          isAvailable: true,
+        },
+      ],
+    };
+    useProjectStore().projects = [
+      testProject("project-1", "Current"),
+      testProject(TEMPORARY_WORKSPACE_PROJECT_ID, "No Project"),
+      other,
+    ];
+
+    await wrapper.get('button[aria-label="添加附件"]').trigger("click");
+    await flushPromises();
+    Array.from(document.querySelectorAll<HTMLElement>('[role="menuitem"]'))
+      .find((item) => item.textContent?.includes("项目"))
+      ?.click();
+    const options = await vi.waitFor(() => {
+      const found = document.querySelectorAll<HTMLElement>(
+        '[data-slot="project-attach-option"]',
+      );
+      expect(found).toHaveLength(1);
+      return found;
+    });
+    expect(options[0].textContent).toContain("Library");
+    options[0].click();
+    await flushPromises();
+
+    expect(wrapper.emitted("update:attachments")?.at(-1)).toEqual([
+      [
+        expect.objectContaining({
+          kind: "project",
+          name: "Library",
+          path: "pine-project://project-2",
+          project: {
+            projectId: "project-2",
+            folders: [{ access: "read-only", path: "/work/fonts" }],
+          },
+        }),
+      ],
+    ]);
+    wrapper.unmount();
+  });
+
   it("selects a conversation from the reused session palette and attaches its JSONL file", async () => {
     const wrapper = mountComposer();
     const attachment: PineAttachment = {

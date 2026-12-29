@@ -17,8 +17,10 @@ import {
 } from "@/components/ui/attachment";
 import ProjectSessionAttachmentTrigger from "@/components/project/ProjectSessionAttachmentTrigger.vue";
 import { useAttachmentGlide } from "@/composables/useAttachmentGlide";
+import { projectIconComponent } from "@/lib/projectIcons";
 import { cn } from "@/lib/utils";
 import { isImageAttachment, type PineAttachment } from "@/shared/attachments";
+import { useProjectStore } from "@/stores/project";
 
 const props = withDefaults(
   defineProps<{
@@ -36,6 +38,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const projectStore = useProjectStore();
 const group =
   useTemplateRef<InstanceType<typeof AttachmentGroup>>("attachment-group");
 
@@ -83,11 +86,14 @@ function formatFileSize(size: number): string {
       :class="
         cn(
           'project-attachment',
-          // A conversation's title needs more room than a file name.
-          attachment.session ? 'max-w-64' : 'max-w-36',
+          // A conversation's title or a project's name needs more room than a file name.
+          attachment.session || attachment.project ? 'max-w-64' : 'max-w-36',
           surface === 'composer' &&
             'rounded-[var(--session-composer-attachment-radius)]',
-          surface === 'message' && 'hover:bg-muted/50 active:bg-muted/50',
+          // An attached project has nothing to open.
+          surface === 'message' &&
+            !attachment.project &&
+            'hover:bg-muted/50 active:bg-muted/50',
         )
       "
       size="sm"
@@ -110,6 +116,14 @@ function formatFileSize(size: number): string {
       </AttachmentMedia>
       <AttachmentMedia v-else>
         <MessageSquareIcon v-if="attachment.kind === 'session'" />
+        <component
+          :is="
+            projectIconComponent(
+              projectStore.projectById(attachment.project.projectId),
+            )
+          "
+          v-else-if="attachment.project"
+        />
         <FolderIcon v-else-if="attachment.kind === 'directory'" />
         <FileIcon v-else />
       </AttachmentMedia>
@@ -130,13 +144,15 @@ function formatFileSize(size: number): string {
                     startLine: attachment.selection.startLine,
                     endLine: attachment.selection.endLine,
                   }))
-                : attachment.source
-                  ? attachment.source.app
-                  : attachment.kind === "directory"
-                    ? t("project.composer.folderAttachment")
-                    : attachment.extension
-                      ? `${attachment.extension.toUpperCase()} · ${formatFileSize(attachment.size)}`
-                      : formatFileSize(attachment.size)
+                : attachment.project
+                  ? t("project.composer.projectAttachment")
+                  : attachment.source
+                    ? attachment.source.app
+                    : attachment.kind === "directory"
+                      ? t("project.composer.folderAttachment")
+                      : attachment.extension
+                        ? `${attachment.extension.toUpperCase()} · ${formatFileSize(attachment.size)}`
+                        : formatFileSize(attachment.size)
           }}
         </AttachmentDescription>
       </AttachmentContent>
@@ -156,7 +172,7 @@ function formatFileSize(size: number): string {
         :attachment="attachment"
       />
       <AttachmentTrigger
-        v-else-if="surface === 'message'"
+        v-else-if="surface === 'message' && !attachment.project"
         type="button"
         class="cursor-pointer"
         :aria-label="

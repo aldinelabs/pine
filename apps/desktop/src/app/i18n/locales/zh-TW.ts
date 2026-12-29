@@ -2396,6 +2396,12 @@ export default {
       addFile: "新增檔案",
       addFolder: "新增資料夾",
       addSession: "會話",
+      addProject: "專案",
+      projectAttachment: "專案",
+      attachProjectTitle: "新增專案",
+      attachProjectDescription:
+        "智慧代理也可以在它的資料夾裡工作，權限和在那個專案裡一樣。",
+      noOtherProjects: "沒有其他可以新增的專案。",
       folderAttachment: "資料夾",
       sessionAttachment: "會話",
       untitledSessionAttachment: "未命名會話",

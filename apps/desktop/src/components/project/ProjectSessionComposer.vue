@@ -11,6 +11,7 @@ import {
   CornerDownRightIcon,
   FileIcon,
   FolderIcon,
+  FolderPlusIcon,
   HistoryIcon,
   PlusIcon,
   AtSignIcon,
@@ -46,6 +47,7 @@ import ProjectApprovalCard from "@/components/project/ProjectApprovalCard.vue";
 import ComposerEnvironmentItems from "@/components/project/ComposerEnvironmentItems.vue";
 import MoveEndsTasksDialog from "@/components/project/MoveEndsTasksDialog.vue";
 import ProjectQuestionnaireCard from "@/components/project/ProjectQuestionnaireCard.vue";
+import ProjectAttachDialog from "@/components/project/ProjectAttachDialog.vue";
 import ProjectAttachmentList from "@/components/project/ProjectAttachmentList.vue";
 import ProjectQuoteList from "@/components/project/ProjectQuoteList.vue";
 import { serializeQuoteMessage, type PineQuote } from "@/shared/quotes";
@@ -133,6 +135,7 @@ import { projectIconComponent } from "@/lib/projectIcons";
 import { projectNameMatches } from "@/lib/projectNameMatches";
 import {
   TEMPORARY_WORKSPACE_PROJECT_ID,
+  isTemporaryWorkspace,
   type PineProject,
 } from "@/shared/projects";
 import { ASSISTANT_COMPOSER_TARGET } from "@/shared/assistant";
@@ -144,6 +147,7 @@ import type { WorkEnvironment } from "@/shared/sessionMoves";
 import type { PineApprovalAction, PineApprovalMode } from "@/shared/agent";
 import type { AutomationApprovalRequest } from "@/shared/automation";
 import {
+  projectAttachment,
   serializeAttachmentMessage,
   isPastedImageMimeType,
   shouldAttachPastedText,
@@ -302,6 +306,7 @@ const isApprovalMenuOpen = ref(false);
 const isModelMenuOpen = ref(false);
 const isProjectMenuOpen = ref(false);
 const isSessionPickerOpen = ref(false);
+const isProjectAttachOpen = ref(false);
 const isYoloConfirmationOpen = ref(false);
 const yoloConfirmation = useYoloConfirmationStore();
 const yoloDontShowAgain = ref(false);
@@ -1414,6 +1419,30 @@ function openSessionPicker(): void {
   });
 }
 
+function openProjectAttach(): void {
+  // Let the menu finish closing before the dialog takes focus.
+  window.setTimeout(() => {
+    isProjectAttachOpen.value = true;
+  });
+}
+
+/** Every project but this one, those attached already and No Project. */
+const attachableProjects = computed(() => {
+  const taken = new Set(
+    attachments.value.flatMap(({ project }) =>
+      project ? [project.projectId] : [],
+    ),
+  );
+  return projectStore.projects.filter(
+    ({ id }) =>
+      id !== props.projectId && !isTemporaryWorkspace(id) && !taken.has(id),
+  );
+});
+
+function attachProject(project: PineProject): void {
+  mergeAttachments([projectAttachment(project)]);
+}
+
 async function attachSession(
   session: ProjectSessionSearchResult,
 ): Promise<void> {
@@ -1764,6 +1793,11 @@ function commandOptions(name: ComposerCommandName): CommandOptions {
             label: t("project.composer.addSession"),
             icon: ATTACH_OPTION_ICONS.session,
           },
+          {
+            value: "project",
+            label: t("project.composer.addProject"),
+            icon: ATTACH_OPTION_ICONS.project,
+          },
         ],
       };
     default:
@@ -1787,6 +1821,7 @@ function runCommand(name: ComposerCommandName, argument: string): void {
       return;
     case "attach":
       if (argument === "session") openSessionPicker();
+      else if (argument === "project") openProjectAttach();
       else void pickAttachments(argument === "folder" ? "directory" : "file");
       return;
     default:
@@ -2033,6 +2068,10 @@ function handleRootSubmit(event: Event): void {
                       <DropdownMenuItem @select="openSessionPicker">
                         <HistoryIcon />
                         {{ t("project.composer.addSession") }}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem @select="openProjectAttach">
+                        <FolderPlusIcon />
+                        {{ t("project.composer.addProject") }}
                       </DropdownMenuItem>
                     </DropdownMenuGroup>
                   </DropdownMenuContent>
@@ -2345,6 +2384,11 @@ function handleRootSubmit(event: Event): void {
       v-model:open="isSessionPickerOpen"
       purpose="attach"
       @select="attachSession"
+    />
+    <ProjectAttachDialog
+      v-model:open="isProjectAttachOpen"
+      :projects="attachableProjects"
+      @select="attachProject"
     />
 
     <!-- While a user decision is pending the card owns the composer area:
