@@ -563,8 +563,8 @@ From top to bottom:
      changes at once. A block that only thought and called no tool shows its
      whole reasoning in the open panel instead, with its paragraphs and
      lists as in Verbose, also while it is written; should a tool call
-     follow, it folds into the one line. While the turn works, the open panel scrolls smoothly to each
-     new step, until the user scrolls up in it (back at the bottom, it
+     follow, it folds into the one line. While the turn works, the panel opens at its
+     newest step and scrolls smoothly to each new one, until the user scrolls up in it (back at the bottom, it
      follows again), and its last row says what is going on now: the running
      tool call, the reasoning being written, "Writing",
      "Preparing a tool call", or "Working" between steps. An interim answer stays in the

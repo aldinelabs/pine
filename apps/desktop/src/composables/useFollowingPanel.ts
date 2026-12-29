@@ -1,5 +1,6 @@
 import { computed, onBeforeUnmount, ref, watch, type Ref } from "vue";
 import { useFlipFollowScroll } from "@/composables/useFlipFollowScroll";
+import { DURATION_MS } from "@/lib/motion";
 
 /** Scroll position past which an edge counts as scrollable (fade shown). */
 const FADE_EDGE_THRESHOLD = 1;
@@ -18,7 +19,8 @@ export interface FollowingPanelOptions {
 
 /**
  * A panel of limited height that glides to its newest content while `live`,
- * until the reader scrolls up in it; back at the end, it follows again. Pair
+ * until the reader scrolls up in it; back at the end, it follows again. It
+ * opens there at once for the reader: a glide would run through all of it. Pair
  * it with the `following-panel-fade` class and `data-scrollable`.
  */
 export function useFollowingPanel({
@@ -33,8 +35,13 @@ export function useFollowingPanel({
   let range: number | undefined;
   /** The end the panel was last sent to, so a repeat report does nothing. */
   let lastPinTarget: number | undefined;
-  /** The panel was just opened: its next size report glides it to the end. */
+  /** The panel opened by itself: its next size report glides it to the end. */
   let pendingOpenPin = false;
+  /**
+   * The reader opened the panel: until then it unfolds and is put at the end,
+   * also after what renders late. Infinity up to the first size report.
+   */
+  let unfoldsUntil = 0;
   /** Glides the body on the compositor; the panel scrolls once per update. */
   const glide = useFlipFollowScroll({
     scroller: () => panel.value,
@@ -72,9 +79,10 @@ export function useFollowingPanel({
 
   /**
    * Runs after layout whenever the content grows or reflows, so the
-   * measurements here force no extra layout. While following (and once after
-   * opening) the panel glides to the end: one scroll write and one compositor
-   * animation per update, nothing per frame.
+   * measurements here force no extra layout. While following the panel glides
+   * to the end: one scroll write and one compositor animation per update,
+   * nothing per frame. When the reader opens it, the scroll write alone puts
+   * it there before the first frame shows.
    */
   function handleBodyResize(): void {
     if (!panel.value || !body.value) return;
@@ -87,7 +95,11 @@ export function useFollowingPanel({
     range = target;
     updateScrollEdges(panel.value.scrollTop, target);
     if (!expanded.value) return;
-    const pin = pendingOpenPin || (live.value && isFollowing.value);
+    if (unfoldsUntil === Infinity)
+      unfoldsUntil = performance.now() + DURATION_MS;
+    const isOpening = performance.now() < unfoldsUntil;
+    const pin =
+      isOpening || pendingOpenPin || (live.value && isFollowing.value);
     if (!pin || target === lastPinTarget) return;
     const shrank =
       !pendingOpenPin && lastPinTarget !== undefined && target < lastPinTarget;
@@ -96,8 +108,14 @@ export function useFollowingPanel({
     // Content that folds shrinks a little every frame. The end keeps its
     // place with the scroll write alone, and a running glide plays on:
     // starting it over each frame would hold it at its first offset.
-    if (shrank) panel.value.scrollTo({ top: target, behavior: "instant" });
+    if (isOpening) jumpTo(target);
+    else if (shrank) panel.value.scrollTo({ top: target, behavior: "instant" });
     else glide.glideTo(target);
+  }
+
+  function jumpTo(top: number): void {
+    glide.cancel();
+    panel.value?.scrollTo({ top, behavior: "instant" });
   }
 
   /** Follow the end again, as before the reader scrolled. */
@@ -111,16 +129,17 @@ export function useFollowingPanel({
     lastPinTarget = undefined;
   }
 
-  /** The reader opened the panel: glide to the end and follow it. */
+  /** The reader opened the panel: show the end and follow it. */
   function openAtEnd(): void {
     resume();
-    pinOnNextResize();
+    lastPinTarget = undefined;
+    unfoldsUntil = Infinity;
     // Reopened before the fold finished: the body never left, so no size
     // report follows; the last measured range still holds.
     if (range === undefined) return;
-    pendingOpenPin = false;
+    unfoldsUntil = performance.now() + DURATION_MS;
     lastPinTarget = range;
-    glide.glideTo(range);
+    jumpTo(range);
   }
 
   function handleScroll(event: Event): void {
@@ -138,11 +157,14 @@ export function useFollowingPanel({
   /** The user takes over: a running glide stops where it shows. */
   function markUserIntent(): void {
     hasUserIntent = true;
+    unfoldsUntil = 0;
     glide.interrupt();
   }
 
   watch(expanded, (open) => {
-    if (!open) glide.interrupt();
+    if (open) return;
+    unfoldsUntil = 0;
+    glide.interrupt();
   });
   watch(
     body,

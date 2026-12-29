@@ -44,17 +44,18 @@ describe("useFollowingPanel", () => {
     else Reflect.deleteProperty(HTMLElement.prototype, "animate");
   });
 
-  it("glides as content grows, and keeps the end in place as it folds", async () => {
-    let height = 300;
+  let height: number;
+  async function mountPanel(isLive: boolean) {
+    let follow!: ReturnType<typeof useFollowingPanel>;
     const wrapper = mount(
       defineComponent(() => {
         const panel = useTemplateRef<HTMLElement>("panel");
         const body = useTemplateRef<HTMLElement>("body");
-        useFollowingPanel({
+        follow = useFollowingPanel({
           panel,
           body,
           expanded: ref(true),
-          live: ref(true),
+          live: ref(isLive),
         });
         return () => h("div", { ref: "panel" }, [h("div", { ref: "body" })]);
       }),
@@ -69,6 +70,12 @@ describe("useFollowingPanel", () => {
     }) as typeof panel.scrollTo;
     // The body is observed once its ref is set.
     await nextTick();
+    return { follow, panel, wrapper };
+  }
+
+  it("glides as content grows, and keeps the end in place as it folds", async () => {
+    height = 300;
+    const { panel, wrapper } = await mountPanel(true);
     report();
     expect(panel.scrollTop).toBe(200);
     expect(animate).toHaveBeenCalledTimes(1);
@@ -83,6 +90,44 @@ describe("useFollowingPanel", () => {
     report();
     expect(panel.scrollTop).toBe(160);
     expect(animate).toHaveBeenCalledTimes(2);
+    wrapper.unmount();
+  });
+
+  it.each([true, false])(
+    "opens at the end without a glide (live: %s)",
+    async (isLive) => {
+      const now = vi.spyOn(performance, "now").mockReturnValue(1_000);
+      height = 300;
+      const { follow, panel, wrapper } = await mountPanel(isLive);
+      follow.openAtEnd();
+      report();
+      expect(panel.scrollTop).toBe(200);
+      // Some of it renders only while the panel unfolds.
+      height = 500;
+      report();
+      expect(panel.scrollTop).toBe(400);
+      expect(animate).not.toHaveBeenCalled();
+
+      now.mockReturnValue(1_000 + 500);
+      height = 540;
+      report();
+      expect(panel.scrollTop).toBe(isLive ? 440 : 400);
+      expect(animate).toHaveBeenCalledTimes(isLive ? 1 : 0);
+      now.mockRestore();
+      wrapper.unmount();
+    },
+  );
+
+  it("leaves the panel to a reader who scrolls while it unfolds", async () => {
+    height = 300;
+    const { follow, panel, wrapper } = await mountPanel(false);
+    follow.openAtEnd();
+    report();
+    follow.markUserIntent();
+    panel.scrollTop = 50;
+    height = 500;
+    report();
+    expect(panel.scrollTop).toBe(50);
     wrapper.unmount();
   });
 });

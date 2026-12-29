@@ -32,6 +32,7 @@ Every release section here has a matching section in the Chinese changelog.
 - With Pine on a Linux server that has a recent bubblewrap (0.12 or later, which the security updates of Debian 12 also bring), every ordinary command of the agent failed with `Can't mount on symlink destination /bin`. They run in the sandbox again.
 - A conversation’s tab was renamed “New session” when you sent a message after its window had been reloaded.
 - In English and several other languages, the words above the text box of a new session broke into two lines that did not line up, even in a wide window.
+- Opening the line that sums up the agent's steps while it was still working could scroll through all of them from the top; it now opens at the newest step.
 
 ## [0.45.2] - 2026-12-28
 
