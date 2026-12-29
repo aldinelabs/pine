@@ -378,16 +378,17 @@ async function compactContext(): Promise<void> {
           </span>
         </span>
         <!-- Also without a cost. Why is in the popover; a narrow composer
-             footer hides it with the cost. Smaller than the other icons and
-             raised a little, it is about as tall as the figures and stands
-             on their baseline; the heavier line matches their strokes. The margin leaves
-             as much room at its end as the ring has at the start. -->
+             footer hides it with the cost. Calibrated on rendered pixels
+             against the figures: its base lies on their baseline, its tip
+             rises 5% of their height above them, as a point looks shorter
+             than a flat top, and its line is as heavy as theirs. The margin
+             leaves as much room at its end as the ring has at the start. -->
         <TriangleAlertIcon
           v-if="isCacheExpired"
           data-slot="context-usage-cache"
           data-testid="context-usage-trigger-cache"
-          class="text-warning -mr-1.5 size-3.5 -translate-y-[0.5px]"
-          :stroke-width="2.25"
+          class="text-warning -mr-[0.464em] size-[0.893em] -translate-y-[0.045em]"
+          :stroke-width="2.7"
         />
       </Button>
     </PopoverTrigger>
