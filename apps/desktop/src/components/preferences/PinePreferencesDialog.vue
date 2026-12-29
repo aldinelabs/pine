@@ -1269,7 +1269,8 @@ const hasDictation = computed(
 /** What this platform or window does not offer: not in the search or menu. */
 const unavailableSettings = computed(() => {
   // Signed out, its page only offers to sign in.
-  const hasSync = syncStore.isAvailable && accountStore.isSignedIn;
+  const hasSync =
+    syncStore.isAvailable && (accountStore.isSignedIn || syncStore.isCloud);
   return new Set(
     Object.entries({
       "preferences.swipeGestures": !isPhone.value,

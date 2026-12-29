@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronDownIcon, PlusIcon } from "@lucide/vue";
+import { ChevronDownIcon, CloudDownloadIcon, PlusIcon } from "@lucide/vue";
 import OrchestratorIcon from "@/components/assistant/OrchestratorIcon.vue";
 import { storeToRefs } from "pinia";
 import { computed, ref } from "vue";
@@ -16,6 +16,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useCloudProjects } from "@/composables/useCloudProjects";
 import { useDraftProjectOpener } from "@/composables/useDraftProjectOpener";
 import { useProjectDisplayName } from "@/composables/useProjectDisplayName";
 import { projectIconComponent } from "@/lib/projectIcons";
@@ -47,6 +48,7 @@ const { projects } = storeToRefs(projectStore);
 const displayName = useProjectDisplayName();
 const isCreateOpen = ref(false);
 const openForDraft = useDraftProjectOpener();
+const cloud = useCloudProjects();
 const isAssistantSelected = computed(
   () => props.projectId === ASSISTANT_COMPOSER_TARGET,
 );
@@ -58,6 +60,10 @@ const selectedName = computed(() =>
 async function select(projectId: unknown): Promise<void> {
   if (typeof projectId !== "string" || projectId === props.projectId) return;
   if (await openForDraft(projectId)) emit("select", projectId);
+}
+
+async function selectCloud(workspaceId: string): Promise<void> {
+  await select(await cloud.open(workspaceId));
 }
 
 function openCreateDialog(): void {
@@ -139,6 +145,23 @@ function created(project: PineProject): void {
           </span>
         </DropdownMenuRadioItem>
       </DropdownMenuRadioGroup>
+      <DropdownMenuGroup v-if="cloud.waiting.value.length">
+        <DropdownMenuItem
+          v-for="workspace in cloud.waiting.value"
+          :key="workspace.id"
+          data-testid="project-target-cloud"
+          :disabled="cloud.isBusy.value"
+          @select="selectCloud(workspace.id)"
+        >
+          <CloudDownloadIcon />
+          <span class="flex min-w-0 flex-col gap-0.5">
+            <span class="truncate">{{ workspace.name }}</span>
+            <span class="truncate text-xs font-normal text-muted-foreground">
+              {{ t("sync.cloud.notHere") }}
+            </span>
+          </span>
+        </DropdownMenuItem>
+      </DropdownMenuGroup>
       <DropdownMenuSeparator />
       <DropdownMenuGroup>
         <DropdownMenuItem @select="openCreateDialog">

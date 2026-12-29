@@ -61,7 +61,7 @@ const usage = computed(() => sync.status?.usage);
 onMounted(() => {
   void account.connect();
   void sync.connect().then(() => {
-    if (account.isSignedIn) void refresh();
+    if (account.isSignedIn || sync.isCloud) void refresh();
   });
 });
 
@@ -113,7 +113,11 @@ function choose(keep: "account" | "device"): void {
 
 <template>
   <FieldGroup data-testid="sync-settings">
-    <Item v-if="!account.isSignedIn" variant="outline" role="status">
+    <Item
+      v-if="!account.isSignedIn && !sync.isCloud"
+      variant="outline"
+      role="status"
+    >
       <ItemMedia variant="icon"><UserRoundIcon /></ItemMedia>
       <ItemContent class="min-w-56">
         <ItemTitle>{{ t("preferences.sync.signInTitle") }}</ItemTitle>
@@ -190,7 +194,11 @@ function choose(keep: "account" | "device"): void {
         </FieldLegend>
         <FieldGroup>
           <FieldDescription>
-            {{ t("preferences.sync.cloudDescription") }}
+            {{
+              sync.isCloud
+                ? t("sync.cloud.projects")
+                : t("preferences.sync.cloudDescription")
+            }}
           </FieldDescription>
           <CloudWorkspaces v-if="!sync.status?.isLocked" />
           <Field v-if="usage">

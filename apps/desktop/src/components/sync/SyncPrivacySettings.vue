@@ -53,7 +53,7 @@ const { time } = useSyncFormat();
 const { isBusy, run } = useSyncRequest();
 const sync = useAccountSyncStore();
 /** Keys and codes never leave the computer that runs Pine. */
-const isWeb = isWebClient();
+const isWeb = computed(() => isWebClient() && !sync.isCloud);
 const privacy = ref<SyncPrivacy>();
 const isWizardOpen = ref(false);
 const recoveryCode = ref("");
@@ -76,7 +76,7 @@ const lockName = (lock: SyncLockView) =>
   lock.kind === "recovery" ? t("preferences.sync.recoveryCode") : lock.name;
 
 async function load(): Promise<void> {
-  if (isWeb || !isPrivate.value) return;
+  if (isWeb.value || !isPrivate.value) return;
   privacy.value =
     (await window.pine?.accountSync?.privacy().catch(() => undefined)) ??
     privacy.value;
@@ -124,6 +124,14 @@ async function remove(): Promise<void> {
       {{ t("preferences.sync.privateOnComputer") }}
     </FieldDescription>
 
+    <!-- Only a person's own device changes how the account is protected. -->
+    <FieldDescription
+      v-else-if="sync.isCloud && !isLocked"
+      data-testid="sync-cloud-privacy"
+    >
+      {{ isPrivate ? t("sync.cloud.privateOn") : t("sync.cloud.privateOff") }}
+    </FieldDescription>
+
     <Field v-else-if="!isPrivate" orientation="horizontal">
       <FieldDescription class="min-w-0 flex-1">
         {{ t("preferences.sync.privateOff") }}
@@ -154,6 +162,13 @@ async function remove(): Promise<void> {
           <ItemTitle>{{ t("preferences.sync.lockedTitle") }}</ItemTitle>
           <ItemDescription class="line-clamp-none">
             {{ t("preferences.sync.lockedDescription") }}
+          </ItemDescription>
+          <ItemDescription
+            v-if="sync.isCloud"
+            class="line-clamp-none"
+            data-testid="sync-cloud-notice"
+          >
+            {{ t("sync.cloud.unlockNotice") }}
           </ItemDescription>
         </ItemContent>
       </Item>

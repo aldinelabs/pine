@@ -35,8 +35,8 @@ const props = defineProps<{ reason: UntrustedKeyReason }>();
 const { t } = useI18n();
 const { isBusy, run } = useSyncRequest();
 const sync = useAccountSyncStore();
-/** Keys never leave the computer that runs Pine. */
-const isWeb = isWebClient();
+/** Keys never leave the computer that runs Pine; Pine Cloud has only its page. */
+const isWeb = computed(() => isWebClient() && !sync.isCloud);
 const isConfirmOpen = ref(false);
 /** What the dialog says is what is confirmed, whatever changes meanwhile. */
 const confirming = ref<UntrustedKeyReason>(props.reason);

@@ -118,7 +118,35 @@ export default {
       failed:
         "Pine réessaie automatiquement. Vos fichiers ne sont pas affectés.",
     },
+    cloud: {
+      projects:
+        "Tous les projets que vous synchronisez peuvent être ouverts ici. Leurs fichiers se téléchargent la première fois.",
+      here: "Téléchargé",
+      download: "Télécharger",
+      notHere: "Pas encore téléchargé",
+      openTitle: "Ouvrir « {name} » et télécharger ses fichiers",
+      unlockNotice:
+        "Une fois déverrouillé, le service qui exécute Pine Cloud peut lire vos projets et vos réglages.",
+      privateOn:
+        "Le mode privé est activé et cette machine est déverrouillée : le service qui exécute Pine Cloud peut donc lire vos projets et vos réglages. Le mode privé se gère sur vos propres appareils.",
+      privateOff: "Le mode privé peut être activé sur l’un de vos appareils.",
+      downloading: "Téléchargement des fichiers du projet.",
+      downloadingAmount:
+        "Téléchargement des fichiers du projet : {done} sur {total}.",
+      checking: "Récupération des derniers fichiers du projet.",
+      startsAfter: "Votre message démarrera dès qu’ils seront là.",
+      messageProblem: {
+        asleep:
+          "Pine Cloud s’est mis en veille avant de traiter votre message. Renvoyez-le.",
+        locked:
+          "Pine Cloud est verrouillé. Déverrouillez-le dans Réglages › Synchronisation, puis renvoyez le message.",
+        files:
+          "Les fichiers du projet n’ont pas pu être téléchargés. Renvoyez le message pour réessayer.",
+      },
+    },
     requestProblem: {
+      "no-key":
+        "Le compte n’a pas encore de clé de chiffrement. Activez d’abord la synchronisation sur l’un de vos appareils.",
       "key-untrusted":
         "Confirmez d’abord la clé du compte dans Réglages › Synchronisation.",
       unfinished:

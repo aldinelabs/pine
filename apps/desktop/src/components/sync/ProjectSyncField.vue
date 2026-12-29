@@ -18,7 +18,8 @@ void account.connect();
 const status = computed(() => sync.projectStatus(props.projectId));
 
 function open(): void {
-  if (account.isSignedIn) return sync.openProject(props.projectId);
+  if (account.isSignedIn || sync.isCloud)
+    return sync.openProject(props.projectId);
   // Signing in is on the Sync page, which this dialog would cover.
   emit("leave");
   sync.openSettings();

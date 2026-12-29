@@ -117,7 +117,36 @@ export default {
       failed:
         "Pine versucht es von selbst weiter. Deine Dateien sind nicht betroffen.",
     },
+    cloud: {
+      projects:
+        "Jedes Projekt, das du synchronisierst, lässt sich hier öffnen. Beim ersten Mal werden seine Dateien geladen.",
+      here: "Geladen",
+      download: "Laden",
+      notHere: "Noch nicht geladen",
+      openTitle: "„{name}“ öffnen und Dateien laden",
+      unlockNotice:
+        "Nach dem Entsperren kann der Dienst, der Pine Cloud betreibt, deine Projekte und Einstellungen lesen.",
+      privateOn:
+        "Der private Modus ist aktiv und diese Maschine ist entsperrt. Der Dienst, der Pine Cloud betreibt, kann deine Projekte und Einstellungen also lesen. Den privaten Modus verwaltest du auf deinen eigenen Geräten.",
+      privateOff:
+        "Den privaten Modus kannst du auf einem deiner eigenen Geräte aktivieren.",
+      downloading: "Die Dateien des Projekts werden geladen.",
+      downloadingAmount:
+        "Die Dateien des Projekts werden geladen: {done} von {total}.",
+      checking: "Die neuesten Dateien des Projekts werden geholt.",
+      startsAfter: "Deine Nachricht startet, sobald sie da sind.",
+      messageProblem: {
+        asleep:
+          "Pine Cloud ist eingeschlafen, bevor deine Nachricht gestartet ist. Sende sie erneut.",
+        locked:
+          "Pine Cloud ist gesperrt. Entsperre es unter Einstellungen › Synchronisierung und sende die Nachricht erneut.",
+        files:
+          "Die Dateien des Projekts konnten nicht geladen werden. Sende die Nachricht erneut, um es noch einmal zu versuchen.",
+      },
+    },
     requestProblem: {
+      "no-key":
+        "Das Konto hat noch keinen Schlüssel. Aktiviere die Synchronisierung zuerst auf einem deiner eigenen Geräte.",
       "key-untrusted":
         "Bestätige zuerst den Schlüssel des Kontos unter Einstellungen › Synchronisierung.",
       unfinished:
