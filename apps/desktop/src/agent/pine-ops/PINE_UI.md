@@ -91,8 +91,8 @@ click.
     conversation), only the first place shows it. Guide buttons off hides them all; Pine Settings ›
     General › One-time tips › Show again brings them back.
 - Octavo usage tip: a bar in the style of a one-time tip, amber or, once the
-  allowance is used up, red. It shows at the end of an open conversation on a
-  model of the user's Octavo account when the allowance is nearly or fully
+  allowance is used up, red. It stands above the composer in an open
+  conversation on a model of the user's Octavo account when the allowance is nearly or fully
   used up, or at least half used and going much faster than the week passes.
   It names the share used or left and the reset, and never shows while Usage
   Credits remain, as they pay from then on. Its buttons open Settings ›

@@ -4,6 +4,7 @@ import { computed, ref, useId, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import HintBar from "@/components/help/HintBar.vue";
 import OctavoNoticeHint from "@/components/octavo/OctavoNoticeHint.vue";
+import OctavoUsageHint from "@/components/octavo/OctavoUsageHint.vue";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -22,6 +23,11 @@ const props = defineProps<{
   showsYolo: boolean;
   /** The conversation uses the models of the user's Octavo account. */
   usesOctavo?: boolean;
+  /** Set while the conversation uses a test model of Octavo's. */
+  octavoTestModelId?: string;
+  /** The conversation is on screen and has begun. */
+  followsOctavoUsage?: boolean;
+  isRunning?: boolean;
 }>();
 const emit = defineEmits<{ dismissYolo: [] }>();
 
@@ -84,6 +90,12 @@ const isCacheLossShown = computed(() => loss.value !== undefined);
       </template>
     </HintBar>
     <OctavoNoticeHint class="mb-2" :active="usesOctavo === true" />
+    <OctavoUsageHint
+      class="mb-2"
+      :active="usesOctavo === true && followsOctavoUsage === true"
+      :test-model-id="octavoTestModelId"
+      :is-running="isRunning === true"
+    />
     <HintBar
       data-slot="yolo-hint"
       tone="danger"

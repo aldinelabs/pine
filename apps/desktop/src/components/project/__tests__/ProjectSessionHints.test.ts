@@ -2,7 +2,7 @@ import { createTestingPinia } from "@pinia/testing";
 import { flushPromises, mount } from "@vue/test-utils";
 import { setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { defineComponent, h, type PropType } from "vue";
+import { defineComponent, h, type PropType, ref } from "vue";
 import { createAppI18n } from "@/app/i18n";
 import { useCacheLoss } from "@/composables/useCacheLoss";
 import { LONG_CONTEXT_TOKENS } from "@/shared/longContext";
@@ -10,6 +10,7 @@ import type { PineContextUsage } from "@/shared/sessions";
 import { useCacheLossConfirmationStore } from "@/stores/cacheLossConfirmation";
 import { useModelsStore } from "@/stores/models";
 import { useOnboardingStore } from "@/stores/onboarding";
+import OctavoUsageHint from "@/components/octavo/OctavoUsageHint.vue";
 import ProjectSessionHints from "../ProjectSessionHints.vue";
 
 const HINT = '[data-slot="cache-loss-hint"]';
@@ -45,6 +46,28 @@ const Host = defineComponent({
         onDismissYolo: () => emit("dismissYolo"),
       });
   },
+});
+
+describe("Octavo's usage in the hints", () => {
+  it("stands with the other hints, once the conversation has begun", async () => {
+    const pinia = createTestingPinia({ createSpy: vi.fn });
+    setActivePinia(pinia);
+    const wrapper = mount(ProjectSessionHints, {
+      props: {
+        cacheLoss: { loss: ref(undefined) } as never,
+        showsYolo: false,
+        usesOctavo: true,
+        followsOctavoUsage: false,
+        octavoTestModelId: "test",
+      },
+      global: { plugins: [pinia, createAppI18n("en-US")] },
+    });
+    const usage = wrapper.getComponent(OctavoUsageHint);
+    expect(usage.props()).toMatchObject({ active: false, testModelId: "test" });
+    await wrapper.setProps({ followsOctavoUsage: true });
+    expect(usage.props("active")).toBe(true);
+    wrapper.unmount();
+  });
 });
 
 async function mountHints(tokens: number | null = LONG_CONTEXT_TOKENS) {

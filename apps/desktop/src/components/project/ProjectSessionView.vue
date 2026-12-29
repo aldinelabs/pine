@@ -103,7 +103,6 @@ import ProjectSessionWheels from "./ProjectSessionWheels.vue";
 import ProjectTranscriptMessage from "./ProjectTranscriptMessage.vue";
 import ProjectTranscriptSelectionMenu from "./ProjectTranscriptSelectionMenu.vue";
 import { normalizeQuoteText, type PineQuote } from "@/shared/quotes";
-import OctavoUsageHint from "@/components/octavo/OctavoUsageHint.vue";
 import { useModelsStore } from "@/stores/models";
 import { useOnboardingStore } from "@/stores/onboarding";
 import { useYoloConfirmationStore } from "@/stores/yoloConfirmation";
@@ -339,6 +338,10 @@ const octavoTestModelId = computed(() => {
   return model?.isTest ? model.id : undefined;
 });
 const messages = computed(() => tabState.value?.messages ?? []);
+/** Read here, as the list in the template would render the view per flush. */
+const followsOctavoUsage = computed(
+  () => isActive.value && messages.value.length > 0,
+);
 /** The live run has sent the user's message and no reply content is back yet. */
 const awaitingFirstResponse = computed(() =>
   isAwaitingFirstResponse(messages.value, isRunning.value),
@@ -1528,13 +1531,6 @@ async function handleDrop(event: DragEvent): Promise<void> {
                   :session-id="props.sessionId"
                   :suggestion="titleSuggestion"
                 />
-                <OctavoUsageHint
-                  v-if="renderedMessages.length > 0"
-                  class="pointer-events-auto mt-8"
-                  :active="isActive && usesOctavoAccount"
-                  :test-model-id="octavoTestModelId"
-                  :is-running="isRunning"
-                />
                 <ProjectSessionStatus
                   :todos="tabState?.todos ?? null"
                   :hidden-completed-ids="
@@ -1613,6 +1609,9 @@ async function handleDrop(event: DragEvent): Promise<void> {
         :cache-loss="cacheLoss"
         :shows-yolo="showsYoloHint"
         :uses-octavo="usesOctavoAccount"
+        :octavo-test-model-id="octavoTestModelId"
+        :follows-octavo-usage="followsOctavoUsage"
+        :is-running="isRunning"
         @dismiss-yolo="dismissYoloHint"
       />
 
