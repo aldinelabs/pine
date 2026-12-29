@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useSyncRequest } from "@/composables/useSyncRequest";
 import type { SyncLockView } from "@/shared/accountSyncApi";
+import { useAccountSyncStore } from "@/stores/accountSync";
 
 /**
  * Puts a new private key in place, to turn private mode on or to shut out the
@@ -33,6 +34,7 @@ const emit = defineEmits<{ done: [] }>();
 const open = defineModel<boolean>("open", { default: false });
 const { t } = useI18n();
 const { isBusy, run } = useSyncRequest();
+const sync = useAccountSyncStore();
 const step = ref<"intro" | "code" | "confirm">("intro");
 const code = ref("");
 const typed = ref("");
@@ -134,11 +136,13 @@ async function finish(): Promise<void> {
             {{ t("preferences.sync.removeDevicePasskeys") }}
           </template>
         </p>
-        <p class="text-muted-foreground">
+        <p v-if="removing || sync.hasProjects" class="text-muted-foreground">
           {{
-            removing
-              ? t("preferences.sync.removeDeviceKeeps")
-              : t("preferences.sync.wizardCloudRun")
+            !removing
+              ? t("preferences.sync.wizardCloudRun")
+              : sync.hasProjects
+                ? t("preferences.sync.removeDeviceKeeps")
+                : t("preferences.sync.removeDeviceKeepsSettings")
           }}
         </p>
       </div>

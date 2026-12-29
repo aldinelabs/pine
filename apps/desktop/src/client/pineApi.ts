@@ -15,9 +15,10 @@ import {
   type AldineAccountStatus,
 } from "../shared/aldineAccount";
 import {
-  CLOUD_FEATURES_CHANGED_CHANNEL,
-  GET_CLOUD_FEATURES_CHANNEL,
-} from "../shared/cloudFeatures";
+  ACCOUNT_FLAGS_CHANGED_CHANNEL,
+  GET_ACCOUNT_FLAGS_CHANNEL,
+  type AccountFlagValues,
+} from "../shared/accountFlags";
 import {
   ANSWER_DEVICE_LINK_REQUEST_CHANNEL,
   DEVICE_LINK_REQUESTS_CHANGED_CHANNEL,
@@ -775,13 +776,14 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
           transport.removeListener(ALDINE_ACCOUNT_CHANGED_CHANNEL, handler);
       },
     },
-    cloudFeatures: {
-      isOn: () => transport.invoke(GET_CLOUD_FEATURES_CHANNEL),
+    accountFlags: {
+      get: () => transport.invoke(GET_ACCOUNT_FLAGS_CHANNEL),
       onChanged: (listener) => {
-        const handler = (_event: unknown, isOn: boolean) => listener(isOn);
-        transport.on(CLOUD_FEATURES_CHANGED_CHANNEL, handler);
+        const handler = (_event: unknown, flags: AccountFlagValues) =>
+          listener(flags);
+        transport.on(ACCOUNT_FLAGS_CHANGED_CHANNEL, handler);
         return () =>
-          transport.removeListener(CLOUD_FEATURES_CHANGED_CHANNEL, handler);
+          transport.removeListener(ACCOUNT_FLAGS_CHANGED_CHANNEL, handler);
       },
     },
     deviceLinks: {

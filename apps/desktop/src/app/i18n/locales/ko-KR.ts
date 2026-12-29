@@ -852,6 +852,8 @@ export default {
       privateTurnOn: "켜기",
       privateNeedsSync:
         "비공개 모드를 사용하려면 먼저 설정 동기화를 켜거나 프로젝트를 동기화하세요.",
+      privateNeedsSettings:
+        "비공개 모드를 사용하려면 먼저 설정 동기화를 켜세요.",
       privateOnComputer:
         "비공개 모드와 잠금 해제는 Pine이 실행 중인 컴퓨터에서만 할 수 있습니다.",
       wizardTitle: "비공개 모드 켜기",
@@ -893,6 +895,8 @@ export default {
       keyConfirmTitle: "직접 하신 것이 맞나요?",
       keyMissingConfirm:
         "이 기기는 설정과 모든 프로젝트의 동기화를 중지하며 파일은 그대로 남습니다. 나중에 동기화를 다시 켤 수 있고, 그때 키는 Aldine이 보관합니다. 본인만 열 수 있게 하려면 그 후 비공개 모드를 켜세요.",
+      keyMissingConfirmSettings:
+        "이 기기는 설정 동기화를 중지하며 지금 설정은 그대로 남습니다. 나중에 동기화를 다시 켤 수 있고, 그때 키는 Aldine이 보관합니다. 본인만 열 수 있게 하려면 그 후 비공개 모드를 켜세요.",
       keyExposedConfirm:
         "이 기기는 동기화를 계속하며, 앞으로 업로드하는 내용은 Aldine도 열 수 있습니다. 본인만 열 수 있게 하려면 비공개 모드를 다시 켜세요.",
       keyMissingAction: "동기화 중지",
@@ -907,6 +911,8 @@ export default {
       removeDevicePasskeys: "추가한 패스키도 더 이상 쓸 수 없습니다.",
       removeDeviceKeeps:
         "이미 다운로드한 파일은 그 기기에 남아 있고, 계정에도 로그인된 상태로 유지됩니다.",
+      removeDeviceKeepsSettings:
+        "이미 동기화된 설정은 그 기기에 남아 있고, 계정에도 로그인된 상태로 유지됩니다.",
       removeDeviceDone: "“{name}”을(를) 제거했습니다",
       removeLockTitle: "“{name}”을(를) 제거할까요?",
       removeLockDescription:

@@ -120,7 +120,9 @@ async function trust(): Promise<void> {
         <AlertDialogDescription>
           {{
             confirming === "missing"
-              ? t("preferences.sync.keyMissingConfirm")
+              ? sync.hasProjects
+                ? t("preferences.sync.keyMissingConfirm")
+                : t("preferences.sync.keyMissingConfirmSettings")
               : t("preferences.sync.keyExposedConfirm")
           }}
         </AlertDialogDescription>

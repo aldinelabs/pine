@@ -48,7 +48,7 @@ type SyncAccess = Pick<
 > & { isSignedIn: () => boolean };
 
 async function syncAccess(
-  { account, cloudFeatures, host }: PineCore,
+  { account, accountFlags, host }: PineCore,
   remoteStore: RemoteControlStore,
 ): Promise<SyncAccess | undefined> {
   const { cloud } = host;
@@ -62,7 +62,7 @@ async function syncAccess(
       isSignedIn: () => true,
     };
   const { syncUrl: url } = cloudServiceAddresses(process.env);
-  if (!url || !account || !cloudFeatures) return undefined;
+  if (!url || !account || !accountFlags) return undefined;
   const identity = await remoteStore.hostIdentity();
   return {
     url,
@@ -72,8 +72,9 @@ async function syncAccess(
       id: toBase64Url(identity.publicKey),
       name: hostname().replace(/\.local$/, ""),
     },
-    // Without the cloud features sync is as good as signed out.
-    isSignedIn: () => cloudFeatures.isOn,
+    // With nothing to sync, sync is as good as signed out.
+    isSignedIn: () =>
+      accountFlags.values.settingsSync || accountFlags.values.cloud,
   };
 }
 
@@ -97,7 +98,7 @@ export async function createPineSync(
   const parts = createSyncParts({
     ...access,
     ...transport,
-    fetch: core.cloudFeatures?.watching(transport.fetch) ?? transport.fetch,
+    fetch: core.accountFlags?.watching(transport.fetch) ?? transport.fetch,
     storage: host.credentialStorage,
     directory: host.dataDirectory,
   });
@@ -107,6 +108,10 @@ export async function createPineSync(
     directory: host.dataDirectory,
     device,
     isSignedIn,
+    allows: () => ({
+      settings: core.flags.settingsSync,
+      projects: core.flags.cloud,
+    }),
     ...(host.cloud
       ? { cloud: { projectsDirectory: host.cloud.projectsDirectory } }
       : {}),

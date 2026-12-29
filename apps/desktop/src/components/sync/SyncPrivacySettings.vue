@@ -154,7 +154,11 @@ async function remove(): Promise<void> {
       <FieldDescription class="min-w-0 flex-1">
         {{ t("preferences.sync.privateOff") }}
         <template v-if="!sync.isOn">
-          {{ t("preferences.sync.privateNeedsSync") }}
+          {{
+            sync.hasProjects
+              ? t("preferences.sync.privateNeedsSync")
+              : t("preferences.sync.privateNeedsSettings")
+          }}
         </template>
       </FieldDescription>
       <Button

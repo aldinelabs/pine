@@ -179,7 +179,7 @@ function choose(keep: "account" | "device"): void {
     />
 
     <template v-else>
-      <Field orientation="horizontal">
+      <Field v-if="sync.hasSettings" orientation="horizontal">
         <div class="flex min-w-0 flex-1 flex-col gap-1">
           <FieldTitle id="pine-settings-sync">
             {{ t("preferences.sync.settings") }}
@@ -213,7 +213,7 @@ function choose(keep: "account" | "device"): void {
         />
       </Field>
 
-      <FieldSet>
+      <FieldSet v-if="sync.hasProjects">
         <FieldLegend variant="label" class="text-xs text-muted-foreground">
           {{ t("preferences.sync.cloud") }}
         </FieldLegend>
@@ -267,7 +267,7 @@ function choose(keep: "account" | "device"): void {
           {{ t("preferences.sync.private") }}
         </FieldLegend>
         <SyncPrivacySettings />
-        <CloudUnlock />
+        <CloudUnlock v-if="sync.hasProjects" />
       </FieldSet>
     </template>
   </FieldGroup>

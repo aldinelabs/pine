@@ -1,8 +1,13 @@
 import { readFile } from "node:fs/promises";
+import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
+import {
+  accountFlagValues,
+  type AccountFlagValues,
+} from "../shared/accountFlags";
 import { writePrivateFile } from "./webCredentials";
 
-const FEATURES_PATH = "/api/features";
+const FLAGS_PATH = "/api/features";
 const CHECK_INTERVAL_MS = 5 * 60_000;
 /** After a failure, which leaves everything as it is. */
 const RETRY_MS = 60_000;
@@ -10,12 +15,19 @@ const RETRY_MS = 60_000;
 const SOON_MS = 15_000;
 const REQUEST_TIMEOUT_MS = 15_000;
 
-const AnswerSchema = z.object({ cloud: z.boolean() });
-const KeptSchema = z.object({ userId: z.string(), cloud: z.boolean() });
+const FlagsSchema = z.record(z.string(), z.unknown());
+const AnswerSchema = z.object({ flags: FlagsSchema });
+const KeptSchema = z.object({
+  userId: z.string(),
+  /** As answered, also what only a newer Pine knows. */
+  flags: FlagsSchema,
+  hadCloud: z.boolean(),
+});
+const ALL_OFF = accountFlagValues();
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
-export interface CloudFeaturesOptions {
+export interface AccountFlagsOptions {
   /** Aldine Account's address. */
   issuer: string;
   fetch: Fetch;
@@ -25,7 +37,7 @@ export interface CloudFeaturesOptions {
   userId(): string | undefined;
   /** Keeps the last answer, for a start without a network. */
   filePath: string;
-  /** Aldine Account changed its answer for the person who is signed in. */
+  /** A value changed for the person who is signed in. */
   onChange(): void;
   checkIntervalMs?: number;
   retryMs?: number;
@@ -33,10 +45,10 @@ export interface CloudFeaturesOptions {
 }
 
 /**
- * Asks Aldine Account whether the signed-in person has Pine's cloud features.
- * This decides only what Pine offers: each service checks by itself.
+ * Asks Aldine Account for the flags of the signed-in person. They decide only
+ * what Pine offers: each service checks by itself.
  */
-export class CloudFeatures {
+export class AccountFlags {
   /** The last answer, and whose it is. */
   private known: z.infer<typeof KeptSchema> | undefined;
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -44,16 +56,16 @@ export class CloudFeatures {
   private checkedAt = Number.NEGATIVE_INFINITY;
   private isStopped = true;
 
-  constructor(private readonly options: CloudFeaturesOptions) {}
+  constructor(private readonly options: AccountFlagsOptions) {}
 
-  /** Off for nobody, for anyone not asked about yet, and unless said to be on. */
-  get isOn(): boolean {
-    return this.answer?.cloud === true;
+  /** All off for nobody, and for anyone who was not asked about yet. */
+  get values(): AccountFlagValues {
+    return this.answer ? accountFlagValues(this.answer.flags) : ALL_OFF;
   }
 
-  /** The person had them at some time, so services may know this device. */
-  get wasOn(): boolean {
-    return this.answer !== undefined;
+  /** The cloud features were on at some time, so services may know this device. */
+  get hadCloud(): boolean {
+    return this.answer?.hadCloud === true;
   }
 
   private get answer() {
@@ -63,14 +75,14 @@ export class CloudFeatures {
       : undefined;
   }
 
-  /** Before anything looks at `isOn`. */
+  /** Before anything looks at `values`. */
   async load(): Promise<void> {
     try {
       this.known = KeptSchema.parse(
         JSON.parse(await readFile(this.options.filePath, "utf8")),
       );
     } catch {
-      // Never on yet; Aldine Account says.
+      // Nothing is known yet; Aldine Account says.
     }
   }
 
@@ -84,7 +96,7 @@ export class CloudFeatures {
     clearTimeout(this.timer);
   }
 
-  /** Someone signed in or out; `isOn` is about them from here on. */
+  /** Someone signed in or out; `values` are theirs from here on. */
   accountChanged(): void {
     void this.check();
   }
@@ -132,23 +144,25 @@ export class CloudFeatures {
   }
 
   private async ask(userId: string): Promise<void> {
-    const cloud = await this.request();
+    const flags = await this.request();
     if (this.isStopped || this.options.userId() !== userId) return;
-    const { answer } = this;
-    if (cloud === (answer?.cloud ?? false)) return;
-    this.known = { userId, cloud };
+    const { answer, hadCloud, values: before } = this;
+    if (isDeepStrictEqual(flags, answer?.flags)) return;
+    this.known = { userId, flags, hadCloud };
+    if (this.values.cloud) this.known.hadCloud = true;
+    const hasChanged = !isDeepStrictEqual(this.values, before);
     await writePrivateFile(
       this.options.filePath,
       JSON.stringify(this.known),
     ).catch((error: unknown) =>
-      console.error("The cloud features could not be kept.", error),
+      console.error("The account flags could not be kept.", error),
     );
-    if (this.options.userId() === userId) this.options.onChange();
+    if (hasChanged && this.options.userId() === userId) this.options.onChange();
   }
 
-  private async request(): Promise<boolean> {
+  private async request(): Promise<Record<string, unknown>> {
     const send = (token: string) =>
-      this.options.fetch(new URL(FEATURES_PATH, this.options.issuer).href, {
+      this.options.fetch(new URL(FLAGS_PATH, this.options.issuer).href, {
         headers: { Authorization: `Bearer ${token}` },
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
@@ -158,6 +172,6 @@ export class CloudFeatures {
       response = await send(await this.options.accessToken(token));
     if (!response.ok)
       throw new Error(`Aldine Account answered ${response.status}.`);
-    return AnswerSchema.parse(await response.json()).cloud;
+    return AnswerSchema.parse(await response.json()).flags;
   }
 }

@@ -1,3 +1,8 @@
+import { isDeepStrictEqual } from "node:util";
+import {
+  accountFlagValues,
+  type AccountFlagValues,
+} from "../shared/accountFlags";
 import type { KeptReplySuggestion } from "../shared/sessions";
 import type {
   PromptRewriteContext,
@@ -339,7 +344,7 @@ export class AgentProcessHost implements AgentHost {
   private resolveSystemProxy: SystemProxyResolver | undefined;
   private octavoAccount: OctavoAccountConnection | undefined;
   private connectionReportsFile: string | undefined;
-  private hasCloudFeatures = false;
+  private accountFlags = accountFlagValues();
   private octavoPlans: OctavoPlanFacts | undefined;
   private accessTokens: AccessTokenSource | undefined;
   private noticeListener: ((notice: OctavoNotice | null) => void) | undefined;
@@ -832,12 +837,12 @@ export class AgentProcessHost implements AgentHost {
     });
   }
 
-  /** Whether what the agent tells of Pine includes the cloud features. */
-  async setCloudFeatures(isOn: boolean): Promise<void> {
-    if (isOn === this.hasCloudFeatures) return;
-    this.hasCloudFeatures = isOn;
+  /** What the account has, for what the agent tells of Pine. */
+  async setAccountFlags(flags: AccountFlagValues): Promise<void> {
+    if (isDeepStrictEqual(flags, this.accountFlags)) return;
+    this.accountFlags = flags;
     if (!this.process || this.resolveReady) return;
-    await this.request({ type: "runtime:set-cloud-features", isOn });
+    await this.request({ type: "runtime:set-account-flags", flags });
   }
 
   /** Nothing worth starting the agent for. */
@@ -1031,11 +1036,11 @@ export class AgentProcessHost implements AgentHost {
           id: randomUUID(),
           plans: this.octavoPlans,
         } satisfies AgentWorkerRequest);
-      if (this.hasCloudFeatures)
+      if (!isDeepStrictEqual(this.accountFlags, accountFlagValues()))
         this.process?.postMessage({
-          type: "runtime:set-cloud-features",
+          type: "runtime:set-account-flags",
           id: randomUUID(),
-          isOn: true,
+          flags: this.accountFlags,
         } satisfies AgentWorkerRequest);
       if (this.connectionReportsFile)
         this.process?.postMessage({

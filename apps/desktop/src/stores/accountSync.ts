@@ -34,11 +34,18 @@ export const useAccountSyncStore = defineStore("accountSync", () => {
   let isConnected = false;
 
   const isAvailable = computed(() => status.value?.isAvailable === true);
+  const hasSettings = computed(
+    () => isAvailable.value && status.value?.scope.settings === true,
+  );
+  const hasProjects = computed(
+    () => isAvailable.value && status.value?.scope.projects === true,
+  );
   // Its dialogs have nothing to show then.
   watch(isAvailable, (isShown) => {
-    if (isShown) return;
-    isDetailsOpen.value = false;
-    isProjectOpen.value = false;
+    if (!isShown) isDetailsOpen.value = false;
+  });
+  watch(hasProjects, (isShown) => {
+    if (!isShown) isProjectOpen.value = false;
   });
   const indicator = computed(() => status.value?.indicator ?? QUIET);
   /** Whether the sidebar has something to say about sync. */
@@ -133,6 +140,8 @@ export const useAccountSyncStore = defineStore("accountSync", () => {
     appliedRevision,
     cloudWorkspaces,
     connect,
+    hasProjects,
+    hasSettings,
     indicator,
     isAvailable,
     isCloud,

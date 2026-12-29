@@ -110,7 +110,7 @@ beforeEach(() => {
   mocks.registerDevice.mockResolvedValue(undefined);
   mocks.removeDevice.mockResolvedValue(undefined);
   mocks.isListening.mockResolvedValue(true);
-  features = () => Response.json({ cloud: true });
+  features = () => Response.json({ flags: { cloud: true } });
   tokenAnswer = () =>
     Response.json({
       access_token: "token",
@@ -731,7 +731,8 @@ describe("without the cloud features", () => {
   });
 
   it("shows nothing of the account after signing in", async () => {
-    features = () => Response.json({ cloud: false });
+    features = () =>
+      Response.json({ flags: { cloud: false, "settings-sync": true } });
     mocks.hosts.set("a", hostNamed("a"));
     let shown = await visit("/#account");
     await settled(shown, "signInLead");
@@ -747,12 +748,13 @@ describe("without the cloud features", () => {
     const shown = await visit("/#computers");
     const list = await listed(shown);
     expect(list.account).toBeDefined();
-    features = () => Response.json({ cloud: false });
+    features = () =>
+      Response.json({ flags: { cloud: false, "settings-sync": true } });
     list.account!.refresh();
     await withoutAccount(shown);
     expect(mocks.records.get("cloud")).toBe(false);
 
-    features = () => Response.json({ cloud: true });
+    features = () => Response.json({ flags: { cloud: true } });
     const off = shown();
     if (off.kind === "list") await off.forget(hostNamed("a"));
     await vi.waitFor(async () =>

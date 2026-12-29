@@ -27,7 +27,7 @@ function open(): void {
 
 <template>
   <Field
-    v-if="sync.isAvailable"
+    v-if="sync.hasProjects"
     orientation="horizontal"
     data-testid="project-sync"
   >

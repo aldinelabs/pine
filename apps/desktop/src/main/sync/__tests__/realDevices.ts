@@ -22,6 +22,8 @@ export const world = {
   connect: (): SyncService => world.server.connect(),
   /** How far the devices' clocks are ahead. */
   ahead: 0,
+  /** What the account has. */
+  scope: { settings: true, projects: true },
 };
 const running: AccountSync[] = [];
 
@@ -30,6 +32,7 @@ export async function openWorld(): Promise<void> {
   world.server = new MemorySyncServer();
   world.connect = () => world.server.connect();
   world.ahead = 0;
+  world.scope = { settings: true, projects: true };
 }
 
 export async function closeWorld(): Promise<void> {
@@ -62,6 +65,7 @@ export async function device(name: string) {
       directory,
       device: own,
       isSignedIn: () => true,
+      allows: () => world.scope,
       source,
       watchSettings: () => () => undefined,
       watchFolders: () => () => undefined,
@@ -157,8 +161,8 @@ export type Hook = (
 ) => void | Promise<void>;
 
 /** A device whose requests `hook` sees; it can hold them up or fail them. */
-export async function hooked(name: string) {
-  const line: { hook?: Hook } = {};
+export async function hooked(name: string, hook?: Hook) {
+  const line: { hook?: Hook } = { hook };
   const plain = world.connect;
   world.connect = () =>
     new Proxy(world.server.connect(), {

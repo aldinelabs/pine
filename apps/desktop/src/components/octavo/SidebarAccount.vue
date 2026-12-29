@@ -45,7 +45,7 @@ import { useOctavoAllowanceFormat } from "@/composables/useOctavoAllowanceFormat
 import { useOctavoContent } from "@/composables/useOctavoContent";
 import { isDesktopClient } from "@/lib/clientRuntime";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
-import { useCloudFeaturesStore } from "@/stores/cloudFeatures";
+import { useAccountFlagsStore } from "@/stores/accountFlags";
 
 /**
  * The sidebar footer's Aldine Account with its Octavo plan and usage. Signed
@@ -65,10 +65,10 @@ const isAsking = ref(false);
 const signIn = useAldineSignIn();
 const isMenuOpen = ref(false);
 const isDevicesOpen = ref(false);
-const cloudFeatures = useCloudFeaturesStore();
-void cloudFeatures.connect();
+const accountFlags = useAccountFlagsStore();
+void accountFlags.connect();
 const hasMenu = computed(
-  () => isDesktop && store.isSignedIn && cloudFeatures.isOn,
+  () => isDesktop && store.isSignedIn && accountFlags.hasCloud,
 );
 
 const isSigningIn = computed(() => store.status?.state === "signing-in");

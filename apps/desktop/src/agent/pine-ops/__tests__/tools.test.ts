@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ExtensionToolContext } from "@earendil-works/pi-coding-agent";
+import { accountFlagValues } from "../../../shared/accountFlags";
 import {
   ACTIVATE_PINE_OPS_TOOL_NAME,
   createActivatePineOpsToolDefinition,
@@ -25,9 +26,9 @@ describe("activate_pine_ops", () => {
     expect(content.text).toContain("## Main window");
   });
 
-  it("tells of the cloud features only while the user has them", async () => {
-    let isOn = false;
-    const tool = createActivatePineOpsToolDefinition(() => isOn);
+  it("tells of what the account has only while it has it", async () => {
+    let flags = accountFlagValues();
+    const tool = createActivatePineOpsToolDefinition(() => flags);
     const read = async () => {
       const { content } = await tool.execute(
         "call-1",
@@ -38,16 +39,31 @@ describe("activate_pine_ops", () => {
       );
       return content[0]?.type === "text" ? content[0].text : "";
     };
+    const CLOUD =
+      /Pine Cloud|cloud sync|cloud project|Your devices|Environment|Move to…/i;
     const without = await read();
-    expect(without).not.toMatch(
-      /Pine Cloud|cloud sync|private mode|Your devices|Environment|Move to…/i,
-    );
-    isOn = true;
-    const having = await read();
-    expect(having).toContain("## Cloud features");
+    expect(without).not.toMatch(CLOUD);
+    expect(without).not.toMatch(/private mode|settings sync/i);
+
+    flags = accountFlagValues({ "settings-sync": true });
+    const withSettings = await read();
+    expect(withSettings).toContain("## Settings sync");
+    expect(withSettings).not.toMatch(CLOUD);
+    expect(withSettings).not.toMatch(/projects? in the cloud/i);
+
+    flags = accountFlagValues({ "settings-sync": true, cloud: true });
+    const withBoth = await read();
+    expect(withBoth).toContain("## Cloud features");
     // The rest is the same text, in the same place.
-    expect(
-      having.startsWith(without.slice(0, without.lastIndexOf("\n<"))),
-    ).toBe(true);
+    for (const [less, more] of [
+      [without, withSettings],
+      [withSettings, withBoth],
+    ])
+      expect(more.startsWith(less.slice(0, less.lastIndexOf("\n<")))).toBe(
+        true,
+      );
+
+    flags = accountFlagValues({ cloud: true });
+    expect(await read()).not.toContain("## Settings sync");
   });
 });

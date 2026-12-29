@@ -1158,7 +1158,7 @@ function drop(event: DragEvent, projectId: string, groupId: string | null) {
                           {{ t("common.edit") }}
                         </ContextMenuItem>
                         <ContextMenuItem
-                          v-if="syncStore.isAvailable"
+                          v-if="syncStore.hasProjects"
                           data-project-action="sync"
                           @select="
                             syncStore.openProjectOrSignIn(group.project.id)

@@ -17,6 +17,10 @@ import type {
 } from "@/shared/sessionMoves";
 import { useAccountSyncStore } from "@/stores/accountSync";
 import { useModelsStore } from "@/stores/models";
+import {
+  accountFlagValues,
+  type AccountFlagValues,
+} from "@/shared/accountFlags";
 import ProjectSessionComposer from "../ProjectSessionComposer.vue";
 
 const toast = vi.hoisted(() => ({
@@ -108,10 +112,12 @@ async function compose(props: Record<string, unknown> = {}) {
     value: {
       getModelCatalog: () => Promise.resolve(catalog),
       sessionMoves: api,
-      cloudFeatures: {
-        isOn: () => Promise.resolve(hasCloudFeatures),
-        onChanged: (listener: typeof turnCloudFeatures) => {
-          turnCloudFeatures = listener;
+      accountFlags: {
+        get: () =>
+          Promise.resolve(accountFlagValues({ cloud: hasCloudFeatures })),
+        onChanged: (listener: (flags: AccountFlagValues) => void) => {
+          turnCloudFeatures = (isOn) =>
+            listener(accountFlagValues({ cloud: isOn }));
           return () => undefined;
         },
       },

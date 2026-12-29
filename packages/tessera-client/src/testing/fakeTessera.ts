@@ -120,8 +120,8 @@ export async function startFakeTessera(
     /** Delays the token endpoint, so that requests overlap. */
     tokenDelayMs: 0,
     usage: FAKE_USAGE as unknown,
-    /** Answers which features the account has; Aldine Account's, not Octavo's. */
-    features: (): Answer => ({ body: { cloud: false } }),
+    /** Answers the flags of the account; Aldine Account's, not Octavo's. */
+    features: (): Answer => ({ body: { flags: {} } }),
     content: (): Answer => ({ body: FAKE_CONTENT }),
     models: [
       {

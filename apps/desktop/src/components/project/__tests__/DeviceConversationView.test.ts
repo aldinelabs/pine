@@ -13,6 +13,7 @@ import { useAccountSyncStore } from "@/stores/accountSync";
 import { useAppearanceStore } from "@/stores/appearance";
 import { useContentTabsStore } from "@/stores/contentTabs";
 import { useDeviceOpeningStore } from "@/stores/deviceOpening";
+import { accountFlagValues } from "@/shared/accountFlags";
 import DeviceConversationView from "../DeviceConversationView.vue";
 
 vi.mock("vue-sonner", () => ({
@@ -75,8 +76,8 @@ beforeEach(() => {
       deviceConversations: api,
       sessionMoves: moves,
       openExternalUrl,
-      cloudFeatures: {
-        isOn: () => Promise.resolve(true),
+      accountFlags: {
+        get: () => Promise.resolve(accountFlagValues({ cloud: true })),
         onChanged: () => () => undefined,
       },
     },

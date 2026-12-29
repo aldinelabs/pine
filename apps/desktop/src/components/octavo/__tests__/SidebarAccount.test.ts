@@ -8,6 +8,7 @@ import type {
 } from "@/shared/aldineAccount";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
+import { accountFlagValues } from "@/shared/accountFlags";
 import SidebarAccount from "../SidebarAccount.vue";
 
 const client = vi.hoisted(() => ({ isDesktop: true }));
@@ -41,8 +42,9 @@ async function mountAccount(
     configurable: true,
     value: {
       deviceLinks,
-      cloudFeatures: {
-        isOn: () => Promise.resolve(hasCloudFeatures),
+      accountFlags: {
+        get: () =>
+          Promise.resolve(accountFlagValues({ cloud: hasCloudFeatures })),
         onChanged: () => () => undefined,
       },
       aldineAccount: {

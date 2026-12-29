@@ -18,7 +18,7 @@ import type {
   WorkEnvironment,
 } from "@/shared/sessionMoves";
 import { useAccountSyncStore } from "@/stores/accountSync";
-import { useCloudFeaturesStore } from "@/stores/cloudFeatures";
+import { useAccountFlagsStore } from "@/stores/accountFlags";
 
 /** Long enough to be read, short enough to notice a device coming online. */
 const REFRESH_MS = 10_000;
@@ -112,9 +112,9 @@ export function useEnvironments(options: {
 }) {
   const { t } = useI18n();
   const accountSync = useAccountSyncStore();
-  const cloudFeatures = useCloudFeaturesStore();
-  void cloudFeatures.connect();
-  const isAvailable = () => cloudFeatures.isOn && options.isAvailable();
+  const accountFlags = useAccountFlagsStore();
+  void accountFlags.connect();
+  const isAvailable = () => accountFlags.hasCloud && options.isAvailable();
   const reportMoveProblem = useMoveProblem();
   const result = shallowRef<EnvironmentsResult>({ environments: [] });
   /** Whether `result` says what can be done with this conversation now. */

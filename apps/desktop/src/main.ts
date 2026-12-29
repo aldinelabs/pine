@@ -3,7 +3,7 @@ import {
   SYNCED_SETTINGS_APPLIED_CHANNEL,
 } from "./shared/accountSyncApi";
 import { ALDINE_ACCOUNT_CHANGED_CHANNEL } from "./shared/aldineAccount";
-import { CLOUD_FEATURES_CHANGED_CHANNEL } from "./shared/cloudFeatures";
+import { ACCOUNT_FLAGS_CHANGED_CHANNEL } from "./shared/accountFlags";
 import { DEVICE_LINK_REQUESTS_CHANGED_CHANNEL } from "./shared/deviceLinks";
 import {
   app,
@@ -379,7 +379,7 @@ const windows = new DesktopWindows({
   focused: () => {
     attention.clearApprovalAttention();
     updateService?.focus();
-    core?.cloudFeatures?.checkSoon();
+    core?.accountFlags?.checkSoon();
   },
   destroyed: (webContentsId) => core?.releaseClient(webContentsId),
 });
@@ -608,12 +608,12 @@ function desktopHost(dataDirectory: string): PineHost {
         if (!window.isDestroyed())
           window.webContents.send(ALDINE_ACCOUNT_CHANGED_CHANNEL, status);
     },
-    cloudFeaturesChanged: (isOn) => {
+    accountFlagsChanged: (flags) => {
       // Windows of other devices, which would only say that they are gone.
-      if (!isOn) deviceWindows.closeAll();
+      if (!flags.cloud) deviceWindows.closeAll();
       for (const window of appWindows())
         if (!window.isDestroyed())
-          window.webContents.send(CLOUD_FEATURES_CHANGED_CHANNEL, isOn);
+          window.webContents.send(ACCOUNT_FLAGS_CHANGED_CHANNEL, flags);
     },
     deviceLinkRequestsChanged: (requests) => {
       for (const window of appWindows())

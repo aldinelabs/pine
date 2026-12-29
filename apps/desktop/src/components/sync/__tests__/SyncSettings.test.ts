@@ -283,6 +283,90 @@ describe("a key that is not trusted", () => {
   });
 });
 
+describe("an account that has only part of sync", () => {
+  const PROJECTS = /project|cloud/i;
+
+  it("shows nothing of projects or the cloud with only settings", async () => {
+    const status = syncStatus({
+      scope: { settings: true, projects: false },
+      settingsEnabled: true,
+      keyMode: "managed",
+    });
+    const { wrapper } = mountSync(SyncSettings, { status });
+    await flushPromises();
+    expect(wrapper.findComponent(Switch).exists()).toBe(true);
+    expect(wrapper.find('[data-testid="private-mode-open"]').exists()).toBe(
+      true,
+    );
+    expect(wrapper.text()).not.toMatch(PROJECTS);
+
+    const off = mountSync(SyncSettings, {
+      status: { ...status, settingsEnabled: false },
+    });
+    await flushPromises();
+    expect(off.wrapper.text()).toContain("Turn on settings sync first");
+    expect(off.wrapper.text()).not.toMatch(PROJECTS);
+    off.wrapper.unmount();
+
+    const missing = mountSync(SyncSettings, {
+      status: { ...status, untrustedKey: "missing" },
+    });
+    await flushPromises();
+    await missing.wrapper
+      .get('[data-testid="sync-trust-key"]')
+      .trigger("click");
+    await flushPromises();
+    expect(document.body.textContent).toContain("keeps the ones it has");
+    expect(document.body.textContent).not.toContain("every project");
+    missing.wrapper.unmount();
+    wrapper.unmount();
+  });
+
+  it("explains private mode without cloud machines and files", async () => {
+    const status = syncStatus({ scope: { settings: true, projects: false } });
+    const texts = async (props: Record<string, unknown>) => {
+      const { wrapper } = mountSync(PrivateModeDialog, {
+        status,
+        props: { open: true, ...props },
+      });
+      await flushPromises();
+      const text = inBody("private-mode")?.textContent ?? "";
+      wrapper.unmount();
+      document.body.innerHTML = "";
+      return text;
+    };
+    expect(await texts({})).not.toMatch(/project|cloud machine/i);
+    expect(
+      await texts({
+        removing: {
+          id: "l1",
+          kind: "device",
+          name: "Laptop",
+          createdAt: 1,
+          isThisDevice: false,
+        },
+      }),
+    ).toContain("keeps the settings it has");
+  });
+
+  it("shows no switch for settings with only projects", async () => {
+    const { wrapper } = mountSync(SyncSettings, {
+      status: syncStatus({ scope: { settings: false, projects: true } }),
+      api: {
+        cloudWorkspaces: vi
+          .fn()
+          .mockResolvedValue({ ok: true, workspaces: [] }),
+      },
+    });
+    await flushPromises();
+    expect(wrapper.find('[data-testid="settings-sync-toggle"]').exists()).toBe(
+      false,
+    );
+    expect(wrapper.find('[data-testid="sync-now"]').exists()).toBe(true);
+    wrapper.unmount();
+  });
+});
+
 it("removes a device with a new recovery code typed back", async () => {
   const removeDevice = vi.fn().mockResolvedValue({ ok: true });
   const lock = (id: string, isThisDevice: boolean) => ({

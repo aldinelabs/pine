@@ -29,8 +29,10 @@ export async function hasCloud(): Promise<boolean> {
     let response = await ask(token);
     if (response.status === 401) response = await ask(await accessToken(token));
     if (!response.ok) return await hadCloud();
-    const answer = (await response.json()) as { cloud?: unknown } | null;
-    const isOn = answer?.cloud === true;
+    const answer = (await response.json()) as {
+      flags?: { cloud?: unknown };
+    } | null;
+    const isOn = answer?.flags?.cloud === true;
     // Signing out meanwhile has cleared everything, and it stays cleared.
     if ((await accountState()).state !== "signed-in") return await hadCloud();
     await writeRecord("cloud", isOn);

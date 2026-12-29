@@ -888,6 +888,8 @@ export default {
       privateTurnOn: "Aktivieren",
       privateNeedsSync:
         "Aktiviere zuerst die Synchronisierung der Einstellungen oder eines Projekts, um den privaten Modus zu nutzen.",
+      privateNeedsSettings:
+        "Aktiviere zuerst die Synchronisierung der Einstellungen, um den privaten Modus zu nutzen.",
       privateOnComputer:
         "Privater Modus und Entsperren sind nur auf dem Computer verfügbar, auf dem Pine läuft.",
       wizardTitle: "Privaten Modus aktivieren",
@@ -929,6 +931,8 @@ export default {
       keyConfirmTitle: "Warst das wirklich du?",
       keyMissingConfirm:
         "Dieses Gerät synchronisiert seine Einstellungen und alle Projekte nicht mehr; die Dateien bleiben. Du kannst die Synchronisierung später wieder einschalten, dann verwahrt Aldine den Schlüssel. Schalte danach den privaten Modus ein, wenn nur du deine Daten öffnen können sollst.",
+      keyMissingConfirmSettings:
+        "Dieses Gerät synchronisiert seine Einstellungen nicht mehr und behält die vorhandenen. Du kannst die Synchronisierung später wieder einschalten, dann verwahrt Aldine den Schlüssel. Schalte danach den privaten Modus ein, wenn nur du deine Daten öffnen können sollst.",
       keyExposedConfirm:
         "Dieses Gerät synchronisiert weiter, und Aldine kann öffnen, was es ab jetzt hochlädt. Schalte den privaten Modus wieder ein, wenn nur du deine Daten öffnen können sollst.",
       keyMissingAction: "Nicht mehr synchronisieren",
@@ -944,6 +948,8 @@ export default {
       removeDevicePasskeys: "Auch hinzugefügte Passkeys werden ungültig.",
       removeDeviceKeeps:
         "Das entfernte Gerät behält bereits heruntergeladene Dateien und bleibt in deinem Konto angemeldet.",
+      removeDeviceKeepsSettings:
+        "Das entfernte Gerät behält seine bisherigen Einstellungen und bleibt in deinem Konto angemeldet.",
       removeDeviceDone: "„{name}“ wurde entfernt",
       removeLockTitle: "„{name}“ entfernen?",
       removeLockDescription:

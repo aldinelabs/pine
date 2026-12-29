@@ -1,4 +1,4 @@
-import { GET_CLOUD_FEATURES_CHANNEL } from "../shared/cloudFeatures";
+import { GET_ACCOUNT_FLAGS_CHANNEL } from "../shared/accountFlags";
 import {
   GET_NETWORK_PROXY_CHANNEL,
   SET_NETWORK_PROXY_CHANNEL,
@@ -279,7 +279,7 @@ export function createWebChannels(
     [GET_ALDINE_ACCOUNT_USAGE_CHANNEL, query("none")],
     [GET_ALDINE_ACCOUNT_USAGE_HISTORY_CHANNEL, query("none")],
     [GET_OCTAVO_CONTENT_CHANNEL, query("none")],
-    [GET_CLOUD_FEATURES_CHANNEL, query("none")],
+    [GET_ACCOUNT_FLAGS_CHANNEL, query("none")],
     // Agreeing to a device of the same account, nothing else about devices.
     [GET_DEVICE_LINK_REQUESTS_CHANNEL, query("none")],
     [ANSWER_DEVICE_LINK_REQUEST_CHANNEL, command("none")],

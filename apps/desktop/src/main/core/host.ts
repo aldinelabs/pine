@@ -1,3 +1,4 @@
+import type { AccountFlagValues } from "../../shared/accountFlags";
 import type { PineAgentEvent } from "../../shared/agent";
 import type { PineNetworkProxySettings } from "../../shared/networkProxy";
 import type { AccountSyncStatus } from "../../shared/accountSync";
@@ -144,7 +145,7 @@ export interface PineHost {
   /** Someone signed in to or out of Aldine Account, or is about to. */
   aldineAccountChanged?(status: AldineAccountStatus): void;
   /** The account's cloud features came or went. */
-  cloudFeaturesChanged?(isOn: boolean): void;
+  accountFlagsChanged?(flags: AccountFlagValues): void;
   /** Tells every desktop window which conversations are on other devices. */
   sessionMovesChanged?(change: SessionMovesChange): void;
   /** The session Live Context writes to, if any. */

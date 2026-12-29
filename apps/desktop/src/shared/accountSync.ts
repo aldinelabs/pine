@@ -49,8 +49,15 @@ export interface AccountDeviceView extends AccountDevice {
  */
 export type UntrustedKeyReason = "missing" | "exposed";
 
+/** What of sync the account has; `isAvailable` says that it is any. */
+export interface SyncScope {
+  settings: boolean;
+  projects: boolean;
+}
+
 export interface AccountSyncStatus {
   isAvailable: boolean;
+  scope: SyncScope;
   /** This Pine is the account's machine in the cloud. */
   isCloud?: true;
   /** Whether settings follow the account on this device. */

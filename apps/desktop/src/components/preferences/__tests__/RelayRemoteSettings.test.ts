@@ -9,6 +9,7 @@ import {
   type RemoteStatus,
 } from "@/shared/remoteControl";
 import { useUpdaterStore } from "@/stores/updater";
+import { accountFlagValues } from "@/shared/accountFlags";
 import RelayRemoteSettings from "../RelayRemoteSettings.vue";
 
 const device = {
@@ -36,13 +37,13 @@ function mountWith(
   locale = "en-US",
   hasCloudFeatures = true,
 ) {
-  const cloudFeatures = {
-    isOn: () => Promise.resolve(hasCloudFeatures),
+  const accountFlags = {
+    get: () => Promise.resolve(accountFlagValues({ cloud: hasCloudFeatures })),
     onChanged: () => () => undefined,
   };
   Object.defineProperty(window, "pine", {
     configurable: true,
-    value: { cloudFeatures, ...pine },
+    value: { accountFlags, ...pine },
   });
   return mount(RelayRemoteSettings, {
     attachTo: document.body,

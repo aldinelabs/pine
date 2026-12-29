@@ -3,20 +3,20 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { CloudFeatures, type CloudFeaturesOptions } from "../cloudFeatures";
+import { AccountFlags, type AccountFlagsOptions } from "../accountFlags";
 
 let directory: string;
 let userId: string | undefined;
 let answer: () => Response | Promise<Response>;
 let sent: string[];
 const onChange = vi.fn();
-const open: CloudFeatures[] = [];
+const open: AccountFlags[] = [];
 
-const filePath = () => path.join(directory, "cloud-features.json");
-const says = (cloud: unknown) => () => Response.json({ cloud });
+const filePath = () => path.join(directory, "account-flags.json");
+const says = (cloud: unknown) => () => Response.json({ flags: { cloud } });
 
-async function start(options: Partial<CloudFeaturesOptions> = {}) {
-  const features = new CloudFeatures({
+async function start(options: Partial<AccountFlagsOptions> = {}) {
+  const features = new AccountFlags({
     issuer: "https://account.test",
     fetch: (url, init) => {
       const { Authorization } = init?.headers as Record<string, string>;
@@ -39,7 +39,7 @@ async function start(options: Partial<CloudFeaturesOptions> = {}) {
 }
 
 beforeEach(async () => {
-  directory = await mkdtemp(path.join(tmpdir(), "pine-cloud-features-"));
+  directory = await mkdtemp(path.join(tmpdir(), "pine-account-flags-"));
   userId = "ann";
   answer = says(false);
   sent = [];
@@ -54,8 +54,8 @@ afterEach(async () => {
 it("is off unless Aldine Account says otherwise", async () => {
   const features = await start();
   expect(sent).toEqual(["https://account.test/api/features Bearer ann"]);
-  expect(features.isOn).toBe(false);
-  expect(features.wasOn).toBe(false);
+  expect(features.values.cloud).toBe(false);
+  expect(features.hadCloud).toBe(false);
   expect(onChange).not.toHaveBeenCalled();
 });
 
@@ -65,18 +65,18 @@ it.each([
   ["an error", () => new Response(null, { status: 500 })],
 ])("stays off with %s for an answer", async (_name, given) => {
   answer = given;
-  expect((await start()).isOn).toBe(false);
+  expect((await start()).values.cloud).toBe(false);
 });
 
 it("comes and goes while Pine runs", async () => {
   const features = await start({ checkIntervalMs: 5 });
   answer = says(true);
-  await vi.waitFor(() => expect(features.isOn).toBe(true));
+  await vi.waitFor(() => expect(features.values.cloud).toBe(true));
   expect(onChange).toHaveBeenCalledTimes(1);
   answer = says(false);
-  await vi.waitFor(() => expect(features.isOn).toBe(false));
+  await vi.waitFor(() => expect(features.values.cloud).toBe(false));
   expect(onChange).toHaveBeenCalledTimes(2);
-  expect(features.wasOn).toBe(true);
+  expect(features.hadCloud).toBe(true);
 });
 
 it("keeps the last answer without a network, also after a restart", async () => {
@@ -84,34 +84,71 @@ it("keeps the last answer without a network, also after a restart", async () => 
   const features = await start({ retryMs: 5 });
   answer = () => Promise.reject(new TypeError("offline"));
   await features.check();
-  expect(features.isOn).toBe(true);
+  expect(features.values.cloud).toBe(true);
   features.stop();
 
   const again = await start({ retryMs: 5 });
-  expect(again.isOn).toBe(true);
+  expect(again.values.cloud).toBe(true);
   // It asks again before long, and then hears of a change.
   answer = says(false);
-  await vi.waitFor(() => expect(again.isOn).toBe(false));
+  await vi.waitFor(() => expect(again.values.cloud).toBe(false));
   expect(JSON.parse(await readFile(filePath(), "utf8"))).toEqual({
     userId: "ann",
+    flags: { cloud: false },
+    hadCloud: true,
+  });
+});
+
+it("knows each flag by itself, and only as what it should be", async () => {
+  const answers = (flags: unknown) => () => Response.json({ flags });
+  answer = answers({ "settings-sync": true, "conversation-sync": true });
+  const features = await start();
+  // Conversations sync by themselves only in cloud projects.
+  const settings = {
+    settingsSync: true,
     cloud: false,
+    conversationSync: false,
+  };
+  expect(features.values).toEqual(settings);
+  expect(features.hadCloud).toBe(false);
+
+  answer = answers({ "settings-sync": "yes", cloud: 1, other: { a: 1 } });
+  await features.check();
+  expect(features.values).toEqual({ ...settings, settingsSync: false });
+
+  answer = answers({ cloud: true, "conversation-sync": true });
+  await features.check();
+  expect(features.values).toEqual({
+    settingsSync: false,
+    cloud: true,
+    conversationSync: true,
+  });
+  expect(onChange).toHaveBeenCalledTimes(3);
+});
+
+it("keeps what only a newer Pine knows, and says nothing of it", async () => {
+  answer = () => Response.json({ flags: { cloud: false, later: { size: 3 } } });
+  await start();
+  expect(onChange).not.toHaveBeenCalled();
+  expect(JSON.parse(await readFile(filePath(), "utf8"))).toMatchObject({
+    flags: { later: { size: 3 } },
   });
 });
 
 it("is about the person who is signed in", async () => {
   answer = says(true);
   const features = await start();
-  expect(features.isOn).toBe(true);
+  expect(features.values.cloud).toBe(true);
   userId = undefined;
   features.accountChanged();
-  expect(features.isOn).toBe(false);
+  expect(features.values.cloud).toBe(false);
 
   userId = "ben";
   answer = says(false);
   features.accountChanged();
-  expect(features.isOn).toBe(false);
+  expect(features.values.cloud).toBe(false);
   await features.check();
-  expect(features.isOn).toBe(false);
+  expect(features.values.cloud).toBe(false);
 });
 
 it("drops an answer about someone who left meanwhile", async () => {
@@ -123,21 +160,21 @@ it("drops an answer about someone who left meanwhile", async () => {
   userId = "ben";
   answer = says(false);
   features.accountChanged();
-  reply(Response.json({ cloud: true }));
+  reply(Response.json({ flags: { cloud: true } }));
   await checking;
   await features.check();
-  expect(features.isOn).toBe(false);
+  expect(features.values.cloud).toBe(false);
   userId = "ann";
-  expect(features.isOn).toBe(false);
+  expect(features.values.cloud).toBe(false);
 });
 
 it("renews a token that was refused once", async () => {
   answer = () =>
     sent.length === 1
       ? new Response(null, { status: 401 })
-      : Response.json({ cloud: true });
+      : Response.json({ flags: { cloud: true } });
   const features = await start();
-  expect(features.isOn).toBe(true);
+  expect(features.values.cloud).toBe(true);
   expect(sent.map((request) => request.split(" ").at(-1))).toEqual([
     "ann",
     "renewed",
@@ -159,10 +196,10 @@ it("asks at once when a service refuses, but not again and again", async () => {
     Promise.resolve(new Response(null, { status: 403 })),
   )("https://sync.test");
   expect(response.status).toBe(403);
-  await vi.waitFor(() => expect(eager.isOn).toBe(false));
+  await vi.waitFor(() => expect(eager.values.cloud).toBe(false));
 });
 
 it("starts without what it cannot read", async () => {
   await writeFile(filePath(), "{");
-  expect((await start()).isOn).toBe(false);
+  expect((await start()).values.cloud).toBe(false);
 });

@@ -11,7 +11,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as sync from "../../../shared/accountSyncApi";
 import type { AccountSyncStatus } from "../../../shared/accountSync";
 import * as aldine from "../../../shared/aldineAccount";
-import { GET_CLOUD_FEATURES_CHANNEL } from "../../../shared/cloudFeatures";
+import {
+  GET_ACCOUNT_FLAGS_CHANNEL,
+  type AccountFlagValues,
+} from "../../../shared/accountFlags";
 import type { AccountDevices } from "../../remote/accountDevices";
 import type { PineHost } from "../host";
 import { PineCore } from "../pineCore";
@@ -26,7 +29,7 @@ let tessera: FakeTessera;
 let dataDirectory: string;
 let core: PineCore | undefined;
 let told: boolean[];
-let toAgent: { type: string; isOn?: boolean }[];
+let toAgent: { type: string; flags?: AccountFlagValues }[];
 /** Every service but Aldine Account and Octavo, which only counts. */
 let asked: string[];
 
@@ -82,7 +85,7 @@ async function startPine(host: Partial<PineHost> = {}): Promise<PineCore> {
       return Promise.resolve();
     },
     aldineAccountChanged: () => undefined,
-    cloudFeaturesChanged: (isOn: boolean) => told.push(isOn),
+    accountFlagsChanged: (flags: AccountFlagValues) => told.push(flags.cloud),
     ...host,
   } as unknown as PineHost);
   return core;
@@ -98,7 +101,8 @@ const signIn = () =>
   invoke<aldine.AldineAccountResult>(aldine.SIGN_IN_ALDINE_ACCOUNT_CHANNEL, {
     pages,
   });
-const isOn = () => invoke<boolean>(GET_CLOUD_FEATURES_CHANNEL);
+const flags = () => invoke<AccountFlagValues>(GET_ACCOUNT_FLAGS_CHANNEL);
+const isOn = async () => (await flags()).cloud;
 const syncStatus = () =>
   invoke<AccountSyncStatus>(sync.GET_ACCOUNT_SYNC_CHANNEL);
 const startsAgent = async () => {
@@ -108,9 +112,10 @@ const startsAgent = async () => {
 /** Whose devices this Pine is among. */
 const devicesOf = () =>
   (core as unknown as { accountDevices: AccountDevices }).accountDevices.userId;
-const letIn = (cloud: boolean) => {
-  tessera.behavior.features = () => ({ body: { cloud } });
+const answer = (given: Record<string, unknown>) => {
+  tessera.behavior.features = () => ({ body: { flags: given } });
 };
+const letIn = (cloud: boolean) => answer({ cloud, "settings-sync": cloud });
 
 beforeEach(async () => {
   tessera = await startFakeTessera();
@@ -147,7 +152,7 @@ describe("an account without the cloud features", () => {
     await startsAgent();
     expect(await isOn()).toBe(false);
     expect(await signIn()).toEqual({ ok: true });
-    await core!.cloudFeatures!.check();
+    await core!.accountFlags!.check();
     expect(await isOn()).toBe(false);
     expect(await syncStatus()).toMatchObject({ isAvailable: false });
     expect(devicesOf()).toBeUndefined();
@@ -156,7 +161,7 @@ describe("an account without the cloud features", () => {
     expect(
       toAgent.filter(
         (message) =>
-          message.type === "runtime:set-cloud-features" && message.isOn,
+          message.type === "runtime:set-account-flags" && message.flags?.cloud,
       ),
     ).toEqual([]);
   });
@@ -164,7 +169,7 @@ describe("an account without the cloud features", () => {
   it("stays so when a request is sent past the interface", async () => {
     await startPine();
     await signIn();
-    await core!.cloudFeatures!.check();
+    await core!.accountFlags!.check();
     await invoke(sync.SET_SETTINGS_SYNC_CHANNEL, { enabled: true }).catch(
       () => undefined,
     );
@@ -177,17 +182,20 @@ it("gets them and loses them while Pine runs", async () => {
   await startsAgent();
   await signIn();
   letIn(true);
-  await core!.cloudFeatures!.check();
+  await core!.accountFlags!.check();
   expect(await isOn()).toBe(true);
   expect(await syncStatus()).toMatchObject({ isAvailable: true });
   expect(devicesOf()).toBeDefined();
   expect(told.at(-1)).toBe(true);
   expect(toAgent).toContainEqual(
-    expect.objectContaining({ type: "runtime:set-cloud-features", isOn: true }),
+    expect.objectContaining({
+      type: "runtime:set-account-flags",
+      flags: { settingsSync: true, cloud: true, conversationSync: false },
+    }),
   );
 
   letIn(false);
-  await core!.cloudFeatures!.check();
+  await core!.accountFlags!.check();
   expect(await isOn()).toBe(false);
   expect(await syncStatus()).toMatchObject({ isAvailable: false });
   expect(devicesOf()).toBeUndefined();
@@ -198,7 +206,7 @@ it("goes with the account, and comes back offline after a restart", async () => 
   letIn(true);
   await startPine();
   await signIn();
-  await core!.cloudFeatures!.check();
+  await core!.accountFlags!.check();
   expect(await isOn()).toBe(true);
   await core!.stop();
 
@@ -215,15 +223,64 @@ it("goes with the account, and comes back offline after a restart", async () => 
 it("is not taken in for long by a changed file", async () => {
   await startPine();
   await signIn();
-  await core!.cloudFeatures!.check();
+  await core!.accountFlags!.check();
   const { userId } = core!.account!;
   await core!.stop();
-  const file = path.join(dataDirectory, "cloud-features.json");
-  await writeFile(file, JSON.stringify({ userId, cloud: true }));
+  const file = path.join(dataDirectory, "account-flags.json");
+  await writeFile(
+    file,
+    JSON.stringify({ userId, flags: { cloud: true }, hadCloud: true }),
+  );
   await startPine();
-  await core!.cloudFeatures!.check();
+  await core!.accountFlags!.check();
   expect(await isOn()).toBe(false);
   expect(JSON.parse(await readFile(file, "utf8"))).toMatchObject({
-    cloud: false,
+    flags: {},
   });
+});
+
+it("syncs settings without any of the cloud features", async () => {
+  answer({ "settings-sync": true });
+  await startPine();
+  await startsAgent();
+  await signIn();
+  await core!.accountFlags!.check();
+  expect(await flags()).toEqual({
+    settingsSync: true,
+    cloud: false,
+    conversationSync: false,
+  });
+  expect(await syncStatus()).toMatchObject({
+    isAvailable: true,
+    scope: { settings: true, projects: false },
+  });
+  expect(devicesOf()).toBeUndefined();
+  expect(await invoke(sync.LIST_CLOUD_WORKSPACES_CHANNEL)).toMatchObject({
+    ok: false,
+  });
+  // Neither the service of Pine Cloud nor the list of devices.
+  expect(asked.filter((url) => !url.startsWith("https://sync.test/"))).toEqual(
+    [],
+  );
+});
+
+it("syncs conversations by themselves only with both flags on", async () => {
+  await startPine();
+  await signIn();
+  const isSyncing = async (given: Record<string, unknown>) => {
+    answer(given);
+    await core!.accountFlags!.check();
+    return core!.sessionMoves.syncsConversations;
+  };
+  expect(await isSyncing({ cloud: true })).toBe(false);
+  expect(await isSyncing({ "conversation-sync": true })).toBe(false);
+  expect(await isSyncing({ cloud: true, "conversation-sync": true })).toBe(
+    true,
+  );
+  // As it was before the start, also without a network.
+  await core!.stop();
+  tessera.behavior.features = () => ({ status: 503, body: {} });
+  await startPine();
+  expect(core!.sessionMoves.syncsConversations).toBe(true);
+  expect(await isSyncing({ "conversation-sync": true })).toBe(false);
 });

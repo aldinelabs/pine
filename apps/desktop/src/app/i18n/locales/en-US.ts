@@ -857,6 +857,7 @@ export default {
       privateTurnOn: "Turn on",
       privateNeedsSync:
         "Turn on settings sync or sync a project first to use private mode.",
+      privateNeedsSettings: "Turn on settings sync first to use private mode.",
       privateOnComputer:
         "Private mode and unlocking are only available on the computer that runs Pine.",
       wizardTitle: "Turn on private mode",
@@ -898,6 +899,8 @@ export default {
       keyConfirmTitle: "Are you sure you did this?",
       keyMissingConfirm:
         "This device stops syncing its settings and every project; the files stay. You can turn sync on again later, and Aldine will then keep the key. Turn private mode on after that if only you should be able to open your data.",
+      keyMissingConfirmSettings:
+        "This device stops syncing its settings, and keeps the ones it has. You can turn sync on again later, and Aldine will then keep the key. Turn private mode on after that if only you should be able to open your data.",
       keyExposedConfirm:
         "This device goes on syncing, and Aldine can open what it uploads from now on. Turn private mode on again if only you should be able to open your data.",
       keyMissingAction: "Stop syncing",
@@ -912,6 +915,8 @@ export default {
       removeDevicePasskeys: "Passkeys you added stop working too.",
       removeDeviceKeeps:
         "The removed device keeps the files it has downloaded and stays signed in to your account.",
+      removeDeviceKeepsSettings:
+        "The removed device keeps the settings it has and stays signed in to your account.",
       removeDeviceDone: 'Removed "{name}"',
       removeLockTitle: 'Remove "{name}"?',
       removeLockDescription:

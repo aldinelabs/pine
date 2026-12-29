@@ -799,6 +799,7 @@ export default {
       privateOn: "已開啟。只有下面這些方式能打開你的資料，Aldine 打不開。",
       privateTurnOn: "開啟",
       privateNeedsSync: "先開啟設定同步或同步一個專案，才能使用私密模式。",
+      privateNeedsSettings: "先開啟設定同步，才能使用私密模式。",
       privateOnComputer: "私密模式和解鎖只能在執行 Pine 的電腦上操作。",
       wizardTitle: "開啟私密模式",
       wizardIntro:
@@ -837,6 +838,8 @@ export default {
       keyConfirmTitle: "確定是你做的？",
       keyMissingConfirm:
         "這台裝置會停止同步設定和所有專案，檔案都會保留。之後可以重新開啟同步，那時金鑰由 Aldine 保管；想要只有你能打開，請再開啟私密模式。",
+      keyMissingConfirmSettings:
+        "這台裝置會停止同步設定，現有的設定都會保留。之後可以重新開啟同步，那時金鑰由 Aldine 保管；想要只有你能打開，請再開啟私密模式。",
       keyExposedConfirm:
         "這台裝置會繼續同步，之後上傳的內容 Aldine 也能打開。想要只有你能打開，請再開啟私密模式。",
       keyMissingAction: "停止同步",
@@ -850,6 +853,8 @@ export default {
       removeDevicePasskeys: "已有的通行密鑰也會失效。",
       removeDeviceKeeps:
         "它已經下載的檔案仍在那台裝置上，它也仍然登入著你的帳戶。",
+      removeDeviceKeepsSettings:
+        "它已經同步到的設定仍在那台裝置上，它也仍然登入著你的帳戶。",
       removeDeviceDone: "已移除「{name}」",
       removeLockTitle: "移除「{name}」？",
       removeLockDescription: "以後不能再用它解鎖。已經解鎖的裝置不會立即鎖上。",

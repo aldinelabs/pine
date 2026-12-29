@@ -1,3 +1,4 @@
+import type { AccountFlagValues } from "../shared/accountFlags";
 import type { OctavoNotice, OctavoPlanUsage } from "@pine/tessera-client";
 import type { PineNetworkProxySettings } from "../shared/networkProxy";
 import type {
@@ -593,7 +594,11 @@ export type AgentWorkerRequest =
       usage: OctavoPlanUsage;
     }
   | { id: string; type: "runtime:prepare-octavo" }
-  | { id: string; type: "runtime:set-cloud-features"; isOn: boolean }
+  | {
+      id: string;
+      type: "runtime:set-account-flags";
+      flags: AccountFlagValues;
+    }
   | {
       id: string;
       type: "runtime:set-connection-reports";
