@@ -1,6 +1,7 @@
 import { useEventListener } from "@vueuse/core";
 import { defineStore } from "pinia";
-import { shallowReactive, shallowRef } from "vue";
+import { computed, shallowReactive, shallowRef } from "vue";
+import type { SyncResult } from "@/shared/accountSyncApi";
 import type { DeviceConversations } from "@/shared/deviceConversations";
 import type { DeviceFrameState } from "@/shared/deviceFrame";
 
@@ -36,6 +37,11 @@ export const useDeviceConversationsStore = defineStore(
       void refresh();
     }
 
+    /** Undefined unless the account may use it. */
+    const cloud = computed(() =>
+      devices.value.find(({ kind }) => kind === "cloud"),
+    );
+
     const deviceById = (id: string): DeviceConversations | undefined =>
       devices.value.find(({ deviceId }) => deviceId === id);
 
@@ -63,6 +69,28 @@ export const useDeviceConversationsStore = defineStore(
         ?.retry(deviceId)
         .catch(() => undefined);
 
-    return { connect, deviceById, devices, frames, hold, release, retry };
+    /** The person does something in a tab that shows the device. */
+    const use = (deviceId: string): void =>
+      void window.pine.deviceConversations
+        ?.use(deviceId)
+        .catch(() => undefined);
+
+    const unlockCloud = async (): Promise<SyncResult> =>
+      (await window.pine.deviceConversations
+        ?.unlockCloud()
+        .catch(() => undefined)) ?? { ok: false, problem: "failed" };
+
+    return {
+      cloud,
+      connect,
+      deviceById,
+      devices,
+      frames,
+      hold,
+      release,
+      retry,
+      unlockCloud,
+      use,
+    };
   },
 );

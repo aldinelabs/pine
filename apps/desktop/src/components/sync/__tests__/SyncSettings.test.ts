@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Switch } from "@/components/ui/switch";
 import PrivateModeDialog from "../PrivateModeDialog.vue";
 import SyncDetailsDialog from "../SyncDetailsDialog.vue";
+import { useDeviceConversationsStore } from "@/stores/deviceConversations";
 import SyncSettings from "../SyncSettings.vue";
 import { inBody, mountSync, syncStatus } from "./syncTesting";
 
@@ -247,4 +248,30 @@ it("turns private mode on only with the code typed back", async () => {
   await submit("abcd efgh");
   expect(makePrivate).toHaveBeenCalledWith("abcd efgh");
   wrapper.unmount();
+});
+
+it("lets Pine Cloud open a private account", async () => {
+  const { wrapper, store } = mountSync(SyncSettings, {
+    status: syncStatus({ keyMode: "private" }),
+    api: { privacy: vi.fn().mockResolvedValue(undefined) },
+  });
+  await flushPromises();
+  expect(inBody("cloud-unlock")).toBeNull();
+  const unlockCloud = vi.fn().mockResolvedValue({ ok: true });
+  Object.assign(window.pine, { deviceConversations: { unlockCloud } });
+  useDeviceConversationsStore().devices = [
+    {
+      deviceId: "pine-cloud",
+      kind: "cloud",
+      cloud: { state: "asleep", isLocked: true },
+    } as never,
+  ];
+  await flushPromises();
+  expect(inBody("cloud-unlock")!.textContent).toContain("can read your synced");
+  await wrapper.get('[data-testid="cloud-unlock"] button').trigger("click");
+  expect(unlockCloud).toHaveBeenCalledOnce();
+  // This device has no key to give.
+  store.status = syncStatus({ keyMode: "private", isLocked: true });
+  await flushPromises();
+  expect(inBody("cloud-unlock")).toBeNull();
 });

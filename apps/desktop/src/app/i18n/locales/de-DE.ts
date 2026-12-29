@@ -1464,7 +1464,24 @@ export default {
       "Das Projekt konnte nicht synchronisiert werden. Prüfe die Verbindung und versuche es erneut.",
     cancelFailed: "Verschieben konnte nicht abgebrochen werden",
     tooLate: "{device} hat die Unterhaltung bereits übernommen.",
+    wakesWhenUsed: "Im Ruhezustand, startet bei Verwendung",
+    cloudState: {
+      asleep: "Im Ruhezustand",
+      waking: "Wird gestartet…",
+      "used-up": "Kontingent aufgebraucht",
+      "not-started": "Nicht gestartet",
+      locked: "Erlaubnis nötig",
+    },
+    unlock: {
+      title: "Pine Cloud das Öffnen erlauben",
+      description:
+        "Dein Konto ist im privaten Modus. Danach kann der Dienst, der Pine Cloud betreibt, deine synchronisierten Projekte und Einstellungen lesen.",
+      allow: "Erlauben",
+      failed: "Pine Cloud konnte nicht erlaubt werden",
+    },
     unavailable: {
+      locked: "Braucht zuerst deine Erlaubnis",
+      "used-up": "Kontingent aufgebraucht",
       "not-paired": "Zuerst einmal verbinden",
       offline: "Offline",
       "no-workspace": "Dieses Projekt ist nicht auf dem Gerät",
@@ -1490,6 +1507,16 @@ export default {
       stop: "Stoppen",
     },
     problems: {
+      locked:
+        "Erlaube Pine Cloud zuerst, dein Konto zu öffnen, in diesem Menü oder unter Einstellungen › Synchronisierung.",
+      "used-up":
+        "Dein Octavo-Kontingent ist aufgebraucht, deshalb kann Pine Cloud nicht laufen. Versuche es erneut, sobald es sich erneuert hat.",
+      "not-started":
+        "Pine Cloud konnte nicht gestartet werden. Versuche es gleich noch einmal.",
+      "cloud-offline":
+        "Pine Cloud ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
+      "cloud-no-workspace":
+        "Pine Cloud hat dieses Projekt noch nicht. Versuche es nach der Synchronisierung erneut.",
       "not-paired":
         "Beginne zuerst eine neue Unterhaltung auf {device}, damit es dieses Gerät zulässt.",
       "key-untrusted":
@@ -1517,6 +1544,13 @@ export default {
       confirm: "Beenden und verschieben",
     },
     deviceTab: {
+      usedUp:
+        "Dein Octavo-Kontingent ist aufgebraucht, deshalb wurde Pine Cloud angehalten. Deine Arbeit ist gespeichert.",
+      notStarted: "Pine Cloud konnte nicht gestartet werden.",
+      waking: "Pine Cloud wird gestartet…",
+      locked:
+        "Pine Cloud kann deine synchronisierten Projekte noch nicht öffnen.",
+      syncSettings: "Synchronisierung",
       reconnecting: "Verbindung zu {device} wird wiederhergestellt…",
       lost: "{device} ist nicht erreichbar. Der Inhalt dieser Seite bleibt erhalten.",
       silent:
@@ -4012,6 +4046,11 @@ export default {
       deny: "Nicht erlauben",
     },
     window: {
+      waking: {
+        title: "Pine Cloud wird gestartet",
+        description:
+          "Sie ruht, solange niemand sie verwendet. Das kann einen Moment dauern.",
+      },
       connecting: {
         title: "Verbindung wird hergestellt",
         description: "Dieses Gerät wird gesucht.",
@@ -4071,6 +4110,20 @@ export default {
           title: "Dieses Gerät wurde entfernt",
           description:
             "Dieses Gerät oder dieser Computer gehört nicht mehr zu Ihrem Konto. Melden Sie sich in Pine auf dem entfernten Gerät erneut an oder schalten Sie dort „Fernsteuerung über Aldine“ ein.",
+        },
+        "not-allowed": {
+          title: "Pine Cloud ist nicht verfügbar",
+          description: "Dieses Konto kann Pine Cloud nicht verwenden.",
+        },
+        "used-up": {
+          title: "Octavo-Kontingent aufgebraucht",
+          description:
+            "Pine Cloud hat Ihre Arbeit gespeichert und wurde angehalten. Sie können sie wieder verwenden, sobald sich Ihr Kontingent erneuert.",
+        },
+        "not-started": {
+          title: "Pine Cloud konnte nicht gestartet werden",
+          description:
+            "Ihre Arbeit ist gespeichert. Versuchen Sie es gleich noch einmal.",
         },
         failed: {
           title: "Verbindung fehlgeschlagen",

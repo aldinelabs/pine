@@ -10,6 +10,7 @@ import {
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
 import { frameSettings, isConversationFrame } from "@/lib/conversationFrame";
+import type { CloudStatus } from "@/shared/pineCloud";
 import { isTemporaryWorkspace } from "@/shared/projects";
 import type {
   EnvironmentsResult,
@@ -31,17 +32,53 @@ export function environmentIcon(environment: WorkEnvironment): Component {
     : deviceIcon(environment.kind);
 }
 
+/** What there is to say of Pine Cloud, apart from whether it is reached. */
+export function cloudStateOf(
+  cloud: CloudStatus | undefined,
+): "used-up" | "not-started" | "waking" | "locked" | "asleep" | undefined {
+  switch (cloud?.state) {
+    case undefined:
+      return undefined;
+    case "empty":
+      return "used-up";
+    case "failed":
+      return "not-started";
+    case "waking":
+      return "waking";
+    default:
+      if (cloud?.isLocked) return "locked";
+      return cloud?.state === "awake" ? undefined : "asleep";
+  }
+}
+
+/** In plain words why something did not work with a device. */
+export function useDeviceProblem() {
+  const { t } = useI18n();
+  return function deviceProblem(
+    problem: SessionMoveProblem | "browser",
+    device: string,
+    isCloud: boolean,
+  ): string {
+    // Nobody opens Pine there, or adds a project to it.
+    if (isCloud && (problem === "offline" || problem === "no-workspace"))
+      return t(`environments.problems.cloud-${problem}`);
+    return t(`environments.problems.${problem}`, { device });
+  };
+}
+
 /** Tells why a conversation did not move; asking to end tasks is a dialog. */
 export function useMoveProblem() {
   const { t } = useI18n();
+  const deviceProblem = useDeviceProblem();
   return function reportMoveProblem(
     problem: SessionMoveProblem,
     device: string,
+    isCloud: boolean,
   ): void {
     // Asked for by the person.
     if (problem === "cancelled") return;
     toast.error(t("environments.moveFailed"), {
-      description: t(`environments.problems.${problem}`, { device }),
+      description: deviceProblem(problem, device, isCloud),
     });
   };
 }
@@ -167,9 +204,13 @@ export function useEnvironments(options: {
   /** What stands below a device's name. */
   function detailOf(environment: WorkEnvironment): string {
     if (environment.isThisDevice) return environment.name;
-    if (isCurrent(environment)) return t("environments.available");
-    if (environment.problem)
+    const state = cloudStateOf(environment.cloud);
+    if (!isCurrent(environment) && environment.problem)
       return t(`environments.unavailable.${environment.problem}`);
+    if (state === "asleep") return t("environments.wakesWhenUsed");
+    if (state === "waking" || state === "not-started")
+      return t(`environments.cloudState.${state}`);
+    if (isCurrent(environment)) return t("environments.available");
     return isChecked.value
       ? t("environments.available")
       : t("environments.checking");
@@ -256,7 +297,12 @@ export function useEnvironments(options: {
     if (moved.problem === "background-tasks") {
       pendingMove.value = environment;
       asksAboutTasks.value = true;
-    } else reportMoveProblem(moved.problem, nameOf(environment));
+    } else
+      reportMoveProblem(
+        moved.problem,
+        nameOf(environment),
+        environment.kind === "cloud",
+      );
   }
 
   /** The person agreed that the background tasks end. */

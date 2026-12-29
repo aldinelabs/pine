@@ -67,6 +67,7 @@ const cloud = {
 let result: EnvironmentsResult;
 let api: Record<keyof PineSessionMovesApi, Mock<(...args: never[]) => unknown>>;
 let unmount: (() => void) | undefined;
+const unlockCloud = vi.fn();
 
 beforeEach(() => {
   result = { environments: [thisDevice, studio, cloud] };
@@ -104,6 +105,7 @@ async function compose(props: Record<string, unknown> = {}) {
     value: {
       getModelCatalog: () => Promise.resolve(catalog),
       sessionMoves: api,
+      deviceConversations: { unlockCloud },
     },
   });
   useModelsStore().catalog = catalog as never;
@@ -350,5 +352,62 @@ describe("a conversation's environment", () => {
       projectId: "project-1",
       sessionId: "session-1",
     });
+  });
+});
+
+describe("Pine Cloud in the menu", () => {
+  const detail = () => find('[data-environment="c"]')!.textContent;
+  const isDisabled = () =>
+    find('[data-environment="c"]')!.getAttribute("aria-disabled") === "true";
+  const withCloud = (more: object) => {
+    result = { environments: [thisDevice, { ...cloud, ...more }] };
+  };
+
+  it("can be picked while it sleeps, not once the allowance is used up", async () => {
+    withCloud({ cloud: { state: "asleep" } });
+    const wrapper = await compose();
+    await openMenu(wrapper);
+    expect(detail()).toContain("Asleep. Wakes when you use it");
+    expect(isDisabled()).toBe(false);
+    withCloud({ cloud: { state: "empty" }, problem: "used-up" });
+    await openMenu(wrapper);
+    await openMenu(wrapper);
+    expect(detail()).toContain("Allowance used up");
+    expect(isDisabled()).toBe(true);
+    expect(find('[data-slot="cloud-unlock"]')).toBeNull();
+  });
+
+  it("is let in from the menu, which says what that means", async () => {
+    withCloud({
+      cloud: { state: "asleep", isLocked: true },
+      problem: "locked",
+    });
+    unlockCloud.mockResolvedValueOnce({ ok: false, problem: "locked" });
+    const wrapper = await compose();
+    await openMenu(wrapper);
+    expect(isDisabled()).toBe(true);
+    expect(find('[data-slot="cloud-unlock"]')!.textContent).toContain(
+      "the service that runs Pine Cloud can read",
+    );
+    await click('[data-slot="cloud-unlock"]');
+    expect(toast.error).toHaveBeenCalledWith("Pine Cloud couldn’t be allowed", {
+      description: "Unlock this device in Settings › Sync first.",
+    });
+    unlockCloud.mockImplementationOnce(() => {
+      withCloud({ cloud: { state: "awake" } });
+      return Promise.resolve({ ok: true });
+    });
+    await click('[data-slot="cloud-unlock"]');
+    expect(find('[data-slot="cloud-unlock"]')).toBeNull();
+    expect(isDisabled()).toBe(false);
+  });
+
+  it("is let in from Move to as well", async () => {
+    withCloud({ cloud: { state: "awake", isLocked: true }, problem: "locked" });
+    const wrapper = await compose({ sessionId: "session-1" });
+    await openMenu(wrapper);
+    expect(find('[data-slot="cloud-unlock"]')).toBeNull();
+    await openMoveList();
+    expect(find('[data-slot="cloud-unlock"]')).not.toBeNull();
   });
 });

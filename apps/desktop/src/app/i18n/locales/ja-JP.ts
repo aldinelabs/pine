@@ -1445,7 +1445,24 @@ export default {
       "プロジェクトを同期できませんでした。接続を確認して、もう一度お試しください。",
     cancelFailed: "移動を取り消せませんでした",
     tooLate: "{device} がすでに会話を引き継いでいます。",
+    wakesWhenUsed: "スリープ中。使うと起動します",
+    cloudState: {
+      asleep: "スリープ中",
+      waking: "起動中…",
+      "used-up": "利用枠を使い切りました",
+      "not-started": "起動できませんでした",
+      locked: "許可が必要",
+    },
+    unlock: {
+      title: "Pine クラウドに開くことを許可",
+      description:
+        "アカウントはプライベートモードです。許可すると、Pine クラウドを動かすサービスが、同期したプロジェクトと設定を読めるようになります。",
+      allow: "許可",
+      failed: "Pine クラウドを許可できませんでした",
+    },
     unavailable: {
+      locked: "先に許可が必要です",
+      "used-up": "利用枠を使い切りました",
       "not-paired": "先に一度接続してください",
       offline: "オフライン",
       "no-workspace": "そのデバイスにこのプロジェクトがありません",
@@ -1468,6 +1485,16 @@ export default {
       stop: "停止",
     },
     problems: {
+      locked:
+        "先に、このメニューまたは「設定 › 同期」で、Pine クラウドがアカウントを開くことを許可してください。",
+      "used-up":
+        "Octavo の利用枠を使い切ったため、Pine クラウドは動作できません。利用枠が回復してからお試しください。",
+      "not-started":
+        "Pine クラウドを起動できませんでした。しばらくしてからお試しください。",
+      "cloud-offline":
+        "Pine クラウドに接続できません。接続を確認してからお試しください。",
+      "cloud-no-workspace":
+        "Pine クラウドにこのプロジェクトがまだありません。同期が終わってからお試しください。",
       "not-paired":
         "先に {device} で新しい会話を一度始め、このデバイスの接続を許可してください。",
       "key-untrusted":
@@ -1494,6 +1521,12 @@ export default {
       confirm: "終了して移動",
     },
     deviceTab: {
+      usedUp:
+        "Octavo の利用枠を使い切ったため、Pine クラウドは停止しました。内容は保存されています。",
+      notStarted: "Pine クラウドを起動できませんでした。",
+      waking: "Pine クラウドを起動しています…",
+      locked: "Pine クラウドは、同期したプロジェクトをまだ開けません。",
+      syncSettings: "同期の設定",
       reconnecting: "{device} に再接続しています…",
       lost: "{device} に接続できません。このページの内容は保持されます。",
       silent:
@@ -3951,6 +3984,11 @@ export default {
       deny: "許可しない",
     },
     window: {
+      waking: {
+        title: "Pine クラウドを起動しています",
+        description:
+          "使われていない間はスリープします。起動には少し時間がかかることがあります。",
+      },
       connecting: {
         title: "接続中",
         description: "このデバイスを探しています。",
@@ -4010,6 +4048,20 @@ export default {
           title: "このデバイスは削除されました",
           description:
             "そのデバイスまたはこのコンピュータは、もうあなたのアカウントにありません。削除された方の Pine でサインインし直すか、「Aldine 経由のリモート操作」をオンにしてください。",
+        },
+        "not-allowed": {
+          title: "Pine クラウドを利用できません",
+          description: "このアカウントでは Pine クラウドを利用できません。",
+        },
+        "used-up": {
+          title: "Octavo の利用枠を使い切りました",
+          description:
+            "Pine クラウドは内容を保存して停止しました。利用枠が回復すると、また使えます。",
+        },
+        "not-started": {
+          title: "Pine クラウドを起動できませんでした",
+          description:
+            "内容は保存されています。しばらくしてからお試しください。",
         },
         failed: {
           title: "接続できませんでした",

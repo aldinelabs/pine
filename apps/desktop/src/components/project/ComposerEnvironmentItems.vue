@@ -18,6 +18,7 @@ import {
   environmentIcon,
   type useEnvironments,
 } from "@/composables/useEnvironments";
+import CloudUnlockItem from "./CloudUnlockItem.vue";
 
 /**
  * The upper part of the composer's menu: where a draft will work, or where
@@ -45,6 +46,7 @@ const {
   isFixing,
   nameOf,
   others,
+  refresh,
 } = props.environments;
 
 /** A conversation shows only where it is; the others are in Move to. */
@@ -56,6 +58,9 @@ function chooseById(id: unknown): void {
   const environment = all.value.find((item) => item.id === id);
   if (environment) choose(environment);
 }
+
+const isLocked = (list: typeof all.value): boolean =>
+  list.some(({ problem }) => problem === "locked");
 
 /** The menu stays open for what changes the reason it shows. */
 function runFix(event: Event): void {
@@ -92,6 +97,7 @@ function runFix(event: Event): void {
       </span>
     </DropdownMenuRadioItem>
   </DropdownMenuRadioGroup>
+  <CloudUnlockItem v-if="isDraft && isLocked(listed)" @unlocked="refresh()" />
 
   <p
     v-if="isDraftHeld"
@@ -162,6 +168,7 @@ function runFix(event: Event): void {
               </span>
             </span>
           </DropdownMenuItem>
+          <CloudUnlockItem v-if="isLocked(others)" @unlocked="refresh()" />
         </DropdownMenuSubContent>
       </DropdownMenuPortal>
     </DropdownMenuSub>

@@ -121,6 +121,37 @@ it("lists each device with what its conversations do", async () => {
   expect(wrapper.findAll("[data-device-session]")).toHaveLength(1);
 });
 
+it("says why nothing goes on in Pine Cloud", async () => {
+  const label = () =>
+    wrapper.find('[data-slot="device-state"]').exists()
+      ? wrapper.get('[data-slot="device-state"]').text()
+      : undefined;
+  const cloud = (more: Partial<DeviceConversations>) =>
+    device("pine-cloud", { kind: "cloud", ...more });
+  devices = [cloud({ cloud: { state: "awake" } })];
+  const wrapper = await show();
+  expect(label()).toBeUndefined();
+  for (const [more, text] of [
+    [{ cloud: { state: "asleep" } }, "Asleep"],
+    [{ cloud: { state: "stopping" } }, "Asleep"],
+    [{ cloud: { state: "waking", isLocked: true } }, "Waking up…"],
+    [{ cloud: { state: "asleep", isLocked: true } }, "Needs permission"],
+    [{ cloud: { state: "empty" } }, "Allowance used up"],
+    [{ cloud: { state: "failed" } }, "Didn’t start"],
+    [
+      {
+        cloud: { state: "awake" },
+        connection: { state: "failed", problem: "network" },
+      },
+      "Offline",
+    ],
+  ] satisfies [Partial<DeviceConversations>, string][]) {
+    announce([cloud(more)]);
+    await flushPromises();
+    expect(label()).toBe(text);
+  }
+});
+
 it("opens a conversation in a tab and marks it", async () => {
   devices = [device("Studio")];
   const wrapper = await show();

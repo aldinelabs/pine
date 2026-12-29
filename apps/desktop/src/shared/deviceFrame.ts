@@ -91,6 +91,8 @@ const frameMessageSchema = z.discriminatedUnion("type", [
   /** Sent on every load; the answer is the settings and what to show. */
   z.object({ type: z.literal("ready") }),
   z.object({ type: z.literal("state"), state: stateSchema }),
+  /** The person does something here, which keeps Pine Cloud awake. */
+  z.object({ type: z.literal("active") }),
   z.object({
     type: z.literal("open-environments"),
     /** Where the button is, in the frame's own pixels. */

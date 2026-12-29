@@ -9,6 +9,7 @@ import {
   type DeviceFrameMessage,
   type DeviceFrameState,
 } from "@/shared/deviceFrame";
+import { useAccountSyncStore } from "@/stores/accountSync";
 import { useAppearanceStore } from "@/stores/appearance";
 import { useContentTabsStore } from "@/stores/contentTabs";
 import { useDeviceOpeningStore } from "@/stores/deviceOpening";
@@ -32,6 +33,7 @@ const api = {
   hold: vi.fn(() => Promise.resolve(known)),
   release: vi.fn(() => Promise.resolve()),
   retry: vi.fn(() => Promise.resolve()),
+  use: vi.fn(() => Promise.resolve()),
 };
 const moves = {
   onChanged: vi.fn(),
@@ -456,5 +458,89 @@ describe("a draft", () => {
     expect(tabs.tabs[0]).toMatchObject({ kind: "session", state: "draft" });
     expect(tabs.attachmentsFor(id)).toEqual([attachment]);
     expect(useDeviceOpeningStore().takeText(id)).toBe("Hello");
+  });
+});
+
+describe("Pine Cloud", () => {
+  const cloudDevice = {
+    id: "b",
+    name: "Pine Cloud",
+    kind: "cloud" as const,
+  };
+  beforeEach(() => {
+    known = {
+      ...known,
+      kind: "cloud",
+      name: "Pine Cloud",
+      cloud: { state: "asleep" },
+    };
+  });
+  async function machine(cloud: DeviceConversations["cloud"]) {
+    known = { ...known, cloud };
+    announce([known]);
+    await flushPromises();
+  }
+  const open = () =>
+    useContentTabsStore().openOnDevice(cloudDevice, {
+      sessionId: "s",
+      projectId: "there",
+    }).id;
+
+  it("is woken first, and says so", async () => {
+    const view = show(open());
+    await flushPromises();
+    expect(view.wrapper.find("iframe").exists()).toBe(false);
+    expect(view.wrapper.text()).toContain("Waking Pine Cloud");
+    await machine({ state: "awake" });
+    expect(view.wrapper.find("iframe").exists()).toBe(true);
+  });
+
+  it.each([
+    ["empty", "Octavo allowance used up"],
+    ["failed", "Pine Cloud couldn't start"],
+  ] as const)("says why it does not start: %s", async (state, text) => {
+    known.cloud = { state };
+    const view = show(open());
+    await flushPromises();
+    expect(view.wrapper.text()).toContain(text);
+    await view.wrapper.get("button").trigger("click");
+    expect(api.retry).toHaveBeenCalledWith("b");
+  });
+
+  it("keeps its page while it sleeps, and wakes when that is used", async () => {
+    known.cloud = { state: "awake" };
+    const view = show(open());
+    await flushPromises();
+    await view.say(stateOf({ sessionId: "s" }));
+    const pill = () =>
+      view.wrapper.find('[data-slot="device-frame-interruption"]');
+    await machine({ state: "asleep" });
+    expect(pill().exists()).toBe(false);
+    expect(view.wrapper.find("iframe").exists()).toBe(true);
+    // Only the page the person is using may keep it awake.
+    await view.say({ type: "active" });
+    expect(api.use).not.toHaveBeenCalled();
+    view.use();
+    await view.say({ type: "active" });
+    expect(api.use).toHaveBeenCalledWith("b");
+    await machine({ state: "waking" });
+    expect(pill().text()).toContain("Waking Pine Cloud");
+    await machine({ state: "empty" });
+    expect(pill().text()).toContain("allowance is used up");
+    expect(pill().text()).toContain("Try again");
+    await machine({ state: "awake", isLocked: true });
+    expect(pill().text()).toContain("can’t open your synced projects");
+    await pill().get("button").trigger("click");
+    expect(useAccountSyncStore().settingsRequests).toBe(1);
+    await machine({ state: "awake" });
+    expect(pill().exists()).toBe(false);
+  });
+
+  it("does not speak of opening Pine there when it cannot be asked", async () => {
+    api.hold.mockRejectedValueOnce(new Error("gone"));
+    const view = show(open());
+    await flushPromises();
+    expect(view.wrapper.text()).toContain("Pine Cloud can’t be reached");
+    expect(view.wrapper.text()).not.toContain("with Pine open");
   });
 });

@@ -1454,7 +1454,24 @@ export default {
       "No se pudo sincronizar el proyecto. Comprueba la conexión e inténtalo de nuevo.",
     cancelFailed: "No se pudo cancelar el traslado",
     tooLate: "{device} ya tiene la conversación.",
+    wakesWhenUsed: "En reposo, se activa al usarlo",
+    cloudState: {
+      asleep: "En reposo",
+      waking: "Activándose…",
+      "used-up": "Cuota agotada",
+      "not-started": "No se inició",
+      locked: "Necesita permiso",
+    },
+    unlock: {
+      title: "Permitir que Pine Cloud abra",
+      description:
+        "Tu cuenta está en modo privado. Después de permitirlo, el servicio que ejecuta Pine Cloud podrá leer tus proyectos y ajustes sincronizados.",
+      allow: "Permitir",
+      failed: "No se pudo dar permiso a Pine Cloud",
+    },
     unavailable: {
+      locked: "Necesita antes tu permiso",
+      "used-up": "Cuota agotada",
       "not-paired": "Conéctate a él una vez antes",
       offline: "Sin conexión",
       "no-workspace": "Este proyecto no está en ese dispositivo",
@@ -1479,6 +1496,16 @@ export default {
       stop: "Detener",
     },
     problems: {
+      locked:
+        "Permite antes que Pine Cloud abra tu cuenta, en este menú o en Ajustes › Sincronización.",
+      "used-up":
+        "Tu cuota de Octavo está agotada, así que Pine Cloud no puede funcionar. Inténtalo de nuevo cuando se renueve.",
+      "not-started":
+        "Pine Cloud no pudo iniciarse. Inténtalo de nuevo en un momento.",
+      "cloud-offline":
+        "No se puede acceder a Pine Cloud. Comprueba tu conexión e inténtalo de nuevo.",
+      "cloud-no-workspace":
+        "Pine Cloud aún no tiene este proyecto. Inténtalo de nuevo cuando esté sincronizado.",
       "not-paired":
         "Empieza antes una conversación nueva en {device} para que admita este dispositivo.",
       "key-untrusted":
@@ -1506,6 +1533,12 @@ export default {
       confirm: "Finalizar y mover",
     },
     deviceTab: {
+      usedUp:
+        "Tu cuota de Octavo está agotada y Pine Cloud se ha detenido. Tu trabajo está guardado.",
+      notStarted: "Pine Cloud no pudo iniciarse.",
+      waking: "Activando Pine Cloud…",
+      locked: "Pine Cloud aún no puede abrir tus proyectos sincronizados.",
+      syncSettings: "Ajustes de sincronización",
       reconnecting: "Reconectando con {device}…",
       lost: "No se puede conectar con {device}. Lo que hay en esta página se conserva.",
       silent:
@@ -3987,6 +4020,11 @@ export default {
       deny: "No permitir",
     },
     window: {
+      waking: {
+        title: "Activando Pine Cloud",
+        description:
+          "Queda en reposo cuando nadie lo usa. Puede tardar un momento.",
+      },
       connecting: {
         title: "Conectando",
         description: "Buscando este dispositivo.",
@@ -4046,6 +4084,20 @@ export default {
           title: "Este dispositivo se ha quitado",
           description:
             "Este dispositivo o este ordenador ya no está en tu cuenta. En Pine en el que se quitó, vuelve a iniciar sesión, o activa «Control remoto mediante Aldine».",
+        },
+        "not-allowed": {
+          title: "Pine Cloud no está disponible",
+          description: "Esta cuenta no puede usar Pine Cloud.",
+        },
+        "used-up": {
+          title: "Cuota de Octavo agotada",
+          description:
+            "Pine Cloud guardó tu trabajo y se detuvo. Podrás volver a usarlo cuando se renueve tu cuota.",
+        },
+        "not-started": {
+          title: "Pine Cloud no pudo iniciarse",
+          description:
+            "Tu trabajo está guardado. Inténtalo de nuevo en un momento.",
         },
         failed: {
           title: "No se pudo conectar",

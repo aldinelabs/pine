@@ -264,7 +264,9 @@ Session list, one collapsible group per project, below Pinned:
   collapsible group per device of the Aldine Account that was connected
   before, with a screen icon and its name, and one for Pine Cloud with a cloud
   icon. A device that cannot be reached stays listed as "Offline" with the
-  conversations last known. Rows show the title, the same status marks as
+  conversations last known. Beside Pine Cloud stands what it does when it does
+  not run: "Asleep", "Waking up…", "Needs permission", "Allowance used up" or
+  "Didn’t start"; looking at the list does not wake it. Rows show the title, the same status marks as
   sessions here (running, unread, waiting for approval or an answer),
   sub-sessions under their parent, and Show more; pointing at one names its
   project and device. They have no right-click menu. Clicking one opens it in
@@ -303,6 +305,8 @@ or from Settings › Remote control: a dialog with the devices signed in to the
 same Aldine Account, this one first ("This device"). Signed out, it offers to
 sign in. Each row has the name, an "Online" badge when it can be reached now,
 and "Last seen" with the date, "Remote control is off there" or "Browser".
+Pine Cloud, where the account has it, is listed with what it does, such as
+"Asleep", and cannot be removed.
 "Open" shows that device's Pine in a window of its own, titled with the
 device's name; it needs Remote control via Aldine and Browser access turned on
 there, no QR code. The first time, both screens show the same six digits: the
@@ -401,6 +405,14 @@ settings and the approval mode are that device's. Several can be open at once.
   again", and "Continue on this device" for a new session, which keeps the
   text and attachments. When Pine there is too old, it offers "Open in its own
   window".
+- Pine Cloud sleeps while nobody uses it and nothing runs in it. Opening one
+  of its conversations, sending something there or moving one there wakes it;
+  the tab says "Waking Pine Cloud" meanwhile. A tab that is open stays as it
+  is while Pine Cloud sleeps, and a click or key in it wakes it again. When
+  the Octavo allowance is used up it saves the work and stops, and the tab
+  says so, as it does when Pine Cloud couldn’t start, both with "Try again".
+  When it cannot open a private account yet, the tab says so with "Sync
+  settings".
 - When the connection drops, the page stays, with what was typed, under
   "Reconnecting to {device}…"; after a while it says "Can’t reach {device}"
   with "Try again".
@@ -1003,7 +1015,12 @@ From top to bottom:
      approval mode. The Orchestrator and the quick composer have no
      Environment part.
      - In a new session it lists This device, the other devices and Pine
-       Cloud. One that is Offline is listed but cannot be picked. Picking
+       Cloud. One that is Offline is listed but cannot be picked, nor can
+       Pine Cloud with "Allowance used up"; asleep, it wakes when it is used.
+       With private mode on, "Allow Pine Cloud to open" stands below it until
+       it was chosen once, and says that the service that runs Pine Cloud can
+       then read the synced projects and settings. It is also below the
+       devices of "Move to…" and in Settings › Sync. Picking
        another keeps the draft in the same tab, with its text, attachments
        and approval mode, and the conversation begins on that device with
        the first message (see Conversations on other devices). Attachments
@@ -2211,7 +2228,8 @@ the user opens themselves do not pulse.
     encrypts everything again with a new key. Other devices stay unlocked; the
     removed one keeps what it downloaded and stays signed in. The page also
     lists requests from other devices: type the code that device shows and choose
-    "Approve", or "Refuse". On a locked device the page takes the recovery code
+    "Approve", or "Refuse". "Allow Pine Cloud to open" stands below with
+    "Allow" while Pine Cloud cannot open the account. On a locked device the page takes the recovery code
     or "Ask another device", which shows a code to type on an unlocked device
     within 15 minutes. In a browser or through Remote Control, private mode and
     unlocking are not available.

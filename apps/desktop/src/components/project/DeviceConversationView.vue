@@ -24,7 +24,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
-import { deviceIcon } from "@/composables/useEnvironments";
+import { deviceIcon, useDeviceProblem } from "@/composables/useEnvironments";
 import {
   DEVICE_FRAME_ALLOW,
   DEVICE_FRAME_SANDBOX,
@@ -40,7 +40,9 @@ import {
   type DeviceFrameTarget,
   type DeviceHostMessage,
 } from "@/shared/deviceFrame";
+import { cloudConnection } from "@/shared/pineCloud";
 import type { PineAttachment } from "@/shared/attachments";
+import { useAccountSyncStore } from "@/stores/accountSync";
 import { useAppearanceStore } from "@/stores/appearance";
 import {
   useContentTabsStore,
@@ -69,15 +71,23 @@ const openings = useDeviceOpeningStore();
 const appearance = useAppearanceStore();
 const projectStore = useProjectStore();
 const deviceLinks = useDeviceLinksStore();
+const accountSync = useAccountSyncStore();
+const deviceProblem = useDeviceProblem();
 useSessionMovesStore().listen();
 
 const { id: tabId } = props.tab;
 const { id: deviceId } = props.tab.device;
 const frame = useTemplateRef<HTMLIFrameElement>("frame");
 const device = computed(() => store.deviceById(deviceId));
-const connection = computed(() => device.value?.connection);
+const isCloud = props.tab.device.kind === "cloud";
+/** Pine Cloud is there only once its machine runs. */
+const connection = computed(
+  () =>
+    device.value &&
+    cloudConnection(device.value.connection, device.value.cloud),
+);
 const deviceName = computed(() =>
-  props.tab.device.kind === "cloud"
+  isCloud
     ? t("environments.cloud")
     : (device.value?.name ?? props.tab.device.name),
 );
@@ -111,9 +121,7 @@ async function hold(): Promise<void> {
     if (isGone) store.release(tabId);
     isHeld.value = true;
   } catch {
-    problem.value = t("environments.problems.offline", {
-      device: deviceName.value,
-    });
+    problem.value = deviceProblem("offline", deviceName.value, isCloud);
   }
 }
 onMounted(hold);
@@ -144,12 +152,10 @@ async function sendDraft(): Promise<void> {
       .catch(() => ({ ok: false as const, problem: "failed" as const }));
     if (isGone) return;
     if (!sent.ok) {
-      problem.value = t(
+      problem.value =
         sent.problem === "failed"
-          ? "environments.deviceTab.draftFailed"
-          : `environments.problems.${sent.problem}`,
-        { device: deviceName.value },
-      );
+          ? t("environments.deviceTab.draftFailed")
+          : deviceProblem(sent.problem, deviceName.value, isCloud);
       return;
     }
     openings.takeText(tabId);
@@ -232,7 +238,7 @@ async function openWindow(): Promise<void> {
     await deviceLinks.open({
       id: deviceId,
       name: deviceName.value,
-      texts: deviceWindowTexts(t, locale.value),
+      texts: deviceWindowTexts(t, locale.value, isCloud),
     });
   } catch (error) {
     handleError(error, {
@@ -301,6 +307,9 @@ function receive(message: DeviceFrameMessage): void {
       if (sessionId) target.value = { kind: "session", projectId, sessionId };
       return;
     }
+    case "active":
+      if (isCloud && isInUse()) store.use(deviceId);
+      return;
     case "open-environments": {
       const box = frame.value?.getBoundingClientRect();
       if (!box || !isInUse()) return;
@@ -388,27 +397,41 @@ const notice = computed<Notice>(() => {
       description: t("environments.card.waitingDescription"),
       isWaiting: true,
     };
+  if (isCloud && device.value?.cloud && state?.state === "connecting")
+    return { ...text("waking"), isWaiting: true };
   return {
     title: t("environments.opening", { device: name }),
     isWaiting: true,
   };
 });
+interface Interruption {
+  text: string;
+  action?: { label: string; run: () => void };
+}
 /** Once shown, the page stays and a line above it says what is wrong. */
-const interruption = computed(() => {
+const interruption = computed<Interruption | undefined>(() => {
   if (!isShowing.value) return undefined;
-  const state = connection.value;
-  if (!state || state.state === "connected") return undefined;
-  return state.state === "failed" || state.state === "confirming"
-    ? {
-        text: t("environments.deviceTab.lost", { device: deviceName.value }),
-        canRetry: true,
-      }
-    : {
-        text: t("environments.deviceTab.reconnecting", {
-          device: deviceName.value,
-        }),
-        canRetry: false,
-      };
+  const text = (key: string) =>
+    t(`environments.deviceTab.${key}`, { device: deviceName.value });
+  const again = { label: t("deviceLinks.retry"), run: tryAgain };
+  const reached = device.value?.connection.state;
+  if (reached === "failed" || reached === "confirming")
+    return { text: text("lost"), action: again };
+  if (reached && reached !== "connected") return { text: text("reconnecting") };
+  const { state, isLocked } = device.value?.cloud ?? {};
+  if (state === "empty") return { text: text("usedUp"), action: again };
+  if (state === "failed") return { text: text("notStarted"), action: again };
+  if (state === "waking") return { text: text("waking") };
+  if (state === "awake" && isLocked)
+    return {
+      text: text("locked"),
+      action: {
+        label: t("environments.deviceTab.syncSettings"),
+        run: accountSync.openSettings,
+      },
+    };
+  // While it sleeps nothing is wrong: it wakes as soon as it is used.
+  return undefined;
 });
 </script>
 
@@ -477,18 +500,18 @@ const interruption = computed(() => {
       role="status"
       data-slot="device-frame-interruption"
       class="absolute inset-x-0 top-2 z-10 mx-auto flex h-10 w-fit max-w-[calc(100%-2rem)] items-center gap-2 rounded-full border bg-popover px-4 text-sm text-popover-foreground shadow-sm"
-      :class="interruption.canRetry && 'pe-1.5'"
+      :class="interruption.action && 'pe-1.5'"
     >
-      <Spinner v-if="!interruption.canRetry" class="size-4 shrink-0" />
+      <Spinner v-if="!interruption.action" class="size-4 shrink-0" />
       <span class="truncate">{{ interruption.text }}</span>
       <Button
-        v-if="interruption.canRetry"
+        v-if="interruption.action"
         variant="secondary"
         size="sm"
         class="shrink-0"
-        @click="tryAgain"
+        @click="interruption.action.run()"
       >
-        {{ t("deviceLinks.retry") }}
+        {{ interruption.action.label }}
       </Button>
     </div>
 
