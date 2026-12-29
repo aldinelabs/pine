@@ -1,9 +1,18 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { nextTick } from "vue";
-import { describe, expect, it, vi } from "vitest";
+import { createPinia, setActivePinia } from "pinia";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
-import { sessionAttachment, type PineAttachment } from "@/shared/attachments";
+import {
+  projectAttachment,
+  sessionAttachment,
+  type PineAttachment,
+} from "@/shared/attachments";
 import ProjectAttachmentList from "../ProjectAttachmentList.vue";
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+});
 
 const imageAttachment: PineAttachment = {
   extension: "png",
@@ -131,6 +140,25 @@ describe("ProjectAttachmentList", () => {
     );
     expect(wrapper.get('[data-slot="attachment-description"]').text()).toBe(
       "Pine",
+    );
+  });
+
+  it("names an attached project, with nothing to open in a sent message", () => {
+    const project = projectAttachment({
+      id: "p2",
+      name: "Library",
+      updatedAt: "2026-12-29T00:00:00.000Z",
+      folders: [],
+    });
+    const wrapper = mountList({ attachments: [project], surface: "message" });
+    expect(wrapper.get('[data-slot="attachment-title"]').text()).toBe(
+      "Library",
+    );
+    expect(wrapper.get('[data-slot="attachment-description"]').text()).toBe(
+      "项目",
+    );
+    expect(wrapper.find('[data-slot="attachment-trigger"]').exists()).toBe(
+      false,
     );
   });
 

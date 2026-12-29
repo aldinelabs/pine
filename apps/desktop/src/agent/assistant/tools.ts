@@ -289,7 +289,7 @@ export function createAssistantToolDefinitions(
       Type.Array(Type.String(), {
         maxItems: ASSISTANT_DISPATCH_ATTACHMENTS_MAX,
         description:
-          "Ids from an <attachments> list in this conversation: those files, folders or sessions go with its first message, so it can open them.",
+          "Ids from an <attachments> list in this conversation: those files, folders, sessions or projects go with its first message, so it can open them.",
       }),
     ),
   });

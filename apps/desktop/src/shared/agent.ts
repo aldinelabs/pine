@@ -515,6 +515,7 @@ export type PineAgentEvent =
 export type PineHostRequest =
   | { kind: "list-projects" }
   | { kind: "teleport"; projectId: string }
+  | { kind: "attached-projects"; projectIds: string[] }
   | { kind: "session"; operation: SessionHostOperation }
   | { kind: "project"; operation: ProjectHostOperation }
   | { kind: "workbench-state" }

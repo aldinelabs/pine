@@ -1,4 +1,5 @@
 import { choicesInWords, parseChoicesMessage } from "./choices";
+import type { PineProject } from "./projects";
 import { parseQuoteMessage } from "./quotes";
 
 export const PICK_ATTACHMENTS_CHANNEL = "attachments:pick" as const;
@@ -109,7 +110,7 @@ export function attachmentImageUrl(path: string): string {
   return `${ATTACHMENT_IMAGE_PROTOCOL}://local/?p=${encodeURIComponent(path)}`;
 }
 
-export type PineAttachmentKind = "directory" | "file" | "session";
+export type PineAttachmentKind = "directory" | "file" | "project" | "session";
 
 /**
  * A conversation attached by reference: the agent reads it with its session
@@ -121,6 +122,17 @@ export interface AttachedSession {
   sessionId: string;
   /** The session's project, for the model and the chip. */
   projectName?: string;
+}
+
+/**
+ * Another project attached by reference: the conversation works in its folders
+ * as well, with the access each has in that project. Main looks the project up
+ * by id for every grant; the folders here only tell the model what was
+ * attached.
+ */
+export interface AttachedProject {
+  projectId: string;
+  folders: { access: "read-only" | "read-write"; path: string }[];
 }
 
 export interface AttachmentSelection {
@@ -155,6 +167,8 @@ export interface PineAttachment {
   source?: AttachmentSource;
   /** Set exactly when `kind` is "session". */
   session?: AttachedSession;
+  /** Set exactly when `kind` is "project". */
+  project?: AttachedProject;
 }
 
 const SESSION_ATTACHMENT_SCHEME = "pine-session://";
@@ -188,10 +202,36 @@ export function sessionAttachment(input: {
   };
 }
 
-export function isSessionAttachment(
+const PROJECT_ATTACHMENT_SCHEME = "pine-project://";
+
+/** The stand-in path that keys a project attachment; never a file. */
+export function projectAttachmentPath(projectId: string): string {
+  return `${PROJECT_ATTACHMENT_SCHEME}${projectId}`;
+}
+
+/** A project as an attachment, named as the user sees it. */
+export function projectAttachment(
+  project: Pick<PineProject, "folders" | "id" | "name" | "updatedAt">,
+): PineAttachment {
+  return {
+    extension: "",
+    kind: "project",
+    modifiedAt: project.updatedAt,
+    name: project.name,
+    path: projectAttachmentPath(project.id),
+    size: 0,
+    project: {
+      projectId: project.id,
+      folders: project.folders.map(({ access, path }) => ({ access, path })),
+    },
+  };
+}
+
+/** Whether an attachment names something in Pine instead of a file on disk. */
+export function isReferenceAttachment(
   attachment: Pick<PineAttachment, "kind">,
 ): boolean {
-  return attachment.kind === "session";
+  return attachment.kind === "session" || attachment.kind === "project";
 }
 
 /** The file and folder paths of attachments: what may grant read access. */
@@ -199,7 +239,7 @@ export function attachmentFilePaths(
   attachments: readonly PineAttachment[],
 ): string[] {
   return attachments
-    .filter((attachment) => !isSessionAttachment(attachment))
+    .filter((attachment) => !isReferenceAttachment(attachment))
     .map((attachment) => attachment.path);
 }
 
@@ -249,12 +289,19 @@ function isAttachment(value: unknown): value is PineAttachment {
     (attachment.kind === undefined ||
       attachment.kind === "directory" ||
       attachment.kind === "file" ||
+      attachment.kind === "project" ||
       attachment.kind === "session") &&
     (attachment.kind === "session"
       ? isAttachedSession(attachment.session) &&
         attachment.path === sessionAttachmentPath(attachment.session) &&
         attachment.selection === undefined
       : attachment.session === undefined) &&
+    (attachment.kind === "project"
+      ? isAttachedProject(attachment.project) &&
+        attachment.path ===
+          projectAttachmentPath(attachment.project.projectId) &&
+        attachment.selection === undefined
+      : attachment.project === undefined) &&
     typeof attachment.modifiedAt === "string" &&
     typeof attachment.name === "string" &&
     typeof attachment.path === "string" &&
@@ -268,14 +315,33 @@ function isAttachment(value: unknown): value is PineAttachment {
   );
 }
 
+function isReferenceId(value: unknown): value is string {
+  return typeof value === "string" && /^[A-Za-z0-9._-]{1,200}$/.test(value);
+}
+
+function isAttachedProject(value: unknown): value is AttachedProject {
+  if (typeof value !== "object" || value === null) return false;
+  const project = value as Record<string, unknown>;
+  return (
+    isReferenceId(project.projectId) &&
+    Array.isArray(project.folders) &&
+    project.folders.every((folder: unknown) => {
+      if (typeof folder !== "object" || folder === null) return false;
+      const { access, path } = folder as Record<string, unknown>;
+      return (
+        (access === "read-only" || access === "read-write") &&
+        typeof path === "string"
+      );
+    })
+  );
+}
+
 function isAttachedSession(value: unknown): value is AttachedSession {
   if (typeof value !== "object" || value === null) return false;
   const session = value as Record<string, unknown>;
-  const id = (field: unknown) =>
-    typeof field === "string" && /^[A-Za-z0-9._-]{1,200}$/.test(field);
   return (
-    id(session.projectId) &&
-    id(session.sessionId) &&
+    isReferenceId(session.projectId) &&
+    isReferenceId(session.sessionId) &&
     (session.projectName === undefined ||
       typeof session.projectName === "string")
   );

@@ -430,7 +430,7 @@ describe("ProjectSessionComposer slash commands", () => {
     expect(values()).toEqual(["model", "effort", "mode", "attach"]);
     await type("/attach");
     await press("Enter");
-    expect(values()).toEqual(["file", "folder", "session"]);
+    expect(values()).toEqual(["file", "folder", "session", "project"]);
     await press("Enter");
     expect(pickAttachments).toHaveBeenCalledOnce();
   });

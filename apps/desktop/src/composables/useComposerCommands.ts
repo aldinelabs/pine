@@ -7,6 +7,7 @@ import {
   DownloadIcon,
   FileIcon,
   FolderIcon,
+  FolderPlusIcon,
   GaugeIcon,
   HistoryIcon,
   LibraryIcon,
@@ -94,6 +95,7 @@ export const ATTACH_OPTION_ICONS = {
   file: FileIcon,
   folder: FolderIcon,
   session: HistoryIcon,
+  project: FolderPlusIcon,
 } as const;
 
 /** The choices of a command that has some. */

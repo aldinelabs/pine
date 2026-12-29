@@ -11,6 +11,7 @@ import {
   pastedTextByteLength,
   parseAttachmentMessage,
   serializeAttachmentMessage,
+  projectAttachment,
   sessionAttachment,
   shouldAttachPastedText,
   type PineAttachment,
@@ -161,6 +162,40 @@ describe("attachment messages", () => {
       const message = serializeAttachmentMessage([forged], "Read.");
       expect(parseAttachmentMessage(message).attachments).toEqual([]);
     }
+  });
+
+  it("round-trips an attached project as a reference, not a path", () => {
+    const project = projectAttachment({
+      id: "p2",
+      name: "Library",
+      updatedAt: "2026-12-29T00:00:00.000Z",
+      folders: [
+        {
+          id: "f",
+          name: "library",
+          access: "read-only",
+          path: "/work/library",
+          isAvailable: true,
+        },
+      ],
+    });
+    const message = serializeAttachmentMessage([attachment, project], "Read.");
+    expect(parseAttachmentMessage(message).attachments).toEqual([
+      attachment,
+      project,
+    ]);
+    expect(attachmentFilePaths([attachment, project])).toEqual([
+      attachment.path,
+    ]);
+    for (const forged of [
+      { ...project, path: "/Users/example/.ssh" },
+      { ...project, project: undefined },
+      { ...attachment, project: project.project },
+    ])
+      expect(
+        parseAttachmentMessage(serializeAttachmentMessage([forged], "Read."))
+          .attachments,
+      ).toEqual([]);
   });
 
   it("leaves malformed or ordinary user text untouched", () => {

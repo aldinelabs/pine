@@ -819,7 +819,7 @@ From top to bottom:
    - Chip ("Creating a skill / an automation / an MCP server
      with Pine"), on a draft started from Manage with Pine; its remove button
      turns the draft into an ordinary conversation.
-   - Attachment list (files, folders, conversations, pasted text and images),
+   - Attachment list (files, folders, conversations, projects, pasted text and images),
      a chip for selected content sent from a preview, and "Quoted passages"
      chips, each with Remove quote. Comment chips sent from a file preview's
      Comments card show the file, the comment's location and the comment. When
@@ -966,13 +966,25 @@ From top to bottom:
      background. With reduced motion turned on in the system, the light stays
      still at the bottom-right corner. It can be turned off with Working glow
      in Appearance settings. The quick composer and side chats don't show it.
-   - Add attachment menu: File, Folder, Conversation. Files can also be
+   - Add attachment menu: File, Folder, Conversation, Project. Files can also be
      dropped or pasted; a session dragged from the sidebar is attached as a
      conversation. An attached conversation shows as a chip with its title
      ("Untitled conversation" when it has none) and its project's name;
      in a sent message, clicking the chip opens that session in a tab. The
      agent reads an attached conversation with its session tools, without
      asking for approval.
+     Project opens "Add a project", a searchable list of the other projects
+     with their folders ("There is no other project to add." when there is
+     none; No Project is not offered). The picked project shows as a chip with
+     its icon and name, marked "Project". Once the message is sent, the agent
+     can work in that project's folders as well as its own for the rest of the
+     conversation, with the access each folder has in that project's settings:
+     read-only folders stay read-only. The conversation stays in its own
+     project, with its own working directory, memory and skills. Changes to
+     the attached project's folders apply from the agent's next step. Deleting
+     the message that attached it, or editing that message and sending it
+     without the project, takes the access away. The
+     Orchestrator hands an attached project to the session it dispatches.
      With a model that hears and sees media natively (GPT-6.3 Astra), the
      agent listens to attached audio (WAV, MP3, M4A, OGG) itself. With an
      OpenAI key the file is uploaded to OpenAI; with the ChatGPT sign-in
@@ -1359,7 +1371,7 @@ differences:
   user's call.
 - The composer is the usual one, with the placeholder "Hand off a task the
   way you'd brief a colleague…". It has the usual attachments ("+") menu
-  (files, folders and sessions), drag and drop and pasted images, but no
+  (files, folders, sessions and projects), drag and drop and pasted images, but no
   folder picker or @ mentions. The Orchestrator does not open attachments: it
   sees each one's name, type and size, and hands them to the session it
   dispatches, which can open them. Files sent from WeChat while plain text

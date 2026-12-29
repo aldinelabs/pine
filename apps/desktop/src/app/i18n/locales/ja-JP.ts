@@ -2567,6 +2567,12 @@ export default {
       addFile: "ファイルを追加",
       addFolder: "フォルダを追加",
       addSession: "会話",
+      addProject: "プロジェクト",
+      projectAttachment: "プロジェクト",
+      attachProjectTitle: "プロジェクトを追加",
+      attachProjectDescription:
+        "エージェントはそのフォルダでも、元のプロジェクトと同じ権限で作業できます。",
+      noOtherProjects: "追加できるプロジェクトはほかにありません。",
       folderAttachment: "フォルダ",
       sessionAttachment: "会話",
       untitledSessionAttachment: "無題の会話",

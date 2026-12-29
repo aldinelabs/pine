@@ -35,6 +35,7 @@ import {
   markWeChatMessage,
 } from "../../shared/assistant";
 import {
+  isReferenceAttachment,
   serializeAttachmentMessage,
   type PineAttachment,
 } from "../../shared/attachments";
@@ -568,7 +569,7 @@ export class AssistantService {
     for (const attachment of attachments) {
       const relative = path.relative(ownRoot, path.resolve(attachment.path));
       const stored =
-        attachment.kind !== "session" &&
+        !isReferenceAttachment(attachment) &&
         attachment.kind !== "directory" &&
         relative !== "" &&
         !relative.startsWith("..") &&

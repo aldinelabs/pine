@@ -186,6 +186,8 @@ interface RuntimeSession {
   approvalMode: PineApprovalMode;
   contextUsage?: PineContextUsage;
   controllerId?: number;
+  /** Folders of the projects attached to it, whose images it may show. */
+  attachedFolders?: readonly string[];
 }
 
 /** A side chat open in a window; it is no session of the project's own. */
@@ -570,6 +572,23 @@ export class ProjectRuntimeRegistry {
       .attachmentsRoot;
   }
 
+  /** Records what the projects attached to a live session share with it. */
+  setAttachedFolders(sessionId: string, folders: readonly string[]): void {
+    const live =
+      this.entryForSession(sessionId)?.runtime.liveSessions.get(sessionId);
+    if (live) live.attachedFolders = folders;
+  }
+
+  /** A project's folders, and those attached to its live sessions. */
+  private sharedFolderPaths(runtime: ProjectRuntime): string[] {
+    return [
+      ...runtime.project.folders.map((folder) => folder.path),
+      ...[...runtime.liveSessions.values()].flatMap(
+        (session) => session.attachedFolders ?? [],
+      ),
+    ];
+  }
+
   /**
    * Whether a filesystem path sits inside a folder the user granted to one
    * of the currently open projects. Used to scope which attachment images
@@ -578,8 +597,8 @@ export class ProjectRuntimeRegistry {
   isInsideGrantedFolder(candidatePath: string): boolean {
     const resolvedPath = path.resolve(candidatePath);
     for (const runtime of this.allRuntimes()) {
-      for (const folder of runtime.project.folders) {
-        if (pathContains(folder.path, resolvedPath)) return true;
+      for (const folder of this.sharedFolderPaths(runtime)) {
+        if (pathContains(folder, resolvedPath)) return true;
       }
     }
     return false;
@@ -590,8 +609,8 @@ export class ProjectRuntimeRegistry {
     candidatePath: string,
   ): Promise<boolean> {
     for (const runtime of this.allRuntimes())
-      for (const folder of runtime.project.folders) {
-        const root = await realpath(folder.path).catch(() => null);
+      for (const folder of this.sharedFolderPaths(runtime)) {
+        const root = await realpath(folder).catch(() => null);
         if (root && pathContains(root, candidatePath)) return true;
       }
     return false;

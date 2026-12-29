@@ -4,7 +4,7 @@ import { createShellReviewEnvironment } from "../shell-review-environment";
 describe("createShellReviewEnvironment", () => {
   const options = {
     cwd: "/work/app",
-    projectRoots: ["/work/app", "/work/lib"],
+    projectRoots: () => ["/work/app", "/work/lib"],
     temporaryDirectory: "/work/tmp",
     loginPath: "/usr/bin:/bin",
     extraEnv: { AUTOMATION_SECRET: "s3cr3t" },

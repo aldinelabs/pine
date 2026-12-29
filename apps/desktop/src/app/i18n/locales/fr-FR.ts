@@ -2598,6 +2598,12 @@ export default {
       addFile: "Ajouter un fichier",
       addFolder: "Ajouter un dossier",
       addSession: "Conversation",
+      addProject: "Projet",
+      projectAttachment: "Projet",
+      attachProjectTitle: "Ajouter un projet",
+      attachProjectDescription:
+        "L’agent peut aussi travailler dans ses dossiers, avec le même accès que dans ce projet.",
+      noOtherProjects: "Aucun autre projet à ajouter.",
       folderAttachment: "Dossier",
       sessionAttachment: "Conversation",
       untitledSessionAttachment: "Conversation sans titre",

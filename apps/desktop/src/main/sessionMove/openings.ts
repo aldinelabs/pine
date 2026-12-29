@@ -12,7 +12,7 @@ import {
 import path from "node:path";
 import { z } from "zod";
 import {
-  isSessionAttachment,
+  isReferenceAttachment,
   type PineAttachment,
 } from "../../shared/attachments";
 import {
@@ -112,7 +112,7 @@ export async function sendDraft(
         });
         continue;
       }
-      const stats = isSessionAttachment(attachment)
+      const stats = isReferenceAttachment(attachment)
         ? undefined
         : await stat(file).catch(() => undefined);
       if (!stats?.isFile() || stats.size > MOST_ATTACHMENT_BYTES) {

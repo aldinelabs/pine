@@ -2535,6 +2535,12 @@ export default {
       addFile: "파일 추가",
       addFolder: "폴더 추가",
       addSession: "대화",
+      addProject: "프로젝트",
+      projectAttachment: "프로젝트",
+      attachProjectTitle: "프로젝트 추가",
+      attachProjectDescription:
+        "에이전트가 그 폴더에서도 해당 프로젝트와 같은 권한으로 작업할 수 있습니다.",
+      noOtherProjects: "추가할 수 있는 다른 프로젝트가 없습니다.",
       folderAttachment: "폴더",
       sessionAttachment: "대화",
       untitledSessionAttachment: "제목 없는 대화",

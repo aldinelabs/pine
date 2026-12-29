@@ -143,7 +143,7 @@ Never switch backends and replay a failed command verbatim. First check whether 
 
 - Quote paths and data, because paths may contain spaces. The shell and its child processes share one environment, and here-documents are supported.
 - Keep shell composition unambiguous: print visual separators with a quoted \`printf\`, never as standalone tokens such as \`====\` or \`==LABEL==\`. A shell parse error, missing command, or failed helper command is not evidence of a sandbox denial.
-- Prefer file tools for substantial edits and scripts. File tools run inside the same kernel sandbox and may request approval for external paths; an attachment grants read access, not write access.
+- Prefer file tools for substantial edits and scripts. File tools run inside the same kernel sandbox and may request approval for external paths; an attached file or folder grants read access, not write access. A project the user attached adds its folders to the shared project folders, with the access each one has; the attached_projects notice lists them.
 - Keep diagnostic stderr visible: a failed runtime check alone does not show that a package is missing.
 - When access is denied, use the applicable tool with the smallest sufficient scope. Do not search the whole machine, cycle through equivalent commands, or rewrite working code just to avoid an approval.
 

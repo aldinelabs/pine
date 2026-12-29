@@ -2610,6 +2610,12 @@ export default {
       addFile: "Datei hinzufügen",
       addFolder: "Ordner hinzufügen",
       addSession: "Unterhaltung",
+      addProject: "Projekt",
+      projectAttachment: "Projekt",
+      attachProjectTitle: "Projekt hinzufügen",
+      attachProjectDescription:
+        "Der Agent kann auch in dessen Ordnern arbeiten, mit demselben Zugriff wie in jenem Projekt.",
+      noOtherProjects: "Es gibt kein weiteres Projekt zum Hinzufügen.",
       folderAttachment: "Ordner",
       sessionAttachment: "Unterhaltung",
       untitledSessionAttachment: "Unbenannte Unterhaltung",

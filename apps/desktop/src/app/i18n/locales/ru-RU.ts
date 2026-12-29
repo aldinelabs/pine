@@ -2566,6 +2566,12 @@ export default {
       addFile: "Добавить файл",
       addFolder: "Добавить папку",
       addSession: "Разговор",
+      addProject: "Проект",
+      projectAttachment: "Проект",
+      attachProjectTitle: "Добавить проект",
+      attachProjectDescription:
+        "Агент сможет работать и в его папках с тем же доступом, что и в том проекте.",
+      noOtherProjects: "Других проектов для добавления нет.",
       folderAttachment: "Папка",
       sessionAttachment: "Разговор",
       untitledSessionAttachment: "Разговор без названия",
