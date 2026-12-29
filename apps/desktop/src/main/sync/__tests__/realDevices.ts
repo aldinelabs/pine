@@ -49,6 +49,8 @@ export async function device(name: string) {
   const repository = new ProjectRepository(path.join(directory, "projects"));
   const source = new FakeSource();
   const own = { id: name, name };
+  /** The requests that the passkey page was opened with. */
+  const pages: (string | undefined)[] = [];
   const make = async () => {
     const sync = new AccountSync({
       parts: joinSyncParts(world.connect(), {
@@ -63,6 +65,10 @@ export async function device(name: string) {
       source,
       watchSettings: () => () => undefined,
       watchFolders: () => () => undefined,
+      openPasskeyPage: (request) => {
+        pages.push(request);
+        return Promise.resolve();
+      },
       projects: {
         list: () => repository.list(),
         get: (id) => repository.get(id),
@@ -79,7 +85,7 @@ export async function device(name: string) {
     await sync.start();
     return sync;
   };
-  return { directory, make, repository, source, sync: await make() };
+  return { directory, make, pages, repository, source, sync: await make() };
 }
 
 export type Device = Awaited<ReturnType<typeof device>>;

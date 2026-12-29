@@ -6,6 +6,11 @@ import {
   ACCOUNT_SYNC_CHANGED_CHANNEL,
   SYNCED_SETTINGS_APPLIED_CHANNEL,
 } from "../../shared/accountSyncApi";
+import {
+  ALDINE_ACCOUNT_SERVICES,
+  aldineAccountConfig,
+  syncPasskeyPage,
+} from "../aldineAccountServices";
 import type { PineCore } from "../core/pineCore";
 import type { RemoteControlStore } from "../remote/rcStore";
 import { AccountSync } from "./accountSync";
@@ -93,6 +98,17 @@ export async function createPineSync(
       };
     },
     watchFolders,
+    // Nobody sits at the machine in the cloud, so there the browser opens it.
+    openPasskeyPage: (request) =>
+      core.account
+        ? core.account.openSyncPasskeyPage(request)
+        : Promise.resolve(
+            syncPasskeyPage(
+              (aldineAccountConfig(process.env) ?? ALDINE_ACCOUNT_SERVICES)
+                .issuer,
+              request,
+            ),
+          ),
     projects: {
       list: () => repository.list(),
       get: (id) => repository.get(id),

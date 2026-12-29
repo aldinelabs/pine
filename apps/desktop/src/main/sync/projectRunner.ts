@@ -144,7 +144,8 @@ export class ProjectRunner {
 
   /** Waits for the first round since Pine started, however it ends. */
   async tried(): Promise<void> {
-    if (!this.hasTried) await (this.round ?? this.run(true));
+    while (!this.hasTried && !this.isClosed)
+      await (this.round ?? this.run(true));
   }
 
   get isRunning(): boolean {
@@ -165,6 +166,8 @@ export class ProjectRunner {
     this.dueAt = Infinity;
     this.round ??= this.attempt(isForced).finally(() => {
       this.round = undefined;
+      // Not when it only waited for the agent to rest.
+      this.hasTried ||= this.waitingSince === undefined;
       const next = this.nextDelay;
       const isAskedAgain = this.isAskedAgain;
       this.isAskedAgain = false;
@@ -188,7 +191,6 @@ export class ProjectRunner {
       }
     }
     this.waitingSince = undefined;
-    this.hasTried = true;
     for (const folder of this.options.folders)
       if (!(await exists(folder.path))) {
         this.nextDelay = 60_000;

@@ -35,6 +35,7 @@ export const UNLOCK_SYNC_CHANNEL = "account-sync:unlock" as const;
 export const REQUEST_SYNC_UNLOCK_CHANNEL =
   "account-sync:request-unlock" as const;
 export const ANSWER_SYNC_UNLOCK_CHANNEL = "account-sync:answer-unlock" as const;
+export const OPEN_SYNC_PASSKEY_CHANNEL = "account-sync:open-passkey" as const;
 export const REMOVE_SYNC_LOCK_CHANNEL = "account-sync:remove-lock" as const;
 export const REMOVE_SYNC_DEVICE_CHANNEL = "account-sync:remove-device" as const;
 export const TRUST_SYNC_KEY_CHANNEL = "account-sync:trust-key" as const;
@@ -162,6 +163,8 @@ export type UnlockRequestView = Pick<
   "id" | "name" | "createdAt"
 >;
 
+export type SyncPasskeyPurpose = "add" | "unlock";
+
 export interface RemoveSyncDeviceRequest {
   lockId: string;
   typed: string;
@@ -229,6 +232,14 @@ export interface AccountSyncApi {
     id: string;
     code: string | null;
   }): Promise<SyncResult>;
+  /**
+   * Opens Aldine Account's passkey page in the browser. To unlock, this device
+   * asks as in `requestUnlock`, and the page takes its code.
+   */
+  /** With `url`, the page is for this browser to open. */
+  openPasskeyPage(
+    purpose: SyncPasskeyPurpose,
+  ): Promise<SyncResult<{ url?: string }>>;
   removeLock(id: string): Promise<SyncResult>;
   /**
    * Shuts a device out with a new key and recovery code. `typed` must be the

@@ -113,3 +113,25 @@ it("goes on with a sign-in from before Octavo moved, and leaves it readable ther
     refreshToken: "refresh-2",
   });
 });
+
+it("opens the passkey page of the account, with nothing but the request", async () => {
+  const config = aldineAccountConfig({});
+  if (!config) throw new Error("Pine has no services.");
+  const openExternal = vi.fn(() => Promise.resolve());
+  const account = new AldineAccount({
+    config,
+    directory,
+    storage,
+    fetch,
+    version: "0.0.0",
+    openExternal,
+    onStatus: () => undefined,
+    onSignedInChange: () => Promise.resolve(),
+  });
+  await account.openSyncPasskeyPage();
+  await account.openSyncPasskeyPage("a&b");
+  expect(openExternal.mock.calls).toEqual([
+    [`${ISSUER}/sync/passkey`],
+    [`${ISSUER}/sync/passkey?request=a%26b`],
+  ]);
+});

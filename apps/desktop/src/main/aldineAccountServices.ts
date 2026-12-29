@@ -11,6 +11,13 @@ export const ALDINE_ACCOUNT_SERVICES: TesseraConfig = {
   octavoResource: "https://octavo.aldine.cn",
 };
 
+/** Where a passkey is added to private mode, or answers `request`. */
+export function syncPasskeyPage(issuer: string, request?: string): string {
+  const url = new URL("/sync/passkey", issuer);
+  if (request) url.searchParams.set("request", request);
+  return url.href;
+}
+
 /**
  * A developer names local services with PINE_ACCOUNT_ISSUER and
  * PINE_OCTAVO_URL. Naming either replaces both, because an account service

@@ -851,6 +851,13 @@ export default {
       waitingTitle: "在另一台设备上输入这个代码",
       waitingDescription:
         "在已解锁的设备上打开“设置 › 同步”，那里会出现这台设备的请求。请求 15 分钟内有效。",
+      passkeyAdd: "添加通行密钥",
+      passkeyAddDescription:
+        "通行密钥也能解锁新设备。Pine 会在浏览器里打开一个页面，请把页面上的代码输入到这里出现的请求中。",
+      passkeyUnlock: "用通行密钥解锁",
+      passkeyWaitingTitle: "在浏览器里输入这个代码",
+      passkeyWaitingDescription:
+        "刚打开的页面需要这个代码和你的通行密钥。也可以在已解锁的设备上，到“设置 › 同步”中输入它。代码 15 分钟内有效。",
       refused: "另一台设备拒绝了请求。",
       requestTitle: "“{name}”请求解锁",
       requestDescription:

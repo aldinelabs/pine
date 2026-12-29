@@ -918,6 +918,13 @@ export default {
       waitingTitle: "Enter this code on another device",
       waitingDescription:
         "Open Settings › Sync on an unlocked device; this device's request appears there. It is valid for 15 minutes.",
+      passkeyAdd: "Add passkey",
+      passkeyAddDescription:
+        "A passkey can unlock a new device too. Pine opens a page in your browser; enter the code it shows here, under its request.",
+      passkeyUnlock: "Unlock with a passkey",
+      passkeyWaitingTitle: "Enter this code in your browser",
+      passkeyWaitingDescription:
+        "The page that opened asks for this code and your passkey. You can also enter it on an unlocked device, under Settings › Sync. It is valid for 15 minutes.",
       refused: "The other device refused the request.",
       requestTitle: '"{name}" asks to be unlocked',
       requestDescription:

@@ -43,7 +43,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useSyncFormat } from "@/composables/useSyncFormat";
 import { useSyncRequest } from "@/composables/useSyncRequest";
 import { isWebClient } from "@/lib/clientRuntime";
-import type { SyncLockView, SyncPrivacy } from "@/shared/accountSyncApi";
+import type {
+  SyncLockView,
+  SyncPasskeyPurpose,
+  SyncPrivacy,
+} from "@/shared/accountSyncApi";
 import { useAccountSyncStore } from "@/stores/accountSync";
 import PrivateModeDialog from "./PrivateModeDialog.vue";
 
@@ -70,8 +74,14 @@ const LOCK_ICONS = {
 };
 const REQUESTS_MS = 5_000;
 
+/** The browser waits for the code now, not another device. */
+const isPasskeyPageOpen = ref(false);
+
 const isPrivate = computed(() => sync.status?.keyMode === "private");
 const isLocked = computed(() => sync.status?.isLocked === true);
+const hasPasskeys = computed(
+  () => privacy.value?.locks.some(({ kind }) => kind === "passkey") ?? false,
+);
 const lockName = (lock: SyncLockView) =>
   lock.kind === "recovery" ? t("preferences.sync.recoveryCode") : lock.name;
 
@@ -93,7 +103,15 @@ async function unlock(): Promise<void> {
 }
 
 async function askDevice(): Promise<void> {
+  isPasskeyPageOpen.value = false;
   await run((api) => api.requestUnlock());
+  await load();
+}
+
+async function openPasskeyPage(purpose: SyncPasskeyPurpose): Promise<void> {
+  const page = await run((api) => api.openPasskeyPage(purpose));
+  if (page?.url) window.open(page.url, "_blank", "noopener");
+  isPasskeyPageOpen.value = page !== undefined;
   await load();
 }
 
@@ -202,17 +220,43 @@ async function remove(): Promise<void> {
         data-testid="sync-waiting"
       >
         <ItemContent>
-          <ItemTitle>{{ t("preferences.sync.waitingTitle") }}</ItemTitle>
+          <ItemTitle>
+            {{
+              isPasskeyPageOpen
+                ? t("preferences.sync.passkeyWaitingTitle")
+                : t("preferences.sync.waitingTitle")
+            }}
+          </ItemTitle>
           <p class="py-1 font-mono text-2xl tracking-widest select-all">
             {{ privacy.waiting.code }}
           </p>
           <ItemDescription class="line-clamp-none">
-            {{ t("preferences.sync.waitingDescription") }}
+            {{
+              isPasskeyPageOpen
+                ? t("preferences.sync.passkeyWaitingDescription")
+                : t("preferences.sync.waitingDescription")
+            }}
           </ItemDescription>
         </ItemContent>
       </Item>
-      <div v-else class="flex flex-wrap items-center gap-3">
+      <div
+        v-if="hasPasskeys || !privacy?.waiting?.code"
+        class="flex flex-wrap items-center gap-3"
+      >
         <Button
+          v-if="hasPasskeys"
+          type="button"
+          variant="outline"
+          size="sm"
+          data-testid="sync-unlock-passkey"
+          :disabled="isBusy"
+          @click="openPasskeyPage('unlock')"
+        >
+          <FingerprintIcon data-icon="inline-start" />
+          {{ t("preferences.sync.passkeyUnlock") }}
+        </Button>
+        <Button
+          v-if="!privacy?.waiting?.code"
           type="button"
           variant="outline"
           size="sm"
@@ -331,6 +375,23 @@ async function remove(): Promise<void> {
         <template v-else>
           <Skeleton v-for="row in 2" :key="row" class="h-14 w-full" />
         </template>
+      </Field>
+      <Field orientation="horizontal">
+        <FieldDescription class="min-w-0 flex-1">
+          {{ t("preferences.sync.passkeyAddDescription") }}
+        </FieldDescription>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          class="shrink-0"
+          data-testid="sync-add-passkey"
+          :disabled="isBusy"
+          @click="openPasskeyPage('add')"
+        >
+          <FingerprintIcon data-icon="inline-start" />
+          {{ t("preferences.sync.passkeyAdd") }}
+        </Button>
       </Field>
     </template>
   </FieldGroup>

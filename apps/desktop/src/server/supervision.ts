@@ -1,5 +1,6 @@
 import path from "node:path";
 import type { DeviceConversation } from "../shared/deviceConversations";
+import { PINE_CLOUD_ID, PINE_CLOUD_NAME } from "../shared/pineCloud";
 import type {
   PineActivity,
   PineCloudMachine,
@@ -35,9 +36,6 @@ export interface SupervisorChannel {
 
 const TOKEN_TIMEOUT_MS = 20_000;
 const ACTIVITY_INTERVAL_MS = 1_000;
-/** The account's machine in the cloud, wherever a device is named. */
-const CLOUD_DEVICE_ID = "pine-cloud";
-const CLOUD_DEVICE_NAME = "Pine Cloud";
 
 /** The channel to the program that started Pine, when it asked for one. */
 export function supervisorChannel(
@@ -108,8 +106,8 @@ export class Supervision {
     const accountId = env.PINE_SUPERVISED_ACCOUNT;
     if (!syncUrl || !accountId) return undefined;
     return {
-      deviceId: CLOUD_DEVICE_ID,
-      name: CLOUD_DEVICE_NAME,
+      deviceId: PINE_CLOUD_ID,
+      name: PINE_CLOUD_NAME,
       accountId,
       syncUrl,
       projectsDirectory: path.join(homeDirectory, "projects"),

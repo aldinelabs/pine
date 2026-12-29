@@ -31,6 +31,7 @@ import {
   type SetSettingsSyncRequest,
   type SetSettingsSyncResult,
   type StartWorkspaceSyncRequest,
+  type SyncPasskeyPurpose,
   type SyncPrivacy,
   type SyncProblem,
   type SyncRequestProblem,
@@ -116,6 +117,9 @@ export interface AccountSyncOptions {
   /** Reports that a setting may have changed here. */
   watchSettings(onChange: () => void): () => void;
   watchFolders(paths: readonly string[], onChange: () => void): () => void;
+  /** Opens the account's passkey page, to answer `request` or to add one. */
+  /** Gives the address instead where the person's browser has to open it. */
+  openPasskeyPage(request?: string): Promise<string | void>;
   projects: AccountSyncProjects;
   onChanged(status: AccountSyncStatus): void;
   onSettingsApplied(ids: string[]): void;
@@ -1805,9 +1809,37 @@ export class AccountSync {
 
   requestUnlock(): Promise<SyncResult> {
     return this.answer(async () => {
-      this.isRefused = false;
-      this.waitingUnlock = await this.options.parts.keys.requestUnlock();
-      this.pollUnlock();
+      await this.askToUnlock();
+      return {};
+    });
+  }
+
+  private async askToUnlock(): Promise<{ id: string }> {
+    this.isRefused = false;
+    const waiting = await this.options.parts.keys.requestUnlock();
+    this.waitingUnlock = waiting;
+    this.pollUnlock();
+    return waiting;
+  }
+
+  /**
+   * Passkeys belong to the account's website, so a page there does the rest.
+   * It is a device that unlocks this one, or asks this one to be unlocked.
+   */
+  openPasskeyPage(
+    purpose: SyncPasskeyPurpose,
+  ): Promise<SyncResult<{ url?: string }>> {
+    return this.answer(async () => {
+      if (this.key?.state.mode !== "private")
+        throw new SyncProblemError("failed");
+      if (purpose === "add") {
+        await this.cipher();
+        await this.options.openPasskeyPage();
+      } else if (!this.key.cipher) {
+        const { id } = this.waitingUnlock ?? (await this.askToUnlock());
+        const url = await this.options.openPasskeyPage(id);
+        if (url) return { url };
+      }
       return {};
     });
   }

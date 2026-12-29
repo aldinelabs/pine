@@ -92,6 +92,7 @@ class Device {
       source: new FakeSource(),
       watchSettings: () => () => undefined,
       watchFolders: () => () => undefined,
+      openPasskeyPage: () => Promise.resolve(),
       projects: {
         list: () => repository.list(),
         get: (id) => repository.get(id),

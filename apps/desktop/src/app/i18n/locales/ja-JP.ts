@@ -939,6 +939,13 @@ export default {
       waitingTitle: "別のデバイスでこのコードを入力",
       waitingDescription:
         "ロック解除済みのデバイスで「設定 › 同期」を開くと、このデバイスのリクエストが表示されます。有効期限は 15 分です。",
+      passkeyAdd: "パスキーを追加",
+      passkeyAddDescription:
+        "パスキーでも新しいデバイスのロックを解除できます。ブラウザでページが開くので、表示されたコードをここに現れるリクエストに入力してください。",
+      passkeyUnlock: "パスキーでロック解除",
+      passkeyWaitingTitle: "ブラウザでこのコードを入力",
+      passkeyWaitingDescription:
+        "開いたページで、このコードとパスキーが必要です。ロック解除済みのデバイスの「設定 › 同期」でも入力できます。有効期限は 15 分です。",
       refused: "別のデバイスがリクエストを拒否しました。",
       requestTitle: "「{name}」がロック解除を求めています",
       requestDescription:

@@ -913,6 +913,13 @@ export default {
       waitingTitle: "다른 기기에서 이 코드를 입력하세요",
       waitingDescription:
         "잠금 해제된 기기에서 ‘설정 › 동기화’를 열면 이 기기의 요청이 나타납니다. 요청은 15분 동안 유효합니다.",
+      passkeyAdd: "패스키 추가",
+      passkeyAddDescription:
+        "패스키로도 새 기기의 잠금을 해제할 수 있습니다. 브라우저에서 페이지가 열리면 표시된 코드를 여기에 나타나는 요청에 입력하세요.",
+      passkeyUnlock: "패스키로 잠금 해제",
+      passkeyWaitingTitle: "브라우저에서 이 코드를 입력하세요",
+      passkeyWaitingDescription:
+        "열린 페이지에서 이 코드와 패스키가 필요합니다. 잠금 해제된 기기의 ‘설정 › 동기화’에서도 입력할 수 있습니다. 코드는 15분 동안 유효합니다.",
       refused: "다른 기기가 요청을 거부했습니다.",
       requestTitle: "“{name}”이(가) 잠금 해제를 요청합니다",
       requestDescription:

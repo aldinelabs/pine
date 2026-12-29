@@ -15,6 +15,7 @@ import {
   type StoredAccount,
   type TesseraConfig,
 } from "@pine/tessera-client";
+import { syncPasskeyPage } from "./aldineAccountServices";
 import { z } from "zod";
 import type {
   AldineAccountCreditPacks,
@@ -338,6 +339,10 @@ export class AldineAccount {
         ? this.octavo.portalUrl()
         : `${this.options.config.issuer}/account`,
     );
+  }
+
+  async openSyncPasskeyPage(request?: string): Promise<void> {
+    await this.options.openExternal(syncPasskeyPage(this.issuer, request));
   }
 
   checkout(plan: string): Promise<AldineAccountResult> {

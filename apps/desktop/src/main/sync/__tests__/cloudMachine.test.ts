@@ -72,6 +72,8 @@ async function device(name: string) {
       source,
       watchSettings: () => () => undefined,
       watchFolders: () => () => undefined,
+      openPasskeyPage: (request) =>
+        Promise.resolve(isCloud ? `https://account/${request}` : undefined),
       projects: {
         list: () => repository.list(),
         get: (id) => repository.get(id),
@@ -308,6 +310,18 @@ describe("the account's machine in the cloud", () => {
     expect(await readFile(path.join(folder, "made.md"), "utf8")).toBe(
       "made there\n",
     );
+  });
+
+  it("gives the browser the passkey page to unlock with", async () => {
+    const mac = await device("mac");
+    await upload(mac);
+    const code = await mac.sync.newRecoveryCode();
+    expect(await mac.sync.makePrivate(code)).toEqual(ok);
+    const cloud = await device("pine-cloud");
+    expect(cloud.sync.status().isLocked).toBe(true);
+    const page = await cloud.sync.openPasskeyPage("unlock");
+    const { waiting } = await cloud.sync.privacy();
+    expect(page).toEqual({ ok: true, url: `https://account/${waiting?.id}` });
   });
 
   it("waits for nobody to unlock what can be read already", async () => {
