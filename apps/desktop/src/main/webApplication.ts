@@ -16,7 +16,11 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { z } from "zod";
 import { CONVERSATIONS_PATH, type ConversationFeed } from "./conversationFeed";
-import { LocalWebServer, type WebAccess } from "./localWebServer";
+import {
+  LocalWebServer,
+  type LocalWebServerOptions,
+  type WebAccess,
+} from "./localWebServer";
 import { WebSessionState } from "./webSessionState";
 import type { PineRequestContext, PineRequestRouter } from "./requestRouter";
 import type { ProjectRuntimeRegistry } from "./projectRuntime";
@@ -55,6 +59,14 @@ interface WebApplicationOptions {
   respondWorkbench(request: unknown): void;
   persistSettings(settings: WebServerSettings): Promise<void>;
   releaseSubscriptions(): void;
+  askedBy?: LocalWebServerOptions["askedBy"];
+  /** Resolves once a message may be about the files of the project. */
+  filesReady?: (projectId: string) => Promise<void>;
+  /**
+   * There is no computer to sign in or unlock at, so the browser does what
+   * otherwise only the computer itself may.
+   */
+  isCloud?: boolean;
 }
 
 /** Only raster images render inline; everything else downloads. */
@@ -107,6 +119,8 @@ export class WebApplication {
       respondWorkbench: (request) => options.respondWorkbench(request),
       exportSession: (projectId, sessionId) =>
         options.runtimes.exportSession(WEB_CLIENT_ID, projectId, sessionId),
+      ...(options.filesReady ? { filesReady: options.filesReady } : {}),
+      isCloud: options.isCloud === true,
     });
     this.server = new LocalWebServer({
       access: options.access,
@@ -120,6 +134,7 @@ export class WebApplication {
         serveWebAsset(request, options.rendererRoot, options.devUrl),
       resource: (request) => this.resource(request),
       upload: (projectId, name, bytes) => this.upload(projectId, name, bytes),
+      ...(options.askedBy ? { askedBy: options.askedBy } : {}),
     });
   }
 

@@ -112,7 +112,29 @@ export default {
         "資料夾可能被移走、改名，或者所在的磁碟沒有連接。接回來後會自動繼續；雲端的檔案不受影響。",
       failed: "Pine 會自動重試，你的檔案沒有受影響。",
     },
+    cloud: {
+      projects: "你同步的每個專案都能在這裡開啟，第一次開啟時會下載檔案。",
+      here: "已下載",
+      download: "下載",
+      notHere: "還沒有下載",
+      openTitle: "開啟「{name}」並下載檔案",
+      unlockNotice: "解鎖之後，執行 Pine 雲端的服務能讀到你的專案和設定。",
+      privateOn:
+        "私密模式已開啟，這台機器已經解鎖，所以執行 Pine 雲端的服務能讀到你的專案和設定。私密模式請在你自己的裝置上管理。",
+      privateOff: "私密模式可以在你自己的裝置上開啟。",
+      downloading: "正在下載專案的檔案。",
+      downloadingAmount: "正在下載專案的檔案：{done} / {total}。",
+      checking: "正在取得專案的最新檔案。",
+      startsAfter: "檔案到齊後，你的訊息就會開始處理。",
+      messageProblem: {
+        asleep: "訊息開始處理之前，Pine 雲端睡著了。請重新傳送。",
+        locked:
+          "Pine 雲端還沒有解鎖。請在「設定 › 同步」裡解鎖，然後重新傳送。",
+        files: "專案的檔案沒有下載成功。重新傳送訊息會再試一次。",
+      },
+    },
     requestProblem: {
+      "no-key": "帳戶還沒有加密金鑰。請先在你自己的一台裝置上開啟同步。",
       "key-untrusted": "請先在「設定 › 同步」裡確認帳戶的金鑰。",
       unfinished: "雲端的內容還在重新加密，請等它完成後再試。",
       "signed-out": "請先登入 Aldine 帳戶。",

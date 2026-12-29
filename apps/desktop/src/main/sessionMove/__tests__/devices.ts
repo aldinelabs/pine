@@ -41,6 +41,8 @@ export class TestDevice {
   canSync = true;
   canSyncAtAll = true;
   isKeyUntrusted = false;
+  /** Its files are still being downloaded. */
+  isArriving = false;
   /** Why a round of file sync does not finish. */
   syncProblem?: string;
   /** Nobody let other devices in here, so none of them can call it. */
@@ -110,6 +112,7 @@ export class TestDevice {
       attachmentsRoot: () => this.dataPaths.attachmentsRoot,
       projectOf: (id) => this.moves.projectOf(id),
       workspace: () => this.workspace(),
+      isArriving: () => this.isArriving,
     });
   }
 

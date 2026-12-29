@@ -127,6 +127,7 @@ export class SessionMoves {
   private interval: ReturnType<typeof setInterval> | undefined;
   private stopListening: (() => void) | undefined;
   private isStopped = false;
+  private receiving = 0;
 
   constructor(
     private readonly host: SessionMoveHost,
@@ -716,6 +717,27 @@ export class SessionMoves {
     return undefined;
   }
 
+  /** Whether a conversation of this workspace could go on here. */
+  async hasWorkspace(workspaceId: string): Promise<boolean> {
+    return (
+      (await this.projectOf(workspaceId)) !== undefined ||
+      ((await this.ports?.hasWorkspace?.(workspaceId)) ?? false)
+    );
+  }
+
+  /** Like `projectOf`, but makes the project where Pine does so by itself. */
+  async useWorkspace(workspaceId: string): Promise<string | undefined> {
+    return (
+      (await this.projectOf(workspaceId)) ??
+      (await this.ports?.openWorkspace?.(workspaceId))
+    );
+  }
+
+  /** Whether a conversation is being sent or received right now. */
+  get isBusy(): boolean {
+    return this.active.size > 0 || this.receiving > 0;
+  }
+
   /** A conversation cannot be deleted while it is on its way. */
   assertDeletable(sessionId: string): void {
     for (const { records } of this.projects.values())
@@ -751,7 +773,11 @@ export class SessionMoves {
           continue;
         void this.check(id);
       }
+      for (const id of (await this.ports?.openArrivals?.(workspaceId)) ?? [])
+        void this.check(id);
     } catch (error) {
+      // The next look, or the next change, finds what this one missed.
+      if (error instanceof SyncError) return;
       console.error("Looking for moved conversations failed.", error);
     }
   }
@@ -918,6 +944,20 @@ export class SessionMoves {
 
   /** Brings a conversation here that is on its way to this device. */
   private async receive(
+    projectId: string,
+    state: ProjectMoves,
+    mover: SessionMover,
+    sessionId: string,
+  ): Promise<void> {
+    this.receiving += 1;
+    try {
+      await this.receiveNow(projectId, state, mover, sessionId);
+    } finally {
+      this.receiving -= 1;
+    }
+  }
+
+  private async receiveNow(
     projectId: string,
     state: ProjectMoves,
     mover: SessionMover,

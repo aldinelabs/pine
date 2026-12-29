@@ -75,6 +75,7 @@ export class ProjectRunner {
   private waitingSince: number | undefined;
   private failures = 0;
   private hasClosed = false;
+  private hasTried = false;
   private stopWatching: () => void;
 
   constructor(readonly options: ProjectRunnerOptions) {
@@ -132,10 +133,22 @@ export class ProjectRunner {
     this.timer.unref?.();
   }
 
-  /** Runs a round now, after the one under way. */
-  async runNow(): Promise<void> {
+  /**
+   * Runs a round now, after the one under way. `isForced` does not wait for
+   * the agent to rest.
+   */
+  async runNow(isForced = false): Promise<void> {
     await this.round;
-    await this.run();
+    await this.run(isForced);
+  }
+
+  /** Waits for the first round since Pine started, however it ends. */
+  async tried(): Promise<void> {
+    if (!this.hasTried) await (this.round ?? this.run(true));
+  }
+
+  get isRunning(): boolean {
+    return this.round !== undefined;
   }
 
   /** What a round finds. Why it stopped for good outlasts one under way. */
@@ -145,12 +158,12 @@ export class ProjectRunner {
     this.options.onStatus();
   }
 
-  private run(): Promise<void> {
+  private run(isForced = false): Promise<void> {
     if (this.isClosed) return Promise.resolve();
     clearTimeout(this.timer);
     this.timer = undefined;
     this.dueAt = Infinity;
-    this.round ??= this.attempt().finally(() => {
+    this.round ??= this.attempt(isForced).finally(() => {
       this.round = undefined;
       const next = this.nextDelay;
       const isAskedAgain = this.isAskedAgain;
@@ -162,11 +175,11 @@ export class ProjectRunner {
 
   private nextDelay = ROUTINE_MS;
 
-  private async attempt(): Promise<void> {
+  private async attempt(isForced: boolean): Promise<void> {
     const now = this.now();
     this.nextDelay = ROUTINE_MS;
     const mayBeWriting = !CAN_WATCH_TREES || now - this.changedAt < QUIET_MS;
-    if (mayBeWriting && this.options.isBusy()) {
+    if (!isForced && mayBeWriting && this.options.isBusy()) {
       this.waitingSince ??= now;
       if (now - this.waitingSince < MOST_WAIT_MS) {
         this.nextDelay = BUSY_RETRY_MS;
@@ -175,6 +188,7 @@ export class ProjectRunner {
       }
     }
     this.waitingSince = undefined;
+    this.hasTried = true;
     for (const folder of this.options.folders)
       if (!(await exists(folder.path))) {
         this.nextDelay = 60_000;

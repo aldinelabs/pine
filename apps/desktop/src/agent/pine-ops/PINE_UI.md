@@ -269,6 +269,11 @@ Session list, one collapsible group per project, below Pinned:
   sub-sessions under their parent, and Show more; pointing at one names its
   project and device. They have no right-click menu. Clicking one opens it in
   a tab (see Conversations on other devices).
+- Projects not downloaded yet (only in Pine Cloud): below the projects, each
+  synced project of the account that Pine Cloud has not used so far, in grey
+  with a cloud download icon. Clicking one opens a new session in it and
+  downloads its files; no folder is asked for. "Send to {name}" in a new
+  session lists them too, with "Not downloaded yet".
 
 Footer: a line on top, above the account, while an update of Pine downloads or
 is ready; it opens the update dialog. It shows "Downloading update" with a
@@ -643,7 +648,10 @@ From top to bottom:
      note where the reply will appear, when about five seconds pass after a
      message is sent without any reply, reasoning or tool call arriving. Its
      second line suggests checking the network connection and the model
-     provider's availability if it stays for tens of seconds. It
+     provider's availability if it stays for tens of seconds. In Pine Cloud
+     the same place says at once that the project's files are downloading (with
+     the amount) or that its latest files are being fetched; the message starts
+     once they are there, or after half a minute if they were there before. It
      disappears at once when the first content arrives or the run ends, fails or
      is stopped, and is not kept in the conversation. While Pine holds the
      message back because the Octavo plan runs no more at once, the note says
@@ -2221,6 +2229,13 @@ the user opens themselves do not pulse.
     or "Ask another device", which shows a code to type on an unlocked device
     within 15 minutes. In a browser or through Remote Control, private mode and
     unlocking are not available.
+    In Pine Cloud this page needs no sign-in and settings sync is on from the
+    start. "Projects in the cloud" offers "Download" instead of asking for a
+    folder, and cannot delete cloud copies. Private mode is turned on and
+    managed on the user's own devices. While it is on, Pine Cloud has to be
+    unlocked once, with the recovery code or "Ask another device"; the page
+    says that the service that runs Pine Cloud can read the projects and
+    settings afterwards.
     "Sync stopped and needs you" replaces the whole page on a device that used
     private mode when the sync service says the account has no key, or offers
     one that Aldine can open. Nothing is uploaded until the user decides:
@@ -2365,7 +2380,8 @@ the user opens themselves do not pulse.
   and special files can't be synced. "Start syncing" is unavailable when the
   cloud has too little space left. Once it syncs, the same dialog ("Manage")
   shows progress, conflicts, the files that are not synced and those only on
-  other devices. "Stop syncing" asks whether to keep or delete the cloud copy;
+  other devices. "Stop syncing" asks whether to keep or delete the cloud copy (Pine Cloud can
+  only keep it);
   the files on this device stay either way.
 - Sync dialog (the sync line in the left sidebar's footer): conflicts,
   problems and progress of each project, with "Manage", and "Sync settings". A

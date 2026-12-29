@@ -116,7 +116,36 @@ export default {
         "Puede que la carpeta se haya movido o renombrado, o que su disco no esté conectado. La sincronización seguirá cuando vuelva; los archivos en la nube están a salvo.",
       failed: "Pine lo sigue intentando. Tus archivos no se ven afectados.",
     },
+    cloud: {
+      projects:
+        "Todos los proyectos que sincronizas se pueden abrir aquí. Sus archivos se descargan la primera vez.",
+      here: "Descargado",
+      download: "Descargar",
+      notHere: "Aún sin descargar",
+      openTitle: "Abrir «{name}» y descargar sus archivos",
+      unlockNotice:
+        "Cuando lo desbloquees, el servicio que ejecuta Pine Cloud podrá leer tus proyectos y ajustes.",
+      privateOn:
+        "El modo privado está activado y esta máquina está desbloqueada, así que el servicio que ejecuta Pine Cloud puede leer tus proyectos y ajustes. El modo privado se gestiona en tus propios dispositivos.",
+      privateOff:
+        "El modo privado se puede activar en uno de tus dispositivos.",
+      downloading: "Descargando los archivos del proyecto.",
+      downloadingAmount:
+        "Descargando los archivos del proyecto: {done} de {total}.",
+      checking: "Obteniendo los archivos más recientes del proyecto.",
+      startsAfter: "Tu mensaje empezará cuando estén aquí.",
+      messageProblem: {
+        asleep:
+          "Pine Cloud se durmió antes de empezar con tu mensaje. Envíalo de nuevo.",
+        locked:
+          "Pine Cloud está bloqueado. Desbloquéalo en Ajustes › Sincronización y envía el mensaje de nuevo.",
+        files:
+          "No se pudieron descargar los archivos del proyecto. Envía el mensaje de nuevo para volver a intentarlo.",
+      },
+    },
     requestProblem: {
+      "no-key":
+        "La cuenta todavía no tiene clave de cifrado. Activa primero la sincronización en uno de tus dispositivos.",
       "key-untrusted":
         "Confirma primero la clave de la cuenta en Ajustes › Sincronización.",
       unfinished:

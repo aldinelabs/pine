@@ -115,7 +115,34 @@ export default {
         "The folder may have been moved or renamed, or its disk is not connected. Sync goes on once it is back; the files in the cloud are safe.",
       failed: "Pine keeps trying by itself. Your files are not affected.",
     },
+    cloud: {
+      projects:
+        "Every project you sync can be opened here. Its files are downloaded the first time.",
+      here: "Downloaded",
+      download: "Download",
+      notHere: "Not downloaded yet",
+      openTitle: 'Open "{name}" and download its files',
+      unlockNotice:
+        "Once you unlock it, the service that runs Pine Cloud can read your projects and settings.",
+      privateOn:
+        "Private mode is on and this machine is unlocked, so the service that runs Pine Cloud can read your projects and settings. Private mode is managed on your own devices.",
+      privateOff: "Private mode can be turned on on one of your own devices.",
+      downloading: "Downloading the project's files.",
+      downloadingAmount: "Downloading the project's files: {done} of {total}.",
+      checking: "Getting the project's latest files.",
+      startsAfter: "Your message starts once they are here.",
+      messageProblem: {
+        asleep:
+          "Pine Cloud went to sleep before your message started. Send it again.",
+        locked:
+          "Pine Cloud is locked. Unlock it in Settings › Sync, then send the message again.",
+        files:
+          "The project's files could not be downloaded. Send the message again to try once more.",
+      },
+    },
     requestProblem: {
+      "no-key":
+        "The account has no encryption key yet. Turn on sync on one of your own devices first.",
       "key-untrusted": "Confirm the account's key in Settings › Sync first.",
       unfinished:
         "What is in the cloud is still being encrypted again. Try again once that is done.",

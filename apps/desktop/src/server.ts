@@ -49,10 +49,11 @@ function serverHost(
   },
   signIn: TerminalSignIn,
   wechat: { changed: (status: WeChatStatus) => void },
-  octavoAccess: PineHost["octavoAccess"],
+  provided: Pick<PineHost, "octavoAccess" | "cloud">,
 ): PineHost {
+  const { cloud } = provided;
   return {
-    ...(octavoAccess ? { octavoAccess } : {}),
+    ...provided,
     dataDirectory: options.dataDirectory,
     logsDirectory: path.join(options.dataDirectory, "logs"),
     geoipDatabasePath: path.join(buildDirectory, "dbip-city-lite.mmdb.gz"),
@@ -82,10 +83,11 @@ function serverHost(
     },
     // Someone who signed in once stays so; without that and without
     // --sign-in the server has no account, as nobody could sign in.
-    ...(options.signIn || isSignedInBefore(options.dataDirectory)
+    // In the cloud it is known whose Pine this is.
+    ...(!cloud && (options.signIn || isSignedInBefore(options.dataDirectory))
       ? { openExternal: (url) => signIn.open(url) }
       : {}),
-    deviceKind: "server",
+    deviceKind: cloud ? "cloud" : "server",
     deviceLinkRequestsChanged: (requests) => remote.requests.update(requests),
     // WeChat remote logs what it does; binding happens only at a terminal
     // (--wechat-bind) and nothing about it is approved on its own.
@@ -181,7 +183,10 @@ async function main(): Promise<void> {
           wechatBinding?.update(status);
         },
       },
-      supervision?.octavoAccess(process.env),
+      {
+        octavoAccess: supervision?.octavoAccess(process.env),
+        cloud: supervision?.cloudMachine(process.env, os.homedir()),
+      },
     ),
   );
   if (password) await core.web.ensurePassword(password);

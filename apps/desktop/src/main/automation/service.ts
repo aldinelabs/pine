@@ -109,6 +109,7 @@ export interface AutomationNotification {
 export interface AutomationAgentPort {
   createSession(
     location: AgentSessionLocation,
+    projectId: string,
   ): Promise<{ sessionId: string; sessionFile?: string }>;
   selectModel(
     sessionId: string,
@@ -1269,55 +1270,58 @@ export class AutomationService {
         (name) => name === "web_search" || name === "web_fetch",
       );
       const webService = usesWeb ? this.options.webService() : undefined;
-      const created = await this.options.agent.createSession({
-        agentDir: this.options.agentDirectory,
-        cwd: workspace,
-        folders,
-        // Runs sit with the project's sessions, so they open like any other.
-        sessionsRoot: dataPaths.sessionsRoot,
-        skillsRoot:
-          dataPaths.skillsRoot ?? path.join(dataPaths.projectRoot, "skills"),
-        skillsSettingsPath:
-          dataPaths.skillsSettingsPath ??
-          path.join(dataPaths.projectRoot, "skills.json"),
-        projectName: project.name,
-        approvalMode: "autonomous",
-        ...(webService ? { webService } : {}),
-        automation: {
-          automationId: armed.id,
-          runId: record.id,
-          name: armed.spec.name,
-          network: armed.spec.action.permissions.network,
-          secrets: (armed.spec.secrets ?? []).flatMap((use) => {
-            const secret = secrets.find(
-              (candidate) => candidate.name === use.name,
-            );
-            return secret
-              ? [
-                  {
-                    name: use.name,
-                    env: automationSecretEnvName(use),
-                    value: secret.value,
+      const created = await this.options.agent.createSession(
+        {
+          agentDir: this.options.agentDirectory,
+          cwd: workspace,
+          folders,
+          // Runs sit with the project's sessions, so they open like any other.
+          sessionsRoot: dataPaths.sessionsRoot,
+          skillsRoot:
+            dataPaths.skillsRoot ?? path.join(dataPaths.projectRoot, "skills"),
+          skillsSettingsPath:
+            dataPaths.skillsSettingsPath ??
+            path.join(dataPaths.projectRoot, "skills.json"),
+          projectName: project.name,
+          approvalMode: "autonomous",
+          ...(webService ? { webService } : {}),
+          automation: {
+            automationId: armed.id,
+            runId: record.id,
+            name: armed.spec.name,
+            network: armed.spec.action.permissions.network,
+            secrets: (armed.spec.secrets ?? []).flatMap((use) => {
+              const secret = secrets.find(
+                (candidate) => candidate.name === use.name,
+              );
+              return secret
+                ? [
+                    {
+                      name: use.name,
+                      env: automationSecretEnvName(use),
+                      value: secret.value,
+                    },
+                  ]
+                : [];
+            }),
+            toolNames,
+            ...(armed.spec.action.permissions.mcp?.length
+              ? {
+                  mcp: {
+                    cwd: this.defaultFolderPath(project) ?? workspace,
+                    grants: armed.spec.action.permissions.mcp,
                   },
-                ]
-              : [];
-          }),
-          toolNames,
-          ...(armed.spec.action.permissions.mcp?.length
-            ? {
-                mcp: {
-                  cwd: this.defaultFolderPath(project) ?? workspace,
-                  grants: armed.spec.action.permissions.mcp,
-                },
-              }
-            : {}),
-          payload: {
-            events: record.events as unknown as PineJsonValue,
-            payload: record.payload,
-            cursor: armed.state.agentCursor,
+                }
+              : {}),
+            payload: {
+              events: record.events as unknown as PineJsonValue,
+              payload: record.payload,
+              cursor: armed.state.agentCursor,
+            },
           },
         },
-      });
+        armed.projectId,
+      );
       sessionId = created.sessionId;
       record.sessionId = sessionId;
       if (created.sessionFile) record.sessionFile = created.sessionFile;

@@ -9,6 +9,8 @@ import { computed, onScopeDispose, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
 import type { PineRunQueue } from "@/shared/agent";
+import type { ProjectSyncStatus } from "@/shared/accountSync";
+import { useSyncFormat } from "@/composables/useSyncFormat";
 import { MessageScrollerItem } from "@/components/ui/message-scroller";
 
 /**
@@ -24,11 +26,14 @@ const props = defineProps<{
   waiting: boolean;
   /** Set while Pine holds the run back because the Octavo plan is full. */
   queue?: PineRunQueue | null;
+  /** Set while Pine Cloud holds the message back for the project's files. */
+  files?: ProjectSyncStatus | null;
   /** The session's tab is the active one. */
   active: boolean;
 }>();
 
 const { t } = useI18n();
+const { size } = useSyncFormat();
 
 /**
  * The hint's clauses, each kept whole, so the line breaks between clauses
@@ -43,6 +48,20 @@ function clauses(text: string): { text: string; space: boolean }[] {
 }
 
 const note = computed(() => {
+  if (props.files) {
+    const { bytesDone, bytesTotal, isDownloading } = props.files;
+    return {
+      status: !isDownloading
+        ? t("sync.cloud.checking")
+        : bytesTotal > 0
+          ? t("sync.cloud.downloadingAmount", {
+              done: size(bytesDone),
+              total: size(bytesTotal),
+            })
+          : t("sync.cloud.downloading"),
+      hint: clauses(t("sync.cloud.startsAfter")),
+    };
+  }
   const about =
     props.queue === "sub-sessions"
       ? "queuedSubSession"
@@ -73,6 +92,11 @@ function sync() {
     return;
   }
   if (!props.active || shown.value) return;
+  // What the message waits for is known, so it is said at once.
+  if (props.files) {
+    shown.value = true;
+    return;
+  }
   const remaining =
     AWAITING_RESPONSE_DELAY_MS - (Date.now() - (waitStartedAt ?? Date.now()));
   if (remaining <= 0) {
@@ -94,6 +118,17 @@ watch(
   { immediate: true },
 );
 watch(() => props.active, sync);
+watch(
+  () => !!props.files,
+  (isHeld) => {
+    // The provider is asked only now, so its five seconds begin now.
+    if (!isHeld && props.waiting) {
+      waitStartedAt = Date.now();
+      shown.value = false;
+    }
+    sync();
+  },
+);
 
 onScopeDispose(clearTimer);
 </script>

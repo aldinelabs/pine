@@ -117,9 +117,12 @@ import { agentHostProject, answerProjectOperation } from "./requests/projects";
 import { movePin } from "./sessionPins";
 import { notifyParentOf, unlinkSession } from "./subSessions";
 import { SubSessionUpdates } from "./subSessionUpdates";
+import { AskingDevices, askingDevice } from "../sessionMove/askingDevices";
+import { createCloudMovePorts } from "../sessionMove/cloudPorts";
 import { createSessionMovePorts } from "../sessionMove/ports";
 import { DeviceOpenings } from "../sessionMove/openings";
 import { SessionMoves } from "../sessionMove/sessionMoves";
+import { WorkGate } from "./workGate";
 import { TurnAuthors, type TurnAuthorship } from "./turnAuthors";
 import { AssistantService } from "./assistant";
 import {
@@ -204,6 +207,11 @@ export class PineCore {
   readonly wechat: WeChatBridge;
   /** Pine's Assistant: its tools, dispatches and reports (main/core/assistant.ts). */
   readonly assistant: AssistantService;
+  /** This Pine's conversations, for whoever lists them elsewhere. */
+  readonly conversations: ConversationFeed;
+  /** Only on the account's machine in the cloud. */
+  private readonly askingDevices: AskingDevices | undefined;
+  private readonly workGate: WorkGate | undefined;
   /** Undefined while Pine knows no account service; see `aldineAccountConfig`. */
   readonly account: AldineAccount | undefined;
   /** Undefined where no sync service is set up; see `createSyncParts`. */
@@ -297,18 +305,20 @@ export class PineCore {
       );
       await core.account.load();
       await core.followAccount(core.account.isSignedIn, true);
-      core.accountSync = await createPineSync(core, core.account, remoteStore);
-      // Whatever sync meets, Pine opens without it.
-      void core.accountSync
-        ?.start()
-        .catch((error: unknown) =>
-          console.error("Account sync failed to start.", error),
-        );
     } else if (host.octavoAccess)
       await core.agentHost.setOctavoAccount({
         octavoUrl: host.octavoAccess.octavoUrl,
         isRestored: true,
       });
+    await core.askingDevices?.load();
+    if (core.account || host.cloud)
+      core.accountSync = await createPineSync(core, remoteStore);
+    // Whatever sync meets, Pine opens without it.
+    void core.accountSync
+      ?.start()
+      .catch((error: unknown) =>
+        console.error("Account sync failed to start.", error),
+      );
     // Before anything can continue a conversation that is not here.
     await core.sessionMoves.load();
     core.sessionMoves.start();
@@ -445,6 +455,14 @@ export class PineCore {
     if (!this.account && host.octavoAccess)
       this.agentHost.provideAccessTokens(host.octavoAccess.accessToken);
     this.repository = new ProjectRepository(this.projectsRoot);
+    if (host.cloud) {
+      this.askingDevices = new AskingDevices(
+        path.join(this.agentDirectory, "asking-devices.json"),
+      );
+      this.workGate = new WorkGate(
+        async (projectId) => await this.accountSync?.filesReady(projectId),
+      );
+    }
     this.usage = new UsageReportService({
       cacheFile: path.join(host.dataDirectory, "usage-cache.json"),
       sources: () => this.usageSources(),
@@ -465,7 +483,8 @@ export class PineCore {
         dataPaths: (projectId) => this.repository.dataPaths(projectId),
       },
       agent: {
-        createSession: async (location) => {
+        createSession: async (location, projectId) => {
+          await this.workGate?.pass(projectId);
           const result = await this.agentHost.createSession(location);
           return {
             sessionId: result.session.id,
@@ -565,15 +584,38 @@ export class PineCore {
     );
     this.runtimes.heldElsewhere = (sessionId) =>
       this.automations.isAutomationSession(sessionId);
+    const { workGate, askingDevices } = this;
+    if (workGate)
+      this.runtimes.beforeWork = async (projectId, sessionId) => {
+        // What steers a turn under way belongs to that turn.
+        if (sessionId && this.sessionActivity(sessionId) !== "idle") return;
+        await workGate.pass(projectId);
+      };
+    this.conversations = new ConversationFeed({
+      list: () => listConversations(this),
+      isElsewhere: (sessionId) => this.sessionMoves.isElsewhere(sessionId),
+    });
     this.web = new WebApplication({
       access: webAccess,
       router: this.router,
       runtimes: this.runtimes,
       state: this.webSessionState,
-      conversations: new ConversationFeed({
-        list: () => listConversations(this),
-        isElsewhere: (sessionId) => this.sessionMoves.isElsewhere(sessionId),
-      }),
+      conversations: this.conversations,
+      ...(askingDevices
+        ? {
+            askedBy: (headers) => {
+              const device = askingDevice({
+                id: headers["x-pine-device"],
+                name: headers["x-pine-device-name"],
+              });
+              if (device) askingDevices.saw(device);
+            },
+          }
+        : {}),
+      ...(workGate
+        ? { filesReady: (projectId) => workGate.pass(projectId) }
+        : {}),
+      isCloud: host.cloud !== undefined,
       rendererRoot: host.renderer.root,
       devUrl: host.renderer.devUrl,
       previewPath: (ownerId, request) => this.previewPath(ownerId, request),
@@ -747,7 +789,14 @@ export class PineCore {
       attachmentsRoot: (projectId) =>
         this.repository.dataPaths(projectId ?? TEMPORARY_WORKSPACE_PROJECT_ID)
           .attachmentsRoot,
-      projectOf: (workspaceId) => this.sessionMoves.projectOf(workspaceId),
+      projectOf: (workspaceId) => this.sessionMoves.useWorkspace(workspaceId),
+      isArriving: (projectId) =>
+        this.accountSync
+          ?.status()
+          .projects.some(
+            (project) =>
+              project.projectId === projectId && project.isDownloading,
+          ) ?? false,
       workspace: async (projectId) =>
         this.sessionMoves.ports?.workspace(projectId),
     });
@@ -766,7 +815,7 @@ export class PineCore {
     return new SessionMoves(
       {
         device: {
-          name: hostname().replace(/\.local$/, ""),
+          name: host.cloud?.name ?? hostname().replace(/\.local$/, ""),
           platform: process.platform,
         },
         projects: () => repository.list(),
@@ -796,14 +845,22 @@ export class PineCore {
           this.web.sessionMovesChanged(change);
         },
       },
-      this.deviceLinks &&
-        accountDevices &&
-        createSessionMovePorts({
-          links: this.deviceLinks,
-          ownId: () => accountDevices.ownId(),
-          sync: () => this.accountSync,
-          project: (projectId) => repository.get(projectId),
-        }),
+      host.cloud && this.askingDevices
+        ? createCloudMovePorts({
+            device: { id: host.cloud.deviceId, name: host.cloud.name },
+            asking: this.askingDevices,
+            sync: () => this.accountSync,
+            project: (projectId) => repository.get(projectId),
+            directory: path.join(host.dataDirectory, "session-arrivals"),
+          })
+        : this.deviceLinks &&
+            accountDevices &&
+            createSessionMovePorts({
+              links: this.deviceLinks,
+              ownId: () => accountDevices.ownId(),
+              sync: () => this.accountSync,
+              project: (projectId) => repository.get(projectId),
+            }),
     );
   }
 
@@ -1047,6 +1104,25 @@ export class PineCore {
     void this.runtimes.dispose(clientId);
   }
 
+  /** How sync stands, for whoever decides when the machine may sleep. */
+  syncActivity(): { isLocked: boolean; isBusy: boolean } | undefined {
+    const { accountSync, workGate } = this;
+    if (!this.host.cloud || !accountSync) return undefined;
+    return {
+      isLocked: accountSync.status().isLocked,
+      isBusy:
+        accountSync.isBusy ||
+        this.sessionMoves.isBusy ||
+        (workGate?.waiting ?? 0) > 0,
+    };
+  }
+
+  /** Starts nothing new and brings the cloud up to date, before a stop. */
+  async settle(): Promise<void> {
+    this.workGate?.hold();
+    await this.accountSync?.settle();
+  }
+
   /** What is under way, for whoever decides when this Pine may stop. */
   activity(): PineActivity {
     const sessions = (ids: Iterable<string>) =>
@@ -1180,6 +1256,7 @@ export class PineCore {
 
   private async stopAll(): Promise<void> {
     const deadline = Date.now() + STOP_TIMEOUT_MS;
+    this.workGate?.stop();
     this.sessionListChanges.dispose();
     this.accountDevices?.stop();
     this.deviceConversations?.close();

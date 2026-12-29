@@ -77,10 +77,12 @@ async function freePort(): Promise<number> {
 async function fixture() {
   const invoke = vi.fn().mockResolvedValue({ accepted: true });
   const asset = vi.fn().mockResolvedValue(new Response("renderer"));
+  const askedBy = vi.fn();
   const server = new LocalWebServer({
     access,
     invoke,
     asset,
+    askedBy,
     snapshots: () => [],
     resource: () => Promise.resolve(new Response("resource")),
     upload: () => Promise.resolve({ uploaded: true }),
@@ -93,7 +95,7 @@ async function fixture() {
   const response = await login(origin);
   expect(response.status).toBe(204);
   const cookie = response.headers.get("set-cookie")!.split(";")[0];
-  return { server, origin, cookie, invoke, asset };
+  return { server, origin, cookie, invoke, asset, askedBy };
 }
 
 afterEach(async () => {
@@ -105,6 +107,19 @@ afterEach(async () => {
 });
 
 describe("LocalWebServer", () => {
+  it("says which device asks only once it is let in", async () => {
+    const { origin, cookie, askedBy } = await fixture();
+    const headers = { "X-Pine-Device": "mac" };
+    await fetch(`${origin}/api/resource`, { headers });
+    expect(askedBy).not.toHaveBeenCalled();
+    await fetch(`${origin}/api/resource`, {
+      headers: { ...headers, Cookie: cookie },
+    });
+    expect(askedBy).toHaveBeenCalledWith(
+      expect.objectContaining({ "x-pine-device": "mac" }),
+    );
+  });
+
   it("gives a Remote Control tunnel a way in that the server's own checks accept", async () => {
     const { server, invoke } = await fixture();
     const way = server.loopbackAccess()!;

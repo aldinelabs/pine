@@ -68,6 +68,8 @@ export interface OpeningHost {
   attachmentsRoot(projectId: string | undefined): string;
   projectOf(workspaceId: string): Promise<string | undefined>;
   workspace(projectId: string): Promise<MoveWorkspace | undefined>;
+  /** Its files are still being downloaded. */
+  isArriving?(projectId: string): boolean;
 }
 
 function relativeInside(folder: string, file: string): string | undefined {
@@ -224,6 +226,21 @@ export class DeviceOpenings {
         await rename(received, file);
       }
       const stats = file && (await stat(file).catch(() => undefined));
+      if (
+        file &&
+        !stats &&
+        "folderId" in content &&
+        projectId &&
+        this.host.isArriving?.(projectId)
+      ) {
+        // The message waits for the files, and this is one of them.
+        attachments.push({
+          ...(details as unknown as PineAttachment),
+          name,
+          path: file,
+        });
+        continue;
+      }
       if (!file || !stats) {
         left.push(name);
         continue;

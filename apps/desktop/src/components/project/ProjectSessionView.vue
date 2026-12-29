@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { isConversationFrame } from "@/lib/conversationFrame";
 import type { WorkEnvironment } from "@/shared/sessionMoves";
+import { cloudMessageProblem } from "@/shared/pineCloud";
+import { useAccountSyncStore } from "@/stores/accountSync";
 import { useAutomationsStore } from "@/stores/automations";
 import SwitchComputerButton from "@/components/window/SwitchComputerButton.vue";
 import {
@@ -178,6 +180,8 @@ const RENDER_WINDOW_MAX = 120;
 const RENDER_WINDOW_KEEP = 60;
 const RENDER_WINDOW_PAGE = 50;
 const isSubmitting = ref(false);
+const accountSync = useAccountSyncStore();
+void accountSync.connect();
 const composer = ref<InstanceType<typeof ProjectSessionComposer> | null>(null);
 const isActive = computed(
   () => tabNavigation.activeTabId.value === props.tabId,
@@ -339,6 +343,20 @@ const messages = computed(() => tabState.value?.messages ?? []);
 const awaitingFirstResponse = computed(() =>
   isAwaitingFirstResponse(messages.value, isRunning.value),
 );
+/**
+ * On the account's machine in the cloud, a message starts once the project's
+ * files are there. Until then its request is not answered.
+ */
+const filesAwaited = computed(() => {
+  if (!accountSync.isCloud || !isSubmitting.value) return null;
+  const status = accountSync.projectStatus(props.projectId);
+  return status &&
+    (status.isDownloading ||
+      status.phase === "scanning" ||
+      status.phase === "syncing")
+    ? status
+    : null;
+});
 /** Changes only when the set or order of message ids changes. */
 const structureVersion = computed(() => tabState.value?.structureVersion ?? 0);
 const NO_MESSAGES: readonly PineTranscriptMessage[] = [];
@@ -954,14 +972,17 @@ function submit(
       tabNavigation.bindSession(props.tabId, session);
       options?.onSent?.(session.id);
     })
-    .catch(() => {
+    .catch((error: unknown) => {
       releaseHold();
       starting.value = null;
       restoreComposerMessage(message);
       tabNavigation.failPrompt(props.tabId);
       hasSubmittedPrompt.value = false;
+      const cloudProblem = cloudMessageProblem(error);
       toast.error(t("errors.sessionPrompt.title"), {
-        description: t("errors.sessionPrompt.description"),
+        description: cloudProblem
+          ? t(`sync.cloud.messageProblem.${cloudProblem}`)
+          : t("errors.sessionPrompt.description"),
       });
     })
     .finally(() => {
@@ -1490,7 +1511,8 @@ async function handleDrop(event: DragEvent): Promise<void> {
                 </MessageScrollerItem>
               </Transition>
               <ProjectAwaitingResponseMarker
-                :waiting="awaitingFirstResponse"
+                :waiting="awaitingFirstResponse || filesAwaited !== null"
+                :files="filesAwaited"
                 :queue="tabState?.runQueue ?? null"
                 :active="isActive"
               />

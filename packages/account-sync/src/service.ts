@@ -61,6 +61,11 @@ export interface SyncServiceOptions {
   /** Origin of the sync service: https, or http on this computer. */
   url: string;
   /**
+   * The address is a name that whoever runs this machine answers without a
+   * way over the network, so http is fine.
+   */
+  isInternal?: boolean;
+  /**
    * An access token for the sync service. `rejected` is one it just refused,
    * so another one is needed. Fails with a `SyncError`, or with an error
    * whose `code` is "signed-out"; anything else counts as being offline.
@@ -97,7 +102,7 @@ interface Answer {
 
 /** Talks to the sync service. See `docs/account-sync.md`. */
 export function createSyncService(options: SyncServiceOptions): SyncService {
-  const origin = serviceOrigin(options.url);
+  const origin = serviceOrigin(options.url, options.isInternal);
   const sleep = options.sleep ?? defaultSleep;
 
   async function token(rejected?: string): Promise<string> {
@@ -451,9 +456,10 @@ export function createSyncService(options: SyncServiceOptions): SyncService {
 
 const NOTHING: Answer = { status: 204, body: new Uint8Array() };
 
-function serviceOrigin(value: string): string {
+function serviceOrigin(value: string, isInternal = false): string {
   const url = new URL(value);
-  const isLocal = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  const isLocal =
+    isInternal || ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
   if (url.protocol !== "https:" && !(url.protocol === "http:" && isLocal))
     throw new Error("The sync service must use https.");
   return url.origin;

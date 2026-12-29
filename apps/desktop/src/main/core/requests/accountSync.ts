@@ -54,7 +54,8 @@ const AddRequest = z.object({
     .string()
     .min(1)
     .max(4_096)
-    .refine((value) => path.isAbsolute(value)),
+    .refine((value) => path.isAbsolute(value))
+    .optional(),
 });
 const ChooseRequest = z.object({
   projectId: z.uuid(),

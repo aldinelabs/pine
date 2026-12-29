@@ -112,7 +112,28 @@ export default {
         "文件夹可能被移走、改名，或者所在的磁盘没有连接。接回来后会自动继续；云端的文件不受影响。",
       failed: "Pine 会自动重试，你的文件没有受影响。",
     },
+    cloud: {
+      projects: "你同步的每个项目都能在这里打开，第一次打开时会下载文件。",
+      here: "已下载",
+      download: "下载",
+      notHere: "还没有下载",
+      openTitle: "打开“{name}”并下载文件",
+      unlockNotice: "解锁之后，运行 Pine 云端的服务能读到你的项目和设置。",
+      privateOn:
+        "私密模式已开启，这台机器已经解锁，所以运行 Pine 云端的服务能读到你的项目和设置。私密模式请在你自己的设备上管理。",
+      privateOff: "私密模式可以在你自己的设备上开启。",
+      downloading: "正在下载项目的文件。",
+      downloadingAmount: "正在下载项目的文件：{done} / {total}。",
+      checking: "正在获取项目的最新文件。",
+      startsAfter: "文件到齐后，你的消息就会开始处理。",
+      messageProblem: {
+        asleep: "消息开始处理之前，Pine 云端睡着了。请重新发送。",
+        locked: "Pine 云端还没有解锁。请在“设置 › 同步”里解锁，然后重新发送。",
+        files: "项目的文件没有下载成功。重新发送消息会再试一次。",
+      },
+    },
     requestProblem: {
+      "no-key": "账户还没有加密密钥。请先在你自己的一台设备上打开同步。",
       "key-untrusted": "请先在“设置 › 同步”里确认账户的密钥。",
       unfinished: "云端的内容还在重新加密，请等它完成后再试。",
       "signed-out": "请先登录 Aldine 账户。",

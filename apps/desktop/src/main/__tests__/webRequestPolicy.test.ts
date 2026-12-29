@@ -6,6 +6,14 @@ import {
   OPEN_ACCOUNT_DEVICE_CHANNEL,
   REMOVE_ACCOUNT_DEVICE_CHANNEL,
 } from "../../shared/deviceLinks";
+import {
+  ANSWER_SYNC_UNLOCK_CHANNEL,
+  GET_SYNC_PRIVACY_CHANNEL,
+  MAKE_SYNC_PRIVATE_CHANNEL,
+  REMOVE_SYNC_LOCK_CHANNEL,
+  REQUEST_SYNC_UNLOCK_CHANNEL,
+  UNLOCK_SYNC_CHANNEL,
+} from "../../shared/accountSyncApi";
 import { DESKTOP_SWITCH_REQUEST_CHANNELS } from "../../shared/desktopSwitches";
 import { PI_PROVIDERS_REQUEST_CHANNELS } from "../../shared/piProviders";
 import { REMOTE_KEEP_AWAKE_REQUEST_CHANNELS } from "../../shared/remoteKeepAwake";
@@ -75,6 +83,24 @@ describe("browser request policy", () => {
       OPEN_ACCOUNT_DEVICE_CHANNEL,
     ])
       expect(() => webChannel(channels, channel)).toThrow("unavailable");
+  });
+
+  it("unlocks sync only on the machine in the cloud, and never lets others in", () => {
+    const cloud = createWebChannels({ ...services, isCloud: true });
+    for (const channel of [
+      GET_SYNC_PRIVACY_CHANNEL,
+      REQUEST_SYNC_UNLOCK_CHANNEL,
+      UNLOCK_SYNC_CHANNEL,
+    ]) {
+      expect(() => webChannel(cloud, channel)).not.toThrow();
+      expect(() => webChannel(channels, channel)).toThrow("unavailable");
+    }
+    for (const channel of [
+      ANSWER_SYNC_UNLOCK_CHANNEL,
+      MAKE_SYNC_PRIVATE_CHANNEL,
+      REMOVE_SYNC_LOCK_CHANNEL,
+    ])
+      expect(() => webChannel(cloud, channel)).toThrow("unavailable");
   });
 
   it("resolves resource scope for project, session and interaction operations", () => {

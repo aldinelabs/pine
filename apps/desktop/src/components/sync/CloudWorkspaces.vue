@@ -58,11 +58,16 @@ watch(synced, load, { immediate: true });
 
 async function add(
   workspace: CloudWorkspaceView,
-  [folder]: ProjectFolderInput[],
+  folders?: ProjectFolderInput[],
 ): Promise<void> {
-  if (!folder) return;
+  const parentPath = folders?.[0]?.path;
+  // Only the machine in the cloud has a place of its own for it.
+  if (!parentPath && !sync.isCloud) return;
   const added = await run((api) =>
-    api.addWorkspace({ workspaceId: workspace.id, parentPath: folder.path }),
+    api.addWorkspace({
+      workspaceId: workspace.id,
+      ...(parentPath ? { parentPath } : {}),
+    }),
   );
   if (!added) return;
   toast.success(t("preferences.sync.added", { name: workspace.name }));
@@ -108,8 +113,24 @@ async function remove(): Promise<void> {
       </ItemContent>
       <ItemActions class="ml-auto">
         <span v-if="workspace.projectId" class="text-sm text-muted-foreground">
-          {{ t("preferences.sync.onThisDevice") }}
+          {{
+            sync.isCloud
+              ? t("sync.cloud.here")
+              : t("preferences.sync.onThisDevice")
+          }}
         </span>
+        <Button
+          v-else-if="sync.isCloud"
+          type="button"
+          variant="outline"
+          size="sm"
+          data-testid="cloud-workspace-open"
+          :disabled="isBusy"
+          @click="add(workspace)"
+        >
+          <CloudDownloadIcon data-icon="inline-start" />
+          {{ t("sync.cloud.download") }}
+        </Button>
         <ProjectFolderPicker
           v-else
           mode="default"
@@ -127,6 +148,7 @@ async function remove(): Promise<void> {
           </Button>
         </ProjectFolderPicker>
         <Button
+          v-if="!sync.isCloud"
           type="button"
           variant="ghost"
           size="icon-sm"

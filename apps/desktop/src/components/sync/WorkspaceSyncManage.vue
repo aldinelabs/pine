@@ -20,6 +20,7 @@ import { useSyncPaths } from "@/composables/useSyncPaths";
 import { useSyncRequest } from "@/composables/useSyncRequest";
 import type { ProjectSyncStatus, SkippedEntry } from "@/shared/accountSync";
 import type { ProjectSyncFiles } from "@/shared/accountSyncApi";
+import { useAccountSyncStore } from "@/stores/accountSync";
 import SkippedFiles from "./SkippedFiles.vue";
 import SyncConflicts from "./SyncConflicts.vue";
 import SyncProblem from "./SyncProblem.vue";
@@ -30,6 +31,7 @@ const props = defineProps<{ name: string; status: ProjectSyncStatus }>();
 const emit = defineEmits<{ done: [] }>();
 const { t } = useI18n();
 const { isBusy, run } = useSyncRequest();
+const sync = useAccountSyncStore();
 const { displayPath } = useSyncPaths(() => props.status.projectId);
 const files = ref<ProjectSyncFiles>();
 const isStopOpen = ref(false);
@@ -189,7 +191,9 @@ async function stop(deleteCloud: boolean): Promise<void> {
         <AlertDialogAction data-testid="sync-stop-keep" @click="stop(false)">
           {{ t("sync.project.stopOnly") }}
         </AlertDialogAction>
+        <!-- The machine in the cloud must not delete the account's copy. -->
         <AlertDialogAction
+          v-if="!sync.isCloud"
           variant="destructive"
           data-testid="sync-stop-delete"
           @click="stop(true)"

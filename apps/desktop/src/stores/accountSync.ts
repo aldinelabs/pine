@@ -5,7 +5,10 @@ import type {
   ProjectSyncStatus,
   SyncIndicator,
 } from "@/shared/accountSync";
-import type { AccountSyncApi } from "@/shared/accountSyncApi";
+import type {
+  AccountSyncApi,
+  CloudWorkspaceView,
+} from "@/shared/accountSyncApi";
 import { useAutoApprovalStore } from "@/stores/autoApproval";
 import { useModelsStore } from "@/stores/models";
 import { useUserProfileStore } from "@/stores/userProfile";
@@ -23,6 +26,8 @@ export const useAccountSyncStore = defineStore("accountSync", () => {
   const settingsRequests = ref(0);
   /** Grows when settings from another device were applied here. */
   const appliedRevision = ref(0);
+  /** The account's workspaces, read only on its machine in the cloud. */
+  const cloudWorkspaces = ref<CloudWorkspaceView[]>([]);
   let isConnected = false;
 
   const isAvailable = computed(() => status.value?.isAvailable === true);
@@ -31,6 +36,8 @@ export const useAccountSyncStore = defineStore("accountSync", () => {
   const isInSidebar = computed(
     () => isAvailable.value && indicator.value.kind !== "quiet",
   );
+  /** This page shows the account's machine in the cloud. */
+  const isCloud = computed(() => status.value?.isCloud === true);
   const isOn = computed(
     () =>
       status.value !== null &&
@@ -72,6 +79,15 @@ export const useAccountSyncStore = defineStore("accountSync", () => {
       .catch(() => undefined);
   }
 
+  async function loadCloudWorkspaces(): Promise<void> {
+    if (!isCloud.value) return;
+    const result = await api()
+      ?.cloudWorkspaces()
+      .catch(() => undefined);
+    // Offline, what was read before is still the best answer.
+    if (result?.ok) cloudWorkspaces.value = result.workspaces;
+  }
+
   function projectStatus(projectId: string): ProjectSyncStatus | undefined {
     return status.value?.projects.find(
       (project) => project.projectId === projectId,
@@ -98,13 +114,16 @@ export const useAccountSyncStore = defineStore("accountSync", () => {
 
   return {
     appliedRevision,
+    cloudWorkspaces,
     connect,
     indicator,
     isAvailable,
+    isCloud,
     isDetailsOpen,
     isInSidebar,
     isOn,
     isProjectOpen,
+    loadCloudWorkspaces,
     openedProjectId,
     openProject,
     openSettings,

@@ -248,3 +248,68 @@ it("turns private mode on only with the code typed back", async () => {
   expect(makePrivate).toHaveBeenCalledWith("abcd efgh");
   wrapper.unmount();
 });
+
+describe("sync settings on the machine in the cloud", () => {
+  const cloud = (change = {}) => ({
+    isSignedIn: false,
+    status: syncStatus({ isCloud: true, keyMode: "private", ...change }),
+  });
+
+  it("downloads a project without asking for a folder, and deletes none", async () => {
+    const addWorkspace = vi
+      .fn()
+      .mockResolvedValue({ ok: false, problem: "failed" });
+    const { wrapper } = mountSync(SyncSettings, {
+      ...cloud({ keyMode: "managed" }),
+      api: {
+        addWorkspace,
+        cloudWorkspaces: vi.fn().mockResolvedValue({
+          ok: true,
+          workspaces: [
+            { id: "w1", name: "Notes", folders: 1, bytes: 1, updatedAt: 1 },
+          ],
+        }),
+      },
+    });
+    await flushPromises();
+    expect(wrapper.find('[data-testid="sync-sign-in"]').exists()).toBe(false);
+    expect(
+      wrapper.find('[data-testid="cloud-workspace-delete"]').exists(),
+    ).toBe(false);
+    expect(wrapper.find('[data-testid="private-mode-open"]').exists()).toBe(
+      false,
+    );
+    await wrapper.get('[data-testid="cloud-workspace-open"]').trigger("click");
+    expect(addWorkspace).toHaveBeenCalledWith({ workspaceId: "w1" });
+    wrapper.unmount();
+  });
+
+  it("unlocks in a browser, and says who can read the content then", async () => {
+    const unlock = vi.fn().mockResolvedValue({ ok: true });
+    const { wrapper } = mountSync(SyncSettings, {
+      ...cloud({ isLocked: true }),
+      api: { unlock, privacy: vi.fn().mockResolvedValue(undefined) },
+    });
+    window.pine.runtime = "web";
+    await flushPromises();
+    expect(wrapper.get('[data-testid="sync-cloud-notice"]').text()).toContain(
+      "can read your projects and settings",
+    );
+    await wrapper.get("#sync-recovery-code").setValue("ABCD");
+    await wrapper.get("form").trigger("submit");
+    expect(unlock).toHaveBeenCalledWith("ABCD");
+    wrapper.unmount();
+  });
+
+  it("leaves private mode to the person's own devices", async () => {
+    const { wrapper } = mountSync(SyncSettings, cloud());
+    await flushPromises();
+    expect(wrapper.get('[data-testid="sync-cloud-privacy"]').text()).toContain(
+      "managed on your own devices",
+    );
+    expect(wrapper.find('[data-testid="sync-remove-lock"]').exists()).toBe(
+      false,
+    );
+    wrapper.unmount();
+  });
+});

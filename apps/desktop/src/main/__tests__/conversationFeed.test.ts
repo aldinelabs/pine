@@ -94,3 +94,16 @@ it("does nothing while nobody follows, and is up to date afterwards", async () =
   expect((await follow().next())[0].status).toBe("running");
   expect(list).toHaveBeenCalledTimes(2);
 });
+
+it("tells a listener here the same, until it leaves", async () => {
+  const listener = vi.fn();
+  const leave = feed.follow(listener);
+  await expect.poll(() => listener.mock.calls.length).toBe(1);
+  expect(listener).toHaveBeenLastCalledWith([{ ...listed, status: "idle" }]);
+  see({ type: "run-state", state: "running" });
+  await expect.poll(() => listener.mock.calls.length).toBe(2);
+  leave();
+  see({ type: "run-state", state: "idle" });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(listener).toHaveBeenCalledTimes(2);
+});

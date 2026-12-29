@@ -171,6 +171,18 @@ export class SyncStore {
     ).run(folderId.length + 1, `${folderId}/`);
   }
 
+  /**
+   * From now on no missing file is taken as deleted. With `contentToo`, one
+   * that differs is not taken as changed here either.
+   */
+  doubtFiles(contentToo: boolean): void {
+    this.database.exec(
+      contentToo
+        ? "UPDATE base SET isLocalUnsure = 1, installedAt = 0"
+        : "UPDATE base SET isLocalUnsure = 1",
+    );
+  }
+
   settle(installedBefore: number): void {
     this.prepare(
       "UPDATE base SET installedAt = NULL WHERE installedAt < ?",

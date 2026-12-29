@@ -106,6 +106,9 @@ export interface WebChannelServices {
   ): Promise<unknown>;
   respondWorkbench(request: unknown): void;
   exportSession(projectId: string, sessionId: string): Promise<unknown>;
+  /** Only on the account's machine in the cloud. */
+  filesReady?(projectId: string): Promise<void>;
+  isCloud?: boolean;
 }
 
 export interface ResourceLookup {
@@ -118,6 +121,14 @@ const command = (
   scope: Scope,
   adapter: Pick<WebChannel, "prepare" | "handle"> = {},
 ): WebChannel => ({ scope, repeatable: false, ...adapter });
+
+/** How a device of the account gets its key, for one without a screen. */
+const UNLOCK_CHANNELS: Array<[string, WebChannel]> = [
+  [sync.GET_SYNC_PRIVACY_CHANNEL, query("none")],
+  [sync.UNLOCK_SYNC_CHANNEL, command("none")],
+  [sync.REQUEST_SYNC_UNLOCK_CHANNEL, command("none")],
+  [sync.TRUST_SYNC_KEY_CHANNEL, command("none")],
+];
 
 /** Operations the browser performs itself, such as downloads and clipboard. */
 const BROWSER_FILE_ACTIONS = new Set([
@@ -158,6 +169,7 @@ export function createWebChannels(
     [sync.RESOLVE_SYNC_CONFLICT_CHANNEL, command("none")],
     [sync.CONFIRM_SYNC_DELETIONS_CHANNEL, command("none")],
     [sync.MERGE_SYNC_CONFLICT_CHANNEL, command("project")],
+    ...(services.isCloud ? UNLOCK_CHANNELS : []),
     [GET_USAGE_REPORT_CHANNEL, query("none")],
     [GET_USER_PROFILE_CHANNEL, query("none")],
     [SET_USER_PROFILE_CHANNEL, command("none")],
@@ -214,12 +226,16 @@ export function createWebChannels(
       command("target", {
         // A browser cannot turn a hand-written host path into a read grant.
         prepare: async (request) => {
-          const { message } = z.object({ message: z.string() }).parse(request);
-          await requireSharedAttachments(
-            attachments.attachmentFilePaths(
-              attachments.parseAttachmentMessage(message).attachments,
-            ),
+          const { message, target } = z
+            .object({ message: z.string(), target: project })
+            .parse(request);
+          const attached = attachments.attachmentFilePaths(
+            attachments.parseAttachmentMessage(message).attachments,
           );
+          // They may be among the files that are still on their way.
+          if (attached.length > 0)
+            await services.filesReady?.(target.projectId);
+          await requireSharedAttachments(attached);
           return request;
         },
       }),

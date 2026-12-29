@@ -55,6 +55,11 @@ export function mountSync(
     onChanged: vi.fn(() => () => undefined),
     onSettingsApplied: vi.fn(() => () => undefined),
     cloudWorkspaces: vi.fn().mockResolvedValue({ ok: true, workspaces: [] }),
+    privacy: vi.fn().mockResolvedValue({
+      locks: [],
+      requests: [],
+      isRefused: false,
+    }),
     files: vi.fn().mockResolvedValue({
       skipped: [],
       choices: {},

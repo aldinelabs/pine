@@ -12,6 +12,7 @@ import {
 } from "vitest";
 import { nextTick } from "vue";
 import { createAppI18n } from "@/app/i18n";
+import type { ProjectSyncStatus } from "@/shared/accountSync";
 import type { PineRunQueue } from "@/shared/agent";
 import enUS from "@/app/i18n/locales/en-US";
 import ProjectAwaitingResponseMarker, {
@@ -21,7 +22,12 @@ import ProjectAwaitingResponseMarker, {
 const MARKER = '[data-testid="awaiting-response-marker"]';
 
 function mountMarker(
-  props: { waiting: boolean; active: boolean; queue?: PineRunQueue | null },
+  props: {
+    waiting: boolean;
+    active: boolean;
+    queue?: PineRunQueue | null;
+    files?: ProjectSyncStatus | null;
+  },
   locale: Parameters<typeof createAppI18n>[0] = "en-US",
 ) {
   return mount(ProjectAwaitingResponseMarker, {
@@ -50,6 +56,30 @@ describe("ProjectAwaitingResponseMarker", () => {
   });
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it("says at once that the project's files are still arriving", async () => {
+    const files = {
+      projectId: "p",
+      workspaceId: "w",
+      phase: "syncing",
+      filesDone: 1,
+      filesTotal: 2,
+      bytesDone: 1024 ** 2,
+      bytesTotal: 4 * 1024 ** 2,
+      conflicts: 0,
+      isDownloading: true,
+    } as const;
+    const wrapper = mountMarker({ waiting: true, active: true, files });
+    await nextTick();
+    expect(wrapper.get(MARKER).text()).toMatch(/Downloading.*1 MB of 4 MB/);
+    // The provider is asked only after that.
+    await wrapper.setProps({ files: null });
+    expect(wrapper.find(MARKER).exists()).toBe(false);
+    vi.advanceTimersByTime(AWAITING_RESPONSE_DELAY_MS);
+    await nextTick();
+    expect(wrapper.get(MARKER).text()).toContain("model provider");
+    wrapper.unmount();
   });
 
   it("shows the note after five seconds of waiting", async () => {
