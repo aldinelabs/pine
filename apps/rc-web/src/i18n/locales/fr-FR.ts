@@ -31,6 +31,8 @@ export default {
     "Cet appareil ne pourra plus s'y connecter tant que vous ne l'aurez pas de nouveau associé.",
   cancel: "Annuler",
   emptyList:
+    "Aucun ordinateur n'est encore associé. Sur votre ordinateur, ouvrez Réglages de Pine → Contrôle à distance, cliquez sur Associer un appareil, puis scannez le code ou ouvrez le lien d'association.",
+  emptyAccountList:
     "Aucun ordinateur disponible pour le moment. Dans Pine sur votre ordinateur, connectez-vous avec le même Aldine Account et activez le contrôle à distance via Aldine dans Réglages → Contrôle à distance. Vous pouvez aussi scanner un code d'association.",
   lastConnected: "Dernière connexion {date}",
   expired: "Ce code a expiré. Créez-en un nouveau sur votre ordinateur.",

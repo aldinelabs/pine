@@ -130,6 +130,10 @@ export class DeviceWindows {
     this.follow(device, link.state);
   }
 
+  closeAll(): void {
+    for (const { window } of [...this.open.values()]) window.close();
+  }
+
   /** A removed device's window goes, with all that its Pine kept here. */
   async forget(id: string): Promise<void> {
     this.open.get(id)?.window.close();

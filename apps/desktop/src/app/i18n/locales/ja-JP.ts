@@ -877,6 +877,8 @@ export default {
       privateTurnOn: "オンにする",
       privateNeedsSync:
         "プライベートモードを使うには、先に設定の同期をオンにするか、プロジェクトを同期してください。",
+      privateNeedsSettings:
+        "プライベートモードを使うには、先に設定の同期をオンにしてください。",
       privateOnComputer:
         "プライベートモードとロック解除は、Pine を実行しているコンピュータでのみ操作できます。",
       wizardTitle: "プライベートモードをオンにする",
@@ -918,6 +920,8 @@ export default {
       keyConfirmTitle: "本当に自分で行いましたか？",
       keyMissingConfirm:
         "このデバイスは設定とすべてのプロジェクトの同期を停止します。ファイルは残ります。同期はあとで再びオンにでき、そのときの鍵は Aldine が保管します。自分だけが開けるようにするには、その後プライベートモードをオンにしてください。",
+      keyMissingConfirmSettings:
+        "このデバイスは設定の同期を停止します。今の設定は残ります。同期はあとで再びオンにでき、そのときの鍵は Aldine が保管します。自分だけが開けるようにするには、その後プライベートモードをオンにしてください。",
       keyExposedConfirm:
         "このデバイスは同期を続け、これからアップロードする内容は Aldine も開けます。自分だけが開けるようにするには、もう一度プライベートモードをオンにしてください。",
       keyMissingAction: "同期を停止",
@@ -932,6 +936,8 @@ export default {
       removeDevicePasskeys: "追加済みのパスキーも使えなくなります。",
       removeDeviceKeeps:
         "すでにダウンロードしたファイルはそのデバイスに残り、アカウントにもサインインしたままです。",
+      removeDeviceKeepsSettings:
+        "すでに同期した設定はそのデバイスに残り、アカウントにもサインインしたままです。",
       removeDeviceDone: "「{name}」を削除しました",
       removeLockTitle: "「{name}」を削除しますか？",
       removeLockDescription:

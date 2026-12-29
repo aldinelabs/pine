@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cloudConnection } from "../../../shared/pineCloud";
 import { unlockCloud } from "../cloudUnlock";
 import type { DeviceLinkState } from "../deviceLink";
-import { CloudRoute, pineCloudUrl, type PineCloud } from "../pineCloud";
+import { CloudRoute, type PineCloud } from "../pineCloud";
 import { cloudConversation, connectTo, FakeCloud } from "./fakeCloud";
 
 let directory: string;
@@ -47,16 +47,6 @@ async function open(isWanted = false) {
 
 const get = (pathname: string, init?: RequestInit) =>
   new Request(`https://pine.invalid${pathname}`, init);
-
-it("has an address only when one is named", () => {
-  const url = (PINE_CLOUD_URL?: string) => pineCloudUrl({ PINE_CLOUD_URL });
-  expect(url()).toBeUndefined();
-  expect(url("nonsense")).toBeUndefined();
-  expect(url("http://cloud.test")).toBeUndefined();
-  expect(url("https://cloud.test/path")).toBeUndefined();
-  expect(url("https://cloud.test/")).toBe("https://cloud.test");
-  expect(url("http://localhost:8787")).toBe("http://localhost:8787");
-});
 
 describe("who may use it", () => {
   it("is remembered for starting without a network", async () => {

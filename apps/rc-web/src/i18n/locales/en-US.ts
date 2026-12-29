@@ -31,6 +31,8 @@ export default {
     "This device will no longer be able to reach it until you pair again.",
   cancel: "Cancel",
   emptyList:
+    "No computers are paired yet. On your computer, open Pine Settings → Remote Control, click Pair a device, and scan the code or open the pairing link.",
+  emptyAccountList:
     "No computers to connect to yet. In Pine on your computer, sign in with the same Aldine Account and turn on Remote control via Aldine in Settings → Remote Control. You can also scan a pairing code.",
   lastConnected: "Last connected {date}",
   expired: "This code has expired. Create a new one on your computer.",

@@ -73,6 +73,7 @@ import {
   type RemoteStatus,
 } from "@/shared/remoteControl";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
+import { useAccountFlagsStore } from "@/stores/accountFlags";
 import { useUpdaterStore } from "@/stores/updater";
 
 const { t, locale } = useI18n();
@@ -94,9 +95,8 @@ const now = useNow({
 });
 let stopListening: (() => void) | undefined;
 
-const hasDeviceLinks = computed(
-  () => account.isAvailable && window.pine.deviceLinks !== undefined,
-);
+const accountFlags = useAccountFlagsStore();
+void accountFlags.connect();
 const isBusy = computed(() => isLoading.value || isSaving.value);
 const isSigningIn = computed(() => account.status?.state === "signing-in");
 const pairing = computed(() => status.value.pairing);
@@ -332,7 +332,7 @@ function confirmRemove(): void {
     </Field>
 
     <Item
-      v-if="status.takenOut"
+      v-if="accountFlags.hasCloud && status.takenOut"
       variant="outline"
       role="status"
       data-testid="pine-relay-remote-taken-out"
@@ -529,7 +529,7 @@ function confirmRemove(): void {
     </template>
 
     <!-- This computer opens others whether or not it can be opened itself. -->
-    <Field v-if="hasDeviceLinks" orientation="responsive">
+    <Field v-if="accountFlags.hasCloud" orientation="responsive">
       <div class="flex min-w-0 flex-1 flex-col gap-1">
         <FieldTitle>{{ t("deviceLinks.dialog.title") }}</FieldTitle>
         <FieldDescription>
@@ -548,7 +548,10 @@ function confirmRemove(): void {
         {{ t("deviceLinks.settings.show") }}
       </Button>
     </Field>
-    <AccountDevicesDialog v-if="hasDeviceLinks" v-model:open="isDevicesOpen" />
+    <AccountDevicesDialog
+      v-if="accountFlags.hasCloud"
+      v-model:open="isDevicesOpen"
+    />
 
     <Dialog :open="isPairDialogOpen" @update:open="updatePairDialogOpen">
       <DialogContent class="sm:max-w-sm">

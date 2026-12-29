@@ -31,6 +31,8 @@ export default {
     "Dieses Gerät kann ihn erst wieder erreichen, wenn Sie es erneut koppeln.",
   cancel: "Abbrechen",
   emptyList:
+    "Noch keine Computer gekoppelt. Öffnen Sie auf Ihrem Computer die Pine-Einstellungen → Fernsteuerung, klicken Sie auf „Gerät koppeln“ und scannen Sie den Code oder öffnen Sie den Kopplungslink.",
+  emptyAccountList:
     "Noch keine Computer verfügbar. Melden Sie sich in Pine auf Ihrem Computer mit demselben Aldine Account an und aktivieren Sie unter Einstellungen → Fernsteuerung die Fernsteuerung über Aldine. Sie können auch einen Kopplungscode scannen.",
   lastConnected: "Zuletzt verbunden {date}",
   expired:

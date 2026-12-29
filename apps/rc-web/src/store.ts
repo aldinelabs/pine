@@ -13,7 +13,7 @@ export interface StoredHost {
 }
 
 /** The sign-in, the one under way, and the account's devices as last seen. */
-export type RecordName = "account" | "sign-in" | "devices";
+export type RecordName = "account" | "sign-in" | "cloud" | "devices";
 
 const DB_NAME = "pine-rc";
 const IDENTITY = "identity";

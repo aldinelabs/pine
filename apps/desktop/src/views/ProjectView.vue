@@ -55,6 +55,7 @@ import { useProjectStore } from "@/stores/project";
 import { useSessionStore } from "@/stores/session";
 import { useSessionUnreadStore } from "@/stores/sessionUnread";
 import { useAccountSyncStore } from "@/stores/accountSync";
+import { useAccountFlagsStore } from "@/stores/accountFlags";
 import { useUpdaterStore } from "@/stores/updater";
 import { useProjectSidebarVisibilityStore } from "@/stores/projectSidebarVisibility";
 import { useFrozenWindowResize } from "@/composables/useFrozenWindowResize";
@@ -81,6 +82,16 @@ const preferencesDialog =
     "preferencesDialog",
   );
 const updater = useUpdaterStore();
+const accountFlags = useAccountFlagsStore();
+/** Tabs of other devices are kept, so some may come back without them. */
+const isCloudKnown = ref(false);
+watch([isCloudKnown, () => accountFlags.hasCloud], ([isKnown, isOn]) => {
+  if (isKnown && !isOn) contentTabsStore.closeDeviceTabs();
+});
+const askAccountFlags = (): Promise<void> =>
+  accountFlags.connect().then(() => {
+    isCloudKnown.value = true;
+  });
 const accountSync = useAccountSyncStore();
 watch(
   () => accountSync.settingsRequests,
@@ -525,6 +536,7 @@ onMounted(async () => {
   void automations.start();
   // The startup splash covers the window until the projects are listed and
   // the window has taken its layout.
+  void holdSplashWhile(askAccountFlags());
   void holdSplashWhile(loadProjects().then(() => conversationFrame.start()));
   const releaseSplash = holdSplash();
   try {

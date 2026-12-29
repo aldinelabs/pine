@@ -15,6 +15,7 @@ export const syncStatus = (
   change: Partial<AccountSyncStatus> = {},
 ): AccountSyncStatus => ({
   isAvailable: true,
+  scope: { settings: true, projects: true },
   settingsEnabled: false,
   isLocked: false,
   projects: [],

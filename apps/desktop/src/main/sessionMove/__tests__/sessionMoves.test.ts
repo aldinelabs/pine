@@ -755,3 +755,21 @@ describe("Pine Cloud", () => {
     );
   });
 });
+
+it("goes on here without the cloud features, and is elsewhere with them", async () => {
+  await a.moves.move(toB);
+  await settle();
+  expect(a.moves.isElsewhere(ROOT)).toBe(true);
+  expect(() => a.moves.assertHere(ROOT)).toThrow("continues on b");
+
+  a.hasCloudFeatures = false;
+  a.moves.featuresChanged();
+  expect(a.moves.isElsewhere(ROOT)).toBe(false);
+  expect(() => a.moves.assertHere(ROOT)).not.toThrow();
+  expect(() => a.moves.assertDeletable(ROOT)).not.toThrow();
+  expect(a.changes.at(-1)).toMatchObject({ moves: {} });
+
+  a.hasCloudFeatures = true;
+  a.moves.featuresChanged();
+  expect(a.moves.isElsewhere(ROOT)).toBe(true);
+});

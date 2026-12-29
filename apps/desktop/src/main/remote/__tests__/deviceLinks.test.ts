@@ -41,6 +41,7 @@ let rooms: SignalingRoom[];
 class Pine {
   userId: string | undefined;
   isInYolo = false;
+  hasCloudFeatures = true;
   store!: RemoteControlStore;
   account!: AccountDevices;
   host!: RemoteHost;
@@ -61,6 +62,7 @@ class Pine {
         accessToken: () => Promise.resolve(pine.userId!),
       }),
       userId: () => pine.userId,
+      isOn: () => pine.hasCloudFeatures,
       name,
       kind: "desktop",
       onRemoved: () => void pine.host.takenOut(),
@@ -590,5 +592,37 @@ describe("a request that is not what it says", () => {
     await settled();
     expect(heard).toEqual([]);
     expect(desk.host.requests.list()).toEqual([]);
+  });
+});
+
+describe("without the cloud features", () => {
+  const follow = (pine: Pine, isOn: boolean) => {
+    pine.hasCloudFeatures = isOn;
+    pine.host.accountChanged();
+    pine.links.accountChanged();
+  };
+
+  it("is on no list and listens to no device of the account", async () => {
+    const desk = await Pine.start("desk", "ann", true);
+    const id = await desk.id();
+    expect(accounts.devices("ann").has(id)).toBe(true);
+    follow(desk, false);
+    expect(desk.account.userId).toBeUndefined();
+    await until(() => desk.store.membership === undefined, WAIT);
+    // Pairing by code goes on.
+    expect(desk.host.status().enabled).toBe(true);
+
+    follow(desk, true);
+    await until(() => desk.store.membership?.userId === "ann", WAIT);
+  });
+
+  it("does not bring a removed device back once they are there again", async () => {
+    const desk = await Pine.start("desk", "ann", true);
+    const laptop = await Pine.start("laptop", "ann");
+    await laptop.links.remove(await desk.id());
+    follow(desk, false);
+    follow(desk, true);
+    await desk.account.ensureRegistered().catch(() => undefined);
+    expect(accounts.devices("ann").has(await desk.id())).toBe(false);
   });
 });

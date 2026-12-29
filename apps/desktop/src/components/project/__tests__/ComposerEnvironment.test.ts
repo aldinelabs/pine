@@ -17,6 +17,10 @@ import type {
 } from "@/shared/sessionMoves";
 import { useAccountSyncStore } from "@/stores/accountSync";
 import { useModelsStore } from "@/stores/models";
+import {
+  accountFlagValues,
+  type AccountFlagValues,
+} from "@/shared/accountFlags";
 import ProjectSessionComposer from "../ProjectSessionComposer.vue";
 
 const toast = vi.hoisted(() => ({
@@ -67,9 +71,12 @@ const cloud = {
 let result: EnvironmentsResult;
 let api: Record<keyof PineSessionMovesApi, Mock<(...args: never[]) => unknown>>;
 let unmount: (() => void) | undefined;
+let hasCloudFeatures: boolean;
+let turnCloudFeatures: (isOn: boolean) => void;
 const unlockCloud = vi.fn();
 
 beforeEach(() => {
+  hasCloudFeatures = true;
   result = { environments: [thisDevice, studio, cloud] };
   api = {
     environments: vi.fn(() => Promise.resolve(result)),
@@ -105,6 +112,15 @@ async function compose(props: Record<string, unknown> = {}) {
     value: {
       getModelCatalog: () => Promise.resolve(catalog),
       sessionMoves: api,
+      accountFlags: {
+        get: () =>
+          Promise.resolve(accountFlagValues({ cloud: hasCloudFeatures })),
+        onChanged: (listener: (flags: AccountFlagValues) => void) => {
+          turnCloudFeatures = (isOn) =>
+            listener(accountFlagValues({ cloud: isOn }));
+          return () => undefined;
+        },
+      },
       deviceConversations: { unlockCloud },
     },
   });
@@ -413,5 +429,34 @@ describe("Pine Cloud in the menu", () => {
     expect(find('[data-slot="cloud-unlock"]')).toBeNull();
     await openMoveList();
     expect(find('[data-slot="cloud-unlock"]')).not.toBeNull();
+  });
+});
+
+describe("without the cloud features", () => {
+  it.each([
+    ["a new session", {}],
+    ["a conversation", { sessionId: "session-1" }],
+  ])("has the approval modes alone in %s", async (_name, props) => {
+    hasCloudFeatures = false;
+    const wrapper = await compose(props);
+    const button = trigger(wrapper);
+    expect(button.text()).toBe("Auto Approve");
+    expect(button.attributes("aria-label")).toBe("Auto Approve");
+    expect(button.find('[data-slot="environment-icon"]').exists()).toBe(false);
+    await openMenu(wrapper);
+    expect(document.querySelector("[data-environment]")).toBeNull();
+    expect(document.body.textContent).not.toContain("Environment");
+    expect(api.environments).not.toHaveBeenCalled();
+  });
+
+  it("changes while it is open", async () => {
+    const wrapper = await compose();
+    expect(trigger(wrapper).text()).toContain("Local");
+    turnCloudFeatures(false);
+    await flushPromises();
+    expect(trigger(wrapper).text()).toBe("Auto Approve");
+    turnCloudFeatures(true);
+    await flushPromises();
+    expect(trigger(wrapper).text()).toContain("Local");
   });
 });

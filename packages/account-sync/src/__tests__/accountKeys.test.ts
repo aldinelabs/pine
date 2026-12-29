@@ -417,6 +417,28 @@ describe("replacing the key", () => {
     expect(await b.keys.olderCipher(before.keyId)).toBeUndefined();
   });
 
+  it("brings every earlier key along while it cannot see what needs them", async () => {
+    const { server, a, b } = await three();
+    const first = open(await a.keys.load()).cipher;
+    await a.service.createWorkspace({
+      id: "w",
+      keyId: first.keyId,
+      info: await first.seal("workspace/w/info", utf8("Notes")),
+    });
+    server.before = (method) => {
+      if (method === "workspaces") throw new SyncError("not-allowed");
+    };
+    for (let times = 0; times < 2; times += 1) {
+      await a.keys.replaceKey(await codes());
+      await b.keys.load();
+    }
+    for (const { keys } of [a, b])
+      expect(await keys.olderCipher(first.keyId)).toBeDefined();
+    await expect(a.keys.makeManaged()).rejects.toMatchObject({
+      problem: "unfinished",
+    });
+  });
+
   it("changes nothing when it stops before the key arrives", async () => {
     const { server, a, b, recovery } = await three();
     const { keyId } = (await a.service.keys())!;

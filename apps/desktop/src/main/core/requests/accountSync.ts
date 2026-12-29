@@ -82,6 +82,7 @@ const AnswerRequest = z.object({ id: Id, code: Code.nullable() });
 
 const UNAVAILABLE: AccountSyncStatus = {
   isAvailable: false,
+  scope: { settings: false, projects: false },
   settingsEnabled: false,
   isLocked: false,
   projects: [],

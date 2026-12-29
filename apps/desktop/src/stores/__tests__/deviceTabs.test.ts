@@ -207,3 +207,32 @@ describe("a conversation that moves", () => {
     expect(tabs.fallbackActiveTabId).toBe(here.id);
   });
 });
+
+describe("without the cloud features", () => {
+  it("shows no other device, and keeps what was written", () => {
+    const tabs = freshStore();
+    const { id } = tabs.createSessionTab({ projectId: "p", reuseDraft: false });
+    tabs.setAttachments(id, [attachment]);
+    tabs.sendDraftTo(id, studio);
+    const there = tabs.openOnDevice(studio, { sessionId: "s" });
+    tabs.closeDeviceTabs();
+    expect(tabs.tabs.map(({ kind }) => kind)).not.toContain("device");
+    expect(tabs.tabs.map((tab) => tab.id)).toContain(id);
+    expect(tabs.tabs.map((tab) => tab.id)).not.toContain(there.id);
+    expect(tabs.attachmentsFor(id)).toEqual([attachment]);
+  });
+
+  it("always leaves a tab, and no closed one that would reopen", () => {
+    const tabs = freshStore();
+    const [first] = tabs.tabs;
+    const there = tabs.openOnDevice(
+      studio,
+      { sessionId: "s" },
+      { inTabId: first.id },
+    );
+    expect(tabs.tabs).toEqual([there]);
+    tabs.closeDeviceTabs();
+    expect(tabs.tabs).toHaveLength(1);
+    expect(tabs.tabs[0]).toMatchObject({ kind: "session" });
+  });
+});

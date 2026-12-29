@@ -9,6 +9,7 @@ import {
   type RemoteStatus,
 } from "@/shared/remoteControl";
 import { useUpdaterStore } from "@/stores/updater";
+import { accountFlagValues } from "@/shared/accountFlags";
 import RelayRemoteSettings from "../RelayRemoteSettings.vue";
 
 const device = {
@@ -31,8 +32,19 @@ const pairing: RemoteStatus = {
   },
 };
 
-function mountWith(pine: Record<string, unknown>, locale = "en-US") {
-  Object.defineProperty(window, "pine", { configurable: true, value: pine });
+function mountWith(
+  pine: Record<string, unknown>,
+  locale = "en-US",
+  hasCloudFeatures = true,
+) {
+  const accountFlags = {
+    get: () => Promise.resolve(accountFlagValues({ cloud: hasCloudFeatures })),
+    onChanged: () => () => undefined,
+  };
+  Object.defineProperty(window, "pine", {
+    configurable: true,
+    value: { accountFlags, ...pine },
+  });
   return mount(RelayRemoteSettings, {
     attachTo: document.body,
     global: { plugins: [createAppI18n(locale as "en-US" | "zh-CN")] },
@@ -389,5 +401,24 @@ describe("relay remote settings", () => {
     expect(
       wrapper.get('[data-testid="pine-relay-remote-taken-out"]').text(),
     ).toContain("This computer was removed from your devices");
+  });
+
+  it("says nothing of the account's devices without the cloud features", async () => {
+    const wrapper = mountWith(
+      {
+        deviceLinks: {},
+        getRemoteControl: vi
+          .fn()
+          .mockResolvedValue({ ...enabled, enabled: false, takenOut: true }),
+      },
+      "en-US",
+      false,
+    );
+    await flushPromises();
+    for (const part of ["taken-out", "account-devices"])
+      expect(
+        wrapper.find(`[data-testid="pine-relay-remote-${part}"]`).exists(),
+      ).toBe(false);
+    wrapper.unmount();
   });
 });

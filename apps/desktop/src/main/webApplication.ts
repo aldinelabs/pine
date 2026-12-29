@@ -50,6 +50,8 @@ interface WebApplicationOptions {
   runtimes: ProjectRuntimeRegistry;
   state: WebSessionState;
   conversations: ConversationFeed;
+  /** Whether other devices may list them; without it there is no such page. */
+  sharesConversations: () => boolean;
   rendererRoot: string;
   devUrl?: string;
   previewPath(owner: number, request: unknown): Promise<string>;
@@ -276,7 +278,10 @@ export class WebApplication {
 
   private async resource(request: Request): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname === CONVERSATIONS_PATH)
+    if (
+      url.pathname === CONVERSATIONS_PATH &&
+      this.options.sharesConversations()
+    )
       return this.options.conversations.response();
     if (url.pathname === "/api/media") {
       const projectId = url.searchParams.get("projectId");

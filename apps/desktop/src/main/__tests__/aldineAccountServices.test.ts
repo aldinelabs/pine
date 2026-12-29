@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { aldineAccountConfig } from "../aldineAccountServices";
+import {
+  aldineAccountConfig,
+  cloudServiceAddresses,
+} from "../aldineAccountServices";
 
 describe("aldineAccountConfig", () => {
   it("reaches Aldine's own services", () => {
@@ -30,5 +33,39 @@ describe("aldineAccountConfig", () => {
     expect(
       aldineAccountConfig({ PINE_ACCOUNT_ISSUER: "http://localhost:4000" }),
     ).toBeUndefined();
+  });
+});
+
+describe("cloudServiceAddresses", () => {
+  it("knows Aldine's own, whose accounts say who has them", () => {
+    expect(cloudServiceAddresses({})).toEqual({
+      syncUrl: "https://sync.aldinelabs.com",
+      cloudUrl: "https://cloud.aldinelabs.com",
+    });
+  });
+
+  it("does not send another account's tokens to Aldine", () => {
+    const local = { PINE_ACCOUNT_ISSUER: "http://localhost:4000" };
+    expect(cloudServiceAddresses(local)).toEqual({});
+    expect(
+      cloudServiceAddresses({
+        ...local,
+        PINE_SYNC_URL: "http://localhost:4002",
+      }),
+    ).toEqual({ syncUrl: "http://localhost:4002" });
+  });
+
+  it.each([
+    ["nonsense", undefined],
+    ["http://cloud.test", undefined],
+    ["https://cloud.test/path", undefined],
+    ["https://cloud.test/", "https://cloud.test"],
+    ["http://localhost:8787", "http://localhost:8787"],
+  ])("takes %s as %s", (address, expected) => {
+    const { syncUrl, cloudUrl } = cloudServiceAddresses({
+      PINE_SYNC_URL: address,
+      PINE_CLOUD_URL: address,
+    });
+    expect([syncUrl, cloudUrl]).toEqual([expected, expected]);
   });
 });

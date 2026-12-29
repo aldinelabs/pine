@@ -1,3 +1,8 @@
+import { isDeepStrictEqual } from "node:util";
+import {
+  accountFlagValues,
+  type AccountFlagValues,
+} from "../shared/accountFlags";
 import type { KeptReplySuggestion } from "../shared/sessions";
 import type {
   PromptRewriteContext,
@@ -339,6 +344,7 @@ export class AgentProcessHost implements AgentHost {
   private resolveSystemProxy: SystemProxyResolver | undefined;
   private octavoAccount: OctavoAccountConnection | undefined;
   private connectionReportsFile: string | undefined;
+  private accountFlags = accountFlagValues();
   private octavoPlans: OctavoPlanFacts | undefined;
   private accessTokens: AccessTokenSource | undefined;
   private noticeListener: ((notice: OctavoNotice | null) => void) | undefined;
@@ -831,6 +837,14 @@ export class AgentProcessHost implements AgentHost {
     });
   }
 
+  /** What the account has, for what the agent tells of Pine. */
+  async setAccountFlags(flags: AccountFlagValues): Promise<void> {
+    if (isDeepStrictEqual(flags, this.accountFlags)) return;
+    this.accountFlags = flags;
+    if (!this.process || this.resolveReady) return;
+    await this.request({ type: "runtime:set-account-flags", flags });
+  }
+
   /** Nothing worth starting the agent for. */
   async prepareOctavo(): Promise<{ prepared: boolean }> {
     if (!this.process || this.resolveReady) return { prepared: false };
@@ -1021,6 +1035,12 @@ export class AgentProcessHost implements AgentHost {
           type: "runtime:set-octavo-plans",
           id: randomUUID(),
           plans: this.octavoPlans,
+        } satisfies AgentWorkerRequest);
+      if (!isDeepStrictEqual(this.accountFlags, accountFlagValues()))
+        this.process?.postMessage({
+          type: "runtime:set-account-flags",
+          id: randomUUID(),
+          flags: this.accountFlags,
         } satisfies AgentWorkerRequest);
       if (this.connectionReportsFile)
         this.process?.postMessage({

@@ -9,17 +9,14 @@ import {
 import {
   ALDINE_ACCOUNT_SERVICES,
   aldineAccountConfig,
+  cloudServiceAddresses,
   syncPasskeyPage,
 } from "../aldineAccountServices";
 import { OctavoConnection } from "../../agent/octavoConnection";
 import type { PineCore } from "../core/pineCore";
 import type { RemoteControlStore } from "../remote/rcStore";
 import { AccountSync } from "./accountSync";
-import {
-  createSyncParts,
-  syncServiceUrl,
-  type SyncPartsOptions,
-} from "./createSyncParts";
+import { createSyncParts, type SyncPartsOptions } from "./createSyncParts";
 import { watchFolders } from "./folderWatch";
 import { PineSettingsSource } from "./settingsSource";
 
@@ -51,7 +48,7 @@ type SyncAccess = Pick<
 > & { isSignedIn: () => boolean };
 
 async function syncAccess(
-  { account, host }: PineCore,
+  { account, accountFlags, host }: PineCore,
   remoteStore: RemoteControlStore,
 ): Promise<SyncAccess | undefined> {
   const { cloud } = host;
@@ -64,8 +61,8 @@ async function syncAccess(
       device: { id: cloud.deviceId, name: cloud.name },
       isSignedIn: () => true,
     };
-  const url = syncServiceUrl(process.env);
-  if (!url || !account) return undefined;
+  const { syncUrl: url } = cloudServiceAddresses(process.env);
+  if (!url || !account || !accountFlags) return undefined;
   const identity = await remoteStore.hostIdentity();
   return {
     url,
@@ -75,7 +72,9 @@ async function syncAccess(
       id: toBase64Url(identity.publicKey),
       name: hostname().replace(/\.local$/, ""),
     },
-    isSignedIn: () => account.isSignedIn,
+    // With nothing to sync, sync is as good as signed out.
+    isSignedIn: () =>
+      accountFlags.values.settingsSync || accountFlags.values.cloud,
   };
 }
 
@@ -88,13 +87,18 @@ export async function createPineSync(
   if (!access) return undefined;
   const { host, agentDirectory, repository } = core;
   const { isSignedIn, device } = access;
+  const transport = access.isInternal
+    ? {
+        fetch: (address: string, init?: RequestInit) =>
+          host.fetch(address, init),
+      }
+    : syncTransport(
+        new OctavoConnection(access.url, { proxyRoute: host.proxyRoute }),
+      );
   const parts = createSyncParts({
     ...access,
-    ...(access.isInternal
-      ? { fetch: (address, init) => host.fetch(address, init) }
-      : syncTransport(
-          new OctavoConnection(access.url, { proxyRoute: host.proxyRoute }),
-        )),
+    ...transport,
+    fetch: core.accountFlags?.watching(transport.fetch) ?? transport.fetch,
     storage: host.credentialStorage,
     directory: host.dataDirectory,
   });
@@ -104,6 +108,10 @@ export async function createPineSync(
     directory: host.dataDirectory,
     device,
     isSignedIn,
+    allows: () => ({
+      settings: core.flags.settingsSync,
+      projects: core.flags.cloud,
+    }),
     ...(host.cloud
       ? { cloud: { projectsDirectory: host.cloud.projectsDirectory } }
       : {}),

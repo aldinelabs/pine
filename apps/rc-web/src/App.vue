@@ -84,6 +84,12 @@ function pairWithLink(): void {
 
 const current = computed(() => view.value);
 
+const cloudUrl = computed(() =>
+  current.value.kind === "list" && current.value.account
+    ? CLOUD_URL
+    : undefined,
+);
+
 const isEmpty = computed(
   () =>
     current.value.kind === "list" &&
@@ -112,7 +118,7 @@ function describe(device: ListedDevice): string {
 
 function confirmSignOut(): void {
   const shown = view.value;
-  if (shown.kind === "list") shown.signOut();
+  if (shown.kind === "list") shown.account?.signOut();
 }
 
 function askForget(host: StoredHost): void {
@@ -135,7 +141,7 @@ function confirmForget(): void {
         t(scanning ? "scanCode" : mode === "paste" ? "pasteLink" : "title")
       }}</EmptyTitle>
       <EmptyDescription v-if="idle && isEmpty && !current.problem">
-        {{ t("emptyList") }}
+        {{ t(current.account ? "emptyAccountList" : "emptyList") }}
       </EmptyDescription>
     </EmptyHeader>
 
@@ -143,9 +149,10 @@ function confirmForget(): void {
       v-if="
         current.kind === 'list' &&
         idle &&
-        (current.loadingRows || current.devices.length || CLOUD_URL)
+        (current.loadingRows || current.devices.length || cloudUrl)
       "
       class="w-full gap-2 text-left"
+      :class="{ 'order-last': !current.account }"
       :aria-busy="Boolean(current.loadingRows)"
       data-testid="rc-hosts"
     >
@@ -213,13 +220,13 @@ function confirmForget(): void {
         </ItemActions>
       </Item>
       <Item
-        v-if="CLOUD_URL"
+        v-if="cloudUrl"
         as-child
         variant="outline"
         size="sm"
         data-testid="rc-cloud"
       >
-        <a :href="CLOUD_URL">
+        <a :href="cloudUrl">
           <ItemMedia variant="icon">
             <CloudIcon />
           </ItemMedia>
@@ -259,7 +266,7 @@ function confirmForget(): void {
       <div v-else-if="idle" class="flex w-full flex-wrap justify-center gap-2">
         <Button
           type="button"
-          :variant="isEmpty ? 'default' : 'outline'"
+          :variant="isEmpty || !current.account ? 'default' : 'outline'"
           @click="mode = 'scan'"
         >
           <ScanLineIcon data-icon="inline-start" />
@@ -297,7 +304,7 @@ function confirmForget(): void {
     </EmptyContent>
 
     <div
-      v-if="current.kind === 'list' && idle"
+      v-if="current.kind === 'list' && idle && current.account"
       class="flex w-full flex-wrap justify-center gap-2"
     >
       <Button
@@ -306,7 +313,7 @@ function confirmForget(): void {
         variant="ghost"
         size="sm"
         :disabled="Boolean(current.loadingRows)"
-        @click="current.refresh"
+        @click="current.account.refresh"
       >
         <RefreshCwIcon data-icon="inline-start" />
         {{ t("refreshDevices") }}

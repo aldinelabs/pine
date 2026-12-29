@@ -146,6 +146,34 @@ describe("AccountSync", () => {
     }
   });
 
+  it("is quiet while the service syncs no settings, and tries again", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const mac = await device("mac");
+      const project = await mac.addProject();
+      await mac.sync.startProject({ projectId: project.id, choices: {} });
+      cloud.refusesSettings = true;
+      mac.source.values.set("a", "dark");
+      await mac.sync.refresh();
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(mac.sync.status()).toMatchObject({
+        scope: { settings: false, projects: true },
+        settingsEnabled: false,
+        projects: [{ projectId: project.id }],
+        indicator: { kind: "quiet" },
+      });
+      cloud.refusesSettings = false;
+      await vi.advanceTimersByTimeAsync(60 * 60_000);
+      vi.useRealTimers();
+      await expect
+        .poll(() => mac.sync.status())
+        .toMatchObject({ scope: { settings: true }, settingsEnabled: true });
+      await expect.poll(() => cloud.settings.items.a).toBeDefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("asks which settings to keep, then follows the account", async () => {
     await device("mac", [], { a: "dark" });
     const pc = await device("pc", [], { a: "light" });

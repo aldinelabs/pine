@@ -13,6 +13,7 @@ import { useAccountSyncStore } from "@/stores/accountSync";
 import { useAppearanceStore } from "@/stores/appearance";
 import { useContentTabsStore } from "@/stores/contentTabs";
 import { useDeviceOpeningStore } from "@/stores/deviceOpening";
+import { accountFlagValues } from "@/shared/accountFlags";
 import DeviceConversationView from "../DeviceConversationView.vue";
 
 vi.mock("vue-sonner", () => ({
@@ -71,7 +72,15 @@ beforeEach(() => {
   });
   Object.defineProperty(window, "pine", {
     configurable: true,
-    value: { deviceConversations: api, sessionMoves: moves, openExternalUrl },
+    value: {
+      deviceConversations: api,
+      sessionMoves: moves,
+      openExternalUrl,
+      accountFlags: {
+        get: () => Promise.resolve(accountFlagValues({ cloud: true })),
+        onChanged: () => () => undefined,
+      },
+    },
   });
 });
 

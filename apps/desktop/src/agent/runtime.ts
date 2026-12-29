@@ -1,3 +1,7 @@
+import {
+  accountFlagValues,
+  type AccountFlagValues,
+} from "../shared/accountFlags";
 import type { KeptReplySuggestion } from "../shared/sessions";
 import { createSessionPowerShell } from "./bash-env";
 import {
@@ -664,6 +668,7 @@ export class PineAgentRuntime {
   private octavoAccount: OctavoAccountAccess | undefined;
   /** Undefined while the user has them off. */
   private connectionReports: ConnectionReports | undefined;
+  private accountFlags = accountFlagValues();
   private octavoPlans = octavoPlanFacts();
   private readonly titleGenerationAttempts = new Set<string>();
   /**
@@ -2986,7 +2991,7 @@ export class PineAgentRuntime {
         })
       : [
           ...pineTools,
-          createActivatePineOpsToolDefinition(),
+          createActivatePineOpsToolDefinition(() => this.accountFlags),
           ...(location.automation
             ? [
                 createAutomationReportTool(
@@ -3791,6 +3796,12 @@ export class PineAgentRuntime {
     this.connectionReports = undefined;
     await previous?.stop();
     if (file) this.connectionReports = new ConnectionReports(file);
+    return { updated: true };
+  }
+
+  /** What the account has, for what Pine's own tools tell. */
+  setAccountFlags(flags: AccountFlagValues): { updated: boolean } {
+    this.accountFlags = flags;
     return { updated: true };
   }
 

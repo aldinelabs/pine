@@ -273,6 +273,7 @@ describe("AllProjectsSessionList", () => {
     const sync = useAccountSyncStore();
     sync.status = {
       isAvailable: true,
+      scope: { settings: true, projects: true },
       settingsEnabled: false,
       isLocked: false,
       projects: [],

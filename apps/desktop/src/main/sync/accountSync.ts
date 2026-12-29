@@ -37,8 +37,8 @@ import {
   type SyncRequestProblem,
   type SyncResult,
 } from "../../shared/accountSyncApi";
-import { CLOUD_MESSAGE_PROBLEMS } from "../../shared/pineCloud";
-import type { SyncChoice } from "../../shared/accountSync";
+import { CLOUD_MESSAGE_PROBLEMS, PINE_CLOUD_ID } from "../../shared/pineCloud";
+import type { SyncChoice, SyncScope } from "../../shared/accountSync";
 import {
   isTemporaryWorkspace,
   PROJECT_ICONS,
@@ -118,6 +118,8 @@ export interface AccountSyncOptions {
   directory: string;
   device: { id: string; name: string };
   isSignedIn(): boolean;
+  /** What of it the account has; both unless this says otherwise. */
+  allows?(): SyncScope;
   source: SettingsSource;
   /** Reports that a setting may have changed here. */
   watchSettings(onChange: () => void): () => void;
@@ -155,6 +157,29 @@ export interface ProjectWorkspace {
 /** Conversations are kept in the workspace too, but are nobody's files. */
 const isPersonsFile = ({ path: filePath }: { path: string }) =>
   filePath.split("/", 1)[0] !== SESSIONS_FOLDER;
+
+/** `service`, with these two asked for in another way. */
+function reachable(
+  service: SyncService,
+  parts: {
+    [Name in "settings" | "workspaces"]: (
+      read: SyncService[Name],
+    ) => ReturnType<SyncService[Name]>;
+  },
+): SyncService {
+  return new Proxy(service, {
+    get(target, name) {
+      if (name === "settings")
+        return () => parts.settings(() => target.settings());
+      if (name === "workspaces")
+        return () => parts.workspaces(() => target.workspaces());
+      const value: unknown = Reflect.get(target, name, target);
+      return typeof value === "function"
+        ? (value.bind(target) as unknown)
+        : value;
+    },
+  });
+}
 
 /** A message cannot start, as the files it is about did not arrive. */
 export class FilesNotHereError extends Error {
@@ -279,6 +304,8 @@ export class AccountSync {
   private isWorking = 0;
   private busySince: number | undefined;
   private settingsFailures = 0;
+  /** The service does not sync settings for this account, which it may later. */
+  private isSettingsRefused = false;
   private waitingUnlock: { id: string; code?: string } | undefined;
   private isRefused = false;
   private recoveryCode: string | undefined;
@@ -300,11 +327,44 @@ export class AccountSync {
     this.store = new SyncStateStore(
       path.join(options.directory, "account-sync.json"),
     );
+    this.rekeyService = reachable(options.parts.service, {
+      settings: async (read) => {
+        if (!this.can("settings")) return { revision: 0, items: {} };
+        try {
+          return await read();
+        } catch (error) {
+          if (!this.isRefusal(error)) throw error;
+          this.settingsRefused();
+          return { revision: 0, items: {} };
+        }
+      },
+      workspaces: async (read) => (this.can("projects") ? read() : []),
+    });
   }
 
   private get service() {
     return this.options.parts.service;
   }
+  /**
+   * The settings and the projects are switched one by one for an account.
+   * They share its key, private mode and the ways to unlock.
+   */
+  private can(part: keyof SyncScope): boolean {
+    return (
+      this.options.isSignedIn() &&
+      (this.options.allows?.()[part] ?? true) &&
+      !(part === "settings" && this.isSettingsRefused)
+    );
+  }
+  private need(part: keyof SyncScope): void {
+    if (!this.can(part)) throw new SyncProblemError("not-allowed");
+  }
+  /**
+   * The service for replacing the key. What the account may not use now is
+   * as good as empty there. It keeps its earlier key, which is not forgotten
+   * then, and moves to the new one once it may be used again.
+   */
+  private readonly rekeyService: SyncService;
   private get state() {
     return this.store.value;
   }
@@ -314,8 +374,8 @@ export class AccountSync {
   private get isOn(): boolean {
     return (
       this.options.isSignedIn() &&
-      (this.state.settingsEnabled ||
-        Object.keys(this.state.projects).length > 0)
+      ((this.can("settings") && this.state.settingsEnabled) ||
+        (this.can("projects") && Object.keys(this.state.projects).length > 0))
     );
   }
 
@@ -402,8 +462,7 @@ export class AccountSync {
     const cipher = this.key?.cipher;
     if (!cipher) return;
     if (!this.timers.has("rekey")) this.resumeRekey();
-    await this.takeSettings();
-    if (this.state.settingsEnabled) this.followSettings();
+    await this.beginSettings();
     await this.followProjects();
     if (this.isOn || this.options.cloud) {
       this.scheduleRoutine();
@@ -444,6 +503,7 @@ export class AccountSync {
     this.isRefused = false;
     this.recoveryCode = undefined;
     this.settingsFailures = 0;
+    this.isSettingsRefused = false;
     this.needsSettingsChoice = false;
     this.oldWorkspaces = new Set();
     await this.pause();
@@ -481,6 +541,7 @@ export class AccountSync {
   private scheduleRoutine(): void {
     this.later("routine", ROUTINE_MS, async () => {
       await this.reloadKey();
+      if (this.isSettingsRefused) await this.retrySettings();
       await this.syncSettings();
       await this.projectsChanged();
       this.scheduleRoutine();
@@ -567,8 +628,12 @@ export class AccountSync {
   // ---- Status -----------------------------------------------------------
 
   status(): AccountSyncStatus {
-    const isAvailable = this.isAllowed;
-    const projects = this.options.isSignedIn()
+    const isAvailable = this.isAllowed && this.options.isSignedIn();
+    const scope = {
+      settings: this.can("settings"),
+      projects: this.can("projects"),
+    };
+    const projects = scope.projects
       ? Object.entries(this.state.projects).map(
           ([projectId, { workspaceId, isDownloading }]) => ({
             ...(this.runners.get(projectId)?.status() ?? {
@@ -592,7 +657,8 @@ export class AccountSync {
     return {
       isAvailable,
       ...(this.options.cloud ? { isCloud: true as const } : {}),
-      settingsEnabled: this.state.settingsEnabled,
+      scope,
+      settingsEnabled: scope.settings && this.state.settingsEnabled,
       ...(this.state.settingsSyncedAt === undefined
         ? {}
         : { settingsSyncedAt: this.state.settingsSyncedAt }),
@@ -658,6 +724,8 @@ export class AccountSync {
   }
 
   private async readUsage(isAsked = false): Promise<void> {
+    // Only projects take up the room.
+    if (!this.can("projects")) return;
     if (!isAsked && Date.now() - this.usageReadAt < USAGE_MS) return;
     this.usageReadAt = Date.now();
     this.usage = await this.service.usage().catch(() => this.usage);
@@ -695,6 +763,37 @@ export class AccountSync {
     this.later("settings", 0, () => this.syncSettings());
   }
 
+  /** Whatever is on goes on by itself, unless the account may not have it. */
+  private async beginSettings(): Promise<void> {
+    if (!this.can("settings")) return;
+    await this.takeSettings();
+    if (this.state.settingsEnabled) this.followSettings();
+  }
+
+  private isRefusal(error: unknown): boolean {
+    return problemOf(error) === "not-allowed";
+  }
+
+  /** Quietly: it was switched off for the account, and is no problem. */
+  private settingsRefused(): void {
+    this.isSettingsRefused = true;
+    this.stopWatchingSettings?.();
+    this.stopWatchingSettings = undefined;
+    this.settingsSync = undefined;
+    this.settingsFailures = 0;
+    this.needsSettingsChoice = false;
+    this.publish();
+  }
+
+  private retrySettings(): Promise<void> {
+    return this.exclusive(async () => {
+      if (!this.isConnected || !this.key?.cipher) return;
+      this.isSettingsRefused = false;
+      await this.beginSettings();
+      this.publish();
+    });
+  }
+
   private syncSettings(): Promise<void> {
     return this.exclusive(async () => {
       if (!this.settingsSync) return;
@@ -702,6 +801,7 @@ export class AccountSync {
         await this.settingsSync.sync();
         this.settingsSynced();
       } catch (error) {
+        if (this.isRefusal(error)) return this.settingsRefused();
         if (!isOffline(error)) this.settingsFailures += 1;
         this.later("settings", RECONNECT_MS, () => this.syncSettings());
       }
@@ -732,6 +832,7 @@ export class AccountSync {
         return { ok: true as const };
       });
     return this.answer(async () => {
+      this.need("settings");
       if (this.state.settingsEnabled) return {};
       await this.cipher();
       const sync = this.makeSettingsSync();
@@ -756,6 +857,7 @@ export class AccountSync {
    */
   private async makeFirstKey(): Promise<void> {
     if (this.key || this.untrusted || this.options.cloud) return;
+    if (!this.can("settings")) return;
     if (this.state.settingsEnabled || this.state.settingsDeclined) return;
     try {
       this.key = await this.trusted(() => this.options.parts.keys.create());
@@ -786,12 +888,12 @@ export class AccountSync {
       this.state.settingsEnabled = true;
       this.settingsSynced();
     } catch (error) {
+      if (this.isRefusal(error)) return this.settingsRefused();
       if (!isOffline(error)) console.error("The settings did not load.");
       this.later("take-settings", RECONNECT_MS, () =>
         this.exclusive(async () => {
           if (!this.isConnected || !this.key?.cipher) return;
-          await this.takeSettings();
-          if (this.state.settingsEnabled) this.followSettings();
+          await this.beginSettings();
           this.publish();
         }),
       );
@@ -871,7 +973,7 @@ export class AccountSync {
 
   private async followProjects(): Promise<void> {
     const cipher = this.key?.cipher;
-    if (!cipher) return;
+    if (!cipher || !this.can("projects")) return;
     if (!Object.keys(this.state.projects).length) return;
     const projects = new Map(
       (await this.options.projects.list()).map((project) => [
@@ -1096,6 +1198,7 @@ export class AccountSync {
 
   cloudWorkspaces(): Promise<SyncResult<{ workspaces: CloudWorkspaceView[] }>> {
     return this.answer(async () => {
+      this.need("projects");
       // Another device may have made the key since this one connected.
       if (!this.key) {
         this.key = await this.trusted(() => this.options.parts.keys.load());
@@ -1152,6 +1255,7 @@ export class AccountSync {
     projectId: string,
   ): Promise<SyncResult<{ summary: UploadSummary }>> {
     const result = await this.answer(async () => {
+      this.need("projects");
       await this.dropPrepared(projectId);
       const prepared = await this.prepare(projectId);
       this.prepared.set(projectId, prepared);
@@ -1169,6 +1273,7 @@ export class AccountSync {
   startProject(request: StartWorkspaceSyncRequest): Promise<SyncResult> {
     const { projectId, choices } = request;
     return this.answer(async () => {
+      this.need("projects");
       const cipher = await this.cipher();
       const project = await this.options.projects.get(projectId);
       let prepared = this.prepared.get(projectId);
@@ -1227,7 +1332,10 @@ export class AccountSync {
       const link = this.state.projects[projectId];
       if (!link) return {};
       // First the cloud: if that fails, everything stays as it was.
-      if (deleteCloud) await this.deleteWithSuccessor(link.workspaceId);
+      if (deleteCloud) {
+        this.need("projects");
+        await this.deleteWithSuccessor(link.workspaceId);
+      }
       await this.runners.get(projectId)?.close();
       this.runners.delete(projectId);
       delete this.state.projects[projectId];
@@ -1254,6 +1362,7 @@ export class AccountSync {
     request: AddCloudWorkspaceRequest,
   ): Promise<SyncResult<{ projectId: string }>> {
     return this.answer(async () => {
+      this.need("projects");
       const cipher = await this.cipher();
       const workspace = (await this.completeWorkspaces(cipher)).find(
         ({ id }) => id === request.workspaceId,
@@ -1313,6 +1422,7 @@ export class AccountSync {
     if (linked)
       return this.stopProject({ projectId: linked[0], deleteCloud: true });
     return this.answer(async () => {
+      this.need("projects");
       await this.service.deleteWorkspace(workspaceId);
       await this.readUsage(true);
       return {};
@@ -1343,7 +1453,10 @@ export class AccountSync {
   /** The service and the key, for workspaces that are not here yet. */
   accountCloud(): { service: SyncService; cipher: AccountCipher } | undefined {
     const cipher = this.key?.cipher;
-    return this.isConnected && cipher && !this.state.rekey
+    return this.isConnected &&
+      this.can("projects") &&
+      cipher &&
+      !this.state.rekey
       ? { service: this.service, cipher }
       : undefined;
   }
@@ -1474,7 +1587,7 @@ export class AccountSync {
   isProjectOff(projectId: string): boolean {
     return (
       this.isConnected &&
-      this.options.isSignedIn() &&
+      this.can("projects") &&
       this.state.projects[projectId] === undefined
     );
   }
@@ -1511,7 +1624,7 @@ export class AccountSync {
     if (!this.isConnected) await this.accountChanged();
     // Work on the key or the projects may be about to replace the runner.
     else await this.queue;
-    if (!this.isAllowed) return no("not-allowed");
+    if (!this.isAllowed || !this.can("projects")) return no("not-allowed");
     if (!this.state.projects[projectId]) return no("off");
     if (this.untrusted) return no("key-untrusted");
     if (this.isLocked) return no("locked");
@@ -1623,12 +1736,16 @@ export class AccountSync {
     const { keys } = this.options.parts;
     const state = this.key?.state;
     const own = keys.thisDeviceLock();
+    // Without the cloud features there is no Pine Cloud that could unlock.
+    const locks = (state?.locks ?? []).filter(
+      ({ id }) => id !== PINE_CLOUD_ID || this.can("projects"),
+    );
     const requests =
       this.key?.cipher && state?.mode === "private"
         ? await this.service.unlockRequests().catch(() => [])
         : [];
     return {
-      locks: (state?.locks ?? []).map(({ id, kind, name, createdAt }) => ({
+      locks: locks.map(({ id, kind, name, createdAt }) => ({
         id,
         kind,
         name,
@@ -1673,8 +1790,8 @@ export class AccountSync {
         if (lock?.kind !== "device" || lockId === keys.thisDeviceLock())
           throw new SyncProblemError("failed");
         const [{ items }, workspaces] = await Promise.all([
-          this.service.settings(),
-          this.service.workspaces(),
+          this.rekeyService.settings(),
+          this.rekeyService.workspaces(),
         ]);
         // Only one key at a time is moved away from.
         if (
@@ -1723,6 +1840,7 @@ export class AccountSync {
 
   /** A workspace is in the cloud twice while it moves to a new key. */
   private async requireRoomToMove(): Promise<void> {
+    if (!this.can("projects")) return;
     const [usage, workspaces] = await Promise.all([
       this.service.usage(),
       this.service.workspaces(),
@@ -1803,7 +1921,7 @@ export class AccountSync {
   /** Sets `state.rekey` once it is this device's turn. */
   private async takeOverIfStopped(cipher: AccountCipher): Promise<void> {
     try {
-      const unfinished = await findUnfinished(this.service, cipher.keyId);
+      const unfinished = await findUnfinished(this.rekeyService, cipher.keyId);
       this.oldWorkspaces = new Set(unfinished?.workspaceIds);
       const { rekeyWait } = this.state;
       if (!unfinished) {
@@ -1860,8 +1978,8 @@ export class AccountSync {
           : await keys.olderCipher(rekey.from);
       let isFinished = true;
       if (before) {
-        await rekeySettings(this.service, before, cipher);
-        const old = (await this.service.workspaces()).filter(
+        await rekeySettings(this.rekeyService, before, cipher);
+        const old = (await this.rekeyService.workspaces()).filter(
           ({ keyId }) => keyId === before.keyId,
         );
         check();
@@ -1883,7 +2001,9 @@ export class AccountSync {
       // or only another device may delete the old workspaces.
       delete this.state.rekey;
       await this.store.save();
-      if (before && isFinished) await keys.forget(before.keyId);
+      // What was left out still needs it.
+      const isComplete = this.can("settings") && this.can("projects");
+      if (before && isFinished && isComplete) await keys.forget(before.keyId);
       if (!isFinished) this.resumeRekey(TAKE_OVER_CHECK_MS);
     } catch (error) {
       if (this.isStopped || this.state.rekey !== rekey) return;

@@ -120,6 +120,8 @@ export async function startFakeTessera(
     /** Delays the token endpoint, so that requests overlap. */
     tokenDelayMs: 0,
     usage: FAKE_USAGE as unknown,
+    /** Answers the flags of the account; Aldine Account's, not Octavo's. */
+    features: (): Answer => ({ body: { flags: {} } }),
     content: (): Answer => ({ body: FAKE_CONTENT }),
     models: [
       {
@@ -178,6 +180,15 @@ export async function startFakeTessera(
         revoked.push(token ?? "");
         endFamily(refreshTokens.get(token ?? ""));
         return send(response, { body: {} });
+      }
+      case "/api/features": {
+        const token = request.headers.authorization?.replace(/^Bearer /, "");
+        return send(
+          response,
+          accessTokens.get(token ?? "") === config.issuer
+            ? behavior.features()
+            : { status: 401, body: { error: { code: "invalid_token" } } },
+        );
       }
       case "/oauth2/userinfo":
         return send(

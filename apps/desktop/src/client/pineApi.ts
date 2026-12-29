@@ -15,6 +15,11 @@ import {
   type AldineAccountStatus,
 } from "../shared/aldineAccount";
 import {
+  ACCOUNT_FLAGS_CHANGED_CHANNEL,
+  GET_ACCOUNT_FLAGS_CHANNEL,
+  type AccountFlagValues,
+} from "../shared/accountFlags";
+import {
   ANSWER_DEVICE_LINK_REQUEST_CHANNEL,
   DEVICE_LINK_REQUESTS_CHANGED_CHANNEL,
   GET_ACCOUNT_DEVICES_CHANNEL,
@@ -769,6 +774,16 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
         transport.on(ALDINE_ACCOUNT_CHANGED_CHANNEL, handler);
         return () =>
           transport.removeListener(ALDINE_ACCOUNT_CHANGED_CHANNEL, handler);
+      },
+    },
+    accountFlags: {
+      get: () => transport.invoke(GET_ACCOUNT_FLAGS_CHANNEL),
+      onChanged: (listener) => {
+        const handler = (_event: unknown, flags: AccountFlagValues) =>
+          listener(flags);
+        transport.on(ACCOUNT_FLAGS_CHANGED_CHANNEL, handler);
+        return () =>
+          transport.removeListener(ACCOUNT_FLAGS_CHANGED_CHANNEL, handler);
       },
     },
     deviceLinks: {

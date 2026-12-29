@@ -64,6 +64,8 @@ export class FakeCloud {
   answers = new Map<string, string | null>();
   /** Thrown by every request while set. */
   failure: SyncError | undefined;
+  /** Settings sync is off for the account. */
+  refusesSettings = false;
   uploads = 0;
   private readonly listeners = new Set<(event: SyncEvent) => void>();
 
@@ -94,8 +96,12 @@ export class FakeCloud {
       unlockRequests: async () => this.requests,
       answerUnlock: async (id, sealed) => void this.answers.set(id, sealed),
       unlockAnswer: async (id) => this.answers.get(id),
-      settings: async () => structuredClone(this.settings),
+      settings: async () => {
+        if (this.refusesSettings) throw new SyncError("not-allowed");
+        return structuredClone(this.settings);
+      },
       putSettings: async (items) => {
+        if (this.refusesSettings) throw new SyncError("not-allowed");
         this.uploads += Object.keys(items).length;
         for (const [id, item] of Object.entries(items)) {
           const known = this.settings.items[id] as SyncedSetting | undefined;
