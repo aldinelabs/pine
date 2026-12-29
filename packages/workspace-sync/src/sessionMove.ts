@@ -33,6 +33,11 @@ const BATCH_BYTES = MOST_TRANSFER_BYTES - 2 * 1024 * 1024;
 const MOST_BATCH_CHUNKS = 256;
 /** File sync commits to the same workspace, so being behind is ordinary. */
 const COMMIT_ATTEMPTS = 40;
+/**
+ * A device renews its `running` well within this time. After it, the device
+ * is taken to be gone, so its conversations are not out of reach for good.
+ */
+export const RUNNING_LASTS_MS = 15 * 60_000;
 const PLACE_PATH = new RegExp(`^${PREFIX}[^/]+/${PLACE_FILE}$`);
 const SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 // eslint-disable-next-line no-control-regex
@@ -48,6 +53,8 @@ export type SessionMoveFailure =
   | "damaged"
   /** No room left in the cloud. */
   | "full"
+  /** The device that has it works on it right now. */
+  | "running"
   /** The last step may have happened; ask the cloud before going on. */
   | "unsettled"
   /** The workspace changed too often to commit. */
@@ -68,9 +75,17 @@ export interface SessionHandover {
   since: number;
 }
 
+/** A version of a conversation as it was read, whoever has it. */
+export interface SessionVersion {
+  content: number;
+  place: SessionPlace;
+}
+
 export interface SessionMoverOptions {
   workspaceId: string;
   deviceId: string;
+  /** Tells other devices whose conversations these are. */
+  deviceName?: string;
   service: SyncService;
   cipher: AccountCipher;
   /** Remembers what was read, so a start does not read the workspace again. */
@@ -93,9 +108,18 @@ interface FileList {
   files: Record<string, { size: number; hash: string }>;
 }
 
+/** Whether the device that has the conversation works on it right now. */
+export function isRunning(place: SessionPlace, now = Date.now()): boolean {
+  return (
+    place.state === "here" &&
+    place.running !== undefined &&
+    now - place.running < RUNNING_LASTS_MS
+  );
+}
+
 /**
- * Hands conversations from one device to another through the workspace they
- * belong to. `place.json` beside a conversation names the one device that may
+ * Keeps conversations in the workspace they belong to, for the account's
+ * other devices to read, and hands them from one device to another. `place.json` beside a conversation names the one device that may
  * go on with it, and every change of it is one atomic commit, so taking a
  * conversation over and taking it back never both succeed.
  */
@@ -177,51 +201,11 @@ export class SessionMover {
       await this.refresh();
       this.assertHere(await this.readPlace(sessionId));
 
-      const names = await listFiles(directory);
-      checkNames(names);
-      const files: FileList["files"] = {};
-      const changes: FileChange[] = [];
-      const wanted = new Set([PLACE_FILE, LIST_FILE]);
-      const sources = new Map<string, ChunkSource>();
-      let total = 0;
-      let done = 0;
-      const scanned = [];
-      for (const name of names) {
-        options.signal?.throwIfAborted();
-        const file = await this.scan(path.join(directory, name));
-        scanned.push({ name, ...file });
-        total += file.size;
-      }
-      options.onProgress?.(0, total);
-      for (const { name, size, mtimeMs, hash, chunks, absolute } of scanned) {
-        wanted.add(name);
-        files[name] = { size, hash };
-        chunks.forEach((id, index) => sources.set(id, { absolute, index }));
-        const remotePath = `${folder}${name}`;
-        const known = this.known.get(remotePath);
-        if (known?.meta.hash === hash && sameList(known.file.chunks, chunks)) {
-          done += size;
-          options.onProgress?.(done, total);
-          continue;
-        }
-        changes.push(
-          await this.sealFile(
-            { path: remotePath, size, mtimeMs, hash },
-            chunks,
-          ),
-        );
-      }
-      await this.upload(sources, {
-        ...options,
-        onProgress: (bytes) =>
-          options.onProgress?.(Math.min(done + bytes, total), total),
-      });
-      for (const { meta, file } of this.known.values())
-        if (
-          meta.path.startsWith(folder) &&
-          !wanted.has(meta.path.slice(folder.length))
-        )
-          changes.push({ key: file.key, file: null });
+      const { files, sources, changes } = await this.send(
+        sessionId,
+        directory,
+        options,
+      );
 
       const stillHere = async () =>
         this.assertHere(await this.readPlace(sessionId));
@@ -244,6 +228,7 @@ export class SessionMover {
         from: deviceId,
         to,
         since,
+        content: since,
       };
       const list: FileList = { since, files };
       /** The other device may have gone on with it before this one knows. */
@@ -278,6 +263,144 @@ export class SessionMover {
         throw new SessionMoveError("unsettled", messageOf(error));
       }
       return place;
+    });
+  }
+
+  /**
+   * Puts the conversation as it is on this device beside the others, for all
+   * devices to read. It stays this device's. What changed becomes visible at
+   * once, with the last commit.
+   */
+  publish(
+    sessionId: string,
+    directory: string,
+    options: SessionTransferOptions & { hasTasks?: boolean } = {},
+  ): Promise<SessionPlace & { content: number }> {
+    return this.run(async () => {
+      const folder = folderOf(sessionId);
+      await this.refresh();
+      const before = await this.readPlace(sessionId);
+      this.assertHere(before);
+      const { files, sources, changes } = await this.send(
+        sessionId,
+        directory,
+        options,
+      );
+      const stillHere = async () =>
+        this.assertHere(await this.readPlace(sessionId));
+      // Nothing refers to new files yet, so many of them may go ahead.
+      const known = new Set(
+        [...this.known.values()].map(({ file }) => file.key),
+      );
+      changes.sort(
+        (a, b) => Number(known.has(a.key)) - Number(known.has(b.key)),
+      );
+      while (changes.length > MOST_CHANGES_PER_COMMIT - 2) {
+        options.signal?.throwIfAborted();
+        await this.commit(
+          changes.splice(0, MOST_CHANGES_PER_COMMIT),
+          sources,
+          stillHere,
+        );
+      }
+      const list = await this.readList(sessionId).catch(() => undefined);
+      const isSame =
+        changes.length === 0 &&
+        before?.content !== undefined &&
+        list?.since === before.content &&
+        sameFiles(list.files, files);
+      const since = isSame ? before.since : await this.nextSince(sessionId);
+      const content = isSame ? before.content! : since;
+      const place = this.placeHere(since, content, options.hasTasks);
+      if (isSame && JSON.stringify(place) === JSON.stringify(before))
+        return { ...place, content };
+      if (!isSame)
+        changes.push(
+          await this.sealRecord(
+            `${folder}${LIST_FILE}`,
+            { since, files } satisfies FileList,
+            sources,
+          ),
+        );
+      changes.push(
+        await this.sealRecord(`${folder}${PLACE_FILE}`, place, sources),
+      );
+      await this.upload(sources, { signal: options.signal });
+      options.signal?.throwIfAborted();
+      await this.commit(changes, sources, stillHere);
+      return { ...place, content };
+    });
+  }
+
+  /**
+   * Tells the other devices that this one works on the conversation, so none
+   * of them goes on with it. Does nothing for one the cloud does not have.
+   */
+  setRunning(
+    sessionId: string,
+    isRunning: boolean,
+  ): Promise<SessionPlace | undefined> {
+    return this.run(async () => {
+      await this.refresh();
+      const place = await this.readPlace(sessionId);
+      this.assertHere(place);
+      if (place?.state !== "here") return undefined;
+      if (!isRunning && place.running === undefined) return place;
+      const next: SessionPlace = { ...place };
+      delete next.running;
+      if (isRunning) next.running = (this.options.now ?? Date.now)();
+      return this.writePlace(sessionId, next, async () =>
+        this.assertHere(await this.readPlace(sessionId)),
+      );
+    });
+  }
+
+  /**
+   * Reads the conversation as the cloud has it, whichever device it is on.
+   * Undefined when the cloud has no version of it.
+   */
+  read(
+    sessionId: string,
+    directory: string,
+    options: SessionTransferOptions = {},
+  ): Promise<SessionVersion | undefined> {
+    return this.run(async () => {
+      await this.refresh();
+      const place = await this.readPlace(sessionId);
+      if (place?.content === undefined) return undefined;
+      const { content } = place;
+      await this.fetchFiles(sessionId, content, directory, options);
+      return { content, place };
+    });
+  }
+
+  /**
+   * Makes this device the one that goes on, without asking the one that had
+   * it. Only the exact version that was read here can be taken this way, and
+   * not while the other device works on it. Throws `withdrawn` when somebody
+   * was faster.
+   */
+  claim(
+    sessionId: string,
+    version: Pick<SessionVersion, "content">,
+  ): Promise<SessionPlace> {
+    return this.run(async () => {
+      await this.refresh();
+      const before = await this.readPlace(sessionId);
+      if (before && this.isHere(before)) return before;
+      const check = async () => {
+        const place = await this.readPlace(sessionId);
+        if (
+          place?.state !== "here" ||
+          place.content !== version.content ||
+          place.since !== before?.since
+        )
+          throw new SessionMoveError("withdrawn");
+        if (isRunning(place, (this.options.now ?? Date.now)()))
+          throw new SessionMoveError("running");
+      };
+      await check();
+      return this.setPlace(sessionId, check);
     });
   }
 
@@ -317,48 +440,10 @@ export class SessionMover {
   ): Promise<SessionHandover> {
     return this.run(async () => {
       await this.refresh();
-      const folder = folderOf(sessionId);
       const place = await this.readPlace(sessionId);
       if (place?.state !== "moving" || place.to !== this.options.deviceId)
         throw new SessionMoveError("withdrawn");
-      const list = await this.readRecord<FileList>(`${folder}${LIST_FILE}`);
-      if (!list || list.since !== place.since || !isFileList(list))
-        throw new SessionMoveError("damaged", "The list of files is missing.");
-      const names = Object.keys(list.files);
-      checkNames(names);
-
-      const wanted = [];
-      let total = 0;
-      for (const name of names) {
-        const expected = list.files[name]!;
-        const known = this.known.get(`${folder}${name}`);
-        if (
-          known?.meta.hash !== expected.hash ||
-          known.meta.size !== expected.size ||
-          known.file.chunks.length !== Math.ceil(expected.size / CHUNK_BYTES)
-        )
-          throw new SessionMoveError("damaged", `${name} is missing.`);
-        total += expected.size;
-        wanted.push({ name, ...expected, chunks: known.file.chunks });
-      }
-      await mkdir(directory, { recursive: true });
-      const extra = new Set(await listFiles(directory));
-      let done = 0;
-      options.onProgress?.(0, total);
-      const pending = [];
-      for (const item of wanted) {
-        options.signal?.throwIfAborted();
-        const target = path.join(directory, item.name);
-        extra.delete(item.name);
-        if (await isSameFile(target, item)) done += item.size;
-        else pending.push({ ...item, target });
-      }
-      for (const name of extra)
-        await rm(path.join(directory, name), { force: true });
-      options.onProgress?.(done, total);
-      await this.download(pending, options.signal, (bytes) =>
-        options.onProgress?.(done + bytes, total),
-      );
+      await this.fetchFiles(sessionId, place.since, directory, options);
       return { from: place.from, since: place.since };
     });
   }
@@ -433,23 +518,157 @@ export class SessionMover {
     return result;
   }
 
+  /** Uploads what the cloud lacks of a conversation; commits nothing. */
+  private async send(
+    sessionId: string,
+    directory: string,
+    options: SessionTransferOptions,
+  ): Promise<{
+    files: FileList["files"];
+    sources: Map<string, ChunkSource>;
+    changes: FileChange[];
+  }> {
+    const folder = folderOf(sessionId);
+    const names = await listFiles(directory);
+    checkNames(names);
+    const files: FileList["files"] = {};
+    const changes: FileChange[] = [];
+    const wanted = new Set([PLACE_FILE, LIST_FILE]);
+    const sources = new Map<string, ChunkSource>();
+    let total = 0;
+    let done = 0;
+    const scanned = [];
+    for (const name of names) {
+      options.signal?.throwIfAborted();
+      const file = await this.scan(path.join(directory, name));
+      scanned.push({ name, ...file });
+      total += file.size;
+    }
+    options.onProgress?.(0, total);
+    for (const { name, size, mtimeMs, hash, chunks, absolute } of scanned) {
+      wanted.add(name);
+      files[name] = { size, hash };
+      chunks.forEach((id, index) => sources.set(id, { absolute, index }));
+      const remotePath = `${folder}${name}`;
+      const known = this.known.get(remotePath);
+      if (known?.meta.hash === hash && sameList(known.file.chunks, chunks)) {
+        done += size;
+        options.onProgress?.(done, total);
+        continue;
+      }
+      changes.push(
+        await this.sealFile({ path: remotePath, size, mtimeMs, hash }, chunks),
+      );
+    }
+    await this.upload(sources, {
+      ...options,
+      onProgress: (bytes) =>
+        options.onProgress?.(Math.min(done + bytes, total), total),
+    });
+    for (const { meta, file } of this.known.values())
+      if (
+        meta.path.startsWith(folder) &&
+        !wanted.has(meta.path.slice(folder.length))
+      )
+        changes.push({ key: file.key, file: null });
+    return { files, sources, changes };
+  }
+
+  private async readList(sessionId: string): Promise<FileList | undefined> {
+    const list = await this.readRecord<FileList>(
+      `${folderOf(sessionId)}${LIST_FILE}`,
+    );
+    return list && isFileList(list) ? list : undefined;
+  }
+
+  private async fetchFiles(
+    sessionId: string,
+    content: number,
+    directory: string,
+    options: SessionTransferOptions,
+  ): Promise<void> {
+    const folder = folderOf(sessionId);
+    const list = await this.readList(sessionId);
+    if (list?.since !== content)
+      throw new SessionMoveError("damaged", "The list of files is missing.");
+    const names = Object.keys(list.files);
+    checkNames(names);
+
+    const wanted = [];
+    let total = 0;
+    for (const name of names) {
+      const expected = list.files[name]!;
+      const known = this.known.get(`${folder}${name}`);
+      if (
+        known?.meta.hash !== expected.hash ||
+        known.meta.size !== expected.size ||
+        known.file.chunks.length !== Math.ceil(expected.size / CHUNK_BYTES)
+      )
+        throw new SessionMoveError("damaged", `${name} is missing.`);
+      total += expected.size;
+      wanted.push({ name, ...expected, chunks: known.file.chunks });
+    }
+    await mkdir(directory, { recursive: true });
+    const extra = new Set(await listFiles(directory));
+    let done = 0;
+    options.onProgress?.(0, total);
+    const pending = [];
+    for (const item of wanted) {
+      options.signal?.throwIfAborted();
+      const target = path.join(directory, item.name);
+      extra.delete(item.name);
+      if (await isSameFile(target, item)) done += item.size;
+      else pending.push({ ...item, target });
+    }
+    for (const name of extra)
+      await rm(path.join(directory, name), { force: true });
+    options.onProgress?.(done, total);
+    await this.download(pending, options.signal, (bytes) =>
+      options.onProgress?.(done + bytes, total),
+    );
+  }
+
+  private isHere(place: SessionPlace): boolean {
+    return place.state === "here" && place.deviceId === this.options.deviceId;
+  }
+
   private assertHere(place: SessionPlace | undefined): void {
-    if (
-      place &&
-      (place.state !== "here" || place.deviceId !== this.options.deviceId)
-    )
-      throw new SessionMoveError("not-here");
+    if (place && !this.isHere(place)) throw new SessionMoveError("not-here");
+  }
+
+  private placeHere(
+    since: number,
+    content: number | undefined,
+    hasTasks = false,
+  ): SessionPlace {
+    const { deviceId, deviceName } = this.options;
+    return {
+      state: "here",
+      deviceId,
+      since,
+      ...(content !== undefined ? { content } : {}),
+      ...(deviceName ? { name: deviceName } : {}),
+      ...(hasTasks ? { tasks: true as const } : {}),
+    };
   }
 
   private async setPlace(
     sessionId: string,
     check: () => Promise<void>,
   ): Promise<SessionPlace> {
-    const place: SessionPlace = {
-      state: "here",
-      deviceId: this.options.deviceId,
-      since: await this.nextSince(sessionId),
-    };
+    const { content } = (await this.readPlace(sessionId)) ?? {};
+    return this.writePlace(
+      sessionId,
+      this.placeHere(await this.nextSince(sessionId), content),
+      check,
+    );
+  }
+
+  private async writePlace(
+    sessionId: string,
+    place: SessionPlace,
+    check: () => Promise<void>,
+  ): Promise<SessionPlace> {
     const sources = new Map<string, ChunkSource>();
     const change = await this.sealRecord(
       `${folderOf(sessionId)}${PLACE_FILE}`,
@@ -982,6 +1201,9 @@ function isPlace(value: unknown): value is SessionPlace {
   const place = value as Record<string, unknown>;
   return (
     typeof place.since === "number" &&
+    ["undefined", "number"].includes(typeof place.content) &&
+    ["undefined", "number"].includes(typeof place.running) &&
+    ["undefined", "string"].includes(typeof place.name) &&
     ((place.state === "here" && typeof place.deviceId === "string") ||
       (place.state === "moving" &&
         typeof place.from === "string" &&
@@ -998,6 +1220,17 @@ function isFileList(value: FileList): boolean {
         typeof file?.hash === "string" &&
         Number.isSafeInteger(file.size) &&
         file.size >= 0,
+    )
+  );
+}
+
+function sameFiles(a: FileList["files"], b: FileList["files"]): boolean {
+  const names = Object.keys(a);
+  return (
+    names.length === Object.keys(b).length &&
+    names.every(
+      (name) =>
+        a[name]!.hash === b[name]?.hash && a[name]!.size === b[name].size,
     )
   );
 }
