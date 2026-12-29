@@ -379,12 +379,13 @@ async function compactContext(): Promise<void> {
         <!-- Also without a cost. Why is in the popover; a narrow composer
              footer hides it with the cost. Smaller than the other icons and
              raised a little, it is about as tall as the figures and stands
-             on their baseline; the heavier line matches their strokes. -->
+             on their baseline; the heavier line matches their strokes. The margin leaves
+             as much room at its end as the ring has at the start. -->
         <TriangleAlertIcon
           v-if="isCacheExpired"
           data-slot="context-usage-cache"
           data-testid="context-usage-trigger-cache"
-          class="text-warning size-3.5 -translate-y-[0.5px]"
+          class="text-warning -mr-1.5 size-3.5 -translate-y-[0.5px]"
           :stroke-width="2.25"
         />
       </Button>
