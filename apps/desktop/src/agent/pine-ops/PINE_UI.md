@@ -797,7 +797,9 @@ From top to bottom:
    - Attachment list (files, folders, conversations, pasted text and images),
      a chip for selected content sent from a preview, and "Quoted passages"
      chips, each with Remove quote. Comment chips sent from a file preview's
-     Comments card show the file, the comment's location and the comment. The composer
+     Comments card show the file, the comment's location and the comment. When
+     the attachments are wider than the composer, the list scrolls to the one
+     just added. The composer
      resizes smoothly as these
      appear and disappear.
    - Text box. Enter sends (Steer response while the agent works) and

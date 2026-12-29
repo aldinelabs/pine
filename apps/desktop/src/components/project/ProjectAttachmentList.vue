@@ -2,7 +2,7 @@
 import { attachmentImageUrl } from "@/lib/clientAssets";
 import type { HTMLAttributes } from "vue";
 import { FileIcon, FolderIcon, MessageSquareIcon, XIcon } from "@lucide/vue";
-import { ref } from "vue";
+import { nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   Attachment,
@@ -35,6 +35,29 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const group =
+  useTemplateRef<InstanceType<typeof AttachmentGroup>>("attachment-group");
+
+/** In the composer, what was just added is at the end and has to be seen. */
+function showLast(behavior: ScrollBehavior): void {
+  if (props.surface !== "composer") return;
+  const list = group.value?.$el as HTMLElement | undefined;
+  list?.scrollTo?.({ left: list.scrollWidth, behavior });
+}
+
+onMounted(() => showLast("instant"));
+watch(
+  () => props.attachments.map(({ path }) => path),
+  async (paths, before) => {
+    if (paths.every((path) => before.includes(path))) return;
+    await nextTick();
+    showLast(
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    );
+  },
+);
 
 /** Paths whose preview failed to load; they fall back to the icon variant. */
 const failedImagePaths = ref(new Set<string>());
@@ -64,6 +87,7 @@ function formatFileSize(size: number): string {
 
 <template>
   <AttachmentGroup
+    ref="attachment-group"
     :class="cn('project-attachment-list items-end gap-1.5', props.class)"
     role="list"
   >

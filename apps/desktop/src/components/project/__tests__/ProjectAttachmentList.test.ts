@@ -1,5 +1,6 @@
 import { mount } from "@vue/test-utils";
-import { describe, expect, it } from "vitest";
+import { nextTick } from "vue";
+import { describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
 import { sessionAttachment, type PineAttachment } from "@/shared/attachments";
 import ProjectAttachmentList from "../ProjectAttachmentList.vue";
@@ -36,6 +37,28 @@ function mountList(props: {
 }
 
 describe("ProjectAttachmentList", () => {
+  it.each([
+    ["composer", 1],
+    ["message", 0],
+  ] as const)(
+    "shows the end of the list when one is added in the %s",
+    async (surface, times) => {
+      const wrapper = mountList({ attachments: [fileAttachment], surface });
+      const scrollTo = vi.fn();
+      wrapper.element.scrollTo = scrollTo;
+      await wrapper.setProps({
+        attachments: [fileAttachment, imageAttachment],
+      });
+      await nextTick();
+      expect(scrollTo).toHaveBeenCalledTimes(times);
+
+      // Removing one leaves the list where it is.
+      await wrapper.setProps({ attachments: [imageAttachment] });
+      await nextTick();
+      expect(scrollTo).toHaveBeenCalledTimes(times);
+    },
+  );
+
   it.each(["composer", "message"] as const)(
     "shows source line ranges on the %s card",
     (surface) => {
