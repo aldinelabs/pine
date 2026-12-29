@@ -3,8 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, ref, Transition, useTemplateRef } from "vue";
 import { useLineSwap } from "../useLineSwap";
 
-/** Layout the test sets: the width of the label shown now. */
+/** Layout the test sets: where the parts are now, from the line's start. */
 let labelWidth = 0;
+let labelLeft = 24;
+const observed = new Set<Element>();
 let resize: () => void = () => {};
 const animations: { element: Element; keyframes: Keyframe[]; end(): void }[] =
   [];
@@ -31,6 +33,8 @@ function mountLine(enter: "onEnter" | "onEnterIfMoved" = "onEnter") {
 describe("useLineSwap", () => {
   beforeEach(() => {
     animations.length = 0;
+    observed.clear();
+    labelLeft = 24;
     vi.stubGlobal("matchMedia", () => ({ matches: false }));
     vi.stubGlobal(
       "ResizeObserver",
@@ -38,7 +42,9 @@ describe("useLineSwap", () => {
         constructor(callback: () => void) {
           resize = callback;
         }
-        observe() {}
+        observe(element: Element) {
+          observed.add(element);
+        }
         disconnect() {}
       },
     );
@@ -48,8 +54,13 @@ describe("useLineSwap", () => {
         ...descriptor,
       });
     define("offsetTop", { get: () => 0 });
-    define("offsetLeft", { get: () => 24 });
-    define("offsetWidth", { get: () => labelWidth });
+    define("offsetLeft", { get: () => labelLeft });
+    define("getBoundingClientRect", {
+      value(this: HTMLElement) {
+        const part = this.dataset.swap !== undefined;
+        return new DOMRect(part ? labelLeft : 0, 0, labelWidth, 20);
+      },
+    });
     define("animate", {
       value(this: HTMLElement, keyframes: Keyframe[]) {
         let end = () => {};
@@ -61,7 +72,12 @@ describe("useLineSwap", () => {
   });
   afterEach(() => {
     vi.unstubAllGlobals();
-    for (const name of ["offsetTop", "offsetLeft", "offsetWidth", "animate"])
+    for (const name of [
+      "offsetTop",
+      "offsetLeft",
+      "getBoundingClientRect",
+      "animate",
+    ])
       Reflect.deleteProperty(HTMLElement.prototype, name);
   });
 
@@ -113,11 +129,6 @@ describe("useLineSwap", () => {
   });
 
   it("leaves a part that comes back in the same place still", async () => {
-    let left = 24;
-    Object.defineProperty(HTMLElement.prototype, "offsetLeft", {
-      configurable: true,
-      get: () => left,
-    });
     const finish = vi.fn();
     Object.defineProperty(HTMLElement.prototype, "getAnimations", {
       configurable: true,
@@ -135,13 +146,72 @@ describe("useLineSwap", () => {
     animations[0].end();
     await flushPromises();
     resize();
-    left = 60;
+    labelLeft = 60;
     await wrapper.setProps({ label: "Three" });
     expect(animations.at(-1)?.keyframes).toEqual([
       { opacity: 0 },
       { opacity: 1 },
     ]);
     Reflect.deleteProperty(HTMLElement.prototype, "getAnimations");
+    wrapper.unmount();
+  });
+
+  it("follows what stands before a part, whose line may keep its width", async () => {
+    const wrapper = mount(
+      defineComponent({
+        components: { Transition },
+        props: { text: { type: String, required: true } },
+        setup() {
+          const line = useTemplateRef<HTMLElement>("line");
+          return useLineSwap({ line, active: ref(true) });
+        },
+        template: `<p ref="line"><i>9.8 s</i><Transition :css="false" @enter="onEnter" @leave="onLeave"><b :key="text" data-swap="text">{{ text }}</b></Transition></p>`,
+      }),
+      { props: { text: "One" }, global: { stubs: { transition: false } } },
+    );
+    await flushPromises();
+    resize();
+    expect(observed).toContain(wrapper.get("i").element);
+
+    // The timer got narrower and told the observer.
+    labelLeft = 20.25;
+    resize();
+    await wrapper.setProps({ text: "Two" });
+    expect(wrapper.findAll("b")[0]?.attributes("style")).toContain(
+      "left: 20.25px",
+    );
+    expect(observed).toContain(wrapper.get("b[data-swap]").element);
+    wrapper.unmount();
+  });
+
+  it("keeps a fading part in place when the part around it goes too", async () => {
+    const wrapper = mount(
+      defineComponent({
+        components: { Transition },
+        props: {
+          label: { type: String, required: true },
+          text: { type: String, required: true },
+        },
+        setup() {
+          const line = useTemplateRef<HTMLElement>("line");
+          return useLineSwap({ line, active: ref(true) });
+        },
+        template: `<p ref="line"><Transition :css="false" @leave="onLeave"><b :key="label" data-swap="label"><Transition :css="false" @leave="onLeave"><i :key="text" data-swap="text">{{ text }}</i></Transition></b></Transition></p>`,
+      }),
+      {
+        props: { label: "a", text: "One" },
+        global: { stubs: { transition: false } },
+      },
+    );
+    await flushPromises();
+    resize();
+    await wrapper.setProps({ text: "Two" });
+    const old = wrapper.findAll("i").find((part) => part.text() === "One")!;
+    expect(old.attributes("style")).toContain("left: 24px");
+
+    // Both start 24px into the line here, so inside the label that is 0.
+    await wrapper.setProps({ label: "b" });
+    expect(old.attributes("style")).toContain("left: 0px");
     wrapper.unmount();
   });
 

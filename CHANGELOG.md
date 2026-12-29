@@ -34,6 +34,7 @@ Every release section here has a matching section in the Chinese changelog.
 - A conversation’s tab was renamed “New session” when you sent a message after its window had been reloaded.
 - In English and several other languages, the words above the text box of a new session broke into two lines that did not line up, even in a wide window.
 - Opening the line that sums up the agent's steps while it was still working could scroll through all of them from the top; it now opens at the newest step.
+- Once the agent had been thinking for more than ten seconds, each new paragraph on the line of its steps made the old text jump to the right before it faded.
 - The notice that the Octavo allowance is running low stood at the end of the conversation, away from the text box, and scrolled with it. It now sits right above the text box like the other notices.
 
 ## [0.45.2] - 2026-12-28

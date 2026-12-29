@@ -40,18 +40,42 @@ export function useLineSwap({
     const container = line.value;
     if (!container) return;
     places.clear();
-    for (const part of container.querySelectorAll<HTMLElement>("[data-swap]"))
+    const origin = container.getBoundingClientRect();
+    for (const part of container.querySelectorAll<HTMLElement>("[data-swap]")) {
+      const { left, top, width } = part.getBoundingClientRect();
       places.set(part.dataset.swap!, {
-        left: part.offsetLeft,
-        top: part.offsetTop,
-        width: part.offsetWidth,
+        left: left - origin.left,
+        top: top - origin.top,
+        width,
       });
+    }
+  }
+
+  /**
+   * Watches the parts in `root` and what stands before each: a timer that
+   * gets narrower moves the text after it, while a line that is cut off at
+   * its end keeps its width. Watching also records the places once.
+   */
+  function observeParts(root: HTMLElement): void {
+    if (!observer) return;
+    const parts = [...root.querySelectorAll<HTMLElement>("[data-swap]")];
+    if (root.dataset.swap) parts.push(root);
+    for (const part of parts) {
+      observer.observe(part);
+      const before = part.previousElementSibling;
+      if (before) observer.observe(before);
+    }
   }
 
   /** The images of parts that are fading out, by their name. */
   const leaving = new Map<string, HTMLElement>();
 
   function onEnter(element: Element, done: () => void): void {
+    observeParts(element as HTMLElement);
+    fadeIn(element, done);
+  }
+
+  function fadeIn(element: Element, done: () => void): void {
     if (prefersReducedMotion() || typeof element.animate !== "function") {
       done();
       return;
@@ -78,6 +102,12 @@ export function useLineSwap({
     delete node.dataset.swap;
     for (const part of node.querySelectorAll<HTMLElement>("[data-swap]"))
       delete part.dataset.swap;
+    // Images still fading inside it are placed from it from now on.
+    for (const image of leaving.values())
+      if (image !== node && node.contains(image)) {
+        image.style.left = `${Number.parseFloat(image.style.left) - place.left}px`;
+        image.style.top = `${Number.parseFloat(image.style.top) - place.top}px`;
+      }
     node.ariaHidden = "true";
     Object.assign(node.style, {
       position: "absolute",
@@ -101,13 +131,14 @@ export function useLineSwap({
    */
   function onEnterIfMoved(element: Element, done: () => void): void {
     const node = element as HTMLElement;
+    observeParts(node);
     const old = leaving.get(node.dataset.swap ?? "");
     if (
       !old ||
       Math.abs(node.offsetLeft - Number.parseFloat(old.style.left)) > 1 ||
       Math.abs(node.offsetTop - Number.parseFloat(old.style.top)) > 1
     ) {
-      onEnter(element, done);
+      fadeIn(element, done);
       return;
     }
     for (const fade of old.getAnimations()) fade.finish();
@@ -122,6 +153,7 @@ export function useLineSwap({
       observer?.disconnect();
       observer = new ResizeObserver(handleResize);
       observer.observe(container);
+      observeParts(container);
     },
     { immediate: true, flush: "post" },
   );
