@@ -515,6 +515,47 @@ describe("ProjectWorkBlock", () => {
     wrapper.unmount();
   });
 
+  it("takes the text of an ended block over from one it never showed", async () => {
+    // The window was hidden while the run went on to another text and was cut
+    // off there, so the block goes from the one text to the other in one step.
+    const note = (index: number, text: string) => ({
+      kind: "text" as const,
+      key: `a${index}:0`,
+      text,
+    });
+    const [first, last] = [note(1, "Looking."), note(2, "Now the tests.")];
+    const step = { kind: "tool" as const, key: "a1:1", toolCall: read };
+    // The real transition; the test utilities replace it by default.
+    const wrapper = mount(ProjectWorkBlock, {
+      props: {
+        segment: {
+          key: "a1:0",
+          live: true,
+          entries: [first, step],
+          activity: step,
+          note: first,
+        },
+      },
+      global: {
+        plugins: [createAppI18n("en-US"), createPinia()],
+        stubs: { transition: false },
+      },
+      attachTo: document.body,
+    });
+    await wrapper.setProps({
+      segment: {
+        key: "a1:0",
+        live: false,
+        entries: [first, step, last],
+        note: last,
+      },
+    });
+    await flushPromises();
+    const notes = wrapper.findAll('[data-slot="work-block-note"]');
+    expect(notes.map((element) => element.text())).toEqual(["Now the tests."]);
+    wrapper.unmount();
+  });
+
   it("keeps the text being written in place once the model works on", async () => {
     vi.useFakeTimers();
     const draft = { kind: "text" as const, key: "a1:1", text: "Maybe" };

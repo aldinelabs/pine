@@ -271,11 +271,16 @@ const lineStreaming = computed(
  * answer takes its place. When a progress report ends it, the report is
  * already right below, so the line fades out as its height closes and the
  * report moves up into its place.
+ *
+ * Going at once still means after the update under way, and before it is
+ * painted: `out-in` renders the next text as soon as this one is gone, and
+ * Vue cannot render it inside the update that takes this one away. That threw,
+ * and left the rest of the window half updated.
  */
 function leaveLine(element: Element, done: () => void): void {
   const node = element as HTMLElement;
   if (prefersReducedMotion() || typeof node.animate !== "function") {
-    done();
+    queueMicrotask(done);
     return;
   }
   if (props.segment.live) {
@@ -288,7 +293,7 @@ function leaveLine(element: Element, done: () => void): void {
     return;
   }
   if (!props.segment.closedByReport) {
-    done();
+    queueMicrotask(done);
     return;
   }
   const { marginTop } = getComputedStyle(node);
