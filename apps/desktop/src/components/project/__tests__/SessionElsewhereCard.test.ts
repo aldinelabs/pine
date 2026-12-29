@@ -140,3 +140,17 @@ it("cannot open another device's window from a browser", () => {
     "Open",
   );
 });
+
+it("calls Pine Cloud by its name, and nobody has to open Pine there", async () => {
+  api.moveBack.mockResolvedValue({ ok: false, problem: "offline" });
+  const wrapper = show({
+    phase: "away",
+    device: { id: "pine-cloud", name: "server-1" },
+  });
+  expect(wrapper.text()).toContain("continues on Pine Cloud");
+  await press("Move back");
+  expect(toast.error).toHaveBeenCalledWith(expect.any(String), {
+    description:
+      "Pine Cloud can’t be reached. Check your connection and try again.",
+  });
+});

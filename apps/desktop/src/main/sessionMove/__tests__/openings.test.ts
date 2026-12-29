@@ -9,6 +9,7 @@ import type {
   SendDraftResult,
 } from "../../../shared/sessionMoves";
 import { sendDraft } from "../openings";
+import { DeviceAnswerError } from "../ports";
 import { PROJECT, TestNetwork, type TestDevice } from "./devices";
 
 let root: string;
@@ -134,4 +135,22 @@ it("keeps a file of the project that is still on its way", async () => {
   expect((await taken(sent)).attachments).toMatchObject([
     { name: "notes.md", path: path.join(b.folder, "notes.md") },
   ]);
+});
+
+it("says why Pine Cloud cannot take it", async () => {
+  b.cloud = { state: "empty" };
+  expect(await send()).toEqual({ ok: false, problem: "used-up" });
+  b.cloud = { state: "asleep", isLocked: true };
+  expect(await send()).toEqual({ ok: false, problem: "locked" });
+  b.cloud = { state: "asleep" };
+  for (const [status, problem] of [
+    [402, "used-up"],
+    [503, "not-started"],
+    [500, "failed"],
+  ] as const) {
+    vi.spyOn(network, "invoke").mockRejectedValueOnce(
+      new DeviceAnswerError(status),
+    );
+    expect(await send()).toEqual({ ok: false, problem });
+  }
 });

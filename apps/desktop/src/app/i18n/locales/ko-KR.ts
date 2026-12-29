@@ -1447,7 +1447,24 @@ export default {
       "프로젝트를 동기화하지 못했습니다. 연결을 확인하고 다시 시도하세요.",
     cancelFailed: "이동을 취소할 수 없습니다",
     tooLate: "{device}에서 이미 대화를 넘겨받았습니다.",
+    wakesWhenUsed: "절전 중, 사용하면 깨어납니다",
+    cloudState: {
+      asleep: "절전 중",
+      waking: "깨우는 중…",
+      "used-up": "사용 한도 소진",
+      "not-started": "시작하지 못함",
+      locked: "허용 필요",
+    },
+    unlock: {
+      title: "Pine 클라우드가 열도록 허용",
+      description:
+        "계정이 비공개 모드입니다. 허용하면 Pine 클라우드를 실행하는 서비스가 동기화된 프로젝트와 설정을 읽을 수 있습니다.",
+      allow: "허용",
+      failed: "Pine 클라우드를 허용하지 못했습니다",
+    },
     unavailable: {
+      locked: "먼저 허용해야 합니다",
+      "used-up": "사용 한도 소진",
       "not-paired": "먼저 한 번 연결하세요",
       offline: "오프라인",
       "no-workspace": "그 기기에 이 프로젝트가 없습니다",
@@ -1470,6 +1487,16 @@ export default {
       stop: "중지",
     },
     problems: {
+      locked:
+        "먼저 이 메뉴나 ‘설정 › 동기화’에서 Pine 클라우드가 계정을 열도록 허용하세요.",
+      "used-up":
+        "Octavo 사용 한도를 모두 사용하여 Pine 클라우드를 실행할 수 없습니다. 한도가 갱신된 뒤 다시 시도하세요.",
+      "not-started":
+        "Pine 클라우드를 시작하지 못했습니다. 잠시 후 다시 시도하세요.",
+      "cloud-offline":
+        "Pine 클라우드에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.",
+      "cloud-no-workspace":
+        "Pine 클라우드에 아직 이 프로젝트가 없습니다. 동기화가 끝난 뒤 다시 시도하세요.",
       "not-paired":
         "먼저 {device}에서 새 대화를 한 번 시작해 이 기기의 연결을 허용하세요.",
       "key-untrusted":
@@ -1496,6 +1523,12 @@ export default {
       confirm: "종료하고 이동",
     },
     deviceTab: {
+      usedUp:
+        "Octavo 사용 한도를 모두 사용하여 Pine 클라우드가 중지되었습니다. 작업은 저장되었습니다.",
+      notStarted: "Pine 클라우드를 시작하지 못했습니다.",
+      waking: "Pine 클라우드를 깨우는 중…",
+      locked: "Pine 클라우드가 아직 동기화된 프로젝트를 열 수 없습니다.",
+      syncSettings: "동기화 설정",
       reconnecting: "{device}에 다시 연결하는 중…",
       lost: "{device}에 연결할 수 없습니다. 이 페이지의 내용은 유지됩니다.",
       silent:
@@ -3927,6 +3960,11 @@ export default {
       deny: "허용 안 함",
     },
     window: {
+      waking: {
+        title: "Pine 클라우드를 깨우는 중",
+        description:
+          "사용하지 않을 때는 절전 상태가 됩니다. 깨우는 데 시간이 조금 걸릴 수 있습니다.",
+      },
       connecting: { title: "연결 중", description: "이 기기를 찾고 있습니다." },
       confirming: {
         title: "다른 기기에서 허용하세요",
@@ -3981,6 +4019,19 @@ export default {
           title: "이 기기는 제거되었습니다",
           description:
             "그 기기 또는 이 컴퓨터가 더 이상 내 계정에 없습니다. 제거된 쪽의 Pine에서 다시 로그인하거나 'Aldine을 통한 원격 제어'를 켜세요.",
+        },
+        "not-allowed": {
+          title: "Pine 클라우드를 사용할 수 없음",
+          description: "이 계정은 Pine 클라우드를 사용할 수 없습니다.",
+        },
+        "used-up": {
+          title: "Octavo 사용 한도 소진",
+          description:
+            "Pine 클라우드가 작업을 저장하고 중지되었습니다. 한도가 갱신되면 다시 사용할 수 있습니다.",
+        },
+        "not-started": {
+          title: "Pine 클라우드를 시작하지 못함",
+          description: "작업은 저장되었습니다. 잠시 후 다시 시도하세요.",
         },
         failed: {
           title: "연결할 수 없음",

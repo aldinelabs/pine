@@ -1454,7 +1454,24 @@ export default {
       "Couldn’t sync the project. Check your connection and try again.",
     cancelFailed: "Couldn’t cancel the move",
     tooLate: "{device} already has the conversation.",
+    wakesWhenUsed: "Asleep. Wakes when you use it",
+    cloudState: {
+      asleep: "Asleep",
+      waking: "Waking up…",
+      "used-up": "Allowance used up",
+      "not-started": "Didn’t start",
+      locked: "Needs permission",
+    },
+    unlock: {
+      title: "Allow Pine Cloud to open",
+      description:
+        "Your account is in private mode. Once allowed, the service that runs Pine Cloud can read your synced projects and settings.",
+      allow: "Allow",
+      failed: "Pine Cloud couldn’t be allowed",
+    },
     unavailable: {
+      locked: "Needs your permission first",
+      "used-up": "Allowance used up",
       "not-paired": "Connect to it once first",
       offline: "Offline",
       "no-workspace": "This project isn’t on that device",
@@ -1477,6 +1494,15 @@ export default {
       stop: "Stop",
     },
     problems: {
+      locked:
+        "Allow Pine Cloud to open your account first, in this menu or in Settings › Sync.",
+      "used-up":
+        "Your Octavo allowance is used up, so Pine Cloud can’t run. Try again once it renews.",
+      "not-started": "Pine Cloud couldn’t start. Try again in a moment.",
+      "cloud-offline":
+        "Pine Cloud can’t be reached. Check your connection and try again.",
+      "cloud-no-workspace":
+        "Pine Cloud doesn’t have this project yet. Try again once it’s synced.",
       "not-paired":
         "Start a new conversation on {device} once first, so it can let this device in.",
       "key-untrusted":
@@ -1503,6 +1529,12 @@ export default {
       confirm: "End and move",
     },
     deviceTab: {
+      usedUp:
+        "Your Octavo allowance is used up, so Pine Cloud stopped. Your work is saved.",
+      notStarted: "Pine Cloud couldn’t start.",
+      waking: "Waking Pine Cloud…",
+      locked: "Pine Cloud can’t open your synced projects yet.",
+      syncSettings: "Sync settings",
       reconnecting: "Reconnecting to {device}…",
       lost: "Can’t reach {device}. What’s on this page is kept.",
       silent: "Pine there didn’t answer. Check the connection and try again.",
@@ -3937,6 +3969,10 @@ export default {
       deny: "Don't allow",
     },
     window: {
+      waking: {
+        title: "Waking Pine Cloud",
+        description: "It sleeps while nobody uses it. This can take a moment.",
+      },
       connecting: {
         title: "Connecting",
         description: "Finding the way to this device.",
@@ -3995,6 +4031,19 @@ export default {
           title: "This device was removed",
           description:
             "This device or this computer is no longer in your account. In Pine on the one that was removed, sign in again, or turn Remote control via Aldine on.",
+        },
+        "not-allowed": {
+          title: "Pine Cloud isn't available",
+          description: "This account can't use Pine Cloud.",
+        },
+        "used-up": {
+          title: "Octavo allowance used up",
+          description:
+            "Pine Cloud saved your work and stopped. You can use it again once your allowance renews.",
+        },
+        "not-started": {
+          title: "Pine Cloud couldn't start",
+          description: "Your work is saved. Try again in a moment.",
         },
         failed: {
           title: "Couldn't connect",

@@ -187,3 +187,29 @@ it("stops asking once it was answered elsewhere", async () => {
   await vi.waitFor(() => expect(find("device-link-request")).toBeNull());
   expect(api.answer).not.toHaveBeenCalled();
 });
+
+it("lists Pine Cloud with what it does, and does not offer to remove it", async () => {
+  const cloud = (state: "asleep" | "awake") =>
+    ready(
+      laptop,
+      device({
+        id: "pine-cloud",
+        name: "Pine Cloud",
+        kind: "cloud",
+        host: undefined,
+        cloud: { state },
+      }),
+    );
+  api.devices.mockResolvedValue(cloud("asleep"));
+  await show(AccountDevicesDialog);
+  expect(text()).toContain("Asleep");
+  expect(text()).not.toContain("Online");
+  expect(find("account-device-remove")).toBeNull();
+  await click("account-device-open");
+  expect(api.open).toHaveBeenLastCalledWith(
+    expect.objectContaining({ id: "pine-cloud", name: "Pine Cloud" }),
+  );
+  expect(api.open.mock.lastCall![0].texts.connecting.title).toBe(
+    "Waking Pine Cloud",
+  );
+});

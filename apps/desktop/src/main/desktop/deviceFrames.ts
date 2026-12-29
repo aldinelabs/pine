@@ -19,7 +19,10 @@ import {
   RELEASE_DEVICE_CHANNEL,
   RETRY_DEVICE_CHANNEL,
   SEND_FILES_TO_DEVICE_CHANNEL,
+  UNLOCK_CLOUD_CHANNEL,
+  USE_DEVICE_CHANNEL,
 } from "../../shared/deviceConversations";
+import type { SyncResult } from "../../shared/accountSyncApi";
 import type { DeviceConversationsService } from "../remote/deviceConversations";
 
 /**
@@ -147,6 +150,8 @@ export interface DeviceFramesOptions {
   service: () => DeviceConversationsService | undefined;
   /** Whether a window may read this file already, so that it may send it. */
   mayRead(filePath: string): Promise<boolean>;
+  /** Lets Pine Cloud open the account's private key. */
+  unlockCloud(): Promise<SyncResult>;
 }
 
 /**
@@ -193,6 +198,13 @@ export function registerDeviceFrames(options: DeviceFramesOptions): void {
   ipcMain.handle(RETRY_DEVICE_CHANNEL, (event, request: unknown) =>
     service(event).retry(deviceId.parse(request)),
   );
+  ipcMain.handle(USE_DEVICE_CHANNEL, (event, request: unknown) =>
+    service(event).use(deviceId.parse(request)),
+  );
+  ipcMain.handle(UNLOCK_CLOUD_CHANNEL, (event) => {
+    service(event);
+    return options.unlockCloud();
+  });
   ipcMain.handle(
     SEND_FILES_TO_DEVICE_CHANNEL,
     async (event, request: unknown) => {

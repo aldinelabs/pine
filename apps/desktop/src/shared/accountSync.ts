@@ -1,3 +1,4 @@
+import type { CloudStatus } from "./pineCloud";
 import type { AccountDevice, KeyMode, StorageUsage } from "@pine/account-sync";
 import type {
   SkippedEntry,
@@ -35,6 +36,8 @@ export interface AccountDeviceView extends AccountDevice {
   /** Whether both have agreed to connect before. */
   isPaired: boolean;
   isOnline: boolean;
+  /** What the machine does, for Pine Cloud. Asleep, it is online as well. */
+  cloud?: CloudStatus;
 }
 
 /**

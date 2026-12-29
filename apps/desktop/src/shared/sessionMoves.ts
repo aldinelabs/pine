@@ -1,6 +1,7 @@
 import type { AccountDevice } from "@pine/account-sync";
 import type { PineApprovalMode } from "./agent";
 import type { PineAttachment } from "./attachments";
+import type { CloudStatus } from "./pineCloud";
 
 /** For the interface of this device. */
 export const LIST_ENVIRONMENTS_CHANNEL = "session-moves:environments" as const;
@@ -35,6 +36,10 @@ export type EnvironmentProblem =
   | "no-workspace"
   /** This device has yet to be let in there, which a person has to ask for. */
   | "not-paired"
+  /** Pine Cloud cannot open the account's private key yet. */
+  | "locked"
+  /** Pine Cloud stopped, as Octavo's allowance is used up. */
+  | "used-up"
   /** A page in a browser cannot show another device's Pine. */
   | "browser";
 
@@ -42,6 +47,8 @@ export interface WorkEnvironment extends MoveDevice {
   kind: AccountDevice["kind"];
   isThisDevice: boolean;
   problem?: EnvironmentProblem;
+  /** What the machine does, for Pine Cloud. */
+  cloud?: CloudStatus;
 }
 
 /** Why the conversation cannot leave this device now. */
@@ -102,6 +109,8 @@ export type SessionMoveProblem =
   /** Background tasks would end; ask, then send `endsTasks`. */
   | "background-tasks"
   | "full"
+  /** Pine Cloud did not start. */
+  | "not-started"
   | "cancelled"
   | "failed";
 
@@ -139,7 +148,11 @@ export type SendDraftResult =
       opening: string;
       left: string[];
     }
-  | { ok: false; problem: "offline" | "browser" | "failed" };
+  | {
+      ok: false;
+      problem:
+        "offline" | "browser" | "used-up" | "locked" | "not-started" | "failed";
+    };
 
 /** Where a conversation that moved away continues. */
 export type FindMovedResult =

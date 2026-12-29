@@ -14,7 +14,7 @@ import {
   SidebarMenuSubItem,
 } from "@/components/ui/sidebar";
 import { useContentTabNavigation } from "@/composables/useContentTabNavigation";
-import { deviceIcon } from "@/composables/useEnvironments";
+import { cloudStateOf, deviceIcon } from "@/composables/useEnvironments";
 import { DURATION_MS, EASE_OUT_EXPO } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import type {
@@ -67,6 +67,12 @@ function rowsOf(conversations: DeviceConversation[]): Row[][] {
 /** Apart from the projects, which the same store keeps open or closed. */
 const listId = (deviceId: string): string => `device:${deviceId}`;
 
+/** Why nothing goes on there, for Pine Cloud. */
+function stateOf({ cloud }: DeviceConversations): string | undefined {
+  const state = cloudStateOf(cloud);
+  return state && t(`environments.cloudState.${state}`);
+}
+
 const groups = computed(() =>
   store.devices
     .filter(({ conversations }) => conversations.length > 0)
@@ -77,7 +83,10 @@ const groups = computed(() =>
         device,
         id: listId(device.deviceId),
         name: device.kind === "cloud" ? t("environments.cloud") : device.name,
-        isOffline: device.connection.state === "failed",
+        state:
+          device.connection.state === "failed"
+            ? t("environments.unavailable.offline")
+            : stateOf(device),
         rows: families.slice(0, count).flat(),
         hasMore: families.length > count,
       };
@@ -110,7 +119,7 @@ function open(
 
 <template>
   <Collapsible
-    v-for="{ device, id, name, isOffline, rows, hasMore } in groups"
+    v-for="{ device, id, name, state, rows, hasMore } in groups"
     :key="id"
     as-child
     :open="history.isOpen(id)"
@@ -122,10 +131,10 @@ function open(
           <component :is="deviceIcon(device.kind)" aria-hidden="true" />
           <span class="min-w-0 flex-1 truncate">{{ name }}</span>
           <span
-            v-if="isOffline"
-            data-slot="device-offline"
+            v-if="state"
+            data-slot="device-state"
             class="shrink-0 text-xs font-normal"
-            >{{ t("environments.unavailable.offline") }}</span
+            >{{ state }}</span
           >
         </SidebarMenuButton>
       </CollapsibleTrigger>

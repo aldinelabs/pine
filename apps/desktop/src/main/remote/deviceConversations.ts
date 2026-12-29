@@ -9,6 +9,7 @@ import {
   type DeviceConnection,
   type DeviceConversations,
 } from "../../shared/deviceConversations";
+import { PINE_CLOUD_ID } from "../../shared/pineCloud";
 import { CONVERSATIONS_PATH } from "../conversationFeed";
 import type { DeviceLinks, DeviceUse } from "./deviceLinks";
 import { MAX_TUNNEL_REQUEST_BYTES } from "./tunnel";
@@ -156,6 +157,12 @@ export class DeviceConversationsService {
     (tab ?? entry?.follower)?.connect();
   }
 
+  /** A person uses a page of the device, which keeps Pine Cloud awake. */
+  use(deviceId: string): void {
+    const [tab] = this.entries.get(deviceId)?.tabs.values() ?? [];
+    tab?.use();
+  }
+
   /** Copies files to the device, for a draft that goes on there. */
   async sendFiles(
     deviceId: string,
@@ -178,6 +185,7 @@ export class DeviceConversationsService {
           method: "POST",
           body,
         }),
+        { wakes: true },
       );
       const { attachment } = uploadSchema.parse(await answer.json());
       if (!answer.ok || attachment.size !== body.byteLength)
@@ -235,7 +243,7 @@ export class DeviceConversationsService {
   private add({
     id,
     name,
-    kind,
+    kind = id === PINE_CLOUD_ID ? "cloud" : undefined,
   }: {
     id: string;
     name: string;
@@ -419,6 +427,11 @@ export class DeviceConversationsService {
     };
     const isNear =
       connection.state === "connected" || connection.state === "reconnecting";
+    const cloud =
+      entry.deviceId === PINE_CLOUD_ID
+        ? this.options.links.cloud?.status
+        : undefined;
+    const isAsleep = cloud !== undefined && cloud.state !== "awake";
     return {
       deviceId: entry.deviceId,
       name: entry.name,
@@ -426,14 +439,22 @@ export class DeviceConversationsService {
       origin: this.origin(entry.deviceId),
       connection,
       canEmbed: entry.canEmbed,
-      // What a device was doing when it went away says nothing about now.
+      // What a device was doing when it went away says nothing about now. A
+      // machine that sleeps runs nothing, but still has what it asked.
       conversations: isNear
-        ? entry.conversations
+        ? isAsleep
+          ? entry.conversations.map((conversation) =>
+              conversation.status === "running"
+                ? { ...conversation, status: "idle" }
+                : conversation,
+            )
+          : entry.conversations
         : entry.conversations.map((conversation) => ({
             ...conversation,
             status: conversation.status === "unread" ? "unread" : "idle",
           })),
       ...(entry.listedAt === undefined ? {} : { listedAt: entry.listedAt }),
+      ...(cloud ? { cloud } : {}),
     };
   }
 

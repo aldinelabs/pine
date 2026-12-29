@@ -1147,6 +1147,8 @@ registerDeviceFrames({
   service: () => core?.deviceConversations,
   mayRead: async (filePath) =>
     (await core?.isServableAttachmentRequest(filePath)) === true,
+  unlockCloud: async () =>
+    (await core?.unlockCloud()) ?? { ok: false, problem: "failed" },
 });
 registerRemoteKeepAwakeIpc({
   controller: remoteKeepAwake,

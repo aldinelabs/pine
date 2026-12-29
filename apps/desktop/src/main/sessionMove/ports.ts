@@ -31,13 +31,21 @@ export class FilesNotSyncedError extends Error {
   }
 }
 
+/** The other device's Pine did not do what it was asked. */
+export class DeviceAnswerError extends Error {
+  constructor(readonly status: number) {
+    super(`The other device answered ${status}.`);
+  }
+}
+
 /** What moving conversations needs from the account, its devices and sync. */
 export interface SessionMovePorts {
   /** Undefined while nobody is signed in, or while they cannot be listed. */
   devices(): Promise<AccountDeviceView[] | undefined>;
-  /** Pine cloud's address; without one it is not offered. */
-  cloudUrl?: string;
-  /** Calls a request channel of another device's Pine, like a browser does. */
+  /**
+   * Calls a request channel of another device's Pine, like a browser does.
+   * Pine Cloud wakes for it, so ask it only for something a person did.
+   */
   invoke(deviceId: string, channel: string, request: unknown): Promise<unknown>;
   /** Whether projects can sync at all; without it nothing can move. */
   hasSync(): boolean;
@@ -233,10 +241,10 @@ class DeviceCalls {
             client: this.client,
           }),
         }),
+        { wakes: true },
       );
       const body = await response.text();
-      if (!response.ok)
-        throw new Error(`The other device answered ${response.status}.`);
+      if (!response.ok) throw new DeviceAnswerError(response.status);
       return (decodeWebJson(body) as { result?: unknown }).result;
     } finally {
       call.running -= 1;

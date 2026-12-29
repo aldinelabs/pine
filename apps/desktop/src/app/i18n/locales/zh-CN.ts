@@ -1352,7 +1352,24 @@ export default {
     syncFailed: "项目没有同步成功，请检查网络后重试。",
     cancelFailed: "无法取消移动",
     tooLate: "{device} 已经接手了这段对话。",
+    wakesWhenUsed: "休眠中，使用时会唤醒",
+    cloudState: {
+      asleep: "休眠中",
+      waking: "正在唤醒…",
+      "used-up": "额度已用完",
+      "not-started": "未能启动",
+      locked: "需要允许",
+    },
+    unlock: {
+      title: "允许 Pine 云端打开",
+      description:
+        "你的账户开启了私密模式。允许后，运行 Pine 云端的服务能读到你同步的项目和设置。",
+      allow: "允许",
+      failed: "未能允许 Pine 云端打开",
+    },
     unavailable: {
+      locked: "需要先允许它打开",
+      "used-up": "额度已用完",
       "not-paired": "请先连接一次",
       offline: "离线",
       "no-workspace": "那台设备上没有这个项目",
@@ -1374,6 +1391,12 @@ export default {
       stop: "停止",
     },
     problems: {
+      locked:
+        "请先允许 Pine 云端打开你的账户，可以在这个菜单或“设置 › 同步”里操作。",
+      "used-up": "Octavo 额度已用完，Pine 云端暂时不能运行。额度恢复后再试。",
+      "not-started": "Pine 云端没有启动成功，请稍后再试。",
+      "cloud-offline": "连接不上 Pine 云端，请检查网络后重试。",
+      "cloud-no-workspace": "Pine 云端还没有这个项目，同步完成后再试。",
       "not-paired": "请先在 {device} 上开始一次新对话，让它允许这台设备连接。",
       "key-untrusted":
         "账户的密钥有变化。请在各台设备的“设置 › 同步”里确认，然后再试。",
@@ -1395,6 +1418,11 @@ export default {
       confirm: "结束并移动",
     },
     deviceTab: {
+      usedUp: "Octavo 额度已用完，Pine 云端已停止，内容都已保存。",
+      notStarted: "Pine 云端没有启动成功。",
+      waking: "正在唤醒 Pine 云端…",
+      locked: "Pine 云端还不能打开你同步的项目。",
+      syncSettings: "同步设置",
       reconnecting: "正在重新连接 {device}…",
       lost: "连接不上 {device}，页面上的内容会保留。",
       silent: "那边的 Pine 没有回应，请检查网络后重试。",
@@ -3755,6 +3783,10 @@ export default {
       deny: "不允许",
     },
     window: {
+      waking: {
+        title: "正在唤醒 Pine 云端",
+        description: "没有人使用时它会休眠，唤醒需要一点时间。",
+      },
       connecting: { title: "正在连接", description: "正在寻找这台设备。" },
       confirming: {
         title: "请在另一台设备上允许",
@@ -3806,6 +3838,19 @@ export default {
           title: "这台设备已被移除",
           description:
             "这台设备或本机已不在你的账户中。请在被移除的那台设备的 Pine 中重新登录，或开启“经 Aldine 远程控制”。",
+        },
+        "not-allowed": {
+          title: "无法使用 Pine 云端",
+          description: "这个账户不能使用 Pine 云端。",
+        },
+        "used-up": {
+          title: "Octavo 额度已用完",
+          description:
+            "Pine 云端已保存你的内容并停止运行。额度恢复后就能继续使用。",
+        },
+        "not-started": {
+          title: "Pine 云端没有启动成功",
+          description: "你的内容都已保存，请稍后再试。",
         },
         failed: {
           title: "无法连接",

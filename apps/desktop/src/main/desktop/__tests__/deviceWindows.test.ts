@@ -7,6 +7,7 @@ import {
   type DeviceLinkText,
   type DeviceWindowTexts,
 } from "../../../shared/deviceLinks";
+import type { CloudStatus } from "../../../shared/pineCloud";
 import type { DeviceLinkState } from "../../remote/deviceLink";
 import type { DeviceLinks } from "../../remote/deviceLinks";
 import { DEVICE_ORIGIN } from "../../../shared/deviceLinks";
@@ -108,6 +109,8 @@ let link: {
   state: DeviceLinkState;
   connect: ReturnType<typeof vi.fn>;
   handle: ReturnType<typeof vi.fn>;
+  use: ReturnType<typeof vi.fn>;
+  cloud?: CloudStatus;
 };
 const disconnect = vi.fn();
 let devices: DeviceWindows;
@@ -122,6 +125,7 @@ beforeEach(() => {
     state: { state: "connecting" },
     connect: vi.fn(),
     handle: vi.fn(() => Promise.resolve(new Response("pine"))),
+    use: vi.fn(),
   };
   devices = new DeviceWindows({
     links: () =>
@@ -246,4 +250,27 @@ describe("a device's window", () => {
     expect(devices.owns(window as never)).toBe(false);
     expect(session.clearStorageData).toHaveBeenCalled();
   });
+});
+
+it("waits for Pine Cloud's machine, and wakes it when it is used", () => {
+  link.cloud = { state: "waking" };
+  const { window } = show();
+  const connected = { state: "connected" } as const;
+  set(connected);
+  expect(window.url).toContain("/.pine-link/status");
+  link.cloud = { state: "awake" };
+  set(connected);
+  expect(window.url).toBe(`${DEVICE_ORIGIN}/`);
+  // The page stays while it sleeps.
+  window.loadURL.mockClear();
+  link.cloud = { state: "asleep" };
+  set(connected);
+  expect(window.loadURL).not.toHaveBeenCalled();
+  window.webContents.emit("input-event", {}, { type: "mouseMove" });
+  expect(link.use).not.toHaveBeenCalled();
+  window.webContents.emit("input-event", {}, { type: "mouseDown" });
+  expect(link.use).toHaveBeenCalledOnce();
+  link.cloud = { state: "empty" };
+  set(connected);
+  expect(window.url).toContain("/.pine-link/status");
 });

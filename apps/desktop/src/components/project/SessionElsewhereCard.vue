@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRightLeftIcon, MonitorIcon } from "@lucide/vue";
+import { ArrowRightLeftIcon } from "@lucide/vue";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
@@ -12,8 +12,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
-import { useMoveProblem } from "@/composables/useEnvironments";
+import {
+  deviceIcon,
+  useDeviceProblem,
+  useMoveProblem,
+} from "@/composables/useEnvironments";
 import { isWebClient } from "@/lib/clientRuntime";
+import { PINE_CLOUD_ID } from "@/shared/pineCloud";
 import type {
   SessionMoveResult,
   SessionMoveState,
@@ -35,14 +40,18 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const reportMoveProblem = useMoveProblem();
+const deviceProblem = useDeviceProblem();
 const sessionMoves = useSessionMovesStore();
 const isBusy = ref(false);
 const asksAboutTasks = ref(false);
 // A page in a browser cannot show another device's Pine.
 const canOpen = !isWebClient();
 
-const device = computed(
-  () => props.move.device.name || t("environments.anotherDevice"),
+const isCloud = computed(() => props.move.device.id === PINE_CLOUD_ID);
+const device = computed(() =>
+  isCloud.value
+    ? t("environments.cloud")
+    : props.move.device.name || t("environments.anotherDevice"),
 );
 const isReturning = computed(
   () => props.move.phase === "away" && props.move.isReturning === true,
@@ -92,20 +101,16 @@ async function run(action: Action, endsTasks = false): Promise<void> {
     if (result.ok) return;
     if (result.problem === "background-tasks") asksAboutTasks.value = true;
     else if (action === "moveBack")
-      reportMoveProblem(result.problem, device.value);
+      reportMoveProblem(result.problem, device.value, isCloud.value);
     else if (action === "open")
       toast.error(t("environments.openFailed", { device: device.value }), {
-        description: t(`environments.problems.${result.problem}`, {
-          device: device.value,
-        }),
+        description: deviceProblem(result.problem, device.value, isCloud.value),
       });
     else if (result.problem === "cancelled")
       toast.info(t("environments.tooLate", { device: device.value }));
     else
       toast.error(t("environments.cancelFailed"), {
-        description: t(`environments.problems.${result.problem}`, {
-          device: device.value,
-        }),
+        description: deviceProblem(result.problem, device.value, isCloud.value),
       });
   } finally {
     isBusy.value = false;
@@ -133,7 +138,12 @@ function endTasks(): void {
             v-if="move.phase !== 'away' || isReturning"
             class="size-4 shrink-0"
           />
-          <MonitorIcon v-else class="size-4 shrink-0" aria-hidden="true" />
+          <component
+            :is="deviceIcon(isCloud ? 'cloud' : 'desktop')"
+            v-else
+            class="size-4 shrink-0"
+            aria-hidden="true"
+          />
           <span class="min-w-0">{{ title }}</span>
         </CardTitle>
         <CardDescription class="tabular-nums">

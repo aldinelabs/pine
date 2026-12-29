@@ -1488,7 +1488,24 @@ export default {
       "Impossible de synchroniser le projet. Vérifiez votre connexion et réessayez.",
     cancelFailed: "Impossible d’annuler le déplacement",
     tooLate: "{device} a déjà repris la conversation.",
+    wakesWhenUsed: "En veille, se réveille à l’utilisation",
+    cloudState: {
+      asleep: "En veille",
+      waking: "Réveil en cours…",
+      "used-up": "Quota épuisé",
+      "not-started": "Démarrage échoué",
+      locked: "Autorisation requise",
+    },
+    unlock: {
+      title: "Autoriser Pine Cloud à ouvrir",
+      description:
+        "Votre compte est en mode privé. Une fois l’autorisation donnée, le service qui fait fonctionner Pine Cloud peut lire vos projets et réglages synchronisés.",
+      allow: "Autoriser",
+      failed: "Impossible d’autoriser Pine Cloud",
+    },
     unavailable: {
+      locked: "Nécessite d’abord votre autorisation",
+      "used-up": "Quota épuisé",
       "not-paired": "Connectez-vous-y d’abord une fois",
       offline: "Hors ligne",
       "no-workspace": "Ce projet n’est pas sur cet appareil-là",
@@ -1514,6 +1531,16 @@ export default {
       stop: "Arrêter",
     },
     problems: {
+      locked:
+        "Autorisez d’abord Pine Cloud à ouvrir votre compte, dans ce menu ou dans Réglages › Synchronisation.",
+      "used-up":
+        "Votre quota Octavo est épuisé, Pine Cloud ne peut donc pas fonctionner. Réessayez une fois le quota renouvelé.",
+      "not-started":
+        "Pine Cloud n’a pas pu démarrer. Réessayez dans un instant.",
+      "cloud-offline":
+        "Pine Cloud est injoignable. Vérifiez votre connexion, puis réessayez.",
+      "cloud-no-workspace":
+        "Pine Cloud n’a pas encore ce projet. Réessayez une fois la synchronisation terminée.",
       "not-paired":
         "Commencez d’abord une nouvelle conversation sur {device} pour qu’il autorise cet appareil.",
       "key-untrusted":
@@ -1541,6 +1568,12 @@ export default {
       confirm: "Arrêter et déplacer",
     },
     deviceTab: {
+      usedUp:
+        "Votre quota Octavo est épuisé, Pine Cloud s’est donc arrêté. Votre travail est enregistré.",
+      notStarted: "Pine Cloud n’a pas pu démarrer.",
+      waking: "Réveil de Pine Cloud…",
+      locked: "Pine Cloud ne peut pas encore ouvrir vos projets synchronisés.",
+      syncSettings: "Réglages de synchronisation",
       reconnecting: "Reconnexion à {device}…",
       lost: "Impossible de joindre {device}. Le contenu de cette page est conservé.",
       silent:
@@ -4040,6 +4073,11 @@ export default {
       deny: "Ne pas autoriser",
     },
     window: {
+      waking: {
+        title: "Réveil de Pine Cloud",
+        description:
+          "Il se met en veille quand personne ne l'utilise. Cela peut prendre un instant.",
+      },
       connecting: {
         title: "Connexion",
         description: "Recherche de cet appareil.",
@@ -4099,6 +4137,20 @@ export default {
           title: "Cet appareil a été retiré",
           description:
             "Cet appareil ou cet ordinateur ne fait plus partie de votre compte. Dans Pine sur celui qui a été retiré, reconnectez-vous, ou activez « Contrôle à distance via Aldine ».",
+        },
+        "not-allowed": {
+          title: "Pine Cloud n'est pas disponible",
+          description: "Ce compte ne peut pas utiliser Pine Cloud.",
+        },
+        "used-up": {
+          title: "Quota Octavo épuisé",
+          description:
+            "Pine Cloud a enregistré votre travail et s'est arrêté. Vous pourrez l'utiliser à nouveau une fois votre quota renouvelé.",
+        },
+        "not-started": {
+          title: "Pine Cloud n'a pas pu démarrer",
+          description:
+            "Votre travail est enregistré. Réessayez dans un instant.",
         },
         failed: {
           title: "Connexion impossible",

@@ -36,8 +36,8 @@ const BACKGROUND_RETRY_DELAYS_MS = [2_000, 15_000, 60_000, 120_000, 300_000];
 export type DeviceLinkState = DeviceConnection;
 
 /**
- * A way to another Pine that answers a page's requests with its own. This is
- * one over WebRTC to a device; Pine in the cloud can have another.
+ * A way to another Pine that answers a page's requests with its own: over
+ * WebRTC to a device, or over HTTPS to Pine Cloud (`pineCloud.ts`).
  */
 export interface DeviceRoute {
   readonly state: DeviceLinkState;
@@ -49,7 +49,13 @@ export interface DeviceRoute {
   /** Whether it may go on is open; finds out without asking anyone. */
   recheck(): void;
   close(): void;
-  handle(request: Request): Promise<Response>;
+  /** A person uses what it shows, so a machine that sleeps wakes up. */
+  use?(): void;
+  /**
+   * `wakes`: a person did what this is for. Otherwise a request to a machine
+   * that sleeps waits until something else wakes it.
+   */
+  handle(request: Request, options?: { wakes?: boolean }): Promise<Response>;
 }
 
 export interface DeviceRouteEvents {

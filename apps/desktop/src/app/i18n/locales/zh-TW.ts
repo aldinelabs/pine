@@ -1355,7 +1355,24 @@ export default {
     syncFailed: "專案沒有同步成功，請檢查網路後再試一次。",
     cancelFailed: "無法取消移動",
     tooLate: "{device} 已經接手了這段對話。",
+    wakesWhenUsed: "休眠中，使用時會喚醒",
+    cloudState: {
+      asleep: "休眠中",
+      waking: "正在喚醒…",
+      "used-up": "用量已用完",
+      "not-started": "未能啟動",
+      locked: "需要允許",
+    },
+    unlock: {
+      title: "允許 Pine 雲端開啟",
+      description:
+        "你的帳戶開啟了私密模式。允許後，執行 Pine 雲端的服務能讀到你同步的專案和設定。",
+      allow: "允許",
+      failed: "未能允許 Pine 雲端開啟",
+    },
     unavailable: {
+      locked: "需要先允許它開啟",
+      "used-up": "用量已用完",
       "not-paired": "請先連線一次",
       offline: "離線",
       "no-workspace": "那台裝置上沒有這個專案",
@@ -1377,6 +1394,13 @@ export default {
       stop: "停止",
     },
     problems: {
+      locked:
+        "請先允許 Pine 雲端開啟你的帳戶，可以在這個選單或「設定 › 同步」裡操作。",
+      "used-up":
+        "Octavo 用量已用完，Pine 雲端暫時不能執行。用量恢復後再試一次。",
+      "not-started": "Pine 雲端沒有啟動成功，請稍後再試一次。",
+      "cloud-offline": "無法連線到 Pine 雲端，請檢查網路後再試一次。",
+      "cloud-no-workspace": "Pine 雲端還沒有這個專案，同步完成後再試一次。",
       "not-paired": "請先在 {device} 上開始一次新對話，讓它允許這台裝置連線。",
       "key-untrusted":
         "帳戶的金鑰有變化。請在各台裝置的「設定 › 同步」裡確認，然後再試一次。",
@@ -1398,6 +1422,11 @@ export default {
       confirm: "結束並移動",
     },
     deviceTab: {
+      usedUp: "Octavo 用量已用完，Pine 雲端已停止，內容都已儲存。",
+      notStarted: "Pine 雲端沒有啟動成功。",
+      waking: "正在喚醒 Pine 雲端…",
+      locked: "Pine 雲端還不能開啟你同步的專案。",
+      syncSettings: "同步設定",
       reconnecting: "正在重新連線到 {device}…",
       lost: "無法連線到 {device}，頁面上的內容會保留。",
       silent: "那邊的 Pine 沒有回應，請檢查網路後再試一次。",
@@ -3760,6 +3789,10 @@ export default {
       deny: "不允許",
     },
     window: {
+      waking: {
+        title: "正在喚醒 Pine 雲端",
+        description: "沒有人使用時它會休眠，喚醒需要一點時間。",
+      },
       connecting: { title: "正在連線", description: "正在尋找這臺裝置。" },
       confirming: {
         title: "請在另一臺裝置上允許",
@@ -3811,6 +3844,19 @@ export default {
           title: "這臺裝置已被移除",
           description:
             "這臺裝置或本機已不在你的帳戶中。請在被移除的那臺裝置的 Pine 中重新登入，或開啟「經 Aldine 遠端控制」。",
+        },
+        "not-allowed": {
+          title: "無法使用 Pine 雲端",
+          description: "這個帳戶不能使用 Pine 雲端。",
+        },
+        "used-up": {
+          title: "Octavo 用量已用完",
+          description:
+            "Pine 雲端已儲存你的內容並停止執行。用量恢復後就能繼續使用。",
+        },
+        "not-started": {
+          title: "Pine 雲端沒有啟動成功",
+          description: "你的內容都已儲存，請稍後再試一次。",
         },
         failed: {
           title: "無法連線",

@@ -1,4 +1,4 @@
-import { useEventListener } from "@vueuse/core";
+import { useEventListener, useThrottleFn } from "@vueuse/core";
 import type { Pinia } from "pinia";
 import { computed, watch } from "vue";
 import { isAppLocale, type createAppI18n } from "@/app/i18n";
@@ -21,6 +21,8 @@ import { useDeviceOpeningStore } from "@/stores/deviceOpening";
 import { useSessionStore } from "@/stores/session";
 import { useContentTabNavigation } from "./useContentTabNavigation";
 import { useDraftProjectOpener } from "./useDraftProjectOpener";
+
+const ACTIVE_MS = 1_000;
 
 /** Theme, language and font size follow the window around this page. */
 export function followFrameSettings(
@@ -152,6 +154,18 @@ export function useConversationFrame(): { start(): void } {
     },
     { capture: true },
   );
+  // Often enough to wake Pine Cloud at once, and not with every key. The
+  // window's own keys stop above, since they are not for this conversation.
+  const tellActive = useThrottleFn(
+    () => tellWindow({ type: "active" }),
+    ACTIVE_MS,
+  );
+  for (const type of ["pointerdown", "keydown", "paste", "drop"] as const)
+    useEventListener(window, type, () => void tellActive(), {
+      capture: true,
+      passive: true,
+    });
+
   const openLink = (event: MouseEvent) => {
     if (event.defaultPrevented || !(event.target instanceof Element)) return;
     const link = event.target.closest<HTMLAnchorElement>("a[href]");

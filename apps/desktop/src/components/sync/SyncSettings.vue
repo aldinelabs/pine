@@ -37,6 +37,7 @@ import type { AldineAccountProblem } from "@/shared/aldineAccount";
 import { syncedSettingLabel } from "@/shared/syncedSettings";
 import { useAccountSyncStore } from "@/stores/accountSync";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
+import CloudUnlock from "./CloudUnlock.vue";
 import CloudWorkspaces from "./CloudWorkspaces.vue";
 import SyncPrivacySettings from "./SyncPrivacySettings.vue";
 import UntrustedKey from "./UntrustedKey.vue";
@@ -242,6 +243,7 @@ function choose(keep: "account" | "device"): void {
           {{ t("preferences.sync.private") }}
         </FieldLegend>
         <SyncPrivacySettings />
+        <CloudUnlock />
       </FieldSet>
     </template>
   </FieldGroup>

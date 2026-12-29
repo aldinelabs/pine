@@ -42,6 +42,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useAldineSignIn } from "@/composables/useAldineSignIn";
+import { cloudStateOf } from "@/composables/useEnvironments";
 import type { AccountDeviceView } from "@/shared/accountSync";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useDeviceLinksStore } from "@/stores/deviceLinks";
@@ -113,7 +114,21 @@ const dateFormat = computed(
     }),
 );
 
+const nameOf = ({ kind, name }: AccountDeviceView): string =>
+  kind === "cloud" ? t("environments.cloud") : name;
+
+/** Pine Cloud is reached while it sleeps, but nothing runs there. */
+const isRunning = ({ isOnline, cloud }: AccountDeviceView): boolean =>
+  isOnline && (!cloud || cloud.state === "awake");
+
 function detail(device: AccountDeviceView): string {
+  if (device.kind === "cloud") {
+    const state = cloudStateOf(device.cloud);
+    if (!device.isOnline) return t("environments.unavailable.offline");
+    return state
+      ? t(`environments.cloudState.${state}`)
+      : t("environments.available");
+  }
   if (device.isThisDevice) return t("deviceLinks.device.thisDevice");
   if (device.kind === "web") return t("deviceLinks.device.browser");
   if (!device.host) return t("deviceLinks.device.remoteOff");
@@ -122,9 +137,14 @@ function detail(device: AccountDeviceView): string {
   });
 }
 
-async function openDevice({ id, name }: AccountDeviceView): Promise<void> {
+async function openDevice(device: AccountDeviceView): Promise<void> {
+  const isCloud = device.kind === "cloud";
   try {
-    await store.open({ id, name, texts: deviceWindowTexts(t, locale.value) });
+    await store.open({
+      id: device.id,
+      name: nameOf(device),
+      texts: deviceWindowTexts(t, locale.value, isCloud),
+    });
     isOpen.value = false;
   } catch (error) {
     handleError(error, {
@@ -240,9 +260,9 @@ function retry(): void {
             </ItemMedia>
             <ItemContent class="min-w-0">
               <ItemTitle class="w-full">
-                <span class="truncate">{{ device.name }}</span>
+                <span class="truncate">{{ nameOf(device) }}</span>
                 <Badge
-                  v-if="device.isOnline && !device.isThisDevice"
+                  v-if="isRunning(device) && !device.isThisDevice"
                   variant="secondary"
                 >
                   {{ t("preferences.relayRemote.online") }}
@@ -254,7 +274,7 @@ function retry(): void {
             </ItemContent>
             <ItemActions v-if="!device.isThisDevice">
               <Button
-                v-if="device.host"
+                v-if="device.host || device.kind === 'cloud'"
                 type="button"
                 variant="outline"
                 size="sm"
@@ -264,6 +284,7 @@ function retry(): void {
                 {{ t("deviceLinks.device.open") }}
               </Button>
               <Button
+                v-if="device.kind !== 'cloud'"
                 type="button"
                 variant="ghost"
                 size="icon-sm"

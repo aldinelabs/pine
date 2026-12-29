@@ -10,6 +10,7 @@ import {
 export function deviceWindowTexts(
   t: ComposerTranslation,
   locale: string,
+  isCloud = false,
 ): DeviceWindowTexts {
   const text = (key: string): DeviceLinkText => ({
     title: t(`deviceLinks.window.${key}.title`),
@@ -18,7 +19,7 @@ export function deviceWindowTexts(
   return {
     locale,
     retry: t("deviceLinks.retry"),
-    connecting: text("connecting"),
+    connecting: text(isCloud ? "waking" : "connecting"),
     confirming: text("confirming"),
     problems: Object.fromEntries(
       DEVICE_LINK_PROBLEMS.map((problem) => [

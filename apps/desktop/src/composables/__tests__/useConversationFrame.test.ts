@@ -242,6 +242,7 @@ it("leaves the window's keys and links to the window", async () => {
       type: "shortcut",
       shortcut: expect.objectContaining({ key: "b" }) as unknown,
     },
+    { type: "active" },
   ]);
   told.length = 0;
   await wrapper.findAll("a")[0].trigger("click");
@@ -249,4 +250,13 @@ it("leaves the window's keys and links to the window", async () => {
   expect(told).toEqual([
     { type: "open-link", url: "https://example.com/docs" },
   ]);
+});
+
+it("tells the window that someone is at work, not each time", async () => {
+  const { wrapper } = await start();
+  const link = wrapper.get("a[href='#/x']");
+  await link.trigger("pointerdown");
+  await link.trigger("keydown", { key: "a" });
+  await link.trigger("keydown", { key: "b" });
+  expect(told).toEqual([{ type: "active" }]);
 });

@@ -1,6 +1,8 @@
 import type { PineAttachment } from "./attachments";
 import type { AccountDevice } from "@pine/account-sync";
+import type { SyncResult } from "./accountSyncApi";
 import type { DeviceLinkProblem } from "./deviceLinks";
+import type { CloudStatus } from "./pineCloud";
 
 export const GET_DEVICE_CONVERSATIONS_CHANNEL = "device-conversations:list";
 export const DEVICE_CONVERSATIONS_CHANGED_CHANNEL =
@@ -9,6 +11,8 @@ export const HOLD_DEVICE_CHANNEL = "device-conversations:hold";
 export const RELEASE_DEVICE_CHANNEL = "device-conversations:release";
 export const RETRY_DEVICE_CHANNEL = "device-conversations:retry";
 export const SEND_FILES_TO_DEVICE_CHANNEL = "device-conversations:send-files";
+export const USE_DEVICE_CHANNEL = "device-conversations:use";
+export const UNLOCK_CLOUD_CHANNEL = "device-conversations:unlock-cloud";
 
 /**
  * Where a device's Pine appears to be: `pine-device://<32 hex digits>`, one
@@ -77,6 +81,8 @@ export interface DeviceConversations {
   conversations: DeviceConversation[];
   /** When `conversations` last came from the device, in epoch ms. */
   listedAt?: number;
+  /** What the machine does, for Pine Cloud. Asleep, it is connected too. */
+  cloud?: CloudStatus;
 }
 
 export interface HoldDeviceRequest {
@@ -115,6 +121,13 @@ export interface PineDeviceConversationsApi {
   release(holder: string): Promise<void>;
   /** The person asks to try a failed connection again. */
   retry(deviceId: string): Promise<void>;
+  /** A person uses the device's page, which keeps Pine Cloud awake. */
+  use(deviceId: string): Promise<void>;
+  /**
+   * Lets Pine Cloud open what the account's private key seals. The service
+   * that runs it can read that from then on.
+   */
+  unlockCloud(): Promise<SyncResult>;
   /**
    * Copies files of a draft to the device. The attachments are the device's,
    * to hand to its frame, and mean nothing on this computer.

@@ -55,6 +55,12 @@ export const DEVICE_LINK_PROBLEMS = [
   "not-signed-in",
   /** One of the two is no longer in the account's list. */
   "removed",
+  /** Pine Cloud: the account cannot use it. */
+  "not-allowed",
+  /** Pine Cloud: Octavo's allowance is used up. */
+  "used-up",
+  /** Pine Cloud: the machine did not start. */
+  "not-started",
   "failed",
 ] as const;
 export type DeviceLinkProblem = (typeof DEVICE_LINK_PROBLEMS)[number];

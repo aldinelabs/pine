@@ -22,6 +22,7 @@ import {
   type SendDraftRequest,
   type SendDraftResult,
 } from "../../shared/sessionMoves";
+import { cloudProblemOf, problemOfAnswer } from "./deviceProblems";
 import type { MoveWorkspace, SessionMovePorts } from "./ports";
 
 /** A request between devices holds 36 MB; base64 adds a third. */
@@ -91,6 +92,8 @@ export async function sendDraft(
   );
   if (!device?.isOnline) return { ok: false, problem: "offline" };
   const workspace = await ports.workspace(request.projectId);
+  const problem = cloudProblemOf(device, workspace);
+  if (problem) return { ok: false, problem };
   const draftId = randomUUID();
   const left: string[] = [];
   const attachments: Draft["attachments"] = [];
@@ -141,7 +144,9 @@ export async function sendDraft(
     };
   } catch (error) {
     console.error("A draft could not be sent to another device.", error);
-    return { ok: false, problem: "failed" };
+    const reason = problemOfAnswer(error);
+    // Whatever else it is, the device was reached before.
+    return { ok: false, problem: reason === "offline" ? "failed" : reason };
   }
 }
 
