@@ -186,6 +186,8 @@ export default {
       error: "동기화 중 문제가 발생함",
     },
     project: {
+      makeCloud: "클라우드 프로젝트로 만들기",
+      manageCloud: "클라우드 동기화 관리",
       label: "클라우드 동기화",
       off: "이 프로젝트의 파일을 다른 기기에서도 사용합니다.",
       setUp: "동기화 설정",

@@ -176,6 +176,8 @@ export default {
       error: "同步遇到問題",
     },
     project: {
+      makeCloud: "設為雲端專案",
+      manageCloud: "管理雲端同步",
       label: "雲端同步",
       off: "在你的其他裝置上也能使用這個專案的檔案。",
       setUp: "設定同步",

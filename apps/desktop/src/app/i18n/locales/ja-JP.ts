@@ -191,6 +191,8 @@ export default {
       error: "同期で問題が発生しました",
     },
     project: {
+      makeCloud: "クラウドプロジェクトにする",
+      manageCloud: "クラウド同期を管理",
       label: "クラウド同期",
       off: "このプロジェクトのファイルを他のデバイスでも使えます。",
       setUp: "同期を設定",

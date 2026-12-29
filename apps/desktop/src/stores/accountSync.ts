@@ -9,6 +9,7 @@ import type {
   AccountSyncApi,
   CloudWorkspaceView,
 } from "@/shared/accountSyncApi";
+import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useAutoApprovalStore } from "@/stores/autoApproval";
 import { useModelsStore } from "@/stores/models";
 import { useUserProfileStore } from "@/stores/userProfile";
@@ -103,6 +104,14 @@ export const useAccountSyncStore = defineStore("accountSync", () => {
     isProjectOpen.value = true;
   }
 
+  /** Signed out, goes to where one signs in instead, and returns false. */
+  function openProjectOrSignIn(projectId: string): boolean {
+    const canOpen = useAldineAccountStore().isSignedIn || isCloud.value;
+    if (canOpen) openProject(projectId);
+    else openSettings();
+    return canOpen;
+  }
+
   function openSettings(): void {
     isDetailsOpen.value = false;
     isProjectOpen.value = false;
@@ -128,6 +137,7 @@ export const useAccountSyncStore = defineStore("accountSync", () => {
     loadCloudWorkspaces,
     openedProjectId,
     openProject,
+    openProjectOrSignIn,
     openSettings,
     projectStatus,
     refresh,

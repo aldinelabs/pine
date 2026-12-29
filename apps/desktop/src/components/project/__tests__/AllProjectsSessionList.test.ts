@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { h } from "vue";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import SessionHistoryRows from "@/components/project/SessionHistoryRows.vue";
+import { useAccountSyncStore } from "@/stores/accountSync";
+import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useAutomationsStore } from "@/stores/automations";
 import { useHelpStore } from "@/stores/help";
 import {
@@ -248,6 +250,48 @@ describe("AllProjectsSessionList", () => {
     expect(
       document.querySelector('[data-testid="automation-unread"]')?.textContent,
     ).toBe("2");
+    wrapper.unmount();
+  });
+
+  it("makes a project a cloud project from its context menu", async () => {
+    const { wrapper } = await mountList();
+    const item = async () => {
+      await wrapper
+        .get(`[data-project-toggle="${pine.id}"]`)
+        .trigger("contextmenu");
+      await flushPromises();
+      return document.querySelector<HTMLElement>(
+        '[data-project-action="sync"]',
+      );
+    };
+    // Without a sync service there is nothing to offer.
+    expect(await item()).toBeNull();
+    document.body.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape" }),
+    );
+
+    const sync = useAccountSyncStore();
+    sync.status = {
+      isAvailable: true,
+      settingsEnabled: false,
+      isLocked: false,
+      projects: [],
+      indicator: { kind: "quiet" },
+    };
+    const entry = await item();
+    expect(entry?.textContent).toContain("设为云端项目");
+    entry!.click();
+    // Signed out, signing in comes first.
+    expect(sync.settingsRequests).toBe(1);
+    expect(sync.isProjectOpen).toBe(false);
+
+    useAldineAccountStore().status = {
+      state: "signed-in",
+    };
+    await flushPromises();
+    (await item())!.click();
+    expect(sync.isProjectOpen).toBe(true);
+    expect(sync.openedProjectId).toBe(pine.id);
     wrapper.unmount();
   });
 

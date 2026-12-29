@@ -186,6 +186,8 @@ export default {
       error: "Sync ran into a problem",
     },
     project: {
+      makeCloud: "Make Cloud Project",
+      manageCloud: "Manage Cloud Sync",
       label: "Cloud sync",
       off: "Use this project's files on your other devices too.",
       setUp: "Set up sync",

@@ -194,6 +194,8 @@ export default {
       error: "Hubo un problema al sincronizar",
     },
     project: {
+      makeCloud: "Convertir en proyecto en la nube",
+      manageCloud: "Gestionar la sincronización en la nube",
       label: "Sincronización en la nube",
       off: "Usa los archivos de este proyecto también en tus otros dispositivos.",
       setUp: "Configurar sincronización",

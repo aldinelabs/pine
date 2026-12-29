@@ -5,6 +5,7 @@ import {
   Brain,
   ChartColumn,
   ClockArrowDown,
+  Cloud,
   Ellipsis,
   Folder,
   FolderKanban,
@@ -98,6 +99,7 @@ import {
   type PineSessionGroup,
 } from "@/shared/projects";
 import type { ProjectSessionSearchResult } from "@/shared/sessions";
+import { useAccountSyncStore } from "@/stores/accountSync";
 import { useAutomationsStore } from "@/stores/automations";
 import { isNewSessionDraft } from "@/stores/contentTabs";
 import { useHelpStore } from "@/stores/help";
@@ -148,6 +150,7 @@ const displayName = useProjectDisplayName();
 const { exportSession } = useSessionExport();
 
 const historyStore = useSessionHistoryStore();
+const syncStore = useAccountSyncStore();
 // A project that was deleted elsewhere drops out with its sessions.
 const sessions = computed(() =>
   allRecentSessions.value.filter((session) =>
@@ -1122,6 +1125,20 @@ function drop(event: DragEvent, projectId: string, groupId: string | null) {
                         >
                           <Pencil aria-hidden="true" />
                           {{ t("common.edit") }}
+                        </ContextMenuItem>
+                        <ContextMenuItem
+                          v-if="syncStore.isAvailable"
+                          data-project-action="sync"
+                          @select="
+                            syncStore.openProjectOrSignIn(group.project.id)
+                          "
+                        >
+                          <Cloud aria-hidden="true" />
+                          {{
+                            syncStore.projectStatus(group.project.id)
+                              ? t("sync.project.manageCloud")
+                              : t("sync.project.makeCloud")
+                          }}
                         </ContextMenuItem>
                         <ContextMenuItem
                           v-if="historyStore.projectOrder"

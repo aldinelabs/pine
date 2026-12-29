@@ -194,6 +194,8 @@ export default {
       error: "Problème de synchronisation",
     },
     project: {
+      makeCloud: "Convertir en projet cloud",
+      manageCloud: "Gérer la synchronisation cloud",
       label: "Synchronisation cloud",
       off: "Utilisez aussi les fichiers de ce projet sur vos autres appareils.",
       setUp: "Configurer",
