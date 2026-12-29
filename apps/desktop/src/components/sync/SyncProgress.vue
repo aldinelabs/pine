@@ -8,7 +8,7 @@ import type { ProjectSyncStatus } from "@/shared/accountSync";
 /** What a project's sync is doing, with a bar while the amount is known. */
 const props = defineProps<{ status: ProjectSyncStatus }>();
 const { t } = useI18n();
-const { size, time } = useSyncFormat();
+const { phase, size, time } = useSyncFormat();
 const isMeasured = computed(
   () => props.status.phase === "syncing" && props.status.bytesTotal > 0,
 );
@@ -22,7 +22,7 @@ const percent = computed(() =>
     <div
       class="flex items-center justify-between gap-3 text-sm text-muted-foreground"
     >
-      <span>{{ t(`sync.phase.${status.phase}`) }}</span>
+      <span>{{ phase(status) }}</span>
       <span v-if="isMeasured" class="shrink-0 tabular-nums">
         {{
           t("sync.details.progress", {

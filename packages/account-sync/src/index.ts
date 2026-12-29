@@ -3,6 +3,7 @@ export {
   accountKeyId,
   createAccountCipher,
   generateAccountKey,
+  successorWorkspaceId,
 } from "./cipher";
 export {
   createRecoveryCode,

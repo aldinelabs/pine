@@ -150,6 +150,9 @@ export default {
       scanning: "Comprobando archivos",
       syncing: "Sincronizando",
       waiting: "Se sincroniza cuando el agente haga una pausa",
+      newKeyHere: "Cambiando a la clave nueva; después se sincroniza",
+      newKeyElsewhere:
+        "Otro dispositivo está cambiando la clave; después se sincroniza",
       paused: "En pausa",
       offline: "Sin conexión; seguirá al conectarte",
       locked: "Bloqueado",

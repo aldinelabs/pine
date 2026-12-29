@@ -145,6 +145,8 @@ export default {
       scanning: "Checking files",
       syncing: "Syncing",
       waiting: "Syncs once the agent pauses",
+      newKeyHere: "Changing to the new key, then syncs",
+      newKeyElsewhere: "Another device is changing the key; syncs after that",
       paused: "Paused",
       offline: "Offline, goes on once connected",
       locked: "Locked",

@@ -3,6 +3,7 @@ import {
   accountKeyId,
   createAccountCipher,
   generateAccountKey,
+  successorWorkspaceId,
   SEAL_OVERHEAD_BYTES,
   SealError,
 } from "..";
@@ -38,6 +39,13 @@ describe("fixed vectors", () => {
     );
     expect(text(chunk)).toBe("hello");
   });
+});
+
+it("gives every device the same successor of a workspace", async () => {
+  const id = await successorWorkspaceId("key-2", "old");
+  expect(id).toBe("c1475dde-9628-89ab-8644-88a218aafbe2");
+  expect(await successorWorkspaceId("key-3", "old")).not.toBe(id);
+  expect(await successorWorkspaceId("key-2", "older")).not.toBe(id);
 });
 
 describe("AccountCipher", () => {

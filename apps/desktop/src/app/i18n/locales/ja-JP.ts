@@ -148,6 +148,9 @@ export default {
       scanning: "ファイルを確認中",
       syncing: "同期中",
       waiting: "エージェントが一段落したら同期します",
+      newKeyHere: "新しい鍵に切り替えています。完了後に同期します",
+      newKeyElsewhere:
+        "別のデバイスが新しい鍵に切り替えています。完了後に同期します",
       paused: "一時停止中",
       offline: "オフライン（接続後に再開）",
       locked: "ロック中",

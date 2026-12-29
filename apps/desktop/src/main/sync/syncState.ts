@@ -15,13 +15,9 @@ const SyncStateSchema = z.object({
     .record(z.string(), z.object({ workspaceId: z.string() }))
     .default({}),
   /** An account key is being replaced; what was sealed with it moves over. */
-  rekey: z
-    .object({
-      from: z.string(),
-      /** Old workspace id → the new one, which may still be filling. */
-      workspaces: z.record(z.string(), z.string()).default({}),
-    })
-    .optional(),
+  rekey: z.object({ from: z.string() }).optional(),
+  /** Another device replaces the key: how far it was, and since when. */
+  rekeyWait: z.object({ progress: z.string(), since: z.number() }).optional(),
 });
 export type SyncState = z.infer<typeof SyncStateSchema>;
 
