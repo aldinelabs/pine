@@ -11,6 +11,8 @@ Every release section here has a matching section in the Chinese changelog.
 
 ### Added
 
+- **Settings follow your account**: once you are signed in to Aldine Account, appearance, language, user profile, model choices and agent switches stay the same on all your devices; a change on one shows on the others at once. If the account already has different settings, Pine replaces nothing by itself and asks above your avatar in the sidebar which to use. To keep a device apart, turn off "Sync settings" under Settings › Sync. API keys, the microphone, the proxy and folder locations stay on each device.
+- **Private mode**: what you sync is encrypted before it is uploaded. With private mode on, under Settings › Sync, only your devices, your recovery code and passkeys you add can open it, and Aldine cannot. If you lose a device, remove it on the same page and Pine puts a new key and recovery code in place. If the key ever changes without you, Pine stops and asks before it uploads anything.
 - **One conversation can work in several projects**: choose "Project" in the "+" menu of the text box to add another project, and the agent can work in its folders as well as those of the current project. Each folder keeps the access it has in that project, so read-only folders stay read-only. Deleting the message that added the project takes the access away.
 - **Actions below the Preview card**: the Preview card on the right now has a bar with “Open with default application” and “Comment”. Comment opens the file in a tab with its list of comments beside it.
 

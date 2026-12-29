@@ -22,7 +22,7 @@
 
 | 开关                | 内容                                                | 默认 |
 | ------------------- | --------------------------------------------------- | ---- |
-| `settings-sync`     | 设置同步，以及它用到的私密模式和解锁                | 关   |
+| `settings-sync`     | 设置同步，以及它用到的私密模式和解锁                | 开   |
 | `cloud`             | 云端项目、移动对话、Pine 云端、同账号的其他设备     | 关   |
 | `conversation-sync` | 云端项目里的对话自动同步。只在 `cloud` 也打开时有效 | 关   |
 
@@ -30,7 +30,7 @@
 # 在 tessera 的 apps/account；production 的用法见那里的 README
 bun run flags                                  # 列出
 bun run flags on cloud <邮箱或账号 id>         # 为一个账号打开；off 关闭，clear 恢复默认
-bun run flags default settings-sync on         # 改默认值
+bun run flags default settings-sync off        # 改默认值
 ```
 
 **由服务端把关。** 同步服务和云端向账户服务查询，没有打开的账号带着有效令牌直接请求也只得到 403 `not_allowed`。
