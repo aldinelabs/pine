@@ -2487,6 +2487,7 @@ export default {
           "推理強度變了，模型可能需要重新處理整個對話，下一則訊息可能更慢，花費也更高。",
         unknown: "未知",
         compaction: "壓縮策略",
+        compactShort: "立即壓縮",
         compactionSettings: "跟隨設定",
         compactionRecommended: "推薦設定",
         compactionPassive: "消極壓縮",

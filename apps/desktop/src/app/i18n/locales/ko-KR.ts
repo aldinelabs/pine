@@ -2629,6 +2629,7 @@ export default {
           "추론 강도가 바뀌어 모델이 대화 전체를 다시 처리해야 할 수 있습니다. 다음 메시지는 더 느리고 비용도 늘 수 있습니다.",
         unknown: "알 수 없음",
         compaction: "압축 전략",
+        compactShort: "지금 압축",
         compactionSettings: "설정 따르기",
         compactionRecommended: "권장 설정",
         compactionPassive: "수동 압축",

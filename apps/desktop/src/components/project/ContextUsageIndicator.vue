@@ -27,6 +27,7 @@ import {
   SelectContent,
   SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -479,14 +480,10 @@ async function compactContext(): Promise<void> {
             <dd class="font-medium tabular-nums">{{ responseSpeedText }}</dd>
           </div>
         </dl>
-        <Field v-if="!assistant" orientation="horizontal">
-          <FieldLabel
-            for="session-compaction-strategy"
-            class="text-muted-foreground font-normal"
-          >
-            {{ t("project.composer.contextUsage.compaction") }}
-          </FieldLabel>
+        <!-- When it is compacted by itself, and doing it now. -->
+        <div class="flex items-center gap-2">
           <Select
+            v-if="!assistant"
             :model-value="
               sessionStore.activeCompactionStrategy ?? FOLLOW_SETTINGS
             "
@@ -494,15 +491,18 @@ async function compactContext(): Promise<void> {
             @update:model-value="updateCompactionStrategy"
           >
             <SelectTrigger
-              id="session-compaction-strategy"
               data-testid="compaction-strategy"
               size="sm"
-              class="w-fit min-w-0 shrink"
+              class="w-auto min-w-0 flex-auto"
+              :aria-label="t('project.composer.contextUsage.compaction')"
             >
               <SelectValue />
             </SelectTrigger>
-            <SelectContent align="end">
+            <SelectContent>
               <SelectGroup>
+                <SelectLabel>
+                  {{ t("project.composer.contextUsage.compaction") }}
+                </SelectLabel>
                 <SelectItem :value="FOLLOW_SETTINGS">
                   {{ t("project.composer.contextUsage.compactionSettings") }}
                 </SelectItem>
@@ -515,22 +515,27 @@ async function compactContext(): Promise<void> {
               </SelectGroup>
             </SelectContent>
           </Select>
-        </Field>
-        <Button
-          data-testid="compact-context-button"
-          type="button"
-          variant="outline"
-          size="sm"
-          :disabled="!activeSession || isCompacting"
-          @click="compactContext"
-        >
-          <Spinner v-if="isCompacting" data-icon="inline-start" />
-          {{
-            isCompacting
-              ? t("project.composer.contextUsage.compacting")
-              : t("project.composer.contextUsage.compactNow")
-          }}
-        </Button>
+          <!-- Its words stay while it works, so the row keeps its widths. -->
+          <Button
+            data-testid="compact-context-button"
+            type="button"
+            variant="outline"
+            size="sm"
+            class="relative flex-auto"
+            :disabled="!activeSession || isCompacting"
+            :aria-label="
+              isCompacting
+                ? t('project.composer.contextUsage.compacting')
+                : undefined
+            "
+            @click="compactContext"
+          >
+            <Spinner v-if="isCompacting" class="absolute" />
+            <span :class="isCompacting && 'invisible'">
+              {{ t("project.composer.contextUsage.compactShort") }}
+            </span>
+          </Button>
+        </div>
       </Field>
 
       <Separator :class="DIVIDER_CLASS" />

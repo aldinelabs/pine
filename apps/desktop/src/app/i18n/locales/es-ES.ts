@@ -2691,9 +2691,10 @@ export default {
         cacheExpiredLevelCost:
           "El nivel de razonamiento ha cambiado, así que es posible que el modelo tenga que procesar de nuevo toda la conversación. El próximo mensaje puede ser más lento y costar más.",
         unknown: "Desconocido",
-        compaction: "Compactación",
+        compaction: "Estrategia de compactación",
+        compactShort: "Compactar",
         compactionSettings: "Según ajustes",
-        compactionRecommended: "Recomendada",
+        compactionRecommended: "Sugerida",
         compactionPassive: "Pasiva",
         compactNow: "Compactar el contexto ahora",
         compacting: "Compactando…",
