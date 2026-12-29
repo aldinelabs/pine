@@ -2925,16 +2925,6 @@ function handleRootSubmit(event: Event): void {
   }
 }
 
-@container composer-footer (width < 38rem) {
-  .session-composer-footer :deep([data-slot="context-usage-cache-text"]) {
-    display: none;
-  }
-
-  .session-composer-footer :deep([data-slot="context-usage-cache-icon"]) {
-    display: block;
-  }
-}
-
 @container composer-footer (width < 26rem) {
   .session-composer-footer :deep([data-slot="context-usage-cost"]),
   .session-composer-footer :deep([data-slot="context-usage-cache"]) {

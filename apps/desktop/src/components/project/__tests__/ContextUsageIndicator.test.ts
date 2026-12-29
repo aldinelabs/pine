@@ -442,6 +442,13 @@ describe("ContextUsageIndicator", () => {
       await vi.advanceTimersByTimeAsync(15_000);
       expect(shows()).toBe(true);
       expect(label()).toBe(`${LABEL}, Cache expired`);
+      // Only an icon here; the words are in the popover.
+      expect(
+        wrapper.get('[data-slot="context-usage-trigger"]').text(),
+      ).not.toContain("Cache expired");
+      expect(wrapper.get('[data-testid="context-cache"]').text()).toBe(
+        "Cache expired",
+      );
 
       const state = store.stateFor("session-cost");
       state.isRunning = true;

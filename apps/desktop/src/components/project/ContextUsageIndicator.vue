@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { DatabaseZapIcon } from "@lucide/vue";
+import { TriangleAlertIcon } from "@lucide/vue";
 import { useIntervalFn, useNow } from "@vueuse/core";
 import { storeToRefs } from "pinia";
 import { computed, onMounted, ref, watch } from "vue";
@@ -342,24 +342,14 @@ async function compactContext(): Promise<void> {
             </Badge>
           </span>
         </span>
-        <!-- Also without a cost. A narrow composer footer shows the icon for
-             the text, and a narrower one hides it with the cost. -->
-        <Badge
+        <!-- Also without a cost. Why is in the popover; a narrow composer
+             footer hides it with the cost. -->
+        <TriangleAlertIcon
           v-if="isCacheExpired"
           data-slot="context-usage-cache"
           data-testid="context-usage-trigger-cache"
-          variant="secondary"
-          class="-my-1 -mr-[9px]"
-          :class="WARNING_BADGE_CLASS"
-        >
-          <DatabaseZapIcon
-            data-slot="context-usage-cache-icon"
-            class="hidden"
-          />
-          <span data-slot="context-usage-cache-text" class="pt-[0.5px]">
-            {{ t("project.composer.contextUsage.cacheExpired") }}
-          </span>
-        </Badge>
+          class="text-warning"
+        />
       </Button>
     </PopoverTrigger>
 
