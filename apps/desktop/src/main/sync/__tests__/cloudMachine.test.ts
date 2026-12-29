@@ -78,6 +78,9 @@ async function device(name: string) {
         list: () => repository.list(),
         get: (id) => repository.get(id),
         create: (input) => repository.create(input),
+        setIcon: async (id, projectIcon) => {
+          await repository.updateAppearance(id, { projectIcon });
+        },
         dataRoot: (id) => repository.dataPaths(id).projectRoot,
         changed: () => undefined,
         isBusy: () => false,

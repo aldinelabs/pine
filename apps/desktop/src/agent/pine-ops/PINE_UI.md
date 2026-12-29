@@ -275,7 +275,7 @@ Session list, one collapsible group per project, below Pinned:
   a tab (see Conversations on other devices).
 - Projects not downloaded yet (only in Pine Cloud): below the projects, each
   synced project of the account that Pine Cloud has not used so far, in grey
-  with a cloud download icon. Clicking one opens a new session in it and
+  with its icon and a cloud download icon at the end. Clicking one opens a new session in it and
   downloads its files; no folder is asked for. "Send to {name}" in a new
   session lists them too, with "Not downloaded yet".
 
@@ -2263,7 +2263,7 @@ the user opens themselves do not pulse.
     Closing the list changes nothing. Once turned off, sync stays off on this
     device. A spinner beside the switch shows while it is being changed.
     "Projects in the cloud"
-    lists the account's synced projects with size and last update: "Add to this
+    lists the account's synced projects with icon, size and last update: "Add to this
     device" asks for a folder and makes the project's folder inside it, and the
     trash button deletes the cloud copy after asking (every device stops
     syncing, files on the devices stay). Below are "Cloud storage" (used and

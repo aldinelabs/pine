@@ -41,7 +41,9 @@ import { CLOUD_MESSAGE_PROBLEMS } from "../../shared/pineCloud";
 import type { SyncChoice } from "../../shared/accountSync";
 import {
   isTemporaryWorkspace,
+  PROJECT_ICONS,
   type PineProject,
+  type ProjectIcon,
   type ProjectMutationInput,
 } from "../../shared/projects";
 import { syncIndicator } from "./indicator";
@@ -90,6 +92,8 @@ const DOWNLOAD_RETRY_MS = 2_000;
 /** What the cloud says a workspace is, which nothing here may trust. */
 const WorkspaceInfoSchema = z.object({
   name: z.string().trim().min(1).max(100),
+  // A name of a newer version is kept; anything else counts as none.
+  icon: z.string().max(100).optional().catch(undefined),
   folders: z
     .array(z.object({ id: z.uuid(), name: z.string().trim().min(1).max(100) }))
     .min(1)
@@ -100,6 +104,7 @@ export interface AccountSyncProjects {
   list(): Promise<PineProject[]>;
   get(id: string): Promise<PineProject>;
   create(input: ProjectMutationInput): Promise<PineProject>;
+  setIcon(id: string, icon: ProjectIcon): Promise<void>;
   /** Pine's own data of the project, never in the person's folders. */
   dataRoot(id: string): string;
   /** Tells every interface that there is a new project. */
@@ -225,10 +230,21 @@ const foldersOf = (project: PineProject): SyncedFolder[] =>
     ...(access === "read-only" ? { isReadOnly: true } : {}),
   }));
 
+const knownIcon = (icon: string | undefined): ProjectIcon | undefined =>
+  PROJECT_ICONS.find((known) => known === icon);
+
+const iconOf = ({ projectIcon }: PineProject): ProjectIcon =>
+  projectIcon ?? PROJECT_ICONS[0];
+
 const infoOf = (project: PineProject): WorkspaceInfo => ({
   name: project.name,
+  icon: iconOf(project),
   folders: project.folders.map(({ id, name }) => ({ id, name })),
 });
+
+/** What tells that a person renamed something; icons are compared apart. */
+const describedAs = ({ name, folders }: WorkspaceInfo): string =>
+  JSON.stringify({ name, folders });
 
 interface Prepared {
   workspaceId: string;
@@ -1001,20 +1017,44 @@ export class AccountSync {
 
   private readonly described = new Map<string, string>();
 
-  /** Sends the project's name and folders when they changed here. */
+  /**
+   * Makes the icon the same here and in the cloud: the side that changed it
+   * since they last were the same wins. Returns the one to send, if any.
+   */
+  private async alignIcon(
+    project: PineProject,
+    info: WorkspaceInfo,
+  ): Promise<string | undefined> {
+    const link = this.state.projects[project.id];
+    const own = iconOf(project);
+    const isChangedHere = link.icon !== undefined && link.icon !== own;
+    // The default says nothing where the workspace has no icon yet.
+    if (isChangedHere || (info.icon === undefined && own !== PROJECT_ICONS[0]))
+      return own;
+    const theirs = knownIcon(info.icon);
+    if (theirs === undefined || link.icon === theirs) return undefined;
+    if (theirs !== own) await this.options.projects.setIcon(project.id, theirs);
+    link.icon = theirs;
+    await this.store.save();
+    return undefined;
+  }
+
+  /** Sends the project's name, icon and folders when they changed here. */
   private async describe(
     project: PineProject,
     workspace: CloudWorkspace,
     cipher: AccountCipher,
   ): Promise<void> {
     const own = infoOf(project);
-    const text = JSON.stringify(own);
+    const text = describedAs(own);
     const known = this.described.get(workspace.id);
     this.described.set(workspace.id, text);
+    const info = await this.readInfo(workspace, cipher);
+    const icon = info && (await this.alignIcon(project, info));
     // The first look after a start only learns what is here: the name may
     // have changed on another device.
-    if (known === undefined || known === text) return;
-    const info = await this.readInfo(workspace, cipher);
+    const isRenamed = known !== undefined && known !== text;
+    if (!isRenamed && icon === undefined) return;
     const ids = new Set(own.folders.map(({ id }) => id));
     // Folders that only other devices have stay in the workspace.
     const others = info?.folders.filter(({ id }) => !ids.has(id)) ?? [];
@@ -1022,10 +1062,18 @@ export class AccountSync {
       .updateWorkspace(
         workspace.id,
         await this.sealInfo(cipher, workspace.id, {
-          name: own.name,
-          folders: [...own.folders, ...others],
+          name: isRenamed ? own.name : (info?.name ?? own.name),
+          icon: icon ?? info?.icon ?? own.icon,
+          folders: isRenamed
+            ? [...own.folders, ...others]
+            : (info?.folders ?? own.folders),
         }),
       )
+      .then(async () => {
+        if (icon === undefined) return;
+        this.state.projects[project.id].icon = icon;
+        await this.store.save();
+      })
       .catch(() => this.described.delete(workspace.id));
   }
 
@@ -1065,6 +1113,7 @@ export class AccountSync {
         workspaces.push({
           id: workspace.id,
           name: info.name,
+          ...(info.icon ? { icon: info.icon } : {}),
           folders: info.folders.length,
           bytes: workspace.bytes,
           updatedAt: workspace.updatedAt,
@@ -1140,7 +1189,10 @@ export class AccountSync {
       try {
         for (const [filePath, choice] of Object.entries(choices))
           await sync.choose(filePath, choice);
-        this.state.projects[projectId] = { workspaceId };
+        this.state.projects[projectId] = {
+          workspaceId,
+          icon: iconOf(project),
+        };
         await this.store.save();
       } catch (error) {
         delete this.state.projects[projectId];
@@ -1148,7 +1200,7 @@ export class AccountSync {
         await this.service.deleteWorkspace(workspaceId).catch(() => undefined);
         throw error;
       }
-      this.described.set(workspaceId, JSON.stringify(infoOf(project)));
+      this.described.set(workspaceId, describedAs(infoOf(project)));
       this.run(project, workspaceId, sync);
       this.scheduleRoutine();
       return {};
@@ -1229,17 +1281,20 @@ export class AccountSync {
               ? root
               : await makeFolder(root, safeFolderName(name)),
         });
+      const icon = knownIcon(info.icon);
       const project = await this.options.projects.create({
         name: info.name,
+        ...(icon ? { projectIcon: icon } : {}),
         folders,
         defaultFolderId: folders[0].id,
       });
       this.state.projects[project.id] = {
         workspaceId: workspace.id,
+        ...(icon ? { icon } : {}),
         ...(cloud ? { isDownloading: true } : {}),
       };
       await this.store.save();
-      this.described.set(workspace.id, JSON.stringify(infoOf(project)));
+      this.described.set(workspace.id, describedAs(infoOf(project)));
       this.run(
         project,
         workspace.id,

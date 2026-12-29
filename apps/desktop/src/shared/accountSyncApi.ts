@@ -114,6 +114,8 @@ export type SetSettingsSyncResult = SyncResult<{
 export interface CloudWorkspaceView {
   id: string;
   name: string;
+  /** The name of its icon, which may be one this version does not have. */
+  icon?: string;
   folders: number;
   bytes: number;
   updatedAt: number;
