@@ -26,12 +26,14 @@ import {
   type SessionMovesChange,
   type WorkEnvironment,
 } from "../../shared/sessionMoves";
+import { PINE_CLOUD_ID } from "../../shared/pineCloud";
 import type { ProjectDataPaths } from "../projects/projectRepository";
 // Not in the package's index: only the main process moves conversations.
 import {
   SessionMoveError,
   SessionMover,
 } from "../../../../../packages/workspace-sync/src/sessionMove";
+import { cloudProblemOf, problemOfAnswer } from "./deviceProblems";
 import {
   FilesNotSyncedError,
   type MoveWorkspace,
@@ -53,6 +55,10 @@ import {
 
 const MOVES_DIRECTORY = "session-moves";
 const ASK_TIMEOUT_MS = 6_000;
+/** Pine Cloud may have to start first. */
+const ASK_CLOUD_TIMEOUT_MS = 120_000;
+/** Nobody else wakes Pine Cloud for a conversation that waits for it. */
+const TELL_DELAYS_MS = [0, 5_000, 30_000, 120_000];
 const RETRY_DELAYS_MS = [5_000, 15_000, 60_000, 300_000];
 /** Changes arrive as events; this only finds what an event missed. */
 const CHECK_INTERVAL_MS = 5 * 60_000;
@@ -192,7 +198,8 @@ export class SessionMoves {
     const known = devices ? this.selectable(devices, askedBy) : [];
     if (!ports || !known.some(({ isThisDevice }) => !isThisDevice))
       return { environments: [] };
-    const workspace = sessionId ? await ports.workspace(projectId) : undefined;
+    const project = await ports.workspace(projectId);
+    const workspace = sessionId ? project : undefined;
     const environments = await Promise.all(
       known.map(async (device): Promise<WorkEnvironment> => {
         const { id, name, kind, isThisDevice } = device;
@@ -202,15 +209,17 @@ export class SessionMoves {
             ? undefined
             : !device.isOnline
               ? "offline"
-              : workspace
-                ? await this.problemOf(device, workspace.id)
-                : undefined;
+              : (cloudProblemOf(device, project) ??
+                (workspace
+                  ? await this.problemOf(device, workspace.id)
+                  : undefined));
         return {
           id,
           name,
           kind,
           isThisDevice,
           ...(problem ? { problem } : {}),
+          ...(device.cloud ? { cloud: device.cloud } : {}),
         };
       }),
     );
@@ -242,9 +251,8 @@ export class SessionMoves {
       (device) =>
         device.isThisDevice ||
         device.id === askedBy ||
-        (device.kind !== "web" &&
-          device.host !== undefined &&
-          (device.kind !== "cloud" || this.ports?.cloudUrl !== undefined)),
+        device.id === PINE_CLOUD_ID ||
+        (device.kind !== "web" && device.host !== undefined),
     );
   }
 
@@ -252,6 +260,8 @@ export class SessionMoves {
     device: Pick<AccountDeviceView, "id" | "isPaired">,
     workspaceId: string,
   ): Promise<"offline" | "no-workspace" | "not-paired" | undefined> {
+    // It has all of the account's workspaces, and is not woken to say so.
+    if (device.id === PINE_CLOUD_ID) return undefined;
     if (!device.isPaired) return "not-paired";
     try {
       const answer = await this.ask(device.id, HAS_WORKSPACE_CHANNEL, {
@@ -267,7 +277,9 @@ export class SessionMoves {
     deviceId: string,
     channel: string,
     request: unknown,
-    timeoutMs = ASK_TIMEOUT_MS,
+    timeoutMs = deviceId === PINE_CLOUD_ID
+      ? ASK_CLOUD_TIMEOUT_MS
+      : ASK_TIMEOUT_MS,
   ): Promise<unknown> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
@@ -379,7 +391,9 @@ export class SessionMoves {
     if (blocker && blocker !== "not-synced") throw new MoveFailure(blocker);
     if (!workspace) throw new MoveFailure("no-sync");
     if (!isAsked) {
-      const problem = await this.problemOf(target, workspace.id);
+      const problem =
+        cloudProblemOf(target, workspace) ??
+        (await this.problemOf(target, workspace.id));
       if (problem) throw new MoveFailure(problem);
     }
 
@@ -460,9 +474,29 @@ export class SessionMoves {
       );
     }
     // It also hears from the cloud; asking only makes it quicker.
-    void this.ask(deviceId, CHECK_MOVES_CHANNEL, {
-      workspaceId: workspace.id,
-    }).catch(() => undefined);
+    void this.tellOfMove(deviceId, workspace.id);
+  }
+
+  /** Pine Cloud sleeps until it is told, so a failure is not left at that. */
+  private async tellOfMove(
+    deviceId: string,
+    workspaceId: string,
+  ): Promise<void> {
+    const delays =
+      deviceId === PINE_CLOUD_ID ? TELL_DELAYS_MS : TELL_DELAYS_MS.slice(0, 1);
+    for (const delay of delays) {
+      if (delay)
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, delay).unref?.();
+        });
+      if (this.isStopped) return;
+      try {
+        await this.ask(deviceId, CHECK_MOVES_CHANNEL, { workspaceId });
+        return;
+      } catch {
+        // Once more, if there is another time.
+      }
+    }
   }
 
   private failureOf(error: unknown, signal?: AbortSignal): unknown {
@@ -536,11 +570,11 @@ export class SessionMoves {
           to: cloud.deviceId,
           ...(endsTasks ? { endsTasks } : {}),
         })) as SessionMoveResult;
-      } catch {
+      } catch (error) {
         this.setReturning(projectId, state, sessionId, false);
         // It may be on its way all the same.
         this.checkSoon(projectId, state);
-        throw new MoveFailure("offline");
+        throw new MoveFailure(problemOfAnswer(error));
       }
       if (!result.ok) {
         this.setReturning(projectId, state, sessionId, false);
@@ -584,8 +618,8 @@ export class SessionMoves {
       if (!workspace) throw new MoveFailure("no-sync");
       const there = await this.ask(record.device.id, LOCATE_WORKSPACE_CHANNEL, {
         workspaceId: workspace.id,
-      }).catch(() => {
-        throw new MoveFailure("offline");
+      }).catch((error: unknown) => {
+        throw new MoveFailure(problemOfAnswer(error));
       });
       if (typeof there !== "string") throw new MoveFailure("no-workspace");
       const { id, name } = record.device;
@@ -607,14 +641,17 @@ export class SessionMoves {
     deviceId: string,
     request: EnvironmentsRequest,
   ): Promise<EnvironmentsResult> {
-    const own = (await this.ports?.devices().catch(() => undefined))?.find(
-      ({ isThisDevice }) => isThisDevice,
-    );
-    if (!own) return { environments: [] };
-    const result = (await this.ask(deviceId, LIST_ENVIRONMENTS_CHANNEL, {
+    const devices = await this.ports?.devices().catch(() => undefined);
+    const own = devices?.find(({ isThisDevice }) => isThisDevice);
+    if (!devices || !own) return { environments: [] };
+    const answer = (await this.ask(deviceId, LIST_ENVIRONMENTS_CHANNEL, {
       ...request,
       askedBy: own.id,
     })) as EnvironmentsResult;
+    const result =
+      deviceId === PINE_CLOUD_ID
+        ? this.completed(answer, request, devices)
+        : answer;
     const isMissingHere =
       result.workspaceId !== undefined &&
       (await this.projectOf(result.workspaceId)) === undefined;
@@ -631,6 +668,43 @@ export class SessionMoves {
           return { ...environment, isThisDevice, ...(now && { problem: now }) };
         })
         .sort((a, b) => Number(b.isThisDevice) - Number(a.isThisDevice)),
+    };
+  }
+
+  /**
+   * Pine Cloud has no list of the account's devices of its own, so what it
+   * says of the conversation is joined with the two that matter here.
+   */
+  private completed(
+    answer: EnvironmentsResult,
+    { sessionId }: EnvironmentsRequest,
+    devices: AccountDeviceView[],
+  ): EnvironmentsResult {
+    const known = new Set(answer.environments.map(({ id }) => id));
+    const isUnsynced =
+      sessionId !== undefined && !answer.blocker && !answer.workspaceId;
+    return {
+      ...answer,
+      ...(isUnsynced ? { blocker: "no-sync" as const } : {}),
+      environments: [
+        ...answer.environments.map((environment) => {
+          const { cloud } =
+            devices.find(({ id }) => id === environment.id) ?? {};
+          return cloud ? { ...environment, cloud } : environment;
+        }),
+        ...devices
+          .filter(
+            ({ id, isThisDevice }) =>
+              (isThisDevice || id === PINE_CLOUD_ID) && !known.has(id),
+          )
+          .map(({ id, name, kind, isThisDevice, cloud }) => ({
+            id,
+            name,
+            kind,
+            isThisDevice,
+            ...(cloud ? { cloud } : {}),
+          })),
+      ],
     };
   }
 
@@ -651,7 +725,9 @@ export class SessionMoves {
           ? this.fetchFrom(deviceId, request)
           : ports.invoke(deviceId, MOVE_SESSION_CHANNEL, request)
       ).catch((error: unknown) => {
-        throw error instanceof MoveFailure ? error : new MoveFailure("offline");
+        throw error instanceof MoveFailure
+          ? error
+          : new MoveFailure(problemOfAnswer(error));
       })) as SessionMoveResult;
     }).then((answer) => (answer.ok ? result : answer));
   }

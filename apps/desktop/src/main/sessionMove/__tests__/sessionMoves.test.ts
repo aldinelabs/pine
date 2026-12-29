@@ -18,7 +18,15 @@ import {
 import { pathAfterMoves, sessionMovesOf } from "../../../shared/movedSessions";
 import { projectSessionDirectory } from "../../../shared/sessionPaths";
 import { sideChatsDirectory } from "../../sideChats";
-import { CHILD, PROJECT, ROOT, TestNetwork, type TestDevice } from "./devices";
+import { PINE_CLOUD_ID } from "../../../shared/pineCloud";
+import {
+  CHILD,
+  PROJECT,
+  ROOT,
+  TestNetwork,
+  WORKSPACE,
+  type TestDevice,
+} from "./devices";
 
 let root: string;
 let network: TestNetwork;
@@ -511,17 +519,6 @@ describe("environments", () => {
     expect((await list())[1]).toEqual(["b", "offline"]);
   });
 
-  it("shows Pine cloud only with an address", async () => {
-    b.kind = "cloud";
-    expect((await a.moves.environments(target)).environments).toEqual([]);
-    a.cloudUrl = "https://cloud.test";
-    await a.start();
-    expect((await a.moves.environments(target)).environments[1]).toMatchObject({
-      id: "b",
-      kind: "cloud",
-    });
-  });
-
   it("names what the conversation waits for", async () => {
     const blocker = async () => (await a.moves.environments(target)).blocker;
     expect(await blocker()).toBeUndefined();
@@ -668,5 +665,93 @@ describe("a conversation shown from another device", () => {
       problem: "offline",
     });
     expect(await a.moves.syncOn("b", PROJECT)).toEqual({ ok: false });
+  });
+});
+
+describe("Pine Cloud", () => {
+  let cloud: TestDevice;
+  const toCloud = { ...target, deviceId: PINE_CLOUD_ID };
+
+  beforeEach(async () => {
+    network.devices.delete("b");
+    cloud = await network.add(PINE_CLOUD_ID, path.join(root, "cloud"));
+    cloud.kind = "cloud";
+    cloud.cloud = { state: "asleep" };
+    // It is on no list and has no address of a device.
+    cloud.isRemoteOff = true;
+  });
+
+  const problem = async (request = target as { projectId: string }) =>
+    (await a.moves.environments(request)).environments[1]?.problem;
+
+  it("can be chosen while it sleeps, without asking it", async () => {
+    const invoke = vi.spyOn(network, "invoke");
+    expect((await a.moves.environments(target)).environments[1]).toEqual({
+      id: PINE_CLOUD_ID,
+      name: PINE_CLOUD_ID,
+      kind: "cloud",
+      isThisDevice: false,
+      cloud: { state: "asleep" },
+    });
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it("says why it cannot be", async () => {
+    cloud.cloud = { state: "empty" };
+    expect(await problem()).toBe("used-up");
+    expect(await problem({ projectId: PROJECT })).toBe("used-up");
+    expect(await a.moves.move(toCloud)).toEqual({
+      ok: false,
+      problem: "used-up",
+    });
+    cloud.cloud = { state: "awake", isLocked: true };
+    expect(await problem()).toBe("locked");
+    expect(await problem({ projectId: PROJECT })).toBe("locked");
+    expect(await a.moves.move(toCloud)).toEqual({
+      ok: false,
+      problem: "locked",
+    });
+    expect(await a.canContinue()).toBe(true);
+    // What is not synced needs no key.
+    a.hasWorkspace = false;
+    expect(await problem({ projectId: PROJECT })).toBeUndefined();
+    cloud.isOnline = false;
+    expect(await problem()).toBe("offline");
+  });
+
+  it("is told of a conversation until it hears", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      cloud.missedChecks = 2;
+      expect(await a.moves.move(toCloud)).toEqual(ok);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(cloud.checked).toEqual([]);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(cloud.checked).toEqual([WORKSPACE]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("moves its conversation here though it lists no other device", async () => {
+    await a.moves.move(toCloud);
+    for (let round = 0; round < 3; round += 1) {
+      await cloud.moves.check(PROJECT);
+      await a.moves.check(PROJECT);
+    }
+    const there = vi.spyOn(cloud.moves, "environments").mockResolvedValue({
+      environments: [],
+      workspaceId: WORKSPACE,
+    });
+    const result = await a.moves.environmentsOn(PINE_CLOUD_ID, target);
+    expect(result.blocker).toBeUndefined();
+    expect(result.environments.map(({ id }) => id)).toEqual([
+      "a",
+      PINE_CLOUD_ID,
+    ]);
+    there.mockResolvedValue({ environments: [] });
+    expect((await a.moves.environmentsOn(PINE_CLOUD_ID, target)).blocker).toBe(
+      "no-sync",
+    );
   });
 });

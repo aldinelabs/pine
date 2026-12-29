@@ -4,6 +4,7 @@ import {
   TestSyncServer,
   createTestCipher,
 } from "../../../../../../packages/workspace-sync/src/__tests__/memorySync";
+import type { CloudStatus } from "../../../shared/pineCloud";
 import type { PineProject } from "../../../shared/projects";
 import { projectSessionDirectory } from "../../../shared/sessionPaths";
 import {
@@ -53,7 +54,11 @@ export class TestDevice {
   readonly changes: SessionMovesChange[] = [];
   onRelease?: () => void | Promise<void>;
   kind: "desktop" | "cloud" = "desktop";
-  cloudUrl?: string;
+  /** What the machine does, for Pine Cloud. */
+  cloud?: CloudStatus;
+  /** How often it does not answer that it looked after a move. */
+  missedChecks = 0;
+  readonly checked: string[] = [];
 
   constructor(
     readonly id: string,
@@ -133,7 +138,6 @@ export class TestDevice {
   private ports(): SessionMovePorts {
     const cipher = createTestCipher();
     return {
-      cloudUrl: this.cloudUrl,
       devices: () =>
         Promise.resolve(
           [...this.network.devices.values()].map((device) => ({
@@ -144,6 +148,7 @@ export class TestDevice {
             isThisDevice: device === this,
             isPaired: !this.unpaired.has(device.id),
             ...(device.isRemoteOff ? { host: undefined } : {}),
+            ...(device.cloud ? { cloud: device.cloud } : {}),
             isOnline: device.isOnline,
           })) as never,
         ),
@@ -257,6 +262,11 @@ export class TestNetwork {
         return openings.receiveDraft(DraftSchema.parse(request));
       // Tests decide when a device looks.
       case CHECK_MOVES_CHANNEL:
+        if (device.missedChecks > 0) {
+          device.missedChecks -= 1;
+          throw new Error("Not reachable.");
+        }
+        device.checked.push(body.workspaceId);
         return undefined;
       default:
         throw new Error(`Unknown channel ${channel}`);
