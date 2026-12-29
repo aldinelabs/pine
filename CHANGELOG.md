@@ -9,6 +9,10 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.50.0] - 2026-12-29
+
+> **Highlights**: one conversation can work in several projects, and when you box an area of an image, PDF or slide to comment on it, the agent sees exactly what you boxed.
+
 ### Added
 
 - **One conversation can work in several projects**: choose "Project" in the "+" menu of the text box to add another project, and the agent can work in its folders as well as those of the current project. Each folder keeps the access it has in that project, so read-only folders stay read-only. Deleting the message that added the project takes the access away.
