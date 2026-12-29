@@ -1467,6 +1467,7 @@ export default {
     title: "作業環境",
     approvalMode: "承認モード",
     thisDevice: "このデバイス",
+    short: { thisDevice: "ローカル", cloud: "クラウド" },
     cloud: "Pine クラウド",
     anotherDevice: "別のデバイス",
     available: "利用できます",

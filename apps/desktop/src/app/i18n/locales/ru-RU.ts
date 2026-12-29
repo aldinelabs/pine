@@ -1457,6 +1457,7 @@ export default {
     title: "Среда",
     approvalMode: "Режим подтверждения",
     thisDevice: "Это устройство",
+    short: { thisDevice: "Локально", cloud: "Облако" },
     cloud: "Облако Pine",
     anotherDevice: "другое устройство",
     available: "Доступно",

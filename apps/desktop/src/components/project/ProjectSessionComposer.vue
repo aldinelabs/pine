@@ -2368,7 +2368,7 @@ function handleRootSubmit(event: Event): void {
               class="min-w-0"
               :aria-label="
                 environment
-                  ? `${environmentMenu.nameOf(environment)}, ${selectedApprovalMode.label}`
+                  ? `${environmentMenu.shortNameOf(environment)}, ${selectedApprovalMode.label}`
                   : selectedApprovalMode.label
               "
               type="button"
@@ -2376,34 +2376,36 @@ function handleRootSubmit(event: Event): void {
               size="sm"
               @wheel="emit('scrollWheel', $event, 'approval')"
             >
-              <template v-if="environment">
-                <component
-                  :is="environmentIcon(environment)"
-                  data-slot="environment-icon"
-                  data-icon="inline-start"
-                />
-                <span class="session-composer-environment-label truncate">
-                  {{ environmentMenu.nameOf(environment) }}
-                </span>
-                <span
-                  class="h-3.5 w-px shrink-0 bg-border"
-                  aria-hidden="true"
-                />
-              </template>
+              <!-- One icon: where the conversation works, in the color of the
+                   approval mode, which is all that is left when narrow. -->
               <component
-                :is="selectedApprovalMode.icon"
+                :is="
+                  environment
+                    ? environmentIcon(environment)
+                    : selectedApprovalMode.icon
+                "
                 :class="approvalModeColorClasses[selectedApprovalMode.value]"
+                :data-slot="environment ? 'environment-icon' : undefined"
                 data-icon="inline-start"
               />
               <span
                 :class="
                   cn(
-                    'session-composer-approval-label truncate',
+                    'session-composer-approval-label flex min-w-0',
                     approvalModeColorClasses[selectedApprovalMode.value],
                   )
                 "
               >
-                {{ selectedApprovalMode.label }}
+                <span
+                  v-if="environment"
+                  class="session-composer-environment-label flex min-w-0"
+                >
+                  <span class="max-w-32 truncate">{{
+                    environmentMenu.shortNameOf(environment)
+                  }}</span>
+                  <span class="whitespace-pre"> · </span>
+                </span>
+                <span class="truncate">{{ selectedApprovalMode.label }}</span>
               </span>
               <Transition
                 :css="false"

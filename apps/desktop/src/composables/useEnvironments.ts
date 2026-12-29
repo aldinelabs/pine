@@ -201,6 +201,14 @@ export function useEnvironments(options: {
       : environment.name;
   }
 
+  /** For the button, which has little room. */
+  function shortNameOf(environment: WorkEnvironment): string {
+    if (environment.isThisDevice) return t("environments.short.thisDevice");
+    return environment.kind === "cloud"
+      ? t("environments.short.cloud")
+      : environment.name;
+  }
+
   /** What stands below a device's name. */
   function detailOf(environment: WorkEnvironment): string {
     if (environment.isThisDevice) return environment.name;
@@ -333,6 +341,7 @@ export function useEnvironments(options: {
     isDraftHeld,
     isFixing,
     nameOf,
+    shortNameOf,
     others,
     refresh,
   };

@@ -1487,6 +1487,7 @@ export default {
     title: "Umgebung",
     approvalMode: "Freigabemodus",
     thisDevice: "Dieses Gerät",
+    short: { thisDevice: "Lokal", cloud: "Cloud" },
     cloud: "Pine Cloud",
     anotherDevice: "einem anderen Gerät",
     available: "Verfügbar",

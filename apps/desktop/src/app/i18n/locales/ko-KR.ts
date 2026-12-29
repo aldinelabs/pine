@@ -1438,6 +1438,7 @@ export default {
     title: "작업 환경",
     approvalMode: "승인 모드",
     thisDevice: "이 기기",
+    short: { thisDevice: "로컬", cloud: "클라우드" },
     cloud: "Pine 클라우드",
     anotherDevice: "다른 기기",
     available: "사용 가능",

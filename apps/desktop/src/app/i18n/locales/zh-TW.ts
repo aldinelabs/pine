@@ -1348,6 +1348,7 @@ export default {
     title: "工作環境",
     approvalMode: "審批模式",
     thisDevice: "本機",
+    short: { thisDevice: "本機", cloud: "雲端" },
     cloud: "Pine 雲端",
     anotherDevice: "另一台裝置",
     available: "可以使用",

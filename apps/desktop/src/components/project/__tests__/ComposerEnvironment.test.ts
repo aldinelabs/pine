@@ -180,8 +180,12 @@ describe("a draft's environment", () => {
     };
     const wrapper = await compose();
     expect(trigger(wrapper).attributes("aria-label")).toBe(
-      "This device, Auto Approve",
+      "Local, Auto Approve",
     );
+    expect(trigger(wrapper).text()).toBe("Local · Auto Approve");
+    expect(
+      trigger(wrapper).findAll('svg[data-icon="inline-start"]'),
+    ).toHaveLength(1);
     await openMenu(wrapper);
     expect(find('[data-environment="a"]')!.textContent).toContain("MacBook");
     expect(find('[data-environment="a"]')!.getAttribute("aria-checked")).toBe(

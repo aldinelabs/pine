@@ -1019,8 +1019,9 @@ From top to bottom:
      approvals" guide.
    - Environment: shown only when the user is signed in to an Aldine Account
      and has another device with remote control on, or Pine Cloud. The approval
-     mode button then starts with where the conversation works ("This
-     device" and a laptop icon), and its menu has an Environment part above
+     mode button then also says where the conversation works, as in "Local ·
+     Auto Approve", "Cloud · Auto Approve" or another device's name. Its one
+     icon shows that place, in the approval mode's color. Its menu has an Environment part above
      Approval mode. Scrolling over the button and /mode only change the
      approval mode. The Orchestrator and the quick composer have no
      Environment part.

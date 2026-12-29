@@ -1477,6 +1477,7 @@ export default {
     title: "Entorno",
     approvalMode: "Modo de aprobación",
     thisDevice: "Este dispositivo",
+    short: { thisDevice: "Local", cloud: "Nube" },
     cloud: "Pine Cloud",
     anotherDevice: "otro dispositivo",
     available: "Disponible",

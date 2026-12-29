@@ -1345,6 +1345,7 @@ export default {
     title: "工作环境",
     approvalMode: "审批模式",
     thisDevice: "本机",
+    short: { thisDevice: "本地", cloud: "云端" },
     cloud: "Pine 云端",
     anotherDevice: "另一台设备",
     available: "可以使用",
