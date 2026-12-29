@@ -6,6 +6,7 @@ import {
   useArtifactVersionStore,
   workbenchVersionKey,
 } from "@/stores/artifactVersions";
+import type { FilePreviewTarget } from "@/shared/projectFiles";
 import { useSessionStore } from "@/stores/session";
 import { useWorkbenchStore } from "@/stores/workbench";
 import WorkbenchPreviewPanel from "../WorkbenchPreviewPanel.vue";
@@ -212,6 +213,10 @@ it("shows a kept version of a submitted artifact in place of the file", async ()
   expect(wrapper.get('[data-testid="artifact-version-bar"]').text()).toContain(
     "Version from",
   );
+  // A kept version is a copy: its own bar acts on it instead.
+  expect(
+    wrapper.find('[data-testid="workbench-preview-actions"]').exists(),
+  ).toBe(false);
 
   await wrapper
     .get('[data-testid="artifact-version-compare"]')
@@ -227,5 +232,92 @@ it("shows a kept version of a submitted artifact in place of the file", async ()
     false,
   );
   expect(readProjectFilePreview).toHaveBeenCalledTimes(2);
+  wrapper.unmount();
+});
+
+const OPEN = '[data-action="open-default"]';
+const ANNOTATE = '[data-action="annotate"]';
+
+function mountTarget(target: FilePreviewTarget, result: unknown) {
+  const pine = {
+    onFilePreviewChanged: vi.fn(() => () => undefined),
+    readProjectFilePreview: ipc(result),
+    readPresentedFilePreview: ipc(result),
+    setWatchedFilePreview: ipc(undefined),
+    operateProjectFile: ipc(undefined),
+    operatePresentedFile: ipc(undefined),
+  };
+  Object.defineProperty(window, "pine", { configurable: true, value: pine });
+  useWorkbenchStore().preview({ target, toolCallId: "call-1" });
+  const wrapper = mount(WorkbenchPreviewPanel, {
+    global: { plugins: [createAppI18n("en-US")] },
+  });
+  return { pine, wrapper };
+}
+
+const TEXT = {
+  kind: "text",
+  text: "print(1)",
+  encoding: "UTF-8",
+  size: 8,
+  modifiedAt: "2026-10-22T00:00:00Z",
+};
+
+it("opens a project file with the default application and asks to comment on it", async () => {
+  const { pine, wrapper } = mountTarget(
+    {
+      source: "project",
+      projectId: "project-1",
+      folderId: "folder-1",
+      relativePath: "src/main.py",
+    },
+    TEXT,
+  );
+  // The bar holds its place while the file loads.
+  expect(wrapper.get(OPEN).attributes("disabled")).toBeDefined();
+  await flushPromises();
+
+  await wrapper.get(OPEN).trigger("click");
+  expect(pine.operateProjectFile).toHaveBeenCalledWith({
+    action: "open",
+    target: {
+      projectId: "project-1",
+      folderId: "folder-1",
+      relativePath: "src/main.py",
+    },
+  });
+  await wrapper.get(ANNOTATE).trigger("click");
+  expect(wrapper.emitted("annotate")).toHaveLength(1);
+  wrapper.unmount();
+});
+
+it("offers no comments on a file outside the project", async () => {
+  const { pine, wrapper } = mountTarget(
+    { source: "presented", path: "/tmp/main.py" },
+    TEXT,
+  );
+  await flushPromises();
+  expect(wrapper.find(ANNOTATE).exists()).toBe(false);
+  await wrapper.get(OPEN).trigger("click");
+  expect(pine.operatePresentedFile).toHaveBeenCalledWith({
+    action: "open",
+    path: "/tmp/main.py",
+  });
+  wrapper.unmount();
+});
+
+it("still opens a file that cannot be previewed, without comments", async () => {
+  const { wrapper } = mountTarget(
+    {
+      source: "project",
+      projectId: "project-1",
+      folderId: "folder-1",
+      relativePath: "data.bin",
+    },
+    { kind: "unsupported", size: 4 },
+  );
+  await flushPromises();
+  expect(wrapper.get(OPEN).attributes("disabled")).toBeUndefined();
+  expect(wrapper.find(ANNOTATE).exists()).toBe(false);
   wrapper.unmount();
 });

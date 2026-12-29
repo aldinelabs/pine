@@ -1654,6 +1654,12 @@ than the card that was closed. Collapsing it any other way keeps its cards. The 
   clock button; see Artifact versions below). A file the agent presented
   gains it as soon as the agent submits that file, and each later
   submission joins the list right away, without reopening the preview.
+  A bar below the preview has Open with default application (Download file in
+  the web interface and over remote control) and, for project files in a
+  format that takes comments, Comment. Comment opens the file in a tab with
+  the Comments card beside it, where comments are made and sent (see
+  Comments); the Preview card keeps the file. The bar is hidden while the
+  card shows a kept version.
 - Files: the project's file tree, with its folders and access levels. In a
   project that syncs, a crossed-out cloud at the end of a row marks what is not
   synced and an amber icon a file in conflict; other files have no mark. The

@@ -123,10 +123,13 @@ describe("EbookPreviewRenderer", () => {
     expect(wrapper.get("iframe").attributes("srcdoc")).toContain("One");
   });
 
-  it("offers no comments in a compact card", async () => {
+  it("leaves comments to the file's tab in a compact card", async () => {
     const { wrapper } = await render(true);
     expect(wrapper.emitted("capabilitiesChange")).not.toContainEqual([
       { annotate: true },
+    ]);
+    expect(wrapper.emitted("capabilitiesChange")).toContainEqual([
+      { annotateInTab: true },
     ]);
   });
 });

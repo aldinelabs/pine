@@ -292,6 +292,24 @@ export interface PreviewRendererCapabilities {
   annotateCells?: boolean;
   /** The renderer comments on stretches of time through `previewAnnotationsKey`. */
   annotateTime?: boolean;
+  /**
+   * Reported by a compact renderer that takes no comments itself, for a
+   * format the full previewer comments on.
+   */
+  annotateInTab?: boolean;
+}
+
+/** Whether a file shown with these controls can be commented on in its tab. */
+export function canAnnotateInTab(
+  capabilities: Partial<PreviewRendererCapabilities>,
+): boolean {
+  return Boolean(
+    capabilities.annotate ||
+    capabilities.annotateRegions ||
+    capabilities.annotateCells ||
+    capabilities.annotateTime ||
+    capabilities.annotateInTab,
+  );
 }
 
 export interface PreviewRendererContext {

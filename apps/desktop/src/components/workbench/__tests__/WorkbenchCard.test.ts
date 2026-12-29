@@ -6,15 +6,19 @@ import {
   useArtifactVersionStore,
   workbenchVersionKey,
 } from "@/stores/artifactVersions";
+import { useContentTabsStore } from "@/stores/contentTabs";
 import { useSessionStore } from "@/stores/session";
 import { useWorkbenchStore } from "@/stores/workbench";
 import WorkbenchCard from "../WorkbenchCard.vue";
+import WorkbenchPreviewPanel from "../WorkbenchPreviewPanel.vue";
 
+const activate = vi.hoisted(() => vi.fn());
 vi.mock("@/composables/useContentTabNavigation", () => ({
-  useContentTabNavigation: () => ({ activate: vi.fn() }),
+  useContentTabNavigation: () => ({ activate }),
 }));
 
 beforeEach(() => {
+  activate.mockClear();
   window.localStorage.clear();
   setActivePinia(createPinia());
 });
@@ -165,5 +169,28 @@ it("gains the version history of a presented file once it is submitted, and list
     version("call-1", false),
   ]);
   expect(wrapper.find(menu).exists()).toBe(true);
+  wrapper.unmount();
+});
+
+it("comments on the previewed file in its tab, with the comments open", async () => {
+  const workbench = useWorkbenchStore();
+  const target = {
+    source: "project" as const,
+    projectId: "project-1",
+    folderId: "folder-1",
+    relativePath: "report.md",
+  };
+  workbench.preview({ target });
+  const wrapper = mountCard();
+
+  wrapper.getComponent(WorkbenchPreviewPanel).vm.$emit("annotate");
+  await flushPromises();
+
+  const tab = useContentTabsStore().tabs.find((item) => item.kind === "file");
+  expect(tab).toMatchObject(target);
+  expect(activate).toHaveBeenCalledWith(tab?.id);
+  expect(workbench.isFileOpen(tab?.id ?? "")).toBe(true);
+  // The card keeps the file for when the comments are sent.
+  expect(workbench.activeLayout.preview?.target).toEqual(target);
   wrapper.unmount();
 });

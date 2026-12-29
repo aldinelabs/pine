@@ -22,6 +22,7 @@ Every release section here has a matching section in the Chinese changelog.
 - **Your other devices' conversations in one list**: the sidebar now also lists the conversations on your other devices, with what is running, unread or waiting for your approval. Open one, and it shows in a tab like any other, in your theme and language. When the connection drops, the page stays as it is and Pine reconnects by itself.
 - **A compaction strategy for each conversation**: the context usage panel of a conversation now has a menu beside the Compact button that sets when this conversation alone is compacted: as in Settings, recommended or passive.
 - **One conversation can work in several projects**: choose "Project" in the "+" menu of the text box to add another project, and the agent can work in its folders as well as those of the current project. Each folder keeps the access it has in that project, so read-only folders stay read-only. Deleting the message that added the project takes the access away.
+- **Actions below the Preview card**: the Preview card on the right now has a bar with “Open with default application” and “Comment”. Comment opens the file in a tab with its list of comments beside it.
 
 ### Changed
 
@@ -29,6 +30,7 @@ Every release section here has a matching section in the Chinese changelog.
 - **A new attachment is always in view**: when the attachments in the text box are wider than it, pasting or adding another one scrolls the list to its end.
 - **What you chose in an interactive answer is easy to read**: when you send a form, your choices show above the message as small labels in the words of the form, instead of a string of internal field names inside the message. Messages you already sent stay as they are.
 - **An expired cache is now marked by an icon**: the context usage button shows an amber warning icon instead of the words "Cache expired". Open the button to read the reason as before.
+- **A clearer name for comments in Chinese**: with the interface in Chinese, comments on a file preview now go by a name that says they are requested changes. They work as before, and other languages keep their wording.
 
 ### Fixed
 
