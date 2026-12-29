@@ -267,7 +267,7 @@ const lineStreaming = computed(
 
 /**
  * How the second line goes. While the block works, it fades out for the
- * next text. When the final answer ends the block, it goes at once: the
+ * next text, which closes the height it left (see `keepRoom`). When the final answer ends the block, it goes at once: the
  * answer takes its place. When a progress report ends it, the report is
  * already right below, so the line fades out as its height closes and the
  * report moves up into its place.
@@ -279,11 +279,13 @@ const lineStreaming = computed(
  */
 function leaveLine(element: Element, done: () => void): void {
   const node = element as HTMLElement;
+  roomLeft = props.segment.live ? node.offsetHeight : 0;
   if (prefersReducedMotion() || typeof node.animate !== "function") {
+    roomLeft = 0;
     queueMicrotask(done);
     return;
   }
-  if (props.segment.live) {
+  if (props.segment.live && line.value) {
     node
       .animate([{ opacity: 1 }, { opacity: 0 }], {
         duration: DURATION_MS,
@@ -292,21 +294,49 @@ function leaveLine(element: Element, done: () => void): void {
       .finished.then(done, done);
     return;
   }
-  if (!props.segment.closedByReport) {
+  if (!props.segment.live && !props.segment.closedByReport) {
     queueMicrotask(done);
     return;
   }
   const { marginTop } = getComputedStyle(node);
+  const height = node.offsetHeight;
+  roomGlide?.cancel();
   node.style.overflow = "hidden";
   node
     .animate(
       [
-        { opacity: 1, height: `${node.offsetHeight}px`, marginTop },
+        { opacity: 1, height: `${height}px`, marginTop },
         { opacity: 0, height: "0px", marginTop: "0px" },
       ],
       { duration: DURATION_MS, easing: EASE_OUT_EXPO },
     )
     .finished.then(done, done);
+}
+
+/** The height of the text that just went, for the one that takes its place. */
+let roomLeft = 0;
+let roomGlide: Animation | undefined;
+
+/**
+ * A new text starts with the room the last one had and closes what it does
+ * not need. Without that the transcript loses the difference in one frame,
+ * and the browser jumps to the new end. The room is there before the text is
+ * inserted, so nothing can lay the transcript out in between.
+ */
+function keepRoom(element: Element): void {
+  if (roomLeft > 0) (element as HTMLElement).style.minHeight = `${roomLeft}px`;
+}
+function closeRoom(element: Element): void {
+  const node = element as HTMLElement;
+  const from = roomLeft;
+  roomLeft = 0;
+  node.style.minHeight = "";
+  if (from === 0 || typeof node.animate !== "function") return;
+  // Only the minimum moves, so text that is written meanwhile still counts.
+  roomGlide = node.animate([{ minHeight: `${from}px` }, { minHeight: "0px" }], {
+    duration: DURATION_MS,
+    easing: EASE_OUT_EXPO,
+  });
 }
 
 const root = useTemplateRef<HTMLElement>("root");
@@ -756,6 +786,8 @@ const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
       mode="out-in"
       enter-active-class="transition-opacity duration-500 ease-out-expo motion-reduce:transition-none"
       enter-from-class="opacity-0"
+      @before-enter="keepRoom"
+      @enter="closeRoom"
       @leave="leaveLine"
     >
       <Bubble

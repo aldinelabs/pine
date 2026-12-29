@@ -43,6 +43,8 @@ interface Options {
   /** The turn starts with the text and then calls a tool, instead of ending:
    * the text becomes the second line of a work block that appears above it. */
   toolAfter?: boolean;
+  /** After that call, a text of this many paragraphs takes the other's place. */
+  nextParagraphs?: number;
 }
 
 const standard = ref(true);
@@ -144,7 +146,11 @@ async function run(options: Options) {
   const samples: ReturnType<typeof sample>[] = [];
   let phase = "writing";
   let frame = requestAnimationFrame(function record() {
-    samples.push(sample(phase));
+    // While a text is replaced, what was painted: before the paint, the
+    // scroller has not answered this frame's resize yet.
+    if (phase === "replaced")
+      setTimeout(() => samples.push(sample("replaced")));
+    else samples.push(sample(phase));
     frame = requestAnimationFrame(record);
   });
   const answer = Array.from(
@@ -172,6 +178,25 @@ async function run(options: Options) {
   if (options.toolAfter) {
     put(message(id, "assistant", [text, tool], "streaming"));
     await sleep(1_200);
+    if (options.nextParagraphs !== undefined) {
+      phase = "replaced";
+      const next = "A few words of the next text. "
+        .repeat(8)
+        .concat("\n\n")
+        .repeat(options.nextParagraphs);
+      for (let end = 40; end < next.length + 40; end += 40) {
+        put(
+          message(
+            "a2",
+            "assistant",
+            [{ type: "text", text: next.slice(0, end) }],
+            "streaming",
+          ),
+        );
+        await sleep(16);
+      }
+      await sleep(1_500);
+    }
     cancelAnimationFrame(frame);
     return samples;
   }

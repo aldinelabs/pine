@@ -21,10 +21,13 @@ const read: PineToolCall = {
   input: { path: "/project/src/main.ts" },
 };
 
-function mountBlock(segment: WorkSegment) {
+function mountBlock(
+  segment: WorkSegment,
+  global: { stubs?: Record<string, boolean> } = {},
+) {
   return mount(ProjectWorkBlock, {
     props: { segment },
-    global: { plugins: [createAppI18n("en-US"), createPinia()] },
+    global: { plugins: [createAppI18n("en-US"), createPinia()], ...global },
     attachTo: document.body,
   });
 }
@@ -486,6 +489,53 @@ describe("ProjectWorkBlock", () => {
 
     wrapper.unmount();
     rect.mockRestore();
+    define("offsetHeight", height);
+    Reflect.deleteProperty(HTMLElement.prototype, "animate");
+  });
+
+  it("starts a new text with the last one's room, and closes it", async () => {
+    let end = () => {};
+    const animate = vi.fn<(keyframes: Keyframe[]) => object>(() => ({
+      finished: new Promise<void>((resolve) => (end = resolve)),
+      cancel() {},
+    }));
+    const define = (name: string, descriptor: PropertyDescriptor) =>
+      Object.defineProperty(HTMLElement.prototype, name, {
+        configurable: true,
+        ...descriptor,
+      });
+    const height = Object.getOwnPropertyDescriptor(
+      HTMLElement.prototype,
+      "offsetHeight",
+    )!;
+    define("animate", { value: animate });
+    define("offsetHeight", { get: () => 600 });
+    const first = { kind: "text" as const, key: "a1:0", text: "Long text." };
+    const step = { kind: "tool" as const, key: "a1:1", toolCall: read };
+    const segment: WorkSegment = {
+      key: "a1:0",
+      live: true,
+      entries: [first, step],
+      activity: step,
+      note: first,
+    };
+    // The real transition: only its hooks are under test.
+    const wrapper = mountBlock(segment, { stubs: { transition: false } });
+    const note = () => wrapper.get('[data-slot="work-block-note"]');
+    const onNote = () =>
+      animate.mock.calls
+        .filter((_, index) => animate.mock.contexts[index] === note().element)
+        .map(([keyframes]) => keyframes);
+    await wrapper.setProps({
+      segment: { ...segment, note: { ...first, key: "a2:0", text: "Short." } },
+    });
+    await flushPromises();
+    expect(onNote()).toEqual([[{ opacity: 1 }, { opacity: 0 }]]);
+    end();
+    await flushPromises();
+    expect(note().text()).toContain("Short.");
+    expect(onNote()).toEqual([[{ minHeight: "600px" }, { minHeight: "0px" }]]);
+    wrapper.unmount();
     define("offsetHeight", height);
     Reflect.deleteProperty(HTMLElement.prototype, "animate");
   });

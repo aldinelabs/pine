@@ -4,7 +4,10 @@
  * block's second line to a row of its own.
  * Also checks that a work block taking in text already shown unfolds its
  * first line above it over several frames.
+ * And that a shorter text taking the place of a longer one glides the
+ * transcript to its new end instead of jumping there.
  * Run with: node apps/desktop/scripts/verify-reply-finish.mjs [--frames]
+ *   [--only finish|replaced] (one half, so both can run side by side)
  */
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -16,6 +19,9 @@ import tailwind from "@tailwindcss/vite";
 import { createServer } from "vite";
 
 const printFrames = process.argv.includes("--frames");
+const only = process.argv.includes("--only")
+  ? process.argv[process.argv.indexOf("--only") + 1]
+  : undefined;
 
 let browser;
 try {
@@ -71,6 +77,21 @@ for (const standard of [true, false])
 for (const paragraphs of [1, 12])
   for (const follow of [false, true])
     SCENARIOS.push({ standard: true, paragraphs, follow, toolAfter: true });
+// The next text is much shorter than the one it replaces, or about as long.
+const REPLACED = [];
+for (const [paragraphs, nextParagraphs] of [
+  [6, 1],
+  [3, 1],
+  [2, 4],
+])
+  for (const follow of [false, true])
+    REPLACED.push({
+      standard: true,
+      paragraphs,
+      nextParagraphs,
+      follow,
+      toolAfter: true,
+    });
 
 /** The first line grows over several frames and never shrinks. */
 function unfolds(heights) {
@@ -94,7 +115,7 @@ try {
   await page.waitForFunction(() => window.pineReplyFinishTest, null, {
     timeout: 60_000,
   });
-  for (const options of SCENARIOS) {
+  for (const options of only === "replaced" ? [] : SCENARIOS) {
     const samples = await page.evaluate(
       (value) => window.pineReplyFinishTest.run(value),
       options,
@@ -129,6 +150,31 @@ try {
           s.following,
           s.header,
         );
+  }
+  for (const options of only === "finish" ? [] : REPLACED) {
+    const samples = await page.evaluate(
+      (value) => window.pineReplyFinishTest.run(value),
+      options,
+    );
+    const during = samples.filter(({ phase }) => phase === "replaced");
+    const steps = during
+      .slice(1)
+      .map(({ top }, index) => Math.abs(top - during[index].top));
+    const travelled = steps.reduce((sum, step) => sum + step, 0);
+    const largest = Math.max(...steps);
+    const last = during.at(-1);
+    const ok =
+      (travelled < 48 || largest <= travelled * 0.4) &&
+      (!last.following || last.distanceToEnd <= 1);
+    if (!ok) failed += 1;
+    console.log(
+      ok ? "ok  " : "FAIL",
+      JSON.stringify(options),
+      JSON.stringify({ travelled, largest, last }),
+    );
+    if (printFrames)
+      for (const s of during.slice(0, 80))
+        console.log("   ", Math.round(s.at - during[0].at), s.top, s.height);
   }
 } finally {
   await browser.close();
