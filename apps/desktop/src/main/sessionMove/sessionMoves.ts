@@ -80,6 +80,8 @@ export interface SessionMoveHost {
   /** Records the sub-sessions of a conversation that arrived. */
   link(projectId: string, parent: string, children: string[]): Promise<void>;
   sessionsChanged(): void;
+  /** Without the cloud features every conversation here goes on here. */
+  isOn?(): boolean;
   changed(change: SessionMovesChange): void;
 }
 
@@ -168,6 +170,19 @@ export class SessionMoves {
     for (const { abort } of this.active.values()) abort.abort();
     for (const { retry } of this.projects.values()) clearTimeout(retry);
     for (const timer of this.returning.values()) clearTimeout(timer);
+  }
+
+  /** The cloud features came or went, so conversations are elsewhere or not. */
+  featuresChanged(): void {
+    if (!this.isOn) for (const { abort } of this.active.values()) abort.abort();
+    this.refreshElsewhere();
+    for (const [projectId, state] of this.projects)
+      this.announce(projectId, state);
+    if (this.isOn) void this.checkWorkspace();
+  }
+
+  private get isOn(): boolean {
+    return this.host.isOn?.() ?? true;
   }
 
   isElsewhere(sessionId: string): boolean {
@@ -816,6 +831,7 @@ export class SessionMoves {
 
   /** A conversation cannot be deleted while it is on its way. */
   assertDeletable(sessionId: string): void {
+    if (!this.isOn) return;
     for (const { records } of this.projects.values())
       for (const [id, { phase, sessions }] of Object.entries(records.outgoing))
         if (
@@ -1204,6 +1220,7 @@ export class SessionMoves {
 
   private refreshElsewhere(): void {
     this.elsewhere.clear();
+    if (!this.isOn) return;
     for (const { records } of this.projects.values())
       for (const [id, { sessions, device }] of Object.entries(records.outgoing))
         for (const session of [id, ...sessions])
@@ -1235,6 +1252,7 @@ export class SessionMoves {
 
   private statesOf({ records }: ProjectMoves): ProjectSessionMoves {
     const moves: ProjectSessionMoves = {};
+    if (!this.isOn) return moves;
     for (const [id, record] of Object.entries(records.outgoing)) {
       const device: MoveDevice = record.device;
       const percent = this.active.get(id)?.percent;

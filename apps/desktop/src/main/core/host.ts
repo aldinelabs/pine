@@ -143,6 +143,8 @@ export interface PineHost {
   openExternal?(url: string): Promise<void>;
   /** Someone signed in to or out of Aldine Account, or is about to. */
   aldineAccountChanged?(status: AldineAccountStatus): void;
+  /** The account's cloud features came or went. */
+  cloudFeaturesChanged?(isOn: boolean): void;
   /** Tells every desktop window which conversations are on other devices. */
   sessionMovesChanged?(change: SessionMovesChange): void;
   /** The session Live Context writes to, if any. */

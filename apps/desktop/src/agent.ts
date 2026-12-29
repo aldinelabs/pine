@@ -285,6 +285,9 @@ async function handleRequest(request: AgentWorkerRequest): Promise<void> {
     case "runtime:set-connection-reports":
       result = await runtime.setConnectionReports(request.file);
       break;
+    case "runtime:set-cloud-features":
+      result = runtime.setCloudFeatures(request.isOn);
+      break;
     case "runtime:set-octavo-usage":
       result = runtime.setOctavoUsage(request.usage);
       break;

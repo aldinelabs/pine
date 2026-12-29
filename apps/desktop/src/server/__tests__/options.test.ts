@@ -66,7 +66,7 @@ describe("readServerCommand", () => {
       ).toMatchObject({ action: { kind: "allow", code: "012345" } });
     expect(() =>
       readServerCommand(["remote", "allow", "12345"], {}, HOME),
-    ).toThrow(/six digits/);
+    ).toThrow(/remote list/);
     expect(() => readServerCommand(["remote", "remove"], {}, HOME)).toThrow(
       /remote list/,
     );

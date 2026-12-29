@@ -806,6 +806,21 @@ export const useContentTabsStore = defineStore("content-tabs", () => {
     replaceTab(tabId, tab.draft ?? makeReturningDraft(tab));
   }
 
+  /**
+   * Without the cloud features no tab shows another device. Drafts that have
+   * not begun there go on here; the conversations stay where they are.
+   */
+  function closeDeviceTabs(): void {
+    for (const tab of tabs.value)
+      if (tab.kind === "device" && !tab.sessionId) returnDraft(tab.id);
+    closedTabs.value = closedTabs.value.filter(
+      ({ tab }) => tab.kind !== "device",
+    );
+    const kept = tabs.value.filter(({ kind }) => kind !== "device");
+    if (kept.length === tabs.value.length) return;
+    tabs.value = kept.length > 0 ? kept : initialTabs();
+  }
+
   /** What the device says of the conversation in a tab. */
   function updateDeviceTab(
     tabId: string,
@@ -1077,6 +1092,7 @@ export const useContentTabsStore = defineStore("content-tabs", () => {
 
   return {
     arriveFromDevice,
+    closeDeviceTabs,
     openOnDevice,
     returnDraft,
     sendDraftTo,

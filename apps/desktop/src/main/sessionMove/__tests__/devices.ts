@@ -48,6 +48,7 @@ export class TestDevice {
   syncProblem?: string;
   /** Nobody let other devices in here, so none of them can call it. */
   isRemoteOff = false;
+  hasCloudFeatures = true;
   readonly unpaired = new Set<string>();
   parents: Record<string, string> = {};
   readonly busy = new Set<string>();
@@ -110,7 +111,10 @@ export class TestDevice {
       sessionsChanged: () => undefined,
       changed: (change) => void this.changes.push(change),
     };
-    this.moves = new SessionMoves(host, this.ports());
+    this.moves = new SessionMoves(
+      { ...host, isOn: () => this.hasCloudFeatures },
+      this.ports(),
+    );
     await this.moves.load();
     this.openings = new DeviceOpenings({
       directory: path.join(this.root, "incoming-drafts"),

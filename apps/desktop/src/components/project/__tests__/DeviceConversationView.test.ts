@@ -71,7 +71,15 @@ beforeEach(() => {
   });
   Object.defineProperty(window, "pine", {
     configurable: true,
-    value: { deviceConversations: api, sessionMoves: moves, openExternalUrl },
+    value: {
+      deviceConversations: api,
+      sessionMoves: moves,
+      openExternalUrl,
+      cloudFeatures: {
+        isOn: () => Promise.resolve(true),
+        onChanged: () => () => undefined,
+      },
+    },
   });
 });
 

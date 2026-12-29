@@ -52,15 +52,11 @@ Options:
                          (PINE_REMOTE=1; PINE_REMOTE=0 turns it off)
   --pair                 Print a pairing link and QR code to add a device
                          (PINE_PAIR=1); turns remote control on
-  --sign-in              Sign in to Aldine Account from this terminal, so the
-                         account's other devices can find this server while
-                         remote control is on; it stays signed in
+  --sign-in              Sign in to Aldine Account from this terminal; it
+                         stays signed in
   --wechat-bind          Connect a WeChat account: shows a QR code here and
                          asks for the codes WeChat sends; needs a terminal
   -h, --help             Show this help
-
-A device of the account that wants to connect (while the server runs):
-  pine-server remote allow <the six digits it shows> [--data-dir <dir>]
 
 Paired devices (stop the server first; ids come from the list):
   pine-server remote list   [--data-dir <dir>]
@@ -174,9 +170,7 @@ function readRemoteCommand(
   const code = [id, ...rest].join("");
   if (verb === "allow" && /^\d{6}$/.test(code))
     return { kind: "remote", dataDirectory, action: { kind: "allow", code } };
-  throw new Error(
-    "Use `remote list`, `remote remove <id>` or `remote allow <six digits>`.",
-  );
+  throw new Error("Use `remote list` or `remote remove <id>`.");
 }
 
 function wechatMode(option: string, value: string): PineApprovalMode {

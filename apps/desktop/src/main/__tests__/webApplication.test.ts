@@ -92,6 +92,7 @@ async function fixture() {
     ),
   );
   const allowed = new Set<string>();
+  const shares = { conversations: true };
   const persistSettings = vi.fn().mockResolvedValue(undefined);
   const releaseSubscriptions = vi.fn();
   const application = new WebApplication({
@@ -111,6 +112,7 @@ async function fixture() {
           },
         ]),
     }),
+    sharesConversations: () => shares.conversations,
     rendererRoot: root,
     previewPath: () => Promise.reject(new Error("Not used")),
     presentedPath: () => Promise.reject(new Error("Not authorized")),
@@ -150,6 +152,7 @@ async function fixture() {
     origin,
     headers,
     rpc,
+    shares,
     persistSettings,
     releaseSubscriptions,
     summary,
@@ -260,7 +263,7 @@ describe("browser application adapter", () => {
   });
 
   it("streams its conversations to who is signed in", async () => {
-    const { origin, headers } = await fixture();
+    const { origin, headers, shares } = await fixture();
     const url = `${origin}/api/conversations`;
     expect((await fetch(url)).status).toBe(401);
     const answer = await fetch(url, { headers });
@@ -270,6 +273,9 @@ describe("browser application adapter", () => {
       conversations: [{ title: "Fix it", status: "idle" }],
     });
     await reader.cancel();
+    // To a page without the cloud features there is no such address.
+    shares.conversations = false;
+    expect((await fetch(url, { headers })).status).toBe(404);
   });
 
   it("rolls back a listener change when persisting settings fails", async () => {

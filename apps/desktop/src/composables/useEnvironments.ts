@@ -18,6 +18,7 @@ import type {
   WorkEnvironment,
 } from "@/shared/sessionMoves";
 import { useAccountSyncStore } from "@/stores/accountSync";
+import { useCloudFeaturesStore } from "@/stores/cloudFeatures";
 
 /** Long enough to be read, short enough to notice a device coming online. */
 const REFRESH_MS = 10_000;
@@ -111,6 +112,9 @@ export function useEnvironments(options: {
 }) {
   const { t } = useI18n();
   const accountSync = useAccountSyncStore();
+  const cloudFeatures = useCloudFeaturesStore();
+  void cloudFeatures.connect();
+  const isAvailable = () => cloudFeatures.isOn && options.isAvailable();
   const reportMoveProblem = useMoveProblem();
   const result = shallowRef<EnvironmentsResult>({ environments: [] });
   /** Whether `result` says what can be done with this conversation now. */
@@ -124,7 +128,7 @@ export function useEnvironments(options: {
   async function refresh(checks = true): Promise<void> {
     const current = ++sequence;
     const api = window.pine?.sessionMoves;
-    if (!api || !options.isAvailable()) {
+    if (!api || !isAvailable()) {
       result.value = { environments: [] };
       return;
     }
@@ -155,7 +159,7 @@ export function useEnvironments(options: {
   // Which devices there are is known before the menu opens; what they would
   // say about this conversation is only asked once it does.
   watch(
-    [options.projectId, options.sessionId, options.isAvailable],
+    [options.projectId, options.sessionId, isAvailable],
     () => {
       isChecked.value = false;
       void refresh(false);

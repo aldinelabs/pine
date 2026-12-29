@@ -717,16 +717,3 @@ function isSignedOut(error: unknown): boolean {
     error instanceof Error && "code" in error && error.code === "signed-out"
   );
 }
-
-/**
- * Where Pine Cloud is. Pine shows nothing of it without an address. A
- * developer names one with PINE_CLOUD_URL.
- */
-export function pineCloudUrl(env: NodeJS.ProcessEnv): string | undefined {
-  const url = URL.parse(env.PINE_CLOUD_URL ?? "");
-  if (!url || url.pathname !== "/" || url.search || url.hash) return undefined;
-  const isLocal = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-  return url.protocol === "https:" || (isLocal && url.protocol === "http:")
-    ? url.origin
-    : undefined;
-}

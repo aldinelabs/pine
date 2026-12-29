@@ -551,7 +551,7 @@ export class AccountSync {
   // ---- Status -----------------------------------------------------------
 
   status(): AccountSyncStatus {
-    const isAvailable = this.isAllowed;
+    const isAvailable = this.isAllowed && this.options.isSignedIn();
     const projects = this.options.isSignedIn()
       ? Object.entries(this.state.projects).map(
           ([projectId, { workspaceId, isDownloading }]) => ({

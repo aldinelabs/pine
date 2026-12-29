@@ -3,6 +3,7 @@ import {
   SYNCED_SETTINGS_APPLIED_CHANNEL,
 } from "./shared/accountSyncApi";
 import { ALDINE_ACCOUNT_CHANGED_CHANNEL } from "./shared/aldineAccount";
+import { CLOUD_FEATURES_CHANGED_CHANNEL } from "./shared/cloudFeatures";
 import { DEVICE_LINK_REQUESTS_CHANGED_CHANNEL } from "./shared/deviceLinks";
 import {
   app,
@@ -331,7 +332,7 @@ const appIconPath = app.isPackaged
 
 /** Other devices' Pines, each in a window that has nothing of this one's. */
 const deviceWindows = new DeviceWindows({
-  links: () => core?.deviceLinks,
+  links: () => (core?.hasCloudFeatures ? core.deviceLinks : undefined),
   scope: () => requireCore().host.dataDirectory,
   iconPath: appIconPath,
 });
@@ -378,6 +379,7 @@ const windows = new DesktopWindows({
   focused: () => {
     attention.clearApprovalAttention();
     updateService?.focus();
+    core?.cloudFeatures?.checkSoon();
   },
   destroyed: (webContentsId) => core?.releaseClient(webContentsId),
 });
@@ -605,6 +607,13 @@ function desktopHost(dataDirectory: string): PineHost {
       for (const window of appWindows())
         if (!window.isDestroyed())
           window.webContents.send(ALDINE_ACCOUNT_CHANGED_CHANNEL, status);
+    },
+    cloudFeaturesChanged: (isOn) => {
+      // Windows of other devices, which would only say that they are gone.
+      if (!isOn) deviceWindows.closeAll();
+      for (const window of appWindows())
+        if (!window.isDestroyed())
+          window.webContents.send(CLOUD_FEATURES_CHANGED_CHANNEL, isOn);
     },
     deviceLinkRequestsChanged: (requests) => {
       for (const window of appWindows())
@@ -1138,7 +1147,7 @@ ipcMain.handle(
 registerWeChatIpc(() => core);
 registerDeviceWindowIpc(
   deviceWindows,
-  () => core?.deviceLinks,
+  () => (core?.hasCloudFeatures ? core.deviceLinks : undefined),
   async (id) => {
     const origin = core?.deviceConversations?.origin(id);
     if (origin) await forgetDeviceFrame(origin);

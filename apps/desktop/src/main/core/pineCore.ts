@@ -79,10 +79,13 @@ import { ProjectRepository } from "../projects/projectRepository";
 import { PineRequestRouter, type PineRequestHandler } from "../requestRouter";
 import { RuntimeDiagnostics } from "../runtimeDiagnostics";
 import { WebCredentials } from "../webCredentials";
+import { cloudServiceAddresses } from "../aldineAccountServices";
+import { CloudFeatures } from "../cloudFeatures";
 import { AldineAccount, aldineAccountConfig } from "../aldineAccount";
 import { OctavoContentService } from "../octavoContent";
 import { RETIRED_OCTAVO_PROVIDER_ID } from "../../shared/octavo";
 import { octavoPlanFacts } from "../../shared/octavoContent";
+import { CLOUD_FEATURES_CHANGED_CHANNEL } from "../../shared/cloudFeatures";
 import { ALDINE_ACCOUNT_CHANGED_CHANNEL } from "../../shared/aldineAccount";
 import { createPineSync } from "../sync/pineSync";
 import type { AccountSync } from "../sync/accountSync";
@@ -93,7 +96,7 @@ import type { SyncResult } from "../../shared/accountSyncApi";
 import { DEVICE_LINK_REQUESTS_CHANGED_CHANNEL } from "../../shared/deviceLinks";
 import { AccountDevices } from "../remote/accountDevices";
 import { DeviceLinks } from "../remote/deviceLinks";
-import { PineCloud, pineCloudUrl } from "../remote/pineCloud";
+import { PineCloud } from "../remote/pineCloud";
 import { unlockCloud } from "../remote/cloudUnlock";
 import { DeviceConversationsService } from "../remote/deviceConversations";
 import { ConversationFeed } from "../conversationFeed";
@@ -217,6 +220,7 @@ export class PineCore {
   private readonly workGate: WorkGate | undefined;
   /** Undefined while Pine knows no account service; see `aldineAccountConfig`. */
   readonly account: AldineAccount | undefined;
+  readonly cloudFeatures: CloudFeatures | undefined;
   /** Undefined where no sync service is set up; see `createSyncParts`. */
   accountSync: AccountSync | undefined;
   /** Comes with `account`. */
@@ -303,6 +307,7 @@ export class PineCore {
       core.agentHost.provideSystemProxy(host.resolveSystemProxy.bind(host));
     await core.agentHost.setNetworkProxy(networkProxy);
     if (core.account) {
+      await core.cloudFeatures?.load();
       await core.applyConnectionReports(
         settings.connectionReportsEnabled ?? DEFAULT_CONNECTION_REPORTS_ENABLED,
       );
@@ -316,6 +321,7 @@ export class PineCore {
     await core.askingDevices?.load();
     if (core.account || host.cloud)
       core.accountSync = await createPineSync(core, remoteStore);
+    await core.agentHost.setCloudFeatures(core.hasCloudFeatures);
     // Whatever sync meets, Pine opens without it.
     void core.accountSync
       ?.start()
@@ -329,6 +335,8 @@ export class PineCore {
     void core.remote.start().catch(() => undefined);
     core.accountDevices?.start();
     await core.deviceLinks?.cloud?.start();
+    // Last, so that everything an answer turns on or off is there.
+    core.cloudFeatures?.start();
     // Likewise WeChat remote; it reports its own failures in its status.
     void core.wechat.start().catch(() => undefined);
     void core.automations
@@ -431,16 +439,27 @@ export class PineCore {
           this.web.server.publish(ALDINE_ACCOUNT_CHANGED_CHANNEL, status);
         },
         onSignedInChange: (signedIn) => {
-          this.remote.accountChanged();
-          this.deviceLinks?.accountChanged();
-          void this.accountSync?.accountChanged();
+          this.cloudFeatures?.accountChanged();
+          this.cloudFeaturesChanged();
           return this.followAccount(signedIn);
         },
-        onSigningOut: () => this.accountDevices?.leave() ?? Promise.resolve(),
+        onSigningOut: async () => {
+          // An account that never had them has no list of devices to leave.
+          if (this.cloudFeatures?.wasOn) await this.accountDevices?.leave();
+        },
         onUsage: (usage) =>
           void this.agentHost.setOctavoUsage(usage).catch(() => undefined),
       });
       this.account = account;
+      this.cloudFeatures = new CloudFeatures({
+        issuer: accountConfig.issuer,
+        fetch: (url, init) => host.fetch(url, init),
+        accessToken: (rejected) =>
+          account.accessTokenFor(accountConfig.issuer, rejected),
+        userId: () => account.userId,
+        filePath: path.join(host.dataDirectory, "cloud-features.json"),
+        onChange: () => this.cloudFeaturesChanged(),
+      });
       this.octavoContent = new OctavoContentService({
         octavoUrl: accountConfig.octavoUrl,
         octavoResource: accountConfig.octavoResource,
@@ -605,6 +624,7 @@ export class PineCore {
       runtimes: this.runtimes,
       state: this.webSessionState,
       conversations: this.conversations,
+      sharesConversations: () => this.hasCloudFeatures,
       ...(askingDevices
         ? {
             askedBy: (headers) => {
@@ -657,7 +677,14 @@ export class PineCore {
         this.workbenchStateRequests.respond(WEB_CLIENT_ID, request);
       },
     });
-    const { account } = this;
+    const { account, cloudFeatures } = this;
+    // An account that lost the cloud features is refused, which Pine then
+    // hears of before it next asks by itself.
+    const cloudFetch = (url: string, init?: RequestInit) => {
+      const fetch = (address: string, options?: RequestInit) =>
+        host.fetch(address, options);
+      return (cloudFeatures?.watching(fetch) ?? fetch)(url, init);
+    };
     const hostName = hostname().replace(/\.local$/, "");
     this.accountDevices =
       account &&
@@ -665,11 +692,12 @@ export class PineCore {
         store: remoteStore,
         directory: new DeviceDirectory({
           origin: account.issuer,
-          fetch: (url, init) => host.fetch(url, init),
+          fetch: cloudFetch,
           accessToken: (rejected) =>
             account.accessTokenFor(account.issuer, rejected),
         }),
         userId: () => account.userId,
+        isOn: () => this.hasCloudFeatures,
         name: hostName,
         kind: host.deviceKind ?? "desktop",
         onRemoved: () =>
@@ -705,16 +733,16 @@ export class PineCore {
         host.approveRemotePairing?.(request) ?? Promise.resolve(false),
       onChange: () => host.remoteControlChanged?.(this.remote.status()),
     });
-    const cloudUrl = pineCloudUrl(process.env);
+    const { cloudUrl } = cloudServiceAddresses(process.env);
     const { accountDevices } = this;
     const cloud =
       account && accountDevices && cloudUrl
         ? new PineCloud({
             url: cloudUrl,
-            userId: () => account.userId,
+            userId: () => accountDevices.userId,
             accessTokenFor: (resource, rejected) =>
               account.accessTokenFor(resource, rejected),
-            fetch: (url, init) => host.fetch(url, init),
+            fetch: cloudFetch,
             device: async () => ({
               id: await accountDevices.ownId(),
               name: hostName,
@@ -732,11 +760,11 @@ export class PineCore {
         ...(cloud ? { cloud } : {}),
       });
     this.deviceConversations =
-      account &&
+      this.accountDevices &&
       this.deviceLinks &&
       new DeviceConversationsService({
         links: this.deviceLinks,
-        userId: () => account.userId,
+        userId: () => this.accountDevices?.userId,
         filePath: path.join(this.agentDirectory, "device-conversations.json"),
         scope: host.dataDirectory,
       });
@@ -862,6 +890,7 @@ export class PineCore {
           this.notifyLibraryChanged("projects");
         },
         sessionsChanged: () => this.notifyLibraryChanged("sessions"),
+        isOn: () => this.hasCloudFeatures,
         changed: (change) => {
           host.sessionMovesChanged?.(change);
           this.web.sessionMovesChanged(change);
@@ -884,6 +913,23 @@ export class PineCore {
               project: (projectId) => repository.get(projectId),
             }),
     );
+  }
+
+  /** Pine Cloud is there only for an account that has them. */
+  get hasCloudFeatures(): boolean {
+    return this.host.cloud !== undefined || this.cloudFeatures?.isOn === true;
+  }
+
+  /** Someone signed in or out, or the account's cloud features came or went. */
+  private cloudFeaturesChanged(): void {
+    const isOn = this.hasCloudFeatures;
+    this.remote.accountChanged();
+    this.deviceLinks?.accountChanged();
+    void this.accountSync?.accountChanged();
+    this.sessionMoves.featuresChanged();
+    void this.agentHost.setCloudFeatures(isOn).catch(() => undefined);
+    this.host.cloudFeaturesChanged?.(isOn);
+    this.web.server.publish(CLOUD_FEATURES_CHANGED_CHANNEL, isOn);
   }
 
   /** Lets Pine Cloud open what the account's private key seals. */
@@ -1294,6 +1340,7 @@ export class PineCore {
     const deadline = Date.now() + STOP_TIMEOUT_MS;
     this.workGate?.stop();
     this.sessionListChanges.dispose();
+    this.cloudFeatures?.stop();
     this.accountDevices?.stop();
     this.deviceConversations?.close();
     this.deviceLinks?.closeAll();
@@ -1317,6 +1364,7 @@ export class PineCore {
   /** Releases watchers and processes as Pine exits, without waiting. */
   dispose(): void {
     this.sessionListChanges.dispose();
+    this.cloudFeatures?.stop();
     this.accountDevices?.stop();
     this.deviceConversations?.close();
     this.deviceLinks?.closeAll();

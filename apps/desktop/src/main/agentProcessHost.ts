@@ -339,6 +339,7 @@ export class AgentProcessHost implements AgentHost {
   private resolveSystemProxy: SystemProxyResolver | undefined;
   private octavoAccount: OctavoAccountConnection | undefined;
   private connectionReportsFile: string | undefined;
+  private hasCloudFeatures = false;
   private octavoPlans: OctavoPlanFacts | undefined;
   private accessTokens: AccessTokenSource | undefined;
   private noticeListener: ((notice: OctavoNotice | null) => void) | undefined;
@@ -831,6 +832,14 @@ export class AgentProcessHost implements AgentHost {
     });
   }
 
+  /** Whether what the agent tells of Pine includes the cloud features. */
+  async setCloudFeatures(isOn: boolean): Promise<void> {
+    if (isOn === this.hasCloudFeatures) return;
+    this.hasCloudFeatures = isOn;
+    if (!this.process || this.resolveReady) return;
+    await this.request({ type: "runtime:set-cloud-features", isOn });
+  }
+
   /** Nothing worth starting the agent for. */
   async prepareOctavo(): Promise<{ prepared: boolean }> {
     if (!this.process || this.resolveReady) return { prepared: false };
@@ -1021,6 +1030,12 @@ export class AgentProcessHost implements AgentHost {
           type: "runtime:set-octavo-plans",
           id: randomUUID(),
           plans: this.octavoPlans,
+        } satisfies AgentWorkerRequest);
+      if (this.hasCloudFeatures)
+        this.process?.postMessage({
+          type: "runtime:set-cloud-features",
+          id: randomUUID(),
+          isOn: true,
         } satisfies AgentWorkerRequest);
       if (this.connectionReportsFile)
         this.process?.postMessage({

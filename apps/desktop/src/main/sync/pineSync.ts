@@ -9,17 +9,14 @@ import {
 import {
   ALDINE_ACCOUNT_SERVICES,
   aldineAccountConfig,
+  cloudServiceAddresses,
   syncPasskeyPage,
 } from "../aldineAccountServices";
 import { OctavoConnection } from "../../agent/octavoConnection";
 import type { PineCore } from "../core/pineCore";
 import type { RemoteControlStore } from "../remote/rcStore";
 import { AccountSync } from "./accountSync";
-import {
-  createSyncParts,
-  syncServiceUrl,
-  type SyncPartsOptions,
-} from "./createSyncParts";
+import { createSyncParts, type SyncPartsOptions } from "./createSyncParts";
 import { watchFolders } from "./folderWatch";
 import { PineSettingsSource } from "./settingsSource";
 
@@ -51,7 +48,7 @@ type SyncAccess = Pick<
 > & { isSignedIn: () => boolean };
 
 async function syncAccess(
-  { account, host }: PineCore,
+  { account, cloudFeatures, host }: PineCore,
   remoteStore: RemoteControlStore,
 ): Promise<SyncAccess | undefined> {
   const { cloud } = host;
@@ -64,8 +61,8 @@ async function syncAccess(
       device: { id: cloud.deviceId, name: cloud.name },
       isSignedIn: () => true,
     };
-  const url = syncServiceUrl(process.env);
-  if (!url || !account) return undefined;
+  const { syncUrl: url } = cloudServiceAddresses(process.env);
+  if (!url || !account || !cloudFeatures) return undefined;
   const identity = await remoteStore.hostIdentity();
   return {
     url,
@@ -75,7 +72,8 @@ async function syncAccess(
       id: toBase64Url(identity.publicKey),
       name: hostname().replace(/\.local$/, ""),
     },
-    isSignedIn: () => account.isSignedIn,
+    // Without the cloud features sync is as good as signed out.
+    isSignedIn: () => cloudFeatures.isOn,
   };
 }
 
@@ -88,13 +86,18 @@ export async function createPineSync(
   if (!access) return undefined;
   const { host, agentDirectory, repository } = core;
   const { isSignedIn, device } = access;
+  const transport = access.isInternal
+    ? {
+        fetch: (address: string, init?: RequestInit) =>
+          host.fetch(address, init),
+      }
+    : syncTransport(
+        new OctavoConnection(access.url, { proxyRoute: host.proxyRoute }),
+      );
   const parts = createSyncParts({
     ...access,
-    ...(access.isInternal
-      ? { fetch: (address, init) => host.fetch(address, init) }
-      : syncTransport(
-          new OctavoConnection(access.url, { proxyRoute: host.proxyRoute }),
-        )),
+    ...transport,
+    fetch: core.cloudFeatures?.watching(transport.fetch) ?? transport.fetch,
     storage: host.credentialStorage,
     directory: host.dataDirectory,
   });

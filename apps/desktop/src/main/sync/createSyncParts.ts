@@ -254,24 +254,6 @@ function keyStore(storage: CredentialStorage, file: string): AccountKeyStore {
   };
 }
 
-/**
- * Where the sync service is. Pine shows nothing of sync without it. A
- * developer names a local one with PINE_SYNC_URL.
- */
-export function syncServiceUrl(env: NodeJS.ProcessEnv): string | undefined {
-  const named = env.PINE_SYNC_URL;
-  if (!named) return undefined;
-  try {
-    const url = new URL(named);
-    const isLocal = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-    return url.protocol === "https:" || (isLocal && url.protocol === "http:")
-      ? named.replace(/\/+$/, "")
-      : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 /** The account that a token is for. The service checks the token itself. */
 export function accountOfToken(token: string): string {
   const payload: unknown = JSON.parse(

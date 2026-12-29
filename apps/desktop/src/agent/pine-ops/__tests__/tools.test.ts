@@ -24,4 +24,30 @@ describe("activate_pine_ops", () => {
     );
     expect(content.text).toContain("## Main window");
   });
+
+  it("tells of the cloud features only while the user has them", async () => {
+    let isOn = false;
+    const tool = createActivatePineOpsToolDefinition(() => isOn);
+    const read = async () => {
+      const { content } = await tool.execute(
+        "call-1",
+        {},
+        undefined,
+        undefined,
+        {} as ExtensionToolContext,
+      );
+      return content[0]?.type === "text" ? content[0].text : "";
+    };
+    const without = await read();
+    expect(without).not.toMatch(
+      /Pine Cloud|cloud sync|private mode|Your devices|Environment|Move to…/i,
+    );
+    isOn = true;
+    const having = await read();
+    expect(having).toContain("## Cloud features");
+    // The rest is the same text, in the same place.
+    expect(
+      having.startsWith(without.slice(0, without.lastIndexOf("\n<"))),
+    ).toBe(true);
+  });
 });

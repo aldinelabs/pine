@@ -593,6 +593,7 @@ export type AgentWorkerRequest =
       usage: OctavoPlanUsage;
     }
   | { id: string; type: "runtime:prepare-octavo" }
+  | { id: string; type: "runtime:set-cloud-features"; isOn: boolean }
   | {
       id: string;
       type: "runtime:set-connection-reports";

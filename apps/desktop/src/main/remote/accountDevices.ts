@@ -14,6 +14,8 @@ export interface AccountDevicesOptions {
   directory: Pick<DeviceDirectory, "list" | "register" | "remove">;
   /** The signed-in person's id, or nothing while nobody is. */
   userId: () => string | undefined;
+  /** Whether that person has the cloud features; without them, as signed out. */
+  isOn?: () => boolean;
   name: string;
   kind: AccountDevice["kind"];
   /** Someone took this device out of the account. */
@@ -37,11 +39,12 @@ export class AccountDevices {
   /** The person did something here that brings a removed device back. */
   private mayRejoin = false;
   private lastUserId: string | undefined;
+  private lastPersonId: string | undefined;
 
   constructor(private readonly options: AccountDevicesOptions) {}
 
   get userId(): string | undefined {
-    return this.options.userId();
+    return this.options.isOn?.() === false ? undefined : this.options.userId();
   }
 
   async ownId(): Promise<string> {
@@ -51,6 +54,7 @@ export class AccountDevices {
   start(): void {
     this.stopped = false;
     this.lastUserId = this.userId;
+    this.lastPersonId = this.options.userId();
     this.update();
   }
 
@@ -61,9 +65,12 @@ export class AccountDevices {
 
   /** Someone signed in or out. Signing in adds this device, removed or not. */
   accountChanged(): void {
+    // The cloud features coming back is nothing the person did here.
+    const personId = this.options.userId();
+    if (personId !== this.lastPersonId) this.mayRejoin = personId !== undefined;
+    this.lastPersonId = personId;
     if (this.userId === this.lastUserId) return;
     this.lastUserId = this.userId;
-    this.mayRejoin = this.userId !== undefined;
     this.update();
   }
 

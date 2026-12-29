@@ -15,6 +15,10 @@ import {
   type AldineAccountStatus,
 } from "../shared/aldineAccount";
 import {
+  CLOUD_FEATURES_CHANGED_CHANNEL,
+  GET_CLOUD_FEATURES_CHANNEL,
+} from "../shared/cloudFeatures";
+import {
   ANSWER_DEVICE_LINK_REQUEST_CHANNEL,
   DEVICE_LINK_REQUESTS_CHANGED_CHANNEL,
   GET_ACCOUNT_DEVICES_CHANNEL,
@@ -769,6 +773,15 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
         transport.on(ALDINE_ACCOUNT_CHANGED_CHANNEL, handler);
         return () =>
           transport.removeListener(ALDINE_ACCOUNT_CHANGED_CHANNEL, handler);
+      },
+    },
+    cloudFeatures: {
+      isOn: () => transport.invoke(GET_CLOUD_FEATURES_CHANNEL),
+      onChanged: (listener) => {
+        const handler = (_event: unknown, isOn: boolean) => listener(isOn);
+        transport.on(CLOUD_FEATURES_CHANGED_CHANNEL, handler);
+        return () =>
+          transport.removeListener(CLOUD_FEATURES_CHANGED_CHANNEL, handler);
       },
     },
     deviceLinks: {

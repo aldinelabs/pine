@@ -664,6 +664,7 @@ export class PineAgentRuntime {
   private octavoAccount: OctavoAccountAccess | undefined;
   /** Undefined while the user has them off. */
   private connectionReports: ConnectionReports | undefined;
+  private hasCloudFeatures = false;
   private octavoPlans = octavoPlanFacts();
   private readonly titleGenerationAttempts = new Set<string>();
   /**
@@ -2986,7 +2987,7 @@ export class PineAgentRuntime {
         })
       : [
           ...pineTools,
-          createActivatePineOpsToolDefinition(),
+          createActivatePineOpsToolDefinition(() => this.hasCloudFeatures),
           ...(location.automation
             ? [
                 createAutomationReportTool(
@@ -3791,6 +3792,12 @@ export class PineAgentRuntime {
     this.connectionReports = undefined;
     await previous?.stop();
     if (file) this.connectionReports = new ConnectionReports(file);
+    return { updated: true };
+  }
+
+  /** Whether the account has them, for what Pine's own tools tell. */
+  setCloudFeatures(isOn: boolean): { updated: boolean } {
+    this.hasCloudFeatures = isOn;
     return { updated: true };
   }
 

@@ -26,6 +26,7 @@ async function mountAccount(
   status: AldineAccountStatus,
   change: Partial<OctavoPlanUsage> = {},
   deviceLinks?: object,
+  hasCloudFeatures = deviceLinks !== undefined,
 ) {
   usage.mockResolvedValue({
     status: "ready",
@@ -40,6 +41,10 @@ async function mountAccount(
     configurable: true,
     value: {
       deviceLinks,
+      cloudFeatures: {
+        isOn: () => Promise.resolve(hasCloudFeatures),
+        onChanged: () => () => undefined,
+      },
       aldineAccount: {
         status: () => Promise.resolve(status),
         usage,
@@ -122,6 +127,20 @@ it("offers the settings and the account's devices where it can open them", async
   expect(
     document.querySelector('[data-testid="account-devices"]'),
   ).not.toBeNull();
+});
+
+it("opens the settings at once without the cloud features", async () => {
+  const wrapper = await mountAccount(
+    { state: "signed-in", name: "Ada" },
+    {},
+    { devices: vi.fn() },
+    false,
+  );
+  await wrapper.get(ROW).trigger("click");
+  expect(wrapper.emitted("openOctavo")).toHaveLength(1);
+  expect(
+    document.querySelector('[data-testid="sidebar-account-devices"]'),
+  ).toBeNull();
 });
 
 it("shows the use and its reset on hover, until clicked", async () => {

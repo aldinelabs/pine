@@ -45,12 +45,13 @@ import { useOctavoAllowanceFormat } from "@/composables/useOctavoAllowanceFormat
 import { useOctavoContent } from "@/composables/useOctavoContent";
 import { isDesktopClient } from "@/lib/clientRuntime";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
+import { useCloudFeaturesStore } from "@/stores/cloudFeatures";
 
 /**
  * The sidebar footer's Aldine Account with its Octavo plan and usage. Signed
- * in, its menu opens Settings › Octavo or the account's devices; a browser,
- * which cannot open devices, goes straight to the settings. Signed out, it asks whether to sign in, which
- * happens in the browser of Pine's own computer.
+ * in, it opens Settings › Octavo; with the cloud features its menu does, or
+ * opens the account's devices, which a browser cannot. Signed out, it asks
+ * whether to sign in, which happens in the browser of Pine's own computer.
  */
 const emit = defineEmits<{ openOctavo: [] }>();
 
@@ -64,8 +65,10 @@ const isAsking = ref(false);
 const signIn = useAldineSignIn();
 const isMenuOpen = ref(false);
 const isDevicesOpen = ref(false);
+const cloudFeatures = useCloudFeaturesStore();
+void cloudFeatures.connect();
 const hasMenu = computed(
-  () => isDesktop && store.isSignedIn && window.pine?.deviceLinks !== undefined,
+  () => isDesktop && store.isSignedIn && cloudFeatures.isOn,
 );
 
 const isSigningIn = computed(() => store.status?.state === "signing-in");
