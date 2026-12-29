@@ -76,7 +76,10 @@ export interface SyncServiceOptions {
    * Opens a WebSocket with these headers. A browser's own WebSocket cannot
    * send any; the ones of Node and `ws` can.
    */
-  openSocket(url: string, headers: Record<string, string>): SyncSocket;
+  openSocket(
+    url: string,
+    headers: Record<string, string>,
+  ): SyncSocket | Promise<SyncSocket>;
   sleep?: (ms: number) => Promise<void>;
 }
 
@@ -393,7 +396,7 @@ export function createSyncService(options: SyncServiceOptions): SyncService {
       try {
         const accessToken = await token();
         if (isClosed) return;
-        opened = options.openSocket(
+        opened = await options.openSocket(
           `${origin.replace(/^http/, "ws")}/v1/events`,
           { Authorization: `Bearer ${accessToken}` },
         );
@@ -402,6 +405,7 @@ export function createSyncService(options: SyncServiceOptions): SyncService {
         retry();
         return;
       }
+      if (isClosed) return opened.close();
       socket = opened;
       let openedAt: number | undefined;
       let isDone = false;

@@ -326,6 +326,20 @@ describe("listen", () => {
     return { ...made, sockets, urls, events, stop };
   }
 
+  it("closes a connection that is made only after it was told to stop", async () => {
+    let made!: (socket: FakeSocket) => void;
+    const { service } = setup([], {
+      openSocket: () => new Promise<FakeSocket>((resolve) => (made = resolve)),
+    });
+    const stop = service.listen(() => undefined);
+    await vi.advanceTimersByTimeAsync(0);
+    stop();
+    const socket = new FakeSocket({});
+    made(socket);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(socket.isClosed).toBe(true);
+  });
+
   it("passes on valid events and stops when told", async () => {
     const { sockets, urls, events, stop } = connect([]);
     await vi.advanceTimersByTimeAsync(0);

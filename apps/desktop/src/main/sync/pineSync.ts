@@ -11,6 +11,7 @@ import {
   aldineAccountConfig,
   syncPasskeyPage,
 } from "../aldineAccountServices";
+import { OctavoConnection } from "../../agent/octavoConnection";
 import type { PineCore } from "../core/pineCore";
 import type { RemoteControlStore } from "../remote/rcStore";
 import { AccountSync } from "./accountSync";
@@ -24,6 +25,24 @@ import { PineSettingsSource } from "./settingsSource";
 
 const SETTINGS_FILE = "pine-settings.json";
 const SETTINGS_FILE_SETTLE_MS = 200;
+
+/**
+ * The service's addresses are Cloudflare's, as Octavo's are, and from some
+ * networks not all of them can be reached. So it is reached the same way.
+ */
+export function syncTransport(
+  connection: OctavoConnection,
+): Required<Pick<SyncPartsOptions, "fetch" | "openSocket">> {
+  return {
+    fetch: connection.fetch,
+    openSocket: (url, headers) =>
+      new Promise((resolve, reject) => {
+        connection
+          .openWebSocket(url, { headers, attach: resolve })
+          .catch(reject);
+      }),
+  };
+}
 
 /** Whose sync this is and how the service is reached. */
 type SyncAccess = Pick<
@@ -71,7 +90,11 @@ export async function createPineSync(
   const { isSignedIn, device } = access;
   const parts = createSyncParts({
     ...access,
-    fetch: (address, init) => host.fetch(address, init),
+    ...(access.isInternal
+      ? { fetch: (address, init) => host.fetch(address, init) }
+      : syncTransport(
+          new OctavoConnection(access.url, { proxyRoute: host.proxyRoute }),
+        )),
     storage: host.credentialStorage,
     directory: host.dataDirectory,
   });

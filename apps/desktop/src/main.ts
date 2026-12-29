@@ -695,8 +695,9 @@ function desktopHost(dataDirectory: string): PineHost {
     attentionNotificationsChanged: (enabled) => {
       if (!enabled) attention.closeAttentionNotifications();
     },
+    proxyRoute: () => proxyRoute,
     networkProxyChanged: (settings) => {
-      octavoProxyRoute = networkProxyRouteFor(settings, (url) =>
+      proxyRoute = networkProxyRouteFor(settings, (url) =>
         session.defaultSession.resolveProxy(url),
       );
       return session.defaultSession.setProxy(chromiumProxyConfig(settings));
@@ -1155,8 +1156,8 @@ registerRemoteKeepAwakeIpc({
   set: setRemoteKeepAwake,
 });
 const videoDecoder = createVideoDecoder();
-/** How this process reaches Octavo; `net.fetch` cannot open a WebSocket. */
-let octavoProxyRoute: NetworkProxyRoute | undefined;
+/** For Octavo and the sync service; `net.fetch` cannot open a WebSocket. */
+let proxyRoute: NetworkProxyRoute | undefined;
 let octavoConnection: OctavoConnection | undefined;
 const liveContext = createLiveContext({
   projectRoot: (projectId) => {
@@ -1179,7 +1180,7 @@ const liveContext = createLiveContext({
     const account = core?.account;
     if (!account?.isSignedIn) return undefined;
     octavoConnection ??= new OctavoConnection(account.octavoUrl, {
-      proxyRoute: () => octavoProxyRoute,
+      proxyRoute: () => proxyRoute,
     });
     return transcriptionOpener({
       octavoUrl: account.octavoUrl,

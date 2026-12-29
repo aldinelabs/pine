@@ -6,6 +6,7 @@ import {
   AccountKeys as DeviceKeys,
   createRecoveryCode,
   createSyncService,
+  type SyncServiceOptions,
   RecoveryCodeError,
   type AccountKeyStatus,
   type AccountKeyStore,
@@ -35,6 +36,8 @@ export interface SyncPartsOptions {
   isInternal?: boolean;
   accessTokenFor: AccessTokenFor;
   fetch: (url: string, init?: RequestInit) => Promise<Response>;
+  /** Node's own WebSocket when absent. */
+  openSocket?: SyncServiceOptions["openSocket"];
   storage: CredentialStorage;
   /** Pine's data folder. */
   directory: string;
@@ -55,9 +58,11 @@ export function createSyncParts(options: SyncPartsOptions): SyncParts {
         address instanceof Request ? address.url : String(address),
         init,
       ),
-    openSocket: (address, headers) =>
-      // Node's WebSocket takes headers, which the type of the web's lacks.
-      new WebSocket(address, { headers } as unknown as string[]),
+    openSocket:
+      options.openSocket ??
+      ((address, headers) =>
+        // Node's WebSocket takes headers, which the type of the web's lacks.
+        new WebSocket(address, { headers } as unknown as string[])),
   });
   return joinSyncParts(service, {
     ...options,

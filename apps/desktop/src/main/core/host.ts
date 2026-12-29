@@ -22,6 +22,7 @@ import type {
   VideoDecodeResult,
 } from "../../shared/videoDecode";
 import type { AccessTokenSource } from "@pine/tessera-client";
+import type { NetworkProxyRoute } from "../../agent/networkProxy";
 import type { AgentProcessFactory } from "../agentProcessHost";
 import type {
   AutomationNotification,
@@ -75,6 +76,11 @@ export interface PineHost {
    * Outgoing requests Pine makes itself, the way the proxy setting says.
    */
   fetch: (url: string, init?: RequestInit) => Promise<Response>;
+  /**
+   * The same way for connections that do not go through `fetch`. Without it,
+   * they go the way of this process's own requests.
+   */
+  proxyRoute?: () => NetworkProxyRoute | undefined;
   createAgentProcess: AgentProcessFactory;
   credentialStorage: CredentialStorage;
   /**

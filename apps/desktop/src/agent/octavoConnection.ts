@@ -14,18 +14,18 @@ const TRUSTED_FOR_MS = 30_000;
 const PROBE_TIMEOUT_MS = 1_500;
 
 /**
- * More of Cloudflare's addresses, any of which serves Octavo. From mainland
- * China one of the two that DNS names cannot be reached from some networks.
- * The records under `spareHost` list the ones that work now; the addresses
- * here are for when DNS does not answer.
+ * More of Cloudflare's addresses, any of which serves these hosts. From
+ * mainland China some of those that DNS names cannot be reached from some
+ * networks. The records under `spareHost` list the ones that work now; the
+ * addresses here are for when DNS does not answer.
  */
-const SPARE_ADDRESSES: Readonly<
-  Record<string, Pick<AddressRaceOptions, "spareHost" | "spares">>
-> = {
-  "octavo.aldinelabs.com": {
-    spareHost: "spare.octavo.aldinelabs.com",
-    spares: ["104.26.1.1", "104.21.64.1", "172.66.40.10"],
-  },
+const SPARES: Pick<AddressRaceOptions, "spareHost" | "spares"> = {
+  spareHost: "spare.octavo.aldinelabs.com",
+  spares: ["104.26.1.1", "104.21.64.1", "172.66.40.10"],
+};
+const SPARE_ADDRESSES: Readonly<Record<string, typeof SPARES>> = {
+  "octavo.aldinelabs.com": SPARES,
+  "sync.aldinelabs.com": SPARES,
 };
 
 export interface OctavoConnectionOptions {
@@ -101,7 +101,8 @@ function keepRefusal(
 /**
  * Pine's connections to Octavo, kept open between requests. A new one costs
  * round trips to set up and then sends slowly at first, which from far away
- * is most of a second for a long conversation.
+ * is most of a second for a long conversation. The sync service, which is
+ * hosted the same way and has a `/health` too, is reached by one of its own.
  */
 export class OctavoConnection {
   private dispatcher: Dispatcher | undefined;
