@@ -1560,9 +1560,10 @@ How to comment:
   comment quotes the formula's TeX source.
 - Selecting cells in a table shows the same Comment menu; the comment box
   names the range ("B2:D5", with the sheet name in workbooks).
-- In formats with areas, the footer has "Comment on area". It turns the
-  pointer into a crosshair with the hint "Drag to box an area. Esc cancels."
-  at the top of the preview; dragging a box on an image, page or slide opens
+- In formats with areas, a "Comment on area" button floats at the bottom
+  right of the preview, whether or not the sidebar is open. It turns the
+  pointer into a crosshair with "Drag to box an area" and Cancel at the top
+  of the preview (Esc cancels too); dragging a box on an image, page or slide opens
   the comment box for that area.
 - In audio and video, "Comment on this moment" in the player comments on the
   current time. To comment on a span, Shift-drag along the timeline, or press
@@ -1580,13 +1581,12 @@ How to comment:
   sheet name, cells ("B2:D5"), "Area", or a time span ("0:12–0:30") — a
   "Source view" or "Rendered view" tag when it was made in the other view,
   the quoted text (not for time spans; for an area, the text inside its box,
-  or where the box is on the page when it has no selectable text), the
-  comment, and Edit and Delete (editing offers Cancel and Save). "Original
+  if it has any that can be selected), the comment, and Edit and Delete (editing offers Cancel and Save). "Original
   text changed" marks a comment whose passage is no longer in the file after
   it changed; "File changed" marks an area comment made before the file
   changed. Clicking a comment
   scrolls to its passage, page, cells, area or time, switching view if
-  needed. With no comments the card shows "No comments yet".
+  needed. With no comments the card shows "No comments yet" and how to add one.
 - At the bottom of the card, "Send N comments" opens a list of the project's
   session tabs and New session. Choosing one puts the comments into that
   session's composer as comment chips (file, location and comment), opens the

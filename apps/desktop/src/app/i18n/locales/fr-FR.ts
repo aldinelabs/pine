@@ -2528,8 +2528,11 @@ export default {
         regionPercent:
           "Zone : {x} % depuis la gauche, {y} % depuis le haut, {width} % de large, {height} % de haut",
         regionOfSize: "{area} (total : {width} × {height} {unit})",
+        emptyArea: "Encadrez ce qui doit changer et ajoutez un commentaire.",
+        emptyAreaOrText:
+          "Encadrez ce qui doit changer, ou sélectionnez du texte, et ajoutez un commentaire.",
         commentOnArea: "Commenter une zone",
-        drawHint: "Faites glisser pour encadrer une zone. Échap pour annuler.",
+        drawHint: "Faites glisser pour encadrer une zone",
         limit: "Un fichier peut contenir jusqu’à {max} commentaires.",
       },
     },

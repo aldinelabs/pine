@@ -181,9 +181,18 @@ async function startEditing(candidate = selection.value ?? readSelection()) {
   } else {
     emit("shapeDraftChange", candidate.request);
   }
+  // The box may still be open from the comment before.
   await nextTick();
-  (textarea.value?.$el as HTMLTextAreaElement | undefined)?.focus();
+  focusEditor();
 }
+
+function focusEditor(): void {
+  (textarea.value?.$el as HTMLTextAreaElement | undefined)?.focus({
+    preventScroll: true,
+  });
+}
+// The popover's first opening mounts the box later than the next tick.
+watch(textarea, focusEditor, { flush: "post" });
 
 /** Opens the comment box for cells, an area or a time span. */
 function compose(request: AnnotationComposeRequest): void {

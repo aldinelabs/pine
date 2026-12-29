@@ -2524,8 +2524,11 @@ export default {
         regionPercent:
           "Área: {x} % desde la izquierda, {y} % desde arriba, {width} % de ancho, {height} % de alto",
         regionOfSize: "{area} (total: {width} × {height} {unit})",
+        emptyArea: "Enmarca lo que debe cambiar y añade un comentario.",
+        emptyAreaOrText:
+          "Enmarca lo que debe cambiar, o selecciona texto, y añade un comentario.",
         commentOnArea: "Comentar un área",
-        drawHint: "Arrastra para enmarcar un área. Esc para cancelar.",
+        drawHint: "Arrastra para enmarcar un área",
         limit: "Un archivo admite hasta {max} comentarios.",
       },
     },

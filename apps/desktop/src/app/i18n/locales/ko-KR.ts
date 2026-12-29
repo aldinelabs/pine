@@ -2465,8 +2465,11 @@ export default {
         regionPercent:
           "영역: 왼쪽에서 {x}%, 위에서 {y}%, 너비 {width}%, 높이 {height}%",
         regionOfSize: "{area} (전체: {width} × {height} {unit})",
+        emptyArea: "바꿀 부분을 영역으로 지정하고 댓글을 남기세요.",
+        emptyAreaOrText:
+          "바꿀 부분을 영역으로 지정하거나 텍스트를 선택하고 댓글을 남기세요.",
         commentOnArea: "영역에 댓글",
-        drawHint: "드래그해 영역을 지정하세요. Esc로 취소",
+        drawHint: "드래그해 영역을 지정하세요",
         limit: "파일 하나에 댓글은 최대 {max}개까지 달 수 있습니다.",
       },
     },

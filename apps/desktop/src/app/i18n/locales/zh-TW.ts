@@ -2328,8 +2328,10 @@ export default {
         regionPercent:
           "區域：距左邊 {x}%，距上邊 {y}%，寬 {width}%，高 {height}%",
         regionOfSize: "{area}（整頁 {width} × {height} {unit}）",
-        commentOnArea: "框選並提修改意見",
-        drawHint: "拖曳框選一個區域，按 Esc 取消",
+        emptyArea: "框選要改的地方，寫下意見。",
+        emptyAreaOrText: "框選要改的地方，或直接選取文字，寫下意見。",
+        commentOnArea: "框選區域",
+        drawHint: "拖曳框選一個區域",
         limit: "每個檔案最多 {max} 則修改意見。",
       },
     },

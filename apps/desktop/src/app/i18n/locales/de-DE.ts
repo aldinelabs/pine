@@ -2539,8 +2539,12 @@ export default {
         regionPercent:
           "Bereich: {x} % von links, {y} % von oben, {width} % breit, {height} % hoch",
         regionOfSize: "{area} (gesamt: {width} × {height} {unit})",
+        emptyArea:
+          "Markieren Sie einen Bereich und schreiben Sie einen Kommentar.",
+        emptyAreaOrText:
+          "Markieren Sie einen Bereich oder Text und schreiben Sie einen Kommentar.",
         commentOnArea: "Bereich kommentieren",
-        drawHint: "Ziehen, um einen Bereich zu markieren. Esc bricht ab.",
+        drawHint: "Ziehen, um einen Bereich zu markieren",
         limit: "Eine Datei kann bis zu {max} Kommentare enthalten.",
       },
     },

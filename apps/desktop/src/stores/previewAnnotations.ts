@@ -169,7 +169,7 @@ export function annotationQuotes(
   return annotations.map((annotation) => {
     const location = locate(annotation);
     const shown = images.get(annotation.id);
-    const textInArea = annotation.capture?.text;
+    const areaPosition = annotation.capture?.position;
     return {
       text: annotation.text,
       file: filePath,
@@ -177,7 +177,7 @@ export function annotationQuotes(
       ...(annotation.lines ? { lines: formatLines(annotation.lines) } : {}),
       ...(location ? { location } : {}),
       ...(annotation.orphaned ? { stale: true as const } : {}),
-      ...(textInArea ? { textInArea } : {}),
+      ...(areaPosition ? { areaPosition } : {}),
       ...(shown ? { images: shown } : {}),
       ...(areaFileChanged(annotation, version)
         ? { fileChanged: shown ? AREA_CHANGED_WITH_IMAGES : AREA_CHANGED }

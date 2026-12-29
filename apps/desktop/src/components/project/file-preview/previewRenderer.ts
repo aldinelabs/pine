@@ -384,6 +384,8 @@ export interface PreviewAnnotationsContext {
 export interface AreaCapture {
   /** The text inside the box, where the page has selectable text. */
   text?: string;
+  /** Where the box is on the page, for the model alone. */
+  position: string;
   /** The whole page, slide or image; undefined when it cannot be captured. */
   picture: Promise<AreaPicture | undefined>;
 }

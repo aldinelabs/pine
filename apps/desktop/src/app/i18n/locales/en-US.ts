@@ -2479,8 +2479,11 @@ export default {
         regionPercent:
           "Area at {x}% from the left, {y}% from the top, {width}% wide, {height}% high",
         regionOfSize: "{area} (whole: {width} × {height} {unit})",
+        emptyArea: "Box what should change and add a comment.",
+        emptyAreaOrText:
+          "Box what should change, or select text, and add a comment.",
         commentOnArea: "Comment on area",
-        drawHint: "Drag to box an area. Esc cancels.",
+        drawHint: "Drag to box an area",
         limit: "A file can hold up to {max} comments.",
       },
     },

@@ -78,6 +78,16 @@
 }
 
 /*
+ * pdf.js measures its text layer in the font it gets without a language. With
+ * the interface in Chinese, Japanese or Korean, the page's language would pick
+ * a wider or narrower one, and the text would drift away from the glyphs drawn
+ * under it.
+ */
+.pine-file-viewer .textLayer:not([lang]) {
+  -webkit-locale: auto;
+}
+
+/*
  * PDF text is drawn on a canvas; pdf.js lays transparent text over it to
  * select, so the selection background is the only sign of a selection.
  * file-viewer ships pdf.js's stylesheet with that background made

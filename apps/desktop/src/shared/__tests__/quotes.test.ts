@@ -54,7 +54,7 @@ describe("quote messages", () => {
       text: "Area",
       file: "/repo/a.pdf",
       comment: "Wrong",
-      textInArea: "Total 12",
+      areaPosition: "Area at 10%",
       images: { area: "/x/1.png", page: "/x/2.png", boxNumber: 2 },
       fileChanged: AREA_CHANGED_WITH_IMAGES,
     };

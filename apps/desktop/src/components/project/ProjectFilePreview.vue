@@ -812,7 +812,7 @@ function startDrawingRegion(): void {
     showAnnotationLimit();
     return;
   }
-  drawingRegion.value = !drawingRegion.value;
+  drawingRegion.value = true;
 }
 
 /**
@@ -850,10 +850,12 @@ function composeRegion(input: {
   const text = surface && capText(textInArea(surface, input.rect()));
   annotationMenu.value?.compose({
     shape,
-    text: regionText(shape, target.size, t),
+    text:
+      text || annotationPosition({ anchor: shape, place: target.place }, t)!,
     ...(target.place ? { place: target.place } : {}),
     capture: {
       ...(text ? { text } : {}),
+      position: regionText(shape, target.size, t),
       picture: pagePicture(target.element, shape.segment),
     },
     version: preview.value?.modifiedAt ?? "",
@@ -1163,6 +1165,19 @@ function clearAnnotations(): void {
                 @drawn="composeRegion"
                 @cancel-drawing="drawingRegion = false"
               />
+              <!-- Floats over the page it draws on, and makes way for the box
+                   and its comment. -->
+              <Button
+                v-if="canAnnotateRegions && !drawingRegion && !shapeDraft"
+                type="button"
+                data-action="comment-on-area"
+                variant="ghost"
+                class="absolute right-4 bottom-4 z-20 border-0 bg-popover text-popover-foreground shadow-lg ring-1 ring-foreground/10 hover:bg-muted dark:hover:bg-muted"
+                @click="startDrawingRegion"
+              >
+                <SquareDashedMousePointer data-icon="inline-start" />
+                {{ t("project.preview.annotations.commentOnArea") }}
+              </Button>
             </div>
           </div>
         </template>
@@ -1198,6 +1213,8 @@ function clearAnnotations(): void {
           :session-tabs="sessionTargets"
           :sending="isSending"
           :version="preview?.modifiedAt"
+          :can-draw="canAnnotateRegions"
+          :can-select-text="Boolean(capabilities.annotate)"
           @select="revealAnnotation"
           @update="
             (id, comment) =>
@@ -1270,18 +1287,6 @@ function clearAnnotations(): void {
         <Label :for="renderSwitchId">{{ t("project.preview.rendered") }}</Label>
       </div>
       <div class="ml-auto flex items-center gap-3">
-        <Button
-          v-if="canAnnotateRegions"
-          data-action="comment-on-area"
-          variant="ghost"
-          size="sm"
-          :aria-pressed="drawingRegion"
-          :class="drawingRegion && 'bg-muted text-foreground'"
-          @click="startDrawingRegion"
-        >
-          <SquareDashedMousePointer data-icon="inline-start" />
-          {{ t("project.preview.annotations.commentOnArea") }}
-        </Button>
         <ArtifactVersionMenu
           v-if="versionSource"
           :view-key="versionViewKey"

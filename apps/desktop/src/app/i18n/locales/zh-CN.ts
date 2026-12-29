@@ -2322,8 +2322,10 @@ export default {
         regionPercent:
           "区域：距左边 {x}%，距上边 {y}%，宽 {width}%，高 {height}%",
         regionOfSize: "{area}（整页 {width} × {height} {unit}）",
-        commentOnArea: "框选并提修改意见",
-        drawHint: "拖动框选一个区域，按 Esc 取消",
+        emptyArea: "框选要改的地方，写下意见。",
+        emptyAreaOrText: "框选要改的地方，或直接选中文字，写下意见。",
+        commentOnArea: "框选区域",
+        drawHint: "拖动框选一个区域",
         limit: "每个文件最多 {max} 条修改意见。",
       },
     },

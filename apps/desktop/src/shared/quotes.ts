@@ -21,8 +21,11 @@ export interface PineQuote {
   comment?: string;
   /** The file changed and the passage was no longer in it when sent. */
   stale?: true;
-  /** The text inside a boxed area when the user drew it. */
-  textInArea?: string;
+  /**
+   * Where a boxed area is on its page, in percent. For the model alone; `text`
+   * is then the text inside the box, or its location when it has none.
+   */
+  areaPosition?: string;
   /** Images of a boxed area, as paths of the message's attachments. */
   images?: PineQuoteImages;
   /**
@@ -90,7 +93,7 @@ function isQuote(value: unknown): value is PineQuote {
     isOptionalText(quote.location) &&
     isOptionalText(quote.comment) &&
     (quote.stale === undefined || quote.stale === true) &&
-    isOptionalText(quote.textInArea) &&
+    isOptionalText(quote.areaPosition) &&
     (quote.images === undefined || isQuoteImages(quote.images)) &&
     isOptionalText(quote.fileChanged)
   );
@@ -119,6 +122,7 @@ export function isSameQuote(a: PineQuote, b: PineQuote): boolean {
     a.file === b.file &&
     a.comment === b.comment &&
     a.location === b.location &&
+    a.areaPosition === b.areaPosition &&
     a.images?.page === b.images?.page
   );
 }

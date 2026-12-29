@@ -62,6 +62,9 @@ const props = defineProps<{
   sending: boolean;
   /** The file's version (`modifiedAt`) now, once it is known. */
   version?: string;
+  /** What the preview can take comments on, for the empty card's text. */
+  canDraw?: boolean;
+  canSelectText?: boolean;
 }>();
 const emit = defineEmits<{
   select: [id: string];
@@ -150,7 +153,13 @@ watch(
         <EmptyMedia variant="icon"><MessageSquareTextIcon /></EmptyMedia>
         <EmptyTitle>{{ t("project.preview.annotations.empty") }}</EmptyTitle>
         <EmptyDescription>{{
-          t("project.preview.annotations.emptyDescription")
+          t(
+            canDraw
+              ? canSelectText
+                ? "project.preview.annotations.emptyAreaOrText"
+                : "project.preview.annotations.emptyArea"
+              : "project.preview.annotations.emptyDescription",
+          )
         }}</EmptyDescription>
       </EmptyHeader>
     </Empty>
@@ -208,9 +217,12 @@ watch(
               >{{ t("project.preview.annotations.fileChanged") }}</Badge
             >
           </div>
-          <!-- A time comment's passage is its span, already shown above. -->
+          <!-- A time span, or an area without text, is named above. -->
           <blockquote
-            v-if="annotation.anchor.kind !== 'time'"
+            v-if="
+              annotation.anchor.kind !== 'time' &&
+              (annotation.anchor.kind !== 'region' || annotation.capture?.text)
+            "
             :class="
               cn(
                 'line-clamp-2 border-l-2 border-annotation pl-2 text-xs whitespace-pre-line break-words text-muted-foreground',
@@ -221,7 +233,7 @@ watch(
               )
             "
           >
-            {{ annotation.capture?.text ?? annotation.text }}
+            {{ annotation.text }}
           </blockquote>
           <template v-if="editingId === annotation.id">
             <Textarea

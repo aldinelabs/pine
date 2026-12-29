@@ -85,14 +85,31 @@ describe("ProjectPreviewAnnotationPanel", () => {
     const area = annotation("a", {
       anchor: { kind: "region", x: 0, y: 0, width: 0.5, height: 0.5 },
       lines: undefined,
-      text: "Area at 0%",
-      capture: { text: "Total 12", picture: Promise.resolve(undefined) },
+      text: "Total 12",
+      capture: {
+        text: "Total 12",
+        position: "Area at 0%",
+        picture: Promise.resolve(undefined),
+      },
     });
-    const wrapper = mountPanel([area, annotation("b")], { version: "v2" });
+    const empty = annotation("c", {
+      anchor: area.anchor,
+      lines: undefined,
+      text: "Area",
+      capture: {
+        position: "Area at 0%",
+        picture: Promise.resolve(undefined),
+      },
+    });
+    const wrapper = mountPanel([area, annotation("b"), empty], {
+      version: "v2",
+    });
     const items = wrapper.findAll("[data-annotation-id]");
     expect(items[0].text()).toContain("File changed");
     expect(items[0].text()).toContain("Total 12");
     expect(items[1].text()).not.toContain("File changed");
+    expect(items[2].find("blockquote").exists()).toBe(false);
+    expect(wrapper.text()).not.toContain("Area at 0%");
     wrapper.unmount();
   });
 

@@ -36,7 +36,9 @@ const { t } = useI18n();
 function quoteTitle(quote: PineQuote): string {
   if (!quote.comment) return quote.text;
   const source = [quote.file, quote.lines].filter(Boolean).join(":");
-  return [source, quote.location, quote.textInArea ?? quote.text, quote.comment]
+  // An area without text has only its location to show.
+  const passage = quote.text === quote.location ? "" : quote.text;
+  return [source, quote.location, passage, quote.comment]
     .filter(Boolean)
     .join("\n");
 }

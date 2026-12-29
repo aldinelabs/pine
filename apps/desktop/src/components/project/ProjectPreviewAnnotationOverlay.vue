@@ -9,6 +9,7 @@ import {
   watch,
 } from "vue";
 import { useI18n } from "vue-i18n";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { PreviewAnnotation } from "@/stores/previewAnnotations";
 import type {
@@ -235,27 +236,29 @@ function clamp(value: number, min: number, max: number): number {
 function startDrawing(event: PointerEvent): void {
   if (event.button !== 0) return;
   origin = props.container?.getBoundingClientRect() ?? origin;
-  // The topmost target under the pointer.
-  const target = [...props.targets()].reverse().find((candidate) => {
+  // The topmost target under the pointer, or the nearest one: a box around
+  // something at the edge is often started just outside the page.
+  let target: AnnotationTarget | undefined;
+  let nearest = Infinity;
+  for (const candidate of [...props.targets()].reverse()) {
     const box = candidate.element.getBoundingClientRect();
-    return (
-      event.clientX >= box.left &&
-      event.clientX <= box.right &&
-      event.clientY >= box.top &&
-      event.clientY <= box.bottom
+    if (!box.width || !box.height) continue;
+    const distance = Math.hypot(
+      event.clientX - clamp(event.clientX, box.left, box.right),
+      event.clientY - clamp(event.clientY, box.top, box.bottom),
     );
-  });
+    if (distance < nearest) {
+      nearest = distance;
+      target = candidate;
+    }
+  }
   if (!target) return;
   event.preventDefault();
   (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-  drag.value = {
-    target,
-    bounds: target.element.getBoundingClientRect(),
-    startX: event.clientX,
-    startY: event.clientY,
-    x: event.clientX,
-    y: event.clientY,
-  };
+  const bounds = target.element.getBoundingClientRect();
+  const x = clamp(event.clientX, bounds.left, bounds.right);
+  const y = clamp(event.clientY, bounds.top, bounds.bottom);
+  drag.value = { target, bounds, startX: x, startY: y, x, y };
 }
 
 function moveDrawing(event: PointerEvent): void {
@@ -353,10 +356,22 @@ watch(
           height: `${dragBox.height}px`,
         }"
       />
+      <!-- Out of the way once a box is being drawn. -->
       <div
-        class="absolute top-3 left-1/2 -translate-x-1/2 rounded-full bg-popover px-3 py-1 text-xs text-popover-foreground shadow-md ring-1 ring-foreground/10"
+        v-if="!dragBox"
+        class="absolute top-3 left-1/2 flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-1 rounded-full bg-popover py-1 pr-1 pl-3 text-xs text-popover-foreground shadow-md ring-1 ring-foreground/10"
       >
         {{ t("project.preview.annotations.drawHint") }}
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          data-action="cancel-drawing"
+          @pointerdown.stop
+          @click="emit('cancelDrawing')"
+        >
+          {{ t("project.preview.annotations.cancel") }}
+        </Button>
       </div>
     </div>
   </div>

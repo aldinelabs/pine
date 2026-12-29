@@ -2497,8 +2497,11 @@ export default {
         regionPercent:
           "範囲：左から {x}%、上から {y}%、幅 {width}%、高さ {height}%",
         regionOfSize: "{area}（全体：{width} × {height} {unit}）",
+        emptyArea: "変更したい箇所を囲んで、コメントを書きます。",
+        emptyAreaOrText:
+          "変更したい箇所を囲むか、テキストを選択して、コメントを書きます。",
         commentOnArea: "範囲にコメント",
-        drawHint: "ドラッグして範囲を囲みます。Esc でキャンセル",
+        drawHint: "ドラッグして範囲を囲みます",
         limit: "1 つのファイルに付けられるコメントは最大 {max} 件です。",
       },
     },

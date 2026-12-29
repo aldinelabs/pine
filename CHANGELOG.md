@@ -31,6 +31,7 @@ Every release section here has a matching section in the Chinese changelog.
 - **What you chose in an interactive answer is easy to read**: when you send a form, your choices show above the message as small labels in the words of the form, instead of a string of internal field names inside the message. Messages you already sent stay as they are.
 - **An expired cache is now marked by an icon**: the context usage button shows an amber warning icon instead of the words "Cache expired". Open the button to read the reason as before.
 - **The agent sees what you boxed**: when you comment on an area of an image, PDF, slide or diagram, the message now also carries a close-up of the area and the whole page with your boxes marked, plus the text inside the box where it can be selected. Several boxes on one page are numbered and share images. If the file changed after you drew a box, the comment says “File changed” and the agent goes by the images.
+- **The button to box an area moved onto the preview**: on images, PDFs, slides and diagrams, "Comment on area" now floats at the bottom right of the preview. It works with the sidebar closed and no longer takes up room in the footer.
 - **A clearer name for comments in Chinese**: with the interface in Chinese, comments on a file preview now go by a name that says they are requested changes. They work as before, and other languages keep their wording.
 
 ### Fixed
@@ -42,6 +43,8 @@ Every release section here has a matching section in the Chinese changelog.
 - Once the agent had been thinking for more than ten seconds, each new paragraph on the line of its steps made the old text jump to the right before it faded.
 - The notice that the Octavo allowance is running low stood at the end of the conversation, away from the text box, and scrolled with it. It now sits right above the text box like the other notices.
 - When a conversation went on while its window was out of sight, such as from your phone, scrolling or switching tabs back at the computer could misplace its contents or show two tabs on top of each other.
+- With the interface in Chinese, Japanese or Korean, selecting text in a PDF could mark a different stretch than the words under the pointer, more so towards the end of a line.
+- After opening a file, the first comment box could open without the cursor in it, so what you typed did not appear until you clicked into the box.
 
 ## [0.45.2] - 2026-12-28
 

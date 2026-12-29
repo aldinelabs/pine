@@ -1207,6 +1207,7 @@ describe("ProjectFilePreview", () => {
           '[data-slot="preview-annotation-menu"] textarea',
         ),
       );
+      await vi.waitFor(() => expect(document.activeElement).toBe(box.element));
       await box.setValue(comment);
       await box.trigger("keydown", { key: "Enter" });
       await flushPromises();
@@ -1231,11 +1232,12 @@ describe("ProjectFilePreview", () => {
       await send(wrapper);
       expect(store.quotesFor("session-1")).toEqual([
         {
-          text: "Area at 10% from the left, 10% from the top, 20% wide, 5% high (whole: 250 × 500 pt)",
+          text: "Total 12",
           file: "/project/report.pdf",
           comment: "Wrong total",
           location: "Page 3 · Area",
-          textInArea: "Total 12",
+          areaPosition:
+            "Area at 10% from the left, 10% from the top, 20% wide, 5% high (whole: 250 × 500 pt)",
           images: { area: "/pine/2.png", page: "/pine/1.png" },
         },
       ]);
@@ -1261,6 +1263,15 @@ describe("ProjectFilePreview", () => {
       expect(store.attachmentsFor("session-1")).toHaveLength(3);
     });
 
+    it("starts a box at the page's edge when the drag begins outside it", async () => {
+      const { wrapper, store } = await openPage();
+      await drawArea(wrapper, [-40, -30, 150, 150], "Top corner");
+      await send(wrapper);
+      expect(store.quotesFor("session-1")[0].areaPosition).toMatch(
+        /^Area at 0% from the left, 0% from the top/,
+      );
+    });
+
     it("says so when the file changed after the box was drawn", async () => {
       const { wrapper, store } = await openPage("2026-09-05T00:00:00Z");
       await drawArea(wrapper, [50, 100, 150, 150], "Wrong total");
@@ -1276,7 +1287,7 @@ describe("ProjectFilePreview", () => {
       await drawArea(wrapper, [50, 100, 150, 150], "Wrong total");
       await send(wrapper);
       const [quote] = store.quotesFor("session-1");
-      expect(quote).toMatchObject({ textInArea: "Total 12" });
+      expect(quote).toMatchObject({ text: "Total 12" });
       expect(quote.images).toBeUndefined();
       expect(store.attachmentsFor("session-1")).toEqual([]);
     });
