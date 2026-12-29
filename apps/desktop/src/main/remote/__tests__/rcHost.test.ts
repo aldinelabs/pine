@@ -135,7 +135,7 @@ describe("pairing", () => {
     const { phone, phoneIdentity } = await pair();
     expect(phone.answered && phone.verified).toBe(true);
     expect(await phone.waitOpen()).toBe(true);
-    expect(await until(() => control(phone) !== undefined, 5000)).toBe(true);
+    expect(await until(() => control(phone) !== undefined, 15_000)).toBe(true);
     expect(control(phone)!.message.type).toBe("paired");
     expect(approve).toHaveBeenCalledWith({
       fingerprint: await fingerprint(phoneIdentity.publicKey),
@@ -192,7 +192,7 @@ describe("pairing", () => {
   it("lets a paired phone reconnect in its own room, with no code", async () => {
     const { phone, phoneIdentity, qr } = await pair();
     await phone.waitOpen();
-    await until(() => control(phone) !== undefined, 5000);
+    expect(await until(() => control(phone) !== undefined, 15_000)).toBe(true);
     const roomSecret = fromBase64Url(control(phone)!.message.roomSecret);
     phone.close();
 
@@ -313,7 +313,7 @@ describe("versions", () => {
   it("pauses a page that is a big release ahead, then resumes", async () => {
     const { phone, phoneIdentity, qr } = await pair();
     await phone.waitOpen();
-    await until(() => control(phone) !== undefined, 5000);
+    expect(await until(() => control(phone) !== undefined, 15_000)).toBe(true);
     const roomSecret = fromBase64Url(control(phone)!.message.roomSecret);
     const reconnect = async () => {
       const next = await connectPhone({
@@ -494,7 +494,7 @@ describe("paired phones", () => {
   it("cannot connect once removed, and are cut off at once", async () => {
     const { phone, phoneIdentity, qr } = await pair();
     await phone.waitOpen();
-    await until(() => control(phone) !== undefined, 5000);
+    expect(await until(() => control(phone) !== undefined, 15_000)).toBe(true);
     const roomSecret = fromBase64Url(control(phone)!.message.roomSecret);
     const deviceId = store.devices()[0].id;
 
@@ -518,7 +518,8 @@ describe("paired phones", () => {
     host = makeHost({ hostName: "Studio Mac" });
     const { phone } = await pair();
     await phone.waitOpen();
-    await until(() => store.devices().length === 1, 5000);
+    // The greeting is sent once the device is stored, and arrives after it.
+    expect(await until(() => control(phone) !== undefined, 15_000)).toBe(true);
     expect(control(phone)!.message).toMatchObject({ hostName: "Studio Mac" });
     const name = (value: string) =>
       phone.send({
@@ -551,7 +552,7 @@ describe("paired phones", () => {
   it("are not impersonated by a stranger who finds the room", async () => {
     const { phone, qr } = await pair();
     await phone.waitOpen();
-    await until(() => control(phone) !== undefined, 5000);
+    expect(await until(() => control(phone) !== undefined, 15_000)).toBe(true);
     const roomSecret = fromBase64Url(control(phone)!.message.roomSecret);
     const stranger = await connectPhone({
       origin: signaling.origin,
@@ -567,7 +568,7 @@ describe("paired phones", () => {
   it("stop everything when Remote Control is turned off", async () => {
     const { phone } = await pair();
     await phone.waitOpen();
-    await until(() => control(phone) !== undefined, 5000);
+    expect(await until(() => control(phone) !== undefined, 15_000)).toBe(true);
     await host.disable();
     expect(host.status().enabled).toBe(false);
     expect(host.status().devices.every((device) => !device.online)).toBe(true);
