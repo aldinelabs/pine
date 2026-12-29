@@ -8,7 +8,7 @@ export const LIST_ENVIRONMENTS_CHANNEL = "session-moves:environments" as const;
 export const LIST_SESSION_MOVES_CHANNEL = "session-moves:list" as const;
 export const MOVE_SESSION_CHANNEL = "session-moves:move" as const;
 export const CANCEL_SESSION_MOVE_CHANNEL = "session-moves:cancel" as const;
-export const MOVE_SESSION_BACK_CHANNEL = "session-moves:move-back" as const;
+export const CONTINUE_HERE_CHANNEL = "session-moves:continue-here" as const;
 export const SYNC_FOR_MOVE_CHANNEL = "session-moves:sync-now" as const;
 export const FIND_MOVED_SESSION_CHANNEL = "session-moves:find" as const;
 export const SEND_DRAFT_CHANNEL = "session-moves:send-draft" as const;
@@ -92,15 +92,38 @@ export type SessionMoveState =
   /** Uploaded; the other device has not taken it yet. */
   | { phase: "waiting"; device: MoveDevice }
   /** Goes on there; here it can only be read. */
-  | { phase: "away"; device: MoveDevice; isReturning?: true };
+  | {
+      phase: "away";
+      device: MoveDevice;
+      /** Being continued here. */
+      isReturning?: true;
+      /**
+       * `running`: works there now, so it cannot be continued here yet.
+       * `interrupted`: that device went away while it worked, so the last of
+       * it may be missing here.
+       */
+      activity?: "running" | "interrupted";
+    };
 
 export type ProjectSessionMoves = Record<string, SessionMoveState>;
 
-export interface SessionMovesChange {
-  projectId: string;
+export interface ProjectMovesView {
   moves: ProjectSessionMoves;
+  /**
+   * Whether the conversations of cloud projects go to every device by
+   * themselves. Without it, they are only moved.
+   */
+  syncsConversations: boolean;
+}
+
+export interface SessionMovesChange extends ProjectMovesView {
+  projectId: string;
   /** Conversations that just arrived; their history has to be read again. */
   arrived?: string[];
+  /** Another device went on with these; here they are only shown. */
+  updated?: string[];
+  /** Went on in two places: what only `device`, this one, had is kept here. */
+  kept?: { sessionId: string; device: string };
 }
 
 export type SessionMoveProblem =
@@ -128,7 +151,7 @@ export interface MoveSessionRequest extends SessionMoveTarget, OnDevice {
   endsTasks?: boolean;
 }
 
-export interface MoveSessionBackRequest extends SessionMoveTarget {
+export interface ContinueHereRequest extends SessionMoveTarget {
   endsTasks?: boolean;
 }
 
@@ -174,11 +197,12 @@ export interface DeviceOpening {
 
 export interface PineSessionMovesApi {
   environments(request: EnvironmentsRequest): Promise<EnvironmentsResult>;
-  list(projectId: string): Promise<ProjectSessionMoves>;
+  list(projectId: string): Promise<ProjectMovesView>;
   onChanged(listener: (change: SessionMovesChange) => void): () => void;
   move(request: MoveSessionRequest): Promise<SessionMoveResult>;
   cancel(request: SessionMoveTarget): Promise<SessionMoveResult>;
-  moveBack(request: MoveSessionBackRequest): Promise<SessionMoveResult>;
+  /** Takes it over through the cloud, or asks for it back without sync. */
+  continueHere(request: ContinueHereRequest): Promise<SessionMoveResult>;
   syncNow(projectId: string, onDevice?: string): Promise<{ ok: boolean }>;
   findMoved(request: SessionMoveTarget): Promise<FindMovedResult>;
   sendDraft(request: SendDraftRequest): Promise<SendDraftResult>;

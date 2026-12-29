@@ -32,6 +32,7 @@ function fixture() {
     wechat: { observeAgentEvent: vi.fn() },
     runtimes: {
       sideChatOf: vi.fn(),
+      projectOfLiveSession: vi.fn(),
       controllerOfSession: vi.fn(() => 7),
       clientsOfSession: vi.fn(() => [7]),
       clientsOfProject: vi.fn(() => []),

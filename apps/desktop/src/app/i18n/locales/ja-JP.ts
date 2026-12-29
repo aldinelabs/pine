@@ -199,6 +199,8 @@ export default {
       setUpTitle: "「{name}」を同期",
       setUpDescription:
         "始める前に、アップロードされる内容を確認しましょう。ファイルはこのデバイスで暗号化されてから、アカウントにアップロードされます。",
+      setUpSyncedDescription:
+        "始める前に、アップロードされる内容を確認しましょう。他のデバイスでも見られるように、プロジェクトの会話もアップロードされ、クラウドの容量を使います。すべてこのデバイスで暗号化されてから送られます。",
       upload: "アップロード対象",
       stays: "このデバイスに残す",
       amount: "ファイル {count} 件 · {size}",
@@ -1560,6 +1562,10 @@ export default {
         "問題が発生しました。会話はここに残っています。しばらくしてからお試しください。",
       cancelled: "移動を取り消しました。",
     },
+    kept: {
+      title: "1 つの会話が 2 か所で続けられていました",
+      description: "{device} だけにあった内容は、別の会話として保存しました。",
+    },
     tasks: {
       title: "バックグラウンドプロセスを終了しますか？",
       description:
@@ -1601,6 +1607,33 @@ export default {
       cancel: "移動を取り消す",
       moveBack: "ここに戻す",
       open: "開く",
+    },
+    /** While conversations sync between the devices by themselves. */
+    synced: {
+      away: "この会話は {device} にあります",
+      awayDescription:
+        "新しい内容は自動で反映されます。「ここで続ける」を選ぶと、このデバイスで続けられます。",
+      running: "{device} がこの会話を処理しています",
+      runningDescription: "止まったら、ここで続けられます。",
+      interrupted: "{device} が処理の途中で切断されました",
+      interruptedDescription:
+        "最後の部分がここにない可能性があります。このまま続けるか、そのデバイスが戻るのを待ってください。",
+      returning: "このデバイスに移しています",
+      returningDescription: "最新の内容を取得しています…",
+      continueHere: "ここで続ける",
+      open: "{device} で開く",
+      tasks:
+        "この会話ではバックグラウンドプロセスがまだ実行中です。一緒に移せないため、終了します。",
+      endTasks: "終了して続ける",
+      failed: "ここで続けられませんでした",
+      problems: {
+        cancelled: "この会話は移動または削除されたところです。",
+        offline:
+          "クラウドに接続できません。接続を確認して、もう一度お試しください。",
+        running: "{device} が処理中です。止まってからもう一度お試しください。",
+        "not-synced":
+          "最新のファイルや会話がまだクラウドにありません。少し待ってからお試しください。",
+      },
     },
   },
   projects: {
@@ -1850,6 +1883,9 @@ export default {
     statusUnread: "未読",
     showSubSessions: "サブセッションを表示（{count}）",
     hideSubSessions: "サブセッションを隠す（{count}）",
+    onDevice: "{device} にあります",
+    deleteEverywhere: "クラウドと他のデバイスからも削除されます。",
+    deleteOnlyHere: "このデバイスからのみ削除され、{device} には残ります。",
     deleteSubSessions: "{count} 件のサブセッションも削除されます。",
     noResults: "一致するセッションがありません",
     groupTitle: "セッションフォルダ",

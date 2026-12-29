@@ -90,17 +90,42 @@ export interface CloudWorkspace {
 /** The plain content of `CloudWorkspace.info`. */
 export interface WorkspaceInfo {
   name: string;
+  /** The name of the project's icon. Devices ignore one they do not know. */
+  icon?: string;
   folders: Array<{ id: string; name: string }>;
 }
 
 /** The folder id that holds conversations. No folder of a person has it. */
 export const SESSIONS_FOLDER = "pine";
 
+interface SessionContent {
+  /**
+   * Which version of the conversation lies beside this. It stays the same
+   * while only the device changes.
+   */
+  content?: number;
+}
+
 /** Where a conversation can go on. Kept beside it in the workspace. */
-export type SessionPlace =
-  | { state: "here"; deviceId: string; since: number }
-  /** Handed over, and not taken yet. `from` may still take it back. */
-  | { state: "moving"; from: string; to: string; since: number };
+export type SessionPlace = SessionContent &
+  (
+    | {
+        state: "here";
+        deviceId: string;
+        since: number;
+        /** What that device is called, for devices that cannot look it up. */
+        name?: string;
+        /**
+         * The device works on it, as of this time by its clock. What it
+         * writes meanwhile is not beside this yet.
+         */
+        running?: number;
+        /** Background tasks go on there, and end when it goes elsewhere. */
+        tasks?: true;
+      }
+    /** Handed over, and not taken yet. `from` may still take it back. */
+    | { state: "moving"; from: string; to: string; since: number }
+  );
 
 /** A file as the service sees it: no name, no content. */
 export interface RemoteFile {

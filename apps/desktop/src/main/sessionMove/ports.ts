@@ -52,6 +52,11 @@ export interface SessionMovePorts {
   /** Undefined for a project that is not a cloud workspace. */
   workspace(projectId: string): Promise<MoveWorkspace | undefined>;
   /**
+   * Whether a project without a workspace has none because sync was turned
+   * off here, and not because nobody is signed in or Pine just started.
+   */
+  isOff?(projectId: string): boolean;
+  /**
    * One full round of file sync; rejects with a `FilesNotSyncedError` when it
    * did not finish. Files in conflict count as synced: both versions are.
    */
@@ -85,7 +90,11 @@ export interface SessionMoveParts {
   sync: () =>
     | Pick<
         AccountSync,
-        "status" | "projectWorkspace" | "syncProject" | "subscribe"
+        | "status"
+        | "projectWorkspace"
+        | "isProjectOff"
+        | "syncProject"
+        | "subscribe"
       >
     | undefined;
   project(projectId: string): Promise<PineProject>;
@@ -124,6 +133,7 @@ export function createSessionMovePorts(
         ...(accountSync.status().untrustedKey ? { isKeyUntrusted: true } : {}),
       };
     },
+    isOff: (projectId) => sync()?.isProjectOff(projectId) ?? false,
     async syncNow(projectId) {
       for (let attempt = 1; ; attempt += 1) {
         const result = await sync()?.syncProject(projectId);

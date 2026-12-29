@@ -203,6 +203,8 @@ export default {
       setUpTitle: "„{name}“ synchronisieren",
       setUpDescription:
         "Sieh vor dem Start, was hochgeladen wird. Dateien werden auf diesem Gerät verschlüsselt und dann in dein Konto geladen.",
+      setUpSyncedDescription:
+        "Sieh vor dem Start, was hochgeladen wird. Auch die Unterhaltungen des Projekts werden hochgeladen und belegen Cloud-Speicher, damit deine anderen Geräte sie zeigen können. Alles wird zuerst auf diesem Gerät verschlüsselt.",
       upload: "Wird hochgeladen",
       stays: "Bleibt auf diesem Gerät",
       amount: "Dateien: {count} · {size}",
@@ -1584,6 +1586,11 @@ export default {
         "Etwas ist schiefgelaufen. Die Unterhaltung ist noch hier; versuche es später erneut.",
       cancelled: "Das Verschieben wurde abgebrochen.",
     },
+    kept: {
+      title: "Eine Unterhaltung ging an zwei Orten weiter",
+      description:
+        "Was nur auf {device} war, ist jetzt eine eigene Unterhaltung.",
+    },
     tasks: {
       title: "Hintergrundprozesse beenden?",
       description:
@@ -1626,6 +1633,34 @@ export default {
       cancel: "Verschieben abbrechen",
       moveBack: "Zurückholen",
       open: "Öffnen",
+    },
+    /** While conversations sync between the devices by themselves. */
+    synced: {
+      away: "Diese Unterhaltung ist auf {device}",
+      awayDescription:
+        "Sie wird hier automatisch aktualisiert. Mit „Hier fortsetzen“ machst du auf diesem Gerät weiter.",
+      running: "{device} arbeitet an dieser Unterhaltung",
+      runningDescription: "Sobald sie anhält, kannst du sie hier fortsetzen.",
+      interrupted: "{device} wurde mitten in der Arbeit getrennt",
+      interruptedDescription:
+        "Der letzte Teil fehlt hier vielleicht. Mach trotzdem weiter oder warte, bis das Gerät zurück ist.",
+      returning: "Wird auf dieses Gerät geholt",
+      returningDescription: "Neueste Nachrichten werden geladen…",
+      continueHere: "Hier fortsetzen",
+      open: "Auf {device} öffnen",
+      tasks:
+        "In dieser Unterhaltung laufen noch Hintergrundprozesse. Sie können nicht mitkommen und werden beendet.",
+      endTasks: "Beenden und fortsetzen",
+      failed: "Konnte hier nicht fortgesetzt werden",
+      problems: {
+        cancelled: "Die Unterhaltung wurde gerade verschoben oder gelöscht.",
+        offline:
+          "Die Cloud ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
+        running:
+          "{device} arbeitet daran. Versuche es erneut, sobald es anhält.",
+        "not-synced":
+          "Die neuesten Dateien oder Nachrichten sind noch nicht in der Cloud. Versuche es gleich noch einmal.",
+      },
     },
   },
   projects: {
@@ -1879,6 +1914,11 @@ export default {
     statusUnread: "Ungelesen",
     showSubSessions: "Untersitzungen anzeigen ({count})",
     hideSubSessions: "Untersitzungen ausblenden ({count})",
+    onDevice: "Auf {device}",
+    deleteEverywhere:
+      "Sie wird auch in der Cloud und auf deinen anderen Geräten gelöscht.",
+    deleteOnlyHere:
+      "Sie wird nur von diesem Gerät entfernt und bleibt auf {device}.",
     deleteSubSessions: "Mitgelöschte Untersitzungen: {count}.",
     noResults: "Keine passenden Sitzungen",
     groupTitle: "Sitzungsordner",

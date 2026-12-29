@@ -700,7 +700,10 @@ describe("ProjectSessionView file drop", () => {
     Object.assign(window.pine, {
       sessionMoves: {
         list: vi.fn().mockResolvedValue({
-          "session-a": { phase: "away", device: { id: "b", name: "Studio" } },
+          moves: {
+            "session-a": { phase: "away", device: { id: "b", name: "Studio" } },
+          },
+          syncsConversations: false,
         }),
         onChanged: (listener: typeof announce) => {
           announce = listener;
@@ -729,7 +732,12 @@ describe("ProjectSessionView file drop", () => {
     expect(row().props("rewriteMessage")).toBeUndefined();
     expect(row().props("deleteMessage")).toBeUndefined();
 
-    announce({ projectId: "p1", moves: {}, arrived: ["session-a"] });
+    announce({
+      projectId: "p1",
+      syncsConversations: false,
+      moves: {},
+      arrived: ["session-a"],
+    });
     await flushPromises();
     expect(wrapper.find('[data-slot="session-elsewhere"]').exists()).toBe(
       false,

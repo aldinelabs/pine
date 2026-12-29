@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { shallowReactive } from "vue";
+import { ref, shallowReactive, shallowRef } from "vue";
 import { isWebClient } from "@/lib/clientRuntime";
 import type {
   FindMovedResult,
@@ -8,24 +8,42 @@ import type {
   SessionMoveState,
 } from "@/shared/sessionMoves";
 import { useContentTabsStore } from "./contentTabs";
+import { useProjectStore } from "./project";
 import { useSessionStore } from "./session";
 
 /** Which conversations continue, or are about to, on another device. */
 export const useSessionMovesStore = defineStore("session-moves", () => {
   const projects = shallowReactive(new Map<string, ProjectSessionMoves>());
+  /** The latest conversation that went on in two places at once. */
+  const kept = shallowRef<SessionMovesChange["kept"]>();
+  /**
+   * Whether the conversations of cloud projects are on every device. Without
+   * it, only what a person moved is elsewhere.
+   */
+  const syncsConversations = ref(false);
   const contentTabs = useContentTabsStore();
   let isListening = false;
 
-  function apply({ projectId, moves, arrived = [] }: SessionMovesChange): void {
+  function apply({
+    projectId,
+    moves,
+    arrived = [],
+    updated = [],
+    ...change
+  }: SessionMovesChange): void {
     const before = projects.get(projectId) ?? {};
     projects.set(projectId, moves);
-    // It can be continued here again, maybe with what was added elsewhere.
-    const back = new Set([
-      ...arrived,
-      ...Object.keys(before).filter((sessionId) => !moves[sessionId]),
-    ]);
-    for (const sessionId of back) {
+    syncsConversations.value = change.syncsConversations;
+    if (change.kept) kept.value = change.kept;
+    const back = Object.keys(before).filter((sessionId) => !moves[sessionId]);
+    // With sync, one that is not listed any more may also be deleted.
+    for (const sessionId of change.syncsConversations
+      ? arrived
+      : new Set([...arrived, ...back]))
       contentTabs.arriveFromDevice(sessionId, projectId);
+    // Another device may have added to these.
+    const changed = new Set([...arrived, ...updated, ...back]);
+    for (const sessionId of changed) {
       void useSessionStore()
         .rejoin(projectId, sessionId)
         .catch(() => undefined);
@@ -79,18 +97,41 @@ export const useSessionMovesStore = defineStore("session-moves", () => {
     if (!api) return;
     listen();
     try {
-      apply({ projectId, moves: await api.list(projectId) });
+      apply({ projectId, ...(await api.list(projectId)) });
     } catch {
       // The main process still refuses to continue a conversation elsewhere.
     }
   }
 
+  /** A sub-session is where the conversation it belongs to is. */
   function stateOf(
     projectId: string,
     sessionId: string | undefined,
   ): SessionMoveState | undefined {
-    return sessionId ? projects.get(projectId)?.[sessionId] : undefined;
+    const moves = projects.get(projectId);
+    if (!moves || !sessionId) return undefined;
+    const parent =
+      useProjectStore().projectById(projectId)?.sessionParents?.[sessionId];
+    return moves[sessionId] ?? (parent ? moves[parent] : undefined);
   }
 
-  return { follow, listen, load, stateOf };
+  /** Listed among this device's conversations, though it goes on elsewhere. */
+  function isShownHere(sessionId: string): boolean {
+    if (!syncsConversations.value) return false;
+    for (const [projectId, moves] of projects) {
+      if (Object.keys(moves).length === 0) continue;
+      if (stateOf(projectId, sessionId)?.phase === "away") return true;
+    }
+    return false;
+  }
+
+  return {
+    follow,
+    isShownHere,
+    kept,
+    listen,
+    load,
+    stateOf,
+    syncsConversations,
+  };
 });

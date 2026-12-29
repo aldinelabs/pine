@@ -9,6 +9,7 @@ import type {
   DeviceConversations,
 } from "@/shared/deviceConversations";
 import { useContentTabsStore } from "@/stores/contentTabs";
+import { useSessionMovesStore } from "@/stores/sessionMoves";
 import DeviceSessionGroups from "../DeviceSessionGroups.vue";
 
 enableAutoUnmount(afterEach);
@@ -189,4 +190,31 @@ it("has nothing in a browser", async () => {
   Object.defineProperty(window, "pine", { configurable: true, value: {} });
   const wrapper = await show();
   expect(wrapper.find("[data-device-group]").exists()).toBe(false);
+});
+
+it("leaves out what is listed in a project here", async () => {
+  devices = [
+    device("Studio", { conversations: [conversation("1"), conversation("2")] }),
+    device("Laptop", { conversations: [conversation("3")] }),
+  ];
+  const away = { phase: "away", device: { id: "x", name: "X" } } as const;
+  Object.assign(window.pine, {
+    sessionMoves: {
+      list: () =>
+        Promise.resolve({
+          moves: { "1": away, "3": away },
+          syncsConversations: true,
+        }),
+      onChanged: () => () => undefined,
+    },
+  });
+  const wrapper = await show();
+  await useSessionMovesStore().load("p");
+  await flushPromises();
+  expect(wrapper.find('[data-device-group="Laptop"]').exists()).toBe(false);
+  expect(wrapper.find('[data-device-session="1"]').exists()).toBe(false);
+  expect(wrapper.find('[data-device-session="2"]').exists()).toBe(true);
+  useSessionMovesStore().syncsConversations = false;
+  await flushPromises();
+  expect(wrapper.find('[data-device-session="1"]').exists()).toBe(true);
 });

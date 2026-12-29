@@ -20,6 +20,8 @@ const SyncStateSchema = z.object({
         workspaceId: z.string(),
         /** Its files have not all arrived here yet. */
         isDownloading: z.boolean().optional(),
+        /** The project's icon when it last was the same here and there. */
+        icon: z.string().optional(),
       }),
     )
     .default({}),

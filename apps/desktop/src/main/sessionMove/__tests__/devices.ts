@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   TestSyncServer,
@@ -37,6 +37,8 @@ export class TestDevice {
   moves!: SessionMoves;
   openings!: DeviceOpenings;
   isOnline = true;
+  /** Set before `start`, or with `setSync`. */
+  syncs = false;
   isSynced = true;
   hasWorkspace = true;
   canSync = true;
@@ -54,6 +56,7 @@ export class TestDevice {
   readonly busy = new Set<string>();
   readonly tasks = new Set<string>();
   readonly released: string[] = [];
+  readonly deletedCopies: string[] = [];
   readonly changes: SessionMovesChange[] = [];
   onRelease?: () => void | Promise<void>;
   kind: "desktop" | "cloud" = "desktop";
@@ -108,6 +111,17 @@ export class TestDevice {
         for (const child of children) this.parents[child] = parent;
         return Promise.resolve();
       },
+      deleteCopy: async (_project, id) => {
+        const gone = [
+          id,
+          ...Object.keys(this.parents).filter((c) => this.parents[c] === id),
+        ];
+        for (const file of (
+          await findSessionFiles(this.dataPaths.sessionsRoot, new Set(gone))
+        ).values())
+          await rm(file);
+        this.deletedCopies.push(...gone);
+      },
       sessionsChanged: () => undefined,
       changed: (change) => void this.changes.push(change),
     };
@@ -116,6 +130,7 @@ export class TestDevice {
       this.ports(),
     );
     await this.moves.load();
+    this.moves.setConversationSync(this.syncs);
     this.openings = new DeviceOpenings({
       directory: path.join(this.root, "incoming-drafts"),
       attachmentsRoot: () => this.dataPaths.attachmentsRoot,
@@ -123,6 +138,11 @@ export class TestDevice {
       workspace: () => this.workspace(),
       isArriving: () => this.isArriving,
     });
+  }
+
+  setSync(isOn: boolean): void {
+    this.syncs = isOn;
+    this.moves.setConversationSync(isOn);
   }
 
   private workspace() {
@@ -163,6 +183,7 @@ export class TestDevice {
         this.network.invoke(id, channel, request),
       hasSync: () => this.canSyncAtAll,
       workspace: () => this.workspace(),
+      isOff: () => !this.hasWorkspace,
       syncNow: () =>
         this.canSync && !this.syncProblem
           ? Promise.resolve()
@@ -213,6 +234,34 @@ export class TestDevice {
     return file && readFile(file, "utf8");
   }
 
+  /** What Pine does when the person deletes a conversation here. */
+  async delete(id = ROOT): Promise<void> {
+    this.moves.assertDeletable(id);
+    for (const file of (
+      await findSessionFiles(this.dataPaths.sessionsRoot, new Set([id]))
+    ).values())
+      await rm(file);
+    await this.moves.deleted(PROJECT, id);
+  }
+
+  /** The person or the model says something more. */
+  async say(id: string, text: string): Promise<void> {
+    const file = (
+      await findSessionFiles(this.dataPaths.sessionsRoot, new Set([id]))
+    ).get(id)!;
+    const before = (await readFile(file, "utf8")).trimEnd();
+    await writeFile(
+      file,
+      `${before}\n${JSON.stringify({
+        type: "message",
+        id: `${this.id}-${before.length}`,
+        parentId: null,
+        timestamp: "2026-12-01T00:00:00.000Z",
+        message: { role: "user", content: [{ type: "text", text }] },
+      })}\n`,
+    );
+  }
+
   /** Whether the conversation could be continued here. */
   async canContinue(id = ROOT): Promise<boolean> {
     return !this.moves.isElsewhere(id) && (await this.read(id)) !== undefined;
@@ -226,11 +275,14 @@ export class TestDevice {
 export class TestNetwork {
   readonly server = new TestSyncServer();
   readonly devices = new Map<string, TestDevice>();
+  /** Whether conversations sync by themselves on devices added from now on. */
+  syncs = false;
   /** While set, devices do not reach each other, only the cloud. */
   isCut = false;
 
   async add(id: string, root: string): Promise<TestDevice> {
     const device = new TestDevice(id, root, this);
+    device.syncs = this.syncs;
     this.devices.set(id, device);
     await mkdir(device.folder, { recursive: true });
     await device.start();

@@ -194,6 +194,8 @@ export default {
       setUpTitle: "“{name}” 동기화",
       setUpDescription:
         "시작하기 전에 무엇이 업로드되는지 확인하세요. 파일은 이 기기에서 암호화된 다음 계정에 업로드됩니다.",
+      setUpSyncedDescription:
+        "시작하기 전에 무엇이 업로드되는지 확인하세요. 다른 기기에서도 볼 수 있도록 프로젝트의 대화도 업로드되며 클라우드 저장 공간을 사용합니다. 모든 내용은 먼저 이 기기에서 암호화됩니다.",
       upload: "업로드 대상",
       stays: "이 기기에만 유지",
       amount: "파일 {count}개 · {size}",
@@ -1531,6 +1533,10 @@ export default {
         "문제가 발생했습니다. 대화는 여기에 그대로 있으니 나중에 다시 시도하세요.",
       cancelled: "이동을 취소했습니다.",
     },
+    kept: {
+      title: "한 대화가 두 곳에서 이어졌습니다",
+      description: "{device}에만 있던 내용은 별도의 대화로 저장했습니다.",
+    },
     tasks: {
       title: "백그라운드 프로세스를 종료할까요?",
       description:
@@ -1572,6 +1578,33 @@ export default {
       cancel: "이동 취소",
       moveBack: "다시 가져오기",
       open: "열기",
+    },
+    /** While conversations sync between the devices by themselves. */
+    synced: {
+      away: "이 대화는 {device}에 있습니다",
+      awayDescription:
+        "새 내용은 자동으로 업데이트됩니다. ‘여기서 계속’을 선택하면 이 기기에서 이어갈 수 있습니다.",
+      running: "{device}에서 이 대화를 처리하는 중",
+      runningDescription: "멈추면 여기서 계속할 수 있습니다.",
+      interrupted: "{device}의 연결이 처리 도중 끊겼습니다",
+      interruptedDescription:
+        "마지막 부분이 여기에 없을 수 있습니다. 바로 계속하거나 그 기기가 돌아올 때까지 기다리세요.",
+      returning: "이 기기로 옮기는 중",
+      returningDescription: "최신 내용을 가져오는 중…",
+      continueHere: "여기서 계속",
+      open: "{device}에서 열기",
+      tasks:
+        "이 대화에서 백그라운드 프로세스가 아직 실행 중입니다. 함께 옮길 수 없어 종료됩니다.",
+      endTasks: "종료하고 계속",
+      failed: "여기서 계속할 수 없습니다",
+      problems: {
+        cancelled: "이 대화가 방금 이동되거나 삭제되었습니다.",
+        offline:
+          "클라우드에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.",
+        running: "{device}에서 처리 중입니다. 멈춘 뒤 다시 시도하세요.",
+        "not-synced":
+          "최신 파일이나 대화가 아직 클라우드에 없습니다. 잠시 후 다시 시도하세요.",
+      },
     },
   },
   projects: {
@@ -1821,6 +1854,9 @@ export default {
     statusUnread: "읽지 않음",
     showSubSessions: "하위 세션 펼치기({count})",
     hideSubSessions: "하위 세션 접기({count})",
+    onDevice: "{device}에 있음",
+    deleteEverywhere: "클라우드와 다른 기기에서도 삭제됩니다.",
+    deleteOnlyHere: "이 기기에서만 제거되고 {device}에는 남습니다.",
     deleteSubSessions: "하위 세션 {count}개도 함께 삭제됩니다.",
     noResults: "일치하는 세션이 없습니다",
     groupTitle: "세션 폴더",

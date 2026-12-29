@@ -183,6 +183,8 @@ export default {
       setUpTitle: "同步“{name}”",
       setUpDescription:
         "开始前先看看会上传什么。文件会先在这台设备上加密，再上传到你的账户。",
+      setUpSyncedDescription:
+        "开始前先看看会上传什么。项目里的对话也会上传，并占用云端空间，这样其他设备也能查看。所有内容都先在这台设备上加密，再上传到你的账户。",
       upload: "会上传",
       stays: "留在这台设备",
       amount: "{count} 个文件 · {size}",
@@ -1427,6 +1429,10 @@ export default {
       failed: "出了点问题。对话仍在这里，请稍后再试。",
       cancelled: "移动已取消。",
     },
+    kept: {
+      title: "有一段对话在两处都继续过",
+      description: "只在“{device}”上的内容已另存为一段新对话。",
+    },
     tasks: {
       title: "要结束后台进程吗？",
       description: "这段对话还有后台进程在运行。它们不能一起移动，会被结束。",
@@ -1462,6 +1468,29 @@ export default {
       cancel: "取消移动",
       moveBack: "移回本机",
       open: "打开",
+    },
+    /** While conversations sync between the devices by themselves. */
+    synced: {
+      away: "这段对话在 {device} 上",
+      awayDescription: "有新内容会自动更新。点“在这里继续”，就能在本机接着聊。",
+      running: "{device} 正在处理这段对话",
+      runningDescription: "停下来后，就可以在这里继续。",
+      interrupted: "{device} 处理到一半时断开了",
+      interruptedDescription:
+        "最后一部分可能不在这里。可以直接在这里继续，也可以等那台设备恢复。",
+      returning: "正在转到本机",
+      returningDescription: "正在取回最新的内容…",
+      continueHere: "在这里继续",
+      open: "在 {device} 上打开",
+      tasks: "这段对话还有后台进程在运行。它们不能一起转移，会被结束。",
+      endTasks: "结束并继续",
+      failed: "没能在这里继续",
+      problems: {
+        cancelled: "这段对话刚刚被移走或删除了。",
+        offline: "连不上云端，请检查网络后重试。",
+        running: "{device} 正在处理这段对话，等它停下来再试。",
+        "not-synced": "最新的文件或对话还没有全部传到云端，请稍后再试。",
+      },
     },
   },
   projects: {
@@ -1697,6 +1726,9 @@ export default {
     statusUnread: "未读",
     showSubSessions: "展开子会话（{count}）",
     hideSubSessions: "收起子会话（{count}）",
+    onDevice: "在 {device} 上",
+    deleteEverywhere: "云端和你其他设备上的也会一并删除。",
+    deleteOnlyHere: "只从这台设备移除，{device} 上的会保留。",
     deleteSubSessions: "它的 {count} 个子会话也会一并删除。",
     noResults: "没有匹配的会话",
     groupTitle: "会话文件夹",

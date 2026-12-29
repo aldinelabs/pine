@@ -86,3 +86,10 @@ export function projectIconComponent(
   if (isTemporaryWorkspace(project.id)) return AtSignIcon;
   return PROJECT_ICON_COMPONENTS[project.projectIcon ?? "inbox"] ?? InboxIcon;
 }
+
+/** The icon of a project that is only in the cloud; its name may be newer. */
+export function projectIconNamed(name: string | undefined): Component {
+  return name !== undefined && Object.hasOwn(PROJECT_ICON_COMPONENTS, name)
+    ? PROJECT_ICON_COMPONENTS[name as ProjectIcon]
+    : InboxIcon;
+}

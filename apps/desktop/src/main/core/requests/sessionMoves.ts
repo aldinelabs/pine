@@ -3,10 +3,10 @@ import {
   BRING_SESSION_CHANNEL,
   CANCEL_SESSION_MOVE_CHANNEL,
   CHECK_MOVES_CHANNEL,
+  CONTINUE_HERE_CHANNEL,
   HAS_WORKSPACE_CHANNEL,
   LIST_ENVIRONMENTS_CHANNEL,
   LIST_SESSION_MOVES_CHANNEL,
-  MOVE_SESSION_BACK_CHANNEL,
   MOVE_SESSION_CHANNEL,
   FIND_MOVED_SESSION_CHANNEL,
   LOCATE_WORKSPACE_CHANNEL,
@@ -66,9 +66,10 @@ export function registerSessionMoveRequests(core: PineCore): void {
       );
     return result;
   });
-  core.handle(LIST_SESSION_MOVES_CHANNEL, (_context, request) =>
-    moves.list(Project.parse(request).projectId),
-  );
+  core.handle(LIST_SESSION_MOVES_CHANNEL, async (_context, request) => ({
+    moves: await moves.list(Project.parse(request).projectId),
+    syncsConversations: moves.syncsConversations,
+  }));
   core.handle(MOVE_SESSION_CHANNEL, (context, request) => {
     const { onDevice, ...move } = Target.extend({
       deviceId: z.string().min(1),
@@ -82,8 +83,8 @@ export function registerSessionMoveRequests(core: PineCore): void {
   core.handle(CANCEL_SESSION_MOVE_CHANNEL, (_context, request) =>
     moves.cancel(Target.parse(request)),
   );
-  core.handle(MOVE_SESSION_BACK_CHANNEL, (_context, request) =>
-    moves.moveBack(Target.extend(EndsTasks).parse(request)),
+  core.handle(CONTINUE_HERE_CHANNEL, (_context, request) =>
+    moves.continueHere(Target.extend(EndsTasks).parse(request)),
   );
   core.handle(SYNC_FOR_MOVE_CHANNEL, (context, request) => {
     const { projectId, onDevice } = Project.extend(OnDevice).parse(request);

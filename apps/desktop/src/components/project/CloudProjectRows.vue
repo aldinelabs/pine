@@ -4,6 +4,7 @@ import { useI18n } from "vue-i18n";
 import { SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
 import { useCloudProjects } from "@/composables/useCloudProjects";
 import { useContentTabNavigation } from "@/composables/useContentTabNavigation";
+import { projectIconNamed } from "@/lib/projectIcons";
 
 /**
  * On the account's machine in the cloud, the account's projects that were not
@@ -28,8 +29,9 @@ async function start(workspaceId: string): Promise<void> {
       :title="t('sync.cloud.openTitle', { name: workspace.name })"
       @click="start(workspace.id)"
     >
-      <CloudDownloadIcon aria-hidden="true" />
+      <component :is="projectIconNamed(workspace.icon)" aria-hidden="true" />
       <span class="min-w-0 flex-1 truncate">{{ workspace.name }}</span>
+      <CloudDownloadIcon aria-hidden="true" />
     </SidebarMenuButton>
   </SidebarMenuItem>
 </template>

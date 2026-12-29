@@ -23,6 +23,7 @@ import type {
 } from "@/shared/deviceConversations";
 import { isTemporaryWorkspace } from "@/shared/projects";
 import { useDeviceConversationsStore } from "@/stores/deviceConversations";
+import { useSessionMovesStore } from "@/stores/sessionMoves";
 import { useSessionHistoryStore } from "@/stores/sessionHistory";
 import SessionStatusIndicator from "./SessionStatusIndicator.vue";
 import { SESSION_TREE_ROW_CLASS } from "./sessionTreeRow";
@@ -34,6 +35,7 @@ import { SESSION_TREE_ROW_CLASS } from "./sessionTreeRow";
 const { t } = useI18n();
 const store = useDeviceConversationsStore();
 const history = useSessionHistoryStore();
+const sessionMoves = useSessionMovesStore();
 const navigation = useContentTabNavigation();
 onMounted(() => store.connect());
 
@@ -75,6 +77,13 @@ function stateOf({ cloud }: DeviceConversations): string | undefined {
 
 const groups = computed(() =>
   store.devices
+    // Those of cloud projects are listed in their project.
+    .map((device) => ({
+      ...device,
+      conversations: device.conversations.filter(
+        ({ sessionId }) => !sessionMoves.isShownHere(sessionId),
+      ),
+    }))
     .filter(({ conversations }) => conversations.length > 0)
     .map((device) => {
       const families = rowsOf(device.conversations);

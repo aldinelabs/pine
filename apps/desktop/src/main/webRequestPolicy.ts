@@ -313,7 +313,7 @@ export function createWebChannels(
     [moves.LIST_SESSION_MOVES_CHANNEL, query("project")],
     [moves.MOVE_SESSION_CHANNEL, command("project")],
     [moves.CANCEL_SESSION_MOVE_CHANNEL, command("project")],
-    [moves.MOVE_SESSION_BACK_CHANNEL, command("project")],
+    [moves.CONTINUE_HERE_CHANNEL, command("project")],
     [moves.SYNC_FOR_MOVE_CHANNEL, query("project")],
     [moves.TAKE_OPENING_CHANNEL, command("none")],
     // What the account's other devices ask, over the same connection.

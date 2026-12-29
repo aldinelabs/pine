@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CloudDownloadIcon, FolderKanbanIcon, Trash2Icon } from "@lucide/vue";
+import { CloudDownloadIcon, Trash2Icon } from "@lucide/vue";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
@@ -27,6 +27,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSyncFormat } from "@/composables/useSyncFormat";
 import { useSyncRequest } from "@/composables/useSyncRequest";
+import { projectIconNamed } from "@/lib/projectIcons";
 import type { CloudWorkspaceView } from "@/shared/accountSyncApi";
 import type { ProjectFolderInput } from "@/shared/projects";
 import { useAccountSyncStore } from "@/stores/accountSync";
@@ -99,7 +100,9 @@ async function remove(): Promise<void> {
       size="sm"
       data-testid="cloud-workspace"
     >
-      <ItemMedia variant="icon"><FolderKanbanIcon /></ItemMedia>
+      <ItemMedia variant="icon">
+        <component :is="projectIconNamed(workspace.icon)" aria-hidden="true" />
+      </ItemMedia>
       <ItemContent class="min-w-48">
         <ItemTitle>{{ workspace.name }}</ItemTitle>
         <ItemDescription>

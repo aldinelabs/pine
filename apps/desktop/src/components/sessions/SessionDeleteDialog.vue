@@ -15,6 +15,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useContentTabNavigation } from "@/composables/useContentTabNavigation";
 import type { PineSessionSummary } from "@/shared/sessions";
+import { PINE_CLOUD_ID } from "@/shared/pineCloud";
+import { useAccountSyncStore } from "@/stores/accountSync";
+import { useSessionMovesStore } from "@/stores/sessionMoves";
 import { useSessionStore } from "@/stores/session";
 
 const props = withDefaults(
@@ -43,6 +46,27 @@ const sessionTitle = computed(
     (props.session?.preview && withoutRelayPrefix(props.session.preview)) ||
     t("sessions.newSession"),
 );
+
+const accountSync = useAccountSyncStore();
+const sessionMoves = useSessionMovesStore();
+/** What happens on the other devices, where they have it too. */
+const elsewhere = computed(() => {
+  const id = props.session?.id;
+  if (!id || props.assistant || !sessionMoves.syncsConversations)
+    return undefined;
+  const projectId = sessionStore.allRecentSessions.find(
+    (session) => session.id === id,
+  )?.projectId;
+  if (!projectId || !accountSync.projectStatus(projectId)) return undefined;
+  const move = sessionMoves.stateOf(projectId, id);
+  if (move?.phase !== "away") return t("sessions.deleteEverywhere");
+  return t("sessions.deleteOnlyHere", {
+    device:
+      move.device.id === PINE_CLOUD_ID
+        ? t("environments.cloud")
+        : move.device.name || t("environments.anotherDevice"),
+  });
+});
 
 async function deleteSession(): Promise<void> {
   const target = props.session;
@@ -84,6 +108,7 @@ async function deleteSession(): Promise<void> {
               t("sessions.deleteSubSessions", { count: subSessionIds.length })
             }}
           </template>
+          {{ elsewhere }}
         </AlertDialogDescription>
       </AlertDialogHeader>
       <AlertDialogFooter>

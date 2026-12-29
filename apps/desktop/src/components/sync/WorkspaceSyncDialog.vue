@@ -12,6 +12,7 @@ import {
 import type { CarriedSize } from "@/composables/useHeightGlide";
 import { useAccountSyncStore } from "@/stores/accountSync";
 import { useProjectStore } from "@/stores/project";
+import { useSessionMovesStore } from "@/stores/sessionMoves";
 import { SYNC_BODY_SIZE } from "./SyncDialogBody.vue";
 import WorkspaceSyncManage from "./WorkspaceSyncManage.vue";
 import WorkspaceSyncSetup from "./WorkspaceSyncSetup.vue";
@@ -20,6 +21,7 @@ import WorkspaceSyncSetup from "./WorkspaceSyncSetup.vue";
 const { t } = useI18n();
 const sync = useAccountSyncStore();
 const projectStore = useProjectStore();
+const sessionMoves = useSessionMovesStore();
 const projectId = computed(() => sync.openedProjectId);
 const status = computed(() => sync.projectStatus(projectId.value));
 const name = computed(
@@ -53,7 +55,11 @@ watch(
             {{
               status
                 ? t("sync.project.manageDescription")
-                : t("sync.project.setUpDescription")
+                : t(
+                    sessionMoves.syncsConversations
+                      ? "sync.project.setUpSyncedDescription"
+                      : "sync.project.setUpDescription",
+                  )
             }}
           </DialogDescription>
         </DialogHeader>

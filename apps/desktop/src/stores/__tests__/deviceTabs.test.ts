@@ -128,7 +128,11 @@ describe("a conversation that moves", () => {
     return tabs;
   }
   const report = (phase: "waiting" | "away") =>
-    announce({ projectId: "p", moves: { s: { phase, device: studio } } });
+    announce({
+      projectId: "p",
+      syncsConversations: false,
+      moves: { s: { phase, device: studio } },
+    });
 
   it("shows on the other device in the tab it had", async () => {
     const tabs = setUp();
@@ -172,7 +176,12 @@ describe("a conversation that moves", () => {
   it("comes back into the tab that showed it from there", () => {
     const tabs = setUp();
     const { id } = tabs.openOnDevice(studio, { sessionId: "s", label: "R" });
-    announce({ projectId: "p", moves: {}, arrived: ["s"] });
+    announce({
+      projectId: "p",
+      syncsConversations: false,
+      moves: {},
+      arrived: ["s"],
+    });
     expect(tabs.tabs.at(-1)).toEqual({
       id,
       kind: "session",
@@ -188,7 +197,12 @@ describe("a conversation that moves", () => {
     const here = tabs.openSession({ id: "s" } as never, "p");
     const there = tabs.openOnDevice(studio, { sessionId: "s" });
     tabs.setActiveTab(there.id);
-    announce({ projectId: "p", moves: {}, arrived: ["s"] });
+    announce({
+      projectId: "p",
+      syncsConversations: false,
+      moves: {},
+      arrived: ["s"],
+    });
     expect(tabs.tabs.map(({ id }) => id)).not.toContain(there.id);
     expect(tabs.fallbackActiveTabId).toBe(here.id);
   });

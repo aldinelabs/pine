@@ -30,8 +30,10 @@ const props = withDefaults(
     session: PineSessionSummary;
     /** Whether it is pinned; left out for a sub-session, which follows its parent. */
     pinned?: boolean;
+    /** Its name is given on the device it is on. */
+    canRename?: boolean;
   }>(),
-  { pinned: undefined },
+  { pinned: undefined, canRename: true },
 );
 
 const emit = defineEmits<{
@@ -105,7 +107,7 @@ onUnmounted(clearGroupSubmenuCloseTimer);
           <Pin v-else aria-hidden="true" />
           {{ t(props.pinned ? "sessions.unpinAction" : "sessions.pinAction") }}
         </ContextMenuItem>
-        <ContextMenuItem @select="emit('rename')">
+        <ContextMenuItem v-if="props.canRename" @select="emit('rename')">
           <Pencil aria-hidden="true" />
           {{ t("sessions.renameAction") }}
         </ContextMenuItem>

@@ -15,7 +15,7 @@ import {
   type FindMovedResult,
   type EnvironmentsResult,
   type MoveDevice,
-  type MoveSessionBackRequest,
+  type ContinueHereRequest,
   type MoveSessionRequest,
   type ProjectSessionMoves,
   type SessionMoveBlocker,
@@ -30,6 +30,7 @@ import { PINE_CLOUD_ID } from "../../shared/pineCloud";
 import type { ProjectDataPaths } from "../projects/projectRepository";
 // Not in the package's index: only the main process moves conversations.
 import {
+  isRunning,
   SessionMoveError,
   SessionMover,
 } from "../../../../../packages/workspace-sync/src/sessionMove";
@@ -45,8 +46,9 @@ import {
   type MoveRecords,
   type OutgoingMove,
 } from "./records";
+import { SessionIndex, type SessionFiles } from "./sessionIndex";
+import { SessionMirror, type MoveNews } from "./sessionMirror";
 import {
-  findSessionFiles,
   packSession,
   readPackage,
   unpackSession,
@@ -62,6 +64,13 @@ const TELL_DELAYS_MS = [0, 5_000, 30_000, 120_000];
 const RETRY_DELAYS_MS = [5_000, 15_000, 60_000, 300_000];
 /** Changes arrive as events; this only finds what an event missed. */
 const CHECK_INTERVAL_MS = 5 * 60_000;
+/** After this long without a word, another device may have gone on. */
+const LOOK_AGAIN_MS = 60_000;
+/** What a new turn waits for that look at most; it also works offline. */
+const LOOK_TIMEOUT_MS = 1_000;
+/** Lists change several times in a row. */
+const CHANGE_DELAY_MS = 1_000;
+const CLAIM_ATTEMPTS = 3;
 /** How long "moving back" shows while nothing arrives. */
 const RETURN_TIMEOUT_MS = 10 * 60_000;
 
@@ -79,6 +88,8 @@ export interface SessionMoveHost {
   release(projectId: string, sessionId: string): Promise<void>;
   /** Records the sub-sessions of a conversation that arrived. */
   link(projectId: string, parent: string, children: string[]): Promise<void>;
+  /** Deletes a conversation here because its device deleted it. */
+  deleteCopy(projectId: string, sessionId: string): Promise<void>;
   sessionsChanged(): void;
   /** Without the cloud features every conversation here goes on here. */
   isOn?(): boolean;
@@ -88,6 +99,15 @@ export interface SessionMoveHost {
 interface ProjectMoves {
   records: MoveRecords;
   file: MoveRecordFile;
+  mirror: SessionMirror;
+  index: SessionIndex;
+  /** Where the conversations were at the last look. */
+  places: ReadonlyMap<string, SessionPlace | undefined>;
+  lookedAt: number;
+  /** What keeps the conversations in the cloud right now. */
+  mirroring?: { abort: AbortController; done: Promise<void> };
+  /** How many things a person asked for wait for that, or go on instead. */
+  pausing: number;
   /** One check at a time; another one asked for meanwhile follows it. */
   checking?: Promise<void>;
   isStale: boolean;
@@ -109,9 +129,7 @@ class MoveFailure extends Error {
 /** Thrown at whatever would change a conversation that is not here. */
 export class SessionElsewhereError extends Error {
   constructor(device: string) {
-    super(
-      `This conversation continues on ${device}. Move it back to continue it here.`,
-    );
+    super(`This conversation continues on ${device}. Continue it here first.`);
   }
 }
 
@@ -119,11 +137,23 @@ export class SessionElsewhereError extends Error {
  * Moves conversations between this device and the others of the account. A
  * conversation goes on in one place at a time: from the moment it starts to
  * leave until the cloud says it is here, this device only shows it.
+ *
+ * With `setConversationSync` on, the conversations of cloud projects also go
+ * to every device by themselves, to be read there and continued without the
+ * device they were on. It is off unless something turns it on; then a
+ * conversation only leaves or comes back when a person moves it.
  */
 export class SessionMoves {
   private readonly projects = new Map<string, ProjectMoves>();
   private readonly active = new Map<string, ActiveMove>();
-  private readonly returning = new Map<string, ReturnType<typeof setTimeout>>();
+  /**
+   * Conversations somebody continues here, until that is settled; with a
+   * timer while another device was asked for one.
+   */
+  private readonly returning = new Map<
+    string,
+    ReturnType<typeof setTimeout> | undefined
+  >();
   /** Every conversation that is not to be continued here, with its device. */
   private readonly elsewhere = new Map<string, string>();
   private mover: {
@@ -136,6 +166,9 @@ export class SessionMoves {
   private stopListening: (() => void) | undefined;
   private isStopped = false;
   private receiving = 0;
+  private mirrored = 0;
+  private changeTimer: ReturnType<typeof setTimeout> | undefined;
+  private isSyncOn = false;
 
   constructor(
     private readonly host: SessionMoveHost,
@@ -147,6 +180,29 @@ export class SessionMoves {
     await Promise.all(
       (await this.host.projects()).map(({ id }) => this.open(id)),
     );
+  }
+
+  /** Whether conversations go to the other devices by themselves. */
+  get syncsConversations(): boolean {
+    return this.isSyncOn;
+  }
+
+  /**
+   * The one switch for that; it may change at any time. What is here when it
+   * goes off stays: this device's own conversations go on as before, and
+   * those of other devices can still be read and moved here.
+   */
+  setConversationSync(isOn: boolean): void {
+    if (this.isSyncOn === isOn) return;
+    this.isSyncOn = isOn;
+    if (!isOn) {
+      clearTimeout(this.changeTimer);
+      for (const { mirroring } of this.projects.values())
+        mirroring?.abort.abort();
+    }
+    for (const [projectId, state] of this.projects)
+      this.announce(projectId, state);
+    if (isOn && this.interval) void this.checkWorkspace();
   }
 
   start(): void {
@@ -168,8 +224,12 @@ export class SessionMoves {
     this.stopListening?.();
     clearInterval(this.interval);
     for (const { abort } of this.active.values()) abort.abort();
-    for (const { retry } of this.projects.values()) clearTimeout(retry);
+    clearTimeout(this.changeTimer);
     for (const timer of this.returning.values()) clearTimeout(timer);
+    for (const { retry, mirroring } of this.projects.values()) {
+      clearTimeout(retry);
+      mirroring?.abort.abort();
+    }
   }
 
   /** The cloud features came or went, so conversations are elsewhere or not. */
@@ -425,6 +485,9 @@ export class SessionMoves {
     const active: ActiveMove = { abort: new AbortController() };
     const { signal } = active.abort;
     this.active.set(sessionId, active);
+    // What the cloud has of it changes from here on, however this ends.
+    delete state.records.synced[sessionId];
+    const paused = this.pauseMirror(state);
     const record: OutgoingMove = { phase: "uploading", device, sessions };
     const directory = this.directory(projectId, `out-${sessionId}`);
     const drop = async () => {
@@ -434,16 +497,10 @@ export class SessionMoves {
     try {
       state.records.outgoing[sessionId] = record;
       await this.save(projectId, state);
+      await paused;
       for (const id of sessions) await host.release(projectId, id);
       // Its last answer may have changed files after the previous round.
-      await ports.syncNow(projectId).catch((error: unknown) => {
-        throw new MoveFailure(
-          error instanceof FilesNotSyncedError &&
-            error.problem === "key-untrusted"
-            ? "key-untrusted"
-            : "not-synced",
-        );
-      });
+      await this.syncFiles(projectId);
       signal.throwIfAborted();
       const mover = await this.moverOf(projectId, workspace.id);
       if (!mover) throw new MoveFailure("offline");
@@ -452,6 +509,9 @@ export class SessionMoves {
         await this.placeOf(projectId, workspace),
         sessions,
         directory,
+        // Only uploading again and again gains from it, and a Pine that never
+        // did that cannot read it.
+        { inParts: this.isSyncOn },
       );
       await mover.handOver(sessionId, directory, deviceId, {
         signal,
@@ -484,6 +544,7 @@ export class SessionMoves {
       throw this.failureOf(error, signal);
     } finally {
       this.active.delete(sessionId);
+      this.resumeMirror(projectId, state);
       this.announce(projectId, state);
       await rm(directory, { recursive: true, force: true }).catch(
         () => undefined,
@@ -558,12 +619,17 @@ export class SessionMoves {
     });
   }
 
-  /** Asks the device that has a conversation to move it here. */
-  moveBack({
+  /** Goes on here with a conversation another device has. */
+  continueHere(request: ContinueHereRequest): Promise<SessionMoveResult> {
+    return this.isSyncOn ? this.claimHere(request) : this.moveBack(request);
+  }
+
+  /** Asks the device that has it to send it here. */
+  private moveBack({
     projectId,
     sessionId: asked,
     endsTasks,
-  }: MoveSessionBackRequest): Promise<SessionMoveResult> {
+  }: ContinueHereRequest): Promise<SessionMoveResult> {
     return this.answer(async () => {
       const { ports } = this;
       const state = await this.open(projectId);
@@ -617,6 +683,130 @@ export class SessionMoves {
       this.returning.set(sessionId, timer);
     }
     this.announce(projectId, state);
+  }
+
+  /**
+   * The cloud has all of it, so the device that has it need not be there; it
+   * hears of it and only shows the conversation from then on.
+   */
+  private claimHere({
+    projectId,
+    sessionId: asked,
+    endsTasks = false,
+  }: ContinueHereRequest): Promise<SessionMoveResult> {
+    return this.answer(async () => {
+      const { ports } = this;
+      const state = await this.open(projectId);
+      const sessionId = this.movedOf(state, asked);
+      const workspace = await ports?.workspace(projectId);
+      if (!ports || this.returning.has(sessionId))
+        throw new MoveFailure("failed");
+      if (state.records.outgoing[sessionId]?.phase !== "away")
+        throw new MoveFailure("failed");
+      if (!workspace) throw new MoveFailure("no-sync");
+      if (workspace.isKeyUntrusted) throw new MoveFailure("key-untrusted");
+      this.returning.set(sessionId, undefined);
+      this.receiving += 1;
+      this.announce(projectId, state);
+      const abort = new AbortController();
+      try {
+        await this.pauseMirror(state);
+        // The files it worked on have to be here before it goes on.
+        await this.syncFiles(projectId);
+        await this.claim(
+          projectId,
+          state,
+          workspace,
+          sessionId,
+          endsTasks,
+          abort.signal,
+        );
+      } catch (error) {
+        throw this.failureOf(error);
+      } finally {
+        this.returning.delete(sessionId);
+        this.receiving -= 1;
+        this.resumeMirror(projectId, state);
+        this.announce(projectId, state);
+      }
+    });
+  }
+
+  private async claim(
+    projectId: string,
+    state: ProjectMoves,
+    workspace: MoveWorkspace,
+    sessionId: string,
+    endsTasks: boolean,
+    signal: AbortSignal,
+  ): Promise<void> {
+    const { records } = state;
+    for (let attempt = 1; ; attempt += 1) {
+      const mover = await this.moverOf(projectId, workspace.id);
+      const deviceId = (await this.ports!.cloud(projectId))?.deviceId;
+      if (!mover || deviceId === undefined) throw new MoveFailure("offline");
+      const place = await mover.place(sessionId);
+      state.places = new Map(state.places).set(sessionId, place);
+      // Deleted meanwhile, or already on its way to another device.
+      if (!place) throw new MoveFailure("cancelled");
+      const isMine = place.state === "here" && place.deviceId === deviceId;
+      if (!isMine) {
+        if (place.state === "moving") throw new MoveFailure("cancelled");
+        if (isRunning(place)) throw new MoveFailure("running");
+        if (place.tasks && !endsTasks)
+          throw new MoveFailure("background-tasks");
+      }
+      // Its device has yet to upload it.
+      if (place.content === undefined) throw new MoveFailure("not-synced");
+      if (records.synced[sessionId]?.content !== place.content) {
+        await state.mirror.download(
+          { records, workspace, mover, deviceId, signal },
+          sessionId,
+        );
+        if (records.synced[sessionId]?.content !== place.content) {
+          if (attempt >= CLAIM_ATTEMPTS) throw new MoveFailure("failed");
+          continue;
+        }
+      }
+      try {
+        const now = await mover.claim(sessionId, { content: place.content });
+        state.places = new Map(state.places).set(sessionId, now);
+      } catch (error) {
+        if (!(error instanceof SessionMoveError)) throw error;
+        if (error.reason === "running") throw new MoveFailure("running");
+        // Written to, or taken, since the look above.
+        if (error.reason !== "withdrawn" || attempt >= CLAIM_ATTEMPTS)
+          throw error;
+        continue;
+      }
+      const sessions = records.outgoing[sessionId]?.sessions ?? [sessionId];
+      delete records.outgoing[sessionId];
+      await this.save(projectId, state, { arrived: sessions });
+      return;
+    }
+  }
+
+  private async syncFiles(projectId: string): Promise<void> {
+    await this.ports!.syncNow(projectId).catch((error: unknown) => {
+      throw new MoveFailure(
+        error instanceof FilesNotSyncedError &&
+          error.problem === "key-untrusted"
+          ? "key-untrusted"
+          : "not-synced",
+      );
+    });
+  }
+
+  /** What a person asks for goes before uploads that nobody waits for. */
+  private async pauseMirror(state: ProjectMoves): Promise<void> {
+    state.pausing += 1;
+    state.mirroring?.abort.abort();
+    await state.mirroring?.done;
+  }
+
+  private resumeMirror(projectId: string, state: ProjectMoves): void {
+    state.pausing -= 1;
+    if (state.pausing === 0 && this.isSyncOn) void this.check(projectId);
   }
 
   /** Where a conversation that moved away can be shown. */
@@ -826,7 +1016,100 @@ export class SessionMoves {
 
   /** Whether a conversation is being sent or received right now. */
   get isBusy(): boolean {
-    return this.active.size > 0 || this.receiving > 0;
+    return this.active.size > 0 || this.receiving > 0 || this.mirrored > 0;
+  }
+
+  /** Brings every conversation up to date in the cloud, before a stop. */
+  async settleAll(): Promise<void> {
+    if (!this.isSyncOn) return;
+    await Promise.all(
+      (await this.host.projects()).map(({ id }) => this.check(id)),
+    );
+  }
+
+  /**
+   * A conversation is about to be worked on. Somebody may have gone on with
+   * it elsewhere while this device was away, so the cloud is asked first,
+   * unless it was just now or does not answer at once.
+   */
+  async beforeWork(projectId: string, sessionId: string): Promise<void> {
+    if (!this.isSyncOn) return;
+    const state = await this.open(projectId);
+    if (
+      Date.now() - state.lookedAt < LOOK_AGAIN_MS ||
+      !(await this.ports?.workspace(projectId))
+    )
+      return;
+    state.lookedAt = Date.now();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([
+      this.look(projectId, state, sessionId).catch(() => undefined),
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, LOOK_TIMEOUT_MS);
+      }),
+    ]);
+    clearTimeout(timer);
+  }
+
+  private async look(
+    projectId: string,
+    state: ProjectMoves,
+    asked: string,
+  ): Promise<void> {
+    const project = await this.host.project(projectId);
+    const sessionId = this.rootOf(project, asked);
+    const workspace = await this.ports?.workspace(projectId);
+    const mover = workspace && (await this.moverOf(projectId, workspace.id));
+    if (!mover || !state.records.synced[sessionId]) return;
+    const place = await mover.place(sessionId);
+    if (place) await this.settle(projectId, state, sessionId, place);
+  }
+
+  /** Other devices wait with a conversation while this one works on it. */
+  async workStarted(projectId: string, sessionId: string): Promise<void> {
+    if (!this.isSyncOn) return;
+    try {
+      const state = await this.open(projectId);
+      const root = this.rootOf(await this.host.project(projectId), sessionId);
+      const workspace = await this.ports?.workspace(projectId);
+      // Nobody has seen one that was never uploaded.
+      if (!workspace || !state.records.synced[root]) return;
+      const mover = await this.moverOf(projectId, workspace.id);
+      if (!mover) return;
+      await this.pauseMirror(state);
+      try {
+        if (this.host.isBusy(sessionId)) await mover.setRunning(root, true);
+      } finally {
+        this.resumeMirror(projectId, state);
+      }
+    } catch (error) {
+      // The next look says so again, or finds that it is not here any more.
+      if (!(error instanceof SyncError) && !(error instanceof SessionMoveError))
+        console.error("Marking a running conversation failed.", error);
+    }
+  }
+
+  /** The other devices see what it did, and may go on with it from here. */
+  workStopped(projectId: string): void {
+    if (this.isSyncOn) void this.check(projectId);
+  }
+
+  /** Conversations of this device changed; the cloud gets them soon. */
+  sessionsChanged(): void {
+    if (this.isStopped || !this.ports || !this.isSyncOn) return;
+    clearTimeout(this.changeTimer);
+    this.changeTimer = setTimeout(
+      () => void this.checkWorkspace(),
+      CHANGE_DELAY_MS,
+    );
+    this.changeTimer.unref?.();
+  }
+
+  private rootOf(project: PineProject, sessionId: string): string {
+    const parent = project.sessionParents?.[sessionId];
+    return parent && !project.sessionParentProjects?.[sessionId]
+      ? parent
+      : sessionId;
   }
 
   /** A conversation cannot be deleted while it is on its way. */
@@ -844,8 +1127,10 @@ export class SessionMoves {
   /** Deleted here. Where it is another device's, only the copy here is gone. */
   async deleted(projectId: string, sessionId: string): Promise<void> {
     const state = await this.open(projectId);
+    delete state.records.synced[sessionId];
     if (state.records.outgoing[sessionId]) {
       delete state.records.outgoing[sessionId];
+      state.records.dismissed.push(sessionId);
       await this.save(projectId, state);
       return;
     }
@@ -935,6 +1220,8 @@ export class SessionMoves {
         );
 
     const workspace = await this.ports?.workspace(projectId);
+    if (!workspace && this.ports?.isOff?.(projectId))
+      await this.letGo(projectId, state);
     const mover = workspace && (await this.moverOf(projectId, workspace.id));
     if (!workspace || !mover) {
       if (failure) throw failure as Error;
@@ -950,11 +1237,25 @@ export class SessionMoves {
     }
 
     const places = await mover.places();
+    const shown = JSON.stringify(this.statesOf(state));
+    state.places = places;
+    state.lookedAt = Date.now();
+    const files = await this.filesOf(projectId, state);
     for (const [sessionId, { phase }] of Object.entries(records.outgoing)) {
       if (this.active.has(sessionId)) continue;
       const place = places.get(sessionId);
       // A place that cannot be read may be anyone's.
       if (!place && places.has(sessionId)) continue;
+      // It was there before, so its device deleted it.
+      if (
+        this.isSyncOn &&
+        !place &&
+        phase === "away" &&
+        records.synced[sessionId]?.workspaceId === workspace.id
+      ) {
+        await state.mirror.removeCopy(records, sessionId);
+        continue;
+      }
       const isMine =
         !place || (place.state === "here" && place.deviceId === deviceId);
       await this.settle(
@@ -982,11 +1283,116 @@ export class SessionMoves {
         !records.outgoing[sessionId] &&
         !(place.state === "here" && place.deviceId === deviceId) &&
         !(place.state === "moving" && place.from === deviceId) &&
-        (await this.hasSession(projectId, sessionId))
+        files.has(sessionId)
       )
         await this.settle(projectId, state, sessionId, place);
     }
+    if (JSON.stringify(this.statesOf(state)) !== shown)
+      this.announce(projectId, state);
+    await this.mirror(projectId, state, workspace, mover, deviceId);
     if (failure) throw failure as Error;
+  }
+
+  private async mirror(
+    projectId: string,
+    state: ProjectMoves,
+    workspace: MoveWorkspace,
+    mover: SessionMover,
+    deviceId: string,
+  ): Promise<void> {
+    if (!this.isSyncOn || state.pausing > 0 || this.isStopped) return;
+    const abort = new AbortController();
+    this.mirrored += 1;
+    const work = state.mirror.run({
+      records: state.records,
+      workspace,
+      mover,
+      deviceId,
+      places: state.places,
+      signal: abort.signal,
+      shouldStop: () =>
+        state.isStale || state.pausing > 0 || this.isStopped || !this.isSyncOn,
+    });
+    state.mirroring = {
+      abort,
+      done: work.then(
+        () => undefined,
+        () => undefined,
+      ),
+    };
+    try {
+      await work;
+    } finally {
+      state.mirroring = undefined;
+      this.mirrored -= 1;
+    }
+  }
+
+  /** The project is no cloud project any more: what is here is its own. */
+  private async letGo(projectId: string, state: ProjectMoves): Promise<void> {
+    const { records } = state;
+    const gone = Object.keys(records.outgoing).filter(
+      (id) => records.outgoing[id].phase === "away" && records.synced[id],
+    );
+    if (
+      gone.length === 0 &&
+      records.dismissed.length === 0 &&
+      Object.keys(records.synced).length === 0
+    )
+      return;
+    for (const id of gone) delete records.outgoing[id];
+    records.synced = {};
+    records.dismissed = [];
+    state.places = new Map();
+    await this.save(projectId, state);
+  }
+
+  private filesOf(
+    projectId: string,
+    state: ProjectMoves,
+  ): Promise<SessionFiles> {
+    return state.index.look(this.host.dataPaths(projectId));
+  }
+
+  private mirrorOf(
+    projectId: string,
+    state: () => ProjectMoves,
+  ): SessionMirror {
+    const { host } = this;
+    return new SessionMirror({
+      device: host.device.name,
+      project: () => host.project(projectId),
+      familyOf: (project, id) => this.familyOf(project, id),
+      files: () => this.filesOf(projectId, state()),
+      isInOtherProject: async (id) => {
+        for (const other of await host.projects()) {
+          if (other.id === projectId) continue;
+          const files = await this.filesOf(other.id, await this.open(other.id));
+          if (files.has(id)) return true;
+        }
+        return false;
+      },
+      place: (workspace) => this.placeOf(projectId, workspace),
+      directory: (name) => this.directory(projectId, name),
+      isBusy: (id) => host.isBusy(id),
+      hasRunningTasks: (id) => host.hasRunningTasks(id),
+      isAssistant: (id) => host.isAssistant(projectId, id),
+      isMoving: (id) => {
+        const phase = state().records.outgoing[id]?.phase;
+        return (
+          this.active.has(id) ||
+          this.returning.has(id) ||
+          (phase !== undefined && phase !== "away")
+        );
+      },
+      release: (id) => host.release(projectId, id),
+      link: (parent, children) => host.link(projectId, parent, children),
+      settle: (id, place) => this.settle(projectId, state(), id, place),
+      save: (change) => this.save(projectId, state(), change),
+      sessionsChanged: () => host.sessionsChanged(),
+      syncFiles: () => this.ports!.syncNow(projectId),
+      deleteCopy: (id) => host.deleteCopy(projectId, id),
+    });
   }
 
   /** Makes the record say what the cloud says. */
@@ -1016,17 +1422,22 @@ export class SessionMoves {
       record.phase === (isLeaving ? "moving" : "away")
     )
       return;
-    const devices = await this.ports?.devices().catch(() => undefined);
     const project = await this.host.project(projectId);
+    const family = record?.sessions ?? this.familyOf(project, sessionId);
+    // It went on elsewhere while this device was away. What it does now is
+    // finished first, and kept.
+    if (!record && family.some((session) => this.host.isBusy(session))) return;
+    const devices = await this.ports?.devices().catch(() => undefined);
     records.outgoing[sessionId] = {
       phase: isLeaving ? "moving" : "away",
       device: {
         id,
         name:
           devices?.find((device) => device.id === id)?.name ??
+          (place?.state === "here" ? place.name : undefined) ??
           (record?.device.id === id ? record.device.name : ""),
       },
-      sessions: record?.sessions ?? this.familyOf(project, sessionId),
+      sessions: family,
     };
     await this.save(projectId, state);
     if (!record)
@@ -1106,18 +1517,38 @@ export class SessionMoves {
   ): Promise<void> {
     const { records } = state;
     const directory = this.directory(projectId, `in-${sessionId}`);
-    const ids = await unpackSession(
-      await this.placeOf(projectId, await this.ports?.workspace(projectId)),
-      directory,
-      records.incoming[sessionId].since,
-    );
+    const workspace = await this.ports?.workspace(projectId);
+    const { since } = records.incoming[sessionId];
+    const target = await this.placeOf(projectId, workspace);
+    const family = this.familyOf(await this.host.project(projectId), sessionId);
+    const files = await this.filesOf(projectId, state);
+    const synced = records.synced[sessionId];
+    // Another device went on with it before the cloud had all of it.
+    const kept =
+      synced &&
+      files.has(sessionId) &&
+      synced.signature !== files.signature(family)
+        ? await state.mirror.keepExtra(target, family, directory)
+        : [];
+    const ids = await unpackSession(target, directory, since);
     if (ids.length > 1)
       await this.host.link(projectId, sessionId, ids.slice(1));
+    if (workspace)
+      records.synced[sessionId] = {
+        content: since,
+        signature: (await this.filesOf(projectId, state)).signature(ids),
+        workspaceId: workspace.id,
+      };
     delete records.incoming[sessionId];
     delete records.outgoing[sessionId];
     clearTimeout(this.returning.get(sessionId));
     this.returning.delete(sessionId);
-    await this.save(projectId, state, ids);
+    await this.save(projectId, state, {
+      arrived: ids,
+      ...(kept.length > 0
+        ? { kept: { sessionId: kept[0], device: this.host.device.name } }
+        : {}),
+    });
     this.host.sessionsChanged();
     await rm(directory, { recursive: true, force: true }).catch(
       () => undefined,
@@ -1142,17 +1573,6 @@ export class SessionMoves {
     };
   }
 
-  private async hasSession(
-    projectId: string,
-    sessionId: string,
-  ): Promise<boolean> {
-    const files = await findSessionFiles(
-      this.host.dataPaths(projectId).sessionsRoot,
-      new Set([sessionId]),
-    );
-    return files.has(sessionId);
-  }
-
   private async moverOf(
     projectId: string,
     workspaceId: string,
@@ -1171,6 +1591,7 @@ export class SessionMoves {
     const mover = new SessionMover({
       workspaceId,
       deviceId,
+      deviceName: this.host.device.name,
       service,
       cipher,
       statePath: this.directory(projectId, "places.json"),
@@ -1206,6 +1627,11 @@ export class SessionMoves {
             console.error("The records of moved conversations failed.", error);
             return emptyRecords();
           }),
+          mirror: this.mirrorOf(projectId, () => state),
+          index: new SessionIndex(),
+          places: new Map(),
+          lookedAt: 0,
+          pausing: 0,
           isStale: false,
           failures: 0,
         };
@@ -1230,38 +1656,49 @@ export class SessionMoves {
   private async save(
     projectId: string,
     state: ProjectMoves,
-    arrived?: string[],
+    change?: MoveNews,
   ): Promise<void> {
     this.refreshElsewhere();
     await state.file.write(state.records);
-    this.announce(projectId, state, arrived);
+    this.announce(projectId, state, change);
   }
 
   private announce(
     projectId: string,
     state: ProjectMoves,
-    arrived?: string[],
+    change?: MoveNews,
   ): void {
     if (this.isStopped) return;
     this.host.changed({
       projectId,
       moves: this.statesOf(state),
-      ...(arrived ? { arrived } : {}),
+      syncsConversations: this.isSyncOn,
+      ...change,
     });
   }
 
-  private statesOf({ records }: ProjectMoves): ProjectSessionMoves {
+  private statesOf({ records, places }: ProjectMoves): ProjectSessionMoves {
     const moves: ProjectSessionMoves = {};
     if (!this.isOn) return moves;
     for (const [id, record] of Object.entries(records.outgoing)) {
       const device: MoveDevice = record.device;
       const percent = this.active.get(id)?.percent;
+      const place = places.get(id);
       const state: SessionMoveState =
         record.phase === "away"
           ? {
               phase: "away",
               device,
               ...(this.returning.has(id) ? { isReturning: true as const } : {}),
+              ...(this.isSyncOn &&
+              place?.state === "here" &&
+              place.running !== undefined
+                ? {
+                    activity: isRunning(place)
+                      ? ("running" as const)
+                      : ("interrupted" as const),
+                  }
+                : {}),
             }
           : record.phase === "uploading"
             ? {

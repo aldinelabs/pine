@@ -194,6 +194,8 @@ export default {
       setUpTitle: 'Sync "{name}"',
       setUpDescription:
         "See what will be uploaded before you start. Files are encrypted on this device, then uploaded to your account.",
+      setUpSyncedDescription:
+        "See what will be uploaded before you start. The project’s conversations are uploaded too and use cloud storage, so your other devices can show them. Everything is encrypted on this device first.",
       upload: "To upload",
       stays: "Stays on this device",
       amount: "Files: {count} · {size}",
@@ -1537,6 +1539,11 @@ export default {
         "Something went wrong. The conversation is still here; try again later.",
       cancelled: "The move was canceled.",
     },
+    kept: {
+      title: "A conversation went on in two places",
+      description:
+        "What was only on {device} is now a conversation of its own.",
+    },
     tasks: {
       title: "End background processes?",
       description:
@@ -1577,6 +1584,33 @@ export default {
       cancel: "Cancel move",
       moveBack: "Move back",
       open: "Open",
+    },
+    /** While conversations sync between the devices by themselves. */
+    synced: {
+      away: "This conversation is on {device}",
+      awayDescription:
+        "It updates here by itself. Choose “Continue here” to go on with it on this device.",
+      running: "{device} is working on this conversation",
+      runningDescription: "You can continue it here once it stops.",
+      interrupted: "{device} went away while it was working",
+      interruptedDescription:
+        "The last part may be missing here. You can continue anyway, or wait until that device is back.",
+      returning: "Moving to this device",
+      returningDescription: "Getting the latest messages…",
+      continueHere: "Continue here",
+      open: "Open on {device}",
+      tasks:
+        "This conversation still has background processes running. They stay on the device they run on and will end.",
+      endTasks: "End and continue",
+      failed: "Couldn’t continue it here",
+      problems: {
+        cancelled: "The conversation was just moved or deleted.",
+        offline:
+          "The cloud can’t be reached. Check your connection and try again.",
+        running: "{device} is working on it. Try again once it stops.",
+        "not-synced":
+          "The latest files or messages aren’t in the cloud yet. Try again in a moment.",
+      },
     },
   },
   projects: {
@@ -1832,6 +1866,11 @@ export default {
     statusUnread: "Unread",
     showSubSessions: "Show sub-sessions ({count})",
     hideSubSessions: "Hide sub-sessions ({count})",
+    onDevice: "On {device}",
+    deleteEverywhere:
+      "It will be deleted in the cloud and on your other devices too.",
+    deleteOnlyHere:
+      "It is only removed from this device and stays on {device}.",
     deleteSubSessions: "Sub-sessions deleted with it: {count}.",
     noResults: "No matching sessions",
     groupTitle: "Session folders",

@@ -3,6 +3,9 @@ import { createPinia, setActivePinia } from "pinia";
 import { describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
 import type { ProjectSessionSearchResult } from "@/shared/sessions";
+import type { SessionMovesChange } from "@/shared/sessionMoves";
+import { useDeviceConversationsStore } from "@/stores/deviceConversations";
+import { useSessionMovesStore } from "@/stores/sessionMoves";
 import { useSessionStore } from "@/stores/session";
 import { useSessionUnreadStore } from "@/stores/sessionUnread";
 import SessionHistoryItem from "../SessionHistoryItem.vue";
@@ -35,6 +38,64 @@ function mountItem(
 }
 
 describe("SessionHistoryItem", () => {
+  it("shows the device a conversation is on, and what it does there", async () => {
+    const wrapper = mountItem();
+    expect(wrapper.find('[data-slot="session-device"]').exists()).toBe(false);
+    let announce!: (change: SessionMovesChange) => void;
+    const moves = {
+      phase: "away",
+      device: { id: "b", name: "Studio" },
+      activity: "running",
+    } as const;
+    Object.defineProperty(window, "pine", {
+      configurable: true,
+      value: {
+        sessionMoves: {
+          list: () =>
+            Promise.resolve({
+              moves: { "session-1": moves },
+              syncsConversations: true,
+            }),
+          onChanged: (listener: typeof announce) => (announce = listener),
+        },
+      },
+    });
+    await useSessionMovesStore().load("p1");
+    const title = () => wrapper.get('[data-slot="session-title"]');
+    expect(
+      wrapper.get('[data-slot="session-device"]').attributes("aria-label"),
+    ).toBe("On Studio");
+    expect(title().classes()).toContain("shimmer");
+    announce({
+      projectId: "p1",
+      moves: { "session-1": { phase: "away", device: moves.device } },
+      syncsConversations: true,
+    });
+    await wrapper.vm.$nextTick();
+    expect(title().classes()).not.toContain("shimmer");
+    // Its device knows more than the cloud, while it can be reached.
+    useDeviceConversationsStore().devices = [
+      {
+        deviceId: "b",
+        connection: { state: "connected" },
+        conversations: [{ sessionId: "session-1", status: "approval" }],
+      } as never,
+    ];
+    await wrapper.vm.$nextTick();
+    expect(
+      wrapper.get('[data-slot="session-status"]').attributes("data-status"),
+    ).toBe("approval");
+    // One that was only moved there looks like any other here.
+    announce({
+      projectId: "p1",
+      moves: { "session-1": moves },
+      syncsConversations: false,
+    });
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('[data-slot="session-device"]').exists()).toBe(false);
+    expect(title().classes()).not.toContain("shimmer");
+  });
+
   it("shimmers the title while the session is running", async () => {
     const wrapper = mountItem();
     const title = () => wrapper.get('[data-slot="session-title"]');

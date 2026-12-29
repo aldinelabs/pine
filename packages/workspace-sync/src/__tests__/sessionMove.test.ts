@@ -10,7 +10,11 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { CHUNK_BYTES, SyncError } from "@pine/account-sync";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { SessionMoveError, SessionMover } from "../sessionMove";
+import {
+  RUNNING_LASTS_MS,
+  SessionMoveError,
+  SessionMover,
+} from "../sessionMove";
 import { createTestCipher, TestSyncServer } from "./memorySync";
 
 const WORKSPACE = "workspace";
@@ -461,5 +465,129 @@ describe("removing", () => {
     expect(await a.place(SESSION)).toMatchObject({ deviceId: "b" });
     await b.remove(SESSION);
     expect(await a.place(SESSION)).toBeUndefined();
+  });
+});
+
+describe("reading along", () => {
+  const files = { one: "1", two: "2" };
+
+  it("lets the other devices read each version", async () => {
+    const a = mover("a");
+    const b = mover("b");
+    const first = await a.publish(SESSION, await fill(files), {
+      hasTasks: true,
+    });
+    expect(first).toMatchObject({ state: "here", deviceId: "a", tasks: true });
+    const target = path.join(root, "view");
+    expect(await b.read(SESSION, target)).toEqual({
+      content: first.content,
+      place: first,
+    });
+    expect(await read(target)).toEqual(files);
+    const second = await a.publish(
+      SESSION,
+      await fill({ one: "1", three: "3" }),
+    );
+    expect(second.content).toBeGreaterThan(first.content);
+    expect(second).not.toHaveProperty("tasks");
+    await b.read(SESSION, target);
+    expect(await read(target)).toEqual({ one: "1", three: "3" });
+    expect(await reason(b.publish(SESSION, target))).toBe("not-here");
+  });
+
+  it("commits nothing when nothing changed", async () => {
+    const a = mover("a");
+    const first = await a.publish(SESSION, await fill(files));
+    const head = server.head(WORKSPACE);
+    expect(await mover("a").publish(SESSION, await fill(files))).toEqual(first);
+    expect(server.head(WORKSPACE)).toBe(head);
+  });
+
+  it("changes the version in one step", async () => {
+    const a = mover("a");
+    await a.publish(SESSION, await fill(files));
+    const head = server.head(WORKSPACE);
+    await a.publish(SESSION, await fill({ one: "new", three: "3" }));
+    expect(server.head(WORKSPACE)).toBe(head + 1);
+  });
+
+  it("has no version of what never was in the cloud", async () => {
+    expect(await mover("b").read(SESSION, root)).toBeUndefined();
+    expect(await mover("a").setRunning(SESSION, true)).toBeUndefined();
+  });
+});
+
+describe("going on elsewhere", () => {
+  async function shared() {
+    const a = mover("a");
+    const b = mover("b");
+    await a.publish(SESSION, await fill({ one: "1" }));
+    const version = (await b.read(SESSION, path.join(root, "view")))!;
+    return { a, b, version };
+  }
+
+  it("takes the version that was read, without the other device", async () => {
+    const { a, b, version } = await shared();
+    const place = await b.claim(SESSION, version);
+    expect(place).toMatchObject({
+      state: "here",
+      deviceId: "b",
+      content: version.content,
+    });
+    expect(await b.claim(SESSION, version)).toEqual(place);
+    expect(await reason(a.publish(SESSION, await fill({ one: "2" })))).toBe(
+      "not-here",
+    );
+    // Still readable for a third one, before anything new is there.
+    expect(await mover("c").read(SESSION, path.join(root, "c"))).toMatchObject({
+      content: version.content,
+    });
+  });
+
+  it("refuses a version that is not the last", async () => {
+    const { a, b, version } = await shared();
+    await a.publish(SESSION, await fill({ one: "2" }));
+    expect(await reason(b.claim(SESSION, version))).toBe("withdrawn");
+  });
+
+  it("waits for the other device to stop, unless that is gone", async () => {
+    const { a, b, version } = await shared();
+    await a.setRunning(SESSION, true);
+    expect(await reason(b.claim(SESSION, version))).toBe("running");
+    await a.setRunning(SESSION, false);
+    await a.setRunning(SESSION, true);
+    const later = new SessionMover({
+      workspaceId: WORKSPACE,
+      deviceId: "b",
+      service: server.connect(),
+      cipher: createTestCipher(),
+      now: () => Date.now() + RUNNING_LASTS_MS,
+    });
+    expect(await later.claim(SESSION, version)).toMatchObject({
+      deviceId: "b",
+    });
+    expect(await reason(a.setRunning(SESSION, true))).toBe("not-here");
+  });
+
+  it("lets exactly one device win", async () => {
+    const { a, b, version } = await shared();
+    const c = mover("c");
+    let waiting = 0;
+    let release!: () => void;
+    const all = new Promise<void>((resolve) => (release = resolve));
+    server.before = async (method) => {
+      if (method !== "commit" || waiting >= 3) return;
+      if (++waiting === 3) release();
+      await all;
+    };
+    const results = await Promise.all([
+      reason(b.claim(SESSION, version)),
+      reason(c.claim(SESSION, version)),
+      reason(a.setRunning(SESSION, true)),
+    ]);
+    const place = await mover("d").place(SESSION);
+    const owner = place?.state === "here" ? place.deviceId : undefined;
+    expect(results.filter((result) => result === "done")).toHaveLength(1);
+    expect(results["bca".indexOf(owner!)]).toBe("done");
   });
 });

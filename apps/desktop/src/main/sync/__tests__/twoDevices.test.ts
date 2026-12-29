@@ -39,6 +39,42 @@ describe("two devices of one account", () => {
     expect(pc.source.values.get("a")).toBe("dark");
   });
 
+  it("shows a project with the same icon", async () => {
+    const [mac, pc] = [await device("mac"), await device("pc")];
+    const { macProject, pcProject } = await shared(mac, pc);
+    const iconOn = async (side: typeof mac, id: string) =>
+      (await side.repository.get(id)).projectIcon;
+    const looked = async (side: typeof mac) => {
+      await side.sync.projectsChanged();
+    };
+    await mac.repository.updateAppearance(macProject, {
+      projectIcon: "chart-line",
+    });
+    await looked(mac);
+    await looked(pc);
+    expect(await iconOn(pc, pcProject)).toBe("chart-line");
+    await pc.repository.updateAppearance(pcProject, { projectIcon: "rocket" });
+    await looked(pc);
+    await looked(mac);
+    expect(await iconOn(mac, macProject)).toBe("rocket");
+    // A new name goes along with the icon, not instead of it.
+    const project = await mac.repository.get(macProject);
+    await mac.repository.update(macProject, { ...project, name: "Renamed" });
+    await looked(mac);
+    const listed = await pc.sync.cloudWorkspaces();
+    expect(listed).toMatchObject({
+      workspaces: [{ name: "Renamed", icon: "rocket" }],
+    });
+    const third = await device("third");
+    if (!listed.ok) throw new Error(listed.problem);
+    const added = await third.sync.addWorkspace({
+      workspaceId: listed.workspaces[0].id,
+      parentPath: world.root,
+    });
+    if (!added.ok) throw new Error(added.problem);
+    expect(await iconOn(third, added.projectId)).toBe("rocket");
+  });
+
   it("shares files, merges edits and keeps both when they clash", async () => {
     const [mac, pc] = [await device("mac"), await device("pc")];
     const { macProject, pcProject, macFolder, pcFolder } = await shared(

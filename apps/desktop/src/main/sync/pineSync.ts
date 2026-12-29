@@ -139,6 +139,10 @@ export async function createPineSync(
       list: () => repository.list(),
       get: (id) => repository.get(id),
       create: (input) => repository.create(input),
+      setIcon: async (id, projectIcon) => {
+        await repository.updateAppearance(id, { projectIcon });
+        core.notifyLibraryChanged("projects");
+      },
       dataRoot: (id) => repository.dataPaths(id).projectRoot,
       changed: () => core.notifyLibraryChanged("projects"),
       isBusy: (id) => core.projectHasRunningWork(id),

@@ -102,7 +102,7 @@ describe("moving a conversation", () => {
     const file = (await b.read(ROOT))!;
     await b.write(ROOT, ["first", "second", "from b"]);
     expect(file).toBeTruthy();
-    expect(await a.moves.moveBack(target)).toEqual(ok);
+    expect(await a.moves.continueHere(target)).toEqual(ok);
     await settle();
     expect(await a.canContinue()).toBe(true);
     expect(await a.read(ROOT)).toContain("from b");
@@ -430,7 +430,7 @@ describe("moving it back", () => {
 
   it("needs the device that has it", async () => {
     b.isOnline = false;
-    expect(await a.moves.moveBack(target)).toEqual({
+    expect(await a.moves.continueHere(target)).toEqual({
       ok: false,
       problem: "offline",
     });
@@ -442,13 +442,13 @@ describe("moving it back", () => {
 
   it("says why it cannot leave there", async () => {
     b.busy.add(ROOT);
-    expect(await a.moves.moveBack(target)).toEqual({
+    expect(await a.moves.continueHere(target)).toEqual({
       ok: false,
       problem: "running",
     });
     b.busy.clear();
     b.tasks.add(ROOT);
-    expect(await a.moves.moveBack(target)).toEqual({
+    expect(await a.moves.continueHere(target)).toEqual({
       ok: false,
       problem: "background-tasks",
     });
@@ -579,7 +579,7 @@ describe("a key that has to be confirmed", () => {
     await a.moves.move(toB);
     await settle();
     a.isKeyUntrusted = true;
-    expect(await a.moves.moveBack(target)).toEqual(untrusted);
+    expect(await a.moves.continueHere(target)).toEqual(untrusted);
     expect(await a.moves.moveOn("b", { ...target, deviceId: "a" })).toEqual(
       untrusted,
     );
@@ -607,7 +607,7 @@ describe("a device that the others have no way to", () => {
   });
 
   it("still gets its conversation back", async () => {
-    expect(await a.moves.moveBack(target)).toEqual(ok);
+    expect(await a.moves.continueHere(target)).toEqual(ok);
     await settle();
     expect(await a.canContinue()).toBe(true);
     await expectOneOwner();
