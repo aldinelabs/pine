@@ -273,3 +273,19 @@ export const CHUNK_BYTES = 4 * 1024 * 1024;
 /** One upload or download request carries at most this much sealed content. */
 export const MOST_TRANSFER_BYTES = 16 * 1024 * 1024;
 export const MOST_CHANGES_PER_COMMIT = 2_000;
+
+/**
+ * Undefined when the account may not have what is read. Settings and
+ * workspaces are switched one by one, and one goes on without the other.
+ */
+export async function ifAllowed<T>(
+  reading: Promise<T>,
+): Promise<T | undefined> {
+  try {
+    return await reading;
+  } catch (error) {
+    if (error instanceof SyncError && error.reason === "not-allowed")
+      return undefined;
+    throw error;
+  }
+}

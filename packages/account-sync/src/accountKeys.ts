@@ -33,6 +33,7 @@ import {
   type KeyLock,
   type KeyMode,
   SyncError,
+  ifAllowed,
   type SyncService,
   type UnlockRequest,
 } from "./types";
@@ -708,14 +709,19 @@ export class AccountKeys {
   }
 
   private async usedKeyIds(): Promise<Set<string>> {
-    const [settings, workspaces] = await Promise.all([
-      this.options.service.settings(),
-      this.options.service.workspaces(),
+    const [settings, workspaces, { older = [] }] = await Promise.all([
+      ifAllowed(this.options.service.settings()),
+      ifAllowed(this.options.service.workspaces()),
+      this.stored(),
     ]);
+    // What cannot be read now may still need any of the earlier keys.
+    const isUnknown = !settings || !workspaces;
     return new Set(
-      [...Object.values(settings.items), ...workspaces].map(
-        ({ keyId }) => keyId,
-      ),
+      [
+        ...Object.values(settings?.items ?? {}),
+        ...(workspaces ?? []),
+        ...(isUnknown ? older : []),
+      ].map(({ keyId }) => keyId),
     );
   }
 

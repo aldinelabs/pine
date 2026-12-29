@@ -388,6 +388,29 @@ describe("listen", () => {
     stop();
   });
 
+  it("reports what it may read when the account has only a part", async () => {
+    const refusal = () => json({ error: { code: "not_allowed" } }, 403);
+    const { sockets, events, stop } = connect([
+      json({ revision: 3, items: {} }),
+      refusal(),
+    ]);
+    await vi.advanceTimersByTimeAsync(0);
+    sockets[0]!.fire("open");
+    sockets[0]!.fire("close");
+    await vi.advanceTimersByTimeAsync(1_000);
+    sockets[1]!.fire("open");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(events).toEqual([
+      { type: "keys" },
+      { type: "workspaces" },
+      { type: "settings", revision: 3 },
+    ]);
+    // The connection stays.
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sockets).toHaveLength(2);
+    stop();
+  });
+
   it("renews the token when the handshake is refused", async () => {
     const { sockets, token, stop } = connect([status(401), json(usage)]);
     await vi.advanceTimersByTimeAsync(0);

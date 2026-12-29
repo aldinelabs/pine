@@ -18,6 +18,7 @@ import {
   MOST_TRANSFER_BYTES,
   type SealedChunk,
   SyncError,
+  ifAllowed,
   type SyncEvent,
   type SyncFailure,
   type SyncService,
@@ -373,11 +374,11 @@ export function createSyncService(options: SyncServiceOptions): SyncService {
       emit({ type: "keys" });
       emit({ type: "workspaces" });
       const [settings, workspaces] = await Promise.all([
-        service.settings(),
-        service.workspaces(),
+        ifAllowed(service.settings()),
+        ifAllowed(service.workspaces()),
       ]);
-      emit({ type: "settings", revision: settings.revision });
-      for (const { id, head } of workspaces)
+      if (settings) emit({ type: "settings", revision: settings.revision });
+      for (const { id, head } of workspaces ?? [])
         emit({ type: "workspace", id, head });
     };
 
@@ -423,7 +424,7 @@ export function createSyncService(options: SyncServiceOptions): SyncService {
         if (openedAt !== undefined) return retry();
         // A refused handshake does not say why. An ordinary request does,
         // and renews the token when that was the reason.
-        void call("/v1/usage", { attempts: 1 })
+        void call("/v1/keys", { attempts: 1 })
           .catch(() => undefined)
           .then(retry);
       };
