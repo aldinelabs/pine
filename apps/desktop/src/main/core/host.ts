@@ -44,6 +44,17 @@ export interface PineActivity {
   nextRunAt?: string;
 }
 
+export interface PineCloudMachine {
+  /** The same for every account; each has one machine. */
+  deviceId: string;
+  name: string;
+  accountId: string;
+  syncUrl: string;
+  accessToken: AccessTokenSource;
+  /** Where the account's workspaces go when they are first used. */
+  projectsDirectory: string;
+}
+
 /**
  * What Pine needs from the place it runs: the Electron app or the headless
  * server. Everything here is a platform capability; the application itself
@@ -74,6 +85,12 @@ export interface PineHost {
     octavoUrl: string;
     accessToken: AccessTokenSource;
   };
+  /**
+   * This Pine is the account's machine in the cloud. Whoever runs it says
+   * whose it is and hands out what the sync service accepts, because nobody
+   * signs in here.
+   */
+  cloud?: PineCloudMachine;
   /** The built renderer the browser interface serves, or a dev server. */
   renderer: { root: string; devUrl?: string };
   fileActions: ProjectFileNativeActions;

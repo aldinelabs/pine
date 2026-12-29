@@ -31,12 +31,16 @@ export type AccessTokenFor = (
 export interface SyncPartsOptions {
   /** Also the resource its tokens are for. */
   url: string;
+  /** Whoever runs this machine answers at `url`, not the network. */
+  isInternal?: boolean;
   accessTokenFor: AccessTokenFor;
   fetch: (url: string, init?: RequestInit) => Promise<Response>;
   storage: CredentialStorage;
   /** Pine's data folder. */
   directory: string;
   device: { id: string; name: string };
+  /** Whose sync it is, where the token does not say. */
+  accountId?: string;
 }
 
 /** Makes the parts of `@pine/account-sync` and `@pine/workspace-sync`. */
@@ -44,6 +48,7 @@ export function createSyncParts(options: SyncPartsOptions): SyncParts {
   const { url, accessTokenFor } = options;
   const service = createSyncService({
     url,
+    ...(options.isInternal ? { isInternal: true } : {}),
     token: (rejected) => accessTokenFor(url, rejected),
     fetch: (address, init) =>
       options.fetch(
@@ -56,7 +61,8 @@ export function createSyncParts(options: SyncPartsOptions): SyncParts {
   });
   return joinSyncParts(service, {
     ...options,
-    accountId: async () => accountOfToken(await accessTokenFor(url)),
+    accountId: async () =>
+      options.accountId ?? accountOfToken(await accessTokenFor(url)),
   });
 }
 

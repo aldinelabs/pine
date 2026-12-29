@@ -35,7 +35,7 @@ export interface WebAccess {
   isValid(value: string): boolean;
 }
 
-interface LocalWebServerOptions {
+export interface LocalWebServerOptions {
   access: WebAccess;
   invoke(channel: string, request: unknown, clientId: string): Promise<unknown>;
   deduplicate?(channel: string): boolean;
@@ -45,6 +45,8 @@ interface LocalWebServerOptions {
   asset(request: Request): Promise<Response>;
   resource(request: Request): Promise<Response>;
   upload(projectId: string, name: string, bytes: Uint8Array): Promise<unknown>;
+  /** Learns which device asks, where whoever stands in front vouches for it. */
+  askedBy?(headers: IncomingMessage["headers"]): void;
 }
 
 interface RunningServer {
@@ -421,6 +423,8 @@ export class LocalWebServer {
       );
       return;
     }
+    if (url.pathname.startsWith("/api/"))
+      this.options.askedBy?.(request.headers);
     if (url.pathname === "/api/events" && request.method === "GET") {
       response.writeHead(200, {
         "Content-Type": "text/event-stream",

@@ -9,11 +9,25 @@ const SyncStateSchema = z.object({
   accountId: z.string().optional(),
   settingsEnabled: z.boolean().default(false),
   settingsSyncedAt: z.number().optional(),
+  /** Turned off by the person where they are on by default. */
+  settingsDeclined: z.boolean().optional(),
   settings: SettingsSyncStateSchema.default({ items: {} }),
   /** Project id → its workspace in the cloud. */
   projects: z
-    .record(z.string(), z.object({ workspaceId: z.string() }))
+    .record(
+      z.string(),
+      z.object({
+        workspaceId: z.string(),
+        /** Its files have not all arrived here yet. */
+        isDownloading: z.boolean().optional(),
+      }),
+    )
     .default({}),
+  /**
+   * Nothing changed since the last stop. Missing while Pine runs, so it is
+   * missing after a crash too.
+   */
+  wasStopped: z.boolean().optional(),
   /** An account key is being replaced; what was sealed with it moves over. */
   rekey: z
     .object({

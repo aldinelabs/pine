@@ -339,6 +339,9 @@ export class ProjectRuntimeRegistry {
    */
   isWeChatSession: (sessionId: string) => boolean = () => false;
 
+  /** Awaited before a turn starts, such as for files that are on their way. */
+  beforeWork?: (projectId: string, sessionId?: string) => Promise<void>;
+
   /**
    * Which sessions continue on another device (main/sessionMove). Here they
    * can be read and deleted, and nothing else is written to them.
@@ -1186,6 +1189,10 @@ export class ProjectRuntimeRegistry {
       model?: PineModelSelection;
     } = {},
   ): Promise<PromptSessionResult> {
+    await this.beforeWork?.(
+      request.target.projectId,
+      request.target.kind === "session" ? request.target.sessionId : undefined,
+    );
     const runtime = this.get(webContentsId, request.target.projectId);
     if (request.target.kind === "session")
       this.moves.assertHere(request.target.sessionId);
@@ -1288,6 +1295,7 @@ export class ProjectRuntimeRegistry {
     { focus = true }: { focus?: boolean } = {},
   ): Promise<PromptSessionResult> {
     const { projectId, sessionId } = request;
+    await this.beforeWork?.(projectId, sessionId);
     const runtime = this.get(webContentsId, projectId);
     const { session } = await this.resume(webContentsId, projectId, sessionId, {
       focus,

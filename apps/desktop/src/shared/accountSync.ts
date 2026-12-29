@@ -20,6 +20,8 @@ export type SyncIndicator =
 export interface ProjectSyncStatus extends WorkspaceSyncStatus {
   projectId: string;
   workspaceId: string;
+  /** Its files are still arriving here for the first time. */
+  isDownloading?: true;
 }
 
 /** Another device of the same account, as Pine lists it. */
@@ -39,6 +41,8 @@ export type UntrustedKeyReason = "missing" | "exposed";
 
 export interface AccountSyncStatus {
   isAvailable: boolean;
+  /** This Pine is the account's machine in the cloud. */
+  isCloud?: true;
   /** Whether settings follow the account on this device. */
   settingsEnabled: boolean;
   settingsSyncedAt?: number;

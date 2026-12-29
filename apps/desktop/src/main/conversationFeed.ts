@@ -132,6 +132,19 @@ export class ConversationFeed {
     });
   }
 
+  /** Hears the list as it is and as it changes. Returns the unsubscribe. */
+  follow(listener: (conversations: DeviceConversation[]) => void): () => void {
+    const hear = (line: string) =>
+      listener(
+        (JSON.parse(line) as { conversations: DeviceConversation[] })
+          .conversations,
+      );
+    this.listeners.add(hear);
+    if (this.lastLine && !this.isStale) hear(this.lastLine);
+    else this.schedule(0);
+    return () => void this.listeners.delete(hear);
+  }
+
   private statusOf(sessionId: string): DeviceConversationStatus {
     const state = this.states.get(sessionId);
     if (!state) return "idle";

@@ -21,6 +21,8 @@ import type { DeviceLinkState } from "../../remote/deviceLink";
 import { AccountSync } from "../../sync/accountSync";
 import { joinSyncParts } from "../../sync/createSyncParts";
 import { FakeSource } from "../../sync/__tests__/fakes";
+import { AskingDevices } from "../askingDevices";
+import { createCloudMovePorts } from "../cloudPorts";
 import { createSessionMovePorts, type SessionMoveParts } from "../ports";
 import { SessionMoves } from "../sessionMoves";
 import { findSessionFiles } from "../sessionPackage";
@@ -31,6 +33,7 @@ const FOLDER_ID = "6f1f3f0e-6f55-4c1c-9d43-3c1f5a0e8a01";
 const SESSION = "22222222-2222-4222-8222-222222222222";
 const PATIENCE = { timeout: 15_000, interval: 50 };
 const ok = { ok: true };
+const CLOUD = "pine-cloud";
 
 const storage = {
   isEncryptionAvailable: () => true,
@@ -67,12 +70,15 @@ class Device {
   readonly states = new Set<(state: DeviceLinkState) => void>();
   isOnline = true;
   connections = 0;
+  readonly asking: AskingDevices;
 
   constructor(readonly name: string) {
     const directory = path.join(root, name);
     this.repository = new ProjectRepository(path.join(directory, "projects"));
     const { repository } = this;
     const own = { id: name, name };
+    const isCloud = name === CLOUD;
+    this.asking = new AskingDevices(path.join(directory, "asking.json"));
     this.sync = new AccountSync({
       parts: joinSyncParts(connect(), {
         storage,
@@ -96,6 +102,9 @@ class Device {
       },
       onChanged: () => undefined,
       onSettingsApplied: () => undefined,
+      ...(isCloud
+        ? { cloud: { projectsDirectory: path.join(root, "home", "projects") } }
+        : {}),
     });
     this.moves = new SessionMoves(
       {
@@ -111,13 +120,21 @@ class Device {
         sessionsChanged: () => undefined,
         changed: () => undefined,
       },
-      createSessionMovePorts({
-        links: this.links(),
-        ownId: () => Promise.resolve(name),
-        sync: () => this.sync,
-        project: (id) => repository.get(id),
-        busyRetryMs: 50,
-      }),
+      isCloud
+        ? createCloudMovePorts({
+            device: own,
+            asking: this.asking,
+            sync: () => this.sync,
+            project: (id) => repository.get(id),
+            directory: path.join(directory, "session-arrivals"),
+          })
+        : createSessionMovePorts({
+            links: this.links(),
+            ownId: () => Promise.resolve(name),
+            sync: () => this.sync,
+            project: (id) => repository.get(id),
+            busyRetryMs: 50,
+          }),
     );
   }
 
@@ -161,7 +178,11 @@ class Device {
             state = { state: "connecting" };
             setTimeout(arrive, 5);
           },
-          handle: (request: Request) => device.answer(request),
+          handle: (request: Request) => {
+            // The real one says so in a header of each request.
+            device.asking.saw({ id: this.name, name: `${this.name}'s name` });
+            return device.answer(request);
+          },
         } as never;
       },
       disconnect: () => undefined,
@@ -179,7 +200,7 @@ class Device {
     const work = async (): Promise<unknown> => {
       switch (channel) {
         case HAS_WORKSPACE_CHANNEL:
-          return (await this.moves.projectOf(workspaceId)) !== undefined;
+          return this.moves.hasWorkspace(workspaceId);
         case BRING_SESSION_CHANNEL:
           return this.moves.bring(body);
         case CHECK_MOVES_CHANNEL:
@@ -282,7 +303,7 @@ afterEach(async () => {
   await Promise.all([...devices.values()].map(({ sync }) => sync.stop()));
   devices.clear();
   vi.restoreAllMocks();
-  await rm(root, { recursive: true, force: true });
+  await rm(root, { recursive: true, force: true, maxRetries: 3 });
 });
 
 const phase = async (device: Device, projectId: string) =>
@@ -381,5 +402,58 @@ describe("moving with the real parts", () => {
     pc.isOnline = true;
     expect(await mac.moves.move(toPc())).toEqual(ok);
     await expectOnPc();
+  }, 40_000);
+
+  it("goes to the machine in the cloud, which has no such project yet, and back", async () => {
+    const cloud = await start(CLOUD);
+    await expect.poll(() => cloud.sync.accountCloud(), PATIENCE).toBeDefined();
+    const isHere = async () =>
+      (await cloud.repository.list()).find(({ name }) => name === "Notes");
+    // Listing it does not download anything.
+    expect(
+      (await mac.moves.environments(fromMac())).environments.map(
+        ({ id, problem }) => [id, problem],
+      ),
+    ).toContainEqual([CLOUD, undefined]);
+    expect(await isHere()).toBeUndefined();
+
+    expect(await mac.moves.move({ ...fromMac(), deviceId: CLOUD })).toEqual(ok);
+    await expect.poll(isHere, PATIENCE).toBeDefined();
+    const project = (await isHere())!;
+    await expect
+      .poll(() => cloud.session(project.id), PATIENCE)
+      .toContain("Hello");
+    expect(
+      await readFile(path.join(project.folders[0].path, "notes.md"), "utf8"),
+    ).toBe("one\n");
+    await expect.poll(() => phase(mac, macProject), PATIENCE).toBe("away");
+    expect(cloud.moves.isElsewhere(SESSION)).toBe(false);
+
+    // The machine cannot reach the computer, which fetches it instead.
+    expect(await mac.moves.moveBack(fromMac())).toEqual(ok);
+    await expect
+      .poll(() => mac.moves.isElsewhere(SESSION), PATIENCE)
+      .toBe(false);
+    await expect
+      .poll(async () => (await cloud.moves.list(project.id))[SESSION], PATIENCE)
+      .toMatchObject({ phase: "away", device: { name: "mac's name" } });
+  }, 40_000);
+
+  it("finds what was moved to the machine in the cloud while it slept", async () => {
+    const cloud = await start(CLOUD);
+    await expect.poll(() => cloud.sync.accountCloud(), PATIENCE).toBeDefined();
+    cloud.moves.stop();
+    expect(await mac.moves.move({ ...fromMac(), deviceId: CLOUD })).toEqual(ok);
+    await cloud.sync.stop();
+    const awake = await start(CLOUD);
+    const project = async () =>
+      (await awake.repository.list()).find(({ name }) => name === "Notes")?.id;
+    await expect
+      .poll(async () => {
+        const id = await project();
+        return id && (await awake.session(id));
+      }, PATIENCE)
+      .toContain("Hello");
+    await expect.poll(() => phase(mac, macProject), PATIENCE).toBe("away");
   }, 40_000);
 });

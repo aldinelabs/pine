@@ -1,4 +1,4 @@
-import { mkdir, readdir, rm } from "node:fs/promises";
+import { mkdir, readdir, realpath, rm } from "node:fs/promises";
 import path from "node:path";
 import {
   SESSIONS_FOLDER,
@@ -30,9 +30,11 @@ import {
   type SetSettingsSyncResult,
   type StartWorkspaceSyncRequest,
   type SyncPrivacy,
+  type SyncProblem,
   type SyncRequestProblem,
   type SyncResult,
 } from "../../shared/accountSyncApi";
+import { CLOUD_MESSAGE_PROBLEMS } from "../../shared/pineCloud";
 import type { SyncChoice } from "../../shared/accountSync";
 import {
   isTemporaryWorkspace,
@@ -73,6 +75,10 @@ const UNLOCK_POLL_MS = 3_000;
 const USAGE_MS = 60_000;
 /** Settings may fail this often in a row before Pine says so. */
 const QUIET_FAILURES = 3;
+/** A message waits no longer than this for the first round after a start. */
+const FIRST_ROUND_MS = 30_000;
+const DOWNLOAD_ATTEMPTS = 4;
+const DOWNLOAD_RETRY_MS = 2_000;
 
 /** What the cloud says a workspace is, which nothing here may trust. */
 const WorkspaceInfoSchema = z.object({
@@ -107,6 +113,17 @@ export interface AccountSyncOptions {
   projects: AccountSyncProjects;
   onChanged(status: AccountSyncStatus): void;
   onSettingsApplied(ids: string[]): void;
+  /**
+   * Set on the account's machine in the cloud. All workspaces of the account
+   * count as being there, settings sync is on by itself, and an archive
+   * brings its files back after a stop.
+   */
+  cloud?: {
+    /** Workspaces are put here without asking. */
+    projectsDirectory: string;
+    firstRoundMs?: number;
+    downloadRetryMs?: number;
+  };
 }
 
 /** The cloud side of a project that syncs, for moving its conversations. */
@@ -122,6 +139,17 @@ export interface ProjectWorkspace {
 /** Conversations are kept in the workspace too, but are nobody's files. */
 const isPersonsFile = ({ path: filePath }: { path: string }) =>
   filePath.split("/", 1)[0] !== SESSIONS_FOLDER;
+
+/** A message cannot start, as the files it is about did not arrive. */
+export class FilesNotHereError extends Error {
+  constructor(readonly problem: SyncRequestProblem | SyncProblem) {
+    super(
+      problem === "locked"
+        ? CLOUD_MESSAGE_PROBLEMS.locked
+        : CLOUD_MESSAGE_PROBLEMS.files,
+    );
+  }
+}
 
 class SyncProblemError extends Error {
   constructor(readonly problem: SyncRequestProblem) {
@@ -225,6 +253,13 @@ export class AccountSync {
   private waitingUnlock: { id: string; code?: string } | undefined;
   private isRefused = false;
   private recoveryCode: string | undefined;
+  /** Projects whose files a message need not wait for any more. */
+  private readonly ready = new Set<string>();
+  private readonly downloads = new Map<string, Promise<void>>();
+  /** Projects that sync began anew since Pine started; see `makeSync`. */
+  private readonly reopened = new Set<string>();
+  private wasStopped = false;
+  private starting: Promise<void> | undefined;
   /** Work on the account and its key runs one after the other. */
   private queue: Promise<unknown> = Promise.resolve();
 
@@ -251,9 +286,21 @@ export class AccountSync {
     );
   }
 
-  async start(): Promise<void> {
-    await this.store.load();
-    await this.accountChanged();
+  start(): Promise<void> {
+    this.starting ??= (async () => {
+      await this.store.load();
+      if (this.options.cloud) {
+        this.wasStopped = this.state.wasStopped === true;
+        delete this.state.wasStopped;
+        // Before the first round, so that a crash is told from a stop.
+        await this.store.save();
+        await this.restoreFolders().catch((error: unknown) =>
+          console.error("A project folder could not be made again.", error),
+        );
+      }
+      await this.accountChanged();
+    })();
+    return this.starting;
   }
 
   /** Someone signed in or out. */
@@ -269,6 +316,11 @@ export class AccountSync {
     this.isStopped = true;
     await this.disconnect();
     await this.queue;
+    if (this.options.cloud && this.starting) {
+      await this.starting.catch(() => undefined);
+      this.state.wasStopped = true;
+      void this.store.save();
+    }
     await this.store.settled();
   }
 
@@ -306,16 +358,19 @@ export class AccountSync {
   /** Starts whatever is on, with the key as it is now. */
   private async follow(): Promise<void> {
     if (this.isStopped || !this.isConnected) return;
-    if (this.key || this.untrusted)
+    // Another device makes the account's key, which this one then hears of.
+    if (this.key || this.untrusted || this.options.cloud)
       this.stopListening ??= this.service.listen(this.onEvent);
     // The service may offer the right key again.
-    if (this.untrusted) this.scheduleRoutine();
+    if (this.untrusted || (this.options.cloud && !this.key?.cipher))
+      this.scheduleRoutine();
     const cipher = this.key?.cipher;
     if (!cipher) return;
     if (this.state.rekey) await this.finishRekey(cipher);
+    if (this.options.cloud) await this.takeSettings();
     if (this.state.settingsEnabled) this.followSettings();
     await this.followProjects();
-    if (this.isOn) {
+    if (this.isOn || this.options.cloud) {
       this.scheduleRoutine();
       void this.readUsage();
     }
@@ -459,6 +514,11 @@ export class AccountSync {
 
   /** The open key; makes the account's first one when there is none. */
   private async cipher(): Promise<AccountCipher> {
+    if (!this.key && this.options.cloud) {
+      this.key = await this.trusted(() => this.options.parts.keys.load());
+      if (!this.key) throw new SyncProblemError("no-key");
+      await this.follow();
+    }
     if (!this.key) {
       this.key = await this.trusted(() => this.options.parts.keys.create());
       this.stopListening ??= this.service.listen(this.onEvent);
@@ -473,8 +533,8 @@ export class AccountSync {
     const isAvailable = this.isAllowed;
     const projects = this.options.isSignedIn()
       ? Object.entries(this.state.projects).map(
-          ([projectId, { workspaceId }]) =>
-            this.runners.get(projectId)?.status() ?? {
+          ([projectId, { workspaceId, isDownloading }]) => ({
+            ...(this.runners.get(projectId)?.status() ?? {
               ...IDLE_STATUS,
               phase: this.untrusted
                 ? ("paused" as const)
@@ -483,7 +543,9 @@ export class AccountSync {
                   : ("offline" as const),
               projectId,
               workspaceId,
-            },
+            }),
+            ...(isDownloading ? { isDownloading } : {}),
+          }),
         )
       : [];
     const isBusy =
@@ -496,6 +558,7 @@ export class AccountSync {
     }
     return {
       isAvailable,
+      ...(this.options.cloud ? { isCloud: true as const } : {}),
       settingsEnabled: this.state.settingsEnabled,
       ...(this.state.settingsSyncedAt === undefined
         ? {}
@@ -612,6 +675,7 @@ export class AccountSync {
         this.settingsSync = undefined;
         this.settingsFailures = 0;
         this.state.settingsEnabled = false;
+        if (this.options.cloud) this.state.settingsDeclined = true;
         this.state.settings.items = {};
         delete this.state.settingsSyncedAt;
         await this.store.save();
@@ -628,11 +692,31 @@ export class AccountSync {
       }
       await sync.begin(request.keep ?? "account");
       this.state.settingsEnabled = true;
+      delete this.state.settingsDeclined;
       this.settingsSynced();
       this.followSettings();
       this.scheduleRoutine();
       return {};
     });
+  }
+
+  /** Settings follow the account in the cloud unless turned off there. */
+  private async takeSettings(): Promise<void> {
+    if (this.state.settingsEnabled || this.state.settingsDeclined) return;
+    try {
+      await this.makeSettingsSync().begin("account");
+      this.state.settingsEnabled = true;
+      this.settingsSynced();
+    } catch (error) {
+      if (!isOffline(error)) console.error("The settings did not load.");
+      this.later("take-settings", RECONNECT_MS, () =>
+        this.exclusive(async () => {
+          if (!this.isConnected || !this.key?.cipher) return;
+          await this.takeSettings();
+          if (this.state.settingsEnabled) this.followSettings();
+        }),
+      );
+    }
   }
 
   // ---- Projects ---------------------------------------------------------
@@ -650,8 +734,18 @@ export class AccountSync {
     workspaceId: string,
     cipher: AccountCipher,
   ): ProjectSync {
-    const { parts, device } = this.options;
+    const { parts, device, cloud } = this.options;
+    // The record of the last sync is saved more often than the files, and
+    // some files not at all. Only a round since then makes it certain again.
+    const mayLack =
+      cloud && !this.reopened.has(project.id)
+        ? this.wasStopped
+          ? ("missing" as const)
+          : ("older" as const)
+        : undefined;
+    this.reopened.add(project.id);
     return parts.createWorkspaceSync({
+      ...(mayLack ? { mayLack } : {}),
       workspaceId,
       folders: foldersOf(project),
       statePath: this.statePath(project.id, workspaceId),
@@ -676,7 +770,10 @@ export class AccountSync {
       isBusy: () => this.options.projects.isBusy(project.id),
       watch: (paths, onChange) => this.options.watchFolders(paths, onChange),
       onStatus: () => this.publish(),
-      onRound: () => void this.readUsage(),
+      onRound: () => {
+        this.roundEnded(project.id, workspaceId);
+        void this.readUsage();
+      },
     });
     this.runners.set(project.id, runner);
     runner.request();
@@ -1011,10 +1108,11 @@ export class AccountSync {
       );
       if (linked) return { projectId: linked[0] };
 
-      const root = await makeFolder(
-        request.parentPath,
-        safeFolderName(info.name),
-      );
+      const { cloud } = this.options;
+      const parentPath = request.parentPath ?? cloud?.projectsDirectory;
+      if (!parentPath) throw new SyncProblemError("failed");
+      if (!request.parentPath) await mkdir(parentPath, { recursive: true });
+      const root = await makeFolder(parentPath, safeFolderName(info.name));
       const folders = [];
       for (const { id, name } of info.folders)
         folders.push({
@@ -1031,7 +1129,10 @@ export class AccountSync {
         folders,
         defaultFolderId: folders[0].id,
       });
-      this.state.projects[project.id] = { workspaceId: workspace.id };
+      this.state.projects[project.id] = {
+        workspaceId: workspace.id,
+        ...(cloud ? { isDownloading: true } : {}),
+      };
       await this.store.save();
       this.described.set(workspace.id, JSON.stringify(infoOf(project)));
       this.run(
@@ -1056,6 +1157,155 @@ export class AccountSync {
       await this.readUsage(true);
       return {};
     });
+  }
+
+  // ---- On the machine in the cloud --------------------------------------
+
+  /** The project of a workspace, which is put here on its first use. */
+  async openWorkspace(workspaceId: string): Promise<string> {
+    const result = await this.addWorkspace({ workspaceId });
+    if (!result.ok) throw new FilesNotHereError(result.problem);
+    return result.projectId;
+  }
+
+  /** Whether the workspace is here or can be put here. */
+  async hasWorkspace(workspaceId: string): Promise<boolean> {
+    if (
+      Object.values(this.state.projects).some(
+        (link) => link.workspaceId === workspaceId,
+      )
+    )
+      return true;
+    const result = await this.cloudWorkspaces();
+    return result.ok && result.workspaces.some(({ id }) => id === workspaceId);
+  }
+
+  /** The service and the key, for workspaces that are not here yet. */
+  accountCloud(): { service: SyncService; cipher: AccountCipher } | undefined {
+    const cipher = this.key?.cipher;
+    return this.isConnected && cipher && !this.state.rekey
+      ? { service: this.service, cipher }
+      : undefined;
+  }
+
+  /**
+   * Resolves once work in a project can start: when its files have arrived,
+   * or soon after a start even if they are not up to date. Rejects with a
+   * `FilesNotHereError` when they cannot be downloaded.
+   */
+  async filesReady(projectId: string): Promise<void> {
+    const { cloud } = this.options;
+    if (!cloud || this.ready.has(projectId)) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const isLate = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, cloud.firstRoundMs ?? FIRST_ROUND_MS);
+      timer.unref?.();
+    });
+    try {
+      // Only what was read from the disk tells whether there are files at all.
+      await Promise.race([isLate, this.starting]);
+      const link = this.state.projects[projectId];
+      if (!link) return;
+      if (link.isDownloading) {
+        let download = this.downloads.get(projectId);
+        if (!download) {
+          download = this.download(projectId).finally(() =>
+            this.downloads.delete(projectId),
+          );
+          this.downloads.set(projectId, download);
+        }
+        await download;
+      } else
+        await Promise.race([
+          isLate,
+          this.queue.then(() => this.runners.get(projectId)?.tried()),
+        ]);
+      this.ready.add(projectId);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  private async download(projectId: string): Promise<void> {
+    const wait = this.options.cloud?.downloadRetryMs ?? DOWNLOAD_RETRY_MS;
+    for (let attempt = 1; ; attempt += 1) {
+      await this.queue;
+      const isHere = () => !this.state.projects[projectId]?.isDownloading;
+      if (isHere()) return;
+      if (this.isLocked) throw new FilesNotHereError("locked");
+      if (this.untrusted) throw new FilesNotHereError("key-untrusted");
+      const runner = this.runners.get(projectId);
+      await runner?.runNow(true);
+      if (isHere()) return;
+      const status = runner?.status();
+      if (this.isStopped || attempt >= DOWNLOAD_ATTEMPTS)
+        throw new FilesNotHereError(runner ? "failed" : "offline");
+      if (status?.message === "cloud-deleted")
+        throw new FilesNotHereError("cloud-deleted");
+      await new Promise((resolve) => setTimeout(resolve, wait * attempt));
+    }
+  }
+
+  private roundEnded(projectId: string, workspaceId: string): void {
+    const link = this.state.projects[projectId];
+    const runner = this.runners.get(projectId);
+    const phase = runner?.sync.status().phase;
+    if (
+      !link?.isDownloading ||
+      // A round that was cut off looks like one that is done.
+      runner?.isClosed !== false ||
+      link.workspaceId !== workspaceId ||
+      (phase !== "idle" && phase !== "full")
+    )
+      return;
+    delete link.isDownloading;
+    this.ready.add(projectId);
+    void this.store.save();
+    this.publish();
+  }
+
+  /** Whether files or settings are on their way right now. */
+  get isBusy(): boolean {
+    return (
+      this.isWorking > 0 ||
+      this.downloads.size > 0 ||
+      [...this.runners].some(
+        ([projectId, runner]) =>
+          runner.isRunning ||
+          // Its first round is about to begin.
+          (this.state.projects[projectId]?.isDownloading &&
+            runner.status().phase === "idle"),
+      )
+    );
+  }
+
+  /** A last round for everything, also where the agent still works. */
+  async settle(): Promise<void> {
+    await this.syncSettings();
+    await Promise.all(
+      [...this.runners.values()].map((runner) => runner.runNow(true)),
+    );
+    await this.store.settled();
+  }
+
+  /** The archive may have the projects but not their folders yet. */
+  private async restoreFolders(): Promise<void> {
+    const { cloud, projects } = this.options;
+    if (!cloud || !Object.keys(this.state.projects).length) return;
+    await mkdir(cloud.projectsDirectory, { recursive: true });
+    // Projects have their folders without links on the way.
+    const parent = await realpath(cloud.projectsDirectory);
+    for (const project of await projects.list())
+      if (this.state.projects[project.id])
+        for (const { path: folder } of project.folders) {
+          const relative = path.relative(parent, folder);
+          if (
+            relative &&
+            !relative.startsWith("..") &&
+            !path.isAbsolute(relative)
+          )
+            await mkdir(folder, { recursive: true }).catch(() => undefined);
+        }
   }
 
   // ---- For moving conversations -----------------------------------------
@@ -1274,6 +1524,8 @@ export class AccountSync {
     replace: (recoveryCode: string) => Promise<OpenedKey>,
     check?: (before: AccountCipher) => Promise<void>,
   ): Promise<SyncResult> {
+    // The way from the cloud to the service does not let a key be replaced.
+    if (this.options.cloud) return { ok: false, problem: "not-allowed" };
     const code = this.recoveryCode;
     const plain = (text: string) =>
       text.replace(/[^0-9a-z]/gi, "").toLowerCase();

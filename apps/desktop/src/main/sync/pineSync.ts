@@ -6,46 +6,79 @@ import {
   ACCOUNT_SYNC_CHANGED_CHANNEL,
   SYNCED_SETTINGS_APPLIED_CHANNEL,
 } from "../../shared/accountSyncApi";
-import type { AldineAccount } from "../aldineAccount";
 import type { PineCore } from "../core/pineCore";
 import type { RemoteControlStore } from "../remote/rcStore";
 import { AccountSync } from "./accountSync";
-import { createSyncParts, syncServiceUrl } from "./createSyncParts";
+import {
+  createSyncParts,
+  syncServiceUrl,
+  type SyncPartsOptions,
+} from "./createSyncParts";
 import { watchFolders } from "./folderWatch";
 import { PineSettingsSource } from "./settingsSource";
 
 const SETTINGS_FILE = "pine-settings.json";
 const SETTINGS_FILE_SETTLE_MS = 200;
 
-/** Puts account sync into Pine; undefined where it is not set up. */
-export async function createPineSync(
-  core: PineCore,
-  account: AldineAccount,
+/** Whose sync this is and how the service is reached. */
+type SyncAccess = Pick<
+  SyncPartsOptions,
+  "url" | "isInternal" | "accessTokenFor" | "device" | "accountId"
+> & { isSignedIn: () => boolean };
+
+async function syncAccess(
+  { account, host }: PineCore,
   remoteStore: RemoteControlStore,
-): Promise<AccountSync | undefined> {
+): Promise<SyncAccess | undefined> {
+  const { cloud } = host;
+  if (cloud)
+    return {
+      url: cloud.syncUrl,
+      isInternal: true,
+      accessTokenFor: (_resource, rejected) => cloud.accessToken(rejected),
+      accountId: cloud.accountId,
+      device: { id: cloud.deviceId, name: cloud.name },
+      isSignedIn: () => true,
+    };
   const url = syncServiceUrl(process.env);
-  if (!url) return undefined;
-  const { host, agentDirectory, repository } = core;
+  if (!url || !account) return undefined;
   const identity = await remoteStore.hostIdentity();
-  const device = {
-    id: toBase64Url(identity.publicKey),
-    name: hostname().replace(/\.local$/, ""),
-  };
-  const parts = createSyncParts({
+  return {
     url,
     accessTokenFor: (resource, rejected) =>
       account.accessTokenFor(resource, rejected),
+    device: {
+      id: toBase64Url(identity.publicKey),
+      name: hostname().replace(/\.local$/, ""),
+    },
+    isSignedIn: () => account.isSignedIn,
+  };
+}
+
+/** Puts account sync into Pine; undefined where it is not set up. */
+export async function createPineSync(
+  core: PineCore,
+  remoteStore: RemoteControlStore,
+): Promise<AccountSync | undefined> {
+  const access = await syncAccess(core, remoteStore);
+  if (!access) return undefined;
+  const { host, agentDirectory, repository } = core;
+  const { isSignedIn, device } = access;
+  const parts = createSyncParts({
+    ...access,
     fetch: (address, init) => host.fetch(address, init),
     storage: host.credentialStorage,
     directory: host.dataDirectory,
-    device,
   });
 
   return new AccountSync({
     parts,
     directory: host.dataDirectory,
     device,
-    isSignedIn: () => account.isSignedIn,
+    isSignedIn,
+    ...(host.cloud
+      ? { cloud: { projectsDirectory: host.cloud.projectsDirectory } }
+      : {}),
     source: new PineSettingsSource({
       agentDirectory,
       ...(host.preferences ? { preferences: host.preferences } : {}),

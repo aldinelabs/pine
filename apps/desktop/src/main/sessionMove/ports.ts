@@ -60,6 +60,14 @@ export interface SessionMovePorts {
   >;
   /** A workspace changed in the cloud; without an id, anything may have. */
   onChange(listener: (workspaceId?: string) => void): () => void;
+  /**
+   * Where workspaces count as being here before their files are: whether
+   * this one does, and its project, which is made for it if need be.
+   */
+  hasWorkspace?(workspaceId: string): Promise<boolean>;
+  openWorkspace?(workspaceId: string): Promise<string | undefined>;
+  /** Makes projects for workspaces with a conversation on its way here. */
+  openArrivals?(workspaceId?: string): Promise<string[]>;
 }
 
 export interface SessionMoveParts {
@@ -128,7 +136,7 @@ export function createSessionMovePorts(
         ? { service: found.service, cipher: found.cipher, deviceId }
         : undefined;
     },
-    onChange: (listener) => followSync(parts, listener),
+    onChange: (listener) => followSync(sync, listener),
   };
 }
 
@@ -142,10 +150,14 @@ function isSynced({ cipher, status }: ProjectWorkspace): boolean {
   );
 }
 
-/** Tells of changes in the cloud, and of workspaces that can be used anew. */
-function followSync(
-  { sync }: SessionMoveParts,
+/**
+ * Tells of changes in the cloud, and of workspaces that can be used anew.
+ * `account` also lets it hear of workspaces that are not here.
+ */
+export function followSync(
+  sync: SessionMoveParts["sync"],
   listener: (workspaceId?: string) => void,
+  account?: () => { service: SyncService; cipher: AccountCipher } | undefined,
 ): () => void {
   let known = "";
   let stopListening: (() => void) | undefined;
@@ -157,18 +169,22 @@ function followSync(
         return found?.cipher ? [{ projectId, ...found }] : [];
       },
     );
-    const now = usable
-      .map(
+    const whole = account?.();
+    const now = [
+      ...usable.map(
         ({ projectId, workspaceId, cipher }) =>
           `${projectId}/${workspaceId}/${cipher?.keyId}`,
-      )
+      ),
+      ...(whole ? [whole.cipher.keyId] : []),
+    ]
       .sort()
       .join("\n");
     if (now === known) return;
     known = now;
     // Anew each time, so it never goes on in the account from before.
     stopListening?.();
-    stopListening = usable[0]?.service.listen((event) => {
+    const service = whole?.service ?? usable[0]?.service;
+    stopListening = service?.listen((event) => {
       if (event.type === "workspace") listener(event.id);
     });
     if (now) listener();

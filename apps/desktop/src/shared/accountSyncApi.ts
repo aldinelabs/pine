@@ -77,6 +77,8 @@ export type SyncRequestProblem =
   | "key-untrusted"
   /** What an earlier key sealed is still being sealed with the new one. */
   | "unfinished"
+  /** The account has no key yet, which only a person's own device makes. */
+  | "no-key"
   | "failed";
 
 export type SyncResult<T extends object = object> =
@@ -126,8 +128,11 @@ export interface StartWorkspaceSyncRequest {
 
 export interface AddCloudWorkspaceRequest {
   workspaceId: string;
-  /** Pine makes the project's folder inside this one. */
-  parentPath: string;
+  /**
+   * Pine makes the project's folder inside this one. Pine Cloud has a place
+   * of its own for it.
+   */
+  parentPath?: string;
 }
 
 export interface ProjectSyncFiles {

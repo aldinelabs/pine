@@ -123,3 +123,15 @@ it("does not follow a path out of the workspace", async () => {
   });
   expect(left).toEqual(["secret"]);
 });
+
+it("keeps a file of the project that is still on its way", async () => {
+  await writeFile(path.join(a.folder, "notes.md"), "here");
+  const notes = attachment(path.join(a.folder, "notes.md"));
+  expect(await send([notes])).toMatchObject({ left: ["notes.md"] });
+  b.isArriving = true;
+  const sent = await send([notes]);
+  expect(sent).toMatchObject({ ok: true, left: [] });
+  expect((await taken(sent)).attachments).toMatchObject([
+    { name: "notes.md", path: path.join(b.folder, "notes.md") },
+  ]);
+});

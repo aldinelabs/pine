@@ -114,11 +114,8 @@ export function registerSessionMoveRequests(core: PineCore): void {
   });
 
   // From here on, what another device of the account asks.
-  core.handle(
-    HAS_WORKSPACE_CHANNEL,
-    async (_context, request) =>
-      (await moves.projectOf(Workspace.parse(request).workspaceId)) !==
-      undefined,
+  core.handle(HAS_WORKSPACE_CHANNEL, (_context, request) =>
+    moves.hasWorkspace(Workspace.parse(request).workspaceId),
   );
   core.handle(BRING_SESSION_CHANNEL, (_context, request) =>
     moves.bring(
@@ -135,7 +132,7 @@ export function registerSessionMoveRequests(core: PineCore): void {
   core.handle(
     LOCATE_WORKSPACE_CHANNEL,
     async (_context, request) =>
-      (await moves.projectOf(Workspace.parse(request).workspaceId)) ?? null,
+      (await moves.useWorkspace(Workspace.parse(request).workspaceId)) ?? null,
   );
   core.handle(RECEIVE_DRAFT_FILE_CHANNEL, (_context, request) =>
     openings.receiveFile(DraftFileSchema.parse(request)),
