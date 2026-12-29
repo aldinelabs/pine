@@ -4,6 +4,7 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldTitle } from "@/components/ui/field";
+import { useSyncFormat } from "@/composables/useSyncFormat";
 import { useAccountSyncStore } from "@/stores/accountSync";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 
@@ -11,6 +12,7 @@ import { useAldineAccountStore } from "@/stores/aldineAccount";
 const props = defineProps<{ projectId: string }>();
 const emit = defineEmits<{ leave: [] }>();
 const { t } = useI18n();
+const { phase } = useSyncFormat();
 const sync = useAccountSyncStore();
 const account = useAldineAccountStore();
 void sync.connect();
@@ -39,7 +41,7 @@ function open(): void {
             ? t("sync.project.off")
             : status.conflicts > 0
               ? t("sync.indicator.conflict", { count: status.conflicts })
-              : t(`sync.phase.${status.phase}`)
+              : phase(status)
         }}
       </FieldDescription>
     </div>

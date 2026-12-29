@@ -1,12 +1,4 @@
-import {
-  mkdir,
-  mkdtemp,
-  readdir,
-  readFile,
-  rm,
-  writeFile,
-} from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   accountKeyId,
@@ -16,116 +8,20 @@ import {
 } from "@pine/account-sync";
 import { MemorySyncServer } from "@pine/account-sync/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { ProjectRepository } from "../../projects/projectRepository";
-import { AccountSync } from "../accountSync";
-import { joinSyncParts } from "../createSyncParts";
-import { FakeSource } from "./fakes";
+import type { AccountSync } from "../accountSync";
+import {
+  closeWorld,
+  device,
+  keyIds,
+  openWorld,
+  PATIENCE,
+  shared,
+  text,
+  world,
+} from "./realDevices";
 
-/** The real encryption, engine and folders; only the network is missing. */
-
-const FOLDER_ID = "6f1f3f0e-6f55-4c1c-9d43-3c1f5a0e8a01";
-const PATIENCE = { timeout: 15_000, interval: 50 };
-
-let root: string;
-let server: MemorySyncServer;
-let connect: () => SyncService;
-const running: AccountSync[] = [];
-
-const storage = {
-  isEncryptionAvailable: () => true,
-  encryptString: (text: string) => Buffer.from(text).reverse(),
-  decryptString: (sealed: Buffer) => Buffer.from(sealed).reverse().toString(),
-};
-
-async function device(name: string) {
-  const directory = path.join(root, name);
-  await mkdir(path.join(directory, "projects"), { recursive: true });
-  const repository = new ProjectRepository(path.join(directory, "projects"));
-  const source = new FakeSource();
-  const own = { id: name, name };
-  const make = async () => {
-    const sync = new AccountSync({
-      parts: joinSyncParts(connect(), {
-        storage,
-        directory,
-        device: own,
-        accountId: () => Promise.resolve("someone"),
-      }),
-      directory,
-      device: own,
-      isSignedIn: () => true,
-      source,
-      watchSettings: () => () => undefined,
-      watchFolders: () => () => undefined,
-      projects: {
-        list: () => repository.list(),
-        get: (id) => repository.get(id),
-        create: (input) => repository.create(input),
-        dataRoot: (id) => repository.dataPaths(id).projectRoot,
-        changed: () => undefined,
-        isBusy: () => false,
-      },
-      onChanged: () => undefined,
-      onSettingsApplied: () => undefined,
-    });
-    running.push(sync);
-    await sync.start();
-    return sync;
-  };
-  return { directory, make, repository, source, sync: await make() };
-}
-
-type Device = Awaited<ReturnType<typeof device>>;
-
-/** A project on the first device, and the same one added on the second. */
-async function shared(mac: Device, pc: Device) {
-  const macFolder = path.join(root, "mac-files");
-  await mkdir(macFolder);
-  await writeFile(path.join(macFolder, "notes.md"), "one\ntwo\nthree\n");
-  await mkdir(path.join(macFolder, "node_modules"));
-  await writeFile(path.join(macFolder, "node_modules", "big.js"), "x");
-  const project = await mac.repository.create({
-    name: "Notes",
-    defaultFolderId: FOLDER_ID,
-    folders: [
-      { id: FOLDER_ID, name: "Notes", path: macFolder, access: "read-write" },
-    ],
-  });
-  expect(
-    await mac.sync.startProject({ projectId: project.id, choices: {} }),
-  ).toEqual({ ok: true });
-  expect(await mac.sync.syncProject(project.id)).toEqual({ ok: true });
-
-  const listed = await pc.sync.cloudWorkspaces();
-  if (!listed.ok) throw new Error(listed.problem);
-  const parentPath = path.join(root, "pc-files");
-  await mkdir(parentPath);
-  const added = await pc.sync.addWorkspace({
-    workspaceId: listed.workspaces[0].id,
-    parentPath,
-  });
-  if (!added.ok) throw new Error(added.problem);
-  expect(await pc.sync.syncProject(added.projectId)).toEqual({ ok: true });
-  const { folders } = await pc.repository.get(added.projectId);
-  return {
-    macProject: project.id,
-    pcProject: added.projectId,
-    macFolder,
-    pcFolder: folders[0].path,
-  };
-}
-
-const text = (...parts: string[]) => readFile(path.join(...parts), "utf8");
-
-beforeEach(async () => {
-  root = await mkdtemp(path.join(tmpdir(), "pine-devices-"));
-  server = new MemorySyncServer();
-  connect = () => server.connect();
-});
-afterEach(async () => {
-  await Promise.all(running.splice(0).map((sync) => sync.stop()));
-  await rm(root, { recursive: true, force: true });
-});
+beforeEach(openWorld);
+afterEach(closeWorld);
 
 describe("two devices of one account", () => {
   it("shares settings", async () => {
@@ -232,25 +128,10 @@ async function privateMac() {
   return { mac, code };
 }
 
-const keyIds = async () => {
-  const service = server.connect();
-  const [state, { items }, workspaces] = await Promise.all([
-    service.keys(),
-    service.settings(),
-    service.workspaces(),
-  ]);
-  return {
-    current: state?.keyId,
-    used: new Set(
-      [...Object.values(items), ...workspaces].map(({ keyId }) => keyId),
-    ),
-  };
-};
-
 describe("a key that this device does not trust", () => {
   /** The service puts a key in place that it made itself. */
   async function expose() {
-    const service = server.connect();
+    const service = world.server.connect();
     const key = generateAccountKey();
     const keyId = await accountKeyId(key);
     await service.setKeys(
@@ -276,7 +157,7 @@ describe("a key that this device does not trust", () => {
     });
 
     mac.source.values.set("a", "light");
-    const { revision } = await server.connect().settings();
+    const { revision } = await world.server.connect().settings();
     await mac.sync.refresh();
     expect(await mac.sync.setSettings({ enabled: true })).toEqual({
       ok: false,
@@ -287,7 +168,7 @@ describe("a key that this device does not trust", () => {
       ok: false,
       problem: "key-untrusted",
     });
-    expect((await server.connect().settings()).revision).toBe(revision);
+    expect((await world.server.connect().settings()).revision).toBe(revision);
     expect((await keyIds()).used.has(exposed)).toBe(false);
 
     // Still so after a restart.
@@ -308,8 +189,8 @@ describe("a key that this device does not trust", () => {
   it("makes no new key when the service says there is none", async () => {
     let isMissing = false;
     const setKeys: unknown[] = [];
-    connect = () =>
-      new Proxy(server.connect(), {
+    world.connect = () =>
+      new Proxy(world.server.connect(), {
         get: (service, name: keyof SyncService) => {
           if (isMissing && name === "keys")
             return () => Promise.resolve(undefined);
@@ -339,8 +220,8 @@ describe("a key that this device does not trust", () => {
 
   it("goes on by itself once the right key is back", async () => {
     let isMissing = false;
-    connect = () =>
-      new Proxy(server.connect(), {
+    world.connect = () =>
+      new Proxy(world.server.connect(), {
         get: (service, name: keyof SyncService) =>
           isMissing && name === "keys"
             ? () => Promise.resolve(undefined)
@@ -425,7 +306,7 @@ describe("removing a device", () => {
   }, 60_000);
 
   it("changes no key without room for the second copy", async () => {
-    server = new MemorySyncServer({ limit: 1_500 });
+    world.server = new MemorySyncServer({ limit: 1_500 });
     const [mac, pc] = [await device("mac"), await device("pc")];
     const { macProject, macFolder } = await shared(mac, pc);
     await writeFile(path.join(macFolder, "large.bin"), "x".repeat(900));
@@ -443,9 +324,9 @@ describe("removing a device", () => {
     mac.source.values.set("a", "dark");
     await mac.sync.setSettings({ enabled: true });
     const before = await keyIds();
-    server.after = (method) => {
+    world.server.after = (method) => {
       if (method !== "setKeys") return;
-      server.before = () => {
+      world.server.before = () => {
         throw new SyncError("offline");
       };
       throw new SyncError("offline");
@@ -453,12 +334,14 @@ describe("removing a device", () => {
     expect(
       await mac.sync.makePrivate(await mac.sync.newRecoveryCode()),
     ).toEqual({ ok: false, problem: "offline" });
-    server.before = undefined;
-    server.after = undefined;
+    world.server.before = undefined;
+    world.server.after = undefined;
     await mac.sync.refresh();
-    const after = await keyIds();
-    expect(after.current).not.toBe(before.current);
-    expect(after.used).toEqual(new Set([after.current]));
+    const { current } = await keyIds();
+    expect(current).not.toBe(before.current);
+    await expect
+      .poll(async () => (await keyIds()).used, PATIENCE)
+      .toEqual(new Set([current]));
     expect(mac.sync.status().keyMode).toBe("private");
   }, 20_000);
 });

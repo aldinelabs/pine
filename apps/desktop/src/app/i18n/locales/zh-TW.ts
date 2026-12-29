@@ -140,6 +140,8 @@ export default {
       scanning: "正在檢查檔案",
       syncing: "正在同步",
       waiting: "智慧體停下後繼續同步",
+      newKeyHere: "正在換用新金鑰，完成後繼續同步",
+      newKeyElsewhere: "另一台裝置正在換用新金鑰，完成後繼續同步",
       paused: "已暫停",
       offline: "離線，連線後繼續",
       locked: "需要解鎖",

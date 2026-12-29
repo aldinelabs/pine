@@ -27,6 +27,27 @@ export async function accountKeyId(key: Uint8Array): Promise<string> {
   return toBase64Url(await deriveBytes(key, "key-id", [], KEY_ID_BYTES));
 }
 
+/**
+ * The workspace that takes the place of `workspaceId` under the key `keyId`.
+ * Every device gets the same id, so all of them fill the same one. It is a
+ * UUID, version 8.
+ */
+export async function successorWorkspaceId(
+  keyId: string,
+  workspaceId: string,
+): Promise<string> {
+  const context = sealContext("successor", [keyId, workspaceId]);
+  const digest = await crypto.subtle.digest("SHA-256", context);
+  const id = new Uint8Array(digest).slice(0, 16);
+  const view = new DataView(id.buffer);
+  view.setUint8(6, (view.getUint8(6) & 0x0f) | 0x80);
+  view.setUint8(8, (view.getUint8(8) & 0x3f) | 0x80);
+  const hex = [...id]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+  return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
+}
+
 export async function createAccountCipher(
   accountKey: Uint8Array,
 ): Promise<AccountCipher> {

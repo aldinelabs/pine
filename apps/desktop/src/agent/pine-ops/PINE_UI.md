@@ -2209,7 +2209,11 @@ the user opens themselves do not pulse.
     removes it, for one that was lost: Pine explains it, shows a new recovery
     code (the old one stops working), asks for it to be typed back, then
     encrypts everything again with a new key. Other devices stay unlocked; the
-    removed one keeps what it downloaded and stays signed in. The page also
+    removed one keeps what it downloaded and stays signed in. Until everything
+    has the new key, projects say "Changing to the new key, then syncs", or
+    "Another device is changing the key; syncs after that". If the device that
+    began goes offline or quits, another unlocked one goes on by itself after
+    about ten minutes without progress. The page also
     lists requests from other devices: type the code that device shows and choose
     "Approve", or "Refuse". On a locked device the page takes the recovery code
     or "Ask another device", which shows a code to type on an unlocked device

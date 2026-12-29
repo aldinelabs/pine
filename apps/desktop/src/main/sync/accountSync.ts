@@ -1,8 +1,10 @@
+import { randomUUID } from "node:crypto";
 import { mkdir, readdir, rm } from "node:fs/promises";
 import path from "node:path";
 import {
   SESSIONS_FOLDER,
   SyncError,
+  successorWorkspaceId,
   type AccountCipher,
   type CloudWorkspace,
   type StorageUsage,
@@ -53,9 +55,10 @@ import {
 } from "./projectRunner";
 import {
   CloudFullError,
-  newWorkspaceId,
+  findUnfinished,
+  moveWorkspace,
   rekeySettings,
-  rekeyWorkspace,
+  unfinishedSuccessors,
 } from "./rekey";
 import { SettingsSync } from "./settingsSync";
 import type { SettingsSource } from "./settingsSource";
@@ -66,6 +69,9 @@ const SETTINGS_SETTLE_MS = 1_500;
 /** News that got lost while the connection was down is found this way. */
 const ROUTINE_MS = 5 * 60_000;
 const RECONNECT_MS = 60_000;
+/** Another device that replaces the key gets this long between two steps. */
+const TAKE_OVER_MS = 10 * 60_000;
+const TAKE_OVER_CHECK_MS = 60_000;
 /** Shorter work is not worth a line in the sidebar. */
 const BUSY_NOTICE_MS = 2_000;
 const PUBLISH_MS = 250;
@@ -107,6 +113,7 @@ export interface AccountSyncOptions {
   projects: AccountSyncProjects;
   onChanged(status: AccountSyncStatus): void;
   onSettingsApplied(ids: string[]): void;
+  now?(): number;
 }
 
 /** The cloud side of a project that syncs, for moving its conversations. */
@@ -225,6 +232,10 @@ export class AccountSync {
   private waitingUnlock: { id: string; code?: string } | undefined;
   private isRefused = false;
   private recoveryCode: string | undefined;
+  /** Workspaces that the account's earlier key still seals. */
+  private oldWorkspaces: ReadonlySet<string> = new Set();
+  /** Sealing content anew. Requests do not wait for it. */
+  private moving: Promise<void> | undefined;
   /** Work on the account and its key runs one after the other. */
   private queue: Promise<unknown> = Promise.resolve();
 
@@ -269,6 +280,7 @@ export class AccountSync {
     this.isStopped = true;
     await this.disconnect();
     await this.queue;
+    await this.moving;
     await this.store.settled();
   }
 
@@ -312,7 +324,7 @@ export class AccountSync {
     if (this.untrusted) this.scheduleRoutine();
     const cipher = this.key?.cipher;
     if (!cipher) return;
-    if (this.state.rekey) await this.finishRekey(cipher);
+    if (!this.timers.has("rekey")) this.resumeRekey();
     if (this.state.settingsEnabled) this.followSettings();
     await this.followProjects();
     if (this.isOn) {
@@ -354,6 +366,7 @@ export class AccountSync {
     this.isRefused = false;
     this.recoveryCode = undefined;
     this.settingsFailures = 0;
+    this.oldWorkspaces = new Set();
     await this.pause();
   }
 
@@ -409,7 +422,7 @@ export class AccountSync {
         if (!isSame) {
           await this.pause();
           await this.follow();
-        }
+        } else if (key?.cipher) this.resumeRekey();
       } catch (error) {
         if (!isOffline(error) && !this.untrusted)
           console.error("The account key did not load.");
@@ -476,11 +489,7 @@ export class AccountSync {
           ([projectId, { workspaceId }]) =>
             this.runners.get(projectId)?.status() ?? {
               ...IDLE_STATUS,
-              phase: this.untrusted
-                ? ("paused" as const)
-                : this.isLocked
-                  ? ("locked" as const)
-                  : ("offline" as const),
+              ...this.idleReason(),
               projectId,
               workspaceId,
             },
@@ -518,6 +527,17 @@ export class AccountSync {
             projects,
           })
         : { kind: "quiet" },
+    };
+  }
+
+  /** Why nothing runs for a project. */
+  private idleReason(): Pick<WorkspaceSyncStatus, "phase" | "message"> {
+    if (this.untrusted) return { phase: "paused" };
+    if (this.isLocked) return { phase: "locked" };
+    if (this.oldWorkspaces.size === 0) return { phase: "offline" };
+    return {
+      phase: "waiting",
+      message: this.state.rekey ? "new-key-here" : "new-key-elsewhere",
     };
   }
 
@@ -695,8 +715,7 @@ export class AccountSync {
 
   private async followProjects(): Promise<void> {
     const cipher = this.key?.cipher;
-    // A workspace that still has the old key cannot be read with the new one.
-    if (!cipher || this.state.rekey) return;
+    if (!cipher) return;
     if (!Object.keys(this.state.projects).length) return;
     const projects = new Map(
       (await this.options.projects.list()).map((project) => [
@@ -710,6 +729,13 @@ export class AccountSync {
     } catch (error) {
       if (!isOffline(error)) console.error("The workspaces did not load.");
     }
+    // Which of them can be used with the new key is not known now.
+    if (!cloud && this.state.rekey) return;
+    const filling = await unfinishedSuccessors(cloud ?? [], cipher.keyId);
+    if (cloud)
+      this.oldWorkspaces = new Set(
+        cloud.flatMap(({ id, keyId }) => (keyId === cipher.keyId ? [] : [id])),
+      );
     for (const [projectId, link] of Object.entries(this.state.projects)) {
       const project = projects.get(projectId);
       const runner = this.runners.get(projectId);
@@ -724,7 +750,18 @@ export class AccountSync {
       let workspace = cloud?.find(({ id }) => id === link.workspaceId);
       if (cloud && !workspace) {
         // Replacing the key moves a workspace to a new id.
-        workspace = await this.successorOf(project, cloud, cipher);
+        workspace = await this.successorOf(
+          project,
+          link.workspaceId,
+          cloud.filter(({ id }) => !filling.has(id)),
+          cipher,
+        );
+        if (!workspace && filling.size) {
+          // What takes its place may be among those.
+          await runner?.close();
+          this.runners.delete(projectId);
+          continue;
+        }
         if (!workspace) {
           const gone =
             runner ??
@@ -744,7 +781,7 @@ export class AccountSync {
         await this.store.save();
       }
       if (workspace && workspace.keyId !== cipher.keyId) {
-        // Another device is moving it to a new key.
+        // It cannot be read with the new key until it was moved.
         await runner?.close();
         this.runners.delete(projectId);
         continue;
@@ -770,9 +807,14 @@ export class AccountSync {
 
   private async successorOf(
     project: PineProject,
+    workspaceId: string,
     cloud: CloudWorkspace[],
     cipher: AccountCipher,
   ): Promise<CloudWorkspace | undefined> {
+    const nextId = await successorWorkspaceId(cipher.keyId, workspaceId);
+    const next = cloud.find(({ id }) => id === nextId);
+    if (next) return next;
+    // The key was replaced more than once since.
     const linked = new Set(
       Object.values(this.state.projects).map((link) => link.workspaceId),
     );
@@ -855,6 +897,15 @@ export class AccountSync {
       }).catch(() => undefined);
   }
 
+  /** Without those that still get their files from an earlier one. */
+  private async completeWorkspaces(
+    cipher: AccountCipher,
+  ): Promise<CloudWorkspace[]> {
+    const workspaces = await this.service.workspaces();
+    const filling = await unfinishedSuccessors(workspaces, cipher.keyId);
+    return workspaces.filter(({ id }) => !filling.has(id));
+  }
+
   cloudWorkspaces(): Promise<SyncResult<{ workspaces: CloudWorkspaceView[] }>> {
     return this.answer(async () => {
       // Another device may have made the key since this one connected.
@@ -865,7 +916,7 @@ export class AccountSync {
       }
       const cipher = await this.cipher();
       const workspaces: CloudWorkspaceView[] = [];
-      for (const workspace of await this.service.workspaces()) {
+      for (const workspace of await this.completeWorkspaces(cipher)) {
         const info = await this.readInfo(workspace, cipher);
         if (!info) continue;
         const projectId = Object.entries(this.state.projects).find(
@@ -889,7 +940,7 @@ export class AccountSync {
       throw new Error("This project cannot be turned on.");
     const cipher = await this.cipher();
     const project = await this.options.projects.get(projectId);
-    const workspaceId = newWorkspaceId();
+    const workspaceId = randomUUID();
     return {
       workspaceId,
       folders: foldersOf(project),
@@ -964,6 +1015,17 @@ export class AccountSync {
     });
   }
 
+  /** While the key is replaced, a workspace can be in the cloud twice. */
+  private async deleteWithSuccessor(workspaceId: string): Promise<void> {
+    const keyId = this.key?.state.keyId;
+    const nextId = keyId && (await successorWorkspaceId(keyId, workspaceId));
+    const there = await this.service.workspaces();
+    // The old one first: without it nobody fills the new one again.
+    for (const id of [workspaceId, nextId])
+      if (id && there.some((workspace) => workspace.id === id))
+        await this.service.deleteWorkspace(id);
+  }
+
   stopProject(request: {
     projectId: string;
     deleteCloud: boolean;
@@ -973,7 +1035,7 @@ export class AccountSync {
       const link = this.state.projects[projectId];
       if (!link) return {};
       // First the cloud: if that fails, everything stays as it was.
-      if (deleteCloud) await this.service.deleteWorkspace(link.workspaceId);
+      if (deleteCloud) await this.deleteWithSuccessor(link.workspaceId);
       await this.runners.get(projectId)?.close();
       this.runners.delete(projectId);
       delete this.state.projects[projectId];
@@ -1001,7 +1063,7 @@ export class AccountSync {
   ): Promise<SyncResult<{ projectId: string }>> {
     return this.answer(async () => {
       const cipher = await this.cipher();
-      const workspace = (await this.service.workspaces()).find(
+      const workspace = (await this.completeWorkspaces(cipher)).find(
         ({ id }) => id === request.workspaceId,
       );
       const info = workspace && (await this.readInfo(workspace, cipher));
@@ -1285,7 +1347,7 @@ export class AccountSync {
       await this.requireRoomToMove();
       await this.pause();
       // Before the key changes, so a crash right after is noticed.
-      this.state.rekey = { from: before.keyId, workspaces: {} };
+      this.state.rekey = { from: before.keyId };
       await this.store.save();
       try {
         this.key = await this.trusted(() => replace(code));
@@ -1294,6 +1356,7 @@ export class AccountSync {
         await this.reloadAfterFailure();
         throw error;
       }
+      if (this.key.cipher) await this.finishRekey(this.key.cipher);
       await this.follow();
       return {};
     });
@@ -1353,54 +1416,116 @@ export class AccountSync {
     );
   }
 
+  /**
+   * Goes on with replacing the key, or looks whether another device that
+   * does it has stopped. Everything else goes on meanwhile.
+   */
+  private resumeRekey(delay = 0): void {
+    this.later("rekey", delay, async () => {
+      const wasUnfinished = this.oldWorkspaces.size > 0;
+      const cipher = await this.exclusive(async () => {
+        const current = this.isConnected ? this.key?.cipher : undefined;
+        if (current && !this.state.rekey) await this.takeOverIfStopped(current);
+        return this.state.rekey && current;
+      });
+      this.publish();
+      if (cipher) await this.finishRekey(cipher);
+      else if (!wasUnfinished) return;
+      await this.projectsChanged();
+      this.publish();
+    });
+  }
+
+  /** Sets `state.rekey` once it is this device's turn. */
+  private async takeOverIfStopped(cipher: AccountCipher): Promise<void> {
+    try {
+      const unfinished = await findUnfinished(this.service, cipher.keyId);
+      this.oldWorkspaces = new Set(unfinished?.workspaceIds);
+      const { rekeyWait } = this.state;
+      if (!unfinished) {
+        if (!rekeyWait) return;
+        delete this.state.rekeyWait;
+        return await this.store.save();
+      }
+      const now = this.options.now?.() ?? Date.now();
+      const { progress } = unfinished;
+      if (rekeyWait?.progress !== progress || rekeyWait.since > now) {
+        this.state.rekeyWait = { progress, since: now };
+        await this.store.save();
+      } else if (now - rekeyWait.since >= TAKE_OVER_MS)
+        for (const keyId of unfinished.keyIds) {
+          if (!(await this.options.parts.keys.olderCipher(keyId))) continue;
+          this.state.rekey = { from: keyId };
+          delete this.state.rekeyWait;
+          return await this.store.save();
+        }
+      this.resumeRekey(TAKE_OVER_CHECK_MS);
+    } catch {
+      this.resumeRekey(RECONNECT_MS);
+    }
+  }
+
   /** Moves what the old key sealed to the new one, from where it stopped. */
   private async finishRekey(cipher: AccountCipher): Promise<void> {
+    // One for an earlier key or account stops by itself.
+    while (this.moving) await this.moving;
+    this.moving = this.moveToKey(cipher).finally(() => {
+      this.moving = undefined;
+    });
+    await this.moving;
+  }
+
+  private async moveToKey(cipher: AccountCipher): Promise<void> {
     const { rekey } = this.state;
     if (!rekey) return;
     const { keys } = this.options.parts;
-    const before =
-      rekey.from === cipher.keyId
-        ? undefined
-        : await keys.olderCipher(rekey.from);
-    if (!before) {
-      // The key was never replaced, or the old one is gone for good.
-      delete this.state.rekey;
-      await this.store.save();
-      return;
-    }
+    const check = () => {
+      if (
+        this.isStopped ||
+        this.key?.cipher?.keyId !== cipher.keyId ||
+        this.state.rekey !== rekey
+      )
+        throw new SyncError("offline");
+    };
     this.isWorking += 1;
     this.publish();
     try {
-      await rekeySettings(this.service, before, cipher);
-      for (const old of await this.service.workspaces()) {
-        if (old.keyId !== before.keyId) continue;
-        const id = (rekey.workspaces[old.id] ??= newWorkspaceId());
-        await this.store.save();
-        await rekeyWorkspace(this.service, before, cipher, old, id);
-        for (const [projectId, link] of Object.entries(this.state.projects))
-          if (link.workspaceId === old.id) {
-            link.workspaceId = id;
-            await rm(this.statePath(projectId, old.id), {
-              recursive: true,
-              force: true,
-            });
-          }
-        await this.store.save();
-        await this.service.deleteWorkspace(old.id);
+      const before =
+        rekey.from === cipher.keyId
+          ? undefined
+          : await keys.olderCipher(rekey.from);
+      let isFinished = true;
+      if (before) {
+        await rekeySettings(this.service, before, cipher);
+        const old = (await this.service.workspaces()).filter(
+          ({ keyId }) => keyId === before.keyId,
+        );
+        check();
+        this.oldWorkspaces = new Set(old.map(({ id }) => id));
+        this.publish();
+        for (const workspace of old)
+          if (
+            !(await moveWorkspace(workspace, {
+              service: this.service,
+              before,
+              after: cipher,
+              check,
+            }))
+          )
+            isFinished = false;
       }
+      check();
+      // Otherwise the key was never replaced, the old one is gone for good,
+      // or only another device may delete the old workspaces.
       delete this.state.rekey;
       await this.store.save();
-      await keys.forget(before.keyId);
+      if (before && isFinished) await keys.forget(before.keyId);
+      if (!isFinished) this.resumeRekey(TAKE_OVER_CHECK_MS);
     } catch (error) {
+      if (this.isStopped || this.state.rekey !== rekey) return;
       // Projects that have not moved yet cannot sync until this is done.
       if (!isOffline(error)) this.settingsFailures = QUIET_FAILURES;
-      this.later("rekey", RECONNECT_MS, () =>
-        this.exclusive(async () => {
-          await this.pause();
-          await this.follow();
-          this.publish();
-        }),
-      );
+      this.resumeRekey(RECONNECT_MS);
     } finally {
       this.isWorking -= 1;
     }

@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { Switch } from "@/components/ui/switch";
 import SyncConflicts from "../SyncConflicts.vue";
 import SyncProblem from "../SyncProblem.vue";
+import SyncProgress from "../SyncProgress.vue";
 import WorkspaceSyncManage from "../WorkspaceSyncManage.vue";
 import WorkspaceSyncSetup from "../WorkspaceSyncSetup.vue";
 import { inBody, mountSync, projectSync, syncStatus } from "./syncTesting";
@@ -100,6 +101,19 @@ it("stops, keeping or deleting the cloud copy", async () => {
   expect(stop).toHaveBeenCalledWith({ projectId: "p1", deleteCloud: false });
   expect(wrapper.emitted("done")).toHaveLength(1);
   wrapper.unmount();
+});
+
+it("says which device changes the key", () => {
+  for (const [message, words] of [
+    ["new-key-here", "Changing to the new key"],
+    ["new-key-elsewhere", "Another device is changing the key"],
+  ]) {
+    const { wrapper } = mountSync(SyncProgress, {
+      props: { status: projectSync({ phase: "waiting", message }) },
+    });
+    expect(wrapper.text()).toContain(words);
+    wrapper.unmount();
+  }
 });
 
 it("maps keeping and deleting a file onto the right side", async () => {

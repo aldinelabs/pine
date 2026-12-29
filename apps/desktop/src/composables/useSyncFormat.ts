@@ -1,6 +1,7 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { formatBytes } from "@/lib/formatBytes";
+import type { ProjectSyncStatus } from "@/shared/accountSync";
 
 /** Times, sizes and counts as the sync pages write them. */
 export function useSyncFormat() {
@@ -19,6 +20,12 @@ export function useSyncFormat() {
         count: files.toLocaleString(locale.value),
         size: size(bytes),
       }),
+    phase: ({ phase, message }: ProjectSyncStatus) =>
+      message === "new-key-here"
+        ? t("sync.phase.newKeyHere")
+        : message === "new-key-elsewhere"
+          ? t("sync.phase.newKeyElsewhere")
+          : t(`sync.phase.${phase}`),
     size,
     time: (at: number) => dates.value.format(at),
   };

@@ -20,6 +20,11 @@ export type SyncIndicator =
 export interface ProjectSyncStatus extends WorkspaceSyncStatus {
   projectId: string;
   workspaceId: string;
+  /**
+   * While `phase` is `waiting`, `new-key-here` or `new-key-elsewhere` says
+   * which device seals the workspace with the account's new key.
+   */
+  message?: string;
 }
 
 /** Another device of the same account, as Pine lists it. */

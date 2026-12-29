@@ -144,6 +144,8 @@ export default {
       scanning: "파일 확인 중",
       syncing: "동기화 중",
       waiting: "에이전트가 멈추면 동기화합니다",
+      newKeyHere: "새 키로 바꾸는 중이며, 끝나면 동기화합니다",
+      newKeyElsewhere: "다른 기기가 새 키로 바꾸는 중이며, 끝나면 동기화합니다",
       paused: "일시 중지됨",
       offline: "오프라인, 연결되면 계속됩니다",
       locked: "잠김",

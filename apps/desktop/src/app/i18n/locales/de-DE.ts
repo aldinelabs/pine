@@ -151,6 +151,9 @@ export default {
       scanning: "Dateien werden geprüft",
       syncing: "Wird synchronisiert",
       waiting: "Synchronisiert, sobald der Agent pausiert",
+      newKeyHere: "Wechselt zum neuen Schlüssel, danach geht es weiter",
+      newKeyElsewhere:
+        "Ein anderes Gerät wechselt den Schlüssel, danach geht es weiter",
       paused: "Pausiert",
       offline: "Offline, geht nach dem Verbinden weiter",
       locked: "Gesperrt",
