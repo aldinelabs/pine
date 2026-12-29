@@ -22,10 +22,22 @@ const base = {
   isUntrusted: false,
   isBusy: false,
   hasSettingsProblem: false,
+  needsSettingsChoice: false,
   usage: { bytes: 9, limit: 10 },
 };
 
 describe("syncIndicator", () => {
+  it("asks for the settings to keep, on or not", () => {
+    const input = { ...base, needsSettingsChoice: true, projects: [] };
+    expect(syncIndicator(input)).toEqual({ kind: "settings" });
+    expect(syncIndicator({ ...input, isOn: false })).toEqual({
+      kind: "settings",
+    });
+    expect(syncIndicator({ ...input, isLocked: true })).toEqual({
+      kind: "locked",
+    });
+  });
+
   it("names the most urgent thing first", () => {
     const projects = [
       project("syncing", { phase: "syncing", bytesDone: 1, bytesTotal: 4 }),

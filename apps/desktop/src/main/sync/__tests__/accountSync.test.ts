@@ -13,12 +13,18 @@ let root: string;
 let cloud: FakeCloud;
 const running: AccountSync[] = [];
 
-async function device(name: string, holds: string[] = []) {
+async function device(
+  name: string,
+  holds: string[] = [],
+  settings: Record<string, string> = {},
+) {
   const directory = path.join(root, name);
   const projects = path.join(directory, "projects");
   await mkdir(projects, { recursive: true });
   const repository = new ProjectRepository(projects);
   const source = new FakeSource();
+  for (const [id, value] of Object.entries(settings))
+    source.values.set(id, value);
   const keys = fakeKeys(cloud, { holds });
   const syncs: FakeProjectSync[] = [];
   const session = { isSignedIn: true, accountId: "someone" };
@@ -99,25 +105,53 @@ afterEach(async () => {
 });
 
 describe("AccountSync", () => {
-  it("does nothing in the cloud before something is turned on", async () => {
+  it("syncs settings by itself, but no project", async () => {
     const mac = await device("mac");
-    expect(cloud.keys).toBeUndefined();
+    await mac.addProject();
+    expect(cloud.keys).toBeDefined();
     expect(mac.sync.status()).toMatchObject({
       isAvailable: true,
-      settingsEnabled: false,
+      settingsEnabled: true,
       isLocked: false,
       projects: [],
       indicator: { kind: "quiet" },
     });
   });
 
-  it("asks which settings to keep, then follows the account", async () => {
+  it("stays off once turned off, also after a restart", async () => {
     const mac = await device("mac");
-    mac.source.values.set("a", "dark");
-    expect(await mac.sync.setSettings({ enabled: true })).toEqual({ ok: true });
+    await mac.sync.setSettings({ enabled: false });
+    await mac.sync.refresh();
+    await mac.sync.stop();
+    const again = mac.make();
+    await again.start();
+    expect(again.status().settingsEnabled).toBe(false);
+  });
 
-    const pc = await device("pc");
-    pc.source.values.set("a", "light");
+  it("starts by itself once the service can be reached", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      cloud.failure = new SyncError("offline");
+      const mac = await device("mac");
+      expect(mac.sync.status().settingsEnabled).toBe(false);
+      cloud.failure = undefined;
+      await vi.advanceTimersByTimeAsync(10 * 60_000);
+      vi.useRealTimers();
+      await expect.poll(() => mac.sync.status().settingsEnabled).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("asks which settings to keep, then follows the account", async () => {
+    await device("mac", [], { a: "dark" });
+    const pc = await device("pc", [], { a: "light" });
+    expect(pc.sync.status()).toMatchObject({
+      settingsEnabled: false,
+      needsSettingsChoice: true,
+      indicator: { kind: "settings" },
+    });
+    expect(pc.source.values.get("a")).toBe("light");
     expect(await pc.sync.setSettings({ enabled: true })).toMatchObject({
       ok: true,
       choice: { differing: ["a"] },
@@ -129,6 +163,19 @@ describe("AccountSync", () => {
     expect(pc.source.values.get("a")).toBe("dark");
     expect(pc.onSettingsApplied).toHaveBeenCalledWith(["a"]);
     expect(pc.sync.status().settingsEnabled).toBe(true);
+    expect(pc.sync.status().needsSettingsChoice).toBeUndefined();
+  });
+
+  it("stops asking about settings once they are to stay apart", async () => {
+    await device("mac", [], { a: "dark" });
+    const pc = await device("pc", [], { a: "light" });
+    await pc.sync.setSettings({ enabled: false });
+    await pc.sync.refresh();
+    expect(pc.sync.status()).toMatchObject({
+      settingsEnabled: false,
+      indicator: { kind: "quiet" },
+    });
+    expect(pc.sync.status().needsSettingsChoice).toBeUndefined();
   });
 
   it("remembers what is on after a restart", async () => {
@@ -318,7 +365,7 @@ describe("AccountSync", () => {
     mac.session.accountId = "someone else";
     await mac.sync.accountChanged();
     expect(mac.sync.status()).toMatchObject({
-      settingsEnabled: false,
+      settingsEnabled: true,
       projects: [],
     });
     expect((await mac.repository.get(project.id)).folders[0].isAvailable).toBe(

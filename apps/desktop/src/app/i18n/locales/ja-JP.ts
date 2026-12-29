@@ -95,6 +95,7 @@ export default {
       conflict: "競合しているファイル：{count}",
       full: "クラウドの容量がいっぱいです",
       locked: "ロック解除が必要です",
+      settings: "使う設定を選んでください",
       syncing: "同期中",
     },
     problem: {
@@ -160,6 +161,10 @@ export default {
         "うまくいきませんでした。しばらくしてからもう一度お試しください。",
     },
     details: {
+      settingsDescription:
+        "アカウントの設定がこのデバイスと異なります。どちらを使うか選ぶと同期が始まります。",
+      settingsDecline: "同期しない",
+      settingsChoose: "選ぶ",
       review: "確認する",
       title: "同期",
       description: "対応が必要なことと、進行中の同期です。",

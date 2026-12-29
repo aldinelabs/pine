@@ -9,7 +9,7 @@ const SyncStateSchema = z.object({
   accountId: z.string().optional(),
   settingsEnabled: z.boolean().default(false),
   settingsSyncedAt: z.number().optional(),
-  /** Turned off by the person where they are on by default. */
+  /** Turned off by the person; they are on by default. */
   settingsDeclined: z.boolean().optional(),
   settings: SettingsSyncStateSchema.default({ items: {} }),
   /** Project id → its workspace in the cloud. */

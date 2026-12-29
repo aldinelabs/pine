@@ -95,6 +95,7 @@ export default {
       conflict: "Files in conflict: {count}",
       full: "Cloud storage is full",
       locked: "Unlock to sync",
+      settings: "Choose which settings to use",
       syncing: "Syncing",
     },
     problem: {
@@ -156,6 +157,10 @@ export default {
       failed: "That didn't work. Try again in a moment.",
     },
     details: {
+      settingsDescription:
+        "Your account's settings differ from this device's. Syncing starts once you pick one of them.",
+      settingsDecline: "Don't sync",
+      settingsChoose: "Choose",
       review: "Review",
       title: "Sync",
       description: "What needs you, and what is syncing now.",

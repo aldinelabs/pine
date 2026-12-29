@@ -27,8 +27,13 @@ describe("two devices of one account", () => {
   it("shares settings", async () => {
     const mac = await device("mac");
     mac.source.values.set("a", "dark");
-    expect(await mac.sync.setSettings({ enabled: true })).toEqual({ ok: true });
+    await mac.sync.setSettings({ enabled: false });
+    expect(
+      await mac.sync.setSettings({ enabled: true, keep: "device" }),
+    ).toEqual({ ok: true });
     const pc = await device("pc");
+    expect(pc.source.values.get("a")).toBe("dark");
+    await pc.sync.setSettings({ enabled: false });
     pc.source.values.set("a", "light");
     await pc.sync.setSettings({ enabled: true, keep: "account" });
     expect(pc.source.values.get("a")).toBe("dark");

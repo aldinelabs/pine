@@ -92,6 +92,7 @@ export default {
       conflict: "{count} 個檔案有衝突",
       full: "雲端空間已滿",
       locked: "需要解鎖同步",
+      settings: "選擇用哪份設定",
       syncing: "正在同步",
     },
     problem: {
@@ -146,6 +147,10 @@ export default {
       failed: "沒有成功，請稍後再試。",
     },
     details: {
+      settingsDescription:
+        "帳戶裡的設定和這台裝置不同，選好用哪一份後開始同步。",
+      settingsDecline: "不同步",
+      settingsChoose: "選擇",
       review: "查看",
       title: "同步",
       description: "需要你處理的事，以及正在進行的同步。",

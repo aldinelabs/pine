@@ -14,6 +14,7 @@ export interface IndicatorInput {
   /** Work has gone on long enough to be worth a line. */
   isBusy: boolean;
   hasSettingsProblem: boolean;
+  needsSettingsChoice: boolean;
   usage?: StorageUsage;
   projects: readonly ProjectSyncStatus[];
 }
@@ -23,11 +24,12 @@ const isWorking = ({ phase }: ProjectSyncStatus) =>
 
 /**
  * The one thing the sidebar says: a conflict before an error, a full cloud,
- * a locked key and work in progress. Being offline is not a problem.
+ * a locked key, a choice of settings and work in progress. Being offline is not a problem.
  */
 export function syncIndicator(input: IndicatorInput): SyncIndicator {
   const { projects } = input;
-  if (!input.isOn) return { kind: "quiet" };
+  if (!input.isOn)
+    return { kind: input.needsSettingsChoice ? "settings" : "quiet" };
   // Nothing else goes on until this is settled.
   if (input.isUntrusted) return { kind: "error", message: "key-untrusted" };
   const conflicted = projects.find(({ conflicts }) => conflicts > 0);
@@ -51,6 +53,7 @@ export function syncIndicator(input: IndicatorInput): SyncIndicator {
   if (full)
     return { kind: "full", usage: input.usage ?? { bytes: 0, limit: 0 } };
   if (input.isLocked) return { kind: "locked" };
+  if (input.needsSettingsChoice) return { kind: "settings" };
   if (!input.isBusy) return { kind: "quiet" };
   const working = projects.filter(isWorking);
   const total = working.reduce((sum, { bytesTotal }) => sum + bytesTotal, 0);

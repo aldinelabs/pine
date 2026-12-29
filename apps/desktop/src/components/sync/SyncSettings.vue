@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { LogInIcon, RefreshCwIcon, UserRoundIcon } from "@lucide/vue";
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { signInPages } from "@/components/octavo/signInPages";
 import { Button } from "@/components/ui/button";
@@ -83,13 +83,19 @@ async function signIn(): Promise<void> {
   }
 }
 
+/** Where the switch was put, while that is being done. */
+const wanted = ref<boolean>();
 async function setSettings(
   enabled: boolean,
   keep?: "account" | "device",
 ): Promise<void> {
+  wanted.value = enabled;
   const result = await run((api) =>
     api.setSettings({ enabled, ...(keep ? { keep } : {}) }),
   );
+  if (result && !result.choice && sync.status)
+    sync.status = { ...sync.status, settingsEnabled: enabled };
+  wanted.value = undefined;
   if (!result?.choice) return;
   const { differing, accountChangedAt } = result.choice;
   const labels = new Set(
@@ -105,6 +111,16 @@ async function setSettings(
   };
   isChoiceOpen.value = true;
 }
+
+watch(
+  () => sync.wantsSettingsChoice && sync.status !== null,
+  (isWanted) => {
+    if (!isWanted) return;
+    sync.wantsSettingsChoice = false;
+    void setSettings(true);
+  },
+  { immediate: true },
+);
 
 function choose(keep: "account" | "device"): void {
   isChoiceOpen.value = false;
@@ -179,9 +195,17 @@ function choose(keep: "account" | "device"): void {
             }}
           </FieldDescription>
         </div>
+        <!-- Its place is kept, so the text beside it does not move. -->
+        <span class="flex size-4 shrink-0 items-center justify-center">
+          <Spinner
+            v-if="isBusy"
+            data-testid="settings-sync-busy"
+            :aria-label="t('sync.indicator.syncing')"
+          />
+        </span>
         <Switch
           data-testid="settings-sync-toggle"
-          :model-value="sync.status?.settingsEnabled ?? false"
+          :model-value="wanted ?? sync.status?.settingsEnabled ?? false"
           :disabled="isBusy || sync.status?.isLocked"
           aria-labelledby="pine-settings-sync"
           aria-describedby="pine-settings-sync-description"

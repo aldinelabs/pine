@@ -96,6 +96,7 @@ export default {
       conflict: "Dateien im Konflikt: {count}",
       full: "Cloud-Speicher ist voll",
       locked: "Zum Synchronisieren entsperren",
+      settings: "Einstellungen auswählen",
       syncing: "Wird synchronisiert",
     },
     problem: {
@@ -163,6 +164,10 @@ export default {
       failed: "Das hat nicht geklappt. Versuche es gleich noch einmal.",
     },
     details: {
+      settingsDescription:
+        "Die Einstellungen deines Kontos weichen von diesem Gerät ab. Die Synchronisierung beginnt, sobald du dich entschieden hast.",
+      settingsDecline: "Nicht synchronisieren",
+      settingsChoose: "Auswählen",
       review: "Prüfen",
       title: "Synchronisierung",
       description:

@@ -92,6 +92,7 @@ export default {
       conflict: "{count} 个文件有冲突",
       full: "云端空间已满",
       locked: "需要解锁同步",
+      settings: "选择用哪份设置",
       syncing: "正在同步",
     },
     problem: {
@@ -145,6 +146,10 @@ export default {
       failed: "没有成功，请稍后再试。",
     },
     details: {
+      settingsDescription:
+        "账户里的设置和这台设备不同，选好用哪一份后开始同步。",
+      settingsDecline: "不同步",
+      settingsChoose: "选择",
       review: "查看",
       title: "同步",
       description: "需要你处理的事，以及正在进行的同步。",

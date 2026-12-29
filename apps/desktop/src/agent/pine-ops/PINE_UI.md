@@ -286,9 +286,9 @@ until the user starts the download. A failed download is not mentioned here,
 only in Settings › About. The same line is about sync first (see Settings ›
 Sync), one thing at a time in this order: "Files in conflict: N", a problem
 such as "Sync needs you", "Confirm file deletions" or "Project folder not found",
-"Cloud storage is full", "Unlock to sync", "Syncing" with a ring and the
-percentage once it takes longer than a moment, and only then the update. The
-first four are amber. Clicking it opens the Sync dialog. Below
+"Cloud storage is full", "Unlock to sync", "Choose which settings to use",
+"Syncing" with a ring and the percentage once it takes longer than a moment, and
+only then the update. All but "Syncing" and the update are amber. Clicking it opens the Sync dialog. Below
 it the Aldine Account, missing where Pine knows no account service.
 Signed in, one row with the person's picture (the first letter of their name
 when they have none or it does not load), the name, and at its end the plan (such as Free, Plus, Pro or Max) beside a ring like the composer's context
@@ -2250,13 +2250,17 @@ the user opens themselves do not pulse.
   - Projects: every project with its data usage; New Project, Edit, clear
     temporary files, clear attachments.
   - Sync (only where Pine has a sync service): signed out, it only offers
-    "Sign in". Signed in: "Sync settings" (off by default) makes appearance,
+    "Sign in". Signed in: "Sync settings" (on by default) makes appearance,
     language, user profile, model choices and agent switches follow the Aldine
     Account, and shows when they last synced; a change from another device shows
     at once. API keys, the microphone, the proxy and folder locations stay on
-    each device. If the account already has settings that differ, a dialog lists
-    them and asks "Use the account's" or "Use this device's"; the other set is
-    replaced, and closing the dialog leaves sync off. "Projects in the cloud"
+    each device. If the account already has settings that differ, nothing is
+    replaced and sync waits: the sidebar's sync line says "Choose which settings
+    to use", and its dialog's "Choose" button, or this switch, lists them and
+    asks "Use the account's" or "Use this device's"; the other set is replaced.
+    Closing the list changes nothing. Once turned off, sync stays off on this
+    device. A spinner beside the switch shows while it is being changed.
+    "Projects in the cloud"
     lists the account's synced projects with size and last update: "Add to this
     device" asks for a folder and makes the project's folder inside it, and the
     trash button deletes the cloud copy after asking (every device stops
@@ -2452,7 +2456,8 @@ the user opens themselves do not pulse.
   device's", "Keep the other one" or "Keep both" is chosen; a file deleted on
   one device and changed on another offers "Keep the file" and "Delete the
   file". Before many files are deleted at once Pine stops and offers "Bring
-  files back" and "Go on deleting".
+  files back" and "Go on deleting". When the account's settings differ from this
+  device's it offers "Choose" and "Don't sync".
 - Automations manager ("How automations work" beside the title opens the
   "Automations" guide), with tabs: Activity (runs with status such as Running,
   Found something, Nothing new, Failed; Refresh, Mark all as read, Show runs

@@ -11,7 +11,7 @@ Every release section here has a matching section in the Chinese changelog.
 
 ### Added
 
-- **Settings follow your account**: signed in to Aldine Account, turn on "Sync settings" under Settings › Sync, and appearance, language, user profile, model choices and agent switches stay the same on all your devices; a change on one shows on the others at once. If the account already has different settings, Pine lists them and asks which to use. API keys, the microphone, the proxy and folder locations stay on each device.
+- **Settings follow your account**: once you are signed in to Aldine Account, appearance, language, user profile, model choices and agent switches stay the same on all your devices; a change on one shows on the others at once. If the account already has different settings, Pine replaces nothing by itself and asks above your avatar in the sidebar which to use. To keep a device apart, turn off "Sync settings" under Settings › Sync. API keys, the microphone, the proxy and folder locations stay on each device.
 - **One project on several devices**: Edit Project now has "Cloud sync". Before it starts, Pine shows how much will be uploaded, which files are not synced and why, and lets you sync any of them anyway. On another device, add the project from Settings › Sync and carry on. The file list marks files that are not synced or in conflict, and its right-click menu has "Always sync" and "Don't sync".
 - **You settle conflicts**: when a file was changed on two devices, both versions are kept. Pick one, keep both, or let the agent merge them.
 - **Sync status at a glance**: the line above your picture in the sidebar shows what matters most, such as a conflict, full storage or sync in progress, and opens the details.
@@ -35,6 +35,7 @@ Every release section here has a matching section in the Chinese changelog.
 
 ### Fixed
 
+- After picking a section in the settings menu, clicking a switch or option on the right could scroll the menu back to its top.
 - With Pine on a Linux server that has a recent bubblewrap (0.12 or later, which the security updates of Debian 12 also bring), every ordinary command of the agent failed with `Can't mount on symlink destination /bin`. They run in the sandbox again.
 - A conversation’s tab was renamed “New session” when you sent a message after its window had been reloaded.
 - In English and several other languages, the words above the text box of a new session broke into two lines that did not line up, even in a wide window.

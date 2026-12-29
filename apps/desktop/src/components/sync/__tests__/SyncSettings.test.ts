@@ -45,6 +45,26 @@ describe("sync settings", () => {
     wrapper.unmount();
   });
 
+  it("shows that the switch is being worked on, already where it was put", async () => {
+    let finish: (result: { ok: true }) => void = () => undefined;
+    const setSettings = vi.fn(
+      () => new Promise<{ ok: true }>((resolve) => (finish = resolve)),
+    );
+    const { wrapper } = mountSync(SyncSettings, { api: { setSettings } });
+    await flushPromises();
+    const busy = () => wrapper.find('[data-testid="settings-sync-busy"]');
+    expect(busy().exists()).toBe(false);
+    wrapper.getComponent(Switch).vm.$emit("update:modelValue", true);
+    await flushPromises();
+    expect(busy().exists()).toBe(true);
+    expect(wrapper.getComponent(Switch).props("modelValue")).toBe(true);
+    finish({ ok: true });
+    await flushPromises();
+    expect(busy().exists()).toBe(false);
+    expect(wrapper.getComponent(Switch).props("modelValue")).toBe(true);
+    wrapper.unmount();
+  });
+
   it("unlocks with the recovery code or another device", async () => {
     const unlock = vi.fn().mockResolvedValue({ ok: true });
     const { wrapper } = mountSync(SyncSettings, {
@@ -215,6 +235,31 @@ describe("a key that is not trusted", () => {
     await flushPromises();
     expect(document.body.textContent).toContain("goes on syncing");
     wrapper.unmount();
+  });
+
+  it("leads from the sidebar's dialog to the choice of settings", async () => {
+    const setSettings = vi.fn().mockResolvedValue({
+      ok: true,
+      choice: { differing: ["theme"], accountChangedAt: 1 },
+    });
+    const status = syncStatus({
+      needsSettingsChoice: true,
+      indicator: { kind: "settings" },
+    });
+    const details = mountSync(SyncDetailsDialog, { status });
+    details.store.isDetailsOpen = true;
+    await flushPromises();
+    inBody("settings-sync-choose")?.click();
+    expect(details.store.settingsRequests).toBe(1);
+    expect(details.store.wantsSettingsChoice).toBe(true);
+    details.wrapper.unmount();
+
+    const page = mountSync(SyncSettings, { status, api: { setSettings } });
+    page.store.wantsSettingsChoice = true;
+    await flushPromises();
+    expect(setSettings).toHaveBeenCalledExactlyOnceWith({ enabled: true });
+    expect(inBody("settings-sync-choice")).not.toBeNull();
+    page.wrapper.unmount();
   });
 
   it("leads from the sidebar's dialog to the settings", async () => {

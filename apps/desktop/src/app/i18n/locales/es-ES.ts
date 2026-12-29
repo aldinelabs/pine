@@ -96,6 +96,7 @@ export default {
       conflict: "Archivos en conflicto: {count}",
       full: "Espacio en la nube lleno",
       locked: "Desbloquea para sincronizar",
+      settings: "Elige qué ajustes usar",
       syncing: "Sincronizando",
     },
     problem: {
@@ -162,6 +163,10 @@ export default {
       failed: "No ha funcionado. Inténtalo de nuevo en un momento.",
     },
     details: {
+      settingsDescription:
+        "Los ajustes de tu cuenta son distintos de los de este dispositivo. La sincronización empieza cuando elijas unos.",
+      settingsDecline: "No sincronizar",
+      settingsChoose: "Elegir",
       review: "Revisar",
       title: "Sincronización",
       description:

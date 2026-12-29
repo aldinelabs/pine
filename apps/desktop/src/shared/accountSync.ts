@@ -14,6 +14,8 @@ export type SyncIndicator =
   | { kind: "error"; message: string; projectId?: string }
   | { kind: "full"; usage: StorageUsage }
   | { kind: "locked" }
+  /** The account's settings differ from this device's; one has to be picked. */
+  | { kind: "settings" }
   | { kind: "syncing"; percent?: number; projectId?: string }
   /** Nothing to say; the line is not shown. */
   | { kind: "quiet" };
@@ -54,6 +56,8 @@ export interface AccountSyncStatus {
   /** Whether settings follow the account on this device. */
   settingsEnabled: boolean;
   settingsSyncedAt?: number;
+  /** Settings wait for the person to say which ones to keep. */
+  needsSettingsChoice?: true;
   keyMode?: KeyMode;
   isLocked: boolean;
   /** Nothing is uploaded until the person says that this is right. */

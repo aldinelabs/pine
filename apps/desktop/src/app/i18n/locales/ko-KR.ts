@@ -94,6 +94,7 @@ export default {
       conflict: "충돌한 파일: {count}개",
       full: "클라우드 저장 공간이 가득 참",
       locked: "동기화하려면 잠금 해제",
+      settings: "사용할 설정을 선택하세요",
       syncing: "동기화 중",
     },
     problem: {
@@ -156,6 +157,10 @@ export default {
       failed: "완료하지 못했습니다. 잠시 후 다시 시도하세요.",
     },
     details: {
+      settingsDescription:
+        "계정의 설정이 이 기기와 다릅니다. 어느 쪽을 쓸지 고르면 동기화가 시작됩니다.",
+      settingsDecline: "동기화 안 함",
+      settingsChoose: "선택",
       review: "검토",
       title: "동기화",
       description: "확인이 필요한 일과 진행 중인 동기화입니다.",

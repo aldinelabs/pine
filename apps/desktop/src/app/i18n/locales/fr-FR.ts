@@ -97,6 +97,7 @@ export default {
       conflict: "Fichiers en conflit : {count}",
       full: "Espace cloud plein",
       locked: "Déverrouillez pour synchroniser",
+      settings: "Choisir les réglages à utiliser",
       syncing: "Synchronisation",
     },
     problem: {
@@ -163,6 +164,10 @@ export default {
       failed: "Cela n’a pas fonctionné. Réessayez dans un instant.",
     },
     details: {
+      settingsDescription:
+        "Les réglages de votre compte diffèrent de ceux de cet appareil. La synchronisation commence une fois votre choix fait.",
+      settingsDecline: "Ne pas synchroniser",
+      settingsChoose: "Choisir",
       review: "Examiner",
       title: "Synchronisation",
       description: "Ce qui demande votre attention et ce qui se synchronise.",

@@ -24,6 +24,8 @@ export const useAccountSyncStore = defineStore("accountSync", () => {
   const openedProjectId = ref("");
   /** Grows whenever something asks for the Sync page of the settings. */
   const settingsRequests = ref(0);
+  /** The Sync page asks which settings to keep as soon as it shows. */
+  const wantsSettingsChoice = ref(false);
   /** Grows when settings from another device were applied here. */
   const appliedRevision = ref(0);
   /** The account's workspaces, read only on its machine in the cloud. */
@@ -131,6 +133,7 @@ export const useAccountSyncStore = defineStore("accountSync", () => {
     refresh,
     settingsRequests,
     status,
+    wantsSettingsChoice,
   };
 });
 

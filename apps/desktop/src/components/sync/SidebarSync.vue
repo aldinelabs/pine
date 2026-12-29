@@ -4,6 +4,7 @@ import {
   CloudOffIcon,
   GitCompareArrowsIcon,
   LockIcon,
+  SlidersHorizontalIcon,
 } from "@lucide/vue";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
@@ -39,6 +40,7 @@ const label = computed(() => {
       );
     case "full":
     case "locked":
+    case "settings":
     case "syncing":
       return t(`sync.indicator.${current.kind}`);
     default:
@@ -69,6 +71,7 @@ const label = computed(() => {
           <CloudAlertIcon v-else-if="indicator.kind === 'error'" />
           <CloudOffIcon v-else-if="indicator.kind === 'full'" />
           <LockIcon v-else-if="indicator.kind === 'locked'" />
+          <SlidersHorizontalIcon v-else-if="indicator.kind === 'settings'" />
           <UsageRing
             v-else-if="percent !== undefined"
             :percent="percent"

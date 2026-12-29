@@ -248,6 +248,8 @@ export class AccountSync {
   private usage: StorageUsage | undefined;
   private usageReadAt = 0;
   private settingsSync: SettingsSync | undefined;
+  /** The account's settings differ from those here, and none were replaced. */
+  private needsSettingsChoice = false;
   private readonly runners = new Map<string, ProjectRunner>();
   /** Previews whose dialog is open, so starting does not scan again. */
   private readonly prepared = new Map<string, Prepared>();
@@ -374,6 +376,7 @@ export class AccountSync {
   /** Starts whatever is on, with the key as it is now. */
   private async follow(): Promise<void> {
     if (this.isStopped || !this.isConnected) return;
+    await this.makeFirstKey();
     // Another device makes the account's key, which this one then hears of.
     if (this.key || this.untrusted || this.options.cloud)
       this.stopListening ??= this.service.listen(this.onEvent);
@@ -383,7 +386,7 @@ export class AccountSync {
     const cipher = this.key?.cipher;
     if (!cipher) return;
     if (!this.timers.has("rekey")) this.resumeRekey();
-    if (this.options.cloud) await this.takeSettings();
+    await this.takeSettings();
     if (this.state.settingsEnabled) this.followSettings();
     await this.followProjects();
     if (this.isOn || this.options.cloud) {
@@ -425,6 +428,7 @@ export class AccountSync {
     this.isRefused = false;
     this.recoveryCode = undefined;
     this.settingsFailures = 0;
+    this.needsSettingsChoice = false;
     this.oldWorkspaces = new Set();
     await this.pause();
   }
@@ -576,6 +580,9 @@ export class AccountSync {
       ...(this.state.settingsSyncedAt === undefined
         ? {}
         : { settingsSyncedAt: this.state.settingsSyncedAt }),
+      ...(this.needsSettingsChoice
+        ? { needsSettingsChoice: true as const }
+        : {}),
       ...(this.key ? { keyMode: this.key.state.mode } : {}),
       isLocked: this.isLocked,
       ...(this.untrusted ? { untrustedKey: this.untrusted } : {}),
@@ -590,6 +597,7 @@ export class AccountSync {
               this.busySince !== undefined &&
               Date.now() - this.busySince >= BUSY_NOTICE_MS,
             hasSettingsProblem: this.settingsFailures >= QUIET_FAILURES,
+            needsSettingsChoice: this.needsSettingsChoice,
             usage: this.usage,
             projects,
           })
@@ -699,7 +707,8 @@ export class AccountSync {
         this.settingsSync = undefined;
         this.settingsFailures = 0;
         this.state.settingsEnabled = false;
-        if (this.options.cloud) this.state.settingsDeclined = true;
+        this.state.settingsDeclined = true;
+        this.needsSettingsChoice = false;
         this.state.settings.items = {};
         delete this.state.settingsSyncedAt;
         await this.store.save();
@@ -717,6 +726,7 @@ export class AccountSync {
       await sync.begin(request.keep ?? "account");
       this.state.settingsEnabled = true;
       delete this.state.settingsDeclined;
+      this.needsSettingsChoice = false;
       this.settingsSynced();
       this.followSettings();
       this.scheduleRoutine();
@@ -724,11 +734,39 @@ export class AccountSync {
     });
   }
 
-  /** Settings follow the account in the cloud unless turned off there. */
+  /**
+   * Settings follow the account by themselves, so its first device makes the
+   * key they need. The machine in the cloud waits for one instead.
+   */
+  private async makeFirstKey(): Promise<void> {
+    if (this.key || this.untrusted || this.options.cloud) return;
+    if (this.state.settingsEnabled || this.state.settingsDeclined) return;
+    try {
+      this.key = await this.trusted(() => this.options.parts.keys.create());
+    } catch (error) {
+      if (this.untrusted) return;
+      if (!isOffline(error)) console.error("The account key was not made.");
+      this.later("first-key", RECONNECT_MS, () =>
+        this.exclusive(async () => {
+          if (!this.key) await this.follow();
+          this.publish();
+        }),
+      );
+    }
+  }
+
+  /**
+   * Settings follow the account unless turned off here. On a person's own
+   * device, settings chosen there are never replaced without asking.
+   */
   private async takeSettings(): Promise<void> {
     if (this.state.settingsEnabled || this.state.settingsDeclined) return;
     try {
-      await this.makeSettingsSync().begin("account");
+      const sync = this.makeSettingsSync();
+      this.needsSettingsChoice =
+        !this.options.cloud && (await sync.compare()) !== undefined;
+      if (this.needsSettingsChoice) return;
+      await sync.begin("account");
       this.state.settingsEnabled = true;
       this.settingsSynced();
     } catch (error) {
@@ -738,6 +776,7 @@ export class AccountSync {
           if (!this.isConnected || !this.key?.cipher) return;
           await this.takeSettings();
           if (this.state.settingsEnabled) this.followSettings();
+          this.publish();
         }),
       );
     }
@@ -1659,7 +1698,12 @@ export class AccountSync {
           if (reason === "missing") {
             await this.forgetProjects();
             const { accountId } = this.state;
-            this.store.value = { ...emptySyncState(), accountId };
+            this.store.value = {
+              ...emptySyncState(),
+              accountId,
+              // Agreeing that the old key is gone does not ask for a new one.
+              settingsDeclined: true,
+            };
             await this.store.save();
           }
           this.key = await this.trusted(() => keys.trustService());

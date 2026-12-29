@@ -4,6 +4,7 @@ import {
   CloudOffIcon,
   LockIcon,
   ShieldAlertIcon,
+  SlidersHorizontalIcon,
 } from "@lucide/vue";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
@@ -26,6 +27,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useSyncRequest } from "@/composables/useSyncRequest";
 import type { ProjectSyncStatus, SyncConflict } from "@/shared/accountSync";
 import { useAccountSyncStore } from "@/stores/accountSync";
 import { useProjectStore } from "@/stores/project";
@@ -37,6 +39,7 @@ import SyncProgress from "./SyncProgress.vue";
 const { t } = useI18n();
 const sync = useAccountSyncStore();
 const projectStore = useProjectStore();
+const { isBusy, run } = useSyncRequest();
 const conflicts = ref<Record<string, SyncConflict[]>>({});
 
 const nameOf = (projectId: string) =>
@@ -69,14 +72,28 @@ const isFull = computed(
     (sync.status?.projects.some(({ phase }) => phase === "full") ?? false),
 );
 const isLocked = computed(() => sync.isOn && sync.status?.isLocked === true);
+const needsSettingsChoice = computed(
+  () => sync.status?.needsSettingsChoice === true,
+);
 const isQuiet = computed(
   () =>
+    !needsSettingsChoice.value &&
     !projects.value.length &&
     !settingsProblem.value &&
     !isFull.value &&
     !isLocked.value &&
     !isUntrusted.value,
 );
+
+function declineSettings(): void {
+  void run((api) => api.setSettings({ enabled: false }));
+}
+
+/** The Sync page asks which ones, with what differs. */
+function chooseSettings(): void {
+  sync.wantsSettingsChoice = true;
+  sync.openSettings();
+}
 
 async function loadConflicts(projectId: string): Promise<void> {
   const files = await window.pine?.accountSync
@@ -200,6 +217,45 @@ watch(
             <ItemActions class="ml-auto">
               <Button type="button" size="sm" @click="sync.openSettings()">
                 {{ t("preferences.sync.unlock") }}
+              </Button>
+            </ItemActions>
+          </Item>
+
+          <Item
+            v-if="needsSettingsChoice"
+            variant="muted"
+            size="sm"
+            role="status"
+          >
+            <ItemMedia variant="icon">
+              <SlidersHorizontalIcon
+                class="text-amber-600 dark:text-amber-400"
+              />
+            </ItemMedia>
+            <ItemContent class="min-w-56">
+              <ItemTitle>{{ t("sync.indicator.settings") }}</ItemTitle>
+              <ItemDescription class="line-clamp-none">
+                {{ t("sync.details.settingsDescription") }}
+              </ItemDescription>
+            </ItemContent>
+            <ItemActions class="ml-auto">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                data-testid="settings-sync-decline"
+                :disabled="isBusy"
+                @click="declineSettings"
+              >
+                {{ t("sync.details.settingsDecline") }}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                data-testid="settings-sync-choose"
+                @click="chooseSettings"
+              >
+                {{ t("sync.details.settingsChoose") }}
               </Button>
             </ItemActions>
           </Item>
