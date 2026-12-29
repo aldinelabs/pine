@@ -48,7 +48,9 @@ import {
 import type { PineTranscriptMessage } from "@/stores/session";
 import ProjectMessageDeleteButton from "./ProjectMessageDeleteButton.vue";
 import ProjectAttachmentList from "./ProjectAttachmentList.vue";
+import ProjectChoiceList from "./ProjectChoiceList.vue";
 import ProjectQuoteList from "./ProjectQuoteList.vue";
+import { serializeChoicesMessage } from "@/shared/choices";
 import { serializeQuoteMessage } from "@/shared/quotes";
 import ProjectAutomationRunMessage from "./ProjectAutomationRunMessage.vue";
 import ProjectBackgroundTaskMarker from "./ProjectBackgroundTaskMarker.vue";
@@ -159,7 +161,8 @@ const canSendEdit = computed(
     !isSendingEdit.value &&
     (editDraft.value.trim().length > 0 ||
       attachments.value.length > 0 ||
-      quotes.value.length > 0),
+      quotes.value.length > 0 ||
+      choices.value !== undefined),
 );
 
 const scroller = useOptionalMessageScrollerContext();
@@ -192,7 +195,10 @@ async function sendEdit(): Promise<void> {
       props.message.id,
       serializeAttachmentMessage(
         attachments.value,
-        serializeQuoteMessage(quotes.value, editDraft.value),
+        serializeQuoteMessage(
+          quotes.value,
+          serializeChoicesMessage(choices.value, editDraft.value),
+        ),
       ),
     );
     if (accepted) cancelEditing();
@@ -254,6 +260,9 @@ const quotes = computed(() =>
   props.message.blocks.flatMap((block) =>
     block.type === "quotes" ? block.quotes : [],
   ),
+);
+const choices = computed(
+  () => props.message.blocks.find((block) => block.type === "choices")?.choices,
 );
 /** The same array while the tool calls in it are the same objects, so
  * finished tool call markers are not updated by an unrelated flush. */
@@ -724,7 +733,9 @@ onUnmounted(stopObservingUserText);
       :class="
         cn(
           !isUser && 'gap-3',
-          isUser && (attachments.length > 0 || quotes.length > 0) && 'gap-1.5',
+          isUser &&
+            (attachments.length > 0 || quotes.length > 0 || choices) &&
+            'gap-1.5',
         )
       "
     >
@@ -912,6 +923,11 @@ onUnmounted(stopObservingUserText);
           class="max-w-[80%] self-end py-0"
           :quotes="quotes"
           surface="message"
+        />
+        <ProjectChoiceList
+          v-if="choices && choices.shown.length > 0"
+          class="max-w-[80%] self-end"
+          :choices="choices.shown"
         />
         <ProjectRelaySource
           v-if="!isEditing && !automationRun && relay.source"

@@ -8,6 +8,7 @@ import {
   REPLY_STYLE_SAMPLE_LENGTH,
   REPLY_STYLE_TOTAL_LENGTH,
 } from "../shared/promptRewrite";
+import { parseChoicesMessage } from "../shared/choices";
 import { parseQuoteMessage } from "../shared/quotes";
 import {
   PINE_REPLY_SUGGESTION_ENTRY,
@@ -53,6 +54,8 @@ export function userWrittenPrompt(stored: string): string | undefined {
   const { prompt } = parseQuoteMessage(
     parseAttachmentMessage(readAssistantMessage(stored).text).prompt,
   );
+  // What a click in an interface block sent is not the user's writing.
+  if (parseChoicesMessage(prompt).choices) return undefined;
   const text = prompt.trim();
   // A routing line means another session's agent wrote what follows.
   if (parseRelayPrefix(text).body !== text) return undefined;

@@ -10,13 +10,14 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import type { IntelligentUiProps } from "@/shared/intelligentUi";
-import { useBoundValue, useFieldRules } from "./context";
+import { useBoundValue, useControl, useFieldRules } from "./context";
 
 const props =
   defineProps<ComponentRenderProps<IntelligentUiProps<"Checkbox">>>();
 const id = useId();
 const isStreaming = useIsStreaming();
 const bound = useBoundValue<boolean | null>(() => props.props.value);
+useControl("Checkbox", () => props.props);
 const model = computed({
   get: () => bound.value === true,
   set: (value: boolean | "indeterminate") => {

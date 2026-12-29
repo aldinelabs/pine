@@ -4,13 +4,14 @@ import { computed, useId } from "vue";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import type { IntelligentUiProps } from "@/shared/intelligentUi";
-import { useBoundValue, useFieldRules } from "./context";
+import { useBoundValue, useControl, useFieldRules } from "./context";
 
 const props =
   defineProps<ComponentRenderProps<IntelligentUiProps<"Textarea">>>();
 const id = useId();
 const isStreaming = useIsStreaming();
 const bound = useBoundValue<string | null>(() => props.props.value);
+useControl("Textarea", () => props.props);
 const model = computed({
   get: () => bound.value ?? "",
   set: (value: string) => {

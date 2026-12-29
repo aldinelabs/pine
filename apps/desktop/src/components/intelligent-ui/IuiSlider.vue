@@ -4,13 +4,14 @@ import { computed, useId } from "vue";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Slider } from "@/components/ui/slider";
 import type { IntelligentUiProps } from "@/shared/intelligentUi";
-import { useBoundValue } from "./context";
-import { withUnit } from "./units";
+import { useBoundValue, useControl } from "./context";
+import { withUnit } from "@/shared/intelligentUiUnits";
 
 const props = defineProps<ComponentRenderProps<IntelligentUiProps<"Slider">>>();
 const id = useId();
 const isStreaming = useIsStreaming();
 const bound = useBoundValue<number | null>(() => props.props.value);
+useControl("Slider", () => props.props);
 const value = computed(() => Number(bound.value ?? props.props.min ?? 0));
 const model = computed({
   get: () => [value.value],

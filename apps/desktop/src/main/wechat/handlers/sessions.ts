@@ -12,6 +12,7 @@ import {
 } from "../../../shared/projects";
 import {
   contentBlocksToText,
+  userBlocksToText,
   type PineSessionSummary,
   type PineTextMessage,
   type ProjectSessionSearchResult,
@@ -358,7 +359,9 @@ function pagedList<T>(
 // Transcript reading
 
 function messageText(message: PineTextMessage): string {
-  return contentBlocksToText(message.blocks).trim();
+  return message.role === "user"
+    ? userBlocksToText(message.blocks)
+    : contentBlocksToText(message.blocks).trim();
 }
 
 /** The latest assistant message's text, as the done push shows it. */

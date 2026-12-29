@@ -3,13 +3,14 @@ import { useIsStreaming, type ComponentRenderProps } from "@openuidev/vue-lang";
 import { computed } from "vue";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { IntelligentUiProps } from "@/shared/intelligentUi";
-import { useBoundValue } from "./context";
+import { useBoundValue, useControl } from "./context";
 import { TOGGLE_SELECTION_CLASS } from "./selection";
 
 const props =
   defineProps<ComponentRenderProps<IntelligentUiProps<"SegmentedControl">>>();
 const isStreaming = useIsStreaming();
 const bound = useBoundValue<string | null>(() => props.props.value);
+useControl("SegmentedControl", () => props.props);
 const model = computed({
   get: () => bound.value ?? undefined,
   // A single toggle group clears on re-click; keep one option selected.

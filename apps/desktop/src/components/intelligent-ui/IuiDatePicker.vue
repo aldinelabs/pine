@@ -14,7 +14,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import type { IntelligentUiProps } from "@/shared/intelligentUi";
-import { useBoundValue, useFieldRules } from "./context";
+import { useBoundValue, useControl, useFieldRules } from "./context";
 
 const props =
   defineProps<ComponentRenderProps<IntelligentUiProps<"DatePicker">>>();
@@ -22,6 +22,7 @@ const id = useId();
 const { t, locale } = useI18n();
 const isStreaming = useIsStreaming();
 const bound = useBoundValue<string | null>(() => props.props.value);
+useControl("DatePicker", () => props.props);
 const open = ref(false);
 
 /** A "YYYY-MM-DD" string as a calendar date, or undefined. */

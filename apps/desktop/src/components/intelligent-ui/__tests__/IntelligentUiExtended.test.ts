@@ -2,7 +2,8 @@ import { flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { firstFailedRule } from "../context";
 import { iuiIcon } from "../icons";
-import { withUnit } from "../units";
+import { parseChoicesMessage } from "@/shared/choices";
+import { withUnit } from "@/shared/intelligentUiUnits";
 import { buttonNamed, mountBlock } from "./fixtures/mountBlock";
 
 describe("extended components", () => {
@@ -33,9 +34,16 @@ $email = "nope"`,
     expect(wrapper.text()).not.toContain("Required");
 
     await buttonNamed(wrapper, "Send").trigger("click");
-    expect(send).toHaveBeenCalledWith(
-      "Here you go\n\n(name: Ada; email: ada@example.com)",
-    );
+    expect(parseChoicesMessage(send.mock.calls[0]?.[0] as string)).toEqual({
+      prompt: "Here you go",
+      choices: {
+        values: { name: "Ada", email: "ada@example.com" },
+        shown: [
+          { label: "Name", text: "Ada" },
+          { label: "Email", text: "ada@example.com" },
+        ],
+      },
+    });
   });
 
   it("aligns number columns right and draws component cells", async () => {
@@ -64,7 +72,13 @@ $plan = "free"`,
     await wrapper.findAll('[role="radio"]')[1]?.trigger("click");
     await flushPromises();
     await buttonNamed(wrapper, "Go").trigger("click");
-    expect(send).toHaveBeenCalledWith("Pick\n\n(plan: pro)");
+    expect(parseChoicesMessage(send.mock.calls[0]?.[0] as string)).toEqual({
+      prompt: "Pick",
+      choices: {
+        values: { plan: "pro" },
+        shown: [{ label: "Plan", text: "Pro plan" }],
+      },
+    });
   });
 });
 

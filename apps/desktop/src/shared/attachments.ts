@@ -1,3 +1,4 @@
+import { choicesInWords, parseChoicesMessage } from "./choices";
 import { parseQuoteMessage } from "./quotes";
 
 export const PICK_ATTACHMENTS_CHANNEL = "attachments:pick" as const;
@@ -364,8 +365,10 @@ export function parseAttachmentMessage(
 export function attachmentMessagePreview(message: string): string {
   const { attachments, prompt } = parseAttachmentMessage(message);
   const quoted = parseQuoteMessage(prompt);
+  const chosen = parseChoicesMessage(quoted.prompt);
   return (
-    quoted.prompt.trim() ||
+    chosen.prompt.trim() ||
+    (chosen.choices ? choicesInWords(chosen.choices) : "") ||
     attachments.map((attachment) => attachment.name).join(", ") ||
     quoted.quotes.map((quote) => quote.text).join(" ")
   );

@@ -24,6 +24,7 @@ import {
   type WritableComputedRef,
 } from "vue";
 import { useI18n } from "vue-i18n";
+import type { IntelligentUiControl } from "@/shared/intelligentUiMessage";
 
 /** Sends a message to the session as if the user typed it. */
 export interface IntelligentUiHost {
@@ -40,6 +41,30 @@ export const intelligentUiHostKey: InjectionKey<IntelligentUiHost> = Symbol(
  */
 export const iuiOpenUrlKey: InjectionKey<(url: string) => void> =
   Symbol("iui-open-url");
+
+/**
+ * The controls a block has drawn, in order, by a key of their own. One that
+ * is gone again, on a tab the user left, still holds its answer.
+ */
+export const iuiControlsKey: InjectionKey<
+  Map<string, () => IntelligentUiControl>
+> = Symbol("iui-controls");
+
+/**
+ * Tells the block about a control whose value is an answer. Its variable (for
+ * a card, what a press does) names it, so a control drawn again while the
+ * reply streams takes its own place.
+ */
+export function useControl(
+  type: string,
+  props: () => { value?: unknown; action?: unknown },
+): void {
+  const { value, action } = props();
+  inject(iuiControlsKey, undefined)?.set(
+    JSON.stringify([type, isReactiveAssign(value) ? value.target : action]),
+    () => ({ type, props: props() }),
+  );
+}
 
 /** Only web URLs open; anything else (`javascript:`, `file:`) is ignored. */
 export function isWebUrl(url: unknown): url is string {

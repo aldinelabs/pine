@@ -1810,6 +1810,7 @@ export default {
         "这个对话有一个未保存的侧边对话，关闭标签页后其中的问答将被永久销毁。",
       discardTab: "关闭标签页",
     },
+    choices: { listLabel: "你的选择" },
     quote: {
       label: "引用",
       listLabel: "引用的片段",

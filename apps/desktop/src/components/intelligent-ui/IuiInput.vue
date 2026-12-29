@@ -4,12 +4,13 @@ import { computed, useId } from "vue";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type { IntelligentUiProps } from "@/shared/intelligentUi";
-import { useBoundValue, useFieldRules } from "./context";
+import { useBoundValue, useControl, useFieldRules } from "./context";
 
 const props = defineProps<ComponentRenderProps<IntelligentUiProps<"Input">>>();
 const id = useId();
 const isStreaming = useIsStreaming();
 const bound = useBoundValue<string | number | null>(() => props.props.value);
+useControl("Input", () => props.props);
 const isNumber = computed(() => props.props.type === "number");
 const model = computed({
   get: () => bound.value ?? "",

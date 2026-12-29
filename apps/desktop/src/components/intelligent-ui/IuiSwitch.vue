@@ -4,12 +4,13 @@ import { computed, useId } from "vue";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Switch } from "@/components/ui/switch";
 import type { IntelligentUiProps } from "@/shared/intelligentUi";
-import { useBoundValue } from "./context";
+import { useBoundValue, useControl } from "./context";
 
 const props = defineProps<ComponentRenderProps<IntelligentUiProps<"Switch">>>();
 const id = useId();
 const isStreaming = useIsStreaming();
 const bound = useBoundValue<boolean | null>(() => props.props.value);
+useControl("Switch", () => props.props);
 const model = computed({
   get: () => bound.value === true,
   set: (value: boolean) => {

@@ -681,6 +681,10 @@ From top to bottom:
      they are complete, data (tables, bar/line/area/pie/donut/scatter
      charts, numbered steps) and study aids (flashcards that flip when
      clicked, confetti when a goal is reached, none with reduced motion).
+     A button that sends an answer sends its text as the user's message. What
+     was picked or filled in shows above that message as small chips with a
+     check mark, in the words of the fields (a field's label in grey, then
+     the answer); boxes left unticked and empty fields are not listed.
      A link in a block asks "Open external link?" before it opens in the
      browser. An image in a block can show a web picture, a file in the
      project's folders or a scratch file the agent saved in the project's

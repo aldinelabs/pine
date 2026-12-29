@@ -24,12 +24,18 @@ import {
   withLegacyRoot,
 } from "@/shared/intelligentUi";
 import CodeBlock from "@/components/markdown/CodeBlock.vue";
-import { intelligentUiHostKey, isWebUrl, iuiOpenUrlKey } from "./context";
 import {
   interactionMessage,
-  readBlockState,
-  writeBlockState,
-} from "./blockState";
+  shownChoices,
+  type IntelligentUiControl,
+} from "@/shared/intelligentUiMessage";
+import {
+  intelligentUiHostKey,
+  isWebUrl,
+  iuiControlsKey,
+  iuiOpenUrlKey,
+} from "./context";
+import { readBlockState, writeBlockState } from "./blockState";
 import { intelligentUiLibrary } from "./library";
 
 const props = defineProps<{
@@ -41,7 +47,7 @@ const props = defineProps<{
   messageId?: string;
 }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const host = inject(intelligentUiHostKey, undefined);
 
 // Read once: the store owns state after mount, and a later initialState
@@ -71,13 +77,20 @@ const showSource = computed(() => !props.streaming && !hasRoot.value);
 
 const pendingUrl = ref<string>();
 
+const controls = new Map<string, () => IntelligentUiControl>();
+provide(iuiControlsKey, controls);
+
 function handleAction(event: ActionEvent): void {
   if (event.type === BuiltinActionType.ContinueConversation) {
-    const message = interactionMessage(
-      event.humanFriendlyMessage,
-      event.formState ?? {},
-      event.params?.context,
-    );
+    const state = event.formState ?? {};
+    const message = interactionMessage(event.humanFriendlyMessage, state, {
+      context: event.params?.context,
+      shown: shownChoices(
+        [...controls.values()].map((control) => control()),
+        state,
+        locale.value,
+      ),
+    });
     if (!message) return;
     if (!host) {
       toast.error(t("intelligentUi.sendUnavailable"));

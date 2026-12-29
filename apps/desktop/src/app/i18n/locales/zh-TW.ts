@@ -1816,6 +1816,7 @@ export default {
         "這個對話有一個未儲存的側邊對話，關閉分頁後其中的問答將被永久銷毀。",
       discardTab: "關閉分頁",
     },
+    choices: { listLabel: "你的選擇" },
     quote: {
       label: "引用",
       listLabel: "引用的片段",

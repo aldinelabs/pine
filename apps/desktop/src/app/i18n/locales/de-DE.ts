@@ -2005,6 +2005,7 @@ export default {
         "Diese Unterhaltung hat einen nicht gespeicherten Seitenchat. Beim Schließen des Tabs werden seine Fragen und Antworten dauerhaft gelöscht.",
       discardTab: "Tab schließen",
     },
+    choices: { listLabel: "Ausgewählt" },
     quote: {
       label: "Zitat",
       listLabel: "Zitierte Stellen",

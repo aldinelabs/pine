@@ -1952,6 +1952,7 @@ export default {
         "This conversation has a side chat that isn't saved. Closing the tab deletes its questions and answers permanently.",
       discardTab: "Close tab",
     },
+    choices: { listLabel: "Your choices" },
     quote: {
       label: "Quote",
       listLabel: "Quoted passages",

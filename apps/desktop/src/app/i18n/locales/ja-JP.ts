@@ -1971,6 +1971,7 @@ export default {
         "この会話には保存されていないサイドチャットがあります。タブを閉じると、その質問と回答は完全に削除されます。",
       discardTab: "タブを閉じる",
     },
+    choices: { listLabel: "選んだ内容" },
     quote: {
       label: "引用",
       listLabel: "引用した箇所",

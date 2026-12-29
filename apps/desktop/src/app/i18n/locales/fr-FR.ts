@@ -1993,6 +1993,7 @@ export default {
         "Cette conversation contient un chat latéral non enregistré. Fermer l’onglet supprime définitivement ses questions et réponses.",
       discardTab: "Fermer l’onglet",
     },
+    choices: { listLabel: "Vos choix" },
     quote: {
       label: "Citation",
       listLabel: "Passages cités",

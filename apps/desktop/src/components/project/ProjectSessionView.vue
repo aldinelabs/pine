@@ -102,6 +102,7 @@ import ProjectSessionHints from "./ProjectSessionHints.vue";
 import ProjectSessionWheels from "./ProjectSessionWheels.vue";
 import ProjectTranscriptMessage from "./ProjectTranscriptMessage.vue";
 import ProjectTranscriptSelectionMenu from "./ProjectTranscriptSelectionMenu.vue";
+import { parseChoicesMessage, withChoicesInWords } from "@/shared/choices";
 import { normalizeQuoteText, type PineQuote } from "@/shared/quotes";
 import { useModelsStore } from "@/stores/models";
 import { useOnboardingStore } from "@/stores/onboarding";
@@ -1166,9 +1167,14 @@ function restoreComposerMessage(message: string): void {
   const parsed = parseAttachmentMessage(message);
   // A WeChat message taken back into the Orchestrator's composer is the
   // desktop's to send now: it leaves its WeChat mark behind.
-  const prompt = isAssistant.value
-    ? readAssistantMessage(parsed.prompt).text
-    : parsed.prompt;
+  const chosen = parseChoicesMessage(
+    isAssistant.value
+      ? readAssistantMessage(parsed.prompt).text
+      : parsed.prompt,
+  );
+  // The composer holds text only: answers from an interface block come back
+  // in the words the user saw.
+  const prompt = withChoicesInWords(chosen.prompt, chosen.choices);
   draft.value = [prompt, draft.value]
     .filter((value) => value.trim())
     .join("\n\n");

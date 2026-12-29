@@ -26,6 +26,7 @@ Every release section here has a matching section in the Chinese changelog.
 
 - **A busy model service is no longer an error right away**: while a model provider limits requests or fails for a moment and Pine tries again by itself, the conversation just says "The model service is busy. Retrying", which goes once it works. While the agent is already working, this shows on the line of its steps rather than on one of its own. A red error appears only when every retry failed. Octavo's own message no longer speaks of "too many requests" either.
 - **A new attachment is always in view**: when the attachments in the text box are wider than it, pasting or adding another one scrolls the list to its end.
+- **What you chose in an interactive answer is easy to read**: when you send a form, your choices show above the message as small labels in the words of the form, instead of a string of internal field names inside the message. Messages you already sent stay as they are.
 - **An expired cache is now marked by an icon**: the context usage button shows an amber warning icon instead of the words "Cache expired". Open the button to read the reason as before.
 
 ### Fixed

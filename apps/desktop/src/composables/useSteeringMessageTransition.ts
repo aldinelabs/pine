@@ -6,6 +6,7 @@ import {
   parseAttachmentMessage,
   serializeAttachmentMessage,
 } from "@/shared/attachments";
+import { parseChoicesMessage, serializeChoicesMessage } from "@/shared/choices";
 import { parseQuoteMessage, serializeQuoteMessage } from "@/shared/quotes";
 import { contentBlocksToText } from "@/shared/sessions";
 import type { PineTranscriptMessage } from "@/stores/session";
@@ -41,9 +42,13 @@ function easeOutSine(t: number): number {
 function canonicalMessage(message: string): string {
   const parsed = parseAttachmentMessage(message);
   const quoted = parseQuoteMessage(parsed.prompt);
+  const chosen = parseChoicesMessage(quoted.prompt);
   return serializeAttachmentMessage(
     parsed.attachments,
-    serializeQuoteMessage(quoted.quotes, quoted.prompt),
+    serializeQuoteMessage(
+      quoted.quotes,
+      serializeChoicesMessage(chosen.choices, chosen.prompt),
+    ),
   );
 }
 
@@ -56,7 +61,10 @@ function transcriptSource(message: PineTranscriptMessage): string {
       message.blocks.flatMap((block) =>
         block.type === "quotes" ? block.quotes : [],
       ),
-      contentBlocksToText(message.blocks),
+      serializeChoicesMessage(
+        message.blocks.find((block) => block.type === "choices")?.choices,
+        contentBlocksToText(message.blocks),
+      ),
     ),
   );
 }

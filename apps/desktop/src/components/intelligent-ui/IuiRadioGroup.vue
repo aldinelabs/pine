@@ -17,7 +17,7 @@ import {
   intelligentUiOptions,
   type IntelligentUiProps,
 } from "@/shared/intelligentUi";
-import { useBoundValue, useFieldRules } from "./context";
+import { useBoundValue, useControl, useFieldRules } from "./context";
 import { CHOICE_CARD_CLASS, TOGGLE_SELECTION_CLASS } from "./selection";
 
 const props =
@@ -25,6 +25,7 @@ const props =
 const id = useId();
 const isStreaming = useIsStreaming();
 const bound = useBoundValue<string | null>(() => props.props.value);
+useControl("RadioGroup", () => props.props);
 const options = computed(() => intelligentUiOptions(props.props.options));
 const variant = computed(() => props.props.variant ?? "list");
 const model = computed({

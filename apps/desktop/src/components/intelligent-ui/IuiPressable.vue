@@ -2,13 +2,14 @@
 import { useIsStreaming, type ComponentRenderProps } from "@openuidev/vue-lang";
 import { cn } from "@/lib/utils";
 import type { IntelligentUiProps } from "@/shared/intelligentUi";
-import { IuiNodes, useRunAction } from "./context";
+import { IuiNodes, useControl, useRunAction } from "./context";
 import { pressableSelectionClass } from "./selection";
 
 const props =
   defineProps<ComponentRenderProps<IntelligentUiProps<"Pressable">>>();
 const isStreaming = useIsStreaming();
 const runAction = useRunAction();
+useControl("Pressable", () => props.props);
 
 /** A click without an action sends the content's text, as a Button would. */
 function press(event: MouseEvent): void {

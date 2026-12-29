@@ -1,6 +1,6 @@
 import type { PineAgentEvent } from "../../shared/agent";
 import {
-  contentBlocksToText,
+  userBlocksToText,
   parseMessageBlocks,
   parseRelayPrefix,
 } from "../../shared/sessions";
@@ -49,7 +49,7 @@ export class TurnAuthors {
       return;
     const run = this.run(event.sessionId);
     const blocks = parseMessageBlocks(message);
-    const text = contentBlocksToText(blocks).trim();
+    const text = userBlocksToText(blocks);
     if (parseRelayPrefix(text).source) run.relayed = true;
     else if (text) run.said.push(text);
     else if (blocks.length > 0) run.said.push("[attachments]");

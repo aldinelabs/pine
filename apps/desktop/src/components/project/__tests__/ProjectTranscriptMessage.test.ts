@@ -2,6 +2,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, h, ref } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
+import { serializeChoicesMessage } from "@/shared/choices";
 import { createAppI18n } from "@/app/i18n";
 import { serializeAttachmentMessage } from "@/shared/attachments";
 import type { PineTranscriptMessage } from "@/stores/session";
@@ -773,6 +774,42 @@ describe("ProjectTranscriptMessage", () => {
     expect(writeText).toHaveBeenCalledWith("Copy me");
     // Editing is offered only when the session view can rewrite history.
     expect(wrapper.find('[aria-label="编辑消息"]').exists()).toBe(false);
+  });
+
+  it("shows an interface block's answers as chips and keeps them on edit", async () => {
+    const choices = {
+      values: { plan: "pro", tent: false },
+      shown: [{ label: "方案", text: "专业版" }, { text: "炉子" }],
+    };
+    const rewriteMessage = vi.fn().mockResolvedValue(true);
+    const wrapper = mountMessage(
+      {
+        createdAt: "2026-12-06T00:00:00.000Z",
+        id: "answered",
+        role: "user",
+        status: "complete",
+        blocks: [
+          { type: "choices", choices },
+          { type: "text", text: "就这样" },
+        ],
+      },
+      { canRewrite: true, rewriteMessage },
+    );
+
+    expect(
+      wrapper.findAll('[data-slot="choice"]').map((chip) => chip.text()),
+    ).toEqual(["方案 专业版", "炉子"]);
+    expect(wrapper.text()).not.toMatch(/plan|tent/);
+
+    await wrapper.get('[aria-label="编辑消息"]').trigger("click");
+    const editor = wrapper.get('[data-slot="user-message-editor"]');
+    expect((editor.element as HTMLTextAreaElement).value).toBe("就这样");
+    await editor.setValue("改一下");
+    await editor.trigger("keydown", { key: "Enter" });
+    expect(rewriteMessage).toHaveBeenCalledWith(
+      "answered",
+      serializeChoicesMessage(choices, "改一下"),
+    );
   });
 
   it("edits a user message in place and sends it with its attachments", async () => {

@@ -38,7 +38,11 @@ import {
   intelligentUiOptions,
   withLegacyRoot,
 } from "../../shared/intelligentUi";
-import { interactionMessage } from "../../shared/intelligentUiMessage";
+import {
+  interactionMessage,
+  shownChoices,
+  type IntelligentUiControl,
+} from "../../shared/intelligentUiMessage";
 import { FENCE, OPENUI_PLACEHOLDER, cleanInline, neutralise } from "./text";
 import type { ReplyLanguage } from "./types";
 
@@ -253,6 +257,8 @@ class Converter {
   controls = false;
   /** Choices this block numbered. */
   numbered = 0;
+  /** Every element drawn, for the words a choice is shown in. */
+  private drawn: IntelligentUiControl[] = [];
   /** In option mode, the picker whose options are the choices. */
   private optionPicker: ElementNode | undefined;
   /** In option mode, the button the options submit through. */
@@ -271,6 +277,9 @@ class Converter {
     if (!this.choices) return;
     const pickers: ElementNode[] = [];
     const senders: ElementNode[] = [];
+    walk(root, (node) => {
+      this.drawn.push({ type: node.typeName, props: node.props });
+    });
     walk(root, (node) => {
       if (PICKERS.has(node.typeName)) pickers.push(node);
       if (this.sends(node)) senders.push(node);
@@ -315,7 +324,16 @@ class Converter {
       if (Array.isArray(plan.steps)) steps = plan.steps;
       else if (typeof plan.type === "string") steps = [action];
     }
-    if (!steps) return interactionMessage(label, values) || undefined;
+    const send = (text: string, context?: unknown) =>
+      interactionMessage(text, values, {
+        context,
+        shown: shownChoices(
+          this.drawn,
+          values,
+          this.lang === "zh" ? "zh-CN" : "en-US",
+        ),
+      }) || undefined;
+    if (!steps) return send(label);
     for (const raw of steps) {
       const step = raw as {
         type?: unknown;
@@ -340,7 +358,7 @@ class Converter {
             values[target] = this.state[target] ?? null;
       } else if (step.type === "continue_conversation") {
         const text = typeof step.message === "string" ? step.message : "";
-        return interactionMessage(text, values, step.context) || undefined;
+        return send(text, step.context);
       }
     }
     return undefined;

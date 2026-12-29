@@ -6,6 +6,7 @@ import { computed, inject } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
 import { parseAttachmentMessage } from "@/shared/attachments";
+import { parseChoicesMessage } from "@/shared/choices";
 import { parseQuoteMessage } from "@/shared/quotes";
 import { matchQueue } from "@/lib/matchQueue";
 import { readAssistantMessage } from "@/shared/assistant";
@@ -15,6 +16,7 @@ import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import ProjectAttachmentList from "./ProjectAttachmentList.vue";
+import ProjectChoiceList from "./ProjectChoiceList.vue";
 import ProjectQuoteList from "./ProjectQuoteList.vue";
 
 const props = defineProps<{
@@ -43,13 +45,15 @@ const keyedMessages = computed<{ message: string; key: number }[]>((previous) =>
 const stagedSteeringMessages = computed(() =>
   keyedMessages.value.map(({ message, key }) => {
     const parsed = parseAttachmentMessage(message);
-    const { quotes, prompt } = parseQuoteMessage(parsed.prompt);
+    const quoted = parseQuoteMessage(parsed.prompt);
+    const { choices, prompt } = parseChoicesMessage(quoted.prompt);
     const read = inAssistant ? readAssistantMessage(prompt) : undefined;
     return {
       key,
       message,
       attachments: parsed.attachments,
-      quotes,
+      quotes: quoted.quotes,
+      choices: choices?.shown ?? [],
       prompt: read?.text ?? prompt,
       source: read ? (read.fromWeChat ? "wechat" : "desktop") : undefined,
     } as const;
@@ -101,6 +105,11 @@ async function openAttachment(attachment: PineAttachment): Promise<void> {
           class="max-w-[80%] py-0"
           :quotes="steeringMessage.quotes"
           surface="message"
+        />
+        <ProjectChoiceList
+          v-if="steeringMessage.choices.length > 0"
+          class="max-w-[80%]"
+          :choices="steeringMessage.choices"
         />
         <Bubble
           v-if="steeringMessage.prompt"

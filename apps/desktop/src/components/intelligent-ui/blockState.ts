@@ -22,7 +22,3 @@ export function writeBlockState(
     states.delete(states.keys().next().value as string);
   }
 }
-
-// The message a block sends lives in shared code, so the WeChat bridge can
-// send the same text when a numbered reply answers a block.
-export { interactionMessage } from "@/shared/intelligentUiMessage";

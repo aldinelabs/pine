@@ -7,6 +7,11 @@ import {
 } from "./agent";
 import type { AutomationRunSession } from "./automation";
 import { parseAttachmentMessage, type PineAttachment } from "./attachments";
+import {
+  parseChoicesMessage,
+  withChoicesInWords,
+  type PineChoices,
+} from "./choices";
 import { parseQuoteMessage, type PineQuote } from "./quotes";
 import {
   isPineContextCompactionStrategy,
@@ -611,6 +616,8 @@ export type PineContentBlock =
   | { type: "attachments"; attachments: PineAttachment[] }
   /** Passages the user quoted from the conversation. */
   | { type: "quotes"; quotes: PineQuote[] }
+  /** What the user chose in an interface block. */
+  | { type: "choices"; choices: PineChoices }
   | { type: "thinking"; thinking: string }
   | { type: "toolCall"; toolCall: PineToolCall }
   | { type: "compaction"; compaction: PineCompaction }
@@ -748,6 +755,7 @@ export function parseMessageBlocks(message: unknown): PineContentBlock[] {
       if (block.type !== "text") return [block];
       const parsed = parseAttachmentMessage(block.text);
       const quoted = parseQuoteMessage(parsed.prompt);
+      const chosen = parseChoicesMessage(quoted.prompt);
       return [
         ...(parsed.attachments.length > 0
           ? [{ type: "attachments" as const, attachments: parsed.attachments }]
@@ -755,8 +763,11 @@ export function parseMessageBlocks(message: unknown): PineContentBlock[] {
         ...(quoted.quotes.length > 0
           ? [{ type: "quotes" as const, quotes: quoted.quotes }]
           : []),
-        ...(quoted.prompt
-          ? [{ type: "text" as const, text: quoted.prompt }]
+        ...(chosen.choices
+          ? [{ type: "choices" as const, choices: chosen.choices }]
+          : []),
+        ...(chosen.prompt
+          ? [{ type: "text" as const, text: chosen.prompt }]
           : []),
       ];
     });
@@ -818,6 +829,15 @@ export function contentBlocksToText(
     .filter((block) => block.type === "text")
     .map((block) => (block.type === "text" ? block.text : ""))
     .join("\n");
+}
+
+/** What a user message says, with the choices it carries in words. */
+export function userBlocksToText(blocks: readonly PineContentBlock[]): string {
+  const chosen = blocks.find((block) => block.type === "choices");
+  return withChoicesInWords(
+    contentBlocksToText(blocks).trim(),
+    chosen?.type === "choices" ? chosen.choices : undefined,
+  );
 }
 
 export interface PineSessionSummary {

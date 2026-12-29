@@ -13,12 +13,13 @@ import {
   intelligentUiOptions,
   type IntelligentUiProps,
 } from "@/shared/intelligentUi";
-import { useBoundValue, useFieldRules } from "./context";
+import { useBoundValue, useControl, useFieldRules } from "./context";
 
 const props = defineProps<ComponentRenderProps<IntelligentUiProps<"Select">>>();
 const id = useId();
 const isStreaming = useIsStreaming();
 const bound = useBoundValue<string | null>(() => props.props.value);
+useControl("Select", () => props.props);
 const options = computed(() => intelligentUiOptions(props.props.options));
 const model = computed({
   get: () => bound.value ?? undefined,

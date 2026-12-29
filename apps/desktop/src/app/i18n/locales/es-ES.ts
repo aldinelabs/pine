@@ -1990,6 +1990,7 @@ export default {
         "Esta conversación tiene un chat lateral sin guardar. Al cerrar la pestaña, sus preguntas y respuestas se eliminarán de forma permanente.",
       discardTab: "Cerrar pestaña",
     },
+    choices: { listLabel: "Lo que elegiste" },
     quote: {
       label: "Cita",
       listLabel: "Fragmentos citados",

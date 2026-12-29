@@ -1,6 +1,7 @@
 // @vitest-environment node
 // Interactive answers through the real bridge: a reply's numbered choices
 // and a bare number that answers one.
+import { parseChoicesMessage } from "../../../shared/choices";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LoadSessionMessagesResult } from "../../../shared/sessions";
 import { ProjectRuntimeRegistry } from "../../projectRuntime";
@@ -122,7 +123,10 @@ describe("WeChat interactive answers", { timeout: 30_000 }, () => {
     expect(done).not.toContain("Continue");
     const reply = await h.say("3");
     expect(reply).toContain("Chose **L**");
-    expect(lastPrompt(h)).toBe("Use this size\n\n(size: L)");
+    expect(parseChoicesMessage(lastPrompt(h) as string)).toEqual({
+      prompt: "Use this size",
+      choices: { values: { size: "L" }, shown: [{ text: "L" }] },
+    });
   });
 
   it("drops the choices when a new run starts", async () => {

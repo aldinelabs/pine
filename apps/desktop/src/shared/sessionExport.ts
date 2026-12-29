@@ -96,6 +96,12 @@ function appendBlock(lines: string[], block: PineContentBlock): void {
     }
     return;
   }
+  if (block.type === "choices") {
+    for (const { label, text } of block.choices.shown)
+      lines.push(`- ${label ? `${label}: ${text}` : text}`);
+    lines.push("");
+    return;
+  }
   if (block.type === "toolCall") {
     appendToolCall(lines, block.toolCall);
     return;

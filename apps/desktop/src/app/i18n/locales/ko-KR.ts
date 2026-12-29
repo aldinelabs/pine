@@ -1940,6 +1940,7 @@ export default {
         "이 대화에 저장되지 않은 사이드 채팅이 있습니다. 탭을 닫으면 그 안의 질문과 답변이 영구적으로 삭제됩니다.",
       discardTab: "탭 닫기",
     },
+    choices: { listLabel: "선택한 내용" },
     quote: {
       label: "인용",
       listLabel: "인용한 구절",

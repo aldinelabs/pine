@@ -2,6 +2,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
+import { parseChoicesMessage } from "@/shared/choices";
 import IntelligentUiBlock from "../IntelligentUiBlock.vue";
 import { intelligentUiHostKey } from "../context";
 
@@ -93,9 +94,44 @@ describe("IntelligentUiBlock", () => {
     await flushPromises();
     await buttonNamed(wrapper, "What am I missing?").trigger("click");
 
-    expect(send).toHaveBeenCalledWith(
-      "What else should I pack?\n\n(tent: true; stove: false)",
+    expect(parseChoicesMessage(send.mock.calls[0]?.[0] as string)).toEqual({
+      prompt: "What else should I pack?",
+      choices: {
+        values: { tent: true, stove: false },
+        shown: [{ text: "Tent" }],
+      },
+    });
+  });
+
+  it("shows answers in the words of the fields, also from a tab left", async () => {
+    const send = vi.fn();
+    const wrapper = mountBlock(
+      `$plan = "pro"
+$name = "Ada"
+$day = "2027-01-31"
+$seats = 3
+$step = "last"
+$size = "m"
+root = Stack([RadioGroup($plan, [{value: "free", label: "Free plan"}, {value: "pro", label: "Pro plan"}], "Plan"), Input($name, "Name"), DatePicker($day, "Start"), Slider($seats, 1, 9, 1, "Seats"), small, medium, Button("Hide", @Set($step, "gone")), $step == "last" ? Input($name, "Name") : Text("Hidden"), Button("Go", @ToAssistant("Start"))])
+small = Pressable([Text("Small")], @Set($size, "s"), $size == "s")
+medium = Pressable([Text("Medium")], @Set($size, "m"), $size == "m")`,
+      { send },
     );
+    await flushPromises();
+    await buttonNamed(wrapper, "Hide").trigger("click");
+    await wrapper.findAll('[data-iui="pressable"]')[0]?.trigger("click");
+    await flushPromises();
+    await buttonNamed(wrapper, "Go").trigger("click");
+
+    const { choices } = parseChoicesMessage(send.mock.calls[0]?.[0] as string);
+    expect(choices?.values).toMatchObject({ plan: "pro", size: "s" });
+    expect(choices?.shown).toEqual([
+      { label: "Plan", text: "Pro plan" },
+      { label: "Name", text: "Ada" },
+      { label: "Start", text: "Jan 31, 2027" },
+      { label: "Seats", text: "3" },
+      { text: "Small" },
+    ]);
   });
 
   it("sends a @ToAssistant context with the message", async () => {
@@ -107,9 +143,10 @@ describe("IntelligentUiBlock", () => {
     await flushPromises();
     await buttonNamed(wrapper, "Details").trigger("click");
 
-    expect(send).toHaveBeenCalledWith(
-      'Show details\n\n(context: {"orderId":42})',
-    );
+    expect(parseChoicesMessage(send.mock.calls[0]?.[0] as string)).toEqual({
+      prompt: "Show details",
+      choices: { values: {}, context: { orderId: 42 }, shown: [] },
+    });
   });
 
   it("renders a block saved from 0.4 without a root statement", async () => {

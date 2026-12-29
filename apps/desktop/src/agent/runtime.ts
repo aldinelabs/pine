@@ -110,6 +110,7 @@ import {
   type UsableModels,
 } from "./sessionTools";
 import { attachmentMessagePreview } from "../shared/attachments";
+import { withChoiceValues } from "../shared/choices";
 import { REVIEW_FAILURE_MESSAGES } from "../shared/approvalReasons";
 import {
   type AgentHostReply,
@@ -4624,8 +4625,10 @@ export class PineAgentRuntime {
           // not what the conversation is about.
           const text = withoutRelayPrefix(
             attachmentMessagePreview(
-              textFromMessageContent(
-                "content" in entry.message ? entry.message.content : "",
+              withChoiceValues(
+                textFromMessageContent(
+                  "content" in entry.message ? entry.message.content : "",
+                ),
               ),
             ),
           );

@@ -1,3 +1,7 @@
+import {
+  serializeChoicesMessage,
+  type PineChoice,
+} from "../../../shared/choices";
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import {
@@ -40,6 +44,15 @@ function expectNoCommands(text: string): void {
       expect(/^[.。．｡]/.test(visible)).toBe(false);
     }
   }
+}
+
+/** The message a choice sends, with the block's values and their words. */
+function sent(
+  prompt: string,
+  values: Record<string, unknown>,
+  shown: PineChoice[] = [],
+): string {
+  return serializeChoicesMessage({ values, shown }, prompt);
 }
 
 describe("interfaceInline", () => {
@@ -378,8 +391,8 @@ describe("numbered choices", () => {
       "(Reply with a number to choose. The other controls work only in Pine on the desktop.)",
     );
     expect(interfaceChoices(block(code))).toEqual([
-      { number: 1, label: "OK", message: "Looks good\n\n(n: 1)" },
-      { number: 2, label: "More", message: "More\n\n(n: 1)" },
+      { number: 1, label: "OK", message: sent("Looks good", { n: 1 }) },
+      { number: 2, label: "More", message: sent("More", { n: 1 }) },
     ]);
     // Without `choices` nothing is numbered.
     expect(wechat(code)).toContain("- OK\n- More");
@@ -391,7 +404,7 @@ describe("numbered choices", () => {
       '$plan = "slow"',
     ].join("\n");
     expect(interfaceChoices(block(code))).toEqual([
-      { number: 1, label: "Go", message: "Start\n\n(plan: fast)" },
+      { number: 1, label: "Go", message: sent("Start", { plan: "fast" }) },
     ]);
   });
 
@@ -410,7 +423,11 @@ describe("numbered choices", () => {
     expect(text).toContain("The other controls work only in Pine");
     expect(
       interfaceChoices(block(code)).map((choice) => choice.message),
-    ).toEqual(["Chosen\n\n(c: A)", "Chosen\n\n(c: B)"]);
+    ).toEqual(
+      ["A", "B"].map((text) =>
+        sent("Chosen", { c: text }, [{ label: "Letter", text }]),
+      ),
+    );
   });
 
   it("keeps pickers read-only when there are two, and numbers the button", () => {
@@ -526,8 +543,20 @@ describe("newer components", () => {
 $plan = "free"`;
     expect(md(code)).toContain("Free plan");
     expect(interfaceChoices(block(code))).toEqual([
-      { number: 1, label: "Free plan", message: "Pick\n\n(plan: free)" },
-      { number: 2, label: "Pro plan", message: "Pick\n\n(plan: pro)" },
+      {
+        number: 1,
+        label: "Free plan",
+        message: sent("Pick", { plan: "free" }, [
+          { label: "Plan", text: "Free plan" },
+        ]),
+      },
+      {
+        number: 2,
+        label: "Pro plan",
+        message: sent("Pick", { plan: "pro" }, [
+          { label: "Plan", text: "Pro plan" },
+        ]),
+      },
     ]);
   });
 

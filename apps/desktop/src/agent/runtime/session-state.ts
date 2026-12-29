@@ -62,6 +62,7 @@ import type { ForegroundPromoter } from "../foreground-promotion";
 import type { ComputerUseController } from "../computer-use/tools";
 import type { AskUserQuestionSubmission } from "@pine/rpiv-ask-user-question";
 import type { GateDecision } from "../protocol";
+import { withChoiceValues } from "../../shared/choices";
 import {
   attachmentMessagePreview,
   attachmentFilePaths,
@@ -648,18 +649,16 @@ export function buildGateTurnContext(
   latestUserPrompt?: string,
   subjects: readonly string[] = [],
 ): GateTurnContext {
+  const latest = latestUserPrompt && withChoiceValues(latestUserPrompt);
   const userStatements = entries.flatMap((entry) => {
     if (entry.type !== "message" || entry.message.role !== "user") return [];
     const text = attachmentMessagePreview(
-      textFromMessageContent(entry.message.content),
+      withChoiceValues(textFromMessageContent(entry.message.content)),
     ).trim();
     return text ? [{ id: entry.id, text }] : [];
   });
-  if (
-    latestUserPrompt?.trim() &&
-    userStatements.at(-1)?.text !== latestUserPrompt.trim()
-  ) {
-    userStatements.push({ id: "current-user-prompt", text: latestUserPrompt });
+  if (latest?.trim() && userStatements.at(-1)?.text !== latest.trim()) {
+    userStatements.push({ id: "current-user-prompt", text: latest });
   }
   const rootGoal = userStatements[0];
   const relevanceTerms = [
