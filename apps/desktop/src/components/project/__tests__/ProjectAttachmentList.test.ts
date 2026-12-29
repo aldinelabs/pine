@@ -1,4 +1,4 @@
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
@@ -37,27 +37,66 @@ function mountList(props: {
 }
 
 describe("ProjectAttachmentList", () => {
-  it.each([
-    ["composer", 1],
-    ["message", 0],
-  ] as const)(
-    "shows the end of the list when one is added in the %s",
-    async (surface, times) => {
-      const wrapper = mountList({ attachments: [fileAttachment], surface });
-      const scrollTo = vi.fn();
-      wrapper.element.scrollTo = scrollTo;
-      await wrapper.setProps({
-        attachments: [fileAttachment, imageAttachment],
-      });
-      await nextTick();
-      expect(scrollTo).toHaveBeenCalledTimes(times);
+  it("shows the end of the composer's list and glides there", async () => {
+    const wrapper = mountList({
+      attachments: [fileAttachment],
+      surface: "composer",
+    });
+    const row = wrapper.element as HTMLElement;
+    Object.defineProperty(row, "scrollWidth", { value: 900 });
+    let finish = () => undefined as void;
+    const finished = new Promise<void>((resolve) => (finish = resolve));
+    // Each card is 100 wide, and the row is cut off at 50 once scrolled.
+    const animate = vi.fn<(frames: Keyframe[]) => object>(() => ({
+      cancel: vi.fn(),
+      finished,
+    }));
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        const at = [...row.children].indexOf(this);
+        return { left: at * 100 - (row.scrollLeft ? 50 : 0) } as DOMRect;
+      },
+    );
+    HTMLElement.prototype.animate = animate as never;
+    await wrapper.setProps({ attachments: [fileAttachment, imageAttachment] });
+    await nextTick();
+    expect(row.scrollLeft).toBe(900);
+    const slides = animate.mock.calls.filter(([[first]]) => first?.transform);
+    // The card that was there, and the new one along with it.
+    expect(slides.map(([[first]]) => first?.transform)).toEqual([
+      "translateX(50px)",
+      "translateX(50px)",
+    ]);
 
-      // Removing one leaves the list where it is.
-      await wrapper.setProps({ attachments: [imageAttachment] });
-      await nextTick();
-      expect(scrollTo).toHaveBeenCalledTimes(times);
-    },
-  );
+    // Snapping would follow the moving cards.
+    expect(row.style.scrollSnapType).toBe("none");
+    finish();
+    await flushPromises();
+    expect(row.style.scrollSnapType).toBe("");
+
+    // Removing one leaves the list where it is, and the others close up.
+    row.scrollLeft = 10;
+    animate.mockClear();
+    await wrapper.setProps({ attachments: [imageAttachment] });
+    await nextTick();
+    expect(row.scrollLeft).toBe(10);
+    expect(animate.mock.calls.map(([[first]]) => first)).toEqual([
+      { transform: "translateX(100px)" },
+    ]);
+    vi.restoreAllMocks();
+    Reflect.deleteProperty(HTMLElement.prototype, "animate");
+  });
+
+  it("leaves a sent message's list alone", async () => {
+    const wrapper = mountList({
+      attachments: [fileAttachment],
+      surface: "message",
+    });
+    Object.defineProperty(wrapper.element, "scrollWidth", { value: 900 });
+    await wrapper.setProps({ attachments: [fileAttachment, imageAttachment] });
+    await nextTick();
+    expect(wrapper.element.scrollLeft).toBe(0);
+  });
 
   it.each(["composer", "message"] as const)(
     "shows source line ranges on the %s card",
