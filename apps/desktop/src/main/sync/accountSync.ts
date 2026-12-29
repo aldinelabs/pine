@@ -217,6 +217,7 @@ export class AccountSync {
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
   private isAllowed = true;
   private isConnected = false;
+  private readonly listeners = new Set<() => void>();
   private isStopped = false;
   private isWorking = 0;
   private busySince: number | undefined;
@@ -522,9 +523,16 @@ export class AccountSync {
 
   private publish(): void {
     if (this.isStopped || this.timers.has("publish")) return;
-    this.later("publish", PUBLISH_MS, () =>
-      this.options.onChanged(this.status()),
-    );
+    this.later("publish", PUBLISH_MS, () => {
+      this.options.onChanged(this.status());
+      for (const listener of [...this.listeners]) listener();
+    });
+  }
+
+  /** Tells other parts of Pine whenever the interface hears of a change. */
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => void this.listeners.delete(listener);
   }
 
   async refresh(): Promise<AccountSyncStatus> {

@@ -12,8 +12,6 @@ const KEEP_CONNECTED_MS = 60_000;
 /** A round that cannot run right now, such as while the key is replaced. */
 const BUSY_RETRY_MS = 2_000;
 const BUSY_ATTEMPTS = 10;
-/** Account sync tells the interface what changes, but nobody in here. */
-const FOLLOW_MS = 3_000;
 
 /** A project as the workspace it is in the cloud. */
 export interface MoveWorkspace {
@@ -69,11 +67,13 @@ export interface SessionMoveParts {
   ownId(): Promise<string>;
   /** Looked up each time: it is there only once Pine has started. */
   sync: () =>
-    | Pick<AccountSync, "status" | "projectWorkspace" | "syncProject">
+    | Pick<
+        AccountSync,
+        "status" | "projectWorkspace" | "syncProject" | "subscribe"
+      >
     | undefined;
   project(projectId: string): Promise<PineProject>;
   busyRetryMs?: number;
-  followMs?: number;
 }
 
 /** The one place where moving conversations meets the other parts of Pine. */
@@ -144,7 +144,7 @@ function isSynced({ cipher, status }: ProjectWorkspace): boolean {
 
 /** Tells of changes in the cloud, and of workspaces that can be used anew. */
 function followSync(
-  { sync, followMs }: SessionMoveParts,
+  { sync }: SessionMoveParts,
   listener: (workspaceId?: string) => void,
 ): () => void {
   let known = "";
@@ -174,10 +174,10 @@ function followSync(
     if (now) listener();
   };
   look();
-  const timer = setInterval(look, followMs ?? FOLLOW_MS);
-  timer.unref?.();
+  // Conversations are followed after sync was made, or there is none at all.
+  const unsubscribe = sync()?.subscribe(look);
   return () => {
-    clearInterval(timer);
+    unsubscribe?.();
     stopListening?.();
   };
 }

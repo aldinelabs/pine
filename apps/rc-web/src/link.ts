@@ -2,6 +2,7 @@ import {
   GatherWatch,
   LinkError,
   SignalingRoom,
+  TunnelClient,
   createOffer,
   refusal,
   wantedCandidate,
@@ -11,7 +12,6 @@ import {
   type LinkFailure,
   type OfferEnvelope,
 } from "@pine/rc-protocol";
-import { TunnelClient } from "./tunnelClient";
 
 const FALLBACK_ICE: IceServer[] = [{ urls: ["stun:stun.cloudflare.com:3478"] }];
 const SIGNALING_TIMEOUT_MS = 10_000;

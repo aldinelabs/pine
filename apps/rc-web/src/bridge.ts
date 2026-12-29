@@ -3,7 +3,7 @@ import type {
   BridgeReply,
   BridgeRequest,
 } from "./bridgeMessages";
-import type { TunnelClient } from "./tunnelClient";
+import type { TunnelClient } from "@pine/rc-protocol";
 
 function reply(
   port: MessagePort,

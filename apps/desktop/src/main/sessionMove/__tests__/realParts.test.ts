@@ -117,7 +117,6 @@ class Device {
         sync: () => this.sync,
         project: (id) => repository.get(id),
         busyRetryMs: 50,
-        followMs: 50,
       }),
     );
   }
