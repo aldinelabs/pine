@@ -46,6 +46,7 @@ function videoLoaded(): void {
   void describe(video.value.duration);
   // Time comments are made on the timeline once its length is known.
   if (annotations) emit("capabilitiesChange", { annotateTime: true });
+  else if (props.compact) emit("capabilitiesChange", { annotateInTab: true });
 }
 
 /** Shows a time comment: its first frame, paused. */

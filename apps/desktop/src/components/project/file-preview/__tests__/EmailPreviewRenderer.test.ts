@@ -138,10 +138,13 @@ describe("EmailPreviewRenderer", () => {
     ).toEqual(["message:1:headers", "message:1:headers:raw"]);
   });
 
-  it("offers no comments in a compact card", async () => {
+  it("leaves comments to the file's tab in a compact card", async () => {
     const { wrapper } = await render(TEXT_MAIL, "plans.eml", true);
     expect(wrapper.emitted("capabilitiesChange")).not.toContainEqual([
       { annotate: true },
+    ]);
+    expect(wrapper.emitted("capabilitiesChange")).toContainEqual([
+      { annotateInTab: true },
     ]);
   });
 });

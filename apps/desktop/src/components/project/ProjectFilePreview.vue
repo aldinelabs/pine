@@ -55,6 +55,7 @@ import { useContentTabsStore } from "@/stores/contentTabs";
 import { useAppearanceStore } from "@/stores/appearance";
 import { useAttentionFlashStore } from "@/stores/attentionFlash";
 import { useFileToSession } from "@/composables/useFileToSession";
+import { useOpenFileTarget } from "@/composables/useOpenFileTarget";
 import { useSubmissionCounts } from "@/composables/useSubmittedArtifacts";
 import { useSessionStore } from "@/stores/session";
 import {
@@ -76,7 +77,6 @@ import { useWorkbenchStore } from "@/stores/workbench";
 import {
   fileName as pathBaseName,
   fileTargetPath,
-  operateFileTarget,
 } from "@/lib/filePreviewTarget";
 import type { AttachmentSelection } from "@/shared/attachments";
 import type {
@@ -375,16 +375,7 @@ function handleWindowZoomKey(event: KeyboardEvent): void {
 }
 onMounted(() => window.addEventListener("keydown", handleWindowZoomKey));
 
-async function openWithDefaultApplication(): Promise<void> {
-  try {
-    await operateFileTarget(props.file, "open");
-  } catch (error) {
-    handleError(error, {
-      id: "project.preview.open-default",
-      title: t("project.preview.openDefaultFailed"),
-    });
-  }
-}
+const openWithDefaultApplication = useOpenFileTarget();
 
 async function saveVersionAs(): Promise<void> {
   try {
@@ -1130,7 +1121,7 @@ function clearAnnotations(): void {
         variant="ghost"
         size="sm"
         class="-ml-2"
-        @click="openWithDefaultApplication"
+        @click="openWithDefaultApplication(file)"
       >
         <Download v-if="isWeb" data-icon="inline-start" />
         <ExternalLink v-else data-icon="inline-start" />

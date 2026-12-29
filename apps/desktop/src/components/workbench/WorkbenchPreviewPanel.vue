@@ -1,7 +1,14 @@
 <script setup lang="ts">
-import { EyeIcon, FileWarning } from "@lucide/vue";
+import {
+  DownloadIcon,
+  ExternalLinkIcon,
+  EyeIcon,
+  FileWarning,
+  MessageSquareTextIcon,
+} from "@lucide/vue";
 import { computed, onBeforeUnmount, ref, useId, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import { Button } from "@/components/ui/button";
 import {
   Empty,
   EmptyDescription,
@@ -10,12 +17,15 @@ import {
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+  canAnnotateInTab,
   previewRendererKey,
   resolvePreviewRenderer,
   type PreviewRendererCapabilities,
 } from "@/components/project/file-preview/previewRenderer";
 import { previewRenderers } from "@/components/project/file-preview/previewRenderers";
+import { useOpenFileTarget } from "@/composables/useOpenFileTarget";
 import { changedLineRanges } from "@/lib/changedLines";
+import { isWebClient } from "@/lib/clientRuntime";
 import { fileLanguage } from "@/lib/fileLanguage";
 import { fileName as baseName, fileTargetPath } from "@/lib/filePreviewTarget";
 import type {
@@ -37,12 +47,14 @@ import ArtifactVersionDiff from "@/components/artifact-versions/ArtifactVersionD
 
 /**
  * A compact variant of the file preview: the rendered view at its natural
- * size, without zoom, selection, or file actions. The card's "Open in tab"
- * switches to the full previewer.
+ * size, without zoom or selection, over a bar with the file's actions. The
+ * card's "Open in tab" switches to the full previewer.
  */
 const emit = defineEmits<{
   /** The file changed on disk. */
   contentChanged: [];
+  /** Comment on the file, which its tab does. */
+  annotate: [];
 }>();
 const { t } = useI18n();
 const workbench = useWorkbenchStore();
@@ -124,19 +136,40 @@ const renderer = computed(() => {
 
 /** Controls the renderer offered once its content loaded. */
 const loadedCapabilities = ref<Partial<PreviewRendererCapabilities>>({});
-/** Pages invert as the full previewer starts them, so both look the same. */
-const inverted = computed(() => {
+const capabilities = computed<Partial<PreviewRendererCapabilities>>(() => {
   const value = preview.value;
-  if (!renderer.value || !value || value.kind === "unsupported") return false;
-  const invert =
-    loadedCapabilities.value.invert ??
-    renderer.value.capabilities({
+  if (!renderer.value || !value || value.kind === "unsupported") return {};
+  return {
+    ...renderer.value.capabilities({
       preview: value,
       filePath: filePath.value,
       mode: mode.value,
-    }).invert;
-  return invert && appearance.invertsDocuments;
+    }),
+    ...loadedCapabilities.value,
+  };
 });
+/** Pages invert as the full previewer starts them, so both look the same. */
+const inverted = computed(
+  () => Boolean(capabilities.value.invert) && appearance.invertsDocuments,
+);
+
+const isWeb = isWebClient();
+const openWithDefaultApplication = useOpenFileTarget();
+/** Cut short in a narrow card, so the button's title repeats it. */
+const openLabel = computed(() =>
+  t(isWeb ? "common.downloadFile" : "project.preview.openDefault"),
+);
+/** A kept version is a read-only copy, with its own actions in its bar. */
+const showActions = computed(
+  () => Boolean(target.value) && !versionView.value?.viewing,
+);
+/** Comments are for project files, in formats the full previewer takes them. */
+const canAnnotate = computed(
+  () =>
+    target.value?.source === "project" &&
+    !failed.value &&
+    canAnnotateInTab(capabilities.value),
+);
 
 function projectIdOfSession(): string {
   const sessionId = sessionStore.activeSession?.id;
@@ -350,5 +383,38 @@ watch(
         @capabilities-change="loadedCapabilities = $event"
       />
     </template>
+    <!-- At the card's inset, so the buttons stay concentric with its bottom
+         corners as the header's are with the top ones. -->
+    <div
+      v-if="target && showActions"
+      role="toolbar"
+      data-testid="workbench-preview-actions"
+      :aria-label="t('project.preview.documentControls')"
+      class="mt-auto flex shrink-0 items-center justify-between gap-1 border-t p-(--workbench-inset)"
+    >
+      <Button
+        data-action="open-default"
+        variant="ghost"
+        size="sm"
+        class="min-w-0 shrink"
+        :disabled="!preview"
+        :title="openLabel"
+        @click="openWithDefaultApplication(target)"
+      >
+        <DownloadIcon v-if="isWeb" data-icon="inline-start" />
+        <ExternalLinkIcon v-else data-icon="inline-start" />
+        <span class="truncate">{{ openLabel }}</span>
+      </Button>
+      <Button
+        v-if="canAnnotate"
+        data-action="annotate"
+        variant="ghost"
+        size="sm"
+        @click="emit('annotate')"
+      >
+        <MessageSquareTextIcon data-icon="inline-start" />
+        {{ t("project.preview.annotations.comment") }}
+      </Button>
+    </div>
   </div>
 </template>

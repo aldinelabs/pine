@@ -21,6 +21,7 @@ Every release section here has a matching section in the Chinese changelog.
 - **Move a conversation to another device**: once a project syncs with the cloud, "Move to…" in the same menu takes a conversation there with its history, attachments and sub-sessions. You can still read it on the device it left, which shows where it is now and lets you open it there or move it back.
 - **Your other devices' conversations in one list**: the sidebar now also lists the conversations on your other devices, with what is running, unread or waiting for your approval. Open one, and it shows in a tab like any other, in your theme and language. When the connection drops, the page stays as it is and Pine reconnects by itself.
 - **A compaction strategy for each conversation**: the context usage panel of a conversation now has a menu beside the Compact button that sets when this conversation alone is compacted: as in Settings, recommended or passive.
+- **Actions below the Preview card**: the Preview card on the right now has a bar with “Open with default application” and “Comment”. Comment opens the file in a tab with its list of comments beside it.
 
 ### Changed
 

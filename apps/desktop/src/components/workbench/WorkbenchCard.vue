@@ -68,32 +68,44 @@ const previewTarget = computed(() => workbench.activeLayout.preview?.target);
 const { key: versionViewKey, source: versionSource } =
   useWorkbenchArtifactVersions();
 
-/** The full previewer, with zoom, selection, and file actions. */
-function openPreviewInTab(): void {
+/** Shows the file in the full previewer; the tab's id, if there is a file. */
+function showPreviewTab(): string | undefined {
   const preview = workbench.activeLayout.preview;
-  if (!preview) return;
+  if (!preview) return undefined;
   const sessionId = session.activeSession?.id;
   const projectId =
     (sessionId ? session.projectOf(sessionId) : undefined) ??
     projectStore.currentProjectId;
-  navigation.activate(
-    contentTabs.presentFile(
-      preview.target,
-      projectId,
-      preview.toolCallId
-        ? artifactKey(preview.toolCallId, preview.artifactPath)
-        : undefined,
-      preview.reveal,
-      versionSource.value
-        ? {
-            sessionId: versionSource.value.sessionId,
-            path: versionSource.value.path,
-          }
-        : undefined,
-    ).id,
+  const { id } = contentTabs.presentFile(
+    preview.target,
+    projectId,
+    preview.toolCallId
+      ? artifactKey(preview.toolCallId, preview.artifactPath)
+      : undefined,
+    preview.reveal,
+    versionSource.value
+      ? {
+          sessionId: versionSource.value.sessionId,
+          path: versionSource.value.path,
+        }
+      : undefined,
   );
+  navigation.activate(id);
+  return id;
+}
+
+function openPreviewInTab(): void {
   // The file now lives in its tab; the card goes back to waiting for one.
-  workbench.clearPreview();
+  if (showPreviewTab()) workbench.clearPreview();
+}
+
+/**
+ * Comments are made in the file's tab, beside their list. The card keeps the
+ * file: sending the comments leads back to a conversation.
+ */
+function annotatePreview(): void {
+  const tabId = showPreviewTab();
+  if (tabId) workbench.setFileOpen(tabId, true);
 }
 
 const summary = computed(() => {
@@ -204,6 +216,7 @@ const summary = computed(() => {
               ]
             "
             @content-changed="attentionFlash.flashOnce(changeFlashId)"
+            @annotate="annotatePreview"
           />
         </div>
       </Transition>

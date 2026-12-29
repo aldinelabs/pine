@@ -145,7 +145,10 @@ onMounted(async () => {
   });
   try {
     await load();
-    if (!props.compact) emit("capabilitiesChange", { annotate: true });
+    emit(
+      "capabilitiesChange",
+      props.compact ? { annotateInTab: true } : { annotate: true },
+    );
   } catch (error) {
     if (reading.signal.aborted) return;
     console.error("Failed to read the email.", error);

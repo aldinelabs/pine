@@ -48,9 +48,11 @@ describe("HtmlPreviewRenderer", () => {
     expect(wrapper.emitted("capabilitiesChange")).toHaveLength(2);
   });
 
-  it("offers no comments in a compact card", async () => {
+  it("leaves comments to the file's tab in a compact card", async () => {
     const { wrapper, frame } = await render(true);
     await frame.trigger("load");
-    expect(wrapper.emitted("capabilitiesChange")).toBeUndefined();
+    expect(wrapper.emitted("capabilitiesChange")).toEqual([
+      [{ annotateInTab: true }],
+    ]);
   });
 });

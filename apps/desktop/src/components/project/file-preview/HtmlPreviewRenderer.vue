@@ -29,7 +29,10 @@ function annotationSurface(): AnnotationSurface | undefined {
 let described = false;
 
 function handleLoad(): void {
-  if (!props.compact) emit("capabilitiesChange", { annotate: true });
+  emit(
+    "capabilitiesChange",
+    props.compact ? { annotateInTab: true } : { annotate: true },
+  );
   // The page's head is read once it shows, not before.
   if (described || html.value === undefined) return;
   described = true;

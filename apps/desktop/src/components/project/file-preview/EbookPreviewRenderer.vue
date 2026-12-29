@@ -172,7 +172,10 @@ onMounted(async () => {
     book.value = opened;
     await open(1);
     emit("metadataChange", { properties: ebookProperties(opened) });
-    if (!props.compact) emit("capabilitiesChange", { annotate: true });
+    emit(
+      "capabilitiesChange",
+      props.compact ? { annotateInTab: true } : { annotate: true },
+    );
   } catch (error) {
     if (reading.signal.aborted) return;
     console.error("Failed to read the book.", error);

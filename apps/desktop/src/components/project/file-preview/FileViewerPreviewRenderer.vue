@@ -317,7 +317,9 @@ function syncViewerState(): void {
       ? { gestureZoom: true, fitWidth: true }
       : {}),
     ...(toolbarVisible.value ? { toolbar: true } : {}),
-    ...annotationAdapter.value?.capabilities,
+    ...(props.compact && fileViewerAnnotationAdapter(rendererId.value)
+      ? { annotateInTab: true }
+      : annotationAdapter.value?.capabilities),
   };
   const serialized = JSON.stringify(capabilities);
   if (serialized !== reportedCapabilities) {
