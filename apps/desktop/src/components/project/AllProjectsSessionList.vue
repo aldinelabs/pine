@@ -31,6 +31,7 @@ import {
   watch,
 } from "vue";
 import { useI18n } from "vue-i18n";
+import { toast } from "vue-sonner";
 import { handleError } from "@/app/errors/errorHandler";
 import {
   Collapsible,
@@ -108,6 +109,7 @@ import {
   PINNED_SESSIONS_LIST_ID,
   useSessionHistoryStore,
 } from "@/stores/sessionHistory";
+import { useSessionMovesStore } from "@/stores/sessionMoves";
 import { useSessionStore } from "@/stores/session";
 
 /**
@@ -157,11 +159,15 @@ const sessions = computed(() =>
     projectStore.projectById(session.projectId),
   ),
 );
-const activeSessionId = computed(() =>
-  activeSessionTab.value?.state === "bound"
+const sessionMoves = useSessionMovesStore();
+const activeSessionId = computed(() => {
+  const tab = tabNavigation.activeTab.value;
+  // One that is shown on its own device has a row here too.
+  if (tab?.kind === "device") return tab.sessionId ?? null;
+  return activeSessionTab.value?.state === "bound"
     ? activeSessionTab.value.sessionId
-    : null,
-);
+    : null;
+});
 /** One array for every project without folders, so its rows see no change. */
 const NO_GROUPS: PineSessionGroup[] = [];
 /** Every project's lists, and the rows its pinned sessions add to Pinned. */
@@ -583,8 +589,23 @@ async function load(): Promise<void> {
 // Reload when projects are added or removed.
 watch(
   () => projectStore.projects.map((project) => project.id).join(),
-  () => void load(),
+  () => {
+    void load();
+    for (const { id } of projectStore.projects) void sessionMoves.load(id);
+  },
   { immediate: true },
+);
+
+watch(
+  () => sessionMoves.kept,
+  (kept) => {
+    if (!kept) return;
+    toast.info(t("environments.kept.title"), {
+      description: t("environments.kept.description", {
+        device: kept.device || t("environments.thisDevice"),
+      }),
+    });
+  },
 );
 
 // Sessions started, renamed or deleted in another window show here too. A
@@ -615,6 +636,13 @@ onMounted(() => {
 });
 
 async function openSession(session: ProjectSessionSearchResult) {
+  const onDevice = tabNavigation.tabs.value.find(
+    (tab) => tab.kind === "device" && tab.sessionId === session.id,
+  );
+  if (onDevice) {
+    void tabNavigation.activate(onDevice.id);
+    return;
+  }
   if (await openProject(session.projectId))
     tabNavigation.openSession(session, session.projectId, {
       preview: true,

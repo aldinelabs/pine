@@ -42,6 +42,20 @@ export const useDeviceConversationsStore = defineStore(
       devices.value.find(({ kind }) => kind === "cloud"),
     );
 
+    /** By conversation, on devices that can be reached now. */
+    const statuses = computed(
+      () =>
+        new Map(
+          devices.value
+            .filter(({ connection }) => connection.state === "connected")
+            .flatMap(({ conversations }) =>
+              conversations.map(
+                ({ sessionId, status }) => [sessionId, status] as const,
+              ),
+            ),
+        ),
+    );
+
     const deviceById = (id: string): DeviceConversations | undefined =>
       devices.value.find(({ deviceId }) => deviceId === id);
 
@@ -89,6 +103,7 @@ export const useDeviceConversationsStore = defineStore(
       hold,
       release,
       retry,
+      statuses,
       unlockCloud,
       use,
     };

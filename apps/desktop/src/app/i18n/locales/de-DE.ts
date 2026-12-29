@@ -202,7 +202,7 @@ export default {
       setUp: "Einrichten",
       setUpTitle: "„{name}“ synchronisieren",
       setUpDescription:
-        "Sieh vor dem Start, was hochgeladen wird. Dateien werden auf diesem Gerät verschlüsselt und dann in dein Konto geladen.",
+        "Sieh vor dem Start, was hochgeladen wird. Auch die Unterhaltungen des Projekts werden hochgeladen und belegen Cloud-Speicher, damit deine anderen Geräte sie zeigen können. Alles wird zuerst auf diesem Gerät verschlüsselt.",
       upload: "Wird hochgeladen",
       stays: "Bleibt auf diesem Gerät",
       amount: "Dateien: {count} · {size}",
@@ -1584,11 +1584,26 @@ export default {
         "Etwas ist schiefgelaufen. Die Unterhaltung ist noch hier; versuche es später erneut.",
       cancelled: "Das Verschieben wurde abgebrochen.",
     },
+    continueFailed: "Konnte hier nicht fortgesetzt werden",
+    continueProblems: {
+      cancelled: "Die Unterhaltung wurde gerade verschoben oder gelöscht.",
+      offline:
+        "Die Cloud ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
+      running: "{device} arbeitet daran. Versuche es erneut, sobald es anhält.",
+      "not-synced":
+        "Die neuesten Dateien oder Nachrichten sind noch nicht in der Cloud. Versuche es gleich noch einmal.",
+    },
+    kept: {
+      title: "Eine Unterhaltung ging an zwei Orten weiter",
+      description:
+        "Was nur auf {device} war, ist jetzt eine eigene Unterhaltung.",
+    },
     tasks: {
       title: "Hintergrundprozesse beenden?",
       description:
         "In dieser Unterhaltung laufen noch Hintergrundprozesse. Sie können nicht mitkommen und werden beendet.",
       confirm: "Beenden und verschieben",
+      confirmHere: "Beenden und fortsetzen",
     },
     deviceTab: {
       usedUp:
@@ -1618,14 +1633,19 @@ export default {
       waiting: "Warten auf {device}",
       waitingDescription:
         "Die Unterhaltung ist hochgeladen. Sie geht dort weiter, sobald das Gerät sie übernimmt.",
-      away: "Diese Unterhaltung geht auf {device} weiter",
+      away: "Diese Unterhaltung ist auf {device}",
       awayDescription:
-        "Hier kannst du sie lesen. Hole sie zurück, um auf diesem Gerät weiterzumachen.",
-      returning: "Wird auf dieses Gerät zurückgeholt",
-      returningDescription: "{device} lädt die Unterhaltung hoch.",
+        "Sie wird hier automatisch aktualisiert. Mit „Hier fortsetzen“ machst du auf diesem Gerät weiter.",
+      running: "{device} arbeitet an dieser Unterhaltung",
+      runningDescription: "Sobald sie anhält, kannst du sie hier fortsetzen.",
+      interrupted: "{device} wurde mitten in der Arbeit getrennt",
+      interruptedDescription:
+        "Der letzte Teil fehlt hier vielleicht. Mach trotzdem weiter oder warte, bis das Gerät zurück ist.",
+      returning: "Wird auf dieses Gerät geholt",
+      returningDescription: "Neueste Nachrichten werden geladen…",
       cancel: "Verschieben abbrechen",
-      moveBack: "Zurückholen",
-      open: "Öffnen",
+      continueHere: "Hier fortsetzen",
+      open: "Auf {device} öffnen",
     },
   },
   projects: {
@@ -1879,6 +1899,11 @@ export default {
     statusUnread: "Ungelesen",
     showSubSessions: "Untersitzungen anzeigen ({count})",
     hideSubSessions: "Untersitzungen ausblenden ({count})",
+    onDevice: "Auf {device}",
+    deleteEverywhere:
+      "Sie wird auch in der Cloud und auf deinen anderen Geräten gelöscht.",
+    deleteOnlyHere:
+      "Sie wird nur von diesem Gerät entfernt und bleibt auf {device}.",
     deleteSubSessions: "Mitgelöschte Untersitzungen: {count}.",
     noResults: "Keine passenden Sitzungen",
     groupTitle: "Sitzungsordner",

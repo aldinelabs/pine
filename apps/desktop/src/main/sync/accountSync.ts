@@ -1470,6 +1470,15 @@ export class AccountSync {
 
   // ---- For moving conversations -----------------------------------------
 
+  /** Whether a project is no cloud project, once that is known for sure. */
+  isProjectOff(projectId: string): boolean {
+    return (
+      this.isConnected &&
+      this.options.isSignedIn() &&
+      this.state.projects[projectId] === undefined
+    );
+  }
+
   /**
    * Undefined while sync is off for the project. Ask again before each use
    * instead of keeping it: the key and the workspace can be replaced.

@@ -72,6 +72,7 @@ function fixture({
   };
   const runtimes = {
     sideChatOf: vi.fn(),
+    projectOfLiveSession: vi.fn(),
     controllerOfSession: vi.fn(() => controller),
     clientsOfSession: vi.fn((): number[] =>
       controller === undefined ? [] : [controller],

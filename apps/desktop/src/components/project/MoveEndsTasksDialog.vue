@@ -13,6 +13,7 @@ import {
 
 /** Asked before a conversation leaves background tasks behind. */
 const open = defineModel<boolean>("open", { default: false });
+defineProps<{ continuesHere?: boolean }>();
 const emit = defineEmits<{ confirm: [] }>();
 const { t } = useI18n();
 </script>
@@ -31,7 +32,13 @@ const { t } = useI18n();
       <AlertDialogFooter>
         <AlertDialogCancel>{{ t("common.cancel") }}</AlertDialogCancel>
         <AlertDialogAction @click="emit('confirm')">
-          {{ t("environments.tasks.confirm") }}
+          {{
+            t(
+              continuesHere
+                ? "environments.tasks.confirmHere"
+                : "environments.tasks.confirm",
+            )
+          }}
         </AlertDialogAction>
       </AlertDialogFooter>
     </AlertDialogContent>

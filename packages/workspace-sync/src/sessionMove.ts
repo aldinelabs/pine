@@ -119,8 +119,9 @@ export function isRunning(place: SessionPlace, now = Date.now()): boolean {
 
 /**
  * Keeps conversations in the workspace they belong to, for the account's
- * other devices to read, and hands them from one device to another. `place.json` beside a conversation names the one device that may
- * go on with it, and every change of it is one atomic commit, so taking a
+ * other devices to read, and hands them from one device to another.
+ * `place.json` beside a conversation names the one device that may go on with
+ * it, and every change of it is one atomic commit, so taking a
  * conversation over and taking it back never both succeed.
  */
 export class SessionMover {

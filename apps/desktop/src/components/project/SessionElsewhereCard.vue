@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRightLeftIcon } from "@lucide/vue";
+import { ArrowDownToLineIcon } from "@lucide/vue";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
@@ -12,14 +12,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
-import {
-  deviceIcon,
-  useDeviceProblem,
-  useMoveProblem,
-} from "@/composables/useEnvironments";
+import { deviceIcon, useDeviceProblem } from "@/composables/useEnvironments";
 import { isWebClient } from "@/lib/clientRuntime";
 import { PINE_CLOUD_ID } from "@/shared/pineCloud";
 import type {
+  SessionMoveProblem,
   SessionMoveResult,
   SessionMoveState,
 } from "@/shared/sessionMoves";
@@ -39,7 +36,6 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
-const reportMoveProblem = useMoveProblem();
 const deviceProblem = useDeviceProblem();
 const sessionMoves = useSessionMovesStore();
 const isBusy = ref(false);
@@ -56,6 +52,9 @@ const device = computed(() =>
 const isReturning = computed(
   () => props.move.phase === "away" && props.move.isReturning === true,
 );
+const activity = computed(
+  () => (props.move.phase === "away" && props.move.activity) || "away",
+);
 const title = computed(() => {
   switch (props.move.phase) {
     case "uploading":
@@ -65,7 +64,7 @@ const title = computed(() => {
     default:
       return isReturning.value
         ? t("environments.card.returning")
-        : t("environments.card.away", { device: device.value });
+        : t(`environments.card.${activity.value}`, { device: device.value });
   }
 });
 const description = computed(() => {
@@ -78,12 +77,27 @@ const description = computed(() => {
       return t("environments.card.waitingDescription");
     default:
       return isReturning.value
-        ? t("environments.card.returningDescription", { device: device.value })
-        : t("environments.card.awayDescription");
+        ? t("environments.card.returningDescription")
+        : t(`environments.card.${activity.value}Description`);
   }
 });
 
-type Action = "cancel" | "moveBack" | "open";
+type Action = "cancel" | "continueHere" | "open";
+
+/** Asks the cloud, not the other device, so some reasons read differently. */
+function continueProblem(problem: SessionMoveProblem): string {
+  switch (problem) {
+    case "cancelled":
+    case "offline":
+    case "running":
+    case "not-synced":
+      return t(`environments.continueProblems.${problem}`, {
+        device: device.value,
+      });
+    default:
+      return deviceProblem(problem, device.value, isCloud.value);
+  }
+}
 
 async function run(action: Action, endsTasks = false): Promise<void> {
   const api = window.pine?.sessionMoves;
@@ -92,16 +106,18 @@ async function run(action: Action, endsTasks = false): Promise<void> {
   try {
     const target = { projectId: props.projectId, sessionId: props.sessionId };
     const result = await (
-      action === "moveBack"
-        ? api.moveBack({ ...target, ...(endsTasks ? { endsTasks } : {}) })
+      action === "continueHere"
+        ? api.continueHere({ ...target, ...(endsTasks ? { endsTasks } : {}) })
         : action === "open"
           ? sessionMoves.follow(props.projectId, props.sessionId)
           : api.cancel(target)
     ).catch((): SessionMoveResult => ({ ok: false, problem: "failed" }));
     if (result.ok) return;
     if (result.problem === "background-tasks") asksAboutTasks.value = true;
-    else if (action === "moveBack")
-      reportMoveProblem(result.problem, device.value, isCloud.value);
+    else if (action === "continueHere")
+      toast.error(t("environments.continueFailed"), {
+        description: continueProblem(result.problem),
+      });
     else if (action === "open")
       toast.error(t("environments.openFailed", { device: device.value }), {
         description: deviceProblem(result.problem, device.value, isCloud.value),
@@ -119,7 +135,7 @@ async function run(action: Action, endsTasks = false): Promise<void> {
 
 function endTasks(): void {
   asksAboutTasks.value = false;
-  void run("moveBack", true);
+  void run("continueHere", true);
 }
 </script>
 
@@ -135,7 +151,9 @@ function endTasks(): void {
       <CardHeader class="min-w-0 flex-1 basis-64" role="status">
         <CardTitle class="flex items-center gap-2">
           <Spinner
-            v-if="move.phase !== 'away' || isReturning"
+            v-if="
+              move.phase !== 'away' || isReturning || activity === 'running'
+            "
             class="size-4 shrink-0"
           />
           <component
@@ -162,25 +180,32 @@ function endTasks(): void {
         </Button>
         <template v-else>
           <Button
-            type="button"
-            variant="outline"
-            :disabled="isBusy || isReturning"
-            @click="run('moveBack', isYolo)"
-          >
-            <ArrowRightLeftIcon data-icon="inline-start" />
-            {{ t("environments.card.moveBack") }}
-          </Button>
-          <Button
             v-if="canOpen"
             type="button"
+            variant="outline"
+            class="max-w-full"
             :disabled="isBusy"
             @click="run('open')"
           >
-            {{ t("environments.card.open") }}
+            <span class="truncate">
+              {{ t("environments.card.open", { device }) }}
+            </span>
+          </Button>
+          <Button
+            type="button"
+            :disabled="isBusy || isReturning || activity === 'running'"
+            @click="run('continueHere', isYolo)"
+          >
+            <ArrowDownToLineIcon data-icon="inline-start" />
+            {{ t("environments.card.continueHere") }}
           </Button>
         </template>
       </CardFooter>
     </Card>
-    <MoveEndsTasksDialog v-model:open="asksAboutTasks" @confirm="endTasks" />
+    <MoveEndsTasksDialog
+      continues-here
+      v-model:open="asksAboutTasks"
+      @confirm="endTasks"
+    />
   </div>
 </template>

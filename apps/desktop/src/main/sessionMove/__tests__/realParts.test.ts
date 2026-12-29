@@ -1,5 +1,12 @@
 // @vitest-environment node
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
@@ -97,6 +104,9 @@ class Device {
         list: () => repository.list(),
         get: (id) => repository.get(id),
         create: (input) => repository.create(input),
+        setIcon: async (id, projectIcon) => {
+          await repository.updateAppearance(id, { projectIcon });
+        },
         dataRoot: (id) => repository.dataPaths(id).projectRoot,
         changed: () => undefined,
         isBusy: () => false,
@@ -118,6 +128,7 @@ class Device {
         isAssistant: () => Promise.resolve(false),
         release: () => Promise.resolve(),
         link: () => Promise.resolve(),
+        deleteCopy: () => Promise.resolve(),
         sessionsChanged: () => undefined,
         changed: () => undefined,
       },
@@ -341,7 +352,7 @@ describe("moving with the real parts", () => {
       // Not a file of the person's.
       expect(pc.sync.projectWorkspace(pcProject)?.status.conflicts).toBe(0);
 
-      expect(await mac.moves.moveBack(fromMac())).toEqual(ok);
+      expect(await mac.moves.continueHere(fromMac())).toEqual(ok);
       await expect
         .poll(() => mac.moves.isElsewhere(SESSION), PATIENCE)
         .toBe(false);
@@ -360,7 +371,7 @@ describe("moving with the real parts", () => {
     await expect
       .poll(async () => (await pc.sync.syncProject(pcProject)).ok, PATIENCE)
       .toBe(true);
-    expect(await mac.moves.moveBack(fromMac())).toEqual(ok);
+    expect(await mac.moves.continueHere(fromMac())).toEqual(ok);
     await expect
       .poll(() => mac.moves.isElsewhere(SESSION), PATIENCE)
       .toBe(false);
@@ -431,7 +442,7 @@ describe("moving with the real parts", () => {
     expect(cloud.moves.isElsewhere(SESSION)).toBe(false);
 
     // The machine cannot reach the computer, which fetches it instead.
-    expect(await mac.moves.moveBack(fromMac())).toEqual(ok);
+    expect(await mac.moves.continueHere(fromMac())).toEqual(ok);
     await expect
       .poll(() => mac.moves.isElsewhere(SESSION), PATIENCE)
       .toBe(false);
@@ -456,5 +467,46 @@ describe("moving with the real parts", () => {
       }, PATIENCE)
       .toContain("Hello");
     await expect.poll(() => phase(mac, macProject), PATIENCE).toBe("away");
+  }, 40_000);
+});
+
+describe("reading and continuing with the real parts", () => {
+  const PC_FILE = "notes.md";
+  const onPc = () => ({ projectId: pcProject, sessionId: SESSION });
+
+  it("shows it on the other device, which can go on without this one", async () => {
+    mac.moves.sessionsChanged();
+    await expect.poll(() => pc.session(pcProject), PATIENCE).toContain("Hello");
+    await expect.poll(() => phase(pc, pcProject), PATIENCE).toBe("away");
+    expect(mac.moves.isElsewhere(SESSION)).toBe(false);
+    mac.isOnline = false;
+    expect(await pc.moves.continueHere(onPc())).toEqual(ok);
+    await expectOnPc();
+    expect(await readFile(path.join(pcFolder, PC_FILE), "utf8")).toBe("one\n");
+  }, 30_000);
+
+  it("goes on after the account's key was replaced", async () => {
+    mac.moves.sessionsChanged();
+    await expect.poll(() => phase(pc, pcProject), PATIENCE).toBe("away");
+    const before = await pc.session(pcProject);
+    const code = await goPrivate();
+    expect(await pc.moves.continueHere(onPc())).toMatchObject({ ok: false });
+    expect(await pc.sync.unlock(code)).toEqual(ok);
+    await expect
+      .poll(async () => (await pc.sync.syncProject(pcProject)).ok, PATIENCE)
+      .toBe(true);
+    // Nothing came apart or appeared twice on the way.
+    expect(await phase(pc, pcProject)).toBe("away");
+    expect(await pc.session(pcProject)).toBe(before);
+    await expect
+      .poll(async () => (await pc.moves.continueHere(onPc())).ok, PATIENCE)
+      .toBe(true);
+    await expectOnPc();
+    const { sessionsRoot } = mac.repository.dataPaths(macProject);
+    expect(
+      (await readdir(sessionsRoot, { recursive: true })).filter((name) =>
+        name.endsWith(".jsonl"),
+      ),
+    ).toHaveLength(1);
   }, 40_000);
 });

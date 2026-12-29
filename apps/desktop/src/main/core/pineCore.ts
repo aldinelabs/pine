@@ -118,7 +118,11 @@ import { answerAutomationOperation } from "./requests/automations";
 import { answerMcpOperation, listMcpCatalog } from "./requests/mcp";
 import { agentHostProject, answerProjectOperation } from "./requests/projects";
 import { movePin } from "./sessionPins";
-import { notifyParentOf, unlinkSession } from "./subSessions";
+import {
+  deleteSessionCopy,
+  notifyParentOf,
+  unlinkSession,
+} from "./subSessions";
 import { SubSessionUpdates } from "./subSessionUpdates";
 import { AskingDevices, askingDevice } from "../sessionMove/askingDevices";
 import { createCloudMovePorts } from "../sessionMove/cloudPorts";
@@ -589,12 +593,12 @@ export class PineCore {
     this.runtimes.heldElsewhere = (sessionId) =>
       this.automations.isAutomationSession(sessionId);
     const { workGate, askingDevices } = this;
-    if (workGate)
-      this.runtimes.beforeWork = async (projectId, sessionId) => {
-        // What steers a turn under way belongs to that turn.
-        if (sessionId && this.sessionActivity(sessionId) !== "idle") return;
-        await workGate.pass(projectId);
-      };
+    this.runtimes.beforeWork = async (projectId, sessionId) => {
+      // What steers a turn under way belongs to that turn.
+      if (sessionId && this.sessionActivity(sessionId) !== "idle") return;
+      await workGate?.pass(projectId);
+      if (sessionId) await this.sessionMoves.beforeWork(projectId, sessionId);
+    };
     this.conversations = new ConversationFeed({
       list: () => listConversations(this),
       isElsewhere: (sessionId) => this.sessionMoves.isElsewhere(sessionId),
@@ -845,6 +849,7 @@ export class PineCore {
         dataPaths: (projectId) => repository.dataPaths(projectId),
         isBusy: (sessionId) =>
           this.sessionActivity(sessionId) !== "idle" ||
+          this.automations.isAutomationSession(sessionId) ||
           host.listeningSession?.() === sessionId,
         hasRunningTasks: (sessionId) =>
           this.sessionsWithRunningTasks.has(sessionId),
@@ -860,6 +865,14 @@ export class PineCore {
             ...Object.fromEntries(children.map((child) => [child, parent])),
           }));
           this.notifyLibraryChanged("projects");
+        },
+        deleteCopy: async (projectId, sessionId) => {
+          await deleteSessionCopy(
+            this,
+            await repository.get(projectId),
+            sessionId,
+          );
+          this.notifyLibraryChanged("sessions");
         },
         sessionsChanged: () => this.notifyLibraryChanged("sessions"),
         changed: (change) => {
@@ -1011,6 +1024,7 @@ export class PineCore {
   ): void {
     this.host.libraryChanged(change, sourceClientId);
     this.web.libraryChanged(change);
+    if (change === "sessions") this.sessionMoves.sessionsChanged();
     if (change === "projects") {
       void this.automations.projectsChanged();
       void this.accountSync?.projectsChanged();
@@ -1157,6 +1171,7 @@ export class PineCore {
   async settle(): Promise<void> {
     this.workGate?.hold();
     await this.accountSync?.settle();
+    await this.sessionMoves.settleAll();
   }
 
   /** What is under way, for whoever decides when this Pine may stop. */
@@ -1350,9 +1365,16 @@ export class PineCore {
     this.liveOutputs.observe(agentEvent);
     this.turnAuthors.observe(agentEvent);
     if (agentEvent.type === "run-state") {
-      if (agentEvent.state === "running" || agentEvent.state === "aborting")
-        this.runningSessions.add(agentEvent.sessionId);
-      else this.runningSessions.delete(agentEvent.sessionId);
+      const { sessionId, state } = agentEvent;
+      const isWorking = state === "running" || state === "aborting";
+      const wasWorking = this.runningSessions.has(sessionId);
+      if (isWorking) this.runningSessions.add(sessionId);
+      else this.runningSessions.delete(sessionId);
+      const projectId = this.runtimes.projectOfLiveSession(sessionId)?.id;
+      if (projectId && isWorking && !wasWorking)
+        void this.sessionMoves.workStarted(projectId, sessionId);
+      // The other devices see what it did, and may go on with it from here.
+      else if (projectId && !isWorking) void this.sessionMoves.check(projectId);
     } else if (agentEvent.type === "background-tasks") {
       if (agentEvent.tasks.some((task) => task.status === "running"))
         this.sessionsWithRunningTasks.add(agentEvent.sessionId);
@@ -1530,6 +1552,8 @@ export class PineCore {
     agentEvent: PineAgentEvent,
     sideChat: { clientId: number; parentSessionId: string },
   ): void {
+    if (agentEvent.type === "run-state" && agentEvent.state === "idle")
+      this.sessionMoves.sessionsChanged();
     if (agentEvent.type === "host-request") {
       const parentOwner = this.runtimes.controllerOfSession(
         sideChat.parentSessionId,

@@ -77,7 +77,7 @@ beforeEach(() => {
     onChanged: vi.fn(() => () => undefined),
     move: vi.fn().mockResolvedValue({ ok: true }),
     cancel: vi.fn().mockResolvedValue({ ok: true }),
-    moveBack: vi.fn().mockResolvedValue({ ok: true }),
+    continueHere: vi.fn().mockResolvedValue({ ok: true }),
     syncNow: vi.fn().mockResolvedValue({ ok: true }),
     findMoved: vi.fn(),
     sendDraft: vi.fn(),

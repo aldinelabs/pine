@@ -2,7 +2,7 @@ import {
   CANCEL_SESSION_MOVE_CHANNEL,
   LIST_ENVIRONMENTS_CHANNEL,
   LIST_SESSION_MOVES_CHANNEL,
-  MOVE_SESSION_BACK_CHANNEL,
+  CONTINUE_HERE_CHANNEL,
   MOVE_SESSION_CHANNEL,
   FIND_MOVED_SESSION_CHANNEL,
   SEND_DRAFT_CHANNEL,
@@ -31,7 +31,7 @@ export function createSessionMovesApi(
     },
     move: (request) => transport.invoke(MOVE_SESSION_CHANNEL, request),
     cancel: (request) => transport.invoke(CANCEL_SESSION_MOVE_CHANNEL, request),
-    moveBack: (request) => transport.invoke(MOVE_SESSION_BACK_CHANNEL, request),
+    continueHere: (request) => transport.invoke(CONTINUE_HERE_CHANNEL, request),
     syncNow: (projectId, onDevice) =>
       transport.invoke(SYNC_FOR_MOVE_CHANNEL, {
         projectId,

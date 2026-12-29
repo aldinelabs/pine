@@ -1,3 +1,4 @@
+import { rm } from "node:fs/promises";
 import { isTemporaryWorkspace, type PineProject } from "../../shared/projects";
 import type {
   PineContentBlock,
@@ -6,6 +7,10 @@ import type {
   SessionUpdatesBatch,
 } from "../../shared/sessions";
 import { contentBlocksToText, parseRelayPrefix } from "../../shared/sessions";
+import { artifactStoreRoot, removeSessionVersions } from "../artifactVersions";
+import { deleteLiveTranscript } from "../liveContext";
+import { findSessionFiles } from "../sessionMove/sessionPackage";
+import { deleteSideChatsOf, sideChatsDirectory } from "../sideChats";
 import type { PineCore } from "./pineCore";
 import { forgetPins } from "./sessionPins";
 import type { SubSessionTurn } from "./subSessionUpdates";
@@ -474,7 +479,7 @@ export async function deleteSessionWithChildren(
   project: PineProject,
   sessionId: string,
 ): Promise<boolean> {
-  const { repository, runtimes } = core;
+  const { runtimes } = core;
   if (await core.assistant.isConversation(sessionId, project.id)) {
     const deleted = await runtimes.deleteSession(owner, project.id, sessionId);
     core.notifySessionsDeleted([sessionId]);
@@ -485,7 +490,40 @@ export async function deleteSessionWithChildren(
   for (const child of children)
     await runtimes.deleteSession(owner, project.id, child).catch(() => false);
   const deleted = await runtimes.deleteSession(owner, project.id, sessionId);
-  const gone = new Set([sessionId, ...children]);
+  await forgetDeleted(core, project, new Set([sessionId, ...children]));
+  return deleted;
+}
+
+/**
+ * Deletes the copy of a conversation that its own device deleted, whether or
+ * not a window has the project open.
+ */
+export async function deleteSessionCopy(
+  core: PineCore,
+  project: PineProject,
+  sessionId: string,
+): Promise<void> {
+  const gone = new Set([sessionId, ...childrenOf(project, sessionId)]);
+  const dataPaths = core.repository.dataPaths(project.id);
+  for (const [id, file] of await findSessionFiles(
+    dataPaths.sessionsRoot,
+    gone,
+  )) {
+    await core.runtimes.releaseSession(id);
+    await rm(file, { force: true });
+    await deleteSideChatsOf(sideChatsDirectory(dataPaths.projectRoot, id));
+    await deleteLiveTranscript(dataPaths.projectRoot, id);
+    await removeSessionVersions(artifactStoreRoot(dataPaths), id);
+  }
+  await forgetDeleted(core, project, gone);
+}
+
+async function forgetDeleted(
+  core: PineCore,
+  project: PineProject,
+  gone: ReadonlySet<string>,
+): Promise<void> {
+  const { repository } = core;
   core.notifySessionsDeleted([...gone]);
   if (
     Object.entries(project.sessionParents ?? {}).some(
@@ -503,7 +541,6 @@ export async function deleteSessionWithChildren(
   }
   await forgetPins(core, project, [...gone]);
   await forgetUpdates(core, project.id, [...gone]);
-  return deleted;
 }
 
 /** Drops a session's links when it leaves its project; its sub-sessions become top-level. */

@@ -29,20 +29,43 @@ const IncomingSchema = z.object({
   since: z.number(),
 });
 
+/**
+ * A conversation whose copy here is the one in the cloud, or was when this
+ * was written. Comparing both with it tells which side changed.
+ */
+const SyncedSchema = z.object({
+  /** The version in the cloud. */
+  content: z.number(),
+  /** The files here at that time, without reading them. */
+  signature: z.string(),
+  workspaceId: z.string(),
+});
+
 const RecordsSchema = z.object({
   version: z.literal(1),
   outgoing: z.record(z.string(), OutgoingSchema),
   incoming: z.record(z.string(), IncomingSchema),
   /** Deleted here; the cloud's copy goes too. */
   removed: z.array(z.string()),
+  synced: z.record(z.string(), SyncedSchema).default({}),
+  /** Another device's, deleted only here; they do not come again. */
+  dismissed: z.array(z.string()).default([]),
 });
 
 export type OutgoingMove = z.infer<typeof OutgoingSchema>;
 export type IncomingMove = z.infer<typeof IncomingSchema>;
+export type SyncedSession = z.infer<typeof SyncedSchema>;
 export type MoveRecords = z.infer<typeof RecordsSchema>;
 
 export function emptyRecords(): MoveRecords {
-  return { version: 1, outgoing: {}, incoming: {}, removed: [] };
+  return {
+    version: 1,
+    outgoing: {},
+    incoming: {},
+    removed: [],
+    synced: {},
+    dismissed: [],
+  };
 }
 
 /** The records of one project, kept beside its other data. */

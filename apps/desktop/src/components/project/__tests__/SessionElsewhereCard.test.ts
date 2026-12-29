@@ -11,7 +11,7 @@ vi.mock("vue-sonner", () => ({ toast }));
 
 const device = { id: "b", name: "Studio" };
 const target = { projectId: "project-1", sessionId: "session-1" };
-const api = { cancel: vi.fn(), moveBack: vi.fn(), findMoved: vi.fn() };
+const api = { cancel: vi.fn(), continueHere: vi.fn(), findMoved: vi.fn() };
 
 beforeEach(() => {
   setActivePinia(createPinia());
@@ -75,7 +75,7 @@ it("shows the conversation from the other device in the same tab", async () => {
     projectId: "project-there",
   });
   const wrapper = show({ phase: "away", device });
-  expect(wrapper.text()).toContain("This conversation continues on Studio");
+  expect(wrapper.text()).toContain("This conversation is on Studio");
   await press("Open");
   expect(api.findMoved).toHaveBeenCalledWith(target);
   expect(tabs.tabs.find((tab) => tab.id === id)).toEqual({
@@ -89,41 +89,57 @@ it("shows the conversation from the other device in the same tab", async () => {
   });
 });
 
-it("moves it back, asking about background tasks", async () => {
-  api.moveBack.mockResolvedValueOnce({
+it("continues it here, asking about background tasks", async () => {
+  api.continueHere.mockResolvedValueOnce({
     ok: false,
     problem: "background-tasks",
   });
   show({ phase: "away", device });
-  await press("Move back");
-  await press("End and move");
-  expect(api.moveBack).toHaveBeenLastCalledWith({ ...target, endsTasks: true });
-});
-
-it("does not ask in YOLO", async () => {
-  show({ phase: "away", device }, true);
-  await press("Move back");
-  expect(api.moveBack).toHaveBeenCalledExactlyOnceWith({
+  await press("Continue here");
+  await press("End and continue");
+  expect(api.continueHere).toHaveBeenLastCalledWith({
     ...target,
     endsTasks: true,
   });
 });
 
-it("says why it cannot move back", async () => {
-  api.moveBack.mockResolvedValue({ ok: false, problem: "offline" });
-  show({ phase: "away", device });
-  await press("Move back");
-  expect(toast.error).toHaveBeenCalledWith("Couldn’t move the conversation", {
-    description:
-      "Studio can’t be reached. Make sure it’s online with Pine open.",
+it("does not ask in YOLO", async () => {
+  show({ phase: "away", device }, true);
+  await press("Continue here");
+  expect(api.continueHere).toHaveBeenCalledExactlyOnceWith({
+    ...target,
+    endsTasks: true,
   });
 });
 
-it("waits while the conversation returns", () => {
+it("says why it cannot be continued here", async () => {
+  api.continueHere.mockResolvedValue({ ok: false, problem: "offline" });
+  show({ phase: "away", device });
+  await press("Continue here");
+  expect(toast.error).toHaveBeenCalledWith("Couldn’t continue it here", {
+    description:
+      "The cloud can’t be reached. Check your connection and try again.",
+  });
+});
+
+it("can be continued once the other device stops", async () => {
+  const wrapper = show({ phase: "away", device, activity: "running" });
+  const button = () =>
+    wrapper.findAll("button").find((item) => item.text() === "Continue here")!;
+  expect(wrapper.text()).toContain("Studio is working on this conversation");
+  expect(button().element.disabled).toBe(true);
+  await wrapper.setProps({
+    move: { phase: "away", device, activity: "interrupted" },
+  });
+  expect(wrapper.text()).toContain("The last part may be missing here");
+  expect(button().element.disabled).toBe(false);
+});
+
+it("waits while the conversation comes here", () => {
   const wrapper = show({ phase: "away", device, isReturning: true });
-  expect(wrapper.text()).toContain("Moving back to this device");
+  expect(wrapper.text()).toContain("Moving to this device");
   expect(
-    wrapper.findAll("button").find((item) => item.text() === "Move back")!
+    wrapper.findAll("button").find((item) => item.text() === "Continue here")!
       .element.disabled,
   ).toBe(true);
 });
@@ -134,23 +150,23 @@ it("cannot open another device's window from a browser", () => {
     value: { runtime: "web", sessionMoves: api },
   });
   const wrapper = show({ phase: "away", device: { id: "b", name: "" } });
-  expect(wrapper.text()).toContain("continues on another device");
-  expect(wrapper.text()).toContain("Move back");
+  expect(wrapper.text()).toContain("is on another device");
+  expect(wrapper.text()).toContain("Continue here");
   expect(wrapper.findAll("button").map((item) => item.text())).not.toContain(
     "Open",
   );
 });
 
 it("calls Pine Cloud by its name, and nobody has to open Pine there", async () => {
-  api.moveBack.mockResolvedValue({ ok: false, problem: "offline" });
+  api.continueHere.mockResolvedValue({ ok: false, problem: "used-up" });
   const wrapper = show({
     phase: "away",
     device: { id: "pine-cloud", name: "server-1" },
   });
-  expect(wrapper.text()).toContain("continues on Pine Cloud");
-  await press("Move back");
+  expect(wrapper.text()).toContain("is on Pine Cloud");
+  await press("Continue here");
   expect(toast.error).toHaveBeenCalledWith(expect.any(String), {
     description:
-      "Pine Cloud can’t be reached. Check your connection and try again.",
+      "Your Octavo allowance is used up, so Pine Cloud can’t run. Try again once it renews.",
   });
 });

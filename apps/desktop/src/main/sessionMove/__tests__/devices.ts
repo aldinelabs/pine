@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   TestSyncServer,
@@ -53,6 +53,7 @@ export class TestDevice {
   readonly busy = new Set<string>();
   readonly tasks = new Set<string>();
   readonly released: string[] = [];
+  readonly deletedCopies: string[] = [];
   readonly changes: SessionMovesChange[] = [];
   onRelease?: () => void | Promise<void>;
   kind: "desktop" | "cloud" = "desktop";
@@ -107,6 +108,17 @@ export class TestDevice {
         for (const child of children) this.parents[child] = parent;
         return Promise.resolve();
       },
+      deleteCopy: async (_project, id) => {
+        const gone = [
+          id,
+          ...Object.keys(this.parents).filter((c) => this.parents[c] === id),
+        ];
+        for (const file of (
+          await findSessionFiles(this.dataPaths.sessionsRoot, new Set(gone))
+        ).values())
+          await rm(file);
+        this.deletedCopies.push(...gone);
+      },
       sessionsChanged: () => undefined,
       changed: (change) => void this.changes.push(change),
     };
@@ -159,6 +171,7 @@ export class TestDevice {
         this.network.invoke(id, channel, request),
       hasSync: () => this.canSyncAtAll,
       workspace: () => this.workspace(),
+      isOff: () => !this.hasWorkspace,
       syncNow: () =>
         this.canSync && !this.syncProblem
           ? Promise.resolve()
@@ -207,6 +220,34 @@ export class TestDevice {
       await findSessionFiles(this.dataPaths.sessionsRoot, new Set([id]))
     ).get(id);
     return file && readFile(file, "utf8");
+  }
+
+  /** What Pine does when the person deletes a conversation here. */
+  async delete(id = ROOT): Promise<void> {
+    this.moves.assertDeletable(id);
+    for (const file of (
+      await findSessionFiles(this.dataPaths.sessionsRoot, new Set([id]))
+    ).values())
+      await rm(file);
+    await this.moves.deleted(PROJECT, id);
+  }
+
+  /** The person or the model says something more. */
+  async say(id: string, text: string): Promise<void> {
+    const file = (
+      await findSessionFiles(this.dataPaths.sessionsRoot, new Set([id]))
+    ).get(id)!;
+    const before = (await readFile(file, "utf8")).trimEnd();
+    await writeFile(
+      file,
+      `${before}\n${JSON.stringify({
+        type: "message",
+        id: `${this.id}-${before.length}`,
+        parentId: null,
+        timestamp: "2026-12-01T00:00:00.000Z",
+        message: { role: "user", content: [{ type: "text", text }] },
+      })}\n`,
+    );
   }
 
   /** Whether the conversation could be continued here. */

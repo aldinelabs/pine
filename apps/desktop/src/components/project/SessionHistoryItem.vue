@@ -2,6 +2,7 @@
 import { ChevronRightIcon, MessageCircleIcon, WorkflowIcon } from "@lucide/vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import { deviceIcon } from "@/composables/useEnvironments";
 import { DURATION_MS, EASE_OUT_EXPO } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import {
@@ -12,8 +13,11 @@ import SessionContextMenu from "@/components/sessions/SessionContextMenu.vue";
 import OrchestratorIcon from "@/components/assistant/OrchestratorIcon.vue";
 import { SESSION_TREE_ROW_CLASS } from "@/components/project/sessionTreeRow";
 import SessionStatusIndicator from "@/components/project/SessionStatusIndicator.vue";
+import { useDeviceConversationsStore } from "@/stores/deviceConversations";
+import { useSessionMovesStore } from "@/stores/sessionMoves";
 import { useSessionStore } from "@/stores/session";
 import { useSessionUnreadStore } from "@/stores/sessionUnread";
+import { PINE_CLOUD_ID } from "@/shared/pineCloud";
 import type { PineSessionGroup } from "@/shared/projects";
 import type { ProjectSessionSearchResult } from "@/shared/sessions";
 
@@ -44,9 +48,36 @@ const props = withDefaults(
 /** Matches the rows the line runs beside as they fold in or out. */
 const LINE_DURATION = `${DURATION_MS}ms`;
 
+const { locale, t } = useI18n();
 const sessionStore = useSessionStore();
-const isRunning = computed(() =>
-  sessionStore.isSessionRunning(props.session.id),
+const sessionMoves = useSessionMovesStore();
+const devices = useDeviceConversationsStore();
+/** Goes on on another device; here it can only be read. */
+const away = computed(() => {
+  const move = sessionMoves.stateOf(props.session.projectId, props.session.id);
+  return move?.phase === "away" ? move : undefined;
+});
+/** What it does there, which that device says while it can be reached. */
+const statusThere = computed(() =>
+  away.value ? devices.statuses.get(props.session.id) : undefined,
+);
+const isRunning = computed(
+  () =>
+    sessionStore.isSessionRunning(props.session.id) ||
+    statusThere.value === "running" ||
+    (!statusThere.value &&
+      props.depth === 0 &&
+      away.value?.activity === "running"),
+);
+const isOnCloud = computed(() => away.value?.device.id === PINE_CLOUD_ID);
+const awayLabel = computed(
+  () =>
+    away.value &&
+    t("sessions.onDevice", {
+      device: isOnCloud.value
+        ? t("environments.cloud")
+        : away.value.device.name || t("environments.anotherDevice"),
+    }),
 );
 
 const unreadStore = useSessionUnreadStore();
@@ -55,6 +86,8 @@ const unreadStore = useSessionUnreadStore();
  * (an approval, then a question) wins over a run, which wins over unread.
  */
 const status = computed(() => {
+  const there = statusThere.value;
+  if (there === "approval" || there === "answer") return there;
   if (sessionStore.isSessionAwaitingApproval(props.session.id))
     return "approval";
   if (sessionStore.isSessionAwaitingAnswer(props.session.id)) return "answer";
@@ -70,7 +103,6 @@ const STATUS_LABELS = {
   unread: "sessions.statusUnread",
 } as const;
 
-const { locale, t } = useI18n();
 /**
  * Runs of one automation share its name, so each row also shows when it
  * started, in the compact form the sidebar has room for.
@@ -192,6 +224,7 @@ const emit = defineEmits<{
       :groups="groups"
       :session="session"
       :pinned="depth > 0 ? undefined : pinned"
+      :can-rename="!away"
       @pin="emit('pin', $event)"
       @rename="emit('rename')"
       @export="emit('export')"
@@ -255,6 +288,25 @@ const emit = defineEmits<{
           class="ms-auto shrink-0 text-xs text-muted-foreground tabular-nums"
           >{{ runStartedAt }}</span
         >
+        <span
+          v-if="away"
+          data-slot="session-device"
+          :class="
+            cn(
+              'flex shrink-0 text-muted-foreground',
+              (!runStartedAt || isRunning) && 'ms-auto',
+            )
+          "
+          role="img"
+          :aria-label="awayLabel"
+          :title="awayLabel"
+        >
+          <component
+            :is="deviceIcon(isOnCloud ? 'cloud' : 'desktop')"
+            class="size-3.5"
+            aria-hidden="true"
+          />
+        </span>
         <!-- A span, not a button: the row is already one; keyboard users
              expand with the arrow keys. A 20px box in the 28px row sits 4px
              from its edge, so its radius is the row's minus 4px. -->
@@ -263,7 +315,8 @@ const emit = defineEmits<{
           data-slot="session-sub-sessions-toggle"
           :class="
             cn(
-              'ms-auto -me-2 flex size-5 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-sidebar-border hover:text-sidebar-accent-foreground',
+              '-me-2 flex size-5 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-sidebar-border hover:text-sidebar-accent-foreground',
+              !away && 'ms-auto',
             )
           "
           :title="toggleLabel"
