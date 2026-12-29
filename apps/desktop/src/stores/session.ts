@@ -1,4 +1,3 @@
-import type { PineContextCompactionStrategy } from "@/shared/preferences";
 import type { KeptReplySuggestion } from "@/shared/sessions";
 import { acceptHMRUpdate, defineStore } from "pinia";
 import { computed, reactive, ref, shallowRef, toRefs } from "vue";
@@ -1149,8 +1148,6 @@ export const useSessionStore = defineStore("session", () => {
     if (!session.titleSuggestion) delete merged.titleSuggestion;
     // Likewise the kept reply suggestion.
     if (!session.replySuggestion) delete merged.replySuggestion;
-    // And the session's own compaction strategy.
-    if (!session.compactionStrategy) delete merged.compactionStrategy;
     return merged;
   }
 
@@ -1530,8 +1527,6 @@ export const useSessionStore = defineStore("session", () => {
     const targetState = sessionId ? stateFor(sessionId) : draftState.value;
     targetState.isRunning = true;
     if (!sessionId) pendingNewSessionLimit = draftCostLimit.value;
-    const compactionStrategy =
-      sessionId || orchestrator ? null : draftCompactionStrategy.value;
     try {
       const result = await window.pine.promptSession({
         locale: agentLocale(currentAppLocale()),
@@ -1585,15 +1580,6 @@ export const useSessionStore = defineStore("session", () => {
           continueStartingSession(state, starting);
         state.historyLoaded = true;
         state.settledLiveMessageIds.clear();
-      }
-      if (compactionStrategy) {
-        draftCompactionStrategy.value = null;
-        // The message is sent all the same.
-        void setCompactionStrategy(summary.id, compactionStrategy).catch(() => {
-          const { title, description } =
-            localeMessages[currentAppLocale()].errors.contextCompactionStrategy;
-          toast.error(title, { description });
-        });
       }
       modelsStore.setSessionSelection(summary.id, summary.modelSelection);
       if (sequence === activationSequence) currentSessionId.value = summary.id;
@@ -1828,42 +1814,6 @@ export const useSessionStore = defineStore("session", () => {
     const valid = limit != null && Number.isFinite(limit) && limit > 0;
     if (currentSessionId.value) setCostLimit(currentSessionId.value, limit);
     else draftCostLimit.value = valid ? limit : null;
-  }
-
-  /** Chosen on the new-session page, handed to the session it starts. */
-  const draftCompactionStrategy = ref<PineContextCompactionStrategy | null>(
-    null,
-  );
-  /** The open session's own strategy, or the draft's; null follows Settings. */
-  const activeCompactionStrategy = computed(() =>
-    currentSessionId.value
-      ? (activeSession.value?.compactionStrategy ?? null)
-      : draftCompactionStrategy.value,
-  );
-
-  async function setCompactionStrategy(
-    sessionId: string,
-    strategy: PineContextCompactionStrategy | null,
-  ): Promise<void> {
-    const projectId = requireProjectOf(sessionId);
-    const { session } = await window.pine.setSessionCompactionStrategy({
-      projectId,
-      sessionId,
-      strategy,
-    });
-    const state = stateFor(sessionId);
-    state.summary = mergeSessionSummary(session, state.summary ?? undefined);
-    upsertRecentSession(projectId, session);
-  }
-
-  async function setActiveCompactionStrategy(
-    strategy: PineContextCompactionStrategy | null,
-  ): Promise<void> {
-    if (!currentSessionId.value) {
-      draftCompactionStrategy.value = strategy;
-      return;
-    }
-    await setCompactionStrategy(currentSessionId.value, strategy);
   }
 
   /** Sets the session's spend limit; null, 0 or a non-number clears it. */
@@ -2919,8 +2869,6 @@ export const useSessionStore = defineStore("session", () => {
     costLimits,
     costLimitFor,
     activeCostLimit,
-    activeCompactionStrategy,
-    setActiveCompactionStrategy,
     draftCostLimit,
     setActiveCostLimit,
     setCostLimit,

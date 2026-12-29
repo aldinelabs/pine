@@ -1318,15 +1318,9 @@ From top to bottom:
      slower and use more of the allowance, or cost more. The button opens a
      popover with a Context usage section (a round dial with the share of the
      context window in use, red from 80% or once the cost limit is reached,
-     then tokens used, context window, cache hit rate, Response speed, then one row
-     with the menu Compaction strategy and the button Compact) and a Cost section (conversation cost, in the currency chosen in Pine Settings ›
-     General) with a Session cost limit switch and amount. Compaction strategy sets when
-     this conversation alone is compacted by itself: "As in Settings" (the
-     default: Pine Settings › Agent › Context compaction strategy),
-     "Recommended" or "Passive". It can be chosen before a session starts,
-     applies at once, stays with the conversation, and is absent in the
-     Orchestrator's conversations; Compact
-     compacts now. Response speed is
+     then tokens used, context window, cache hit rate, Response speed, Compact
+     context now) and a Cost section (conversation cost, in the currency chosen in Pine Settings ›
+     General) with a Session cost limit switch and amount. Response speed is
      an estimate ("≈ 82 tok/s") for the last response alone: the output
      tokens the provider reported over the time they took to arrive, without
      the wait before the first one. Reasoning the provider hides or only

@@ -13,10 +13,6 @@ import {
   type PineChoices,
 } from "./choices";
 import { parseQuoteMessage, type PineQuote } from "./quotes";
-import {
-  isPineContextCompactionStrategy,
-  type PineContextCompactionStrategy,
-} from "./preferences";
 import type { PineModelSelection, PineThinkingLevel } from "./models";
 import { sessionMutationToolCall } from "./sessionMutators";
 import type { MessageArtifacts } from "./artifacts";
@@ -42,14 +38,6 @@ export const ATTACH_SESSION_CHANNEL = "sessions:attach" as const;
 
 /** Custom session entry preserving the session's approval preference. */
 export const PINE_APPROVAL_MODE_ENTRY = "pine.approval-mode" as const;
-/**
- * Custom session entry with the session's own context compaction strategy, or
- * null once it follows Settings again.
- */
-export const PINE_COMPACTION_STRATEGY_ENTRY =
-  "pine.compaction-strategy" as const;
-export const SET_SESSION_COMPACTION_STRATEGY_CHANNEL =
-  "sessions:set-compaction-strategy" as const;
 /** Marks a title the user chose, which the agent then leaves alone. */
 export const PINE_USER_TITLE_ENTRY = "pine.user-title" as const;
 
@@ -324,32 +312,6 @@ export function approvalModeFromEntries(
       return mode;
   }
   return fallback;
-}
-
-/** The strategy the user chose for this session, if it has its own. */
-export function compactionStrategyField(
-  entries: readonly { type: string; customType?: string; data?: unknown }[],
-): { compactionStrategy?: PineContextCompactionStrategy } {
-  const entry = [...entries]
-    .reverse()
-    .find(
-      ({ type, customType }) =>
-        type === "custom" && customType === PINE_COMPACTION_STRATEGY_ENTRY,
-    );
-  const strategy = (entry?.data as { strategy?: unknown } | null | undefined)
-    ?.strategy;
-  return isPineContextCompactionStrategy(strategy)
-    ? { compactionStrategy: strategy }
-    : {};
-}
-
-export interface SetSessionCompactionStrategyRequest extends ProjectSessionReference {
-  /** Null follows Settings again. */
-  strategy: PineContextCompactionStrategy | null;
-}
-
-export interface SetSessionCompactionStrategyResult {
-  session: PineSessionSummary;
 }
 
 /** Custom session entry recording that Computer Use was activated. */
@@ -842,8 +804,6 @@ export function userBlocksToText(blocks: readonly PineContentBlock[]): string {
 
 export interface PineSessionSummary {
   approvalMode?: PineApprovalMode;
-  /** The session's own compaction strategy; absent while it follows Settings. */
-  compactionStrategy?: PineContextCompactionStrategy;
   /** Set when the session is an automation's run. */
   automationRun?: AutomationRunSession;
   /** Started from WeChat, or sent a message from WeChat later. */

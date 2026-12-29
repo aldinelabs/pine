@@ -2675,11 +2675,6 @@ export default {
         cacheExpiredLevelCost:
           "推論の強度が変わったため、モデルが会話全体を処理し直すことがあります。次のメッセージは時間がかかり、費用も増えることがあります。",
         unknown: "不明",
-        compaction: "圧縮の方針",
-        compactShort: "今すぐ圧縮",
-        compactionSettings: "設定に従う",
-        compactionRecommended: "推奨設定",
-        compactionPassive: "受動的",
         compactNow: "コンテキストを今すぐ圧縮",
         compacting: "圧縮中…",
         costLimit: "セッションのコスト上限",

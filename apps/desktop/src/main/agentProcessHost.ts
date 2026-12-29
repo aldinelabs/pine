@@ -146,10 +146,6 @@ export interface AgentHost {
     sessionId: string,
     target: PineMessageRewriteTarget,
   ): Promise<AgentWorkerSessionResult>;
-  setSessionCompactionStrategy(
-    sessionId: string,
-    strategy: PineContextCompactionStrategy | null,
-  ): Promise<AgentWorkerSessionResult>;
   renameSession(
     sessionId: string,
     name: string,
@@ -422,17 +418,6 @@ export class AgentProcessHost implements AgentHost {
     target: PineMessageRewriteTarget,
   ): Promise<AgentWorkerSessionResult> {
     return this.request({ type: "session:delete-turn", sessionId, target });
-  }
-
-  setSessionCompactionStrategy(
-    sessionId: string,
-    strategy: PineContextCompactionStrategy | null,
-  ): Promise<AgentWorkerSessionResult> {
-    return this.request({
-      type: "session:set-compaction-strategy",
-      sessionId,
-      strategy,
-    });
   }
 
   mutateSession(

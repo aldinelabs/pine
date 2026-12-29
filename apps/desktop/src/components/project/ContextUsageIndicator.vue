@@ -22,15 +22,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Progress } from "@/components/ui/progress";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
@@ -41,17 +32,11 @@ import { formatTokenCount } from "@/lib/format-token-count";
 import { LONG_CONTEXT_TOKENS } from "@/shared/longContext";
 import type { PineModelSelection } from "@/shared/models";
 import { isOctavoProvider, OCTAVO_ACCOUNT_PROVIDER_ID } from "@/shared/octavo";
-import { isPineContextCompactionStrategy } from "@/shared/preferences";
 import type { PinePromptCache } from "@/shared/sessions";
 import { useAppearanceStore } from "@/stores/appearance";
 import { useCurrencyStore } from "@/stores/currency";
 import { useModelsStore } from "@/stores/models";
 import { useSessionStore } from "@/stores/session";
-
-defineProps<{
-  /** The Orchestrator's conversations need no compacting. */
-  assistant?: boolean;
-}>();
 
 const { locale, t } = useI18n();
 const sessionStore = useSessionStore();
@@ -285,26 +270,6 @@ const responseSpeedText = computed(() => {
   return `≈ ${speed.toFixed(speed < 10 ? 1 : 0)} tok/s`;
 });
 
-const FOLLOW_SETTINGS = "settings";
-const isSavingStrategy = ref(false);
-async function updateCompactionStrategy(value: unknown): Promise<void> {
-  if (isSavingStrategy.value) return;
-  isSavingStrategy.value = true;
-  try {
-    await sessionStore.setActiveCompactionStrategy(
-      isPineContextCompactionStrategy(value) ? value : null,
-    );
-  } catch (error) {
-    handleError(error, {
-      id: "context-compaction-strategy-save",
-      title: t("errors.contextCompactionStrategy.title"),
-      description: t("errors.contextCompactionStrategy.description"),
-    });
-  } finally {
-    isSavingStrategy.value = false;
-  }
-}
-
 async function compactContext(): Promise<void> {
   if (!activeSession.value || isCompacting.value) return;
   isCompacting.value = true;
@@ -481,62 +446,21 @@ async function compactContext(): Promise<void> {
             <dd class="font-medium tabular-nums">{{ responseSpeedText }}</dd>
           </div>
         </dl>
-        <!-- When it is compacted by itself, and doing it now. -->
-        <div class="flex items-center gap-2">
-          <Select
-            v-if="!assistant"
-            :model-value="
-              sessionStore.activeCompactionStrategy ?? FOLLOW_SETTINGS
-            "
-            :disabled="isSavingStrategy"
-            @update:model-value="updateCompactionStrategy"
-          >
-            <SelectTrigger
-              data-testid="compaction-strategy"
-              size="sm"
-              class="w-auto min-w-0 flex-auto"
-              :aria-label="t('project.composer.contextUsage.compaction')"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectLabel>
-                  {{ t("project.composer.contextUsage.compaction") }}
-                </SelectLabel>
-                <SelectItem :value="FOLLOW_SETTINGS">
-                  {{ t("project.composer.contextUsage.compactionSettings") }}
-                </SelectItem>
-                <SelectItem value="recommended">
-                  {{ t("project.composer.contextUsage.compactionRecommended") }}
-                </SelectItem>
-                <SelectItem value="passive">
-                  {{ t("project.composer.contextUsage.compactionPassive") }}
-                </SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-          <!-- Its words stay while it works, so the row keeps its widths. -->
-          <Button
-            data-testid="compact-context-button"
-            type="button"
-            variant="outline"
-            size="sm"
-            class="relative flex-auto"
-            :disabled="!activeSession || isCompacting"
-            :aria-label="
-              isCompacting
-                ? t('project.composer.contextUsage.compacting')
-                : undefined
-            "
-            @click="compactContext"
-          >
-            <Spinner v-if="isCompacting" class="absolute" />
-            <span :class="isCompacting && 'invisible'">
-              {{ t("project.composer.contextUsage.compactShort") }}
-            </span>
-          </Button>
-        </div>
+        <Button
+          data-testid="compact-context-button"
+          type="button"
+          variant="outline"
+          size="sm"
+          :disabled="!activeSession || isCompacting"
+          @click="compactContext"
+        >
+          <Spinner v-if="isCompacting" data-icon="inline-start" />
+          {{
+            isCompacting
+              ? t("project.composer.contextUsage.compacting")
+              : t("project.composer.contextUsage.compactNow")
+          }}
+        </Button>
       </Field>
 
       <Separator :class="DIVIDER_CLASS" />

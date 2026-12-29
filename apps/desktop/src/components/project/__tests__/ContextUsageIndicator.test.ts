@@ -2,7 +2,6 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
-import { Select } from "@/components/ui/select";
 import { LONG_CONTEXT_TOKENS } from "@/shared/longContext";
 import type { PineThinkingLevel } from "@/shared/models";
 import type { PineContextUsage } from "@/shared/sessions";
@@ -58,41 +57,6 @@ async function mountWithCost(
 }
 
 describe("ContextUsageIndicator", () => {
-  it("sets this conversation's compaction strategy and follows Settings again", async () => {
-    const { wrapper, store } = await mountWithCost(0);
-    const save = vi.fn(
-      ({ strategy }: { strategy: "passive" | "recommended" | null }) =>
-        Promise.resolve({
-          session: {
-            id: "session-cost",
-            createdAt: "2026-09-07T12:00:00.000Z",
-            updatedAt: "2026-09-07T12:00:00.000Z",
-            messageCount: 2,
-            ...(strategy ? { compactionStrategy: strategy } : {}),
-          },
-        }),
-    );
-    Object.assign(window.pine, { setSessionCompactionStrategy: save });
-    const select = wrapper.getComponent(Select);
-    expect(select.props("modelValue")).toBe("settings");
-    select.vm.$emit("update:modelValue", "passive");
-    await flushPromises();
-    expect(save).toHaveBeenLastCalledWith({
-      projectId: "project-1",
-      sessionId: "session-cost",
-      strategy: "passive",
-    });
-    expect(store.activeCompactionStrategy).toBe("passive");
-    expect(select.props("modelValue")).toBe("passive");
-    select.vm.$emit("update:modelValue", "settings");
-    await flushPromises();
-    expect(save.mock.lastCall?.[0].strategy).toBeNull();
-    expect(select.props("modelValue")).toBe("settings");
-
-    await wrapper.setProps({ assistant: true });
-    expect(wrapper.findComponent(Select).exists()).toBe(false);
-  });
-
   it("tells the conversation's cost but not Octavo's usage", async () => {
     const { wrapper, store } = await mountWithCost(0.25);
     const usage = vi.fn();

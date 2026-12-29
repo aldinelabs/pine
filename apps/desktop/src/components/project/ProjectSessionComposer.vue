@@ -2571,7 +2571,7 @@ function handleRootSubmit(event: Event): void {
           @optimize="rewritePrompt"
           @undo="undoRewrite"
         />
-        <ContextUsageIndicator v-else class="shrink-0" :assistant="assistant" />
+        <ContextUsageIndicator v-else class="shrink-0" />
       </div>
 
       <DropdownMenu v-model:open="isModelMenuOpen">

@@ -2246,13 +2246,6 @@ describe("session store", () => {
     store.startDraft();
     expect(store.activeCostLimit).toBeNull();
 
-    const setSessionCompactionStrategy = vi.fn().mockResolvedValue({
-      session: { ...session, compactionStrategy: "passive" },
-    });
-    Object.assign(window.pine, { setSessionCompactionStrategy });
-    await store.setActiveCompactionStrategy("passive");
-    expect(store.activeCompactionStrategy).toBe("passive");
-    expect(setSessionCompactionStrategy).not.toHaveBeenCalled();
     store.setActiveCostLimit(3);
     expect(store.activeCostLimit).toBe(3);
     expect(store.costLimitFor(session.id)).toBeNull();
@@ -2260,17 +2253,6 @@ describe("session store", () => {
     await store.prompt("Hello", { projectId: PROJECT_ID });
     expect(store.costLimitFor(session.id)).toBe(3);
     expect(store.draftCostLimit).toBeNull();
-    // A compaction strategy chosen before the session starts goes along too.
-    expect(setSessionCompactionStrategy).toHaveBeenCalledWith({
-      projectId: PROJECT_ID,
-      sessionId: session.id,
-      strategy: "passive",
-    });
-    await vi.waitFor(() =>
-      expect(store.activeCompactionStrategy).toBe("passive"),
-    );
-    store.startDraft();
-    expect(store.activeCompactionStrategy).toBeNull();
     store.setCostLimit(session.id, null);
   });
 

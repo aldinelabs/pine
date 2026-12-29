@@ -207,7 +207,6 @@ export function createWebChannels(
     [sessions.REPLY_TITLE_SUGGESTION_CHANNEL, command("project")],
     [sessions.SET_REPLY_SUGGESTION_CHANNEL, command("project")],
     [sessions.DELETE_SESSION_TURN_CHANNEL, command("project")],
-    [sessions.SET_SESSION_COMPACTION_STRATEGY_CHANNEL, command("project")],
     [
       sessions.EXPORT_SESSION_CHANNEL,
       {

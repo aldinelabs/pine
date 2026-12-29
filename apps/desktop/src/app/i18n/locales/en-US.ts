@@ -2653,11 +2653,6 @@ export default {
         cacheExpiredLevelCost:
           "The reasoning effort changed, so the model may have to process the whole conversation again. The next message can be slower and cost more.",
         unknown: "Unknown",
-        compaction: "Compaction strategy",
-        compactShort: "Compact",
-        compactionSettings: "As in Settings",
-        compactionRecommended: "Recommended",
-        compactionPassive: "Passive",
         compactNow: "Compact context now",
         compacting: "Compacting…",
         costLimit: "Session cost limit",
