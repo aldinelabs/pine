@@ -1805,6 +1805,61 @@ describe("PineAgentRuntime", () => {
     }
   });
 
+  it("keeps a session's own compaction strategy whatever Settings say", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "pine-compaction-own-"));
+    temporaryDirectories.push(root);
+    const location = {
+      agentDir: path.join(root, "agent"),
+      cwd: path.join(root, "source"),
+      folders: [{ access: "read-write" as const, path: root }],
+      sessionsRoot: path.join(root, "sessions"),
+    };
+    await mkdir(location.agentDir, { recursive: true });
+    await mkdir(location.cwd, { recursive: true });
+    const runtime = new PineAgentRuntime({ emit: () => undefined });
+    const model = { provider: "test", id: "m", contextWindow: 1_000_000 };
+    const reserve = (id: string) =>
+      (
+        runtime as unknown as {
+          liveSessions: Map<string, { session: AgentSession }>;
+        }
+      ).liveSessions
+        .get(id)!
+        .session.settingsManager.getCompactionSettings(model).reserveTokens;
+    try {
+      const { session, sessionFile } = await runtime.createSession(location);
+      expect(reserve(session.id)).toBe(600_000);
+      const own = runtime.setSessionCompactionStrategy(session.id, "passive");
+      expect(own.session.compactionStrategy).toBe("passive");
+      const passive = reserve(session.id);
+      expect(passive).toBeLessThan(600_000);
+      runtime.setContextCompactionStrategy("recommended");
+      expect(reserve(session.id)).toBe(passive);
+
+      (
+        runtime as unknown as {
+          liveSessions: Map<string, { session: AgentSession }>;
+        }
+      ).liveSessions
+        .get(session.id)!
+        .session.sessionManager.appendMessage({
+          role: "user",
+          content: "Remember this session",
+          timestamp: Date.now(),
+        });
+      await runtime.disposeSession(session.id);
+      const reopened = await runtime.openSession(location, sessionFile!);
+      expect(reopened.session.compactionStrategy).toBe("passive");
+      expect(reserve(session.id)).toBe(passive);
+
+      const followed = runtime.setSessionCompactionStrategy(session.id, null);
+      expect(followed.session.compactionStrategy).toBeUndefined();
+      expect(reserve(session.id)).toBe(600_000);
+    } finally {
+      await runtime.dispose();
+    }
+  });
+
   it("limits an automation run to its approved tools and the report tool", async () => {
     const root = await mkdtemp(path.join(os.tmpdir(), "pine-automation-run-"));
     temporaryDirectories.push(root);

@@ -2480,6 +2480,10 @@ export default {
         cacheExpiredLevelCost:
           "推理强度变了，模型可能需要重新处理整个对话，下一条消息可能更慢，花费也更高。",
         unknown: "未知",
+        compaction: "压缩策略",
+        compactionSettings: "跟随设置",
+        compactionRecommended: "推荐设置",
+        compactionPassive: "消极压缩",
         compactNow: "立即压缩上下文",
         compacting: "正在压缩……",
         costLimit: "会话成本上限",

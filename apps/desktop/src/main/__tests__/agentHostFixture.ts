@@ -63,6 +63,17 @@ export function createAgentHost(sessionSummary: PineSessionSummary): AgentHost {
       ),
     deliverSessionUpdates: vi.fn().mockResolvedValue({ delivered: false }),
     notifySession: vi.fn().mockResolvedValue({ delivered: true }),
+    setSessionCompactionStrategy: vi
+      .fn()
+      .mockImplementation((sessionId, strategy) =>
+        Promise.resolve({
+          session: {
+            ...sessionSummary,
+            id: sessionId,
+            ...(strategy ? { compactionStrategy: strategy } : {}),
+          },
+        }),
+      ),
     deleteTurn: vi
       .fn()
       .mockImplementation((sessionId) =>

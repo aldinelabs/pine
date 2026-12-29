@@ -118,6 +118,8 @@ import type {
   ReplyTitleSuggestionResult,
   DeleteSessionTurnRequest,
   DeleteSessionTurnResult,
+  SetSessionCompactionStrategyRequest,
+  SetSessionCompactionStrategyResult,
   SetReplySuggestionRequest,
   SetReplySuggestionResult,
   ResumeSessionRequest,
@@ -784,6 +786,9 @@ export interface PineDesktopApi
   respondQuestionnaire: (
     request: RespondQuestionnaireRequest,
   ) => Promise<{ accepted: boolean }>;
+  setSessionCompactionStrategy: (
+    request: SetSessionCompactionStrategyRequest,
+  ) => Promise<SetSessionCompactionStrategyResult>;
   setApprovalMode: (
     request: SetApprovalModeRequest,
   ) => Promise<SetApprovalModeResult>;

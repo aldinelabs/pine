@@ -20,6 +20,7 @@ Every release section here has a matching section in the Chinese changelog.
 - **Choose the device a new conversation works on**: when you are signed in to an Aldine Account with other devices available, the approval mode menu in the composer also lists this device and your other devices. Pick one, and the text, attachments and approval mode you already set go along, and the conversation continues in the same tab, working on that device.
 - **Move a conversation to another device**: once a project syncs with the cloud, "Move to…" in the same menu takes a conversation there with its history, attachments and sub-sessions. You can still read it on the device it left, which shows where it is now and lets you open it there or move it back.
 - **Your other devices' conversations in one list**: the sidebar now also lists the conversations on your other devices, with what is running, unread or waiting for your approval. Open one, and it shows in a tab like any other, in your theme and language. When the connection drops, the page stays as it is and Pine reconnects by itself.
+- **A compaction strategy for each conversation**: the context usage panel of a conversation now has "Compaction", which sets when this conversation alone is compacted: as in Settings, recommended or passive.
 
 ### Changed
 

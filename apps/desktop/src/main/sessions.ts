@@ -6,6 +6,7 @@ import {
   isLiveContextSession,
   isOrchestratorSession,
   sessionNoticeOf,
+  compactionStrategyField,
   titleSuggestionField,
   replySuggestionField,
   replySuggestionEntryData,
@@ -1369,6 +1370,7 @@ export class ProjectSessionService {
       ...(name ? { name } : {}),
       ...(preview ? { preview } : {}),
       ...titleSuggestionField(openedSession.getEntries()),
+      ...compactionStrategyField(openedSession.getEntries()),
       ...replySuggestionField(entries),
     };
   }

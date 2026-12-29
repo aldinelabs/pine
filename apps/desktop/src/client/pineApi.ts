@@ -334,6 +334,7 @@ import {
   RENAME_SESSION_CHANNEL,
   REPLY_TITLE_SUGGESTION_CHANNEL,
   DELETE_SESSION_TURN_CHANNEL,
+  SET_SESSION_COMPACTION_STRATEGY_CHANNEL,
   SET_REPLY_SUGGESTION_CHANNEL,
   READ_SESSION_CHANNEL,
   RESUME_SESSION_CHANNEL,
@@ -354,6 +355,8 @@ import {
   type ReplyTitleSuggestionResult,
   type DeleteSessionTurnRequest,
   type DeleteSessionTurnResult,
+  type SetSessionCompactionStrategyRequest,
+  type SetSessionCompactionStrategyResult,
   type SetReplySuggestionRequest,
   type SetReplySuggestionResult,
   type ResumeSessionRequest,
@@ -1226,6 +1229,10 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
       request: RespondQuestionnaireRequest,
     ): Promise<{ accepted: boolean }> =>
       transport.invoke(QUESTIONNAIRE_RESPONSE_CHANNEL, request),
+    setSessionCompactionStrategy: (
+      request: SetSessionCompactionStrategyRequest,
+    ): Promise<SetSessionCompactionStrategyResult> =>
+      transport.invoke(SET_SESSION_COMPACTION_STRATEGY_CHANNEL, request),
     setApprovalMode: (
       request: SetApprovalModeRequest,
     ): Promise<SetApprovalModeResult> =>

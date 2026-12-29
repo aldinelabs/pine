@@ -2698,6 +2698,10 @@ export default {
         cacheExpiredLevelCost:
           "Le niveau de raisonnement a changé : le modèle devra peut-être retraiter toute la conversation. Le prochain message peut être plus lent et coûter plus cher.",
         unknown: "Inconnu",
+        compaction: "Compactage",
+        compactionSettings: "Par défaut",
+        compactionRecommended: "Recommandé",
+        compactionPassive: "Passif",
         compactNow: "Compacter le contexte maintenant",
         compacting: "Compactage…",
         costLimit: "Limite de coût de la session",

@@ -1,5 +1,6 @@
 import type {
   DeleteSessionTurnRequest,
+  SetSessionCompactionStrategyRequest,
   KeptReplySuggestion,
 } from "../shared/sessions";
 import type {
@@ -1321,6 +1322,22 @@ export class ProjectRuntimeRegistry {
       live.approvalMode = approvalMode;
     }
     return { accepted: result.accepted, session: result.session };
+  }
+
+  async setSessionCompactionStrategy(
+    webContentsId: number,
+    { projectId, sessionId, strategy }: SetSessionCompactionStrategyRequest,
+  ): Promise<PineSessionSummary> {
+    const runtime = this.get(webContentsId, projectId);
+    await this.resume(webContentsId, projectId, sessionId, { focus: false });
+    this.moves.assertHere(sessionId);
+    const { session } = await this.agentHost.setSessionCompactionStrategy(
+      sessionId,
+      strategy,
+    );
+    const live = runtime.liveSessions.get(sessionId);
+    if (live) live.summary = session;
+    return session;
   }
 
   /** Deletes a user message and what the agent did for it. */

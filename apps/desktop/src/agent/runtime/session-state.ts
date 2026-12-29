@@ -2,6 +2,7 @@ import type { SessionUpdatesInbox } from "./session-updates";
 import { READ_MEDIA_TOOL_NAME } from "../media/native-media";
 import {
   approvalModeFromEntries,
+  compactionStrategyField,
   isLiveContextSession,
   isOrchestratorSession,
   titleSuggestionField,
@@ -150,7 +151,10 @@ export interface LiveAgentSession {
   automation?: AgentAutomationRun;
   webService?: WebServiceCredential;
   locale: "en-US" | "zh-CN";
+  /** The strategy in Settings, for a session without its own. */
   contextCompactionStrategy: PineContextCompactionStrategy;
+  /** The strategy chosen for this session. */
+  ownCompactionStrategy?: PineContextCompactionStrategy;
   contextCompactionRoute: PineContextCompactionRoute;
   /** The session's `bg_run` tasks; they stop when the session is disposed. */
   backgroundTasks?: BackgroundTaskRegistry;
@@ -268,6 +272,7 @@ export function sessionSummary(session: AgentSession): PineSessionSummary {
       : {}),
     ...(session.sessionName ? { name: session.sessionName } : {}),
     ...titleSuggestionField(entries),
+    ...compactionStrategyField(entries),
     ...replySuggestionField(session.sessionManager.getBranch()),
   };
 }

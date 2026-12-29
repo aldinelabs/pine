@@ -17,6 +17,8 @@ import {
   PINE_TITLE_SUGGESTION_REPLY_ENTRY,
   PINE_USER_TITLE_ENTRY,
   approvalModeFromEntries,
+  compactionStrategyField,
+  PINE_COMPACTION_STRATEGY_ENTRY,
   isUserChosenTitle,
   titleSuggestionFromEntries,
   type TitleSuggestionReply,
@@ -1689,6 +1691,22 @@ export class PineAgentRuntime {
     return { compacted: true };
   }
 
+  /** Takes effect at the next check, also in a turn under way. */
+  setSessionCompactionStrategy(
+    sessionId: string,
+    strategy: PineContextCompactionStrategy | null,
+  ): AgentWorkerSessionResult {
+    const live = this.getSession(sessionId);
+    if ((live.ownCompactionStrategy ?? null) !== strategy) {
+      live.ownCompactionStrategy = strategy ?? undefined;
+      live.session.sessionManager.appendCustomEntry(
+        PINE_COMPACTION_STRATEGY_ENTRY,
+        { strategy },
+      );
+    }
+    return { session: sessionSummary(live.session) };
+  }
+
   setSessionApprovalMode(
     sessionId: string,
     approvalMode: PineApprovalMode,
@@ -2353,13 +2371,16 @@ export class PineAgentRuntime {
       ...(location.webService ? { webService: location.webService } : {}),
       locale: "en-US",
       contextCompactionStrategy,
+      ownCompactionStrategy: compactionStrategyField(
+        sessionManager.getEntries(),
+      ).compactionStrategy,
       contextCompactionRoute,
       foregroundPromoter: new ForegroundPromoter(),
       activeToolCalls: new Map(),
     };
     configureContextCompactionSettings(
       settingsManager,
-      () => live.contextCompactionStrategy,
+      () => live.ownCompactionStrategy ?? live.contextCompactionStrategy,
     );
     // The Orchestrator's own handler picks where its view starts; Pi only
     // has to find something to compact.

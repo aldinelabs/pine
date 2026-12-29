@@ -2663,6 +2663,10 @@ export default {
         cacheExpiredLevelCost:
           "Глубина рассуждений изменилась, поэтому модели, возможно, придётся заново обработать всю беседу. Следующее сообщение может выполняться медленнее и стоить дороже.",
         unknown: "Неизвестно",
+        compaction: "Сжатие",
+        compactionSettings: "Как в настройках",
+        compactionRecommended: "Рекомендуемое",
+        compactionPassive: "Пассивное",
         compactNow: "Сжать контекст сейчас",
         compacting: "Сжатие…",
         costLimit: "Лимит стоимости сессии",

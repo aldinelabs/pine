@@ -53,6 +53,8 @@ import {
   type RenameSessionResult,
   type ReplyTitleSuggestionResult,
   type DeleteSessionTurnResult,
+  SET_SESSION_COMPACTION_STRATEGY_CHANNEL,
+  type SetSessionCompactionStrategyResult,
   type SetReplySuggestionResult,
   type ResumeSessionResult,
   type SearchAllSessionsResult,
@@ -109,6 +111,7 @@ import {
   SearchSessionsRequestSchema,
   RetrySessionRequestSchema,
   DeleteSessionTurnRequestSchema,
+  SetSessionCompactionStrategyRequestSchema,
   SessionIdRequestSchema,
   SetApprovalModeRequestSchema,
 } from "../requestSchemas";
@@ -1247,6 +1250,21 @@ export function registerSessionRequests(core: PineCore): void {
           { type: "session-reset", sessionId, projectId },
           others,
         );
+      core.notifyLibraryChanged("sessions", context.clientId);
+      return { session };
+    },
+  );
+
+  core.handle(
+    SET_SESSION_COMPACTION_STRATEGY_CHANNEL,
+    async (
+      context,
+      request: unknown,
+    ): Promise<SetSessionCompactionStrategyResult> => {
+      const session = await runtimes.setSessionCompactionStrategy(
+        context.clientId,
+        SetSessionCompactionStrategyRequestSchema.parse(request),
+      );
       core.notifyLibraryChanged("sessions", context.clientId);
       return { session };
     },

@@ -22,6 +22,14 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Progress } from "@/components/ui/progress";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
@@ -32,11 +40,17 @@ import { formatTokenCount } from "@/lib/format-token-count";
 import { LONG_CONTEXT_TOKENS } from "@/shared/longContext";
 import type { PineModelSelection } from "@/shared/models";
 import { isOctavoProvider, OCTAVO_ACCOUNT_PROVIDER_ID } from "@/shared/octavo";
+import { isPineContextCompactionStrategy } from "@/shared/preferences";
 import type { PinePromptCache } from "@/shared/sessions";
 import { useAppearanceStore } from "@/stores/appearance";
 import { useCurrencyStore } from "@/stores/currency";
 import { useModelsStore } from "@/stores/models";
 import { useSessionStore } from "@/stores/session";
+
+defineProps<{
+  /** The Orchestrator's conversations need no compacting. */
+  assistant?: boolean;
+}>();
 
 const { locale, t } = useI18n();
 const sessionStore = useSessionStore();
@@ -270,6 +284,26 @@ const responseSpeedText = computed(() => {
   return `≈ ${speed.toFixed(speed < 10 ? 1 : 0)} tok/s`;
 });
 
+const FOLLOW_SETTINGS = "settings";
+const isSavingStrategy = ref(false);
+async function updateCompactionStrategy(value: unknown): Promise<void> {
+  if (isSavingStrategy.value) return;
+  isSavingStrategy.value = true;
+  try {
+    await sessionStore.setActiveCompactionStrategy(
+      isPineContextCompactionStrategy(value) ? value : null,
+    );
+  } catch (error) {
+    handleError(error, {
+      id: "context-compaction-strategy-save",
+      title: t("errors.contextCompactionStrategy.title"),
+      description: t("errors.contextCompactionStrategy.description"),
+    });
+  } finally {
+    isSavingStrategy.value = false;
+  }
+}
+
 async function compactContext(): Promise<void> {
   if (!activeSession.value || isCompacting.value) return;
   isCompacting.value = true;
@@ -343,12 +377,15 @@ async function compactContext(): Promise<void> {
           </span>
         </span>
         <!-- Also without a cost. Why is in the popover; a narrow composer
-             footer hides it with the cost. -->
+             footer hides it with the cost. Smaller than the other icons and
+             raised a little, it is about as tall as the figures and stands
+             on their baseline; the heavier line matches their strokes. -->
         <TriangleAlertIcon
           v-if="isCacheExpired"
           data-slot="context-usage-cache"
           data-testid="context-usage-trigger-cache"
-          class="text-warning"
+          class="text-warning size-3.5 -translate-y-[0.5px]"
+          :stroke-width="2.25"
         />
       </Button>
     </PopoverTrigger>
@@ -441,6 +478,43 @@ async function compactContext(): Promise<void> {
             <dd class="font-medium tabular-nums">{{ responseSpeedText }}</dd>
           </div>
         </dl>
+        <Field v-if="!assistant" orientation="horizontal">
+          <FieldLabel
+            for="session-compaction-strategy"
+            class="text-muted-foreground font-normal"
+          >
+            {{ t("project.composer.contextUsage.compaction") }}
+          </FieldLabel>
+          <Select
+            :model-value="
+              sessionStore.activeCompactionStrategy ?? FOLLOW_SETTINGS
+            "
+            :disabled="isSavingStrategy"
+            @update:model-value="updateCompactionStrategy"
+          >
+            <SelectTrigger
+              id="session-compaction-strategy"
+              data-testid="compaction-strategy"
+              size="sm"
+              class="w-fit min-w-0 shrink"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent align="end">
+              <SelectGroup>
+                <SelectItem :value="FOLLOW_SETTINGS">
+                  {{ t("project.composer.contextUsage.compactionSettings") }}
+                </SelectItem>
+                <SelectItem value="recommended">
+                  {{ t("project.composer.contextUsage.compactionRecommended") }}
+                </SelectItem>
+                <SelectItem value="passive">
+                  {{ t("project.composer.contextUsage.compactionPassive") }}
+                </SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </Field>
         <Button
           data-testid="compact-context-button"
           type="button"

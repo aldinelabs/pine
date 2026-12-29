@@ -2712,6 +2712,10 @@ export default {
         cacheExpiredLevelCost:
           "Der Denkaufwand wurde geändert, daher muss das Modell eventuell die ganze Unterhaltung erneut verarbeiten. Die nächste Nachricht kann langsamer sein und mehr kosten.",
         unknown: "Unbekannt",
+        compaction: "Verdichtung",
+        compactionSettings: "Wie eingestellt",
+        compactionRecommended: "Empfohlen",
+        compactionPassive: "Passiv",
         compactNow: "Kontext jetzt verdichten",
         compacting: "Wird verdichtet…",
         costLimit: "Kostenlimit der Sitzung",

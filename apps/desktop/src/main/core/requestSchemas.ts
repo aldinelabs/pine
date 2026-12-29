@@ -255,6 +255,10 @@ const MessageRewriteTargetSchema = z.object({
 });
 export const DeleteSessionTurnRequestSchema =
   ProjectSessionRequestSchema.extend({ target: MessageRewriteTargetSchema });
+export const SetSessionCompactionStrategyRequestSchema =
+  ProjectSessionRequestSchema.extend({
+    strategy: z.enum(["passive", "recommended"]).nullable(),
+  });
 export const PromptSessionRequestSchema = z.object({
   locale: z.enum(["en-US", "zh-CN"]).default("en-US"),
   message: z.string().trim().min(1).max(100_000),

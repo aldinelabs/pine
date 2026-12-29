@@ -336,6 +336,12 @@ export type AgentWorkerRequest =
     }
   | {
       id: string;
+      type: "session:set-compaction-strategy";
+      sessionId: string;
+      strategy: PineContextCompactionStrategy | null;
+    }
+  | {
+      id: string;
       type: "session:set-approval-mode";
       sessionId: string;
       approvalMode: PineApprovalMode;
