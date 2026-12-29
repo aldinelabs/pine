@@ -15,7 +15,8 @@ import {
 
 export interface ShellReviewEnvironmentOptions {
   cwd: string;
-  projectRoots: readonly string[];
+  /** Read for every call: a project can be attached mid-conversation. */
+  projectRoots: () => readonly string[];
   temporaryDirectory: string;
   loginPath: string;
   /** Extra variables the command receives, such as automation secrets. */
@@ -41,16 +42,15 @@ export function createShellReviewEnvironment(
 ): DescribeShellReviewEnvironment {
   const platform = options.platform ?? process.platform;
   const hostEnv = () => options.hostEnv ?? process.env;
-  const projectRoots = [...new Set([options.cwd, ...options.projectRoots])];
   const common = {
     os: hostOsDescription(platform),
     arch: process.arch,
     cwd: options.cwd,
-    projectRoots,
   };
-  let sandboxed: ReviewEnvironmentBase | undefined;
-  let native: ReviewEnvironmentBase | undefined;
-  const base = (sandbox: "inside" | "outside"): ReviewEnvironmentBase => {
+  type FixedEnvironment = Omit<ReviewEnvironmentBase, "projectRoots">;
+  let sandboxed: FixedEnvironment | undefined;
+  let native: FixedEnvironment | undefined;
+  const base = (sandbox: "inside" | "outside"): FixedEnvironment => {
     if (platform === "win32") {
       // Both executors run PowerShell without a profile on Windows.
       sandboxed ??= native ??= {
@@ -98,9 +98,12 @@ export function createShellReviewEnvironment(
             options.loginPath,
             options.cwd,
           );
-    return describeReviewEnvironment(base(sandbox), sandbox, command, {
-      ...env,
-      ...options.extraEnv,
-    });
+    const projectRoots = [...new Set([options.cwd, ...options.projectRoots()])];
+    return describeReviewEnvironment(
+      { ...base(sandbox), projectRoots },
+      sandbox,
+      command,
+      { ...env, ...options.extraEnv },
+    );
   };
 }

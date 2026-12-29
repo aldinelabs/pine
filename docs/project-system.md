@@ -70,6 +70,8 @@ Session 的持久化根目录与 cwd 分离。所有 Project session 存储在 P
 
 文件工具按 Project Folder 权限执行。普通 Shell 从默认文件夹启动，由 macOS Seatbelt 或 Windows 专用低权限账户、NTFS ACL 与 WFP 执行目录和网络权限；运行时与临时存储能力见 [Agent 执行环境](agent-execution-environment.md)。cwd 不是安全边界。
 
+用户可以把另一个 Project 作为附件加入对话（附件类型 `project`，只记录 Project ID）。对话随后同时拥有两个 Project 的文件夹权限：Agent 在每次请求模型前向 Main process 查询这些 ID 当前可用的文件夹及其权限，并入文件工具、Shell 沙箱和审批环境；cwd、会话归属、记忆和技能仍属于原 Project。权限跟随附加它的那条消息：删除或改写掉该消息即收回，重新打开会话后依旧有效。加入了哪些 Project 通过 `attached_projects` 通知告诉模型，不进入系统提示词。
+
 ## 7. 旧数据
 
 新系统不写入或删除用户文件夹中已有的 `.pine/`。旧数据导入属于独立后续功能，不在 v1 启动时自动执行。

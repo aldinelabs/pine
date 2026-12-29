@@ -1,6 +1,9 @@
 import type { DeviceConversation } from "../../../shared/deviceConversations";
 import { randomUUID } from "node:crypto";
-import { sessionAttachment } from "../../../shared/attachments";
+import {
+  parseAttachmentMessage,
+  sessionAttachment,
+} from "../../../shared/attachments";
 import {
   ABORT_SESSION_CHANNEL,
   RETRY_SESSION_CHANNEL,
@@ -908,6 +911,12 @@ export async function answerSessionOperation(
     );
   }
 
+  // Attachments grant access because the user chose them. An agent writes this
+  // message, so an attachment block in it must not count as the user's.
+  if (parseAttachmentMessage(parsed.message).attachments.length > 0)
+    throw new Error(
+      "A message to a new session cannot carry attachments. Name the paths it needs in the text instead.",
+    );
   const callerMode = runtimes.approvalModeOfLiveSession(requester.sessionId);
   if (!callerMode) throw new Error("The asking session is no longer open.");
   if (!approvalModeWithin(parsed.approvalMode, callerMode))

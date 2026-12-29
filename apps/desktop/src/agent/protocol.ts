@@ -180,10 +180,20 @@ export interface AgentHostProject {
   accentColor: ProjectColorThemeSetting;
 }
 
+/** What an attached project shares with the conversation it is attached to. */
+export interface AttachedProjectGrant {
+  id: string;
+  name: string;
+  /** Only the folders that are available. */
+  folders: AgentFolderGrant[];
+}
+
 /** Questions only the main process can answer, asked from inside a tool. */
 export type AgentHostRequest =
   | { kind: "list-projects" }
   | { kind: "teleport"; projectId: string }
+  /** The folders of the projects the user attached, as they are now. */
+  | { kind: "attached-projects"; projectIds: string[] }
   | { kind: "session"; operation: SessionHostOperation }
   | { kind: "project"; operation: ProjectHostOperation }
   | { kind: "workbench-state" }
@@ -203,6 +213,8 @@ export type AgentHostResponse =
   | { kind: "approximate-location"; location: ApproximateLocation | null }
   | { kind: "live-context"; result: LiveContextHostResult }
   | { kind: "teleport"; projectName: string; cwd: string }
+  /** Projects that are not on this device are left out. */
+  | { kind: "attached-projects"; projects: AttachedProjectGrant[] }
   | { kind: "session"; result: SessionHostResult }
   | { kind: "project"; result: ProjectHostResult }
   | { kind: "automation"; result: PineJsonValue }

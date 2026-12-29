@@ -118,6 +118,7 @@ import {
   type OctavoAccountConnection,
   type AgentHostResponse,
   type AgentSessionLocation,
+  type AttachedProjectGrant,
   type AgentWorkerPromptResult,
   type AgentWorkerMutateResult,
   type AgentWorkerSessionResult,
@@ -291,6 +292,10 @@ import {
   networkRegionSystemPrompt,
 } from "./network-region";
 import {
+  attachedProjectsNotice,
+  canonicalFolderGrants,
+} from "./runtime/attached-projects";
+import {
   announcedContextNotices,
   contextNoticeMessage,
   type PineContextNoticeState,
@@ -345,6 +350,7 @@ import {
   approvalActionDigest,
   branchModel,
   sessionsWithMissingModel,
+  attachedProjectsFromSessionEntries,
   attachedPathsFromSessionEntries,
   attachedSessionsFromSessionEntries,
   authorizationGrantsFromSessionEntries,
@@ -2341,6 +2347,7 @@ export class PineAgentRuntime {
           ),
       ),
       attachedPaths,
+      attachedProjectFolders: [],
       availableToolNames: [],
       subSession: subSessionParentOf(sessionManager.getEntries()) !== undefined,
       sessionUpdates: this.createSessionUpdatesInbox(() => live),
@@ -2558,6 +2565,19 @@ export class PineAgentRuntime {
             {
               name: "pine-context-notices",
               factory: (pi) => {
+                // Asked before every request, because a message sent while the
+                // agent works can attach a project, and the project's folders
+                // can change at any time.
+                pi.on("context", async (event, ctx) => {
+                  await this.refreshAttachedProjects(
+                    live,
+                    event.messages.map((message) => ({
+                      type: "message",
+                      message,
+                    })),
+                    ctx.signal,
+                  );
+                });
                 pi.on("before_agent_start", async (event) => {
                   const settings = await readPineAgentSettings(live.agentDir);
                   const userProfile =
@@ -2594,6 +2614,19 @@ export class PineAgentRuntime {
                       event.systemPromptOptions.sections.pine_interface_elements =
                         intelligentUiSystemPrompt();
                   }
+                  const attachedProjects = await this.refreshAttachedProjects(
+                    live,
+                    event.messageType === "user"
+                      ? [
+                          {
+                            type: "message",
+                            message: { role: "user", content: event.prompt },
+                          },
+                        ]
+                      : [],
+                  );
+                  if (attachedProjects)
+                    notices.attached_projects = attachedProjects;
                   const toolGroups = resolvePineToolGroups(settings.toolGroups);
                   this.applyToolGroupsSetting(live, toolGroups);
                   const disabledTools = disabledToolsNotice(
@@ -2832,6 +2865,7 @@ export class PineAgentRuntime {
                     path: skillDirectory,
                   }))
               : [],
+          getAttachedProjectFolders: () => live.attachedProjectFolders,
           getWebClient: () => webClientFor(live, this.octavoAccount),
           mediaGeneration: {
             activate: () => {
@@ -3988,6 +4022,34 @@ export class PineAgentRuntime {
       display,
       ...(reveal ? { reveal } : {}),
     });
+  }
+
+  /**
+   * Shares the folders of the projects the conversation's messages attach,
+   * and returns the notice about them. `arriving` holds messages that may not
+   * be in the session's entries yet. A project leaves with the message that
+   * attached it, and shares nothing while main cannot be asked.
+   */
+  private async refreshAttachedProjects(
+    live: LiveAgentSession,
+    arriving: readonly unknown[],
+    signal?: AbortSignal,
+  ): Promise<string | undefined> {
+    const attached = attachedProjectsFromSessionEntries([
+      ...live.session.sessionManager.getBranch(),
+      ...arriving,
+    ]);
+    let granted: AttachedProjectGrant[] = [];
+    if (attached.size > 0) {
+      const response = await this.requestHost(
+        live,
+        { kind: "attached-projects", projectIds: [...attached.keys()] },
+        signal,
+      ).catch(() => undefined);
+      if (response?.kind === "attached-projects") granted = response.projects;
+    }
+    live.attachedProjectFolders = await canonicalFolderGrants(granted);
+    return attachedProjectsNotice(attached, granted);
   }
 
   /** Null when main has no estimate in time; it never delays a turn long. */

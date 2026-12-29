@@ -50,7 +50,7 @@ import { MEMORY_TOOL_NAMES } from "../../shared/memory";
 import type { PineToolGroups } from "../../shared/toolGroups";
 import { AUTOMATION_REPORT_TOOL_NAME } from "../../shared/automation";
 import { AUTOMATION_AUTHORING_DYNAMIC_TOOL_NAMES } from "../automation/tools";
-import type { AgentAutomationRun } from "../protocol";
+import type { AgentAutomationRun, AgentFolderGrant } from "../protocol";
 import type {
   AuthorizationGrant,
   GateTurnContext,
@@ -112,6 +112,8 @@ export interface LiveAgentSession {
   authorizationGrants: AuthorizationGrant[];
   /** Paths directly attached by the user; read-only for file tools. */
   attachedPaths: PineAttachedPathAccess;
+  /** Folders of the projects attached to this conversation, canonical. */
+  attachedProjectFolders: AgentFolderGrant[];
   availableToolNames: string[];
   computerUseActive: boolean;
   computerUseController?: ComputerUseController;
@@ -811,6 +813,17 @@ export function attachedPathsFromSessionEntries(
     start = end;
   }
   return [...paths];
+}
+
+/** The projects the user attached to their messages, by project id. */
+export function attachedProjectsFromSessionEntries(
+  entries: readonly unknown[],
+): Map<string, string> {
+  return new Map(
+    userAttachmentsFromSessionEntries(entries).flatMap(({ name, project }) =>
+      project ? [[project.projectId, name] as const] : [],
+    ),
+  );
 }
 
 /** Sessions the user attached to their messages, which the agent may read. */

@@ -24,6 +24,8 @@ export function describeAssistantAttachment(
     const project = attachment.session.projectName;
     return `- ${id}: “${attachment.name}” (a session${project ? ` in ${project}` : ""})`;
   }
+  if (attachment.kind === "project" && attachment.project)
+    return `- ${id}: “${attachment.name}” (a project, id: ${attachment.project.projectId})`;
   if (attachment.kind === "directory")
     return `- ${id}: ${attachment.name} (folder)`;
   const type = isImageAttachment(attachment)

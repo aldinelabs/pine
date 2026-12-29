@@ -1371,6 +1371,19 @@ export class PineCore {
       this.hostRequestAborts.get(agentEvent.requestId)?.abort();
       return;
     }
+    // Asked before every model request, so it is answered even when no window
+    // holds the session, and for side chats and automation runs alike.
+    if (
+      agentEvent.type === "host-request" &&
+      agentEvent.request.kind === "attached-projects"
+    ) {
+      void this.answerAttachedProjects(
+        agentEvent.sessionId,
+        agentEvent.requestId,
+        agentEvent.request.projectIds,
+      );
+      return;
+    }
     // Automation runs belong to no window; only the service sees them.
     if (this.automations.observeAgentEvent(agentEvent)) {
       if (agentEvent.type === "host-request")
@@ -1576,6 +1589,43 @@ export class PineCore {
       projectId,
       target,
     } satisfies PinePresentFileEvent);
+  }
+
+  /** The folders that attached projects share, as their settings are now. */
+  private async answerAttachedProjects(
+    sessionId: string,
+    requestId: string,
+    projectIds: readonly string[],
+  ): Promise<void> {
+    const found = await Promise.all(
+      projectIds
+        .filter((id) => !isTemporaryWorkspace(id))
+        .map((id) => this.repository.get(id).catch(() => null)),
+    );
+    const projects = found.flatMap((project) =>
+      project
+        ? [
+            {
+              id: project.id,
+              name: project.name,
+              folders: project.folders
+                .filter((folder) => folder.isAvailable)
+                .map(({ access, path: folderPath }) => ({
+                  access,
+                  path: folderPath,
+                })),
+            },
+          ]
+        : [],
+    );
+    this.runtimes.setAttachedFolders(
+      sessionId,
+      projects.flatMap(({ folders }) => folders.map((folder) => folder.path)),
+    );
+    this.agentHost.respondHostRequest(requestId, {
+      ok: true,
+      response: { kind: "attached-projects", projects },
+    });
   }
 
   /**

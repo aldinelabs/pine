@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import {
   serializeAttachmentMessage,
+  projectAttachment,
   sessionAttachment,
   type PineAttachment,
 } from "../../../shared/attachments";
@@ -51,6 +52,12 @@ describe("what the Assistant's model sees of attachments", () => {
             title: "改首页",
             updatedAt: "2026-11-20T00:00:00.000Z",
           }),
+          projectAttachment({
+            id: "p-2",
+            name: "Fonts",
+            updatedAt: "2026-12-29T00:00:00.000Z",
+            folders: [],
+          }),
         ],
         "交给合适的项目",
       ),
@@ -63,6 +70,7 @@ describe("what the Assistant's model sees of attachments", () => {
         `- ${assistantAttachmentId(screenshot)}: bug.png (image, 2 KB)`,
         `- ${assistantAttachmentId(folder)}: designs (folder)`,
         `- ${assistantAttachmentId({ path: "pine-session://p-1/s-1" })}: “改首页” (a session in Blog)`,
+        `- ${assistantAttachmentId({ path: "pine-project://p-2" })}: “Fonts” (a project, id: p-2)`,
         "</attachments>",
         "",
         "交给合适的项目",

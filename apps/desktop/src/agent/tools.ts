@@ -318,6 +318,8 @@ export interface PineToolPermissionContext {
   getGate(): ToolGate | null;
   /** Managed Skill directories become writable only while Skill Authoring is active. */
   getSkillAuthoringFolders?: () => readonly AgentFolderGrant[];
+  /** Folders of the projects the user attached to the conversation. */
+  getAttachedProjectFolders?: () => readonly AgentFolderGrant[];
   /** The web service the session may use; undefined while none is set up. */
   getWebClient?: () => WebClient | undefined;
   requestQuestionnaire?: (
@@ -505,7 +507,10 @@ export async function createPineToolDefinitions(
       ...location.folders,
     ],
     attachedPaths,
-    permissions?.getSkillAuthoringFolders,
+    () => [
+      ...(permissions?.getSkillAuthoringFolders?.() ?? []),
+      ...(permissions?.getAttachedProjectFolders?.() ?? []),
+    ],
   );
   // Permissive twin used to re-run a call the gate approved beyond the grants.
   const permissivePolicy = PineToolAccessPolicy.permissive(location.cwd);
@@ -543,7 +548,12 @@ export async function createPineToolDefinitions(
   const describeShellEnvironment = createShellReviewEnvironment({
     powerShell,
     cwd: location.cwd,
-    projectRoots: location.folders.map((folder) => folder.path),
+    projectRoots: () => [
+      ...location.folders.map((folder) => folder.path),
+      ...(permissions?.getAttachedProjectFolders?.() ?? []).map(
+        (folder) => folder.path,
+      ),
+    ],
     temporaryDirectory: canonicalBashTemporaryDirectory,
     loginPath,
     extraEnv: automationEnv,

@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PineCore } from "../../pineCore";
+import {
+  projectAttachment,
+  serializeAttachmentMessage,
+} from "../../../../shared/attachments";
 import type { PineProject } from "../../../../shared/projects";
 import { SESSION_EVENT_CHANNEL } from "../../../../shared/agent";
 import { TEMPORARY_WORKSPACE_PROJECT_ID } from "../../../../shared/projects";
@@ -307,6 +311,31 @@ describe("answerSessionOperation", () => {
       projectName: "Pine",
       approvalMode: "auto-approve",
     });
+  });
+
+  it("lets no agent attach a project in the user's name", async () => {
+    const { core, prompt } = fixture({ callerMode: "YOLO" });
+
+    await expect(
+      answerSessionOperation(core, requester, {
+        op: "start",
+        relation: "sibling",
+        message: serializeAttachmentMessage(
+          [
+            projectAttachment({
+              id: "p2",
+              name: "Library",
+              updatedAt: "2026-12-29T00:00:00.000Z",
+              folders: [],
+            }),
+          ],
+          "Go",
+        ),
+        approvalMode: "auto-approve",
+        locale: "en-US",
+      }),
+    ).rejects.toThrow("cannot carry attachments");
+    expect(prompt).not.toHaveBeenCalled();
   });
 
   it("refuses a less supervised mode than the caller's", async () => {
