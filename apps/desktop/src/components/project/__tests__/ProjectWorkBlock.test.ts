@@ -509,7 +509,11 @@ describe("ProjectWorkBlock", () => {
       "offsetHeight",
     )!;
     define("animate", { value: animate });
-    define("offsetHeight", { get: () => 600 });
+    define("offsetHeight", {
+      get(this: HTMLElement) {
+        return this.textContent.includes("Long") ? 600 : 24;
+      },
+    });
     const first = { kind: "text" as const, key: "a1:0", text: "Long text." };
     const step = { kind: "tool" as const, key: "a1:1", toolCall: read };
     const segment: WorkSegment = {
@@ -534,7 +538,7 @@ describe("ProjectWorkBlock", () => {
     end();
     await flushPromises();
     expect(note().text()).toContain("Short.");
-    expect(onNote()).toEqual([[{ minHeight: "600px" }, { minHeight: "0px" }]]);
+    expect(onNote()).toEqual([[{ minHeight: "600px" }, { minHeight: "24px" }]]);
     wrapper.unmount();
     define("offsetHeight", height);
     Reflect.deleteProperty(HTMLElement.prototype, "animate");

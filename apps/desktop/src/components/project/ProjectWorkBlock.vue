@@ -330,13 +330,24 @@ function closeRoom(element: Element): void {
   const node = element as HTMLElement;
   const from = roomLeft;
   roomLeft = 0;
+  // Read inside the room: measured without it, the transcript would already
+  // have jumped.
+  const to = (node.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0;
+  if (from <= to || typeof node.animate !== "function") {
+    node.style.minHeight = "";
+    return;
+  }
+  // Down to the text's own height, not to nothing: that would pass it early
+  // and cut the glide short. Only the minimum moves, so text that is written
+  // meanwhile still counts.
+  roomGlide = node.animate(
+    [{ minHeight: `${from}px` }, { minHeight: `${to}px` }],
+    {
+      duration: DURATION_MS,
+      easing: EASE_OUT_EXPO,
+    },
+  );
   node.style.minHeight = "";
-  if (from === 0 || typeof node.animate !== "function") return;
-  // Only the minimum moves, so text that is written meanwhile still counts.
-  roomGlide = node.animate([{ minHeight: `${from}px` }, { minHeight: "0px" }], {
-    duration: DURATION_MS,
-    easing: EASE_OUT_EXPO,
-  });
 }
 
 const root = useTemplateRef<HTMLElement>("root");
