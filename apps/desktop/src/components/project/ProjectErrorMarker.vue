@@ -5,6 +5,7 @@ import { useI18n } from "vue-i18n";
 import { Button } from "@/components/ui/button";
 import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
 import { useCommandCodeText } from "@/composables/useCommandCodeText";
+import { useRetryingText } from "@/composables/useRetryingText";
 import { useOctavoFailureText } from "@/composables/useOctavoFailureText";
 import { isNetworkError, networkErrorDetail } from "@/lib/networkErrors";
 import type { PineSessionError } from "@/shared/sessions";
@@ -18,6 +19,7 @@ const props = defineProps<{
 const { t } = useI18n();
 const commandCodeText = useCommandCodeText();
 const failureText = useOctavoFailureText();
+const retryingText = useRetryingText();
 
 /** Known errors in the app's language, also once retries ran out; others as written. */
 const message = computed(() => {
@@ -27,17 +29,6 @@ const message = computed(() => {
 });
 
 const isNetwork = computed(() => isNetworkError(props.error.message));
-
-const retryingText = computed(() => {
-  const { attempt, maxAttempts } = props.error.retrying ?? {};
-  const kind = isNetwork.value ? "networkError" : "busyError";
-  return attempt !== undefined && maxAttempts !== undefined
-    ? t(`project.transcript.${kind}.retryingCount`, {
-        attempt,
-        max: maxAttempts,
-      })
-    : t(`project.transcript.${kind}.retrying`);
-});
 
 /** The connection stayed broken: what to do, then the words to report. */
 const networkFailure = computed(() => {
@@ -58,7 +49,7 @@ const networkFailure = computed(() => {
       <WifiSyncIcon v-if="isNetwork" />
       <RotateCwIcon v-else />
     </MarkerIcon>
-    <MarkerContent class="shimmer">{{ retryingText }}</MarkerContent>
+    <MarkerContent class="shimmer">{{ retryingText(error) }}</MarkerContent>
   </Marker>
   <Marker v-else>
     <MarkerIcon>

@@ -10,7 +10,9 @@ import {
   ChevronRightIcon,
   MessageSquareTextIcon,
   PenLineIcon,
+  RotateCwIcon,
   ShieldBanIcon,
+  WifiSyncIcon,
 } from "@lucide/vue";
 import {
   computed,
@@ -32,6 +34,8 @@ import { nestedScrollerTakes } from "@/components/ui/message-scroller/nestedScro
 import { prefersReducedMotion } from "@/lib/animateScroll";
 import { scaledPx } from "@/lib/fontScale";
 import { DURATION_MS, EASE_OUT_EXPO } from "@/lib/motion";
+import { useRetryingText } from "@/composables/useRetryingText";
+import { isNetworkError } from "@/lib/networkErrors";
 import { useThinkingDuration } from "@/composables/useThinkingDuration";
 import type { PineToolCall } from "@/shared/sessions";
 import ProjectThinkingLine from "./ProjectThinkingLine.vue";
@@ -133,6 +137,7 @@ const thoughtMs = computed(() => {
   return total;
 });
 const { formatDuration } = useThinkingDuration();
+const retryingText = useRetryingText();
 
 /** The summary names no tool and no thinking: it only says it is done. */
 const summaryIsDone = computed(() =>
@@ -191,6 +196,8 @@ const activityIcon = computed(() => {
       : toolIconForName(current.toolCall.name, current.toolCall.input);
   if (current.kind === "thinking") return BrainIcon;
   if (current.kind === "writing") return PenLineIcon;
+  if (current.kind === "retrying")
+    return isNetworkError(current.error.message) ? WifiSyncIcon : RotateCwIcon;
   return undefined;
 });
 
@@ -425,7 +432,8 @@ const showsThinkingInFull = computed(
  */
 const currentStep = computed(() => {
   const current = activity.value;
-  if (current?.kind === "preparing") return "preparing";
+  if (current?.kind === "preparing" || current?.kind === "retrying")
+    return current.kind;
   if (!current || toolCalls.value.some(isRunningTool)) return undefined;
   if (current.kind === "writing") return "writing";
   return current.kind === "thinking" && current.active ? undefined : "working";
@@ -459,6 +467,8 @@ const labelKey = computed(() => {
         : current.toolCall.status;
   else if (current.kind === "thinking")
     wording = current.active ? "active" : "ended";
+  else if (current.kind === "retrying")
+    wording = String(current.error.retrying?.attempt ?? "");
   // The same words for one step after another: nothing to crossfade.
   else return current.kind;
   return `${current.kind}:${current.key}:${wording}`;
@@ -510,6 +520,12 @@ const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
       <span v-else-if="activity?.kind === 'preparing'" class="shimmer">{{
         t("project.transcript.workBlock.preparing")
       }}</span>
+      <span
+        v-else-if="activity?.kind === 'retrying'"
+        class="shimmer"
+        role="status"
+        >{{ retryingText(activity.error) }}</span
+      >
       <span v-else-if="activity" class="shimmer">{{
         t("project.transcript.workBlock.working")
       }}</span>
@@ -709,6 +725,10 @@ const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
             >
               <MarkerIcon>
                 <PenLineIcon v-if="currentStep === 'writing'" />
+                <component
+                  :is="activityIcon"
+                  v-else-if="currentStep === 'retrying'"
+                />
                 <Spinner v-else />
               </MarkerIcon>
               <MarkerContent class="truncate tabular-nums">

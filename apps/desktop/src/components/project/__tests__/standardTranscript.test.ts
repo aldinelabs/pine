@@ -65,6 +65,31 @@ function work(items: readonly StandardItem[] | undefined) {
 }
 
 describe("layoutStandardTurn", () => {
+  it("says in the live block that a failed request is tried again", () => {
+    const error = {
+      message: "Connection error.",
+      retrying: { attempt: 1, maxAttempts: 3 },
+    };
+    const failed: PineContentBlock = { type: "error", error };
+    const turn = [assistant("a1", [tool("t1")]), assistant("a2", [failed])];
+    const [work] = layoutStandardTurn(turn, true).get("a1")!;
+    expect(work).toMatchObject({
+      segment: { live: true, activity: { kind: "retrying", error } },
+    });
+    expect(layoutStandardTurn(turn, true).get("a2")).toEqual([]);
+
+    // Without work before it, and once it is final, it stands on its own.
+    expect(
+      layoutStandardTurn([assistant("a2", [failed])], true).get("a2"),
+    ).toMatchObject([{ kind: "block" }]);
+    const ended = assistant("a2", [
+      { type: "error", error: { message: error.message } },
+    ]);
+    expect(layoutStandardTurn([turn[0], ended], true).get("a2")).toMatchObject([
+      { kind: "block" },
+    ]);
+  });
+
   it("folds a finished turn's work into one block before its answer", () => {
     const turn = [
       assistant("a1", [

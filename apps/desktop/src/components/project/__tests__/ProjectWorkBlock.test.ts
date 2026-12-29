@@ -55,6 +55,27 @@ describe("ProjectWorkBlock", () => {
     wrapper.unmount();
   });
 
+  it("says on its line, and in the open list, that Pine tries again", async () => {
+    const wrapper = mountBlock({
+      key: "a1:0",
+      live: true,
+      entries: [{ kind: "tool", key: "a1:0", toolCall: read }],
+      activity: {
+        kind: "retrying",
+        key: "a2:0",
+        error: {
+          message: "Connection error.",
+          retrying: { attempt: 1, maxAttempts: 3 },
+        },
+      },
+    });
+    const text = "Network problem. Retrying (attempt 1 of 3)…";
+    expect(wrapper.get('[data-slot="work-block-label"]').text()).toBe(text);
+    await wrapper.get('[data-slot="work-block-header"]').trigger("click");
+    expect(wrapper.get('[data-slot="work-block-current"]').text()).toBe(text);
+    wrapper.unmount();
+  });
+
   it("summarizes its steps once done and lists them with their icons", async () => {
     const wrapper = mountBlock({
       key: "a1:0",

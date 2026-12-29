@@ -1,4 +1,4 @@
-import type { PineToolCall } from "@/shared/sessions";
+import type { PineSessionError, PineToolCall } from "@/shared/sessions";
 import type { PineTranscriptMessage } from "@/stores/session";
 
 /**
@@ -15,7 +15,8 @@ import type { PineTranscriptMessage } from "@/stores/session";
  * has moved on to more work. Text after
  * the last step streams in the block's second line as the answer does; if
  * more work follows it stays there, and if it is the final answer it takes
- * the same place below the block once written. A progress report stays in
+ * the same place below the block once written. A failed request that Pine
+ * sends again is the latest step too, until its reply comes. A progress report stays in
  * the transcript and the work after it starts a new block. A turn that ends
  * in its work, with no answer after it, keeps the latest text shown: a
  * steering message ends one that way. So does the notice of a background
@@ -64,6 +65,8 @@ export type WorkActivity =
   | { kind: "writing"; key: string }
   /** The arguments of a tool call are being written. */
   | { kind: "preparing"; key: string }
+  /** The last request failed and Pine is sending it again. */
+  | { kind: "retrying"; key: string; error: PineSessionError }
   /** A step has started but cannot be named yet. */
   | { kind: "working"; key: string };
 
@@ -305,6 +308,17 @@ export function layoutStandardTurn(
         case "sessionNotice":
           if (open) open.closedByNotice = true;
           return shown(message, index);
+        case "error":
+          // Pine is trying again: the block goes on, and says so meanwhile.
+          if (live && open && block.error.retrying) {
+            inMessage(open, message).activity = {
+              kind: "retrying",
+              key,
+              error: block.error,
+            };
+            return;
+          }
+          return shown(message, index);
         default:
           return shown(message, index);
       }
@@ -364,6 +378,7 @@ function sameActivity(a?: WorkActivity, b?: WorkActivity): boolean {
   if (!a || !b) return a === b;
   if (a.kind !== b.kind || a.key !== b.key) return false;
   if (a.kind === "tool") return a.toolCall === (b as typeof a).toolCall;
+  if (a.kind === "retrying") return a.error === (b as typeof a).error;
   if (a.kind === "thinking") {
     const other = b as typeof a;
     return (

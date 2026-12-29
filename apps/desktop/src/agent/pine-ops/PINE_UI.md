@@ -643,10 +643,11 @@ From top to bottom:
      on its own, and is still there when the conversation is reopened. The
      notice that a response reached the maximum output length has no Retry,
      and neither do errors in side chats. While Pine repeats a request whose
-     connection broke, a plain marker in the usual color says "Network
-     problem. Retrying (attempt 1 of 3)…"; it goes once the reply comes
-     through. When the model provider or Octavo is busy or failed for a
-     moment, the marker says "The model service is busy. Retrying (attempt 1
+     connection broke, the first line of the work block at the end of the
+     reply says "Network problem. Retrying (attempt 1 of 3)…" as its latest
+     step; without such a block (no step yet), a plain marker says it. It
+     goes once the reply comes through. When the model provider or Octavo is busy or failed for a
+     moment, the text is "The model service is busy. Retrying (attempt 1
      of 3)…" instead; this does not mean that the user sent too much. Only
      when the retries run out does a red error show what went wrong; for a
      lost connection it says to check the network, with the technical message
