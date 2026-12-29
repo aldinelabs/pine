@@ -121,7 +121,7 @@ describe("pdfAnnotations", () => {
       element: page(root, 3).querySelector(".canvasWrapper"),
       segment: "page:3",
       place: { kind: "page", number: 3 },
-      size: { width: 595, height: 842 },
+      size: { width: 595, height: 842, unit: "pt" },
     });
   });
 

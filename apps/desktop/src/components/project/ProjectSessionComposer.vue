@@ -50,7 +50,12 @@ import ProjectQuestionnaireCard from "@/components/project/ProjectQuestionnaireC
 import ProjectAttachDialog from "@/components/project/ProjectAttachDialog.vue";
 import ProjectAttachmentList from "@/components/project/ProjectAttachmentList.vue";
 import ProjectQuoteList from "@/components/project/ProjectQuoteList.vue";
-import { serializeQuoteMessage, type PineQuote } from "@/shared/quotes";
+import {
+  quoteImagePaths,
+  serializeQuoteMessage,
+  withoutQuoteImage,
+  type PineQuote,
+} from "@/shared/quotes";
 import SessionSearchOverlay from "@/components/sessions/SessionSearchOverlay.vue";
 import ContextUsageIndicator from "@/components/project/ContextUsageIndicator.vue";
 import ProjectTargetPicker from "@/components/project/ProjectTargetPicker.vue";
@@ -1363,7 +1368,18 @@ function submitMessage(options?: {
 }
 
 function removeQuote(index: number): void {
-  quotes.value = quotes.value.filter((_, position) => position !== index);
+  const removed = quotes.value[index];
+  const kept = quotes.value.filter((_, position) => position !== index);
+  quotes.value = kept;
+  // Images made for this comment alone go with it.
+  const needed = new Set(kept.flatMap(quoteImagePaths));
+  const unused = removed
+    ? quoteImagePaths(removed).filter((path) => !needed.has(path))
+    : [];
+  if (unused.length)
+    attachments.value = attachments.value.filter(
+      ({ path }) => !unused.includes(path),
+    );
 }
 
 function handlePrimaryAction(): void {
@@ -1557,6 +1573,8 @@ function removeAttachment(path: string): void {
   attachments.value = attachments.value.filter(
     (attachment) => attachment.path !== path,
   );
+  if (quotes.value.some((quote) => quoteImagePaths(quote).includes(path)))
+    quotes.value = quotes.value.map((quote) => withoutQuoteImage(quote, path));
 }
 
 const hasContext = computed(

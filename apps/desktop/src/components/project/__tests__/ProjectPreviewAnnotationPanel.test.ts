@@ -31,7 +31,11 @@ function annotation(
 
 function mountPanel(
   annotations: PreviewAnnotation[],
-  props: Partial<{ mode: "code" | "rendered"; hasViews: boolean }> = {},
+  props: Partial<{
+    mode: "code" | "rendered";
+    hasViews: boolean;
+    version: string;
+  }> = {},
 ) {
   return mount(ProjectPreviewAnnotationPanel, {
     attachTo: document.body,
@@ -74,6 +78,21 @@ describe("ProjectPreviewAnnotationPanel", () => {
     expect(items[1].text()).toContain("Lines 4–9");
     expect(items[1].text()).toContain("Rendered view");
     expect(items[1].text()).toContain("Original text changed");
+    wrapper.unmount();
+  });
+
+  it("marks only areas when the file changed, and shows the text in them", () => {
+    const area = annotation("a", {
+      anchor: { kind: "region", x: 0, y: 0, width: 0.5, height: 0.5 },
+      lines: undefined,
+      text: "Area at 0%",
+      capture: { text: "Total 12", picture: Promise.resolve(undefined) },
+    });
+    const wrapper = mountPanel([area, annotation("b")], { version: "v2" });
+    const items = wrapper.findAll("[data-annotation-id]");
+    expect(items[0].text()).toContain("File changed");
+    expect(items[0].text()).toContain("Total 12");
+    expect(items[1].text()).not.toContain("File changed");
     wrapper.unmount();
   });
 

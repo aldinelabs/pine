@@ -63,11 +63,23 @@ import {
   usePreviewAnnotationHighlights,
 } from "@/composables/usePreviewAnnotationHighlights";
 import { createTextAnchor, rangeAroundAtoms } from "@/lib/annotationAnchors";
-import { annotationPosition, regionText } from "@/lib/annotationLocation";
+import {
+  annotationPosition,
+  placeLabel,
+  regionText,
+} from "@/lib/annotationLocation";
+import { buildAreaImages, type CapturedArea } from "@/lib/areaCapture";
+import { textInArea } from "@/lib/areaCapture/areaText";
+import {
+  capturePicture,
+  samePicture,
+  type AreaPicture,
+} from "@/lib/areaCapture/picture";
 import {
   MAX_ANNOTATIONS,
   annotationFileKey,
   annotationQuotes,
+  capText,
   type PreviewAnnotation,
   usePreviewAnnotationsStore,
 } from "@/stores/previewAnnotations";
@@ -78,7 +90,7 @@ import {
   fileName as pathBaseName,
   fileTargetPath,
 } from "@/lib/filePreviewTarget";
-import type { AttachmentSelection } from "@/shared/attachments";
+import type { AttachmentSelection, PineAttachment } from "@/shared/attachments";
 import type {
   ProjectFilePreview,
   FilePreviewTarget,
@@ -96,7 +108,6 @@ import type {
   AnnotationCellSelection,
   AnnotationCells,
   AnnotationComposeRequest,
-  AnnotationPlace,
   AnnotationShape,
   AnnotationSurface,
   AnnotationTarget,
@@ -790,7 +801,8 @@ function saveShapeAnnotation(
     ...(request.place ? { place: request.place } : {}),
     text: request.text,
     comment,
-    version: preview.value?.modifiedAt ?? "",
+    ...(request.capture ? { capture: request.capture } : {}),
+    version: request.version ?? preview.value?.modifiedAt ?? "",
   });
   showAdded(added);
 }
@@ -803,17 +815,48 @@ function startDrawingRegion(): void {
   drawingRegion.value = !drawingRegion.value;
 }
 
+/**
+ * The page as it looks now. Comments on the same look share one picture, as
+ * each can take several megabytes.
+ */
+async function pagePicture(
+  element: Element,
+  segment: string | undefined,
+): Promise<AreaPicture | undefined> {
+  const others = annotations.value.filter(
+    ({ anchor }) => anchor.kind === "region" && anchor.segment === segment,
+  );
+  const picture = await capturePicture(element);
+  if (!picture) return undefined;
+  for (const { capture } of others) {
+    const other = await capture?.picture;
+    if (other?.width === picture.width && (await samePicture(other, picture)))
+      return other;
+  }
+  return picture;
+}
+
 function composeRegion(input: {
   shape: Extract<AnnotationShape, { kind: "region" }>;
-  place?: AnnotationPlace;
-  size?: AnnotationTarget["size"];
+  target: AnnotationTarget;
   rect: () => DOMRect;
 }): void {
   drawingRegion.value = false;
+  const { shape, target } = input;
+  // Captured now: later the file, its layers or the page may have changed.
+  const surface = annotationSurfaces().find(
+    (candidate) => candidate.segment === shape.segment,
+  );
+  const text = surface && capText(textInArea(surface, input.rect()));
   annotationMenu.value?.compose({
-    shape: input.shape,
-    text: regionText(input.shape, input.size, t),
-    ...(input.place ? { place: input.place } : {}),
+    shape,
+    text: regionText(shape, target.size, t),
+    ...(target.place ? { place: target.place } : {}),
+    capture: {
+      ...(text ? { text } : {}),
+      picture: pagePicture(target.element, shape.segment),
+    },
+    version: preview.value?.modifiedAt ?? "",
     rect: input.rect,
   });
 }
@@ -870,15 +913,87 @@ async function revealAnnotation(id: string): Promise<void> {
   }
 }
 
+/** The areas that could be captured, each with the page it is on. */
+async function capturedAreas(
+  sent: readonly PreviewAnnotation[],
+): Promise<CapturedArea[]> {
+  const areas = await Promise.all(
+    sent.map(async ({ anchor, capture, id, version }) => {
+      const picture = await capture?.picture;
+      return anchor.kind === "region" && picture
+        ? {
+            id,
+            rect: anchor,
+            page: JSON.stringify([version, anchor.segment ?? ""]),
+            picture,
+          }
+        : undefined;
+    }),
+  );
+  return areas.filter((area) => area !== undefined);
+}
+
+/** What an image of commented areas is called in the composer. */
+function areaImageName(
+  place: string | undefined,
+  numbers: readonly number[] | undefined,
+): string {
+  const area =
+    numbers &&
+    [t("project.preview.annotations.area"), numbers.join(", ")]
+      .filter(Boolean)
+      .join(" ");
+  const name = [fileName.value, place, area]
+    .filter(Boolean)
+    .join(" · ")
+    .replace(/[\\/]/g, "-");
+  return `${name.slice(0, 180)}.png`;
+}
+
 async function sendAnnotations(target: string | null): Promise<void> {
   const key = annotationKey.value;
   const file = projectTarget.value;
   if (!key || !file) return;
   const sent = [...annotations.value];
-  const delivered = await sendQuotes(file, target, (path) =>
-    annotationQuotes(path, sent, (annotation) =>
-      annotationPosition(annotation, t),
-    ),
+  const delivered = await sendQuotes(
+    file,
+    target,
+    async (attachment, saveImage) => {
+      const { files, uses } = await buildAreaImages(await capturedAreas(sent));
+      const saved: PineAttachment[] = [];
+      for (const { blob, ids, kind, numbers } of files) {
+        const place = sent.find(({ id }) => id === ids[0])?.place;
+        saved.push(
+          await saveImage(
+            blob,
+            areaImageName(
+              place && placeLabel(place, t),
+              kind === "area" ? numbers : undefined,
+            ),
+          ),
+        );
+      }
+      const images = new Map(
+        [...uses].map(([id, { area, page, boxNumber }]) => [
+          id,
+          {
+            ...(area === undefined ? {} : { area: saved[area].path }),
+            page: saved[page].path,
+            ...(boxNumber ? { boxNumber } : {}),
+          },
+        ]),
+      );
+      return {
+        quotes: annotationQuotes(
+          attachment.path,
+          sent,
+          (annotation) => annotationPosition(annotation, t),
+          images,
+          attachment.modifiedAt,
+        ),
+        attachments: saved,
+      };
+    },
   );
   if (!delivered) return;
   for (const annotation of sent) annotationsStore.remove(key, annotation.id);
@@ -1082,6 +1197,7 @@ function clearAnnotations(): void {
           :has-views="capabilities.renderToggle"
           :session-tabs="sessionTargets"
           :sending="isSending"
+          :version="preview?.modifiedAt"
           @select="revealAnnotation"
           @update="
             (id, comment) =>

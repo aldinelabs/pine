@@ -36,7 +36,7 @@ const { t } = useI18n();
 function quoteTitle(quote: PineQuote): string {
   if (!quote.comment) return quote.text;
   const source = [quote.file, quote.lines].filter(Boolean).join(":");
-  return [source, quote.location, quote.text, quote.comment]
+  return [source, quote.location, quote.textInArea ?? quote.text, quote.comment]
     .filter(Boolean)
     .join("\n");
 }

@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { serializeAttachmentMessage } from "../attachments";
 import {
+  AREA_CHANGED,
+  AREA_CHANGED_WITH_IMAGES,
   MAX_QUOTE_LENGTH,
   isSameQuote,
   normalizeQuoteText,
   parseQuoteMessage,
   quoteSourceLabel,
   serializeQuoteMessage,
+  withoutQuoteImage,
 } from "../quotes";
 import { parseMessageBlocks } from "../sessions";
 
@@ -44,6 +47,40 @@ describe("quote messages", () => {
     expect(normalizeQuoteText("x".repeat(MAX_QUOTE_LENGTH + 5))).toHaveLength(
       MAX_QUOTE_LENGTH + 1,
     );
+  });
+
+  it("round-trips an area comment with its text and images", () => {
+    const quote = {
+      text: "Area",
+      file: "/repo/a.pdf",
+      comment: "Wrong",
+      textInArea: "Total 12",
+      images: { area: "/x/1.png", page: "/x/2.png", boxNumber: 2 },
+      fileChanged: AREA_CHANGED_WITH_IMAGES,
+    };
+    expect(parseQuoteMessage(serializeQuoteMessage([quote], ""))).toEqual({
+      quotes: [quote],
+      prompt: "",
+    });
+    const invalid = { ...quote, images: { boxNumber: 0 } };
+    expect(
+      parseQuoteMessage(serializeQuoteMessage([invalid], "")).quotes,
+    ).toEqual([]);
+  });
+
+  it("forgets an image taken out of the message", () => {
+    const quote = {
+      text: "Area",
+      images: { area: "/x/1.png", page: "/x/2.png", boxNumber: 2 },
+      fileChanged: AREA_CHANGED_WITH_IMAGES,
+    };
+    expect(withoutQuoteImage(quote, "/x/3.png")).toBe(quote);
+    const one = withoutQuoteImage(quote, "/x/1.png");
+    expect(one.images).toEqual({ page: "/x/2.png", boxNumber: 2 });
+    expect(withoutQuoteImage(one, "/x/2.png")).toEqual({
+      text: "Area",
+      fileChanged: AREA_CHANGED,
+    });
   });
 
   it("round-trips a preview comment as plain JSON fields", () => {

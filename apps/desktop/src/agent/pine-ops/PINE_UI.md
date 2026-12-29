@@ -1579,9 +1579,12 @@ How to comment:
   location — "Line 12" or "Lines 12–18", "Page 3", "Slide 2", a chapter or
   sheet name, cells ("B2:D5"), "Area", or a time span ("0:12–0:30") — a
   "Source view" or "Rendered view" tag when it was made in the other view,
-  the quoted text (not for time spans), the comment, and Edit and Delete
-  (editing offers Cancel and Save). "Original text changed" marks a comment
-  whose passage is no longer in the file after it changed. Clicking a comment
+  the quoted text (not for time spans; for an area, the text inside its box,
+  or where the box is on the page when it has no selectable text), the
+  comment, and Edit and Delete (editing offers Cancel and Save). "Original
+  text changed" marks a comment whose passage is no longer in the file after
+  it changed; "File changed" marks an area comment made before the file
+  changed. Clicking a comment
   scrolls to its passage, page, cells, area or time, switching view if
   needed. With no comments the card shows "No comments yet".
 - At the bottom of the card, "Send N comments" opens a list of the project's
@@ -1589,6 +1592,15 @@ How to comment:
   session's composer as comment chips (file, location and comment), opens the
   session, and clears the comments from the preview. Clear all asks "Clear
   all comments?" before removing them.
+- Area comments also add images to the composer's attachments, taken when the
+  box was drawn: the whole page, slide or image with every box outlined, and
+  a close-up of the area. Boxes on the same page share one page image and are
+  numbered in it; boxes that overlap or sit close share a close-up, and a box
+  over most of the page has none. A page gets at most 4 close-ups. One send
+  makes at most 20 images, or one per page when the comments are on more than
+  20 pages. If the file changed since, the agent is told to go by the images.
+  A model without image input still gets each area's position and the text
+  inside it. Removing a comment chip also removes the images only it used.
 - A file holds up to 50 comments. Comments last until they are sent or
   cleared; they are not kept when Pine quits.
 

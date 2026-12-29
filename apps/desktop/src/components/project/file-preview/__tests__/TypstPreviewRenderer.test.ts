@@ -45,13 +45,13 @@ describe("TypstPreviewRenderer", () => {
         element: pages[0].element,
         segment: "page:1",
         place: { kind: "page", number: 1 },
-        size: { width: 595, height: 842 },
+        size: { width: 595, height: 842, unit: "pt" },
       },
       {
         element: pages[1].element,
         segment: "page:2",
         place: { kind: "page", number: 2 },
-        size: { width: 842, height: 595 },
+        size: { width: 842, height: 595, unit: "pt" },
       },
     ]);
   });

@@ -1,13 +1,19 @@
 import { acceptHMRUpdate, defineStore } from "pinia";
-import { ref } from "vue";
+import { markRaw, ref } from "vue";
 import type {
   AnnotationLines,
   AnnotationPlace,
   AnnotationShape,
+  AreaCapture,
   PreviewDisplayMode,
 } from "@/components/project/file-preview/previewRenderer";
 import type { TextAnchor } from "@/lib/annotationAnchors";
-import type { PineQuote } from "@/shared/quotes";
+import {
+  AREA_CHANGED,
+  AREA_CHANGED_WITH_IMAGES,
+  type PineQuote,
+  type PineQuoteImages,
+} from "@/shared/quotes";
 
 /** Most comments one file keeps. */
 export const MAX_ANNOTATIONS = 50;
@@ -42,17 +48,41 @@ export interface PreviewAnnotation {
   orphaned: boolean;
   /** The file version (`modifiedAt`) the anchor was last placed in. */
   version: string;
+  /** For an area: what was in it when its box was drawn. */
+  capture?: AreaCapture;
 }
 
 export type NewPreviewAnnotation = Pick<
   PreviewAnnotation,
-  "mode" | "anchor" | "lines" | "place" | "text" | "comment" | "version"
+  | "mode"
+  | "anchor"
+  | "lines"
+  | "place"
+  | "text"
+  | "comment"
+  | "version"
+  | "capture"
 >;
 
 export interface AnnotationPlacement {
   anchor: TextAnnotationAnchor;
   lines?: AnnotationLines;
   version: string;
+}
+
+/**
+ * Whether the file changed since an area was boxed on it. Areas are places on
+ * a page, not content, so unlike passages they cannot be found again.
+ */
+export function areaFileChanged(
+  annotation: Pick<PreviewAnnotation, "anchor" | "version">,
+  version: string | undefined,
+): boolean {
+  return (
+    annotation.anchor.kind === "region" &&
+    Boolean(version) &&
+    annotation.version !== version
+  );
 }
 
 const EMPTY: readonly PreviewAnnotation[] = Object.freeze([]);
@@ -70,7 +100,7 @@ export function annotationFileKey(target: {
   ]);
 }
 
-function capText(text: string): string {
+export function capText(text: string): string {
   const normalized = text.replace(/\r\n?/g, "\n").trim();
   return normalized.length > MAX_ANNOTATION_TEXT
     ? `${normalized.slice(0, MAX_ANNOTATION_TEXT)}…`
@@ -125,15 +155,21 @@ function formatLines(lines: AnnotationLines): string {
 /**
  * The quotes a set of comments travels as when sent to a session. `locate`
  * describes where each comment is beyond its lines (page, slide, cells, time).
+ * `images` are those that show each commented area, by comment id, and
+ * `version` is the file's version now.
  */
 export function annotationQuotes(
   filePath: string,
   annotations: readonly PreviewAnnotation[],
   locate: (annotation: PreviewAnnotation) => string | undefined = () =>
     undefined,
+  images: ReadonlyMap<string, PineQuoteImages> = new Map(),
+  version?: string,
 ): PineQuote[] {
   return annotations.map((annotation) => {
     const location = locate(annotation);
+    const shown = images.get(annotation.id);
+    const textInArea = annotation.capture?.text;
     return {
       text: annotation.text,
       file: filePath,
@@ -141,6 +177,11 @@ export function annotationQuotes(
       ...(annotation.lines ? { lines: formatLines(annotation.lines) } : {}),
       ...(location ? { location } : {}),
       ...(annotation.orphaned ? { stale: true as const } : {}),
+      ...(textInArea ? { textInArea } : {}),
+      ...(shown ? { images: shown } : {}),
+      ...(areaFileChanged(annotation, version)
+        ? { fileChanged: shown ? AREA_CHANGED_WITH_IMAGES : AREA_CHANGED }
+        : {}),
     };
   });
 }
@@ -199,6 +240,7 @@ export const usePreviewAnnotationsStore = defineStore(
         createdAt: Date.now(),
         orphaned: false,
         version: input.version,
+        ...(input.capture ? { capture: markRaw(input.capture) } : {}),
       };
       write(key, [...current, annotation]);
       return annotation;

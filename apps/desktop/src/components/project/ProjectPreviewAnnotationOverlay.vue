@@ -13,7 +13,6 @@ import { cn } from "@/lib/utils";
 import type { PreviewAnnotation } from "@/stores/previewAnnotations";
 import type {
   AnnotationCells,
-  AnnotationPlace,
   AnnotationShape,
   AnnotationTarget,
 } from "./file-preview/previewRenderer";
@@ -43,8 +42,7 @@ const emit = defineEmits<{
   drawn: [
     input: {
       shape: Region;
-      place?: AnnotationPlace;
-      size?: AnnotationTarget["size"];
+      target: AnnotationTarget;
       rect: () => DOMRect;
     },
   ];
@@ -288,8 +286,7 @@ function finishDrawing(): void {
   };
   emit("drawn", {
     shape,
-    ...(target.place ? { place: target.place } : {}),
-    ...(target.size ? { size: target.size } : {}),
+    target,
     rect: () => regionRect(shape) ?? new DOMRect(left, top, width, height),
   });
 }
