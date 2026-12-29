@@ -2787,8 +2787,7 @@ export default {
         status: "Pine attend toujours la réponse du fournisseur de modèles.",
         hint: "Si ce message reste affiché pendant plusieurs dizaines de secondes, vérifiez votre connexion réseau et la disponibilité du fournisseur de modèles.",
       },
-      emptyDescription:
-        "Posez une question, confiez une tâche ou suivez une inspiration inattendue",
+      emptyDescription: "Posez une question, déléguez ou suivez une idée",
       emptyTitle: "Osez l’impossible",
       loadHistory: "Charger les messages précédents",
       loadingHistory: "Chargement",

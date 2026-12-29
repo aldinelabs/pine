@@ -2712,8 +2712,7 @@ export default {
         status: "Pine이 아직 모델 제공업체의 응답을 기다리고 있습니다.",
         hint: "이 메시지가 수십 초가 지나도 사라지지 않으면 네트워크 연결과 모델 제공업체의 서비스 상태를 확인해 보세요.",
       },
-      emptyDescription:
-        "질문을 던지고, 작업을 맡기고, 뜻밖에 찾아온 영감을 따라가 보세요",
+      emptyDescription: "질문, 작업, 뜻밖의 영감 무엇이든 시작해 보세요",
       emptyTitle: "불가능에 도전해 보세요",
       loadHistory: "이전 메시지 불러오기",
       loadingHistory: "불러오는 중",

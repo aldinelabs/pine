@@ -2778,8 +2778,7 @@ export default {
         status: "Pine sigue esperando la respuesta del proveedor del modelo.",
         hint: "Si este mensaje no desaparece tras varias decenas de segundos, comprueba tu conexión de red y la disponibilidad del proveedor del modelo.",
       },
-      emptyDescription:
-        "Haz una pregunta, delega una tarea o sigue una inspiración inesperada",
+      emptyDescription: "Pregunta, delega una tarea o sigue una idea",
       emptyTitle: "Atrévete con lo imposible",
       loadHistory: "Cargar mensajes anteriores",
       loadingHistory: "Cargando",

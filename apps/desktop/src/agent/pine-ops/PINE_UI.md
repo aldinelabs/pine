@@ -411,7 +411,7 @@ From top to bottom:
 
 1. Transcript. Empty sessions show, just above the composer,
    Pine's face and "Dare the impossible" at the left and a short line at the
-   right (below the title, still at the right, where both don't fit).
+   right (below the title, at the left too, where both don't fit).
    They fade out as the first message is sent. Behind them, a gradient in the
    project's accent color (grey for Neutral) drifts under a grid of text
    characters, which scramble where the pointer passes or clicks. In December
