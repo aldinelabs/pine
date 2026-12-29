@@ -26,7 +26,13 @@ const { t } = useI18n();
           {{ t("environments.tasks.title") }}
         </AlertDialogTitle>
         <AlertDialogDescription>
-          {{ t("environments.tasks.description") }}
+          {{
+            t(
+              continuesHere
+                ? "environments.synced.tasks"
+                : "environments.tasks.description",
+            )
+          }}
         </AlertDialogDescription>
       </AlertDialogHeader>
       <AlertDialogFooter>
@@ -35,7 +41,7 @@ const { t } = useI18n();
           {{
             t(
               continuesHere
-                ? "environments.tasks.confirmHere"
+                ? "environments.synced.endTasks"
                 : "environments.tasks.confirm",
             )
           }}

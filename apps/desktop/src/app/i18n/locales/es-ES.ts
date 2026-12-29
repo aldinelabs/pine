@@ -201,6 +201,8 @@ export default {
       setUp: "Configurar sincronización",
       setUpTitle: "Sincronizar «{name}»",
       setUpDescription:
+        "Mira qué se subirá antes de empezar. Los archivos se cifran en este dispositivo y luego se suben a tu cuenta.",
+      setUpSyncedDescription:
         "Mira qué se subirá antes de empezar. Las conversaciones del proyecto también se suben y ocupan espacio en la nube, para que tus otros dispositivos puedan mostrarlas. Todo se cifra antes en este dispositivo.",
       upload: "Se subirá",
       stays: "Se queda en este dispositivo",
@@ -1573,15 +1575,6 @@ export default {
         "Algo salió mal. La conversación sigue aquí; inténtalo más tarde.",
       cancelled: "El traslado se canceló.",
     },
-    continueFailed: "No se pudo continuar aquí",
-    continueProblems: {
-      cancelled: "La conversación se acaba de mover o eliminar.",
-      offline:
-        "No se puede acceder a la nube. Comprueba tu conexión e inténtalo de nuevo.",
-      running: "{device} está trabajando en ella. Inténtalo cuando se detenga.",
-      "not-synced":
-        "Los últimos archivos o mensajes aún no están en la nube. Inténtalo en un momento.",
-    },
     kept: {
       title: "Una conversación siguió en dos sitios",
       description:
@@ -1592,7 +1585,6 @@ export default {
       description:
         "Esta conversación aún tiene procesos en segundo plano en curso. No pueden moverse con ella y se finalizarán.",
       confirm: "Finalizar y mover",
-      confirmHere: "Finalizar y continuar",
     },
     deviceTab: {
       usedUp:
@@ -1621,6 +1613,17 @@ export default {
       waiting: "Esperando a {device}",
       waitingDescription:
         "La conversación ya está subida. Continuará allí cuando ese dispositivo la recoja.",
+      away: "Esta conversación continúa en {device}",
+      awayDescription:
+        "Puedes leerla aquí. Tráela de vuelta para continuar en este dispositivo.",
+      returning: "Volviendo a este dispositivo",
+      returningDescription: "{device} está subiendo la conversación.",
+      cancel: "Cancelar traslado",
+      moveBack: "Traer de vuelta",
+      open: "Abrir",
+    },
+    /** While conversations sync between the devices by themselves. */
+    synced: {
       away: "Esta conversación está en {device}",
       awayDescription:
         "Se actualiza aquí sola. Elige «Continuar aquí» para seguir en este dispositivo.",
@@ -1631,9 +1634,21 @@ export default {
         "Puede que aquí falte la última parte. Puedes continuar igualmente o esperar a que vuelva ese dispositivo.",
       returning: "Trasladando a este dispositivo",
       returningDescription: "Obteniendo los últimos mensajes…",
-      cancel: "Cancelar traslado",
       continueHere: "Continuar aquí",
       open: "Abrir en {device}",
+      tasks:
+        "Esta conversación aún tiene procesos en segundo plano en curso. No pueden moverse con ella y se finalizarán.",
+      endTasks: "Finalizar y continuar",
+      failed: "No se pudo continuar aquí",
+      problems: {
+        cancelled: "La conversación se acaba de mover o eliminar.",
+        offline:
+          "No se puede acceder a la nube. Comprueba tu conexión e inténtalo de nuevo.",
+        running:
+          "{device} está trabajando en ella. Inténtalo cuando se detenga.",
+        "not-synced":
+          "Los últimos archivos o mensajes aún no están en la nube. Inténtalo en un momento.",
+      },
     },
   },
   projects: {

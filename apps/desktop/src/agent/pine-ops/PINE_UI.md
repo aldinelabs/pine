@@ -246,12 +246,7 @@ Session list, one collapsible group per project, below Pinned:
   icon and, when idle, the time it started. A session started from WeChat
   shows a chat-bubble icon ("From WeChat"); one WeChat later sent a message to
   shows the same icon labelled "Used from WeChat". A session the Orchestrator
-  dispatched shows the Orchestrator's network icon ("From Orchestrator").
-  In a project that syncs with the cloud, the conversations of the user's other
-  devices are listed as well, with a small screen icon, or a cloud for Pine
-  Cloud, at the end of the row ("On {device}"). They can be read here, also
-  offline; the row shows when they run there or wait for the user. They appear
-  after their first response has ended. A session with sub-sessions shows
+  dispatched shows the Orchestrator's network icon ("From Orchestrator"). A session with sub-sessions shows
   a chevron at the end of its row ("Show sub-sessions ({count})" / "Hide
   sub-sessions ({count})") that expands or collapses them (clicking the row of the
   session already open, or the Right and Left arrow keys while the row has
@@ -261,20 +256,17 @@ Session list, one collapsible group per project, below Pinned:
   more row under them that reveals five more; collapsing and expanding the
   parent goes back to five. Right-click for Pin conversation / Unpin
   conversation (sub-sessions have neither, as they follow their parent), Rename
-  conversation (not for one that is on another device), Export conversation (Markdown), Move to folder / Remove from
+  conversation, Export conversation (Markdown), Move to folder / Remove from
   folder (not while pinned), and Delete conversation (permanent). Deleting a session also deletes its
   sub-sessions, and the confirmation says how many ("Sub-sessions deleted with
-  it: {count}."). In a project that syncs, deleting a conversation deletes it
-  on every device, while one that is on another device is only removed from
-  this one; the confirmation says which.
+  it: {count}.").
 - Show more: reveals five more older sessions of the project; collapsing and
   expanding the project goes back to five.
 - Conversations on other devices (desktop app only): below the projects, one
   collapsible group per device of the Aldine Account that was connected
   before, with a screen icon and its name, and one for Pine Cloud with a cloud
   icon. A device that cannot be reached stays listed as "Offline" with the
-  conversations last known. Conversations already listed in a project here are
-  left out. Beside Pine Cloud stands what it does when it does
+  conversations last known. Beside Pine Cloud stands what it does when it does
   not run: "Asleep", "Waking up…", "Needs permission", "Allowance used up" or
   "Didn’t start"; looking at the list does not wake it. Rows show the title, the same status marks as
   sessions here (running, unread, waiting for approval or an answer),
@@ -1080,23 +1072,14 @@ From top to bottom:
      - "End background processes?" asks before running background processes
        end, except in YOLO. API keys, unsent drafts, background processes
        and automations do not move.
-     - While it moves, a card takes the composer's place: "Moving to
-       {device}" with the progress and "Waiting for {device}", both with
-       Cancel move. Then the tab shows the conversation on the other device
-       by itself.
-     - A conversation of a synced project that is on another device can be
-       read here and updates by itself. Instead of the composer a card says
-       "This conversation is on {device}", with "Open on {device}" (not in a
-       browser), which shows it there in the same tab, and "Continue here",
-       which makes it this device's; the other one can then only show it.
-       The other device does not have to be online. While it works there the
-       card says "{device} is working on this conversation" and "Continue
-       here" waits until it stops. When that device went away in the middle
-       ("{device} went away while it was working"), it can be continued after
-       about fifteen minutes, maybe without the last part.
-     - When a conversation went on in two places, such as on a device that was
-       offline, nothing is lost: what only one device had becomes a
-       conversation of its own, with the device's name after its title.
+     - From then on a card takes the composer's place on this device:
+       "Moving to {device}" with the progress and "Waiting for {device}",
+       both with Cancel move, then "This conversation continues on
+       {device}" with Move back and Open (not in a browser). A tab that was
+       open during the move shows the conversation on the other device by
+       itself; Open does the same in a tab opened later. The conversation
+       can be read but not continued or edited here. Move back needs the other
+       device online.
      - When a moved conversation used a model this device does not have, the
        Model control says Choose model, and nothing is sent until the user
        picks one. What was approved on the other device is asked again.
@@ -2458,9 +2441,8 @@ the user opens themselves do not pulse.
   sync" where Pine has a sync service: its state, and "Set up sync" or
   "Manage" (signed out, the button leads to Settings › Sync).
 - Sync a project ("Set up sync" in Edit Project): counts what will be uploaded
-  and what stays on this device, before anything is sent. The project's
-  conversations are uploaded too and use cloud storage, as the dialog says; its
-  name and icon stay the same on every device. "Files that are not
+  and what stays on this device, before anything is sent. Its name and icon stay
+  the same on every device. "Files that are not
   synced" are grouped by reason: may hold passwords or keys, very large files,
   marked by the project itself, can be made again (dependencies, caches, build
   results), system and temporary files; a switch syncs an item anyway. Links
@@ -2469,8 +2451,7 @@ the user opens themselves do not pulse.
   shows progress, conflicts, the files that are not synced and those only on
   other devices. "Stop syncing" asks whether to keep or delete the cloud copy (Pine Cloud can
   only keep it);
-  the files on this device stay either way, and so do the conversations, which
-  can then all be continued here.
+  the files on this device stay either way.
 - Sync dialog (the sync line in the left sidebar's footer): conflicts,
   problems and progress of each project, with "Manage", and "Sync settings". A
   file changed on two devices keeps both versions in the folder until one of

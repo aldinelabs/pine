@@ -193,6 +193,8 @@ export default {
       setUp: "Set up sync",
       setUpTitle: 'Sync "{name}"',
       setUpDescription:
+        "See what will be uploaded before you start. Files are encrypted on this device, then uploaded to your account.",
+      setUpSyncedDescription:
         "See what will be uploaded before you start. The project’s conversations are uploaded too and use cloud storage, so your other devices can show them. Everything is encrypted on this device first.",
       upload: "To upload",
       stays: "Stays on this device",
@@ -1537,15 +1539,6 @@ export default {
         "Something went wrong. The conversation is still here; try again later.",
       cancelled: "The move was canceled.",
     },
-    continueFailed: "Couldn’t continue it here",
-    continueProblems: {
-      cancelled: "The conversation was just moved or deleted.",
-      offline:
-        "The cloud can’t be reached. Check your connection and try again.",
-      running: "{device} is working on it. Try again once it stops.",
-      "not-synced":
-        "The latest files or messages aren’t in the cloud yet. Try again in a moment.",
-    },
     kept: {
       title: "A conversation went on in two places",
       description:
@@ -1554,9 +1547,8 @@ export default {
     tasks: {
       title: "End background processes?",
       description:
-        "This conversation still has background processes running. They stay on the device they run on and will end.",
+        "This conversation still has background processes running. They can’t move along and will end.",
       confirm: "End and move",
-      confirmHere: "End and continue",
     },
     deviceTab: {
       usedUp:
@@ -1584,6 +1576,17 @@ export default {
       waiting: "Waiting for {device}",
       waitingDescription:
         "The conversation is uploaded. It continues there once that device picks it up.",
+      away: "This conversation continues on {device}",
+      awayDescription:
+        "You can read it here. Move it back to continue on this device.",
+      returning: "Moving back to this device",
+      returningDescription: "{device} is uploading the conversation.",
+      cancel: "Cancel move",
+      moveBack: "Move back",
+      open: "Open",
+    },
+    /** While conversations sync between the devices by themselves. */
+    synced: {
       away: "This conversation is on {device}",
       awayDescription:
         "It updates here by itself. Choose “Continue here” to go on with it on this device.",
@@ -1594,9 +1597,20 @@ export default {
         "The last part may be missing here. You can continue anyway, or wait until that device is back.",
       returning: "Moving to this device",
       returningDescription: "Getting the latest messages…",
-      cancel: "Cancel move",
       continueHere: "Continue here",
       open: "Open on {device}",
+      tasks:
+        "This conversation still has background processes running. They stay on the device they run on and will end.",
+      endTasks: "End and continue",
+      failed: "Couldn’t continue it here",
+      problems: {
+        cancelled: "The conversation was just moved or deleted.",
+        offline:
+          "The cloud can’t be reached. Check your connection and try again.",
+        running: "{device} is working on it. Try again once it stops.",
+        "not-synced":
+          "The latest files or messages aren’t in the cloud yet. Try again in a moment.",
+      },
     },
   },
   projects: {

@@ -73,7 +73,7 @@ beforeEach(() => {
   result = { environments: [thisDevice, studio, cloud] };
   api = {
     environments: vi.fn(() => Promise.resolve(result)),
-    list: vi.fn().mockResolvedValue({}),
+    list: vi.fn().mockResolvedValue({ moves: {}, syncsConversations: false }),
     onChanged: vi.fn(() => () => undefined),
     move: vi.fn().mockResolvedValue({ ok: true }),
     cancel: vi.fn().mockResolvedValue({ ok: true }),

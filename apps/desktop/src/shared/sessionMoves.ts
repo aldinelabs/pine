@@ -107,9 +107,17 @@ export type SessionMoveState =
 
 export type ProjectSessionMoves = Record<string, SessionMoveState>;
 
-export interface SessionMovesChange {
-  projectId: string;
+export interface ProjectMovesView {
   moves: ProjectSessionMoves;
+  /**
+   * Whether the conversations of cloud projects go to every device by
+   * themselves. Without it, they are only moved.
+   */
+  syncsConversations: boolean;
+}
+
+export interface SessionMovesChange extends ProjectMovesView {
+  projectId: string;
   /** Conversations that just arrived; their history has to be read again. */
   arrived?: string[];
   /** Another device went on with these; here they are only shown. */
@@ -189,10 +197,11 @@ export interface DeviceOpening {
 
 export interface PineSessionMovesApi {
   environments(request: EnvironmentsRequest): Promise<EnvironmentsResult>;
-  list(projectId: string): Promise<ProjectSessionMoves>;
+  list(projectId: string): Promise<ProjectMovesView>;
   onChanged(listener: (change: SessionMovesChange) => void): () => void;
   move(request: MoveSessionRequest): Promise<SessionMoveResult>;
   cancel(request: SessionMoveTarget): Promise<SessionMoveResult>;
+  /** Takes it over through the cloud, or asks for it back without sync. */
   continueHere(request: ContinueHereRequest): Promise<SessionMoveResult>;
   syncNow(projectId: string, onDevice?: string): Promise<{ ok: boolean }>;
   findMoved(request: SessionMoveTarget): Promise<FindMovedResult>;

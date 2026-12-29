@@ -183,6 +183,8 @@ export default {
       setUp: "設定同步",
       setUpTitle: "同步「{name}」",
       setUpDescription:
+        "開始前先看看會上傳什麼。檔案會先在這台裝置上加密，再上傳到你的帳戶。",
+      setUpSyncedDescription:
         "開始前先看看會上傳什麼。專案裡的對話也會上傳，並占用雲端空間，這樣其他裝置也能檢視。所有內容都先在這台裝置上加密，再上傳到你的帳戶。",
       upload: "會上傳",
       stays: "留在這台裝置",
@@ -1431,22 +1433,14 @@ export default {
       failed: "發生問題。對話仍在這裡，請稍後再試。",
       cancelled: "移動已取消。",
     },
-    continueFailed: "無法在這裡繼續",
-    continueProblems: {
-      cancelled: "這段對話剛剛被移走或刪除了。",
-      offline: "無法連線到雲端，請檢查網路後重試。",
-      running: "{device} 正在處理這段對話，等它停下來再試。",
-      "not-synced": "最新的檔案或對話還沒有全部傳到雲端，請稍後再試。",
-    },
     kept: {
       title: "有一段對話在兩處都繼續過",
       description: "只在「{device}」上的內容已另存為一段新對話。",
     },
     tasks: {
       title: "要結束後臺程序嗎？",
-      description: "這段對話還有後臺程序在執行。它們無法一起轉移，會被結束。",
+      description: "這段對話還有後臺程序在執行。它們無法一起移動，會被結束。",
       confirm: "結束並移動",
-      confirmHere: "結束並繼續",
     },
     deviceTab: {
       usedUp: "Octavo 用量已用完，Pine 雲端已停止，內容都已儲存。",
@@ -1471,6 +1465,16 @@ export default {
       uploading: "正在上傳… {percent}%",
       waiting: "正在等待 {device} 接手",
       waitingDescription: "對話已經上傳，那台裝置接手後就會在那裡繼續。",
+      away: "這段對話正在 {device} 上繼續",
+      awayDescription: "這裡可以檢視。要在本機繼續，請把它移回來。",
+      returning: "正在移回本機",
+      returningDescription: "{device} 正在上傳對話。",
+      cancel: "取消移動",
+      moveBack: "移回本機",
+      open: "開啟",
+    },
+    /** While conversations sync between the devices by themselves. */
+    synced: {
       away: "這段對話在 {device} 上",
       awayDescription:
         "有新內容會自動更新。點「在這裡繼續」，就能在本機接著聊。",
@@ -1481,9 +1485,17 @@ export default {
         "最後一部分可能不在這裡。可以直接在這裡繼續，也可以等那台裝置恢復。",
       returning: "正在轉到本機",
       returningDescription: "正在取回最新的內容…",
-      cancel: "取消移動",
       continueHere: "在這裡繼續",
       open: "在 {device} 上開啟",
+      tasks: "這段對話還有後臺程序在執行。它們無法一起轉移，會被結束。",
+      endTasks: "結束並繼續",
+      failed: "無法在這裡繼續",
+      problems: {
+        cancelled: "這段對話剛剛被移走或刪除了。",
+        offline: "無法連線到雲端，請檢查網路後重試。",
+        running: "{device} 正在處理這段對話，等它停下來再試。",
+        "not-synced": "最新的檔案或對話還沒有全部傳到雲端，請稍後再試。",
+      },
     },
   },
   projects: {

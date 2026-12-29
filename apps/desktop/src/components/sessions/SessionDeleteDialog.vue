@@ -52,7 +52,8 @@ const sessionMoves = useSessionMovesStore();
 /** What happens on the other devices, where they have it too. */
 const elsewhere = computed(() => {
   const id = props.session?.id;
-  if (!id || props.assistant) return undefined;
+  if (!id || props.assistant || !sessionMoves.syncsConversations)
+    return undefined;
   const projectId = sessionStore.allRecentSessions.find(
     (session) => session.id === id,
   )?.projectId;

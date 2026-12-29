@@ -201,6 +201,8 @@ export default {
       setUp: "Configurer",
       setUpTitle: "Synchroniser « {name} »",
       setUpDescription:
+        "Voyez ce qui sera envoyé avant de commencer. Les fichiers sont chiffrés sur cet appareil, puis envoyés sur votre compte.",
+      setUpSyncedDescription:
         "Voyez ce qui sera envoyé avant de commencer. Les conversations du projet sont aussi envoyées et occupent de l’espace dans le cloud, pour que vos autres appareils les affichent. Tout est d’abord chiffré sur cet appareil.",
       upload: "À envoyer",
       stays: "Reste sur cet appareil",
@@ -1576,15 +1578,6 @@ export default {
         "Un problème est survenu. La conversation est toujours ici ; réessayez plus tard.",
       cancelled: "Le déplacement a été annulé.",
     },
-    continueFailed: "Impossible de continuer ici",
-    continueProblems: {
-      cancelled: "La conversation vient d’être déplacée ou supprimée.",
-      offline:
-        "Le cloud est injoignable. Vérifiez votre connexion et réessayez.",
-      running: "{device} travaille dessus. Réessayez une fois l’arrêt.",
-      "not-synced":
-        "Les derniers fichiers ou messages ne sont pas encore dans le cloud. Réessayez dans un instant.",
-    },
     kept: {
       title: "Une conversation a continué à deux endroits",
       description:
@@ -1593,9 +1586,8 @@ export default {
     tasks: {
       title: "Arrêter les processus en arrière-plan ?",
       description:
-        "Des processus en arrière-plan sont encore en cours dans cette conversation. Ils ne peuvent pas la suivre et seront arrêtés.",
+        "Des processus en arrière-plan sont encore en cours dans cette conversation. Ils ne peuvent pas être déplacés et seront arrêtés.",
       confirm: "Arrêter et déplacer",
-      confirmHere: "Arrêter et continuer",
     },
     deviceTab: {
       usedUp:
@@ -1624,6 +1616,17 @@ export default {
       waiting: "En attente de {device}",
       waitingDescription:
         "La conversation est envoyée. Elle continuera là-bas dès que l’appareil l’aura reprise.",
+      away: "Cette conversation continue sur {device}",
+      awayDescription:
+        "Vous pouvez la lire ici. Ramenez-la pour continuer sur cet appareil.",
+      returning: "Retour vers cet appareil",
+      returningDescription: "{device} envoie la conversation.",
+      cancel: "Annuler le déplacement",
+      moveBack: "Ramener ici",
+      open: "Ouvrir",
+    },
+    /** While conversations sync between the devices by themselves. */
+    synced: {
       away: "Cette conversation est sur {device}",
       awayDescription:
         "Elle se met à jour ici toute seule. Choisissez « Continuer ici » pour la poursuivre sur cet appareil.",
@@ -1634,9 +1637,20 @@ export default {
         "La fin manque peut-être ici. Continuez quand même, ou attendez le retour de cet appareil.",
       returning: "Transfert vers cet appareil",
       returningDescription: "Récupération des derniers messages…",
-      cancel: "Annuler le déplacement",
       continueHere: "Continuer ici",
       open: "Ouvrir sur {device}",
+      tasks:
+        "Des processus en arrière-plan sont encore en cours dans cette conversation. Ils ne peuvent pas la suivre et seront arrêtés.",
+      endTasks: "Arrêter et continuer",
+      failed: "Impossible de continuer ici",
+      problems: {
+        cancelled: "La conversation vient d’être déplacée ou supprimée.",
+        offline:
+          "Le cloud est injoignable. Vérifiez votre connexion et réessayez.",
+        running: "{device} travaille dessus. Réessayez une fois l’arrêt.",
+        "not-synced":
+          "Les derniers fichiers ou messages ne sont pas encore dans le cloud. Réessayez dans un instant.",
+      },
     },
   },
   projects: {

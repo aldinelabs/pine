@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowDownToLineIcon } from "@lucide/vue";
+import { ArrowDownToLineIcon, ArrowRightLeftIcon } from "@lucide/vue";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
@@ -12,7 +12,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
-import { deviceIcon, useDeviceProblem } from "@/composables/useEnvironments";
+import {
+  deviceIcon,
+  useDeviceProblem,
+  useMoveProblem,
+} from "@/composables/useEnvironments";
 import { isWebClient } from "@/lib/clientRuntime";
 import { PINE_CLOUD_ID } from "@/shared/pineCloud";
 import type {
@@ -36,6 +40,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
+const reportMoveProblem = useMoveProblem();
 const deviceProblem = useDeviceProblem();
 const sessionMoves = useSessionMovesStore();
 const isBusy = ref(false);
@@ -52,6 +57,8 @@ const device = computed(() =>
 const isReturning = computed(
   () => props.move.phase === "away" && props.move.isReturning === true,
 );
+/** Conversations sync by themselves, so this one is taken from the cloud. */
+const isSynced = computed(() => sessionMoves.syncsConversations);
 const activity = computed(
   () => (props.move.phase === "away" && props.move.activity) || "away",
 );
@@ -62,9 +69,15 @@ const title = computed(() => {
     case "waiting":
       return t("environments.card.waiting", { device: device.value });
     default:
+      if (isSynced.value)
+        return isReturning.value
+          ? t("environments.synced.returning")
+          : t(`environments.synced.${activity.value}`, {
+              device: device.value,
+            });
       return isReturning.value
         ? t("environments.card.returning")
-        : t(`environments.card.${activity.value}`, { device: device.value });
+        : t("environments.card.away", { device: device.value });
   }
 });
 const description = computed(() => {
@@ -76,27 +89,34 @@ const description = computed(() => {
     case "waiting":
       return t("environments.card.waitingDescription");
     default:
+      if (isSynced.value)
+        return isReturning.value
+          ? t("environments.synced.returningDescription")
+          : t(`environments.synced.${activity.value}Description`);
       return isReturning.value
-        ? t("environments.card.returningDescription")
-        : t(`environments.card.${activity.value}Description`);
+        ? t("environments.card.returningDescription", { device: device.value })
+        : t("environments.card.awayDescription");
   }
 });
 
 type Action = "cancel" | "continueHere" | "open";
 
-/** Asks the cloud, not the other device, so some reasons read differently. */
-function continueProblem(problem: SessionMoveProblem): string {
-  switch (problem) {
-    case "cancelled":
-    case "offline":
-    case "running":
-    case "not-synced":
-      return t(`environments.continueProblems.${problem}`, {
-        device: device.value,
-      });
-    default:
-      return deviceProblem(problem, device.value, isCloud.value);
+function reportContinueProblem(problem: SessionMoveProblem): void {
+  if (!isSynced.value) {
+    reportMoveProblem(problem, device.value, isCloud.value);
+    return;
   }
+  // The cloud is asked, not the other device, so some reasons read differently.
+  const isOwn =
+    problem === "cancelled" ||
+    problem === "offline" ||
+    problem === "running" ||
+    problem === "not-synced";
+  toast.error(t("environments.synced.failed"), {
+    description: isOwn
+      ? t(`environments.synced.problems.${problem}`, { device: device.value })
+      : deviceProblem(problem, device.value, isCloud.value),
+  });
 }
 
 async function run(action: Action, endsTasks = false): Promise<void> {
@@ -114,10 +134,7 @@ async function run(action: Action, endsTasks = false): Promise<void> {
     ).catch((): SessionMoveResult => ({ ok: false, problem: "failed" }));
     if (result.ok) return;
     if (result.problem === "background-tasks") asksAboutTasks.value = true;
-    else if (action === "continueHere")
-      toast.error(t("environments.continueFailed"), {
-        description: continueProblem(result.problem),
-      });
+    else if (action === "continueHere") reportContinueProblem(result.problem);
     else if (action === "open")
       toast.error(t("environments.openFailed", { device: device.value }), {
         description: deviceProblem(result.problem, device.value, isCloud.value),
@@ -152,7 +169,9 @@ function endTasks(): void {
         <CardTitle class="flex items-center gap-2">
           <Spinner
             v-if="
-              move.phase !== 'away' || isReturning || activity === 'running'
+              move.phase !== 'away' ||
+              isReturning ||
+              (isSynced && activity === 'running')
             "
             class="size-4 shrink-0"
           />
@@ -178,7 +197,7 @@ function endTasks(): void {
         >
           {{ t("environments.card.cancel") }}
         </Button>
-        <template v-else>
+        <template v-else-if="isSynced">
           <Button
             v-if="canOpen"
             type="button"
@@ -188,7 +207,7 @@ function endTasks(): void {
             @click="run('open')"
           >
             <span class="truncate">
-              {{ t("environments.card.open", { device }) }}
+              {{ t("environments.synced.open", { device }) }}
             </span>
           </Button>
           <Button
@@ -197,14 +216,33 @@ function endTasks(): void {
             @click="run('continueHere', isYolo)"
           >
             <ArrowDownToLineIcon data-icon="inline-start" />
-            {{ t("environments.card.continueHere") }}
+            {{ t("environments.synced.continueHere") }}
+          </Button>
+        </template>
+        <template v-else>
+          <Button
+            type="button"
+            variant="outline"
+            :disabled="isBusy || isReturning"
+            @click="run('continueHere', isYolo)"
+          >
+            <ArrowRightLeftIcon data-icon="inline-start" />
+            {{ t("environments.card.moveBack") }}
+          </Button>
+          <Button
+            v-if="canOpen"
+            type="button"
+            :disabled="isBusy"
+            @click="run('open')"
+          >
+            {{ t("environments.card.open") }}
           </Button>
         </template>
       </CardFooter>
     </Card>
     <MoveEndsTasksDialog
-      continues-here
       v-model:open="asksAboutTasks"
+      :continues-here="isSynced"
       @confirm="endTasks"
     />
   </div>

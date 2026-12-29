@@ -162,8 +162,9 @@ const sessions = computed(() =>
 const sessionMoves = useSessionMovesStore();
 const activeSessionId = computed(() => {
   const tab = tabNavigation.activeTab.value;
-  // One that is shown on its own device has a row here too.
-  if (tab?.kind === "device") return tab.sessionId ?? null;
+  // With sync, one that is shown on its own device has a row here too.
+  if (tab?.kind === "device" && sessionMoves.syncsConversations)
+    return tab.sessionId ?? null;
   return activeSessionTab.value?.state === "bound"
     ? activeSessionTab.value.sessionId
     : null;
@@ -636,9 +637,11 @@ onMounted(() => {
 });
 
 async function openSession(session: ProjectSessionSearchResult) {
-  const onDevice = tabNavigation.tabs.value.find(
-    (tab) => tab.kind === "device" && tab.sessionId === session.id,
-  );
+  const onDevice =
+    sessionMoves.syncsConversations &&
+    tabNavigation.tabs.value.find(
+      (tab) => tab.kind === "device" && tab.sessionId === session.id,
+    );
   if (onDevice) {
     void tabNavigation.activate(onDevice.id);
     return;

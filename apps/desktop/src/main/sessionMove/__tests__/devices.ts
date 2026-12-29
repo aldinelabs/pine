@@ -37,6 +37,8 @@ export class TestDevice {
   moves!: SessionMoves;
   openings!: DeviceOpenings;
   isOnline = true;
+  /** Set before `start`, or with `setSync`. */
+  syncs = false;
   isSynced = true;
   hasWorkspace = true;
   canSync = true;
@@ -124,6 +126,7 @@ export class TestDevice {
     };
     this.moves = new SessionMoves(host, this.ports());
     await this.moves.load();
+    this.moves.setConversationSync(this.syncs);
     this.openings = new DeviceOpenings({
       directory: path.join(this.root, "incoming-drafts"),
       attachmentsRoot: () => this.dataPaths.attachmentsRoot,
@@ -131,6 +134,11 @@ export class TestDevice {
       workspace: () => this.workspace(),
       isArriving: () => this.isArriving,
     });
+  }
+
+  setSync(isOn: boolean): void {
+    this.syncs = isOn;
+    this.moves.setConversationSync(isOn);
   }
 
   private workspace() {
@@ -263,11 +271,14 @@ export class TestDevice {
 export class TestNetwork {
   readonly server = new TestSyncServer();
   readonly devices = new Map<string, TestDevice>();
+  /** Whether conversations sync by themselves on devices added from now on. */
+  syncs = false;
   /** While set, devices do not reach each other, only the cloud. */
   isCut = false;
 
   async add(id: string, root: string): Promise<TestDevice> {
     const device = new TestDevice(id, root, this);
+    device.syncs = this.syncs;
     this.devices.set(id, device);
     await mkdir(device.folder, { recursive: true });
     await device.start();

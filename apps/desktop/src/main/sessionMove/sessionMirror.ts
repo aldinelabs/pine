@@ -20,6 +20,9 @@ import {
   type PackagePlace,
 } from "./sessionPackage";
 
+/** What a change says besides where the conversations are. */
+export type MoveNews = Pick<SessionMovesChange, "arrived" | "updated" | "kept">;
+
 /** Well within `RUNNING_LASTS_MS`. */
 const RENEW_RUNNING_MS = 5 * 60_000;
 
@@ -54,7 +57,7 @@ export interface MirrorParts {
   link(parent: string, children: string[]): Promise<void>;
   /** Shows a conversation as the other device's from now on. */
   settle(sessionId: string, place: SessionPlace): Promise<void>;
-  save(change?: Omit<SessionMovesChange, "projectId" | "moves">): Promise<void>;
+  save(change?: MoveNews): Promise<void>;
   sessionsChanged(): void;
   syncFiles(): Promise<void>;
   /** Deletes the copy here, as if the person had. */
@@ -73,6 +76,19 @@ type Step = { id: string; at: number; run: () => Promise<void> };
  */
 export class SessionMirror {
   constructor(private readonly parts: MirrorParts) {}
+
+  /** Keeps what is here and not in the package, as another conversation. */
+  async keepExtra(
+    target: PackagePlace,
+    family: string[],
+    directory: string,
+  ): Promise<string[]> {
+    const theirs = await messagesPackaged(directory);
+    const here = await messagesHere(target.dataPaths, family);
+    return [...here].some((message) => !theirs.has(message))
+      ? this.keep(target, family)
+      : [];
+  }
 
   /** Throws only what would fail for every other conversation too. */
   async run(round: MirrorRound): Promise<void> {

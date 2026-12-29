@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { shallowReactive, shallowRef } from "vue";
+import { ref, shallowReactive, shallowRef } from "vue";
 import { isWebClient } from "@/lib/clientRuntime";
 import type {
   FindMovedResult,
@@ -16,6 +16,11 @@ export const useSessionMovesStore = defineStore("session-moves", () => {
   const projects = shallowReactive(new Map<string, ProjectSessionMoves>());
   /** The latest conversation that went on in two places at once. */
   const kept = shallowRef<SessionMovesChange["kept"]>();
+  /**
+   * Whether the conversations of cloud projects are on every device. Without
+   * it, only what a person moved is elsewhere.
+   */
+  const syncsConversations = ref(false);
   const contentTabs = useContentTabsStore();
   let isListening = false;
 
@@ -28,15 +33,16 @@ export const useSessionMovesStore = defineStore("session-moves", () => {
   }: SessionMovesChange): void {
     const before = projects.get(projectId) ?? {};
     projects.set(projectId, moves);
+    syncsConversations.value = change.syncsConversations;
     if (change.kept) kept.value = change.kept;
-    for (const sessionId of arrived)
+    const back = Object.keys(before).filter((sessionId) => !moves[sessionId]);
+    // With sync, one that is not listed any more may also be deleted.
+    for (const sessionId of change.syncsConversations
+      ? arrived
+      : new Set([...arrived, ...back]))
       contentTabs.arriveFromDevice(sessionId, projectId);
     // Another device may have added to these.
-    const changed = new Set([
-      ...arrived,
-      ...updated,
-      ...Object.keys(before).filter((sessionId) => !moves[sessionId]),
-    ]);
+    const changed = new Set([...arrived, ...updated, ...back]);
     for (const sessionId of changed) {
       void useSessionStore()
         .rejoin(projectId, sessionId)
@@ -91,7 +97,7 @@ export const useSessionMovesStore = defineStore("session-moves", () => {
     if (!api) return;
     listen();
     try {
-      apply({ projectId, moves: await api.list(projectId) });
+      apply({ projectId, ...(await api.list(projectId)) });
     } catch {
       // The main process still refuses to continue a conversation elsewhere.
     }
@@ -111,6 +117,7 @@ export const useSessionMovesStore = defineStore("session-moves", () => {
 
   /** Listed among this device's conversations, though it goes on elsewhere. */
   function isShownHere(sessionId: string): boolean {
+    if (!syncsConversations.value) return false;
     for (const [projectId, moves] of projects) {
       if (Object.keys(moves).length === 0) continue;
       if (stateOf(projectId, sessionId)?.phase === "away") return true;
@@ -118,5 +125,13 @@ export const useSessionMovesStore = defineStore("session-moves", () => {
     return false;
   }
 
-  return { follow, isShownHere, kept, listen, load, stateOf };
+  return {
+    follow,
+    isShownHere,
+    kept,
+    listen,
+    load,
+    stateOf,
+    syncsConversations,
+  };
 });

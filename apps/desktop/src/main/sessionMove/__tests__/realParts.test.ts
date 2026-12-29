@@ -471,6 +471,9 @@ describe("moving with the real parts", () => {
 });
 
 describe("reading and continuing with the real parts", () => {
+  beforeEach(() => {
+    for (const device of [mac, pc]) device.moves.setConversationSync(true);
+  });
   const PC_FILE = "notes.md";
   const onPc = () => ({ projectId: pcProject, sessionId: SESSION });
 
@@ -487,6 +490,7 @@ describe("reading and continuing with the real parts", () => {
 
   it("goes on after the account's key was replaced", async () => {
     mac.moves.sessionsChanged();
+    await expect.poll(() => pc.session(pcProject), PATIENCE).toContain("Hello");
     await expect.poll(() => phase(pc, pcProject), PATIENCE).toBe("away");
     const before = await pc.session(pcProject);
     const code = await goPrivate();

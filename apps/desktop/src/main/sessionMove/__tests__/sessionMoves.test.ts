@@ -102,7 +102,6 @@ describe("moving a conversation", () => {
     const file = (await b.read(ROOT))!;
     await b.write(ROOT, ["first", "second", "from b"]);
     expect(file).toBeTruthy();
-    await b.moves.check(PROJECT);
     expect(await a.moves.continueHere(target)).toEqual(ok);
     await settle();
     expect(await a.canContinue()).toBe(true);
@@ -381,8 +380,7 @@ describe("taking it back", () => {
     expect(await moving).toEqual({ ok: false, problem: "cancelled" });
     expect(await a.canContinue()).toBe(true);
     await settle();
-    // It is there to read, like every conversation of the project.
-    expect(await b.phase()).toBe("away");
+    expect(await b.read(ROOT)).toBeUndefined();
   });
 
   it("works while the other device has not taken it", async () => {
@@ -424,24 +422,14 @@ describe("taking it back", () => {
   );
 });
 
-describe("continuing it here", () => {
+describe("moving it back", () => {
   beforeEach(async () => {
     await a.moves.move(toB);
     await settle();
   });
 
-  it("does not need the device that has it", async () => {
+  it("needs the device that has it", async () => {
     b.isOnline = false;
-    expect(await a.moves.continueHere(target)).toEqual(ok);
-    expect(await a.canContinue()).toBe(true);
-    await settle();
-    expect(await b.phase()).toBe("away");
-  });
-
-  it("needs the cloud", async () => {
-    network.server.before = () => {
-      throw offline();
-    };
     expect(await a.moves.continueHere(target)).toEqual({
       ok: false,
       problem: "offline",
@@ -454,14 +442,12 @@ describe("continuing it here", () => {
 
   it("says why it cannot leave there", async () => {
     b.busy.add(ROOT);
-    await b.moves.workStarted(PROJECT, ROOT);
     expect(await a.moves.continueHere(target)).toEqual({
       ok: false,
       problem: "running",
     });
     b.busy.clear();
     b.tasks.add(ROOT);
-    await b.moves.check(PROJECT);
     expect(await a.moves.continueHere(target)).toEqual({
       ok: false,
       problem: "background-tasks",
@@ -474,7 +460,7 @@ describe("deleting", () => {
   it("removes only the copy here when it continues elsewhere", async () => {
     await a.moves.move(toB);
     await settle();
-    await a.delete();
+    await a.moves.deleted(PROJECT, ROOT);
     expect(await a.phase()).toBeUndefined();
     await b.moves.check(PROJECT);
     expect(await b.canContinue()).toBe(true);
@@ -487,13 +473,13 @@ describe("deleting", () => {
     expect(() => a.moves.assertDeletable(ROOT)).not.toThrow();
   });
 
-  it("removes it from the other devices, also later", async () => {
+  it("tells the devices that had it, also later", async () => {
     await a.moves.move(toB);
     await settle();
     network.server.before = () => {
       throw offline();
     };
-    await b.delete();
+    await b.moves.deleted(PROJECT, ROOT);
     await b.moves.check(PROJECT);
     await a.moves.check(PROJECT);
     expect(await a.phase()).toBe("away");
@@ -501,9 +487,8 @@ describe("deleting", () => {
     network.server.before = undefined;
     await b.moves.check(PROJECT);
     await a.moves.check(PROJECT);
-    expect(await a.read(ROOT)).toBeUndefined();
-    expect(a.deletedCopies).toEqual([ROOT]);
-    expect(await a.phase()).toBeUndefined();
+    // What is left here is the only copy, so it can go on.
+    expect(await a.canContinue()).toBe(true);
   });
 });
 

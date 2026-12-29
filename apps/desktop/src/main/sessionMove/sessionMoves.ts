@@ -47,7 +47,7 @@ import {
   type OutgoingMove,
 } from "./records";
 import { SessionIndex, type SessionFiles } from "./sessionIndex";
-import { SessionMirror } from "./sessionMirror";
+import { SessionMirror, type MoveNews } from "./sessionMirror";
 import {
   packSession,
   readPackage,
@@ -71,6 +71,8 @@ const LOOK_TIMEOUT_MS = 1_000;
 /** Lists change several times in a row. */
 const CHANGE_DELAY_MS = 1_000;
 const CLAIM_ATTEMPTS = 3;
+/** How long "moving back" shows while nothing arrives. */
+const RETURN_TIMEOUT_MS = 10 * 60_000;
 
 /** What moving needs from the rest of Pine. */
 export interface SessionMoveHost {
@@ -133,12 +135,23 @@ export class SessionElsewhereError extends Error {
  * Moves conversations between this device and the others of the account. A
  * conversation goes on in one place at a time: from the moment it starts to
  * leave until the cloud says it is here, this device only shows it.
+ *
+ * With `setConversationSync` on, the conversations of cloud projects also go
+ * to every device by themselves, to be read there and continued without the
+ * device they were on. It is off unless something turns it on; then a
+ * conversation only leaves or comes back when a person moves it.
  */
 export class SessionMoves {
   private readonly projects = new Map<string, ProjectMoves>();
   private readonly active = new Map<string, ActiveMove>();
-  /** Conversations somebody continues here, until that is settled. */
-  private readonly returning = new Set<string>();
+  /**
+   * Conversations somebody continues here, until that is settled; with a
+   * timer while another device was asked for one.
+   */
+  private readonly returning = new Map<
+    string,
+    ReturnType<typeof setTimeout> | undefined
+  >();
   /** Every conversation that is not to be continued here, with its device. */
   private readonly elsewhere = new Map<string, string>();
   private mover: {
@@ -153,6 +166,7 @@ export class SessionMoves {
   private receiving = 0;
   private mirrored = 0;
   private changeTimer: ReturnType<typeof setTimeout> | undefined;
+  private isSyncOn = false;
 
   constructor(
     private readonly host: SessionMoveHost,
@@ -164,6 +178,29 @@ export class SessionMoves {
     await Promise.all(
       (await this.host.projects()).map(({ id }) => this.open(id)),
     );
+  }
+
+  /** Whether conversations go to the other devices by themselves. */
+  get syncsConversations(): boolean {
+    return this.isSyncOn;
+  }
+
+  /**
+   * The one switch for that; it may change at any time. What is here when it
+   * goes off stays: this device's own conversations go on as before, and
+   * those of other devices can still be read and moved here.
+   */
+  setConversationSync(isOn: boolean): void {
+    if (this.isSyncOn === isOn) return;
+    this.isSyncOn = isOn;
+    if (!isOn) {
+      clearTimeout(this.changeTimer);
+      for (const { mirroring } of this.projects.values())
+        mirroring?.abort.abort();
+    }
+    for (const [projectId, state] of this.projects)
+      this.announce(projectId, state);
+    if (isOn && this.interval) void this.checkWorkspace();
   }
 
   start(): void {
@@ -186,6 +223,7 @@ export class SessionMoves {
     clearInterval(this.interval);
     for (const { abort } of this.active.values()) abort.abort();
     clearTimeout(this.changeTimer);
+    for (const timer of this.returning.values()) clearTimeout(timer);
     for (const { retry, mirroring } of this.projects.values()) {
       clearTimeout(retry);
       mirroring?.abort.abort();
@@ -456,6 +494,9 @@ export class SessionMoves {
         await this.placeOf(projectId, workspace),
         sessions,
         directory,
+        // Only uploading again and again gains from it, and a Pine that never
+        // did that cannot read it.
+        { inParts: this.isSyncOn },
       );
       await mover.handOver(sessionId, directory, deviceId, {
         signal,
@@ -563,12 +604,77 @@ export class SessionMoves {
     });
   }
 
+  /** Goes on here with a conversation another device has. */
+  continueHere(request: ContinueHereRequest): Promise<SessionMoveResult> {
+    return this.isSyncOn ? this.claimHere(request) : this.moveBack(request);
+  }
+
+  /** Asks the device that has it to send it here. */
+  private moveBack({
+    projectId,
+    sessionId: asked,
+    endsTasks,
+  }: ContinueHereRequest): Promise<SessionMoveResult> {
+    return this.answer(async () => {
+      const { ports } = this;
+      const state = await this.open(projectId);
+      const sessionId = this.movedOf(state, asked);
+      const record = state.records.outgoing[sessionId];
+      const workspace = await ports?.workspace(projectId);
+      if (!ports || record?.phase !== "away") throw new MoveFailure("failed");
+      if (!workspace) throw new MoveFailure("no-sync");
+      // It could not be received here.
+      if (workspace.isKeyUntrusted) throw new MoveFailure("key-untrusted");
+      const cloud = await ports.cloud(projectId);
+      if (!cloud) throw new MoveFailure("offline");
+      this.setReturning(projectId, state, sessionId, true);
+      let result: SessionMoveResult;
+      try {
+        // It answers once everything is uploaded, however long that takes.
+        result = (await ports.invoke(record.device.id, BRING_SESSION_CHANNEL, {
+          workspaceId: workspace.id,
+          sessionId,
+          to: cloud.deviceId,
+          ...(endsTasks ? { endsTasks } : {}),
+        })) as SessionMoveResult;
+      } catch (error) {
+        this.setReturning(projectId, state, sessionId, false);
+        // It may be on its way all the same.
+        this.checkSoon(projectId, state);
+        throw new MoveFailure(problemOfAnswer(error));
+      }
+      if (!result.ok) {
+        this.setReturning(projectId, state, sessionId, false);
+        throw new MoveFailure(result.problem);
+      }
+      void this.check(projectId);
+    });
+  }
+
+  private setReturning(
+    projectId: string,
+    state: ProjectMoves,
+    sessionId: string,
+    isReturning: boolean,
+  ): void {
+    clearTimeout(this.returning.get(sessionId));
+    this.returning.delete(sessionId);
+    if (isReturning) {
+      const timer = setTimeout(
+        () => this.setReturning(projectId, state, sessionId, false),
+        RETURN_TIMEOUT_MS,
+      );
+      timer.unref?.();
+      this.returning.set(sessionId, timer);
+    }
+    this.announce(projectId, state);
+  }
+
   /**
-   * Goes on here with a conversation another device has. The cloud has all of
-   * it, so that device need not be there; it hears of it and only shows the
-   * conversation from then on.
+   * The cloud has all of it, so the device that has it need not be there; it
+   * hears of it and only shows the conversation from then on.
    */
-  continueHere({
+  private claimHere({
     projectId,
     sessionId: asked,
     endsTasks = false,
@@ -584,7 +690,8 @@ export class SessionMoves {
         throw new MoveFailure("failed");
       if (!workspace) throw new MoveFailure("no-sync");
       if (workspace.isKeyUntrusted) throw new MoveFailure("key-untrusted");
-      this.returning.add(sessionId);
+      this.returning.set(sessionId, undefined);
+      this.receiving += 1;
       this.announce(projectId, state);
       const abort = new AbortController();
       try {
@@ -603,6 +710,7 @@ export class SessionMoves {
         throw this.failureOf(error);
       } finally {
         this.returning.delete(sessionId);
+        this.receiving -= 1;
         this.resumeMirror(projectId, state);
         this.announce(projectId, state);
       }
@@ -683,7 +791,7 @@ export class SessionMoves {
 
   private resumeMirror(projectId: string, state: ProjectMoves): void {
     state.pausing -= 1;
-    if (state.pausing === 0) void this.check(projectId);
+    if (state.pausing === 0 && this.isSyncOn) void this.check(projectId);
   }
 
   /** Where a conversation that moved away can be shown. */
@@ -893,16 +1001,12 @@ export class SessionMoves {
 
   /** Whether a conversation is being sent or received right now. */
   get isBusy(): boolean {
-    return (
-      this.active.size > 0 ||
-      this.receiving > 0 ||
-      this.mirrored > 0 ||
-      this.returning.size > 0
-    );
+    return this.active.size > 0 || this.receiving > 0 || this.mirrored > 0;
   }
 
   /** Brings every conversation up to date in the cloud, before a stop. */
   async settleAll(): Promise<void> {
+    if (!this.isSyncOn) return;
     await Promise.all(
       (await this.host.projects()).map(({ id }) => this.check(id)),
     );
@@ -914,6 +1018,7 @@ export class SessionMoves {
    * unless it was just now or does not answer at once.
    */
   async beforeWork(projectId: string, sessionId: string): Promise<void> {
+    if (!this.isSyncOn) return;
     const state = await this.open(projectId);
     if (
       Date.now() - state.lookedAt < LOOK_AGAIN_MS ||
@@ -947,6 +1052,7 @@ export class SessionMoves {
 
   /** Other devices wait with a conversation while this one works on it. */
   async workStarted(projectId: string, sessionId: string): Promise<void> {
+    if (!this.isSyncOn) return;
     try {
       const state = await this.open(projectId);
       const root = this.rootOf(await this.host.project(projectId), sessionId);
@@ -968,9 +1074,14 @@ export class SessionMoves {
     }
   }
 
+  /** The other devices see what it did, and may go on with it from here. */
+  workStopped(projectId: string): void {
+    if (this.isSyncOn) void this.check(projectId);
+  }
+
   /** Conversations of this device changed; the cloud gets them soon. */
   sessionsChanged(): void {
-    if (this.isStopped || !this.ports) return;
+    if (this.isStopped || !this.ports || !this.isSyncOn) return;
     clearTimeout(this.changeTimer);
     this.changeTimer = setTimeout(
       () => void this.checkWorkspace(),
@@ -1121,6 +1232,7 @@ export class SessionMoves {
       if (!place && places.has(sessionId)) continue;
       // It was there before, so its device deleted it.
       if (
+        this.isSyncOn &&
         !place &&
         phase === "away" &&
         records.synced[sessionId]?.workspaceId === workspace.id
@@ -1172,7 +1284,7 @@ export class SessionMoves {
     mover: SessionMover,
     deviceId: string,
   ): Promise<void> {
-    if (state.pausing > 0 || this.isStopped) return;
+    if (!this.isSyncOn || state.pausing > 0 || this.isStopped) return;
     const abort = new AbortController();
     this.mirrored += 1;
     const work = state.mirror.run({
@@ -1182,7 +1294,8 @@ export class SessionMoves {
       deviceId,
       places: state.places,
       signal: abort.signal,
-      shouldStop: () => state.isStale || state.pausing > 0 || this.isStopped,
+      shouldStop: () =>
+        state.isStale || state.pausing > 0 || this.isStopped || !this.isSyncOn,
     });
     state.mirroring = {
       abort,
@@ -1390,11 +1503,18 @@ export class SessionMoves {
     const directory = this.directory(projectId, `in-${sessionId}`);
     const workspace = await this.ports?.workspace(projectId);
     const { since } = records.incoming[sessionId];
-    const ids = await unpackSession(
-      await this.placeOf(projectId, workspace),
-      directory,
-      since,
-    );
+    const target = await this.placeOf(projectId, workspace);
+    const family = this.familyOf(await this.host.project(projectId), sessionId);
+    const files = await this.filesOf(projectId, state);
+    const synced = records.synced[sessionId];
+    // Another device went on with it before the cloud had all of it.
+    const kept =
+      synced &&
+      files.has(sessionId) &&
+      synced.signature !== files.signature(family)
+        ? await state.mirror.keepExtra(target, family, directory)
+        : [];
+    const ids = await unpackSession(target, directory, since);
     if (ids.length > 1)
       await this.host.link(projectId, sessionId, ids.slice(1));
     if (workspace)
@@ -1405,7 +1525,14 @@ export class SessionMoves {
       };
     delete records.incoming[sessionId];
     delete records.outgoing[sessionId];
-    await this.save(projectId, state, { arrived: ids });
+    clearTimeout(this.returning.get(sessionId));
+    this.returning.delete(sessionId);
+    await this.save(projectId, state, {
+      arrived: ids,
+      ...(kept.length > 0
+        ? { kept: { sessionId: kept[0], device: this.host.device.name } }
+        : {}),
+    });
     this.host.sessionsChanged();
     await rm(directory, { recursive: true, force: true }).catch(
       () => undefined,
@@ -1512,7 +1639,7 @@ export class SessionMoves {
   private async save(
     projectId: string,
     state: ProjectMoves,
-    change?: Omit<SessionMovesChange, "projectId" | "moves">,
+    change?: MoveNews,
   ): Promise<void> {
     this.refreshElsewhere();
     await state.file.write(state.records);
@@ -1522,12 +1649,13 @@ export class SessionMoves {
   private announce(
     projectId: string,
     state: ProjectMoves,
-    change?: Omit<SessionMovesChange, "projectId" | "moves">,
+    change?: MoveNews,
   ): void {
     if (this.isStopped) return;
     this.host.changed({
       projectId,
       moves: this.statesOf(state),
+      syncsConversations: this.isSyncOn,
       ...change,
     });
   }
@@ -1544,7 +1672,9 @@ export class SessionMoves {
               phase: "away",
               device,
               ...(this.returning.has(id) ? { isReturning: true as const } : {}),
-              ...(place?.state === "here" && place.running !== undefined
+              ...(this.isSyncOn &&
+              place?.state === "here" &&
+              place.running !== undefined
                 ? {
                     activity: isRunning(place)
                       ? ("running" as const)

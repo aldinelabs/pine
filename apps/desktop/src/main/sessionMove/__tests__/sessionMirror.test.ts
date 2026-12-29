@@ -10,6 +10,7 @@ import {
   serializeAttachmentMessage,
 } from "../../../shared/attachments";
 import { pathAfterMoves, sessionMovesOf } from "../../../shared/movedSessions";
+import { packSession } from "../sessionPackage";
 import { sideChatsDirectory } from "../../sideChats";
 import {
   CHILD,
@@ -51,6 +52,7 @@ beforeEach(async () => {
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   root = await mkdtemp(path.join(tmpdir(), "pine-mirror-"));
   network = new TestNetwork();
+  network.syncs = true;
   a = await network.add("a", path.join(root, "a"));
   b = await network.add("b", path.join(root, "b"));
   await a.write(ROOT, ["first", "second"]);
@@ -440,5 +442,137 @@ describe("turning sync off", () => {
     await look(b);
     expect(await b.canContinue()).toBe(true);
     expect(await b.phase()).toBeUndefined();
+  });
+});
+
+describe("the switch", () => {
+  const everything = async (device: TestDevice) => {
+    await device.moves.beforeWork(PROJECT, ROOT);
+    await device.moves.workStarted(PROJECT, ROOT);
+    device.moves.workStopped(PROJECT);
+    device.moves.sessionsChanged();
+    await device.moves.settleAll();
+    await look(device);
+  };
+
+  it("is off until something turns it on, and then sends nothing", async () => {
+    const c = new TestNetwork();
+    const device = await c.add("c", path.join(root, "c"));
+    await device.write(ROOT, ["first"]);
+    expect(device.moves.syncsConversations).toBe(false);
+    device.busy.add(ROOT);
+    await everything(device);
+    device.busy.clear();
+    await everything(device);
+    expect(c.server.head(WORKSPACE)).toBe(0);
+    expect(device.moves.isBusy).toBe(false);
+    device.setSync(true);
+    await look(device);
+    expect(c.server.head(WORKSPACE)).toBeGreaterThan(0);
+  });
+
+  it("stops everything when it goes off, and keeps what is here", async () => {
+    await look(a, b);
+    for (const device of [a, b]) device.setSync(false);
+    expect(b.changes.at(-1)).toMatchObject({ syncsConversations: false });
+    const head = network.server.head(WORKSPACE);
+    a.busy.add(ROOT);
+    await everything(a);
+    await a.say(ROOT, "after it went off");
+    a.busy.clear();
+    await everything(a);
+    await everything(b);
+    expect(network.server.head(WORKSPACE)).toBe(head);
+    expect(await a.canContinue()).toBe(true);
+    expect(await b.phase()).toBe("away");
+    expect(await b.read(ROOT)).toContain("second");
+    expect(await b.read(ROOT)).not.toContain("after it went off");
+  });
+
+  it("brings a copy up to date when it is moved back", async () => {
+    await look(a, b);
+    for (const device of [a, b]) device.setSync(false);
+    await a.say(ROOT, "after it went off");
+    a.isOnline = false;
+    expect(await b.moves.continueHere(target)).toEqual({
+      ok: false,
+      problem: "offline",
+    });
+    a.isOnline = true;
+    expect(await b.moves.continueHere(target)).toEqual(ok);
+    await look(b, a);
+    expect(await b.canContinue()).toBe(true);
+    expect(await b.read(ROOT)).toContain("after it went off");
+    expect(await a.phase()).toBe("away");
+    expect([...keptBy(a), ...keptBy(b)]).toEqual([]);
+  });
+
+  it("does not delete a copy whose device deleted it", async () => {
+    await look(a, b);
+    for (const device of [a, b]) device.setSync(false);
+    await a.delete();
+    await look(a, b);
+    expect(b.deletedCopies).toEqual([]);
+    expect(await b.canContinue()).toBe(true);
+  });
+
+  it("still keeps what only one device had", async () => {
+    await look(a, b);
+    goOffline();
+    await a.say(ROOT, "offline words");
+    goOnline();
+    expect(await b.moves.continueHere(target)).toEqual(ok);
+    await b.say(ROOT, "from b");
+    for (const device of [a, b]) device.setSync(false);
+    await look(a);
+    expect(await a.phase()).toBe("away");
+    expect(await a.read(ROOT)).toContain("offline words");
+    expect(await a.moves.continueHere(target)).toEqual(ok);
+    await look(a, b);
+    expect(await a.canContinue()).toBe(true);
+    expect(await a.read(ROOT)).toContain("from b");
+    const [kept] = keptBy(a);
+    expect(await a.read(kept.sessionId)).toContain("offline words");
+  });
+
+  it("catches up when it goes on again", async () => {
+    await look(a, b);
+    for (const device of [a, b]) device.setSync(false);
+    await a.say(ROOT, "meanwhile");
+    await a.write(OTHER, ["new"]);
+    await look(a, b);
+    for (const device of [a, b]) device.setSync(true);
+    await look(a, b);
+    expect(await b.read(ROOT)).toContain("meanwhile");
+    expect(await b.read(OTHER)).toContain("new");
+    expect([...keptBy(a), ...keptBy(b)]).toEqual([]);
+  });
+
+  it("stops an upload under way", async () => {
+    await a.write(OTHER, ["other"]);
+    let calls = 0;
+    network.server.before = () => {
+      if (++calls === 3) a.setSync(false);
+    };
+    await look(a);
+    network.server.before = undefined;
+    await look(b);
+    expect(await b.read(ROOT)).toBeUndefined();
+    expect(await b.read(OTHER)).toBeUndefined();
+    expect(await a.canContinue()).toBe(true);
+  });
+
+  it("moves a conversation in the form every Pine reads", async () => {
+    const place = {
+      device: { name: "a", platform: "darwin" },
+      dataPaths: a.dataPaths,
+      cwd: a.folder,
+      folders: [],
+    };
+    const directory = path.join(root, "package");
+    await packSession(place, [ROOT], directory, { inParts: false });
+    expect(await readdir(path.join(directory, "sessions"))).toEqual([
+      `${ROOT}.jsonl`,
+    ]);
   });
 });

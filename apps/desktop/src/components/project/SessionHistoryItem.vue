@@ -52,8 +52,9 @@ const { locale, t } = useI18n();
 const sessionStore = useSessionStore();
 const sessionMoves = useSessionMovesStore();
 const devices = useDeviceConversationsStore();
-/** Goes on on another device; here it can only be read. */
+/** Synced here from the device it goes on on; here it can only be read. */
 const away = computed(() => {
+  if (!sessionMoves.syncsConversations) return undefined;
   const move = sessionMoves.stateOf(props.session.projectId, props.session.id);
   return move?.phase === "away" ? move : undefined;
 });

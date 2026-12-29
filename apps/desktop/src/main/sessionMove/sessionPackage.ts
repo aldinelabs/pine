@@ -270,6 +270,7 @@ export async function packSession(
   source: PackagePlace,
   sessionIds: readonly string[],
   directory: string,
+  { inParts = true } = {},
 ): Promise<{ left: string[] }> {
   const { dataPaths } = source;
   const files = await findSessionFiles(
@@ -296,7 +297,12 @@ export async function packSession(
       sideChats: [],
       liveContext: [],
     };
-    session.parts = await writeParts(directory, id, await take(file));
+    const text = await take(file);
+    if (inParts) session.parts = await writeParts(directory, id, text);
+    else {
+      await mkdir(path.join(directory, "sessions"), { recursive: true });
+      await writeFile(path.join(directory, "sessions", `${id}.jsonl`), text);
+    }
     const sideChats = sideChatsDirectory(dataPaths.projectRoot, id);
     for (const name of (await namesIn(sideChats)).sort()) {
       if (!name.endsWith(".jsonl")) continue;

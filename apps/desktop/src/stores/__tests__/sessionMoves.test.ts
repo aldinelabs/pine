@@ -8,16 +8,22 @@ import { useSessionStore } from "../session";
 import { useSessionMovesStore } from "../sessionMoves";
 
 const away = { phase: "away" as const, device: { id: "b", name: "Studio" } };
-let announce: (change: SessionMovesChange) => void;
+let listener: (change: SessionMovesChange) => void;
+const announce = (
+  change: Omit<SessionMovesChange, "syncsConversations">,
+  syncsConversations = false,
+) => listener({ syncsConversations, ...change });
 const list = vi.fn();
-const onChanged = vi.fn((listener: typeof announce) => {
-  announce = listener;
+const onChanged = vi.fn((next: typeof listener) => {
+  listener = next;
   return () => undefined;
 });
 
 beforeEach(() => {
   setActivePinia(createPinia());
-  list.mockReset().mockResolvedValue({ one: away });
+  list
+    .mockReset()
+    .mockResolvedValue({ moves: { one: away }, syncsConversations: false });
   onChanged.mockClear();
   Object.defineProperty(window, "pine", {
     configurable: true,
@@ -59,16 +65,29 @@ it("reads what another device added, and stays where it is", async () => {
   const moves = useSessionMovesStore();
   await moves.load("project");
   const kept = { sessionId: "three", device: "Mac" };
-  announce({
-    projectId: "project",
-    moves: { one: away },
-    updated: ["one"],
-    kept,
-  });
+  announce(
+    {
+      projectId: "project",
+      moves: { one: away, two: away },
+      updated: ["one"],
+      kept,
+    },
+    true,
+  );
   expect(rejoin.mock.calls).toEqual([["project", "one"]]);
   expect(arrive).not.toHaveBeenCalled();
   expect(moves.kept).toEqual(kept);
-  announce({ projectId: "project", moves: {}, arrived: ["one"] });
+  // The device that had it deleted it, so no tab turns into it.
+  announce({ projectId: "project", moves: { one: away } }, true);
+  expect(arrive).not.toHaveBeenCalled();
+  announce({ projectId: "project", moves: {}, arrived: ["one"] }, true);
+  expect(arrive).toHaveBeenCalledExactlyOnceWith("one", "project");
+});
+
+it("shows what is left here once it is no other device's", async () => {
+  const arrive = vi.spyOn(useContentTabsStore(), "arriveFromDevice");
+  await useSessionMovesStore().load("project");
+  announce({ projectId: "project", moves: {} });
   expect(arrive).toHaveBeenCalledExactlyOnceWith("one", "project");
 });
 
@@ -79,6 +98,8 @@ it("takes a sub-session to be where its conversation is", async () => {
   const moves = useSessionMovesStore();
   await moves.load("project");
   expect(moves.stateOf("project", "child")).toEqual(away);
+  expect(moves.isShownHere("child")).toBe(false);
+  announce({ projectId: "project", moves: { one: away } }, true);
   expect(moves.isShownHere("child")).toBe(true);
   expect(moves.isShownHere("two")).toBe(false);
 });

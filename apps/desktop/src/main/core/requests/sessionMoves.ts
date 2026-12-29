@@ -66,9 +66,10 @@ export function registerSessionMoveRequests(core: PineCore): void {
       );
     return result;
   });
-  core.handle(LIST_SESSION_MOVES_CHANNEL, (_context, request) =>
-    moves.list(Project.parse(request).projectId),
-  );
+  core.handle(LIST_SESSION_MOVES_CHANNEL, async (_context, request) => ({
+    moves: await moves.list(Project.parse(request).projectId),
+    syncsConversations: moves.syncsConversations,
+  }));
   core.handle(MOVE_SESSION_CHANNEL, (context, request) => {
     const { onDevice, ...move } = Target.extend({
       deviceId: z.string().min(1),

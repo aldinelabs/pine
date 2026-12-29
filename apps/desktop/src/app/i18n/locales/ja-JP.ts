@@ -198,6 +198,8 @@ export default {
       setUp: "同期を設定",
       setUpTitle: "「{name}」を同期",
       setUpDescription:
+        "始める前に、アップロードされる内容を確認しましょう。ファイルはこのデバイスで暗号化されてから、アカウントにアップロードされます。",
+      setUpSyncedDescription:
         "始める前に、アップロードされる内容を確認しましょう。他のデバイスでも見られるように、プロジェクトの会話もアップロードされ、クラウドの容量を使います。すべてこのデバイスで暗号化されてから送られます。",
       upload: "アップロード対象",
       stays: "このデバイスに残す",
@@ -1560,15 +1562,6 @@ export default {
         "問題が発生しました。会話はここに残っています。しばらくしてからお試しください。",
       cancelled: "移動を取り消しました。",
     },
-    continueFailed: "ここで続けられませんでした",
-    continueProblems: {
-      cancelled: "この会話は移動または削除されたところです。",
-      offline:
-        "クラウドに接続できません。接続を確認して、もう一度お試しください。",
-      running: "{device} が処理中です。止まってからもう一度お試しください。",
-      "not-synced":
-        "最新のファイルや会話がまだクラウドにありません。少し待ってからお試しください。",
-    },
     kept: {
       title: "1 つの会話が 2 か所で続けられていました",
       description: "{device} だけにあった内容は、別の会話として保存しました。",
@@ -1576,9 +1569,8 @@ export default {
     tasks: {
       title: "バックグラウンドプロセスを終了しますか？",
       description:
-        "この会話ではバックグラウンドプロセスがまだ実行中です。一緒に移せないため、終了します。",
+        "この会話ではバックグラウンドプロセスがまだ実行中です。一緒に移動できないため、終了します。",
       confirm: "終了して移動",
-      confirmHere: "終了して続ける",
     },
     deviceTab: {
       usedUp:
@@ -1607,6 +1599,17 @@ export default {
       waiting: "{device} が引き継ぐのを待っています",
       waitingDescription:
         "会話はアップロード済みです。デバイスが引き継ぐと、そちらで続きます。",
+      away: "この会話は {device} で続いています",
+      awayDescription:
+        "ここでは閲覧できます。このデバイスで続けるには、戻してください。",
+      returning: "このデバイスに戻しています",
+      returningDescription: "{device} が会話をアップロードしています。",
+      cancel: "移動を取り消す",
+      moveBack: "ここに戻す",
+      open: "開く",
+    },
+    /** While conversations sync between the devices by themselves. */
+    synced: {
       away: "この会話は {device} にあります",
       awayDescription:
         "新しい内容は自動で反映されます。「ここで続ける」を選ぶと、このデバイスで続けられます。",
@@ -1617,9 +1620,20 @@ export default {
         "最後の部分がここにない可能性があります。このまま続けるか、そのデバイスが戻るのを待ってください。",
       returning: "このデバイスに移しています",
       returningDescription: "最新の内容を取得しています…",
-      cancel: "移動を取り消す",
       continueHere: "ここで続ける",
       open: "{device} で開く",
+      tasks:
+        "この会話ではバックグラウンドプロセスがまだ実行中です。一緒に移せないため、終了します。",
+      endTasks: "終了して続ける",
+      failed: "ここで続けられませんでした",
+      problems: {
+        cancelled: "この会話は移動または削除されたところです。",
+        offline:
+          "クラウドに接続できません。接続を確認して、もう一度お試しください。",
+        running: "{device} が処理中です。止まってからもう一度お試しください。",
+        "not-synced":
+          "最新のファイルや会話がまだクラウドにありません。少し待ってからお試しください。",
+      },
     },
   },
   projects: {

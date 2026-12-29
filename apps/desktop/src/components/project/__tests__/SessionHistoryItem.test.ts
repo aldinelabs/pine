@@ -51,7 +51,11 @@ describe("SessionHistoryItem", () => {
       configurable: true,
       value: {
         sessionMoves: {
-          list: () => Promise.resolve({ "session-1": moves }),
+          list: () =>
+            Promise.resolve({
+              moves: { "session-1": moves },
+              syncsConversations: true,
+            }),
           onChanged: (listener: typeof announce) => (announce = listener),
         },
       },
@@ -65,6 +69,7 @@ describe("SessionHistoryItem", () => {
     announce({
       projectId: "p1",
       moves: { "session-1": { phase: "away", device: moves.device } },
+      syncsConversations: true,
     });
     await wrapper.vm.$nextTick();
     expect(title().classes()).not.toContain("shimmer");
@@ -80,6 +85,15 @@ describe("SessionHistoryItem", () => {
     expect(
       wrapper.get('[data-slot="session-status"]').attributes("data-status"),
     ).toBe("approval");
+    // One that was only moved there looks like any other here.
+    announce({
+      projectId: "p1",
+      moves: { "session-1": moves },
+      syncsConversations: false,
+    });
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('[data-slot="session-device"]').exists()).toBe(false);
+    expect(title().classes()).not.toContain("shimmer");
   });
 
   it("shimmers the title while the session is running", async () => {

@@ -1373,8 +1373,8 @@ export class PineCore {
       const projectId = this.runtimes.projectOfLiveSession(sessionId)?.id;
       if (projectId && isWorking && !wasWorking)
         void this.sessionMoves.workStarted(projectId, sessionId);
-      // The other devices see what it did, and may go on with it from here.
-      else if (projectId && !isWorking) void this.sessionMoves.check(projectId);
+      else if (projectId && !isWorking)
+        this.sessionMoves.workStopped(projectId);
     } else if (agentEvent.type === "background-tasks") {
       if (agentEvent.tasks.some((task) => task.status === "running"))
         this.sessionsWithRunningTasks.add(agentEvent.sessionId);

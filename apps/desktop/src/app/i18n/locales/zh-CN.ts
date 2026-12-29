@@ -182,6 +182,8 @@ export default {
       setUp: "设置同步",
       setUpTitle: "同步“{name}”",
       setUpDescription:
+        "开始前先看看会上传什么。文件会先在这台设备上加密，再上传到你的账户。",
+      setUpSyncedDescription:
         "开始前先看看会上传什么。项目里的对话也会上传，并占用云端空间，这样其他设备也能查看。所有内容都先在这台设备上加密，再上传到你的账户。",
       upload: "会上传",
       stays: "留在这台设备",
@@ -1427,22 +1429,14 @@ export default {
       failed: "出了点问题。对话仍在这里，请稍后再试。",
       cancelled: "移动已取消。",
     },
-    continueFailed: "没能在这里继续",
-    continueProblems: {
-      cancelled: "这段对话刚刚被移走或删除了。",
-      offline: "连不上云端，请检查网络后重试。",
-      running: "{device} 正在处理这段对话，等它停下来再试。",
-      "not-synced": "最新的文件或对话还没有全部传到云端，请稍后再试。",
-    },
     kept: {
       title: "有一段对话在两处都继续过",
       description: "只在“{device}”上的内容已另存为一段新对话。",
     },
     tasks: {
       title: "要结束后台进程吗？",
-      description: "这段对话还有后台进程在运行。它们不能一起转移，会被结束。",
+      description: "这段对话还有后台进程在运行。它们不能一起移动，会被结束。",
       confirm: "结束并移动",
-      confirmHere: "结束并继续",
     },
     deviceTab: {
       usedUp: "Octavo 额度已用完，Pine 云端已停止，内容都已保存。",
@@ -1467,6 +1461,16 @@ export default {
       uploading: "正在上传… {percent}%",
       waiting: "正在等待 {device} 接手",
       waitingDescription: "对话已经上传，那台设备接手后就在那里继续。",
+      away: "这段对话正在 {device} 上继续",
+      awayDescription: "这里可以查看。要在本机继续，请把它移回来。",
+      returning: "正在移回本机",
+      returningDescription: "{device} 正在上传对话。",
+      cancel: "取消移动",
+      moveBack: "移回本机",
+      open: "打开",
+    },
+    /** While conversations sync between the devices by themselves. */
+    synced: {
       away: "这段对话在 {device} 上",
       awayDescription: "有新内容会自动更新。点“在这里继续”，就能在本机接着聊。",
       running: "{device} 正在处理这段对话",
@@ -1476,9 +1480,17 @@ export default {
         "最后一部分可能不在这里。可以直接在这里继续，也可以等那台设备恢复。",
       returning: "正在转到本机",
       returningDescription: "正在取回最新的内容…",
-      cancel: "取消移动",
       continueHere: "在这里继续",
       open: "在 {device} 上打开",
+      tasks: "这段对话还有后台进程在运行。它们不能一起转移，会被结束。",
+      endTasks: "结束并继续",
+      failed: "没能在这里继续",
+      problems: {
+        cancelled: "这段对话刚刚被移走或删除了。",
+        offline: "连不上云端，请检查网络后重试。",
+        running: "{device} 正在处理这段对话，等它停下来再试。",
+        "not-synced": "最新的文件或对话还没有全部传到云端，请稍后再试。",
+      },
     },
   },
   projects: {

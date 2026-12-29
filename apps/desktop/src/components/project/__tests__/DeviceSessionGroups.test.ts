@@ -200,7 +200,11 @@ it("leaves out what is listed in a project here", async () => {
   const away = { phase: "away", device: { id: "x", name: "X" } } as const;
   Object.assign(window.pine, {
     sessionMoves: {
-      list: () => Promise.resolve({ "1": away, "3": away }),
+      list: () =>
+        Promise.resolve({
+          moves: { "1": away, "3": away },
+          syncsConversations: true,
+        }),
       onChanged: () => () => undefined,
     },
   });
@@ -210,4 +214,7 @@ it("leaves out what is listed in a project here", async () => {
   expect(wrapper.find('[data-device-group="Laptop"]').exists()).toBe(false);
   expect(wrapper.find('[data-device-session="1"]').exists()).toBe(false);
   expect(wrapper.find('[data-device-session="2"]').exists()).toBe(true);
+  useSessionMovesStore().syncsConversations = false;
+  await flushPromises();
+  expect(wrapper.find('[data-device-session="1"]').exists()).toBe(true);
 });
