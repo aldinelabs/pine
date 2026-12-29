@@ -5,6 +5,7 @@ import {
   toBase64Url,
   type Identity,
 } from "@pine/rc-protocol";
+import { hadCloud, hasCloud } from "./account/cloud";
 import { endOf, loadDevices, type ListedDevice } from "./account/devices";
 import {
   accessToken,
@@ -40,7 +41,7 @@ import "./index.css";
 import { LinkError, connect, type Link, type LinkStage } from "./link";
 import { answerPine, createPineFrame } from "./pineFrame";
 import { followScheme } from "./scheme";
-import { CLOUD_URL, COMPUTERS_HASH } from "./siteLinks";
+import { ACCOUNT_HASH, CLOUD_URL, COMPUTERS_HASH } from "./siteLinks";
 import {
   deviceIdentity,
   forgetHost,
@@ -66,6 +67,11 @@ let frame: HTMLIFrameElement | undefined;
 let attempt = 0;
 /** Ends a first connection that waits for someone to agree. */
 let waiting: AbortController | undefined;
+/**
+ * Whether the page shows the account and its devices. Otherwise it knows only
+ * the computers paired by code.
+ */
+let isCloudOn = false;
 /** What to show again if the browser comes back without signing in. */
 let beforeSignIn: (() => void) | undefined;
 /** The person's other tabs of this page. */
@@ -171,8 +177,17 @@ async function finishLink(next: Link, target: StoredHost, mine: number) {
   if (mine === attempt && link === next) showPine();
 }
 
-/** False, with the sign-in page on screen, when nobody is signed in. */
+/** Asks the account again, and shows the other list if that changed it. */
+async function followCloud(): Promise<void> {
+  const isOn = await hasCloud();
+  if (isOn === isCloudOn) return;
+  isCloudOn = isOn;
+  if (view.value.kind === "list") await showList();
+}
+
+/** False, with the sign-in page on screen, when a needed sign-in ended. */
 async function requireAccount(pairing?: string): Promise<boolean> {
+  if (!isCloudOn) return true;
   const { state } = await accountState();
   if (state === "signed-in") return true;
   showSignIn(state === "expired" ? "signInExpired" : undefined, pairing);
@@ -391,6 +406,24 @@ function releaseConnection(preserveFrame = false): void {
 async function showList(rejoin = false): Promise<void> {
   const mine = ++attempt;
   releaseConnection();
+  if (!isCloudOn) {
+    const hosts = await listHosts();
+    if (mine !== attempt) return;
+    view.value = {
+      kind: "list",
+      devices: hosts.map((host) => ({
+        id: host.id,
+        name: host.name,
+        kind: "desktop",
+        host,
+      })),
+      pair: (url) => void pair(url),
+      open: ({ host: paired }) => void (paired && open(paired)),
+      forget,
+    };
+    void followCloud();
+    return;
+  }
   const current = await accountState();
   if (mine !== attempt) return;
   if (current.state !== "signed-in") return void (await requireAccount());
@@ -406,9 +439,12 @@ async function showList(rejoin = false): Promise<void> {
       open: ({ host: paired, device }) =>
         void (paired ? open(paired, device) : device && openDevice(device)),
       forget,
-      refresh: () => void showList(),
-      signOut: () => void signOut(),
+      account: {
+        refresh: () => void showList(),
+        signOut: () => void signOut(),
+      },
     });
+  void followCloud();
   let loaded;
   try {
     loaded = await loadDevices({
@@ -446,8 +482,10 @@ async function accountEnded(error: unknown): Promise<boolean> {
   attempt += 1;
   releaseConnection();
   status({ key: "signingOut" });
-  if (reason === "deviceRemoved") await endSession();
-  else await expire();
+  if (reason === "deviceRemoved") {
+    await endSession();
+    isCloudOn = false;
+  } else await expire();
   tabs.postMessage(reason);
   showSignIn(reason);
   return true;
@@ -458,6 +496,7 @@ async function accountEnded(error: unknown): Promise<boolean> {
  * may be. Connecting does not wait for it.
  */
 async function checkIn(rejoin = false): Promise<void> {
+  if (!isCloudOn) return;
   const current = await accountState();
   if (current.state !== "signed-in") return;
   try {
@@ -537,7 +576,9 @@ async function finish(query: URLSearchParams): Promise<void> {
     return;
   }
   identity = await deviceIdentity();
+  isCloudOn = await hasCloud();
   if (!begun?.pairing) return showList(true);
+  if (!isCloudOn) return pair(begun.pairing);
   // The computer looks this browser up in the account before it agrees.
   // Computers from before accounts do not ask, so a failure does not matter.
   await checkIn(true);
@@ -553,7 +594,17 @@ async function signOut(): Promise<void> {
   );
   await endSession();
   tabs.postMessage(null);
-  showSignIn();
+  await withoutAccount();
+}
+
+/** Signing out forgets this browser's key as well, so it gets a new one. */
+async function withoutAccount(): Promise<void> {
+  attempt += 1;
+  releaseConnection();
+  dropToken();
+  isCloudOn = false;
+  identity = await deviceIdentity();
+  await showList();
 }
 
 async function forget(item: StoredHost): Promise<void> {
@@ -579,14 +630,18 @@ async function boot(): Promise<void> {
   if (pathname === CALLBACK_PATH || hash) history.replaceState(null, "", "/");
   if (
     !("serviceWorker" in navigator) ||
-    !("locks" in navigator) ||
     typeof RTCPeerConnection === "undefined"
   ) {
     notice({ key: "unsupported" });
     return;
   }
-  tabs.onmessage = (event: MessageEvent<MessageKey | null>) =>
-    showSignIn(event.data ?? undefined);
+  tabs.onmessage = (event: MessageEvent<MessageKey | null>) => {
+    if (event.data) showSignIn(event.data);
+    else void withoutAccount();
+  };
+  window.addEventListener("hashchange", () => {
+    if (location.hash === ACCOUNT_HASH) location.reload();
+  });
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) beforeSignIn?.();
   });
@@ -605,7 +660,8 @@ async function boot(): Promise<void> {
   answerPine({
     frame: () => frame,
     // Pine in the cloud is on the list too.
-    count: async () => (await listHosts()).length + (CLOUD_URL ? 1 : 0),
+    count: async () =>
+      (await listHosts()).length + (CLOUD_URL && isCloudOn ? 1 : 0),
     onSwitch: () => void showList(),
   });
   document.addEventListener("visibilitychange", () => {
@@ -620,10 +676,13 @@ async function boot(): Promise<void> {
   void keepStorage();
 
   if (pathname === CALLBACK_PATH) return finish(new URLSearchParams(search));
+  isCloudOn = await hadCloud();
+  if (hash === ACCOUNT_HASH && (await accountState()).state !== "signed-in")
+    return showSignIn();
   const pairing = hash.startsWith("#pair=") ? href : undefined;
   if (!(await requireAccount(pairing))) return;
   identity = await deviceIdentity();
-  if (hash === COMPUTERS_HASH) return showList();
+  if (hash === COMPUTERS_HASH || hash === ACCOUNT_HASH) return showList();
   if (pairing) {
     void checkIn();
     return pair(pairing);
@@ -631,6 +690,7 @@ async function boot(): Promise<void> {
   const hosts = await listHosts();
   if (!hosts[0]) return showList();
   void checkIn();
+  void followCloud();
   await open(hosts[0]);
 }
 

@@ -41,8 +41,8 @@ export type View =
       pair: (url: string) => void;
       open: (device: ListedDevice) => void;
       forget: (host: StoredHost) => Promise<void>;
-      refresh: () => void;
-      signOut: () => void;
+      /** Only with the cloud features of an account. */
+      account?: { refresh: () => void; signOut: () => void };
     }
   | { kind: "pine" };
 

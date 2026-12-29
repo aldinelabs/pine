@@ -31,6 +31,8 @@ export default {
     "Este dispositivo ya no podrá conectarse hasta que lo vincules de nuevo.",
   cancel: "Cancelar",
   emptyList:
+    "Aún no hay ordenadores vinculados. En tu ordenador, abre Ajustes de Pine → Control remoto, haz clic en Vincular un dispositivo y escanea el código o abre el enlace de vinculación.",
+  emptyAccountList:
     "Aún no hay ordenadores a los que conectarse. En Pine en tu ordenador, inicia sesión con la misma Aldine Account y activa el control remoto mediante Aldine en Ajustes → Control remoto. También puedes escanear un código de vinculación.",
   lastConnected: "Última conexión {date}",
   expired: "Este código ha caducado. Crea uno nuevo en tu ordenador.",

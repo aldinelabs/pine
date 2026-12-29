@@ -26,6 +26,8 @@ export default {
   forgetDescription: "这台设备将不再能连接它，之后需要重新配对。",
   cancel: "取消",
   emptyList:
+    "还没有配对的电脑。在电脑上打开 Pine 设置 → 远程控制，点击「配对新设备」，然后扫描二维码或打开配对链接。",
+  emptyAccountList:
     "还没有可以连接的电脑。在电脑上的 Pine 中登录同一个 Aldine 账户，并在设置 → 远程控制中开启「经 Aldine 远程控制」。也可以扫描配对二维码。",
   lastConnected: "上次连接 {date}",
   expired: "二维码已过期。请在电脑上重新生成。",

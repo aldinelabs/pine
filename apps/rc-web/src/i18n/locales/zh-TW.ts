@@ -28,6 +28,8 @@ export default {
   forgetDescription: "這臺裝置將不再能連線它，之後需要重新配對。",
   cancel: "取消",
   emptyList:
+    "還沒有配對的電腦。在電腦上開啟 Pine 設定 → 遠端控制，點選「配對新裝置」，然後掃描QR Code或開啟配對連結。",
+  emptyAccountList:
     "還沒有可以連線的電腦。在電腦上的 Pine 中登入同一個 Aldine 帳戶，並在設定 → 遠端控制中開啟「經 Aldine 遠端控制」。也可以掃描配對 QR Code。",
   lastConnected: "上次連線 {date}",
   expired: "QR Code已過期。請在電腦上重新產生。",

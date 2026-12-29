@@ -1,6 +1,12 @@
 /** Opens the list of computers instead of the last computer. */
 export const COMPUTERS_HASH = "#computers";
 
+/**
+ * Signs in with Aldine Account. The page does not mention it while only a few
+ * accounts have the cloud features, which are all that signing in brings.
+ */
+export const ACCOUNT_HASH = "#account";
+
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
 
 /** An address set at build time. Anything but a proper one counts as unset. */

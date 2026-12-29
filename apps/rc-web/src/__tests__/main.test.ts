@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AccessToken, AccountLinkOptions } from "../accountDevices";
 import type { LinkOptions } from "../link";
 import type { StoredHost } from "../store";
@@ -99,6 +99,7 @@ let assign: ReturnType<typeof vi.fn>;
 let tokenAnswer: () => Response | Promise<Response>;
 let tokenRequests: URLSearchParams[];
 let revoked: Array<string | null>;
+let features: () => Response | Promise<Response>;
 
 beforeEach(() => {
   mocks.connect.mockImplementation(async (options: LinkOptions) => ({
@@ -109,6 +110,14 @@ beforeEach(() => {
   mocks.registerDevice.mockResolvedValue(undefined);
   mocks.removeDevice.mockResolvedValue(undefined);
   mocks.isListening.mockResolvedValue(true);
+  features = () => Response.json({ cloud: true });
+  tokenAnswer = () =>
+    Response.json({
+      access_token: "token",
+      refresh_token: "kept",
+      expires_in: 900,
+      id_token: idToken({ iss: ISSUER, aud: "pine-rc", sub: "me" }),
+    });
 });
 
 afterEach(() => {
@@ -196,6 +205,7 @@ async function visit(address = "/"): Promise<() => View> {
       revoked.push((init.body as URLSearchParams).get("token"));
       return new Response();
     }
+    if (target === `${ISSUER}/api/features`) return features();
     if (target !== `${ISSUER}/oauth2/token`) throw new Error(target);
     tokenRequests.push(init.body as URLSearchParams);
     return tokenAnswer();
@@ -207,6 +217,13 @@ async function visit(address = "/"): Promise<() => View> {
 
 function signedIn(): void {
   mocks.records.set("account", { sub: "me", refreshToken: "kept" });
+  mocks.records.set("cloud", true);
+}
+
+/** Someone who uses the cloud features and has to sign in again. */
+function signInEnded(): void {
+  mocks.records.set("account", { sub: "me" });
+  mocks.records.set("cloud", true);
 }
 
 /** Like the real directory, which asks for a token before each request. */
@@ -236,6 +253,16 @@ async function listed(shown: () => View) {
   const view = shown();
   if (view.kind !== "list") throw new Error("Expected the list");
   return view;
+}
+
+/** The page as someone without the cloud features has it. */
+async function withoutAccount(shown: () => View): Promise<void> {
+  await vi.waitFor(async () => {
+    const view = shown();
+    expect(view.kind === "list" && !view.loadingRows && !view.account).toBe(
+      true,
+    );
+  });
 }
 
 function press(view: View, label: string): void {
@@ -280,9 +307,9 @@ function switchComputer(): void {
   });
 }
 
-it("shows only the sign-in page until someone signs in", async () => {
+it("shows only the sign-in page when the account was asked for", async () => {
   mocks.hosts.set("a", hostNamed("a"));
-  const shown = await visit();
+  const shown = await visit("/#account");
   const view = await settled(shown, "signInLead");
   expect(view.kind === "status" && view.actions.map((a) => a.label)).toEqual([
     "cloudSignIn",
@@ -293,7 +320,7 @@ it("shows only the sign-in page until someone signs in", async () => {
 
 it("signs in with PKCE and lists the devices, paired ones included", async () => {
   mocks.hosts.set("old", hostNamed("old"));
-  let shown = await visit();
+  let shown = await visit("/#account");
   await settled(shown, "signInLead");
   const left = await leaveFor(shown);
   expect(left.origin + left.pathname).toBe(`${ISSUER}/oauth2/authorize`);
@@ -337,7 +364,7 @@ it.each([
   ["another state", (url: string) => url.replace(/state=[^&]+/, "state=x")],
   ["another issuer", (url: string) => url.replace(/iss=[^&]+/, "iss=x")],
 ])("refuses an answer with %s", async (_, change) => {
-  let shown = await visit();
+  let shown = await visit("/#account");
   await settled(shown, "signInLead");
   shown = await visit(change(comeBack(await leaveFor(shown))));
   await settled(shown, "cloudSignInFailed");
@@ -346,7 +373,7 @@ it.each([
 });
 
 it("refuses a token made for another sign-in", async () => {
-  let shown = await visit();
+  let shown = await visit("/#account");
   await settled(shown, "signInLead");
   const left = await leaveFor(shown);
   const address = comeBack(left);
@@ -357,7 +384,7 @@ it("refuses a token made for another sign-in", async () => {
 });
 
 it("tells a cancelled sign-in from an unreachable account", async () => {
-  let shown = await visit();
+  let shown = await visit("/#account");
   await settled(shown, "signInLead");
   const left = await leaveFor(shown);
   const state = left.searchParams.get("state")!;
@@ -386,8 +413,9 @@ it("goes on pairing after signing in from a scanned code", async () => {
     });
     return { tunnel: { send: vi.fn() }, close: vi.fn() };
   });
+  signInEnded();
   let shown = await visit("/#pair=abc");
-  await settled(shown, "signInToPair");
+  await settled(shown, "signInExpired");
   expect(history.replaceState).toHaveBeenCalledWith(null, "", "/");
   expect(mocks.connect).not.toHaveBeenCalled();
 
@@ -406,8 +434,9 @@ it("goes on pairing after signing in from a scanned code", async () => {
 });
 
 it("keeps the scanned code when the sign-in is cancelled", async () => {
+  signInEnded();
   let shown = await visit("/#pair=abc");
-  await settled(shown, "signInToPair");
+  await settled(shown, "signInExpired");
   const state = (await leaveFor(shown)).searchParams.get("state")!;
   shown = await visit(
     `/callback?${new URLSearchParams({ error: "access_denied", state, iss: ISSUER })}`,
@@ -436,6 +465,7 @@ it("asks to sign in again once the account refuses to renew", async () => {
 
 it("forgets the computers when another account signs in", async () => {
   mocks.records.set("account", { sub: "someone" });
+  mocks.records.set("cloud", true);
   mocks.hosts.set("a", hostNamed("a"));
   let shown = await visit();
   await settled(shown, "signInExpired");
@@ -444,7 +474,7 @@ it("forgets the computers when another account signs in", async () => {
 });
 
 it("shows the number to compare and pairs once the computer agrees", async () => {
-  let shown = await visit();
+  let shown = await visit("/#account");
   await settled(shown, "signInLead");
   mocks.listDevices.mockResolvedValue([deviceNamed("mac")]);
   let tell: () => void = () => undefined;
@@ -527,7 +557,7 @@ it("offers to try again when the computer is busy with another request", async (
 
 it("keeps paired computers usable when the account does not answer", async () => {
   mocks.hosts.set("a", hostNamed("a"));
-  let shown = await visit();
+  let shown = await visit("/#account");
   await settled(shown, "signInLead");
   const { DirectoryError } = await import("../accountDevices");
   mocks.listDevices.mockRejectedValue(new DirectoryError("unreachable"));
@@ -539,11 +569,11 @@ it("keeps paired computers usable when the account does not answer", async () =>
 
 it("signs out here and in the other tabs", async () => {
   mocks.hosts.set("a", hostNamed("a"));
-  let shown = await visit();
+  let shown = await visit("/#account");
   await settled(shown, "signInLead");
   shown = await visit(comeBack(await leaveFor(shown)));
-  (await listed(shown)).signOut();
-  await settled(shown, "signInLead");
+  (await listed(shown)).account!.signOut();
+  await withoutAccount(shown);
   expect(mocks.removeDevice).toHaveBeenCalledWith(expect.any(Function), "Bw");
   expect(revoked).toEqual(["first"]);
   expect(tabs.postMessage).toHaveBeenCalledWith(null);
@@ -555,8 +585,11 @@ it("disconnects when another tab signs out", async () => {
   mocks.hosts.set("a", hostNamed("a"));
   const shown = await visit();
   await settled(shown, "pine");
+  // What Aldine Account was asked meanwhile is over.
+  await new Promise((resolve) => setTimeout(resolve));
+  mocks.records.clear();
   tabs.onmessage!({ data: null });
-  await settled(shown, "signInLead");
+  await withoutAccount(shown);
   const link = await mocks.connect.mock.results[0]!.value;
   expect(link.close).toHaveBeenCalledOnce();
   expect(frames[0]!.remove).toHaveBeenCalledOnce();
@@ -570,8 +603,8 @@ it("signs out without a network", async () => {
   );
   tokenAnswer = () => Promise.reject(new TypeError("offline"));
   const shown = await visit("/#computers");
-  (await listed(shown)).signOut();
-  await settled(shown, "signInLead");
+  (await listed(shown)).account!.signOut();
+  await withoutAccount(shown);
   expect(mocks.hosts.size + mocks.records.size).toBe(0);
 });
 
@@ -609,7 +642,7 @@ it("stays connected when the account cannot be asked", async () => {
   tokenAnswer = () => new Response(null, { status: 503 });
   const shown = await visit();
   await settled(shown, "pine");
-  await vi.waitFor(() => expect(tokenRequests).toHaveLength(1));
+  await vi.waitFor(() => expect(tokenRequests).toHaveLength(2));
   expect(message(shown())).toBe("pine");
   expect(mocks.records.get("account")).toMatchObject({ refreshToken: "kept" });
 });
@@ -656,4 +689,82 @@ it("opens the list, with the cloud on it, when another site asks for it", async 
       "https://rc.test",
     ),
   );
+});
+
+describe("without the cloud features", () => {
+  it("opens a paired computer without an account", async () => {
+    vi.stubEnv("VITE_PINE_CLOUD_URL", "https://cloud.test");
+    mocks.hosts.set("a", hostNamed("a"));
+    const shown = await visit();
+    await settled(shown, "pine");
+    switchComputer();
+    await withoutAccount(shown);
+    const view = shown();
+    expect(view.kind === "list" && view.devices).toEqual([
+      expect.objectContaining({ id: "a", host: expect.anything() }),
+    ]);
+    const pine = frames.at(-1)!.contentWindow;
+    listeners.get("message")!({
+      origin: "https://rc.test",
+      source: pine,
+      data: { type: "pine-computers-request" },
+    });
+    await Promise.resolve();
+    expect(mocks.registerDevice).not.toHaveBeenCalled();
+    expect(mocks.listDevices).not.toHaveBeenCalled();
+    expect(tokenRequests).toHaveLength(0);
+  });
+
+  it("pairs by code without an account", async () => {
+    mocks.readPairingUrl.mockReturnValue({
+      hostKey: "host",
+      secret: "c2VjcmV0",
+      signaling: "https://signal.test",
+    });
+    mocks.connect.mockImplementation(async (options: LinkOptions) => {
+      options.onControl({ type: "paired", roomSecret: "cm9vbQ" });
+      return { tunnel: { send: vi.fn() }, close: vi.fn() };
+    });
+    const shown = await visit("/#pair=abc");
+    await settled(shown, "pine");
+    expect(mocks.registerDevice).not.toHaveBeenCalled();
+  });
+
+  it("shows nothing of the account after signing in", async () => {
+    features = () => Response.json({ cloud: false });
+    mocks.hosts.set("a", hostNamed("a"));
+    let shown = await visit("/#account");
+    await settled(shown, "signInLead");
+    shown = await visit(comeBack(await leaveFor(shown)));
+    await withoutAccount(shown);
+    expect(mocks.listDevices).not.toHaveBeenCalled();
+    expect(mocks.hosts.has("a")).toBe(true);
+  });
+
+  it("follows the account while the page is open", async () => {
+    signedIn();
+    mocks.hosts.set("a", hostNamed("a"));
+    const shown = await visit("/#computers");
+    const list = await listed(shown);
+    expect(list.account).toBeDefined();
+    features = () => Response.json({ cloud: false });
+    list.account!.refresh();
+    await withoutAccount(shown);
+    expect(mocks.records.get("cloud")).toBe(false);
+
+    features = () => Response.json({ cloud: true });
+    const off = shown();
+    if (off.kind === "list") await off.forget(hostNamed("a"));
+    await vi.waitFor(async () =>
+      expect((await listed(shown)).account).toBeDefined(),
+    );
+  });
+
+  it("keeps the last answer while the account is away", async () => {
+    signedIn();
+    features = () => Promise.reject(new TypeError("offline"));
+    const shown = await visit("/#computers");
+    expect((await listed(shown)).account).toBeDefined();
+    expect(mocks.records.get("cloud")).toBe(true);
+  });
 });

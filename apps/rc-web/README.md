@@ -1,9 +1,8 @@
 # @pine/rc-web
 
 The page other devices open for Pine's Remote Control, served at
-`https://rc.aldine.cn`. It needs a sign-in with Aldine Account and then lists the
-computers of that account. It also pairs by QR code or link, keeps the device's key and the
-paired computers in IndexedDB, and opens one WebRTC DataChannel to the
+`https://rc.aldine.cn`. It pairs by QR code or link, keeps the device's key and
+the paired computers in IndexedDB, and opens one WebRTC DataChannel to the
 desktop. A service worker sends every request from the embedded
 `/pine/<token>/` page through that channel to the desktop's local web
 server, so the device runs the desktop's own web interface.
@@ -35,9 +34,15 @@ PINE_RC_SIGNALING=http://localhost:8788 bun run dev
 Set `VITE_ALDINE_ACCOUNT_URL` when building to sign in with a local Aldine
 Account. It has to know the client `pine-rc` with the redirect address
 `http://localhost:5180/callback`, and allow that origin (CORS) for
-`/oauth2/token`, `/oauth2/revoke` and `/api/devices`.
+`/oauth2/token`, `/oauth2/revoke`, `/api/devices` and
+`/api/features`.
 
 ## Signing in
+
+Signing in brings only the cloud features, which Aldine Account opens for one
+account at a time ([开关](../../docs/account-sync.md#开关)). So the page does not
+mention it: open `/#account`. For an account that has them, the page then lists
+its computers; for any other it stays as it is.
 
 `src/account/` signs in, remembers who did, and loads the list;
 `src/accountDevices.ts` is the only file that talks to the device directory
@@ -77,7 +82,8 @@ computers. They only link to each other, each address set when the page is
 built:
 
 - `VITE_PINE_CLOUD_URL` for `bun run build`: adds Pine in the cloud to the
-  list of computers. Unset, as on the live page, the list does not mention it.
+  list of computers, for accounts with the cloud features. Unset, as on the live
+  page, the list does not mention it.
 - `VITE_PINE_RC_URL` for `bun run build:cloud`: the way back, by default
   `https://rc.aldine.cn`. The link ends in `#computers`, which shows the list
   instead of connecting to the last computer.
