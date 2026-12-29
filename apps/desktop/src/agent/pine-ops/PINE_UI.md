@@ -2205,15 +2205,21 @@ the user opens themselves do not pulse.
     back, then encrypts everything again and uploads it. If the recovery code
     and every unlocked device are lost, nobody can open the data again,
     including Aldine. With it on, the page lists the ways to unlock (each
-    device and the recovery code). The trash button beside another device
+    device, the recovery code and any passkeys). "Add passkey" opens a page of
+    Aldine Account in the browser: choose or create a passkey there, then type
+    the code the page shows into its request on this page and choose
+    "Approve". Some browsers and password managers cannot do this; the page
+    says so. A passkey's trash button only stops that passkey from unlocking.
+    The trash button beside another device
     removes it, for one that was lost: Pine explains it, shows a new recovery
     code (the old one stops working), asks for it to be typed back, then
     encrypts everything again with a new key. Other devices stay unlocked; the
     removed one keeps what it downloaded and stays signed in. The page also
     lists requests from other devices: type the code that device shows and choose
-    "Approve", or "Refuse". On a locked device the page takes the recovery code
-    or "Ask another device", which shows a code to type on an unlocked device
-    within 15 minutes. In a browser or through Remote Control, private mode and
+    "Approve", or "Refuse". On a locked device the page takes the recovery code,
+    "Ask another device", which shows a code to type on an unlocked device
+    within 15 minutes, or, once a passkey was added, "Unlock with a passkey",
+    which opens a page in the browser that asks for that code and the passkey. In a browser or through Remote Control, private mode and
     unlocking are not available.
     "Sync stopped and needs you" replaces the whole page on a device that used
     private mode when the sync service says the account has no key, or offers

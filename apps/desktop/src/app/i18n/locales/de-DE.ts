@@ -919,6 +919,13 @@ export default {
       waitingTitle: "Gib diesen Code auf einem anderen Gerät ein",
       waitingDescription:
         "Öffne auf einem entsperrten Gerät Einstellungen › Synchronisierung; dort erscheint die Anfrage. Sie gilt 15 Minuten.",
+      passkeyAdd: "Passkey hinzufügen",
+      passkeyAddDescription:
+        "Auch ein Passkey kann ein neues Gerät entsperren. Pine öffnet eine Seite im Browser; gib den Code von dort hier bei der Anfrage ein.",
+      passkeyUnlock: "Mit Passkey entsperren",
+      passkeyWaitingTitle: "Gib diesen Code im Browser ein",
+      passkeyWaitingDescription:
+        "Die geöffnete Seite fragt nach diesem Code und deinem Passkey. Du kannst ihn auch auf einem entsperrten Gerät unter Einstellungen › Synchronisierung eingeben. Er gilt 15 Minuten.",
       refused: "Das andere Gerät hat die Anfrage abgelehnt.",
       requestTitle: "„{name}“ möchte entsperrt werden",
       requestDescription:

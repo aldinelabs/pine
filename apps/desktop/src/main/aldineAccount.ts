@@ -340,6 +340,13 @@ export class AldineAccount {
     );
   }
 
+  /** Where a passkey is added to private mode, or answers `request`. */
+  async openSyncPasskeyPage(request?: string): Promise<void> {
+    const url = new URL("/sync/passkey", this.options.config.issuer);
+    if (request) url.searchParams.set("request", request);
+    await this.options.openExternal(url.href);
+  }
+
   checkout(plan: string): Promise<AldineAccountResult> {
     return this.open(() => this.octavo.checkoutUrl(plan));
   }

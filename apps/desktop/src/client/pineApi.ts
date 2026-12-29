@@ -56,6 +56,7 @@ import {
   UNLOCK_SYNC_CHANNEL,
   REQUEST_SYNC_UNLOCK_CHANNEL,
   ANSWER_SYNC_UNLOCK_CHANNEL,
+  OPEN_SYNC_PASSKEY_CHANNEL,
   REMOVE_SYNC_LOCK_CHANNEL,
   ACCOUNT_SYNC_CHANGED_CHANNEL,
   SYNCED_SETTINGS_APPLIED_CHANNEL,
@@ -854,6 +855,8 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
       requestUnlock: () => transport.invoke(REQUEST_SYNC_UNLOCK_CHANNEL),
       answerUnlock: (request) =>
         transport.invoke(ANSWER_SYNC_UNLOCK_CHANNEL, request),
+      openPasskeyPage: (purpose) =>
+        transport.invoke(OPEN_SYNC_PASSKEY_CHANNEL, purpose),
       removeLock: (id) => transport.invoke(REMOVE_SYNC_LOCK_CHANNEL, id),
     },
     lookupModelMetadata: (

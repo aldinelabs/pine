@@ -14,6 +14,7 @@ import {
   MAKE_SYNC_PRIVATE_CHANNEL,
   MERGE_SYNC_CONFLICT_CHANNEL,
   NEW_RECOVERY_CODE_CHANNEL,
+  OPEN_SYNC_PASSKEY_CHANNEL,
   PREVIEW_WORKSPACE_SYNC_CHANNEL,
   REFRESH_ACCOUNT_SYNC_CHANNEL,
   REMOVE_SYNC_DEVICE_CHANNEL,
@@ -75,6 +76,7 @@ const MergeRequest = z.object({
 const DeletionsRequest = z.object({ projectId: z.uuid(), allow: z.boolean() });
 const RemoveDeviceRequest = z.object({ lockId: Id, typed: Code });
 const UntrustedReason = z.enum(["missing", "exposed"]);
+const PasskeyPurpose = z.enum(["add", "unlock"]);
 const AnswerRequest = z.object({ id: Id, code: Code.nullable() });
 
 const UNAVAILABLE: AccountSyncStatus = {
@@ -198,6 +200,9 @@ export function registerAccountSyncRequests(core: PineCore): void {
   core.handle(REQUEST_SYNC_UNLOCK_CHANNEL, async () => sync().requestUnlock());
   core.handle(ANSWER_SYNC_UNLOCK_CHANNEL, async (_context, request: unknown) =>
     sync().answerUnlock(AnswerRequest.parse(request)),
+  );
+  core.handle(OPEN_SYNC_PASSKEY_CHANNEL, async (_context, purpose: unknown) =>
+    sync().openPasskeyPage(PasskeyPurpose.parse(purpose)),
   );
   core.handle(REMOVE_SYNC_LOCK_CHANNEL, async (_context, id: unknown) =>
     sync().removeLock(Id.parse(id)),

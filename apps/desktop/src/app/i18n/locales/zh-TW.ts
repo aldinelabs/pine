@@ -831,6 +831,13 @@ export default {
       waitingTitle: "在另一台裝置上輸入這個代碼",
       waitingDescription:
         "在已解鎖的裝置上打開「設定 › 同步」，那裡會出現這台裝置的請求。請求 15 分鐘內有效。",
+      passkeyAdd: "新增通行密鑰",
+      passkeyAddDescription:
+        "通行密鑰也能解鎖新裝置。Pine 會在瀏覽器裡打開一個頁面，請把頁面上的代碼輸入到這裡出現的請求中。",
+      passkeyUnlock: "用通行密鑰解鎖",
+      passkeyWaitingTitle: "在瀏覽器裡輸入這個代碼",
+      passkeyWaitingDescription:
+        "剛打開的頁面需要這個代碼和你的通行密鑰。也可以在已解鎖的裝置上，到「設定 › 同步」中輸入它。代碼 15 分鐘內有效。",
       refused: "另一台裝置拒絕了請求。",
       requestTitle: "「{name}」請求解鎖",
       requestDescription:

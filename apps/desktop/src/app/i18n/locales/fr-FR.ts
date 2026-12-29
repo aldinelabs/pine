@@ -911,6 +911,13 @@ export default {
       waitingTitle: "Saisissez ce code sur un autre appareil",
       waitingDescription:
         "Ouvrez Réglages › Synchronisation sur un appareil déverrouillé ; la demande y apparaît. Elle est valable 15 minutes.",
+      passkeyAdd: "Ajouter une clé d’accès",
+      passkeyAddDescription:
+        "Une clé d’accès peut aussi déverrouiller un nouvel appareil. Pine ouvre une page dans votre navigateur ; saisissez ici, dans sa demande, le code qu’elle affiche.",
+      passkeyUnlock: "Déverrouiller avec une clé d’accès",
+      passkeyWaitingTitle: "Saisissez ce code dans votre navigateur",
+      passkeyWaitingDescription:
+        "La page ouverte demande ce code et votre clé d’accès. Vous pouvez aussi le saisir sur un appareil déverrouillé, dans Réglages › Synchronisation. Il est valable 15 minutes.",
       refused: "L’autre appareil a refusé la demande.",
       requestTitle: "« {name} » demande à être déverrouillé",
       requestDescription:

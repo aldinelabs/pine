@@ -912,6 +912,13 @@ export default {
       waitingTitle: "Introduce este código en otro dispositivo",
       waitingDescription:
         "Abre Ajustes › Sincronización en un dispositivo desbloqueado; allí aparece la solicitud. Es válida durante 15 minutos.",
+      passkeyAdd: "Añadir llave de acceso",
+      passkeyAddDescription:
+        "Una llave de acceso también puede desbloquear un dispositivo nuevo. Pine abre una página en el navegador; introduce aquí, en su solicitud, el código que muestra.",
+      passkeyUnlock: "Desbloquear con llave de acceso",
+      passkeyWaitingTitle: "Introduce este código en el navegador",
+      passkeyWaitingDescription:
+        "La página abierta pide este código y tu llave de acceso. También puedes introducirlo en un dispositivo desbloqueado, en Ajustes › Sincronización. Es válido durante 15 minutos.",
       refused: "El otro dispositivo rechazó la solicitud.",
       requestTitle: "«{name}» pide que lo desbloquees",
       requestDescription:

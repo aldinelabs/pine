@@ -73,6 +73,62 @@ describe("sync settings", () => {
     wrapper.unmount();
   });
 
+  it("offers a passkey on a locked device only once there is one", async () => {
+    const openPasskeyPage = vi.fn().mockResolvedValue({ ok: true });
+    const passkey = {
+      id: "p",
+      kind: "passkey",
+      name: "iCloud Keychain",
+      createdAt: 1,
+      isThisDevice: false,
+    };
+    const view = { locks: [passkey], requests: [], isRefused: false };
+    const privacy = vi.fn().mockResolvedValue({ ...view, locks: [] });
+    const { wrapper, store } = mountSync(SyncSettings, {
+      status: syncStatus({ isLocked: true, keyMode: "private" }),
+      api: { openPasskeyPage, privacy },
+    });
+    await flushPromises();
+    const button = '[data-testid="sync-unlock-passkey"]';
+    expect(wrapper.find(button).exists()).toBe(false);
+    privacy.mockResolvedValue(view);
+    store.status = syncStatus({ isLocked: true, keyMode: "private" });
+    await flushPromises();
+    privacy.mockResolvedValue({
+      ...view,
+      waiting: { id: "r", code: "ABCDE-12345" },
+    });
+    await wrapper.get(button).trigger("click");
+    await flushPromises();
+    expect(openPasskeyPage).toHaveBeenCalledWith("unlock");
+    const waiting = wrapper.get('[data-testid="sync-waiting"]').text();
+    expect(waiting).toContain("Enter this code in your browser");
+    expect(waiting).toContain("ABCDE-12345");
+    // The page can be opened again while the code is good.
+    expect(wrapper.find(button).exists()).toBe(true);
+    wrapper.unmount();
+  });
+
+  it("opens the page to add a passkey on an unlocked device", async () => {
+    const openPasskeyPage = vi.fn().mockResolvedValue({ ok: true });
+    const { wrapper } = mountSync(SyncSettings, {
+      status: syncStatus({ keyMode: "private" }),
+      api: {
+        openPasskeyPage,
+        privacy: vi
+          .fn()
+          .mockResolvedValue({ locks: [], requests: [], isRefused: false }),
+      },
+    });
+    await flushPromises();
+    await wrapper.get('[data-testid="sync-add-passkey"]').trigger("click");
+    expect(openPasskeyPage).toHaveBeenCalledWith("add");
+    expect(wrapper.find('[data-testid="sync-unlock-passkey"]').exists()).toBe(
+      false,
+    );
+    wrapper.unmount();
+  });
+
   it("lets another device in with the code it shows", async () => {
     const answerUnlock = vi.fn().mockResolvedValue({ ok: true });
     const { wrapper } = mountSync(SyncSettings, {

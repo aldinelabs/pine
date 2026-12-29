@@ -60,6 +60,7 @@ export async function createPineSync(
       };
     },
     watchFolders,
+    openPasskeyPage: (request) => account.openSyncPasskeyPage(request),
     projects: {
       list: () => repository.list(),
       get: (id) => repository.get(id),

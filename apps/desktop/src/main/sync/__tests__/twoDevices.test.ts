@@ -10,6 +10,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import {
   accountKeyId,
+  AccountKeys,
+  type AccountKeyStore,
   generateAccountKey,
   SyncError,
   type SyncService,
@@ -43,6 +45,8 @@ async function device(name: string) {
   const repository = new ProjectRepository(path.join(directory, "projects"));
   const source = new FakeSource();
   const own = { id: name, name };
+  /** The requests that the passkey page was opened with. */
+  const pages: (string | undefined)[] = [];
   const make = async () => {
     const sync = new AccountSync({
       parts: joinSyncParts(connect(), {
@@ -57,6 +61,10 @@ async function device(name: string) {
       source,
       watchSettings: () => () => undefined,
       watchFolders: () => () => undefined,
+      openPasskeyPage: (request) => {
+        pages.push(request);
+        return Promise.resolve();
+      },
       projects: {
         list: () => repository.list(),
         get: (id) => repository.get(id),
@@ -72,7 +80,7 @@ async function device(name: string) {
     await sync.start();
     return sync;
   };
-  return { directory, make, repository, source, sync: await make() };
+  return { directory, make, pages, repository, source, sync: await make() };
 }
 
 type Device = Awaited<ReturnType<typeof device>>;
@@ -246,6 +254,84 @@ const keyIds = async () => {
     ),
   };
 };
+
+/** What the page of Aldine Account does, with a key store that only it has. */
+function passkeyPage() {
+  let stored: Parameters<AccountKeyStore["write"]>[0] | undefined;
+  return new AccountKeys({
+    service: server.connect(),
+    deviceName: "Add a passkey (Chrome)",
+    store: {
+      read: () => Promise.resolve(stored),
+      write: (keys) => {
+        stored = keys;
+        return Promise.resolve();
+      },
+    },
+  });
+}
+
+describe("a passkey", () => {
+  const passkey = {
+    credentialId: "AAECAw",
+    secret: new Uint8Array(32).fill(7),
+  };
+
+  it("is added on the page and then unlocks another device", async () => {
+    const { mac } = await privateMac();
+    expect(await mac.sync.openPasskeyPage("add")).toEqual({ ok: true });
+    expect(mac.pages).toEqual([undefined]);
+    const adding = passkeyPage();
+    const { id, code } = await adding.requestUnlock();
+    expect((await mac.sync.privacy()).requests).toMatchObject([
+      { id, name: "Add a passkey (Chrome)" },
+    ]);
+    expect(await mac.sync.answerUnlock({ id, code })).toEqual({ ok: true });
+    expect(await adding.unlockAnswer(id)).toMatchObject({ kind: "open" });
+    await adding.addPasskey({ ...passkey, name: "iCloud Keychain" });
+    await expect
+      .poll(async () => (await mac.sync.privacy()).locks, PATIENCE)
+      .toContainEqual(
+        expect.objectContaining({ kind: "passkey", name: "iCloud Keychain" }),
+      );
+
+    const pc = await device("pc");
+    await pc.sync.refresh();
+    // A locked device knows that there is one to offer.
+    expect((await pc.sync.privacy()).locks.map(({ kind }) => kind)).toContain(
+      "passkey",
+    );
+    expect(await pc.sync.openPasskeyPage("unlock")).toEqual({ ok: true });
+    const { waiting } = await pc.sync.privacy();
+    expect(pc.pages).toEqual([waiting?.id]);
+    // Opening it again is still about the code that is shown.
+    await pc.sync.openPasskeyPage("unlock");
+    expect(pc.pages).toEqual([waiting?.id, waiting?.id]);
+
+    const using = passkeyPage();
+    await using.unlockWithPasskey(passkey);
+    const asked = (await server.connect().unlockRequests()).find(
+      (request) => request.id === waiting?.id,
+    );
+    if (!asked) throw new Error("Nobody asked.");
+    await using.allowUnlock(asked, waiting?.code ?? "");
+    await expect.poll(() => pc.sync.status().isLocked, PATIENCE).toBe(false);
+  }, 30_000);
+
+  it("opens no page without private mode, or to add one while locked", async () => {
+    const open = await device("open");
+    await open.sync.setSettings({ enabled: true });
+    expect(await open.sync.openPasskeyPage("add")).toMatchObject({ ok: false });
+    await open.sync.makePrivate(await open.sync.newRecoveryCode());
+    const locked = await device("locked");
+    await locked.sync.refresh();
+    expect(await locked.sync.openPasskeyPage("add")).toEqual({
+      ok: false,
+      problem: "locked",
+    });
+    expect([...open.pages, ...locked.pages]).toEqual([]);
+  }, 20_000);
+});
 
 describe("a key that this device does not trust", () => {
   /** The service puts a key in place that it made itself. */

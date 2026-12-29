@@ -47,6 +47,7 @@ async function device(name: string, holds: string[] = []) {
         return () => undefined;
       },
       watchFolders: () => () => undefined,
+      openPasskeyPage: () => Promise.resolve(),
       projects: {
         list: () => repository.list(),
         get: (id) => repository.get(id),
