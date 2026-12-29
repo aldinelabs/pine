@@ -1,20 +1,27 @@
 import { onBeforeUnmount, onMounted, type ShallowRef } from "vue";
 import { DURATION_MS, EASE_OUT_EXPO } from "@/lib/motion";
 
+/** The size a box had when it went, for the one that takes its place. */
+export interface CarriedSize {
+  value?: number;
+}
+
 /**
  * Glides `box` to the height of `content` whenever the content resizes, so
  * rows added to or removed from a card grow or shrink it rather than
  * snapping. A resize mid-glide carries on from the height on screen. With
  * `axis: "width"` it glides the width instead, for content that keeps to
- * one line.
+ * one line. A box that takes another's place starts from the size `carried`
+ * holds, and leaves its own there.
  */
 export function useHeightGlide(
   box: Readonly<ShallowRef<HTMLElement | null>>,
   content: Readonly<ShallowRef<HTMLElement | null>>,
   axis: "height" | "width" = "height",
+  carried?: CarriedSize,
 ): void {
   let observer: ResizeObserver | null = null;
-  let last: number | null = null;
+  let last: number | null = carried?.value ?? null;
   /** Only its own glide; the element may run other animations too. */
   let gliding: Animation | null = null;
 
@@ -57,6 +64,7 @@ export function useHeightGlide(
   });
 
   onBeforeUnmount(() => {
+    if (carried && last !== null) carried.value = last;
     observer?.disconnect();
     observer = null;
   });

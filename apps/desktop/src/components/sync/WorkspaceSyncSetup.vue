@@ -15,6 +15,7 @@ import type {
 } from "@/shared/accountSync";
 import { useAccountSyncStore } from "@/stores/accountSync";
 import SkippedFiles from "./SkippedFiles.vue";
+import SyncDialogBody from "./SyncDialogBody.vue";
 
 /** The summary before a project's first upload. Nothing is sent before it. */
 const props = defineProps<{ projectId: string }>();
@@ -69,11 +70,7 @@ function begin(): void {
 </script>
 
 <template>
-  <!-- As high while the files are counted as with the result. -->
-  <div
-    class="flex h-96 min-h-0 flex-col gap-5"
-    :aria-busy="preview.isBusy.value"
-  >
+  <SyncDialogBody :aria-busy="preview.isBusy.value">
     <template v-if="summary">
       <dl class="grid shrink-0 grid-cols-2 gap-3" data-testid="sync-summary">
         <div class="flex flex-col gap-0.5 rounded-2xl bg-muted/50 px-4 py-3">
@@ -130,8 +127,7 @@ function begin(): void {
       <div class="grid shrink-0 grid-cols-2 gap-3">
         <Skeleton v-for="card in 2" :key="card" class="h-16 rounded-2xl" />
       </div>
-      <Skeleton class="h-10 w-2/3 shrink-0" />
-      <Skeleton class="min-h-0 flex-1" />
+      <Skeleton class="h-5 w-1/3 shrink-0" />
     </template>
     <Button
       v-else
@@ -143,7 +139,7 @@ function begin(): void {
     >
       {{ t("sync.project.tryAgain") }}
     </Button>
-  </div>
+  </SyncDialogBody>
   <DialogFooter>
     <Button type="button" variant="outline" @click="emit('cancel')">
       {{ t("common.cancel") }}

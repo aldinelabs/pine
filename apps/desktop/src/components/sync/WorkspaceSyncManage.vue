@@ -23,6 +23,7 @@ import type { ProjectSyncFiles } from "@/shared/accountSyncApi";
 import { useAccountSyncStore } from "@/stores/accountSync";
 import SkippedFiles from "./SkippedFiles.vue";
 import SyncConflicts from "./SyncConflicts.vue";
+import SyncDialogBody from "./SyncDialogBody.vue";
 import SyncProblem from "./SyncProblem.vue";
 import SyncProgress from "./SyncProgress.vue";
 
@@ -75,7 +76,7 @@ async function stop(deleteCloud: boolean): Promise<void> {
 </script>
 
 <template>
-  <div class="flex h-96 min-h-0 flex-col gap-5">
+  <SyncDialogBody>
     <SyncProblem
       v-if="status.phase === 'error'"
       class="shrink-0"
@@ -158,8 +159,9 @@ async function stop(deleteCloud: boolean): Promise<void> {
         </section>
       </div>
     </DialogScrollArea>
-    <Skeleton v-else class="min-h-0 flex-1" />
-  </div>
+    <!-- One line, which is all there is to say most of the time. -->
+    <Skeleton v-else class="h-5 w-1/3 shrink-0" />
+  </SyncDialogBody>
   <DialogFooter>
     <Button
       type="button"

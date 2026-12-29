@@ -1,7 +1,7 @@
 import { mount } from "@vue/test-utils";
 import { defineComponent, h, useTemplateRef } from "vue";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { useHeightGlide } from "../useHeightGlide";
+import { useHeightGlide, type CarriedSize } from "../useHeightGlide";
 
 let notify: () => void = () => {};
 let contentHeight = 48;
@@ -27,12 +27,17 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function mountGlide() {
+function mountGlide(carried?: CarriedSize) {
   const animate = vi.fn(() => new EventTarget() as Animation);
   const wrapper = mount(
     defineComponent({
       setup() {
-        useHeightGlide(useTemplateRef("box"), useTemplateRef("content"));
+        useHeightGlide(
+          useTemplateRef("box"),
+          useTemplateRef("content"),
+          "height",
+          carried,
+        );
         return () =>
           h("div", { ref: "box" }, [h("div", { ref: "content" }, "rows")]);
       },
@@ -91,5 +96,21 @@ it("ignores resizes that keep the height", () => {
   notify();
 
   expect(animate).not.toHaveBeenCalled();
+  wrapper.unmount();
+});
+
+it("goes on from the height of the box whose place it takes", () => {
+  const carried: CarriedSize = {};
+  contentHeight = 200;
+  const first = mountGlide(carried);
+  notify();
+  first.wrapper.unmount();
+  contentHeight = 40;
+  const { wrapper, animate } = mountGlide(carried);
+  notify();
+  expect(animate).toHaveBeenCalledWith(
+    [{ height: "200px" }, { height: "40px" }],
+    { duration: 500, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
+  );
   wrapper.unmount();
 });
