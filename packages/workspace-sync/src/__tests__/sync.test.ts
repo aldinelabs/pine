@@ -425,6 +425,33 @@ describe("protection against losing files", () => {
     expect(service.files.size).toBeGreaterThanOrEqual(3);
   });
 
+  it("brings back what an archive left out", async () => {
+    const { a, b } = await makePair({ x: "1", y: "2", z: "3" });
+    await b.remove("y");
+    await b.write("z", "edited");
+    await b.reopen({ mayLack: "missing" });
+    await settle(b, a);
+    expect(await a.tree()).toEqual({ x: "1", y: "2", z: "edited" });
+    expect(await b.tree()).toEqual(await a.tree());
+    // From then on a missing file is a deleted one again.
+    await b.remove("y");
+    await settle(b, a);
+    expect(await a.tree()).toEqual({ x: "1", z: "edited" });
+  });
+
+  it("does not take older content from an archive for a change", async () => {
+    const { a, b } = await makePair({ x: "old", y: "2" });
+    await a.write("x", "new");
+    await settle(a, b);
+    await b.write("x", "old");
+    await b.remove("y");
+    await b.reopen({ mayLack: "older" });
+    await settle(b, a);
+    const tree = await a.tree();
+    expect(Object.values(tree).sort()).toEqual(["2", "new", "old"]);
+    expect(await b.tree()).toEqual(tree);
+  });
+
   it("does not replace a file that changed at the last moment", async () => {
     const { a, b } = await makePair({ x: "1" });
     await a.write("x", "2");

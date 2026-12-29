@@ -241,6 +241,12 @@ class Engine implements WorkspaceSyncEngine {
         this.store.head = 0;
         this.store.setValue("origin", origin);
       });
+    const { mayLack } = options;
+    if (mayLack)
+      this.store.transaction(() => {
+        this.store.doubtFiles(mayLack === "older");
+        if (mayLack === "older") this.store.clearScanned();
+      });
     const lastSyncedAt = Number(this.store.value("lastSyncedAt"));
     this.current = {
       phase: "idle",

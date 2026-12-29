@@ -229,6 +229,10 @@ describe("requests", () => {
     const at = (url: string) => () => setup([], { url });
     expect(at("http://sync.example")).toThrow();
     expect(at("http://localhost:8787")).not.toThrow();
+    // Names that only the machine's own supervisor answers.
+    expect(() =>
+      setup([], { url: "http://sync.internal", isInternal: true }),
+    ).not.toThrow();
   });
 });
 

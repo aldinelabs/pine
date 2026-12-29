@@ -79,6 +79,12 @@ export interface WorkspaceSyncOptions {
   service: SyncService;
   cipher: AccountCipher;
   onStatus(status: WorkspaceSyncStatus): void;
+  /**
+   * The folders were put back from an archive that may lack what the record
+   * of the last sync knows. `missing`: files can be missing that nobody
+   * deleted. `older`: their content can be from before the last sync too.
+   */
+  mayLack?: "missing" | "older";
   now?: () => number;
 }
 
