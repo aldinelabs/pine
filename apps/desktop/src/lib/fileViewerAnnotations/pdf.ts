@@ -2,6 +2,7 @@ import type { FileViewerInstance } from "@file-viewer/core";
 import type { FileViewerAnnotationAdapter } from ".";
 import type {
   AnnotationRevealRequest,
+  AnnotationSize,
   AnnotationSurface,
   AnnotationTarget,
 } from "@/components/project/file-preview/previewRenderer";
@@ -69,7 +70,7 @@ function surfaces(root: HTMLElement): AnnotationSurface[] {
 function pointSize(
   page: HTMLElement,
   box: HTMLElement,
-): { width: number; height: number } | undefined {
+): AnnotationSize | undefined {
   const view = page.ownerDocument.defaultView;
   const scale = Number.parseFloat(
     view?.getComputedStyle(page).getPropertyValue("--scale-factor") ?? "",
@@ -79,6 +80,7 @@ function pointSize(
   return {
     width: Math.round(box.offsetWidth / scale),
     height: Math.round(box.offsetHeight / scale),
+    unit: "pt",
   };
 }
 

@@ -40,7 +40,10 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Textarea } from "@/components/ui/textarea";
 import { annotationLocation } from "@/lib/annotationLocation";
 import { cn } from "@/lib/utils";
-import type { PreviewAnnotation } from "@/stores/previewAnnotations";
+import {
+  areaFileChanged,
+  type PreviewAnnotation,
+} from "@/stores/previewAnnotations";
 import type { PreviewDisplayMode } from "./file-preview/previewRenderer";
 
 /**
@@ -57,6 +60,8 @@ const props = defineProps<{
   hasViews: boolean;
   sessionTabs: readonly { id: string; label: string }[];
   sending: boolean;
+  /** The file's version (`modifiedAt`) now, once it is known. */
+  version?: string;
 }>();
 const emit = defineEmits<{
   select: [id: string];
@@ -81,6 +86,7 @@ function hasMeta(annotation: PreviewAnnotation): boolean {
   return (
     Boolean(location(annotation)) ||
     annotation.orphaned ||
+    areaFileChanged(annotation, props.version) ||
     (props.hasViews && annotation.mode !== props.mode)
   );
 }
@@ -195,6 +201,12 @@ watch(
               class="h-4 px-1.5 font-normal"
               >{{ t("project.preview.annotations.orphaned") }}</Badge
             >
+            <Badge
+              v-if="areaFileChanged(annotation, version)"
+              variant="destructive"
+              class="h-4 px-1.5 font-normal"
+              >{{ t("project.preview.annotations.fileChanged") }}</Badge
+            >
           </div>
           <!-- A time comment's passage is its span, already shown above. -->
           <blockquote
@@ -209,7 +221,7 @@ watch(
               )
             "
           >
-            {{ annotation.text }}
+            {{ annotation.capture?.text ?? annotation.text }}
           </blockquote>
           <template v-if="editingId === annotation.id">
             <Textarea

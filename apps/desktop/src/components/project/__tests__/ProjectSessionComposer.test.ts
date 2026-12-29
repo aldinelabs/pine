@@ -29,6 +29,8 @@ import type { PinePendingApproval } from "@/stores/session";
 import AutomationApprovalCard from "@/components/automations/AutomationApprovalCard.vue";
 import ComposerKeycap from "../ComposerKeycap.vue";
 import ProjectApprovalCard from "../ProjectApprovalCard.vue";
+import ProjectQuoteList from "../ProjectQuoteList.vue";
+import ProjectAttachmentList from "../ProjectAttachmentList.vue";
 import ProjectSessionComposer from "../ProjectSessionComposer.vue";
 import { MODIFIER_HOLD_DELAY_MS } from "@/composables/useModifierHold";
 
@@ -1912,6 +1914,47 @@ describe("ProjectSessionComposer", () => {
         .attributes("data-expanded"),
     ).toBe("true");
     wrapper.unmount();
+  });
+
+  it("keeps area comments and the images made for them together", async () => {
+    const wrapper = mountComposer();
+    const image = (name: string) => ({
+      extension: "png",
+      kind: "file" as const,
+      modifiedAt: "",
+      name,
+      path: `/pine/${name}`,
+      size: 1,
+    });
+    const quote = (comment: string, area: string) => ({
+      text: comment,
+      comment,
+      images: { area: `/pine/${area}`, page: "/pine/page.png" },
+    });
+    await wrapper.setProps({
+      attachments: [image("page.png"), image("a.png"), image("b.png")],
+      quotes: [quote("First", "a.png"), quote("Second", "b.png")],
+    });
+    // The page's image still shows the other comment.
+    wrapper.findComponent(ProjectQuoteList).vm.$emit("remove", 0);
+    expect(wrapper.emitted("update:attachments")!.at(-1)![0]).toEqual([
+      image("page.png"),
+      image("b.png"),
+    ]);
+    expect(wrapper.emitted("update:quotes")!.at(-1)![0]).toEqual([
+      quote("Second", "b.png"),
+    ]);
+
+    await wrapper.setProps({
+      attachments: [image("page.png"), image("b.png")],
+      quotes: [quote("Second", "b.png")],
+    });
+    wrapper
+      .findComponent(ProjectAttachmentList)
+      .vm.$emit("remove", "/pine/page.png");
+    expect(wrapper.emitted("update:quotes")!.at(-1)![0]).toEqual([
+      { text: "Second", comment: "Second", images: { area: "/pine/b.png" } },
+    ]);
   });
 
   it("gives the rewriter the conversation, attachments and quotes as context", async () => {

@@ -96,7 +96,13 @@ function annotationTargets(): readonly AnnotationTarget[] {
     return pageTarget(
       frame,
       index + 1,
-      item ? { width: item.width, height: item.height } : undefined,
+      item
+        ? {
+            width: Math.round(item.width),
+            height: Math.round(item.height),
+            unit: "pt",
+          }
+        : undefined,
     );
   });
 }

@@ -139,6 +139,16 @@ vi.mock("@file-viewer/preset-all", () => ({
   allRenderers: { id: "file-viewer-preset-all" },
   setDefaultFullAssetBaseUrl: vi.fn(),
 }));
+const pictures = vi.hoisted(() => ({
+  capture: vi.fn(),
+  render: vi.fn(),
+}));
+vi.mock("@/lib/areaCapture/picture", async (original) => ({
+  ...(await original<typeof import("@/lib/areaCapture/picture")>()),
+  // happy-dom draws nothing; the pixels are checked in a browser.
+  capturePicture: pictures.capture,
+  renderAreaImages: pictures.render,
+}));
 const info = { size: 2048, modifiedAt: "2026-09-04T12:00:00Z" };
 const fileRequest = {
   projectId: "p1",
@@ -197,6 +207,7 @@ function render(
   return wrapper;
 }
 afterEach(() => {
+  vi.restoreAllMocks();
   wrappers.splice(0).forEach((wrapper) => wrapper.unmount());
   cards.splice(0).forEach((card) => card.remove());
   Object.assign(fileViewer.state, {
@@ -1095,6 +1106,196 @@ describe("ProjectFilePreview", () => {
     expect(store.attachmentsFor(draft.id)).toEqual([]);
     expect(annotations.annotationsFor(key)).toEqual([]);
     expect(sidebarOpen(wrapper)).toBe(true);
+  });
+
+  describe("commenting on areas", () => {
+    /** One PDF page, 500 × 1000 px on screen, with two lines of text. */
+    const PAGE =
+      '<div class="pdfViewer"><div class="page" data-page-number="3" style="--scale-factor: 2">' +
+      '<div class="canvasWrapper"></div>' +
+      '<div class="textLayer"><span data-y="110">Total 12</span><span data-y="810">Footer</span></div>' +
+      "</div></div>";
+
+    async function openPage(modifiedAt = info.modifiedAt) {
+      vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(
+        new DOMRect(0, 0, 500, 1_000),
+      );
+      vi.spyOn(Range.prototype, "getBoundingClientRect").mockImplementation(
+        function (this: Range) {
+          const y = Number(this.startContainer.parentElement?.dataset.y);
+          return new DOMRect(60, y, 80, 10);
+        },
+      );
+      pictures.capture.mockResolvedValue({
+        blob: new Blob(["page"]),
+        width: 1_000,
+        height: 2_000,
+      });
+      pictures.render.mockImplementation((_picture, images: unknown[]) =>
+        Promise.resolve(images.map(() => new Blob(["png"]))),
+      );
+      const wrapper = render(documentPreview());
+      await wrapper.setProps({ file: { ...file, relativePath: "report.pdf" } });
+      const viewer = await mountedViewer(wrapper);
+      viewer.container.innerHTML = PAGE;
+      const box = viewer.container.querySelector(".canvasWrapper")!;
+      Object.defineProperties(box, {
+        offsetWidth: { value: 500 },
+        offsetHeight: { value: 1_000 },
+      });
+      let saved = 0;
+      window.pine.savePastedAttachment = vi.fn(({ name }) => {
+        saved += 1;
+        return Promise.resolve({
+          attachment: {
+            name: name!,
+            path: `/pine/${saved}.png`,
+            extension: "png",
+            kind: "file" as const,
+            size: 3,
+            modifiedAt: "",
+          },
+        });
+      });
+      window.pine.inspectProjectAttachments = vi.fn().mockResolvedValue({
+        attachments: [
+          {
+            name: "report.pdf",
+            path: "/project/report.pdf",
+            extension: "pdf",
+            size: 1,
+            modifiedAt,
+          },
+        ],
+      });
+      const store = useContentTabsStore();
+      const project = {
+        id: "p1",
+        name: "Project",
+        schemaVersion: 1 as const,
+        createdAt: "",
+        updatedAt: "",
+        defaultFolderId: "f1",
+        folders: [],
+      };
+      showProject(project);
+      await flushPromises();
+      await showFileCards();
+      return { wrapper, store, box };
+    }
+
+    async function drawArea(
+      wrapper: VueWrapper,
+      [left, top, right, bottom]: [number, number, number, number],
+      comment: string,
+    ) {
+      await wrapper.get('[data-action="comment-on-area"]').trigger("click");
+      const layer = wrapper.get('[data-slot="preview-annotation-drawing"]');
+      (layer.element as HTMLElement).setPointerCapture = vi.fn();
+      const at = (clientX: number, clientY: number) => ({
+        button: 0,
+        pointerId: 1,
+        clientX,
+        clientY,
+      });
+      await layer.trigger("pointerdown", at(left, top));
+      await layer.trigger("pointermove", at(right, bottom));
+      await layer.trigger("pointerup", at(right, bottom));
+      await flushPromises();
+      const box = new DOMWrapper(
+        document.querySelector(
+          '[data-slot="preview-annotation-menu"] textarea',
+        ),
+      );
+      await box.setValue(comment);
+      await box.trigger("keydown", { key: "Enter" });
+      await flushPromises();
+    }
+
+    async function send(wrapper: VueWrapper) {
+      wrapper
+        .findComponent(ProjectPreviewAnnotationPanel)
+        .vm.$emit("send", "session-1");
+      await flushPromises();
+      await vi.waitFor(() =>
+        expect(
+          useContentTabsStore().quotesFor("session-1").length,
+        ).toBeGreaterThan(0),
+      );
+    }
+
+    it("sends a drawn box with its text, its place on the page and two images", async () => {
+      const { wrapper, store, box } = await openPage();
+      await drawArea(wrapper, [50, 100, 150, 150], "Wrong total");
+      expect(pictures.capture).toHaveBeenLastCalledWith(box);
+      await send(wrapper);
+      expect(store.quotesFor("session-1")).toEqual([
+        {
+          text: "Area at 10% from the left, 10% from the top, 20% wide, 5% high (whole: 250 × 500 pt)",
+          file: "/project/report.pdf",
+          comment: "Wrong total",
+          location: "Page 3 · Area",
+          textInArea: "Total 12",
+          images: { area: "/pine/2.png", page: "/pine/1.png" },
+        },
+      ]);
+      expect(
+        store.attachmentsFor("session-1").map(({ name, path }) => [name, path]),
+      ).toEqual([
+        ["report.pdf · Page 3.png", "/pine/1.png"],
+        ["report.pdf · Page 3 · Area.png", "/pine/2.png"],
+      ]);
+    });
+
+    it("numbers several boxes on one page and shares images between them", async () => {
+      const { wrapper, store } = await openPage();
+      await drawArea(wrapper, [50, 100, 150, 150], "First");
+      await drawArea(wrapper, [60, 140, 160, 190], "Second");
+      await drawArea(wrapper, [50, 800, 150, 850], "Third");
+      await send(wrapper);
+      expect(store.quotesFor("session-1").map(({ images }) => images)).toEqual([
+        { area: "/pine/2.png", page: "/pine/1.png", boxNumber: 1 },
+        { area: "/pine/2.png", page: "/pine/1.png", boxNumber: 2 },
+        { area: "/pine/3.png", page: "/pine/1.png", boxNumber: 3 },
+      ]);
+      expect(store.attachmentsFor("session-1")).toHaveLength(3);
+    });
+
+    it("says so when the file changed after the box was drawn", async () => {
+      const { wrapper, store } = await openPage("2026-09-05T00:00:00Z");
+      await drawArea(wrapper, [50, 100, 150, 150], "Wrong total");
+      await send(wrapper);
+      expect(store.quotesFor("session-1")[0].fileChanged).toMatch(
+        /Go by the images/,
+      );
+    });
+
+    it("sends the comment without images when the page cannot be captured", async () => {
+      const { wrapper, store } = await openPage();
+      pictures.capture.mockResolvedValue(undefined);
+      await drawArea(wrapper, [50, 100, 150, 150], "Wrong total");
+      await send(wrapper);
+      const [quote] = store.quotesFor("session-1");
+      expect(quote).toMatchObject({ textInArea: "Total 12" });
+      expect(quote.images).toBeUndefined();
+      expect(store.attachmentsFor("session-1")).toEqual([]);
+    });
+
+    it("keeps the comments when an image cannot be saved", async () => {
+      const { wrapper, store } = await openPage();
+      await drawArea(wrapper, [50, 100, 150, 150], "Wrong total");
+      window.pine.savePastedAttachment = vi
+        .fn()
+        .mockRejectedValue(new Error("disk full"));
+      wrapper
+        .findComponent(ProjectPreviewAnnotationPanel)
+        .vm.$emit("send", "session-1");
+      await flushPromises();
+      expect(store.quotesFor("session-1")).toEqual([]);
+      expect(
+        inCards('[data-slot="preview-annotation-panel"]').text(),
+      ).toContain("Wrong total");
+    });
   });
 
   it("ignores stale reads when switching files", async () => {

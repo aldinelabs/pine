@@ -94,28 +94,29 @@ export function annotationLocation(
 }
 
 /**
- * An area in words, for the model: in the content's pixels when its size is
- * known, else in percent of the box it was drawn on.
+ * An area in words, for the model: always in percent of the page, slide or
+ * image it is on, with that one's own size when it is known.
  */
 export function regionText(
   region: Extract<AnnotationShape, { kind: "region" }>,
   size: AnnotationTarget["size"],
   t: Translate,
 ): string {
-  if (size?.width && size.height)
-    return t("project.preview.annotations.regionPixels", {
-      x: Math.round(region.x * size.width),
-      y: Math.round(region.y * size.height),
-      width: Math.max(1, Math.round(region.width * size.width)),
-      height: Math.max(1, Math.round(region.height * size.height)),
-    });
-  const percent = (value: number) => Math.round(value * 100);
-  return t("project.preview.annotations.regionPercent", {
+  const percent = (value: number) => Math.round(value * 1_000) / 10;
+  const area = t("project.preview.annotations.regionPercent", {
     x: percent(region.x),
     y: percent(region.y),
-    width: Math.max(1, percent(region.width)),
-    height: Math.max(1, percent(region.height)),
+    width: Math.max(0.1, percent(region.width)),
+    height: Math.max(0.1, percent(region.height)),
   });
+  return size?.width && size.height
+    ? t("project.preview.annotations.regionOfSize", {
+        area,
+        width: Math.round(size.width),
+        height: Math.round(size.height),
+        unit: size.unit ?? "px",
+      })
+    : area;
 }
 
 /** Whether two places are the same page, slide, chapter or sheet. */

@@ -1,13 +1,37 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { handleError } from "@/app/errors/errorHandler";
+import { isWebClient } from "@/lib/clientRuntime";
 import type { ProjectFilePreviewRequest } from "@/shared/projectFiles";
-import type { AttachmentSelection } from "@/shared/attachments";
+import type { AttachmentSelection, PineAttachment } from "@/shared/attachments";
 import type { PineQuote } from "@/shared/quotes";
 import type { PineSessionSummary } from "@/shared/sessions";
 import { useContentTabsStore } from "@/stores/contentTabs";
 import { useProjectStore } from "@/stores/project";
 import { useContentTabNavigation } from "./useContentTabNavigation";
+
+/** Keeps an image Pine made where the project's attachments are. */
+async function saveImage(
+  projectId: string,
+  image: Blob,
+  name: string,
+): Promise<PineAttachment> {
+  if (isWebClient() && window.pine.uploadAttachments) {
+    const { attachments } = await window.pine.uploadAttachments(
+      [new File([image], name, { type: "image/png" })],
+      projectId,
+    );
+    if (!attachments[0]) throw new Error("The image was not uploaded.");
+    return attachments[0];
+  }
+  const { attachment } = await window.pine.savePastedAttachment({
+    bytes: new Uint8Array(await image.arrayBuffer()),
+    mimeType: "image/png",
+    name,
+    projectId,
+  });
+  return attachment;
+}
 
 export function useFileToSession() {
   const { t } = useI18n();
@@ -77,14 +101,18 @@ export function useFileToSession() {
 
   /**
    * Puts comments on a file into a session's composer and shows that
-   * session. Each comment names its file, so the file is not attached too. The quotes are built from the file's
-   * absolute path, which only the main process knows. False when nothing
-   * could be delivered, so the caller keeps its comments.
+   * session. Each comment names its file, so the file is not attached too;
+   * images made for the comments are. The quotes are built from the file as
+   * it is on disk now, whose absolute path only the main process knows.
+   * False when nothing could be delivered, so the caller keeps its comments.
    */
   async function sendQuotes(
     file: ProjectFilePreviewRequest,
     target: string | null,
-    quotesFor: (path: string) => PineQuote[],
+    quotesFor: (
+      file: PineAttachment,
+      saveImage: (image: Blob, name: string) => Promise<PineAttachment>,
+    ) => Promise<{ quotes: PineQuote[]; attachments: PineAttachment[] }>,
   ): Promise<boolean> {
     if (!project.isOpen(file.projectId)) return false;
     pending.value += 1;
@@ -98,10 +126,14 @@ export function useFileToSession() {
       ]);
       const attachment = result.attachments[0];
       if (!attachment || !project.isOpen(file.projectId)) return false;
-      const quotes = quotesFor(attachment.path);
+      const { quotes, attachments } = await quotesFor(
+        attachment,
+        (image, name) => saveImage(file.projectId, image, name),
+      );
+      if (!quotes.length || !project.isOpen(file.projectId)) return false;
       const tab = targetTab(file.projectId, target);
-      if (!quotes.length || !tab || !tabs.addQuotes(tab.id, quotes))
-        return false;
+      if (!tab || !tabs.addQuotes(tab.id, quotes)) return false;
+      if (attachments.length) tabs.addAttachments(tab.id, attachments);
       navigation.activate(tab.id);
       return true;
     } catch (error) {

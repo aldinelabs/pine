@@ -1,4 +1,5 @@
 import type { Component, InjectionKey, Ref, ShallowRef } from "vue";
+import type { AreaPicture } from "@/lib/areaCapture/picture";
 import type { PreviewAnnotation } from "@/stores/previewAnnotations";
 import type { AttachmentSelection } from "@/shared/attachments";
 import type {
@@ -181,6 +182,13 @@ export interface AnnotationLines {
   endLine: number;
 }
 
+/** A page's or image's own size; pixels unless it is measured in points. */
+export interface AnnotationSize {
+  width: number;
+  height: number;
+  unit?: "pt";
+}
+
 /**
  * An element the user can draw a box on to comment on that area: an image,
  * a page or a slide. Areas are kept as fractions of its box, so they follow
@@ -192,8 +200,8 @@ export interface AnnotationTarget {
   /** As for surfaces: which page or slide, stable across renders. */
   segment?: string;
   place?: AnnotationPlace;
-  /** The content's own size in pixels, to describe the area in them. */
-  size?: { width: number; height: number };
+  /** The content's own size, sent with an area so its fractions can be placed. */
+  size?: AnnotationSize;
 }
 
 /** A rectangle of cells; rows and columns are 0-based and inclusive. */
@@ -372,11 +380,23 @@ export interface PreviewAnnotationsContext {
   compose: (input: AnnotationComposeRequest) => void;
 }
 
+/** An area's content when its box was drawn, as the file may change later. */
+export interface AreaCapture {
+  /** The text inside the box, where the page has selectable text. */
+  text?: string;
+  /** The whole page, slide or image; undefined when it cannot be captured. */
+  picture: Promise<AreaPicture | undefined>;
+}
+
 export interface AnnotationComposeRequest {
   shape: AnnotationShape;
   /** What the comment is about, in words: cell values, a time span, an area. */
   text: string;
   place?: AnnotationPlace;
+  /** What was captured of an area as its box was drawn. */
+  capture?: AreaCapture;
+  /** The file version (`modifiedAt`) shown then; the current one if missing. */
+  version?: string;
   /** Where to show the comment box, in the app window's coordinates. */
   rect: () => DOMRect;
 }
