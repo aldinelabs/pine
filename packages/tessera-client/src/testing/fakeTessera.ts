@@ -327,6 +327,19 @@ export async function startFakeTessera(
         };
       case "/v1/billing/plan":
         return { status: 204, body: "" };
+      case "/v1/billing/plans":
+        return {
+          body: {
+            plans: [
+              { plan: "plus", prices: { USD: "499", CNY: "3500" } },
+              {
+                plan: "pro",
+                prices: { USD: "999", CNY: "6900" },
+                discount: { prices: { USD: "499" }, payments: 1 },
+              },
+            ],
+          },
+        };
       case "/v1/billing/credits":
         return {
           body:

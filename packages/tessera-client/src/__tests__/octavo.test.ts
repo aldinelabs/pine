@@ -441,6 +441,46 @@ describe("requests", () => {
     }
   });
 
+  it("tells which plans and packs cost this account less, and only what is sure", async () => {
+    const client = new OctavoClient(tessera.config.octavoUrl, octavoFetch());
+    await expect(client.planDiscounts()).resolves.toEqual({
+      pro: { prices: { USD: "499" }, payments: 1 },
+    });
+    // Free of charge is a price; what cannot be read is no discount.
+    const answer = (discount: unknown) => {
+      tessera.behavior.octavo = () => ({
+        body: {
+          plans: [{ plan: "plus", prices: { USD: "499" }, discount }],
+          packs: [{ credits: 600, prices: { USD: "500" }, discount }],
+        },
+      });
+    };
+    answer({ prices: { USD: "0", eur: "1", CNY: 5 }, payments: null });
+    await expect(client.planDiscounts()).resolves.toEqual({
+      plus: { prices: { USD: "0" }, payments: null },
+    });
+    await expect(client.creditPacks()).resolves.toEqual([
+      {
+        credits: 600,
+        prices: { USD: "500" },
+        discount: { prices: { USD: "0" } },
+      },
+    ]);
+    for (const discount of [undefined, null, "half", { prices: {} }]) {
+      answer(discount);
+      await expect(client.planDiscounts()).resolves.toEqual({});
+      await expect(client.creditPacks()).resolves.toEqual([
+        { credits: 600, prices: { USD: "500" } },
+      ]);
+    }
+    for (const payments of [undefined, 0, 1.5, "1"]) {
+      answer({ prices: { USD: "1" }, payments });
+      await expect(client.planDiscounts()).resolves.toEqual({});
+    }
+    tessera.behavior.octavo = () => ({ status: 404, body: {} });
+    await expect(client.planDiscounts()).rejects.toThrow();
+  });
+
   it("lists the packs of credits as they come and opens one", async () => {
     const client = new OctavoClient(tessera.config.octavoUrl, octavoFetch());
     await expect(client.creditPacks()).resolves.toEqual([

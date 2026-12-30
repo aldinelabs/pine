@@ -45,6 +45,8 @@ export {
   type OctavoAllowanceWindow,
   type OctavoCharge,
   type OctavoCreditPack,
+  type OctavoLowerPrices,
+  type OctavoPlanDiscount,
   type OctavoPlanLimits,
   type OctavoPlanUsage,
   type OctavoPrices,

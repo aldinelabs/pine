@@ -66,6 +66,19 @@ export interface OctavoSubscription {
  */
 export type OctavoPrices = { USD: string } & Partial<Record<string, string>>;
 
+/**
+ * What this account pays instead, before tax. It holds only the currencies in
+ * which there is a lower price; in any other the full price is charged.
+ */
+export type OctavoLowerPrices = Partial<Record<string, string>>;
+
+/** A plan that costs this account less than others. */
+export interface OctavoPlanDiscount {
+  prices: OctavoLowerPrices;
+  /** How many payments it lasts for; null for as long as the plan goes on. */
+  payments: number | null;
+}
+
 /** A pack of Usage Credits, bought once. */
 export interface OctavoCreditPack {
   credits: number;
@@ -73,6 +86,8 @@ export interface OctavoCreditPack {
   prices: OctavoPrices | null;
   /** How many times its price the pack pays for, as in 1.2. */
   multiplier?: number;
+  /** Missing when this account pays the full price. */
+  discount?: { prices: OctavoLowerPrices };
 }
 
 /** What a change of plan charges at once, tax included. */
@@ -259,6 +274,18 @@ export class OctavoClient {
     );
   }
 
+  /**
+   * The plans that cost this account less, by `id`. An Octavo that knows no
+   * discounts tells none.
+   */
+  async planDiscounts(): Promise<Record<string, OctavoPlanDiscount>> {
+    const discounts = parsePlanDiscounts(
+      await this.request("/v1/billing/plans"),
+    );
+    if (!discounts) throw invalidResponse();
+    return discounts;
+  }
+
   /** The packs of Usage Credits on sale. */
   async creditPacks(): Promise<OctavoCreditPack[]> {
     const packs = parseCreditPacks(await this.request("/v1/billing/credits"));
@@ -347,6 +374,41 @@ export function parsePrices(value: unknown): OctavoPrices | null {
   };
 }
 
+/** Undefined without any: an unreadable discount shows the full price. */
+function parseLowerPrices(value: unknown): OctavoLowerPrices | undefined {
+  const prices = isRecord(value)
+    ? Object.entries(value).filter(
+        (entry): entry is [string, string] =>
+          CURRENCY.test(entry[0]) && isAmount(entry[1]),
+      )
+    : [];
+  return prices.length > 0 ? Object.fromEntries(prices) : undefined;
+}
+
+function parsePlanDiscounts(
+  body: unknown,
+): Record<string, OctavoPlanDiscount> | undefined {
+  if (!isRecord(body) || !Array.isArray(body.plans)) return undefined;
+  return Object.fromEntries(
+    (body.plans as unknown[]).flatMap((entry) => {
+      const plan = isRecord(entry) ? text(entry.plan) : undefined;
+      const discount = isRecord(entry) ? entry.discount : undefined;
+      if (!plan || !isRecord(discount)) return [];
+      const prices = parseLowerPrices(discount.prices);
+      const { payments } = discount;
+      return prices &&
+        (payments === null || (isCount(payments) && payments > 0))
+        ? [[plan, { prices, payments }]]
+        : [];
+    }),
+  );
+}
+
+function parsePackDiscount(value: unknown): Pick<OctavoCreditPack, "discount"> {
+  const prices = isRecord(value) ? parseLowerPrices(value.prices) : undefined;
+  return prices ? { discount: { prices } } : {};
+}
+
 function parseCredits(
   value: unknown,
 ): Pick<OctavoPlanUsage, "credits" | "creditsExpiring"> {
@@ -372,6 +434,7 @@ function parseCreditPacks(body: unknown): OctavoCreditPack[] | undefined {
             ...(typeof pack.multiplier === "number" && pack.multiplier > 1
               ? { multiplier: pack.multiplier }
               : {}),
+            ...parsePackDiscount(pack.discount),
           },
         ]
       : [],
