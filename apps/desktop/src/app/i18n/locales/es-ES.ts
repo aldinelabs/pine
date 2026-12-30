@@ -4106,6 +4106,18 @@ export default {
     },
     openSettings: "Abrir ajustes",
   },
+  agentDefaults: {
+    title: "Hay nuevos ajustes predeterminados",
+    description:
+      "Aldine ha actualizado los ajustes predeterminados de Pine. Estos los cambiaste tú, así que siguen como los dejaste. Si usas los nuevos, también seguirán las próximas actualizaciones.",
+    now: "Ahora:",
+    new: "Nuevo:",
+    on: "Activado",
+    off: "Desactivado",
+    keep: "Mantener los míos",
+    use: "Usar los nuevos",
+    failed: "No se pudo guardar tu respuesta",
+  },
   deviceLinks: {
     retry: "Reintentar",
     menu: { usage: "Plan y uso", devices: "Tus dispositivos" },

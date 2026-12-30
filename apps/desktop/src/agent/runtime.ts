@@ -54,6 +54,7 @@ import type { OctavoPlanUsage } from "@pine/tessera-client";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import {
   createMcpAdapter,
   MCP_STATUS_EVENT,
@@ -282,7 +283,8 @@ import {
   offerPiSkills,
   piProjectSkillPaths,
 } from "./skills/piDiscovery";
-import { readPineAgentSettings } from "./pineSettings";
+import { withAgentDefaults } from "./agentDefaults";
+import { readPineAgentSettings, type PineAgentSettings } from "./pineSettings";
 import {
   createDefaultPineUserProfile,
   type PineUserProfile,
@@ -2315,7 +2317,7 @@ export class PineAgentRuntime {
       location.agentDir,
       { projectTrusted: false },
     );
-    const pineSettings = await readPineAgentSettings(location.agentDir);
+    const pineSettings = await this.readSettings(location.agentDir);
     const contextCompactionStrategy =
       pineSettings.contextCompactionStrategy ??
       DEFAULT_CONTEXT_COMPACTION_STRATEGY;
@@ -2584,7 +2586,7 @@ export class PineAgentRuntime {
                   );
                 });
                 pi.on("before_agent_start", async (event) => {
-                  const settings = await readPineAgentSettings(live.agentDir);
+                  const settings = await this.readSettings(live.agentDir);
                   const userProfile =
                     settings.userProfile ?? createDefaultPineUserProfile();
                   // One fixed text per style, set at run start: switching styles
@@ -3229,7 +3231,7 @@ export class PineAgentRuntime {
           name: "pine-context-notices",
           factory: (pi) => {
             pi.on("before_agent_start", async () => {
-              const settings = await readPineAgentSettings(live.agentDir);
+              const settings = await this.readSettings(live.agentDir);
               const userProfile =
                 settings.userProfile ?? createDefaultPineUserProfile();
               const memoryEnabled =
@@ -3846,9 +3848,33 @@ export class PineAgentRuntime {
   }
 
   /** What the account has, for what Pine's own tools tell. */
-  setAccountFlags(flags: AccountFlagValues): { updated: boolean } {
+  async setAccountFlags(
+    flags: AccountFlagValues,
+  ): Promise<{ updated: boolean }> {
+    const { agentDefaults } = this.accountFlags;
     this.accountFlags = flags;
+    if (!isDeepStrictEqual(agentDefaults, flags.agentDefaults))
+      // The other settings are read again when a run starts.
+      for (const live of this.liveSessions.values()) {
+        const settings = await this.readSettings(live.agentDir);
+        this.applyContextCompactionStrategy(
+          live,
+          settings.contextCompactionStrategy ??
+            DEFAULT_CONTEXT_COMPACTION_STRATEGY,
+        );
+        live.contextCompactionRoute =
+          settings.contextCompactionRoute ?? DEFAULT_CONTEXT_COMPACTION_ROUTE;
+        this.syncActiveTools(live);
+      }
     return { updated: true };
+  }
+
+  /** Pine's settings, with Aldine's defaults where the person chose nothing. */
+  private async readSettings(agentDir: string): Promise<PineAgentSettings> {
+    return withAgentDefaults(
+      await readPineAgentSettings(agentDir),
+      this.accountFlags.agentDefaults,
+    );
   }
 
   /** The usage that one of Pine's windows just read. */
@@ -4501,7 +4527,7 @@ export class PineAgentRuntime {
       request.signal ? [request.signal] : [],
     );
     const signal = AbortSignal.any([...requestSignals, timeout]);
-    const pineSettings = await readPineAgentSettings(live.agentDir);
+    const pineSettings = await this.readSettings(live.agentDir);
     const modelRuntime = await this.getModelRuntime(live.agentDir);
     const settings = effectiveDecisionsSettings(
       pineSettings.autoApproval ?? DEFAULT_AUTO_APPROVAL_SETTINGS,

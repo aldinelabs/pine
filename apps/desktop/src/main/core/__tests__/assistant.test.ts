@@ -194,6 +194,7 @@ async function fixture() {
     displayCurrency: vi.fn(() => ({ currency: "USD", rate: 1 })),
     notifyLibraryChanged: vi.fn(),
     notifySessionsDeleted: vi.fn(),
+    agentSettings: () => Promise.resolve({}),
   } as unknown as PineCore;
   /** Links a session to the Assistant's conversation, as a dispatch does. */
   const linkToAssistant = (sessionId: string) => {

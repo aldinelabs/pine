@@ -4022,6 +4022,18 @@ export default {
     },
     openSettings: "Open Settings",
   },
+  agentDefaults: {
+    title: "New default settings available",
+    description:
+      "Aldine updated Pine's default settings. You changed these yourself, so they are still as you set them. If you use the new defaults, they also follow later updates.",
+    now: "Now:",
+    new: "New:",
+    on: "On",
+    off: "Off",
+    keep: "Keep mine",
+    use: "Use new defaults",
+    failed: "Couldn't save your answer",
+  },
   deviceLinks: {
     retry: "Try again",
     menu: { usage: "Plan and usage", devices: "Your devices" },

@@ -108,6 +108,7 @@ it("knows each flag by itself, and only as what it should be", async () => {
     settingsSync: true,
     cloud: false,
     conversationSync: false,
+    agentDefaults: {},
   };
   expect(features.values).toEqual(settings);
   expect(features.hadCloud).toBe(false);
@@ -122,6 +123,7 @@ it("knows each flag by itself, and only as what it should be", async () => {
     settingsSync: false,
     cloud: true,
     conversationSync: true,
+    agentDefaults: {},
   });
   expect(onChange).toHaveBeenCalledTimes(3);
 });

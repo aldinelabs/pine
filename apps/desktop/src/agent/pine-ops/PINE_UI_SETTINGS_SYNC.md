@@ -18,7 +18,8 @@ the account signs out or no longer has it.
   replaced and sync waits: the sidebar's sync line says "Choose which settings
   to use", and its dialog's "Choose" button, or this switch, lists them and
   asks "Use the account's" or "Use this device's"; the other set is replaced.
-  Closing the list changes nothing. Once turned off, sync stays off on this
+  Closing the list changes nothing. An answer to "New default settings
+  available" (see Agent above) counts on every device that syncs. Once turned off, sync stays off on this
   device. A spinner beside the switch shows while it is being changed.
 - "Private mode", on the same page: what syncs is always
   encrypted before upload; without it Aldine keeps the key, so signing in on

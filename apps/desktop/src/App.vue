@@ -6,6 +6,7 @@ import { formatWindowTitle } from "@/app/windowTitle";
 import DeviceLinkRequestDialog from "@/components/devices/DeviceLinkRequestDialog.vue";
 import HelpOverviewDialog from "@/components/help/HelpOverviewDialog.vue";
 import HelpTutorialDialog from "@/components/help/HelpTutorialDialog.vue";
+import AgentDefaultsDialog from "@/components/octavo/AgentDefaultsDialog.vue";
 import OctavoSetupDialog from "@/components/octavo/OctavoSetupDialog.vue";
 import { Toaster } from "@/components/ui/sonner";
 import { isConversationFrame } from "@/lib/conversationFrame";
@@ -77,6 +78,7 @@ watch(
     <HelpOverviewDialog />
     <HelpTutorialDialog />
     <OctavoSetupDialog />
+    <AgentDefaultsDialog v-if="!isConversationFrame()" />
     <DeviceLinkRequestDialog v-if="!isConversationFrame()" />
   </main>
 </template>

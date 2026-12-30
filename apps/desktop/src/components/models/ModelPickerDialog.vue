@@ -274,9 +274,16 @@ async function selectDecisionsModel(
 ): Promise<void> {
   try {
     await autoApprovalStore.load();
-    const { strategy } = autoApprovalStore.settings;
+    const { settings } = autoApprovalStore;
+    // Screening that Aldine turned on uses Octavo's models only, so another
+    // service's model is a choice to screen with it.
+    const choosesScreening =
+      settings.isServedStrategy &&
+      modelsStore.effectiveDecisions(settings).strategy === "decisions" &&
+      model.providerId !== OCTAVO_ACCOUNT_PROVIDER_ID;
     await autoApprovalStore.save({
-      strategy,
+      strategy: settings.strategy,
+      ...(choosesScreening ? { strategyChosen: true } : {}),
       decisionsModel: model.id,
       ...(model.providerId === OCTAVO_ACCOUNT_PROVIDER_ID
         ? {

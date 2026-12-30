@@ -4012,6 +4012,18 @@ export default {
     },
     openSettings: "설정 열기",
   },
+  agentDefaults: {
+    title: "새 기본 설정이 있습니다",
+    description:
+      "Aldine이 Pine의 기본 설정을 업데이트했습니다. 아래 항목은 직접 변경하셨으므로 지금 설정이 그대로 유지되고 있습니다. 새 기본값을 적용하면 이후 업데이트도 따릅니다.",
+    now: "현재:",
+    new: "새 설정:",
+    on: "켜짐",
+    off: "꺼짐",
+    keep: "내 설정 유지",
+    use: "새 기본값 적용",
+    failed: "선택을 저장하지 못했습니다",
+  },
   deviceLinks: {
     retry: "다시 시도",
     menu: { usage: "요금제 및 사용량", devices: "내 기기" },

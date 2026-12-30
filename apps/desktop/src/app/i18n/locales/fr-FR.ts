@@ -4127,6 +4127,18 @@ export default {
     },
     openSettings: "Ouvrir les réglages",
   },
+  agentDefaults: {
+    title: "Nouveaux réglages par défaut disponibles",
+    description:
+      "Aldine a mis à jour les réglages par défaut de Pine. Vous aviez modifié ceux-ci, ils restent donc tels que vous les avez choisis. Si vous adoptez les nouveaux, ils suivront aussi les prochaines mises à jour.",
+    now: "Actuel :",
+    new: "Nouveau :",
+    on: "Activé",
+    off: "Désactivé",
+    keep: "Garder les miens",
+    use: "Utiliser les nouveaux",
+    failed: "Impossible d’enregistrer votre réponse",
+  },
   deviceLinks: {
     retry: "Réessayer",
     menu: { usage: "Forfait et utilisation", devices: "Vos appareils" },

@@ -3829,6 +3829,18 @@ export default {
     },
     openSettings: "打开设置",
   },
+  agentDefaults: {
+    title: "有新的默认设置",
+    description:
+      "Aldine 更新了 Pine 的默认设置。下面几项你自己改过，所以现在仍是你的选择。套用后，它们也会跟随以后的更新。",
+    now: "现在：",
+    new: "新的：",
+    on: "开启",
+    off: "关闭",
+    keep: "保留我的设置",
+    use: "套用新设置",
+    failed: "未能保存你的选择",
+  },
   deviceLinks: {
     retry: "重试",
     menu: { usage: "套餐与用量", devices: "我的设备" },

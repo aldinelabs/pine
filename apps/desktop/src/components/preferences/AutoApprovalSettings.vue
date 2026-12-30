@@ -12,14 +12,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  isPineAutoApprovalSettings,
-  type PineAutoApprovalSettings,
-} from "@/shared/preferences";
 import { useAutoApprovalStore } from "@/stores/autoApproval";
+import { useModelsStore } from "@/stores/models";
 
 const { t } = useI18n();
 const store = useAutoApprovalStore();
+const modelsStore = useModelsStore();
+/** The one in use: Aldine's default needs a model of Octavo's. */
+const strategy = computed(
+  () => modelsStore.effectiveDecisions(store.settings).strategy,
+);
 const loadFailed = ref(false);
 const disabled = computed(
   () => store.isLoading || store.isSaving || loadFailed.value,
@@ -42,20 +44,18 @@ function reportError(error: unknown): void {
   });
 }
 
-async function save(patch: Partial<PineAutoApprovalSettings>): Promise<void> {
-  const settings = { ...store.settings, ...patch };
-  if (!isPineAutoApprovalSettings(settings) || disabled.value) return;
-  if (settings.strategy === store.settings.strategy) return;
+async function updateStrategy(value: unknown): Promise<void> {
+  if (value !== "model" && value !== "decisions") return;
+  if (disabled.value || value === strategy.value) return;
   try {
-    await store.save(settings);
+    await store.save({
+      ...store.settings,
+      strategy: value,
+      strategyChosen: true,
+    });
   } catch (error) {
     reportError(error);
   }
-}
-
-function updateStrategy(value: unknown): void {
-  if (value === "model" || value === "decisions")
-    void save({ strategy: value });
 }
 </script>
 
@@ -72,7 +72,7 @@ function updateStrategy(value: unknown): void {
         >
           {{
             t(
-              store.settings.strategy === "decisions"
+              strategy === "decisions"
                 ? "preferences.autoApprovalDecisionsDescription"
                 : "preferences.autoApprovalModelDescription",
             )
@@ -80,7 +80,7 @@ function updateStrategy(value: unknown): void {
         </HelpHint>
       </div>
       <Select
-        :model-value="store.settings.strategy"
+        :model-value="strategy"
         :disabled="disabled"
         @update:model-value="updateStrategy"
       >

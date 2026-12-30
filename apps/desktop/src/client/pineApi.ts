@@ -24,6 +24,10 @@ import {
   type AccountFlagValues,
 } from "../shared/accountFlags";
 import {
+  ANSWER_AGENT_DEFAULTS_CHANNEL,
+  GET_AGENT_DEFAULT_OFFERS_CHANNEL,
+} from "../shared/agentDefaults";
+import {
   ANSWER_DEVICE_LINK_REQUEST_CHANNEL,
   DEVICE_LINK_REQUESTS_CHANGED_CHANNEL,
   GET_ACCOUNT_DEVICES_CHANNEL,
@@ -790,6 +794,11 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
         return () =>
           transport.removeListener(ACCOUNT_FLAGS_CHANGED_CHANNEL, handler);
       },
+    },
+    agentDefaults: {
+      offers: () => transport.invoke(GET_AGENT_DEFAULT_OFFERS_CHANNEL),
+      answer: (answer) =>
+        transport.invoke(ANSWER_AGENT_DEFAULTS_CHANNEL, answer),
     },
     deviceLinks: {
       requests: () => transport.invoke(GET_DEVICE_LINK_REQUESTS_CHANNEL),

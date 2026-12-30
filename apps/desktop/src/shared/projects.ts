@@ -174,6 +174,7 @@ import type {
 } from "./memory";
 import type { SetWebServiceRequest, WebServiceStatus } from "./webService";
 import type { AccountFlagsApi } from "./accountFlags";
+import type { AgentDefaultsApi } from "./agentDefaults";
 import type { AccountSyncApi } from "./accountSyncApi";
 import type { AldineAccountApi } from "./aldineAccount";
 import type { PineDeviceConversationsApi } from "./deviceConversations";
@@ -614,6 +615,7 @@ export interface PineDesktopApi
   aldineAccount?: AldineAccountApi;
   /** Missing in an older Pine's browser page. */
   accountFlags?: AccountFlagsApi;
+  agentDefaults?: AgentDefaultsApi;
   deviceLinks?: PineDeviceLinksApi;
   /** Left out in a browser, also for one connected to this computer. */
   deviceConversations?: PineDeviceConversationsApi;

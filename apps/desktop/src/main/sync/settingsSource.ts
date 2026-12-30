@@ -1,7 +1,7 @@
 import {
   parsePineAgentSettings,
   readPineAgentSettings,
-  writeSyncedAgentSettings,
+  updatePineAgentSettings,
   type PineAgentSettings,
 } from "../../agent/pineSettings";
 import type { PineModelCatalog } from "../../shared/models";
@@ -125,10 +125,14 @@ export class PineSettingsSource implements SettingsSource {
             `${PROFILE_ID_PREFIX}${field}`,
             settings.userProfile[field],
           );
-    // A group is on unless it says otherwise.
-    for (const group of SYNCED_TOOL_GROUPS)
-      if (settings.toolGroups?.[group] === false)
-        values.set(`${TOOL_GROUP_ID_PREFIX}${group}`, false);
+    // A group is on unless it says otherwise. Being on is worth telling only
+    // when it was chosen over a default of Aldine's.
+    for (const group of SYNCED_TOOL_GROUPS) {
+      const id = `${TOOL_GROUP_ID_PREFIX}${group}`;
+      const isOn = settings.toolGroups?.[group];
+      if (isOn === false || (isOn && settings.keptDefaults?.[id] !== undefined))
+        values.set(id, isOn);
+    }
     return values;
   }
 
@@ -157,7 +161,7 @@ export class PineSettingsSource implements SettingsSource {
     for (const id of values.keys())
       touchesFile ||= !Object.hasOwn(SYNCED_PREFERENCES, id);
     if (touchesFile)
-      await writeSyncedAgentSettings(agentDirectory, (current) => {
+      await updatePineAgentSettings(agentDirectory, (current) => {
         const patch: Partial<Record<keyof PineAgentSettings, unknown>> = {};
         const profile: Record<string, unknown> = {
           ...(current.userProfile ?? DEFAULT_PROFILE),
@@ -210,7 +214,8 @@ export class PineSettingsSource implements SettingsSource {
           if (!values.has(id)) continue;
           const value = values.get(id);
           if (value !== null && typeof value !== "boolean") continue;
-          groups[group] = value ?? true;
+          if (value === null) delete groups[group];
+          else groups[group] = value;
           patch.toolGroups = groups;
           applied.add(id);
         }

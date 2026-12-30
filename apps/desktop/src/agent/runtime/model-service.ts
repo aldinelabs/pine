@@ -406,8 +406,7 @@ export class PineModelService {
       ...(translation ? { liveTranslationModel: translation } : {}),
       imageModel: pick(image),
       autoApproval: {
-        strategy: (saved.autoApproval ?? DEFAULT_AUTO_APPROVAL_SETTINGS)
-          .strategy,
+        ...(saved.autoApproval ?? DEFAULT_AUTO_APPROVAL_SETTINGS),
         decisionsModel: decisions,
         decisionsProviderId: OCTAVO_ACCOUNT_PROVIDER_ID,
         followsOctavo: true,

@@ -12,6 +12,7 @@ import type { PineSessionNotice } from "../../shared/sessions";
 import { realpath, rm } from "node:fs/promises";
 import { hostname } from "node:os";
 import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import {
   toErrorMessage,
   type AgentHostReply,
@@ -96,7 +97,15 @@ import type { AccountSync } from "../sync/accountSync";
 import { WebAccessStore } from "../webAccess";
 import { WebApplication } from "../webApplication";
 import { DeviceDirectory } from "@pine/rc-protocol";
-import type { SyncResult } from "../../shared/accountSyncApi";
+import {
+  SYNCED_SETTINGS_APPLIED_CHANNEL,
+  type SyncResult,
+} from "../../shared/accountSyncApi";
+import {
+  AGENT_DEFAULT_IDS,
+  type AgentDefaults,
+} from "../../shared/agentDefaults";
+import { withAgentDefaults } from "../../agent/agentDefaults";
 import { DEVICE_LINK_REQUESTS_CHANGED_CHANNEL } from "../../shared/deviceLinks";
 import { AccountDevices } from "../remote/accountDevices";
 import { DeviceLinks } from "../remote/deviceLinks";
@@ -275,6 +284,8 @@ export class PineCore {
   private readonly hostRequestAborts = new Map<string, AbortController>();
   private readonly sessionsWithRunningTasks = new Set<string>();
   private stopping: Promise<void> | undefined;
+  /** As the windows were last told. */
+  private agentDefaults: AgentDefaults = {};
   /** Session list notices caused by a window's sessions, throttled per window. */
   private readonly sessionListChanges = new LibraryChangeThrottle<number>(
     (ownerId) => this.notifyLibraryChanged("sessions", ownerId),
@@ -949,6 +960,12 @@ export class PineCore {
   /** Someone signed in or out, or something was switched for the account. */
   private accountFlagsChanged(): void {
     const { flags } = this;
+    const { agentDefaults } = flags;
+    const hasNewDefaults = !isDeepStrictEqual(
+      agentDefaults,
+      this.agentDefaults,
+    );
+    this.agentDefaults = agentDefaults;
     this.remote.accountChanged();
     this.deviceLinks?.accountChanged();
     void this.accountSync?.accountChanged();
@@ -957,6 +974,21 @@ export class PineCore {
     void this.agentHost.setAccountFlags(flags).catch(() => undefined);
     this.host.accountFlagsChanged?.(flags);
     this.web.server.publish(ACCOUNT_FLAGS_CHANGED_CHANNEL, flags);
+    if (hasNewDefaults) this.agentSettingsChanged(AGENT_DEFAULT_IDS);
+  }
+
+  /** Has every window read these settings again, as after a sync. */
+  agentSettingsChanged(ids: readonly string[]): void {
+    this.host.syncedSettingsApplied?.([...ids]);
+    this.web.server.publish(SYNCED_SETTINGS_APPLIED_CHANNEL, [...ids]);
+  }
+
+  /** The agent's settings in effect, with the defaults of the account. */
+  async agentSettings(): Promise<PineAgentSettings> {
+    return withAgentDefaults(
+      await readPineAgentSettings(this.agentDirectory),
+      this.flags.agentDefaults,
+    );
   }
 
   /** Lets Pine Cloud open what the account's private key seals. */

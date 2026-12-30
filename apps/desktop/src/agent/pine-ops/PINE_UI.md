@@ -1930,6 +1930,16 @@ the user opens themselves do not pulse.
       comparing that setting's options instead of a tooltip; with
       them off, or beside settings without a guide, a question mark shows a
       short description on hover (tap on touch screens).
+      The approval path, the two compaction settings, Remember across
+      sessions and most switches under Tools have defaults that Aldine can
+      change for people signed in to an Aldine Account. A setting the user
+      never changed follows at once, without a question. For ones the user
+      changed, a "New default settings available" dialog lists each with its
+      present and its new value: "Use new defaults" takes them over, and they
+      then follow later defaults too; "Keep mine" changes nothing, and Pine
+      asks again only when that default changes once more. While signed in, the approval path
+      starts as Decision model (Beta) with Octavo's Decisions model once
+      Aldine has set that default; signed out it is Model review.
     - Tools: "Choose what Pine can do. Everything is on by default; a change
       applies from your next message." One row per tool family, each with an
       icon, a one-line description and a switch, all on by default: Shell

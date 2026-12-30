@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { readAgentDefaults, type AgentDefaults } from "./agentDefaults";
 
 /**
  * What Aldine Account switches per account, so something can be tried on some
@@ -21,6 +22,15 @@ const ACCOUNT_FLAGS = {
     name: "conversation-sync",
     schema: z.boolean(),
     off: false,
+  },
+  /**
+   * Defaults of the agent's settings. One this Pine cannot read is left out,
+   * and the others still count.
+   */
+  agentDefaults: {
+    name: "agent-defaults",
+    schema: z.unknown().transform(readAgentDefaults),
+    off: {} as AgentDefaults,
   },
 };
 

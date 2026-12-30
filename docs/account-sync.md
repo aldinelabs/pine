@@ -25,6 +25,7 @@
 | `settings-sync`     | 设置同步，以及它用到的私密模式和解锁                | 开   |
 | `cloud`             | 云端项目、移动对话、Pine 云端、同账号的其他设备     | 关   |
 | `conversation-sync` | 云端项目里的对话自动同步。只在 `cloud` 也打开时有效 | 关   |
+| `agent-defaults`    | 智能体设置的默认值，见[下发默认设置](#下发默认设置) | `{}` |
 
 ```sh
 # 在 tessera 的 apps/account；production 的用法见那里的 README
@@ -60,6 +61,31 @@ bun run flags default settings-sync off        # 改默认值
 2. 读取：主进程用 `core.flags`，变化时走 `accountFlagsChanged`；界面用 `useAccountFlagsStore().flags`。
 3. 服务端：`bun run flags add <名称> <默认值> --note "…"`，之后用 `on`、`off` 或 `set <名称> <json> <账号>`。
    如果它放行服务端的东西，那个服务也要用 `requireFlag` 检查。
+
+### 下发默认设置
+
+`agent-defaults` 的值是一个对象，键是设置，值是它的默认值。没有写的设置用 Pine 内置的默认值：
+
+| 键                          | 值                           | 内置默认        |
+| --------------------------- | ---------------------------- | --------------- |
+| `approvalStrategy`          | `"model"`、`"decisions"`     | `"model"`       |
+| `contextCompactionStrategy` | `"recommended"`、`"passive"` | `"recommended"` |
+| `contextCompactionRoute`    | `"model"`、`"semantic"`      | `"model"`       |
+| `memoryEnabled`             | `true`、`false`              | `true`          |
+| `tools.<组>`                | `true`、`false`              | `true`          |
+
+组是 `web`、`media`、`workbench`、`sessions`、`projects`、`skills`、`automations`、`mcp`。作用于这台电脑本身的工具不能下发。
+各项工作用哪个模型不在这里，它们跟随 Octavo 的列表。让 D1 成为默认的值是 `{"approvalStrategy":"decisions"}`。
+
+- 实际生效的是：用户自己的选择，其次是下发的默认值，最后是内置默认值。下发的值不写进 `pine-settings.json`。
+- 逐项读取：不认识的键和读不懂的值被忽略，其他项照常生效。
+- 下发的 `"decisions"` 只用 Octavo 的决策模型。没有可用的模型时，仍由审批模型审批。
+- **怎样算用户改过**：设置文件里有这一项。有两个例外，因为旧版本会顺带写入：审批路径的 `"model"` 要带 `strategyChosen`，
+  工具组的 `true` 要在 `keptDefaults` 里有记录。
+- **什么时候问**：用户改过，下发的值和他的不同，而且他没有对这个值表过态。用户在知道某个默认值时改设置，就算表过态，记在 `keptDefaults`。
+- “套用”清除用户的选择，以后跟随默认值；“保留”把这个值记进 `keptDefaults`，默认值再变才会再问。
+- 选择和 `keptDefaults` 都随设置同步，所以一台设备回答后，其他设备的问题会自己消失。
+- Pine 云端不询问开关，所以那里只有用户的选择和内置默认值。
 
 旧版本 Pine 忽略不认识的名称。值会发给用户的 Pine，不能放秘密。
 

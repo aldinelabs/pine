@@ -35,6 +35,7 @@ import {
   type DesktopSwitch,
   type DesktopSwitchState,
 } from "../shared/desktopSwitches";
+import type { AgentDefaultValue } from "../shared/agentDefaults";
 import type { PiProvidersSetting } from "../shared/piProviders";
 import {
   readNetworkProxySettings,
@@ -75,6 +76,11 @@ export interface PineAgentSettings extends Partial<
   /** Desktop only: keep the computer awake while remote control is on; absent until migrated. */
   remoteKeepAwake?: boolean;
   approximateLocationEnabled?: boolean;
+  /**
+   * By setting, the default of Aldine's (`shared/agentDefaults.ts`) that was
+   * known when the person chose their own value, or that they turned down.
+   */
+  keptDefaults?: Readonly<Record<string, AgentDefaultValue>>;
   /** Long-term memory; absent means on. */
   memoryEnabled?: boolean;
   /**
@@ -132,6 +138,19 @@ function isModelSelection(
     typeof selection.modelId === "string" &&
     selection.modelId.length > 0
   );
+}
+
+function readKeptDefaults(
+  value: unknown,
+): PineAgentSettings["keptDefaults"] | undefined {
+  if (typeof value !== "object" || value === null || Array.isArray(value))
+    return undefined;
+  // Also those only a newer Pine knows, for the other devices.
+  const kept = Object.entries(value).filter(
+    (entry): entry is [string, AgentDefaultValue] =>
+      typeof entry[1] === "string" || typeof entry[1] === "boolean",
+  );
+  return kept.length > 0 ? Object.fromEntries(kept) : undefined;
 }
 
 function readModelThinkingLevels(
@@ -280,6 +299,7 @@ export function parsePineAgentSettings(
   const contextCompactionStrategy = settings.contextCompactionStrategy;
   const contextCompactionRoute = settings.contextCompactionRoute;
   const toolGroups = readToolGroups(settings);
+  const keptDefaults = readKeptDefaults(settings.keptDefaults);
   const webServer = readWebServerSettings(settings.webServer);
   return {
     ...(webServer ? { webServer } : {}),
@@ -331,6 +351,7 @@ export function parsePineAgentSettings(
       ? { memoryEnabled: settings.memoryEnabled }
       : {}),
     ...(toolGroups ? { toolGroups } : {}),
+    ...(keptDefaults ? { keptDefaults } : {}),
     ...(isPineContextCompactionStrategy(contextCompactionStrategy)
       ? { contextCompactionStrategy }
       : {}),
@@ -671,8 +692,8 @@ export async function writeOctavoSetupMove(
   await writePineAgentSettings(agentDir, { ...picks, octavoSetupMoved: true });
 }
 
-/** Saves settings that came from another device; undefined clears one. */
-export async function writeSyncedAgentSettings(
+/** Changes settings by what they are now; undefined clears one. */
+export async function updatePineAgentSettings(
   agentDir: string,
   update: (current: PineAgentSettings) => Partial<PineAgentSettings>,
 ): Promise<void> {

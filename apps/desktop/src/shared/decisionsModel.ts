@@ -11,6 +11,9 @@ import {
  * the first one Octavo offers the signed-in account. That one also takes the
  * place of a pick of Octavo's default and of a model it no longer lists. A test
  * model is only used when picked.
+ *
+ * Screening that is on by Aldine's default runs on Octavo's models alone, and
+ * without one the approval model reviews: nobody asked for another service.
  */
 export function effectiveDecisionsSettings(
   settings: PineAutoApprovalSettings,
@@ -19,6 +22,20 @@ export function effectiveDecisionsSettings(
   octavoModels: readonly { id: string; isTest?: boolean }[],
 ): PineAutoApprovalSettings {
   const octavoModelId = octavoModels.find(({ isTest }) => !isTest)?.id;
+  if (settings.isServedStrategy && settings.strategy === "decisions") {
+    if (!octavoModelId) return { ...settings, strategy: "model" };
+    const isPicked =
+      settings.decisionsProviderId === OCTAVO_ACCOUNT_PROVIDER_ID &&
+      !settings.followsOctavo &&
+      octavoModels.some(({ id }) => id === settings.decisionsModel);
+    return isPicked
+      ? settings
+      : {
+          ...settings,
+          decisionsModel: octavoModelId,
+          decisionsProviderId: OCTAVO_ACCOUNT_PROVIDER_ID,
+        };
+  }
   const isUnpicked =
     !settings.decisionsProviderId &&
     settings.decisionsModel === DEFAULT_AUTO_APPROVAL_SETTINGS.decisionsModel;

@@ -53,6 +53,7 @@ export const SYNCED_AGENT_SETTINGS = [
   "contextCompactionStrategy",
   "contextCompactionRoute",
   "memoryEnabled",
+  "keptDefaults",
 ] as const;
 export type SyncedAgentSetting = (typeof SYNCED_AGENT_SETTINGS)[number];
 
@@ -87,6 +88,12 @@ export const SYNCED_TOOL_GROUPS = [
 
 export const PROFILE_ID_PREFIX = "profile.";
 export const TOOL_GROUP_ID_PREFIX = "tools.";
+
+/**
+ * Synced, but no setting anyone sees: which of Aldine's defaults the person
+ * already decided about. Asking which settings to keep leaves it out.
+ */
+export const UNLISTED_SETTING_IDS: readonly string[] = ["keptDefaults"];
 
 /** The name Settings has for each, as message keys. */
 const LABELS: Readonly<Record<string, string>> = {

@@ -190,7 +190,12 @@ it("gets them and loses them while Pine runs", async () => {
   expect(toAgent).toContainEqual(
     expect.objectContaining({
       type: "runtime:set-account-flags",
-      flags: { settingsSync: true, cloud: true, conversationSync: false },
+      flags: {
+        settingsSync: true,
+        cloud: true,
+        conversationSync: false,
+        agentDefaults: {},
+      },
     }),
   );
 
@@ -249,6 +254,7 @@ it("syncs settings without any of the cloud features", async () => {
     settingsSync: true,
     cloud: false,
     conversationSync: false,
+    agentDefaults: {},
   });
   expect(await syncStatus()).toMatchObject({
     isAvailable: true,
@@ -283,4 +289,30 @@ it("syncs conversations by themselves only with both flags on", async () => {
   await startPine();
   expect(core!.sessionMoves.syncsConversations).toBe(true);
   expect(await isSyncing({ "conversation-sync": true })).toBe(false);
+});
+
+it("tells the agent and the windows of new defaults, and drops them on signing out", async () => {
+  const applied = vi.fn();
+  answer({ "agent-defaults": { approvalStrategy: "decisions", later: 1 } });
+  await startPine({ syncedSettingsApplied: applied });
+  await startsAgent();
+  await signIn();
+  await core!.accountFlags!.check();
+  const agentDefaults = { approvalStrategy: "decisions" };
+  expect(toAgent).toContainEqual(
+    expect.objectContaining({
+      type: "runtime:set-account-flags",
+      flags: expect.objectContaining({ agentDefaults }) as unknown,
+    }),
+  );
+  expect(applied).toHaveBeenCalledTimes(1);
+  expect((await core!.agentSettings()).autoApproval?.strategy).toBe(
+    "decisions",
+  );
+  await core!.accountFlags!.check();
+  expect(applied).toHaveBeenCalledTimes(1);
+
+  await invoke(aldine.SIGN_OUT_ALDINE_ACCOUNT_CHANNEL);
+  expect((await core!.agentSettings()).autoApproval).toBeUndefined();
+  expect(applied).toHaveBeenCalledTimes(2);
 });

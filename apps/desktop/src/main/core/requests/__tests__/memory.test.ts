@@ -10,6 +10,8 @@ import {
   SAVE_MEMORY_CHANNEL,
   SET_MEMORY_ENABLED_CHANNEL,
 } from "../../../../shared/memory";
+import { readPineAgentSettings } from "../../../../agent/pineSettings";
+import { accountFlagValues } from "../../../../shared/accountFlags";
 import type { PineCore } from "../../pineCore";
 import { registerMemoryRequests } from "../memory";
 
@@ -32,6 +34,8 @@ async function fixture() {
   const get = vi.fn().mockResolvedValue({ id: projectId });
   const core = {
     agentDirectory: path.join(root, "agent"),
+    flags: accountFlagValues(),
+    agentSettings: () => readPineAgentSettings(path.join(root, "agent")),
     handle: (channel: string, handler: never) => handlers.set(channel, handler),
     repository: {
       get,
