@@ -14,6 +14,7 @@ describe("toolReviewFamily", () => {
     ["bg_run", "background-shell"],
     ["read", "file-read"],
     ["edit", "file-write"],
+    ["mcpScript", "mcp-script"],
     ["memory_save", "memory"],
     ["edit_skill", "skill"],
     ["install_pine_browser_extension", "computer-use-setup"],

@@ -210,6 +210,7 @@ import {
   createSkillToolsExtension,
   skillAuthoringInstructions,
 } from "./skills/tools";
+import { guardMcpTool } from "./mcp/guard";
 import {
   ACTIVATE_MCP_AUTHORING_TOOL_NAME,
   MCP_AUTHORING_DYNAMIC_TOOL_NAMES,
@@ -4066,9 +4067,9 @@ export class PineAgentRuntime {
   }
 
   /**
-   * Answers the MCP adapter's approval requests. Outside YOLO the approval
-   * model reviews each call; a run additionally refuses every server tool its
-   * definition does not list.
+   * Answers the MCP adapter's approval requests and guards its own tools.
+   * Outside YOLO the approval model reviews each call; a run additionally
+   * refuses every server tool its definition does not list.
    */
   private mcpApprovalExtension(
     live: LiveAgentSession,
@@ -4088,6 +4089,23 @@ export class PineAgentRuntime {
             if (live.approvalMode === "YOLO") return "allow_once";
             return live.mcpScriptApprovals.decide(request, live.gate);
           });
+        });
+        pi.on("tool_call", async (event, ctx) => {
+          const reason = await guardMcpTool(
+            {
+              toolCallId: event.toolCallId,
+              toolName: event.toolName,
+              input: event.input,
+              signal: ctx.signal,
+            },
+            {
+              approvalMode: live.approvalMode,
+              gate: live.gate,
+              requestUserApproval: (request) =>
+                this.requestUserApproval(live, request),
+            },
+          );
+          return reason === undefined ? undefined : { block: true, reason };
         });
       },
     };

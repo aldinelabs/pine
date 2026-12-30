@@ -21,6 +21,8 @@ Every release section here has a matching section in the Chinese changelog.
 ### Fixed
 
 - Choosing another tab in an interactive reply moved the conversation to a different place.
+- A script the agent writes to call several MCP tools at once could read and change files outside the project or run programs without approval. The whole script now needs approval before it runs.
+- The agent could add and connect to a remote MCP server without your consent. Pine now shows an approval card and you decide. YOLO still asks nothing.
 
 ## [0.50.0] - 2026-12-29
 

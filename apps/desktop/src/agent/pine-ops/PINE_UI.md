@@ -713,7 +713,10 @@ From top to bottom:
      permissions, outside Pine's sandbox) or the address it connects to, where
      it is available (All projects or This project only) and the names of the
      credentials it receives (values hidden); Technical details holds the
-     Server definition. When enabling a new tool would make the provider reprocess a
+     Server definition. An MCP script, JavaScript the agent writes to make
+     several MCP calls at once, is approved as a whole before it runs, like a
+     command outside the sandbox; the MCP calls it makes are then approved one
+     by one. When enabling a new tool would make the provider reprocess a
      very long context at full price, the card offers Activate now, Compress,
      then continue, or stopping the run.
    - Automation approval card, in place of the composer, when the agent asks to
