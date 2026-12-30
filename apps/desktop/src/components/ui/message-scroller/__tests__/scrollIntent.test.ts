@@ -216,6 +216,22 @@ describe("message scroller user intent", () => {
     scroller.destroy();
   });
 
+  it("leaves the end for a chosen tab until the reader scrolls", () => {
+    const scroller = createScroller();
+    scroller.context.holdElementTop(scroller.message, { keepRoom: true });
+    // The browser's own clamp sends a scroll event before the resize.
+    scroller.context.syncAfterScroll();
+    scroller.grow();
+    expect(scroller.viewport.scrollTop).toBe(1500);
+    expect(scroller.context.followingBottom.value).toBe(false);
+
+    scroller.context.userScrollIntent("end");
+    scroller.viewport.scrollTop = 1600;
+    scroller.context.syncAfterScroll();
+    expect(scroller.context.followingBottom.value).toBe(true);
+    scroller.destroy();
+  });
+
   it("follows the end as thinking folds, holding no room below it", () => {
     const scroller = createAnchoredScroller();
     expect(scroller.viewport.scrollTop).toBe(1500);

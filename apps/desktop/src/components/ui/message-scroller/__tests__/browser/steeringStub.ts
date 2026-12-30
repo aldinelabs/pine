@@ -40,15 +40,18 @@ export function installPineStub(extra: Record<string, unknown> = {}): void {
     },
     ...extra,
   };
-  Object.defineProperty(window, "pine", {
-    configurable: true,
-    value: new Proxy(answers, {
+  /** Any other member is a call that never answers, or a group of such calls. */
+  const standIn = (members: object): object =>
+    new Proxy(members, {
       get: (target, name) => {
         if (typeof name !== "string" || name === "then") return undefined;
-        if (name in target) return target[name];
+        if (Object.hasOwn(target, name)) return Reflect.get(target, name);
         if (/^on[A-Z]/.test(name)) return () => () => undefined;
-        return () => new Promise(() => undefined);
+        return standIn(() => new Promise(() => undefined));
       },
-    }),
+    });
+  Object.defineProperty(window, "pine", {
+    configurable: true,
+    value: standIn(answers),
   });
 }

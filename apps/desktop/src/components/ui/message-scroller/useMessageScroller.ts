@@ -66,6 +66,8 @@ const DEFAULT_SCROLL_EDGE_THRESHOLD = 8;
 const DEFAULT_SCROLL_PREVIOUS_ITEM_PEEK = 64;
 const DEFAULT_SCROLL_MARGIN = 0;
 const SCROLL_EPSILON = 0.5;
+/** Long enough for a chosen tab's panel to be drawn and measured. */
+const KEEP_ROOM_MS = 300;
 const AUTOSCROLLING_TIMEOUT = 180;
 /** Minimum spacing of visibility passes while the engine's own follow tween
  * moves the viewport. A trailing pass always runs after the last request. */
@@ -112,6 +114,9 @@ type Mode =
 interface ViewportAnchor {
   element: HTMLElement;
   viewportTop: number;
+  /** Until then it is also held when what is below gets too short to scroll
+   * this far, and through the scroll events the browser's own clamp sends. */
+  keepRoomUntil?: number;
 }
 
 interface PendingScrollToMessage {
@@ -538,9 +543,13 @@ export interface MessageScrollerContext {
   revealNextTurn: (options?: { scrollToEnd?: boolean }) => void;
   /**
    * Keeps `element`'s top where it is while it grows, such as a message
-   * opening its editor, instead of following the bottom past it.
+   * opening its editor, instead of following the bottom past it. With
+   * `keepRoom` also while it shrinks, as when the reader picks a shorter tab.
    */
-  holdElementTop: (element: HTMLElement) => void;
+  holdElementTop: (
+    element: HTMLElement,
+    options?: { keepRoom?: boolean },
+  ) => void;
   scrollToEnd: (options?: { behavior?: ScrollBehavior }) => boolean;
   scrollToMessage: (
     messageId: string,
@@ -623,8 +632,7 @@ function createEngine(props: MessageScrollerProviderProps) {
   let autoscrollingTimeout: number | null = null;
   let cancelScrollAnimation: (() => void) | null = null;
   let collapseFootprint:
-    | { element: HTMLElement; minHeight: string }
-    | undefined;
+    { element: HTMLElement; minHeight: string } | undefined;
   /** An edited message is leaving to be sent again; the next turn that
    * arrives takes its place without moving the view. */
   let rewriteHold = false;
@@ -813,7 +821,8 @@ function createEngine(props: MessageScrollerProviderProps) {
     if (isEngineFollowing()) {
       if (visibilityTimer !== undefined) return;
       const wait =
-        lastVisibilityPassAt + FOLLOW_VISIBILITY_INTERVAL_MS -
+        lastVisibilityPassAt +
+        FOLLOW_VISIBILITY_INTERVAL_MS -
         performance.now();
       if (wait > 0) {
         visibilityTimer = setTimeout(() => {
@@ -905,9 +914,7 @@ function createEngine(props: MessageScrollerProviderProps) {
     if (!viewport) return;
     // Turn the temporary footprint into just enough tail room before the
     // browser can clamp the view, including when the reader interrupts it.
-    setSpacerHeight(
-      spacerHeight + Math.max(0, top - maxScrollTop(viewport)),
-    );
+    setSpacerHeight(spacerHeight + Math.max(0, top - maxScrollTop(viewport)));
     viewport.scrollTop = top;
   }
 
@@ -932,17 +939,50 @@ function createEngine(props: MessageScrollerProviderProps) {
     content.style.minHeight = `${content.getBoundingClientRect().height}px`;
   }
 
-  function holdElementTop(element: HTMLElement) {
+  function holdElementTop(
+    element: HTMLElement,
+    { keepRoom = false }: { keepRoom?: boolean } = {},
+  ) {
     if (!viewport || !content?.contains(element)) return;
-    // A new turn's anchor already holds its message by the top.
-    if (mode === "anchored-to-message") return;
+    if (mode === "anchored-to-message") {
+      // A new turn's anchor already holds its message by the top, but lets go
+      // for the bottom once the content below fills the view.
+      if (!keepRoom) return;
+      streamingTurn = null;
+      spacerAnchor = null;
+      setMode("free-scrolling");
+    }
     cancelScrollAnimation?.();
     cancelScrollAnimation = null;
     if (mode === "following-bottom") setMode("free-scrolling");
     viewportAnchor = {
       element,
       viewportTop: getRelativeTop(element, viewport),
+      keepRoomUntil: keepRoom ? performance.now() + KEEP_ROOM_MS : undefined,
     };
+  }
+
+  function isKeepingRoom(): boolean {
+    return (
+      viewportAnchor?.element.isConnected === true &&
+      performance.now() < (viewportAnchor.keepRoomUntil ?? 0)
+    );
+  }
+
+  /** Leave the tail room without which the browser cannot scroll to `top`. */
+  function makeRoomFor(top: number) {
+    if (!content || !viewport || maxScrollTop(viewport) >= top) return;
+    setSpacerHeight(
+      computeSpacerHeight({
+        ...contentMeasurements(),
+        content,
+        scrollTop: top,
+        spacer,
+        viewport,
+      }),
+    );
+    // Reconcile the estimate with the browser's actual scroll range.
+    setSpacerHeight(spacerHeight + Math.max(0, top - maxScrollTop(viewport)));
   }
 
   function holdViewForNextTurn() {
@@ -1225,7 +1265,9 @@ function createEngine(props: MessageScrollerProviderProps) {
       getRelativeTop(viewportAnchor.element, viewport) -
       viewportAnchor.viewportTop;
     if (Math.abs(delta) <= SCROLL_EPSILON) return false;
-    viewport.scrollTop += delta;
+    const top = viewport.scrollTop + delta;
+    if (isKeepingRoom()) makeRoomFor(top);
+    viewport.scrollTop = top;
     viewportAnchor.viewportTop = getRelativeTop(
       viewportAnchor.element,
       viewport,
@@ -1247,6 +1289,7 @@ function createEngine(props: MessageScrollerProviderProps) {
       viewportAnchor = null;
       return;
     }
+    if (isKeepingRoom()) return;
     const element = findFirstVisibleMessage({
       children: messageChildren(),
       content,
@@ -1276,9 +1319,7 @@ function createEngine(props: MessageScrollerProviderProps) {
     let applied = false;
     if (position === "last-anchor") {
       const lastAnchor =
-        content && viewport
-          ? findLastAnchor(messageChildren())
-          : null;
+        content && viewport ? findLastAnchor(messageChildren()) : null;
       if (!content || !viewport || !lastAnchor) {
         applied = scrollToEnd({ behavior: "auto" });
       } else {
@@ -1584,6 +1625,7 @@ function createEngine(props: MessageScrollerProviderProps) {
   }
 
   function userScrollIntent(direction?: MessageScrollerScrollDirection) {
+    if (viewportAnchor) viewportAnchor.keepRoomUntil = undefined;
     // Input toward an edge the viewport already rests on scrolls nothing, so
     // it cannot be the reader taking over. A new conversation's first turn
     // is shorter than the viewport, which then cannot scroll at all: one
