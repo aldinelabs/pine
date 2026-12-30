@@ -9,6 +9,8 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.50.1] - 2026-12-30
+
 ### Added
 
 - **Settings follow your account**: once you are signed in to Aldine Account, appearance, language, user profile, model choices and agent switches stay the same on all your devices; a change on one shows on the others at once. If the account already has different settings, Pine replaces nothing by itself and asks above your avatar in the sidebar which to use. To keep a device apart, turn off "Sync settings" under Settings › Sync. API keys, the microphone, the proxy and folder locations stay on each device.
