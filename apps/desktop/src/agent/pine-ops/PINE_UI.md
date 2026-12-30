@@ -719,6 +719,32 @@ From top to bottom:
      by one. When enabling a new tool would make the provider reprocess a
      very long context at full price, the card offers Activate now, Compress,
      then continue, or stopping the run.
+   - Folder request card, a form of the Approval required card, when the agent
+     asks to work in folders outside the project ("Pine asks to open folders
+     outside the project for this conversation."). It shows the agent's reason
+     and each folder with its full path, a checkbox to leave it out, and a
+     menu to choose Read only or Read and write; the menu shows only for a
+     folder requested with Read and write. "Allow in this conversation" opens
+     the checked folders for this conversation only; the agent then works there
+     as in the project's own folders, so Let Me Review still asks before each
+     write and command. "Add to project", not shown in No Project, also makes
+     them folders of the project once the reply ends; if they cannot be added,
+     the card stays and a message says so. Reject and Reject with guidance
+     refuse the request. It appears in Let Me Review and Auto Approve, and only
+     the user can answer it, never the approval reviewer. In YOLO every folder is already accessible, and Autonomous Work
+     and automation runs go on with one review per call, so neither shows it.
+     Whole disks, the whole home folder, places that hold keys or sign-ins and
+     Pine's own data cannot be requested, and a folder the user refused or took
+     back is not requested again in that conversation. While Pine is in the
+     background, a system notification names the first folder and how many
+     more there are, and on macOS the Dock icon bounces once (on Windows the
+     taskbar button flashes); the notification has no approve button, so the
+     card is always read first.
+   - Folder chips, above the message text, one for each folder opened this way,
+     with its name and access. The × button takes the folder back at once: the
+     agent's next step can no longer use it. They return when the conversation
+     is opened again, also after Pine restarts, but not in a copy of the
+     conversation or on another device.
    - Automation approval card, in place of the composer, when the agent asks to
      create, change, turn on or delete an automation, except in YOLO, where
      it does so without asking: it lists the triggers,

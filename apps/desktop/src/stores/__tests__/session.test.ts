@@ -331,6 +331,36 @@ describe("session store", () => {
     });
   });
 
+  it("closes a folder and drops it from the conversation", async () => {
+    const folder = { path: "/code/logos", access: "read-write" as const };
+    const revokeFolderAccess = vi.fn().mockResolvedValue({ session });
+    Object.defineProperty(window, "pine", {
+      configurable: true,
+      value: {
+        loadSessionMessages: vi
+          .fn()
+          .mockResolvedValue({ hasMore: false, messages: [] }),
+        resumeSession: vi.fn().mockResolvedValue({
+          session: { ...session, folderGrants: [folder] },
+          running: false,
+          waitingFor: [],
+        }),
+        revokeFolderAccess,
+        onSessionEvent: vi.fn(() => vi.fn()),
+      },
+    });
+    const store = useSessionStore();
+    await store.resume(PROJECT_ID, session.id);
+    expect(store.activeSession?.folderGrants).toEqual([folder]);
+
+    await store.revokeFolderAccess(folder.path);
+    expect(revokeFolderAccess).toHaveBeenCalledWith({
+      path: folder.path,
+      sessionId: session.id,
+    });
+    expect(store.activeSession?.folderGrants).toBeUndefined();
+  });
+
   it("shows an approval requested before this window joined, once", async () => {
     let listener: ((event: PineAgentEvent) => void) | undefined;
     const request = {

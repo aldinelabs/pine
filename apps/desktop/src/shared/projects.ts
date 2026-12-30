@@ -1,3 +1,4 @@
+import type { RevokeFolderAccessRequest } from "./folderAccess";
 import type { PineNetworkProxySettings } from "./networkProxy";
 import type {
   SetConnectionReportsRequest,
@@ -127,6 +128,7 @@ import type {
   ListAllRecentSessionsResult,
   SearchAllSessionsRequest,
   SearchAllSessionsResult,
+  PineSessionSummary,
 } from "./sessions";
 import type { WorkbenchStateResponse } from "./workbench";
 import type {
@@ -786,6 +788,10 @@ export interface PineDesktopApi
   respondQuestionnaire: (
     request: RespondQuestionnaireRequest,
   ) => Promise<{ accepted: boolean }>;
+  /** Closes a folder the user had opened for the conversation. */
+  revokeFolderAccess: (
+    request: RevokeFolderAccessRequest,
+  ) => Promise<{ session: PineSessionSummary }>;
   setApprovalMode: (
     request: SetApprovalModeRequest,
   ) => Promise<SetApprovalModeResult>;

@@ -2609,6 +2609,11 @@ export default {
         mcp: "Pine과 함께 MCP 서버 관리 중",
         remove: "일반 대화로 전환",
       },
+      folderGrants: {
+        label: "이 대화에서 사용할 수 있는 폴더",
+        revoke: "{path} 접근 권한 취소",
+        revokeFailed: "폴더 접근 권한을 취소하지 못했습니다",
+      },
       contextCapturing: "사용 중이던 앱을 캡처하는 중…",
       contextRemove: "제거하려면",
       contextRemoveButton: "컨텍스트 제거",
@@ -2768,6 +2773,18 @@ export default {
             "이 Mac에서 들리는 내용을 기록하며, 에이전트가 그 기록을 읽을 수 있습니다. 오디오는 저장되지 않습니다.",
         },
         note: "실시간 컨텍스트 카드에서 언제든지 일시 정지하거나 중지할 수 있습니다.",
+      },
+      folderAccess: {
+        title:
+          "Pine이 이 대화에서 프로젝트 밖의 폴더를 사용하도록 허용해 달라고 요청합니다.",
+        note: "이 대화에만 적용됩니다. 허용한 폴더는 입력창 위에 표시되며 언제든지 하나씩 취소할 수 있습니다.",
+        include: "{path} 접근 허용",
+        access: "{path} 접근 권한",
+        allow: "이 대화에서 허용",
+        addToProject: "프로젝트에 추가",
+        addFailed: "폴더를 프로젝트에 추가하지 못했습니다",
+        addFailedDescription:
+          "프로젝트의 다른 대화가 작업 중이거나 폴더가 프로젝트의 기존 폴더와 겹칠 수 있습니다. 이 대화에서만 허용할 수는 있습니다.",
       },
       detailsReviewerNotes: "검토 메모",
       approve: "승인",
@@ -3408,6 +3425,12 @@ export default {
           },
         },
         project: {
+          folderAccess: {
+            complete: "접근 허용됨: ",
+            error: "접근하지 못함: ",
+            running: "접근 요청 중: ",
+            unchanged: "접근 권한 확인함: ",
+          },
           list: {
             complete: "프로젝트 목록을 확인함",
             error: "프로젝트 목록을 확인할 수 없습니다",

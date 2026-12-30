@@ -1348,11 +1348,24 @@ export class PineCore {
   }
 
   /**
-   * Runs `update` once the session's reply ends. An update of a session's
-   * own project restarts that project's sessions, so it cannot run mid-turn.
+   * Runs `update` once the session's reply ends, after those already waiting.
+   * An update of a session's own project restarts that project's sessions, so
+   * it cannot run mid-turn.
    */
   scheduleAfterReply(sessionId: string, update: () => Promise<void>): void {
-    this.afterReply.set(sessionId, update);
+    const earlier = this.afterReply.get(sessionId);
+    this.afterReply.set(
+      sessionId,
+      earlier
+        ? async () => {
+            // One change that fails does not keep the next from applying.
+            await earlier().catch((error: unknown) =>
+              console.error("Failed to apply a change asked for.", error),
+            );
+            await update();
+          }
+        : update,
+    );
   }
 
   /**

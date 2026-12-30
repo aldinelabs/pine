@@ -342,6 +342,22 @@ import {
   movesOfSession,
 } from "./runtime/moved-session";
 import { sessionMovesOf } from "../shared/movedSessions";
+import {
+  PINE_FOLDER_ACCESS_ENTRY,
+  REQUEST_FOLDER_ACCESS_TOOL_NAME,
+  answeredFolders,
+  folderAccessEntryData,
+  folderAccessFromEntries,
+  type FolderAccessRequest,
+  type FolderAccessState,
+} from "../shared/folderAccess";
+import {
+  afterFolderAnswer,
+  afterFolderRevoked,
+  coversFolder,
+  grantedFoldersNotice,
+  usableFolderGrants,
+} from "./folderAccess";
 import type {
   LiveAgentSession,
   PendingQuestionnaire,
@@ -2336,6 +2352,10 @@ export class PineAgentRuntime {
       ),
       attachedPaths,
       attachedProjectFolders: [],
+      folderAccess: folderAccessFromEntries(
+        sessionManager.getEntries(),
+        sessionManager.getSessionId(),
+      ),
       availableToolNames: [],
       subSession: subSessionParentOf(sessionManager.getEntries()) !== undefined,
       sessionUpdates: this.createSessionUpdatesInbox(() => live),
@@ -2612,6 +2632,10 @@ export class PineAgentRuntime {
                   );
                   if (attachedProjects)
                     notices.attached_projects = attachedProjects;
+                  const grantedFolders = grantedFoldersNotice(
+                    usableFolderGrants(live.folderAccess.granted, live),
+                  );
+                  if (grantedFolders) notices.granted_folders = grantedFolders;
                   const toolGroups = resolvePineToolGroups(settings.toolGroups);
                   this.applyToolGroupsSetting(live, toolGroups);
                   const disabledTools = disabledToolsNotice(
@@ -2851,6 +2875,20 @@ export class PineAgentRuntime {
                   }))
               : [],
           getAttachedProjectFolders: () => live.attachedProjectFolders,
+          folderAccess: {
+            places: { agentDir: location.agentDir },
+            canAddToProject: !location.temporaryWorkspace,
+            getState: () => live.folderAccess,
+            getLocale: () => live.locale,
+            // Straight to the user: the automatic reviewer has no say in
+            // access that lasts for the whole conversation.
+            request: (input) =>
+              this.requestUserApproval(live, {
+                trigger: "pre-execution",
+                toolName: REQUEST_FOLDER_ACCESS_TOOL_NAME,
+                ...input,
+              }),
+          },
           getWebClient: () => webClientFor(live, this.octavoAccount),
           mediaGeneration: {
             activate: () => {
@@ -3087,6 +3125,13 @@ export class PineAgentRuntime {
     });
     live.session = session;
     noteMissingModel(session);
+    // A folder that has since joined the project follows the project now, so
+    // removing it there closes it here too.
+    const outside = live.folderAccess.granted.filter(
+      (grant) => !coversFolder(location.folders, grant),
+    );
+    if (outside.length < live.folderAccess.granted.length)
+      this.setFolderAccess(live, { ...live.folderAccess, granted: outside });
     await session.bindExtensions({ mode: "rpc" });
     this.persistApprovalMode(live);
     this.applyContextCompactionStrategy(live, contextCompactionStrategy);
@@ -3895,6 +3940,9 @@ export class PineAgentRuntime {
           ...(request.liveContextCapture
             ? { liveContextCapture: request.liveContextCapture }
             : {}),
+          ...(request.folderAccess
+            ? { folderAccess: request.folderAccess }
+            : {}),
           actionDigest: pending.actionDigest,
         });
       const pendingExplanation = request.pendingExplanation;
@@ -3940,8 +3988,12 @@ export class PineAgentRuntime {
     const pending = this.pendingApprovals.get(requestId);
     if (!pending) return { accepted: false };
     this.pendingApprovals.delete(requestId);
+    const { folderAccess } = pending.request;
+    if (folderAccess)
+      decision = this.answerFolderAccess(pending.live, folderAccess, decision);
     if (
       decision.kind === "allow" &&
+      !folderAccess &&
       pending.request.trigger !== "long-context-activation"
     ) {
       this.recordAuthorizationGrant(pending.live, {
@@ -3980,6 +4032,60 @@ export class PineAgentRuntime {
         : {}),
     });
     return { accepted: true };
+  }
+
+  /** Applies the user's answer to a folder access card, and keeps it. */
+  private answerFolderAccess(
+    live: LiveAgentSession,
+    request: FolderAccessRequest,
+    decision: GateDecision,
+  ): GateDecision {
+    const folders =
+      decision.kind === "allow"
+        ? answeredFolders(request.folders, decision.folderAccess?.folders)
+        : [];
+    this.setFolderAccess(
+      live,
+      afterFolderAnswer(live.folderAccess, request.folders, folders),
+    );
+    if (decision.kind === "deny") return decision;
+    if (folders.length === 0)
+      return { kind: "deny", reason: "The user left out every folder." };
+    return {
+      ...decision,
+      folderAccess: {
+        folders,
+        ...(decision.folderAccess?.addToProject ? { addToProject: true } : {}),
+      },
+    };
+  }
+
+  private setFolderAccess(
+    live: LiveAgentSession,
+    state: FolderAccessState,
+  ): void {
+    const { session } = live;
+    live.folderAccess = state;
+    session.sessionManager.appendCustomEntry(
+      PINE_FOLDER_ACCESS_ENTRY,
+      folderAccessEntryData(
+        session.sessionManager.getEntries(),
+        session.sessionId,
+        state,
+      ),
+    );
+    this.emitSummary(session);
+  }
+
+  /** The user takes a folder back; it is closed from the next call on. */
+  revokeFolderAccess(
+    sessionId: string,
+    folder: string,
+  ): AgentWorkerSessionResult {
+    const live = this.getSession(sessionId);
+    if (live.folderAccess.granted.some((grant) => grant.path === folder))
+      this.setFolderAccess(live, afterFolderRevoked(live.folderAccess, folder));
+    return { session: sessionSummary(live.session) };
   }
 
   private recordApprovalDecision(

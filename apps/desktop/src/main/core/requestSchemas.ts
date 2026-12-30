@@ -1,3 +1,4 @@
+import { MAX_REQUESTED_FOLDERS } from "../../shared/folderAccess";
 import { z } from "zod";
 import {
   MAX_PROMPT_REWRITE_INPUT_LENGTH,
@@ -303,6 +304,22 @@ export const RespondApprovalRequestSchema = z.object({
   requestId: z.uuid(),
   action: z.enum(["approve", "reject", "guide", "compact", "abort"]),
   guidance: z.string().trim().min(1).max(10_000).optional(),
+  folderAccess: z
+    .object({
+      folders: z
+        .array(
+          z.object({
+            path: z.string().min(1).max(4_096),
+            access: z.enum(["read-only", "read-write"]),
+          }),
+        )
+        .max(MAX_REQUESTED_FOLDERS),
+      addToProject: z.boolean().optional(),
+    })
+    .optional(),
+});
+export const RevokeFolderAccessRequestSchema = SessionIdRequestSchema.extend({
+  path: z.string().min(1).max(4_096),
 });
 export const RespondQuestionnaireRequestSchema = z.object({
   requestId: z.uuid(),

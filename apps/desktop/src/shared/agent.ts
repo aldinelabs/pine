@@ -1,3 +1,4 @@
+import type { FolderAccessAnswer, FolderAccessRequest } from "./folderAccess";
 import type { AssistantHostOperation } from "./assistant";
 import type { AutomationHostOperation } from "./automation";
 import type { ProjectHostOperation } from "./projects";
@@ -171,6 +172,8 @@ export interface RespondApprovalRequest {
   action: PineApprovalAction;
   /** Required when action is "guide": steering text fed back to the agent. */
   guidance?: string;
+  /** What to open, when approving a folder access card; all of it if absent. */
+  folderAccess?: FolderAccessAnswer;
 }
 
 export interface SessionControlRequest {
@@ -414,6 +417,8 @@ export type PineAgentEvent =
       mcpChange?: PineMcpChangeSummary;
       /** Live Context about to start, which the card shows as settings. */
       liveContextCapture?: LiveContextCaptureSettings;
+      /** Folders the agent asks to open; the card lets the user choose. */
+      folderAccess?: FolderAccessRequest;
     }
   | {
       /** Late reviewer explanation; without `explanation`, none is coming. */

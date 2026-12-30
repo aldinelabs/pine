@@ -2676,6 +2676,11 @@ export default {
         mcp: "Gestion des serveurs MCP avec Pine",
         remove: "Passer à une conversation ordinaire",
       },
+      folderGrants: {
+        label: "Dossiers ouverts à cette conversation",
+        revoke: "Retirer l’accès à {path}",
+        revokeFailed: "Impossible de retirer l’accès au dossier",
+      },
       contextCapturing: "Capture de l’app que vous utilisiez…",
       contextRemove: "pour retirer",
       contextRemoveButton: "Retirer le contexte",
@@ -2846,6 +2851,18 @@ export default {
             "Il transcrit ce qu’il entend sur ce Mac, et l’agent peut lire la transcription. L’audio n’est jamais enregistré.",
         },
         note: "Vous pouvez le mettre en pause ou l’arrêter à tout moment depuis la carte Contexte en direct.",
+      },
+      folderAccess: {
+        title:
+          "Pine demande à utiliser des dossiers extérieurs au projet dans cette conversation.",
+        note: "Cela ne vaut que pour cette conversation. Les dossiers s’affichent ensuite au-dessus de la zone de texte, où vous pouvez retirer chacun d’eux.",
+        include: "Autoriser l’accès à {path}",
+        access: "Droits d’accès à {path}",
+        allow: "Autoriser dans cette conversation",
+        addToProject: "Ajouter au projet",
+        addFailed: "Les dossiers n’ont pas été ajoutés au projet",
+        addFailedDescription:
+          "Une autre conversation du projet est peut-être en cours, ou un dossier en recoupe un autre du projet. Vous pouvez toujours les autoriser dans cette conversation.",
       },
       detailsReviewerNotes: "Notes de vérification",
       approve: "Approuver",
@@ -3493,6 +3510,12 @@ export default {
           },
         },
         project: {
+          folderAccess: {
+            complete: "Accès obtenu à ",
+            error: "Pas d’accès à ",
+            running: "Demande d’accès à ",
+            unchanged: "Accès vérifié à ",
+          },
           list: {
             complete: "Projets listés",
             error: "Impossible de lister les projets",

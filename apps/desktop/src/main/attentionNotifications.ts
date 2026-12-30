@@ -1,6 +1,7 @@
 import type { AskUserQuestionParams } from "@pine/rpiv-ask-user-question";
 import removeMarkdown from "remove-markdown";
 import type { PineJsonValue } from "../shared/agent";
+import type { FolderAccessRequest } from "../shared/folderAccess";
 
 /** Argument names whose value says at a glance what a tool call touches. */
 const APPROVAL_SUBJECT_KEYS = ["command", "path", "file_path", "url"] as const;
@@ -33,6 +34,24 @@ export function approvalNotificationBody(
       : `Pine wants approval to run ${toolName}.`;
   const explained = summary?.trim();
   return explained ? `${head}\n${explained}` : head;
+}
+
+/**
+ * A request for folders. It has no buttons: agreeing lasts for the whole
+ * conversation, so the user sees every folder on the card first.
+ */
+export function folderAccessNotificationBody(
+  request: FolderAccessRequest,
+  reason: PineJsonValue | undefined,
+  chinese: boolean,
+): string {
+  const [first, ...others] = request.folders;
+  const more = others.length;
+  const head = chinese
+    ? `Pine 请求访问文件夹：${first?.path ?? ""}${more ? ` 等 ${more + 1} 个` : ""}`
+    : `Pine asks for access to ${first?.path ?? "a folder"}${more ? ` and ${more} more` : ""}`;
+  const why = typeof reason === "string" ? reason.trim() : "";
+  return why ? `${head}${chinese ? "：" : ": "}${why}` : head;
 }
 
 export function questionnaireNotificationBody(

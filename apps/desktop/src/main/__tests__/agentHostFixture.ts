@@ -61,6 +61,7 @@ export function createAgentHost(sessionSummary: PineSessionSummary): AgentHost {
       .mockImplementation((_sessionId, mutators) =>
         Promise.resolve({ applied: mutators }),
       ),
+    revokeFolderAccess: vi.fn().mockResolvedValue({ session: sessionSummary }),
     deliverSessionUpdates: vi.fn().mockResolvedValue({ delivered: false }),
     notifySession: vi.fn().mockResolvedValue({ delivered: true }),
     deleteTurn: vi

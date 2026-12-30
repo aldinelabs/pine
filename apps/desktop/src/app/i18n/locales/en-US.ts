@@ -2625,6 +2625,11 @@ export default {
         mcp: "Managing MCP servers with Pine",
         remove: "Start an ordinary conversation instead",
       },
+      folderGrants: {
+        label: "Folders open to this conversation",
+        revoke: "Take back access to {path}",
+        revokeFailed: "Could not take the folder back",
+      },
       contextCapturing: "Capturing the app you were in…",
       contextRemove: "to remove",
       contextRemoveButton: "Remove context",
@@ -2785,6 +2790,18 @@ export default {
             "It transcribes what it hears on this Mac, and the agent can read the transcript. Audio is never saved.",
         },
         note: "You can pause or stop it at any time from the Live context card.",
+      },
+      folderAccess: {
+        title:
+          "Pine asks to open folders outside the project for this conversation.",
+        note: "This applies to this conversation only. The folders then show above the text box, where you can take each one back.",
+        include: "Open {path}",
+        access: "Access to {path}",
+        allow: "Allow in this conversation",
+        addToProject: "Add to project",
+        addFailed: "The folders were not added to the project",
+        addFailedDescription:
+          "Another conversation of the project may be working, or a folder overlaps one the project already has. You can still allow them in this conversation.",
       },
       detailsReviewerNotes: "Reviewer notes",
       approve: "Approve",
@@ -3424,6 +3441,12 @@ export default {
           },
         },
         project: {
+          folderAccess: {
+            complete: "Got access to ",
+            error: "No access to ",
+            running: "Asking for access to ",
+            unchanged: "Checked access to ",
+          },
           list: {
             complete: "Listed projects",
             error: "Couldn’t list projects",

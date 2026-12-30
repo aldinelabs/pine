@@ -2690,6 +2690,11 @@ export default {
         mcp: "MCP-Server mit Pine verwalten",
         remove: "Stattdessen normal unterhalten",
       },
+      folderGrants: {
+        label: "Für diese Unterhaltung geöffnete Ordner",
+        revoke: "Zugriff auf {path} entziehen",
+        revokeFailed: "Der Zugriff auf den Ordner konnte nicht entzogen werden",
+      },
       contextCapturing: "Die vorherige App wird erfasst…",
       contextRemove: "zum Entfernen",
       contextRemoveButton: "Kontext entfernen",
@@ -2862,6 +2867,18 @@ export default {
             "Er transkribiert, was dieser Mac hört, und der Agent kann das Transkript lesen. Audio wird nie gespeichert.",
         },
         note: "Du kannst ihn jederzeit über die Live-Kontext-Karte pausieren oder beenden.",
+      },
+      folderAccess: {
+        title:
+          "Pine möchte in dieser Unterhaltung Ordner außerhalb des Projekts verwenden.",
+        note: "Das gilt nur für diese Unterhaltung. Die Ordner erscheinen dann über dem Textfeld, wo Sie jeden einzeln wieder entziehen können.",
+        include: "Zugriff auf {path} erlauben",
+        access: "Zugriffsrecht für {path}",
+        allow: "In dieser Unterhaltung erlauben",
+        addToProject: "Zum Projekt hinzufügen",
+        addFailed: "Die Ordner wurden nicht zum Projekt hinzugefügt",
+        addFailedDescription:
+          "Möglicherweise arbeitet gerade eine andere Unterhaltung des Projekts, oder ein Ordner überschneidet sich mit einem des Projekts. Sie können die Ordner weiterhin nur für diese Unterhaltung erlauben.",
       },
       detailsReviewerNotes: "Hinweise der Prüfung",
       approve: "Genehmigen",
@@ -3507,6 +3524,12 @@ export default {
           },
         },
         project: {
+          folderAccess: {
+            complete: "Zugriff erhalten: ",
+            error: "Kein Zugriff: ",
+            running: "Zugriff wird angefragt: ",
+            unchanged: "Zugriff geprüft: ",
+          },
           list: {
             complete: "Projekte aufgelistet",
             error: "Projekte konnten nicht aufgelistet werden",

@@ -144,7 +144,9 @@ function pathContains(parentPath: string, candidatePath: string): boolean {
   );
 }
 
-function validateFolderRelationships(folders: ProjectFolderInput[]): void {
+export function validateFolderRelationships(
+  folders: ProjectFolderInput[],
+): void {
   const ids = new Set<string>();
 
   for (const folder of folders) {

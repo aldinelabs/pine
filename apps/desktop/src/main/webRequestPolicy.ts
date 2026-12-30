@@ -1,3 +1,4 @@
+import { REVOKE_FOLDER_ACCESS_CHANNEL } from "../shared/folderAccess";
 import { GET_ACCOUNT_FLAGS_CHANNEL } from "../shared/accountFlags";
 import {
   GET_NETWORK_PROXY_CHANNEL,
@@ -253,6 +254,7 @@ export function createWebChannels(
     [agent.DEQUEUE_STEERING_CHANNEL, command("session")],
     [agent.SEND_STEERING_NOW_CHANNEL, command("session")],
     [agent.SET_APPROVAL_MODE_CHANNEL, command("session")],
+    [REVOKE_FOLDER_ACCESS_CHANNEL, command("session")],
     [agent.APPROVAL_RESPONSE_CHANNEL, command("interaction")],
     [agent.QUESTIONNAIRE_RESPONSE_CHANNEL, command("interaction")],
     [

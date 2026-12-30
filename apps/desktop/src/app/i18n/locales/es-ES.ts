@@ -2672,6 +2672,11 @@ export default {
         mcp: "Gestionando servidores MCP con Pine",
         remove: "Empezar una conversación normal",
       },
+      folderGrants: {
+        label: "Carpetas abiertas a esta conversación",
+        revoke: "Retirar el acceso a {path}",
+        revokeFailed: "No se pudo retirar el acceso a la carpeta",
+      },
       contextCapturing: "Capturando la app en la que estabas…",
       contextRemove: "para quitar",
       contextRemoveButton: "Quitar contexto",
@@ -2840,6 +2845,18 @@ export default {
             "Transcribe lo que oye en este Mac y el agente puede leer la transcripción. El audio nunca se guarda.",
         },
         note: "Puedes pausarlo o detenerlo en cualquier momento desde la tarjeta de contexto en directo.",
+      },
+      folderAccess: {
+        title:
+          "Pine pide usar carpetas de fuera del proyecto en esta conversación.",
+        note: "Solo se aplica a esta conversación. Las carpetas aparecen después encima del cuadro de texto, donde puedes retirar cada una.",
+        include: "Permitir el acceso a {path}",
+        access: "Permisos de acceso a {path}",
+        allow: "Permitir en esta conversación",
+        addToProject: "Añadir al proyecto",
+        addFailed: "Las carpetas no se añadieron al proyecto",
+        addFailedDescription:
+          "Puede que otra conversación del proyecto esté trabajando o que una carpeta se solape con otra del proyecto. Aún puedes permitirlas en esta conversación.",
       },
       detailsReviewerNotes: "Notas de la revisión",
       approve: "Aprobar",
@@ -3485,6 +3502,12 @@ export default {
           },
         },
         project: {
+          folderAccess: {
+            complete: "Acceso obtenido a ",
+            error: "Sin acceso a ",
+            running: "Pidiendo acceso a ",
+            unchanged: "Acceso comprobado a ",
+          },
           list: {
             complete: "Listó los proyectos",
             error: "No se pudieron listar los proyectos",

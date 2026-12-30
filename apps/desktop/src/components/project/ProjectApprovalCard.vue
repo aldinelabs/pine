@@ -8,6 +8,7 @@ import {
 } from "@lucide/vue";
 import ApprovalAttribution from "@/components/project/ApprovalAttribution.vue";
 import ApprovalGuidanceComposer from "@/components/approval/ApprovalGuidanceComposer.vue";
+import FolderAccessChoices from "@/components/project/FolderAccessChoices.vue";
 import FirstUseHint from "@/components/help/FirstUseHint.vue";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,6 +29,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { useShortcutHints } from "@/composables/useShortcutHints";
 import { approvalReasonText } from "@/lib/approvalReasons";
 import type { PineApprovalAction } from "@/shared/agent";
+import type { FolderAccessAnswer, FolderGrant } from "@/shared/folderAccess";
 import type { PinePendingApproval } from "@/stores/session";
 
 const props = defineProps<{
@@ -37,7 +39,11 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  respond: [action: PineApprovalAction, guidance?: string];
+  respond: [
+    action: PineApprovalAction,
+    guidance?: string,
+    folderAccess?: FolderAccessAnswer,
+  ];
 }>();
 
 const i18n = useI18n();
@@ -136,17 +142,37 @@ const liveCaptureLanguage = computed(() => {
     return locale;
   }
 });
+// Folders outside the project: each can be left out or lowered to read-only.
+const folderRequest = computed(() => props.approval.folderAccess);
+const chosenFolders = ref<FolderGrant[]>(
+  props.approval.folderAccess?.folders.map((folder) => ({ ...folder })) ?? [],
+);
+const canApprove = computed(
+  () => !folderRequest.value || chosenFolders.value.length > 0,
+);
 const showDetailsDisclosure = computed(() =>
-  liveCapture.value
+  liveCapture.value || folderRequest.value
     ? false
     : mcpChange.value
       ? Boolean(mcpChange.value.definition)
       : explainedView.value || Boolean(evidence.value),
 );
 
-function respond(action: PineApprovalAction, guidanceText?: string): void {
+function respond(
+  action: PineApprovalAction,
+  guidanceText?: string,
+  addToProject = false,
+): void {
   if (props.isResponding) return;
-  emit("respond", action, guidanceText);
+  if (action !== "approve" || !folderRequest.value) {
+    emit("respond", action, guidanceText);
+    return;
+  }
+  if (!canApprove.value) return;
+  emit("respond", action, undefined, {
+    folders: chosenFolders.value,
+    ...(addToProject ? { addToProject } : {}),
+  });
 }
 
 // While the guidance input is open the keys are regular text; the
@@ -214,6 +240,9 @@ function startGuidance(): void {
         </template>
         <template v-else-if="liveCapture">
           {{ t("project.approvalRequest.liveContext.title") }}
+        </template>
+        <template v-else-if="folderRequest">
+          {{ t("project.approvalRequest.folderAccess.title") }}
         </template>
         <template v-else-if="!explainedView">
           {{ t(`project.approvalRequest.${triggerKey}`) }}
@@ -410,6 +439,22 @@ function startGuidance(): void {
           {{ t("project.approvalRequest.liveContext.note") }}
         </p>
       </div>
+      <div
+        v-else-if="folderRequest"
+        class="flex flex-col gap-3 text-sm"
+        data-slot="approval-folder-access"
+      >
+        <!-- The agent's reason is model text: plain interpolation only. -->
+        <p v-if="approval.description">{{ approval.description }}</p>
+        <FolderAccessChoices
+          v-model="chosenFolders"
+          :folders="folderRequest.folders"
+          :disabled="props.isResponding"
+        />
+        <p class="text-muted-foreground">
+          {{ t("project.approvalRequest.folderAccess.note") }}
+        </p>
+      </div>
       <template v-else>
         <p v-if="approval.description" class="text-sm">
           {{ approval.description }}
@@ -500,7 +545,7 @@ function startGuidance(): void {
         </CollapsibleContent>
       </Collapsible>
     </CardContent>
-    <CardFooter class="mt-auto shrink-0 gap-2">
+    <CardFooter class="mt-auto shrink-0 flex-wrap gap-2">
       <!-- Decisions as compact buttons with their shortcut keys; the
            freeform guidance swaps the whole group for a composer. -->
       <ApprovalGuidanceComposer
@@ -533,7 +578,7 @@ function startGuidance(): void {
           {{ t("project.approvalRequest.guide") }}
           <Kbd v-if="showShortcutHints" aria-hidden="true">/</Kbd>
         </Button>
-        <div class="ml-auto flex items-center gap-2">
+        <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
           <Button
             type="button"
             variant="outline"
@@ -555,9 +600,21 @@ function startGuidance(): void {
             >
           </Button>
           <Button
+            v-if="folderRequest?.canAddToProject"
+            type="button"
+            variant="outline"
+            size="sm"
+            data-slot="approval-add-to-project"
+            :disabled="props.isResponding || !canApprove"
+            @click="respond('approve', undefined, true)"
+          >
+            {{ t("project.approvalRequest.folderAccess.addToProject") }}
+          </Button>
+          <Button
             type="button"
             size="sm"
-            :disabled="props.isResponding"
+            data-slot="approval-approve"
+            :disabled="props.isResponding || !canApprove"
             @click="respond('approve')"
           >
             {{
@@ -566,7 +623,9 @@ function startGuidance(): void {
                   ? "project.approvalRequest.activateNow"
                   : liveCapture
                     ? "project.workbench.liveContext.start"
-                    : "project.approvalRequest.approve",
+                    : folderRequest
+                      ? "project.approvalRequest.folderAccess.allow"
+                      : "project.approvalRequest.approve",
               )
             }}
             <Kbd v-if="showShortcutHints" aria-hidden="true">↵</Kbd>

@@ -38,6 +38,8 @@ import ModelPickerDialog from "@/components/models/ModelPickerDialog.vue";
 import ProviderIcon from "@/components/models/ProviderIcon.vue";
 import ThinkingLevelSlider from "@/components/models/ThinkingLevelSlider.vue";
 import ProjectComposerContext from "@/components/project/ProjectComposerContext.vue";
+import ComposerFolderGrants from "./ComposerFolderGrants.vue";
+import type { FolderAccessAnswer, FolderGrant } from "@/shared/folderAccess";
 import ProjectComposerAuthoring from "@/components/project/ProjectComposerAuthoring.vue";
 import ProjectComposerEasedHeight from "@/components/project/ProjectComposerEasedHeight.vue";
 import ProjectComposerWorkingBorder from "@/components/project/ProjectComposerWorkingBorder.vue";
@@ -193,7 +195,13 @@ const emit = defineEmits<{
   /** The draft goes on in an environment that was chosen for it. */
   continueOn: [environment: WorkEnvironment];
   removeAuthoring: [target: PineAuthoringTarget];
-  respond: [action: PineApprovalAction, guidance?: string];
+  respond: [
+    action: PineApprovalAction,
+    guidance?: string,
+    folderAccess?: FolderAccessAnswer,
+  ];
+  /** Closes a folder the user had opened for the conversation. */
+  revokeFolder: [path: string];
   respondQuestionnaire: [submission: AskUserQuestionSubmission];
   /** Enter in the empty text box while messages are staged. */
   sendStaged: [];
@@ -240,6 +248,8 @@ const props = withDefaults(
     backgroundSend?: boolean;
     /** Authoring a "Create with Pine" draft turns on with its first message. */
     authoring?: readonly PineAuthoringTarget[];
+    /** Folders outside the project that the user opened for this one. */
+    folderGrants?: readonly FolderGrant[];
     /**
      * Holds the mode and model controls below the input further in, clear of
      * the floating composer's rounder card; they ease out when it turns off.
@@ -275,6 +285,7 @@ const props = withDefaults(
     contextAnimates: true,
     rowsAnimate: true,
     authoring: () => [],
+    folderGrants: () => [],
     commands: () => [],
     isRunning: false,
   },
@@ -1962,7 +1973,7 @@ function handleRootSubmit(event: Event): void {
       :is-active="props.isActive"
       :is-responding="props.isResponding"
       :approval="props.pendingApproval"
-      @respond="(action, guidance) => emit('respond', action, guidance)"
+      @respond="(...answer) => emit('respond', ...answer)"
     />
     <AutomationApprovalCard
       v-else-if="props.pendingAutomationApproval"
@@ -2006,6 +2017,12 @@ function handleRootSubmit(event: Event): void {
                 class="mx-[var(--session-composer-control-inset)] mt-[var(--session-composer-control-inset)]"
                 :targets="authoring"
                 @remove="emit('removeAuthoring', $event)"
+              />
+              <ComposerFolderGrants
+                v-if="folderGrants.length > 0"
+                class="mx-[var(--session-composer-control-inset)] mt-[var(--session-composer-control-inset)]"
+                :folders="folderGrants"
+                @revoke="emit('revokeFolder', $event)"
               />
               <ProjectAttachmentList
                 v-if="attachments.length > 0"

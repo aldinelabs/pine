@@ -46,6 +46,10 @@ import {
 } from "@/shared/agent";
 import type { AppLocale } from "@/app/i18n";
 import { isHelpTopicId, resolveHelpTopic } from "@/app/help";
+import {
+  REQUEST_FOLDER_ACCESS_TOOL_NAME,
+  isFolderGrant,
+} from "@/shared/folderAccess";
 import { LIVE_CONTEXT_CAPTURE_TOOL_NAME } from "@/shared/liveContextAgent";
 import { sessionSearchQuery } from "@/shared/sessions";
 import { useProjectStore } from "@/stores/project";
@@ -1466,6 +1470,32 @@ const presentation = computed(() => {
       };
     }
     const details = inputRecord(inputRecord(props.toolCall.output).details);
+    if (
+      normalizedToolName(props.toolCall.name) ===
+      REQUEST_FOLDER_ACCESS_TOOL_NAME
+    ) {
+      const granted = Array.isArray(details.granted)
+        ? details.granted.filter(isFolderGrant)
+        : [];
+      const asked: unknown[] = Array.isArray(input.folders)
+        ? input.folders
+        : [];
+      // No request was needed, or this approval mode shows none.
+      const outcome =
+        tense === "complete" && granted.length === 0 ? "unchanged" : tense;
+      return {
+        before: t(`project.transcript.tools.project.folderAccess.${outcome}`),
+        operation: undefined,
+        separator: "",
+        target: (granted.length > 0 ? granted : asked)
+          .flatMap((folder) => firstString(inputRecord(folder), ["path"]) ?? [])
+          .join(", "),
+        targetMono: true,
+        purpose: undefined,
+        faviconDataUrl: undefined,
+        after: "",
+      };
+    }
     const projectId =
       firstString(details, ["projectId"]) ??
       firstString(input, ["projectId"]) ??

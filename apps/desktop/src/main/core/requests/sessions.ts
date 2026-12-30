@@ -1,3 +1,8 @@
+import {
+  REVOKE_FOLDER_ACCESS_CHANNEL,
+  answeredFolders,
+} from "../../../shared/folderAccess";
+import { addFoldersToOwnProject } from "./projects";
 import type { DeviceConversation } from "../../../shared/deviceConversations";
 import { randomUUID } from "node:crypto";
 import {
@@ -113,6 +118,7 @@ import {
   RetrySessionRequestSchema,
   DeleteSessionTurnRequestSchema,
   SessionIdRequestSchema,
+  RevokeFolderAccessRequestSchema,
   SetApprovalModeRequestSchema,
 } from "../requestSchemas";
 
@@ -1347,13 +1353,43 @@ export function registerSessionRequests(core: PineCore): void {
 
   core.handle(
     APPROVAL_RESPONSE_CHANNEL,
-    (context, request: unknown): { accepted: boolean } =>
-      runtimes.respondApproval(
-        context.clientId,
-        RespondApprovalRequestSchema.parse(
-          request,
-        ) satisfies RespondApprovalRequest,
-      ),
+    async (context, request: unknown): Promise<{ accepted: boolean }> => {
+      const response: RespondApprovalRequest =
+        RespondApprovalRequestSchema.parse(request);
+      const { action, folderAccess, requestId } = response;
+      if (action === "approve" && folderAccess?.addToProject) {
+        const pending = runtimes.pendingFolderAccess(
+          context.clientId,
+          requestId,
+        );
+        if (!pending) throw new Error("This request asks for no folders.");
+        // First, so the card stays for another answer when this fails.
+        await addFoldersToOwnProject(
+          core,
+          pending.sessionId,
+          answeredFolders(pending.request.folders, folderAccess.folders),
+        );
+      }
+      return runtimes.respondApproval(context.clientId, response);
+    },
+  );
+
+  core.handle(
+    REVOKE_FOLDER_ACCESS_CHANNEL,
+    async (
+      context,
+      request: unknown,
+    ): Promise<{ session: PineSessionSummary }> => {
+      const { path, sessionId } =
+        RevokeFolderAccessRequestSchema.parse(request);
+      return {
+        session: await runtimes.revokeFolderAccess(
+          context.clientId,
+          sessionId,
+          path,
+        ),
+      };
+    },
   );
 
   core.handle(

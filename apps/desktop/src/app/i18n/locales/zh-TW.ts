@@ -2465,6 +2465,11 @@ export default {
         mcp: "正在和 Pine 協作管理 MCP 伺服器",
         remove: "改為一般對話",
       },
+      folderGrants: {
+        label: "此對話可以存取的資料夾",
+        revoke: "收回對 {path} 的存取權限",
+        revokeFailed: "無法收回資料夾的存取權限",
+      },
       contextCapturing: "正在擷取你剛才所在的應用程式…",
       contextRemove: "移除",
       contextRemoveButton: "移除上下文",
@@ -2615,6 +2620,17 @@ export default {
             "它會在這台 Mac 上轉寫聽到的內容，智慧代理可以讀取轉寫。音訊不會被儲存。",
         },
         note: "你隨時可以在即時上下文卡片裡暫停或停止。",
+      },
+      folderAccess: {
+        title: "Pine 請求在這個對話裡使用專案以外的資料夾。",
+        note: "只對這個對話有效。批准後，這些資料夾會顯示在輸入框上方，你可以隨時逐個收回。",
+        include: "允許存取 {path}",
+        access: "{path} 的存取權限",
+        allow: "在此對話中允許",
+        addToProject: "加入專案",
+        addFailed: "沒能把資料夾加入專案",
+        addFailedDescription:
+          "可能是這個專案的其他對話正在工作，或者資料夾和專案已有的資料夾重疊。你仍然可以只在此對話中允許。",
       },
       detailsReviewerNotes: "審查記錄",
       approve: "批准",
@@ -3246,6 +3262,12 @@ export default {
           },
         },
         project: {
+          folderAccess: {
+            complete: "已獲准存取 ",
+            error: "未能存取 ",
+            running: "正在請求存取 ",
+            unchanged: "檢查了存取權限 ",
+          },
           list: {
             complete: "已檢視專案列表",
             error: "無法讀取專案列表",

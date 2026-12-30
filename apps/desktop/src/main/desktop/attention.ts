@@ -9,6 +9,7 @@ import {
   backgroundReplyNotificationBody,
   approvalNotificationActions,
   approvalNotificationBody,
+  folderAccessNotificationBody,
   replyNotificationBody,
   questionnaireNotificationBody,
 } from "../attentionNotifications";
@@ -97,7 +98,24 @@ export class DesktopAttention {
       );
     if (observedRun)
       void this.signalCompletion(observedRun, ownerId, !backgroundReply);
-    if (event.type === "approval-request") {
+    if (event.type === "approval-request" && event.folderAccess) {
+      const { input } = event;
+      this.requestApprovalAttention(
+        ownerId,
+        event.sessionId,
+        {
+          requestId: event.requestId,
+          body: folderAccessNotificationBody(
+            event.folderAccess,
+            input && typeof input === "object" && !Array.isArray(input)
+              ? input.description
+              : undefined,
+            isChineseLocale(),
+          ),
+        },
+        "informational",
+      );
+    } else if (event.type === "approval-request") {
       const chinese = isChineseLocale();
       this.requestApprovalAttention(ownerId, event.sessionId, {
         requestId: event.requestId,
@@ -242,12 +260,13 @@ export class DesktopAttention {
    * notification while the window is in the background (unless the user
    * turned them off), and a dock icon that keeps bouncing on macOS or a
    * flashing taskbar button on Windows until the decision (or window focus)
-   * clears it.
+   * clears it. An informational request bounces the dock icon only once.
    */
   private requestApprovalAttention(
     ownerId: number,
     sessionId: string,
     notice: AttentionNotice,
+    bounce: "critical" | "informational" = "critical",
   ): void {
     const window = this.ownerWindow(ownerId);
     if (
@@ -267,6 +286,11 @@ export class DesktopAttention {
       }
     }
     if (process.platform === "darwin") {
+      // It ends by itself, and leaves one that waits for another session.
+      if (bounce === "informational") {
+        app.dock?.bounce("informational");
+        return;
+      }
       if (this.approvalBounceId !== null)
         app.dock?.cancelBounce(this.approvalBounceId);
       this.approvalBounceId = app.dock?.bounce("critical") ?? null;
