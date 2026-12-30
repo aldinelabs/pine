@@ -60,6 +60,7 @@ const api = {
   content: vi.fn<AldineAccountApi["content"]>(),
   checkout: vi.fn<AldineAccountApi["checkout"]>(),
   previewPlan: vi.fn<AldineAccountApi["previewPlan"]>(),
+  planDiscounts: vi.fn<AldineAccountApi["planDiscounts"]>(),
   changePlan: vi.fn<AldineAccountApi["changePlan"]>(),
   creditPacks: vi.fn<AldineAccountApi["creditPacks"]>(),
   buyCredits: vi.fn<AldineAccountApi["buyCredits"]>(),
@@ -108,6 +109,7 @@ beforeEach(() => {
   api.openPage.mockResolvedValue({ ok: true });
   api.checkout.mockResolvedValue({ ok: true });
   api.content.mockResolvedValue(CONTENT);
+  api.planDiscounts.mockResolvedValue({});
   api.changePlan.mockResolvedValue({ ok: true });
   api.buyCredits.mockResolvedValue({ ok: true });
   api.creditPacks.mockResolvedValue({
@@ -538,6 +540,82 @@ it("shows prices in the chosen currency, else in dollars, never converted", asyn
   } finally {
     currency.setPreference("auto");
   }
+});
+
+it("shows what this account pays beside the regular price", async () => {
+  let answer: () => void = () => undefined;
+  api.planDiscounts.mockReturnValue(
+    new Promise((resolve) => {
+      answer = () =>
+        resolve({
+          plus: { prices: { USD: "0", CNY: "0" }, payments: null },
+          pro: { prices: { USD: "499" }, payments: 1 },
+        });
+    }),
+  );
+  api.usage.mockResolvedValue({
+    status: "ready",
+    usage: { ...FREE, credits: 0 },
+  });
+  api.creditPacks.mockResolvedValue({
+    ok: true,
+    packs: [
+      {
+        credits: 600,
+        prices: { USD: "500", CNY: "3500" },
+        discount: { prices: { USD: "250" } },
+      },
+    ],
+  });
+  const wrapper = await mountSettings({ state: "signed-in" });
+  await flushPromises();
+  const price = (plan: string) =>
+    wrapper.find(`[data-testid="octavo-plan-${plan}-price"]`);
+  const struck = () => wrapper.findAll("del").map((each) => each.text());
+  // The full price does not show first, to be lowered under one's eyes.
+  expect(price("pro").exists()).toBe(false);
+  answer();
+  await flushPromises();
+  expect(price("free").text()).toBe("$0 / month");
+  expect(price("plus").text()).toContain("$0 / month");
+  expect(price("plus").text()).toContain("Regular price $4.99");
+  expect(price("pro").text()).toContain("$4.99 / month");
+  expect(struck()).toEqual(["$4.99", "$9.99", "$5"]);
+  const ends = '[data-testid$="-discount-ends"]';
+  expect(wrapper.findAll(ends).map((each) => each.text())).toEqual([
+    "First month only, then $9.99 / month",
+  ]);
+  expect(wrapper.get('[data-testid="octavo-credits-600"]').text()).toContain(
+    "$2.50",
+  );
+
+  // A currency without a lower price keeps its own full one.
+  useCurrencyStore().setPreference("CNY");
+  await flushPromises();
+  expect(struck()).toEqual(["CN¥35"]);
+  expect(price("pro").text()).toBe("CN¥69 / month");
+  expect(wrapper.find(ends).exists()).toBe(false);
+
+  // Read again with the plan, which can end the discount.
+  api.planDiscounts.mockResolvedValue({
+    pro: { prices: { CNY: "3450" }, payments: 3 },
+  });
+  await useAldineAccountStore().loadUsage({ force: true });
+  await flushPromises();
+  expect(wrapper.get(ends).text()).toBe(
+    "First 3 months only, then CN¥69 / month",
+  );
+  useCurrencyStore().setPreference("auto");
+});
+
+it("shows the regular prices when the discounts cannot be read", async () => {
+  api.planDiscounts.mockRejectedValue(new Error("no such channel"));
+  const wrapper = await mountSettings({ state: "signed-in" });
+  await flushPromises();
+  expect(wrapper.get('[data-testid="octavo-plan-pro-price"]').text()).toBe(
+    "$9.99 / month",
+  );
+  expect(wrapper.find("del").exists()).toBe(false);
 });
 
 it("divides the used part of the week's bar by what it was used for", async () => {

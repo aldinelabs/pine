@@ -735,6 +735,17 @@ describe("an Aldine Account in Pine", () => {
     await expect(read("../../x")).rejects.toThrow();
   });
 
+  it("tells the plans that cost the account less, or none", async () => {
+    await startPine();
+    await signIn();
+    const read = () => invoke(aldine.GET_ALDINE_ACCOUNT_PLAN_DISCOUNTS_CHANNEL);
+    expect(await read()).toEqual({
+      pro: { prices: { USD: "499" }, payments: 1 },
+    });
+    tessera.behavior.octavo = () => ({ status: 404, body: {} });
+    expect(await read()).toEqual({});
+  });
+
   it("lists the packs of credits and opens the page for one", async () => {
     await startPine();
     await signIn();

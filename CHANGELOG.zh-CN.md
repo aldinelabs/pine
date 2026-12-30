@@ -8,6 +8,10 @@ English version: [CHANGELOG.md](./CHANGELOG.md).
 
 ## [Unreleased]
 
+### 新增
+
+- **付款前就能看到 Octavo 优惠价**：如果你的 Aldine 账户享有优惠，“设置 › Octavo”现在会划掉原价，并显示你实际的价格，套餐和点数都一样。只在前几个月有效的优惠会注明期限，以及之后的价格。
+
 ## [0.51.2] - 2026-12-30
 
 ### 新增

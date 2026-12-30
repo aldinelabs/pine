@@ -29,18 +29,21 @@ import {
   ItemGroup,
   ItemTitle,
 } from "@/components/ui/item";
+import OctavoPrice from "@/components/octavo/OctavoPrice.vue";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useOctavoContent } from "@/composables/useOctavoContent";
 import { isDesktopClient } from "@/lib/clientRuntime";
 import {
   formatOctavoCharge,
+  formatOctavoLowerPrice,
   formatOctavoPrice,
   octavoPriceIn,
 } from "@/lib/octavoCharge";
 import type {
   AldineAccountProblem,
   OctavoCharge,
+  OctavoPlanDiscount,
 } from "@/shared/aldineAccount";
 import {
   isFreeOctavoPlan,
@@ -140,23 +143,57 @@ function actionFor({ id, paid }: OctavoContentPlan): PlanAction | undefined {
   return isLarger ? "upgrade" : "switchTo";
 }
 
+/** The plans that cost this account less, by `id`; null until that is known. */
+const discounts = ref<Record<string, OctavoPlanDiscount> | null>(null);
+// The use is read again whenever the plan may have changed, and a discount
+// can come or go with it.
+watch(
+  () => store.usageUpdatedAt,
+  async (updatedAt) => {
+    if (updatedAt === null) return;
+    const read = await store.planDiscounts();
+    if (updatedAt === store.usageUpdatedAt) discounts.value = read;
+  },
+  { immediate: true },
+);
+
 /**
  * What a plan costs; Free is zero in the currency the others show. A price
  * that Octavo does not know is left out: the checkout shows it anyway.
  */
-function monthlyPrice(plan: OctavoContentPlan): string | undefined {
+function monthlyPrice(plan: OctavoContentPlan) {
   const known = plan.paid
     ? plan.prices
     : content.value.plans.find(({ prices }) => prices)?.prices;
   if (!known) return undefined;
   const currency = octavoPriceIn(known, currencyStore.wanted).currency;
-  return t("preferences.aldineAccount.perMonth", {
-    price: formatOctavoPrice(
-      plan.paid ? known : { USD: "0", [currency]: "0" },
-      currency,
-      locale.value,
-    ),
-  });
+  const perMonth = (price: string) =>
+    t("preferences.aldineAccount.perMonth", { price });
+  const full = formatOctavoPrice(
+    plan.paid ? known : { USD: "0", [currency]: "0" },
+    currency,
+    locale.value,
+  );
+  const discount = discounts.value?.[plan.id];
+  const lower = formatOctavoLowerPrice(
+    known,
+    discount?.prices,
+    currency,
+    locale.value,
+  );
+  if (!discount || !lower) return { price: perMonth(full) };
+  const { payments } = discount;
+  return {
+    price: perMonth(lower),
+    full,
+    ends:
+      payments === null
+        ? undefined
+        : t(
+            `preferences.aldineAccount.${payments === 1 ? "firstMonthOnly" : "firstMonthsOnly"}`,
+            { count: payments, price: perMonth(full) },
+          ),
+  };
 }
 
 // Tells the system's region, which the currency follows by default.
@@ -328,17 +365,25 @@ const planNote = computed(() => {
         class="data-highlighted:border-primary data-highlighted:ring-3 data-highlighted:ring-primary/20"
       >
         <ItemContent>
-          <ItemTitle>
+          <ItemTitle class="flex-wrap gap-y-0">
             {{ plan.name }}
             <span
-              v-if="plan.price"
-              class="font-normal text-muted-foreground tabular-nums"
+              v-if="plan.price && discounts"
+              class="flex gap-1.5 font-normal whitespace-nowrap text-muted-foreground tabular-nums"
+              :data-testid="`octavo-plan-${plan.id}-price`"
             >
-              {{ plan.price }}
+              <OctavoPrice :price="plan.price.price" :full="plan.price.full" />
             </span>
-            <Skeleton v-else-if="isPending" class="h-4 w-20" />
+            <Skeleton v-else-if="plan.price || isPending" class="h-4 w-20" />
           </ItemTitle>
           <ItemDescription v-if="plan.usage">{{ plan.usage }}</ItemDescription>
+          <ItemDescription
+            v-if="plan.price?.ends"
+            class="line-clamp-none"
+            :data-testid="`octavo-plan-${plan.id}-discount-ends`"
+          >
+            {{ plan.price.ends }}
+          </ItemDescription>
         </ItemContent>
         <ItemActions>
           <Badge v-if="plan.isCurrent" variant="secondary">

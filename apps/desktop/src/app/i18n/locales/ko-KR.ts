@@ -445,6 +445,9 @@ export default {
       currentPlan: "현재 요금제",
       startsOn: "{date}부터",
       perMonth: "{price} / 월",
+      fullPrice: "정가 {price}",
+      firstMonthOnly: "첫 달만 할인, 이후 {price}",
+      firstMonthsOnly: "처음 {count}개월만 할인, 이후 {price}",
       basicUsage: "주간 기본 사용량",
       timesFree: "Free 사용량의 {count}배",
       valueNote:

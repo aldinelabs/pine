@@ -423,6 +423,9 @@ export default {
       currentPlan: "目前方案",
       startsOn: "{date} 起",
       perMonth: "{price} / 月",
+      fullPrice: "原價 {price}",
+      firstMonthOnly: "僅首月優惠，之後 {price}",
+      firstMonthsOnly: "僅前 {count} 個月優惠，之後 {price}",
       basicUsage: "每週基本用量",
       timesFree: "用量為 Free 的 {count} 倍",
       valueNote:

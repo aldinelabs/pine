@@ -422,6 +422,9 @@ export default {
       currentPlan: "当前套餐",
       startsOn: "{date} 起",
       perMonth: "{price} / 月",
+      fullPrice: "原价 {price}",
+      firstMonthOnly: "仅首月优惠，之后 {price}",
+      firstMonthsOnly: "仅前 {count} 个月优惠，之后 {price}",
       basicUsage: "每周基础用量",
       timesFree: "用量为 Free 的 {count} 倍",
       valueNote:

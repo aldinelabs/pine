@@ -460,6 +460,9 @@ export default {
       currentPlan: "Forfait actuel",
       startsOn: "À partir du {date}",
       perMonth: "{price} / mois",
+      fullPrice: "Prix normal : {price}",
+      firstMonthOnly: "Le premier mois seulement, puis {price}",
+      firstMonthsOnly: "Les {count} premiers mois seulement, puis {price}",
       basicUsage: "Utilisation hebdomadaire de base",
       timesFree: "{count} fois l’utilisation de Free",
       valueNote:

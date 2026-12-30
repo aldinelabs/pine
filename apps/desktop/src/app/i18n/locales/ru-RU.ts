@@ -453,6 +453,9 @@ export default {
       currentPlan: "Текущий тариф",
       startsOn: "С {date}",
       perMonth: "{price} / месяц",
+      fullPrice: "Обычная цена: {price}",
+      firstMonthOnly: "Только за первый месяц, затем {price}",
+      firstMonthsOnly: "Только за первые месяцы ({count}), затем {price}",
       basicUsage: "Базовый недельный объём",
       timesFree: "В {count} раз больше, чем во Free",
       valueNote:

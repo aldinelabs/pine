@@ -11,6 +11,7 @@ import {
   PREVIEW_ALDINE_ACCOUNT_PLAN_CHANNEL,
   GET_ALDINE_ACCOUNT_CHANNEL,
   GET_ALDINE_ACCOUNT_CREDIT_PACKS_CHANNEL,
+  GET_ALDINE_ACCOUNT_PLAN_DISCOUNTS_CHANNEL,
   GET_ALDINE_ACCOUNT_USAGE_CHANNEL,
   GET_ALDINE_ACCOUNT_USAGE_HISTORY_CHANNEL,
   OPEN_ALDINE_ACCOUNT_PAGE_CHANNEL,
@@ -774,6 +775,8 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
         transport.invoke(PREVIEW_ALDINE_ACCOUNT_PLAN_CHANNEL, plan),
       changePlan: (plan) =>
         transport.invoke(CHANGE_ALDINE_ACCOUNT_PLAN_CHANNEL, plan),
+      planDiscounts: () =>
+        transport.invoke(GET_ALDINE_ACCOUNT_PLAN_DISCOUNTS_CHANNEL),
       creditPacks: () =>
         transport.invoke(GET_ALDINE_ACCOUNT_CREDIT_PACKS_CHANNEL),
       buyCredits: (credits) =>

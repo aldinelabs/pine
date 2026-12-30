@@ -8,6 +8,7 @@ import type {
   AldineAccountProblem,
   AldineAccountResult,
   AldineAccountStatus,
+  OctavoPlanDiscount,
   OctavoPlanUsage,
   SignInAldineAccountRequest,
 } from "@/shared/aldineAccount";
@@ -245,6 +246,16 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
     return problem;
   }
 
+  /** The plans that cost this account less, by `id`. */
+  async function planDiscounts(): Promise<Record<string, OctavoPlanDiscount>> {
+    try {
+      return (await window.pine.aldineAccount?.planDiscounts()) ?? {};
+    } catch {
+      // An older Pine behind a newer page cannot tell.
+      return {};
+    }
+  }
+
   async function creditPacks(): Promise<AldineAccountCreditPacks> {
     return (
       (await window.pine.aldineAccount?.creditPacks()) ?? {
@@ -294,6 +305,7 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
     checkout,
     previewPlan,
     changePlan,
+    planDiscounts,
     creditPacks,
     buyCredits,
   };

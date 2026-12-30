@@ -2,6 +2,7 @@ import type {
   OctavoCharge,
   OctavoCreditPack,
   OctavoNotice,
+  OctavoPlanDiscount,
   OctavoPlanUsage,
   OctavoUsageHistory,
   OctavoUsageHistoryRequest,
@@ -16,7 +17,9 @@ export type {
   OctavoAllowanceWindow,
   OctavoCharge,
   OctavoCreditPack,
+  OctavoLowerPrices,
   OctavoNotice,
+  OctavoPlanDiscount,
   OctavoPlanUsage,
   OctavoPrices,
   OctavoSubscription,
@@ -46,6 +49,8 @@ export const PREVIEW_ALDINE_ACCOUNT_PLAN_CHANNEL =
   "aldine-account:preview-plan" as const;
 export const CHANGE_ALDINE_ACCOUNT_PLAN_CHANNEL =
   "aldine-account:change-plan" as const;
+export const GET_ALDINE_ACCOUNT_PLAN_DISCOUNTS_CHANNEL =
+  "aldine-account:plan-discounts" as const;
 export const GET_ALDINE_ACCOUNT_CREDIT_PACKS_CHANNEL =
   "aldine-account:credit-packs" as const;
 export const BUY_ALDINE_ACCOUNT_CREDITS_CHANNEL =
@@ -140,6 +145,11 @@ export interface AldineAccountApi {
   ) => Promise<OctavoServedContent | null>;
   /** Opens the payment page for a first subscription. */
   checkout: (plan: string) => Promise<AldineAccountResult>;
+  /**
+   * The plans that cost this account less, by `id`; none when that cannot be
+   * told, as the full price holds then.
+   */
+  planDiscounts: () => Promise<Record<string, OctavoPlanDiscount>>;
   previewPlan: (plan: string) => Promise<AldineAccountPlanPreview>;
   /** Changes the subscription, charging what `previewPlan` told. */
   changePlan: (plan: string) => Promise<AldineAccountResult>;

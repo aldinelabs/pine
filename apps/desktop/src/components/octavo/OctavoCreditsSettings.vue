@@ -11,11 +11,12 @@ import {
   ItemGroup,
   ItemTitle,
 } from "@/components/ui/item";
+import OctavoPrice from "@/components/octavo/OctavoPrice.vue";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useOctavoContent } from "@/composables/useOctavoContent";
 import { isDesktopClient } from "@/lib/clientRuntime";
-import { formatOctavoPrice } from "@/lib/octavoCharge";
+import { formatOctavoLowerPrice, formatOctavoPrice } from "@/lib/octavoCharge";
 import type {
   AldineAccountProblem,
   OctavoCreditPack,
@@ -55,6 +56,22 @@ const expiring = computed(() => {
     })
   );
 });
+
+function priceOf({ prices, discount }: OctavoCreditPack) {
+  if (!prices) return undefined;
+  const { wanted } = currencyStore;
+  const full = formatOctavoPrice(prices, wanted, locale.value);
+  const lower = formatOctavoLowerPrice(
+    prices,
+    discount?.prices,
+    wanted,
+    locale.value,
+  );
+  return lower ? { price: lower, full } : { price: full };
+}
+const listed = computed(() =>
+  packs.value?.map((pack) => ({ ...pack, price: priceOf(pack) })),
+);
 
 async function loadPacks(): Promise<void> {
   try {
@@ -129,12 +146,12 @@ void currencyStore.load();
 
     <template v-if="isDesktop">
       <ItemGroup
-        v-if="packs"
+        v-if="listed"
         class="grid grid-cols-[repeat(auto-fit,minmax(min(15rem,100%),1fr))] gap-2 data-highlighted:rounded-2xl data-highlighted:outline-2 data-highlighted:outline-offset-6 data-highlighted:outline-primary"
         :data-highlighted="isHighlighted || undefined"
       >
         <Item
-          v-for="pack in packs"
+          v-for="pack in listed"
           :key="pack.credits"
           variant="outline"
           size="sm"
@@ -158,10 +175,11 @@ void currencyStore.load();
           </ItemContent>
           <ItemActions>
             <span
-              v-if="pack.prices"
-              class="text-sm text-muted-foreground tabular-nums"
+              v-if="pack.price"
+              class="flex flex-col items-end text-sm leading-tight text-muted-foreground tabular-nums"
+              data-testid="octavo-credits-price"
             >
-              {{ formatOctavoPrice(pack.prices, currencyStore.wanted, locale) }}
+              <OctavoPrice v-bind="pack.price" />
             </span>
             <Button
               size="sm"

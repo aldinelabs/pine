@@ -457,6 +457,9 @@ export default {
       currentPlan: "現在のプラン",
       startsOn: "{date} から",
       perMonth: "{price} / 月",
+      fullPrice: "通常価格 {price}",
+      firstMonthOnly: "割引は初月のみ、以降は {price}",
+      firstMonthsOnly: "割引は最初の {count} か月のみ、以降は {price}",
       basicUsage: "毎週の基本利用枠",
       timesFree: "Free の {count} 倍の利用枠",
       valueNote:

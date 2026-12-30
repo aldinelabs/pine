@@ -1,4 +1,8 @@
-import type { OctavoCharge, OctavoPrices } from "@/shared/aldineAccount";
+import type {
+  OctavoCharge,
+  OctavoLowerPrices,
+  OctavoPrices,
+} from "@/shared/aldineAccount";
 
 /** Paddle counts in the smallest unit, of which a yen has none. */
 export function formatOctavoCharge(
@@ -35,7 +39,28 @@ export function formatOctavoPrice(
   wanted: string,
   locale: string,
 ): string {
-  const price = octavoPriceIn(prices, wanted);
+  return formatListed(octavoPriceIn(prices, wanted), locale);
+}
+
+/**
+ * What an account with a discount pays in the currency that its full price is
+ * shown in. Undefined when that currency has no lower price: one in another
+ * would not be comparable.
+ */
+export function formatOctavoLowerPrice(
+  prices: OctavoPrices,
+  lower: OctavoLowerPrices | undefined,
+  wanted: string,
+  locale: string,
+): string | undefined {
+  const { currency } = octavoPriceIn(prices, wanted);
+  const amount = lower?.[currency];
+  return amount === undefined
+    ? undefined
+    : formatListed({ amount, currency }, locale);
+}
+
+function formatListed(price: OctavoCharge, locale: string): string {
   const isWhole = Number(price.amount) % 100 === 0;
   return formatOctavoCharge(
     price,

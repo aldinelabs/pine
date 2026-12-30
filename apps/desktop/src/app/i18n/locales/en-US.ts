@@ -446,6 +446,9 @@ export default {
       currentPlan: "Current plan",
       startsOn: "From {date}",
       perMonth: "{price} / month",
+      fullPrice: "Regular price {price}",
+      firstMonthOnly: "First month only, then {price}",
+      firstMonthsOnly: "First {count} months only, then {price}",
       basicUsage: "Basic weekly usage",
       timesFree: "{count}x the usage of Free",
       valueNote:

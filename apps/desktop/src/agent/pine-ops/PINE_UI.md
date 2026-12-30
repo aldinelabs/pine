@@ -2047,7 +2047,14 @@ the user opens themselves do not pulse.
       before tax, in the currency chosen in General when there is a price set
       for it and otherwise in US dollars, never converted; the buyer's country
       decides the currency and tax that are charged, so the payment page can
-      differ. A price that is not known is left out. On Free, "Choose
+      differ. A price that is not known is left out. An account that Aldine
+      gave a discount has the regular price struck through and its own price
+      after it, for the plans, the credits or some of them, as the discount
+      goes; it needs no code and is on the payment page by itself. When it
+      does not last, a line under the plan says so, such as "First month
+      only, then $9.99 / month". Other accounts see only the regular prices.
+      Someone who already subscribes sees the discount on the plans once it
+      holds for their next renewal. On Free, "Choose
       Plus" and "Choose Pro" open the payment page in the browser. On Plus,
       "Upgrade to Pro" first asks, showing the exact amount: "Pay" charges the
       saved payment method at once, without another page, and Pro starts within
@@ -2088,7 +2095,9 @@ the user opens themselves do not pulse.
       segments.
     - Usage Credits: "Credits left" and the packs on sale, each with its
       number of credits, after it in small green how many times its price it
-      pays for, such as "1.2×", its price, and
+      pays for, such as "1.2×", its price
+      (with a discount, the regular one struck through above the account's own;
+      the "1.2×" goes by the regular price), and
       "Buy", which opens the payment page in the browser. A pack is bought
       once, any number of times, by anyone signed in, also on Free; it is not a
       subscription. Conversations and web searches use the weekly allowance

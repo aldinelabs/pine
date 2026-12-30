@@ -465,6 +465,9 @@ export default {
       currentPlan: "Aktueller Tarif",
       startsOn: "Ab {date}",
       perMonth: "{price} / Monat",
+      fullPrice: "Regulärer Preis: {price}",
+      firstMonthOnly: "Nur im ersten Monat, danach {price}",
+      firstMonthsOnly: "Nur in den ersten {count} Monaten, danach {price}",
       basicUsage: "Wöchentliches Grundkontingent",
       timesFree: "{count}-mal so viel Nutzung wie Free",
       valueNote:

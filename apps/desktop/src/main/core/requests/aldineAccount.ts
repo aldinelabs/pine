@@ -6,6 +6,7 @@ import {
   CHECKOUT_ALDINE_ACCOUNT_PLAN_CHANNEL,
   GET_ALDINE_ACCOUNT_CHANNEL,
   GET_ALDINE_ACCOUNT_CREDIT_PACKS_CHANNEL,
+  GET_ALDINE_ACCOUNT_PLAN_DISCOUNTS_CHANNEL,
   GET_ALDINE_ACCOUNT_USAGE_CHANNEL,
   GET_ALDINE_ACCOUNT_USAGE_HISTORY_CHANNEL,
   OPEN_ALDINE_ACCOUNT_PAGE_CHANNEL,
@@ -18,6 +19,7 @@ import {
   type AldineAccountStatus,
   type AldineAccountUsageHistoryResult,
   type AldineAccountUsageResult,
+  type OctavoPlanDiscount,
   type SignOutAldineAccountResult,
 } from "../../../shared/aldineAccount";
 import {
@@ -129,6 +131,12 @@ export function registerAldineAccountRequests(
     CHANGE_ALDINE_ACCOUNT_PLAN_CHANNEL,
     async (_context, plan: unknown): Promise<AldineAccountResult> =>
       account().changePlan(PlanSchema.parse(plan)),
+  );
+
+  core.handle(
+    GET_ALDINE_ACCOUNT_PLAN_DISCOUNTS_CHANNEL,
+    async (): Promise<Record<string, OctavoPlanDiscount>> =>
+      account().planDiscounts(),
   );
 
   core.handle(

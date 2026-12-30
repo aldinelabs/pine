@@ -26,6 +26,7 @@ import type {
   AldineAccountStatus,
   AldineAccountUsageHistoryResult,
   AldineAccountUsageResult,
+  OctavoPlanDiscount,
   OctavoPlanUsage,
   OctavoUsageHistoryRequest,
   SignInAldineAccountRequest,
@@ -375,6 +376,11 @@ export class AldineAccount {
     } finally {
       this.isChangingPlan = false;
     }
+  }
+
+  async planDiscounts(): Promise<Record<string, OctavoPlanDiscount>> {
+    // An Octavo from before has no such list.
+    return this.octavo.planDiscounts().catch(() => ({}));
   }
 
   async creditPacks(): Promise<AldineAccountCreditPacks> {
