@@ -26,7 +26,7 @@ import { useOctavoSetupStore } from "@/stores/octavoSetup";
 import { useOnboardingStore } from "@/stores/onboarding";
 import OctavoLineupRow from "./OctavoLineupRow.vue";
 
-/** Shows what changed in Octavo's line-up like a substitution in football. */
+/** Shows what changed in Octavo's line-up as a diff. */
 const { t } = useI18n();
 const store = useOctavoLineupStore();
 const models = useModelsStore();
@@ -138,44 +138,84 @@ function keptOf(change: Extract<OctavoChange, { type: "swap" }>): string[] {
   });
 }
 
-const cards = computed(() => {
+interface Line {
+  type: "removed" | "added";
+  text: string;
+  tag?: string;
+  notes?: string[];
+}
+interface Section {
+  key: string;
+  title: string;
+  lines: Line[];
+  notes: string[];
+  kept: string[];
+}
+
+const sections = computed<Section[]>(() => {
   const notesOf = (change: OctavoChange) =>
     notesOfChange(content.value.changeNotes, change);
-  const swaps = shown.value.flatMap((change) => {
-    if (change.type === "swap")
-      return [
-        {
+  const replaced: Section[] = [];
+  const removed: Line[] = [];
+  const added: Line[] = [];
+  for (const change of shown.value) {
+    switch (change.type) {
+      case "swap":
+        replaced.push({
           key: `${change.from.id} ${change.to.id}`,
           title: change.work.map((work) => t(WORK_LABELS[work])).join(" · "),
-          to: change.to.name,
-          from: change.from.name,
-          out: t(change.isGone ? "octavoLineup.gone" : "octavoLineup.out"),
+          lines: [
+            {
+              type: "removed",
+              text: change.from.name,
+              tag: change.isGone ? t("octavoLineup.gone") : undefined,
+            },
+            { type: "added", text: change.to.name },
+          ],
           notes: notesOf(change),
           kept: keptOf(change),
-        },
-      ];
-    if (change.type === "setting")
-      return [
-        {
+        });
+        break;
+      case "setting":
+        replaced.push({
           key: change.id,
           title: labelOf(change.id),
-          to: textOf(change.id, change.to),
-          from: textOf(change.id, change.from),
-          out: t("octavoLineup.out"),
+          lines: [
+            { type: "removed", text: textOf(change.id, change.from) },
+            { type: "added", text: textOf(change.id, change.to) },
+          ],
           notes: notesOf(change),
           kept: [],
-        },
-      ];
-    return [];
-  });
-  const moves = (["joined", "left"] as const).flatMap((type) => {
-    const rows = shown.value.flatMap((change) =>
-      change.type === type ? [{ ...change.model, notes: notesOf(change) }] : [],
-    );
-    return rows.length > 0 ? [{ type, rows }] : [];
-  });
-  return { swaps, moves };
+        });
+        break;
+      case "joined":
+      case "left": {
+        const type = change.type === "joined" ? "added" : "removed";
+        (type === "added" ? added : removed).push({
+          type,
+          text: change.model.name,
+          notes: notesOf(change),
+        });
+      }
+    }
+  }
+  const lines = [...removed, ...added];
+  if (lines.length === 0) return replaced;
+  return [
+    ...replaced,
+    {
+      key: "models",
+      title: t("octavoLineup.models"),
+      lines,
+      notes: [],
+      kept: [],
+    },
+  ];
 });
+/** Nothing that follows Octavo changed when models only came or went. */
+const isModelsOnly = computed(() =>
+  shown.value.every(({ type }) => type === "joined" || type === "left"),
+);
 </script>
 
 <template>
@@ -184,74 +224,48 @@ const cards = computed(() => {
       <DialogHeader>
         <DialogTitle>{{ t("octavoLineup.title") }}</DialogTitle>
         <DialogDescription class="text-balance">
-          {{ t("octavoLineup.description") }}
+          {{
+            t(
+              isModelsOnly
+                ? "octavoLineup.descriptionModels"
+                : "octavoLineup.description",
+            )
+          }}
         </DialogDescription>
       </DialogHeader>
-      <ul class="flex max-h-[50vh] flex-col gap-3 overflow-y-auto">
-        <li
-          v-for="(card, index) in cards.swaps"
-          :key="card.key"
-          class="rounded-2xl border p-2"
-          :style="{ '--lineup-delay': `${350 + index * 140}ms` }"
-          data-testid="octavo-lineup-swap"
+      <div class="flex max-h-[50vh] flex-col gap-5 overflow-y-auto text-sm">
+        <section
+          v-for="section in sections"
+          :key="section.key"
+          class="flex flex-col gap-2"
+          data-testid="octavo-lineup-section"
         >
-          <h3 class="px-2 pt-1 pb-1 text-xs text-muted-foreground">
-            {{ card.title }}
-          </h3>
-          <OctavoLineupRow
-            class="lineup-in relative z-10 bg-popover"
-            side="in"
-            :name="card.to"
-            :label="t('octavoLineup.in')"
-          />
-          <OctavoLineupRow
-            class="lineup-out"
-            side="out"
-            :name="card.from"
-            :label="card.out"
-          />
+          <h3 class="text-sm font-medium">{{ section.title }}</h3>
+          <ul class="shrink-0 overflow-hidden rounded-xl">
+            <OctavoLineupRow
+              v-for="line in section.lines"
+              :key="`${line.type} ${line.text}`"
+              v-bind="line"
+            />
+          </ul>
           <p
-            v-for="note in card.notes"
+            v-for="note in section.notes"
             :key="note"
-            class="px-2 pt-1 pb-1.5 text-pretty"
+            class="text-pretty"
             data-testid="octavo-lineup-note"
           >
             {{ note }}
           </p>
           <p
-            v-for="kept in card.kept"
+            v-for="kept in section.kept"
             :key="kept"
-            class="px-2 pt-1 pb-1.5 text-xs text-pretty text-muted-foreground"
+            class="text-pretty text-muted-foreground"
             data-testid="octavo-lineup-kept"
           >
             {{ kept }}
           </p>
-        </li>
-        <li
-          v-for="move in cards.moves"
-          :key="move.type"
-          class="rounded-2xl border p-2"
-          :data-testid="`octavo-lineup-${move.type}`"
-        >
-          <h3 class="px-2 pt-1 pb-1 text-xs text-muted-foreground">
-            {{ t(`octavoLineup.${move.type}`) }}
-          </h3>
-          <template v-for="row in move.rows" :key="row.id">
-            <OctavoLineupRow
-              :side="move.type === 'joined' ? 'in' : 'out'"
-              :name="row.name"
-            />
-            <p
-              v-for="note in row.notes"
-              :key="note"
-              class="ps-11 pe-2 pb-1.5 text-pretty"
-              data-testid="octavo-lineup-note"
-            >
-              {{ note }}
-            </p>
-          </template>
-        </li>
-      </ul>
+        </section>
+      </div>
       <DialogFooter>
         <Button
           type="button"
@@ -264,27 +278,3 @@ const cards = computed(() => {
     </DialogContent>
   </Dialog>
 </template>
-
-<style scoped>
-/* The old one stands in the first row, and the two change places. */
-@media (prefers-reduced-motion: no-preference) {
-  .lineup-in {
-    animation: lineup-on 520ms cubic-bezier(0.3, 0.9, 0.3, 1)
-      var(--lineup-delay) backwards;
-  }
-  .lineup-out {
-    animation: lineup-off 520ms cubic-bezier(0.3, 0.9, 0.3, 1)
-      var(--lineup-delay) backwards;
-  }
-}
-@keyframes lineup-on {
-  from {
-    transform: translateY(100%);
-  }
-}
-@keyframes lineup-off {
-  from {
-    transform: translateY(-100%);
-  }
-}
-</style>

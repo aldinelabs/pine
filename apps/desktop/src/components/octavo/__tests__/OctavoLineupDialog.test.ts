@@ -104,7 +104,7 @@ it("only remembers the first line-up", async () => {
   expect(dialog()).toBeNull();
 });
 
-it("shows who comes on and goes off, why, and what stays", async () => {
+it("shows the old and the new, why, and what stays", async () => {
   catalog = {
     ...catalog,
     models: [
@@ -118,13 +118,30 @@ it("shows who comes on and goes off, why, and what stays", async () => {
   notes = [{ subject: "title", to: "yew", text: "Shorter titles." }];
   await start();
   expect(dialog()).not.toBeNull();
-  const [chat, title] = texts("swap");
-  expect(chat).toBe("Chat model Elm 2 In Oak 1 Out You still use Oak 1");
-  expect(title).toBe(
-    "Title generation model Yew 1 In Fir 1 Retired Shorter titles.",
+  expect(texts("section")).toEqual([
+    "Chat model − Removed: Oak 1 + Added: Elm 2 You still use Oak 1",
+    "Title generation model − Removed: Fir 1 Retired + Added: Yew 1 Shorter titles.",
+    "Available models + Added: Ash 1",
+  ]);
+});
+
+it("shows only added or only removed models", async () => {
+  const before = catalog.models as object[];
+  catalog = { ...catalog, models: [...before, model("ash", "Ash 1")] };
+  notes = [{ to: "ash", text: "Reads images." }];
+  await start();
+  expect(texts("section")).toEqual([
+    "Available models + Added: Ash 1 Reads images.",
+  ]);
+  expect(dialog()?.textContent).toContain(
+    "The models Octavo offers have changed.",
   );
-  expect(texts("joined")).toEqual(["New in the squad Ash 1"]);
-  expect(texts("left")).toEqual([]);
+  document
+    .querySelector<HTMLElement>('[data-testid="octavo-lineup-close"]')
+    ?.click();
+  catalog = { ...catalog, models: before };
+  await start();
+  expect(texts("section")).toEqual(["Available models − Removed: Ash 1"]);
 });
 
 it("is shown again until it is closed, and then for the next change", async () => {
@@ -148,8 +165,8 @@ it("tells of a default that the person's settings follow", async () => {
   expect(dialog()).toBeNull();
   catalog = { ...catalog, decisionsModels: [model("judge", "Judge 1")] };
   await start();
-  expect(texts("swap")).toEqual([
-    "Automatic approval path Decision model (Beta) In Model review Out",
+  expect(texts("section")).toEqual([
+    "Automatic approval path − Removed: Model review + Added: Decision model (Beta)",
   ]);
 });
 

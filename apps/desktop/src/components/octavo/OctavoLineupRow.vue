@@ -1,53 +1,64 @@
 <script setup lang="ts">
-import { ArrowDownIcon, ArrowUpIcon } from "@lucide/vue";
+import { useI18n } from "vue-i18n";
 import { cn } from "@/lib/utils";
 
-/** One side of a substitution: what comes on, or what goes off. */
-defineProps<{ name: string; side: "in" | "out"; label?: string }>();
+/** One line of the diff: what was there before, or what is there now. */
+defineProps<{
+  type: "removed" | "added";
+  text: string;
+  tag?: string;
+  notes?: string[];
+}>();
+const { t } = useI18n();
 </script>
 
 <template>
-  <div
-    class="flex min-h-10 items-center gap-3 rounded-xl px-2 py-1.5"
-    :data-side="side"
-    data-testid="octavo-lineup-row"
+  <li
+    :class="
+      cn(
+        'flex items-baseline gap-3 px-3 py-2',
+        type === 'added' ? 'bg-emerald-500/10' : 'bg-red-500/10',
+      )
+    "
+    :data-type="type"
   >
     <span
       :class="
         cn(
-          'flex size-6 shrink-0 items-center justify-center rounded-full',
-          side === 'in'
-            ? 'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-emerald-950'
-            : 'bg-destructive/10 text-destructive dark:bg-destructive/20',
+          'w-2.5 shrink-0 text-center',
+          type === 'added'
+            ? 'text-emerald-700 dark:text-emerald-300'
+            : 'text-red-700 dark:text-red-300',
         )
       "
       aria-hidden="true"
+      >{{ type === "added" ? "+" : "−" }}</span
     >
-      <ArrowUpIcon v-if="side === 'in'" class="size-3.5" :stroke-width="3" />
-      <ArrowDownIcon v-else class="size-3.5" :stroke-width="3" />
+    <div class="min-w-0 flex-1">
+      <p
+        :class="
+          cn(
+            'wrap-anywhere',
+            type === 'added'
+              ? 'text-emerald-700 dark:text-emerald-300'
+              : 'text-red-700 dark:text-red-300',
+          )
+        "
+      >
+        <span class="sr-only">{{ t(`octavoLineup.${type}`) }}</span>
+        {{ text }}
+      </p>
+      <p
+        v-for="note in notes"
+        :key="note"
+        class="text-pretty"
+        data-testid="octavo-lineup-note"
+      >
+        {{ note }}
+      </p>
+    </div>
+    <span v-if="tag" class="shrink-0 text-xs text-muted-foreground">
+      {{ tag }}
     </span>
-    <span
-      :class="
-        cn(
-          'min-w-0 flex-1 wrap-anywhere',
-          side === 'in' ? 'font-medium' : 'text-muted-foreground',
-        )
-      "
-    >
-      {{ name }}
-    </span>
-    <span
-      v-if="label"
-      :class="
-        cn(
-          'shrink-0 text-xs',
-          side === 'in'
-            ? 'font-medium text-emerald-700 dark:text-emerald-400'
-            : 'text-muted-foreground',
-        )
-      "
-    >
-      {{ label }}
-    </span>
-  </div>
+  </li>
 </template>
