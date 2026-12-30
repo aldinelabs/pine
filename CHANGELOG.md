@@ -9,6 +9,8 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.51.1] - 2026-12-30
+
 ### Added
 
 - **New default settings, without losing yours**: Aldine can now improve the agent's default settings, such as how automatic approval works or how context is compacted, without a new version of Pine. Settings you never changed follow by themselves. If you changed one, Pine shows your value beside the new one and asks which to use.
