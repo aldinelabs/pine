@@ -9,6 +9,17 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.51.2] - 2026-12-30
+
+### Added
+
+- **See when your allowance runs low**: the plan name and usage ring in the account row at the bottom left turn yellow at 75% used and red at 90%. With credits left to go on with, they stay yellow.
+- **Another model steps in when compaction fails**: if the conversation's model is unavailable and cannot write the summary, Pine has the prompt optimization model compact the context, so the conversation can go on.
+
+### Fixed
+
+- With GPT-6.3 Astra, every message failed once the recordings in a conversation were too long together. When a new recording does not fit, Pine now compacts what came before into a summary and goes on; the agent splits a single recording longer than 20 minutes.
+
 ## [0.51.1] - 2026-12-30
 
 ### Added
