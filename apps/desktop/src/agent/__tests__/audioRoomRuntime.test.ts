@@ -22,7 +22,8 @@ interface ProviderRequest {
   messages: { role: string; content: unknown }[];
   tools?: { function: { name: string } }[];
 }
-type Reply = { tool: string; arguments: object } | { text: string } | "fail";
+type Reply =
+  { tool: string; arguments: object } | { text: string } | "fail" | "too long";
 
 const cleanups: (() => Promise<void>)[] = [];
 afterEach(async () => {
@@ -59,9 +60,11 @@ async function setUp(answer: (request: ProviderRequest) => Reply) {
       const payload = JSON.parse(body) as ProviderRequest;
       requests.push(payload);
       const reply = answer(payload);
-      if (reply === "fail") {
+      if (reply === "fail" || reply === "too long") {
+        const message =
+          reply === "fail" ? "No room." : "context_length_exceeded: recordings";
         response.writeHead(400, { "content-type": "application/json" });
-        response.end(JSON.stringify({ error: { message: "No room." } }));
+        response.end(JSON.stringify({ error: { message } }));
         return;
       }
       response.writeHead(200, { "content-type": "text/event-stream" });
@@ -246,4 +249,32 @@ it("has the prompt optimization model write the summary when the chat's cannot",
   const { summary } = await live.session.compact();
   expect(summary).toContain("Carry on.");
   expect(requests.some(({ model }) => model === "writer")).toBe(true);
+}, 30_000);
+
+it("goes on without the recordings when the provider refuses them all the same", async () => {
+  const turns: Reply[] = [
+    { tool: "read_media", arguments: { path: "one.wav" } },
+    { text: "Heard." },
+    "too long",
+  ];
+  const sent: string[] = [];
+  const { live } = await setUp((request) => {
+    // Titles, and the summary.
+    if (!request.tools?.some((tool) => tool.function.name === "read_media"))
+      return { text: "## Goal\nCarry on." };
+    const messages = JSON.stringify(request.messages);
+    sent.push(messages);
+    const turn = turns.shift();
+    if (turn) return turn;
+    return messages.includes("Media attached by read_media")
+      ? "too long"
+      : { text: "Going on." };
+  });
+  await live.session.prompt("Hear one");
+  await live.session.prompt("And now?");
+  await live.session.waitForIdle();
+
+  expect(sent.at(-1)).toContain("Carry on.");
+  expect(sent.at(-1)).toContain("And now?");
+  expect(sent.at(-1)).not.toContain("Media attached by read_media");
 }, 30_000);

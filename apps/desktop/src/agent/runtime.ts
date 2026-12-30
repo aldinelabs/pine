@@ -256,7 +256,11 @@ import {
 } from "../shared/automation";
 import { IMAGE_MODEL_PROVIDER_ID } from "./media/models";
 import { CHATGPT_AUTH_PROVIDER_ID } from "./media/codex-images";
-import { audioWouldPushOut, mediaMarkersIn } from "./media/audio-room";
+import {
+  audioWouldPushOut,
+  mediaMarkersIn,
+  tokensAfterRefusedAudio,
+} from "./media/audio-room";
 import {
   NativeMediaUploads,
   READ_MEDIA_TOOL_NAME,
@@ -2469,7 +2473,13 @@ export class PineAgentRuntime {
     configureContextCompactionSettings(
       settingsManager,
       () => live.contextCompactionStrategy,
-      () => live.audioRoom?.isCompacting === true,
+      () =>
+        live.audioRoom?.isCompacting
+          ? 1
+          : tokensAfterRefusedAudio(
+              sessionManager.getBranch(),
+              sessionManager.buildSessionProjection().messages,
+            ),
     );
     // The Orchestrator's own handler picks where its view starts; Pi only
     // has to find something to compact.

@@ -6,8 +6,8 @@ import { recommendedCompactionReserveTokens } from "./context-metrics";
 export function configureContextCompactionSettings(
   settingsManager: SettingsManager,
   getStrategy: () => PineContextCompactionStrategy,
-  /** The recent messages would keep the audio that has to go. */
-  isMakingRoomForAudio: () => boolean = () => false,
+  /** The most to keep of the recent messages, where they would keep audio that has to go. */
+  mostRecentTokens: () => number | undefined = () => undefined,
 ): void {
   const getCompactionSettings =
     settingsManager.getCompactionSettings.bind(settingsManager);
@@ -18,9 +18,13 @@ export function configureContextCompactionSettings(
     contextWindow?: number;
   }) => {
     const saved = getCompactionSettings(model);
-    const settings = isMakingRoomForAudio()
-      ? { ...saved, keepRecentTokens: 1 }
-      : saved;
+    const settings = {
+      ...saved,
+      keepRecentTokens: Math.min(
+        saved.keepRecentTokens,
+        mostRecentTokens() ?? Infinity,
+      ),
+    };
     if (getStrategy() !== "recommended") return settings;
 
     return {

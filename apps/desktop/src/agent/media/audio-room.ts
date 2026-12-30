@@ -1,3 +1,8 @@
+import {
+  isContextOverflow,
+  type AssistantMessage,
+} from "@earendil-works/pi-ai";
+import { estimateTokens } from "@earendil-works/pi-coding-agent";
 import type { NativeMediaSupport } from "../backports/catalog";
 import {
   bufferByteSource,
@@ -147,4 +152,34 @@ export async function audioWouldPushOut(
   const now = await audioLeftOut(attached, media, readFile);
   const then = await audioLeftOut([...attached, added], media, readFile);
   return attached.some((marker) => then.has(marker) && !now.has(marker));
+}
+
+/**
+ * How much a compaction may keep once the provider refused a conversation
+ * with recordings as too long: what came after the last one. Recordings count
+ * for little in tokens, so Pi would keep recent ones and be refused again.
+ * Undefined in any other case.
+ */
+export function tokensAfterRefusedAudio(
+  branch: readonly { type: string }[],
+  messages: readonly { role: string }[],
+): number | undefined {
+  const last = [...branch]
+    .reverse()
+    .find(
+      (entry): entry is { type: "message"; message: { role: string } } =>
+        entry.type === "message",
+    )?.message;
+  if (
+    last?.role !== "assistant" ||
+    (last as AssistantMessage).stopReason !== "error" ||
+    !isContextOverflow(last as AssistantMessage)
+  )
+    return undefined;
+  let tokens = 1;
+  for (const message of [...messages].reverse()) {
+    if (mediaMarkersIn([message]).length > 0) return tokens;
+    tokens += estimateTokens(message as Parameters<typeof estimateTokens>[0]);
+  }
+  return undefined;
 }
