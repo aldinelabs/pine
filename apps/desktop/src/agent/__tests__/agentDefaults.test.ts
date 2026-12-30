@@ -65,6 +65,23 @@ describe("settings in effect", () => {
     ]);
   });
 
+  it("ask first where another service's model reviews", async () => {
+    const approvalModel = { providerId: "openrouter", modelId: "x" };
+    const own = {
+      approvalModel,
+      autoApproval: { strategy: "model", ...picked },
+    };
+    const settings = saved(own);
+    expect(strategy(withAgentDefaults(settings, D1))).toBe("model");
+    expect(agentDefaultOffers(settings, D1)).toEqual([
+      { id: "approvalStrategy", own: "model", offered: "decisions" },
+    ]);
+    const octavo = { ...approvalModel, providerId: "octavo-account" };
+    expect(
+      agentDefaultOffers(saved({ ...own, approvalModel: octavo }), D1),
+    ).toEqual([]);
+  });
+
   it("take an earlier choice of screening as one", () => {
     const settings = saved({
       autoApproval: { strategy: "decisions", ...picked },
@@ -105,6 +122,21 @@ describe("answers", () => {
     contextCompactionStrategy: "recommended",
     "tools.web": true,
   };
+
+  it("screen with Octavo's default beside another service's reviewer", async () => {
+    await write({ approvalModel: { providerId: "openrouter", modelId: "x" } });
+    await answerAgentDefaults(directory, D1, {
+      use: true,
+      offers: await offers(D1),
+    });
+    expect((await read()).autoApproval).toMatchObject({
+      strategy: "decisions",
+      strategyChosen: true,
+      decisionsProviderId: "octavo-account",
+      followsOctavo: true,
+    });
+    expect(await offers(D1)).toEqual([]);
+  });
 
   it("take the defaults over and follow later ones", async () => {
     await write({ ...own, other: "stays" });

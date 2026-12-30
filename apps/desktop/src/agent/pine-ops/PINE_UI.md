@@ -1939,7 +1939,8 @@ the user opens themselves do not pulse.
       then follow later defaults too; "Keep mine" changes nothing, and Pine
       asks again only when that default changes once more. While signed in, the approval path
       starts as Decision model (Beta) with Octavo's Decisions model once
-      Aldine has set that default; signed out it is Model review.
+      Aldine has set that default; signed out it is Model review. With an
+      Approval model from another provider, the dialog asks first.
     - Tools: "Choose what Pine can do. Everything is on by default; a change
       applies from your next message." One row per tool family, each with an
       icon, a one-line description and a switch, all on by default: Shell

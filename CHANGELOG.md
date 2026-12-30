@@ -15,7 +15,7 @@ Every release section here has a matching section in the Chinese changelog.
 
 ### Changed
 
-- **Automatic approval by a decision model**: signed in to Aldine Account, Auto Approve now has Octavo's decision model check actions first, and passes unclear ones and those it would deny to the approval model. If you had chosen "Model review" yourself, choose it again under Settings › Agent; from now on Pine remembers it as your choice.
+- **Automatic approval by a decision model**: signed in to Aldine Account, Auto Approve now has Octavo's decision model check actions first, and passes unclear ones and those it would deny to the approval model. If your approval model comes from another provider, Pine asks first. If you had chosen "Model review" yourself, choose it again under Settings › Agent; from now on Pine remembers it as your choice.
 
 ## [0.51.0] - 2026-12-30
 

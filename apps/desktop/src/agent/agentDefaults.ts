@@ -6,6 +6,7 @@ import {
   type AgentDefaultsAnswer,
   type AgentDefaultValue,
 } from "../shared/agentDefaults";
+import { OCTAVO_ACCOUNT_PROVIDER_ID } from "../shared/octavo";
 import { DEFAULT_AUTO_APPROVAL_SETTINGS } from "../shared/preferences";
 import { TOOL_GROUP_ID_PREFIX } from "../shared/syncedSettings";
 import type { PineToolGroupId } from "../shared/toolGroups";
@@ -19,11 +20,17 @@ const toolGroupOf = (id: AgentDefaultId) =>
     ? (id.slice(TOOL_GROUP_ID_PREFIX.length) as PineToolGroupId)
     : undefined;
 
+const reviewsElsewhere = ({ approvalModel }: PineAgentSettings) =>
+  approvalModel !== undefined &&
+  approvalModel.providerId !== OCTAVO_ACCOUNT_PROVIDER_ID;
+
 /**
  * What the person chose for a setting, or undefined while it is at its
  * default. Earlier versions saved the approval path "model" along with a
  * model, and `true` for a tool group that was only switched back on, so those
- * two count only once they are marked as chosen.
+ * two count only once they are marked as chosen. An approval model of another
+ * service is a choice too: screening with Octavo's would send reviews there
+ * and use the allowance.
  */
 function ownValue(
   settings: PineAgentSettings,
@@ -41,7 +48,9 @@ function ownValue(
     return autoApproval?.strategy === "decisions" ||
       autoApproval?.strategyChosen
       ? autoApproval.strategy
-      : undefined;
+      : reviewsElsewhere(settings)
+        ? DEFAULT_AUTO_APPROVAL_SETTINGS.strategy
+        : undefined;
   }
   return settings[id as "memoryEnabled"];
 }
@@ -136,6 +145,18 @@ export async function answerAgentDefaults(
         patch.toolGroups = groups;
       } else if (id === "approvalStrategy") {
         const saved = current.autoApproval ?? DEFAULT_AUTO_APPROVAL_SETTINGS;
+        if (offered === "decisions" && reviewsElsewhere(current)) {
+          // Their approval model still says otherwise, so the answer is kept
+          // as a choice, with Octavo's default model as the question meant.
+          patch.autoApproval = {
+            ...saved,
+            strategy: offered,
+            strategyChosen: true,
+            decisionsProviderId: OCTAVO_ACCOUNT_PROVIDER_ID,
+            followsOctavo: true,
+          };
+          continue;
+        }
         patch.autoApproval = {
           ...saved,
           strategy: DEFAULT_AUTO_APPROVAL_SETTINGS.strategy,
