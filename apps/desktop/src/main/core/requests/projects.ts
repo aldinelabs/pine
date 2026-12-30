@@ -26,11 +26,13 @@ import {
   type ProjectStorageResult,
   type ProjectStorageUsage,
 } from "../../../shared/projects";
+import type { FolderGrant } from "../../../shared/folderAccess";
 import { isVirtualClient } from "../../../shared/webControl";
 import {
   clearProjectStorage,
   measureProjectStorage,
 } from "../../projects/projectStorage";
+import { validateFolderRelationships } from "../../projects/projectRepository";
 import type { AgentHostProject } from "../../../agent/protocol";
 import type { PineCore } from "../pineCore";
 import {
@@ -274,7 +276,13 @@ export async function answerProjectOperation(
   const inputWith = (current: PineProject, withRequested: boolean) =>
     ProjectMutationSchema.parse({
       name: parsed.name ?? project.name,
-      folders,
+      // Folders the user added since, while the change waited, stay.
+      folders: [
+        ...folders,
+        ...folderInputs(current).filter(
+          ({ id }) => !project.folders.some((folder) => folder.id === id),
+        ),
+      ],
       defaultFolderId,
       projectColorTheme:
         (withRequested ? parsed.projectColorTheme : undefined) ??
@@ -322,6 +330,68 @@ export async function answerProjectOperation(
     projectName: input.name,
     applied: "now",
   };
+}
+
+function folderInputs(project: PineProject): ProjectFolderInput[] {
+  return project.folders.map(({ access, id, name, path: folderPath }) => ({
+    access,
+    id,
+    name,
+    path: folderPath,
+  }));
+}
+
+/**
+ * Adds folders the user opened for a conversation to its project, once the
+ * reply that asked for them ends. What cannot work is refused right away.
+ */
+export async function addFoldersToOwnProject(
+  core: PineCore,
+  sessionId: string,
+  folders: readonly FolderGrant[],
+): Promise<void> {
+  const { repository, runtimes } = core;
+  const own = runtimes.projectOfLiveSession(sessionId);
+  if (!own || isTemporaryWorkspace(own.id))
+    throw new Error("This conversation belongs to no project.");
+  const project = await repository.get(own.id);
+  refuseWhileOthersWork(core, project, sessionId);
+  const withAdded = (current: PineProject): ProjectMutationInput => {
+    // A folder the project already has only gets the wider access.
+    const existing = folderInputs(current).map((folder) =>
+      folders.some(
+        (added) =>
+          added.access === "read-write" && samePath(added.path, folder.path),
+      )
+        ? { ...folder, access: "read-write" as const }
+        : folder,
+    );
+    return ProjectMutationSchema.parse({
+      name: current.name,
+      folders: [
+        ...existing,
+        ...folders
+          .filter(
+            (added) =>
+              !existing.some((folder) => samePath(folder.path, added.path)),
+          )
+          .map(agentFolder),
+      ],
+      defaultFolderId: current.defaultFolderId,
+      projectColorTheme: current.projectColorTheme,
+      projectIcon: current.projectIcon,
+    });
+  };
+  validateFolderRelationships(withAdded(project).folders);
+  core.scheduleAfterReply(sessionId, async () => {
+    await applyProjectUpdate(
+      core,
+      project.id,
+      withAdded(await repository.get(project.id)),
+      runtimes.clientsOfProject(project.id),
+    );
+    core.notifyLibraryChanged("projects");
+  });
 }
 
 export function registerProjectRequests(core: PineCore): void {

@@ -89,6 +89,7 @@ import type {
 } from "../shared/liveContextAgent";
 import type { McpHostOperation } from "../shared/mcp";
 import type { PiProvidersStatus } from "../shared/piProviders";
+import type { FolderAccessAnswer } from "../shared/folderAccess";
 import type { DiscoverOctavoModelsResult } from "../shared/octavo";
 import type { OctavoPlanFacts } from "../shared/octavoContent";
 import type { PineSessionMutator } from "../shared/sessionMutators";
@@ -233,6 +234,8 @@ export type GateDecision =
       scope?: "once" | "session";
       /** Set when the auto-approval reviewer allowed it, not the user. */
       reviewer?: "judge";
+      /** What the user opened on a folder access card. */
+      folderAccess?: FolderAccessAnswer;
     }
   | {
       kind: "deny";
@@ -352,6 +355,12 @@ export type AgentWorkerRequest =
       type: "session:set-approval-mode";
       sessionId: string;
       approvalMode: PineApprovalMode;
+    }
+  | {
+      id: string;
+      type: "session:revoke-folder-access";
+      sessionId: string;
+      path: string;
     }
   | {
       id: string;

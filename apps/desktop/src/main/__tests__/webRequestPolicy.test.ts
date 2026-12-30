@@ -109,6 +109,9 @@ describe("browser request policy", () => {
     ).toEqual([projectId]);
     expect(projectsOf("sessions:abort", { sessionId })).toEqual([projectId]);
     expect(
+      projectsOf("sessions:revoke-folder-access", { sessionId, path: "/a" }),
+    ).toEqual([projectId]);
+    expect(
       projectsOf("sessions:approval-response", { requestId: sessionId }),
     ).toEqual([projectId]);
     expect(

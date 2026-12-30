@@ -33,6 +33,10 @@ import type {
   PineContextCompactionRoute,
   PineContextCompactionStrategy,
 } from "../../shared/preferences";
+import {
+  folderAccessFromEntries,
+  type FolderAccessState,
+} from "../../shared/folderAccess";
 import { pathAfterMoves, sessionMovesOf } from "../../shared/movedSessions";
 import { sessionActivityAt } from "../../shared/sessionActivity";
 import type { PineSessionSummary } from "../../shared/sessions";
@@ -113,6 +117,8 @@ export interface LiveAgentSession {
   attachedPaths: PineAttachedPathAccess;
   /** Folders of the projects attached to this conversation, canonical. */
   attachedProjectFolders: AgentFolderGrant[];
+  /** What the user decided about folders outside the project. */
+  folderAccess: FolderAccessState;
   availableToolNames: string[];
   computerUseActive: boolean;
   computerUseController?: ComputerUseController;
@@ -248,6 +254,7 @@ export function sessionSummary(session: AgentSession): PineSessionSummary {
   const entries = session.sessionManager.getEntries();
   let messageCount = 0;
   for (const entry of entries) if (entry.type === "message") messageCount++;
+  const { granted } = folderAccessFromEntries(entries, session.sessionId);
   const createdAt = header?.timestamp ?? new Date().toISOString();
 
   return {
@@ -271,6 +278,7 @@ export function sessionSummary(session: AgentSession): PineSessionSummary {
       : {}),
     ...(session.sessionName ? { name: session.sessionName } : {}),
     ...titleSuggestionField(entries),
+    ...(granted.length > 0 ? { folderGrants: granted } : {}),
     ...replySuggestionField(session.sessionManager.getBranch()),
   };
 }

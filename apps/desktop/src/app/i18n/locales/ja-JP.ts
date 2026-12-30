@@ -2642,6 +2642,11 @@ export default {
         mcp: "Pine と一緒に MCP サーバーを管理",
         remove: "通常の会話にする",
       },
+      folderGrants: {
+        label: "この会話で使えるフォルダ",
+        revoke: "{path} へのアクセスを取り消す",
+        revokeFailed: "フォルダのアクセスを取り消せませんでした",
+      },
       contextCapturing: "使用中のアプリを取り込んでいます…",
       contextRemove: "削除するには",
       contextRemoveButton: "コンテキストを削除",
@@ -2805,6 +2810,18 @@ export default {
             "この Mac で聞こえた内容を文字起こしし、エージェントがその文字起こしを読めるようになります。音声は保存されません。",
         },
         note: "ライブコンテキストのカードからいつでも一時停止・停止できます。",
+      },
+      folderAccess: {
+        title:
+          "Pine が、この会話でプロジェクト外のフォルダを使う許可を求めています。",
+        note: "この会話でのみ有効です。許可したフォルダは入力欄の上に表示され、いつでも 1 つずつ取り消せます。",
+        include: "{path} へのアクセスを許可",
+        access: "{path} のアクセス権",
+        allow: "この会話で許可",
+        addToProject: "プロジェクトに追加",
+        addFailed: "フォルダをプロジェクトに追加できませんでした",
+        addFailedDescription:
+          "プロジェクトの別の会話が作業中か、フォルダがプロジェクトの既存のフォルダと重なっている可能性があります。この会話でのみ許可することはできます。",
       },
       detailsReviewerNotes: "レビューのメモ",
       approve: "承認",
@@ -3447,6 +3464,12 @@ export default {
           },
         },
         project: {
+          folderAccess: {
+            complete: "アクセスを許可されました：",
+            error: "アクセスできませんでした：",
+            running: "アクセスを要求中：",
+            unchanged: "アクセス権を確認しました：",
+          },
           list: {
             complete: "プロジェクトを一覧表示しました",
             error: "プロジェクトを一覧表示できませんでした",

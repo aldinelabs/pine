@@ -88,6 +88,9 @@ async function handleRequest(request: AgentWorkerRequest): Promise<void> {
         request.approvalMode,
       );
       break;
+    case "session:revoke-folder-access":
+      result = runtime.revokeFolderAccess(request.sessionId, request.path);
+      break;
     case "session:rename":
       result = runtime.renameSession(
         request.sessionId,

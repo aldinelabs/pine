@@ -1794,6 +1794,46 @@ describe("ProjectRuntimeRegistry with two windows on one project", () => {
     await registry.dispose(2);
   });
 
+  it("tells which folders a card asks for, and passes the answer on", async () => {
+    const { registry, respondApproval } = await twoWindows();
+    const request = {
+      folders: [{ path: "/logos", access: "read-write" as const }],
+      canAddToProject: true,
+    };
+    const event = {
+      type: "approval-request" as const,
+      requestId: "folders",
+      sessionId: sessionSummary.id,
+      toolCallId: "call",
+      toolName: "request_folder_access",
+      trigger: "pre-execution",
+      folderAccess: request,
+    } as unknown as PineInteractionRequestEvent;
+    registry.trackApproval("folders", 1, sessionSummary.id, event);
+    registry.trackApproval("other", 1, sessionSummary.id);
+
+    expect(registry.pendingFolderAccess(1, "folders")).toEqual({
+      sessionId: sessionSummary.id,
+      request,
+    });
+    expect(registry.pendingFolderAccess(1, "other")).toBeUndefined();
+    expect(() => registry.pendingFolderAccess(9, "folders")).toThrow(
+      "does not belong",
+    );
+    const folderAccess = { folders: [] };
+    registry.respondApproval(1, {
+      requestId: "folders",
+      action: "approve",
+      folderAccess,
+    });
+    expect(respondApproval).toHaveBeenCalledExactlyOnceWith("folders", {
+      kind: "allow",
+      folderAccess,
+    });
+    await registry.dispose(1);
+    await registry.dispose(2);
+  });
+
   it("keeps sessions running until the last window closes", async () => {
     const { registry, disposeSession } = await twoWindows();
 

@@ -89,6 +89,8 @@ import {
   type ReadBackgroundTaskOutputResult,
 } from "../shared/backgroundTasks";
 import type { GateDecision } from "../agent/protocol";
+import { usableFolderGrants } from "../agent/folderAccess";
+import type { FolderAccessRequest } from "../shared/folderAccess";
 import {
   attachmentFilePaths,
   parseAttachmentMessage,
@@ -155,7 +157,11 @@ function toPortableRelativePath(parentPath: string, filePath: string): string {
 
 /** Maps the renderer's approval action to the worker-side gate decision. */
 function toGateDecision(request: RespondApprovalRequest): GateDecision {
-  if (request.action === "approve") return { kind: "allow" };
+  if (request.action === "approve")
+    return {
+      kind: "allow",
+      ...(request.folderAccess ? { folderAccess: request.folderAccess } : {}),
+    };
   if (request.action === "compact") {
     return {
       kind: "deny",
@@ -578,13 +584,16 @@ export class ProjectRuntimeRegistry {
     if (live) live.attachedFolders = folders;
   }
 
-  /** A project's folders, and those attached to its live sessions. */
+  /** A project's folders, and those its live sessions may use besides. */
   private sharedFolderPaths(runtime: ProjectRuntime): string[] {
     return [
       ...runtime.project.folders.map((folder) => folder.path),
-      ...[...runtime.liveSessions.values()].flatMap(
-        (session) => session.attachedFolders ?? [],
-      ),
+      ...[...runtime.liveSessions.values()].flatMap((session) => [
+        ...(session.attachedFolders ?? []),
+        ...usableFolderGrants(session.summary.folderGrants ?? [], {
+          agentDir: this.agentDir,
+        }).map((folder) => folder.path),
+      ]),
     ];
   }
 
@@ -1401,6 +1410,21 @@ export class ProjectRuntimeRegistry {
       : { sent: false };
   }
 
+  async revokeFolderAccess(
+    webContentsId: number,
+    sessionId: string,
+    folder: string,
+  ): Promise<PineSessionSummary> {
+    const live = this.targetSession(webContentsId, sessionId);
+    if (!live) throw new Error("The conversation is not open.");
+    const result = await this.agentHost.revokeFolderAccess(
+      live.summary.id,
+      folder,
+    );
+    live.summary = result.session;
+    return result.session;
+  }
+
   async setApprovalMode(
     webContentsId: number,
     approvalMode: PineApprovalMode,
@@ -1922,11 +1946,9 @@ export class ProjectRuntimeRegistry {
     this.pendingQuestionnaires.delete(requestId);
   }
 
-  respondApproval(
-    webContentsId: number,
-    request: RespondApprovalRequest,
-  ): { accepted: boolean } {
-    const owner = this.pendingApprovals.get(request.requestId);
+  /** The pending request, if this window may answer it; throws otherwise. */
+  private approvalFor(webContentsId: number, requestId: string) {
+    const owner = this.pendingApprovals.get(requestId);
     if (owner === undefined) {
       throw new Error("This approval request is no longer pending.");
     }
@@ -1936,6 +1958,25 @@ export class ProjectRuntimeRegistry {
     ) {
       throw new Error("Approval request does not belong to this window.");
     }
+    return owner;
+  }
+
+  /** The folders a pending card asks for, if it is about folders. */
+  pendingFolderAccess(
+    webContentsId: number,
+    requestId: string,
+  ): { sessionId: string; request: FolderAccessRequest } | undefined {
+    const { event, sessionId } = this.approvalFor(webContentsId, requestId);
+    return sessionId && event?.type === "approval-request" && event.folderAccess
+      ? { sessionId, request: event.folderAccess }
+      : undefined;
+  }
+
+  respondApproval(
+    webContentsId: number,
+    request: RespondApprovalRequest,
+  ): { accepted: boolean } {
+    this.approvalFor(webContentsId, request.requestId);
     this.agentHost.respondApproval(request.requestId, toGateDecision(request));
     this.pendingApprovals.delete(request.requestId);
     return { accepted: true };

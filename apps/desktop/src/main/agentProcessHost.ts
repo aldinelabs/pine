@@ -288,6 +288,10 @@ export interface AgentHost {
     requestId: string,
     submission: AskUserQuestionSubmission,
   ): void;
+  revokeFolderAccess(
+    sessionId: string,
+    path: string,
+  ): Promise<AgentWorkerSessionResult>;
   setApprovalMode(
     sessionId: string,
     approvalMode: PineApprovalMode,
@@ -464,6 +468,17 @@ export class AgentProcessHost implements AgentHost {
       type: "session:send-steering-now",
       sessionId,
       ...(message === undefined ? {} : { message }),
+    });
+  }
+
+  revokeFolderAccess(
+    sessionId: string,
+    path: string,
+  ): Promise<AgentWorkerSessionResult> {
+    return this.request({
+      type: "session:revoke-folder-access",
+      sessionId,
+      path,
     });
   }
 

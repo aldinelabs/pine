@@ -92,6 +92,7 @@ import {
 import { createRetryLayout } from "@/lib/networkErrors";
 import ProjectAwaitingResponseMarker from "./ProjectAwaitingResponseMarker.vue";
 import ProjectSessionBackground from "./ProjectSessionBackground.vue";
+import type { FolderAccessAnswer } from "@/shared/folderAccess";
 import ProjectSessionComposer from "./ProjectSessionComposer.vue";
 import SessionElsewhereCard from "./SessionElsewhereCard.vue";
 import ProjectSessionStatus from "./ProjectSessionStatus.vue";
@@ -1213,6 +1214,7 @@ async function sendSteeringNow(message?: string): Promise<void> {
 function respondToApproval(
   action: PineApprovalAction,
   guidance?: string,
+  folderAccess?: FolderAccessAnswer,
 ): void {
   void sessionStore
     .respondApproval(
@@ -1220,8 +1222,23 @@ function respondToApproval(
       guidance,
       pendingApproval.value?.requestId,
       props.sessionId ?? null,
+      folderAccess,
     )
-    .catch(() => toast.error(t("errors.sessionPrompt.title")));
+    .catch(() => {
+      if (folderAccess?.addToProject)
+        toast.error(t("project.approvalRequest.folderAccess.addFailed"), {
+          description: t(
+            "project.approvalRequest.folderAccess.addFailedDescription",
+          ),
+        });
+      else toast.error(t("errors.sessionPrompt.title"));
+    });
+}
+
+function revokeFolder(path: string): void {
+  void sessionStore
+    .revokeFolderAccess(path, props.sessionId ?? null)
+    .catch(() => toast.error(t("project.composer.folderGrants.revokeFailed")));
 }
 
 function respondToQuestionnaire(submission: AskUserQuestionSubmission): void {
@@ -1638,6 +1655,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
         :context="handoffContext"
         :context-animates="false"
         :authoring="draftAuthoring"
+        :folder-grants="tabState?.summary?.folderGrants"
         :is-running="isRunning"
         :has-staged-messages="steeringMessages.length > 0"
         :is-active="isActive"
@@ -1662,6 +1680,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
         @abort="abort"
         @send-staged="sendSteeringNow()"
         @respond="respondToApproval"
+        @revoke-folder="revokeFolder"
         @respond-questionnaire="respondToQuestionnaire"
         @submit="
           (message: string, options?: { holdView?: boolean }) =>

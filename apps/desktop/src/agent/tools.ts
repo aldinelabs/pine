@@ -40,6 +40,13 @@ import {
   type AskUserQuestionSubmission,
 } from "@pine/rpiv-ask-user-question";
 import type { AgentFolderGrant, AgentSessionLocation } from "./protocol";
+import { REQUEST_FOLDER_ACCESS_TOOL_NAME } from "../shared/folderAccess";
+import { usableFolderGrants } from "./folderAccess";
+import {
+  createFolderAccessToolDefinition,
+  type PineFolderAccessContext,
+} from "./folderAccessTool";
+import { canonicalFolderGrants } from "./runtime/attached-projects";
 import {
   UI_PRESENT_FILE_TOOL_NAME,
   UI_SUBMIT_ARTIFACT_TOOL_NAME,
@@ -320,6 +327,8 @@ export interface PineToolPermissionContext {
   getSkillAuthoringFolders?: () => readonly AgentFolderGrant[];
   /** Folders of the projects the user attached to the conversation. */
   getAttachedProjectFolders?: () => readonly AgentFolderGrant[];
+  /** Gives the session `request_folder_access`. */
+  folderAccess?: PineFolderAccessContext;
   /** The web service the session may use; undefined while none is set up. */
   getWebClient?: () => WebClient | undefined;
   requestQuestionnaire?: (
@@ -497,6 +506,16 @@ export async function createPineToolDefinitions(
     : "privileged_bash";
   const canonicalBashTemporaryDirectory =
     await projectTemporaryDirectory(location);
+  /** Attached projects and what the user opened, as both are now. */
+  const conversationFolders = (): readonly AgentFolderGrant[] => [
+    ...(permissions?.getAttachedProjectFolders?.() ?? []),
+    ...(permissions?.folderAccess
+      ? usableFolderGrants(
+          permissions.folderAccess.getState().granted,
+          permissions.folderAccess.places,
+        )
+      : []),
+  ];
   const policy = await PineToolAccessPolicy.create(
     location.cwd,
     [
@@ -509,7 +528,7 @@ export async function createPineToolDefinitions(
     attachedPaths,
     () => [
       ...(permissions?.getSkillAuthoringFolders?.() ?? []),
-      ...(permissions?.getAttachedProjectFolders?.() ?? []),
+      ...conversationFolders(),
     ],
   );
   // Permissive twin used to re-run a call the gate approved beyond the grants.
@@ -550,9 +569,7 @@ export async function createPineToolDefinitions(
     cwd: location.cwd,
     projectRoots: () => [
       ...location.folders.map((folder) => folder.path),
-      ...(permissions?.getAttachedProjectFolders?.() ?? []).map(
-        (folder) => folder.path,
-      ),
+      ...conversationFolders().map((folder) => folder.path),
     ],
     temporaryDirectory: canonicalBashTemporaryDirectory,
     loginPath,
@@ -804,7 +821,7 @@ export async function createPineToolDefinitions(
               throw error;
             }
           },
-          description: `Run a ${isWindows ? "PowerShell" : "shell"} command with the user's native permissions, outside Pine's project sandbox. Call it directly when any part of a command needs out-of-project filesystem access (reads, listings or writes), system temporary storage, network access, a local server, GUI application or external process control, or an operation that ordinary ${shellName} reported the project sandbox denied. Do not use it for normal project commands or to get past ordinary command errors.${nativeShellGuidance} Every call requires a fresh approval unless YOLO mode is active, so keep the command narrow and say in description which access outside the project it needs.${backgroundGuidance}`,
+          description: `Run a ${isWindows ? "PowerShell" : "shell"} command with the user's native permissions, outside Pine's project sandbox. Call it directly when any part of a command needs out-of-project filesystem access (reads, listings or writes), system temporary storage, network access, a local server, GUI application or external process control, or an operation that ordinary ${shellName} reported the project sandbox denied. Do not use it for normal project commands or to get past ordinary command errors.${nativeShellGuidance} Every call requires a fresh approval unless YOLO mode is active, so keep the command narrow and say in description which access outside the project it needs. When the task keeps returning to the same outside folder and you have ${REQUEST_FOLDER_ACCESS_TOOL_NAME}, request the folder with it instead.${backgroundGuidance}`,
           promptSnippet: `Run a command outside the project sandbox for external files, network, GUI or process control; each call needs approval unless YOLO mode is active`,
         })
       : null;
@@ -1159,6 +1176,20 @@ Presenting does not add the file to the session's artifacts. Submit deliverables
       }),
   });
 
+  const folderAccessTool = permissions?.folderAccess
+    ? createFolderAccessToolDefinition(permissions.folderAccess, {
+        cwd: location.cwd,
+        getApprovalMode,
+        openFolders: async () => [
+          ...policy.folders,
+          ...(await canonicalFolderGrants([
+            { id: "", name: "", folders: [...conversationFolders()] },
+          ])),
+        ],
+        privilegedShellName,
+      })
+    : undefined;
+
   return [
     {
       ...gatedReadTool,
@@ -1170,6 +1201,7 @@ Presenting does not add the file to the session's artifacts. Submit deliverables
     gatedEditTool,
     gatedWriteTool,
     ...(privilegedShellTool ? [privilegedShellTool] : []),
+    ...(folderAccessTool ? [folderAccessTool] : []),
     ...(uiPresentFileTool ? [uiPresentFileTool] : []),
     ...(uiSubmitArtifactTool ? [uiSubmitArtifactTool] : []),
     ...workbenchTools,

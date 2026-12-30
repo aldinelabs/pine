@@ -60,6 +60,11 @@ import { useHelpStore } from "@/stores/help";
 import { useModelsStore } from "@/stores/models";
 import { useSessionUnreadStore } from "@/stores/sessionUnread";
 import { onSessionEvent } from "@/client/sessionEvents";
+import {
+  isFolderGrant,
+  type FolderAccessAnswer,
+  type FolderAccessRequest,
+} from "@/shared/folderAccess";
 import type { WebSessionSnapshot } from "@/shared/webControl";
 import type {
   AskUserQuestionParams,
@@ -117,6 +122,8 @@ export interface PinePendingApproval {
   mcpChange?: PineMcpChangeSummary;
   /** Live Context the agent wants to start, shown as its settings. */
   liveContextCapture?: LiveContextCaptureSettings;
+  /** Folders the agent asks to open for the conversation. */
+  folderAccess?: FolderAccessRequest;
 }
 
 /** Wire data can come from a replayed snapshot; keep only the expected shape. */
@@ -135,6 +142,15 @@ function liveContextCaptureSettings(
     locale,
     engine: engine === "octavo" ? "octavo" : "device",
   };
+}
+
+function folderAccessRequest(value: unknown): FolderAccessRequest | undefined {
+  if (typeof value !== "object" || value === null) return undefined;
+  const { canAddToProject, folders } = value as Record<string, unknown>;
+  if (!Array.isArray(folders)) return undefined;
+  const known = folders.filter(isFolderGrant);
+  if (known.length === 0) return undefined;
+  return { folders: known, canAddToProject: canAddToProject === true };
 }
 
 const MCP_CHANGE_ACTIONS: ReadonlySet<unknown> = new Set([
@@ -1148,6 +1164,8 @@ export const useSessionStore = defineStore("session", () => {
     if (!session.titleSuggestion) delete merged.titleSuggestion;
     // Likewise the kept reply suggestion.
     if (!session.replySuggestion) delete merged.replySuggestion;
+    // And the folders opened for the conversation: the last may be closed.
+    if (!session.folderGrants) delete merged.folderGrants;
     return merged;
   }
 
@@ -1889,11 +1907,27 @@ export const useSessionStore = defineStore("session", () => {
     }
   }
 
+  /** Closes a folder the user had opened for the conversation. */
+  async function revokeFolderAccess(
+    path: string,
+    sessionId = currentSessionId.value,
+  ): Promise<void> {
+    if (!sessionId) return;
+    const { session } = await window.pine.revokeFolderAccess({
+      path,
+      sessionId,
+    });
+    const state = stateFor(sessionId);
+    if (state.summary)
+      state.summary = { ...state.summary, folderGrants: session.folderGrants };
+  }
+
   async function respondApproval(
     action: PineApprovalAction,
     guidance?: string,
     requestId?: string,
     sessionId = currentSessionId.value,
+    folderAccess?: FolderAccessAnswer,
   ): Promise<void> {
     if (!sessionId) return;
     const state = stateFor(sessionId);
@@ -1911,6 +1945,7 @@ export const useSessionStore = defineStore("session", () => {
         requestId: pending.requestId,
         action,
         guidance,
+        ...(folderAccess ? { folderAccess } : {}),
       });
       state.pendingApprovals = state.pendingApprovals.filter(
         (item) => item.requestId !== pending.requestId,
@@ -2274,6 +2309,7 @@ export const useSessionStore = defineStore("session", () => {
       const liveContextCapture = liveContextCaptureSettings(
         event.liveContextCapture,
       );
+      const folderAccess = folderAccessRequest(event.folderAccess);
       pendingApprovals.value = [
         ...pendingApprovals.value,
         {
@@ -2298,6 +2334,7 @@ export const useSessionStore = defineStore("session", () => {
               : {}),
           ...(mcpChange ? { mcpChange } : {}),
           ...(liveContextCapture ? { liveContextCapture } : {}),
+          ...(folderAccess ? { folderAccess } : {}),
         },
       ];
       const failure = event.autoApprovalFailure;
@@ -2900,6 +2937,7 @@ export const useSessionStore = defineStore("session", () => {
     reportedMessageId,
     reset,
     respondApproval,
+    revokeFolderAccess,
     respondQuestionnaire,
     rejoin,
     resume,

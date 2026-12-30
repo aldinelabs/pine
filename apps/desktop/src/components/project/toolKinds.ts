@@ -1,3 +1,4 @@
+import { REQUEST_FOLDER_ACCESS_TOOL_NAME } from "@/shared/folderAccess";
 import {
   BellOffIcon,
   FileUpIcon,
@@ -369,6 +370,7 @@ const PROJECT_TOOL_NAMES = [
   UI_PROJECT_CREATE_TOOL_NAME,
   UI_PROJECT_UPDATE_TOOL_NAME,
   UI_PROJECT_DELETE_TOOL_NAME,
+  REQUEST_FOLDER_ACCESS_TOOL_NAME,
 ] as const;
 
 const SESSION_TOOL_NAMES = [

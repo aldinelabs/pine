@@ -2458,6 +2458,11 @@ export default {
         mcp: "正在和 Pine 协作管理 MCP 服务器",
         remove: "改为普通对话",
       },
+      folderGrants: {
+        label: "此对话可以访问的文件夹",
+        revoke: "收回对 {path} 的访问权限",
+        revokeFailed: "无法收回文件夹的访问权限",
+      },
       contextCapturing: "正在获取你刚才所在的应用…",
       contextRemove: "移除",
       contextRemoveButton: "移除上下文",
@@ -2608,6 +2613,17 @@ export default {
             "它会在这台 Mac 上转写听到的内容，智能体可以读取转写。音频不会被保存。",
         },
         note: "你随时可以在实时上下文卡片里暂停或停止。",
+      },
+      folderAccess: {
+        title: "Pine 请求在这个对话里使用项目以外的文件夹。",
+        note: "只对这个对话有效。批准后，这些文件夹会显示在输入框上方，你可以随时逐个收回。",
+        include: "允许访问 {path}",
+        access: "{path} 的访问权限",
+        allow: "在此对话中允许",
+        addToProject: "加入项目",
+        addFailed: "没能把文件夹加入项目",
+        addFailedDescription:
+          "可能是这个项目的其他对话正在工作，或者文件夹和项目已有的文件夹重叠。你仍然可以只在此对话中允许。",
       },
       detailsReviewerNotes: "审查记录",
       approve: "批准",
@@ -3239,6 +3255,12 @@ export default {
           },
         },
         project: {
+          folderAccess: {
+            complete: "已获准访问 ",
+            error: "未能访问 ",
+            running: "正在请求访问 ",
+            unchanged: "检查了访问权限 ",
+          },
           list: {
             complete: "已查看项目列表",
             error: "无法读取项目列表",

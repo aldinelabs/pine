@@ -14,6 +14,7 @@ export const PINE_CONTEXT_NOTICE = "pine.context-notice";
 export const PINE_CONTEXT_NOTICE_KEYS = [
   "workspace",
   "attached_projects",
+  "granted_folders",
   "device",
   "user_profile",
   // Now the pine_interface_elements system section; kept for sessions that

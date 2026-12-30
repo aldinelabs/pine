@@ -1,3 +1,4 @@
+import type { FolderGrant } from "./folderAccess";
 import {
   currentToolName,
   REPORT_PROGRESS_TOOL_NAME,
@@ -831,6 +832,8 @@ export interface PineSessionSummary {
    * once the user accepts it.
    */
   titleSuggestion?: string;
+  /** Folders outside the project the user opened for this conversation. */
+  folderGrants?: FolderGrant[];
   /**
    * The unused reply alternatives for the session's last assistant message,
    * shown again in the empty composer when the session reopens.

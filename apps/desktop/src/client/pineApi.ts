@@ -1,4 +1,8 @@
 import {
+  REVOKE_FOLDER_ACCESS_CHANNEL,
+  type RevokeFolderAccessRequest,
+} from "../shared/folderAccess";
+import {
   ALDINE_ACCOUNT_CHANGED_CHANNEL,
   BUY_ALDINE_ACCOUNT_CREDITS_CHANNEL,
   CANCEL_ALDINE_ACCOUNT_SIGN_IN_CHANNEL,
@@ -368,6 +372,7 @@ import {
   type ListAllRecentSessionsResult,
   type SearchAllSessionsRequest,
   type SearchAllSessionsResult,
+  type PineSessionSummary,
 } from "../shared/sessions";
 import {
   PROJECT_FILE_OPERATION_CHANNEL,
@@ -1241,6 +1246,10 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
       request: RespondQuestionnaireRequest,
     ): Promise<{ accepted: boolean }> =>
       transport.invoke(QUESTIONNAIRE_RESPONSE_CHANNEL, request),
+    revokeFolderAccess: (
+      request: RevokeFolderAccessRequest,
+    ): Promise<{ session: PineSessionSummary }> =>
+      transport.invoke(REVOKE_FOLDER_ACCESS_CHANNEL, request),
     setApprovalMode: (
       request: SetApprovalModeRequest,
     ): Promise<SetApprovalModeResult> =>
