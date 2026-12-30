@@ -104,7 +104,12 @@ async function setUp(answer: (request: ProviderRequest) => Reply) {
     server.listen(0, "127.0.0.1", () => resolve()),
   );
   cleanups.push(
-    () => new Promise<void>((resolve) => server.close(() => resolve())),
+    () =>
+      new Promise<void>((resolve) => {
+        server.close(() => resolve());
+        // The last answer may still be on its way.
+        server.closeAllConnections();
+      }),
   );
   const root = await realpath(
     await mkdtemp(path.join(os.tmpdir(), "pine-audio-room-")),
@@ -177,6 +182,7 @@ async function setUp(answer: (request: ProviderRequest) => Reply) {
           session: {
             prompt(text: string): Promise<void>;
             compact(): Promise<{ summary: string }>;
+            waitForIdle(): Promise<void>;
             sessionManager: {
               getBranch(): { type: string; summary?: string }[];
             };
@@ -215,6 +221,7 @@ it("compacts before a recording that does not fit, then attaches it", async () =
   await live.session.prompt("Hear one");
   await live.session.prompt("Hear two");
   await vi.waitFor(() => expect(sent).toHaveLength(6), { timeout: 15_000 });
+  await live.session.waitForIdle();
 
   const ONE = "Media attached by read_media (one.wav)";
   const TWO = "Media attached by read_media (two.wav)";
