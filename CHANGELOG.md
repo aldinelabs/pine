@@ -9,6 +9,8 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.51.3] - 2026-12-30
+
 ### Added
 
 - **Your discount on Octavo, before you pay**: if your Aldine Account was given a discount, Settings › Octavo now shows your own price beside the struck-through regular one, for plans and Usage Credits alike. A discount that lasts only for the first months says so, with the price that follows.
