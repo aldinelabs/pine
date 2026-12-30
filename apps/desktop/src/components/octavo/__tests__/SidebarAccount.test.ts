@@ -236,3 +236,22 @@ it("sends a browser to the computer that runs Pine", async () => {
     document.querySelector('[data-testid="sidebar-account-confirm"]'),
   ).toBeNull();
 });
+
+it.each([
+  [74, undefined, "text-muted-foreground"],
+  [75, undefined, "text-warning"],
+  [90, undefined, "text-destructive"],
+  [96, 300, "text-warning"],
+])("colours the plan and ring at %i%% used", async (used, credits, tone) => {
+  const wrapper = await mountAccount(
+    { state: "signed-in", name: "Ada" },
+    {
+      windows: [{ id: "week", usedPercent: used, resetsAt: null }],
+      ...(credits ? { credits } : {}),
+    },
+  );
+  const octavo = wrapper.get('[data-testid="sidebar-account-octavo"]');
+  expect(octavo.classes()).toContain(tone);
+  expect(octavo.text()).toContain("Plus");
+  expect(octavo.find('[data-slot="usage-ring"]').exists()).toBe(true);
+});

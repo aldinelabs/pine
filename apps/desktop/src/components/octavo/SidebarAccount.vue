@@ -56,6 +56,9 @@ import { useAccountFlagsStore } from "@/stores/accountFlags";
 const emit = defineEmits<{ openOctavo: [] }>();
 
 const RELOAD_MS = 5 * 60_000;
+/** How much of the allowance is used when the row turns yellow, and red. */
+const LOW_PERCENT = 75;
+const NEARLY_OUT_PERCENT = 90;
 const { t } = useI18n();
 const store = useAldineAccountStore();
 const { formatPercent } = useOctavoAllowanceFormat();
@@ -106,7 +109,13 @@ const octavo = computed(() => {
   return {
     plan,
     percent,
-    isUsedUp: percent >= 100 && !paysWithCredits,
+    // Credits go on paying, so nothing stops for someone who has some.
+    tone:
+      percent >= NEARLY_OUT_PERCENT && !(usage.credits ?? 0)
+        ? "text-destructive"
+        : percent >= LOW_PERCENT
+          ? "text-warning"
+          : undefined,
     use: paysWithCredits
       ? t("preferences.aldineAccount.creditsShort")
       : t("preferences.aldineAccount.usedShort", {
@@ -157,12 +166,8 @@ function open(): void {
                   <span
                     v-if="octavo"
                     data-testid="sidebar-account-octavo"
-                    class="flex shrink-0 items-center gap-2"
-                    :class="
-                      octavo.isUsedUp
-                        ? 'text-destructive'
-                        : 'text-muted-foreground'
-                    "
+                    class="flex shrink-0 items-center gap-2 transition-colors duration-500"
+                    :class="octavo.tone ?? 'text-muted-foreground'"
                   >
                     {{ octavo.plan }}
                     <template v-if="octavo.percent !== undefined">
