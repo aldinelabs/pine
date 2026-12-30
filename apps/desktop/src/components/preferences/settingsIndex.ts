@@ -4,13 +4,13 @@ export type PreferenceSection =
   | "general"
   | "appearance"
   | "models"
-  | "octavo"
   | "agent"
   | "personalization"
-  | "users"
   | "projects"
+  | "octavo"
   | "sync"
   | "remote"
+  | "users"
   | "about";
 
 /**

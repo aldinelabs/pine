@@ -426,14 +426,24 @@ const sections = computed<
     label: t("preferences.sections.appearance"),
   },
   {
+    icon: SparklesIcon,
+    id: "models",
+    label: t("preferences.sections.models"),
+  },
+  {
+    icon: BotIcon,
+    id: "agent",
+    label: t("preferences.sections.agent"),
+  },
+  {
     icon: UserRoundIcon,
     id: "personalization",
     label: t("preferences.sections.personalization"),
   },
   {
-    icon: SparklesIcon,
-    id: "models",
-    label: t("preferences.sections.models"),
+    icon: FolderKanbanIcon,
+    id: "projects",
+    label: t("preferences.sections.projects"),
   },
   ...(hasOctavo.value
     ? [
@@ -444,16 +454,6 @@ const sections = computed<
         },
       ]
     : []),
-  {
-    icon: BotIcon,
-    id: "agent",
-    label: t("preferences.sections.agent"),
-  },
-  {
-    icon: FolderKanbanIcon,
-    id: "projects",
-    label: t("preferences.sections.projects"),
-  },
   ...(syncStore.isAvailable
     ? [
         {
@@ -2321,145 +2321,6 @@ defineExpose({ open, sections });
             </FieldGroup>
           </SettingsSection>
           <SettingsSection
-            v-if="isInPage('personalization')"
-            v-bind="sectionProps('personalization')"
-          >
-            <form
-              data-testid="pine-user-profile-form"
-              @submit.prevent="flushUserProfileSave"
-            >
-              <FieldGroup class="gap-5">
-                <UserProfileAddressField
-                  v-model:nickname="profileDraft.nickname"
-                  v-model:pronouns="profileDraft.pronouns"
-                  v-model:custom-pronouns="profileDraft.customPronouns"
-                  id-prefix="pine-user-profile"
-                />
-
-                <Field>
-                  <FieldLabel id="pine-user-profile-style-label">
-                    {{ t("preferences.userProfileStyleLabel") }}
-                  </FieldLabel>
-                  <ToggleGroup
-                    type="single"
-                    variant="outline"
-                    size="sm"
-                    :spacing="2"
-                    class="w-full"
-                    :model-value="profileDraft.communicationStyle"
-                    aria-labelledby="pine-user-profile-style-label"
-                    @update:model-value="updateCommunicationStyle"
-                  >
-                    <ToggleGroupItem value="calm-professional" class="flex-1">
-                      {{ t("preferences.userProfileStyleCalm") }}
-                    </ToggleGroupItem>
-                    <ToggleGroupItem value="neutral" class="flex-1">
-                      {{ t("preferences.userProfileStyleNeutral") }}
-                    </ToggleGroupItem>
-                    <ToggleGroupItem value="warm-friendly" class="flex-1">
-                      {{ t("preferences.userProfileStyleWarm") }}
-                    </ToggleGroupItem>
-                  </ToggleGroup>
-
-                  <FieldDescription>
-                    {{ communicationStyleDescription }}
-                  </FieldDescription>
-                </Field>
-
-                <Field>
-                  <FieldLabel id="pine-user-profile-background-label">
-                    {{ t("preferences.userProfileTechLabel") }}
-                  </FieldLabel>
-                  <ToggleGroup
-                    type="single"
-                    variant="outline"
-                    size="sm"
-                    :spacing="2"
-                    class="w-full"
-                    :model-value="profileDraft.technicalBackground"
-                    aria-labelledby="pine-user-profile-background-label"
-                    @update:model-value="updateTechnicalBackground"
-                  >
-                    <ToggleGroupItem value="general-user" class="flex-1">
-                      {{ t("preferences.userProfileTechGeneral") }}
-                    </ToggleGroupItem>
-                    <ToggleGroupItem value="professional-user" class="flex-1">
-                      {{ t("preferences.userProfileTechProfessional") }}
-                    </ToggleGroupItem>
-                  </ToggleGroup>
-
-                  <FieldDescription>
-                    {{ technicalBackgroundDescription }}
-                  </FieldDescription>
-                </Field>
-
-                <Field>
-                  <FieldLabel id="pine-user-profile-work-style-label">
-                    {{ t("preferences.userProfileWorkStyleLabel") }}
-                  </FieldLabel>
-                  <ToggleGroup
-                    type="single"
-                    variant="outline"
-                    size="sm"
-                    :spacing="2"
-                    class="w-full"
-                    :model-value="profileDraft.workStyle"
-                    aria-labelledby="pine-user-profile-work-style-label"
-                    data-testid="pine-user-profile-work-style"
-                    @update:model-value="updateWorkStyle"
-                  >
-                    <ToggleGroupItem value="takeover" class="flex-1">
-                      {{ t("preferences.userProfileWorkStyleTakeover") }}
-                    </ToggleGroupItem>
-                    <ToggleGroupItem value="collaborate" class="flex-1">
-                      {{ t("preferences.userProfileWorkStyleCollaborate") }}
-                    </ToggleGroupItem>
-                  </ToggleGroup>
-
-                  <FieldDescription>
-                    {{ workStyleDescription }}
-                  </FieldDescription>
-                </Field>
-
-                <Field>
-                  <FieldLabel for="pine-user-profile-details">
-                    {{ t("preferences.userProfileDetailsLabel") }}
-                  </FieldLabel>
-                  <Textarea
-                    id="pine-user-profile-details"
-                    v-model="profileDraft.personalDetails"
-                    maxlength="10000"
-                    rows="4"
-                    :placeholder="
-                      t('preferences.userProfileDetailsPlaceholder')
-                    "
-                  />
-                  <FieldDescription>
-                    {{ t("preferences.userProfileDetailsDescription") }}
-                  </FieldDescription>
-                </Field>
-
-                <Field>
-                  <FieldLabel for="pine-user-profile-instructions">
-                    {{ t("preferences.userProfileInstructionsLabel") }}
-                  </FieldLabel>
-                  <Textarea
-                    id="pine-user-profile-instructions"
-                    v-model="profileDraft.customInstructions"
-                    maxlength="20000"
-                    rows="6"
-                    :placeholder="
-                      t('preferences.userProfileInstructionsPlaceholder')
-                    "
-                  />
-                  <FieldDescription>
-                    {{ t("preferences.userProfileInstructionsDescription") }}
-                  </FieldDescription>
-                </Field>
-              </FieldGroup>
-            </form>
-          </SettingsSection>
-          <SettingsSection
             v-if="isInPage('models')"
             v-bind="sectionProps('models')"
           >
@@ -2820,12 +2681,6 @@ defineExpose({ open, sections });
             </FieldGroup>
           </SettingsSection>
           <SettingsSection
-            v-if="isInPage('octavo')"
-            v-bind="sectionProps('octavo')"
-          >
-            <OctavoSettings />
-          </SettingsSection>
-          <SettingsSection
             v-if="isInPage('agent')"
             v-bind="sectionProps('agent')"
           >
@@ -3080,10 +2935,155 @@ defineExpose({ open, sections });
             </FieldGroup>
           </SettingsSection>
           <SettingsSection
+            v-if="isInPage('personalization')"
+            v-bind="sectionProps('personalization')"
+          >
+            <form
+              data-testid="pine-user-profile-form"
+              @submit.prevent="flushUserProfileSave"
+            >
+              <FieldGroup class="gap-5">
+                <UserProfileAddressField
+                  v-model:nickname="profileDraft.nickname"
+                  v-model:pronouns="profileDraft.pronouns"
+                  v-model:custom-pronouns="profileDraft.customPronouns"
+                  id-prefix="pine-user-profile"
+                />
+
+                <Field>
+                  <FieldLabel id="pine-user-profile-style-label">
+                    {{ t("preferences.userProfileStyleLabel") }}
+                  </FieldLabel>
+                  <ToggleGroup
+                    type="single"
+                    variant="outline"
+                    size="sm"
+                    :spacing="2"
+                    class="w-full"
+                    :model-value="profileDraft.communicationStyle"
+                    aria-labelledby="pine-user-profile-style-label"
+                    @update:model-value="updateCommunicationStyle"
+                  >
+                    <ToggleGroupItem value="calm-professional" class="flex-1">
+                      {{ t("preferences.userProfileStyleCalm") }}
+                    </ToggleGroupItem>
+                    <ToggleGroupItem value="neutral" class="flex-1">
+                      {{ t("preferences.userProfileStyleNeutral") }}
+                    </ToggleGroupItem>
+                    <ToggleGroupItem value="warm-friendly" class="flex-1">
+                      {{ t("preferences.userProfileStyleWarm") }}
+                    </ToggleGroupItem>
+                  </ToggleGroup>
+
+                  <FieldDescription>
+                    {{ communicationStyleDescription }}
+                  </FieldDescription>
+                </Field>
+
+                <Field>
+                  <FieldLabel id="pine-user-profile-background-label">
+                    {{ t("preferences.userProfileTechLabel") }}
+                  </FieldLabel>
+                  <ToggleGroup
+                    type="single"
+                    variant="outline"
+                    size="sm"
+                    :spacing="2"
+                    class="w-full"
+                    :model-value="profileDraft.technicalBackground"
+                    aria-labelledby="pine-user-profile-background-label"
+                    @update:model-value="updateTechnicalBackground"
+                  >
+                    <ToggleGroupItem value="general-user" class="flex-1">
+                      {{ t("preferences.userProfileTechGeneral") }}
+                    </ToggleGroupItem>
+                    <ToggleGroupItem value="professional-user" class="flex-1">
+                      {{ t("preferences.userProfileTechProfessional") }}
+                    </ToggleGroupItem>
+                  </ToggleGroup>
+
+                  <FieldDescription>
+                    {{ technicalBackgroundDescription }}
+                  </FieldDescription>
+                </Field>
+
+                <Field>
+                  <FieldLabel id="pine-user-profile-work-style-label">
+                    {{ t("preferences.userProfileWorkStyleLabel") }}
+                  </FieldLabel>
+                  <ToggleGroup
+                    type="single"
+                    variant="outline"
+                    size="sm"
+                    :spacing="2"
+                    class="w-full"
+                    :model-value="profileDraft.workStyle"
+                    aria-labelledby="pine-user-profile-work-style-label"
+                    data-testid="pine-user-profile-work-style"
+                    @update:model-value="updateWorkStyle"
+                  >
+                    <ToggleGroupItem value="takeover" class="flex-1">
+                      {{ t("preferences.userProfileWorkStyleTakeover") }}
+                    </ToggleGroupItem>
+                    <ToggleGroupItem value="collaborate" class="flex-1">
+                      {{ t("preferences.userProfileWorkStyleCollaborate") }}
+                    </ToggleGroupItem>
+                  </ToggleGroup>
+
+                  <FieldDescription>
+                    {{ workStyleDescription }}
+                  </FieldDescription>
+                </Field>
+
+                <Field>
+                  <FieldLabel for="pine-user-profile-details">
+                    {{ t("preferences.userProfileDetailsLabel") }}
+                  </FieldLabel>
+                  <Textarea
+                    id="pine-user-profile-details"
+                    v-model="profileDraft.personalDetails"
+                    maxlength="10000"
+                    rows="4"
+                    :placeholder="
+                      t('preferences.userProfileDetailsPlaceholder')
+                    "
+                  />
+                  <FieldDescription>
+                    {{ t("preferences.userProfileDetailsDescription") }}
+                  </FieldDescription>
+                </Field>
+
+                <Field>
+                  <FieldLabel for="pine-user-profile-instructions">
+                    {{ t("preferences.userProfileInstructionsLabel") }}
+                  </FieldLabel>
+                  <Textarea
+                    id="pine-user-profile-instructions"
+                    v-model="profileDraft.customInstructions"
+                    maxlength="20000"
+                    rows="6"
+                    :placeholder="
+                      t('preferences.userProfileInstructionsPlaceholder')
+                    "
+                  />
+                  <FieldDescription>
+                    {{ t("preferences.userProfileInstructionsDescription") }}
+                  </FieldDescription>
+                </Field>
+              </FieldGroup>
+            </form>
+          </SettingsSection>
+          <SettingsSection
             v-if="isInPage('projects')"
             v-bind="sectionProps('projects')"
           >
             <ProjectManagementSettings />
+          </SettingsSection>
+          <SettingsSection
+            v-if="isInPage('octavo')"
+            v-bind="sectionProps('octavo')"
+          >
+            <OctavoSettings />
           </SettingsSection>
           <SettingsSection
             v-if="isInPage('sync')"

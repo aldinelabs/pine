@@ -249,6 +249,31 @@ describe("PinePreferencesDialog", () => {
     wrapper.unmount();
   });
 
+  it("shows the sections on the page in the menu's order", () => {
+    installPineApi("darwin");
+    Object.assign(window.pine, {
+      getWebServer: vi.fn().mockResolvedValue({ enabled: false, port: 9415 }),
+    });
+    const { wrapper } = mountDialog();
+    const { sections } = wrapper.vm as unknown as {
+      sections: { id: string }[];
+    };
+    const inMenu = sections.map(({ id }) => id);
+    const onPage = wrapper
+      .findAll("[data-settings-section]")
+      .map((section) => section.attributes("data-settings-section"));
+    expect(onPage).toEqual(inMenu);
+    expect(inMenu.slice(0, 6)).toEqual([
+      "general",
+      "appearance",
+      "models",
+      "agent",
+      "personalization",
+      "projects",
+    ]);
+    wrapper.unmount();
+  });
+
   it("ends the section list with About", async () => {
     installPineApi("darwin");
     Object.assign(window.pine, {

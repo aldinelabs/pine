@@ -1733,7 +1733,7 @@ the user opens themselves do not pulse.
 ## Dialogs and overlays
 
 - Pine Settings. The menu on the left lists the sections (General,
-  Appearance, User profile, Models, Octavo, Agent, Projects, Remote control,
+  Appearance, Models, Agent, User profile, Projects, Octavo, Remote control,
   Multiple users, About), and under each, always listed, the groups inside it, such as
   Interface, Notifications and System under General. The groups under Octavo
   depend on whether the user is signed in and has a key. On the right, all
@@ -1878,6 +1878,76 @@ the user opens themselves do not pulse.
     in to the Aldine Account. The "Manage providers and models" in these
     sentences is a link that opens the model picker straight at its provider
     list.
+  - Agent, in two titled groups:
+    - Behavior: Interactive answers switch (enabled by default;
+      in WeChat an interactive answer arrives as text, lists and tables; its
+      buttons, or the options of a block's only picker, are numbered and the
+      user answers by replying with the number; other controls work only in
+      Pine), Interim answers switch (enabled by default; applies
+      from the next message), Reply suggestions switch (suggest the next
+      message in the composer after the agent answers; on by default),
+      Match my prompt style switch (write those suggestions the way the user
+      writes, by sending a batch of their recent short messages from all
+      projects to the prompt optimization model; on by default, unavailable
+      while Reply suggestions is off),
+      Remember across sessions switch (enabled by default, applies from the
+      next message; off, Pine neither reads nor saves memory notes, which stay
+      and can still be managed in the Memory manager; "More › Memory" in its
+      description is a link that closes settings and opens the Memory
+      manager), Share approximate
+      location with AI switch, automatic approval path, context compaction
+      strategy and method. With Guide buttons on, the question marks beside
+      the approval path and the two compaction settings open a one-page guide
+      comparing that setting's options instead of a tooltip; with
+      them off, or beside settings without a guide, a question mark shows a
+      short description on hover (tap on touch screens).
+    - Tools: "Choose what Pine can do. Everything is on by default; a change
+      applies from your next message." One row per tool family, each with an
+      icon, a one-line description and a switch, all on by default: Shell
+      commands, Web search (runs through Parallel or TinyFish, with the user's
+      own API key for that service, or through Octavo with an Aldine Account:
+      the row's description ends with "Using Parallel.", "Using TinyFish.",
+      "Using Octavo by Aldine." or what is missing, and a button before its
+      switch, "Add key" or "Change", opens the "Set up web search" dialog.
+      This is where to switch between an own key and Octavo. It has the
+      Service choice (Parallel, TinyFish, Octavo by Aldine), the API key
+      field, which says where to get a key, and Save. Each service keeps its
+      own key, so switching back needs no new key: leave the field empty and
+      save. Octavo by Aldine can be picked only while signed in to an Aldine
+      Account (Settings › Octavo), needs no key, and counts towards the
+      plan's allowance like conversations; Pine running as a server does not list it.
+      Until the user picks a service, Pine uses a saved key (Parallel first)
+      and otherwise Octavo while signed in. Someone who picked Octavo and
+      signs out has no web search until they sign in again or pick another
+      service here: a saved key is not used by itself, and the row says to
+      sign in. Without a key and without an Aldine Account the web tools stay
+      unavailable even while the switch is on), Computer use, Image and video
+      generation ("Models" in its description is a link to Settings ›
+      Models), Artifacts and
+      workbench, Live Context (off, Pine also stops seeing the live
+      transcript), Sessions, Projects, Skills, Automations, MCP servers.
+      Off, the agent gets none of that family's tools; open conversations
+      pick the change up when their next message starts, never mid-reply,
+      and the agent is told which families are off so it can point the user
+      back here. Reading and editing files, the to-do list, the clock,
+      questions to the user and Pine's own UI reference have no switch.
+  - User profile, top to bottom: Name and pronouns (one field: type
+    the name Pine should call you, and pick pronouns from the compact
+    dropdown at its right end: Not specified, he/him, she/her, they/them or
+    Custom; Custom shows a short text field below for your own wording; Not
+    specified by default; Pine uses the pronouns when it refers to you in the
+    third person), communication style (Calm & professional, Neutral or Warm
+    & friendly), technical background, work style (Full takeover, the
+    default: Pine drives the task itself and quotes or summarizes the parts
+    of a file it discusses, so you can follow its conclusions and changes
+    without opening the file beside the chat; Collaborate: Pine assumes you
+    have the file open, points to sections, paragraphs or line numbers
+    instead of repeating them, keeps you in the loop and asks before key
+    decisions; automations always run as Full takeover), personal details,
+    custom instructions. Changes save automatically and apply from the next
+    message in every conversation.
+  - Projects: every project with its data usage; New Project, Edit, clear
+    temporary files, clear attachments.
   - Octavo: the official service that adds to Pine. It is
     used by signing in to an Aldine Account, which comes with a plan. Pine
     running as a server has no accounts, so the page is missing there (unless
@@ -2022,90 +2092,6 @@ the user opens themselves do not pulse.
     computer, the page has a "Key" part with "Remove key", which asks first
     and cannot be undone. The part is gone after that.
 
-  - Agent, in two titled groups:
-    - Behavior: Interactive answers switch (enabled by default;
-      in WeChat an interactive answer arrives as text, lists and tables; its
-      buttons, or the options of a block's only picker, are numbered and the
-      user answers by replying with the number; other controls work only in
-      Pine), Interim answers switch (enabled by default; applies
-      from the next message), Reply suggestions switch (suggest the next
-      message in the composer after the agent answers; on by default),
-      Match my prompt style switch (write those suggestions the way the user
-      writes, by sending a batch of their recent short messages from all
-      projects to the prompt optimization model; on by default, unavailable
-      while Reply suggestions is off),
-      Remember across sessions switch (enabled by default, applies from the
-      next message; off, Pine neither reads nor saves memory notes, which stay
-      and can still be managed in the Memory manager; "More › Memory" in its
-      description is a link that closes settings and opens the Memory
-      manager), Share approximate
-      location with AI switch, automatic approval path, context compaction
-      strategy and method. With Guide buttons on, the question marks beside
-      the approval path and the two compaction settings open a one-page guide
-      comparing that setting's options instead of a tooltip; with
-      them off, or beside settings without a guide, a question mark shows a
-      short description on hover (tap on touch screens).
-    - Tools: "Choose what Pine can do. Everything is on by default; a change
-      applies from your next message." One row per tool family, each with an
-      icon, a one-line description and a switch, all on by default: Shell
-      commands, Web search (runs through Parallel or TinyFish, with the user's
-      own API key for that service, or through Octavo with an Aldine Account:
-      the row's description ends with "Using Parallel.", "Using TinyFish.",
-      "Using Octavo by Aldine." or what is missing, and a button before its
-      switch, "Add key" or "Change", opens the "Set up web search" dialog.
-      This is where to switch between an own key and Octavo. It has the
-      Service choice (Parallel, TinyFish, Octavo by Aldine), the API key
-      field, which says where to get a key, and Save. Each service keeps its
-      own key, so switching back needs no new key: leave the field empty and
-      save. Octavo by Aldine can be picked only while signed in to an Aldine
-      Account (Settings › Octavo), needs no key, and counts towards the
-      plan's allowance like conversations; Pine running as a server does not list it.
-      Until the user picks a service, Pine uses a saved key (Parallel first)
-      and otherwise Octavo while signed in. Someone who picked Octavo and
-      signs out has no web search until they sign in again or pick another
-      service here: a saved key is not used by itself, and the row says to
-      sign in. Without a key and without an Aldine Account the web tools stay
-      unavailable even while the switch is on), Computer use, Image and video
-      generation ("Models" in its description is a link to Settings ›
-      Models), Artifacts and
-      workbench, Live Context (off, Pine also stops seeing the live
-      transcript), Sessions, Projects, Skills, Automations, MCP servers.
-      Off, the agent gets none of that family's tools; open conversations
-      pick the change up when their next message starts, never mid-reply,
-      and the agent is told which families are off so it can point the user
-      back here. Reading and editing files, the to-do list, the clock,
-      questions to the user and Pine's own UI reference have no switch.
-  - User profile, top to bottom: Name and pronouns (one field: type
-    the name Pine should call you, and pick pronouns from the compact
-    dropdown at its right end: Not specified, he/him, she/her, they/them or
-    Custom; Custom shows a short text field below for your own wording; Not
-    specified by default; Pine uses the pronouns when it refers to you in the
-    third person), communication style (Calm & professional, Neutral or Warm
-    & friendly), technical background, work style (Full takeover, the
-    default: Pine drives the task itself and quotes or summarizes the parts
-    of a file it discusses, so you can follow its conclusions and changes
-    without opening the file beside the chat; Collaborate: Pine assumes you
-    have the file open, points to sections, paragraphs or line numbers
-    instead of repeating them, keeps you in the loop and asks before key
-    decisions; automations always run as Full takeover), personal details,
-    custom instructions. Changes save automatically and apply from the next
-    message in every conversation.
-  - Multiple users (desktop app only): "Add user" opens the Add a user
-    dialog (name, avatar from a grid of emoji or the name's initial, colour,
-    and "Copy my model connections", on by default, which copies the API
-    keys, sign-ins and model choices and nothing else). Each user is a row
-    with their avatar and name; the user Pine runs as is marked "Current".
-    The pencil button edits a user's name, avatar and colour; the "…" menu
-    of every other user has "Switch to this user" and, except for the first
-    user Pine ever had, "Delete user" (confirms, then moves that user's
-    conversations, projects, memory and model connections to the Trash).
-    With more than one user the section also shows "Ask who's using Pine
-    when it opens" (on by default; off, Pine opens as whoever used it last)
-    and a note that only the current user's automations and WeChat remote
-    run. Switching restarts Pine as that user, asking first if sessions are
-    running or remote control is on.
-  - Projects: every project with its data usage; New Project, Edit, clear
-    temporary files, clear attachments.
   - Remote control (desktop app only): at the top, "Keep the computer awake
     while remote control is on" (off by default) keeps the computer from
     sleeping while Browser access is on or WeChat is receiving tasks; the
@@ -2193,6 +2179,20 @@ the user opens themselves do not pulse.
     this computer (in Pine's language, or the language it hears) and its
     reply starts with "(Transcribed on this computer)" and the text it heard.
     When that is not possible, the reply asks the user to type instead.
+  - Multiple users (desktop app only): "Add user" opens the Add a user
+    dialog (name, avatar from a grid of emoji or the name's initial, colour,
+    and "Copy my model connections", on by default, which copies the API
+    keys, sign-ins and model choices and nothing else). Each user is a row
+    with their avatar and name; the user Pine runs as is marked "Current".
+    The pencil button edits a user's name, avatar and colour; the "…" menu
+    of every other user has "Switch to this user" and, except for the first
+    user Pine ever had, "Delete user" (confirms, then moves that user's
+    conversations, projects, memory and model connections to the Trash).
+    With more than one user the section also shows "Ask who's using Pine
+    when it opens" (on by default; off, Pine opens as whoever used it last)
+    and a note that only the current user's automations and WeChat remote
+    run. Switching restarts Pine as that user, asking first if sessions are
+    running or remote control is on.
   - About (always last): Pine's icon, "Version X.Y.Z", "By" followed by the
     Aldine logo (light or dark to match the theme) and
     a one-line description. "Check for updates" (desktop app only) opens the
