@@ -65,7 +65,7 @@ describe("settings in effect", () => {
     ]);
   });
 
-  it("ask first where another service's model reviews", async () => {
+  it("ask first where another service's model reviews", () => {
     const approvalModel = { providerId: "openrouter", modelId: "x" };
     const own = {
       approvalModel,
