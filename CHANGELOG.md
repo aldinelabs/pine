@@ -13,6 +13,10 @@ Every release section here has a matching section in the Chinese changelog.
 
 - **Folders outside the project, opened once**: when a task needs to keep reading or writing in a folder outside the project, the agent can now ask for it once and then work there as in the project itself. You alone decide, and can leave out folders, allow reading only, or add them to the project. The access holds for that conversation, and the folders show above the text box, where one click takes each back.
 
+### Fixed
+
+- Losing or regaining the network while using Octavo no longer brings up “A JavaScript error occurred in the main process”.
+
 ## [0.50.1] - 2026-12-30
 
 ### Added

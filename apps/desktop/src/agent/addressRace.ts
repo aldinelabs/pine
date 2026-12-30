@@ -1,5 +1,5 @@
 import { lookup } from "node:dns/promises";
-import type { Socket } from "node:net";
+import type { LookupFunction, Socket } from "node:net";
 import { buildConnector } from "undici";
 
 /** A little more than a healthy address needs, even across an ocean. */
@@ -85,17 +85,25 @@ function alternateFamilies(addresses: readonly Address[]): string[] {
     .map((each) => each.address);
 }
 
-/** Connects to this address, whatever DNS says about the host. */
-export function connectorFor(address: string): buildConnector.connector {
+/**
+ * Answers any host with this address. A moment later, as DNS would: offline a
+ * connection fails as soon as it has its address, and in Electron's Node one
+ * that fails before `tls.connect` returns throws where nothing can catch it.
+ */
+export function lookupOf(address: string): LookupFunction {
   const family = address.includes(":") ? 6 : 4;
-  return buildConnector({
-    allowH2: false,
-    // The host stays the one asked for, so its certificate is checked.
-    lookup: (_hostname, options, found) => {
+  return (_hostname, options, found) => {
+    process.nextTick(() => {
       if (options.all) found(null, [{ address, family }]);
       else found(null, address, family);
-    },
-  });
+    });
+  };
+}
+
+/** Connects to this address, whatever DNS says about the host. */
+export function connectorFor(address: string): buildConnector.connector {
+  // The host stays the one asked for, so its certificate is checked.
+  return buildConnector({ allowH2: false, lookup: lookupOf(address) });
 }
 
 /**

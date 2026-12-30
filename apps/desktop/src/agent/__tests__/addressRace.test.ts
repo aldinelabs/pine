@@ -5,6 +5,7 @@ import type { buildConnector } from "undici";
 import {
   AddressRace,
   attemptOf,
+  lookupOf,
   type AddressAttempt,
   type AddressRaceOptions,
 } from "../addressRace";
@@ -286,4 +287,16 @@ it("blames no address for this computer's network or its sleep", () => {
   expect(attemptOf("a", 1, reset)).toEqual({ address: "a" });
   expect(attemptOf("a", 3_600_000)).toBeUndefined();
   expect(attemptOf("a", 3_600_000, reset)).toBeUndefined();
+});
+
+it("gives a connection its address only after it is set up", async () => {
+  const found = vi.fn();
+  lookupOf("192.0.2.1")("octavo.test", { all: true }, found);
+  lookupOf("2001:db8::1")("octavo.test", {}, found);
+  expect(found).not.toHaveBeenCalled();
+  await new Promise<void>((resolve) => process.nextTick(resolve));
+  expect(found.mock.calls).toEqual([
+    [null, [{ address: "192.0.2.1", family: 4 }]],
+    [null, "2001:db8::1", 6],
+  ]);
 });
