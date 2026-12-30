@@ -4078,6 +4078,19 @@ export default {
     use: "新しい既定を適用",
     failed: "選択を保存できませんでした",
   },
+  octavoLineup: {
+    title: "Octavo のメンバー交代",
+    description:
+      "次のモデルや既定の設定が変わりました。Octavo に合わせている項目は、すでに切り替わっています。",
+    chat: "チャットモデル",
+    in: "IN",
+    out: "OUT",
+    gone: "提供終了",
+    joined: "新加入",
+    left: "提供終了",
+    kept: "現在も {model} を使用しています",
+    keptFor: "{work}：現在も {model} を使用しています",
+  },
   deviceLinks: {
     retry: "再試行",
     menu: { usage: "プランと使用量", devices: "自分のデバイス" },

@@ -114,6 +114,21 @@ click.
   window; a different notice shows again. It goes by itself once Octavo no
   longer sends it. The words come from Octavo and can depend on Pine's
   version. Guide buttons off does not hide it.
+- Octavo's lineup: when Octavo changes its models or a default setting, the
+  dialog "Octavo changed its lineup" shows it once to a signed-in user, like a
+  substitution in football. A card for each change names the work, such as
+  "Chat model" or "Title generation model", with the new model on a green up
+  arrow marked "In" and the old one on a red down arrow marked "Out", or
+  "Retired" when Octavo no longer offers it; the two change places as the
+  dialog opens. Below may stand a note from Octavo on why, and "You still use
+  …" when the user's own choice stays, as the chat model does while Octavo
+  still has it. Default settings that the user never changed are shown the
+  same way; for one they changed Pine asks instead (Settings › Agent). "New in
+  the squad" and "Left the squad" list models that came or went without taking
+  over any work. Pine looks when it starts, after signing in, and every hour,
+  and shows nothing the first time. "Got it" closes it in every window; until
+  then it comes back at the next start. Models are chosen in Settings ›
+  Models, and the chat model in the composer's Model menu.
 - Phone layout: below a phone-sized width (also when Pine is opened on a
   paired device) dialogs fill the screen and show lists and details one at a
   time, the new-session background animation is off, and keyboard shortcut

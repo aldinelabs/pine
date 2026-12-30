@@ -1,13 +1,16 @@
 import {
   agentDefaultOffers,
   answerAgentDefaults,
+  followedAgentDefaults,
 } from "../../../agent/agentDefaults";
 import { readPineAgentSettings } from "../../../agent/pineSettings";
 import {
   AgentDefaultsAnswerSchema,
   ANSWER_AGENT_DEFAULTS_CHANNEL,
   GET_AGENT_DEFAULT_OFFERS_CHANNEL,
+  GET_FOLLOWED_AGENT_DEFAULTS_CHANNEL,
   type AgentDefaultOffer,
+  type FollowedAgentDefaults,
 } from "../../../shared/agentDefaults";
 import {
   DEFAULT_CONTEXT_COMPACTION_ROUTE,
@@ -24,6 +27,17 @@ export function registerAgentDefaultRequests(core: PineCore): void {
     );
 
   core.handle(GET_AGENT_DEFAULT_OFFERS_CHANNEL, offers);
+
+  core.handle(
+    GET_FOLLOWED_AGENT_DEFAULTS_CHANNEL,
+    async (): Promise<FollowedAgentDefaults | null> =>
+      core.areFlagsKnown
+        ? followedAgentDefaults(
+            await readPineAgentSettings(core.agentDirectory),
+            core.flags.agentDefaults,
+          )
+        : null,
+  );
 
   core.handle(
     ANSWER_AGENT_DEFAULTS_CHANNEL,

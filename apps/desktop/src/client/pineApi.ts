@@ -26,6 +26,7 @@ import {
 import {
   ANSWER_AGENT_DEFAULTS_CHANNEL,
   GET_AGENT_DEFAULT_OFFERS_CHANNEL,
+  GET_FOLLOWED_AGENT_DEFAULTS_CHANNEL,
 } from "../shared/agentDefaults";
 import {
   ANSWER_DEVICE_LINK_REQUEST_CHANNEL,
@@ -797,6 +798,7 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
     },
     agentDefaults: {
       offers: () => transport.invoke(GET_AGENT_DEFAULT_OFFERS_CHANNEL),
+      followed: () => transport.invoke(GET_FOLLOWED_AGENT_DEFAULTS_CHANNEL),
       answer: (answer) =>
         transport.invoke(ANSWER_AGENT_DEFAULTS_CHANNEL, answer),
     },

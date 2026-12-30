@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   ANSWER_AGENT_DEFAULTS_CHANNEL,
   GET_AGENT_DEFAULT_OFFERS_CHANNEL,
+  GET_FOLLOWED_AGENT_DEFAULTS_CHANNEL,
   type AgentDefaultOffer,
   type AgentDefaults,
 } from "../../../shared/agentDefaults";
@@ -28,6 +29,7 @@ const {
 
 let agentDirectory: string;
 let defaults: AgentDefaults;
+let areFlagsKnown: boolean;
 const changed = vi.fn();
 const setRoute = vi.fn();
 type Handler = (context: unknown, request?: unknown) => Promise<unknown>;
@@ -45,6 +47,7 @@ beforeEach(async () => {
   agentDirectory = await mkdtemp(path.join(os.tmpdir(), "pine-served-"));
   await mkdir(agentDirectory, { recursive: true });
   defaults = {};
+  areFlagsKnown = true;
   changed.mockReset();
   setRoute.mockReset();
   handlers = new Map();
@@ -52,6 +55,9 @@ beforeEach(async () => {
     agentDirectory,
     get flags() {
       return { ...accountFlagValues(), agentDefaults: defaults };
+    },
+    get areFlagsKnown() {
+      return areFlagsKnown;
     },
     agentSettings: async () =>
       withAgentDefaults(await readPineAgentSettings(agentDirectory), defaults),
@@ -120,4 +126,20 @@ it("applies the answer to open conversations and tells every window", async () =
   ).toEqual([]);
   expect(setRoute).toHaveBeenCalledWith("model");
   expect(changed).toHaveBeenCalledWith(["contextCompactionRoute"]);
+});
+
+it("tells the settings that follow, once Aldine Account was heard", async () => {
+  const followed = () => call(GET_FOLLOWED_AGENT_DEFAULTS_CHANNEL);
+  defaults = { approvalStrategy: "decisions", "tools.media": false };
+  expect(await followed()).toMatchObject({
+    approvalStrategy: "decisions",
+    contextCompactionRoute: preferences.DEFAULT_CONTEXT_COMPACTION_ROUTE,
+    memoryEnabled: true,
+    "tools.media": false,
+    "tools.web": true,
+  });
+  await call(SET_TOOL_GROUP_ENABLED_CHANNEL, { id: "media", enabled: true });
+  expect(await followed()).not.toHaveProperty(["tools.media"]);
+  areFlagsKnown = false;
+  expect(await followed()).toBeNull();
 });

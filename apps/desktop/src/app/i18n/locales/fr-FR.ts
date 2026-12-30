@@ -4139,6 +4139,19 @@ export default {
     use: "Utiliser les nouveaux",
     failed: "Impossible d’enregistrer votre réponse",
   },
+  octavoLineup: {
+    title: "Octavo a fait des changements",
+    description:
+      "Ces modèles ou réglages par défaut ont changé. Tout ce qui suit Octavo a déjà été mis à jour.",
+    chat: "Modèle de discussion",
+    in: "Entre",
+    out: "Sort",
+    gone: "Retiré",
+    joined: "Arrivées",
+    left: "Départs",
+    kept: "Vous utilisez toujours {model}",
+    keptFor: "{work} : vous utilisez toujours {model}",
+  },
   deviceLinks: {
     retry: "Réessayer",
     menu: { usage: "Forfait et utilisation", devices: "Vos appareils" },

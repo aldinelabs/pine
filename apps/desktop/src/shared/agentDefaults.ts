@@ -56,6 +56,11 @@ export function readAgentDefaults(value: unknown): AgentDefaults {
   );
 }
 
+/** The value of each setting that follows its default. */
+export type FollowedAgentDefaults = Partial<
+  Record<AgentDefaultId, AgentDefaultValue>
+>;
+
 /** A new default for a setting that the person had changed. */
 export interface AgentDefaultOffer {
   id: AgentDefaultId;
@@ -80,10 +85,17 @@ export const AgentDefaultsAnswerSchema = z.object({
 export type AgentDefaultsAnswer = z.infer<typeof AgentDefaultsAnswerSchema>;
 
 export const GET_AGENT_DEFAULT_OFFERS_CHANNEL = "agent-defaults:offers";
+export const GET_FOLLOWED_AGENT_DEFAULTS_CHANNEL = "agent-defaults:followed";
 export const ANSWER_AGENT_DEFAULTS_CHANNEL = "agent-defaults:answer";
 
 export interface AgentDefaultsApi {
   offers(): Promise<AgentDefaultOffer[]>;
+  /**
+   * The settings the person left alone, with the default in effect. Null while
+   * Aldine Account was not heard, so that its first answer is no change.
+   * Absent on an older Pine behind a newer page.
+   */
+  followed?(): Promise<FollowedAgentDefaults | null>;
   /** Returns what is still open. */
   answer(answer: AgentDefaultsAnswer): Promise<AgentDefaultOffer[]>;
 }

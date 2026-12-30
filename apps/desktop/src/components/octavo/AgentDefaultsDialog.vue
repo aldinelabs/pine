@@ -13,18 +13,15 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import type {
-  AgentDefaultId,
-  AgentDefaultOffer,
-  AgentDefaultValue,
-} from "@/shared/agentDefaults";
-import { syncedSettingLabel } from "@/shared/syncedSettings";
+import { useAgentDefaultText } from "@/composables/useAgentDefaultText";
+import type { AgentDefaultOffer } from "@/shared/agentDefaults";
 import { useAgentDefaultsStore } from "@/stores/agentDefaults";
 import { useOctavoSetupStore } from "@/stores/octavoSetup";
 import { useOnboardingStore } from "@/stores/onboarding";
 
 /** Asks whether new defaults replace what the person had chosen. */
 const { t } = useI18n();
+const { labelOf, textOf } = useAgentDefaultText();
 const store = useAgentDefaultsStore();
 const octavoSetup = useOctavoSetupStore();
 const onboarding = useOnboardingStore();
@@ -44,29 +41,6 @@ const isOpen = computed(
   () =>
     store.offers.length > 0 && !onboarding.isCovering && !octavoSetup.isOpen,
 );
-
-const VALUES: Readonly<Record<string, string>> = {
-  "approvalStrategy.model": "preferences.autoApprovalModel",
-  "approvalStrategy.decisions": "preferences.autoApprovalDecisions",
-  "contextCompactionStrategy.passive": "preferences.contextCompactionPassive",
-  "contextCompactionStrategy.recommended":
-    "preferences.contextCompactionRecommended",
-  "contextCompactionRoute.model": "preferences.contextCompactionRouteModel",
-  "contextCompactionRoute.semantic":
-    "preferences.contextCompactionRouteSemantic",
-};
-function labelOf(id: AgentDefaultId): string {
-  const key = syncedSettingLabel(
-    id === "approvalStrategy" ? "autoApproval" : id,
-  );
-  return key ? t(key) : id;
-}
-function textOf(id: AgentDefaultId, value: AgentDefaultValue): string {
-  if (typeof value === "boolean")
-    return t(value ? "agentDefaults.on" : "agentDefaults.off");
-  const key = VALUES[`${id}.${value}`];
-  return key ? t(key) : value;
-}
 
 const using = ref<boolean>();
 async function answer(use: boolean): Promise<void> {

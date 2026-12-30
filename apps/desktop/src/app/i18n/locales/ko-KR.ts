@@ -4024,6 +4024,19 @@ export default {
     use: "새 기본값 적용",
     failed: "선택을 저장하지 못했습니다",
   },
+  octavoLineup: {
+    title: "Octavo 선수 교체",
+    description:
+      "아래 모델이나 기본 설정이 바뀌었습니다. Octavo를 따르는 항목은 이미 전환되었습니다.",
+    chat: "채팅 모델",
+    in: "투입",
+    out: "교체",
+    gone: "제공 종료",
+    joined: "새로 합류",
+    left: "제공 종료",
+    kept: "지금도 {model} 모델을 사용 중입니다",
+    keptFor: "{work}: 지금도 {model} 모델을 사용 중입니다",
+  },
   deviceLinks: {
     retry: "다시 시도",
     menu: { usage: "요금제 및 사용량", devices: "내 기기" },

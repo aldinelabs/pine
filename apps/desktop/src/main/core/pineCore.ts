@@ -953,6 +953,11 @@ export class PineCore {
     return this.accountFlags?.values ?? accountFlagValues();
   }
 
+  /** Aldine Account has said what it switched, now or at an earlier start. */
+  get areFlagsKnown(): boolean {
+    return !this.host.cloud && this.accountFlags?.isKnown === true;
+  }
+
   get hasCloudFeatures(): boolean {
     return this.flags.cloud;
   }

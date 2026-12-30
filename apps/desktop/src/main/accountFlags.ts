@@ -63,6 +63,11 @@ export class AccountFlags {
     return this.answer ? accountFlagValues(this.answer.flags) : ALL_OFF;
   }
 
+  /** Whether Aldine Account ever answered for the signed-in person. */
+  get isKnown(): boolean {
+    return this.answer !== undefined;
+  }
+
   /** The cloud features were on at some time, so services may know this device. */
   get hadCloud(): boolean {
     return this.answer?.hadCloud === true;

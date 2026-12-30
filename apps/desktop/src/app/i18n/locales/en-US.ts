@@ -4034,6 +4034,19 @@ export default {
     use: "Use new defaults",
     failed: "Couldn't save your answer",
   },
+  octavoLineup: {
+    title: "Octavo changed its lineup",
+    description:
+      "These models or default settings have changed. Whatever follows Octavo has already switched.",
+    chat: "Chat model",
+    in: "In",
+    out: "Out",
+    gone: "Retired",
+    joined: "New in the squad",
+    left: "Left the squad",
+    kept: "You still use {model}",
+    keptFor: "{work}: you still use {model}",
+  },
   deviceLinks: {
     retry: "Try again",
     menu: { usage: "Plan and usage", devices: "Your devices" },

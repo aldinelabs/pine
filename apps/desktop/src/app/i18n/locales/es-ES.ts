@@ -4118,6 +4118,19 @@ export default {
     use: "Usar los nuevos",
     failed: "No se pudo guardar tu respuesta",
   },
+  octavoLineup: {
+    title: "Octavo ha hecho cambios en el equipo",
+    description:
+      "Estos modelos o ajustes predeterminados han cambiado. Todo lo que sigue a Octavo ya se ha actualizado.",
+    chat: "Modelo de chat",
+    in: "Entra",
+    out: "Sale",
+    gone: "Retirado",
+    joined: "Se incorporan",
+    left: "Se retiran",
+    kept: "Sigues usando {model}",
+    keptFor: "{work}: sigues usando {model}",
+  },
   deviceLinks: {
     retry: "Reintentar",
     menu: { usage: "Plan y uso", devices: "Tus dispositivos" },

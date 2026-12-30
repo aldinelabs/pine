@@ -5,9 +5,14 @@ import {
   type AgentDefaults,
   type AgentDefaultsAnswer,
   type AgentDefaultValue,
+  type FollowedAgentDefaults,
 } from "../shared/agentDefaults";
 import { OCTAVO_ACCOUNT_PROVIDER_ID } from "../shared/octavo";
-import { DEFAULT_AUTO_APPROVAL_SETTINGS } from "../shared/preferences";
+import {
+  DEFAULT_AUTO_APPROVAL_SETTINGS,
+  DEFAULT_CONTEXT_COMPACTION_ROUTE,
+  DEFAULT_CONTEXT_COMPACTION_STRATEGY,
+} from "../shared/preferences";
 import { TOOL_GROUP_ID_PREFIX } from "../shared/syncedSettings";
 import type { PineToolGroupId } from "../shared/toolGroups";
 import {
@@ -95,6 +100,27 @@ export function agentDefaultOffers(
       ? []
       : [{ id, own, offered }];
   });
+}
+
+const BUILT_IN: Partial<Record<AgentDefaultId, AgentDefaultValue>> = {
+  approvalStrategy: DEFAULT_AUTO_APPROVAL_SETTINGS.strategy,
+  contextCompactionStrategy: DEFAULT_CONTEXT_COMPACTION_STRATEGY,
+  contextCompactionRoute: DEFAULT_CONTEXT_COMPACTION_ROUTE,
+};
+
+/** The settings without a choice of the person's, and the default each has. */
+export function followedAgentDefaults(
+  settings: PineAgentSettings,
+  defaults: AgentDefaults,
+): FollowedAgentDefaults {
+  return Object.fromEntries(
+    AGENT_DEFAULT_IDS.flatMap((id) =>
+      ownValue(settings, id) === undefined
+        ? // The switches are on unless a default says otherwise.
+          [[id, defaults[id] ?? BUILT_IN[id] ?? true]]
+        : [],
+    ),
+  );
 }
 
 /** The person changes a setting while this default is known, so it is theirs. */

@@ -3841,6 +3841,18 @@ export default {
     use: "套用新设置",
     failed: "未能保存你的选择",
   },
+  octavoLineup: {
+    title: "Octavo 调整了阵容",
+    description: "下面的模型或默认设置有变化。跟随 Octavo 的选择已自动更新。",
+    chat: "对话模型",
+    in: "换上",
+    out: "换下",
+    gone: "已下线",
+    joined: "新加入",
+    left: "已离队",
+    kept: "你仍在使用 {model}",
+    keptFor: "{work}：你仍在使用 {model}",
+  },
   deviceLinks: {
     retry: "重试",
     menu: { usage: "套餐与用量", devices: "我的设备" },

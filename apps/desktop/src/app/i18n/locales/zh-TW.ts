@@ -3848,6 +3848,18 @@ export default {
     use: "套用新設定",
     failed: "未能儲存你的選擇",
   },
+  octavoLineup: {
+    title: "Octavo 調整了陣容",
+    description: "下面的模型或預設設定有變化。跟隨 Octavo 的選擇已自動更新。",
+    chat: "對話模型",
+    in: "換上",
+    out: "換下",
+    gone: "已下線",
+    joined: "新加入",
+    left: "已離隊",
+    kept: "你仍在使用 {model}",
+    keptFor: "{work}：你仍在使用 {model}",
+  },
   deviceLinks: {
     retry: "重試",
     menu: { usage: "方案與用量", devices: "我的裝置" },

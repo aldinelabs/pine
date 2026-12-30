@@ -3,6 +3,7 @@ import { GET_ACCOUNT_FLAGS_CHANNEL } from "../shared/accountFlags";
 import {
   ANSWER_AGENT_DEFAULTS_CHANNEL,
   GET_AGENT_DEFAULT_OFFERS_CHANNEL,
+  GET_FOLLOWED_AGENT_DEFAULTS_CHANNEL,
 } from "../shared/agentDefaults";
 import {
   GET_NETWORK_PROXY_CHANNEL,
@@ -287,6 +288,7 @@ export function createWebChannels(
     [GET_OCTAVO_CONTENT_CHANNEL, query("none")],
     [GET_ACCOUNT_FLAGS_CHANNEL, query("none")],
     [GET_AGENT_DEFAULT_OFFERS_CHANNEL, query("none")],
+    [GET_FOLLOWED_AGENT_DEFAULTS_CHANNEL, query("none")],
     [ANSWER_AGENT_DEFAULTS_CHANNEL, command("none")],
     // Agreeing to a device of the same account, nothing else about devices.
     [GET_DEVICE_LINK_REQUESTS_CHANNEL, query("none")],

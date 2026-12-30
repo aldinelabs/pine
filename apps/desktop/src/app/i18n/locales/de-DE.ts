@@ -4146,6 +4146,19 @@ export default {
     use: "Neue übernehmen",
     failed: "Deine Antwort konnte nicht gespeichert werden",
   },
+  octavoLineup: {
+    title: "Octavo hat gewechselt",
+    description:
+      "Diese Modelle oder Standardeinstellungen haben sich geändert. Alles, was Octavo folgt, ist bereits umgestellt.",
+    chat: "Chatmodell",
+    in: "Rein",
+    out: "Raus",
+    gone: "Eingestellt",
+    joined: "Neu im Team",
+    left: "Nicht mehr im Team",
+    kept: "Du verwendest weiterhin {model}",
+    keptFor: "{work}: Du verwendest weiterhin {model}",
+  },
   deviceLinks: {
     retry: "Erneut versuchen",
     menu: { usage: "Tarif und Nutzung", devices: "Ihre Geräte" },

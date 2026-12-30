@@ -9,6 +9,10 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+### Added
+
+- **Know when Octavo changes its models**: when Octavo switches a recommended model, adds or retires one, or adjusts a default setting, Pine shows what comes in, what goes out and what it is used for, like a substitution in football, sometimes with the reason. Models you picked yourself stay, and the dialog says which one you still use.
+
 ## [0.51.2] - 2026-12-30
 
 ### Added
