@@ -9,6 +9,8 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.51.0] - 2026-12-30
+
 ### Added
 
 - **Folders outside the project, opened once**: when a task needs to keep reading or writing in a folder outside the project, the agent can now ask for it once and then work there as in the project itself. You alone decide, and can leave out folders, allow reading only, or add them to the project. The access holds for that conversation, and the folders show above the text box, where one click takes each back.
