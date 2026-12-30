@@ -274,7 +274,7 @@ when they have none or it does not load), the name, and at its end the plan (suc
 usage ring, which fills with the share of the Octavo allowance used. Pointing at
 the row shows a tooltip as wide as the row with, for each allowance, the share
 used, a bar whose line marks where even use would be by now ("Projected by
-now"), and "Next reset" with the time left; below, the credits left, if any. Plan and ring turn red once the allowance is used up. Clicking the row opens
+now"), and "Next reset" with the time left; below, the credits left, if any. Plan and ring turn yellow from 75% used and red from 90%; with credits left they stay yellow, as those pay from then on. Clicking the row opens
 Settings › Octavo. Signed out, the row says "Not signed in", with a
 key and "BYOK" (bring your own key) where the plan would be; clicking it asks
 "Sign in to Aldine Account?", and "Sign in" opens the browser to do so. In a
@@ -545,7 +545,8 @@ From top to bottom:
      since or no copy was kept. A submission of several files opens its
      details, which list them under "Submitted files" (title and
      description); clicking one opens it the same way;
-   - markers for context compaction, errors, stopped responses and background
+   - markers for context compaction (which also happens by itself before a
+     recording that a model has no more room to hear), errors, stopped responses and background
      process events. When a response ends on a model or provider error,
      including after automatic retries ran out, the last error has a Retry
      button below it. Retry repeats the failed request and continues below the
@@ -1860,7 +1861,8 @@ the user opens themselves do not pulse.
     written as a `!command` (that provider is skipped), and cannot edit, sign
     in to or remove these providers; change them in Pi or CC Switch. Then
     title generation model, approval model, prompt optimization model (used
-    by the composer's Optimize prompt; without one it uses the title
+    by the composer's Optimize prompt, and to compact a conversation whose
+    own model cannot write the summary; without one it uses the title
     generation model), live translation model (translates live context when
     its translation is on; without one it uses the title generation model).
     For each of these four that the user never picked, Pine uses the model

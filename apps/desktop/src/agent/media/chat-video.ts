@@ -1,5 +1,6 @@
 import path from "node:path";
 import type { NativeMediaSupport } from "../backports/catalog";
+import { audioLeftOut } from "./audio-room";
 import { READ_MEDIA_TOOL_NAME } from "../../shared/nativeMedia";
 import {
   AUDIO_NOT_HEARD,
@@ -157,11 +158,13 @@ async function mediaParts(
   marker: NativeMediaMarker,
   media: NativeMediaSupport,
   readFile: (filePath: string) => Promise<Uint8Array>,
+  audioNote: string | undefined,
 ): Promise<JsonRecord[] | string> {
+  const options = { media, readFile, ...(audioNote ? { audioNote } : {}) };
   const parts =
     marker.kind === "audio"
-      ? await mediaPart(marker, { media, readFile })
-      : await videoParts(marker, { media, readFile });
+      ? await mediaPart(marker, options)
+      : await videoParts(marker, options);
   return typeof parts === "string" ? parts : [parts].flat().map(chatPart);
 }
 
@@ -176,10 +179,16 @@ async function mediaThatFit(
   readFile: (filePath: string) => Promise<Uint8Array>,
 ): Promise<Map<Attachment, JsonRecord[] | string>> {
   const shown = new Map<Attachment, JsonRecord[] | string>();
+  const all = [...attachments];
+  const leftOut = await audioLeftOut(
+    all.map(({ marker }) => marker),
+    media,
+    readFile,
+  );
   let bytes = otherBytes;
-  for (const attachment of [...attachments].reverse()) {
+  for (const attachment of all.reverse()) {
     const { marker } = attachment;
-    let parts = await mediaParts(marker, media, readFile);
+    let parts = await mediaParts(marker, media, readFile, leftOut.get(marker));
     if (typeof parts === "string") {
       shown.set(attachment, parts);
       continue;

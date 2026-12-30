@@ -24,6 +24,7 @@ import {
   storeDecodedVideo,
 } from "./native-video";
 import { pineIdentityHeaders } from "../clientIdentity";
+import { audioLeftOut, decodedAudio } from "./audio-room";
 import { MAX_WHOLE_VIDEO_BYTES, storeWholeVideo } from "./whole-video";
 
 /**
@@ -150,6 +151,14 @@ export interface ReadMediaToolOptions {
   ): Promise<VideoDecodeResult>;
   /** Where decoded frames and soundtracks are kept. */
   videoCacheDirectory: string;
+  /**
+   * Compacts the conversation once this run ends and resumes it, when it has
+   * no room for this recording. Says whether it will.
+   */
+  compactForAudio?: (
+    marker: NativeMediaMarker,
+    media: NativeMediaSupport,
+  ) => Promise<boolean>;
 }
 
 /** The `read_media` tool; Pine only activates it for models with native media. */
@@ -158,7 +167,7 @@ export function createReadMediaTool(options: ReadMediaToolOptions) {
     name: READ_MEDIA_TOOL_NAME,
     label: "Read Media",
     description:
-      "Attach an audio or video file so you can hear it or see it yourself instead of relying on a transcript or description. What is sent depends on the current model, and the result says what it was. Audio goes whole to models that hear audio, up to 20 minutes and 100 MiB; some of them take only 14 MB. A video goes to some models as the file itself, up to 14 MB and 500 seconds. All videos in the conversation share those 500 seconds and a 20 MB request, and the oldest are left out first, so attach a copy cut to the part you need or scaled down when the original is long or large. To other models, Pine sends frames spread evenly over the range, at most one per second and 32 per call, each with its timestamp, and to those that hear audio also the range's soundtrack, up to 20 minutes; to look at a moment more closely, call it again with start_seconds and end_seconds around that moment. The media is sent to the model provider with your next request and stays in the conversation, so later turns can refer to it without attaching it again. Use it when the user shares or points to a recording or clip and the answer depends on what it sounds or looks like. For images, use read.",
+      "Attach an audio or video file so you can hear it or see it yourself instead of relying on a transcript or description. What is sent depends on the current model, and the result says what it was. Audio goes whole to models that hear audio, up to 20 minutes and 100 MiB; some of them take only 14 MB, and some hold 64 MiB of decoded audio in the whole conversation, about 35 minutes at 16 kHz mono, so Pine compacts the conversation when another one does not fit. A video goes to some models as the file itself, up to 14 MB and 500 seconds. All videos in the conversation share those 500 seconds and a 20 MB request, and the oldest are left out first, so attach a copy cut to the part you need or scaled down when the original is long or large. To other models, Pine sends frames spread evenly over the range, at most one per second and 32 per call, each with its timestamp, and to those that hear audio also the range's soundtrack, up to 20 minutes; to look at a moment more closely, call it again with start_seconds and end_seconds around that moment. The media is sent to the model provider with your next request and stays in the conversation, so later turns can refer to it without attaching it again. Use it when the user shares or points to a recording or clip and the answer depends on what it sounds or looks like. For images, use read.",
     parameters: readMediaParams,
     prepareArguments: (args) => args as Static<typeof readMediaParams>,
     execute: async (_toolCallId, params, signal, _onUpdate, ctx) => {
@@ -221,11 +230,13 @@ export function createReadMediaTool(options: ReadMediaToolOptions) {
           type.mimeType,
           info.size,
           params,
-          media?.audio !== false,
+          media,
           signal,
         );
       }
       const bytes = await readFile(target);
+      if (media?.audioLimit)
+        await checkAudioLimit(params.path, bytes, media.audioLimit);
       const marker: NativeMediaMarker = {
         kind: "audio",
         path: target,
@@ -233,6 +244,8 @@ export function createReadMediaTool(options: ReadMediaToolOptions) {
         sha256: sha256(bytes),
         bytes: bytes.byteLength,
       };
+      if (media && (await options.compactForAudio?.(marker, media)))
+        return waitingForRoom(target, marker);
       return {
         content: [
           {
@@ -248,6 +261,39 @@ export function createReadMediaTool(options: ReadMediaToolOptions) {
       };
     },
   });
+}
+
+function waitingForRoom(target: string, { kind, bytes }: NativeMediaMarker) {
+  return {
+    content: [
+      {
+        type: "text" as const,
+        text: `${path.basename(target)} is not attached yet, because the conversation has no room for more audio. Pine compacts the conversation once you end this turn and resumes it by itself; end the turn now without further tool calls, and attach the file then.`,
+      },
+    ],
+    details: { kind, path: target, bytes },
+    terminate: true,
+  };
+}
+
+/** Said now, as the provider would refuse the whole request later. */
+async function checkAudioLimit(
+  name: string,
+  bytes: Uint8Array,
+  limit: NonNullable<NativeMediaSupport["audioLimit"]>,
+) {
+  const decoded = await decodedAudio(bytes);
+  if (!decoded) return;
+  if (decoded.seconds > limit.seconds) {
+    throw new Error(
+      `${name} is ${formatTimestamp(decoded.seconds)} long; the current model takes recordings of up to ${limit.seconds / 60} minutes. Cut it into shorter files first.`,
+    );
+  }
+  if (decoded.bytes > limit.decodedBytes) {
+    throw new Error(
+      `${name} is ${formatBytes(decoded.bytes)} once decoded; the current model takes ${formatBytes(limit.decodedBytes)}. Convert it to 16 kHz mono or cut it into shorter files first.`,
+    );
+  }
 }
 
 async function attachWholeVideo(
@@ -295,7 +341,7 @@ async function attachVideo(
   mimeType: string,
   bytes: number,
   params: Static<typeof readMediaParams>,
-  hears: boolean,
+  media: NativeMediaSupport | undefined,
   signal?: AbortSignal,
 ) {
   if (!options.decodeVideo) {
@@ -329,10 +375,12 @@ async function attachVideo(
     bytes,
     manifest: stored.manifestPath,
   };
+  if (media && (await options.compactForAudio?.(marker, media)))
+    return waitingForRoom(target, marker);
   const range = `${formatTimestamp(decoded.startSeconds)} to ${formatTimestamp(decoded.endSeconds)}`;
   const soundtrack = !decoded.audio
     ? "; it has no soundtrack Pine could decode"
-    : !hears
+    : media?.audio === false
       ? ". The current model cannot hear the soundtrack, so use a transcript when the answer depends on what is said"
       : decoded.audio.endSeconds < decoded.endSeconds - 0.05
         ? `, with the soundtrack from ${formatTimestamp(decoded.audio.startSeconds)} to ${formatTimestamp(decoded.audio.endSeconds)}`
@@ -443,13 +491,15 @@ export class NativeMediaUploads {
 
 export interface NativeMediaTransformOptions {
   media: NativeMediaSupport;
-  readFile(filePath: string): Promise<Uint8Array>;
+  readFile: (filePath: string) => Promise<Uint8Array>;
   /**
    * Provider file id for this audio; the transform falls back to inline audio
    * when it fails. Leave it out for a provider without a Files API: audio is
    * then sent inline.
    */
   uploadFileId?(marker: NativeMediaMarker, bytes: Uint8Array): Promise<string>;
+  /** Goes to the model instead of the audio, which there is no room for. */
+  audioNote?: string;
 }
 
 export const AUDIO_NOT_HEARD =
@@ -524,8 +574,10 @@ export async function transformNativeMediaPayload(
     }
   }
 
-  let changed = false;
-  const input: unknown[] = [];
+  const attached = new Map<
+    unknown,
+    NonNullable<ReturnType<typeof decodeMarker>>
+  >();
   for (const item of payload.input) {
     if (
       !isRecord(item) ||
@@ -533,20 +585,31 @@ export async function transformNativeMediaPayload(
       typeof item.call_id !== "string" ||
       !mediaCalls.has(item.call_id) ||
       typeof item.output !== "string"
-    ) {
-      input.push(item);
+    )
       continue;
-    }
     const decoded = decodeMarker(item.output);
+    if (decoded) attached.set(item, decoded);
+  }
+  if (attached.size === 0) return undefined;
+  const leftOut = await audioLeftOut(
+    [...attached.values()].map(({ marker }) => marker),
+    options.media,
+    options.readFile,
+  );
+
+  const input: unknown[] = [];
+  for (const item of payload.input as JsonRecord[]) {
+    const decoded = attached.get(item);
     if (!decoded) {
       input.push(item);
       continue;
     }
-    changed = true;
+    const audioNote = leftOut.get(decoded.marker);
+    const sending = { ...options, ...(audioNote ? { audioNote } : {}) };
     const parts =
       decoded.marker.kind === "video"
-        ? await videoParts(decoded.marker, options)
-        : await mediaPart(decoded.marker, options);
+        ? await videoParts(decoded.marker, sending)
+        : await mediaPart(decoded.marker, sending);
     if (typeof parts === "string") {
       input.push({ ...item, output: `${decoded.text}\n${parts}` });
       continue;
@@ -567,7 +630,6 @@ export async function transformNativeMediaPayload(
     });
   }
 
-  if (!changed) return undefined;
   return { ...payload, input };
 }
 
@@ -642,6 +704,7 @@ export async function mediaPart(
   if (!options.media.audio) {
     return AUDIO_NOT_HEARD;
   }
+  if (options.audioNote) return options.audioNote;
   let bytes: Uint8Array;
   try {
     bytes = await options.readFile(marker.path);

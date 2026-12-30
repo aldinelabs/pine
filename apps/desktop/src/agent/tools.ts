@@ -102,7 +102,10 @@ import type {
 } from "../shared/models";
 import type { OctavoServices } from "./octavoServices";
 import { resolveImageReference } from "./media/image-input";
-import { createReadMediaTool } from "./media/native-media";
+import {
+  createReadMediaTool,
+  type ReadMediaToolOptions,
+} from "./media/native-media";
 import type {
   VideoDecodeRequest,
   VideoDecodeResult,
@@ -361,6 +364,8 @@ export interface PineToolPermissionContext {
     request: VideoDecodeRequest,
     signal?: AbortSignal,
   ) => Promise<VideoDecodeResult>;
+  /** Makes room in the conversation for a recording that does not fit. */
+  compactForAudio?: ReadMediaToolOptions["compactForAudio"];
 }
 
 export interface PineBackgroundTaskContext {
@@ -1220,6 +1225,9 @@ Presenting does not add the file to the session's artifacts. Submit deliverables
       authorizeRead: (target) => policy.authorize(target, "read"),
       ...(permissions?.decodeVideo
         ? { decodeVideo: permissions.decodeVideo }
+        : {}),
+      ...(permissions?.compactForAudio
+        ? { compactForAudio: permissions.compactForAudio }
         : {}),
       videoCacheDirectory: path.join(
         location.agentDir,

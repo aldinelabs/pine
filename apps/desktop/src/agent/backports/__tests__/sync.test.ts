@@ -113,10 +113,16 @@ describe("ModelBackportSync", () => {
       expect(runtime.getRegisteredProviderConfig(provider)).toBeUndefined();
     }
     const openai = runtime.getModel("openai", "gpt-6.3-astra");
-    expect(nativeMediaSupport(openai)).toEqual({ audio: true, video: true });
+    expect(nativeMediaSupport(openai)).toMatchObject({
+      audio: true,
+      video: true,
+    });
     expect(supportsFilesApi(openai)).toBe(true);
     const codex = runtime.getModel("openai-codex", "gpt-6.3-astra");
-    expect(nativeMediaSupport(codex)).toEqual({ audio: true, video: true });
+    expect(nativeMediaSupport(codex)).toMatchObject({
+      audio: true,
+      video: true,
+    });
     expect(supportsFilesApi(codex)).toBe(false);
     expect(
       nativeMediaSupport(

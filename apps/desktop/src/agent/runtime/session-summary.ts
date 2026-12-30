@@ -2,10 +2,13 @@ import {
   defineTool,
   type AgentSession,
   type ExtensionFactory,
+  type SessionBeforeCompactEvent,
 } from "@earendil-works/pi-coding-agent";
 import {
   normalizeContext,
+  type Api,
   type AssistantMessage,
+  type Model,
   type UserMessage,
 } from "@earendil-works/pi-ai";
 import { Type } from "typebox";
@@ -228,5 +231,55 @@ export function createSessionSummaryCompactionExtension(options: {
         }
       });
     },
+  };
+}
+
+type DefaultCompaction = (
+  preparation: SessionBeforeCompactEvent["preparation"],
+  model: Model<Api>,
+  customInstructions: string | undefined,
+  signal: AbortSignal,
+  reason: SessionBeforeCompactEvent["reason"],
+) => Promise<unknown>;
+
+/**
+ * Lets another model write pi's own summary when the conversation's model
+ * cannot, as when its service is down. Without a summary a full conversation
+ * is stuck. Pi has no hook for a summary that failed, so this wraps the method
+ * that manual, automatic and overflow compaction all go through.
+ */
+export function summarizeWithFallback(
+  session: AgentSession,
+  fallbackModel: () => Promise<Model<Api> | undefined>,
+): void {
+  const inner = session as unknown as {
+    _runDefaultCompaction?: DefaultCompaction;
+  };
+  const run = inner._runDefaultCompaction?.bind(session);
+  if (!run) return;
+  inner._runDefaultCompaction = async (
+    preparation,
+    model,
+    customInstructions,
+    signal,
+    reason,
+  ) => {
+    try {
+      return await run(preparation, model, customInstructions, signal, reason);
+    } catch (error) {
+      if (signal.aborted) throw error;
+      const other = await fallbackModel().catch(() => undefined);
+      if (
+        !other ||
+        (other.provider === model.provider && other.id === model.id)
+      )
+        throw error;
+      return run(preparation, other, customInstructions, signal, reason).catch(
+        () => {
+          // What went wrong with the model the user chose says more.
+          throw error;
+        },
+      );
+    }
   };
 }

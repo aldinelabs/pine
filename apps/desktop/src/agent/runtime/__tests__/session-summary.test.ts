@@ -8,6 +8,7 @@ import {
   createSubmitSessionSummaryToolDefinition,
   extractSessionSummary,
   requestSessionSummary,
+  summarizeWithFallback,
 } from "../session-summary";
 
 const usage = { input: 10, output: 5, cacheRead: 100, cacheWrite: 0 };
@@ -245,5 +246,64 @@ describe("session summary compaction extension", () => {
     const stream = vi.fn(() => Promise.reject(new Error("boom")));
     const { session } = fakeSession({ stream });
     expect(await (await setup(true, session))(event())).toBeUndefined();
+  });
+});
+
+describe("summarizeWithFallback", () => {
+  const chosen = { provider: "p", id: "chosen" };
+  const other = { provider: "p", id: "other" };
+
+  function setUp(run: (model: typeof chosen) => Promise<unknown>) {
+    const models: string[] = [];
+    const inner = {
+      _runDefaultCompaction: (_preparation: unknown, model: typeof chosen) => {
+        models.push(model.id);
+        return run(model);
+      },
+    };
+    return { inner, models, session: inner as unknown as AgentSession };
+  }
+  const summarize = (inner: object, signal = new AbortController().signal) =>
+    (
+      inner as {
+        _runDefaultCompaction(...args: unknown[]): Promise<unknown>;
+      }
+    )._runDefaultCompaction({}, chosen, "focus", signal, "manual");
+
+  it("asks the other model once the conversation's own one fails", async () => {
+    const { inner, models, session } = setUp((model) =>
+      model === chosen ? Promise.reject(new Error("down")) : Promise.resolve(1),
+    );
+    summarizeWithFallback(session, () => Promise.resolve(other as never));
+    await expect(summarize(inner)).resolves.toBe(1);
+    expect(models).toEqual(["chosen", "other"]);
+  });
+
+  it("says what went wrong first when neither can", async () => {
+    const { inner, session } = setUp((model) =>
+      Promise.reject(new Error(`${model.id} is down`)),
+    );
+    summarizeWithFallback(session, () => Promise.resolve(other as never));
+    await expect(summarize(inner)).rejects.toThrow("chosen is down");
+  });
+
+  it("does not try again after a cancel, or with the same model", async () => {
+    const { inner, models, session } = setUp(() =>
+      Promise.reject(new Error("down")),
+    );
+    summarizeWithFallback(session, () => Promise.resolve(other as never));
+    await expect(summarize(inner, AbortSignal.abort())).rejects.toThrow();
+    expect(models).toEqual(["chosen"]);
+
+    const same = setUp(() => Promise.reject(new Error("down")));
+    summarizeWithFallback(same.session, () => Promise.resolve(chosen as never));
+    await expect(summarize(same.inner)).rejects.toThrow("down");
+    expect(same.models).toEqual(["chosen"]);
+  });
+
+  it("finds the method it wraps in the installed pi", async () => {
+    const { AgentSession: Session } =
+      await import("@earendil-works/pi-coding-agent");
+    expect(Session.prototype).toHaveProperty("_runDefaultCompaction");
   });
 });

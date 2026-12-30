@@ -256,13 +256,20 @@ import {
 } from "../shared/automation";
 import { IMAGE_MODEL_PROVIDER_ID } from "./media/models";
 import { CHATGPT_AUTH_PROVIDER_ID } from "./media/codex-images";
+import { audioWouldPushOut, mediaMarkersIn } from "./media/audio-room";
 import {
   NativeMediaUploads,
+  READ_MEDIA_TOOL_NAME,
   transformNativeMediaPayload,
   withoutNativeMedia,
+  type NativeMediaMarker,
 } from "./media/native-media";
 import { transformChatVideoPayload } from "./media/chat-video";
-import { nativeMediaSupport, supportsFilesApi } from "./backports/catalog";
+import {
+  nativeMediaSupport,
+  supportsFilesApi,
+  type NativeMediaSupport,
+} from "./backports/catalog";
 import { PineSkillRepository } from "./skills/repository";
 import { PineMemoryRepository } from "./memory/repository";
 import { MEMORY_SYSTEM_PROMPT, memoryNotice } from "./memory/prompt";
@@ -408,6 +415,7 @@ import {
 } from "./runtime/context-metrics";
 import {
   createSessionSummaryCompactionExtension,
+  summarizeWithFallback,
   createSubmitSessionSummaryToolDefinition,
 } from "./runtime/session-summary";
 import {
@@ -1803,30 +1811,95 @@ export class PineAgentRuntime {
    * and hand control back to the model so it repeats the activation it asked
    * for. The call goes through without a second question.
    */
-  private compactThenResume(live: LiveAgentSession, toolName: string): void {
-    void (async () => {
-      try {
-        await live.session.waitForIdle();
+  private compactForActivation(live: LiveAgentSession, toolName: string): void {
+    this.compactThenResume(live, {
+      compact: async () => {
         try {
           await live.session.compact();
         } catch (error) {
           // The activation was already agreed to, so it still goes ahead.
           this.emitSessionError(live.session, toErrorMessage(error));
         }
-        const resumeNotice =
-          live.locale === "zh-CN"
-            ? `已按用户要求压缩对话。请继续之前的请求，并重新调用 ${toolName} 完成激活。`
-            : `The conversation was compressed at the user's request. Continue the previous request and call ${toolName} again to finish the activation.`;
+      },
+      notice:
+        live.locale === "zh-CN"
+          ? `已按用户要求压缩对话。请继续之前的请求，并重新调用 ${toolName} 完成激活。`
+          : `The conversation was compressed at the user's request. Continue the previous request and call ${toolName} again to finish the activation.`,
+      failed: () => live.preapprovedActivations.delete(toolName),
+    });
+  }
+
+  /**
+   * Makes room for a recording that no longer fits beside the audio of the
+   * conversation. The summary is written while the model still hears it all.
+   */
+  private async compactForAudio(
+    live: LiveAgentSession,
+    marker: NativeMediaMarker,
+    media: NativeMediaSupport,
+  ): Promise<boolean> {
+    // Something waits for the end of these runs, so older audio is left out.
+    if (live.automation || live.sideChat || live.subSession) return false;
+    // Another file of the same turn already asked.
+    if (live.audioRoom?.isCompacting) return true;
+    // Once for each recording, so that this cannot go in circles.
+    if (live.audioRoom?.sha256 === marker.sha256) return false;
+    const pushesOut = await audioWouldPushOut(
+      mediaMarkersIn(
+        live.session.sessionManager.buildSessionProjection().messages,
+      ),
+      marker,
+      media,
+      (filePath) => readFile(filePath),
+    );
+    if (!pushesOut) return false;
+    const room = { sha256: marker.sha256, isCompacting: true };
+    live.audioRoom = room;
+    this.compactThenResume(live, {
+      compact: async () => {
+        try {
+          await live.session.compact(
+            "What each recording attached so far contains, as the recordings leave the conversation.",
+          );
+        } catch {
+          // The recording still goes in, and older ones are left out.
+        } finally {
+          room.isCompacting = false;
+        }
+      },
+      notice:
+        live.locale === "zh-CN"
+          ? `对话已压缩，为新的录音腾出空间。请继续之前的请求，并重新调用 ${READ_MEDIA_TOOL_NAME} 附上文件。`
+          : `The conversation was compacted to make room for more audio. Continue the previous request and call ${READ_MEDIA_TOOL_NAME} again to attach the file.`,
+      failed: () => {
+        room.isCompacting = false;
+      },
+    });
+    return true;
+  }
+
+  private compactThenResume(
+    live: LiveAgentSession,
+    {
+      compact,
+      notice,
+      failed,
+    }: { compact: () => Promise<void>; notice: string; failed: () => void },
+  ): void {
+    void (async () => {
+      try {
+        await live.session.waitForIdle();
+        await compact();
         await live.session.sendCustomMessage(
           {
             customType: PINE_ACTIVATION_RESUME_MESSAGE,
-            content: resumeNotice,
+            content: notice,
             display: false,
           },
           { triggerTurn: true },
         );
       } catch (error) {
-        live.preapprovedActivations.delete(toolName);
+        failed();
         this.emitSessionError(live.session, toErrorMessage(error));
       }
     })();
@@ -2396,6 +2469,7 @@ export class PineAgentRuntime {
     configureContextCompactionSettings(
       settingsManager,
       () => live.contextCompactionStrategy,
+      () => live.audioRoom?.isCompacting === true,
     );
     // The Orchestrator's own handler picks where its view starts; Pi only
     // has to find something to compact.
@@ -2550,7 +2624,7 @@ export class PineAgentRuntime {
                   if (decision.kind === "allow") return undefined;
                   if (decision.choice === "compact") {
                     live.preapprovedActivations.add(event.toolName);
-                    this.compactThenResume(live, event.toolName);
+                    this.compactForActivation(live, event.toolName);
                     return {
                       block: true,
                       terminate: true,
@@ -2990,6 +3064,8 @@ export class PineAgentRuntime {
                 ...input,
               }),
           },
+          compactForAudio: (marker, media) =>
+            this.compactForAudio(live, marker, media),
           decodeVideo: async (request, signal) => {
             const response = await this.requestHost(
               live,
@@ -3126,6 +3202,12 @@ export class PineAgentRuntime {
       ...(live.orchestrator ? { tools: [...ASSISTANT_TOOL_NAMES] } : {}),
     });
     live.session = session;
+    summarizeWithFallback(session, async () =>
+      this.modelService.promptRewriteModel(
+        live.agentDir,
+        await this.getModelRuntime(live.agentDir),
+      ),
+    );
     noteMissingModel(session);
     // A folder that has since joined the project follows the project now, so
     // removing it there closes it here too.

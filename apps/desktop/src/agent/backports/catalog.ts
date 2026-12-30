@@ -16,7 +16,15 @@ export interface NativeMediaSupport {
   video: boolean;
   /** Takes the video file itself, as a `video_url` part of a chat. */
   videoFile?: boolean;
+  /** How long one recording may be, and all audio of a request once decoded. */
+  audioLimit?: { seconds: number; decodedBytes: number };
 }
+
+/** https://developers.openai.com/api/docs/guides/audio-understanding (2026-12-30) */
+const OPENAI_AUDIO_LIMIT = {
+  seconds: 20 * 60,
+  decodedBytes: 64 * 1024 * 1024,
+};
 
 /**
  * A model Pine lists before the pinned pi-ai release (or the pi.dev catalog)
@@ -51,7 +59,7 @@ export const MODEL_BACKPORTS: readonly ModelBackport[] = [
     id: "gpt-6.3-astra",
     basedOn: "gpt-6.2-astra",
     overrides: { name: "GPT-6.3 Astra", contextWindow: 400_000 },
-    media: { audio: true, video: true },
+    media: { audio: true, video: true, audioLimit: OPENAI_AUDIO_LIMIT },
     source:
       "https://developers.openai.com/api/docs/models/gpt-6.3-astra (2026-12-11)",
   },
@@ -62,7 +70,7 @@ export const MODEL_BACKPORTS: readonly ModelBackport[] = [
     id: "gpt-6.3-astra",
     basedOn: "gpt-6.2-astra",
     overrides: { name: "GPT-6.3 Astra", contextWindow: 258_000 },
-    media: { audio: true, video: true },
+    media: { audio: true, video: true, audioLimit: OPENAI_AUDIO_LIMIT },
     source:
       "https://learn.chatgpt.com/docs/models, https://learn.chatgpt.com/codex/pricing (2026-12-11)",
   },
@@ -113,8 +121,16 @@ export function nativeMediaSupport(
     const { watchesVideo, watchesFrames, hears } =
       model as Partial<OctavoAccountModel>;
     if (watchesVideo) return { audio: false, video: true, videoFile: true };
-    if (watchesFrames || hears)
-      return { audio: hears === true, video: watchesFrames === true };
+    if (watchesFrames || hears) {
+      // The limit is the model's own, whichever way it is reached.
+      const audioLimit = backports.find((entry) => entry.id === model.id)?.media
+        ?.audioLimit;
+      return {
+        audio: hears === true,
+        video: watchesFrames === true,
+        ...(hears && audioLimit ? { audioLimit } : {}),
+      };
+    }
   }
   if (!NATIVE_MEDIA_APIS.has(model.api)) return undefined;
   return backports.find(

@@ -128,6 +128,8 @@ export interface LiveAgentSession {
    * first; the next call to each one goes through without asking again.
    */
   preapprovedActivations: Set<string>;
+  /** The recording the conversation was last compacted for, by its hash. */
+  audioRoom?: { sha256: string; isCompacting: boolean };
   skillAuthoringActive: boolean;
   automationAuthoringActive: boolean;
   mcpAuthoringActive: boolean;
