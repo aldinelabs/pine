@@ -15,7 +15,7 @@ Every release section here has a matching section in the Chinese changelog.
 
 - **See when your allowance runs low**: the plan name and usage ring in the account row at the bottom left turn yellow at 75% used and red at 90%. With credits left to go on with, they stay yellow.
 - **Another model steps in when compaction fails**: if the conversation's model is unavailable and cannot write the summary, Pine has the prompt optimization model compact the context, so the conversation can go on.
-- **Know when Octavo changes its models**: when Octavo switches a recommended model, adds or retires one, or adjusts a default setting, Pine lists the old and the new like a diff, with what each is used for and sometimes the reason. Models you picked yourself stay, and the dialog says which one you still use.
+- **Know when Octavo changes its models**: when Octavo switches a recommended model, adds or retires one, or adjusts a default setting, Pine lists the old and the new, with what each is used for and sometimes the reason. Models you picked yourself stay, and the dialog says which one you still use.
 
 ### Fixed
 
