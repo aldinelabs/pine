@@ -199,6 +199,7 @@ describe("automatic approval preferences", () => {
     expect(setSettings).toHaveBeenLastCalledWith({
       ...DEFAULT_AUTO_APPROVAL_SETTINGS,
       strategy: "model",
+      strategyChosen: true,
     });
     expect(store.settings.decisionsModel).toBe("typesafe/jev-1.13");
     expect(

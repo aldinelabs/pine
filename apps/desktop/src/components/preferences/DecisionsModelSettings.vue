@@ -25,7 +25,7 @@ const pickerView = ref<"models" | "providers">("models");
 const loadFailed = ref(false);
 const disabled = computed(
   () =>
-    store.settings.strategy !== "decisions" ||
+    settings.value.strategy !== "decisions" ||
     store.isLoading ||
     store.isSaving ||
     loadFailed.value,

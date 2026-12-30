@@ -9,6 +9,14 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+### Added
+
+- **New default settings, without losing yours**: Aldine can now improve the agent's default settings, such as how automatic approval works or how context is compacted, without a new version of Pine. Settings you never changed follow by themselves. If you changed one, Pine shows your value beside the new one and asks which to use.
+
+### Changed
+
+- **Automatic approval by a decision model**: signed in to Aldine Account, Auto Approve now has Octavo's decision model check actions first, and passes unclear ones and those it would deny to the approval model. If you had chosen "Model review" yourself, choose it again under Settings › Agent; from now on Pine remembers it as your choice.
+
 ## [0.51.0] - 2026-12-30
 
 ### Added

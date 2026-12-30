@@ -1,9 +1,6 @@
 import path from "node:path";
 import { z } from "zod";
-import {
-  readPineAgentSettings,
-  writeMemoryEnabled,
-} from "../../../agent/pineSettings";
+import { writeMemoryEnabled } from "../../../agent/pineSettings";
 import {
   memorySummary,
   PineMemoryRepository,
@@ -22,6 +19,7 @@ import {
   type PineMemorySummary,
   type RemoveMemoryResult,
 } from "../../../shared/memory";
+import { keepOwnSetting } from "../../../agent/agentDefaults";
 import { PROJECT_MEMORY_DIRECTORY } from "../../../shared/projects";
 import type { PineCore } from "../pineCore";
 import {
@@ -97,14 +95,18 @@ export function registerMemoryRequests(core: PineCore): void {
   core.handle(
     GET_MEMORY_ENABLED_CHANNEL,
     async (): Promise<boolean> =>
-      (await readPineAgentSettings(core.agentDirectory)).memoryEnabled ??
-      DEFAULT_MEMORY_ENABLED,
+      (await core.agentSettings()).memoryEnabled ?? DEFAULT_MEMORY_ENABLED,
   );
 
   core.handle(
     SET_MEMORY_ENABLED_CHANNEL,
     async (_context, request: unknown): Promise<MemoryEnabledResult> => {
       const { enabled } = z.object({ enabled: z.boolean() }).parse(request);
+      await keepOwnSetting(
+        core.agentDirectory,
+        "memoryEnabled",
+        core.flags.agentDefaults,
+      );
       await writeMemoryEnabled(core.agentDirectory, enabled);
       return { enabled };
     },

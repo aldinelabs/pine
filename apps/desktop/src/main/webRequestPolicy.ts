@@ -1,6 +1,10 @@
 import { REVOKE_FOLDER_ACCESS_CHANNEL } from "../shared/folderAccess";
 import { GET_ACCOUNT_FLAGS_CHANNEL } from "../shared/accountFlags";
 import {
+  ANSWER_AGENT_DEFAULTS_CHANNEL,
+  GET_AGENT_DEFAULT_OFFERS_CHANNEL,
+} from "../shared/agentDefaults";
+import {
   GET_NETWORK_PROXY_CHANNEL,
   SET_NETWORK_PROXY_CHANNEL,
 } from "../shared/networkProxy";
@@ -282,6 +286,8 @@ export function createWebChannels(
     [GET_ALDINE_ACCOUNT_USAGE_HISTORY_CHANNEL, query("none")],
     [GET_OCTAVO_CONTENT_CHANNEL, query("none")],
     [GET_ACCOUNT_FLAGS_CHANNEL, query("none")],
+    [GET_AGENT_DEFAULT_OFFERS_CHANNEL, query("none")],
+    [ANSWER_AGENT_DEFAULTS_CHANNEL, command("none")],
     // Agreeing to a device of the same account, nothing else about devices.
     [GET_DEVICE_LINK_REQUESTS_CHANNEL, query("none")],
     [ANSWER_DEVICE_LINK_REQUEST_CHANNEL, command("none")],

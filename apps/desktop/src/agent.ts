@@ -289,7 +289,7 @@ async function handleRequest(request: AgentWorkerRequest): Promise<void> {
       result = await runtime.setConnectionReports(request.file);
       break;
     case "runtime:set-account-flags":
-      result = runtime.setAccountFlags(request.flags);
+      result = await runtime.setAccountFlags(request.flags);
       break;
     case "runtime:set-octavo-usage":
       result = runtime.setOctavoUsage(request.usage);

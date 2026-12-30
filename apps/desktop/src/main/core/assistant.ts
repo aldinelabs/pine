@@ -14,7 +14,6 @@ import type {
   AutomationSummary,
   AutomationTriggerFact,
 } from "../../shared/automation";
-import { readPineAgentSettings } from "../../agent/pineSettings";
 import { resolvePineToolGroups } from "../../shared/toolGroups";
 import {
   ASSISTANT_APPROVAL_MODE,
@@ -1037,7 +1036,7 @@ export class AssistantService {
     const { runtimes, wechat } = this.core;
     const [catalog, agent, own] = await Promise.all([
       runtimes.getModelCatalog().catch(() => undefined),
-      readPineAgentSettings(this.core.agentDirectory).catch(() => undefined),
+      this.core.agentSettings().catch(() => undefined),
       this.threadSummary(),
     ]);
     const model = (selection: PineModelSelection | undefined) =>

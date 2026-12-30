@@ -15,6 +15,12 @@ import {
   writePineUserProfile,
   writeToolGroupEnabled,
 } from "../../../agent/pineSettings";
+import { keepOwnSetting } from "../../../agent/agentDefaults";
+import {
+  AGENT_DEFAULT_IDS,
+  type AgentDefaultId,
+} from "../../../shared/agentDefaults";
+import { TOOL_GROUP_ID_PREFIX } from "../../../shared/syncedSettings";
 import {
   DEFAULT_NETWORK_PROXY_SETTINGS,
   GET_NETWORK_PROXY_CHANNEL,
@@ -136,6 +142,9 @@ export async function setPiProviders(
 
 export function registerSettingsRequests(core: PineCore): void {
   const settings = () => readPineAgentSettings(core.agentDirectory);
+  /** Before saving what the person chooses. */
+  const keepOwn = (id: AgentDefaultId) =>
+    keepOwnSetting(core.agentDirectory, id, core.flags.agentDefaults);
 
   core.handle(GET_APP_VERSION_CHANNEL, (): string => core.host.version);
 
@@ -192,7 +201,9 @@ export function registerSettingsRequests(core: PineCore): void {
   core.handle(
     GET_AUTO_APPROVAL_SETTINGS_CHANNEL,
     async (): Promise<PineAutoApprovalSettings> =>
-      (await settings()).autoApproval ?? { ...DEFAULT_AUTO_APPROVAL_SETTINGS },
+      (await core.agentSettings()).autoApproval ?? {
+        ...DEFAULT_AUTO_APPROVAL_SETTINGS,
+      },
   );
 
   core.handle(
@@ -201,16 +212,28 @@ export function registerSettingsRequests(core: PineCore): void {
       const parsed = z
         .custom<PineAutoApprovalSettings>(isPineAutoApprovalSettings)
         .parse(request);
-      const normalized = normalizeAutoApprovalSettings(parsed);
-      await writeAutoApprovalSettings(core.agentDirectory, normalized);
-      return normalized;
+      const { autoApproval: saved } = await settings();
+      if (parsed.strategyChosen) await keepOwn("approvalStrategy");
+      // Picking a model says nothing about the strategy.
+      const { strategy, strategyChosen } = parsed.strategyChosen
+        ? parsed
+        : (saved ?? DEFAULT_AUTO_APPROVAL_SETTINGS);
+      await writeAutoApprovalSettings(
+        core.agentDirectory,
+        normalizeAutoApprovalSettings({ ...parsed, strategy, strategyChosen }),
+      );
+      return (
+        (await core.agentSettings()).autoApproval ?? {
+          ...DEFAULT_AUTO_APPROVAL_SETTINGS,
+        }
+      );
     },
   );
 
   core.handle(
     GET_CONTEXT_COMPACTION_STRATEGY_CHANNEL,
     async (): Promise<PineContextCompactionStrategy> =>
-      (await settings()).contextCompactionStrategy ??
+      (await core.agentSettings()).contextCompactionStrategy ??
       DEFAULT_CONTEXT_COMPACTION_STRATEGY,
   );
 
@@ -222,6 +245,7 @@ export function registerSettingsRequests(core: PineCore): void {
     ): Promise<SetContextCompactionStrategyResult> => {
       const { strategy } =
         SetContextCompactionStrategyRequestSchema.parse(request);
+      await keepOwn("contextCompactionStrategy");
       await writeContextCompactionStrategy(core.agentDirectory, strategy);
       await core.runtimes.setContextCompactionStrategy(strategy);
       return { updated: true };
@@ -231,7 +255,7 @@ export function registerSettingsRequests(core: PineCore): void {
   core.handle(
     GET_CONTEXT_COMPACTION_ROUTE_CHANNEL,
     async (): Promise<PineContextCompactionRoute> =>
-      (await settings()).contextCompactionRoute ??
+      (await core.agentSettings()).contextCompactionRoute ??
       DEFAULT_CONTEXT_COMPACTION_ROUTE,
   );
 
@@ -242,6 +266,7 @@ export function registerSettingsRequests(core: PineCore): void {
       request: unknown,
     ): Promise<SetContextCompactionRouteResult> => {
       const { route } = SetContextCompactionRouteRequestSchema.parse(request);
+      await keepOwn("contextCompactionRoute");
       await writeContextCompactionRoute(core.agentDirectory, route);
       await core.runtimes.setContextCompactionRoute(route);
       return { updated: true };
@@ -285,7 +310,7 @@ export function registerSettingsRequests(core: PineCore): void {
   );
 
   core.handle(GET_TOOL_GROUPS_CHANNEL, async (): Promise<PineToolGroups> =>
-    resolvePineToolGroups((await settings()).toolGroups),
+    resolvePineToolGroups((await core.agentSettings()).toolGroups),
   );
 
   // Open sessions pick the change up when their next run starts.
@@ -295,9 +320,12 @@ export function registerSettingsRequests(core: PineCore): void {
       const { id, enabled } = z
         .object({ id: z.enum(PINE_TOOL_GROUP_IDS), enabled: z.boolean() })
         .parse(request);
-      return resolvePineToolGroups(
-        await writeToolGroupEnabled(core.agentDirectory, id, enabled),
+      const served = AGENT_DEFAULT_IDS.find(
+        (candidate) => candidate === `${TOOL_GROUP_ID_PREFIX}${id}`,
       );
+      if (served) await keepOwn(served);
+      await writeToolGroupEnabled(core.agentDirectory, id, enabled);
+      return resolvePineToolGroups((await core.agentSettings()).toolGroups);
     },
   );
 

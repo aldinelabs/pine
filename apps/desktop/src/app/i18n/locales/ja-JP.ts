@@ -4066,6 +4066,18 @@ export default {
     },
     openSettings: "設定を開く",
   },
+  agentDefaults: {
+    title: "新しい既定の設定があります",
+    description:
+      "Aldine が Pine の既定の設定を更新しました。次の項目はご自身で変更されているため、今の設定のままです。新しい既定を適用すると、今後の更新にも追従します。",
+    now: "現在：",
+    new: "新規：",
+    on: "オン",
+    off: "オフ",
+    keep: "今の設定を維持",
+    use: "新しい既定を適用",
+    failed: "選択を保存できませんでした",
+  },
   deviceLinks: {
     retry: "再試行",
     menu: { usage: "プランと使用量", devices: "自分のデバイス" },

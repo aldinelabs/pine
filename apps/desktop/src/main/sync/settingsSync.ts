@@ -6,6 +6,7 @@ import type {
   SyncService,
 } from "@pine/account-sync";
 import { z } from "zod";
+import { UNLISTED_SETTING_IDS } from "../../shared/syncedSettings";
 import type { SettingsSource } from "./settingsSource";
 
 export const SettingsSyncStateSchema = z.object({
@@ -121,7 +122,7 @@ export class SettingsSync {
     let accountChangedAt = 0;
     for (const id of source.ids) {
       const item = cloud.items[id];
-      if (!item) continue;
+      if (!item || UNLISTED_SETTING_IDS.includes(id)) continue;
       const value = await this.open(id, item);
       if (value === undefined) continue;
       if (hashOf(value) === hashOf(local.get(id))) continue;

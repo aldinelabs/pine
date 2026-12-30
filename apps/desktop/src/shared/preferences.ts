@@ -31,6 +31,13 @@ export const SET_AUTO_APPROVAL_SETTINGS_CHANNEL =
 
 export interface PineAutoApprovalSettings extends OctavoPick {
   strategy: "model" | "decisions";
+  /**
+   * The person chose the strategy. Without it, "model" is only the default:
+   * it was saved along with a model. "decisions" always was a choice.
+   */
+  strategyChosen?: boolean;
+  /** The strategy is a default Aldine Account sent; never saved. */
+  isServedStrategy?: boolean;
   decisionsModel: string;
   /** Whose model it is; absent for OpenRouter. */
   decisionsProviderId?: typeof OCTAVO_ACCOUNT_PROVIDER_ID;
@@ -50,6 +57,8 @@ export function isPineAutoApprovalSettings(
   const settings = value as Record<string, unknown>;
   return (
     (settings.strategy === "model" || settings.strategy === "decisions") &&
+    (settings.strategyChosen === undefined ||
+      typeof settings.strategyChosen === "boolean") &&
     typeof settings.decisionsModel === "string" &&
     settings.decisionsModel.trim().length > 0 &&
     settings.decisionsModel.length <= 256 &&
@@ -63,12 +72,14 @@ export function isPineAutoApprovalSettings(
 /** The settings as Pine keeps them, without anything else in the object. */
 export function normalizeAutoApprovalSettings({
   strategy,
+  strategyChosen,
   decisionsModel,
   decisionsProviderId,
   followsOctavo,
 }: PineAutoApprovalSettings): PineAutoApprovalSettings {
   return {
     strategy,
+    ...(strategyChosen ? { strategyChosen } : {}),
     decisionsModel: decisionsModel.trim(),
     ...(decisionsProviderId ? { decisionsProviderId } : {}),
     ...(decisionsProviderId && followsOctavo !== undefined

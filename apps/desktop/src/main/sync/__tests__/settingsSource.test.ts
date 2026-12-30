@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PineModelCatalog } from "../../../shared/models";
 import {
   SYNCED_SETTING_IDS,
+  UNLISTED_SETTING_IDS,
   syncedSettingLabel,
 } from "../../../shared/syncedSettings";
 import { localeMessages } from "../../../app/i18n";
@@ -79,6 +80,27 @@ describe("PineSettingsSource", () => {
     expect((await source.read()).get("profile.nickname")).toBe("Kai");
   });
 
+  it("tells that a tool group is on only when chosen over a sent default", async () => {
+    await writeFile(
+      file(),
+      JSON.stringify({
+        toolGroups: { web: true, media: true },
+        keptDefaults: { "tools.web": false },
+      }),
+    );
+    expect(Object.fromEntries(await source.read())).toEqual({
+      "tools.web": true,
+      keptDefaults: { "tools.web": false },
+    });
+    await source.apply(
+      new Map<string, unknown>([
+        ["tools.web", null],
+        ["keptDefaults", null],
+      ]),
+    );
+    expect(await settings()).toEqual({ toolGroups: { media: true } });
+  });
+
   it("holds a model this device does not have", async () => {
     const missing = { providerId: "elsewhere", modelId: "x" };
     const present = { providerId: "here", modelId: "m" };
@@ -115,6 +137,7 @@ it("has a name in Settings for every setting that syncs", () => {
         localeMessages["en-US"],
       );
   for (const id of SYNCED_SETTING_IDS) {
+    if (UNLISTED_SETTING_IDS.includes(id)) continue;
     const key = syncedSettingLabel(id);
     expect(key, id).toBeDefined();
     expect(typeof read(key ?? ""), `${id}: ${key}`).toBe("string");

@@ -4134,6 +4134,18 @@ export default {
     },
     openSettings: "Einstellungen öffnen",
   },
+  agentDefaults: {
+    title: "Neue Standardeinstellungen verfügbar",
+    description:
+      "Aldine hat die Standardeinstellungen von Pine aktualisiert. Diese hast du selbst geändert, deshalb gilt weiterhin deine Wahl. Übernimmst du die neuen Standards, folgen sie auch späteren Aktualisierungen.",
+    now: "Jetzt:",
+    new: "Neu:",
+    on: "Ein",
+    off: "Aus",
+    keep: "Meine behalten",
+    use: "Neue übernehmen",
+    failed: "Deine Antwort konnte nicht gespeichert werden",
+  },
   deviceLinks: {
     retry: "Erneut versuchen",
     menu: { usage: "Tarif und Nutzung", devices: "Ihre Geräte" },

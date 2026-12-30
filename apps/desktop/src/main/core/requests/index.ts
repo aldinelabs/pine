@@ -3,6 +3,7 @@ import { registerAccountSyncRequests } from "./accountSync";
 import { registerAldineAccountRequests } from "./aldineAccount";
 import { registerAssistantRequests } from "./assistant";
 import { registerAutomationRequests } from "./automations";
+import { registerAgentDefaultRequests } from "./agentDefaults";
 import { registerAccountFlagRequests } from "./accountFlags";
 import { registerDeviceLinkRequests } from "./deviceLinks";
 import { registerFileRequests } from "./files";
@@ -22,6 +23,7 @@ export function registerCoreRequests(core: PineCore): void {
   registerModelRequests(core);
   registerAldineAccountRequests(core);
   registerAccountFlagRequests(core);
+  registerAgentDefaultRequests(core);
   registerDeviceLinkRequests(core);
   registerAccountSyncRequests(core);
   registerProjectRequests(core);
