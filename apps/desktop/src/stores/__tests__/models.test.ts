@@ -73,8 +73,18 @@ describe("models store lists", () => {
     };
     await store.select(alpha);
     expect(store.featuredModels).toEqual([fish]);
+    expect(store.pinnedOctavoModels).toEqual([]);
     store.toggleFavorite(alpha);
     expect(store.featuredModels).toEqual([alpha]);
+    expect(store.pinnedOctavoModels).toEqual([fish]);
+
+    store.setOctavoInMenu(false);
+    expect(store.pinnedOctavoModels).toEqual([]);
+    setActivePinia(createPinia());
+    expect(useModelsStore().isOctavoInMenu).toBe(false);
+    store.setOctavoInMenu(true);
+    store.toggleFavorite(fish);
+    expect(store.pinnedOctavoModels).toEqual([]);
   });
 
   it("shows recent models until the user has favorites", async () => {

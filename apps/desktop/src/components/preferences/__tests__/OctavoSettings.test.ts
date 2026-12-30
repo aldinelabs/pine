@@ -72,3 +72,20 @@ it("offers to opt out of analytics data wherever accounts can be used", async ()
   expect(wrapper.text()).toContain("Share anonymous analytics data");
   wrapper.unmount();
 });
+
+it("turns off Octavo's place in the model menu", async () => {
+  Object.assign(window.pine, {
+    getConnectionReports: () => Promise.resolve(true),
+  });
+  const wrapper = mountSettings(false);
+  useAldineAccountStore().status = { state: "signed-out" };
+  await flushPromises();
+  const toggle = wrapper.get(
+    '[data-testid="pine-octavo-in-model-menu-toggle"]',
+  );
+  expect(toggle.attributes("aria-checked")).toBe("true");
+  await toggle.trigger("click");
+  expect(useModelsStore().isOctavoInMenu).toBe(false);
+  useModelsStore().setOctavoInMenu(true);
+  wrapper.unmount();
+});

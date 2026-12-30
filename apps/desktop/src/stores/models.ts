@@ -25,7 +25,10 @@ import {
   preferenceStorage,
   subscribePreference,
 } from "@/lib/preferenceStorage";
-import { SYNCED_UI_PREFERENCE_KEYS } from "@/shared/preferenceStorage";
+import {
+  OCTAVO_IN_MODEL_MENU_PREFERENCE_KEY,
+  SYNCED_UI_PREFERENCE_KEYS,
+} from "@/shared/preferenceStorage";
 
 interface ProviderLoginState {
   authType: PineAuthType;
@@ -111,6 +114,21 @@ export const useModelsStore = defineStore("models", () => {
   );
   subscribePreference(MODEL_FAVORITES_STORAGE_KEY, () => {
     favoriteModelKeys.value = readStoredModelKeys(MODEL_FAVORITES_STORAGE_KEY);
+  });
+  const readOctavoInMenu = () => {
+    try {
+      return (
+        preferenceStorage.getItem(OCTAVO_IN_MODEL_MENU_PREFERENCE_KEY) !==
+        "false"
+      );
+    } catch {
+      return true;
+    }
+  };
+  /** Whether the Model menu lists Octavo's models beside favorites too. */
+  const isOctavoInMenu = ref(readOctavoInMenu());
+  subscribePreference(OCTAVO_IN_MODEL_MENU_PREFERENCE_KEY, () => {
+    isOctavoInMenu.value = readOctavoInMenu();
   });
   const recentModelKeys = ref<string[]>(
     readStoredModelKeys(MODEL_RECENTS_STORAGE_KEY),
@@ -379,6 +397,24 @@ export const useModelsStore = defineStore("models", () => {
         (list) => list.length > 0,
       ) ?? [],
   );
+  /** Octavo's models the Model menu lists after favorites, each only once. */
+  const pinnedOctavoModels = computed(() =>
+    isOctavoInMenu.value && favoriteModels.value.length > 0
+      ? octavoModels.value.filter((model) => !isFavorite(model))
+      : [],
+  );
+
+  function setOctavoInMenu(enabled: boolean): void {
+    isOctavoInMenu.value = enabled;
+    try {
+      preferenceStorage.setItem(
+        OCTAVO_IN_MODEL_MENU_PREFERENCE_KEY,
+        enabled ? "true" : "false",
+      );
+    } catch {
+      // The choice still applies for this session if storage is unavailable.
+    }
+  }
 
   function recordRecent(model: PineModelDescriptor): void {
     const key = pineModelKey(model);
@@ -758,6 +794,9 @@ export const useModelsStore = defineStore("models", () => {
     imageSelection,
     videoSelection,
     isFavorite,
+    isOctavoInMenu,
+    pinnedOctavoModels,
+    setOctavoInMenu,
     isLoading,
     load,
     loadWithOctavo,

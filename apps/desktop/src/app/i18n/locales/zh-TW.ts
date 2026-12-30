@@ -990,6 +990,11 @@ export default {
       loadFailed: "無法載入代理伺服器設定",
       saveFailed: "無法儲存代理伺服器設定",
     },
+    octavoInModelMenu: {
+      title: "模型選單中常駐 Octavo",
+      description:
+        "模型選單一律列出 Octavo 的模型，排在收藏之後。關閉後，只在沒有收藏任何模型時列出。",
+    },
     connectionReports: {
       group: "偏好設定",
       title: "分享匿名分析資料",

@@ -1281,6 +1281,7 @@ const unavailableSettings = computed(() => {
       "preferences.startupAnimation": appearanceStore.supportsStartupAnimation,
       "preferences.keepAwakeWhileWorking.title": hasDesktopSwitches,
       "preferences.sidebarVibrancy": supportsSidebarVibrancy.value,
+      "preferences.octavoInModelMenu.title": accountStore.isAvailable,
       "preferences.connectionReports.title": accountStore.isAvailable,
       "preferences.sync.settings": hasSync && syncStore.hasSettings,
       "preferences.sync.cloud": hasSync && syncStore.hasProjects,

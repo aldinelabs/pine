@@ -986,6 +986,11 @@ export default {
       loadFailed: "无法加载代理设置",
       saveFailed: "无法保存代理设置",
     },
+    octavoInModelMenu: {
+      title: "模型菜单中常驻 Octavo",
+      description:
+        "模型菜单总是列出 Octavo 的模型，排在收藏之后。关闭后，只在没有收藏任何模型时列出。",
+    },
     connectionReports: {
       group: "偏好设置",
       title: "共享匿名分析数据",

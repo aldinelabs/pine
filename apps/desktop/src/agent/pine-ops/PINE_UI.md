@@ -987,8 +987,11 @@ From top to bottom:
      (General settings), the first item of the approval mode menu, "How
      approval modes work", above a divider, opens the "Tool calls and
      approvals" guide.
-   - Model menu: Favorites (when there are none, Octavo's models, or Recently
-     used without those), above them "Current model" when the model in use is
+   - Model menu: Favorites and below them Octavo's other models under
+     "Octavo" (when there are no favorites, Octavo's models alone, or Recently
+     used without those; "Always show Octavo in the model menu" in Settings ›
+     Octavo, on by default, can be turned off to leave Octavo's models out
+     while there are favorites), above them "Current model" when the model in use is
      not among them, Browse all models…, and a Reasoning effort slider, from
      Faster to Smarter with a dot per level, when the model offers more than
      one level. The chosen level's name is centered above it; Off turns the
@@ -2020,6 +2023,9 @@ the user opens themselves do not pulse.
     which opens the account page in the browser, where the picture is uploaded
     and changed. Pine shows the change when the user comes back to it.
     Signed in or not, "Preferences" near the end of the page has the switch
+    "Always show Octavo in the model menu", on by default, which lists
+    Octavo's models after the favorites in the composer's Model menu; off,
+    they are listed only while there are no favorites. Below it is
     "Share anonymous analytics data", on by default. At most once a day, while
     Octavo is in use, Pine tells Octavo which of its addresses this computer
     could reach, how often that worked and how fast. Nothing about the
@@ -2359,8 +2365,9 @@ the user opens themselves do not pulse.
   the whole group, while an Aldine Account is signed in and
   Octavo has models of that kind. The chat model list goes on with
   the user's "Favorites", then the other providers' models. The
-  composer's Model menu lists Octavo's models first too, in the same border,
-  among the favorites it shows, or all of them when there are no favorites.
+  composer's Model menu puts the same border around Octavo's models: first
+  those among the favorites, then the others below the favorites, so none is
+  listed twice.
   Chat model rows start with their provider's icon (e.g. OpenRouter). In the
   decisions, image and video generation model pickers, where models come
   from OpenRouter and Octavo (plus the opt-in ChatGPT group in the image

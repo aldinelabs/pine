@@ -1060,6 +1060,11 @@ export default {
       loadFailed: "Unable to load the proxy settings",
       saveFailed: "Unable to save the proxy settings",
     },
+    octavoInModelMenu: {
+      title: "Always show Octavo in the model menu",
+      description:
+        "The model menu always lists Octavo's models, after your favorites. When off, it lists them only while you have no favorites.",
+    },
     connectionReports: {
       group: "Preferences",
       title: "Share anonymous analytics data",

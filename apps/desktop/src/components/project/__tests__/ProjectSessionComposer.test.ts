@@ -520,6 +520,57 @@ describe("ProjectSessionComposer", () => {
     window.localStorage.removeItem(MODEL_FAVORITES_STORAGE_KEY);
   });
 
+  it("lists Octavo's models after the favorites, each only once", async () => {
+    const wrapper = mountComposer({ isActive: true });
+    await flushPromises();
+    const store = useModelsStore();
+    const [sonnet] = store.models;
+    const octavo = (id: string) => ({
+      ...sonnet,
+      id,
+      name: id,
+      providerId: "octavo-account",
+      providerName: "Octavo",
+    });
+    store.catalog = {
+      ...store.catalog,
+      models: [sonnet, octavo("Fish"), octavo("Bird")],
+      providers: [
+        ...store.catalog.providers,
+        {
+          ...store.catalog.providers[0],
+          id: "octavo-account",
+          name: "Octavo",
+        },
+      ],
+    };
+    window.pine.getModelCatalog = () => Promise.resolve(store.catalog);
+    store.toggleFavorite(sonnet);
+    store.toggleFavorite(octavo("Bird"));
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "i", metaKey: true }),
+    );
+    await flushPromises();
+    const texts = () =>
+      [
+        ...document.querySelectorAll(
+          '[data-slot="dropdown-menu-label"], [data-slot="model-option"]',
+        ),
+      ].map((node) => node.textContent.trim().split(/\s/u)[0]);
+    expect(texts().slice(0, 5)).toEqual([
+      "收藏的模型",
+      expect.stringContaining("Bird"),
+      expect.stringContaining("Claude"),
+      "Octavo",
+      expect.stringContaining("Fish"),
+    ]);
+    store.setOctavoInMenu(false);
+    await flushPromises();
+    expect(texts()).not.toContain("Octavo");
+    wrapper.unmount();
+    window.localStorage.clear();
+  });
+
   it("gives the Assistant the normal model and mode menus, without YOLO", async () => {
     const wrapper = mountComposer(
       {

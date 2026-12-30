@@ -103,6 +103,7 @@ export const SETTINGS_INDEX: readonly SettingsIndexEntry[] = [
   ),
   entry("general", "diagnosticLogging", "diagnosticLoggingDescription"),
 
+  entry("octavo", "octavoInModelMenu.title", "octavoInModelMenu.description"),
   entry("octavo", "connectionReports.title", "connectionReports.description"),
 
   entry("appearance", "appearance", "themeSystem", "themeLight", "themeDark"),

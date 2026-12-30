@@ -1083,6 +1083,11 @@ export default {
       loadFailed: "プロキシ設定を読み込めません",
       saveFailed: "プロキシ設定を保存できません",
     },
+    octavoInModelMenu: {
+      title: "モデルメニューに Octavo を常に表示",
+      description:
+        "モデルメニューのお気に入りの後に、Octavo のモデルを常に表示します。オフにすると、お気に入りが 1 つもないときだけ表示します。",
+    },
     connectionReports: {
       group: "環境設定",
       title: "匿名の分析データを共有",

@@ -1088,6 +1088,11 @@ export default {
       loadFailed: "No se pudo cargar la configuración del proxy",
       saveFailed: "No se pudo guardar la configuración del proxy",
     },
+    octavoInModelMenu: {
+      title: "Mostrar siempre Octavo en el menú de modelos",
+      description:
+        "El menú de modelos incluye siempre los modelos de Octavo, después de tus favoritos. Si se desactiva, solo aparecen mientras no tengas favoritos.",
+    },
     connectionReports: {
       group: "Preferencias",
       title: "Compartir datos de análisis anónimos",

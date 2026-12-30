@@ -28,6 +28,8 @@ export const DICTATION_INPUT_DEVICE_PREFERENCE_KEY =
 export const LIVE_CONTEXT_ENGINE_PREFERENCE_KEY = "pine.live-context-engine";
 /** The session cost beside the composer's context usage. */
 export const SHOW_COST_PREFERENCE_KEY = "pine.show-cost";
+/** Octavo's models in the Model menu, also beside favorites. */
+export const OCTAVO_IN_MODEL_MENU_PREFERENCE_KEY = "pine.models.octavo-in-menu";
 /** Swiping and scrolling that open the model and approval wheels. */
 export const SWIPE_GESTURES_PREFERENCE_KEY = "pine.swipe-gestures";
 /** How the transcript shows the agent's work: "verbose" or "standard". */
@@ -86,6 +88,7 @@ export const LIVE_PREFERENCE_KEYS: ReadonlySet<string> = new Set([
   DICTATION_INPUT_DEVICE_PREFERENCE_KEY,
   LIVE_CONTEXT_ENGINE_PREFERENCE_KEY,
   SHOW_COST_PREFERENCE_KEY,
+  OCTAVO_IN_MODEL_MENU_PREFERENCE_KEY,
   SWIPE_GESTURES_PREFERENCE_KEY,
   TRANSCRIPT_MODE_PREFERENCE_KEY,
   FONT_SIZE_PREFERENCE_KEY,

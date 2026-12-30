@@ -1056,6 +1056,11 @@ export default {
       loadFailed: "프록시 설정을 불러올 수 없음",
       saveFailed: "프록시 설정을 저장할 수 없음",
     },
+    octavoInModelMenu: {
+      title: "모델 메뉴에 Octavo 항상 표시",
+      description:
+        "모델 메뉴에서 즐겨찾기 다음에 Octavo의 모델을 항상 표시합니다. 끄면 즐겨찾기가 하나도 없을 때만 표시합니다.",
+    },
     connectionReports: {
       group: "환경설정",
       title: "익명 분석 데이터 공유",

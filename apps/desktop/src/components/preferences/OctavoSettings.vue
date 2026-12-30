@@ -29,6 +29,7 @@ import { RETIRED_OCTAVO_PROVIDER_ID } from "@/shared/octavo";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useModelsStore } from "@/stores/models";
 import ConnectionReportsSetting from "./ConnectionReportsSetting.vue";
+import OctavoInModelMenuSetting from "./OctavoInModelMenuSetting.vue";
 
 /** The Aldine Account, what Pine tells Octavo, and the key of someone who used Octavo before it. */
 const { t } = useI18n();
@@ -64,6 +65,7 @@ async function removeKey(): Promise<void> {
         <FieldLegend variant="label" class="text-xs text-muted-foreground">
           {{ t("preferences.connectionReports.group") }}
         </FieldLegend>
+        <OctavoInModelMenuSetting />
         <ConnectionReportsSetting />
       </FieldSet>
       <FieldSeparator v-if="modelsStore.hasRetiredOctavoKey" />

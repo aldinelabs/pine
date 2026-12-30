@@ -5,6 +5,7 @@ import {
   CURRENCY_PREFERENCE_KEY,
   FONT_SIZE_PREFERENCE_KEY,
   HELP_GUIDES_PREFERENCE_KEY,
+  OCTAVO_IN_MODEL_MENU_PREFERENCE_KEY,
   REPLY_SUGGESTIONS_PREFERENCE_KEY,
   REPLY_SUGGESTION_STYLE_PREFERENCE_KEY,
   SHOW_COST_PREFERENCE_KEY,
@@ -38,6 +39,7 @@ export const SYNCED_PREFERENCES: Readonly<Record<string, string>> = {
   replySuggestions: REPLY_SUGGESTIONS_PREFERENCE_KEY,
   replySuggestionStyle: REPLY_SUGGESTION_STYLE_PREFERENCE_KEY,
   modelFavorites: KEYS.modelFavorites,
+  octavoInModelMenu: OCTAVO_IN_MODEL_MENU_PREFERENCE_KEY,
 };
 
 export const SYNCED_AGENT_SETTINGS = [
@@ -113,6 +115,7 @@ const LABELS: Readonly<Record<string, string>> = {
   replySuggestions: "replySuggestions",
   replySuggestionStyle: "replySuggestionStyle",
   modelFavorites: "sync.favoriteModels",
+  octavoInModelMenu: "octavoInModelMenu.title",
   defaultSessionModel: "groups.defaultModel",
   utilityModel: "utilityModel",
   approvalModel: "approvalModel",
