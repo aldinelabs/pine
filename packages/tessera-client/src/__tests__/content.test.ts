@@ -76,6 +76,26 @@ describe("Octavo's content", () => {
     ).toEqual(content.notes);
   });
 
+  it("takes over the notes on changes, without one it cannot read", () => {
+    const note = { from: "old", text: "Why" };
+    const answer = read({
+      changeNotes: [
+        note,
+        { ...note, to: 3 },
+        { text: "Fits everything" },
+        { to: "new" },
+        "x",
+      ],
+    })!;
+    expect(answer.changeNotes).toEqual([note]);
+    expect(
+      fillOctavoContent(read({ changeNotes: [] })!, answer).changeNotes,
+    ).toEqual([]);
+    expect(
+      fillOctavoContent(read({ changeNotes: undefined })!, answer).changeNotes,
+    ).toEqual([note]);
+  });
+
   it("uses the built-in copy last, and leaves out a plan without a name", () => {
     expect(completeOctavoContent(undefined, BUILT_IN)).toBe(BUILT_IN);
     const plans = (served: object[]) =>

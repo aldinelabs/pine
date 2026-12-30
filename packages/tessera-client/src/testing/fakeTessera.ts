@@ -70,6 +70,7 @@ export const FAKE_CONTENT = {
   ],
   notes: { planValue: "Good value.", planPrice: "Monthly.", credits: "Once." },
   modelNotices: { retains_data: "Kept for a time" },
+  changeNotes: [{ subject: "title", to: "fish-1", text: "Shorter titles." }],
   usageHints: {
     lowPercent: 90,
     fastFromPercent: 50,

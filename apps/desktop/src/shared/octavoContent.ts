@@ -9,6 +9,7 @@ import {
 export {
   completeOctavoContent,
   type OctavoContent,
+  type OctavoChangeNote,
   type OctavoContentPlan,
   type OctavoServedContent,
   type OctavoUsageHints,
@@ -36,6 +37,7 @@ export const BUILT_IN_OCTAVO_CONTENT: OctavoContent = {
   ].map((plan) => ({ ...plan, usage: null, prices: null })),
   notes: { planValue: null, planPrice: null, credits: null },
   modelNotices: {},
+  changeNotes: [],
   usageHints: {
     lowPercent: 90,
     fastFromPercent: 50,

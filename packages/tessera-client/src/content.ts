@@ -32,6 +32,16 @@ export interface OctavoUsageHints {
   littleLeftPercent: number;
 }
 
+/** Why a model or a default setting changed. It goes with what it names. */
+export interface OctavoChangeNote {
+  /** The kind of work, such as "title", or the setting. */
+  subject?: string;
+  /** A model's id, or the setting's value as text. */
+  from?: string;
+  to?: string;
+  text: string;
+}
+
 /** What Octavo wants shown about itself, in one language. */
 export interface OctavoContent {
   /** From the smallest to the largest. */
@@ -39,6 +49,8 @@ export interface OctavoContent {
   notes: OctavoNotes;
   /** The sentence for each name in a model's `notices`. */
   modelNotices: Record<string, string>;
+  /** The first that fits a change counts. */
+  changeNotes: OctavoChangeNote[];
   usageHints: OctavoUsageHints;
 }
 
@@ -47,6 +59,7 @@ export interface OctavoServedContent {
   plans?: (Pick<OctavoContentPlan, "id"> & Partial<OctavoContentPlan>)[];
   notes?: OctavoNotes;
   modelNotices?: Record<string, string>;
+  changeNotes?: OctavoChangeNote[];
   usageHints?: Partial<OctavoUsageHints>;
 }
 
@@ -86,7 +99,7 @@ export function parseOctavoContent(
   if (!isRecord(body)) return undefined;
   const plans = parsePlans(body.plans);
   const usageHints = parseUsageHints(body.usageHints);
-  const { notes, modelNotices } = body;
+  const { notes, modelNotices, changeNotes } = body;
   const content: OctavoServedContent = {
     ...(plans.length > 0 ? { plans } : {}),
     ...(isRecord(notes)
@@ -107,6 +120,9 @@ export function parseOctavoContent(
             ),
           ),
         }
+      : {}),
+    ...(Array.isArray(changeNotes)
+      ? { changeNotes: parseChangeNotes(changeNotes) }
       : {}),
     ...(Object.keys(usageHints).length > 0 ? { usageHints } : {}),
   };
@@ -152,6 +168,7 @@ export function completeOctavoContent(
     plans: plans.length > 0 ? plans : builtIn.plans,
     notes: filled.notes ?? builtIn.notes,
     modelNotices: filled.modelNotices ?? {},
+    changeNotes: filled.changeNotes ?? [],
     usageHints: { ...builtIn.usageHints, ...filled.usageHints },
   };
 }
@@ -179,6 +196,24 @@ function parsePlans(value: unknown): NonNullable<OctavoServedContent["plans"]> {
     });
   }
   return [...plans.values()];
+}
+
+/** One that cannot be read is left out: without its limits it would fit too much. */
+function parseChangeNotes(value: unknown[]): OctavoChangeNote[] {
+  return value.flatMap((entry) => {
+    if (!isRecord(entry)) return [];
+    const words = text(entry.text);
+    const named = (["subject", "from", "to"] as const).filter(
+      (name) => entry[name] !== undefined && entry[name] !== null,
+    );
+    const limits = named.flatMap((name) => {
+      const limit = text(entry[name]);
+      return limit ? [[name, limit] as const] : [];
+    });
+    return words && limits.length > 0 && limits.length === named.length
+      ? [{ ...Object.fromEntries(limits), text: words }]
+      : [];
+  });
 }
 
 function parseUsageHints(value: unknown): Partial<OctavoUsageHints> {
