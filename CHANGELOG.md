@@ -9,6 +9,10 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+### Added
+
+- **Index a new project**: after you create a project, Pine asks whether to index it. If you agree, a new session opens in the project with a prompt ready to send, asking Pine to read through its folders and keep what it learns in memory. Type your own extra instructions over the selected blank, or send it as it is.
+
 ### Changed
 
 - **Credits in the sidebar once the plan is used up**: while you have Usage Credits left, the account row at the bottom of the left sidebar shows a coins icon and their number in place of the plan and usage ring.

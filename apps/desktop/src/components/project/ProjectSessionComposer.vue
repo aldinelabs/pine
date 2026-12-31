@@ -140,6 +140,7 @@ import { levelHeight } from "@/lib/liveContextWaveform";
 import { prepareOctavo } from "@/lib/prepareOctavo";
 import { projectIconComponent } from "@/lib/projectIcons";
 import { projectNameMatches } from "@/lib/projectNameMatches";
+import { withoutUnfilledExtraLine } from "@/lib/projectIndexPrompt";
 import {
   TEMPORARY_WORKSPACE_PROJECT_ID,
   isTemporaryWorkspace,
@@ -472,7 +473,7 @@ function cancelDictation(): void {
   dictation.cancel();
 }
 
-defineExpose({ focus, cancelDictation });
+defineExpose({ focus, focusFirstBlank, cancelDictation });
 
 // ⌘L / Ctrl+L jumps to the prompt from anywhere on the page.
 useEventListener(window, "keydown", (event: KeyboardEvent) => {
@@ -791,6 +792,9 @@ function focusFirstBlank(): void {
   const blank = PROMPT_REWRITE_PLACEHOLDER_PATTERN.exec(textarea.value);
   if (blank) {
     textarea.setSelectionRange(blank.index, blank.index + blank[0].length);
+    // A blank at the end of a long message is below what the box shows.
+    if (blank.index + blank[0].length === textarea.value.length)
+      textarea.scrollTop = textarea.scrollHeight;
   } else {
     const end = textarea.value.length;
     textarea.setSelectionRange(end, end);
@@ -1359,7 +1363,10 @@ function submitMessage(options?: {
     focus();
     return;
   }
-  const normalizedMessage = message.value.trim();
+  const normalizedMessage = withoutUnfilledExtraLine(
+    message.value,
+    t("projects.index.extraLine"),
+  ).trim();
   if (
     !normalizedMessage &&
     attachments.value.length === 0 &&

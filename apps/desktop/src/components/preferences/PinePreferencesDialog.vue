@@ -1572,7 +1572,23 @@ const sectionProps = (section: PreferenceSection) => ({
   isPhone: isPhone.value,
 });
 
-defineExpose({ open, sections });
+/**
+ * Closes for something that takes the window next, so the focus does not
+ * return to the settings button.
+ */
+let leavesFocus = false;
+function dismiss(): void {
+  if (!isOpen.value) return;
+  leavesFocus = true;
+  isOpen.value = false;
+}
+function onCloseAutoFocus(event: Event): void {
+  if (!leavesFocus) return;
+  leavesFocus = false;
+  event.preventDefault();
+}
+
+defineExpose({ open, dismiss, sections });
 </script>
 
 <template>
@@ -1602,6 +1618,7 @@ defineExpose({ open, sections });
         PHONE_FULLSCREEN_DIALOG,
       ]"
       @escape-key-down="onEscape"
+      @close-auto-focus="onCloseAutoFocus"
     >
       <DialogHeader
         v-if="isPhone && isSectionShown"

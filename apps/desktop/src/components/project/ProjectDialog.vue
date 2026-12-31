@@ -13,6 +13,7 @@ import {
 import type { PineProject, ProjectMutationInput } from "@/shared/projects";
 import { useAppearanceStore } from "@/stores/appearance";
 import { useProjectStore } from "@/stores/project";
+import { useProjectIndexStore } from "@/stores/projectIndex";
 import ProjectDeleteDialog from "./ProjectDeleteDialog.vue";
 import ProjectEditor from "./ProjectEditor.vue";
 
@@ -30,6 +31,7 @@ const isDeleteConfirmOpen = ref(false);
 const { t } = useI18n();
 const projectStore = useProjectStore();
 const appearanceStore = useAppearanceStore();
+const projectIndexStore = useProjectIndexStore();
 
 /** The main process rejects folders that repeat or nest inside each other. */
 function isFolderOverlapError(error: unknown): boolean {
@@ -41,11 +43,13 @@ function isFolderOverlapError(error: unknown): boolean {
 
 async function save(input: ProjectMutationInput): Promise<void> {
   try {
+    const isNew = !props.project;
     const project = props.project
       ? await projectStore.updateProject({ id: props.project.id, ...input })
       : await projectStore.createProject(input);
     emit("saved", project);
     open.value = false;
+    if (isNew) projectIndexStore.offer(project);
   } catch (error) {
     handleError(error, {
       id: props.project ? "project.update" : "project.create",

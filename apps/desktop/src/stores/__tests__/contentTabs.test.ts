@@ -26,6 +26,31 @@ describe("content tabs store", () => {
     expect(store.tabs[0]).toMatchObject({ label: "Report" });
   });
 
+  it("counts a draft as untouched until something is typed or staged", () => {
+    const store = useContentTabsStore();
+    const draft = store.createSessionTab({ reuseDraft: false });
+    expect(store.isDraftUntouched(draft.id)).toBe(true);
+
+    store.noteComposerText(draft.id, true);
+    expect(store.isDraftUntouched(draft.id)).toBe(false);
+    store.noteComposerText(draft.id, false);
+    store.addAttachments(draft.id, [
+      {
+        name: "notes.md",
+        path: "/notes.md",
+        extension: "md",
+        size: 12,
+        modifiedAt: "",
+      },
+    ]);
+    expect(store.isDraftUntouched(draft.id)).toBe(false);
+    store.setAttachments(draft.id, []);
+    store.setDraftMutators(draft.id, [
+      { kind: "activate-authoring", target: "skill" },
+    ]);
+    expect(store.isDraftUntouched(draft.id)).toBe(false);
+  });
+
   it("keeps a draft's approval mode per tab until it becomes a session", () => {
     const store = useContentTabsStore();
     const draft = store.createSessionTab({ reuseDraft: false });

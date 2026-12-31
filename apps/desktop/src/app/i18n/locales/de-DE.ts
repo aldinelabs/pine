@@ -1691,6 +1691,17 @@ export default {
     createDescription: "Wählen Sie Ordner, auf die die KI zugreifen darf",
     createTitle: "Neues Projekt",
     editTitle: "Projekt bearbeiten",
+    index: {
+      title: "„{name}“ indexieren?",
+      description:
+        "Pine erkundet in einer neuen Sitzung die Projektordner und lernt ihren Inhalt kennen, damit spätere Sitzungen das Projekt besser verstehen. Der Prompt steht im Eingabefeld, damit Sie ihn ergänzen und senden können.",
+      confirm: "Projekt indexieren",
+      later: "Jetzt nicht",
+      prompt:
+        "Indexiere dieses Projekt, damit spätere Sitzungen es von Anfang an verstehen.\n\n- Sieh dir die Projektordner und ihre wichtigsten Dateien an und finde heraus, wozu das Projekt dient, wie es aufgebaut ist, welchen Konventionen es folgt und wie häufige Aufgaben erledigt werden.\n- Wenn das Gedächtnis verfügbar ist, speichere das Gelernte in wenigen Projektnotizen, damit man es nicht erneut herausfinden muss. Schlüssel, Passwörter und andere Geheimnisse gehören nicht in die Notizen.\n- Lies nur und mache Notizen: Die Dateien des Projekts bleiben unverändert.\n- Fasse zum Schluss kurz zusammen, was du gelernt hast und was noch unklar ist.",
+      extraLine:
+        "Zusätzliche Anweisungen: [[optional, wird unverändert ignoriert]]",
+    },
     openAction: "Öffnen",
     emptyTitle: "Noch keine Projekte",
     emptyDescription:

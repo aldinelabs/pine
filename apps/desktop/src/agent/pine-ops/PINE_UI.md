@@ -2304,6 +2304,18 @@ the user opens themselves do not pulse.
   a new name or folders restarts the project's sessions; a save that changes
   only the icon or accent color applies at once and leaves open sessions and
   their tabs as they are.
+- Index a new project: right after the user creates a project (from a new
+  session's project menu, Settings › Project management, or the first-run
+  setup, once that has closed), a dialog asks "Index “name”?", with "Not now"
+  and "Index project". Index project opens a new session in that project (an
+  untouched empty new session on screen is used instead) with a preset prompt
+  in the composer, not yet sent: it asks Pine to read through the project
+  folders, keep what it learns as project notes in memory when memory is
+  on, leave the files unchanged and report back. The prompt ends with "Extra
+  instructions:" and a selected blank, so typing replaces the blank; sent
+  without typing anything, that line is left out. The prompt can be edited
+  like any message. The dialog is shown in every approval mode. Projects
+  created from the quick composer window get no dialog.
 - Automations manager ("How automations work" beside the title opens the
   "Automations" guide), with tabs: Activity (runs with status such as Running,
   Found something, Nothing new, Failed; Refresh, Mark all as read, Show runs

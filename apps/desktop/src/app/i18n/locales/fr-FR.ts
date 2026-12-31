@@ -1681,6 +1681,17 @@ export default {
     createDescription: "Choisissez les dossiers auxquels l'IA peut accéder",
     createTitle: "Nouveau projet",
     editTitle: "Modifier le projet",
+    index: {
+      title: "Indexer « {name} » ?",
+      description:
+        "Pine explorera les dossiers du projet dans une nouvelle session pour découvrir leur contenu, afin que les sessions suivantes comprennent mieux le projet. La demande est placée dans la zone de saisie : complétez-la puis envoyez-la.",
+      confirm: "Indexer le projet",
+      later: "Pas maintenant",
+      prompt:
+        "Indexe ce projet pour que les prochaines sessions le comprennent dès le départ.\n\n- Parcours les dossiers du projet et leurs fichiers clés pour savoir à quoi il sert, comment il est organisé, quelles conventions il suit et comment s'y font les tâches courantes.\n- Si la mémoire est disponible, enregistre ce que tu apprends dans quelques notes de projet, pour éviter d'avoir à le redécouvrir. N'y mets ni clés, ni mots de passe, ni autres secrets.\n- Il s'agit seulement de lire et de prendre des notes : laisse les fichiers du projet tels quels.\n- Termine par un bref résumé de ce que tu as appris et de ce qui reste incertain.",
+      extraLine:
+        "Consignes supplémentaires : [[facultatif, ignoré si laissé tel quel]]",
+    },
     openAction: "Ouvrir",
     emptyTitle: "Aucun projet pour le moment",
     emptyDescription:

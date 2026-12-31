@@ -218,6 +218,8 @@ export const useContentTabsStore = defineStore("content-tabs", () => {
   const composerAttachments = ref<Record<string, PineAttachment[]>>({});
   /** Quotes and preview comments staged in each session tab's composer. */
   const composerQuotes = ref<Record<string, PineQuote[]>>({});
+  /** Session tabs whose composer holds typed text; the text stays with them. */
+  const typedTabIds = new Set<string>();
   /**
    * The one tab a casual open (sidebar, search, file tree) may replace, as
    * in VS Code's preview tab. It stops being one as soon as the user does
@@ -234,6 +236,9 @@ export const useContentTabsStore = defineStore("content-tabs", () => {
       }
       for (const id of Object.keys(composerQuotes.value)) {
         if (!ids.includes(id)) delete composerQuotes.value[id];
+      }
+      for (const id of typedTabIds) {
+        if (!ids.includes(id)) typedTabIds.delete(id);
       }
     },
     { flush: "sync" },
@@ -607,6 +612,21 @@ export const useContentTabsStore = defineStore("content-tabs", () => {
     return target?.kind === "session" && target.state !== "bound"
       ? (target.mutators ?? [])
       : [];
+  }
+
+  function noteComposerText(tabId: string, hasText: boolean): void {
+    if (hasText) typedTabIds.add(tabId);
+    else typedTabIds.delete(tabId);
+  }
+
+  /** Nothing typed, staged or set up yet: the draft can be used for else. */
+  function isDraftUntouched(tabId: string): boolean {
+    return (
+      !typedTabIds.has(tabId) &&
+      attachmentsFor(tabId).length === 0 &&
+      quotesFor(tabId).length === 0 &&
+      mutatorsFor(tabId).length === 0
+    );
   }
 
   /** Change where a draft will be sent. Bound sessions keep their project. */
@@ -1113,12 +1133,14 @@ export const useContentTabsStore = defineStore("content-tabs", () => {
     failPrompt,
     fallbackActiveTabId,
     hasSessionTab,
+    isDraftUntouched,
     isPreviewTab,
     keepTab,
     lastDraftProjectId,
     moveSessionToProject,
     moveTab,
     mutatorsFor,
+    noteComposerText,
     openAssistant,
     openFile,
     openSession,

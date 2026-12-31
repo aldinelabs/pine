@@ -29,6 +29,7 @@ import ConnectModelDialog from "@/components/onboarding/ConnectModelDialog.vue";
 import OnboardingPage from "@/components/onboarding/OnboardingPage.vue";
 import ProjectBackgroundTaskInspector from "@/components/project/ProjectBackgroundTaskInspector.vue";
 import ProjectContentTabs from "@/components/project/ProjectContentTabs.vue";
+import ProjectIndexDialog from "@/components/project/ProjectIndexDialog.vue";
 import ProjectSidebar from "@/components/project/ProjectSidebar.vue";
 import PineUpdateDialog from "@/components/updates/PineUpdateDialog.vue";
 import SyncDetailsDialog from "@/components/sync/SyncDetailsDialog.vue";
@@ -758,6 +759,7 @@ onKeyStroke(Object.keys(sidebarShortcuts), (event) => {
       <OctavoNoticeDialog />
       <SyncDetailsDialog />
       <WorkspaceSyncDialog />
+      <ProjectIndexDialog @start="preferencesDialog?.dismiss()" />
     </template>
     <UsageDialog
       v-model:open="isUsageOpen"

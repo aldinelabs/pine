@@ -1679,6 +1679,17 @@ export default {
     createDescription: "Elige las carpetas a las que puede acceder la IA",
     createTitle: "Nuevo proyecto",
     editTitle: "Editar proyecto",
+    index: {
+      title: "¿Indexar «{name}»?",
+      description:
+        "Pine explorará las carpetas del proyecto en una sesión nueva para conocer su contenido, de modo que las siguientes sesiones entiendan mejor el proyecto. El mensaje aparece en el cuadro de texto para que lo completes y lo envíes.",
+      confirm: "Indexar proyecto",
+      later: "Ahora no",
+      prompt:
+        "Indexa este proyecto para que las próximas sesiones lo entiendan desde el principio.\n\n- Recorre las carpetas del proyecto y sus archivos clave para saber para qué sirve, cómo está organizado, qué convenciones sigue y cómo se hacen las tareas habituales.\n- Si la memoria está disponible, guarda lo aprendido en unas pocas notas del proyecto, para no tener que averiguarlo de nuevo. No anotes claves, contraseñas ni otros secretos.\n- Esta vez solo se trata de leer y anotar: deja los archivos del proyecto como están.\n- Termina con un breve resumen de lo que has aprendido y de lo que sigue sin estar claro.",
+      extraLine:
+        "Instrucciones adicionales: [[opcional, se omite si no se cambia]]",
+    },
     openAction: "Abrir",
     emptyTitle: "Aún no hay proyectos",
     emptyDescription:

@@ -1639,6 +1639,16 @@ export default {
     createDescription: "Choose folders that AI can access",
     createTitle: "New Project",
     editTitle: "Edit Project",
+    index: {
+      title: "Index “{name}”?",
+      description:
+        "Pine explores the project's folders in a new session and learns what is in them, so later sessions understand the project better. The prompt is put in the input box for you to add to and send.",
+      confirm: "Index project",
+      later: "Not now",
+      prompt:
+        "Index this project so that later sessions understand it from the start.\n\n- Look through the project folders and their key files to learn what the project is for, how it is organized, which conventions it follows and how common tasks are done.\n- When memory is available, save what you learn as a few project notes, so it does not have to be worked out again. Leave keys, passwords and other secrets out of the notes.\n- This is a reading and note-taking pass: leave the project's files as they are.\n- Finish with a short summary of what you learned and what is still unclear.",
+      extraLine: "Extra instructions: [[optional, ignored if left as is]]",
+    },
     openAction: "Open",
     emptyTitle: "No projects yet",
     emptyDescription:

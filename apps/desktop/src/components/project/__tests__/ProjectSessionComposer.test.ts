@@ -2644,4 +2644,34 @@ describe("ProjectSessionComposer", () => {
     useAppearanceStore().setReplySuggestionStyle(true);
     wrapper.unmount();
   });
+
+  it("selects the blank of the index prompt and drops it if left unfilled", async () => {
+    const wrapper = mountComposer();
+    const extraLine = "额外指令：[[选填，不填则忽略]]";
+    await wrapper.setProps({ modelValue: `请建立索引。\n\n${extraLine}` });
+    wrapper.vm.focusFirstBlank();
+    const textarea = wrapper.get("textarea").element;
+
+    expect(document.activeElement).toBe(textarea);
+    expect(
+      textarea.value.slice(textarea.selectionStart, textarea.selectionEnd),
+    ).toBe("[[选填，不填则忽略]]");
+    await flushPromises();
+    await wrapper.get("textarea").trigger("keydown", { key: "Enter" });
+
+    expect(wrapper.emitted("submit")).toEqual([["请建立索引。"]]);
+  });
+
+  it("sends the extra instructions filled into the index prompt", async () => {
+    const wrapper = mountComposer();
+    await flushPromises();
+    await wrapper
+      .get("textarea")
+      .setValue("请建立索引。\n\n额外指令：重点看文档");
+    await wrapper.get("textarea").trigger("keydown", { key: "Enter" });
+
+    expect(wrapper.emitted("submit")).toEqual([
+      ["请建立索引。\n\n额外指令：重点看文档"],
+    ]);
+  });
 });

@@ -79,6 +79,7 @@ import { releaseCanvases } from "@/lib/releaseCanvases";
 import { renderWindowCut } from "./renderWindow";
 import { isOrchestratorTab, useContentTabsStore } from "@/stores/contentTabs";
 import { useProjectStore } from "@/stores/project";
+import { useProjectIndexStore } from "@/stores/projectIndex";
 import { useAppearanceStore } from "@/stores/appearance";
 import { useDeviceOpeningStore } from "@/stores/deviceOpening";
 import { useSessionMovesStore } from "@/stores/sessionMoves";
@@ -855,6 +856,29 @@ function messageRenderSignature(message: PineTranscriptMessage): string {
 }
 
 onMounted(() => sessionStore.connectAgentEvents());
+
+// An empty new session can be taken for something else, such as indexing.
+watch(
+  () => draft.value.trim() !== "",
+  (hasText) => contentTabsStore.noteComposerText(props.tabId, hasText),
+  { immediate: true },
+);
+
+// The preset message that indexes a new project, waiting to be sent: what
+// the user may add is selected.
+const projectIndex = useProjectIndexStore();
+watch(
+  () => isActive.value && projectIndex.pendingPrompt?.tabId === props.tabId,
+  async (ready) => {
+    if (!ready) return;
+    const prompt = projectIndex.take(props.tabId);
+    if (!prompt) return;
+    draft.value = prompt;
+    await nextTick();
+    composer.value?.focusFirstBlank();
+  },
+  { immediate: true, flush: "post" },
+);
 
 // Anything the user does in a tab makes it theirs: it stops being a preview
 // that the next casual open would replace.

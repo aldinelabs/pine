@@ -6,6 +6,7 @@ import { useAppearanceStore } from "@/stores/appearance";
 import { useSessionStore } from "@/stores/session";
 import { useContentTabsStore } from "@/stores/contentTabs";
 import { useProjectStore } from "@/stores/project";
+import { useProjectIndexStore } from "@/stores/projectIndex";
 import { useCommandMessageStore } from "@/stores/commandMessage";
 import { useQuickComposerHandoffStore } from "@/stores/quickComposerHandoff";
 import { createPinia, setActivePinia } from "pinia";
@@ -1660,6 +1661,33 @@ describe("ProjectSessionView floating composer handoff", () => {
 
     expect(present).not.toHaveBeenCalled();
     expect(watchReply).toHaveBeenCalledWith("answered-1");
+    wrapper.unmount();
+  });
+
+  it("fills in the index prompt waiting for its tab and selects the blank", async () => {
+    const focusFirstBlank = vi.fn();
+    const { wrapper } = mountView({
+      ProjectSessionComposer: {
+        name: "ProjectSessionComposer",
+        props: ["modelValue"],
+        methods: { focusFirstBlank },
+        template: "<div />",
+      },
+    });
+    const composer = wrapper.findComponent({ name: "ProjectSessionComposer" });
+    const projectIndex = useProjectIndexStore();
+
+    projectIndex.deliver("session-2", "Another tab's");
+    await flushPromises();
+    expect(composer.props("modelValue")).toBe("");
+
+    projectIndex.deliver("session-1", "Index it. [[more]]");
+    await flushPromises();
+
+    expect(composer.props("modelValue")).toBe("Index it. [[more]]");
+    expect(focusFirstBlank).toHaveBeenCalledOnce();
+    expect(projectIndex.pendingPrompt).toBeNull();
+    expect(useContentTabsStore().isDraftUntouched("session-1")).toBe(false);
     wrapper.unmount();
   });
 });
