@@ -233,9 +233,11 @@ Session list, one collapsible group per project, below Pinned:
   the window reloads or closes, Pine restarts, or the user picks Sort by most
   recent. A project created meanwhile appears first. Only this list is
   affected, not the project menus elsewhere.
-- Project group header: right-click for Edit (opens Edit Project), Sort by
-  most recent (only after projects were rearranged) and Delete
-  Project. Its action button creates a session folder in that project.
+- Project group header: right-click for Edit (opens Edit Project), Index
+  project (opens a new session with the indexing prompt, described under
+  "Index a new project"), Sort by most recent (only after projects were
+  rearranged) and Delete Project. Its action button creates a session folder
+  in that project.
 - Session folder: right-click for Rename folder and Delete folder (its
   conversations move back to the project). Empty folders show "No conversations
   in this folder".
@@ -2317,7 +2319,10 @@ the user opens themselves do not pulse.
   instructions:" and a selected blank, so typing replaces the blank; sent
   without typing anything, that line is left out. The prompt can be edited
   like any message. The dialog is shown in every approval mode. Projects
-  created from the quick composer window get no dialog.
+  created from the quick composer window get no dialog. A project can be
+  indexed at any time with Index project in its right-click menu in the
+  sidebar, which does the same as accepting the dialog, without asking first;
+  No Project has no such entry.
 - Automations manager ("How automations work" beside the title opens the
   "Automations" guide), with tabs: Activity (runs with status such as Running,
   Found something, Nothing new, Failed; Refresh, Mark all as read, Show runs

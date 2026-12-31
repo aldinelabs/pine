@@ -13,18 +13,13 @@ import {
   AlertDialogMedia,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useContentTabNavigation } from "@/composables/useContentTabNavigation";
-import { useDraftProjectOpener } from "@/composables/useDraftProjectOpener";
+import { useIndexProject } from "@/composables/useIndexProject";
 import { useProjectDisplayName } from "@/composables/useProjectDisplayName";
 import type { PineProject } from "@/shared/projects";
-import { isNewSessionDraft, useContentTabsStore } from "@/stores/contentTabs";
 import { useOnboardingStore } from "@/stores/onboarding";
 import { useProjectIndexStore } from "@/stores/projectIndex";
 
-/**
- * Offers to index a project the user just created. Accepting opens a new
- * session in it with the preset message in the composer, not yet sent.
- */
+/** Offers to index a project the user just created. */
 const emit = defineEmits<{
   /** The new session is about to show: whatever covers it should close. */
   start: [];
@@ -32,10 +27,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const store = useProjectIndexStore();
-const contentTabs = useContentTabsStore();
 const onboarding = useOnboardingStore();
-const tabNavigation = useContentTabNavigation();
-const openForDraft = useDraftProjectOpener();
+const indexProject = useIndexProject();
 const displayName = useProjectDisplayName();
 
 /** Waits until the first-run setup, which can create a project, has left. */
@@ -58,36 +51,13 @@ watch(
   { immediate: true },
 );
 
-/**
- * An untouched new session on screen becomes the indexing one; a draft the
- * user has started on keeps its place, and a new tab opens beside it.
- */
-function draftFor(projectId: string): string {
-  const active = tabNavigation.activeTab.value;
-  if (isNewSessionDraft(active) && contentTabs.isDraftUntouched(active.id)) {
-    contentTabs.setDraftProject(active.id, projectId);
-    return active.id;
-  }
-  return contentTabs.createSessionTab({ projectId, reuseDraft: false }).id;
-}
-
-async function openIndexSession(project: PineProject): Promise<void> {
-  if (!(await openForDraft(project.id))) return;
-  const tabId = draftFor(project.id);
-  tabNavigation.activate(tabId);
-  store.deliver(
-    tabId,
-    `${t("projects.index.prompt")}\n\n${t("projects.index.extraLine")}`,
-  );
-}
-
 /** The action has closed the dialog by now, so the offer is already gone. */
 function start(): void {
   const project = shown.value;
   if (!project) return;
   isStarting = true;
   emit("start");
-  void openIndexSession(project);
+  void indexProject(project.id);
 }
 
 /** The composer takes the focus, not what had it before the dialog. */

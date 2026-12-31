@@ -23,6 +23,7 @@ import {
 import type { ProjectSessionSearchResult } from "@/shared/sessions";
 import { useContentTabsStore } from "@/stores/contentTabs";
 import { useProjectStore } from "@/stores/project";
+import { useProjectIndexStore } from "@/stores/projectIndex";
 import SessionGroupDialog from "@/components/sessions/SessionGroupDialog.vue";
 import { SESSION_DRAG_TYPE } from "@/lib/sessionDrag";
 import AllProjectsSessionList from "../AllProjectsSessionList.vue";
@@ -294,6 +295,40 @@ describe("AllProjectsSessionList", () => {
     expect(sync.isProjectOpen).toBe(true);
     expect(sync.openedProjectId).toBe(pine.id);
     wrapper.unmount();
+  });
+
+  it("indexes a project from its context menu", async () => {
+    const { wrapper, openProject } = await mountList();
+    const toggle = wrapper.get<HTMLElement>(
+      `[data-project-toggle="${pine.id}"]`,
+    );
+    // Only an attached row can hold the focus.
+    const root = wrapper.element as HTMLElement;
+    document.body.append(root);
+    toggle.element.focus();
+    await toggle.trigger("contextmenu");
+    await flushPromises();
+
+    document
+      .querySelector<HTMLElement>('[data-project-action="index"]')!
+      .click();
+    await flushPromises();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    const tabs = useContentTabsStore().tabs;
+    expect(openProject).toHaveBeenCalledWith({ id: pine.id });
+    // The untouched new session is taken for it, without asking again.
+    expect(tabs).toHaveLength(1);
+    expect(tabs[0]).toMatchObject({ projectId: pine.id });
+    expect(useProjectIndexStore().offeredProject).toBeNull();
+    expect(useProjectIndexStore().pendingPrompt).toMatchObject({
+      tabId: tabs[0].id,
+      text: expect.stringContaining("项目记忆"),
+    });
+    // The focus is left for the composer.
+    expect(document.activeElement).not.toBe(toggle.element);
+    wrapper.unmount();
+    root.remove();
   });
 
   it("edits or deletes a project from its context menu, except the workspace", async () => {

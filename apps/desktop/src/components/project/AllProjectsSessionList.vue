@@ -11,6 +11,7 @@ import {
   FolderKanban,
   FolderOpen,
   FolderPlus,
+  FolderSearch,
   Library,
   Pencil,
   Pin,
@@ -63,6 +64,7 @@ import {
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import AssistantSidebarEntry from "@/components/assistant/AssistantSidebarEntry.vue";
 import CloudProjectRows from "@/components/project/CloudProjectRows.vue";
@@ -84,6 +86,7 @@ import SessionRenameDialog from "@/components/sessions/SessionRenameDialog.vue";
 import ModifierShortcut from "@/components/window/ModifierShortcut.vue";
 import { useContentTabNavigation } from "@/composables/useContentTabNavigation";
 import { useDraftProjectOpener } from "@/composables/useDraftProjectOpener";
+import { useIndexProject } from "@/composables/useIndexProject";
 import { useProjectDisplayName } from "@/composables/useProjectDisplayName";
 import { useProjectReorder } from "@/composables/useProjectReorder";
 import { useSessionExport } from "@/composables/useSessionExport";
@@ -148,6 +151,8 @@ const projectStore = useProjectStore();
 const sessionStore = useSessionStore();
 const { allRecentSessions, isLoadingAllRecent } = storeToRefs(sessionStore);
 const openProject = useDraftProjectOpener();
+const indexProject = useIndexProject();
+const { setOpenMobile } = useSidebar();
 const displayName = useProjectDisplayName();
 const { exportSession } = useSessionExport();
 
@@ -667,6 +672,20 @@ function requestCreateGroup(projectId: string): void {
   isGroupDialogOpen.value = true;
 }
 
+/** The composer takes the focus, not the project row the menu opened on. */
+let isStartingIndex = false;
+function startIndex(project: PineProject): void {
+  isStartingIndex = true;
+  // On a phone the sidebar covers the new session, which may reuse its tab.
+  setOpenMobile(false);
+  void indexProject(project.id);
+}
+function onProjectMenuClosed(event: Event): void {
+  if (!isStartingIndex) return;
+  isStartingIndex = false;
+  event.preventDefault();
+}
+
 function requestProjectEdit(project: PineProject): void {
   projectPendingEdit.value = project;
   isProjectDialogOpen.value = true;
@@ -1148,7 +1167,7 @@ function drop(event: DragEvent, projectId: string, groupId: string | null) {
                         </SidebarMenuButton>
                       </CollapsibleTrigger>
                     </ContextMenuTrigger>
-                    <ContextMenuContent>
+                    <ContextMenuContent @close-auto-focus="onProjectMenuClosed">
                       <ContextMenuGroup>
                         <ContextMenuItem
                           data-project-action="edit"
@@ -1156,6 +1175,13 @@ function drop(event: DragEvent, projectId: string, groupId: string | null) {
                         >
                           <Pencil aria-hidden="true" />
                           {{ t("common.edit") }}
+                        </ContextMenuItem>
+                        <ContextMenuItem
+                          data-project-action="index"
+                          @select="startIndex(group.project)"
+                        >
+                          <FolderSearch aria-hidden="true" />
+                          {{ t("projects.index.confirm") }}
                         </ContextMenuItem>
                         <ContextMenuItem
                           v-if="syncStore.hasProjects"
