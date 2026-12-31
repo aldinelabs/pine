@@ -1904,6 +1904,8 @@ export default {
     moveToGroupAction: "폴더로 이동",
     removeFromGroupAction: "폴더에서 제거",
     renameAction: "대화 이름 변경",
+    forkAction: "대화 복제",
+    forkName: "{name} (사본)",
     exportAction: "대화 내보내기",
     exportSuccess: "대화를 내보냈습니다",
     exportFailedTitle: "대화를 내보낼 수 없습니다",
@@ -4457,6 +4459,10 @@ export default {
     sessionRename: {
       title: "대화 이름을 변경할 수 없습니다",
       description: "잠시 후 다시 시도하세요",
+    },
+    sessionFork: {
+      title: "대화를 복제할 수 없습니다",
+      description: "사본이 만들어지지 않았습니다. 다시 시도하세요.",
     },
     sessionPin: {
       title: "고정 상태를 변경할 수 없습니다",

@@ -270,10 +270,22 @@ Session list, one collapsible group per project, below Pinned:
   more row under them that reveals five more; collapsing and expanding the
   parent goes back to five. Right-click for Pin conversation / Unpin
   conversation (sub-sessions have neither, as they follow their parent), Rename
-  conversation, Export conversation (Markdown), Move to folder / Remove from
-  folder (not while pinned), and Delete conversation (permanent). Deleting a session also deletes its
-  sub-sessions, and the confirmation says how many ("Sub-sessions deleted with
-  it: {count}.").
+  conversation, Fork conversation, Export conversation (Markdown), Move to
+  folder / Remove from folder (not while pinned), and Delete conversation
+  (permanent). Deleting a session also deletes its sub-sessions, and the
+  confirmation says how many ("Sub-sessions deleted with it: {count}."). A
+  session that continues on another device has no Rename or Fork here.
+- Fork conversation (also in the tab's More actions menu) makes a copy of the
+  session as it stands and opens it in a tab to the right of the original's.
+  The copy is titled "{name} (copy)" and is listed where the original is: in
+  the same project and folder, pinned if the original is, and under the same
+  parent for a sub-session. It has the whole conversation, its artifacts'
+  earlier versions, its Live Context transcript and its permission mode, and
+  the agent is told it works in a copy. Side chats, sub-sessions, background
+  tasks and folder access granted with a request stay with the original; a
+  tool call still running when the copy is made is left out of it. The two
+  then go on separately, though they share the project's files. The
+  Orchestrator's conversation cannot be forked.
 - Show more: reveals five more older sessions of the project; collapsing and
   expanding the project goes back to five.
 
@@ -338,8 +350,9 @@ Tab bar ("Open content"):
   project defaults to the most recent session activity, falling back to the
   last project chosen for a draft when history is not available.
 - More actions: for a file tab, Open, Reveal, Copy path, New folder, Rename,
-  Refresh and Move to trash; for a session tab, Rename, Export and Delete;
-  for the Orchestrator's tab, Export and Clear conversation.
+  Refresh and Move to trash; for a session tab, Pin / Unpin (not for a
+  sub-session), Rename, Fork, Export and Delete; for the Orchestrator's tab,
+  Export and Clear conversation.
 - A running session's tab title shimmers; a tab for an automation run keeps a
   workflow icon until the user replies to it. A sub-session's tab (one another
   session started) shows two speech bubbles instead of the single bubble of

@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { snapshotFile, submissionEntryKey } from "../../agent/artifactStore";
 import type { SessionArtifact } from "../../shared/artifacts";
 import {
+  copySessionVersions,
   diffVersion,
   materializeVersion,
   pruneStore,
@@ -256,5 +257,19 @@ describe("artifact versions", () => {
         path.join(path.dirname(store), "report.md"),
       ),
     ]);
+  });
+
+  it("lists the versions under a copy of the session, which keeps them", async () => {
+    const { store, submit, input } = await setup();
+    await submit("call-1", "one\n");
+
+    await copySessionVersions(store, "session-1", "session-2");
+    await removeSessionVersions(store, "session-1");
+
+    const history = await readVersionHistory({
+      ...input(),
+      sessionId: "session-2",
+    });
+    expect(history.versions.map(({ state }) => state)).toEqual(["available"]);
   });
 });

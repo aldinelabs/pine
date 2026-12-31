@@ -9,6 +9,11 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+### Added
+
+- **Fork a conversation**: “Fork conversation”, in the ⋯ menu at the top right and in a conversation's right-click menu in the sidebar, makes a copy of the conversation as it stands, in the same place. Try another direction in the copy while the original stays as it is. The agent is told it works in a copy; side chats, sub-sessions and background tasks stay with the original.
+- **Pin from the ⋯ menu**: the ⋯ menu at the top right of a conversation now pins and unpins it, as the sidebar's right-click menu does.
+
 ## [0.51.4] - 2026-12-31
 
 ### Added

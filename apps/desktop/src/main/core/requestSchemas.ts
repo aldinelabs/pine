@@ -225,6 +225,7 @@ export const BackgroundTaskRequestSchema = SessionIdRequestSchema.extend({
 export const RenameSessionRequestSchema = ProjectSessionRequestSchema.extend({
   name: z.string().trim().min(1).max(200),
 });
+export const ForkSessionRequestSchema = RenameSessionRequestSchema;
 export const ReplyTitleSuggestionRequestSchema =
   ProjectSessionRequestSchema.extend({
     reply: z.enum(["dismiss", "never"]),

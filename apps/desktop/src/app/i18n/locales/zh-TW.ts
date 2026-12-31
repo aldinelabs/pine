@@ -1781,6 +1781,8 @@ export default {
     moveToGroupAction: "移動到資料夾",
     removeFromGroupAction: "移出資料夾",
     renameAction: "重新命名",
+    forkAction: "建立副本",
+    forkName: "{name}（副本）",
     exportAction: "匯出",
     exportSuccess: "對話已匯出",
     exportFailedTitle: "無法匯出對話",
@@ -4257,6 +4259,10 @@ export default {
     sessionRename: {
       title: "無法重新命名對話",
       description: "請稍後重試",
+    },
+    sessionFork: {
+      title: "無法建立副本",
+      description: "副本沒有建立，請再試一次。",
     },
     sessionPin: {
       title: "無法變更置頂",

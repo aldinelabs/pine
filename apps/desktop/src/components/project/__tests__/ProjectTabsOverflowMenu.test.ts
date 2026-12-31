@@ -3,6 +3,7 @@ import { createTestingPinia } from "@pinia/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
 import { TEMPORARY_WORKSPACE_PROJECT_ID } from "@/shared/projects";
+import { useProjectStore } from "@/stores/project";
 import { useSessionStore } from "@/stores/session";
 import ProjectTabsOverflowMenu from "../ProjectTabsOverflowMenu.vue";
 
@@ -17,6 +18,14 @@ vi.mock("@/composables/useContentTabNavigation", () => ({
     removeSession: vi.fn(),
   }),
 }));
+const forkSession = vi.hoisted(() => vi.fn());
+vi.mock("@/composables/useSessionFork", () => ({
+  useSessionFork: () => ({ forkSession }),
+}));
+const setSessionPinned = vi.hoisted(() => vi.fn());
+vi.mock("@/composables/useSessionPin", () => ({
+  useSessionPin: () => ({ setSessionPinned }),
+}));
 vi.mock("@/composables/useSessionExport", () => ({
   useSessionExport: () => ({ exportSession: vi.fn() }),
 }));
@@ -24,7 +33,11 @@ vi.mock("@/composables/useProjectFileChanges", () => ({
   useProjectFileChanges: () => ({ emitProjectFilesChanged: vi.fn() }),
 }));
 
-function mountMenu(projectId: string, orchestrator = false) {
+function mountMenu(
+  projectId: string,
+  orchestrator = false,
+  project: object = {},
+) {
   activeTab.value = {
     id: "t",
     kind: "session",
@@ -35,6 +48,10 @@ function mountMenu(projectId: string, orchestrator = false) {
   };
   const pinia = createTestingPinia({ createSpy: vi.fn });
   const sessions = useSessionStore(pinia);
+  vi.mocked(useProjectStore(pinia).projectById).mockReturnValue(
+    project as never,
+  );
+  sessions.allRecentSessions = [{ id: "parent" }] as never;
   vi.mocked(sessions.recentSessionsFor).mockReturnValue([
     {
       id: "s1",
@@ -63,11 +80,51 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
+async function choose(label: string) {
+  const item = [...document.querySelectorAll('[role="menuitem"]')].find(
+    (entry) => entry.textContent?.trim() === label,
+  );
+  await new DOMWrapper(item).trigger("click");
+  await flushPromises();
+}
+
 describe("ProjectTabsOverflowMenu", () => {
-  it("offers Delete for a session tab", async () => {
+  it("offers Pin and Fork beside the other session actions", async () => {
     const wrapper = mountMenu("p1");
     expect(await openMenu(wrapper)).toEqual([
+      "Pin conversation",
       "Rename conversation",
+      "Fork conversation",
+      "Export conversation",
+      "Delete conversation",
+    ]);
+    await choose("Pin conversation");
+    expect(setSessionPinned).toHaveBeenCalledWith("p1", "s1", true);
+    await openMenu(wrapper);
+    await choose("Fork conversation");
+    expect(forkSession).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "s1" }),
+    );
+    wrapper.unmount();
+  });
+
+  it("unpins a pinned session", async () => {
+    const wrapper = mountMenu("p1", false, {
+      pinnedSessions: { s1: "2026-12-30T00:00:00.000Z" },
+    });
+    await openMenu(wrapper);
+    await choose("Unpin conversation");
+    expect(setSessionPinned).toHaveBeenCalledWith("p1", "s1", false);
+    wrapper.unmount();
+  });
+
+  it("offers no Pin for a sub-session, which follows its parent", async () => {
+    const wrapper = mountMenu("p1", false, {
+      sessionParents: { s1: "parent" },
+    });
+    expect(await openMenu(wrapper)).toEqual([
+      "Rename conversation",
+      "Fork conversation",
       "Export conversation",
       "Delete conversation",
     ]);

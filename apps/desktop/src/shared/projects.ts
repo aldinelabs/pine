@@ -115,6 +115,8 @@ import type {
   LoadSessionMessagesResult,
   RenameSessionRequest,
   RenameSessionResult,
+  ForkSessionRequest,
+  ForkSessionResult,
   ReplyTitleSuggestionRequest,
   ReplyTitleSuggestionResult,
   DeleteSessionTurnRequest,
@@ -762,6 +764,8 @@ export interface PineDesktopApi
   renameSession: (
     request: RenameSessionRequest,
   ) => Promise<RenameSessionResult>;
+  /** Copies a conversation as it stands into a new one beside it. */
+  forkSession: (request: ForkSessionRequest) => Promise<ForkSessionResult>;
   /** Turns the agent's title suggestion down, once or for good. */
   replyTitleSuggestion: (
     request: ReplyTitleSuggestionRequest,

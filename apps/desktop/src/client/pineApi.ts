@@ -347,6 +347,7 @@ import {
   EXPORT_SESSION_CHANNEL,
   LOAD_SESSION_MESSAGES_CHANNEL,
   RENAME_SESSION_CHANNEL,
+  FORK_SESSION_CHANNEL,
   REPLY_TITLE_SUGGESTION_CHANNEL,
   DELETE_SESSION_TURN_CHANNEL,
   SET_REPLY_SUGGESTION_CHANNEL,
@@ -365,6 +366,8 @@ import {
   type LoadSessionMessagesResult,
   type RenameSessionRequest,
   type RenameSessionResult,
+  type ForkSessionRequest,
+  type ForkSessionResult,
   type ReplyTitleSuggestionRequest,
   type ReplyTitleSuggestionResult,
   type DeleteSessionTurnRequest,
@@ -1188,6 +1191,8 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
       request: RenameSessionRequest,
     ): Promise<RenameSessionResult> =>
       transport.invoke(RENAME_SESSION_CHANNEL, request),
+    forkSession: (request: ForkSessionRequest): Promise<ForkSessionResult> =>
+      transport.invoke(FORK_SESSION_CHANNEL, request),
     replyTitleSuggestion: (
       request: ReplyTitleSuggestionRequest,
     ): Promise<ReplyTitleSuggestionResult> =>

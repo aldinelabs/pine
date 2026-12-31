@@ -222,6 +222,7 @@ export const useProjectStore = defineStore("project", () => {
     openProjectIds,
     projectById,
     projects,
+    replaceProject,
     setCurrentProject,
     setSessionPinned,
     updateProject,

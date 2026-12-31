@@ -1,4 +1,4 @@
-import { appendFile, mkdir, readFile, rm } from "node:fs/promises";
+import { appendFile, copyFile, mkdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
 import { createInterface } from "node:readline";
 import type { Readable, Writable } from "node:stream";
@@ -139,6 +139,25 @@ export async function deleteLiveTranscript(
   await rm(liveTranscriptPath(projectRoot, sessionId), { force: true });
   await rm(liveSpeakersPath(projectRoot, sessionId), { force: true });
   await rm(liveTranslationsPath(projectRoot, sessionId), { force: true });
+}
+
+/** Gives a copy of a session what was heard in the original. */
+export async function copyLiveTranscript(
+  projectRoot: string,
+  sessionId: string,
+  copyId: string,
+): Promise<void> {
+  for (const pathOf of [
+    liveTranscriptPath,
+    liveSpeakersPath,
+    liveTranslationsPath,
+  ])
+    await copyFile(
+      pathOf(projectRoot, sessionId),
+      pathOf(projectRoot, copyId),
+    ).catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== "ENOENT") throw error;
+    });
 }
 
 /** A short hash of a segment's text (FNV-1a, 32 bits, hex). */

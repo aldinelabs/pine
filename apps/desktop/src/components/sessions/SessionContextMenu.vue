@@ -2,6 +2,7 @@
 import { computed, onUnmounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import {
+  CopyPlus,
   Download,
   FolderOpen,
   FolderPlus,
@@ -30,7 +31,7 @@ const props = withDefaults(
     session: PineSessionSummary;
     /** Whether it is pinned; left out for a sub-session, which follows its parent. */
     pinned?: boolean;
-    /** Its name is given on the device it is on. */
+    /** Its name is given on the device it is on, and it is copied there. */
     canRename?: boolean;
   }>(),
   { pinned: undefined, canRename: true },
@@ -39,6 +40,7 @@ const props = withDefaults(
 const emit = defineEmits<{
   pin: [pinned: boolean];
   rename: [];
+  fork: [];
   export: [];
   move: [groupId: string | null];
   delete: [];
@@ -110,6 +112,10 @@ onUnmounted(clearGroupSubmenuCloseTimer);
         <ContextMenuItem v-if="props.canRename" @select="emit('rename')">
           <Pencil aria-hidden="true" />
           {{ t("sessions.renameAction") }}
+        </ContextMenuItem>
+        <ContextMenuItem v-if="props.canRename" @select="emit('fork')">
+          <CopyPlus aria-hidden="true" />
+          {{ t("sessions.forkAction") }}
         </ContextMenuItem>
         <ContextMenuItem @select="emit('export')">
           <Download aria-hidden="true" />

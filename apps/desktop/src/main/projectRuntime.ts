@@ -104,7 +104,7 @@ import {
   listSideChats,
   sideChatsDirectory,
 } from "./sideChats";
-import { deleteLiveTranscript } from "./liveContext";
+import { copyLiveTranscript, deleteLiveTranscript } from "./liveContext";
 import { writeModelThinkingLevel } from "../agent/pineSettings";
 import type {
   LiveTranslationRequest,
@@ -125,6 +125,7 @@ import type {
 } from "../shared/artifacts";
 import {
   artifactStoreRoot,
+  copySessionVersions,
   diffVersion,
   maintainStore,
   materializeVersion,
@@ -940,6 +941,29 @@ export class ProjectRuntimeRegistry {
       await this.moves.deleted(projectId, sessionId);
     }
     return deleted;
+  }
+
+  /** Copies a conversation as it stands into a new one of its project. */
+  async forkSession(
+    webContentsId: number,
+    projectId: string,
+    sessionId: string,
+    name: string,
+  ): Promise<PineSessionSummary> {
+    const runtime = this.get(webContentsId, projectId);
+    this.moves.assertHere(sessionId);
+    await runtime.openingSessions.get(sessionId);
+    const copy = await runtime.sessions.forkSession(sessionId, name);
+    await copyLiveTranscript(runtime.dataPaths.projectRoot, sessionId, copy.id);
+    // Without them the copy only lacks earlier versions of its files.
+    await copySessionVersions(
+      artifactStoreRoot(runtime.dataPaths),
+      sessionId,
+      copy.id,
+    ).catch((error: unknown) =>
+      console.error("Failed to copy a session's artifact versions.", error),
+    );
+    return copy;
   }
 
   async renameSession(

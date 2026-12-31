@@ -1,6 +1,6 @@
 // @vitest-environment node
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
-import { SessionManager } from "@earendil-works/pi-coding-agent";
+import { convertToLlm, SessionManager } from "@earendil-works/pi-coding-agent";
 import {
   fauxAssistantMessage,
   fauxThinking,
@@ -27,6 +27,10 @@ import {
   type PineTextMessage,
   replySuggestionFromBranch,
 } from "../../shared/sessions";
+import {
+  PINE_SESSION_FORK_MESSAGE,
+  SESSION_FORK_NOTICE,
+} from "../../shared/sessionFork";
 import { deleteTurnFromSession } from "../../agent/runtime/turn-deletion";
 import { ProjectSessionService, SEARCH_INDEX_FILE } from "../sessions";
 import { serializeAttachmentMessage } from "../../shared/attachments";
@@ -1812,6 +1816,132 @@ describe("ProjectSessionService", () => {
 
       await service.search("");
       expect(refreshes).toHaveBeenCalledTimes(3);
+    } finally {
+      await service.dispose();
+    }
+  });
+});
+
+describe("forkSession", () => {
+  async function conversation() {
+    const rootPath = await createTemporaryProjectData();
+    const options = serviceOptions(rootPath);
+    await mkdir(options.cwd, { recursive: true });
+    const manager = SessionManager.create(
+      options.cwd,
+      path.join(options.sessionsRoot, "forked"),
+    );
+    manager.appendCustomEntry(PINE_APPROVAL_MODE_ENTRY, {
+      approvalMode: "autonomous",
+    });
+    manager.appendMessage({
+      role: "user",
+      content: "Draft the report",
+      timestamp: Date.UTC(2026, 0, 1),
+    });
+    manager.appendMessage(
+      fauxAssistantMessage(
+        [fauxThinking("Look first."), fauxToolCall("read", {}, { id: "c1" })],
+        { stopReason: "toolUse" },
+      ),
+    );
+    manager.appendMessage({
+      role: "toolResult",
+      toolCallId: "c1",
+      toolName: "read",
+      content: [{ type: "text", text: "notes" }],
+      isError: false,
+      timestamp: Date.UTC(2026, 0, 1, 0, 1),
+    });
+    manager.appendMessage(fauxAssistantMessage("Here is the draft."));
+    manager.appendCustomEntry("pine.title-suggestion", { name: "Report" });
+    const service = await ProjectSessionService.create(options);
+    return { manager, service };
+  }
+
+  it("copies the conversation and tells the model it is a copy, after it", async () => {
+    const { manager, service } = await conversation();
+    const sourceId = manager.getSessionId();
+    const sourceFile = manager.getSessionFile()!;
+    const original = await readFile(sourceFile, "utf8");
+
+    try {
+      const copy = await service.forkSession(sourceId, "Report (copy)");
+
+      expect(copy.id).not.toBe(sourceId);
+      expect(copy.name).toBe("Report (copy)");
+      expect(copy.approvalMode).toBe("autonomous");
+      expect(copy.titleSuggestion).toBeUndefined();
+      expect(await readFile(sourceFile, "utf8")).toBe(original);
+
+      const { sessionFile } = await service.describeSession(copy.id);
+      expect(path.dirname(sessionFile)).toBe(path.dirname(sourceFile));
+      const before = manager.buildSessionContext().messages;
+      const after =
+        SessionManager.open(sessionFile).buildSessionContext().messages;
+      // What the model was sent is sent again, with the notice behind it.
+      expect(after.slice(0, -1)).toEqual(before);
+      expect(after.at(-1)).toMatchObject({
+        role: "custom",
+        customType: PINE_SESSION_FORK_MESSAGE,
+        display: false,
+        details: { sourceSessionId: sourceId },
+      });
+      expect(convertToLlm(after).at(-1)).toMatchObject({
+        role: "user",
+        content: [{ type: "text", text: SESSION_FORK_NOTICE }],
+      });
+
+      // The transcript reads the same, without the notice.
+      const shown = await service.loadMessages(copy.id);
+      expect(shown.messages).toEqual(
+        (await service.loadMessages(sourceId)).messages,
+      );
+      expect((await service.search("")).map(({ id }) => id).sort()).toEqual(
+        [sourceId, copy.id].sort(),
+      );
+    } finally {
+      await service.dispose();
+    }
+  });
+
+  it("leaves out a tool step the original is still running", async () => {
+    const { manager, service } = await conversation();
+    manager.appendMessage({
+      role: "user",
+      content: "Now publish it",
+      timestamp: Date.UTC(2026, 0, 2),
+    });
+    const settled = manager.buildSessionContext().messages;
+    manager.appendMessage(
+      fauxAssistantMessage(fauxToolCall("bash", {}, { id: "c2" }), {
+        stopReason: "toolUse",
+      }),
+    );
+    // Half of a line the original is still writing.
+    await appendFile(manager.getSessionFile()!, '{"type":"custom","id":');
+
+    try {
+      const copy = await service.forkSession(manager.getSessionId(), "Copy");
+
+      const { sessionFile } = await service.describeSession(copy.id);
+      const messages =
+        SessionManager.open(sessionFile).buildSessionContext().messages;
+      expect(messages.slice(0, -1)).toEqual(settled);
+    } finally {
+      await service.dispose();
+    }
+  });
+
+  it("makes another copy each time", async () => {
+    const { manager, service } = await conversation();
+
+    try {
+      const first = await service.forkSession(manager.getSessionId(), "One");
+      const second = await service.forkSession(manager.getSessionId(), "Two");
+
+      expect(first.id).not.toBe(second.id);
+      expect(await service.search("")).toHaveLength(3);
     } finally {
       await service.dispose();
     }

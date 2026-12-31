@@ -1933,6 +1933,8 @@ export default {
     moveToGroupAction: "フォルダに移動",
     removeFromGroupAction: "フォルダから外す",
     renameAction: "会話名を変更",
+    forkAction: "会話を複製",
+    forkName: "{name}（コピー）",
     exportAction: "会話をエクスポート",
     exportSuccess: "会話をエクスポートしました",
     exportFailedTitle: "会話をエクスポートできませんでした",
@@ -4526,6 +4528,10 @@ export default {
     sessionRename: {
       title: "会話名を変更できません",
       description: "しばらくしてからもう一度お試しください",
+    },
+    sessionFork: {
+      title: "会話を複製できません",
+      description: "コピーは作成されませんでした。もう一度お試しください。",
     },
     sessionPin: {
       title: "ピン留めを変更できません",

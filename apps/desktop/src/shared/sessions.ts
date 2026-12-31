@@ -7,6 +7,7 @@ import {
   type PineMessageRewriteTarget,
 } from "./agent";
 import type { AutomationRunSession } from "./automation";
+import type { PineProject } from "./projects";
 import { parseAttachmentMessage, type PineAttachment } from "./attachments";
 import {
   parseChoicesMessage,
@@ -32,6 +33,7 @@ export const RESUME_SESSION_CHANNEL = "sessions:resume" as const;
 export const LOAD_SESSION_MESSAGES_CHANNEL = "sessions:messages" as const;
 export const DELETE_SESSION_CHANNEL = "sessions:delete" as const;
 export const RENAME_SESSION_CHANNEL = "sessions:rename" as const;
+export const FORK_SESSION_CHANNEL = "sessions:fork" as const;
 /** An interface tells Pine the user has seen a session's latest output. */
 export const READ_SESSION_CHANNEL = "sessions:read" as const;
 export const EXPORT_SESSION_CHANNEL = "sessions:export" as const;
@@ -929,6 +931,18 @@ export interface RenameSessionRequest extends ProjectSessionReference {
 
 export interface RenameSessionResult {
   session: PineSessionSummary;
+}
+
+export interface ForkSessionRequest extends ProjectSessionReference {
+  /** The copy's title. */
+  name: string;
+}
+
+export interface ForkSessionResult {
+  /** The copy. */
+  session: PineSessionSummary;
+  /** Its project, with the copy listed where the original is. */
+  project: PineProject;
 }
 
 export interface LoadSessionMessagesRequest extends ProjectSessionReference {

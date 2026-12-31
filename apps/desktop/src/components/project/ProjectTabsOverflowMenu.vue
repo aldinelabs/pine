@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import {
   CopyIcon,
+  CopyPlusIcon,
   DownloadIcon,
   EllipsisIcon,
   ExternalLinkIcon,
   FolderOpenIcon,
   FolderPlusIcon,
   PencilIcon,
+  PinIcon,
+  PinOffIcon,
   RefreshCwIcon,
   Trash2Icon,
 } from "@lucide/vue";
@@ -48,12 +51,15 @@ import { Input } from "@/components/ui/input";
 import { useContentTabNavigation } from "@/composables/useContentTabNavigation";
 import { useProjectFileChanges } from "@/composables/useProjectFileChanges";
 import { useSessionExport } from "@/composables/useSessionExport";
+import { useSessionFork } from "@/composables/useSessionFork";
+import { useSessionPin } from "@/composables/useSessionPin";
 import { fileTargetPath, operateFileTarget } from "@/lib/filePreviewTarget";
 import type { ProjectFileOperation } from "@/shared/projectFiles";
 import type { PineSessionSummary } from "@/shared/sessions";
 import { isOrchestratorTab } from "@/stores/contentTabs";
 import { useProjectStore } from "@/stores/project";
 import { useSessionStore } from "@/stores/session";
+import { useSessionMovesStore } from "@/stores/sessionMoves";
 
 const { t } = useI18n();
 const tabNavigation = useContentTabNavigation();
@@ -63,6 +69,9 @@ const projectStore = useProjectStore();
 const { activeProject } = storeToRefs(projectStore);
 const { emitProjectFilesChanged } = useProjectFileChanges();
 const { exportSession } = useSessionExport();
+const { forkSession } = useSessionFork();
+const { setSessionPinned } = useSessionPin();
+const sessionMoves = useSessionMovesStore();
 
 // Shortcuts for the active tab's context menu: session actions target the
 // active session tab, file actions target the active file tab, and tree-wide
@@ -91,6 +100,38 @@ const targetSession = computed<PineSessionSummary | null>(() => {
       : null)
   );
 });
+
+/** Whether it is pinned; undefined where there is no Pin to offer. */
+const pinned = computed<boolean | undefined>(() => {
+  const tab = activeSessionTab.value;
+  // The Assistant already has its own place at the top of the sidebar.
+  if (!tab || isAssistantTab.value) return undefined;
+  const project = projectStore.projectById(tab.projectId);
+  // A sub-session follows its parent while the parent is listed.
+  const parent = project?.sessionParents?.[tab.sessionId];
+  if (
+    parent &&
+    sessionStore.allRecentSessions.some((session) => session.id === parent)
+  )
+    return undefined;
+  return Boolean(project?.pinnedSessions?.[tab.sessionId]);
+});
+/** A conversation that goes on elsewhere is copied on the device it is on. */
+const canFork = computed(() => {
+  const tab = activeSessionTab.value;
+  if (isAssistantTab.value) return false;
+  return !(
+    tab &&
+    sessionMoves.syncsConversations &&
+    sessionMoves.stateOf(tab.projectId, tab.sessionId)?.phase === "away"
+  );
+});
+
+function togglePin(): void {
+  const tab = activeSessionTab.value;
+  if (!tab || pinned.value === undefined) return;
+  void setSessionPinned(tab.projectId, tab.sessionId, !pinned.value);
+}
 
 const activeFileTab = computed(() =>
   activeTab.value?.kind === "file" ? activeTab.value : null,
@@ -282,12 +323,29 @@ async function trashActiveFile(): Promise<void> {
 
       <DropdownMenuGroup v-else-if="isActiveSession">
         <DropdownMenuItem
+          v-if="pinned !== undefined"
+          :disabled="!targetSession"
+          @select="togglePin"
+        >
+          <PinOffIcon v-if="pinned" aria-hidden="true" />
+          <PinIcon v-else aria-hidden="true" />
+          {{ t(pinned ? "sessions.unpinAction" : "sessions.pinAction") }}
+        </DropdownMenuItem>
+        <DropdownMenuItem
           v-if="!isAssistantTab"
           :disabled="!targetSession"
           @select="requestSessionRename"
         >
           <PencilIcon aria-hidden="true" />
           {{ t("sessions.renameAction") }}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          v-if="canFork"
+          :disabled="!targetSession"
+          @select="targetSession && forkSession(targetSession)"
+        >
+          <CopyPlusIcon aria-hidden="true" />
+          {{ t("sessions.forkAction") }}
         </DropdownMenuItem>
         <DropdownMenuItem
           :disabled="!targetSession"

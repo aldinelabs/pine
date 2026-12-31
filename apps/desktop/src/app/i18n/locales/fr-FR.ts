@@ -1958,6 +1958,8 @@ export default {
     moveToGroupAction: "Déplacer vers un dossier",
     removeFromGroupAction: "Retirer du dossier",
     renameAction: "Renommer la conversation",
+    forkAction: "Dupliquer la conversation",
+    forkName: "{name} (copie)",
     exportAction: "Exporter la conversation",
     exportSuccess: "Conversation exportée",
     exportFailedTitle: "Impossible d'exporter la conversation",
@@ -4593,6 +4595,10 @@ export default {
     sessionRename: {
       title: "Impossible de renommer la conversation",
       description: "Réessayez dans un instant",
+    },
+    sessionFork: {
+      title: "Impossible de dupliquer la conversation",
+      description: "Aucune copie n’a été créée. Réessayez.",
     },
     sessionPin: {
       title: "Impossible de modifier l’épinglage",

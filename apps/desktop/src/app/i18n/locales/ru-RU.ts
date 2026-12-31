@@ -1938,6 +1938,8 @@ export default {
     moveToGroupAction: "Переместить в папку",
     removeFromGroupAction: "Убрать из папки",
     renameAction: "Переименовать разговор",
+    forkAction: "Создать копию беседы",
+    forkName: "{name} (копия)",
     exportAction: "Экспортировать разговор",
     exportSuccess: "Разговор экспортирован",
     exportFailedTitle: "Не удалось экспортировать разговор",
@@ -4524,6 +4526,10 @@ export default {
     sessionRename: {
       title: "Не удалось переименовать разговор",
       description: "Повторите попытку через минуту",
+    },
+    sessionFork: {
+      title: "Не удалось создать копию беседы",
+      description: "Копия не создана. Повторите попытку.",
     },
     sessionPin: {
       title: "Не удалось изменить закрепление",

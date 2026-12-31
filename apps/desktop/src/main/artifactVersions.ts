@@ -447,6 +447,29 @@ export async function importVersion(
   await cacache.put(store, key, await readFile(content), { metadata });
 }
 
+/**
+ * Lists a session's stored versions under a copy of it too. The content is
+ * shared, and stays while either session is there.
+ */
+export async function copySessionVersions(
+  store: string,
+  sessionId: string,
+  copyId: string,
+): Promise<void> {
+  for (const { integrity, size, metadata } of await storeEntries(store)) {
+    if (metadata.sessionId !== sessionId) continue;
+    const copied = { ...metadata, sessionId: copyId };
+    const key =
+      copied.kind === "backup"
+        ? backupEntryKey(copyId, copied.backupId ?? "")
+        : submissionEntryKey(copyId, copied.toolCallId ?? "", copied.path);
+    await cacache.index.insert(store, key, integrity, {
+      size,
+      metadata: copied,
+    });
+  }
+}
+
 /** Forgets a deleted session's versions and collects their content. */
 export async function removeSessionVersions(
   store: string,

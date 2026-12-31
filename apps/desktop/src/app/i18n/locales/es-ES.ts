@@ -1956,6 +1956,8 @@ export default {
     moveToGroupAction: "Mover a carpeta",
     removeFromGroupAction: "Quitar de la carpeta",
     renameAction: "Renombrar conversación",
+    forkAction: "Duplicar conversación",
+    forkName: "{name} (copia)",
     exportAction: "Exportar conversación",
     exportSuccess: "Conversación exportada",
     exportFailedTitle: "No se pudo exportar la conversación",
@@ -4570,6 +4572,10 @@ export default {
     sessionRename: {
       title: "No se puede renombrar la conversación",
       description: "Inténtalo de nuevo en un momento",
+    },
+    sessionFork: {
+      title: "No se puede duplicar la conversación",
+      description: "No se ha creado ninguna copia. Inténtalo de nuevo.",
     },
     sessionPin: {
       title: "No se puede cambiar la fijación",

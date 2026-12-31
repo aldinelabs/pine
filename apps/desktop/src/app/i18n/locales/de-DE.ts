@@ -1969,6 +1969,8 @@ export default {
     moveToGroupAction: "In Ordner verschieben",
     removeFromGroupAction: "Aus Ordner entfernen",
     renameAction: "Unterhaltung umbenennen",
+    forkAction: "Unterhaltung duplizieren",
+    forkName: "{name} (Kopie)",
     exportAction: "Unterhaltung exportieren",
     exportSuccess: "Unterhaltung exportiert",
     exportFailedTitle: "Die Unterhaltung konnte nicht exportiert werden",
@@ -4605,6 +4607,10 @@ export default {
     sessionRename: {
       title: "Unterhaltung konnte nicht umbenannt werden",
       description: "Versuchen Sie es gleich noch einmal",
+    },
+    sessionFork: {
+      title: "Die Unterhaltung konnte nicht dupliziert werden",
+      description: "Es wurde keine Kopie erstellt. Versuche es erneut.",
     },
     sessionPin: {
       title: "Anheftung konnte nicht geändert werden",

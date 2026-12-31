@@ -211,6 +211,7 @@ export function createWebChannels(
     [sessions.READ_SESSION_CHANNEL, query("none")],
     [sessions.DELETE_SESSION_CHANNEL, command("project")],
     [sessions.RENAME_SESSION_CHANNEL, command("project")],
+    [sessions.FORK_SESSION_CHANNEL, command("project")],
     [sessions.REPLY_TITLE_SUGGESTION_CHANNEL, command("project")],
     [sessions.SET_REPLY_SUGGESTION_CHANNEL, command("project")],
     [sessions.DELETE_SESSION_TURN_CHANNEL, command("project")],

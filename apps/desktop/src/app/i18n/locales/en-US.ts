@@ -1918,6 +1918,8 @@ export default {
     moveToGroupAction: "Move to folder",
     removeFromGroupAction: "Remove from folder",
     renameAction: "Rename conversation",
+    forkAction: "Fork conversation",
+    forkName: "{name} (copy)",
     exportAction: "Export conversation",
     exportSuccess: "Conversation exported",
     exportFailedTitle: "Could not export conversation",
@@ -4470,6 +4472,10 @@ export default {
     sessionRename: {
       title: "Unable to rename conversation",
       description: "Try again in a moment",
+    },
+    sessionFork: {
+      title: "Unable to fork the conversation",
+      description: "No copy was made. Try again.",
     },
     sessionPin: {
       title: "Unable to change the pin",

@@ -90,6 +90,8 @@ import { useIndexProject } from "@/composables/useIndexProject";
 import { useProjectDisplayName } from "@/composables/useProjectDisplayName";
 import { useProjectReorder } from "@/composables/useProjectReorder";
 import { useSessionExport } from "@/composables/useSessionExport";
+import { useSessionFork } from "@/composables/useSessionFork";
+import { useSessionPin } from "@/composables/useSessionPin";
 import { DURATION_MS, EASE_OUT_EXPO } from "@/lib/motion";
 import { projectIconComponent } from "@/lib/projectIcons";
 import { arrangeProjects } from "@/lib/projectOrder";
@@ -155,6 +157,8 @@ const indexProject = useIndexProject();
 const { setOpenMobile } = useSidebar();
 const displayName = useProjectDisplayName();
 const { exportSession } = useSessionExport();
+const { forkSession } = useSessionFork();
+const { setSessionPinned } = useSessionPin();
 
 const historyStore = useSessionHistoryStore();
 const syncStore = useAccountSyncStore();
@@ -770,6 +774,10 @@ function requestRename(session: ProjectSessionSearchResult) {
   });
 }
 
+function requestFork(session: ProjectSessionSearchResult) {
+  return withProject(session, () => void forkSession(session));
+}
+
 function requestExport(session: ProjectSessionSearchResult) {
   return withProject(session, () => void exportSession(session.id));
 }
@@ -781,21 +789,8 @@ function requestDelete(session: ProjectSessionSearchResult) {
   });
 }
 
-async function setPinned(
-  session: ProjectSessionSearchResult,
-  pinned: boolean,
-): Promise<void> {
-  try {
-    await projectStore.setSessionPinned(session.projectId, session.id, pinned);
-    // Show where the session went.
-    if (pinned) historyStore.setOpen(PINNED_SESSIONS_LIST_ID, true);
-  } catch (error) {
-    handleError(error, {
-      id: "sessions.pin",
-      title: t("errors.sessionPin.title"),
-      description: t("errors.sessionPin.description"),
-    });
-  }
+function setPinned(session: ProjectSessionSearchResult, pinned: boolean): void {
+  void setSessionPinned(session.projectId, session.id, pinned);
 }
 
 /** Files a session into one of its project's folders, or back out of them. */
@@ -1100,6 +1095,7 @@ function drop(event: DragEvent, projectId: string, groupId: string | null) {
                         @open="openSession"
                         @pin="setPinned"
                         @rename="requestRename"
+                        @fork="requestFork"
                         @export="requestExport"
                         @move="moveSession"
                         @delete="requestDelete"
@@ -1349,6 +1345,7 @@ function drop(event: DragEvent, projectId: string, groupId: string | null) {
                                 @open="openSession"
                                 @pin="setPinned"
                                 @rename="requestRename"
+                                @fork="requestFork"
                                 @export="requestExport"
                                 @move="moveSession"
                                 @delete="requestDelete"
@@ -1374,6 +1371,7 @@ function drop(event: DragEvent, projectId: string, groupId: string | null) {
                         @open="openSession"
                         @pin="setPinned"
                         @rename="requestRename"
+                        @fork="requestFork"
                         @export="requestExport"
                         @move="moveSession"
                         @delete="requestDelete"

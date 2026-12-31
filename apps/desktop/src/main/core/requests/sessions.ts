@@ -46,6 +46,8 @@ import {
   LIST_ALL_RECENT_SESSIONS_CHANNEL,
   LOAD_SESSION_MESSAGES_CHANNEL,
   RENAME_SESSION_CHANNEL,
+  FORK_SESSION_CHANNEL,
+  type ForkSessionResult,
   REPLY_TITLE_SUGGESTION_CHANNEL,
   DELETE_SESSION_TURN_CHANNEL,
   SET_REPLY_SUGGESTION_CHANNEL,
@@ -86,6 +88,7 @@ import {
   updatesFor,
   updatesStored,
 } from "../subSessions";
+import { forkSessionInPlace } from "../sessionForks";
 import type {
   AgentHostRelative,
   AgentHostSessionTree,
@@ -109,6 +112,7 @@ import {
   ProjectSessionRequestSchema,
   PromptSessionRequestSchema,
   RenameSessionRequestSchema,
+  ForkSessionRequestSchema,
   ReplyTitleSuggestionRequestSchema,
   SetReplySuggestionRequestSchema,
   RespondApprovalRequestSchema,
@@ -1151,6 +1155,19 @@ export function registerSessionRequests(core: PineCore): void {
       );
       core.notifyLibraryChanged("sessions", context.clientId);
       return { session };
+    },
+  );
+
+  core.handle(
+    FORK_SESSION_CHANNEL,
+    async (context, request: unknown): Promise<ForkSessionResult> => {
+      const { name, projectId, sessionId } =
+        ForkSessionRequestSchema.parse(request);
+      return forkSessionInPlace(core, context.clientId, {
+        name,
+        projectId,
+        sessionId,
+      });
     },
   );
 

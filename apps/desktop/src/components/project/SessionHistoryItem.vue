@@ -206,6 +206,7 @@ const emit = defineEmits<{
   open: [];
   pin: [pinned: boolean];
   rename: [];
+  fork: [];
   export: [];
   move: [groupId: string | null];
   delete: [];
@@ -228,6 +229,7 @@ const emit = defineEmits<{
       :can-rename="!away"
       @pin="emit('pin', $event)"
       @rename="emit('rename')"
+      @fork="emit('fork')"
       @export="emit('export')"
       @move="emit('move', $event)"
       @delete="emit('delete')"

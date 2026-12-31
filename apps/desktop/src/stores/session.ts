@@ -17,6 +17,7 @@ import {
   type PineRunRetry,
 } from "@/shared/agent";
 import type {
+  ForkSessionResult,
   PineApprovalExplanation,
   PineApprovalReasonCode,
   PineContentBlock,
@@ -2041,6 +2042,22 @@ export const useSessionStore = defineStore("session", () => {
     return applyChangedSummary(projectId, sessionId, result.session);
   }
 
+  /** Copies a conversation as it stands; the copy joins the lists. */
+  async function forkSession(
+    sessionId: string,
+    name: string,
+  ): Promise<ForkSessionResult> {
+    const projectId = requireProjectOf(sessionId);
+    const result = await window.pine.forkSession({
+      projectId,
+      sessionId,
+      name,
+    });
+    upsertRecentSession(projectId, result.session);
+    sessionProjects.set(result.session.id, projectId);
+    return result;
+  }
+
   /** The agent's open title suggestion for a session, if any. */
   function titleSuggestionFor(sessionId: string): string | undefined {
     if (activeSession.value?.id === sessionId)
@@ -2911,6 +2928,7 @@ export const useSessionStore = defineStore("session", () => {
     setCostLimit,
     isCostLimitReached,
     deleteSession,
+    forkSession,
     dequeueSteering,
     sendSteeringNow,
     dropSessionCache,

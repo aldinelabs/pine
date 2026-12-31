@@ -17,7 +17,18 @@ import type {
   SessionEntry as Entry,
   SessionManager,
 } from "@earendil-works/pi-coding-agent";
-import { mkdir, open, readdir, readFile, stat, unlink } from "node:fs/promises";
+import {
+  mkdir,
+  open,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+  unlink,
+  writeFile,
+} from "node:fs/promises";
+import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import sanitizeFilename from "sanitize-filename";
@@ -45,6 +56,12 @@ import {
   type PineJsonValue,
   UI_SUBMIT_ARTIFACT_TOOL_NAME,
 } from "../shared/agent";
+import {
+  PINE_SESSION_FORK_MESSAGE,
+  SESSION_FORK_NOTICE,
+  withoutUnfinishedStep,
+  type ForkableEntry,
+} from "../shared/sessionFork";
 import {
   artifactsOfBlocks,
   collectArtifacts,
@@ -114,6 +131,21 @@ async function assertWellFormed(sessionFile: string): Promise<void> {
   for (const line of text.split("\n")) {
     if (line.trim()) JSON.parse(line);
   }
+}
+
+/**
+ * A session file's header and entries. One still being written can end in part
+ * of a line, which is left out.
+ */
+async function readStoredEntries(
+  sessionFile: string,
+): Promise<ForkableEntry[]> {
+  const lines = (await readFile(sessionFile, "utf8")).split("\n");
+  // Every whole line ends with a newline, so the last piece is not one.
+  lines.pop();
+  return lines
+    .filter((line) => line.trim())
+    .map((line) => JSON.parse(line) as ForkableEntry);
 }
 
 async function readFirstLine(sessionFile: string): Promise<{
@@ -1079,6 +1111,57 @@ export class ProjectSessionService {
     const summary = await this.readSessionDocument(metadata);
     await this.refreshIndex();
     return summary;
+  }
+
+  /**
+   * Copies a conversation as it stands into a new session beside it, under
+   * `name`. The entries are copied as written, so the model's request keeps
+   * its cached prefix, and a hidden message after them says it is a copy.
+   * Side chats and sub-sessions stay with the original.
+   */
+  async forkSession(
+    sessionId: string,
+    name: string,
+  ): Promise<PineSessionSummary> {
+    const metadata = await this.findSession(sessionId);
+    if (!metadata) throw new Error("Session not found in the active project.");
+
+    const [header, ...entries] = await readStoredEntries(metadata.path);
+    const id = randomUUID();
+    const timestamp = new Date().toISOString();
+    const file = path.join(
+      path.dirname(metadata.path),
+      `${timestamp.replace(/[:.]/g, "-")}_${id}.jsonl`,
+    );
+    // Listed only once it is whole.
+    const temporary = `${file}.forking`;
+    try {
+      await writeFile(
+        temporary,
+        [
+          { ...header, id, timestamp, parentSession: undefined },
+          ...withoutUnfinishedStep(entries),
+        ]
+          .map((entry) => `${JSON.stringify(entry)}\n`)
+          .join(""),
+      );
+      const manager = (await loadSessionManager()).open(temporary);
+      manager.appendCustomMessageEntry(
+        PINE_SESSION_FORK_MESSAGE,
+        SESSION_FORK_NOTICE,
+        false,
+        { sourceSessionId: sessionId },
+      );
+      // The name is the user's doing, so the agent only suggests another.
+      manager.appendCustomEntry(PINE_USER_TITLE_ENTRY, { name });
+      manager.appendSessionInfo(name);
+      await rename(temporary, file);
+    } catch (error) {
+      await rm(temporary, { force: true });
+      throw error;
+    }
+    await this.refreshIndex();
+    return (await this.describeSession(id)).summary;
   }
 
   /** The user turns a title suggestion down while the session is closed. */

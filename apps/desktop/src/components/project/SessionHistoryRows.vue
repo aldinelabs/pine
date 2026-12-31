@@ -32,6 +32,7 @@ const emit = defineEmits<{
   open: [session: ProjectSessionSearchResult];
   pin: [session: ProjectSessionSearchResult, pinned: boolean];
   rename: [session: ProjectSessionSearchResult];
+  fork: [session: ProjectSessionSearchResult];
   export: [session: ProjectSessionSearchResult];
   move: [session: ProjectSessionSearchResult, groupId: string | null];
   delete: [session: ProjectSessionSearchResult];
@@ -83,6 +84,7 @@ function sessionTitle(session: ProjectSessionSearchResult): string {
       @open="emit('open', session)"
       @pin="emit('pin', session, $event)"
       @rename="emit('rename', session)"
+      @fork="emit('fork', session)"
       @export="emit('export', session)"
       @move="emit('move', session, $event)"
       @delete="emit('delete', session)"
