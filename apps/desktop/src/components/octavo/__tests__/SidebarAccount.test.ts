@@ -1,3 +1,4 @@
+import { CoinsIcon } from "@lucide/vue";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -198,15 +199,37 @@ it("names a plan that is not listed only as Octavo", async () => {
   );
 });
 
-it("does not call an allowance used up that credits go on from", async () => {
+it("shows the credits left in place of a used up plan", async () => {
   const windows = [{ id: "week", usedPercent: 100, resetsAt: null }];
   const status = { state: "signed-in", name: "Ada" } as const;
-  const out = await mountAccount(status, { windows });
-  expect(out.find(".text-destructive").text()).toContain("100% used");
-  const paid = await mountAccount(status, { windows, credits: 5 });
-  expect(paid.text()).toContain("Using credits");
-  expect(paid.find(".text-destructive").exists()).toBe(false);
+  const paid = await mountAccount(status, { windows, credits: 1_300 });
+  const octavo = paid.get('[data-testid="sidebar-account-octavo"]');
+  expect(octavo.findComponent(CoinsIcon).exists()).toBe(true);
+  expect(octavo.text()).toContain("1,300");
+  expect(octavo.text()).toContain("Using credits");
+  expect(octavo.text()).not.toContain("Plus");
+  expect(octavo.find('[data-slot="usage-ring"]').exists()).toBe(false);
+  expect(octavo.classes()).toContain("text-warning");
 });
+
+it.each([undefined, 0])(
+  "keeps the plan of a used up allowance with %s credits",
+  async (credits) => {
+    const wrapper = await mountAccount(
+      { state: "signed-in", name: "Ada" },
+      {
+        windows: [{ id: "week", usedPercent: 100, resetsAt: null }],
+        ...(credits === undefined ? {} : { credits }),
+      },
+    );
+    const octavo = wrapper.get('[data-testid="sidebar-account-octavo"]');
+    expect(octavo.text()).toContain("Plus");
+    expect(octavo.text()).toContain("100% used");
+    expect(octavo.find('[data-slot="usage-ring"]').exists()).toBe(true);
+    expect(octavo.findComponent(CoinsIcon).exists()).toBe(false);
+    expect(octavo.classes()).toContain("text-destructive");
+  },
+);
 
 it("asks before it goes to the browser to sign in", async () => {
   const wrapper = await mountAccount({ state: "signed-out" });

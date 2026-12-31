@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  CoinsIcon,
   GaugeIcon,
   KeyRoundIcon,
   MonitorSmartphoneIcon,
@@ -59,7 +60,7 @@ const RELOAD_MS = 5 * 60_000;
 /** How much of the allowance is used when the row turns yellow, and red. */
 const LOW_PERCENT = 75;
 const NEARLY_OUT_PERCENT = 90;
-const { t } = useI18n();
+const { locale, t } = useI18n();
 const store = useAldineAccountStore();
 const { formatPercent } = useOctavoAllowanceFormat();
 const { planName } = useOctavoContent();
@@ -96,7 +97,10 @@ watch(
   { immediate: true },
 );
 
-/** The plan and the share used of the allowance nearest to its end. */
+/**
+ * The plan and the share used of the allowance nearest to its end, and the
+ * credits left once they are what pays.
+ */
 const octavo = computed(() => {
   const { usage } = store;
   if (!usage) return undefined;
@@ -105,10 +109,14 @@ const octavo = computed(() => {
   const percent = Math.max(
     ...usage.windows.map(({ usedPercent }) => usedPercent),
   );
-  const paysWithCredits = percent >= 100 && (usage.credits ?? 0) > 0;
+  const credits =
+    percent >= 100 && usage.credits
+      ? new Intl.NumberFormat(locale.value).format(usage.credits)
+      : undefined;
   return {
     plan,
     percent,
+    credits,
     // Credits go on paying, so nothing stops for someone who has some.
     tone:
       percent >= NEARLY_OUT_PERCENT && !(usage.credits ?? 0)
@@ -116,7 +124,7 @@ const octavo = computed(() => {
         : percent >= LOW_PERCENT
           ? "text-warning"
           : undefined,
-    use: paysWithCredits
+    use: credits
       ? t("preferences.aldineAccount.creditsShort")
       : t("preferences.aldineAccount.usedShort", {
           percent: formatPercent(percent),
@@ -166,14 +174,26 @@ function open(): void {
                   <span
                     v-if="octavo"
                     data-testid="sidebar-account-octavo"
-                    class="flex shrink-0 items-center gap-2 transition-colors duration-500"
-                    :class="octavo.tone ?? 'text-muted-foreground'"
+                    class="flex shrink-0 items-center transition-colors duration-500"
+                    :class="[
+                      octavo.tone ?? 'text-muted-foreground',
+                      octavo.credits ? 'me-1.5 gap-1.5' : 'gap-2',
+                    ]"
                   >
-                    {{ octavo.plan }}
-                    <template v-if="octavo.percent !== undefined">
-                      <UsageRing :percent="octavo.percent" />
-                      <span class="sr-only">{{ octavo.use }}</span>
+                    <template v-if="octavo.credits">
+                      <CoinsIcon aria-hidden="true" />
+                      <span class="tabular-nums">{{ octavo.credits }}</span>
                     </template>
+                    <template v-else>
+                      {{ octavo.plan }}
+                      <UsageRing
+                        v-if="octavo.percent !== undefined"
+                        :percent="octavo.percent"
+                      />
+                    </template>
+                    <span v-if="octavo.use" class="sr-only">
+                      {{ octavo.use }}
+                    </span>
                   </span>
                   <Skeleton v-else-if="!store.usageProblem" class="h-5 w-15" />
                 </template>

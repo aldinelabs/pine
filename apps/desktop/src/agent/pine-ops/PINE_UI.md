@@ -288,7 +288,11 @@ when they have none or it does not load), the name, and at its end the plan (suc
 usage ring, which fills with the share of the Octavo allowance used. Pointing at
 the row shows a tooltip as wide as the row with, for each allowance, the share
 used, a bar whose line marks where even use would be by now ("Projected by
-now"), and "Next reset" with the time left; below, the credits left, if any. Plan and ring turn yellow from 75% used and red from 90%; with credits left they stay yellow, as those pay from then on. Clicking the row opens
+now"), and "Next reset" with the time left; below, the credits left, if any.
+Plan and ring turn yellow from 75% used and red from 90%; with credits left
+they stay yellow instead of red. Once an allowance is used up and credits are
+left, which pay from then on, a coins icon and the number of credits left take
+the place of the plan and ring, still in yellow. Clicking the row opens
 Settings › Octavo. Signed out, the row says "Not signed in", with a
 key and "BYOK" (bring your own key) where the plan would be; clicking it asks
 "Sign in to Aldine Account?", and "Sign in" opens the browser to do so. In a

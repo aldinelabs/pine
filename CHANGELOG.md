@@ -9,6 +9,10 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+### Changed
+
+- **Credits in the sidebar once the plan is used up**: while you have Usage Credits left, the account row at the bottom of the left sidebar shows a coins icon and their number in place of the plan and usage ring.
+
 ## [0.51.3] - 2026-12-30
 
 ### Added
