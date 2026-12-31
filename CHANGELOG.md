@@ -9,6 +9,8 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.52.0] - 2026-12-31
+
 ### Added
 
 - **Fork a conversation**: “Fork conversation”, in the ⋯ menu at the top right and in a conversation's right-click menu in the sidebar, makes a copy of the conversation as it stands, in the same place. Try another direction in the copy while the original stays as it is. The agent is told it works in a copy; side chats, sub-sessions and background tasks stay with the original.
