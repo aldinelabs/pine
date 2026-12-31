@@ -9,6 +9,8 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.51.4] - 2026-12-31
+
 ### Added
 
 - **Index a new project**: after you create a project, Pine asks whether to index it. If you agree, a new session opens in the project with a prompt ready to send, asking Pine to get to know the materials in its folders, what you are working on and how far it has got, and keep that in memory. Type your own extra instructions over the selected blank, or send it as it is. “Index project” in a project's right-click menu in the sidebar does the same at any time.
