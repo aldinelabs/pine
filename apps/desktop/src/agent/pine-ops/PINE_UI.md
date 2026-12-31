@@ -2309,9 +2309,11 @@ the user opens themselves do not pulse.
   setup, once that has closed), a dialog asks "Index “name”?", with "Not now"
   and "Index project". Index project opens a new session in that project (an
   untouched empty new session on screen is used instead) with a preset prompt
-  in the composer, not yet sent: it asks Pine to read through the project
-  folders, keep what it learns as project notes in memory when memory is
-  on, leave the files unchanged and report back. The prompt ends with "Extra
+  in the composer, not yet sent: it asks Pine to get to know the materials in
+  the project folders (what the user is working on, what is to be delivered,
+  how far it has got, and the background and conventions the work relies on),
+  keep that as project notes in memory when memory is on, change no files, and
+  ask about what the files do not show. The prompt ends with "Extra
   instructions:" and a selected blank, so typing replaces the blank; sent
   without typing anything, that line is left out. The prompt can be edited
   like any message. The dialog is shown in every approval mode. Projects
