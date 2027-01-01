@@ -54,6 +54,28 @@ describe("sync settings", () => {
     wrapper.unmount();
   });
 
+  it("names the plan with more room once the storage is full", async () => {
+    const { wrapper } = mountSync(SyncSettings, {
+      status: syncStatus({ usage: { bytes: 5, limit: 5 } }),
+    });
+    useOctavoContentStore().served["en-US"] = {
+      ...BUILT_IN_OCTAVO_CONTENT,
+      features: {
+        projectSync: {
+          minPlan: "plus",
+          notice: "On the Plus plan and above",
+          storageBytes: { max: 50, plus: 5, pro: 20 },
+        },
+      },
+    };
+    await flushPromises();
+    const more = wrapper.get('[data-testid="more-room"]');
+    expect(more.text()).toContain("The Pro plan has more room.");
+    await more.get("button").trigger("click");
+    expect(useOctavoOfferStore().shown).toBe("pro");
+    wrapper.unmount();
+  });
+
   it("asks which settings to use and sends the answer", async () => {
     const setSettings = vi
       .fn()

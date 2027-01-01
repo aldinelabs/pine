@@ -174,6 +174,7 @@ export default {
       quiet: "모두 동기화되었습니다",
       openSettings: "동기화 설정",
       settingsProblem: "설정이 동기화되지 않았습니다",
+      moreRoom: "{plan} 요금제는 저장 공간이 더 큽니다.",
       fullDescription:
         "새 변경 사항은 당분간 업로드되지 않으며 이 기기의 파일에는 영향이 없습니다. 클라우드의 프로젝트를 삭제하거나 큰 파일의 동기화를 끄면 계속됩니다.",
       manage: "관리",

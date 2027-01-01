@@ -162,6 +162,7 @@ export default {
       quiet: "一切都已同步",
       openSettings: "同步設定",
       settingsProblem: "設定沒有同步成功",
+      moreRoom: "{plan} 方案的空間更大。",
       fullDescription:
         "新的改動暫時不會上傳，這台裝置上的檔案不受影響。刪除一些雲端的專案，或者把大檔案改為不同步，就能繼續。",
       manage: "管理",

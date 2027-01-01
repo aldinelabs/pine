@@ -182,6 +182,7 @@ export default {
       quiet: "Alles ist synchronisiert",
       openSettings: "Synchronisierungseinstellungen",
       settingsProblem: "Einstellungen wurden nicht synchronisiert",
+      moreRoom: "Der Tarif {plan} bietet mehr Speicherplatz.",
       fullDescription:
         "Neue Änderungen werden vorerst nicht hochgeladen; die Dateien auf diesem Gerät sind nicht betroffen. Lösche Projekte aus der Cloud oder nimm große Dateien aus, um fortzufahren.",
       manage: "Verwalten",

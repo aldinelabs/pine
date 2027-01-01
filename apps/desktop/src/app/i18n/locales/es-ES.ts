@@ -181,6 +181,7 @@ export default {
       quiet: "Todo está sincronizado",
       openSettings: "Ajustes de sincronización",
       settingsProblem: "Los ajustes no se sincronizaron",
+      moreRoom: "El plan {plan} tiene más espacio.",
       fullDescription:
         "Por ahora no se suben cambios nuevos; los archivos de este dispositivo no se ven afectados. Para seguir, elimina proyectos de la nube o deja de sincronizar archivos grandes.",
       manage: "Gestionar",

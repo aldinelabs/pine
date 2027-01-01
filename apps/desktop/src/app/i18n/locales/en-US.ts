@@ -174,6 +174,7 @@ export default {
       quiet: "Everything is in sync",
       openSettings: "Sync settings",
       settingsProblem: "Settings did not sync",
+      moreRoom: "The {plan} plan has more room.",
       fullDescription:
         "New changes are not uploaded for now; the files on this device are not affected. To go on, delete projects from the cloud or stop syncing large files.",
       manage: "Manage",

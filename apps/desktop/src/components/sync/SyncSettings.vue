@@ -41,6 +41,7 @@ import { useAccountSyncStore } from "@/stores/accountSync";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 import CloudUnlock from "./CloudUnlock.vue";
 import CloudWorkspaces from "./CloudWorkspaces.vue";
+import MoreRoom from "./MoreRoom.vue";
 import SyncPrivacySettings from "./SyncPrivacySettings.vue";
 import UntrustedKey from "./UntrustedKey.vue";
 
@@ -61,6 +62,11 @@ const MOST_NAMES = 8;
 
 const isSigningIn = computed(() => account.status?.state === "signing-in");
 const usage = computed(() => sync.status?.usage);
+const isFull = computed(
+  () =>
+    sync.indicator.kind === "full" ||
+    (usage.value !== undefined && usage.value.bytes >= usage.value.limit),
+);
 
 onMounted(() => {
   void account.connect().then(() => account.loadUsage());
@@ -256,6 +262,7 @@ function choose(keep: "account" | "device"): void {
               "
             />
           </Field>
+          <MoreRoom v-if="isFull" />
           <Button
             type="button"
             variant="outline"

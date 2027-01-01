@@ -178,6 +178,7 @@ export default {
       quiet: "すべて同期済みです",
       openSettings: "同期の設定",
       settingsProblem: "設定を同期できませんでした",
+      moreRoom: "{plan} プランはより多くの容量があります。",
       fullDescription:
         "新しい変更は今のところアップロードされません。このデバイスのファイルに影響はありません。クラウドのプロジェクトを削除するか、大きなファイルの同期をやめると再開できます。",
       manage: "管理",

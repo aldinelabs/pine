@@ -31,6 +31,7 @@ import { useSyncRequest } from "@/composables/useSyncRequest";
 import type { ProjectSyncStatus, SyncConflict } from "@/shared/accountSync";
 import { useAccountSyncStore } from "@/stores/accountSync";
 import { useProjectStore } from "@/stores/project";
+import MoreRoom from "./MoreRoom.vue";
 import SyncConflicts from "./SyncConflicts.vue";
 import SyncProblem from "./SyncProblem.vue";
 import SyncProgress from "./SyncProgress.vue";
@@ -186,6 +187,7 @@ watch(
               </ItemDescription>
             </ItemContent>
           </Item>
+          <MoreRoom v-if="isFull" @leave="sync.isDetailsOpen = false" />
 
           <Item v-if="isUntrusted" variant="muted" size="sm" role="status">
             <ItemMedia variant="icon">

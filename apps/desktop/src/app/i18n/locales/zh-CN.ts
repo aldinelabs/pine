@@ -161,6 +161,7 @@ export default {
       quiet: "一切都已同步",
       openSettings: "同步设置",
       settingsProblem: "设置没有同步成功",
+      moreRoom: "{plan} 套餐的空间更大。",
       fullDescription:
         "新的改动暂时不会上传，这台设备上的文件不受影响。删除一些云端的项目，或者把大文件改为不同步，就能继续。",
       manage: "管理",

@@ -183,7 +183,9 @@ settings and the approval mode are that device's. Several can be open at once.
   syncing, files on the devices stay). Below are "Cloud storage" (used and
   total, left out on a plan without room for projects) and "Sync now". Where
   the plan lacks project sync, a card "Project and conversation sync" with a
-  lock says which plan has it. "Private mode" on the same page covers projects: their
+  lock says which plan has it. When the storage is full and a larger plan has
+  more of it, a line here and in the Sync dialog names that plan, with "View
+  plans". "Private mode" on the same page covers projects: their
   files are always encrypted before upload; without it Aldine keeps the key.
   A plan without project sync cannot move cloud projects to a new key; they
   have to be deleted from the cloud, or the plan upgraded, first.

@@ -181,6 +181,7 @@ export default {
       quiet: "Tout est synchronisé",
       openSettings: "Réglages de synchronisation",
       settingsProblem: "Les réglages n’ont pas été synchronisés",
+      moreRoom: "Le forfait {plan} offre plus d’espace.",
       fullDescription:
         "Les nouvelles modifications ne sont pas envoyées pour l’instant ; les fichiers de cet appareil ne sont pas affectés. Pour continuer, supprimez des projets du cloud ou cessez de synchroniser les gros fichiers.",
       manage: "Gérer",
