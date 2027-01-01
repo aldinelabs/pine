@@ -17,7 +17,7 @@
     "format": "bun run --filter @pine/desktop format",
     "format:check": "bun run --filter @pine/desktop format:check && bun run --filter @pine/rc-protocol format:check && bun run --filter @pine/rc-signal format:check && bun run --filter @pine/rc-web format:check && bun run --filter @pine/wechat-ilink format:check && bun run --filter @pine/tessera-client format:check",
     "lint": "bun run --filter @pine/desktop lint",
-    "test": "bun run --filter @pine/desktop test:run && bun run --filter @pine/rc-protocol test:run && bun run --filter @pine/rc-signal test:run && bun run --filter @pine/rc-web test:run && bun run --filter @pine/wechat-ilink test:run && bun run --filter @pine/tessera-client test:run",
+    "test": "bun run --filter @pine/desktop test:run && bun run --filter @pine/rc-protocol test:run && bun run --filter @pine/rc-signal test:run && bun run --filter @pine/rc-web test:run && bun run --filter @pine/wechat-ilink test:run && bun run --filter @pine/tessera-client test:run && bun run --filter @pine/account-sync test:run && bun run --filter @pine/workspace-sync test:run",
     "test:coverage": "bun run --filter @pine/desktop test:coverage",
     "typecheck": "bun run --filter @pine/desktop typecheck && bun run --filter @pine/rc-protocol typecheck && bun run --filter @pine/rc-signal typecheck && bun run --filter @pine/rc-web typecheck && bun run --filter @pine/wechat-ilink typecheck && bun run --filter @pine/tessera-client typecheck",
     "shadcn:add": "bun run apps/desktop/scripts/shadcn-add.mjs",
