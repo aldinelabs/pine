@@ -77,6 +77,17 @@ describe("who may use it", () => {
     await vi.waitFor(() => expect(readFile(filePath())).rejects.toThrow());
   });
 
+  it("asks again at once when told that the plan may have changed", async () => {
+    service.isAllowed = false;
+    await cloud.start();
+    await vi.waitFor(() => expect(cloud.connection.state).toBe("failed"));
+    service.isAllowed = true;
+    await cloud.refresh();
+    expect(cloud.isAllowed).toBe(false);
+    await cloud.recheck();
+    expect(cloud.isAllowed).toBe(true);
+  });
+
   it("is not decided by a request that was refused for another reason", async () => {
     await cloud.start();
     await vi.waitFor(() => expect(cloud.isAllowed).toBe(true));

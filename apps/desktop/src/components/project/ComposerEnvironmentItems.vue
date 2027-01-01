@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRightLeftIcon } from "@lucide/vue";
+import { ArrowRightLeftIcon, CloudIcon, LockIcon } from "@lucide/vue";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import {
@@ -44,9 +44,11 @@ const {
   isCurrent,
   isDraftHeld,
   isFixing,
+  lockedCloud,
   nameOf,
   others,
   refresh,
+  viewPlans,
 } = props.environments;
 
 /** A conversation shows only where it is; the others are in Move to. */
@@ -97,6 +99,20 @@ function runFix(event: Event): void {
       </span>
     </DropdownMenuRadioItem>
   </DropdownMenuRadioGroup>
+  <DropdownMenuItem
+    v-if="isDraft && lockedCloud"
+    data-slot="environment-locked-cloud"
+    @select="viewPlans(lockedCloud.plan)"
+  >
+    <CloudIcon />
+    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span class="truncate">{{ t("environments.cloud") }}</span>
+      <span class="text-xs font-normal whitespace-normal text-muted-foreground">
+        {{ lockedCloud.notice }}
+      </span>
+    </span>
+    <LockIcon />
+  </DropdownMenuItem>
   <CloudUnlockItem v-if="isDraft && isLocked(listed)" @unlocked="refresh()" />
 
   <p
@@ -167,6 +183,22 @@ function runFix(event: Event): void {
                 {{ detailOf(environment) }}
               </span>
             </span>
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            v-if="lockedCloud"
+            data-slot="environment-locked-cloud"
+            @select="viewPlans(lockedCloud.plan)"
+          >
+            <CloudIcon />
+            <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span class="truncate">{{ t("environments.cloud") }}</span>
+              <span
+                class="text-xs font-normal whitespace-normal text-muted-foreground"
+              >
+                {{ lockedCloud.notice }}
+              </span>
+            </span>
+            <LockIcon />
           </DropdownMenuItem>
           <CloudUnlockItem v-if="isLocked(others)" @unlocked="refresh()" />
         </DropdownMenuSubContent>

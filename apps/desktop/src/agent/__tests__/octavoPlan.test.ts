@@ -171,13 +171,38 @@ it("picks Octavo's default model for sub-sessions on the smaller plans", () => {
     ],
   } as unknown as UsableModels;
   const flash = { providerId: "octavo-account", modelId: "flash" };
-  expect(subSessionModel(FACTS, "free", usable)).toMatchObject(flash);
-  expect(subSessionModel(FACTS, "plus", usable)).toMatchObject(flash);
-  expect(subSessionModel(FACTS, "pro", usable)).toMatchObject(current);
-  expect(subSessionModel(FACTS, "max", usable)).toMatchObject(current);
-  expect(subSessionModel(FACTS, "unknown", usable)).toMatchObject(current);
-  expect(subSessionModel(GROWN, "lite", usable)).toMatchObject(flash);
-  expect(subSessionModel(GROWN, "ultra 2", usable)).toMatchObject(current);
+  expect(subSessionModel(FACTS, { plan: "free" }, usable)).toMatchObject(flash);
+  expect(subSessionModel(FACTS, { plan: "plus" }, usable)).toMatchObject(flash);
+  expect(subSessionModel(FACTS, { plan: "pro" }, usable)).toMatchObject(
+    current,
+  );
+  expect(subSessionModel(FACTS, { plan: "max" }, usable)).toMatchObject(
+    current,
+  );
+  expect(subSessionModel(FACTS, { plan: "unknown" }, usable)).toMatchObject(
+    current,
+  );
+  expect(subSessionModel(GROWN, { plan: "lite" }, usable)).toMatchObject(flash);
+  expect(subSessionModel(GROWN, { plan: "ultra 2" }, usable)).toMatchObject(
+    current,
+  );
+});
+
+it("goes by what Octavo says a sub-session runs on", () => {
+  const current = { providerId: "octavo-account", modelId: "big" };
+  const usable = {
+    current,
+    models: [{ providerId: "octavo-account", modelId: "flash" }],
+  } as unknown as UsableModels;
+  const limits = { parallelRequests: 3, subSessions: 1 };
+  const picked = (plan: string, model: "default" | "conversation") =>
+    subSessionModel(
+      FACTS,
+      { plan, limits: { ...limits, subSessionModel: model } },
+      usable,
+    )?.modelId;
+  expect(picked("free", "conversation")).toBe("big");
+  expect(picked("max", "default")).toBe("flash");
 });
 
 it("starts sub-sessions on a test model only from a conversation on it", () => {
@@ -188,6 +213,10 @@ it("starts sub-sessions on a test model only from a conversation on it", () => {
       current,
       models: [{ ...next, isTest: true }, flash],
     }) as unknown as UsableModels;
-  expect(subSessionModel(FACTS, "free", usable(flash))).toMatchObject(flash);
-  expect(subSessionModel(FACTS, "free", usable(next))).toMatchObject(next);
+  expect(subSessionModel(FACTS, { plan: "free" }, usable(flash))).toMatchObject(
+    flash,
+  );
+  expect(subSessionModel(FACTS, { plan: "free" }, usable(next))).toMatchObject(
+    next,
+  );
 });

@@ -207,6 +207,16 @@ export class PineCloud {
   }
 
   /**
+   * Asks again at once, even if the account was refused moments ago: its plan
+   * may have changed.
+   */
+  async recheck(): Promise<void> {
+    this.allowedCheckedAt = 0;
+    await this.refresh();
+    this.reconnect();
+  }
+
+  /**
    * A person uses it: the machine starts, or stays awake for longer. How that
    * goes shows in `view`; rejects when the service cannot be asked.
    */

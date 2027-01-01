@@ -390,6 +390,10 @@ export function failureOf(error: OctavoError): OctavoFailure {
     case "payment_failed":
     case "plan_change_unavailable":
       return { problem: "invalid_request", detail: error.message };
+    case "model_not_found":
+      return error.plan
+        ? { problem: "model_needs_plan", plan: error.plan }
+        : { problem: error.code };
     default:
       return {
         problem: error.code,

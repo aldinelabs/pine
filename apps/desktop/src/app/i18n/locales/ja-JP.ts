@@ -104,6 +104,7 @@ export default {
       "many-deletions": "ファイル削除の確認",
       "folder-missing": "プロジェクトのフォルダが見つかりません",
       failed: "同期で問題が発生しました",
+      "needs-plan": "現在のプランはプロジェクトを同期できません",
     },
     problemDetail: {
       "key-untrusted":
@@ -115,6 +116,8 @@ export default {
       "folder-missing":
         "フォルダが移動または名前変更されたか、ディスクが接続されていない可能性があります。元に戻ると自動で再開します。クラウドのファイルには影響ありません。",
       failed: "Pine が自動で再試行します。ファイルに影響はありません。",
+      "needs-plan":
+        "新しい変更はアップロードされません。クラウドにある内容は引き続きダウンロードと削除ができます。",
     },
     cloud: {
       projects:
@@ -159,6 +162,10 @@ export default {
         "コードが正しくありません。確認してもう一度お試しください。",
       failed:
         "うまくいきませんでした。しばらくしてからもう一度お試しください。",
+      "needs-plan":
+        "ご利用の Octavo プランには、プロジェクトと会話の同期は含まれていません。",
+      "plan-to-move":
+        "現在のプランはプロジェクトを保存しないため、クラウドのプロジェクトを新しいキーに移せません。先にクラウドから削除するか、プランをアップグレードしてください。",
     },
     details: {
       settingsDescription:
@@ -225,6 +232,7 @@ export default {
       stopAndDelete: "停止してクラウドのコピーを削除",
       allowDeletions: "削除を続ける",
       restoreFiles: "ファイルを元に戻す",
+      planTitle: "プロジェクトと会話の同期",
     },
     reason: {
       rebuildable: "作り直せるもの：依存関係、キャッシュ、ビルド結果",
@@ -578,7 +586,10 @@ export default {
           "モデルプロバイダが Octavo にエラーを返しました。もう一度お試しください。",
         unavailable:
           "Octavo は現在利用できません。しばらくしてからもう一度お試しください。",
+        model_needs_plan:
+          "このモデルには Octavo {plan} 以上のプランが必要です。「設定 › Octavo」でプランを変更するか、別のモデルを選んでください。",
       },
+      viewPlans: "プランを見る",
     },
     piProviders: {
       group: "Pi のプロバイダー（CC Switch）",
@@ -1545,6 +1556,7 @@ export default {
       "set-up": "設定する",
       sync: "今すぐ同期",
       stop: "停止",
+      plans: "プランを見る",
     },
     problems: {
       locked:
@@ -1575,6 +1587,8 @@ export default {
       failed:
         "問題が発生しました。会話はここに残っています。しばらくしてからお試しください。",
       cancelled: "移動を取り消しました。",
+      "needs-plan":
+        "ご利用の Octavo プランには、デバイス間の会話の移動は含まれていません。",
     },
     kept: {
       title: "1 つの会話が 2 か所で続けられていました",

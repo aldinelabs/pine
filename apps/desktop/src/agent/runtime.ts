@@ -814,7 +814,7 @@ export class PineAgentRuntime {
     if (!plan || !usesOctavoAccount(live)) return undefined;
     const usage = (await plan.refresh()) ?? plan.usage;
     if (!usage) return undefined;
-    const model = subSessionModel(this.octavoPlans, usage.plan, usable);
+    const model = subSessionModel(this.octavoPlans, usage, usable);
     const limit = plan.limits?.subSessions;
     const running = [...this.runningSessions].filter((sessionId) => {
       const other = this.liveSessions.get(sessionId);
@@ -893,7 +893,7 @@ export class PineAgentRuntime {
       await this.modelService.getModelCatalog(live.agentDir),
       this.currentModelSelection(live),
     );
-    const model = subSessionModel(this.octavoPlans, usage.plan, usable);
+    const model = subSessionModel(this.octavoPlans, usage, usable);
     const name = usable.models.find(
       ({ providerId, modelId }) =>
         providerId === model?.providerId && modelId === model.modelId,

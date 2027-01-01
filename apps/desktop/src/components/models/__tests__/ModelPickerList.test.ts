@@ -1,11 +1,13 @@
 import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import { defineComponent } from "vue";
+import { defineComponent, nextTick } from "vue";
 import { describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
 import { Command, CommandInput } from "@/components/ui/command";
 import type { PineModelCatalog, PineModelDescriptor } from "@/shared/models";
 import { resolveModelIcon } from "@/lib/provider-icons";
+import { BUILT_IN_OCTAVO_CONTENT } from "@/shared/octavoContent";
+import { useOctavoContentStore } from "@/stores/octavoContent";
 import { pineModelKey, useModelsStore } from "@/stores/models";
 import ModelPickerList from "../ModelPickerList.vue";
 
@@ -145,6 +147,50 @@ function pickerRowValues(
 }
 
 describe("ModelPickerList", () => {
+  it("lists a model that the account's plan lacks, locked with its plan", async () => {
+    const own = model(
+      "flash",
+      "Flash",
+      "octavo-account",
+      "Octavo (Aldine Account)",
+    );
+    const wrapper = mountList("session", "models", {
+      ...catalog,
+      models: [own, ...catalog.models],
+      providers: [
+        {
+          authMethods: [{ label: "OAuth", type: "oauth" }],
+          configured: true,
+          id: "octavo-account",
+          modelCount: 1,
+          name: "Octavo (Aldine Account)",
+        },
+        ...catalog.providers,
+      ],
+    });
+    useOctavoContentStore().served["zh-CN"] = {
+      ...BUILT_IN_OCTAVO_CONTENT,
+      models: [
+        {
+          id: "flash-fast",
+          name: "Flash (Fast)",
+          kind: "text",
+          minPlan: "pro",
+          notices: [],
+        },
+      ],
+    };
+    await nextTick();
+
+    const row = wrapper.get('[data-picker-row="locked"]');
+    expect(row.text()).toContain("Flash (Fast)");
+    expect(row.text()).toContain("Pro");
+    await row.trigger("click");
+    expect(
+      wrapper.getComponent(ModelPickerList).emitted("showPlan")?.[0],
+    ).toEqual(["pro"]);
+  });
+
   it("lists configured providers with group headings", () => {
     const wrapper = mountList();
 

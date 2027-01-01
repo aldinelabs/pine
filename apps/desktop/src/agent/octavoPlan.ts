@@ -148,12 +148,18 @@ export class OctavoPlan {
 }
 
 /**
- * The plans below Pro spare the allowance. One that is not listed is taken for
- * a large one.
+ * Whether a sub-session for which nobody chose a model runs on Octavo's default
+ * one, to spare the allowance. Octavo says so. For one that does not, the plans
+ * below Pro do, and a plan that is not listed is taken for a large one.
  */
-const sparesUsage = (facts: OctavoPlanFacts, plan: string) =>
-  isFreeOctavoPlan(facts, plan) ||
-  largerOctavoPlans(facts, plan).some(({ id }) => id === "pro");
+const usesDefaultModel = (
+  facts: OctavoPlanFacts,
+  { plan, limits }: Pick<OctavoPlanUsage, "plan" | "limits">,
+) =>
+  limits?.subSessionModel
+    ? limits.subSessionModel === "default"
+    : isFreeOctavoPlan(facts, plan) ||
+      largerOctavoPlans(facts, plan).some(({ id }) => id === "pro");
 
 type ModelReference = Pick<
   UsableModels["models"][number],
@@ -162,12 +168,12 @@ type ModelReference = Pick<
 
 /**
  * The model of a sub-session for which nobody chose one: Octavo's default
- * model on the smaller plans, else the one of the conversation starting it. A
- * conversation on a test model does not draw on the plan, so it keeps its own.
+ * model or the one of the conversation starting it. A conversation on a test
+ * model does not draw on the plan, so it keeps its own.
  */
 export function subSessionModel(
   facts: OctavoPlanFacts,
-  plan: string,
+  usage: Pick<OctavoPlanUsage, "plan" | "limits">,
   { current, models }: UsableModels,
 ): ModelReference | undefined {
   const fromAccount = models.filter(
@@ -178,7 +184,7 @@ export function subSessionModel(
     fromAccount.some(
       ({ modelId, isTest }) => isTest && modelId === current.modelId,
     );
-  return sparesUsage(facts, plan) && !isOnTestModel
+  return usesDefaultModel(facts, usage) && !isOnTestModel
     ? // In Octavo's order, which puts the default model first.
       fromAccount.find(({ isTest }) => !isTest)
     : current;
@@ -248,7 +254,7 @@ export function subscriptionStrategy(
   const work = [
     "You decide how to go about each task: how deep to go, what to check, and whether and when to split it into sub-sessions. The plan is one thing to weigh in that, beside what the task deserves and what the user asked for. A good result is worth its usage, and the allowance also has to last the user's other conversations until the reset.",
     `Sub-sessions can save time and keep details out of this conversation, and each one uses the allowance as well. ${
-      sparesUsage(facts, usage.plan) && options.subSessionModel
+      usesDefaultModel(facts, usage) && options.subSessionModel
         ? `They run on ${options.subSessionModel} unless the user names another model.`
         : "They run on this conversation's model unless the user names another one."
     }`,

@@ -106,6 +106,7 @@ export default {
       "many-deletions": "Suppression à confirmer",
       "folder-missing": "Dossier du projet introuvable",
       failed: "Problème de synchronisation",
+      "needs-plan": "Votre forfait ne synchronise pas les projets",
     },
     problemDetail: {
       "key-untrusted":
@@ -118,6 +119,8 @@ export default {
         "Le dossier a peut-être été déplacé ou renommé, ou son disque n’est pas connecté. La synchronisation reprendra à son retour ; les fichiers du cloud sont intacts.",
       failed:
         "Pine réessaie automatiquement. Vos fichiers ne sont pas affectés.",
+      "needs-plan":
+        "Les nouvelles modifications ne sont pas envoyées. Ce qui est déjà dans le cloud peut toujours être téléchargé et supprimé.",
     },
     cloud: {
       projects:
@@ -162,6 +165,10 @@ export default {
         "La synchronisation n’est pas encore disponible pour ce compte.",
       "wrong-code": "Ce code est incorrect. Vérifiez-le et réessayez.",
       failed: "Cela n’a pas fonctionné. Réessayez dans un instant.",
+      "needs-plan":
+        "Votre forfait Octavo n’inclut pas la synchronisation des projets et des conversations.",
+      "plan-to-move":
+        "Votre forfait ne conserve aucun projet : ceux du cloud ne peuvent pas passer à une nouvelle clé. Supprimez-les d’abord du cloud ou passez à un forfait supérieur.",
     },
     details: {
       settingsDescription:
@@ -230,6 +237,7 @@ export default {
       stopAndDelete: "Arrêter et supprimer la copie",
       allowDeletions: "Poursuivre la suppression",
       restoreFiles: "Récupérer les fichiers",
+      planTitle: "Synchronisation des projets et des conversations",
     },
     reason: {
       rebuildable:
@@ -580,7 +588,10 @@ export default {
           "Le fournisseur du modèle a renvoyé une erreur à Octavo. Réessayez.",
         unavailable:
           "Octavo est indisponible pour le moment. Réessayez bientôt.",
+        model_needs_plan:
+          "Ce modèle nécessite Octavo {plan} ou un forfait supérieur. Changez de forfait dans « Réglages › Octavo » ou choisissez un autre modèle.",
       },
+      viewPlans: "Voir les forfaits",
     },
     piProviders: {
       group: "Fournisseurs Pi (CC Switch)",
@@ -1560,6 +1571,7 @@ export default {
       "set-up": "Configurer",
       sync: "Synchroniser",
       stop: "Arrêter",
+      plans: "Voir les forfaits",
     },
     problems: {
       locked:
@@ -1591,6 +1603,8 @@ export default {
       failed:
         "Un problème est survenu. La conversation est toujours ici ; réessayez plus tard.",
       cancelled: "Le déplacement a été annulé.",
+      "needs-plan":
+        "Votre forfait Octavo n’inclut pas le déplacement de conversations entre appareils.",
     },
     kept: {
       title: "Une conversation a continué à deux endroits",

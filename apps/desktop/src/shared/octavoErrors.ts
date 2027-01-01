@@ -25,6 +25,9 @@ const MESSAGES = {
     "This conversation is too long for the model (context_length_exceeded).",
   model_not_found:
     "Octavo does not offer this model to your Aldine Account. Choose another model.",
+  // Followed by the smallest plan with it, see `PLAN`.
+  model_needs_plan:
+    "This model needs a larger Octavo plan. Change plans in Settings › Octavo, or choose another model.",
   already_subscribed: "This Aldine Account already has a paid Octavo plan.",
   usage_limit_reached: "Your Octavo allowance is used up.",
   model_limit_reached:
@@ -44,24 +47,31 @@ export interface OctavoFailure {
   resetsAt?: string;
   /** What Octavo said about a request it did not accept. */
   detail?: string;
+  /** The `id` of the smallest plan that has what was asked for. */
+  plan?: string;
 }
 
-/** Whether an error message says that Octavo no longer has the model. */
+/** Whether an error message says that the account no longer has the model. */
 export function isOctavoModelGone(message: string | undefined): boolean {
-  return message?.startsWith(MESSAGES.model_not_found) === true;
+  return [MESSAGES.model_not_found, MESSAGES.model_needs_plan].some(
+    (gone) => message?.startsWith(gone) === true,
+  );
 }
 
 const RESET = /^ It resets on (\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) UTC\.$/;
+const PLAN = /^ The smallest plan with it: (.+)\.$/;
 
 export function octavoFailureMessage({
   problem,
   resetsAt,
   detail,
+  plan,
 }: OctavoFailure): string {
   const reset = resetsAt
     ? ` It resets on ${new Date(resetsAt).toISOString().slice(0, 16).replace("T", " ")} UTC.`
     : "";
-  return `${MESSAGES[problem]}${reset}${detail ? ` ${detail}` : ""}`;
+  const needed = plan ? ` The smallest plan with it: ${plan}.` : "";
+  return `${MESSAGES[problem]}${needed}${reset}${detail ? ` ${detail}` : ""}`;
 }
 
 /** The failure an error message came from; undefined for any other message. */
@@ -70,6 +80,8 @@ export function parseOctavoFailure(message: string): OctavoFailure | undefined {
     if (!message.startsWith(MESSAGES[problem])) continue;
     const rest = message.slice(MESSAGES[problem].length);
     if (!rest) return { problem };
+    const plan = PLAN.exec(rest)?.[1];
+    if (plan) return { problem, plan };
     const reset = RESET.exec(rest);
     if (reset) return { problem, resetsAt: `${reset[1]}T${reset[2]}:00.000Z` };
     return { problem, detail: rest.trim() };

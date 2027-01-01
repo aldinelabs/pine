@@ -3,6 +3,8 @@ import { CloudAlertIcon } from "@lucide/vue";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { Button } from "@/components/ui/button";
+import { usePlanFeature } from "@/composables/usePlanFeature";
+import { useSyncRequest } from "@/composables/useSyncRequest";
 import {
   Item,
   ItemContent,
@@ -11,15 +13,17 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
-import { useSyncRequest } from "@/composables/useSyncRequest";
 import { isSyncProblem } from "@/shared/accountSyncApi";
 import { useAccountSyncStore } from "@/stores/accountSync";
+import { useOctavoOfferStore } from "@/stores/octavoOffer";
 
 /** Why a project does not sync, with what can be done about it. */
 const props = defineProps<{ message?: string; projectId?: string }>();
 const { t } = useI18n();
 const sync = useAccountSyncStore();
 const { isBusy, run } = useSyncRequest();
+const offer = useOctavoOfferStore();
+const neededPlan = usePlanFeature("projectSync");
 const problem = computed(() =>
   isSyncProblem(props.message) ? props.message : "failed",
 );
@@ -45,6 +49,9 @@ function confirmDeletions(allow: boolean): void {
       </ItemTitle>
       <ItemDescription class="line-clamp-none">
         {{ t(`sync.problemDetail.${problem}`) }}
+        <template v-if="problem === 'needs-plan' && neededPlan">
+          {{ neededPlan.notice }}
+        </template>
       </ItemDescription>
     </ItemContent>
     <ItemFooter class="flex-wrap justify-start gap-2">
@@ -70,7 +77,19 @@ function confirmDeletions(allow: boolean): void {
         </Button>
       </template>
       <Button
-        v-else-if="problem !== 'cloud-deleted'"
+        v-if="problem === 'needs-plan' && neededPlan"
+        type="button"
+        size="sm"
+        data-testid="sync-view-plans"
+        @click="offer.shown = neededPlan.plan"
+      >
+        {{ t("preferences.aldineAccount.viewPlans") }}
+      </Button>
+      <Button
+        v-if="
+          problem !== 'cloud-deleted' &&
+          !(problem === 'many-deletions' && projectId)
+        "
         type="button"
         variant="outline"
         size="sm"

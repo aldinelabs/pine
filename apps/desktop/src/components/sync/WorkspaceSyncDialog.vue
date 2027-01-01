@@ -9,7 +9,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import PlanNotice from "@/components/octavo/PlanNotice.vue";
 import type { CarriedSize } from "@/composables/useHeightGlide";
+import { usePlanFeature } from "@/composables/usePlanFeature";
 import { useAccountSyncStore } from "@/stores/accountSync";
 import { useProjectStore } from "@/stores/project";
 import { useSessionMovesStore } from "@/stores/sessionMoves";
@@ -24,6 +26,7 @@ const projectStore = useProjectStore();
 const sessionMoves = useSessionMovesStore();
 const projectId = computed(() => sync.openedProjectId);
 const status = computed(() => sync.projectStatus(projectId.value));
+const neededPlan = usePlanFeature("projectSync");
 const name = computed(
   () =>
     projectStore.projects.find(({ id }) => id === projectId.value)?.name ?? "",
@@ -70,6 +73,12 @@ watch(
         :name="name"
         :status="status"
         @done="close"
+      />
+      <PlanNotice
+        v-else-if="neededPlan"
+        :title="t('sync.project.planTitle')"
+        :needed="neededPlan"
+        @leave="close"
       />
       <WorkspaceSyncSetup
         v-else

@@ -24,6 +24,7 @@ import type {
 import { useAutoApprovalStore } from "@/stores/autoApproval";
 import { OCTAVO_ACCOUNT_PROVIDER_ID } from "@/shared/octavo";
 import { useModelsStore } from "@/stores/models";
+import { useOctavoOfferStore } from "@/stores/octavoOffer";
 import CustomModelDialog from "./CustomModelDialog.vue";
 import CustomProviderDialog from "./CustomProviderDialog.vue";
 import ModelPickerList from "./ModelPickerList.vue";
@@ -47,16 +48,19 @@ const props = withDefaults(
     sessionId?: string;
     /** Opens straight to the provider list, as a settings link asks. */
     initialView?: PickerView;
+    /** Whether to list the models that a larger plan would add. */
+    offersPlans?: boolean;
     /** Asked before a session's model changes; false keeps it. */
     confirm?: (model: PineModelDescriptor) => Promise<boolean>;
   }>(),
-  { purpose: "session", initialView: "models" },
+  { purpose: "session", initialView: "models", offersPlans: true },
 );
 const emit = defineEmits<{ "update:open": [open: boolean] }>();
 
 const { t } = useI18n();
 const modelsStore = useModelsStore();
 const autoApprovalStore = useAutoApprovalStore();
+const offer = useOctavoOfferStore();
 const isDecisionsPurpose = computed(() => props.purpose === "decisions");
 const isImagePurpose = computed(() => props.purpose === "image");
 const isVideoPurpose = computed(() => props.purpose === "video");
@@ -305,6 +309,12 @@ async function selectDecisionsModel(
   }
 }
 
+/** Settings › Octavo, at the plan that a model needs. */
+function showPlan(plan: string): void {
+  emit("update:open", false);
+  offer.shown = plan;
+}
+
 function requestDisconnect(provider: PineProviderDescriptor): void {
   disconnectingProvider.value = provider;
   isDisconnectDialogOpen.value = true;
@@ -410,6 +420,7 @@ async function handleConnected(): Promise<void> {
     <CommandInput :placeholder="searchPlaceholder" />
     <ModelPickerList
       :favorite-keys="favoriteModelKeysAtOpen"
+      :offers-plans="offersPlans"
       :purpose="purpose"
       :session-id="sessionId"
       :view="view"
@@ -429,6 +440,7 @@ async function handleConnected(): Promise<void> {
       @select-model="selectModel"
       @select-provider="selectProvider"
       @select-view="view = $event"
+      @show-plan="showPlan"
     />
   </CommandDialog>
 

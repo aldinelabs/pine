@@ -120,8 +120,11 @@ export function registerAccountSyncRequests(core: PineCore): void {
   );
   core.handle(
     REFRESH_ACCOUNT_SYNC_CHANNEL,
-    async (): Promise<AccountSyncStatus> =>
-      core.accountSync?.refresh() ?? UNAVAILABLE,
+    async (): Promise<AccountSyncStatus> => {
+      // Also asked after a change of plan, which may open Pine Cloud.
+      void core.deviceLinks?.cloud?.recheck();
+      return core.accountSync?.refresh() ?? UNAVAILABLE;
+    },
   );
   core.handle(SET_SETTINGS_SYNC_CHANNEL, async (_context, request: unknown) =>
     sync().setSettings(SettingsRequest.parse(request)),

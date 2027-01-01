@@ -582,6 +582,8 @@ export class SessionMoves {
       if (error.reason === "full") return new MoveFailure("full");
       if (error.reason === "unsettled") return new MoveFailure("offline");
     }
+    if (error instanceof SyncError && error.reason === "needs-plan")
+      return new MoveFailure("needs-plan");
     if (error instanceof SyncError && error.reason !== "rejected")
       return new MoveFailure("offline");
     return error;

@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { useAgentDefaultText } from "@/composables/useAgentDefaultText";
 import { useOctavoContent } from "@/composables/useOctavoContent";
+import { usePlanModels } from "@/composables/usePlanModels";
 import { isOctavoProvider } from "@/shared/octavo";
 import {
   notesOfChange,
@@ -22,6 +23,7 @@ import { useAgentDefaultsStore } from "@/stores/agentDefaults";
 import { useAutoApprovalStore } from "@/stores/autoApproval";
 import { useModelsStore } from "@/stores/models";
 import { useOctavoLineupStore } from "@/stores/octavoLineup";
+import { useOctavoOfferStore } from "@/stores/octavoOffer";
 import { useOctavoSetupStore } from "@/stores/octavoSetup";
 import { useOnboardingStore } from "@/stores/onboarding";
 import OctavoLineupRow from "./OctavoLineupRow.vue";
@@ -35,6 +37,8 @@ const agentDefaults = useAgentDefaultsStore();
 const octavoSetup = useOctavoSetupStore();
 const onboarding = useOnboardingStore();
 const { content, refresh } = useOctavoContent();
+const planModels = usePlanModels();
+const offer = useOctavoOfferStore();
 const { labelOf, textOf } = useAgentDefaultText();
 agentDefaults.connect();
 store.connect();
@@ -120,13 +124,28 @@ function nameOf(used: {
   )?.name;
 }
 
+/** Why a model is no longer listed, when that is the plan; and which. */
+function planOf(modelId: string): { plan: string; text: string } | undefined {
+  const model = planModels.lacked.value.find(({ id }) => id === modelId);
+  if (!model) return undefined;
+  const { minPlan } = model;
+  return {
+    plan: minPlan,
+    text:
+      content.value.modelNotices[`plan_${minPlan}`] ??
+      planModels.planName(minPlan),
+  };
+}
+
 /** Where the person's own choice stands, so nothing changed for them. */
 function keptOf(change: Extract<OctavoChange, { type: "swap" }>): string[] {
   return change.work.flatMap((work) => {
     const used = usedFor(work);
+    // A choice that the plan no longer has is not one that still stands.
     if (
       !used ||
-      (isOctavoProvider(used.providerId ?? "") && used.modelId === change.to.id)
+      (isOctavoProvider(used.providerId ?? "") &&
+        (used.modelId === change.to.id || planOf(used.modelId)))
     )
       return [];
     const model = nameOf(used);
@@ -168,7 +187,9 @@ const sections = computed<Section[]>(() => {
             {
               type: "removed",
               text: change.from.name,
-              tag: change.isGone ? t("octavoLineup.gone") : undefined,
+              tag:
+                planOf(change.from.id)?.text ??
+                (change.isGone ? t("octavoLineup.gone") : undefined),
             },
             { type: "added", text: change.to.name },
           ],
@@ -194,6 +215,7 @@ const sections = computed<Section[]>(() => {
         (type === "added" ? added : removed).push({
           type,
           text: change.model.name,
+          tag: type === "removed" ? planOf(change.model.id)?.text : undefined,
           notes: notesOf(change),
         });
       }
@@ -212,6 +234,27 @@ const sections = computed<Section[]>(() => {
     },
   ];
 });
+/** The smallest plan that would bring back a model that left for it. */
+const neededPlan = computed(() =>
+  shown.value
+    .flatMap((change) => {
+      const gone =
+        change.type === "swap"
+          ? change.from
+          : change.type === "left"
+            ? change.model
+            : undefined;
+      const plan = gone && planOf(gone.id)?.plan;
+      return plan ? [plan] : [];
+    })
+    .at(0),
+);
+
+function viewPlans(plan: string): void {
+  store.dismiss();
+  offer.shown = plan;
+}
+
 /** Nothing that follows Octavo changed when models only came or went. */
 const isModelsOnly = computed(() =>
   shown.value.every(({ type }) => type === "joined" || type === "left"),
@@ -267,6 +310,15 @@ const isModelsOnly = computed(() =>
         </section>
       </div>
       <DialogFooter>
+        <Button
+          v-if="neededPlan"
+          type="button"
+          variant="outline"
+          data-testid="octavo-lineup-plans"
+          @click="viewPlans(neededPlan)"
+        >
+          {{ t("preferences.aldineAccount.viewPlans") }}
+        </Button>
         <Button
           type="button"
           data-testid="octavo-lineup-close"

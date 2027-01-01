@@ -12,6 +12,7 @@ import type {
   OctavoPlanUsage,
   SignInAldineAccountRequest,
 } from "@/shared/aldineAccount";
+import { useAccountSyncStore } from "@/stores/accountSync";
 import { useModelsStore } from "@/stores/models";
 import { useOctavoSetupStore } from "@/stores/octavoSetup";
 
@@ -158,8 +159,11 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
     ) {
       watched = undefined;
       isPlanUpdating.value = false;
-      // Another plan can come with other models.
+      // Another plan can come with other models, sync and Pine Cloud.
       void modelsStore.load().catch(() => undefined);
+      void useAccountSyncStore()
+        .refresh()
+        .catch(() => undefined);
     } else if (Date.now() > watched.until) {
       watched = undefined;
       isPlanUpdating.value = false;

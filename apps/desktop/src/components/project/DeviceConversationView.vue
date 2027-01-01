@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
 import { deviceIcon, useDeviceProblem } from "@/composables/useEnvironments";
+import { usePlanFeature } from "@/composables/usePlanFeature";
 import {
   DEVICE_FRAME_ALLOW,
   DEVICE_FRAME_SANDBOX,
@@ -80,6 +81,7 @@ const { id: deviceId } = props.tab.device;
 const frame = useTemplateRef<HTMLIFrameElement>("frame");
 const device = computed(() => store.deviceById(deviceId));
 const isCloud = props.tab.device.kind === "cloud";
+const neededCloud = usePlanFeature("pineCloud");
 /** Pine Cloud is there only once its machine runs. */
 const connection = computed(
   () =>
@@ -238,7 +240,12 @@ async function openWindow(): Promise<void> {
     await deviceLinks.open({
       id: deviceId,
       name: deviceName.value,
-      texts: deviceWindowTexts(t, locale.value, isCloud),
+      texts: deviceWindowTexts(
+        t,
+        locale.value,
+        isCloud,
+        neededCloud.value?.notice,
+      ),
     });
   } catch (error) {
     handleError(error, {
@@ -376,7 +383,14 @@ const notice = computed<Notice>(() => {
       canRetry: true,
     };
   if (state?.state === "failed")
-    return { ...text(`problems.${state.problem}`), canRetry: true };
+    return {
+      ...text(`problems.${state.problem}`),
+      // Refused for the plan, which is what to say then.
+      ...(isCloud && state.problem === "not-allowed" && neededCloud.value
+        ? { description: neededCloud.value.notice }
+        : {}),
+      canRetry: true,
+    };
   if (state?.state === "confirming")
     return { ...text("confirming"), code: state.code };
   if (device.value?.canEmbed === "no")

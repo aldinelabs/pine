@@ -246,6 +246,7 @@ function setPickerOpen(open: boolean): void {
   <ModelPickerDialog
     :open="isPickerOpen"
     :initial-view="pickerView"
+    :offers-plans="false"
     @update:open="setPickerOpen"
   />
 </template>

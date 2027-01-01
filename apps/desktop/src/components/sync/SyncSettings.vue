@@ -2,6 +2,7 @@
 import { LogInIcon, RefreshCwIcon, UserRoundIcon } from "@lucide/vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import PlanNotice from "@/components/octavo/PlanNotice.vue";
 import { signInPages } from "@/components/octavo/signInPages";
 import { Button } from "@/components/ui/button";
 import {
@@ -31,6 +32,7 @@ import {
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
+import { usePlanFeature } from "@/composables/usePlanFeature";
 import { useSyncFormat } from "@/composables/useSyncFormat";
 import { useSyncRequest } from "@/composables/useSyncRequest";
 import type { AldineAccountProblem } from "@/shared/aldineAccount";
@@ -48,6 +50,7 @@ const { size, time } = useSyncFormat();
 const { isBusy, run } = useSyncRequest();
 const sync = useAccountSyncStore();
 const account = useAldineAccountStore();
+const neededPlan = usePlanFeature("projectSync");
 const signInProblem = ref<AldineAccountProblem>();
 const isRefreshing = ref(false);
 /** Kept after the dialog closes, so its text stays while it fades out. */
@@ -60,7 +63,7 @@ const isSigningIn = computed(() => account.status?.state === "signing-in");
 const usage = computed(() => sync.status?.usage);
 
 onMounted(() => {
-  void account.connect();
+  void account.connect().then(() => account.loadUsage());
   void sync.connect().then(() => {
     if (account.isSignedIn || sync.isCloud) void refresh();
   });
@@ -225,8 +228,15 @@ function choose(keep: "account" | "device"): void {
                 : t("preferences.sync.cloudDescription")
             }}
           </FieldDescription>
+          <!-- What is in the cloud can still be read and removed below. -->
+          <PlanNotice
+            v-if="neededPlan"
+            :title="t('sync.project.planTitle')"
+            :needed="neededPlan"
+          />
           <CloudWorkspaces v-if="!sync.status?.isLocked" />
-          <Field v-if="usage">
+          <!-- A plan without room for projects has nothing to measure. -->
+          <Field v-if="usage && usage.limit > 0">
             <div class="flex items-center justify-between gap-3">
               <FieldTitle>{{ t("preferences.sync.usage") }}</FieldTitle>
               <span class="text-sm text-muted-foreground tabular-nums">

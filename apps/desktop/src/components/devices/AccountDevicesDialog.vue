@@ -2,6 +2,7 @@
 import {
   CloudIcon,
   GlobeIcon,
+  LockIcon,
   LogInIcon,
   MonitorIcon,
   ServerIcon,
@@ -43,9 +44,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useAldineSignIn } from "@/composables/useAldineSignIn";
 import { cloudStateOf } from "@/composables/useEnvironments";
+import { usePlanFeature } from "@/composables/usePlanFeature";
 import type { AccountDeviceView } from "@/shared/accountSync";
 import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useDeviceLinksStore } from "@/stores/deviceLinks";
+import { useOctavoOfferStore } from "@/stores/octavoOffer";
 import { deviceWindowTexts } from "./deviceWindowTexts";
 
 /** The account's devices: opens another one's Pine, or takes one out. */
@@ -64,6 +67,19 @@ const { t, locale } = useI18n();
 const store = useDeviceLinksStore();
 const account = useAldineAccountStore();
 const signIn = useAldineSignIn();
+const offer = useOctavoOfferStore();
+const neededCloud = usePlanFeature("pineCloud");
+/** Pine Cloud, listed for its plan where this account does not have it. */
+const lockedCloud = computed(() =>
+  devices.value.some(({ kind }) => kind === "cloud")
+    ? undefined
+    : neededCloud.value,
+);
+
+function viewPlans(plan: string): void {
+  isOpen.value = false;
+  offer.shown = plan;
+}
 /** Kept after the question closes: its action closes it before it runs. */
 const removing = ref<AccountDeviceView>();
 const isRemoveOpen = ref(false);
@@ -97,7 +113,7 @@ watch(
   ([open, isSignedIn]) => {
     reload.pause();
     if (!open) return;
-    void account.connect();
+    void account.connect().then(() => account.loadUsage());
     store.reset();
     if (!isSignedIn) return;
     void store.load();
@@ -143,7 +159,12 @@ async function openDevice(device: AccountDeviceView): Promise<void> {
     await store.open({
       id: device.id,
       name: nameOf(device),
-      texts: deviceWindowTexts(t, locale.value, isCloud),
+      texts: deviceWindowTexts(
+        t,
+        locale.value,
+        isCloud,
+        neededCloud.value?.notice,
+      ),
     });
     isOpen.value = false;
   } catch (error) {
@@ -294,6 +315,32 @@ function retry(): void {
                 @click="askToRemove(device)"
               >
                 <TrashIcon />
+              </Button>
+            </ItemActions>
+          </Item>
+          <Item
+            v-if="lockedCloud"
+            variant="outline"
+            size="sm"
+            class="min-h-16 flex-nowrap"
+            data-testid="account-device-locked-cloud"
+          >
+            <ItemMedia variant="icon"><CloudIcon /></ItemMedia>
+            <ItemContent class="min-w-0">
+              <ItemTitle>{{ t("environments.cloud") }}</ItemTitle>
+              <ItemDescription class="line-clamp-none">
+                {{ lockedCloud.notice }}
+              </ItemDescription>
+            </ItemContent>
+            <ItemActions>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                @click="viewPlans(lockedCloud.plan)"
+              >
+                <LockIcon data-icon="inline-start" />
+                {{ t("preferences.aldineAccount.viewPlans") }}
               </Button>
             </ItemActions>
           </Item>

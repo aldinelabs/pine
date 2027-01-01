@@ -5,6 +5,7 @@ import {
   CheckIcon,
   HeartIcon,
   ImageIcon,
+  LockIcon,
   VideoIcon,
   PencilIcon,
   PlusIcon,
@@ -23,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { CommandSeparator, useCommand } from "@/components/ui/command";
 import { Spinner } from "@/components/ui/spinner";
 import { useModelNotices } from "@/composables/useModelNotices";
+import { usePlanModels } from "@/composables/usePlanModels";
 import { useProviderName } from "@/composables/useProviderName";
 import { scaledPx } from "@/lib/fontScale";
 import { cn } from "@/lib/utils";
@@ -33,7 +35,8 @@ import type {
   PineModelDescriptor,
   PineProviderDescriptor,
 } from "@/shared/models";
-import { isOctavoProvider } from "@/shared/octavo";
+import { isOctavoProvider, OCTAVO_ACCOUNT_PROVIDER_ID } from "@/shared/octavo";
+import type { OctavoPlanModel } from "@/shared/octavoContent";
 import { useAutoApprovalStore } from "@/stores/autoApproval";
 import { pineModelKey, useModelsStore } from "@/stores/models";
 import ModelCapabilities from "./ModelCapabilities.vue";
@@ -73,6 +76,7 @@ type PickerRow =
   | (PickerRowBase & { kind: "image"; model: PineImageModelDescriptor })
   | (PickerRowBase & { kind: "video"; model: PineVideoModelDescriptor })
   | (PickerRowBase & { kind: "decisions"; model: PineDecisionsModelDescriptor })
+  | (PickerRowBase & { kind: "locked"; model: OctavoPlanModel })
   | (PickerRowBase & { kind: "provider"; provider: PineProviderDescriptor });
 
 interface PickerGroup {
@@ -123,8 +127,10 @@ const props = withDefaults(
     sessionId?: string;
     view: PickerView;
     class?: HTMLAttributes["class"];
+    /** Whether to list the models that a larger plan would add. */
+    offersPlans?: boolean;
   }>(),
-  { purpose: "session" },
+  { purpose: "session", offersPlans: true },
 );
 
 const emit = defineEmits<{
@@ -138,6 +144,7 @@ const emit = defineEmits<{
   selectImageModel: [model: PineImageModelDescriptor];
   selectVideoModel: [model: PineVideoModelDescriptor];
   selectModel: [model: PineModelDescriptor];
+  showPlan: [plan: string];
   selectProvider: [provider: PineProviderDescriptor];
   selectView: [view: PickerView];
 }>();
@@ -152,6 +159,7 @@ const contentRef = ref<{ $el?: HTMLElement } | null>(null);
 const scrollElement = ref<HTMLElement | null>(null);
 
 const modelNotices = useModelNotices();
+const planModels = usePlanModels();
 const isNarrow = useMediaQuery("(max-width: 639px)");
 const isDecisionsPurpose = computed(() => props.purpose === "decisions");
 const isImagePurpose = computed(() => props.purpose === "image");
@@ -256,7 +264,47 @@ function specialGroups<
   }));
 }
 
+/** Of which kind the models are that a larger plan would add to this list. */
+const lockedKind = computed(() => {
+  switch (props.purpose) {
+    case "session":
+    case "default":
+      return "text";
+    case "image":
+    case "video":
+    case "decisions":
+      return props.purpose;
+    default:
+      // Models that only work in the background are not what to sell.
+      return undefined;
+  }
+});
+
+/** The account's group ends with what its plan lacks, each with the plan. */
 const groups = computed<PickerGroup[]>(() => {
+  const locked = props.offersPlans
+    ? planModels.lacked.value.filter(({ kind }) => kind === lockedKind.value)
+    : [];
+  return purposeGroups.value.map((group) =>
+    group.id === `provider:${OCTAVO_ACCOUNT_PROVIDER_ID}`
+      ? {
+          ...group,
+          rows: [
+            ...group.rows,
+            ...locked.map((model): PickerRow => ({
+              height: modelRowHeight(model),
+              id: rowId("locked", model.id),
+              kind: "locked",
+              model,
+              text: modelRowText(model),
+            })),
+          ],
+        }
+      : group,
+  );
+});
+
+const purposeGroups = computed<PickerGroup[]>(() => {
   switch (props.purpose) {
     case "image":
       return specialGroups(modelsStore.imageModels, (model) => ({
@@ -451,6 +499,7 @@ const isEmpty = computed(
         row.kind === "image" ||
         row.kind === "video" ||
         row.kind === "decisions" ||
+        row.kind === "locked" ||
         row.kind === "provider",
     ),
 );
@@ -782,6 +831,34 @@ function withSearchReset(action: () => void): void {
               >{{ notice }}</span
             >
           </span>
+        </ListboxItem>
+
+        <ListboxItem
+          v-else-if="row.kind === 'locked'"
+          :class="ROW_CLASS"
+          data-picker-row="locked"
+          :data-value="`${row.model.name} ${row.model.id}`"
+          :value="`${row.model.name} ${row.model.id}`"
+          @select="withSearchReset(() => emit('showPlan', row.model.minPlan))"
+        >
+          <LockIcon aria-hidden="true" />
+          <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span class="truncate">{{ row.model.name }}</span>
+            <span class="truncate text-xs font-normal text-muted-foreground">
+              {{ row.model.id }}
+            </span>
+            <span
+              v-for="notice in modelNotices(row.model)"
+              :key="notice"
+              data-testid="model-notice"
+              class="line-clamp-2 text-xs text-balance font-normal text-muted-foreground"
+              :title="notice"
+              >{{ notice }}</span
+            >
+          </span>
+          <Badge variant="secondary" class="ml-auto shrink-0">
+            {{ planModels.planName(row.model.minPlan) }}
+          </Badge>
         </ListboxItem>
 
         <ListboxItem

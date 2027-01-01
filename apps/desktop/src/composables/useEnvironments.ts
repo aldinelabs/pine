@@ -9,6 +9,7 @@ import {
 } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
+import { usePlanFeature } from "@/composables/usePlanFeature";
 import { frameSettings, isConversationFrame } from "@/lib/conversationFrame";
 import type { CloudStatus } from "@/shared/pineCloud";
 import { isTemporaryWorkspace } from "@/shared/projects";
@@ -19,6 +20,7 @@ import type {
 } from "@/shared/sessionMoves";
 import { useAccountSyncStore } from "@/stores/accountSync";
 import { useAccountFlagsStore } from "@/stores/accountFlags";
+import { useOctavoOfferStore } from "@/stores/octavoOffer";
 
 /** Long enough to be read, short enough to notice a device coming online. */
 const REFRESH_MS = 10_000;
@@ -115,6 +117,10 @@ export function useEnvironments(options: {
   const accountFlags = useAccountFlagsStore();
   void accountFlags.connect();
   const isAvailable = () => accountFlags.hasCloud && options.isAvailable();
+  const offer = useOctavoOfferStore();
+  /** The plans that moving and Pine Cloud need, where this account's lacks. */
+  const neededSync = usePlanFeature("projectSync");
+  const neededCloud = usePlanFeature("pineCloud");
   const reportMoveProblem = useMoveProblem();
   const result = shallowRef<EnvironmentsResult>({ environments: [] });
   /** Whether `result` says what can be done with this conversation now. */
@@ -228,8 +234,31 @@ export function useEnvironments(options: {
       : t("environments.checking");
   }
 
+  /** Moving goes through the project in the cloud, which a plan may lack. */
+  const planForMove = computed(() =>
+    (blocker.value === "no-sync" &&
+      !isTemporaryWorkspace(options.projectId())) ||
+    blocker.value === "not-synced"
+      ? neededSync.value
+      : undefined,
+  );
+
+  /** Pine Cloud, listed for its plan where this account does not have it. */
+  const lockedCloud = computed(() =>
+    environments.value.length > 0 &&
+    !isConversationFrame() &&
+    !environments.value.some(({ kind }) => kind === "cloud")
+      ? neededCloud.value
+      : undefined,
+  );
+
+  function viewPlans(plan: string): void {
+    offer.shown = plan;
+  }
+
   /** The step that lets the conversation leave, if one click is enough. */
   const fix = computed(() => {
+    if (planForMove.value) return "plans" as const;
     switch (blocker.value) {
       case "running":
         return options.abort ? ("stop" as const) : undefined;
@@ -251,6 +280,7 @@ export function useEnvironments(options: {
 
   const blockerText = computed(() => {
     if (!blocker.value) return undefined;
+    if (planForMove.value) return planForMove.value.notice;
     return blocker.value === "no-sync" &&
       isTemporaryWorkspace(options.projectId())
       ? t("environments.blockers.no-project")
@@ -259,6 +289,10 @@ export function useEnvironments(options: {
 
   async function applyFix(): Promise<void> {
     if (isFixing.value) return;
+    if (planForMove.value) {
+      viewPlans(planForMove.value.plan);
+      return;
+    }
     if (fix.value === "set-up") {
       accountSync.openProject(options.projectId());
       return;
@@ -344,9 +378,11 @@ export function useEnvironments(options: {
     isCurrent,
     isDraftHeld,
     isFixing,
+    lockedCloud,
     nameOf,
     shortNameOf,
     others,
     refresh,
+    viewPlans,
   };
 }

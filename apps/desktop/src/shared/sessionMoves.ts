@@ -132,6 +132,8 @@ export type SessionMoveProblem =
   /** Background tasks would end; ask, then send `endsTasks`. */
   | "background-tasks"
   | "full"
+  /** The account's plan keeps no projects, which moving goes through. */
+  | "needs-plan"
   /** Pine Cloud did not start. */
   | "not-started"
   | "cancelled"

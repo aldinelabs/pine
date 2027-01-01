@@ -104,6 +104,7 @@ export default {
       "many-deletions": "Confirm file deletions",
       "folder-missing": "Project folder not found",
       failed: "Sync ran into a problem",
+      "needs-plan": "Your plan doesn't sync projects",
     },
     problemDetail: {
       "key-untrusted":
@@ -115,6 +116,8 @@ export default {
       "folder-missing":
         "The folder may have been moved or renamed, or its disk is not connected. Sync goes on once it is back; the files in the cloud are safe.",
       failed: "Pine keeps trying by itself. Your files are not affected.",
+      "needs-plan":
+        "New changes aren't uploaded. What is already in the cloud can still be downloaded and removed.",
     },
     cloud: {
       projects:
@@ -155,6 +158,10 @@ export default {
       "not-allowed": "Sync isn't available for this account yet.",
       "wrong-code": "That code is not right. Check it and try again.",
       failed: "That didn't work. Try again in a moment.",
+      "needs-plan":
+        "Your Octavo plan doesn't include project and conversation sync.",
+      "plan-to-move":
+        "Your plan keeps no projects, so those in the cloud can't move to a new key. Delete them from the cloud or upgrade your plan first.",
     },
     details: {
       settingsDescription:
@@ -221,6 +228,7 @@ export default {
       stopAndDelete: "Stop and delete the cloud copy",
       allowDeletions: "Go on deleting",
       restoreFiles: "Bring files back",
+      planTitle: "Project and conversation sync",
     },
     reason: {
       rebuildable: "Can be made again: dependencies, caches and build results",
@@ -563,7 +571,10 @@ export default {
         upstream_error:
           "The model provider returned an error to Octavo. Try again.",
         unavailable: "Octavo is unavailable right now. Try again shortly.",
+        model_needs_plan:
+          "This model needs Octavo {plan} or a larger plan. Change plans in Settings › Octavo, or choose another model.",
       },
+      viewPlans: "View plans",
     },
     piProviders: {
       group: "Pi providers (CC Switch)",
@@ -1522,6 +1533,7 @@ export default {
       "set-up": "Set up",
       sync: "Sync now",
       stop: "Stop",
+      plans: "View plans",
     },
     problems: {
       locked:
@@ -1551,6 +1563,8 @@ export default {
       failed:
         "Something went wrong. The conversation is still here; try again later.",
       cancelled: "The move was canceled.",
+      "needs-plan":
+        "Your Octavo plan doesn't include moving conversations between devices.",
     },
     kept: {
       title: "A conversation went on in two places",
