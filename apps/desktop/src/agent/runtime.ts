@@ -33,6 +33,7 @@ import type { PiProvidersStatus } from "../shared/piProviders";
 import type { DiscoverOctavoModelsResult } from "../shared/octavo";
 import { OCTAVO_ACCOUNT_PROVIDER_ID } from "../shared/octavo";
 import { octavoPlanFacts, type OctavoPlanFacts } from "../shared/octavoContent";
+import { octavoFailureMessage } from "../shared/octavoErrors";
 import {
   createAgentSession,
   DefaultResourceLoader,
@@ -608,19 +609,45 @@ async function saveEmptySession(manager: SessionManager): Promise<void> {
   manager.setSessionFile(file);
 }
 
+/** The plan that a model needs, when it is one the account's does not have. */
+function planLacking(
+  runtime: ModelRuntime,
+  { models }: OctavoPlanFacts,
+  { providerId, modelId }: { providerId: string; modelId: string },
+): string | undefined {
+  if (providerId !== OCTAVO_ACCOUNT_PROVIDER_ID) return undefined;
+  const held = models?.find(({ id }) => id === modelId);
+  // Without the account's list there is no telling what it lacks.
+  return held &&
+    runtime.getModels(providerId).length > 0 &&
+    !runtime.getModel(providerId, modelId)
+    ? held.minPlan
+    : undefined;
+}
+
 /**
- * A conversation from another device may be on a model this one does not
- * have. Pi has then picked another; which one it is, is the user's choice.
+ * A conversation may be on a model that Pi could not open, and picked another
+ * for. Where the conversation came from another device, or the model is one
+ * that the account's plan lacks, which one it goes on with is the user's
+ * choice.
  */
-function noteMissingModel(session: AgentSession): void {
+function noteMissingModel(
+  session: AgentSession,
+  runtime: ModelRuntime,
+  plans: OctavoPlanFacts,
+): void {
   const branch = session.sessionManager.getBranch();
-  const lastMove = sessionMovesOf(branch).at(-1);
-  const model = lastMove && branchModel(branch);
+  const model = branchModel(branch);
   if (
-    model &&
-    model.index < lastMove.index &&
-    (session.model?.provider !== model.providerId ||
-      session.model.id !== model.modelId)
+    !model ||
+    (session.model?.provider === model.providerId &&
+      session.model.id === model.modelId)
+  )
+    return;
+  const lastMove = sessionMovesOf(branch).at(-1);
+  if (
+    (lastMove && model.index < lastMove.index) ||
+    planLacking(runtime, plans, model)
   )
     sessionsWithMissingModel.set(session, {
       providerId: model.providerId,
@@ -628,12 +655,18 @@ function noteMissingModel(session: AgentSession): void {
     });
 }
 
-function assertModel(session: AgentSession): void {
+function assertModel(session: AgentSession, plans: OctavoPlanFacts): void {
   const model = sessionsWithMissingModel.get(session);
-  if (model)
-    throw new Error(
-      `${model.modelId} is not available on this device. Choose another model to continue.`,
-    );
+  if (!model) return;
+  const plan =
+    model.providerId === OCTAVO_ACCOUNT_PROVIDER_ID
+      ? plans.models?.find(({ id }) => id === model.modelId)?.minPlan
+      : undefined;
+  throw new Error(
+    plan
+      ? octavoFailureMessage({ problem: "model_needs_plan", plan })
+      : `${model.modelId} is not available on this device. Choose another model to continue.`,
+  );
 }
 
 /** Shell tools whose running command can move to the background. */
@@ -1036,7 +1069,8 @@ export class PineAgentRuntime {
     channel?: PinePromptChannel,
   ): Promise<AgentWorkerPromptResult> {
     const live = this.getSession(sessionId);
-    assertModel(live.session);
+    await this.takeUpModel(live);
+    assertModel(live.session, this.octavoPlans);
     // Once WeChat has used the session it stays a WeChat session.
     live.promptChannel ??= channel;
     approvalMode ??= live.approvalMode;
@@ -1135,7 +1169,7 @@ export class PineAgentRuntime {
   ): AgentWorkerPromptResult {
     const live = this.getSession(sessionId);
     const { session } = live;
-    assertModel(session);
+    assertModel(session, this.octavoPlans);
     if (!session.isIdle || live.resumingCompactionPrompts)
       throw new Error("Wait for the current response to finish.");
     const failed = omitFailedResponse(session);
@@ -1722,12 +1756,24 @@ export class PineAgentRuntime {
     }
   }
 
+  /** An Octavo model that a conversation waited for is its again once listed. */
+  private async takeUpModel(live: LiveAgentSession): Promise<void> {
+    const held = sessionsWithMissingModel.get(live.session);
+    if (held?.providerId !== OCTAVO_ACCOUNT_PROVIDER_ID) return;
+    const runtime = await this.getModelRuntime(live.agentDir);
+    const model = runtime.getModel(held.providerId, held.modelId);
+    if (!model) return;
+    await live.session.setModel(model, { persist: false });
+    sessionsWithMissingModel.delete(live.session);
+  }
+
   async compact(
     sessionId: string,
     focus?: string,
   ): Promise<{ compacted: boolean }> {
     const live = this.getSession(sessionId);
-    assertModel(live.session);
+    await this.takeUpModel(live);
+    assertModel(live.session, this.octavoPlans);
     await live.session.compact(focus);
     return { compacted: true };
   }
@@ -3218,7 +3264,7 @@ export class PineAgentRuntime {
         await this.getModelRuntime(live.agentDir),
       ),
     );
-    noteMissingModel(session);
+    noteMissingModel(session, modelRuntime, this.octavoPlans);
     // A folder that has since joined the project follows the project now, so
     // removing it there closes it here too.
     const outside = live.folderAccess.granted.filter(

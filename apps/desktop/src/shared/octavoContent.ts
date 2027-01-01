@@ -57,6 +57,8 @@ export interface OctavoPlanFacts {
   /** From the smallest to the largest. */
   plans: { id: string; name: string; paid: boolean }[];
   littleLeftPercent: number;
+  /** The models that not every plan has, each with the smallest that does. */
+  models?: { id: string; minPlan: string }[];
 }
 
 export function octavoPlanFacts(served?: OctavoServedContent): OctavoPlanFacts {
@@ -64,6 +66,7 @@ export function octavoPlanFacts(served?: OctavoServedContent): OctavoPlanFacts {
   return {
     plans: content.plans.map(({ id, name, paid }) => ({ id, name, paid })),
     littleLeftPercent: content.usageHints.littleLeftPercent,
+    models: content.models.map(({ id, minPlan }) => ({ id, minPlan })),
   };
 }
 
