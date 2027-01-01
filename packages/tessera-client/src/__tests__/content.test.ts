@@ -76,6 +76,57 @@ describe("Octavo's content", () => {
     ).toEqual(content.notes);
   });
 
+  it("reads which plan opens what, and drops a rule no longer stated", () => {
+    const ruled = read({
+      features: {
+        projectSync: {
+          minPlan: "plus",
+          notice: "On the Plus plan and above",
+          storageBytes: { plus: 5, pro: 20, max: "much" },
+        },
+        pineCloud: { minPlan: "pro" },
+        novelty: { minPlan: "max" },
+      },
+      models: [
+        { id: "fish-1", name: "Fish", kind: "text", notices: [] },
+        {
+          id: "fish:fast",
+          name: "Fish (Fast)",
+          kind: "text",
+          notices: ["plan_pro", 3],
+          minPlan: "pro",
+        },
+      ],
+    })!;
+    expect(ruled.features).toEqual({
+      projectSync: {
+        minPlan: "plus",
+        notice: "On the Plus plan and above",
+        storageBytes: { plus: 5, pro: 20 },
+      },
+      pineCloud: { minPlan: "pro", notice: null },
+    });
+    expect(ruled.models).toEqual([
+      {
+        id: "fish:fast",
+        name: "Fish (Fast)",
+        kind: "text",
+        notices: ["plan_pro"],
+        minPlan: "pro",
+      },
+    ]);
+    // The file that keeps an answer is read the same way.
+    expect(parseOctavoContent(JSON.parse(JSON.stringify(ruled)))).toEqual(
+      ruled,
+    );
+    const later = completeOctavoContent(
+      fillOctavoContent(content, ruled),
+      BUILT_IN,
+    );
+    expect(later.features).toEqual({});
+    expect(later.models).toEqual([]);
+  });
+
   it("takes over the notes on changes, without one it cannot read", () => {
     const note = { from: "old", text: "Why" };
     const answer = read({

@@ -1,5 +1,5 @@
 // Only this part of the client: the rest needs Node.js, which the windows and
-// their preload script do not have.
+// their preload script do not have. A type is all it takes from the others.
 import {
   completeOctavoContent,
   type OctavoContent,
@@ -10,10 +10,13 @@ export {
   completeOctavoContent,
   type OctavoContent,
   type OctavoChangeNote,
+  type OctavoContentFeature,
   type OctavoContentPlan,
+  type OctavoPlanModel,
   type OctavoServedContent,
   type OctavoUsageHints,
 } from "@pine/tessera-client/content";
+export type { OctavoFeature } from "@pine/tessera-client";
 
 export const GET_OCTAVO_CONTENT_CHANNEL = "octavo:content" as const;
 
@@ -44,6 +47,9 @@ export const BUILT_IN_OCTAVO_CONTENT: OctavoContent = {
     fastFactor: 1.5,
     littleLeftPercent: 20,
   },
+  // Which plan opens what is Octavo's to say: without it nothing is held back.
+  features: {},
+  models: [],
 };
 
 /** The part of the content that the agent goes by; no language changes it. */
