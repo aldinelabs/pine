@@ -118,7 +118,10 @@ click.
   dialog "Changes in Octavo" shows it once to a signed-in user, as a diff.
   Under the name of the work, such as "Chat model" or "Title generation
   model", a red "−" line has the old model, marked "Retired" when Octavo no
-  longer offers it, and a green "+" line has the new one. Below may stand a
+  longer offers it, and a green "+" line has the new one. A model that the
+  account's plan does not have carries that plan's note, such as "On the Pro
+  plan and above", in place of "Retired", and the dialog then also has "View
+  plans", which opens Settings › Octavo at that plan. Below may stand a
   note from Octavo on why, and "You still use …" when the user's own choice
   stays, as the chat model does while Octavo still has it. Default settings
   that the user never changed are shown the same way; for one they changed
@@ -1021,7 +1024,10 @@ From top to bottom:
      above a divider. Pine remembers the reasoning effort last picked for each
      model: switching to a model, including a new session going back to the
      default model, restores that effort; a model never picked before starts
-     on its usual default.
+     on its usual default. When the conversation's model is one the account's
+     plan does not have, the Model control shows its name with a lock and
+     nothing is sent until another model is picked; the menu then starts with
+     that model, its note and plan, which opens Settings › Octavo at the plan.
    - Model and approval wheels: scrolling up or down with the pointer on the
      Model control turns a curved wheel of the Model menu's models at the
      right of the conversation, and on the approval mode control a wheel of
@@ -1101,8 +1107,9 @@ From top to bottom:
      limits how many sub-sessions run at once: 1 on Free, 3 on Plus, 8 on
      Pro; more wait in line and start by themselves as others finish. The
      agent decides when to start them, with the plan in mind. Which model
-     they use when the user names none: the conversation's own on the largest
-     plan, and Octavo's default model on the smaller ones. Pine also runs up to 3, 8 or 20
+     they use when the user names none is set by Octavo for each plan: the
+     conversation's own, or Octavo's default model (usually on the smaller
+     plans). Pine also runs up to 3, 8 or 20
      requests to Octavo at once by plan, and lets the rest wait. The numbers
      come from Octavo and can change. When a conversation starts to use
      such a model, Pine tells the agent the plan and the percentage of the
@@ -2423,6 +2430,13 @@ the user opens themselves do not pulse.
   composer's Model menu and the available models under Settings › Octavo. A test
   model is never a default: Pine uses one only where it was picked. The selected
   model's row shows a check mark in its place.
+  A model of Octavo's that the account's plan does not have stays listed, last
+  in Octavo's group, with a lock, its note (such as "On the Pro plan and
+  above") and the plan's name; choosing it opens Settings › Octavo at that
+  plan. Which models these are comes from Octavo. The setup's model picker and
+  the pickers for work done in the background leave them out. A request for
+  such a model says that it needs that plan or a larger one, with "View
+  plans" below the error in the conversation.
 - Guides overview: opened from the sidebar's More menu › Guides. Every
   guide in one list, grouped under Getting started, Working with Pine,
   Extending Pine and Settings explained; each row shows the guide's icon,

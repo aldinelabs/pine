@@ -53,6 +53,8 @@ export class OctavoError extends Error {
   /** When a used-up allowance returns. */
   readonly resetsAt?: string;
   readonly retryAfterMs?: number;
+  /** The id of the smallest plan that has what was asked for. */
+  readonly plan?: string;
 
   constructor(
     readonly code: OctavoErrorCode,
@@ -61,6 +63,7 @@ export class OctavoError extends Error {
       message?: string;
       resetsAt?: string;
       retryAfterMs?: number;
+      plan?: string;
     },
   ) {
     super(details.message ?? `Octavo returned HTTP ${details.status}.`);
@@ -69,6 +72,7 @@ export class OctavoError extends Error {
     if (details.resetsAt) this.resetsAt = details.resetsAt;
     if (details.retryAfterMs !== undefined)
       this.retryAfterMs = details.retryAfterMs;
+    if (details.plan) this.plan = details.plan;
   }
 }
 
@@ -111,5 +115,6 @@ export async function readOctavoError(
     message: known && text(error.message),
     resetsAt: isoTime(error.resetsAt),
     retryAfterMs: retryAfter(response, now),
+    plan: known && text(error.plan),
   });
 }

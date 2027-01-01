@@ -831,6 +831,30 @@ describe("the exchange", () => {
     expect(service.files.size).toBe(1);
   });
 
+  it("tells when uploads are refused for room, and still deletes", async () => {
+    const { service, a } = await makePair({ x: "1", y: "1" });
+    service.refusesUploads = true;
+    await a.write("new", "n");
+    await a.remove("y");
+    expect((await a.sync()).phase).toBe("full");
+    expect(service.files.size).toBe(1);
+  });
+
+  it("tells when the plan keeps no more, and still deletes", async () => {
+    const { service, a, b } = await makePair({ x: "1", y: "1" });
+    service.keepsNothingNew = true;
+    await a.write("new", "n");
+    await a.remove("y");
+    expect(await a.sync()).toMatchObject({
+      phase: "error",
+      message: "needs-plan",
+    });
+    expect(service.files.size).toBe(1);
+    // What is there still comes down.
+    expect((await b.sync()).phase).toBe("idle");
+    expect(await b.tree()).toEqual({ x: "1" });
+  });
+
   it("reports content the cloud lost and keeps the rest going", async () => {
     const service = new MemoryService();
     const a = await Device.make("A", service);

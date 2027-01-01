@@ -77,6 +77,27 @@ describe("who may use it", () => {
     await vi.waitFor(() => expect(readFile(filePath())).rejects.toThrow());
   });
 
+  it("asks again at once when told that the plan may have changed", async () => {
+    service.isAllowed = false;
+    service.refusalPlan = "pro";
+    await cloud.start();
+    await vi.waitFor(() => expect(cloud.connection.state).toBe("failed"));
+    service.isAllowed = true;
+    await cloud.refresh();
+    expect(cloud.isAllowed).toBe(false);
+    await cloud.recheck();
+    expect(cloud.isAllowed).toBe(true);
+  });
+
+  it("does not ask again after a refusal that names no plan", async () => {
+    service.isAllowed = false;
+    await cloud.start();
+    await vi.waitFor(() => expect(cloud.connection.state).toBe("failed"));
+    const asked = service.requests.length;
+    await cloud.recheck();
+    expect(service.requests).toHaveLength(asked);
+  });
+
   it("is not decided by a request that was refused for another reason", async () => {
     await cloud.start();
     await vi.waitFor(() => expect(cloud.isAllowed).toBe(true));

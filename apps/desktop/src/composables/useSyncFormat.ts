@@ -25,7 +25,9 @@ export function useSyncFormat() {
         ? t("sync.phase.newKeyHere")
         : message === "new-key-elsewhere"
           ? t("sync.phase.newKeyElsewhere")
-          : t(`sync.phase.${phase}`),
+          : message === "needs-plan"
+            ? t("sync.problem.needs-plan")
+            : t(`sync.phase.${phase}`),
     size,
     time: (at: number) => dates.value.format(at),
   };

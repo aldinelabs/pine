@@ -101,6 +101,7 @@ export default {
       "many-deletions": "删除文件前需要你确认",
       "folder-missing": "找不到项目文件夹",
       failed: "同步遇到问题",
+      "needs-plan": "当前套餐不能同步项目",
     },
     problemDetail: {
       "key-untrusted":
@@ -112,6 +113,7 @@ export default {
       "folder-missing":
         "文件夹可能被移走、改名，或者所在的磁盘没有连接。接回来后会自动继续；云端的文件不受影响。",
       failed: "Pine 会自动重试，你的文件没有受影响。",
+      "needs-plan": "新的改动不会上传。云端已有的内容仍然可以下载和删除。",
     },
     cloud: {
       projects: "你同步的每个项目都能在这里打开，第一次打开时会下载文件。",
@@ -144,6 +146,9 @@ export default {
       "not-allowed": "这个账户还不能使用同步。",
       "wrong-code": "代码不对，请检查后再试。",
       failed: "没有成功，请稍后再试。",
+      "needs-plan": "你的 Octavo 套餐不包含项目与对话同步。",
+      "plan-to-move":
+        "当前套餐不保存项目，云端的项目无法换用新密钥。请先从云端删除它们，或升级套餐。",
     },
     details: {
       settingsDescription:
@@ -156,6 +161,7 @@ export default {
       quiet: "一切都已同步",
       openSettings: "同步设置",
       settingsProblem: "设置没有同步成功",
+      moreRoom: "{plan} 套餐的空间更大。",
       fullDescription:
         "新的改动暂时不会上传，这台设备上的文件不受影响。删除一些云端的项目，或者把大文件改为不同步，就能继续。",
       manage: "管理",
@@ -209,6 +215,7 @@ export default {
       stopAndDelete: "停止并删除云端副本",
       allowDeletions: "继续删除",
       restoreFiles: "恢复文件",
+      planTitle: "项目与对话同步",
     },
     reason: {
       rebuildable: "可以重新生成：依赖、缓存和构建结果",
@@ -523,7 +530,10 @@ export default {
         rate_limited: "Octavo 暂时繁忙，请稍后重试。",
         upstream_error: "模型提供商向 Octavo 返回了错误，请重试。",
         unavailable: "Octavo 暂时不可用，请稍后重试。",
+        model_needs_plan:
+          "这个模型需要 Octavo {plan} 或更高套餐。请在“设置 › Octavo”中更换套餐，或改用其他模型。",
       },
+      viewPlans: "查看套餐",
     },
     piProviders: {
       group: "Pi 供应商（CC Switch）",
@@ -1419,6 +1429,7 @@ export default {
       "set-up": "去设置",
       sync: "立即同步",
       stop: "停止",
+      plans: "查看套餐",
     },
     problems: {
       locked:
@@ -1441,6 +1452,7 @@ export default {
       full: "云端空间已满，请腾出一些空间后再试。",
       failed: "出了点问题。对话仍在这里，请稍后再试。",
       cancelled: "移动已取消。",
+      "needs-plan": "你的 Octavo 套餐不包含在设备之间移动对话。",
     },
     kept: {
       title: "有一段对话在两处都继续过",

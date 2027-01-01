@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { CircleXIcon, RotateCwIcon, WifiSyncIcon } from "@lucide/vue";
+import {
+  CircleXIcon,
+  CreditCardIcon,
+  RotateCwIcon,
+  WifiSyncIcon,
+} from "@lucide/vue";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { Button } from "@/components/ui/button";
@@ -8,7 +13,9 @@ import { useCommandCodeText } from "@/composables/useCommandCodeText";
 import { useRetryingText } from "@/composables/useRetryingText";
 import { useOctavoFailureText } from "@/composables/useOctavoFailureText";
 import { isNetworkError, networkErrorDetail } from "@/lib/networkErrors";
+import { parseOctavoFailure } from "@/shared/octavoErrors";
 import type { PineSessionError } from "@/shared/sessions";
+import { useOctavoOfferStore } from "@/stores/octavoOffer";
 
 const props = defineProps<{
   error: PineSessionError;
@@ -20,6 +27,12 @@ const { t } = useI18n();
 const commandCodeText = useCommandCodeText();
 const failureText = useOctavoFailureText();
 const retryingText = useRetryingText();
+const offer = useOctavoOfferStore();
+
+/** The plan to buy when that is what the failed request lacked. */
+const neededPlan = computed(
+  () => parseOctavoFailure(props.error.message)?.plan,
+);
 
 /** Known errors in the app's language, also once retries ran out; others as written. */
 const message = computed(() => {
@@ -64,6 +77,16 @@ const networkFailure = computed(() => {
       <span>{{ message }}</span>
     </MarkerContent>
   </Marker>
+  <Button
+    v-if="neededPlan && !error.retrying"
+    class="self-start"
+    size="sm"
+    variant="outline"
+    @click="offer.shown = neededPlan"
+  >
+    <CreditCardIcon data-icon="inline-start" />
+    {{ t("preferences.aldineAccount.viewPlans") }}
+  </Button>
   <Button
     v-if="retry"
     class="self-start"

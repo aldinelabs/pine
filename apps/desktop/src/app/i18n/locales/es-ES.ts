@@ -105,6 +105,7 @@ export default {
       "many-deletions": "Confirma la eliminación",
       "folder-missing": "No se encuentra la carpeta del proyecto",
       failed: "Hubo un problema al sincronizar",
+      "needs-plan": "Tu plan no sincroniza proyectos",
     },
     problemDetail: {
       "key-untrusted":
@@ -116,6 +117,8 @@ export default {
       "folder-missing":
         "Puede que la carpeta se haya movido o renombrado, o que su disco no esté conectado. La sincronización seguirá cuando vuelva; los archivos en la nube están a salvo.",
       failed: "Pine lo sigue intentando. Tus archivos no se ven afectados.",
+      "needs-plan":
+        "Los cambios nuevos no se suben. Lo que ya está en la nube se puede seguir descargando y eliminando.",
     },
     cloud: {
       projects:
@@ -161,6 +164,10 @@ export default {
         "La sincronización aún no está disponible para esta cuenta.",
       "wrong-code": "El código no es correcto. Revísalo e inténtalo de nuevo.",
       failed: "No ha funcionado. Inténtalo de nuevo en un momento.",
+      "needs-plan":
+        "Tu plan de Octavo no incluye la sincronización de proyectos y conversaciones.",
+      "plan-to-move":
+        "Tu plan no guarda proyectos, así que los de la nube no pueden pasar a una clave nueva. Elimínalos antes de la nube o mejora tu plan.",
     },
     details: {
       settingsDescription:
@@ -174,6 +181,7 @@ export default {
       quiet: "Todo está sincronizado",
       openSettings: "Ajustes de sincronización",
       settingsProblem: "Los ajustes no se sincronizaron",
+      moreRoom: "El plan {plan} tiene más espacio.",
       fullDescription:
         "Por ahora no se suben cambios nuevos; los archivos de este dispositivo no se ven afectados. Para seguir, elimina proyectos de la nube o deja de sincronizar archivos grandes.",
       manage: "Gestionar",
@@ -229,6 +237,7 @@ export default {
       stopAndDelete: "Detener y eliminar la copia",
       allowDeletions: "Seguir eliminando",
       restoreFiles: "Recuperar archivos",
+      planTitle: "Sincronización de proyectos y conversaciones",
     },
     reason: {
       rebuildable:
@@ -581,7 +590,10 @@ export default {
           "El proveedor del modelo ha devuelto un error a Octavo. Inténtalo de nuevo.",
         unavailable:
           "Octavo no está disponible en este momento. Inténtalo de nuevo en breve.",
+        model_needs_plan:
+          "Este modelo necesita Octavo {plan} o un plan superior. Cambia de plan en «Ajustes › Octavo» o elige otro modelo.",
       },
+      viewPlans: "Ver planes",
     },
     piProviders: {
       group: "Proveedores de Pi (CC Switch)",
@@ -1557,6 +1569,7 @@ export default {
       "set-up": "Configurar",
       sync: "Sincronizar",
       stop: "Detener",
+      plans: "Ver planes",
     },
     problems: {
       locked:
@@ -1588,6 +1601,8 @@ export default {
       failed:
         "Algo salió mal. La conversación sigue aquí; inténtalo más tarde.",
       cancelled: "El traslado se canceló.",
+      "needs-plan":
+        "Tu plan de Octavo no incluye mover conversaciones entre dispositivos.",
     },
     kept: {
       title: "Una conversación siguió en dos sitios",

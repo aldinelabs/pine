@@ -202,7 +202,11 @@ function problemOf(error: unknown): SyncRequestProblem {
   if (error instanceof SyncProblemError) return error.problem;
   if (error instanceof CloudFullError) return "full";
   if (error instanceof SyncError) {
-    if (error.reason === "signed-out" || error.reason === "not-allowed")
+    if (
+      error.reason === "signed-out" ||
+      error.reason === "not-allowed" ||
+      error.reason === "needs-plan"
+    )
       return error.reason;
     if (error.reason === "offline" || error.reason === "unavailable")
       return "offline";
@@ -1522,13 +1526,16 @@ export class AccountSync {
   private roundEnded(projectId: string, workspaceId: string): void {
     const link = this.state.projects[projectId];
     const runner = this.runners.get(projectId);
-    const phase = runner?.sync.status().phase;
+    const status = runner?.sync.status();
     if (
       !link?.isDownloading ||
       // A round that was cut off looks like one that is done.
       runner?.isClosed !== false ||
       link.workspaceId !== workspaceId ||
-      (phase !== "idle" && phase !== "full")
+      // Downloads come before what a full or a smaller plan turns away.
+      (status?.phase !== "idle" &&
+        status?.phase !== "full" &&
+        status?.message !== "needs-plan")
     )
       return;
     delete link.isDownloading;
@@ -1845,6 +1852,9 @@ export class AccountSync {
       this.service.usage(),
       this.service.workspaces(),
     ]);
+    // A plan without projects takes no copy of one, not even an empty one.
+    if (!usage.limit && workspaces.length > 0)
+      throw new SyncProblemError("plan-to-move");
     const largest = Math.max(0, ...workspaces.map(({ bytes }) => bytes));
     if (largest > 0 && usage.bytes + largest > usage.limit)
       throw new SyncProblemError("full");

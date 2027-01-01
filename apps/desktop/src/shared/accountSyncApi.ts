@@ -59,6 +59,8 @@ export const SYNC_PROBLEMS = [
   "folder-missing",
   /** The person has to say whether a changed account key is right. */
   "key-untrusted",
+  /** The account's plan keeps no projects; nothing new goes up. */
+  "needs-plan",
   "failed",
 ] as const;
 export type SyncProblem = (typeof SYNC_PROBLEMS)[number];
@@ -74,6 +76,10 @@ export type SyncRequestProblem =
   | "locked"
   | "full"
   | "not-allowed"
+  /** The account's plan keeps no projects. */
+  | "needs-plan"
+  /** Nor can those in the cloud move to a new key on it. */
+  | "plan-to-move"
   | "wrong-code"
   | "key-untrusted"
   /** What an earlier key sealed is still being sealed with the new one. */

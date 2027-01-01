@@ -70,6 +70,28 @@ describe("usage", () => {
     });
   });
 
+  it("reads the sub-sessions' model and what the account's plan has", () => {
+    const limits = {
+      parallelRequests: 3,
+      subSessions: 1,
+      subSessionModel: "conversation",
+    };
+    const features = { projectSync: false, pineCloud: false };
+    const usage = parsePlanUsage({ ...FAKE_USAGE, limits, features });
+    expect(usage?.limits).toEqual(limits);
+    expect(usage?.features).toEqual(features);
+    const unreadable = parsePlanUsage({
+      ...FAKE_USAGE,
+      limits: { ...limits, subSessionModel: "newer" },
+      features: { projectSync: "no", novelty: true },
+    });
+    expect(unreadable?.limits).toEqual({
+      parallelRequests: 3,
+      subSessions: 1,
+    });
+    expect(unreadable?.features).toBeUndefined();
+  });
+
   it("reads the limits of test models, and leaves out what it cannot read", () => {
     const next = {
       id: "next",
@@ -140,6 +162,17 @@ describe("errors", () => {
     body: string,
     headers: Record<string, string> = {},
   ) => readOctavoError(new Response(body, { status, headers }), 1_000_000);
+
+  it("reads which plan a model needs", async () => {
+    const answer = (code: string) =>
+      read(404, JSON.stringify({ error: { code, plan: "pro" } }));
+    await expect(answer("model_not_found")).resolves.toMatchObject({
+      code: "model_not_found",
+      plan: "pro",
+    });
+    // Only Octavo's own answers are gone by.
+    expect((await answer("something_else")).plan).toBeUndefined();
+  });
 
   it("reads the code, the reset and how long to wait", async () => {
     const error = await read(

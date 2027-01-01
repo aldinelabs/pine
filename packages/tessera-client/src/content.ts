@@ -1,6 +1,11 @@
 import type { Fetch } from "./config";
 import { isRecord, readJson, text } from "./json";
-import { parsePrices, type OctavoPrices } from "./octavo";
+import {
+  OCTAVO_FEATURES,
+  parsePrices,
+  type OctavoFeature,
+  type OctavoPrices,
+} from "./octavo";
 
 /** One plan as Octavo describes it to people. Its `id` is opaque. */
 export interface OctavoContentPlan {
@@ -42,6 +47,28 @@ export interface OctavoChangeNote {
   text: string;
 }
 
+/** Which plans have a feature. */
+export interface OctavoContentFeature {
+  /** The `id` of the smallest plan that has it. */
+  minPlan: string;
+  /** That in words; null where every plan has it. */
+  notice: string | null;
+  /** For projects in Aldine Sync: the room of each plan that has any. */
+  storageBytes?: Record<string, number>;
+}
+
+/** A model that not every plan has. */
+export interface OctavoPlanModel {
+  id: string;
+  name: string;
+  /** Such as "text" or "image". */
+  kind: string;
+  /** The `id` of the smallest plan that has it. */
+  minPlan: string;
+  /** Names of `modelNotices`. */
+  notices: string[];
+}
+
 /** What Octavo wants shown about itself, in one language. */
 export interface OctavoContent {
   /** From the smallest to the largest. */
@@ -52,6 +79,10 @@ export interface OctavoContent {
   /** The first that fits a change counts. */
   changeNotes: OctavoChangeNote[];
   usageHints: OctavoUsageHints;
+  /** A feature without an entry needs no plan. */
+  features: Partial<Record<OctavoFeature, OctavoContentFeature>>;
+  /** Those that not every plan has, in Octavo's order. */
+  models: OctavoPlanModel[];
 }
 
 /** The readable part of an answer. What is missing comes from an older one. */
@@ -61,6 +92,8 @@ export interface OctavoServedContent {
   modelNotices?: Record<string, string>;
   changeNotes?: OctavoChangeNote[];
   usageHints?: Partial<OctavoUsageHints>;
+  features?: OctavoContent["features"];
+  models?: OctavoPlanModel[];
 }
 
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -99,7 +132,7 @@ export function parseOctavoContent(
   if (!isRecord(body)) return undefined;
   const plans = parsePlans(body.plans);
   const usageHints = parseUsageHints(body.usageHints);
-  const { notes, modelNotices, changeNotes } = body;
+  const { notes, modelNotices, changeNotes, features, models } = body;
   const content: OctavoServedContent = {
     ...(plans.length > 0 ? { plans } : {}),
     ...(isRecord(notes)
@@ -125,6 +158,8 @@ export function parseOctavoContent(
       ? { changeNotes: parseChangeNotes(changeNotes) }
       : {}),
     ...(Object.keys(usageHints).length > 0 ? { usageHints } : {}),
+    ...(isRecord(features) ? { features: parseFeatures(features) } : {}),
+    ...(Array.isArray(models) ? { models: parsePlanModels(models) } : {}),
   };
   return Object.keys(content).length > 0 ? content : undefined;
 }
@@ -134,8 +169,10 @@ export function fillOctavoContent(
   content: OctavoServedContent,
   older: OctavoServedContent,
 ): OctavoServedContent {
+  // Which plan has what is only what Octavo says now: an older rule is gone.
+  const { features: _features, models: _models, ...kept } = older;
   return {
-    ...older,
+    ...kept,
     ...content,
     ...(content.plans
       ? {
@@ -170,6 +207,8 @@ export function completeOctavoContent(
     modelNotices: filled.modelNotices ?? {},
     changeNotes: filled.changeNotes ?? [],
     usageHints: { ...builtIn.usageHints, ...filled.usageHints },
+    features: filled.features ?? {},
+    models: filled.models ?? [],
   };
 }
 
@@ -196,6 +235,60 @@ function parsePlans(value: unknown): NonNullable<OctavoServedContent["plans"]> {
     });
   }
   return [...plans.values()];
+}
+
+function parseFeatures(
+  value: Record<string, unknown>,
+): OctavoContent["features"] {
+  return Object.fromEntries(
+    OCTAVO_FEATURES.flatMap((name) => {
+      const feature = value[name];
+      const minPlan = isRecord(feature) ? text(feature.minPlan) : undefined;
+      if (!isRecord(feature) || !minPlan) return [];
+      const { storageBytes } = feature;
+      return [
+        [
+          name,
+          {
+            minPlan,
+            notice: text(feature.notice) ?? null,
+            ...(isRecord(storageBytes)
+              ? {
+                  storageBytes: Object.fromEntries(
+                    Object.entries(storageBytes).filter(
+                      (entry): entry is [string, number] =>
+                        isPositive(entry[1]),
+                    ),
+                  ),
+                }
+              : {}),
+          },
+        ] as const,
+      ];
+    }),
+  );
+}
+
+/** Only those that a plan holds back: the account's own list has the others. */
+function parsePlanModels(value: unknown[]): OctavoPlanModel[] {
+  return value.flatMap((entry) => {
+    if (!isRecord(entry)) return [];
+    const id = text(entry.id);
+    const minPlan = text(entry.minPlan);
+    if (!id || !minPlan) return [];
+    const { notices } = entry;
+    return [
+      {
+        id,
+        name: text(entry.name) ?? id,
+        kind: text(entry.kind) ?? "text",
+        minPlan,
+        notices: Array.isArray(notices)
+          ? notices.filter((name): name is string => text(name) !== undefined)
+          : [],
+      },
+    ];
+  });
 }
 
 /** One that cannot be read is left out: without its limits it would fit too much. */

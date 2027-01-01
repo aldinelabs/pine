@@ -103,6 +103,7 @@ export default {
       "many-deletions": "파일 삭제 전 확인 필요",
       "folder-missing": "프로젝트 폴더를 찾을 수 없음",
       failed: "동기화 중 문제가 발생함",
+      "needs-plan": "현재 요금제는 프로젝트를 동기화하지 않습니다",
     },
     problemDetail: {
       "key-untrusted":
@@ -114,6 +115,8 @@ export default {
       "folder-missing":
         "폴더가 이동되었거나 이름이 바뀌었거나 디스크가 연결되지 않았을 수 있습니다. 다시 나타나면 자동으로 계속되며 클라우드의 파일은 안전합니다.",
       failed: "Pine이 자동으로 다시 시도합니다. 파일에는 영향이 없습니다.",
+      "needs-plan":
+        "새 변경 사항은 업로드되지 않습니다. 클라우드에 있는 내용은 계속 다운로드하고 삭제할 수 있습니다.",
     },
     cloud: {
       projects:
@@ -155,6 +158,10 @@ export default {
       "not-allowed": "이 계정에서는 아직 동기화를 사용할 수 없습니다.",
       "wrong-code": "코드가 올바르지 않습니다. 확인한 뒤 다시 시도하세요.",
       failed: "완료하지 못했습니다. 잠시 후 다시 시도하세요.",
+      "needs-plan":
+        "사용 중인 Octavo 요금제에는 프로젝트 및 대화 동기화가 포함되지 않습니다.",
+      "plan-to-move":
+        "현재 요금제는 프로젝트를 보관하지 않아 클라우드의 프로젝트를 새 키로 옮길 수 없습니다. 먼저 클라우드에서 삭제하거나 요금제를 업그레이드하세요.",
     },
     details: {
       settingsDescription:
@@ -167,6 +174,7 @@ export default {
       quiet: "모두 동기화되었습니다",
       openSettings: "동기화 설정",
       settingsProblem: "설정이 동기화되지 않았습니다",
+      moreRoom: "{plan} 요금제는 저장 공간이 더 큽니다.",
       fullDescription:
         "새 변경 사항은 당분간 업로드되지 않으며 이 기기의 파일에는 영향이 없습니다. 클라우드의 프로젝트를 삭제하거나 큰 파일의 동기화를 끄면 계속됩니다.",
       manage: "관리",
@@ -220,6 +228,7 @@ export default {
       stopAndDelete: "중지하고 클라우드 사본 삭제",
       allowDeletions: "계속 삭제",
       restoreFiles: "파일 되돌리기",
+      planTitle: "프로젝트 및 대화 동기화",
     },
     reason: {
       rebuildable: "다시 만들 수 있음: 의존성, 캐시, 빌드 결과",
@@ -562,7 +571,10 @@ export default {
           "모델 제공자가 Octavo에 오류를 반환했습니다. 다시 시도하세요.",
         unavailable:
           "지금은 Octavo를 사용할 수 없습니다. 잠시 후 다시 시도하세요.",
+        model_needs_plan:
+          "이 모델은 Octavo {plan} 이상의 요금제가 필요합니다. ‘설정 › Octavo’에서 요금제를 변경하거나 다른 모델을 선택하세요.",
       },
+      viewPlans: "요금제 보기",
     },
     piProviders: {
       group: "Pi 제공자(CC Switch)",
@@ -1516,6 +1528,7 @@ export default {
       "set-up": "설정하기",
       sync: "지금 동기화",
       stop: "중지",
+      plans: "요금제 보기",
     },
     problems: {
       locked:
@@ -1546,6 +1559,8 @@ export default {
       failed:
         "문제가 발생했습니다. 대화는 여기에 그대로 있으니 나중에 다시 시도하세요.",
       cancelled: "이동을 취소했습니다.",
+      "needs-plan":
+        "사용 중인 Octavo 요금제에는 기기 간 대화 이동이 포함되지 않습니다.",
     },
     kept: {
       title: "한 대화가 두 곳에서 이어졌습니다",

@@ -98,12 +98,22 @@ export interface OctavoCharge {
   currency: string;
 }
 
-/** How much a plan lets run at the same time. */
+/** What a plan opens besides models, by the names Octavo gives it. */
+export const OCTAVO_FEATURES = ["projectSync", "pineCloud"] as const;
+export type OctavoFeature = (typeof OCTAVO_FEATURES)[number];
+
+/** How a plan's work runs. */
 export interface OctavoPlanLimits {
   /** Octavo turns further chat requests away. */
   parallelRequests: number;
   /** Octavo does not check this one: the app keeps to it. */
   subSessions: number;
+  /**
+   * What a sub-session runs on when nobody chose its model: Octavo's default
+   * one, or that of the conversation starting it. Missing when Octavo does not
+   * say.
+   */
+  subSessionModel?: "default" | "conversation";
 }
 
 export interface OctavoPlanUsage {
@@ -126,6 +136,11 @@ export interface OctavoPlanUsage {
   subscription: OctavoSubscription | null;
   /** Missing when Octavo does not tell. */
   limits?: OctavoPlanLimits;
+  /**
+   * Whether the account's plan has each feature. Missing when Octavo does not
+   * tell, which means that no plan is needed.
+   */
+  features?: Partial<Record<OctavoFeature, boolean>>;
   /** Missing when the account has none. They can be used also when `closed`. */
   testModels?: OctavoTestModelUsage[];
 }
@@ -473,8 +488,18 @@ export function parsePlanUsage(body: unknown): OctavoPlanUsage | undefined {
     ...parseCredits(body.credits),
     subscription: parseSubscription(body.subscription),
     ...parseLimits(body.limits),
+    ...parseFeatures(body.features),
     ...parseTestModels(body.testModels),
   };
+}
+
+function parseFeatures(value: unknown): Pick<OctavoPlanUsage, "features"> {
+  if (!isRecord(value)) return {};
+  const features = OCTAVO_FEATURES.flatMap((name) => {
+    const has = value[name];
+    return typeof has === "boolean" ? [[name, has] as const] : [];
+  });
+  return features.length > 0 ? { features: Object.fromEntries(features) } : {};
 }
 
 /** One that is unreadable is left out: the plan's figures hold without it. */
@@ -503,12 +528,21 @@ const usageKind = (value: unknown): OctavoUsageKind =>
 
 function parseLimits(value: unknown): Pick<OctavoPlanUsage, "limits"> {
   if (!isRecord(value)) return {};
-  const { parallelRequests, subSessions } = value;
+  const { parallelRequests, subSessions, subSessionModel } = value;
   return isCount(parallelRequests) &&
     parallelRequests > 0 &&
     isCount(subSessions) &&
     subSessions > 0
-    ? { limits: { parallelRequests, subSessions } }
+    ? {
+        limits: {
+          parallelRequests,
+          subSessions,
+          ...(subSessionModel === "default" ||
+          subSessionModel === "conversation"
+            ? { subSessionModel }
+            : {}),
+        },
+      }
     : {};
 }
 

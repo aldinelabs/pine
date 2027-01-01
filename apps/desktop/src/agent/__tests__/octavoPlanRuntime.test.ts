@@ -12,6 +12,7 @@ import {
   type FakeTessera,
 } from "@pine/tessera-client/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { findSessionFiles } from "../../main/sessionMove/sessionPackage";
 import type { PineAgentEvent } from "../../shared/agent";
 import type { OctavoPlan } from "../octavoPlan";
 import { PineAgentRuntime } from "../runtime";
@@ -31,6 +32,7 @@ let holds: boolean;
 const begun: string[] = [];
 let events: PineAgentEvent[];
 let runtime: PineAgentRuntime;
+let makeRuntime: () => PineAgentRuntime;
 let location: Parameters<PineAgentRuntime["createSession"]>[0];
 
 interface ChatBody {
@@ -150,25 +152,27 @@ beforeEach(async () => {
       defaultModel: "fish-1",
     }),
   );
-  runtime = new PineAgentRuntime({
-    requestAccessToken: access.accessToken,
-    emit: (event) => {
-      if (event.type !== "host-request") {
-        events.push(event as PineAgentEvent);
-        return;
-      }
-      runtime.resolveHostRequest(event.requestId, {
-        ok: true,
-        response:
-          event.request.kind === "live-context"
-            ? {
-                kind: "live-context",
-                result: { op: "increment", increment: null },
-              }
-            : { kind: "approximate-location", location: null },
-      });
-    },
-  });
+  makeRuntime = () =>
+    new PineAgentRuntime({
+      requestAccessToken: access.accessToken,
+      emit: (event) => {
+        if (event.type !== "host-request") {
+          events.push(event as PineAgentEvent);
+          return;
+        }
+        runtime.resolveHostRequest(event.requestId, {
+          ok: true,
+          response:
+            event.request.kind === "live-context"
+              ? {
+                  kind: "live-context",
+                  result: { op: "increment", increment: null },
+                }
+              : { kind: "approximate-location", location: null },
+        });
+      },
+    });
+  runtime = makeRuntime();
   cleanups.push(
     () => rm(root, { recursive: true, force: true, maxRetries: 5 }),
     () => tessera.close(),
@@ -450,5 +454,51 @@ describe("the plan's limits", () => {
       path.join(location.sessionsRoot, file!),
     );
     expect(reopened.contextUsage?.promptCache).toEqual(promptCache);
+  });
+});
+
+describe("a conversation on a model that the plan lacks", () => {
+  it("waits for a choice, and goes on with it once the plan has it", async () => {
+    const both = [{ id: "fish-1" }, { id: "fast" }];
+    tessera.behavior.models = both;
+    await connect();
+    const id = await begin();
+    await runtime.selectModel(
+      location.agentDir,
+      "octavo-account",
+      "fast",
+      "off",
+      id,
+    );
+    await runtime.prompt(id, "Hi");
+    await ended(id);
+    await runtime.dispose();
+    begun.length = 0;
+
+    // Now for a larger plan: the account's own list leaves it out.
+    tessera.behavior.models = [{ id: "fish-1" }];
+    runtime = makeRuntime();
+    cleanups.push(() => runtime.dispose());
+    await connect();
+    runtime.setOctavoPlans({
+      plans: [],
+      littleLeftPercent: 15,
+      models: [{ id: "fast", minPlan: "pro" }],
+    });
+    // The list on disk still has the model until it is read again.
+    await runtime.refreshModelCatalog(location.agentDir);
+    const files = await findSessionFiles(location.sessionsRoot, new Set([id]));
+    const opened = await runtime.openSession(location, files.get(id)!);
+    expect(opened.session.modelSelection).toMatchObject({ modelId: "fast" });
+    await expect(runtime.prompt(id, "And?")).rejects.toThrow(
+      "The smallest plan with it: pro.",
+    );
+
+    tessera.behavior.models = both;
+    await runtime.refreshModelCatalog(location.agentDir);
+    events.length = 0;
+    await runtime.prompt(id, "Again");
+    await ended(id);
+    expect((chats().at(-1)!.body as ChatBody).model).toBe("fast");
   });
 });

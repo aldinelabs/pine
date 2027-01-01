@@ -101,6 +101,7 @@ export default {
       "many-deletions": "刪除檔案前需要你確認",
       "folder-missing": "找不到專案資料夾",
       failed: "同步遇到問題",
+      "needs-plan": "目前方案無法同步專案",
     },
     problemDetail: {
       "key-untrusted":
@@ -112,6 +113,7 @@ export default {
       "folder-missing":
         "資料夾可能被移走、改名，或者所在的磁碟沒有連接。接回來後會自動繼續；雲端的檔案不受影響。",
       failed: "Pine 會自動重試，你的檔案沒有受影響。",
+      "needs-plan": "新的變更不會上傳。雲端已有的內容仍然可以下載和刪除。",
     },
     cloud: {
       projects: "你同步的每個專案都能在這裡開啟，第一次開啟時會下載檔案。",
@@ -145,6 +147,9 @@ export default {
       "not-allowed": "這個帳戶還不能使用同步。",
       "wrong-code": "代碼不對，請檢查後再試。",
       failed: "沒有成功，請稍後再試。",
+      "needs-plan": "你的 Octavo 方案不包含專案與對話同步。",
+      "plan-to-move":
+        "目前方案不儲存專案，雲端的專案無法換用新密鑰。請先從雲端刪除它們，或升級方案。",
     },
     details: {
       settingsDescription:
@@ -157,6 +162,7 @@ export default {
       quiet: "一切都已同步",
       openSettings: "同步設定",
       settingsProblem: "設定沒有同步成功",
+      moreRoom: "{plan} 方案的空間更大。",
       fullDescription:
         "新的改動暫時不會上傳，這台裝置上的檔案不受影響。刪除一些雲端的專案，或者把大檔案改為不同步，就能繼續。",
       manage: "管理",
@@ -210,6 +216,7 @@ export default {
       stopAndDelete: "停止並刪除雲端副本",
       allowDeletions: "繼續刪除",
       restoreFiles: "恢復檔案",
+      planTitle: "專案與對話同步",
     },
     reason: {
       rebuildable: "可以重新產生：相依套件、快取和建置結果",
@@ -524,7 +531,10 @@ export default {
         rate_limited: "Octavo 暫時忙碌，請稍後重試。",
         upstream_error: "模型供應商向 Octavo 傳回了錯誤，請重試。",
         unavailable: "Octavo 暫時無法使用，請稍後重試。",
+        model_needs_plan:
+          "這個模型需要 Octavo {plan} 或更高方案。請在「設定 › Octavo」中更換方案，或改用其他模型。",
       },
+      viewPlans: "查看方案",
     },
     piProviders: {
       group: "Pi 供應商（CC Switch）",
@@ -1422,6 +1432,7 @@ export default {
       "set-up": "前往設定",
       sync: "立即同步",
       stop: "停止",
+      plans: "查看方案",
     },
     problems: {
       locked:
@@ -1445,6 +1456,7 @@ export default {
       full: "雲端空間已滿，請騰出一些空間後再試一次。",
       failed: "發生問題。對話仍在這裡，請稍後再試。",
       cancelled: "移動已取消。",
+      "needs-plan": "你的 Octavo 方案不包含在裝置之間移動對話。",
     },
     kept: {
       title: "有一段對話在兩處都繼續過",

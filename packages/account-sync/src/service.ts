@@ -497,7 +497,11 @@ function refusal(status: number, body: Uint8Array): SyncError {
   const error = serviceError.safeParse(decodeJson(body));
   const code = error.success ? error.data.error.code : `http_${status}`;
   if (status === 401) return new SyncError("signed-out", code);
-  if (status === 403) return new SyncError("not-allowed", code);
+  if (status === 403)
+    return new SyncError(
+      code === "paid_plan_required" ? "needs-plan" : "not-allowed",
+      code,
+    );
   return new SyncError("rejected", code);
 }
 

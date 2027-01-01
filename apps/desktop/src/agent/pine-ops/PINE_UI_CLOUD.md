@@ -3,6 +3,13 @@
 The signed-in Aldine Account of this user has these as well. They go away when
 the account signs out or no longer has them.
 
+Projects and conversations in the cloud, moving a conversation between devices
+and Pine Cloud need a paid Octavo plan. Octavo says which, and how much cloud
+storage each plan has; settings sync needs none. Where the account's plan lacks
+one of them, Pine says which plan has it, in words such as "On the Plus plan
+and above", with "View plans", which opens Settings › Octavo at that plan. What
+is already in the cloud stays, can be downloaded and can be removed.
+
 ### Left sidebar
 
 - Project group header: its right-click menu has Make Cloud Project, which
@@ -26,7 +33,8 @@ the account signs out or no longer has them.
 - Footer line: the line for updates of Pine is about sync first (see Settings
   › Sync), one thing at a time in this order: "Files in conflict: N", a
   problem such as "Sync needs you", "Confirm file deletions" or "Project folder
-  not found", "Cloud storage is full", "Unlock to sync", "Choose which settings
+  not found", "Your plan doesn't sync projects", "Cloud storage is full",
+  "Unlock to sync", "Choose which settings
   to use", "Syncing" with a ring and the percentage once it takes longer than a
   moment, and only then the update. All but "Syncing" and the update are amber.
   Clicking it opens the Sync dialog.
@@ -41,7 +49,9 @@ or with "Show devices" below the paired devices in Settings › Remote control: 
 same Aldine Account, this one first ("This device"). Each row has the name, an "Online" badge when it can be reached now,
 and "Last seen" with the date, "Remote control is off there" or "Browser".
 Pine Cloud, where the account has it, is listed with what it does, such as
-"Asleep", and cannot be removed.
+"Asleep", and cannot be removed. Where the plan lacks it, it is listed with
+the plan's note and "View plans", and a tab of it that is refused says the
+note.
 "Open" shows that device's Pine in a window of its own, titled with the
 device's name; it needs Remote control via Aldine and Browser access turned on
 there, no QR code. The first time, both screens show the same six digits: the
@@ -110,7 +120,8 @@ settings and the approval mode are that device's. Several can be open at once.
   approval mode. The Orchestrator and the quick composer have no
   Environment part.
   - In a new session it lists This device, the other devices and Pine
-    Cloud. One that is Offline is listed but cannot be picked, nor can
+    Cloud. Where the plan lacks Pine Cloud, it stands below them, and in
+    "Move to…", with a lock and the plan's note, and opens Settings › Octavo. One that is Offline is listed but cannot be picked, nor can
     Pine Cloud with "Allowance used up"; asleep, it wakes when it is used.
     With private mode on, "Allow Pine Cloud to open" stands below it until
     it was chosen once, and says that the service that runs Pine Cloud can
@@ -126,7 +137,9 @@ settings and the approval mode are that device's. Several can be open at once.
     the project or was never connected to ("Connect to it once first":
     starting a new session on it does that) cannot be picked. When the
     conversation cannot leave, "Move to…" says why, with a button where one
-    step helps: "Set up" (the project does not sync with the cloud; opens
+    step helps: "View plans" (the project does not sync, or its files are not
+    up to date, because the plan has no project sync), "Set up" (the project
+    does not sync with the cloud; opens
     the dialog that sets it up), "Review" (the account's key changed; opens
     Settings › Sync, where it is confirmed), "Sync now" (its files are not
     fully synced), "Stop" (a response is running). Conversations in No
@@ -168,8 +181,14 @@ settings and the approval mode are that device's. Several can be open at once.
   device" asks for a folder and makes the project's folder inside it, and the
   trash button deletes the cloud copy after asking (every device stops
   syncing, files on the devices stay). Below are "Cloud storage" (used and
-  total) and "Sync now". "Private mode" on the same page covers projects: their
+  total, left out on a plan without room for projects) and "Sync now". Where
+  the plan lacks project sync, a card "Project and conversation sync" with a
+  lock says which plan has it. When the storage is full and a larger plan has
+  more of it, a line here and in the Sync dialog names that plan, with "View
+  plans". "Private mode" on the same page covers projects: their
   files are always encrypted before upload; without it Aldine keeps the key.
+  A plan without project sync cannot move cloud projects to a new key; they
+  have to be deleted from the cloud, or the plan upgraded, first.
   "Turn on" makes a key that only the user's devices, a recovery code and
   passkeys have, then encrypts everything again and uploads it. Until everything
   has the new key, projects say "Changing to the new key, then syncs", or
@@ -185,14 +204,17 @@ settings and the approval mode are that device's. Several can be open at once.
   says that the service that runs Pine Cloud can read the projects and
   settings afterwards.
 - Sync a project ("Set up sync" beside "Cloud sync" in Edit Project of an existing
-  project): counts what will be uploaded
+  project; where the plan lacks project sync, the row says which plan has it
+  and has "View plans", as does the dialog): counts what will be uploaded
   and what stays on this device, before anything is sent. Its name and icon stay
   the same on every device. "Files that are not
   synced" are grouped by reason: may hold passwords or keys, very large files,
   marked by the project itself, can be made again (dependencies, caches, build
   results), system and temporary files; a switch syncs an item anyway. Links
   and special files can't be synced. "Start syncing" is unavailable when the
-  cloud has too little space left. Once it syncs, the same dialog ("Manage")
+  cloud has too little space left. A project that syncs on a plan which no
+  longer has it says "Your plan doesn't sync projects": new changes are not
+  uploaded, while downloads and removals go on. Once it syncs, the same dialog ("Manage")
   shows progress, conflicts, the files that are not synced and those only on
   other devices. "Stop syncing" asks whether to keep or delete the cloud copy (Pine Cloud can
   only keep it);

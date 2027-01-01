@@ -2,6 +2,7 @@ import { mount } from "@vue/test-utils";
 import { createPinia } from "pinia";
 import { expect, it } from "vitest";
 import { createAppI18n } from "@/app/i18n";
+import { useOctavoOfferStore } from "@/stores/octavoOffer";
 import { commandCodeMessage } from "@/shared/commandCode";
 import { octavoFailureMessage } from "@/shared/octavoErrors";
 import type { PineSessionError } from "@/shared/sessions";
@@ -63,4 +64,25 @@ it("says calmly that a busy service is asked again, then names it in red", () =>
   expect(textOf(`Retry failed after 3 attempts: ${message}`)).toContain(
     "Octavo 暂时繁忙，请稍后重试。",
   );
+});
+
+it("names the plan that a model needs and leads to it", async () => {
+  const pinia = createPinia();
+  const marker = mount(ProjectErrorMarker, {
+    props: {
+      error: {
+        message: octavoFailureMessage({
+          problem: "model_needs_plan",
+          plan: "pro",
+        }),
+      },
+    },
+    global: { plugins: [pinia, createAppI18n("zh-CN")] },
+  });
+  expect(marker.text()).toContain("这个模型需要 Octavo Pro 或更高套餐。");
+  await marker
+    .findAll("button")
+    .find((button) => button.text() === "查看套餐")
+    ?.trigger("click");
+  expect(useOctavoOfferStore(pinia).shown).toBe("pro");
 });

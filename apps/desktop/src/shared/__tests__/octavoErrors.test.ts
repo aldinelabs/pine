@@ -6,6 +6,7 @@ it.each([
   { problem: "usage_limit_reached", resetsAt: "2027-01-20T00:00:00.000Z" },
   { problem: "model_limit_reached", resetsAt: "2027-01-20T00:00:00.000Z" },
   { problem: "invalid_request", detail: "Too long." },
+  { problem: "model_needs_plan", plan: "pro" },
 ] as const)("recognizes its own message: $problem", (failure) => {
   expect(parseOctavoFailure(octavoFailureMessage(failure))).toEqual(failure);
 });

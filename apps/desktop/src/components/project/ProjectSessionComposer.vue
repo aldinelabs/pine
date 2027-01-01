@@ -13,6 +13,7 @@ import {
   FolderIcon,
   FolderPlusIcon,
   HistoryIcon,
+  LockIcon,
   PlusIcon,
   AtSignIcon,
   SearchIcon,
@@ -36,6 +37,7 @@ import ModelCapabilities from "@/components/models/ModelCapabilities.vue";
 import ModelTierBadge from "@/components/models/ModelTierBadge.vue";
 import ModelPickerDialog from "@/components/models/ModelPickerDialog.vue";
 import ProviderIcon from "@/components/models/ProviderIcon.vue";
+import { Badge } from "@/components/ui/badge";
 import ThinkingLevelSlider from "@/components/models/ThinkingLevelSlider.vue";
 import ProjectComposerContext from "@/components/project/ProjectComposerContext.vue";
 import ComposerFolderGrants from "./ComposerFolderGrants.vue";
@@ -118,6 +120,8 @@ import {
   useEnvironments,
 } from "@/composables/useEnvironments";
 import { useModelMenu } from "@/composables/useModelMenu";
+import { usePlanModels } from "@/composables/usePlanModels";
+import { useModelNotices } from "@/composables/useModelNotices";
 import type { SessionWheel } from "@/composables/useSessionWheels";
 import { useDictation } from "@/composables/useDictation";
 import { useHoldToTalk } from "@/composables/useHoldToTalk";
@@ -170,6 +174,7 @@ import {
   promptRewriteConversation,
   type PromptRewriteContext,
 } from "@/shared/promptRewrite";
+import { OCTAVO_ACCOUNT_PROVIDER_ID } from "@/shared/octavo";
 import { withoutRelayPrefix } from "@/shared/sessions";
 import { onSessionEvent } from "@/client/sessionEvents";
 import { useHelpStore } from "@/stores/help";
@@ -181,6 +186,7 @@ import type {
 } from "@/stores/session";
 import type { AskUserQuestionSubmission } from "@pine/rpiv-ask-user-question";
 import { pineModelKey, useModelsStore } from "@/stores/models";
+import { useOctavoOfferStore } from "@/stores/octavoOffer";
 import { useCacheLossConfirmationStore } from "@/stores/cacheLossConfirmation";
 import { useYoloConfirmationStore } from "@/stores/yoloConfirmation";
 
@@ -305,13 +311,27 @@ const selection = computed(() => modelsStore.selectionFor(props.sessionId));
 const selectedModel = computed(() =>
   modelsStore.selectedModelFor(props.sessionId),
 );
+const planModels = usePlanModels();
+const modelNotices = useModelNotices();
+const octavoOffer = useOctavoOfferStore();
+/** This session's model when the plan lacks it, named so that one can act. */
+const lockedModel = computed(() => {
+  const chosen = selection.value;
+  return !selectedModel.value &&
+    chosen?.providerId === OCTAVO_ACCOUNT_PROVIDER_ID
+    ? planModels.lacked.value.find(({ id }) => id === chosen.modelId)
+    : undefined;
+});
 /**
  * The Model control's accessible name: a narrow footer hides the reasoning
  * effort and then the model name, so they stay readable here.
  */
 const modelTriggerLabel = computed(() => {
   const model = selectedModel.value;
-  if (!model) return t("project.composer.selectModel");
+  if (!model)
+    return lockedModel.value
+      ? [lockedModel.value.name, ...modelNotices(lockedModel.value)].join(" · ")
+      : t("project.composer.selectModel");
   const level = selection.value?.thinkingLevel;
   return level
     ? `${model.name} · ${t(`models.thinkingLevels.${level}`)}`
@@ -2616,11 +2636,16 @@ function handleRootSubmit(event: Event): void {
               :provider-id="selectedModel.providerId"
               :provider-name="selectedModel.providerName"
             />
+            <LockIcon v-else-if="lockedModel" data-icon="inline-start" />
             <span
               data-slot="model-selector-name"
               class="session-composer-model-name min-w-0 truncate"
             >
-              {{ selectedModel?.name ?? t("project.composer.selectModel") }}
+              {{
+                selectedModel?.name ??
+                lockedModel?.name ??
+                t("project.composer.selectModel")
+              }}
             </span>
             <span
               v-if="selectedModel && selection"
@@ -2672,6 +2697,30 @@ function handleRootSubmit(event: Event): void {
               >
                 <CircleHelpIcon />
                 {{ t("help.reasoningEffortGuide") }}
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+          </template>
+          <template v-if="lockedModel">
+            <DropdownMenuGroup>
+              <DropdownMenuItem
+                data-testid="locked-model"
+                @select="octavoOffer.shown = lockedModel.minPlan"
+              >
+                <LockIcon />
+                <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span class="truncate">{{ lockedModel.name }}</span>
+                  <span
+                    v-for="notice in modelNotices(lockedModel)"
+                    :key="notice"
+                    class="text-xs text-muted-foreground"
+                  >
+                    {{ notice }}
+                  </span>
+                </span>
+                <Badge variant="secondary">
+                  {{ planModels.planName(lockedModel.minPlan) }}
+                </Badge>
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />

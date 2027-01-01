@@ -12,8 +12,10 @@ export {
   fillOctavoContent,
   parseOctavoContent,
   type OctavoContent,
+  type OctavoContentFeature,
   type OctavoContentPlan,
   type OctavoNotes,
+  type OctavoPlanModel,
   type OctavoServedContent,
   type OctavoUsageHints,
 } from "./content";
@@ -36,6 +38,7 @@ export {
 } from "./notice";
 export {
   createOctavoFetch,
+  OCTAVO_FEATURES,
   OCTAVO_SESSION_HEADER,
   OctavoClient,
   parsePlanUsage,
@@ -45,6 +48,7 @@ export {
   type OctavoAllowanceWindow,
   type OctavoCharge,
   type OctavoCreditPack,
+  type OctavoFeature,
   type OctavoLowerPrices,
   type OctavoPlanDiscount,
   type OctavoPlanLimits,

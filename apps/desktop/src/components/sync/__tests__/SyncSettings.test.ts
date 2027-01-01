@@ -3,7 +3,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Switch } from "@/components/ui/switch";
 import PrivateModeDialog from "../PrivateModeDialog.vue";
 import SyncDetailsDialog from "../SyncDetailsDialog.vue";
+import { BUILT_IN_OCTAVO_CONTENT } from "@/shared/octavoContent";
+import { useAldineAccountStore } from "@/stores/aldineAccount";
 import { useDeviceConversationsStore } from "@/stores/deviceConversations";
+import { useOctavoContentStore } from "@/stores/octavoContent";
+import { useOctavoOfferStore } from "@/stores/octavoOffer";
 import SyncSettings from "../SyncSettings.vue";
 import { inBody, mountSync, syncStatus } from "./syncTesting";
 
@@ -17,6 +21,58 @@ describe("sync settings", () => {
     await flushPromises();
     expect(wrapper.find('[data-testid="sync-sign-in"]').exists()).toBe(true);
     expect(wrapper.findComponent(Switch).exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("says which plan syncs projects where the account's does not", async () => {
+    const { wrapper } = mountSync(SyncSettings);
+    await flushPromises();
+    const notice = () => wrapper.find('[data-testid="plan-notice"]');
+    expect(notice().exists()).toBe(false);
+
+    useOctavoContentStore().served["en-US"] = {
+      ...BUILT_IN_OCTAVO_CONTENT,
+      features: {
+        projectSync: { minPlan: "plus", notice: "On the Plus plan and above" },
+      },
+    };
+    useAldineAccountStore().usage = {
+      plan: "free",
+      features: { projectSync: false },
+    } as never;
+    await flushPromises();
+    expect(notice().text()).toContain("On the Plus plan and above");
+    await notice().get("button").trigger("click");
+    expect(useOctavoOfferStore().shown).toBe("plus");
+
+    useAldineAccountStore().usage = {
+      plan: "plus",
+      features: { projectSync: true },
+    } as never;
+    await flushPromises();
+    expect(notice().exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("names the plan with more room once the storage is full", async () => {
+    const { wrapper } = mountSync(SyncSettings, {
+      status: syncStatus({ usage: { bytes: 5, limit: 5 } }),
+    });
+    useOctavoContentStore().served["en-US"] = {
+      ...BUILT_IN_OCTAVO_CONTENT,
+      features: {
+        projectSync: {
+          minPlan: "plus",
+          notice: "On the Plus plan and above",
+          storageBytes: { max: 50, plus: 5, pro: 20 },
+        },
+      },
+    };
+    await flushPromises();
+    const more = wrapper.get('[data-testid="more-room"]');
+    expect(more.text()).toContain("The Pro plan has more room.");
+    await more.get("button").trigger("click");
+    expect(useOctavoOfferStore().shown).toBe("pro");
     wrapper.unmount();
   });
 

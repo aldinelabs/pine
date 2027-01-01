@@ -77,7 +77,12 @@ export type SyncMessage =
   /** `error`: this device has no space left. */
   | "disk-full"
   /** `error`: the cloud's content of some files is missing or damaged. */
-  | "damaged-files";
+  | "damaged-files"
+  /** `error`: the account's plan keeps no more. Downloads and removals go on. */
+  | "needs-plan";
+
+/** How sending a round's changes to the cloud ended. */
+type PushOutcome = "done" | "behind" | "full" | "needs-plan";
 
 /** A file or folder that only exists on another device. */
 export interface ElsewhereEntry {
@@ -436,6 +441,8 @@ class Engine implements WorkspaceSyncEngine {
         this.store.setSkipped(skipped.values());
       });
       if (outcome === "full") return { phase: "full" };
+      if (outcome === "needs-plan")
+        return { phase: "error", message: "needs-plan" satisfies SyncMessage };
       if (outcome === "behind") {
         if (++behind > MOST_BEHIND)
           throw new SyncError("unavailable", "The workspace keeps changing");
@@ -829,10 +836,7 @@ class Engine implements WorkspaceSyncEngine {
     });
   }
 
-  private async carryOut(
-    pass: Pass,
-    planned: Planned[],
-  ): Promise<"done" | "behind" | "full"> {
+  private async carryOut(pass: Pass, planned: Planned[]): Promise<PushOutcome> {
     this.store.transaction(() => {
       for (const { path, step, remote } of planned)
         if (step.kind === "agree") this.store.setBase(path, remote ?? null);
@@ -1443,7 +1447,7 @@ class Engine implements WorkspaceSyncEngine {
   private async push(
     pass: Pass,
     work: { uploads: Planned[]; retracts: Planned[]; sources: Planned[] },
-  ): Promise<"done" | "behind" | "full"> {
+  ): Promise<PushOutcome> {
     const [free, taken] = splitByPlace(work.uploads, work.retracts);
     const add = ({ path, local, step }: Planned): CommitItem => {
       const version = {
@@ -1494,9 +1498,10 @@ class Engine implements WorkspaceSyncEngine {
         bytes += size;
         group.push(items[start++]!);
       }
-      const outcome = await this.commit(pass, group);
-      if (outcome === "full") {
-        // Deleting files is how space is made, so that still goes through.
+      const outcome = await this.commit(pass, group).catch(refusalOf);
+      if (outcome === "full" || outcome === "needs-plan") {
+        // Deleting files is how space is made, so that still goes through,
+        // also on a plan that keeps no more.
         const waiting = new Set(
           [...group, ...items.slice(start)].flatMap(({ version }) =>
             version ? [version.hash] : [],
@@ -1508,17 +1513,14 @@ class Engine implements WorkspaceSyncEngine {
         );
         for (const batch of batchesOf(deletions, COMMIT_CHANGES))
           if ((await this.commit(pass, batch)) !== "done") break;
-        return "full";
+        return outcome;
       }
       if (outcome === "behind") return "behind";
     }
     return "done";
   }
 
-  private async commit(
-    pass: Pass,
-    group: CommitItem[],
-  ): Promise<"done" | "behind" | "full"> {
+  private async commit(pass: Pass, group: CommitItem[]): Promise<PushOutcome> {
     const { service, cipher, workspaceId } = this.options;
     const uploads = group.flatMap(({ upload }) => (upload ? [upload] : []));
     const changed = await this.transfer.upload(uploads);
@@ -1906,6 +1908,16 @@ function isLater(
   known: RemoteVersion,
 ): boolean {
   return dirty.choice !== known.hash && dirty.changedAt >= known.mtimeMs;
+}
+
+/** A refusal to keep more, which still lets files be removed. */
+function refusalOf(error: unknown): "full" | "needs-plan" {
+  if (error instanceof SyncError) {
+    if (error.reason === "needs-plan") return "needs-plan";
+    // Uploads say so with an error, commits with their answer.
+    if (error.message === "storage_full") return "full";
+  }
+  throw error;
 }
 
 function describeFailure(error: unknown): Partial<WorkspaceSyncStatus> {

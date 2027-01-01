@@ -105,6 +105,7 @@ export default {
       "many-deletions": "Löschen bestätigen",
       "folder-missing": "Projektordner nicht gefunden",
       failed: "Problem beim Synchronisieren",
+      "needs-plan": "Dein Tarif synchronisiert keine Projekte",
     },
     problemDetail: {
       "key-untrusted":
@@ -117,6 +118,8 @@ export default {
         "Der Ordner wurde vielleicht verschoben oder umbenannt, oder sein Laufwerk ist nicht verbunden. Sobald er wieder da ist, geht es weiter; die Dateien in der Cloud sind sicher.",
       failed:
         "Pine versucht es von selbst weiter. Deine Dateien sind nicht betroffen.",
+      "needs-plan":
+        "Neue Änderungen werden nicht hochgeladen. Was schon in der Cloud liegt, kann weiterhin heruntergeladen und entfernt werden.",
     },
     cloud: {
       projects:
@@ -162,6 +165,10 @@ export default {
         "Für dieses Konto ist die Synchronisierung noch nicht verfügbar.",
       "wrong-code": "Der Code stimmt nicht. Prüfe ihn und versuche es erneut.",
       failed: "Das hat nicht geklappt. Versuche es gleich noch einmal.",
+      "needs-plan":
+        "Dein Octavo-Tarif enthält keine Synchronisierung von Projekten und Unterhaltungen.",
+      "plan-to-move":
+        "Dein Tarif speichert keine Projekte, daher können die in der Cloud nicht auf einen neuen Schlüssel umziehen. Lösche sie zuerst aus der Cloud oder wechsle in einen größeren Tarif.",
     },
     details: {
       settingsDescription:
@@ -175,6 +182,7 @@ export default {
       quiet: "Alles ist synchronisiert",
       openSettings: "Synchronisierungseinstellungen",
       settingsProblem: "Einstellungen wurden nicht synchronisiert",
+      moreRoom: "Der Tarif {plan} bietet mehr Speicherplatz.",
       fullDescription:
         "Neue Änderungen werden vorerst nicht hochgeladen; die Dateien auf diesem Gerät sind nicht betroffen. Lösche Projekte aus der Cloud oder nimm große Dateien aus, um fortzufahren.",
       manage: "Verwalten",
@@ -231,6 +239,7 @@ export default {
       stopAndDelete: "Beenden und Cloud-Kopie löschen",
       allowDeletions: "Weiter löschen",
       restoreFiles: "Dateien wiederherstellen",
+      planTitle: "Synchronisierung von Projekten und Unterhaltungen",
     },
     reason: {
       rebuildable:
@@ -587,7 +596,10 @@ export default {
           "Der Modellanbieter hat Octavo einen Fehler gemeldet. Versuche es erneut.",
         unavailable:
           "Octavo ist gerade nicht verfügbar. Versuche es in Kürze erneut.",
+        model_needs_plan:
+          "Dieses Modell erfordert Octavo {plan} oder einen größeren Tarif. Wechsle den Tarif unter „Einstellungen › Octavo“ oder wähle ein anderes Modell.",
       },
+      viewPlans: "Tarife ansehen",
     },
     piProviders: {
       group: "Pi-Anbieter (CC Switch)",
@@ -1568,6 +1580,7 @@ export default {
       "set-up": "Einrichten",
       sync: "Synchronisieren",
       stop: "Stoppen",
+      plans: "Tarife ansehen",
     },
     problems: {
       locked:
@@ -1599,6 +1612,8 @@ export default {
       failed:
         "Etwas ist schiefgelaufen. Die Unterhaltung ist noch hier; versuche es später erneut.",
       cancelled: "Das Verschieben wurde abgebrochen.",
+      "needs-plan":
+        "Dein Octavo-Tarif enthält das Verschieben von Unterhaltungen zwischen Geräten nicht.",
     },
     kept: {
       title: "Eine Unterhaltung ging an zwei Orten weiter",

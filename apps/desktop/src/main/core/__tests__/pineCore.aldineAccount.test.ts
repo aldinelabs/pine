@@ -715,6 +715,7 @@ describe("an Aldine Account in Pine", () => {
               { id: "pro", name: "Pro", paid: true },
             ],
             littleLeftPercent: 20,
+            models: [],
           },
         }),
       ),
