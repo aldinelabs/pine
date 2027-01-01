@@ -8,6 +8,8 @@ English version: [CHANGELOG.md](./CHANGELOG.md).
 
 ## [Unreleased]
 
+## [0.52.1] - 2027-01-01
+
 ### 变更
 
 - **部分 Octavo 模型需要更高套餐**：例如 Fast 版模型从 Pro 套餐起可用。你的套餐用不了的模型仍然列在模型列表里，带锁并注明需要的套餐，点它会打开“设置 › Octavo”里的对应套餐。对话里选着这样的模型时，Pine 会说明需要哪个套餐。

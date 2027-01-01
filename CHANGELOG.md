@@ -9,6 +9,8 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+## [0.52.1] - 2027-01-01
+
 ### Changed
 
 - **Some Octavo models need a larger plan**: the Fast model, for one, is on the Pro plan and above. A model your plan does not have stays in the model lists, with a lock and the plan it needs, and choosing it opens that plan in Settings › Octavo. Where a conversation has such a model selected, Pine says which plan it needs.
