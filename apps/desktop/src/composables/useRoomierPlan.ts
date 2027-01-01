@@ -15,7 +15,7 @@ export function useRoomierPlan(): ComputedRef<
     const limit = sync.status?.usage?.limit;
     const room = content.value.features.projectSync?.storageBytes;
     // Without any room it is the feature that is missing, said on its own.
-    if (!limit || !room) return undefined;
+    if (!sync.hasProjects || !limit || !room) return undefined;
     const plan = Object.entries(room)
       .filter(([, bytes]) => bytes > limit)
       .sort(([, one], [, other]) => one - other)[0]?.[0];

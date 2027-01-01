@@ -42,6 +42,8 @@ export class FakeCloud {
   view: CloudMachineView = { state: "asleep" };
   isAllowed = true;
   refusalCode = "not_allowed";
+  /** Named in the refusal when it is the plan that falls short. */
+  refusalPlan: string | undefined;
   isDown = false;
   /** Whether a machine that was woken runs at once. */
   startsAtOnce = true;
@@ -115,7 +117,13 @@ export class FakeCloud {
       return new Response(null, { status: 401 });
     if (!this.isAllowed)
       return Response.json(
-        { error: { code: this.refusalCode, message: "No." } },
+        {
+          error: {
+            code: this.refusalCode,
+            message: "No.",
+            plan: this.refusalPlan,
+          },
+        },
         { status: 403 },
       );
     if (url.pathname === "/cloud/v1/machine") return Response.json(this.view);

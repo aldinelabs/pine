@@ -89,6 +89,8 @@ export class PineCloud {
   /** Undefined until the service said so. */
   private allowed: boolean | undefined;
   private allowedCheckedAt = 0;
+  /** The last refusal named a plan that would do. */
+  private isShortOfPlan = false;
   private ownerId: string | undefined;
   /** Grows with each change of account, so that late answers are dropped. */
   private epoch = 0;
@@ -207,10 +209,11 @@ export class PineCloud {
   }
 
   /**
-   * Asks again at once, even if the account was refused moments ago: its plan
-   * may have changed.
+   * Asks again at once where the account's plan was what fell short, as that
+   * may have changed since.
    */
   async recheck(): Promise<void> {
+    if (this.allowed !== false || !this.isShortOfPlan) return;
     this.allowedCheckedAt = 0;
     await this.refresh();
     this.reconnect();
@@ -421,8 +424,11 @@ export class PineCloud {
     const text = await answer.text();
     if (epoch !== this.epoch) return;
     // Anything else that is refused says nothing about the account.
-    if (answer.status === 403 && codeOf(text) === "not_allowed")
+    const refusal = answer.status === 403 ? refusalOf(text) : undefined;
+    if (refusal?.code === "not_allowed") {
+      this.isShortOfPlan = refusal.plan !== undefined;
       return this.allow(false);
+    }
     const view = answer.ok ? parseView(text) : undefined;
     if (!view) throw new CloudError("failed");
     this.reached(view);
@@ -712,11 +718,15 @@ function parseView(text: string): CloudMachineView | undefined {
   }
 }
 
-function codeOf(text: string): string | undefined {
+function refusalOf(
+  text: string,
+): { code: string; plan?: string | undefined } | undefined {
   try {
     return z
-      .object({ error: z.object({ code: z.string() }) })
-      .parse(JSON.parse(text)).error.code;
+      .object({
+        error: z.object({ code: z.string(), plan: z.string().optional() }),
+      })
+      .parse(JSON.parse(text)).error;
   } catch {
     return undefined;
   }
