@@ -114,6 +114,14 @@ describe("requests", () => {
     expect(patient.calls).toHaveLength(1);
   });
 
+  it("tells a plan's refusal from the others", async () => {
+    const { service } = setup([refused("paid_plan_required", 403)]);
+    await expect(service.usage()).rejects.toMatchObject({
+      reason: "needs-plan",
+      message: "paid_plan_required",
+    });
+  });
+
   it("names refusals by code only", async () => {
     const { service } = setup([
       refused("not_allowed", 403),

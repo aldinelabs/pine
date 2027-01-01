@@ -66,6 +66,10 @@ export class MemoryService {
   head = 0;
   keyId = "";
   limit = Infinity;
+  /** Uploads are refused for room, as on an account with too much kept. */
+  refusesUploads = false;
+  /** The plan keeps no more: only removals are taken. */
+  keepsNothingNew = false;
   readonly files = new Map<string, RemoteFile>();
   readonly log: Array<{ head: number; change: FileChange }> = [];
   readonly chunks = new Map<string, Uint8Array>();
@@ -127,6 +131,10 @@ export class MemoryService {
         call("uploadChunks", () => {
           if (framed(chunks) > MOST_TRANSFER_BYTES)
             throw new SyncError("rejected", "too large");
+          if (this.refusesUploads)
+            throw new SyncError("rejected", "storage_full");
+          if (this.keepsNothingNew)
+            throw new SyncError("needs-plan", "paid_plan_required");
           for (const { id, data } of chunks) this.chunks.set(id, data);
           this.uploadedChunks += chunks.length;
         }),
@@ -147,6 +155,8 @@ export class MemoryService {
         call("commit", (): CommitResult => {
           if (changes.length > MOST_CHANGES_PER_COMMIT)
             throw new SyncError("rejected", "too many changes");
+          if (this.keepsNothingNew && changes.some(({ file }) => file))
+            throw new SyncError("needs-plan", "paid_plan_required");
           if (base !== this.head) return { kind: "behind", head: this.head };
           const missing = changes
             .flatMap(({ file }) => file?.chunks ?? [])

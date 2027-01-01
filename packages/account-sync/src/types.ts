@@ -187,8 +187,14 @@ export interface StorageUsage {
   limit: number;
 }
 
+/** `needs-plan`: the account's plan does not have what was tried. */
 export type SyncFailure =
-  "signed-out" | "offline" | "unavailable" | "not-allowed" | "rejected";
+  | "signed-out"
+  | "offline"
+  | "unavailable"
+  | "not-allowed"
+  | "needs-plan"
+  | "rejected";
 
 export class SyncError extends Error {
   constructor(
