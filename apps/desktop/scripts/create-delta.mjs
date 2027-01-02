@@ -3,9 +3,9 @@
 // Old and new are both a .dmg or Pine.app, or both a Squirrel -full.nupkg.
 // Prints a JSON line about the patch, or {"skipped": reason} when the old
 // version cannot use patches of this format; --any-base makes one anyway, to
-// measure it. The patch is applied once here
-// before it counts as created. Needs Node 24 and the zstd program; .dmg files
-// need macOS.
+// measure it. With --unpacked-new=<folder>, the new .nupkg is unpacked there
+// already. The patch is applied once here before it counts as created. Needs
+// Node 24 and the zstd program; .dmg files need macOS.
 import { execFile, execFileSync } from "node:child_process";
 import {
   copyFileSync,
@@ -35,7 +35,10 @@ import { unpackDmg } from "./dmg.mjs";
 import { listZip, testZip, unpackZip } from "./zip.mjs";
 
 const LEVEL = process.env.DELTA_LEVEL ?? "12";
-const [oldSource, newSource, output, option] = process.argv.slice(2);
+const [oldSource, newSource, output, ...options] = process.argv.slice(2);
+const unpackedNew = options
+  .find((option) => option.startsWith("--unpacked-new="))
+  ?.slice("--unpacked-new=".length);
 if (!oldSource || !newSource || !output) {
   console.error("Usage: create-delta.mjs <old> <new> <output.pdelta>");
   process.exit(2);
@@ -66,8 +69,8 @@ function readPackage(source, folder) {
   }));
 }
 
-function describe(source, name) {
-  const folder = unpack(source, name);
+function describe(source, name, unpacked) {
+  const folder = unpacked ?? unpack(source, name);
   const isPackage = source.endsWith(".nupkg");
   const target = isPackage ? readPackage(source, folder) : readTree(folder);
   const files = target.filter((entry) => entry.type === "file");
@@ -137,7 +140,7 @@ async function compress(data, dictionary) {
 
 try {
   const base = describe(oldSource, "old");
-  if (base.deltaFormat !== DELTA_FORMAT && option !== "--any-base") {
+  if (base.deltaFormat !== DELTA_FORMAT && !options.includes("--any-base")) {
     console.log(
       JSON.stringify({
         from: base.version,
@@ -145,7 +148,7 @@ try {
       }),
     );
   } else {
-    const target = describe(newSource, "new");
+    const target = describe(newSource, "new", unpackedNew);
     if (base.isPackage !== target.isPackage)
       throw new Error("The two versions are packaged differently");
     const header = await createDelta({

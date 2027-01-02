@@ -23,3 +23,46 @@ export function deltaBases(
     .sort((left, right) => compareVersions(right.version, left.version))
     .slice(0, limit);
 }
+
+/**
+ * Runs `run` for `limit` items at a time. Returns the results in the order of
+ * the items, up to the first one that `isEnd` accepts; no item starts once
+ * such a result is known.
+ */
+export async function mapUntil<Item, Result>(
+  items: readonly Item[],
+  limit: number,
+  run: (item: Item) => Promise<Result>,
+  isEnd: (result: Result) => boolean,
+): Promise<Result[]> {
+  const results: Result[] = [];
+  let next = 0;
+  let end = items.length;
+  await Promise.all(
+    Array.from({ length: limit }, async () => {
+      while (next < end) {
+        const index = next++;
+        const result = await run(items[index]);
+        results[index] = result;
+        if (isEnd(result)) end = Math.min(end, index);
+      }
+    }),
+  );
+  return results.slice(0, end);
+}
+
+/** Runs `run` again after each of the pauses while it fails. */
+export async function retry<Result>(
+  run: () => Promise<Result>,
+  pauses: readonly number[],
+  beforePause: (error: unknown, pause: number) => Promise<void>,
+): Promise<Result> {
+  for (const pause of pauses) {
+    try {
+      return await run();
+    } catch (error) {
+      await beforePause(error, pause);
+    }
+  }
+  return run();
+}
