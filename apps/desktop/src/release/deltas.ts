@@ -66,3 +66,33 @@ export async function retry<Result>(
   }
   return run();
 }
+
+interface PublishedDeltas {
+  assets: Record<string, { url: string }>;
+  deltas?: Record<string, { from: string }[]>;
+}
+
+/**
+ * Adds patches to a published manifest, which keeps the ones it has. They lie
+ * beside the platform's installer. Returns the versions they start from.
+ */
+export function addDeltas(
+  manifest: PublishedDeltas,
+  platform: string,
+  created: readonly { file: string; from: string }[],
+): string[] {
+  const published = manifest.deltas?.[platform] ?? [];
+  const added = created
+    .filter(({ from }) => !published.some((delta) => delta.from === from))
+    .map(({ file, ...delta }) => ({
+      ...delta,
+      url: new URL(file, manifest.assets[platform].url).href,
+    }));
+  manifest.deltas = {
+    ...manifest.deltas,
+    [platform]: [...published, ...added].sort((left, right) =>
+      compareVersions(right.from, left.from),
+    ),
+  };
+  return added.map(({ from }) => from);
+}

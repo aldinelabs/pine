@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { deltaBases, mapUntil, retry } from "../deltas";
+import { addDeltas, deltaBases, mapUntil, retry } from "../deltas";
 
 describe("patch bases", () => {
   it("takes the newest releases before the new version", () => {
@@ -83,5 +83,34 @@ describe("retrying a download", () => {
       "timed out",
     );
     expect(run).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("adding patches to a published manifest", () => {
+  it("adds only what is missing, beside the installer", () => {
+    const base = "https://dl.example.com/pine/releases/v0.60.0/";
+    const kept = { from: "0.51.3", sha256: "old", url: `${base}old.pdelta` };
+    const other = [{ from: "0.52.1" }];
+    const manifest = {
+      assets: { "darwin-arm64": { url: `${base}Pine-0.60.0.dmg` } },
+      deltas: { "darwin-arm64": [kept], "darwin-x64": other },
+    };
+    const created = [
+      { file: "a.pdelta", from: "0.52.1", sha256: "a" },
+      { file: "b.pdelta", from: "0.51.3", sha256: "new" },
+      { file: "c.pdelta", from: "0.50.1", sha256: "c" },
+    ];
+    expect(addDeltas(manifest, "darwin-arm64", created)).toEqual([
+      "0.52.1",
+      "0.50.1",
+    ]);
+    expect(manifest.deltas).toEqual({
+      "darwin-arm64": [
+        { from: "0.52.1", sha256: "a", url: `${base}a.pdelta` },
+        kept,
+        { from: "0.50.1", sha256: "c", url: `${base}c.pdelta` },
+      ],
+      "darwin-x64": other,
+    });
   });
 });

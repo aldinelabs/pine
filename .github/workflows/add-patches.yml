@@ -1,0 +1,133 @@
+name: add-patches
+
+# Creates the patches that the newest release lacks on one platform, such as
+# after its runner lost the network, and adds them to the update manifest. What
+# is published already stays as it is. Dry run creates them without publishing.
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: The platform that lacks patches.
+        required: true
+        type: choice
+        options:
+          - darwin-arm64
+          - darwin-x64
+          - win32-x64
+      dry_run:
+        description: Create the patches without publishing them.
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# Shares the release group, so that no release replaces the manifest meanwhile.
+concurrency:
+  group: production-release
+  cancel-in-progress: false
+
+jobs:
+  add:
+    name: Add ${{ inputs.platform }} patches
+    # Reading a DMG takes macOS; the Windows package unpacks anywhere.
+    runs-on: ${{ inputs.platform == 'win32-x64' && 'ubuntu-latest' || 'macos-26-intel' }}
+    timeout-minutes: 40
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      PLATFORM: ${{ inputs.platform }}
+    steps:
+      # Indexing every file that is unpacked or built slows down the disk.
+      - name: Turn off Spotlight
+        if: runner.os == 'macOS'
+        run: sudo mdutil -a -i off || true
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Read the published manifest
+        run: |
+          command -v aws || brew install awscli
+          CONFIG=.pine/release.json
+          if [ "$(jq -r '.r2.enabled' "$CONFIG")" != "true" ]; then
+            echo "R2 is disabled in $CONFIG" >&2
+            exit 1
+          fi
+          PREFIX=$(jq -r '.r2.prefix // ""' "$CONFIG")
+          if [ -n "$PREFIX" ]; then PREFIX="${PREFIX%/}/"; fi
+          ENDPOINT="https://$(jq -r '.r2.accountId' "$CONFIG").r2.cloudflarestorage.com"
+          ROOT="s3://$(jq -r '.r2.bucket' "$CONFIG")/${PREFIX}"
+          aws s3 cp "${ROOT}latest/update.json" update.json \
+            --endpoint-url "$ENDPOINT" --no-progress
+          VERSION=$(jq -er '.version' update.json)
+          {
+            echo "ENDPOINT=$ENDPOINT"
+            echo "ROOT=$ROOT"
+            echo "RELEASE_VERSION=$VERSION"
+          } >> "$GITHUB_ENV"
+
+      # The very file that people download, or the patches would lead elsewhere.
+      - name: Download the published installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SUFFIX="-${PLATFORM}.dmg"
+          if [ "$PLATFORM" = win32-x64 ]; then SUFFIX="-full.nupkg"; fi
+          for PAUSE in 10 30 60 0; do
+            if gh release download "v${RELEASE_VERSION}" --clobber \
+              --pattern "*${SUFFIX}" --dir release-assets; then break; fi
+            if [ "$PAUSE" = 0 ]; then exit 1; fi
+            sleep "$PAUSE"
+          done
+          if [ "$PLATFORM" != win32-x64 ]; then
+            SHA256=$(jq -er --arg platform "$PLATFORM" '.assets[$platform].sha256' update.json)
+            echo "$SHA256  $(echo release-assets/*.dmg)" | shasum -a 256 -c -
+          fi
+
+      - name: Create patches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DELTA_PLATFORM: ${{ inputs.platform }}
+          ASSETS_DIRECTORY: release-assets
+          OUTPUT_DIRECTORY: release-deltas
+          RELEASES_FILE: ${{ runner.temp }}/releases.json
+        run: |
+          command -v zstd || brew install zstd
+          gh api --paginate --slurp \
+            "repos/${GITHUB_REPOSITORY}/releases?per_page=100" > "$RELEASES_FILE"
+          node --no-warnings apps/desktop/scripts/create-release-deltas.mjs
+
+      - name: Add them to the manifest
+        env:
+          DELTAS_DIRECTORY: release-deltas
+          MANIFEST_FILE: update.json
+        run: node --no-warnings apps/desktop/scripts/add-deltas.mjs
+
+      - name: Publish
+        if: ${{ !inputs.dry_run }}
+        run: |
+          if ! compgen -G "release-deltas/*.pdelta" > /dev/null; then
+            echo "Nothing to add"
+            exit 0
+          fi
+          # Before update.json, which names them.
+          aws s3 cp release-deltas "${ROOT}releases/v${RELEASE_VERSION}/" \
+            --recursive --exclude "*" --include "*.pdelta" \
+            --endpoint-url "$ENDPOINT" --no-progress \
+            --content-type application/octet-stream \
+            --cache-control "public,max-age=31536000,immutable"
+          aws s3 cp update.json "${ROOT}latest/update.json" \
+            --endpoint-url "$ENDPOINT" --no-progress \
+            --content-type application/json \
+            --cache-control "no-store,max-age=0"
