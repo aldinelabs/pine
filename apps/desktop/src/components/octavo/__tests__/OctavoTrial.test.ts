@@ -188,6 +188,9 @@ describe("in a conversation", () => {
       active: true,
       isRunning: false,
     });
+    // It does not come back, unlike a week's.
+    expect(wrapper.text()).toContain("Ends with the trial on Jan 1");
+    expect(wrapper.text()).not.toContain("Resets");
     const plan = wrapper.get('[data-testid="octavo-usage-hint-plus"]');
     expect(plan.text()).toBe("Subscribe");
     expect(wrapper.find('[data-testid="octavo-usage-hint-pro"]').exists()).toBe(
