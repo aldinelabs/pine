@@ -142,6 +142,32 @@ describe("ProjectRepository", () => {
     expect(unlinked.sessionParentProjects).toBeUndefined();
   });
 
+  it("keeps a sub-session link written while the project is being opened", async () => {
+    const userData = await createTemporaryDirectory("pine-user-data-");
+    const repository = new ProjectRepository(path.join(userData, "projects"));
+    const id = TEMPORARY_WORKSPACE_PROJECT_ID;
+    await repository.get(id);
+    const parent = "11111111-1111-4111-8111-111111111111";
+    const children = Array.from(
+      { length: 20 },
+      (_, index) =>
+        `22222222-2222-4222-8222-2222222222${String(index).padStart(2, "0")}`,
+    );
+
+    // Opened again and again, so that some opening overlaps each change.
+    for (const child of children) {
+      const opening = Array.from({ length: 5 }, () => repository.open(id));
+      await repository.updateSessionParents(id, (parents) => ({
+        ...parents,
+        [child]: parent,
+      }));
+      await Promise.all([...opening, repository.open(id)]);
+    }
+
+    const { sessionParents } = await repository.get(id);
+    expect(Object.keys(sessionParents ?? {})).toEqual(children);
+  });
+
   it("keeps pins through other changes without touching updatedAt", async () => {
     const userData = await createTemporaryDirectory("pine-user-data-");
     const repository = new ProjectRepository(path.join(userData, "projects"));
