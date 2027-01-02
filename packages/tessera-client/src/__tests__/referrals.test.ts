@@ -105,6 +105,33 @@ describe("the rules", () => {
   });
 });
 
+describe("the page with all the rules", () => {
+  const rulesUrl = (value: unknown) =>
+    parseOctavoContent({
+      ...FAKE_CONTENT,
+      referrals: { open: true, rulesUrl: value, notes: {} },
+    })?.referrals?.rulesUrl;
+
+  it("is kept with an https address", () => {
+    const url = "https://aldine.example/en/octavo/referrals/";
+    expect(rulesUrl(url)).toBe(url);
+  });
+
+  it.each([
+    undefined,
+    null,
+    7,
+    "",
+    "/octavo/referrals/",
+    "http://aldine.example/",
+    "http://localhost:4321/",
+    "javascript:alert(1)",
+    "file:///etc/hosts",
+  ])("is left out for %j", (value) => {
+    expect(rulesUrl(value)).toBeUndefined();
+  });
+});
+
 describe("the friends", () => {
   it("are read with their rewards", () => {
     expect(parseReferrals(REFERRALS, isLink)).toEqual({

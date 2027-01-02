@@ -2203,7 +2203,9 @@ the user opens themselves do not pulse.
       account already invited somebody; otherwise nothing in Pine mentions it.
       "Limited time" stands beside the heading while new invitations are
       accepted and the account can invite.
-      The rules, with all numbers, come from Octavo. "Create invitation link"
+      The rules, with all numbers, come from Octavo, and "Read the full rules"
+      below them opens the page with all of them in the browser, where Octavo
+      names one. "Create invitation link"
       makes the account's link, which stays the same from then on and has "Copy
       link". Below are "Credits received", "Credits to come" and "Rewards left
       for friends' use", with the date when they return once one was used, if

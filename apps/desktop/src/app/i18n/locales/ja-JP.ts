@@ -549,6 +549,7 @@ export default {
       referrals: {
         title: "友だちを招待",
         limited: "期間限定",
+        fullRules: "すべてのルールを見る",
         link: "招待リンク",
         create: "招待リンクを作成",
         copy: "リンクをコピー",

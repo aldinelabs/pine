@@ -35,6 +35,8 @@ export type OctavoReferralNotes = Record<(typeof NOTES)[number], string | null>;
 export interface OctavoReferralRules {
   /** False once new invitations were stopped; what was begun goes on. */
   open: boolean;
+  /** The page with all of them, where Octavo names one. */
+  rulesUrl?: string;
   notes: OctavoReferralNotes;
 }
 
@@ -118,8 +120,12 @@ export function parseReferralRules(
 ): OctavoReferralRules | undefined {
   if (!isRecord(value)) return undefined;
   const notes = isRecord(value.notes) ? value.notes : {};
+  const rulesUrl = text(value.rulesUrl);
   return {
     open: value.open !== false,
+    ...(rulesUrl && URL.parse(rulesUrl)?.protocol === "https:"
+      ? { rulesUrl }
+      : {}),
     notes: Object.fromEntries(
       NOTES.map((name) => [name, text(notes[name]) ?? null]),
     ) as OctavoReferralNotes,

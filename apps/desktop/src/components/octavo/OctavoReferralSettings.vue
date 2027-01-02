@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CopyIcon, LinkIcon } from "@lucide/vue";
+import { CopyIcon, ExternalLinkIcon, LinkIcon } from "@lucide/vue";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
@@ -195,6 +195,11 @@ async function createLink(): Promise<void> {
   if (problem.value === "referrals-closed") void store.loadReferrals();
 }
 
+function openRules(): void {
+  if (props.rules.rulesUrl)
+    void window.pine.openExternalUrl(props.rules.rulesUrl);
+}
+
 async function copyLink(): Promise<void> {
   if (!link.value) return;
   await navigator.clipboard.writeText(link.value.url);
@@ -219,7 +224,7 @@ async function copyLink(): Promise<void> {
     </FieldLegend>
 
     <div
-      v-if="rules.notes.friend || conditions.length > 0"
+      v-if="rules.notes.friend || conditions.length > 0 || rules.rulesUrl"
       data-testid="octavo-referrals-rules"
       class="flex flex-col gap-2 text-sm"
     >
@@ -230,6 +235,17 @@ async function copyLink(): Promise<void> {
       >
         <li v-for="note in conditions" :key="note">{{ note }}</li>
       </ul>
+      <Button
+        v-if="rules.rulesUrl"
+        data-testid="octavo-referrals-full-rules"
+        variant="link"
+        size="sm"
+        class="self-start px-0"
+        @click="openRules"
+      >
+        {{ t("preferences.aldineAccount.referrals.fullRules") }}
+        <ExternalLinkIcon data-icon="inline-end" />
+      </Button>
     </div>
 
     <FieldDescription v-if="isStopped" data-testid="octavo-referrals-stopped">

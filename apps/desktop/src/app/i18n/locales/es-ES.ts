@@ -555,6 +555,7 @@ export default {
       referrals: {
         title: "Invitar a amigos",
         limited: "Tiempo limitado",
+        fullRules: "Leer todas las reglas",
         link: "Enlace de invitación",
         create: "Crear enlace de invitación",
         copy: "Copiar enlace",

@@ -173,6 +173,20 @@ it("has Octavo's own sentences, and makes and copies the link", async () => {
   expect(writeText).toHaveBeenCalledWith(URL);
 });
 
+it("opens the page with all the rules, where Octavo names one", async () => {
+  const button = '[data-testid="octavo-referrals-full-rules"]';
+  expect((await mountSettings()).find(button).exists()).toBe(false);
+
+  const rulesUrl = "https://aldine.example/en/octavo/referrals/";
+  content = { referrals: { ...RULES, rulesUrl } };
+  const openExternalUrl = vi.fn(() => Promise.resolve());
+  Object.assign(window.pine, { openExternalUrl });
+  const link = (await mountSettings()).get(button);
+  expect(link.text()).toBe("Read the full rules");
+  await link.trigger("click");
+  expect(openExternalUrl).toHaveBeenCalledExactlyOnceWith(rulesUrl);
+});
+
 it("tells how far each friend got, without words for what is new", async () => {
   referrals.mockResolvedValue(
     answer({
