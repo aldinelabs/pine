@@ -168,6 +168,64 @@ it("does not change sheet widths when entering or leaving a mobile layout", () =
   expect(store.width).toBe(360);
 });
 
+it("restores the column after the window passed through a narrow width", () => {
+  const store = useWorkbenchStore();
+  mountResize();
+  /** The media query catches up after each resize event, as in a browser. */
+  const animate = (...widths: number[]) =>
+    widths.forEach((width) => {
+      resize(width);
+      media.mobile.value = width <= 768;
+    });
+
+  // Dragged off the screen's edge, moved around, and tiled again.
+  animate(1200, 900, 720);
+  expect(store.width).toBe(320);
+  animate(730, 720);
+  animate(800, 1100, 1400);
+  expect(store.width).toBe(400);
+
+  // The same without any width in between.
+  animate(900, 720, 1400);
+  expect(store.width).toBe(400);
+});
+
+it("restores a widened session's column after a narrow width", () => {
+  const store = useWorkbenchStore();
+  store.apply("draft", {
+    kind: "arrange",
+    top: "preview",
+    bottom: null,
+    width: "wide",
+  });
+  store.applyOwnWidth(store.ownWidth);
+  mountResize();
+  resize(900);
+  resize(720);
+  media.mobile.value = true;
+  resize(800);
+  media.mobile.value = false;
+  resize(1400);
+  expect([store.width, store.sharedWidth]).toEqual([720, 400]);
+});
+
+it("starts over when the workbench was reopened on a narrow window", () => {
+  const store = useWorkbenchStore();
+  mountResize();
+  resize(900);
+  resize(720);
+  media.mobile.value = true;
+  store.setOpen(false);
+  store.setDisplayedOpen(false);
+  store.setOpen(true);
+  store.setDisplayedOpen(true);
+  resize(1000);
+  media.mobile.value = false;
+  expect(store.width).toBe(320);
+  resize(1050);
+  expect(store.width).toBe(370);
+});
+
 it("ignores the resize event before the mobile media query catches up", () => {
   const store = useWorkbenchStore();
   mountResize();

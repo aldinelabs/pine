@@ -38,15 +38,15 @@ export function useWorkbenchWindowResize(
   const workbench = useWorkbenchStore();
   // Match SidebarProvider: narrow screens use a sheet, not a second column.
   const isMobile = useMediaQuery("(max-width: 768px)");
-  const active = computed(
+  const shown = computed(
     () =>
       toValue(enabled) &&
-      !isMobile.value &&
       workbench.activeLayout.open &&
       workbench.displayedOpen &&
       !workbench.isClosing &&
       !workbench.isResizing,
   );
+  const active = computed(() => shown.value && !isMobile.value);
   const isResizing = ref(false);
   interface Anchor {
     windowWidth: number;
@@ -68,7 +68,19 @@ export function useWorkbenchWindowResize(
       })
     | null = null;
 
-  /** That anchor again, moved along with the window. */
+  /**
+   * The anchors from before the window became too narrow for a column. The
+   * system animates a tiled window through every width, so starting over just
+   * past the breakpoint would give the column nearly all the window regains.
+   */
+  let narrowed: {
+    anchor: Anchor;
+    sharedAnchor: Anchor | null;
+    sharedWidth: number;
+    ownWidth: number | undefined;
+  } | null = null;
+
+  /** The paused anchor again, moved along with the window. */
   function carriedAnchor(): Anchor | null {
     if (!paused || paused.sharedWidth !== workbench.sharedWidth) return null;
     return {
@@ -89,10 +101,40 @@ export function useWorkbenchWindowResize(
     { immediate: false },
   );
 
+  /** Sizes the column for the window's width, as measured from the anchor. */
+  function follow(from: Anchor, width: number): void {
+    isResizing.value = true;
+    applyingWidth = true;
+    try {
+      measureRoom?.();
+      let next = from.workbenchWidth + width - from.windowWidth;
+      if (sharedAnchor) {
+        workbench.setSharedWidth(
+          towardsAnchor(workbench.sharedWidth, sharedAnchor, width),
+        );
+        // A column the agent widened is never narrower than the usual one.
+        if (!workbench.activeLayout.widthByUser)
+          next = Math.max(next, workbench.sharedWidth);
+      }
+      workbench.setWidth(next);
+    } finally {
+      applyingWidth = false;
+    }
+    settle();
+  }
+
   watch(
-    () => [active.value, workbench.width] as const,
+    () => [active.value, shown.value, workbench.width] as const,
     () => {
       if (applyingWidth) return;
+      if (!shown.value) narrowed = null;
+      else if (isMobile.value && anchor)
+        narrowed = {
+          anchor,
+          sharedAnchor,
+          sharedWidth: workbench.sharedWidth,
+          ownWidth: workbench.appliedOwnWidth,
+        };
       if (!active.value) {
         cancelSettle();
         // Do not lose the last resized width if the user closes the column.
@@ -110,6 +152,18 @@ export function useWorkbenchWindowResize(
           };
         anchor = null;
         sharedAnchor = null;
+        return;
+      }
+      const before = narrowed;
+      narrowed = null;
+      if (
+        before &&
+        before.sharedWidth === workbench.sharedWidth &&
+        before.ownWidth === workbench.appliedOwnWidth
+      ) {
+        ({ anchor, sharedAnchor } = before);
+        paused = null;
+        follow(anchor, window.innerWidth);
         return;
       }
       const now = {
@@ -137,24 +191,7 @@ export function useWorkbenchWindowResize(
     // Resized by hand behind a closed column: nothing to carry over.
     if (changed && !active.value && toValue(enabled)) paused = null;
     if (!changed || !active.value || !anchor || width <= 768) return;
-    isResizing.value = true;
-    applyingWidth = true;
-    try {
-      measureRoom?.();
-      let next = anchor.workbenchWidth + width - anchor.windowWidth;
-      if (sharedAnchor) {
-        workbench.setSharedWidth(
-          towardsAnchor(workbench.sharedWidth, sharedAnchor, width),
-        );
-        // A column the agent widened is never narrower than the usual one.
-        if (!workbench.activeLayout.widthByUser)
-          next = Math.max(next, workbench.sharedWidth);
-      }
-      workbench.setWidth(next);
-    } finally {
-      applyingWidth = false;
-    }
-    settle();
+    follow(anchor, width);
   });
 
   return { isResizing: readonly(isResizing) };

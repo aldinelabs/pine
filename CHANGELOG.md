@@ -9,6 +9,10 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+### Fixed
+
+- When a tiled window is pulled off the screen's edge, becomes narrow, and is then tiled or enlarged again, the workbench on the right returns to its earlier width instead of taking up much of the window.
+
 ## [0.52.1] - 2027-01-01
 
 ### Changed

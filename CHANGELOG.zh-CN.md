@@ -8,6 +8,10 @@ English version: [CHANGELOG.md](./CHANGELOG.md).
 
 ## [Unreleased]
 
+### 修复
+
+- 窗口取消贴边变窄后再贴边或放大，右侧工作台会恢复原来的宽度，不再占掉大半个窗口。
+
 ## [0.52.1] - 2027-01-01
 
 ### 变更
