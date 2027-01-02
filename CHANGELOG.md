@@ -15,6 +15,10 @@ Every release section here has a matching section in the Chinese changelog.
 - **Invite friends to Octavo**: once Octavo opens this to your account, Settings › Octavo has "Invite friends" with your invitation link, how far each friend got, and the credits you received and can still expect. Friends are shown only as numbers.
 - **Trial for invited friends**: somebody who signed up through a friend's link can try a paid plan. The trial begins with their first message to Octavo. Pine says when it ends and reminds them once on the last day. After that the plan is Free again, and nothing is charged.
 
+### Changed
+
+- **Fewer interruptions from the Orchestrator**: in Auto Approve, the approval model now decides first when the Orchestrator sends a message to a conversation it did not start, stops or renames one, or sends one of its files to WeChat. You are asked only when it cannot tell. Let Me Review still asks every time.
+
 ### Fixed
 
 - When a tiled window is pulled off the screen's edge, becomes narrow, and is then tiled or enlarged again, the workbench on the right returns to its earlier width instead of taking up much of the window.

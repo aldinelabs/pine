@@ -423,7 +423,7 @@ export default {
           "A dispatched session tells the Orchestrator when it finishes a turn or waits for approval. You still decide approvals on the usual approval card; the Orchestrator can't answer them for you.",
           "The Orchestrator is an ordinary pinned session: pick its model and permission mode from the menus under the message box (YOLO aside), and they stay with the conversation. Sessions it dispatches never run in a looser mode. It remembers like any session in No Project; its notes are No Project's, on the This project tab of the Memory manager opened from its tab.",
           "To start over, choose Clear conversation in the tab's More actions (or right-click Orchestrator in the sidebar). Its messages are cleared, sessions it dispatched stay as ordinary sessions that no longer report back, its notes in Memory are kept, and your next message starts a new conversation.",
-          "Before it sends to, stops or renames a session it didn't dispatch, or runs an automation, it asks you on an approval card.",
+          "Sending to, stopping or renaming a session it didn't dispatch, or sending one of its files to WeChat, follows the Orchestrator's permission mode: in Auto Approve the approval model decides first and asks you only when it can't tell. Running an automation always asks you.",
           "Turning automations on, deleting projects, changing settings and answering approvals stay with you; the Orchestrator tells you where to do them.",
         ],
         note: {

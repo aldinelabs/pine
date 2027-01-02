@@ -1402,9 +1402,12 @@ differences:
   Orchestrator tells the user about reports held this way the next time it
   writes. When the user writes, the Orchestrator always answers.
 - Approvals the Orchestrator needs use the usual Approval required card; only
-  the user can answer it. The Orchestrator asks this way before it sends to,
-  stops or renames a session it did not dispatch, and before it runs an
-  automation now.
+  the user can answer it. Sending to, stopping or renaming a session it did
+  not dispatch, or sending one of that session's files to WeChat, is reviewed
+  as its permission mode says: in Auto Approve an AI reviewer decides and the
+  card appears only when the reviewer leaves it to the user or cannot be
+  reached; in Let Me Review the card always appears. Running an automation now
+  asks in every mode.
 - Besides dispatching, the Orchestrator can on request list automations, turn
   one off or run one now (only when its permission mode and, from
   WeChat, WeChat's limit allow Autonomous Work), list, create (in a folder

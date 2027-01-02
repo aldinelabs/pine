@@ -147,6 +147,7 @@ import {
   JudgeUnavailableError,
   UserApprovalGate,
   type AuthorizationGrant,
+  type DenialReviewInput,
   type GateHost,
   type JudgeRequest,
   type JudgeRuling,
@@ -3126,10 +3127,7 @@ export class PineAgentRuntime {
                 this.currentModelSelection(live),
               ),
             subSessionPlan: (usable) => this.subSessionPlan(live, usable),
-            reviewOutOfScope: (input) =>
-              live.approvalMode === "YOLO"
-                ? Promise.resolve({ kind: "allow" as const })
-                : live.gate.reviewDenial("authorize", input),
+            reviewOutOfScope: (input) => this.reviewOutOfScope(live, input),
             requestApproval: (input) =>
               this.requestUserApproval(live, {
                 trigger: "pre-execution",
@@ -3163,12 +3161,13 @@ export class PineAgentRuntime {
           requestHost: (request) => this.requestHost(live, request),
           getApprovalMode: () => live.approvalMode,
           getLocale: () => live.locale,
-          // Its cards always go to the user: no reviewer, whatever its mode.
+          // These cards always go to the user: no reviewer, whatever its mode.
           requestApproval: (input) =>
             this.requestUserApproval(live, {
               trigger: "pre-execution",
               ...input,
             }),
+          reviewOutOfScope: (input) => this.reviewOutOfScope(live, input),
           memoryTools: createMemoryToolDefinitions({
             repository: memoryRepository,
             getApprovalMode: () => live.approvalMode,
@@ -4054,6 +4053,16 @@ export class PineAgentRuntime {
   }
 
   /** Cross-process round trip: renderer answers, worker resumes. */
+  /** Decides on acting on an unrelated session, as the approval mode says. */
+  private reviewOutOfScope(
+    live: LiveAgentSession,
+    input: DenialReviewInput,
+  ): Promise<GateDecision> {
+    return live.approvalMode === "YOLO"
+      ? Promise.resolve({ kind: "allow" })
+      : live.gate.reviewDenial("authorize", input);
+  }
+
   private requestUserApproval(
     live: LiveAgentSession,
     request: UserApprovalRequest,

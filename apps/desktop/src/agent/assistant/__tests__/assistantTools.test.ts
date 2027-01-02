@@ -46,9 +46,11 @@ function context(
     Promise.resolve(answer(request)),
   );
   const requestApproval = vi.fn(() => Promise.resolve(decision));
+  const reviewOutOfScope = vi.fn(() => Promise.resolve(decision));
   return {
     requestHost,
     requestApproval,
+    reviewOutOfScope,
     getApprovalMode: () => "auto-approve" as const,
     getLocale: () => "zh-CN" as const,
     memoryTools: createMemoryToolDefinitions({
@@ -299,6 +301,7 @@ describe("acting on sessions", () => {
       sessionId: SESSION,
       message: " 顺便把页脚也改了 ",
     });
+    expect(ctx.reviewOutOfScope).not.toHaveBeenCalled();
     expect(ctx.requestApproval).not.toHaveBeenCalled();
     expect(ctx.requestHost).toHaveBeenLastCalledWith({
       kind: "assistant",
@@ -313,7 +316,7 @@ describe("acting on sessions", () => {
     });
   });
 
-  it("asks the user before touching a session it did not dispatch", async () => {
+  it("has touching a session it did not dispatch reviewed, without a card of its own", async () => {
     const ctx = context(
       assistantHost({
         session: () => sessionFact(false),
@@ -321,7 +324,13 @@ describe("acting on sessions", () => {
       }),
     );
     await run("ui_session_stop", ctx, { projectId: BLOG, sessionId: SESSION });
-    expect(ctx.requestApproval).toHaveBeenCalledOnce();
+    expect(ctx.reviewOutOfScope).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        toolName: "ui_session_stop",
+        evidence: expect.stringContaining("did not dispatch") as string,
+      }),
+    );
+    expect(ctx.requestApproval).not.toHaveBeenCalled();
     expect(ctx.requestHost).toHaveBeenLastCalledWith({
       kind: "assistant",
       operation: {
@@ -333,9 +342,10 @@ describe("acting on sessions", () => {
     });
   });
 
-  it("changes nothing when the user declines", async () => {
+  it("changes nothing when the review says no", async () => {
     const ctx = context(assistantHost({ session: () => sessionFact(false) }), {
       kind: "deny",
+      reason: "Nobody asked for it.",
     });
     const result = await run("ui_session_rename", ctx, {
       projectId: BLOG,
@@ -343,7 +353,9 @@ describe("acting on sessions", () => {
       title: "新标题",
     });
     expect(ctx.requestHost).toHaveBeenCalledOnce();
-    expect(JSON.stringify(result.content)).toContain("did not rename");
+    expect(JSON.stringify(result.content)).toContain(
+      "did not rename the session. Nobody asked for it.",
+    );
   });
 });
 

@@ -995,7 +995,7 @@ describe("sessions the Assistant may act on", () => {
     ).resolves.toEqual({ op: "session-rename", title: "新标题" });
   });
 
-  it("needs the user's confirmation for one it did not dispatch", async () => {
+  it("needs an approval for one it did not dispatch", async () => {
     const { service } = await started();
     await expect(
       service.answer(ASSISTANT, {
@@ -1005,7 +1005,7 @@ describe("sessions the Assistant may act on", () => {
         title: "新标题",
         confirmed: false,
       }),
-    ).rejects.toThrow(/has to confirm/);
+    ).rejects.toThrow(/has to be approved/);
   });
 
   it("reads settings it cannot change", async () => {

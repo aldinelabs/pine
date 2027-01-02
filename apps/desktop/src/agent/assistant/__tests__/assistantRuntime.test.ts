@@ -371,6 +371,90 @@ describe("the Assistant's conversation", () => {
       ]);
   });
 
+  it.each(["auto-approve", "let-me-review"] as const)(
+    "has acting on a session it did not dispatch reviewed as %s says",
+    async (approvalMode) => {
+      const provider = await mockProvider([
+        {
+          toolCall: {
+            name: "ui_session_send",
+            arguments: { projectId: "p", sessionId: "s", message: "Go on" },
+          },
+        },
+        { text: "Sent." },
+      ]);
+      const sent: string[] = [];
+      const asked: string[] = [];
+      const runtime: PineAgentRuntime = new PineAgentRuntime({
+        emit: (event) => {
+          if (event.type === "approval-request") {
+            asked.push(event.toolName);
+            queueMicrotask(() =>
+              runtime.resolveApproval(event.requestId, { kind: "allow" }),
+            );
+          }
+          if (event.type !== "host-request") return;
+          const { request } = event;
+          if (request.kind !== "assistant") return;
+          sent.push(request.operation.op);
+          runtime.resolveHostRequest(event.requestId, {
+            ok: true,
+            response: {
+              kind: "assistant",
+              result:
+                request.operation.op === "session"
+                  ? {
+                      op: "session",
+                      session: {
+                        sessionId: "s",
+                        projectId: "p",
+                        projectName: "Blog",
+                        state: "idle",
+                        dispatched: false,
+                      },
+                    }
+                  : { op: "session-send", delivered: "turn" },
+            },
+          });
+        },
+      });
+      cleanups.push(async () => {
+        await runtime.dispose();
+      });
+      const created = await runtime.createSession(
+        await assistantLocation(provider.port),
+      );
+      const { id } = created.session;
+      runtime.setSessionApprovalMode(id, approvalMode);
+      const judge = vi
+        .spyOn(
+          runtime as unknown as {
+            runJudge: (
+              live: unknown,
+              requests: { toolCallId: string; trigger: string }[],
+            ) => Promise<unknown>;
+          },
+          "runJudge",
+        )
+        .mockImplementation((_live, requests) =>
+          Promise.resolve(
+            requests.map(({ toolCallId }) => ({
+              toolCallId,
+              verdict: "allow",
+              scope: "once",
+            })),
+          ),
+        );
+
+      await liveSession(runtime, id).prompt("Tell that session to go on");
+
+      const isAuto = approvalMode === "auto-approve";
+      expect(judge).toHaveBeenCalledTimes(isAuto ? 1 : 0);
+      expect(asked).toEqual(isAuto ? [] : ["ui_session_send"]);
+      expect(sent).toEqual(["session", "session-send"]);
+    },
+  );
+
   it("offers the management tools of P3 but none that delete or author", async () => {
     const provider = await mockProvider([
       {

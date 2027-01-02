@@ -139,19 +139,27 @@ export interface AssistantToolContext {
    * reviewer and never the model decides. Without it every action that
    * needs a card is refused.
    */
-  requestApproval?: (input: {
-    toolCallId: string;
-    toolName: string;
-    subject: string;
-    description: string;
-    evidence: string;
-    signal?: AbortSignal;
-  }) => Promise<GateDecision>;
+  requestApproval?: (input: AssistantReviewInput) => Promise<GateDecision>;
+  /**
+   * Reviews acting on a session the Assistant did not dispatch, the way its
+   * approval mode reviews other out-of-scope access. Without it every such
+   * action is refused.
+   */
+  reviewOutOfScope?: (input: AssistantReviewInput) => Promise<GateDecision>;
+}
+
+interface AssistantReviewInput {
+  toolCallId: string;
+  toolName: string;
+  subject: string;
+  description: string;
+  evidence: string;
+  signal?: AbortSignal;
 }
 
 function askUser(
   context: AssistantToolContext,
-  input: Parameters<NonNullable<AssistantToolContext["requestApproval"]>>[0],
+  input: AssistantReviewInput,
 ): Promise<GateDecision> {
   return context.requestApproval
     ? context.requestApproval(input)
@@ -159,6 +167,19 @@ function askUser(
         kind: "deny",
         reason: "Pine cannot ask the user here.",
       });
+}
+
+/** A review said no: Pine's reviewer or the user, so the text names neither. */
+function refused(decision: GateDecision, what: string) {
+  return {
+    content: [
+      {
+        type: "text" as const,
+        text: `Not approved, so Pine did not ${what}.${decision.kind === "deny" && decision.reason ? ` ${decision.reason}` : ""} Nothing was changed.`,
+      },
+    ],
+    details: { done: false },
+  };
 }
 
 function declined(decision: GateDecision, what: string) {
@@ -446,8 +467,8 @@ export function createAssistantToolDefinitions(
 
   /**
    * The session an action is about. One it dispatched it may act on at once;
-   * any other only after the user confirms on a card, so content that names
-   * a session never steers the Assistant into it.
+   * any other only after a review, which sees what the user asked for, so
+   * content that names a session never steers the Assistant into it.
    */
   async function confirmSession(
     toolCallId: string,
@@ -465,7 +486,7 @@ export function createAssistantToolDefinitions(
       sessionId: params.sessionId.trim(),
     });
     if (session.dispatched) return { confirmed: false, session };
-    const decision = await askUser(context, {
+    const decision = (await context.reviewOutOfScope?.({
       toolCallId,
       toolName,
       subject: action.subject.replace(
@@ -473,9 +494,12 @@ export function createAssistantToolDefinitions(
         describeSessionFact(session),
       ),
       description: action.description,
-      evidence: action.evidence,
+      evidence: [
+        "The Orchestrator did not dispatch this session.",
+        action.evidence,
+      ].join("\n"),
       ...(signal ? { signal } : {}),
-    });
+    })) ?? { kind: "deny", reason: "Pine cannot review this here." };
     if (decision.kind !== "allow") return { declined: decision };
     if (signal?.aborted) throw new Error("aborted");
     return { confirmed: true, session };
@@ -497,7 +521,7 @@ export function createAssistantToolDefinitions(
     name: UI_SESSION_SEND_TOOL_NAME,
     label: "Send to Session",
     description:
-      "Send a follow-up instruction to a session you dispatched, or one the user named. A session you did not dispatch is sent to only after the user confirms on a card.",
+      "Send a follow-up instruction to a session you dispatched, or one the user named. Pine reviews a message to a session you did not dispatch first.",
     parameters: sendParams,
     prepareArguments: (args) => args as Static<typeof sendParams>,
     executionMode: "sequential",
@@ -511,12 +535,12 @@ export function createAssistantToolDefinitions(
         {
           subject: "Send a message to {session}",
           description: "Send a message to a session",
-          evidence: message,
+          evidence: `Message: ${message}`,
         },
         signal,
       );
       if ("declined" in checked)
-        return declined(checked.declined, "send the message");
+        return refused(checked.declined, "send the message");
       const result = await callAssistantHost(context, {
         op: "session-send",
         projectId: checked.session.projectId,
@@ -537,7 +561,7 @@ export function createAssistantToolDefinitions(
     name: UI_SESSION_STOP_TOOL_NAME,
     label: "Stop Session",
     description:
-      "Stop the running turn of a session you dispatched, or one the user named, the way Stop in Pine does. A session you did not dispatch is stopped only after the user confirms on a card.",
+      "Stop the running turn of a session you dispatched, or one the user named, the way Stop in Pine does. Pine reviews stopping a session you did not dispatch first.",
     parameters: stopParams,
     prepareArguments: (args) => args as Static<typeof stopParams>,
     executionMode: "sequential",
@@ -555,7 +579,7 @@ export function createAssistantToolDefinitions(
         signal,
       );
       if ("declined" in checked)
-        return declined(checked.declined, "stop the session");
+        return refused(checked.declined, "stop the session");
       const result = await callAssistantHost(context, {
         op: "session-stop",
         projectId: checked.session.projectId,
@@ -579,7 +603,7 @@ export function createAssistantToolDefinitions(
     name: UI_SESSION_RENAME_TOOL_NAME,
     label: "Rename Session",
     description:
-      "Rename a session you dispatched, or one the user named. A session you did not dispatch is renamed only after the user confirms on a card.",
+      "Rename a session you dispatched, or one the user named. Pine reviews renaming a session you did not dispatch first.",
     parameters: renameParams,
     prepareArguments: (args) => args as Static<typeof renameParams>,
     executionMode: "sequential",
@@ -598,7 +622,7 @@ export function createAssistantToolDefinitions(
         signal,
       );
       if ("declined" in checked)
-        return declined(checked.declined, "rename the session");
+        return refused(checked.declined, "rename the session");
       await callAssistantHost(context, {
         op: "session-rename",
         projectId: checked.session.projectId,
@@ -628,7 +652,7 @@ export function createAssistantToolDefinitions(
     name: SEND_SESSION_FILE_TOOL_NAME,
     label: "Send Session File",
     description:
-      "List the files a session made (without `file`), or send one of them to the user's WeChat. Use it when the user, in WeChat, wants a file a session made, or asked for the result as a file. Only that session's own files can be sent, and only while WeChat is connected and the user allows sending files to WeChat. A file from a session you did not dispatch is sent only after the user confirms on a card.",
+      "List the files a session made (without `file`), or send one of them to the user's WeChat. Use it when the user, in WeChat, wants a file a session made, or asked for the result as a file. Only that session's own files can be sent, and only while WeChat is connected and the user allows sending files to WeChat. Pine reviews sending a file from a session you did not dispatch first.",
     parameters: fileParams,
     prepareArguments: (args) => args as Static<typeof fileParams>,
     executionMode: "sequential",
@@ -667,7 +691,7 @@ export function createAssistantToolDefinitions(
         signal,
       );
       if ("declined" in checked)
-        return declined(checked.declined, "send the file");
+        return refused(checked.declined, "send the file");
       const sent = await callAssistantHost(context, {
         op: "session-file-send",
         projectId: checked.session.projectId,

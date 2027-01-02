@@ -1273,10 +1273,10 @@ export class AssistantService {
           project.id,
         ),
       };
-    // Only sessions it dispatched, or ones the user confirmed on a card.
+    // Only sessions it dispatched, or ones a review let through.
     if (!session.dispatched && !parsed.confirmed)
       throw new Error(
-        "That session was not dispatched by you; the user has to confirm acting on it.",
+        "That session was not dispatched by you; acting on it has to be approved first.",
       );
     if (parsed.op === "session-file-send") {
       const sent = await this.core.wechat.sendSessionFile(
