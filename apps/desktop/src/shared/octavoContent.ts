@@ -16,7 +16,7 @@ export {
   type OctavoServedContent,
   type OctavoUsageHints,
 } from "@pine/tessera-client/content";
-export type { OctavoFeature } from "@pine/tessera-client";
+export type { OctavoFeature, OctavoReferralRules } from "@pine/tessera-client";
 
 export const GET_OCTAVO_CONTENT_CHANNEL = "octavo:content" as const;
 

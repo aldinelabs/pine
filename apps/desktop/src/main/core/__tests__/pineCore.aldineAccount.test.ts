@@ -12,6 +12,7 @@ import os from "node:os";
 import path from "node:path";
 import { ModelRuntime } from "@earendil-works/pi-coding-agent";
 import {
+  FAKE_USAGE,
   octavoError,
   startFakeTessera,
   type FakeTessera,
@@ -538,6 +539,187 @@ describe("an Aldine Account in Pine", () => {
     await invoke(aldine.SIGN_OUT_ALDINE_ACCOUNT_CHANNEL);
     expect(changes.at(-1)).toBe(true);
     expect(pine.remote.status().enabled).toBe(true);
+  });
+
+  describe("inviting friends", () => {
+    const startedAt = "2027-01-05T10:00:00.000Z";
+    const endsAt = "2027-01-12T10:00:00.000Z";
+    const available = {
+      ...FAKE_USAGE,
+      trial: { state: "available", plan: "plus", days: 7, startBy: endsAt },
+    };
+    const active = {
+      ...FAKE_USAGE,
+      plan: "plus",
+      trial: { state: "active", plan: "plus", startedAt, endsAt },
+    };
+    const paths = () =>
+      tessera.requests
+        .map(({ path: url }) => url)
+        .filter((url) =>
+          ["/v1/trial", "/v1/usage", "/v1/chat/completions"].includes(url),
+        );
+    const trialRequests = () =>
+      tessera.requests.filter(({ path: url }) => url === "/v1/trial");
+
+    async function converse() {
+      const pine = await startPine();
+      await signIn();
+      const cwd = path.join(dataDirectory, "work");
+      await mkdir(cwd);
+      const events: PineAgentEvent[] = [];
+      pine.agentHost.subscribe((value) => {
+        const event = value as PineAgentEvent;
+        events.push(event);
+        if (event.type === "host-request")
+          pine.agentHost.respondHostRequest(event.requestId, {
+            ok: false,
+            error: "Not in this test.",
+          });
+      });
+      const { session } = await pine.agentHost.createSession({
+        agentDir: pine.agentDirectory,
+        cwd,
+        folders: [{ access: "read-write", path: cwd }],
+        sessionsRoot: path.join(dataDirectory, "sessions"),
+        approvalMode: "autonomous",
+      });
+      await pine.agentHost.selectModel(
+        pine.agentDirectory,
+        "octavo-account",
+        "fish-1",
+        "off",
+        session.id,
+      );
+      await invoke(aldine.GET_ALDINE_ACCOUNT_USAGE_CHANNEL);
+      return async (message: string) => {
+        events.length = 0;
+        tessera.requests.length = 0;
+        await pine.agentHost.prompt(session.id, message);
+        await vi.waitFor(
+          () =>
+            expect(events).toContainEqual(
+              expect.objectContaining({ type: "run-state", state: "idle" }),
+            ),
+          { timeout: 8_000 },
+        );
+        expect(JSON.stringify(events)).toContain("Hello from Octavo");
+      };
+    }
+
+    it(
+      "begins the trial right before the first message, and only once",
+      { timeout: 20_000 },
+      async () => {
+        tessera.behavior.usage = available;
+        tessera.behavior.octavo = ({ path: url }) => {
+          if (url !== "/v1/trial") return undefined;
+          tessera.behavior.usage = active;
+          return { body: { trial: active.trial } };
+        };
+        const ask = await converse();
+        await ask("Hello");
+        // The plan of the trial is known before the message goes out.
+        expect(paths().slice(0, 3)).toEqual([
+          "/v1/trial",
+          "/v1/usage",
+          "/v1/chat/completions",
+        ]);
+        const [{ body }] = trialRequests();
+        expect(body).toEqual({
+          device: {
+            id: expect.stringMatching(/^[\w-]{87}$/) as string,
+            time: expect.any(Number) as number,
+            signature: expect.stringMatching(/^[\w-]{86}$/) as string,
+          },
+        });
+        expect(await status()).toMatchObject({ trialStartedAt: startedAt });
+        await ask("Again");
+        expect(trialRequests()).toEqual([]);
+        // The device's private key stays in the main process.
+        expect(JSON.stringify([toAgent, toWindows])).not.toContain(
+          "privateKey",
+        );
+      },
+    );
+
+    it(
+      "sends the message whatever keeps the trial from beginning",
+      { timeout: 30_000 },
+      async () => {
+        tessera.behavior.usage = available;
+        let answer = (): { status?: number; body: unknown } =>
+          octavoError(503, "unavailable");
+        tessera.behavior.octavo = ({ path: url }) =>
+          url === "/v1/trial" ? answer() : undefined;
+        const ask = await converse();
+        await ask("One");
+        expect(trialRequests()).toHaveLength(1);
+        // Unreadable, and asked again with the next message.
+        answer = () => ({ body: "?" });
+        await ask("Two");
+        expect(trialRequests()).toHaveLength(1);
+
+        answer = () => {
+          tessera.behavior.usage = {
+            ...FAKE_USAGE,
+            trial: { state: "review" },
+          };
+          return octavoError(403, "trial_in_review");
+        };
+        await ask("Three");
+        expect(trialRequests()).toHaveLength(1);
+        await ask("Four");
+        expect(trialRequests()).toHaveLength(0);
+        expect(await status()).not.toHaveProperty("trialStartedAt");
+      },
+    );
+
+    it(
+      "asks for no trial where Octavo tells of none",
+      { timeout: 15_000 },
+      async () => {
+        const ask = await converse();
+        await ask("Hello");
+        expect(trialRequests()).toEqual([]);
+      },
+    );
+
+    it("reads whom the account invited, and makes its link", async () => {
+      await startPine();
+      expect(await invoke(aldine.GET_ALDINE_ACCOUNT_REFERRALS_CHANNEL)).toEqual(
+        { ok: false, problem: "signed-out" },
+      );
+      await signIn();
+      tessera.behavior.octavo = ({ path: url, method }) =>
+        url === "/v1/referrals"
+          ? {
+              body: {
+                open: true,
+                canInvite: true,
+                link:
+                  method === "POST"
+                    ? { url: "https://account.example/join/7KQ2", works: true }
+                    : null,
+                friends: [],
+              },
+            }
+          : undefined;
+      expect(
+        await invoke(aldine.GET_ALDINE_ACCOUNT_REFERRALS_CHANNEL),
+      ).toMatchObject({ ok: true, referrals: { link: null } });
+      expect(
+        await invoke(aldine.CREATE_ALDINE_ACCOUNT_REFERRAL_LINK_CHANNEL),
+      ).toMatchObject({
+        ok: true,
+        referrals: { link: { url: "https://account.example/join/7KQ2" } },
+      });
+      expect(tessera.requests.at(-1)?.body).toHaveProperty("device.signature");
+      tessera.behavior.octavo = () => octavoError(403, "referrals_closed");
+      expect(
+        await invoke(aldine.CREATE_ALDINE_ACCOUNT_REFERRAL_LINK_CHANNEL),
+      ).toEqual({ ok: false, problem: "referrals-closed" });
+    });
   });
 
   it(

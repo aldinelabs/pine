@@ -10,6 +10,7 @@ import { toErrorMessage } from "./agent/protocol";
 import { PineAgentRuntime } from "./agent/runtime";
 import { AccessTokenRequests } from "./agent/accessTokenRequests";
 import { SystemProxyRequests } from "./agent/systemProxyRequests";
+import { TrialRequests } from "./agent/trialRequests";
 
 const parentPort = connectParentPort();
 
@@ -19,9 +20,11 @@ const accessTokens = new AccessTokenRequests((message) =>
 const systemProxies = new SystemProxyRequests((message) =>
   parentPort.postMessage(message),
 );
+const trials = new TrialRequests((message) => parentPort.postMessage(message));
 const runtime = new PineAgentRuntime({
   emit: (event) => parentPort.postMessage({ type: "event", event }),
   requestAccessToken: (rejected) => accessTokens.request(rejected),
+  beginTrial: trials.request,
   onOctavoNotice: (notice) =>
     parentPort.postMessage({ type: "octavo-notice", notice }),
 });
@@ -336,6 +339,10 @@ parentPort.onMessage((message) => {
   if (inbound.type === "access-token:response") {
     const { requestId, ...reply } = inbound;
     accessTokens.resolve(requestId, reply);
+    return;
+  }
+  if (inbound.type === "trial:response") {
+    trials.resolve(inbound.requestId);
     return;
   }
   if (inbound.type === "system-proxy:response") {

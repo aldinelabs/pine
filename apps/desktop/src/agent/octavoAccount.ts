@@ -386,9 +386,12 @@ export function failureOf(error: OctavoError): OctavoFailure {
     // An unknown address is Pine's mistake too, not a missing model.
     case "not_found":
     case "invalid_request":
-    // Only a change of plan is answered with these.
+    // Only a change of plan, a trial or an invitation is answered with these.
     case "payment_failed":
     case "plan_change_unavailable":
+    case "referrals_closed":
+    case "trial_unavailable":
+    case "trial_in_review":
       return { problem: "invalid_request", detail: error.message };
     case "model_not_found":
       return error.plan

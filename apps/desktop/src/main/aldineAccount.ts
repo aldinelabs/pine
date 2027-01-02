@@ -11,10 +11,13 @@ import {
   signIn,
   type AccountStore,
   type Fetch,
+  type OctavoDeviceProof,
   type OctavoNotice,
+  type OctavoReferrals,
   type StoredAccount,
   type TesseraConfig,
 } from "@pine/tessera-client";
+import type { Identity } from "@pine/rc-protocol";
 import { syncPasskeyPage } from "./aldineAccountServices";
 import { z } from "zod";
 import type {
@@ -22,6 +25,7 @@ import type {
   AldineAccountPage,
   AldineAccountPlanPreview,
   AldineAccountProblem,
+  AldineAccountReferralsResult,
   AldineAccountResult,
   AldineAccountStatus,
   AldineAccountUsageHistoryResult,
@@ -33,6 +37,7 @@ import type {
   SignOutAldineAccountResult,
 } from "../shared/aldineAccount";
 import { withFileLock } from "./fileLock";
+import { proveDevice } from "./octavoDeviceProof";
 import { writePrivateFile, type CredentialStorage } from "./webCredentials";
 
 export { aldineAccountConfig } from "./aldineAccountServices";
@@ -142,6 +147,8 @@ export interface AldineAccountOptions {
   fetch: Fetch;
   /** Pine's version, which a notice from Octavo can be for. */
   version: string;
+  /** This device's key, which never leaves the main process. */
+  deviceIdentity: () => Promise<Identity>;
   /** Opens an address in the system browser. */
   openExternal: (url: string) => Promise<void>;
   onStatus: (status: AldineAccountStatus) => void;
@@ -165,6 +172,10 @@ export class AldineAccount {
   private signingIn: AbortController | undefined;
   private isChangingPlan = false;
   private notice: OctavoNotice | null = null;
+  private trialRequest: Promise<void> | undefined;
+  /** Octavo declined the trial, and has not offered it again since. */
+  private isTrialDeclined = false;
+  private trialStartedAt: string | undefined;
 
   constructor(private readonly options: AldineAccountOptions) {
     const { config, fetch } = options;
@@ -226,6 +237,9 @@ export class AldineAccount {
           ...(identity.email ? { email: identity.email } : {}),
           ...(identity.picture ? { picture: identity.picture } : {}),
           ...(this.notice ? { notice: this.notice } : {}),
+          ...(this.trialStartedAt
+            ? { trialStartedAt: this.trialStartedAt }
+            : {}),
         }
       : { state: "signed-out" };
   }
@@ -303,15 +317,80 @@ export class AldineAccount {
     // Shown beside the usage, and as likely to have changed in the browser.
     void this.updateIdentity();
     try {
-      const usage = await this.octavo.usage();
-      if (this.isSignedIn) this.options.onUsage?.(usage);
-      return { status: "ready", usage };
+      return { status: "ready", usage: await this.readUsage() };
     } catch (error) {
       const problem = problemOf(error);
       return problem === "signed-out"
         ? { status: "signed-out" }
         : { status: "failed", problem };
     }
+  }
+
+  private async readUsage(): Promise<OctavoPlanUsage> {
+    const { userId } = this;
+    const usage = await this.octavo.usage();
+    if (userId !== undefined && userId === this.userId) {
+      this.isTrialDeclined = false;
+      this.options.onUsage?.(usage);
+    }
+    return usage;
+  }
+
+  /**
+   * Begins the trial of somebody who was invited, right before their first
+   * message. Never rejects: the message goes out whatever comes of it.
+   */
+  beginTrial(): Promise<void> {
+    this.trialRequest ??= this.askForTrial().finally(() => {
+      this.trialRequest = undefined;
+    });
+    return this.trialRequest;
+  }
+
+  private async askForTrial(): Promise<void> {
+    const { userId } = this;
+    if (userId === undefined) return;
+    try {
+      if (!this.isTrialDeclined) {
+        const trial = await this.octavo.beginTrial(await this.proof(userId));
+        if (userId !== this.userId) return;
+        if (trial.state === "active") this.trialStartedAt = trial.startedAt;
+      }
+    } catch (error) {
+      // Anything else may pass, and the next message asks again.
+      if (!isTrialDeclined(error)) return;
+      if (userId === this.userId) this.isTrialDeclined = true;
+    }
+    // The message goes out under the plan there is now.
+    await this.readUsage().catch(() => undefined);
+    if (userId === this.userId) this.options.onStatus(this.status());
+  }
+
+  referrals(): Promise<AldineAccountReferralsResult> {
+    return this.readReferrals(() => this.octavo.referrals());
+  }
+
+  /** Makes the link to invite friends, or answers the one there is. */
+  createReferralLink(): Promise<AldineAccountReferralsResult> {
+    return this.readReferrals(async (userId) =>
+      this.octavo.createReferralLink(await this.proof(userId)),
+    );
+  }
+
+  private async readReferrals(
+    read: (userId: string) => Promise<OctavoReferrals>,
+  ): Promise<AldineAccountReferralsResult> {
+    const { userId } = this;
+    if (userId === undefined) return { ok: false, problem: "signed-out" };
+    try {
+      return { ok: true, referrals: await read(userId) };
+    } catch (error) {
+      return { ok: false, problem: problemOf(error) };
+    }
+  }
+
+  private async proof(userId: string): Promise<OctavoDeviceProof> {
+    return proveDevice(await this.options.deviceIdentity(), userId);
   }
 
   async usageHistory(
@@ -408,6 +487,8 @@ export class AldineAccount {
 
   private async signedInChanged(): Promise<void> {
     if (!this.isSignedIn) this.notice = null;
+    this.trialStartedAt = undefined;
+    this.isTrialDeclined = false;
     await this.options
       .onSignedInChange(this.isSignedIn)
       .catch((error: unknown) =>
@@ -423,6 +504,10 @@ function isOutcomeUnknown(error: unknown): boolean {
     ? error.status >= 500
     : error instanceof AccountError && error.code === "unreachable";
 }
+
+const isTrialDeclined = (error: unknown) =>
+  error instanceof OctavoError &&
+  (error.code === "trial_unavailable" || error.code === "trial_in_review");
 
 function problemOf(error: unknown): AldineAccountProblem {
   if (error instanceof AccountError) return error.code;
@@ -442,6 +527,8 @@ function problemOf(error: unknown): AldineAccountProblem {
         return "payment-failed";
       case "plan_change_unavailable":
         return "plan-change-unavailable";
+      case "referrals_closed":
+        return "referrals-closed";
       case "invalid_request":
       case "not_found":
         return "failed";

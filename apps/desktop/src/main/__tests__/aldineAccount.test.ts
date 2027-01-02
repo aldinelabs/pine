@@ -2,6 +2,7 @@
 import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { generateIdentity } from "@pine/rc-protocol";
 import { FAKE_USAGE } from "@pine/tessera-client/testing";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AldineAccount, aldineAccountConfig } from "../aldineAccount";
@@ -77,6 +78,7 @@ it("goes on with a sign-in from before Octavo moved, and leaves it readable ther
     storage,
     fetch,
     version: "0.0.0",
+    deviceIdentity: generateIdentity,
     openExternal: () => Promise.resolve(),
     onStatus: () => undefined,
     onSignedInChange: () => Promise.resolve(),
@@ -124,6 +126,7 @@ it("opens the passkey page of the account, with nothing but the request", async 
     storage,
     fetch,
     version: "0.0.0",
+    deviceIdentity: generateIdentity,
     openExternal,
     onStatus: () => undefined,
     onSignedInChange: () => Promise.resolve(),

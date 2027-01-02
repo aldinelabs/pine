@@ -33,6 +33,7 @@ const begun: string[] = [];
 let events: PineAgentEvent[];
 let runtime: PineAgentRuntime;
 let makeRuntime: () => PineAgentRuntime;
+const beginTrial = vi.fn(() => Promise.resolve());
 let location: Parameters<PineAgentRuntime["createSession"]>[0];
 
 interface ChatBody {
@@ -127,6 +128,7 @@ const queueOf = (sessionId: string) =>
 beforeEach(async () => {
   tessera = await startFakeTessera();
   open = new Map();
+  beginTrial.mockClear();
   holds = false;
   events = [];
   tessera.behavior.octavo = async (request) => {
@@ -155,6 +157,7 @@ beforeEach(async () => {
   makeRuntime = () =>
     new PineAgentRuntime({
       requestAccessToken: access.accessToken,
+      beginTrial,
       emit: (event) => {
         if (event.type !== "host-request") {
           events.push(event as PineAgentEvent);
@@ -201,6 +204,42 @@ async function connect() {
   await connectOnly();
   await readUsage();
 }
+
+it("begins the trial only for a message to Octavo", async () => {
+  await ownService();
+  tessera.behavior.usage = {
+    ...FAKE_USAGE,
+    trial: {
+      state: "available",
+      plan: "plus",
+      days: 7,
+      startBy: "2027-02-01T00:00:00.000Z",
+    },
+  };
+  await connect();
+  const id = await begin();
+  await runtime.selectModel(location.agentDir, "own", "own-1", "off", id);
+  await runtime.prompt(id, "Hi");
+  await ended(id);
+  expect(beginTrial).not.toHaveBeenCalled();
+
+  await runtime.selectModel(
+    location.agentDir,
+    "octavo-account",
+    "fish-1",
+    "off",
+    id,
+  );
+  beginTrial.mockImplementationOnce(() => {
+    expect(chats()).toHaveLength(0);
+    return Promise.resolve();
+  });
+  events.length = 0;
+  await runtime.prompt(id, "Hi");
+  await ended(id);
+  expect(beginTrial).toHaveBeenCalledOnce();
+  expect(chats()).toHaveLength(1);
+});
 
 describe("the subscription strategy", () => {
   it("is told once and stays as it was", async () => {

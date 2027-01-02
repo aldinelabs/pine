@@ -4,9 +4,11 @@ import {
   CANCEL_ALDINE_ACCOUNT_SIGN_IN_CHANNEL,
   CHANGE_ALDINE_ACCOUNT_PLAN_CHANNEL,
   CHECKOUT_ALDINE_ACCOUNT_PLAN_CHANNEL,
+  CREATE_ALDINE_ACCOUNT_REFERRAL_LINK_CHANNEL,
   GET_ALDINE_ACCOUNT_CHANNEL,
   GET_ALDINE_ACCOUNT_CREDIT_PACKS_CHANNEL,
   GET_ALDINE_ACCOUNT_PLAN_DISCOUNTS_CHANNEL,
+  GET_ALDINE_ACCOUNT_REFERRALS_CHANNEL,
   GET_ALDINE_ACCOUNT_USAGE_CHANNEL,
   GET_ALDINE_ACCOUNT_USAGE_HISTORY_CHANNEL,
   OPEN_ALDINE_ACCOUNT_PAGE_CHANNEL,
@@ -15,6 +17,7 @@ import {
   SIGN_OUT_ALDINE_ACCOUNT_CHANNEL,
   type AldineAccountCreditPacks,
   type AldineAccountPlanPreview,
+  type AldineAccountReferralsResult,
   type AldineAccountResult,
   type AldineAccountStatus,
   type AldineAccountUsageHistoryResult,
@@ -148,5 +151,16 @@ export function registerAldineAccountRequests(
     BUY_ALDINE_ACCOUNT_CREDITS_CHANNEL,
     async (_context, credits: unknown): Promise<AldineAccountResult> =>
       account().buyCredits(z.number().int().positive().parse(credits)),
+  );
+
+  core.handle(
+    GET_ALDINE_ACCOUNT_REFERRALS_CHANNEL,
+    async (): Promise<AldineAccountReferralsResult> => account().referrals(),
+  );
+
+  core.handle(
+    CREATE_ALDINE_ACCOUNT_REFERRAL_LINK_CHANNEL,
+    async (): Promise<AldineAccountReferralsResult> =>
+      account().createReferralLink(),
   );
 }

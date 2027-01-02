@@ -203,6 +203,8 @@ export interface PineAgentRuntimeOptions {
   requestAccessToken?: AccessTokenSource;
   /** Told with every reply from Octavo what it says about the service. */
   onOctavoNotice?: (notice: OctavoNotice | null) => void;
+  /** Begins the account's trial before a message; done or not, it resolves. */
+  beginTrial?: () => Promise<void>;
 }
 
 export interface PendingUserApproval {

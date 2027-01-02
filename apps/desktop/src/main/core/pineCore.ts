@@ -453,6 +453,7 @@ export class PineCore {
         storage: host.credentialStorage,
         fetch: (url, init) => host.fetch(url, init),
         version: host.version,
+        deviceIdentity: () => remoteStore.hostIdentity(),
         openExternal: host.openExternal.bind(host),
         onStatus: (status) => {
           host.aldineAccountChanged?.(status);
@@ -494,6 +495,7 @@ export class PineCore {
       this.agentHost.provideAccessTokens((rejected) =>
         account.accessToken(rejected),
       );
+      this.agentHost.provideTrial(() => account.beginTrial());
     }
     if (!this.account && host.octavoAccess)
       this.agentHost.provideAccessTokens(host.octavoAccess.accessToken);

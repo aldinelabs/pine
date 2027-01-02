@@ -11,7 +11,9 @@ import {
   PREVIEW_ALDINE_ACCOUNT_PLAN_CHANNEL,
   GET_ALDINE_ACCOUNT_CHANNEL,
   GET_ALDINE_ACCOUNT_CREDIT_PACKS_CHANNEL,
+  CREATE_ALDINE_ACCOUNT_REFERRAL_LINK_CHANNEL,
   GET_ALDINE_ACCOUNT_PLAN_DISCOUNTS_CHANNEL,
+  GET_ALDINE_ACCOUNT_REFERRALS_CHANNEL,
   GET_ALDINE_ACCOUNT_USAGE_CHANNEL,
   GET_ALDINE_ACCOUNT_USAGE_HISTORY_CHANNEL,
   OPEN_ALDINE_ACCOUNT_PAGE_CHANNEL,
@@ -784,6 +786,9 @@ export function createPineApi(transport: PineTransport): PineDesktopApi {
         transport.invoke(GET_ALDINE_ACCOUNT_CREDIT_PACKS_CHANNEL),
       buyCredits: (credits) =>
         transport.invoke(BUY_ALDINE_ACCOUNT_CREDITS_CHANNEL, credits),
+      referrals: () => transport.invoke(GET_ALDINE_ACCOUNT_REFERRALS_CHANNEL),
+      createReferralLink: () =>
+        transport.invoke(CREATE_ALDINE_ACCOUNT_REFERRAL_LINK_CHANNEL),
       onChanged: (listener) => {
         const handler = (_event: unknown, status: AldineAccountStatus) =>
           listener(status);

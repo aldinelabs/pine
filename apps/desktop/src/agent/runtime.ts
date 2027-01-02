@@ -938,6 +938,21 @@ export class PineAgentRuntime {
     });
   }
 
+  /**
+   * The trial of somebody who was invited begins with their first message to
+   * Octavo. It waits a moment for that, so that it goes out under the trial's
+   * plan; an automation is no message, and nobody would hear of it.
+   */
+  private async beginTrialIfDue(live: LiveAgentSession): Promise<void> {
+    const { trial } = this.octavoAccount?.plan?.usage ?? {};
+    if (
+      trial?.state === "available" &&
+      !live.automation &&
+      usesOctavoAllowance(live)
+    )
+      await this.options.beginTrial?.();
+  }
+
   async createSession(
     location: AgentSessionLocation,
   ): Promise<AgentWorkerSessionResult> {
@@ -1071,6 +1086,7 @@ export class PineAgentRuntime {
     const live = this.getSession(sessionId);
     await this.takeUpModel(live);
     assertModel(live.session, this.octavoPlans);
+    await this.beginTrialIfDue(live);
     // Once WeChat has used the session it stays a WeChat session.
     live.promptChannel ??= channel;
     approvalMode ??= live.approvalMode;

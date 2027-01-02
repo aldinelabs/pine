@@ -254,6 +254,8 @@ export type AgentWorkerInbound =
       submission: AskUserQuestionSubmission;
     }
   | ({ type: "access-token:response"; requestId: string } & AccessTokenReply)
+  /** Octavo was asked; whatever it said, the message can go out. */
+  | { type: "trial:response"; requestId: string }
   /** Chromium's list, such as `PROXY 127.0.0.1:7890; DIRECT`. */
   | { type: "system-proxy:response"; requestId: string; proxies: string };
 
@@ -723,6 +725,8 @@ export type AgentWorkerMessage =
   | { type: "octavo-notice"; notice: OctavoNotice | null }
   /** `rejected` is the token a server just refused. */
   | { type: "access-token:request"; requestId: string; rejected?: string }
+  /** A message is about to go to Octavo, and the account's trial with it. */
+  | { type: "trial:request"; requestId: string }
   | { type: "system-proxy:request"; requestId: string; url: string };
 
 export type GateReviewInput = {

@@ -4,6 +4,7 @@ import type {
   OctavoNotice,
   OctavoPlanDiscount,
   OctavoPlanUsage,
+  OctavoReferrals,
   OctavoUsageHistory,
   OctavoUsageHistoryRequest,
 } from "@pine/tessera-client";
@@ -22,8 +23,13 @@ export type {
   OctavoPlanDiscount,
   OctavoPlanUsage,
   OctavoPrices,
+  OctavoReferralFriend,
+  OctavoReferralReward,
+  OctavoReferralRules,
+  OctavoReferrals,
   OctavoSubscription,
   OctavoTestModelUsage,
+  OctavoTrial,
   OctavoUsageHistory,
   OctavoUsageHistoryRequest,
   OctavoUsageShare,
@@ -55,6 +61,10 @@ export const GET_ALDINE_ACCOUNT_CREDIT_PACKS_CHANNEL =
   "aldine-account:credit-packs" as const;
 export const BUY_ALDINE_ACCOUNT_CREDITS_CHANNEL =
   "aldine-account:buy-credits" as const;
+export const GET_ALDINE_ACCOUNT_REFERRALS_CHANNEL =
+  "aldine-account:referrals" as const;
+export const CREATE_ALDINE_ACCOUNT_REFERRAL_LINK_CHANNEL =
+  "aldine-account:create-referral-link" as const;
 export const ALDINE_ACCOUNT_CHANGED_CHANNEL = "aldine-account:changed" as const;
 
 /**
@@ -69,6 +79,8 @@ export interface AldineAccountStatus {
   picture?: string;
   /** What Octavo says about itself now, such as maintenance. */
   notice?: OctavoNotice;
+  /** Set once a message from this Pine began the trial; the usage tells more. */
+  trialStartedAt?: string;
 }
 
 /** What the browser shows after the sign-in, in the app's language. */
@@ -97,6 +109,8 @@ export type AldineAccountProblem =
   | "plan-change-unavailable"
   /** No answer came, so the plan may have changed and been charged. */
   | "plan-change-unknown"
+  /** The account cannot invite friends now. */
+  | "referrals-closed"
   | "failed";
 
 export type AldineAccountResult =
@@ -124,6 +138,10 @@ export type AldineAccountPlanPreview =
 
 export type AldineAccountCreditPacks =
   | { ok: true; packs: OctavoCreditPack[] }
+  | { ok: false; problem: AldineAccountProblem };
+
+export type AldineAccountReferralsResult =
+  | { ok: true; referrals: OctavoReferrals }
   | { ok: false; problem: AldineAccountProblem };
 
 /** `subscription` is a page of the payment provider. */
@@ -156,5 +174,9 @@ export interface AldineAccountApi {
   creditPacks: () => Promise<AldineAccountCreditPacks>;
   /** Opens the payment page for the pack with that many Usage Credits. */
   buyCredits: (credits: number) => Promise<AldineAccountResult>;
+  /** Whom the account invited, and its link once it has one. */
+  referrals: () => Promise<AldineAccountReferralsResult>;
+  /** Makes the link; later it is the same one. */
+  createReferralLink: () => Promise<AldineAccountReferralsResult>;
   onChanged: (listener: (status: AldineAccountStatus) => void) => () => void;
 }

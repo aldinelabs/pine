@@ -187,6 +187,31 @@ describe("AgentProcessHost", () => {
     ]);
   });
 
+  it("lets a message go out whatever came of the trial", async () => {
+    const { host, process } = createHost();
+    const begin = vi.fn(() => Promise.reject(new Error("offline")));
+    const aborting = host.abort("session-1");
+    await vi.waitFor(() => expect(process.requests).toHaveLength(1));
+    // Without accounts there is nobody to begin it.
+    process.emit("message", { type: "trial:request", requestId: "1" });
+    await vi.waitFor(() => expect(process.requests).toHaveLength(2));
+    host.provideTrial(begin);
+    process.emit("message", { type: "trial:request", requestId: "2" });
+    await vi.waitFor(() => expect(process.requests).toHaveLength(3));
+    expect(begin).toHaveBeenCalledOnce();
+    expect(process.requests.slice(1)).toEqual([
+      { type: "trial:response", requestId: "1" },
+      { type: "trial:response", requestId: "2" },
+    ]);
+    process.emit("message", {
+      type: "response",
+      id: process.requests[0].id,
+      ok: true,
+      result: { aborted: true },
+    });
+    await aborting;
+  });
+
   it("tells a running agent process about a changed proxy", async () => {
     const { host, process } = createHost();
     const aborting = host.abort("session-1");

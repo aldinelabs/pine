@@ -351,6 +351,7 @@ export class AgentProcessHost implements AgentHost {
   private accountFlags = accountFlagValues();
   private octavoPlans: OctavoPlanFacts | undefined;
   private accessTokens: AccessTokenSource | undefined;
+  private beginTrial: (() => Promise<void>) | undefined;
   private noticeListener: ((notice: OctavoNotice | null) => void) | undefined;
   private resolveReady: (() => void) | null = null;
   private rejectReady: ((reason: Error) => void) | null = null;
@@ -822,6 +823,11 @@ export class AgentProcessHost implements AgentHost {
     this.accessTokens = source;
   }
 
+  /** Begins the account's trial, right before the first message to Octavo. */
+  provideTrial(begin: () => Promise<void>): void {
+    this.beginTrial = begin;
+  }
+
   /** Told what Octavo says about itself in its replies to the agent. */
   onOctavoNotice(listener: (notice: OctavoNotice | null) => void): void {
     this.noticeListener = listener;
@@ -902,6 +908,15 @@ export class AgentProcessHost implements AgentHost {
         requestId,
         ...reply,
       });
+  }
+
+  private async answerTrial(
+    process: AgentProcess | null,
+    requestId: string,
+  ): Promise<void> {
+    await this.beginTrial?.().catch(() => undefined);
+    if (this.process === process)
+      process?.postMessage({ type: "trial:response", requestId });
   }
 
   private async answerSystemProxy(
@@ -1091,6 +1106,11 @@ export class AgentProcessHost implements AgentHost {
         workerMessage.requestId,
         workerMessage.rejected,
       );
+      return;
+    }
+
+    if (workerMessage.type === "trial:request") {
+      void this.answerTrial(this.process, workerMessage.requestId);
       return;
     }
 
