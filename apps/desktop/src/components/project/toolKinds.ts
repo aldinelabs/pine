@@ -85,6 +85,7 @@ import {
   SETTINGS_READ_TOOL_NAME,
   STAY_QUIET_TOOL_NAME,
   SEND_SESSION_FILE_TOOL_NAME,
+  WATCH_SESSION_TOOL_NAME,
 } from "@/shared/assistant";
 import {
   MCP_CONFIG_LIST_TOOL_NAME,
@@ -271,7 +272,7 @@ export function mediaOperationKey(name: string): MediaOperation | undefined {
 }
 
 export type OrchestratorOperation =
-  "digest" | "dispatch" | "file" | "overview" | "quiet" | "settings";
+  "digest" | "dispatch" | "file" | "overview" | "quiet" | "settings" | "watch";
 
 /** Icons shown for each of the Orchestrator's own tools. */
 export const ORCHESTRATOR_OPERATION_ICON: Record<
@@ -284,6 +285,7 @@ export const ORCHESTRATOR_OPERATION_ICON: Record<
   overview: LayoutDashboardIcon,
   quiet: BellOffIcon,
   settings: SettingsIcon,
+  watch: EyeIcon,
 };
 
 const ORCHESTRATOR_OPERATION_KEYS: Record<string, OrchestratorOperation> = {
@@ -293,6 +295,7 @@ const ORCHESTRATOR_OPERATION_KEYS: Record<string, OrchestratorOperation> = {
   [SETTINGS_READ_TOOL_NAME]: "settings",
   [STAY_QUIET_TOOL_NAME]: "quiet",
   [SEND_SESSION_FILE_TOOL_NAME]: "file",
+  [WATCH_SESSION_TOOL_NAME]: "watch",
 };
 
 /** Which of the Orchestrator's own tools a call is, if it is one. */

@@ -137,6 +137,7 @@ import { movePin } from "./sessionPins";
 import {
   deleteSessionCopy,
   notifyParentOf,
+  notifyWatchersOf,
   moveSessionLinks,
   type MovedSession,
 } from "./subSessions";
@@ -156,6 +157,9 @@ import {
   startBackgroundSession,
 } from "./requests/sessions";
 import { listProjectSkills } from "./requests/skills";
+
+/** What stopped a turn through `ui_session_stop`, rather than the user. */
+type AgentStop = "parent" | "watcher" | "session";
 
 /** How long stopping may take before the agent is ended by force. */
 const STOP_TIMEOUT_MS = 5_000;
@@ -273,12 +277,9 @@ export class PineCore {
    */
   private readonly runningSessions = new Set<string>();
   /** Sessions another session's `ui_session_stop` is stopping, and whether that is their parent. */
-  private readonly agentStops = new Map<string, "parent" | "session">();
+  private readonly agentStops = new Map<string, AgentStop>();
   /** Turns being aborted, and who asked for it. */
-  private readonly abortsInFlight = new Map<
-    string,
-    "user" | "parent" | "session"
-  >();
+  private readonly abortsInFlight = new Map<string, "user" | AgentStop>();
   /** Work a session asked for that must wait until its reply ends. */
   private readonly afterReply = new Map<string, () => Promise<void>>();
   /** Long host requests being answered, to end when their tool is stopped. */
@@ -1343,11 +1344,12 @@ export class PineCore {
 
   /**
    * Runs another session's `ui_session_stop` of `sessionId`. Any abort that
-   * does not come through here counts as the user's.
+   * does not come through here counts as the user's. `watcher` is the
+   * Orchestrator stopping a session it did not dispatch.
    */
   async stopForSession<T>(
     sessionId: string,
-    by: "parent" | "session",
+    by: AgentStop,
     stop: () => Promise<T>,
   ): Promise<T> {
     this.agentStops.set(sessionId, by);
@@ -1373,6 +1375,27 @@ export class PineCore {
       ...(moved ? [moved] : []),
     ).catch((error: unknown) =>
       console.error("Failed to tell a session about its sub-session.", error),
+    );
+  }
+
+  /** The Orchestrator hears of the sessions it watches (see notifyWatchersOf). */
+  private reportToWatchers(
+    sessionId: string,
+    state: PineSessionNotice["state"],
+    turn: TurnAuthorship,
+    moved?: MovedSession,
+  ): void {
+    void notifyWatchersOf(
+      this,
+      sessionId,
+      state,
+      turn,
+      ...(moved ? [moved] : []),
+    ).catch((error: unknown) =>
+      console.error(
+        "Failed to tell the Orchestrator about a session it watches.",
+        error,
+      ),
     );
   }
 
@@ -1590,11 +1613,9 @@ export class PineCore {
         agentEvent.sessionId,
         agentEvent,
       );
-      this.reportToParent(
-        agentEvent.sessionId,
-        "awaiting-approval",
-        this.turnAuthors.current(agentEvent.sessionId),
-      );
+      const turn = this.turnAuthors.current(agentEvent.sessionId);
+      this.reportToParent(agentEvent.sessionId, "awaiting-approval", turn);
+      this.reportToWatchers(agentEvent.sessionId, "awaiting-approval", turn);
     } else if (agentEvent.type === "approval-explanation") {
       this.runtimes.explainApproval(agentEvent);
     } else if (agentEvent.type === "approval-decided") {
@@ -1653,19 +1674,19 @@ export class PineCore {
     else if (finished && !this.sessionListChanges.flush(ownerId))
       this.notifyLibraryChanged("sessions", ownerId);
     const report = (moved?: MovedSession): void => {
-      // The parent's own stop already told it what happened; a stop by
-      // another session reads as an ordinary end of the turn.
-      if (turn && aborted !== "parent")
-        this.reportToParent(
-          agentEvent.sessionId,
-          aborted === "user"
-            ? "stopped"
-            : agentEvent.state === "failed"
-              ? "failed"
-              : "finished",
-          turn,
-          moved,
-        );
+      if (!turn) return;
+      const state =
+        aborted === "user"
+          ? "stopped"
+          : agentEvent.state === "failed"
+            ? "failed"
+            : "finished";
+      // Who stopped it itself knows what happened; a stop by another
+      // session reads as an ordinary end of the turn.
+      if (aborted !== "parent")
+        this.reportToParent(agentEvent.sessionId, state, turn, moved);
+      if (aborted !== "watcher")
+        this.reportToWatchers(agentEvent.sessionId, state, turn, moved);
     };
     if (teleportProjectId) {
       const { sessionId } = agentEvent;

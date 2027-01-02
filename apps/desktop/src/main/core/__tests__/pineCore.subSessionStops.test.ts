@@ -6,9 +6,11 @@ import { SessionLiveOutputs } from "../sessionLiveOutput";
 import { TurnAuthors } from "../turnAuthors";
 
 const notifyParentOf = vi.hoisted(() => vi.fn());
+const notifyWatchersOf = vi.hoisted(() => vi.fn());
 vi.mock("../subSessions", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   notifyParentOf,
+  notifyWatchersOf,
 }));
 
 const sessionId = "33333333-3333-4333-8333-333333333333";
@@ -67,6 +69,8 @@ function runState(state: "running" | "aborting" | "idle" | "failed") {
 beforeEach(() => {
   notifyParentOf.mockReset();
   notifyParentOf.mockResolvedValue(undefined);
+  notifyWatchersOf.mockReset();
+  notifyWatchersOf.mockResolvedValue(undefined);
 });
 
 describe("a sub-session's stopped turn", () => {
@@ -241,5 +245,30 @@ describe("a running session's live output", () => {
     });
     internals.routeAgentEvent(runState("idle"));
     expect(core.sessionLiveOutput(sessionId)).toBeUndefined();
+  });
+});
+
+describe("a session the Orchestrator watches", () => {
+  const stoppedBy = async (by: "parent" | "session" | "watcher") => {
+    const { core, internals } = fixture();
+    await core.stopForSession(sessionId, by, () => {
+      internals.routeAgentEvent(runState("running"));
+      internals.routeAgentEvent(runState("aborting"));
+      internals.routeAgentEvent(runState("idle"));
+      return Promise.resolve({ aborted: true });
+    });
+  };
+
+  it("is heard of when its parent stops it", async () => {
+    await stoppedBy("parent");
+    expect(notifyParentOf).not.toHaveBeenCalled();
+    expect(notifyWatchersOf).toHaveBeenCalledOnce();
+  });
+
+  it("is not reported for a stop the Orchestrator made itself", async () => {
+    await stoppedBy("watcher");
+    expect(notifyWatchersOf).not.toHaveBeenCalled();
+    // A parent of its own did not ask for it.
+    expect(notifyParentOf).toHaveBeenCalledOnce();
   });
 });

@@ -3433,6 +3433,11 @@ export default {
             complete: "세션 진행 상황을 확인했습니다",
             error: "세션 진행 상황을 확인하지 못했습니다",
           },
+          watch: {
+            running: "세션 지켜보기를 설정하는 중",
+            complete: "세션 지켜보기를 설정했습니다",
+            error: "세션 지켜보기를 설정하지 못했습니다",
+          },
           settings: {
             running: "설정을 확인하는 중",
             complete: "설정을 확인했습니다",

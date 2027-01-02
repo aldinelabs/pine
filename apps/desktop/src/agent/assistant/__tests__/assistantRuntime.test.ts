@@ -179,6 +179,7 @@ function testRuntime(hostRequests: PineAgentEvent[] = []) {
                     projects: [],
                     active: [],
                     dispatched: [],
+                    watched: [],
                     pendingApprovals: 0,
                   },
                 },
@@ -419,6 +420,7 @@ describe("the Assistant's conversation", () => {
                         projectName: "Blog",
                         state: "idle",
                         dispatched: false,
+                        watched: false,
                       },
                     }
                   : { op: "session-send", delivered: "turn" },

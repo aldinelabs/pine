@@ -96,7 +96,7 @@ function assistantHost(
 const BLOG = "44444444-4444-4444-8444-444444444444";
 const SESSION = "22222222-2222-4222-8222-222222222222";
 
-function sessionFact(dispatched: boolean) {
+function sessionFact(dispatched: boolean, watched = false) {
   return {
     session: {
       sessionId: SESSION,
@@ -105,6 +105,7 @@ function sessionFact(dispatched: boolean) {
       title: "修首页",
       state: "running",
       dispatched,
+      watched,
     },
   };
 }
@@ -132,6 +133,7 @@ describe("the Assistant's tools", () => {
       "pine_overview",
       "dispatch_task",
       "session_digest",
+      "watch_session",
       "stay_quiet",
       "ui_session_search",
       "ui_session_read",
@@ -356,6 +358,87 @@ describe("acting on sessions", () => {
     expect(JSON.stringify(result.content)).toContain(
       "did not rename the session. Nobody asked for it.",
     );
+  });
+});
+
+describe("watch_session", () => {
+  const params = { projectId: ` ${BLOG} `, sessionId: SESSION };
+  const watching = (dispatched: boolean, watched: boolean, changed: boolean) =>
+    context(
+      assistantHost({
+        "session-watch": () => ({
+          ...sessionFact(dispatched, watched),
+          changed,
+        }),
+      }),
+    );
+
+  it("follows a session without a review, since it only listens", async () => {
+    const ctx = watching(false, true, true);
+    const result = await run("watch_session", ctx, { ...params, watch: true });
+
+    expect(ctx.requestHost).toHaveBeenCalledExactlyOnceWith({
+      kind: "assistant",
+      operation: {
+        op: "session-watch",
+        projectId: BLOG,
+        sessionId: SESSION,
+        watch: true,
+      },
+    });
+    expect(ctx.reviewOutOfScope).not.toHaveBeenCalled();
+    expect(ctx.requestApproval).not.toHaveBeenCalled();
+    expect(JSON.stringify(result.content)).toContain(
+      "Watching “修首页” in Blog. It is running now",
+    );
+  });
+
+  it("says what was so already", async () => {
+    const said = async (
+      ctx: ReturnType<typeof context>,
+      watch: boolean,
+    ): Promise<string> =>
+      JSON.stringify(
+        (await run("watch_session", ctx, { ...params, watch })).content,
+      );
+
+    expect(await said(watching(false, true, false), true)).toContain(
+      "Already watching",
+    );
+    expect(await said(watching(false, false, true), false)).toContain(
+      "Stopped watching",
+    );
+    expect(await said(watching(false, false, false), false)).toContain(
+      "You were not watching",
+    );
+    expect(await said(watching(true, false, false), true)).toContain(
+      "reports here already",
+    );
+    expect(await said(watching(true, false, false), false)).toContain(
+      "keeps reporting here",
+    );
+  });
+
+  it("is what makes a message's answer come back here", async () => {
+    const sent = async (watched: boolean): Promise<string> => {
+      const ctx = context(
+        assistantHost({
+          session: () => sessionFact(false, watched),
+          "session-send": () => ({ delivered: "turn" }),
+        }),
+      );
+      const result = await run("ui_session_send", ctx, {
+        projectId: BLOG,
+        sessionId: SESSION,
+        message: "进展如何",
+      });
+      // Watching a session does not let it act on it unreviewed.
+      expect(ctx.reviewOutOfScope).toHaveBeenCalledOnce();
+      return JSON.stringify(result.content);
+    };
+
+    expect(await sent(true)).toContain("Pine reports back here");
+    expect(await sent(false)).toContain("call watch_session");
   });
 });
 

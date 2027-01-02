@@ -3255,6 +3255,11 @@ export default {
             complete: "已了解会话进展",
             error: "无法了解会话进展",
           },
+          watch: {
+            running: "正在设置会话跟随",
+            complete: "已设置会话跟随",
+            error: "无法设置会话跟随",
+          },
           settings: {
             running: "正在查看设置",
             complete: "已查看设置",

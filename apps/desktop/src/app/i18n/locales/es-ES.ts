@@ -3514,6 +3514,11 @@ export default {
             complete: "Avance de la sesión consultado",
             error: "No se pudo consultar el avance de la sesión",
           },
+          watch: {
+            running: "Configurando el seguimiento de una sesión",
+            complete: "Seguimiento de la sesión configurado",
+            error: "No se pudo configurar el seguimiento de la sesión",
+          },
           settings: {
             running: "Leyendo la configuración",
             complete: "Configuración leída",

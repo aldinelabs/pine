@@ -41,6 +41,7 @@ async function fixture(parentIsOrchestrator: boolean) {
   let place: string = TEMP;
   let live = true;
   const relay = vi.fn(() => Promise.resolve());
+  const sessionMoved = vi.fn(() => Promise.resolve());
   const core = Object.create(PineCore.prototype) as PineCore;
   Object.assign(core, {
     host: {
@@ -91,6 +92,8 @@ async function fixture(parentIsOrchestrator: boolean) {
       turnEnded: vi.fn(() => Promise.resolve()),
       isConversation: vi.fn(() => Promise.resolve(parentIsOrchestrator)),
       relay,
+      sessionMoved,
+      watchesOf: vi.fn(() => Promise.resolve([])),
     },
     web: {
       server: { publish: vi.fn() },
@@ -116,7 +119,7 @@ async function fixture(parentIsOrchestrator: boolean) {
       sessionId,
       state,
     } as PineAgentEvent);
-  return { blog, core, relay, repository, route };
+  return { blog, core, relay, repository, route, sessionMoved };
 }
 
 describe("a session that moves to another project", () => {
@@ -147,7 +150,8 @@ describe("a session that moves to another project", () => {
   });
 
   it("leaves the tree of an ordinary parent, which stays behind", async () => {
-    const { blog, relay, repository, route } = await fixture(false);
+    const { blog, relay, repository, route, sessionMoved } =
+      await fixture(false);
 
     route("running");
     route("idle");
@@ -157,5 +161,7 @@ describe("a session that moves to another project", () => {
     );
     expect((await repository.get(blog.id)).sessionParents).toEqual({});
     expect(relay).not.toHaveBeenCalled();
+    // The Orchestrator goes on watching it, whoever its parent was.
+    expect(sessionMoved).toHaveBeenCalledWith(sessionId, blog.id);
   });
 });

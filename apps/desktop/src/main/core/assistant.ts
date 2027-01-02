@@ -59,6 +59,7 @@ import {
 import {
   OrchestratorFollows,
   type OrchestratorReport,
+  type OrchestratorWatch,
 } from "./orchestratorFollows";
 import type { PineCore } from "./pineCore";
 import {
@@ -132,6 +133,12 @@ const OperationSchema = z.discriminatedUnion("op", [
     op: z.literal("session"),
     projectId: z.uuid(),
     sessionId: z.uuid(),
+  }),
+  z.object({
+    op: z.literal("session-watch"),
+    projectId: z.uuid(),
+    sessionId: z.uuid(),
+    watch: z.boolean(),
   }),
   z.object({
     op: z.literal("session-send"),
@@ -317,7 +324,7 @@ export class AssistantService {
   locale: () => "en-US" | "zh-CN" = () => "en-US";
   /** Wake-ups whose reply has yet to reach the user. */
   private wakes: PendingWake[] = [];
-  /** What its conversation has yet to take. */
+  /** What it watches, and what its conversation has yet to take. */
   private readonly follows: OrchestratorFollows;
   /** Reports handed to the agent, which may still hold them in its queue. */
   private readonly sent = new Set<string>();
@@ -529,24 +536,66 @@ export class AssistantService {
     return { sessionId: result.session.id, projectId: TEMP };
   }
 
-  /**
-   * Sessions were deleted. A deleted conversation's pending replies go with
-   * it; the next message starts a new one.
-   */
-  sessionsDeleted(sessionIds: readonly string[]): void {
-    this.wakes = this.wakes.filter((wake) => !sessionIds.includes(wake.thread));
-    void this.follows
-      .change(({ reports }) =>
-        reports.some((report) => sessionIds.includes(report.threadId))
+  /** The Orchestrator conversations that watch a session. */
+  async watchesOf(sessionId: string): Promise<OrchestratorWatch[]> {
+    return (await this.follows.read()).watches.filter(
+      (watch) => watch.sessionId === sessionId,
+    );
+  }
+
+  /** What a conversation watches, by session. */
+  private async watchedBy(
+    thread: string,
+  ): Promise<ReadonlyMap<string, OrchestratorWatch>> {
+    return new Map(
+      (await this.follows.read()).watches
+        .filter((watch) => watch.threadId === thread)
+        .map((watch) => [watch.sessionId, watch]),
+    );
+  }
+
+  /** A session is in another project now; whoever watches it goes along. */
+  async sessionMoved(sessionId: string, projectId: string): Promise<void> {
+    await this.follows
+      .change(({ watches }) =>
+        watches.some((watch) => watch.sessionId === sessionId)
           ? {
-              reports: reports.filter(
-                (report) => !sessionIds.includes(report.threadId),
+              watches: watches.map((watch) =>
+                watch.sessionId === sessionId ? { ...watch, projectId } : watch,
               ),
             }
           : undefined,
       )
       .catch((error: unknown) =>
-        console.error("Failed to drop an Orchestrator's reports.", error),
+        console.error("Failed to keep watching a moved session.", error),
+      );
+  }
+
+  /**
+   * Sessions were deleted. A deleted conversation's pending replies and
+   * watches go with it; the next message starts a new one.
+   */
+  sessionsDeleted(sessionIds: readonly string[]): void {
+    this.wakes = this.wakes.filter((wake) => !sessionIds.includes(wake.thread));
+    void this.follows
+      .change(({ reports, watches }) => {
+        const kept = {
+          reports: reports.filter(
+            (report) => !sessionIds.includes(report.threadId),
+          ),
+          watches: watches.filter(
+            (watch) =>
+              !sessionIds.includes(watch.threadId) &&
+              !sessionIds.includes(watch.sessionId),
+          ),
+        };
+        return kept.reports.length === reports.length &&
+          kept.watches.length === watches.length
+          ? undefined
+          : kept;
+      })
+      .catch((error: unknown) =>
+        console.error("Failed to drop what an Orchestrator follows.", error),
       );
   }
 
@@ -657,7 +706,7 @@ export class AssistantService {
   private describe(
     project: PineProject,
     id: string,
-    dispatched: boolean,
+    link: "dispatched" | "watched" | undefined,
     title?: string,
     updatedAt?: string,
   ): AssistantOverviewSession {
@@ -669,7 +718,7 @@ export class AssistantService {
       ...(name ? { title: name } : {}),
       state: this.core.sessionActivity(id),
       ...(updatedAt ? { updatedAt } : {}),
-      ...(dispatched ? { dispatched: true as const } : {}),
+      ...(link ? { [link]: true as const } : {}),
     };
   }
 
@@ -689,38 +738,52 @@ export class AssistantService {
       parentOf(project, id) === requester.sessionId &&
       parentProjectOf(project, id) === TEMP;
 
+    const watched = await this.watchedBy(requester.sessionId);
+    const linkTo = (project: PineProject, id: string) =>
+      isOwn(project, id)
+        ? ("dispatched" as const)
+        : watched.has(id)
+          ? ("watched" as const)
+          : undefined;
+
     if (parsed.op === "overview") {
       const active: AssistantOverviewSession[] = [];
       let pendingApprovals = 0;
       for (const project of projects)
         for (const id of runtimes.liveSessionIdsOf(project.id)) {
           if (id === requester.sessionId) continue;
-          const session = this.describe(project, id, isOwn(project, id));
+          const session = this.describe(project, id, linkTo(project, id));
           if (session.state === "awaiting-approval") pendingApprovals += 1;
           if (session.state !== "idle") active.push(session);
         }
       const dispatched: AssistantOverviewSession[] = [];
+      const watching: AssistantOverviewSession[] = [];
       for (const project of projects) {
-        const children = new Set(
-          childrenOf(project, requester.sessionId).filter((id) =>
+        const followed = new Set([
+          ...childrenOf(project, requester.sessionId).filter((id) =>
             isOwn(project, id),
           ),
-        );
-        if (children.size === 0) continue;
+          ...[...watched.values()]
+            .filter((watch) => watch.projectId === project.id)
+            .map((watch) => watch.sessionId),
+        ]);
+        if (followed.size === 0) continue;
         for (const session of await listProjectSessions(
           project,
           sessionLibrary(this.core),
-        ))
-          if (children.has(session.id))
-            dispatched.push(
-              this.describe(
-                project,
-                session.id,
-                true,
-                session.name,
-                session.updatedAt,
-              ),
-            );
+        )) {
+          if (!followed.has(session.id)) continue;
+          const link = linkTo(project, session.id);
+          (link === "dispatched" ? dispatched : watching).push(
+            this.describe(
+              project,
+              session.id,
+              link,
+              session.name,
+              session.updatedAt,
+            ),
+          );
+        }
       }
       dispatched.sort((a, b) =>
         (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""),
@@ -738,6 +801,7 @@ export class AssistantService {
           })),
           active,
           dispatched,
+          watched: watching,
           pendingApprovals,
         },
       };
@@ -782,13 +846,14 @@ export class AssistantService {
 
     if (
       parsed.op === "session" ||
+      parsed.op === "session-watch" ||
       parsed.op === "session-send" ||
       parsed.op === "session-stop" ||
       parsed.op === "session-rename" ||
       parsed.op === "session-files" ||
       parsed.op === "session-file-send"
     )
-      return this.answerSession(requester, parsed, byId);
+      return this.answerSession(requester, parsed, byId, watched);
 
     const project = byId.get(parsed.projectId);
     if (!project) throw new Error("That project does not exist.");
@@ -882,7 +947,7 @@ export class AssistantService {
       session: this.describe(
         project,
         known.id,
-        isOwn(project, known.id),
+        linkTo(project, known.id),
         known.name,
         known.updatedAt,
       ),
@@ -949,25 +1014,34 @@ export class AssistantService {
 
   /**
    * Adds a notice to the Assistant's conversation when a session it
-   * dispatched ends a turn or waits for approval. A turn that ends wakes
-   * it to relay the result where the work was asked for: WeChat, for a
+   * dispatched or watches ends a turn or waits for approval. A turn that ends
+   * wakes it to relay the result where the work was asked for: WeChat, for a
    * session dispatched from there, while WeChat can take it; otherwise its
    * conversation and a desktop notification. An approval waits on its own
-   * card instead. A result is kept on disk until the conversation has it.
+   * card instead, unless the user asked in WeChat to have that session
+   * watched: its card is not sent there, so they would not know. A result is
+   * kept on disk until the conversation has it. `source` is where a watch was
+   * asked for; without it, the session's own origin decides.
    */
   async relay(
     thread: string,
     notice: PineSessionNotice,
     content: string,
+    source?: AssistantTurnSource,
   ): Promise<void> {
     const report: OrchestratorReport = {
       id: randomUUID(),
       threadId: thread,
       notice,
       content,
+      ...(source ? { source } : {}),
     };
     // By the time it could be sent again, an approval may be decided.
     if (notice.state === "awaiting-approval") {
+      if (source === "wechat") {
+        await this.deliver(report);
+        return;
+      }
       await this.liveThread(thread);
       await this.core.agentHost.notifySession(thread, notice, content, {
         triggerTurn: false,
@@ -1328,6 +1402,7 @@ export class AssistantService {
   private async sessionFact(
     requester: string,
     byId: ReadonlyMap<string, PineProject>,
+    watched: ReadonlyMap<string, OrchestratorWatch>,
     projectId: string,
     sessionId: string,
   ): Promise<AssistantSessionFactWithProject> {
@@ -1342,16 +1417,58 @@ export class AssistantService {
       );
     const title =
       this.core.runtimes.summaryOfLiveSession(sessionId)?.name ?? known.name;
+    const dispatched =
+      parentOf(project, sessionId) === requester &&
+      parentProjectOf(project, sessionId) === TEMP;
     return {
       sessionId,
       projectId,
       projectName: this.projectName(project),
       ...(title ? { title } : {}),
       state: this.core.sessionActivity(sessionId),
-      dispatched:
-        parentOf(project, sessionId) === requester &&
-        parentProjectOf(project, sessionId) === TEMP,
+      dispatched,
+      watched: !dispatched && watched.has(sessionId),
       project,
+    };
+  }
+
+  /**
+   * Starts or ends watching a session. It only adds to what the Orchestrator
+   * hears of sessions it may read anyway, so nothing asks the user.
+   */
+  private async setWatch(
+    thread: string,
+    session: AssistantSessionFact,
+    watch: boolean,
+  ): Promise<AssistantHostResult> {
+    const { sessionId, projectId } = session;
+    // It hears of what it dispatched through its link, which stays.
+    if (session.dispatched)
+      return { op: "session-watch", session, changed: false };
+    if (watch && this.core.automations.isAutomationSession(sessionId))
+      throw new Error(
+        "That session is an automation run. Automations tell you how their runs went on their own.",
+      );
+    if (watch && (await this.isConversation(sessionId, projectId)))
+      throw new Error(
+        "That is an Orchestrator conversation; it has no turns to watch.",
+      );
+    // Asked again, it follows where the user is now.
+    const source = this.turn.source;
+    await this.follows.change(({ watches }) => {
+      const others = watches.filter(
+        (known) => known.threadId !== thread || known.sessionId !== sessionId,
+      );
+      return {
+        watches: watch
+          ? [...others, { threadId: thread, sessionId, projectId, source }]
+          : others,
+      };
+    });
+    return {
+      op: "session-watch",
+      session: { ...session, watched: watch },
+      changed: session.watched !== watch,
     };
   }
 
@@ -1359,6 +1476,12 @@ export class AssistantService {
     requester: { sessionId: string; ownerId: number },
     parsed:
       | { op: "session"; projectId: string; sessionId: string }
+      | {
+          op: "session-watch";
+          projectId: string;
+          sessionId: string;
+          watch: boolean;
+        }
       | {
           op: "session-send";
           projectId: string;
@@ -1389,14 +1512,18 @@ export class AssistantService {
           confirmed: boolean;
         },
     byId: ReadonlyMap<string, PineProject>,
+    watched: ReadonlyMap<string, OrchestratorWatch>,
   ): Promise<AssistantHostResult> {
     const { project, ...session } = await this.sessionFact(
       requester.sessionId,
       byId,
+      watched,
       parsed.projectId,
       parsed.sessionId,
     );
     if (parsed.op === "session") return { op: "session", session };
+    if (parsed.op === "session-watch")
+      return this.setWatch(requester.sessionId, session, parsed.watch);
     if (parsed.op === "session-files")
       return {
         op: "session-files",

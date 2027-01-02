@@ -3451,6 +3451,11 @@ export default {
             complete: "Caught up on a session",
             error: "Couldn’t catch up on the session",
           },
+          watch: {
+            running: "Setting a session to follow",
+            complete: "Set which session it follows",
+            error: "Couldn’t set which session it follows",
+          },
           settings: {
             running: "Reading settings",
             complete: "Read settings",

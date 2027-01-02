@@ -3262,6 +3262,11 @@ export default {
             complete: "已了解會話進展",
             error: "無法了解會話進展",
           },
+          watch: {
+            running: "正在設定會話跟隨",
+            complete: "已設定會話跟隨",
+            error: "無法設定會話跟隨",
+          },
           settings: {
             running: "正在查看設定",
             complete: "已查看設定",

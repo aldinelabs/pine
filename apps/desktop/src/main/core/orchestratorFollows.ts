@@ -23,13 +23,26 @@ const reportSchema = z.object({
   source: sourceSchema.optional(),
 });
 
+const watchSchema = z.object({
+  threadId: z.string(),
+  sessionId: z.string(),
+  /** Where the session is now; it may move. */
+  projectId: z.string(),
+  /** Where the user asked for it, and so where they hear of it. */
+  source: sourceSchema,
+});
+
 const fileSchema = z.object({
   version: z.literal(1),
-  reports: z.array(reportSchema),
+  reports: z.array(reportSchema).default([]),
+  watches: z.array(watchSchema).default([]),
 });
 
 /** A session's result on its way into the Orchestrator's conversation. */
 export type OrchestratorReport = z.infer<typeof reportSchema>;
+
+/** A session the Orchestrator did not dispatch and follows all the same. */
+export type OrchestratorWatch = z.infer<typeof watchSchema>;
 
 export type OrchestratorFollowState = Omit<
   z.infer<typeof fileSchema>,
@@ -37,8 +50,8 @@ export type OrchestratorFollowState = Omit<
 >;
 
 /**
- * What the Orchestrator has yet to hear, on disk until its conversation has
- * it, so that a report survives a turn the user stops, a conversation that
+ * The sessions the Orchestrator watches, and what it has yet to hear. A
+ * report stays on disk until its conversation has it, so that a report survives a turn the user stops, a conversation that
  * cannot be opened right now, and a restart of Pine. Changes run in order.
  */
 export class OrchestratorFollows {
@@ -83,14 +96,14 @@ export class OrchestratorFollows {
       );
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT")
-        return { reports: [] };
+        return { reports: [], watches: [] };
       throw error;
     }
     try {
       return fileSchema.parse(JSON.parse(content));
     } catch (error) {
       console.error("Ignoring a damaged Orchestrator follows file.", error);
-      return { reports: [] };
+      return { reports: [], watches: [] };
     }
   }
 

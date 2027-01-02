@@ -158,6 +158,7 @@ async function fixture() {
     hasPendingApproval: vi.fn(() => true),
   };
   const automations = {
+    isAutomationSession: vi.fn(() => false),
     list: vi.fn(() => Promise.resolve([] as unknown[])),
     get: vi.fn(),
     setEnabled: vi.fn(() => Promise.resolve()),
@@ -791,6 +792,148 @@ describe("a report its conversation has yet to take", () => {
     await service.start();
 
     expect(handedOver()).toEqual(["a"]);
+  });
+});
+
+describe("sessions the Assistant watches", () => {
+  const requester = {
+    sessionId: ASSISTANT_SESSION,
+    ownerId: ASSISTANT_CLIENT_ID,
+  };
+  const watch = (sessionId = ELSEWHERE, on = true) => ({
+    op: "session-watch" as const,
+    projectId: BLOG,
+    sessionId,
+    watch: on,
+  });
+
+  async function watching() {
+    const parts = await fixture();
+    listOrchestratorSessions.mockResolvedValue([storedConversation]);
+    listProjectSessions.mockImplementation((project: PineProject) =>
+      Promise.resolve(
+        project.id === BLOG
+          ? [
+              { id: DISPATCHED, name: "修首页", updatedAt: "2026-11-24" },
+              { id: ELSEWHERE, name: "改样式", updatedAt: "2026-11-25" },
+            ]
+          : [],
+      ),
+    );
+    return parts;
+  }
+
+  it("are kept across a restart, listed, and dropped when it stops", async () => {
+    const { core, service } = await watching();
+
+    await expect(service.answer(requester, watch())).resolves.toMatchObject({
+      session: { sessionId: ELSEWHERE, watched: true, dispatched: false },
+      changed: true,
+    });
+    await expect(service.answer(requester, watch())).resolves.toMatchObject({
+      changed: false,
+    });
+
+    const restarted = new AssistantService(core);
+    await expect(restarted.watchesOf(ELSEWHERE)).resolves.toEqual([
+      {
+        threadId: ASSISTANT_SESSION,
+        sessionId: ELSEWHERE,
+        projectId: BLOG,
+        source: "desktop",
+      },
+    ]);
+    await expect(
+      restarted.answer(requester, { op: "overview" }),
+    ).resolves.toMatchObject({
+      overview: {
+        dispatched: [],
+        watched: [{ id: ELSEWHERE, watched: true }],
+      },
+    });
+
+    await expect(
+      restarted.answer(requester, watch(ELSEWHERE, false)),
+    ).resolves.toMatchObject({ session: { watched: false }, changed: true });
+    await expect(restarted.watchesOf(ELSEWHERE)).resolves.toEqual([]);
+  });
+
+  it("are never the ones it dispatched, its own conversation or a run", async () => {
+    const { automations, linkToAssistant, service } = await watching();
+    linkToAssistant(DISPATCHED);
+
+    await expect(
+      service.answer(requester, watch(DISPATCHED)),
+    ).resolves.toMatchObject({
+      session: { dispatched: true, watched: false },
+      changed: false,
+    });
+    await expect(service.watchesOf(DISPATCHED)).resolves.toEqual([]);
+
+    automations.isAutomationSession.mockReturnValue(true);
+    await expect(service.answer(requester, watch())).rejects.toThrow(
+      /automation run/,
+    );
+
+    automations.isAutomationSession.mockReturnValue(false);
+    listProjectSessions.mockResolvedValue([storedConversation]);
+    await expect(
+      service.answer(requester, {
+        ...watch(ASSISTANT_SESSION),
+        projectId: TEMP,
+      }),
+    ).rejects.toThrow(/Orchestrator conversation/);
+  });
+
+  it("go along to another project, and go with either session", async () => {
+    const { service } = await watching();
+    await service.answer(requester, watch());
+
+    await service.sessionMoved(ELSEWHERE, TEMP);
+    await expect(service.watchesOf(ELSEWHERE)).resolves.toMatchObject([
+      { projectId: TEMP },
+    ]);
+
+    service.sessionsDeleted([ELSEWHERE]);
+    await expect(service.watchesOf(ELSEWHERE)).resolves.toEqual([]);
+
+    await service.answer(requester, watch());
+    service.sessionsDeleted([ASSISTANT_SESSION]);
+    await expect(service.watchesOf(ELSEWHERE)).resolves.toEqual([]);
+  });
+
+  it("report where they were asked for, an approval too when that is WeChat", async () => {
+    const { agentHost, service } = await watching();
+    service.onWakeForWeChat = vi.fn(() => Promise.resolve(true));
+    await service.send("盯着那个对话", {
+      locale: "zh-CN",
+      source: "wechat",
+      ceiling: "auto-approve",
+    });
+    await service.answer(requester, watch());
+    await expect(service.watchesOf(ELSEWHERE)).resolves.toMatchObject([
+      { source: "wechat" },
+    ]);
+
+    await service.relay(
+      ASSISTANT_SESSION,
+      notice("awaiting-approval"),
+      "a",
+      "wechat",
+    );
+    await service.relay(
+      ASSISTANT_SESSION,
+      notice("awaiting-approval"),
+      "b",
+      "desktop",
+    );
+
+    const calls = agentHost.notifySession.mock.calls as unknown as unknown[][];
+    expect(calls.map((call) => [call[2], call[3]])).toEqual([
+      ["a", { triggerTurn: true }],
+      ["b", { triggerTurn: false }],
+    ]);
+    expect(service.onWakeForWeChat).toHaveBeenCalledOnce();
   });
 });
 

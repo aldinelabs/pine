@@ -3474,6 +3474,11 @@ export default {
             complete: "セッションの進捗を確認しました",
             error: "セッションの進捗を確認できませんでした",
           },
+          watch: {
+            running: "セッションの見守りを設定中",
+            complete: "セッションの見守りを設定しました",
+            error: "セッションの見守りを設定できませんでした",
+          },
           settings: {
             running: "設定を確認中",
             complete: "設定を確認しました",

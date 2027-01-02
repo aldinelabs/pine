@@ -1362,6 +1362,20 @@ differences:
   message leaves the result in place, and after the user stops the
   Orchestrator it starts again for the results it had not read yet. Results it
   could not read before Pine quit reach it when Pine starts again.
+- It can also watch a session it did not dispatch, such as one the user
+  started: the user asks for it in the conversation ("tell me when the
+  session in Blog is done"), and there is no button or list for it. From then
+  on the Orchestrator hears each time that session finishes a turn, fails or is
+  stopped, whoever wrote to it, and tells the user what they wanted to know
+  where they asked: in WeChat, or in the conversation with a desktop
+  notification. When asked in WeChat it also says when that session waits for
+  approval; on the computer the session's own card shows it. Watching changes
+  nothing in the session: it gets no "From Orchestrator" mark and keeps its own
+  completion sound and notification. It lasts until the Orchestrator stops it,
+  which the user can ask for, the session is deleted or the Orchestrator's
+  conversation is cleared, and it survives a move to another project and a
+  restart of Pine. Asking what it is watching lists those sessions. Runs of
+  automations cannot be watched.
 - It remembers like any No Project session: its notes (such as what the
   user calls a project) are No Project's notes, the This project notes of the
   Memory manager opened from its tab, and it reads the All projects notes too.

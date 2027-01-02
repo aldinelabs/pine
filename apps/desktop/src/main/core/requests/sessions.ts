@@ -853,7 +853,11 @@ export async function answerSessionOperation(
       parentOf(project, parsed.sessionId) === requester.sessionId;
     const { aborted } = await core.stopForSession(
       parsed.sessionId,
-      byParent ? "parent" : "session",
+      byParent
+        ? "parent"
+        : runtimes.summaryOfLiveSession(requester.sessionId)?.orchestrator
+          ? "watcher"
+          : "session",
       () => runtimes.abort(owner, parsed.sessionId),
     );
     return { op: "stop", stopped: aborted };
