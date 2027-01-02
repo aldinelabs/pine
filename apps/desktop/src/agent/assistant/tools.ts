@@ -26,6 +26,7 @@ import {
   SEND_SESSION_FILE_TOOL_NAME,
   SETTINGS_READ_TOOL_NAME,
   STAY_QUIET_TOOL_NAME,
+  WATCH_SESSION_TOOL_NAME,
   type AssistantAutomationFact,
   type AssistantDigest,
   type AssistantHostOperation,
@@ -74,6 +75,7 @@ export const ASSISTANT_TOOL_NAMES = [
   PINE_OVERVIEW_TOOL_NAME,
   DISPATCH_TASK_TOOL_NAME,
   SESSION_DIGEST_TOOL_NAME,
+  WATCH_SESSION_TOOL_NAME,
   STAY_QUIET_TOOL_NAME,
   UI_SESSION_SEARCH_TOOL_NAME,
   UI_SESSION_READ_TOOL_NAME,
@@ -209,7 +211,7 @@ async function callAssistantHost<Op extends AssistantHostOperation["op"]>(
 }
 
 function describeSession(session: AssistantOverviewSession): string {
-  return `- ${session.title ?? "(untitled)"} (id: ${session.id}; project: ${session.projectName}, ${session.projectId}; ${session.state}${session.updatedAt ? `; updated ${session.updatedAt}` : ""}${session.dispatched ? "; dispatched by you" : ""})`;
+  return `- ${session.title ?? "(untitled)"} (id: ${session.id}; project: ${session.projectName}, ${session.projectId}; ${session.state}${session.updatedAt ? `; updated ${session.updatedAt}` : ""}${session.dispatched ? "; dispatched by you" : session.watched ? "; watched by you" : ""})`;
 }
 
 export function describeOverview(overview: AssistantOverview): string {
@@ -229,6 +231,11 @@ export function describeOverview(overview: AssistantOverview): string {
     "Dispatched by you, most recent first:",
     ...(overview.dispatched.length
       ? overview.dispatched.map(describeSession)
+      : ["(none)"]),
+    "",
+    "Watched by you, without having dispatched them:",
+    ...(overview.watched.length
+      ? overview.watched.map(describeSession)
       : ["(none)"]),
     "",
     `Approvals and questions waiting for the user: ${overview.pendingApprovals}`,
@@ -251,6 +258,28 @@ function describeAutomation(automation: AssistantAutomationFact): string {
 
 function describeSessionFact(session: AssistantSessionFact): string {
   return `“${session.title ?? "(untitled)"}” in ${session.projectName}`;
+}
+
+function describeWatch(
+  { session, changed }: Extract<AssistantHostResult, { op: "session-watch" }>,
+  watch: boolean,
+): string {
+  const name = describeSessionFact(session);
+  if (session.dispatched)
+    return watch
+      ? `You dispatched ${name}, so it reports here already. Nothing was changed.`
+      : `You dispatched ${name}, so it keeps reporting here. Nothing was changed; call ${STAY_QUIET_TOOL_NAME} for a report that needs nothing from the user.`;
+  if (!watch)
+    return changed
+      ? `Stopped watching ${name}. Pine no longer reports it here.`
+      : `You were not watching ${name}.`;
+  const state =
+    session.state === "running"
+      ? "It is running now; Pine reports here when this turn ends, and after each later one."
+      : session.state === "awaiting-approval"
+        ? "It is waiting for the user's approval now; Pine reports here when its turn ends, and after each later one."
+        : "It is idle now; Pine reports here after its next turn.";
+  return `${changed ? "Watching" : "Already watching"} ${name}. ${state}`;
 }
 
 function describeSearchResult(session: AgentHostSession): string {
@@ -280,7 +309,7 @@ export function createAssistantToolDefinitions(
     name: PINE_OVERVIEW_TOOL_NAME,
     label: "Pine Overview",
     description:
-      "See Pine as a whole right now: the user's projects with their ids, the sessions running or waiting for approval in every project, the sessions you dispatched and their state, and how many approvals wait for the user. Call it before saying what Pine or a session is doing.",
+      "See Pine as a whole right now: the user's projects with their ids, the sessions running or waiting for approval in every project, the sessions you dispatched or watch and their state, and how many approvals wait for the user. Call it before saying what Pine or a session is doing.",
     parameters: Type.Object({}),
     execute: async () => {
       const { overview } = await callAssistantHost(context, {
@@ -378,6 +407,33 @@ export function createAssistantToolDefinitions(
         content: [{ type: "text" as const, text: describeDigest(digest) }],
         details: { digest },
       };
+    },
+  });
+
+  const watchParams = Type.Object({
+    projectId: Type.String({
+      description: `The session's project id, from ${PINE_OVERVIEW_TOOL_NAME} or ${UI_SESSION_SEARCH_TOOL_NAME}.`,
+    }),
+    sessionId: Type.String({ description: "The session's id." }),
+    watch: Type.Boolean({
+      description: "true starts watching it, false stops.",
+    }),
+  });
+  const watchTool = defineTool({
+    name: WATCH_SESSION_TOOL_NAME,
+    label: "Watch Session",
+    description: `Follow a session you did not dispatch, such as one the user started: Pine then adds a notice here and wakes you each time it finishes a turn, fails or is stopped, whoever wrote to it. Use it when the user wants to hear how such a session goes, or when you need its result for what they asked. It lasts until you stop it, also across restarts of Pine, so stop it once its purpose is met. It changes nothing in the session, and reports only what happens from now on; ${SESSION_DIGEST_TOOL_NAME} shows what it did before. Sessions you dispatched report here without it.`,
+    parameters: watchParams,
+    prepareArguments: (args) => args as Static<typeof watchParams>,
+    executionMode: "sequential",
+    execute: async (_toolCallId, params) => {
+      const result = await callAssistantHost(context, {
+        op: "session-watch",
+        projectId: params.projectId.trim(),
+        sessionId: params.sessionId.trim(),
+        watch: params.watch,
+      });
+      return text(describeWatch(result, params.watch), result);
     },
   });
 
@@ -550,7 +606,7 @@ export function createAssistantToolDefinitions(
         confirmed: checked.confirmed,
       });
       return text(
-        `Sent to ${describeSessionFact(checked.session)}${result.delivered === "steer" ? " as steering of its running turn" : "; it starts a new turn"}.${checked.session.dispatched ? " Pine reports back here when it finishes." : ""}`,
+        `Sent to ${describeSessionFact(checked.session)}${result.delivered === "steer" ? " as steering of its running turn" : "; it starts a new turn"}.${checked.session.dispatched || checked.session.watched ? " Pine reports back here when it finishes." : ` You do not watch it, so Pine does not report back here; call ${WATCH_SESSION_TOOL_NAME} to hear when it finishes.`}`,
         result,
       );
     },
@@ -920,6 +976,7 @@ export function createAssistantToolDefinitions(
     overviewTool,
     dispatchTool,
     digestTool,
+    watchTool,
     createStayQuietToolDefinition(),
     searchTool,
     readTool,

@@ -13,10 +13,10 @@ vi.mock("../requests/sessions", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   answerSessionOperation,
 }));
-const unlinkSession = vi.hoisted(() => vi.fn());
+const moveSessionLinks = vi.hoisted(() => vi.fn());
 vi.mock("../subSessions", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  unlinkSession,
+  moveSessionLinks,
 }));
 
 const sessionId = "11111111-1111-4111-8111-111111111111";
@@ -143,8 +143,8 @@ const runState: PineAgentEvent = {
 
 beforeEach(() => {
   answerSessionOperation.mockReset();
-  unlinkSession.mockReset();
-  unlinkSession.mockResolvedValue(undefined);
+  moveSessionLinks.mockReset();
+  moveSessionLinks.mockResolvedValue(undefined);
 });
 
 describe("PineCore and WeChat remote", () => {

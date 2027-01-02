@@ -52,6 +52,8 @@ export type AssistantTurnSource = "wechat" | "desktop";
 export const PINE_OVERVIEW_TOOL_NAME = "pine_overview" as const;
 export const DISPATCH_TASK_TOOL_NAME = "dispatch_task" as const;
 export const SESSION_DIGEST_TOOL_NAME = "session_digest" as const;
+/** Follows a session the Assistant did not dispatch, or stops following it. */
+export const WATCH_SESSION_TOOL_NAME = "watch_session" as const;
 export const SETTINGS_READ_TOOL_NAME = "settings_read" as const;
 /**
  * Ends a turn a dispatched session's report started without messaging the
@@ -135,6 +137,8 @@ export interface AssistantOverviewSession {
   updatedAt?: string;
   /** The Assistant dispatched it. */
   dispatched?: true;
+  /** The Assistant did not dispatch it, and hears of its turns all the same. */
+  watched?: true;
 }
 
 export interface AssistantOverview {
@@ -143,6 +147,8 @@ export interface AssistantOverview {
   active: AssistantOverviewSession[];
   /** Sessions the Assistant dispatched, most recent first. */
   dispatched: AssistantOverviewSession[];
+  /** Other sessions it watches. */
+  watched: AssistantOverviewSession[];
   /** Approvals and questions waiting for the user, across Pine. */
   pendingApprovals: number;
 }
@@ -193,6 +199,8 @@ export interface AssistantSessionFact {
   state: AssistantSessionState;
   /** The Assistant dispatched it, so it may act on it without asking. */
   dispatched: boolean;
+  /** It hears of its turns without having dispatched it. */
+  watched: boolean;
 }
 
 /** What the Assistant's tools ask of the main process. */
@@ -216,6 +224,12 @@ export type AssistantHostOperation =
   | { op: "automation-disable"; projectId: string; automationId: string }
   | { op: "automation-run"; projectId: string; automationId: string }
   | { op: "session"; projectId: string; sessionId: string }
+  | {
+      op: "session-watch";
+      projectId: string;
+      sessionId: string;
+      watch: boolean;
+    }
   | {
       op: "session-send";
       projectId: string;
@@ -274,6 +288,8 @@ export type AssistantHostResult =
   | { op: "automation-disable"; name: string; changed: boolean }
   | { op: "automation-run"; name: string }
   | { op: "session"; session: AssistantSessionFact }
+  /** `changed` is false when it was so already. */
+  | { op: "session-watch"; session: AssistantSessionFact; changed: boolean }
   | { op: "session-send"; delivered: "steer" | "turn" }
   | { op: "session-stop"; stopped: boolean }
   | { op: "session-rename"; title: string }

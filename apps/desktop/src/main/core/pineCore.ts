@@ -8,7 +8,7 @@ import {
   DEFAULT_CONNECTION_REPORTS_ENABLED,
 } from "../../shared/connectionReports";
 import { SIDE_CHAT_EVENT_CHANNEL } from "../../shared/sideChats";
-import type { PineSessionNotice } from "../../shared/sessions";
+import { sessionNoticeOf, type PineSessionNotice } from "../../shared/sessions";
 import { realpath, rm } from "node:fs/promises";
 import { hostname } from "node:os";
 import path from "node:path";
@@ -137,7 +137,9 @@ import { movePin } from "./sessionPins";
 import {
   deleteSessionCopy,
   notifyParentOf,
-  unlinkSession,
+  notifyWatchersOf,
+  moveSessionLinks,
+  type MovedSession,
 } from "./subSessions";
 import { SubSessionUpdates } from "./subSessionUpdates";
 import { AskingDevices, askingDevice } from "../sessionMove/askingDevices";
@@ -155,6 +157,9 @@ import {
   startBackgroundSession,
 } from "./requests/sessions";
 import { listProjectSkills } from "./requests/skills";
+
+/** What stopped a turn through `ui_session_stop`, rather than the user. */
+type AgentStop = "parent" | "watcher" | "session";
 
 /** How long stopping may take before the agent is ended by force. */
 const STOP_TIMEOUT_MS = 5_000;
@@ -272,12 +277,9 @@ export class PineCore {
    */
   private readonly runningSessions = new Set<string>();
   /** Sessions another session's `ui_session_stop` is stopping, and whether that is their parent. */
-  private readonly agentStops = new Map<string, "parent" | "session">();
+  private readonly agentStops = new Map<string, AgentStop>();
   /** Turns being aborted, and who asked for it. */
-  private readonly abortsInFlight = new Map<
-    string,
-    "user" | "parent" | "session"
-  >();
+  private readonly abortsInFlight = new Map<string, "user" | AgentStop>();
   /** Work a session asked for that must wait until its reply ends. */
   private readonly afterReply = new Map<string, () => Promise<void>>();
   /** Long host requests being answered, to end when their tool is stopped. */
@@ -358,7 +360,14 @@ export class PineCore {
     // Last, so that everything an answer turns on or off is there.
     core.accountFlags?.start();
     // Likewise WeChat remote; it reports its own failures in its status.
-    void core.wechat.start().catch(() => undefined);
+    // A report the Orchestrator has yet to hear may be for WeChat.
+    void core.wechat
+      .start()
+      .catch(() => undefined)
+      .then(() => core.assistant.start())
+      .catch((error: unknown) =>
+        console.error("Failed to give the Orchestrator its reports.", error),
+      );
     void core.automations
       .start()
       .catch((error: unknown) =>
@@ -1335,11 +1344,12 @@ export class PineCore {
 
   /**
    * Runs another session's `ui_session_stop` of `sessionId`. Any abort that
-   * does not come through here counts as the user's.
+   * does not come through here counts as the user's. `watcher` is the
+   * Orchestrator stopping a session it did not dispatch.
    */
   async stopForSession<T>(
     sessionId: string,
-    by: "parent" | "session",
+    by: AgentStop,
     stop: () => Promise<T>,
   ): Promise<T> {
     this.agentStops.set(sessionId, by);
@@ -1355,9 +1365,37 @@ export class PineCore {
     sessionId: string,
     state: PineSessionNotice["state"],
     turn: TurnAuthorship,
+    moved?: MovedSession,
   ): void {
-    void notifyParentOf(this, sessionId, state, turn).catch((error: unknown) =>
+    void notifyParentOf(
+      this,
+      sessionId,
+      state,
+      turn,
+      ...(moved ? [moved] : []),
+    ).catch((error: unknown) =>
       console.error("Failed to tell a session about its sub-session.", error),
+    );
+  }
+
+  /** The Orchestrator hears of the sessions it watches (see notifyWatchersOf). */
+  private reportToWatchers(
+    sessionId: string,
+    state: PineSessionNotice["state"],
+    turn: TurnAuthorship,
+    moved?: MovedSession,
+  ): void {
+    void notifyWatchersOf(
+      this,
+      sessionId,
+      state,
+      turn,
+      ...(moved ? [moved] : []),
+    ).catch((error: unknown) =>
+      console.error(
+        "Failed to tell the Orchestrator about a session it watches.",
+        error,
+      ),
     );
   }
 
@@ -1560,6 +1598,9 @@ export class PineCore {
         responseSpeed: agentEvent.responseSpeed,
         promptCache: agentEvent.promptCache,
       });
+    } else if (agentEvent.type === "message-end") {
+      const reportId = sessionNoticeOf(agentEvent.message)?.reportId;
+      if (reportId) this.assistant.reportTaken(reportId);
     } else if (agentEvent.type === "session-updated") {
       this.runtimes.updateSessionSummary(
         agentEvent.sessionId,
@@ -1572,11 +1613,9 @@ export class PineCore {
         agentEvent.sessionId,
         agentEvent,
       );
-      this.reportToParent(
-        agentEvent.sessionId,
-        "awaiting-approval",
-        this.turnAuthors.current(agentEvent.sessionId),
-      );
+      const turn = this.turnAuthors.current(agentEvent.sessionId);
+      this.reportToParent(agentEvent.sessionId, "awaiting-approval", turn);
+      this.reportToWatchers(agentEvent.sessionId, "awaiting-approval", turn);
     } else if (agentEvent.type === "approval-explanation") {
       this.runtimes.explainApproval(agentEvent);
     } else if (agentEvent.type === "approval-decided") {
@@ -1614,6 +1653,7 @@ export class PineCore {
           agentEvent.type === "run-state" && agentEvent.state === "failed"
             ? "failed"
             : "idle",
+          aborted !== undefined,
         )
         .catch((error: unknown) =>
           console.error("Failed to deliver an Assistant reminder.", error),
@@ -1633,22 +1673,33 @@ export class PineCore {
       this.sessionListChanges.notify(ownerId);
     else if (finished && !this.sessionListChanges.flush(ownerId))
       this.notifyLibraryChanged("sessions", ownerId);
-    if (teleportProjectId)
-      void this.teleportSession(agentEvent.sessionId, teleportProjectId);
-    else if (turn) {
-      // The parent's own stop already told it what happened; a stop by
-      // another session reads as an ordinary end of the turn.
+    const report = (moved?: MovedSession): void => {
+      if (!turn) return;
+      const state =
+        aborted === "user"
+          ? "stopped"
+          : agentEvent.state === "failed"
+            ? "failed"
+            : "finished";
+      // Who stopped it itself knows what happened; a stop by another
+      // session reads as an ordinary end of the turn.
       if (aborted !== "parent")
-        this.reportToParent(
-          agentEvent.sessionId,
-          aborted === "user"
-            ? "stopped"
-            : agentEvent.state === "failed"
-              ? "failed"
-              : "finished",
-          turn,
-        );
-    }
+        this.reportToParent(agentEvent.sessionId, state, turn, moved);
+      if (aborted !== "watcher")
+        this.reportToWatchers(agentEvent.sessionId, state, turn, moved);
+    };
+    if (teleportProjectId) {
+      const { sessionId } = agentEvent;
+      const title = this.runtimes.summaryOfLiveSession(sessionId)?.name;
+      // Who still follows it there hears of the turn it moved in.
+      void this.teleportSession(sessionId, teleportProjectId).then((moved) =>
+        report(
+          moved
+            ? { projectId: teleportProjectId, ...(title ? { title } : {}) }
+            : undefined,
+        ),
+      );
+    } else report();
     const scheduled = finished && this.afterReply.get(agentEvent.sessionId);
     if (scheduled) {
       this.afterReply.delete(agentEvent.sessionId);
@@ -2002,21 +2053,23 @@ export class PineCore {
     this.agentHost.respondHostRequest(event.requestId, reply);
   }
 
+  /** Whether the session is in the project now. */
   private async teleportSession(
     sessionId: string,
     projectId: string,
-  ): Promise<void> {
+  ): Promise<boolean> {
+    let isMoved = false;
     try {
       const project = await this.repository.open(projectId);
       const dataPaths = this.repository.dataPaths(projectId);
       const recipients = this.runtimes.clientsOfSession(sessionId);
       const { fromProjectId, webContentsId } =
         await this.runtimes.teleportSession(sessionId, project, dataPaths);
+      isMoved = true;
       this.tellWeChat((wechat) =>
         wechat.sessionMoved(sessionId, fromProjectId, projectId),
       );
-      // Sub-sessions stay in their project; a moved session leaves the tree.
-      await unlinkSession(this, fromProjectId, sessionId);
+      await moveSessionLinks(this, sessionId, fromProjectId, projectId);
       // The session has already moved; failing to carry its pin must not
       // keep the windows from hearing about it.
       await movePin(this, sessionId, fromProjectId, projectId).catch(
@@ -2038,5 +2091,6 @@ export class PineCore {
     } catch (error) {
       console.error("Failed to move a session to another project.", error);
     }
+    return isMoved;
   }
 }

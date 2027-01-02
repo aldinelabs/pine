@@ -30,7 +30,8 @@
 - **它是 No Project 里的一个普通会话**，会话文件里带 `pine.orchestrator` 条目作为标记（`shared/sessions.ts`）。运行时按这个标记换 system prompt 和工具清单；会话索引把带标记的会话排除在列表和搜索之外，侧栏顶部的“Orchestrator”入口打开它。没有单独的隐藏项目、状态文件或派活登记表，存储、压缩、导出、模型和审批模式都沿用普通会话。
 - **派出的会话就是它的子会话**，只是在别的项目里：`project.json` 的 `sessionParents` 记父会话，`sessionParentProjects` 记父会话所在的项目（No Project）。回报、停止、删除都走子会话的路径（`main/core/subSessions.ts`），结果唤醒 Orchestrator 由它转述。界面上沿用子会话的图标标记，换成 Orchestrator 的网络图标（侧栏行、标签、会话顶部的“由指挥中心派发”）。
 - **记忆就是普通记忆**：`memory_*` 工具、project 和 global 两个范围，没有单独的 `assistant` 范围。
-- **没有做的**：`watch`（提醒、盯梢、简报）、费用提醒、`approvals_list`、托盘状态行、设置 › 助理 页面。哪些会话在等审批由 `pine_overview` 给出；批准仍然只能由用户完成。
+- **盯着别的会话**：`watch_session` 让 Orchestrator 跟随不是它派出的会话，那个会话每轮结束都唤醒它；记录和还没送达的汇报存在 No Project 数据目录的 `orchestrator-follows.json`（`main/core/orchestratorFollows.ts`）。它只听不动，所以不审核；给那个会话发消息、停止它仍按权限模式审核。
+- **没有做的**：定时的 `watch`（提醒、简报）、费用提醒、`approvals_list`、托盘状态行、设置 › 助理 页面。哪些会话在等审批由 `pine_overview` 给出；批准仍然只能由用户完成。
 
 ---
 

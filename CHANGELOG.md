@@ -14,6 +14,7 @@ Every release section here has a matching section in the Chinese changelog.
 - **Search within a conversation**: press `⌘/Ctrl + F`, or choose "Search conversation" in the "⋯" menu at the top right or in a conversation's right-click menu, to search everything you and Pine wrote in it, including older messages that are not loaded yet. Press Enter to jump to a match and highlight it, and Enter again for the next one.
 - **Invite friends to Octavo**: once Octavo opens this to your account, Settings › Octavo has "Invite friends" with your invitation link, how far each friend got, and the credits you received and can still expect. Friends are shown only as numbers.
 - **Trial for invited friends**: somebody who signed up through a friend's link can try a paid plan. The trial begins with their first message to Octavo. Pine says when it ends and reminds them once on the last day. After that the plan is Free again, and nothing is charged.
+- **Have the Orchestrator watch other conversations**: the Orchestrator can keep an eye on conversations you started yourself. Just tell it, for example "let me know when that one is done". It then hears each time that conversation finishes, fails or is stopped, and tells you where you asked, on the computer or in WeChat. This lasts across restarts of Pine until you tell it to stop.
 
 ### Changed
 
@@ -22,6 +23,8 @@ Every release section here has a matching section in the Chinese changelog.
 ### Fixed
 
 - When a tiled window is pulled off the screen's edge, becomes narrow, and is then tiled or enlarged again, the workbench on the right returns to its earlier width instead of taking up much of the window.
+- The Orchestrator no longer misses a conversation's result. When you withdrew a waiting message, sent it at once or stopped the Orchestrator while it worked, a conversation that finished in the meantime could go unmentioned. It now gets to those results, also after Pine restarts.
+- A conversation the Orchestrator dispatched keeps reporting to it, and keeps its From Orchestrator mark, after it moves to another project. It used to lose touch there.
 
 ## [0.52.1] - 2027-01-01
 

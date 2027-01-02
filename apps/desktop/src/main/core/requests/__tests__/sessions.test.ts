@@ -158,6 +158,7 @@ function fixture({
       liveSessionIdsOf: vi.fn().mockReturnValue(live),
       loadMessages,
       clientsOfSession: vi.fn().mockReturnValue(holdersOfSession),
+      summaryOfLiveSession: vi.fn(),
       abort,
     },
     sessionActivity: vi.fn().mockReturnValue(activity),
@@ -1081,6 +1082,25 @@ describe("stopping a session", () => {
     expect(stopSpy(core)).toHaveBeenCalledWith(
       filedSession,
       "session",
+      expect.any(Function),
+    );
+  });
+
+  it("tells the Orchestrator's stop of a session it did not dispatch apart", async () => {
+    const { core } = fixture({ activity: "running", holdersOfSession: [3] });
+    Object.assign(core.runtimes, {
+      summaryOfLiveSession: () => ({ orchestrator: true }),
+    });
+
+    await answerSessionOperation(core, requester, {
+      op: "stop",
+      sessionId: filedSession,
+      projectId,
+    });
+
+    expect(stopSpy(core)).toHaveBeenCalledWith(
+      filedSession,
+      "watcher",
       expect.any(Function),
     );
   });

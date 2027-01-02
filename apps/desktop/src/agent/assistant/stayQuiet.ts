@@ -83,7 +83,7 @@ export function createStayQuietToolDefinition(): ToolDefinition {
     name: STAY_QUIET_TOOL_NAME,
     label: "Stay Quiet",
     description:
-      "End this turn without messaging the user. Use it only in a turn a report started (a dispatched session's or an automation run's), when the report needs nothing from the user yet. It ends the turn at once, so call it as the only tool call of its step, after every other tool you called has returned; a call made beside it is lost. Write nothing else this turn. In a turn the user started, answer them instead.",
+      "End this turn without messaging the user. Use it only in a turn a report started (a session's or an automation run's), when the report needs nothing from the user yet. It ends the turn at once, so call it as the only tool call of its step, after every other tool you called has returned; a call made beside it is lost. Write nothing else this turn. In a turn the user started, answer them instead.",
     parameters: Type.Object({}),
     executionMode: "sequential",
     execute: (_toolCallId, _params, _signal, _onUpdate, ctx) => {

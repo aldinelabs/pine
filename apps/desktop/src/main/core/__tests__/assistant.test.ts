@@ -78,7 +78,10 @@ const roots: string[] = [];
 
 afterEach(async () => {
   await Promise.all(
-    roots.splice(0).map((root) => rm(root, { recursive: true, force: true })),
+    // What is still being written to them may end a moment later.
+    roots
+      .splice(0)
+      .map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })),
   );
 });
 
@@ -155,6 +158,7 @@ async function fixture() {
     hasPendingApproval: vi.fn(() => true),
   };
   const automations = {
+    isAutomationSession: vi.fn(() => false),
     list: vi.fn(() => Promise.resolve([] as unknown[])),
     get: vi.fn(),
     setEnabled: vi.fn(() => Promise.resolve()),
@@ -229,6 +233,19 @@ const dispatch = {
   approvalMode: "auto-approve" as const,
   locale: "zh-CN" as const,
 };
+
+/** The conversation has every report handed to it, as its transcript says. */
+function take({
+  service,
+  agentHost,
+}: Pick<Awaited<ReturnType<typeof fixture>>, "service" | "agentHost">) {
+  const calls = agentHost.notifySession.mock.calls as unknown as [
+    string,
+    PineSessionNotice,
+  ][];
+  for (const [, { reportId }] of calls)
+    if (reportId) service.reportTaken(reportId);
+}
 
 const notice = (state: PineSessionNotice["state"]): PineSessionNotice => ({
   sessionId: DISPATCHED,
@@ -371,7 +388,7 @@ describe("the Assistant's dispatches", () => {
     );
     expect(agentHost.notifySession).toHaveBeenCalledExactlyOnceWith(
       ASSISTANT_SESSION,
-      notice("finished"),
+      { ...notice("finished"), reportId: expect.any(String) },
       "<notice/>",
       { triggerTurn: true },
     );
@@ -402,6 +419,7 @@ describe("the Assistant's dispatches", () => {
         projectId: BLOG,
         state: "finished",
         title: "Daily digest",
+        reportId: expect.any(String),
       },
       expect.stringContaining("<summary>Three new posts.</summary>"),
       { triggerTurn: true },
@@ -611,7 +629,7 @@ describe("the Assistant's desktop conversation", () => {
   });
 
   it("relays in WeChat what was asked there, and on the desktop otherwise", async () => {
-    const { service, wechat } = await fixture();
+    const { service, wechat, agentHost } = await fixture();
     const notify = vi.fn();
     service.notify = notify;
     service.onWakeForWeChat = vi.fn(() => Promise.resolve(true));
@@ -622,23 +640,26 @@ describe("the Assistant's desktop conversation", () => {
       sessionId: DISPATCHED,
       projectId: BLOG,
     });
+    take({ service, agentHost });
     await service.turnEnded(ASSISTANT_SESSION, "idle");
     expect(notify).not.toHaveBeenCalled();
 
     // WeChat cannot take it now: the relay shows on the desktop.
     service.onWakeForWeChat = vi.fn(() => Promise.resolve(false));
     await service.relay(ASSISTANT_SESSION, notice("finished"), "c");
+    take({ service, agentHost });
     await service.turnEnded(ASSISTANT_SESSION, "idle");
     expect(notify).toHaveBeenCalledOnce();
   });
 
   it("relays on the desktop a dispatch asked for there", async () => {
-    const { service } = await fixture();
+    const { service, agentHost } = await fixture();
     const notify = vi.fn();
     service.notify = notify;
     service.onWakeForWeChat = vi.fn(() => Promise.resolve(true));
 
     await service.relay(ASSISTANT_SESSION, notice("finished"), "d");
+    take({ service, agentHost });
     await service.turnEnded(ASSISTANT_SESSION, "idle");
 
     expect(service.onWakeForWeChat).not.toHaveBeenCalled();
@@ -646,7 +667,7 @@ describe("the Assistant's desktop conversation", () => {
   });
 
   it("shows nothing when the Orchestrator stayed quiet", async () => {
-    const { runtimes, service } = await fixture();
+    const { runtimes, service, agentHost } = await fixture();
     const notify = vi.fn();
     service.notify = notify;
     // An older reply, then the report whose turn wrote nothing.
@@ -672,6 +693,7 @@ describe("the Assistant's desktop conversation", () => {
     });
 
     await service.relay(ASSISTANT_SESSION, notice("finished"), "d");
+    take({ service, agentHost });
     await service.turnEnded(ASSISTANT_SESSION, "idle");
 
     expect(notify).not.toHaveBeenCalled();
@@ -687,6 +709,231 @@ describe("the Assistant's desktop conversation", () => {
     await service.turnEnded(ASSISTANT_SESSION, "idle");
 
     expect(notify).not.toHaveBeenCalled();
+  });
+});
+
+describe("a report its conversation has yet to take", () => {
+  async function reporting() {
+    const parts = await fixture();
+    listOrchestratorSessions.mockResolvedValue([storedConversation]);
+    const activity = vi.fn(() => "running");
+    Object.assign(parts.core, { sessionActivity: activity });
+    activity.mockReturnValue("idle");
+    const notify = vi.fn();
+    parts.service.notify = notify;
+    const handedOver = () =>
+      (
+        parts.agentHost.notifySession.mock.calls as unknown as [
+          string,
+          PineSessionNotice,
+          string,
+        ][]
+      ).map(([, , content]) => content);
+    return { ...parts, activity, notify, handedOver };
+  }
+
+  it("comes again once the user stopped the turn it waited in", async () => {
+    const parts = await reporting();
+    const { service, activity, notify, handedOver } = parts;
+    activity.mockReturnValue("running");
+    await service.relay(ASSISTANT_SESSION, notice("finished"), "a");
+
+    activity.mockReturnValue("idle");
+    await service.turnEnded(ASSISTANT_SESSION, "idle", true);
+    await vi.waitFor(() => expect(handedOver()).toEqual(["a", "a"]));
+    expect(notify).not.toHaveBeenCalled();
+
+    // The turn it starts is the one whose reply the user hears of.
+    take(parts);
+    await service.turnEnded(ASSISTANT_SESSION, "idle");
+    expect(notify).toHaveBeenCalledOnce();
+  });
+
+  it("does not come again once it was taken", async () => {
+    const parts = await reporting();
+    await parts.service.relay(ASSISTANT_SESSION, notice("finished"), "a");
+    take(parts);
+
+    await parts.service.turnEnded(ASSISTANT_SESSION, "idle", true);
+    await parts.service.start();
+
+    expect(parts.handedOver()).toEqual(["a"]);
+  });
+
+  it("comes with the next message after it could not be handed over", async () => {
+    const { service, runtimes, notify, handedOver } = await reporting();
+    runtimes.resume.mockRejectedValueOnce(new Error("busy"));
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    await service.relay(ASSISTANT_SESSION, notice("finished"), "a");
+    error.mockRestore();
+    expect(handedOver()).toEqual([]);
+    expect(notify).toHaveBeenCalledOnce();
+
+    await service.prompt(7, { locale: "en-US", message: "Any news?" });
+
+    await vi.waitFor(() => expect(handedOver()).toEqual(["a"]));
+  });
+
+  it("survives a restart of Pine", async () => {
+    const { core, service, agentHost, handedOver } = await reporting();
+    agentHost.notifySession.mockResolvedValueOnce({ delivered: false });
+    await service.relay(ASSISTANT_SESSION, notice("finished"), "a");
+
+    await new AssistantService(core).start();
+
+    expect(handedOver()).toEqual(["a", "a"]);
+  });
+
+  it("goes with a conversation that was cleared", async () => {
+    const { service, handedOver } = await reporting();
+    await service.relay(ASSISTANT_SESSION, notice("finished"), "a");
+
+    service.sessionsDeleted([ASSISTANT_SESSION]);
+    await service.start();
+
+    expect(handedOver()).toEqual(["a"]);
+  });
+});
+
+describe("sessions the Assistant watches", () => {
+  const requester = {
+    sessionId: ASSISTANT_SESSION,
+    ownerId: ASSISTANT_CLIENT_ID,
+  };
+  const watch = (sessionId = ELSEWHERE, on = true) => ({
+    op: "session-watch" as const,
+    projectId: BLOG,
+    sessionId,
+    watch: on,
+  });
+
+  async function watching() {
+    const parts = await fixture();
+    listOrchestratorSessions.mockResolvedValue([storedConversation]);
+    listProjectSessions.mockImplementation((project: PineProject) =>
+      Promise.resolve(
+        project.id === BLOG
+          ? [
+              { id: DISPATCHED, name: "修首页", updatedAt: "2026-11-24" },
+              { id: ELSEWHERE, name: "改样式", updatedAt: "2026-11-25" },
+            ]
+          : [],
+      ),
+    );
+    return parts;
+  }
+
+  it("are kept across a restart, listed, and dropped when it stops", async () => {
+    const { core, service } = await watching();
+
+    await expect(service.answer(requester, watch())).resolves.toMatchObject({
+      session: { sessionId: ELSEWHERE, watched: true, dispatched: false },
+      changed: true,
+    });
+    await expect(service.answer(requester, watch())).resolves.toMatchObject({
+      changed: false,
+    });
+
+    const restarted = new AssistantService(core);
+    await expect(restarted.watchesOf(ELSEWHERE)).resolves.toEqual([
+      {
+        threadId: ASSISTANT_SESSION,
+        sessionId: ELSEWHERE,
+        projectId: BLOG,
+        source: "desktop",
+      },
+    ]);
+    await expect(
+      restarted.answer(requester, { op: "overview" }),
+    ).resolves.toMatchObject({
+      overview: {
+        dispatched: [],
+        watched: [{ id: ELSEWHERE, watched: true }],
+      },
+    });
+
+    await expect(
+      restarted.answer(requester, watch(ELSEWHERE, false)),
+    ).resolves.toMatchObject({ session: { watched: false }, changed: true });
+    await expect(restarted.watchesOf(ELSEWHERE)).resolves.toEqual([]);
+  });
+
+  it("are never the ones it dispatched, its own conversation or a run", async () => {
+    const { automations, linkToAssistant, service } = await watching();
+    linkToAssistant(DISPATCHED);
+
+    await expect(
+      service.answer(requester, watch(DISPATCHED)),
+    ).resolves.toMatchObject({
+      session: { dispatched: true, watched: false },
+      changed: false,
+    });
+    await expect(service.watchesOf(DISPATCHED)).resolves.toEqual([]);
+
+    automations.isAutomationSession.mockReturnValue(true);
+    await expect(service.answer(requester, watch())).rejects.toThrow(
+      /automation run/,
+    );
+
+    automations.isAutomationSession.mockReturnValue(false);
+    listProjectSessions.mockResolvedValue([storedConversation]);
+    await expect(
+      service.answer(requester, {
+        ...watch(ASSISTANT_SESSION),
+        projectId: TEMP,
+      }),
+    ).rejects.toThrow(/Orchestrator conversation/);
+  });
+
+  it("go along to another project, and go with either session", async () => {
+    const { service } = await watching();
+    await service.answer(requester, watch());
+
+    await service.sessionMoved(ELSEWHERE, TEMP);
+    await expect(service.watchesOf(ELSEWHERE)).resolves.toMatchObject([
+      { projectId: TEMP },
+    ]);
+
+    service.sessionsDeleted([ELSEWHERE]);
+    await expect(service.watchesOf(ELSEWHERE)).resolves.toEqual([]);
+
+    await service.answer(requester, watch());
+    service.sessionsDeleted([ASSISTANT_SESSION]);
+    await expect(service.watchesOf(ELSEWHERE)).resolves.toEqual([]);
+  });
+
+  it("report where they were asked for, an approval too when that is WeChat", async () => {
+    const { agentHost, service } = await watching();
+    service.onWakeForWeChat = vi.fn(() => Promise.resolve(true));
+    await service.send("盯着那个对话", {
+      locale: "zh-CN",
+      source: "wechat",
+      ceiling: "auto-approve",
+    });
+    await service.answer(requester, watch());
+    await expect(service.watchesOf(ELSEWHERE)).resolves.toMatchObject([
+      { source: "wechat" },
+    ]);
+
+    await service.relay(
+      ASSISTANT_SESSION,
+      notice("awaiting-approval"),
+      "a",
+      "wechat",
+    );
+    await service.relay(
+      ASSISTANT_SESSION,
+      notice("awaiting-approval"),
+      "b",
+      "desktop",
+    );
+
+    const calls = agentHost.notifySession.mock.calls as unknown as unknown[][];
+    expect(calls.map((call) => [call[2], call[3]])).toEqual([
+      ["a", { triggerTurn: true }],
+      ["b", { triggerTurn: false }],
+    ]);
+    expect(service.onWakeForWeChat).toHaveBeenCalledOnce();
   });
 });
 

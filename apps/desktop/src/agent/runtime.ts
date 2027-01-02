@@ -23,6 +23,7 @@ import {
   approvalModeFromEntries,
   isUserChosenTitle,
   titleSuggestionFromEntries,
+  sessionNoticeOf,
   type TitleSuggestionReply,
   subSessionParentOf,
   type PineSessionNotice,
@@ -1478,7 +1479,7 @@ export class PineAgentRuntime {
     }
     live.rebuildingSteeringQueue = true;
     try {
-      live.session.clearQueue();
+      this.clearQueue(live);
       for (const queued of steering) await live.session.steer(queued);
       for (const queued of followUp) await live.session.followUp(queued);
     } finally {
@@ -1660,13 +1661,61 @@ export class PineAgentRuntime {
   }
 
   /**
+   * Empty the agent's queue of what the user wrote. Notices of sub-sessions
+   * and background tasks wait in the same queue, where pi does not list
+   * them; they stay in it, but for those `drop` names.
+   */
+  private clearQueue(
+    live: LiveAgentSession,
+    drop: (notice: unknown) => boolean = () => false,
+  ): { steering: string[]; followUp: string[] } {
+    const { agent } = live.session;
+    const notices = agent
+      .peekQueuedMessages()
+      .filter((message) => message.role === "custom" && !drop(message));
+    const cleared = live.session.clearQueue();
+    for (const notice of notices) agent.steer(notice);
+    return cleared;
+  }
+
+  /**
+   * Take the reports a stopped turn of the Orchestrator never got to out of
+   * its queue. Pine still has them, and sends them again as the turn ends;
+   * left here they would wait, unseen, for the user's next message.
+   */
+  private async dropQueuedReports(live: LiveAgentSession): Promise<void> {
+    const reportIdOf = (message: unknown) => sessionNoticeOf(message)?.reportId;
+    const reports = live.session.agent
+      .peekQueuedMessages()
+      .flatMap((message) => reportIdOf(message) ?? []);
+    if (reports.length === 0) return;
+    for (const reportId of reports) live.takenReports.delete(reportId);
+    const { steering, followUp } = this.clearQueue(
+      live,
+      (notice) => reportIdOf(notice) !== undefined,
+    );
+    for (const message of followUp) await live.session.followUp(message);
+    await this.queueSteering(live, steering);
+  }
+
+  /** Whether the conversation has a report, or is about to. */
+  private hasReport(live: LiveAgentSession, reportId: string): boolean {
+    return (
+      live.takenReports.has(reportId) ||
+      live.session.sessionManager
+        .getEntries()
+        .some((entry) => sessionNoticeOf(entry)?.reportId === reportId)
+    );
+  }
+
+  /**
    * Empty the agent's steering queue, leaving its follow-ups. The caller
    * reports the queue once the messages are where they belong.
    */
   private async takeSteering(live: LiveAgentSession): Promise<string[]> {
     live.rebuildingSteeringQueue = true;
     try {
-      const { steering, followUp } = live.session.clearQueue();
+      const { steering, followUp } = this.clearQueue(live);
       for (const message of followUp) await live.session.followUp(message);
       return steering;
     } finally {
@@ -1746,6 +1795,9 @@ export class PineAgentRuntime {
     if (aborted) {
       this.options.emit({ type: "run-state", sessionId, state: "aborting" });
       await live.session.abort();
+      // A message sent now takes the reports along in the turn it starts.
+      if (live.orchestrator && !live.sendNow)
+        await this.dropQueuedReports(live);
       this.options.emit({ type: "run-state", sessionId, state: "idle" });
     }
     return { aborted };
@@ -2470,6 +2522,7 @@ export class PineAgentRuntime {
     const live: LiveAgentSession = {
       session: undefined as never,
       queuedCompactionPrompts: [],
+      takenReports: new Set(),
       resumingCompactionPrompts: false,
       unsubscribe: () => undefined,
       agentDir: location.agentDir,
@@ -3777,16 +3830,26 @@ export class PineAgentRuntime {
   ): Promise<{ delivered: boolean }> {
     const live = this.liveSessions.get(sessionId);
     if (!live) return { delivered: false };
-    await this.deliverBackgroundTaskNotification(
-      live,
-      {
-        customType: PINE_SESSION_NOTICE_TYPE,
-        content,
-        display: true,
-        details: notice,
-      },
-      { triggerTurn },
-    );
+    const { reportId } = notice;
+    if (reportId) {
+      if (this.hasReport(live, reportId)) return { delivered: true };
+      live.takenReports.add(reportId);
+    }
+    try {
+      await this.deliverBackgroundTaskNotification(
+        live,
+        {
+          customType: PINE_SESSION_NOTICE_TYPE,
+          content,
+          display: true,
+          details: notice,
+        },
+        { triggerTurn },
+      );
+    } catch (error) {
+      if (reportId) live.takenReports.delete(reportId);
+      throw error;
+    }
     return { delivered: true };
   }
 
@@ -3890,6 +3953,9 @@ export class PineAgentRuntime {
         triggerTurn: true,
       })
       .catch((error: unknown) => {
+        // A turn that never began did not take its report either.
+        const reportId = sessionNoticeOf(message)?.reportId;
+        if (reportId) live.takenReports.delete(reportId);
         const errorMessage = toErrorMessage(error);
         this.emitSessionError(session, errorMessage);
         this.options.emit({

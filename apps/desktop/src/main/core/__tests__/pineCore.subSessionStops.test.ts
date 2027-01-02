@@ -6,9 +6,11 @@ import { SessionLiveOutputs } from "../sessionLiveOutput";
 import { TurnAuthors } from "../turnAuthors";
 
 const notifyParentOf = vi.hoisted(() => vi.fn());
+const notifyWatchersOf = vi.hoisted(() => vi.fn());
 vi.mock("../subSessions", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   notifyParentOf,
+  notifyWatchersOf,
 }));
 
 const sessionId = "33333333-3333-4333-8333-333333333333";
@@ -21,6 +23,7 @@ interface Internals {
 function fixture() {
   const assistant = {
     turnEnded: vi.fn(() => Promise.resolve()),
+    reportTaken: vi.fn(),
   };
   const core = Object.create(PineCore.prototype) as PineCore;
   Object.assign(core, {
@@ -66,6 +69,8 @@ function runState(state: "running" | "aborting" | "idle" | "failed") {
 beforeEach(() => {
   notifyParentOf.mockReset();
   notifyParentOf.mockResolvedValue(undefined);
+  notifyWatchersOf.mockReset();
+  notifyWatchersOf.mockResolvedValue(undefined);
 });
 
 describe("a sub-session's stopped turn", () => {
@@ -143,6 +148,36 @@ describe("a sub-session's stopped turn", () => {
   });
 });
 
+describe("the Orchestrator's reports", () => {
+  it("are taken once its conversation has them", () => {
+    const { assistant, internals } = fixture();
+    const details = { sessionId, projectId: "p", state: "finished" };
+    const message = { role: "custom", customType: "pine.session-notice" };
+    for (const given of [details, { ...details, reportId: "r1" }])
+      internals.routeAgentEvent({
+        type: "message-end",
+        sessionId,
+        messageId: "m",
+        message: { ...message, details: given },
+      });
+
+    expect(assistant.reportTaken).toHaveBeenCalledExactlyOnceWith("r1");
+  });
+
+  it("learn of a turn that was stopped", () => {
+    const { assistant, internals } = fixture();
+    internals.routeAgentEvent(runState("aborting"));
+    internals.routeAgentEvent(runState("idle"));
+    internals.routeAgentEvent(runState("running"));
+    internals.routeAgentEvent(runState("idle"));
+
+    expect(assistant.turnEnded.mock.calls).toEqual([
+      [sessionId, "idle", true],
+      [sessionId, "idle", false],
+    ]);
+  });
+});
+
 describe("whose turn the parent hears about", () => {
   function userMessage(text: string) {
     return {
@@ -210,5 +245,30 @@ describe("a running session's live output", () => {
     });
     internals.routeAgentEvent(runState("idle"));
     expect(core.sessionLiveOutput(sessionId)).toBeUndefined();
+  });
+});
+
+describe("a session the Orchestrator watches", () => {
+  const stoppedBy = async (by: "parent" | "session" | "watcher") => {
+    const { core, internals } = fixture();
+    await core.stopForSession(sessionId, by, () => {
+      internals.routeAgentEvent(runState("running"));
+      internals.routeAgentEvent(runState("aborting"));
+      internals.routeAgentEvent(runState("idle"));
+      return Promise.resolve({ aborted: true });
+    });
+  };
+
+  it("is heard of when its parent stops it", async () => {
+    await stoppedBy("parent");
+    expect(notifyParentOf).not.toHaveBeenCalled();
+    expect(notifyWatchersOf).toHaveBeenCalledOnce();
+  });
+
+  it("is not reported for a stop the Orchestrator made itself", async () => {
+    await stoppedBy("watcher");
+    expect(notifyWatchersOf).not.toHaveBeenCalled();
+    // A parent of its own did not ask for it.
+    expect(notifyParentOf).toHaveBeenCalledOnce();
   });
 });

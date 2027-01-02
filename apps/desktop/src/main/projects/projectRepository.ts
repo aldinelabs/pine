@@ -275,11 +275,15 @@ export class ProjectRepository {
     return this.toPublic(await this.read(id));
   }
 
-  async open(id: string): Promise<PineProject> {
-    const project = await this.read(id);
-    project.lastOpenedAt = new Date().toISOString();
-    await this.write(project);
-    return this.toPublic(project);
+  open(id: string): Promise<PineProject> {
+    // In turn with the other changes, or it would write back what it read
+    // over a sub-session link made meanwhile.
+    return this.serialize(id, async () => {
+      const project = await this.read(id);
+      project.lastOpenedAt = new Date().toISOString();
+      await this.write(project);
+      return this.toPublic(project);
+    });
   }
 
   update(id: string, input: ProjectMutationInput): Promise<PineProject> {

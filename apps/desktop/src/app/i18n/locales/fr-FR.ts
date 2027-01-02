@@ -3523,6 +3523,11 @@ export default {
             complete: "Avancement de la session consulté",
             error: "Impossible de consulter l’avancement de la session",
           },
+          watch: {
+            running: "Réglage du suivi d’une session",
+            complete: "Suivi de la session réglé",
+            error: "Impossible de régler le suivi de la session",
+          },
           settings: {
             running: "Lecture des réglages",
             complete: "Réglages lus",

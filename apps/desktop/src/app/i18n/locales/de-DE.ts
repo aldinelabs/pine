@@ -3537,6 +3537,11 @@ export default {
             complete: "Stand der Sitzung abgefragt",
             error: "Stand der Sitzung konnte nicht abgefragt werden",
           },
+          watch: {
+            running: "Sitzungsbeobachtung wird eingestellt",
+            complete: "Sitzungsbeobachtung eingestellt",
+            error: "Sitzungsbeobachtung konnte nicht eingestellt werden",
+          },
           settings: {
             running: "Einstellungen werden gelesen",
             complete: "Einstellungen gelesen",

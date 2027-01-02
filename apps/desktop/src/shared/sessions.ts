@@ -521,6 +521,11 @@ export interface PineSessionNotice {
    * parent's own `ui_session_stop`, which reports nothing).
    */
   state: "finished" | "failed" | "awaiting-approval" | "stopped";
+  /**
+   * Names a report to the Orchestrator, which Pine keeps on disk until the
+   * conversation has it, so that one sent twice is taken once.
+   */
+  reportId?: string;
 }
 
 /** The session a sub-session's file says started it. */
@@ -561,6 +566,9 @@ export function sessionNoticeOf(
     projectId: notice.projectId,
     state: notice.state,
     ...(typeof notice.title === "string" ? { title: notice.title } : {}),
+    ...(typeof notice.reportId === "string"
+      ? { reportId: notice.reportId }
+      : {}),
   };
 }
 

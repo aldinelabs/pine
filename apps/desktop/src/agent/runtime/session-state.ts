@@ -96,6 +96,8 @@ export interface LiveAgentSession {
     /** Sent now during a compaction: goes out with the others marked so. */
     together?: boolean;
   }>;
+  /** Reports to the Orchestrator it has, or that are on their way into it. */
+  takenReports: Set<string>;
   resumingCompactionPrompts: boolean;
   cwd: string;
   mcpStatus?: McpStatusSnapshot;
